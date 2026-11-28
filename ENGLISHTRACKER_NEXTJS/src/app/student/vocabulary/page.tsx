@@ -288,6 +288,7 @@ function StudentVocabularyPageContent() {
     }
 
     if (cards.length === 0) return;
+    const now = new Date();
     const queue = cards.filter(card => {
       const prog = findVocabProgress(progressList, card);
       if (!prog) return true; // Brand new word is due

@@ -31,7 +31,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       }
 
       if (pathname !== '/login') {
-        await hydrateFromBackend();
+        if (!mounted) {
+          await hydrateFromBackend();
+        } else {
+          void hydrateFromBackend();
+        }
       }
       if (!active) return;
       setMounted(true);
@@ -46,7 +50,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [pathname, router]);
+  }, [pathname, router, mounted]);
 
   if (!mounted) return null;
 

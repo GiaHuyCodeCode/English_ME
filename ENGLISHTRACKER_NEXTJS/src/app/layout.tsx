@@ -15,7 +15,13 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "EnglishTracker – Nền Tảng Học Tiếng Anh",
+  applicationName: "EnglishTracker",
   description: "Hệ thống theo dõi và luyện tập tiếng Anh thông minh",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "EnglishTracker",
+  },
 };
 
 export const viewport: Viewport = {

@@ -29,6 +29,13 @@ export async function uploadMediaFile(file: File | Blob, category: 'GRAMMAR_PDF'
     body: formData,
     credentials: 'same-origin',
   });
+  if (res.status === 413) {
+    throw new Error(
+      category === 'GRAMMAR_PDF'
+        ? 'File PDF vượt quá giới hạn 4.5MB khi tải qua Vercel. Vui lòng nén nhỏ PDF hoặc dán link Google Drive.'
+        : 'Ảnh vượt quá giới hạn dung lượng cho phép.'
+    );
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.message || data?.error || 'Không thể tải tệp lên máy chủ.');

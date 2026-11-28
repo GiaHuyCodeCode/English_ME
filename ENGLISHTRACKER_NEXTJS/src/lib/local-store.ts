@@ -35,6 +35,7 @@ import type {
   VocabAnswerResult,
   VocabCard,
   VocabGamificationStats,
+  VocabKeyword,
   VocabProgress,
 } from './types';
 import { generateUUID, parseCustomDate, toLocalDateString } from './utils';
@@ -76,6 +77,7 @@ export type {
   VocabAnswerResult,
   VocabCard,
   VocabGamificationStats,
+  VocabKeyword,
   VocabProgress,
 };
 
@@ -205,6 +207,9 @@ export function loginUser(username: string, role: UserRole) {
 export function logoutUser() {
   setLocalSessionMirror(null);
   setTeacherAuthenticated(false);
+  lastSessionFetchAt = 0;
+  cachedSessionUser = null;
+  lastHydratedAt = 0;
   if (typeof window !== 'undefined') {
     void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
   }
@@ -221,28 +226,57 @@ export async function loginWithBackend(payload: {
     body: JSON.stringify(payload),
   });
   setLocalSessionMirror(res.user);
+  cachedSessionUser = res.user;
+  lastSessionFetchAt = Date.now();
+  lastHydratedAt = 0;
   if (res.user.role === 'admin') {
     setTeacherAuthenticated(true);
   }
   return res.user;
 }
 
-export async function fetchSessionUser(): Promise<UserSession | null> {
-  try {
-    const res = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
-    if (!res.ok) {
-      setLocalSessionMirror(null);
-      return null;
-    }
-    const data = await res.json();
-    if (data?.user) {
-      setLocalSessionMirror(data.user);
-      return data.user as UserSession;
-    }
-    return null;
-  } catch {
-    return null;
+const SESSION_AND_BOOTSTRAP_TTL_MS = 15_000;
+let lastSessionFetchAt = 0;
+let cachedSessionUser: UserSession | null = null;
+let inFlightSessionFetch: Promise<UserSession | null> | null = null;
+
+export async function fetchSessionUser(force: boolean = false): Promise<UserSession | null> {
+  const now = Date.now();
+  if (!force && cachedSessionUser && now - lastSessionFetchAt < SESSION_AND_BOOTSTRAP_TTL_MS) {
+    return cachedSessionUser;
   }
+  if (!force && inFlightSessionFetch) {
+    return inFlightSessionFetch;
+  }
+
+  inFlightSessionFetch = (async () => {
+    try {
+      const res = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) {
+        setLocalSessionMirror(null);
+        cachedSessionUser = null;
+        lastSessionFetchAt = 0;
+        return null;
+      }
+      const data = await res.json();
+      if (data?.user) {
+        const user = data.user as UserSession;
+        setLocalSessionMirror(user);
+        cachedSessionUser = user;
+        lastSessionFetchAt = Date.now();
+        return user;
+      }
+      cachedSessionUser = null;
+      lastSessionFetchAt = 0;
+      return null;
+    } catch {
+      return null;
+    } finally {
+      inFlightSessionFetch = null;
+    }
+  })();
+
+  return inFlightSessionFetch;
 }
 
 export async function verifyTeacherPasswordAsync(password: string): Promise<boolean> {
@@ -391,13 +425,34 @@ export function syncAllFromCloud(cloudData: any): boolean {
   return true;
 }
 
-export async function hydrateFromBackend(): Promise<boolean> {
-  try {
-    const data = await bffFetch('/api/bootstrap');
-    return syncAllFromCloud(data);
-  } catch {
-    return false;
+let lastHydratedAt = 0;
+let inFlightHydration: Promise<boolean> | null = null;
+
+export async function hydrateFromBackend(force: boolean = false): Promise<boolean> {
+  const now = Date.now();
+  if (!force && lastHydratedAt > 0 && now - lastHydratedAt < SESSION_AND_BOOTSTRAP_TTL_MS) {
+    return true;
   }
+  if (!force && inFlightHydration) {
+    return inFlightHydration;
+  }
+
+  inFlightHydration = (async () => {
+    try {
+      const data = await bffFetch('/api/bootstrap');
+      const ok = syncAllFromCloud(data);
+      if (ok) {
+        lastHydratedAt = Date.now();
+      }
+      return ok;
+    } catch {
+      return false;
+    } finally {
+      inFlightHydration = null;
+    }
+  })();
+
+  return inFlightHydration;
 }
 
 export function seedIfEmpty(): void {

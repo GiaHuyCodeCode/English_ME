@@ -1,5 +1,9 @@
 server:
   port: ${SERVER_PORT:8080}
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,application/javascript,text/css
 
 spring:
   application:
@@ -9,6 +13,10 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:englishtracker}
     password: ${SPRING_DATASOURCE_PASSWORD:englishtracker_secret}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: 5
+      connection-timeout: 10000
   jpa:
     open-in-view: false
     hibernate:

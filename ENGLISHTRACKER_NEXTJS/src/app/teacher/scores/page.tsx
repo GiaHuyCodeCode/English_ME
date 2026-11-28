@@ -134,7 +134,7 @@ export default function ScoreManagementPage() {
   const handleSync = async () => {
     setIsSyncing(true);
     try {
-      const ok = await hydrateFromBackend();
+      const ok = await hydrateFromBackend(true);
       if (ok) refreshData();
     } catch (e) {
       console.warn('⚠️ Sync failed:', e);

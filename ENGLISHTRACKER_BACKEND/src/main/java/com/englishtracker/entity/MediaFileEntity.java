@@ -1,6 +1,8 @@
 package com.englishtracker.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -33,7 +35,8 @@ public class MediaFileEntity {
     @Column(name = "storage_key", nullable = false)
     private String storageKey;
 
-    @Column(name = "checksum_sha256", length = 64)
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "checksum_sha256", length = 64, columnDefinition = "char(64)")
     private String checksumSha256;
 
     @Column(name = "created_at", nullable = false)

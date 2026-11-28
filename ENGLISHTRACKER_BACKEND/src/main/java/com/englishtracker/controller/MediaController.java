@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/v1/media")
@@ -46,7 +47,7 @@ public class MediaController {
         return ResponseEntity.ok()
                 .contentType(mediaType)
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-                .cacheControl(CacheControl.noStore())
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePrivate())
                 .body(loaded.resource());
     }
 }

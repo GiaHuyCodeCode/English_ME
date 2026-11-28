@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { VocabKeyword, QuizQuestion, DictationSentence, getVocabularyCards, getAssignments } from '@/lib/local-store';
+import { uploadMediaFile } from '@/lib/api-client';
 import { BookOpen, ListChecks, Plus, Trash2, Upload, CheckCircle2, AlertCircle, ArrowLeft, Eye, FileJson, PenTool, Headphones, Play, Clock, ChevronDown, Volume2, Save, X, XCircle, Search, Copy, Mic, FileText, Loader2 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { generateUUID } from '@/lib/utils';
@@ -1345,19 +1346,9 @@ export function GrammarPdfForm({ onSave, isSaving, initialData }: {
         setTitle(cleanTitle);
       }
 
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('category', 'GRAMMAR_PDF');
-
-      const response = await fetch('/api/media/upload', {
-        method: 'POST',
-        body: formData,
-        credentials: 'same-origin',
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data?.url) {
-        throw new Error(data?.message || data?.error || 'Không thể tải file PDF lên máy chủ.');
+      const data = await uploadMediaFile(file, 'GRAMMAR_PDF', file.name);
+      if (!data?.url) {
+        throw new Error('Không thể tải file PDF lên máy chủ.');
       }
 
       setPdfUrl(data.url);

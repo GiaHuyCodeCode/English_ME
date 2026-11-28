@@ -120,8 +120,18 @@ function buildFallbackFeedback(req: FeedbackRequest) {
   };
 }
 
-// Rate limiting: in-memory store (resets on server restart)
+// Rate limiting: per-instance in-memory store (use Upstash Redis if scaling across many serverless instances)
+const RATE_LIMIT_WINDOW_MS = 60_000;
 const rateLimitStore = new Map<string, number>();
+
+function pruneRateLimitStore(now: number) {
+  if (rateLimitStore.size < 200) return;
+  rateLimitStore.forEach((ts, k) => {
+    if (now - ts >= RATE_LIMIT_WINDOW_MS) {
+      rateLimitStore.delete(k);
+    }
+  });
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -132,17 +142,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Rate limit: 1 req per 60s per student
-    const rateLimitKey = studentName;
+    // Rate limit: 1 req per 60s per client + student
+    const clientIp =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      req.headers.get('x-real-ip') ||
+      'unknown';
+    const rateLimitKey = `${clientIp}:${studentName.trim().toLowerCase()}`;
     const lastRequest = rateLimitStore.get(rateLimitKey) || 0;
     const now = Date.now();
-    if (now - lastRequest < 60_000) {
+    if (now - lastRequest < RATE_LIMIT_WINDOW_MS) {
       // Return cached feedback without hitting AI
       return NextResponse.json({
         ...buildFallbackFeedback(body),
         source: 'cached',
       });
     }
+    pruneRateLimitStore(now);
     rateLimitStore.set(rateLimitKey, now);
 
     const apiKey = process.env.GEMINI_API_KEY;
