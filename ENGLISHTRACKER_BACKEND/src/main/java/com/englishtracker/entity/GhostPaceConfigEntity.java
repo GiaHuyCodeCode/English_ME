@@ -1,0 +1,39 @@
+package com.englishtracker.entity;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+
+@Entity
+@Table(name = "ghost_pace_configs")
+public class GhostPaceConfigEntity {
+    @Id
+    private Short id = 1;
+
+    @Column(name = "min_sec_per_word", nullable = false)
+    private int minSecPerWord = 8;
+
+    @Column(name = "max_sec_per_word", nullable = false)
+    private int maxSecPerWord = 15;
+
+    @Column(name = "seed_modifier", nullable = false)
+    private int seedModifier = 0;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt = Instant.now();
+
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = Instant.now();
+    }
+
+    public Short getId() { return id; }
+    public void setId(Short id) { this.id = id; }
+    public int getMinSecPerWord() { return minSecPerWord; }
+    public void setMinSecPerWord(int minSecPerWord) { this.minSecPerWord = minSecPerWord; }
+    public int getMaxSecPerWord() { return maxSecPerWord; }
+    public void setMaxSecPerWord(int maxSecPerWord) { this.maxSecPerWord = maxSecPerWord; }
+    public int getSeedModifier() { return seedModifier; }
+    public void setSeedModifier(int seedModifier) { this.seedModifier = seedModifier; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+}

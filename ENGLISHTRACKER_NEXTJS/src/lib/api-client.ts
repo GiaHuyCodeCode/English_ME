@@ -1,0 +1,43 @@
+export async function bffFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(path, {
+    ...init,
+    headers,
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errMsg = data?.message || data?.error || `HTTP ${res.status}`;
+    throw new Error(errMsg);
+  }
+  return data as T;
+}
+
+export async function uploadMediaFile(file: File | Blob, category: 'GRAMMAR_PDF' | 'TRACKING_IMAGE', filename?: string) {
+  const formData = new FormData();
+  formData.append('file', file, filename || (file instanceof File ? file.name : 'upload.bin'));
+  formData.append('category', category);
+
+  const res = await fetch('/api/media/upload', {
+    method: 'POST',
+    body: formData,
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.message || data?.error || 'Không thể tải tệp lên máy chủ.');
+  }
+  return data as {
+    fileId: string;
+    url: string;
+    originalName: string;
+    contentType: string;
+    sizeBytes: number;
+  };
+}

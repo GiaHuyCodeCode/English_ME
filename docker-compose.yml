@@ -1,0 +1,78 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: englishtracker-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-englishtracker}
+      POSTGRES_USER: ${POSTGRES_USER:-englishtracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-englishtracker_secret}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-englishtracker} -d ${POSTGRES_DB:-englishtracker}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - englishtracker-net
+
+  backend:
+    build:
+      context: ./ENGLISHTRACKER_BACKEND
+      dockerfile: Dockerfile
+    container_name: englishtracker-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-englishtracker}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-englishtracker}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-englishtracker_secret}
+      JWT_SECRET: ${JWT_SECRET:-EnglishTrackerSuperSecretKeyForLocalDevChangeInProd2026!}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-604800000}
+      STORAGE_ROOT: /app/storage
+      APP_SEED_ADMIN_PASSWORD: ${APP_SEED_ADMIN_PASSWORD:-Meadmin1509}
+      APP_SEED_STUDENT_PIN: ${APP_SEED_STUDENT_PIN:-1234}
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - media_storage:/app/storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - englishtracker-net
+
+  frontend:
+    build:
+      context: ./ENGLISHTRACKER_NEXTJS
+      dockerfile: Dockerfile
+    container_name: englishtracker-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      BACKEND_INTERNAL_URL: http://backend:8080
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "3000:3000"
+    networks:
+      - englishtracker-net
+
+volumes:
+  pgdata:
+  media_storage:
+
+networks:
+  englishtracker-net:
+    driver: bridge

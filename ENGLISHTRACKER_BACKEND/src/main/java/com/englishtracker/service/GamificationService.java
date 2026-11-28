@@ -1,0 +1,352 @@
+package com.englishtracker.service;
+
+import com.englishtracker.common.ApiException;
+import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.dto.GamificationDtos.*;
+import com.englishtracker.entity.*;
+import com.englishtracker.repository.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.*;
+
+@Service
+public class GamificationService {
+    private final BadgeRepository badgeRepository;
+    private final StudentRepository studentRepository;
+    private final SubmissionRepository submissionRepository;
+    private final DailyTrackingRepository dailyTrackingRepository;
+    private final GhostPaceConfigRepository ghostPaceConfigRepository;
+    private final PeerEncouragementRepository peerEncouragementRepository;
+    private final AssignmentRepository assignmentRepository;
+
+    public GamificationService(
+            BadgeRepository badgeRepository,
+            StudentRepository studentRepository,
+            SubmissionRepository submissionRepository,
+            DailyTrackingRepository dailyTrackingRepository,
+            GhostPaceConfigRepository ghostPaceConfigRepository,
+            PeerEncouragementRepository peerEncouragementRepository,
+            AssignmentRepository assignmentRepository
+    ) {
+        this.badgeRepository = badgeRepository;
+        this.studentRepository = studentRepository;
+        this.submissionRepository = submissionRepository;
+        this.dailyTrackingRepository = dailyTrackingRepository;
+        this.ghostPaceConfigRepository = ghostPaceConfigRepository;
+        this.peerEncouragementRepository = peerEncouragementRepository;
+        this.assignmentRepository = assignmentRepository;
+    }
+
+    public List<BadgeDefDto> listBadges() {
+        return badgeRepository.findAll().stream()
+                .map(b -> new BadgeDefDto(
+                        b.getId(),
+                        b.getTitle(),
+                        b.getIcon(),
+                        b.getColor(),
+                        b.getConditionType(),
+                        b.getConditionTarget(),
+                        b.getConditionValue(),
+                        b.getDescription()
+                ))
+                .toList();
+    }
+
+    public List<GamificationProfileDto> getProfiles() {
+        List<StudentEntity> students = studentRepository.findAllByOrderByCreatedAtAsc();
+        List<BadgeEntity> badges = badgeRepository.findAll();
+        List<SubmissionEntity> allSubs = submissionRepository.findAllWithRefsOrderBySubmittedAtDesc();
+        List<DailyTrackingEntity> allTrackings = dailyTrackingRepository.findAllWithRefsOrderBySubmittedAtDesc();
+        LocalDate today = DateTimeUtils.todayVn();
+        LocalDate yesterday = today.minusDays(1);
+
+        List<GamificationProfileDto> profiles = new ArrayList<>();
+        for (StudentEntity st : students) {
+            record Activity(LocalDate date, int hour, int score, int durationMs) {}
+            List<Activity> activities = new ArrayList<>();
+
+            for (DailyTrackingEntity t : allTrackings) {
+                if (t.getStudent().getId().equals(st.getId())) {
+                    activities.add(new Activity(
+                            DateTimeUtils.toLocalDateVn(t.getSubmittedAt()),
+                            DateTimeUtils.hourVn(t.getSubmittedAt()),
+                            t.getScore(),
+                            0
+                    ));
+                }
+            }
+            for (SubmissionEntity s : allSubs) {
+                if (s.getStudent().getId().equals(st.getId()) && s.getDurationMs() > 0 && !s.isTeacherSynced()) {
+                    activities.add(new Activity(
+                            DateTimeUtils.toLocalDateVn(s.getSubmittedAt()),
+                            DateTimeUtils.hourVn(s.getSubmittedAt()),
+                            s.getScore(),
+                            s.getDurationMs()
+                    ));
+                }
+            }
+
+            List<LocalDate> uniqueDates = activities.stream()
+                    .map(Activity::date)
+                    .distinct()
+                    .sorted(Comparator.reverseOrder())
+                    .toList();
+
+            int streak = 0;
+            String lastActive = uniqueDates.isEmpty() ? null : uniqueDates.get(0).toString();
+            if (!uniqueDates.isEmpty() && (uniqueDates.get(0).equals(today) || uniqueDates.get(0).equals(yesterday))) {
+                streak = 1;
+                LocalDate cursor = uniqueDates.get(0);
+                for (int i = 1; i < uniqueDates.size(); i++) {
+                    LocalDate expected = cursor.minusDays(1);
+                    if (uniqueDates.get(i).equals(expected)) {
+                        streak++;
+                        cursor = expected;
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            int totalScore = activities.stream().mapToInt(Activity::score).sum();
+            long totalDurationMs = activities.stream().mapToLong(Activity::durationMs).sum();
+            double totalHours = totalDurationMs / 3_600_000.0;
+            int submitCount = activities.size();
+
+            List<String> earned = new ArrayList<>();
+            for (BadgeEntity b : badges) {
+                int val = b.getConditionValue();
+                boolean ok = switch (b.getConditionType()) {
+                    case "STREAK" -> streak >= val;
+                    case "TOTAL_SCORE" -> totalScore >= val;
+                    case "SUBMIT_COUNT" -> submitCount >= val;
+                    case "NIGHT_OWL" -> activities.stream().anyMatch(a -> a.hour() >= 22 || a.hour() <= 4);
+                    case "EARLY_BIRD" -> activities.stream().anyMatch(a -> a.hour() >= 4 && a.hour() <= 7);
+                    case "PERFECT_SCORE" -> activities.stream().filter(a -> a.score() == 100).count() >= val;
+                    case "TOTAL_TIME" -> totalHours >= val;
+                    case "FAST_SUBMISSION" -> activities.stream().anyMatch(a -> a.durationMs() > 0 && a.durationMs() <= val * 1000L && a.score() >= 80);
+                    default -> false;
+                };
+                if (ok) earned.add(b.getId());
+            }
+
+            profiles.add(new GamificationProfileDto(st.getId(), st.getName(), streak, lastActive, earned));
+        }
+        return profiles;
+    }
+
+    public AssignmentStatsDto getAssignmentStats(String assignmentId, UUID studentId, int cardCount) {
+        List<SubmissionEntity> subs = submissionRepository.findByAssignmentIdWithRefs(assignmentId).stream()
+                .filter(s -> s.getDurationMs() > 0 && !s.isTeacherSynced())
+                .filter(s -> !"grammar".equals(s.getAssignment().getType()))
+                .sorted(Comparator.comparing(SubmissionEntity::getSubmittedAt))
+                .toList();
+
+        GhostPaceConfigDto pace = getGhostPace();
+        Map<UUID, Map<String, Object>> realGhostByStudent = new LinkedHashMap<>();
+        Map<String, Map<String, Object>> wordMistakes = new LinkedHashMap<>();
+        List<Map<String, Object>> toasts = new ArrayList<>();
+        Map<UUID, Map<String, Object>> leaderboardMap = new LinkedHashMap<>();
+
+        for (SubmissionEntity s : subs) {
+            UUID sid = s.getStudent().getId();
+            String sName = s.getStudent().getName();
+            boolean isSelf = studentId != null && studentId.equals(sid);
+            int dur = s.getDurationMs() > 0 ? s.getDurationMs() : 45_000;
+
+            leaderboardMap.compute(sid, (k, existing) -> {
+                if (existing == null) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("studentName", sName);
+                    row.put("topScore", s.getScore());
+                    row.put("bestDurationMs", dur);
+                    row.put("submissionCount", 1);
+                    row.put("initialScore", s.getScore());
+                    row.put("latestScore", s.getScore());
+                    row.put("improvement", 0);
+                    return row;
+                }
+                int count = ((Number) existing.get("submissionCount")).intValue() + 1;
+                int topScore = Math.max(((Number) existing.get("topScore")).intValue(), s.getScore());
+                int bestDur = Math.min(((Number) existing.get("bestDurationMs")).intValue(), dur);
+                int initialScore = ((Number) existing.get("initialScore")).intValue();
+                existing.put("submissionCount", count);
+                existing.put("topScore", topScore);
+                existing.put("bestDurationMs", bestDur);
+                existing.put("latestScore", s.getScore());
+                existing.put("improvement", s.getScore() - initialScore);
+                return existing;
+            });
+
+            if (!isSelf) {
+                realGhostByStudent.compute(sid, (k, prev) -> {
+                    if (prev == null) {
+                        Map<String, Object> g = new LinkedHashMap<>();
+                        g.put("studentName", sName);
+                        g.put("score", s.getScore());
+                        g.put("durationMs", dur);
+                        g.put("submittedAt", s.getSubmittedAt());
+                        g.put("avatar", s.getStudent().getAvatar());
+                        g.put("color", s.getStudent().getColor());
+                        g.put("isReal", true);
+                        return g;
+                    }
+                    int prevScore = ((Number) prev.get("score")).intValue();
+                    int prevDur = ((Number) prev.get("durationMs")).intValue();
+                    if (s.getScore() > prevScore || (s.getScore() == prevScore && dur < prevDur)) {
+                        prev.put("score", s.getScore());
+                        prev.put("durationMs", dur);
+                        prev.put("submittedAt", s.getSubmittedAt());
+                    }
+                    return prev;
+                });
+
+                Map<String, Object> toast = new LinkedHashMap<>();
+                toast.put("id", s.getId().toString());
+                toast.put("studentName", sName);
+                toast.put("score", s.getScore());
+                toast.put("submittedAt", s.getSubmittedAt());
+                toast.put("assignmentTitle", s.getAssignment().getTitle());
+                toasts.add(toast);
+            }
+
+            if (s.getVocabAnswers() != null) {
+                for (Map<String, Object> ans : s.getVocabAnswers()) {
+                    if (ans.get("word") == null) continue;
+                    String rawWord = String.valueOf(ans.get("word")).trim();
+                    if (rawWord.isEmpty()) continue;
+                    String key = rawWord.toLowerCase(Locale.ROOT);
+                    Map<String, Object> entry = wordMistakes.computeIfAbsent(key, k -> {
+                        Map<String, Object> m = new LinkedHashMap<>();
+                        m.put("word", rawWord);
+                        m.put("wrongStudentNames", new ArrayList<String>());
+                        m.put("totalCount", 0);
+                        return m;
+                    });
+                    entry.put("totalCount", ((Number) entry.get("totalCount")).intValue() + 1);
+                    if (Boolean.FALSE.equals(ans.get("isCorrect"))) {
+                        @SuppressWarnings("unchecked")
+                        List<String> wrongStudents = (List<String>) entry.get("wrongStudentNames");
+                        if (!wrongStudents.contains(sName)) {
+                            wrongStudents.add(sName);
+                        }
+                    }
+                }
+            }
+        }
+
+        List<Map<String, Object>> ghosts = new ArrayList<>(realGhostByStudent.values());
+        int words = Math.max(1, cardCount);
+        int avgSec = (pace.minSecPerWord() + pace.maxSecPerWord()) / 2;
+        long baseDurationMs = (long) words * avgSec * 1000L;
+
+        // Fill simulated ghosts for other classmates without real submissions yet
+        int idx = 0;
+        for (StudentEntity st : studentRepository.findAllByOrderByCreatedAtAsc()) {
+            if (studentId != null && studentId.equals(st.getId())) continue;
+            if (realGhostByStudent.containsKey(st.getId())) continue;
+            Map<String, Object> sim = new LinkedHashMap<>();
+            sim.put("studentName", st.getName());
+            sim.put("score", 70 + ((idx * 7 + pace.seedModifier()) % 21));
+            sim.put("durationMs", baseDurationMs);
+            sim.put("submittedAt", Instant.now().minusSeconds((idx + 1L) * 3600L));
+            sim.put("avatar", st.getAvatar());
+            sim.put("color", st.getColor());
+            sim.put("isReal", false);
+            ghosts.add(sim);
+            idx++;
+        }
+
+        toasts.sort((a, b) -> ((Instant) b.get("submittedAt")).compareTo((Instant) a.get("submittedAt")));
+        if (toasts.size() > 10) {
+            toasts = new ArrayList<>(toasts.subList(0, 10));
+        }
+
+        List<Map<String, Object>> leaderboard = new ArrayList<>(leaderboardMap.values());
+        leaderboard.sort(Comparator
+                .<Map<String, Object>>comparingInt(m -> -((Number) m.get("topScore")).intValue())
+                .thenComparingInt(m -> ((Number) m.get("bestDurationMs")).intValue()));
+
+        return new AssignmentStatsDto(ghosts, wordMistakes, toasts, leaderboard);
+    }
+
+    public GhostPaceConfigDto getGhostPace() {
+        GhostPaceConfigEntity cfg = ghostPaceConfigRepository.findById((short) 1).orElseGet(() -> {
+            GhostPaceConfigEntity def = new GhostPaceConfigEntity();
+            def.setId((short) 1);
+            return ghostPaceConfigRepository.save(def);
+        });
+        return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier());
+    }
+
+    @Transactional
+    public GhostPaceConfigDto updateGhostPace(UpdateGhostPaceRequest req) {
+        GhostPaceConfigEntity cfg = ghostPaceConfigRepository.findById((short) 1).orElseGet(GhostPaceConfigEntity::new);
+        cfg.setId((short) 1);
+        int min = req.minSecPerWord() != null ? Math.max(5, req.minSecPerWord()) : cfg.getMinSecPerWord();
+        int max = req.maxSecPerWord() != null ? Math.max(min + 1, req.maxSecPerWord()) : Math.max(min + 1, cfg.getMaxSecPerWord());
+        cfg.setMinSecPerWord(min);
+        cfg.setMaxSecPerWord(max);
+        if (Boolean.TRUE.equals(req.randomizeSeed())) {
+            cfg.setSeedModifier(new Random().nextInt(100_000));
+        }
+        cfg = ghostPaceConfigRepository.save(cfg);
+        return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier());
+    }
+
+    public List<PeerEncouragementDto> listEncouragements(UUID toStudentId) {
+        List<PeerEncouragementEntity> list = toStudentId != null
+                ? peerEncouragementRepository.findByToStudentIdWithRefs(toStudentId)
+                : peerEncouragementRepository.findAllWithRefsOrderByCreatedAtDesc();
+        return list.stream().map(this::toEncouragementDto).toList();
+    }
+
+    @Transactional
+    public PeerEncouragementDto sendEncouragement(UUID fromStudentId, CreateEncouragementRequest req) {
+        if (fromStudentId == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ học viên mới có thể gửi lời cổ vũ.");
+        }
+        if (req == null || req.type() == null || (!"clap".equals(req.type()) && !"fire".equals(req.type()))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Loại cổ vũ chỉ chấp nhận 'clap' hoặc 'fire'.");
+        }
+        StudentEntity from = studentRepository.findById(fromStudentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên gửi."));
+        StudentEntity to = req.toStudentId() != null
+                ? studentRepository.findById(req.toStudentId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên nhận."))
+                : studentRepository.findByNameIgnoreCase(req.toStudentName())
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên nhận."));
+
+        if (from.getId().equals(to.getId())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Không thể tự gửi lời cổ vũ cho chính mình.");
+        }
+
+        AssignmentEntity assign = (req.assignmentId() != null && !req.assignmentId().isBlank())
+                ? assignmentRepository.findById(req.assignmentId().trim()).orElse(null)
+                : null;
+
+        PeerEncouragementEntity entity = new PeerEncouragementEntity();
+        entity.setFromStudent(from);
+        entity.setToStudent(to);
+        entity.setAssignment(assign);
+        entity.setType(req.type());
+        entity = peerEncouragementRepository.save(entity);
+        return toEncouragementDto(entity);
+    }
+
+    private PeerEncouragementDto toEncouragementDto(PeerEncouragementEntity e) {
+        return new PeerEncouragementDto(
+                e.getId(),
+                e.getFromStudent().getId(),
+                e.getFromStudent().getName(),
+                e.getToStudent().getId(),
+                e.getToStudent().getName(),
+                e.getAssignment() != null ? e.getAssignment().getId() : null,
+                e.getType(),
+                e.getCreatedAt()
+        );
+    }
+}

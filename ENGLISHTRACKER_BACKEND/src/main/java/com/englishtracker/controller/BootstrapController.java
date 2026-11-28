@@ -1,0 +1,57 @@
+package com.englishtracker.controller;
+
+import com.englishtracker.config.UserPrincipal;
+import com.englishtracker.service.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1")
+public class BootstrapController {
+    private final StudentService studentService;
+    private final AssignmentService assignmentService;
+    private final SubmissionService submissionService;
+    private final DailyTrackingService dailyTrackingService;
+    private final VocabularyService vocabularyService;
+    private final GamificationService gamificationService;
+
+    public BootstrapController(
+            StudentService studentService,
+            AssignmentService assignmentService,
+            SubmissionService submissionService,
+            DailyTrackingService dailyTrackingService,
+            VocabularyService vocabularyService,
+            GamificationService gamificationService
+    ) {
+        this.studentService = studentService;
+        this.assignmentService = assignmentService;
+        this.submissionService = submissionService;
+        this.dailyTrackingService = dailyTrackingService;
+        this.vocabularyService = vocabularyService;
+        this.gamificationService = gamificationService;
+    }
+
+    @GetMapping("/bootstrap")
+    public Map<String, Object> bootstrap(@AuthenticationPrincipal UserPrincipal principal) {
+        boolean isAdmin = principal != null && principal.isAdmin();
+        UUID studentId = (!isAdmin && principal != null) ? principal.studentId() : null;
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("students", studentService.listAll());
+        res.put("assignments", assignmentService.listAssignments(isAdmin, null, null, null));
+        res.put("submissions", submissionService.list(studentId, null, true));
+        res.put("dailyTracking", dailyTrackingService.list(studentId, null));
+        res.put("vocabulary", vocabularyService.listCards(null));
+        res.put("vocabProgress", vocabularyService.listProgress(studentId));
+        res.put("badges", gamificationService.listBadges());
+        res.put("ghostPace", gamificationService.getGhostPace());
+        res.put("peerEncouragements", gamificationService.listEncouragements(null));
+        return res;
+    }
+}

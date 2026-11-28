@@ -1,0 +1,493 @@
+package com.englishtracker.service;
+
+import com.englishtracker.common.ApiException;
+import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.common.FuzzyMatchUtils;
+import com.englishtracker.dto.SubmissionDtos.*;
+import com.englishtracker.entity.AssignmentEntity;
+import com.englishtracker.entity.DailyTrackingEntity;
+import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.entity.SubmissionEntity;
+import com.englishtracker.repository.AssignmentRepository;
+import com.englishtracker.repository.DailyTrackingRepository;
+import com.englishtracker.repository.StudentRepository;
+import com.englishtracker.repository.SubmissionRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Service
+public class SubmissionService {
+    private static final long IDEMPOTENCY_TTL_MS = 60_000L;
+    private record IdempotencyEntry(UUID submissionId, long createdAtMs) {}
+
+    private final Map<String, IdempotencyEntry> idempotencyCache = new ConcurrentHashMap<>();
+    private final SubmissionRepository submissionRepository;
+    private final AssignmentRepository assignmentRepository;
+    private final StudentRepository studentRepository;
+    private final DailyTrackingRepository dailyTrackingRepository;
+    private final StudentService studentService;
+    private final VocabularyService vocabularyService;
+
+    public SubmissionService(
+            SubmissionRepository submissionRepository,
+            AssignmentRepository assignmentRepository,
+            StudentRepository studentRepository,
+            DailyTrackingRepository dailyTrackingRepository,
+            StudentService studentService,
+            VocabularyService vocabularyService
+    ) {
+        this.submissionRepository = submissionRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.studentRepository = studentRepository;
+        this.dailyTrackingRepository = dailyTrackingRepository;
+        this.studentService = studentService;
+        this.vocabularyService = vocabularyService;
+    }
+
+    public List<SubmissionDto> list(UUID studentId, String assignmentId, boolean includeAutoSubmit) {
+        List<SubmissionEntity> raw;
+        if (studentId != null) {
+            raw = submissionRepository.findByStudentIdWithRefs(studentId);
+        } else if (assignmentId != null && !assignmentId.isBlank()) {
+            raw = submissionRepository.findByAssignmentIdWithRefs(assignmentId.trim());
+        } else {
+            raw = submissionRepository.findAllWithRefsOrderBySubmittedAtDesc();
+        }
+
+        return raw.stream()
+                .filter(s -> assignmentId == null || assignmentId.isBlank() || assignmentId.trim().equals(s.getAssignment().getId()))
+                .filter(s -> includeAutoSubmit || !isFakeAutoSubmit(s))
+                .map(this::toDto)
+                .toList();
+    }
+
+    @Transactional
+    public SubmissionDto submit(SubmitRequest req, UUID actorStudentId, boolean isAdmin, String idempotencyKey) {
+        if (req == null || req.assignmentId() == null || req.assignmentId().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Thiếu assignmentId khi nộp bài.");
+        }
+
+        AssignmentEntity assignment = assignmentRepository.findById(req.assignmentId().trim())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
+
+        StudentEntity student;
+        if (!isAdmin) {
+            if (actorStudentId == null) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Tài khoản không gắn với học viên hợp lệ.");
+            }
+            student = studentService.resolveRequired(actorStudentId, null);
+        } else {
+            student = studentService.resolveRequired(req.studentId(), req.studentName());
+        }
+
+        // 1. Idempotency-Key check
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            String scopedKey = student.getId() + ":" + idempotencyKey.trim();
+            IdempotencyEntry cached = idempotencyCache.get(scopedKey);
+            if (cached != null && (System.currentTimeMillis() - cached.createdAtMs()) < IDEMPOTENCY_TTL_MS) {
+                Optional<SubmissionEntity> existing = submissionRepository.findById(cached.submissionId());
+                if (existing.isPresent()) {
+                    return toDto(existing.get());
+                }
+            }
+        }
+
+        // 2. Double-submit 5s guard for same (assignment, student)
+        Optional<SubmissionEntity> existingOpt = submissionRepository.findByAssignmentIdAndStudentId(assignment.getId(), student.getId());
+        Instant now = Instant.now();
+        if (existingOpt.isPresent()) {
+            SubmissionEntity existing = existingOpt.get();
+            long diffMs = Duration.between(existing.getUpdatedAt(), now).toMillis();
+            if (diffMs >= 0 && diffMs < 5000 && !existing.isTeacherSynced()) {
+                return toDto(existing);
+            }
+        }
+
+        SubmissionEntity sub = existingOpt.orElseGet(SubmissionEntity::new);
+        sub.setAssignment(assignment);
+        sub.setStudent(student);
+        sub.setDurationMs(req.durationMs() != null ? Math.max(0, req.durationMs()) : 0);
+        sub.setTeacherSynced(false);
+        sub.setSubmittedAt(now);
+        if (req.details() != null) sub.setDetails(req.details());
+
+        scoreAndPopulate(sub, assignment, req, existingOpt.orElse(null));
+        sub = submissionRepository.save(sub);
+
+        if ("vocabulary".equals(assignment.getType()) || "repetition".equals(assignment.getType())) {
+            vocabularyService.upsertCardsFromMaps(assignment.getVocabCards(), assignment.getCreatedAt());
+            vocabularyService.recalculateForStudent(student.getId());
+        }
+
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            String scopedKey = student.getId() + ":" + idempotencyKey.trim();
+            idempotencyCache.put(scopedKey, new IdempotencyEntry(sub.getId(), System.currentTimeMillis()));
+        }
+
+        return toDto(sub);
+    }
+
+    @Transactional
+    public SubmissionDto updateScoreOrDate(UUID id, UpdateSubmissionRequest req) {
+        SubmissionEntity sub = submissionRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài nộp."));
+        if (req.score() != null) {
+            if (req.score() < 0 || req.score() > 100) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Điểm phải nằm trong khoảng 0 đến 100.");
+            }
+            sub.setScore(req.score());
+        }
+        if (req.submittedAt() != null && !req.submittedAt().isBlank()) {
+            sub.setSubmittedAt(DateTimeUtils.parseCustomDate(req.submittedAt()));
+        }
+        sub = submissionRepository.save(sub);
+        return toDto(sub);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        SubmissionEntity sub = submissionRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài nộp."));
+        UUID studentId = sub.getStudent().getId();
+        String type = sub.getAssignment().getType();
+
+        submissionRepository.delete(sub);
+        submissionRepository.flush();
+
+        if ("vocabulary".equals(type) || "repetition".equals(type)) {
+            vocabularyService.recalculateForStudent(studentId);
+        }
+    }
+
+    @Transactional
+    public TeacherSyncResponse teacherSync(TeacherSyncRequest req) {
+        if (req == null || req.mode() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Thiếu chế độ đồng bộ giáo viên.");
+        }
+        int synced = 0;
+        int skipped = 0;
+
+        if ("SELECTED_STUDENTS".equalsIgnoreCase(req.mode())) {
+            AssignmentEntity assignment = assignmentRepository.findById(req.assignmentId().trim())
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
+            List<StudentEntity> targets = resolveSyncStudents(req);
+            for (StudentEntity st : targets) {
+                if (syncSingleAssignmentForStudent(assignment, st, "Đồng bộ chỉ định")) synced++;
+                else skipped++;
+            }
+            return new TeacherSyncResponse(synced, skipped);
+        }
+
+        if ("ALL_PAST".equalsIgnoreCase(req.mode())) {
+            LocalDate cutoff = (req.beforeDate() != null && !req.beforeDate().isBlank())
+                    ? DateTimeUtils.toLocalDateVn(DateTimeUtils.parseCustomDate(req.beforeDate()))
+                    : DateTimeUtils.todayVn();
+            List<StudentEntity> students = studentRepository.findAllByOrderByCreatedAtAsc();
+            List<AssignmentEntity> pastAssigns = assignmentRepository.findAll().stream()
+                    .filter(a -> !a.isHidden())
+                    .filter(a -> DateTimeUtils.toLocalDateVn(a.getCreatedAt()).isBefore(cutoff))
+                    .toList();
+
+            for (AssignmentEntity a : pastAssigns) {
+                for (StudentEntity st : students) {
+                    if (syncSingleAssignmentForStudent(a, st, "Đồng bộ bài tập cũ")) synced++;
+                    else skipped++;
+                }
+            }
+            return new TeacherSyncResponse(synced, skipped);
+        }
+
+        throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Chế độ đồng bộ không hợp lệ: " + req.mode());
+    }
+
+    @Transactional
+    public int deleteFakeSubmissions() {
+        List<SubmissionEntity> fakes = submissionRepository.findAllWithRefsOrderBySubmittedAtDesc().stream()
+                .filter(s -> !s.isTeacherSynced())
+                .filter(this::isFakeAutoSubmit)
+                .toList();
+        submissionRepository.deleteAll(fakes);
+        return fakes.size();
+    }
+
+    private boolean syncSingleAssignmentForStudent(AssignmentEntity assignment, StudentEntity student, String note) {
+        Optional<SubmissionEntity> existingOpt = submissionRepository.findByAssignmentIdAndStudentId(assignment.getId(), student.getId());
+        if (existingOpt.isPresent()) {
+            SubmissionEntity existing = existingOpt.get();
+            if (existing.getDurationMs() > 0 && !existing.isTeacherSynced() && !isFakeAutoSubmit(existing)) {
+                return false; // Never overwrite real student work
+            }
+        }
+
+        SubmissionEntity sub = existingOpt.orElseGet(SubmissionEntity::new);
+        sub.setAssignment(assignment);
+        sub.setStudent(student);
+        sub.setScore(100);
+        sub.setDurationMs(0);
+        sub.setTeacherSynced(true);
+        sub.setSubmittedAt(DateTimeUtils.atVn2359(DateTimeUtils.toLocalDateVn(assignment.getCreatedAt())));
+        sub.setFeedback(note);
+        sub.setDetails(Map.of("auto_submit", true, "isTeacherSynced", true, "note", note, "syncedAt", Instant.now().toString()));
+        populateDummyAnswers(sub, assignment);
+        submissionRepository.save(sub);
+        return true;
+    }
+
+    private List<StudentEntity> resolveSyncStudents(TeacherSyncRequest req) {
+        List<StudentEntity> result = new ArrayList<>();
+        if (req.studentIds() != null) {
+            for (UUID id : req.studentIds()) {
+                studentRepository.findById(id).ifPresent(result::add);
+            }
+        }
+        if (result.isEmpty() && req.studentNames() != null) {
+            for (String name : req.studentNames()) {
+                studentRepository.findByNameIgnoreCase(name).ifPresent(result::add);
+            }
+        }
+        return result;
+    }
+
+    private void populateDummyAnswers(SubmissionEntity sub, AssignmentEntity a) {
+        switch (a.getType()) {
+            case "vocabulary", "repetition" -> {
+                List<Map<String, Object>> ans = (a.getVocabCards() != null ? a.getVocabCards() : List.<Map<String, Object>>of())
+                        .stream()
+                        .map(c -> Map.<String, Object>of(
+                                "word", String.valueOf(c.getOrDefault("word", "")),
+                                "studentAnswer", String.valueOf(c.getOrDefault("word", "")),
+                                "isCorrect", true,
+                                "correctAnswer", String.valueOf(c.getOrDefault("word", ""))
+                        ))
+                        .toList();
+                sub.setVocabAnswers(ans);
+            }
+            case "vocab_context" -> {
+                List<Map<String, Object>> ans = (a.getKeywords() != null ? a.getKeywords() : List.<Map<String, Object>>of())
+                        .stream()
+                        .map(k -> Map.<String, Object>of(
+                                "word", String.valueOf(k.getOrDefault("word", "")),
+                                "studentAnswer", String.valueOf(k.getOrDefault("answer", "")),
+                                "isCorrect", true,
+                                "correctAnswer", String.valueOf(k.getOrDefault("answer", ""))
+                        ))
+                        .toList();
+                sub.setVocabAnswers(ans);
+            }
+            case "multiple_choice" -> {
+                List<Map<String, Object>> ans = (a.getQuestions() != null ? a.getQuestions() : List.<Map<String, Object>>of())
+                        .stream()
+                        .map(q -> Map.<String, Object>of(
+                                "questionId", q.getOrDefault("id", 0),
+                                "studentAnswer", String.valueOf(q.getOrDefault("answer", "")),
+                                "isCorrect", true,
+                                "correctAnswer", String.valueOf(q.getOrDefault("answer", "")),
+                                "explanation", String.valueOf(q.getOrDefault("explanation", ""))
+                        ))
+                        .toList();
+                sub.setQuizAnswers(ans);
+            }
+            case "rewrite_vocab" -> {
+                List<String> words = (a.getKeywords() != null ? a.getKeywords() : List.<Map<String, Object>>of())
+                        .stream().map(k -> String.valueOf(k.getOrDefault("word", ""))).toList();
+                sub.setRewriteAnswers(Map.of("studentText", "Synced by Teacher", "foundKeywords", words, "missingKeywords", List.of()));
+            }
+            default -> {
+                // dictation, shadowing, grammar
+            }
+        }
+    }
+
+    private void scoreAndPopulate(SubmissionEntity sub, AssignmentEntity a, SubmitRequest req, SubmissionEntity previous) {
+        switch (a.getType()) {
+            case "vocab_context" -> {
+                List<Map<String, Object>> keywords = a.getKeywords() != null ? a.getKeywords() : List.of();
+                List<Map<String, Object>> incoming = req.vocabAnswers() != null ? req.vocabAnswers() : List.of();
+                Set<String> overrides = req.overriddenWords() != null ? new HashSet<>(req.overriddenWords()) : Set.of();
+
+                List<Map<String, Object>> graded = new ArrayList<>();
+                int correct = 0;
+                for (Map<String, Object> kw : keywords) {
+                    String word = String.valueOf(kw.getOrDefault("word", ""));
+                    String correctAns = String.valueOf(kw.getOrDefault("answer", ""));
+                    String studentAns = incoming.stream()
+                            .filter(i -> word.equalsIgnoreCase(String.valueOf(i.getOrDefault("word", ""))))
+                            .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
+                            .findFirst().orElse("");
+                    boolean ok = overrides.contains(word) || FuzzyMatchUtils.isFuzzyMatch(studentAns, correctAns, 0.8);
+                    if (ok) correct++;
+                    graded.add(Map.of(
+                            "word", word,
+                            "studentAnswer", studentAns,
+                            "isCorrect", ok,
+                            "correctAnswer", correctAns
+                    ));
+                }
+                int score = keywords.isEmpty() ? (req.score() != null ? req.score() : 0) : Math.round((correct * 100.0f) / keywords.size());
+                sub.setScore(clampScore(score));
+                sub.setVocabAnswers(graded);
+            }
+            case "vocabulary", "repetition" -> {
+                List<Map<String, Object>> answers = req.vocabAnswers() != null ? req.vocabAnswers() : List.of();
+                sub.setVocabAnswers(answers);
+                if (!answers.isEmpty()) {
+                    long correctCount = answers.stream().filter(ans -> Boolean.TRUE.equals(ans.get("isCorrect"))).count();
+                    int computed = Math.round((correctCount * 100.0f) / answers.size());
+                    sub.setScore(clampScore(computed));
+                } else {
+                    sub.setScore(clampScore(req.score() != null ? req.score() : 0));
+                }
+            }
+            case "multiple_choice" -> {
+                List<Map<String, Object>> questions = a.getQuestions() != null ? a.getQuestions() : List.of();
+                List<Map<String, Object>> incoming = req.quizAnswers() != null ? req.quizAnswers() : List.of();
+                List<Map<String, Object>> graded = new ArrayList<>();
+                Map<String, Integer> wrongAreas = new LinkedHashMap<>();
+                int correct = 0;
+
+                for (Map<String, Object> q : questions) {
+                    String qId = String.valueOf(q.getOrDefault("id", ""));
+                    String ans = String.valueOf(q.getOrDefault("answer", ""));
+                    String explanation = String.valueOf(q.getOrDefault("explanation", ""));
+                    String area = q.get("knowledgeArea") != null ? String.valueOf(q.get("knowledgeArea")) : "Khác";
+                    String studentAns = incoming.stream()
+                            .filter(i -> qId.equals(String.valueOf(i.getOrDefault("questionId", i.getOrDefault("id", "")))))
+                            .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
+                            .findFirst().orElse("");
+                    boolean ok = studentAns.trim().equalsIgnoreCase(ans.trim());
+                    if (ok) correct++;
+                    else wrongAreas.merge(area, 1, Integer::sum);
+
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("questionId", q.get("id"));
+                    item.put("studentAnswer", studentAns);
+                    item.put("isCorrect", ok);
+                    item.put("correctAnswer", ans);
+                    item.put("explanation", explanation);
+                    item.put("knowledgeArea", area);
+                    graded.add(item);
+                }
+                int score = questions.isEmpty() ? (req.score() != null ? req.score() : 0) : Math.round((correct * 100.0f) / questions.size());
+                String feedback = wrongAreas.isEmpty()
+                        ? "Tuyệt vời, bạn đã nắm vững các kiến thức trong bài!"
+                        : "Hệ thống nhận thấy bạn cần ôn tập thêm các mảng kiến thức sau:\n" +
+                          String.join("\n", wrongAreas.entrySet().stream().map(e -> "- " + e.getKey() + " (sai " + e.getValue() + " câu)").toList());
+                sub.setScore(clampScore(score));
+                sub.setQuizAnswers(graded);
+                sub.setFeedback(req.feedback() != null ? req.feedback() : feedback);
+            }
+            case "grammar" -> {
+                sub.setScore(100);
+                sub.setFeedback(req.feedback() != null ? req.feedback() : "Chúc mừng bạn đã đọc xong tài liệu ngữ pháp!");
+            }
+            case "rewrite_vocab" -> {
+                String text = req.rewriteText();
+                if (text == null && req.rewriteAnswers() != null && req.rewriteAnswers().get("studentText") != null) {
+                    text = String.valueOf(req.rewriteAnswers().get("studentText"));
+                }
+                String safeText = text != null ? text : "";
+                String textLower = safeText.toLowerCase();
+                List<Map<String, Object>> keywords = a.getKeywords() != null ? a.getKeywords() : List.of();
+                Set<String> seenKw = new LinkedHashSet<>();
+                List<String> found = new ArrayList<>();
+                List<String> missing = new ArrayList<>();
+                for (Map<String, Object> kw : keywords) {
+                    String w = String.valueOf(kw.getOrDefault("word", "")).trim();
+                    if (w.isEmpty() || !seenKw.add(w.toLowerCase())) continue;
+                    String wLower = w.toLowerCase();
+                    boolean matched = wLower.contains(" ")
+                            ? textLower.contains(wLower)
+                            : java.util.regex.Pattern.compile("(?i)(?<![a-z0-9])" + java.util.regex.Pattern.quote(wLower) + "(?![a-z0-9])")
+                                .matcher(safeText).find();
+                    if (matched) found.add(w);
+                    else missing.add(w);
+                }
+                int total = found.size() + missing.size();
+                int score = total == 0 ? (req.score() != null ? req.score() : 0) : Math.round((found.size() * 100.0f) / total);
+                sub.setScore(clampScore(score));
+                sub.setRewriteAnswers(Map.of("studentText", safeText, "foundKeywords", found, "missingKeywords", missing));
+            }
+            case "dictation" -> {
+                List<Map<String, Object>> results = req.dictationResults() != null ? req.dictationResults() : List.of();
+                int score;
+                if (!results.isEmpty()) {
+                    double sum = results.stream().mapToDouble(r -> toDouble(r.get("accuracy"))).sum();
+                    score = (int) Math.round(sum / results.size());
+                } else {
+                    score = req.score() != null ? req.score() : 0;
+                }
+                sub.setScore(clampScore(score));
+                sub.setDictationResults(results);
+                if (req.feedback() != null) sub.setFeedback(req.feedback());
+            }
+            case "shadowing" -> {
+                List<Map<String, Object>> results = req.shadowingResults() != null ? req.shadowingResults() : List.of();
+                int newScore;
+                if (!results.isEmpty()) {
+                    double sum = results.stream().mapToDouble(r -> toDouble(r.get("accuracy"))).sum();
+                    newScore = (int) Math.round(sum / results.size());
+                } else {
+                    newScore = req.score() != null ? req.score() : 0;
+                }
+                boolean hasRealPrev = previous != null && !previous.isTeacherSynced() && previous.getDurationMs() > 0;
+                int keptScore = hasRealPrev ? Math.max(previous.getScore(), newScore) : newScore;
+                sub.setScore(clampScore(keptScore));
+                sub.setShadowingResults(results);
+            }
+            default -> sub.setScore(clampScore(req.score() != null ? req.score() : 0));
+        }
+    }
+
+    private int clampScore(int s) {
+        return Math.max(0, Math.min(100, s));
+    }
+
+    private double toDouble(Object v) {
+        if (v instanceof Number n) return n.doubleValue();
+        try { return v != null ? Double.parseDouble(String.valueOf(v)) : 0.0; }
+        catch (Exception e) { return 0.0; }
+    }
+
+    private boolean isFakeAutoSubmit(SubmissionEntity s) {
+        if (s.isTeacherSynced() || s.getDurationMs() > 0) return false;
+        String detailsStr = s.getDetails() != null ? s.getDetails().toString() : "";
+        if ("grammar".equals(s.getAssignment().getType())) {
+            return detailsStr.contains("auto_submit");
+        }
+        boolean hasAnswers = (s.getVocabAnswers() != null && !s.getVocabAnswers().isEmpty())
+                || (s.getQuizAnswers() != null && !s.getQuizAnswers().isEmpty())
+                || (s.getDictationResults() != null && !s.getDictationResults().isEmpty())
+                || (s.getShadowingResults() != null && !s.getShadowingResults().isEmpty())
+                || (s.getRewriteAnswers() != null && !s.getRewriteAnswers().isEmpty());
+        return detailsStr.contains("auto_submit") || !hasAnswers;
+    }
+
+    public SubmissionDto toDto(SubmissionEntity e) {
+        return new SubmissionDto(
+                e.getId(),
+                e.getAssignment().getId(),
+                e.getAssignment().getTitle(),
+                e.getAssignment().getType(),
+                e.getStudent().getId(),
+                e.getStudent().getName(),
+                e.getScore(),
+                e.getVocabAnswers(),
+                e.getQuizAnswers(),
+                e.getRewriteAnswers(),
+                e.getDictationResults(),
+                e.getShadowingResults(),
+                e.getDetails(),
+                e.getFeedback(),
+                e.getDurationMs(),
+                e.isTeacherSynced(),
+                e.getSubmittedAt()
+        );
+    }
+}

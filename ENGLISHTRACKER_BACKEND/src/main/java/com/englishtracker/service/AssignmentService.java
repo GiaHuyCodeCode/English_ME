@@ -1,0 +1,507 @@
+package com.englishtracker.service;
+
+import com.englishtracker.common.ApiException;
+import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.dto.AssignmentDtos.*;
+import com.englishtracker.entity.AssignmentEntity;
+import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.entity.SubmissionEntity;
+import com.englishtracker.entity.VocabCardEntity;
+import com.englishtracker.entity.VocabProgressEntity;
+import com.englishtracker.repository.AssignmentRepository;
+import com.englishtracker.repository.StudentRepository;
+import com.englishtracker.repository.SubmissionRepository;
+import com.englishtracker.repository.VocabCardRepository;
+import com.englishtracker.repository.VocabProgressRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+
+@Service
+public class AssignmentService {
+    private static final int[] SR_MILESTONE_DAYS = {1, 3, 10, 24, 54};
+    private static final DateTimeFormatter DDMM = DateTimeFormatter.ofPattern("dd/MM");
+
+    private final AssignmentRepository assignmentRepository;
+    private final SubmissionRepository submissionRepository;
+    private final StudentRepository studentRepository;
+    private final VocabCardRepository vocabCardRepository;
+    private final VocabProgressRepository vocabProgressRepository;
+    private final VocabularyService vocabularyService;
+
+    public AssignmentService(
+            AssignmentRepository assignmentRepository,
+            SubmissionRepository submissionRepository,
+            StudentRepository studentRepository,
+            VocabCardRepository vocabCardRepository,
+            VocabProgressRepository vocabProgressRepository,
+            VocabularyService vocabularyService
+    ) {
+        this.assignmentRepository = assignmentRepository;
+        this.submissionRepository = submissionRepository;
+        this.studentRepository = studentRepository;
+        this.vocabCardRepository = vocabCardRepository;
+        this.vocabProgressRepository = vocabProgressRepository;
+        this.vocabularyService = vocabularyService;
+    }
+
+    @Transactional
+    public List<AssignmentDto> listAssignments(boolean includeHidden, String type, String skill, String dateFilter) {
+        autoUnhideScheduledAssignments();
+        List<AssignmentEntity> all = assignmentRepository.findAllByOrderByCreatedAtDesc();
+        return all.stream()
+                .filter(a -> includeHidden || !a.isHidden())
+                .filter(a -> type == null || type.isBlank() || type.equalsIgnoreCase(a.getType()))
+                .filter(a -> skill == null || skill.isBlank() || skill.equalsIgnoreCase(a.getSkill()))
+                .filter(a -> dateFilter == null || dateFilter.isBlank() || dateFilter.equals(DateTimeUtils.toLocalDateString(a.getCreatedAt())))
+                .map(this::toDto)
+                .toList();
+    }
+
+    @Transactional
+    public AssignmentDto getById(String id, boolean includeHidden) {
+        autoUnhideScheduledAssignments();
+        AssignmentEntity a = assignmentRepository.findById(id.trim())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
+        if (!includeHidden && a.isHidden()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Bài tập hiện đang ẩn hoặc chưa đến ngày mở.");
+        }
+        return toDto(a);
+    }
+
+    @Transactional
+    public CreateAssignmentResponse create(AssignmentUpsertRequest req) {
+        validatePayload(req);
+        AssignmentEntity entity = new AssignmentEntity();
+        if (req.id() != null && !req.id().isBlank()) {
+            entity.setId(req.id().trim());
+        } else {
+            entity.setId(UUID.randomUUID().toString());
+        }
+        applyRequestFields(entity, req, true);
+        entity = assignmentRepository.save(entity);
+
+        if ("vocabulary".equals(entity.getType()) && entity.getVocabCards() != null) {
+            vocabularyService.upsertCardsFromMaps(entity.getVocabCards(), entity.getCreatedAt());
+        }
+
+        AssignmentDto generatedRewrite = null;
+        boolean shouldCreateRewrite = "vocab_context".equals(entity.getType())
+                && Boolean.TRUE.equals(req.autoCreateRewrite())
+                && entity.getKeywords() != null
+                && !entity.getKeywords().isEmpty();
+
+        if (shouldCreateRewrite) {
+            AssignmentEntity rw = new AssignmentEntity();
+            rw.setId(UUID.randomUUID().toString());
+            rw.setTitle("Viết chuyện chêm: " + entity.getTitle());
+            rw.setType("rewrite_vocab");
+            rw.setSkill("Writing");
+            rw.setKeywords(new ArrayList<>(entity.getKeywords()));
+            rw.setHidden(entity.isHidden());
+            rw.setScheduled(entity.isScheduled());
+            rw.setCreatedAt(entity.getCreatedAt());
+            rw = assignmentRepository.save(rw);
+            generatedRewrite = toDto(rw);
+        }
+
+        AssignmentDto generatedShadowing = null;
+        boolean shouldCreateShadowing = "dictation".equals(entity.getType())
+                && Boolean.TRUE.equals(req.createShadowing())
+                && entity.getSentences() != null
+                && !entity.getSentences().isEmpty();
+
+        if (shouldCreateShadowing) {
+            AssignmentEntity sh = new AssignmentEntity();
+            sh.setId(UUID.randomUUID().toString());
+            String baseTitle = entity.getTitle();
+            sh.setTitle(baseTitle.startsWith("D") ? "S" + baseTitle.substring(1) : "Shadowing: " + baseTitle);
+            sh.setType("shadowing");
+            sh.setSkill("Speaking");
+            sh.setSentences(new ArrayList<>(entity.getSentences()));
+            sh.setPassage(entity.getPassage());
+            sh.setSourceDictationId(entity.getId());
+            sh.setHidden(entity.isHidden());
+            sh.setScheduled(entity.isScheduled());
+            sh.setCreatedAt(entity.getCreatedAt());
+            sh = assignmentRepository.save(sh);
+            generatedShadowing = toDto(sh);
+        }
+
+        return new CreateAssignmentResponse(toDto(entity), generatedRewrite, generatedShadowing);
+    }
+
+    @Transactional
+    public AssignmentDto update(String id, AssignmentUpsertRequest req) {
+        AssignmentEntity existing = assignmentRepository.findById(id.trim())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
+
+        AssignmentUpsertRequest merged = new AssignmentUpsertRequest(
+                existing.getId(),
+                req.title() != null ? req.title() : existing.getTitle(),
+                req.type() != null ? req.type() : existing.getType(),
+                req.skill() != null ? req.skill() : existing.getSkill(),
+                req.passage() != null ? req.passage() : existing.getPassage(),
+                req.keywords() != null ? req.keywords() : existing.getKeywords(),
+                req.questions() != null ? req.questions() : existing.getQuestions(),
+                req.vocabCards() != null ? req.vocabCards() : existing.getVocabCards(),
+                req.sentences() != null ? req.sentences() : existing.getSentences(),
+                req.imageUrl() != null ? req.imageUrl() : existing.getImageUrl(),
+                req.pdfUrl() != null ? req.pdfUrl() : existing.getPdfUrl(),
+                req.pdfMode() != null ? req.pdfMode() : existing.getPdfMode(),
+                req.allowHints() != null ? req.allowHints() : existing.isAllowHints(),
+                req.isHidden() != null ? req.isHidden() : existing.isHidden(),
+                req.isScheduled() != null ? req.isScheduled() : existing.isScheduled(),
+                req.sourceDictationId() != null ? req.sourceDictationId() : existing.getSourceDictationId(),
+                req.linkedAssignmentId() != null ? req.linkedAssignmentId() : existing.getLinkedAssignmentId(),
+                req.createdAt(),
+                false,
+                false
+        );
+
+        validatePayload(merged);
+        applyRequestFields(existing, merged, false);
+        existing = assignmentRepository.save(existing);
+
+        if ("vocabulary".equals(existing.getType()) && existing.getVocabCards() != null) {
+            vocabularyService.upsertCardsFromMaps(existing.getVocabCards(), existing.getCreatedAt());
+        }
+        return toDto(existing);
+    }
+
+    @Transactional
+    public void delete(String id) {
+        String cleanId = id.trim();
+        AssignmentEntity existing = assignmentRepository.findById(cleanId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập để xóa."));
+
+        // If deleting a published SR assignment, also delete any legacy shadowing_<id> submissions if present
+        submissionRepository.deleteByAssignmentId("shadowing_" + cleanId);
+        assignmentRepository.delete(existing);
+    }
+
+    @Transactional
+    public void autoUnhideScheduledAssignments() {
+        LocalDate today = DateTimeUtils.todayVn();
+        List<AssignmentEntity> all = assignmentRepository.findAll();
+        List<AssignmentEntity> toUpdate = new ArrayList<>();
+        for (AssignmentEntity a : all) {
+            if (!a.isHidden()) continue;
+            boolean isSr = "repetition".equals(a.getType()) || a.getId().startsWith("daily-review-");
+            if (!a.isScheduled() && !isSr) continue;
+
+            LocalDate targetDate = a.getSrReviewDate() != null
+                    ? a.getSrReviewDate()
+                    : DateTimeUtils.toLocalDateVn(a.getCreatedAt());
+
+            if (!targetDate.isAfter(today)) {
+                a.setHidden(false);
+                a.setScheduled(false);
+                toUpdate.add(a);
+            }
+        }
+        if (!toUpdate.isEmpty()) {
+            assignmentRepository.saveAll(toUpdate);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public SrPreviewResponse previewSr() {
+        List<AssignmentEntity> vocabAssigns = assignmentRepository.findByTypeOrderByCreatedAtDesc("vocabulary");
+        Map<LocalDate, List<AssignmentEntity>> sourceByTargetDate = new TreeMap<>();
+
+        for (AssignmentEntity a : vocabAssigns) {
+            if (a.isHidden() || a.getVocabCards() == null || a.getVocabCards().isEmpty()) continue;
+            LocalDate baseDate = DateTimeUtils.toLocalDateVn(a.getCreatedAt());
+            for (int i = 0; i < SR_MILESTONE_DAYS.length; i++) {
+                LocalDate targetDate = baseDate.plusDays(SR_MILESTONE_DAYS[i]);
+                sourceByTargetDate.computeIfAbsent(targetDate, k -> new ArrayList<>()).add(a);
+            }
+        }
+
+        List<SrPreviewItem> items = new ArrayList<>();
+        int newCount = 0;
+        int updateCount = 0;
+        int unchangedCount = 0;
+
+        for (Map.Entry<LocalDate, List<AssignmentEntity>> entry : sourceByTargetDate.entrySet()) {
+            LocalDate targetDate = entry.getKey();
+            String srId = "daily-review-" + targetDate;
+            List<Map<String, Object>> mergedCards = new ArrayList<>();
+            Set<String> seenWords = new HashSet<>();
+            List<String> titleParts = new ArrayList<>();
+            int maxStage = 1;
+
+            for (AssignmentEntity src : entry.getValue()) {
+                long diff = ChronoUnit.DAYS.between(DateTimeUtils.toLocalDateVn(src.getCreatedAt()), targetDate);
+                int stage = stageForDiff((int) diff);
+                maxStage = Math.max(maxStage, stage);
+                titleParts.add(src.getTitle() + "(S" + stage + ")");
+                for (Map<String, Object> c : src.getVocabCards()) {
+                    Object w = c.get("word");
+                    if (w == null) continue;
+                    String key = String.valueOf(w).trim().toLowerCase();
+                    if (seenWords.add(key)) {
+                        mergedCards.add(c);
+                    }
+                }
+            }
+
+            if (mergedCards.isEmpty()) continue;
+            String title = "SR-" + targetDate.format(DDMM) + "_" + String.join(" + ", titleParts);
+            Optional<AssignmentEntity> existingOpt = assignmentRepository.findById(srId);
+            String action;
+            if (existingOpt.isEmpty()) {
+                action = "NEW";
+                newCount++;
+            } else {
+                AssignmentEntity existing = existingOpt.get();
+                if (existing.getVocabCards().size() != mergedCards.size() || !existing.getTitle().equals(title)) {
+                    action = "UPDATE";
+                    updateCount++;
+                } else {
+                    action = "UNCHANGED";
+                    unchangedCount++;
+                }
+            }
+
+            items.add(new SrPreviewItem(
+                    srId,
+                    title,
+                    targetDate,
+                    maxStage,
+                    action,
+                    mergedCards.size(),
+                    mergedCards,
+                    String.join(", ", titleParts)
+            ));
+        }
+
+        return new SrPreviewResponse(items, newCount, updateCount, 0, unchangedCount);
+    }
+
+    @Transactional
+    public SrPublishResponse publishSr(List<String> selectedIds) {
+        if (selectedIds == null || selectedIds.isEmpty()) {
+            return new SrPublishResponse(0, List.of());
+        }
+        SrPreviewResponse preview = previewSr();
+        Set<String> selected = new HashSet<>(selectedIds);
+        List<AssignmentDto> published = new ArrayList<>();
+        LocalDate today = DateTimeUtils.todayVn();
+
+        for (SrPreviewItem item : preview.items()) {
+            if (!selected.contains(item.id())) continue;
+            AssignmentEntity entity = assignmentRepository.findById(item.id()).orElseGet(AssignmentEntity::new);
+            entity.setId(item.id());
+            entity.setTitle(item.title());
+            entity.setType("repetition");
+            entity.setSkill("Repetition");
+            entity.setVocabCards(item.vocabCards());
+            entity.setPassage(item.sourcesSummary());
+            entity.setSrReviewDate(item.targetDate());
+            entity.setCreatedAt(DateTimeUtils.atVn0500(item.targetDate()));
+            boolean isFuture = item.targetDate().isAfter(today);
+            entity.setHidden(isFuture);
+            entity.setScheduled(isFuture);
+            entity = assignmentRepository.save(entity);
+            published.add(toDto(entity));
+        }
+        return new SrPublishResponse(published.size(), published);
+    }
+
+    @Transactional
+    public SyncPhaseResponse syncPhase(String assignmentId, SyncPhaseRequest req) {
+        AssignmentEntity assignment = assignmentRepository.findById(assignmentId.trim())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
+        List<Map<String, Object>> cards = assignment.getVocabCards();
+        if (cards == null || cards.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Bài tập không có thẻ từ vựng để đồng bộ Phase.");
+        }
+
+        int stage;
+        if ("AUTO".equalsIgnoreCase(req.mode()) || req.targetStage() == null) {
+            long daysPassed = Math.max(0, ChronoUnit.DAYS.between(DateTimeUtils.toLocalDateVn(assignment.getCreatedAt()), DateTimeUtils.todayVn()));
+            stage = stageForDiff((int) daysPassed);
+        } else {
+            stage = Math.max(1, Math.min(5, req.targetStage()));
+        }
+
+        int interval = VocabularyService.STAGE_INTERVALS[stage - 1];
+        Instant now = Instant.now();
+        Instant nextReview = now.plus(interval, ChronoUnit.DAYS);
+
+        List<StudentEntity> targets;
+        if (req.studentId() != null && !"ALL_STUDENTS".equalsIgnoreCase(req.studentId())) {
+            targets = List.of(studentRepository.findById(UUID.fromString(req.studentId()))
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên.")));
+        } else if (req.studentName() != null && !"ALL_STUDENTS".equalsIgnoreCase(req.studentName())) {
+            targets = List.of(studentRepository.findByNameIgnoreCase(req.studentName())
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên.")));
+        } else {
+            targets = studentRepository.findAllByOrderByCreatedAtAsc();
+        }
+
+        vocabularyService.upsertCardsFromMaps(cards, assignment.getCreatedAt());
+        int updatedProgress = 0;
+
+        for (StudentEntity st : targets) {
+            for (Map<String, Object> m : cards) {
+                Object wObj = m.get("word");
+                if (wObj == null) continue;
+                Optional<VocabCardEntity> cardOpt = vocabCardRepository.findByWordIgnoreCase(String.valueOf(wObj).trim());
+                if (cardOpt.isEmpty()) continue;
+                VocabCardEntity card = cardOpt.get();
+
+                VocabProgressEntity vp = vocabProgressRepository.findByStudentIdAndWordId(st.getId(), card.getId())
+                        .orElseGet(() -> {
+                            VocabProgressEntity p = new VocabProgressEntity();
+                            p.setStudent(st);
+                            p.setWord(card);
+                            return p;
+                        });
+                vp.setStage((short) stage);
+                vp.setIntervalDays(interval);
+                vp.setRepetitions(stage > 1 ? stage : 0);
+                vp.setLastReviewed(now);
+                vp.setNextReviewDate(nextReview);
+                vocabProgressRepository.save(vp);
+                updatedProgress++;
+            }
+        }
+
+        int createdSubs = 0;
+        if (stage > 1) {
+            for (StudentEntity st : targets) {
+                Optional<SubmissionEntity> existingSub = submissionRepository.findByAssignmentIdAndStudentId(assignment.getId(), st.getId());
+                if (existingSub.isEmpty()) {
+                    SubmissionEntity sub = new SubmissionEntity();
+                    sub.setAssignment(assignment);
+                    sub.setStudent(st);
+                    sub.setScore(100);
+                    sub.setDurationMs(0);
+                    sub.setTeacherSynced(true);
+                    sub.setFeedback("Đồng bộ Phase " + stage + " bởi Giáo viên");
+                    sub.setSubmittedAt(DateTimeUtils.atVn2359(DateTimeUtils.toLocalDateVn(assignment.getCreatedAt())));
+                    sub.setDetails(Map.of("auto_submit", true, "isTeacherSynced", true, "syncedPhase", stage));
+                    submissionRepository.save(sub);
+                    createdSubs++;
+                }
+            }
+        }
+
+        return new SyncPhaseResponse(updatedProgress, createdSubs);
+    }
+
+    private int stageForDiff(int diff) {
+        if (diff >= 54) return 5;
+        if (diff >= 24) return 4;
+        if (diff >= 10) return 3;
+        if (diff >= 3) return 2;
+        return 1;
+    }
+
+    private void applyRequestFields(AssignmentEntity entity, AssignmentUpsertRequest req, boolean isNew) {
+        entity.setTitle(req.title().trim());
+        entity.setType(req.type().trim());
+        entity.setSkill(req.skill());
+        entity.setPassage(req.passage());
+        entity.setKeywords(req.keywords());
+        entity.setQuestions(req.questions());
+        entity.setVocabCards(req.vocabCards());
+        entity.setSentences(req.sentences());
+        entity.setImageUrl(req.imageUrl());
+        entity.setPdfUrl(req.pdfUrl());
+        entity.setPdfMode(req.pdfMode());
+        entity.setAllowHints(req.allowHints() == null || req.allowHints());
+        entity.setSourceDictationId(req.sourceDictationId());
+        entity.setLinkedAssignmentId(req.linkedAssignmentId());
+
+        if (req.createdAt() != null && !req.createdAt().isBlank()) {
+            entity.setCreatedAt(DateTimeUtils.parseCustomDate(req.createdAt()));
+        } else if (isNew && entity.getCreatedAt() == null) {
+            entity.setCreatedAt(Instant.now());
+        }
+
+        LocalDate createdDate = DateTimeUtils.toLocalDateVn(entity.getCreatedAt());
+        LocalDate today = DateTimeUtils.todayVn();
+        if (req.isHidden() != null) {
+            entity.setHidden(req.isHidden());
+            entity.setScheduled(req.isScheduled() != null ? req.isScheduled() : (createdDate.isAfter(today) && req.isHidden()));
+        } else if (isNew && createdDate.isAfter(today)) {
+            entity.setHidden(true);
+            entity.setScheduled(true);
+        } else if (req.isScheduled() != null) {
+            entity.setScheduled(req.isScheduled());
+        }
+
+        if ("repetition".equals(entity.getType()) && entity.getId().startsWith("daily-review-")) {
+            try {
+                entity.setSrReviewDate(LocalDate.parse(entity.getId().replace("daily-review-", "")));
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private static final Set<String> VALID_SKILLS = Set.of(
+            "Vocab", "Grammar", "Reading", "Listening", "Writing", "Speaking", "Repetition"
+    );
+
+    public void validatePayload(AssignmentUpsertRequest req) {
+        if (req == null || req.type() == null || req.type().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Thiếu loại bài tập (type).");
+        }
+        if (req.title() == null || req.title().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Thiếu tiêu đề bài tập.");
+        }
+        if (req.skill() != null && !req.skill().isBlank() && !VALID_SKILLS.contains(req.skill())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Nhóm kỹ năng (skill) không hợp lệ: " + req.skill());
+        }
+        boolean hasPassage = req.passage() != null && !req.passage().isBlank();
+        boolean valid = switch (req.type()) {
+            case "vocabulary" -> req.vocabCards() != null && !req.vocabCards().isEmpty();
+            case "multiple_choice" -> req.questions() != null && !req.questions().isEmpty();
+            case "vocab_context", "rewrite_vocab" -> req.keywords() != null && !req.keywords().isEmpty();
+            case "dictation", "shadowing" -> (req.sentences() != null && !req.sentences().isEmpty()) || hasPassage;
+            case "grammar" -> (req.pdfUrl() != null && !req.pdfUrl().isBlank()) || hasPassage;
+            case "repetition" -> (req.vocabCards() != null && !req.vocabCards().isEmpty())
+                    || (req.keywords() != null && !req.keywords().isEmpty())
+                    || hasPassage;
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Loại bài tập không hợp lệ: " + req.type());
+        };
+        if (!valid) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                    "Bài tập loại \"" + req.type() + "\" đang thiếu thành phần dữ liệu bắt buộc.");
+        }
+    }
+
+    public AssignmentDto toDto(AssignmentEntity e) {
+        return new AssignmentDto(
+                e.getId(),
+                e.getTitle(),
+                e.getType(),
+                e.getSkill(),
+                e.getPassage(),
+                e.getKeywords(),
+                e.getQuestions(),
+                e.getVocabCards(),
+                e.getSentences(),
+                e.getImageUrl(),
+                e.getPdfUrl(),
+                e.getPdfMode(),
+                e.isAllowHints(),
+                e.isHidden(),
+                e.isScheduled(),
+                e.getSourceDictationId(),
+                e.getLinkedAssignmentId(),
+                e.getSrReviewDate(),
+                e.getCreatedAt(),
+                e.getUpdatedAt()
+        );
+    }
+}
