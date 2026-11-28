@@ -1,15 +1,18 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { DictionaryPopup } from "@/components/ui/DictionaryPopup";
 
-const jakarta = Plus_Jakarta_Sans({
+const jakarta = localFont({
+  src: [
+    { path: "./fonts/plus-jakarta-sans-latin.woff2", weight: "400 800", style: "normal" },
+    { path: "./fonts/plus-jakarta-sans-vietnamese.woff2", weight: "400 800", style: "normal" },
+    { path: "./fonts/plus-jakarta-sans-latin-ext.woff2", weight: "400 800", style: "normal" },
+  ],
   variable: "--font-jakarta",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
