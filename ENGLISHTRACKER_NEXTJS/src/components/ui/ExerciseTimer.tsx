@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ExerciseTimerProps {
   isRunning: boolean;
@@ -13,7 +14,7 @@ export function ExerciseTimer({ isRunning, className = '' }: ExerciseTimerProps)
     let interval: NodeJS.Timeout;
     if (isRunning) {
       interval = setInterval(() => {
-        setElapsedSeconds(prev => prev + 1);
+        setElapsedSeconds((prev) => prev + 1);
       }, 1000);
     }
     return () => {
@@ -28,9 +29,14 @@ export function ExerciseTimer({ isRunning, className = '' }: ExerciseTimerProps)
   };
 
   return (
-    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-secondary/30 text-muted-foreground font-mono text-sm ${className}`}>
-      <Clock className={`h-4 w-4 ${isRunning ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
-      <span className={isRunning ? 'text-foreground' : ''}>{formatTime(elapsedSeconds)}</span>
+    <div
+      className={cn(
+        'inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-border bg-surface text-muted-foreground font-mono text-xs tabular-nums',
+        className
+      )}
+    >
+      <Clock className={cn('h-3.5 w-3.5', isRunning ? 'text-primary' : 'text-muted-foreground')} />
+      <span className={isRunning ? 'text-foreground font-medium' : ''}>{formatTime(elapsedSeconds)}</span>
     </div>
   );
 }

@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { getStudentAvatar, getStudentColors } from '@/lib/local-store';
-import { Target, Swords, Trophy, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Swords, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 interface GhostStudent {
   studentName: string;
@@ -22,63 +24,71 @@ export function RivalTargetCard({
   ghosts,
   selectedRival,
   onSelectRival,
-  userScore
+  userScore,
 }: Props) {
   const [isOpenSelect, setIsOpenSelect] = useState(false);
 
   if (!ghosts || ghosts.length === 0) return null;
 
-  const isBeaten = userScore !== undefined && userScore !== null && selectedRival && userScore > selectedRival.score;
+  const isBeaten =
+    userScore !== undefined && userScore !== null && selectedRival && userScore > selectedRival.score;
 
   return (
-    <div className="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-3 shadow-lg mb-3 text-slate-100">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 bg-rose-500/20 text-rose-400 rounded-lg border border-rose-500/30">
+    <Card padding="sm" className="w-full space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-1.5 bg-primary/15 text-primary rounded-md border border-primary/30 shrink-0">
             <Swords className="w-4 h-4" />
           </div>
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-rose-300">
-              Thách Thức Đối Thủ Mục Tiêu (1v1 Target)
-            </span>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-foreground">
+              Thách đấu đối thủ mục tiêu (1v1)
+            </div>
             {selectedRival ? (
-              <p className="text-[11px] text-slate-300">
-                Mục tiêu: Đánh bại <span className="font-bold text-amber-300">{selectedRival.score}/100 Đ</span> của{' '}
-                <span className="font-bold text-indigo-300">{selectedRival.studentName}</span>
+              <p className="text-xs text-secondary-foreground truncate tabular-nums">
+                Mục tiêu: vượt <span className="font-semibold text-warning">{selectedRival.score}/100đ</span> của{' '}
+                <span className="font-semibold text-primary">{selectedRival.studentName}</span>
               </p>
             ) : (
-              <p className="text-[11px] text-slate-400">Chọn 1 bạn nộp bài trước để làm mốc thi đấu</p>
+              <p className="text-xs text-muted-foreground">
+                Chọn một bạn đã nộp bài để làm mốc thi đấu
+              </p>
             )}
           </div>
         </div>
 
-        {/* Rival Dropdown Selector */}
         <div className="relative">
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setIsOpenSelect(!isOpenSelect)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-xl text-xs font-medium hover:border-slate-600 transition-colors"
           >
             {selectedRival ? (
-              <div className="flex items-center gap-1.5">
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold ${getStudentColors(selectedRival.studentName).bg} ${getStudentColors(selectedRival.studentName).text}`}>
+              <span className="flex items-center gap-1.5">
+                <span
+                  className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
+                    getStudentColors(selectedRival.studentName).bg
+                  } ${getStudentColors(selectedRival.studentName).text}`}
+                >
                   {getStudentAvatar(selectedRival.studentName)}
-                </div>
+                </span>
                 <span>{selectedRival.studentName}</span>
-              </div>
+              </span>
             ) : (
               <span>Chọn đối thủ</span>
             )}
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </button>
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+          </Button>
 
           {isOpenSelect && (
-            <div className="absolute right-0 top-full mt-1 w-48 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-30 max-h-48 overflow-y-auto">
+            <div className="absolute right-0 top-full mt-1 w-52 bg-popover border border-border-strong rounded-md shadow-dropdown py-1 z-30 max-h-52 overflow-y-auto">
               <button
+                type="button"
                 onClick={() => {
                   onSelectRival(null);
                   setIsOpenSelect(false);
                 }}
-                className="w-full text-left px-3 py-1.5 text-xs text-slate-400 hover:bg-slate-800"
+                className="w-full text-left px-3 py-2 text-xs text-muted-foreground hover:bg-surface-elevated cursor-pointer"
               >
                 Không chọn đối thủ
               </button>
@@ -88,19 +98,24 @@ export function RivalTargetCard({
                 return (
                   <button
                     key={ghost.studentName}
+                    type="button"
                     onClick={() => {
                       onSelectRival(ghost);
                       setIsOpenSelect(false);
                     }}
-                    className="w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-800 transition-colors"
+                    className="w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-surface-elevated transition-colors cursor-pointer"
                   >
-                    <div className="flex items-center gap-2">
-                      <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold ${colors.bg} ${colors.text}`}>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${colors.bg} ${colors.text}`}
+                      >
                         {avatar}
-                      </div>
-                      <span className="font-semibold text-slate-200">{ghost.studentName}</span>
-                    </div>
-                    <span className="text-[10px] text-amber-400 font-bold">{ghost.score}Đ</span>
+                      </span>
+                      <span className="font-medium text-foreground">{ghost.studentName}</span>
+                    </span>
+                    <span className="text-xs text-warning font-mono font-semibold tabular-nums">
+                      {ghost.score}đ
+                    </span>
                   </button>
                 );
               })}
@@ -110,11 +125,11 @@ export function RivalTargetCard({
       </div>
 
       {isBeaten && (
-        <div className="mt-2 bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-2 flex items-center gap-2 text-xs text-emerald-300 animate-bounce">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span className="font-bold">Xuất sắc! Bạn đã đánh bại điểm số của {selectedRival.studentName}! 🎉</span>
+        <div className="bg-success/10 border border-success/30 rounded-md p-2.5 flex items-center gap-2 text-xs text-success font-medium">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>Xuất sắc, bạn đã vượt qua điểm số của {selectedRival.studentName}.</span>
         </div>
       )}
-    </div>
+    </Card>
   );
 }

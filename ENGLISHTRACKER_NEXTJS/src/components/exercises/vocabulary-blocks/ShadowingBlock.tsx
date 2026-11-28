@@ -1,18 +1,31 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { VocabCard, safeLocalStorageGet, safeLocalStorageSet } from '@/lib/local-store';
 import {
-  Volume2, Mic, ChevronLeft, ChevronRight,
-  CheckCircle2, XCircle, RotateCcw, AlertCircle,
+  Volume2,
+  Mic,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import { useSpeechRecognition } from './useSpeechRecognition';
-import { usePhonetic } from '@/lib/usePhonetic';
 import { InterlinearPhoneticSentence } from '@/components/ui/InterlinearPhoneticSentence';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Select } from '@/components/ui/input';
 
 let globalAudioCtx: AudioContext | null = null;
 function getGlobalAudioContext() {
-  if (!globalAudioCtx) {
-    const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+  if (!globalAudioCtx && typeof window !== 'undefined') {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (AudioCtx) {
       globalAudioCtx = new AudioCtx();
     }
@@ -20,7 +33,6 @@ function getGlobalAudioContext() {
   return globalAudioCtx;
 }
 
-// ── Real-time waveform from microphone via Web Audio API ─────────────────────
 function useWaveform(stream: MediaStream | null): number[] {
   const [bars, setBars] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
   const rafRef = useRef<number>(0);
@@ -32,10 +44,9 @@ function useWaveform(stream: MediaStream | null): number[] {
     }
     const ctx = getGlobalAudioContext();
     if (!ctx) return;
-    
-    // Ensure AudioContext is running (some browsers suspend it if created outside click handler)
+
     if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+      ctx.resume().catch(() => { });
     }
     const source = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
@@ -48,11 +59,8 @@ function useWaveform(stream: MediaStream | null): number[] {
     const tick = () => {
       analyser.getByteFrequencyData(data);
       const newBars = Array.from({ length: BAR_COUNT }, (_, i) => {
-        // fftSize 256 -> 128 bins. At 44.1kHz, each bin is ~172Hz.
-        // Map bars to voice frequencies: bins 2 (344Hz) to 20 (3.4kHz)
         const binIndex = 2 + i * 3;
         const value = data[binIndex] || 0;
-        // Boost sensitivity by dividing by 180 instead of 255
         return Math.min(1, value / 180);
       });
       setBars(newBars);
@@ -98,15 +106,17 @@ function normalize(s: string) {
 }
 
 function levenshtein(a: string, b: string): number {
-  const m = a.length, n = b.length;
+  const m = a.length;
+  const n = b.length;
   const dp = Array.from({ length: m + 1 }, (_, i) =>
-    Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
+    Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
   );
   for (let i = 1; i <= m; i++)
     for (let j = 1; j <= n; j++)
-      dp[i][j] = a[i - 1] === b[j - 1]
-        ? dp[i - 1][j - 1]
-        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      dp[i][j] =
+        a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
   return dp[m][n];
 }
 
@@ -130,7 +140,6 @@ export function ShadowingBlock({
   const [isFinished, setIsFinished] = useState(false);
   const [shake, setShake] = useState(false);
   const [speed, setSpeed] = useState(1.0);
-  // User-selectable max recording duration (seconds) - defaults to 8s and persists in localStorage
   const [autoStopDuration, setAutoStopDurationState] = useState<number>(() => {
     if (typeof window !== 'undefined') {
       const saved = safeLocalStorageGet('et_shadowing_autostop_duration');
@@ -149,13 +158,18 @@ export function ShadowingBlock({
     }
   }, []);
 
-  // Refs to avoid stale closures inside start() callbacks
   const phaseRef = useRef(phase);
   const attemptsRef = useRef(attempts);
   const currentIdxRef = useRef(currentIdx);
-  useEffect(() => { phaseRef.current = phase; }, [phase]);
-  useEffect(() => { attemptsRef.current = attempts; }, [attempts]);
-  useEffect(() => { currentIdxRef.current = currentIdx; }, [currentIdx]);
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+  useEffect(() => {
+    attemptsRef.current = attempts;
+  }, [attempts]);
+  useEffect(() => {
+    currentIdxRef.current = currentIdx;
+  }, [currentIdx]);
 
   const [isRecording, setIsRecording] = useState(false);
   const [waveformStream, setWaveformStream] = useState<MediaStream | null>(null);
@@ -170,9 +184,7 @@ export function ShadowingBlock({
 
   const currentCard = vocabCards[currentIdx];
   const { isSupported, start: startSR, stop: stopSR } = useSpeechRecognition('en-US');
-  const { phonetic: displayPhonetic, loading: phoneticLoading } = usePhonetic(currentCard?.word, currentCard?.phonetic);
 
-  // Reset when vocab list changes (new assignment)
   useEffect(() => {
     setCurrentIdx(0);
     setPhase('ready');
@@ -181,7 +193,6 @@ export function ShadowingBlock({
     setIsFinished(false);
   }, [vocabCards]);
 
-  // Auto-play TTS when card changes
   useEffect(() => {
     if (!currentCard || isSubmitted || isFinished) return;
     setPhase('ready');
@@ -189,11 +200,12 @@ export function ShadowingBlock({
     return () => clearTimeout(t);
   }, [currentIdx, isSubmitted, isFinished, handleSpeak, currentCard, speed]);
 
-  // Report progress to sidebar
   useEffect(() => {
     if (!onProgressUpdate || vocabCards.length === 0) return;
 
-    let completed = 0, incorrect = 0, pending = 0;
+    let completed = 0;
+    let incorrect = 0;
+    let pending = 0;
     const statusMap: Record<string, 'correct' | 'incorrect' | 'pending' | 'active'> = {};
 
     vocabCards.forEach((card) => {
@@ -202,8 +214,13 @@ export function ShadowingBlock({
       let status: 'correct' | 'incorrect' | 'pending' | 'active' = 'pending';
 
       if (result !== undefined) {
-        if (result.accuracy >= 80) { status = 'correct'; completed++; }
-        else                        { status = 'incorrect'; incorrect++; }
+        if (result.accuracy >= 80) {
+          status = 'correct';
+          completed++;
+        } else {
+          status = 'incorrect';
+          incorrect++;
+        }
       } else if (isActive) {
         status = 'active';
         pending++;
@@ -214,7 +231,10 @@ export function ShadowingBlock({
     });
 
     onProgressUpdate({
-      completed, incorrect, pending, statusMap,
+      completed,
+      incorrect,
+      pending,
+      statusMap,
       currentIdx,
       roundWords: vocabCards,
       onJumpToQuestion: (idx) => {
@@ -228,11 +248,10 @@ export function ShadowingBlock({
 
   const handleRecordStart = async () => {
     if (!currentCard || phaseRef.current === 'recording' || !isSupported) return;
-    
-    // Unlock AudioContext synchronously inside click handler for Safari
+
     const ctx = getGlobalAudioContext();
     if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+      ctx.resume().catch(() => { });
     }
 
     setPhase('recording');
@@ -241,11 +260,7 @@ export function ShadowingBlock({
 
     const word = currentCard.word;
 
-    // IMPORTANT: startSR must be called BEFORE any await.
-    // iOS Safari requires SpeechRecognition.start() to be invoked synchronously
-    // within a user gesture handler. Awaiting getUserMedia first loses that
-    // gesture context, causing an immediate NotAllowedError.
-    startSR((transcript, confidence) => {
+    startSR((transcript) => {
       if (autoStopTimerRef.current) {
         clearTimeout(autoStopTimerRef.current);
         autoStopTimerRef.current = null;
@@ -257,22 +272,31 @@ export function ShadowingBlock({
       const recWords = normalize(transcript).split(' ').filter(Boolean);
       const tgtWords = normalize(word).split(' ').filter(Boolean);
       let hits = 0;
-      const wordDiff = word.trim().split(/\s+/).map((w, i) => {
-        const ok = i < recWords.length ? fuzzyOk(recWords[i], normalize(w)) : false;
-        if (ok) hits++;
-        return { word: w, ok };
-      });
-      const acc = transcript.trim() === '' ? 0 : (tgtWords.length ? Math.round((hits / tgtWords.length) * 100) : 0);
+      const wordDiff = word
+        .trim()
+        .split(/\s+/)
+        .map((w, i) => {
+          const ok = i < recWords.length ? fuzzyOk(recWords[i], normalize(w)) : false;
+          if (ok) hits++;
+          return { word: w, ok };
+        });
+      const acc =
+        transcript.trim() === ''
+          ? 0
+          : tgtWords.length
+            ? Math.round((hits / tgtWords.length) * 100)
+            : 0;
       const count = (attemptsRef.current[word] || 0) + 1;
 
-      // Guard: ensure saveResult is only called once even if both the
-      // MediaRecorder.onstop path and the fallback path fire concurrently.
       let resultSaved = false;
       const saveResult = (audioBlobUrl?: string) => {
         if (resultSaved) return;
         resultSaved = true;
-        setWordResults(prev => ({ ...prev, [word]: { recognized: transcript, accuracy: acc, wordDiff, audioBlobUrl } }));
-        setAttempts(prev => ({ ...prev, [word]: count }));
+        setWordResults((prev) => ({
+          ...prev,
+          [word]: { recognized: transcript, accuracy: acc, wordDiff, audioBlobUrl },
+        }));
+        setAttempts((prev) => ({ ...prev, [word]: count }));
         onShadowingResult?.(word, { recognized: transcript, accuracy: acc, attempts: count });
         if (!transcript) setShake(true);
         setPhase('result');
@@ -280,7 +304,7 @@ export function ShadowingBlock({
         if (acc >= 80) {
           setTimeout(() => {
             if (currentIdxRef.current < vocabCards.length - 1) {
-              setCurrentIdx(prev => prev + 1);
+              setCurrentIdx((prev) => prev + 1);
               setPhase('ready');
             } else {
               setIsFinished(true);
@@ -291,7 +315,7 @@ export function ShadowingBlock({
 
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.onstop = () => {
-          mediaRecorderRef.current?.stream.getTracks().forEach(t => t.stop());
+          mediaRecorderRef.current?.stream.getTracks().forEach((t) => t.stop());
           const audioBlob = new Blob(audioChunksRef.current, { type: mimeTypeRef.current });
           const url = URL.createObjectURL(audioBlob);
           saveResult(url);
@@ -302,7 +326,6 @@ export function ShadowingBlock({
       }
     }, (autoStopDuration + 3) * 1000);
 
-    // Auto-stop after user-selected duration so they don't have to press stop manually.
     autoStopTimerRef.current = setTimeout(() => {
       autoStopTimerRef.current = null;
       if (recordingActiveRef.current) {
@@ -314,48 +337,48 @@ export function ShadowingBlock({
     }, autoStopDuration * 1000);
 
     try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        if (!recordingActiveRef.current) {
-          stream.getTracks().forEach(t => t.stop());
-          return;
-        }
-        micStreamRef.current = stream;
-        setWaveformStream(stream);
-        let mediaRecorder: MediaRecorder | null = null;
-        try {
-          const isWebmSupported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm');
-          const isMp4Supported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4');
-          
-          if (isWebmSupported) {
-            mimeTypeRef.current = 'audio/webm';
-            mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-          } else if (isMp4Supported) {
-            mimeTypeRef.current = 'audio/mp4';
-            mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/mp4' });
-          } else {
-            mimeTypeRef.current = '';
-            mediaRecorder = new MediaRecorder(stream);
-          }
-        } catch (mrErr) {
-          console.warn('[Shadowing] MediaRecorder fallback init without options:', mrErr);
-          try {
-            mimeTypeRef.current = '';
-            mediaRecorder = new MediaRecorder(stream);
-          } catch (finalErr) {
-            console.warn('[Shadowing] MediaRecorder completely unavailable:', finalErr);
-          }
-        }
-        mediaRecorderRef.current = mediaRecorder;
-        audioChunksRef.current = [];
-        if (mediaRecorder) {
-          mediaRecorder.ondataavailable = (e) => {
-            if (e.data.size > 0) audioChunksRef.current.push(e.data);
-          };
-          mediaRecorder.start();
-        }
-      } catch (err) {
-        console.warn('[Shadowing] getUserMedia failed — SR-only mode:', err);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      if (!recordingActiveRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
       }
+      micStreamRef.current = stream;
+      setWaveformStream(stream);
+      let mediaRecorder: MediaRecorder | null = null;
+      try {
+        const isWebmSupported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm');
+        const isMp4Supported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4');
+
+        if (isWebmSupported) {
+          mimeTypeRef.current = 'audio/webm';
+          mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        } else if (isMp4Supported) {
+          mimeTypeRef.current = 'audio/mp4';
+          mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/mp4' });
+        } else {
+          mimeTypeRef.current = '';
+          mediaRecorder = new MediaRecorder(stream);
+        }
+      } catch (mrErr) {
+        console.warn('[Shadowing] MediaRecorder fallback init without options:', mrErr);
+        try {
+          mimeTypeRef.current = '';
+          mediaRecorder = new MediaRecorder(stream);
+        } catch (finalErr) {
+          console.warn('[Shadowing] MediaRecorder completely unavailable:', finalErr);
+        }
+      }
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+      if (mediaRecorder) {
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunksRef.current.push(e.data);
+        };
+        mediaRecorder.start();
+      }
+    } catch (err) {
+      console.warn('[Shadowing] getUserMedia failed — SR-only mode:', err);
+    }
   };
 
   const handleRecordStop = () => {
@@ -372,17 +395,14 @@ export function ShadowingBlock({
   };
 
   const toggleRecord = useCallback(() => {
-    if (isRecording) {
-      handleRecordStop();
-    } else {
-      handleRecordStart();
-    }
+    if (isRecording) handleRecordStop();
+    else handleRecordStart();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRecording]);
 
   useEffect(() => {
     if (shake) {
-      const t = setTimeout(() => setShake(false), 400);
+      const t = setTimeout(() => setShake(false), 300);
       return () => clearTimeout(t);
     }
   }, [shake]);
@@ -399,7 +419,7 @@ export function ShadowingBlock({
   const goToNext = useCallback(() => {
     if (phase === 'recording') return;
     if (currentIdx < vocabCards.length - 1) {
-      setCurrentIdx(prev => prev + 1);
+      setCurrentIdx((prev) => prev + 1);
       setPhase('ready');
     } else {
       setIsFinished(true);
@@ -408,7 +428,7 @@ export function ShadowingBlock({
 
   const goToPrev = useCallback(() => {
     if (phase === 'recording' || currentIdx === 0) return;
-    setCurrentIdx(prev => prev - 1);
+    setCurrentIdx((prev) => prev - 1);
     setPhase('ready');
   }, [currentIdx, phase]);
 
@@ -418,11 +438,8 @@ export function ShadowingBlock({
     setIsFinished(false);
   }, []);
 
-  // Keyboard: Space = record, arrows = navigate
   useEffect(() => {
-    // Keep currentIdx in ref for the setTimeout
     currentIdxRef.current = currentIdx;
-    
     if (isSubmitted) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === ' ') {
@@ -443,265 +460,270 @@ export function ShadowingBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSubmitted, isFinished, goToNext, goToPrev, currentCard, handleSpeak, speed, toggleRecord, currentIdx]);
 
-  // ── FINISHED SCREEN ──────────────────────────────────────────────────────
   if (isFinished) {
-    const masteredCount = vocabCards.filter(c => (wordResults[c.word]?.accuracy ?? 0) >= 80).length;
+    const masteredCount = vocabCards.filter((c) => (wordResults[c.word]?.accuracy ?? 0) >= 80).length;
     const overallScore = Math.round(
-      vocabCards.reduce((sum, c) => sum + (wordResults[c.word]?.accuracy ?? 0), 0) / vocabCards.length,
+      vocabCards.reduce((sum, c) => sum + (wordResults[c.word]?.accuracy ?? 0), 0) / vocabCards.length
     );
 
     return (
-      <div className="glass-strong rounded-3xl border border-emerald-500/30 p-8 text-center max-w-xl mx-auto space-y-6 slide-up glow-success">
-        <div className="w-16 h-16 bg-emerald-500/10 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-500/20">
-          <Mic className="w-8 h-8" strokeWidth={1.5} />
+      <Card padding="lg" className="border-success/40 bg-success/5 text-center max-w-xl mx-auto space-y-5">
+        <div className="w-14 h-14 bg-success/15 text-success rounded-full flex items-center justify-center mx-auto border border-success/30">
+          <Mic className="w-7 h-7" />
         </div>
-        <div className="space-y-2">
-          <h3 className="text-xl md:text-2xl font-bold font-heading">Hoàn Thành Shadowing!</h3>
-          <p className="text-sm text-muted-foreground">Bạn đã luyện phát âm {vocabCards.length} từ vựng.</p>
+        <div className="space-y-1">
+          <h3 className="text-xl font-bold text-foreground">Hoàn thành Shadowing</h3>
+          <p className="text-sm text-secondary-foreground">
+            Bạn đã luyện phát âm {vocabCards.length} từ vựng.
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 bg-black/5 dark:bg-white/5 p-5 rounded-2xl border border-white/5">
+        <div className="grid grid-cols-2 gap-3 bg-rail p-4 rounded-md border border-border tabular-nums">
           <div>
-            <span className="text-xs text-muted-foreground uppercase font-bold block">Độ Chính Xác</span>
-            <span className={`text-3xl font-extrabold ${overallScore >= 80 ? 'text-emerald-600 dark:text-emerald-400' : overallScore >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}>
+            <span className="text-xs text-muted-foreground block">Độ chính xác</span>
+            <span
+              className={`text-2xl font-bold font-mono ${overallScore >= 80 ? 'text-success' : overallScore >= 50 ? 'text-warning' : 'text-destructive'
+                }`}
+            >
               {overallScore}%
             </span>
           </div>
           <div>
-            <span className="text-xs text-muted-foreground uppercase font-bold block">Đạt Chuẩn ≥80%</span>
-            <span className="text-3xl font-extrabold text-foreground">{masteredCount}/{vocabCards.length}</span>
+            <span className="text-xs text-muted-foreground block">Đạt chuẩn ≥80%</span>
+            <span className="text-2xl font-bold font-mono text-foreground">
+              {masteredCount}/{vocabCards.length}
+            </span>
           </div>
         </div>
 
-        <button
-          onClick={handleRetry}
-          className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 text-white font-bold rounded-2xl transition-all flex items-center justify-center gap-2 hover-lift"
-        >
-          <RotateCcw className="w-5 h-5" strokeWidth={1.5} /> Luyện Lại Từ Đầu
-        </button>
-      </div>
+        <Button variant="success" size="lg" onClick={handleRetry} className="w-full">
+          <RotateCcw className="w-4 h-4" />
+          Luyện lại từ đầu
+        </Button>
+      </Card>
     );
   }
 
   if (!currentCard) return null;
 
-  // ── MAIN EXERCISE ─────────────────────────────────────────────────────────
   const currentResult = wordResults[currentCard.word];
   const isCorrect = currentResult && currentResult.accuracy >= 80;
-  const isClose   = currentResult && currentResult.accuracy >= 50 && currentResult.accuracy < 80;
+  const isClose = currentResult && currentResult.accuracy >= 50 && currentResult.accuracy < 80;
 
   return (
-    <div className={`space-y-6 max-w-4xl xl:max-w-5xl mx-auto w-full slide-up px-1 md:px-0 ${shake ? 'animate-shake' : ''}`}>
-
-      {/* Progress */}
-      <div className="space-y-1.5">
-        <div className="flex justify-between text-xs font-semibold text-muted-foreground">
-          <span>Từ {currentIdx + 1} / {vocabCards.length}</span>
-          <span className="text-emerald-600 dark:text-emerald-400">{Object.keys(wordResults).length} đã luyện</span>
+    <div className={`space-y-5 max-w-4xl mx-auto w-full ${shake ? 'animate-shake' : ''}`}>
+      <div className="space-y-2">
+        <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
+          <span>
+            Từ {currentIdx + 1} / {vocabCards.length}
+          </span>
+          <span className="text-success font-medium">{Object.keys(wordResults).length} đã luyện</span>
         </div>
-        <div className="w-full bg-secondary/40 h-1.5 rounded-full overflow-hidden">
-          <div
-            className="bg-emerald-500 h-full transition-all duration-500"
-            style={{ width: `${(currentIdx / vocabCards.length) * 100}%` }}
-          />
-        </div>
+        <Progress value={currentIdx} max={Math.max(1, vocabCards.length)} tone="success" />
       </div>
 
-      {/* Card */}
-      <div className={`glass-strong rounded-3xl border p-6 md:p-10 flex flex-col justify-between items-center text-center space-y-8 transition-all duration-300 min-h-[380px] md:min-h-[440px] ${
-        isCorrect    ? 'border-emerald-500/30' :
-        isClose      ? 'border-amber-500/30'   :
-        currentResult ? 'border-red-500/30'    : 'border-white/5'
-      }`}>
-
-        {/* TTS play button */}
-        <div className="relative w-full flex justify-center py-4">
-          <div className="absolute top-0 right-0 flex flex-col items-end gap-1">
-            <select value={speed} onChange={e => setSpeed(Number(e.target.value))} className="bg-secondary/50 border border-black/10 dark:border-white/10 rounded-lg text-xs py-1 px-2 text-muted-foreground hover:text-foreground outline-none">
+      <Card
+        padding="lg"
+        className={`flex flex-col items-center text-center space-y-6 ${isCorrect
+          ? 'border-success/40'
+          : isClose
+            ? 'border-warning/40'
+            : currentResult
+              ? 'border-destructive/40'
+              : ''
+          }`}
+      >
+        {/* Top Controls + Speaker */}
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 self-end sm:self-center order-first sm:order-last">
+            <Select
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+              aria-label="Tốc độ phát âm"
+              className="h-8 w-auto text-xs px-2.5"
+            >
               <option value={0.75}>0.75x</option>
-              <option value={1.0}>1.0x (Chuẩn)</option>
+              <option value={1.0}>1.0x</option>
               <option value={1.25}>1.25x</option>
               <option value={1.5}>1.5x</option>
-            </select>
-            <select value={autoStopDuration} onChange={e => setAutoStopDuration(Number(e.target.value))} className="bg-secondary/50 border border-black/10 dark:border-white/10 rounded-lg text-xs py-1 px-2 text-muted-foreground hover:text-foreground outline-none">
+            </Select>
+            <Select
+              value={autoStopDuration}
+              onChange={(e) => setAutoStopDuration(Number(e.target.value))}
+              aria-label="Thời gian tự dừng ghi âm"
+              className="h-8 w-auto text-xs px-2.5"
+            >
               <option value={4}>Tự dừng: 4s</option>
               <option value={6}>Tự dừng: 6s</option>
               <option value={8}>Tự dừng: 8s</option>
-            </select>
+            </Select>
           </div>
-          <div className="relative">
-            <div className="absolute inset-0 bg-emerald-500/15 rounded-full blur-xl" />
-            <button
-              onClick={() => handleSpeak(currentCard.word, speed, currentCard.audioUrl)}
-              disabled={isRecording}
-              className="relative w-20 h-20 md:w-24 md:h-24 rounded-full bg-emerald-500/10 dark:bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500 hover:text-white text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition-all shadow-md hover-lift disabled:opacity-50 mx-auto"
-            >
-              <Volume2 className="h-10 w-10 md:h-12 md:w-12" strokeWidth={1.5} />
-            </button>
-          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSpeak(currentCard.word, speed, currentCard.audioUrl)}
+            disabled={isRecording}
+            aria-label={`Nghe mẫu ${currentCard.word}`}
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-success/15 border border-success/40 hover:bg-success hover:text-success-foreground text-success flex items-center justify-center transition-colors disabled:opacity-45 cursor-pointer sm:mx-auto"
+          >
+            <Volume2 className="h-7 w-7 sm:h-9 sm:w-9" />
+          </button>
         </div>
 
-        {/* Word info */}
-        <div className="space-y-2">
+        {/* Word Details */}
+        <div className="space-y-2.5 w-full">
           {currentCard.synonyms && currentCard.synonyms.length > 0 && (
-            <div className="flex justify-center mb-3">
-              <div className="flex items-center flex-wrap justify-center gap-2 px-4 py-2 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl">
-                <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-muted-foreground tracking-widest">Từ Đồng Nghĩa:</span>
-                <div className="flex items-center gap-1.5">
-                  {currentCard.synonyms.map((s, i) => (
-                    <span key={i} className="px-2 py-0.5 rounded-md bg-white dark:bg-white/10 border border-slate-200 dark:border-white/5 text-slate-700 dark:text-slate-200 text-sm font-semibold shadow-sm">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              </div>
+            <div className="flex items-center flex-wrap justify-center gap-1.5 pb-1">
+              <span className="text-xs text-muted-foreground mr-1">Đồng nghĩa:</span>
+              {currentCard.synonyms.map((s, i) => (
+                <Badge key={i} variant="neutral">
+                  {s}
+                </Badge>
+              ))}
             </div>
           )}
-          <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Nghĩa tiếng Việt</p>
-          <p className="text-xl md:text-2xl font-bold text-foreground">{currentCard.meaning}</p>
+
+          <p className="text-xs text-muted-foreground">Nghĩa tiếng Việt</p>
+          <p className="text-lg sm:text-xl font-bold text-foreground">{currentCard.meaning}</p>
           <InterlinearPhoneticSentence
             text={currentCard.word}
             initialPhonetic={currentCard.phonetic}
-            wordClassName="!text-2xl md:!text-3xl !font-extrabold"
+            wordClassName="text-2xl sm:text-3xl font-bold"
           />
         </div>
 
-        {/* Recording zone */}
-        <div className="w-full max-w-2xl md:max-w-3xl space-y-4">
-          <button
+        {/* Record Button */}
+        <div className="w-full max-w-xl space-y-3">
+          <Button
+            variant={isRecording ? 'destructive' : 'success'}
+            size="lg"
             onClick={toggleRecord}
             disabled={phase === 'recording' && !isRecording}
-            className={`w-full h-16 md:h-20 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-3 select-none ${
-              isRecording
-                ? 'bg-red-500/15 border border-red-500/40 text-red-600 dark:text-red-400 scale-95 shadow-[0_0_20px_rgba(239,68,68,0.4)]'
-                : 'bg-emerald-500/10 dark:bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500 hover:text-white hover:border-emerald-500 hover-lift'
-            } disabled:opacity-40 disabled:cursor-not-allowed`}
+            className="w-full h-14 text-sm font-semibold"
           >
             {isRecording ? (
               <>
-                {/* Real-time waveform bars from microphone */}
-                <div className="flex items-end gap-[3px]" style={{ height: 28 }}>
+                <div className="flex items-end gap-1" style={{ height: 22 }}>
                   {waveformBars.map((amplitude, i) => (
                     <div
                       key={i}
-                      className="w-[3px] bg-red-400 rounded-full transition-none"
+                      className="w-1 bg-destructive rounded-full"
                       style={{
-                        height: `${Math.max(0.08, amplitude) * 100}%`,
-                        transformOrigin: 'bottom',
+                        height: `${Math.max(0.15, amplitude) * 100}%`,
                         transition: 'height 60ms linear',
                       }}
                     />
                   ))}
                 </div>
-                <span>Đang thu... (chạm để dừng)</span>
+                <span>Đang thu âm... (chạm để dừng)</span>
               </>
             ) : phase === 'recording' ? (
               <>
-                <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Đang nhận diện...</span>
               </>
             ) : (
               <>
-                <Mic className="w-6 h-6" strokeWidth={1.5} />
-                <span>
-                  {phase === 'result' ? 'Chạm để thử lại' : 'Chạm để ghi âm'}
-                </span>
+                <Mic className="w-5 h-5" />
+                <span>{phase === 'result' ? 'Chạm để thử lại' : 'Chạm để ghi âm'}</span>
               </>
             )}
-          </button>
+          </Button>
 
           {!isSupported && (
-            <div className="p-4 rounded-xl bg-red-500/10 dark:bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm text-center flex items-center justify-center gap-2">
+            <div className="p-3 rounded-md bg-destructive/10 border border-destructive/30 text-destructive text-xs flex items-center justify-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>Trình duyệt của bạn không hỗ trợ nhận diện giọng nói. Vui lòng sử dụng Chrome/Edge/Safari.</span>
+              <span>Trình duyệt không hỗ trợ nhận diện giọng nói. Hãy dùng Chrome, Edge hoặc Safari.</span>
             </div>
           )}
 
-          {/* Result feedback */}
           {phase === 'result' && currentResult !== undefined && (
-            <div className={`p-4 rounded-2xl border flex flex-col items-center gap-2 slide-up ${
-              isCorrect ? 'bg-emerald-500/10 dark:bg-emerald-500/10 border-emerald-500/30 glow-success' :
-              isClose   ? 'bg-amber-500/10 dark:bg-amber-500/10 border-amber-500/30' :
-                          'bg-red-500/10 dark:bg-red-500/10 border-red-500/30 glow-error'
-            }`}>
-              <div className="flex items-center gap-2 w-full text-sm font-bold">
-                {isCorrect ? (
-                  <><CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" strokeWidth={1.5} /><span className="text-emerald-600 dark:text-emerald-400">Xuất sắc!</span></>
-                ) : isClose ? (
-                  <span className="text-amber-600 dark:text-amber-400">Gần đúng —</span>
-                ) : (
-                  <><XCircle className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0" strokeWidth={1.5} /><span className="text-red-600 dark:text-red-400">Cần luyện thêm</span></>
-                )}
-                <span className={`ml-auto px-2.5 py-1 rounded-full text-xs font-extrabold ${
-                  isCorrect ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' :
-                  isClose   ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' :
-                              'bg-red-500/20 text-red-700 dark:text-red-300'
-                }`}>
-                  {currentResult.accuracy}%
-                </span>
-              </div>
-              <div className="flex flex-col items-center gap-2 w-full mt-2">
-                <p className="text-xs text-muted-foreground w-full text-left">Chi tiết phát âm:</p>
-                <div className="flex flex-wrap justify-center gap-x-1.5 gap-y-1 py-1">
-                  {currentResult.wordDiff?.map((w, i) => (
-                    <span
-                      key={i}
-                      className={`text-lg md:text-xl font-semibold ${
-                        w.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400 line-through decoration-red-400/60'
-                      }`}
-                    >
-                      {w.word}
-                    </span>
-                  ))}
-                </div>
-                {!isCorrect && (
-                  <p className="text-xs text-muted-foreground w-full text-left mt-2">
-                    Nhận diện AI:{' '}
-                    <span className="font-semibold text-foreground italic">
-                      &ldquo;{currentResult.recognized || '(không nhận diện được)'}&rdquo;
-                    </span>
-                  </p>
-                )}
-              </div>
-              {currentResult.audioBlobUrl && (
-                <button
-                  onClick={() => new Audio(currentResult.audioBlobUrl!).play()}
-                  className="mt-2 w-full py-2 bg-sky-500/10 dark:bg-sky-500/10 border border-sky-500/20 text-sky-600 dark:text-sky-400 font-semibold rounded-lg text-xs hover:bg-sky-500/20 transition-all flex justify-center items-center gap-2"
+            <div
+              className={`p-4 rounded-md border flex flex-col gap-3 text-left ${isCorrect
+                ? 'bg-success/10 border-success/30'
+                : isClose
+                  ? 'bg-warning/10 border-warning/30'
+                  : 'bg-destructive/10 border-destructive/30'
+                }`}
+            >
+              <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+                <span
+                  className={`flex items-center gap-2 ${isCorrect ? 'text-success' : isClose ? 'text-warning' : 'text-destructive'
+                    }`}
                 >
-                  <Volume2 className="w-3 h-3" /> Nghe lại giọng của tôi
-                </button>
+                  {isCorrect ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 shrink-0" /> Xuất sắc
+                    </>
+                  ) : isClose ? (
+                    'Gần đúng'
+                  ) : (
+                    <>
+                      <XCircle className="h-4 w-4 shrink-0" /> Cần luyện thêm
+                    </>
+                  )}
+                </span>
+                <Badge variant={isCorrect ? 'success' : isClose ? 'warning' : 'danger'}>
+                  {currentResult.accuracy}%
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap gap-x-2 gap-y-1">
+                {currentResult.wordDiff?.map((w, i) => (
+                  <span
+                    key={i}
+                    className={`text-base font-semibold ${w.ok ? 'text-success' : 'text-destructive line-through'
+                      }`}
+                  >
+                    {w.word}
+                  </span>
+                ))}
+              </div>
+
+              {!isCorrect && (
+                <p className="text-xs text-secondary-foreground">
+                  Nhận diện:{' '}
+                  <span className="font-medium text-foreground">
+                    &ldquo;{currentResult.recognized || 'không nhận diện được'}&rdquo;
+                  </span>
+                </p>
+              )}
+
+              {currentResult.audioBlobUrl && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => new Audio(currentResult.audioBlobUrl!).play()}
+                  className="w-full"
+                >
+                  <Volume2 className="w-3.5 h-3.5 text-primary" />
+                  Nghe lại giọng của bạn
+                </Button>
               )}
             </div>
           )}
         </div>
+      </Card>
+
+      <div className="flex justify-center">
+        <KeyboardShortcutGuide
+          shortcuts={[
+            { key: 'Ctrl', label: 'Nghe lại' },
+            { key: 'Space', label: 'Bắt đầu / Dừng ghi âm' },
+            { key: '← / →', label: 'Chuyển từ' },
+          ]}
+        />
       </div>
 
-      {/* Keyboard Shortcuts Guide */}
-      <div className="flex justify-center pt-1">
-        <KeyboardShortcutGuide shortcuts={[
-          { key: 'Ctrl', label: 'Nghe lại' },
-          { key: 'Space', label: 'Bắt đầu / Dừng ghi âm' },
-          { key: '← / →', label: 'Chuyển từ' },
-        ]} />
-      </div>
-
-      {/* Navigation */}
-      <div className="flex justify-between items-center gap-4">
-        <button
-          onClick={goToPrev}
-          disabled={currentIdx === 0 || phase === 'recording'}
-          className="px-5 py-3 rounded-xl border border-white/5 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:bg-white/10 disabled:opacity-30 transition-all flex items-center gap-2 text-sm font-semibold hover-lift"
-        >
-          <ChevronLeft className="h-4 w-4" strokeWidth={1.5} /> Từ trước
-        </button>
-        <button
-          onClick={goToNext}
-          disabled={phase === 'recording'}
-          className="px-5 py-3 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500 hover:text-white disabled:opacity-30 transition-all flex items-center gap-2 text-sm font-semibold hover-lift"
-        >
+      <div className="flex justify-between items-center gap-3">
+        <Button variant="secondary" onClick={goToPrev} disabled={currentIdx === 0 || phase === 'recording'}>
+          <ChevronLeft className="h-4 w-4" />
+          Từ trước
+        </Button>
+        <Button onClick={goToNext} disabled={phase === 'recording'}>
           {currentIdx === vocabCards.length - 1 ? 'Hoàn thành' : 'Từ tiếp theo'}
-          <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-        </button>
+          <ChevronRight className="h-4 w-4" />
+        </Button>
       </div>
     </div>
   );

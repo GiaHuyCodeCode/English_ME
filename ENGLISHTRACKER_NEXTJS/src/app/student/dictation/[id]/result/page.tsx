@@ -2,11 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
-import { getAssignment, getSubmissions, DictationResult } from '@/lib/local-store';
 import {
-  ArrowLeft, Trophy, CheckCircle2, AlertCircle, Brain,
-  TrendingUp, RotateCcw, Headphones, ExternalLink, Sparkles, Clock
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+  Brain,
+  RotateCcw,
+  ExternalLink,
+  Clock,
 } from 'lucide-react';
+import { getAssignment, getSubmissions, DictationResult, Assignment, Submission } from '@/lib/local-store';
+import { getScoreVerdict, formatDurationCompact } from '@/lib/copy';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface AiFeedback {
   summary: string;
@@ -24,19 +35,21 @@ export default function DictationResultPage() {
   const assignmentId = params?.id as string;
   const submissionId = searchParams?.get('sid');
 
-  const [assignment, setAssignment] = useState<any>(null);
-  const [submission, setSubmission] = useState<any>(null);
+  const [assignment, setAssignment] = useState<(Assignment & { sourceUrl?: string }) | null>(null);
+  const [submission, setSubmission] = useState<Submission | null>(null);
   const [aiFeedback, setAiFeedback] = useState<AiFeedback | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
 
   useEffect(() => {
     const a = getAssignment(assignmentId);
-    if (!a) { router.push('/student'); return; }
-    setAssignment(a);
+    if (!a) {
+      router.push('/');
+      return;
+    }
+    setAssignment(a as Assignment & { sourceUrl?: string });
 
-    const allSubs = getSubmissions();
-    const sub = allSubs.find(s => s.id === submissionId && s.assignmentId === assignmentId);
+    const sub = getSubmissions().find((s) => s.id === submissionId && s.assignmentId === assignmentId);
     if (sub) setSubmission(sub);
   }, [assignmentId, submissionId, router]);
 
@@ -69,8 +82,8 @@ export default function DictationResultPage() {
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         setAiFeedback(data);
-      } catch (err: any) {
-        setAiError('Không thể tải nhận xét AI lúc này.');
+      } catch {
+        setAiError('Không thể tải nhận xét tự động lúc này.');
       } finally {
         setAiLoading(false);
       }
@@ -79,185 +92,186 @@ export default function DictationResultPage() {
     fetchAiFeedback();
   }, [submission, assignment]);
 
-
-
-  if (!submission || !assignment) return (
-    <div className="flex items-center justify-center h-64">
-      <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-    </div>
-  );
+  if (!submission || !assignment) {
+    return (
+      <div className="max-w-4xl mx-auto space-y-4 py-8">
+        <Skeleton className="h-10 w-1/2" />
+        <Skeleton className="h-44 w-full" />
+      </div>
+    );
+  }
 
   const results: DictationResult[] = submission.dictationResults || [];
-  const score = submission.score;
-  const scoreColor = score >= 80 ? 'text-emerald-600 dark:text-emerald-400' : score >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400';
-  const scoreBg = score >= 80 ? 'bg-emerald-500/10 dark:bg-emerald-500/10 border-emerald-500/20' : score >= 50 ? 'bg-amber-500/10 dark:bg-amber-500/10 border-amber-500/20' : 'bg-red-500/10 dark:bg-red-500/10 border-red-500/20';
-
-  const formatDuration = (ms?: number) => {
-    if (!ms) return '—';
-    const totalSeconds = Math.floor(ms / 1000);
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    return m > 0 ? `${m} phút ${s} giây` : `${s} giây`;
-  };
+  const verdict = getScoreVerdict(submission.score);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <button onClick={() => router.push('/student/assignments')}
-          className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="h-4 w-4" /> Danh Sách Bài Tập
-        </button>
-        <button onClick={() => router.push(`/student/dictation/${assignmentId}`)}
-          className="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-secondary/50 border border-black/10 dark:border-white/10 text-muted-foreground hover:text-foreground transition-colors">
-          <RotateCcw className="h-3.5 w-3.5" /> Làm Lại
-        </button>
-      </div>
-
-      {/* Title */}
-      <div className="fade-in">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-sky-500/10 dark:bg-sky-500/10 border border-sky-500/20">
-            <Headphones className="h-5 w-5 text-sky-600 dark:text-sky-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold font-heading gradient-text">Kết Quả Dictation</h1>
-            <p className="text-sm text-muted-foreground">{assignment.title}</p>
+    <div className="max-w-4xl mx-auto space-y-6">
+      <header className="flex items-center justify-between gap-3 pb-4 border-b border-border">
+        <div className="flex items-center gap-3 min-w-0">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => router.push('/')}
+            aria-label="Quay lại bản đồ 2D"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground truncate">
+              Kết quả Dictation · {assignment.title}
+            </h1>
+            <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+              {submission.studentName} · {results.length} câu ·{' '}
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3 w-3" /> {formatDurationCompact(submission.durationMs)}
+              </span>
+            </p>
           </div>
         </div>
-      </div>
 
-      {/* Score card */}
-      <div className={`glass-strong rounded-3xl border p-8 text-center ${scoreBg} relative overflow-hidden`}>
-        <div className="absolute inset-0 opacity-5 bg-gradient-to-br from-primary to-transparent" />
-        <div className="relative space-y-2">
-          <div className={`text-7xl font-extrabold font-heading ${scoreColor}`}>{score}</div>
-          <div className="text-muted-foreground text-sm font-semibold uppercase tracking-wider">/ 100 điểm</div>
-          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-bold ${scoreBg} ${scoreColor} mt-2`}>
-            {score >= 80 ? <><Trophy className="h-4 w-4" /> Xuất Sắc!</>
-             : score >= 50 ? <><TrendingUp className="h-4 w-4" /> Khá Tốt</>
-             : <><AlertCircle className="h-4 w-4" /> Cần Luyện Thêm</>}
-          </div>
-          <p className="text-xs text-muted-foreground mt-2 flex items-center justify-center gap-1.5">
-            {results.length} câu · {submission.studentName} {submission.durationMs && <>· <Clock className="h-3.5 w-3.5" /> {formatDuration(submission.durationMs)}</>}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => router.push(`/student/dictation/${assignmentId}`)}
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Làm lại
+        </Button>
+      </header>
+
+      {/* Score Summary */}
+      <Card padding="lg" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Điểm tổng kết</p>
+          <p className="text-3xl font-semibold font-mono tabular-nums text-foreground">
+            {submission.score}
+            <span className="text-base font-normal text-muted-foreground"> / 100</span>
           </p>
         </div>
-      </div>
+        <Badge variant={verdict.tone}>{verdict.label}</Badge>
+      </Card>
 
       {/* AI Feedback */}
-      <div className="glass-strong rounded-3xl border border-violet-500/20 p-6 space-y-4">
-        <h2 className="font-bold font-heading text-lg flex items-center gap-2 text-violet-600 dark:text-violet-400">
-          <Brain className="h-5 w-5" /> Nhận Xét Từ AI
-          {aiFeedback?.source && (
-            <span className="text-xs font-normal text-muted-foreground ml-auto">
-              {aiFeedback.source === 'rule_based' || aiFeedback.source === 'fallback' ? 'Phân tích tự động' : `Gemini (${aiFeedback.source})`}
-            </span>
-          )}
-        </h2>
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Brain className="h-4 w-4 text-primary" />
+            <div>
+              <CardTitle>Nhận xét chi tiết</CardTitle>
+              <CardDescription>
+                {aiFeedback?.source
+                  ? aiFeedback.source === 'rule_based' || aiFeedback.source === 'fallback'
+                    ? 'Phân tích tự động'
+                    : `Gemini (${aiFeedback.source})`
+                  : 'Tổng hợp lỗi nghe và gợi ý luyện tập'}
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
 
         {aiLoading && (
-          <div className="space-y-3">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-4 bg-secondary/60 rounded animate-pulse" style={{ width: `${80 - i * 15}%` }} />
-            ))}
-            <p className="text-xs text-muted-foreground">Đang phân tích bài làm...</p>
+          <div className="space-y-2.5">
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-3/5" />
+            <Skeleton className="h-4 w-2/3" />
           </div>
         )}
 
         {aiError && !aiLoading && (
-          <p className="text-sm text-amber-600 dark:text-amber-400 flex items-center gap-2">
-            <AlertCircle className="h-4 w-4" /> {aiError}
+          <p className="text-sm text-warning flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {aiError}
           </p>
         )}
 
         {aiFeedback && !aiLoading && (
-          <div className="space-y-4 fade-in">
-            <p className="text-sm leading-relaxed text-foreground/90">{aiFeedback.summary}</p>
+          <div className="space-y-4 text-sm">
+            <p className="text-foreground leading-relaxed">{aiFeedback.summary}</p>
 
             {aiFeedback.strengths?.length > 0 && (
-              <div className="p-4 rounded-2xl bg-emerald-500/8 border border-emerald-500/20 space-y-2">
-                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">✅ Điểm Mạnh</p>
-                <ul className="space-y-1.5">
+              <div className="p-3.5 rounded-md bg-success/8 border border-success/25 space-y-1.5">
+                <p className="text-xs font-semibold text-success">Điểm làm tốt</p>
+                <ul className="space-y-1 text-secondary-foreground list-disc list-inside">
                   {aiFeedback.strengths.map((s, i) => (
-                    <li key={i} className="text-sm text-foreground/80 flex gap-2"><span className="text-emerald-600 dark:text-emerald-400 shrink-0">•</span>{s}</li>
+                    <li key={i}>{s}</li>
                   ))}
                 </ul>
               </div>
             )}
 
             {aiFeedback.improvements?.length > 0 && (
-              <div className="p-4 rounded-2xl bg-amber-500/8 border border-amber-500/20 space-y-2">
-                <p className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">⚡ Cần Cải Thiện</p>
-                <ul className="space-y-1.5">
+              <div className="p-3.5 rounded-md bg-warning/8 border border-warning/25 space-y-1.5">
+                <p className="text-xs font-semibold text-warning">Điểm cần cải thiện</p>
+                <ul className="space-y-1 text-secondary-foreground list-disc list-inside">
                   {aiFeedback.improvements.map((s, i) => (
-                    <li key={i} className="text-sm text-foreground/80 flex gap-2"><span className="text-amber-600 dark:text-amber-400 shrink-0">•</span>{s}</li>
+                    <li key={i}>{s}</li>
                   ))}
                 </ul>
               </div>
             )}
 
             {aiFeedback.tips?.length > 0 && (
-              <div className="p-4 rounded-2xl bg-sky-500/8 border border-sky-500/20 space-y-2">
-                <p className="text-xs font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5" /> Mẹo Luyện Tập
-                </p>
-                <ul className="space-y-1.5">
+              <div className="p-3.5 rounded-md bg-rail border border-border space-y-1.5">
+                <p className="text-xs font-semibold text-primary">Gợi ý luyện tập</p>
+                <ol className="space-y-1 text-secondary-foreground list-decimal list-inside">
                   {aiFeedback.tips.map((s, i) => (
-                    <li key={i} className="text-sm text-foreground/80 flex gap-2"><span className="text-sky-600 dark:text-sky-400 shrink-0">{i + 1}.</span>{s}</li>
+                    <li key={i}>{s}</li>
                   ))}
-                </ul>
+                </ol>
               </div>
-            )}
-
-            {aiFeedback.encouragement && (
-              <p className="text-sm text-center font-semibold text-violet-700 dark:text-violet-300 italic">&quot;{aiFeedback.encouragement}&quot;</p>
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Per-sentence breakdown */}
-      <div className="space-y-4">
-        <h2 className="font-bold text-lg flex items-center gap-2">
-          <CheckCircle2 className="h-5 w-5 text-sky-600 dark:text-sky-400" /> Chi Tiết Từng Câu
-        </h2>
-        {results.map((r, i) => {
-          const original = assignment.sentences?.[i]?.text || '';
-          const acc = r.accuracy;
-          const accColor = acc >= 80 ? 'text-emerald-600 dark:text-emerald-400' : acc >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400';
-          const accBg = acc >= 80 ? 'bg-emerald-500/10 dark:bg-emerald-500/10 border-emerald-500/20' : acc >= 50 ? 'bg-amber-500/10 dark:bg-amber-500/10 border-amber-500/20' : 'bg-red-500/10 dark:bg-red-500/10 border-red-500/20';
+      <Card padding="none">
+        <div className="px-5 py-4 border-b border-border flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-primary" />
+          <h2 className="text-base font-semibold text-foreground">Chi tiết từng câu</h2>
+        </div>
 
-          return (
-            <div key={i} className={`glass rounded-2xl border p-4 space-y-3 ${accBg}`}>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-sky-600 dark:text-sky-400 uppercase">Câu {i + 1}</span>
-                <span className={`text-sm font-bold ${accColor}`}>{acc}%</span>
-              </div>
-              <div className="text-sm text-muted-foreground">
-                <span className="font-bold text-foreground/60">Bản gốc: </span>
-                <span className="italic">&quot;{original}&quot;</span>
-              </div>
-              <div className="text-sm">
-                <span className="font-bold text-foreground/60">Bạn viết: </span>
-                <span className={`italic ${acc >= 80 ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground/80'}`}>&quot;{r.studentText || '(bỏ trống)'}&quot;</span>
-              </div>
-              {r.errors.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {r.errors.map((err, j) => (
-                    <span key={j} className="px-2 py-0.5 rounded bg-red-500/15 border border-red-500/20 text-red-700 dark:text-red-300 text-xs">{err}</span>
-                  ))}
+        <div className="divide-y divide-border">
+          {results.map((r, i) => {
+            const original = assignment.sentences?.[i]?.text || '';
+            const acc = r.accuracy;
+            const variant = acc >= 80 ? 'success' : acc >= 50 ? 'warning' : 'danger';
+
+            return (
+              <div key={i} className="p-4 md:p-5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-mono font-medium text-muted-foreground">Câu {i + 1}</span>
+                  <Badge variant={variant}>{acc}%</Badge>
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                <p className="text-sm text-foreground">
+                  <span className="text-muted-foreground">Đáp án chuẩn: </span>
+                  {original}
+                </p>
+                <p className="text-sm text-secondary-foreground">
+                  <span className="text-muted-foreground">Bạn viết: </span>
+                  {r.studentText || '(bỏ trống)'}
+                </p>
+                {r.errors.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {r.errors.map((err, j) => (
+                      <Badge key={j} variant="danger">
+                        {err}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
 
-      {/* Source link */}
       {assignment.sourceUrl && (
-        <a href={assignment.sourceUrl} target="_blank" rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 py-3 rounded-2xl glass border border-sky-500/20 text-sky-600 dark:text-sky-400 text-sm font-semibold hover:bg-sky-500/10 dark:bg-sky-500/10 transition-colors">
-          <ExternalLink className="h-4 w-4" /> Quay Lại Trang Bài Gốc
+        <a href={assignment.sourceUrl} target="_blank" rel="noopener noreferrer" className="block">
+          <Button variant="outline" className="w-full">
+            <ExternalLink className="h-4 w-4" />
+            Mở nguồn bài nghe gốc
+          </Button>
         </a>
       )}
     </div>

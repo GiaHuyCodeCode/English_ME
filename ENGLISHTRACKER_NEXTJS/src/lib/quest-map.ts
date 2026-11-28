@@ -1,0 +1,338 @@
+import { Assignment, AssignmentType, Submission } from '@/lib/types';
+import { parseBoolean } from '@/lib/local-store';
+import { parseCustomDate, toLocalDateString } from '@/lib/utils';
+
+export type GameTemplate = 'battle' | 'sound' | 'chest';
+export type QuestNodeStatus = 'locked' | 'unlocked' | 'cleared';
+
+export interface QuestWorldTheme {
+  id: string;
+  name: string;
+  subtitle: string;
+  skyFrom: string;
+  skyTo: string;
+  groundColor: string;
+  pathColor: string;
+  accentHex: string;
+  badgeBg: string;
+  badgeText: string;
+}
+
+export const WORLD_THEMES: QuestWorldTheme[] = [
+  {
+    id: 'meadow',
+    name: 'Đồng Cỏ Khởi Đầu',
+    subtitle: 'Làm quen từ vựng & những thử thách đầu tiên',
+    skyFrom: '#0ea5e9',
+    skyTo: '#38bdf8',
+    groundColor: '#10b981',
+    pathColor: '#fde68a',
+    accentHex: '#f59e0b',
+    badgeBg: 'bg-emerald-500',
+    badgeText: 'text-white',
+  },
+  {
+    id: 'forest',
+    name: 'Rừng Cổ Ngữ',
+    subtitle: 'Khám phá ngữ pháp & câu chuyện bí ẩn',
+    skyFrom: '#0d9488',
+    skyTo: '#2dd4bf',
+    groundColor: '#059669',
+    pathColor: '#fed7aa',
+    accentHex: '#14b8a6',
+    badgeBg: 'bg-teal-600',
+    badgeText: 'text-white',
+  },
+  {
+    id: 'canyon',
+    name: 'Thung Lũng Âm Vang',
+    subtitle: 'Giải mã tín hiệu nghe chép & luyện giọng',
+    skyFrom: '#ea580c',
+    skyTo: '#fb923c',
+    groundColor: '#d97706',
+    pathColor: '#fef3c7',
+    accentHex: '#f97316',
+    badgeBg: 'bg-orange-500',
+    badgeText: 'text-white',
+  },
+  {
+    id: 'frost',
+    name: 'Đỉnh Tuyết Tri Thức',
+    subtitle: 'Thử thách tốc độ & phản xạ ngôn ngữ',
+    skyFrom: '#2563eb',
+    skyTo: '#60a5fa',
+    groundColor: '#0284c7',
+    pathColor: '#e0f2fe',
+    accentHex: '#38bdf8',
+    badgeBg: 'bg-sky-600',
+    badgeText: 'text-white',
+  },
+  {
+    id: 'citadel',
+    name: 'Thành Cổ Rồng',
+    subtitle: 'Chinh phục Boss cuối và giành cúp vàng',
+    skyFrom: '#6d28d9',
+    skyTo: '#a855f7',
+    groundColor: '#4c1d95',
+    pathColor: '#f5d0fe',
+    accentHex: '#c084fc',
+    badgeBg: 'bg-purple-600',
+    badgeText: 'text-white',
+  },
+];
+
+export interface QuestNode {
+  assignment: Assignment;
+  index: number;
+  globalOrder: number;
+  worldIndex: number;
+  status: QuestNodeStatus;
+  bestScore: number | null;
+  stars: 0 | 1 | 2 | 3;
+  isBoss: boolean;
+  template: GameTemplate;
+  templateLabel: string;
+  href: string;
+  passThreshold: number;
+}
+
+export interface QuestWorld {
+  index: number;
+  theme: QuestWorldTheme;
+  nodes: QuestNode[];
+  clearedCount: number;
+  starsEarned: number;
+  maxStars: number;
+}
+
+export function getGameTemplate(type: AssignmentType): { template: GameTemplate; label: string } {
+  if (type === 'dictation' || type === 'shadowing') {
+    return {
+      template: 'sound',
+      label: type === 'dictation' ? 'Giải Mã Sóng Âm' : 'Thần Chú Giọng Nói',
+    };
+  }
+  if (type === 'grammar' || type === 'repetition') {
+    return {
+      template: 'chest',
+      label: type === 'grammar' ? 'Rương Bí Kíp' : 'Lò Rèn Trí Nhớ',
+    };
+  }
+  return {
+    template: 'battle',
+    label:
+      type === 'multiple_choice'
+        ? 'Đấu Trường Trắc Nghiệm'
+        : type === 'vocabulary'
+          ? 'Đấu Quái Từ Vựng'
+          : type === 'vocab_context'
+            ? 'Giải Cứu Ngữ Cảnh'
+            : 'Phép Thuật Viết Câu',
+  };
+}
+
+export function getQuestHref(assignment: Assignment): string {
+  if (assignment.type === 'dictation') return `/student/dictation/${assignment.id}`;
+  if (assignment.type === 'shadowing') return `/student/shadowing/${assignment.id}`;
+  return `/student/assignments/${assignment.id}`;
+}
+
+export function calculateStars(score: number | null, passThreshold = 70): 0 | 1 | 2 | 3 {
+  if (score === null || !Number.isFinite(score)) return 0;
+  const safe = Math.max(0, Math.min(100, score));
+  if (safe >= 95) return 3;
+  if (safe >= 85) return 2;
+  if (safe >= passThreshold) return 1;
+  return 0;
+}
+
+function safeTimestamp(dateStr?: string): number {
+  if (!dateStr) return 0;
+  const parsed = parseCustomDate(dateStr);
+  const ms = parsed.getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+export function isAssignmentVisibleToStudent(a: Assignment): boolean {
+  if (!a || !a.id) return false;
+  if (parseBoolean(a.isHidden)) return false;
+  if (!a.createdAt) return true;
+  const now = new Date();
+  const todayStr = toLocalDateString(now);
+  const createdStr = toLocalDateString(a.createdAt);
+  if (createdStr && createdStr <= todayStr) return true;
+  const parsedMs = safeTimestamp(a.createdAt);
+  if (parsedMs === 0) return true;
+  return parsedMs <= now.getTime();
+}
+
+function isValidSubmissionForProgress(sub: Submission): boolean {
+  if (!sub || !sub.id) return false;
+  const detailsStr =
+    typeof sub.details === 'string' ? sub.details : JSON.stringify(sub.details || {});
+  const isTeacherSynced =
+    Boolean(sub.isTeacherSynced) ||
+    detailsStr.includes('isTeacherSynced') ||
+    detailsStr.includes('manual_selected_students') ||
+    detailsStr.includes('Đồng bộ bài tập');
+  if (isTeacherSynced) return true;
+  if (sub.assignmentType === 'repetition' && (!sub.durationMs || Number(sub.durationMs) === 0)) {
+    return false;
+  }
+  return true;
+}
+
+export function buildQuestMap(
+  assignments: Assignment[],
+  submissions: Submission[],
+  studentName?: string | null
+): {
+  worlds: QuestWorld[];
+  nodes: QuestNode[];
+  sideQuests: Assignment[];
+  totalStars: number;
+  maxStars: number;
+  clearedCount: number;
+  currentNodeId: string | null;
+} {
+  // Deduplicate assignments safely by ID
+  const seenIds = new Set<string>();
+  const visible = (assignments || []).filter((a) => {
+    if (!isAssignmentVisibleToStudent(a)) return false;
+    const key = String(a.id).trim();
+    if (!key || seenIds.has(key)) return false;
+    seenIds.add(key);
+    return true;
+  });
+
+  // Side quests: spaced repetition decks stay accessible without blocking main path
+  const sideQuests = visible
+    .filter((a) => a.type === 'repetition')
+    .sort((a, b) => safeTimestamp(b.createdAt) - safeTimestamp(a.createdAt));
+
+  // Main quest path: chronological order so new lessons extend the frontier
+  const mainAssignments = visible
+    .filter((a) => a.type !== 'repetition')
+    .sort((a, b) => {
+      const diff = safeTimestamp(a.createdAt) - safeTimestamp(b.createdAt);
+      return diff !== 0 ? diff : String(a.title || '').localeCompare(String(b.title || ''));
+    });
+
+  const normStudent = studentName ? studentName.trim().toLowerCase() : '';
+  const bestScoreById = new Map<string, number>();
+  const bestScoreByTitle = new Map<string, number>();
+
+  if (normStudent && Array.isArray(submissions)) {
+    submissions.forEach((sub) => {
+      if (!isValidSubmissionForProgress(sub)) return;
+      const subStudent = (sub.studentName || '').trim().toLowerCase();
+      if (subStudent !== normStudent) return;
+      const rawScore = Number(sub.score);
+      if (!Number.isFinite(rawScore)) return;
+      const clampedScore = Math.max(0, Math.min(100, Math.round(rawScore)));
+
+      if (sub.assignmentId) {
+        const idKey = String(sub.assignmentId).trim();
+        const prev = bestScoreById.get(idKey);
+        if (prev === undefined || clampedScore > prev) {
+          bestScoreById.set(idKey, clampedScore);
+        }
+      }
+      if (sub.assignmentTitle) {
+        const titleKey = String(sub.assignmentTitle).trim().toLowerCase();
+        const prevT = bestScoreByTitle.get(titleKey);
+        if (prevT === undefined || clampedScore > prevT) {
+          bestScoreByTitle.set(titleKey, clampedScore);
+        }
+      }
+    });
+  }
+
+  const NODES_PER_WORLD = 5;
+  const passThreshold = 70;
+  let previousPassed = true;
+  let currentNodeId: string | null = null;
+
+  const nodes: QuestNode[] = mainAssignments.map((assignment, idx) => {
+    const idKey = String(assignment.id).trim();
+    const titleKey = String(assignment.title || '').trim().toLowerCase();
+    const bestScore = bestScoreById.has(idKey)
+      ? bestScoreById.get(idKey)!
+      : bestScoreByTitle.has(titleKey)
+        ? bestScoreByTitle.get(titleKey)!
+        : null;
+
+    const stars = calculateStars(bestScore, passThreshold);
+    const hasCleared = bestScore !== null && bestScore >= passThreshold;
+
+    let status: QuestNodeStatus = 'locked';
+    if (hasCleared) {
+      status = 'cleared';
+    } else if (previousPassed) {
+      status = 'unlocked';
+      if (!currentNodeId) currentNodeId = assignment.id;
+    }
+
+    previousPassed = hasCleared;
+
+    const worldIndex = Math.floor(idx / NODES_PER_WORLD);
+    const posInWorld = idx % NODES_PER_WORLD;
+    const isLastInWorld =
+      posInWorld === NODES_PER_WORLD - 1 ||
+      (idx === mainAssignments.length - 1 && mainAssignments.length >= 3);
+    const { template, label } = getGameTemplate(assignment.type);
+
+    return {
+      assignment,
+      index: posInWorld,
+      globalOrder: idx + 1,
+      worldIndex,
+      status,
+      bestScore,
+      stars,
+      isBoss: isLastInWorld,
+      template,
+      templateLabel: label,
+      href: getQuestHref(assignment),
+      passThreshold,
+    };
+  });
+
+  if (!currentNodeId && nodes.length > 0) {
+    currentNodeId = nodes[nodes.length - 1].assignment.id;
+  }
+
+  const worldsMap = new Map<number, QuestNode[]>();
+  nodes.forEach((n) => {
+    const list = worldsMap.get(n.worldIndex) || [];
+    list.push(n);
+    worldsMap.set(n.worldIndex, list);
+  });
+
+  const worlds: QuestWorld[] = Array.from(worldsMap.entries()).map(([wIdx, wNodes]) => {
+    const theme = WORLD_THEMES[wIdx % WORLD_THEMES.length];
+    const clearedCount = wNodes.filter((n) => n.status === 'cleared').length;
+    const starsEarned = wNodes.reduce((sum, n) => sum + n.stars, 0);
+    return {
+      index: wIdx,
+      theme,
+      nodes: wNodes,
+      clearedCount,
+      starsEarned,
+      maxStars: wNodes.length * 3,
+    };
+  });
+
+  const totalStars = nodes.reduce((s, n) => s + n.stars, 0);
+  const clearedCount = nodes.filter((n) => n.status === 'cleared').length;
+
+  return {
+    worlds,
+    nodes,
+    sideQuests,
+    totalStars,
+    maxStars: nodes.length * 3,
+    clearedCount,
+    currentNodeId,
+  };
+}

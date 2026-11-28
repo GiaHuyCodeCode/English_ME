@@ -177,21 +177,20 @@ export function getAssignmentTypeLabel(type?: string): string {
 export function getAssignmentBadgeStyle(type?: string): string {
   switch (type?.toLowerCase()) {
     case 'repetition':
-      return 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
+      return 'bg-primary/12 text-primary border-primary/30';
     case 'vocabulary':
-      return 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20';
     case 'vocab_context':
-      return 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20';
+      return 'bg-surface-elevated text-foreground border-border-strong';
     case 'dictation':
-      return 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20';
+      return 'bg-primary/10 text-primary border-primary/25';
     case 'shadowing':
-      return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
+      return 'bg-success/12 text-success border-success/30';
     case 'multiple_choice':
-      return 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20';
+      return 'bg-warning/12 text-warning border-warning/30';
     case 'grammar':
-      return 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/20';
+      return 'bg-surface-elevated text-secondary-foreground border-border';
     default:
-      return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
+      return 'bg-surface-elevated text-secondary-foreground border-border';
   }
 }
 

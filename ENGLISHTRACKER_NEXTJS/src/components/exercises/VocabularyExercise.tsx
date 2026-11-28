@@ -2,8 +2,27 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { VocabCard, VocabAnswerResult, Submission, getVocabGamificationData, VocabGamificationStats, safeLocalStorageGet } from '@/lib/local-store';
-import { Send, BookOpen, Layers, FileText, Headphones, LayoutGrid, ArrowRight, CheckCircle2, AlertTriangle, HelpCircle, RefreshCw, Star, X, Mic, ArrowLeft, Trophy } from 'lucide-react';
+import {
+  VocabCard,
+  VocabAnswerResult,
+  Submission,
+  getVocabGamificationData,
+  VocabGamificationStats,
+  safeLocalStorageGet,
+} from '@/lib/local-store';
+import {
+  Send,
+  BookOpen,
+  Layers,
+  FileText,
+  Headphones,
+  LayoutGrid,
+  HelpCircle,
+  RefreshCw,
+  Mic,
+  ArrowLeft,
+  ListChecks,
+} from 'lucide-react';
 
 import { FlashcardBlock } from './vocabulary-blocks/FlashcardBlock';
 import { SynonymBlock } from './vocabulary-blocks/SynonymBlock';
@@ -15,10 +34,21 @@ import { GhostRunnerTrack } from './vocabulary-blocks/GhostRunnerTrack';
 import { VocabLeaderboardModal } from './vocabulary-blocks/VocabLeaderboardModal';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { audioManager } from '@/lib/audio';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Select } from '@/components/ui/input';
+import { Dialog } from '@/components/ui/dialog';
+import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 
 interface Props {
   vocabCards: VocabCard[];
-  onSubmit: (answers: { word: string; studentAnswer: string; isCorrect: boolean }[], score?: number, dictationScore?: number) => void;
+  onSubmit: (
+    answers: { word: string; studentAnswer: string; isCorrect: boolean }[],
+    score?: number,
+    dictationScore?: number
+  ) => void;
   assignmentId?: string;
   isSubmitting?: boolean;
   result?: VocabAnswerResult[];
@@ -37,6 +67,15 @@ interface Props {
 
 export type ActiveMode = 'flashcard' | 'synonym' | 'dictation' | 'test' | 'game_match' | 'shadowing';
 
+const MODE_OPTIONS: { value: ActiveMode; label: string; icon: React.ReactNode }[] = [
+  { value: 'flashcard', label: 'Flashcard', icon: <Layers className="h-4 w-4" /> },
+  { value: 'synonym', label: 'Đồng nghĩa', icon: <BookOpen className="h-4 w-4" /> },
+  { value: 'test', label: 'Trắc nghiệm', icon: <FileText className="h-4 w-4" /> },
+  { value: 'dictation', label: 'Nghe chép', icon: <Headphones className="h-4 w-4" /> },
+  { value: 'game_match', label: 'Nối từ', icon: <LayoutGrid className="h-4 w-4" /> },
+  { value: 'shadowing', label: 'Shadowing', icon: <Mic className="h-4 w-4" /> },
+];
+
 export function VocabularyExercise({
   vocabCards,
   onSubmit,
@@ -53,26 +92,23 @@ export function VocabularyExercise({
   allSubmissions,
   isPracticeOnly = false,
   onRetry,
-  onTabChange
+  onTabChange,
 }: Props) {
   const router = useRouter();
   const [activeMode, setActiveMode] = useState<ActiveMode>(
-    (isRequirementWorkflow || isRepetitionWorkflow) ? 'dictation' : initialMode
+    isRequirementWorkflow || isRepetitionWorkflow ? 'dictation' : initialMode
   );
 
-  // States cho luồng ôn tập lần lượt
   const [dictationScore, setDictationScore] = useState<number | null>(null);
-  const [isDictationFinished, setIsDictationFinished] = useState(false);
-
-  // Shared states for different modes
-  const [textAnswers, setTextAnswers] = useState<Record<string, string>>({}); // for dictation
-  const [synonymAnswers, setSynonymAnswers] = useState<Record<string, string>>({}); // for synonym
-  const [mcAnswers, setMcAnswers] = useState<Record<string, string>>({}); // for test
-  const [gameMatchedIds, setGameMatchedIds] = useState<string[]>([]); // for game match
+  const [textAnswers, setTextAnswers] = useState<Record<string, string>>({});
+  const [synonymAnswers, setSynonymAnswers] = useState<Record<string, string>>({});
+  const [mcAnswers, setMcAnswers] = useState<Record<string, string>>({});
+  const [gameMatchedIds, setGameMatchedIds] = useState<string[]>([]);
   const [dictationAttempts, setDictationAttempts] = useState<Record<string, number>>({});
-  const [shadowingResults, setShadowingResults] = useState<Record<string, { recognized: string; accuracy: number; attempts: number }>>({});
+  const [shadowingResults, setShadowingResults] = useState<
+    Record<string, { recognized: string; accuracy: number; attempts: number }>
+  >({});
 
-  // State nhận từ block con (Dictation hoặc Test) để cập nhật bảng Tracking Sidebar
   const [progressStats, setProgressStats] = useState<{
     completed: number;
     incorrect: number;
@@ -83,7 +119,6 @@ export function VocabularyExercise({
     onJumpToQuestion?: (idx: number) => void;
   } | null>(null);
 
-  // Gamification States
   const [currentStudentName, setCurrentStudentName] = useState<string>('Học viên');
   const [gamificationStats, setGamificationStats] = useState<VocabGamificationStats | null>(null);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
@@ -103,28 +138,15 @@ export function VocabularyExercise({
   useEffect(() => {
     if (isSubmitted) return;
     const timer = setInterval(() => {
-      setElapsedTimeMs(prev => prev + 1000);
+      setElapsedTimeMs((prev) => prev + 1000);
     }, 1000);
     return () => clearInterval(timer);
   }, [isSubmitted]);
 
-  // Thêm state cho chế độ nghe trước/sau
   const [speakMode, setSpeakMode] = useState<'before' | 'after'>('before');
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
   const [autoSubmitCountdown, setAutoSubmitCountdown] = useState<number | null>(null);
-  const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
   const hasSubmittedRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    if (isMobileMapOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isMobileMapOpen]);
 
   useEffect(() => {
     if (!result) {
@@ -133,7 +155,6 @@ export function VocabularyExercise({
       setSynonymAnswers({});
       setGameMatchedIds([]);
       setDictationAttempts({});
-      setIsDictationFinished(false);
       setDictationScore(null);
       setProgressStats(null);
       setShadowingResults({});
@@ -149,27 +170,26 @@ export function VocabularyExercise({
       setSynonymAnswers({});
       setGameMatchedIds([]);
       setDictationAttempts({});
-      setIsDictationFinished(false);
       setDictationScore(null);
       setProgressStats(null);
     }
-  }, [activeMode, isRequirementWorkflow]);
+  }, [activeMode, isRequirementWorkflow, isRepetitionWorkflow]);
 
   useEffect(() => {
     if (isRequirementWorkflow || isRepetitionWorkflow) {
       setActiveMode('dictation');
-      setIsDictationFinished(false);
       setDictationScore(null);
       setProgressStats(null);
     }
   }, [isRequirementWorkflow, isRepetitionWorkflow]);
 
-  // Auto-submit logic
   const getAnsweredCount = useCallback(() => {
     if (activeMode === 'test') return Object.keys(mcAnswers).length;
-    if (activeMode === 'dictation') return Object.keys(textAnswers).filter(k => typeof textAnswers[k] === 'string' && textAnswers[k].trim()).length;
+    if (activeMode === 'dictation')
+      return Object.keys(textAnswers).filter((k) => typeof textAnswers[k] === 'string' && textAnswers[k].trim()).length;
     if (activeMode === 'shadowing') return Object.keys(shadowingResults).length;
-    if (activeMode === 'synonym') return Object.keys(synonymAnswers).filter(k => typeof synonymAnswers[k] === 'string' && synonymAnswers[k].trim()).length;
+    if (activeMode === 'synonym')
+      return Object.keys(synonymAnswers).filter((k) => typeof synonymAnswers[k] === 'string' && synonymAnswers[k].trim()).length;
     if (activeMode === 'game_match') return gameMatchedIds.length / 2;
     return vocabCards.length;
   }, [activeMode, mcAnswers, textAnswers, shadowingResults, synonymAnswers, gameMatchedIds.length, vocabCards.length]);
@@ -177,36 +197,29 @@ export function VocabularyExercise({
   const answeredCount = getAnsweredCount();
   const isAllAnswered = vocabCards.length > 0 && answeredCount === vocabCards.length;
 
-  // 1. Xác định khi nào bắt đầu tự động đếm ngược
   useEffect(() => {
     if (isSubmitted || isSubmitting) {
       setAutoSubmitCountdown(null);
       return;
     }
 
-    let shouldAutoSubmit = false;
-    if (isRequirementWorkflow || isRepetitionWorkflow) {
-      shouldAutoSubmit = false; // Auto-submit is triggered manually via handleDictationFinished
-    } else {
-      shouldAutoSubmit = activeMode !== 'flashcard' && isAllAnswered;
-    }
+    const shouldAutoSubmit =
+      isRequirementWorkflow || isRepetitionWorkflow
+        ? false
+        : activeMode !== 'flashcard' && isAllAnswered;
 
     if (shouldAutoSubmit) {
-      // Chỉ gán bằng 10 nếu chưa bắt đầu đếm
-      setAutoSubmitCountdown(prev => prev === null ? 10 : prev);
+      setAutoSubmitCountdown((prev) => (prev === null ? 10 : prev));
     } else {
       setAutoSubmitCountdown(null);
     }
   }, [isSubmitted, isSubmitting, isRequirementWorkflow, isRepetitionWorkflow, activeMode, isAllAnswered]);
 
-  // 2. Thực hiện giảm đếm ngược 1s mỗi lần
   useEffect(() => {
     if (autoSubmitCountdown === null || autoSubmitCountdown <= 0) return;
-
     const timer = setTimeout(() => {
-      setAutoSubmitCountdown(prev => prev !== null ? prev - 1 : null);
+      setAutoSubmitCountdown((prev) => (prev !== null ? prev - 1 : null));
     }, 1000);
-
     return () => clearTimeout(timer);
   }, [autoSubmitCountdown]);
 
@@ -216,24 +229,23 @@ export function VocabularyExercise({
 
   const handleTextAnswerChange = (word: string, val: string) => {
     if (isSubmitted && (activeMode === 'dictation' || activeMode === 'test')) return;
-    setTextAnswers(prev => ({ ...prev, [word]: val }));
+    setTextAnswers((prev) => ({ ...prev, [word]: val }));
   };
 
   const handleSynonymAnswerChange = (word: string, val: string) => {
-    setSynonymAnswers(prev => ({ ...prev, [word]: val }));
+    setSynonymAnswers((prev) => ({ ...prev, [word]: val }));
   };
 
   const handleMcAnswerChange = (wordId: string, val: string) => {
     if (isSubmitted && (activeMode === 'dictation' || activeMode === 'test')) return;
-    setMcAnswers(prev => ({ ...prev, [wordId]: val }));
+    setMcAnswers((prev) => ({ ...prev, [wordId]: val }));
   };
 
   const calculateScore = useCallback(() => {
     if (isRequirementWorkflow || isRepetitionWorkflow) {
       if (dictationScore !== null) return dictationScore;
-      
       let correct = 0;
-      vocabCards.forEach(c => {
+      vocabCards.forEach((c) => {
         if ((textAnswers[c.word] || '').trim().toLowerCase() === c.word.toLowerCase()) correct++;
       });
       return vocabCards.length > 0 ? Math.round((correct / vocabCards.length) * 100) : 0;
@@ -241,7 +253,9 @@ export function VocabularyExercise({
 
     if (activeMode === 'test') {
       let correct = 0;
-      vocabCards.forEach(c => { if (mcAnswers[c.id] === c.word) correct++; });
+      vocabCards.forEach((c) => {
+        if (mcAnswers[c.id] === c.word) correct++;
+      });
       return Math.round((correct / vocabCards.length) * 100);
     }
     if (activeMode === 'game_match') {
@@ -256,74 +270,104 @@ export function VocabularyExercise({
     }
 
     let correct = 0;
-    vocabCards.forEach(c => {
+    vocabCards.forEach((c) => {
       if ((textAnswers[c.word] || '').trim().toLowerCase() === c.word.toLowerCase()) correct++;
     });
     return Math.round((correct / vocabCards.length) * 100);
-  }, [isRequirementWorkflow, vocabCards, mcAnswers, dictationScore, activeMode, gameMatchedIds.length, textAnswers, shadowingResults]);
+  }, [
+    isRequirementWorkflow,
+    isRepetitionWorkflow,
+    vocabCards,
+    mcAnswers,
+    dictationScore,
+    activeMode,
+    gameMatchedIds.length,
+    textAnswers,
+    shadowingResults,
+  ]);
 
+  const handleSubmitAll = useCallback(
+    (
+      overrideAnswers?: Record<string, string>,
+      overrideScore?: number,
+      overrideAttempts?: Record<string, number>
+    ) => {
+      if (hasSubmittedRef.current || isSubmitting) return;
+      hasSubmittedRef.current = true;
 
-  const handleSubmitAll = useCallback((
-    overrideAnswers?: Record<string, string>,
-    overrideScore?: number,
-    overrideAttempts?: Record<string, number>
-  ) => {
-    if (hasSubmittedRef.current || isSubmitting) return;
-    hasSubmittedRef.current = true;
+      const isEvent =
+        overrideAnswers &&
+        typeof overrideAnswers === 'object' &&
+        ('nativeEvent' in (overrideAnswers as Record<string, unknown>) ||
+          'target' in (overrideAnswers as Record<string, unknown>));
+      const currentTextAnswers = overrideAnswers && !isEvent ? overrideAnswers : textAnswers;
+      const currentDictationAttempts = overrideAttempts || dictationAttempts;
+      const currentDictationScore = overrideScore !== undefined ? overrideScore : dictationScore;
 
-    const isEvent = overrideAnswers && typeof overrideAnswers === 'object' && ('nativeEvent' in (overrideAnswers as any) || 'target' in (overrideAnswers as any));
-    const currentTextAnswers = (overrideAnswers && !isEvent) ? overrideAnswers : textAnswers;
-    const currentDictationAttempts = overrideAttempts || dictationAttempts;
-    const currentDictationScore = overrideScore !== undefined ? overrideScore : dictationScore;
+      const finalAnswers = vocabCards.map((c) => {
+        let studentAnswer = '';
+        let isCorrect = false;
 
-    const finalAnswers = vocabCards.map(c => {
-      let studentAnswer = '';
-      let isCorrect = false;
+        if (activeMode === 'test') {
+          studentAnswer = mcAnswers[c.id] || '';
+          isCorrect = studentAnswer.toLowerCase() === c.word.toLowerCase();
+        } else if (isRequirementWorkflow || isRepetitionWorkflow || activeMode === 'dictation') {
+          studentAnswer = (currentTextAnswers[c.word] || '').trim();
+          const attemptsCount = currentDictationAttempts[c.word] || 1;
+          isCorrect = attemptsCount <= 1;
+        } else if (activeMode === 'game_match') {
+          const isMatched = gameMatchedIds.includes(`w_${c.id}`);
+          studentAnswer = isMatched ? 'Matched' : 'Unmatched';
+          isCorrect = isMatched;
+        } else if (activeMode === 'flashcard') {
+          studentAnswer = 'Viewed';
+          isCorrect = true;
+        } else if (activeMode === 'synonym') {
+          studentAnswer = (synonymAnswers[c.word] || '').trim();
+          isCorrect = studentAnswer.toLowerCase() === c.word.toLowerCase();
+        } else if (activeMode === 'shadowing') {
+          const sr = shadowingResults[c.word];
+          studentAnswer = sr?.recognized || '';
+          isCorrect = (sr?.accuracy ?? 0) >= 80;
+        } else {
+          studentAnswer = (currentTextAnswers[c.word] || '').trim();
+          isCorrect = studentAnswer.toLowerCase() === c.word.toLowerCase();
+        }
 
-      if (activeMode === 'test') {
-        studentAnswer = mcAnswers[c.id] || '';
-        isCorrect = studentAnswer.toLowerCase() === c.word.toLowerCase();
-      } else if (isRequirementWorkflow || isRepetitionWorkflow || activeMode === 'dictation') {
-        studentAnswer = (currentTextAnswers[c.word] || '').trim();
-        const attemptsCount = currentDictationAttempts[c.word] || 1;
-        isCorrect = attemptsCount <= 1;
-      } else if (activeMode === 'game_match') {
-        const isMatched = gameMatchedIds.includes(`w_${c.id}`);
-        studentAnswer = isMatched ? 'Matched' : 'Unmatched';
-        isCorrect = isMatched;
-      } else if (activeMode === 'flashcard') {
-        studentAnswer = 'Viewed';
-        isCorrect = true;
-      } else if (activeMode === 'synonym') {
-        studentAnswer = (synonymAnswers[c.word] || '').trim();
-        isCorrect = studentAnswer.toLowerCase() === c.word.toLowerCase();
-      } else if (activeMode === 'shadowing') {
-        const sr = shadowingResults[c.word];
-        studentAnswer = sr?.recognized || '';
-        isCorrect = (sr?.accuracy ?? 0) >= 80;
-      } else {
-        studentAnswer = (currentTextAnswers[c.word] || '').trim();
-        isCorrect = studentAnswer.toLowerCase() === c.word.toLowerCase();
-      }
+        return {
+          word: c.word,
+          studentAnswer: studentAnswer || c.word,
+          isCorrect,
+          attempts: currentDictationAttempts[c.word] || 1,
+        };
+      });
 
-      return {
-        word: c.word,
-        studentAnswer: studentAnswer || c.word,
-        isCorrect,
-        attempts: currentDictationAttempts[c.word] || 1
-      };
-    });
+      const finalScore =
+        currentDictationScore !== null && currentDictationScore !== undefined
+          ? currentDictationScore
+          : calculateScore();
 
-    const finalScore = currentDictationScore !== null && currentDictationScore !== undefined
-      ? currentDictationScore
-      : calculateScore();
+      setAutoSubmitCountdown(null);
+      onSubmit(finalAnswers, finalScore, currentDictationScore ?? undefined);
+    },
+    [
+      vocabCards,
+      isRequirementWorkflow,
+      isRepetitionWorkflow,
+      activeMode,
+      mcAnswers,
+      gameMatchedIds,
+      synonymAnswers,
+      textAnswers,
+      shadowingResults,
+      dictationAttempts,
+      calculateScore,
+      onSubmit,
+      dictationScore,
+      isSubmitting,
+    ]
+  );
 
-    if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
-    setAutoSubmitCountdown(null);
-    onSubmit(finalAnswers, finalScore, currentDictationScore ?? undefined);
-  }, [vocabCards, isRequirementWorkflow, isRepetitionWorkflow, activeMode, mcAnswers, gameMatchedIds, synonymAnswers, textAnswers, shadowingResults, dictationAttempts, calculateScore, onSubmit, dictationScore, isSubmitting]);
-
-  // Trigger auto-submit when countdown reaches 0 (placed here, after handleSubmitAll is declared)
   useEffect(() => {
     if (autoSubmitCountdown === 0) {
       handleSubmitAll();
@@ -331,17 +375,17 @@ export function VocabularyExercise({
     }
   }, [autoSubmitCountdown, handleSubmitAll]);
 
-  const handleDictationFinished = (score: number, dictationAnswers: Record<string, string>, attempts?: Record<string, number>) => {
-    setDictationScore(score);
-    setIsDictationFinished(true);
+  const handleDictationFinished = (
+    finishedScore: number,
+    dictationAnswers: Record<string, string>,
+    attempts?: Record<string, number>
+  ) => {
+    setDictationScore(finishedScore);
     setTextAnswers(dictationAnswers);
     if (attempts) setDictationAttempts(attempts);
-
-    // Automatically submit when dictation is finished with direct parameters to prevent state race condition
-    handleSubmitAll(dictationAnswers, score, attempts);
+    handleSubmitAll(dictationAnswers, finishedScore, attempts);
   };
 
-  // Lắng nghe phím Enter để nộp bài tự động khi hoàn thành trắc nghiệm
   useEffect(() => {
     if (isSubmitted || activeMode !== 'test') return;
 
@@ -350,11 +394,8 @@ export function VocabularyExercise({
         if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
           return;
         }
-
-        const answeredCount = Object.keys(mcAnswers).length;
-        const totalCount = vocabCards.length;
-
-        if (answeredCount === totalCount && totalCount > 0) {
+        const totalAnswered = Object.keys(mcAnswers).length;
+        if (totalAnswered === vocabCards.length && vocabCards.length > 0) {
           e.preventDefault();
           handleSubmitAll();
         }
@@ -365,58 +406,64 @@ export function VocabularyExercise({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mcAnswers, vocabCards.length, activeMode, isSubmitted, handleSubmitAll]);
 
-  // Pre-fill answers if already submitted
   useEffect(() => {
     if (result) {
       const prefilledAnswers: Record<string, string> = {};
       const prefilledMcAnswers: Record<string, string> = {};
       const prefilledAttempts: Record<string, number> = {};
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let resArray: any[] = [];
       if (Array.isArray(result)) {
         resArray = result;
       } else if (result && typeof result === 'object') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const obj = result as any;
         if (Array.isArray(obj.vocabAnswers)) {
           resArray = obj.vocabAnswers;
         } else if (obj.auto_submit || obj.isTeacherSynced || score === 100) {
-          resArray = (vocabCards || []).map(c => ({
+          resArray = (vocabCards || []).map((c) => ({
             word: c.word,
             correctAnswer: c.word,
             studentAnswer: c.word,
             attempts: 1,
-            isCorrect: true
+            isCorrect: true,
           }));
         } else {
           resArray = Object.keys(result)
-            .filter(key => key !== 'auto_submit' && key !== 'isTeacherSynced' && key !== 'note' && key !== 'syncedAt' && key !== 'vocabAnswers' && key !== 'quizAnswers')
-            .map(key => ({
+            .filter(
+              (key) =>
+                key !== 'auto_submit' &&
+                key !== 'isTeacherSynced' &&
+                key !== 'note' &&
+                key !== 'syncedAt' &&
+                key !== 'vocabAnswers' &&
+                key !== 'quizAnswers'
+            )
+            .map((key) => ({
               word: key,
               correctAnswer: key,
-              studentAnswer: typeof (result as any)[key] === 'string' ? (result as any)[key] : String((result as any)[key] || ''),
+              studentAnswer: typeof obj[key] === 'string' ? obj[key] : String(obj[key] || ''),
               attempts: 1,
-              isCorrect: typeof (result as any)[key] === 'string'
-                ? (result as any)[key].trim().toLowerCase() === key.toLowerCase()
-                : false
+              isCorrect:
+                typeof obj[key] === 'string'
+                  ? obj[key].trim().toLowerCase() === key.toLowerCase()
+                  : false,
             }));
         }
       }
 
-      resArray.forEach(r => {
-        const w = r?.word || (r as any)?.correctAnswer;
+      resArray.forEach((r) => {
+        const w = r?.word || r?.correctAnswer;
         if (!w) return;
-
         const ansStr = typeof r.studentAnswer === 'string' ? r.studentAnswer : String(r.studentAnswer || w);
         prefilledAnswers[w] = ansStr;
-        if (r.attempts !== undefined) {
-          prefilledAttempts[w] = r.attempts;
-        }
+        if (r.attempts !== undefined) prefilledAttempts[w] = r.attempts;
 
-        const card = vocabCards.find(c => c.word.toLowerCase() === w.toLowerCase());
-        if (card) {
-          prefilledMcAnswers[card.id] = ansStr;
-        }
+        const card = vocabCards.find((c) => c.word.toLowerCase() === w.toLowerCase());
+        if (card) prefilledMcAnswers[card.id] = ansStr;
       });
+
       setTextAnswers(prefilledAnswers);
       setMcAnswers(prefilledMcAnswers);
       setDictationAttempts(prefilledAttempts);
@@ -425,335 +472,312 @@ export function VocabularyExercise({
         setActiveMode('test');
       }
     }
-  }, [result, vocabCards, initialMode, isRequirementWorkflow]);
+  }, [result, vocabCards, initialMode, isRequirementWorkflow, isRepetitionWorkflow, score]);
 
   const handleShadowingResult = useCallback(
-    (word: string, result: { recognized: string; accuracy: number; attempts: number }) => {
-      setShadowingResults(prev => ({ ...prev, [word]: result }));
+    (word: string, res: { recognized: string; accuracy: number; attempts: number }) => {
+      setShadowingResults((prev) => ({ ...prev, [word]: res }));
     },
-    [],
+    []
   );
 
-  // Handler callback nhận dữ liệu tiến độ từ block con
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleProgressUpdate = useCallback((stats: any) => {
     setProgressStats(stats);
   }, []);
 
-  const totalWordsCount = (progressStats && progressStats.roundWords)
-    ? progressStats.roundWords.length
-    : vocabCards.length;
+  const totalWordsCount = progressStats?.roundWords ? progressStats.roundWords.length : vocabCards.length;
   const isTrackingAvailable = progressStats && totalWordsCount > 0;
   const progressPercentage = isTrackingAvailable
     ? Math.round(((progressStats.completed + progressStats.incorrect) / totalWordsCount) * 100)
     : 0;
 
-  const formatDuration = (ms?: number) => {
-    if (!ms) return null;
-    const totalSeconds = Math.floor(ms / 1000);
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    return m > 0 ? `${m} phút ${s} giây` : `${s} giây`;
-  };
-
   const isPracticeMode = activeMode === 'flashcard' || activeMode === 'synonym' || activeMode === 'game_match';
   const showScoreBanner = isSubmitted && score !== undefined && !isPracticeMode;
+  const verdict = score !== undefined ? getScoreVerdict(score) : null;
 
+  const renderQuestionMapButtons = (closeAfter?: () => void) => {
+    if (!progressStats) return null;
+    return (
+      <div className="grid grid-cols-5 gap-2">
+        {progressStats.roundWords.map((card, idx) => {
+          const status = progressStats.statusMap[card.id] || 'pending';
+          const isActive = idx === progressStats.currentIdx;
 
+          let bgCls = 'bg-surface-elevated text-secondary-foreground border-border hover:border-border-strong';
+          if (status === 'correct') {
+            bgCls = 'bg-success/15 text-success border-success/40';
+          } else if (status === 'incorrect') {
+            bgCls = 'bg-destructive/15 text-destructive border-destructive/40';
+          } else if (status === 'active' || isActive) {
+            bgCls = 'bg-primary/15 text-primary border-primary';
+          }
+
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => {
+                progressStats.onJumpToQuestion?.(idx);
+                closeAfter?.();
+              }}
+              title={card.word}
+              className={`min-h-[38px] flex items-center justify-center text-xs font-mono font-semibold rounded-md border transition-colors cursor-pointer ${bgCls}`}
+            >
+              {idx + 1}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
-    <div className="space-y-6 fade-in w-full pb-40 lg:pb-12">
+    <div className="space-y-5 w-full pb-32 lg:pb-8">
       {/* Result Score */}
-      {showScoreBanner && (
-        <div className={`rounded-3xl p-8 text-center border-2 score-pop relative overflow-hidden ${score >= 80 ? 'border-emerald-500/40 bg-emerald-500/10 dark:bg-emerald-500/10 glow-success' :
-            score >= 50 ? 'border-amber-500/40 bg-amber-500/10 dark:bg-amber-500/10' :
-              'border-red-500/40 bg-red-500/10 dark:bg-red-500/10'
-          }`}>
-          <div className="absolute inset-0 bg-dot-pattern opacity-30"></div>
-          <div className="relative z-10">
-            <div className={`text-5xl md:text-7xl font-extrabold font-heading tracking-tighter ${score >= 80 ? 'text-emerald-600 dark:text-emerald-400' : score >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
-              }`}>
-              {score}<span className="text-xl md:text-3xl text-muted-foreground/80 font-medium">/100</span>
+      {showScoreBanner && verdict && (
+        <Card
+          padding="lg"
+          className={
+            verdict.tone === 'success'
+              ? 'border-success/40 bg-success/5'
+              : verdict.tone === 'warning'
+                ? 'border-warning/40 bg-warning/5'
+                : verdict.tone === 'danger'
+                  ? 'border-destructive/40 bg-destructive/5'
+                  : 'border-primary/40 bg-primary/5'
+          }
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge
+                  variant={
+                    verdict.tone === 'accent'
+                      ? 'accent'
+                      : verdict.tone === 'danger'
+                        ? 'danger'
+                        : verdict.tone
+                  }
+                >
+                  {verdict.label}
+                </Badge>
+                {durationMs ? (
+                  <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                    Thời gian: {formatDurationCompact(durationMs)}
+                  </span>
+                ) : null}
+              </div>
+              <p className="text-sm text-secondary-foreground">
+                Hoàn thành {isPracticeOnly ? 'luyện tập từ vựng' : 'bài học'} với điểm số {score}/100.
+              </p>
             </div>
-            <p className="text-sm md:text-base text-foreground/90 mt-3 font-medium">
-              ✅ Đã hoàn thành {isPracticeOnly ? 'luyện tập' : 'bài học'} • Điểm số: {score}đ
-              {durationMs && ` • Thời gian: ${formatDuration(durationMs)}`}
-            </p>
-            {onRetry && (
-              <button
-                onClick={onRetry}
-                className="mt-4 px-6 py-2.5 bg-white/20 hover:bg-white/30 rounded-xl font-bold transition-all flex items-center gap-2 mx-auto text-sm"
-              >
-                <RefreshCw className="w-4 h-4" /> Làm Lại Lần Nữa
-              </button>
-            )}
+
+            <div className="flex items-center gap-4">
+              <div className="text-3xl font-bold font-mono tabular-nums text-foreground">
+                {score}
+                <span className="text-base font-normal text-muted-foreground">/100</span>
+              </div>
+              {onRetry && (
+                <Button variant="secondary" onClick={onRetry}>
+                  <RefreshCw className="w-4 h-4" />
+                  Làm lại
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
+        </Card>
       )}
 
-
-
-
-
-      {/* Exercise Mode Selection Tabs (Apple segmented control styled) */}
+      {/* Mode Selection Bar */}
       {!hideTabs && !isRequirementWorkflow && !isRepetitionWorkflow && (
-        <div className="grid grid-cols-3 md:grid-cols-6 bg-black/5 dark:bg-white/5 border border-border/40 p-1 rounded-2xl gap-1 md:gap-1.5 w-full max-w-4xl xl:max-w-5xl mx-auto mb-8 select-none">
-          <button
-            onClick={() => { setActiveMode('flashcard'); setProgressStats(null); onTabChange?.('flashcard'); }}
-            className={`flex flex-col items-center justify-center gap-1 md:gap-1.5 py-2 md:py-3 rounded-xl text-[10px] md:text-xs font-bold transition-all duration-300 ${activeMode === 'flashcard' ? 'bg-[#0071e3] text-white shadow-lg scale-[1.02]' : 'text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5'}`}
-          >
-            <Layers className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.5} /> Flashcard
-          </button>
-          <button
-            onClick={() => { setActiveMode('synonym'); setProgressStats(null); onTabChange?.('synonym'); }}
-            className={`flex flex-col items-center justify-center gap-1 md:gap-1.5 py-2 md:py-3 rounded-xl text-[10px] md:text-xs font-bold transition-all duration-300 ${activeMode === 'synonym' ? 'bg-violet-600 text-white shadow-lg scale-[1.02]' : 'text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5'}`}
-          >
-            <BookOpen className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.5} /> Đồng Nghĩa
-          </button>
-          <button
-            onClick={() => { setActiveMode('test'); setProgressStats(null); onTabChange?.('test'); }}
-            className={`flex flex-col items-center justify-center gap-1 md:gap-1.5 py-2 md:py-3 rounded-xl text-[10px] md:text-xs font-bold transition-all duration-300 ${activeMode === 'test' ? 'bg-amber-500 text-black shadow-lg scale-[1.02]' : 'text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5'}`}
-          >
-            <FileText className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.5} /> Trắc Nghiệm
-          </button>
-          <button
-            onClick={() => { setActiveMode('dictation'); setProgressStats(null); onTabChange?.('dictation'); }}
-            className={`flex flex-col items-center justify-center gap-1 md:gap-1.5 py-2 md:py-3 rounded-xl text-[10px] md:text-xs font-bold transition-all duration-300 ${activeMode === 'dictation' ? 'bg-sky-500 text-white shadow-lg scale-[1.02]' : 'text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5'}`}
-          >
-            <Headphones className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.5} /> Nghe Chép
-          </button>
-          <button
-            onClick={() => { setActiveMode('game_match'); setProgressStats(null); onTabChange?.('game_match'); }}
-            className={`flex flex-col items-center justify-center gap-1 md:gap-1.5 py-2 md:py-3 rounded-xl text-[10px] md:text-xs font-bold transition-all duration-300 ${activeMode === 'game_match' ? 'bg-rose-500 text-white shadow-lg scale-[1.02]' : 'text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5'}`}
-          >
-            <LayoutGrid className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.5} /> Nối Từ
-          </button>
-          <button
-            onClick={() => { setActiveMode('shadowing'); setProgressStats(null); onTabChange?.('shadowing'); }}
-            className={`flex flex-col items-center justify-center gap-1 md:gap-1.5 py-2 md:py-3 rounded-xl text-[10px] md:text-xs font-bold transition-all duration-300 ${activeMode === 'shadowing' ? 'bg-emerald-500 text-white shadow-lg scale-[1.02]' : 'text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5'}`}
-          >
-            <Mic className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.5} /> Shadowing
-          </button>
+        <div
+          role="tablist"
+          aria-label="Chế độ học từ vựng"
+          className="grid grid-cols-3 md:grid-cols-6 bg-rail border border-border p-1 rounded-lg gap-1 w-full max-w-4xl mx-auto"
+        >
+          {MODE_OPTIONS.map((opt) => {
+            const active = activeMode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setActiveMode(opt.value);
+                  setProgressStats(null);
+                  onTabChange?.(opt.value);
+                }}
+                className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-primary text-primary-foreground font-semibold'
+                    : 'text-secondary-foreground hover:text-foreground hover:bg-surface-elevated'
+                }`}
+              >
+                {opt.icon}
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
       {/* Sticky Mobile Status Bar */}
       {!isSubmitted && isTrackingAvailable && progressStats && (
-        <div className="sticky top-16 z-40 lg:hidden mb-4 bg-background/85 dark:bg-black/65 border border-black/10 dark:border-white/5 backdrop-blur-md rounded-2xl p-3 flex items-center justify-between gap-3 shadow-lg">
-          <button
+        <div className="sticky top-14 z-30 lg:hidden bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-2.5">
+          <Button
+            variant="secondary"
+            size="icon-sm"
             onClick={() => router.push('/student/assignments')}
-            className="p-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-xl text-muted-foreground hover:text-foreground transition-all shrink-0"
-            title="Quay lại"
+            aria-label="Quay lại danh sách bài tập"
           >
             <ArrowLeft className="h-4 w-4" />
-          </button>
+          </Button>
 
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Tiến độ</span>
-              <span className="text-xs font-extrabold text-[#0071e3]">{progressPercentage}%</span>
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="flex items-center justify-between text-xs tabular-nums">
+              <span className="font-semibold text-foreground">
+                {progressStats.completed + progressStats.incorrect}/{totalWordsCount} ({progressPercentage}%)
+              </span>
+              <ExerciseTimer isRunning={!isSubmitted} className="!p-0 !border-0 !bg-transparent text-xs" />
             </div>
-            <span className="text-[10px] text-muted-foreground/80 font-medium">({progressStats.completed + progressStats.incorrect}/{totalWordsCount})</span>
+            <Progress value={progressPercentage} max={100} />
           </div>
 
-          <div className="flex-1 bg-black/10 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-[#0071e3] h-full transition-all duration-500" style={{ width: `${progressPercentage}%` }} />
-          </div>
-
-          <ExerciseTimer isRunning={!isSubmitted} className="!py-1 !px-2.5 !bg-black/5 dark:!bg-white/5 border border-border/30 text-[11px] shrink-0" />
-
-          <button
-            onClick={() => setIsMobileMapOpen(true)}
-            className="px-3 py-2 bg-[#0071e3]/10 border border-[#0071e3]/20 rounded-xl text-xs font-bold text-[#0071e3] active:scale-95 transition-all shrink-0"
-          >
+          <Button variant="secondary" size="sm" onClick={() => setIsMobileMapOpen(true)}>
+            <ListChecks className="h-3.5 w-3.5" />
             Sơ đồ
-          </button>
+          </Button>
         </div>
       )}
 
-      {/* Main Workspace Layout (2 Columns on Desktop) */}
+      {/* Main Workspace */}
       <div className={`grid grid-cols-1 ${isSubmitted ? '' : 'lg:grid-cols-4'} gap-6 items-start`}>
-
-        {/* LEFT COLUMN (Desktop Only): Real-time Apple Activity Tracking Sidebar */}
+        {/* Desktop Sidebar */}
         {!isSubmitted && (
           <aside className="hidden lg:block lg:col-span-1 space-y-4">
-
-            {/* Tracking Sidebar Panel */}
             {isTrackingAvailable ? (
-              <div className="glass rounded-3xl border border-border/40 p-5 space-y-6 lg:sticky lg:top-8 shadow-2xl transition-all">
-
-                {/* Progress Summary and Circular-style Ring */}
-                <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-4 gap-2">
+              <Card className="space-y-5 lg:sticky lg:top-6">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                   <div>
-                    <h4 className="text-xs uppercase font-bold tracking-widest text-muted-foreground">Tiến độ bài làm</h4>
-                    <p className="text-2xl font-black font-heading mt-1 text-foreground">{progressPercentage}%</p>
+                    <p className="text-xs text-muted-foreground">Tiến độ</p>
+                    <p className="text-2xl font-bold font-mono tabular-nums text-foreground">
+                      {progressPercentage}%
+                    </p>
                   </div>
+                  <ExerciseTimer isRunning={!isSubmitted} />
+                </div>
 
-                  <ExerciseTimer isRunning={!isSubmitted} className="!py-1 !px-2.5 border border-border/40 text-xs shrink-0" />
-                  {/* Circular ring path */}
-                  <div className="relative w-14 h-14">
-                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                      <path
-                        className="text-black/5 dark:text-white/5"
-                        strokeWidth="3.5"
-                        stroke="currentColor"
-                        fill="none"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                      <path
-                        className="text-[#0071e3] transition-all duration-500 ease-out"
-                        strokeWidth="3.5"
-                        strokeDasharray={`${progressPercentage}, 100`}
-                        strokeLinecap="round"
-                        stroke="currentColor"
-                        fill="none"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-muted-foreground">
-                      {progressStats.completed + progressStats.incorrect}/{totalWordsCount}
+                <div className="grid grid-cols-3 gap-2 tabular-nums">
+                  <div className="bg-success/10 border border-success/25 rounded-md p-2 text-center">
+                    <span className="text-xs text-success block">Xong</span>
+                    <span className="text-base font-bold font-mono text-foreground">{progressStats.completed}</span>
+                  </div>
+                  <div className="bg-destructive/10 border border-destructive/25 rounded-md p-2 text-center">
+                    <span className="text-xs text-destructive block">Sai</span>
+                    <span className="text-base font-bold font-mono text-foreground">{progressStats.incorrect}</span>
+                  </div>
+                  <div className="bg-rail border border-border rounded-md p-2 text-center">
+                    <span className="text-xs text-muted-foreground block">Còn</span>
+                    <span className="text-base font-bold font-mono text-foreground">{progressStats.pending}</span>
+                  </div>
+                </div>
+
+                {(isSubmitted || !isRequirementWorkflow) &&
+                  (activeMode === 'dictation' || activeMode === 'test' || activeMode === 'shadowing') && (
+                    <div className="space-y-2.5 pt-3 border-t border-border">
+                      {isRepetitionWorkflow ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs tabular-nums">
+                            <span className="text-muted-foreground">Tiến độ ôn tập</span>
+                            <span className="font-mono font-semibold text-primary">{progressPercentage}%</span>
+                          </div>
+                          <Progress value={progressPercentage} max={100} tone="success" />
+                          <p className="text-xs text-muted-foreground text-center tabular-nums">
+                            {progressStats.completed + progressStats.incorrect}/{totalWordsCount} từ
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-xs font-medium text-muted-foreground">Sơ đồ câu hỏi</p>
+                          {renderQuestionMapButtons()}
+                        </>
+                      )}
                     </div>
-                  </div>
-                </div>
+                  )}
 
-                {/* Progress Statistics Badges */}
-                <div className="grid grid-cols-3 gap-2.5">
-                  <div className="bg-emerald-500/10 dark:bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-2.5 text-center">
-                    <span className="text-[9px] uppercase font-bold text-emerald-600 dark:text-emerald-400 block mb-0.5">Đã xong</span>
-                    <span className="text-lg font-black text-emerald-700 dark:text-emerald-300 leading-none">{progressStats.completed}</span>
+                {activeMode === 'dictation' && (
+                  <div className="pt-3 border-t border-border space-y-2">
+                    <label
+                      htmlFor="desktop-speak-mode"
+                      className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
+                    >
+                      <Headphones className="h-3.5 w-3.5" /> Tùy chọn nghe
+                    </label>
+                    <Select
+                      id="desktop-speak-mode"
+                      value={speakMode}
+                      onChange={(e) => setSpeakMode(e.target.value as 'before' | 'after')}
+                      className="h-9 text-xs"
+                    >
+                      <option value="after">Nghe sau khi kiểm tra</option>
+                      <option value="before">Nghe trước khi gõ</option>
+                    </Select>
                   </div>
-                  <div className="bg-red-500/10 dark:bg-red-500/10 border border-red-500/20 rounded-xl p-2.5 text-center">
-                    <span className="text-[9px] uppercase font-bold text-red-600 dark:text-red-400 block mb-0.5">Sai/Lỗi</span>
-                    <span className="text-lg font-black text-red-700 dark:text-red-300 leading-none">{progressStats.incorrect}</span>
-                  </div>
-                  <div className="bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-2.5 text-center">
-                    <span className="text-[9px] uppercase font-bold text-muted-foreground block mb-0.5">Chưa làm</span>
-                    <span className="text-lg font-black text-muted-foreground leading-none">{progressStats.pending}</span>
-                  </div>
-                </div>
-
-                {/* Progress bar cho SR hoặc Sơ đồ câu hỏi cho các bài khác */}
-                {(isSubmitted || !isRequirementWorkflow) && (activeMode === 'dictation' || activeMode === 'test' || activeMode === 'shadowing') && (
-                  <div className="space-y-2.5 pt-4 border-t border-black/5 dark:border-white/5">
-                    {isRepetitionWorkflow ? (
-                      // Progress bar cho bài SR
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Tiến độ ôn tập</p>
-                          <span className="text-sm font-bold text-primary">{progressPercentage}%</span>
-                        </div>
-                        <div className="w-full bg-black/10 dark:bg-white/10 rounded-full h-3 overflow-hidden">
-                          <div
-                            className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-300"
-                            style={{ width: `${progressPercentage}%` }}
-                          />
-                        </div>
-                        <p className="text-xs text-muted-foreground text-center">
-                          {progressStats.completed + progressStats.incorrect}/{totalWordsCount} từ
-                        </p>
-                      </div>
+                )}
+              </Card>
+            ) : (
+              <Card className="space-y-4">
+                <h4 className="text-xs font-medium text-muted-foreground">Chế độ đang học</h4>
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-surface-elevated border border-border rounded-md text-primary">
+                    {activeMode === 'flashcard' ? (
+                      <Layers className="w-4 h-4" />
+                    ) : activeMode === 'synonym' ? (
+                      <BookOpen className="w-4 h-4" />
+                    ) : activeMode === 'game_match' ? (
+                      <LayoutGrid className="w-4 h-4" />
+                    ) : activeMode === 'shadowing' ? (
+                      <Mic className="w-4 h-4 text-success" />
                     ) : (
-                      // Sơ đồ câu hỏi cho các bài khác
-                      <>
-                        <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Sơ đồ câu hỏi</p>
-                        <div className="grid grid-cols-5 gap-2">
-                          {progressStats.roundWords.map((card, idx) => {
-                            const status = progressStats.statusMap[card.id] || 'pending';
-                            const isActive = idx === progressStats.currentIdx;
-
-                            let bgCls = 'bg-black/5 dark:bg-white/5 text-muted-foreground border-black/5 dark:border-white/5';
-                            if (status === 'correct') {
-                              bgCls = 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30';
-                            } else if (status === 'incorrect') {
-                              bgCls = 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/40 hover:bg-red-500/30 glow-error';
-                            } else if (status === 'active' || isActive) {
-                              bgCls = 'bg-[#0071e3]/20 text-[#0071e3] border-[#0071e3] scale-110';
-                            }
-
-                            return (
-                              <button
-                                key={card.id}
-                                onClick={() => progressStats.onJumpToQuestion?.(idx)}
-                                title={card.word}
-                                className={`w-full aspect-square flex items-center justify-center text-xs font-bold rounded-lg border transition-all duration-300 ${bgCls} ${isActive ? 'ring-1 ring-[#0071e3]' : ''}`}
-                              >
-                                {idx + 1}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
+                      <HelpCircle className="w-4 h-4" />
                     )}
                   </div>
-                )}
-
-                {/* Chế độ nghe Dictation (thay cho Speed Settings) */}
-                {activeMode === 'dictation' && (
-                  <div className="pt-4 border-t border-black/5 dark:border-white/5 space-y-2.5">
-                    <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground flex items-center gap-1.5"><Headphones className="h-3 w-3" /> Tùy chọn nghe</p>
-                    <select value={speakMode} onChange={e => setSpeakMode(e.target.value as 'before' | 'after')} className="w-full bg-secondary/50 border border-black/10 dark:border-white/10 rounded-lg text-xs py-2 px-3 text-muted-foreground hover:text-foreground outline-none transition-colors">
-                      <option value="after">Nghe sau khi kiểm tra (Mặc định)</option>
-                      <option value="before">Nghe trước khi gõ</option>
-                    </select>
-                  </div>
-                )}
-
-              </div>
-            ) : (
-              // Fallback information card when tracking is not active (like in flashcards or matching game)
-              <div className="glass rounded-3xl border border-black/5 dark:border-white/5 p-5 space-y-4 shadow-xl">
-                <h4 className="text-xs uppercase font-bold tracking-widest text-muted-foreground">Chế độ học</h4>
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-black/5 dark:bg-white/5 rounded-xl text-sky-600 dark:text-sky-400">
-                    {activeMode === 'flashcard' ? <Layers className="w-5 h-5" strokeWidth={1.5} /> :
-                      activeMode === 'synonym' ? <BookOpen className="w-5 h-5" strokeWidth={1.5} /> :
-                        activeMode === 'game_match' ? <LayoutGrid className="w-5 h-5" strokeWidth={1.5} /> :
-                          activeMode === 'shadowing' ? <Mic className="w-5 h-5 text-emerald-600 dark:text-emerald-400" strokeWidth={1.5} /> :
-                            <HelpCircle className="w-5 h-5" strokeWidth={1.5} />}
-                  </div>
                   <div>
-                    <p className="text-sm font-bold text-foreground">
-                      {activeMode === 'flashcard' ? 'Lướt Flashcard' :
-                        activeMode === 'synonym' ? 'Ôn từ đồng nghĩa' :
-                          activeMode === 'game_match' ? 'Game ghép đôi từ' :
-                            activeMode === 'shadowing' ? 'Luyện phát âm Shadowing' : 'Đang tải...'}
+                    <p className="text-sm font-semibold text-foreground">
+                      {MODE_OPTIONS.find((m) => m.value === activeMode)?.label || 'Từ vựng'}
                     </p>
-                    <p className="text-xs text-muted-foreground">Tổng cộng {totalWordsCount} từ vựng</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{totalWordsCount} từ vựng</p>
                   </div>
                 </div>
-
-                {/* Chế độ nghe Dictation (thay cho Speed Settings) */}
-                {activeMode === 'dictation' && (
-                  <div className="pt-4 border-t border-white/5 space-y-2.5">
-                    <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground flex items-center gap-1.5"><Headphones className="h-3 w-3" /> Tùy chọn nghe</p>
-                    <select value={speakMode} onChange={e => setSpeakMode(e.target.value as 'before' | 'after')} className="w-full bg-secondary/50 border border-black/10 dark:border-white/10 rounded-lg text-xs py-2 px-3 text-muted-foreground hover:text-foreground outline-none transition-colors">
-                      <option value="after">Nghe sau khi kiểm tra (Mặc định)</option>
-                      <option value="before">Nghe trước khi gõ</option>
-                    </select>
-                  </div>
-                )}
-              </div>
+              </Card>
             )}
-
           </aside>
         )}
 
-        {/* RIGHT COLUMN (Desktop): Main Exercise Area (Spacious & Clean) */}
-        <div className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} order-first lg:order-last space-y-2 sm:space-y-4`}>
-          {!isSubmitted && activeMode === 'dictation' && gamificationStats && gamificationStats.ghosts.length > 0 && (() => {
-            const overallQuestionIdx = Math.max(
-              0,
-              vocabCards.length - (progressStats?.roundWords?.length || vocabCards.length) + (progressStats?.currentIdx || 0)
-            );
-            return (
-              <GhostRunnerTrack
-                ghosts={gamificationStats.ghosts}
-                totalQuestions={vocabCards.length}
-                currentQuestionIdx={overallQuestionIdx}
-                elapsedTimeMs={elapsedTimeMs}
-                currentStudentName={currentStudentName}
-              />
-            );
-          })()}
+        {/* Main Exercise Area */}
+        <div className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} order-first lg:order-last space-y-4`}>
+          {!isSubmitted &&
+            activeMode === 'dictation' &&
+            gamificationStats &&
+            gamificationStats.ghosts.length > 0 && (() => {
+              const overallQuestionIdx = Math.max(
+                0,
+                vocabCards.length -
+                  (progressStats?.roundWords?.length || vocabCards.length) +
+                  (progressStats?.currentIdx || 0)
+              );
+              return (
+                <GhostRunnerTrack
+                  ghosts={gamificationStats.ghosts}
+                  totalQuestions={vocabCards.length}
+                  currentQuestionIdx={overallQuestionIdx}
+                  elapsedTimeMs={elapsedTimeMs}
+                  currentStudentName={currentStudentName}
+                />
+              );
+            })()}
 
           <div className="w-full">
             {isSubmitted ? (
@@ -778,7 +802,13 @@ export function VocabularyExercise({
                 )}
 
                 {activeMode === 'synonym' && (
-                  <SynonymBlock vocabCards={vocabCards} answers={synonymAnswers} onAnswerChange={handleSynonymAnswerChange} handleSpeak={handleSpeak} isSubmitted={false} />
+                  <SynonymBlock
+                    vocabCards={vocabCards}
+                    answers={synonymAnswers}
+                    onAnswerChange={handleSynonymAnswerChange}
+                    handleSpeak={handleSpeak}
+                    isSubmitted={false}
+                  />
                 )}
 
                 {activeMode === 'dictation' && (
@@ -810,7 +840,13 @@ export function VocabularyExercise({
                 )}
 
                 {activeMode === 'game_match' && (
-                  <MatchGameBlock vocabCards={vocabCards} gameMatchedIds={gameMatchedIds} setGameMatchedIds={setGameMatchedIds} handleSpeak={handleSpeak} isSubmitted={false} />
+                  <MatchGameBlock
+                    vocabCards={vocabCards}
+                    gameMatchedIds={gameMatchedIds}
+                    setGameMatchedIds={setGameMatchedIds}
+                    handleSpeak={handleSpeak}
+                    isSubmitted={false}
+                  />
                 )}
 
                 {activeMode === 'shadowing' && (
@@ -826,192 +862,139 @@ export function VocabularyExercise({
             )}
           </div>
 
-          {/* Submit Section (Chỉ hiển thị khi làm bài tự do, hoặc khi ở chế độ bắt buộc/lặp lại) */}
-          {!isSubmitted && ((!isRequirementWorkflow && !isRepetitionWorkflow) || ((isRequirementWorkflow || isRepetitionWorkflow) && activeMode === 'dictation') || activeMode === 'test') && (
-            <div className="pt-6 border-t border-black/5 dark:border-white/5 space-y-4 max-w-3xl mx-auto w-full hidden lg:block">
-              <div className="flex justify-between items-center text-xs font-bold text-muted-foreground uppercase tracking-widest px-2">
-                <span>
-                  {activeMode === 'test' ? `Đã trả lời: ${Object.keys(mcAnswers).length} / ${vocabCards.length}` :
-                    activeMode === 'shadowing' ? `Đã shadow: ${Object.keys(shadowingResults).length} / ${vocabCards.length}` :
-                      `Đã điền: ${vocabCards.filter(c => (textAnswers[c.word] || '').trim()).length} / ${vocabCards.length}`}
-                </span>
-                <span className={calculateScore() >= 80 ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'}>
-                  {isRequirementWorkflow
-                    ? `Điểm trung bình dự kiến: ${calculateScore()}% (Nghe: ${dictationScore}đ)`
-                    : `Dự kiến: ${calculateScore()}%`}
-                </span>
+          {!isSubmitted &&
+            ((!isRequirementWorkflow && !isRepetitionWorkflow) ||
+              ((isRequirementWorkflow || isRepetitionWorkflow) && activeMode === 'dictation') ||
+              activeMode === 'test') && (
+              <div className="pt-4 border-t border-border space-y-3 max-w-3xl mx-auto w-full hidden lg:block">
+                <div className="flex justify-between items-center text-xs text-muted-foreground tabular-nums">
+                  <span>
+                    {activeMode === 'test'
+                      ? `Đã trả lời: ${Object.keys(mcAnswers).length} / ${vocabCards.length}`
+                      : activeMode === 'shadowing'
+                        ? `Đã nói: ${Object.keys(shadowingResults).length} / ${vocabCards.length}`
+                        : `Đã điền: ${vocabCards.filter((c) => (textAnswers[c.word] || '').trim()).length} / ${vocabCards.length}`}
+                  </span>
+                  <span className={calculateScore() >= 80 ? 'text-success font-semibold' : 'text-foreground'}>
+                    {isRequirementWorkflow
+                      ? `Dự kiến: ${calculateScore()}% (Nghe: ${dictationScore ?? 0}đ)`
+                      : `Dự kiến: ${calculateScore()}%`}
+                  </span>
+                </div>
+                {isAllAnswered && !((isRequirementWorkflow || isRepetitionWorkflow) && activeMode === 'dictation') && (
+                  <Button
+                    size="lg"
+                    onClick={() => handleSubmitAll()}
+                    disabled={isSubmitting}
+                    loading={isSubmitting}
+                    className="w-full"
+                  >
+                    <Send className="h-4 w-4" />
+                    {isSubmitting
+                      ? 'Đang chấm...'
+                      : autoSubmitCountdown !== null
+                        ? `Hoàn thành & Lưu điểm (tự nộp sau ${autoSubmitCountdown}s)`
+                        : isPracticeOnly
+                          ? 'Hoàn thành luyện tập'
+                          : 'Hoàn thành & Lưu điểm'}
+                  </Button>
+                )}
               </div>
-              {isAllAnswered && !((isRequirementWorkflow || isRepetitionWorkflow) && activeMode === 'dictation') && (
-                <button
-                  onClick={() => handleSubmitAll()}
-                  disabled={isSubmitting}
-                  className="w-full h-12 md:h-14 flex items-center justify-center gap-2 rounded-2xl bg-[#0071e3] text-white font-bold text-sm hover:bg-[#0071e3]/90 disabled:opacity-40 transition-all hover-lift"
-                >
-                  <Send className="h-5 w-5" strokeWidth={1.5} />
-                  {isSubmitting ? 'Đang chấm...' : autoSubmitCountdown !== null ? `Hoàn Thành & Lưu Điểm (Tự nộp sau ${autoSubmitCountdown}s)` : isPracticeOnly ? 'Hoàn Thành Luyện Tập' : 'Hoàn Thành & Lưu Điểm'}
-                </button>
-              )}
-            </div>
-          )}
+            )}
         </div>
-
       </div>
 
-      {/* Bottom Sheet for Mobile Sơ đồ câu hỏi */}
+      {/* Mobile Question Map Dialog */}
       {!isSubmitted && isTrackingAvailable && progressStats && (
-        <>
-          {/* Backdrop */}
-          <div
-            className={`fixed inset-0 bg-white/60 dark:bg-black/60 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300 ${isMobileMapOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-              }`}
-            onClick={() => setIsMobileMapOpen(false)}
-          />
-
-          {/* Drawer Panel */}
-          <div className={`fixed bottom-0 left-0 right-0 glass-strong border-t border-black/10 dark:border-white/10 rounded-t-[2rem] p-6 z-50 lg:hidden transition-all duration-300 ease-out transform ${isMobileMapOpen ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-full opacity-0 pointer-events-none'
-            }`}>
-            <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-5" />
-
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold font-heading text-lg flex items-center gap-2">
-                  <Star className="h-5 w-5 text-amber-600 dark:text-amber-400" /> Sơ đồ câu hỏi từ vựng
-                </h3>
-                <button
-                  onClick={() => setIsMobileMapOpen(false)}
-                  className="p-1.5 bg-black/5 dark:bg-white/5 border border-white/5 rounded-lg text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+        <Dialog
+          open={isMobileMapOpen}
+          onClose={() => setIsMobileMapOpen(false)}
+          title="Sơ đồ câu hỏi từ vựng"
+          description={`Đã hoàn thành ${progressStats.completed + progressStats.incorrect}/${totalWordsCount} (${progressPercentage}%)`}
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2 tabular-nums">
+              <div className="bg-success/10 border border-success/25 rounded-md p-2 text-center">
+                <span className="text-xs text-success block">Xong</span>
+                <span className="text-base font-bold font-mono text-foreground">{progressStats.completed}</span>
               </div>
-
-              {/* Progress Summary and Circular-style Ring */}
-              <div className="flex items-center justify-between bg-black/5 dark:bg-white/5 p-4 rounded-2xl border border-black/5 dark:border-white/5">
-                <div>
-                  <h4 className="text-xs uppercase font-bold tracking-widest text-muted-foreground">Tiến độ bài làm</h4>
-                  <p className="text-xl font-black font-heading mt-1 text-foreground">{progressPercentage}%</p>
-                </div>
-                {/* Circular ring path */}
-                <div className="relative w-14 h-14">
-                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                    <path
-                      className="text-black/5 dark:text-white/5"
-                      strokeWidth="3.5"
-                      stroke="currentColor"
-                      fill="none"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    />
-                    <path
-                      className="text-[#0071e3] transition-all duration-500 ease-out"
-                      strokeWidth="3.5"
-                      strokeDasharray={`${progressPercentage}, 100`}
-                      strokeLinecap="round"
-                      stroke="currentColor"
-                      fill="none"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-muted-foreground">
-                    {progressStats.completed + progressStats.incorrect}/{totalWordsCount}
-                  </div>
-                </div>
+              <div className="bg-destructive/10 border border-destructive/25 rounded-md p-2 text-center">
+                <span className="text-xs text-destructive block">Sai</span>
+                <span className="text-base font-bold font-mono text-foreground">{progressStats.incorrect}</span>
               </div>
-
-              {/* Progress Statistics Badges */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-emerald-500/10 dark:bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-2 text-center">
-                  <span className="text-[9px] uppercase font-bold text-emerald-600 dark:text-emerald-400 block mb-0.5">Đã xong</span>
-                  <span className="text-base font-black text-emerald-700 dark:text-emerald-300 leading-none">{progressStats.completed}</span>
-                </div>
-                <div className="bg-red-500/10 dark:bg-red-500/10 border border-red-500/20 rounded-xl p-2 text-center">
-                  <span className="text-[9px] uppercase font-bold text-red-600 dark:text-red-400 block mb-0.5">Sai/Lỗi</span>
-                  <span className="text-base font-black text-red-700 dark:text-red-300 leading-none">{progressStats.incorrect}</span>
-                </div>
-                <div className="bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5 rounded-xl p-2 text-center">
-                  <span className="text-[9px] uppercase font-bold text-muted-foreground block mb-0.5">Chưa làm</span>
-                  <span className="text-base font-black text-muted-foreground leading-none">{progressStats.pending}</span>
-                </div>
+              <div className="bg-rail border border-border rounded-md p-2 text-center">
+                <span className="text-xs text-muted-foreground block">Còn</span>
+                <span className="text-base font-bold font-mono text-foreground">{progressStats.pending}</span>
               </div>
-
-              {/* Sơ đồ câu hỏi trong chế độ xem lại hoặc tự học */}
-              {(isSubmitted || !isRequirementWorkflow) && (activeMode === 'dictation' || activeMode === 'test' || activeMode === 'shadowing') && (
-                <div className="space-y-2.5 pt-4 border-t border-black/5 dark:border-white/5">
-                  <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Chi tiết câu hỏi</p>
-                  <div className="grid grid-cols-5 gap-2 max-w-sm mx-auto">
-                    {progressStats.roundWords.map((card, idx) => {
-                      const status = progressStats.statusMap[card.id] || 'pending';
-                      const isActive = idx === progressStats.currentIdx;
-
-                      let bgCls = 'bg-black/5 dark:bg-white/5 text-muted-foreground border-black/5 dark:border-white/5';
-                      if (status === 'correct') {
-                        bgCls = 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30';
-                      } else if (status === 'incorrect') {
-                        bgCls = 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/40 hover:bg-red-500/30 glow-error';
-                      } else if (status === 'active' || isActive) {
-                        bgCls = 'bg-[#0071e3]/20 text-[#0071e3] border-[#0071e3] scale-110';
-                      }
-
-                      return (
-                        <button
-                          key={card.id}
-                          onClick={() => {
-                            progressStats.onJumpToQuestion?.(idx);
-                            setIsMobileMapOpen(false);
-                          }}
-                          title={card.word}
-                          className={`w-11 h-11 mx-auto flex items-center justify-center text-xs font-bold rounded-xl border transition-all duration-300 ${bgCls} ${isActive ? 'ring-1 ring-[#0071e3]' : ''}`}
-                        >
-                          {idx + 1}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Chế độ nghe Dictation */}
-              {activeMode === 'dictation' && (
-                <div className="pt-4 border-t border-black/5 dark:border-white/5 space-y-2.5">
-                  <p className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground flex items-center gap-1.5"><Headphones className="h-3 w-3" /> Tùy chọn nghe</p>
-                  <select value={speakMode} onChange={e => setSpeakMode(e.target.value as 'before' | 'after')} className="w-full bg-secondary/50 dark:bg-[#2c2c2e] border border-black/10 dark:border-white/10 rounded-xl text-xs py-2.5 px-3 text-muted-foreground hover:text-foreground outline-none transition-colors">
-                    <option value="after">Nghe sau khi kiểm tra (Mặc định)</option>
-                    <option value="before">Nghe trước khi gõ</option>
-                  </select>
-                </div>
-              )}
             </div>
+
+            {(isSubmitted || !isRequirementWorkflow) &&
+              (activeMode === 'dictation' || activeMode === 'test' || activeMode === 'shadowing') && (
+                <div className="space-y-2 pt-3 border-t border-border">
+                  <p className="text-xs font-medium text-muted-foreground">Danh sách câu</p>
+                  {renderQuestionMapButtons(() => setIsMobileMapOpen(false))}
+                </div>
+              )}
+
+            {activeMode === 'dictation' && (
+              <div className="pt-3 border-t border-border space-y-2">
+                <label
+                  htmlFor="mobile-speak-mode"
+                  className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
+                >
+                  <Headphones className="h-3.5 w-3.5" /> Tùy chọn nghe
+                </label>
+                <Select
+                  id="mobile-speak-mode"
+                  value={speakMode}
+                  onChange={(e) => setSpeakMode(e.target.value as 'before' | 'after')}
+                  className="h-9 text-xs"
+                >
+                  <option value="after">Nghe sau khi kiểm tra</option>
+                  <option value="before">Nghe trước khi gõ</option>
+                </Select>
+              </div>
+            )}
           </div>
-        </>
+        </Dialog>
       )}
 
-      {/* ── Sticky Mobile Submit Bar ─────────────────────────────────── */}
-      {!isSubmitted && ((!isRequirementWorkflow && !isRepetitionWorkflow) || (isRequirementWorkflow && activeMode === 'test')) && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden px-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-          <div className="py-3 px-2 glass-strong border-t border-black/10 dark:border-white/10 rounded-t-2xl">
-            <div className="flex items-center justify-between mb-2 px-1">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                {activeMode === 'test' ? `${Object.keys(mcAnswers).length}/${vocabCards.length} câu` :
-                  `${vocabCards.filter(c => (textAnswers[c.word] || '').trim()).length}/${vocabCards.length} từ`}
+      {/* Sticky Mobile Submit Bar */}
+      {!isSubmitted &&
+        ((!isRequirementWorkflow && !isRepetitionWorkflow) ||
+          (isRequirementWorkflow && activeMode === 'test')) && (
+          <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-rail border-t border-border px-4 py-3">
+            <div className="flex items-center justify-between text-xs tabular-nums mb-2">
+              <span className="text-muted-foreground">
+                {activeMode === 'test'
+                  ? `${Object.keys(mcAnswers).length}/${vocabCards.length} câu`
+                  : `${vocabCards.filter((c) => (textAnswers[c.word] || '').trim()).length}/${vocabCards.length} từ`}
               </span>
-              <span className={`text-[10px] font-bold uppercase tracking-widest ${calculateScore() >= 80 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+              <span className={calculateScore() >= 80 ? 'text-success font-semibold' : 'text-muted-foreground'}>
                 {isRepetitionWorkflow ? `Nghe: ${calculateScore()}%` : `Dự kiến: ${calculateScore()}%`}
               </span>
             </div>
             {isAllAnswered && (
-              <button
+              <Button
+                size="lg"
                 onClick={() => handleSubmitAll()}
                 disabled={isSubmitting}
-                className="w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-[#0071e3] text-white font-bold text-sm disabled:opacity-40 transition-all active:scale-[0.98]"
+                loading={isSubmitting}
+                className="w-full"
               >
-                <Send className="h-4 w-4" strokeWidth={1.5} />
-                {isSubmitting ? 'Đang chấm...' : autoSubmitCountdown !== null ? `Nộp bài (${autoSubmitCountdown}s)` : isPracticeOnly ? 'Hoàn Thành' : 'Hoàn Thành & Lưu Điểm'}
-              </button>
+                <Send className="h-4 w-4" />
+                {isSubmitting
+                  ? 'Đang chấm...'
+                  : autoSubmitCountdown !== null
+                    ? `Nộp bài (${autoSubmitCountdown}s)`
+                    : isPracticeOnly
+                      ? 'Hoàn thành'
+                      : 'Hoàn thành & Lưu điểm'}
+              </Button>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Multi-dimensional Leaderboard Modal */}
       {gamificationStats && (
         <VocabLeaderboardModal
           isOpen={isLeaderboardOpen}

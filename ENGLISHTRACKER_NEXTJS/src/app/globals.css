@@ -2,839 +2,176 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Floral Dusk Design System ─────────────────────────────────────────────── */
+/* ── ME ENGLISH — Studio Ink & Acoustic Cobalt (Teacher Admin Default) ── */
 @layer base {
-  :root {
-    /* DARK MODE — Deep Botanical Black (high contrast, sharp) */
-    --background: 150 30% 4%;          /* Near-black forest  #050d07 */
-    --foreground: 0 0% 97%;            /* Pure white-cream   #f7f7f7 */
-    --card: 150 20% 7%;                /* Solid dark card    #0d1510 */
-    --card-foreground: 0 0% 95%;
-    --popover: 150 20% 7%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 340 60% 58%;            /* Vivid petal rose   #cc4d72 */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 150 18% 12%;          /* Deeper card        #161f18 */
-    --secondary-foreground: 0 0% 85%;
-    --muted: 150 15% 9%;               /* Subtle surface     #111710 */
-    --muted-foreground: 150 10% 60%;   /* Readable gray-green #8a9d8e */
-    --accent: 47 72% 58%;              /* Golden pollen      #d6a93a */
-    --accent-foreground: 150 30% 4%;
-    --destructive: 0 70% 58%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 150 15% 13%;             /* Subtle border      #1a2219 */
-    --input: 150 15% 13%;
-    --ring: 340 60% 58%;
-    --radius: 0.875rem;
-    /* Brand tokens */
-    --petal:  340 60% 58%;
-    --pollen: 47 72% 58%;
-    --fern:   150 10% 60%;
-    --forest: 150 30% 4%;
+  :root,
+  .dark,
+  [data-portal="teacher"] {
+    --background: 220 29% 6%;            /* #0B0E14 Deep Studio Ink */
+    --rail: 220 30% 8%;                  /* #0E121A Sidebar & Topbar Rail */
+    --surface: 221 29% 10%;              /* #131823 Primary Surface / Card */
+    --surface-elevated: 221 28% 15%;     /* #1A2130 Elevated / Hover / Input */
+
+    --foreground: 218 33% 95%;           /* #EFF2F7 Primary Ink (~15.5:1) */
+    --secondary-foreground: 218 20% 71%; /* #A6B0C2 Secondary Ink (~7.4:1) */
+    --muted: 221 28% 13%;                /* #181F2C Muted Container */
+    --muted-foreground: 218 14% 54%;     /* #7A8599 Muted Metadata (~4.7:1) */
+
+    --card: 221 29% 10%;
+    --card-foreground: 218 33% 95%;
+    --popover: 221 28% 12%;
+    --popover-foreground: 218 33% 95%;
+
+    --primary: 205 96% 67%;              /* #5AB9FC Acoustic Cobalt-Sky */
+    --primary-foreground: 214 53% 6%;    /* #08101A High-contrast button ink */
+
+    --secondary: 221 28% 15%;
+    --accent: 205 96% 67%;
+    --accent-foreground: 214 53% 6%;
+
+    /* Semantic State Tokens */
+    --success: 158 64% 52%;              /* #34D399 */
+    --success-foreground: 158 60% 8%;
+    --warning: 43 96% 56%;               /* #FBBF24 */
+    --warning-foreground: 43 60% 8%;
+    --destructive: 0 91% 71%;            /* #F87171 */
+    --destructive-foreground: 0 60% 8%;
+
+    --border: 220 25% 18%;               /* #232B3B Hairline Structural Border */
+    --border-strong: 221 25% 26%;        /* #323D54 Interactive / Hover Border */
+    --input: 220 25% 18%;
+    --ring: 205 96% 67%;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius: 8px;
   }
 
-  .light {
-    /* LIGHT MODE — Soothing Sage Cream Off-White & Petal Rose (Eye-Friendly, Low Glare) */
-    --background: 145 12% 93%;          /* Soothing Sage Cream #edf1ee — zero glare */
-    --foreground: 150 35% 8%;          /* Deep botanical black #0d1510 */
-    --card: 145 10% 98%;                 /* Off-white card surface #f7f9f8 */
-    --card-foreground: 150 35% 8%;
-    --popover: 145 10% 98%;
-    --popover-foreground: 150 35% 8%;
-    --primary: 340 65% 42%;            /* Rich, readable petal rose in light mode */
+  /* ── 2D Quest World Theme (Student Portal — Inner & Outer) ── */
+  [data-portal="student"] {
+    color-scheme: light;
+    --background: 199 89% 96%;           /* Soft sky-meadow tint */
+    --rail: 48 100% 96%;                 /* Warm parchment strip */
+    --surface: 0 0% 100%;                /* Crisp 2D card white */
+    --surface-elevated: 48 96% 94%;      /* Soft warm cream hover/input */
+
+    --foreground: 222 47% 11%;           /* #0F172A Deep legible ink */
+    --secondary-foreground: 215 25% 27%; /* #334155 Slate 700 */
+    --muted: 210 40% 94%;                /* #EDF2F7 */
+    --muted-foreground: 215 16% 42%;     /* #5B6779 Slate 500-600 */
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 199 89% 42%;              /* #0B84C6 Vivid Adventure Sky */
     --primary-foreground: 0 0% 100%;
-    --secondary: 145 10% 89%;          /* Gentle sage gray */
-    --secondary-foreground: 150 35% 10%;
-    --muted: 145 10% 89%;
-    --muted-foreground: 150 15% 30%;   /* Crisp, highly readable gray-green #3f4e42 */
-    --accent: 47 72% 38%;              /* Rich gold pollen */
+
+    --secondary: 45 93% 90%;             /* Warm golden secondary */
+    --accent: 199 89% 42%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 75% 42%;
+
+    --success: 158 76% 36%;              /* #16A36A Emerald */
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 45%;               /* #D9820B Amber */
+    --warning-foreground: 0 0% 100%;
+    --destructive: 348 83% 47%;          /* #DC143C Crimson */
     --destructive-foreground: 0 0% 100%;
-    --border: 150 10% 84%;              /* Clean crisp border */
-    --input: 150 10% 84%;
-    --ring: 340 65% 42%;
-    --petal:  340 65% 42%;
-    --pollen: 47 72% 38%;
-    --fern:   150 15% 30%;
-    --forest: 150 35% 8%;
+
+    --border: 214 32% 84%;               /* Crisp 2D border */
+    --border-strong: 43 96% 56%;         /* Adventure gold accent border */
+    --input: 214 32% 82%;
+    --ring: 199 89% 48%;
+
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --radius: 14px;
   }
 }
 
 @layer base {
-  * { @apply border-border; }
-  html { scroll-behavior: smooth; }
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-jakarta), system-ui, sans-serif;
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.5;
     font-feature-settings: "rlig" 1, "calt" 1;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    caret-color: hsl(var(--primary));
   }
-}
 
-/* ── Custom Scrollbar ─────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--petal) / 0.3);
-  border-radius: 99px;
-}
-::-webkit-scrollbar-thumb:hover { background: hsl(var(--petal) / 0.55); }
-
-/* ── Theme visibility utilities ──────────────────────────────────────────── */
-/* dark-only: visible only in .dark mode */
-.dark .dark-only  { display: contents; }
-.light .dark-only { display: none; }
-/* light-only: visible only in .light mode */
-.dark .light-only  { display: none; }
-.light .light-only { display: contents; }
-
-/* ── Botanical Noise Overlay ─────────────────────────────────────────────── */
-.botanical-noise {
-  position: fixed;
-  inset: 0;
-  z-index: 9;
-  pointer-events: none;
-  opacity: 0.018;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  mix-blend-mode: overlay;
-}
-/* Light mode: softer noise */
-.light .botanical-noise { opacity: 0.03; mix-blend-mode: multiply; }
-
-
-/* ── CARD SYSTEM — Solid, Sharp, High-contrast ───────────────────────────── */
-/* Primary card — solid dark, no blur on scrolling content */
-.glass {
-  background: hsl(150 20% 7% / 0.92);
-  border: 1px solid hsl(var(--foreground) / 0.07);
-  border-radius: var(--radius);
-  box-shadow:
-    inset 0 1px 0 hsl(var(--foreground) / 0.08),
-    0 4px 24px hsl(150 30% 2% / 0.6);
-}
-
-/* Elevated card */
-.glass-strong {
-  background: hsl(150 18% 9% / 0.98);
-  border: 1px solid hsl(var(--foreground) / 0.09);
-  border-radius: var(--radius);
-  box-shadow:
-    inset 0 1px 0 hsl(var(--foreground) / 0.10),
-    0 8px 40px hsl(150 30% 2% / 0.7);
-}
-
-/* Glass ONLY for fixed/sticky elements (nav, sidebar) — backdrop-blur allowed */
-.glass-fixed {
-  background: hsl(150 25% 5% / 0.82);
-  backdrop-filter: blur(24px) saturate(1.1);
-  -webkit-backdrop-filter: blur(24px) saturate(1.1);
-  border: 1px solid hsl(var(--foreground) / 0.07);
-  box-shadow: 0 2px 24px hsl(150 30% 2% / 0.5);
-}
-
-/* ── Spotlight Card — border lights up on hover ──────────────────────────── */
-.spotlight-card {
-  position: relative;
-  background: hsl(150 20% 7% / 0.95);
-  border: 1px solid hsl(var(--foreground) / 0.07);
-  border-radius: var(--radius);
-  transition:
-    border-color 0.35s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow   0.35s cubic-bezier(0.32, 0.72, 0, 1),
-    transform    0.35s cubic-bezier(0.32, 0.72, 0, 1);
-}
-@media (hover: hover) {
-  .spotlight-card:hover {
-    border-color: hsl(var(--petal) / 0.28);
-    box-shadow:
-      0 0 0 1px hsl(var(--petal) / 0.06),
-      0 12px 40px hsl(150 30% 2% / 0.6);
-    transform: translateY(-1px);
-  }
-}
-
-/* ── Background dot ──────────────────────────────────────────────────────── */
-.bg-dot-pattern {
-  background-image: radial-gradient(hsl(var(--petal) / 0.07) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
-/* ── Gradient Text ────────────────────────────────────────────────────────── */
-.gradient-text {
-  background: linear-gradient(135deg, hsl(340 65% 68%) 0%, hsl(350 70% 80%) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-.gradient-text-gold {
-  background: linear-gradient(135deg, hsl(var(--pollen)) 0%, hsl(50 85% 75%) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* ── Eyebrow Tag ──────────────────────────────────────────────────────────── */
-.eyebrow-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.2rem 0.75rem;
-  border-radius: 99px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  background: hsl(var(--petal) / 0.14);
-  border: 1px solid hsl(var(--petal) / 0.25);
-  color: hsl(var(--petal));
-}
-.eyebrow-tag-gold {
-  background: hsl(var(--pollen) / 0.14);
-  border-color: hsl(var(--pollen) / 0.28);
-  color: hsl(var(--pollen));
-}
-
-/* ── Glow Effects ─────────────────────────────────────────────────────────── */
-.glow-primary {
-  box-shadow: 0 4px 20px hsl(var(--petal) / 0.28), 0 0 1px hsl(var(--petal) / 0.5);
-}
-.glow-accent {
-  box-shadow: 0 4px 20px hsl(var(--pollen) / 0.22), 0 0 1px hsl(var(--pollen) / 0.4);
-}
-.glow-success {
-  box-shadow: 0 4px 20px rgba(80, 200, 120, 0.18), 0 0 1px rgba(80, 200, 120, 0.5);
-}
-.glow-error {
-  box-shadow: 0 4px 20px rgba(220, 60, 60, 0.18), 0 0 1px rgba(220, 60, 60, 0.5);
-}
-
-/* ── Score Ring ───────────────────────────────────────────────────────────── */
-.score-ring-green  { --ring-color: #50c87a; }
-.score-ring-amber  { --ring-color: #d4a83a; }
-.score-ring-red    { --ring-color: #dc3c3c; }
-
-/* ── Button Primary (Button-in-Button pattern) ────────────────────────────── */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1.2rem 0.6rem 1.4rem;
-  border-radius: 99px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  background: hsl(var(--petal));
-  color: white;
-  cursor: pointer;
-  border: none;
-  transition:
-    transform   0.3s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow  0.3s cubic-bezier(0.32, 0.72, 0, 1);
-  box-shadow:
-    0 4px 16px hsl(var(--petal) / 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
-}
-.btn-primary .btn-icon {
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 99px;
-  background: rgba(0, 0, 0, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
-@media (hover: hover) {
-  .btn-primary:hover {
-    transform: scale(1.04);
-    box-shadow: 0 8px 28px hsl(var(--petal) / 0.45);
-  }
-  .btn-primary:hover .btn-icon { transform: translateX(2px) translateY(-1px) scale(1.08); }
-}
-.btn-primary:active { transform: scale(0.97); }
-
-/* ── Animated Gradient Border ─────────────────────────────────────────────── */
-.border-gradient {
-  border: 1px solid transparent;
-  background-clip: padding-box;
-  position: relative;
-}
-.border-gradient::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, hsl(var(--petal) / 0.5), hsl(var(--pollen) / 0.3));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/* ── Hover Lift ───────────────────────────────────────────────────────────── */
-.hover-lift {
-  transition:
-    transform   0.35s cubic-bezier(0.32, 0.72, 0, 1),
-    box-shadow  0.35s cubic-bezier(0.32, 0.72, 0, 1);
-}
-@media (hover: hover) {
-  .hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow:
-      0 16px 48px hsl(150 30% 2% / 0.6),
-      0 0 0 1px hsl(var(--petal) / 0.12);
-  }
-}
-
-/* ── Animations ───────────────────────────────────────────────────────────── */
-@keyframes bloom-in {
-  0%   { transform: scale(0.9) translateY(12px); opacity: 0; }
-  100% { transform: scale(1)   translateY(0);    opacity: 1; }
-}
-.bloom-in { animation: bloom-in 0.55s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-
-@keyframes slide-up {
-  from { transform: translateY(12px); opacity: 0; }
-  to   { transform: translateY(0);    opacity: 1; }
-}
-.slide-up { animation: slide-up 0.45s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-.fade-in  { animation: slide-up 0.45s cubic-bezier(0.32, 0.72, 0, 1) forwards; opacity: 0; }
-
-.stagger-1 { animation-delay: 0.07s; }
-.stagger-2 { animation-delay: 0.14s; }
-.stagger-3 { animation-delay: 0.21s; }
-.stagger-4 { animation-delay: 0.28s; }
-.stagger-5 { animation-delay: 0.35s; }
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1;   transform: scale(1);    }
-  50%       { opacity: 0.4; transform: scale(0.82); }
-}
-.pulse-dot { animation: pulse-dot 2.5s ease-in-out infinite; }
-
-@keyframes score-pop {
-  0%   { transform: scale(0.8); opacity: 0; }
-  100% { transform: scale(1);   opacity: 1; }
-}
-.score-pop { animation: score-pop 0.4s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-
-@keyframes float-xp {
-  0%   { transform: translateY(0) scale(0.8); opacity: 0; }
-  20%  { transform: translateY(-12px) scale(1.2); opacity: 1; }
-  80%  { transform: translateY(-36px) scale(1); opacity: 0.9; }
-  100% { transform: translateY(-48px) scale(0.9); opacity: 0; }
-}
-.animate-float-xp {
-  animation: float-xp 1.2s cubic-bezier(0.32, 0.72, 0, 1) forwards;
-  pointer-events: none;
-}
-
-.glow-streak-fire {
-  box-shadow: 0 0 24px hsl(340 60% 58% / 0.4), 0 0 2px hsl(340 60% 58% / 0.8), inset 0 1px 0 hsl(340 60% 80% / 0.2);
-  border-color: hsl(340 60% 58% / 0.6) !important;
-}
-
-.glow-streak-gold {
-  box-shadow: 0 0 30px hsl(47 72% 58% / 0.45), 0 0 2px hsl(47 72% 58% / 0.9), inset 0 1px 0 hsl(47 72% 80% / 0.3);
-  border-color: hsl(47 72% 58% / 0.7) !important;
-}
-
-.glow-streak-rose {
-  box-shadow: 0 0 32px hsl(310 70% 55% / 0.5), 0 0 2px hsl(310 70% 55% / 0.9), inset 0 1px 0 hsl(310 70% 80% / 0.3);
-  border-color: hsl(310 70% 55% / 0.7) !important;
-}
-
-.glow-streak-godlike {
-  box-shadow: 0 0 40px hsl(45 90% 55% / 0.6), 0 0 4px hsl(45 90% 55% / 1), inset 0 1px 0 hsl(45 90% 85% / 0.4);
-  border-color: hsl(45 90% 55% / 0.8) !important;
-  animation: dew-shimmer 2s cubic-bezier(0.32, 0.72, 0, 1) infinite;
-}
-
-@keyframes flame-flicker {
-  0%, 100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 0.95; filter: drop-shadow(0 0 8px rgba(245,158,11,0.8)); }
-  25%      { transform: scale(1.15) translateY(-3px) rotate(-4deg); opacity: 1; filter: drop-shadow(0 0 14px rgba(244,63,94,0.9)); }
-  50%      { transform: scale(0.92) translateY(1px) rotate(3deg); opacity: 0.85; filter: drop-shadow(0 0 6px rgba(250,204,21,0.7)); }
-  75%      { transform: scale(1.1) translateY(-2px) rotate(-2deg); opacity: 1; filter: drop-shadow(0 0 12px rgba(245,158,11,0.95)); }
-}
-
-.animate-flame-flicker {
-  animation: flame-flicker 1.4s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes flame-rise {
-  0%   { transform: translateY(0) scale(0.9); opacity: 0.4; }
-  50%  { transform: translateY(-8px) scale(1.2); opacity: 1; }
-  100% { transform: translateY(-16px) scale(0.8); opacity: 0; }
-}
-
-.animate-flame-rise {
-  animation: flame-rise 1.8s ease-in-out infinite;
-  pointer-events: none;
-}
-
-/* ── Streak Input Gradient Border System ─────────────────────────────────── */
-/* Wraps the dictation input with an animated gradient border that reflects
-   the current streak tier. Uses a ::before pseudo on the wrapper div +
-   a small padding gap to show the gradient "border" beneath the input. */
-.streak-input-wrapper {
-  border-radius: 1rem; /* match input rounded-2xl = 1rem */
-  padding: 2px;
-  position: relative;
-  transition: padding 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
-.streak-input-wrapper::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-size: 200% 200%;
-  animation: streak-border-rotate 3s linear infinite;
-  z-index: 0;
-  opacity: 0.85;
-}
-/* The input itself sits on top of the gradient pseudo */
-.streak-input-wrapper > input {
-  position: relative;
-  z-index: 1;
-  border: none !important;
-  border-radius: calc(1rem - 2px) !important;
-}
-/* Suppress the default input-field focus ring border when wrapped */
-.streak-input-wrapper > input:focus {
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-
-@keyframes streak-border-rotate {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-/* Tier-specific gradient colors */
-.streak-input-amber::before {
-  background: linear-gradient(135deg, #f59e0b, #fbbf24, #f59e0b, #fde68a, #f59e0b);
-  background-size: 300% 300%;
-}
-.streak-input-fire::before {
-  background: linear-gradient(135deg, #f43f5e, #fb923c, #ef4444, #fb923c, #f43f5e);
-  background-size: 300% 300%;
-  animation-duration: 2.2s;
-}
-.streak-input-gold::before {
-  background: linear-gradient(135deg, #eab308, #f59e0b, #fb923c, #f59e0b, #eab308);
-  background-size: 300% 300%;
-  animation-duration: 2.5s;
-}
-.streak-input-rose::before {
-  background: linear-gradient(135deg, #d946ef, #f43f5e, #ec4899, #f43f5e, #d946ef);
-  background-size: 300% 300%;
-  animation-duration: 2s;
-  opacity: 0.9;
-}
-.streak-input-godlike::before {
-  background: linear-gradient(135deg, #f59e0b, #fde68a, #fbbf24, #fde047, #fbbf24, #fde68a, #f59e0b);
-  background-size: 400% 400%;
-  animation-duration: 1.5s;
-  opacity: 1;
-  box-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
-}
-
-
-
-@keyframes dew-shimmer {
-  0%   { background-position: -200% center; }
-  100% { background-position:  200% center; }
-}
-.dew-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    hsl(var(--petal) / 0.3) 50%,
-    transparent 100%
-  );
-  background-size: 200% auto;
-  animation: dew-shimmer 2s cubic-bezier(0.32, 0.72, 0, 1) infinite;
-}
-
-/* ── Mobile OLED Petal Ambient Background ────────────────────────────────── */
-/* Radial petal glows sit on top of background-color on OLED screens.
-   background-image layered over Tailwind's bg-background (background-color only). */
-@media (max-width: 767px) {
-  body {
-    background-image:
-      radial-gradient(ellipse 65% 40% at 10%  8%,  hsl(340 60% 58% / 0.08) 0%, transparent 64%),
-      radial-gradient(ellipse 50% 35% at 90%  88%, hsl(47 72% 58% / 0.055) 0%, transparent 64%),
-      radial-gradient(ellipse 45% 30% at 50%  40%, hsl(150 35% 10% / 0.5) 0%, transparent 80%);
-  }
-}
-
-/* ── Bloom Press — touch tap feedback ─────────────────────────────────────── */
-@keyframes bloom-press {
-  0%   { transform: scale(1);    }
-  38%  { transform: scale(0.91); }
-  100% { transform: scale(1);    }
-}
-.bloom-press { -webkit-tap-highlight-color: transparent; }
-.bloom-press:active { animation: bloom-press 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
-
-/* ── Petal Pulse — bottom-nav active bloom ────────────────────────────────── */
-@keyframes petal-pulse {
-  0%, 100% { box-shadow: 0 0 14px hsl(340 60% 58% / 0.18), inset 0 1px 0 hsl(340 60% 80% / 0.14); }
-  50%       { box-shadow: 0 0 26px hsl(340 60% 58% / 0.32), inset 0 1px 0 hsl(340 60% 80% / 0.22); }
-}
-.petal-pulse { animation: petal-pulse 2.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .bloom-press:active { animation: none; }
-  .petal-pulse { animation: none; }
-}
-
-/* ── Icon Flower Animations ───────────────────────────────────────────────── */
-@keyframes icon-bloom-pulse {
-  0%   { transform: scale(1)    rotate(0deg); }
-  45%  { transform: scale(1.18) rotate(7deg); }
-  100% { transform: scale(1)    rotate(0deg); }
-}
-@keyframes icon-sway {
-  0%, 100% { transform: rotate(-5deg) translateY(0px);   }
-  50%       { transform: rotate(5deg)  translateY(-1.5px); }
-}
-@keyframes icon-spin-slow {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-/* Applied to icon wrapper or the SVG element itself */
-.icon-sway         { animation: icon-sway 2.6s ease-in-out infinite; transform-origin: center bottom; }
-.icon-spin-slow    { animation: icon-spin-slow 8s linear infinite; transform-origin: center; }
-.icon-bloom-hover  {
-  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
-  cursor: default;
-}
-@media (hover: hover) {
-  .icon-bloom-hover:hover { animation: icon-bloom-pulse 0.55s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .icon-sway, .icon-spin-slow { animation: none; }
-  @media (hover: hover) {
-    .icon-bloom-hover:hover { animation: none; transform: scale(1.08); }
-  }
-}
-
-/* ── Floating Petal Drift ─────────────────────────────────────────────────── */
-@keyframes petal-drift {
-  0%   { transform: translateY(0)     rotate(0deg)   scale(1);    opacity: 0;    }
-  8%   { opacity: 0.75; }
-  88%  { opacity: 0.42; }
-  100% { transform: translateY(-90px) rotate(220deg) scale(0.65); opacity: 0;    }
-}
-.petal-drift {
-  animation: petal-drift var(--petal-dur, 8s) cubic-bezier(0.32, 0.72, 0, 1) infinite;
-  animation-delay: var(--petal-delay, 0s);
-}
-@media (prefers-reduced-motion: reduce) {
-  .petal-drift { animation: none; opacity: 0; }
-}
-
-/* ── Mobile Petal Section Divider ─────────────────────────────────────────── */
-/* Applied to a <div> between major sections — decorative botanical separator */
-.petal-divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 1.25rem 0;
-  opacity: 0.4;
-}
-.petal-divider::before,
-.petal-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(
-    to var(--side, right),
-    hsl(340 60% 58% / 0),
-    hsl(340 60% 58% / 0.35) 60%,
-    hsl(340 60% 58% / 0.5)
-  );
-}
-.petal-divider::before { --side: left; }
-
-/* ── Shake ────────────────────────────────────────────────────────────────── */
-@keyframes shake {
-  0%, 100% { transform: translateX(0);     }
-  25%       { transform: translateX(-4px); }
-  50%       { transform: translateX(4px);  }
-  75%       { transform: translateX(-4px); }
-}
-.animate-shake { animation: shake 0.35s ease-in-out; }
-
-@keyframes scale-out {
-  0%   { transform: scale(1);    opacity: 1; }
-  50%  { transform: scale(1.05);             }
-  100% { transform: scale(0);    opacity: 0; }
-}
-.scale-out { animation: scale-out 0.4s forwards; }
-
-/* ── Flashcard Slides ─────────────────────────────────────────────────────── */
-@keyframes slide-out-left  { 0% { transform: translateX(0) rotate(0deg); opacity: 1; } 100% { transform: translateX(-150px) rotate(-6deg); opacity: 0; } }
-@keyframes slide-out-right { 0% { transform: translateX(0) rotate(0deg); opacity: 1; } 100% { transform: translateX(150px)  rotate(6deg);  opacity: 0; } }
-@keyframes slide-in-left   { 0% { transform: translateX(-120px) rotate(-4deg); opacity: 0; } 100% { transform: translateX(0) rotate(0deg); opacity: 1; } }
-@keyframes slide-in-right  { 0% { transform: translateX(120px)  rotate(4deg);  opacity: 0; } 100% { transform: translateX(0) rotate(0deg); opacity: 1; } }
-
-.animate-slide-out-left  { animation: slide-out-left  0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-.animate-slide-out-right { animation: slide-out-right 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-.animate-slide-in-left   { animation: slide-in-left   0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-.animate-slide-in-right  { animation: slide-in-right  0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-
-/* ── Form Inputs ──────────────────────────────────────────────────────────── */
-.input-field {
-  width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid hsl(var(--border));
-  background: hsl(150 18% 9% / 0.9);
-  padding: 0.7rem 1rem;
-  font-size: 0.875rem;
-  color: hsl(var(--foreground));
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.input-field::placeholder { color: hsl(var(--fern) / 0.65); }
-.input-field:focus {
-  border-color: hsl(var(--petal) / 0.5);
-  box-shadow: 0 0 0 3px hsl(var(--petal) / 0.12);
-}
-
-.input-inline {
-  display: inline-block;
-  width: 7rem;
-  border-radius: 0.5rem;
-  border: 1px solid hsl(var(--border));
-  background: hsl(150 18% 9% / 0.85);
-  padding: 0.25rem 0.5rem;
-  font-size: 0.875rem;
-  color: hsl(var(--foreground));
-  outline: none;
-  transition: border-color 0.2s;
-}
-.input-inline:focus { border-color: hsl(var(--petal) / 0.45); }
-
-/* Prevent iOS Safari auto-zoom on input focus when font size < 16px */
-@media (max-width: 767px) {
-  .input-field,
-  .input-inline,
-  input[type="text"],
-  input[type="password"],
-  input[type="email"],
-  input[type="number"],
-  textarea,
-  select {
-    font-size: 16px !important;
-  }
-}
-
-/* Webkit momentum scrolling for iOS */
-.touch-scroll {
-  -webkit-overflow-scrolling: touch;
-}
-
-/* ── Sidebar Nav Link ─────────────────────────────────────────────────────── */
-.nav-link {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: hsl(var(--fern));
-  border: 1px solid transparent;
-  transition: all 0.2s cubic-bezier(0.32, 0.72, 0, 1);
-}
-@media (hover: hover) {
-  .nav-link:hover {
-    background: hsl(var(--foreground) / 0.05);
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
     color: hsl(var(--foreground));
   }
-}
-.nav-link.active {
-  background: hsl(var(--petal) / 0.13);
-  border-color: hsl(var(--petal) / 0.22);
-  color: hsl(var(--petal));
-  box-shadow: 0 2px 10px hsl(var(--petal) / 0.1);
-}
 
-/* ── Date Picker Fix ──────────────────────────────────────────────────────── */
-input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1) opacity(0.5);
-  cursor: pointer;
-}
-input[type="date"]::-webkit-calendar-picker-indicator:hover {
-  filter: invert(1) opacity(0.85);
-}
+  /* Accessible keyboard focus ring across all interactive elements */
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
 
-/* ── 3D Flip ──────────────────────────────────────────────────────────────── */
-.perspective     { perspective: 1000px; }
-.preserve-3d     { 
-  transform-style: preserve-3d; 
-  -webkit-transform-style: preserve-3d; 
-}
-.backface-hidden { 
-  backface-visibility: hidden; 
-  -webkit-backface-visibility: hidden; 
-}
-.rotate-y-180    { transform: rotateY(180deg); }
-
-/* ── Waveform ─────────────────────────────────────────────────────────────── */
-@keyframes waveformBar {
-  from { transform: scaleY(0.25); }
-  to   { transform: scaleY(1);    }
-}
-
-/* ── Skeleton Loader ──────────────────────────────────────────────────────── */
-@keyframes skeleton-pulse {
-  0%, 100% { opacity: 0.4; }
-  50%       { opacity: 0.7; }
-}
-.skeleton {
-  background: hsl(var(--muted));
-  border-radius: var(--radius);
-  animation: skeleton-pulse 1.8s ease-in-out infinite;
-}
-
-/* ── Light mode overrides ─────────────────────────────────────────────────── */
-
-.light .spotlight-card {
-  background: hsl(0 0% 100% / 0.98);
-  border-color: hsl(var(--border));
-}
-@media (hover: hover) {
-  .light .spotlight-card:hover {
-    border-color: hsl(var(--petal) / 0.35);
-    box-shadow: 0 8px 32px hsl(150 30% 8% / 0.1);
+  /* Custom scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--border-strong));
   }
 }
-.light .input-field,
-.light .input-inline {
-  background: hsl(0 0% 100%);
-  border-color: hsl(150 8% 82%);
-  color: hsl(var(--foreground));
-  box-shadow: inset 0 1px 3px hsl(150 8% 90% / 0.5);
-}
-.light .nav-link.active {
-  background: hsl(var(--petal) / 0.1);
-  border-color: hsl(var(--petal) / 0.2);
+
+/* ── 2D Student Portal Card Tactile Polish ── */
+[data-portal="student"] .bg-surface {
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.08), 0 8px 20px rgba(15, 23, 42, 0.08);
 }
 
-/* ── Light Mode: Card & Surface Overrides ──────────────────────────── */
-/* Light mode: cards must visually "lift" off the page bg.
-   Use white bg, tinted border, and a natural sage-tinted shadow for depth. */
-.light .glass {
-  background: hsl(0 0% 100% / 0.82);
-  border-color: hsl(150 8% 86% / 0.6);
-  box-shadow:
-    inset 0 1px 0 hsl(0 0% 100%),
-    0 1px 3px hsl(150 10% 20% / 0.03),
-    0 6px 20px hsl(150 10% 20% / 0.04);
-}
-.light .glass-strong {
-  background: hsl(0 0% 100% / 0.94);
-  border-color: hsl(150 8% 85% / 0.6);
-  box-shadow:
-    inset 0 1px 0 hsl(0 0% 100%),
-    0 2px 6px hsl(150 10% 20% / 0.04),
-    0 10px 30px hsl(150 10% 20% / 0.05);
-}
-.light .glass-fixed {
-  background: hsl(150 8% 98% / 0.88);
-  border-color: hsl(150 8% 86% / 0.6);
-  box-shadow: 0 2px 24px hsl(150 10% 20% / 0.04);
+/* ── Purposeful State Utilities ── */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-/* ── Light Mode: Gradient Text ─────────────────────────────────────────── */
-.light .gradient-text {
-  background: linear-gradient(135deg, hsl(340 65% 42%) 0%, hsl(350 70% 55%) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-.light .gradient-text-gold {
-  background: linear-gradient(135deg, hsl(38 80% 38%) 0%, hsl(47 85% 52%) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* One-shot horizontal shake for incorrect answer feedback */
+@keyframes feedback-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
 }
 
-/* ── Light Mode: Eyebrow Tag ────────────────────────────────────────────── */
-.light .eyebrow-tag {
-  background: hsl(var(--petal) / 0.08);
-  border-color: hsl(var(--petal) / 0.18);
-  color: hsl(340 60% 40%);
+.animate-shake {
+  animation: feedback-shake 0.24s cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* ── Light Mode: Score / Badge ──────────────────────────────────────────── */
-.light .score-pop { box-shadow: none; }
-
-/* ── Light Mode: Sidebar ────────────────────────────────────────────── */
-.light aside,
-.light [data-sidebar] {
-  background: hsl(150 8% 98% / 0.98) !important;
-  border-right-color: hsl(150 8% 88%) !important;
+/* Active microphone recording waveform bar (only shown while mic is live) */
+@keyframes waveform-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
 }
 
-/* ── Light Mode: Gradient body bg fallback ──────────────────────────── */
-.light body {
-  background-color: hsl(145 12% 93%);
-  background-image:
-    radial-gradient(ellipse 80% 50% at 20% 0%, hsl(340 50% 90% / 0.25) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 40% at 80% 100%, hsl(47 60% 88% / 0.2) 0%, transparent 60%);
+.waveform-bar {
+  transform-origin: bottom;
+  animation: waveform-bar 0.7s ease-in-out infinite;
 }
 
-.light .nav-link {
-  color: hsl(150 25% 25%);
-}
-
-/* ── Light Mode: Sticky Mobile Status Bar ───────────────────────────── */
-.light .sticky-status-bar {
-  background: hsl(145 10% 98% / 0.92);
-  border-bottom-color: hsl(150 10% 84%);
-  box-shadow: 0 1px 12px hsl(150 10% 20% / 0.04);
-}
-
-/* ── Light Mode: Secondary/Muted surfaces ───────────────────────────── */
-.light .bg-secondary\/50 {
-  background-color: hsl(145 10% 89%) !important;
-}
-.light .bg-black\/5 {
-  background-color: hsl(145 10% 88% / 0.8) !important;
-}
-.light .border-black\/5 {
-  border-color: hsl(150 10% 84%) !important;
-}
-.light .border-white\/5 {
-  border-color: hsl(150 10% 84%) !important;
-  border-top-color: hsl(150 10% 84%) !important;
-  border-bottom-color: hsl(150 10% 84%) !important;
-  border-left-color: hsl(150 10% 84%) !important;
-  border-right-color: hsl(150 10% 84%) !important;
-}
-.light .bg-white\/5 {
-  background-color: hsl(145 10% 88% / 0.8) !important;
-}
-.light .divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
-  border-color: hsl(150 10% 84%) !important;
-}
-.light .border-t-white\/5 {
-  border-top-color: hsl(150 10% 84%) !important;
-}
-.light .border-b-white\/5 {
-  border-bottom-color: hsl(150 10% 84%) !important;
-}
-.light .bg-secondary\/10 {
-  background-color: hsl(145 10% 91%) !important;
-}
-.light .bg-secondary\/30 {
-  background-color: hsl(145 10% 87%) !important;
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .waveform-bar {
+    animation: none;
+  }
 }

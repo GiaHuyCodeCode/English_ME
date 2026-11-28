@@ -2,6 +2,8 @@
 
 import { getStudentAvatar, getStudentColors } from '@/lib/local-store';
 import { AlertTriangle } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 interface Props {
   word: string;
@@ -9,45 +11,40 @@ interface Props {
   totalAttemptsCount?: number;
 }
 
-export function CommunityTrapBadge({ word, wrongStudentNames }: Props) {
+export function CommunityTrapBadge({ wrongStudentNames }: Props) {
   if (!wrongStudentNames || wrongStudentNames.length === 0) return null;
 
   return (
-    <div className="w-full bg-gradient-to-r from-amber-950/50 via-amber-900/40 to-red-950/50 border border-amber-500/30 rounded-2xl p-3.5 sm:p-4 shadow-xl my-3 transition-all duration-300">
+    <Card padding="sm" className="w-full border-warning/35 bg-warning/5 my-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl border border-amber-500/40 flex-shrink-0 animate-pulse">
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="p-2 bg-warning/15 text-warning rounded-md border border-warning/30 shrink-0">
             <AlertTriangle className="w-4 h-4" />
           </div>
-          <div>
+          <div className="space-y-0.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-300">
-                ⚠️ Bẫy Từ Vựng Phổ Biến!
+              <span className="text-xs sm:text-sm font-semibold text-foreground">
+                Từ dễ nhầm lẫn trong lớp
               </span>
-              <span className="bg-red-500/20 text-red-300 text-[10px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full border border-red-500/30">
-                {wrongStudentNames.length} bạn đã sai từ này
-              </span>
+              <Badge variant="danger">{wrongStudentNames.length} bạn từng sai</Badge>
             </div>
-            <p className="text-[11px] sm:text-xs text-amber-200/80 mt-0.5">
-              Lắng nghe kỹ &amp; gõ chính xác từ này để nhận điểm thưởng Phá Bẫy!
+            <p className="text-xs text-secondary-foreground">
+              Nghe kỹ và gõ chính xác để nhận điểm thưởng vượt bẫy.
             </p>
           </div>
         </div>
 
-        {/* List of Student Avatars who made a mistake on this word */}
-        <div className="flex items-center justify-between sm:justify-start gap-2 bg-slate-950/80 px-3 py-2 rounded-xl border border-slate-800 flex-shrink-0">
-          <span className="text-[11px] text-slate-400 font-medium">
-            Các bạn từng sai:
-          </span>
-          <div className="flex items-center -space-x-2">
+        <div className="flex items-center gap-2 bg-rail px-3 py-1.5 rounded-md border border-border shrink-0">
+          <span className="text-xs text-muted-foreground">Đã sai:</span>
+          <div className="flex items-center -space-x-1.5">
             {wrongStudentNames.map((studentName, idx) => {
               const colors = getStudentColors(studentName);
               const avatar = getStudentAvatar(studentName);
               return (
                 <div
                   key={`${studentName}-${idx}`}
-                  title={`${studentName} đã từng làm sai từ này`}
-                  className={`w-7 h-7 rounded-full flex items-center justify-center border text-[10px] font-bold shadow-md transition-transform hover:scale-125 hover:z-20 ${colors.bg} ${colors.text} ${colors.border}`}
+                  title={`${studentName} từng làm sai từ này`}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center border text-xs font-bold ${colors.bg} ${colors.text} ${colors.border}`}
                 >
                   {avatar}
                 </div>
@@ -56,6 +53,6 @@ export function CommunityTrapBadge({ word, wrongStudentNames }: Props) {
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

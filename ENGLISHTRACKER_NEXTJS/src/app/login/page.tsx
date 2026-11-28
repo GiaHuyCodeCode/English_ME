@@ -2,256 +2,135 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Compass, ShieldAlert, Sparkles, Loader2 } from 'lucide-react';
 import { loginWithBackend, Student } from '@/lib/local-store';
-import { ShieldCheck, LogIn, GraduationCap, Lock, Eye, EyeOff, KeyRound } from 'lucide-react';
+import { playVictorySfx } from '@/lib/game-sfx';
+import { BrandMark } from '@/components/ui/BrandMark';
 
-export default function LoginPage() {
+export default function StudentLoginPage() {
   const router = useRouter();
-  const [role, setRole] = useState<'admin' | 'student' | null>(null);
   const [students, setStudents] = useState<Student[]>([]);
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
-  const [teacherPassword, setTeacherPasswordInput] = useState('');
-  const [studentPin, setStudentPin] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loadingStudentId, setLoadingStudentId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     fetch('/api/students?public=true', { cache: 'no-store' })
-      .then(res => (res.ok ? res.json() : []))
-      .then(data => {
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
         if (Array.isArray(data)) setStudents(data);
       })
       .catch(() => {});
   }, []);
 
-  const handleAdminLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!teacherPassword.trim()) {
-      setErrorMsg('Vui lòng nhập mật khẩu Giáo viên');
-      return;
-    }
+  const handleSelectCharacter = async (st: Student) => {
+    if (loadingStudentId) return;
     try {
-      setIsSubmitting(true);
-      setErrorMsg('');
-      await loginWithBackend({ role: 'admin', passwordOrPin: teacherPassword });
-      router.push('/');
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Mật khẩu Giáo viên không chính xác.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleStudentLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedStudent) return;
-    if (!studentPin.trim()) {
-      setErrorMsg('Vui lòng nhập mã PIN của bạn');
-      return;
-    }
-    try {
-      setIsSubmitting(true);
+      setLoadingStudentId(st.id);
       setErrorMsg('');
       await loginWithBackend({
         role: 'student',
-        studentId: selectedStudent.id,
-        studentName: selectedStudent.name,
-        passwordOrPin: studentPin,
+        studentId: st.id,
+        studentName: st.name,
+        passwordOrPin: '',
       });
-      router.push('/student');
+      playVictorySfx();
+      router.push('/');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Mã PIN học viên không chính xác.');
-    } finally {
-      setIsSubmitting(false);
+      setErrorMsg(err?.message || 'Không thể vào tài khoản học viên này.');
+      setLoadingStudentId(null);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center fade-in">
-      <div className="glass-strong rounded-3xl p-8 max-w-lg w-full border border-border/60 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3"></div>
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-violet-500/10 rounded-full blur-3xl -translate-x-1/3 translate-y-1/3"></div>
+    <div className="relative min-h-[100dvh] flex flex-col items-center justify-center p-4 overflow-hidden bg-gradient-to-b from-[#1e3a8a] via-[#1d4ed8] to-[#0f766e]">
+      {/* 2D Vector Cartoon Decorative Clouds & Hills */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute top-10 left-[8%] w-36 h-12 rounded-full bg-white/15 blur-[1px]" />
+        <div className="absolute top-20 right-[10%] w-44 h-14 rounded-full bg-white/15 blur-[1px]" />
+        <div className="absolute -bottom-24 -left-16 w-[420px] h-[220px] rounded-[100%] bg-[#10b981]/30 border-t-4 border-[#34d399]/40" />
+        <div className="absolute -bottom-28 -right-20 w-[460px] h-[240px] rounded-[100%] bg-[#059669]/35 border-t-4 border-[#6ee7b7]/35" />
+      </div>
 
-        <div className="relative text-center mb-10">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/20 text-primary mb-4 border border-primary/30 glow-primary">
-            <LogIn className="h-8 w-8" />
-          </div>
-          <h1 className="text-3xl font-bold font-heading gradient-text">Me Eng Login</h1>
-          <p className="text-muted-foreground mt-2 text-sm">Vui lòng chọn vai trò để đăng nhập hệ thống</p>
-        </div>
-
-        <div className="relative space-y-4">
-          {!role ? (
-            <>
-              <button
-                onClick={() => { setRole('admin'); setErrorMsg(''); setTeacherPasswordInput(''); }}
-                className="w-full flex items-center justify-between p-5 rounded-2xl bg-secondary/30 hover:bg-secondary/60 border border-border/50 transition-all group cursor-pointer"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
-                    <ShieldCheck className="h-6 w-6" />
-                  </div>
-                  <div className="text-left">
-                    <h3 className="font-semibold text-lg text-foreground">Giáo Viên</h3>
-                    <p className="text-xs text-muted-foreground">Quản lý lớp học, bài tập &amp; theo dõi tiến độ</p>
-                  </div>
-                </div>
-              </button>
-
-              <button
-                onClick={() => { setRole('student'); setSelectedStudent(null); setStudentPin(''); setErrorMsg(''); }}
-                className="w-full flex items-center justify-between p-5 rounded-2xl bg-secondary/30 hover:bg-secondary/60 border border-border/50 transition-all group cursor-pointer"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
-                    <GraduationCap className="h-6 w-6" />
-                  </div>
-                  <div className="text-left">
-                    <h3 className="font-semibold text-lg text-foreground">Học Viên</h3>
-                    <p className="text-xs text-muted-foreground">Làm bài tập và xem báo cáo cá nhân</p>
-                  </div>
-                </div>
-              </button>
-            </>
-          ) : role === 'admin' ? (
-            <form onSubmit={handleAdminLogin} className="fade-in stagger-1 space-y-4">
-              <div className="text-center mb-2">
-                <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-2 border border-amber-500/20">
-                  <Lock className="h-6 w-6" />
-                </div>
-                <h3 className="font-bold text-lg text-foreground">Xác Thực Giáo Viên</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Nhập mật khẩu Giáo viên để tiếp tục</p>
-              </div>
-
-              {errorMsg && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-semibold text-center fade-in">
-                  {errorMsg}
-                </div>
-              )}
-
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-                  <KeyRound className="h-4 w-4" />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={teacherPassword}
-                  onChange={(e) => { setTeacherPasswordInput(e.target.value); setErrorMsg(''); }}
-                  placeholder="Nhập mật khẩu Giáo viên..."
-                  autoFocus
-                  className="w-full pl-10 pr-10 py-3 rounded-xl bg-background/60 border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none text-base md:text-sm text-foreground transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 disabled:opacity-50 transition-all glow-primary cursor-pointer text-sm shadow-md active:scale-[0.98]"
-              >
-                {isSubmitting ? 'Đang xác thực...' : 'Vào Dashboard Giáo Viên'}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setRole(null); setErrorMsg(''); }}
-                className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors py-1 cursor-pointer"
-              >
-                Quay lại
-              </button>
-            </form>
-          ) : !selectedStudent ? (
-            <div className="fade-in stagger-1 space-y-4">
-              <p className="text-sm text-center text-muted-foreground mb-4">Chọn tên của bạn</p>
-              {students.length === 0 ? (
-                <p className="text-xs text-center text-muted-foreground py-4">Đang tải danh sách học viên...</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-3">
-                  {students.map(st => (
-                    <button
-                      key={st.id}
-                      onClick={() => { setSelectedStudent(st); setStudentPin(''); setErrorMsg(''); }}
-                      className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-border/50 bg-secondary/30 hover:bg-secondary/60 transition-all group cursor-pointer"
-                    >
-                      <div
-                        className="w-12 h-12 rounded-xl flex items-center justify-center text-lg font-bold border group-hover:scale-110 transition-transform"
-                        style={{ backgroundColor: `${st.color}20`, color: st.color, borderColor: `${st.color}50` }}
-                      >
-                        {st.avatar}
-                      </div>
-                      <span className="font-semibold text-sm text-foreground">{st.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="pt-2">
-                <button onClick={() => setRole(null)} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors mt-2 cursor-pointer">
-                  Quay lại
-                </button>
+      <div className="relative z-10 w-full max-w-lg space-y-6">
+        {/* 2D Adventure Header */}
+        <div className="flex flex-col items-center text-center gap-3">
+          <div className="relative">
+            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 p-1 shadow-[0_6px_0_#b45309] flex items-center justify-center">
+              <div className="h-full w-full rounded-xl bg-[#0f172a]/90 flex items-center justify-center">
+                <BrandMark size={38} />
               </div>
             </div>
+            <span className="absolute -top-2 -right-2 h-7 w-7 rounded-full bg-emerald-400 border-2 border-white flex items-center justify-center text-[#064e3b] shadow">
+              <Compass className="h-4 w-4" />
+            </span>
+          </div>
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-amber-200 text-xs font-bold tracking-wide mb-2">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>2D QUEST WORLD</span>
+            </div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">ME ENGLISH</h1>
+            <p className="text-sm text-sky-100/90 mt-1">
+              Chọn nhân vật của bạn để bắt đầu ngay bản đồ phiêu lưu!
+            </p>
+          </div>
+        </div>
+
+        {/* 2D Character Picker Card */}
+        <div className="rounded-3xl bg-[#fefce8] text-slate-900 border-4 border-amber-400 shadow-[0_10px_0_#b45309,0_20px_40px_rgba(0,0,0,0.35)] p-6 space-y-4">
+          <div className="pb-3 border-b-2 border-amber-200/80">
+            <h2 className="text-lg font-extrabold text-slate-800">Chọn nhân vật học viên</h2>
+            <p className="text-xs font-medium text-slate-500 mt-0.5">
+              Chạm vào tên của bạn để vào thẳng bản đồ bài học
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 rounded-xl bg-rose-100 border-2 border-rose-300 text-rose-700 text-xs font-bold flex items-center gap-2"
+            >
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {students.length === 0 ? (
+            <p className="text-xs text-center font-medium text-slate-500 py-8">
+              Đang tải danh sách nhân vật...
+            </p>
           ) : (
-            <form onSubmit={handleStudentLogin} className="fade-in stagger-1 space-y-4">
-              <div className="text-center mb-2">
-                <div
-                  className="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center text-lg font-bold mb-2 border"
-                  style={{ backgroundColor: `${selectedStudent.color}20`, color: selectedStudent.color, borderColor: `${selectedStudent.color}50` }}
-                >
-                  {selectedStudent.avatar}
-                </div>
-                <h3 className="font-bold text-lg text-foreground">Xin chào, {selectedStudent.name}</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Nhập mã PIN học viên để vào lớp (mặc định: 1234)</p>
-              </div>
-
-              {errorMsg && (
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-semibold text-center fade-in">
-                  {errorMsg}
-                </div>
-              )}
-
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-                  <KeyRound className="h-4 w-4" />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  inputMode="numeric"
-                  value={studentPin}
-                  onChange={(e) => { setStudentPin(e.target.value); setErrorMsg(''); }}
-                  placeholder="Nhập mã PIN..."
-                  autoFocus
-                  className="w-full pl-10 pr-10 py-3 rounded-xl bg-background/60 border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none text-base md:text-sm text-foreground transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 disabled:opacity-50 transition-all glow-primary cursor-pointer text-sm shadow-md active:scale-[0.98]"
-              >
-                {isSubmitting ? 'Đang đăng nhập...' : 'Vào Góc Học Tập'}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setSelectedStudent(null); setErrorMsg(''); }}
-                className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors py-1 cursor-pointer"
-              >
-                Chọn học viên khác
-              </button>
-            </form>
+            <div className="grid grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
+              {students.map((st) => {
+                const isEntering = loadingStudentId === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    disabled={Boolean(loadingStudentId)}
+                    onClick={() => handleSelectCharacter(st)}
+                    className="group flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-sky-400 hover:bg-sky-50 active:translate-y-0.5 shadow-[0_4px_0_#cbd5e1] hover:shadow-[0_4px_0_#38bdf8] disabled:opacity-70 text-left transition-all cursor-pointer min-h-[64px]"
+                  >
+                    <div
+                      className="h-11 w-11 rounded-xl flex items-center justify-center text-xs font-extrabold border-2 shrink-0 shadow-sm"
+                      style={{
+                        backgroundColor: `${st.color}22`,
+                        color: st.color,
+                        borderColor: st.color,
+                      }}
+                    >
+                      {isEntering ? <Loader2 className="h-5 w-5 animate-spin" /> : st.avatar}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="block font-extrabold text-sm text-slate-800 truncate">{st.name}</span>
+                      <span className="block text-[11px] font-semibold text-sky-600">
+                        {isEntering ? 'Đang vào bản đồ...' : 'Chạm để vào'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

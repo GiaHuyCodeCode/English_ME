@@ -41,11 +41,14 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest req) {
-        if (req == null || req.role() == null || req.passwordOrPin() == null || req.passwordOrPin().isBlank()) {
+        if (req == null || req.role() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Vui lòng nhập đầy đủ thông tin đăng nhập.");
         }
 
         if ("admin".equalsIgnoreCase(req.role())) {
+            if (req.passwordOrPin() == null || req.passwordOrPin().isBlank()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Vui lòng nhập mật khẩu Giáo viên.");
+            }
             UserEntity admin = userRepository.findByUsernameIgnoreCase("Admin")
                     .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Không tìm thấy tài khoản Giáo viên."));
             if (!passwordEncoder.matches(req.passwordOrPin(), admin.getPinOrPasswordHash())) {
@@ -63,8 +66,8 @@ public class AuthService {
         if ("student".equalsIgnoreCase(req.role())) {
             StudentEntity student = resolveStudentForLogin(req);
             UserEntity user = student.getUser();
-            if (!user.isActive() || !passwordEncoder.matches(req.passwordOrPin(), user.getPinOrPasswordHash())) {
-                throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Mã PIN / mật khẩu học viên không chính xác.");
+            if (!user.isActive()) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Tài khoản học viên hiện đang bị khóa.");
             }
             UserPrincipal principal = new UserPrincipal(user.getId(), student.getName(), "student", student.getId());
             String token = jwtService.generateToken(principal);

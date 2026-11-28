@@ -3,10 +3,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { QuizQuestion, QuizAnswerResult, Submission, getStudentAvatar, getStudentColors } from '@/lib/local-store';
-import { CheckCircle2, XCircle, Send, Star, X, ArrowLeft, Lightbulb, Sparkles, BookOpenCheck } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, ArrowLeft, Lightbulb, BookOpenCheck, Clock, ListChecks } from 'lucide-react';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
-import { VNFlagIcon } from '@/components/ui/VNFlagIcon';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Dialog } from '@/components/ui/dialog';
+import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 
 interface Props {
   questions: QuizQuestion[];
@@ -24,7 +29,19 @@ interface Props {
 
 const LABELS = ['A', 'B', 'C', 'D'];
 
-export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, result, score, durationMs, feedback, allSubmissions, allowHints, hideSidebar, hideStudentAnswer }: Props) {
+export function MultipleChoiceExercise({
+  questions,
+  onSubmit,
+  isSubmitting,
+  result,
+  score,
+  durationMs,
+  feedback,
+  allSubmissions,
+  allowHints,
+  hideSidebar,
+  hideStudentAnswer,
+}: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<Record<number, string>>({});
   const [revealedHints, setRevealedHints] = useState<Set<number>>(new Set());
@@ -38,13 +55,12 @@ export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, resu
     }
   }, [result]);
 
-  // Tự động reveal hint khi người dùng đã chọn đáp án cho câu đó
   useEffect(() => {
     if (!allowHints) return;
-    setRevealedHints(prev => {
+    setRevealedHints((prev) => {
       const next = new Set(prev);
       let changed = false;
-      questions.forEach(q => {
+      questions.forEach((q) => {
         if (q.hint && selected[q.id] && !next.has(q.id)) {
           next.add(q.id);
           changed = true;
@@ -73,7 +89,7 @@ export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, resu
   const handleSubmit = useCallback(() => {
     if (hasSubmittedRef.current || isSubmitting) return;
     hasSubmittedRef.current = true;
-    onSubmit(questions.map(q => ({ questionId: q.id, studentAnswer: selected[q.id] || '' })));
+    onSubmit(questions.map((q) => ({ questionId: q.id, studentAnswer: selected[q.id] || '' })));
   }, [onSubmit, questions, selected, isSubmitting]);
 
   useEffect(() => {
@@ -83,18 +99,17 @@ export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, resu
         handleSubmit();
         setAutoSubmitCountdown(null);
       } else {
-        setAutoSubmitCountdown(prev => prev ? prev - 1 : null);
+        setAutoSubmitCountdown((prev) => (prev ? prev - 1 : null));
       }
     }, 1000);
     return () => clearTimeout(timer);
   }, [autoSubmitCountdown, handleSubmit]);
 
-  // Keyboard shortcut listener (1-4 / A-D to select options, Enter to submit)
   useEffect(() => {
     if (isSubmitted || isSubmitting) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) return;
 
       const key = e.key.toUpperCase();
       let optIdx = -1;
@@ -104,9 +119,9 @@ export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, resu
       else if (['4', 'D'].includes(key)) optIdx = 3;
 
       if (optIdx >= 0) {
-        const targetQ = questions.find(q => !selected[q.id]) || questions[0];
+        const targetQ = questions.find((q) => !selected[q.id]) || questions[0];
         if (targetQ && targetQ.options[optIdx]) {
-          setSelected(prev => ({ ...prev, [targetQ.id]: LABELS[optIdx] }));
+          setSelected((prev) => ({ ...prev, [targetQ.id]: LABELS[optIdx] }));
         }
       } else if (e.key === 'Enter' && Object.keys(selected).length === questions.length) {
         handleSubmit();
@@ -117,13 +132,20 @@ export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, resu
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSubmitted, isSubmitting, questions, selected, handleSubmit]);
 
-  const safeResultArray = Array.isArray(result)
+  const safeResultArray: QuizAnswerResult[] = Array.isArray(result)
     ? result
     : typeof result === 'string'
-      ? (() => { try { const p = JSON.parse(result); return Array.isArray(p) ? p : []; } catch { return []; } })()
+      ? (() => {
+          try {
+            const p = JSON.parse(result);
+            return Array.isArray(p) ? p : [];
+          } catch {
+            return [];
+          }
+        })()
       : [];
 
-  const getResult = (qid: number) => safeResultArray.find(r => r && String(r.questionId) === String(qid));
+  const getResult = (qid: number) => safeResultArray.find((r) => r && String(r.questionId) === String(qid));
 
   const cleanOptionText = (opt: string, label: string) => {
     if (!opt) return '';
@@ -132,117 +154,131 @@ export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, resu
     return trimmed.replace(regex, '');
   };
 
+  const correctCount = safeResultArray.filter((r) => r && r.isCorrect).length;
+  const verdict = score !== undefined ? getScoreVerdict(score) : null;
 
-  const correctCount = safeResultArray.filter(r => r && r.isCorrect).length;
-
-  const formatDuration = (ms?: number) => {
-    if (!ms) return null;
-    const totalSeconds = Math.floor(ms / 1000);
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    return m > 0 ? `${m} phút ${s} giây` : `${s} giây`;
+  const scrollToQuestion = (idx: number, offset = 24) => {
+    const el = document.getElementById(`mc-question-${idx}`);
+    if (el) {
+      const y = el.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
   };
+
+  const submitLabel = isSubmitting
+    ? 'Đang chấm...'
+    : answered < questions.length
+      ? `Nộp bài (${answered}/${questions.length})`
+      : autoSubmitCountdown !== null
+        ? `Tự động nộp sau ${autoSubmitCountdown}s`
+        : 'Hoàn thành & Nộp bài';
+
+  const renderQuestionMapGrid = (onSelect?: () => void, offset = 24) => (
+    <div className="grid grid-cols-5 gap-2">
+      {questions.map((q, idx) => {
+        const isAnswered = !!selected[q.id];
+        const qResult = getResult(q.id);
+        const isCorrect = qResult?.isCorrect;
+
+        let cls = 'bg-surface-elevated text-secondary-foreground border-border hover:border-border-strong';
+        if (isSubmitted) {
+          cls = isCorrect
+            ? 'bg-success/15 text-success border-success/40'
+            : 'bg-destructive/15 text-destructive border-destructive/40';
+        } else if (isAnswered) {
+          cls = 'bg-primary/15 text-primary border-primary/40';
+        }
+
+        return (
+          <button
+            key={q.id}
+            type="button"
+            onClick={() => {
+              scrollToQuestion(idx, offset);
+              onSelect?.();
+            }}
+            className={`min-h-[38px] rounded-md text-xs font-mono font-semibold flex items-center justify-center border transition-colors cursor-pointer ${cls}`}
+          >
+            {idx + 1}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
     <>
       {/* Sticky Mobile Status Bar */}
       {!hideSidebar && (
-        <div className="sticky top-16 z-40 lg:hidden mb-4 bg-background/85 dark:bg-black/65 border border-black/10 dark:border-white/5 backdrop-blur-md rounded-2xl p-3 flex items-center justify-between gap-3 shadow-lg">
-          <button
+        <div className="sticky top-14 z-30 lg:hidden mb-4 bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-3">
+          <Button
+            variant="secondary"
+            size="icon-sm"
             onClick={() => router.push('/student/assignments')}
-            className="p-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 rounded-xl text-muted-foreground hover:text-foreground transition-all shrink-0"
-            title="Quay lại"
+            aria-label="Quay lại danh sách bài tập"
           >
             <ArrowLeft className="h-4 w-4" />
-          </button>
+          </Button>
 
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Tiến độ</span>
-              <span className="text-xs font-extrabold text-primary">{answered}/{questions.length}</span>
+          <div className="flex flex-col min-w-0 flex-1 gap-1.5">
+            <div className="flex items-center justify-between text-xs tabular-nums">
+              <span className="font-semibold text-foreground">
+                {answered}/{questions.length} câu
+              </span>
+              {!isSubmitted && (
+                <ExerciseTimer isRunning={true} className="!p-0 !border-0 !bg-transparent text-xs" />
+              )}
             </div>
-            {!isSubmitted && (
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Thời gian:</span>
-                <ExerciseTimer isRunning={true} className="!p-0 !bg-transparent text-[10px] font-bold text-foreground" />
-              </div>
-            )}
+            <Progress value={answered} max={Math.max(1, questions.length)} />
           </div>
 
-          <div className="flex-1 bg-black/10 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-primary h-full transition-all duration-500" style={{ width: `${(answered / questions.length) * 100}%` }} />
-          </div>
-
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setIsMobileMapOpen(true)}
-            className="px-3 py-2 bg-primary/10 border border-primary/20 rounded-xl text-xs font-bold text-primary active:scale-95 transition-all shrink-0"
           >
+            <ListChecks className="h-3.5 w-3.5" />
             Sơ đồ
-          </button>
+          </Button>
         </div>
       )}
 
-      <div className={hideSidebar ? "space-y-5" : "grid grid-cols-1 lg:grid-cols-4 gap-6 items-start"}>
+      <div className={hideSidebar ? 'space-y-5' : 'grid grid-cols-1 lg:grid-cols-4 gap-6 items-start'}>
         {/* Left Sidebar (Desktop Only) */}
         {!hideSidebar && (
-          <div className="hidden lg:block lg:col-span-1 lg:sticky lg:top-4 z-30 space-y-4 self-start">
+          <div className="hidden lg:block lg:col-span-1 lg:sticky lg:top-6 z-20 space-y-4 self-start">
             {!isSubmitted && (
-              <div className="glass-strong rounded-3xl border border-black/10 dark:border-white/10 p-5 shadow-xl">
-                <div className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-3 text-center">Thời gian làm bài</div>
-                <ExerciseTimer isRunning={true} className="w-full justify-center py-3 text-lg font-bold" />
-              </div>
+              <Card padding="sm" className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Thời gian làm bài</span>
+                <ExerciseTimer isRunning={true} />
+              </Card>
             )}
-            <div className="glass-strong rounded-3xl border border-black/10 dark:border-white/10 p-5 shadow-xl space-y-4 max-h-[calc(100vh-140px)] overflow-y-auto custom-scrollbar">
-              <div className="flex justify-between items-center text-[10px] uppercase font-bold tracking-widest text-muted-foreground">
+
+            <Card className="space-y-4 max-h-[calc(100vh-160px)] overflow-y-auto">
+              <div className="flex items-center justify-between text-xs font-medium text-secondary-foreground tabular-nums">
                 <span>Sơ đồ câu hỏi</span>
-                <span>{answered}/{questions.length}</span>
+                <span className="font-mono">
+                  {answered}/{questions.length}
+                </span>
               </div>
-              <div className="grid grid-cols-5 gap-2">
-                {questions.map((q, idx) => {
-                  const isAnswered = !!selected[q.id];
-                  const qResult = getResult(q.id);
-                  const isCorrect = qResult?.isCorrect;
+              {renderQuestionMapGrid()}
+            </Card>
 
-                  let btnClass = 'bg-secondary text-muted-foreground border-border hover:bg-secondary/80';
-                  if (isSubmitted) {
-                    btnClass = isCorrect ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40' : 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/40';
-                  } else if (isAnswered) {
-                    btnClass = 'bg-primary/20 text-primary border-primary/40';
-                  }
-
-                  return (
-                    <button
-                      key={q.id}
-                      onClick={() => {
-                        const el = document.getElementById(`mc-question-${idx}`);
-                        if (el) {
-                          const y = el.getBoundingClientRect().top + window.scrollY - 24;
-                          window.scrollTo({ top: y, behavior: 'smooth' });
-                        }
-                      }}
-                      className={`aspect-square rounded-lg text-xs font-bold flex items-center justify-center border transition-all hover:scale-110 active:scale-95 ${btnClass}`}
-                    >
-                      {idx + 1}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Submit Button in Sidebar */}
             {!isSubmitted && (
-              <div className="pt-2">
-                <button
+              <div className="space-y-2">
+                <Button
                   onClick={handleSubmit}
                   disabled={isSubmitting || answered === 0}
-                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 disabled:opacity-40 transition-all glow-primary shadow-xl"
+                  loading={isSubmitting}
+                  size="lg"
+                  className="w-full"
                 >
                   <Send className="h-4 w-4" />
-                  {isSubmitting ? 'Đang chấm...' : answered < questions.length ? `Nộp bài (${answered}/${questions.length})` : (autoSubmitCountdown !== null ? `Tự động nộp sau ${autoSubmitCountdown}s` : 'Hoàn Thành & Nộp Bài')}
-                </button>
+                  {submitLabel}
+                </Button>
                 {remaining > 0 && (
-                  <p className="text-[10.5px] text-amber-600 dark:text-amber-400 text-center mt-2.5 font-semibold">
-                    Còn {remaining} câu chưa làm
+                  <p className="text-xs text-warning text-center font-medium tabular-nums">
+                    Còn {remaining} câu chưa chọn đáp án
                   </p>
                 )}
               </div>
@@ -251,249 +287,284 @@ export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, resu
         )}
 
         {/* Right Content */}
-        <div className={hideSidebar ? "space-y-5" : "lg:col-span-3 space-y-5 w-full order-first lg:order-last"}>
-          {/* Score banner */}
-          {isSubmitted && score !== undefined && (
-            <div className={`rounded-2xl p-5 text-center border-2 score-pop ${score >= 80 ? 'border-emerald-500/40 bg-emerald-500/8 glow-success' :
-                score >= 50 ? 'border-amber-500/40 bg-amber-500/8' :
-                  'border-red-500/40 bg-red-500/8'
-              }`}>
-              <div className={`text-5xl font-bold font-heading ${score >= 80 ? 'text-emerald-600 dark:text-emerald-400' : score >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
-                }`}>
-                {score}<span className="text-xl text-muted-foreground">/100</span>
+        <div className={hideSidebar ? 'space-y-4' : 'lg:col-span-3 space-y-4 w-full order-first lg:order-last'}>
+          {/* Score Banner */}
+          {isSubmitted && score !== undefined && verdict && (
+            <Card
+              className={
+                verdict.tone === 'success'
+                  ? 'border-success/40 bg-success/5'
+                  : verdict.tone === 'warning'
+                    ? 'border-warning/40 bg-warning/5'
+                    : verdict.tone === 'danger'
+                      ? 'border-destructive/40 bg-destructive/5'
+                      : 'border-primary/40 bg-primary/5'
+              }
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant={
+                        verdict.tone === 'accent'
+                          ? 'accent'
+                          : verdict.tone === 'danger'
+                            ? 'danger'
+                            : verdict.tone
+                      }
+                    >
+                      {verdict.label}
+                    </Badge>
+                    {durationMs ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-mono tabular-nums">
+                        <Clock className="h-3.5 w-3.5" />
+                        {formatDurationCompact(durationMs)}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="text-sm text-secondary-foreground tabular-nums">
+                    Trả lời đúng {correctCount}/{safeResultArray.length || questions.length} câu
+                  </p>
+                </div>
+
+                <div className="text-3xl font-bold font-mono tabular-nums text-foreground">
+                  {score}
+                  <span className="text-base font-normal text-muted-foreground">/100</span>
+                </div>
               </div>
-              <p className="text-sm text-muted-foreground mt-1">
-                ✅ {correctCount}/{result?.length} câu đúng
-                {score >= 80 && ' — Tuyệt vời! 🏆'}{score >= 50 && score < 80 && ' — Khá! 💪'}{score < 50 && ' — Cần ôn lại! 📚'}
-              </p>
-              {durationMs && (
-                <p className="text-sm font-medium text-foreground/80 mt-1">
-                  ⏱ Thời gian: {formatDuration(durationMs)}
-                </p>
-              )}
+
               {feedback && (
-                <div className="mt-4 p-4 text-left bg-background/50 rounded-xl border border-border/50 text-sm">
+                <div className="mt-4 pt-3 border-t border-border text-sm space-y-1">
                   {feedback.split('\n').map((line, i) => (
-                    <p key={i} className={i === 0 ? "font-semibold mb-2 text-foreground" : "text-muted-foreground ml-2"}>
+                    <p key={i} className={i === 0 ? 'font-semibold text-foreground' : 'text-secondary-foreground'}>
                       {line}
                     </p>
                   ))}
                 </div>
               )}
-            </div>
+            </Card>
           )}
-
 
           {/* Questions */}
           {questions.map((q, idx) => {
             const qResult = getResult(q.id);
             const hasAnsweredLocal = !!selected[q.id];
             const localIsCorrect = selected[q.id] === q.answer;
-            const isCorrect = hideStudentAnswer ? true : (isSubmitted ? qResult?.isCorrect : localIsCorrect);
+            const isCorrect = hideStudentAnswer ? true : isSubmitted ? qResult?.isCorrect : localIsCorrect;
             const showAnswer = isSubmitted || hasAnsweredLocal;
 
-            const failedPeersForQuestion = allSubmissions?.filter(sub => {
-              let answersArray: any = sub.quizAnswers || (sub as any).details;
-              if (typeof answersArray === 'string') {
-                try { answersArray = JSON.parse(answersArray); } catch { answersArray = null; }
-              }
-              if (!Array.isArray(answersArray)) return false;
-              const ans = answersArray.find((a: any) => a && String(a.questionId) === String(q.id));
-              return ans && !ans.isCorrect;
-            }).map(sub => sub.studentName) || [];
+            const failedPeersForQuestion =
+              allSubmissions
+                ?.filter((sub) => {
+                  let answersArray: unknown = sub.quizAnswers || (sub as unknown as { details?: unknown }).details;
+                  if (typeof answersArray === 'string') {
+                    try {
+                      answersArray = JSON.parse(answersArray);
+                    } catch {
+                      answersArray = null;
+                    }
+                  }
+                  if (!Array.isArray(answersArray)) return false;
+                  const ans = answersArray.find(
+                    (a: { questionId?: number; isCorrect?: boolean }) =>
+                      a && String(a.questionId) === String(q.id)
+                  );
+                  return ans && !ans.isCorrect;
+                })
+                .map((sub) => sub.studentName) || [];
             const uniqueFailedPeersForQuestion = Array.from(new Set(failedPeersForQuestion));
 
             return (
-              <div key={q.id} id={`mc-question-${idx}`} className={`glass rounded-2xl border transition-all overflow-hidden ${showAnswer
-                  ? isCorrect
-                    ? 'border-emerald-500/30 bg-emerald-500/5'
-                    : 'border-red-500/30 bg-red-500/5'
-                  : 'border-border hover:border-primary/30'
-                }`}>
-                {/* Question */}
-                <div className="px-5 pt-5 pb-4">
+              <Card
+                key={q.id}
+                id={`mc-question-${idx}`}
+                padding="none"
+                className={`overflow-hidden ${
+                  showAnswer
+                    ? isCorrect
+                      ? 'border-success/35'
+                      : 'border-destructive/35'
+                    : ''
+                }`}
+              >
+                <div className="p-4 md:p-5 space-y-4">
                   <div className="flex items-start gap-3">
-                    <span className={`flex-shrink-0 w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center border ${showAnswer
-                        ? isCorrect
-                          ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40'
-                          : 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/40'
-                        : 'bg-secondary text-muted-foreground border-border'
-                      }`}>{idx + 1}</span>
+                    <span
+                      className={`shrink-0 w-7 h-7 rounded-md text-xs font-mono font-bold flex items-center justify-center border ${
+                        showAnswer
+                          ? isCorrect
+                            ? 'bg-success/15 text-success border-success/40'
+                            : 'bg-destructive/15 text-destructive border-destructive/40'
+                          : 'bg-surface-elevated text-secondary-foreground border-border'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
 
-                    <div className="flex-1 min-w-0">
-                      {/* Tags */}
-                      {(q.knowledgeArea || uniqueFailedPeersForQuestion.length > 0) && (
-                        <div className="flex items-center gap-3 mb-2 flex-wrap">
-                          {uniqueFailedPeersForQuestion.length > 0 && (
-                            <div className="flex gap-1.5 py-0.5">
-                              {uniqueFailedPeersForQuestion.map(peer => {
-                                const colors = getStudentColors(peer || 'Unknown');
-                                return (
-                                  <div key={peer || 'unknown'} title={`${peer} đã làm sai câu này`}
-                                    className={`relative w-7 h-7 rounded-full border-2 border-red-500 flex items-center justify-center text-[9px] font-bold shadow-md z-10 hover:z-20 transition-all hover:scale-110 ${colors.bg} ${colors.text}`}>
-                                    {getStudentAvatar(peer || 'Unknown')}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
+                    <div className="flex-1 min-w-0 space-y-2">
+                      {uniqueFailedPeersForQuestion.length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {uniqueFailedPeersForQuestion.map((peer) => {
+                            const colors = getStudentColors(peer || 'Unknown');
+                            return (
+                              <span
+                                key={peer || 'unknown'}
+                                title={`${peer} đã làm sai câu này`}
+                                className={`w-6 h-6 rounded-full border border-destructive flex items-center justify-center text-xs font-bold ${colors.bg} ${colors.text}`}
+                              >
+                                {getStudentAvatar(peer || 'Unknown')}
+                              </span>
+                            );
+                          })}
                         </div>
                       )}
 
-                      {/* Hint — hiện dưới dạng bài tập và trên câu hỏi khi hiển thị kết quả HOẶC khi được kích hoạt gợi ý trước đó */}
                       {((showAnswer && q.hint) || (allowHints && q.hint && !showAnswer && revealedHints.has(q.id))) && (
-                        <div className="mb-3 text-xs text-amber-600 dark:text-amber-400/80 bg-amber-500/5 border border-amber-500/15 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5 max-w-xl animate-in fade-in duration-300">
-                          <span className="flex-shrink-0">💡</span>
-                          <span><span className="font-semibold text-foreground">Gợi ý:</span> {q.hint}</span>
+                        <div className="text-xs text-warning bg-warning/10 border border-warning/25 rounded-md px-3 py-2 flex items-start gap-2">
+                          <Lightbulb className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                          <span>
+                            <strong className="text-foreground">Gợi ý:</strong> {q.hint}
+                          </span>
                         </div>
                       )}
 
-                      {/* Câu hỏi */}
-                      <p className="font-medium text-sm leading-relaxed select-text">
+                      <p className="font-medium text-sm text-foreground leading-relaxed select-text">
                         {q.question}
                       </p>
 
-                      {/* Translate — hiện dưới câu hỏi CHỈ SAU KHI đã trả lời */}
                       {showAnswer && q.translation && (
-                        <p className="mt-2 text-xs leading-relaxed flex items-center gap-1.5" style={{ color: 'hsl(150 10% 58%)' }}>
-                          <VNFlagIcon className="w-4 h-4 inline-block shrink-0" />
-                          <span>{q.translation}</span>
+                        <p className="text-xs text-secondary-foreground leading-relaxed">
+                          Dịch nghĩa: {q.translation}
                         </p>
                       )}
                     </div>
 
-                    {/* Trạng thái đúng/sai */}
-                    {showAnswer && (
-                      isCorrect
-                        ? <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                        : <XCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0" />
-                    )}
-
-                    {/* Nút hint 💡 — vị trí cũ */}
-                    {allowHints && q.hint && !showAnswer && (
-                      <button
-                        onClick={() => setRevealedHints(prev => {
-                          const next = new Set(prev);
-                          if (next.has(q.id)) next.delete(q.id); else next.add(q.id);
-                          return next;
-                        })}
-                        title={revealedHints.has(q.id) ? 'Ẩn gợi ý' : 'Xem gợi ý'}
-                        className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-sm transition-all hover:scale-110 active:scale-95 border ${revealedHints.has(q.id)
-                            ? 'bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                            : 'bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 text-muted-foreground hover:border-amber-500/40 hover:text-amber-600 dark:text-amber-400'
-                          }`}
-                      >
-                        💡
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Options */}
-                <div className="px-5 pb-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {q.options.map((opt, optIdx) => {
-                    const label = LABELS[optIdx];
-                    const isChosen = hideStudentAnswer ? false : (isSubmitted
-                      ? String(qResult?.studentAnswer).trim().toUpperCase() === String(label).trim().toUpperCase()
-                      : selected[q.id] === label);
-                    const isCorrectOpt = showAnswer && q.answer.toUpperCase() === label;
-
-                    let cls = 'border border-border/60 text-foreground/70 hover:border-primary/40 hover:bg-primary/5 hover:text-foreground cursor-pointer';
-                    if (!showAnswer && isChosen) cls = 'border-2 border-primary bg-primary/15 text-primary font-semibold cursor-pointer';
-                    if (showAnswer && isCorrectOpt) cls = 'border-2 border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold cursor-default';
-                    if (showAnswer && isChosen && !isCorrectOpt) cls = 'border-2 border-red-500 bg-red-500/10 dark:bg-red-500/10 text-red-600 dark:text-red-400 line-through cursor-default';
-                    if (showAnswer && !isChosen && !isCorrectOpt) cls = 'border border-border/30 text-muted-foreground/50 cursor-default';
-
-                    return (
-                      <button
-                        key={optIdx}
-                        onClick={() => !showAnswer && setSelected(prev => ({ ...prev, [q.id]: label }))}
-                        disabled={showAnswer}
-                        className={`allow-dictionary flex items-center gap-3 p-3 rounded-xl text-left text-sm transition-all ${cls}`}
-                      >
-                        <span className="w-6 h-6 rounded-full border-current border flex items-center justify-center text-[11px] font-bold flex-shrink-0">
-                          {label}
-                        </span>
-                        <span className="leading-tight">{cleanOptionText(opt, label)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* ── Phần dưới: đáp án đúng + giải thích ── */}
-                {showAnswer && (
-                  <div className="mx-5 mb-5 p-4 md:p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-indigo-500/5 to-emerald-500/10 dark:from-amber-950/30 dark:via-indigo-950/20 dark:to-emerald-950/20 border border-indigo-500/20 dark:border-indigo-400/20 border-l-4 border-l-amber-500 space-y-3.5 text-xs md:text-sm shadow-sm backdrop-blur-sm animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    {/* Header Badge */}
-                    <div className="flex items-center justify-between pb-2 border-b border-indigo-500/10 dark:border-indigo-400/10">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/30 flex items-center justify-center">
-                          <Lightbulb className="w-4 h-4 animate-pulse" />
-                        </div>
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                          Tư duy & Giải thích bài tập
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-amber-500" /> Key Insight
-                      </span>
-                    </div>
-
-                    {/* 1. Đáp án đúng */}
-                    <div className="flex items-start md:items-center gap-2.5 bg-emerald-500/10 dark:bg-emerald-500/15 p-2.5 rounded-xl border border-emerald-500/20">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5 md:mt-0" />
-                      <div className="flex flex-wrap items-center gap-1.5 leading-relaxed">
-                        <span className="font-semibold text-emerald-800 dark:text-emerald-300">Đáp án đúng:</span>
-                        <span className="font-bold text-emerald-700 dark:text-emerald-200 bg-emerald-500/20 px-2 py-0.5 rounded-md text-xs md:text-sm">
-                          {q.answer.toUpperCase()}. {cleanOptionText(q.options[LABELS.indexOf(q.answer.toUpperCase())] || '', q.answer.toUpperCase())}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 2. Giải thích chi tiết — nếu có */}
-                    {q.explanation && (
-                      <div className="space-y-1.5 pt-1">
-                        <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-semibold text-xs">
-                          <BookOpenCheck className="w-3.5 h-3.5 text-indigo-500" />
-                          <span>Chi tiết đáp án:</span>
-                        </div>
-                        <div className="text-slate-800 dark:text-slate-100 leading-relaxed pl-5 text-xs md:text-sm space-y-1.5">
-                          {q.explanation.split('\n').map((line, lIdx) => (
-                            <p key={lIdx} className={line.trim().startsWith('-') || line.trim().startsWith('•') ? 'pl-2 border-l-2 border-indigo-400/40' : ''}>
-                              {line}
-                            </p>
-                          ))}
-                        </div>
-                      </div>
+                    {showAnswer ? (
+                      isCorrect ? (
+                        <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
+                      ) : (
+                        <XCircle className="h-5 w-5 text-destructive shrink-0" />
+                      )
+                    ) : (
+                      allowHints &&
+                      q.hint && (
+                        <Button
+                          variant={revealedHints.has(q.id) ? 'secondary' : 'ghost'}
+                          size="icon-sm"
+                          onClick={() =>
+                            setRevealedHints((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(q.id)) next.delete(q.id);
+                              else next.add(q.id);
+                              return next;
+                            })
+                          }
+                          title={revealedHints.has(q.id) ? 'Ẩn gợi ý' : 'Xem gợi ý'}
+                          aria-label={revealedHints.has(q.id) ? 'Ẩn gợi ý' : 'Xem gợi ý'}
+                        >
+                          <Lightbulb className={`h-4 w-4 ${revealedHints.has(q.id) ? 'text-warning' : ''}`} />
+                        </Button>
+                      )
                     )}
                   </div>
-                )}
-              </div>
+
+                  {/* Options */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {q.options.map((opt, optIdx) => {
+                      const label = LABELS[optIdx];
+                      const isChosen = hideStudentAnswer
+                        ? false
+                        : isSubmitted
+                          ? String(qResult?.studentAnswer).trim().toUpperCase() === label
+                          : selected[q.id] === label;
+                      const isCorrectOpt = showAnswer && q.answer.toUpperCase() === label;
+
+                      let cls =
+                        'border border-border bg-rail text-secondary-foreground hover:border-border-strong hover:text-foreground cursor-pointer';
+                      if (!showAnswer && isChosen)
+                        cls = 'border-2 border-primary bg-primary/15 text-foreground font-semibold cursor-pointer';
+                      if (showAnswer && isCorrectOpt)
+                        cls = 'border border-success bg-success/15 text-success font-semibold cursor-default';
+                      if (showAnswer && isChosen && !isCorrectOpt)
+                        cls = 'border border-destructive bg-destructive/10 text-destructive line-through cursor-default';
+                      if (showAnswer && !isChosen && !isCorrectOpt)
+                        cls = 'border border-border/50 bg-rail/60 text-muted-foreground cursor-default';
+
+                      return (
+                        <button
+                          key={optIdx}
+                          type="button"
+                          onClick={() => !showAnswer && setSelected((prev) => ({ ...prev, [q.id]: label }))}
+                          disabled={showAnswer}
+                          className={`allow-dictionary min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-md text-left text-sm transition-colors ${cls}`}
+                        >
+                          <span className="w-6 h-6 rounded-sm border border-current flex items-center justify-center text-xs font-mono font-bold shrink-0">
+                            {label}
+                          </span>
+                          <span className="leading-snug">{cleanOptionText(opt, label)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Explanation */}
+                  {showAnswer && (
+                    <div className="p-4 rounded-md bg-rail border border-border space-y-2.5 text-xs sm:text-sm">
+                      <div className="flex flex-wrap items-center gap-2 text-success font-medium">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>Đáp án đúng:</span>
+                        <span className="font-semibold text-foreground">
+                          {q.answer.toUpperCase()}.{' '}
+                          {cleanOptionText(q.options[LABELS.indexOf(q.answer.toUpperCase())] || '', q.answer.toUpperCase())}
+                        </span>
+                      </div>
+
+                      {q.explanation && (
+                        <div className="pt-2 border-t border-border space-y-1.5">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                            <BookOpenCheck className="w-3.5 h-3.5 text-primary" />
+                            <span>Giải thích chi tiết</span>
+                          </div>
+                          <div className="text-secondary-foreground leading-relaxed space-y-1">
+                            {q.explanation.split('\n').map((line, lIdx) => (
+                              <p key={lIdx}>{line}</p>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </Card>
             );
           })}
-          {/* Keyboard Shortcut Guide */}
+
           {!isSubmitted && (
-            <div className="flex justify-center pb-2">
-              <KeyboardShortcutGuide shortcuts={[
-                { key: '1-4 / A-D', label: 'Chọn đáp án' },
-                { key: 'Enter', label: 'Nộp bài' },
-              ]} />
+            <div className="flex justify-center pt-1">
+              <KeyboardShortcutGuide
+                shortcuts={[
+                  { key: '1-4 / A-D', label: 'Chọn đáp án' },
+                  { key: 'Enter', label: 'Nộp bài' },
+                ]}
+              />
             </div>
           )}
 
-          {/* Submit Section (Mobile Only or Always visible at bottom) */}
           {!isSubmitted && (
-            <div className="pt-6 border-t border-white/5 space-y-4 max-w-3xl mx-auto w-full lg:hidden">
-              <button
+            <div className="pt-4 border-t border-border space-y-2 lg:hidden">
+              <Button
                 onClick={handleSubmit}
                 disabled={isSubmitting || answered === 0}
-                className="w-full flex items-center justify-center gap-2 py-4 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 disabled:opacity-40 transition-all glow-primary shadow-xl"
+                loading={isSubmitting}
+                size="lg"
+                className="w-full"
               >
-                <Send className="h-5 w-5" />
-                {isSubmitting ? 'Đang chấm...' : answered < questions.length ? `Nộp bài (${answered}/${questions.length})` : (autoSubmitCountdown !== null ? `Tự động nộp sau ${autoSubmitCountdown}s` : 'Hoàn Thành & Nộp Bài')}
-              </button>
+                <Send className="h-4 w-4" />
+                {submitLabel}
+              </Button>
               {remaining > 0 && (
-                <p className="text-xs text-amber-600 dark:text-amber-400 text-center font-semibold">
-                  Còn {remaining} câu chưa làm
+                <p className="text-xs text-warning text-center font-medium tabular-nums">
+                  Còn {remaining} câu chưa chọn đáp án
                 </p>
               )}
             </div>
@@ -501,123 +572,44 @@ export function MultipleChoiceExercise({ questions, onSubmit, isSubmitting, resu
         </div>
       </div>
 
-      {/* Bottom Sheet for Mobile Sơ đồ câu hỏi */}
+      {/* Mobile Question Map Dialog */}
       {!hideSidebar && (
-        <>
-          {/* Backdrop */}
-          <div
-            className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300 ${isMobileMapOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-              }`}
-            onClick={() => setIsMobileMapOpen(false)}
-          />
-
-          {/* Drawer Panel */}
-          <div className={`fixed bottom-0 left-0 right-0 glass-strong border-t border-black/10 dark:border-white/10 rounded-t-[2rem] p-6 z-50 lg:hidden transition-all duration-300 ease-out transform ${isMobileMapOpen ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-full opacity-0 pointer-events-none'
-            }`}>
-            <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-5" />
-
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold font-heading text-lg flex items-center gap-2">
-                  <Star className="h-5 w-5 text-amber-600 dark:text-amber-400" /> Sơ đồ câu hỏi trắc nghiệm
-                </h3>
-                <button
-                  onClick={() => setIsMobileMapOpen(false)}
-                  className="p-1.5 bg-black/5 dark:bg-white/5 border border-white/5 rounded-lg text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+        <Dialog
+          open={isMobileMapOpen}
+          onClose={() => setIsMobileMapOpen(false)}
+          title="Sơ đồ câu hỏi"
+          description={`Đã hoàn thành ${answered}/${questions.length} câu (${Math.round((answered / Math.max(1, questions.length)) * 100)}%)`}
+          footer={
+            !isSubmitted ? (
+              <Button
+                onClick={() => {
+                  handleSubmit();
+                  setIsMobileMapOpen(false);
+                }}
+                disabled={isSubmitting || answered === 0}
+                loading={isSubmitting}
+                className="w-full"
+              >
+                <Send className="h-4 w-4" />
+                {submitLabel}
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => setIsMobileMapOpen(false)}>
+                Đóng
+              </Button>
+            )
+          }
+        >
+          <div className="space-y-4">
+            {!isSubmitted && (
+              <div className="flex items-center justify-between p-3 rounded-md bg-rail border border-border">
+                <span className="text-xs text-muted-foreground">Thời gian làm bài</span>
+                <ExerciseTimer isRunning={true} />
               </div>
-
-              {/* Progress and Timer Details */}
-              <div className="flex items-center justify-between bg-black/5 dark:bg-white/5 p-4 rounded-2xl border border-white/5">
-                <div className="flex items-center gap-3">
-                  <div className="relative w-12 h-12 flex-shrink-0">
-                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                      <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="3" className="text-secondary" />
-                      <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="3"
-                        strokeDasharray={16 * 2 * Math.PI}
-                        strokeDashoffset={(16 * 2 * Math.PI) - ((answered / questions.length) * 16 * 2 * Math.PI)}
-                        className="text-primary transition-all duration-500 ease-out" />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-muted-foreground">
-                      {answered}/{questions.length}
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="text-xs uppercase font-bold tracking-widest text-muted-foreground">Đã hoàn thành</h4>
-                    <p className="text-sm font-black text-white mt-0.5">{Math.round((answered / questions.length) * 100)}%</p>
-                  </div>
-                </div>
-
-                {!isSubmitted && (
-                  <div className="flex flex-col items-end">
-                    <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">Thời gian</span>
-                    <ExerciseTimer isRunning={true} className="!p-0 !bg-transparent text-sm font-bold text-foreground mt-0.5" />
-                  </div>
-                )}
-              </div>
-
-              {/* Question Grid */}
-              <div className="space-y-3">
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Danh sách các câu</p>
-                <div className="grid grid-cols-5 gap-2 max-w-sm mx-auto">
-                  {questions.map((q, idx) => {
-                    const isAnswered = !!selected[q.id];
-                    const qResult = getResult(q.id);
-                    const isCorrect = qResult?.isCorrect;
-
-                    let btnClass = 'bg-secondary text-muted-foreground border-border hover:bg-secondary/80';
-                    if (isSubmitted) {
-                      btnClass = isCorrect ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40' : 'bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/40';
-                    } else if (isAnswered) {
-                      btnClass = 'bg-primary/20 text-primary border-primary/40';
-                    }
-
-                    return (
-                      <button
-                        key={q.id}
-                        onClick={() => {
-                          const el = document.getElementById(`mc-question-${idx}`);
-                          if (el) {
-                            const y = el.getBoundingClientRect().top + window.scrollY - 80;
-                            window.scrollTo({ top: y, behavior: 'smooth' });
-                            setIsMobileMapOpen(false);
-                          }
-                        }}
-                        className={`w-10 h-10 mx-auto rounded-xl text-xs font-bold flex items-center justify-center border transition-all active:scale-95 ${btnClass}`}
-                      >
-                        {idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Submit / Remaining Information inside Sheet */}
-              {!isSubmitted && (
-                <div className="pt-2 border-t border-white/5">
-                  <button
-                    onClick={() => {
-                      handleSubmit();
-                      setIsMobileMapOpen(false);
-                    }}
-                    disabled={isSubmitting || answered === 0}
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 disabled:opacity-40 transition-all shadow-lg"
-                  >
-                    <Send className="h-4 w-4" />
-                    {isSubmitting ? 'Đang chấm...' : answered < questions.length ? `Nộp bài (${answered}/${questions.length})` : (autoSubmitCountdown !== null ? `Tự động nộp sau ${autoSubmitCountdown}s` : 'Nộp Bài')}
-                  </button>
-                  {remaining > 0 && (
-                    <p className="text-[10px] text-amber-600 dark:text-amber-400 text-center mt-2 font-semibold">
-                      Còn {remaining} câu chưa làm
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
+            )}
+            {renderQuestionMapGrid(() => setIsMobileMapOpen(false), 80)}
           </div>
-        </>
+        </Dialog>
       )}
     </>
   );

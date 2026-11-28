@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { Lock, Eye, EyeOff, KeyRound, ShieldAlert } from 'lucide-react';
 import { verifyTeacherPasswordAsync, setTeacherAuthenticated } from '@/lib/local-store';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 interface TeacherLockScreenProps {
   onUnlock: () => void;
@@ -12,8 +15,8 @@ interface TeacherLockScreenProps {
 
 export function TeacherLockScreen({
   onUnlock,
-  title = 'Dashboard Giáo Viên Bị Khóa',
-  subtitle = 'Vui lòng nhập mật khẩu Giáo viên để truy cập quyền quản trị'
+  title = 'Khu vực quản trị Giáo viên',
+  subtitle = 'Nhập mật khẩu Giáo viên để truy cập tính năng quản lý lớp học.',
 }: TeacherLockScreenProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -23,7 +26,7 @@ export function TeacherLockScreen({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password.trim()) {
-      setErrorMsg('Vui lòng nhập mật khẩu Giáo viên');
+      setErrorMsg('Vui lòng nhập mật khẩu Giáo viên.');
       return;
     }
     try {
@@ -42,56 +45,64 @@ export function TeacherLockScreen({
   };
 
   return (
-    <div className="min-h-[75vh] flex items-center justify-center p-4 fade-in">
-      <div className="glass-strong rounded-3xl p-8 max-w-md w-full border border-amber-500/20 shadow-2xl relative overflow-hidden text-center">
-        <div className="absolute top-0 right-0 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-violet-500/10 rounded-full blur-3xl -translate-x-1/3 translate-y-1/3 pointer-events-none"></div>
-
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center mb-4 shadow-lg glow-primary">
-          <Lock className="h-8 w-8" />
+    <div className="min-h-[70dvh] flex items-center justify-center p-4">
+      <Card variant="surface" padding="lg" className="max-w-md w-full">
+        <div className="flex items-center gap-3 mb-5">
+          <div className="h-10 w-10 rounded-md bg-surface-elevated border border-border flex items-center justify-center text-primary shrink-0">
+            <Lock className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold text-foreground">{title}</h1>
+            <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
+          </div>
         </div>
 
-        <h2 className="text-2xl font-bold font-heading text-foreground">{title}</h2>
-        <p className="text-muted-foreground text-xs mt-1.5 mb-6">{subtitle}</p>
-
         {errorMsg && (
-          <div className="p-3 mb-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-semibold flex items-center justify-center gap-2 fade-in">
-            <ShieldAlert className="h-4 w-4 flex-shrink-0" />
+          <div
+            role="alert"
+            className="mb-4 px-3 py-2.5 rounded-md bg-destructive/12 border border-destructive/30 text-destructive text-xs font-medium flex items-center gap-2"
+          >
+            <ShieldAlert className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-              <KeyRound className="h-4 w-4" />
+          <div className="space-y-1.5">
+            <label htmlFor="teacher-unlock-password" className="block text-xs font-medium text-secondary-foreground">
+              Mật khẩu Giáo viên
+            </label>
+            <div className="relative">
+              <KeyRound className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <Input
+                id="teacher-unlock-password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setErrorMsg('');
+                }}
+                placeholder="Nhập mật khẩu..."
+                autoFocus
+                error={Boolean(errorMsg)}
+                className="pl-9 pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => { setPassword(e.target.value); setErrorMsg(''); }}
-              placeholder="Nhập mật khẩu Giáo viên..."
-              autoFocus
-              className="w-full pl-10 pr-10 py-3 rounded-xl bg-background/60 border border-border focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none text-base md:text-sm text-foreground transition-all"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
           </div>
 
-          <button
-            type="submit"
-            disabled={isVerifying}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer text-sm shadow-md active:scale-[0.98]"
-          >
-            {isVerifying ? 'Đang xác thực...' : 'Mở Khóa Quản Trị'}
-          </button>
+          <Button type="submit" loading={isVerifying} className="w-full">
+            {isVerifying ? 'Đang xác thực...' : 'Mở khóa quản trị'}
+          </Button>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }

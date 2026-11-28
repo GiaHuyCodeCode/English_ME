@@ -2,6 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { VocabCard } from '@/lib/local-store';
 import { ChevronLeft, ChevronRight, CheckCircle2, XCircle, Search } from 'lucide-react';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
 
 interface SynonymBlockProps {
   vocabCards: VocabCard[];
@@ -11,15 +16,20 @@ interface SynonymBlockProps {
   isSubmitted: boolean;
 }
 
-export function SynonymBlock({ vocabCards, answers, onAnswerChange, handleSpeak, isSubmitted }: SynonymBlockProps) {
+export function SynonymBlock({
+  vocabCards,
+  answers,
+  onAnswerChange,
+  handleSpeak,
+  isSubmitted,
+}: SynonymBlockProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [feedback, setFeedback] = useState<Record<string, { isCorrect: boolean; show: boolean }>>({});
   const [shake, setShake] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  
+
   const currentCard = vocabCards[currentIdx];
 
-  // Focus & cuộn mượt ô nhập liệu an toàn trên thiết bị di động (tránh lỗi Safari iOS tự văng/nảy trang khi bàn phím mở)
   useEffect(() => {
     if (!currentCard || isSubmitted) return;
     const timer = setTimeout(() => {
@@ -27,7 +37,7 @@ export function SynonymBlock({ vocabCards, answers, onAnswerChange, handleSpeak,
         inputRef.current.focus({ preventScroll: true });
         const vv = typeof window !== 'undefined' ? window.visualViewport : null;
         const rect = inputRef.current.getBoundingClientRect();
-        const vh = vv ? vv.height : (window.innerHeight || document.documentElement.clientHeight);
+        const vh = vv ? vv.height : window.innerHeight || document.documentElement.clientHeight;
         if (rect.top < 75 || rect.bottom > vh - 15) {
           inputRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
@@ -41,17 +51,17 @@ export function SynonymBlock({ vocabCards, answers, onAnswerChange, handleSpeak,
     const word = currentCard.word;
     const studentAnswer = (answers[word] || '').trim();
     const isCorrect = studentAnswer.toLowerCase() === word.toLowerCase();
-    
-    setFeedback(prev => ({
+
+    setFeedback((prev) => ({
       ...prev,
-      [word]: { isCorrect, show: true }
+      [word]: { isCorrect, show: true },
     }));
-    
+
     if (isCorrect) {
       handleSpeak(word, 1.0, currentCard.audioUrl);
     } else {
       setShake(true);
-      setTimeout(() => setShake(false), 400);
+      setTimeout(() => setShake(false), 300);
     }
   };
 
@@ -59,116 +69,127 @@ export function SynonymBlock({ vocabCards, answers, onAnswerChange, handleSpeak,
 
   const currentFeedback = feedback[currentCard.word];
   const hasSynonyms = currentCard.synonyms && currentCard.synonyms.length > 0;
+  const pct = Math.round(((currentIdx + 1) / vocabCards.length) * 100);
 
   return (
-    <div className="space-y-8 slide-up max-w-4xl xl:max-w-5xl mx-auto px-1 md:px-0">
-      {/* Progress Bar */}
+    <div className="space-y-5 max-w-3xl mx-auto">
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-          <span>Từ {currentIdx + 1} / {vocabCards.length}</span>
-          <span>{Math.round(((currentIdx + 1) / vocabCards.length) * 100)}%</span>
+        <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+          <span>
+            Từ {currentIdx + 1} / {vocabCards.length}
+          </span>
+          <span className="font-mono">{pct}%</span>
         </div>
-        <div className="w-full bg-secondary/30 h-1.5 rounded-full overflow-hidden border border-white/5">
-          <div 
-            className="bg-primary h-full transition-all duration-500 ease-out" 
-            style={{ width: `${((currentIdx + 1) / vocabCards.length) * 100}%` }} 
-          />
-        </div>
+        <Progress value={currentIdx + 1} max={vocabCards.length} />
       </div>
 
-      <div className={`glass-strong rounded-3xl border p-6 md:p-10 flex flex-col justify-between items-center text-center space-y-8 transition-all duration-300 min-h-[380px] md:min-h-[440px] ${shake ? 'animate-shake border-red-500/50' : currentFeedback?.isCorrect ? 'border-emerald-500/30' : 'border-border'}`}>
-        
-        {/* Icon Header */}
-        <div className="w-16 h-16 rounded-2xl bg-violet-500/10 dark:bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-400 flex items-center justify-center shadow-lg">
-          <Search className="h-8 w-8" />
+      <Card
+        padding="lg"
+        className={`flex flex-col items-center text-center space-y-6 ${
+          shake ? 'animate-shake border-destructive/50' : currentFeedback?.isCorrect ? 'border-success/40' : ''
+        }`}
+      >
+        <div className="w-12 h-12 rounded-md bg-primary/15 border border-primary/30 text-primary flex items-center justify-center">
+          <Search className="h-5 w-5" />
         </div>
 
-        {/* Synonyms Display */}
-        <div className="space-y-4 w-full max-w-2xl md:max-w-3xl">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Tìm từ tiếng Anh tương đương</h3>
-          
+        <div className="space-y-3 w-full max-w-xl">
+          <h3 className="text-xs font-semibold text-muted-foreground">Tìm từ tiếng Anh tương đương</h3>
+
           {hasSynonyms ? (
-            <div className="flex flex-wrap justify-center gap-3">
-              {currentCard.synonyms!.map(s => (
-                <span key={s} className="px-4 py-2 bg-violet-500/10 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300 font-bold text-lg rounded-xl border border-violet-500/20 shadow-sm">
+            <div className="flex flex-wrap justify-center gap-2">
+              {currentCard.synonyms!.map((s) => (
+                <Badge key={s} variant="accent" className="text-sm px-3 py-1">
                   {s}
-                </span>
+                </Badge>
               ))}
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-amber-500/10 dark:bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400/90 text-sm italic">
-              Từ này không có dữ liệu từ đồng nghĩa. <br/>
-              <span className="font-semibold not-italic">Gợi ý nghĩa tiếng Việt: {currentCard.meaning}</span>
+            <div className="p-3.5 rounded-md bg-warning/10 border border-warning/30 text-warning text-sm">
+              Từ này chưa có từ đồng nghĩa. Gợi ý nghĩa:{' '}
+              <strong className="text-foreground">{currentCard.meaning}</strong>
             </div>
           )}
         </div>
 
-        {/* Input Area */}
-        <div className="w-full max-w-2xl md:max-w-3xl pt-4 space-y-4">
-          <div className="flex gap-3">
-            <input
+        <div className="w-full max-w-xl space-y-3">
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <Input
               ref={inputRef}
               type="text"
               value={answers[currentCard.word] || ''}
-              onChange={e => onAnswerChange(currentCard.word, e.target.value)}
+              onChange={(e) => onAnswerChange(currentCard.word, e.target.value)}
               disabled={isSubmitted}
-              onKeyDown={e => e.key === 'Enter' && handleCheckSpelling()}
+              onKeyDown={(e) => e.key === 'Enter' && handleCheckSpelling()}
               placeholder="Nhập từ vựng gốc..."
-              className={`input-field flex-1 text-center font-bold tracking-widest text-lg h-14 ${currentFeedback?.isCorrect ? 'border-emerald-500 ring-1 ring-emerald-500/50 text-emerald-600 dark:text-emerald-400' : ''}`}
+              aria-label="Nhập từ vựng gốc"
+              className={`flex-1 h-12 text-center font-semibold tracking-wide text-base ${
+                currentFeedback?.isCorrect ? 'border-success text-success' : ''
+              }`}
             />
             {!isSubmitted && (
-              <button 
-                onClick={handleCheckSpelling} 
-                className="px-6 h-14 bg-secondary text-foreground hover:bg-violet-600 hover:text-white font-semibold rounded-xl text-sm transition-all hover-lift"
-              >
+              <Button onClick={handleCheckSpelling} size="lg" className="h-12 px-6 shrink-0">
                 Kiểm tra
-              </button>
+              </Button>
             )}
           </div>
 
-          {/* Feedback */}
           {currentFeedback?.show && (
-            <div className={`p-3.5 rounded-xl border flex items-center justify-center gap-2 text-sm font-bold slide-up ${
-              currentFeedback.isCorrect 
-                ? 'bg-emerald-500/10 dark:bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 glow-success' 
-                : 'bg-red-500/10 dark:bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400 glow-error'
-            }`}>
+            <div
+              className={`p-3 rounded-md border flex items-center justify-center gap-2 text-sm font-medium ${
+                currentFeedback.isCorrect
+                  ? 'bg-success/10 border-success/30 text-success'
+                  : 'bg-destructive/10 border-destructive/30 text-destructive'
+              }`}
+            >
               {currentFeedback.isCorrect ? (
-                <><CheckCircle2 className="h-5 w-5" /> Chính xác! ({currentCard.word})</>
+                <>
+                  <CheckCircle2 className="h-4 w-4" /> Chính xác: {currentCard.word}
+                </>
               ) : (
-                <><XCircle className="h-5 w-5" /> Sai rồi. Đáp án: {currentCard.word}</>
+                <>
+                  <XCircle className="h-4 w-4" /> Chưa đúng. Đáp án: {currentCard.word}
+                </>
               )}
             </div>
           )}
         </div>
-      </div>
+      </Card>
 
-      {/* Keyboard Shortcut Guide */}
       {!isSubmitted && (
-        <div className="flex justify-center pt-1">
-          <KeyboardShortcutGuide shortcuts={[
-            { key: 'Ctrl', label: 'Nghe phát âm' },
-            { key: 'Enter', label: 'Kiểm tra' },
-          ]} />
+        <div className="flex justify-center">
+          <KeyboardShortcutGuide
+            shortcuts={[
+              { key: 'Ctrl', label: 'Nghe phát âm' },
+              { key: 'Enter', label: 'Kiểm tra' },
+            ]}
+          />
         </div>
       )}
 
-      {/* Navigation Controls */}
-      <div className="flex justify-between items-center gap-4">
-        <button 
-          onClick={() => { setCurrentIdx(prev => Math.max(0, prev - 1)); setFeedback({}); }} 
-          disabled={currentIdx === 0} 
-          className="px-5 py-3 rounded-xl border border-border hover:bg-secondary/50 disabled:opacity-30 transition-all flex items-center gap-2 text-sm font-semibold hover-lift"
+      <div className="flex justify-between items-center gap-3">
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setCurrentIdx((prev) => Math.max(0, prev - 1));
+            setFeedback({});
+          }}
+          disabled={currentIdx === 0}
         >
-          <ChevronLeft className="h-4 w-4" /> Từ trước
-        </button>
-        <button 
-          onClick={() => { setCurrentIdx(prev => Math.min(vocabCards.length - 1, prev + 1)); setFeedback({}); }} 
-          disabled={currentIdx === vocabCards.length - 1} 
-          className="px-5 py-3 rounded-xl bg-violet-500/10 dark:bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-400 hover:bg-violet-600 hover:text-white disabled:opacity-30 disabled:hover:bg-violet-500/10 dark:bg-violet-500/10 disabled:hover:text-violet-600 dark:text-violet-400 transition-all flex items-center gap-2 text-sm font-semibold hover-lift"
+          <ChevronLeft className="h-4 w-4" />
+          Từ trước
+        </Button>
+
+        <Button
+          onClick={() => {
+            setCurrentIdx((prev) => Math.min(vocabCards.length - 1, prev + 1));
+            setFeedback({});
+          }}
+          disabled={currentIdx === vocabCards.length - 1}
         >
-          Từ tiếp theo <ChevronRight className="h-4 w-4" />
-        </button>
+          Từ tiếp theo
+          <ChevronRight className="h-4 w-4" />
+        </Button>
       </div>
     </div>
   );

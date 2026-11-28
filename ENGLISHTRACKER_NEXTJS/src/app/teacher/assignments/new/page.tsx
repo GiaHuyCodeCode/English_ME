@@ -1,20 +1,51 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { saveAssignmentAsync, VocabKeyword, QuizQuestion, getVocabularyCards, DictationSentence, getStudentNames, importExternalVocabWithProgress, isTeacherAuthenticated } from '@/lib/local-store';
+import { saveAssignmentAsync, isTeacherAuthenticated } from '@/lib/local-store';
 import { parseCustomDate, toLocalDateString } from '@/lib/utils';
 import {
-  BookOpen, ListChecks, Plus, Trash2, Upload,
-  CheckCircle2, AlertCircle, ArrowLeft, Eye, FileJson, PenTool,
-  Headphones, Play, Clock, ChevronDown, Volume2, Mic, FileText, Loader2
+  BookOpen,
+  ListChecks,
+  CheckCircle2,
+  AlertCircle,
+  ArrowLeft,
+  FileJson,
+  PenTool,
+  Headphones,
+  Clock,
+  Mic,
+  Loader2,
 } from 'lucide-react';
+import {
+  VocabForm,
+  QuizForm,
+  RewriteVocabForm,
+  DictationForm,
+  VocabularyForm,
+  ShadowingForm,
+  GrammarPdfForm,
+} from '@/components/forms/AssignmentForms';
+import { FilePdf } from '@/components/ui/FilePdf';
+import TeacherLockScreen from '@/components/TeacherLockScreen';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input, Select, Field } from '@/components/ui/input';
+import { Dialog } from '@/components/ui/dialog';
+
+import type { ComponentType } from 'react';
 
 type Tab = 'vocab_context' | 'multiple_choice' | 'rewrite_vocab' | 'dictation' | 'vocabulary' | 'shadowing' | 'grammar';
 
-import { VocabForm, QuizForm, RewriteVocabForm, DictationForm, VocabularyForm, ShadowingForm, GrammarPdfForm } from '@/components/forms/AssignmentForms';
-import { FilePdf } from '@/components/ui/FilePdf';
-import TeacherLockScreen from '@/components/TeacherLockScreen';
+const TYPE_OPTIONS: { key: Tab; icon: ComponentType<{ className?: string }>; label: string; desc: string }[] = [
+  { key: 'vocabulary', icon: FileJson, label: 'Học từ vựng', desc: 'Flashcard, Quiz, Chính tả' },
+  { key: 'vocab_context', icon: BookOpen, label: 'Điền ngữ cảnh (C)', desc: 'Mã C[STT]' },
+  { key: 'multiple_choice', icon: ListChecks, label: 'Trắc nghiệm (G)', desc: 'Mã G[STT]' },
+  { key: 'rewrite_vocab', icon: PenTool, label: 'Viết lại câu (W)', desc: 'Mã W[STT]' },
+  { key: 'dictation', icon: Headphones, label: 'Nghe chép (D)', desc: 'Mã D[STT]' },
+  { key: 'shadowing', icon: Mic, label: 'Shadowing (S)', desc: 'Mã S[STT]' },
+  { key: 'grammar', icon: FilePdf, label: 'Tài liệu PDF (G)', desc: 'Mã G[STT]' },
+];
 
 export default function NewAssignmentPage() {
   const router = useRouter();
@@ -25,6 +56,7 @@ export default function NewAssignmentPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [skill, setSkill] = useState<'Vocab' | 'Grammar' | 'Reading' | 'Listening' | 'Writing' | 'Speaking' | 'Repetition'>('Vocab');
   const [createdAtDate, setCreatedAtDate] = useState(() => toLocalDateString(new Date()));
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   useEffect(() => {
     setIsUnlocked(isTeacherAuthenticated());
@@ -44,8 +76,6 @@ export default function NewAssignmentPage() {
     }
   }, [tab]);
 
-  const [showExitConfirm, setShowExitConfirm] = useState(false);
-
   useEffect(() => {
     const handlePopState = (e: PopStateEvent) => {
       e.preventDefault();
@@ -54,16 +84,14 @@ export default function NewAssignmentPage() {
     };
     window.history.pushState(null, '', window.location.href);
     window.addEventListener('popstate', handlePopState);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   if (!isUnlocked) {
     return <TeacherLockScreen onUnlock={() => setIsUnlocked(true)} />;
   }
 
-
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleSave = async (data: any, type: Tab) => {
     setIsSaving(true);
     setSaveError(null);
@@ -72,17 +100,20 @@ export default function NewAssignmentPage() {
       const todayStr = toLocalDateString(new Date());
       const isHidden = createdAtDate > todayStr;
       const isScheduled = isHidden;
-      
+
       const { createShadowing, ...assignmentData } = data;
-      
-      // Chờ Database xác nhận lưu thành công dòng mới
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await saveAssignmentAsync({ ...assignmentData, createShadowing, type, skill, createdAt: createdAtISO, isHidden, isScheduled } as any);
-      
+
       setSuccess(true);
-      setTimeout(() => router.push('/?tab=assignments_mgmt'), 1000);
-    } catch (err: any) {
+      setTimeout(() => router.push('/teacher/assignments'), 900);
+    } catch (err: unknown) {
       console.error('Lỗi khi lưu bài tập vào DB:', err);
-      setSaveError(err?.message || 'Không thể lưu bài tập vào Database backend. Vui lòng kiểm tra lại kết nối mạng!');
+      setSaveError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể lưu bài tập vào máy chủ. Vui lòng kiểm tra kết nối.'
+      );
     } finally {
       setIsSaving(false);
     }
@@ -93,186 +124,162 @@ export default function NewAssignmentPage() {
     if (btn) {
       btn.click();
     } else {
-      router.push('/?tab=assignments_mgmt');
+      router.push('/teacher/assignments');
     }
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <button onClick={() => setShowExitConfirm(true)}
-          className="p-2 rounded-xl border border-border hover:border-primary/40 hover:bg-slate-800/50 transition-all text-muted-foreground hover:text-foreground">
+      <div className="flex items-center gap-3">
+        <Button
+          variant="secondary"
+          size="icon"
+          onClick={() => setShowExitConfirm(true)}
+          aria-label="Quay lại quản lý bài tập"
+        >
           <ArrowLeft className="h-4 w-4" />
-        </button>
+        </Button>
         <div>
-          <h1 className="text-2xl font-bold font-heading gradient-text">Tạo Bài Tập Mới</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Lưu trực tiếp vào Cơ sở dữ liệu (Database)</p>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            Tạo bài tập mới
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Chọn dạng bài tập, cấu hình ngày giao và lưu trực tiếp lên hệ thống
+          </p>
         </div>
       </div>
 
-      {/* Saving / Error / Success banners */}
       {isSaving && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-violet-500/10 border border-violet-500/30 text-violet-400 font-medium slide-up">
-          <Loader2 className="h-5 w-5 animate-spin flex-shrink-0" />
-          Đang lưu trực tiếp vào Cơ sở dữ liệu (Database backend)... Vui lòng chờ trong giây lát.
-        </div>
+        <Card className="border-primary/35 bg-primary/10 text-primary" padding="sm">
+          <div className="flex items-center gap-2.5 text-sm font-medium">
+            <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+            Đang lưu bài tập lên hệ thống...
+          </div>
+        </Card>
       )}
 
       {saveError && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-medium slide-up">
-          <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-400" />
-          <span>{saveError}</span>
-        </div>
+        <Card className="border-destructive/35 bg-destructive/10 text-destructive" padding="sm">
+          <div className="flex items-center gap-2.5 text-sm font-medium">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{saveError}</span>
+          </div>
+        </Card>
       )}
 
       {success && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-medium slide-up">
-          <CheckCircle2 className="h-5 w-5 flex-shrink-0" />
-          Đã lưu vào Database thành công! Đang về trang quản lý bài tập...
-        </div>
+        <Card className="border-success/35 bg-success/10 text-success" padding="sm">
+          <div className="flex items-center gap-2.5 text-sm font-medium">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            Đã lưu thành công. Đang quay về danh sách bài tập...
+          </div>
+        </Card>
       )}
 
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Type tabs */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
-          {([
-            { key: 'vocab_context' as Tab, icon: BookOpen,   label: 'Điền Chuyện Chêm (C)', desc: 'Mã C[STT] (Ví dụ: C1)', color: 'violet'  },
-            { key: 'multiple_choice' as Tab, icon: ListChecks, label: 'Trắc Nghiệm (G)',   desc: 'Mã G[STT] (Ví dụ: G1)', color: 'teal'    },
-            { key: 'rewrite_vocab' as Tab,   icon: PenTool,    label: 'Viết Chuyện Chêm (W)', desc: 'Mã W[STT] (Ví dụ: W1)', color: 'amber'   },
-            { key: 'dictation' as Tab,       icon: Headphones, label: 'Dictation (D)',         desc: 'Mã D[STT] (Ví dụ: D1)', color: 'sky'     },
-            { key: 'vocabulary' as Tab,      icon: FileJson,   label: 'Học Từ Vựng',       desc: 'Flashcard, Quiz, Chính tả',      color: 'indigo'  },
-            { key: 'shadowing' as Tab,       icon: Mic,        label: 'Shadowing (S)',          desc: 'Mã S[STT] (Ví dụ: S1)', color: 'emerald' },
-            { key: 'grammar' as Tab,     icon: FilePdf,    label: 'Tài Liệu PDF (G)',  desc: 'Mã G[STT] (Ví dụ: G1)', color: 'fuchsia' },
-          ]).map(({ key, icon: Icon, label, desc, color }) => (
-            <button key={key} onClick={() => setTab(key)}
-              className={`group glass hover-lift rounded-2xl p-5 text-left border-2 transition-all ${
-                tab === key
-                  ? color === 'violet'  ? 'border-violet-500/50 bg-violet-500/10'
-                  : color === 'teal'    ? 'border-teal-500/50 bg-teal-500/10'
-                  : color === 'amber'   ? 'border-amber-500/50 bg-amber-500/10'
-                  : color === 'indigo'  ? 'border-indigo-500/50 bg-indigo-500/10'
-                  : color === 'emerald' ? 'border-emerald-500/50 bg-emerald-500/10'
-                  : color === 'fuchsia' ? 'border-fuchsia-500/50 bg-fuchsia-500/10'
-                  : 'border-sky-500/50 bg-sky-500/10'
-                  : 'border-border hover:border-border/80'
-              }`}>
-              <Icon className={`h-6 w-6 mb-3 transition-colors ${
-                tab === key
-                  ? color === 'violet'  ? 'text-violet-400'
-                  : color === 'teal'    ? 'text-teal-400'
-                  : color === 'amber'   ? 'text-amber-400'
-                  : color === 'indigo'  ? 'text-indigo-400'
-                  : color === 'emerald' ? 'text-emerald-400'
-                  : color === 'fuchsia' ? 'text-fuchsia-400'
-                  : 'text-sky-400'
-                  : 'text-muted-foreground group-hover:text-foreground'
-              }`} />
-              <p className={`font-semibold text-sm ${tab === key ? (
-                color === 'violet'  ? 'text-violet-300'
-                : color === 'teal'    ? 'text-teal-300'
-                : color === 'amber'   ? 'text-amber-300'
-                : color === 'indigo'  ? 'text-indigo-300'
-                : color === 'emerald' ? 'text-emerald-300'
-                : color === 'fuchsia' ? 'text-fuchsia-300'
-                : 'text-sky-300'
-              ) : ''}`}>{label}</p>
-              <p className="text-xs text-muted-foreground mt-1 leading-tight">{desc}</p>
-            </button>
-          ))}
-        </div>
- 
-        {/* Date & Skill Scheduler */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="glass rounded-2xl border border-border p-6 space-y-3">
-            <label className="text-sm font-semibold text-foreground/80 flex items-center gap-2">
-              <Clock className="h-4 w-4 text-primary" />
-              Ngày giao bài tập (Scheduled Date)
-            </label>
-            <input
-              type="date"
-              value={createdAtDate}
-              onChange={e => setCreatedAtDate(e.target.value)}
-              className="input-field w-full"
-            />
-            <p className="text-xs text-muted-foreground">
-              Bài tập sẽ chỉ hiển thị ở phía học sinh kể từ ngày được chọn này.
-            </p>
-          </div>
- 
-          <div className="glass rounded-2xl border border-border p-6 space-y-3">
-            <label className="text-sm font-semibold text-foreground/80 flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-primary" />
-              Kĩ năng (Skill Area)
-            </label>
-            <select
-              value={skill}
-              onChange={e => setSkill(e.target.value as any)}
-              className="input-field w-full bg-slate-900 border-border text-foreground"
+      {/* Assignment Type Selector */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
+        {TYPE_OPTIONS.map(({ key, icon: Icon, label, desc }) => {
+          const active = tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`rounded-lg p-3.5 text-left border transition-colors cursor-pointer ${active
+                ? 'border-primary bg-primary/15 text-foreground'
+                : 'border-border bg-surface text-secondary-foreground hover:border-border-strong hover:text-foreground'
+                }`}
             >
-              <option value="Vocab">Từ vựng (Vocabulary)</option>
-              <option value="Grammar">Ngữ pháp (Grammar)</option>
-              <option value="Listening">Nghe chép (Listening)</option>
-              <option value="Reading">Đọc hiểu (Reading)</option>
-              <option value="Writing">Viết (Writing)</option>
-              <option value="Speaking">Nói (Speaking)</option>
-            </select>
-            <p className="text-xs text-muted-foreground">
-              Chọn nhóm kĩ năng để phân tích điểm số và biểu đồ radar cho học sinh.
-            </p>
-          </div>
-        </div>
- 
-        {/* Form */}
-        <div className="glass rounded-2xl border border-border p-6">
-          {tab === 'vocab_context' && <VocabForm onSave={d => handleSave(d, 'vocab_context')} isSaving={isSaving} />}
-          {tab === 'multiple_choice' && <QuizForm onSave={d => handleSave(d, 'multiple_choice')} isSaving={isSaving} />}
-          {tab === 'rewrite_vocab' && <RewriteVocabForm onSave={d => handleSave(d, 'rewrite_vocab')} isSaving={isSaving} />}
-          {tab === 'dictation' && <DictationForm onSave={d => handleSave(d as any, 'dictation')} isSaving={isSaving} />}
-          {tab === 'vocabulary' && <VocabularyForm onSave={d => handleSave(d, 'vocabulary')} isSaving={isSaving} />}
-          {tab === 'shadowing' && <ShadowingForm onSave={d => handleSave(d as any, 'shadowing')} isSaving={isSaving} />}
-          {tab === 'grammar' && <GrammarPdfForm onSave={d => handleSave(d as any, 'grammar')} isSaving={isSaving} />}
-        </div>
+              <Icon className={`h-5 w-5 mb-2.5 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+              <p className="font-semibold text-xs leading-snug">{label}</p>
+              <p className="text-xs text-muted-foreground mt-0.5 leading-tight">{desc}</p>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Exit Confirm Modal */}
-      {showExitConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-strong rounded-3xl p-6 max-w-md w-full border border-primary/20 space-y-4 slide-up">
-            <h3 className="text-xl font-bold font-heading gradient-text">Lưu bài tập trước khi quay lại?</h3>
-            <p className="text-sm text-muted-foreground">
-              Bạn đang tạo bài tập mới. Bạn có muốn lưu bài tập này trước khi thoát không?
-            </p>
-            <div className="flex flex-col sm:flex-row gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowExitConfirm(false);
-                  triggerFormSave();
-                }}
-                className="flex-1 py-3 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-all shadow-md flex items-center justify-center gap-2"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                Có, Lưu &amp; Quay lại
-              </button>
-              <button
-                type="button"
-                onClick={() => router.push('/?tab=assignments_mgmt')}
-                className="py-3 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 font-medium text-sm transition-all"
-              >
-                Không lưu
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowExitConfirm(false)}
-                className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-muted-foreground font-medium text-sm transition-all"
-              >
-                Hủy
-              </button>
+      {/* Date & Skill Scheduler */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <Field
+            label="Ngày giao bài tập"
+            hint="Bài tập chỉ hiển thị với học viên kể từ ngày này"
+          >
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary shrink-0" />
+              <Input
+                type="date"
+                value={createdAtDate}
+                onChange={(e) => setCreatedAtDate(e.target.value)}
+              />
             </div>
-          </div>
-        </div>
-      )}
+          </Field>
+        </Card>
+
+        <Card>
+          <Field
+            label="Kỹ năng đánh giá"
+            hint="Dùng để tổng hợp biểu đồ năng lực theo kỹ năng"
+          >
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-primary shrink-0" />
+              <Select
+                value={skill}
+                onChange={(e) => setSkill(e.target.value as typeof skill)}
+              >
+                <option value="Vocab">Từ vựng (Vocabulary)</option>
+                <option value="Grammar">Ngữ pháp (Grammar)</option>
+                <option value="Listening">Nghe chép (Listening)</option>
+                <option value="Reading">Đọc hiểu (Reading)</option>
+                <option value="Writing">Viết (Writing)</option>
+                <option value="Speaking">Nói (Speaking)</option>
+              </Select>
+            </div>
+          </Field>
+        </Card>
+      </div>
+
+      {/* Main Form */}
+      <Card padding="lg">
+        {tab === 'vocab_context' && <VocabForm onSave={(d) => handleSave(d, 'vocab_context')} isSaving={isSaving} />}
+        {tab === 'multiple_choice' && <QuizForm onSave={(d) => handleSave(d, 'multiple_choice')} isSaving={isSaving} />}
+        {tab === 'rewrite_vocab' && <RewriteVocabForm onSave={(d) => handleSave(d, 'rewrite_vocab')} isSaving={isSaving} />}
+        {tab === 'dictation' && <DictationForm onSave={(d) => handleSave(d, 'dictation')} isSaving={isSaving} />}
+        {tab === 'vocabulary' && <VocabularyForm onSave={(d) => handleSave(d, 'vocabulary')} isSaving={isSaving} />}
+        {tab === 'shadowing' && <ShadowingForm onSave={(d) => handleSave(d, 'shadowing')} isSaving={isSaving} />}
+        {tab === 'grammar' && <GrammarPdfForm onSave={(d) => handleSave(d, 'grammar')} isSaving={isSaving} />}
+      </Card>
+
+      <Dialog
+        open={showExitConfirm}
+        onClose={() => setShowExitConfirm(false)}
+        title="Lưu bài tập trước khi thoát?"
+        description="Bạn đang tạo bài tập mới. Chọn hành động bên dưới trước khi rời trang."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setShowExitConfirm(false)}>
+              Tiếp tục soạn
+            </Button>
+            <Button variant="destructive" onClick={() => router.push('/teacher/assignments')}>
+              Không lưu
+            </Button>
+            <Button
+              onClick={() => {
+                setShowExitConfirm(false);
+                triggerFormSave();
+              }}
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Lưu &amp; Thoát
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-secondary-foreground">
+          Các dữ liệu bạn vừa nhập sẽ bị mất nếu thoát mà không lưu.
+        </p>
+      </Dialog>
     </div>
   );
 }

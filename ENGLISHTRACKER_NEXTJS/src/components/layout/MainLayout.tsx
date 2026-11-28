@@ -5,19 +5,46 @@ import { Sidebar } from './Sidebar';
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const isLoginPage = pathname === '/login';
+  useSearchParams();
 
-  const isExercisePage = pathname?.startsWith('/student/assignments/') ||
-    pathname?.startsWith('/student/dictation/') ||
-    pathname?.startsWith('/student/shadowing/') ||
-    pathname?.startsWith('/student/review') ||
-    pathname === '/student/vocabulary';
+  const isTeacherLogin = pathname === '/teacher/login';
+  const isTeacherRoute = pathname?.startsWith('/teacher') && !isTeacherLogin;
+  const isFullBleedPage =
+    pathname === '/' ||
+    pathname === '/student' ||
+    pathname === '/login' ||
+    isTeacherLogin;
 
-  if (isLoginPage) {
+  if (isTeacherLogin) {
     return (
-      <div className="flex-1 min-h-[100dvh]">
-        <main className="w-full min-h-[100dvh]">
+      <div data-portal="teacher" className="flex-1 min-h-[100dvh] w-full bg-background text-foreground">
+        <main id="main-content" className="w-full min-h-[100dvh]">
+          {children}
+        </main>
+      </div>
+    );
+  }
+
+  if (isTeacherRoute) {
+    return (
+      <div data-portal="teacher" className="flex-1 min-h-[100dvh] w-full bg-background text-foreground">
+        <Sidebar />
+        <div className="flex-1 flex flex-col min-h-[100dvh] min-w-0 w-full md:pl-60 overflow-x-clip pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0">
+          <main
+            id="main-content"
+            className="flex-1 px-4 py-5 md:px-8 md:py-7 min-w-0 w-full max-w-[1280px] mx-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:pb-8"
+          >
+            {children}
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  if (isFullBleedPage) {
+    return (
+      <div data-portal="student" className="flex-1 min-h-[100dvh] w-full bg-background text-foreground">
+        <main id="main-content" className="w-full min-h-[100dvh]">
           {children}
         </main>
       </div>
@@ -25,17 +52,13 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <>
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-h-[100dvh] min-w-0 w-full md:ml-64 overflow-x-clip pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0 px-[env(safe-area-inset-left,0px)]">
-        <main className={`flex-1 p-4 md:p-8 min-w-0 w-full max-w-7xl mx-auto ${
-          isExercisePage 
-            ? 'pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:pb-8' 
-            : 'pb-[calc(3.75rem+env(safe-area-inset-bottom,0px))] md:pb-8'
-        }`}>
-          {children}
-        </main>
-      </div>
-    </>
+    <div
+      data-portal="student"
+      className="flex-1 min-h-[100dvh] w-full bg-gradient-to-b from-[#0ea5e9] via-[#7dd3fc] to-[#ecfdf5] text-foreground"
+    >
+      <main id="main-content" className="w-full min-h-[100dvh] px-3.5 py-5 md:px-8 md:py-7 max-w-[1200px] mx-auto">
+        {children}
+      </main>
+    </div>
   );
 }

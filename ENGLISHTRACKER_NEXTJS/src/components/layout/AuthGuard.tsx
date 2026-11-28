@@ -10,6 +10,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserSession | null>(null);
   const [mounted, setMounted] = useState(false);
 
+  const isTeacherLogin = pathname === '/teacher/login';
+  const isStudentLogin = pathname === '/login';
+  const isTeacherArea = pathname?.startsWith('/teacher') && !isTeacherLogin;
+  const isPublicAuthPage = isTeacherLogin || isStudentLogin;
+
   useEffect(() => {
     let active = true;
     const cached = getCurrentUser();
@@ -22,39 +27,61 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       if (!active) return;
       setUser(session);
 
-      if (!session) {
+      // Separate Teacher Admin Portal (/teacher/*) from Student Quest World (/, /login, /student/*)
+      if (isTeacherArea) {
+        if (!session || session.role !== 'admin') {
+          setMounted(true);
+          router.push('/teacher/login');
+          return;
+        }
+        if (!mounted) await hydrateFromBackend();
+        else void hydrateFromBackend();
+        if (!active) return;
         setMounted(true);
-        if (pathname !== '/login') {
-          router.push('/login');
+        return;
+      }
+
+      if (isTeacherLogin) {
+        setMounted(true);
+        if (session?.role === 'admin') {
+          router.push('/teacher');
         }
         return;
       }
 
-      if (pathname !== '/login') {
-        if (!mounted) {
-          await hydrateFromBackend();
-        } else {
-          void hydrateFromBackend();
+      if (isStudentLogin) {
+        setMounted(true);
+        if (session?.role === 'student') {
+          router.push('/');
         }
+        return;
+      }
+
+      // Student routes (/, /student/*): NEVER auto-redirect to /teacher even if an admin cookie exists
+      if (!session || session.role !== 'student') {
+        setMounted(true);
+        router.push('/login');
+        return;
+      }
+
+      if (!mounted) {
+        await hydrateFromBackend();
+      } else {
+        void hydrateFromBackend();
       }
       if (!active) return;
       setMounted(true);
-
-      if (pathname === '/login') {
-        router.push(session.role === 'admin' ? '/' : '/student');
-      } else if (session.role === 'student' && (pathname === '/' || pathname.startsWith('/teacher'))) {
-        router.push('/student');
-      }
     })();
 
     return () => {
       active = false;
     };
-  }, [pathname, router, mounted]);
+  }, [pathname, router, mounted, isTeacherArea, isTeacherLogin, isStudentLogin]);
 
   if (!mounted) return null;
 
-  if (!user && pathname !== '/login') return null;
+  if (isTeacherArea && user?.role !== 'admin') return null;
+  if (!isTeacherArea && !isPublicAuthPage && user?.role !== 'student') return null;
 
   return <>{children}</>;
 }

@@ -1,0 +1,37 @@
+import type { AssignmentType } from "./types";
+
+export const ASSIGNMENT_TYPE_LABELS: Record<AssignmentType, string> = {
+  vocabulary: "Từ vựng",
+  multiple_choice: "Trắc nghiệm",
+  vocab_context: "Từ vựng ngữ cảnh",
+  rewrite_vocab: "Viết lại câu",
+  dictation: "Nghe chép (Dictation)",
+  shadowing: "Luyện nói (Shadowing)",
+  grammar: "Tài liệu ngữ pháp",
+  repetition: "Ôn tập Spaced Repetition",
+};
+
+export function getTypeLabel(type: AssignmentType | string): string {
+  return ASSIGNMENT_TYPE_LABELS[type as AssignmentType] || type;
+}
+
+export interface ScoreVerdict {
+  label: string;
+  tone: "success" | "accent" | "warning" | "danger";
+}
+
+export function getScoreVerdict(score: number): ScoreVerdict {
+  if (score >= 90) return { label: "Xuất sắc", tone: "success" };
+  if (score >= 70) return { label: "Đạt yêu cầu", tone: "accent" };
+  if (score >= 50) return { label: "Cần củng cố", tone: "warning" };
+  return { label: "Cần ôn tập lại", tone: "danger" };
+}
+
+export function formatDurationCompact(ms?: number): string {
+  if (!ms || ms <= 0) return "—";
+  const totalSec = Math.round(ms / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  if (mins === 0) return `${secs} giây`;
+  return `${mins} phút ${secs.toString().padStart(2, "0")} giây`;
+}

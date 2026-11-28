@@ -219,7 +219,7 @@ export async function loginWithBackend(payload: {
   role: UserRole;
   studentId?: string;
   studentName?: string;
-  passwordOrPin: string;
+  passwordOrPin?: string;
 }): Promise<UserSession> {
   const res = await bffFetch<{ user: UserSession }>('/api/auth/login', {
     method: 'POST',
