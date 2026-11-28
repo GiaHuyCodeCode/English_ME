@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:${PORT:8080}}
   compression:
     enabled: true
     min-response-size: 1024
@@ -48,6 +48,10 @@ app:
     expiration-ms: ${JWT_EXPIRATION_MS:604800000}
   storage:
     root: ${STORAGE_ROOT:/app/storage}
+    supabase:
+      url: ${SUPABASE_URL:}
+      service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+      bucket: ${SUPABASE_STORAGE_BUCKET:englishtracker-media}
   seed:
     admin-password: ${APP_SEED_ADMIN_PASSWORD:Meadmin1509}
     student-pin: ${APP_SEED_STUDENT_PIN:1234}

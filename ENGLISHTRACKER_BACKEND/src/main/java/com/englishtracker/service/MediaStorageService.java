@@ -7,7 +7,10 @@ import com.englishtracker.entity.MediaFileEntity;
 import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.repository.MediaFileRepository;
 import com.englishtracker.repository.StudentRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -16,10 +19,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -30,15 +41,32 @@ public class MediaStorageService {
     private final Path storageRoot;
     private final MediaFileRepository mediaFileRepository;
     private final StudentRepository studentRepository;
+    private final ObjectMapper objectMapper;
+    private final String supabaseUrl;
+    private final String supabaseServiceRoleKey;
+    private final String supabaseBucket;
+    private final boolean supabaseEnabled;
+    private final HttpClient httpClient;
+    private volatile boolean bucketEnsured = false;
 
     public MediaStorageService(
             @Value("${app.storage.root}") String storageRoot,
+            @Value("${app.storage.supabase.url:}") String supabaseUrl,
+            @Value("${app.storage.supabase.service-role-key:}") String supabaseServiceRoleKey,
+            @Value("${app.storage.supabase.bucket:englishtracker-media}") String supabaseBucket,
             MediaFileRepository mediaFileRepository,
-            StudentRepository studentRepository
+            StudentRepository studentRepository,
+            ObjectMapper objectMapper
     ) {
         this.storageRoot = Path.of(storageRoot).toAbsolutePath().normalize();
+        this.supabaseUrl = supabaseUrl != null ? supabaseUrl.trim().replaceAll("/+$", "") : "";
+        this.supabaseServiceRoleKey = supabaseServiceRoleKey != null ? supabaseServiceRoleKey.trim() : "";
+        this.supabaseBucket = (supabaseBucket != null && !supabaseBucket.isBlank()) ? supabaseBucket.trim() : "englishtracker-media";
+        this.supabaseEnabled = !this.supabaseUrl.isEmpty() && !this.supabaseServiceRoleKey.isEmpty();
         this.mediaFileRepository = mediaFileRepository;
         this.studentRepository = studentRepository;
+        this.objectMapper = objectMapper;
+        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     }
 
     @Transactional
@@ -94,16 +122,13 @@ public class MediaStorageService {
         }
 
         String key = subFolder + "/" + UUID.randomUUID() + ext;
-        Path target = storageRoot.resolve(key).normalize();
-        if (!target.startsWith(storageRoot)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Đường dẫn lưu trữ không hợp lệ.");
-        }
-
-        try {
-            Files.createDirectories(target.getParent());
-            Files.write(target, bytes);
-        } catch (IOException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Không thể ghi tệp vào bộ nhớ máy chủ.");
+        String provider;
+        if (supabaseEnabled) {
+            uploadToSupabase(key, bytes, detectedMime);
+            provider = "SUPABASE";
+        } else {
+            writeToLocalDisk(key, bytes);
+            provider = "LOCAL";
         }
 
         StudentEntity owner = ownerStudentId != null ? studentRepository.findById(ownerStudentId).orElse(null) : null;
@@ -113,7 +138,7 @@ public class MediaStorageService {
         entity.setOriginalFilename(sanitizeFilename(file.getOriginalFilename(), ext));
         entity.setMimeType(detectedMime);
         entity.setSizeBytes(bytes.length);
-        entity.setStorageProvider("LOCAL");
+        entity.setStorageProvider(provider);
         entity.setStorageKey(key);
         entity.setChecksumSha256(sha256(bytes));
         entity = mediaFileRepository.save(entity);
@@ -138,6 +163,15 @@ public class MediaStorageService {
                 throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền xem ảnh minh chứng của học viên khác.");
             }
         }
+
+        if ("SUPABASE".equalsIgnoreCase(entity.getStorageProvider())) {
+            if (!supabaseEnabled) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STORAGE_UNAVAILABLE", "Chưa cấu hình kết nối Supabase Storage.");
+            }
+            byte[] bytes = downloadFromSupabase(entity.getStorageKey());
+            return new LoadedMedia(entity, new ByteArrayResource(bytes));
+        }
+
         Path target = storageRoot.resolve(entity.getStorageKey()).normalize();
         if (!target.startsWith(storageRoot) || !Files.exists(target)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Tệp không còn tồn tại trên bộ nhớ.");
@@ -155,6 +189,143 @@ public class MediaStorageService {
                 });
             } catch (IOException ignored) {}
         }
+        if (supabaseEnabled) {
+            deleteAllFromSupabase();
+        }
+    }
+
+    private void writeToLocalDisk(String key, byte[] bytes) {
+        Path target = storageRoot.resolve(key).normalize();
+        if (!target.startsWith(storageRoot)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Đường dẫn lưu trữ không hợp lệ.");
+        }
+        try {
+            Files.createDirectories(target.getParent());
+            Files.write(target, bytes);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Không thể ghi tệp vào bộ nhớ máy chủ.");
+        }
+    }
+
+    private void ensureSupabaseBucket() {
+        if (bucketEnsured) return;
+        synchronized (this) {
+            if (bucketEnsured) return;
+            try {
+                String body = objectMapper.writeValueAsString(Map.of(
+                        "id", supabaseBucket,
+                        "name", supabaseBucket,
+                        "public", false
+                ));
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create(supabaseUrl + "/storage/v1/bucket"))
+                        .timeout(Duration.ofSeconds(15))
+                        .header("Authorization", "Bearer " + supabaseServiceRoleKey)
+                        .header("apikey", supabaseServiceRoleKey)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body))
+                        .build();
+                HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+                if (res.statusCode() == 200 || res.statusCode() == 201 || res.statusCode() == 409
+                        || (res.statusCode() == 400 && res.body() != null && res.body().toLowerCase().contains("already exists"))) {
+                    bucketEnsured = true;
+                }
+            } catch (Exception ignored) {
+                // Proceed to upload; if bucket genuinely missing, upload error will report it clearly.
+            }
+        }
+    }
+
+    private void uploadToSupabase(String key, byte[] bytes, String contentType) {
+        ensureSupabaseBucket();
+        try {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(supabaseUrl + "/storage/v1/object/" + supabaseBucket + "/" + key))
+                    .timeout(Duration.ofSeconds(45))
+                    .header("Authorization", "Bearer " + supabaseServiceRoleKey)
+                    .header("apikey", supabaseServiceRoleKey)
+                    .header("Content-Type", contentType)
+                    .header("x-upsert", "true")
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(bytes))
+                    .build();
+            HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                throw new ApiException(HttpStatus.BAD_GATEWAY, "STORAGE_UPLOAD_FAILED",
+                        "Không thể lưu tệp lên Supabase Storage (" + res.statusCode() + ").");
+            }
+            bucketEnsured = true;
+        } catch (ApiException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "STORAGE_UPLOAD_FAILED", "Lỗi kết nối Supabase Storage khi tải lên.");
+        }
+    }
+
+    private byte[] downloadFromSupabase(String key) {
+        try {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(supabaseUrl + "/storage/v1/object/authenticated/" + supabaseBucket + "/" + key))
+                    .timeout(Duration.ofSeconds(45))
+                    .header("Authorization", "Bearer " + supabaseServiceRoleKey)
+                    .header("apikey", supabaseServiceRoleKey)
+                    .GET()
+                    .build();
+            HttpResponse<byte[]> res = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            if (res.statusCode() == 404 || res.statusCode() == 400) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Tệp không còn tồn tại trên Supabase Storage.");
+            }
+            if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                throw new ApiException(HttpStatus.BAD_GATEWAY, "STORAGE_DOWNLOAD_FAILED",
+                        "Không thể tải tệp từ Supabase Storage (" + res.statusCode() + ").");
+            }
+            return res.body();
+        } catch (ApiException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ApiException(HttpStatus.BAD_GATEWAY, "STORAGE_DOWNLOAD_FAILED", "Lỗi kết nối Supabase Storage khi tải xuống.");
+        }
+    }
+
+    private void deleteAllFromSupabase() {
+        List<String> keys = new ArrayList<>();
+        for (String prefix : new String[]{"pdfs", "images"}) {
+            try {
+                String listBody = objectMapper.writeValueAsString(Map.of("prefix", prefix, "limit", 1000, "offset", 0));
+                HttpRequest listReq = HttpRequest.newBuilder()
+                        .uri(URI.create(supabaseUrl + "/storage/v1/object/list/" + supabaseBucket))
+                        .timeout(Duration.ofSeconds(20))
+                        .header("Authorization", "Bearer " + supabaseServiceRoleKey)
+                        .header("apikey", supabaseServiceRoleKey)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(listBody))
+                        .build();
+                HttpResponse<String> res = httpClient.send(listReq, HttpResponse.BodyHandlers.ofString());
+                if (res.statusCode() >= 200 && res.statusCode() < 300) {
+                    JsonNode arr = objectMapper.readTree(res.body());
+                    if (arr.isArray()) {
+                        for (JsonNode item : arr) {
+                            String name = item.path("name").asText("");
+                            if (!name.isBlank()) {
+                                keys.add(prefix + "/" + name);
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        if (keys.isEmpty()) return;
+        try {
+            String delBody = objectMapper.writeValueAsString(Map.of("prefixes", keys));
+            HttpRequest delReq = HttpRequest.newBuilder()
+                    .uri(URI.create(supabaseUrl + "/storage/v1/object/" + supabaseBucket))
+                    .timeout(Duration.ofSeconds(20))
+                    .header("Authorization", "Bearer " + supabaseServiceRoleKey)
+                    .header("apikey", supabaseServiceRoleKey)
+                    .header("Content-Type", "application/json")
+                    .method("DELETE", HttpRequest.BodyPublishers.ofString(delBody))
+                    .build();
+            httpClient.send(delReq, HttpResponse.BodyHandlers.discarding());
+        } catch (Exception ignored) {}
     }
 
     private boolean isPdfMagic(byte[] bytes) {
@@ -172,7 +343,7 @@ public class MediaStorageService {
         }
         if (bytes.length >= 8
                 && (bytes[0] & 0xFF) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G'
-                && bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A) {
+                && (bytes[4] & 0xFF) == 0x0D && (bytes[5] & 0xFF) == 0x0A && (bytes[6] & 0xFF) == 0x1A && (bytes[7] & 0xFF) == 0x0A) {
             return "image/png";
         }
         if (bytes.length >= 12
