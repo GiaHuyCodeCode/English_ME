@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import Link from 'next/link';
 import { ArrowLeft, Mic, RotateCcw } from 'lucide-react';
 import {
   getAssignment,
@@ -33,11 +32,13 @@ function ResultScreen({
   sentences,
   bestScore,
   onRetry,
+  onBack,
 }: {
   results: SentenceShadowingResult[];
   sentences: DictationSentence[];
   bestScore?: number;
   onRetry: () => void;
+  onBack: () => void;
 }) {
   const overallScore =
     results.length > 0 ? Math.round(results.reduce((sum, r) => sum + r.accuracy, 0) / results.length) : 0;
@@ -47,8 +48,8 @@ function ResultScreen({
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      <Card padding="lg" className="text-center space-y-2.5">
-        <p className="text-xs font-medium text-muted-foreground">Kết quả luyện nói (Shadowing)</p>
+      <Card padding="lg" className="border-border-strong bg-rail text-center space-y-2.5">
+        <h2 className="text-lg font-bold text-foreground">Bản ghi trong Buồng Vọng Âm</h2>
         <p className="text-4xl font-semibold font-mono tabular-nums text-foreground">
           {displayScore}
           <span className="text-lg font-normal text-muted-foreground"> / 100</span>
@@ -103,12 +104,10 @@ function ResultScreen({
           <RotateCcw className="w-4 h-4" />
           Luyện lại
         </Button>
-        <Link href="/">
-          <Button variant="outline" className="w-full">
-            <ArrowLeft className="w-4 h-4" />
-            Về Bản đồ 2D
-          </Button>
-        </Link>
+        <Button variant="outline" onClick={onBack}>
+          <ArrowLeft className="w-4 h-4" />
+          Về Bản đồ 2D
+        </Button>
       </div>
     </div>
   );
@@ -278,8 +277,7 @@ export default function ShadowingExercisePage() {
   return (
     <GameStageShell
       title={assignment.title}
-      template="sound"
-      templateLabel="Thần Chú Giọng Nói"
+      assignmentType="shadowing"
       studentName={studentName}
       resultScore={showDone ? (savedBestScore ?? computedShadowScore) : null}
       errorMessage={submitError}
@@ -293,6 +291,7 @@ export default function ShadowingExercisePage() {
             sentences={sentences}
             bestScore={savedBestScore}
             onRetry={handleRetry}
+            onBack={() => router.push('/')}
           />
         ) : sentences.length > 0 ? (
           <SentenceShadowingBlock

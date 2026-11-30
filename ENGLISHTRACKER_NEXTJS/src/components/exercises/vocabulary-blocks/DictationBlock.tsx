@@ -1,9 +1,7 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from 'react';
 import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage } from '@/lib/local-store';
 import {
   Volume2,
-  ChevronLeft,
-  ChevronRight,
   CheckCircle2,
   XCircle,
   ArrowRight,
@@ -11,27 +9,33 @@ import {
   Headphones,
   Flame,
   Lightbulb,
-  BookOpen,
-  Link2,
 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
-import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { getLocalIPA } from '@/lib/ipa-dictionary';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
+import VocabularyScene, { type VocabularyScenePhase } from './VocabularyScene';
+import { spellingDiff } from './spelling-diff';
 
 interface DictationBlockProps {
   vocabCards: VocabCard[];
   answers: Record<string, string>;
   attemptsRecord?: Record<string, number>;
   onAnswerChange: (word: string, val: string) => void;
-  handleSpeak: (text: string, rate?: number, audioUrl?: string) => void;
+  handleSpeak: (text: string, rate?: number, audioUrl?: string, onEnd?: () => void) => void;
   isSubmitted: boolean;
   isRequirementWorkflow?: boolean;
-  onFinishDictation?: (score: number, answers: Record<string, string>, attempts?: Record<string, number>) => void;
+  onFinishDictation?: (
+    score: number, answers: Record<string, string>, attempts: Record<string, number>,
+    firstAnswers: Record<string, string>, attemptHistory: Record<string, string[]>
+  ) => void;
+  useCardIds?: boolean;
+  renderGhostTrack?: (completed: number, total: number) => ReactNode;
+  renderGhostResults?: ReactNode;
   hideStudentAnswer?: boolean;
   onProgressUpdate?: (stats: {
     completed: number;
@@ -53,52 +57,47 @@ export function DictationBlock({
   onAnswerChange,
   handleSpeak,
   isSubmitted,
-  isRequirementWorkflow = false,
   onFinishDictation,
+  useCardIds = false,
+  renderGhostTrack,
+  renderGhostResults,
   onProgressUpdate,
   allSubmissions,
   speakMode = 'after',
   hideStudentAnswer = false,
 }: DictationBlockProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [feedback, setFeedback] = useState<Record<string, { isCorrect: boolean; show: boolean }>>({});
-  const [shake, setShake] = useState(false);
+  const answerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [sceneEvent, setSceneEvent] = useState<{ phase: VocabularyScenePhase; wordEvent: string }>();
+  const [listening, setListening] = useState<string>();
+  const attemptHistory = useRef<Record<string, string[]>>(Object.create(null));
+  const completedWords = useRef(new Set<string>());
+  const playback = useRef(0);
+  const playbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const correctionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checking = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const hasSubmittedRef = useRef<boolean>(false);
 
-  const scrollCardIntoView = () => {
-    if (!inputRef.current) return;
-
-    const triggerScroll = () => {
-      if (!inputRef.current) return;
-      const vv = typeof window !== 'undefined' ? window.visualViewport : null;
-      const rect = inputRef.current.getBoundingClientRect();
-      const vh = vv ? vv.height : window.innerHeight || document.documentElement.clientHeight;
-      const cardRect = cardRef.current?.getBoundingClientRect();
-
-      const topBoundary = 75;
-      const bottomBoundary = vh - 15;
-
-      if (rect.top >= topBoundary && rect.bottom <= bottomBoundary) {
-        return;
-      }
-
-      if (cardRect && cardRect.top < topBoundary) {
-        cardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      } else {
-        inputRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const resize = () => {
+      setKeyboardOpen(
+        viewport.scale === 1 &&
+        window.innerHeight - viewport.height > 120 &&
+        document.activeElement === inputRef.current
+      );
     };
-
-    triggerScroll();
-    setTimeout(triggerScroll, 300);
-  };
+    viewport.addEventListener('resize', resize);
+    return () => viewport.removeEventListener('resize', resize);
+  }, []);
 
   const [streakCount, setStreakCount] = useState(0);
-  const [highestStreak, setHighestStreak] = useState(0);
   const [showHint, setShowHint] = useState(false);
-  const [floatingXpList, setFloatingXpList] = useState<{ id: number; text: string }[]>([]);
   const [inlineDiff, setInlineDiff] = useState<{
     phase: 'red-strikethrough' | 'yellow-correction';
     tokens: { studentChar: string; targetChar: string; isMatch: boolean }[];
@@ -132,19 +131,31 @@ export function DictationBlock({
   const [attempts, setAttempts] = useState<Record<string, number>>({});
   const [isFinished, setIsFinished] = useState(false);
   const [calculatedScore, setCalculatedScore] = useState(0);
-  const [showWrongFeedback, setShowWrongFeedback] = useState(false);
   const [wrongTimerActive, setWrongTimerActive] = useState(false);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const controls = controlsRef.current;
+    if (!keyboardOpen || !viewport || !controls) return;
+
+    const bounds = controls.getBoundingClientRect();
+    const top = viewport.offsetTop;
+    const bottom = top + viewport.height;
+    if (bounds.top < top || bounds.bottom > bottom) {
+      const target = bounds.height <= viewport.height ? controls : inputRef.current;
+      target?.scrollIntoView({ block: 'center' });
+    }
+  }, [keyboardOpen, wrongTimerActive]);
 
   const [hasCorrectedLocally, setHasCorrectedLocally] = useState<Record<string, boolean>>({});
   const [isWordWrongFirstTime, setIsWordWrongFirstTime] = useState<Record<string, boolean>>({});
   const [isWordWrongInCurrentRound, setIsWordWrongInCurrentRound] = useState<Record<string, boolean>>({});
   const [showEndScreen, setShowEndScreen] = useState(false);
-  const [countdown, setCountdown] = useState(5);
   const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isInitialMount = useRef(true);
   const prevVocabCardsRef = useRef<VocabCard[]>([]);
 
-  const wrongCountInRound = roundWords.filter((w) => !roundCorrectWords[w.word]).length;
+  const wrongCountInRound = roundWords.filter((w) => !roundCorrectWords[answerKey(w)]).length;
 
   const dictationRepeatStats = useMemo(() => {
     if (!isSubmitted) return [];
@@ -194,13 +205,13 @@ export function DictationBlock({
       .map((c) => ({
         word: c.word,
         meaning: c.meaning,
-        myAnswer: (answers[c.word] || '').trim(),
-        isCorrect: (answers[c.word] || '').trim().toLowerCase() === c.word.toLowerCase(),
-        myErrors: Math.max(0, (attemptsRecord?.[c.word] || 1) - 1),
+        myAnswer: (answers[answerKey(c)] || '').trim(),
+        isCorrect: (answers[answerKey(c)] || '').trim().toLowerCase() === c.word.toLowerCase(),
+        myErrors: Math.max(0, (attemptsRecord?.[answerKey(c)] || 1) - 1),
         classErrors: errorCounts[c.word] ?? 0,
       }))
       .sort((a, b) => b.classErrors - a.classErrors || a.word.localeCompare(b.word));
-  }, [isSubmitted, allSubmissions, vocabCards, answers, attemptsRecord]);
+  }, [isSubmitted, allSubmissions, vocabCards, answers, attemptsRecord, answerKey]);
 
   const classErrorStats = dictationRepeatStats;
 
@@ -221,11 +232,14 @@ export function DictationBlock({
     setCurrentRound(1);
     setRoundCorrectWords({});
     setAttempts({});
+    attemptHistory.current = Object.create(null);
+    completedWords.current.clear();
+    checking.current = false;
+    setInlineDiff(null);
+    setSceneEvent(undefined);
     setIsFinished(false);
     setShowEndScreen(false);
     setCalculatedScore(0);
-    setFeedback({});
-    setShowWrongFeedback(false);
     setWrongTimerActive(false);
     setHasCorrectedLocally({});
     setIsWordWrongFirstTime({});
@@ -236,21 +250,54 @@ export function DictationBlock({
 
   useEffect(() => {
     const handleJump = (e: Event) => {
+      if (checking.current || showEndScreen || isFinished) return;
       const customEvent = e as CustomEvent;
       const targetIdx = customEvent.detail?.index;
       if (typeof targetIdx === 'number' && targetIdx >= 0 && targetIdx < vocabCards.length) {
         const targetWord = vocabCards[targetIdx];
         const matchIdx = roundWords.findIndex((w) => w.id === targetWord?.id);
-        if (matchIdx !== -1) {
+        if (matchIdx !== -1 && (isSubmitted || !hasCorrectedLocally[answerKey(roundWords[matchIdx])])) {
           setCurrentIdx(matchIdx);
         }
       }
     };
     window.addEventListener('vocab-jump', handleJump);
     return () => window.removeEventListener('vocab-jump', handleJump);
-  }, [vocabCards, roundWords]);
+  }, [vocabCards, roundWords, showEndScreen, isFinished, isSubmitted, hasCorrectedLocally, answerKey]);
 
   const currentCard = roundWords[currentIdx];
+  const currentKey = currentCard ? answerKey(currentCard) : '';
+  const wordEvent = [currentRound, currentCard?.id, currentIdx].join(':');
+  const totalWords = new Set(vocabCards.map(({ word }) => word.trim().toLowerCase())).size;
+
+  const playWord = useCallback((card: VocabCard, event: string, onEnd?: () => void) => {
+    const request = ++playback.current;
+    if (playbackTimer.current) clearTimeout(playbackTimer.current);
+    setListening(event);
+    const finish = () => {
+      if (request !== playback.current) return;
+      playback.current++;
+      if (playbackTimer.current) clearTimeout(playbackTimer.current);
+      setListening(undefined);
+      onEnd?.();
+    };
+    // Some browsers never send a speech end or error event.
+    playbackTimer.current = setTimeout(finish, Math.max(6000, card.word.length * 170));
+    handleSpeak(card.word, 1, card.audioUrl, finish);
+  }, [handleSpeak]);
+
+  useEffect(() => {
+    setListening(undefined);
+    return () => {
+      playback.current++;
+      if (playbackTimer.current) clearTimeout(playbackTimer.current);
+      if (correctionTimer.current) clearTimeout(correctionTimer.current);
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
+      checking.current = false;
+      audioManager.stop();
+    };
+  }, [wordEvent, isSubmitted]);
 
   useEffect(() => {
     if (!onProgressUpdate || roundWords.length === 0) return;
@@ -262,16 +309,17 @@ export function DictationBlock({
 
     roundWords.forEach((card) => {
       const word = card.word;
+      const key = answerKey(card);
       let isCorrect = false;
       let isWrong = false;
 
       if (isSubmitted) {
-        const studentAns = (answers[word] || '').trim();
+        const studentAns = (answers[key] || '').trim();
         isCorrect = studentAns.toLowerCase() === word.toLowerCase();
         isWrong = !isCorrect;
       } else {
-        const hasCompleted = !!(roundCorrectWords[word] || hasCorrectedLocally[word]);
-        const hasWrongAttempt = !!isWordWrongFirstTime[word];
+        const hasCompleted = !!(roundCorrectWords[key] || hasCorrectedLocally[key]);
+        const hasWrongAttempt = !!isWordWrongFirstTime[key];
 
         if (hasCompleted) {
           isCorrect = true;
@@ -308,8 +356,8 @@ export function DictationBlock({
       currentIdx,
       roundWords,
       onJumpToQuestion: (idx: number) => {
-        if (isSubmitted || (!wrongTimerActive && !isFinished)) {
-          if (idx >= 0 && idx < roundWords.length) {
+        if (isSubmitted || (!checking.current && !wrongTimerActive && !isFinished && !showEndScreen)) {
+          if (roundWords[idx] && (isSubmitted || !hasCorrectedLocally[answerKey(roundWords[idx])])) {
             setCurrentIdx(idx);
           }
         }
@@ -317,6 +365,8 @@ export function DictationBlock({
     });
   }, [
     vocabCards,
+    answerKey,
+    showEndScreen,
     roundWords,
     currentCard,
     roundCorrectWords,
@@ -331,42 +381,38 @@ export function DictationBlock({
   ]);
 
   useEffect(() => {
-    if (!currentCard || isSubmitted || isFinished || wrongTimerActive) return;
+    if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
     if (isInitialMount.current) {
       isInitialMount.current = false;
       return;
     }
     if (speakMode === 'before') {
-      const timer = setTimeout(() => handleSpeak(currentCard.word, 1.0, currentCard.audioUrl), 300);
+      const timer = setTimeout(() => {
+        if (!checking.current) playWord(currentCard, wordEvent);
+      }, currentRound > 1 && currentIdx === 0 ? 550 : 300);
       return () => clearTimeout(timer);
     }
-  }, [currentIdx, currentCard, isSubmitted, isFinished, handleSpeak, wrongTimerActive, speakMode]);
+  }, [currentIdx, currentRound, currentCard, isSubmitted, isFinished, playWord, speakMode, wordEvent, showEndScreen]);
 
   useEffect(() => {
-    if (!currentCard || isSubmitted || isFinished || wrongTimerActive) return;
+    if (!currentCard || isSubmitted || isFinished || wrongTimerActive || showEndScreen) return;
+    if (window.matchMedia('(pointer: coarse)').matches) return;
     const timer = setTimeout(() => {
       inputRef.current?.focus({ preventScroll: true });
     }, 80);
     return () => clearTimeout(timer);
-  }, [currentIdx, isSubmitted, isFinished, wrongTimerActive, currentCard]);
+  }, [currentIdx, isSubmitted, isFinished, wrongTimerActive, currentCard, showEndScreen]);
 
   useEffect(() => {
-    if (!currentCard || isSubmitted || isFinished || speakMode !== 'before') return;
+    if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Control') {
-        handleSpeak(currentCard.word, 1.0, currentCard.audioUrl);
+      if (e.key === 'Control' && !e.repeat && !checking.current) {
+        playWord(currentCard, wordEvent);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentCard, isSubmitted, isFinished, handleSpeak, speakMode]);
-
-  useEffect(() => {
-    return () => {
-      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
-      audioManager.stop();
-    };
-  }, []);
+  }, [currentCard, isSubmitted, isFinished, playWord, wordEvent, showEndScreen]);
 
   const handleFinishAndProceed = () => {
     if (hasSubmittedRef.current) return;
@@ -374,71 +420,40 @@ export function DictationBlock({
 
     const finalAnswers: Record<string, string> = {};
     vocabCards.forEach((c) => {
-      finalAnswers[c.word] = c.word;
+      finalAnswers[answerKey(c)] = c.word;
     });
 
-    onFinishDictation?.(calculatedScore, finalAnswers, attempts);
+    const history = Object.fromEntries(Object.entries(attemptHistory.current).map(([key, values]) => [key, [...values]]));
+    const firstAnswers = Object.fromEntries(Object.entries(history).map(([key, values]) => [key, values[0]]));
+    onFinishDictation?.(calculatedScore, finalAnswers, attempts, firstAnswers, history);
   };
-
-  useEffect(() => {
-    if (!isFinished || isSubmitted || hasSubmittedRef.current) return;
-    setCountdown(5);
-    const interval = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          handleFinishAndProceed();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, isSubmitted]);
 
   const handleSkipWrongDiff = () => {
+    if (!currentCard || !checking.current) return;
     if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
-    setShowWrongFeedback(false);
+    if (correctionTimer.current) clearTimeout(correctionTimer.current);
+    checking.current = false;
     setWrongTimerActive(false);
     setInlineDiff(null);
-    if (currentCard) {
-      onAnswerChange(currentCard.word, '');
-    }
-    setTimeout(() => {
-      if (inputRef.current) {
-        inputRef.current.focus({ preventScroll: true });
-        if (cardRef.current) scrollCardIntoView();
-      }
-    }, 50);
-  };
-
-  const handleGoToNext = () => {
-    setShowHint(false);
-    if (currentIdx < roundWords.length - 1) {
-      const nextWord = roundWords[currentIdx + 1]?.word;
-      if (nextWord) {
-        onAnswerChange(nextWord, '');
-      }
-      setCurrentIdx((prev) => prev + 1);
-    }
+    setSceneEvent(undefined);
+    onAnswerChange(currentKey, '');
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   const startNextRound = () => {
-    const nextRoundWords = roundWords.filter((w) => !roundCorrectWords[w.word]);
+    const nextRoundWords = roundWords.filter((w) => !roundCorrectWords[answerKey(w)]);
 
     nextRoundWords.forEach((w) => {
-      onAnswerChange(w.word, '');
+      onAnswerChange(answerKey(w), '');
     });
 
     setRoundWords(nextRoundWords);
     setCurrentIdx(0);
     setCurrentRound((prev) => prev + 1);
+    setSceneEvent({ phase: 'review', wordEvent: [currentRound + 1, nextRoundWords[0]?.id, 0].join(':') });
     setRoundCorrectWords({});
     setIsWordWrongInCurrentRound({});
-    setFeedback({});
     setShowEndScreen(false);
-    setShowWrongFeedback(false);
     setWrongTimerActive(false);
     setInlineDiff(null);
     setHasCorrectedLocally({});
@@ -447,8 +462,8 @@ export function DictationBlock({
   useEffect(() => {
     if (isSubmitted) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        if (wrongTimerActive || inlineDiff) {
+      if (e.key === 'Enter' && !e.isComposing && !e.defaultPrevented && !(e.target instanceof HTMLButtonElement)) {
+        if (wrongTimerActive) {
           e.preventDefault();
           handleSkipWrongDiff();
           return;
@@ -468,7 +483,7 @@ export function DictationBlock({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wrongTimerActive, inlineDiff, showEndScreen, wrongCountInRound, isFinished, currentCard, currentIdx, roundWords.length, isSubmitted]);
+  }, [wrongTimerActive, showEndScreen, wrongCountInRound, isFinished, currentCard, currentIdx, roundWords.length, isSubmitted]);
 
   const renderTieredHint = (word: string, currentStudentAns: string, attemptCount: number) => {
     if (!word) return null;
@@ -540,102 +555,54 @@ export function DictationBlock({
   };
 
   const handleCheckSpelling = () => {
-    if (!currentCard || wrongTimerActive) return;
-
+    if (!currentCard || checking.current || hasCorrectedLocally[currentKey]) return;
     const word = currentCard.word;
-    const studentAnswer = (answers[word] || '').trim();
-    const isCorrect = studentAnswer.toLowerCase() === word.toLowerCase();
+    const studentAnswer = (answers[currentKey] || '').trim();
+    if (!studentAnswer) return;
 
-    setAttempts((prev) => ({
-      ...prev,
-      [word]: (prev[word] || 0) + 1,
-    }));
+    checking.current = true;
+    const history = attemptHistory.current[currentKey] ??= [];
+    history.push(studentAnswer);
+    setAttempts((previous) => ({ ...previous, [currentKey]: history.length }));
 
-    const hasBeenWrongInThisRound = isWordWrongInCurrentRound[word];
-
-    if (isCorrect) {
-      if (!hasBeenWrongInThisRound) {
-        setRoundCorrectWords((prev) => ({ ...prev, [word]: true }));
-      } else {
-        setRoundCorrectWords((prev) => ({ ...prev, [word]: false }));
-      }
-
-      const newStreak = streakCount + 1;
-      setStreakCount(newStreak);
-      if (newStreak > highestStreak) setHighestStreak(newStreak);
-
-      const xpText =
-        newStreak >= 20
-          ? `+100 XP · Chuỗi ${newStreak}`
-          : newStreak >= 10
-            ? `+50 XP · Chuỗi ${newStreak}`
-            : newStreak >= 5
-              ? `+25 XP · Chuỗi ${newStreak}`
-              : `+10 XP`;
-
-      const xpId = Date.now();
-      setFloatingXpList((prev) => [...prev, { id: xpId, text: xpText }]);
-      setTimeout(() => {
-        setFloatingXpList((prev) => prev.filter((x) => x.id !== xpId));
-      }, 1200);
-
-      if (newStreak >= 2) audioManager.playCombo();
-      else audioManager.playSuccess();
-
-      setHasCorrectedLocally((prev) => ({ ...prev, [word]: true }));
-      setFeedback((prev) => ({
-        ...prev,
-        [word]: { isCorrect: true, show: true },
-      }));
-
-      const correctTokens = word.split('').map((char) => ({ studentChar: char, targetChar: char, isMatch: true }));
-      setInlineDiff({ phase: 'yellow-correction', tokens: correctTokens });
-
-      handleSpeak(word, 1.0, currentCard.audioUrl);
-
-      const speakDuration = Math.max(1200, word.length * 170);
-
-      setTimeout(() => {
-        setInlineDiff(null);
-        onAnswerChange(word, '');
-        if (currentIdx === roundWords.length - 1) {
-          setShowEndScreen(true);
-        } else {
-          handleGoToNext();
-        }
-      }, speakDuration);
+    if (studentAnswer.toLowerCase() === word.toLowerCase()) {
+      setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
+      setStreakCount(streakCount + 1);
+      setHasCorrectedLocally((previous) => ({ ...previous, [currentKey]: true }));
+      completedWords.current.add(word.trim().toLowerCase());
+      setSceneEvent({ wordEvent, phase: history.length === 1 ? 'first-correct' : 'corrected' });
+      const startedAt = performance.now();
+      playWord(currentCard, wordEvent, () => {
+        if (streakCount >= 1) audioManager.playCombo();
+        else audioManager.playSuccess();
+        advanceTimer.current = setTimeout(() => {
+          checking.current = false;
+          setShowHint(false);
+          const unfinished = (card: VocabCard) => !Object.hasOwn(hasCorrectedLocally, answerKey(card));
+          const next = roundWords.findIndex((card, idx) => idx > currentIdx && unfinished(card));
+          const earlier = next === -1 ? roundWords.findIndex((card, idx) => idx < currentIdx && unfinished(card)) : -1;
+          if (next !== -1 || earlier !== -1) {
+            setCurrentIdx(next !== -1 ? next : earlier);
+          } else {
+            setKeyboardOpen(false);
+            setShowEndScreen(true);
+          }
+        }, Math.max(300, 850 - (performance.now() - startedAt)));
+      });
     } else {
       setStreakCount(0);
-      audioManager.playError();
-      setShake(true);
-      setTimeout(() => setShake(false), 300);
-
-      const currentAttempts = attempts[word] || 0;
-      const maxLen = Math.max(studentAnswer.length, word.length);
-      const tokens: { studentChar: string; targetChar: string; isMatch: boolean }[] = [];
-
-      for (let i = 0; i < maxLen; i++) {
-        const sChar = studentAnswer[i] || '';
-        const tChar = word[i] || '';
-        const isMatch = sChar.length > 0 && tChar.length > 0 && sChar.toLowerCase() === tChar.toLowerCase();
-        tokens.push({ studentChar: sChar, targetChar: tChar, isMatch });
-      }
-
-      setInlineDiff({ phase: 'red-strikethrough', tokens });
-      setIsWordWrongInCurrentRound((prev) => ({ ...prev, [word]: true }));
-      setIsWordWrongFirstTime((prev) => ({ ...prev, [word]: true }));
-      setRoundCorrectWords((prev) => ({ ...prev, [word]: false }));
+      if (listening !== wordEvent) audioManager.playError();
+      setSceneEvent({ wordEvent, phase: 'wrong' });
+      setInlineDiff({ phase: 'red-strikethrough', tokens: spellingDiff(studentAnswer, word) });
+      setIsWordWrongInCurrentRound((previous) => ({ ...previous, [currentKey]: true }));
+      setIsWordWrongFirstTime((previous) => ({ ...previous, [currentKey]: true }));
+      setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: false }));
       setWrongTimerActive(true);
 
-      setTimeout(() => {
-        setInlineDiff((prev) => (prev ? { ...prev, phase: 'yellow-correction' } : null));
-      }, 600);
-
-      const delayDuration = currentAttempts <= 1 ? 2500 : 3500;
-      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
-      wrongTimerRef.current = setTimeout(() => {
-        handleSkipWrongDiff();
-      }, delayDuration);
+      correctionTimer.current = setTimeout(() => {
+        setInlineDiff((previous) => previous ? { ...previous, phase: 'yellow-correction' } : null);
+      }, 550);
+      wrongTimerRef.current = setTimeout(handleSkipWrongDiff, history.length <= 2 ? 2500 : 3500);
     }
   };
 
@@ -644,7 +611,7 @@ export function DictationBlock({
       const N = vocabCards.length;
       let totalAttempts = 0;
       vocabCards.forEach((c) => {
-        totalAttempts += attempts[c.word] || 1;
+        totalAttempts += attempts[answerKey(c)] || 1;
       });
       if (totalAttempts < N) totalAttempts = N;
 
@@ -652,7 +619,7 @@ export function DictationBlock({
       setCalculatedScore(nextScore);
       setIsFinished(true);
     }
-  }, [isSubmitted, showEndScreen, wrongCountInRound, isFinished, vocabCards, attempts]);
+  }, [isSubmitted, showEndScreen, wrongCountInRound, isFinished, vocabCards, attempts, answerKey]);
 
   // Review mode (submitted)
   if (isSubmitted) {
@@ -685,8 +652,8 @@ export function DictationBlock({
 
         <div className="grid gap-3">
           {vocabCards.map((card) => {
-            const studentAns = (answers[card.word] || '').trim();
-            const totalAttempts = attemptsRecord?.[card.word] || 1;
+            const studentAns = (answers[answerKey(card)] || '').trim();
+            const totalAttempts = attemptsRecord?.[answerKey(card)] || 1;
             const hasSpelledCorrectly = studentAns.toLowerCase() === card.word.toLowerCase();
             const isFirstTimeCorrect = hasSpelledCorrectly && totalAttempts <= 1;
             const wrongCount = Math.max(0, totalAttempts - 1);
@@ -755,8 +722,9 @@ export function DictationBlock({
     const N = vocabCards.length;
     let totalAttempts = 0;
     vocabCards.forEach((c) => {
-      totalAttempts += attempts[c.word] || 1;
+      totalAttempts += attempts[answerKey(c)] || 1;
     });
+    const reviewCards = vocabCards.filter((card) => (attempts[answerKey(card)] || 0) > 1);
     return (
       <Card padding="lg" className="border-success/40 bg-success/5 text-center max-w-xl mx-auto space-y-5">
         <div className="w-14 h-14 bg-success/15 text-success rounded-full flex items-center justify-center mx-auto border border-success/30">
@@ -765,7 +733,7 @@ export function DictationBlock({
         <div className="space-y-1">
           <h3 className="text-xl font-bold text-foreground">Hoàn thành phần nghe chép</h3>
           <p className="text-sm text-secondary-foreground">
-            Bạn đã gõ chính xác toàn bộ {N} từ vựng.
+            Đúng ngay {N - reviewCards.length}/{N} từ vựng.
           </p>
         </div>
 
@@ -780,12 +748,18 @@ export function DictationBlock({
           </div>
         </div>
 
+        {reviewCards.length > 0 && (
+          <div className="rounded-md border border-border bg-rail p-3 text-left text-sm">
+            <p className="font-semibold">Từ cần ôn lại</p>
+            <ul className="mt-1 space-y-1">
+              {reviewCards.map((card) => <li key={card.id}>{card.word} · {card.meaning}</li>)}
+            </ul>
+          </div>
+        )}
+        {renderGhostResults}
         <Button variant="success" size="lg" onClick={handleFinishAndProceed} className="w-full h-auto py-3 flex-col gap-0.5">
           <span className="flex items-center gap-2 font-semibold">
             Hoàn thành &amp; Lưu điểm <CheckCircle2 className="w-4 h-4" />
-          </span>
-          <span className="text-xs opacity-80 font-normal">
-            Nhấn Enter hoặc tự động nộp sau {countdown} giây
           </span>
         </Button>
       </Card>
@@ -809,7 +783,7 @@ export function DictationBlock({
         <div className="bg-rail p-3.5 rounded-md border border-border text-left text-xs max-h-48 overflow-y-auto space-y-1.5">
           <span className="text-muted-foreground font-semibold block mb-1">Danh sách từ cần ôn lại</span>
           {roundWords
-            .filter((w) => !roundCorrectWords[w.word])
+            .filter((w) => !roundCorrectWords[answerKey(w)])
             .map((w) => (
               <div key={w.id} className="flex justify-between items-center py-1 border-b border-border last:border-0">
                 <span className="font-semibold text-foreground">{w.word}</span>
@@ -826,7 +800,12 @@ export function DictationBlock({
     );
   }
 
-  const currentFeedback = feedback[currentCard.word];
+  const activeResult = sceneEvent?.wordEvent === wordEvent ? sceneEvent.phase : undefined;
+  const isPlaying = listening === wordEvent;
+  const phase = activeResult === 'first-correct' || activeResult === 'corrected' || activeResult === 'wrong'
+    ? activeResult
+    : isPlaying ? 'listening' : activeResult ?? 'idle';
+  const correctFeedback = phase === 'first-correct' || phase === 'corrected' || !!hasCorrectedLocally[currentKey];
   const stage = getCalculatedStage(currentCard.createdAt);
   const stageVariantMap: Record<number, 'success' | 'accent' | 'warning' | 'neutral'> = {
     1: 'neutral',
@@ -876,27 +855,21 @@ export function DictationBlock({
   const uniqueFailedPeers = Array.from(new Set(failedPeers));
 
   return (
-    <div className={`space-y-5 max-w-4xl mx-auto w-full ${shake ? 'animate-shake' : ''}`}>
+    <div className="mx-auto w-full max-w-4xl space-y-3">
+      <VocabularyScene
+        eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
+        phase={phase}
+        completed={completedWords.current.size}
+        total={totalWords}
+        keyboardOpen={keyboardOpen}
+      >
+        {renderGhostTrack?.(completedWords.current.size, totalWords)}
+      </VocabularyScene>
       {/* Exercise Workspace Card */}
       <div
-        ref={cardRef}
-        className={`rounded-lg bg-surface border p-4 sm:p-6 md:p-8 flex flex-col justify-between items-center text-center space-y-5 relative ${shake
-          ? 'border-destructive/50'
-          : currentFeedback?.isCorrect
-            ? 'border-success/40'
-            : 'border-border'
-          }`}
+        className="relative flex flex-col items-center gap-3 rounded-lg border border-border bg-surface p-3 text-center sm:p-5"
       >
-        {floatingXpList.map((item) => (
-          <div
-            key={item.id}
-            className="absolute top-3 right-4 z-30 px-2.5 py-1 bg-warning text-warning-foreground font-mono font-bold text-xs rounded-sm border border-warning"
-          >
-            {item.text}
-          </div>
-        ))}
-
-        {/* Header Badges: SRS Stage, Streak Combo, Timer & Hint Button */}
+        {/* Header badges and hint button */}
         <div className="flex items-center justify-between w-full gap-2 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant={stageVariantMap[stage] || 'neutral'}>
@@ -912,8 +885,6 @@ export function DictationBlock({
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
-            {!isSubmitted && <ExerciseTimer isRunning={!isSubmitted && !isFinished} />}
-
             {!isSubmitted && (
               <Button
                 variant={showHint ? 'secondary' : 'outline'}
@@ -928,28 +899,98 @@ export function DictationBlock({
         </div>
 
         {/* Middle Section */}
-        <div className="w-full max-w-2xl flex flex-row sm:flex-col items-center justify-between sm:justify-center gap-4">
-          <button
-            type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              if (!wrongTimerActive) {
-                handleSpeak(currentCard.word, 1.0, currentCard.audioUrl);
-              }
-            }}
-            onTouchStart={(e) => {
-              e.preventDefault();
-              if (!wrongTimerActive) {
-                handleSpeak(currentCard.word, 1.0, currentCard.audioUrl);
-              }
-            }}
-            onClick={(e) => e.preventDefault()}
-            disabled={wrongTimerActive}
-            aria-label="Phát âm từ vựng"
-            className={`shrink-0 w-14 h-14 sm:w-20 sm:h-20 rounded-full flex items-center justify-center transition-colors border cursor-pointer disabled:opacity-45 ${streakTier.speaker}`}
-          >
-            <Volume2 className="h-6 w-6 sm:h-9 sm:w-9" />
-          </button>
+        <div className="flex w-full max-w-2xl flex-col items-stretch gap-4">
+          <div ref={controlsRef} className="space-y-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-3 text-[color:var(--tower-text)] sm:justify-start">
+              <button
+                type="button"
+                onPointerDown={(event) => {
+                  if (document.activeElement === inputRef.current) event.preventDefault();
+                }}
+                onClick={() => {
+                  if (!checking.current) playWord(currentCard, wordEvent);
+                }}
+                disabled={wrongTimerActive || correctFeedback}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors disabled:opacity-45 ${streakTier.speaker}`}
+              >
+                <Volume2 className="h-5 w-5" />
+                <span aria-live="polite">{isPlaying ? 'Đang phát' : 'Nghe lại'}</span>
+              </button>
+              <div className="hidden sm:block"><TowerAudioMeter active={isPlaying} /></div>
+            </div>
+
+            <div className="w-full max-w-2xl space-y-2.5">
+              <form className="flex flex-wrap gap-2" onSubmit={(event) => {
+                event.preventDefault();
+                if (wrongTimerActive) handleSkipWrongDiff();
+                else handleCheckSpelling();
+              }}>
+                <Input
+                  ref={inputRef}
+                  className="h-11 min-w-0 flex-1 text-base font-semibold"
+                  value={answers[currentKey] || ''}
+                  onChange={(event) => {
+                    if (correctFeedback) return;
+                    if (wrongTimerActive) handleSkipWrongDiff();
+                    setSceneEvent({ wordEvent, phase: 'typing' });
+                    onAnswerChange(currentKey, event.target.value);
+                  }}
+                  onBlur={() => setKeyboardOpen(false)}
+                  maxLength={Math.max(300, currentCard.word.length)}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  placeholder="Gõ từ hoặc cụm từ"
+                  aria-label="Nhập từ vựng tiếng Anh"
+                />
+                <Button
+                  type="submit"
+                  className="min-h-11"
+                  onPointerDown={(event) => {
+                    if (document.activeElement === inputRef.current) event.preventDefault();
+                  }}
+                  disabled={correctFeedback || (!wrongTimerActive && !(answers[currentKey] || '').trim())}
+                >
+                  {wrongTimerActive ? 'Gõ lại ngay' : 'Kiểm tra'}
+                </Button>
+              </form>
+
+              <div aria-live="polite" aria-atomic="true" className="min-h-5 text-sm font-semibold">
+                {correctFeedback && <p className="text-success">{phase === 'first-correct' ? 'Đúng ngay lần đầu' : 'Đã sửa đúng'}</p>}
+                {wrongTimerActive && <p className="text-destructive">Chưa chính xác. So sánh chính tả rồi thử lại.</p>}
+                {phase === 'review' && <p>Vòng ôn lại · {roundWords.length} từ</p>}
+              </div>
+
+              {inlineDiff && (
+                <div className={`flex flex-wrap justify-center gap-x-0.5 rounded-md border border-border bg-rail p-2 font-mono font-bold [white-space:pre-wrap] ${keyboardOpen ? 'max-h-20 overflow-y-auto' : ''}`}>
+                  {inlineDiff.tokens.map((token, idx) => {
+                    if (token.isMatch) return <span className="text-success" key={idx}>{token.targetChar}</span>;
+                    if (inlineDiff.phase === 'red-strikethrough') {
+                      return (
+                        <span key={idx} className="rounded-sm bg-destructive/15 px-1 text-destructive line-through"
+                          aria-label={token.studentChar ? undefined : 'Thiếu ký tự'}>
+                          {token.studentChar || '_'}
+                        </span>
+                      );
+                    }
+                    return (
+                      <span key={idx} className="rounded-sm bg-warning/15 px-1 text-warning underline underline-offset-4"
+                        aria-label={token.targetChar ? undefined : 'Ký tự thừa'}>
+                        {token.targetChar || '−'}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              {wrongTimerActive && (showHint || (attempts[currentKey] || 0) >= 3) && (
+                <div className="rounded-md border border-warning/30 bg-warning/10 p-2 text-sm">
+                  {renderTieredHint(currentCard.word, answers[currentKey] || '', attempts[currentKey] || 1)}
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="flex-1 w-full space-y-2.5 text-left sm:text-center">
             {showHint && !isSubmitted && (
@@ -1007,170 +1048,6 @@ export function DictationBlock({
           </div>
         </div>
 
-        {/* Input & Inline Diff */}
-        <div className="w-full max-w-xl space-y-3">
-          <form
-            className="w-full"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (wrongTimerActive || inlineDiff) {
-                handleSkipWrongDiff();
-                return;
-              }
-              const fb = feedback[currentCard.word];
-              if (fb?.show && !fb.isCorrect) {
-                setFeedback((prev) => ({
-                  ...prev,
-                  [currentCard.word]: { isCorrect: false, show: false },
-                }));
-                onAnswerChange(currentCard.word, '');
-              } else {
-                handleCheckSpelling();
-              }
-            }}
-          >
-            <div className="relative w-full">
-              <Input
-                ref={inputRef}
-                type="text"
-                value={answers[currentCard.word] || ''}
-                onFocus={scrollCardIntoView}
-                onChange={(e) => {
-                  if (inlineDiff) {
-                    if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
-                    setInlineDiff(null);
-                    setWrongTimerActive(false);
-                    onAnswerChange(currentCard.word, e.target.value);
-                  } else {
-                    onAnswerChange(currentCard.word, e.target.value);
-                    if (feedback[currentCard.word]) {
-                      setFeedback((prev) => ({
-                        ...prev,
-                        [currentCard.word]: { ...prev[currentCard.word], show: false },
-                      }));
-                    }
-                  }
-                }}
-                disabled={isSubmitted}
-                enterKeyHint="done"
-                placeholder="Nghe và gõ từ vựng (Enter để nộp)..."
-                aria-label="Nhập từ vựng tiếng Anh"
-                className={`text-center font-semibold tracking-wide text-base sm:text-lg h-12 sm:h-14 scroll-m-24 ${currentFeedback?.isCorrect
-                  ? 'border-success text-success'
-                  : (answers[currentCard.word] || '').length > 0
-                    ? streakTier.ringActive
-                    : ''
-                  }`}
-              />
-
-              {inlineDiff && (
-                <div
-                  onClick={handleSkipWrongDiff}
-                  className={`absolute inset-0 z-20 w-full text-center font-mono font-bold tracking-wider text-base sm:text-lg h-12 sm:h-14 flex items-center justify-center rounded-md px-4 select-none gap-0.5 cursor-pointer border ${inlineDiff.tokens.every((t) => t.isMatch)
-                    ? 'bg-surface border-success text-success'
-                    : 'bg-surface border-border-strong'
-                    }`}
-                >
-                  {inlineDiff.tokens.map((token, idx) => {
-                    if (token.isMatch) {
-                      return (
-                        <span key={idx} className="text-success font-bold">
-                          {token.targetChar}
-                        </span>
-                      );
-                    }
-                    if (inlineDiff.phase === 'red-strikethrough') {
-                      return (
-                        <span
-                          key={idx}
-                          className="text-destructive line-through bg-destructive/15 px-1 rounded-sm"
-                        >
-                          {token.studentChar || '_'}
-                        </span>
-                      );
-                    }
-                    return (
-                      <span
-                        key={idx}
-                        className="text-warning underline decoration-warning underline-offset-4 bg-warning/15 px-1 rounded-sm"
-                      >
-                        {token.targetChar}
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </form>
-
-          {!isSubmitted && !isRequirementWorkflow && currentFeedback?.show && !currentFeedback.isCorrect && (
-            <div className="p-3 rounded-md border flex items-center justify-center gap-2 text-sm font-medium bg-destructive/10 border-destructive/30 text-destructive">
-              <XCircle className="h-4 w-4 shrink-0" />
-              <span>Gợi ý:</span>
-              {renderTieredHint(currentCard.word, answers[currentCard.word] || '', attempts[currentCard.word] || 1)}
-            </div>
-          )}
-
-          {!isSubmitted && isRequirementWorkflow && showWrongFeedback && (
-            <div className="p-3.5 rounded-md border bg-destructive/10 border-destructive/30 text-destructive text-sm font-medium flex flex-col items-center gap-2">
-              <div className="flex items-center gap-2">
-                <XCircle className="h-4 w-4 shrink-0" />
-                <span>Chưa chính xác. Gợi ý đáp án:</span>
-              </div>
-              <div>
-                {renderTieredHint(currentCard.word, answers[currentCard.word] || '', attempts[currentCard.word] || 1)}
-              </div>
-            </div>
-          )}
-
-          {!isSubmitted && isRequirementWorkflow && !showWrongFeedback && currentFeedback?.show && !currentFeedback.isCorrect && (
-            <div className="p-3.5 rounded-md border bg-destructive/10 border-destructive/30 text-destructive text-sm font-medium flex flex-col items-center gap-1.5">
-              <div className="flex items-center gap-2">
-                <XCircle className="h-4 w-4 shrink-0" />
-                <span>Vẫn chưa chính xác. Gợi ý:</span>
-              </div>
-              <div>
-                {renderTieredHint(currentCard.word, answers[currentCard.word] || '', attempts[currentCard.word] || 1)}
-              </div>
-            </div>
-          )}
-
-          {isSubmitted && (
-            <div className="w-full space-y-3 pt-3 border-t border-border text-xs">
-              <div className="flex flex-wrap gap-2 justify-center">
-                <Badge variant={Math.max(0, (attemptsRecord?.[currentCard.word] || 1) - 1) === 0 ? 'success' : 'danger'}>
-                  {Math.max(0, (attemptsRecord?.[currentCard.word] || 1) - 1) === 0
-                    ? 'Đúng ngay lần đầu'
-                    : `Sai ${Math.max(0, (attemptsRecord?.[currentCard.word] || 1) - 1)} lần`}
-                </Badge>
-                <Badge variant="accent">Đáp án: {currentCard.word}</Badge>
-              </div>
-              <div className="bg-rail rounded-md p-3 border border-border space-y-1.5 text-left max-w-md mx-auto text-secondary-foreground">
-                {currentCard.synonyms && currentCard.synonyms.length > 0 && (
-                  <div className="flex items-start gap-1.5">
-                    <Link2 className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
-                    <span>
-                      <strong className="text-foreground">Đồng nghĩa:</strong>{' '}
-                      {Array.isArray(currentCard.synonyms) ? currentCard.synonyms.join(', ') : currentCard.synonyms}
-                    </span>
-                  </div>
-                )}
-                <div className="flex items-start gap-1.5">
-                  <Lightbulb className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-foreground">Nghĩa:</strong> {currentCard.meaning}
-                  </span>
-                </div>
-                {currentCard.example && (
-                  <div className="flex items-start gap-1.5">
-                    <BookOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" />
-                    <span className="italic">&quot;{currentCard.example}&quot;</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
       </div>
 
       {!isSubmitted && (
@@ -1184,40 +1061,6 @@ export function DictationBlock({
         </div>
       )}
 
-      {(!isRequirementWorkflow || isSubmitted) && (
-        <div className="flex justify-between items-center gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setCurrentIdx((prev) => Math.max(0, prev - 1));
-              setFeedback({});
-            }}
-            disabled={currentIdx === 0}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Từ trước
-          </Button>
-          <Button
-            onClick={() => {
-              if (!currentCard) return;
-              if (!feedback[currentCard.word]?.show && !hasCorrectedLocally[currentCard.word]) {
-                handleCheckSpelling();
-                return;
-              }
-              if (currentIdx === roundWords.length - 1) {
-                setShowEndScreen(true);
-              } else {
-                setCurrentIdx((prev) => Math.min(roundWords.length - 1, prev + 1));
-                setFeedback({});
-              }
-            }}
-            disabled={currentIdx === roundWords.length - 1 && feedback[currentCard?.word]?.show && currentFeedback?.isCorrect}
-          >
-            {currentIdx === roundWords.length - 1 && feedback[currentCard?.word]?.show ? 'Hoàn thành' : 'Từ tiếp theo'}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

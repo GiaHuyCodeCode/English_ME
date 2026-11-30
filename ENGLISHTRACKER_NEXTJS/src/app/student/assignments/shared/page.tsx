@@ -35,16 +35,16 @@ function SharedAssignmentHandler() {
   if (error) {
     return (
       <div className="flex items-center justify-center min-h-[60dvh] p-4">
-        <Card padding="lg" className="max-w-md w-full text-center space-y-4">
+        <Card padding="lg" className="tower-paper max-w-md w-full text-center space-y-4">
           <div className="h-10 w-10 mx-auto rounded-md bg-destructive/12 border border-destructive/30 text-destructive flex items-center justify-center">
             <AlertCircle className="w-5 h-5" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-lg font-semibold text-foreground">Không mở được bài tập</h1>
+            <h1 className="tower-heading text-lg text-foreground">Không mở được bài tập</h1>
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
           <Button onClick={() => router.push('/')} className="w-full">
-            Quay lại Bản đồ 2D
+            Quay lại bản đồ Tháp
           </Button>
         </Card>
       </div>
@@ -53,8 +53,8 @@ function SharedAssignmentHandler() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60dvh] gap-3 text-center">
-      <Loader2 className="w-6 h-6 text-primary animate-spin" />
-      <p className="text-sm font-medium text-foreground">Đang nạp bài tập...</p>
+      <Loader2 className="w-6 h-6 text-[var(--tower-gold)] animate-spin" />
+      <p className="text-sm font-medium text-[var(--tower-text)]">Đang nạp bài tập...</p>
     </div>
   );
 }

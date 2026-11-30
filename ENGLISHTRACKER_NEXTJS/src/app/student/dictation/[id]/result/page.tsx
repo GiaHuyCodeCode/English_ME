@@ -94,7 +94,7 @@ export default function DictationResultPage() {
 
   if (!submission || !assignment) {
     return (
-      <div className="max-w-4xl mx-auto space-y-4 py-8">
+      <div className="tower-paper tower-workbench max-w-4xl mx-auto space-y-4">
         <Skeleton className="h-10 w-1/2" />
         <Skeleton className="h-44 w-full" />
       </div>
@@ -106,21 +106,21 @@ export default function DictationResultPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <header className="flex items-center justify-between gap-3 pb-4 border-b border-border">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="tower-room-header flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
           <Button
             variant="outline"
             size="icon"
             onClick={() => router.push('/')}
-            aria-label="Quay lại bản đồ 2D"
+            className="tower-back shrink-0"
+            aria-label="Về bản đồ"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground truncate">
-              Kết quả Dictation · {assignment.title}
-            </h1>
-            <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+            <p className="tower-kicker mb-1">Kết quả nghe chép</p>
+            <h1 className="tower-heading">{assignment.title}</h1>
+            <p className="tower-info text-sm mt-1 tabular-nums">
               {submission.studentName} · {results.length} câu ·{' '}
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3 w-3" /> {formatDurationCompact(submission.durationMs)}
@@ -132,6 +132,7 @@ export default function DictationResultPage() {
         <Button
           variant="secondary"
           size="sm"
+          className="tower-cta"
           onClick={() => router.push(`/student/dictation/${assignmentId}`)}
         >
           <RotateCcw className="h-3.5 w-3.5" />
@@ -139,7 +140,8 @@ export default function DictationResultPage() {
         </Button>
       </header>
 
-      {/* Score Summary */}
+      {/* Score Summary & Feedback */}
+      <div className="tower-paper tower-workbench space-y-6">
       <Card padding="lg" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Điểm tổng kết</p>
@@ -274,6 +276,7 @@ export default function DictationResultPage() {
           </Button>
         </a>
       )}
+      </div>
     </div>
   );
 }

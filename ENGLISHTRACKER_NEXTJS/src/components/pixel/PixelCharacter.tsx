@@ -1,0 +1,60 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { drawChibiSprite, SpriteDirection } from '@/lib/pixel-sprites';
+import { cn } from '@/lib/utils';
+
+interface PixelCharacterProps {
+  studentName?: string | null;
+  direction?: SpriteDirection;
+  step?: number;
+  typing?: boolean;
+  holdingItem?: boolean;
+  scale?: number;
+  className?: string;
+  label?: string;
+}
+
+export function PixelCharacter({
+  studentName,
+  direction = 'down',
+  step = 0,
+  typing = false,
+  holdingItem = false,
+  scale = 2,
+  className,
+  label,
+}: PixelCharacterProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 20, 28);
+    drawChibiSprite(ctx, 0, 0, {
+      studentName,
+      direction,
+      step,
+      typing,
+      holdingItem,
+    });
+  }, [studentName, direction, step, typing, holdingItem]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={20}
+      height={28}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      style={{
+        width: `${20 * scale}px`,
+        height: `${28 * scale}px`,
+        imageRendering: 'pixelated',
+      }}
+      className={cn('block shrink-0 select-none', className)}
+    />
+  );
+}

@@ -43,7 +43,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
 
   if (isFullBleedPage) {
     return (
-      <div data-portal="student" className="flex-1 min-h-[100dvh] w-full bg-background text-foreground">
+      <div data-portal="student" className="tower-learning flex-1 min-h-[100dvh] w-full">
         <main id="main-content" className="w-full min-h-[100dvh]">
           {children}
         </main>
@@ -52,10 +52,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div
-      data-portal="student"
-      className="flex-1 min-h-[100dvh] w-full bg-gradient-to-b from-[#0ea5e9] via-[#7dd3fc] to-[#ecfdf5] text-foreground"
-    >
+    <div data-portal="student" className="tower-learning flex-1 min-h-[100dvh] w-full">
       <main id="main-content" className="w-full min-h-[100dvh] px-3.5 py-5 md:px-8 md:py-7 max-w-[1200px] mx-auto">
         {children}
       </main>

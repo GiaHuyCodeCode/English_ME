@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/input';
+import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
 
 let globalAudioCtx: AudioContext | null = null;
 function getGlobalAudioContext() {
@@ -500,6 +501,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip }: Props)
   const currentResult = results[currentSentence.id];
   const isCorrect = currentResult && currentResult.accuracy >= 80;
   const isClose = currentResult && currentResult.accuracy >= 50 && currentResult.accuracy < 80;
+  const practicedCount = Object.keys(results).length;
 
   return (
     <div className={`space-y-5 max-w-3xl mx-auto w-full ${shake ? 'animate-shake' : ''}`}>
@@ -514,9 +516,15 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip }: Props)
           <span>
             Câu {currentIdx + 1} / {sentences.length}
           </span>
-          <span className="text-success font-medium">{Object.keys(results).length} đã luyện</span>
+          <span className="text-success font-medium">{practicedCount} đã luyện</span>
         </div>
-        <Progress value={currentIdx} max={Math.max(1, sentences.length)} tone="success" />
+        <Progress
+          value={practicedCount}
+          max={sentences.length}
+          aria-valuenow={practicedCount}
+          aria-label="Tiến độ luyện nói"
+          tone="success"
+        />
       </div>
 
       <Card
@@ -530,40 +538,46 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip }: Props)
               : ''
           }`}
       >
-        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 self-end sm:self-center order-first sm:order-last">
-            <Select
-              value={speed}
-              onChange={(e) => setSpeed(Number(e.target.value))}
-              aria-label="Tốc độ đọc mẫu"
-              className="h-8 w-auto text-xs px-2.5"
-            >
-              <option value={0.75}>0.75x</option>
-              <option value={1.0}>1.0x</option>
-              <option value={1.25}>1.25x</option>
-              <option value={1.5}>1.5x</option>
-            </Select>
-            <Select
-              value={autoStopDuration}
-              onChange={(e) => setAutoStopDuration(Number(e.target.value))}
-              aria-label="Thời gian tự dừng"
-              className="h-8 w-auto text-xs px-2.5"
-            >
-              <option value={4}>Tự dừng: 4s</option>
-              <option value={6}>Tự dừng: 6s</option>
-              <option value={8}>Tự dừng: 8s</option>
-            </Select>
+        <div className="w-full space-y-3 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-4 text-[color:var(--tower-text)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-left">
+            <h2 className="text-base font-bold">Bàn thu giọng nói</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={speed}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+                aria-label="Tốc độ đọc mẫu"
+                className="min-h-11 w-auto px-2.5 text-sm"
+              >
+                <option value={0.75}>0.75x</option>
+                <option value={1.0}>1.0x</option>
+                <option value={1.25}>1.25x</option>
+                <option value={1.5}>1.5x</option>
+              </Select>
+              <Select
+                value={autoStopDuration}
+                onChange={(e) => setAutoStopDuration(Number(e.target.value))}
+                aria-label="Thời gian tự dừng"
+                className="min-h-11 w-auto px-2.5 text-sm"
+              >
+                <option value={4}>Tự dừng: 4s</option>
+                <option value={6}>Tự dừng: 6s</option>
+                <option value={8}>Tự dừng: 8s</option>
+              </Select>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleSpeak(currentSentence.text, currentSentence.audioUrl)}
-            disabled={isRecording || phase === 'recording'}
-            aria-label="Nghe câu mẫu"
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-success/15 border border-success/40 hover:bg-success hover:text-success-foreground text-success flex items-center justify-center transition-colors disabled:opacity-45 cursor-pointer sm:mx-auto"
-          >
-            <Volume2 className="h-7 w-7 sm:h-9 sm:w-9" />
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[var(--tower-line)] pt-3 sm:justify-start">
+            <button
+              type="button"
+              onClick={() => handleSpeak(currentSentence.text, currentSentence.audioUrl)}
+              disabled={isRecording || phase === 'recording'}
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#836442] bg-[#322b39] px-3 text-sm font-semibold text-[color:var(--tower-gold)] hover:border-[var(--tower-gold)] disabled:opacity-45"
+            >
+              <Volume2 className="h-5 w-5" />
+              Nghe câu mẫu
+            </button>
+            <TowerAudioMeter />
+          </div>
         </div>
 
         <div className="w-full space-y-3">
@@ -599,11 +613,11 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip }: Props)
           >
             {isRecording ? (
               <>
-                <div className="flex items-end gap-1" style={{ height: 22 }}>
+                <div aria-hidden="true" className="flex items-end gap-1" style={{ height: 22 }}>
                   {waveformBars.map((amplitude, i) => (
                     <div
                       key={i}
-                      className="w-1 bg-destructive rounded-full"
+                      className="w-1 bg-current"
                       style={{
                         height: `${Math.max(0.15, amplitude) * 100}%`,
                         transition: 'height 60ms linear',
@@ -628,6 +642,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip }: Props)
 
           {phase === 'result' && currentResult && (
             <div
+              role="status"
               className={`p-4 rounded-md border flex flex-col items-start gap-2.5 text-left ${isCorrect
                 ? 'bg-success/10 border-success/30'
                 : isClose

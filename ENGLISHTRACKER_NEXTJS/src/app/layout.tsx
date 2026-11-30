@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
+import "./tower-learning.css";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { DictionaryPopup } from "@/components/ui/DictionaryPopup";

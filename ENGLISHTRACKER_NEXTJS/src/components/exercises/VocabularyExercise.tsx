@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   VocabCard,
@@ -8,6 +8,7 @@ import {
   Submission,
   getVocabGamificationData,
   VocabGamificationStats,
+  getCurrentUser,
   safeLocalStorageGet,
 } from '@/lib/local-store';
 import {
@@ -30,7 +31,7 @@ import { DictationBlock } from './vocabulary-blocks/DictationBlock';
 import { TestBlock } from './vocabulary-blocks/TestBlock';
 import { MatchGameBlock } from './vocabulary-blocks/MatchGameBlock';
 import { ShadowingBlock } from './vocabulary-blocks/ShadowingBlock';
-import { GhostRunnerTrack } from './vocabulary-blocks/GhostRunnerTrack';
+import { GhostRaceResults, GhostRunnerTrack } from './vocabulary-blocks/GhostRunnerTrack';
 import { VocabLeaderboardModal } from './vocabulary-blocks/VocabLeaderboardModal';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { audioManager } from '@/lib/audio';
@@ -41,15 +42,24 @@ import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
+import { startVocabularySession, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
+
+export interface VocabularySubmissionSession {
+  id: string;
+  answers: VocabularySessionAnswer[];
+}
 
 interface Props {
   vocabCards: VocabCard[];
   onSubmit: (
     answers: { word: string; studentAnswer: string; isCorrect: boolean }[],
     score?: number,
-    dictationScore?: number
+    dictationScore?: number,
+    session?: VocabularySubmissionSession
   ) => void;
   assignmentId?: string;
+  reviewSession?: VocabularyReviewSession;
+  enableAssignedSession?: boolean;
   isSubmitting?: boolean;
   result?: VocabAnswerResult[];
   score?: number;
@@ -67,19 +77,23 @@ interface Props {
 
 export type ActiveMode = 'flashcard' | 'synonym' | 'dictation' | 'test' | 'game_match' | 'shadowing';
 
-const MODE_OPTIONS: { value: ActiveMode; label: string; icon: React.ReactNode }[] = [
-  { value: 'flashcard', label: 'Flashcard', icon: <Layers className="h-4 w-4" /> },
-  { value: 'synonym', label: 'Đồng nghĩa', icon: <BookOpen className="h-4 w-4" /> },
-  { value: 'test', label: 'Trắc nghiệm', icon: <FileText className="h-4 w-4" /> },
-  { value: 'dictation', label: 'Nghe chép', icon: <Headphones className="h-4 w-4" /> },
-  { value: 'game_match', label: 'Nối từ', icon: <LayoutGrid className="h-4 w-4" /> },
-  { value: 'shadowing', label: 'Shadowing', icon: <Mic className="h-4 w-4" /> },
+const normalizeWord = (word: string) => word.trim().toLowerCase();
+
+const MODE_OPTIONS: { value: ActiveMode; label: string; room: string; icon: React.ReactNode }[] = [
+  { value: 'flashcard', label: 'Flashcard', room: 'Kệ thẻ từ', icon: <Layers className="h-4 w-4" /> },
+  { value: 'synonym', label: 'Đồng nghĩa', room: 'Tra cứu đồng nghĩa', icon: <BookOpen className="h-4 w-4" /> },
+  { value: 'test', label: 'Trắc nghiệm', room: 'Bàn chọn từ', icon: <FileText className="h-4 w-4" /> },
+  { value: 'dictation', label: 'Nghe chép', room: 'Bàn nghe chép từ', icon: <Headphones className="h-4 w-4" /> },
+  { value: 'game_match', label: 'Nối từ', room: 'Bàn ghép từ và nghĩa', icon: <LayoutGrid className="h-4 w-4" /> },
+  { value: 'shadowing', label: 'Shadowing', room: 'Buồng vọng âm từ vựng', icon: <Mic className="h-4 w-4" /> },
 ];
 
 export function VocabularyExercise({
   vocabCards,
   onSubmit,
   assignmentId,
+  reviewSession,
+  enableAssignedSession = false,
   isSubmitting,
   result,
   score,
@@ -95,6 +109,7 @@ export function VocabularyExercise({
   onTabChange,
 }: Props) {
   const router = useRouter();
+  const exercisePanelId = useId();
   const [activeMode, setActiveMode] = useState<ActiveMode>(
     isRequirementWorkflow || isRepetitionWorkflow ? 'dictation' : initialMode
   );
@@ -123,10 +138,17 @@ export function VocabularyExercise({
   const [gamificationStats, setGamificationStats] = useState<VocabGamificationStats | null>(null);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
   const [elapsedTimeMs, setElapsedTimeMs] = useState(0);
+  const [assignedSession, setAssignedSession] = useState<VocabularyReviewSession | null>(null);
+  const assignedSessionLocked = useRef(false);
+  const session = reviewSession ?? assignedSession;
+  const useCardIds = Boolean(reviewSession) || enableAssignedSession;
+  const cardAnswerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
+  const freezeAssignedSession = () => { assignedSessionLocked.current = true; };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const name = safeLocalStorageGet('et_current_student') || 'Học viên';
+      const user = getCurrentUser();
+      const name = user?.role === 'student' ? user.displayName || user.username : safeLocalStorageGet('et_current_student') || 'Học viên';
       setCurrentStudentName(name);
       const stats = getVocabGamificationData(assignmentId, name, vocabCards?.length);
       setGamificationStats(stats);
@@ -136,12 +158,25 @@ export function VocabularyExercise({
   const isSubmitted = !!result;
 
   useEffect(() => {
-    if (isSubmitted) return;
-    const timer = setInterval(() => {
-      setElapsedTimeMs((prev) => prev + 1000);
-    }, 1000);
+    if (isSubmitted || !enableAssignedSession || !assignmentId || (activeMode !== 'dictation' && activeMode !== 'test')) return;
+    const request = new AbortController();
+    void startVocabularySession(activeMode, assignmentId, request.signal).then((next) => {
+      if (request.signal.aborted || assignedSessionLocked.current || !next.id) return;
+      const localWords = new Set(vocabCards.map((card) => normalizeWord(card.word)));
+      if (localWords.size === vocabCards.length && localWords.size === next.cards.length && next.cards.every((card) => localWords.has(normalizeWord(card.word)))) {
+        setAssignedSession(next);
+      }
+    }).catch(() => {});
+    return () => request.abort();
+  }, [activeMode, assignmentId, enableAssignedSession, isSubmitted, vocabCards]);
+
+  useEffect(() => {
+    if (isSubmitted || !session?.opponents.length) return;
+    const startedAt = Date.now();
+    setElapsedTimeMs(0);
+    const timer = setInterval(() => setElapsedTimeMs(Date.now() - startedAt), 1000);
     return () => clearInterval(timer);
-  }, [isSubmitted]);
+  }, [isSubmitted, session]);
 
   const [speakMode, setSpeakMode] = useState<'before' | 'after'>('before');
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
@@ -204,16 +239,16 @@ export function VocabularyExercise({
     }
 
     const shouldAutoSubmit =
-      isRequirementWorkflow || isRepetitionWorkflow
+      reviewSession || isRequirementWorkflow || isRepetitionWorkflow
         ? false
-        : activeMode !== 'flashcard' && isAllAnswered;
+        : activeMode !== 'flashcard' && activeMode !== 'dictation' && isAllAnswered;
 
     if (shouldAutoSubmit) {
       setAutoSubmitCountdown((prev) => (prev === null ? 10 : prev));
     } else {
       setAutoSubmitCountdown(null);
     }
-  }, [isSubmitted, isSubmitting, isRequirementWorkflow, isRepetitionWorkflow, activeMode, isAllAnswered]);
+  }, [isSubmitted, isSubmitting, reviewSession, isRequirementWorkflow, isRepetitionWorkflow, activeMode, isAllAnswered]);
 
   useEffect(() => {
     if (autoSubmitCountdown === null || autoSubmitCountdown <= 0) return;
@@ -223,12 +258,13 @@ export function VocabularyExercise({
     return () => clearTimeout(timer);
   }, [autoSubmitCountdown]);
 
-  const handleSpeak = useCallback((text: string, rate: number = 1.0, audioUrl?: string) => {
-    audioManager.speak(text, rate, audioUrl);
+  const handleSpeak = useCallback((text: string, rate: number = 1.0, audioUrl?: string, onEnd?: () => void) => {
+    audioManager.speak(text, rate, audioUrl, undefined, undefined, undefined, onEnd);
   }, []);
 
   const handleTextAnswerChange = (word: string, val: string) => {
     if (isSubmitted && (activeMode === 'dictation' || activeMode === 'test')) return;
+    freezeAssignedSession();
     setTextAnswers((prev) => ({ ...prev, [word]: val }));
   };
 
@@ -238,6 +274,7 @@ export function VocabularyExercise({
 
   const handleMcAnswerChange = (wordId: string, val: string) => {
     if (isSubmitted && (activeMode === 'dictation' || activeMode === 'test')) return;
+    freezeAssignedSession();
     setMcAnswers((prev) => ({ ...prev, [wordId]: val }));
   };
 
@@ -246,7 +283,7 @@ export function VocabularyExercise({
       if (dictationScore !== null) return dictationScore;
       let correct = 0;
       vocabCards.forEach((c) => {
-        if ((textAnswers[c.word] || '').trim().toLowerCase() === c.word.toLowerCase()) correct++;
+        if ((textAnswers[cardAnswerKey(c)] || '').trim().toLowerCase() === c.word.toLowerCase()) correct++;
       });
       return vocabCards.length > 0 ? Math.round((correct / vocabCards.length) * 100) : 0;
     }
@@ -271,7 +308,7 @@ export function VocabularyExercise({
 
     let correct = 0;
     vocabCards.forEach((c) => {
-      if ((textAnswers[c.word] || '').trim().toLowerCase() === c.word.toLowerCase()) correct++;
+      if ((textAnswers[cardAnswerKey(c)] || '').trim().toLowerCase() === c.word.toLowerCase()) correct++;
     });
     return Math.round((correct / vocabCards.length) * 100);
   }, [
@@ -284,13 +321,15 @@ export function VocabularyExercise({
     gameMatchedIds.length,
     textAnswers,
     shadowingResults,
+    cardAnswerKey,
   ]);
 
   const handleSubmitAll = useCallback(
     (
       overrideAnswers?: Record<string, string>,
       overrideScore?: number,
-      overrideAttempts?: Record<string, number>
+      overrideAttempts?: Record<string, number>,
+      attemptHistory?: Record<string, string[]>
     ) => {
       if (hasSubmittedRef.current || isSubmitting) return;
       hasSubmittedRef.current = true;
@@ -312,8 +351,8 @@ export function VocabularyExercise({
           studentAnswer = mcAnswers[c.id] || '';
           isCorrect = studentAnswer.toLowerCase() === c.word.toLowerCase();
         } else if (isRequirementWorkflow || isRepetitionWorkflow || activeMode === 'dictation') {
-          studentAnswer = (currentTextAnswers[c.word] || '').trim();
-          const attemptsCount = currentDictationAttempts[c.word] || 1;
+          studentAnswer = (currentTextAnswers[cardAnswerKey(c)] || '').trim();
+          const attemptsCount = currentDictationAttempts[cardAnswerKey(c)] || 1;
           isCorrect = attemptsCount <= 1;
         } else if (activeMode === 'game_match') {
           const isMatched = gameMatchedIds.includes(`w_${c.id}`);
@@ -330,7 +369,7 @@ export function VocabularyExercise({
           studentAnswer = sr?.recognized || '';
           isCorrect = (sr?.accuracy ?? 0) >= 80;
         } else {
-          studentAnswer = (currentTextAnswers[c.word] || '').trim();
+          studentAnswer = (currentTextAnswers[cardAnswerKey(c)] || '').trim();
           isCorrect = studentAnswer.toLowerCase() === c.word.toLowerCase();
         }
 
@@ -338,7 +377,7 @@ export function VocabularyExercise({
           word: c.word,
           studentAnswer: studentAnswer || c.word,
           isCorrect,
-          attempts: currentDictationAttempts[c.word] || 1,
+          attempts: currentDictationAttempts[cardAnswerKey(c)] || 1,
         };
       });
 
@@ -348,7 +387,17 @@ export function VocabularyExercise({
           : calculateScore();
 
       setAutoSubmitCountdown(null);
-      onSubmit(finalAnswers, finalScore, currentDictationScore ?? undefined);
+      const sessionAnswers = session?.id ? session.cards.map((card) => {
+        const localCard = reviewSession ? card : vocabCards.find((item) => normalizeWord(item.word) === normalizeWord(card.word));
+        const localId = localCard?.id ?? card.id;
+        return {
+          cardId: card.id,
+          attempts: activeMode === 'test' ? [mcAnswers[localId]] : attemptHistory?.[localId] ?? [],
+        };
+      }) : undefined;
+      onSubmit(finalAnswers, finalScore, currentDictationScore ?? undefined, session?.id && sessionAnswers
+        ? { id: session.id, answers: sessionAnswers }
+        : undefined);
     },
     [
       vocabCards,
@@ -365,6 +414,9 @@ export function VocabularyExercise({
       onSubmit,
       dictationScore,
       isSubmitting,
+      cardAnswerKey,
+      session,
+      reviewSession,
     ]
   );
 
@@ -378,33 +430,15 @@ export function VocabularyExercise({
   const handleDictationFinished = (
     finishedScore: number,
     dictationAnswers: Record<string, string>,
-    attempts?: Record<string, number>
+    attempts: Record<string, number>,
+    _firstAnswers: Record<string, string>,
+    attemptHistory: Record<string, string[]>
   ) => {
     setDictationScore(finishedScore);
     setTextAnswers(dictationAnswers);
     if (attempts) setDictationAttempts(attempts);
-    handleSubmitAll(dictationAnswers, finishedScore, attempts);
+    handleSubmitAll(dictationAnswers, finishedScore, attempts, attemptHistory);
   };
-
-  useEffect(() => {
-    if (isSubmitted || activeMode !== 'test') return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
-          return;
-        }
-        const totalAnswered = Object.keys(mcAnswers).length;
-        if (totalAnswered === vocabCards.length && vocabCards.length > 0) {
-          e.preventDefault();
-          handleSubmitAll();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mcAnswers, vocabCards.length, activeMode, isSubmitted, handleSubmitAll]);
 
   useEffect(() => {
     if (result) {
@@ -457,11 +491,14 @@ export function VocabularyExercise({
         const w = r?.word || r?.correctAnswer;
         if (!w) return;
         const ansStr = typeof r.studentAnswer === 'string' ? r.studentAnswer : String(r.studentAnswer || w);
-        prefilledAnswers[w] = ansStr;
-        if (r.attempts !== undefined) prefilledAttempts[w] = r.attempts;
-
-        const card = vocabCards.find((c) => c.word.toLowerCase() === w.toLowerCase());
-        if (card) prefilledMcAnswers[card.id] = ansStr;
+        const exactCard = r.cardId && vocabCards.find((c) => c.id === r.cardId);
+        const matchingCards = exactCard ? [exactCard] : vocabCards.filter((c) => normalizeWord(c.word) === normalizeWord(w));
+        matchingCards.forEach((card) => {
+          const key = cardAnswerKey(card);
+          prefilledAnswers[key] = r.corrected ? card.word : ansStr;
+          if (r.attempts !== undefined) prefilledAttempts[key] = r.attempts;
+          prefilledMcAnswers[card.id] = ansStr;
+        });
       });
 
       setTextAnswers(prefilledAnswers);
@@ -472,7 +509,7 @@ export function VocabularyExercise({
         setActiveMode('test');
       }
     }
-  }, [result, vocabCards, initialMode, isRequirementWorkflow, isRepetitionWorkflow, score]);
+  }, [result, vocabCards, initialMode, isRequirementWorkflow, isRepetitionWorkflow, score, cardAnswerKey]);
 
   const handleShadowingResult = useCallback(
     (word: string, res: { recognized: string; accuracy: number; attempts: number }) => {
@@ -495,6 +532,26 @@ export function VocabularyExercise({
   const isPracticeMode = activeMode === 'flashcard' || activeMode === 'synonym' || activeMode === 'game_match';
   const showScoreBanner = isSubmitted && score !== undefined && !isPracticeMode;
   const verdict = score !== undefined ? getScoreVerdict(score) : null;
+  const showModeTabs = !hideTabs && !isRequirementWorkflow && !isRepetitionWorkflow;
+  const mode = MODE_OPTIONS.find((item) => item.value === activeMode);
+  const renderGhostTrack = (completedQuestions: number, totalQuestions: number) => session && (
+    <GhostRunnerTrack
+      ghosts={session.opponents}
+      completedQuestions={completedQuestions}
+      totalQuestions={totalQuestions}
+      elapsedTimeMs={elapsedTimeMs}
+      currentStudentName={currentStudentName}
+    />
+  );
+  const ghostResults = session && isSubmitted && score !== undefined && durationMs !== undefined && (
+    <GhostRaceResults ghosts={session.opponents} score={score} elapsedTimeMs={durationMs} currentStudentName={currentStudentName} />
+  );
+
+  function selectMode(next: ActiveMode) {
+    setActiveMode(next);
+    setProgressStats(null);
+    onTabChange?.(next);
+  }
 
   const renderQuestionMapButtons = (closeAfter?: () => void) => {
     if (!progressStats) return null;
@@ -522,7 +579,9 @@ export function VocabularyExercise({
                 closeAfter?.();
               }}
               title={card.word}
-              className={`min-h-[38px] flex items-center justify-center text-xs font-mono font-semibold rounded-md border transition-colors cursor-pointer ${bgCls}`}
+              aria-current={isActive ? 'step' : undefined}
+              aria-label={`Từ ${idx + 1}${status === 'correct' ? ', đúng' : status === 'incorrect' ? ', sai' : ''}`}
+              className={`min-h-11 flex items-center justify-center text-xs font-mono font-semibold rounded-md border transition-colors cursor-pointer ${bgCls}`}
             >
               {idx + 1}
             </button>
@@ -590,29 +649,43 @@ export function VocabularyExercise({
       )}
 
       {/* Mode Selection Bar */}
-      {!hideTabs && !isRequirementWorkflow && !isRepetitionWorkflow && (
+      {showModeTabs && (
         <div
           role="tablist"
           aria-label="Chế độ học từ vựng"
-          className="grid grid-cols-3 md:grid-cols-6 bg-rail border border-border p-1 rounded-lg gap-1 w-full max-w-4xl mx-auto"
+          className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-1.5 sm:grid-cols-3 xl:grid-cols-6"
+          onKeyDown={(event) => {
+            const index = MODE_OPTIONS.findIndex((item) => item.value === activeMode);
+            const last = MODE_OPTIONS.length - 1;
+            const next =
+              event.key === 'ArrowRight' ? (index + 1) % MODE_OPTIONS.length
+                : event.key === 'ArrowLeft' ? (index + last) % MODE_OPTIONS.length
+                  : event.key === 'Home' ? 0
+                    : event.key === 'End' ? last
+                      : null;
+            if (next === null) return;
+            event.preventDefault();
+            event.stopPropagation();
+            selectMode(MODE_OPTIONS[next].value);
+            event.currentTarget.querySelectorAll('button')[next]?.focus();
+          }}
         >
           {MODE_OPTIONS.map((opt) => {
             const active = activeMode === opt.value;
             return (
               <button
                 key={opt.value}
+                id={`${exercisePanelId}-${opt.value}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => {
-                  setActiveMode(opt.value);
-                  setProgressStats(null);
-                  onTabChange?.(opt.value);
-                }}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                aria-controls={exercisePanelId}
+                tabIndex={active ? 0 : -1}
+                onClick={() => selectMode(opt.value)}
+                className={`flex min-h-12 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
                   active
-                    ? 'bg-primary text-primary-foreground font-semibold'
-                    : 'text-secondary-foreground hover:text-foreground hover:bg-surface-elevated'
+                    ? 'border-[var(--tower-gold)] bg-[var(--tower-gold)] text-[color:var(--tower-ink)]'
+                    : 'border-transparent text-[color:var(--tower-muted)] hover:border-[#836442] hover:bg-[#322b39] hover:text-[color:var(--tower-text)]'
                 }`}
               >
                 {opt.icon}
@@ -625,7 +698,7 @@ export function VocabularyExercise({
 
       {/* Sticky Mobile Status Bar */}
       {!isSubmitted && isTrackingAvailable && progressStats && (
-        <div className="sticky top-14 z-30 lg:hidden bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-2.5">
+        <div className="sticky top-2 z-30 lg:hidden bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-2.5">
           <Button
             variant="secondary"
             size="icon-sm"
@@ -642,10 +715,10 @@ export function VocabularyExercise({
               </span>
               <ExerciseTimer isRunning={!isSubmitted} className="!p-0 !border-0 !bg-transparent text-xs" />
             </div>
-            <Progress value={progressPercentage} max={100} />
+            <Progress value={progressPercentage} max={100} aria-label="Tiến độ vòng từ vựng" />
           </div>
 
-          <Button variant="secondary" size="sm" onClick={() => setIsMobileMapOpen(true)}>
+          <Button variant="secondary" size="sm" className="min-h-11" onClick={() => setIsMobileMapOpen(true)}>
             <ListChecks className="h-3.5 w-3.5" />
             Sơ đồ
           </Button>
@@ -757,34 +830,34 @@ export function VocabularyExercise({
         )}
 
         {/* Main Exercise Area */}
-        <div className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} order-first lg:order-last space-y-4`}>
-          {!isSubmitted &&
-            activeMode === 'dictation' &&
-            gamificationStats &&
-            gamificationStats.ghosts.length > 0 && (() => {
-              const overallQuestionIdx = Math.max(
-                0,
-                vocabCards.length -
-                  (progressStats?.roundWords?.length || vocabCards.length) +
-                  (progressStats?.currentIdx || 0)
-              );
-              return (
-                <GhostRunnerTrack
-                  ghosts={gamificationStats.ghosts}
-                  totalQuestions={vocabCards.length}
-                  currentQuestionIdx={overallQuestionIdx}
-                  elapsedTimeMs={elapsedTimeMs}
-                  currentStudentName={currentStudentName}
-                />
-              );
-            })()}
-
-          <div className="w-full">
-            {isSubmitted ? (
+          <div
+            id={exercisePanelId}
+            role={showModeTabs ? 'tabpanel' : undefined}
+            aria-labelledby={showModeTabs ? `${exercisePanelId}-${activeMode}` : undefined}
+            className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} order-first min-w-0 space-y-4 lg:order-last`}
+          >
+            {!isSubmitted && mode && (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-rail p-3">
+                <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border-strong bg-surface-elevated text-primary">
+                  {mode.icon}
+                </span>
+                <h2 className="min-w-0 flex-1 text-base font-bold text-foreground">{mode.room}</h2>
+                {(isRequirementWorkflow || isRepetitionWorkflow) && (
+                  <span className="rounded border border-border bg-surface px-2 py-1 text-xs font-semibold text-secondary-foreground">
+                    {isRepetitionWorkflow ? 'Ôn lặp lại' : 'Luyện theo bài giao'}
+                  </span>
+                )}
+              </div>
+            )}
+          <div className="w-full" onPointerDownCapture={freezeAssignedSession} onKeyDownCapture={freezeAssignedSession}>
+            {isSubmitted && activeMode === 'test' && !hideStudentAnswer ? (
+              <TestBlock vocabCards={vocabCards} answers={mcAnswers} onAnswerChange={handleMcAnswerChange} isSubmitted />
+            ) : isSubmitted ? (
               <DictationBlock
                 vocabCards={vocabCards}
                 answers={textAnswers}
                 attemptsRecord={dictationAttempts}
+                useCardIds={useCardIds}
                 onAnswerChange={handleTextAnswerChange}
                 handleSpeak={handleSpeak}
                 isSubmitted={isSubmitted}
@@ -816,6 +889,8 @@ export function VocabularyExercise({
                     vocabCards={vocabCards}
                     answers={textAnswers}
                     attemptsRecord={dictationAttempts}
+                    useCardIds={useCardIds}
+                    renderGhostTrack={renderGhostTrack}
                     onAnswerChange={handleTextAnswerChange}
                     handleSpeak={handleSpeak}
                     isSubmitted={isSubmitted}
@@ -832,6 +907,8 @@ export function VocabularyExercise({
                   <TestBlock
                     vocabCards={vocabCards}
                     answers={mcAnswers}
+                    renderGhostTrack={renderGhostTrack}
+                    onFinish={handleSubmitAll}
                     onAnswerChange={handleMcAnswerChange}
                     isSubmitted={isSubmitted}
                     onProgressUpdate={handleProgressUpdate}
@@ -862,10 +939,10 @@ export function VocabularyExercise({
             )}
           </div>
 
-          {!isSubmitted &&
-            ((!isRequirementWorkflow && !isRepetitionWorkflow) ||
-              ((isRequirementWorkflow || isRepetitionWorkflow) && activeMode === 'dictation') ||
-              activeMode === 'test') && (
+          {ghostResults}
+
+          {!isSubmitted && activeMode !== 'dictation' &&
+            ((!isRequirementWorkflow && !isRepetitionWorkflow) || activeMode === 'test') && (
               <div className="pt-4 border-t border-border space-y-3 max-w-3xl mx-auto w-full hidden lg:block">
                 <div className="flex justify-between items-center text-xs text-muted-foreground tabular-nums">
                   <span>
@@ -873,7 +950,7 @@ export function VocabularyExercise({
                       ? `Đã trả lời: ${Object.keys(mcAnswers).length} / ${vocabCards.length}`
                       : activeMode === 'shadowing'
                         ? `Đã nói: ${Object.keys(shadowingResults).length} / ${vocabCards.length}`
-                        : `Đã điền: ${vocabCards.filter((c) => (textAnswers[c.word] || '').trim()).length} / ${vocabCards.length}`}
+                        : `Đã điền: ${vocabCards.filter((c) => (textAnswers[cardAnswerKey(c)] || '').trim()).length} / ${vocabCards.length}`}
                   </span>
                   <span className={calculateScore() >= 80 ? 'text-success font-semibold' : 'text-foreground'}>
                     {isRequirementWorkflow
@@ -881,7 +958,7 @@ export function VocabularyExercise({
                       : `Dự kiến: ${calculateScore()}%`}
                   </span>
                 </div>
-                {isAllAnswered && !((isRequirementWorkflow || isRepetitionWorkflow) && activeMode === 'dictation') && (
+                {isAllAnswered && (
                   <Button
                     size="lg"
                     onClick={() => handleSubmitAll()}
@@ -960,7 +1037,7 @@ export function VocabularyExercise({
       )}
 
       {/* Sticky Mobile Submit Bar */}
-      {!isSubmitted &&
+      {!isSubmitted && activeMode !== 'dictation' &&
         ((!isRequirementWorkflow && !isRepetitionWorkflow) ||
           (isRequirementWorkflow && activeMode === 'test')) && (
           <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-rail border-t border-border px-4 py-3">
@@ -968,7 +1045,7 @@ export function VocabularyExercise({
               <span className="text-muted-foreground">
                 {activeMode === 'test'
                   ? `${Object.keys(mcAnswers).length}/${vocabCards.length} câu`
-                  : `${vocabCards.filter((c) => (textAnswers[c.word] || '').trim()).length}/${vocabCards.length} từ`}
+                  : `${vocabCards.filter((c) => (textAnswers[cardAnswerKey(c)] || '').trim()).length}/${vocabCards.length} từ`}
               </span>
               <span className={calculateScore() >= 80 ? 'text-success font-semibold' : 'text-muted-foreground'}>
                 {isRepetitionWorkflow ? `Nghe: ${calculateScore()}%` : `Dự kiến: ${calculateScore()}%`}

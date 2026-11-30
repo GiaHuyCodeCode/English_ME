@@ -5,9 +5,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   getSubmissions,
   getStudentNames,
-  getStudentAvatar,
-  getStudentColors,
 } from '@/lib/local-store';
+import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -203,8 +202,6 @@ export function StudentLeaderboardSection({ currentStudentName }: Props) {
       ) : (
         <div className="divide-y divide-border rounded-md border border-border overflow-hidden">
           {sortedList.map((item, index) => {
-            const colors = getStudentColors(item.studentName);
-            const avatar = getStudentAvatar(item.studentName);
             const isSelf = item.studentName === currentStudentName;
             const hasActivity = item.submissionCount > 0;
 
@@ -213,7 +210,7 @@ export function StudentLeaderboardSection({ currentStudentName }: Props) {
                 key={item.studentName}
                 className={cn(
                   'flex items-center justify-between gap-3 px-4 py-3',
-                  isSelf ? 'bg-primary/8' : 'bg-rail/40'
+                  isSelf ? 'bg-primary/10' : 'bg-rail/40'
                 )}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -226,15 +223,8 @@ export function StudentLeaderboardSection({ currentStudentName }: Props) {
                     #{index + 1}
                   </span>
 
-                  <div
-                    className={cn(
-                      'h-8 w-8 rounded-md flex items-center justify-center border text-xs font-semibold shrink-0',
-                      colors.bg,
-                      colors.text,
-                      colors.border
-                    )}
-                  >
-                    {avatar}
+                  <div className="h-11 w-9 rounded-md bg-[radial-gradient(#f2d2a5,#ddaf81)] border border-[#d4b896] flex items-center justify-center shrink-0 overflow-hidden">
+                    <PixelCharacter studentName={item.studentName} direction="down" scale={1.4} />
                   </div>
 
                   <div className="min-w-0">

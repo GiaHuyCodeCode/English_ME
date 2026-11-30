@@ -42,18 +42,28 @@ export default function LessonsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center gap-3 pb-5 border-b border-border">
-        <Button variant="outline" size="icon" onClick={() => router.push('/')} aria-label="Quay lại bản đồ">
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Thư mục bài học & tài liệu</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
+      <header className="tower-room-header flex items-start gap-3">
+        <button
+          type="button"
+          onClick={() => router.push('/')}
+          className="tower-back inline-flex shrink-0 cursor-pointer"
+          aria-label="Về bản đồ"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Về bản đồ</span>
+        </button>
+        <div className="min-w-0">
+          <p className="tower-kicker mb-1">
+            <span className="tower-kicker-gem" aria-hidden="true" /> Đảo Tự Luyện
+          </p>
+          <h1 className="tower-heading">Thư mục bài học & tài liệu</h1>
+          <p className="tower-info text-sm mt-1">
             Tất cả tài liệu ngữ pháp PDF, bài từ vựng, trắc nghiệm và nghe nói để tự ôn tập bất kỳ lúc nào.
           </p>
         </div>
       </header>
 
+      <div className="tower-paper tower-workbench">
       {lessons.length === 0 ? (
         <EmptyState
           icon={<FolderOpen className="h-5 w-5" />}
@@ -169,6 +179,7 @@ export default function LessonsPage() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

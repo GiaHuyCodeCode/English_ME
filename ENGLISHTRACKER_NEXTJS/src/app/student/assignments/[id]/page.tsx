@@ -28,7 +28,8 @@ import { VocabContextExercise } from '@/components/exercises/VocabContextExercis
 import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExercise';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
-import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
+import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
+import { generateUUID } from '@/lib/utils';
 import { GrammarPdfExercise } from '@/components/exercises/GrammarPdfExercise';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { StudentPickerModal } from '@/components/ui/StudentPickerModal';
@@ -36,7 +37,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GameStageShell } from '@/components/game/GameStageShell';
-import { getGameTemplate } from '@/lib/quest-map';
 import { playAttackSfx } from '@/lib/game-sfx';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -52,6 +52,15 @@ function parseJsonSafely<T = unknown>(val: T): T {
     }
   }
   return val;
+}
+
+interface PendingVocabularySubmission {
+  answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[];
+  customScore?: number;
+  dictationScore?: number;
+  session?: VocabularySubmissionSession;
+  durationMs: number;
+  idempotencyKey: string;
 }
 
 export default function ExercisePage() {
@@ -74,6 +83,7 @@ export default function ExercisePage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [pendingAnswers, setPendingAnswers] = useState<unknown>(null);
+  const [pendingVocabulary, setPendingVocabulary] = useState<PendingVocabularySubmission | null>(null);
   const [pendingOverrides, setPendingOverrides] = useState<string[] | undefined>(undefined);
   const [currentStudent, setCurrentStudent] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
@@ -141,7 +151,7 @@ export default function ExercisePage() {
         safeLocalStorageSet('et_current_student', saved);
         setCurrentStudent(saved);
         const existing = getStudentSubmission(id, saved);
-        if (existing) {
+        if (existing && parsed.type !== 'repetition') {
           const resolved = resolveSubmissionAnswers(existing, parsed);
           setExistingResult({
             ...existing,
@@ -182,10 +192,16 @@ export default function ExercisePage() {
   const handleVocabularySubmit = (
     answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[],
     customScore?: number,
-    dictationScore?: number
+    dictationScore?: number,
+    session?: VocabularySubmissionSession
   ) => {
-    setPendingAnswers({ answers, customScore, dictationScore });
-    if (currentStudent) void doSubmitVocabulary(currentStudent, { answers, customScore, dictationScore });
+    const pending = {
+      answers, customScore, dictationScore, session,
+      durationMs: Date.now() - startTimeRef.current,
+      idempotencyKey: generateUUID(),
+    };
+    setPendingVocabulary(pending);
+    if (currentStudent) void doSubmitVocabulary(currentStudent, pending);
     else setShowModal(true);
   };
 
@@ -214,11 +230,7 @@ export default function ExercisePage() {
 
   const doSubmitVocabulary = async (
     name: string,
-    pending: {
-      answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[];
-      customScore?: number;
-      dictationScore?: number;
-    }
+    pending: PendingVocabularySubmission
   ) => {
     playAttackSfx();
     setIsSubmitting(true);
@@ -227,7 +239,7 @@ export default function ExercisePage() {
     safeLocalStorageSet('et_current_student', name);
     setCurrentStudent(name);
     try {
-      const { answers, customScore, dictationScore } = pending;
+      const { answers, customScore, dictationScore, session, durationMs, idempotencyKey } = pending;
       const list = answers || [];
       const score =
         customScore !== undefined
@@ -241,7 +253,10 @@ export default function ExercisePage() {
         score,
         dictationScore,
         answers: list,
-        durationMs: Date.now() - startTimeRef.current,
+        durationMs,
+        idempotencyKey,
+        ghostSessionId: session?.id,
+        sessionAnswers: session?.answers,
       });
       setResult(sub);
     } catch (err: any) {
@@ -393,7 +408,7 @@ export default function ExercisePage() {
     if (assignment?.type === 'vocab_context') void doSubmitVocab(name, pendingAnswers, pendingOverrides);
     else if (assignment?.type === 'multiple_choice') void doSubmitQuiz(name, pendingAnswers);
     else if (assignment?.type === 'vocabulary' || assignment?.type === 'repetition') {
-      void doSubmitVocabulary(name, pendingAnswers as any);
+      if (pendingVocabulary) void doSubmitVocabulary(name, pendingVocabulary);
     } else if (assignment?.type === 'grammar') void doSubmitPdf(name);
     else void doSubmitRewrite(name, pendingAnswers);
   };
@@ -427,12 +442,12 @@ export default function ExercisePage() {
 
   const displayResult = result || (!isPractice ? existingResult : null);
   const isReview = !isPractice && !!existingResult && !result;
-  const { template, label: templateLabel } = getGameTemplate(assignment.type);
 
   const handleReplayStage = () => {
     setResult(null);
     setExistingResult(null);
     setSubmitError(null);
+    setPendingVocabulary(null);
     setAttemptKey((k) => k + 1);
     startTimeRef.current = Date.now();
   };
@@ -450,8 +465,7 @@ export default function ExercisePage() {
 
       <GameStageShell
         title={assignment.title}
-        template={template}
-        templateLabel={templateLabel}
+        assignmentType={assignment.type}
         studentName={currentStudent}
         isPractice={isPractice}
         resultScore={displayResult ? displayResult.score : null}
@@ -460,6 +474,11 @@ export default function ExercisePage() {
         backHref="/"
       >
         <div className="space-y-6">
+          {submitError && pendingVocabulary && currentStudent && (
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => void doSubmitVocabulary(currentStudent, pendingVocabulary)}>
+              Gửi lại kết quả từ vựng
+            </Button>
+          )}
           {!result && !isReview && assignment.type !== 'multiple_choice' && (
             <div className="flex justify-end">
               <ExerciseTimer key={`timer-${attemptKey}`} isRunning />
@@ -540,6 +559,7 @@ export default function ExercisePage() {
                   vocabCards={assignment.vocabCards}
                   onSubmit={handleVocabularySubmit}
                   assignmentId={id}
+                  enableAssignedSession={!isPractice && Boolean(currentStudent)}
                   isSubmitting={isSubmitting}
                   result={displayResult?.vocabAnswers}
                   score={displayResult?.score}

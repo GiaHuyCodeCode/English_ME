@@ -1,4 +1,5 @@
 import { bffFetch } from './api-client';
+import type { VocabularySessionAnswer } from './vocab-review';
 import {
   ASSIGNMENT_VALIDATION_RULES,
   REVIEW_INTERVALS,
@@ -717,16 +718,21 @@ export async function submitVocabularyAssignment(payload: {
   dictationScore?: number;
   answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[];
   durationMs?: number;
+  idempotencyKey?: string;
+  ghostSessionId?: string;
+  sessionAnswers?: VocabularySessionAnswer[];
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
       score: payload.score,
       vocabAnswers: payload.answers.map(a => ({ ...a, correctAnswer: a.word })),
       durationMs: payload.durationMs || 0,
+      ghostSessionId: payload.ghostSessionId,
+      sessionAnswers: payload.sessionAnswers,
     }),
   });
   upsertSubmissionInMem(sub);

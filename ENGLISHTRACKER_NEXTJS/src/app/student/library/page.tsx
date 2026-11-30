@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Search, BookOpen } from 'lucide-react';
+import { ArrowLeft, Search, BookOpen, Calendar } from 'lucide-react';
 import {
   getVocabularyCards,
   getStudentVocabProgress,
@@ -87,20 +87,36 @@ export default function VocabularyLibraryPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => router.push('/')} aria-label="Quay lại bản đồ">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Thư viện từ vựng</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Tổng cộng <span className="font-mono text-foreground">{cards.length}</span> từ vựng theo lịch Spaced Repetition.
+      <header className="tower-room-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => router.push('/')}
+            className="tower-back inline-flex shrink-0 cursor-pointer"
+            aria-label="Về bản đồ"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Về bản đồ</span>
+          </button>
+          <div className="min-w-0">
+            <p className="tower-kicker mb-1">
+              <span className="tower-kicker-gem" aria-hidden="true" /> Thư Viện Phép
+            </p>
+            <h1 className="tower-heading">Thư viện từ vựng</h1>
+            <p className="tower-info text-sm mt-1">
+              Tổng cộng <span className="font-mono">{cards.length}</span> từ vựng theo lịch Spaced Repetition.
             </p>
           </div>
         </div>
-        {studentName && <Badge variant="accent">{studentName}</Badge>}
+        <div className="flex flex-wrap items-center gap-3">
+          {studentName && <span className="tower-info text-sm font-medium">{studentName}</span>}
+          <Button type="button" onClick={() => router.push('/student/vocabulary')}>
+            <Calendar className="size-4" aria-hidden="true" /> Ôn từ đến hạn
+          </Button>
+        </div>
       </header>
+
+      <div className="tower-paper tower-workbench space-y-5">
 
       {/* Stage Distribution */}
       {cards.length > 0 && (
@@ -211,6 +227,7 @@ export default function VocabularyLibraryPage() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

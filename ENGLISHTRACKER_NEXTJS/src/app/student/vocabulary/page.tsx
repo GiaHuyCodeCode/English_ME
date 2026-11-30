@@ -17,22 +17,20 @@ import {
   VocabProgress,
   getAssignments,
   Assignment,
-  submitVocabularyAssignment,
-  getSubmissionsByStudent,
   findVocabProgress,
   seedIfEmpty,
-  syncAllFromCloud,
+  hydrateFromBackend,
+  getCurrentUser,
   safeLocalStorageGet,
   parseBoolean,
 } from '@/lib/local-store';
 import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
-import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
+import { finishVocabularySession, startVocabularySession, type VocabularyReviewSession, type VocabularyReviewMode, type VocabularySessionAnswer } from '@/lib/vocab-review';
 import { audioManager } from '@/lib/audio';
 import { toLocalDateString, parseCustomDate } from '@/lib/utils';
 import { VocabCardItem, LIBRARY_STAGE_CONFIG } from '@/components/ui/VocabCardItem';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Tabs } from '@/components/ui/tabs';
 import { Input, Select } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -41,8 +39,6 @@ function StudentVocabularyPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const assignIdParam = searchParams?.get('assignId');
-  const isSrsParam = searchParams?.get('srs') === 'true';
-  const startTimeRef = useRef<number>(Date.now());
   const isSubmittingSrsRef = useRef(false);
 
   const [studentName, setStudentName] = useState<string>('');
@@ -50,7 +46,14 @@ function StudentVocabularyPageContent() {
   const [cards, setCards] = useState<VocabCard[]>([]);
   const [progressList, setProgressList] = useState<VocabProgress[]>([]);
   const [lessons, setLessons] = useState<Assignment[]>([]);
-  const [reviewQueue, setReviewQueue] = useState<VocabCard[]>([]);
+  const [reviewMode, setReviewMode] = useState<VocabularyReviewMode>('test');
+  const [review, setReview] = useState<VocabularyReviewSession | null>(null);
+  const [reviewStarting, setReviewStarting] = useState(false);
+  const [reviewStartError, setReviewStartError] = useState(false);
+  const [reviewResult, setReviewResult] = useState<Awaited<ReturnType<typeof finishVocabularySession>> | null>(null);
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewSaveError, setReviewSaveError] = useState(false);
+  const reviewPayload = useRef<VocabularySessionAnswer[] | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [stageFilter, setStageFilter] = useState<number | 'all'>('all');
   const [speakingWord, setSpeakingWord] = useState<string | null>(null);
@@ -85,21 +88,13 @@ function StudentVocabularyPageContent() {
 
   useEffect(() => {
     seedIfEmpty();
-    const rawSession = safeLocalStorageGet('et_session');
-    let session = null;
-    try {
-      session = rawSession ? JSON.parse(rawSession) : null;
-    } catch { }
+    const session = getCurrentUser();
     setStudentName(
-      session?.role === 'student' ? session.username : safeLocalStorageGet('et_current_student') || ''
+      session?.role === 'student' ? session.displayName || session.username : safeLocalStorageGet('et_current_student') || ''
     );
     loadData();
 
-    fetch('/api/assignments')
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((cloudData) => syncAllFromCloud(cloudData))
-      .catch(() => { })
-      .finally(() => loadData());
+    void hydrateFromBackend(true).then(() => loadData());
   }, [loadData]);
 
   useEffect(() => {
@@ -108,84 +103,41 @@ function StudentVocabularyPageContent() {
   }, [studentName, cards]);
 
   useEffect(() => {
-    if (!studentName) return;
-    if (assignIdParam && isSrsParam) {
-      const isCompleted = getSubmissionsByStudent(studentName).some((s) => s.assignmentId === assignIdParam);
-      if (isCompleted) {
-        setReviewQueue([]);
-        return;
-      }
-      const specificAssign = getAssignments().find((a) => a.id === assignIdParam);
-      if (specificAssign?.vocabCards) {
-        setReviewQueue(specificAssign.vocabCards);
-        startTimeRef.current = Date.now();
-        return;
-      }
+    if (assignIdParam) router.replace(`/student/assignments/${encodeURIComponent(assignIdParam)}`);
+  }, [assignIdParam, router]);
+
+  const startReview = async () => {
+    if (reviewStarting) return;
+    setReviewStarting(true);
+    setReviewStartError(false);
+    try {
+      setReview(await startVocabularySession(reviewMode));
+      setReviewResult(null);
+      setReviewSaveError(false);
+      reviewPayload.current = null;
+    } catch {
+      setReviewStartError(true);
+    } finally {
+      setReviewStarting(false);
     }
+  };
 
-    if (cards.length === 0) return;
-    const now = new Date();
-    const queue = cards.filter((card) => {
-      const prog = findVocabProgress(progressList, card);
-      return !prog || new Date(prog.nextReviewDate) <= now;
-    });
-    setReviewQueue([...queue].sort(() => Math.random() - 0.5));
-    startTimeRef.current = Date.now();
-  }, [progressList, cards, studentName, assignIdParam, isSrsParam]);
-
-  const handleFinishSrsReview = async (
-    answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[],
-    score?: number,
-    dictationScore?: number
-  ) => {
-    if (isSubmittingSrsRef.current) return;
+  const saveReview = async (answers?: VocabularySessionAnswer[]) => {
+    if (!review?.id || isSubmittingSrsRef.current) return;
+    if (!reviewPayload.current) reviewPayload.current = answers ?? null;
+    if (!reviewPayload.current) return;
     isSubmittingSrsRef.current = true;
-    const todayStr = toLocalDateString(new Date());
-
-    if (answers.length > 0) {
-      const correctCount = answers.filter((a) => a.isCorrect).length;
-      const finalScore = score !== undefined ? score : Math.round((correctCount / answers.length) * 100);
-
-      if (assignIdParam) {
-        await submitVocabularyAssignment({
-          assignmentId: assignIdParam,
-          studentName,
-          score: finalScore,
-          dictationScore,
-          answers,
-          durationMs: Date.now() - startTimeRef.current,
-        });
-      } else {
-        const dailyReviewId = `daily-review-${todayStr}`;
-        const todayReviewAssign = getAssignments().find((a) => a.id === dailyReviewId);
-        const dueAssignment =
-          todayReviewAssign ||
-          getAssignments().find(
-            (a) => a.type === 'repetition' && (a.vocabCards || []).some((c) => answers.some((va) => va.word === c.word))
-          ) ||
-          getAssignments().find(
-            (a) =>
-              (a.type === 'vocabulary' || a.type === 'repetition') &&
-              (a.vocabCards || []).some((c) => answers.some((va) => va.word === c.word))
-          );
-
-        if (dueAssignment) {
-          await submitVocabularyAssignment({
-            assignmentId: dueAssignment.id,
-            studentName,
-            score: finalScore,
-            dictationScore,
-            answers,
-            durationMs: Date.now() - startTimeRef.current,
-          });
-        }
-      }
+    setReviewSaving(true);
+    setReviewSaveError(false);
+    try {
+      setReviewResult(await finishVocabularySession(review.id, reviewPayload.current));
+      void hydrateFromBackend(true).then(() => loadData());
+    } catch {
+      setReviewSaveError(true);
+    } finally {
+      setReviewSaving(false);
+      isSubmittingSrsRef.current = false;
     }
-
-    setReviewQueue([]);
-    setProgressList(getStudentVocabProgress(studentName));
-    isSubmittingSrsRef.current = false;
-    router.push('/');
   };
 
   const handleSpeak = (text: string) => {
@@ -211,35 +163,73 @@ function StudentVocabularyPageContent() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => router.push('/')} aria-label="Quay lại bản đồ 2D">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Ôn tập Spaced Repetition</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
+      <header className="tower-room-header flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <button
+            type="button"
+            className="tower-back inline-flex shrink-0 cursor-pointer"
+            onClick={() => router.push('/')}
+            aria-label="Về bản đồ"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Về bản đồ</span>
+          </button>
+          <div className="min-w-0">
+            <p className="tower-kicker mb-1">
+              <span className="tower-kicker-gem" aria-hidden="true" /> Thư viện
+            </p>
+            <h1 className="tower-heading">Kệ từ vựng</h1>
+            <p className="tower-info text-sm mt-1">
               Ôn các từ vựng đến hạn theo lộ trình 5 mốc ghi nhớ.
             </p>
           </div>
         </div>
-        {studentName && <Badge variant="accent">{studentName}</Badge>}
+        {studentName && <span className="tower-info text-sm font-medium">{studentName}</span>}
       </header>
 
+      <div className="tower-paper tower-workbench space-y-5">
+
+      <fieldset className="min-w-0" disabled={reviewStarting || Boolean(review?.id && !reviewResult)}>
       <Tabs
         ariaLabel="Chế độ xem từ vựng"
         value={activeTab}
         onChange={(v) => setActiveTab(v as 'review' | 'library' | 'lessons')}
         items={[
-          { id: 'review', label: 'Ôn hôm nay', count: reviewQueue.length, icon: <Calendar className="h-4 w-4" /> },
+          { id: 'review', label: 'Ôn hôm nay', icon: <Calendar className="h-4 w-4" /> },
           { id: 'library', label: 'Kho từ vựng', count: cards.length, icon: <Layers className="h-4 w-4" /> },
           { id: 'lessons', label: 'Thư mục bài', count: lessons.length, icon: <BookOpen className="h-4 w-4" /> },
         ]}
       />
+      </fieldset>
 
-      {activeTab === 'review' && (
-        <div>
-          {reviewQueue.length === 0 ? (
+      {!assignIdParam && (
+        <div hidden={activeTab !== 'review'} className="space-y-4">
+          {review?.id ? (
+            <>
+              <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3">
+                <span className="text-sm font-medium text-foreground">Phiên ôn tập ({review.cards.length} từ)</span>
+              </div>
+              {reviewSaveError && (
+                <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 p-3 text-sm">
+                  <p>Chưa lưu được lượt ôn. Câu trả lời vẫn được giữ.</p>
+                  <Button variant="secondary" type="button" onClick={() => void saveReview()}>Gửi lại</Button>
+                </div>
+              )}
+              <VocabularyExercise
+                key={review.id}
+                vocabCards={review.cards}
+                reviewSession={review}
+                initialMode={review.mode}
+                hideTabs
+                isSubmitting={reviewSaving}
+                onSubmit={(_, __, ___, session) => void saveReview(session?.answers)}
+                result={reviewResult?.answers}
+                score={reviewResult?.score}
+                durationMs={reviewResult?.durationMs}
+              />
+              {reviewResult && <Button type="button" variant="secondary" onClick={() => setReview(null)}>Chọn lượt ôn mới</Button>}
+            </>
+          ) : review ? (
             <EmptyState
               icon={<Check className="h-5 w-5 text-success" />}
               title="Bạn đã hoàn thành lượt ôn hôm nay"
@@ -251,21 +241,24 @@ function StudentVocabularyPageContent() {
               }
             />
           ) : (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-surface border border-border">
-                <span className="text-sm font-medium text-foreground">
-                  Phiên ôn tập ({reviewQueue.length} từ)
-                </span>
-                <ExerciseTimer isRunning />
-              </div>
-              <VocabularyExercise
-                vocabCards={reviewQueue}
-                assignmentId={assignIdParam || 'vocabulary-srs-review'}
-                isRequirementWorkflow={true}
-                isRepetitionWorkflow={false}
-                onSubmit={handleFinishSrsReview}
-              />
-            </div>
+            <Card className="space-y-4">
+              <fieldset disabled={reviewStarting} className="flex flex-wrap gap-x-6 gap-y-2">
+                <legend className="mb-2 text-sm font-semibold text-foreground">Chế độ ôn tập</legend>
+                {[['test', 'Trắc nghiệm'], ['dictation', 'Nghe–gõ']].map(([mode, label]) => (
+                  <label key={mode} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="radio" name="review-mode" value={mode} checked={reviewMode === mode}
+                      onChange={() => setReviewMode(mode as VocabularyReviewMode)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+              {reviewStartError && <p role="alert" className="text-sm text-destructive">Chưa tải được từ đến hạn. Hãy thử lại.</p>}
+              <Button type="button" loading={reviewStarting} disabled={reviewStarting} onClick={() => void startReview()}>
+                {reviewStarting ? 'Đang tải từ đến hạn…' : reviewStartError ? 'Thử lại' : 'Bắt đầu ôn tập'}
+              </Button>
+            </Card>
           )}
         </div>
       )}
@@ -342,6 +335,7 @@ function StudentVocabularyPageContent() {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

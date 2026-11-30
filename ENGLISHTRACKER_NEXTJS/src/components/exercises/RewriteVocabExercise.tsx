@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { VocabKeyword, RewriteAnswerResult } from '@/lib/local-store';
-import { CheckCircle2, XCircle, Lightbulb, Send, PenTool, Clock } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, PenTool, Clock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 
 interface Props {
@@ -71,29 +72,32 @@ export function RewriteVocabExercise({
   const verdict = score !== undefined ? getScoreVerdict(score) : null;
 
   return (
-    <div className="space-y-5">
-      {/* Instruction */}
-      <Card variant="muted" padding="sm">
+    <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:items-start">
+      <Card variant="muted" className="lg:col-span-2">
         <div className="flex items-start gap-3">
-          <Lightbulb className="h-4 w-4 text-warning shrink-0 mt-0.5" />
-          <p className="text-sm text-secondary-foreground leading-relaxed">
-            <span className="font-semibold text-foreground">Hướng dẫn: </span>
-            {passage}
-          </p>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
+            <PenTool className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-base font-semibold text-foreground">Bàn biên tập</h2>
+            <p className="break-words text-sm leading-relaxed text-secondary-foreground">{passage}</p>
+          </div>
         </div>
       </Card>
 
       {/* Required Keywords List */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold flex items-center gap-2 text-foreground">
-            <PenTool className="h-4 w-4 text-primary" />
-            Từ khóa yêu cầu
+      <Card className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-foreground">
+            Thẻ từ khóa
           </h3>
           <span className="text-xs font-mono tabular-nums text-muted-foreground">
             {usedCount}/{kwList.length} đã dùng
           </span>
         </div>
+        {kwList.length > 0 && (
+          <Progress value={usedCount} max={kwList.length} aria-valuenow={usedCount} aria-label="Số từ khóa đã dùng" />
+        )}
 
         <div className="flex flex-wrap gap-2">
           {kwList.map((k, i) => {
@@ -111,7 +115,7 @@ export function RewriteVocabExercise({
               <span
                 key={i}
                 id={`rw-keyword-${k.word.toLowerCase()}`}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${isUsed
+                className={`inline-flex max-w-full items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors ${isUsed
                   ? 'bg-success/15 text-success border-success/40'
                   : isMissing
                     ? 'bg-destructive/15 text-destructive border-destructive/40'
@@ -120,46 +124,48 @@ export function RewriteVocabExercise({
               >
                 {isSubmitted &&
                   (hideStudentAnswer || isUsed ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-success" />
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
                   ) : (
-                    <XCircle className="h-3.5 w-3.5 text-destructive" />
+                    <XCircle className="h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
                   ))}
-                {!isSubmitted && isUsed && <CheckCircle2 className="h-3.5 w-3.5 text-success" />}
-                {k.word}
+                {!isSubmitted && isUsed && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />}
+                <span className="min-w-0 break-words">{k.word}</span>
+                <span className="sr-only"> · {isUsed ? 'Đã dùng' : 'Chưa dùng'}</span>
               </span>
             );
           })}
         </div>
-      </div>
+      </Card>
 
       {/* Text Area / Submission Display */}
-      <Card>
-        <CardContent>
+      <Card padding="none" className="min-w-0 overflow-hidden">
+        <div className="border-b border-border bg-surface-elevated/65 px-4 py-3 sm:px-5">
+          {isSubmitted ? (
+            <h3 className="text-sm font-semibold text-foreground">Bài làm của bạn</h3>
+          ) : (
+            <label htmlFor="rewrite-vocab-input" className="text-sm font-semibold text-foreground">Bản thảo</label>
+          )}
+        </div>
+        <CardContent className="p-4 sm:p-5">
           {isSubmitted ? (
             hideStudentAnswer ? (
               <p className="text-sm text-muted-foreground">
                 Bài tập này đã được đồng bộ hoàn thành.
               </p>
             ) : (
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-muted-foreground">Bài làm của bạn</h3>
-                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                  {result?.studentText}
-                </p>
-              </div>
+              <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-foreground">
+                {result?.studentText}
+              </p>
             )
           ) : (
             <div className="space-y-2">
-              <label htmlFor="rewrite-vocab-input" className="sr-only">
-                Nội dung bài viết
-              </label>
               <Textarea
                 id="rewrite-vocab-input"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Bắt đầu viết câu hoặc đoạn văn của bạn tại đây..."
                 rows={7}
-                className="leading-relaxed resize-y"
+                className="resize-y text-base leading-relaxed"
               />
             </div>
           )}
@@ -169,7 +175,7 @@ export function RewriteVocabExercise({
       {/* Score Summary */}
       {isSubmitted && score !== undefined && verdict && (
         <Card
-          className={
+          className={`lg:col-span-2 ${
             verdict.tone === 'success'
               ? 'border-success/40 bg-success/5'
               : verdict.tone === 'warning'
@@ -177,7 +183,7 @@ export function RewriteVocabExercise({
                 : verdict.tone === 'danger'
                   ? 'border-destructive/40 bg-destructive/5'
                   : 'border-primary/40 bg-primary/5'
-          }
+          }`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
@@ -220,12 +226,12 @@ export function RewriteVocabExercise({
           disabled={isSubmitting || !text.trim()}
           loading={isSubmitting}
           size="lg"
-          className="w-full"
+          className="w-full lg:col-span-2 lg:ml-auto lg:w-auto"
         >
           <Send className="h-4 w-4" />
           {isSubmitting ? 'Đang chấm...' : 'Nộp bài'}
         </Button>
       )}
-    </div>
+    </section>
   );
 }

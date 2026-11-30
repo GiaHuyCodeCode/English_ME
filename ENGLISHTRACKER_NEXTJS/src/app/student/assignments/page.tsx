@@ -26,15 +26,15 @@ import {
   Assignment,
   Submission,
   getStudentNames,
-  getStudentColors,
-  getStudentAvatar,
   safeLocalStorageGet,
   safeLocalStorageSet,
   safeLocalStorageRemove,
   getCurrentUser,
 } from '@/lib/local-store';
+import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { formatDDMMYYYY, getAssignmentTypeLabel, getAssignmentBadgeStyle, toLocalDateString, cn } from '@/lib/utils';
 import { formatDurationCompact } from '@/lib/copy';
+import { getGameTemplate } from '@/lib/quest-map';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { StudentPickerScreen } from '@/components/ui/StudentPickerModal';
 import { Button } from '@/components/ui/button';
@@ -141,8 +141,6 @@ export default function StudentAssignmentsPage() {
   if (!mounted) return null;
   if (!studentName) return <StudentPickerScreen onSelect={setStudentName} />;
 
-  const colors = getStudentColors(studentName);
-  const initials = getStudentAvatar(studentName);
   const validSubs = submissions.filter((s) => s.id && Number(s.durationMs) > 0);
   const myAvgScore = validSubs.length
     ? Math.round(validSubs.reduce((s, x) => s + x.score, 0) / validSubs.length)
@@ -217,9 +215,7 @@ export default function StudentAssignmentsPage() {
         ? `/student/shadowing/${a.id}`
         : a.type === 'dictation'
           ? `/student/dictation/${a.id}`
-          : a.type === 'repetition'
-            ? `/student/vocabulary?assignId=${a.id}&srs=true`
-            : `/student/assignments/${a.id}`;
+          : `/student/assignments/${a.id}`;
 
     const meta =
       a.type === 'vocab_context'
@@ -260,8 +256,8 @@ export default function StudentAssignmentsPage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center justify-between pt-3 border-t border-border text-xs font-medium text-primary">
-            <span>Bắt đầu làm bài</span>
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-border text-sm font-semibold text-primary">
+            <span>{getGameTemplate(a.type).label}</span>
             <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </Card>
@@ -274,53 +270,51 @@ export default function StudentAssignmentsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border">
-        <div className="flex items-center gap-3.5">
-          <Link href="/">
-            <Button variant="outline" size="icon" aria-label="Về Bản đồ 2D">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+      <header className="tower-room-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <Link href="/" className="tower-back inline-flex shrink-0" aria-label="Về bản đồ">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <div
-            className={cn(
-              'h-11 w-11 rounded-md border flex items-center justify-center text-sm font-semibold shrink-0',
-              colors.bg,
-              colors.text,
-              colors.border
-            )}
-          >
-            {initials}
+          <div className="h-12 w-10 rounded-[7px] bg-[radial-gradient(#f2d2a5,#ddaf81)] border border-[#d4b896] flex items-center justify-center shrink-0 overflow-hidden">
+            <PixelCharacter studentName={studentName} direction="down" scale={1.5} />
           </div>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Bài tập của {studentName}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
+          <div className="min-w-0">
+            <p className="tower-kicker mb-0.5">
+              <span className="tower-kicker-gem" aria-hidden="true" /> Bảng nhiệm vụ
+            </p>
+            <h1 className="tower-heading">Bài tập của {studentName}</h1>
+            <p className="tower-info text-sm mt-0.5">
               {pendingTotal > 0 ? `${pendingTotal} bài tập đang chờ hoàn thành` : 'Bạn đã hoàn thành tất cả bài tập.'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" loading={isSyncing} onClick={refreshData}>
-            <RefreshCw className="h-3.5 w-3.5" />
-            Đồng bộ
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/thap-ielts/index.html" className="tower-back inline-flex">
+            <BookOpen className="h-4 w-4 text-[var(--tower-gold)]" aria-hidden="true" />
+            Tháp IELTS
+          </Link>
+          <button type="button" onClick={refreshData} disabled={isSyncing} className="tower-back inline-flex cursor-pointer">
+            <RefreshCw className={cn('h-3.5 w-3.5', isSyncing && 'animate-spin')} />
+            {isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ'}
+          </button>
           {user?.role !== 'student' && (
-            <Button
-              variant="outline"
-              size="sm"
+            <button
+              type="button"
               onClick={() => {
                 setStudentName(null);
                 safeLocalStorageRemove('et_current_student');
               }}
+              className="tower-back inline-flex cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
               Đổi học viên
-            </Button>
+            </button>
           )}
         </div>
       </header>
+
+      <div className="tower-paper tower-workbench space-y-6">
 
       {/* Summary Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -458,6 +452,7 @@ export default function StudentAssignmentsPage() {
           </div>
         </Card>
       )}
+      </div>
     </div>
   );
 }

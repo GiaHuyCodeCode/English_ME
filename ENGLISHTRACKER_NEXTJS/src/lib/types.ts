@@ -72,11 +72,13 @@ export interface Assignment {
 }
 
 export interface VocabAnswerResult {
+  cardId?: string;
   word: string;
   studentAnswer: string;
   isCorrect: boolean;
   correctAnswer: string;
   attempts?: number;
+  corrected?: boolean;
 }
 
 export interface QuizAnswerResult {

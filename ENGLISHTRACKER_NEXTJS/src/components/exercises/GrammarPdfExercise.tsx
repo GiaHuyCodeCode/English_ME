@@ -374,24 +374,27 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
       )}
 
       {/* PDF View Panel */}
-      <div className="lg:col-span-3 space-y-3 w-full max-w-full">
+      <div className="w-full min-w-0 max-w-full space-y-3 lg:col-span-3">
         {/* Toolbar */}
         <Card padding="sm" className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <FilePdf className="h-4 w-4 text-primary shrink-0" />
-            <span className="text-xs font-semibold text-foreground truncate max-w-[160px] sm:max-w-xs" title={assignment.title}>
-              {assignment.title}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
+              <FilePdf className="h-5 w-5" />
             </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-foreground">Bàn tư liệu PDF</h2>
+              <p className="break-words text-sm text-secondary-foreground">{assignment.title}</p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             {pdfUrl && (
               <a
                 href={pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Mở file PDF gốc"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-surface-elevated hover:border-border-strong text-xs font-medium text-primary transition-colors"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-2.5 text-xs font-medium text-primary transition-colors hover:border-border-strong sm:min-h-9"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>Mở PDF</span>
@@ -407,11 +410,12 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
                   disabled={pageNum === 1}
                   title="Trang trước"
                   aria-label="Trang trước"
-                  className="h-7 w-7"
+                  className="h-11 w-11 sm:h-8 sm:w-8"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="text-xs font-mono font-semibold tabular-nums px-1.5 text-foreground">
+                  <span className="sr-only">Trang </span>
                   <span className="text-primary">{pageNum}</span>
                   <span className="text-muted-foreground mx-0.5">/</span>
                   {numPages}
@@ -423,7 +427,7 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
                   disabled={pageNum === numPages}
                   title="Trang sau"
                   aria-label="Trang sau"
-                  className="h-7 w-7"
+                  className="h-11 w-11 sm:h-8 sm:w-8"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -467,12 +471,12 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
           </div>
         </Card>
 
-        <Progress value={progress} max={100} />
+        {numPages > 0 && <Progress value={progress} aria-label="Tiến trình đọc" />}
 
         {/* Canvas Container */}
         <div
           ref={containerRef}
-          className="bg-rail border border-border relative overflow-auto flex justify-center items-center w-full max-w-full rounded-lg p-2 sm:p-3 min-h-[220px] max-h-[70vh] lg:min-h-[640px] lg:h-[calc(100vh-220px)] lg:max-h-[85vh]"
+          className="relative flex max-h-[70vh] min-h-[220px] w-full max-w-full items-center justify-center overflow-auto rounded-lg border border-border bg-rail p-2 sm:p-3 lg:h-[calc(100vh-230px)] lg:min-h-[420px] lg:max-h-[80vh]"
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
@@ -534,7 +538,7 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
       {/* Desktop Side Action Panel */}
       <div className="hidden lg:block lg:col-span-1 lg:sticky lg:top-6 z-20 space-y-4 self-start">
         <Card className="space-y-3 text-center">
-          <div className="text-xs font-semibold text-muted-foreground">Trạng thái bài học</div>
+          <h3 className="text-sm font-semibold text-foreground">Phiếu đọc tư liệu</h3>
           {isFinished ? (
             <div className="space-y-2">
               <div className="w-10 h-10 mx-auto rounded-md bg-success/15 border border-success/30 flex items-center justify-center">
@@ -549,7 +553,7 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
                 <Clock className="h-5 w-5 text-primary" />
               </div>
               <p className="text-xs text-secondary-foreground leading-relaxed">
-                Đọc hết tất cả các trang để xác nhận hoàn thành bài lý thuyết.
+                Đọc tài liệu đến trang cuối để xác nhận hoàn thành bài lý thuyết.
               </p>
             </div>
           )}
@@ -565,7 +569,7 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
                     {pageNum} / {numPages || 1}
                   </span>
                 </div>
-                <Progress value={progress} max={100} />
+                <Progress value={progress} aria-label="Tiến trình đọc" />
               </div>
 
               {isLastPage ? (
@@ -622,7 +626,7 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
       </div>
 
       {/* Mobile Fixed Bottom Navigation Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-rail border-t border-border px-3 pt-2.5 pb-3">
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-rail px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 lg:hidden">
         {!loading && !renderError && numPages > 0 && (
           <div className="mb-2.5 space-y-1">
             <div className="flex justify-between items-center text-xs tabular-nums">
@@ -631,7 +635,7 @@ export function GrammarPdfExercise({ assignment, onSubmit, isSubmitting, result 
                 {pageNum} / {numPages} trang
               </span>
             </div>
-            <Progress value={progress} max={100} />
+            <Progress value={progress} aria-label="Tiến trình đọc" />
           </div>
         )}
 

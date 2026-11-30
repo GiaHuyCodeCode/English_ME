@@ -80,7 +80,7 @@ export function SynonymBlock({
           </span>
           <span className="font-mono">{pct}%</span>
         </div>
-        <Progress value={currentIdx + 1} max={vocabCards.length} />
+        <Progress value={pct} aria-label="Vị trí trong bài đồng nghĩa" />
       </div>
 
       <Card
@@ -89,12 +89,11 @@ export function SynonymBlock({
           shake ? 'animate-shake border-destructive/50' : currentFeedback?.isCorrect ? 'border-success/40' : ''
         }`}
       >
-        <div className="w-12 h-12 rounded-md bg-primary/15 border border-primary/30 text-primary flex items-center justify-center">
-          <Search className="h-5 w-5" />
-        </div>
-
-        <div className="space-y-3 w-full max-w-xl">
-          <h3 className="text-xs font-semibold text-muted-foreground">Tìm từ tiếng Anh tương đương</h3>
+        <div className="w-full max-w-xl space-y-3 rounded-lg border border-border-strong bg-rail p-4">
+          <div className="flex items-center justify-center gap-2">
+            <Search className="h-5 w-5 text-primary" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-foreground">Tìm từ tiếng Anh tương đương</h3>
+          </div>
 
           {hasSynonyms ? (
             <div className="flex flex-wrap justify-center gap-2">
@@ -136,6 +135,7 @@ export function SynonymBlock({
 
           {currentFeedback?.show && (
             <div
+              role="status"
               className={`p-3 rounded-md border flex items-center justify-center gap-2 text-sm font-medium ${
                 currentFeedback.isCorrect
                   ? 'bg-success/10 border-success/30 text-success'

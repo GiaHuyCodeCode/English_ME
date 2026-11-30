@@ -43,6 +43,7 @@ import { Progress } from '@/components/ui/progress';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GameStageShell } from '@/components/game/GameStageShell';
+import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
 import { playAttackSfx, playDamageSfx } from '@/lib/game-sfx';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -88,8 +89,8 @@ function ResultScreen({
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <Card padding="lg" className="text-center space-y-3">
-        <p className="text-xs font-medium text-muted-foreground">Kết quả nghe chép (Dictation)</p>
+      <Card padding="lg" className="border-border-strong bg-rail text-center space-y-3">
+        <h2 className="text-lg font-bold text-foreground">Bản ghi trong Phòng Vọng Âm</h2>
         <p className="text-4xl font-semibold font-mono tabular-nums text-foreground">
           {totalScore}
           <span className="text-lg font-normal text-muted-foreground"> / 100</span>
@@ -139,6 +140,7 @@ export default function DictationExercisePage() {
   const isMounted = useRef(true);
 
   useEffect(() => {
+    isMounted.current = true;
     return () => {
       isMounted.current = false;
     };
@@ -409,8 +411,7 @@ export default function DictationExercisePage() {
   return (
     <GameStageShell
       title={assignment.title}
-      template="sound"
-      templateLabel="Giải Mã Sóng Âm"
+      assignmentType="dictation"
       studentName={studentName}
       resultScore={showDone ? computedTotalScore : null}
       liveProgress={progress}
@@ -464,17 +465,17 @@ export default function DictationExercisePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Main Bench */}
             <Card padding="lg" className="lg:col-span-9 space-y-6">
-              <div className="flex items-center justify-between gap-3">
-                <Badge variant="accent">Câu {currentIdx + 1}</Badge>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-foreground">Bàn giải mã âm thanh</h2>
                 <div className="flex items-center gap-2">
                   <label htmlFor="dictation-speed" className="text-xs text-muted-foreground">
-                    Tốc độ:
+                    Tốc độ phát
                   </label>
                   <select
                     id="dictation-speed"
                     value={speed}
                     onChange={(e) => setSpeed(Number(e.target.value))}
-                    className="h-8 px-2 rounded-md bg-surface-elevated border border-border text-xs font-mono text-foreground"
+                    className="min-h-11 px-2 rounded-md bg-surface-elevated border border-border text-sm font-mono text-foreground"
                   >
                     <option value={0.75}>0.75x</option>
                     <option value={1.0}>1.0x</option>
@@ -485,27 +486,28 @@ export default function DictationExercisePage() {
               </div>
 
               {/* Audio Player Control */}
-              <div className="flex flex-col items-center justify-center py-4 gap-3 bg-rail rounded-lg border border-border">
+              <div className="grid min-h-32 items-center gap-3 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-4 text-[color:var(--tower-text)] sm:grid-cols-[auto_1fr] sm:gap-5">
                 <button
                   type="button"
                   onClick={speakCurrent}
                   disabled={isSpeaking}
                   aria-label="Nghe câu hiện tại"
                   className={cn(
-                    'h-16 w-16 rounded-full border flex items-center justify-center transition-colors cursor-pointer',
+                    'mx-auto flex h-14 w-14 items-center justify-center rounded-md border-2 transition-colors cursor-pointer',
                     isSpeaking
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-surface-elevated border-border-strong text-primary hover:border-primary'
+                      ? 'border-[var(--tower-gold)] bg-[var(--tower-gold)] text-[color:var(--tower-ink)]'
+                      : 'border-[#836442] bg-[#322b39] text-[color:var(--tower-gold)] hover:border-[var(--tower-gold)]'
                   )}
                 >
                   <Volume2 className="h-7 w-7" />
                 </button>
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="text-muted-foreground">{isSpeaking ? 'Đang phát...' : 'Nhấn để nghe câu'}</span>
+                <div className="grid justify-items-center gap-1 text-center sm:justify-items-start sm:text-left">
+                  <span className="text-sm font-semibold" role="status">{isSpeaking ? 'Đang phát câu mẫu' : 'Nghe câu mẫu'}</span>
+                  <TowerAudioMeter active={isSpeaking} />
                   <button
                     type="button"
                     onClick={speakCurrent}
-                    className="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[color:var(--tower-gold)] hover:underline cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
                     Nghe lại
@@ -515,7 +517,7 @@ export default function DictationExercisePage() {
 
               {/* Input & Peers */}
               <div className="space-y-2.5">
-                <label htmlFor="dictation-answer" className="block text-xs font-medium text-secondary-foreground">
+                <label htmlFor="dictation-answer" className="block text-sm font-medium text-secondary-foreground">
                   Gõ lại câu bạn nghe được
                 </label>
                 <Input
@@ -557,15 +559,15 @@ export default function DictationExercisePage() {
 
               {/* Feedback */}
               {feedback === 'correct' && (
-                <div className="flex items-center gap-2.5 p-3.5 rounded-md bg-success/12 border border-success/30 text-success text-sm">
+                <div role="status" className="flex items-center gap-2.5 p-3.5 rounded-md bg-success/12 border border-success/30 text-success text-sm">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span className="font-medium">Chính xác. Đang chuyển sang câu tiếp theo...</span>
+                  <span className="font-medium">Chính xác. Đang cập nhật tiến độ.</span>
                 </div>
               )}
 
               {feedback === 'wrong' && (
                 <div className="space-y-3">
-                  <div className="p-3.5 rounded-md bg-destructive/12 border border-destructive/30 space-y-2">
+                  <div role="status" className="p-3.5 rounded-md bg-destructive/12 border border-destructive/30 space-y-2">
                     <div className="flex items-center gap-2 text-destructive text-sm font-medium">
                       <AlertCircle className="h-4 w-4 shrink-0" />
                       <span>Chưa khớp hoàn toàn, hãy nghe lại và kiểm tra từng từ.</span>
@@ -636,8 +638,10 @@ export default function DictationExercisePage() {
                       key={i}
                       type="button"
                       onClick={() => handleJump(i)}
+                      aria-current={i === currentIdx ? 'step' : undefined}
+                      aria-label={`Câu ${i + 1}${completedIdx.has(i) ? ', đã hoàn thành' : ''}`}
                       className={cn(
-                        'h-9 rounded-md text-xs font-mono font-medium border transition-colors cursor-pointer tabular-nums',
+                        'min-h-11 rounded-md text-xs font-mono font-medium border transition-colors cursor-pointer tabular-nums',
                         completedIdx.has(i)
                           ? 'bg-success/15 text-success border-success/35'
                           : i === currentIdx
@@ -667,6 +671,8 @@ export default function DictationExercisePage() {
                   key={i}
                   type="button"
                   onClick={() => handleJump(i)}
+                  aria-current={i === currentIdx ? 'step' : undefined}
+                  aria-label={`Câu ${i + 1}${completedIdx.has(i) ? ', đã hoàn thành' : ''}`}
                   className={cn(
                     'h-11 rounded-md text-xs font-mono font-medium border transition-colors cursor-pointer tabular-nums',
                     completedIdx.has(i)

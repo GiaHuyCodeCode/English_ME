@@ -105,30 +105,19 @@ export interface QuestWorld {
   maxStars: number;
 }
 
+const GAME_ROOMS: Record<AssignmentType, { template: GameTemplate; label: string }> = {
+  multiple_choice: { template: 'battle', label: 'Tủ Chìa Khóa' },
+  vocab_context: { template: 'battle', label: 'Trang Sách Thất Lạc' },
+  rewrite_vocab: { template: 'battle', label: 'Bàn Biên Tập' },
+  vocabulary: { template: 'battle', label: 'Kệ Thẻ Từ' },
+  repetition: { template: 'chest', label: 'Trạm Ôn Lặp Lại' },
+  grammar: { template: 'chest', label: 'Bàn Tư Liệu' },
+  dictation: { template: 'sound', label: 'Trạm Giải Mã' },
+  shadowing: { template: 'sound', label: 'Buồng Vọng Âm' },
+};
+
 export function getGameTemplate(type: AssignmentType): { template: GameTemplate; label: string } {
-  if (type === 'dictation' || type === 'shadowing') {
-    return {
-      template: 'sound',
-      label: type === 'dictation' ? 'Giải Mã Sóng Âm' : 'Thần Chú Giọng Nói',
-    };
-  }
-  if (type === 'grammar' || type === 'repetition') {
-    return {
-      template: 'chest',
-      label: type === 'grammar' ? 'Rương Bí Kíp' : 'Lò Rèn Trí Nhớ',
-    };
-  }
-  return {
-    template: 'battle',
-    label:
-      type === 'multiple_choice'
-        ? 'Đấu Trường Trắc Nghiệm'
-        : type === 'vocabulary'
-          ? 'Đấu Quái Từ Vựng'
-          : type === 'vocab_context'
-            ? 'Giải Cứu Ngữ Cảnh'
-            : 'Phép Thuật Viết Câu',
-  };
+  return GAME_ROOMS[type] ?? GAME_ROOMS.rewrite_vocab;
 }
 
 export function getQuestHref(assignment: Assignment): string {

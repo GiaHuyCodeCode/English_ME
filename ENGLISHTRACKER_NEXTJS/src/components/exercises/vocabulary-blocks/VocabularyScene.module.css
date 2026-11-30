@@ -1,0 +1,122 @@
+.scene {
+  overflow: hidden;
+  border: 1px solid #576b55;
+  border-radius: .75rem;
+}
+
+.arena {
+  position: relative;
+  height: clamp(8.5rem, 24vw, 13rem);
+  overflow: hidden;
+  background: #192d2d;
+}
+
+.backdrop,
+.actors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.backdrop,
+.moss {
+  image-rendering: pixelated;
+}
+
+.progress {
+  position: absolute;
+  z-index: 1;
+  top: .625rem;
+  left: .625rem;
+  padding: .25rem .625rem;
+  border: 1px solid #8b9b78;
+  border-radius: .375rem;
+  background: #222f27;
+  color: #f5eaca;
+  font-size: .75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero,
+.monster {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  bottom: 13%;
+}
+
+.hero {
+  left: 26%;
+  transform-origin: center bottom;
+}
+
+.monster {
+  right: 26%;
+  transform-origin: center bottom;
+}
+
+.hero::before,
+.monster::before {
+  position: absolute;
+  content: '';
+  z-index: -1;
+  bottom: 2px;
+  width: 82%;
+  height: .35rem;
+  background: #27362e;
+}
+
+.moss {
+  width: 72px;
+  height: 66px;
+}
+
+.effect {
+  display: none;
+  position: absolute;
+  left: 43%;
+  bottom: 28%;
+  width: 1.25rem;
+  height: .375rem;
+  background: #f9d685;
+  box-shadow: .25rem -.375rem #f9d685;
+  transform: rotate(-25deg);
+}
+
+.actors[data-phase='listening'] .hero { transform: rotate(8deg); }
+.actors[data-phase='listening'] .monster { animation: breathe .7s steps(3) infinite alternate; }
+.actors[data-phase='typing'] .hero { transform: translateY(4px) scaleY(.92); }
+.actors[data-phase='wrong'] .hero { transform: translateX(-8px) rotate(-7deg); animation: dodge .34s steps(5); }
+.actors[data-phase='first-correct'] .hero { transform: translateX(12px); animation: counter .58s steps(7); }
+.actors[data-phase='first-correct'] .monster { transform: translateX(8px); animation: recoil .38s .2s steps(4) backwards; }
+.actors[data-phase='first-correct'] .effect { display: block; animation: slash .58s steps(4) both; }
+.actors[data-phase='corrected'] .hero,
+.actors[data-phase='review'] .hero { transform: translateX(12px); animation: advance .42s steps(5); }
+.actors[data-phase='review'] .monster { transform: translate(-20px, -10px) scale(.8); animation: retreat .52s steps(6); }
+
+@keyframes breathe { to { transform: scaleY(1.07); } }
+@keyframes dodge { 45% { transform: translateX(-25px) rotate(-15deg); } }
+@keyframes counter {
+  0% { transform: none; }
+  25% { transform: translateX(-12px) rotate(-9deg); }
+  70% { transform: translateX(27px) rotate(12deg); }
+}
+@keyframes recoil { from { transform: none; } 40% { transform: translateX(15px) rotate(11deg); } }
+@keyframes slash { 0%, 25%, 100% { opacity: 0; } 45%, 80% { opacity: 1; } }
+@keyframes advance { from { transform: translateX(-10px); } 45% { transform: translate(3px, -4px); } }
+@keyframes retreat { from { transform: none; } }
+
+@media (max-width: 640px) {
+  .hero { left: 16%; }
+  .monster { right: 16%; }
+  .scene[data-keyboard-open] .arena { height: 4.5rem; }
+  .scene[data-keyboard-open] .hero { scale: .6; }
+  .scene[data-keyboard-open] .monster { scale: .6; }
+  .scene[data-keyboard-open] .progress { top: .25rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actors .hero, .actors .monster, .actors .effect { animation: none !important; }
+}

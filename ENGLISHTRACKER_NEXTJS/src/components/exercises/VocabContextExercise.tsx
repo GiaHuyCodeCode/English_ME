@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { VocabKeyword, VocabAnswerResult, isFuzzyMatch, Submission, getStudentAvatar, getStudentColors } from '@/lib/local-store';
-import { CheckCircle2, XCircle, Lightbulb, Send, Eye, Check, Clock } from 'lucide-react';
+import { BookOpen, CheckCircle2, XCircle, Lightbulb, Send, Eye, Check, Clock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 
 interface Props {
@@ -86,47 +87,48 @@ export function VocabContextExercise({
   const verdict = displayScore !== undefined ? getScoreVerdict(displayScore) : null;
 
   return (
-    <div className="space-y-5">
-      {/* Guide Steps */}
-      <Card variant="muted" padding="sm">
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Lightbulb className="h-4 w-4 text-warning shrink-0" />
-            <span>Hướng dẫn 3 bước làm bài &amp; tự chấm sát nghĩa</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-secondary-foreground">
-            <div className="flex items-start gap-2.5 p-2.5 rounded-md bg-rail border border-border">
-              <span className="w-5 h-5 rounded-sm bg-primary text-primary-foreground font-mono font-bold flex items-center justify-center shrink-0">
-                1
-              </span>
-              <span className="leading-relaxed">
-                Đọc đoạn văn và điền <strong className="text-foreground">nghĩa tiếng Việt</strong> cho các từ được đánh dấu.
-              </span>
-            </div>
-            <div className="flex items-start gap-2.5 p-2.5 rounded-md bg-rail border border-border">
-              <span className="w-5 h-5 rounded-sm bg-warning/20 text-warning border border-warning/40 font-mono font-bold flex items-center justify-center shrink-0">
-                2
-              </span>
-              <span className="leading-relaxed">
-                Chọn <strong className="text-foreground">Kiểm tra đáp án</strong> và nhấn{' '}
-                <strong className="text-foreground">Chấm đúng</strong> nếu câu trả lời của bạn sát nghĩa.
-              </span>
-            </div>
-            <div className="flex items-start gap-2.5 p-2.5 rounded-md bg-rail border border-border">
-              <span className="w-5 h-5 rounded-sm bg-success/20 text-success border border-success/40 font-mono font-bold flex items-center justify-center shrink-0">
-                3
-              </span>
-              <span className="leading-relaxed">
-                Nhấn <strong className="text-foreground">Hoàn tất &amp; Nộp bài</strong> để ghi nhận điểm chính thức.
-              </span>
-            </div>
-          </div>
-        </div>
+    <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:items-start">
+      <Card variant="muted" className="space-y-3">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+          <BookOpen className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          Khôi phục trang sách
+        </h2>
+        <ol className="grid gap-2.5 text-sm text-secondary-foreground sm:grid-cols-3 lg:grid-cols-1">
+          <li aria-current={step === 'filling' ? 'step' : undefined} className="flex items-start gap-2.5 rounded-md border border-border bg-rail p-2.5 aria-[current=step]:border-primary aria-[current=step]:bg-primary/10">
+            <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-primary font-mono font-bold text-primary-foreground">1</span>
+            <span className="leading-relaxed">
+              Đọc đoạn văn và điền <strong className="text-foreground">nghĩa tiếng Việt</strong> cho các từ được đánh dấu.
+            </span>
+          </li>
+          <li aria-current={step === 'reviewing' ? 'step' : undefined} className="flex items-start gap-2.5 rounded-md border border-border bg-rail p-2.5 aria-[current=step]:border-primary aria-[current=step]:bg-primary/10">
+            <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-warning/40 bg-warning/20 font-mono font-bold text-warning">2</span>
+            <span className="leading-relaxed">
+              Chọn <strong className="text-foreground">Kiểm tra đáp án</strong> và nhấn{' '}
+              <strong className="text-foreground">Chấm đúng</strong> nếu câu trả lời của bạn sát nghĩa.
+            </span>
+          </li>
+          <li aria-current={isSubmitted ? 'step' : undefined} className="flex items-start gap-2.5 rounded-md border border-border bg-rail p-2.5 aria-[current=step]:border-primary aria-[current=step]:bg-primary/10">
+            <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-success/40 bg-success/20 font-mono font-bold text-success">3</span>
+            <span className="leading-relaxed">
+              Nhấn <strong className="text-foreground">Hoàn tất &amp; Nộp bài</strong> để ghi nhận điểm chính thức.
+            </span>
+          </li>
+        </ol>
       </Card>
 
-      {/* Passage */}
-      <Card padding="lg">
-        <p className="leading-10 text-sm text-foreground">
+      <Card padding="none" className="min-w-0 overflow-hidden">
+        <div className="space-y-2 border-b border-border bg-surface-elevated/65 px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold text-foreground">Văn bản cần khôi phục</h3>
+            {step === 'filling' && (
+              <span className="text-xs tabular-nums text-secondary-foreground">{filledCount}/{keywords.length} từ đã điền</span>
+            )}
+          </div>
+          {step === 'filling' && keywords.length > 0 && (
+            <Progress value={filledCount} max={keywords.length} aria-valuenow={filledCount} aria-label="Số từ đã điền" />
+          )}
+        </div>
+        <p className="break-words px-4 py-4 text-base leading-9 text-foreground sm:px-5">
           {parts.map((part, i) => {
             const match = part.match(/^\[(.+)\]$/);
             if (!match) return <span key={i} className="text-secondary-foreground">{part}</span>;
@@ -161,8 +163,8 @@ export function VocabContextExercise({
               : overrides.has(word) || isFuzzyMatch(answers[word] || '', matchKeyword?.answer || '');
 
             return (
-              <span key={i} id={`ctx-word-${word.toLowerCase()}`} className="inline-flex flex-wrap items-center gap-1.5 mx-1 my-1">
-                <span className="inline-flex items-center bg-primary/15 border border-primary/35 text-primary font-semibold px-2.5 py-0.5 rounded-sm text-xs">
+              <span key={i} id={`ctx-word-${word.toLowerCase()}`} className="mx-1 my-1 inline-flex max-w-full flex-wrap items-center gap-1.5 align-middle">
+                <span className="inline-flex max-w-full items-center rounded-sm border border-primary/35 bg-primary/15 px-2.5 py-0.5 text-sm font-semibold leading-snug text-primary">
                   {word}
                 </span>
 
@@ -174,7 +176,7 @@ export function VocabContextExercise({
                     onKeyDown={(e) => e.key === 'Enter' && handleCheck()}
                     placeholder="nghĩa..."
                     aria-label={`Nghĩa của từ ${word}`}
-                    className="w-28 sm:w-32 h-8 px-2.5 text-xs inline-block"
+                    className="inline-block h-11 w-32 max-w-full border-dashed px-2.5 text-sm sm:w-36"
                     autoComplete="off"
                   />
                 ) : hideStudentAnswer ? (
@@ -248,7 +250,7 @@ export function VocabContextExercise({
       {/* Score */}
       {(step === 'reviewing' || isSubmitted) && displayScore !== undefined && verdict && (
         <Card
-          className={
+          className={`lg:col-span-2 ${
             verdict.tone === 'success'
               ? 'border-success/40 bg-success/5'
               : verdict.tone === 'warning'
@@ -256,7 +258,7 @@ export function VocabContextExercise({
                 : verdict.tone === 'danger'
                   ? 'border-destructive/40 bg-destructive/5'
                   : 'border-primary/40 bg-primary/5'
-          }
+          }`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
@@ -295,13 +297,8 @@ export function VocabContextExercise({
 
       {/* Actions */}
       {step === 'filling' && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-            <span>
-              Đã điền: {filledCount}/{keywords.length} từ
-            </span>
-            {filledCount < keywords.length && <span>Bạn có thể kiểm tra ngay cả khi chưa điền hết</span>}
-          </div>
+        <div className="space-y-3 lg:col-span-2">
+          {filledCount < keywords.length && <p className="text-xs text-muted-foreground">Bạn có thể kiểm tra ngay cả khi chưa điền hết.</p>}
           <Button onClick={handleCheck} size="lg" className="w-full">
             <Eye className="h-4 w-4" />
             Kiểm tra đáp án
@@ -310,7 +307,7 @@ export function VocabContextExercise({
       )}
 
       {step === 'reviewing' && (
-        <div className="space-y-3">
+        <div className="space-y-3 lg:col-span-2">
           <Card className="border-warning/40 bg-warning/5" padding="sm">
             <div className="flex items-start gap-3">
               <Lightbulb className="h-4 w-4 text-warning shrink-0 mt-0.5" />
@@ -331,6 +328,6 @@ export function VocabContextExercise({
           </Button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

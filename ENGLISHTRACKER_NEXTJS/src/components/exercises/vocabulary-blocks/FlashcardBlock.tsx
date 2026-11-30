@@ -40,6 +40,11 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
     if (!currentCard || isSubmitted) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Control') {
+        handleSpeak(currentCard.word, 1.0, currentCard.audioUrl);
+        return;
+      }
+      if (e.target instanceof Element && e.target.closest('button, a, input, select, textarea')) return;
       if (e.code === 'Space') {
         e.preventDefault();
         setIsFlipped((prev) => !prev);
@@ -53,7 +58,7 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentCard, isSubmitted, currentIdx, vocabCards.length]);
+  }, [currentCard, isSubmitted, currentIdx, vocabCards.length, handleSpeak]);
 
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -104,91 +109,70 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
           </span>
           <span className="font-mono">{pct}%</span>
         </div>
-        <Progress value={currentIdx + 1} max={vocabCards.length} />
+        <Progress value={pct} aria-label="Vị trí trong kệ thẻ từ" />
       </div>
 
-      {/* 3D Flip Card */}
       <div
-        role="button"
-        tabIndex={0}
-        aria-label={isFlipped ? `Mặt sau thẻ: ${currentCard.meaning}` : `Mặt trước thẻ: ${currentCard.word}`}
-        onClick={() => setIsFlipped((prev) => !prev)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            setIsFlipped((prev) => !prev);
-          }
-        }}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        className="relative h-72 sm:h-80 w-full cursor-pointer perspective-1000 select-none"
+        className="relative pb-2"
       >
-        <div
-          className={`w-full h-full duration-300 preserve-3d relative transition-transform ${
-            isFlipped ? 'rotate-y-180' : ''
-          }`}
+        <div aria-hidden="true" className="absolute inset-x-3 bottom-0 h-8 rounded-lg border border-border-strong bg-surface-elevated" />
+        <button
+          type="button"
+          aria-pressed={isFlipped}
+          aria-label={isFlipped ? `Quay về mặt từ: ${currentCard.meaning}` : `Lật thẻ xem nghĩa: ${currentCard.word}`}
+          onClick={() => setIsFlipped((prev) => !prev)}
+          className="relative flex min-h-72 w-full flex-col justify-center gap-4 break-words rounded-lg border-2 border-border-strong bg-[var(--tower-cream)] p-5 pt-14 text-left text-foreground transition-colors hover:border-primary sm:p-8 sm:pt-14"
         >
-          {/* Front */}
-          <div className="absolute inset-0 bg-surface border border-border hover:border-border-strong rounded-lg p-6 sm:p-8 flex flex-col items-center justify-center text-center backface-hidden gap-4 transition-colors">
-            <div className="absolute top-3.5 right-3.5">
-              <Button
-                variant="secondary"
-                size="icon-sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSpeak(currentCard.word, 1.0, currentCard.audioUrl);
-                }}
-                aria-label={`Nghe phát âm ${currentCard.word}`}
-              >
-                <Volume2 className="h-4 w-4 text-primary" />
-              </Button>
-            </div>
-
-            <div className="space-y-2">
-              <div className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-                {currentCard.word}
-              </div>
-              {(displayPhonetic || phoneticLoading) && (
-                <div className="text-sm font-mono text-primary">
-                  {phoneticLoading ? '...' : displayPhonetic}
-                </div>
+          <span className="absolute left-5 top-5 text-xs font-bold uppercase tracking-wider text-primary sm:left-8">
+            {isFlipped ? 'Mặt sau' : 'Mặt trước'}
+          </span>
+          {isFlipped ? (
+            <>
+              <span className="block space-y-1">
+                <span className="block text-xs font-medium text-muted-foreground">Định nghĩa</span>
+                <strong className="block text-xl sm:text-2xl">{currentCard.meaning}</strong>
+              </span>
+              {currentCard.synonyms?.length > 0 && (
+                <span className="block space-y-1.5">
+                  <span className="block text-xs font-medium text-muted-foreground">Từ đồng nghĩa</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    {currentCard.synonyms.map((s, i) => <Badge key={i} variant="accent">{s}</Badge>)}
+                  </span>
+                </span>
               )}
-            </div>
-
-            <span className="text-xs text-muted-foreground">Chạm để xem nghĩa</span>
-          </div>
-
-          {/* Back */}
-          <div className="absolute inset-0 bg-surface-elevated border border-border-strong rounded-lg p-6 sm:p-8 flex flex-col justify-center rotate-y-180 backface-hidden space-y-4">
-            {currentCard.synonyms && currentCard.synonyms.length > 0 && (
-              <div className="space-y-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Từ đồng nghĩa</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {currentCard.synonyms.map((s, i) => (
-                    <Badge key={i} variant="accent">
-                      {s}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-1">
-              <span className="text-xs font-medium text-muted-foreground">Định nghĩa</span>
-              <div className="text-xl sm:text-2xl font-semibold text-foreground">{currentCard.meaning}</div>
-            </div>
-
-            {currentCard.example && (
-              <div className="space-y-1 pt-3 border-t border-border">
-                <span className="text-xs font-medium text-muted-foreground">Ví dụ</span>
-                <p className="text-sm italic text-secondary-foreground leading-relaxed">
-                  &quot;{currentCard.example}&quot;
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
+              {currentCard.example && (
+                <span className="block space-y-1 border-t border-border pt-3">
+                  <span className="block text-xs font-medium text-muted-foreground">Ví dụ</span>
+                  <span className="block text-sm italic leading-relaxed" lang="en">&quot;{currentCard.example}&quot;</span>
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="block space-y-2 text-center">
+              <strong lang="en" className="block font-[family-name:var(--tower-display)] text-3xl tracking-tight sm:text-4xl">
+                {currentCard.word}
+              </strong>
+              {(displayPhonetic || phoneticLoading) && (
+                <span className="block font-mono text-sm text-primary">
+                  {phoneticLoading ? '...' : displayPhonetic}
+                </span>
+              )}
+              <span className="block pt-2 text-sm text-muted-foreground">Chạm để xem nghĩa</span>
+            </span>
+          )}
+        </button>
+        <Button
+          variant="secondary"
+          size="icon"
+          className="absolute right-3 top-3 min-h-11 min-w-11"
+          onClick={() => handleSpeak(currentCard.word, 1.0, currentCard.audioUrl)}
+          aria-label={`Nghe phát âm ${currentCard.word}`}
+        >
+          <Volume2 className="h-4 w-4 text-primary" />
+        </Button>
       </div>
 
       {!isSubmitted && (

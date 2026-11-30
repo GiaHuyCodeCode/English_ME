@@ -29,7 +29,6 @@ import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
 import { audioManager } from '@/lib/audio';
 import { VocabCardItem } from '@/components/ui/VocabCardItem';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
 
@@ -149,55 +148,56 @@ export default function LessonDetailPage() {
     const modeLabel = STUDY_MODES.find((m) => m.id === activeMode)?.label || 'Luyện tập';
     return (
       <div className="space-y-5 pb-10">
-        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-rail border border-border sticky top-[calc(3.5rem+0.5rem)] md:top-4 z-30">
-          <Button variant="outline" size="sm" onClick={() => setActiveMode(null)}>
-            <ArrowLeft className="w-4 h-4" />
+        <header className="tower-room-header space-y-2">
+          <Button variant="outline" size="sm" className="tower-back" onClick={() => setActiveMode(null)}>
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             Quay lại bài học
           </Button>
-          <Badge variant="accent">{modeLabel}</Badge>
-        </div>
+          <p className="tower-kicker">{modeLabel}</p>
+          <h1 className="tower-heading">{assignment.title}</h1>
+        </header>
 
-        <VocabularyExercise
-          vocabCards={vocabCards}
-          assignmentId={id}
-          initialMode={activeMode as any}
-          isRequirementWorkflow={false}
-          hideTabs={false}
-          onSubmit={handleVocabularySubmit}
-          isSubmitting={isSubmitting}
-          result={result?.vocabAnswers}
-          score={result?.score}
-          durationMs={result?.durationMs}
-          isPracticeOnly={true}
-          onRetry={() => setResult(null)}
-          onTabChange={(mode) => {
-            setActiveMode(mode);
-            setResult(null);
-          }}
-        />
+        <div className="tower-paper tower-workbench">
+          <VocabularyExercise
+            vocabCards={vocabCards}
+            assignmentId={id}
+            initialMode={activeMode as any}
+            isRequirementWorkflow={false}
+            hideTabs={false}
+            onSubmit={handleVocabularySubmit}
+            isSubmitting={isSubmitting}
+            result={result?.vocabAnswers}
+            score={result?.score}
+            durationMs={result?.durationMs}
+            isPracticeOnly={true}
+            onRetry={() => setResult(null)}
+            onTabChange={(mode) => {
+              setActiveMode(mode);
+              setResult(null);
+            }}
+          />
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start gap-3 pb-5 border-b border-border">
-        <Button variant="outline" size="icon" onClick={() => router.push('/student/lessons')} aria-label="Quay lại">
-          <ArrowLeft className="h-4 w-4" />
+      <header className="tower-room-header flex items-start gap-3">
+        <Button variant="outline" size="icon" className="tower-back shrink-0" onClick={() => router.push('/student/lessons')} aria-label="Về thư mục bài học">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="accent">Bài học từ vựng</Badge>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{assignment.title}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
+        <div className="min-w-0">
+          <p className="tower-kicker mb-1">Kệ từ vựng</p>
+          <h1 className="tower-heading">{assignment.title}</h1>
+          <p className="tower-info text-sm mt-1 tabular-nums">
             Tổng cộng {vocabCards.length} từ vựng
           </p>
         </div>
       </header>
 
       {/* Study Modes */}
-      <section className="space-y-3">
+      <section className="tower-paper tower-workbench space-y-3">
         <h2 className="text-base font-semibold text-foreground">Chọn chế độ ôn tập</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           {STUDY_MODES.map(({ id: mId, label, desc, Icon }) => (
@@ -220,7 +220,7 @@ export default function LessonDetailPage() {
       </section>
 
       {/* Word List */}
-      <section className="space-y-3.5">
+      <section className="tower-paper tower-workbench space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-foreground">Danh sách từ vựng</h2>
           <div className="relative w-full sm:w-72">

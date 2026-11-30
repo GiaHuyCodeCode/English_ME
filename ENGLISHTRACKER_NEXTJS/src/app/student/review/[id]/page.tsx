@@ -26,6 +26,16 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
+function jumpToQuestion(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({
+    top: target.getBoundingClientRect().top + window.scrollY - 24,
+    behavior: reducedMotion ? 'instant' : 'smooth',
+  });
+}
+
 export default function StudentReviewPage() {
   const params = useParams();
   const router = useRouter();
@@ -103,7 +113,7 @@ export default function StudentReviewPage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-4xl mx-auto space-y-4 py-8">
+      <div className="tower-paper tower-workbench max-w-4xl mx-auto space-y-4">
         <Skeleton className="h-10 w-1/2" />
         <Skeleton className="h-44 w-full" />
       </div>
@@ -139,10 +149,7 @@ export default function StudentReviewPage() {
           label: `${idx + 1}`,
           isCorrect,
           title: `Câu ${idx + 1}: ${isCorrect ? 'Đúng' : 'Sai'}`,
-          onClick: () => {
-            const el = document.getElementById(`mc-question-${idx}`);
-            if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, behavior: 'smooth' });
-          },
+          onClick: () => jumpToQuestion(`mc-question-${idx}`),
         };
       });
     }
@@ -157,10 +164,7 @@ export default function StudentReviewPage() {
           label: `${idx + 1}`,
           isCorrect,
           title: `${k.word}: ${isCorrect ? 'Đúng' : 'Sai'}`,
-          onClick: () => {
-            const el = document.getElementById(`ctx-word-${k.word.toLowerCase()}`);
-            if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, behavior: 'smooth' });
-          },
+          onClick: () => jumpToQuestion(`ctx-word-${k.word.toLowerCase()}`),
         };
       });
     }
@@ -173,10 +177,7 @@ export default function StudentReviewPage() {
           label: `${idx + 1}`,
           isCorrect,
           title: `${k.word}: ${isCorrect ? 'Đã dùng' : 'Chưa dùng'}`,
-          onClick: () => {
-            const el = document.getElementById(`rw-keyword-${k.word.toLowerCase()}`);
-            if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, behavior: 'smooth' });
-          },
+          onClick: () => jumpToQuestion(`rw-keyword-${k.word.toLowerCase()}`),
         };
       });
     }
@@ -208,22 +209,18 @@ export default function StudentReviewPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-3 pb-4 border-b border-border">
-        <div className="flex items-center gap-3 min-w-0">
-          <Link href="/student">
-            <Button variant="outline" size="icon" aria-label="Quay lại">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
+      <header className="tower-room-header flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <Link href="/student" className="tower-back shrink-0" aria-label="Về bản đồ">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
-              <Badge variant="success">Xem lại bài nộp</Badge>
-            </div>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground truncate">{assignment.title}</h1>
+            <p className="tower-kicker mb-1">Xem lại bài nộp</p>
+            <h1 className="tower-heading">{assignment.title}</h1>
           </div>
         </div>
         {showSidebarMap && (
-          <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setIsMobileMapOpen(true)}>
+          <Button variant="outline" size="sm" className="tower-back lg:hidden" onClick={() => setIsMobileMapOpen(true)}>
             <Grid className="h-4 w-4" />
             Sơ đồ câu
           </Button>
@@ -231,7 +228,7 @@ export default function StudentReviewPage() {
       </header>
 
       {/* Score Summary */}
-      <Card padding="md" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Card padding="md" className="tower-paper flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="h-14 w-16 rounded-md bg-rail border border-border flex flex-col items-center justify-center shrink-0">
             <span className="text-2xl font-semibold font-mono tabular-nums text-foreground">{submission.score}</span>
@@ -257,7 +254,7 @@ export default function StudentReviewPage() {
         <Badge variant={verdict.tone}>{verdict.label}</Badge>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="tower-paper tower-workbench grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {showSidebarMap && (
           <Card className="hidden lg:block lg:col-span-3 lg:sticky lg:top-6 space-y-3">
             <div className="flex items-center justify-between text-xs">
@@ -273,8 +270,9 @@ export default function StudentReviewPage() {
                   type="button"
                   onClick={q.onClick}
                   title={q.title}
+                  aria-label={q.title}
                   className={cn(
-                    'h-9 rounded-md text-xs font-mono font-medium border transition-colors cursor-pointer tabular-nums',
+                    'min-h-11 rounded-md text-xs font-mono font-medium border transition-colors cursor-pointer tabular-nums',
                     q.isCorrect
                       ? 'bg-success/15 text-success border-success/35'
                       : 'bg-destructive/15 text-destructive border-destructive/35'
@@ -455,6 +453,7 @@ export default function StudentReviewPage() {
               <button
                 key={idx}
                 type="button"
+                aria-label={q.title}
                 onClick={() => {
                   q.onClick();
                   setIsMobileMapOpen(false);

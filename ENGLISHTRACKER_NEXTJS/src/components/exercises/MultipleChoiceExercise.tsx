@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { QuizQuestion, QuizAnswerResult, Submission, getStudentAvatar, getStudentColors } from '@/lib/local-store';
-import { CheckCircle2, XCircle, Send, ArrowLeft, Lightbulb, BookOpenCheck, Clock, ListChecks } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, ArrowLeft, Lightbulb, BookOpenCheck, Clock, KeyRound, ListChecks } from 'lucide-react';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
@@ -146,6 +146,9 @@ export function MultipleChoiceExercise({
       : [];
 
   const getResult = (qid: number) => safeResultArray.find((r) => r && String(r.questionId) === String(qid));
+  const completedCount = isSubmitted
+    ? questions.filter((question) => String(getResult(question.id)?.studentAnswer ?? '').trim()).length
+    : answered;
 
   const cleanOptionText = (opt: string, label: string) => {
     if (!opt) return '';
@@ -161,7 +164,8 @@ export function MultipleChoiceExercise({
     const el = document.getElementById(`mc-question-${idx}`);
     if (el) {
       const y = el.getBoundingClientRect().top + window.scrollY - offset;
-      window.scrollTo({ top: y, behavior: 'smooth' });
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: y, behavior: reduceMotion ? 'instant' : 'smooth' });
     }
   };
 
@@ -193,11 +197,12 @@ export function MultipleChoiceExercise({
           <button
             key={q.id}
             type="button"
+            aria-label={`Câu ${idx + 1} · ${isSubmitted ? (isCorrect ? 'Đúng' : 'Cần xem lại') : (isAnswered ? 'Đã chọn' : 'Chưa chọn')}`}
             onClick={() => {
               scrollToQuestion(idx, offset);
               onSelect?.();
             }}
-            className={`min-h-[38px] rounded-md text-xs font-mono font-semibold flex items-center justify-center border transition-colors cursor-pointer ${cls}`}
+            className={`min-h-11 rounded-md text-sm font-mono font-semibold flex items-center justify-center border transition-colors cursor-pointer ${cls}`}
           >
             {idx + 1}
           </button>
@@ -223,13 +228,13 @@ export function MultipleChoiceExercise({
           <div className="flex flex-col min-w-0 flex-1 gap-1.5">
             <div className="flex items-center justify-between text-xs tabular-nums">
               <span className="font-semibold text-foreground">
-                {answered}/{questions.length} câu
+                {completedCount}/{questions.length} câu đã chọn
               </span>
               {!isSubmitted && (
                 <ExerciseTimer isRunning={true} className="!p-0 !border-0 !bg-transparent text-xs" />
               )}
             </div>
-            <Progress value={answered} max={Math.max(1, questions.length)} />
+            <Progress value={completedCount} max={Math.max(1, questions.length)} aria-valuenow={completedCount} aria-label="Số câu đã chọn đáp án" />
           </div>
 
           <Button
@@ -258,9 +263,10 @@ export function MultipleChoiceExercise({
               <div className="flex items-center justify-between text-xs font-medium text-secondary-foreground tabular-nums">
                 <span>Sơ đồ câu hỏi</span>
                 <span className="font-mono">
-                  {answered}/{questions.length}
+                  {completedCount}/{questions.length}
                 </span>
               </div>
+              <Progress value={completedCount} max={Math.max(1, questions.length)} aria-valuenow={completedCount} aria-label="Số câu đã chọn đáp án" />
               {renderQuestionMapGrid()}
             </Card>
 
@@ -288,6 +294,17 @@ export function MultipleChoiceExercise({
 
         {/* Right Content */}
         <div className={hideSidebar ? 'space-y-4' : 'lg:col-span-3 space-y-4 w-full order-first lg:order-last'}>
+          <section className="flex items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
+              <KeyRound className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-foreground">Tủ chìa khóa trắc nghiệm</h2>
+              <p className="mt-0.5 text-sm leading-relaxed text-secondary-foreground">
+                {isSubmitted ? 'Xem lại đáp án và lời giải của từng câu.' : 'Mỗi đáp án là một chìa khóa. Chọn một chìa để mở lời giải của câu hỏi.'}
+              </p>
+            </div>
+          </section>
           {/* Score Banner */}
           {isSubmitted && score !== undefined && verdict && (
             <Card
@@ -387,20 +404,11 @@ export function MultipleChoiceExercise({
                     : ''
                 }`}
               >
+                <div className="border-b border-border bg-surface-elevated/65 px-4 py-2 text-xs font-semibold text-secondary-foreground md:px-5">
+                  Câu {idx + 1} · {showAnswer ? (isCorrect ? 'Đúng' : 'Cần xem lại') : 'Chọn chìa khóa'}
+                </div>
                 <div className="p-4 md:p-5 space-y-4">
                   <div className="flex items-start gap-3">
-                    <span
-                      className={`shrink-0 w-7 h-7 rounded-md text-xs font-mono font-bold flex items-center justify-center border ${
-                        showAnswer
-                          ? isCorrect
-                            ? 'bg-success/15 text-success border-success/40'
-                            : 'bg-destructive/15 text-destructive border-destructive/40'
-                          : 'bg-surface-elevated text-secondary-foreground border-border'
-                      }`}
-                    >
-                      {idx + 1}
-                    </span>
-
                     <div className="flex-1 min-w-0 space-y-2">
                       {uniqueFailedPeersForQuestion.length > 0 && (
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -428,9 +436,9 @@ export function MultipleChoiceExercise({
                         </div>
                       )}
 
-                      <p className="font-medium text-sm text-foreground leading-relaxed select-text">
+                      <h3 className="font-semibold text-base text-foreground leading-relaxed select-text">
                         {q.question}
-                      </p>
+                      </h3>
 
                       {showAnswer && q.translation && (
                         <p className="text-xs text-secondary-foreground leading-relaxed">
@@ -496,12 +504,14 @@ export function MultipleChoiceExercise({
                           type="button"
                           onClick={() => !showAnswer && setSelected((prev) => ({ ...prev, [q.id]: label }))}
                           disabled={showAnswer}
-                          className={`allow-dictionary min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-md text-left text-sm transition-colors ${cls}`}
+                          aria-pressed={isChosen}
+                          className={`allow-dictionary min-h-12 flex items-center gap-3 px-3 py-2.5 rounded-md text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${cls}`}
                         >
-                          <span className="w-6 h-6 rounded-sm border border-current flex items-center justify-center text-xs font-mono font-bold shrink-0">
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-sm border border-current bg-surface font-mono text-xs font-bold">
                             {label}
                           </span>
-                          <span className="leading-snug">{cleanOptionText(opt, label)}</span>
+                          <span className="min-w-0 flex-1 break-words leading-snug">{cleanOptionText(opt, label)}</span>
+                          {isCorrectOpt && <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />}
                         </button>
                       );
                     })}
@@ -578,7 +588,7 @@ export function MultipleChoiceExercise({
           open={isMobileMapOpen}
           onClose={() => setIsMobileMapOpen(false)}
           title="Sơ đồ câu hỏi"
-          description={`Đã hoàn thành ${answered}/${questions.length} câu (${Math.round((answered / Math.max(1, questions.length)) * 100)}%)`}
+          description={`Đã chọn đáp án ${completedCount}/${questions.length} câu.`}
           footer={
             !isSubmitted ? (
               <Button
