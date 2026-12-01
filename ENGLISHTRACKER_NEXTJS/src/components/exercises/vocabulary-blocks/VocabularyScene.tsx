@@ -3,10 +3,16 @@ import { audioManager } from '@/lib/audio';
 import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import BattleVfxCanvas from './BattleVfxCanvas';
 import { drawBattleBackdrop, drawBattleBoss } from './boss-art';
-import { BOSS_STAGES, bossStageSizes, currentBossIndex } from './boss-stages';
+import {
+  bossStageSizes,
+  currentBossIndex,
+  getBossStageByOrder,
+  type BossArchetypeId,
+} from './boss-stages';
 import {
   computeCombatSnapshot,
   computeHeroForm,
+  getWarriorDef,
   isRangedBossSkill,
   MELEE_DURATION_KEYBOARD_MS,
   MELEE_DURATION_NORMAL_MS,
@@ -14,7 +20,10 @@ import {
   STAGE_CLEAR_PAUSE_MS,
   type BossSkillId,
   type CombatActorPose,
+  type HeroForm,
   type HeroSkillId,
+  type HeroSkillSpec,
+  type WarriorArchetypeId,
 } from './combat-engine';
 import styles from './VocabularyScene.module.css';
 
@@ -35,10 +44,15 @@ export default function VocabularyScene({
   combo = false,
   rankDamaged = false,
   streak = 0,
+  heroForm: heroFormProp,
+  warriorId,
   chargeDurationMs = 10000,
   onChargeComplete,
   heroSkill,
+  heroSkillSpec,
   bossSkill,
+  bossOrder,
+  stageCount = 3,
   isStageClear = false,
   paused = false,
   stageClearDurationMs = STAGE_CLEAR_PAUSE_MS,
@@ -55,10 +69,15 @@ export default function VocabularyScene({
   combo?: boolean;
   rankDamaged?: boolean;
   streak?: number;
+  heroForm?: HeroForm;
+  warriorId?: WarriorArchetypeId;
   chargeDurationMs?: number;
   onChargeComplete?: () => void;
   heroSkill?: HeroSkillId;
+  heroSkillSpec?: HeroSkillSpec;
   bossSkill?: BossSkillId;
+  bossOrder?: readonly BossArchetypeId[];
+  stageCount?: 1 | 3;
   isStageClear?: boolean;
   paused?: boolean;
   stageClearDurationMs?: number;
@@ -89,7 +108,7 @@ export default function VocabularyScene({
   const chargeCallback = useRef(onChargeComplete);
   const burstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [banner, setBanner] = useState<{ text: string; kind: 'armor' | 'transform' } | null>(null);
+  const [banner, setBanner] = useState<{ text: string; kind: 'armor' | 'transform' | 'downgrade' } | null>(null);
   const [step, setStep] = useState(0);
   const [heroPose, setHeroPose] = useState<CombatActorPose>('idle');
   const [bossPose, setBossPose] = useState<CombatActorPose>('idle');
@@ -109,7 +128,7 @@ export default function VocabularyScene({
   const lastBossPoseRef = useRef<CombatActorPose>('idle');
   const lastStepRef = useRef<number>(0);
 
-  const sizes = bossStageSizes(seals.length);
+  const sizes = bossStageSizes(seals.length, stageCount);
   const handled = Math.min(Math.max(0, completed), seals.length);
   const rawStageIndex = currentBossIndex(handled, sizes);
   const [settledStageIndex, setSettledStageIndex] = useState(rawStageIndex);
@@ -121,7 +140,7 @@ export default function VocabularyScene({
 
   const canHoldStageClear = isStageClear && ['first-correct', 'corrected'].includes(effectivePhase) && rawStageIndex > settledStageIndex;
   const stageIndex = canHoldStageClear ? settledStageIndex : rawStageIndex;
-  const stage = BOSS_STAGES[stageIndex];
+  const stage = getBossStageByOrder(bossOrder, stageIndex);
   const start = sizes.slice(0, stageIndex).reduce((sum, size) => sum + size, 0);
   const currentSeals = seals.slice(start, start + (sizes[stageIndex] ?? 0));
   const hp = canHoldStageClear ? 0 : currentSeals.filter((seal) => seal === 'pending' || seal === 'missed').length;
@@ -129,14 +148,23 @@ export default function VocabularyScene({
     const from = sizes.slice(0, index).reduce((sum, item) => sum + item, 0);
     return seals.slice(from, from + size).every((seal) => seal === 'broken' || seal === 'restored');
   });
-  const armorLevel = cleared.slice(0, 3).filter(Boolean).length;
+  const armorLevel = cleared.slice(0, sizes.length).filter(Boolean).length;
   const perfect = seals.length > 0 && seals.every((seal) => seal === 'broken');
   const rankCracked = rankDamaged || seals.some((seal) => seal === 'restored' || seal === 'missed');
   const finished = seals.length > 0 && handled === seals.length;
   const opened = finished && cleared.every(Boolean);
 
-  const heroForm = computeHeroForm(streak, total);
-  const hitText = phase === 'first-correct' ? (streak >= 3 ? 'x' + streak + ' COMBO' : 'PERFECT!') : phase === 'corrected' ? 'CRIT!' : '';
+  const heroForm: HeroForm = heroFormProp ?? computeHeroForm(streak, total);
+  const warrior = warriorId ? getWarriorDef(warriorId) : null;
+  const hitCount = heroSkillSpec?.hitCount ?? (heroForm + 2);
+  const hitText =
+    phase === 'first-correct'
+      ? streak >= 3
+        ? `x${streak} · ${hitCount}-HIT`
+        : `${hitCount}-HIT!`
+      : phase === 'corrected'
+        ? `CRIT · ${hitCount}-HIT!`
+        : '';
 
   useEffect(() => {
     if (canHoldStageClear) {
@@ -166,7 +194,6 @@ export default function VocabularyScene({
 
   useEffect(() => { chargeCallback.current = onChargeComplete; }, [onChargeComplete]);
 
-  // Measure arena via ResizeObserver (zero getBoundingClientRect in rAF)
   useEffect(() => {
     const el = arenaRef.current;
     if (!el) return;
@@ -194,21 +221,17 @@ export default function VocabularyScene({
     setChargeBurst(false);
   }, [eventKey]);
 
-  // Reset charge clock when eventKey changes
   useEffect(() => {
     charge.current = null;
     setChargeProgress(0);
   }, [eventKey]);
 
-  // Handle pause/resume for chargeBar
   useEffect(() => {
     const current = charge.current;
     if (!current) return;
     const now = performance.now();
     if (paused) {
-      if (current.pausedAt === null) {
-        current.pausedAt = now;
-      }
+      if (current.pausedAt === null) current.pausedAt = now;
     } else if (current.pausedAt !== null) {
       current.totalPausedMs += Math.max(0, now - current.pausedAt);
       current.pausedAt = null;
@@ -261,15 +284,14 @@ export default function VocabularyScene({
   }, []);
 
   useEffect(() => {
-    drawBattleBackdrop(farRef.current, stageIndex, 0);
-    drawBattleBackdrop(middleRef.current, stageIndex, 1);
-    drawBattleBackdrop(nearRef.current, stageIndex, 2);
-  }, [stageIndex]);
+    drawBattleBackdrop(farRef.current, stage.id, 0);
+    drawBattleBackdrop(middleRef.current, stage.id, 1);
+    drawBattleBackdrop(nearRef.current, stage.id, 2);
+  }, [stage.id]);
 
-  // Draw Boss sprite whenever stageIndex, bossPose, or animation step changes
   useEffect(() => {
-    drawBattleBoss(bossRef.current, stageIndex, bossPose, step);
-  }, [stageIndex, bossPose, step]);
+    drawBattleBoss(bossRef.current, stage.id, bossPose, step);
+  }, [stage.id, bossPose, step]);
 
   useEffect(() => {
     if (finished) { audioManager.stopBattleMusic(); return; }
@@ -278,21 +300,30 @@ export default function VocabularyScene({
 
   useEffect(() => () => audioManager.stopBattleMusic(), []);
 
-  // Form 0 -> 1 -> 2 -> 3 transformation notification & SFX
+  // Form transformation & downgrade notifications
   useEffect(() => {
     const prev = prevFormRef.current;
     prevFormRef.current = heroForm;
     if (heroForm > prev && heroForm >= 1 && heroForm <= 3) {
       audioManager.playTransform();
-      setBanner({ text: `BIẾN THÂN CẤP ${heroForm}`, kind: 'transform' });
+      setBanner({
+        text: warrior ? `BIẾN THÂN CẤP ${heroForm} · ${warrior.name.toUpperCase()}` : `BIẾN THÂN CẤP ${heroForm}`,
+        kind: 'transform',
+      });
       if (bannerTimer.current) clearTimeout(bannerTimer.current);
-      bannerTimer.current = setTimeout(() => setBanner(null), 750);
+      bannerTimer.current = setTimeout(() => setBanner(null), 950);
+    } else if (heroForm < prev) {
+      setBanner({
+        text: `GIẢM CẤP F${heroForm}${warrior ? ` · ${warrior.name}` : ''}`,
+        kind: 'downgrade',
+      });
+      if (bannerTimer.current) clearTimeout(bannerTimer.current);
+      bannerTimer.current = setTimeout(() => setBanner(null), 700);
     }
-  }, [heroForm]);
+  }, [heroForm, warrior]);
 
   clearedRef.current = cleared;
 
-  // Stage Clear VFX for Boss 1-3 AND Boss 4 when isStageClear triggers
   useEffect(() => {
     if (!isStageClear || !['first-correct', 'corrected'].includes(effectivePhase)) return;
     if (lastClearedFxKeyRef.current === effectiveEventKey) return;
@@ -304,7 +335,6 @@ export default function VocabularyScene({
     fxTimer.current = setTimeout(() => setStageFx(null), Math.max(900, stageClearDurationMs));
   }, [isStageClear, effectivePhase, effectiveEventKey, stageClearDurationMs, stageIndex]);
 
-  // Stage transition armor banner / warning (supports Boss 1-3 transitions)
   useEffect(() => {
     const last = previousStage.current;
     previousStage.current = stageIndex;
@@ -312,10 +342,11 @@ export default function VocabularyScene({
       lastClearedStageRef.current = null;
     }
     if (last === null || stageIndex <= last) return;
+    const prevStageDef = getBossStageByOrder(bossOrder, last);
     const wasCleared = clearedRef.current[last];
     audioManager.playBossWarning();
     setBanner({
-      text: wasCleared ? 'GIÁP MỚI: ' + BOSS_STAGES[last].armor : BOSS_STAGES[last].name + ' rút lui',
+      text: wasCleared ? 'GIÁP MỚI: ' + prevStageDef.armor : prevStageDef.name + ' rút lui',
       kind: 'armor',
     });
     if (bannerTimer.current) clearTimeout(bannerTimer.current);
@@ -335,16 +366,15 @@ export default function VocabularyScene({
       fxId.current += 1;
       setStageFx({ id: fxId.current, cleared: alreadyClearedFx ? false : wasCleared });
       if (fxTimer.current) clearTimeout(fxTimer.current);
-      fxTimer.current = setTimeout(() => setStageFx(null), wasCleared && !alreadyClearedFx ? Math.max(900, stageClearDurationMs) : 900);
+      fxTimer.current = setTimeout(() => setStageFx(null), 900);
     }
-  }, [stageIndex, isStageClear, stageClearDurationMs, finished]);
+  }, [stageIndex, bossOrder, isStageClear, finished]);
 
   useEffect(() => () => {
     if (bannerTimer.current) clearTimeout(bannerTimer.current);
     if (fxTimer.current) clearTimeout(fxTimer.current);
   }, []);
 
-  // Single requestAnimationFrame combat timeline loop
   useEffect(() => {
     const heroEl = heroContainerRef.current;
     const bossEl = bossContainerRef.current;
@@ -458,22 +488,22 @@ export default function VocabularyScene({
         className={styles.arena}
         data-stage={finished ? (opened ? 'open' : 'blocked') : 'battle'}
         data-charge-burst={chargeBurst || undefined}
-        data-boss={stageIndex}
+        data-boss={stage.id}
         data-full-width={!children || undefined}
-        data-focus={streak >= 4 || stageIndex === 3 || undefined}
+        data-focus={streak >= 4 || stageIndex === sizes.length - 1 || undefined}
       >
         <canvas ref={farRef} width={480} height={78} className={styles.backdrop + ' ' + styles.far} aria-hidden="true" />
         <canvas ref={middleRef} width={480} height={78} className={styles.backdrop + ' ' + styles.middle} aria-hidden="true" />
         <canvas ref={nearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
 
-        <div className={styles.heroHud} aria-label={`Giáp Hộ vệ: ${armorLevel} trên 3 mảnh, Biến thân cấp ${heroForm}`}>
+        <div className={styles.heroHud} aria-label={`Giáp Hộ vệ: ${armorLevel} trên ${sizes.length} chặng, Biến thân cấp ${heroForm}`}>
           <div className={styles.heroTitleRow}>
-            <span>HỘ VỆ</span>
+            <span>{warrior ? warrior.name.toUpperCase() : 'HỘ VỆ'}</span>
             <span className={styles.formBadge} data-form={heroForm} title={`Cấp biến thân ${heroForm}/3`}>
               F{heroForm}
             </span>
           </div>
-          <span className={styles.armorMarks}>{[0, 1, 2].map((index) => <i key={index} data-active={armorLevel > index || undefined} />)}</span>
+          <span className={styles.armorMarks}>{sizes.map((_, index) => <i key={index} data-active={armorLevel > index || undefined} />)}</span>
         </div>
 
         <p className={styles.progress}>{opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}</p>
@@ -516,6 +546,7 @@ export default function VocabularyScene({
               studentName={studentName || 'Hộ vệ'}
               form={heroForm}
               pose={heroPose}
+              warriorId={warriorId}
               frame={step}
               typing={phase === 'typing'}
               className={styles.heroSprite}
@@ -525,7 +556,6 @@ export default function VocabularyScene({
           </div>
           <div ref={bossContainerRef} data-battle-boss className={styles.monster}>
             <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
-            <span className={styles.shield} />
           </div>
         </div>
 
@@ -551,6 +581,7 @@ export default function VocabularyScene({
           reducedMotion={reducedMotion}
           arenaSize={arenaSize}
           heroSkill={heroSkill}
+          heroSkillSpec={heroSkillSpec}
           bossSkill={bossSkill}
           isStageClear={isStageClear}
         />
@@ -567,15 +598,16 @@ export default function VocabularyScene({
           <p className={styles.banner} data-kind={banner.kind} role="status">{banner.text}</p>
         )}
 
-        <ol className={styles.stageMarks} aria-label="Tiến độ bốn boss">
+        <ol className={styles.stageMarks} aria-label="Tiến độ boss">
           {sizes.map((size, index) => {
             const end = sizes.slice(0, index + 1).reduce((sum, item) => sum + item, 0);
             const status = cleared[index] ? 'defeated' : handled >= end ? 'escaped' : index === stageIndex ? 'current' : 'pending';
+            const bossMeta = getBossStageByOrder(bossOrder, index);
             return (
               <li
                 key={index}
                 data-status={status}
-                title={BOSS_STAGES[index].name + ': ' + (status === 'defeated' ? 'Đã hạ' : status === 'escaped' ? 'Rút lui' : status === 'current' ? 'Đang đấu' : 'Chưa gặp')}
+                title={bossMeta.name + ': ' + (status === 'defeated' ? 'Đã hạ' : status === 'escaped' ? 'Rút lui' : status === 'current' ? 'Đang đấu' : 'Chưa gặp')}
               >
                 {index + 1}
               </li>

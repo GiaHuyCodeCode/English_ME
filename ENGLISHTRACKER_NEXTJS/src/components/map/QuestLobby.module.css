@@ -136,12 +136,14 @@
 
 .avatar {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   left: 50%;
-  bottom: 12%;
-  translate: -50% 0;
+  top: 80%;
+  translate: -50% -85%;
   display: grid;
   justify-items: center;
+  pointer-events: none;
+  will-change: left, top;
 }
 
 .avatar span {
@@ -253,8 +255,7 @@
 
 @media (max-width: 680px) {
   .lobby { padding-top: 16px; }
-  .room { height: clamp(176px, 37vw, 245px); border-width: 5px; }
-  .avatar { bottom: 0; }
+  .room { height: clamp(200px, 42vw, 260px); border-width: 5px; }
   .avatar canvas { max-width: 40px; max-height: 56px; }
   .prop { scale: .62; }
   .stations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }

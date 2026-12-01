@@ -120,7 +120,7 @@ export default function StudentAssignmentsPage() {
   useEffect(() => {
     seedIfEmpty();
     const session = getCurrentUser();
-    const saved = session?.role === 'student' ? session.username : safeLocalStorageGet('et_current_student');
+    const saved = session?.role === 'student' ? (session.displayName || session.username) : safeLocalStorageGet('et_current_student');
     const studentList = getStudentNames();
     if (saved && studentList.some((s) => s.trim().toLowerCase() === saved.trim().toLowerCase())) {
       setStudentName(saved);
@@ -290,10 +290,6 @@ export default function StudentAssignmentsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/thap-ielts/index.html" className="tower-back inline-flex">
-            <BookOpen className="h-4 w-4 text-[var(--tower-gold)]" aria-hidden="true" />
-            Tháp IELTS
-          </Link>
           <button type="button" onClick={refreshData} disabled={isSyncing} className="tower-back inline-flex cursor-pointer">
             <RefreshCw className={cn('h-3.5 w-3.5', isSyncing && 'animate-spin')} />
             {isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ'}

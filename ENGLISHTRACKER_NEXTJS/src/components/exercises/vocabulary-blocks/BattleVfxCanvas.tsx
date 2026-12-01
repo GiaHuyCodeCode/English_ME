@@ -10,6 +10,7 @@ import {
   MELEE_DURATION_ULTIMATE_MS,
   type BossSkillId,
   type HeroSkillId,
+  type HeroSkillSpec,
 } from './combat-engine';
 
 interface BattleVfxCanvasProps {
@@ -20,6 +21,7 @@ interface BattleVfxCanvasProps {
   reducedMotion: boolean;
   arenaSize: { width: number; height: number };
   heroSkill?: HeroSkillId;
+  heroSkillSpec?: HeroSkillSpec;
   bossSkill?: BossSkillId;
   isStageClear?: boolean;
 }
@@ -36,7 +38,7 @@ function crispStroke(
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.globalAlpha = alpha * 0.28;
+  ctx.globalAlpha = alpha * 0.34;
   ctx.strokeStyle = outerColor;
   ctx.lineWidth = outerWidth;
   drawPath();
@@ -60,7 +62,7 @@ function crispFillCircle(
   alpha = 1
 ) {
   ctx.save();
-  ctx.globalAlpha = alpha * 0.28;
+  ctx.globalAlpha = alpha * 0.32;
   ctx.fillStyle = outerColor;
   ctx.beginPath();
   ctx.arc(x, y, radius * 1.65, 0, Math.PI * 2);
@@ -90,7 +92,7 @@ function drawPixelSparks(
     const angle = (i * Math.PI * 2) / count + phaseOffset;
     const px = Math.round(cx + Math.cos(angle) * radius);
     const py = Math.round(cy + Math.sin(angle) * radius);
-    ctx.globalAlpha = alpha * 0.28;
+    ctx.globalAlpha = alpha * 0.34;
     ctx.fillStyle = outerColor;
     ctx.fillRect(px - 2, py - 2, 6, 6);
     ctx.globalAlpha = alpha;
@@ -98,6 +100,47 @@ function drawPixelSparks(
     ctx.fillRect(px - 1, py - 1, 3, 3);
   }
   ctx.restore();
+}
+
+function renderMultiSlashFan(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  strikeT: number,
+  fade: number,
+  hitCount: number,
+  colors: readonly [string, string, string]
+) {
+  const [c1, c2, c3] = colors;
+  const total = Math.max(2, Math.min(8, hitCount));
+  for (let h = 0; h < total; h += 1) {
+    const localT = Math.min(1, Math.max(0, strikeT * (1.25 + h * 0.14) - h * 0.08));
+    if (localT <= 0) continue;
+    const angle = -0.9 + (h / Math.max(1, total - 1)) * 1.8;
+    const ox = Math.cos(angle) * size * 0.95;
+    const oy = Math.sin(angle) * size * 0.72;
+    const outer = h % 2 === 0 ? c1 : c2;
+    const core = h % 3 === 2 ? c3 : '#ffffff';
+    crispStroke(
+      ctx,
+      outer,
+      core,
+      size * (0.28 + (h % 2) * 0.08),
+      size * 0.09,
+      () => {
+        ctx.beginPath();
+        ctx.moveTo(cx - ox, cy - oy);
+        ctx.quadraticCurveTo(
+          cx + (h % 2 === 0 ? -size * 0.12 : size * 0.14),
+          cy + (h % 2 === 0 ? size * 0.18 : -size * 0.18),
+          cx - ox + ox * 2 * localT,
+          cy - oy + oy * 2 * localT
+        );
+      },
+      fade * (0.72 + (h / total) * 0.28)
+    );
+  }
 }
 
 function renderHeroSkill(
@@ -108,29 +151,28 @@ function renderHeroSkill(
   bossX: number,
   cy: number,
   size: number,
-  isStageClear: boolean
+  isStageClear: boolean,
+  spec?: HeroSkillSpec
 ) {
-  // Approach wind trails
+  const colors = spec?.colors ?? ['#38bdf8', '#fbbf24', '#ffffff'];
+  const hitCount = spec?.hitCount ?? (isStageClear ? 6 : 3);
+  const isUlti = Boolean(spec?.isUlti || isStageClear);
+
+  // Approach dash trails
   if (progress < 0.28) {
     const t = progress / 0.28;
-    const trailColor =
-      skill === 'dragonTail' || skill === 'dragonImpact'
-        ? '#c084fc'
-        : skill === 'cosmicNova' || skill === 'xCrossFinish'
-          ? '#fde047'
-          : '#38bdf8';
     crispStroke(
       ctx,
-      trailColor,
-      '#ffffff',
-      4,
-      1.5,
+      colors[0],
+      colors[2],
+      4.5,
+      1.8,
       () => {
         ctx.beginPath();
-        ctx.moveTo(heroX - size * (0.7 + t * 0.5), cy - size * 0.22);
-        ctx.lineTo(heroX - size * 0.1, cy - size * 0.22);
-        ctx.moveTo(heroX - size * (0.9 + t * 0.4), cy + size * 0.14);
-        ctx.lineTo(heroX - size * 0.15, cy + size * 0.14);
+        ctx.moveTo(heroX - size * (0.8 + t * 0.6), cy - size * 0.24);
+        ctx.lineTo(heroX - size * 0.05, cy - size * 0.24);
+        ctx.moveTo(heroX - size * (1.0 + t * 0.45), cy + size * 0.16);
+        ctx.lineTo(heroX - size * 0.1, cy + size * 0.16);
       },
       Math.sin(t * Math.PI)
     );
@@ -140,246 +182,192 @@ function renderHeroSkill(
   const strikeT = Math.min(1, Math.max(0, (progress - 0.28) / 0.28));
   const fade = progress >= 0.48 ? Math.max(0, 1 - (progress - 0.48) / 0.52) : 1;
 
+  // Dramatic dark-eclipse flash behind Ultimate finishers
+  if (isUlti && progress >= 0.28 && progress < 0.68) {
+    ctx.save();
+    ctx.globalAlpha = fade * 0.22;
+    ctx.fillStyle = '#090b12';
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.restore();
+  }
+
   switch (skill) {
-    case 'slash': {
-      crispStroke(
-        ctx,
-        '#38bdf8',
-        '#ffffff',
-        size * 0.34,
-        size * 0.12,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX - size * 0.75, cy + size * 0.65);
-          ctx.quadraticCurveTo(bossX - size * 0.05, cy - size * 0.15, bossX + size * 0.75, cy - size * 0.75);
-        },
-        fade
-      );
-      crispStroke(
-        ctx,
-        '#fbbf24',
-        '#fef9c3',
-        size * 0.22,
-        size * 0.08,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX - size * 0.55, cy + size * 0.85);
-          ctx.quadraticCurveTo(bossX + size * 0.1, cy + size * 0.1, bossX + size * 0.8, cy - size * 0.45);
-        },
-        fade * 0.85
-      );
+    case 'slash':
+    case 'eightHitTempest': {
+      renderMultiSlashFan(ctx, bossX, cy, size, strikeT, fade, Math.max(3, hitCount), colors);
+      drawPixelSparks(ctx, bossX, cy, 6 + hitCount, size * (0.3 + strikeT * 0.75), colors[1], colors[2], fade, strikeT);
       break;
     }
 
     case 'palmStrike': {
-      const coneR = size * (0.25 + strikeT * 0.95);
-      crispStroke(
-        ctx,
-        '#f59e0b',
-        '#fef08a',
-        size * 0.28,
-        size * 0.1,
-        () => {
-          ctx.beginPath();
-          ctx.arc(bossX, cy, coneR, -Math.PI * 0.42, Math.PI * 0.42);
-        },
-        fade
-      );
-      crispFillCircle(ctx, bossX - size * 0.15, cy, size * (0.24 * (1 - strikeT * 0.4)), '#fbbf24', '#ffffff', fade);
-      drawPixelSparks(ctx, bossX, cy, 6, size * (0.3 + strikeT * 0.7), '#f59e0b', '#fef08a', fade, 0.3);
+      const coneR = size * (0.28 + strikeT * 1.0);
+      crispStroke(ctx, colors[0], colors[2], size * 0.3, size * 0.1, () => {
+        ctx.beginPath();
+        ctx.arc(bossX, cy, coneR, -Math.PI * 0.45, Math.PI * 0.45);
+      }, fade);
+      crispStroke(ctx, colors[1], '#ffffff', size * 0.22, size * 0.08, () => {
+        ctx.beginPath();
+        ctx.arc(bossX, cy, coneR * 0.68, -Math.PI * 0.35, Math.PI * 0.35);
+      }, fade);
+      crispFillCircle(ctx, bossX - size * 0.12, cy, size * (0.24 * (1 - strikeT * 0.3)), colors[1], '#ffffff', fade);
+      drawPixelSparks(ctx, bossX, cy, 8, size * (0.3 + strikeT * 0.75), colors[0], colors[2], fade, 0.3);
+      break;
+    }
+
+    case 'dualCrescent':
+    case 'lunarCrossSlash': {
+      // Twin bright cyan & white-gold crescent arcs
+      renderMultiSlashFan(ctx, bossX, cy, size * 1.05, strikeT, fade, Math.max(4, hitCount), ['#22d3ee', '#f8fafc', '#fde047']);
+      crispStroke(ctx, '#22d3ee', '#ffffff', size * 0.34, size * 0.12, () => {
+        ctx.beginPath();
+        ctx.arc(bossX, cy, size * (0.45 + strikeT * 0.6), -Math.PI * 0.65, Math.PI * 0.25);
+      }, fade);
+      drawPixelSparks(ctx, bossX, cy, 10, size * (0.35 + strikeT * 0.75), '#22d3ee', '#ffffff', fade, strikeT * 1.5);
       break;
     }
 
     case 'cyberThrust': {
-      const tipX = heroX + (bossX - heroX + size * 0.45) * Math.min(1, strikeT * 1.4);
-      crispStroke(
-        ctx,
-        '#06b6d4',
-        '#e0f2fe',
-        size * 0.42,
-        size * 0.14,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(heroX - size * 0.15, cy);
-          ctx.lineTo(tipX, cy);
-        },
-        fade
-      );
-      crispStroke(
-        ctx,
-        '#22d3ee',
-        '#ffffff',
-        size * 0.18,
-        size * 0.07,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX - size * 0.35, cy - size * 0.42);
-          ctx.lineTo(bossX + size * 0.05, cy);
-          ctx.lineTo(bossX - size * 0.35, cy + size * 0.42);
-        },
-        fade
-      );
+      const tipX = heroX + (bossX - heroX + size * 0.55) * Math.min(1, strikeT * 1.4);
+      crispStroke(ctx, colors[0], '#e0f2fe', size * 0.44, size * 0.14, () => {
+        ctx.beginPath();
+        ctx.moveTo(heroX - size * 0.15, cy);
+        ctx.lineTo(tipX, cy);
+      }, fade);
+      renderMultiSlashFan(ctx, bossX, cy, size * 0.85, strikeT, fade, Math.max(3, hitCount), colors);
       break;
     }
 
     case 'gearGatling': {
-      for (let i = 0; i < 4; i += 1) {
-        const localT = Math.min(1, Math.max(0, strikeT * 1.5 - i * 0.18));
+      const shots = Math.max(4, hitCount);
+      for (let i = 0; i < shots; i += 1) {
+        const localT = Math.min(1, Math.max(0, strikeT * 1.55 - i * 0.13));
         if (localT <= 0) continue;
         const bx = heroX + (bossX - heroX) * localT;
-        const by = cy + (i % 2 === 0 ? -1 : 1) * size * (0.14 + (i % 3) * 0.1);
-        crispStroke(
-          ctx,
-          '#38bdf8',
-          '#ffffff',
-          size * 0.22,
-          size * 0.08,
-          () => {
-            ctx.beginPath();
-            ctx.moveTo(bx - size * 0.35, by);
-            ctx.lineTo(bx + size * 0.12, by);
-          },
-          fade
-        );
-        ctx.save();
-        ctx.globalAlpha = fade;
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(Math.round(bx - 2), Math.round(by - 2), 5, 5);
-        ctx.restore();
+        const by = cy + (i % 2 === 0 ? -1 : 1) * size * (0.12 + (i % 3) * 0.11);
+        crispStroke(ctx, i % 2 === 0 ? colors[0] : colors[1], '#ffffff', size * 0.24, size * 0.08, () => {
+          ctx.beginPath();
+          ctx.moveTo(bx - size * 0.35, by);
+          ctx.lineTo(bx + size * 0.14, by);
+        }, fade);
       }
-      drawPixelSparks(ctx, bossX, cy, 8, size * (0.25 + strikeT * 0.65), '#22d3ee', '#f8fafc', fade, strikeT * 2);
+      drawPixelSparks(ctx, bossX, cy, 10, size * (0.28 + strikeT * 0.7), colors[0], colors[2], fade, strikeT * 2);
       break;
     }
 
-    case 'dragonTail': {
-      crispStroke(
-        ctx,
-        '#a855f7',
-        '#fde047',
-        size * 0.44,
-        size * 0.15,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(heroX - size * 0.2, cy + size * 0.55);
-          ctx.bezierCurveTo(
-            bossX - size * 0.6,
-            cy - size * 0.9,
-            bossX + size * 0.2,
-            cy + size * 0.85,
-            bossX + size * 0.75,
-            cy - size * 0.5
-          );
-        },
-        fade
-      );
-      drawPixelSparks(ctx, bossX, cy, 8, size * (0.35 + strikeT * 0.75), '#a855f7', '#facc15', fade, 0.5);
+    case 'redHawkPunch': {
+      // Blazing fire-trail Red Hawk punch + fiery explosion ring
+      const fistX = heroX + (bossX - heroX) * Math.min(1, strikeT * 1.35);
+      crispStroke(ctx, '#ea580c', '#fef08a', size * 0.46, size * 0.16, () => {
+        ctx.beginPath();
+        ctx.moveTo(heroX - size * 0.2, cy);
+        ctx.lineTo(fistX, cy);
+      }, fade);
+      crispFillCircle(ctx, bossX, cy, size * (0.28 + strikeT * 0.35), '#dc2626', '#fde047', fade);
+      drawPixelSparks(ctx, bossX, cy, 12, size * (0.3 + strikeT * 0.9), '#f97316', '#ffffff', fade, strikeT * 2);
       break;
     }
 
+    case 'gearThirdSmash': {
+      // Giant black-Haki & gold shockwave impact
+      const dropY = cy - size * 1.0 * (1 - Math.min(1, strikeT * 1.3));
+      crispFillCircle(ctx, bossX, dropY, size * 0.46, '#facc15', '#18181b', fade);
+      crispStroke(ctx, '#f97316', '#fef08a', size * 0.38, size * 0.14, () => {
+        ctx.beginPath();
+        ctx.ellipse(bossX, cy + size * 0.38, size * (0.38 + strikeT * 1.05), size * 0.28, 0, 0, Math.PI * 2);
+      }, fade);
+      drawPixelSparks(ctx, bossX, cy, 12, size * (0.4 + strikeT * 0.95), '#f59e0b', '#ffffff', fade, strikeT);
+      break;
+    }
+
+    case 'zSaberTriad': {
+      // Emerald Z-Saber triple crescent wave + gold shock
+      renderMultiSlashFan(ctx, bossX, cy, size * 1.15, strikeT, fade, Math.max(3, hitCount), ['#22c55e', '#fde047', '#ffffff']);
+      drawPixelSparks(ctx, bossX, cy, 10, size * (0.35 + strikeT * 0.8), '#4ade80', '#ffffff', fade, strikeT);
+      break;
+    }
+
+    case 'dragonTail':
     case 'dragonImpact': {
-      const dropY = cy - size * 1.15 * (1 - Math.min(1, strikeT * 1.25));
-      crispStroke(
-        ctx,
-        '#9333ea',
-        '#fef08a',
-        size * 0.5,
-        size * 0.18,
-        () => {
+      renderMultiSlashFan(ctx, bossX, cy, size * 1.1, strikeT, fade, Math.max(4, hitCount), colors);
+      crispStroke(ctx, '#9333ea', '#fde047', size * 0.44, size * 0.16, () => {
+        ctx.beginPath();
+        ctx.ellipse(bossX, cy + size * 0.35, size * (0.3 + strikeT * 0.95), size * 0.24, 0, 0, Math.PI * 2);
+      }, fade);
+      drawPixelSparks(ctx, bossX, cy, 10, size * (0.35 + strikeT * 0.85), '#a855f7', '#fde047', fade);
+      break;
+    }
+
+    case 'crimsonGetsuga': {
+      // Hollow Ichigo-inspired giant black & crimson crescent waves
+      const span = size * 1.25;
+      for (let w = 0; w < 3; w += 1) {
+        const lt = Math.min(1, Math.max(0, strikeT * 1.35 - w * 0.14));
+        if (lt <= 0) continue;
+        crispStroke(ctx, '#dc2626', '#090b12', size * 0.48, size * 0.2, () => {
           ctx.beginPath();
-          ctx.moveTo(bossX, dropY - size * 0.75);
-          ctx.lineTo(bossX, cy + size * 0.55);
-        },
-        fade
-      );
-      crispStroke(
-        ctx,
-        '#a855f7',
-        '#facc15',
-        size * 0.3,
-        size * 0.1,
-        () => {
-          ctx.beginPath();
-          ctx.ellipse(bossX, cy + size * 0.42, size * (0.3 + strikeT * 0.95), size * 0.24, 0, 0, Math.PI * 2);
-        },
-        fade
-      );
-      drawPixelSparks(ctx, bossX, cy + size * 0.25, 10, size * (0.35 + strikeT * 0.85), '#9333ea', '#fde047', fade);
+          ctx.arc(bossX - span * 0.25 + w * size * 0.16, cy, span * (0.45 + lt * 0.55), -Math.PI * 0.48, Math.PI * 0.48);
+        }, fade);
+      }
+      renderMultiSlashFan(ctx, bossX, cy, size * 1.15, strikeT, fade, hitCount, ['#ef4444', '#facc15', '#ffffff']);
+      drawPixelSparks(ctx, bossX, cy, 14, span * (0.4 + strikeT * 0.8), '#ef4444', '#ffffff', fade, strikeT);
+      break;
+    }
+
+    case 'starburstFlurry': {
+      // Kirito-inspired 8-hit Starburst Stream multi-color X flurry
+      renderMultiSlashFan(ctx, bossX, cy, size * 1.2, strikeT, fade, Math.max(6, hitCount), ['#38bdf8', '#facc15', '#ffffff']);
+      crispStroke(ctx, '#22d3ee', '#ffffff', size * 0.32, size * 0.12, () => {
+        ctx.beginPath();
+        ctx.arc(bossX, cy, size * (0.35 + strikeT * 0.9), 0, Math.PI * 2);
+      }, fade);
+      drawPixelSparks(ctx, bossX, cy, 14, size * (0.4 + strikeT * 0.9), '#38bdf8', '#fde047', fade, strikeT * 2);
       break;
     }
 
     case 'cosmicNova': {
-      const r = size * (0.2 + strikeT * 1.05);
-      crispStroke(
-        ctx,
-        '#c084fc',
-        '#38bdf8',
-        size * 0.28,
-        size * 0.1,
-        () => {
-          ctx.beginPath();
-          ctx.arc(bossX, cy, r, 0, Math.PI * 2);
-        },
-        fade
-      );
-      crispStroke(
-        ctx,
-        '#a855f7',
-        '#ffffff',
-        size * 0.24,
-        size * 0.08,
-        () => {
-          ctx.beginPath();
-          for (let i = 0; i < 8; i += 1) {
-            const ang = (i * Math.PI) / 4 + strikeT * 0.3;
-            ctx.moveTo(bossX + Math.cos(ang) * size * 0.15, cy + Math.sin(ang) * size * 0.15);
-            ctx.lineTo(bossX + Math.cos(ang) * r * 1.18, cy + Math.sin(ang) * r * 1.18);
-          }
-        },
-        fade
-      );
-      crispFillCircle(ctx, bossX, cy, size * 0.24, '#c084fc', '#ffffff', fade);
-      drawPixelSparks(ctx, bossX, cy, 12, r * 1.05, '#38bdf8', '#fde047', fade, strikeT);
+      const r = size * (0.24 + strikeT * 1.1);
+      crispStroke(ctx, colors[0], colors[1], size * 0.32, size * 0.12, () => {
+        ctx.beginPath();
+        ctx.arc(bossX, cy, r, 0, Math.PI * 2);
+      }, fade);
+      renderMultiSlashFan(ctx, bossX, cy, size * 1.1, strikeT, fade, hitCount, colors);
+      crispFillCircle(ctx, bossX, cy, size * 0.26, colors[0], '#ffffff', fade);
+      drawPixelSparks(ctx, bossX, cy, 14, r * 1.05, colors[1], '#fde047', fade, strikeT);
       break;
     }
 
     case 'xCrossFinish': {
-      const span = size * (isStageClear ? 1.15 : 0.95);
-      crispStroke(
-        ctx,
-        '#a855f7',
-        '#ffffff',
-        size * 0.42,
-        size * 0.16,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX - span, cy - span * 0.82);
-          ctx.lineTo(bossX + span, cy + span * 0.82);
-          ctx.moveTo(bossX - span, cy + span * 0.82);
-          ctx.lineTo(bossX + span, cy - span * 0.82);
-        },
-        fade
-      );
-      crispStroke(
-        ctx,
-        '#facc15',
-        '#fef9c3',
-        size * 0.24,
-        size * 0.08,
-        () => {
-          ctx.beginPath();
-          ctx.arc(bossX, cy, span * (0.3 + strikeT * 0.72), 0, Math.PI * 2);
-        },
-        fade
-      );
-      drawPixelSparks(ctx, bossX, cy, 12, span * (0.4 + strikeT * 0.75), '#facc15', '#ffffff', fade, 0.4);
+      const span = size * (isStageClear ? 1.25 : 1.0);
+      renderMultiSlashFan(ctx, bossX, cy, span, strikeT, fade, Math.max(5, hitCount), colors);
+      crispStroke(ctx, colors[0], '#ffffff', size * 0.44, size * 0.17, () => {
+        ctx.beginPath();
+        ctx.moveTo(bossX - span, cy - span * 0.85);
+        ctx.lineTo(bossX + span, cy + span * 0.85);
+        ctx.moveTo(bossX - span, cy + span * 0.85);
+        ctx.lineTo(bossX + span, cy - span * 0.85);
+      }, fade);
+      crispStroke(ctx, colors[1], '#fef9c3', size * 0.26, size * 0.09, () => {
+        ctx.beginPath();
+        ctx.arc(bossX, cy, span * (0.32 + strikeT * 0.75), 0, Math.PI * 2);
+      }, fade);
+      drawPixelSparks(ctx, bossX, cy, 14, span * (0.42 + strikeT * 0.8), colors[1], '#ffffff', fade, 0.4);
       break;
     }
   }
 
   if (progress >= 0.48) {
     const impact = (progress - 0.48) / 0.52;
-    const burstColor = isStageClear ? '#fde047' : '#38bdf8';
-    drawPixelSparks(ctx, bossX, cy, isStageClear ? 10 : 6, size * (0.35 + impact * 0.95), burstColor, '#ffffff', 1 - impact, impact);
+    drawPixelSparks(
+      ctx,
+      bossX,
+      cy,
+      isUlti ? 14 : 7,
+      size * (0.35 + impact * 1.0),
+      isUlti ? colors[1] : colors[0],
+      '#ffffff',
+      1 - impact,
+      impact * 1.5
+    );
   }
 }
 
@@ -395,14 +383,12 @@ function renderBossSkill(
   if (progress < 0.28) {
     const t = progress / 0.28;
     const chargeColor =
-      skill === 'vineWhip' || skill === 'mossSmash'
-        ? '#86efac'
-        : skill === 'thunderDash' || skill === 'voltLance' || skill === 'empShock'
-          ? '#fde047'
-          : skill === 'frostBash' || skill === 'iceSpike' || skill === 'gorgonGlare'
-            ? '#67e8f9'
-            : '#fb7185';
-    crispFillCircle(ctx, bossX - size * 0.15, cy, size * (0.1 + t * 0.22), chargeColor, '#ffffff', t);
+      skill === 'soulReap' || skill === 'azurePhantomBolt' || skill === 'necroticNova'
+        ? '#22d3ee'
+        : skill === 'magmaClaw' || skill === 'infernoManeRoar' || skill === 'volcanicEruption'
+          ? '#f97316'
+          : '#ef4444';
+    crispFillCircle(ctx, bossX - size * 0.15, cy, size * (0.12 + t * 0.25), chargeColor, '#ffffff', t);
     return;
   }
 
@@ -410,241 +396,106 @@ function renderBossSkill(
   const fade = progress >= 0.48 ? Math.max(0, 1 - (progress - 0.48) / 0.52) : 1;
 
   switch (skill) {
-    case 'vineWhip': {
-      crispStroke(
-        ctx,
-        '#22c55e',
-        '#d9f99d',
-        size * 0.34,
-        size * 0.12,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX, cy);
-          ctx.bezierCurveTo(
-            (bossX + heroX) * 0.5,
-            cy - size * 0.75,
-            (bossX + heroX) * 0.5,
-            cy + size * 0.75,
-            heroX - size * 0.3,
-            cy + size * 0.1
-          );
-        },
-        fade
-      );
-      drawPixelSparks(ctx, heroX, cy, 6, size * (0.25 + strikeT * 0.65), '#4ade80', '#ecfccb', fade);
+    case 'soulReap': {
+      crispStroke(ctx, '#0284c7', '#a5f3fc', size * 0.42, size * 0.15, () => {
+        ctx.beginPath();
+        ctx.arc(heroX + size * 0.18, cy, size * 0.88, Math.PI * 0.55, Math.PI * 1.45);
+      }, fade);
+      drawPixelSparks(ctx, heroX, cy, 8, size * (0.3 + strikeT * 0.7), '#22d3ee', '#ffffff', fade);
       break;
     }
 
-    case 'mossSmash': {
-      crispStroke(
-        ctx,
-        '#4ade80',
-        '#ecfccb',
-        size * 0.38,
-        size * 0.14,
-        () => {
-          ctx.beginPath();
-          ctx.ellipse(heroX, cy + size * 0.4, size * (0.3 + strikeT * 0.85), size * 0.26, 0, 0, Math.PI * 2);
-        },
-        fade
-      );
-      drawPixelSparks(ctx, heroX, cy + size * 0.15, 8, size * (0.25 + strikeT * 0.75), '#86efac', '#ffffff', fade);
-      break;
-    }
-
-    case 'thunderDash': {
-      crispStroke(
-        ctx,
-        '#eab308',
-        '#ffffff',
-        size * 0.34,
-        size * 0.12,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX, cy - size * 0.3);
-          ctx.lineTo((bossX + heroX) * 0.55, cy + size * 0.22);
-          ctx.lineTo((bossX + heroX) * 0.35, cy - size * 0.25);
-          ctx.lineTo(heroX, cy + size * 0.15);
-        },
-        fade
-      );
-      drawPixelSparks(ctx, heroX, cy, 8, size * (0.25 + strikeT * 0.75), '#facc15', '#ffffff', fade, 0.2);
-      break;
-    }
-
-    case 'voltLance': {
+    case 'azurePhantomBolt': {
       const boltX = bossX + (heroX - bossX) * Math.min(1, strikeT * 1.35);
-      crispStroke(
-        ctx,
-        '#facc15',
-        '#ffffff',
-        size * 0.38,
-        size * 0.14,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX, cy);
-          ctx.lineTo(boltX, cy);
-        },
-        fade
-      );
-      crispFillCircle(ctx, boltX, cy, size * 0.18, '#c084fc', '#fef08a', fade);
-      drawPixelSparks(ctx, heroX, cy, 8, size * (0.25 + strikeT * 0.65), '#fde047', '#ffffff', fade);
+      crispStroke(ctx, '#0284c7', '#e0f2fe', size * 0.36, size * 0.13, () => {
+        ctx.beginPath();
+        ctx.moveTo(bossX, cy - size * 0.08);
+        ctx.quadraticCurveTo((bossX + boltX) * 0.5, cy - size * 0.45, boltX, cy);
+      }, fade);
+      crispFillCircle(ctx, boltX, cy, size * 0.22, '#22d3ee', '#ffffff', fade);
+      drawPixelSparks(ctx, heroX, cy, 8, size * (0.25 + strikeT * 0.65), '#38bdf8', '#ffffff', fade);
       break;
     }
 
-    case 'empShock': {
+    case 'necroticNova': {
       for (let i = 0; i < 2; i += 1) {
-        const r = size * (0.22 + strikeT * (0.55 + i * 0.38));
-        crispStroke(
-          ctx,
-          '#c084fc',
-          '#fef08a',
-          size * 0.24,
-          size * 0.08,
-          () => {
-            ctx.beginPath();
-            ctx.arc(heroX, cy, r, 0, Math.PI * 2);
-          },
-          fade * (1 - i * 0.25)
-        );
-      }
-      drawPixelSparks(ctx, heroX, cy, 8, size * (0.35 + strikeT * 0.7), '#eab308', '#ffffff', fade);
-      break;
-    }
-
-    case 'frostBash': {
-      crispStroke(
-        ctx,
-        '#0ea5e9',
-        '#e0f2fe',
-        size * 0.4,
-        size * 0.14,
-        () => {
+        const r = size * (0.25 + strikeT * (0.55 + i * 0.38));
+        crispStroke(ctx, '#0ea5e9', '#a5f3fc', size * 0.26, size * 0.09, () => {
           ctx.beginPath();
-          ctx.moveTo(heroX + size * 0.55, cy - size * 0.65);
-          ctx.lineTo(heroX - size * 0.45, cy + size * 0.45);
-          ctx.moveTo(heroX - size * 0.45, cy - size * 0.35);
-          ctx.lineTo(heroX + size * 0.45, cy + size * 0.55);
-        },
-        fade
-      );
-      drawPixelSparks(ctx, heroX, cy, 8, size * (0.25 + strikeT * 0.7), '#38bdf8', '#ffffff', fade);
+          ctx.arc(heroX, cy, r, 0, Math.PI * 2);
+        }, fade * (1 - i * 0.25));
+      }
+      drawPixelSparks(ctx, heroX, cy, 10, size * (0.35 + strikeT * 0.75), '#22d3ee', '#ffffff', fade);
       break;
     }
 
-    case 'iceSpike': {
-      for (const offset of [-0.45, 0, 0.45]) {
+    case 'magmaClaw': {
+      crispStroke(ctx, '#ea580c', '#fef08a', size * 0.42, size * 0.15, () => {
+        ctx.beginPath();
+        ctx.moveTo(heroX + size * 0.65, cy - size * 0.65);
+        ctx.lineTo(heroX - size * 0.55, cy + size * 0.55);
+        ctx.moveTo(heroX + size * 0.65, cy - size * 0.15);
+        ctx.lineTo(heroX - size * 0.55, cy + size * 0.85);
+      }, fade);
+      drawPixelSparks(ctx, heroX, cy, 9, size * (0.3 + strikeT * 0.7), '#f97316', '#fde047', fade);
+      break;
+    }
+
+    case 'infernoManeRoar': {
+      const waveX = bossX + (heroX - bossX) * Math.min(1, strikeT * 1.35);
+      crispStroke(ctx, '#dc2626', '#fde047', size * 0.46, size * 0.16, () => {
+        ctx.beginPath();
+        ctx.moveTo(bossX, cy);
+        ctx.lineTo(waveX, cy);
+      }, fade);
+      crispFillCircle(ctx, heroX, cy, size * 0.26, '#f97316', '#fef08a', fade);
+      drawPixelSparks(ctx, heroX, cy, 10, size * (0.3 + strikeT * 0.75), '#facc15', '#ffffff', fade);
+      break;
+    }
+
+    case 'volcanicEruption': {
+      for (const offset of [-0.42, 0, 0.42]) {
         const sx = heroX + offset * size;
-        const tipY = cy - size * (0.68 - Math.abs(offset) * 0.35) * Math.min(1, strikeT * 1.3);
-        crispStroke(
-          ctx,
-          '#06b6d4',
-          '#ffffff',
-          size * 0.28,
-          size * 0.1,
-          () => {
-            ctx.beginPath();
-            ctx.moveTo(sx - size * 0.16, cy + size * 0.5);
-            ctx.lineTo(sx, tipY);
-            ctx.lineTo(sx + size * 0.16, cy + size * 0.5);
-          },
-          fade
-        );
+        const tipY = cy - size * (0.72 - Math.abs(offset) * 0.3) * Math.min(1, strikeT * 1.3);
+        crispStroke(ctx, '#dc2626', '#fde047', size * 0.3, size * 0.11, () => {
+          ctx.beginPath();
+          ctx.moveTo(sx - size * 0.15, cy + size * 0.52);
+          ctx.lineTo(sx, tipY);
+          ctx.lineTo(sx + size * 0.15, cy + size * 0.52);
+        }, fade);
       }
+      drawPixelSparks(ctx, heroX, cy, 8, size * (0.25 + strikeT * 0.7), '#f97316', '#ffffff', fade);
       break;
     }
 
-    case 'gorgonGlare': {
-      const rayX = bossX + (heroX - bossX) * Math.min(1, strikeT * 1.4);
-      crispStroke(
-        ctx,
-        '#22d3ee',
-        '#ffffff',
-        size * 0.28,
-        size * 0.09,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX, cy - size * 0.18);
-          ctx.lineTo(rayX, cy - size * 0.08);
-          ctx.moveTo(bossX, cy + size * 0.05);
-          ctx.lineTo(rayX, cy + size * 0.12);
-        },
-        fade
-      );
-      crispStroke(
-        ctx,
-        '#67e8f9',
-        '#e0f2fe',
-        size * 0.2,
-        size * 0.07,
-        () => {
-          ctx.beginPath();
-          ctx.arc(heroX, cy, size * (0.35 + strikeT * 0.4), 0, Math.PI * 2);
-        },
-        fade
-      );
+    case 'shieldRam': {
+      crispStroke(ctx, '#dc2626', '#fca5a5', size * 0.42, size * 0.15, () => {
+        ctx.beginPath();
+        ctx.arc(heroX, cy, size * (0.35 + strikeT * 0.65), -Math.PI * 0.55, Math.PI * 0.55);
+      }, fade);
+      drawPixelSparks(ctx, heroX, cy, 8, size * (0.3 + strikeT * 0.7), '#ef4444', '#ffffff', fade);
       break;
     }
 
-    case 'ruinCleave': {
-      crispStroke(
-        ctx,
-        '#e11d48',
-        '#ffe4e6',
-        size * 0.42,
-        size * 0.15,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(heroX + size * 0.72, cy - size * 0.72);
-          ctx.quadraticCurveTo(heroX, cy, heroX - size * 0.68, cy + size * 0.7);
-        },
-        fade
-      );
-      drawPixelSparks(ctx, heroX, cy, 8, size * (0.3 + strikeT * 0.75), '#fb7185', '#ffffff', fade);
+    case 'runeGauntletSmash': {
+      crispStroke(ctx, '#dc2626', '#fde047', size * 0.46, size * 0.16, () => {
+        ctx.beginPath();
+        ctx.ellipse(heroX, cy + size * 0.38, size * (0.32 + strikeT * 0.9), size * 0.26, 0, 0, Math.PI * 2);
+      }, fade);
+      crispFillCircle(ctx, heroX, cy, size * 0.28, '#b91c1c', '#f97316', fade);
+      drawPixelSparks(ctx, heroX, cy, 10, size * (0.35 + strikeT * 0.8), '#ef4444', '#fef08a', fade);
       break;
     }
 
-    case 'abyssalGaze': {
+    case 'crimsonOverdrive': {
       const rayX = bossX + (heroX - bossX) * Math.min(1, strikeT * 1.35);
-      crispStroke(
-        ctx,
-        '#be123c',
-        '#fecdd3',
-        size * 0.44,
-        size * 0.16,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(bossX, cy - size * 0.12);
-          ctx.lineTo(rayX, cy);
-        },
-        fade
-      );
-      crispFillCircle(ctx, heroX, cy, size * 0.22, '#f43f5e', '#fff1f2', fade);
-      drawPixelSparks(ctx, heroX, cy, 10, size * (0.3 + strikeT * 0.75), '#e11d48', '#fecdd3', fade);
-      break;
-    }
-
-    case 'voidMeteor': {
-      const mT = Math.min(1, strikeT * 1.3);
-      const mx = bossX * (1 - mT) + heroX * mT;
-      const my = (cy - size * 1.2) * (1 - mT) + cy * mT;
-      crispStroke(
-        ctx,
-        '#e11d48',
-        '#fde047',
-        size * 0.46,
-        size * 0.16,
-        () => {
-          ctx.beginPath();
-          ctx.moveTo(mx + size * 0.45, my - size * 0.55);
-          ctx.lineTo(mx, my);
-        },
-        fade
-      );
-      crispFillCircle(ctx, mx, my, size * 0.28, '#be123c', '#fef08a', fade);
-      if (progress >= 0.45) {
-        drawPixelSparks(ctx, heroX, cy, 10, size * (0.3 + (progress - 0.45) * 1.3), '#fb7185', '#fde047', fade);
-      }
+      crispStroke(ctx, '#b91c1c', '#fecaca', size * 0.44, size * 0.16, () => {
+        ctx.beginPath();
+        ctx.moveTo(bossX, cy - size * 0.1);
+        ctx.lineTo(rayX, cy);
+      }, fade);
+      crispFillCircle(ctx, heroX, cy, size * 0.24, '#ef4444', '#ffffff', fade);
+      drawPixelSparks(ctx, heroX, cy, 12, size * (0.35 + strikeT * 0.8), '#dc2626', '#fde047', fade);
       break;
     }
   }
@@ -658,6 +509,7 @@ export default function BattleVfxCanvas({
   reducedMotion,
   arenaSize,
   heroSkill,
+  heroSkillSpec,
   bossSkill,
   isStageClear = false,
 }: BattleVfxCanvasProps) {
@@ -680,7 +532,7 @@ export default function BattleVfxCanvas({
 
     const wrong = phase === 'wrong';
     const resolvedHeroSkill: HeroSkillId = heroSkill ?? (combo ? 'cyberThrust' : 'slash');
-    const resolvedBossSkill: BossSkillId = bossSkill ?? 'vineWhip';
+    const resolvedBossSkill: BossSkillId = bossSkill ?? 'soulReap';
     const rangedBoss = wrong && isRangedBossSkill(resolvedBossSkill);
     const duration = isStageClear
       ? MELEE_DURATION_ULTIMATE_MS
@@ -730,7 +582,17 @@ export default function BattleVfxCanvas({
       if (wrong) {
         renderBossSkill(ctx, resolvedBossSkill, progress, heroPx, bossPx, centerY, size);
       } else {
-        renderHeroSkill(ctx, resolvedHeroSkill, progress, heroPx, bossPx, centerY, size, Boolean(isStageClear));
+        renderHeroSkill(
+          ctx,
+          resolvedHeroSkill,
+          progress,
+          heroPx,
+          bossPx,
+          centerY,
+          size,
+          Boolean(isStageClear),
+          heroSkillSpec
+        );
       }
 
       frame = requestAnimationFrame(draw);
@@ -741,7 +603,7 @@ export default function BattleVfxCanvas({
       cancelAnimationFrame(frame);
       clear();
     };
-  }, [phase, eventKey, combo, keyboardOpen, reducedMotion, heroSkill, bossSkill, isStageClear]);
+  }, [phase, eventKey, combo, keyboardOpen, reducedMotion, heroSkill, heroSkillSpec, bossSkill, isStageClear]);
 
   return (
     <canvas

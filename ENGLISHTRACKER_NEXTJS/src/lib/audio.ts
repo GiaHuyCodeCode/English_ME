@@ -4,7 +4,7 @@ class AudioManager {
   private sharedCtx: AudioContext | null = null;
   private music: { ctx: AudioContext; timer: ReturnType<typeof setInterval>; next: number; beat: number; bpm: number } | null = null;
 
-  public static readonly BATTLE_BPM = [100, 112, 124, 138];
+  public static readonly BATTLE_BPM = [104, 120, 136];
 
   private isMuted(): boolean {
     if (typeof window === 'undefined') return false;
@@ -50,7 +50,7 @@ class AudioManager {
     if (typeof window === 'undefined') return;
     const ctx = this.getSharedContext();
     if (!ctx) return;
-    const index = Number.isFinite(stageIndex) ? Math.min(3, Math.max(0, Math.trunc(stageIndex))) : 0;
+    const index = Number.isFinite(stageIndex) ? Math.min(AudioManager.BATTLE_BPM.length - 1, Math.max(0, Math.trunc(stageIndex))) : 0;
     const bpm = AudioManager.BATTLE_BPM[index];
     if (this.music) {
       this.music.bpm = bpm; // tempo change without restarting the context
@@ -413,18 +413,26 @@ class AudioManager {
     switch (skillId) {
       case 'cyberThrust':
       case 'gearGatling':
+      case 'dualCrescent':
+      case 'lunarCrossSlash':
+      case 'starburstFlurry':
         this.playSkillBlitz();
         break;
       case 'dragonTail':
       case 'dragonImpact':
+      case 'redHawkPunch':
+      case 'gearThirdSmash':
+      case 'zSaberTriad':
         this.playSkillDragon();
         break;
       case 'cosmicNova':
+      case 'crimsonGetsuga':
       case 'xCrossFinish':
         this.playSkillCosmic();
         break;
       case 'slash':
       case 'palmStrike':
+      case 'eightHitTempest':
       default:
         this.playSkillSlash();
         break;
@@ -433,19 +441,17 @@ class AudioManager {
 
   public playBossSkill(skillId: string) {
     switch (skillId) {
-      case 'gorgonGlare':
-      case 'iceSpike':
-      case 'abyssalGaze':
-      case 'voltLance':
-      case 'empShock':
-      case 'thunderDash':
+      case 'soulReap':
+      case 'azurePhantomBolt':
+      case 'necroticNova':
+      case 'crimsonOverdrive':
         this.playBossFreeze();
         break;
-      case 'mossSmash':
-      case 'vineWhip':
-      case 'frostBash':
-      case 'ruinCleave':
-      case 'voidMeteor':
+      case 'magmaClaw':
+      case 'infernoManeRoar':
+      case 'volcanicEruption':
+      case 'shieldRam':
+      case 'runeGauntletSmash':
       default:
         this.playBossSmash();
         break;

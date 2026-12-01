@@ -8,6 +8,7 @@ import {
   HeroCombatPose,
   SpriteDirection,
 } from '@/lib/pixel-sprites';
+import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { cn } from '@/lib/utils';
 
 interface PixelCharacterProps {
@@ -69,6 +70,7 @@ export interface HeroCombatCharacterProps {
   studentName?: string | null;
   form: HeroCombatForm;
   pose: HeroCombatPose;
+  warriorId?: WarriorArchetypeId;
   frame?: number;
   typing?: boolean;
   scale?: number;
@@ -80,6 +82,7 @@ export function HeroCombatCharacter({
   studentName,
   form,
   pose,
+  warriorId,
   frame = 0,
   typing = false,
   scale,
@@ -97,10 +100,11 @@ export function HeroCombatCharacter({
       studentName,
       form,
       pose,
+      warriorId,
       frame,
       typing,
     });
-  }, [studentName, form, pose, frame, typing]);
+  }, [studentName, form, pose, warriorId, frame, typing]);
 
   return (
     <canvas

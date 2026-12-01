@@ -19,16 +19,22 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import VocabularyScene, { type VocabularyScenePhase } from './VocabularyScene';
 import { spellingDiff } from './spelling-diff';
-import { bossStageSizes, currentBossIndex } from './boss-stages';
+import { bossStageSizes, currentBossIndex, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
-  computeHeroForm,
+  advanceHeroTransform,
+  buildHeroSkillSpec,
+  INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   OVERCLOCK_WINDOW_MS,
+  rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
   STAGE_CLEAR_PAUSE_MS,
   type BossSkillId,
   type HeroSkillId,
+  type HeroSkillSpec,
+  type HeroTransformState,
+  type WarriorArchetypeId,
 } from './combat-engine';
 import styles from './DictationBlock.module.css';
 
@@ -95,9 +101,17 @@ export function DictationBlock({
     phase: VocabularyScenePhase;
     wordEvent: string;
     heroSkill?: HeroSkillId;
+    heroSkillSpec?: HeroSkillSpec;
     bossSkill?: BossSkillId;
     isStageClear?: boolean;
   }>();
+  const [transformState, setTransformState] = useState<HeroTransformState>(INITIAL_HERO_TRANSFORM_STATE);
+  const [matchWarriors, setMatchWarriors] = useState<
+    readonly [WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId]
+  >(() => rollMatchWarriors());
+  const [round1BossOrder, setRound1BossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
+  const [revengeBossId, setRevengeBossId] = useState<BossArchetypeId>(() => rollRevengeBoss());
+  const [roundBattleCompleted, setRoundBattleCompleted] = useState<Set<string>>(() => new Set());
   const [listening, setListening] = useState<string>();
   const attemptHistory = useRef<Record<string, string[]>>(Object.create(null));
   const completedWords = useRef(new Set<string>());
@@ -299,6 +313,12 @@ export function DictationBlock({
     bossAttackSeqRef.current = 0;
     setInlineDiff(null);
     setSceneEvent(undefined);
+    setTransformState(INITIAL_HERO_TRANSFORM_STATE);
+    setStreakCount(0);
+    setMatchWarriors(rollMatchWarriors());
+    setRound1BossOrder(rollRound1BossOrder());
+    setRevengeBossId(rollRevengeBoss());
+    setRoundBattleCompleted(new Set());
     setIsFinished(false);
     setShowEndScreen(false);
     setCalculatedScore(0);
@@ -580,6 +600,8 @@ export function DictationBlock({
     setRoundWords(nextRoundWords);
     setCurrentIdx(0);
     setCurrentRound((prev) => prev + 1);
+    setRoundBattleCompleted(new Set());
+    setRevengeBossId(rollRevengeBoss(round1BossOrder[round1BossOrder.length - 1]));
     setSceneEvent({ phase: 'review', wordEvent: [currentRound + 1, nextRoundWords[0]?.id, 0].join(':') });
     setRoundCorrectWords({});
     setIsWordWrongInCurrentRound({});
@@ -695,51 +717,73 @@ export function DictationBlock({
     history.push(studentAnswer);
     setAttempts((previous) => ({ ...previous, [currentKey]: history.length }));
 
-    const distinctCards = Array.from(new Map(vocabCards.map((card) => [card.word.trim().toLowerCase(), card])).values());
-    const sizes = bossStageSizes(distinctCards.length);
-    const completedBefore = completedWords.current.size;
+    const sourceCards = roundWords.length > 0 ? roundWords : vocabCards;
+    const battleCards = Array.from(
+      new Map(sourceCards.map((card) => [card.word.trim().toLowerCase(), card])).values()
+    );
+    const battleStageCount: 1 | 3 = currentRound === 1 ? 3 : 1;
+    const activeBossOrder = currentRound === 1 ? round1BossOrder : [revengeBossId];
+    const sizes = bossStageSizes(battleCards.length, battleStageCount);
+    const completedBefore = roundBattleCompleted.size;
     const bossIdx = currentBossIndex(completedBefore, sizes);
+    const activeBossId = activeBossOrder[bossIdx] ?? activeBossOrder[0];
 
     if (studentAnswer.toLowerCase() === word.toLowerCase()) {
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
       const overclock = perfectRemaining > 0;
       setChargeEnergy((previous) => Math.min(4, previous + (overclock ? 2 : 1)));
-      const newStreak = streakCount + 1;
+      const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
+      setTransformState(nextTransform);
+      const newStreak = nextTransform.streak;
       setStreakCount(newStreak);
       audioManager.setStreak(newStreak);
       setHasCorrectedLocally((previous) => ({ ...previous, [currentKey]: true }));
 
       const normalized = word.trim().toLowerCase();
-      const alreadyCompleted = completedWords.current.has(normalized);
+      const alreadyCompletedInSession = completedWords.current.has(normalized);
+      const alreadyCompletedInBattle = roundBattleCompleted.has(normalized);
       const stageStart = sizes.slice(0, bossIdx).reduce((sum, item) => sum + item, 0);
       const stageEnd = stageStart + (sizes[bossIdx] ?? 0);
-      const currentBossSealsAfter = distinctCards.slice(stageStart, stageEnd).map((card) => {
+      const currentBossSealsAfter = battleCards.slice(stageStart, stageEnd).map((card) => {
         const cardNorm = card.word.trim().toLowerCase();
         if (cardNorm === normalized) {
-          return history.length === 1 ? ('broken' as const) : ('restored' as const);
+          return history.length === 1 && !isWordWrongInCurrentRound[answerKey(card)] ? ('broken' as const) : ('restored' as const);
         }
-        if (completedWords.current.has(cardNorm)) {
-          return attempts[answerKey(card)] === 1 ? ('broken' as const) : ('restored' as const);
+        if (roundBattleCompleted.has(cardNorm)) {
+          return attempts[answerKey(card)] === 1 && !isWordWrongInCurrentRound[answerKey(card)] ? ('broken' as const) : ('restored' as const);
         }
         return 'pending' as const;
       });
-      const stageClearedNow = !alreadyCompleted && isBossClearedAtStep(completedBefore, sizes, currentBossSealsAfter);
+      const stageClearedNow = !alreadyCompletedInBattle && isBossClearedAtStep(completedBefore, sizes, currentBossSealsAfter);
       const isFinalBoss = bossIdx === sizes.length - 1;
-      const newForm = computeHeroForm(newStreak, totalWords);
+      const newForm = nextTransform.form;
       const heroSkill = selectHeroSkill(newForm, heroAttackSeqRef.current, {
         isStageClear: stageClearedNow,
         isOverclock: overclock,
         isFinalBoss,
       });
+      const heroSkillSpec = buildHeroSkillSpec({
+        form: newForm,
+        skillId: heroSkill,
+        streak: newStreak,
+        warriorId: matchWarriors[newForm],
+        isStageClear: stageClearedNow,
+      });
       heroAttackSeqRef.current += 1;
 
-      if (!alreadyCompleted) onWordComplete?.();
+      if (!alreadyCompletedInSession) onWordComplete?.();
       completedWords.current.add(normalized);
+      setRoundBattleCompleted((prev) => {
+        const next = new Set(prev);
+        next.add(normalized);
+        return next;
+      });
 
       setSceneEvent({
         wordEvent,
         phase: history.length === 1 ? 'first-correct' : 'corrected',
         heroSkill,
+        heroSkillSpec,
         isStageClear: stageClearedNow,
       });
       audioManager.playHeroSkill(heroSkill);
@@ -794,9 +838,10 @@ export function DictationBlock({
         });
       }, 180);
     } else {
-      const bossSkill = selectBossSkill(bossIdx, bossAttackSeqRef.current);
+      const bossSkill = selectBossSkill(activeBossId, bossAttackSeqRef.current);
       bossAttackSeqRef.current += 1;
 
+      setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, battleCards.length)));
       setStreakCount(0);
       audioManager.resetPitch();
       setChargeEnergy(0);
@@ -936,9 +981,18 @@ export function DictationBlock({
 
   if (!currentCard && !isFinished) return null;
 
-  const seals = Array.from(new Map(vocabCards.map((card) => [card.word.trim().toLowerCase(), card])).values()).map((card) => {
+  const activeBossOrder = currentRound === 1 ? round1BossOrder : [revengeBossId];
+  const battleStageCount: 1 | 3 = currentRound === 1 ? 3 : 1;
+  const sourceCards = roundWords.length > 0 ? roundWords : vocabCards;
+  const battleCards = Array.from(
+    new Map(sourceCards.map((card) => [card.word.trim().toLowerCase(), card])).values()
+  );
+  const seals = battleCards.map((card) => {
     const key = answerKey(card);
-    if (completedWords.current.has(card.word.trim().toLowerCase())) return attempts[key] === 1 ? 'broken' as const : 'restored' as const;
+    const norm = card.word.trim().toLowerCase();
+    if (roundBattleCompleted.has(norm)) {
+      return attempts[key] === 1 && !isWordWrongInCurrentRound[key] ? 'broken' as const : 'restored' as const;
+    }
     return 'pending' as const;
   });
 
@@ -951,8 +1005,18 @@ export function DictationBlock({
     });
     const reviewCards = vocabCards.filter((card) => (attempts[answerKey(card)] || 0) > 1);
     return (
-      <VocabularyScene eventKey="finish" phase={ordered ? sceneEvent?.phase : 'idle'} completed={totalWords} total={totalWords} seals={seals}
-        track={renderGhostTrack?.(totalWords, totalWords)}>
+      <VocabularyScene
+        eventKey="finish"
+        phase={ordered ? sceneEvent?.phase : 'idle'}
+        completed={battleCards.length}
+        total={battleCards.length}
+        seals={seals}
+        heroForm={transformState.form}
+        warriorId={matchWarriors[transformState.form]}
+        bossOrder={activeBossOrder}
+        stageCount={battleStageCount}
+        track={renderGhostTrack?.(totalWords, totalWords)}
+      >
       <Card padding="lg" className="border-success/40 bg-success/5 text-center max-w-xl mx-auto space-y-5">
         <div className="w-14 h-14 bg-success/15 text-success rounded-full flex items-center justify-center mx-auto border border-success/30">
           <CheckCircle2 className="w-7 h-7" />
@@ -1087,21 +1151,27 @@ export function DictationBlock({
       <VocabularyScene
         eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
         phase={phase}
-        completed={completedWords.current.size}
-        total={totalWords}
+        completed={roundBattleCompleted.size}
+        total={battleCards.length}
         seals={seals}
         combo={streakCount >= 3 && phase === 'first-correct'}
         streak={streakCount}
+        heroForm={transformState.form}
+        warriorId={matchWarriors[transformState.form]}
         rankDamaged={rankCracked.current}
         chargeDurationMs={chargeDurationMs}
         heroSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkill : undefined}
+        heroSkillSpec={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkillSpec : undefined}
         bossSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossSkill : undefined}
+        bossOrder={activeBossOrder}
+        stageCount={battleStageCount}
         isStageClear={sceneEvent?.wordEvent === wordEvent ? Boolean(sceneEvent.isStageClear) : false}
         paused={isBattlePaused}
         onChargeComplete={() => {
-          const sizes = bossStageSizes(totalWords);
-          const bossIdx = currentBossIndex(completedWords.current.size, sizes);
-          const burstSkill = selectBossSkill(bossIdx, bossAttackSeqRef.current);
+          const sizes = bossStageSizes(battleCards.length, battleStageCount);
+          const bossIdx = currentBossIndex(roundBattleCompleted.size, sizes);
+          const currentBossId = activeBossOrder[bossIdx] ?? activeBossOrder[0];
+          const burstSkill = selectBossSkill(currentBossId, bossAttackSeqRef.current);
           bossAttackSeqRef.current += 1;
           setChargeEnergy(0);
           setSceneEvent((prev) => {
@@ -1110,6 +1180,7 @@ export function DictationBlock({
               wordEvent,
               phase: sameWord ? prev.phase : 'idle',
               heroSkill: sameWord ? prev.heroSkill : undefined,
+              heroSkillSpec: sameWord ? prev.heroSkillSpec : undefined,
               bossSkill: burstSkill,
               isStageClear: false,
             };

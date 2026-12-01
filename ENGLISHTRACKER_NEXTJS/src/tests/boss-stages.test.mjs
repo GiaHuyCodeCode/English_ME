@@ -1,15 +1,43 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bossStageSizes, currentBossIndex } from '../components/exercises/vocabulary-blocks/boss-stages.ts';
+import {
+  bossStageSizes,
+  currentBossIndex,
+  BOSS_STAGES,
+  rollRound1BossOrder,
+  rollRevengeBoss,
+  getBossStageByOrder,
+} from '../components/exercises/vocabulary-blocks/boss-stages.ts';
 
-test('four bosses keep all remainder on the final boss', () => {
-  assert.deepEqual(bossStageSizes(10), [2, 2, 2, 4]);
-  assert.deepEqual(bossStageSizes(8), [2, 2, 2, 2]);
-  assert.deepEqual(bossStageSizes(3), [1, 1, 1]);
-  assert.deepEqual(bossStageSizes(0), []);
+test('three bosses divide Round 1 evenly with remainder on final boss, and Round 2+ uses 1 Revenge Boss', () => {
+  assert.equal(BOSS_STAGES.length, 3);
+  assert.deepEqual(bossStageSizes(9, 3), [3, 3, 3]);
+  assert.deepEqual(bossStageSizes(10, 3), [3, 3, 4]);
+  assert.deepEqual(bossStageSizes(2, 3), [1, 1]);
+  assert.deepEqual(bossStageSizes(0, 3), []);
+
+  // Round 2+ single Revenge Boss holds all remaining wrong words
+  assert.deepEqual(bossStageSizes(5, 1), [5]);
+  assert.deepEqual(bossStageSizes(1, 1), [1]);
+  assert.deepEqual(bossStageSizes(0, 1), []);
 });
 
 test('boss changes when its final word is handled', () => {
-  const sizes = bossStageSizes(10);
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 10].map((n) => currentBossIndex(n, sizes)), [0, 0, 1, 1, 2, 2, 3, 3]);
+  const sizes = bossStageSizes(10, 3);
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5, 6, 9, 10].map((n) => currentBossIndex(n, sizes)),
+    [0, 0, 0, 1, 1, 1, 2, 2, 2]
+  );
+});
+
+test('rollRound1BossOrder returns 3 unique bosses and rollRevengeBoss picks 1 valid boss', () => {
+  const order = rollRound1BossOrder(() => 0.42);
+  assert.equal(order.length, 3);
+  assert.equal(new Set(order).size, 3);
+
+  const stage0 = getBossStageByOrder(order, 0);
+  assert.equal(stage0.id, order[0]);
+
+  const revenge = rollRevengeBoss('spectral_lich', () => 0);
+  assert.notEqual(revenge, 'spectral_lich');
 });

@@ -1,43 +1,75 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Crown, LogOut, Map, Pin, ScrollText, Swords, Trophy } from 'lucide-react';
+import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
+import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
 import { formatDurationCompact } from '@/lib/copy';
+import { playStepSfx } from '@/lib/game-sfx';
 import {
-  getAssignments, getCurrentUser, getStudentVocabProgress, getSubmissions, getVocabularyCards,
-  hydrateFromBackend, logoutUser,
+  fetchSessionUser,
+  getAssignments,
+  getCurrentUser,
+  getStudentNames,
+  getStudentVocabProgress,
+  getSubmissions,
+  getVocabularyCards,
+  hydrateFromBackend,
+  logoutUser,
+  type Assignment,
+  type Submission,
 } from '@/lib/local-store';
+import type { SpriteDirection } from '@/lib/pixel-sprites';
 import { getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from '@/lib/utils';
 import {
-  getVocabularyLeaderboard, getVocabularyRacePreview,
-  type VocabularyLeaderboard, type VocabularyRacePreview, type VocabularyReviewMode,
+  getVocabularyLeaderboard,
+  getVocabularyRacePreview,
+  type VocabularyLeaderboard,
+  type VocabularyRacePreview,
+  type VocabularyReviewMode,
 } from '@/lib/vocab-review';
 import styles from './QuestLobby.module.css';
 
 const stations = {
   information: { label: 'Bảng thông tin', icon: Pin, direction: 'left' },
   missions: { label: 'Nhiệm vụ', icon: ScrollText, direction: 'up' },
-  leaderboard: { label: 'Bảng Vàng', icon: Trophy, direction: 'right' },
+  leaderboard: { label: 'Bảng Vàng & Radar', icon: Trophy, direction: 'right' },
   vocabulary: { label: 'Vocabulary', icon: Swords, direction: 'right' },
 } as const;
 
 type Station = keyof typeof stations;
 const stationIds = Object.keys(stations) as Station[];
 
+const LOBBY_SPAWN = { x: 50, y: 80, facing: 'up' as SpriteDirection };
+
+const STATION_STANDPOINTS: Record<Station, { x: number; y: number; facing: SpriteDirection }> = {
+  information: { x: 22, y: 44, facing: 'up' },
+  missions: { x: 50, y: 44, facing: 'up' },
+  leaderboard: { x: 78, y: 44, facing: 'up' },
+  vocabulary: { x: 70, y: 70, facing: 'right' },
+};
+
 function readLobbySchedule(studentName: string, studentId?: string) {
   const now = new Date();
   const today = toLocalDateString(now);
-  const visible = getAssignments().filter(isAssignmentVisibleToStudent)
+  const visible = getAssignments()
+    .filter(isAssignmentVisibleToStudent)
     .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime());
-  const submitted = new Set(getSubmissions().filter((submission) =>
-    submission.studentId && studentId ? submission.studentId === studentId : submission.studentName === studentName,
-  ).map((submission) => submission.assignmentId));
-  const future = new Set(getStudentVocabProgress(studentName)
-    .filter((progress) => parseCustomDate(progress.nextReviewDate) > now)
-    .map((progress) => progress.wordId));
+  const submitted = new Set(
+    getSubmissions()
+      .filter((submission) =>
+        submission.studentId && studentId ? submission.studentId === studentId : submission.studentName === studentName
+      )
+      .map((submission) => submission.assignmentId)
+  );
+  const future = new Set(
+    getStudentVocabProgress(studentName)
+      .filter((progress) => parseCustomDate(progress.nextReviewDate) > now)
+      .map((progress) => progress.wordId)
+  );
   return {
     pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
     today: visible.filter((a) => a.createdAt && toLocalDateString(a.createdAt) === today),
@@ -52,10 +84,27 @@ function raceHref(mode: VocabularyReviewMode = 'dictation', opponentId?: string)
 }
 
 export function QuestLobby() {
+  const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready'>('checking');
   const [active, setActive] = useState<Station | null>(null);
+  const [walkingTo, setWalkingTo] = useState<Station | null>(null);
+  const [walkerPos, setWalkerPos] = useState<{ x: number; y: number }>({
+    x: LOBBY_SPAWN.x,
+    y: LOBBY_SPAWN.y,
+  });
+  const [walkerDir, setWalkerDir] = useState<SpriteDirection>(LOBBY_SPAWN.facing);
+  const [walkerStep, setWalkerStep] = useState<number>(0);
+
+  const walkerPosRef = useRef(walkerPos);
+  walkerPosRef.current = walkerPos;
+  const walkRafRef = useRef<number>(0);
+  const detailsRef = useRef<HTMLElement>(null);
+
   const [name, setName] = useState('');
   const [studentId, setStudentId] = useState<string>();
   const [schedule, setSchedule] = useState<ReturnType<typeof readLobbySchedule>>();
+  const [allAssignments, setAllAssignments] = useState<Assignment[]>([]);
+  const [allSubmissions, setAllSubmissions] = useState<Submission[]>([]);
+  const [studentNames, setStudentNames] = useState<string[]>([]);
   const [scheduleError, setScheduleError] = useState(false);
   const [board, setBoard] = useState<VocabularyLeaderboard>();
   const [boardError, setBoardError] = useState(false);
@@ -64,32 +113,174 @@ export function QuestLobby() {
   const [request, setRequest] = useState(0);
 
   useEffect(() => {
+    let mounted = true;
     const controller = new AbortController();
     const { signal } = controller;
-    const user = getCurrentUser();
-    if (user?.role !== 'student') return;
-    const studentName = user.displayName || user.username;
-    setName(studentName);
-    setStudentId(user.studentId || user.id);
-    void hydrateFromBackend().then((loaded) => {
-      if (signal.aborted) return;
-      setScheduleError(!loaded);
-      if (loaded) setSchedule(readLobbySchedule(studentName, user.studentId || user.id));
-    });
-    getVocabularyLeaderboard(signal).then((result) => {
-      if (!signal.aborted) {
-        setBoard(result);
-        setBoardError(false);
+
+    const init = async () => {
+      let user = getCurrentUser();
+      if (user?.role !== 'student') {
+        const fetched = await fetchSessionUser();
+        if (!mounted) return;
+        user = fetched;
       }
-    }).catch(() => { if (!signal.aborted) setBoardError(true); });
-    getVocabularyRacePreview('dictation', undefined, signal).then((result) => {
-      if (!signal.aborted) {
-        setRace(result);
-        setRaceError(false);
+      if (user?.role !== 'student') {
+        setAuthState('needs_student');
+        return;
       }
-    }).catch(() => { if (!signal.aborted) setRaceError(true); });
-    return () => controller.abort();
+
+      const studentName = user.displayName || user.username;
+      const sid = user.studentId || user.id;
+      setName(studentName);
+      setStudentId(sid);
+      setAuthState('ready');
+
+      void hydrateFromBackend().then((loaded) => {
+        if (signal.aborted || !mounted) return;
+        setScheduleError(!loaded);
+        if (loaded) {
+          setSchedule(readLobbySchedule(studentName, sid));
+          setAllAssignments(getAssignments());
+          setAllSubmissions(getSubmissions());
+          setStudentNames(getStudentNames());
+        }
+      });
+
+      getVocabularyLeaderboard(signal)
+        .then((result) => {
+          if (!signal.aborted && mounted) {
+            setBoard(result);
+            setBoardError(false);
+          }
+        })
+        .catch(() => {
+          if (!signal.aborted && mounted) setBoardError(true);
+        });
+
+      getVocabularyRacePreview('dictation', undefined, signal)
+        .then((result) => {
+          if (!signal.aborted && mounted) {
+            setRace(result);
+            setRaceError(false);
+          }
+        })
+        .catch(() => {
+          if (!signal.aborted && mounted) setRaceError(true);
+        });
+    };
+
+    void init();
+    return () => {
+      mounted = false;
+      controller.abort();
+    };
   }, [request]);
+
+  useEffect(() => {
+    return () => {
+      if (walkRafRef.current) cancelAnimationFrame(walkRafRef.current);
+    };
+  }, []);
+
+  const handleStationClick = useCallback(
+    (id: Station) => {
+      if (active === id && !walkingTo) {
+        setActive(null);
+        return;
+      }
+
+      if (walkRafRef.current) {
+        cancelAnimationFrame(walkRafRef.current);
+        walkRafRef.current = 0;
+      }
+
+      const target = STATION_STANDPOINTS[id];
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (reducedMotion) {
+        setWalkerPos({ x: target.x, y: target.y });
+        setWalkerDir(target.facing);
+        setWalkerStep(0);
+        setWalkingTo(null);
+        setActive(id);
+        return;
+      }
+
+      // Close previous info panel until the chibi runs over to the chosen item
+      setActive(null);
+      setWalkingTo(id);
+
+      let lastTime = performance.now();
+      let stepClock = 0;
+      const speedPctPerSec = 52;
+
+      const stepWalk = (now: number) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        stepClock += dt * 1000;
+
+        const cur = walkerPosRef.current;
+        const dx = target.x - cur.x;
+        const dy = target.y - cur.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist <= 0.9) {
+          setWalkerPos({ x: target.x, y: target.y });
+          setWalkerDir(target.facing);
+          setWalkerStep(0);
+          setWalkingTo(null);
+          setActive(id);
+          playStepSfx();
+          walkRafRef.current = 0;
+          requestAnimationFrame(() => {
+            if (typeof window !== 'undefined' && window.innerWidth < 768) {
+              detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          });
+          return;
+        }
+
+        const moveDist = Math.min(dist, speedPctPerSec * dt);
+        const nx = cur.x + (dx / dist) * moveDist;
+        const ny = cur.y + (dy / dist) * moveDist;
+
+        const dir: SpriteDirection =
+          Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : dy >= 0 ? 'down' : 'up';
+
+        setWalkerPos({ x: nx, y: ny });
+        setWalkerDir(dir);
+        setWalkerStep(Math.floor(stepClock / 110) % 4);
+        walkRafRef.current = requestAnimationFrame(stepWalk);
+      };
+
+      walkRafRef.current = requestAnimationFrame(stepWalk);
+    },
+    [active, walkingTo]
+  );
+
+  if (authState === 'checking') {
+    return null;
+  }
+
+  if (authState === 'needs_student') {
+    return (
+      <StudentCharacterPicker
+        onAuthenticated={(user) => {
+          setName(user.displayName || user.username);
+          setStudentId(user.studentId || user.id);
+          setActive(null);
+          setWalkingTo(null);
+          setWalkerPos({ x: LOBBY_SPAWN.x, y: LOBBY_SPAWN.y });
+          setWalkerDir(LOBBY_SPAWN.facing);
+          setWalkerStep(0);
+          setAuthState('ready');
+          setRequest((r) => r + 1);
+        }}
+      />
+    );
+  }
 
   const myIndex = board?.entries.findIndex((entry) => entry.studentId === studentId) ?? -1;
   const myEntry = board?.entries[myIndex];
@@ -99,31 +290,60 @@ export function QuestLobby() {
   const nextAssignment = schedule?.pending[0];
   const raceOpponent = race?.opponents[0];
   const raceLabel = race?.opponents.some((opponent) => opponent.kind === 'recorded')
-    ? 'Vào đấu' : raceOpponent ? 'Vượt mốc mô phỏng' : 'Lập thành tích đầu tiên';
+    ? 'Vào đấu'
+    : raceOpponent
+      ? 'Vượt mốc mô phỏng'
+      : 'Lập thành tích đầu tiên';
 
   const summary = {
     information: schedule ? `${schedule.today.length} bài trong lịch hôm nay` : 'Lịch hôm nay',
-    missions: schedule ? `${schedule.pending.length} bài chưa làm${nextAssignment ? ` · ${nextAssignment.title}` : ''}` : 'Bài được giao',
-    leaderboard: king ? `${king.name} · ${king.score} điểm tuần${myEntry ? ` · Hạng ${myEntry.rank}` : ''}` : 'Ngôi Vua tuần này',
+    missions: schedule
+      ? `${schedule.pending.length} bài chưa làm${nextAssignment ? ` · ${nextAssignment.title}` : ''}`
+      : 'Bài được giao',
+    leaderboard: king
+      ? `👑 ${king.name} · ${king.score}đ${myEntry ? ` · Hạng ${myEntry.rank}` : ''}`
+      : 'King & Radar Tỉ Số',
     vocabulary: race?.deckVersion ? `${race.title} · ${race.opponents.length} đối thủ` : 'Cổng đấu từ vựng',
   };
 
   const retry = (message: string) => (
     <p role="status" className={styles.actions}>
       {message}
-      <button type="button" className={styles.link} onClick={() => setRequest((attempt) => attempt + 1)}>Tải lại</button>
+      <button type="button" className={styles.link} onClick={() => setRequest((attempt) => attempt + 1)}>
+        Tải lại
+      </button>
     </p>
   );
 
   return (
     <div className={styles.lobby}>
       <header className={styles.header}>
-        <h1 className="tower-heading">Sảnh Tháp IELTS</h1>
-        <button type="button" className="tower-back inline-flex cursor-pointer" onClick={() => {
-          logoutUser();
-          window.location.assign('/login');
-        }}>
-          <LogOut size={16} aria-hidden="true" /> Thoát
+        <div>
+          <h1 className="tower-heading">Sảnh Chiến Đấu ME English</h1>
+          {king && (
+            <p className="text-xs font-semibold text-[#f1c583] flex items-center gap-1.5 mt-0.5">
+              <Crown size={14} aria-hidden="true" />
+              King tuần này: <strong>{king.name}</strong> ({king.score} điểm)
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          className="tower-back inline-flex cursor-pointer"
+          onClick={() => {
+            if (walkRafRef.current) {
+              cancelAnimationFrame(walkRafRef.current);
+              walkRafRef.current = 0;
+            }
+            logoutUser();
+            setName('');
+            setStudentId(undefined);
+            setActive(null);
+            setWalkingTo(null);
+            setAuthState('needs_student');
+          }}
+        >
+          <LogOut size={16} aria-hidden="true" /> Đổi học viên
         </button>
       </header>
 
@@ -137,119 +357,241 @@ export function QuestLobby() {
             return (
               <div key={id} className={`${styles.prop} ${styles[id]}`}>
                 {id === 'leaderboard' && king ? (
-                  <><Crown className={styles.crown} size={22} /><PixelCharacter studentName={king.name} scale={2} /></>
-                ) : <Icon className={styles.propIcon} />}
+                  <>
+                    <Crown className={styles.crown} size={22} />
+                    <PixelCharacter studentName={king.name} scale={2} />
+                  </>
+                ) : (
+                  <Icon className={styles.propIcon} />
+                )}
               </div>
             );
           })}
+
+          <div
+            className={styles.avatar}
+            style={{
+              left: `${walkerPos.x.toFixed(2)}%`,
+              top: `${walkerPos.y.toFixed(2)}%`,
+            }}
+          >
+            <PixelCharacter
+              studentName={name}
+              direction={walkerDir}
+              step={walkerStep}
+              scale={3}
+            />
+            {name && <span>{name}</span>}
+          </div>
         </div>
-        <div className={styles.avatar} aria-hidden="true">
-          <PixelCharacter studentName={name} direction={active ? stations[active].direction : 'up'} scale={3} />
-          {name && <span>{name}</span>}
-        </div>
+
         <div className={styles.stations}>
           {stationIds.map((id) => {
             const { icon: Icon, label } = stations[id];
+            const isMovingHere = walkingTo === id;
             return (
-              <button key={id} type="button" className={`${styles.station} ${styles[id]}`} aria-expanded={active === id}
-                aria-controls="lobby-details" onClick={() => setActive(active === id ? null : id)}>
-                <span className={styles.stationLabel}><Icon size={17} aria-hidden="true" />{label}</span>
-                <span className={styles.summary}>{summary[id]}</span>
+              <button
+                key={id}
+                type="button"
+                className={`${styles.station} ${styles[id]}`}
+                aria-expanded={active === id}
+                aria-controls="lobby-details"
+                onClick={() => handleStationClick(id)}
+              >
+                <span className={styles.stationLabel}>
+                  <Icon size={17} aria-hidden="true" />
+                  {label}
+                </span>
+                <span className={styles.summary}>
+                  {isMovingHere ? 'Đang chạy tới...' : summary[id]}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <section id="lobby-details" className={`tower-paper ${styles.panel}`} hidden={!active} aria-labelledby="lobby-detail-title">
-        <h2 id="lobby-detail-title" className="tower-heading">{active && stations[active].label}</h2>
+      <section
+        ref={detailsRef}
+        id="lobby-details"
+        className={`tower-paper ${styles.panel}`}
+        hidden={!active}
+        aria-labelledby="lobby-detail-title"
+      >
+        <h2 id="lobby-detail-title" className="tower-heading">
+          {active && stations[active].label}
+        </h2>
 
-        {active === 'missions' && <>
-          {scheduleError ? retry('Không tải được danh sách bài.') : !schedule ? <p role="status">Đang tải nhiệm vụ…</p> :
-            nextAssignment ? (
+        {active === 'missions' && (
+          <>
+            {scheduleError ? (
+              retry('Không tải được danh sách bài.')
+            ) : !schedule ? (
+              <p role="status">Đang tải nhiệm vụ…</p>
+            ) : nextAssignment ? (
               <ul className={styles.list}>
-                {schedule.pending.map((a) => <li key={a.id}><Link href={getQuestHref(a)}>{a.title}</Link></li>)}
+                {schedule.pending.map((a) => (
+                  <li key={a.id}>
+                    <Link href={getQuestHref(a)}>{a.title}</Link>
+                  </li>
+                ))}
               </ul>
-            ) : <p>Bạn đã làm hết các bài được giao.</p>}
-          <div className={styles.actions}>
-            {nextAssignment && <Link href={getQuestHref(nextAssignment)} className={`${styles.link} tower-cta`}>
-              Tiếp tục bài <ArrowRight size={16} aria-hidden="true" />
-            </Link>}
-            <Link href="/student/assignments" className={styles.link}>Tất cả bài được giao</Link>
-            <Link href="/student" className={styles.link}><Map size={16} aria-hidden="true" /> Bản đồ Tháp</Link>
-          </div>
-        </>}
-
-        {active === 'information' && <>
-          <h3 className={styles.subheading}>Lịch hôm nay</h3>
-          {scheduleError ? retry('Không tải được lịch ôn.') : !schedule ? <p role="status">Đang tải lịch…</p> : <>
-            {schedule.today.length > 0 ? (
-              <ul className={styles.list}>
-                {schedule.today.map((a) => <li key={a.id}><Link href={getQuestHref(a)}>{a.title}</Link></li>)}
-              </ul>
-            ) : <p>Hôm nay chưa có bài mới trong lịch lớp.</p>}
-            <p>{schedule.due} từ đến hạn ôn.</p>
-          </>}
-          <div className={styles.actions}><Link href="/student/vocabulary" className={`${styles.link} tower-cta`}>
-            <BookOpen size={16} aria-hidden="true" /> Ôn từ đến hạn
-          </Link></div>
-        </>}
-
-        {active === 'leaderboard' && (
-          boardError ? retry('Không tải được Bảng Vàng.') : !board ? <p role="status">Đang tải Bảng Vàng…</p> : <>
-            <p>Tuần bắt đầu ngày {formatDDMMYYYY(board.weekStart)}</p>
-            {king ? <>
-              <p className={styles.king}><Crown size={20} aria-hidden="true" /><strong>Ngôi Vua</strong> {king.name} · {king.score} điểm</p>
-              <p>{myEntry ? `Hạng của bạn: ${myEntry.rank} · ${myEntry.score} điểm` : 'Bạn chưa có hạng tuần này.'}</p>
-              {above && <p>{myEntry ? 'Ngay trên bạn' : 'Hạng gần nhất'}: {above.name} · {above.score} điểm</p>}
-              {challenge ? (
-                <div className={styles.challenge}>
-                  <p>Cần thêm <strong>{challenge.pointsNeeded} điểm</strong> để vượt {challenge.name}.</p>
-                  <Link href={raceHref(challenge.mode, challenge.studentId)} className={`${styles.link} tower-cta`}>
-                    Thách đấu {challenge.name} · {challenge.title}
-                  </Link>
-                </div>
-              ) : above && race?.deckVersion && (
-                <div className={styles.actions}>
-                  <Link href={raceHref(race.mode, above.studentId)} className={`${styles.link} tower-cta`}>
-                    Thách đấu {above.name} · {race.title}
-                  </Link>
-                </div>
-              )}
-              <ol className={styles.ranks} aria-label="Xếp hạng tuần">
-                {board.entries.map((entry) => <li key={entry.studentId} className={entry.studentId === studentId ? styles.ownRank : undefined}>
-                  <span className={styles.rankNumber}>#{entry.rank}</span>
-                  <PixelCharacter studentName={entry.name} scale={1.5} />
-                  <span>{entry.name}{entry.studentId === studentId && ' (bạn)'}</span>
-                  <strong>{entry.score} điểm</strong>
-                </li>)}
-              </ol>
-            </> : <>
-              <p>Tuần này chưa có thành tích xếp hạng.</p>
-              {race?.deckVersion && <div className={styles.actions}>
-                <Link href={raceHref(race.mode)} className={`${styles.link} tower-cta`}>Lập thành tích đầu tiên</Link>
-              </div>}
-            </>}
-          </>
-        )}
-
-        {active === 'vocabulary' && (
-          raceError ? retry('Không tải được bộ đua.') : !race ? <p role="status">Đang tải bộ đua…</p> : !race.deckVersion ? (
-            <p>Chưa có bộ đua chung được mở.</p>
-          ) : <>
-            <h3 className={styles.subheading}>{race.title}</h3>
-            <p>{race.wordCount} từ · {race.opponents.length} đối thủ</p>
-            {raceOpponent && <p>
-              {raceOpponent.name} · {raceOpponent.kind === 'recorded' ? `Lượt đã chơi · ${raceOpponent.score} điểm` : 'Mốc mô phỏng'}
-              {' · '}{formatDurationCompact(raceOpponent.durationMs)}
-            </p>}
+            ) : (
+              <p>Bạn đã làm hết các bài được giao.</p>
+            )}
             <div className={styles.actions}>
-              <Link href={raceHref(race.mode, raceOpponent?.studentId)} className={`${styles.link} tower-cta`}>
-                <Swords size={16} aria-hidden="true" /> {raceLabel}
+              {nextAssignment && (
+                <Link href={getQuestHref(nextAssignment)} className={`${styles.link} tower-cta`}>
+                  Tiếp tục bài <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
+              <Link href="/student/assignments" className={styles.link}>
+                Tất cả bài được giao
+              </Link>
+              <Link href="/student" className={styles.link}>
+                <Map size={16} aria-hidden="true" /> Tháp Luyện Tập
               </Link>
             </div>
           </>
         )}
+
+        {active === 'information' && (
+          <>
+            <h3 className={styles.subheading}>Lịch hôm nay</h3>
+            {scheduleError ? (
+              retry('Không tải được lịch ôn.')
+            ) : !schedule ? (
+              <p role="status">Đang tải lịch…</p>
+            ) : (
+              <>
+                {schedule.today.length > 0 ? (
+                  <ul className={styles.list}>
+                    {schedule.today.map((a) => (
+                      <li key={a.id}>
+                        <Link href={getQuestHref(a)}>{a.title}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Hôm nay chưa có bài mới trong lịch lớp.</p>
+                )}
+                <p>{schedule.due} từ đến hạn ôn.</p>
+              </>
+            )}
+            <div className={styles.actions}>
+              <Link href="/student/vocabulary" className={`${styles.link} tower-cta`}>
+                <BookOpen size={16} aria-hidden="true" /> Ôn từ đến hạn
+              </Link>
+            </div>
+          </>
+        )}
+
+        {active === 'leaderboard' &&
+          (boardError ? (
+            retry('Không tải được Bảng Vàng.')
+          ) : !board ? (
+            <p role="status">Đang tải Bảng Vàng &amp; Radar…</p>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-xs font-semibold text-[#655b67]">
+                Tuần bắt đầu ngày {formatDDMMYYYY(board.weekStart)}
+              </p>
+
+              <PlayerScoreRadar
+                leaderboard={board}
+                submissions={allSubmissions}
+                assignments={allAssignments}
+                studentNames={studentNames}
+                currentStudentName={name}
+                currentStudentId={studentId}
+                raceMode={race?.mode ?? 'dictation'}
+                tone="parchment"
+              />
+
+              {king ? (
+                <>
+                  {challenge ? (
+                    <div className={styles.challenge}>
+                      <p>
+                        Cần thêm <strong>{challenge.pointsNeeded} điểm</strong> để vượt {challenge.name}.
+                      </p>
+                      <Link href={raceHref(challenge.mode, challenge.studentId)} className={`${styles.link} tower-cta`}>
+                        Thách đấu {challenge.name} · {challenge.title}
+                      </Link>
+                    </div>
+                  ) : (
+                    above &&
+                    race?.deckVersion && (
+                      <div className={styles.actions}>
+                        <Link href={raceHref(race.mode, above.studentId)} className={`${styles.link} tower-cta`}>
+                          Thách đấu {above.name} · {race.title}
+                        </Link>
+                      </div>
+                    )
+                  )}
+                  <ol className={styles.ranks} aria-label="Xếp hạng tuần">
+                    {board.entries.map((entry) => (
+                      <li
+                        key={entry.studentId}
+                        className={entry.studentId === studentId ? styles.ownRank : undefined}
+                      >
+                        <span className={styles.rankNumber}>#{entry.rank}</span>
+                        <PixelCharacter studentName={entry.name} scale={1.5} />
+                        <span>
+                          {entry.name}
+                          {entry.rank === 1 && ' 👑'}
+                          {entry.studentId === studentId && ' (bạn)'}
+                        </span>
+                        <strong>{entry.score} điểm</strong>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : (
+                <>
+                  <p>Tuần này chưa có thành tích xếp hạng.</p>
+                  {race?.deckVersion && (
+                    <div className={styles.actions}>
+                      <Link href={raceHref(race.mode)} className={`${styles.link} tower-cta`}>
+                        Lập thành tích đầu tiên
+                      </Link>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+
+        {active === 'vocabulary' &&
+          (raceError ? (
+            retry('Không tải được bộ đua.')
+          ) : !race ? (
+            <p role="status">Đang tải bộ đua…</p>
+          ) : !race.deckVersion ? (
+            <p>Chưa có bộ đua chung được mở.</p>
+          ) : (
+            <>
+              <h3 className={styles.subheading}>{race.title}</h3>
+              <p>
+                {race.wordCount} từ · {race.opponents.length} đối thủ
+              </p>
+              {raceOpponent && (
+                <p>
+                  {raceOpponent.name} ·{' '}
+                  {raceOpponent.kind === 'recorded'
+                    ? `Lượt đã chơi · ${raceOpponent.score} điểm`
+                    : 'Mốc mô phỏng'}
+                  {' · '}
+                  {formatDurationCompact(raceOpponent.durationMs)}
+                </p>
+              )}
+              <div className={styles.actions}>
+                <Link href={raceHref(race.mode, raceOpponent?.studentId)} className={`${styles.link} tower-cta`}>
+                  <Swords size={16} aria-hidden="true" /> {raceLabel}
+                </Link>
+              </div>
+            </>
+          ))}
       </section>
     </div>
   );

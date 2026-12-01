@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { fetchSessionUser, getCurrentUser, hydrateFromBackend, UserSession } from '@/lib/local-store';
 
@@ -9,11 +9,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [user, setUser] = useState<UserSession | null>(null);
   const [mounted, setMounted] = useState(false);
+  const hydratedRef = useRef(false);
 
   const isTeacherLogin = pathname === '/teacher/login';
   const isStudentLogin = pathname === '/login';
+  const isLobbyRoot = pathname === '/';
   const isTeacherArea = pathname?.startsWith('/teacher') && !isTeacherLogin;
-  const isPublicAuthPage = isTeacherLogin || isStudentLogin;
+  const isPublicAuthPage = isTeacherLogin || isStudentLogin || isLobbyRoot;
 
   useEffect(() => {
     let active = true;
@@ -34,8 +36,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
           router.push('/teacher/login');
           return;
         }
-        if (!mounted) await hydrateFromBackend();
-        else void hydrateFromBackend();
+        if (!hydratedRef.current) {
+          hydratedRef.current = true;
+          await hydrateFromBackend();
+        } else {
+          void hydrateFromBackend();
+        }
         if (!active) return;
         setMounted(true);
         return;
@@ -57,14 +63,29 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // Student routes (/, /student/*): NEVER auto-redirect to /teacher even if an admin cookie exists
-      if (!session || session.role !== 'student') {
+      if (isLobbyRoot) {
+        if (session?.role === 'student') {
+          if (!hydratedRef.current) {
+            hydratedRef.current = true;
+            await hydrateFromBackend();
+          } else {
+            void hydrateFromBackend();
+          }
+        }
+        if (!active) return;
         setMounted(true);
-        router.push('/login');
         return;
       }
 
-      if (!mounted) {
+      // Student sub-routes (/student/*): NEVER auto-redirect to /teacher even if an admin cookie exists
+      if (!session || session.role !== 'student') {
+        setMounted(true);
+        router.push('/');
+        return;
+      }
+
+      if (!hydratedRef.current) {
+        hydratedRef.current = true;
         await hydrateFromBackend();
       } else {
         void hydrateFromBackend();
@@ -76,7 +97,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [pathname, router, mounted, isTeacherArea, isTeacherLogin, isStudentLogin]);
+  }, [pathname, router, isTeacherArea, isTeacherLogin, isStudentLogin, isLobbyRoot]);
 
   if (!mounted) return null;
 

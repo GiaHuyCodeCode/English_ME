@@ -1,4 +1,175 @@
+import type { BossArchetypeId } from './boss-stages';
+
 export type HeroForm = 0 | 1 | 2 | 3;
+
+export type WarriorArchetypeId =
+  | 'azure_blade'
+  | 'crimson_hollow'
+  | 'flame_brawler'
+  | 'steel_vanguard'
+  | 'lunar_samurai'
+  | 'solar_zero'
+  | 'emerald_saber';
+
+export interface WarriorDef {
+  id: WarriorArchetypeId;
+  name: string;
+  title: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  glowColor: string;
+}
+
+export const WARRIOR_ROSTER: readonly WarriorDef[] = [
+  {
+    id: 'azure_blade',
+    name: 'Kiếm Sĩ Lam Ngọc',
+    title: 'Song Kiếm Tinh Vân',
+    primaryColor: '#38bdf8',
+    secondaryColor: '#fbbf24',
+    accentColor: '#1e3a8a',
+    glowColor: '#bae6fd',
+  },
+  {
+    id: 'crimson_hollow',
+    name: 'Hắc Nguyệt Kiếm Sĩ',
+    title: 'Hư Vô Huyết Trảm',
+    primaryColor: '#ef4444',
+    secondaryColor: '#111827',
+    accentColor: '#991b1b',
+    glowColor: '#fecaca',
+  },
+  {
+    id: 'flame_brawler',
+    name: 'Hỏa Quyền Chiến Binh',
+    title: 'Xích Viêm Đại Quyền',
+    primaryColor: '#f97316',
+    secondaryColor: '#facc15',
+    accentColor: '#7c2d12',
+    glowColor: '#fef08a',
+  },
+  {
+    id: 'steel_vanguard',
+    name: 'Đại Kiếm Thiết Giáp',
+    title: 'Bát Liên Trảm Kích',
+    primaryColor: '#e2e8f0',
+    secondaryColor: '#60a5fa',
+    accentColor: '#475569',
+    glowColor: '#ffffff',
+  },
+  {
+    id: 'lunar_samurai',
+    name: 'Song Đao Bạch Quang',
+    title: 'Ánh Trăng Cực Quang',
+    primaryColor: '#22d3ee',
+    secondaryColor: '#f8fafc',
+    accentColor: '#164e63',
+    glowColor: '#a5f3fc',
+  },
+  {
+    id: 'solar_zero',
+    name: 'Chiến Binh Nguyên Tố',
+    title: 'Ngũ Hành Hắc Kim',
+    primaryColor: '#f59e0b',
+    secondaryColor: '#a855f7',
+    accentColor: '#3b0764',
+    glowColor: '#fde68a',
+  },
+  {
+    id: 'emerald_saber',
+    name: 'Hồng Giáp Quang Kiếm',
+    title: 'Lục Quang Đoạn Nhạc',
+    primaryColor: '#22c55e',
+    secondaryColor: '#f43f5e',
+    accentColor: '#14532d',
+    glowColor: '#bbf7d0',
+  },
+];
+
+const WARRIOR_MAP: Record<WarriorArchetypeId, WarriorDef> = Object.fromEntries(
+  WARRIOR_ROSTER.map((w) => [w.id, w])
+) as Record<WarriorArchetypeId, WarriorDef>;
+
+export const DEFAULT_MATCH_WARRIORS: readonly [
+  WarriorArchetypeId,
+  WarriorArchetypeId,
+  WarriorArchetypeId,
+  WarriorArchetypeId,
+] = ['steel_vanguard', 'azure_blade', 'flame_brawler', 'crimson_hollow'];
+
+export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
+  if (!id || !(id in WARRIOR_MAP)) return WARRIOR_ROSTER[0];
+  return WARRIOR_MAP[id];
+}
+
+export function rollMatchWarriors(
+  rng: () => number = Math.random
+): [WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId] {
+  const ids = WARRIOR_ROSTER.map((w) => w.id);
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  return [ids[0], ids[1], ids[2], ids[3]];
+}
+
+export interface HeroTransformState {
+  form: HeroForm;
+  streak: number;
+  hitsInForm: number;
+}
+
+export const INITIAL_HERO_TRANSFORM_STATE: HeroTransformState = {
+  form: 0,
+  streak: 0,
+  hitsInForm: 0,
+};
+
+export function advanceHeroTransform(
+  state: HeroTransformState,
+  isCorrect: boolean,
+  totalWords: number
+): HeroTransformState {
+  if (!Number.isFinite(totalWords) || totalWords <= 0) {
+    return { form: 0, streak: 0, hitsInForm: 0 };
+  }
+
+  if (!isCorrect) {
+    const nextForm = Math.max(0, state.form - 1) as HeroForm;
+    return {
+      form: nextForm,
+      streak: 0,
+      hitsInForm: 0,
+    };
+  }
+
+  const step = Math.max(1, Math.floor(totalWords / 3));
+  const nextStreak = state.streak + 1;
+
+  if (state.form >= 3) {
+    return {
+      form: 3,
+      streak: nextStreak,
+      hitsInForm: step,
+    };
+  }
+
+  const nextHits = state.hitsInForm + 1;
+  if (nextHits >= step) {
+    return {
+      form: (state.form + 1) as HeroForm,
+      streak: nextStreak,
+      hitsInForm: 0,
+    };
+  }
+
+  return {
+    form: state.form,
+    streak: nextStreak,
+    hitsInForm: nextHits,
+  };
+}
 
 export type HeroSkillId =
   | 'slash'
@@ -8,20 +179,35 @@ export type HeroSkillId =
   | 'dragonTail'
   | 'dragonImpact'
   | 'cosmicNova'
-  | 'xCrossFinish';
+  | 'xCrossFinish'
+  | 'dualCrescent'
+  | 'starburstFlurry'
+  | 'redHawkPunch'
+  | 'gearThirdSmash'
+  | 'crimsonGetsuga'
+  | 'eightHitTempest'
+  | 'lunarCrossSlash'
+  | 'zSaberTriad';
+
+export interface HeroSkillSpec {
+  id: HeroSkillId;
+  hitCount: number;
+  paletteTier: HeroForm;
+  isUlti: boolean;
+  colors: readonly [string, string, string];
+  warriorId?: WarriorArchetypeId;
+}
 
 export type BossSkillId =
-  | 'vineWhip'
-  | 'mossSmash'
-  | 'thunderDash'
-  | 'voltLance'
-  | 'empShock'
-  | 'frostBash'
-  | 'iceSpike'
-  | 'gorgonGlare'
-  | 'ruinCleave'
-  | 'abyssalGaze'
-  | 'voidMeteor';
+  | 'soulReap'
+  | 'azurePhantomBolt'
+  | 'necroticNova'
+  | 'magmaClaw'
+  | 'infernoManeRoar'
+  | 'volcanicEruption'
+  | 'shieldRam'
+  | 'runeGauntletSmash'
+  | 'crimsonOverdrive';
 
 export type CombatActorPose =
   | 'idle'
@@ -60,30 +246,36 @@ export const MELEE_DURATION_KEYBOARD_MS = 380;
 export const MELEE_DURATION_ULTIMATE_MS = 900;
 
 const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
-  0: ['slash', 'palmStrike'],
-  1: ['cyberThrust', 'gearGatling', 'slash'],
-  2: ['dragonTail', 'dragonImpact', 'cyberThrust'],
-  3: ['cosmicNova', 'xCrossFinish', 'dragonImpact'],
+  0: ['slash', 'palmStrike', 'eightHitTempest', 'dualCrescent'],
+  1: ['cyberThrust', 'gearGatling', 'dualCrescent', 'lunarCrossSlash'],
+  2: ['dragonTail', 'dragonImpact', 'redHawkPunch', 'zSaberTriad'],
+  3: ['cosmicNova', 'crimsonGetsuga', 'starburstFlurry', 'gearThirdSmash', 'xCrossFinish'],
 };
 
 const HERO_STAGE_CLEAR_SKILLS: Record<HeroForm, HeroSkillId> = {
   0: 'xCrossFinish',
-  1: 'gearGatling',
-  2: 'dragonImpact',
-  3: 'xCrossFinish',
+  1: 'starburstFlurry',
+  2: 'redHawkPunch',
+  3: 'crimsonGetsuga',
 };
 
-const BOSS_SKILL_POOLS: readonly (readonly BossSkillId[])[] = [
-  ['vineWhip', 'mossSmash'],
-  ['thunderDash', 'voltLance', 'empShock'],
-  ['frostBash', 'iceSpike', 'gorgonGlare'],
-  ['ruinCleave', 'abyssalGaze', 'voidMeteor'],
+const BOSS_SKILL_MAP: Record<BossArchetypeId, readonly BossSkillId[]> = {
+  spectral_lich: ['soulReap', 'azurePhantomBolt', 'necroticNova'],
+  magma_demon: ['magmaClaw', 'infernoManeRoar', 'volcanicEruption'],
+  crimson_juggernaut: ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive'],
+};
+
+const BOSS_SKILL_ORDER: readonly BossArchetypeId[] = [
+  'spectral_lich',
+  'magma_demon',
+  'crimson_juggernaut',
 ];
 
 const RANGED_BOSS_SKILLS: ReadonlySet<BossSkillId> = new Set<BossSkillId>([
-  'gorgonGlare',
-  'voltLance',
-  'abyssalGaze',
+  'azurePhantomBolt',
+  'necroticNova',
+  'infernoManeRoar',
+  'crimsonOverdrive',
 ]);
 
 function normalizeIndex(index: number): number {
@@ -128,7 +320,7 @@ export function selectHeroSkill(
   opts?: { isStageClear?: boolean; isOverclock?: boolean; isFinalBoss?: boolean },
 ): HeroSkillId {
   if (opts?.isFinalBoss && opts?.isStageClear) {
-    return 'xCrossFinish';
+    return form === 3 ? 'crimsonGetsuga' : 'xCrossFinish';
   }
   if (opts?.isStageClear) {
     return HERO_STAGE_CLEAR_SKILLS[form];
@@ -141,11 +333,55 @@ export function selectHeroSkill(
   return pool[normalized % pool.length];
 }
 
-export function selectBossSkill(bossIndex: number, bossAttackIndex: number): BossSkillId {
-  const safeBossIdx = Number.isFinite(bossIndex)
-    ? Math.max(0, Math.min(BOSS_SKILL_POOLS.length - 1, Math.trunc(bossIndex)))
-    : 0;
-  const pool = BOSS_SKILL_POOLS[safeBossIdx];
+export function buildHeroSkillSpec(params: {
+  form: HeroForm;
+  skillId: HeroSkillId;
+  streak: number;
+  warriorId?: WarriorArchetypeId;
+  isStageClear?: boolean;
+}): HeroSkillSpec {
+  const { form, skillId, streak, warriorId, isStageClear = false } = params;
+  const safeStreak = Number.isFinite(streak) ? Math.max(0, Math.trunc(streak)) : 0;
+  const isUlti = Boolean(isStageClear || (form === 3 && safeStreak >= 6));
+  const baseHits = form === 0 ? 2 : form === 1 ? 3 : form === 2 ? 4 : 5;
+  const streakBonus = safeStreak >= 8 ? 2 : safeStreak >= 4 ? 1 : 0;
+  const hitCount = Math.min(8, baseHits + streakBonus + (isStageClear ? 2 : 0));
+
+  const warrior = getWarriorDef(warriorId);
+  const colors: readonly [string, string, string] = warriorId
+    ? [warrior.primaryColor, warrior.secondaryColor, warrior.glowColor]
+    : form === 3
+      ? ['#ef4444', '#a855f7', '#ffffff']
+      : form === 2
+        ? ['#f97316', '#facc15', '#fef08a']
+        : form === 1
+          ? ['#22d3ee', '#3b82f6', '#e0f2fe']
+          : ['#38bdf8', '#fbbf24', '#ffffff'];
+
+  return {
+    id: skillId,
+    hitCount,
+    paletteTier: form,
+    isUlti,
+    colors,
+    warriorId,
+  };
+}
+
+export function selectBossSkill(
+  boss: number | BossArchetypeId,
+  bossAttackIndex: number
+): BossSkillId {
+  let bossId: BossArchetypeId;
+  if (typeof boss === 'string') {
+    bossId = boss in BOSS_SKILL_MAP ? boss : 'spectral_lich';
+  } else {
+    const safeBossIdx = Number.isFinite(boss)
+      ? Math.max(0, Math.min(BOSS_SKILL_ORDER.length - 1, Math.trunc(boss)))
+      : 0;
+    bossId = BOSS_SKILL_ORDER[safeBossIdx];
+  }
+  const pool = BOSS_SKILL_MAP[bossId];
   const normalizedAttack = normalizeIndex(bossAttackIndex);
   return pool[normalizedAttack % pool.length];
 }

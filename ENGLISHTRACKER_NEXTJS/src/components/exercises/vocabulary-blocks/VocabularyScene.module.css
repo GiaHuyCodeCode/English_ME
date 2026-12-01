@@ -7,20 +7,20 @@
 }
 
 .arena {
-  --boss-color: #adeb8f;
-  --boss-dark: #203d32;
+  --boss-color: #38bdf8;
+  --boss-dark: #1b2442;
   position: relative;
-  height: clamp(6.8rem, 22vw, 10.5rem);
+  height: clamp(7.5rem, 22vw, 11rem);
   overflow: hidden;
   isolation: isolate;
-  background: #122b30;
+  background: #12172a;
   border-bottom: 2px solid var(--boss-color);
   will-change: transform;
 }
 
-.arena[data-boss='1'] { --boss-color: #f6db70; --boss-dark: #37304e; }
-.arena[data-boss='2'] { --boss-color: #99e6f7; --boss-dark: #203e5a; }
-.arena[data-boss='3'] { --boss-color: #ffaca0; --boss-dark: #432b43; }
+.arena[data-boss='spectral_lich'] { --boss-color: #38bdf8; --boss-dark: #1b2442; }
+.arena[data-boss='magma_demon'] { --boss-color: #f97316; --boss-dark: #3b1918; }
+.arena[data-boss='crimson_juggernaut'] { --boss-color: #ef4444; --boss-dark: #3a1420; }
 
 .arena[data-focus]::after {
   content: '';
@@ -95,55 +95,21 @@
 }
 
 .heroSprite {
-  width: 96px !important;
-  height: 72px !important;
+  width: 64px !important;
+  height: 48px !important;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .bossSprite {
-  width: 96px;
-  height: 72px;
+  width: 64px;
+  height: 48px;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .arena[data-stage='open'] .monster {
   opacity: .55;
-}
-
-.shield {
-  position: absolute;
-  left: 2%;
-  bottom: 12%;
-  width: 22%;
-  height: 34%;
-  opacity: .45;
-  border: solid #6f553a;
-  border-width: 3px 5px;
-  background: #adb29a;
-  box-shadow: inset 0 0 0 2px #4f6754;
-  transform: translateX(-18%) rotate(-9deg);
-  transition: transform .2s ease, background-color .2s ease;
-}
-
-.actors[data-phase='wrong'] .shield {
-  transform: translate(-22%, -28%);
-  background: #e89e67;
-}
-
-.actors[data-phase='first-correct'] .shield {
-  transform: translate(30%, 6%) rotate(25deg);
-}
-
-.actors[data-body] .heroSprite {
-  filter: drop-shadow(1px 0 #8de8ff) drop-shadow(-1px 0 #f3cf76);
-}
-
-.actors[data-buster] .heroSprite {
-  filter: drop-shadow(0 0 3px #70dcff);
-}
-
-.actors[data-gold] .heroSprite {
-  filter: sepia(.65) saturate(2) drop-shadow(0 0 5px #ffe08a);
 }
 
 .afterimage {
@@ -372,6 +338,12 @@
   border-color: #fde047;
   background: #23143ef2;
   color: #fef08a;
+}
+
+.banner[data-kind='downgrade'] {
+  border-color: #fb923c;
+  background: #3b1718f2;
+  color: #fed7aa;
 }
 
 .stageMarks {
@@ -623,7 +595,9 @@
 
 @media (min-width: 900px) {
   .scene { grid-template-columns: minmax(0, 1fr); }
-  .arena { height: clamp(11rem, 19vw, 15rem); min-height: 0; }
+  .arena { height: clamp(12rem, 20vw, 15.5rem); min-height: 0; }
+  .heroSprite { width: 128px !important; height: 96px !important; }
+  .bossSprite { width: 128px; height: 96px; }
   .arena[data-full-width] { grid-column: 1 / -1; }
   .controls { padding: 1.1rem 1.5rem 1.35rem; }
 }
@@ -634,13 +608,13 @@
   }
 
   .heroSprite {
-    width: 72px !important;
-    height: 54px !important;
+    width: 64px !important;
+    height: 48px !important;
   }
 
   .bossSprite {
-    width: 72px;
-    height: 54px;
+    width: 64px;
+    height: 48px;
   }
 
   .heroHud,
@@ -657,18 +631,18 @@
   }
 
   .scene[data-keyboard-open] .arena {
-    height: 4.25rem;
+    height: 4.5rem;
     min-height: 0;
   }
 
   .scene[data-keyboard-open] .heroSprite {
-    width: 52px !important;
-    height: 39px !important;
+    width: 64px !important;
+    height: 48px !important;
   }
 
   .scene[data-keyboard-open] .bossSprite {
-    width: 52px;
-    height: 39px;
+    width: 64px;
+    height: 48px;
   }
 
   .scene[data-keyboard-open] .banner,

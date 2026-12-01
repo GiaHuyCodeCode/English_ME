@@ -5,16 +5,22 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { audioManager } from '@/lib/audio';
 import VocabularyScene from './VocabularyScene';
-import { bossStageSizes, currentBossIndex } from './boss-stages';
+import { bossStageSizes, currentBossIndex, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
-  computeHeroForm,
+  advanceHeroTransform,
+  buildHeroSkillSpec,
+  INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   OVERCLOCK_WINDOW_MS,
+  rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
   STAGE_CLEAR_PAUSE_MS,
   type BossSkillId,
   type HeroSkillId,
+  type HeroSkillSpec,
+  type HeroTransformState,
+  type WarriorArchetypeId,
 } from './combat-engine';
 
 interface TestBlockProps {
@@ -84,14 +90,19 @@ export function TestBlock({
   const bossAttackSeqRef = useRef(0);
   const selectedCards = useRef(new Set<string>());
   const [{ streak, rankDamaged }, setRunFeedback] = useState({ streak: 0, rankDamaged: false });
+  const [transformState, setTransformState] = useState<HeroTransformState>(INITIAL_HERO_TRANSFORM_STATE);
+  const [matchWarriors, setMatchWarriors] = useState<
+    readonly [WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId]
+  >(() => rollMatchWarriors());
+  const [bossOrder, setBossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [activeCombat, setActiveCombat] = useState<{
     cardId: string;
     heroSkill?: HeroSkillId;
+    heroSkillSpec?: HeroSkillSpec;
     bossSkill?: BossSkillId;
     isStageClear: boolean;
   } | null>(null);
   const [perfectRemaining, setPerfectRemaining] = useState(OVERCLOCK_WINDOW_MS);
-  const [chargeEnergy, setChargeEnergy] = useState(0);
   const perfectStarted = useRef(0);
   const perfectPausedAt = useRef<number | null>(null);
   const perfectTotalPausedMs = useRef(0);
@@ -116,8 +127,10 @@ export function TestBlock({
     bossAttackSeqRef.current = 0;
     selectedCards.current.clear();
     setRunFeedback({ streak: 0, rankDamaged: false });
+    setTransformState(INITIAL_HERO_TRANSFORM_STATE);
+    setMatchWarriors(rollMatchWarriors());
+    setBossOrder(rollRound1BossOrder());
     setActiveCombat(null);
-    setChargeEnergy(0);
     // The order and options remain stable while answers are entered.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ordered, vocabCards]);
@@ -163,7 +176,7 @@ export function TestBlock({
     }
     pendingOverclockReset.current = false;
     perfectStarted.current = performance.now();
-  }, [card?.id, revealed, isSubmitted]);
+  }, [card, revealed, isSubmitted]);
 
   useEffect(() => {
     if (!card || revealed || isSubmitted) return;
@@ -190,16 +203,17 @@ export function TestBlock({
       setPerfectRemaining(Math.max(0, OVERCLOCK_WINDOW_MS - elapsed));
     }, 100);
     return () => clearInterval(timer);
-  }, [card?.id, revealed, isSubmitted, isBattlePaused]);
+  }, [card, revealed, isSubmitted, isBattlePaused]);
 
   const selectOption = useCallback((option: string) => {
     if (card && !revealed && !stageClearLock.current && !selectedCards.current.has(card.id)) {
       selectedCards.current.add(card.id);
 
       const distinctCards = Array.from(new Map(shuffledCards.map((item) => [item.word.trim().toLowerCase(), item])).values());
-      const sizes = bossStageSizes(distinctCards.length);
+      const sizes = bossStageSizes(distinctCards.length, 3);
       const completedBefore = distinctCards.filter((item) => Boolean(answers[item.id])).length;
       const bossIdx = currentBossIndex(completedBefore, sizes);
+      const activeBossId = bossOrder[bossIdx] ?? bossOrder[0];
       const stageStart = sizes.slice(0, bossIdx).reduce((sum, item) => sum + item, 0);
       const stageEnd = stageStart + (sizes[bossIdx] ?? 0);
       const targetNorm = card.word.trim().toLowerCase();
@@ -216,29 +230,37 @@ export function TestBlock({
 
       let shouldTriggerStageClear = false;
       if (option === card.word) {
-        const nextStreak = streak + 1;
+        const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, distinctCards.length));
+        setTransformState(nextTransform);
+        const nextStreak = nextTransform.streak;
         audioManager.setStreak(nextStreak);
         const overclock = perfectRemaining > 0;
-        setChargeEnergy((current) => Math.min(4, current + (overclock ? 2 : 1)));
         setRunFeedback({ streak: nextStreak, rankDamaged });
 
-        const newForm = computeHeroForm(nextStreak, distinctCards.length);
+        const newForm = nextTransform.form;
         const heroSkill = selectHeroSkill(newForm, heroAttackSeqRef.current, {
           isStageClear: stageClearedNow,
           isOverclock: overclock,
           isFinalBoss,
         });
+        const heroSkillSpec = buildHeroSkillSpec({
+          form: newForm,
+          skillId: heroSkill,
+          streak: nextStreak,
+          warriorId: matchWarriors[newForm],
+          isStageClear: stageClearedNow,
+        });
         heroAttackSeqRef.current += 1;
-        setActiveCombat({ cardId: card.id, heroSkill, isStageClear: stageClearedNow });
+        setActiveCombat({ cardId: card.id, heroSkill, heroSkillSpec, isStageClear: stageClearedNow });
         audioManager.playHeroSkill(heroSkill);
         if (stageClearedNow) {
           audioManager.playStageClear();
           shouldTriggerStageClear = true;
         }
       } else {
-        const bossSkill = selectBossSkill(bossIdx, bossAttackSeqRef.current);
+        const bossSkill = selectBossSkill(activeBossId, bossAttackSeqRef.current);
         bossAttackSeqRef.current += 1;
-        setChargeEnergy(0);
+        setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, distinctCards.length)));
         setRunFeedback({ streak: 0, rankDamaged: true });
         setActiveCombat({ cardId: card.id, bossSkill, isStageClear: false });
         audioManager.playBossSkill(bossSkill);
@@ -261,7 +283,7 @@ export function TestBlock({
       }
       onAnswerChange(card.id, option);
     }
-  }, [answeredCount, answers, card, onAnswerChange, onTriggerStageClear, onWordComplete, ordered, perfectRemaining, rankDamaged, revealed, shuffledCards, streak]);
+  }, [answeredCount, answers, bossOrder, card, matchWarriors, onAnswerChange, onTriggerStageClear, onWordComplete, ordered, perfectRemaining, rankDamaged, revealed, shuffledCards, transformState]);
 
   useEffect(() => {
     if (ordered && revealed && !isSubmitted) nextButton.current?.focus({ preventScroll: true });
@@ -435,19 +457,24 @@ export function TestBlock({
             total={distinctWords.size}
             seals={seals}
             streak={streak}
+            heroForm={transformState.form}
+            warriorId={matchWarriors[transformState.form]}
             combo={streak >= 3 && revealed && correctChoice}
             rankDamaged={rankDamaged}
             chargeDurationMs={chargeDurationMs}
             heroSkill={activeCombat?.cardId === card.id ? activeCombat.heroSkill : undefined}
+            heroSkillSpec={activeCombat?.cardId === card.id ? activeCombat.heroSkillSpec : undefined}
             bossSkill={activeCombat?.cardId === card.id ? activeCombat.bossSkill : undefined}
+            bossOrder={bossOrder}
+            stageCount={3}
             isStageClear={activeCombat?.cardId === card.id ? activeCombat.isStageClear : false}
             paused={isBattlePaused}
             onChargeComplete={() => {
-              const sizes = bossStageSizes(distinctWords.size);
+              const sizes = bossStageSizes(distinctWords.size, 3);
               const bossIdx = currentBossIndex(completedWords.size, sizes);
-              const burstSkill = selectBossSkill(bossIdx, bossAttackSeqRef.current);
+              const activeBossId = bossOrder[bossIdx] ?? bossOrder[0];
+              const burstSkill = selectBossSkill(activeBossId, bossAttackSeqRef.current);
               bossAttackSeqRef.current += 1;
-              setChargeEnergy(0);
               setActiveCombat({
                 cardId: card.id,
                 bossSkill: burstSkill,

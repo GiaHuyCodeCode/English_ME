@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   BookOpen,
-  CalendarCheck,
   Compass,
+  Crown,
   Flame,
   Lock,
   LogOut,
@@ -29,6 +29,7 @@ import {
   getAssignments,
   getCurrentUser,
   getGamificationProfiles,
+  getStudentNames,
   getSubmissions,
   logoutUser,
   safeLocalStorageGet,
@@ -36,6 +37,8 @@ import {
   seedIfEmpty,
   syncAllFromCloud,
 } from '@/lib/local-store';
+import { getVocabularyLeaderboard, type VocabularyLeaderboard } from '@/lib/vocab-review';
+import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
 import { buildQuestMap, QuestNode } from '@/lib/quest-map';
 import {
   isSfxMuted,
@@ -76,6 +79,8 @@ export function QuestWorldMap() {
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [lockedToast, setLockedToast] = useState<string | null>(null);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [radarOpen, setRadarOpen] = useState(false);
+  const [vocabBoard, setVocabBoard] = useState<VocabularyLeaderboard | null>(null);
   const [muted, setMuted] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -121,6 +126,7 @@ export function QuestWorldMap() {
       setStudentName(resolvedName);
       loadLocalState(resolvedName);
       void refreshCloud(resolvedName);
+      void getVocabularyLeaderboard().then(setVocabBoard).catch(() => {});
     }
     setMounted(true);
   }, [loadLocalState, refreshCloud]);
@@ -404,7 +410,7 @@ export function QuestWorldMap() {
 
         {/* Quick-Access Building Stations */}
         <section aria-label="Công trình trên bản đồ">
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => {
@@ -419,6 +425,25 @@ export function QuestWorldMap() {
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-[#f6efe4] truncate">Tháp Vinh Quang</span>
                 <span className="block text-xs text-[#b9bdd2] truncate">Bảng xếp hạng</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playClickSfx();
+                setRadarOpen(true);
+              }}
+              className="flex items-center gap-3 p-3 rounded-[10px] bg-[#171c30] border border-[#4a423a] hover:border-[#f1c583] text-left transition-colors cursor-pointer min-h-[60px]"
+            >
+              <span className="h-10 w-10 rounded-[7px] bg-[#2a2232] border border-[#6e523c] text-[#facc15] flex items-center justify-center shrink-0">
+                <Crown className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-[#f6efe4] truncate">Radar &amp; Ngôi Vua</span>
+                <span className="block text-xs text-[#f1c583]/85 truncate">
+                  {vocabBoard?.entries[0] ? `King: ${vocabBoard.entries[0].name}` : 'So kè tỉ số lớp'}
+                </span>
               </span>
             </button>
 
@@ -437,20 +462,6 @@ export function QuestWorldMap() {
             </Link>
 
             <Link
-              href="/student/tracking"
-              onClick={() => playClickSfx()}
-              className="flex items-center gap-3 p-3 rounded-[10px] bg-[#171c30] border border-[#333951] hover:border-[#f1c583] text-left transition-colors min-h-[60px]"
-            >
-              <span className="h-10 w-10 rounded-[7px] bg-[#1f2e29] border border-[#3f6452] text-[#9ce0ad] flex items-center justify-center shrink-0">
-                <CalendarCheck className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-bold text-[#f6efe4] truncate">Trạm Lửa Trại</span>
-                <span className="block text-xs text-[#b9bdd2] truncate">Điểm danh ngày</span>
-              </span>
-            </Link>
-
-            <Link
               href="/student/lessons"
               onClick={() => playClickSfx()}
               className="flex items-center gap-3 p-3 rounded-[10px] bg-[#171c30] border border-[#333951] hover:border-[#f1c583] text-left transition-colors min-h-[60px]"
@@ -465,20 +476,6 @@ export function QuestWorldMap() {
                 </span>
               </span>
             </Link>
-
-            <a
-              href="/thap-ielts/index.html"
-              onClick={() => playClickSfx()}
-              className="col-span-2 lg:col-span-1 flex items-center gap-3 p-3 rounded-[10px] bg-[#171c30] border border-[#4a423a] hover:border-[#f1c583] text-left transition-colors min-h-[60px]"
-            >
-              <span className="h-10 w-10 rounded-[7px] bg-[#2a2531] border border-[#655040] text-[#f1c583] flex items-center justify-center shrink-0">
-                <PixelCrest size={20} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-bold text-[#f6efe4] truncate">Tháp IELTS</span>
-                <span className="block text-xs text-[#f1c583]/85 truncate">Reading · Minh họa</span>
-              </span>
-            </a>
           </div>
         </section>
 
@@ -590,6 +587,25 @@ export function QuestWorldMap() {
       >
         <div className="max-h-[75dvh] overflow-y-auto pr-1">
           <StudentLeaderboardSection currentStudentName={studentName} />
+        </div>
+      </Dialog>
+
+      {/* Competitive Radar & King Dialog */}
+      <Dialog
+        open={radarOpen}
+        onClose={() => setRadarOpen(false)}
+        title="Radar Tỉ Số & Vinh Danh Ngôi Vua"
+        maxWidthClass="max-w-3xl"
+      >
+        <div className="max-h-[75dvh] overflow-y-auto pr-1">
+          <PlayerScoreRadar
+            leaderboard={vocabBoard}
+            submissions={submissions}
+            assignments={assignments}
+            studentNames={getStudentNames()}
+            currentStudentName={studentName}
+            tone="night"
+          />
         </div>
       </Dialog>
     </div>
