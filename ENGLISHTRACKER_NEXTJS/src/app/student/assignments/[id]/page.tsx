@@ -29,6 +29,7 @@ import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExe
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
 import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
+import { BffRequestError } from '@/lib/api-client';
 import { generateUUID } from '@/lib/utils';
 import { GrammarPdfExercise } from '@/components/exercises/GrammarPdfExercise';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
@@ -81,6 +82,7 @@ export default function ExercisePage() {
   const [result, setResult] = useState<Submission | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [vocabularyReload, setVocabularyReload] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [pendingAnswers, setPendingAnswers] = useState<unknown>(null);
   const [pendingVocabulary, setPendingVocabulary] = useState<PendingVocabularySubmission | null>(null);
@@ -235,6 +237,7 @@ export default function ExercisePage() {
     playAttackSfx();
     setIsSubmitting(true);
     setSubmitError(null);
+    setVocabularyReload(false);
     setShowModal(false);
     safeLocalStorageSet('et_current_student', name);
     setCurrentStudent(name);
@@ -247,6 +250,20 @@ export default function ExercisePage() {
           : list.length > 0
             ? Math.round((list.filter((a) => a.isCorrect).length / list.length) * 100)
             : 0;
+      if (isPractice && assignment) {
+        setResult({
+          id: idempotencyKey,
+          assignmentId: id,
+          assignmentTitle: assignment.title,
+          assignmentType: assignment.type,
+          studentName: name,
+          score,
+          vocabAnswers: list.map((answer) => ({ ...answer, correctAnswer: answer.word })),
+          durationMs,
+          submittedAt: new Date().toISOString(),
+        });
+        return;
+      }
       const sub = await submitVocabularyAssignment({
         assignmentId: id,
         studentName: name,
@@ -257,10 +274,16 @@ export default function ExercisePage() {
         idempotencyKey,
         ghostSessionId: session?.id,
         sessionAnswers: session?.answers,
+        sessionMilestonesMs: session?.milestonesMs,
       });
       setResult(sub);
-    } catch (err: any) {
-      setSubmitError(err?.message || 'Không thể lưu kết quả từ vựng. Vui lòng thử lại.');
+    } catch (err) {
+      if (pending.session && err instanceof BffRequestError && [404, 409].includes(err.status)) {
+        setVocabularyReload(true);
+        setSubmitError('Bộ từ đã thay đổi. Tải lại để mở phiên mới.');
+      } else {
+        setSubmitError(err instanceof Error ? err.message : 'Không thể lưu kết quả từ vựng. Vui lòng thử lại.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -422,7 +445,7 @@ export default function ExercisePage() {
             title="Không tìm thấy ải thử thách này"
             description="Bài học này không tồn tại hoặc đang được giáo viên tạm ẩn."
             action={
-              <Button onClick={() => router.push('/')}>Quay về Bản đồ 2D</Button>
+              <Button onClick={() => router.push('/student')}>Quay về Bản đồ 2D</Button>
             }
           />
         </Card>
@@ -472,14 +495,18 @@ export default function ExercisePage() {
         errorMessage={submitError}
         onRetry={handleReplayStage}
         backHref="/"
+        compactMobileBattle={!result && !isReview && (assignment.type === 'vocabulary' || assignment.type === 'repetition')}
       >
         <div className="space-y-6">
-          {submitError && pendingVocabulary && currentStudent && (
+          {submitError && vocabularyReload && (
+            <Button type="button" variant="secondary" onClick={() => window.location.reload()}>Tải lại bộ từ</Button>
+          )}
+          {submitError && !vocabularyReload && pendingVocabulary && currentStudent && (
             <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => void doSubmitVocabulary(currentStudent, pendingVocabulary)}>
               Gửi lại kết quả từ vựng
             </Button>
           )}
-          {!result && !isReview && assignment.type !== 'multiple_choice' && (
+            {!result && !isReview && assignment.type !== 'multiple_choice' && assignment.type !== 'vocabulary' && assignment.type !== 'repetition' && (
             <div className="flex justify-end">
               <ExerciseTimer key={`timer-${attemptKey}`} isRunning />
             </div>
@@ -504,7 +531,7 @@ export default function ExercisePage() {
               icon={<Compass className="h-6 w-6" />}
               title="Ải này chưa có nội dung"
               description="Giáo viên chưa thêm câu hỏi hoặc thẻ từ cho bài tập này."
-              action={<Button onClick={() => router.push('/')}>Về Bản đồ 2D</Button>}
+              action={<Button onClick={() => router.push('/student')}>Về Bản đồ 2D</Button>}
             />
           ) : (
             <div>
@@ -560,7 +587,9 @@ export default function ExercisePage() {
                   onSubmit={handleVocabularySubmit}
                   assignmentId={id}
                   enableAssignedSession={!isPractice && Boolean(currentStudent)}
+                  enableAssignedRace={assignment.type === 'vocabulary'}
                   isSubmitting={isSubmitting}
+                    onRetry={assignment.type === 'vocabulary' ? handleReplayStage : undefined}
                   result={displayResult?.vocabAnswers}
                   score={displayResult?.score}
                   durationMs={displayResult?.durationMs}

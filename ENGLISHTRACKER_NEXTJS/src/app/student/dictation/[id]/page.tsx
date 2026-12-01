@@ -382,7 +382,7 @@ export default function DictationExercisePage() {
             icon={<Headphones className="h-5 w-5" />}
             title="Không tìm thấy ải nghe chép"
             description="Bài học này không tồn tại hoặc đang được giáo viên tạm ẩn."
-            action={<Button onClick={() => router.push('/')}>Về Bản đồ 2D</Button>}
+            action={<Button onClick={() => router.push('/student')}>Về Bản đồ 2D</Button>}
           />
         </Card>
       </div>
@@ -417,7 +417,7 @@ export default function DictationExercisePage() {
       liveProgress={progress}
       errorMessage={submitError}
       onRetry={handleRestart}
-      backHref="/"
+      backHref="/student"
     >
       <div className="space-y-5">
         {!showDone && (
@@ -435,7 +435,7 @@ export default function DictationExercisePage() {
             attemptsByIdx={attemptsByIdx}
             submissions={getSubmissions().filter((s) => s.assignmentId === assignmentId)}
             onRestart={handleRestart}
-            onBack={() => router.push('/')}
+            onBack={() => router.push('/student')}
           />
       ) : sentences.length === 0 ? (
         <EmptyState

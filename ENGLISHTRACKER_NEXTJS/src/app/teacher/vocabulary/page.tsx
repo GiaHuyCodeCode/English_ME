@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, RefreshCw, Calendar, Edit2 } from 'lucide-react';
 import {
   getStudentNames,
@@ -14,6 +14,8 @@ import {
   VocabCard,
 } from '@/lib/local-store';
 import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
+import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { getVocabularyRaceSettings, publishVocabularyRaceDeck, setVocabularyAssignmentRace } from '@/lib/vocab-review';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, StudentAvatar } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
@@ -32,6 +34,100 @@ const STAGE_LABEL: Record<number, string> = {
   4: 'Stage 4 · 14 ngày',
   5: 'Stage 5 · 30 ngày',
 };
+
+function VocabularyRaceSettings({ assignments }: { assignments: Assignment[] }) {
+  const [settings, setSettings] = useState<Awaited<ReturnType<typeof getVocabularyRaceSettings>>>();
+  const [assignmentId, setAssignmentId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getVocabularyRaceSettings(controller.signal).then((result) => {
+      if (!controller.signal.aborted) {
+        setSettings(result);
+        setError('');
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setError('Không tải được cấu hình đua.');
+    });
+    return () => controller.abort();
+  }, [revision]);
+
+  const published = settings?.publishedAssignmentId;
+  const eligible = assignments.filter(isAssignmentVisibleToStudent);
+  const publishedTitle = assignments.find((assignment) => assignment.id === published)?.title;
+  const selected = eligible.find((assignment) => assignment.id === (assignmentId || published));
+  const words = new Set(selected?.vocabCards
+    ?.map((card) => card.word?.trim().toLowerCase())
+    .filter((word) => word && !word.includes(',')));
+  const enabled = selected && settings?.enabledAssignmentIds.includes(selected.id);
+
+  const save = async (update: () => Promise<void>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await update();
+      try {
+        setSettings(await getVocabularyRaceSettings());
+      } catch {
+        setSettings(undefined);
+        setError('Đã lưu thay đổi. Tải lại để xem cấu hình mới.');
+      }
+    } catch {
+      setError('Không lưu được cấu hình đua. Kiểm tra bài đã mở và có đủ từ hợp lệ.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>Đua Vocabulary</CardTitle>
+          <CardDescription>Bộ đua chung dùng 8–10 từ hợp lệ đầu tiên, mỗi từ chỉ xuất hiện một lần.</CardDescription>
+        </div>
+      </CardHeader>
+      <div className="space-y-3">
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {!settings ? (
+          error ? <Button variant="outline" onClick={() => { setError(''); setRevision(revision + 1); }}>Tải lại</Button>
+            : <p role="status" className="text-sm text-muted-foreground">Đang tải cấu hình đua…</p>
+        ) : <>
+          <p role="status" className="text-sm text-secondary-foreground">
+            {published ? `Bộ đua chung đang mở: ${publishedTitle || 'Đang tải tên bài…'}` : 'Chưa mở bộ đua chung.'}
+          </p>
+          <Field label="Bài từ vựng" htmlFor="race-assignment" className="max-w-xl">
+            <Select id="race-assignment" value={selected?.id || ''} onChange={(event) => setAssignmentId(event.target.value)}
+              disabled={busy || eligible.length === 0}>
+              <option value="" disabled>{eligible.length ? 'Chọn bài đã giao' : 'Chưa có bài từ vựng đã mở'}</option>
+              {eligible.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignment.title}</option>)}
+            </Select>
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={busy || !selected || words.size < 8 || published === selected.id}
+              onClick={() => { if (selected) void save(() => publishVocabularyRaceDeck(selected.id)); }}>
+              Mở bộ đua chung
+            </Button>
+            {published && <Button variant="outline" disabled={busy} onClick={() => void save(() => publishVocabularyRaceDeck(null))}>
+              Đóng bộ đua chung
+            </Button>}
+            {selected && <Button variant="outline" disabled={busy || (!enabled && words.size === 0)}
+              onClick={() => void save(() => setVocabularyAssignmentRace(selected.id, !enabled))}>
+              {enabled ? 'Tắt đua trong bài này' : 'Bật đua trong bài này'}
+            </Button>}
+          </div>
+          {selected && <p role="status" className="text-sm text-muted-foreground">
+            {enabled ? 'Đã bật đua trong bài đã giao.' : 'Bài đã giao hiện học theo chế độ thường.'}
+            {words.size < 8 && ` Bài này có ${words.size} từ hợp lệ và cần tối thiểu 8 từ để mở đua chung.`}
+          </p>}
+        </>}
+      </div>
+    </Card>
+  );
+}
 
 export default function TeacherVocabularyPage() {
   const {
@@ -120,6 +216,8 @@ export default function TeacherVocabularyPage() {
           </Button>
         }
       />
+
+      <VocabularyRaceSettings assignments={vocabAssignments} />
 
       {/* Student SR Table */}
       <Card padding="none">

@@ -7,6 +7,8 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -24,6 +26,10 @@ public class VocabCardEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)
     private List<String> synonyms = new ArrayList<>();
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private Map<String, Map<String, Object>> sources = new LinkedHashMap<>();
 
     @Column(nullable = false, columnDefinition = "text")
     private String meaning = "";
@@ -65,6 +71,7 @@ public class VocabCardEntity {
     public void setPhonetic(String phonetic) { this.phonetic = phonetic; }
     public List<String> getSynonyms() { return synonyms; }
     public void setSynonyms(List<String> synonyms) { this.synonyms = synonyms != null ? synonyms : new ArrayList<>(); }
+    public Map<String, Map<String, Object>> getSources() { return sources; }
     public String getMeaning() { return meaning; }
     public void setMeaning(String meaning) { this.meaning = meaning != null ? meaning : ""; }
     public String getExample() { return example; }

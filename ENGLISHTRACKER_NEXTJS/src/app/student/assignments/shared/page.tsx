@@ -43,7 +43,7 @@ function SharedAssignmentHandler() {
             <h1 className="tower-heading text-lg text-foreground">Không mở được bài tập</h1>
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
-          <Button onClick={() => router.push('/')} className="w-full">
+          <Button onClick={() => router.push('/student')} className="w-full">
             Quay lại bản đồ Tháp
           </Button>
         </Card>

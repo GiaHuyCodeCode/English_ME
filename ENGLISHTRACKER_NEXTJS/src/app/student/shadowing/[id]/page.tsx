@@ -253,7 +253,7 @@ export default function ShadowingExercisePage() {
             icon={<Mic className="w-5 h-5" />}
             title="Không tìm thấy ải luyện nói"
             description="Bài học này không tồn tại hoặc đang được giáo viên tạm ẩn."
-            action={<Button onClick={() => router.push('/')}>Về Bản đồ 2D</Button>}
+            action={<Button onClick={() => router.push('/student')}>Về Bản đồ 2D</Button>}
           />
         </Card>
       </div>
@@ -282,7 +282,7 @@ export default function ShadowingExercisePage() {
       resultScore={showDone ? (savedBestScore ?? computedShadowScore) : null}
       errorMessage={submitError}
       onRetry={handleRetry}
-      backHref="/"
+      backHref="/student"
     >
       <div className="max-w-4xl mx-auto space-y-6">
         {showDone ? (
@@ -291,7 +291,7 @@ export default function ShadowingExercisePage() {
             sentences={sentences}
             bestScore={savedBestScore}
             onRetry={handleRetry}
-            onBack={() => router.push('/')}
+            onBack={() => router.push('/student')}
           />
         ) : sentences.length > 0 ? (
           <SentenceShadowingBlock

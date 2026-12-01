@@ -45,7 +45,7 @@ export default function LessonsPage() {
       <header className="tower-room-header flex items-start gap-3">
         <button
           type="button"
-          onClick={() => router.push('/')}
+          onClick={() => router.push('/student')}
           className="tower-back inline-flex shrink-0 cursor-pointer"
           aria-label="Về bản đồ"
         >

@@ -131,7 +131,7 @@ export default function StudentReviewPage() {
             <h1 className="text-lg font-semibold text-foreground">Không tìm thấy bài làm</h1>
             <p className="text-sm text-muted-foreground">Bài làm này không tồn tại hoặc đã bị xóa.</p>
           </div>
-          <Button onClick={() => router.push('/')} className="w-full">
+          <Button onClick={() => router.push('/student')} className="w-full">
             Quay lại Bản đồ 2D
           </Button>
         </Card>

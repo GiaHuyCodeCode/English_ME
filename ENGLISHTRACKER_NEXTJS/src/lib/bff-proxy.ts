@@ -50,6 +50,7 @@ export async function proxyJsonToBackend(
       signal: init.signal || AbortSignal.timeout(30000),
     });
 
+    if (res.status === 204) return new NextResponse(null, { status: 204 });
     const text = await res.text();
     let body: unknown = {};
     if (text) {

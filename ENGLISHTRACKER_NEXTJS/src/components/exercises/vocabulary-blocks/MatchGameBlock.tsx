@@ -127,7 +127,7 @@ export function MatchGameBlock({
               return (
                 <div
                   key={item.id}
-                  className="flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md border border-[#53705e] bg-[#243832] p-2 text-center text-sm text-[#cfe4d6] [overflow-wrap:anywhere]"
+                  className="flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md border border-[#4d8b6a] bg-[#1e382d] p-2 text-center text-sm text-[#ddf2e4] [overflow-wrap:anywhere]"
                 >
                   <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>{item.text}</span>
@@ -145,17 +145,29 @@ export function MatchGameBlock({
                 disabled={isSubmitted || isCheckingPair}
                 aria-pressed={isSelected}
                 onClick={() => handleGameCardClick(item)}
-                className={`flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md border border-l-4 p-2 text-center text-sm font-medium text-[#30283a] transition-colors disabled:cursor-default [overflow-wrap:anywhere] ${
+                className={`flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md border p-2 text-center text-sm font-medium text-foreground transition-colors disabled:cursor-default [overflow-wrap:anywhere] ${
                   isMismatching
-                    ? 'animate-shake border-[#b7655d] bg-[#f7dcd3] text-[#762e29]'
+                    ? 'animate-shake border-destructive bg-[#f9dadc] text-[#6e1423]'
                     : isSelected
-                      ? 'border-[var(--tower-gold)] bg-[var(--tower-gold)] font-semibold'
+                      ? 'border-[#9a4407] bg-[var(--tower-gold)] text-[color:var(--tower-ink)] font-semibold ring-2 ring-[#f1c583]'
                       : isWord
-                        ? 'border-border-strong bg-[var(--tower-cream)] font-semibold hover:bg-[#ffe5b8]'
-                        : 'border-[#7e829f] bg-[#e6e3f0] hover:bg-[#f2eff8]'
+                        ? 'border-[#b8c4d9] bg-[var(--tower-cream)] font-semibold hover:bg-[#eef3fb]'
+                        : 'border-[#cdb89e] bg-surface-elevated hover:bg-[#f6ead7]'
                 }`}
               >
-                <span className="text-[0.67rem] font-bold uppercase tracking-wide opacity-80">{isWord ? 'Từ' : 'Nghĩa'}</span>
+                <span
+                  className={`text-xs font-bold uppercase tracking-wide ${
+                    isMismatching
+                      ? 'text-[#6e1423]'
+                      : isSelected
+                        ? 'text-[color:var(--tower-ink)]'
+                        : isWord
+                          ? 'text-primary'
+                          : 'text-warning'
+                  }`}
+                >
+                  {isWord ? 'Từ' : 'Nghĩa'}
+                </span>
                 <span lang={isWord ? 'en' : 'vi'}>{item.text}</span>
               </button>
             );

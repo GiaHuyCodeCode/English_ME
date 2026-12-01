@@ -3,14 +3,13 @@ package com.englishtracker.service;
 import com.englishtracker.common.ApiException;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.entity.VocabCardEntity;
 import com.englishtracker.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class AdminIntegrityService {
@@ -28,6 +27,7 @@ public class AdminIntegrityService {
     private final AssignmentService assignmentService;
     private final SubmissionService submissionService;
     private final VocabularyService vocabularyService;
+    private final VocabularyReviewSessionRepository vocabularySessionRepository;
 
     public AdminIntegrityService(
             AuthService authService,
@@ -43,7 +43,8 @@ public class AdminIntegrityService {
             MediaStorageService mediaStorageService,
             AssignmentService assignmentService,
             SubmissionService submissionService,
-            VocabularyService vocabularyService
+            VocabularyService vocabularyService,
+            VocabularyReviewSessionRepository vocabularySessionRepository
     ) {
         this.authService = authService;
         this.assignmentRepository = assignmentRepository;
@@ -59,10 +60,12 @@ public class AdminIntegrityService {
         this.assignmentService = assignmentService;
         this.submissionService = submissionService;
         this.vocabularyService = vocabularyService;
+        this.vocabularySessionRepository = vocabularySessionRepository;
     }
 
     @Transactional
     public Map<String, Object> runIntegrityCheck() {
+        vocabularyService.lockCatalog();
         assignmentService.autoUnhideScheduledAssignments();
         int fixedRepetitionSkill = 0;
         List<AssignmentEntity> allAssigns = assignmentRepository.findAll();
@@ -72,8 +75,9 @@ public class AdminIntegrityService {
                 assignmentRepository.save(a);
                 fixedRepetitionSkill++;
             }
-            if ("vocabulary".equals(a.getType()) && a.getVocabCards() != null) {
-                vocabularyService.upsertCardsFromMaps(a.getVocabCards(), a.getCreatedAt());
+            if (AssignmentService.isVocabularySource(a) && a.getVocabCards() != null) {
+                vocabularyService.replaceAssignmentSources(a.getId(), List.of(), a.getVocabCards(),
+                        a.getCreatedAt(), new HashMap<>(), new HashMap<>());
             }
         }
 
@@ -92,13 +96,53 @@ public class AdminIntegrityService {
         return Map.of("status", "success", "report", report);
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, Object> previewLegacyVocabularyCleanup(List<UUID> cardIds) {
+        return Map.of("cards", vocabularyService.previewLegacyCards(verifiedCardIds(cardIds)));
+    }
+
+    @Transactional
+    public Map<String, Object> cleanLegacyVocabulary(List<UUID> cardIds, String teacherPassword) {
+        if (!authService.verifyTeacherPassword(teacherPassword)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "REAUTH_FAILED", "Teacher password is incorrect.");
+        }
+        vocabularyService.lockCatalog();
+        List<UUID> ids = verifiedCardIds(cardIds);
+        List<Map<String, Object>> impact = vocabularyService.previewLegacyCards(ids);
+        for (Map<String, Object> row : impact) {
+            if (!Boolean.TRUE.equals(row.get("eligible"))) {
+                throw new ApiException(HttpStatus.CONFLICT, "CARD_IN_USE", "Ineligible legacy card: " + row.get("cardId"));
+            }
+        }
+
+        Map<UUID, Set<UUID>> affected = new HashMap<>();
+        Set<String> reviewIds = new HashSet<>();
+        for (UUID id : ids) {
+            VocabCardEntity card = vocabCardRepository.findById(id).orElseThrow();
+            reviewIds.addAll(vocabularyService.publishedReviewIds(card.getWord()));
+            vocabularyService.purgeLegacyCard(id, affected);
+        }
+        int changed = assignmentService.refreshPublishedSr(reviewIds, affected);
+        vocabularyService.rebuildAffected(affected);
+        return Map.of("deletedCards", ids.size(), "changedReviews", changed, "affectedStudents", affected.size());
+    }
+
+    private List<UUID> verifiedCardIds(List<UUID> ids) {
+        if (ids == null || ids.isEmpty() || ids.size() > 200 || ids.stream().anyMatch(Objects::isNull)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Provide between 1 and 200 verified card IDs.");
+        }
+        return ids.stream().distinct().toList();
+    }
+
     @Transactional
     public void clearAllData(String teacherPassword) {
         if (!authService.verifyTeacherPassword(teacherPassword)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "REAUTH_FAILED", "Mật khẩu Giáo viên không chính xác. Không thể xóa dữ liệu.");
         }
+        vocabularyService.lockCatalog();
         peerEncouragementRepository.deleteAllInBatch();
         studentBadgeRepository.deleteAllInBatch();
+        vocabularySessionRepository.deleteAllInBatch();
         vocabProgressRepository.deleteAllInBatch();
         dailyTrackingRepository.deleteAllInBatch();
         submissionRepository.deleteAllInBatch();

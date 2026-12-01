@@ -83,6 +83,7 @@ export default function TeacherAssignmentsPage() {
   const [dateFilter, setDateFilter] = useState('');
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [ghostModalOpen, setGhostModalOpen] = useState(false);
+  const [deleteStatus, setDeleteStatus] = useState('');
 
   const [srPreviewDialog, setSrPreviewDialog] = useState<SRPreviewResult | null>(null);
   const [srPreviewLoading, setSrPreviewLoading] = useState(false);
@@ -131,8 +132,9 @@ export default function TeacherAssignmentsPage() {
     try {
       const preview = await fetchSrPreviewAsync();
       setSrPreviewDialog(preview);
-      const visibleIds = preview.items.filter((i) => !i.isHidden).map((i) => i.id);
-      setSelectedSrIds(visibleIds.length > 0 ? visibleIds : preview.items.map((i) => i.id));
+      const writableItems = preview.items.filter((item) => item.status !== 'delete');
+      const visibleIds = writableItems.filter((item) => !item.isHidden).map((item) => item.id);
+      setSelectedSrIds(visibleIds.length > 0 ? visibleIds : writableItems.map((item) => item.id));
     } catch {
       alert('Không thể tải xem trước bài ôn tập SR.');
     } finally {
@@ -267,15 +269,19 @@ export default function TeacherAssignmentsPage() {
     refreshData();
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (assignment: Assignment) => {
     setConfirmDialog({
       title: 'Xóa bài tập',
       message: 'Bạn có chắc chắn muốn xóa bài tập này? Thao tác không thể hoàn tác.',
       confirmText: 'Xóa bài tập',
       destructive: true,
       action: async () => {
+        setDeleteStatus('');
         try {
-          await deleteAssignment(id);
+          const cleanup = await deleteAssignment(assignment.id);
+          setDeleteStatus(cleanup && (assignment.type === 'vocabulary' || assignment.type === 'repetition')
+            ? `Đã xóa bài. Xóa ${cleanup.deletedCards} thẻ, giữ ${cleanup.retainedCards} thẻ có nguồn khác và điều chỉnh ${cleanup.changedReviews} bài ôn.`
+            : 'Đã xóa bài tập.');
           await refreshData();
         } catch (err: any) {
           alert(err?.message || 'Không thể xóa bài tập.');
@@ -420,6 +426,8 @@ export default function TeacherAssignmentsPage() {
           </Link>
         }
       />
+
+      <div role="status" className={deleteStatus ? 'text-sm text-foreground' : 'sr-only'}>{deleteStatus}</div>
 
       {/* Action Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
@@ -644,7 +652,7 @@ export default function TeacherAssignmentsPage() {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => handleDelete(a.id)}
+                      onClick={() => handleDelete(a)}
                       aria-label="Xóa bài tập"
                       title="Xóa bài tập"
                     >
@@ -720,9 +728,9 @@ export default function TeacherAssignmentsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setSelectedSrIds(srPreviewDialog.items.map((i) => i.id))}
+                  onClick={() => setSelectedSrIds(srPreviewDialog.items.filter((item) => item.status !== 'delete').map((item) => item.id))}
                 >
-                  Chọn tất cả
+                  Chọn các bài xuất bản
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setSelectedSrIds([])}>
                   Bỏ chọn
@@ -775,7 +783,9 @@ export default function TeacherAssignmentsPage() {
                             </span>
                             <Badge variant={statusMap.variant}>{statusMap.label}</Badge>
                             <Badge variant={isSelected ? 'accent' : 'neutral'}>
-                              {isSelected ? 'Xuất bản' : 'Giữ ẩn'}
+                              {item.status === 'delete'
+                                ? (isSelected ? 'Sẽ xóa' : 'Giữ lại')
+                                : (isSelected ? 'Xuất bản' : 'Giữ nguyên')}
                             </Badge>
                           </div>
                           <p className="text-xs text-muted-foreground">

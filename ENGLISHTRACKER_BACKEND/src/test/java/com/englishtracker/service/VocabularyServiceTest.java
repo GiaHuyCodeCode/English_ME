@@ -1,0 +1,148 @@
+package com.englishtracker.service;
+
+import com.englishtracker.dto.TrackingAndVocabDtos.ImportExternalVocabRequest;
+import com.englishtracker.dto.TrackingAndVocabDtos.VocabCardDto;
+import com.englishtracker.entity.AssignmentEntity;
+import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.entity.SubmissionEntity;
+import com.englishtracker.entity.VocabCardEntity;
+import com.englishtracker.entity.VocabProgressEntity;
+import com.englishtracker.repository.AssignmentRepository;
+import com.englishtracker.repository.StudentRepository;
+import com.englishtracker.repository.SubmissionRepository;
+import com.englishtracker.repository.VocabCardRepository;
+import com.englishtracker.repository.VocabProgressRepository;
+import com.englishtracker.repository.VocabularyReviewSessionRepository;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class VocabularyServiceTest {
+    private final VocabCardRepository cards = mock(VocabCardRepository.class);
+    private final VocabProgressRepository progress = mock(VocabProgressRepository.class);
+    private final StudentRepository students = mock(StudentRepository.class);
+    private final SubmissionRepository submissions = mock(SubmissionRepository.class);
+    private final VocabularyService vocabulary = new VocabularyService(cards, progress, students, submissions,
+            mock(AssignmentRepository.class), mock(VocabularyReviewSessionRepository.class),
+            mock(JdbcTemplate.class), mock(EntityManager.class));
+
+    @Test
+    void removingWordsWithdrawsOnlyThisAssignmentSource() {
+        VocabCardEntity unique = card("only-test");
+        unique.getSources().put("assignment:test", Map.of("word", unique.getWord()));
+        VocabCardEntity shared = card("shared");
+        var testSource = Map.<String, Object>of("word", " Shared ", "meaning", "test meaning");
+        shared.setMeaning("test meaning");
+        shared.getSources().put("assignment:test", testSource);
+        shared.getSources().put("assignment:class", Map.of("word", "shared", "meaning", "class meaning"));
+        when(cards.findByWordIgnoreCase("only-test")).thenReturn(Optional.of(unique));
+        when(cards.findByWordIgnoreCase("shared")).thenReturn(Optional.of(shared));
+
+        Map<String, Integer> counts = new HashMap<>();
+        vocabulary.replaceAssignmentSources("test", List.of(Map.of("word", unique.getWord()), testSource),
+                List.of(), Instant.EPOCH, new HashMap<>(), counts);
+
+        verify(cards).delete(unique);
+        assertEquals("class meaning", shared.getMeaning());
+        assertEquals(Set.of("assignment:class"), shared.getSources().keySet());
+        assertEquals(Map.of("deletedCards", 1, "retainedCards", 1), counts);
+    }
+
+    @Test
+    void replayRetainsValidAnswersWhenPublishedReviewLosesASharedWord() {
+        StudentEntity student = new StudentEntity();
+        student.setId(UUID.randomUUID());
+        AssignmentEntity review = new AssignmentEntity();
+        review.setId("daily-review-2026-12-01");
+        review.setType("repetition");
+        VocabCardEntity removed = card("removed");
+        VocabCardEntity retained = card("retained");
+        List<Map<String, Object>> answers = List.of(Map.of("word", " REMOVED ", "isCorrect", true),
+                Map.of("word", "retained", "isCorrect", true));
+        SubmissionEntity submission = new SubmissionEntity();
+        submission.setId(UUID.randomUUID());
+        submission.setStudent(student);
+        submission.setAssignment(review);
+        submission.setVocabAnswers(answers);
+        when(submissions.findByAssignmentIdWithRefs(review.getId())).thenReturn(List.of(submission));
+        when(submissions.findByStudentIdWithRefs(student.getId())).thenReturn(List.of(submission));
+        when(students.findByIdForVocabularyUpdate(student.getId())).thenReturn(Optional.of(student));
+        when(cards.findByWordIgnoreCase("removed")).thenReturn(Optional.of(removed));
+        when(cards.findAllByOrderByCreatedAtAsc()).thenReturn(List.of(removed, retained));
+
+        Map<UUID, Set<UUID>> affected = new HashMap<>();
+        vocabulary.invalidateAssignment(review.getId(), false, answers, List.of(Map.of("word", "retained")), affected);
+
+        assertEquals(Map.of(student.getId(), Set.of(removed.getId())), affected);
+        assertEquals(answers, submission.getVocabAnswers());
+        assertEquals(true, submission.getDetails().get("vocabularyInvalidated"));
+        assertEquals(1, vocabulary.recalculateForStudent(student.getId()));
+        verify(progress).saveAll(argThat(items -> {
+            VocabProgressEntity item = items.iterator().next();
+            return item.getWord() == retained && item.getStage() == 1;
+        }));
+    }
+
+    @Test
+    void eachImportKeepsItsOwnSourceAndRestoresTheNewestSurvivingImport() {
+        StudentEntity student = new StudentEntity();
+        student.setId(UUID.randomUUID());
+        VocabCardEntity shared = card("shared");
+        VocabCardEntity other = card("other");
+        var assignmentSource = Map.<String, Object>of("word", "shared", "meaning", "class meaning");
+        shared.getSources().put("assignment:class", assignmentSource);
+        shared.getSources().put("independent", Map.of("word", "shared", "meaning", "earlier import"));
+        when(cards.findByWordIgnoreCase("shared")).thenReturn(Optional.of(shared));
+        when(cards.findByWordIgnoreCase("other")).thenReturn(Optional.of(other));
+        when(cards.findAllByOrderByCreatedAtAsc()).thenReturn(List.of(shared, other));
+        when(cards.save(any(VocabCardEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(students.findByIdForVocabularyUpdate(student.getId())).thenReturn(Optional.of(student));
+
+        var sync = vocabulary.syncVocabList(List.of(dto("shared", "first batch"), dto("other", "other meaning")));
+        String syncSource = "independent:" + sync.get("batchId");
+        assertEquals(2, sync.get("upsertedCount"));
+        assertEquals(Set.of(syncSource), other.getSources().keySet());
+        shared.getSources().get(syncSource).put("importedAt", Instant.EPOCH.toString());
+
+        var external = vocabulary.importExternal(student.getId(), new ImportExternalVocabRequest(student.getId(), null,
+                List.of(dto("shared", "second batch")), 2, 2, "2026-04-01"));
+        String externalSource = "independent:" + external.get("batchId");
+        assertNotEquals(syncSource, externalSource);
+        assertEquals(1, external.get("updatedProgressCount"));
+        assertEquals("second batch", shared.getMeaning());
+        assertEquals("first batch", shared.getSources().get(syncSource).get("meaning"));
+
+        shared.getSources().remove(externalSource);
+        vocabulary.replaceAssignmentSources("class", List.of(assignmentSource), List.of(), Instant.EPOCH,
+                new HashMap<>(), new HashMap<>());
+        assertEquals("first batch", shared.getMeaning());
+        assertEquals(Set.of("independent", syncSource), shared.getSources().keySet());
+    }
+
+    private static VocabCardDto dto(String word, String meaning) {
+        return new VocabCardDto(null, word, null, List.of(), meaning, "", null, Instant.EPOCH);
+    }
+
+    private static VocabCardEntity card(String word) {
+        VocabCardEntity card = new VocabCardEntity();
+        card.setId(UUID.randomUUID());
+        card.setWord(word);
+        return card;
+    }
+}

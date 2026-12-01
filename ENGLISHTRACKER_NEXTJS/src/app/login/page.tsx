@@ -64,7 +64,7 @@ export default function StudentLoginPage() {
           </p>
           <h1 className="tower-heading text-3xl text-[var(--tower-text)]">ME ENGLISH</h1>
           <p className="tower-info text-sm">
-            Chọn nhân vật chibi của bạn để bước vào bản đồ tháp học tập.
+            Chọn nhân vật chibi của bạn để bước vào Sảnh Tháp IELTS.
           </p>
         </div>
 
@@ -73,7 +73,7 @@ export default function StudentLoginPage() {
           <div className="pb-3 border-b border-[#e0d3c1]">
             <h2 className="text-lg font-bold text-[var(--tower-ink)]">Chọn nhân vật học viên</h2>
             <p className="text-xs text-[#655b67] mt-0.5">
-              Chạm vào nhân vật của bạn để vào thẳng bản đồ bài học
+              Chạm vào nhân vật của bạn để vào sảnh
             </p>
           </div>
 

@@ -8,10 +8,12 @@ import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.DailyTrackingEntity;
 import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.entity.SubmissionEntity;
+import com.englishtracker.entity.VocabularyReviewSession;
 import com.englishtracker.repository.AssignmentRepository;
 import com.englishtracker.repository.DailyTrackingRepository;
 import com.englishtracker.repository.StudentRepository;
 import com.englishtracker.repository.SubmissionRepository;
+import com.englishtracker.repository.VocabularyReviewSessionRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,8 @@ public class SubmissionService {
     private final DailyTrackingRepository dailyTrackingRepository;
     private final StudentService studentService;
     private final VocabularyService vocabularyService;
+    private final VocabularySessionService vocabularySessions;
+    private final VocabularyReviewSessionRepository vocabularySessionRepository;
 
     public SubmissionService(
             SubmissionRepository submissionRepository,
@@ -41,7 +45,9 @@ public class SubmissionService {
             StudentRepository studentRepository,
             DailyTrackingRepository dailyTrackingRepository,
             StudentService studentService,
-            VocabularyService vocabularyService
+            VocabularyService vocabularyService,
+            VocabularySessionService vocabularySessions,
+            VocabularyReviewSessionRepository vocabularySessionRepository
     ) {
         this.submissionRepository = submissionRepository;
         this.assignmentRepository = assignmentRepository;
@@ -49,6 +55,8 @@ public class SubmissionService {
         this.dailyTrackingRepository = dailyTrackingRepository;
         this.studentService = studentService;
         this.vocabularyService = vocabularyService;
+        this.vocabularySessions = vocabularySessions;
+        this.vocabularySessionRepository = vocabularySessionRepository;
     }
 
     public List<SubmissionDto> list(UUID studentId, String assignmentId, boolean includeAutoSubmit) {
@@ -74,6 +82,7 @@ public class SubmissionService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Thiếu assignmentId khi nộp bài.");
         }
 
+        vocabularyService.lockCatalog();
         AssignmentEntity assignment = assignmentRepository.findById(req.assignmentId().trim())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
 
@@ -87,8 +96,31 @@ public class SubmissionService {
             student = studentService.resolveRequired(req.studentId(), req.studentName());
         }
 
+        boolean vocabulary = VocabularySessionService.isVocabulary(assignment);
+        if (vocabulary) {
+            if (assignment.getVocabCards() == null || assignment.getVocabCards().isEmpty() || (!isAdmin && assignment.isHidden())) {
+                throw new ApiException(HttpStatus.CONFLICT, "REVIEW_OUTDATED", "Reload the vocabulary assignment before submitting.");
+            }
+            vocabularyService.lockStudent(student.getId());
+        }
+        VocabularyReviewSession session = null;
+        if (req.ghostSessionId() != null) {
+            if (!vocabulary || isAdmin || assignment.isHidden()) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "This assignment does not allow a student vocabulary session.");
+            }
+            session = vocabularySessions.ownedSession(student.getId(), req.ghostSessionId(), assignment.getId());
+            if (session.getCompletedAt() != null) {
+                var existing = submissionRepository.findByAssignmentIdAndStudentId(assignment.getId(), student.getId())
+                        .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "CONFLICT", "The original submission was removed."));
+                return new SubmissionDto(existing.getId(), assignment.getId(), assignment.getTitle(), assignment.getType(),
+                        student.getId(), student.getName(), session.getScore(), vocabularyAnswers(session),
+                        null, null, null, null, vocabularyDetails(session), null, session.getDurationMs(),
+                        false, session.getCompletedAt());
+            }
+        }
+
         // 1. Idempotency-Key check
-        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+        if (session == null && idempotencyKey != null && !idempotencyKey.isBlank()) {
             String scopedKey = student.getId() + ":" + idempotencyKey.trim();
             IdempotencyEntry cached = idempotencyCache.get(scopedKey);
             if (cached != null && (System.currentTimeMillis() - cached.createdAtMs()) < IDEMPOTENCY_TTL_MS) {
@@ -102,7 +134,7 @@ public class SubmissionService {
         // 2. Double-submit 5s guard for same (assignment, student)
         Optional<SubmissionEntity> existingOpt = submissionRepository.findByAssignmentIdAndStudentId(assignment.getId(), student.getId());
         Instant now = Instant.now();
-        if (existingOpt.isPresent()) {
+        if (existingOpt.isPresent() && session == null) {
             SubmissionEntity existing = existingOpt.get();
             long diffMs = Duration.between(existing.getUpdatedAt(), now).toMillis();
             if (diffMs >= 0 && diffMs < 5000 && !existing.isTeacherSynced()) {
@@ -116,22 +148,51 @@ public class SubmissionService {
         sub.setDurationMs(req.durationMs() != null ? Math.max(0, req.durationMs()) : 0);
         sub.setTeacherSynced(false);
         sub.setSubmittedAt(now);
-        if (req.details() != null) sub.setDetails(req.details());
-
-        scoreAndPopulate(sub, assignment, req, existingOpt.orElse(null));
+        if (session == null) {
+            if (vocabulary && (req.details() != null || sub.getDetails() != null)) {
+                Map<String, Object> details = new LinkedHashMap<>(req.details() == null ? Map.of() : req.details());
+                details.remove("ghostSessionId");
+                details.remove("vocabularyMode");
+                sub.setDetails(details);
+            } else if (req.details() != null) {
+                sub.setDetails(req.details());
+            }
+            scoreAndPopulate(sub, assignment, req, existingOpt.orElse(null));
+        } else {
+            VocabularySessionService.complete(session, req.sessionAnswers(), req.sessionMilestonesMs(), now);
+            sub.setScore(session.getScore());
+            sub.setDurationMs(session.getDurationMs());
+            sub.setDetails(vocabularyDetails(session));
+            sub.setVocabAnswers(vocabularyAnswers(session));
+        }
         sub = submissionRepository.save(sub);
 
-        if ("vocabulary".equals(assignment.getType()) || "repetition".equals(assignment.getType())) {
-            vocabularyService.upsertCardsFromMaps(assignment.getVocabCards(), assignment.getCreatedAt());
+        if (vocabulary) {
             vocabularyService.recalculateForStudent(student.getId());
         }
 
-        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+        if (session == null && idempotencyKey != null && !idempotencyKey.isBlank()) {
             String scopedKey = student.getId() + ":" + idempotencyKey.trim();
             idempotencyCache.put(scopedKey, new IdempotencyEntry(sub.getId(), System.currentTimeMillis()));
         }
 
         return toDto(sub);
+    }
+
+    private static Map<String, Object> vocabularyDetails(VocabularyReviewSession session) {
+        return Map.of("ghostSessionId", session.getId().toString(), "vocabularyMode", session.getMode());
+    }
+
+    private static List<Map<String, Object>> vocabularyAnswers(VocabularyReviewSession session) {
+        return session.getAnswers().stream().map(answer -> Map.<String, Object>of(
+                "cardId", answer.cardId().toString(),
+                "word", answer.word(),
+                "studentAnswer", answer.studentAnswer(),
+                "isCorrect", answer.isCorrect(),
+                "corrected", answer.corrected(),
+                "attempts", answer.attempts(),
+                "correctAnswer", answer.correctAnswer()
+        )).toList();
     }
 
     @Transactional
@@ -153,15 +214,20 @@ public class SubmissionService {
 
     @Transactional
     public void delete(UUID id) {
+        vocabularyService.lockCatalog();
         SubmissionEntity sub = submissionRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài nộp."));
         UUID studentId = sub.getStudent().getId();
-        String type = sub.getAssignment().getType();
+        boolean vocabulary = VocabularySessionService.isVocabulary(sub.getAssignment());
+        if (vocabulary) {
+            vocabularyService.lockStudent(studentId);
+            vocabularySessionRepository.deleteByStudentIdAndAssignmentId(studentId, sub.getAssignment().getId());
+        }
 
         submissionRepository.delete(sub);
         submissionRepository.flush();
 
-        if ("vocabulary".equals(type) || "repetition".equals(type)) {
+        if (vocabulary) {
             vocabularyService.recalculateForStudent(studentId);
         }
     }

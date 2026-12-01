@@ -1,9 +1,21 @@
-﻿import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { VocabCard, Submission } from '@/lib/local-store';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { getGhostPaceConfig, type VocabCard, type Submission } from '@/lib/local-store';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { audioManager } from '@/lib/audio';
 import VocabularyScene from './VocabularyScene';
+import { bossStageSizes, currentBossIndex } from './boss-stages';
+import {
+  computeHeroForm,
+  isBossClearedAtStep,
+  OVERCLOCK_WINDOW_MS,
+  selectBossSkill,
+  selectHeroSkill,
+  STAGE_CLEAR_PAUSE_MS,
+  type BossSkillId,
+  type HeroSkillId,
+} from './combat-engine';
 
 interface TestBlockProps {
   vocabCards: VocabCard[];
@@ -21,8 +33,12 @@ interface TestBlockProps {
     onJumpToQuestion?: (idx: number) => void;
   }) => void;
   allSubmissions?: Submission[];
+  ordered?: boolean;
+  onWordComplete?: () => void;
   renderGhostTrack?: (completed: number, total: number) => ReactNode;
   renderGhostResults?: ReactNode;
+  onTriggerStageClear?: (durationMs?: number) => void;
+  isBattlePaused?: boolean;
 }
 
 function generateOptions(correct: VocabCard, allCards: VocabCard[], chosen?: string): string[] {
@@ -47,30 +63,75 @@ export function TestBlock({
   onFinish,
   isSubmitted,
   onProgressUpdate,
+  ordered = false,
+  onWordComplete,
   renderGhostTrack,
   renderGhostResults,
+  onTriggerStageClear,
+  isBattlePaused = false,
 }: TestBlockProps) {
   const [shuffledCards, setShuffledCards] = useState<VocabCard[]>([]);
   const [mcOptions, setMcOptions] = useState<Record<string, string[]>>({});
   const [currentActiveIdx, setCurrentActiveIdx] = useState(0);
   const questionHeading = useRef<HTMLHeadingElement>(null);
   const focusQuestion = useRef(false);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const finishedRace = useRef(false);
+  const stageClearLock = useRef(false);
+  const finalStageClearRef = useRef(false);
+  const stageClearFinishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heroAttackSeqRef = useRef(0);
+  const bossAttackSeqRef = useRef(0);
+  const selectedCards = useRef(new Set<string>());
+  const [{ streak, rankDamaged }, setRunFeedback] = useState({ streak: 0, rankDamaged: false });
+  const [activeCombat, setActiveCombat] = useState<{
+    cardId: string;
+    heroSkill?: HeroSkillId;
+    bossSkill?: BossSkillId;
+    isStageClear: boolean;
+  } | null>(null);
+  const [perfectRemaining, setPerfectRemaining] = useState(OVERCLOCK_WINDOW_MS);
+  const [chargeEnergy, setChargeEnergy] = useState(0);
+  const perfectStarted = useRef(0);
+  const perfectPausedAt = useRef<number | null>(null);
+  const perfectTotalPausedMs = useRef(0);
+  const pendingOverclockReset = useRef(false);
+  const isBattlePausedRef = useRef(isBattlePaused);
+  isBattlePausedRef.current = isBattlePaused;
 
   useEffect(() => {
-    const shuffled = [...vocabCards].sort(() => Math.random() - 0.5);
+    const shuffled = ordered ? vocabCards : [...vocabCards].sort(() => Math.random() - 0.5);
     setShuffledCards(shuffled);
     setMcOptions(Object.fromEntries(shuffled.map((card) => [card.id, generateOptions(card, shuffled, answers[card.id])])));
     setCurrentActiveIdx(0);
+    focusQuestion.current = ordered && !isSubmitted;
+    finishedRace.current = false;
+    if (stageClearFinishTimer.current) {
+      clearTimeout(stageClearFinishTimer.current);
+      stageClearFinishTimer.current = null;
+    }
+    stageClearLock.current = false;
+    finalStageClearRef.current = false;
+    heroAttackSeqRef.current = 0;
+    bossAttackSeqRef.current = 0;
+    selectedCards.current.clear();
+    setRunFeedback({ streak: 0, rankDamaged: false });
+    setActiveCombat(null);
+    setChargeEnergy(0);
     // The order and options remain stable while answers are entered.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vocabCards]);
+  }, [ordered, vocabCards]);
+
+  useEffect(() => () => {
+    if (stageClearFinishTimer.current) clearTimeout(stageClearFinishTimer.current);
+  }, []);
 
   useEffect(() => {
     if (focusQuestion.current) {
       focusQuestion.current = false;
       questionHeading.current?.focus();
     }
-  }, [currentActiveIdx]);
+  }, [currentActiveIdx, shuffledCards]);
 
   const handleJumpToQuestion = useCallback((idx: number) => {
     if (!shuffledCards[idx] || idx === currentActiveIdx) return;
@@ -87,10 +148,140 @@ export function TestBlock({
   const nextIdx = currentActiveIdx + 1 < shuffledCards.length
     ? currentActiveIdx + 1
     : shuffledCards.findIndex((item) => !answers[item.id] && item.id !== card?.id);
+  const pace = getGhostPaceConfig();
+  const chargeDurationMs = Math.round((pace.minSecPerWord + pace.maxSecPerWord) * 500);
+
+  useEffect(() => {
+    if (!card || revealed || isSubmitted) return;
+    perfectPausedAt.current = null;
+    perfectTotalPausedMs.current = 0;
+    setPerfectRemaining(OVERCLOCK_WINDOW_MS);
+    if (isBattlePausedRef.current) {
+      pendingOverclockReset.current = true;
+      perfectStarted.current = 0;
+      return;
+    }
+    pendingOverclockReset.current = false;
+    perfectStarted.current = performance.now();
+  }, [card?.id, revealed, isSubmitted]);
+
+  useEffect(() => {
+    if (!card || revealed || isSubmitted) return;
+    const now = performance.now();
+    if (isBattlePaused) {
+      if (perfectStarted.current > 0 && perfectPausedAt.current === null) {
+        perfectPausedAt.current = now;
+      }
+      return;
+    }
+    if (pendingOverclockReset.current || perfectStarted.current === 0) {
+      pendingOverclockReset.current = false;
+      perfectStarted.current = now;
+      perfectPausedAt.current = null;
+      perfectTotalPausedMs.current = 0;
+      setPerfectRemaining(OVERCLOCK_WINDOW_MS);
+    } else if (perfectPausedAt.current !== null) {
+      perfectTotalPausedMs.current += Math.max(0, now - perfectPausedAt.current);
+      perfectPausedAt.current = null;
+    }
+    const timer = setInterval(() => {
+      if (isBattlePausedRef.current || perfectStarted.current === 0) return;
+      const elapsed = performance.now() - perfectStarted.current - perfectTotalPausedMs.current;
+      setPerfectRemaining(Math.max(0, OVERCLOCK_WINDOW_MS - elapsed));
+    }, 100);
+    return () => clearInterval(timer);
+  }, [card?.id, revealed, isSubmitted, isBattlePaused]);
 
   const selectOption = useCallback((option: string) => {
-    if (card && !revealed) onAnswerChange(card.id, option);
-  }, [card, onAnswerChange, revealed]);
+    if (card && !revealed && !stageClearLock.current && !selectedCards.current.has(card.id)) {
+      selectedCards.current.add(card.id);
+
+      const distinctCards = Array.from(new Map(shuffledCards.map((item) => [item.word.trim().toLowerCase(), item])).values());
+      const sizes = bossStageSizes(distinctCards.length);
+      const completedBefore = distinctCards.filter((item) => Boolean(answers[item.id])).length;
+      const bossIdx = currentBossIndex(completedBefore, sizes);
+      const stageStart = sizes.slice(0, bossIdx).reduce((sum, item) => sum + item, 0);
+      const stageEnd = stageStart + (sizes[bossIdx] ?? 0);
+      const targetNorm = card.word.trim().toLowerCase();
+      const currentBossSealsAfter = distinctCards.slice(stageStart, stageEnd).map((item) => {
+        const itemNorm = item.word.trim().toLowerCase();
+        if (itemNorm === targetNorm) {
+          return option === card.word ? ('broken' as const) : ('missed' as const);
+        }
+        return !answers[item.id] ? ('pending' as const) : answers[item.id] === item.word ? ('broken' as const) : ('missed' as const);
+      });
+      const stageClearedNow = isBossClearedAtStep(completedBefore, sizes, currentBossSealsAfter);
+      const isFinalBoss = bossIdx === sizes.length - 1;
+      const isFinalQuestion = answeredCount + 1 >= shuffledCards.length;
+
+      let shouldTriggerStageClear = false;
+      if (option === card.word) {
+        const nextStreak = streak + 1;
+        audioManager.setStreak(nextStreak);
+        const overclock = perfectRemaining > 0;
+        setChargeEnergy((current) => Math.min(4, current + (overclock ? 2 : 1)));
+        setRunFeedback({ streak: nextStreak, rankDamaged });
+
+        const newForm = computeHeroForm(nextStreak, distinctCards.length);
+        const heroSkill = selectHeroSkill(newForm, heroAttackSeqRef.current, {
+          isStageClear: stageClearedNow,
+          isOverclock: overclock,
+          isFinalBoss,
+        });
+        heroAttackSeqRef.current += 1;
+        setActiveCombat({ cardId: card.id, heroSkill, isStageClear: stageClearedNow });
+        audioManager.playHeroSkill(heroSkill);
+        if (stageClearedNow) {
+          audioManager.playStageClear();
+          shouldTriggerStageClear = true;
+        }
+      } else {
+        const bossSkill = selectBossSkill(bossIdx, bossAttackSeqRef.current);
+        bossAttackSeqRef.current += 1;
+        setChargeEnergy(0);
+        setRunFeedback({ streak: 0, rankDamaged: true });
+        setActiveCombat({ cardId: card.id, bossSkill, isStageClear: false });
+        audioManager.playBossSkill(bossSkill);
+        audioManager.playError();
+        if (!rankDamaged) {
+          audioManager.playRankCrack();
+        }
+      }
+
+      if (isFinalQuestion) {
+        finalStageClearRef.current = stageClearedNow;
+      }
+      if (ordered && isFinalQuestion && stageClearedNow) {
+        stageClearLock.current = true;
+      }
+
+      onWordComplete?.();
+      if (shouldTriggerStageClear) {
+        onTriggerStageClear?.(STAGE_CLEAR_PAUSE_MS);
+      }
+      onAnswerChange(card.id, option);
+    }
+  }, [answeredCount, answers, card, onAnswerChange, onTriggerStageClear, onWordComplete, ordered, perfectRemaining, rankDamaged, revealed, shuffledCards, streak]);
+
+  useEffect(() => {
+    if (ordered && revealed && !isSubmitted) nextButton.current?.focus({ preventScroll: true });
+  }, [isSubmitted, ordered, revealed]);
+
+  useEffect(() => {
+    if (!ordered || isSubmitted || !answeredCount || answeredCount !== shuffledCards.length || finishedRace.current) return;
+    finishedRace.current = true;
+    const isCurrentStageClear = finalStageClearRef.current || Boolean(activeCombat?.isStageClear);
+    if (isCurrentStageClear) {
+      stageClearLock.current = true;
+      if (stageClearFinishTimer.current) clearTimeout(stageClearFinishTimer.current);
+      stageClearFinishTimer.current = setTimeout(() => {
+        stageClearFinishTimer.current = null;
+        onFinish?.();
+      }, STAGE_CLEAR_PAUSE_MS);
+    } else {
+      onFinish?.();
+    }
+  }, [activeCombat?.isStageClear, answeredCount, isSubmitted, onFinish, ordered, shuffledCards.length]);
 
   useEffect(() => {
     if (isSubmitted || !options) return;
@@ -99,7 +290,7 @@ export function TestBlock({
       if (event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"]')) return;
 
-      if (event.key === 'Enter' && revealed && (nextIdx !== -1 || (onFinish && answeredCount === shuffledCards.length))) {
+      if (event.key === 'Enter' && revealed && (nextIdx !== -1 || (!ordered && onFinish && answeredCount === shuffledCards.length))) {
         if (event.target instanceof HTMLElement && event.target.closest('button:enabled:not([data-test-next]), a, [role="button"]:not([data-test-next])')) return;
         event.preventDefault();
         if (nextIdx !== -1) handleJumpToQuestion(nextIdx);
@@ -116,16 +307,17 @@ export function TestBlock({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [answeredCount, handleJumpToQuestion, isSubmitted, nextIdx, onFinish, options, revealed, selectOption, shuffledCards.length]);
+  }, [answeredCount, handleJumpToQuestion, isSubmitted, nextIdx, onFinish, options, ordered, revealed, selectOption, shuffledCards.length]);
 
   useEffect(() => {
+    if (ordered) return;
     const handleJump = (event: Event) => {
       const targetWord = vocabCards[(event as CustomEvent).detail?.index];
       if (targetWord) handleJumpToQuestion(shuffledCards.findIndex((item) => item.id === targetWord.id));
     };
     window.addEventListener('vocab-jump', handleJump);
     return () => window.removeEventListener('vocab-jump', handleJump);
-  }, [vocabCards, shuffledCards, handleJumpToQuestion]);
+  }, [vocabCards, shuffledCards, handleJumpToQuestion, ordered]);
 
   useEffect(() => {
     if (!onProgressUpdate || shuffledCards.length === 0) return;
@@ -160,35 +352,25 @@ export function TestBlock({
 
   const distinctWords = new Set(shuffledCards.map((item) => item.word.trim().toLowerCase()));
   const completedWords = new Set(shuffledCards.filter((item) => answers[item.id]).map((item) => item.word.trim().toLowerCase()));
+  const seals = Array.from(new Map(shuffledCards.map((item) => [item.word.trim().toLowerCase(), item])).values())
+    .map((item) => !answers[item.id] ? 'pending' as const : answers[item.id] === item.word ? 'broken' as const : 'missed' as const);
   const wrongCards = shuffledCards.filter((item) => (isSubmitted || answers[item.id]) && answers[item.id] !== item.word);
   const example = card.example?.replace(new RegExp(card.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '___');
   const blankedExample = example !== card.example ? example : undefined;
 
-  return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      {!isSubmitted && (
-        <VocabularyScene
-          phase={!revealed ? 'idle' : correctChoice ? 'first-correct' : 'wrong'}
-          eventKey={`${card.id}:${chosen ?? ''}`}
-          completed={completedWords.size}
-          total={distinctWords.size}
-        >
-          {renderGhostTrack?.(completedWords.size, distinctWords.size)}
-        </VocabularyScene>
-      )}
-      <Card className="space-y-4">
-        <div className="space-y-1">
-          <h3 ref={questionHeading} tabIndex={-1} className="text-sm font-semibold text-muted-foreground">
+  const question = <div className="space-y-1.5 sm:space-y-2.5">
+        <div className="space-y-0.5 sm:space-y-1">
+          <h3 ref={questionHeading} tabIndex={-1} className="text-xs sm:text-sm font-semibold text-muted-foreground">
             Câu {currentActiveIdx + 1}/{shuffledCards.length}{blankedExample && ' · Dẫn chứng'}
           </h3>
           {blankedExample ? (
-            <p lang="en" className="text-base italic leading-relaxed text-foreground">&quot;{blankedExample}&quot;</p>
+            <p lang="en" className="text-sm sm:text-base italic leading-snug sm:leading-relaxed text-foreground">&quot;{blankedExample}&quot;</p>
           ) : (
-            <p className="text-base font-medium text-foreground">Chọn từ đúng cho &quot;{card.meaning}&quot;</p>
+            <p className="text-sm sm:text-base font-medium text-foreground">Chọn từ đúng cho &quot;{card.meaning}&quot;</p>
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2.5">
           {options.map((option, index) => {
             const correct = revealed && option === card.word;
             const wrong = revealed && option === chosen && !correct;
@@ -205,7 +387,7 @@ export function TestBlock({
                 aria-pressed={option === chosen}
                 aria-keyshortcuts={`${index + 1} ${'ABCD'[index]}`}
                 onClick={() => selectOption(option)}
-                className={`flex min-h-[44px] items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${color}`}
+                className={`flex min-h-[44px] items-center gap-2 sm:gap-2.5 rounded-md border px-3 py-1.5 sm:px-3.5 sm:py-2.5 text-left text-sm font-medium transition-colors ${color}`}
               >
                 <span className="grid size-6 shrink-0 place-items-center rounded-sm border border-current font-mono text-xs font-bold">
                   {'ABCD'[index]}
@@ -220,28 +402,66 @@ export function TestBlock({
 
         <div role="status" className="text-sm">
           {revealed && (
-            <div className="space-y-1 border-t border-border pt-3">
+            <div className="space-y-0.5 sm:space-y-1 border-t border-border pt-3 max-sm:text-xs max-sm:pt-1.5">
               {correctChoice ? (
                 <p className="font-semibold text-success">Chính xác!</p>
               ) : (
                 <p className="font-semibold text-destructive">{chosen ? 'Chưa đúng.' : 'Chưa chọn.'} Đáp án đúng là <span lang="en">{card.word}</span>.</p>
               )}
-              <p className="text-secondary-foreground">{card.meaning}</p>
-              {card.example && <p lang="en" className="italic text-secondary-foreground">&quot;{card.example}&quot;</p>}
+              <p className="text-secondary-foreground max-sm:line-clamp-1">{card.meaning}</p>
+              {card.example && <p lang="en" className="hidden sm:block italic text-secondary-foreground">&quot;{card.example}&quot;</p>}
               {card.synonyms?.length > 0 && (
-                <p className="text-secondary-foreground">Đồng nghĩa <span lang="en">{Array.isArray(card.synonyms) ? card.synonyms.join(', ') : card.synonyms}</span></p>
+                <p className="hidden sm:block text-secondary-foreground">Đồng nghĩa <span lang="en">{Array.isArray(card.synonyms) ? card.synonyms.join(', ') : card.synonyms}</span></p>
               )}
             </div>
           )}
         </div>
         {revealed && nextIdx !== -1 && (
-          <Button type="button" data-test-next aria-keyshortcuts="Enter" onClick={() => handleJumpToQuestion(nextIdx)}>Tiếp</Button>
+          <Button ref={nextButton} type="button" data-test-next aria-keyshortcuts="Enter" className="min-h-11 max-sm:w-full" onClick={() => handleJumpToQuestion(nextIdx)}>Tiếp</Button>
         )}
         {isSubmitted && currentActiveIdx > 0 && (
           <Button type="button" variant="outline" onClick={() => handleJumpToQuestion(currentActiveIdx - 1)}>Câu trước</Button>
         )}
-      </Card>
-      {(isSubmitted || answeredCount === shuffledCards.length) && (
+      </div>;
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-2 sm:space-y-4">
+
+      {isSubmitted ? <Card>{question}</Card> : (
+          <VocabularyScene
+            phase={!revealed ? 'idle' : correctChoice ? 'first-correct' : 'wrong'}
+            eventKey={`${card.id}:${chosen ?? ''}`}
+            completed={completedWords.size}
+            total={distinctWords.size}
+            seals={seals}
+            streak={streak}
+            combo={streak >= 3 && revealed && correctChoice}
+            rankDamaged={rankDamaged}
+            chargeDurationMs={chargeDurationMs}
+            heroSkill={activeCombat?.cardId === card.id ? activeCombat.heroSkill : undefined}
+            bossSkill={activeCombat?.cardId === card.id ? activeCombat.bossSkill : undefined}
+            isStageClear={activeCombat?.cardId === card.id ? activeCombat.isStageClear : false}
+            paused={isBattlePaused}
+            onChargeComplete={() => {
+              const sizes = bossStageSizes(distinctWords.size);
+              const bossIdx = currentBossIndex(completedWords.size, sizes);
+              const burstSkill = selectBossSkill(bossIdx, bossAttackSeqRef.current);
+              bossAttackSeqRef.current += 1;
+              setChargeEnergy(0);
+              setActiveCombat({
+                cardId: card.id,
+                bossSkill: burstSkill,
+                isStageClear: false,
+              });
+              audioManager.playBossWarning();
+              audioManager.playBossSkill(burstSkill);
+            }}
+            track={renderGhostTrack?.(completedWords.size, distinctWords.size)}
+          >
+            {question}
+          </VocabularyScene>
+         )}
+      {(isSubmitted || (!ordered && answeredCount === shuffledCards.length)) && (
         <Card className="space-y-2">
           <h3 className="font-semibold text-foreground">Đúng {shuffledCards.length - wrongCards.length}/{shuffledCards.length} câu</h3>
           {wrongCards.length > 0 && (

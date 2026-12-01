@@ -1,5 +1,117 @@
 class AudioManager {
   private currentTimer: NodeJS.Timeout | null = null;
+  private pitchSteps = 0;
+  private sharedCtx: AudioContext | null = null;
+  private music: { ctx: AudioContext; timer: ReturnType<typeof setInterval>; next: number; beat: number; bpm: number } | null = null;
+
+  public static readonly BATTLE_BPM = [100, 112, 124, 138];
+
+  private isMuted(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage?.getItem('et_sfx_muted') === 'true';
+    } catch {
+      return false;
+    }
+  }
+
+  private getSharedContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      const AudioCtx =
+        window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!this.sharedCtx || this.sharedCtx.state === 'closed') {
+        this.sharedCtx = new AudioCtx();
+      }
+      if (this.sharedCtx.state === 'suspended') {
+        void this.sharedCtx.resume?.()?.catch?.(() => { });
+      }
+      return this.sharedCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  private getSpeechDuck(): number {
+    return typeof window !== 'undefined' && window.speechSynthesis?.speaking ? 0.35 : 1;
+  }
+
+  /** Pitch escalation: consecutive correct answers raise playSuccess by one semitone (capped at +12). */
+  public setStreak(streak: number) {
+    this.pitchSteps = Math.min(12, Math.max(0, Math.floor(Number.isFinite(streak) ? streak : 0)));
+  }
+
+  public resetPitch() {
+    this.pitchSteps = 0;
+  }
+
+  public startBattleMusic(stageIndex: number) {
+    if (typeof window === 'undefined') return;
+    const ctx = this.getSharedContext();
+    if (!ctx) return;
+    const index = Number.isFinite(stageIndex) ? Math.min(3, Math.max(0, Math.trunc(stageIndex))) : 0;
+    const bpm = AudioManager.BATTLE_BPM[index];
+    if (this.music) {
+      this.music.bpm = bpm; // tempo change without restarting the context
+      return;
+    }
+    try {
+      const music = {
+        ctx,
+        bpm,
+        beat: 0,
+        next: ctx.currentTime + 0.05,
+        timer: undefined as unknown as ReturnType<typeof setInterval>,
+      };
+      music.timer = setInterval(() => this.scheduleMusic(), 25);
+      this.music = music;
+    } catch {
+      this.stopBattleMusic();
+    }
+  }
+
+  private scheduleMusic() {
+    const m = this.music;
+    if (!m) return;
+    try {
+      const spb = 60 / m.bpm;
+      if (m.next < m.ctx.currentTime) m.next = m.ctx.currentTime; // resync after a stalled tab
+      while (m.next < m.ctx.currentTime + 0.2) {
+        // Never compete with speechSynthesis or mute toggle: skip pulse while speaking or muted.
+        if (!this.isMuted() && !window.speechSynthesis?.speaking) {
+          const bass = m.beat % 4 === 0 ? 55 : m.beat % 4 === 2 ? 65.41 : 49;
+          const t = m.next;
+          this.musicTone(m.ctx, bass, t, spb * 0.45, 'triangle', 0.018);
+          this.musicTone(m.ctx, bass * 4, t + spb / 2, spb * 0.12, 'square', 0.004);
+        }
+        m.next += spb;
+        m.beat++;
+      }
+    } catch {
+      this.stopBattleMusic();
+    }
+  }
+
+  private musicTone(ctx: AudioContext, freq: number, start: number, dur: number, type: OscillatorType, volume: number) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur);
+  }
+
+  public stopBattleMusic() {
+    const m = this.music;
+    this.music = null;
+    if (!m) return;
+    clearInterval(m.timer);
+  }
 
   public speak(
     text: string,
@@ -17,10 +129,10 @@ class AudioManager {
 
     // 2. Logic Default: Sử dụng 100% Text-to-Speech (Mặc định)
     if (!window.speechSynthesis) {
-       if (onEnd) onEnd();
-       return;
+      if (onEnd) onEnd();
+      return;
     }
-    
+
     // Đảm bảo không bị kẹt TTS cũ trên Safari/Chrome
     window.speechSynthesis.cancel();
 
@@ -29,7 +141,7 @@ class AudioManager {
     if (bestVoice) {
       utt.voice = bestVoice;
     }
-    
+
     // Cấu hình để giọng đọc tự nhiên nhất có thể
     utt.lang = 'en-US';
     utt.rate = rate;
@@ -52,8 +164,8 @@ class AudioManager {
 
   public stop() {
     if (typeof window === 'undefined') return;
-    
-    window.speechSynthesis.cancel();
+
+    window.speechSynthesis?.cancel();
 
     if (this.currentTimer) {
       clearTimeout(this.currentTimer);
@@ -62,66 +174,282 @@ class AudioManager {
   }
 
   public playSuccess() {
-    if (typeof window === 'undefined') return;
+    if (this.isMuted()) return;
+    const ctx = this.getSharedContext();
+    if (!ctx) return;
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      const duck = this.getSpeechDuck();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
+      const shift = Math.pow(2, this.pitchSteps / 12);
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(659.25, ctx.currentTime + 0.08);
-      osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.18);
-      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      osc.frequency.setValueAtTime(523.25 * shift, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(659.25 * shift, ctx.currentTime + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(783.99 * shift, ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.12 * duck, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start();
+      osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + 0.25);
-    } catch (e) {}
+    } catch { }
   }
 
   public playError() {
-    if (typeof window === 'undefined') return;
+    this.resetPitch();
+    if (this.isMuted()) return;
+    const ctx = this.getSharedContext();
+    if (!ctx) return;
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      const duck = this.getSpeechDuck();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(220, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(146.83, ctx.currentTime + 0.18);
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.setValueAtTime(0.1 * duck, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start();
+      osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + 0.2);
-    } catch (e) {}
+    } catch { }
   }
 
   public playCombo() {
-    if (typeof window === 'undefined') return;
+    if (this.isMuted()) return;
+    const ctx = this.getSharedContext();
+    if (!ctx) return;
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const notes = [523.25, 659.25, 783.99, 1046.50];
+      const duck = this.getSpeechDuck();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
+        const start = ctx.currentTime + idx * 0.07;
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.07);
-        gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.07);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.07 + 0.18);
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.15 * duck, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.07);
-        osc.stop(ctx.currentTime + idx * 0.07 + 0.18);
+        osc.start(start);
+        osc.stop(start + 0.18);
       });
-    } catch (e) {}
+    } catch { }
+  }
+
+  private playBattleEffect(render: (ctx: AudioContext, duck: number) => void) {
+    if (this.isMuted()) return;
+    const ctx = this.getSharedContext();
+    if (!ctx) return;
+    const duck = this.getSpeechDuck();
+    try {
+      render(ctx, duck);
+    } catch { }
+  }
+
+  private battleTone(
+    ctx: AudioContext,
+    frequency: number,
+    endFrequency: number,
+    offset: number,
+    duration: number,
+    type: OscillatorType = 'square',
+    volume = 0.045,
+    duck = 1
+  ) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const start = ctx.currentTime + offset;
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), start + duration);
+    gain.gain.setValueAtTime(Math.max(0.0005, volume * duck), start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration);
+    return osc;
+  }
+
+  private battleNoise(
+    ctx: AudioContext,
+    frequency: number,
+    endFrequency: number,
+    duration: number,
+    volume = 0.1,
+    offset = 0,
+    duck = 1
+  ) {
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    const start = ctx.currentTime + offset;
+    noise.buffer = buffer;
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(frequency, start);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), start + duration);
+    gain.gain.setValueAtTime(Math.max(0.0005, volume * duck), start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(start);
+    noise.stop(start + duration);
+    return noise;
+  }
+
+  public playDashSlash() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleNoise(ctx, 1200, 400, 0.09, 0.1, 0, duck);
+    });
+  }
+
+  public playBusterLaser(chargeLevel = 1) {
+    this.playBattleEffect((ctx, duck) => {
+      if (chargeLevel >= 2) this.battleTone(ctx, 150, 70, 0, 0.2, 'triangle', 0.06, duck);
+      this.battleTone(ctx, 880, 220, 0, 0.24, 'square', 0.045, duck);
+    });
+  }
+
+  public playRankCrack() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleTone(ctx, 2349, 780, 0, 0.11, 'square', 0.025, duck);
+      this.battleTone(ctx, 3136, 1200, 0.025, 0.12, 'triangle', 0.04, duck);
+      this.battleNoise(ctx, 4800, 1600, 0.18, 0.1, 0, duck);
+    });
+  }
+
+  public playBossWarning() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleTone(ctx, 440, 660, 0, 0.12, 'square', 0.035, duck);
+      this.battleTone(ctx, 440, 660, 0.2, 0.12, 'square', 0.035, duck);
+    });
+  }
+
+  public playArmorUp() {
+    this.playBattleEffect((ctx, duck) => {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((note, i) => this.battleTone(ctx, note, note, i * 0.07, 0.14, 'square', 0.045, duck));
+    });
+  }
+
+  public playSkillSlash() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleNoise(ctx, 1600, 480, 0.09, 0.09, 0, duck);
+      this.battleTone(ctx, 740, 320, 0.03, 0.13, 'square', 0.05, duck);
+    });
+  }
+
+  public playSkillBlitz() {
+    this.playBattleEffect((ctx, duck) => {
+      const bursts = [660, 784, 987.77];
+      bursts.forEach((freq, i) => {
+        this.battleTone(ctx, freq, freq * 1.4, i * 0.055, 0.06, 'square', 0.045, duck);
+      });
+      this.battleNoise(ctx, 2800, 1200, 0.08, 0.06, 0.12, duck);
+    });
+  }
+
+  public playSkillDragon() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleTone(ctx, 196, 73.42, 0, 0.2, 'sawtooth', 0.06, duck);
+      this.battleTone(ctx, 392, 783.99, 0.05, 0.15, 'square', 0.045, duck);
+      this.battleNoise(ctx, 900, 280, 0.17, 0.08, 0.04, duck);
+    });
+  }
+
+  public playSkillCosmic() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleTone(ctx, 783.99, 1567.98, 0, 0.14, 'triangle', 0.06, duck);
+      this.battleTone(ctx, 1046.5, 2093, 0.05, 0.16, 'square', 0.04, duck);
+      this.battleTone(ctx, 523.25, 1567.98, 0.07, 0.18, 'triangle', 0.05, duck);
+      this.battleNoise(ctx, 4200, 1400, 0.14, 0.07, 0.08, duck);
+    });
+  }
+
+  public playBossSmash() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleTone(ctx, 140, 48, 0, 0.21, 'sawtooth', 0.065, duck);
+      this.battleNoise(ctx, 760, 180, 0.16, 0.09, 0.03, duck);
+    });
+  }
+
+  public playBossFreeze() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleTone(ctx, 1320, 660, 0, 0.11, 'square', 0.04, duck);
+      this.battleTone(ctx, 1760, 2349.32, 0.08, 0.12, 'triangle', 0.05, duck);
+      this.battleNoise(ctx, 3600, 2200, 0.12, 0.06, 0.05, duck);
+    });
+  }
+
+  public playTransform() {
+    this.playBattleEffect((ctx, duck) => {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        this.battleTone(ctx, freq, freq * 1.04, i * 0.055, 0.09, 'square', 0.045, duck);
+      });
+      this.battleTone(ctx, 1567.98, 2093, 0.16, 0.09, 'triangle', 0.04, duck);
+    });
+  }
+
+  public playStageClear() {
+    this.playBattleEffect((ctx, duck) => {
+      const triad = [523.25, 659.25, 783.99];
+      triad.forEach((freq, i) => {
+        this.battleTone(ctx, freq, freq, i * 0.055, 0.1, 'triangle', 0.055, duck);
+      });
+      this.battleTone(ctx, 783.99, 783.99, 0.16, 0.1, 'triangle', 0.05, duck);
+      this.battleTone(ctx, 1046.5, 1046.5, 0.16, 0.1, 'square', 0.045, duck);
+    });
+  }
+
+  public playHeroSkill(skillId: string) {
+    switch (skillId) {
+      case 'cyberThrust':
+      case 'gearGatling':
+        this.playSkillBlitz();
+        break;
+      case 'dragonTail':
+      case 'dragonImpact':
+        this.playSkillDragon();
+        break;
+      case 'cosmicNova':
+      case 'xCrossFinish':
+        this.playSkillCosmic();
+        break;
+      case 'slash':
+      case 'palmStrike':
+      default:
+        this.playSkillSlash();
+        break;
+    }
+  }
+
+  public playBossSkill(skillId: string) {
+    switch (skillId) {
+      case 'gorgonGlare':
+      case 'iceSpike':
+      case 'abyssalGaze':
+      case 'voltLance':
+      case 'empShock':
+      case 'thunderDash':
+        this.playBossFreeze();
+        break;
+      case 'mossSmash':
+      case 'vineWhip':
+      case 'frostBash':
+      case 'ruinCleave':
+      case 'voidMeteor':
+      default:
+        this.playBossSmash();
+        break;
+    }
   }
 }
 
@@ -129,7 +457,7 @@ export function getBestEnglishVoice(): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
-  
+
   const preferredNames = [
     'Microsoft Aria Online (Natural) - English (United States)',
     'Microsoft Guy Online (Natural) - English (United States)',
@@ -142,13 +470,13 @@ export function getBestEnglishVoice(): SpeechSynthesisVoice | null {
     'Microsoft Zira - English (United States)',
     'Moira',
     'Victoria',
-    'Fred'
+    'Fred',
   ];
   for (const name of preferredNames) {
-    const voice = voices.find(v => v.name.includes(name));
+    const voice = voices.find((v) => v.name.includes(name));
     if (voice) return voice;
   }
-  return voices.find(v => v.lang.startsWith('en')) || voices[0];
+  return voices.find((v) => v.lang.startsWith('en')) || voices[0];
 }
 
 // Pre-load voices for mobile browsers to avoid empty voices list on first call

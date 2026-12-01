@@ -111,7 +111,7 @@ export default function DictationResultPage() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/student')}
             className="tower-back shrink-0"
             aria-label="Về bản đồ"
           >

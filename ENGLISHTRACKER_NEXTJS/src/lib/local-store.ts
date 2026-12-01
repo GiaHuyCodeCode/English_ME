@@ -566,11 +566,14 @@ export function updateAssignment(id: string, partial: Partial<Assignment>): void
   void updateAssignmentAsync(id, partial).catch(err => console.error('updateAssignment failed:', err));
 }
 
-export async function deleteAssignment(id: string): Promise<void> {
+export async function deleteAssignment(id: string) {
   const shadowId = `shadowing_${id}`;
-  await bffFetch(`/api/assignments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const { cleanup } = await bffFetch<{
+    cleanup: { deletedCards: number; retainedCards: number; changedReviews: number };
+  }>(`/api/assignments/${encodeURIComponent(id)}`, { method: 'DELETE' });
   memStore.assignments = memStore.assignments.filter(a => a.id !== id && a.id !== shadowId);
   memStore.submissions = memStore.submissions.filter(s => s.assignmentId !== id && s.assignmentId !== shadowId);
+  return cleanup;
 }
 
 export function deleteVirtualShadowingSubmissions(shadowingAssignmentId: string): void {
@@ -721,6 +724,7 @@ export async function submitVocabularyAssignment(payload: {
   idempotencyKey?: string;
   ghostSessionId?: string;
   sessionAnswers?: VocabularySessionAnswer[];
+  sessionMilestonesMs?: number[];
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
@@ -733,6 +737,7 @@ export async function submitVocabularyAssignment(payload: {
       durationMs: payload.durationMs || 0,
       ghostSessionId: payload.ghostSessionId,
       sessionAnswers: payload.sessionAnswers,
+      sessionMilestonesMs: payload.sessionMilestonesMs,
     }),
   });
   upsertSubmissionInMem(sub);

@@ -1,3 +1,9 @@
+export class BffRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function bffFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
@@ -14,7 +20,7 @@ export async function bffFetch<T = any>(path: string, init: RequestInit = {}): P
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const errMsg = data?.message || data?.error || `HTTP ${res.status}`;
-    throw new Error(errMsg);
+    throw new BffRequestError(errMsg, res.status);
   }
   return data as T;
 }

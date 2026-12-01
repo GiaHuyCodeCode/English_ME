@@ -8,15 +8,21 @@ import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.entity.SubmissionEntity;
 import com.englishtracker.entity.VocabCardEntity;
 import com.englishtracker.entity.VocabProgressEntity;
+import com.englishtracker.entity.VocabularyReviewSession;
+import com.englishtracker.entity.VocabularyReviewSession.Baseline;
 import com.englishtracker.repository.AssignmentRepository;
 import com.englishtracker.repository.StudentRepository;
 import com.englishtracker.repository.SubmissionRepository;
 import com.englishtracker.repository.VocabCardRepository;
 import com.englishtracker.repository.VocabProgressRepository;
+import com.englishtracker.repository.VocabularyReviewSessionRepository;
+import jakarta.persistence.EntityManager;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -24,25 +30,35 @@ import java.util.*;
 @Service
 public class VocabularyService {
     public static final int[] STAGE_INTERVALS = {1, 3, 7, 14, 30};
+    private static final String IMPORT_SOURCE_PREFIX = "independent:";
+    private static final String INVALIDATED_WORDS = "invalidatedVocabularyWords";
 
     private final VocabCardRepository vocabCardRepository;
     private final VocabProgressRepository vocabProgressRepository;
     private final StudentRepository studentRepository;
     private final SubmissionRepository submissionRepository;
     private final AssignmentRepository assignmentRepository;
+    private final VocabularyReviewSessionRepository sessionRepository;
+
+    private final JdbcTemplate jdbc;
+    private final EntityManager persistence;
 
     public VocabularyService(
             VocabCardRepository vocabCardRepository,
             VocabProgressRepository vocabProgressRepository,
             StudentRepository studentRepository,
             SubmissionRepository submissionRepository,
-            AssignmentRepository assignmentRepository
+            AssignmentRepository assignmentRepository, VocabularyReviewSessionRepository sessionRepository,
+            JdbcTemplate jdbc, EntityManager persistence
     ) {
         this.vocabCardRepository = vocabCardRepository;
         this.vocabProgressRepository = vocabProgressRepository;
         this.studentRepository = studentRepository;
         this.submissionRepository = submissionRepository;
         this.assignmentRepository = assignmentRepository;
+        this.sessionRepository = sessionRepository;
+        this.jdbc = jdbc;
+        this.persistence = persistence;
     }
 
     public List<VocabCardDto> listCards(String search) {
@@ -58,66 +74,243 @@ public class VocabularyService {
                 .toList();
     }
 
+    void lockCatalog() {
+        jdbc.execute("SELECT pg_advisory_xact_lock(581044230)");
+    }
+
     @Transactional
     public void deleteCard(UUID cardId) {
-        if (cardId == null) return;
-        vocabCardRepository.findById(cardId).ifPresent(vocabCardRepository::delete);
+        lockCatalog();
+        vocabCardRepository.findById(cardId).ifPresent(card -> {
+            if (card.getSources().keySet().stream().anyMatch(key -> key.startsWith("assignment:"))) {
+                throw new ApiException(HttpStatus.CONFLICT, "CARD_IN_USE", "Remove the card from its vocabulary assignments first.");
+            }
+            Map<UUID, Set<UUID>> affected = new HashMap<>();
+            invalidateCard(card, affected);
+            rebuildAffected(affected);
+        });
     }
 
-    @Transactional
-    public List<VocabCardDto> syncVocabList(List<VocabCardDto> cards) {
-        if (cards == null) return listCards(null);
-        for (VocabCardDto dto : cards) {
-            if (dto == null || dto.word() == null) continue;
-            String word = dto.word().trim();
-            if (word.isEmpty() || word.contains(",")) continue;
-            upsertCard(word, dto.phonetic(), dto.synonyms(), dto.meaning(), dto.example(), dto.audioUrl(), dto.createdAt());
+    List<Map<String, Object>> previewLegacyCards(List<UUID> ids) {
+        List<Map<String, Object>> impact = new ArrayList<>();
+        for (UUID id : ids) {
+            List<Map<String, Object>> rows = jdbc.queryForList("""
+                    SELECT c.id AS "cardId", c.word, CAST(c.sources AS text) AS sources,
+                        (c.sources - 'legacy' <> '{}'::jsonb OR EXISTS (
+                            SELECT 1 FROM assignments a
+                            CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(a.vocab_cards) = 'array'
+                                THEN a.vocab_cards ELSE '[]'::jsonb END) item
+                            WHERE a.type IN ('vocabulary', 'repetition') AND a.id NOT LIKE 'daily-review-%'
+                                AND lower(trim(item->>'word')) = lower(trim(c.word))
+                        )) AS shared,
+                        jsonb_exists(c.sources, 'legacy') AS legacy,
+                        (SELECT count(*) FROM vocab_progress p WHERE p.word_id = c.id) AS "progressRows",
+                        (SELECT count(*) FROM vocab_review_events e WHERE e.word_id = c.id) AS "eventRows",
+                        (SELECT count(*) FROM vocabulary_review_sessions s WHERE s.cards @>
+                            jsonb_build_array(jsonb_build_object('id', c.id::text))) AS "sessionRows"
+                    FROM vocab_cards c WHERE c.id = ?
+                    """, id);
+            if (rows.isEmpty()) impact.add(Map.of("cardId", id, "eligible", false));
+            else {
+                Map<String, Object> row = rows.get(0);
+                row.put("eligible", Boolean.TRUE.equals(row.get("legacy")) && !Boolean.TRUE.equals(row.get("shared")));
+                row.put("reviewIds", publishedReviewIds(String.valueOf(row.get("word"))));
+                impact.add(row);
+            }
         }
-        return listCards(null);
+        return impact;
+    }
+
+    List<String> publishedReviewIds(String word) {
+        return jdbc.queryForList("""
+                SELECT id FROM assignments a WHERE a.type = 'repetition' AND a.id LIKE 'daily-review-%'
+                AND EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.vocab_cards) = 'array'
+                    THEN a.vocab_cards ELSE '[]'::jsonb END) item
+                    WHERE lower(trim(item->>'word')) = lower(trim(?)))
+                ORDER BY id
+                """, String.class, word);
+    }
+
+    void purgeLegacyCard(UUID id, Map<UUID, Set<UUID>> affected) {
+        VocabCardEntity card = vocabCardRepository.findById(id)
+                .filter(item -> item.getSources().keySet().equals(Set.of("legacy")))
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "CARD_IN_USE",
+                        "Cleanup requires an existing legacy card without another source: " + id));
+        invalidateCard(card, affected);
     }
 
     @Transactional
-    public void upsertCardsFromMaps(List<Map<String, Object>> cardMaps, Instant fallbackCreatedAt) {
-        if (cardMaps == null || cardMaps.isEmpty()) return;
-        for (Map<String, Object> m : cardMaps) {
-            if (m == null) continue;
-            Object rawWord = m.get("word");
-            if (rawWord == null) continue;
-            String word = String.valueOf(rawWord).trim();
-            if (word.isEmpty() || word.contains(",")) continue;
+    public Map<String, Object> syncVocabList(List<VocabCardDto> cards) {
+        UUID batchId = UUID.randomUUID();
+        if (cards != null) {
+            lockCatalog();
+            Instant importedAt = Instant.now();
+            for (VocabCardDto dto : cards) {
+                if (dto == null) continue;
+                putIndependentCard(batchId, importedAt, dto, dto.createdAt());
+            }
+        }
+        List<VocabCardDto> catalog = listCards(null);
+        return Map.of("batchId", batchId, "upsertedCount", catalog.size(), "cards", catalog);
+    }
 
-            String phonetic = m.get("phonetic") != null ? String.valueOf(m.get("phonetic")) : null;
-            String meaning = m.get("meaning") != null ? String.valueOf(m.get("meaning")) : "";
-            String example = m.get("example") != null ? String.valueOf(m.get("example")) : "";
-            String audioUrl = m.get("audioUrl") != null ? String.valueOf(m.get("audioUrl")) : null;
-            List<String> synonyms = extractStringList(m.get("synonyms"));
-            Instant created = m.get("createdAt") != null
-                    ? DateTimeUtils.parseCustomDate(String.valueOf(m.get("createdAt")))
-                    : fallbackCreatedAt;
-            upsertCard(word, phonetic, synonyms, meaning, example, audioUrl, created);
+    private VocabCardEntity putIndependentCard(UUID batchId, Instant importedAt, VocabCardDto dto, Instant createdAt) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("importedAt", importedAt.toString());
+        data.put("word", dto.word());
+        data.put("phonetic", dto.phonetic());
+        data.put("synonyms", dto.synonyms());
+        data.put("meaning", dto.meaning());
+        data.put("example", dto.example());
+        data.put("audioUrl", dto.audioUrl());
+        return putSource(IMPORT_SOURCE_PREFIX + batchId, data, createdAt);
+    }
+
+    Map<String, Map<String, Object>> cardsByWord(List<Map<String, Object>> cards) {
+        Map<String, Map<String, Object>> result = new LinkedHashMap<>();
+        if (cards == null) return result;
+        for (Map<String, Object> card : cards) {
+            if (card == null || !(card.get("word") instanceof String word)
+                    || word.isBlank() || word.contains(",")) continue;
+            result.put(word.trim().toLowerCase(Locale.ROOT), card);
+        }
+        return result;
+    }
+
+    void replaceAssignmentSources(String id, List<Map<String, Object>> previous, List<Map<String, Object>> current,
+                                  Instant createdAt, Map<UUID, Set<UUID>> affected, Map<String, Integer> counts) {
+        String source = "assignment:" + id;
+        Map<String, Map<String, Object>> next = cardsByWord(current);
+        for (String word : cardsByWord(previous).keySet()) {
+            if (next.containsKey(word)) continue;
+            vocabCardRepository.findByWordIgnoreCase(word).ifPresent(card -> {
+                if (card.getSources().remove(source) == null) return;
+                if (card.getSources().isEmpty()) {
+                    invalidateCard(card, affected);
+                    counts.merge("deletedCards", 1, Integer::sum);
+                } else {
+                    restoreCard(card);
+                    counts.merge("retainedCards", 1, Integer::sum);
+                }
+            });
+        }
+        for (Map<String, Object> data : next.values()) {
+            putSource(source, data, createdAt);
         }
     }
 
-    @Transactional
-    public VocabCardEntity upsertCard(
-            String word,
-            String phonetic,
-            List<String> synonyms,
-            String meaning,
-            String example,
-            String audioUrl,
-            Instant createdAt
-    ) {
-        String cleanWord = word.trim();
-        VocabCardEntity entity = vocabCardRepository.findByWordIgnoreCase(cleanWord).orElseGet(VocabCardEntity::new);
-        entity.setWord(cleanWord);
-        if (phonetic != null && !phonetic.isBlank()) entity.setPhonetic(phonetic.trim());
-        if (synonyms != null && !synonyms.isEmpty()) entity.setSynonyms(synonyms);
-        if (meaning != null && !meaning.isBlank()) entity.setMeaning(meaning);
-        if (example != null && !example.isBlank()) entity.setExample(example);
-        if (audioUrl != null && !audioUrl.isBlank()) entity.setAudioUrl(audioUrl);
-        if (entity.getId() == null && createdAt != null) entity.setCreatedAt(createdAt);
-        return vocabCardRepository.save(entity);
+    private VocabCardEntity putSource(String source, Map<String, Object> data, Instant fallbackCreatedAt) {
+        String word = data.get("word") instanceof String value ? value.trim() : "";
+        if (word.isEmpty() || word.contains(",")) return null;
+        VocabCardEntity card = vocabCardRepository.findByWordIgnoreCase(word).orElseGet(VocabCardEntity::new);
+        if (card.getId() == null) {
+            if (data.get("createdAt") instanceof String date) card.setCreatedAt(DateTimeUtils.parseCustomDate(date));
+            else if (fallbackCreatedAt != null) card.setCreatedAt(fallbackCreatedAt);
+        }
+        card.getSources().put(source, new LinkedHashMap<>(data));
+        restoreCard(card);
+        return vocabCardRepository.save(card);
+    }
+
+    private void restoreCard(VocabCardEntity card) {
+        var sources = card.getSources();
+        // Prefer explicit imports and confirmed assignments over the historical snapshot.
+        Map<String, Object> data = sources.keySet().stream()
+                .filter(key -> key.startsWith(IMPORT_SOURCE_PREFIX))
+                .max(Comparator.<String, Instant>comparing(key -> Instant.parse((String) sources.get(key).get("importedAt")))
+                        .thenComparing(Comparator.naturalOrder()))
+                .map(sources::get).orElseGet(() -> sources.get("independent"));
+        if (data == null) data = sources.keySet().stream()
+                .filter(key -> key.startsWith("assignment:")).sorted()
+                .findFirst().map(sources::get).orElseGet(() -> sources.get("legacy"));
+        card.setWord(String.valueOf(data.get("word")).trim());
+        card.setPhonetic(Objects.toString(data.get("phonetic"), null));
+        card.setSynonyms(extractStringList(data.get("synonyms")));
+        card.setMeaning(Objects.toString(data.get("meaning"), ""));
+        card.setExample(Objects.toString(data.get("example"), ""));
+        card.setAudioUrl(Objects.toString(data.get("audioUrl"), null));
+    }
+
+    private void invalidateCard(VocabCardEntity card, Map<UUID, Set<UUID>> affected) {
+        persistence.flush();
+        invalidateSessions("session.cards @> jsonb_build_array(jsonb_build_object('id', cast(? as text)))",
+                card.getId(), affected);
+        vocabCardRepository.delete(card);
+    }
+
+    void invalidateAssignment(String assignmentId, boolean removed, List<Map<String, Object>> previousDeck,
+                              List<Map<String, Object>> nextDeck, Map<UUID, Set<UUID>> affected) {
+        persistence.flush();
+        invalidateSessions("? IN (session.assignment_id, session.race_assignment_id)", assignmentId, affected);
+        Set<String> previousWords = cardsByWord(previousDeck).keySet();
+        Set<String> removedWords = new HashSet<>(previousWords);
+        removedWords.removeAll(cardsByWord(nextDeck).keySet());
+        for (SubmissionEntity submission : submissionRepository.findByAssignmentIdWithRefs(assignmentId)) {
+            if (submission.isTeacherSynced() || removed) {
+                Set<String> words = new HashSet<>(cardsByWord(submission.getVocabAnswers()).keySet());
+                if (submission.getDetails() != null && submission.getDetails().containsKey("syncedPhase")) {
+                    words.addAll(previousWords);
+                }
+                markAffected(submission, words, affected);
+                if (!removed) submissionRepository.delete(submission);
+            } else {
+                Set<String> words = new HashSet<>(cardsByWord(submission.getVocabAnswers()).keySet());
+                words.retainAll(removedWords);
+                markAffected(submission, words, affected);
+                Map<String, Object> details = new LinkedHashMap<>(submission.getDetails() == null ? Map.of() : submission.getDetails());
+                if (!words.isEmpty()) {
+                    words.addAll(extractStringList(details.get(INVALIDATED_WORDS)));
+                    details.put(INVALIDATED_WORDS, words.stream().sorted().toList());
+                }
+                details.put("vocabularyInvalidated", true);
+                submission.setDetails(details);
+            }
+        }
+        jdbc.query("""
+                SELECT student_id, word_id FROM vocab_review_events WHERE assignment_id = ?
+                """, rs -> {
+            affected.computeIfAbsent(rs.getObject(1, UUID.class), id -> new HashSet<>()).add(rs.getObject(2, UUID.class));
+        }, assignmentId);
+        jdbc.update("DELETE FROM vocab_review_events WHERE assignment_id = ?", assignmentId);
+    }
+
+    private void markAffected(SubmissionEntity submission, Set<String> words, Map<UUID, Set<UUID>> affected) {
+        for (String word : words) {
+            vocabCardRepository.findByWordIgnoreCase(word).ifPresent(card -> affected
+                    .computeIfAbsent(submission.getStudent().getId(), id -> new HashSet<>()).add(card.getId()));
+        }
+    }
+
+    private void invalidateSessions(String condition, Object value, Map<UUID, Set<UUID>> affected) {
+        // Conditions are fixed at call sites. Match card IDs to prevent cross-source cleanup by display text.
+        String query = """
+                WITH invalidated AS (
+                    DELETE FROM vocabulary_review_sessions session WHERE %s
+                    RETURNING student_id, assignment_id, cards, completed_at
+                )
+                SELECT student_id, (card->>'id')::uuid FROM invalidated
+                CROSS JOIN LATERAL jsonb_array_elements(cards) card
+                WHERE assignment_id IS NULL AND completed_at IS NOT NULL
+                """.formatted(condition);
+        jdbc.query(query, rs -> {
+            affected.computeIfAbsent(rs.getObject(1, UUID.class), id -> new HashSet<>()).add(rs.getObject(2, UUID.class));
+        }, value);
+    }
+
+    void rebuildAffected(Map<UUID, Set<UUID>> affected) {
+        if (affected.isEmpty()) return;
+        persistence.flush();
+        affected.forEach((student, words) -> rebuildProgress(lockStudent(student), words));
+    }
+
+    void recordCheckpoint(VocabProgressEntity progress, String assignmentId) {
+        jdbc.update("""
+                INSERT INTO vocab_review_events (student_id, word_id, assignment_id, reviewed_at,
+                    stage, interval_days, repetitions, next_review_date)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, progress.getStudent().getId(), progress.getWord().getId(), assignmentId,
+                Timestamp.from(progress.getLastReviewed()), progress.getStage(), progress.getIntervalDays(),
+                progress.getRepetitions(), Timestamp.from(progress.getNextReviewDate()));
     }
 
     public List<VocabProgressDto> listProgress(UUID studentId) {
@@ -129,8 +322,8 @@ public class VocabularyService {
 
     @Transactional
     public VocabProgressDto reviewWord(UUID studentId, UUID wordId, String rating) {
-        StudentEntity student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên."));
+        lockCatalog();
+        StudentEntity student = lockStudent(studentId);
         VocabCardEntity card = vocabCardRepository.findById(wordId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy thẻ từ vựng."));
 
@@ -145,7 +338,19 @@ public class VocabularyService {
                     return created;
                 });
 
-        String normRating = rating != null ? rating.trim().toLowerCase() : "good";
+        applyRating(vp, rating, Instant.now());
+        jdbc.update("INSERT INTO vocab_review_events (student_id, word_id, reviewed_at, rating) VALUES (?, ?, ?, ?)",
+                studentId, wordId, Timestamp.from(vp.getLastReviewed()), rating == null ? "good" : rating);
+        return toProgressDto(vocabProgressRepository.save(vp));
+    }
+
+    StudentEntity lockStudent(UUID studentId) {
+        return studentRepository.findByIdForVocabularyUpdate(studentId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Student was not found."));
+    }
+
+    private void applyRating(VocabProgressEntity vp, String rating, Instant now) {
+        String normRating = rating != null ? rating.trim().toLowerCase(Locale.ROOT) : "good";
         int prevStage = vp.getStage();
         int nextStage;
         int nextReps = vp.getRepetitions();
@@ -170,20 +375,19 @@ public class VocabularyService {
         }
 
         int interval = STAGE_INTERVALS[Math.max(0, Math.min(4, nextStage - 1))];
-        Instant now = Instant.now();
         vp.setStage((short) nextStage);
         vp.setIntervalDays(interval);
         vp.setRepetitions(nextReps);
         vp.setLastReviewed(now);
         vp.setNextReviewDate(now.plus(interval, ChronoUnit.DAYS));
-        vp = vocabProgressRepository.save(vp);
-        return toProgressDto(vp);
     }
 
     @Transactional
-    public Map<String, Integer> importExternal(UUID studentId, ImportExternalVocabRequest req) {
-        StudentEntity student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên."));
+    public Map<String, Object> importExternal(UUID studentId, ImportExternalVocabRequest req) {
+        lockCatalog();
+        StudentEntity student = lockStudent(studentId);
+        UUID batchId = UUID.randomUUID();
+        Instant importedAt = Instant.now();
 
         int stage = req.stage() != null ? Math.max(1, Math.min(5, req.stage())) : 1;
         int reps = req.repetitions() != null ? Math.max(0, req.repetitions()) : stage;
@@ -196,7 +400,7 @@ public class VocabularyService {
         if (req.cards() != null) {
             for (VocabCardDto c : req.cards()) {
                 if (c == null || c.word() == null || c.word().isBlank() || c.word().contains(",")) continue;
-                VocabCardEntity card = upsertCard(c.word(), c.phonetic(), c.synonyms(), c.meaning(), c.example(), c.audioUrl(), createdAt);
+                VocabCardEntity card = putIndependentCard(batchId, importedAt, c, createdAt);
                 importedCards++;
 
                 VocabProgressEntity vp = vocabProgressRepository.findByStudentIdAndWordId(studentId, card.getId())
@@ -211,60 +415,42 @@ public class VocabularyService {
                 vp.setRepetitions(reps);
                 vp.setLastReviewed(createdAt);
                 vp.setNextReviewDate(nextReview);
+                persistence.flush();
+                recordCheckpoint(vp, null);
                 vocabProgressRepository.save(vp);
                 updatedProgress++;
             }
         }
-        return Map.of("importedCardsCount", importedCards, "updatedProgressCount", updatedProgress);
+        return Map.of("batchId", batchId, "importedCardsCount", importedCards, "updatedProgressCount", updatedProgress);
     }
 
     @Transactional
     public int recalculateForStudent(UUID studentId) {
-        StudentEntity student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên."));
+        lockCatalog();
+        StudentEntity student = lockStudent(studentId);
+        return rebuildProgress(student, null);
+    }
 
-        List<VocabProgressEntity> existing = vocabProgressRepository.findByStudentIdWithRefs(studentId);
-        vocabProgressRepository.deleteAll(existing);
-
-        List<SubmissionEntity> subs = submissionRepository.findByStudentIdWithRefs(studentId).stream()
-                .filter(s -> {
-                    String t = s.getAssignment().getType();
-                    return "vocabulary".equals(t) || "repetition".equals(t);
-                })
-                .sorted(Comparator.comparing(SubmissionEntity::getSubmittedAt))
-                .toList();
-
+    private int rebuildProgress(StudentEntity student, Set<UUID> onlyWords) {
+        UUID studentId = student.getId();
+        Map<UUID, VocabProgressEntity> existing = new HashMap<>();
+        vocabProgressRepository.findByStudentIdWithRefs(studentId)
+                .stream().filter(item -> onlyWords == null || onlyWords.contains(item.getWord().getId()))
+                .forEach(item -> existing.put(item.getWord().getId(), item));
         Map<UUID, VocabProgressEntity> map = new LinkedHashMap<>();
-        for (SubmissionEntity sub : subs) {
-            List<Map<String, Object>> answers = sub.getVocabAnswers();
-            if (answers == null) continue;
-            for (Map<String, Object> ans : answers) {
-                Object wObj = ans.get("word");
-                if (wObj == null) continue;
-                String word = String.valueOf(wObj).trim();
-                if (word.isEmpty() || word.contains(",")) continue;
-                Optional<VocabCardEntity> cardOpt = vocabCardRepository.findByWordIgnoreCase(word);
-                if (cardOpt.isEmpty()) continue;
-                VocabCardEntity card = cardOpt.get();
-                boolean correct = Boolean.TRUE.equals(ans.get("isCorrect"));
-
-                VocabProgressEntity vp = map.computeIfAbsent(card.getId(), k -> {
-                    VocabProgressEntity p = new VocabProgressEntity();
-                    p.setStudent(student);
-                    p.setWord(card);
-                    p.setStage((short) 0);
-                    p.setIntervalDays(0);
-                    p.setRepetitions(0);
-                    return p;
-                });
-
-                int nextStage = correct ? Math.min(5, vp.getStage() + 1) : 1;
-                int interval = STAGE_INTERVALS[nextStage - 1];
-                vp.setStage((short) nextStage);
-                vp.setIntervalDays(interval);
-                vp.setRepetitions(correct ? vp.getRepetitions() + 1 : 0);
-                vp.setLastReviewed(sub.getSubmittedAt());
-                vp.setNextReviewDate(sub.getSubmittedAt().plus(interval, ChronoUnit.DAYS));
+        for (ReviewEvent event : reviewHistory(studentId, null)) {
+            if (onlyWords != null && !onlyWords.contains(event.card().getId())) continue;
+            VocabProgressEntity item = map.computeIfAbsent(event.card().getId(),
+                    id -> resetProgress(student, event.card(), existing.remove(id)));
+            if (event.baseline() != null) {
+                Baseline baseline = event.baseline();
+                item.setStage((short) baseline.stage());
+                item.setIntervalDays(baseline.interval());
+                item.setRepetitions(baseline.repetitions());
+                item.setLastReviewed(baseline.reviewedAt());
+                item.setNextReviewDate(baseline.nextReviewDate());
+            } else {
+                applyRating(item, event.rating(), event.at());
             }
         }
 
@@ -275,22 +461,108 @@ public class VocabularyService {
                 Object wObj = m.get("word");
                 if (wObj == null) continue;
                 vocabCardRepository.findByWordIgnoreCase(String.valueOf(wObj).trim()).ifPresent(card -> {
-                    map.computeIfAbsent(card.getId(), k -> {
-                        VocabProgressEntity p = new VocabProgressEntity();
-                        p.setStudent(student);
-                        p.setWord(card);
-                        p.setStage((short) 0);
-                        p.setIntervalDays(0);
-                        p.setRepetitions(0);
-                        p.setNextReviewDate(Instant.now());
-                        return p;
-                    });
+                    if (onlyWords == null || onlyWords.contains(card.getId())) {
+                        map.computeIfAbsent(card.getId(), id -> resetProgress(student, card, existing.remove(id)));
+                    }
                 });
             }
         }
 
+        vocabProgressRepository.deleteAll(existing.values());
         vocabProgressRepository.saveAll(map.values());
         return map.size();
+    }
+
+    void recordSessionReviews(StudentEntity student, VocabularyReviewSession session) {
+        Map<UUID, Instant> latest = new HashMap<>();
+        reviewHistory(student.getId(), session.getId())
+                .forEach(event -> latest.put(event.card().getId(), event.at()));
+        Map<UUID, Baseline> baselines = new HashMap<>();
+        for (SessionAnswerResult answer : session.getAnswers()) {
+            vocabCardRepository.findById(answer.cardId()).ifPresent(card -> {
+                VocabProgressEntity item = vocabProgressRepository
+                        .findByStudentIdAndWordId(student.getId(), card.getId())
+                        .orElseGet(() -> resetProgress(student, card, null));
+                Instant reviewed = item.getLastReviewed();
+                if (reviewed != null && !reviewed.equals(latest.get(card.getId()))) {
+                    baselines.put(card.getId(), new Baseline(item.getStage(), item.getIntervalDays(),
+                            item.getRepetitions(), reviewed, item.getNextReviewDate()));
+                }
+                applyRating(item, sessionRating(answer.isCorrect(), answer.corrected()), session.getCompletedAt());
+                vocabProgressRepository.save(item);
+            });
+        }
+        session.setBaselines(baselines);
+    }
+
+    private record ReviewEvent(VocabCardEntity card, Instant at, UUID sourceId, String rating, Baseline baseline) {}
+
+    private List<ReviewEvent> reviewHistory(UUID studentId, UUID excludedSession) {
+        Map<String, VocabCardEntity> cardsByWord = new HashMap<>();
+        Map<UUID, VocabCardEntity> cardsById = new HashMap<>();
+        for (VocabCardEntity card : vocabCardRepository.findAllByOrderByCreatedAtAsc()) {
+            cardsByWord.put(card.getWord().trim().toLowerCase(Locale.ROOT), card);
+            cardsById.put(card.getId(), card);
+        }
+        List<ReviewEvent> events = new ArrayList<>();
+        for (SubmissionEntity submission : submissionRepository.findByStudentIdWithRefs(studentId)) {
+            if (!VocabularySessionService.isVocabulary(submission.getAssignment()) || submission.getVocabAnswers() == null) continue;
+            Map<String, Object> details = submission.getDetails() == null ? Map.of() : submission.getDetails();
+            Set<String> invalidated = new HashSet<>(extractStringList(details.get(INVALIDATED_WORDS)));
+            boolean verified = details.containsKey("ghostSessionId");
+            for (Map<String, Object> answer : submission.getVocabAnswers()) {
+                if (answer == null || !(answer.get("word") instanceof String word)) continue;
+                String normalized = word.trim().toLowerCase(Locale.ROOT);
+                if (invalidated.contains(normalized)) continue;
+                VocabCardEntity card = cardsByWord.get(normalized);
+                if (card == null) continue;
+                if (verified && answer.get("cardId") instanceof String id && !card.getId().toString().equals(id)) continue;
+                events.add(new ReviewEvent(card, submission.getSubmittedAt(), submission.getId(),
+                        sessionRating(Boolean.TRUE.equals(answer.get("isCorrect")),
+                                verified && Boolean.TRUE.equals(answer.get("corrected"))), null));
+            }
+        }
+        for (VocabularyReviewSession session : sessionRepository.findByStudentIdAndAssignmentIdIsNullAndCompletedAtIsNotNull(studentId)) {
+            if (session.getId().equals(excludedSession)) continue;
+            for (SessionAnswerResult answer : session.getAnswers()) {
+                VocabCardEntity card = cardsById.get(answer.cardId());
+                if (card == null) continue;
+                Baseline baseline = session.getBaselines() == null ? null : session.getBaselines().get(card.getId());
+                if (baseline != null) {
+                    events.add(new ReviewEvent(card, baseline.reviewedAt(), session.getId(), null, baseline));
+                }
+                events.add(new ReviewEvent(card, session.getCompletedAt(), session.getId(),
+                        sessionRating(answer.isCorrect(), answer.corrected()), null));
+            }
+        }
+        jdbc.query("SELECT * FROM vocab_review_events WHERE student_id = ?", rs -> {
+            VocabCardEntity card = cardsById.get(rs.getObject("word_id", UUID.class));
+            if (card == null) return;
+            Instant at = rs.getTimestamp("reviewed_at").toInstant();
+            String rating = rs.getString("rating");
+            Baseline baseline = rating != null ? null : new Baseline(rs.getInt("stage"), rs.getInt("interval_days"),
+                    rs.getInt("repetitions"), at, rs.getTimestamp("next_review_date").toInstant());
+            events.add(new ReviewEvent(card, at, rs.getObject("id", UUID.class), rating, baseline));
+        }, studentId);
+        events.sort(Comparator.comparing(ReviewEvent::at).thenComparing(ReviewEvent::sourceId));
+        return events;
+    }
+
+    private String sessionRating(boolean firstCorrect, boolean corrected) {
+        if (firstCorrect) return "good";
+        return corrected ? "hard" : "again";
+    }
+
+    private VocabProgressEntity resetProgress(StudentEntity student, VocabCardEntity card, VocabProgressEntity existing) {
+        VocabProgressEntity item = existing != null ? existing : new VocabProgressEntity();
+        item.setStudent(student);
+        item.setWord(card);
+        item.setStage((short) 0);
+        item.setIntervalDays(0);
+        item.setRepetitions(0);
+        item.setLastReviewed(null);
+        item.setNextReviewDate(Instant.now());
+        return item;
     }
 
     @SuppressWarnings("unchecked")

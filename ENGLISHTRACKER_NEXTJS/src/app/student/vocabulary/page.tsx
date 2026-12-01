@@ -24,8 +24,10 @@ import {
   safeLocalStorageGet,
   parseBoolean,
 } from '@/lib/local-store';
+import { VocabularyRacePreview } from '@/components/exercises/vocabulary-blocks/VocabularyRacePreview';
 import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
-import { finishVocabularySession, startVocabularySession, type VocabularyReviewSession, type VocabularyReviewMode, type VocabularySessionAnswer } from '@/lib/vocab-review';
+import { finishVocabularySession, getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewSession, type VocabularyReviewMode, type VocabularySessionAnswer } from '@/lib/vocab-review';
+import { BffRequestError } from '@/lib/api-client';
 import { audioManager } from '@/lib/audio';
 import { toLocalDateString, parseCustomDate } from '@/lib/utils';
 import { VocabCardItem, LIBRARY_STAGE_CONFIG } from '@/components/ui/VocabCardItem';
@@ -39,10 +41,13 @@ function StudentVocabularyPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const assignIdParam = searchParams?.get('assignId');
+  const raceRequested = searchParams?.get('race') === '1';
+  const requestedMode = searchParams?.get('mode') === 'test' ? 'test' : 'dictation';
+  const opponentId = searchParams?.get('opponentId') || undefined;
   const isSubmittingSrsRef = useRef(false);
 
   const [studentName, setStudentName] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'review' | 'library' | 'lessons'>('review');
+  const [activeTab, setActiveTab] = useState<'race' | 'review' | 'library' | 'lessons'>(raceRequested ? 'race' : 'review');
   const [cards, setCards] = useState<VocabCard[]>([]);
   const [progressList, setProgressList] = useState<VocabProgress[]>([]);
   const [lessons, setLessons] = useState<Assignment[]>([]);
@@ -52,8 +57,14 @@ function StudentVocabularyPageContent() {
   const [reviewStartError, setReviewStartError] = useState(false);
   const [reviewResult, setReviewResult] = useState<Awaited<ReturnType<typeof finishVocabularySession>> | null>(null);
   const [reviewSaving, setReviewSaving] = useState(false);
-  const [reviewSaveError, setReviewSaveError] = useState(false);
-  const reviewPayload = useRef<VocabularySessionAnswer[] | null>(null);
+  const [reviewSaveError, setReviewSaveError] = useState<'retry' | 'reload' | null>(null);
+  const reviewPayload = useRef<{ answers: VocabularySessionAnswer[]; milestonesMs?: number[] } | null>(null);
+  const [raceMode, setRaceMode] = useState<VocabularyReviewMode>(requestedMode);
+  const [racePreview, setRacePreview] = useState<RacePreview | null>(null);
+  const [racePreviewError, setRacePreviewError] = useState(false);
+  const [racePreviewRevision, setRacePreviewRevision] = useState(0);
+  const [replayDeckVersion, setReplayDeckVersion] = useState<string | null>(null);
+  const [rematching, setRematching] = useState(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [stageFilter, setStageFilter] = useState<number | 'all'>('all');
   const [speakingWord, setSpeakingWord] = useState<string | null>(null);
@@ -106,34 +117,83 @@ function StudentVocabularyPageContent() {
     if (assignIdParam) router.replace(`/student/assignments/${encodeURIComponent(assignIdParam)}`);
   }, [assignIdParam, router]);
 
-  const startReview = async () => {
+  useEffect(() => {
+    if (raceRequested) {
+      setActiveTab('race');
+      setRaceMode(requestedMode);
+      setRacePreview(null);
+    }
+  }, [opponentId, raceRequested, requestedMode]);
+
+  useEffect(() => {
+    if (activeTab !== 'race' || review?.id) return;
+    const request = new AbortController();
+    setRacePreviewError(false);
+    getVocabularyRacePreview(raceMode, opponentId, request.signal)
+      .then((preview) => {
+        if (!request.signal.aborted) setRacePreview(preview);
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setRacePreviewError(true);
+      });
+    return () => request.abort();
+  }, [activeTab, opponentId, raceMode, racePreviewRevision, review?.id]);
+
+  const startReview = async (race?: RacePreview) => {
     if (reviewStarting) return;
     setReviewStarting(true);
     setReviewStartError(false);
     try {
-      setReview(await startVocabularySession(reviewMode));
+      const mode = race?.mode ?? reviewMode;
+      setReview(await startVocabularySession(mode, undefined, undefined, race?.deckVersion
+        ? { ranked: true, opponentId, deckVersion: race.deckVersion }
+        : undefined));
       setReviewResult(null);
-      setReviewSaveError(false);
+      setReviewSaveError(null);
+      setReplayDeckVersion(null);
       reviewPayload.current = null;
     } catch {
       setReviewStartError(true);
+      if (race) setRacePreviewRevision((revision) => revision + 1);
     } finally {
       setReviewStarting(false);
     }
   };
 
-  const saveReview = async (answers?: VocabularySessionAnswer[]) => {
+  // Instant ranked rematch: switch the UI now, create the session in the background (same deck, same opponents).
+  const quickRematch = async (previous: VocabularyReviewSession) => {
+    if (!previous.deckVersion) { setReview(null); return; }
+    setRematching(true);
+    setReplayDeckVersion(previous.deckVersion);
+    setRacePreview(null);
+    setReview(null);
+    try {
+      const next = await startVocabularySession(previous.mode, undefined, undefined, { ranked: true, opponentId, deckVersion: previous.deckVersion });
+      if (!next.id || next.deckVersion !== previous.deckVersion) throw new Error('Deck changed');
+      setReview({ ...next, opponents: previous.opponents });
+      setReviewResult(null);
+      setReviewSaveError(null);
+      setReplayDeckVersion(null);
+      reviewPayload.current = null;
+    } catch {
+      setRacePreviewRevision((revision) => revision + 1);
+    } finally {
+      setRematching(false);
+    }
+  };
+
+  const saveReview = async (answers?: VocabularySessionAnswer[], milestonesMs?: number[]) => {
     if (!review?.id || isSubmittingSrsRef.current) return;
-    if (!reviewPayload.current) reviewPayload.current = answers ?? null;
+    if (!reviewPayload.current && answers) reviewPayload.current = { answers, milestonesMs };
     if (!reviewPayload.current) return;
     isSubmittingSrsRef.current = true;
     setReviewSaving(true);
-    setReviewSaveError(false);
+    setReviewSaveError(null);
     try {
-      setReviewResult(await finishVocabularySession(review.id, reviewPayload.current));
+      setReviewResult(await finishVocabularySession(review.id, reviewPayload.current.answers, reviewPayload.current.milestonesMs));
       void hydrateFromBackend(true).then(() => loadData());
-    } catch {
-      setReviewSaveError(true);
+    } catch (error) {
+      setReviewSaveError(error instanceof BffRequestError && [404, 409].includes(error.status) ? 'reload' : 'retry');
     } finally {
       setReviewSaving(false);
       isSubmittingSrsRef.current = false;
@@ -169,10 +229,10 @@ function StudentVocabularyPageContent() {
             type="button"
             className="tower-back inline-flex shrink-0 cursor-pointer"
             onClick={() => router.push('/')}
-            aria-label="Về bản đồ"
+            aria-label="Về sảnh"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Về bản đồ</span>
+            <span className="hidden sm:inline">Về sảnh</span>
           </button>
           <div className="min-w-0">
             <p className="tower-kicker mb-1">
@@ -193,8 +253,16 @@ function StudentVocabularyPageContent() {
       <Tabs
         ariaLabel="Chế độ xem từ vựng"
         value={activeTab}
-        onChange={(v) => setActiveTab(v as 'review' | 'library' | 'lessons')}
+        onChange={(v) => {
+          if (v !== activeTab) {
+            setReview(null);
+            setReviewStartError(false);
+            setReplayDeckVersion(null);
+          }
+          setActiveTab(v as typeof activeTab);
+        }}
         items={[
+          { id: 'race', label: 'Đua từ vựng', icon: <BookOpen className="h-4 w-4" /> },
           { id: 'review', label: 'Ôn hôm nay', icon: <Calendar className="h-4 w-4" /> },
           { id: 'library', label: 'Kho từ vựng', count: cards.length, icon: <Layers className="h-4 w-4" /> },
           { id: 'lessons', label: 'Thư mục bài', count: lessons.length, icon: <BookOpen className="h-4 w-4" /> },
@@ -203,16 +271,21 @@ function StudentVocabularyPageContent() {
       </fieldset>
 
       {!assignIdParam && (
-        <div hidden={activeTab !== 'review'} className="space-y-4">
+        <div hidden={activeTab !== 'review' && activeTab !== 'race'} className="space-y-4">
           {review?.id ? (
             <>
               <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3">
-                <span className="text-sm font-medium text-foreground">Phiên ôn tập ({review.cards.length} từ)</span>
+                <span className="text-sm font-medium text-foreground">{review.ranked ? racePreview?.title || 'Đua từ vựng' : 'Phiên ôn tập'} ({review.cards.length} từ)</span>
               </div>
               {reviewSaveError && (
                 <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 p-3 text-sm">
-                  <p>Chưa lưu được lượt ôn. Câu trả lời vẫn được giữ.</p>
-                  <Button variant="secondary" type="button" onClick={() => void saveReview()}>Gửi lại</Button>
+                  {reviewSaveError === 'reload' ? <>
+                    <p>Bộ từ đã thay đổi. Tải lại để mở phiên mới.</p>
+                    <Button variant="secondary" type="button" onClick={() => window.location.reload()}>Tải lại bộ từ</Button>
+                  </> : <>
+                    <p>{review.ranked ? 'Chưa lưu được lượt đua.' : 'Chưa lưu được lượt ôn.'} Câu trả lời vẫn được giữ.</p>
+                    <Button variant="secondary" type="button" onClick={() => void saveReview()}>Gửi lại</Button>
+                  </>}
                 </div>
               )}
               <VocabularyExercise
@@ -222,12 +295,18 @@ function StudentVocabularyPageContent() {
                 initialMode={review.mode}
                 hideTabs
                 isSubmitting={reviewSaving}
-                onSubmit={(_, __, ___, session) => void saveReview(session?.answers)}
+                onSubmit={(_, __, ___, session) => void saveReview(session?.answers, session?.milestonesMs)}
                 result={reviewResult?.answers}
                 score={reviewResult?.score}
                 durationMs={reviewResult?.durationMs}
+                onRetry={() => {
+                  if (review.ranked) {
+                    void quickRematch(review);
+                    return;
+                  }
+                  setReview(null);
+                }}
               />
-              {reviewResult && <Button type="button" variant="secondary" onClick={() => setReview(null)}>Chọn lượt ôn mới</Button>}
             </>
           ) : review ? (
             <EmptyState
@@ -240,6 +319,44 @@ function StudentVocabularyPageContent() {
                 </Button>
               }
             />
+          ) : rematching ? (
+            <div role="status" aria-live="polite" className="rounded-lg border border-border bg-rail p-4 text-sm text-secondary-foreground">
+              <p className="motion-safe:animate-pulse">Đang dựng lại đấu trường, đồng hồ chỉ chạy khi sẵn sàng…</p>
+            </div>
+          ) : activeTab === 'race' ? (
+            <div className="space-y-3">
+              <fieldset disabled={reviewStarting} className="flex flex-wrap gap-x-5 gap-y-2">
+                <legend className="text-sm font-semibold text-foreground">Chế độ đua</legend>
+                {(['dictation', 'test'] as const).map((mode) => (
+                  <label key={mode} className="flex min-h-11 items-center gap-2 text-sm">
+                    <input type="radio" name="race-mode" checked={raceMode === mode} onChange={() => {
+                      setRacePreview(null);
+                      setReviewStartError(false);
+                      setReplayDeckVersion(null);
+                      setRaceMode(mode);
+                    }} />
+                    {mode === 'dictation' ? 'Nghe–gõ' : 'Trắc nghiệm'}
+                  </label>
+                ))}
+              </fieldset>
+              {replayDeckVersion && racePreview?.deckVersion && replayDeckVersion !== racePreview.deckVersion && (
+                <p role="status" className="text-sm text-secondary-foreground">Bộ đua đã có phiên bản mới. Xem bộ từ và đối thủ của lượt tiếp theo bên dưới.</p>
+              )}
+              {racePreview?.deckVersion ? (
+                <VocabularyRacePreview preview={racePreview} starting={reviewStarting}
+                  error={reviewStartError ? 'Chưa bắt đầu được cuộc đua. Hãy thử lại.' : undefined}
+                  onStart={() => void startReview(racePreview)} />
+              ) : racePreviewError ? (
+                <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+                  Chưa tải được bộ đua.
+                  <Button type="button" variant="secondary" onClick={() => setRacePreviewRevision((revision) => revision + 1)}>Tải lại</Button>
+                </div>
+              ) : (
+                <p role="status" className="text-sm text-secondary-foreground">
+                  {racePreview ? 'Chưa có bộ từ được công bố để đua.' : 'Đang tải bộ đua…'}
+                </p>
+              )}
+            </div>
           ) : (
             <Card className="space-y-4">
               <fieldset disabled={reviewStarting} className="flex flex-wrap gap-x-6 gap-y-2">

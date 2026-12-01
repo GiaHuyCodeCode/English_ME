@@ -77,6 +77,7 @@ public class AssignmentService {
 
     @Transactional
     public CreateAssignmentResponse create(AssignmentUpsertRequest req) {
+        vocabularyService.lockCatalog();
         validatePayload(req);
         AssignmentEntity entity = new AssignmentEntity();
         if (req.id() != null && !req.id().isBlank()) {
@@ -84,11 +85,18 @@ public class AssignmentService {
         } else {
             entity.setId(UUID.randomUUID().toString());
         }
+        if (entity.getId().startsWith("daily-review-") || assignmentRepository.existsById(entity.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "ASSIGNMENT_ID_IN_USE", "Assignment ID is reserved or already in use.");
+        }
         applyRequestFields(entity, req, true);
         entity = assignmentRepository.save(entity);
 
-        if ("vocabulary".equals(entity.getType()) && entity.getVocabCards() != null) {
-            vocabularyService.upsertCardsFromMaps(entity.getVocabCards(), entity.getCreatedAt());
+        if (isVocabularySource(entity)) {
+            Map<UUID, Set<UUID>> affected = new HashMap<>();
+            vocabularyService.replaceAssignmentSources(entity.getId(), List.of(), entity.getVocabCards(),
+                    entity.getCreatedAt(), affected, new HashMap<>());
+            refreshPublishedSr(reviewIds(entity), affected);
+            vocabularyService.rebuildAffected(affected);
         }
 
         AssignmentDto generatedRewrite = null;
@@ -139,6 +147,7 @@ public class AssignmentService {
 
     @Transactional
     public AssignmentDto update(String id, AssignmentUpsertRequest req) {
+        vocabularyService.lockCatalog();
         AssignmentEntity existing = assignmentRepository.findById(id.trim())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
 
@@ -166,33 +175,130 @@ public class AssignmentService {
         );
 
         validatePayload(merged);
+        if (isGeneratedReview(existing) && (req.vocabCards() != null || req.type() != null || req.createdAt() != null)) {
+            throw new ApiException(HttpStatus.CONFLICT, "GENERATED_REVIEW", "Publish the review schedule to change a generated review deck.");
+        }
+        boolean wasVocab = VocabularySessionService.isVocabulary(existing);
+        List<Map<String, Object>> previousDeck = existing.getVocabCards();
+        List<Map<String, Object>> previous = isVocabularySource(existing) ? previousDeck : List.of();
+        Set<String> reviewIds = reviewIds(existing);
         applyRequestFields(existing, merged, false);
         existing = assignmentRepository.save(existing);
 
-        if ("vocabulary".equals(existing.getType()) && existing.getVocabCards() != null) {
-            vocabularyService.upsertCardsFromMaps(existing.getVocabCards(), existing.getCreatedAt());
+        Map<UUID, Set<UUID>> affected = new HashMap<>();
+        boolean isVocab = VocabularySessionService.isVocabulary(existing);
+        if (wasVocab && (!isVocab || !Objects.equals(previousDeck, existing.getVocabCards()))) {
+            vocabularyService.invalidateAssignment(existing.getId(), false, previousDeck,
+                    isVocab ? existing.getVocabCards() : List.of(), affected);
         }
+        if (isVocabularySource(existing) || !previous.isEmpty()) {
+            vocabularyService.replaceAssignmentSources(existing.getId(), previous,
+                    isVocabularySource(existing) ? existing.getVocabCards() : List.of(),
+                    existing.getCreatedAt(), affected, new HashMap<>());
+            reviewIds.addAll(reviewIds(existing));
+            refreshPublishedSr(reviewIds, affected);
+        }
+        vocabularyService.rebuildAffected(affected);
         return toDto(existing);
     }
 
     @Transactional
-    public void delete(String id) {
+    public Map<String, Integer> delete(String id) {
+        vocabularyService.lockCatalog();
         String cleanId = id.trim();
         AssignmentEntity existing = assignmentRepository.findById(cleanId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập để xóa."));
 
-        // If deleting a published SR assignment, also delete any legacy shadowing_<id> submissions if present
+        Map<String, Integer> counts = new HashMap<>(Map.of("deletedCards", 0, "retainedCards", 0, "changedReviews", 0));
+        Map<UUID, Set<UUID>> affected = new HashMap<>();
+        Set<String> reviewIds = reviewIds(existing);
+        if (VocabularySessionService.isVocabulary(existing)) {
+            vocabularyService.invalidateAssignment(cleanId, true, existing.getVocabCards(), List.of(), affected);
+        }
+        if (isVocabularySource(existing)) {
+            vocabularyService.replaceAssignmentSources(cleanId, existing.getVocabCards(), List.of(),
+                    existing.getCreatedAt(), affected, counts);
+        }
         submissionRepository.deleteByAssignmentId("shadowing_" + cleanId);
         assignmentRepository.delete(existing);
+        assignmentRepository.flush();
+        counts.put("changedReviews", refreshPublishedSr(reviewIds, affected));
+        vocabularyService.rebuildAffected(affected);
+        return counts;
+    }
+
+    static boolean isVocabularySource(AssignmentEntity assignment) {
+        return VocabularySessionService.isVocabulary(assignment) && !assignment.getId().startsWith("daily-review-");
+    }
+
+    private boolean isGeneratedReview(AssignmentEntity assignment) {
+        return "repetition".equals(assignment.getType()) && assignment.getId().matches("daily-review-\\d{4}-\\d{2}-\\d{2}");
+    }
+
+    private Set<String> reviewIds(AssignmentEntity source) {
+        Set<String> ids = new HashSet<>();
+        if (isVocabularySource(source) && "vocabulary".equals(source.getType())) {
+            LocalDate date = DateTimeUtils.toLocalDateVn(source.getCreatedAt());
+            for (int days : SR_MILESTONE_DAYS) ids.add("daily-review-" + date.plusDays(days));
+        }
+        return ids;
+    }
+
+    int refreshPublishedSr(Set<String> ids, Map<UUID, Set<UUID>> affected) {
+        if (ids.isEmpty()) return 0;
+        assignmentRepository.flush();
+        int changed = 0;
+        for (SrPreviewItem item : previewSr().items()) {
+            if (!ids.contains(item.id()) || !Set.of("UPDATE", "DELETE").contains(item.action())) continue;
+            AssignmentEntity existing = assignmentRepository.findById(item.id()).orElseThrow();
+            if (isGeneratedReview(existing)) {
+                applyGeneratedReview(existing, item, affected);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    private void applyGeneratedReview(AssignmentEntity existing, SrPreviewItem item, Map<UUID, Set<UUID>> affected) {
+        if ("DELETE".equals(item.action())) {
+            boolean hasHistory = submissionRepository.findByAssignmentIdWithRefs(existing.getId()).stream()
+                    .anyMatch(sub -> !sub.isTeacherSynced());
+            vocabularyService.invalidateAssignment(existing.getId(), !hasHistory, existing.getVocabCards(), List.of(), affected);
+            if (hasHistory) {
+                existing.setVocabCards(List.of());
+                existing.setHidden(true);
+                existing.setScheduled(false);
+                assignmentRepository.save(existing);
+            } else {
+                assignmentRepository.delete(existing);
+            }
+            return;
+        }
+        if (existing.getId() != null && !Objects.equals(existing.getVocabCards(), item.vocabCards())) {
+            vocabularyService.invalidateAssignment(existing.getId(), false, existing.getVocabCards(), item.vocabCards(), affected);
+        }
+        existing.setId(item.id());
+        existing.setTitle(item.title());
+        existing.setType("repetition");
+        existing.setSkill("Repetition");
+        existing.setVocabCards(item.vocabCards());
+        existing.setPassage(item.sourcesSummary());
+        existing.setSrReviewDate(item.targetDate());
+        existing.setCreatedAt(DateTimeUtils.atVn0500(item.targetDate()));
+        boolean future = item.targetDate().isAfter(DateTimeUtils.todayVn());
+        existing.setHidden(future);
+        existing.setScheduled(future);
+        assignmentRepository.save(existing);
     }
 
     @Transactional
     public void autoUnhideScheduledAssignments() {
+        vocabularyService.lockCatalog();
         LocalDate today = DateTimeUtils.todayVn();
         List<AssignmentEntity> all = assignmentRepository.findAll();
         List<AssignmentEntity> toUpdate = new ArrayList<>();
         for (AssignmentEntity a : all) {
-            if (!a.isHidden()) continue;
+            if (!a.isHidden() || (isGeneratedReview(a) && a.getVocabCards().isEmpty())) continue;
             boolean isSr = "repetition".equals(a.getType()) || a.getId().startsWith("daily-review-");
             if (!a.isScheduled() && !isSr) continue;
 
@@ -217,7 +323,7 @@ public class AssignmentService {
         Map<LocalDate, List<AssignmentEntity>> sourceByTargetDate = new TreeMap<>();
 
         for (AssignmentEntity a : vocabAssigns) {
-            if (a.isHidden() || a.getVocabCards() == null || a.getVocabCards().isEmpty()) continue;
+            if (!isVocabularySource(a) || a.isHidden() || a.getVocabCards() == null || a.getVocabCards().isEmpty()) continue;
             LocalDate baseDate = DateTimeUtils.toLocalDateVn(a.getCreatedAt());
             for (int i = 0; i < SR_MILESTONE_DAYS.length; i++) {
                 LocalDate targetDate = baseDate.plusDays(SR_MILESTONE_DAYS[i]);
@@ -229,6 +335,8 @@ public class AssignmentService {
         int newCount = 0;
         int updateCount = 0;
         int unchangedCount = 0;
+        int deleteCount = 0;
+        Set<String> desiredIds = new HashSet<>();
 
         for (Map.Entry<LocalDate, List<AssignmentEntity>> entry : sourceByTargetDate.entrySet()) {
             LocalDate targetDate = entry.getKey();
@@ -243,17 +351,13 @@ public class AssignmentService {
                 int stage = stageForDiff((int) diff);
                 maxStage = Math.max(maxStage, stage);
                 titleParts.add(src.getTitle() + "(S" + stage + ")");
-                for (Map<String, Object> c : src.getVocabCards()) {
-                    Object w = c.get("word");
-                    if (w == null) continue;
-                    String key = String.valueOf(w).trim().toLowerCase();
-                    if (seenWords.add(key)) {
-                        mergedCards.add(c);
-                    }
-                }
+                vocabularyService.cardsByWord(src.getVocabCards()).forEach((word, card) -> {
+                    if (seenWords.add(word)) mergedCards.add(card);
+                });
             }
 
             if (mergedCards.isEmpty()) continue;
+            desiredIds.add(srId);
             String title = "SR-" + targetDate.format(DDMM) + "_" + String.join(" + ", titleParts);
             Optional<AssignmentEntity> existingOpt = assignmentRepository.findById(srId);
             String action;
@@ -262,7 +366,7 @@ public class AssignmentService {
                 newCount++;
             } else {
                 AssignmentEntity existing = existingOpt.get();
-                if (existing.getVocabCards().size() != mergedCards.size() || !existing.getTitle().equals(title)) {
+                if (!Objects.equals(existing.getVocabCards(), mergedCards) || !existing.getTitle().equals(title)) {
                     action = "UPDATE";
                     updateCount++;
                 } else {
@@ -283,7 +387,13 @@ public class AssignmentService {
             ));
         }
 
-        return new SrPreviewResponse(items, newCount, updateCount, 0, unchangedCount);
+        for (AssignmentEntity existing : assignmentRepository.findByTypeOrderByCreatedAtDesc("repetition")) {
+            if (!isGeneratedReview(existing) || existing.getVocabCards().isEmpty() || desiredIds.contains(existing.getId())) continue;
+            items.add(new SrPreviewItem(existing.getId(), existing.getTitle(), existing.getSrReviewDate() != null ? existing.getSrReviewDate() : DateTimeUtils.toLocalDateVn(existing.getCreatedAt()),
+                    1, "DELETE", 0, List.of(), ""));
+            deleteCount++;
+        }
+        return new SrPreviewResponse(items, newCount, updateCount, deleteCount, unchangedCount);
     }
 
     @Transactional
@@ -291,38 +401,43 @@ public class AssignmentService {
         if (selectedIds == null || selectedIds.isEmpty()) {
             return new SrPublishResponse(0, List.of());
         }
+        vocabularyService.lockCatalog();
         SrPreviewResponse preview = previewSr();
         Set<String> selected = new HashSet<>(selectedIds);
         List<AssignmentDto> published = new ArrayList<>();
-        LocalDate today = DateTimeUtils.todayVn();
-
+        Map<UUID, Set<UUID>> affected = new HashMap<>();
+        int changed = 0;
         for (SrPreviewItem item : preview.items()) {
-            if (!selected.contains(item.id())) continue;
+            if (!selected.contains(item.id()) || "UNCHANGED".equals(item.action())) continue;
             AssignmentEntity entity = assignmentRepository.findById(item.id()).orElseGet(AssignmentEntity::new);
-            entity.setId(item.id());
-            entity.setTitle(item.title());
-            entity.setType("repetition");
-            entity.setSkill("Repetition");
-            entity.setVocabCards(item.vocabCards());
-            entity.setPassage(item.sourcesSummary());
-            entity.setSrReviewDate(item.targetDate());
-            entity.setCreatedAt(DateTimeUtils.atVn0500(item.targetDate()));
-            boolean isFuture = item.targetDate().isAfter(today);
-            entity.setHidden(isFuture);
-            entity.setScheduled(isFuture);
-            entity = assignmentRepository.save(entity);
-            published.add(toDto(entity));
+            if (entity.getId() != null && !isGeneratedReview(entity)) {
+                throw new ApiException(HttpStatus.CONFLICT, "ASSIGNMENT_ID_IN_USE", "A review assignment ID is already in use.");
+            }
+            applyGeneratedReview(entity, item, affected);
+            if (!"DELETE".equals(item.action())) published.add(toDto(entity));
+            changed++;
         }
-        return new SrPublishResponse(published.size(), published);
+        vocabularyService.rebuildAffected(affected);
+        return new SrPublishResponse(changed, published);
     }
 
     @Transactional
     public SyncPhaseResponse syncPhase(String assignmentId, SyncPhaseRequest req) {
+        vocabularyService.lockCatalog();
         AssignmentEntity assignment = assignmentRepository.findById(assignmentId.trim())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
         List<Map<String, Object>> cards = assignment.getVocabCards();
         if (cards == null || cards.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Bài tập không có thẻ từ vựng để đồng bộ Phase.");
+        }
+        if (isGeneratedReview(assignment) && previewSr().items().stream().noneMatch(item ->
+                item.id().equals(assignment.getId()) && Objects.equals(item.vocabCards(), cards))) {
+            throw new ApiException(HttpStatus.CONFLICT, "REVIEW_OUTDATED", "Publish the current review schedule before syncing phase.");
+        }
+        if (isVocabularySource(assignment)) {
+            vocabularyService.replaceAssignmentSources(assignment.getId(), List.of(), cards,
+                    assignment.getCreatedAt(), new HashMap<>(), new HashMap<>());
+            vocabCardRepository.flush();
         }
 
         int stage;
@@ -348,7 +463,6 @@ public class AssignmentService {
             targets = studentRepository.findAllByOrderByCreatedAtAsc();
         }
 
-        vocabularyService.upsertCardsFromMaps(cards, assignment.getCreatedAt());
         int updatedProgress = 0;
 
         for (StudentEntity st : targets) {
@@ -371,6 +485,7 @@ public class AssignmentService {
                 vp.setRepetitions(stage > 1 ? stage : 0);
                 vp.setLastReviewed(now);
                 vp.setNextReviewDate(nextReview);
+                vocabularyService.recordCheckpoint(vp, assignment.getId());
                 vocabProgressRepository.save(vp);
                 updatedProgress++;
             }

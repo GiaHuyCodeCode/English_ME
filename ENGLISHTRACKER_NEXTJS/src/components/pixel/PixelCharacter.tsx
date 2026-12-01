@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { drawChibiSprite, SpriteDirection } from '@/lib/pixel-sprites';
+import {
+  drawChibiSprite,
+  drawHeroCombatSprite,
+  HeroCombatForm,
+  HeroCombatPose,
+  SpriteDirection,
+} from '@/lib/pixel-sprites';
 import { cn } from '@/lib/utils';
 
 interface PixelCharacterProps {
@@ -55,6 +61,59 @@ export function PixelCharacter({
         imageRendering: 'pixelated',
       }}
       className={cn('block shrink-0 select-none', className)}
+    />
+  );
+}
+
+export interface HeroCombatCharacterProps {
+  studentName?: string | null;
+  form: HeroCombatForm;
+  pose: HeroCombatPose;
+  frame?: number;
+  typing?: boolean;
+  scale?: number;
+  className?: string;
+  label?: string;
+}
+
+export function HeroCombatCharacter({
+  studentName,
+  form,
+  pose,
+  frame = 0,
+  typing = false,
+  scale,
+  className,
+  label,
+}: HeroCombatCharacterProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    drawHeroCombatSprite(ctx, {
+      studentName,
+      form,
+      pose,
+      frame,
+      typing,
+    });
+  }, [studentName, form, pose, frame, typing]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={64}
+      height={48}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      style={{
+        imageRendering: 'pixelated',
+        ...(scale !== undefined ? { width: `${64 * scale}px`, height: `${48 * scale}px` } : {}),
+      }}
+      className={cn('block shrink-0 select-none', scale === undefined && 'w-32 h-24', className)}
     />
   );
 }

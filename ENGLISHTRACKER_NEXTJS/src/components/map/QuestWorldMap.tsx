@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowLeft,
   BookOpen,
   CalendarCheck,
   Compass,
@@ -284,6 +285,9 @@ export function QuestWorldMap() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <Link href="/" className="tower-back">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Về sảnh
+            </Link>
             <div
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] bg-[#1e2236] border border-[#3a415e] text-[#f1c583] font-mono font-bold text-xs tabular-nums"
               title="Tổng số sao đạt được"

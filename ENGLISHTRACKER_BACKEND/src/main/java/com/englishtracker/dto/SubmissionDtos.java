@@ -1,6 +1,7 @@
 package com.englishtracker.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.englishtracker.dto.TrackingAndVocabDtos.SessionAnswer;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,10 @@ public class SubmissionDtos {
             List<Map<String, Object>> dictationResults,
             List<Map<String, Object>> shadowingResults,
             String feedback,
-            Map<String, Object> details
+            Map<String, Object> details,
+            UUID ghostSessionId,
+            List<SessionAnswer> sessionAnswers,
+            List<Integer> sessionMilestonesMs
     ) {}
 
     public record UpdateSubmissionRequest(Integer score, String submittedAt) {}

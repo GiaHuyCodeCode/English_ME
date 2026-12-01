@@ -43,6 +43,44 @@ public class TrackingAndVocabDtos {
 
     public record VocabSyncRequest(List<VocabCardDto> cards) {}
 
+    public record StartVocabularySessionRequest(String mode, String assignmentId, boolean ranked, UUID opponentId,
+                                                String deckVersion) {}
+
+    public record VocabularyOpponent(UUID studentId, String name, String avatar, Integer score, Integer correctWords,
+                                     int durationMs, String kind, List<Integer> milestonesMs, boolean estimated) {}
+
+    public record VocabularySessionStart(UUID id, String mode, List<VocabCardDto> cards,
+                                         List<VocabularyOpponent> opponents, String deckVersion, boolean ranked) {}
+
+    public record VocabularyRacePreview(String mode, String deckVersion, String title, int wordCount,
+                                        List<VocabularyOpponent> opponents) {}
+
+    public record PublishVocabularyRaceDeckRequest(String assignmentId) {}
+
+    public record SetVocabularyAssignmentRaceRequest(String assignmentId, boolean enabled) {}
+
+    public record VocabularyRaceSettings(String publishedAssignmentId, List<String> enabledAssignmentIds) {}
+
+    public record VocabularyLeaderboardEntry(UUID studentId, String name, String avatar, int score, int rank) {}
+
+    public record VocabularyLeaderboardChallenge(UUID studentId, String name, int pointsNeeded, String deckVersion,
+                                                 String title, String mode) {}
+
+    public record VocabularyLeaderboard(LocalDate weekStart, List<VocabularyLeaderboardEntry> entries,
+                                       VocabularyLeaderboardChallenge challenge) {}
+
+    public record SessionAnswer(UUID cardId, List<String> attempts) {}
+
+    public record FinishVocabularySessionRequest(List<SessionAnswer> answers, List<Integer> milestonesMs) {
+        public FinishVocabularySessionRequest(List<SessionAnswer> answers) { this(answers, null); }
+    }
+
+    public record SessionAnswerResult(UUID cardId, String word, String studentAnswer, boolean isCorrect,
+                                        boolean corrected, int attempts, String correctAnswer) {}
+
+    public record VocabularySessionResult(UUID id, String mode, int score, int durationMs,
+                                          List<SessionAnswerResult> answers, List<Integer> milestonesMs) {}
+
     public record VocabProgressDto(
             UUID id,
             UUID studentId,

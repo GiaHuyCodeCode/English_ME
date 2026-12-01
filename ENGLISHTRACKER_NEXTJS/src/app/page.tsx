@@ -1,7 +1,5 @@
-'use client';
-
-import { QuestWorldMap } from '@/components/map/QuestWorldMap';
+import { QuestLobby } from '@/components/map/QuestLobby';
 
 export default function HomePage() {
-  return <QuestWorldMap />;
+  return <QuestLobby />;
 }

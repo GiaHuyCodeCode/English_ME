@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, useId } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   VocabCard,
@@ -31,7 +31,19 @@ import { DictationBlock } from './vocabulary-blocks/DictationBlock';
 import { TestBlock } from './vocabulary-blocks/TestBlock';
 import { MatchGameBlock } from './vocabulary-blocks/MatchGameBlock';
 import { ShadowingBlock } from './vocabulary-blocks/ShadowingBlock';
+import { VocabularyRacePreview } from './vocabulary-blocks/VocabularyRacePreview';
 import { GhostRaceResults, GhostRunnerTrack } from './vocabulary-blocks/GhostRunnerTrack';
+import { BOSS_STAGES } from './vocabulary-blocks/boss-stages';
+import { formatRaceDuration } from './vocabulary-blocks/race-progress';
+import VocabularyScene from './vocabulary-blocks/VocabularyScene';
+import {
+  createBattleClock,
+  getEffectiveElapsedMs,
+  pauseBattleClock,
+  resumeBattleClock,
+  STAGE_CLEAR_PAUSE_MS,
+  type BattlePauseState,
+} from './vocabulary-blocks/combat-engine';
 import { VocabLeaderboardModal } from './vocabulary-blocks/VocabLeaderboardModal';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { audioManager } from '@/lib/audio';
@@ -42,11 +54,12 @@ import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
-import { startVocabularySession, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
+import { getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
 
 export interface VocabularySubmissionSession {
   id: string;
   answers: VocabularySessionAnswer[];
+  milestonesMs?: number[];
 }
 
 interface Props {
@@ -60,6 +73,7 @@ interface Props {
   assignmentId?: string;
   reviewSession?: VocabularyReviewSession;
   enableAssignedSession?: boolean;
+  enableAssignedRace?: boolean;
   isSubmitting?: boolean;
   result?: VocabAnswerResult[];
   score?: number;
@@ -79,6 +93,20 @@ export type ActiveMode = 'flashcard' | 'synonym' | 'dictation' | 'test' | 'game_
 
 const normalizeWord = (word: string) => word.trim().toLowerCase();
 
+interface RematchCarry {
+  assignmentId?: string;
+  deckVersion: string;
+  mode: ActiveMode;
+  opponents: VocabularyReviewSession['opponents'];
+  run?: { milestonesMs: number[]; durationMs: number; correctWords: number };
+  pending: boolean;
+  at: number;
+}
+// In-memory only: survives the parent remounting this component on retry, never persisted.
+let rematchCarry: RematchCarry | null = null;
+const REMATCH_PENDING_MS = 15_000;
+const REMATCH_RUN_MS = 30 * 60_000;
+
 const MODE_OPTIONS: { value: ActiveMode; label: string; room: string; icon: React.ReactNode }[] = [
   { value: 'flashcard', label: 'Flashcard', room: 'Kệ thẻ từ', icon: <Layers className="h-4 w-4" /> },
   { value: 'synonym', label: 'Đồng nghĩa', room: 'Tra cứu đồng nghĩa', icon: <BookOpen className="h-4 w-4" /> },
@@ -94,6 +122,7 @@ export function VocabularyExercise({
   assignmentId,
   reviewSession,
   enableAssignedSession = false,
+  enableAssignedRace = false,
   isSubmitting,
   result,
   score,
@@ -110,8 +139,14 @@ export function VocabularyExercise({
 }: Props) {
   const router = useRouter();
   const exercisePanelId = useId();
+  const [carried] = useState(() => {
+    const carry = rematchCarry;
+    if (!carry || carry.assignmentId !== assignmentId || Date.now() - carry.at > REMATCH_RUN_MS) return null;
+    return { ...carry, pending: carry.pending && Date.now() - carry.at < REMATCH_PENDING_MS };
+  });
+  const [rematchPending, setRematchPending] = useState(Boolean(carried?.pending && assignmentId && enableAssignedSession));
   const [activeMode, setActiveMode] = useState<ActiveMode>(
-    isRequirementWorkflow || isRepetitionWorkflow ? 'dictation' : initialMode
+    rematchPending && carried ? carried.mode : isRequirementWorkflow || isRepetitionWorkflow ? 'dictation' : initialMode
   );
 
   const [dictationScore, setDictationScore] = useState<number | null>(null);
@@ -138,9 +173,49 @@ export function VocabularyExercise({
   const [gamificationStats, setGamificationStats] = useState<VocabGamificationStats | null>(null);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
   const [elapsedTimeMs, setElapsedTimeMs] = useState(0);
+  const [isStageClearPaused, setIsStageClearPaused] = useState(false);
+  const battleClockRef = useRef<BattlePauseState>(createBattleClock(typeof performance !== 'undefined' ? performance.now() : 0));
+  const stageClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const battleContainerRef = useRef<HTMLDivElement>(null);
   const [assignedSession, setAssignedSession] = useState<VocabularyReviewSession | null>(null);
   const assignedSessionLocked = useRef(false);
   const session = reviewSession ?? assignedSession;
+  const [racePreview, setRacePreview] = useState<RacePreview | null>(null);
+  const [previewRevision, setPreviewRevision] = useState(0);
+  const [raceLoading, setRaceLoading] = useState(false);
+  const [raceError, setRaceError] = useState('');
+  const [skipAssignedRace, setSkipAssignedRace] = useState(false);
+  const [reviewWrong, setReviewWrong] = useState(false);
+  const raceStart = useRef<number | null>(null);
+  const milestones = useRef<number[]>([]);
+  const isBattleMode = activeMode === 'dictation' || activeMode === 'test';
+  const waitForAssignedRace = Boolean(enableAssignedRace && enableAssignedSession && assignmentId && !session && !skipAssignedRace && !rematchPending && isBattleMode);
+  const ordered = Boolean(session?.deckVersion);
+  const exerciseCards = useMemo(() => ordered && assignedSession
+    ? assignedSession.cards.map((card) => vocabCards.find((item) => normalizeWord(item.word) === normalizeWord(card.word)) ?? card)
+    : vocabCards, [ordered, assignedSession, vocabCards]);
+
+  const pauseBattleFor = useCallback((durationMs: number = STAGE_CLEAR_PAUSE_MS) => {
+    const now = performance.now();
+    battleClockRef.current = pauseBattleClock(battleClockRef.current, now);
+    setIsStageClearPaused(true);
+    if (stageClearTimerRef.current) clearTimeout(stageClearTimerRef.current);
+    stageClearTimerRef.current = setTimeout(() => {
+      stageClearTimerRef.current = null;
+      battleClockRef.current = resumeBattleClock(battleClockRef.current, performance.now());
+      setIsStageClearPaused(false);
+    }, durationMs);
+  }, []);
+
+  useEffect(() => () => {
+    if (stageClearTimerRef.current) clearTimeout(stageClearTimerRef.current);
+  }, []);
+
+  const finishWord = useCallback(() => {
+    if (!session?.id || raceStart.current === null || milestones.current.length >= session.cards.length) return;
+    const effectiveMs = Math.round(getEffectiveElapsedMs(battleClockRef.current, performance.now()));
+    milestones.current.push(Math.max(1, effectiveMs, (milestones.current.at(-1) ?? 0) + 1));
+  }, [session]);
   const useCardIds = Boolean(reviewSession) || enableAssignedSession;
   const cardAnswerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
   const freezeAssignedSession = () => { assignedSessionLocked.current = true; };
@@ -160,23 +235,124 @@ export function VocabularyExercise({
   useEffect(() => {
     if (isSubmitted || !enableAssignedSession || !assignmentId || (activeMode !== 'dictation' && activeMode !== 'test')) return;
     const request = new AbortController();
-    void startVocabularySession(activeMode, assignmentId, request.signal).then((next) => {
+    if (waitForAssignedRace) {
+      setRaceError('');
+      void getVocabularyRacePreview(activeMode, undefined, request.signal, assignmentId).then((preview) => {
+        if (request.signal.aborted) return;
+        setRacePreview(preview);
+        if (!preview.deckVersion) setSkipAssignedRace(true);
+      }).catch(() => {
+        if (!request.signal.aborted) setRaceError('Chưa tải được thông tin cuộc đua.');
+      });
+      return () => request.abort();
+    }
+    if (assignedSession) return;
+    // Instant rematch: the UI is already on Boss 1; the race clock starts when this session arrives.
+    const rematch = rematchPending && carried ? carried : null;
+    void startVocabularySession(activeMode, assignmentId, request.signal, rematch ? { deckVersion: rematch.deckVersion } : undefined).then((next) => {
       if (request.signal.aborted || assignedSessionLocked.current || !next.id) return;
       const localWords = new Set(vocabCards.map((card) => normalizeWord(card.word)));
       if (localWords.size === vocabCards.length && localWords.size === next.cards.length && next.cards.every((card) => localWords.has(normalizeWord(card.word)))) {
-        setAssignedSession(next);
+        setAssignedSession(rematch && next.deckVersion === rematch.deckVersion ? { ...next, opponents: rematch.opponents } : next);
       }
-    }).catch(() => {});
+      setRematchPending(false);
+    }).catch(() => { if (!request.signal.aborted) setRematchPending(false); });
     return () => request.abort();
-  }, [activeMode, assignmentId, enableAssignedSession, isSubmitted, vocabCards]);
+  }, [activeMode, assignmentId, assignedSession, carried, enableAssignedSession, isSubmitted, previewRevision, rematchPending, vocabCards, waitForAssignedRace]);
 
   useEffect(() => {
-    if (isSubmitted || !session?.opponents.length) return;
-    const startedAt = Date.now();
+    if (rematchCarry?.pending) rematchCarry = { ...rematchCarry, pending: false };
+  }, []);
+
+  const startAssignedRace = async () => {
+    if (!racePreview?.deckVersion || !assignmentId || raceLoading) return;
+    setRaceError('');
+    setRaceLoading(true);
+    try {
+      const next = await startVocabularySession(racePreview.mode, assignmentId, undefined, { deckVersion: racePreview.deckVersion });
+      if (!next.id || next.cards.length !== vocabCards.length || !next.cards.every((card) => vocabCards.some((item) => normalizeWord(item.word) === normalizeWord(card.word)))) {
+        throw new Error('Invalid assignment snapshot');
+      }
+      setAssignedSession(next);
+    } catch {
+      setRaceError('Chưa bắt đầu được cuộc đua. Thử lại hoặc chọn tiếp tục làm bài.');
+      try {
+        const updated = await getVocabularyRacePreview(racePreview.mode, undefined, undefined, assignmentId);
+        setRacePreview(updated);
+        if (!updated.deckVersion) setSkipAssignedRace(true);
+      } catch {}
+    } finally {
+      setRaceLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!session?.id) return;
+    if (stageClearTimerRef.current) {
+      clearTimeout(stageClearTimerRef.current);
+      stageClearTimerRef.current = null;
+    }
+    const startedAt = performance.now();
+    raceStart.current = startedAt;
+    battleClockRef.current = createBattleClock(startedAt);
+    setIsStageClearPaused(false);
+    milestones.current = [];
     setElapsedTimeMs(0);
-    const timer = setInterval(() => setElapsedTimeMs(Date.now() - startedAt), 1000);
-    return () => clearInterval(timer);
-  }, [isSubmitted, session]);
+    if (!session.deckVersion || isSubmitted) return;
+    const timer = setInterval(() => {
+      if (battleClockRef.current.pausedAtMs !== null) return;
+      if (milestones.current.length < session.cards.length) {
+        setElapsedTimeMs(Math.round(getEffectiveElapsedMs(battleClockRef.current, performance.now())));
+      }
+    }, 250);
+    return () => {
+      clearInterval(timer);
+      if (stageClearTimerRef.current) {
+        clearTimeout(stageClearTimerRef.current);
+        stageClearTimerRef.current = null;
+      }
+    };
+  // A submitted result preserves the battle's final checkpoint.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
+
+  useEffect(() => {
+    if (!isBattleMode || isSubmitted) return;
+    const el = battleContainerRef.current;
+    if (!el) return;
+    let prevVal = '';
+    const updateViewportHeight = () => {
+      const target = battleContainerRef.current;
+      if (!target) return;
+      const vvh = window.visualViewport?.height ?? window.innerHeight;
+      const top = target.getBoundingClientRect().top ?? 52;
+      const maxH = Math.max(240, Math.floor(vvh - top - 6));
+      const nextVal = `${maxH}px`;
+      if (prevVal !== nextVal) {
+        prevVal = nextVal;
+        target.style.setProperty('--battle-max-h', nextVal);
+      }
+    };
+    updateViewportHeight();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', updateViewportHeight);
+    vv?.addEventListener('scroll', updateViewportHeight);
+    window.addEventListener('resize', updateViewportHeight);
+    window.addEventListener('focusin', updateViewportHeight);
+    window.addEventListener('focusout', updateViewportHeight);
+    const observer = typeof ResizeObserver !== 'undefined' && el.parentElement
+      ? new ResizeObserver(updateViewportHeight)
+      : null;
+    if (observer && el.parentElement) observer.observe(el.parentElement);
+    return () => {
+      vv?.removeEventListener('resize', updateViewportHeight);
+      vv?.removeEventListener('scroll', updateViewportHeight);
+      window.removeEventListener('resize', updateViewportHeight);
+      window.removeEventListener('focusin', updateViewportHeight);
+      window.removeEventListener('focusout', updateViewportHeight);
+      observer?.disconnect();
+    };
+  }, [isBattleMode, isSubmitted, waitForAssignedRace, rematchPending, session]);
 
   const [speakMode, setSpeakMode] = useState<'before' | 'after'>('before');
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
@@ -396,7 +572,7 @@ export function VocabularyExercise({
         };
       }) : undefined;
       onSubmit(finalAnswers, finalScore, currentDictationScore ?? undefined, session?.id && sessionAnswers
-        ? { id: session.id, answers: sessionAnswers }
+        ? { id: session.id, answers: sessionAnswers, milestonesMs: milestones.current.length === session.cards.length ? [...milestones.current] : undefined }
         : undefined);
     },
     [
@@ -534,17 +710,76 @@ export function VocabularyExercise({
   const verdict = score !== undefined ? getScoreVerdict(score) : null;
   const showModeTabs = !hideTabs && !isRequirementWorkflow && !isRepetitionWorkflow;
   const mode = MODE_OPTIONS.find((item) => item.value === activeMode);
-  const renderGhostTrack = (completedQuestions: number, totalQuestions: number) => session && (
+  const raceElapsedMs = milestones.current.length === session?.cards.length ? milestones.current.at(-1) ?? elapsedTimeMs : elapsedTimeMs;
+  const renderGhostTrack = (completedQuestions: number, totalQuestions: number) => ordered && session && (
     <GhostRunnerTrack
       ghosts={session.opponents}
       completedQuestions={completedQuestions}
       totalQuestions={totalQuestions}
-      elapsedTimeMs={elapsedTimeMs}
+      elapsedTimeMs={raceElapsedMs}
       currentStudentName={currentStudentName}
+      previousRun={previousRun}
     />
   );
-  const ghostResults = session && isSubmitted && score !== undefined && durationMs !== undefined && (
-    <GhostRaceResults ghosts={session.opponents} score={score} elapsedTimeMs={durationMs} currentStudentName={currentStudentName} />
+  const wrongCards = ordered && result ? exerciseCards.filter((card) => result.some((answer) =>
+    normalizeWord(answer.word) === normalizeWord(card.word) && !answer.isCorrect
+  )) : [];
+  const resultSeals = result?.map((answer) => answer.isCorrect ? 'broken' as const : activeMode === 'test' ? 'missed' as const : 'restored' as const);
+  const previousRun = carried?.run && session?.deckVersion === carried.deckVersion && carried.run.milestonesMs.length === session.cards.length ? carried.run : undefined;
+  const canRematch = Boolean(onRetry && ordered && session && result && durationMs !== undefined);
+  const quickRestartSession = useCallback(() => {
+    if (!onRetry || !session?.deckVersion || !result) return;
+    const own = milestones.current;
+    rematchCarry = {
+      assignmentId,
+      deckVersion: session.deckVersion,
+      mode: activeMode,
+      opponents: session.opponents,
+      run: own.length === session.cards.length ? {
+        milestonesMs: [...own],
+        durationMs: durationMs ?? own[own.length - 1],
+        correctWords: result.filter((answer) => answer.isCorrect).length,
+      } : undefined,
+      pending: Boolean(assignmentId && enableAssignedSession && !reviewSession),
+      at: Date.now(),
+    };
+    onRetry();
+  }, [onRetry, session, result, assignmentId, activeMode, durationMs, enableAssignedSession, reviewSession]);
+
+  useEffect(() => {
+    if (!canRematch) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'r' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+      event.preventDefault();
+      quickRestartSession();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canRematch, quickRestartSession]);
+
+  const raceResults = ordered && session && result && score !== undefined && durationMs !== undefined && (
+    <div className="space-y-3">
+      <VocabularyScene eventKey="result" completed={session.cards.length} total={session.cards.length}
+        seals={resultSeals ?? []} />
+      <GhostRaceResults ghosts={session.opponents} correctWords={result.filter((answer) => answer.isCorrect).length}
+        totalQuestions={session.cards.length} elapsedTimeMs={durationMs}
+        seals={resultSeals} words={result.map((answer) => answer.word)}
+        ownMilestonesMs={milestones.current.length === session.cards.length ? milestones.current : undefined} />
+      {canRematch && (
+        <Button type="button" onClick={quickRestartSession}>
+          <RefreshCw className="w-4 h-4" />
+          Phục thù ngay <kbd className="ml-1 rounded border border-border px-1 text-xs">R</kbd>
+        </Button>
+      )}
+      {wrongCards.length > 0 && (
+        <Button type="button" variant="outline" aria-expanded={reviewWrong} onClick={() => setReviewWrong((current) => !current)}>
+          {reviewWrong ? 'Đóng phần ôn từ sai' : 'Ôn từ sai'}
+        </Button>
+      )}
+      {reviewWrong && <FlashcardBlock vocabCards={wrongCards} handleSpeak={handleSpeak} isSubmitted={false} />}
+    </div>
   );
 
   function selectMode(next: ActiveMode) {
@@ -591,8 +826,40 @@ export function VocabularyExercise({
     );
   };
 
+  if (!isSubmitted && rematchPending && !session) {
+    return (
+      <div role="status" aria-live="polite" className="space-y-2 rounded-lg border border-border bg-rail p-4 text-sm text-secondary-foreground">
+        <p className="font-semibold text-foreground">{BOSS_STAGES[0].name} · {BOSS_STAGES[0].area}</p>
+        <p className="motion-safe:animate-pulse">Đang dựng lại đấu trường, đồng hồ chỉ chạy khi sẵn sàng…</p>
+      </div>
+    );
+  }
+
+  if (!isSubmitted && waitForAssignedRace) {
+    return (
+      <div className="space-y-3">
+        {racePreview?.deckVersion ? (
+          <VocabularyRacePreview preview={racePreview} starting={raceLoading} error={raceError} onStart={() => void startAssignedRace()} />
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role={raceError ? 'alert' : 'status'} className="text-sm text-secondary-foreground">{raceError || 'Đang tải thông tin cuộc đua…'}</p>
+            {raceError && <Button type="button" variant="outline" onClick={() => setPreviewRevision((revision) => revision + 1)}>Tải lại</Button>}
+          </div>
+        )}
+        <Button type="button" variant="secondary" disabled={raceLoading} onClick={() => setSkipAssignedRace(true)}>Tiếp tục làm bài</Button>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-5 w-full pb-32 lg:pb-8">
+    <div
+      ref={battleContainerRef}
+      className={
+        isBattleMode && !isSubmitted
+          ? 'space-y-1.5 sm:space-y-5 w-full lg:pb-8 max-sm:h-[var(--battle-max-h,calc(100dvh-60px))] max-sm:overflow-hidden max-sm:flex max-sm:flex-col'
+          : 'space-y-5 w-full pb-32 lg:pb-8'
+      }
+    >
       {/* Result Score */}
       {showScoreBanner && verdict && (
         <Card
@@ -623,7 +890,7 @@ export function VocabularyExercise({
                 </Badge>
                 {durationMs ? (
                   <span className="text-xs font-mono text-muted-foreground tabular-nums">
-                    Thời gian: {formatDurationCompact(durationMs)}
+                    Thời gian {ordered ? formatRaceDuration(durationMs) : formatDurationCompact(durationMs)}
                   </span>
                 ) : null}
               </div>
@@ -637,16 +904,17 @@ export function VocabularyExercise({
                 {score}
                 <span className="text-base font-normal text-muted-foreground">/100</span>
               </div>
-              {onRetry && (
-                <Button variant="secondary" onClick={onRetry}>
+              {onRetry && (!enableAssignedRace || ordered) && (
+                <Button variant="secondary" onClick={ordered ? quickRestartSession : onRetry}>
                   <RefreshCw className="w-4 h-4" />
-                  Làm lại
+                  {ordered ? 'Đua lại cùng bộ' : reviewSession ? 'Chọn lượt ôn mới' : 'Làm lại'}
                 </Button>
               )}
             </div>
           </div>
         </Card>
       )}
+      {raceResults}
 
       {/* Mode Selection Bar */}
       {showModeTabs && (
@@ -685,7 +953,7 @@ export function VocabularyExercise({
                 className={`flex min-h-12 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
                   active
                     ? 'border-[var(--tower-gold)] bg-[var(--tower-gold)] text-[color:var(--tower-ink)]'
-                    : 'border-transparent text-[color:var(--tower-muted)] hover:border-[#836442] hover:bg-[#322b39] hover:text-[color:var(--tower-text)]'
+                    : 'border-transparent text-[color:var(--tower-muted)] hover:border-[#f1c583]/60 hover:bg-[#262b42] hover:text-[color:var(--tower-text)]'
                 }`}
               >
                 {opt.icon}
@@ -697,36 +965,55 @@ export function VocabularyExercise({
       )}
 
       {/* Sticky Mobile Status Bar */}
-      {!isSubmitted && isTrackingAvailable && progressStats && (
-        <div className="sticky top-2 z-30 lg:hidden bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-2.5">
-          <Button
-            variant="secondary"
-            size="icon-sm"
-            onClick={() => router.push('/student/assignments')}
-            aria-label="Quay lại danh sách bài tập"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
+      {!isSubmitted && !ordered && isTrackingAvailable && progressStats && (
+        isBattleMode ? (
+          <div className="lg:hidden bg-rail border border-border rounded-lg py-1 px-2 flex items-center justify-between gap-2 shrink-0">
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              className="min-h-11 min-w-11"
+              onClick={() => router.push('/student/assignments')}
+              aria-label="Quay lại danh sách bài tập"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
 
-          <div className="flex-1 min-w-0 space-y-1">
-            <div className="flex items-center justify-between text-xs tabular-nums">
-              <span className="font-semibold text-foreground">
-                {progressStats.completed + progressStats.incorrect}/{totalWordsCount} ({progressPercentage}%)
-              </span>
-              <ExerciseTimer isRunning={!isSubmitted} className="!p-0 !border-0 !bg-transparent text-xs" />
-            </div>
-            <Progress value={progressPercentage} max={100} aria-label="Tiến độ vòng từ vựng" />
+            <Button variant="secondary" size="sm" className="min-h-11" onClick={() => setIsMobileMapOpen(true)}>
+              <ListChecks className="h-3.5 w-3.5" />
+              Sơ đồ
+            </Button>
           </div>
+        ) : (
+          <div className="lg:hidden bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-2.5 sticky top-2 z-30">
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              onClick={() => router.push('/student/assignments')}
+              aria-label="Quay lại danh sách bài tập"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
 
-          <Button variant="secondary" size="sm" className="min-h-11" onClick={() => setIsMobileMapOpen(true)}>
-            <ListChecks className="h-3.5 w-3.5" />
-            Sơ đồ
-          </Button>
-        </div>
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center justify-between text-xs tabular-nums">
+                <span className="font-semibold text-foreground">
+                  {progressStats.completed + progressStats.incorrect}/{totalWordsCount} ({progressPercentage}%)
+                </span>
+                <ExerciseTimer isRunning={!isSubmitted} isPaused={isStageClearPaused} className="!p-0 !border-0 !bg-transparent text-xs" />
+              </div>
+              <Progress value={progressPercentage} max={100} aria-label="Tiến độ vòng từ vựng" />
+            </div>
+
+            <Button variant="secondary" size="sm" className="min-h-11" onClick={() => setIsMobileMapOpen(true)}>
+              <ListChecks className="h-3.5 w-3.5" />
+              Sơ đồ
+            </Button>
+          </div>
+        )
       )}
 
       {/* Main Workspace */}
-      <div className={`grid grid-cols-1 ${isSubmitted ? '' : 'lg:grid-cols-4'} gap-6 items-start`}>
+      <div className={`grid grid-cols-1 ${isSubmitted ? '' : 'lg:grid-cols-4'} gap-6 items-start ${isBattleMode && !isSubmitted ? 'max-sm:flex max-sm:flex-col max-sm:flex-1 max-sm:min-h-0 max-sm:gap-1.5' : ''}`}>
         {/* Desktop Sidebar */}
         {!isSubmitted && (
           <aside className="hidden lg:block lg:col-span-1 space-y-4">
@@ -739,7 +1026,7 @@ export function VocabularyExercise({
                       {progressPercentage}%
                     </p>
                   </div>
-                  <ExerciseTimer isRunning={!isSubmitted} />
+                  {!ordered && <ExerciseTimer isRunning={!isSubmitted} isPaused={isStageClearPaused} />}
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 tabular-nums">
@@ -757,7 +1044,7 @@ export function VocabularyExercise({
                   </div>
                 </div>
 
-                {(isSubmitted || !isRequirementWorkflow) &&
+                {!ordered && (isSubmitted || !isRequirementWorkflow) &&
                   (activeMode === 'dictation' || activeMode === 'test' || activeMode === 'shadowing') && (
                     <div className="space-y-2.5 pt-3 border-t border-border">
                       {isRepetitionWorkflow ? (
@@ -772,7 +1059,7 @@ export function VocabularyExercise({
                           </p>
                         </div>
                       ) : (
-                        <>
+                        !ordered && <>
                           <p className="text-xs font-medium text-muted-foreground">Sơ đồ câu hỏi</p>
                           {renderQuestionMapButtons()}
                         </>
@@ -834,9 +1121,9 @@ export function VocabularyExercise({
             id={exercisePanelId}
             role={showModeTabs ? 'tabpanel' : undefined}
             aria-labelledby={showModeTabs ? `${exercisePanelId}-${activeMode}` : undefined}
-            className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} order-first min-w-0 space-y-4 lg:order-last`}
+            className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} order-first min-w-0 space-y-4 lg:order-last ${isBattleMode && !isSubmitted ? 'max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:space-y-2' : ''}`}
           >
-            {!isSubmitted && mode && (
+            {!isSubmitted && mode && !isBattleMode && (
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-rail p-3">
                 <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border-strong bg-surface-elevated text-primary">
                   {mode.icon}
@@ -886,7 +1173,9 @@ export function VocabularyExercise({
 
                 {activeMode === 'dictation' && (
                   <DictationBlock
-                    vocabCards={vocabCards}
+                    vocabCards={exerciseCards}
+                    ordered={ordered}
+                    onWordComplete={finishWord}
                     answers={textAnswers}
                     attemptsRecord={dictationAttempts}
                     useCardIds={useCardIds}
@@ -900,12 +1189,16 @@ export function VocabularyExercise({
                     allSubmissions={allSubmissions}
                     speakMode={speakMode}
                     hideStudentAnswer={hideStudentAnswer}
+                    onTriggerStageClear={pauseBattleFor}
+                    isBattlePaused={isStageClearPaused}
                   />
                 )}
 
                 {activeMode === 'test' && (
                   <TestBlock
-                    vocabCards={vocabCards}
+                    vocabCards={exerciseCards}
+                    ordered={ordered}
+                    onWordComplete={finishWord}
                     answers={mcAnswers}
                     renderGhostTrack={renderGhostTrack}
                     onFinish={handleSubmitAll}
@@ -913,6 +1206,8 @@ export function VocabularyExercise({
                     isSubmitted={isSubmitted}
                     onProgressUpdate={handleProgressUpdate}
                     allSubmissions={allSubmissions}
+                    onTriggerStageClear={pauseBattleFor}
+                    isBattlePaused={isStageClearPaused}
                   />
                 )}
 
@@ -939,9 +1234,9 @@ export function VocabularyExercise({
             )}
           </div>
 
-          {ghostResults}
+          {ordered && isSubmitting && <p role="status" className="text-sm text-secondary-foreground">Đang lưu lượt đua…</p>}
 
-          {!isSubmitted && activeMode !== 'dictation' &&
+          {!isSubmitted && !ordered && activeMode !== 'dictation' &&
             ((!isRequirementWorkflow && !isRepetitionWorkflow) || activeMode === 'test') && (
               <div className="pt-4 border-t border-border space-y-3 max-w-3xl mx-auto w-full hidden lg:block">
                 <div className="flex justify-between items-center text-xs text-muted-foreground tabular-nums">
@@ -1005,7 +1300,7 @@ export function VocabularyExercise({
               </div>
             </div>
 
-            {(isSubmitted || !isRequirementWorkflow) &&
+            {!ordered && (isSubmitted || !isRequirementWorkflow) &&
               (activeMode === 'dictation' || activeMode === 'test' || activeMode === 'shadowing') && (
                 <div className="space-y-2 pt-3 border-t border-border">
                   <p className="text-xs font-medium text-muted-foreground">Danh sách câu</p>
@@ -1037,11 +1332,17 @@ export function VocabularyExercise({
       )}
 
       {/* Sticky Mobile Submit Bar */}
-      {!isSubmitted && activeMode !== 'dictation' &&
+      {!isSubmitted && !ordered && activeMode !== 'dictation' &&
         ((!isRequirementWorkflow && !isRepetitionWorkflow) ||
           (isRequirementWorkflow && activeMode === 'test')) && (
-          <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-rail border-t border-border px-4 py-3">
-            <div className="flex items-center justify-between text-xs tabular-nums mb-2">
+          <div
+            className={
+              activeMode === 'test'
+                ? 'shrink-0 border-t border-border bg-rail px-3 py-1.5 rounded-md lg:hidden'
+                : 'fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-rail border-t border-border px-4 py-3'
+            }
+          >
+            <div className={`flex items-center justify-between text-xs tabular-nums ${isAllAnswered ? (activeMode === 'test' ? 'mb-1.5' : 'mb-2') : ''}`}>
               <span className="text-muted-foreground">
                 {activeMode === 'test'
                   ? `${Object.keys(mcAnswers).length}/${vocabCards.length} câu`
@@ -1057,7 +1358,7 @@ export function VocabularyExercise({
                 onClick={() => handleSubmitAll()}
                 disabled={isSubmitting}
                 loading={isSubmitting}
-                className="w-full"
+                className="w-full min-h-11"
               >
                 <Send className="h-4 w-4" />
                 {isSubmitting

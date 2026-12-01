@@ -367,3 +367,267 @@ export function drawChibiSprite(
     }
   }
 }
+
+export type HeroCombatForm = 0 | 1 | 2 | 3;
+export type HeroCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
+
+export interface DrawHeroCombatOptions {
+  studentName?: string | null;
+  form: HeroCombatForm;
+  pose: HeroCombatPose;
+  frame?: number;
+  typing?: boolean;
+}
+
+/**
+ * Draws the Hero on a 64x48 combat canvas with transformation Forms 0-3 and combat poses.
+ * Preserves the student's chibi identity (hair, coat, accessory) while layering combat gear & FX.
+ */
+export function drawHeroCombatSprite(
+  ctx: CanvasRenderingContext2D,
+  options: DrawHeroCombatOptions
+): void {
+  const { studentName, form, pose, frame = 0, typing = false } = options;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, 64, 48);
+
+  const f = Number.isFinite(frame) ? Math.abs(Math.trunc(frame)) : 0;
+  const profile = getChibiProfile(studentName);
+  const px = (color: string, x: number, y: number, w = 1, h = 1) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+
+  let dx = 0;
+  let dy = 0;
+  if (pose === 'idle') {
+    dy = f % 2 === 1 ? -1 : 0;
+  } else if (pose === 'dash') {
+    dx = 2;
+    dy = -1;
+  } else if (pose === 'windup') {
+    dx = -2;
+    dy = 1;
+  } else if (pose === 'attack') {
+    dx = 4;
+  } else if (pose === 'hit') {
+    dx = -3;
+    dy = -1;
+  } else if (pose === 'stunned') {
+    dy = 1;
+  } else if (pose === 'defeated') {
+    dx = -1;
+    dy = 7;
+  }
+
+  const baseX = 18 + dx;
+  const baseY = 16 + dy;
+  const step = pose === 'dash' ? (f % 2 === 0 ? 1 : 3) : pose === 'attack' ? 1 : f % 4;
+
+  // Ground shadow
+  px('rgba(18, 12, 30, 0.5)', baseX + 2, 43, pose === 'defeated' ? 18 : 15, 2);
+
+  // Dash afterimage trail behind the hero
+  if (pose === 'dash') {
+    const trailColor =
+      form === 3
+        ? 'rgba(192, 132, 252, 0.35)'
+        : form === 2
+          ? 'rgba(168, 85, 247, 0.35)'
+          : form === 1
+            ? 'rgba(34, 211, 238, 0.35)'
+            : 'rgba(248, 250, 252, 0.25)';
+    const trailCore =
+      form === 3
+        ? 'rgba(248, 250, 252, 0.3)'
+        : form === 2
+          ? 'rgba(250, 204, 21, 0.25)'
+          : form === 1
+            ? 'rgba(165, 243, 252, 0.3)'
+            : 'rgba(148, 163, 184, 0.22)';
+    px(trailColor, baseX - 11, baseY + 5, 9, 17);
+    px(trailCore, baseX - 6, baseY + 3, 7, 19);
+    px('#f8fafc', baseX - 15, baseY + 9, 5, 1);
+    px('#f8fafc', baseX - 13, baseY + 15, 6, 1);
+    px('#f8fafc', baseX - 16, baseY + 21, 4, 1);
+  }
+
+  // Form 2 & Form 3 back-layer aura / cape before drawing the base chibi
+  if (form === 2 && pose !== 'defeated') {
+    // Jagged Dragon cloak & purple flame aura
+    const flameShift = f % 2;
+    px('#2e1065', baseX - 5, baseY + 14, 9, 11);
+    px('#4c1d95', baseX - 4, baseY + 15, 7, 9);
+    px('#a855f7', baseX - 6, baseY + 16 + flameShift, 2, 5);
+    px('#facc15', baseX - 4, baseY + 22, 3, 2);
+    px('#a855f7', baseX - 8, baseY + 9 - flameShift, 2, 4);
+    px('#c084fc', baseX - 5, baseY + 5 + flameShift, 2, 3);
+    px('#facc15', baseX - 3, baseY + 2 - flameShift, 1, 2);
+  } else if (form === 3 && pose !== 'defeated') {
+    // Cosmic Sovereign spiky aura & floating energy wings
+    const pulse = f % 2;
+    px('rgba(168, 85, 247, 0.36)', baseX - 7, baseY - 2, 34, 30);
+    px('#a855f7', baseX - 8, baseY + 4 + pulse, 4, 12);
+    px('#e0e7ff', baseX - 6, baseY + 6 + pulse, 3, 8);
+    px('#38bdf8', baseX - 10, baseY + 2 - pulse, 3, 4);
+    px('#f8fafc', baseX + 20, baseY + 2 + pulse, 3, 5);
+    px('#c084fc', baseX - 4, baseY - 5 - pulse, 2, 3);
+    px('#38bdf8', baseX + 14, baseY - 6 + pulse, 2, 3);
+  }
+
+  if (pose === 'defeated') {
+    // Collapsed defeated pose on ground
+    px(OUTLINE, baseX - 2, baseY + 10, 22, 10);
+    px(profile.coat, baseX, baseY + 11, 10, 7);
+    px(profile.pants, baseX - 1, baseY + 14, 5, 4);
+    px(profile.hair, baseX + 9, baseY + 9, 10, 8);
+    px(profile.skin, baseX + 11, baseY + 12, 7, 5);
+    px('#94a3b8', baseX + 14, baseY + 14, 2, 1);
+    return;
+  }
+
+  // Draw the student's recognizable 20x28 chibi core facing right
+  drawChibiSprite(ctx, baseX, baseY, {
+    studentName,
+    direction: 'right',
+    step,
+    typing,
+  });
+
+  // Form-specific armor, headgear, drone & weapon layers
+  const torsoY = baseY + 15 + (step === 1 || step === 3 ? -1 : 0);
+  const headY = baseY + 2 + (step === 1 || step === 3 ? -1 : 0);
+
+  if (form === 0) {
+    // Form 0: basic student energy blade on attack / windup
+    if (pose === 'windup') {
+      px('#38bdf8', baseX + 5, torsoY + 1, 3, 4);
+      px('#f8fafc', baseX + 6, torsoY + 2, 1, 2);
+    } else if (pose === 'attack') {
+      px('#38bdf8', baseX + 16, torsoY - 2, 14, 2);
+      px('#f8fafc', baseX + 18, torsoY - 1, 14, 2);
+      px('#fbbf24', baseX + 28, torsoY - 4, 4, 8);
+      px('#f8fafc', baseX + 30, torsoY - 2, 3, 4);
+      px('#38bdf8', baseX + 22, torsoY + 3, 10, 2);
+    }
+  } else if (form === 1) {
+    // Form 1: Cyber Lancer / Gear Brawler
+    const droneBob = f % 2 === 0 ? 0 : -1;
+    // Floating cyber drone at top-left
+    px('#1e293b', baseX - 11, headY - 2 + droneBob, 7, 5);
+    px('#cbd5e1', baseX - 10, headY - 1 + droneBob, 5, 3);
+    px('#22d3ee', baseX - 8, headY + droneBob, 2, 1);
+    px('#38bdf8', baseX - 9, headY + 3 + droneBob, 1, 2);
+
+    // Silver-cyan shoulder pauldron & chest core
+    px('#334155', baseX + 5, torsoY, 8, 5);
+    px('#e2e8f0', baseX + 6, torsoY + 1, 6, 2);
+    px('#22d3ee', baseX + 8, torsoY + 3, 3, 2);
+
+    // Cyan cyber visor across eye line
+    px('#0e7490', baseX + 10, headY + 7, 7, 3);
+    px('#22d3ee', baseX + 11, headY + 8, 5, 2);
+    px('#a5f3fc', baseX + 13, headY + 8, 2, 1);
+
+    // Cyber lance / gear gauntlet
+    if (pose === 'attack') {
+      // Extended cyan energy lance reaching right
+      px('#0e7490', baseX + 14, torsoY + 1, 25, 4);
+      px('#22d3ee', baseX + 15, torsoY + 2, 26, 2);
+      px('#f8fafc', baseX + 19, torsoY + 2, 23, 1);
+      px('#a5f3fc', baseX + 20, torsoY - 1, 2, 8);
+      px('#22d3ee', baseX + 26, torsoY, 2, 6);
+    } else if (pose === 'windup') {
+      px('#94a3b8', baseX + 2, torsoY + 1, 10, 3);
+      px('#22d3ee', baseX + 1, torsoY, 4, 5);
+    } else {
+      // Ready stance lance angled slightly up-right
+      px('#94a3b8', baseX + 11, torsoY + 2, 11, 2);
+      px('#22d3ee', baseX + 20, torsoY, 6, 3);
+      px('#a5f3fc', baseX + 23, torsoY + 1, 3, 1);
+    }
+  } else if (form === 2) {
+    // Form 2: Dragon Warrior (Violet-Gold Dark Dragon armor + horns)
+    // Dragon horns on head
+    px('#4c1d95', baseX + 6, headY - 2, 3, 4);
+    px('#facc15', baseX + 4, headY - 4, 3, 3);
+    px('#fde047', baseX + 3, headY - 5, 2, 2);
+    px('#4c1d95', baseX + 12, headY - 2, 3, 3);
+    px('#facc15', baseX + 13, headY - 4, 2, 3);
+
+    // Dark dragon shoulder & chest armor
+    px('#2e1065', baseX + 5, torsoY, 9, 6);
+    px('#7e22ce', baseX + 6, torsoY + 1, 7, 3);
+    px('#facc15', baseX + 6, torsoY + 1, 2, 2);
+    px('#facc15', baseX + 11, torsoY + 3, 2, 2);
+
+    // Glowing gold/violet combat visor highlight
+    px('#facc15', baseX + 12, headY + 8, 3, 1);
+
+    if (pose === 'attack') {
+      // Dragon Tail / Dragon Impact burst
+      px('#4c1d95', baseX + 15, torsoY - 3, 22, 10);
+      px('#a855f7', baseX + 17, torsoY - 2, 22, 8);
+      px('#facc15', baseX + 21, torsoY, 19, 4);
+      px('#fef08a', baseX + 26, torsoY + 1, 15, 2);
+      px('#facc15', baseX + 36, torsoY - 4, 4, 12);
+    } else if (pose === 'windup') {
+      px('#a855f7', baseX + 10, torsoY - 2, 7, 7);
+      px('#facc15', baseX + 12, torsoY, 3, 3);
+    } else {
+      // Dragon gauntlet
+      px('#4c1d95', baseX + 12, torsoY + 2, 6, 5);
+      px('#facc15', baseX + 15, torsoY + 3, 3, 3);
+    }
+  } else {
+    // Form 3: Awakened Cosmic Sovereign (Silver-white luminous hair/crown + cosmic armor)
+    // Luminous silver-white hair overlay & cosmic crown crest
+    px('#e0e7ff', baseX + 4, headY + 1, 11, 5);
+    px('#f8fafc', baseX + 5, headY, 9, 3);
+    px('#c084fc', baseX + 8, headY - 4, 4, 4);
+    px('#f8fafc', baseX + 9, headY - 5, 2, 3);
+    px('#38bdf8', baseX + 12, headY + 8, 3, 2);
+
+    // White-violet cosmic shoulder armor
+    px('#4c1d95', baseX + 4, torsoY - 1, 10, 7);
+    px('#f8fafc', baseX + 5, torsoY, 8, 3);
+    px('#38bdf8', baseX + 9, torsoY + 3, 3, 2);
+    px('#c084fc', baseX + 6, torsoY + 4, 3, 2);
+
+    // Floating cosmic energy orb / sword
+    if (pose === 'attack') {
+      // X-Cross Cosmic Nova beam & starlight slash
+      px('#7e22ce', baseX + 15, torsoY - 5, 24, 14);
+      px('#c084fc', baseX + 17, torsoY - 3, 24, 10);
+      px('#38bdf8', baseX + 20, torsoY - 1, 22, 6);
+      px('#f8fafc', baseX + 22, torsoY + 1, 21, 2);
+      // Cross flare
+      px('#f8fafc', baseX + 34, torsoY - 7, 2, 18);
+      px('#fde047', baseX + 31, torsoY - 4, 8, 2);
+      px('#fde047', baseX + 31, torsoY + 6, 8, 2);
+    } else if (pose === 'windup') {
+      px('#c084fc', baseX + 13, torsoY - 2, 7, 7);
+      px('#f8fafc', baseX + 15, torsoY, 3, 3);
+    } else {
+      const floatY = f % 2 === 0 ? -1 : 0;
+      px('#c084fc', baseX + 17, torsoY - 1 + floatY, 5, 5);
+      px('#f8fafc', baseX + 18, torsoY + floatY, 3, 3);
+    }
+  }
+
+  // Impact & Stun overlays
+  if (pose === 'hit') {
+    px('rgba(248, 250, 252, 0.55)', baseX + 3, baseY + 3, 15, 22);
+    px('#f87171', baseX + 15, baseY + 6, 5, 2);
+    px('#fef08a', baseX + 16, baseY + 11, 6, 2);
+    px('#f87171', baseX + 14, baseY + 17, 5, 2);
+  } else if (pose === 'stunned') {
+    // Orbiting stun stars above head driven by frame
+    const offsetA = (f % 4) * 3;
+    const offsetB = ((f + 2) % 4) * 3;
+    px('#fde047', baseX + 3 + offsetA, headY - 5, 3, 2);
+    px('#f8fafc', baseX + 4 + offsetA, headY - 5, 1, 1);
+    px('#38bdf8', baseX + 14 - offsetB, headY - 4, 3, 2);
+    px('#f8fafc', baseX + 15 - offsetB, headY - 4, 1, 1);
+  }
+}

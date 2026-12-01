@@ -4,15 +4,17 @@ import { cn } from '@/lib/utils';
 
 interface ExerciseTimerProps {
   isRunning: boolean;
+  isPaused?: boolean;
   className?: string;
 }
 
-export function ExerciseTimer({ isRunning, className = '' }: ExerciseTimerProps) {
+export function ExerciseTimer({ isRunning, isPaused = false, className = '' }: ExerciseTimerProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const activelyTicking = isRunning && !isPaused;
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isRunning) {
+    let interval: NodeJS.Timeout | undefined;
+    if (activelyTicking) {
       interval = setInterval(() => {
         setElapsedSeconds((prev) => prev + 1);
       }, 1000);
@@ -20,7 +22,7 @@ export function ExerciseTimer({ isRunning, className = '' }: ExerciseTimerProps)
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isRunning]);
+  }, [activelyTicking]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -35,8 +37,8 @@ export function ExerciseTimer({ isRunning, className = '' }: ExerciseTimerProps)
         className
       )}
     >
-      <Clock className={cn('h-3.5 w-3.5', isRunning ? 'text-primary' : 'text-muted-foreground')} />
-      <span className={isRunning ? 'text-foreground font-medium' : ''}>{formatTime(elapsedSeconds)}</span>
+      <Clock className={cn('h-3.5 w-3.5', activelyTicking ? 'text-primary' : 'text-muted-foreground')} />
+      <span className={activelyTicking ? 'text-foreground font-medium' : ''}>{formatTime(elapsedSeconds)}</span>
     </div>
   );
 }

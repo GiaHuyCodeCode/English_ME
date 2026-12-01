@@ -65,8 +65,7 @@ public class AssignmentController {
     @DeleteMapping("/assignments/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> delete(@PathVariable String id) {
-        assignmentService.delete(id);
-        return Map.of("success", true);
+        return Map.of("success", true, "cleanup", assignmentService.delete(id));
     }
 
     @GetMapping("/sr/preview")

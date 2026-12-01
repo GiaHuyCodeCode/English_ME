@@ -38,6 +38,7 @@ interface GameStageShellProps {
   errorMessage?: string | null;
   onRetry?: () => void;
   backHref?: string;
+  compactMobileBattle?: boolean;
   children: React.ReactNode;
 }
 export function GameStageShell({
@@ -51,6 +52,7 @@ export function GameStageShell({
   errorMessage = null,
   onRetry,
   backHref = '/',
+  compactMobileBattle = false,
   children,
 }: GameStageShellProps) {
   const router = useRouter();
@@ -112,12 +114,20 @@ export function GameStageShell({
   };
 
   return (
-    <div className="space-y-4">
-      <header className="tower-room-header tower-stage">
+    <div className={compactMobileBattle ? 'space-y-1 sm:space-y-4' : 'space-y-4'}>
+      <header
+        className="tower-room-header tower-stage"
+        data-compact-battle={compactMobileBattle ? 'true' : undefined}
+      >
         <div className="tower-stage-nav">
           <button type="button" onClick={goBack} className="tower-back inline-flex">
             <ArrowLeft size={16} /> Về bản đồ
           </button>
+          {compactMobileBattle && (
+            <span className="tower-stage-compact-title sm:hidden truncate text-xs font-bold">
+              {title}
+            </span>
+          )}
           <button
             type="button"
             onClick={toggleMute}

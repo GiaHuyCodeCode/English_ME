@@ -272,7 +272,7 @@ export default function StudentAssignmentsPage() {
       {/* Header */}
       <header className="tower-room-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <Link href="/" className="tower-back inline-flex shrink-0" aria-label="Về bản đồ">
+          <Link href="/student" className="tower-back inline-flex shrink-0" aria-label="Về bản đồ">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
           <div className="h-12 w-10 rounded-[7px] bg-[radial-gradient(#f2d2a5,#ddaf81)] border border-[#d4b896] flex items-center justify-center shrink-0 overflow-hidden">

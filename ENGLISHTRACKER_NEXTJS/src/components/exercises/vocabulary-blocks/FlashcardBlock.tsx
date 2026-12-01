@@ -152,7 +152,7 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
             </>
           ) : (
             <span className="block space-y-2 text-center">
-              <strong lang="en" className="block font-[family-name:var(--tower-display)] text-3xl tracking-tight sm:text-4xl">
+              <strong lang="en" className="block font-sans text-3xl font-bold tracking-tight sm:text-4xl">
                 {currentCard.word}
               </strong>
               {(displayPhonetic || phoneticLoading) && (
