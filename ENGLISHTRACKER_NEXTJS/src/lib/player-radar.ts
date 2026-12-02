@@ -225,10 +225,10 @@ export function buildCompetitiveRadarSummary(params: {
 
     const compositeScore = Math.round(
       weeklyAxis * 0.35 +
-        avgAxis * 0.25 +
-        completionAxis * 0.2 +
-        speedAxis * 0.1 +
-        consistencyAxis * 0.1
+      avgAxis * 0.25 +
+      completionAxis * 0.2 +
+      speedAxis * 0.1 +
+      consistencyAxis * 0.1
     );
 
     return {

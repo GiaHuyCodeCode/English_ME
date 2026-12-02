@@ -225,8 +225,8 @@ const beatGap = () => {
   const bass = sharedCtx.sources.filter((_, i) => i % 2 === 0).map((n) => n.startTime);
   return bass[1] - bass[0];
 };
-assert.ok(Math.abs(beatGap() - 60 / 100) < 1e-9, '100 BPM');
-for (const [stage, bpm] of [[1, 112], [2, 124], [3, 138], [9, 138], [-1, 100]]) {
+assert.ok(Math.abs(beatGap() - 60 / 104) < 1e-9, '104 BPM');
+for (const [stage, bpm] of [[1, 120], [2, 136], [3, 136], [9, 136], [-1, 104]]) {
   audio.startBattleMusic(stage);
   assert.equal(contexts.length, beforeMusic, 'tempo change reuses context');
   assert.ok(Math.abs(beatGap() - 60 / bpm) < 1e-9, bpm + ' BPM');

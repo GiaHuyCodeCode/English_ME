@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, CheckCircle2, Crown, LogOut, Map, Pin, ScrollText, Swords, Trophy } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Crown, FolderOpen, LogOut, Map, Pin, ScrollText, Swords, Trophy, ChartNoAxesCombined } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -48,6 +48,15 @@ const stations = {
 
 type Station = keyof typeof stations;
 const stationIds = Object.keys(stations) as Station[];
+
+const quickDoors = [
+  { href: '/student/lessons', label: 'Thư mục bài học', hint: 'Bài giảng & tài liệu', icon: FolderOpen, object: 'bookshelf' },
+  { href: '/student/assignments', label: 'Bài được giao', hint: 'Vào bài ngay', icon: ScrollText, object: 'scroll' },
+  { href: '/student', label: 'Tháp luyện tập', hint: 'Chọn ải & tự luyện', icon: Map, object: 'tower' },
+  { href: '/student/vocabulary', label: 'Luyện từ vựng', hint: 'Chiến đấu & ôn tập', icon: Swords, object: 'portal' },
+  { href: '/student/library', label: 'Kho từ vựng', hint: 'Xem tất cả thẻ từ', icon: BookOpen, object: 'book' },
+  { href: '/student/tracking', label: 'Tiến độ của tôi', hint: 'Xem kết quả học', icon: ChartNoAxesCombined, object: 'crystal' },
+] as const;
 
 const LOBBY_SPAWN = { x: 50, y: 80, facing: 'up' as SpriteDirection };
 
@@ -463,6 +472,23 @@ export function QuestLobby() {
           })}
         </div>
       </div>
+
+      <nav className={styles.quickDoors} aria-label="Vào nhanh các khu học tập">
+        {quickDoors.map(({ href, label, hint, icon: Icon, object }) => (
+          <Link key={href} href={href} className={styles.quickDoor}>
+            <span className={`${styles.quickObject} ${styles[object]}`} aria-hidden="true"><Icon size={30} strokeWidth={2.4} /></span>
+            <strong>{label}</strong>
+            <small>{hint}</small>
+          </Link>
+        ))}
+        {heroMission && (
+          <Link href={getQuestHref(heroMission)} className={`${styles.quickDoor} ${styles.nextQuest}`}>
+            <span className={`${styles.quickObject} ${styles.quest}`} aria-hidden="true"><ArrowRight size={30} strokeWidth={2.6} /></span>
+            <strong>Tiếp tục bài</strong>
+            <small>{heroMission.title}</small>
+          </Link>
+        )}
+      </nav>
 
       <section
         ref={detailsRef}

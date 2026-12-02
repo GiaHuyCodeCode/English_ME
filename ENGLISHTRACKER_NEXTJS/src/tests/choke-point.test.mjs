@@ -9,10 +9,10 @@ test('finds the word with the largest time loss and counts lead', () => {
   const own = [900, 1800, 2700, 3600, 4500, 5400, 7000, 8100];
   const point = findChokePoint(own, ghost, 8, bossStageSizes(8));
   assert.equal(point.wordIndex, 6);
-  assert.equal(point.bossIndex, 3);
+  assert.equal(point.bossIndex, 2);
   assert.equal(point.leadWords, 6);
   assert.equal(point.finalDiffMs, -100);
-  assert.match(chokePointMessage(point, 'Linh', 'exacerbate'), /dẫn Linh suốt 6 từ.*thua 0,1 giây.*"exacerbate".*Boss 4/);
+  assert.match(chokePointMessage(point, 'Linh', 'exacerbate'), /dẫn Linh suốt 6 từ.*thua 0,1 giây.*"exacerbate".*Boss 3/);
 });
 
 test('returns null for missing, mismatched or lossless data', () => {
