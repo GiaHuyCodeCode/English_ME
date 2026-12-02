@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { fetchSessionUser, getCurrentUser, hydrateFromBackend, UserSession } from '@/lib/local-store';
+import {
+  fetchSessionUser,
+  getCurrentUser,
+  hydrateFromBackend,
+  restoreFromBootstrapCache,
+  UserSession,
+} from '@/lib/local-store';
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -22,6 +28,22 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const cached = getCurrentUser();
     if (cached) {
       setUser(cached);
+    }
+
+    const routeNeedsData =
+      !!cached &&
+      ((isTeacherArea && cached.role === 'admin') ||
+        (!isTeacherArea && !isTeacherLogin && !isStudentLogin && cached.role === 'student'));
+    if (!hydratedRef.current && routeNeedsData) {
+      // Load data in parallel with the session check instead of after it (the cookie authorizes both).
+      void hydrateFromBackend();
+      // Paint right away from the on-device copy of the last load; fresh data replaces it when it lands.
+      void restoreFromBootstrapCache(cached).then((ok) => {
+        if (ok && active) {
+          hydratedRef.current = true;
+          setMounted(true);
+        }
+      });
     }
 
     (async () => {

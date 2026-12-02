@@ -22,11 +22,20 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class AssignmentService {
     private static final int[] SR_MILESTONE_DAYS = {1, 3, 10, 24, 54};
     private static final DateTimeFormatter DDMM = DateTimeFormatter.ofPattern("dd/MM");
+    /**
+     * Scheduled assignments only become due at day granularity (VN time), so re-scanning the whole
+     * table and taking the global catalog advisory lock on EVERY read serialized all page loads.
+     * Re-check at most once per interval, immediately after a day change, or after any write.
+     */
+    private static final long UNHIDE_CHECK_INTERVAL_MS = 60_000;
+    private final AtomicLong lastUnhideCheckAt = new AtomicLong(0);
+    private volatile LocalDate lastUnhideCheckDay;
 
     private final AssignmentRepository assignmentRepository;
     private final SubmissionRepository submissionRepository;
@@ -60,7 +69,7 @@ public class AssignmentService {
 
     @Transactional
     public List<AssignmentDto> listAssignments(boolean includeHidden, String type, String skill, String dateFilter) {
-        autoUnhideScheduledAssignments();
+        autoUnhideScheduledAssignmentsIfDue();
         List<AssignmentEntity> all = assignmentRepository.findAllByOrderByCreatedAtDesc();
         return all.stream()
                 .filter(a -> includeHidden || (!a.isHidden() && !isFutureCreated(a)))
@@ -73,7 +82,7 @@ public class AssignmentService {
 
     @Transactional
     public AssignmentDto getById(String id, boolean includeHidden) {
-        autoUnhideScheduledAssignments();
+        autoUnhideScheduledAssignmentsIfDue();
         AssignmentEntity a = assignmentRepository.findById(id.trim())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
         if (!includeHidden && (a.isHidden() || isFutureCreated(a))) {
@@ -84,6 +93,7 @@ public class AssignmentService {
 
     @Transactional
     public CreateAssignmentResponse create(AssignmentUpsertRequest req) {
+        markUnhideCheckStale();
         vocabularyService.lockCatalog();
         validatePayload(req);
         AssignmentEntity entity = new AssignmentEntity();
@@ -154,6 +164,7 @@ public class AssignmentService {
 
     @Transactional
     public AssignmentDto update(String id, AssignmentUpsertRequest req) {
+        markUnhideCheckStale();
         vocabularyService.lockCatalog();
         AssignmentEntity existing = assignmentRepository.findById(id.trim())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
@@ -302,6 +313,22 @@ public class AssignmentService {
         existing.setHidden(future);
         existing.setScheduled(future);
         assignmentRepository.save(existing);
+    }
+
+    void markUnhideCheckStale() {
+        lastUnhideCheckAt.set(0);
+    }
+
+    /** Cheap gate in front of {@link #autoUnhideScheduledAssignments()} for hot read paths. */
+    void autoUnhideScheduledAssignmentsIfDue() {
+        long now = System.currentTimeMillis();
+        LocalDate today = DateTimeUtils.todayVn();
+        long last = lastUnhideCheckAt.get();
+        if (today.equals(lastUnhideCheckDay) && now - last < UNHIDE_CHECK_INTERVAL_MS) return;
+        // Only one concurrent request performs the scan; the others read without waiting on the lock.
+        if (!lastUnhideCheckAt.compareAndSet(last, now)) return;
+        lastUnhideCheckDay = today;
+        autoUnhideScheduledAssignments();
     }
 
     @Transactional
@@ -623,7 +650,7 @@ public class AssignmentService {
 
     @Transactional
     public ClassAssignmentProgressResponse getClassProgress() {
-        autoUnhideScheduledAssignments();
+        autoUnhideScheduledAssignmentsIfDue();
         List<StudentEntity> activeStudents = studentRepository.findAllActiveOrderByCreatedAtAsc();
         int totalStudents = activeStudents.size();
         Set<UUID> activeStudentIds = new HashSet<>();

@@ -1,4 +1,5 @@
-import { bffFetch } from './api-client';
+import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
+import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, writeBootstrapCache } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
 import {
   ASSIGNMENT_VALIDATION_RULES,
@@ -234,6 +235,7 @@ export function logoutUser() {
   cachedSessionUser = null;
   lastHydratedAt = 0;
   if (typeof window !== 'undefined') {
+    void clearBootstrapCache();
     void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
   }
 }
@@ -450,32 +452,84 @@ export function syncAllFromCloud(cloudData: any): boolean {
 
 let lastHydratedAt = 0;
 let inFlightHydration: Promise<boolean> | null = null;
+let inFlightStartedAt = 0;
+
+/** Fired on window whenever fresh (or cached) data lands in the store, so mounted views can re-read. */
+export const DATA_HYDRATED_EVENT = 'et:data-hydrated';
+
+function notifyHydrated(source: 'network' | 'cache') {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(DATA_HYDRATED_EVENT, { detail: { source } }));
+  } catch {}
+}
+
+// Backend may be cold-starting (502/503/504 from the proxy, or a dropped connection): retry with backoff.
+const BOOTSTRAP_RETRY_DELAYS_MS = [1500, 4000];
+
+function isTransientError(err: unknown): boolean {
+  if (err instanceof BffRequestError) return err.status === 502 || err.status === 503 || err.status === 504;
+  return true; // network failure / aborted connection
+}
+
+async function fetchBootstrapWithRetry(): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await bffFetch('/api/bootstrap');
+    } catch (err) {
+      if (attempt >= BOOTSTRAP_RETRY_DELAYS_MS.length || !isTransientError(err)) throw err;
+      await new Promise((r) => setTimeout(r, BOOTSTRAP_RETRY_DELAYS_MS[attempt]));
+    }
+  }
+}
+
+/**
+ * Fills the store from the last cached bootstrap payload for this user (if any and if no network
+ * data has arrived yet). Returns true when cached data was applied — the UI can render immediately.
+ */
+export async function restoreFromBootstrapCache(user: UserSession | null): Promise<boolean> {
+  const key = bootstrapCacheKey(user);
+  if (!key || lastHydratedAt > 0) return lastHydratedAt > 0;
+  const data = await readBootstrapCache(key);
+  // Network data may have landed while IndexedDB was reading: never overwrite it with older data.
+  if (!data || lastHydratedAt > 0) return lastHydratedAt > 0;
+  const ok = syncAllFromCloud(data);
+  if (ok) notifyHydrated('cache');
+  return ok;
+}
 
 export async function hydrateFromBackend(force: boolean = false): Promise<boolean> {
   const now = Date.now();
   if (!force && lastHydratedAt > 0 && now - lastHydratedAt < SESSION_AND_BOOTSTRAP_TTL_MS) {
     return true;
   }
-  if (!force && inFlightHydration) {
+  // A forced refresh can share an in-flight request as long as no write happened after it started
+  // (otherwise its response could predate that write).
+  if (inFlightHydration && (!force || inFlightStartedAt > getLastMutationAt())) {
     return inFlightHydration;
   }
 
-  inFlightHydration = (async () => {
+  inFlightStartedAt = Date.now();
+  const request = (async () => {
     try {
-      const data = await bffFetch('/api/bootstrap');
+      const data = await fetchBootstrapWithRetry();
       const ok = syncAllFromCloud(data);
       if (ok) {
         lastHydratedAt = Date.now();
+        notifyHydrated('network');
+        const key = bootstrapCacheKey(cachedSessionUser || getCurrentUser());
+        if (key) void writeBootstrapCache(key, data);
       }
       return ok;
     } catch {
       return false;
     } finally {
-      inFlightHydration = null;
+      if (inFlightHydration === request) inFlightHydration = null;
     }
   })();
+  inFlightHydration = request;
 
-  return inFlightHydration;
+  return request;
 }
 
 export function seedIfEmpty(): void {

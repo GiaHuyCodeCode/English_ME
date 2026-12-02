@@ -37,7 +37,8 @@ import {
   safeLocalStorageGet,
   safeLocalStorageSet,
   seedIfEmpty,
-  syncAllFromCloud,
+  hydrateFromBackend,
+  DATA_HYDRATED_EVENT,
 } from '@/lib/local-store';
 import { getVocabularyLeaderboard, type VocabularyLeaderboard } from '@/lib/vocab-review';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -105,14 +106,10 @@ export function QuestWorldMap() {
   }, []);
 
   const refreshCloud = useCallback(
-    async (activeName: string) => {
+    async (activeName: string, force: boolean = false) => {
       setIsSyncing(true);
       try {
-        const res = await fetch('/api/assignments', { cache: 'no-store' });
-        if (res.ok) {
-          const cloudData = await res.json();
-          syncAllFromCloud(cloudData);
-        }
+        await hydrateFromBackend(force);
       } catch {
         // Offline / cache fallback
       } finally {
@@ -138,6 +135,14 @@ export function QuestWorldMap() {
     }
     setMounted(true);
   }, [loadLocalState, refreshCloud]);
+
+  // Cached data renders first; re-read when the background network refresh lands.
+  useEffect(() => {
+    if (!studentName) return;
+    const onHydrated = () => loadLocalState(studentName);
+    window.addEventListener(DATA_HYDRATED_EVENT, onHydrated);
+    return () => window.removeEventListener(DATA_HYDRATED_EVENT, onHydrated);
+  }, [studentName, loadLocalState]);
 
   const mapData = useMemo(
     () => buildQuestMap(assignments, submissions, studentName),
@@ -334,7 +339,7 @@ export function QuestWorldMap() {
               type="button"
               onClick={() => {
                 playClickSfx();
-                if (studentName) void refreshCloud(studentName);
+                if (studentName) void refreshCloud(studentName, true);
               }}
               disabled={isSyncing}
               aria-label="Đồng bộ tiến độ"

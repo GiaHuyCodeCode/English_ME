@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 export const AUTH_COOKIE_NAME = 'et_access_token';
+const BACKEND_TIMEOUT_MS = 55_000;
 
 export function getBackendBaseUrl(): string {
   return (process.env.BACKEND_INTERNAL_URL || 'http://localhost:8080').replace(/\/+$/, '');
@@ -47,7 +48,10 @@ export async function proxyJsonToBackend(
       ...init,
       headers,
       cache: 'no-store',
-      signal: init.signal || AbortSignal.timeout(30000),
+      // A sleeping/cold-starting backend can take well over 30s to answer its first request.
+      // Stay just under the Vercel function limit (maxDuration 60 in vercel.json) so we return a
+      // clean 504 the client can retry instead of having the function killed mid-request.
+      signal: init.signal || AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     });
 
     if (res.status === 204) return new NextResponse(null, { status: 204 });
@@ -63,14 +67,17 @@ export async function proxyJsonToBackend(
     return NextResponse.json(body, { status: res.status });
   } catch (err: any) {
     console.error(`[BFF Proxy] Error calling ${backendPath}:`, err?.message || err);
+    const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';
     return NextResponse.json(
       {
         success: false,
-        status: 502,
-        code: 'BACKEND_UNAVAILABLE',
-        message: 'Không thể kết nối tới máy chủ Backend Java.',
+        status: timedOut ? 504 : 502,
+        code: timedOut ? 'BACKEND_TIMEOUT' : 'BACKEND_UNAVAILABLE',
+        message: timedOut
+          ? 'Máy chủ đang khởi động, vui lòng thử lại sau giây lát.'
+          : 'Không thể kết nối tới máy chủ Backend Java.',
       },
-      { status: 502 }
+      { status: timedOut ? 504 : 502 }
     );
   }
 }

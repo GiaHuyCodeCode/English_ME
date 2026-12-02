@@ -21,7 +21,7 @@ import {
   getAssignments,
   getSubmissions,
   seedIfEmpty,
-  syncAllFromCloud,
+  hydrateFromBackend,
   Assignment,
   Submission,
   getStudentNames,
@@ -95,11 +95,7 @@ export default function StudentAssignmentsPage() {
 
     setIsSyncing(true);
     try {
-      const res = await fetch('/api/assignments');
-      if (res.ok) {
-        const cloudData = await res.json();
-        syncAllFromCloud(cloudData);
-      }
+      await hydrateFromBackend();
     } catch {
       // Local cache fallback
     } finally {

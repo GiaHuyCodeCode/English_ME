@@ -9,7 +9,8 @@ import {
   Submission,
   DailyTracking,
   seedIfEmpty,
-  syncAllFromCloud,
+  hydrateFromBackend,
+  DATA_HYDRATED_EVENT,
   autoUnhideScheduledAssignments,
   isTeacherAuthenticated,
 } from '@/lib/local-store';
@@ -31,17 +32,15 @@ export function useTeacherData() {
     setTrackings(getDailyTrackings());
   }, []);
 
-  const refreshData = useCallback(async () => {
+  // Callers refresh after a write (or from a button, which passes an event): fetch fresh by default.
+  // Only the mount effect passes `false`, so it can reuse the request AuthGuard already started.
+  const refreshData = useCallback(async (force: unknown = true) => {
     loadLocal();
     setIsRefreshing(true);
     try {
-      const res = await fetch('/api/assignments');
-      if (res.ok) {
-        const cloudData = await res.json();
-        const hasChanges = syncAllFromCloud(cloudData);
-        if (hasChanges) {
-          loadLocal();
-        }
+      const ok = await hydrateFromBackend(force !== false);
+      if (ok) {
+        loadLocal();
       }
     } catch (e) {
       console.warn('Lỗi kết nối khi đồng bộ dữ liệu:', e);
@@ -53,8 +52,14 @@ export function useTeacherData() {
   useEffect(() => {
     setIsUnlocked(isTeacherAuthenticated());
     seedIfEmpty();
-    refreshData();
+    refreshData(false);
   }, [refreshData]);
+
+  // Background refreshes (e.g. cached data shown first, then network data arrives) update the view.
+  useEffect(() => {
+    window.addEventListener(DATA_HYDRATED_EVENT, loadLocal);
+    return () => window.removeEventListener(DATA_HYDRATED_EVENT, loadLocal);
+  }, [loadLocal]);
 
   return {
     isUnlocked,

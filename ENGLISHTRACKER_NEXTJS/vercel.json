@@ -2,14 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
   "functions": {
-    "src/app/api/ai-feedback/route.ts": {
-      "maxDuration": 30
-    },
-    "src/app/api/media/**/*.ts": {
-      "maxDuration": 30
-    },
-    "src/app/api/proxy-pdf/route.ts": {
-      "maxDuration": 30
+    "src/app/api/**/*.ts": {
+      "maxDuration": 60
     }
   },
   "headers": [

@@ -4,7 +4,16 @@ export class BffRequestError extends Error {
   }
 }
 
+let lastMutationAt = 0;
+
+/** Time of the most recent non-GET request; lets readers know whether an in-flight read predates a write. */
+export function getLastMutationAt(): number {
+  return lastMutationAt;
+}
+
 export async function bffFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') lastMutationAt = Date.now();
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
