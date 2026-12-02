@@ -14,7 +14,9 @@ import {
 import {
   buildComboScript,
   buildComboTimeline,
+  comboWeight,
   computeCombatSnapshot,
+  LAUNCH_MOVES,
   computeHeroForm,
   getWarriorDef,
   HERO_SKILL_MOTION,
@@ -79,8 +81,9 @@ function resolveCombo(params: {
   });
 }
 
+/** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
 function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean): number {
-  return meleeDurationMs({ isUlti: isStageClear, keyboardOpen, beats: combo.beats.length });
+  return meleeDurationMs({ isUlti: isStageClear, keyboardOpen, beats: Math.round(comboWeight(combo)) });
 }
 
 export default function VocabularyScene({
@@ -141,7 +144,9 @@ export default function VocabularyScene({
   const vfxRef = useRef<BattleVfxHandle>(null);
   const [driving, setDriving] = useState(false);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
-  const prevFormRef = useRef<HeroForm>(0);
+  const prevFormRef = useRef<HeroForm>(heroFormProp ?? 0);
+  /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
+  const finishedExchangeRef = useRef('');
   const transformTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const arenaSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
@@ -205,9 +210,27 @@ export default function VocabularyScene({
   const opened = finished && cleared.every(Boolean);
 
   const heroForm: HeroForm = heroFormProp ?? computeHeroForm(streak, total);
+
+  // The warrior actually on stage. On a streak milestone the props already name the next warrior, but the
+  // outgoing one stays on stage to fire its farewell ultimate; it is swapped only once that exchange ends.
+  const [shown, setShown] = useState<{ form: HeroForm; warriorId?: WarriorArchetypeId }>({ form: heroForm, warriorId });
+  const promoting = Boolean(heroSkillSpec?.promotion)
+    && heroForm > shown.form
+    && ['first-correct', 'corrected'].includes(effectivePhase);
+  const actorForm: HeroForm = promoting ? shown.form : heroForm;
+  const actorWarriorId = promoting ? shown.warriorId : warriorId;
+  const farewellDef = promoting ? getWarriorDef(shown.warriorId) : null;
+
+  useEffect(() => {
+    if (promoting) return;
+    if (shown.form !== heroForm || shown.warriorId !== warriorId) setShown({ form: heroForm, warriorId });
+  }, [promoting, heroForm, warriorId, shown]);
+
   const hitCount = heroSkillSpec?.hitCount ?? (heroForm + 2);
-  const hitText =
-    phase === 'first-correct'
+  // The farewell ultimate has its own banner; the plain N-HIT callout would only clutter the boss.
+  const hitText = heroSkillSpec?.promotion
+    ? ''
+    : phase === 'first-correct'
       ? streak >= 3
         ? `x${streak} · ${hitCount}-HIT`
         : `${hitCount}-HIT!`
@@ -221,14 +244,17 @@ export default function VocabularyScene({
     damageHits.push({ text: 'HP -' + (120 + (hashSeed(effectiveEventKey) % 180)), dx: 0, delay: 430, crit: true });
   } else if (effectivePhase === 'first-correct' || effectivePhase === 'corrected') {
     const seed = hashSeed(effectiveEventKey);
-    const base = 40 + heroForm * 35;
+    // A farewell ultimate keeps its numbers stable even after the warrior swap re-renders the scene.
+    const farewell = Boolean(heroSkillSpec?.promotion);
+    const dmgForm = farewell && heroSkillSpec ? heroSkillSpec.paletteTier : actorForm;
+    const base = 40 + dmgForm * 35 + (farewell ? 60 : 0);
     const clear = !isGhostMode && isStageClear;
-    const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm, warriorId, isStageClear: clear });
+    const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm: actorForm, warriorId: actorWarriorId, isStageClear: clear });
     const timeline = buildComboTimeline(script, combo);
-    const duration = heroAttackDurationMs(script, keyboardOpen, clear);
+    const duration = heroAttackDurationMs(script, keyboardOpen, clear || farewell);
     const finisherFrom = timeline.hitAt.length - (script.beats[script.beats.length - 1]?.hits ?? 1);
     timeline.hitAt.forEach((at, i) => {
-      const crit = clear || i >= finisherFrom;
+      const crit = clear || farewell || i >= finisherFrom;
       const r = (seed >>> (i % 24)) ^ (i * 2654435761);
       damageHits.push({
         text: String(base + (Math.abs(r) % 60) * (crit ? 3 : 1)),
@@ -239,6 +265,14 @@ export default function VocabularyScene({
     });
   }
 
+  const clearAnimMs = canHoldStageClear
+    ? heroAttackDurationMs(
+      resolveCombo({ heroSkillSpec, heroSkill, heroForm: actorForm, warriorId: actorWarriorId, isStageClear: true }),
+      keyboardOpen,
+      true,
+    )
+    : MELEE_DURATION_ULTIMATE_MS;
+
   useEffect(() => {
     if (canHoldStageClear) {
       if (holdKeyRef.current !== effectiveEventKey) {
@@ -247,7 +281,7 @@ export default function VocabularyScene({
         holdTimerRef.current = setTimeout(() => {
           holdTimerRef.current = null;
           setSettledStageIndex(rawStageIndex);
-        }, Math.max(900, stageClearDurationMs, MELEE_DURATION_ULTIMATE_MS - 150));
+        }, Math.max(900, stageClearDurationMs, clearAnimMs - 150));
       }
       return;
     }
@@ -259,7 +293,7 @@ export default function VocabularyScene({
     if (settledStageIndex !== rawStageIndex) {
       setSettledStageIndex(rawStageIndex);
     }
-  }, [canHoldStageClear, effectiveEventKey, rawStageIndex, settledStageIndex, stageClearDurationMs]);
+  }, [canHoldStageClear, effectiveEventKey, rawStageIndex, settledStageIndex, stageClearDurationMs, clearAnimMs]);
 
   useEffect(() => () => {
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
@@ -320,14 +354,14 @@ export default function VocabularyScene({
   // Streak milestone reached: the new warrior is only revealed now (a "???" flash first), never earlier.
   useEffect(() => {
     const prev = prevFormRef.current;
-    prevFormRef.current = heroForm;
-    if (heroForm <= prev || !warriorId) return;
-    const def = getWarriorDef(warriorId);
+    prevFormRef.current = shown.form;
+    if (shown.form <= prev || !shown.warriorId) return;
+    const def = getWarriorDef(shown.warriorId);
     audioManager.playTransform();
-    setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: def.primaryColor, form: heroForm });
+    setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: def.primaryColor, form: shown.form });
     if (transformTimer.current) clearTimeout(transformTimer.current);
     transformTimer.current = setTimeout(() => setTransformFx(null), 1900);
-  }, [heroForm, warriorId]);
+  }, [shown.form, shown.warriorId]);
 
   useEffect(() => () => {
     if (transformTimer.current) clearTimeout(transformTimer.current);
@@ -433,31 +467,23 @@ export default function VocabularyScene({
     }
 
     const effectiveClear = !isGhostMode && Boolean(isStageClear);
-
-    if (reducedMotion) {
+    const exchangeKey = effectiveEventKey + '|' + effectivePhase;
+    if (finishedExchangeRef.current === exchangeKey) {
+      // Re-run after the exchange finished (e.g. the farewell ultimate just swapped the warrior): stay at rest.
       resetTransforms();
-      const wrong = effectivePhase === 'wrong';
-      const ranged = wrong && effectiveBossSkill ? isRangedBossSkill(effectiveBossSkill) : false;
-      const staticBossPose: CombatActorPose = !wrong && (effectiveClear || (finished && opened))
-        ? 'defeated'
-        : wrong
-          ? 'attack'
-          : 'hit';
-      const staticHeroPose: CombatActorPose = wrong ? (ranged ? 'stunned' : 'hit') : 'attack';
-      setPoseState(staticHeroPose, staticBossPose, 1);
-      const clearStatic = setTimeout(() => {
-        setPoseState('idle', finished && opened ? 'defeated' : 'idle', 0);
-      }, effectiveClear ? stageClearDurationMs : 360);
-      return () => clearTimeout(clearStatic);
+      setPoseState('idle', finished && opened ? 'defeated' : 'idle', 0);
+      return;
     }
 
+    // The melee exchange (dash in, combo, flip back) is core gameplay, so it always plays — even when the OS
+    // asks for reduced motion (e.g. Windows "Show animations" off). Reduced motion only removes screen shake.
     const wrong = effectivePhase === 'wrong';
     const ranged = wrong && effectiveBossSkill ? isRangedBossSkill(effectiveBossSkill) : false;
-    const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm, warriorId, isStageClear: effectiveClear });
+    const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm: actorForm, warriorId: actorWarriorId, isStageClear: effectiveClear });
     const timeline = wrong ? null : buildComboTimeline(script, combo);
     const duration = wrong
       ? keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
-      : heroAttackDurationMs(script, keyboardOpen, effectiveClear);
+      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting);
     const finisherFrom = timeline ? timeline.hitAt.length - (script.beats[script.beats.length - 1]?.hits ?? 1) : 0;
     const resolvedHeroSkill: HeroSkillId = heroSkill ?? 'slash';
     const resolvedBossSkill: BossSkillId = effectiveBossSkill ?? 'soulReap';
@@ -497,8 +523,15 @@ export default function VocabularyScene({
       if (heroEl) heroEl.style.transform = `translate3d(${heroDx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)`;
       if (bossEl) bossEl.style.transform = `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`;
       if (arenaEl) {
-        arenaEl.style.transform = snapshot.shakePx !== 0
-          ? `translate3d(${snapshot.shakePx.toFixed(2)}px, ${(snapshot.shakePx * 0.5).toFixed(2)}px, 0)`
+        // Camera punch-in on the finisher and on big launches, on top of the hit shake.
+        const bigMove = snapshot.heroMove === 'finisher' || (snapshot.heroMove !== null && LAUNCH_MOVES.has(snapshot.heroMove));
+        const zoom = !wrong && !reducedMotion && bigMove && snapshot.hitPulse > 0
+          ? 1 + (snapshot.heroMove === 'finisher' ? (effectiveClear ? 0.07 : 0.05) : 0.035) * snapshot.hitPulse
+          : 1;
+        const sx = reducedMotion ? 0 : snapshot.shakePx;
+        arenaEl.style.transformOrigin = '66% 100%';
+        arenaEl.style.transform = sx !== 0 || zoom !== 1
+          ? `translate3d(${sx.toFixed(2)}px, ${(sx * 0.5).toFixed(2)}px, 0) scale(${zoom.toFixed(3)})`
           : 'translate3d(0px, 0px, 0)';
       }
 
@@ -509,9 +542,9 @@ export default function VocabularyScene({
       const heroCanvas = heroCanvasRef.current;
       const spriteOpts = {
         studentName: studentName || 'Hộ vệ',
-        form: heroForm,
+        form: actorForm,
         pose: snapshot.heroPose,
-        warriorId,
+        warriorId: actorWarriorId,
         frame: nextStep,
         move: snapshot.heroMove,
         moveT: snapshot.heroMoveT,
@@ -523,7 +556,9 @@ export default function VocabularyScene({
 
       if (!wrong && snapshot.hitIndex > lastHitSound) {
         lastHitSound = snapshot.hitIndex;
-        audioManager.playComboHit(snapshot.hitIndex - 1, snapshot.hitIndex > finisherFrom);
+        const heavy = snapshot.hitIndex > finisherFrom
+          || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
+        audioManager.playComboHit(snapshot.hitIndex - 1, heavy);
       }
 
       if (vfx && arenaEl) {
@@ -535,7 +570,7 @@ export default function VocabularyScene({
           const sy = r.height / 48;
           const ox = r.left - arenaRect.left;
           const oy = r.top - arenaRect.top;
-          const rig = getHeroRigPoints({ ...spriteOpts, warriorId });
+          const rig = getHeroRigPoints(spriteOpts);
           hero = {
             rect: { x: ox, y: oy, w: r.width, h: r.height },
             canvas: heroCanvas,
@@ -562,7 +597,7 @@ export default function VocabularyScene({
           heroSkillSpec,
           bossSkill: resolvedBossSkill,
           isStageClear: effectiveClear,
-          form: heroForm,
+          form: actorForm,
           keyboardOpen,
           hero,
           bossCenter,
@@ -572,9 +607,12 @@ export default function VocabularyScene({
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
+        finishedExchangeRef.current = exchangeKey;
         resetTransforms();
         vfx?.clear();
         setDriving(false);
+        // Farewell ultimate done: now the next warrior steps in (this triggers the "???" reveal).
+        if (promoting) setShown({ form: heroForm, warriorId });
       }
     };
 
@@ -585,7 +623,7 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId]);
 
   return (
     <section aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}>
@@ -640,12 +678,12 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={heroForm} data-transforming={transformFx ? true : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={shown.form} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
-              form={heroForm}
+              form={shown.form}
               pose={heroPose}
-              warriorId={warriorId}
+              warriorId={shown.warriorId}
               frame={step}
               typing={phase === 'typing'}
               className={styles.heroSprite}
@@ -673,7 +711,7 @@ export default function VocabularyScene({
           </div>
         </div>
 
-        {damageHits.length > 0 && !reducedMotion && (
+        {damageHits.length > 0 && (
           <div key={'dmg-' + effectiveEventKey + effectivePhase} className={styles.damageLayer} data-target={effectivePhase === 'wrong' ? 'hero' : 'boss'} aria-hidden="true">
             {damageHits.map((hit, i) => (
               <span key={i} className={styles.damage} data-crit={hit.crit || undefined}
@@ -684,11 +722,24 @@ export default function VocabularyScene({
           </div>
         )}
 
-        {hitText && !reducedMotion && (
+        {hitText && (
           <p key={eventKey + phase} className={styles.hitText} data-kind={phase} aria-hidden="true">{hitText}</p>
         )}
 
-        {stageFx && !reducedMotion && (
+        {farewellDef && (
+          <div
+            key={'ulti-' + effectiveEventKey}
+            className={styles.ultiBanner}
+            style={{ '--ulti-color': farewellDef.primaryColor, '--ulti-glow': farewellDef.glowColor } as CSSProperties}
+            aria-hidden="true"
+          >
+            <span className={styles.ultiLabel}>TUYỆT KỸ CUỐI</span>
+            <span className={styles.ultiName}>{farewellDef.title}</span>
+            {!keyboardOpen && <small className={styles.ultiWho}>{farewellDef.name}</small>}
+          </div>
+        )}
+
+        {stageFx && (
           <div key={stageFx.id} className={styles.stageFx} aria-hidden="true">
             {stageFx.cleared && <span className={styles.defeatBurst} />}
             {stageFx.cleared && <p className={styles.stageClear}>STAGE CLEAR</p>}
@@ -698,7 +749,7 @@ export default function VocabularyScene({
           </div>
         )}
 
-        {transformFx && !reducedMotion && (
+        {transformFx && (
           <div
             key={transformFx.id}
             className={styles.transformFx}

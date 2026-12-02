@@ -186,9 +186,13 @@
   top: .5rem;
   right: .6rem;
   display: grid;
+  /* Fixed single column: a long boss name or the HP track must shrink/ellipsize inside the HUD,
+     never widen the grid track and spill past the right edge of the arena. */
+  grid-template-columns: minmax(0, 1fr);
+  width: max-content;
   justify-items: end;
   gap: 3px;
-  max-width: min(11rem, 30%);
+  max-width: min(13rem, 34%);
   color: #eef7f3;
   font-size: .875rem;
   font-weight: 700;
@@ -408,14 +412,32 @@
     height: 72px;
   }
 
+  /* Phones: the stage label moves to the top-left so the boss HUD gets the whole right side. */
+  .progress {
+    left: .45rem;
+    top: .35rem;
+    max-width: 48%;
+    transform: none;
+    font-size: .72rem;
+    padding: .15rem .4rem;
+  }
+
   .bossHud {
     top: .35rem;
     right: .45rem;
-    max-width: min(6.5rem, 24%);
+    max-width: min(11rem, 46%);
+  }
+
+  .bossHud > span {
+    font-size: .78rem;
+  }
+
+  .bossHud small {
+    font-size: .68rem;
   }
 
   .bossHpTrack {
-    width: 5rem;
+    width: 6.5rem;
     height: 8px;
   }
 
@@ -488,22 +510,16 @@
   }
 }
 
+/* Reduced motion: keep the combat itself (it is the game), only calm the ambient background loops. */
 @media (prefers-reduced-motion: reduce) {
-  .hitText,
-  .damageLayer,
-  .stageFx {
-    display: none !important;
-  }
-
-  .arena,
-  .arena *,
+  .far,
+  .middle,
+  .near,
   .arena::after {
     animation: none !important;
-    transition: none !important;
   }
 
-  .arena[data-focus]::after,
-  .afterimage {
+  .arena[data-focus]::after {
     display: none !important;
   }
 }
@@ -521,9 +537,11 @@
   right: .6rem;
   z-index: 3;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: max-content;
   justify-items: end;
   gap: 3px;
-  max-width: min(8.5rem, 25%);
+  max-width: min(10rem, 30%);
   color: #e0f2fe;
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
   font-size: .75rem;
@@ -560,7 +578,7 @@
   .ghostHud {
     top: .35rem;
     right: .45rem;
-    max-width: min(6.5rem, 24%);
+    max-width: min(10rem, 46%);
   }
 
   .ghostHpTrack {
@@ -795,6 +813,67 @@
   100% { filter: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .transformFx { display: none; }
+
+/* Farewell ultimate: the outgoing warrior's last move before the next one takes over. */
+.ultiBanner {
+  position: absolute;
+  z-index: 5;
+  top: 18%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  translate: -50% 0;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  animation: ultiBanner 1.5s cubic-bezier(.2, .9, .3, 1) both;
+}
+
+.ultiLabel {
+  padding: .1rem .55rem;
+  border: 1px solid var(--ulti-color, #fde047);
+  background: #090b12d9;
+  color: var(--ulti-glow, #fff);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .18em;
+}
+
+.ultiName {
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 900;
+  font-style: italic;
+  text-shadow: 2px 2px 0 #090b12, 0 0 12px var(--ulti-color, #fde047);
+}
+
+.ultiWho {
+  color: var(--ulti-glow, #fff);
+  font-size: .68rem;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #090b12;
+}
+
+.hero[data-ulti] .heroSprite {
+  filter: drop-shadow(0 0 4px var(--ulti-color, #fde047)) drop-shadow(0 0 10px #ffffffaa);
+}
+
+@keyframes ultiBanner {
+  0% { opacity: 0; scale: 1.6; }
+  12% { opacity: 1; scale: 1; }
+  80% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: .96; }
+}
+
+@media (min-width: 900px) {
+  .ultiLabel { font-size: .8rem; }
+  .ultiName { font-size: 1.6rem; }
+  .ultiWho { font-size: .8rem; }
+}
+
+@media (max-width: 640px) {
+  .scene[data-keyboard-open] .ultiBanner { top: 4%; }
+  .scene[data-keyboard-open] .ultiLabel { display: none; }
+  .scene[data-keyboard-open] .ultiName { font-size: .8rem; }
 }

@@ -389,6 +389,124 @@ function computeRig(
       if (fist) rig.fistScale = 1.2 + 0.3 * out;
       return rig;
     }
+    case 'launcher':
+      // Deep crouch, then a full-arm rising cleave that carries the hero up with it.
+      swing(rig, tt, { a0: 1.7, a1: -1.95, h0: [3, -4], h1: [6, -25], s0: 0.3, s1: 0.46 });
+      rig.legs = tt < 0.3 ? 'crouch' : 'air';
+      rig.dy = tt < 0.3 ? 2 : 0;
+      rig.lean = tt < 0.3 ? -1 : 1;
+      rig.ext = 1.15;
+      if (fist) {
+        rig.fh = tt < 0.3 ? [3, -5] : mixPt([3, -5], [6, -26], easeOut(seg(tt, 0.3, 0.46)));
+        rig.fistScale = tt < 0.3 ? 1.1 : 1.8;
+        rig.smear = null;
+        rig.jab = tt >= 0.3 && tt < 0.6;
+      }
+      break;
+    case 'quakeStomp':
+      // Weapon (or both fists) raised high in the hop, driven straight into the floor.
+      swing(rig, tt, { a0: -2.4, a1: 1.55, h0: [-1, -23], h1: [9, -3], s0: 0.32, s1: 0.42, prepA: -1.4 });
+      rig.legs = tt < 0.42 ? 'air' : tt < 0.66 ? 'crouch' : 'air';
+      rig.dy = tt >= 0.42 && tt < 0.66 ? 2 : 0;
+      rig.lean = tt < 0.42 ? -1 : 2;
+      rig.charge = tt < 0.42 ? seg(tt, 0, 0.42) * 0.6 : 0;
+      if (fist) {
+        rig.fh = tt < 0.32 ? [0, -22] : tt < 0.66 ? mixPt([0, -22], [8, -2], easeIn(seg(tt, 0.32, 0.42))) : [6, -16];
+        rig.bh = tt < 0.32 ? [-4, -22] : tt < 0.66 ? [4, -2] : [-3, -17];
+        rig.fistScale = 1.9;
+        rig.smear = null;
+        rig.jab = tt >= 0.4 && tt < 0.62;
+      }
+      break;
+    case 'aerialRave': {
+      // Alternating down/up cuts (punch/kick for fists), one per zig-zag pass.
+      const n = 4;
+      const sub = tt * n;
+      const k = Math.min(n - 1, Math.floor(sub));
+      const ph = sub - k;
+      const down = k % 2 === 0;
+      rig.legs = fist ? (k % 2 === 0 ? 'kick' : 'kickHigh') : k % 3 === 2 ? 'kickHigh' : 'air';
+      rig.expr = 'shout';
+      if (fist) {
+        const out = Math.sin(Math.PI * Math.min(1, ph / 0.6));
+        rig.fh = [3 + 10 * out, down ? -10 : -16];
+        rig.fistScale = 1.2 + 0.4 * out;
+        rig.jab = out > 0.4;
+      } else {
+        const a0 = down ? -2.4 : 1.7;
+        const a1 = down ? 1.1 : -1.8;
+        const kk = easeIn(seg(ph, 0.1, 0.55));
+        rig.fh = mixPt(down ? [-1, -21] : [5, -5], down ? [9, -8] : [6, -22], kk);
+        rig.wa = mix(a0, a1, kk);
+        rig.smear = ph > 0.1 ? { from: a0, to: rig.wa, alpha: ph < 0.75 ? 1 : 1 - (ph - 0.75) / 0.25 } : null;
+        rig.backView = !down && ph > 0.6;
+      }
+      break;
+    }
+    case 'phantomDash':
+      if (tt < 0.22) {
+        // Iaido stance: hand on the hilt at the hip, blade pointing back.
+        rig.legs = 'crouch';
+        rig.dy = 1;
+        rig.lean = 1;
+        rig.fh = [-1, -9];
+        rig.wa = fist ? 0 : 2.9;
+        rig.expr = 'focus';
+        rig.charge = seg(tt, 0, 0.22);
+      } else if (tt < 0.34) {
+        // The draw: one blinding horizontal cut while dashing through.
+        const k = easeOut(seg(tt, 0.22, 0.34));
+        rig.legs = 'lunge';
+        rig.lean = 4;
+        rig.fh = mixPt([-1, -9], [12, -12], k);
+        rig.wa = fist ? 0 : mix(2.9, 0.05, k);
+        rig.ext = 1.2;
+        rig.smear = fist ? null : { from: 2.9, to: rig.wa, alpha: 1 };
+        rig.jab = fist;
+        rig.expr = 'shout';
+      } else if (tt < 0.86) {
+        // Past the boss, back turned, slowly sheathing while the cuts burst behind.
+        const sheath = easeOut(seg(tt, 0.4, 0.8));
+        rig.legs = 'wide';
+        rig.lean = 1;
+        rig.backView = true;
+        rig.fh = mixPt([10, -12], [-1, -9], sheath);
+        rig.wa = fist ? 0 : mix(0.05, 2.9, sheath);
+        rig.expr = 'calm';
+      } else {
+        rig.legs = frame % 2 === 0 ? 'run1' : 'run2';
+        rig.fh = [3, -10];
+        rig.wa = fist ? 0 : 2.75;
+        rig.expr = 'focus';
+      }
+      break;
+    case 'drillSpin': {
+      // Weapon locked forward, body corkscrewing: the back view flickers with the spin.
+      const spin = Math.floor(tt * 14);
+      rig.fh = [11 + (spin % 2), -12 + (spin % 3) - 1];
+      rig.wa = fist ? 0 : 0.02;
+      rig.ext = 1.25;
+      rig.backView = spin % 2 === 1;
+      rig.legs = spin % 2 === 0 ? 'air' : 'lunge';
+      rig.lean = 3;
+      rig.jab = tt > 0.2 && tt < 0.9;
+      rig.expr = 'shout';
+      rig.bh = [-2, -13 + (spin % 2) * 2];
+      rig.wa2 = 0.15;
+      if (fist) rig.fistScale = 1.5 + 0.2 * (spin % 2);
+      break;
+    }
+    case 'heelDrop':
+      // Leg swung high overhead, then hammered down onto the boss.
+      rig.fh = fist ? [-3, -15] : [-4, -12];
+      rig.wa = fist ? 0 : 2.6;
+      rig.bh = [-6, -16];
+      rig.legs = tt < 0.32 ? 'kickHigh' : tt < 0.62 ? 'kick' : 'crouch';
+      rig.dy = tt >= 0.62 ? 1 : 0;
+      rig.lean = tt < 0.32 ? -2 : 2;
+      rig.jab = tt > 0.34 && tt < 0.66;
+      rig.expr = tt < 0.32 ? 'focus' : 'shout';
+      break;
     case 'finisher': {
       const charge = seg(tt, 0, 0.45);
       rig.charge = charge;
@@ -418,7 +536,7 @@ function computeRig(
     default:
       break;
   }
-  if (isDual(weapon) && move !== 'spinSlash') {
+  if (isDual(weapon) && move !== 'spinSlash' && move !== 'drillSpin') {
     rig.bh = [rig.fh[0] - 3, rig.fh[1] + 3];
     rig.wa2 = rig.wa + 0.45;
   }
@@ -956,7 +1074,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
 
   const rx = ROOT_X + rig.dx;
   const ry = GROUND_Y + rig.dy;
-  const airborne = rig.legs === 'air' || rig.legs === 'kickHigh';
+  const airborne = rig.legs === 'air' || rig.legs === 'kickHigh' || opts.move === 'aerialRave' || opts.move === 'heelDrop';
 
   // Ground shadow (stays on the floor line)
   ctx.fillStyle = 'rgba(9, 11, 18, 0.55)';

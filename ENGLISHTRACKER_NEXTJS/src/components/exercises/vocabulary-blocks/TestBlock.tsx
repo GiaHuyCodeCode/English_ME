@@ -9,6 +9,7 @@ import { bossStageSizes, currentBossIndex, rollRound1BossOrder, type BossArchety
 import {
   advanceHeroTransform,
   buildHeroSkillSpec,
+  buildPromotionUltiSpec,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   rerollWarriorForForm,
@@ -194,11 +195,20 @@ export function TestBlock({
         setStreak(nextStreak);
 
         const newForm = nextTransform.form;
-        const heroSkill = selectHeroSkill(newForm, heroAttackSeqRef.current, {
+        // Reaching a streak milestone: the outgoing warrior fires its ultimate before the new one takes over.
+        const promotionSpec = newForm > transformState.form
+          ? buildPromotionUltiSpec({
+            fromForm: transformState.form,
+            fromWarriorId: matchWarriors[transformState.form],
+            streak: nextStreak,
+            isFinalBoss,
+          })
+          : null;
+        const heroSkill = promotionSpec ? promotionSpec.id : selectHeroSkill(newForm, heroAttackSeqRef.current, {
           isStageClear: stageClearedNow,
           isFinalBoss,
         });
-        const heroSkillSpec = buildHeroSkillSpec({
+        const heroSkillSpec = promotionSpec ?? buildHeroSkillSpec({
           form: newForm,
           skillId: heroSkill,
           streak: nextStreak,

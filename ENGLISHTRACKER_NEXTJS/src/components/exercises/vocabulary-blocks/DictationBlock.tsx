@@ -26,6 +26,8 @@ import { bossStageSizes, currentBossIndex, rollRevengeBoss, rollRound1BossOrder,
 import {
   advanceHeroTransform,
   buildHeroSkillSpec,
+  buildPromotionUltiSpec,
+  heroExchangeDurationMs,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   rerollWarriorForForm,
@@ -725,20 +727,34 @@ export function DictationBlock({
       const stageClearedNow = !alreadyCompletedInBattle && isBossClearedAtStep(completedBefore, sizes, currentBossSealsAfter);
       const isFinalBoss = bossIdx === sizes.length - 1;
       const newForm = nextTransform.form;
-      const heroSkill = selectHeroSkill(newForm, heroAttackSeqRef.current, {
+      // Reaching a streak milestone: the outgoing warrior fires its ultimate before the new one takes over.
+      const promoted = newForm > transformState.form;
+      const promotionSpec = promoted
+        ? buildPromotionUltiSpec({
+          fromForm: transformState.form,
+          fromWarriorId: matchWarriors[transformState.form],
+          streak: newStreak,
+          isFinalBoss,
+        })
+        : null;
+      const heroSkill = promotionSpec ? promotionSpec.id : selectHeroSkill(newForm, heroAttackSeqRef.current, {
         isStageClear: stageClearedNow,
         isOverclock: false,
         isFinalBoss,
         recent: recentHeroSkillsRef.current,
       });
-      recentHeroSkillsRef.current = [...recentHeroSkillsRef.current, heroSkill].slice(-2);
-      const heroSkillSpec = buildHeroSkillSpec({
+      if (!promotionSpec) recentHeroSkillsRef.current = [...recentHeroSkillsRef.current, heroSkill].slice(-2);
+      const heroSkillSpec = promotionSpec ?? buildHeroSkillSpec({
         form: newForm,
         skillId: heroSkill,
         streak: newStreak,
         warriorId: formWarriors[newForm],
         isStageClear: stageClearedNow,
       });
+      // Keep the word on screen until the farewell ultimate has fully played.
+      const promotionHoldMs = promotionSpec
+        ? heroExchangeDurationMs({ combo: promotionSpec.combo, keyboardOpen, isUlti: true }) + 250
+        : 0;
       heroAttackSeqRef.current += 1;
 
       if (!alreadyCompletedInSession) onWordComplete?.();
@@ -803,7 +819,7 @@ export function DictationBlock({
           if (!advance.current) return;
           if (streakCount >= 1) audioManager.playCombo();
           else audioManager.playSuccess();
-          const minWindowMs = stageClearedNow ? STAGE_CLEAR_PAUSE_MS : 850;
+          const minWindowMs = Math.max(stageClearedNow ? STAGE_CLEAR_PAUSE_MS : 850, promotionHoldMs);
           advanceTimer.current = setTimeout(() => advance.current?.(), Math.max(300, minWindowMs - (performance.now() - startedAt)));
         });
       }, 180);

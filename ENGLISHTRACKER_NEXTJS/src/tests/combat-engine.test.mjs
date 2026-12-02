@@ -25,6 +25,8 @@ import {
   resumeBattleClock,
   getEffectiveElapsedMs,
   buildComboScript,
+  buildPromotionUltiSpec,
+  heroExchangeDurationMs,
   buildComboTimeline,
   rerollWarriorForForm,
   meleeDurationMs,
@@ -156,22 +158,24 @@ test('selectBossSkill and isRangedBossSkill cover all 3 new boss archetypes', ()
   assert.equal(isRangedBossSkill('runeGauntletSmash'), false);
 });
 
-test('buildComboScript: 3 beats at base form up to 7 legendary, finisher last, uppercut lands with a dive', () => {
+test('buildComboScript: 4 beats at base form up to 8 legendary, finisher last, launches land again', () => {
   const warriors = ['steel_vanguard', 'azure_blade', 'flame_brawler', 'void_reaper', 'aurora_valkyrie'];
   for (const form of [0, 1, 2, 3, 4]) {
     for (let seed = 1; seed < 40; seed++) {
       const c = buildComboScript({ form, skillId: 'slash', warriorId: warriors[form], seed });
-      assert.equal(c.beats.length, form + 3);
+      assert.equal(c.beats.length, form + 4);
+      if (form >= 1) assert.ok(c.beats.some((b) => ['uppercut', 'launcher', 'quakeStomp'].includes(b.move)), 'form 1+ always launches the boss');
       assert.equal(c.beats.at(-1).move, 'finisher');
       assert.equal(c.totalHits, c.beats.reduce((s, b) => s + b.hits, 0));
       c.beats.forEach((b, i) => {
         if (i > 0 && b.move !== 'finisher' && c.beats[i - 1].move !== 'finisher') assert.notEqual(b.move, c.beats[i - 1].move);
-        if (b.air) assert.ok(c.beats.slice(0, i).some((p) => p.move === 'uppercut'), 'air only after an uppercut');
+        if (b.air) assert.ok(c.beats.slice(0, i).some((p) => ['uppercut', 'launcher', 'quakeStomp'].includes(p.move)), 'air only after a launch');
+        if (['aerialRave', 'heelDrop', 'diveSlam'].includes(b.move)) assert.ok(b.air, b.move + ' starts in the air');
       });
     }
   }
   const clear = buildComboScript({ form: 2, skillId: 'slash', warriorId: 'flame_brawler', isStageClear: true, seed: 3 });
-  assert.equal(clear.beats.length, 6);
+  assert.equal(clear.beats.length, 7);
   const base = buildHeroSkillSpec({ form: 0, skillId: 'slash', streak: 1, warriorId: 'azure_blade' });
   const legend = buildHeroSkillSpec({ form: 4, skillId: 'meteorStorm', streak: 20, warriorId: 'void_reaper' });
   assert.ok(legend.hitCount >= base.hitCount + 3, 'legendary combo lands clearly more hits');
@@ -211,7 +215,7 @@ test('computeCombatSnapshot: hero dashes into melee range, lands every hit, boss
   }
   assert.equal(maxHits, combo.totalHits);
   assert.ok(minGap < 0.16, 'hero fights at close range');
-  if (combo.beats.some((b) => b.move === 'uppercut')) assert.ok(juggled, 'uppercut launches the boss');
+  if (combo.beats.some((b) => ['uppercut', 'launcher', 'quakeStomp'].includes(b.move))) assert.ok(juggled, 'launch moves throw the boss');
 
   const hitStop = computeCombatSnapshot({ progress: tl.hitAt[0] + 0.002, attacker: 'hero', isStageClear: false, combo });
   assert.equal(hitStop.beat, 'hitstop');
@@ -280,4 +284,57 @@ test('BattleClock handles pause idempotency, resume when not paused, and effecti
   assert.equal(getEffectiveElapsedMs(paused2, 2900), 1000);
   const resumed = resumeBattleClock(paused2, 2900);
   assert.equal(getEffectiveElapsedMs(resumed, 3400), 1500);
+});
+
+test('every warrior can perform the new signature moves, and they animate safely', () => {
+  const warriors = ['azure_blade', 'crimson_moon', 'flame_brawler', 'steel_vanguard', 'lunar_samurai', 'solar_flux', 'emerald_saber', 'thunder_ronin', 'void_reaper', 'aurora_valkyrie'];
+  const fresh = ['launcher', 'quakeStomp', 'aerialRave', 'phantomDash', 'drillSpin', 'heelDrop'];
+  const seen = new Set();
+  for (const warriorId of warriors) {
+    const mine = new Set();
+    for (let seed = 1; seed < 120; seed++) {
+      const combo = buildComboScript({ form: 3, skillId: 'slash', warriorId, seed });
+      combo.beats.forEach((b) => { if (fresh.includes(b.move)) { seen.add(b.move); mine.add(b.move); } });
+      if (seed % 20 !== 0) continue;
+      for (let i = 1; i < 200; i++) {
+        const s = computeCombatSnapshot({ progress: i / 200, attacker: 'hero', isStageClear: false, heroMotion: 'slash', combo, contactGap: 0.1 });
+        for (const v of [s.heroX, s.bossX, s.heroYOffset, s.bossYOffset, s.heroMoveT]) assert.ok(Number.isFinite(v));
+        assert.ok(s.heroX >= 0.12 && s.bossX <= 0.885);
+        assert.ok(s.heroYOffset <= 0 && s.bossYOffset <= 0);
+      }
+    }
+    assert.ok(mine.size >= 2, warriorId + ' uses at least 2 new moves');
+  }
+  assert.deepEqual([...seen].sort(), [...fresh].sort());
+
+  // Phantom dash really passes through the boss.
+  let through = false;
+  for (let seed = 1; seed < 200 && !through; seed++) {
+    const combo = buildComboScript({ form: 2, skillId: 'slash', warriorId: 'lunar_samurai', seed });
+    if (!combo.beats.some((b) => b.move === 'phantomDash')) continue;
+    for (let i = 1; i < 400; i++) {
+      const s = computeCombatSnapshot({ progress: i / 400, attacker: 'hero', isStageClear: false, combo, contactGap: 0.1 });
+      if (s.heroMove === 'phantomDash' && s.heroX > s.bossX) { through = true; break; }
+    }
+  }
+  assert.ok(through, 'iaido dash ends behind the boss');
+});
+
+test('buildPromotionUltiSpec: the outgoing warrior fires its own ultimate, longer than a normal attack', () => {
+  const normal = buildHeroSkillSpec({ form: 1, skillId: 'cyberThrust', streak: 9, warriorId: 'azure_blade' });
+  const ult = buildPromotionUltiSpec({ fromForm: 1, fromWarriorId: 'azure_blade', streak: 10 });
+  assert.equal(ult.promotion, true);
+  assert.equal(ult.isUlti, true);
+  assert.equal(ult.warriorId, 'azure_blade');
+  assert.equal(ult.paletteTier, 1);
+  assert.equal(ult.ultiId, 'tideBreaker');
+  assert.equal(ult.combo.beats.length, normal.combo.beats.length + 1, 'one extra beat');
+  assert.equal(ult.combo.beats.at(-1).move, 'finisher');
+  const tUlt = heroExchangeDurationMs({ combo: ult.combo, keyboardOpen: false, isUlti: true });
+  const tNormal = heroExchangeDurationMs({ combo: normal.combo, keyboardOpen: false, isUlti: false });
+  assert.ok(tUlt > tNormal, 'farewell ultimate plays longer');
+
+  const base = buildPromotionUltiSpec({ fromForm: 0, fromWarriorId: 'steel_vanguard', streak: 5 });
+  assert.equal(base.ultiId, 'ironTempest');
+  assert.ok(base.combo.beats.some((b) => ['uppercut', 'launcher', 'quakeStomp'].includes(b.move)), 'even the base warrior launches the boss in its ultimate');
 });

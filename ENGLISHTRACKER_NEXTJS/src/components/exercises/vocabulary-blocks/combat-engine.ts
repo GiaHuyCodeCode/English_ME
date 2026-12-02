@@ -264,6 +264,18 @@ export type HeroMove =
   | 'diveSlam'
   | 'roundKick'
   | 'rushJab'
+  /** Rising cleave that throws the boss higher than an uppercut; the hero jumps with it. */
+  | 'launcher'
+  /** Leap + ground slam: an energy pillar erupts under the boss and bounces it into the air. */
+  | 'quakeStomp'
+  /** Air-only zig-zag flurry around the juggled boss. */
+  | 'aerialRave'
+  /** Iaido: dash straight through the boss, sheathe, then the delayed cuts burst. */
+  | 'phantomDash'
+  /** Corkscrew drill charge, many small hits that push the boss back. */
+  | 'drillSpin'
+  /** Air-only axe kick that spikes the boss into the floor (ground bounce). */
+  | 'heelDrop'
   | 'finisher';
 
 /** Weapon family per warrior: decides which moves the combo can draw. */
@@ -315,6 +327,11 @@ export interface HeroSkillSpec {
   colors: readonly [string, string, string];
   warriorId?: WarriorArchetypeId;
   combo: ComboScript;
+  /**
+   * Farewell ultimate: the outgoing warrior (form/warrior above) unleashes its ultimate on the answer that
+   * reaches a streak milestone; the scene only swaps in the next warrior once this exchange has finished.
+   */
+  promotion?: boolean;
 }
 
 export type BossSkillId =
@@ -562,6 +579,41 @@ export function buildHeroSkillSpec(params: {
   };
 }
 
+/**
+ * The answer that reaches a streak milestone: instead of the new warrior's normal attack, the outgoing
+ * warrior fires its own ultimate (longest combo of its form + its signature ulti overlay) as a send-off.
+ */
+export function buildPromotionUltiSpec(params: {
+  fromForm: HeroForm;
+  fromWarriorId?: WarriorArchetypeId;
+  streak: number;
+  isFinalBoss?: boolean;
+}): HeroSkillSpec {
+  const skillId = selectHeroSkill(params.fromForm, 0, { isStageClear: true, isFinalBoss: params.isFinalBoss });
+  const spec = buildHeroSkillSpec({
+    form: params.fromForm,
+    skillId,
+    streak: params.streak,
+    warriorId: params.fromWarriorId,
+    isStageClear: true,
+  });
+  return {
+    ...spec,
+    isUlti: true,
+    ultiId: params.fromWarriorId ? WARRIOR_ULTI[params.fromWarriorId] : spec.ultiId,
+    promotion: true,
+  };
+}
+
+/** How long the hero's exchange plays on screen (ultimates and farewell ultimates get the long timing). */
+export function heroExchangeDurationMs(params: {
+  combo: ComboScript;
+  keyboardOpen: boolean;
+  isUlti: boolean;
+}): number {
+  return meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
+}
+
 function hashString(value: string): number {
   let hash = 2166136261;
   for (let i = 0; i < value.length; i++) {
@@ -583,21 +635,28 @@ function mulberry32(seed: number): () => number {
   };
 }
 
+/** Each weapon family has its own move list, so every warrior fights differently. */
 const WEAPON_MOVES: Record<WeaponKind, readonly HeroMove[]> = {
-  sword: ['slashDown', 'slashUp', 'thrust', 'slashFlat'],
-  twin: ['slashDown', 'slashUp', 'slashFlat', 'rushJab', 'spinSlash', 'thrust'],
-  cleaver: ['slashDown', 'slashFlat', 'uppercut', 'spinSlash', 'diveSlam', 'roundKick'],
-  fist: ['rushJab', 'roundKick', 'uppercut', 'thrust', 'diveSlam', 'slashUp'],
-  greatsword: ['slashDown', 'slashFlat', 'uppercut', 'spinSlash', 'thrust'],
-  katana: ['slashFlat', 'slashUp', 'thrust', 'spinSlash', 'slashDown', 'rushJab'],
-  buster: ['thrust', 'slashUp', 'rushJab', 'slashFlat', 'uppercut', 'roundKick'],
-  zsaber: ['slashDown', 'slashUp', 'slashFlat', 'uppercut', 'spinSlash', 'diveSlam'],
-  nodachi: ['slashFlat', 'thrust', 'slashDown', 'spinSlash', 'uppercut', 'diveSlam'],
-  scythe: ['spinSlash', 'slashUp', 'slashDown', 'uppercut', 'diveSlam', 'slashFlat'],
-  lance: ['thrust', 'rushJab', 'uppercut', 'spinSlash', 'diveSlam', 'slashUp'],
+  sword: ['slashDown', 'slashUp', 'thrust', 'slashFlat', 'launcher', 'phantomDash', 'aerialRave', 'heelDrop', 'diveSlam'],
+  twin: ['slashDown', 'slashUp', 'slashFlat', 'rushJab', 'spinSlash', 'thrust', 'aerialRave', 'phantomDash', 'drillSpin', 'launcher', 'diveSlam'],
+  cleaver: ['slashDown', 'slashFlat', 'uppercut', 'spinSlash', 'diveSlam', 'roundKick', 'quakeStomp', 'heelDrop', 'launcher'],
+  fist: ['rushJab', 'roundKick', 'uppercut', 'thrust', 'diveSlam', 'slashUp', 'quakeStomp', 'heelDrop', 'drillSpin', 'aerialRave'],
+  greatsword: ['slashDown', 'slashFlat', 'uppercut', 'spinSlash', 'thrust', 'launcher', 'quakeStomp', 'phantomDash', 'diveSlam'],
+  katana: ['slashFlat', 'slashUp', 'thrust', 'spinSlash', 'slashDown', 'rushJab', 'phantomDash', 'aerialRave', 'launcher', 'diveSlam'],
+  buster: ['thrust', 'slashUp', 'rushJab', 'slashFlat', 'uppercut', 'roundKick', 'drillSpin', 'launcher', 'aerialRave', 'heelDrop'],
+  zsaber: ['slashDown', 'slashUp', 'slashFlat', 'uppercut', 'spinSlash', 'diveSlam', 'launcher', 'aerialRave', 'phantomDash'],
+  nodachi: ['slashFlat', 'thrust', 'slashDown', 'spinSlash', 'uppercut', 'diveSlam', 'phantomDash', 'launcher', 'heelDrop'],
+  scythe: ['spinSlash', 'slashUp', 'slashDown', 'uppercut', 'diveSlam', 'slashFlat', 'aerialRave', 'launcher', 'drillSpin'],
+  lance: ['thrust', 'rushJab', 'uppercut', 'spinSlash', 'diveSlam', 'slashUp', 'drillSpin', 'launcher', 'heelDrop'],
 };
 
-const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'rushJab', 'thrust']);
+const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'rushJab', 'thrust', 'aerialRave']);
+/** Ground moves that throw the boss into the air. */
+export const LAUNCH_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['uppercut', 'launcher', 'quakeStomp']);
+/** Air moves that bring both fighters back down. */
+export const LANDING_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['diveSlam', 'heelDrop']);
+/** Moves that only make sense from the air. */
+const AIR_ONLY_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['aerialRave', 'diveSlam', 'heelDrop']);
 
 const OPENER_BY_MOTION: Record<MotionArchetype, HeroMove> = {
   slash: 'slashDown',
@@ -608,15 +667,62 @@ const OPENER_BY_MOTION: Record<MotionArchetype, HeroMove> = {
 };
 
 function movesHits(move: HeroMove, form: HeroForm): number {
-  if (move === 'rushJab') return form >= 3 ? 4 : 3;
-  if (move === 'spinSlash' || move === 'roundKick') return 2;
-  return 1;
+  switch (move) {
+    case 'rushJab': return form >= 3 ? 4 : 3;
+    case 'aerialRave': return form >= 3 ? 5 : 4;
+    case 'drillSpin': return form >= 3 ? 5 : 4;
+    case 'phantomDash': return form >= 3 ? 4 : 3;
+    case 'spinSlash':
+    case 'roundKick':
+    case 'launcher':
+    case 'quakeStomp':
+    case 'heelDrop':
+      return 2;
+    default:
+      return 1;
+  }
+}
+
+/** Relative time a beat gets inside the strike window. */
+export function moveWeight(move: HeroMove): number {
+  switch (move) {
+    case 'finisher': return 1.8;
+    case 'phantomDash': return 1.6;
+    case 'aerialRave': return 1.5;
+    case 'drillSpin': return 1.35;
+    case 'quakeStomp': return 1.3;
+    case 'rushJab': return 1.2;
+    case 'launcher':
+    case 'heelDrop':
+      return 1.15;
+    default:
+      return 1;
+  }
+}
+
+/** Sum of beat weights: drives how long the whole exchange lasts. */
+export function comboWeight(combo: ComboScript): number {
+  return combo.beats.reduce((sum, b) => sum + moveWeight(b.move), 0);
+}
+
+/** Showcase moves (launches, iaido, air rave, drill, heel drop) come up more often than plain cuts. */
+const SHOWCASE_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['launcher', 'quakeStomp', 'aerialRave', 'phantomDash', 'drillSpin', 'heelDrop']);
+
+function pickWeighted(options: readonly HeroMove[], rng: () => number): HeroMove {
+  const weights = options.map((m) => (SHOWCASE_MOVES.has(m) ? 2.4 : 1));
+  let roll = rng() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < options.length; i++) {
+    roll -= weights[i];
+    if (roll < 0) return options[i];
+  }
+  return options[options.length - 1];
 }
 
 /**
- * Builds the melee route: 3 beats at the base form up to 7 for the legendary form (+1 on stage clear),
- * always closing with a finisher. An uppercut launches the boss for 1-2 aerial beats, then a dive slam
- * (or an aerial finisher) brings both back down.
+ * Builds the melee route: 4 beats at the base form up to 8 for the legendary form (+1 on stage clear),
+ * always closing with a finisher. A launch move (uppercut / launcher / quake stomp) throws the boss up for
+ * 1-2 aerial beats, then a dive slam or heel drop (or an aerial finisher) brings both back down.
+ * From form 1 on (and on stage clear), every combo launches the boss at least once.
  */
 export function buildComboScript(params: {
   form: HeroForm;
@@ -629,7 +735,13 @@ export function buildComboScript(params: {
   const rng = mulberry32(params.seed ?? hashString(skillId));
   const weapon: WeaponKind = warriorId ? WARRIOR_WEAPON[warriorId] ?? 'sword' : 'sword';
   const pool = WEAPON_MOVES[weapon];
-  const total = ([3, 4, 5, 6, 7][form] ?? 3) + (isStageClear ? 1 : 0);
+  const total = ([4, 5, 6, 7, 8][form] ?? 4) + (isStageClear ? 1 : 0);
+  const wantsLaunch = form >= 1 || isStageClear;
+  let launched = false;
+  // The guaranteed launch lands on a random beat (never the first), leaving room for ground moves before it.
+  const launchAt = 1 + Math.floor(rng() * Math.max(1, total - 3));
+  // The skill's signature opener is likely, not certain, so combos do not always start the same way.
+  const useOpener = rng() < 0.55;
   const opener = OPENER_BY_MOTION[HERO_SKILL_MOTION[skillId] ?? 'slash'];
 
   const beats: ComboBeat[] = [];
@@ -640,30 +752,35 @@ export function buildComboScript(params: {
     const remaining = total - 1 - i; // beats left before the finisher, this one included
     let move: HeroMove;
     if (air && airLeft <= 0) {
-      move = 'diveSlam';
+      const landings = pool.filter((m) => LANDING_MOVES.has(m) && m !== prev);
+      move = landings.length > 0 ? landings[Math.floor(rng() * landings.length) % landings.length] : 'diveSlam';
     } else {
+      // Guarantee the boss gets thrown at least once from form 1 on.
+      const forceLaunch = !air && wantsLaunch && !launched && i >= launchAt && remaining >= 2;
       const options = pool.filter((m) => {
         if (m === prev) return false;
         if (air) return AIR_MOVES.has(m);
-        if (m === 'diveSlam') return false; // only from the air
-        if (m === 'uppercut') return remaining >= 2; // leave room to come back down
-        return true;
+        if (AIR_ONLY_MOVES.has(m)) return false; // only from the air
+        if (LAUNCH_MOVES.has(m)) return remaining >= 2; // at least one air beat before the finisher
+        return !forceLaunch;
       });
       const fallback = air ? 'slashDown' : 'slashFlat';
-      move = i === 0 && options.includes(opener)
+      move = i === 0 && useOpener && options.includes(opener)
         ? opener
         : options.length > 0
-          ? options[Math.floor(rng() * options.length) % options.length]
+          ? pickWeighted(options, rng)
           : fallback;
     }
 
     beats.push({ move, hits: movesHits(move, form), air });
     prev = move;
 
-    if (move === 'uppercut') {
+    if (LAUNCH_MOVES.has(move)) {
       air = true;
-      airLeft = Math.min(form >= 2 ? 2 : 1, Math.max(0, remaining - 2));
-    } else if (move === 'diveSlam') {
+      launched = true;
+      // Air beats may run straight into an aerial finisher, or end early with a dive slam / heel drop.
+      airLeft = Math.min(form >= 2 ? 2 : 1, Math.max(0, remaining - 1));
+    } else if (LANDING_MOVES.has(move)) {
       air = false;
       airLeft = 0;
     } else if (air) {
@@ -693,10 +810,20 @@ export interface ComboTimeline {
   hitAt: readonly number[];
 }
 
+const HIT_WINDOWS: Partial<Record<HeroMove, readonly [number, number]>> = {
+  finisher: [0.5, 0.86],
+  launcher: [0.34, 0.52],
+  quakeStomp: [0.42, 0.6],
+  heelDrop: [0.4, 0.62],
+  aerialRave: [0.16, 0.86],
+  drillSpin: [0.24, 0.84],
+  // The cuts burst only after the hero has passed through and sheathed.
+  phantomDash: [0.56, 0.84],
+};
+
 function localHitTimes(move: HeroMove, hits: number): number[] {
   if (hits <= 1) return [move === 'finisher' ? 0.55 : 0.42];
-  const from = move === 'finisher' ? 0.5 : 0.3;
-  const to = move === 'finisher' ? 0.86 : 0.82;
+  const [from, to] = HIT_WINDOWS[move] ?? [0.3, 0.82];
   return Array.from({ length: hits }, (_, i) => from + ((to - from) * i) / (hits - 1));
 }
 
@@ -704,7 +831,7 @@ function localHitTimes(move: HeroMove, hits: number): number[] {
 export function buildComboTimeline(combo: ComboScript, counter = false): ComboTimeline {
   const approachEnd = counter ? 0.2 : 0.14;
   const strikeEnd = 0.84;
-  const weights = combo.beats.map((b) => (b.move === 'finisher' ? 1.8 : b.move === 'rushJab' ? 1.2 : 1));
+  const weights = combo.beats.map((b) => moveWeight(b.move));
   const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
   let cursor = approachEnd;
   const hitAt: number[] = [];
@@ -820,10 +947,54 @@ function heroBeatOffset(
   beat: ComboTimelineBeat,
   vt: number,
   profile: HeroMotionProfile,
+  gap = 0.11,
 ): { dx: number; y: number } {
   const h = beat.localHits[0];
+  const h2 = beat.localHits[beat.localHits.length - 1];
   const base = beat.air ? HERO_AIR_Y : 0;
   switch (beat.move) {
+    case 'launcher': {
+      // Crouch, then rise with the blade, overshooting before settling on the air line.
+      const rise = seg(vt, h - 0.1, 1);
+      return {
+        dx: 0.015 * Math.sin(Math.PI * vt),
+        y: HERO_AIR_Y * easeOutCubic(rise) - 0.1 * Math.sin(Math.PI * rise),
+      };
+    }
+    case 'quakeStomp': {
+      // Small hop, slam the floor, then leap after the bounced boss.
+      if (vt < h) return { dx: 0.02 * seg(vt, 0, h), y: -0.14 * Math.sin(Math.PI * seg(vt, 0, h)) };
+      return { dx: 0.02, y: HERO_AIR_Y * easeOutCubic(seg(vt, h2 + 0.05, 1)) };
+    }
+    case 'aerialRave': {
+      // Zig-zag above and below the boss, one pass per hit; starts and ends on the air line.
+      const n = Math.max(1, beat.hits);
+      return {
+        dx: 0.025 * Math.sin(vt * Math.PI * n),
+        y: base + 0.07 * Math.sin(vt * Math.PI * 2 * n),
+      };
+    }
+    case 'phantomDash': {
+      // Draw stance, flash THROUGH the boss, hold with the back turned, then dash back to contact.
+      const through = gap * 2 + 0.05;
+      if (vt < 0.22) return { dx: -0.03 * easeOutCubic(vt / 0.22), y: 0 };
+      if (vt < 0.32) return { dx: lerp(-0.03, through, easeOutCubic(seg(vt, 0.22, 0.32))), y: 0 };
+      if (vt < 0.86) return { dx: through, y: 0 };
+      return { dx: lerp(through, 0, easeInOutQuad(seg(vt, 0.86, 1))), y: -0.06 * Math.sin(Math.PI * seg(vt, 0.86, 1)) };
+    }
+    case 'drillSpin': {
+      // Pull back, corkscrew forward shaking with each drill hit, then recoil.
+      const push = Math.sin(Math.PI * seg(vt, 0.12, 0.95));
+      return { dx: -0.02 * Math.sin(Math.PI * seg(vt, 0, 0.12)) + 0.035 * push + 0.004 * Math.sin(vt * 60) * push, y: base };
+    }
+    case 'heelDrop': {
+      // Flip above the juggled boss, axe-kick it, follow it down to the floor.
+      const peak = HERO_AIR_Y - 0.12;
+      if (vt < h - 0.1) return { dx: 0.01 * seg(vt, 0, h), y: lerp(base, peak, easeOutCubic(seg(vt, 0, h - 0.1))) };
+      if (vt < h) return { dx: 0.015, y: lerp(peak, HERO_AIR_Y + 0.04, easeInCubic(seg(vt, h - 0.1, h))) };
+      if (vt < h2) return { dx: 0.015, y: lerp(HERO_AIR_Y + 0.04, 0, easeInCubic(seg(vt, h, h2))) };
+      return { dx: 0.015 * (1 - seg(vt, h2, 1)), y: 0 };
+    }
     case 'thrust':
       return {
         dx: -0.025 * Math.sin(Math.PI * seg(vt, 0, h - 0.08)) + 0.035 * Math.sin(Math.PI * seg(vt, h - 0.12, 1)),
@@ -873,7 +1044,25 @@ function heroBeatOffset(
 /** Boss height while being juggled: launched by an uppercut, floats during air beats, slammed by a dive. */
 function bossBeatY(beat: ComboTimelineBeat, vt: number): number {
   const h = beat.localHits[0];
+  const h2 = beat.localHits[beat.localHits.length - 1];
   if (beat.move === 'uppercut') return vt < h ? 0 : BOSS_AIR_Y * easeOutCubic(seg(vt, h, 1));
+  if (beat.move === 'launcher' || beat.move === 'quakeStomp') {
+    // Thrown well above the juggle line (big launch), then floats back down onto it.
+    const from = beat.move === 'quakeStomp' ? h2 : h;
+    if (vt < from) return 0;
+    const k = seg(vt, from, 1);
+    return BOSS_AIR_Y * easeOutCubic(k) - 0.16 * Math.sin(Math.PI * k);
+  }
+  if (beat.move === 'heelDrop') {
+    if (vt < h) return BOSS_AIR_Y - 0.02 * Math.sin(vt * Math.PI * 2);
+    if (vt < h2) return BOSS_AIR_Y * (1 - easeInCubic(seg(vt, h, h2)));
+    const k = seg(vt, h2, 1);
+    return -0.1 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k); // ground bounce
+  }
+  if (beat.move === 'aerialRave') {
+    // Rattled by every pass.
+    return BOSS_AIR_Y - 0.03 * Math.abs(Math.sin(vt * Math.PI * beat.hits));
+  }
   if (beat.move === 'diveSlam' || (beat.move === 'finisher' && beat.air)) {
     if (!beat.air) return 0;
     if (vt < h) return BOSS_AIR_Y * (1 - easeInCubic(seg(vt, h - 0.2, h)));
@@ -1036,12 +1225,12 @@ export function computeCombatSnapshot(params: {
       hitPulse = stop.pulse;
       heroMove = cur.move;
       heroMoveT = stop.vt;
-      const off = heroBeatOffset(cur, stop.vt, profile);
+      const off = heroBeatOffset(cur, stop.vt, profile, gap);
       heroX = contactX + off.dx;
       heroY = off.y;
       heroPose = stop.vt < cur.localHits[0] - 0.1 ? 'windup' : 'attack';
       bossY = bossBeatY(cur, stop.vt);
-      bossX = bossBaseX + shove + hitPulse * 0.014;
+      bossX = bossBaseX + shove + hitPulse * (cur.move === 'drillSpin' ? 0.024 : 0.014);
       if (hitPulse > 0.1 || bossY < -0.03) bossPose = 'hit';
       const lastHit = cur.localHits[cur.localHits.length - 1];
       if (isStageClear && cur.move === 'finisher' && stop.vt >= lastHit) bossPose = 'defeated';
@@ -1054,7 +1243,7 @@ export function computeCombatSnapshot(params: {
       beat = 'retreat';
       const k = (p - tl.strikeEnd) / (1 - tl.strikeEnd);
       const last = tl.beats[tl.beats.length - 1];
-      const end = heroBeatOffset(last, 1, profile);
+      const end = heroBeatOffset(last, 1, profile, gap);
       const t = easeOutCubic(k);
       heroX = lerp(contactX + end.dx, heroBaseX, t);
       heroY = lerp(end.y, 0, t) - 0.2 * Math.sin(t * Math.PI);
