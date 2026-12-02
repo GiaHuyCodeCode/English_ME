@@ -1,6 +1,6 @@
 import type { BossArchetypeId } from './boss-stages';
 
-export type HeroForm = 0 | 1 | 2 | 3;
+export type HeroForm = 0 | 1 | 2 | 3 | 4;
 
 export type WarriorArchetypeId =
   | 'azure_blade'
@@ -9,7 +9,10 @@ export type WarriorArchetypeId =
   | 'steel_vanguard'
   | 'lunar_samurai'
   | 'solar_flux'
-  | 'emerald_saber';
+  | 'emerald_saber'
+  | 'thunder_ronin'
+  | 'void_reaper'
+  | 'aurora_valkyrie';
 
 export interface WarriorDef {
   id: WarriorArchetypeId;
@@ -85,33 +88,68 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     accentColor: '#14532d',
     glowColor: '#bbf7d0',
   },
+  {
+    id: 'thunder_ronin',
+    name: 'Lôi Thần Lãng Khách',
+    title: 'Thiên Lôi Phán Quyết',
+    primaryColor: '#facc15',
+    secondaryColor: '#6366f1',
+    accentColor: '#312e81',
+    glowColor: '#fef9c3',
+  },
+  {
+    id: 'void_reaper',
+    name: 'Hư Không Tử Thần',
+    title: 'Hắc Động Diệt Thế',
+    primaryColor: '#a855f7',
+    secondaryColor: '#0f0a1e',
+    accentColor: '#3b0764',
+    glowColor: '#e9d5ff',
+  },
+  {
+    id: 'aurora_valkyrie',
+    name: 'Nữ Thần Cực Quang',
+    title: 'Thánh Thương Ragnarok',
+    primaryColor: '#f472b6',
+    secondaryColor: '#5eead4',
+    accentColor: '#831843',
+    glowColor: '#fdf2f8',
+  },
 ];
 
 const WARRIOR_MAP: Record<WarriorArchetypeId, WarriorDef> = Object.fromEntries(
   WARRIOR_ROSTER.map((w) => [w.id, w])
 ) as Record<WarriorArchetypeId, WarriorDef>;
 
-export const DEFAULT_MATCH_WARRIORS: readonly [
+/** One warrior per form: index = HeroForm (base, streak 5, 10, 15, 20). */
+export type MatchWarriors = readonly [
   WarriorArchetypeId,
   WarriorArchetypeId,
   WarriorArchetypeId,
   WarriorArchetypeId,
-] = ['steel_vanguard', 'azure_blade', 'flame_brawler', 'crimson_moon'];
+  WarriorArchetypeId,
+];
+
+export const DEFAULT_MATCH_WARRIORS: MatchWarriors = [
+  'steel_vanguard', 'azure_blade', 'flame_brawler', 'crimson_moon', 'thunder_ronin',
+];
+
+/** Form 4 (streak 20) is always one of the 3 legendary warriors. */
+const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = ['thunder_ronin', 'void_reaper', 'aurora_valkyrie'];
 
 export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
   if (!id || !(id in WARRIOR_MAP)) return WARRIOR_ROSTER[0];
   return WARRIOR_MAP[id];
 }
 
-export function rollMatchWarriors(
-  rng: () => number = Math.random
-): [WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId] {
-  const ids = WARRIOR_ROSTER.map((w) => w.id);
+export function rollMatchWarriors(rng: () => number = Math.random): MatchWarriors {
+  const legend = LEGENDARY_WARRIORS[Math.floor(rng() * LEGENDARY_WARRIORS.length) % LEGENDARY_WARRIORS.length];
+  const ids = WARRIOR_ROSTER.map((w) => w.id).filter((id) => id !== legend);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
-  return [ids[0], ids[1], ids[2], ids[3]];
+  return [ids[0], ids[1], ids[2], ids[3], legend];
 }
 
 export interface HeroTransformState {
@@ -120,14 +158,18 @@ export interface HeroTransformState {
   hitsInForm: number;
 }
 
-/** Consecutive correct answers per evolution tier: streak 2 -> Form 1, 4 -> Form 2, 6 -> Form 3. */
-export const HERO_FORM_STEP = 2;
+/** Correct-answer streaks that switch the hero to the next warrior: 5 -> Form 1, 10 -> 2, 15 -> 3, 20 -> 4. */
+export const HERO_FORM_MILESTONES = [5, 10, 15, 20] as const;
 
 export const INITIAL_HERO_TRANSFORM_STATE: HeroTransformState = {
   form: 0,
   streak: 0,
   hitsInForm: 0,
 };
+
+function formForStreak(streak: number): HeroForm {
+  return HERO_FORM_MILESTONES.filter((m) => streak >= m).length as HeroForm;
+}
 
 export function advanceHeroTransform(
   state: HeroTransformState,
@@ -139,39 +181,14 @@ export function advanceHeroTransform(
   }
 
   if (!isCorrect) {
-    const nextForm = Math.max(0, state.form - 1) as HeroForm;
-    return {
-      form: nextForm,
-      streak: 0,
-      hitsInForm: 0,
-    };
+    // Drop exactly one warrior; keep the charge at that warrior's milestone so the next one is 5 away.
+    const form = Math.max(0, state.form - 1) as HeroForm;
+    return { form, streak: form === 0 ? 0 : HERO_FORM_MILESTONES[form - 1], hitsInForm: 0 };
   }
 
-  const step = HERO_FORM_STEP;
-  const nextStreak = state.streak + 1;
-
-  if (state.form >= 3) {
-    return {
-      form: 3,
-      streak: nextStreak,
-      hitsInForm: step,
-    };
-  }
-
-  const nextHits = state.hitsInForm + 1;
-  if (nextHits >= step) {
-    return {
-      form: (state.form + 1) as HeroForm,
-      streak: nextStreak,
-      hitsInForm: 0,
-    };
-  }
-
-  return {
-    form: state.form,
-    streak: nextStreak,
-    hitsInForm: nextHits,
-  };
+  const streak = state.streak + 1;
+  const form = Math.max(state.form, formForStreak(streak)) as HeroForm;
+  return { form, streak, hitsInForm: form === state.form ? state.hitsInForm + 1 : 0 };
 }
 
 export type HeroSkillId =
@@ -190,7 +207,10 @@ export type HeroSkillId =
   | 'crescentWave'
   | 'octaTempest'
   | 'lunarCrossSlash'
-  | 'triadSaber';
+  | 'triadSaber'
+  | 'gigaBuster'
+  | 'thunderRain'
+  | 'meteorStorm';
 
 export type MotionArchetype = 'slash' | 'thrust' | 'barrage' | 'smash' | 'wave';
 
@@ -201,7 +221,10 @@ export type UltiId =
   | 'ironTempest'
   | 'lunarDawn'
   | 'elementalConvergence'
-  | 'verdantRupture';
+  | 'verdantRupture'
+  | 'stormJudgement'
+  | 'voidSingularity'
+  | 'valkyrieRagnarok';
 
 export interface HeroSkillSpec {
   id: HeroSkillId;
@@ -257,8 +280,8 @@ export type SealStatus = 'pending' | 'broken' | 'restored' | 'missed';
 
 export const STAGE_CLEAR_PAUSE_MS = 900;
 export const OVERCLOCK_WINDOW_MS = 3500;
-export const MELEE_DURATION_NORMAL_MS = 560;
-export const MELEE_DURATION_KEYBOARD_MS = 380;
+export const MELEE_DURATION_NORMAL_MS = 900;
+export const MELEE_DURATION_KEYBOARD_MS = 600;
 export const MELEE_DURATION_ULTIMATE_MS = 2000;
 
 export const HERO_SKILL_MOTION: Record<HeroSkillId, MotionArchetype> = {
@@ -278,6 +301,9 @@ export const HERO_SKILL_MOTION: Record<HeroSkillId, MotionArchetype> = {
   titanSmash: 'smash',
   cosmicNova: 'wave',
   crescentWave: 'wave',
+  gigaBuster: 'barrage',
+  thunderRain: 'wave',
+  meteorStorm: 'smash',
 };
 
 export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
@@ -288,6 +314,9 @@ export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
   lunar_samurai: 'lunarDawn',
   solar_flux: 'elementalConvergence',
   emerald_saber: 'verdantRupture',
+  thunder_ronin: 'stormJudgement',
+  void_reaper: 'voidSingularity',
+  aurora_valkyrie: 'valkyrieRagnarok',
 };
 
 const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
@@ -295,6 +324,7 @@ const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
   1: ['cyberThrust', 'rapidBarrage', 'dualCrescent', 'lunarCrossSlash'],
   2: ['dragonTail', 'dragonImpact', 'blazingFist', 'triadSaber'],
   3: ['cosmicNova', 'crescentWave', 'starFlurry', 'titanSmash', 'xCrossFinish'],
+  4: ['gigaBuster', 'thunderRain', 'meteorStorm', 'cosmicNova', 'crescentWave'],
 };
 
 const HERO_STAGE_CLEAR_SKILLS: Record<HeroForm, HeroSkillId> = {
@@ -302,6 +332,7 @@ const HERO_STAGE_CLEAR_SKILLS: Record<HeroForm, HeroSkillId> = {
   1: 'starFlurry',
   2: 'blazingFist',
   3: 'crescentWave',
+  4: 'meteorStorm',
 };
 
 const BOSS_SKILL_MAP: Record<BossArchetypeId, readonly BossSkillId[]> = {
@@ -348,7 +379,7 @@ export function computeHeroForm(streak: number, totalWords: number): HeroForm {
   if (!Number.isFinite(totalWords) || totalWords <= 0 || !Number.isFinite(streak) || streak <= 0) {
     return 0;
   }
-  return Math.min(3, Math.floor(streak / HERO_FORM_STEP)) as HeroForm;
+  return formForStreak(streak);
 }
 
 export function getUnlockedHeroSkills(form: HeroForm): readonly HeroSkillId[] {
@@ -367,7 +398,7 @@ export function selectHeroSkill(
   },
 ): HeroSkillId {
   if (opts?.isFinalBoss && opts?.isStageClear) {
-    return form === 3 ? 'crescentWave' : 'xCrossFinish';
+    return form === 4 ? 'meteorStorm' : form === 3 ? 'crescentWave' : 'xCrossFinish';
   }
   if (opts?.isStageClear) {
     return HERO_STAGE_CLEAR_SKILLS[form];
@@ -392,15 +423,15 @@ export function buildHeroSkillSpec(params: {
 }): HeroSkillSpec {
   const { form, skillId, streak, warriorId, isStageClear = false } = params;
   const safeStreak = Number.isFinite(streak) ? Math.max(0, Math.trunc(streak)) : 0;
-  const isUlti = Boolean(isStageClear || (form === 3 && safeStreak >= 6));
-  const baseHits = form === 0 ? 2 : form === 1 ? 3 : form === 2 ? 4 : 5;
+  const isUlti = Boolean(isStageClear || form === 4);
+  const baseHits = [2, 3, 4, 5, 6][form] ?? 2;
   const streakBonus = safeStreak >= 8 ? 2 : safeStreak >= 4 ? 1 : 0;
   const hitCount = Math.min(8, baseHits + streakBonus + (isStageClear ? 2 : 0));
 
   const warrior = getWarriorDef(warriorId);
   const colors: readonly [string, string, string] = warriorId
     ? [warrior.primaryColor, warrior.secondaryColor, warrior.glowColor]
-    : form === 3
+    : form >= 3
       ? ['#ef4444', '#a855f7', '#ffffff']
       : form === 2
         ? ['#f97316', '#facc15', '#fef08a']
@@ -442,6 +473,30 @@ export function isRangedBossSkill(skill: BossSkillId): boolean {
   return RANGED_BOSS_SKILLS.has(skill);
 }
 
+/** How the hero moves for a skill: Mega Man X style jump-slash, slam, buster shot or ground dash. */
+export type HeroMotionProfile = 'ground' | 'jump' | 'slam' | 'buster';
+
+export function heroMotionProfile(motion?: MotionArchetype): HeroMotionProfile {
+  if (motion === 'slash' || motion === 'wave') return 'jump';
+  if (motion === 'smash') return 'slam';
+  if (motion === 'barrage') return 'buster';
+  return 'ground';
+}
+
+/** Defender knockback: shoved fast, launched into the air, lands and slides back. k is 0..1 after impact. */
+function knockback(k: number, push: number, lift: number): { dx: number; dy: number } {
+  const t = clamp01(k);
+  const dx = push * Math.sin(Math.PI * Math.sqrt(t));
+  const air = t < 0.6 ? Math.sin((t / 0.6) * Math.PI) : 0.18 * Math.sin(((t - 0.6) / 0.4) * Math.PI);
+  return { dx, dy: -lift * air };
+}
+
+function shake(p: number, amp: number): number {
+  const t = (p - 0.48) / 0.18;
+  const sign = Math.floor(t * 4) % 2 === 0 ? 1 : -1;
+  return sign * amp * (1 - t * 0.5);
+}
+
 export function computeCombatSnapshot(params: {
   progress: number;
   attacker: 'hero' | 'boss';
@@ -449,6 +504,12 @@ export function computeCombatSnapshot(params: {
   isRangedBossSkill?: boolean;
   keyboardOpen?: boolean;
   reducedMotion?: boolean;
+  /** Hero skill motion; decides jump / slam / buster / ground. */
+  heroMotion?: MotionArchetype;
+  /** Combo counter: the boss swings first, the hero dodges up and air-dashes in. */
+  counter?: boolean;
+  /** Ultimate: bigger launch and shake. */
+  isUlti?: boolean;
 }): CombatSnapshot {
   const {
     progress,
@@ -457,6 +518,9 @@ export function computeCombatSnapshot(params: {
     isRangedBossSkill: ranged = false,
     keyboardOpen = false,
     reducedMotion = false,
+    heroMotion,
+    counter = false,
+    isUlti = false,
   } = params;
 
   const p = clamp01(progress);
@@ -516,57 +580,123 @@ export function computeCombatSnapshot(params: {
     };
   }
 
-  const targetX = attacker === 'hero' ? 0.60 : ranged ? 0.70 : 0.40;
-  const baseX = attacker === 'hero' ? heroBaseX : bossBaseX;
+  // The keyboard-open arena is only ~72px tall on phones: keep jumps inside it.
+  const lift = keyboardOpen ? 0.4 : 1;
+  const beat: MeleeBeat = p < 0.28 ? 'approach' : p < 0.48 ? 'strike' : p < 0.66 ? 'hitstop' : 'retreat';
+  const impactK = p >= 0.48 ? (p - 0.48) / 0.52 : -1;
 
-  let beat: MeleeBeat;
-  let attackerX: number;
-  let attackerYOffset = 0;
-  let attackerPose: CombatActorPose = 'idle';
-  let defenderPose: CombatActorPose = 'idle';
-  let shakePx = 0;
+  if (attacker === 'hero') {
+    const profile = heroMotionProfile(heroMotion);
+    const targetX = profile === 'buster' ? heroBaseX : profile === 'slam' ? 0.62 : profile === 'jump' ? 0.58 : 0.60;
+    let x = heroBaseX;
+    let y = 0;
+    let heroPose: CombatActorPose = 'idle';
+    let bossX = bossBaseX;
+    let bossPose: CombatActorPose = 'idle';
+
+    if (p < 0.28) {
+      if (counter) {
+        // Boss lunges first; hero back-flips clear, then air-dashes in (Mega Man X dodge).
+        const lunge = Math.sin(clamp01(p / 0.2) * Math.PI);
+        bossX = bossBaseX - 0.07 * lunge;
+        bossPose = p < 0.2 ? 'attack' : 'idle';
+        if (p < 0.14) {
+          const t = easeOutCubic(p / 0.14);
+          x = heroBaseX - 0.05 * t;
+          y = -0.26 * t;
+          heroPose = 'dash';
+        } else {
+          const t = easeOutCubic((p - 0.14) / 0.14);
+          x = lerp(heroBaseX - 0.05, targetX, t);
+          y = -0.26;
+          heroPose = profile === 'buster' ? 'windup' : 'dash';
+        }
+      } else if (profile === 'buster') {
+        heroPose = 'windup'; // charging the buster
+      } else {
+        const t = easeOutCubic(p / 0.28);
+        x = lerp(heroBaseX, targetX, t);
+        heroPose = 'dash';
+        if (profile === 'jump') y = -0.32 * Math.sin((p / 0.48) * Math.PI);
+        else if (profile === 'slam') y = -0.42 * t;
+        else y = -Math.sin(t * Math.PI) * 0.03;
+      }
+    } else if (p < 0.66) {
+      x = targetX;
+      heroPose = 'attack';
+      if (profile === 'buster') {
+        x = heroBaseX - 0.012 * Math.abs(Math.sin(p * 60)); // recoil per shot
+        y = counter ? -0.26 * (1 - clamp01((p - 0.28) / 0.38)) : 0;
+      } else if (p < 0.48) {
+        const t = (p - 0.28) / 0.2;
+        if (counter) y = -0.26 * (1 - t * t); // dive out of the air dash
+        else if (profile === 'jump') y = -0.32 * Math.sin((p / 0.48) * Math.PI);
+        else if (profile === 'slam') y = -0.42 * (1 - t * t * t);
+      }
+    } else {
+      const t = easeOutCubic((p - 0.66) / 0.34);
+      x = lerp(targetX, heroBaseX, t);
+      y = profile === 'buster' ? 0 : -0.14 * Math.sin(t * Math.PI); // hop back into place
+      heroPose = profile === 'buster' ? 'idle' : 'dash';
+    }
+
+    let bossY = 0;
+    let shakePx = 0;
+    if (impactK >= 0) {
+      const big = isStageClear || isUlti || profile === 'slam';
+      const kb = knockback(impactK, isStageClear ? 0.09 : big ? 0.07 : 0.045, isStageClear ? 0.3 : big ? 0.2 : 0.08);
+      bossX = bossBaseX + kb.dx;
+      bossY = kb.dy;
+      bossPose = isStageClear ? 'defeated' : impactK < 0.6 ? 'hit' : 'idle';
+      if (beat === 'hitstop') shakePx = shake(p, big ? 9 : 5);
+    }
+
+    return { beat, heroX: x, bossX, heroYOffset: y * lift, bossYOffset: bossY * lift, heroPose, bossPose, shakePx };
+  }
+
+  // Boss attacks: the hero tries to jump clear, is too late, gets blasted and launched.
+  const targetX = ranged ? bossBaseX - 0.08 : 0.40;
+  let bossX = bossBaseX;
+  let bossY = 0;
+  let bossPose: CombatActorPose = 'idle';
+  let heroX = heroBaseX;
+  let heroY = 0;
+  let heroPose: CombatActorPose = 'idle';
 
   if (p < 0.28) {
-    beat = 'approach';
     const t = easeOutCubic(p / 0.28);
-    attackerX = lerp(baseX, targetX, t);
-    attackerPose = attacker === 'boss' && ranged ? 'windup' : 'dash';
-    attackerYOffset = attacker === 'boss' && ranged ? 0 : -Math.sin(t * Math.PI) * 0.025;
-  } else if (p < 0.48) {
-    beat = 'strike';
-    attackerX = targetX;
-    attackerPose = 'attack';
+    bossX = lerp(bossBaseX, targetX, t);
+    bossPose = ranged ? 'windup' : 'dash';
+    bossY = ranged ? 0 : -Math.sin(t * Math.PI) * 0.05;
   } else if (p < 0.66) {
-    beat = 'hitstop';
-    attackerX = targetX;
-    attackerPose = 'attack';
-    const t = (p - 0.48) / 0.18;
-    const sign = Math.floor(t * 3) % 2 === 0 ? 1 : -1;
-    shakePx = sign * (4 + 2 * Math.sin(t * Math.PI));
-    if (attacker === 'hero') {
-      defenderPose = isStageClear ? 'defeated' : 'hit';
-    } else {
-      defenderPose = ranged ? 'stunned' : 'hit';
-    }
+    bossX = targetX;
+    bossPose = 'attack';
   } else {
-    beat = 'retreat';
     const t = easeOutCubic((p - 0.66) / 0.34);
-    attackerX = lerp(targetX, baseX, t);
-    attackerPose = 'dash';
-    if (heroDefeatedEnd) {
-      defenderPose = 'defeated';
-    }
+    bossX = lerp(targetX, bossBaseX, t);
+    bossPose = 'dash';
+  }
+
+  if (p >= 0.3 && p < 0.48) {
+    heroY = -0.1 * Math.sin(((p - 0.3) / 0.18) * Math.PI * 0.5); // late dodge attempt
+    heroPose = 'dash';
+  }
+  if (impactK >= 0) {
+    const kb = knockback(impactK, -0.07, 0.24);
+    heroX = heroBaseX + kb.dx;
+    heroY = kb.dy + (p < 0.56 ? -0.1 * (1 - (p - 0.48) / 0.08) : 0);
+    heroPose = impactK < 0.65 ? (ranged ? 'stunned' : 'hit') : 'idle';
   }
 
   return {
     beat,
-    heroX: attacker === 'hero' ? attackerX : heroBaseX,
-    bossX: attacker === 'boss' ? attackerX : bossBaseX,
-    heroYOffset: attacker === 'hero' ? attackerYOffset : 0,
-    bossYOffset: attacker === 'boss' ? attackerYOffset : 0,
-    heroPose: attacker === 'hero' ? attackerPose : defenderPose,
-    bossPose: attacker === 'boss' ? attackerPose : defenderPose,
-    shakePx,
+    heroX,
+    bossX,
+    heroYOffset: heroY * lift,
+    bossYOffset: bossY * lift,
+    heroPose,
+    bossPose,
+    shakePx: beat === 'hitstop' ? shake(p, 7) : 0,
   };
 }
 

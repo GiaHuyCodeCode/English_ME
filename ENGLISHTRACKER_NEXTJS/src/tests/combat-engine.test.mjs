@@ -29,65 +29,64 @@ import {
 test('exports expected combat timing constants', () => {
   assert.equal(STAGE_CLEAR_PAUSE_MS, 900);
   assert.equal(OVERCLOCK_WINDOW_MS, 3500);
-  assert.equal(MELEE_DURATION_NORMAL_MS, 560);
-  assert.equal(MELEE_DURATION_KEYBOARD_MS, 380);
+  assert.equal(MELEE_DURATION_NORMAL_MS, 900);
+  assert.equal(MELEE_DURATION_KEYBOARD_MS, 600);
   assert.equal(MELEE_DURATION_ULTIMATE_MS, 2000);
 });
 
-test('advanceHeroTransform climbs at fixed 2/4/6 streak and drops exactly 1 form on wrong answer', () => {
+test('advanceHeroTransform switches warrior at streak 5/10/15/20 and drops exactly 1 form on wrong answer', () => {
   let s = INITIAL_HERO_TRANSFORM_STATE;
   const forms = [];
-  for (let i = 0; i < 7; i++) {
-    s = advanceHeroTransform(s, true, 20);
+  for (let i = 0; i < 21; i++) {
+    s = advanceHeroTransform(s, true, 30);
     forms.push(s.form);
   }
-  assert.deepEqual(forms, [0, 1, 1, 2, 2, 3, 3]); // streak 2 -> F1, 4 -> F2, 6 -> F3
-  assert.equal(s.streak, 7);
+  assert.deepEqual(forms.map((f, i) => [i + 1, f]).filter(([, f], i) => i === 0 || f !== forms[i - 1]),
+    [[1, 0], [5, 1], [10, 2], [15, 3], [20, 4]]);
+  assert.equal(s.streak, 21);
 
-  // Wrong at Form 3 -> Form 2 (NOT 0), streak resets
-  s = advanceHeroTransform(s, false, 20);
-  assert.equal(s.form, 2);
+  // Wrong at Form 4 -> Form 3; next warrior is again 5 correct answers away
+  s = advanceHeroTransform(s, false, 30);
+  assert.equal(s.form, 3);
+  assert.equal(s.streak, 15);
+  for (let i = 0; i < 4; i++) s = advanceHeroTransform(s, true, 30);
+  assert.equal(s.form, 3);
+  s = advanceHeroTransform(s, true, 30);
+  assert.equal(s.form, 4);
+
+  for (let i = 0; i < 6; i++) s = advanceHeroTransform(s, false, 30);
+  assert.equal(s.form, 0);
   assert.equal(s.streak, 0);
-  s = advanceHeroTransform(s, false, 20);
-  assert.equal(s.form, 1);
-  s = advanceHeroTransform(s, false, 20);
-  assert.equal(s.form, 0);
-  s = advanceHeroTransform(s, false, 20);
-  assert.equal(s.form, 0);
-
-  // Independent of match size: N=2 climbs at the same pace
-  let small = INITIAL_HERO_TRANSFORM_STATE;
-  small = advanceHeroTransform(small, true, 2);
-  assert.equal(small.form, 0);
-  small = advanceHeroTransform(small, true, 2);
-  assert.equal(small.form, 1);
 
   assert.deepEqual(advanceHeroTransform(INITIAL_HERO_TRANSFORM_STATE, true, 0), INITIAL_HERO_TRANSFORM_STATE);
 });
 
-test('WARRIOR_ROSTER has 7 distinct warriors and rollMatchWarriors picks 4 unique warriors', () => {
-  assert.equal(WARRIOR_ROSTER.length, 7);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 7);
+test('WARRIOR_ROSTER has 10 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
+  assert.equal(WARRIOR_ROSTER.length, 10);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 10);
 
-  const rolled = rollMatchWarriors(() => 0.37);
-  assert.equal(rolled.length, 4);
-  assert.equal(new Set(rolled).size, 4);
+  for (const r of [0, 0.37, 0.99]) {
+    const rolled = rollMatchWarriors(() => r);
+    assert.equal(rolled.length, 5);
+    assert.equal(new Set(rolled).size, 5);
+    assert.ok(['thunder_ronin', 'void_reaper', 'aurora_valkyrie'].includes(rolled[4]));
+  }
 });
 
-test('computeHeroForm uses fixed 2/4/6 thresholds and guards invalid input', () => {
+test('computeHeroForm uses 5/10/15/20 thresholds and guards invalid input', () => {
   for (const total of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
     assert.equal(computeHeroForm(5, total), 0);
   }
   assert.equal(computeHeroForm(-1, 9), 0);
   assert.equal(computeHeroForm(Number.NaN, 9), 0);
   assert.deepEqual(
-    [0, 1, 2, 3, 4, 5, 6, 7, 20].map((st) => computeHeroForm(st, 9)),
-    [0, 0, 1, 1, 2, 2, 3, 3, 3]
+    [0, 4, 5, 9, 10, 14, 15, 19, 20, 99].map((st) => computeHeroForm(st, 9)),
+    [0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
   );
 });
 
-test('selectHeroSkill never repeats the last 2 skills; 5 motion archetypes; 7 distinct Ulti', () => {
-  for (const form of [0, 1, 2, 3]) {
+test('selectHeroSkill never repeats the last 2 skills; 5 motion archetypes; 10 distinct Ulti', () => {
+  for (const form of [0, 1, 2, 3, 4]) {
     const recent = [];
     for (let i = 0; i < 12; i++) {
       const skill = selectHeroSkill(form, i, { recent });
@@ -96,7 +95,7 @@ test('selectHeroSkill never repeats the last 2 skills; 5 motion archetypes; 7 di
     }
   }
   assert.equal(new Set(Object.values(HERO_SKILL_MOTION)).size, 5);
-  assert.equal(new Set(Object.values(WARRIOR_ULTI)).size, 7);
+  assert.equal(new Set(Object.values(WARRIOR_ULTI)).size, 10);
 
   const u = buildHeroSkillSpec({ form: 3, skillId: 'crescentWave', streak: 8, warriorId: 'azure_blade', isStageClear: true });
   assert.equal(u.ultiId, 'tideBreaker');
@@ -109,6 +108,8 @@ test('getUnlockedHeroSkills provides 4+ skills per form and buildHeroSkillSpec e
   assert.ok(getUnlockedHeroSkills(1).length >= 4);
   assert.ok(getUnlockedHeroSkills(2).length >= 4);
   assert.ok(getUnlockedHeroSkills(3).length >= 5);
+  assert.ok(getUnlockedHeroSkills(4).length >= 5);
+  assert.equal(buildHeroSkillSpec({ form: 4, skillId: 'gigaBuster', streak: 20, warriorId: 'void_reaper' }).ultiId, 'voidSingularity');
 
   const s0 = buildHeroSkillSpec({ form: 0, skillId: 'slash', streak: 1, warriorId: 'azure_blade' });
   const s3 = buildHeroSkillSpec({ form: 3, skillId: 'crescentWave', streak: 8, warriorId: 'crimson_moon', isStageClear: true });
@@ -176,6 +177,35 @@ test('computeCombatSnapshot 3-beat timeline for hero melee, keyboardOpen, stageC
     reducedMotion: true,
   });
   assert.equal(snapReduced.shakePx, 0);
+});
+
+test('computeCombatSnapshot: jump/slam leave the ground, buster stays put, defenders get launched', () => {
+  const jump = computeCombatSnapshot({ progress: 0.24, attacker: 'hero', isStageClear: false, heroMotion: 'slash' });
+  assert.ok(jump.heroYOffset < -0.25, 'jump slash peaks high');
+  const slam = computeCombatSnapshot({ progress: 0.27, attacker: 'hero', isStageClear: false, heroMotion: 'smash' });
+  assert.ok(slam.heroYOffset < -0.35);
+  const buster = computeCombatSnapshot({ progress: 0.4, attacker: 'hero', isStageClear: false, heroMotion: 'barrage' });
+  assert.ok(Math.abs(buster.heroX - 0.22) < 0.02 && buster.heroYOffset === 0);
+  assert.equal(computeCombatSnapshot({ progress: 0.1, attacker: 'hero', isStageClear: false, heroMotion: 'barrage' }).heroPose, 'windup');
+
+  const dodge = computeCombatSnapshot({ progress: 0.12, attacker: 'hero', isStageClear: false, heroMotion: 'slash', counter: true });
+  assert.ok(dodge.heroX < 0.22 && dodge.heroYOffset < -0.2, 'counter dodges back and up');
+  assert.equal(dodge.bossPose, 'attack');
+
+  const launched = computeCombatSnapshot({ progress: 0.62, attacker: 'hero', isStageClear: false, heroMotion: 'smash' });
+  assert.ok(launched.bossX > 0.78 && launched.bossYOffset < 0, 'boss knocked back and up');
+
+  const heroHit = computeCombatSnapshot({ progress: 0.62, attacker: 'boss', isStageClear: false });
+  assert.ok(heroHit.heroX < 0.22 && heroHit.heroYOffset < 0, 'hero launched backwards');
+  assert.equal(heroHit.heroPose, 'hit');
+
+  for (let i = 1; i < 100; i++) {
+    for (const attacker of ['hero', 'boss']) {
+      const s = computeCombatSnapshot({ progress: i / 100, attacker, isStageClear: i % 2 === 0, heroMotion: 'smash', counter: i % 3 === 0 });
+      for (const v of [s.heroX, s.bossX, s.heroYOffset, s.bossYOffset, s.shakePx]) assert.ok(Number.isFinite(v));
+      assert.ok(s.heroX > 0.1 && s.bossX < 0.9, 'actors stay inside the arena');
+    }
+  }
 });
 
 test('isBossClearedAtStep checks stage end across 3 bosses and 1-boss Round 2+', () => {

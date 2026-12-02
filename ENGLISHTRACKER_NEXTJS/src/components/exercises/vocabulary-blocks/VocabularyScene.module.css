@@ -15,7 +15,7 @@
   position: relative;
   width: 100%;
   min-width: 0;
-  height: clamp(7.5rem, 22vw, 11rem);
+  height: clamp(10rem, 30vw, 14rem);
   overflow: hidden;
   isolation: isolate;
   background: #12172a;
@@ -100,15 +100,15 @@
 }
 
 .heroSprite {
-  width: 64px !important;
-  height: 48px !important;
+  width: 96px !important;
+  height: 72px !important;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
 .bossSprite {
-  width: 64px;
-  height: 48px;
+  width: 96px;
+  height: 72px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -177,7 +177,7 @@
   border-radius: 3px;
   background: #0f2028eb;
   color: #f5eaca;
-  font-size: .75rem;
+  font-size: .875rem;
   font-weight: 600;
 }
 
@@ -188,9 +188,9 @@
   display: grid;
   justify-items: end;
   gap: 3px;
-  max-width: min(8.5rem, 25%);
+  max-width: min(11rem, 30%);
   color: #eef7f3;
-  font-size: .75rem;
+  font-size: .875rem;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -202,20 +202,22 @@
   white-space: nowrap;
   color: var(--boss-color);
   text-align: right;
-  font-size: .75rem;
+  font-size: .875rem;
   line-height: 1.2;
 }
 
 .bossHpTrack {
-  width: 5.5rem;
+  position: relative;
+  width: 8rem;
   max-width: 100%;
-  height: 7px;
+  height: 10px;
   border: 1px solid var(--boss-color);
   background: #08151fee;
   overflow: hidden;
 }
 
 .bossHpFill {
+  position: relative;
   display: block;
   height: 100%;
   background: var(--boss-color);
@@ -294,7 +296,7 @@
   bottom: 62%;
   transform: translateX(30%);
   color: #ffe395;
-  font-size: .75rem;
+  font-size: 1rem;
   opacity: 0;
   animation: hitFloat .8s .2s cubic-bezier(.22,.8,.3,1) both;
 }
@@ -342,14 +344,14 @@
 
 .stageClear {
   color: #c5f7b9;
-  font-size: .875rem;
+  font-size: 1.25rem;
   letter-spacing: .08em;
   animation: calloutPop .85s cubic-bezier(.22,.8,.3,1) both;
 }
 
 .warning {
   color: #ffa59c;
-  font-size: .8rem;
+  font-size: 1.1rem;
   letter-spacing: .12em;
   animation: calloutPop .7s cubic-bezier(.22,.8,.3,1) both;
 }
@@ -379,26 +381,31 @@
 
 @media (min-width: 900px) {
   .scene { grid-template-columns: minmax(0, 1fr); }
-  .arena { height: clamp(12rem, 20vw, 15.5rem); min-height: 0; }
-  .heroSprite { width: 128px !important; height: 96px !important; }
-  .bossSprite { width: 128px; height: 96px; }
+  .arena { height: clamp(17rem, 26vw, 22rem); min-height: 0; }
+  .heroSprite { width: 192px !important; height: 144px !important; }
+  .bossSprite { width: 192px; height: 144px; }
+  .progress, .bossHud, .bossHud > span, .bossHud small { font-size: 1rem; }
+  .bossHpTrack { width: 12rem; height: 12px; }
+  .hitText { font-size: 1.35rem; }
+  .stageClear { font-size: 2rem; }
+  .warning { font-size: 1.5rem; }
   .arena[data-full-width] { grid-column: 1 / -1; }
   .controls { padding: 1.1rem 1.5rem 1.35rem; }
 }
 
 @media (max-width: 640px) {
   .arena {
-    height: clamp(6.25rem, 18vh, 8rem);
+    height: clamp(9.5rem, 26vh, 12rem);
   }
 
   .heroSprite {
-    width: 64px !important;
-    height: 48px !important;
+    width: 96px !important;
+    height: 72px !important;
   }
 
   .bossSprite {
-    width: 64px;
-    height: 48px;
+    width: 96px;
+    height: 72px;
   }
 
   .bossHud {
@@ -408,8 +415,8 @@
   }
 
   .bossHpTrack {
-    width: 3.5rem;
-    height: 6px;
+    width: 5rem;
+    height: 8px;
   }
 
   .controls {
@@ -483,6 +490,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hitText,
+  .damageLayer,
   .stageFx {
     display: none !important;
   }
@@ -574,4 +582,88 @@
     width: 3.25rem;
     height: 5px;
   }
+}
+
+/* HP drain: white chunk lingers, then catches up (fighting-game style). */
+.bossHpLag {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #fff7d6;
+  transition: width .55s .35s ease-out;
+}
+
+/* Hurt: red/white flicker on whoever takes the hit. */
+.hero[data-pose='hit'] .heroSprite,
+.hero[data-pose='stunned'] .heroSprite,
+.monster[data-pose='hit'] .bossSprite,
+.monster[data-pose='hit'] .heroSprite {
+  animation: hurtFlash .14s steps(2) infinite;
+}
+
+@keyframes hurtFlash {
+  0% { filter: sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1) drop-shadow(0 0 6px #ef4444); }
+  100% { filter: brightness(2.8) saturate(0); }
+}
+
+/* Mega Man X dash afterimages */
+.hero[data-pose='dash'] .heroSprite {
+  filter: drop-shadow(-12px 0 0 rgb(56 189 248 / .45)) drop-shadow(-24px 0 0 rgb(56 189 248 / .2));
+}
+
+.monster[data-pose='dash'] .bossSprite {
+  filter: drop-shadow(12px 0 0 rgb(239 68 68 / .4)) drop-shadow(24px 0 0 rgb(239 68 68 / .18));
+}
+
+/* Legendary warrior (streak 20) */
+.hero[data-form='4']:not([data-pose='dash']):not([data-pose='hit']) .heroSprite {
+  filter: drop-shadow(0 0 6px #fde047) drop-shadow(0 0 14px rgb(244 114 182 / .6));
+}
+
+.damageLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.damage {
+  position: absolute;
+  bottom: 58%;
+  left: 78%;
+  transform: translateX(calc(-50% + var(--dx, 0px)));
+  color: #fff;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: .95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 1px 1px #09121f, -1px -1px #09121f, 1px -1px #09121f, -1px 1px #09121f;
+  opacity: 0;
+  animation: dmgPop .9s var(--delay, 0ms) cubic-bezier(.2,.9,.3,1) both;
+}
+
+.damage[data-crit] {
+  color: #fde047;
+  font-size: 1.2rem;
+}
+
+.damageLayer[data-target='hero'] .damage {
+  left: 22%;
+  color: #f87171;
+  font-size: 1.15rem;
+}
+
+@keyframes dmgPop {
+  0% { opacity: 0; translate: 0 10px; scale: .5; }
+  15% { opacity: 1; translate: 0 -8px; scale: 1.35; }
+  30% { scale: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -38px; }
+}
+
+.scene[data-keyboard-open] .damage { font-size: .75rem; }
+
+@media (min-width: 900px) {
+  .damage { font-size: 1.25rem; }
+  .damage[data-crit],
+  .damageLayer[data-target='hero'] .damage { font-size: 1.6rem; }
 }

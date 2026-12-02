@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { audioManager } from '@/lib/audio';
 import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import BattleVfxCanvas from './BattleVfxCanvas';
@@ -12,6 +12,7 @@ import {
 import {
   computeCombatSnapshot,
   computeHeroForm,
+  HERO_SKILL_MOTION,
   isRangedBossSkill,
   MELEE_DURATION_KEYBOARD_MS,
   MELEE_DURATION_NORMAL_MS,
@@ -42,12 +43,16 @@ export interface VocabularySceneGhostOpponent {
   isCoach?: boolean;
 }
 
-function pickGhostWarriorId(seed: string): WarriorArchetypeId {
+function hashSeed(seed: string): number {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
     hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
   }
-  return WARRIOR_ROSTER[hash % WARRIOR_ROSTER.length].id;
+  return hash;
+}
+
+function pickGhostWarriorId(seed: string): WarriorArchetypeId {
+  return WARRIOR_ROSTER[hashSeed(seed) % WARRIOR_ROSTER.length].id;
 }
 
 export default function VocabularyScene({
@@ -175,6 +180,24 @@ export default function VocabularyScene({
       : phase === 'corrected'
         ? `CRIT · ${hitCount}-HIT!`
         : '';
+
+  // Floating damage numbers: one per hit on the boss, a single big red one when the hero is struck.
+  const damageHits: { text: string; dx: number; delay: number; crit: boolean }[] = [];
+  if (effectivePhase === 'wrong') {
+    damageHits.push({ text: 'HP -' + (120 + (hashSeed(effectiveEventKey) % 180)), dx: 0, delay: 430, crit: true });
+  } else if (effectivePhase === 'first-correct' || effectivePhase === 'corrected') {
+    const seed = hashSeed(effectiveEventKey);
+    const base = 40 + heroForm * 35;
+    for (let i = 0; i < Math.min(8, hitCount); i++) {
+      const crit = isStageClear || (heroSkillSpec?.isUlti ?? false) || i === hitCount - 1;
+      damageHits.push({
+        text: String(base + ((seed >>> i) % 60) * (crit ? 3 : 1)),
+        dx: ((seed >>> (i * 2)) % 70) - 35,
+        delay: 420 + i * 70,
+        crit,
+      });
+    }
+  }
 
   useEffect(() => {
     if (canHoldStageClear) {
@@ -393,6 +416,9 @@ export default function VocabularyScene({
         isRangedBossSkill: ranged,
         keyboardOpen,
         reducedMotion: false,
+        heroMotion: heroSkill ? HERO_SKILL_MOTION[heroSkill] : undefined,
+        counter: combo,
+        isUlti: Boolean(heroSkillSpec?.isUlti),
       });
 
       const { width, height } = arenaSizeRef.current;
@@ -405,7 +431,7 @@ export default function VocabularyScene({
       if (bossEl) bossEl.style.transform = `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`;
       if (arenaEl) {
         arenaEl.style.transform = snapshot.shakePx !== 0
-          ? `translate3d(${snapshot.shakePx.toFixed(2)}px, 0px, 0)`
+          ? `translate3d(${snapshot.shakePx.toFixed(2)}px, ${(snapshot.shakePx * 0.5).toFixed(2)}px, 0)`
           : 'translate3d(0px, 0px, 0)';
       }
 
@@ -424,7 +450,7 @@ export default function VocabularyScene({
       cancelAnimationFrame(rafId);
       resetTransforms();
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo]);
 
   return (
     <section aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}>
@@ -457,6 +483,10 @@ export default function VocabularyScene({
             <span>{stage.name}</span>
             <div className={styles.bossHpTrack} aria-hidden='true'>
               <span
+                className={styles.bossHpLag}
+                style={{ width: `${currentSeals.length > 0 ? Math.round((hp / currentSeals.length) * 100) : 0}%` }}
+              />
+              <span
                 className={styles.bossHpFill}
                 style={{ width: `${currentSeals.length > 0 ? Math.round((hp / currentSeals.length) * 100) : 0}%` }}
               />
@@ -475,7 +505,7 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={heroForm} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={heroForm}
@@ -488,7 +518,7 @@ export default function VocabularyScene({
             {cleared[0] && <span className={styles.afterimage} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
-          <div ref={bossContainerRef} data-battle-boss className={styles.monster}>
+          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} className={styles.monster}>
             {isGhostMode && ghostOpponent ? (
               <div className={styles.ghostActor}>
                 <HeroCombatCharacter
@@ -505,6 +535,17 @@ export default function VocabularyScene({
             )}
           </div>
         </div>
+
+        {damageHits.length > 0 && !reducedMotion && (
+          <div key={'dmg-' + effectiveEventKey + effectivePhase} className={styles.damageLayer} data-target={effectivePhase === 'wrong' ? 'hero' : 'boss'} aria-hidden="true">
+            {damageHits.map((hit, i) => (
+              <span key={i} className={styles.damage} data-crit={hit.crit || undefined}
+                style={{ '--dx': hit.dx + 'px', '--delay': hit.delay + 'ms' } as CSSProperties}>
+                {hit.text}
+              </span>
+            ))}
+          </div>
+        )}
 
         {hitText && !reducedMotion && (
           <p key={eventKey + phase} className={styles.hitText} data-kind={phase} aria-hidden="true">{hitText}</p>

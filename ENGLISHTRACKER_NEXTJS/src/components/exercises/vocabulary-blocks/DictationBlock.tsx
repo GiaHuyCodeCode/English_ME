@@ -36,7 +36,7 @@ import {
   type HeroSkillId,
   type HeroSkillSpec,
   type HeroTransformState,
-  type WarriorArchetypeId,
+  type MatchWarriors,
 } from './combat-engine';
 import styles from './DictationBlock.module.css';
 
@@ -122,7 +122,7 @@ export function DictationBlock({
   }>();
   const [transformState, setTransformState] = useState<HeroTransformState>(INITIAL_HERO_TRANSFORM_STATE);
   const [matchWarriors, setMatchWarriors] = useState<
-    readonly [WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId]
+    MatchWarriors
   >(() => rollMatchWarriors());
   const [round1BossOrder, setRound1BossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [revengeBossId, setRevengeBossId] = useState<BossArchetypeId>(() => rollRevengeBoss());
@@ -696,7 +696,7 @@ export function DictationBlock({
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
       const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
       setTransformState(nextTransform);
-      const newStreak = nextTransform.streak;
+      const newStreak = streakCount + 1;
       setStreakCount(newStreak);
       audioManager.setStreak(newStreak);
       setHasCorrectedLocally((previous) => ({ ...previous, [currentKey]: true }));
@@ -1182,7 +1182,7 @@ export function DictationBlock({
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <span className="block text-xs text-muted-foreground">Nghĩa tiếng Việt</span>
-                <strong className="block break-words text-lg leading-snug text-foreground sm:text-xl">{currentCard.meaning}</strong>
+                <strong className="block break-words text-xl leading-snug text-foreground sm:text-2xl">{currentCard.meaning}</strong>
               </div>
               <button
                 type="button"
@@ -1211,7 +1211,7 @@ export function DictationBlock({
                   data-state={wrongTimerActive ? 'wrong' : correctFeedback ? 'correct' : undefined}>
                   <Input
                     ref={inputRef}
-                    className="min-w-0 flex-1 text-base"
+                    className="min-w-0 flex-1 text-lg sm:text-xl"
                     value={answers[currentKey] || ''}
                     readOnly={wrongTimerActive}
                     onChange={(event) => {

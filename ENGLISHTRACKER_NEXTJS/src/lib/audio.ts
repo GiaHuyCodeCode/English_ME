@@ -428,6 +428,9 @@ class AudioManager {
       case 'cosmicNova':
       case 'crescentWave':
       case 'xCrossFinish':
+      case 'gigaBuster':
+      case 'thunderRain':
+      case 'meteorStorm':
         this.playSkillCosmic();
         break;
       case 'slash':
