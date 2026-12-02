@@ -145,6 +145,8 @@ export function DictationBlock({
   const recentHeroSkillsRef = useRef<HeroSkillId[]>([]);
   const bossAttackSeqRef = useRef(0);
   const advance = useRef<() => void>(null);
+  // performance.now() at which the hero's current combo/ultimate finishes on screen; the next word waits for it.
+  const exchangeEndsAt = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const hasSubmittedRef = useRef<boolean>(false);
@@ -673,6 +675,15 @@ export function DictationBlock({
     );
   };
 
+  /** Manual "next" (Enter): skip the word audio, but never cut the hero's combo short — queue until it ends. */
+  const requestAdvance = () => {
+    if (!advance.current) return;
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    const waitMs = exchangeEndsAt.current - performance.now();
+    if (waitMs > 0) advanceTimer.current = setTimeout(() => advance.current?.(), waitMs);
+    else advance.current();
+  };
+
   const handleCheckSpelling = () => {
     if (!currentCard || checking.current || stageClearLock.current || hasCorrectedLocally[currentKey]) return;
     const word = currentCard.word;
@@ -751,10 +762,14 @@ export function DictationBlock({
         warriorId: formWarriors[newForm],
         isStageClear: stageClearedNow,
       });
-      // Keep the word on screen until the farewell ultimate has fully played.
-      const promotionHoldMs = promotionSpec
-        ? heroExchangeDurationMs({ combo: promotionSpec.combo, keyboardOpen, isUlti: true }) + 250
-        : 0;
+      // Keep the word on screen until the whole exchange has played: every beat of a normal combo, the
+      // stage-clear ultimate, or the farewell ultimate. Mirrors the scene's timing (ultimate timing for
+      // promotions and boss stage clears; ghost races have no stage-clear ultimate).
+      const exchangeHoldMs = heroExchangeDurationMs({
+        combo: heroSkillSpec.combo,
+        keyboardOpen,
+        isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
+      }) + 200;
       heroAttackSeqRef.current += 1;
 
       if (!alreadyCompletedInSession) onWordComplete?.();
@@ -813,14 +828,14 @@ export function DictationBlock({
         }
       };
       const startedAt = performance.now();
+      exchangeEndsAt.current = startedAt + Math.max(stageClearedNow ? STAGE_CLEAR_PAUSE_MS : 850, exchangeHoldMs);
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
       playWordDelayTimer.current = setTimeout(() => {
         playWord(currentCard, wordEvent, () => {
           if (!advance.current) return;
           if (streakCount >= 1) audioManager.playCombo();
           else audioManager.playSuccess();
-          const minWindowMs = Math.max(stageClearedNow ? STAGE_CLEAR_PAUSE_MS : 850, promotionHoldMs);
-          advanceTimer.current = setTimeout(() => advance.current?.(), Math.max(300, minWindowMs - (performance.now() - startedAt)));
+          advanceTimer.current = setTimeout(() => advance.current?.(), Math.max(300, exchangeEndsAt.current - performance.now()));
         });
       }, 180);
     } else {
@@ -1226,7 +1241,7 @@ export function DictationBlock({
               <form className="flex w-full min-w-0 flex-nowrap items-stretch gap-1.5 sm:gap-2" onSubmit={(event) => {
                 event.preventDefault();
                 if (wrongTimerActive) handleSkipWrongDiff();
-                else if (correctFeedback) advance.current?.();
+                else if (correctFeedback) requestAdvance();
                 else handleCheckSpelling();
               }}>
                 <div className={styles.frame} data-tier={comboTier || undefined}
