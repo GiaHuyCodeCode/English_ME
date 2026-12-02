@@ -1,0 +1,52 @@
+import {
+  safeLocalStorageGet,
+  safeLocalStorageRemove,
+  safeLocalStorageSet,
+} from './local-store';
+
+const DRAFT_KEY_PREFIX = 'et_draft:';
+
+function buildDraftKey(assignmentId: string, studentName: string): string | null {
+  const id = String(assignmentId || '').trim();
+  const student = String(studentName || '').trim().toLowerCase();
+  if (!id || !student) return null;
+  return `${DRAFT_KEY_PREFIX}${id}:${student}`;
+}
+
+export function hasAssignmentDraft(assignmentId: string, studentName: string): boolean {
+  const key = buildDraftKey(assignmentId, studentName);
+  if (!key) return false;
+  return safeLocalStorageGet<string>(key) !== null;
+}
+
+export function markAssignmentDraft(assignmentId: string, studentName: string): boolean {
+  const key = buildDraftKey(assignmentId, studentName);
+  if (!key) return false;
+  return safeLocalStorageSet(key, new Date().toISOString());
+}
+
+export function clearAssignmentDraft(assignmentId: string, studentName: string): boolean {
+  const key = buildDraftKey(assignmentId, studentName);
+  if (!key) return false;
+  return safeLocalStorageRemove(key);
+}
+
+export function listDraftAssignmentIds(studentName: string): string[] {
+  if (typeof window === 'undefined') return [];
+  const student = String(studentName || '').trim().toLowerCase();
+  if (!student) return [];
+  const suffix = `:${student}`;
+  const ids: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(DRAFT_KEY_PREFIX) && key.endsWith(suffix)) {
+        const id = key.slice(DRAFT_KEY_PREFIX.length, key.length - suffix.length);
+        if (id) ids.push(id);
+      }
+    }
+  } catch {
+    return [];
+  }
+  return ids;
+}

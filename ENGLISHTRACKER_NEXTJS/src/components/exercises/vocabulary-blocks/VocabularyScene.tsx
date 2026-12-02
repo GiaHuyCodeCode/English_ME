@@ -17,7 +17,9 @@ import {
   MELEE_DURATION_KEYBOARD_MS,
   MELEE_DURATION_NORMAL_MS,
   MELEE_DURATION_ULTIMATE_MS,
+  selectBossSkill,
   STAGE_CLEAR_PAUSE_MS,
+  WARRIOR_ROSTER,
   type BossSkillId,
   type CombatActorPose,
   type HeroForm,
@@ -29,6 +31,24 @@ import styles from './VocabularyScene.module.css';
 
 export type VocabularyScenePhase = 'idle' | 'listening' | 'typing' | 'first-correct' | 'wrong' | 'corrected' | 'review';
 export type VocabularySeal = 'pending' | 'broken' | 'restored' | 'missed';
+
+export interface VocabularySceneGhostOpponent {
+  studentId: string;
+  name: string;
+  avatar?: string;
+  completed: number;
+  total: number;
+  attackSeq: number;
+  isCoach?: boolean;
+}
+
+function pickGhostWarriorId(seed: string): WarriorArchetypeId {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return WARRIOR_ROSTER[hash % WARRIOR_ROSTER.length].id;
+}
 
 const sealLabels: Record<VocabularySeal, string> = {
   pending: 'Còn nguyên', broken: 'Đã phá', restored: 'Đã khôi phục', missed: 'Chưa phá',
@@ -57,6 +77,8 @@ export default function VocabularyScene({
   paused = false,
   stageClearDurationMs = STAGE_CLEAR_PAUSE_MS,
   studentName,
+  opponentMode = 'boss',
+  ghostOpponent,
   track,
   children,
 }: {
@@ -82,6 +104,8 @@ export default function VocabularyScene({
   paused?: boolean;
   stageClearDurationMs?: number;
   studentName?: string | null;
+  opponentMode?: 'boss' | 'ghost';
+  ghostOpponent?: VocabularySceneGhostOpponent;
   track?: ReactNode;
   children?: ReactNode;
 }) {
@@ -116,6 +140,9 @@ export default function VocabularyScene({
   const [chargeBurst, setChargeBurst] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [stageFx, setStageFx] = useState<{ id: number; cleared: boolean } | null>(null);
+  const [ghostPressure, setGhostPressure] = useState<{ seq: number; skill: BossSkillId } | null>(null);
+  const prevGhostAttackSeqRef = useRef<number>(ghostOpponent?.attackSeq ?? 0);
+  const ghostPressureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fxId = useRef(0);
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,6 +155,15 @@ export default function VocabularyScene({
   const lastBossPoseRef = useRef<CombatActorPose>('idle');
   const lastStepRef = useRef<number>(0);
 
+  const isGhostMode = opponentMode === 'ghost' && Boolean(ghostOpponent);
+  const ghostTotal = Math.max(1, ghostOpponent?.total ?? (total || seals.length || 1));
+  const ghostCompleted = Math.min(ghostTotal, Math.max(0, ghostOpponent?.completed ?? 0));
+  const ghostRemaining = Math.max(0, ghostTotal - ghostCompleted);
+  const ghostWarriorId = ghostOpponent
+    ? pickGhostWarriorId(ghostOpponent.studentId || ghostOpponent.name)
+    : WARRIOR_ROSTER[0].id;
+  const ghostForm = computeHeroForm(ghostCompleted, ghostTotal);
+
   const sizes = bossStageSizes(seals.length, stageCount);
   const handled = Math.min(Math.max(0, completed), seals.length);
   const rawStageIndex = currentBossIndex(handled, sizes);
@@ -135,10 +171,12 @@ export default function VocabularyScene({
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdKeyRef = useRef<string>('');
 
-  const effectivePhase: VocabularyScenePhase = chargeBurst ? 'wrong' : phase;
-  const effectiveEventKey = eventKey + (chargeBurst ? ':burst' : '');
+  const isGhostPressureActive = isGhostMode && Boolean(ghostPressure) && !['first-correct', 'corrected', 'wrong'].includes(phase);
+  const effectivePhase: VocabularyScenePhase = chargeBurst || isGhostPressureActive ? 'wrong' : phase;
+  const effectiveBossSkill = bossSkill ?? (isGhostPressureActive ? ghostPressure?.skill : undefined);
+  const effectiveEventKey = eventKey + (chargeBurst ? ':burst' : isGhostPressureActive && ghostPressure ? ':ghost-' + ghostPressure.seq : '');
 
-  const canHoldStageClear = isStageClear && ['first-correct', 'corrected'].includes(effectivePhase) && rawStageIndex > settledStageIndex;
+  const canHoldStageClear = !isGhostMode && isStageClear && ['first-correct', 'corrected'].includes(effectivePhase) && rawStageIndex > settledStageIndex;
   const stageIndex = canHoldStageClear ? settledStageIndex : rawStageIndex;
   const stage = getBossStageByOrder(bossOrder, stageIndex);
   const start = sizes.slice(0, stageIndex).reduce((sum, size) => sum + size, 0);
@@ -239,7 +277,29 @@ export default function VocabularyScene({
   }, [paused]);
 
   useEffect(() => {
-    if (phase === 'listening') {
+    if (!isGhostMode || !ghostOpponent) {
+      prevGhostAttackSeqRef.current = ghostOpponent?.attackSeq ?? 0;
+      setGhostPressure(null);
+      return;
+    }
+    const seq = ghostOpponent.attackSeq;
+    if (seq > prevGhostAttackSeqRef.current) {
+      prevGhostAttackSeqRef.current = seq;
+      setGhostPressure({ seq, skill: selectBossSkill('spectral_lich', seq) });
+      if (ghostPressureTimer.current) clearTimeout(ghostPressureTimer.current);
+      ghostPressureTimer.current = setTimeout(() => {
+        ghostPressureTimer.current = null;
+        setGhostPressure(null);
+      }, 480);
+    }
+  }, [isGhostMode, ghostOpponent]);
+
+  useEffect(() => () => {
+    if (ghostPressureTimer.current) clearTimeout(ghostPressureTimer.current);
+  }, []);
+
+  useEffect(() => {
+    if (isGhostMode || phase === 'listening') {
       charge.current = null;
       setChargeProgress(0);
       return;
@@ -290,8 +350,9 @@ export default function VocabularyScene({
   }, [stage.id]);
 
   useEffect(() => {
+    if (isGhostMode) return;
     drawBattleBoss(bossRef.current, stage.id, bossPose, step);
-  }, [stage.id, bossPose, step]);
+  }, [isGhostMode, stage.id, bossPose, step]);
 
   useEffect(() => {
     if (finished) { audioManager.stopBattleMusic(); return; }
@@ -325,7 +386,7 @@ export default function VocabularyScene({
   clearedRef.current = cleared;
 
   useEffect(() => {
-    if (!isStageClear || !['first-correct', 'corrected'].includes(effectivePhase)) return;
+    if (isGhostMode || !isStageClear || !['first-correct', 'corrected'].includes(effectivePhase)) return;
     if (lastClearedFxKeyRef.current === effectiveEventKey) return;
     lastClearedFxKeyRef.current = effectiveEventKey;
     lastClearedStageRef.current = stageIndex;
@@ -333,9 +394,10 @@ export default function VocabularyScene({
     setStageFx({ id: fxId.current, cleared: true });
     if (fxTimer.current) clearTimeout(fxTimer.current);
     fxTimer.current = setTimeout(() => setStageFx(null), Math.max(900, stageClearDurationMs));
-  }, [isStageClear, effectivePhase, effectiveEventKey, stageClearDurationMs, stageIndex]);
+  }, [isGhostMode, isStageClear, effectivePhase, effectiveEventKey, stageClearDurationMs, stageIndex]);
 
   useEffect(() => {
+    if (isGhostMode) return;
     const last = previousStage.current;
     previousStage.current = stageIndex;
     if (last !== null && stageIndex < last) {
@@ -409,11 +471,13 @@ export default function VocabularyScene({
       return;
     }
 
+    const effectiveClear = !isGhostMode && Boolean(isStageClear);
+
     if (reducedMotion) {
       resetTransforms();
       const wrong = effectivePhase === 'wrong';
-      const ranged = wrong && bossSkill ? isRangedBossSkill(bossSkill) : false;
-      const staticBossPose: CombatActorPose = !wrong && (isStageClear || (finished && opened))
+      const ranged = wrong && effectiveBossSkill ? isRangedBossSkill(effectiveBossSkill) : false;
+      const staticBossPose: CombatActorPose = !wrong && (effectiveClear || (finished && opened))
         ? 'defeated'
         : wrong
           ? 'attack'
@@ -422,13 +486,13 @@ export default function VocabularyScene({
       setPoseState(staticHeroPose, staticBossPose, 1);
       const clearStatic = setTimeout(() => {
         setPoseState('idle', finished && opened ? 'defeated' : 'idle', 0);
-      }, isStageClear ? stageClearDurationMs : 360);
+      }, effectiveClear ? stageClearDurationMs : 360);
       return () => clearTimeout(clearStatic);
     }
 
     const wrong = effectivePhase === 'wrong';
-    const ranged = wrong && bossSkill ? isRangedBossSkill(bossSkill) : false;
-    const duration = isStageClear
+    const ranged = wrong && effectiveBossSkill ? isRangedBossSkill(effectiveBossSkill) : false;
+    const duration = effectiveClear
       ? MELEE_DURATION_ULTIMATE_MS
       : keyboardOpen
         ? MELEE_DURATION_KEYBOARD_MS
@@ -444,7 +508,7 @@ export default function VocabularyScene({
       const snapshot = computeCombatSnapshot({
         progress,
         attacker: wrong ? 'boss' : 'hero',
-        isStageClear: Boolean(isStageClear),
+        isStageClear: effectiveClear,
         isRangedBossSkill: ranged,
         keyboardOpen,
         reducedMotion: false,
@@ -479,7 +543,7 @@ export default function VocabularyScene({
       cancelAnimationFrame(rafId);
       resetTransforms();
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, bossSkill, isStageClear, stageClearDurationMs, finished, opened]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened]);
 
   return (
     <section aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}>
@@ -506,15 +570,28 @@ export default function VocabularyScene({
           <span className={styles.armorMarks}>{sizes.map((_, index) => <i key={index} data-active={armorLevel > index || undefined} />)}</span>
         </div>
 
-        <p className={styles.progress}>{opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}</p>
+        <p className={styles.progress}>
+          {isGhostMode ? 'PvP Ghost' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
+        </p>
 
-        <div className={styles.bossHud} aria-label={stage.name + ': còn ' + hp + ' trên ' + currentSeals.length + ' giáp'}>
-          <span>{stage.name}</span>
-          <ol>{currentSeals.map((seal, index) => <li key={index} data-seal={seal} title={sealLabels[seal]} />)}</ol>
-          <small>HP {hp}/{currentSeals.length}</small>
-        </div>
+        {isGhostMode && ghostOpponent ? (
+          <div className={styles.ghostHud} aria-label={`${ghostOpponent.name}: còn ${ghostRemaining} trên ${ghostTotal} từ`}>
+            <span className={styles.ghostName}>{ghostOpponent.name}</span>
+            {ghostOpponent.isCoach && <span className={styles.ghostTag}>Mốc mô phỏng</span>}
+            <div className={styles.ghostHpTrack} aria-hidden='true'>
+              <span className={styles.ghostHpFill} style={{ width: `${Math.round((ghostRemaining / ghostTotal) * 100)}%` }} />
+            </div>
+            <small>Còn {ghostRemaining}/{ghostTotal}</small>
+          </div>
+        ) : (
+          <div className={styles.bossHud} aria-label={stage.name + ': còn ' + hp + ' trên ' + currentSeals.length + ' giáp'}>
+            <span>{stage.name}</span>
+            <ol>{currentSeals.map((seal, index) => <li key={index} data-seal={seal} title={sealLabels[seal]} />)}</ol>
+            <small>HP {hp}/{currentSeals.length}</small>
+          </div>
+        )}
 
-        {!finished && (
+        {!finished && !isGhostMode && (
           <div
             className={styles.chargeBar}
             role="progressbar"
@@ -555,7 +632,21 @@ export default function VocabularyScene({
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
           <div ref={bossContainerRef} data-battle-boss className={styles.monster}>
-            <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
+            {isGhostMode && ghostOpponent ? (
+              <div className={styles.ghostActor}>
+                <HeroCombatCharacter
+                  studentName={ghostOpponent.name}
+                  form={ghostForm}
+                  pose={bossPose}
+                  warriorId={ghostWarriorId}
+                  frame={step}
+                  className={`${styles.heroSprite} ${styles.ghostSprite}`}
+                />
+                <span className={styles.ghostAura} aria-hidden='true' />
+              </div>
+            ) : (
+              <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
+            )}
           </div>
         </div>
 
@@ -582,8 +673,8 @@ export default function VocabularyScene({
           arenaSize={arenaSize}
           heroSkill={heroSkill}
           heroSkillSpec={heroSkillSpec}
-          bossSkill={bossSkill}
-          isStageClear={isStageClear}
+          bossSkill={effectiveBossSkill}
+          isStageClear={isGhostMode ? false : isStageClear}
         />
 
         <p
@@ -598,7 +689,7 @@ export default function VocabularyScene({
           <p className={styles.banner} data-kind={banner.kind} role="status">{banner.text}</p>
         )}
 
-        <ol className={styles.stageMarks} aria-label="Tiến độ boss">
+        {!isGhostMode && <ol className={styles.stageMarks} aria-label='Tiến độ boss'>
           {sizes.map((size, index) => {
             const end = sizes.slice(0, index + 1).reduce((sum, item) => sum + item, 0);
             const status = cleared[index] ? 'defeated' : handled >= end ? 'escaped' : index === stageIndex ? 'current' : 'pending';
@@ -613,7 +704,7 @@ export default function VocabularyScene({
               </li>
             );
           })}
-        </ol>
+        </ol>}
 
         <ul className={styles.seals} aria-label="Ấn đá">
           {seals.map((seal, index) => (

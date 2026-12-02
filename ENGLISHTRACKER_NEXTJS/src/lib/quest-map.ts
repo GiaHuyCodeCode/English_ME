@@ -1,6 +1,6 @@
-import { Assignment, AssignmentType, Submission } from '@/lib/types';
-import { parseBoolean } from '@/lib/local-store';
-import { parseCustomDate, toLocalDateString } from '@/lib/utils';
+import { Assignment, AssignmentType, Submission } from './types';
+import { parseBoolean } from './domain-utils';
+import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from './utils';
 
 export type GameTemplate = 'battle' | 'sound' | 'chest';
 export type QuestNodeStatus = 'locked' | 'unlocked' | 'cleared';
@@ -142,17 +142,150 @@ function safeTimestamp(dateStr?: string): number {
   return Number.isFinite(ms) ? ms : 0;
 }
 
-export function isAssignmentVisibleToStudent(a: Assignment): boolean {
+function resolveReferenceDate(now?: Date | number): Date {
+  return now instanceof Date && !isNaN(now.getTime()) ? now : new Date();
+}
+
+export function isAssignmentVisibleToStudent(a: Assignment, now: Date | number = new Date()): boolean {
   if (!a || !a.id) return false;
   if (parseBoolean(a.isHidden)) return false;
   if (!a.createdAt) return true;
-  const now = new Date();
-  const todayStr = toLocalDateString(now);
-  const createdStr = toLocalDateString(a.createdAt);
-  if (createdStr && createdStr <= todayStr) return true;
-  const parsedMs = safeTimestamp(a.createdAt);
-  if (parsedMs === 0) return true;
-  return parsedMs <= now.getTime();
+  const refDate = resolveReferenceDate(now);
+  const todayStr = toLocalDateString(refDate);
+  const createdStr = toLocalDateString(parseCustomDate(a.createdAt));
+  return createdStr <= todayStr;
+}
+
+export function isFutureAssignment(a: Assignment, now: Date | number = new Date()): boolean {
+  if (!a || !a.createdAt) return false;
+  const refDate = resolveReferenceDate(now);
+  const todayStr = toLocalDateString(refDate);
+  const createdStr = toLocalDateString(parseCustomDate(a.createdAt));
+  return createdStr > todayStr;
+}
+
+export type DueDateBadgeTone = 'overdue' | 'today' | 'upcoming' | 'assigned';
+
+export interface DueDateBadge {
+  label: string;
+  tone: DueDateBadgeTone;
+}
+
+export function getDueDateBadge(a: Assignment, now: Date | number = new Date()): DueDateBadge {
+  const refDate = resolveReferenceDate(now);
+  const todayStr = toLocalDateString(refDate);
+  if (a?.dueDate) {
+    const dueDate = parseCustomDate(a.dueDate);
+    const dueStr = toLocalDateString(dueDate);
+    const ddmm = formatDDMMYYYY(dueDate).slice(0, 5);
+    if (dueStr < todayStr) return { label: `Quá hạn ${ddmm}`, tone: 'overdue' };
+    if (dueStr === todayStr) return { label: 'Hạn hôm nay', tone: 'today' };
+    return { label: `Hạn ${ddmm}`, tone: 'upcoming' };
+  }
+  if (a?.createdAt) {
+    const ddmm = formatDDMMYYYY(parseCustomDate(a.createdAt)).slice(0, 5);
+    return { label: `Giao ${ddmm}`, tone: 'assigned' };
+  }
+  return { label: 'Mới giao', tone: 'assigned' };
+}
+
+function extractSentenceCount(a: Assignment): number {
+  if (Array.isArray(a.sentences) && a.sentences.length > 0) return a.sentences.length;
+  if (Array.isArray(a.passage)) return (a.passage as unknown[]).length;
+  if (typeof a.passage === 'string' && a.passage.trim()) {
+    try {
+      const parsed = JSON.parse(a.passage);
+      if (Array.isArray(parsed)) return parsed.length;
+    } catch {}
+  }
+  return 0;
+}
+
+export function countAssignmentItems(a: Assignment): {
+  count: number;
+  unit: 'từ' | 'câu' | 'tài liệu';
+  label: string;
+} {
+  let count = 0;
+  let unit: 'từ' | 'câu' | 'tài liệu' = 'câu';
+  switch (a.type) {
+    case 'vocabulary':
+      count = a.vocabCards?.length || 0;
+      unit = 'từ';
+      break;
+    case 'repetition':
+      count = a.vocabCards?.length || a.keywords?.length || 0;
+      unit = 'từ';
+      break;
+    case 'vocab_context':
+    case 'rewrite_vocab':
+      count = a.keywords?.length || 0;
+      unit = 'từ';
+      break;
+    case 'multiple_choice':
+      count = a.questions?.length || 0;
+      unit = 'câu';
+      break;
+    case 'dictation':
+    case 'shadowing':
+      count = extractSentenceCount(a);
+      unit = 'câu';
+      break;
+    case 'grammar':
+      count = 1;
+      unit = 'tài liệu';
+      break;
+    default:
+      count = 0;
+      unit = 'câu';
+  }
+  return { count, unit, label: `${count} ${unit}` };
+}
+
+export function estimateDurationMinutes(a: Assignment): number {
+  const { count } = countAssignmentItems(a);
+  switch (a.type) {
+    case 'vocabulary':
+    case 'repetition':
+    case 'multiple_choice':
+    case 'vocab_context':
+      return Math.max(1, Math.round(count * 0.5));
+    case 'dictation':
+    case 'shadowing':
+      return Math.max(1, count);
+    case 'rewrite_vocab':
+      return 5;
+    case 'grammar':
+      return 8;
+    default:
+      return 5;
+  }
+}
+
+export type MissionStatus = 'new' | 'in_progress' | 'done';
+export type MissionStatusLabel = 'Mới' | 'Đang dở' | 'Xong';
+
+export const MISSION_STATUS_LABELS: Record<MissionStatus, MissionStatusLabel> = {
+  new: 'Mới',
+  in_progress: 'Đang dở',
+  done: 'Xong',
+};
+
+export function getMissionStatus(hasSubmission: boolean, hasDraft: boolean): MissionStatus {
+  if (hasSubmission) return 'done';
+  if (hasDraft) return 'in_progress';
+  return 'new';
+}
+
+export function getMissionStatusLabel(
+  statusOrHasSubmission: MissionStatus | boolean,
+  hasDraft = false
+): MissionStatusLabel {
+  const status =
+    typeof statusOrHasSubmission === 'string'
+      ? statusOrHasSubmission
+      : getMissionStatus(statusOrHasSubmission, hasDraft);
+  return MISSION_STATUS_LABELS[status];
 }
 
 function isValidSubmissionForProgress(sub: Submission): boolean {

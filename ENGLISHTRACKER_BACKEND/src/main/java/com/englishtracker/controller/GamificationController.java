@@ -3,11 +3,13 @@ package com.englishtracker.controller;
 import com.englishtracker.config.UserPrincipal;
 import com.englishtracker.dto.GamificationDtos.*;
 import com.englishtracker.service.GamificationService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,6 +39,16 @@ public class GamificationController {
             @RequestParam(defaultValue = "10") int cardCount
     ) {
         return gamificationService.getAssignmentStats(assignmentId, studentId, cardCount);
+    }
+
+    @GetMapping("/class-leaderboard")
+    public ClassLeaderboardResponse getClassLeaderboard(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(defaultValue = "week") String range,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate refDate
+    ) {
+        UUID studentId = principal != null ? principal.studentId() : null;
+        return gamificationService.getClassLeaderboard(range, refDate, studentId);
     }
 
     @GetMapping("/ghost-pace")

@@ -43,6 +43,7 @@ import {
   SRPreviewResult,
 } from '@/lib/local-store';
 import { toLocalDateString, toLocal2359ISOString, formatDDMMYYYY, parseCustomDate, getAssignmentTypeLabel, getAssignmentBadgeStyle, cn } from '@/lib/utils';
+import { getDueDateBadge, isFutureAssignment } from '@/lib/quest-map';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, ScoreBadge } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
@@ -252,6 +253,7 @@ export default function TeacherAssignmentsPage() {
   };
 
   const handleToggleHidden = async (a: Assignment) => {
+    if (isFutureAssignment(a)) return;
     const targetId = String(a.id || '').trim();
     const newHidden = !parseBoolean(a.isHidden);
     updateAssignment(targetId, { isHidden: newHidden, isScheduled: false });
@@ -525,6 +527,9 @@ export default function TeacherAssignmentsPage() {
             const realSubs = subs.filter((s) => s.id && Number(s.durationMs) > 0);
             const avg = realSubs.length ? Math.round(realSubs.reduce((s, x) => s + x.score, 0) / realSubs.length) : null;
             const isHidden = parseBoolean(a.isHidden);
+            const isFuture = isFutureAssignment(a);
+            const openDdmm = a.createdAt ? formatDDMMYYYY(a.createdAt).slice(0, 5) : '';
+            const dueBadge = a.dueDate ? getDueDateBadge(a) : null;
 
             const countText =
               a.type === 'vocab_context' || a.type === 'rewrite_vocab'
@@ -572,6 +577,14 @@ export default function TeacherAssignmentsPage() {
                         {formatDDMMYYYY(a.createdAt)}
                       </span>
                     )}
+                    {isFuture && openDdmm && (
+                      <Badge variant="warning">Hẹn mở {openDdmm}</Badge>
+                    )}
+                    {dueBadge && (
+                      <Badge variant={dueBadge.tone === 'overdue' ? 'danger' : dueBadge.tone === 'today' ? 'warning' : 'accent'}>
+                        {dueBadge.label}
+                      </Badge>
+                    )}
                   </div>
                   {subs.length > 0 && (
                     <div className="flex items-center gap-2 pt-1">
@@ -609,8 +622,19 @@ export default function TeacherAssignmentsPage() {
                 )}
 
                 <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
-                  <span className="text-xs text-muted-foreground">
-                    {isHidden ? 'Đang ẩn với học viên' : 'Đang hiển thị'}
+                  <span
+                    className="text-xs text-muted-foreground min-w-0 truncate"
+                    title={
+                      isFuture
+                        ? 'Bài hẹn ngày tương lai chỉ tự mở khi đến ngày hoặc vào Sửa để đổi ngày mở'
+                        : undefined
+                    }
+                  >
+                    {isFuture
+                      ? `Hẹn mở ${openDdmm} · Chỉ tự mở khi đến ngày`
+                      : isHidden
+                        ? 'Đang ẩn với học viên'
+                        : 'Đang hiển thị'}
                   </span>
                   <div className="flex items-center gap-1">
                     {a.type === 'multiple_choice' && (
@@ -627,10 +651,22 @@ export default function TeacherAssignmentsPage() {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      disabled={togglingId === String(a.id || '').trim()}
+                      disabled={isFuture || togglingId === String(a.id || '').trim()}
                       onClick={() => handleToggleHidden(a)}
-                      aria-label={isHidden ? 'Hiện bài tập' : 'Ẩn bài tập'}
-                      title={isHidden ? 'Hiện bài tập' : 'Ẩn bài tập'}
+                      aria-label={
+                        isFuture
+                          ? 'Bài hẹn ngày tương lai chỉ tự mở khi đến ngày hoặc vào Sửa để đổi ngày mở'
+                          : isHidden
+                            ? 'Hiện bài tập'
+                            : 'Ẩn bài tập'
+                      }
+                      title={
+                        isFuture
+                          ? 'Bài hẹn ngày tương lai chỉ tự mở khi đến ngày hoặc vào Sửa để đổi ngày mở'
+                          : isHidden
+                            ? 'Hiện bài tập'
+                            : 'Ẩn bài tập'
+                      }
                     >
                       {togglingId === String(a.id || '').trim() ? (
                         <Loader2 className="h-4 w-4 animate-spin" />

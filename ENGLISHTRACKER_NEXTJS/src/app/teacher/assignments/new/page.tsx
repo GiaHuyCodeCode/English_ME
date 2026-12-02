@@ -56,6 +56,7 @@ export default function NewAssignmentPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [skill, setSkill] = useState<'Vocab' | 'Grammar' | 'Reading' | 'Listening' | 'Writing' | 'Speaking' | 'Repetition'>('Vocab');
   const [createdAtDate, setCreatedAtDate] = useState(() => toLocalDateString(new Date()));
+  const [dueDate, setDueDate] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   useEffect(() => {
@@ -103,7 +104,16 @@ export default function NewAssignmentPage() {
 
       const { createShadowing, ...assignmentData } = data;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await saveAssignmentAsync({ ...assignmentData, createShadowing, type, skill, createdAt: createdAtISO, isHidden, isScheduled } as any);
+      await saveAssignmentAsync({
+        ...assignmentData,
+        createShadowing,
+        type,
+        skill,
+        createdAt: createdAtISO,
+        dueDate: dueDate || undefined,
+        isHidden,
+        isScheduled,
+      } as any);
 
       setSuccess(true);
       setTimeout(() => router.push('/teacher/assignments'), 900);
@@ -200,18 +210,36 @@ export default function NewAssignmentPage() {
       </div>
 
       {/* Date & Skill Scheduler */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
           <Field
-            label="Ngày giao bài tập"
+            label="Ngày mở bài cho học viên (chọn tương lai để hẹn ngày mở)"
             hint="Bài tập chỉ hiển thị với học viên kể từ ngày này"
           >
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary shrink-0" />
               <Input
                 type="date"
+                className="text-base md:text-sm"
                 value={createdAtDate}
                 onChange={(e) => setCreatedAtDate(e.target.value)}
+              />
+            </div>
+          </Field>
+        </Card>
+
+        <Card>
+          <Field
+            label="Hạn nộp (tùy chọn)"
+            hint="Để trống nếu không giới hạn hạn nộp"
+          >
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-warning shrink-0" />
+              <Input
+                type="date"
+                className="text-base md:text-sm"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
               />
             </div>
           </Field>

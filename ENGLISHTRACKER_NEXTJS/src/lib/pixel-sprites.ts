@@ -417,10 +417,10 @@ export function drawHeroCombatSprite(
   // Tiered aura backdrop around warrior for Form 1..3
   if (form >= 1) {
     const aura =
-      warriorId === 'crimson_hollow' ? '#ef4444'
+      warriorId === 'crimson_moon' ? '#ef4444'
       : warriorId === 'flame_brawler' ? '#f97316'
       : warriorId === 'emerald_saber' ? '#22c55e'
-      : warriorId === 'solar_zero' ? '#f59e0b'
+      : warriorId === 'solar_flux' ? '#f59e0b'
       : warriorId === 'lunar_samurai' ? '#22d3ee'
       : '#38bdf8';
     px(aura + '40', baseX - 5, baseY + 1, 30, 29);
@@ -436,7 +436,7 @@ export function drawHeroCombatSprite(
 
   // Dash speed afterimage
   if (pose === 'dash') {
-    const trail = warriorId === 'crimson_hollow' ? 'rgba(239,68,68,0.42)' : 'rgba(56,189,248,0.42)';
+    const trail = warriorId === 'crimson_moon' ? 'rgba(239,68,68,0.42)' : 'rgba(56,189,248,0.42)';
     px(trail, baseX - 12, baseY + 5, 10, 19);
     px('#f8fafc', baseX - 15, baseY + 9, 6, 1);
     px('#f8fafc', baseX - 13, baseY + 17, 7, 1);
@@ -510,7 +510,7 @@ export function drawHeroCombatSprite(
 
   switch (warriorId) {
     case 'azure_blade': {
-      // Kirito-inspired Dual-Blade Black Swordsman (Cyan + Gold blades)
+      // Dual-blade black swordsman (cyan + gold blades)
       drawHeroBody({
         coat: '#181c28',
         coatLight: '#2e364f',
@@ -541,8 +541,8 @@ export function drawHeroCombatSprite(
       break;
     }
 
-    case 'crimson_hollow': {
-      // Hollow Ichigo-inspired Dark Shinigami with half skull mask & crimson-black Getsuga blade
+    case 'crimson_moon': {
+      // Dark moon swordsman with half skull mask & crimson-black blade
       drawHeroBody({
         coat: '#0f0d14',
         coatLight: '#291e2e',
@@ -555,7 +555,7 @@ export function drawHeroCombatSprite(
         capeLight: '#dc2626',
         eye: '#facc15',
       });
-      // Half Hollow white skull mask over left cheek/brow
+      // Half skull mask over left cheek/brow
       px('#f8fafc', baseX + 10, baseY + 4, 6, 6);
       px('#090b12', baseX + 12, baseY + 7, 3, 2);
       px('#facc15', baseX + 13, baseY + 7, 2, 1);
@@ -575,7 +575,7 @@ export function drawHeroCombatSprite(
     }
 
     case 'flame_brawler': {
-      // Luffy Dressrosa / Red Hawk & Gear 3-inspired Straw-Hat Brawler
+      // Straw-hat fire brawler
       drawHeroBody({
         coat: '#dc2626',
         coatLight: '#f87171',
@@ -661,7 +661,7 @@ export function drawHeroCombatSprite(
       break;
     }
 
-    case 'solar_zero': {
+    case 'solar_flux': {
       // Mega Man Zero Dark/Gold Elemental Armor (Gold Mane + Obsidian Armor + Multi-element Buster/Saber)
       drawHeroBody({
         coat: '#272030',

@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { QuizQuestion, QuizAnswerResult, Submission, getStudentAvatar, getStudentColors } from '@/lib/local-store';
+import { QuizQuestion, QuizAnswerResult, Submission, getStudentAvatar, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
+import { markAssignmentDraft } from '@/lib/draft-store';
 import { CheckCircle2, XCircle, Send, ArrowLeft, Lightbulb, BookOpenCheck, Clock, KeyRound, ListChecks } from 'lucide-react';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
@@ -12,8 +13,14 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
+import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
+import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
+import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBanner';
 
 interface Props {
+  assignmentId?: string;
+  studentName?: string;
+  isPracticeOnly?: boolean;
   questions: QuizQuestion[];
   onSubmit: (answers: { questionId: number; studentAnswer: string }[]) => void;
   isSubmitting?: boolean;
@@ -30,6 +37,9 @@ interface Props {
 const LABELS = ['A', 'B', 'C', 'D'];
 
 export function MultipleChoiceExercise({
+  assignmentId,
+  studentName,
+  isPracticeOnly = false,
   questions,
   onSubmit,
   isSubmitting,
@@ -46,14 +56,25 @@ export function MultipleChoiceExercise({
   const [selected, setSelected] = useState<Record<number, string>>({});
   const [revealedHints, setRevealedHints] = useState<Set<number>>(new Set());
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
-  const [autoSubmitCountdown, setAutoSubmitCountdown] = useState<number | null>(null);
   const hasSubmittedRef = useRef<boolean>(false);
+  const wasSubmittingRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (!result) {
       hasSubmittedRef.current = false;
     }
   }, [result]);
+
+  useEffect(() => {
+    if (isSubmitting) {
+      wasSubmittingRef.current = true;
+    } else if (wasSubmittingRef.current) {
+      wasSubmittingRef.current = false;
+      if (!result) {
+        hasSubmittedRef.current = false;
+      }
+    }
+  }, [isSubmitting, result]);
 
   useEffect(() => {
     if (!allowHints) return;
@@ -71,20 +92,18 @@ export function MultipleChoiceExercise({
   }, [selected, allowHints, questions]);
 
   const isSubmitted = !!result;
+  const draftMarkedRef = useRef(false);
+  const markDraftIfNeeded = useCallback(() => {
+    if (draftMarkedRef.current || isPracticeOnly || isSubmitted || !assignmentId) return;
+    const user = getCurrentUser();
+    const resolved = studentName || (user?.role === 'student' ? user.displayName || user.username : safeLocalStorageGet('et_current_student'));
+    if (resolved) {
+      draftMarkedRef.current = true;
+      markAssignmentDraft(assignmentId, resolved);
+    }
+  }, [assignmentId, isPracticeOnly, isSubmitted, studentName]);
   const answered = Object.keys(selected).length;
   const remaining = questions.length - answered;
-
-  useEffect(() => {
-    if (isSubmitted || isSubmitting) {
-      setAutoSubmitCountdown(null);
-      return;
-    }
-    if (remaining === 0 && questions.length > 0) {
-      setAutoSubmitCountdown(10);
-    } else {
-      setAutoSubmitCountdown(null);
-    }
-  }, [remaining, isSubmitted, isSubmitting, questions.length]);
 
   const handleSubmit = useCallback(() => {
     if (hasSubmittedRef.current || isSubmitting) return;
@@ -92,18 +111,20 @@ export function MultipleChoiceExercise({
     onSubmit(questions.map((q) => ({ questionId: q.id, studentAnswer: selected[q.id] || '' })));
   }, [onSubmit, questions, selected, isSubmitting]);
 
-  useEffect(() => {
-    if (autoSubmitCountdown === null || autoSubmitCountdown <= 0) return;
-    const timer = setTimeout(() => {
-      if (autoSubmitCountdown === 1) {
-        handleSubmit();
-        setAutoSubmitCountdown(null);
-      } else {
-        setAutoSubmitCountdown((prev) => (prev ? prev - 1 : null));
-      }
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [autoSubmitCountdown, handleSubmit]);
+  const autoSubmitEnabled = shouldEnableAutoSubmit({ type: 'multiple_choice' });
+  const {
+    secondsLeft,
+    isActive: isAutoSubmitActive,
+    cancel: cancelAutoSubmit,
+    submitNow,
+  } = useAutoSubmitCountdown({
+    enabled: autoSubmitEnabled,
+    isReady: remaining === 0 && questions.length > 0,
+    isSubmitting: Boolean(isSubmitting),
+    isSubmitted,
+    durationSec: 10,
+    onAutoSubmit: handleSubmit,
+  });
 
   useEffect(() => {
     if (isSubmitted || isSubmitting) return;
@@ -121,6 +142,7 @@ export function MultipleChoiceExercise({
       if (optIdx >= 0) {
         const targetQ = questions.find((q) => !selected[q.id]) || questions[0];
         if (targetQ && targetQ.options[optIdx]) {
+          markDraftIfNeeded();
           setSelected((prev) => ({ ...prev, [targetQ.id]: LABELS[optIdx] }));
         }
       } else if (e.key === 'Enter' && Object.keys(selected).length === questions.length) {
@@ -130,7 +152,7 @@ export function MultipleChoiceExercise({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitted, isSubmitting, questions, selected, handleSubmit]);
+  }, [isSubmitted, isSubmitting, questions, selected, handleSubmit, markDraftIfNeeded]);
 
   const safeResultArray: QuizAnswerResult[] = Array.isArray(result)
     ? result
@@ -173,8 +195,8 @@ export function MultipleChoiceExercise({
     ? 'Đang chấm...'
     : answered < questions.length
       ? `Nộp bài (${answered}/${questions.length})`
-      : autoSubmitCountdown !== null
-        ? `Tự động nộp sau ${autoSubmitCountdown}s`
+      : isAutoSubmitActive && secondsLeft !== null
+        ? `Nộp ngay (${secondsLeft}s)`
         : 'Hoàn thành & Nộp bài';
 
   const renderQuestionMapGrid = (onSelect?: () => void, offset = 24) => (
@@ -502,7 +524,12 @@ export function MultipleChoiceExercise({
                         <button
                           key={optIdx}
                           type="button"
-                          onClick={() => !showAnswer && setSelected((prev) => ({ ...prev, [q.id]: label }))}
+                          onClick={() => {
+                            if (!showAnswer) {
+                              markDraftIfNeeded();
+                              setSelected((prev) => ({ ...prev, [q.id]: label }));
+                            }
+                          }}
                           disabled={showAnswer}
                           aria-pressed={isChosen}
                           className={`allow-dictionary min-h-12 flex items-center gap-3 px-3 py-2.5 rounded-md text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${cls}`}
@@ -548,6 +575,16 @@ export function MultipleChoiceExercise({
               </Card>
             );
           })}
+
+          {!isSubmitted && (
+            <AutoSubmitCountdownBanner
+              secondsLeft={secondsLeft}
+              isActive={isAutoSubmitActive}
+              isSubmitting={isSubmitting}
+              onSubmitNow={submitNow}
+              onCancel={cancelAutoSubmit}
+            />
+          )}
 
           {!isSubmitted && (
             <div className="flex justify-center pt-1">

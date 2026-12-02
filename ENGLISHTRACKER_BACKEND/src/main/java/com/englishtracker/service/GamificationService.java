@@ -9,8 +9,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 
 @Service
@@ -336,6 +338,210 @@ public class GamificationService {
         entity.setType(req.type());
         entity = peerEncouragementRepository.save(entity);
         return toEncouragementDto(entity);
+    }
+
+    private record PlayerDraft(
+            StudentEntity student,
+            int weeklyScore,
+            int avgScore,
+            double avgScoreRaw,
+            int completedAssignments,
+            int submissionCount,
+            int avgDurationMs,
+            int totalScore,
+            int initialScore,
+            int latestScore,
+            int improvement
+    ) {}
+
+    public ClassLeaderboardResponse getClassLeaderboard(String range, LocalDate refDate, UUID currentStudentId) {
+        String normRange = normalizeRange(range);
+        LocalDate anchor = refDate != null ? refDate : DateTimeUtils.todayVn();
+        LocalDate weekStart = anchor.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate weekEnd = weekStart.plusDays(6);
+
+        List<StudentEntity> activeStudents = studentRepository.findAllActiveOrderByCreatedAtAsc();
+        Set<UUID> activeIds = new HashSet<>();
+        for (StudentEntity st : activeStudents) activeIds.add(st.getId());
+
+        List<AssignmentEntity> visibleMain = assignmentRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(a -> !a.isHidden() && !AssignmentService.isFutureCreated(a))
+                .filter(a -> !"repetition".equals(a.getType()))
+                .toList();
+        List<SubmissionEntity> realSubs = submissionRepository.findAllWithRefsOrderBySubmittedAtDesc().stream()
+                .filter(s -> !s.isTeacherSynced() && s.getDurationMs() > 0)
+                .filter(s -> !s.getAssignment().isHidden() && !AssignmentService.isFutureCreated(s.getAssignment()))
+                .filter(s -> activeIds.contains(s.getStudent().getId()))
+                .toList();
+
+        LocalDate rangeStart = computeRangeStart(normRange, anchor, weekStart, realSubs);
+        LocalDate rangeEnd = computeRangeEnd(normRange, anchor, weekEnd);
+        List<SubmissionEntity> inRangeSubs = "all".equals(normRange) ? realSubs : filterByDate(realSubs, rangeStart, rangeEnd);
+        List<SubmissionEntity> inWeekSubs = filterByDate(realSubs, weekStart, weekEnd);
+        int denomAssignments = resolveDenomAssignments(normRange, rangeStart, rangeEnd, visibleMain);
+
+        List<PlayerDraft> drafts = buildPlayerDrafts(activeStudents, inRangeSubs);
+        List<ClassLeaderboardPlayerDto> players = rankPlayers(drafts, denomAssignments, currentStudentId);
+        ClassLeaderboardPlayerDto king = players.stream().filter(ClassLeaderboardPlayerDto::isKing).findFirst().orElse(null);
+        ClassLeaderboardPlayerDto current = players.stream().filter(ClassLeaderboardPlayerDto::isCurrentPlayer).findFirst().orElse(null);
+        List<ClassLeaderboardPlayerDto> podium = players.stream().filter(p -> p.submissionCount() > 0).limit(3).toList();
+
+        ClassRadarAxesDto classAvgAxes = computeClassAverageAxes(players);
+        ClassOverviewDto overview = buildClassOverview(activeStudents.size(), inRangeSubs, inWeekSubs, players);
+        List<ClassDailyBarDto> dailyBars = buildWeeklyDailyBars(weekStart, inWeekSubs);
+        ClassRankChallengeDto challenge = buildChallenge(players, current);
+
+        return new ClassLeaderboardResponse(
+                normRange, rangeStart, rangeEnd, overview, podium, players,
+                classAvgAxes, king, current, dailyBars, challenge);
+    }
+
+    private String normalizeRange(String range) {
+        if ("month".equalsIgnoreCase(range)) return "month";
+        if ("all".equalsIgnoreCase(range)) return "all";
+        return "week";
+    }
+
+    private LocalDate computeRangeStart(String normRange, LocalDate anchor, LocalDate weekStart, List<SubmissionEntity> subs) {
+        if ("month".equals(normRange)) return anchor.withDayOfMonth(1);
+        if ("all".equals(normRange)) {
+            return subs.stream().map(s -> DateTimeUtils.toLocalDateVn(s.getSubmittedAt()))
+                    .min(Comparator.naturalOrder()).orElse(anchor);
+        }
+        return weekStart;
+    }
+
+    private LocalDate computeRangeEnd(String normRange, LocalDate anchor, LocalDate weekEnd) {
+        if ("month".equals(normRange)) return anchor.withDayOfMonth(anchor.lengthOfMonth());
+        if ("all".equals(normRange)) return DateTimeUtils.todayVn();
+        return weekEnd;
+    }
+
+    private List<SubmissionEntity> filterByDate(List<SubmissionEntity> subs, LocalDate start, LocalDate end) {
+        return subs.stream().filter(s -> {
+            LocalDate d = DateTimeUtils.toLocalDateVn(s.getSubmittedAt());
+            return !d.isBefore(start) && !d.isAfter(end);
+        }).toList();
+    }
+
+    private int resolveDenomAssignments(String normRange, LocalDate start, LocalDate end, List<AssignmentEntity> visibleMain) {
+        if ("all".equals(normRange)) return Math.max(1, visibleMain.size());
+        int inRange = (int) visibleMain.stream().filter(a -> {
+            LocalDate d = DateTimeUtils.toLocalDateVn(a.getCreatedAt());
+            return !d.isBefore(start) && !d.isAfter(end);
+        }).count();
+        return inRange > 0 ? inRange : Math.max(1, visibleMain.size());
+    }
+
+    private List<PlayerDraft> buildPlayerDrafts(List<StudentEntity> activeStudents, List<SubmissionEntity> inRangeSubs) {
+        Map<UUID, List<SubmissionEntity>> subsByStudent = new HashMap<>();
+        for (SubmissionEntity s : inRangeSubs) {
+            subsByStudent.computeIfAbsent(s.getStudent().getId(), k -> new ArrayList<>()).add(s);
+        }
+        List<PlayerDraft> drafts = new ArrayList<>(activeStudents.size());
+        for (StudentEntity st : activeStudents) {
+            List<SubmissionEntity> list = subsByStudent.getOrDefault(st.getId(), List.of()).stream()
+                    .sorted(Comparator.comparing(SubmissionEntity::getSubmittedAt)).toList();
+            int count = list.size();
+            int totalScore = list.stream().mapToInt(SubmissionEntity::getScore).sum();
+            double avgRaw = count > 0 ? (double) totalScore / count : 0.0;
+            int completed = (int) list.stream().map(s -> s.getAssignment().getId()).distinct().count();
+            int avgDur = count > 0 ? (int) Math.round(list.stream().mapToInt(SubmissionEntity::getDurationMs).average().orElse(0.0)) : 0;
+            int initial = count > 0 ? list.get(0).getScore() : 0;
+            int latest = count > 0 ? list.get(count - 1).getScore() : 0;
+            drafts.add(new PlayerDraft(st, totalScore, (int) Math.round(avgRaw), avgRaw,
+                    completed, count, avgDur, totalScore, initial, latest, latest - initial));
+        }
+        return drafts;
+    }
+
+    private List<ClassLeaderboardPlayerDto> rankPlayers(List<PlayerDraft> drafts, int denomAssignments, UUID currentStudentId) {
+        int maxWeekly = Math.max(100, drafts.stream().mapToInt(PlayerDraft::weeklyScore).max().orElse(0));
+        int maxSubCount = Math.max(1, drafts.stream().mapToInt(PlayerDraft::submissionCount).max().orElse(0));
+        int fastestMs = drafts.stream().mapToInt(PlayerDraft::avgDurationMs).filter(d -> d > 0).min().orElse(0);
+
+        record RankedItem(PlayerDraft d, ClassRadarAxesDto axes, int composite) {}
+        List<RankedItem> items = new ArrayList<>(drafts.size());
+        for (PlayerDraft d : drafts) {
+            int wAxis = clamp100(d.weeklyScore() * 100.0 / maxWeekly);
+            int aAxis = clamp100(d.avgScoreRaw());
+            int cAxis = clamp100(d.completedAssignments() * 100.0 / denomAssignments);
+            int sAxis = (d.avgDurationMs() > 0 && fastestMs > 0) ? clamp100(fastestMs * 100.0 / d.avgDurationMs()) : 0;
+            int kAxis = clamp100(d.submissionCount() * 100.0 / maxSubCount);
+            int comp = (int) Math.round(wAxis * 0.35 + aAxis * 0.25 + cAxis * 0.20 + sAxis * 0.10 + kAxis * 0.10);
+            items.add(new RankedItem(d, new ClassRadarAxesDto(wAxis, aAxis, cAxis, sAxis, kAxis), comp));
+        }
+        items.sort(Comparator
+                .comparingInt((RankedItem r) -> r.d().weeklyScore()).reversed()
+                .thenComparing(Comparator.comparingInt((RankedItem r) -> r.d().avgScore()).reversed())
+                .thenComparing(Comparator.comparingInt(RankedItem::composite).reversed())
+                .thenComparing(r -> r.d().student().getName()));
+
+        List<ClassLeaderboardPlayerDto> result = new ArrayList<>(items.size());
+        for (int i = 0; i < items.size(); i++) {
+            RankedItem r = items.get(i);
+            PlayerDraft d = r.d();
+            StudentEntity st = d.student();
+            boolean isKing = i == 0 && (d.weeklyScore() > 0 || d.avgScore() > 0 || d.submissionCount() > 0);
+            boolean isSelf = currentStudentId != null && currentStudentId.equals(st.getId());
+            result.add(new ClassLeaderboardPlayerDto(
+                    st.getId(), st.getName(), st.getAvatar(), st.getColor(), i + 1,
+                    d.weeklyScore(), d.avgScore(), d.completedAssignments(), d.submissionCount(),
+                    d.avgDurationMs(), r.composite(), d.totalScore(), d.initialScore(),
+                    d.latestScore(), d.improvement(), isKing, isSelf, r.axes()));
+        }
+        return result;
+    }
+
+    private ClassRadarAxesDto computeClassAverageAxes(List<ClassLeaderboardPlayerDto> players) {
+        List<ClassLeaderboardPlayerDto> contributors = players.stream().filter(p -> p.submissionCount() > 0).toList();
+        if (contributors.isEmpty()) return new ClassRadarAxesDto(0, 0, 0, 0, 0);
+        double n = contributors.size();
+        int w = (int) Math.round(contributors.stream().mapToInt(p -> p.axes().weeklyScore()).sum() / n);
+        int a = (int) Math.round(contributors.stream().mapToInt(p -> p.axes().avgScore()).sum() / n);
+        int c = (int) Math.round(contributors.stream().mapToInt(p -> p.axes().completionRate()).sum() / n);
+        int s = (int) Math.round(contributors.stream().mapToInt(p -> p.axes().speedScore()).sum() / n);
+        int k = (int) Math.round(contributors.stream().mapToInt(p -> p.axes().consistency()).sum() / n);
+        return new ClassRadarAxesDto(w, a, c, s, k);
+    }
+
+    private ClassOverviewDto buildClassOverview(
+            int totalStudents, List<SubmissionEntity> inRangeSubs,
+            List<SubmissionEntity> inWeekSubs, List<ClassLeaderboardPlayerDto> players) {
+        int activeWeek = (int) inWeekSubs.stream().map(s -> s.getStudent().getId()).distinct().count();
+        double avgScore = inRangeSubs.isEmpty() ? 0.0
+                : Math.round(inRangeSubs.stream().mapToInt(SubmissionEntity::getScore).average().orElse(0.0) * 10.0) / 10.0;
+        double compRate = players.isEmpty() ? 0.0
+                : Math.round(players.stream().mapToInt(p -> p.axes().completionRate()).average().orElse(0.0) * 10.0) / 10.0;
+        return new ClassOverviewDto(activeWeek, totalStudents, avgScore, compRate, inRangeSubs.size());
+    }
+
+    private List<ClassDailyBarDto> buildWeeklyDailyBars(LocalDate weekStart, List<SubmissionEntity> inWeekSubs) {
+        String[] labels = {"T2", "T3", "T4", "T5", "T6", "T7", "CN"};
+        List<ClassDailyBarDto> bars = new ArrayList<>(7);
+        for (int i = 0; i < 7; i++) {
+            LocalDate day = weekStart.plusDays(i);
+            List<SubmissionEntity> daySubs = inWeekSubs.stream()
+                    .filter(s -> DateTimeUtils.toLocalDateVn(s.getSubmittedAt()).equals(day)).toList();
+            int total = daySubs.stream().mapToInt(SubmissionEntity::getScore).sum();
+            double avg = daySubs.isEmpty() ? 0.0 : Math.round((total * 10.0) / daySubs.size()) / 10.0;
+            bars.add(new ClassDailyBarDto(day, labels[i], daySubs.size(), avg, total));
+        }
+        return bars;
+    }
+
+    private ClassRankChallengeDto buildChallenge(List<ClassLeaderboardPlayerDto> players, ClassLeaderboardPlayerDto current) {
+        if (current == null || current.rank() <= 1 || current.rank() - 2 >= players.size()) return null;
+        ClassLeaderboardPlayerDto above = players.get(current.rank() - 2);
+        int pointsNeeded = Math.max(1, above.weeklyScore() - current.weeklyScore() + 1);
+        return new ClassRankChallengeDto(
+                above.studentId(), above.studentName(), above.avatar(), pointsNeeded,
+                "weeklyScore", "Vượt " + above.studentName() + " lên hạng #" + above.rank());
+    }
+
+    private int clamp100(double v) {
+        if (!Double.isFinite(v)) return 0;
+        return (int) Math.max(0, Math.min(100, Math.round(v)));
     }
 
     private PeerEncouragementDto toEncouragementDto(PeerEncouragementEntity e) {

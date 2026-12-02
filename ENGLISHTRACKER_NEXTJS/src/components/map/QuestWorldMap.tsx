@@ -24,8 +24,10 @@ import {
 } from 'lucide-react';
 import {
   Assignment,
+  ClassLeaderboardResponse,
   GamificationProfile,
   Submission,
+  fetchClassLeaderboard,
   getAssignments,
   getCurrentUser,
   getGamificationProfiles,
@@ -80,6 +82,12 @@ export function QuestWorldMap() {
   const [lockedToast, setLockedToast] = useState<string | null>(null);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [radarOpen, setRadarOpen] = useState(false);
+  const [classBoard, setClassBoard] = useState<ClassLeaderboardResponse | null>(null);
+  useEffect(() => {
+    if (!radarOpen) return;
+    // Falls back to client-side summary when the request fails.
+    fetchClassLeaderboard('week').then(setClassBoard).catch(() => setClassBoard(null));
+  }, [radarOpen]);
   const [vocabBoard, setVocabBoard] = useState<VocabularyLeaderboard | null>(null);
   const [muted, setMuted] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -605,6 +613,7 @@ export function QuestWorldMap() {
             studentNames={getStudentNames()}
             currentStudentName={studentName}
             tone="night"
+            classBoard={classBoard}
           />
         </div>
       </Dialog>

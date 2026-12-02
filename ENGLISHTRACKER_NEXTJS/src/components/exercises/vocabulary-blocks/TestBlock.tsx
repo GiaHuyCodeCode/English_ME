@@ -4,7 +4,7 @@ import { CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { audioManager } from '@/lib/audio';
-import VocabularyScene from './VocabularyScene';
+import VocabularyScene, { type VocabularySceneGhostOpponent } from './VocabularyScene';
 import { bossStageSizes, currentBossIndex, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
   advanceHeroTransform,
@@ -45,6 +45,8 @@ interface TestBlockProps {
   renderGhostResults?: ReactNode;
   onTriggerStageClear?: (durationMs?: number) => void;
   isBattlePaused?: boolean;
+  opponentMode?: 'boss' | 'ghost';
+  ghostOpponent?: VocabularySceneGhostOpponent;
 }
 
 function generateOptions(correct: VocabCard, allCards: VocabCard[], chosen?: string): string[] {
@@ -75,6 +77,8 @@ export function TestBlock({
   renderGhostResults,
   onTriggerStageClear,
   isBattlePaused = false,
+  opponentMode = 'boss',
+  ghostOpponent,
 }: TestBlockProps) {
   const [shuffledCards, setShuffledCards] = useState<VocabCard[]>([]);
   const [mcOptions, setMcOptions] = useState<Record<string, string[]>>({});
@@ -253,7 +257,7 @@ export function TestBlock({
         heroAttackSeqRef.current += 1;
         setActiveCombat({ cardId: card.id, heroSkill, heroSkillSpec, isStageClear: stageClearedNow });
         audioManager.playHeroSkill(heroSkill);
-        if (stageClearedNow) {
+        if (stageClearedNow && opponentMode !== 'ghost') {
           audioManager.playStageClear();
           shouldTriggerStageClear = true;
         }
@@ -271,9 +275,9 @@ export function TestBlock({
       }
 
       if (isFinalQuestion) {
-        finalStageClearRef.current = stageClearedNow;
+        finalStageClearRef.current = opponentMode !== 'ghost' && stageClearedNow;
       }
-      if (ordered && isFinalQuestion && stageClearedNow) {
+      if (ordered && isFinalQuestion && stageClearedNow && opponentMode !== 'ghost') {
         stageClearLock.current = true;
       }
 
@@ -283,7 +287,7 @@ export function TestBlock({
       }
       onAnswerChange(card.id, option);
     }
-  }, [answeredCount, answers, bossOrder, card, matchWarriors, onAnswerChange, onTriggerStageClear, onWordComplete, ordered, perfectRemaining, rankDamaged, revealed, shuffledCards, transformState]);
+  }, [answeredCount, answers, bossOrder, card, matchWarriors, onAnswerChange, onTriggerStageClear, onWordComplete, opponentMode, ordered, perfectRemaining, rankDamaged, revealed, shuffledCards, transformState]);
 
   useEffect(() => {
     if (ordered && revealed && !isSubmitted) nextButton.current?.focus({ preventScroll: true });
@@ -292,7 +296,7 @@ export function TestBlock({
   useEffect(() => {
     if (!ordered || isSubmitted || !answeredCount || answeredCount !== shuffledCards.length || finishedRace.current) return;
     finishedRace.current = true;
-    const isCurrentStageClear = finalStageClearRef.current || Boolean(activeCombat?.isStageClear);
+    const isCurrentStageClear = opponentMode !== 'ghost' && (finalStageClearRef.current || Boolean(activeCombat?.isStageClear));
     if (isCurrentStageClear) {
       stageClearLock.current = true;
       if (stageClearFinishTimer.current) clearTimeout(stageClearFinishTimer.current);
@@ -469,6 +473,8 @@ export function TestBlock({
             stageCount={3}
             isStageClear={activeCombat?.cardId === card.id ? activeCombat.isStageClear : false}
             paused={isBattlePaused}
+            opponentMode={opponentMode}
+            ghostOpponent={ghostOpponent}
             onChargeComplete={() => {
               const sizes = bossStageSizes(distinctWords.size, 3);
               const bossIdx = currentBossIndex(completedWords.size, sizes);

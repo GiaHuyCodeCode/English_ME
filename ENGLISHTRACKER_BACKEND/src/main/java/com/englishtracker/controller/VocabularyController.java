@@ -30,8 +30,14 @@ public class VocabularyController {
     }
 
     @GetMapping("/vocabulary")
-    public List<VocabCardDto> listCards(@RequestParam(required = false) String search) {
-        return vocabularyService.listCards(search);
+    public List<VocabCardDto> listCards(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(required = false) String search
+    ) {
+        boolean isAdmin = principal != null && principal.isAdmin();
+        return isAdmin
+                ? vocabularyService.listCards(search)
+                : vocabularyService.listVisibleCardsForStudent(search);
     }
 
     @PostMapping("/vocabulary/sync")

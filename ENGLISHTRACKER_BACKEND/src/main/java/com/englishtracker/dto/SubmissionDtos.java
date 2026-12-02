@@ -1,5 +1,6 @@
 package com.englishtracker.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.englishtracker.dto.TrackingAndVocabDtos.SessionAnswer;
 import java.time.Instant;
@@ -25,8 +26,24 @@ public class SubmissionDtos {
             String feedback,
             int durationMs,
             @JsonProperty("isTeacherSynced") boolean isTeacherSynced,
-            Instant submittedAt
-    ) {}
+            Instant submittedAt,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String attemptOutcome,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer lastAttemptScore,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer lastAttemptDurationMs
+    ) {
+        public SubmissionDto(
+                UUID id, String assignmentId, String assignmentTitle, String assignmentType,
+                UUID studentId, String studentName, int score,
+                List<Map<String, Object>> vocabAnswers, List<Map<String, Object>> quizAnswers,
+                Map<String, Object> rewriteAnswers, List<Map<String, Object>> dictationResults,
+                List<Map<String, Object>> shadowingResults, Map<String, Object> details,
+                String feedback, int durationMs, boolean isTeacherSynced, Instant submittedAt
+        ) {
+            this(id, assignmentId, assignmentTitle, assignmentType, studentId, studentName, score,
+                    vocabAnswers, quizAnswers, rewriteAnswers, dictationResults, shadowingResults,
+                    details, feedback, durationMs, isTeacherSynced, submittedAt, null, null, null);
+        }
+    }
 
     public record SubmitRequest(
             String assignmentId,
@@ -59,4 +76,32 @@ public class SubmissionDtos {
     ) {}
 
     public record TeacherSyncResponse(int syncedCount, int skippedCount) {}
+
+    public record AssignmentLeaderboardEntryDto(
+            int rank,
+            UUID studentId,
+            String studentName,
+            String avatar,
+            String color,
+            int score,
+            int durationMs,
+            @JsonProperty("isTeacherSynced") boolean isTeacherSynced,
+            Instant submittedAt,
+            @JsonProperty("isSelf") boolean isSelf
+    ) {
+        public AssignmentLeaderboardEntryDto(
+                int rank, UUID studentId, String studentName, String avatar, String color,
+                int score, int durationMs, boolean isTeacherSynced, Instant submittedAt
+        ) {
+            this(rank, studentId, studentName, avatar, color, score, durationMs, isTeacherSynced, submittedAt, false);
+        }
+    }
+
+    public record AssignmentLeaderboardResponse(
+            String assignmentId,
+            String assignmentTitle,
+            int totalParticipants,
+            List<AssignmentLeaderboardEntryDto> entries,
+            List<AssignmentLeaderboardEntryDto> syncedEntries
+    ) {}
 }

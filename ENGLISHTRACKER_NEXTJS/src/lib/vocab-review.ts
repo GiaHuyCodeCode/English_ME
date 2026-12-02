@@ -27,6 +27,7 @@ export interface VocabularyRaceOpponent {
   durationMs: number;
   milestonesMs: number[];
   estimated: boolean;
+  isCoach?: boolean;
 }
 
 export interface VocabularyRacePreview {

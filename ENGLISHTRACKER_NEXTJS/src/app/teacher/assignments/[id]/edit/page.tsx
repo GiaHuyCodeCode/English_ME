@@ -39,6 +39,7 @@ export default function EditAssignmentPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [skill, setSkill] = useState<'Vocab' | 'Grammar' | 'Reading' | 'Listening' | 'Writing' | 'Speaking' | 'Repetition'>('Vocab');
   const [createdAtDate, setCreatedAtDate] = useState('');
+  const [dueDate, setDueDate] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export default function EditAssignmentPage() {
       } else {
         setCreatedAtDate(toLocalDateString(new Date()));
       }
+      setDueDate(a.dueDate ? toLocalDateString(a.dueDate) : '');
     }
   }, [assignmentId, router]);
 
@@ -87,11 +89,7 @@ export default function EditAssignmentPage() {
       let isScheduled =
         assignment?.isScheduled !== undefined ? parseBoolean(assignment.isScheduled) : isHidden;
 
-      if (
-        createdAtDate > todayStr &&
-        assignment?.createdAt &&
-        toLocalDateString(assignment.createdAt) !== createdAtDate
-      ) {
+      if (createdAtDate > todayStr) {
         isHidden = true;
         isScheduled = true;
       }
@@ -101,6 +99,7 @@ export default function EditAssignmentPage() {
         ...assignmentData,
         skill,
         createdAt: createdAtISO,
+        dueDate: dueDate || null,
         isHidden,
         isScheduled,
       });
@@ -119,6 +118,9 @@ export default function EditAssignmentPage() {
           type: 'shadowing',
           skill: 'Speaking',
           createdAt: createdAtISO,
+          dueDate: dueDate || undefined,
+          isHidden,
+          isScheduled,
           sentences: shadowingSentences,
           passage: shadowingPassage,
           sourceDictationId: assignmentId,
@@ -208,18 +210,36 @@ export default function EditAssignmentPage() {
       )}
 
       {/* Date & Skill Scheduler */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
           <Field
-            label="Ngày giao bài tập"
+            label="Ngày mở bài cho học viên (chọn tương lai để hẹn ngày mở)"
             hint="Bài tập chỉ hiển thị với học viên kể từ ngày này"
           >
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary shrink-0" />
               <Input
                 type="date"
+                className="text-base md:text-sm"
                 value={createdAtDate}
                 onChange={(e) => setCreatedAtDate(e.target.value)}
+              />
+            </div>
+          </Field>
+        </Card>
+
+        <Card>
+          <Field
+            label="Hạn nộp (tùy chọn)"
+            hint="Để trống nếu không giới hạn hạn nộp"
+          >
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-warning shrink-0" />
+              <Input
+                type="date"
+                className="text-base md:text-sm"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
               />
             </div>
           </Field>

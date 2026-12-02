@@ -1,11 +1,9 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  getSubmissions,
-  getStudentNames,
-} from '@/lib/local-store';
+import { ChevronLeft, ChevronRight, Swords } from 'lucide-react';
+import { fetchClassLeaderboard } from '@/lib/local-store';
+import type { ClassLeaderboardResponse } from '@/lib/types';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs } from '@/components/ui/tabs';
@@ -21,24 +19,28 @@ interface Props {
 type TabType = 'hardworking' | 'improvement';
 type TimeRangeType = 'week' | 'month' | 'all';
 
-interface LeaderboardItem {
-  studentName: string;
-  submissionCount: number;
-  avgScore: number;
-  initialScore: number;
-  latestScore: number;
-  improvement: number;
-}
-
 export function StudentLeaderboardSection({ currentStudentName }: Props) {
   const [activeTab, setActiveTab] = useState<TabType>('hardworking');
   const [timeRange, setTimeRange] = useState<TimeRangeType>('week');
   const [currentRefDate, setCurrentRefDate] = useState<Date>(new Date());
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [data, setData] = useState<ClassLeaderboardResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    setRefreshKey((prev) => prev + 1);
-  }, [currentStudentName]);
+    let alive = true;
+    setLoading(true);
+    setError(false);
+    const d = currentRefDate;
+    const ref = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    fetchClassLeaderboard(timeRange, ref)
+      .then((res) => alive && setData(res))
+      .catch(() => alive && setError(true))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [timeRange, currentRefDate, currentStudentName]);
 
   const handlePrev = () => {
     const nextD = new Date(currentRefDate);
@@ -71,67 +73,8 @@ export function StudentLeaderboardSection({ currentStudentName }: Props) {
     return 'Toàn thời gian';
   }, [currentRefDate, timeRange]);
 
-  const leaderboardData = useMemo(() => {
-    const allSubs = getSubmissions();
-    const studentNames = getStudentNames();
-
-    let startDate: Date | null = null;
-    let endDate: Date | null = null;
-
-    if (timeRange === 'week') {
-      const d = new Date(currentRefDate);
-      const dayOfWeek = d.getDay();
-      const diff = d.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
-      startDate = new Date(d.setDate(diff));
-      startDate.setHours(0, 0, 0, 0);
-      endDate = new Date(startDate);
-      endDate.setDate(startDate.getDate() + 6);
-      endDate.setHours(23, 59, 59, 999);
-    } else if (timeRange === 'month') {
-      startDate = new Date(currentRefDate.getFullYear(), currentRefDate.getMonth(), 1, 0, 0, 0, 0);
-      endDate = new Date(currentRefDate.getFullYear(), currentRefDate.getMonth() + 1, 0, 23, 59, 59, 999);
-    }
-
-    const filteredSubs = allSubs.filter((s) => {
-      if (!s.id || Number(s.durationMs) === 0 || !s.submittedAt) return false;
-      const subTime = new Date(s.submittedAt).getTime();
-      if (isNaN(subTime)) return false;
-      if (startDate && subTime < startDate.getTime()) return false;
-      if (endDate && subTime > endDate.getTime()) return false;
-      return true;
-    });
-
-    const items: LeaderboardItem[] = studentNames.map((sName) => {
-      const normSName = String(sName).trim().toLowerCase();
-      const studentSubs = filteredSubs
-        .filter(
-          (s) =>
-            String(s?.studentName || (s as unknown as { student?: string })?.student || '')
-              .trim()
-              .toLowerCase() === normSName
-        )
-        .sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime());
-
-      const count = studentSubs.length;
-      const sumScore = studentSubs.reduce((acc, curr) => acc + (curr.score || 0), 0);
-      const avgScore = count > 0 ? Math.round(sumScore / count) : 0;
-      const initialScore = count > 0 ? studentSubs[0].score : 0;
-      const latestScore = count > 0 ? studentSubs[count - 1].score : 0;
-      return {
-        studentName: sName,
-        submissionCount: count,
-        avgScore,
-        initialScore,
-        latestScore,
-        improvement: latestScore - initialScore,
-      };
-    });
-
-    return items;
-  }, [currentRefDate, timeRange, refreshKey]);
-
   const sortedList = useMemo(() => {
-    const list = [...leaderboardData];
+    const list = [...(data?.players ?? [])];
     if (activeTab === 'hardworking') {
       return list.sort((a, b) =>
         b.submissionCount !== a.submissionCount ? b.submissionCount - a.submissionCount : b.avgScore - a.avgScore
@@ -144,7 +87,14 @@ export function StudentLeaderboardSection({ currentStudentName }: Props) {
           ? b.submissionCount - a.submissionCount
           : b.improvement - a.improvement
     );
-  }, [leaderboardData, activeTab]);
+  }, [data, activeTab]);
+
+  const podium = data?.podium ?? [];
+  const podiumOrder = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
+  const bars = data?.weeklyDailyBars ?? [];
+  const maxBar = Math.max(1, ...bars.map((b) => b.submissionCount));
+  const ov = data?.overview;
+  const challenge = data?.challenge;
 
   return (
     <Card>
@@ -194,7 +144,72 @@ export function StudentLeaderboardSection({ currentStudentName }: Props) {
         )}
       </div>
 
-      {sortedList.length === 0 ? (
+      {challenge && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/50 bg-warning/10 px-4 py-3">
+          <p className="text-sm">
+            <Swords className="inline h-4 w-4 mr-1.5" aria-hidden="true" />
+            <strong>{challenge.title}</strong> · cần thêm{' '}
+            <strong className="tabular-nums">{challenge.pointsNeeded}</strong> {challenge.metric} để vượt{' '}
+            {challenge.targetStudentName}.
+          </p>
+        </div>
+      )}
+
+      {ov && (
+        <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          {[
+            ['Hoạt động', `${ov.activeThisWeekCount}/${ov.totalStudents}`],
+            ['Điểm TB lớp', `${Math.round(ov.classAvgScore)}`],
+            ['Hoàn thành', `${Math.round(ov.completionRate)}%`],
+            ['Lượt nộp', `${ov.totalSubmissions}`],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-md border border-border bg-rail/40 px-2 py-2">
+              <div className="text-base font-mono font-semibold tabular-nums">{value}</div>
+              <div className="text-xs text-muted-foreground">{label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {podiumOrder.length > 0 && (
+        <div className="mb-4 flex items-end justify-center gap-3" aria-label="Podium Top 3">
+          {podiumOrder.map((p) => {
+            const h = p.rank === 1 ? 'h-24' : p.rank === 2 ? 'h-16' : 'h-12';
+            return (
+              <div key={p.studentId} className="flex flex-col items-center w-24">
+                <div className="h-11 w-9 rounded-md bg-[radial-gradient(#f2d2a5,#ddaf81)] border border-[#d4b896] flex items-center justify-center overflow-hidden">
+                  <PixelCharacter studentName={p.studentName} direction="down" scale={1.4} />
+                </div>
+                <span className="text-xs font-medium truncate max-w-full mt-1">{p.studentName}</span>
+                <div className={cn('w-full mt-1 rounded-t-md bg-primary/20 border border-border flex items-center justify-center font-mono font-semibold', h)}>
+                  #{p.rank}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {timeRange === 'week' && bars.length > 0 && (
+        <div className="mb-4 flex items-end gap-1.5 h-20" aria-label="Lượt nộp theo ngày trong tuần">
+          {bars.map((b) => (
+            <div key={b.date} className="flex-1 flex flex-col items-center justify-end h-full">
+              <div
+                className="w-full rounded-t bg-primary/60"
+                style={{ height: `${(b.submissionCount / maxBar) * 100}%`, minHeight: b.submissionCount ? 4 : 0 }}
+                title={`${b.submissionCount} bài · TB ${Math.round(b.avgScore)}đ`}
+              />
+              <span className="text-[10px] text-muted-foreground mt-1">{b.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {loading && !data ? (
+        <EmptyState title="Đang tải bảng xếp hạng…" description="" />
+      ) : error ? (
+        <EmptyState title="Không tải được bảng xếp hạng" description="Vui lòng thử lại sau." />
+      ) : sortedList.length === 0 ? (
         <EmptyState
           title="Chưa có dữ liệu xếp hạng"
           description={`Chưa có bài nộp hợp lệ trong ${rangeLabel.toLowerCase()}.`}
@@ -202,12 +217,12 @@ export function StudentLeaderboardSection({ currentStudentName }: Props) {
       ) : (
         <div className="divide-y divide-border rounded-md border border-border overflow-hidden">
           {sortedList.map((item, index) => {
-            const isSelf = item.studentName === currentStudentName;
+            const isSelf = item.isCurrentPlayer || item.studentName === currentStudentName;
             const hasActivity = item.submissionCount > 0;
 
             return (
               <div
-                key={item.studentName}
+                key={item.studentId}
                 className={cn(
                   'flex items-center justify-between gap-3 px-4 py-3',
                   isSelf ? 'bg-primary/10' : 'bg-rail/40'

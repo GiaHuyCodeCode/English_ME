@@ -4,11 +4,11 @@ export type HeroForm = 0 | 1 | 2 | 3;
 
 export type WarriorArchetypeId =
   | 'azure_blade'
-  | 'crimson_hollow'
+  | 'crimson_moon'
   | 'flame_brawler'
   | 'steel_vanguard'
   | 'lunar_samurai'
-  | 'solar_zero'
+  | 'solar_flux'
   | 'emerald_saber';
 
 export interface WarriorDef {
@@ -32,7 +32,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     glowColor: '#bae6fd',
   },
   {
-    id: 'crimson_hollow',
+    id: 'crimson_moon',
     name: 'Hắc Nguyệt Kiếm Sĩ',
     title: 'Hư Vô Huyết Trảm',
     primaryColor: '#ef4444',
@@ -68,7 +68,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     glowColor: '#a5f3fc',
   },
   {
-    id: 'solar_zero',
+    id: 'solar_flux',
     name: 'Chiến Binh Nguyên Tố',
     title: 'Ngũ Hành Hắc Kim',
     primaryColor: '#f59e0b',
@@ -96,7 +96,7 @@ export const DEFAULT_MATCH_WARRIORS: readonly [
   WarriorArchetypeId,
   WarriorArchetypeId,
   WarriorArchetypeId,
-] = ['steel_vanguard', 'azure_blade', 'flame_brawler', 'crimson_hollow'];
+] = ['steel_vanguard', 'azure_blade', 'flame_brawler', 'crimson_moon'];
 
 export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
   if (!id || !(id in WARRIOR_MAP)) return WARRIOR_ROSTER[0];
@@ -119,6 +119,9 @@ export interface HeroTransformState {
   streak: number;
   hitsInForm: number;
 }
+
+/** Consecutive correct answers per evolution tier: streak 2 -> Form 1, 4 -> Form 2, 6 -> Form 3. */
+export const HERO_FORM_STEP = 2;
 
 export const INITIAL_HERO_TRANSFORM_STATE: HeroTransformState = {
   form: 0,
@@ -144,7 +147,7 @@ export function advanceHeroTransform(
     };
   }
 
-  const step = Math.max(1, Math.floor(totalWords / 3));
+  const step = HERO_FORM_STEP;
   const nextStreak = state.streak + 1;
 
   if (state.form >= 3) {
@@ -175,22 +178,35 @@ export type HeroSkillId =
   | 'slash'
   | 'palmStrike'
   | 'cyberThrust'
-  | 'gearGatling'
+  | 'rapidBarrage'
   | 'dragonTail'
   | 'dragonImpact'
   | 'cosmicNova'
   | 'xCrossFinish'
   | 'dualCrescent'
-  | 'starburstFlurry'
-  | 'redHawkPunch'
-  | 'gearThirdSmash'
-  | 'crimsonGetsuga'
-  | 'eightHitTempest'
+  | 'starFlurry'
+  | 'blazingFist'
+  | 'titanSmash'
+  | 'crescentWave'
+  | 'octaTempest'
   | 'lunarCrossSlash'
-  | 'zSaberTriad';
+  | 'triadSaber';
+
+export type MotionArchetype = 'slash' | 'thrust' | 'barrage' | 'smash' | 'wave';
+
+export type UltiId =
+  | 'tideBreaker'
+  | 'moonEclipse'
+  | 'infernoRush'
+  | 'ironTempest'
+  | 'lunarDawn'
+  | 'elementalConvergence'
+  | 'verdantRupture';
 
 export interface HeroSkillSpec {
   id: HeroSkillId;
+  motion: MotionArchetype;
+  ultiId?: UltiId;
   hitCount: number;
   paletteTier: HeroForm;
   isUlti: boolean;
@@ -243,20 +259,49 @@ export const STAGE_CLEAR_PAUSE_MS = 900;
 export const OVERCLOCK_WINDOW_MS = 3500;
 export const MELEE_DURATION_NORMAL_MS = 560;
 export const MELEE_DURATION_KEYBOARD_MS = 380;
-export const MELEE_DURATION_ULTIMATE_MS = 900;
+export const MELEE_DURATION_ULTIMATE_MS = 2000;
+
+export const HERO_SKILL_MOTION: Record<HeroSkillId, MotionArchetype> = {
+  slash: 'slash',
+  dualCrescent: 'slash',
+  lunarCrossSlash: 'slash',
+  xCrossFinish: 'slash',
+  triadSaber: 'slash',
+  cyberThrust: 'thrust',
+  palmStrike: 'thrust',
+  dragonTail: 'thrust',
+  rapidBarrage: 'barrage',
+  octaTempest: 'barrage',
+  starFlurry: 'barrage',
+  blazingFist: 'smash',
+  dragonImpact: 'smash',
+  titanSmash: 'smash',
+  cosmicNova: 'wave',
+  crescentWave: 'wave',
+};
+
+export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
+  azure_blade: 'tideBreaker',
+  crimson_moon: 'moonEclipse',
+  flame_brawler: 'infernoRush',
+  steel_vanguard: 'ironTempest',
+  lunar_samurai: 'lunarDawn',
+  solar_flux: 'elementalConvergence',
+  emerald_saber: 'verdantRupture',
+};
 
 const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
-  0: ['slash', 'palmStrike', 'eightHitTempest', 'dualCrescent'],
-  1: ['cyberThrust', 'gearGatling', 'dualCrescent', 'lunarCrossSlash'],
-  2: ['dragonTail', 'dragonImpact', 'redHawkPunch', 'zSaberTriad'],
-  3: ['cosmicNova', 'crimsonGetsuga', 'starburstFlurry', 'gearThirdSmash', 'xCrossFinish'],
+  0: ['slash', 'palmStrike', 'octaTempest', 'dualCrescent'],
+  1: ['cyberThrust', 'rapidBarrage', 'dualCrescent', 'lunarCrossSlash'],
+  2: ['dragonTail', 'dragonImpact', 'blazingFist', 'triadSaber'],
+  3: ['cosmicNova', 'crescentWave', 'starFlurry', 'titanSmash', 'xCrossFinish'],
 };
 
 const HERO_STAGE_CLEAR_SKILLS: Record<HeroForm, HeroSkillId> = {
   0: 'xCrossFinish',
-  1: 'starburstFlurry',
-  2: 'redHawkPunch',
-  3: 'crimsonGetsuga',
+  1: 'starFlurry',
+  2: 'blazingFist',
+  3: 'crescentWave',
 };
 
 const BOSS_SKILL_MAP: Record<BossArchetypeId, readonly BossSkillId[]> = {
@@ -300,14 +345,10 @@ function lerp(start: number, end: number, t: number): number {
 }
 
 export function computeHeroForm(streak: number, totalWords: number): HeroForm {
-  if (!Number.isFinite(totalWords) || totalWords < 3 || !Number.isFinite(streak) || streak <= 0) {
+  if (!Number.isFinite(totalWords) || totalWords <= 0 || !Number.isFinite(streak) || streak <= 0) {
     return 0;
   }
-  const step = Math.floor(totalWords / 3);
-  if (streak >= 3 * step) return 3;
-  if (streak >= 2 * step) return 2;
-  if (streak >= step) return 1;
-  return 0;
+  return Math.min(3, Math.floor(streak / HERO_FORM_STEP)) as HeroForm;
 }
 
 export function getUnlockedHeroSkills(form: HeroForm): readonly HeroSkillId[] {
@@ -317,20 +358,29 @@ export function getUnlockedHeroSkills(form: HeroForm): readonly HeroSkillId[] {
 export function selectHeroSkill(
   form: HeroForm,
   attackIndex: number,
-  opts?: { isStageClear?: boolean; isOverclock?: boolean; isFinalBoss?: boolean },
+  opts?: {
+    isStageClear?: boolean;
+    isOverclock?: boolean;
+    isFinalBoss?: boolean;
+    /** Previous non-ulti skills, newest last: the pick avoids repeating the last 2. */
+    recent?: readonly HeroSkillId[];
+  },
 ): HeroSkillId {
   if (opts?.isFinalBoss && opts?.isStageClear) {
-    return form === 3 ? 'crimsonGetsuga' : 'xCrossFinish';
+    return form === 3 ? 'crescentWave' : 'xCrossFinish';
   }
   if (opts?.isStageClear) {
     return HERO_STAGE_CLEAR_SKILLS[form];
   }
   const normalized = normalizeIndex(attackIndex);
   const pool = getUnlockedHeroSkills(form);
-  if (opts?.isOverclock && form >= 1 && normalized % 2 === 0) {
-    return pool[0];
+  const banned = new Set((opts?.recent ?? []).slice(-2));
+  const start = opts?.isOverclock && form >= 1 && normalized % 2 === 0 ? 0 : normalized;
+  for (let i = 0; i < pool.length; i++) {
+    const candidate = pool[(start + i) % pool.length];
+    if (!banned.has(candidate)) return candidate;
   }
-  return pool[normalized % pool.length];
+  return pool[start % pool.length];
 }
 
 export function buildHeroSkillSpec(params: {
@@ -360,6 +410,8 @@ export function buildHeroSkillSpec(params: {
 
   return {
     id: skillId,
+    motion: HERO_SKILL_MOTION[skillId],
+    ultiId: isUlti && warriorId ? WARRIOR_ULTI[warriorId] : undefined,
     hitCount,
     paletteTier: form,
     isUlti,

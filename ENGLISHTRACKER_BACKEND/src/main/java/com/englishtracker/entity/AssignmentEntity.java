@@ -73,6 +73,9 @@ public class AssignmentEntity {
     @Column(name = "sr_review_date")
     private LocalDate srReviewDate;
 
+    @Column(name = "due_date")
+    private LocalDate dueDate;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -132,6 +135,8 @@ public class AssignmentEntity {
     public void setLinkedAssignmentId(String linkedAssignmentId) { this.linkedAssignmentId = linkedAssignmentId; }
     public LocalDate getSrReviewDate() { return srReviewDate; }
     public void setSrReviewDate(LocalDate srReviewDate) { this.srReviewDate = srReviewDate; }
+    public LocalDate getDueDate() { return dueDate; }
+    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

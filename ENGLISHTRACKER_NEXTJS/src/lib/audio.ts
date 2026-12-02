@@ -412,27 +412,27 @@ class AudioManager {
   public playHeroSkill(skillId: string) {
     switch (skillId) {
       case 'cyberThrust':
-      case 'gearGatling':
+      case 'rapidBarrage':
       case 'dualCrescent':
       case 'lunarCrossSlash':
-      case 'starburstFlurry':
+      case 'starFlurry':
         this.playSkillBlitz();
         break;
       case 'dragonTail':
       case 'dragonImpact':
-      case 'redHawkPunch':
-      case 'gearThirdSmash':
-      case 'zSaberTriad':
+      case 'blazingFist':
+      case 'titanSmash':
+      case 'triadSaber':
         this.playSkillDragon();
         break;
       case 'cosmicNova':
-      case 'crimsonGetsuga':
+      case 'crescentWave':
       case 'xCrossFinish':
         this.playSkillCosmic();
         break;
       case 'slash':
       case 'palmStrike':
-      case 'eightHitTempest':
+      case 'octaTempest':
       default:
         this.playSkillSlash();
         break;

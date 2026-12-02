@@ -6,10 +6,12 @@ import { Crown, Swords, Target } from 'lucide-react';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import {
   buildCompetitiveRadarSummary,
+  fromClassLeaderboardResponse,
   RADAR_AXIS_META,
+  type PlayerRadarAxes,
   type PlayerRadarProfile,
 } from '@/lib/player-radar';
-import type { Assignment, Submission } from '@/lib/types';
+import type { Assignment, ClassLeaderboardResponse, Submission } from '@/lib/types';
 import type { VocabularyLeaderboard, VocabularyReviewMode } from '@/lib/vocab-review';
 
 interface PlayerScoreRadarProps {
@@ -21,6 +23,8 @@ interface PlayerScoreRadarProps {
   currentStudentId?: string | null;
   raceMode?: VocabularyReviewMode;
   tone?: 'parchment' | 'night';
+  /** Server-aggregated board (ADR-01); when set it replaces the client-side summary. */
+  classBoard?: ClassLeaderboardResponse | null;
 }
 
 const CX = 120;
@@ -33,7 +37,7 @@ function polarPoint(axisIndex: number, totalAxes: number, value0to100: number): 
   return [CX + Math.cos(angle) * dist, CY + Math.sin(angle) * dist];
 }
 
-function toPolygonPoints(profile: PlayerRadarProfile): string {
+function toPolygonPoints(profile: { axes: PlayerRadarAxes }): string {
   return RADAR_AXIS_META.map((axis, idx) => {
     const [x, y] = polarPoint(idx, RADAR_AXIS_META.length, profile.axes[axis.key]);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
@@ -49,10 +53,13 @@ export function PlayerScoreRadar({
   currentStudentId,
   raceMode = 'dictation',
   tone = 'parchment',
+  classBoard,
 }: PlayerScoreRadarProps) {
   const summary = useMemo(
     () =>
-      buildCompetitiveRadarSummary({
+      classBoard
+        ? fromClassLeaderboardResponse(classBoard)
+        : buildCompetitiveRadarSummary({
         leaderboard,
         submissions,
         assignments,
@@ -60,7 +67,7 @@ export function PlayerScoreRadar({
         currentStudentName,
         currentStudentId,
       }),
-    [leaderboard, submissions, assignments, studentNames, currentStudentName, currentStudentId]
+    [classBoard, leaderboard, submissions, assignments, studentNames, currentStudentName, currentStudentId]
   );
 
   const defaultOpponent = useMemo(() => {
@@ -95,6 +102,7 @@ export function PlayerScoreRadar({
   const myStroke = isNight ? '#22d3ee' : '#1b4fa7';
   const myFill = isNight ? 'rgba(34, 211, 238, 0.24)' : 'rgba(27, 79, 167, 0.22)';
   const kingStroke = isNight ? '#facc15' : '#b45309';
+  const avgStroke = isNight ? '#a3e635' : '#4d7c0f';
   const kingFill = isNight ? 'rgba(250, 204, 21, 0.2)' : 'rgba(217, 119, 6, 0.18)';
 
   if (summary.players.length === 0) {
@@ -207,6 +215,15 @@ export function PlayerScoreRadar({
               );
             })}
 
+            {/* Class average polygon (layer 3, bottom) */}
+            <polygon
+              points={toPolygonPoints({ axes: summary.classAverage })}
+              fill="none"
+              stroke={avgStroke}
+              strokeWidth={1.6}
+              strokeDasharray="4 3"
+            />
+
             {/* Opponent / King Polygon */}
             {opponent && (
               <polygon
@@ -236,6 +253,10 @@ export function PlayerScoreRadar({
                 {me.studentName} (Bạn)
               </span>
             )}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: avgStroke }} />
+              TB lớp
+            </span>
             {opponent && opponent.studentName !== me?.studentName && (
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: kingStroke }} />
@@ -285,6 +306,7 @@ export function PlayerScoreRadar({
                     <span className="font-semibold">{axis.label}</span>
                     <span>
                       <strong style={{ color: myStroke }}>{myVal}</strong>
+                      <span className={subText}> · TB lớp <strong style={{ color: avgStroke }}>{summary.classAverage[axis.key]}</strong></span>
                       {opponent && opponent.studentName !== me?.studentName && (
                         <span className={subText}> vs <strong style={{ color: kingStroke }}>{oppVal}</strong></span>
                       )}

@@ -22,14 +22,13 @@ import {
   hydrateFromBackend,
   getCurrentUser,
   safeLocalStorageGet,
-  parseBoolean,
 } from '@/lib/local-store';
+import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { VocabularyRacePreview } from '@/components/exercises/vocabulary-blocks/VocabularyRacePreview';
 import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
 import { finishVocabularySession, getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewSession, type VocabularyReviewMode, type VocabularySessionAnswer } from '@/lib/vocab-review';
 import { BffRequestError } from '@/lib/api-client';
 import { audioManager } from '@/lib/audio';
-import { toLocalDateString, parseCustomDate } from '@/lib/utils';
 import { VocabCardItem, LIBRARY_STAGE_CONFIG } from '@/components/ui/VocabCardItem';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -71,7 +70,8 @@ function StudentVocabularyPageContent() {
 
   const loadData = useCallback(() => {
     const baseCards = getVocabularyCards();
-    const assignCards = getAssignments()
+    const visibleAssignments = getAssignments().filter((a) => isAssignmentVisibleToStudent(a));
+    const assignCards = visibleAssignments
       .filter((a) => a.type === 'vocabulary')
       .flatMap((a) => a.vocabCards || []);
     const totalCardsMap = new Map<string, VocabCard>();
@@ -84,17 +84,7 @@ function StudentVocabularyPageContent() {
       }
     });
     setCards(Array.from(totalCardsMap.values()));
-
-    const now = new Date();
-    const todayLocalStr = toLocalDateString(now);
-    setLessons(
-      getAssignments().filter((a) => {
-        if (parseBoolean(a.isHidden)) return false;
-        if (!a.createdAt) return true;
-        if (toLocalDateString(a.createdAt) <= todayLocalStr) return true;
-        return parseCustomDate(a.createdAt) <= now;
-      })
-    );
+    setLessons(visibleAssignments);
   }, []);
 
   useEffect(() => {

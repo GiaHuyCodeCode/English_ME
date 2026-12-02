@@ -22,7 +22,6 @@ import {
   getSubmissions,
   seedIfEmpty,
   syncAllFromCloud,
-  parseBoolean,
   Assignment,
   Submission,
   getStudentNames,
@@ -34,7 +33,7 @@ import {
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { formatDDMMYYYY, getAssignmentTypeLabel, getAssignmentBadgeStyle, toLocalDateString, cn } from '@/lib/utils';
 import { formatDurationCompact } from '@/lib/copy';
-import { getGameTemplate } from '@/lib/quest-map';
+import { getGameTemplate, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { StudentPickerScreen } from '@/components/ui/StudentPickerModal';
 import { Button } from '@/components/ui/button';
@@ -158,7 +157,7 @@ export default function StudentAssignmentsPage() {
   };
 
   const todayLocalStr = toLocalDateString(new Date());
-  const visibleAssignments = assignments.filter((a) => !parseBoolean(a.isHidden));
+  const visibleAssignments = assignments.filter((a) => isAssignmentVisibleToStudent(a));
 
   const done = visibleAssignments
     .filter((a) => Boolean(getSubmission(a)))

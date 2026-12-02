@@ -1,0 +1,209 @@
+package com.englishtracker.service;
+
+import com.englishtracker.common.ApiException;
+import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.dto.SubmissionDtos.SubmitRequest;
+import com.englishtracker.entity.AssignmentEntity;
+import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.entity.SubmissionEntity;
+import com.englishtracker.repository.AssignmentRepository;
+import com.englishtracker.repository.DailyTrackingRepository;
+import com.englishtracker.repository.StudentRepository;
+import com.englishtracker.repository.SubmissionRepository;
+import com.englishtracker.repository.VocabularyReviewSessionRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class SubmissionServiceTest {
+    private final SubmissionRepository submissions = mock(SubmissionRepository.class);
+    private final AssignmentRepository assignments = mock(AssignmentRepository.class);
+    private final StudentRepository students = mock(StudentRepository.class);
+    private final StudentService studentService = mock(StudentService.class);
+    private final VocabularyService vocabularyService = mock(VocabularyService.class);
+    private final SubmissionService service = new SubmissionService(
+            submissions, assignments, students, mock(DailyTrackingRepository.class),
+            studentService, vocabularyService, mock(VocabularySessionService.class),
+            mock(VocabularyReviewSessionRepository.class));
+
+    @Test
+    void bestAttemptOverwritesOnHigherScoreAndFasterTie() {
+        StudentEntity student = student("An");
+        AssignmentEntity assign = mcAssignment("a1", false, Instant.now().minusSeconds(3600));
+        SubmissionEntity existing = realSubmission(assign, student, 50, 20_000);
+        when(assignments.findById("a1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("a1", student.getId())).thenReturn(Optional.of(existing));
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var higher = service.submit(mcRequest("a1", 1, "A", 35_000), student.getId(), false, null);
+        assertEquals("IMPROVED", higher.attemptOutcome());
+        assertEquals(100, higher.score());
+        assertEquals(35_000, higher.durationMs());
+        assertEquals(100, higher.lastAttemptScore());
+        assertEquals(35_000, higher.lastAttemptDurationMs());
+
+        existing.setUpdatedAt(Instant.now().minusSeconds(10));
+        var faster = service.submit(mcRequest("a1", 1, "A", 18_000), student.getId(), false, null);
+        assertEquals("IMPROVED", faster.attemptOutcome());
+        assertEquals(100, faster.score());
+        assertEquals(18_000, faster.durationMs());
+    }
+
+    @Test
+    void bestAttemptKeepsRecordOnLowerScoreOrSlowerEqualTie() {
+        StudentEntity student = student("Binh");
+        AssignmentEntity assign = mcAssignment("a2", false, Instant.now().minusSeconds(3600));
+        SubmissionEntity existing = realSubmission(assign, student, 100, 20_000);
+        when(assignments.findById("a2")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("a2", student.getId())).thenReturn(Optional.of(existing));
+
+        var lower = service.submit(mcRequest("a2", 1, "B", 5_000), student.getId(), false, null);
+        assertEquals("KEPT_BEST", lower.attemptOutcome());
+        assertEquals(100, lower.score());
+        assertEquals(20_000, lower.durationMs());
+        assertEquals(0, lower.lastAttemptScore());
+        assertEquals(5_000, lower.lastAttemptDurationMs());
+
+        var slower = service.submit(mcRequest("a2", 1, "A", 25_000), student.getId(), false, null);
+        assertEquals("KEPT_BEST", slower.attemptOutcome());
+        assertEquals(100, slower.score());
+        assertEquals(20_000, slower.durationMs());
+        assertEquals(100, slower.lastAttemptScore());
+        assertEquals(25_000, slower.lastAttemptDurationMs());
+
+        var equal = service.submit(mcRequest("a2", 1, "A", 20_000), student.getId(), false, null);
+        assertEquals("KEPT_BEST", equal.attemptOutcome());
+        verify(submissions, never()).save(any());
+    }
+
+    @Test
+    void realAttemptOverwritesTeacherSyncedSubmission() {
+        StudentEntity student = student("Chi");
+        AssignmentEntity assign = mcAssignment("a3", false, Instant.now().minusSeconds(3600));
+        SubmissionEntity synced = new SubmissionEntity();
+        synced.setId(UUID.randomUUID());
+        synced.setAssignment(assign);
+        synced.setStudent(student);
+        synced.setScore(100);
+        synced.setDurationMs(0);
+        synced.setTeacherSynced(true);
+        synced.setUpdatedAt(Instant.now().minusSeconds(10));
+        when(assignments.findById("a3")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("a3", student.getId())).thenReturn(Optional.of(synced));
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var res = service.submit(mcRequest("a3", 1, "B", 15_000), student.getId(), false, null);
+        assertEquals("CREATED", res.attemptOutcome());
+        assertFalse(res.isTeacherSynced());
+        assertEquals(0, res.score());
+        assertEquals(15_000, res.durationMs());
+    }
+
+    @Test
+    void assignmentLeaderboardSeparatesRealAndSyncedAndBlocksHiddenOrFutureForStudent() {
+        StudentEntity s1 = student("An");
+        StudentEntity s2 = student("Binh");
+        StudentEntity s3 = student("Chi");
+        AssignmentEntity assign = mcAssignment("a4", false, Instant.now().minusSeconds(3600));
+        SubmissionEntity subFast = realSubmission(assign, s1, 100, 12_000);
+        SubmissionEntity subSlow = realSubmission(assign, s2, 100, 25_000);
+        SubmissionEntity subSynced = new SubmissionEntity();
+        subSynced.setId(UUID.randomUUID());
+        subSynced.setAssignment(assign);
+        subSynced.setStudent(s3);
+        subSynced.setScore(100);
+        subSynced.setDurationMs(0);
+        subSynced.setTeacherSynced(true);
+        subSynced.setSubmittedAt(Instant.now());
+
+        when(assignments.findById("a4")).thenReturn(Optional.of(assign));
+        when(submissions.findByAssignmentIdWithRefsOrderByRank("a4")).thenReturn(List.of(subSlow, subSynced, subFast));
+
+        var lb = service.getAssignmentLeaderboard("a4", false, s2.getId());
+        assertEquals(3, lb.totalParticipants());
+        assertEquals(2, lb.entries().size());
+        assertEquals(1, lb.syncedEntries().size());
+        assertEquals(s1.getId(), lb.entries().get(0).studentId());
+        assertEquals(1, lb.entries().get(0).rank());
+        assertFalse(lb.entries().get(0).isSelf());
+        assertEquals(s2.getId(), lb.entries().get(1).studentId());
+        assertEquals(2, lb.entries().get(1).rank());
+        assertTrue(lb.entries().get(1).isSelf());
+        assertEquals(0, lb.syncedEntries().get(0).rank());
+        assertTrue(lb.syncedEntries().get(0).isTeacherSynced());
+    }
+
+    @Test
+    void studentCannotViewHiddenOrFutureLeaderboardOrSubmitToIt() {
+        StudentEntity s1 = student("An");
+        AssignmentEntity hidden = mcAssignment("h1", true, Instant.now().minusSeconds(3600));
+        AssignmentEntity future = mcAssignment("f1", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(2)));
+        when(assignments.findById("h1")).thenReturn(Optional.of(hidden));
+        when(assignments.findById("f1")).thenReturn(Optional.of(future));
+        when(submissions.findByAssignmentIdWithRefsOrderByRank("h1")).thenReturn(List.of());
+        when(submissions.findByAssignmentIdWithRefsOrderByRank("f1")).thenReturn(List.of());
+
+        ApiException e1 = assertThrows(ApiException.class, () -> service.getAssignmentLeaderboard("h1", false, s1.getId()));
+        assertEquals(HttpStatus.NOT_FOUND, e1.getStatus());
+        ApiException e2 = assertThrows(ApiException.class, () -> service.getAssignmentLeaderboard("f1", false, s1.getId()));
+        assertEquals(HttpStatus.NOT_FOUND, e2.getStatus());
+        ApiException e3 = assertThrows(ApiException.class, () -> service.submit(mcRequest("f1", 1, "A", 10_000), s1.getId(), false, null));
+        assertEquals(HttpStatus.NOT_FOUND, e3.getStatus());
+
+        assertEquals(0, service.getAssignmentLeaderboard("h1", true, null).totalParticipants());
+        assertEquals(0, service.getAssignmentLeaderboard("f1", true, null).totalParticipants());
+    }
+
+    private static StudentEntity student(String name) {
+        StudentEntity st = new StudentEntity();
+        st.setId(UUID.randomUUID());
+        st.setName(name);
+        st.setAvatar(name.substring(0, 1));
+        st.setColor("#8B5CF6");
+        return st;
+    }
+
+    private static AssignmentEntity mcAssignment(String id, boolean hidden, Instant createdAt) {
+        AssignmentEntity a = new AssignmentEntity();
+        a.setId(id);
+        a.setTitle("MC " + id);
+        a.setType("multiple_choice");
+        a.setHidden(hidden);
+        a.setCreatedAt(createdAt);
+        a.setQuestions(List.of(Map.of("id", 1, "answer", "A", "explanation", "ok", "knowledgeArea", "Grammar")));
+        return a;
+    }
+
+    private static SubmissionEntity realSubmission(AssignmentEntity a, StudentEntity st, int score, int durationMs) {
+        SubmissionEntity s = new SubmissionEntity();
+        s.setId(UUID.randomUUID());
+        s.setAssignment(a);
+        s.setStudent(st);
+        s.setScore(score);
+        s.setDurationMs(durationMs);
+        s.setTeacherSynced(false);
+        s.setSubmittedAt(Instant.now().minusSeconds(60));
+        s.setUpdatedAt(Instant.now().minusSeconds(10));
+        return s;
+    }
+
+    private static SubmitRequest mcRequest(String assignId, int qId, String ans, int durationMs) {
+        return new SubmitRequest(
+                assignId, null, null, null, durationMs,
+                null, null, List.of(Map.of("questionId", qId, "studentAnswer", ans)),
+                null, null, null, null, null, null, null, null, null
+        );
+    }
+}

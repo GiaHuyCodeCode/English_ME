@@ -734,3 +734,92 @@
     display: none !important;
   }
 }
+
+.ghostActor {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transform: scaleX(-1);
+}
+
+.ghostSprite {
+  opacity: 0.84;
+  filter: drop-shadow(0 0 6px #38bdf8aa) saturate(1.15);
+}
+
+.ghostAura {
+  position: absolute;
+  inset: 8% 12% 4%;
+  border-radius: 50%;
+  border: 1.5px solid #7dd3fc99;
+  box-shadow: 0 0 10px #38bdf866, inset 0 0 8px #a78bfa44;
+  pointer-events: none;
+}
+
+.ghostHud {
+  position: absolute;
+  top: .5rem;
+  right: .6rem;
+  z-index: 3;
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  max-width: 9.5rem;
+  color: #e0f2fe;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 1px 1px #09121f;
+}
+
+.ghostName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #7dd3fc;
+}
+
+.ghostTag {
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid #f59e0b99;
+  background: #451a03d9;
+  color: #fde68a;
+  font-size: .625rem;
+  text-shadow: none;
+}
+
+.ghostHpTrack {
+  width: 5.5rem;
+  height: 7px;
+  border: 1px solid #7dd3fc;
+  background: #08151fee;
+  overflow: hidden;
+}
+
+.ghostHpFill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #a78bfa);
+  transition: width .2s ease-out;
+}
+
+@media (max-width: 640px) {
+  .scene[data-keyboard-open] .ghostHud {
+    top: .3rem;
+    right: .45rem;
+    max-width: 5.5rem;
+  }
+
+  .scene[data-keyboard-open] .ghostTag,
+  .scene[data-keyboard-open] .ghostHud small {
+    display: none;
+  }
+
+  .scene[data-keyboard-open] .ghostHpTrack {
+    width: 3.25rem;
+    height: 5px;
+  }
+}

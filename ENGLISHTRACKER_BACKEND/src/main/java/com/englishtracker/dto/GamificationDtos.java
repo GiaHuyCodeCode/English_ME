@@ -1,6 +1,7 @@
 package com.englishtracker.dto;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,5 +48,73 @@ public class GamificationDtos {
             Map<String, Map<String, Object>> wordMistakesMap,
             List<Map<String, Object>> socialToasts,
             List<Map<String, Object>> leaderboard
+    ) {}
+
+    public record ClassRadarAxesDto(
+            int weeklyScore,
+            int avgScore,
+            int completionRate,
+            int speedScore,
+            int consistency
+    ) {}
+
+    public record ClassOverviewDto(
+            int activeThisWeekCount,
+            int totalStudents,
+            double classAvgScore,
+            double completionRate,
+            int totalSubmissions
+    ) {}
+
+    public record ClassLeaderboardPlayerDto(
+            UUID studentId,
+            String studentName,
+            String avatar,
+            String color,
+            int rank,
+            int weeklyScore,
+            int avgScore,
+            int completedAssignments,
+            int submissionCount,
+            int avgDurationMs,
+            int compositeScore,
+            int totalScore,
+            int initialScore,
+            int latestScore,
+            int improvement,
+            boolean isKing,
+            boolean isCurrentPlayer,
+            ClassRadarAxesDto axes
+    ) {}
+
+    public record ClassDailyBarDto(
+            LocalDate date,
+            String label,
+            int submissionCount,
+            double avgScore,
+            int totalScore
+    ) {}
+
+    public record ClassRankChallengeDto(
+            UUID targetStudentId,
+            String targetStudentName,
+            String targetAvatar,
+            int pointsNeeded,
+            String metric,
+            String title
+    ) {}
+
+    public record ClassLeaderboardResponse(
+            String range,
+            LocalDate rangeStart,
+            LocalDate rangeEnd,
+            ClassOverviewDto overview,
+            List<ClassLeaderboardPlayerDto> podium,
+            List<ClassLeaderboardPlayerDto> players,
+            ClassRadarAxesDto classAverageAxes,
+            ClassLeaderboardPlayerDto king,
+            ClassLeaderboardPlayerDto currentPlayer,
+            List<ClassDailyBarDto> weeklyDailyBars,
+            ClassRankChallengeDto challenge
     ) {}
 }

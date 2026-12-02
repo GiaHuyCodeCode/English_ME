@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { VocabKeyword, VocabAnswerResult, isFuzzyMatch, Submission, getStudentAvatar, getStudentColors } from '@/lib/local-store';
+import { VocabKeyword, VocabAnswerResult, isFuzzyMatch, Submission, getStudentAvatar, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
+import { markAssignmentDraft } from '@/lib/draft-store';
 import { BookOpen, CheckCircle2, XCircle, Lightbulb, Send, Eye, Check, Clock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,9 @@ import { Progress } from '@/components/ui/progress';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 
 interface Props {
+  assignmentId?: string;
+  studentName?: string;
+  isPracticeOnly?: boolean;
   passage: string;
   keywords: VocabKeyword[];
   onSubmit: (answers: { word: string; studentAnswer: string }[], overriddenWords?: string[]) => void;
@@ -23,6 +27,9 @@ interface Props {
 }
 
 export function VocabContextExercise({
+  assignmentId,
+  studentName,
+  isPracticeOnly = false,
   passage,
   keywords,
   onSubmit,
@@ -40,6 +47,16 @@ export function VocabContextExercise({
   const [overrides, setOverrides] = useState<Set<string>>(new Set());
 
   const isSubmitted = step === 'finished';
+  const draftMarkedRef = useRef(false);
+  const markDraftIfNeeded = () => {
+    if (draftMarkedRef.current || isPracticeOnly || isSubmitted || !assignmentId) return;
+    const user = getCurrentUser();
+    const resolved = studentName || (user?.role === 'student' ? user.displayName || user.username : safeLocalStorageGet('et_current_student'));
+    if (resolved) {
+      draftMarkedRef.current = true;
+      markAssignmentDraft(assignmentId, resolved);
+    }
+  };
   const parts = passage.split(/(\[[^\]]+\])/g);
 
   const getResult = (word: string) =>
@@ -172,7 +189,11 @@ export function VocabContextExercise({
                   <Input
                     type="text"
                     value={answers[word] || ''}
-                    onChange={(e) => setAnswers((prev) => ({ ...prev, [word]: e.target.value }))}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val.trim()) markDraftIfNeeded();
+                      setAnswers((prev) => ({ ...prev, [word]: val }));
+                    }}
                     onKeyDown={(e) => e.key === 'Enter' && handleCheck()}
                     placeholder="nghĩa..."
                     aria-label={`Nghĩa của từ ${word}`}

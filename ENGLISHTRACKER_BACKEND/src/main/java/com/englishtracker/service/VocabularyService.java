@@ -62,12 +62,24 @@ public class VocabularyService {
     }
 
     public List<VocabCardDto> listCards(String search) {
-        List<VocabCardEntity> all = vocabCardRepository.findAllByOrderByCreatedAtAsc();
+        return filterAndMapCards(vocabCardRepository.findAllByOrderByCreatedAtAsc(), search);
+    }
+
+    public List<VocabCardDto> listVisibleCardsForStudent() {
+        return listVisibleCardsForStudent(null);
+    }
+
+    public List<VocabCardDto> listVisibleCardsForStudent(String search) {
+        Instant cutoff = DateTimeUtils.todayVn().plusDays(1).atStartOfDay(DateTimeUtils.ZONE_VN).toInstant();
+        return filterAndMapCards(vocabCardRepository.findAllVisibleBefore(cutoff), search);
+    }
+
+    private List<VocabCardDto> filterAndMapCards(List<VocabCardEntity> cards, String search) {
         if (search == null || search.isBlank()) {
-            return all.stream().map(this::toCardDto).toList();
+            return cards.stream().map(this::toCardDto).toList();
         }
         String q = search.trim().toLowerCase();
-        return all.stream()
+        return cards.stream()
                 .filter(c -> c.getWord().toLowerCase().contains(q)
                         || c.getMeaning().toLowerCase().contains(q))
                 .map(this::toCardDto)

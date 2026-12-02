@@ -1,29 +1,29 @@
-# Graph Report - ENGLISHTRACKER_NEXTJS  (2026-11-30)
+# Graph Report - ENGLISHTRACKER_NEXTJS  (2026-12-01)
 
 ## Corpus Check
-- 472 files · ~507,240 words
+- 479 files · ~511,173 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 15 file(s) not represented in the graph (top: (none) 5, .css 4, .woff2 3)
+- Unclassified: 16 file(s) not represented in the graph (top: (none) 5, .css 5, .woff2 3)
 
 ## Summary
-- 4657 nodes · 8805 edges · 372 communities (248 shown, 124 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 191 edges (avg confidence: 0.9)
+- 4697 nodes · 8996 edges · 373 communities (249 shown, 124 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 193 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5aa8984e`
+- Built from commit: `4fccfc66`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - local-store.ts
-- Card
-- SentenceShadowingBlock.tsx
-- next
+- dictation/[id]/page.tsx
+- react
+- PixelTowerMap.tsx
 - impeccable/SKILL.md
 - Button
-- teacher/vocabulary/page.tsx
-- dictation/[id]/page.tsx
+- Button
+- Simplify the Design
 - live-browser.js
 - TypeScript Compiler Config
 - NPM DevDependencies Config
@@ -31,7 +31,7 @@
 - EnglishTracker Knowledge Base
 - resumeSession
 - Shadowing Logic Unit Tests
-- cn
+- Badge
 - Hero Dark Floral Artwork
 - Gemini AI Feedback Route
 - Mock Database Fixtures
@@ -57,7 +57,7 @@
 - Globe SVG Icon
 - Vercel Brand SVG Mark
 - modern-screenshot.umd.js
-- Diagnostic Scan
+- typeset.md
 - Tailwind Animate CSS Package
 - PostCSS Configuration
 - Next.js Wordmark SVG
@@ -67,7 +67,7 @@
 - initPageChat
 - TypeScript Development Patterns
 - QuestWorldMap.tsx
-- student/vocabulary/page.tsx
+- VocabularyExercise.tsx
 - API Design Patterns
 - initGlobalBar
 - live.md
@@ -108,7 +108,7 @@
 - The Toolkit
 - showToast
 - onAnnotDown
-- typeset.md
+- usePhonetic.ts
 - createLiveBrowserSessionState
 - React Testing
 - Kiến Trúc Sub-Agents Chuyên Gia & Thư Mục Skills (`.agent/`) — Dự Án EnglishTracker
@@ -166,7 +166,7 @@
 - Objects and prints (`assets/objects`)
 - Refinement & Evaluation Criteria
 - critique.md
-- Simplify the Design
+- date-fns@^4.4.0
 - Hardening Dimensions
 - Source-Driven Development
 - Defense-in-Depth Validation
@@ -191,7 +191,7 @@
 - tasteskill 2.5
 - Generate Combined Critique Report
 - Cognitive Load Assessment
-- teacher-sync/route.ts
+- assignments/route.ts
 - Quick Reference
 - JSON Schemas
 - TDD Workflow Steps
@@ -217,7 +217,7 @@
 - Chapter 6: Verifiability & Traceability
 - Requirements Writing Cheatsheet
 - proxy-pdf/route.ts
-- usePhonetic.ts
+- daily-trackings/[id]/route.ts
 - Diagrams
 - Moments
 - sections-library.md
@@ -225,9 +225,9 @@
 - Photographs, rooms, services and people
 - Full-Output Enforcement
 - Adaptation Strategies
-- clsx
+- ghost-pace/route.ts
 - Persona-Based Design Testing
-- tailwindcss-animate@^1.0.7
+- submissions/[id]/route.ts
 - Chapter 1: What Makes a Good Requirement
 - Requirements Writing Guidance — EARS & Requirement Quality
 - Core Principles
@@ -249,6 +249,7 @@
 - Backgrounds
 - The finish gate
 - Page plans
+- integrity-check/route.ts
 - requirements-writing/SKILL.md
 - Sections
 - System Prompt — Business Analyst Specialist (Bước 1: RD — EnglishTracker)
@@ -258,6 +259,7 @@
 - Price and questions
 - Footers
 - Navigation
+- preview/route.ts
 - Ponytail
 - Composition Recipes
 - Testing Patterns
@@ -274,10 +276,11 @@
 - async-cheap-condition-before-await.md
 - Prefer Statically Analyzable Paths
 - server-hoist-static-io.md
+- [studentId]/route.ts
 - daily-trackings/route.ts
-- encouragements/route.ts
+- class-variance-authority
 - students/[id]/route.ts
-- students/route.ts
+- tailwind-merge
 - System Prompt — Software Architect Specialist (Bước 2: BD & ADR — EnglishTracker)
 - System Prompt — Root-Cause Debugger Specialist (EnglishTracker)
 - System Prompt — QA & E2E Verification Specialist (Bước 7 — EnglishTracker)
@@ -289,16 +292,14 @@
 - me/route.ts
 - verify-teacher/route.ts
 - bootstrap/route.ts
-- badges/route.ts
+- Diagnostic Scan
 - profiles/route.ts
 - stats/route.ts
 - publish/route.ts
 - reset-pin/route.ts
 - fake/route.ts
-- import-external/route.ts
 - vocab-progress/route.ts
 - vocabulary/route.ts
-- sync/route.ts
 - SkillRadarChart.tsx
 - VNFlagIcon.tsx
 - artifact-first-response.md
@@ -381,34 +382,34 @@
 - server-serialization.md
 - vercel-react-best-practices/rules/_template.md
 - @base-ui/react
-- autoprefixer@^10.5.0
+- shadcn@^4.11.0
 - GET /api/assignments Route Handler
 - POST /api/sync-to-sheet Route Handler
 - System Prompt — Data & Sync Persistence Specialist (Google Sheets GAS & LocalStorage — EnglishTracker)
 
 ## God Nodes (most connected - your core abstractions)
-1. `Card()` - 91 edges
-2. `Button` - 91 edges
-3. `proxyJsonToBackend()` - 83 edges
-4. `cn()` - 75 edges
-5. `react` - 75 edges
+1. `Card()` - 94 edges
+2. `Button` - 94 edges
+3. `proxyJsonToBackend()` - 91 edges
+4. `react` - 76 edges
+5. `cn()` - 75 edges
 6. `Badge()` - 61 edges
-7. `lucide-react` - 57 edges
-8. `toLocalDateString()` - 44 edges
-9. `Input` - 42 edges
-10. `next` - 41 edges
+7. `lucide-react` - 58 edges
+8. `toLocalDateString()` - 46 edges
+9. `next` - 42 edges
+10. `Input` - 42 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `3.9 Per-Request Deduplication with React.cache()` --references--> `getCurrentUser()`  [INFERRED]
+  .agent/skills/vercel-react-best-practices/AGENTS.md → src/lib/local-store.ts
 - `1. Bức Tranh Kỹ Thuật Hiện Tại Của Dự Án` --references--> `useSpeechRecognition()`  [INFERRED]
   .agent/skills/README.md → src/components/exercises/vocabulary-blocks/useSpeechRecognition.ts
 - `Capabilities and Constraints` --references--> `useSpeechRecognition()`  [INFERRED]
   PRODUCT.md → src/components/exercises/vocabulary-blocks/useSpeechRecognition.ts
-- `3.9 Per-Request Deduplication with React.cache()` --references--> `getCurrentUser()`  [INFERRED]
-  .agent/skills/vercel-react-best-practices/AGENTS.md → src/lib/local-store.ts
-- `Phạm vi được phép & Bị cấm` --references--> `VocabCard`  [INFERRED]
-  .agent/agents/architect-specialist.md → src/lib/types.ts
-- `Trách nhiệm chuyên môn` --references--> `VocabCard`  [INFERRED]
-  .agent/agents/database-specialist.md → src/lib/types.ts
+- `Nhiệm vụ cốt lõi` --references--> `VocabProgress`  [INFERRED]
+  .agent/agents/senior-council.md → src/lib/types.ts
+- `2. Danh Sách 10 Sub-Agents Chuyên Gia (`.agent/agents/`)` --references--> `VocabProgress`  [INFERRED]
+  .agent/skills/README.md → src/lib/types.ts
 
 ## Import Cycles
 - None detected.
@@ -420,23 +421,23 @@
 - **Diagonal Corner Floral Framing Around Open Center** — public_flower_light_bg_pink_peonies, public_flower_light_bg_white_blossoms, public_flower_light_bg_yellow_wildflowers, public_flower_light_bg_cream_canvas [INFERRED 0.95]
 - **Light-Theme Botanical Asset Composition** — public_flower_light_premium_asset, public_flower_light_premium_floral_bouquet, public_flower_light_premium_pastel_palette, public_flower_light_premium_negative_space_layout, public_flower_light_premium_light_theme_background [INFERRED 0.95]
 
-## Communities (372 total, 124 thin omitted)
+## Communities (373 total, 124 thin omitted)
 
 ### Community 0 - "local-store.ts"
 Cohesion: 0.05
-Nodes (87): Phạm vi được phép & Bị cấm, Trách nhiệm chuyên môn, Trách nhiệm chuyên môn, Các nhóm lỗi đặc thù cần lưu ý trong EnglishTracker, Checklist kiểm định bắt buộc cho EnglishTracker, Nhiệm vụ cốt lõi, System Prompt — Senior Specialist Council (Hội Đồng Chuyên Gia Senior — EnglishTracker), Trách nhiệm chuyên môn (+79 more)
+Nodes (82): Phạm vi được phép & Bị cấm, Trách nhiệm chuyên môn, Trách nhiệm chuyên môn, Checklist kiểm định bắt buộc cho EnglishTracker, Trách nhiệm chuyên môn, 0. Động Cơ Quản Trị Rủi Ro 4 Tầng (4-Tier Risk Engine), Tầng 1: Domain Classification & FMEA 5 Dạng Hỏng Chức Năng, Tầng 3: Bất Biến Nghiệp Vụ & Kỹ Thuật EnglishTracker (Invariants Contract) (+74 more)
 
-### Community 1 - "Card"
+### Community 1 - "dictation/[id]/page.tsx"
+Cohesion: 0.09
+Nodes (35): ExercisePage(), parseJsonSafely(), PendingVocabularySubmission, calcSentenceScore(), computeAccuracy(), DictationExercisePage(), normalizeText(), heights (+27 more)
+
+### Community 2 - "react"
 Cohesion: 0.07
-Nodes (71): class-variance-authority, lucide-react, AiFeedback, jumpToQuestion(), StudentReviewPage(), LABELS, MultipleChoiceExercise(), Props (+63 more)
+Nodes (49): lucide-react, react, TeacherLoginPage(), FlashcardBlock(), FlashcardBlockProps, MatchGameBlock(), MatchGameBlockProps, fuzzyOk() (+41 more)
 
-### Community 2 - "SentenceShadowingBlock.tsx"
-Cohesion: 0.13
-Nodes (27): heights, TowerAudioMeter(), fuzzyOk(), getGlobalAudioContext(), levenshtein(), normalize(), Props, SentenceResult (+19 more)
-
-### Community 3 - "next"
-Cohesion: 0.08
-Nodes (32): Per-Request Deduplication with React.cache(), next, react, metadata, plexMono, plexSans, RootLayout(), viewport (+24 more)
+### Community 3 - "PixelTowerMap.tsx"
+Cohesion: 0.11
+Nodes (31): PixelCharacterProps, AISLE_XS, buildCorridorWaypoints(), COL_XS, computeFloorLayout(), drawArchWindow(), drawLantern(), drawPlant() (+23 more)
 
 ### Community 4 - "impeccable/SKILL.md"
 Cohesion: 0.05
@@ -444,15 +445,15 @@ Nodes (32): Before you finish, Scope is sovereign, The amplification, The skelet
 
 ### Community 5 - "Button"
 Cohesion: 0.15
-Nodes (40): CATEGORIES, compressImage(), DailyTrackingPage(), EditAssignmentPage(), NewAssignmentPage(), Tab, TYPE_OPTIONS, DictationForm() (+32 more)
+Nodes (37): Các nhóm lỗi đặc thù cần lưu ý trong EnglishTracker, Nhiệm vụ cốt lõi, System Prompt — Senior Specialist Council (Hội Đồng Chuyên Gia Senior — EnglishTracker), 2. Danh Sách 10 Sub-Agents Chuyên Gia (`.agent/agents/`), Tầng 2: Gary Klein Pre-Mortem & Horizontal Consistency Parity, CATEGORIES, compressImage(), DailyTrackingPage() (+29 more)
 
-### Community 6 - "teacher/vocabulary/page.tsx"
-Cohesion: 0.12
-Nodes (39): recharts, DictationResultPage(), TeacherAnalyticsPage(), TeacherDashboard(), TeacherOverviewContent(), STAGE_LABEL, TeacherVocabularyPage(), StudentAvatar() (+31 more)
+### Community 6 - "Button"
+Cohesion: 0.07
+Nodes (81): recharts, ResultScreen(), AiFeedback, DictationResultPage(), jumpToQuestion(), StudentReviewPage(), ResultScreen(), TeacherAnalyticsPage() (+73 more)
 
-### Community 7 - "dictation/[id]/page.tsx"
-Cohesion: 0.13
-Nodes (28): ExercisePage(), parseJsonSafely(), PendingVocabularySubmission, calcSentenceScore(), computeAccuracy(), DictationExercisePage(), normalizeText(), ResultScreen() (+20 more)
+### Community 7 - "Simplify the Design"
+Cohesion: 0.17
+Nodes (11): Assess Current State, Code Simplification, Content Simplification, Document Removed Complexity, Information Architecture, Interaction Simplification, Layout Simplification, Plan Simplification (+3 more)
 
 ### Community 8 - "live-browser.js"
 Cohesion: 0.03
@@ -467,8 +468,8 @@ Cohesion: 0.16
 Nodes (16): devDependencies, eslint@^8.57.1, eslint-config-next@^14.2.14, @types/node@^20, @types/react@^19, @types/react-dom@^19, typescript@^5, name (+8 more)
 
 ### Community 11 - "dependencies"
-Cohesion: 0.12
-Nodes (16): dependencies, class-variance-authority@^0.7.1, date-fns@^4.4.0, framer-motion@^12.40.0, lucide-react@^1.17.0, next@^14.2.14, postcss@^8.5.15, react@^18.3.1 (+8 more)
+Cohesion: 0.13
+Nodes (15): dependencies, autoprefixer@^10.5.0, clsx@^2.1.1, framer-motion@^12.40.0, lucide-react@^1.17.0, next@^14.2.14, react@^18.3.1, react-dom@^18.3.1 (+7 more)
 
 ### Community 12 - "EnglishTracker Knowledge Base"
 Cohesion: 0.07
@@ -482,9 +483,9 @@ Nodes (105): abortSvelteComponentInjection(), applyPlaceholderSizingStyles(), ap
 Cohesion: 0.18
 Nodes (13): Bối cảnh kiểm thử hiện tại, Luật bắt buộc trước khi ghi/sửa file test, System Prompt — TDD & Unit Test Specialist (EnglishTracker), assert(), assertEqual(), assertFalse(), assertTrue(), calcAccuracy() (+5 more)
 
-### Community 15 - "cn"
-Cohesion: 0.12
-Nodes (27): RFC-4122, getDictationCount(), StudentAssignmentsPage(), LessonsPage(), backdrop, drawBackdrop(), VocabularyScene(), VocabularyScenePhase (+19 more)
+### Community 15 - "Badge"
+Cohesion: 0.08
+Nodes (49): RFC-4122, getDictationCount(), StudentAssignmentsPage(), LessonsPage(), SKILL_FILTERS, TeacherAssignmentsPage(), fetchPdfWithCache(), GrammarPdfExercise() (+41 more)
 
 ### Community 16 - "Hero Dark Floral Artwork"
 Cohesion: 0.18
@@ -556,7 +557,7 @@ Nodes (4): create-next-app, next/font with Geist, Next.js Starter Project, Verce
 
 ### Community 34 - "app.mjs"
 Cohesion: 0.07
-Nodes (58): W(), escapeText(), floorButton(), floorState(), icon(), icons, lessonHeading(), main (+50 more)
+Nodes (57): escapeText(), floorButton(), floorState(), icon(), icons, lessonHeading(), main, motion (+49 more)
 
 ### Community 37 - "File Document SVG Icon"
 Cohesion: 0.67
@@ -572,11 +573,11 @@ Nodes (3): Vercel Logo SVG Asset, Vercel Brand Identity, White Triangle Brand Ma
 
 ### Community 40 - "modern-screenshot.umd.js"
 Cohesion: 0.09
-Nodes (52): ae(), be(), bt(), Ce(), Ct(), de(), dt(), _e() (+44 more)
+Nodes (53): ae(), be(), bt(), Ce(), Ct(), de(), dt(), _e() (+45 more)
 
-### Community 41 - "Diagnostic Scan"
-Cohesion: 0.33
-Nodes (6): 1. Accessibility (VoiceOver / TalkBack), 2. Performance, 3. Appearance & Theming, 4. Platform Conformance (CRITICAL), 5. Adaptivity, Diagnostic Scan
+### Community 41 - "typeset.md"
+Cohesion: 0.22
+Nodes (8): Apply, Line breaks, Live-mode signature params, Optical alignment, Set the system, Two isolated assessments, Verify, Visitor mode
 
 ### Community 47 - "Security Checklist"
 Cohesion: 0.04
@@ -591,12 +592,12 @@ Cohesion: 0.04
 Nodes (45): 1. Strict Mode Is the Baseline, 2. `any` Is a Bug, Not a Tool, 3. Public APIs Get Explicit Types, Locals Get Inference, Anti-Patterns to Avoid, Assert the Types, Not Just the Runtime, Async Patterns, Avoid Barrel Bloat and Circular Imports, Avoid Unbounded Concurrency (+37 more)
 
 ### Community 50 - "QuestWorldMap.tsx"
-Cohesion: 0.07
-Nodes (62): HomePage(), StudentHomePage(), GameStageShell(), GameStageShellProps, instructions, PixelCrest(), QuestWorldMap(), PixelCharacterProps (+54 more)
+Cohesion: 0.10
+Nodes (38): StudentLoginPage(), StudentHomePage(), GameStageShell(), GameStageShellProps, instructions, PixelCrest(), QuestWorldMap(), PixelCharacter() (+30 more)
 
-### Community 51 - "student/vocabulary/page.tsx"
-Cohesion: 0.11
-Nodes (32): LessonDetailPage(), STUDY_MODES, VocabularyLibraryPage(), ResultScreen(), ShadowingExercisePage(), StudentVocabularyPage(), StudentVocabularyPageContent(), SentenceShadowingResult (+24 more)
+### Community 51 - "VocabularyExercise.tsx"
+Cohesion: 0.06
+Nodes (62): Per-Request Deduplication with React.cache(), next, metadata, plexMono, plexSans, RootLayout(), viewport, HomePage() (+54 more)
 
 ### Community 52 - "API Design Patterns"
 Cohesion: 0.05
@@ -659,8 +660,8 @@ Cohesion: 0.12
 Nodes (9): build_run(), embed_file(), find_runs(), _find_runs_recursive(), generate_html(), get_mime_type(), load_previous_iteration(), main() (+1 more)
 
 ### Community 67 - "proxyJsonToBackend"
-Cohesion: 0.10
-Nodes (22): dynamic, POST(), DELETE(), dynamic, GET(), PATCH(), PUT(), dynamic (+14 more)
+Cohesion: 0.09
+Nodes (23): DELETE(), dynamic, GET(), PATCH(), PUT(), dynamic, GET(), POST() (+15 more)
 
 ### Community 68 - "Performance Checklist"
 Cohesion: 0.07
@@ -758,9 +759,9 @@ Nodes (60): abandonForeignSession(), abandonSupersededGo(), addManualContextText
 Cohesion: 0.15
 Nodes (21): applyPlaceholderDimensions(), beginEditPin(), buildAnnotationsForCapture(), buildPinElement(), cancelEditingPin(), clampPlaceholderSize(), finalizeEditingPin(), initAnnotOverlay() (+13 more)
 
-### Community 92 - "typeset.md"
-Cohesion: 0.22
-Nodes (8): Apply, Line breaks, Live-mode signature params, Optical alignment, Set the system, Two isolated assessments, Verify, Visitor mode
+### Community 92 - "usePhonetic.ts"
+Cohesion: 0.33
+Nodes (7): COMMON_IPA_MAP, getLocalIPA(), getPhoneticTokens(), getSentencePhonetic(), getSingleWordIPA(), phoneticCache, WordPhoneticToken
 
 ### Community 93 - "createLiveBrowserSessionState"
 Cohesion: 0.19
@@ -871,8 +872,8 @@ Cohesion: 0.12
 Nodes (16): 5.10 Subscribe to Derived State, 5.11 Use Functional setState Updates, 5.12 Use Lazy State Initialization, 5.13 Use Transitions for Non-Urgent Updates, 5.14 Use useDeferredValue for Expensive Derived Renders, 5.15 Use useRef for Transient Values, 5.1 Calculate Derived State During Rendering, 5.2 Defer State Reads to Usage Point (+8 more)
 
 ### Community 120 - "bff-proxy.ts"
-Cohesion: 0.23
-Nodes (11): dynamic, POST(), dynamic, POST(), dynamic, GET(), dynamic, POST() (+3 more)
+Cohesion: 0.18
+Nodes (13): dynamic, POST(), dynamic, POST(), dynamic, GET(), dynamic, POST() (+5 more)
 
 ### Community 121 - "Idea Refine"
 Cohesion: 0.13
@@ -990,9 +991,9 @@ Nodes (11): 1. User Value, 2. Feasibility, 3. Differentiation, Assumption Audit,
 Cohesion: 0.17
 Nodes (11): Action Summary, Ask the User, Assessment A: Design Review, Assessment B: Detector + Browser Evidence, Assessment Orchestration, Deliver the Report, Hard Invariants, Persist the Snapshot (+3 more)
 
-### Community 150 - "Simplify the Design"
-Cohesion: 0.17
-Nodes (11): Assess Current State, Code Simplification, Content Simplification, Document Removed Complexity, Information Architecture, Interaction Simplification, Layout Simplification, Plan Simplification (+3 more)
+### Community 150 - "date-fns@^4.4.0"
+Cohesion: 0.33
+Nodes (4): date-fns@^4.4.0, postcss@^8.5.15, date-fns, postcss
 
 ### Community 151 - "Hardening Dimensions"
 Cohesion: 0.17
@@ -1090,6 +1091,10 @@ Nodes (10): Design Health Score, Design Specificity Verdict, Generate Combined C
 Cohesion: 0.20
 Nodes (9): Cognitive Load Assessment, Cognitive Load Checklist, Critique rubric, Extraneous Load: Bad Design, Germane Load: Learning Effort, Heuristics Scoring Guide, Intrinsic Load: The Task Itself, The Working Memory Rule (+1 more)
 
+### Community 176 - "assignments/route.ts"
+Cohesion: 0.50
+Nodes (3): dynamic, GET(), POST()
+
 ### Community 177 - "Quick Reference"
 Cohesion: 0.20
 Nodes (9): Anti-Pattern Detection, Common Patterns, Configuration Template, Data Type Quick Reference, Index Cheat Sheet, PostgreSQL Patterns, Quick Reference, Related (+1 more)
@@ -1182,9 +1187,9 @@ Nodes (8): Decision rules, EARS pattern picker (choose by the trigger), Quality-
 Cohesion: 0.39
 Nodes (8): dynamic, fetchSafeExternal(), GET(), isPrivateIpv4(), isPrivateOrLocalHostname(), pdfBufferCache, setPdfCache(), validateExternalUrl()
 
-### Community 202 - "usePhonetic.ts"
-Cohesion: 0.33
-Nodes (7): COMMON_IPA_MAP, getLocalIPA(), getPhoneticTokens(), getSentencePhonetic(), getSingleWordIPA(), phoneticCache, WordPhoneticToken
+### Community 202 - "daily-trackings/[id]/route.ts"
+Cohesion: 0.50
+Nodes (3): DELETE(), dynamic, PATCH()
 
 ### Community 203 - "Diagrams"
 Cohesion: 0.25
@@ -1214,9 +1219,17 @@ Nodes (7): Banned Output Patterns, Baseline, Execution Process, File Deliverable
 Cohesion: 0.40
 Nodes (5): Adaptation Strategies, Orientation & foldables, Phone → Tablet (iPad / large screens), Platform → platform (iOS ↔ Android), Web → native (porting a website or web app)
 
+### Community 210 - "ghost-pace/route.ts"
+Cohesion: 0.50
+Nodes (3): dynamic, GET(), PUT()
+
 ### Community 211 - "Persona-Based Design Testing"
 Cohesion: 0.25
 Nodes (8): 1. Impatient Power User: "Alex", 2. Confused First-Timer: "Jordan", 3. Accessibility-Dependent User: "Sam", 4. Deliberate Stress Tester: "Riley", 5. Distracted Mobile User: "Casey", Persona-Based Design Testing, Project-Specific Personas, Selecting Personas
+
+### Community 212 - "submissions/[id]/route.ts"
+Cohesion: 0.50
+Nodes (3): DELETE(), dynamic, PATCH()
 
 ### Community 213 - "Chapter 1: What Makes a Good Requirement"
 Cohesion: 0.25
@@ -1394,45 +1407,37 @@ Nodes (3): File-System Paths, Import Paths, Prefer Statically Analyzable Paths
 Cohesion: 0.50
 Nodes (3): dynamic, GET(), POST()
 
-### Community 264 - "encouragements/route.ts"
-Cohesion: 0.50
-Nodes (3): dynamic, GET(), POST()
-
 ### Community 265 - "students/[id]/route.ts"
 Cohesion: 0.50
 Nodes (3): DELETE(), dynamic, PATCH()
 
-### Community 266 - "students/route.ts"
-Cohesion: 0.50
-Nodes (3): dynamic, GET(), POST()
+### Community 275 - "me/route.ts"
+Cohesion: 0.27
+Nodes (4): dynamic, GET(), dynamic, GET()
 
-### Community 277 - "bootstrap/route.ts"
-Cohesion: 0.17
-Nodes (6): dynamic, GET(), dynamic, GET(), dynamic, POST()
-
-### Community 373 - "autoprefixer@^10.5.0"
+### Community 278 - "Diagnostic Scan"
 Cohesion: 0.33
-Nodes (4): autoprefixer@^10.5.0, shadcn@^4.11.0, autoprefixer, shadcn
+Nodes (6): 1. Accessibility (VoiceOver / TalkBack), 2. Performance, 3. Appearance & Theming, 4. Platform Conformance (CRITICAL), 5. Adaptivity, Diagnostic Scan
 
 ## Knowledge Gaps
 - **60 isolated node(s):** `RFC-4122`, `/api/fetch-dictation Route Handler`, `GET /api/proxy-pdf Route Handler`, `/api/upload-pdf-to-drive Route Handler`, `Exercise & Vocabulary Block Components` (+55 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2599 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2608 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **124 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `next` to `local-store.ts`, `stats/route.ts`, `Card`, `transcribe/route.ts`, `Button`, `dictation/[id]/page.tsx`, `teacher/vocabulary/page.tsx`, `proxy-pdf/route.ts`, `NPM DevDependencies Config`, `dependencies`, `cn`, `Gemini AI Feedback Route`, `QuestWorldMap.tsx`, `student/vocabulary/page.tsx`, `bff-proxy.ts`, `Dictation Scraper API Route`?**
-  _High betweenness centrality (0.013) - this node is a cross-community bridge._
+- **Why does `next` connect `VocabularyExercise.tsx` to `local-store.ts`, `stats/route.ts`, `dictation/[id]/page.tsx`, `react`, `transcribe/route.ts`, `Button`, `Button`, `proxy-pdf/route.ts`, `NPM DevDependencies Config`, `dependencies`, `Badge`, `Gemini AI Feedback Route`, `QuestWorldMap.tsx`, `bff-proxy.ts`, `Dictation Scraper API Route`?**
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **What connects `RFC-4122`, `/api/fetch-dictation Route Handler`, `GET /api/proxy-pdf Route Handler` to the rest of the system?**
   _60 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `local-store.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0510989010989011 - nodes in this community are weakly interconnected._
-- **Why does `getCurrentUser()` connect `next` to `local-store.ts`, `Card`, `Button`, `3. Server-Side Performance`, `dictation/[id]/page.tsx`, `cn`, `QuestWorldMap.tsx`, `student/vocabulary/page.tsx`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
-- **Should `Card` be split into smaller, more focused modules?**
-  _Cohesion score 0.06853038245000971 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04929292929292929 - nodes in this community are weakly interconnected._
+- **Why does `getCurrentUser()` connect `VocabularyExercise.tsx` to `local-store.ts`, `dictation/[id]/page.tsx`, `react`, `Button`, `3. Server-Side Performance`, `Badge`, `QuestWorldMap.tsx`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
+- **Should `dictation/[id]/page.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.08928571428571429 - nodes in this community are weakly interconnected._
 - **Why does `3. Server-Side Performance` connect `3. Server-Side Performance` to `React Best Practices`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
-- **Should `SentenceShadowingBlock.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.1268939393939394 - nodes in this community are weakly interconnected._
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Should `react` be split into smaller, more focused modules?**
+  _Cohesion score 0.06639839034205232 - nodes in this community are weakly interconnected._

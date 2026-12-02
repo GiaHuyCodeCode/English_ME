@@ -1,5 +1,6 @@
 package com.englishtracker.service;
 
+import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.TrackingAndVocabDtos.ImportExternalVocabRequest;
 import com.englishtracker.dto.TrackingAndVocabDtos.VocabCardDto;
 import com.englishtracker.entity.AssignmentEntity;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -133,6 +135,24 @@ class VocabularyServiceTest {
                 new HashMap<>(), new HashMap<>());
         assertEquals("first batch", shared.getMeaning());
         assertEquals(Set.of("independent", syncSource), shared.getSources().keySet());
+    }
+
+    @Test
+    void studentVisibleCardsUseTomorrowVnCutoffExcludingFutureOnlyCards() {
+        VocabCardEntity visible = card("visible");
+        visible.setMeaning("seen today");
+        Instant expectedCutoff = DateTimeUtils.todayVn().plusDays(1)
+                .atStartOfDay(DateTimeUtils.ZONE_VN).toInstant();
+        when(cards.findAllVisibleBefore(expectedCutoff)).thenReturn(List.of(visible));
+
+        var allVisible = vocabulary.listVisibleCardsForStudent();
+        assertEquals(1, allVisible.size());
+        assertEquals("visible", allVisible.get(0).word());
+
+        var filtered = vocabulary.listVisibleCardsForStudent("today");
+        assertEquals(1, filtered.size());
+        assertEquals(0, vocabulary.listVisibleCardsForStudent("future-only").size());
+        verify(cards, times(3)).findAllVisibleBefore(expectedCutoff);
     }
 
     private static VocabCardDto dto(String word, String meaning) {

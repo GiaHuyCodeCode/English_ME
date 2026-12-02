@@ -47,7 +47,9 @@ public class BootstrapController {
         res.put("assignments", assignmentService.listAssignments(isAdmin, null, null, null));
         res.put("submissions", submissionService.list(studentId, null, true));
         res.put("dailyTracking", dailyTrackingService.list(studentId, null));
-        res.put("vocabulary", vocabularyService.listCards(null));
+        res.put("vocabulary", isAdmin
+                ? vocabularyService.listCards(null)
+                : vocabularyService.listVisibleCardsForStudent());
         res.put("vocabProgress", vocabularyService.listProgress(studentId));
         res.put("badges", gamificationService.listBadges());
         res.put("ghostPace", gamificationService.getGhostPace());

@@ -11,6 +11,7 @@ import {
   getCurrentUser,
   safeLocalStorageGet,
 } from '@/lib/local-store';
+import { markAssignmentDraft } from '@/lib/draft-store';
 import {
   Send,
   BookOpen,
@@ -34,8 +35,11 @@ import { ShadowingBlock } from './vocabulary-blocks/ShadowingBlock';
 import { VocabularyRacePreview } from './vocabulary-blocks/VocabularyRacePreview';
 import { GhostRaceResults, GhostRunnerTrack } from './vocabulary-blocks/GhostRunnerTrack';
 import { BOSS_STAGES } from './vocabulary-blocks/boss-stages';
-import { formatRaceDuration } from './vocabulary-blocks/race-progress';
-import VocabularyScene from './vocabulary-blocks/VocabularyScene';
+import { formatRaceDuration, ghostProgress } from './vocabulary-blocks/race-progress';
+import VocabularyScene, { type VocabularySceneGhostOpponent } from './vocabulary-blocks/VocabularyScene';
+import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
+import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
+import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBanner';
 import {
   createBattleClock,
   getEffectiveElapsedMs,
@@ -170,6 +174,8 @@ export function VocabularyExercise({
   } | null>(null);
 
   const [currentStudentName, setCurrentStudentName] = useState<string>('Học viên');
+  const resolvedStudentRef = useRef<string | null>(null);
+  const draftMarkedRef = useRef(false);
   const [gamificationStats, setGamificationStats] = useState<VocabGamificationStats | null>(null);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
   const [elapsedTimeMs, setElapsedTimeMs] = useState(0);
@@ -223,7 +229,9 @@ export function VocabularyExercise({
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const user = getCurrentUser();
-      const name = user?.role === 'student' ? user.displayName || user.username : safeLocalStorageGet('et_current_student') || 'Học viên';
+      const rawName = user?.role === 'student' ? user.displayName || user.username : safeLocalStorageGet('et_current_student');
+      const name = rawName || 'Học viên';
+      resolvedStudentRef.current = rawName || null;
       setCurrentStudentName(name);
       const stats = getVocabGamificationData(assignmentId, name, vocabCards?.length);
       setGamificationStats(stats);
@@ -356,8 +364,26 @@ export function VocabularyExercise({
 
   const [speakMode, setSpeakMode] = useState<'before' | 'after'>('before');
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
-  const [autoSubmitCountdown, setAutoSubmitCountdown] = useState<number | null>(null);
+  const [dictationFinishedState, setDictationFinishedState] = useState<{
+    isFinished: boolean;
+    score?: number;
+    answers?: Record<string, string>;
+    attempts?: Record<string, number>;
+    attemptHistory?: Record<string, string[]>;
+  }>({ isFinished: false });
   const hasSubmittedRef = useRef<boolean>(false);
+  const wasSubmittingRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (isSubmitting) {
+      wasSubmittingRef.current = true;
+    } else if (wasSubmittingRef.current) {
+      wasSubmittingRef.current = false;
+      if (!result) {
+        hasSubmittedRef.current = false;
+      }
+    }
+  }, [isSubmitting, result]);
 
   useEffect(() => {
     if (!result) {
@@ -367,6 +393,7 @@ export function VocabularyExercise({
       setGameMatchedIds([]);
       setDictationAttempts({});
       setDictationScore(null);
+      setDictationFinishedState({ isFinished: false });
       setProgressStats(null);
       setShadowingResults({});
       hasSubmittedRef.current = false;
@@ -382,6 +409,7 @@ export function VocabularyExercise({
       setGameMatchedIds([]);
       setDictationAttempts({});
       setDictationScore(null);
+      setDictationFinishedState({ isFinished: false });
       setProgressStats(null);
     }
   }, [activeMode, isRequirementWorkflow, isRepetitionWorkflow]);
@@ -390,6 +418,7 @@ export function VocabularyExercise({
     if (isRequirementWorkflow || isRepetitionWorkflow) {
       setActiveMode('dictation');
       setDictationScore(null);
+      setDictationFinishedState({ isFinished: false });
       setProgressStats(null);
     }
   }, [isRequirementWorkflow, isRepetitionWorkflow]);
@@ -407,50 +436,37 @@ export function VocabularyExercise({
 
   const answeredCount = getAnsweredCount();
   const isAllAnswered = vocabCards.length > 0 && answeredCount === vocabCards.length;
-
-  useEffect(() => {
-    if (isSubmitted || isSubmitting) {
-      setAutoSubmitCountdown(null);
-      return;
-    }
-
-    const shouldAutoSubmit =
-      reviewSession || isRequirementWorkflow || isRepetitionWorkflow
-        ? false
-        : activeMode !== 'flashcard' && activeMode !== 'dictation' && isAllAnswered;
-
-    if (shouldAutoSubmit) {
-      setAutoSubmitCountdown((prev) => (prev === null ? 10 : prev));
-    } else {
-      setAutoSubmitCountdown(null);
-    }
-  }, [isSubmitted, isSubmitting, reviewSession, isRequirementWorkflow, isRepetitionWorkflow, activeMode, isAllAnswered]);
-
-  useEffect(() => {
-    if (autoSubmitCountdown === null || autoSubmitCountdown <= 0) return;
-    const timer = setTimeout(() => {
-      setAutoSubmitCountdown((prev) => (prev !== null ? prev - 1 : null));
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [autoSubmitCountdown]);
+  const isPracticeMode = activeMode === 'flashcard' || activeMode === 'synonym' || activeMode === 'game_match';
 
   const handleSpeak = useCallback((text: string, rate: number = 1.0, audioUrl?: string, onEnd?: () => void) => {
     audioManager.speak(text, rate, audioUrl, undefined, undefined, undefined, onEnd);
   }, []);
 
+  const markDraftIfNeeded = useCallback(() => {
+    if (draftMarkedRef.current || isPracticeOnly || reviewSession || isSubmitted || !assignmentId) return;
+    const resolved = resolvedStudentRef.current;
+    if (resolved) {
+      draftMarkedRef.current = true;
+      markAssignmentDraft(assignmentId, resolved);
+    }
+  }, [assignmentId, isPracticeOnly, isSubmitted, reviewSession]);
+
   const handleTextAnswerChange = (word: string, val: string) => {
     if (isSubmitted && (activeMode === 'dictation' || activeMode === 'test')) return;
     freezeAssignedSession();
+    if (val.trim()) markDraftIfNeeded();
     setTextAnswers((prev) => ({ ...prev, [word]: val }));
   };
 
   const handleSynonymAnswerChange = (word: string, val: string) => {
+    if (val.trim()) markDraftIfNeeded();
     setSynonymAnswers((prev) => ({ ...prev, [word]: val }));
   };
 
   const handleMcAnswerChange = (wordId: string, val: string) => {
     if (isSubmitted && (activeMode === 'dictation' || activeMode === 'test')) return;
     freezeAssignedSession();
+    markDraftIfNeeded();
     setMcAnswers((prev) => ({ ...prev, [wordId]: val }));
   };
 
@@ -562,7 +578,6 @@ export function VocabularyExercise({
           ? currentDictationScore
           : calculateScore();
 
-      setAutoSubmitCountdown(null);
       const sessionAnswers = session?.id ? session.cards.map((card) => {
         const localCard = reviewSession ? card : vocabCards.find((item) => normalizeWord(item.word) === normalizeWord(card.word));
         const localId = localCard?.id ?? card.id;
@@ -596,12 +611,53 @@ export function VocabularyExercise({
     ]
   );
 
-  useEffect(() => {
-    if (autoSubmitCountdown === 0) {
-      handleSubmitAll();
-      setAutoSubmitCountdown(null);
-    }
-  }, [autoSubmitCountdown, handleSubmitAll]);
+  const autoSubmitEnabled = shouldEnableAutoSubmit({
+    type: isRepetitionWorkflow ? 'repetition' : 'vocabulary',
+    activeMode,
+    ordered,
+    isPracticeMode,
+    isFinished: activeMode === 'dictation' ? dictationFinishedState.isFinished : isAllAnswered,
+    reviewSession: Boolean(reviewSession),
+  });
+  const isReadyForAutoSubmit = activeMode === 'dictation' ? dictationFinishedState.isFinished : isAllAnswered;
+
+  const {
+    secondsLeft,
+    isActive: isAutoSubmitActive,
+    cancel: cancelAutoSubmit,
+    submitNow: submitAutoNow,
+  } = useAutoSubmitCountdown({
+    enabled: autoSubmitEnabled,
+    isReady: isReadyForAutoSubmit,
+    isSubmitting: Boolean(isSubmitting),
+    isSubmitted,
+    durationSec: 10,
+    onAutoSubmit: () => {
+      if (activeMode === 'dictation' && dictationFinishedState.isFinished) {
+        handleSubmitAll(
+          dictationFinishedState.answers,
+          dictationFinishedState.score,
+          dictationFinishedState.attempts,
+          dictationFinishedState.attemptHistory
+        );
+      } else {
+        handleSubmitAll();
+      }
+    },
+  });
+
+  const handleDictationFinishedStateChange = useCallback(
+    (payload: {
+      isFinished: boolean;
+      score?: number;
+      answers?: Record<string, string>;
+      attempts?: Record<string, number>;
+      attemptHistory?: Record<string, string[]>;
+    }) => {
+      setDictationFinishedState(payload);
+    },
+    []
+  );
 
   const handleDictationFinished = (
     finishedScore: number,
@@ -689,9 +745,10 @@ export function VocabularyExercise({
 
   const handleShadowingResult = useCallback(
     (word: string, res: { recognized: string; accuracy: number; attempts: number }) => {
+      markDraftIfNeeded();
       setShadowingResults((prev) => ({ ...prev, [word]: res }));
     },
-    []
+    [markDraftIfNeeded]
   );
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -705,12 +762,26 @@ export function VocabularyExercise({
     ? Math.round(((progressStats.completed + progressStats.incorrect) / totalWordsCount) * 100)
     : 0;
 
-  const isPracticeMode = activeMode === 'flashcard' || activeMode === 'synonym' || activeMode === 'game_match';
   const showScoreBanner = isSubmitted && score !== undefined && !isPracticeMode;
   const verdict = score !== undefined ? getScoreVerdict(score) : null;
   const showModeTabs = !hideTabs && !isRequirementWorkflow && !isRepetitionWorkflow;
   const mode = MODE_OPTIONS.find((item) => item.value === activeMode);
   const raceElapsedMs = milestones.current.length === session?.cards.length ? milestones.current.at(-1) ?? elapsedTimeMs : elapsedTimeMs;
+  const primaryGhost = ordered && session?.opponents?.[0] ? session.opponents[0] : undefined;
+  const ghostOpponent: VocabularySceneGhostOpponent | undefined = useMemo(() => {
+    if (!ordered || !session || !primaryGhost) return undefined;
+    const total = session.cards.length;
+    const gp = ghostProgress(primaryGhost.milestonesMs, raceElapsedMs, total);
+    return {
+      studentId: primaryGhost.studentId,
+      name: primaryGhost.name,
+      avatar: primaryGhost.avatar,
+      completed: gp.completed,
+      total,
+      attackSeq: gp.completed,
+      isCoach: Boolean(primaryGhost.isCoach || primaryGhost.kind === 'simulated'),
+    };
+  }, [ordered, session, primaryGhost, raceElapsedMs]);
   const renderGhostTrack = (completedQuestions: number, totalQuestions: number) => ordered && session && (
     <GhostRunnerTrack
       ghosts={session.opponents}
@@ -762,7 +833,7 @@ export function VocabularyExercise({
   const raceResults = ordered && session && result && score !== undefined && durationMs !== undefined && (
     <div className="space-y-3">
       <VocabularyScene eventKey="result" completed={session.cards.length} total={session.cards.length}
-        seals={resultSeals ?? []} />
+        seals={resultSeals ?? []} opponentMode={ordered ? 'ghost' : 'boss'} ghostOpponent={ghostOpponent} />
       <GhostRaceResults ghosts={session.opponents} correctWords={result.filter((answer) => answer.isCorrect).length}
         totalQuestions={session.cards.length} elapsedTimeMs={durationMs}
         seals={resultSeals} words={result.map((answer) => answer.word)}
@@ -1183,14 +1254,27 @@ export function VocabularyExercise({
                     onAnswerChange={handleTextAnswerChange}
                     handleSpeak={handleSpeak}
                     isSubmitted={isSubmitted}
+                    isSubmitting={isSubmitting}
                     isRequirementWorkflow={isRequirementWorkflow}
                     onFinishDictation={handleDictationFinished}
+                    onFinishedStateChange={handleDictationFinishedStateChange}
                     onProgressUpdate={handleProgressUpdate}
                     allSubmissions={allSubmissions}
                     speakMode={speakMode}
                     hideStudentAnswer={hideStudentAnswer}
-                    onTriggerStageClear={pauseBattleFor}
-                    isBattlePaused={isStageClearPaused}
+                    onTriggerStageClear={ordered ? undefined : pauseBattleFor}
+                    isBattlePaused={ordered ? false : isStageClearPaused}
+                    opponentMode={ordered ? 'ghost' : 'boss'}
+                    ghostOpponent={ghostOpponent}
+                    autoSubmitBanner={
+                      <AutoSubmitCountdownBanner
+                        secondsLeft={secondsLeft}
+                        isActive={isAutoSubmitActive}
+                        isSubmitting={isSubmitting}
+                        onSubmitNow={submitAutoNow}
+                        onCancel={cancelAutoSubmit}
+                      />
+                    }
                   />
                 )}
 
@@ -1206,8 +1290,10 @@ export function VocabularyExercise({
                     isSubmitted={isSubmitted}
                     onProgressUpdate={handleProgressUpdate}
                     allSubmissions={allSubmissions}
-                    onTriggerStageClear={pauseBattleFor}
-                    isBattlePaused={isStageClearPaused}
+                    onTriggerStageClear={ordered ? undefined : pauseBattleFor}
+                    isBattlePaused={ordered ? false : isStageClearPaused}
+                    opponentMode={ordered ? 'ghost' : 'boss'}
+                    ghostOpponent={ghostOpponent}
                   />
                 )}
 
@@ -1235,6 +1321,16 @@ export function VocabularyExercise({
           </div>
 
           {ordered && isSubmitting && <p role="status" className="text-sm text-secondary-foreground">Đang lưu lượt đua…</p>}
+
+          {!isSubmitted && !ordered && activeMode !== 'dictation' && (
+            <AutoSubmitCountdownBanner
+              secondsLeft={secondsLeft}
+              isActive={isAutoSubmitActive}
+              isSubmitting={isSubmitting}
+              onSubmitNow={submitAutoNow}
+              onCancel={cancelAutoSubmit}
+            />
+          )}
 
           {!isSubmitted && !ordered && activeMode !== 'dictation' &&
             ((!isRequirementWorkflow && !isRepetitionWorkflow) || activeMode === 'test') && (
@@ -1264,8 +1360,8 @@ export function VocabularyExercise({
                     <Send className="h-4 w-4" />
                     {isSubmitting
                       ? 'Đang chấm...'
-                      : autoSubmitCountdown !== null
-                        ? `Hoàn thành & Lưu điểm (tự nộp sau ${autoSubmitCountdown}s)`
+                      : isAutoSubmitActive && secondsLeft !== null
+                        ? `Hoàn thành & Lưu điểm (tự nộp sau ${secondsLeft}s)`
                         : isPracticeOnly
                           ? 'Hoàn thành luyện tập'
                           : 'Hoàn thành & Lưu điểm'}
@@ -1363,8 +1459,8 @@ export function VocabularyExercise({
                 <Send className="h-4 w-4" />
                 {isSubmitting
                   ? 'Đang chấm...'
-                  : autoSubmitCountdown !== null
-                    ? `Nộp bài (${autoSubmitCountdown}s)`
+                  : isAutoSubmitActive && secondsLeft !== null
+                    ? `Nộp bài (${secondsLeft}s)`
                     : isPracticeOnly
                       ? 'Hoàn thành'
                       : 'Hoàn thành & Lưu điểm'}

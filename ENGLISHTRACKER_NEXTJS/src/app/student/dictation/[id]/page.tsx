@@ -16,12 +16,13 @@ import {
   getAssignment,
   submitDictation,
   getSubmissions,
+  fetchAssignmentLeaderboard,
   getStudentAvatar,
+  AssignmentLeaderboardResponse,
   DictationResult,
   DictationSentence,
   isFuzzyMatch,
   Submission,
-  parseBoolean,
   Assignment,
   getCurrentUser,
   hydrateFromBackend,
@@ -29,8 +30,14 @@ import {
   safeLocalStorageSet,
   seedIfEmpty,
 } from '@/lib/local-store';
+import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
+import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { getScoreVerdict } from '@/lib/copy';
 import { cn } from '@/lib/utils';
+import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
+import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
+import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBanner';
+import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { audioManager } from '@/lib/audio';
@@ -71,12 +78,18 @@ function ResultScreen({
   sentences,
   attemptsByIdx,
   submissions,
+  leaderboard,
+  currentStudentName,
+  onOpenLeaderboard,
   onRestart,
   onBack,
 }: {
   sentences: DictationSentence[];
   attemptsByIdx: number[];
   submissions: Submission[];
+  leaderboard?: AssignmentLeaderboardResponse | null;
+  currentStudentName?: string;
+  onOpenLeaderboard?: () => void;
   onRestart: () => void;
   onBack: () => void;
 }) {
@@ -99,17 +112,22 @@ function ResultScreen({
           <Badge variant={verdict.tone}>{verdict.label}</Badge>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
-          <Button variant="outline" size="sm" onClick={onRestart}>
+          {onOpenLeaderboard && (
+            <Button variant="secondary" size="sm" onClick={onOpenLeaderboard} className="min-h-[44px]">
+              Xem bảng xếp hạng
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={onRestart} className="min-h-[44px]">
             <RotateCcw className="h-4 w-4" />
             Luyện lại
           </Button>
-          <Button size="sm" onClick={onBack}>
+          <Button size="sm" onClick={onBack} className="min-h-[44px]">
             Về Bản đồ 2D
           </Button>
         </div>
       </Card>
 
-      <RaceTrackLeaderboard submissions={submissions} />
+      <RaceTrackLeaderboard submissions={submissions} leaderboard={leaderboard} currentStudentName={currentStudentName} />
     </div>
   );
 }
@@ -131,6 +149,10 @@ export default function DictationExercisePage() {
   const [completedIdx, setCompletedIdx] = useState<Set<number>>(new Set());
   const [feedback, setFeedback] = useState<'wrong' | 'correct' | null>(null);
   const [showDone, setShowDone] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [savedSubmission, setSavedSubmission] = useState<Submission | null>(null);
+  const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
+  const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speed, setSpeed] = useState(1.0);
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
@@ -138,6 +160,7 @@ export default function DictationExercisePage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const startTimeRef = useRef<number>(Date.now());
   const isMounted = useRef(true);
+  const hasSubmittedRef = useRef(false);
 
   useEffect(() => {
     isMounted.current = true;
@@ -159,13 +182,13 @@ export default function DictationExercisePage() {
     setStudentName(name);
 
     const load = async () => {
-      let a = getAssignment(assignmentId);
+      let a = getAssignment(assignmentId, true);
       if (!a) {
         await hydrateFromBackend(true);
         if (!active) return;
-        a = getAssignment(assignmentId);
+        a = getAssignment(assignmentId, true);
       }
-      if (!a || a.type !== 'dictation' || parseBoolean(a.isHidden)) {
+      if (!a || a.type !== 'dictation' || !isAssignmentVisibleToStudent(a)) {
         setNotFound(true);
         return;
       }
@@ -234,6 +257,63 @@ export default function DictationExercisePage() {
     };
   }, [currentIdx, sentences.length, showDone, speakCurrent]);
 
+  const handleSubmitAll = useCallback(async () => {
+    if (hasSubmittedRef.current || isSubmitting || sentences.length === 0) return;
+    hasSubmittedRef.current = true;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    const results: DictationResult[] = sentences.map((s, i) => ({
+      sentenceId:
+        typeof s.id === 'number' || !Number.isNaN(Number(s.id)) ? Number(s.id) : String(s.id),
+      studentText: '',
+      accuracy: Math.max(0, 100 - (attemptsByIdx[i] || 0) * 20),
+      errors: [],
+      replayCount: 0,
+    }));
+    try {
+      const sub = await submitDictation({
+        assignmentId,
+        studentName,
+        results,
+        durationMs: Date.now() - startTimeRef.current,
+      });
+      if (!isMounted.current) return;
+      if (studentName) {
+        const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';
+        if (!isPractice) clearAssignmentDraft(assignmentId, studentName);
+      }
+      setSavedSubmission(sub);
+      setShowDone(true);
+      setShowLeaderboardModal(true);
+      void fetchAssignmentLeaderboard(assignmentId)
+        .then((res) => { if (isMounted.current) setLeaderboard(res); })
+        .catch(() => {});
+    } catch (err: any) {
+      hasSubmittedRef.current = false;
+      if (isMounted.current) {
+        setSubmitError(err?.message || 'Không thể lưu kết quả Dictation. Vui lòng thử lại.');
+      }
+    } finally {
+      if (isMounted.current) setIsSubmitting(false);
+    }
+  }, [assignmentId, attemptsByIdx, isSubmitting, sentences, studentName]);
+
+  const isAllSentencesDone = sentences.length > 0 && completedIdx.size >= sentences.length;
+  const {
+    secondsLeft,
+    isActive: isAutoSubmitActive,
+    cancel: cancelAutoSubmit,
+    submitNow,
+    resetCancel,
+  } = useAutoSubmitCountdown({
+    enabled: shouldEnableAutoSubmit({ type: 'dictation', isFinished: isAllSentencesDone }),
+    isReady: isAllSentencesDone,
+    isSubmitting,
+    isSubmitted: showDone,
+    durationSec: 10,
+    onAutoSubmit: () => { void handleSubmitAll(); },
+  });
+
   const handleCheck = () => {
     const sentence = sentences[currentIdx];
     if (!sentence || !input.trim()) return;
@@ -248,35 +328,12 @@ export default function DictationExercisePage() {
       newCompleted.add(currentIdx);
       setCompletedIdx(newCompleted);
 
-      setTimeout(async () => {
+      setTimeout(() => {
         if (!isMounted.current) return;
         setFeedback(null);
         setInput('');
 
-        if (newCompleted.size >= sentences.length) {
-          const results: DictationResult[] = sentences.map((s, i) => ({
-            sentenceId:
-              typeof s.id === 'number' || !Number.isNaN(Number(s.id)) ? Number(s.id) : String(s.id),
-            studentText: '',
-            accuracy: Math.max(0, 100 - (attemptsByIdx[i] || 0) * 20),
-            errors: [],
-            replayCount: 0,
-          }));
-          try {
-            setSubmitError(null);
-            await submitDictation({
-              assignmentId,
-              studentName,
-              results,
-              durationMs: Date.now() - startTimeRef.current,
-            });
-            if (isMounted.current) setShowDone(true);
-          } catch (err: any) {
-            if (isMounted.current) {
-              setSubmitError(err?.message || 'Không thể lưu kết quả Dictation. Vui lòng thử lại.');
-            }
-          }
-        } else {
+        if (newCompleted.size < sentences.length) {
           let nextIdx = currentIdx + 1;
           while (nextIdx < sentences.length && newCompleted.has(nextIdx)) nextIdx++;
           if (nextIdx >= sentences.length) {
@@ -313,6 +370,12 @@ export default function DictationExercisePage() {
     setCompletedIdx(new Set());
     setFeedback(null);
     setShowDone(false);
+    setSavedSubmission(null);
+    setShowLeaderboardModal(false);
+    setSubmitError(null);
+    hasSubmittedRef.current = false;
+    resetCancel();
+    startTimeRef.current = Date.now();
   };
 
   const handleJump = (i: number) => {
@@ -434,6 +497,9 @@ export default function DictationExercisePage() {
             sentences={sentences}
             attemptsByIdx={attemptsByIdx}
             submissions={getSubmissions().filter((s) => s.assignmentId === assignmentId)}
+            leaderboard={leaderboard}
+            currentStudentName={studentName}
+            onOpenLeaderboard={() => setShowLeaderboardModal(true)}
             onRestart={handleRestart}
             onBack={() => router.push('/student')}
           />
@@ -527,8 +593,13 @@ export default function DictationExercisePage() {
                   value={input}
                   onChange={(e) => {
                     if (feedback !== 'correct') {
-                      setInput(e.target.value);
+                      const val = e.target.value;
+                      setInput(val);
                       if (feedback === 'wrong') setFeedback(null);
+                      const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';
+                      if (!isPractice && studentName && !showDone && val.trim()) {
+                        markAssignmentDraft(assignmentId, studentName);
+                      }
                     }
                   }}
                   disabled={feedback === 'correct' || completedIdx.has(currentIdx)}
@@ -599,11 +670,42 @@ export default function DictationExercisePage() {
                     <CheckCircle2 className="h-4 w-4" />
                     Đã hoàn thành câu này
                   </div>
+                  {currentSentence?.text && (
+                    <div className="p-3.5 rounded-md bg-rail border border-border space-y-1">
+                      <p className="text-xs font-medium text-muted-foreground">Câu chuẩn</p>
+                      <p className="text-sm font-medium text-foreground">{currentSentence.text}</p>
+                    </div>
+                  )}
                   {currentSentence?.translation && (
                     <div className="p-3.5 rounded-md bg-rail border border-border space-y-1">
                       <p className="text-xs font-medium text-muted-foreground">Nghĩa tiếng Việt</p>
                       <p className="text-sm text-foreground">{currentSentence.translation}</p>
                     </div>
+                  )}
+                </div>
+              )}
+
+              {isAllSentencesDone && (
+                <div className="space-y-3">
+                  <AutoSubmitCountdownBanner
+                    secondsLeft={secondsLeft}
+                    isActive={isAutoSubmitActive}
+                    isSubmitting={isSubmitting}
+                    onSubmitNow={submitNow}
+                    onCancel={cancelAutoSubmit}
+                  />
+                  {!isAutoSubmitActive && (
+                    <Button
+                      type="button"
+                      size="lg"
+                      className="w-full min-h-[44px]"
+                      disabled={isSubmitting}
+                      loading={isSubmitting}
+                      onClick={() => { void handleSubmitAll(); }}
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      Hoàn thành &amp; Nộp bài
+                    </Button>
                   )}
                 </div>
               )}
@@ -690,6 +792,15 @@ export default function DictationExercisePage() {
         </>
       )}
       </div>
+
+      <PostSubmitLeaderboardPanel
+        open={showDone && showLeaderboardModal}
+        onClose={() => setShowLeaderboardModal(false)}
+        assignmentId={assignmentId}
+        assignmentTitle={assignment.title}
+        submission={savedSubmission}
+        refreshKey={savedSubmission?.submittedAt}
+      />
     </GameStageShell>
   );
 }

@@ -1,0 +1,194 @@
+package com.englishtracker.service;
+
+import com.englishtracker.common.ApiException;
+import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.dto.AssignmentDtos.AssignmentUpsertRequest;
+import com.englishtracker.entity.AssignmentEntity;
+import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.entity.SubmissionEntity;
+import com.englishtracker.repository.AssignmentRepository;
+import com.englishtracker.repository.StudentRepository;
+import com.englishtracker.repository.SubmissionRepository;
+import com.englishtracker.repository.VocabCardRepository;
+import com.englishtracker.repository.VocabProgressRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class AssignmentServiceTest {
+    private final AssignmentRepository assignments = mock(AssignmentRepository.class);
+    private final SubmissionRepository submissions = mock(SubmissionRepository.class);
+    private final StudentRepository students = mock(StudentRepository.class);
+    private final VocabCardRepository cards = mock(VocabCardRepository.class);
+    private final VocabProgressRepository progress = mock(VocabProgressRepository.class);
+    private final VocabularyService vocabulary = mock(VocabularyService.class);
+    private final VocabularySessionService sessions = mock(VocabularySessionService.class);
+    private final AssignmentService service = new AssignmentService(
+            assignments, submissions, students, cards, progress, vocabulary, sessions);
+
+    @Test
+    void futureDatedAssignmentIsHiddenFromStudentListAndGetById() {
+        AssignmentEntity todayAssign = grammar("today-1", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        AssignmentEntity futureAssign = grammar("future-1", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(1)));
+        AssignmentEntity hiddenAssign = grammar("hidden-1", true, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+
+        when(assignments.findAll()).thenReturn(List.of(todayAssign, futureAssign, hiddenAssign));
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(todayAssign, futureAssign, hiddenAssign));
+        when(assignments.findById("future-1")).thenReturn(Optional.of(futureAssign));
+        when(assignments.findById("hidden-1")).thenReturn(Optional.of(hiddenAssign));
+
+        assertTrue(AssignmentService.isFutureCreated(futureAssign));
+        assertFalse(AssignmentService.isFutureCreated(todayAssign));
+
+        var studentList = service.listAssignments(false, null, null, null);
+        assertEquals(List.of("today-1"), studentList.stream().map(a -> a.id()).toList());
+
+        var adminList = service.listAssignments(true, null, null, null);
+        assertEquals(3, adminList.size());
+
+        ApiException futureEx = assertThrows(ApiException.class, () -> service.getById("future-1", false));
+        assertEquals(HttpStatus.NOT_FOUND, futureEx.getStatus());
+        ApiException hiddenEx = assertThrows(ApiException.class, () -> service.getById("hidden-1", false));
+        assertEquals(HttpStatus.NOT_FOUND, hiddenEx.getStatus());
+        assertEquals("future-1", service.getById("future-1", true).id());
+    }
+
+    @Test
+    void teacherPatchUnhideFutureThrows409AndMovingCreatedAtToTodayUnlocks() {
+        AssignmentEntity future = grammar("f-patch", true, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(3)));
+        future.setScheduled(true);
+        when(assignments.findById("f-patch")).thenReturn(Optional.of(future));
+        when(assignments.save(any(AssignmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AssignmentUpsertRequest unhideReq = new AssignmentUpsertRequest(
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                null, false, null, null, null, null, null, null, null, null
+        );
+        ApiException ex = assertThrows(ApiException.class, () -> service.update("f-patch", unhideReq));
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("FUTURE_ASSIGNMENT_LOCKED", ex.getCode());
+
+        String todayStr = DateTimeUtils.todayVn().toString();
+        AssignmentUpsertRequest moveAndUnhide = new AssignmentUpsertRequest(
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                null, false, false, null, null, todayStr, null, null, null, null
+        );
+        var updated = service.update("f-patch", moveAndUnhide);
+        assertFalse(updated.isHidden());
+        assertEquals(DateTimeUtils.todayVn(), DateTimeUtils.toLocalDateVn(updated.createdAt()));
+    }
+
+    @Test
+    void dueDateAndClearDueDateAndVocabSyncOnUpdate() {
+        AssignmentEntity existing = new AssignmentEntity();
+        existing.setId("v1");
+        existing.setTitle("Vocab 1");
+        existing.setType("vocabulary");
+        existing.setVocabCards(List.of(Map.of("word", "alpha", "meaning", "m")));
+        existing.setCreatedAt(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        when(assignments.findById("v1")).thenReturn(Optional.of(existing));
+        when(assignments.save(any(AssignmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var setDue = new AssignmentUpsertRequest(
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, "2026-12-15", false
+        );
+        var dto1 = service.update("v1", setDue);
+        assertEquals(LocalDate.of(2026, 12, 15), dto1.dueDate());
+        verify(sessions, times(1)).syncPublishedAssignment(existing);
+
+        var keepDue = new AssignmentUpsertRequest(
+                null, "Vocab 1 Edited", null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null
+        );
+        var dto2 = service.update("v1", keepDue);
+        assertEquals(LocalDate.of(2026, 12, 15), dto2.dueDate());
+
+        var clearDue = new AssignmentUpsertRequest(
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, "2026-12-20", true
+        );
+        var dto3 = service.update("v1", clearDue);
+        assertNull(dto3.dueDate());
+    }
+
+    @Test
+    void getClassProgressCountsActiveStudentsWithRealOrSyncedSubmissions() {
+        StudentEntity s1 = student("An");
+        StudentEntity s2 = student("Binh");
+        StudentEntity s3 = student("Chi");
+        StudentEntity inactive = student("Inactive");
+
+        AssignmentEntity a1 = grammar("a1", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        AssignmentEntity a2 = grammar("a2", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        AssignmentEntity hidden = grammar("h1", true, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+
+        SubmissionEntity realSub = sub(a1, s1, 12_000, false);
+        SubmissionEntity syncedSub = sub(a1, s2, 0, true);
+        SubmissionEntity fakeZeroSub = sub(a1, s3, 0, false);
+        SubmissionEntity inactiveSub = sub(a1, inactive, 10_000, false);
+
+        when(students.findAllActiveOrderByCreatedAtAsc()).thenReturn(List.of(s1, s2, s3));
+        when(assignments.findAll()).thenReturn(List.of(a1, a2, hidden));
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(a1, a2, hidden));
+        when(submissions.findByAssignmentIdsWithRefs(List.of("a1", "a2")))
+                .thenReturn(List.of(realSub, syncedSub, fakeZeroSub, inactiveSub));
+
+        var res = service.getClassProgress();
+        assertEquals(3, res.totalStudents());
+        assertEquals(2, res.progressByAssignment().size());
+
+        var p1 = res.progressByAssignment().get("a1");
+        assertEquals(2, p1.completedCount());
+        assertEquals(3, p1.totalStudents());
+        assertEquals(List.of(s1.getId(), s2.getId()),
+                p1.completedStudents().stream().map(c -> c.studentId()).toList());
+
+        var p2 = res.progressByAssignment().get("a2");
+        assertEquals(0, p2.completedCount());
+        assertEquals(3, p2.totalStudents());
+        assertNull(res.progressByAssignment().get("h1"));
+    }
+
+    private static AssignmentEntity grammar(String id, boolean hidden, Instant createdAt) {
+        AssignmentEntity a = new AssignmentEntity();
+        a.setId(id);
+        a.setTitle("Grammar " + id);
+        a.setType("grammar");
+        a.setPassage("Notes");
+        a.setHidden(hidden);
+        a.setCreatedAt(createdAt);
+        return a;
+    }
+
+    private static StudentEntity student(String name) {
+        StudentEntity s = new StudentEntity();
+        s.setId(UUID.randomUUID());
+        s.setName(name);
+        s.setAvatar(name.substring(0, 1));
+        s.setColor("#8B5CF6");
+        return s;
+    }
+
+    private static SubmissionEntity sub(AssignmentEntity a, StudentEntity st, int durationMs, boolean synced) {
+        SubmissionEntity s = new SubmissionEntity();
+        s.setId(UUID.randomUUID());
+        s.setAssignment(a);
+        s.setStudent(st);
+        s.setScore(90);
+        s.setDurationMs(durationMs);
+        s.setTeacherSynced(synced);
+        s.setSubmittedAt(Instant.now());
+        return s;
+    }
+}

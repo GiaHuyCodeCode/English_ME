@@ -11,6 +11,7 @@ import {
   type BossSkillId,
   type HeroSkillId,
   type HeroSkillSpec,
+  type UltiId,
 } from './combat-engine';
 
 interface BattleVfxCanvasProps {
@@ -143,6 +144,79 @@ function renderMultiSlashFan(
   }
 }
 
+/** One distinct ~2s finisher per warrior; t is 0..1 over the strike+retreat window. */
+function renderUlti(
+  ctx: CanvasRenderingContext2D,
+  ulti: UltiId,
+  t: number,
+  bossX: number,
+  cy: number,
+  size: number,
+  colors: readonly [string, string, string]
+) {
+  const [c1, c2, c3] = colors;
+  const fade = t < 0.8 ? 1 : Math.max(0, 1 - (t - 0.8) / 0.2);
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  switch (ulti) {
+    case 'tideBreaker': // expanding water rings
+      for (let i = 0; i < 4; i += 1) {
+        const rt = Math.min(1, Math.max(0, t * 1.4 - i * 0.18));
+        if (rt <= 0) continue;
+        crispStroke(ctx, c1, c3, size * 0.3, size * 0.08, () => {
+          ctx.beginPath();
+          ctx.arc(bossX, cy, size * (0.4 + rt * 2.2), 0, Math.PI * 2);
+        }, fade * (1 - rt * 0.6));
+      }
+      break;
+    case 'moonEclipse': // dark disc with crimson rim
+      crispFillCircle(ctx, bossX, cy, size * (0.5 + t * 1.8), c1, '#0b0b12', fade * 0.9);
+      break;
+    case 'infernoRush': // rising fire columns
+      for (let i = -2; i <= 2; i += 1) {
+        const x = bossX + i * size * 0.5;
+        crispStroke(ctx, c1, c2, size * 0.34, size * 0.12, () => {
+          ctx.beginPath();
+          ctx.moveTo(x, cy + size);
+          ctx.lineTo(x, cy + size - size * 2.6 * Math.min(1, t * 1.6 - Math.abs(i) * 0.1));
+        }, fade);
+      }
+      break;
+    case 'ironTempest': // 8 radial blade lines
+      for (let i = 0; i < 8; i += 1) {
+        const a = (i * Math.PI) / 4 + t * 1.2;
+        crispStroke(ctx, c2, '#ffffff', size * 0.26, size * 0.08, () => {
+          ctx.beginPath();
+          ctx.moveTo(bossX, cy);
+          ctx.lineTo(bossX + Math.cos(a) * size * 2.4 * t, cy + Math.sin(a) * size * 2.4 * t);
+        }, fade);
+      }
+      break;
+    case 'lunarDawn': // wide horizontal light beam
+      crispStroke(ctx, c1, c2, size * (0.9 * Math.sin(Math.min(1, t * 1.2) * Math.PI) + 0.1), size * 0.2, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        ctx.lineTo(w, cy);
+      }, fade);
+      break;
+    case 'elementalConvergence': // orbs spiral into the boss
+      for (let i = 0; i < 5; i += 1) {
+        const a = (i * Math.PI * 2) / 5 + t * 6;
+        const r = size * 2.4 * (1 - t);
+        crispFillCircle(ctx, bossX + Math.cos(a) * r, cy + Math.sin(a) * r, size * 0.2, i % 2 ? c1 : c2, '#ffffff', fade);
+      }
+      break;
+    case 'verdantRupture': // ground cracks + vertical beam
+      crispStroke(ctx, c1, c3, size * 0.5, size * 0.16, () => {
+        ctx.beginPath();
+        ctx.moveTo(bossX, 0);
+        ctx.lineTo(bossX, h);
+      }, fade * Math.sin(Math.min(1, t * 1.3) * Math.PI));
+      drawPixelSparks(ctx, bossX, cy + size * 0.8, 12, size * (0.4 + t * 1.6), c2, c3, fade, t * 2);
+      break;
+  }
+}
+
 function renderHeroSkill(
   ctx: CanvasRenderingContext2D,
   skill: HeroSkillId,
@@ -193,7 +267,7 @@ function renderHeroSkill(
 
   switch (skill) {
     case 'slash':
-    case 'eightHitTempest': {
+    case 'octaTempest': {
       renderMultiSlashFan(ctx, bossX, cy, size, strikeT, fade, Math.max(3, hitCount), colors);
       drawPixelSparks(ctx, bossX, cy, 6 + hitCount, size * (0.3 + strikeT * 0.75), colors[1], colors[2], fade, strikeT);
       break;
@@ -237,7 +311,7 @@ function renderHeroSkill(
       break;
     }
 
-    case 'gearGatling': {
+    case 'rapidBarrage': {
       const shots = Math.max(4, hitCount);
       for (let i = 0; i < shots; i += 1) {
         const localT = Math.min(1, Math.max(0, strikeT * 1.55 - i * 0.13));
@@ -254,8 +328,8 @@ function renderHeroSkill(
       break;
     }
 
-    case 'redHawkPunch': {
-      // Blazing fire-trail Red Hawk punch + fiery explosion ring
+    case 'blazingFist': {
+      // Blazing fire-trail punch + fiery explosion ring
       const fistX = heroX + (bossX - heroX) * Math.min(1, strikeT * 1.35);
       crispStroke(ctx, '#ea580c', '#fef08a', size * 0.46, size * 0.16, () => {
         ctx.beginPath();
@@ -267,7 +341,7 @@ function renderHeroSkill(
       break;
     }
 
-    case 'gearThirdSmash': {
+    case 'titanSmash': {
       // Giant black-Haki & gold shockwave impact
       const dropY = cy - size * 1.0 * (1 - Math.min(1, strikeT * 1.3));
       crispFillCircle(ctx, bossX, dropY, size * 0.46, '#facc15', '#18181b', fade);
@@ -279,7 +353,7 @@ function renderHeroSkill(
       break;
     }
 
-    case 'zSaberTriad': {
+    case 'triadSaber': {
       // Emerald Z-Saber triple crescent wave + gold shock
       renderMultiSlashFan(ctx, bossX, cy, size * 1.15, strikeT, fade, Math.max(3, hitCount), ['#22c55e', '#fde047', '#ffffff']);
       drawPixelSparks(ctx, bossX, cy, 10, size * (0.35 + strikeT * 0.8), '#4ade80', '#ffffff', fade, strikeT);
@@ -297,8 +371,8 @@ function renderHeroSkill(
       break;
     }
 
-    case 'crimsonGetsuga': {
-      // Hollow Ichigo-inspired giant black & crimson crescent waves
+    case 'crescentWave': {
+      // Giant black & crimson crescent waves
       const span = size * 1.25;
       for (let w = 0; w < 3; w += 1) {
         const lt = Math.min(1, Math.max(0, strikeT * 1.35 - w * 0.14));
@@ -313,8 +387,8 @@ function renderHeroSkill(
       break;
     }
 
-    case 'starburstFlurry': {
-      // Kirito-inspired 8-hit Starburst Stream multi-color X flurry
+    case 'starFlurry': {
+      // 8-hit multi-color X flurry
       renderMultiSlashFan(ctx, bossX, cy, size * 1.2, strikeT, fade, Math.max(6, hitCount), ['#38bdf8', '#facc15', '#ffffff']);
       crispStroke(ctx, '#22d3ee', '#ffffff', size * 0.32, size * 0.12, () => {
         ctx.beginPath();
@@ -540,8 +614,18 @@ export default function BattleVfxCanvas({
         ? MELEE_DURATION_KEYBOARD_MS
         : MELEE_DURATION_NORMAL_MS;
 
-    const started = performance.now();
+    let started = performance.now();
     let frame = 0;
+    const ultiActive = Boolean(heroSkillSpec?.isUlti || isStageClear) && !wrong;
+    const skip = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.type === 'pointerdown') e.preventDefault(); // keep iOS input focus
+      started = -Infinity; // next frame reads progress = 1 and clears
+    };
+    if (ultiActive) {
+      window.addEventListener('pointerdown', skip);
+      window.addEventListener('keydown', skip);
+    }
 
     const draw = (now: number) => {
       const progress = Math.min(1, (now - started) / duration);
@@ -593,6 +677,10 @@ export default function BattleVfxCanvas({
           Boolean(isStageClear),
           heroSkillSpec
         );
+        if (heroSkillSpec?.ultiId && progress >= 0.28) {
+          // dpr-scaled canvas: ulti helpers read canvas.width, so draw in CSS px via full-size bounds
+          renderUlti(ctx, heroSkillSpec.ultiId, (progress - 0.28) / 0.72, bossPx, centerY, size, heroSkillSpec.colors);
+        }
       }
 
       frame = requestAnimationFrame(draw);
@@ -601,6 +689,8 @@ export default function BattleVfxCanvas({
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener('pointerdown', skip);
+      window.removeEventListener('keydown', skip);
       clear();
     };
   }, [phase, eventKey, combo, keyboardOpen, reducedMotion, heroSkill, heroSkillSpec, bossSkill, isStageClear]);

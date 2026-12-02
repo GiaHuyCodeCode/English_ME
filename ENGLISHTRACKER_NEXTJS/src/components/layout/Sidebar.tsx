@@ -9,6 +9,7 @@ import {
   PlusSquare,
   BarChart3,
   BookOpen,
+  Swords,
   Table2,
   LogOut,
   Menu,
@@ -30,6 +31,7 @@ const teacherLinks: NavLinkItem[] = [
   { href: '/teacher', label: 'Tổng quan', mobileLabel: 'Tổng quan', Icon: LayoutDashboard, exact: true },
   { href: '/teacher/assignments', label: 'Quản lý bài tập', mobileLabel: 'Bài tập', Icon: ClipboardList },
   { href: '/teacher/assignments/new', label: 'Tạo bài tập', mobileLabel: 'Tạo bài', Icon: PlusSquare, exact: true },
+  { href: '/teacher/vocabulary#cong-dau', label: 'Cổng đấu từ vựng', mobileLabel: 'Cổng đấu', Icon: Swords },
   { href: '/teacher/analytics', label: 'Phân tích lớp', mobileLabel: 'Phân tích', Icon: BarChart3 },
   { href: '/teacher/vocabulary', label: 'Kho từ vựng', Icon: BookOpen },
   { href: '/teacher/scores', label: 'Bảng điểm', Icon: Table2 },
@@ -38,6 +40,7 @@ const teacherLinks: NavLinkItem[] = [
 export function Sidebar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [hash, setHash] = useState('');
   const [user, setUser] = useState<UserSession | null>(null);
 
   const isTeacherRoute = pathname?.startsWith('/teacher') && pathname !== '/teacher/login';
@@ -46,7 +49,14 @@ export function Sidebar() {
   useEffect(() => {
     setIsOpen(false);
     setUser(getCurrentUser());
+    if (typeof window !== 'undefined') setHash(window.location.hash);
   }, [pathname]);
+
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   if (!isTeacherRoute) {
     return null;
@@ -54,11 +64,18 @@ export function Sidebar() {
 
   const isActive = (item: NavLinkItem) => {
     if (!pathname) return false;
-    if (item.exact) return pathname === item.href;
-    if (item.href === '/teacher/assignments' && pathname === '/teacher/assignments/new') {
+    const [baseHref, itemHash] = item.href.split('#');
+    if (itemHash) {
+      return pathname === baseHref && hash === `#${itemHash}`;
+    }
+    if (baseHref === '/teacher/vocabulary') {
+      return pathname === baseHref && hash !== '#cong-dau';
+    }
+    if (item.exact) return pathname === baseHref;
+    if (baseHref === '/teacher/assignments' && pathname === '/teacher/assignments/new') {
       return false;
     }
-    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return pathname === baseHref || pathname.startsWith(`${baseHref}/`);
   };
 
   const bottomNavItems = teacherLinks.slice(0, 4);
@@ -103,6 +120,7 @@ export function Sidebar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => setHash(item.href.includes('#') ? `#${item.href.split('#')[1]}` : '')}
                   className={cn(
                     'flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] relative select-none transition-colors',
                     active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
@@ -121,6 +139,15 @@ export function Sidebar() {
                 </Link>
               );
             })}
+            <button
+              type='button'
+              onClick={() => setIsOpen(true)}
+              aria-label='Mở menu thêm'
+              className='flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] text-muted-foreground hover:text-foreground cursor-pointer'
+            >
+              <Menu className='h-5 w-5' />
+              <span className='text-xs font-medium leading-none'>Thêm</span>
+            </button>
           </div>
         </nav>
       )}
@@ -178,8 +205,12 @@ export function Sidebar() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => {
+                      setIsOpen(false);
+                      setHash(item.href.includes('#') ? `#${item.href.split('#')[1]}` : '');
+                    }}
                     className={cn(
-                      'flex items-center gap-2.5 px-2.5 min-h-[40px] rounded-md text-sm font-medium transition-colors duration-150',
+                      'flex items-center gap-2.5 px-2.5 min-h-[44px] rounded-md text-sm font-medium transition-colors duration-150',
                       active
                         ? 'bg-primary/12 text-primary'
                         : 'text-secondary-foreground hover:bg-surface-elevated hover:text-foreground'

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { VocabKeyword, RewriteAnswerResult } from '@/lib/local-store';
+import { VocabKeyword, RewriteAnswerResult, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
+import { markAssignmentDraft } from '@/lib/draft-store';
 import { CheckCircle2, XCircle, Send, PenTool, Clock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,9 @@ import { Progress } from '@/components/ui/progress';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 
 interface Props {
+  assignmentId?: string;
+  studentName?: string;
+  isPracticeOnly?: boolean;
   passage: string;
   keywords: VocabKeyword[];
   onSubmit: (studentText: string) => void;
@@ -22,6 +26,9 @@ interface Props {
 }
 
 export function RewriteVocabExercise({
+  assignmentId,
+  studentName,
+  isPracticeOnly = false,
   passage,
   keywords,
   onSubmit,
@@ -34,6 +41,16 @@ export function RewriteVocabExercise({
   const [text, setText] = useState('');
   const [usedKeywords, setUsedKeywords] = useState<Set<string>>(new Set());
   const isSubmitted = !!result || hideStudentAnswer;
+  const draftMarkedRef = useRef(false);
+  const markDraftIfNeeded = () => {
+    if (draftMarkedRef.current || isPracticeOnly || isSubmitted || !assignmentId) return;
+    const user = getCurrentUser();
+    const resolved = studentName || (user?.role === 'student' ? user.displayName || user.username : safeLocalStorageGet('et_current_student'));
+    if (resolved) {
+      draftMarkedRef.current = true;
+      markAssignmentDraft(assignmentId, resolved);
+    }
+  };
 
   useEffect(() => {
     if (isSubmitted) return;
@@ -162,7 +179,11 @@ export function RewriteVocabExercise({
               <Textarea
                 id="rewrite-vocab-input"
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val.trim()) markDraftIfNeeded();
+                  setText(val);
+                }}
                 placeholder="Bắt đầu viết câu hoặc đoạn văn của bạn tại đây..."
                 rows={7}
                 className="resize-y text-base leading-relaxed"

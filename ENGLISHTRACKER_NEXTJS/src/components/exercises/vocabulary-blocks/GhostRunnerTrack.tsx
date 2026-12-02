@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { Card } from '@/components/ui/card';
 import { getStudentAvatar } from '@/lib/local-store';
@@ -19,9 +19,10 @@ function ghostCorrectWords(ghost: VocabularyRaceOpponent, totalQuestions: number
 }
 
 export function ghostLabel(ghost: VocabularyRaceOpponent, totalQuestions: number) {
-  return ghost.kind === 'simulated'
-    ? 'Mốc mô phỏng'
-    : `Lượt đã chơi · ${ghostCorrectWords(ghost, totalQuestions)}/${totalQuestions}${ghost.estimated ? ' · Nhịp ước tính' : ''}`;
+  if (ghost.isCoach || ghost.kind === 'simulated') {
+    return 'Ghost Chuẩn HLV · Mốc mô phỏng';
+  }
+  return `Lượt đã chơi · ${ghostCorrectWords(ghost, totalQuestions)}/${totalQuestions}${ghost.estimated ? ' · Nhịp ước tính' : ''}`;
 }
 
 export function GhostRunnerTrack({

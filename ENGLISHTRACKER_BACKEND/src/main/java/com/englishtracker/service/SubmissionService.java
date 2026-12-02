@@ -85,6 +85,10 @@ public class SubmissionService {
         vocabularyService.lockCatalog();
         AssignmentEntity assignment = assignmentRepository.findById(req.assignmentId().trim())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
+        if (!isAdmin && (assignment.isHidden() || AssignmentService.isFutureCreated(assignment))) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "ASSIGNMENT_NOT_AVAILABLE",
+                    "Bài tập hiện không khả dụng hoặc chưa đến ngày mở.");
+        }
 
         StudentEntity student;
         if (!isAdmin) {
@@ -112,10 +116,10 @@ public class SubmissionService {
             if (session.getCompletedAt() != null) {
                 var existing = submissionRepository.findByAssignmentIdAndStudentId(assignment.getId(), student.getId())
                         .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "CONFLICT", "The original submission was removed."));
-                return new SubmissionDto(existing.getId(), assignment.getId(), assignment.getTitle(), assignment.getType(),
-                        student.getId(), student.getName(), session.getScore(), vocabularyAnswers(session),
-                        null, null, null, null, vocabularyDetails(session), null, session.getDurationMs(),
-                        false, session.getCompletedAt());
+                boolean keptBest = !existing.isTeacherSynced() && existing.getDurationMs() > 0
+                        && (existing.getScore() > session.getScore()
+                        || (existing.getScore() == session.getScore() && existing.getDurationMs() < session.getDurationMs()));
+                return toDto(existing, keptBest ? "KEPT_BEST" : "IMPROVED", session.getScore(), session.getDurationMs());
             }
         }
 
@@ -142,41 +146,118 @@ public class SubmissionService {
             }
         }
 
+        SubmissionEntity candidate = new SubmissionEntity();
+        candidate.setDurationMs(req.durationMs() != null ? Math.max(0, req.durationMs()) : 0);
+        if (session == null) {
+            if (vocabulary && req.details() != null) {
+                Map<String, Object> details = new LinkedHashMap<>(req.details());
+                details.remove("ghostSessionId");
+                details.remove("vocabularyMode");
+                candidate.setDetails(details);
+            } else if (req.details() != null) {
+                candidate.setDetails(req.details());
+            }
+            scoreAndPopulate(candidate, assignment, req, null);
+        } else {
+            VocabularySessionService.complete(session, req.sessionAnswers(), req.sessionMilestonesMs(), now);
+            candidate.setScore(session.getScore());
+            candidate.setDurationMs(session.getDurationMs());
+            candidate.setDetails(vocabularyDetails(session));
+            candidate.setVocabAnswers(vocabularyAnswers(session));
+        }
+
+        int newScore = candidate.getScore();
+        int newDurationMs = candidate.getDurationMs();
+        boolean hadRealPrev = existingOpt.isPresent()
+                && !existingOpt.get().isTeacherSynced()
+                && existingOpt.get().getDurationMs() > 0;
+        if (!isAdmin && hadRealPrev) {
+            SubmissionEntity existing = existingOpt.get();
+            boolean isBetter = newScore > existing.getScore()
+                    || (newScore == existing.getScore() && newDurationMs > 0 && newDurationMs < existing.getDurationMs());
+            if (!isBetter) {
+                cacheIdempotency(session, idempotencyKey, student.getId(), existing.getId());
+                return toDto(existing, "KEPT_BEST", newScore, newDurationMs);
+            }
+        }
+
         SubmissionEntity sub = existingOpt.orElseGet(SubmissionEntity::new);
         sub.setAssignment(assignment);
         sub.setStudent(student);
-        sub.setDurationMs(req.durationMs() != null ? Math.max(0, req.durationMs()) : 0);
         sub.setTeacherSynced(false);
         sub.setSubmittedAt(now);
-        if (session == null) {
-            if (vocabulary && (req.details() != null || sub.getDetails() != null)) {
-                Map<String, Object> details = new LinkedHashMap<>(req.details() == null ? Map.of() : req.details());
-                details.remove("ghostSessionId");
-                details.remove("vocabularyMode");
-                sub.setDetails(details);
-            } else if (req.details() != null) {
-                sub.setDetails(req.details());
-            }
-            scoreAndPopulate(sub, assignment, req, existingOpt.orElse(null));
-        } else {
-            VocabularySessionService.complete(session, req.sessionAnswers(), req.sessionMilestonesMs(), now);
-            sub.setScore(session.getScore());
-            sub.setDurationMs(session.getDurationMs());
-            sub.setDetails(vocabularyDetails(session));
-            sub.setVocabAnswers(vocabularyAnswers(session));
-        }
+        copyCandidateToTarget(candidate, sub);
         sub = submissionRepository.save(sub);
 
         if (vocabulary) {
             vocabularyService.recalculateForStudent(student.getId());
         }
+        cacheIdempotency(session, idempotencyKey, student.getId(), sub.getId());
+        String outcome = hadRealPrev ? "IMPROVED" : "CREATED";
+        return toDto(sub, outcome, newScore, newDurationMs);
+    }
 
+    private void cacheIdempotency(VocabularyReviewSession session, String idempotencyKey, UUID studentId, UUID subId) {
         if (session == null && idempotencyKey != null && !idempotencyKey.isBlank()) {
-            String scopedKey = student.getId() + ":" + idempotencyKey.trim();
-            idempotencyCache.put(scopedKey, new IdempotencyEntry(sub.getId(), System.currentTimeMillis()));
+            String scopedKey = studentId + ":" + idempotencyKey.trim();
+            idempotencyCache.put(scopedKey, new IdempotencyEntry(subId, System.currentTimeMillis()));
         }
+    }
 
-        return toDto(sub);
+    private void copyCandidateToTarget(SubmissionEntity src, SubmissionEntity dst) {
+        dst.setScore(src.getScore());
+        dst.setDurationMs(src.getDurationMs());
+        dst.setVocabAnswers(src.getVocabAnswers());
+        dst.setQuizAnswers(src.getQuizAnswers());
+        dst.setRewriteAnswers(src.getRewriteAnswers());
+        dst.setDictationResults(src.getDictationResults());
+        dst.setShadowingResults(src.getShadowingResults());
+        dst.setDetails(src.getDetails());
+        dst.setFeedback(src.getFeedback());
+    }
+
+    public AssignmentLeaderboardResponse getAssignmentLeaderboard(
+            String assignmentId, boolean isAdmin, UUID currentStudentId) {
+        AssignmentEntity assignment = assignmentRepository.findById(assignmentId.trim())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
+        if (!isAdmin && (assignment.isHidden() || AssignmentService.isFutureCreated(assignment))) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND",
+                    "Bài tập không tồn tại, đang ẩn hoặc chưa đến ngày mở.");
+        }
+        List<SubmissionEntity> allSubs = submissionRepository.findByAssignmentIdWithRefsOrderByRank(assignment.getId());
+        List<SubmissionEntity> realSubs = new ArrayList<>();
+        List<SubmissionEntity> syncedSubs = new ArrayList<>();
+        for (SubmissionEntity s : allSubs) {
+            if (!s.isTeacherSynced() && s.getDurationMs() > 0) {
+                realSubs.add(s);
+            } else {
+                syncedSubs.add(s);
+            }
+        }
+        realSubs.sort(Comparator
+                .comparingInt(SubmissionEntity::getScore).reversed()
+                .thenComparingInt(SubmissionEntity::getDurationMs)
+                .thenComparing(SubmissionEntity::getSubmittedAt));
+
+        List<AssignmentLeaderboardEntryDto> entries = new ArrayList<>(realSubs.size());
+        for (int i = 0; i < realSubs.size(); i++) {
+            entries.add(toLeaderboardEntry(realSubs.get(i), i + 1, currentStudentId));
+        }
+        List<AssignmentLeaderboardEntryDto> syncedEntries = syncedSubs.stream()
+                .map(s -> toLeaderboardEntry(s, 0, currentStudentId))
+                .toList();
+        return new AssignmentLeaderboardResponse(
+                assignment.getId(), assignment.getTitle(),
+                entries.size() + syncedEntries.size(), entries, syncedEntries);
+    }
+
+    private AssignmentLeaderboardEntryDto toLeaderboardEntry(
+            SubmissionEntity s, int rank, UUID currentStudentId) {
+        StudentEntity st = s.getStudent();
+        boolean isSelf = currentStudentId != null && currentStudentId.equals(st.getId());
+        return new AssignmentLeaderboardEntryDto(
+                rank, st.getId(), st.getName(), st.getAvatar(), st.getColor(),
+                s.getScore(), s.getDurationMs(), s.isTeacherSynced(), s.getSubmittedAt(), isSelf);
     }
 
     private static Map<String, Object> vocabularyDetails(VocabularyReviewSession session) {
@@ -536,6 +617,15 @@ public class SubmissionService {
     }
 
     public SubmissionDto toDto(SubmissionEntity e) {
+        return toDto(e, null, null, null);
+    }
+
+    private SubmissionDto toDto(
+            SubmissionEntity e,
+            String attemptOutcome,
+            Integer lastAttemptScore,
+            Integer lastAttemptDurationMs
+    ) {
         return new SubmissionDto(
                 e.getId(),
                 e.getAssignment().getId(),
@@ -553,7 +643,10 @@ public class SubmissionService {
                 e.getFeedback(),
                 e.getDurationMs(),
                 e.isTeacherSynced(),
-                e.getSubmittedAt()
+                e.getSubmittedAt(),
+                attemptOutcome,
+                lastAttemptScore,
+                lastAttemptDurationMs
         );
     }
 }

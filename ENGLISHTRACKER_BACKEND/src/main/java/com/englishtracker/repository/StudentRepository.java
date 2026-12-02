@@ -24,6 +24,9 @@ public interface StudentRepository extends JpaRepository<StudentEntity, UUID> {
     @Query("SELECT s FROM StudentEntity s JOIN FETCH s.user WHERE LOWER(TRIM(s.name)) = LOWER(TRIM(:name))")
     Optional<StudentEntity> findByNameIgnoreCase(@Param("name") String name);
 
+    @Query("SELECT s FROM StudentEntity s JOIN FETCH s.user WHERE s.user.active = true ORDER BY s.createdAt ASC")
+    List<StudentEntity> findAllActiveOrderByCreatedAtAsc();
+
     @Query("SELECT COUNT(s) > 0 FROM StudentEntity s WHERE LOWER(TRIM(s.name)) = LOWER(TRIM(:name))")
     boolean existsByNameIgnoreCase(@Param("name") String name);
 }

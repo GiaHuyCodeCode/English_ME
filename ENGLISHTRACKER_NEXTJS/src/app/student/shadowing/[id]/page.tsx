@@ -7,18 +7,24 @@ import {
   getAssignment,
   submitSentenceShadowing,
   getStudentSubmission,
+  fetchAssignmentLeaderboard,
+  AssignmentLeaderboardResponse,
   DictationSentence,
   ShadowingResult,
+  Submission,
   safeLocalStorageGet,
   safeLocalStorageSet,
-  parseBoolean,
   Assignment,
   getCurrentUser,
   hydrateFromBackend,
   seedIfEmpty,
 } from '@/lib/local-store';
+import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
+import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { getScoreVerdict } from '@/lib/copy';
 import { SentenceShadowingBlock, SentenceShadowingResult } from '@/components/exercises/vocabulary-blocks/SentenceShadowingBlock';
+import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
+import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -31,12 +37,18 @@ function ResultScreen({
   results,
   sentences,
   bestScore,
+  leaderboard,
+  currentStudentName,
+  onOpenLeaderboard,
   onRetry,
   onBack,
 }: {
   results: SentenceShadowingResult[];
   sentences: DictationSentence[];
   bestScore?: number;
+  leaderboard?: AssignmentLeaderboardResponse | null;
+  currentStudentName?: string;
+  onOpenLeaderboard?: () => void;
   onRetry: () => void;
   onBack: () => void;
 }) {
@@ -99,16 +111,23 @@ function ResultScreen({
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="secondary" onClick={onRetry}>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {onOpenLeaderboard && (
+          <Button variant="secondary" onClick={onOpenLeaderboard} className="min-h-[44px]">
+            Xem bảng xếp hạng
+          </Button>
+        )}
+        <Button variant="secondary" onClick={onRetry} className="min-h-[44px]">
           <RotateCcw className="w-4 h-4" />
           Luyện lại
         </Button>
-        <Button variant="outline" onClick={onBack}>
+        <Button variant="outline" onClick={onBack} className="min-h-[44px]">
           <ArrowLeft className="w-4 h-4" />
           Về Bản đồ 2D
         </Button>
       </div>
+
+      <RaceTrackLeaderboard leaderboard={leaderboard} currentStudentName={currentStudentName} />
     </div>
   );
 }
@@ -124,6 +143,9 @@ export default function ShadowingExercisePage() {
   const [showDone, setShowDone] = useState(false);
   const [finalResults, setFinalResults] = useState<SentenceShadowingResult[]>([]);
   const [savedBestScore, setSavedBestScore] = useState<number | undefined>(undefined);
+  const [savedSubmission, setSavedSubmission] = useState<Submission | null>(null);
+  const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
+  const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
@@ -143,14 +165,14 @@ export default function ShadowingExercisePage() {
     setStudentName(name);
 
     const load = async () => {
-      let a = getAssignment(dictationId);
+      let a = getAssignment(dictationId, true);
       if (!a) {
         await hydrateFromBackend(true);
         if (!active) return;
-        a = getAssignment(dictationId);
+        a = getAssignment(dictationId, true);
       }
 
-      if (!a || (a.type !== 'dictation' && a.type !== 'shadowing') || parseBoolean(a.isHidden)) {
+      if (!a || (a.type !== 'dictation' && a.type !== 'shadowing') || !isAssignmentVisibleToStudent(a)) {
         setNotFound(true);
         return;
       }
@@ -182,6 +204,8 @@ export default function ShadowingExercisePage() {
         const prevSub = getStudentSubmission(dictationId, name);
         if (prevSub) {
           setSavedBestScore(prevSub.score);
+          setSavedSubmission(prevSub);
+          void fetchAssignmentLeaderboard(dictationId).then((res) => { if (active) setLeaderboard(res); }).catch(() => {});
           const rawResults = prevSub.shadowingResults;
           const resultsArray = (
             Array.isArray(rawResults)
@@ -227,6 +251,11 @@ export default function ShadowingExercisePage() {
             durationMs: Date.now() - startTimeRef.current,
           });
           setSavedBestScore(saved.score);
+          setSavedSubmission(saved);
+          const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';
+          if (!isPractice) clearAssignmentDraft(dictationId, studentName);
+          setShowLeaderboardModal(true);
+          void fetchAssignmentLeaderboard(dictationId).then(setLeaderboard).catch(() => {});
         } catch (err: any) {
           setSubmitError(err?.message || 'Không thể lưu kết quả luyện nói.');
         }
@@ -241,6 +270,7 @@ export default function ShadowingExercisePage() {
     setShowDone(false);
     setFinalResults([]);
     setSubmitError(null);
+    setShowLeaderboardModal(false);
     setAttemptKey((k) => k + 1);
     startTimeRef.current = Date.now();
   }, []);
@@ -290,6 +320,9 @@ export default function ShadowingExercisePage() {
             results={finalResults}
             sentences={sentences}
             bestScore={savedBestScore}
+            leaderboard={leaderboard}
+            currentStudentName={studentName}
+            onOpenLeaderboard={() => setShowLeaderboardModal(true)}
             onRetry={handleRetry}
             onBack={() => router.push('/student')}
           />
@@ -298,6 +331,12 @@ export default function ShadowingExercisePage() {
             key={`shadow-${dictationId}-${attemptKey}`}
             sentences={sentences}
             onComplete={handleComplete}
+            onDraftInteraction={() => {
+              const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';
+              if (!isPractice && studentName && !showDone) {
+                markAssignmentDraft(dictationId, studentName);
+              }
+            }}
           />
         ) : (
           <EmptyState
@@ -307,6 +346,15 @@ export default function ShadowingExercisePage() {
           />
         )}
       </div>
+
+      <PostSubmitLeaderboardPanel
+        open={showDone && showLeaderboardModal}
+        onClose={() => setShowLeaderboardModal(false)}
+        assignmentId={dictationId}
+        assignmentTitle={assignment.title}
+        submission={savedSubmission}
+        refreshKey={savedSubmission?.submittedAt}
+      />
     </GameStageShell>
   );
 }

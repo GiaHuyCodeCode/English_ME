@@ -69,6 +69,7 @@ export interface Assignment {
   pdfUrl?: string;
   pdfMode?: 'study_only' | 'read_quiz';
   linkedAssignmentId?: string;
+  dueDate?: string | null;
 }
 
 export interface VocabAnswerResult {
@@ -115,6 +116,9 @@ export interface Submission {
   isTeacherSynced?: boolean;
   submittedAt: string;
   details?: string | Record<string, any>;
+  attemptOutcome?: 'CREATED' | 'IMPROVED' | 'KEPT_BEST';
+  lastAttemptScore?: number;
+  lastAttemptDurationMs?: number;
 }
 
 export interface DailyTracking {
@@ -256,4 +260,112 @@ export interface GhostPaceConfig {
   minSecPerWord: number;
   maxSecPerWord: number;
   seedModifier: number;
+}
+
+export interface AssignmentLeaderboardEntry {
+  rank: number;
+  studentId: string;
+  studentName: string;
+  avatar: string;
+  color: string;
+  score: number;
+  durationMs: number;
+  isTeacherSynced: boolean;
+  submittedAt: string;
+  isSelf: boolean;
+}
+
+export interface AssignmentLeaderboardResponse {
+  assignmentId: string;
+  assignmentTitle: string;
+  totalParticipants: number;
+  entries: AssignmentLeaderboardEntry[];
+  syncedEntries: AssignmentLeaderboardEntry[];
+}
+
+export interface CompletedStudentInfo {
+  studentId: string;
+  name: string;
+  avatar: string;
+  color: string;
+}
+
+export interface AssignmentClassProgress {
+  assignmentId: string;
+  completedCount: number;
+  totalStudents: number;
+  completedStudents: CompletedStudentInfo[];
+}
+
+export interface ClassAssignmentProgressResponse {
+  totalStudents: number;
+  progressByAssignment: Record<string, AssignmentClassProgress>;
+}
+
+export interface ClassRadarAxes {
+  weeklyScore: number;
+  avgScore: number;
+  completionRate: number;
+  speedScore: number;
+  consistency: number;
+}
+
+export interface ClassOverview {
+  activeThisWeekCount: number;
+  totalStudents: number;
+  classAvgScore: number;
+  completionRate: number;
+  totalSubmissions: number;
+}
+
+export interface ClassLeaderboardPlayer {
+  studentId: string;
+  studentName: string;
+  avatar: string;
+  color: string;
+  rank: number;
+  weeklyScore: number;
+  avgScore: number;
+  completedAssignments: number;
+  submissionCount: number;
+  avgDurationMs: number;
+  compositeScore: number;
+  totalScore: number;
+  initialScore: number;
+  latestScore: number;
+  improvement: number;
+  isKing: boolean;
+  isCurrentPlayer: boolean;
+  axes: ClassRadarAxes;
+}
+
+export interface ClassDailyBar {
+  date: string;
+  label: string;
+  submissionCount: number;
+  avgScore: number;
+  totalScore: number;
+}
+
+export interface ClassRankChallenge {
+  targetStudentId: string;
+  targetStudentName: string;
+  targetAvatar: string;
+  pointsNeeded: number;
+  metric: string;
+  title: string;
+}
+
+export interface ClassLeaderboardResponse {
+  range: 'week' | 'month' | 'all' | string;
+  rangeStart: string;
+  rangeEnd: string;
+  overview: ClassOverview;
+  podium: ClassLeaderboardPlayer[];
+  players: ClassLeaderboardPlayer[];
+  classAverageAxes: ClassRadarAxes;
+  king: ClassLeaderboardPlayer | null;
+  currentPlayer: ClassLeaderboardPlayer | null;
+  weeklyDailyBars: ClassDailyBar[];
+  challenge: ClassRankChallenge | null;
 }

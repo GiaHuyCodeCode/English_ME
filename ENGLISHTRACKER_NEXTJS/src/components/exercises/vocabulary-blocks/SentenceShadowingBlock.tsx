@@ -117,6 +117,7 @@ interface Props {
   sentences: DictationSentence[];
   onComplete: (results: SentenceShadowingResult[]) => void;
   onSkip?: () => void;
+  onDraftInteraction?: () => void;
 }
 
 interface SentenceResult {
@@ -126,7 +127,7 @@ interface SentenceResult {
   userAudioUrl?: string;
 }
 
-export function SentenceShadowingBlock({ sentences, onComplete, onSkip }: Props) {
+export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftInteraction }: Props) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [phase, setPhase] = useState<'ready' | 'recording' | 'result'>('ready');
   const [results, setResults] = useState<Record<string, SentenceResult>>({});
@@ -264,6 +265,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip }: Props)
     setPhase('recording');
     setIsRecording(true);
     recordingActiveRef.current = true;
+    onDraftInteraction?.();
 
     startSR((transcript) => {
       if (autoStopTimerRef.current) {

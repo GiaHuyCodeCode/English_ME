@@ -17,7 +17,10 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import VocabularyScene, { type VocabularyScenePhase } from './VocabularyScene';
+import VocabularyScene, {
+  type VocabularySceneGhostOpponent,
+  type VocabularyScenePhase,
+} from './VocabularyScene';
 import { spellingDiff } from './spelling-diff';
 import { bossStageSizes, currentBossIndex, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
@@ -72,6 +75,17 @@ interface DictationBlockProps {
   speakMode?: 'before' | 'after';
   onTriggerStageClear?: (durationMs?: number) => void;
   isBattlePaused?: boolean;
+  opponentMode?: 'boss' | 'ghost';
+  ghostOpponent?: VocabularySceneGhostOpponent;
+  isSubmitting?: boolean;
+  autoSubmitBanner?: ReactNode;
+  onFinishedStateChange?: (payload: {
+    isFinished: boolean;
+    score?: number;
+    answers?: Record<string, string>;
+    attempts?: Record<string, number>;
+    attemptHistory?: Record<string, string[]>;
+  }) => void;
 }
 
 export function DictationBlock({
@@ -93,6 +107,11 @@ export function DictationBlock({
   hideStudentAnswer = false,
   onTriggerStageClear,
   isBattlePaused = false,
+  opponentMode = 'boss',
+  ghostOpponent,
+  isSubmitting = false,
+  autoSubmitBanner,
+  onFinishedStateChange,
 }: DictationBlockProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const answerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
@@ -125,11 +144,24 @@ export function DictationBlock({
   const checking = useRef(false);
   const stageClearLock = useRef(false);
   const heroAttackSeqRef = useRef(0);
+  const recentHeroSkillsRef = useRef<HeroSkillId[]>([]);
   const bossAttackSeqRef = useRef(0);
   const advance = useRef<() => void>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const hasSubmittedRef = useRef<boolean>(false);
+  const wasSubmittingRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (isSubmitting) {
+      wasSubmittingRef.current = true;
+    } else if (wasSubmittingRef.current) {
+      wasSubmittingRef.current = false;
+      if (!isSubmitted) {
+        hasSubmittedRef.current = false;
+      }
+    }
+  }, [isSubmitting, isSubmitted]);
 
   const updateKeyboardOpen = useCallback(() => {
     const viewport = window.visualViewport;
@@ -310,6 +342,7 @@ export function DictationBlock({
     }
     stageClearLock.current = false;
     heroAttackSeqRef.current = 0;
+    recentHeroSkillsRef.current = [];
     bossAttackSeqRef.current = 0;
     setInlineDiff(null);
     setSceneEvent(undefined);
@@ -320,6 +353,7 @@ export function DictationBlock({
     setRevengeBossId(rollRevengeBoss());
     setRoundBattleCompleted(new Set());
     setIsFinished(false);
+    onFinishedStateChange?.({ isFinished: false });
     setShowEndScreen(false);
     setCalculatedScore(0);
     setWrongTimerActive(false);
@@ -761,7 +795,9 @@ export function DictationBlock({
         isStageClear: stageClearedNow,
         isOverclock: overclock,
         isFinalBoss,
+        recent: recentHeroSkillsRef.current,
       });
+      recentHeroSkillsRef.current = [...recentHeroSkillsRef.current, heroSkill].slice(-2);
       const heroSkillSpec = buildHeroSkillSpec({
         form: newForm,
         skillId: heroSkill,
@@ -787,7 +823,7 @@ export function DictationBlock({
         isStageClear: stageClearedNow,
       });
       audioManager.playHeroSkill(heroSkill);
-      if (stageClearedNow) {
+      if (stageClearedNow && opponentMode !== 'ghost') {
         audioManager.playStageClear();
         onTriggerStageClear?.(STAGE_CLEAR_PAUSE_MS);
       }
@@ -799,7 +835,7 @@ export function DictationBlock({
         setCalculatedScore(finalScore);
         setKeyboardOpen(false);
         stageClearLock.current = true;
-        if (!stageClearedNow) {
+        if (!stageClearedNow && opponentMode !== 'ghost') {
           onTriggerStageClear?.(STAGE_CLEAR_PAUSE_MS);
         }
         if (stageClearFinishTimer.current) clearTimeout(stageClearFinishTimer.current);
@@ -882,8 +918,22 @@ export function DictationBlock({
       const nextScore = Math.max(0, Math.round((N / totalAttempts) * 100));
       setCalculatedScore(nextScore);
       setIsFinished(true);
+      const finalAnswers: Record<string, string> = {};
+      vocabCards.forEach((c) => {
+        finalAnswers[answerKey(c)] = c.word;
+      });
+      const history = Object.fromEntries(
+        Object.entries(attemptHistory.current).map(([key, values]) => [key, [...values]])
+      );
+      onFinishedStateChange?.({
+        isFinished: true,
+        score: nextScore,
+        answers: finalAnswers,
+        attempts,
+        attemptHistory: history,
+      });
     }
-  }, [isSubmitted, showEndScreen, wrongCountInRound, isFinished, vocabCards, attempts, answerKey]);
+  }, [isSubmitted, showEndScreen, wrongCountInRound, isFinished, vocabCards, attempts, answerKey, onFinishedStateChange]);
 
   // Review mode (submitted)
   if (isSubmitted) {
@@ -1015,6 +1065,8 @@ export function DictationBlock({
         warriorId={matchWarriors[transformState.form]}
         bossOrder={activeBossOrder}
         stageCount={battleStageCount}
+        opponentMode={opponentMode}
+        ghostOpponent={ghostOpponent}
         track={renderGhostTrack?.(totalWords, totalWords)}
       >
       <Card padding="lg" className="border-success/40 bg-success/5 text-center max-w-xl mx-auto space-y-5">
@@ -1048,7 +1100,8 @@ export function DictationBlock({
           </div>
         )}
         {renderGhostResults}
-        {!ordered && <Button variant="success" size="lg" onClick={() => handleFinishAndProceed()} className="w-full h-auto py-3 flex-col gap-0.5">
+        {!ordered && autoSubmitBanner}
+        {!ordered && <Button variant="success" size="lg" disabled={isSubmitting} onClick={() => handleFinishAndProceed()} className="w-full h-auto py-3 flex-col gap-0.5">
           <span className="flex items-center gap-2 font-semibold">
             Hoàn thành &amp; Lưu điểm <CheckCircle2 className="w-4 h-4" />
           </span>
@@ -1167,6 +1220,8 @@ export function DictationBlock({
         stageCount={battleStageCount}
         isStageClear={sceneEvent?.wordEvent === wordEvent ? Boolean(sceneEvent.isStageClear) : false}
         paused={isBattlePaused}
+        opponentMode={opponentMode}
+        ghostOpponent={ghostOpponent}
         onChargeComplete={() => {
           const sizes = bossStageSizes(battleCards.length, battleStageCount);
           const bossIdx = currentBossIndex(roundBattleCompleted.size, sizes);

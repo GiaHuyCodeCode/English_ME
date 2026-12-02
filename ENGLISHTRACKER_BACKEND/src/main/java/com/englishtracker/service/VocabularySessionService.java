@@ -109,9 +109,8 @@ public class VocabularySessionService {
         for (VocabProgressEntity item : progress.findByStudentIdWithRefs(studentId)) {
             if (item.getNextReviewDate().isAfter(now)) future.add(item.getWord().getId());
         }
-        return cards.findAllByOrderByCreatedAtAsc().stream()
-                .filter(card -> !future.contains(card.getId()))
-                .map(vocabulary::toCardDto)
+        return vocabulary.listVisibleCardsForStudent().stream()
+                .filter(card -> !future.contains(card.id()))
                 .toList();
     }
 
@@ -164,8 +163,15 @@ public class VocabularySessionService {
             jdbc.update("DELETE FROM vocabulary_race_publication WHERE id = 1");
             return;
         }
-        var deck = deck(visibleAssignment(assignmentId), true);
-        if (!"vocabulary".equals(deck.assignment().getType()) || deck.cards().size() < 8) {
+        var assignment = visibleAssignment(assignmentId);
+        if (!"vocabulary".equals(assignment.getType())) {
+            throw invalid("Publish a visible vocabulary assignment with at least 8 distinct words.");
+        }
+        vocabulary.replaceAssignmentSources(assignment.getId(), List.of(), assignment.getVocabCards(),
+                assignment.getCreatedAt(), new HashMap<>(), new HashMap<>());
+        cards.flush();
+        var deck = deck(assignment, true);
+        if (deck.cards().size() < 8) {
             throw invalid("Publish a visible vocabulary assignment with at least 8 distinct words.");
         }
         jdbc.update("""
@@ -175,17 +181,38 @@ public class VocabularySessionService {
                 """, assignmentId, deck.fingerprint());
     }
 
+    void syncPublishedAssignment(AssignmentEntity assignment) {
+        if (assignment == null) return;
+        List<String> publishedIds = jdbc.queryForList(
+                "SELECT assignment_id FROM vocabulary_race_publication WHERE id = 1", String.class);
+        if (publishedIds.isEmpty() || !assignment.getId().equals(publishedIds.get(0))) {
+            return;
+        }
+        if ("vocabulary".equals(assignment.getType())
+                && !assignment.isHidden()
+                && !AssignmentService.isFutureCreated(assignment)) {
+            Deck deck = deck(assignment, true);
+            if (deck.cards().size() >= 8) {
+                jdbc.update("UPDATE vocabulary_race_publication SET content_version = ? WHERE id = 1",
+                        deck.fingerprint());
+                return;
+            }
+        }
+        jdbc.update("DELETE FROM vocabulary_race_publication WHERE id = 1");
+    }
+
     private Optional<Deck> publishedDeck() {
         return jdbc.query("SELECT assignment_id, content_version FROM vocabulary_race_publication WHERE id = 1",
                         (row, index) -> new Publication(row.getString(1), row.getString(2))).stream().findFirst()
                 .flatMap(published -> assignments.findById(published.assignmentId())
-                        .filter(a -> !a.isHidden() && "vocabulary".equals(a.getType()))
+                        .filter(a -> !a.isHidden() && !AssignmentService.isFutureCreated(a) && "vocabulary".equals(a.getType()))
                         .map(a -> deck(a, true))
                         .filter(deck -> deck.fingerprint().equals(published.fingerprint())));
     }
 
     private AssignmentEntity visibleAssignment(String id) {
-        return assignments.findById(id).filter(a -> !a.isHidden() && isVocabulary(a))
+        return assignments.findById(id)
+                .filter(a -> !a.isHidden() && !AssignmentService.isFutureCreated(a) && isVocabulary(a))
                 .orElseThrow(VocabularySessionService::notFound);
     }
 
@@ -287,6 +314,24 @@ public class VocabularySessionService {
         for (var ghost : projected) {
             if (result.size() == 3) break;
             result.add(ghost);
+        }
+        if (result.isEmpty()) {
+            var pace = ghostPace.findById((short) 1).orElseGet(GhostPaceConfigEntity::new);
+            int avgSec = Math.max(1, (pace.getMinSecPerWord() + pace.getMaxSecPerWord()) / 2);
+            int coachDurationMs = Math.max(size, size * avgSec * 1000);
+            UUID coachId = UUID.nameUUIDFromBytes("coach-ghost".getBytes(StandardCharsets.UTF_8));
+            result.add(new VocabularyOpponent(
+                    coachId,
+                    "Ghost Chuẩn HLV",
+                    "HLV",
+                    null,
+                    null,
+                    coachDurationMs,
+                    "simulated",
+                    milestones(coachDurationMs, size, 0),
+                    true,
+                    true
+            ));
         }
         return List.copyOf(result);
     }

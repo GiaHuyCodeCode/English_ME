@@ -13,8 +13,9 @@ import {
   Mic,
   RefreshCw,
 } from 'lucide-react';
-import { getAssignments, Assignment, parseBoolean } from '@/lib/local-store';
-import { formatDDMMYYYY, parseCustomDate, toLocalDateString, getAssignmentTypeLabel, getAssignmentBadgeStyle, cn } from '@/lib/utils';
+import { getAssignments, Assignment } from '@/lib/local-store';
+import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { formatDDMMYYYY, parseCustomDate, getAssignmentTypeLabel, getAssignmentBadgeStyle, cn } from '@/lib/utils';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -26,15 +27,7 @@ export default function LessonsPage() {
   const [lessons, setLessons] = useState<Assignment[]>([]);
 
   useEffect(() => {
-    const now = new Date();
-    const todayLocalStr = toLocalDateString(now);
-    const all = getAssignments().filter((a) => {
-      if (parseBoolean(a.isHidden)) return false;
-      if (!a.createdAt) return true;
-      const createdDateStr = toLocalDateString(a.createdAt);
-      if (createdDateStr <= todayLocalStr) return true;
-      return parseCustomDate(a.createdAt) <= now;
-    });
+    const all = getAssignments().filter((a) => isAssignmentVisibleToStudent(a));
     setLessons(
       all.sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime())
     );

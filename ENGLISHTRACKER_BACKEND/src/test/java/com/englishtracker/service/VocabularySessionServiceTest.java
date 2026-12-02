@@ -1,12 +1,15 @@
 package com.englishtracker.service;
 
 import com.englishtracker.common.ApiException;
+import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.TrackingAndVocabDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
+import com.englishtracker.entity.GhostPaceConfigEntity;
 import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.entity.SubmissionEntity;
 import com.englishtracker.entity.UserEntity;
 import com.englishtracker.entity.VocabCardEntity;
+import com.englishtracker.entity.VocabProgressEntity;
 import com.englishtracker.entity.VocabularyReviewSession;
 import com.englishtracker.repository.*;
 import org.junit.jupiter.api.Test;
@@ -182,6 +185,113 @@ class VocabularySessionServiceTest {
         VocabularySessionService.complete(invalid, answers, List.of(20_000, 121_000), submittedAt);
         assertEquals(120_000, invalid.getDurationMs());
         assertNull(invalid.getMilestonesMs());
+    }
+
+    @Test
+    void syncPublishedAssignmentUpdatesVersionWhenEightOrMoreAndDeletesBelowEight() {
+        var cards = mock(VocabCardRepository.class);
+        var jdbc = mock(JdbcTemplate.class);
+        var service = new VocabularySessionService(mock(VocabularyService.class),
+                mock(VocabularyReviewSessionRepository.class), cards, mock(VocabProgressRepository.class),
+                mock(AssignmentRepository.class), mock(SubmissionRepository.class),
+                mock(StudentRepository.class), mock(GhostPaceConfigRepository.class), jdbc);
+
+        var assignment = new AssignmentEntity();
+        assignment.setId("pub-deck");
+        assignment.setType("vocabulary");
+        assignment.setCreatedAt(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        var words8 = IntStream.range(1, 9).mapToObj(i -> Map.<String, Object>of("word", "w" + i, "meaning", "m" + i)).toList();
+        assignment.setVocabCards(words8);
+        for (int i = 1; i <= 8; i++) {
+            var entity = new VocabCardEntity();
+            entity.setId(UUID.randomUUID());
+            entity.setWord("w" + i);
+            when(cards.findByWordIgnoreCase("w" + i)).thenReturn(Optional.of(entity));
+        }
+        when(jdbc.queryForList("SELECT assignment_id FROM vocabulary_race_publication WHERE id = 1", String.class))
+                .thenReturn(List.of("pub-deck"));
+
+        service.syncPublishedAssignment(assignment);
+        verify(jdbc).update(eq("UPDATE vocabulary_race_publication SET content_version = ? WHERE id = 1"), anyString());
+        verify(jdbc, never()).update("DELETE FROM vocabulary_race_publication WHERE id = 1");
+
+        assignment.setVocabCards(words8.subList(0, 7));
+        service.syncPublishedAssignment(assignment);
+        verify(jdbc).update("DELETE FROM vocabulary_race_publication WHERE id = 1");
+    }
+
+    @Test
+    void opponentsFallsBackToCoachGhostWhenNoActiveClassmateExists() {
+        var cards = mock(VocabCardRepository.class);
+        var assignments = mock(AssignmentRepository.class);
+        var students = mock(StudentRepository.class);
+        var ghostPace = mock(GhostPaceConfigRepository.class);
+        var jdbc = mock(JdbcTemplate.class);
+        var service = new VocabularySessionService(mock(VocabularyService.class),
+                mock(VocabularyReviewSessionRepository.class), cards, mock(VocabProgressRepository.class),
+                assignments, mock(SubmissionRepository.class), students, ghostPace, jdbc);
+
+        var solo = student("Solo");
+        solo.getUser().setActive(true);
+        var inactive = student("Inactive");
+        inactive.getUser().setActive(false);
+        when(students.findAllByOrderByCreatedAtAsc()).thenReturn(List.of(solo, inactive));
+
+        var assignment = new AssignmentEntity();
+        assignment.setId("solo-race");
+        assignment.setType("vocabulary");
+        assignment.setTitle("Solo Race");
+        assignment.setVocabCards(List.of(Map.of("word", FIRST.word())));
+        var c1 = new VocabCardEntity();
+        c1.setId(FIRST.id());
+        when(assignments.findById("solo-race")).thenReturn(Optional.of(assignment));
+        when(cards.findByWordIgnoreCase(FIRST.word())).thenReturn(Optional.of(c1));
+        when(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM vocabulary_assignment_races WHERE assignment_id = ?)",
+                Boolean.class, "solo-race")).thenReturn(true);
+        var cfg = new GhostPaceConfigEntity();
+        cfg.setMinSecPerWord(6);
+        cfg.setMaxSecPerWord(10);
+        when(ghostPace.findById((short) 1)).thenReturn(Optional.of(cfg));
+
+        var preview = service.preview(solo.getId(), "dictation", null, "solo-race");
+        assertEquals(1, preview.opponents().size());
+        var coach = preview.opponents().get(0);
+        assertTrue(coach.isCoach());
+        assertEquals("Ghost Chuẩn HLV", coach.name());
+        assertEquals("simulated", coach.kind());
+        assertEquals(8_000, coach.durationMs());
+    }
+
+    @Test
+    void dueCardsUsesVisibleStudentCardsAndBlocksFutureAssignmentPreview() {
+        var vocabulary = mock(VocabularyService.class);
+        var progress = mock(VocabProgressRepository.class);
+        var assignments = mock(AssignmentRepository.class);
+        var service = new VocabularySessionService(vocabulary, mock(VocabularyReviewSessionRepository.class),
+                mock(VocabCardRepository.class), progress, assignments, mock(SubmissionRepository.class),
+                mock(StudentRepository.class), mock(GhostPaceConfigRepository.class), mock(JdbcTemplate.class));
+
+        var player = student("An");
+        when(vocabulary.lockStudent(player.getId())).thenReturn(player);
+        when(vocabulary.listVisibleCardsForStudent()).thenReturn(List.of(FIRST, SECOND));
+        var futureReview = new VocabProgressEntity();
+        var secondEntity = new VocabCardEntity();
+        secondEntity.setId(SECOND.id());
+        futureReview.setWord(secondEntity);
+        futureReview.setNextReviewDate(Instant.now().plusSeconds(3600));
+        when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(List.of(futureReview));
+
+        var started = service.start(player.getId(), new StartVocabularySessionRequest("dictation", null, false, null, null));
+        assertEquals(List.of(FIRST), started.cards());
+        verify(vocabulary).listVisibleCardsForStudent();
+        verify(vocabulary, never()).listCards(any());
+
+        var futureAssign = new AssignmentEntity();
+        futureAssign.setId("future-vocab");
+        futureAssign.setType("vocabulary");
+        futureAssign.setCreatedAt(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(1)));
+        when(assignments.findById("future-vocab")).thenReturn(Optional.of(futureAssign));
+        assertThrows(ApiException.class, () -> service.preview(player.getId(), "dictation", null, "future-vocab"));
     }
 
     private static VocabCardDto card(String word) {

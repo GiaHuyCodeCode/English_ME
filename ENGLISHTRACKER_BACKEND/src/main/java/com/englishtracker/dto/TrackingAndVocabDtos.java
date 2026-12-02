@@ -1,5 +1,6 @@
 package com.englishtracker.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -47,7 +48,13 @@ public class TrackingAndVocabDtos {
                                                 String deckVersion) {}
 
     public record VocabularyOpponent(UUID studentId, String name, String avatar, Integer score, Integer correctWords,
-                                     int durationMs, String kind, List<Integer> milestonesMs, boolean estimated) {}
+                                     int durationMs, String kind, List<Integer> milestonesMs, boolean estimated,
+                                     @JsonProperty("isCoach") boolean isCoach) {
+        public VocabularyOpponent(UUID studentId, String name, String avatar, Integer score, Integer correctWords,
+                                  int durationMs, String kind, List<Integer> milestonesMs, boolean estimated) {
+            this(studentId, name, avatar, score, correctWords, durationMs, kind, milestonesMs, estimated, false);
+        }
+    }
 
     public record VocabularySessionStart(UUID id, String mode, List<VocabCardDto> cards,
                                          List<VocabularyOpponent> opponents, String deckVersion, boolean ranked) {}

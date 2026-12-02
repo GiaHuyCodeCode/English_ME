@@ -150,7 +150,7 @@ for (const heroSkill of [
   'slash',
   'palmStrike',
   'cyberThrust',
-  'gearGatling',
+  'rapidBarrage',
   'dragonTail',
   'dragonImpact',
   'cosmicNova',

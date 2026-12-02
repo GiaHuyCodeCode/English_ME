@@ -2,30 +2,34 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Info, Compass } from 'lucide-react';
+import { Info, Compass, Trophy } from 'lucide-react';
 import {
   getAssignment,
   getStudentSubmission,
   getSubmissions,
+  fetchAssignmentLeaderboard,
   submitVocab,
   submitQuiz,
   submitRewrite,
   submitVocabularyAssignment,
   Assignment,
+  AssignmentLeaderboardResponse,
   Submission,
   getStudentNames,
   seedIfEmpty,
   getAssignmentNextReviewDate,
   submitPdfAssignment,
-  parseBoolean,
   resolveSubmissionAnswers,
   hydrateFromBackend,
   getCurrentUser,
   safeLocalStorageGet,
   safeLocalStorageSet,
 } from '@/lib/local-store';
+import { clearAssignmentDraft } from '@/lib/draft-store';
+import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { VocabContextExercise } from '@/components/exercises/VocabContextExercise';
 import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExercise';
+import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
 import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
@@ -89,7 +93,19 @@ export default function ExercisePage() {
   const [pendingOverrides, setPendingOverrides] = useState<string[] | undefined>(undefined);
   const [currentStudent, setCurrentStudent] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
+  const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
+  const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
+
+  const handleSavedSubmission = (sub: Submission) => {
+    setResult(sub);
+    if (!isPractice) {
+      const targetStudent = sub.studentName || currentStudent;
+      if (targetStudent) clearAssignmentDraft(id, targetStudent);
+      setShowLeaderboardModal(true);
+      void fetchAssignmentLeaderboard(id).then(setLeaderboard).catch(() => {});
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -97,14 +113,14 @@ export default function ExercisePage() {
     seedIfEmpty();
 
     const loadAssignment = async () => {
-      let a = getAssignment(id);
+      let a = getAssignment(id, true);
       if (!a) {
         await hydrateFromBackend(true);
         if (!active) return;
-        a = getAssignment(id);
+        a = getAssignment(id, true);
       }
 
-      if (!a || parseBoolean(a.isHidden)) {
+      if (!a || !isAssignmentVisibleToStudent(a)) {
         setNotFound(true);
         return;
       }
@@ -162,6 +178,11 @@ export default function ExercisePage() {
             rewriteAnswers: resolved.rewriteAnswers,
             shadowingResults: resolved.shadowingResults,
           });
+          if (!isPractice) {
+            void fetchAssignmentLeaderboard(id)
+              .then((res) => { if (active) setLeaderboard(res); })
+              .catch(() => {});
+          }
         }
       }
     };
@@ -222,7 +243,7 @@ export default function ExercisePage() {
         overriddenWords,
         durationMs: Date.now() - startTimeRef.current,
       });
-      setResult(sub);
+      handleSavedSubmission(sub);
     } catch (err: any) {
       setSubmitError(err?.message || 'Không thể lưu kết quả bài làm. Vui lòng thử lại.');
     } finally {
@@ -276,7 +297,7 @@ export default function ExercisePage() {
         sessionAnswers: session?.answers,
         sessionMilestonesMs: session?.milestonesMs,
       });
-      setResult(sub);
+      handleSavedSubmission(sub);
     } catch (err) {
       if (pending.session && err instanceof BffRequestError && [404, 409].includes(err.status)) {
         setVocabularyReload(true);
@@ -335,7 +356,7 @@ export default function ExercisePage() {
         answers: answers as { questionId: number; studentAnswer: string }[],
         durationMs: Date.now() - startTimeRef.current,
       });
-      setResult(sub);
+      handleSavedSubmission(sub);
     } catch (err: any) {
       setSubmitError(err?.message || 'Không thể nộp bài trắc nghiệm. Vui lòng thử lại.');
     } finally {
@@ -376,7 +397,7 @@ export default function ExercisePage() {
         studentText: studentText as string,
         durationMs: Date.now() - startTimeRef.current,
       });
-      setResult(sub);
+      handleSavedSubmission(sub);
     } catch (err: any) {
       setSubmitError(err?.message || 'Không thể nộp bài viết câu. Vui lòng thử lại.');
     } finally {
@@ -419,7 +440,7 @@ export default function ExercisePage() {
         studentName: name,
         durationMs: Date.now() - startTimeRef.current,
       });
-      setResult(sub);
+      handleSavedSubmission(sub);
     } catch (err: any) {
       setSubmitError(err?.message || 'Không thể lưu tiến độ đọc tài liệu.');
     } finally {
@@ -471,6 +492,7 @@ export default function ExercisePage() {
     setExistingResult(null);
     setSubmitError(null);
     setPendingVocabulary(null);
+    setShowLeaderboardModal(false);
     setAttemptKey((k) => k + 1);
     startTimeRef.current = Date.now();
   };
@@ -538,6 +560,9 @@ export default function ExercisePage() {
               {assignment.type === 'vocab_context' && assignment.passage && assignment.keywords && (
                 <VocabContextExercise
                   key={`ctx-${id}-${attemptKey}`}
+                  assignmentId={id}
+                  studentName={currentStudent || undefined}
+                  isPracticeOnly={isPractice}
                   passage={assignment.passage}
                   keywords={assignment.keywords}
                   onSubmit={handleVocabSubmit}
@@ -552,6 +577,9 @@ export default function ExercisePage() {
               {assignment.type === 'multiple_choice' && assignment.questions && (
                 <MultipleChoiceExercise
                   key={`mc-${id}-${attemptKey}`}
+                  assignmentId={id}
+                  studentName={currentStudent || undefined}
+                  isPracticeOnly={isPractice}
                   questions={assignment.questions}
                   onSubmit={handleQuizSubmit}
                   isSubmitting={isSubmitting}
@@ -567,6 +595,9 @@ export default function ExercisePage() {
               {assignment.type === 'rewrite_vocab' && assignment.keywords && (
                 <RewriteVocabExercise
                   key={`rw-${id}-${attemptKey}`}
+                  assignmentId={id}
+                  studentName={currentStudent || undefined}
+                  isPracticeOnly={isPractice}
                   passage={
                     assignment.passage ||
                     'Viết một đoạn văn ngắn bằng tiếng Việt, có sử dụng các từ khóa tiếng Anh dưới đây.'
@@ -586,6 +617,7 @@ export default function ExercisePage() {
                   vocabCards={assignment.vocabCards}
                   onSubmit={handleVocabularySubmit}
                   assignmentId={id}
+                  isPracticeOnly={isPractice}
                   enableAssignedSession={!isPractice && Boolean(currentStudent)}
                   enableAssignedRace={assignment.type === 'vocabulary'}
                   isSubmitting={isSubmitting}
@@ -615,11 +647,38 @@ export default function ExercisePage() {
           )}
 
           {(result || isReview) && assignment.type !== 'grammar' && (
-            <div className="space-y-5">
-              <RaceTrackLeaderboard submissions={getSubmissions().filter((s) => s.assignmentId === id)} />
+            <div className="space-y-4">
+              {!isPractice && (
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setShowLeaderboardModal(true)}
+                    className="min-h-[44px]"
+                  >
+                    <Trophy className="h-4 w-4 text-warning" aria-hidden="true" />
+                    Xem bảng xếp hạng lớp
+                  </Button>
+                </div>
+              )}
+              <RaceTrackLeaderboard
+                submissions={getSubmissions().filter((s) => s.assignmentId === id)}
+                leaderboard={leaderboard}
+                currentStudentName={currentStudent || undefined}
+              />
             </div>
           )}
         </div>
+
+        <PostSubmitLeaderboardPanel
+          open={!isPractice && Boolean(result) && showLeaderboardModal}
+          onClose={() => setShowLeaderboardModal(false)}
+          assignmentId={id}
+          assignmentTitle={assignment.title}
+          submission={result}
+          isPractice={isPractice}
+          refreshKey={result?.submittedAt}
+        />
       </GameStageShell>
     </>
   );

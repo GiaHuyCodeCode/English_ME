@@ -26,6 +26,7 @@ import {
   VocabProgress,
 } from '@/lib/local-store';
 import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
+import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { audioManager } from '@/lib/audio';
 import { VocabCardItem } from '@/components/ui/VocabCardItem';
 import { Button } from '@/components/ui/button';
@@ -47,6 +48,7 @@ export default function LessonDetailPage() {
   const id = params.id as string;
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
+  const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [speakingWord, setSpeakingWord] = useState<string | null>(null);
   const [activeMode, setActiveMode] = useState<string | null>(null);
@@ -58,14 +60,14 @@ export default function LessonDetailPage() {
     let active = true;
     seedIfEmpty();
     const load = async () => {
-      let a = getAssignment(id);
+      let a = getAssignment(id, true);
       if (!a) {
         await hydrateFromBackend(true);
         if (!active) return;
-        a = getAssignment(id);
+        a = getAssignment(id, true);
       }
-      if (!a) {
-        router.replace('/student/lessons');
+      if (!a || !isAssignmentVisibleToStudent(a)) {
+        setBlockedMessage('Bài tập chưa đến ngày mở hoặc đang ẩn');
         return;
       }
       setAssignment(a);
@@ -82,6 +84,23 @@ export default function LessonDetailPage() {
       active = false;
     };
   }, [id, router]);
+
+  if (blockedMessage) {
+    return (
+      <div className="tower-paper tower-workbench max-w-lg mx-auto my-8">
+        <EmptyState
+          icon={<BookOpen className="h-5 w-5" />}
+          title={blockedMessage}
+          description="Bạn chỉ có thể mở bài học khi đến ngày giao và bài đang được hiển thị."
+          action={
+            <Button onClick={() => router.replace('/student/lessons')}>
+              Về thư mục bài học
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   if (!assignment) return null;
 

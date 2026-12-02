@@ -1,18 +1,77 @@
-import { Submission, getStudentAvatar, getStudentColors } from '@/lib/local-store';
-import { Trophy, Clock, Flag } from 'lucide-react';
+import {
+  type AssignmentLeaderboardResponse,
+  type Submission,
+  getStudentAvatar,
+  getStudentColors,
+} from '@/lib/local-store';
+import { Trophy, Clock, Flag, Users } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { formatDurationCompact } from '@/lib/copy';
 
-export function RaceTrackLeaderboard({ submissions }: { submissions: Submission[] }) {
-  if (!submissions || submissions.length === 0) return null;
+interface TrackRow {
+  key: string;
+  rank: number;
+  studentName: string;
+  avatar?: string;
+  score: number;
+  durationMs: number;
+  isSelf: boolean;
+}
 
-  const sorted = [...submissions].sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    const durA = a.durationMs || Infinity;
-    const durB = b.durationMs || Infinity;
-    return durA - durB;
-  });
+export function RaceTrackLeaderboard({
+  submissions = [],
+  leaderboard,
+  currentStudentName,
+}: {
+  submissions?: Submission[];
+  leaderboard?: AssignmentLeaderboardResponse | null;
+  currentStudentName?: string;
+}) {
+  const rankedRows: TrackRow[] = leaderboard
+    ? leaderboard.entries.map((e) => ({
+        key: `${e.rank}-${e.studentId || e.studentName}`,
+        rank: e.rank,
+        studentName: e.studentName,
+        avatar: e.avatar,
+        score: Math.max(0, Math.min(100, e.score)),
+        durationMs: e.durationMs,
+        isSelf: e.isSelf,
+      }))
+    : [...submissions]
+        .filter((s) => !s.isTeacherSynced && Number(s.durationMs || 0) > 0)
+        .sort((a, b) => (b.score !== a.score ? b.score - a.score : (a.durationMs || Infinity) - (b.durationMs || Infinity)))
+        .map((sub, idx) => ({
+          key: sub.id,
+          rank: idx + 1,
+          studentName: sub.studentName,
+          score: Math.max(0, Math.min(100, sub.score)),
+          durationMs: sub.durationMs || 0,
+          isSelf: Boolean(currentStudentName && sub.studentName === currentStudentName),
+        }));
+
+  const syncedRows: TrackRow[] = leaderboard
+    ? leaderboard.syncedEntries.map((e, i) => ({
+        key: `sync-${e.studentId || e.studentName}-${i}`,
+        rank: 0,
+        studentName: e.studentName,
+        avatar: e.avatar,
+        score: Math.max(0, Math.min(100, e.score)),
+        durationMs: e.durationMs,
+        isSelf: e.isSelf,
+      }))
+    : submissions
+        .filter((s) => s.isTeacherSynced || !s.durationMs || Number(s.durationMs) <= 0)
+        .map((sub) => ({
+          key: `sync-${sub.id}`,
+          rank: 0,
+          studentName: sub.studentName,
+          score: Math.max(0, Math.min(100, sub.score)),
+          durationMs: 0,
+          isSelf: Boolean(currentStudentName && sub.studentName === currentStudentName),
+        }));
+
+  if (rankedRows.length === 0 && syncedRows.length === 0) return null;
 
   return (
     <Card className="mt-6">
@@ -29,22 +88,23 @@ export function RaceTrackLeaderboard({ submissions }: { submissions: Submission[
       </CardHeader>
 
       <CardContent className="pt-4 space-y-5">
-        {sorted.map((sub, idx) => {
-          const colors = getStudentColors(sub.studentName);
-          const initials = getStudentAvatar(sub.studentName);
+        {rankedRows.map((row, idx) => {
+          const colors = getStudentColors(row.studentName);
+          const initials = row.avatar || getStudentAvatar(row.studentName);
           const isTop1 = idx === 0;
-          const score = Math.max(0, Math.min(100, sub.score));
+          const score = row.score;
 
           return (
-            <div key={sub.id} className="space-y-2">
+            <div key={row.key} className={`space-y-2 rounded-lg p-2 -mx-2 ${row.isSelf ? 'bg-primary/10 border border-primary/30' : ''}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-mono text-xs text-muted-foreground tabular-nums w-5">
-                    #{idx + 1}
+                    #{row.rank}
                   </span>
                   <span className="font-semibold text-sm text-foreground truncate">
-                    {sub.studentName}
+                    {row.studentName}
                   </span>
+                  {row.isSelf && <Badge variant="accent">bạn</Badge>}
                   {isTop1 && (
                     <Badge variant="warning">
                       <Trophy className="w-3 h-3" />
@@ -59,7 +119,7 @@ export function RaceTrackLeaderboard({ submissions }: { submissions: Submission[
                   </Badge>
                   <span className="inline-flex items-center gap-1 text-muted-foreground font-mono">
                     <Clock className="w-3.5 h-3.5" />
-                    {sub.durationMs ? formatDurationCompact(sub.durationMs) : '—'}
+                    {row.durationMs ? formatDurationCompact(row.durationMs) : '—'}
                   </span>
                 </div>
               </div>
@@ -88,6 +148,22 @@ export function RaceTrackLeaderboard({ submissions }: { submissions: Submission[
             </div>
           );
         })}
+
+        {syncedRows.length > 0 && (
+          <div className="pt-3 border-t border-border space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Đã đồng bộ bởi Giáo viên</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {syncedRows.map((row) => (
+                <Badge key={row.key} variant={row.isSelf ? 'accent' : 'neutral'}>
+                  {row.studentName} · {row.score}đ{row.isSelf ? ' (bạn)' : ''}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

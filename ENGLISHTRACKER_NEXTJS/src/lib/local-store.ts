@@ -14,8 +14,19 @@ import {
 } from './domain-utils';
 import type {
   Assignment,
+  AssignmentClassProgress,
+  AssignmentLeaderboardEntry,
+  AssignmentLeaderboardResponse,
   AssignmentType,
   BadgeDef,
+  ClassAssignmentProgressResponse,
+  ClassDailyBar,
+  ClassLeaderboardPlayer,
+  ClassLeaderboardResponse,
+  ClassOverview,
+  ClassRadarAxes,
+  ClassRankChallenge,
+  CompletedStudentInfo,
   DailyTracking,
   DictationResult,
   DictationSentence,
@@ -56,8 +67,19 @@ export {
 
 export type {
   Assignment,
+  AssignmentClassProgress,
+  AssignmentLeaderboardEntry,
+  AssignmentLeaderboardResponse,
   AssignmentType,
   BadgeDef,
+  ClassAssignmentProgressResponse,
+  ClassDailyBar,
+  ClassLeaderboardPlayer,
+  ClassLeaderboardResponse,
+  ClassOverview,
+  ClassRadarAxes,
+  ClassRankChallenge,
+  CompletedStudentInfo,
   DailyTracking,
   DictationResult,
   DictationSentence,
@@ -546,10 +568,16 @@ export function importAssignment(assignment: Assignment): void {
   }).catch(err => console.error('importAssignment failed:', err));
 }
 
-export async function updateAssignmentAsync(id: string, partial: Partial<Assignment>): Promise<Assignment> {
+export async function updateAssignmentAsync(
+  id: string,
+  partial: Partial<Assignment> & { clearDueDate?: boolean }
+): Promise<Assignment> {
+  const payload = partial.dueDate === null
+    ? { ...partial, clearDueDate: true }
+    : partial;
   const updated = await bffFetch<Assignment>(`/api/assignments/${encodeURIComponent(id)}`, {
     method: 'PATCH',
-    body: JSON.stringify(partial),
+    body: JSON.stringify(payload),
   });
   memStore.assignments = memStore.assignments.map(a => (a.id === id ? updated : a));
   if (partial.title !== undefined) {
@@ -1369,4 +1397,23 @@ export function getVocabGamificationData(
     socialToasts,
     leaderboard: Object.values(studentStatsMap),
   };
+}
+
+export async function fetchAssignmentLeaderboard(assignmentId: string): Promise<AssignmentLeaderboardResponse> {
+  return bffFetch<AssignmentLeaderboardResponse>(
+    `/api/assignments/${encodeURIComponent(assignmentId)}/leaderboard`
+  );
+}
+
+export async function fetchClassAssignmentProgress(): Promise<ClassAssignmentProgressResponse> {
+  return bffFetch<ClassAssignmentProgressResponse>('/api/assignments/class-progress');
+}
+
+export async function fetchClassLeaderboard(
+  range: 'week' | 'month' | 'all' = 'week',
+  refDate?: string
+): Promise<ClassLeaderboardResponse> {
+  const params = new URLSearchParams({ range });
+  if (refDate) params.set('refDate', refDate);
+  return bffFetch<ClassLeaderboardResponse>(`/api/gamification/class-leaderboard?${params.toString()}`);
 }

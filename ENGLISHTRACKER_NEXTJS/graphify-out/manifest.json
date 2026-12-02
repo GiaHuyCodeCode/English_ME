@@ -72,45 +72,45 @@
     "semantic_hash": ""
   },
   "src/app/login/page.tsx": {
-    "mtime": 1796012323.3715887,
-    "seen": 1796021922.4106488,
-    "ast_hash": "5f9e5c45ce7169369399916d2ef008cb",
+    "mtime": 1796088727.0837555,
+    "seen": 1796089424.3327606,
+    "ast_hash": "bb4ca81c4cb63ced623767a7ff572f64",
     "semantic_hash": ""
   },
   "src/app/page.tsx": {
-    "mtime": 1796006701.4197433,
-    "seen": 1796007594.6676297,
-    "ast_hash": "7f60beeb3abc6ab9b8b98dd0744e2f15",
+    "mtime": 1796088726.8226016,
+    "seen": 1796089424.3327606,
+    "ast_hash": "7bb63f98c88984bcee448daa3125d071",
     "semantic_hash": ""
   },
   "src/app/student/assignments/[id]/page.tsx": {
-    "mtime": 1796021170.5018404,
-    "seen": 1796021922.411649,
-    "ast_hash": "11dc1344679a144dd5402cc3066e55af",
+    "mtime": 1796089612.0677109,
+    "seen": 1796089646.7910979,
+    "ast_hash": "69aa3f3930c5654d3efd9e2ac1cac42b",
     "semantic_hash": ""
   },
   "src/app/student/assignments/page.tsx": {
-    "mtime": 1796021220.6416135,
-    "seen": 1796021922.411649,
-    "ast_hash": "80f990ad19040bf956abcfb4f308e0a8",
+    "mtime": 1796089306.2830412,
+    "seen": 1796089424.3327606,
+    "ast_hash": "082c9eab586c985d0969604b0a76821a",
     "semantic_hash": ""
   },
   "src/app/student/assignments/shared/page.tsx": {
-    "mtime": 1796012381.0538292,
-    "seen": 1796021922.411649,
-    "ast_hash": "cb963b5aee9979ad70e4e05405f92920",
+    "mtime": 1796089306.4966044,
+    "seen": 1796089424.3327606,
+    "ast_hash": "aa3cd74271833150fa1f2215919ca30b",
     "semantic_hash": ""
   },
   "src/app/student/dictation/[id]/page.tsx": {
-    "mtime": 1796011429.112083,
-    "seen": 1796011520.6202416,
-    "ast_hash": "2c68dbf790cb58af2f202fafed90615b",
+    "mtime": 1796089306.7386043,
+    "seen": 1796089424.3327606,
+    "ast_hash": "f95b096be4bbf05263a984e9795b0016",
     "semantic_hash": ""
   },
   "src/app/student/dictation/[id]/result/page.tsx": {
-    "mtime": 1796012412.8115752,
-    "seen": 1796021922.411649,
-    "ast_hash": "1dcf9ee1b4ee1d364476dedb1cbfeb21",
+    "mtime": 1796089307.115023,
+    "seen": 1796089424.3327606,
+    "ast_hash": "4a3f5f4c15e378ee05e3e8079cdf4433",
     "semantic_hash": ""
   },
   "src/app/student/lessons/[id]/page.tsx": {
@@ -120,15 +120,15 @@
     "semantic_hash": ""
   },
   "src/app/student/lessons/page.tsx": {
-    "mtime": 1796012394.1212335,
-    "seen": 1796021922.411649,
-    "ast_hash": "d53eaf6fe13f2d5e790dd37f5ff18ed4",
+    "mtime": 1796089307.4760208,
+    "seen": 1796089424.33376,
+    "ast_hash": "43b24d25ff78b2eef3efbd41708e191a",
     "semantic_hash": ""
   },
   "src/app/student/library/page.tsx": {
-    "mtime": 1796021408.5380907,
-    "seen": 1796021922.411649,
-    "ast_hash": "ffd4c12d273bd286a55e314c32ee53a5",
+    "mtime": 1796089307.849901,
+    "seen": 1796089424.33376,
+    "ast_hash": "b80b7f7dc7102461b6d4a9b920c29c54",
     "semantic_hash": ""
   },
   "src/app/student/page.tsx": {
@@ -138,27 +138,27 @@
     "semantic_hash": ""
   },
   "src/app/student/review/[id]/page.tsx": {
-    "mtime": 1796010958.9448495,
-    "seen": 1796011520.6202416,
-    "ast_hash": "cae8bb1c731538336af8acce641b3822",
+    "mtime": 1796089308.46087,
+    "seen": 1796089424.33376,
+    "ast_hash": "50573598280a4c2aeda783c19f5818fb",
     "semantic_hash": ""
   },
   "src/app/student/shadowing/[id]/page.tsx": {
-    "mtime": 1796010824.8637514,
-    "seen": 1796011520.6202416,
-    "ast_hash": "fe7e52c6c30f032e2ff01aa1724092a7",
+    "mtime": 1796089308.9264905,
+    "seen": 1796089424.33376,
+    "ast_hash": "2dc1d1fc402e12548b6f508b296984ba",
     "semantic_hash": ""
   },
   "src/app/student/tracking/page.tsx": {
-    "mtime": 1796012379.9707775,
-    "seen": 1796021922.4126503,
-    "ast_hash": "cc4034686f1f195bf3820ec7d1cdb962",
+    "mtime": 1796089308.148616,
+    "seen": 1796089424.33376,
+    "ast_hash": "83ae35b2338c8fdf7a370609f94114d2",
     "semantic_hash": ""
   },
   "src/app/student/vocabulary/page.tsx": {
-    "mtime": 1796022993.5941658,
-    "seen": 1796023059.1396444,
-    "ast_hash": "f9cb3b7aa84255739a42de49608c19b0",
+    "mtime": 1796089611.8504546,
+    "seen": 1796089646.794098,
+    "ast_hash": "d4a6a68ac889b455830b1cae0ef7e121",
     "semantic_hash": ""
   },
   "src/app/teacher/assignments/[id]/edit/page.tsx": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "src/components/exercises/VocabularyExercise.tsx": {
-    "mtime": 1796021323.6494691,
-    "seen": 1796021922.4176486,
-    "ast_hash": "54bf26dae28d27a02336de3bac02692a",
+    "mtime": 1796089212.1997478,
+    "seen": 1796089424.33676,
+    "ast_hash": "c8b840ad91c55b8f9377d1ce0d2ad092",
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/CommunityTrapBadge.tsx": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/DictationBlock.tsx": {
-    "mtime": 1796022993.904181,
-    "seen": 1796023059.1431615,
-    "ast_hash": "faa043b8657584caf0ea39365cbb96d9",
+    "mtime": 1796089050.6445496,
+    "seen": 1796089424.33676,
+    "ast_hash": "6768b66f9585a97b718a62fde7b2626b",
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/FlashcardBlock.tsx": {
@@ -246,9 +246,9 @@
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/GhostRunnerTrack.tsx": {
-    "mtime": 1796020650.8799348,
-    "seen": 1796021922.4186492,
-    "ast_hash": "91f1f85a2ad67daededf9322596b9180",
+    "mtime": 1796089211.7508614,
+    "seen": 1796089424.3377602,
+    "ast_hash": "e4a9ce02647ba0054acfe19c69c1fe59",
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/MatchGameBlock.tsx": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/TestBlock.tsx": {
-    "mtime": 1796021335.9640827,
-    "seen": 1796021922.419651,
-    "ast_hash": "85f44db9dd6930cf6bada3ef65a6b907",
+    "mtime": 1796089053.8864498,
+    "seen": 1796089424.3387606,
+    "ast_hash": "f50b831b14453016f3e619691178f9ca",
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/VocabLeaderboardModal.tsx": {
@@ -444,9 +444,9 @@
     "semantic_hash": "49319c4947074f18216026ff63c87b0f"
   },
   "src/lib/local-store.ts": {
-    "mtime": 1796021140.154346,
-    "seen": 1796021922.4286485,
-    "ast_hash": "5652234757a555f1f4e0089bc4fa8236",
+    "mtime": 1796088822.9215834,
+    "seen": 1796089424.3507595,
+    "ast_hash": "f209715ed2739dbba5bf5027378cad69",
     "semantic_hash": ""
   },
   "src/lib/usePhonetic.ts": {
@@ -1050,9 +1050,9 @@
     "semantic_hash": ""
   },
   "src/app/teacher/assignments/page.tsx": {
-    "mtime": 1796006701.979942,
-    "seen": 1796007594.6676297,
-    "ast_hash": "b3232b1e98f178a0e35fdbb6c687b3d6",
+    "mtime": 1796089079.7648103,
+    "seen": 1796089424.3347616,
+    "ast_hash": "b3c74bda2f0942bc4635f143b4b7e90e",
     "semantic_hash": ""
   },
   "src/app/teacher/login/page.tsx": {
@@ -1068,9 +1068,9 @@
     "semantic_hash": ""
   },
   "src/app/teacher/vocabulary/page.tsx": {
-    "mtime": 1796006701.987932,
-    "seen": 1796007594.6676297,
-    "ast_hash": "f5871185697c30ca5a663ca630bfc25d",
+    "mtime": 1796088933.722242,
+    "seen": 1796089424.3347616,
+    "ast_hash": "d3a2b73482077502398b35182ea83d05",
     "semantic_hash": ""
   },
   "src/components/game/GameStageShell.tsx": {
@@ -1080,9 +1080,9 @@
     "semantic_hash": ""
   },
   "src/components/map/QuestWorldMap.tsx": {
-    "mtime": 1796012322.545892,
-    "seen": 1796021922.4216487,
-    "ast_hash": "5d7b99425c701511dc4bca11fbf1ae97",
+    "mtime": 1796088727.3723767,
+    "seen": 1796089424.34076,
+    "ast_hash": "53e2e0ee287c44b05b70e60769e87afc",
     "semantic_hash": ""
   },
   "src/components/teacher/TeacherShell.tsx": {
@@ -1158,15 +1158,15 @@
     "semantic_hash": ""
   },
   "src/lib/api-client.ts": {
-    "mtime": 1796006702.283151,
-    "seen": 1796007594.6676297,
-    "ast_hash": "869c8438c9aeaed22c35e07e6eaa47f4",
+    "mtime": 1796089611.6425512,
+    "seen": 1796089646.8121014,
+    "ast_hash": "10fa235c4969be7ea04c2ff435685bc4",
     "semantic_hash": ""
   },
   "src/lib/bff-proxy.ts": {
-    "mtime": 1796006702.2841542,
-    "seen": 1796007594.6676297,
-    "ast_hash": "87ce131f9a1481c09e90f9a7f33edfd6",
+    "mtime": 1796029826.9921286,
+    "seen": 1796089424.3497612,
+    "ast_hash": "7709a15329b6fa585f7812b82521a4a0",
     "semantic_hash": ""
   },
   "src/lib/copy.ts": {
@@ -2892,9 +2892,9 @@
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/VocabularyScene.tsx": {
-    "mtime": 1796020596.0197215,
-    "seen": 1796021922.4206505,
-    "ast_hash": "d29ef860cc4ffb3670eceba84279f0b2",
+    "mtime": 1796088933.6772468,
+    "seen": 1796089424.3387606,
+    "ast_hash": "7085744904443312429f03ec1edcef25",
     "semantic_hash": ""
   },
   "src/components/exercises/vocabulary-blocks/spelling-diff.ts": {
@@ -2922,15 +2922,57 @@
     "semantic_hash": ""
   },
   "src/lib/vocab-review.ts": {
-    "mtime": 1796021014.408627,
-    "seen": 1796021922.4296489,
-    "ast_hash": "c6fc48dc7efba318141b649f00954d37",
+    "mtime": 1796089258.5184536,
+    "seen": 1796089424.3517582,
+    "ast_hash": "593ac8864d210680d560244b5a3ef7e1",
     "semantic_hash": ""
   },
   "src/tests/vocabulary-spelling.test.mjs": {
     "mtime": 1796021001.499007,
     "seen": 1796021922.4306483,
     "ast_hash": "59410a46b5362c5bf543559ccdd11db5",
+    "semantic_hash": ""
+  },
+  "src/app/api/vocab-progress/leaderboard/route.ts": {
+    "mtime": 1796029830.7673416,
+    "seen": 1796089424.3307617,
+    "ast_hash": "3e5e3580ebd80fec8d0fb22ee9766d30",
+    "semantic_hash": ""
+  },
+  "src/app/api/vocab-progress/race-deck/route.ts": {
+    "mtime": 1796088753.9528599,
+    "seen": 1796089424.3307617,
+    "ast_hash": "5407a1900c78c53f41cd0172ae360385",
+    "semantic_hash": ""
+  },
+  "src/app/api/vocab-progress/race-preview/route.ts": {
+    "mtime": 1796029829.0364,
+    "seen": 1796089424.3307617,
+    "ast_hash": "a8ec8ee3bcb5d9464782d9d7497a9402",
+    "semantic_hash": ""
+  },
+  "src/components/exercises/vocabulary-blocks/VocabularyRacePreview.tsx": {
+    "mtime": 1796088885.868721,
+    "seen": 1796089424.3387606,
+    "ast_hash": "85335d76bd202bf5761abe30fb9dae81",
+    "semantic_hash": ""
+  },
+  "src/components/exercises/vocabulary-blocks/race-progress.ts": {
+    "mtime": 1796088885.327527,
+    "seen": 1796089424.3387606,
+    "ast_hash": "ac2119590973d60d353a071e307fd8c7",
+    "semantic_hash": ""
+  },
+  "src/components/map/QuestLobby.tsx": {
+    "mtime": 1796089305.812171,
+    "seen": 1796089424.34076,
+    "ast_hash": "bcd1f3c9c577b396310b640607140606",
+    "semantic_hash": ""
+  },
+  "src/tests/vocabulary-race-progress.test.mjs": {
+    "mtime": 1796089061.960793,
+    "seen": 1796089424.352759,
+    "ast_hash": "3ba28761f290a43065cbd28d92ffe355",
     "semantic_hash": ""
   },
   "package-lock.json": {

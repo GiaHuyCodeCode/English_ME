@@ -34,6 +34,7 @@ public class AssignmentService {
     private final VocabCardRepository vocabCardRepository;
     private final VocabProgressRepository vocabProgressRepository;
     private final VocabularyService vocabularyService;
+    private final VocabularySessionService vocabularySessionService;
 
     public AssignmentService(
             AssignmentRepository assignmentRepository,
@@ -41,7 +42,8 @@ public class AssignmentService {
             StudentRepository studentRepository,
             VocabCardRepository vocabCardRepository,
             VocabProgressRepository vocabProgressRepository,
-            VocabularyService vocabularyService
+            VocabularyService vocabularyService,
+            VocabularySessionService vocabularySessionService
     ) {
         this.assignmentRepository = assignmentRepository;
         this.submissionRepository = submissionRepository;
@@ -49,6 +51,11 @@ public class AssignmentService {
         this.vocabCardRepository = vocabCardRepository;
         this.vocabProgressRepository = vocabProgressRepository;
         this.vocabularyService = vocabularyService;
+        this.vocabularySessionService = vocabularySessionService;
+    }
+
+    public static boolean isFutureCreated(AssignmentEntity a) {
+        return a != null && DateTimeUtils.toLocalDateVn(a.getCreatedAt()).isAfter(DateTimeUtils.todayVn());
     }
 
     @Transactional
@@ -56,7 +63,7 @@ public class AssignmentService {
         autoUnhideScheduledAssignments();
         List<AssignmentEntity> all = assignmentRepository.findAllByOrderByCreatedAtDesc();
         return all.stream()
-                .filter(a -> includeHidden || !a.isHidden())
+                .filter(a -> includeHidden || (!a.isHidden() && !isFutureCreated(a)))
                 .filter(a -> type == null || type.isBlank() || type.equalsIgnoreCase(a.getType()))
                 .filter(a -> skill == null || skill.isBlank() || skill.equalsIgnoreCase(a.getSkill()))
                 .filter(a -> dateFilter == null || dateFilter.isBlank() || dateFilter.equals(DateTimeUtils.toLocalDateString(a.getCreatedAt())))
@@ -69,8 +76,8 @@ public class AssignmentService {
         autoUnhideScheduledAssignments();
         AssignmentEntity a = assignmentRepository.findById(id.trim())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy bài tập."));
-        if (!includeHidden && a.isHidden()) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Bài tập hiện đang ẩn hoặc chưa đến ngày mở.");
+        if (!includeHidden && (a.isHidden() || isFutureCreated(a))) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Bài tập không tồn tại, đang ẩn hoặc chưa đến ngày mở.");
         }
         return toDto(a);
     }
@@ -171,7 +178,9 @@ public class AssignmentService {
                 req.linkedAssignmentId() != null ? req.linkedAssignmentId() : existing.getLinkedAssignmentId(),
                 req.createdAt(),
                 false,
-                false
+                false,
+                req.dueDate(),
+                req.clearDueDate()
         );
 
         validatePayload(merged);
@@ -195,8 +204,12 @@ public class AssignmentService {
             vocabularyService.replaceAssignmentSources(existing.getId(), previous,
                     isVocabularySource(existing) ? existing.getVocabCards() : List.of(),
                     existing.getCreatedAt(), affected, new HashMap<>());
+            vocabCardRepository.flush();
             reviewIds.addAll(reviewIds(existing));
             refreshPublishedSr(reviewIds, affected);
+        }
+        if (wasVocab || isVocab) {
+            vocabularySessionService.syncPublishedAssignment(existing);
         }
         vocabularyService.rebuildAffected(affected);
         return toDto(existing);
@@ -544,12 +557,25 @@ public class AssignmentService {
             entity.setCreatedAt(Instant.now());
         }
 
+        if (Boolean.TRUE.equals(req.clearDueDate())) {
+            entity.setDueDate(null);
+        } else if (req.dueDate() != null) {
+            entity.setDueDate(req.dueDate().isBlank()
+                    ? null
+                    : DateTimeUtils.toLocalDateVn(DateTimeUtils.parseCustomDate(req.dueDate())));
+        }
+
         LocalDate createdDate = DateTimeUtils.toLocalDateVn(entity.getCreatedAt());
         LocalDate today = DateTimeUtils.todayVn();
+        boolean futureCreated = createdDate.isAfter(today);
+        if (!isNew && futureCreated && Boolean.FALSE.equals(req.isHidden())) {
+            throw new ApiException(HttpStatus.CONFLICT, "FUTURE_ASSIGNMENT_LOCKED",
+                    "Không thể mở sớm bài tập có ngày tạo ở tương lai. Hãy đổi ngày tạo về hôm nay hoặc quá khứ trước.");
+        }
         if (req.isHidden() != null) {
             entity.setHidden(req.isHidden());
-            entity.setScheduled(req.isScheduled() != null ? req.isScheduled() : (createdDate.isAfter(today) && req.isHidden()));
-        } else if (isNew && createdDate.isAfter(today)) {
+            entity.setScheduled(req.isScheduled() != null ? req.isScheduled() : (futureCreated && req.isHidden()));
+        } else if (isNew && futureCreated) {
             entity.setHidden(true);
             entity.setScheduled(true);
         } else if (req.isScheduled() != null) {
@@ -595,6 +621,48 @@ public class AssignmentService {
         }
     }
 
+    @Transactional
+    public ClassAssignmentProgressResponse getClassProgress() {
+        autoUnhideScheduledAssignments();
+        List<StudentEntity> activeStudents = studentRepository.findAllActiveOrderByCreatedAtAsc();
+        int totalStudents = activeStudents.size();
+        Set<UUID> activeStudentIds = new HashSet<>();
+        for (StudentEntity st : activeStudents) {
+            activeStudentIds.add(st.getId());
+        }
+
+        List<AssignmentEntity> visible = assignmentRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(a -> !a.isHidden() && !isFutureCreated(a))
+                .toList();
+        if (visible.isEmpty()) {
+            return new ClassAssignmentProgressResponse(totalStudents, Map.of());
+        }
+
+        List<String> visibleIds = visible.stream().map(AssignmentEntity::getId).toList();
+        Map<String, Map<UUID, CompletedStudentDto>> byAssignment = new LinkedHashMap<>();
+        for (String id : visibleIds) {
+            byAssignment.put(id, new LinkedHashMap<>());
+        }
+        for (SubmissionEntity sub : submissionRepository.findByAssignmentIdsWithRefs(visibleIds)) {
+            if (sub.getDurationMs() <= 0 && !sub.isTeacherSynced()) continue;
+            StudentEntity st = sub.getStudent();
+            if (!activeStudentIds.contains(st.getId())) continue;
+            Map<UUID, CompletedStudentDto> completed = byAssignment.get(sub.getAssignment().getId());
+            if (completed != null) {
+                completed.putIfAbsent(st.getId(), new CompletedStudentDto(
+                        st.getId(), st.getName(), st.getAvatar(), st.getColor()));
+            }
+        }
+
+        Map<String, AssignmentProgressDto> progressMap = new LinkedHashMap<>();
+        for (AssignmentEntity a : visible) {
+            List<CompletedStudentDto> list = List.copyOf(byAssignment.getOrDefault(a.getId(), Map.of()).values());
+            progressMap.put(a.getId(), new AssignmentProgressDto(
+                    a.getId(), list.size(), totalStudents, list));
+        }
+        return new ClassAssignmentProgressResponse(totalStudents, progressMap);
+    }
+
     public AssignmentDto toDto(AssignmentEntity e) {
         return new AssignmentDto(
                 e.getId(),
@@ -616,7 +684,8 @@ public class AssignmentService {
                 e.getLinkedAssignmentId(),
                 e.getSrReviewDate(),
                 e.getCreatedAt(),
-                e.getUpdatedAt()
+                e.getUpdatedAt(),
+                e.getDueDate()
         );
     }
 }

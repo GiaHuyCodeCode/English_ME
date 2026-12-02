@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Crown, LogOut, Map, Pin, ScrollText, Swords, Trophy } from 'lucide-react';
+import { BookOpen, CheckCircle2, Crown, LogOut, Map, Pin, ScrollText, Swords, Trophy } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
+import { MissionCard } from './MissionCard';
+import { NextMissionHeroCard } from './NextMissionHeroCard';
 import { formatDurationCompact } from '@/lib/copy';
+import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
 import {
+  fetchClassAssignmentProgress,
   fetchSessionUser,
   getAssignments,
   getCurrentUser,
@@ -19,6 +23,7 @@ import {
   hydrateFromBackend,
   logoutUser,
   type Assignment,
+  type ClassAssignmentProgressResponse,
   type Submission,
 } from '@/lib/local-store';
 import type { SpriteDirection } from '@/lib/pixel-sprites';
@@ -37,7 +42,7 @@ const stations = {
   information: { label: 'Bảng thông tin', icon: Pin, direction: 'left' },
   missions: { label: 'Nhiệm vụ', icon: ScrollText, direction: 'up' },
   leaderboard: { label: 'Bảng Vàng & Radar', icon: Trophy, direction: 'right' },
-  vocabulary: { label: 'Vocabulary', icon: Swords, direction: 'right' },
+  vocabulary: { label: 'Cổng đấu từ vựng', icon: Swords, direction: 'right' },
 } as const;
 
 type Station = keyof typeof stations;
@@ -58,20 +63,41 @@ function readLobbySchedule(studentName: string, studentId?: string) {
   const visible = getAssignments()
     .filter(isAssignmentVisibleToStudent)
     .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime());
-  const submitted = new Set(
-    getSubmissions()
-      .filter((submission) =>
-        submission.studentId && studentId ? submission.studentId === studentId : submission.studentName === studentName
-      )
-      .map((submission) => submission.assignmentId)
-  );
+  const normName = studentName.trim().toLowerCase();
+  const submitted = new Set<string>();
+  const bestScoreById: Record<string, number> = {};
+  getSubmissions().forEach((submission) => {
+    const matchesStudent =
+      submission.studentId && studentId
+        ? submission.studentId === studentId
+        : (submission.studentName || '').trim().toLowerCase() === normName;
+    if (!matchesStudent) return;
+    if (
+      submission.assignmentType === 'repetition' &&
+      !submission.isTeacherSynced &&
+      Number(submission.durationMs || 0) === 0
+    ) {
+      return;
+    }
+    submitted.add(submission.assignmentId);
+    const sc = Number(submission.score);
+    if (Number.isFinite(sc)) {
+      const prev = bestScoreById[submission.assignmentId];
+      if (prev === undefined || sc > prev) bestScoreById[submission.assignmentId] = Math.round(sc);
+    }
+  });
   const future = new Set(
     getStudentVocabProgress(studentName)
       .filter((progress) => parseCustomDate(progress.nextReviewDate) > now)
       .map((progress) => progress.wordId)
   );
   return {
+    visible,
+    submittedIds: submitted,
+    bestScoreById,
     pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
+    pendingAll: visible.filter((a) => !submitted.has(a.id)),
+    done: visible.filter((a) => submitted.has(a.id)),
     today: visible.filter((a) => a.createdAt && toLocalDateString(a.createdAt) === today),
     due: getVocabularyCards().filter((card) => !future.has(card.id)).length,
   };
@@ -106,6 +132,9 @@ export function QuestLobby() {
   const [allSubmissions, setAllSubmissions] = useState<Submission[]>([]);
   const [studentNames, setStudentNames] = useState<string[]>([]);
   const [scheduleError, setScheduleError] = useState(false);
+  const [classProgress, setClassProgress] = useState<ClassAssignmentProgressResponse | null>(null);
+  const [missionFilter, setMissionFilter] = useState<'pending' | 'done' | 'all'>('pending');
+  const [draftIds, setDraftIds] = useState<Set<string>>(() => new Set());
   const [board, setBoard] = useState<VocabularyLeaderboard>();
   const [boardError, setBoardError] = useState(false);
   const [race, setRace] = useState<VocabularyRacePreview>();
@@ -133,6 +162,7 @@ export function QuestLobby() {
       const sid = user.studentId || user.id;
       setName(studentName);
       setStudentId(sid);
+      setDraftIds(new Set(listDraftAssignmentIds(studentName)));
       setAuthState('ready');
 
       void hydrateFromBackend().then((loaded) => {
@@ -145,6 +175,14 @@ export function QuestLobby() {
           setStudentNames(getStudentNames());
         }
       });
+
+      fetchClassAssignmentProgress()
+        .then((res) => {
+          if (!signal.aborted && mounted) setClassProgress(res);
+        })
+        .catch(() => {
+          if (!signal.aborted && mounted) setClassProgress(null);
+        });
 
       getVocabularyLeaderboard(signal)
         .then((result) => {
@@ -175,6 +213,14 @@ export function QuestLobby() {
       controller.abort();
     };
   }, [request]);
+
+  useEffect(() => {
+    if (!name) return;
+    const refreshDrafts = () => setDraftIds(new Set(listDraftAssignmentIds(name)));
+    refreshDrafts();
+    window.addEventListener('focus', refreshDrafts);
+    return () => window.removeEventListener('focus', refreshDrafts);
+  }, [name]);
 
   useEffect(() => {
     return () => {
@@ -287,7 +333,17 @@ export function QuestLobby() {
   const king = board?.entries[0];
   const above = myIndex === 0 ? undefined : board?.entries.at(myIndex === -1 ? -1 : myIndex - 1);
   const challenge = board?.challenge;
-  const nextAssignment = schedule?.pending[0];
+  const pendingMissions = schedule?.pendingAll ?? [];
+  const heroMission =
+    pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
+  const displayedMissions = !schedule
+    ? []
+    : missionFilter === 'pending'
+      ? schedule.pendingAll
+      : missionFilter === 'done'
+        ? schedule.done
+        : schedule.visible;
+  const fallbackTotalStudents = classProgress?.totalStudents ?? studentNames.length;
   const raceOpponent = race?.opponents[0];
   const raceLabel = race?.opponents.some((opponent) => opponent.kind === 'recorded')
     ? 'Vào đấu'
@@ -298,7 +354,7 @@ export function QuestLobby() {
   const summary = {
     information: schedule ? `${schedule.today.length} bài trong lịch hôm nay` : 'Lịch hôm nay',
     missions: schedule
-      ? `${schedule.pending.length} bài chưa làm${nextAssignment ? ` · ${nextAssignment.title}` : ''}`
+      ? `${schedule.pendingAll.length} bài chưa làm${heroMission ? ` · ${heroMission.title}` : ''}`
       : 'Bài được giao',
     leaderboard: king
       ? `👑 ${king.name} · ${king.score}đ${myEntry ? ` · Hạng ${myEntry.rank}` : ''}`
@@ -423,28 +479,71 @@ export function QuestLobby() {
         </h2>
 
         {active === 'missions' && (
-          <>
+          <div className={styles.missionBoard}>
             {scheduleError ? (
               retry('Không tải được danh sách bài.')
             ) : !schedule ? (
               <p role="status">Đang tải nhiệm vụ…</p>
-            ) : nextAssignment ? (
-              <ul className={styles.list}>
-                {schedule.pending.map((a) => (
-                  <li key={a.id}>
-                    <Link href={getQuestHref(a)}>{a.title}</Link>
-                  </li>
-                ))}
-              </ul>
             ) : (
-              <p>Bạn đã làm hết các bài được giao.</p>
+              <>
+                {heroMission && (
+                  <NextMissionHeroCard
+                    assignment={heroMission}
+                    hasDraft={draftIds.has(heroMission.id)}
+                    classProgress={classProgress?.progressByAssignment[heroMission.id]}
+                    totalStudents={fallbackTotalStudents}
+                  />
+                )}
+
+                <div className={styles.missionFilters} role="group" aria-label="Lọc nhiệm vụ">
+                  {([
+                    ['pending', `Chưa xong (${schedule.pendingAll.length})`],
+                    ['done', `Đã xong (${schedule.done.length})`],
+                    ['all', `Tất cả (${schedule.visible.length})`],
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={styles.missionFilterBtn}
+                      aria-pressed={missionFilter === key}
+                      onClick={() => setMissionFilter(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {displayedMissions.length === 0 ? (
+                  missionFilter === 'pending' ? (
+                    <div className={styles.missionCongrats} role="status">
+                      <p className={styles.missionCongratsTitle}>
+                        <CheckCircle2 size={18} aria-hidden="true" />
+                        Chúc mừng! Bạn đã hoàn thành toàn bộ nhiệm vụ hiện có.
+                      </p>
+                      <p>Bạn có thể mở lại các bài đã xong hoặc ôn thêm từ vựng ở Thư mục bài học.</p>
+                    </div>
+                  ) : (
+                    <p>Chưa có bài tập nào trong mục này.</p>
+                  )
+                ) : (
+                  <div className={styles.missionGrid}>
+                    {displayedMissions.map((a) => (
+                      <MissionCard
+                        key={a.id}
+                        assignment={a}
+                        hasSubmission={schedule.submittedIds.has(a.id)}
+                        hasDraft={draftIds.has(a.id)}
+                        score={schedule.bestScoreById[a.id] ?? null}
+                        classProgress={classProgress?.progressByAssignment[a.id]}
+                        totalStudents={fallbackTotalStudents}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
             )}
+
             <div className={styles.actions}>
-              {nextAssignment && (
-                <Link href={getQuestHref(nextAssignment)} className={`${styles.link} tower-cta`}>
-                  Tiếp tục bài <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              )}
               <Link href="/student/assignments" className={styles.link}>
                 Tất cả bài được giao
               </Link>
@@ -452,7 +551,7 @@ export function QuestLobby() {
                 <Map size={16} aria-hidden="true" /> Tháp Luyện Tập
               </Link>
             </div>
-          </>
+          </div>
         )}
 
         {active === 'information' && (
@@ -568,7 +667,14 @@ export function QuestLobby() {
           ) : !race ? (
             <p role="status">Đang tải bộ đua…</p>
           ) : !race.deckVersion ? (
-            <p>Chưa có bộ đua chung được mở.</p>
+            <>
+              <p>Đang chờ giáo viên mở cổng.</p>
+              <div className={styles.actions}>
+                <Link href='/student/vocabulary' className={`${styles.link} tower-cta`}>
+                  <BookOpen size={16} aria-hidden='true' /> Ôn tập từ vựng
+                </Link>
+              </div>
+            </>
           ) : (
             <>
               <h3 className={styles.subheading}>{race.title}</h3>
