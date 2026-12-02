@@ -232,6 +232,20 @@ a.tower-back {
   display: none;
 }
 
+/* Vocabulary battle: header shrinks to one nav row so the arena gets the space. */
+.tower-stage[data-compact-battle="true"] .tower-stage-nav {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.tower-stage[data-compact-battle="true"] .tower-stage-compact-title {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+}
+
 @media (max-width: 640px) {
   .tower-stage-body {
     grid-template-columns: 1fr;
@@ -256,24 +270,8 @@ a.tower-back {
     gap: 0;
   }
 
-  .tower-stage[data-compact-battle="true"] .tower-stage-nav {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-
-  .tower-stage[data-compact-battle="true"] .tower-stage-body {
-    display: none;
-  }
-
   .tower-stage[data-compact-battle="true"] .tower-back {
     min-height: 44px;
-  }
-
-  .tower-stage[data-compact-battle="true"] .tower-stage-compact-title {
-    display: block;
-    flex: 1;
-    min-width: 0;
-    text-align: center;
   }
 
   .tower-stage[data-compact-battle="true"] ~ .tower-workbench {

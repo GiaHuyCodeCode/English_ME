@@ -19,7 +19,7 @@ import {
   type HeroSkillId,
   type HeroSkillSpec,
   type HeroTransformState,
-  type WarriorArchetypeId,
+  type MatchWarriors,
 } from './combat-engine';
 
 interface TestBlockProps {
@@ -93,7 +93,7 @@ export function TestBlock({
   const [streak, setStreak] = useState(0);
   const [transformState, setTransformState] = useState<HeroTransformState>(INITIAL_HERO_TRANSFORM_STATE);
   const [matchWarriors, setMatchWarriors] = useState<
-    readonly [WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId]
+    MatchWarriors
   >(() => rollMatchWarriors());
   const [bossOrder, setBossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [activeCombat, setActiveCombat] = useState<{
@@ -183,7 +183,7 @@ export function TestBlock({
       if (option === card.word) {
         const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, distinctCards.length));
         setTransformState(nextTransform);
-        const nextStreak = nextTransform.streak;
+        const nextStreak = streak + 1;
         audioManager.setStreak(nextStreak);
         setStreak(nextStreak);
 
@@ -229,7 +229,7 @@ export function TestBlock({
       }
       onAnswerChange(card.id, option);
     }
-  }, [answeredCount, answers, bossOrder, card, matchWarriors, onAnswerChange, onTriggerStageClear, onWordComplete, opponentMode, ordered, revealed, shuffledCards, transformState]);
+  }, [answeredCount, answers, bossOrder, card, matchWarriors, onAnswerChange, onTriggerStageClear, onWordComplete, opponentMode, ordered, revealed, shuffledCards, streak, transformState]);
 
   useEffect(() => {
     if (ordered && revealed && !isSubmitted) nextButton.current?.focus({ preventScroll: true });

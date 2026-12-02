@@ -74,7 +74,7 @@ export function GameStageShell({
   }, []);
 
   useEffect(() => {
-    if (!roomCanvas.current) return;
+    if (!roomCanvas.current) return; // absent while the compact battle header is shown
     drawLearningRoom(
       roomCanvas.current,
       assignmentType,
@@ -87,7 +87,7 @@ export function GameStageShell({
         });
       }
     );
-  }, [assignmentType, passed, studentName]);
+  }, [assignmentType, passed, studentName, compactMobileBattle]);
 
   useEffect(() => {
     if (playedResultRef.current === score) return;
@@ -124,9 +124,9 @@ export function GameStageShell({
             <ArrowLeft size={16} /> Về bản đồ
           </button>
           {compactMobileBattle && (
-            <span className="tower-stage-compact-title sm:hidden truncate text-xs font-bold">
+            <h1 className="tower-stage-compact-title truncate text-xs font-bold sm:text-base">
               {title}
-            </span>
+            </h1>
           )}
           <button
             type="button"
@@ -139,7 +139,7 @@ export function GameStageShell({
           </button>
         </div>
 
-        <div className="tower-stage-body">
+        {!compactMobileBattle && <div className="tower-stage-body">
           <div className="min-w-0 space-y-2">
             <p className="tower-kicker">
               <span className="tower-kicker-gem" aria-hidden="true" /> {label}
@@ -158,7 +158,7 @@ export function GameStageShell({
           </div>
 
           <canvas className="tower-stage-scene" ref={roomCanvas} width={196} height={76} aria-hidden="true" />
-        </div>
+        </div>}
       </header>
 
       {errorMessage && (

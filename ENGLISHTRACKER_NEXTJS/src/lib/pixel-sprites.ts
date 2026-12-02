@@ -352,7 +352,7 @@ export function drawChibiSprite(
   }
 }
 
-export type HeroCombatForm = 0 | 1 | 2 | 3;
+export type HeroCombatForm = 0 | 1 | 2 | 3 | 4;
 export type HeroCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
 
 export interface DrawHeroCombatOptions {
@@ -422,15 +422,27 @@ export function drawHeroCombatSprite(
       : warriorId === 'emerald_saber' ? '#22c55e'
       : warriorId === 'solar_flux' ? '#f59e0b'
       : warriorId === 'lunar_samurai' ? '#22d3ee'
+      : warriorId === 'thunder_ronin' ? '#facc15'
+      : warriorId === 'void_reaper' ? '#a855f7'
+      : warriorId === 'aurora_valkyrie' ? '#f472b6'
       : '#38bdf8';
     px(aura + '40', baseX - 5, baseY + 1, 30, 29);
     if (form >= 2) {
       px(aura, baseX - 6, baseY + 7 + pulse, 2, 8);
       px(aura, baseX + 23, baseY + 6 - pulse, 2, 8);
     }
-    if (form === 3) {
+    if (form >= 3) {
       px('#fde047', baseX - 4, baseY - 2 + pulse, 2, 4);
       px('#ffffff', baseX + 21, baseY - 3 - pulse, 2, 4);
+    }
+    if (form === 4) {
+      // Legendary form: flickering energy wings + halo
+      px(aura + '99', baseX - 12, baseY + 4 - pulse, 8, 3);
+      px(aura + '99', baseX - 14, baseY + 8 - pulse, 9, 3);
+      px(aura + '66', baseX - 13, baseY + 12 - pulse, 7, 3);
+      px('#ffffff', baseX - 11, baseY + 5 - pulse, 5, 1);
+      px('#fde047', baseX + 5, baseY - 5 - pulse, 10, 1);
+      px('#fef9c3', baseX + 7, baseY - 6 - pulse, 6, 1);
     }
   }
 
@@ -716,6 +728,97 @@ export function drawHeroCombatSprite(
       } else {
         px('#22c55e', baseX + 15, baseY + 10, 14, 4);
         px('#bbf7d0', baseX + 17, baseY + 11, 11, 2);
+      }
+      break;
+    }
+
+    case 'thunder_ronin': {
+      // Storm ronin: indigo kimono, gold lightning nodachi
+      drawHeroBody({
+        coat: '#312e81',
+        coatLight: '#4f46e5',
+        armor: '#1e1b4b',
+        armorLight: '#facc15',
+        hair: '#e5e7eb',
+        hairLight: '#ffffff',
+        skin: '#efc298',
+        cape: '#1e1b4b',
+        capeLight: '#facc15',
+        eye: '#facc15',
+      });
+      // Straw kasa hat
+      px(DARK_EDGE, baseX + 1, baseY - 1, 18, 3);
+      px('#ca8a04', baseX + 2, baseY - 1, 16, 2);
+      px('#fde047', baseX + 7, baseY - 3, 6, 2);
+      if (pose === 'attack') {
+        px('#facc15', baseX + 16, baseY + 9, 26, 3);
+        px('#ffffff', baseX + 18, baseY + 10, 24, 1);
+        px('#fde047', baseX + 26 + pulse * 3, baseY + 5, 2, 4);
+        px('#fde047', baseX + 34 - pulse * 3, baseY + 12, 2, 4);
+      } else {
+        px('#94a3b8', baseX + 14, baseY + 12, 14, 2);
+        px('#facc15', baseX + 20, baseY + 11, 2, 1);
+      }
+      break;
+    }
+
+    case 'void_reaper': {
+      // Void reaper: hooded violet cloak + crescent scythe
+      drawHeroBody({
+        coat: '#1e1033',
+        coatLight: '#3b0764',
+        armor: '#581c87',
+        armorLight: '#c084fc',
+        hair: '#0f0a1e',
+        hairLight: '#3b0764',
+        skin: '#d8b4fe',
+        cape: '#0f0a1e',
+        capeLight: '#a855f7',
+        visor: '#e879f9',
+        eye: '#e879f9',
+      });
+      // Hood peak
+      px(DARK_EDGE, baseX + 4, baseY - 2, 12, 4);
+      px('#3b0764', baseX + 5, baseY - 1, 10, 3);
+      if (pose === 'attack') {
+        px(DARK_EDGE, baseX + 16, baseY + 2, 3, 22);
+        px('#a855f7', baseX + 18, baseY + 2, 20, 3);
+        px('#e9d5ff', baseX + 22, baseY + 3, 16, 1);
+        px('#a855f7', baseX + 34, baseY + 5, 4, 6);
+      } else {
+        px('#475569', baseX + 15, baseY + 2, 2, 22);
+        px('#a855f7', baseX + 15, baseY + 1, 10, 2);
+        px('#e9d5ff', baseX + 22, baseY + 3, 3, 3);
+      }
+      break;
+    }
+
+    case 'aurora_valkyrie': {
+      // Aurora valkyrie: winged helm, rose-teal armor, holy lance
+      drawHeroBody({
+        coat: '#831843',
+        coatLight: '#db2777',
+        armor: '#f8fafc',
+        armorLight: '#5eead4',
+        hair: '#fde68a',
+        hairLight: '#fffbeb',
+        skin: '#f6d2b8',
+        cape: '#f472b6',
+        capeLight: '#5eead4',
+        eye: '#0d9488',
+      });
+      // Winged helm
+      px(DARK_EDGE, baseX + 4, baseY - 1, 12, 3);
+      px('#e2e8f0', baseX + 5, baseY, 10, 2);
+      px('#ffffff', baseX + 1, baseY - 3, 4, 2);
+      px('#ffffff', baseX + 15, baseY - 3, 4, 2);
+      if (pose === 'attack') {
+        px('#5eead4', baseX + 16, baseY + 12, 28, 2);
+        px('#ffffff', baseX + 18, baseY + 12, 24, 1);
+        px('#f472b6', baseX + 40, baseY + 10, 4, 6);
+      } else {
+        px('#e2e8f0', baseX + 16, baseY - 2, 2, 26);
+        px('#5eead4', baseX + 15, baseY - 4, 4, 3);
       }
       break;
     }
