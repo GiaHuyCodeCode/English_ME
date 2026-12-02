@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MutableRefObject } from 'react';
 import {
   drawChibiSprite,
   drawHeroCombatSprite,
@@ -76,6 +76,10 @@ export interface HeroCombatCharacterProps {
   scale?: number;
   className?: string;
   label?: string;
+  /** Exposes the canvas so a combat loop can draw combo frames directly. */
+  canvasRef?: MutableRefObject<HTMLCanvasElement | null>;
+  /** While true, an external loop owns the canvas and prop changes do not redraw it. */
+  driven?: boolean;
 }
 
 export function HeroCombatCharacter({
@@ -88,12 +92,14 @@ export function HeroCombatCharacter({
   scale,
   className,
   label,
+  canvasRef: externalRef,
+  driven = false,
 }: HeroCombatCharacterProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || driven) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     drawHeroCombatSprite(ctx, {
@@ -104,11 +110,14 @@ export function HeroCombatCharacter({
       frame,
       typing,
     });
-  }, [studentName, form, pose, warriorId, frame, typing]);
+  }, [studentName, form, pose, warriorId, frame, typing, driven]);
 
   return (
     <canvas
-      ref={canvasRef}
+      ref={(el) => {
+        canvasRef.current = el;
+        if (externalRef) externalRef.current = el;
+      }}
       width={64}
       height={48}
       aria-label={label}

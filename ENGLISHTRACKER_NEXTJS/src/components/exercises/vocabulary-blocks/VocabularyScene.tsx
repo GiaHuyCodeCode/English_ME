@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { audioManager } from '@/lib/audio';
 import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
-import BattleVfxCanvas from './BattleVfxCanvas';
+import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
+import { getHeroRigPoints } from '@/lib/hero-chibi';
+import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
 import { drawBattleBackdrop, drawBattleBoss } from './boss-art';
 import {
   bossStageSizes,
@@ -10,17 +12,20 @@ import {
   type BossArchetypeId,
 } from './boss-stages';
 import {
+  buildComboScript,
+  buildComboTimeline,
   computeCombatSnapshot,
   computeHeroForm,
+  getWarriorDef,
   HERO_SKILL_MOTION,
   isRangedBossSkill,
-  MELEE_DURATION_KEYBOARD_MS,
-  MELEE_DURATION_NORMAL_MS,
   MELEE_DURATION_ULTIMATE_MS,
+  meleeDurationMs,
   selectBossSkill,
   STAGE_CLEAR_PAUSE_MS,
   WARRIOR_ROSTER,
   type BossSkillId,
+  type ComboScript,
   type CombatActorPose,
   type HeroForm,
   type HeroSkillId,
@@ -53,6 +58,29 @@ function hashSeed(seed: string): number {
 
 function pickGhostWarriorId(seed: string): WarriorArchetypeId {
   return WARRIOR_ROSTER[hashSeed(seed) % WARRIOR_ROSTER.length].id;
+}
+
+/** Boss counter-attacks keep the snappy pre-combo timing. */
+const BOSS_ATTACK_MS = 950;
+const BOSS_ATTACK_KEYBOARD_MS = 650;
+
+function resolveCombo(params: {
+  heroSkillSpec?: HeroSkillSpec;
+  heroSkill?: HeroSkillId;
+  heroForm: HeroForm;
+  warriorId?: WarriorArchetypeId;
+  isStageClear: boolean;
+}): ComboScript {
+  return params.heroSkillSpec?.combo ?? buildComboScript({
+    form: params.heroForm,
+    skillId: params.heroSkill ?? 'slash',
+    warriorId: params.warriorId,
+    isStageClear: params.isStageClear,
+  });
+}
+
+function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean): number {
+  return meleeDurationMs({ isUlti: isStageClear, keyboardOpen, beats: combo.beats.length });
 }
 
 export default function VocabularyScene({
@@ -109,9 +137,15 @@ export default function VocabularyScene({
   const middleRef = useRef<HTMLCanvasElement>(null);
   const nearRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
+  const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const vfxRef = useRef<BattleVfxHandle>(null);
+  const [driving, setDriving] = useState(false);
+  const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
+  const prevFormRef = useRef<HeroForm>(0);
+  const transformTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const arenaSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
-  const [arenaSize, setArenaSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [, setArenaSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
 
   const previousStage = useRef<number | null>(null);
 
@@ -188,15 +222,21 @@ export default function VocabularyScene({
   } else if (effectivePhase === 'first-correct' || effectivePhase === 'corrected') {
     const seed = hashSeed(effectiveEventKey);
     const base = 40 + heroForm * 35;
-    for (let i = 0; i < Math.min(8, hitCount); i++) {
-      const crit = isStageClear || (heroSkillSpec?.isUlti ?? false) || i === hitCount - 1;
+    const clear = !isGhostMode && isStageClear;
+    const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm, warriorId, isStageClear: clear });
+    const timeline = buildComboTimeline(script, combo);
+    const duration = heroAttackDurationMs(script, keyboardOpen, clear);
+    const finisherFrom = timeline.hitAt.length - (script.beats[script.beats.length - 1]?.hits ?? 1);
+    timeline.hitAt.forEach((at, i) => {
+      const crit = clear || i >= finisherFrom;
+      const r = (seed >>> (i % 24)) ^ (i * 2654435761);
       damageHits.push({
-        text: String(base + ((seed >>> i) % 60) * (crit ? 3 : 1)),
-        dx: ((seed >>> (i * 2)) % 70) - 35,
-        delay: 420 + i * 70,
+        text: String(base + (Math.abs(r) % 60) * (crit ? 3 : 1)),
+        dx: (Math.abs(r >>> 3) % 70) - 35,
+        delay: Math.round(at * duration),
         crit,
       });
-    }
+    });
   }
 
   useEffect(() => {
@@ -207,7 +247,7 @@ export default function VocabularyScene({
         holdTimerRef.current = setTimeout(() => {
           holdTimerRef.current = null;
           setSettledStageIndex(rawStageIndex);
-        }, Math.max(900, stageClearDurationMs));
+        }, Math.max(900, stageClearDurationMs, MELEE_DURATION_ULTIMATE_MS - 150));
       }
       return;
     }
@@ -275,6 +315,22 @@ export default function VocabularyScene({
     update();
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
+  }, []);
+
+  // Streak milestone reached: the new warrior is only revealed now (a "???" flash first), never earlier.
+  useEffect(() => {
+    const prev = prevFormRef.current;
+    prevFormRef.current = heroForm;
+    if (heroForm <= prev || !warriorId) return;
+    const def = getWarriorDef(warriorId);
+    audioManager.playTransform();
+    setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: def.primaryColor, form: heroForm });
+    if (transformTimer.current) clearTimeout(transformTimer.current);
+    transformTimer.current = setTimeout(() => setTransformFx(null), 1900);
+  }, [heroForm, warriorId]);
+
+  useEffect(() => () => {
+    if (transformTimer.current) clearTimeout(transformTimer.current);
   }, []);
 
   useEffect(() => {
@@ -370,6 +426,7 @@ export default function VocabularyScene({
     const isCombatEvent = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
     if (!isCombatEvent) {
       resetTransforms();
+      vfxRef.current?.clear();
       const restingBossPose: CombatActorPose = finished && opened ? 'defeated' : 'idle';
       setPoseState('idle', restingBossPose, 0);
       return;
@@ -396,19 +453,27 @@ export default function VocabularyScene({
 
     const wrong = effectivePhase === 'wrong';
     const ranged = wrong && effectiveBossSkill ? isRangedBossSkill(effectiveBossSkill) : false;
-    const duration = effectiveClear
-      ? MELEE_DURATION_ULTIMATE_MS
-      : keyboardOpen
-        ? MELEE_DURATION_KEYBOARD_MS
-        : MELEE_DURATION_NORMAL_MS;
+    const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm, warriorId, isStageClear: effectiveClear });
+    const timeline = wrong ? null : buildComboTimeline(script, combo);
+    const duration = wrong
+      ? keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
+      : heroAttackDurationMs(script, keyboardOpen, effectiveClear);
+    const finisherFrom = timeline ? timeline.hitAt.length - (script.beats[script.beats.length - 1]?.hits ?? 1) : 0;
+    const resolvedHeroSkill: HeroSkillId = heroSkill ?? 'slash';
+    const resolvedBossSkill: BossSkillId = effectiveBossSkill ?? 'soulReap';
     const heroBaseX = keyboardOpen ? 0.20 : 0.22;
     const bossBaseX = keyboardOpen ? 0.80 : 0.78;
     const started = performance.now();
     let rafId = 0;
+    let lastHitSound = 0;
+    const vfx = vfxRef.current;
+    vfx?.begin();
+    setDriving(true);
 
     const tick = (now: number) => {
       const elapsed = now - started;
       const progress = Math.min(1, elapsed / duration);
+      const { width, height } = arenaSizeRef.current;
       const snapshot = computeCombatSnapshot({
         progress,
         attacker: wrong ? 'boss' : 'hero',
@@ -416,12 +481,14 @@ export default function VocabularyScene({
         isRangedBossSkill: ranged,
         keyboardOpen,
         reducedMotion: false,
-        heroMotion: heroSkill ? HERO_SKILL_MOTION[heroSkill] : undefined,
+        heroMotion: HERO_SKILL_MOTION[resolvedHeroSkill],
         counter: combo,
         isUlti: Boolean(heroSkillSpec?.isUlti),
+        combo: wrong ? undefined : script,
+        // ~54px between hero and boss centers: blades overlap the boss body at any arena width.
+        contactGap: width > 0 ? 54 / width : 0.11,
       });
 
-      const { width, height } = arenaSizeRef.current;
       const heroDx = (snapshot.heroX - heroBaseX) * width;
       const heroDy = snapshot.heroYOffset * height;
       const bossDx = (snapshot.bossX - bossBaseX) * width;
@@ -438,10 +505,76 @@ export default function VocabularyScene({
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
       setPoseState(snapshot.heroPose, snapshot.bossPose, nextStep);
 
+      // The hero canvas is drawn here every frame so each combo beat animates smoothly.
+      const heroCanvas = heroCanvasRef.current;
+      const spriteOpts = {
+        studentName: studentName || 'Hộ vệ',
+        form: heroForm,
+        pose: snapshot.heroPose,
+        warriorId,
+        frame: nextStep,
+        move: snapshot.heroMove,
+        moveT: snapshot.heroMoveT,
+        flip: snapshot.heroFlip,
+        time: elapsed,
+      };
+      const heroCtx = heroCanvas?.getContext('2d');
+      if (heroCtx && progress < 1) drawHeroCombatSprite(heroCtx, spriteOpts);
+
+      if (!wrong && snapshot.hitIndex > lastHitSound) {
+        lastHitSound = snapshot.hitIndex;
+        audioManager.playComboHit(snapshot.hitIndex - 1, snapshot.hitIndex > finisherFrom);
+      }
+
+      if (vfx && arenaEl) {
+        const arenaRect = arenaEl.getBoundingClientRect();
+        let hero = null;
+        if (heroCanvas && !wrong) {
+          const r = heroCanvas.getBoundingClientRect();
+          const sx = r.width / 64;
+          const sy = r.height / 48;
+          const ox = r.left - arenaRect.left;
+          const oy = r.top - arenaRect.top;
+          const rig = getHeroRigPoints({ ...spriteOpts, warriorId });
+          hero = {
+            rect: { x: ox, y: oy, w: r.width, h: r.height },
+            canvas: heroCanvas,
+            hand: [ox + rig.hand[0] * sx, oy + rig.hand[1] * sy] as const,
+            tip: [ox + rig.tip[0] * sx, oy + rig.tip[1] * sy] as const,
+            swinging: rig.swinging && snapshot.heroFlip === 0,
+            jab: rig.jab,
+            charge: rig.charge,
+          };
+        }
+        const bossBox = (bossRef.current ?? bossEl)?.getBoundingClientRect();
+        const bossCenter = bossBox
+          ? ([bossBox.left - arenaRect.left + bossBox.width * 0.45, bossBox.top - arenaRect.top + bossBox.height * 0.55] as const)
+          : ([snapshot.bossX * width, height * 0.58] as const);
+        vfx.draw({
+          progress,
+          nowMs: now,
+          width,
+          height,
+          wrong,
+          snapshot,
+          timeline,
+          heroSkill: resolvedHeroSkill,
+          heroSkillSpec,
+          bossSkill: resolvedBossSkill,
+          isStageClear: effectiveClear,
+          form: heroForm,
+          keyboardOpen,
+          hero,
+          bossCenter,
+        });
+      }
+
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       } else {
         resetTransforms();
+        vfx?.clear();
+        setDriving(false);
       }
     };
 
@@ -449,8 +582,10 @@ export default function VocabularyScene({
     return () => {
       cancelAnimationFrame(rafId);
       resetTransforms();
+      vfx?.clear();
+      setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName]);
 
   return (
     <section aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}>
@@ -505,7 +640,7 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={heroForm} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={heroForm} data-transforming={transformFx ? true : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={heroForm}
@@ -514,6 +649,8 @@ export default function VocabularyScene({
               frame={step}
               typing={phase === 'typing'}
               className={styles.heroSprite}
+              canvasRef={heroCanvasRef}
+              driven={driving}
             />
             {cleared[0] && <span className={styles.afterimage} />}
             {cleared[1] && <span className={styles.energyShield} />}
@@ -561,18 +698,24 @@ export default function VocabularyScene({
           </div>
         )}
 
-        <BattleVfxCanvas
-          phase={effectivePhase}
-          eventKey={effectiveEventKey}
-          combo={combo}
-          keyboardOpen={keyboardOpen}
-          reducedMotion={reducedMotion}
-          arenaSize={arenaSize}
-          heroSkill={heroSkill}
-          heroSkillSpec={heroSkillSpec}
-          bossSkill={effectiveBossSkill}
-          isStageClear={isGhostMode ? false : isStageClear}
-        />
+        {transformFx && !reducedMotion && (
+          <div
+            key={transformFx.id}
+            className={styles.transformFx}
+            style={{ '--tf-color': transformFx.color } as CSSProperties}
+            aria-hidden="true"
+          >
+            <span className={styles.transformBurst} />
+            <p className={styles.transformLabel}>BIẾN HÌNH · DẠNG {transformFx.form}</p>
+            <p className={styles.transformName}>
+              <span className={styles.transformMystery}>? ? ?</span>
+              <span className={styles.transformReveal}>{transformFx.name}</span>
+            </p>
+            {!keyboardOpen && <small className={styles.transformTitle}>{transformFx.title}</small>}
+          </div>
+        )}
+
+        <BattleVfxCanvas ref={vfxRef} />
       </div>
       {children && <div className={styles.controls}>{children}</div>}
       {track && <div className={styles.track}>{track}</div>}

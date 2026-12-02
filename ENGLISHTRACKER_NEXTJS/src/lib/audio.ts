@@ -409,6 +409,21 @@ class AudioManager {
     });
   }
 
+  /** One impact inside a melee combo: pitch climbs with each hit, the finisher lands low and heavy. */
+  public playComboHit(index: number, finisher = false) {
+    this.playBattleEffect((ctx, duck) => {
+      if (finisher) {
+        this.battleTone(ctx, 220, 55, 0, 0.26, 'sawtooth', 0.06, duck);
+        this.battleNoise(ctx, 1800, 160, 0.24, 0.12, 0, duck);
+        this.battleTone(ctx, 1046.5, 1567.98, 0.02, 0.12, 'triangle', 0.035, duck);
+        return;
+      }
+      const step = Math.min(10, Math.max(0, index));
+      this.battleNoise(ctx, 2600 + step * 180, 700, 0.07, 0.08, 0, duck);
+      this.battleTone(ctx, 330 * 2 ** (step / 12), 140, 0, 0.08, 'square', 0.035, duck);
+    });
+  }
+
   public playHeroSkill(skillId: string) {
     switch (skillId) {
       case 'cyberThrust':

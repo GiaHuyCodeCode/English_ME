@@ -144,12 +144,39 @@ export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
 
 export function rollMatchWarriors(rng: () => number = Math.random): MatchWarriors {
   const legend = LEGENDARY_WARRIORS[Math.floor(rng() * LEGENDARY_WARRIORS.length) % LEGENDARY_WARRIORS.length];
-  const ids = WARRIOR_ROSTER.map((w) => w.id).filter((id) => id !== legend);
+  // Forms 0-3 only use the 7 regular warriors so the legendary at streak 20 always feels like a step up.
+  const ids = WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id));
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
   return [ids[0], ids[1], ids[2], ids[3], legend];
+}
+
+/**
+ * Re-rolls the warrior a form will use, right when the streak reaches it, so the player can never
+ * predict who appears next: forms 1-3 draw from the 7 regular warriors, form 4 from the 3 legendaries,
+ * never repeating the warrior on screen nor the one this form used last time.
+ */
+export function rerollWarriorForForm(
+  current: MatchWarriors,
+  form: HeroForm,
+  rng: () => number = Math.random,
+): MatchWarriors {
+  if (form <= 0) return current;
+  const pool = form === 4
+    ? LEGENDARY_WARRIORS
+    : WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id));
+  const banned = new Set<WarriorArchetypeId>([current[form - 1], current[form]]);
+  // Also avoid warriors the lower forms already showed this streak.
+  for (let i = 0; i < form; i++) banned.add(current[i]);
+  let candidates = pool.filter((id) => !banned.has(id));
+  if (candidates.length === 0) candidates = pool.filter((id) => id !== current[form - 1]);
+  if (candidates.length === 0) return current;
+  const pick = candidates[Math.min(candidates.length - 1, Math.floor(rng() * candidates.length))];
+  const next = [...current] as WarriorArchetypeId[];
+  next[form] = pick;
+  return next as unknown as MatchWarriors;
 }
 
 export interface HeroTransformState {
@@ -226,6 +253,58 @@ export type UltiId =
   | 'voidSingularity'
   | 'valkyrieRagnarok';
 
+/** One beat of a melee combo; the chibi rig and VFX both key off the move. */
+export type HeroMove =
+  | 'slashDown'
+  | 'slashUp'
+  | 'slashFlat'
+  | 'thrust'
+  | 'uppercut'
+  | 'spinSlash'
+  | 'diveSlam'
+  | 'roundKick'
+  | 'rushJab'
+  | 'finisher';
+
+/** Weapon family per warrior: decides which moves the combo can draw. */
+export type WeaponKind =
+  | 'sword'
+  | 'twin'
+  | 'cleaver'
+  | 'fist'
+  | 'greatsword'
+  | 'katana'
+  | 'buster'
+  | 'zsaber'
+  | 'nodachi'
+  | 'scythe'
+  | 'lance';
+
+export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
+  azure_blade: 'twin',
+  crimson_moon: 'cleaver',
+  flame_brawler: 'fist',
+  steel_vanguard: 'greatsword',
+  lunar_samurai: 'katana',
+  solar_flux: 'buster',
+  emerald_saber: 'zsaber',
+  thunder_ronin: 'nodachi',
+  void_reaper: 'scythe',
+  aurora_valkyrie: 'lance',
+};
+
+export interface ComboBeat {
+  move: HeroMove;
+  hits: number;
+  /** Hero (and the juggled boss) start this beat airborne. */
+  air: boolean;
+}
+
+export interface ComboScript {
+  beats: readonly ComboBeat[];
+  totalHits: number;
+}
+
 export interface HeroSkillSpec {
   id: HeroSkillId;
   motion: MotionArchetype;
@@ -235,6 +314,7 @@ export interface HeroSkillSpec {
   isUlti: boolean;
   colors: readonly [string, string, string];
   warriorId?: WarriorArchetypeId;
+  combo: ComboScript;
 }
 
 export type BossSkillId =
@@ -268,6 +348,18 @@ export interface CombatSnapshot {
   heroPose: CombatActorPose;
   bossPose: CombatActorPose;
   shakePx: number;
+  /** Combo beat the hero is performing (null outside the strike window). */
+  heroMove: HeroMove | null;
+  /** 0..1 inside the current beat, with hit-stop freezes already applied. */
+  heroMoveT: number;
+  /** Backflip back to the start line after the combo, 0..1 (0 when not flipping). */
+  heroFlip: number;
+  /** Index of the beat in the combo, -1 outside the strike window. */
+  beatIndex: number;
+  /** Hits landed so far in this exchange. */
+  hitIndex: number;
+  /** 1 on the frame a hit lands, decays to 0 during its hit-stop. */
+  hitPulse: number;
 }
 
 export interface BattlePauseState {
@@ -280,9 +372,20 @@ export type SealStatus = 'pending' | 'broken' | 'restored' | 'missed';
 
 export const STAGE_CLEAR_PAUSE_MS = 900;
 export const OVERCLOCK_WINDOW_MS = 3500;
-export const MELEE_DURATION_NORMAL_MS = 900;
-export const MELEE_DURATION_KEYBOARD_MS = 600;
-export const MELEE_DURATION_ULTIMATE_MS = 2000;
+export const MELEE_DURATION_NORMAL_MS = 1500;
+export const MELEE_DURATION_KEYBOARD_MS = 1100;
+export const MELEE_DURATION_ULTIMATE_MS = 2600;
+
+/** Extra time per combo beat above the base 3, so 6-7 beat legendary combos are not rushed. */
+export function meleeDurationMs(params: {
+  isUlti: boolean;
+  keyboardOpen: boolean;
+  beats: number;
+}): number {
+  const extra = Math.max(0, params.beats - 3) * 110;
+  if (params.isUlti) return MELEE_DURATION_ULTIMATE_MS + Math.max(0, params.beats - 6) * 120;
+  return (params.keyboardOpen ? MELEE_DURATION_KEYBOARD_MS : MELEE_DURATION_NORMAL_MS) + extra;
+}
 
 export const HERO_SKILL_MOTION: Record<HeroSkillId, MotionArchetype> = {
   slash: 'slash',
@@ -420,13 +523,20 @@ export function buildHeroSkillSpec(params: {
   streak: number;
   warriorId?: WarriorArchetypeId;
   isStageClear?: boolean;
+  /** Varies the combo route; defaults to a hash of skill + streak. */
+  seed?: number;
 }): HeroSkillSpec {
   const { form, skillId, streak, warriorId, isStageClear = false } = params;
   const safeStreak = Number.isFinite(streak) ? Math.max(0, Math.trunc(streak)) : 0;
   const isUlti = Boolean(isStageClear || form === 4);
-  const baseHits = [2, 3, 4, 5, 6][form] ?? 2;
-  const streakBonus = safeStreak >= 8 ? 2 : safeStreak >= 4 ? 1 : 0;
-  const hitCount = Math.min(8, baseHits + streakBonus + (isStageClear ? 2 : 0));
+  const combo = buildComboScript({
+    form,
+    skillId,
+    warriorId,
+    isStageClear,
+    seed: params.seed ?? (hashString(skillId) ^ Math.imul(safeStreak + 1, 2654435761) ^ (form * 7919)),
+  });
+  const hitCount = combo.totalHits;
 
   const warrior = getWarriorDef(warriorId);
   const colors: readonly [string, string, string] = warriorId
@@ -448,7 +558,188 @@ export function buildHeroSkillSpec(params: {
     isUlti,
     colors,
     warriorId,
+    combo,
   };
+}
+
+function hashString(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/** Small deterministic PRNG so the same answer replays the same combo. */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const WEAPON_MOVES: Record<WeaponKind, readonly HeroMove[]> = {
+  sword: ['slashDown', 'slashUp', 'thrust', 'slashFlat'],
+  twin: ['slashDown', 'slashUp', 'slashFlat', 'rushJab', 'spinSlash', 'thrust'],
+  cleaver: ['slashDown', 'slashFlat', 'uppercut', 'spinSlash', 'diveSlam', 'roundKick'],
+  fist: ['rushJab', 'roundKick', 'uppercut', 'thrust', 'diveSlam', 'slashUp'],
+  greatsword: ['slashDown', 'slashFlat', 'uppercut', 'spinSlash', 'thrust'],
+  katana: ['slashFlat', 'slashUp', 'thrust', 'spinSlash', 'slashDown', 'rushJab'],
+  buster: ['thrust', 'slashUp', 'rushJab', 'slashFlat', 'uppercut', 'roundKick'],
+  zsaber: ['slashDown', 'slashUp', 'slashFlat', 'uppercut', 'spinSlash', 'diveSlam'],
+  nodachi: ['slashFlat', 'thrust', 'slashDown', 'spinSlash', 'uppercut', 'diveSlam'],
+  scythe: ['spinSlash', 'slashUp', 'slashDown', 'uppercut', 'diveSlam', 'slashFlat'],
+  lance: ['thrust', 'rushJab', 'uppercut', 'spinSlash', 'diveSlam', 'slashUp'],
+};
+
+const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'rushJab', 'thrust']);
+
+const OPENER_BY_MOTION: Record<MotionArchetype, HeroMove> = {
+  slash: 'slashDown',
+  thrust: 'thrust',
+  barrage: 'rushJab',
+  smash: 'uppercut',
+  wave: 'spinSlash',
+};
+
+function movesHits(move: HeroMove, form: HeroForm): number {
+  if (move === 'rushJab') return form >= 3 ? 4 : 3;
+  if (move === 'spinSlash' || move === 'roundKick') return 2;
+  return 1;
+}
+
+/**
+ * Builds the melee route: 3 beats at the base form up to 7 for the legendary form (+1 on stage clear),
+ * always closing with a finisher. An uppercut launches the boss for 1-2 aerial beats, then a dive slam
+ * (or an aerial finisher) brings both back down.
+ */
+export function buildComboScript(params: {
+  form: HeroForm;
+  skillId: HeroSkillId;
+  warriorId?: WarriorArchetypeId;
+  isStageClear?: boolean;
+  seed?: number;
+}): ComboScript {
+  const { form, skillId, warriorId, isStageClear = false } = params;
+  const rng = mulberry32(params.seed ?? hashString(skillId));
+  const weapon: WeaponKind = warriorId ? WARRIOR_WEAPON[warriorId] ?? 'sword' : 'sword';
+  const pool = WEAPON_MOVES[weapon];
+  const total = ([3, 4, 5, 6, 7][form] ?? 3) + (isStageClear ? 1 : 0);
+  const opener = OPENER_BY_MOTION[HERO_SKILL_MOTION[skillId] ?? 'slash'];
+
+  const beats: ComboBeat[] = [];
+  let air = false;
+  let airLeft = 0;
+  let prev: HeroMove | null = null;
+  for (let i = 0; i < total - 1; i++) {
+    const remaining = total - 1 - i; // beats left before the finisher, this one included
+    let move: HeroMove;
+    if (air && airLeft <= 0) {
+      move = 'diveSlam';
+    } else {
+      const options = pool.filter((m) => {
+        if (m === prev) return false;
+        if (air) return AIR_MOVES.has(m);
+        if (m === 'diveSlam') return false; // only from the air
+        if (m === 'uppercut') return remaining >= 2; // leave room to come back down
+        return true;
+      });
+      const fallback = air ? 'slashDown' : 'slashFlat';
+      move = i === 0 && options.includes(opener)
+        ? opener
+        : options.length > 0
+          ? options[Math.floor(rng() * options.length) % options.length]
+          : fallback;
+    }
+
+    beats.push({ move, hits: movesHits(move, form), air });
+    prev = move;
+
+    if (move === 'uppercut') {
+      air = true;
+      airLeft = Math.min(form >= 2 ? 2 : 1, Math.max(0, remaining - 2));
+    } else if (move === 'diveSlam') {
+      air = false;
+      airLeft = 0;
+    } else if (air) {
+      airLeft -= 1;
+    }
+  }
+
+  const finisherHits = 2 + (form >= 3 ? 1 : 0) + (isStageClear ? 1 : 0);
+  beats.push({ move: 'finisher', hits: finisherHits, air });
+  return { beats, totalHits: beats.reduce((sum, b) => sum + b.hits, 0) };
+}
+
+export interface ComboTimelineBeat extends ComboBeat {
+  start: number;
+  end: number;
+  /** Progress values (0..1 of the whole exchange) where each hit lands. */
+  hitAt: readonly number[];
+  /** Hits within the beat, as 0..1 of the beat in visual (frozen) time. */
+  localHits: readonly number[];
+  freeze: number;
+}
+
+export interface ComboTimeline {
+  approachEnd: number;
+  strikeEnd: number;
+  beats: readonly ComboTimelineBeat[];
+  hitAt: readonly number[];
+}
+
+function localHitTimes(move: HeroMove, hits: number): number[] {
+  if (hits <= 1) return [move === 'finisher' ? 0.55 : 0.42];
+  const from = move === 'finisher' ? 0.5 : 0.3;
+  const to = move === 'finisher' ? 0.86 : 0.82;
+  return Array.from({ length: hits }, (_, i) => from + ((to - from) * i) / (hits - 1));
+}
+
+/** Lays the combo out on 0..1 progress; finisher beats get 1.8x the time of a normal beat. */
+export function buildComboTimeline(combo: ComboScript, counter = false): ComboTimeline {
+  const approachEnd = counter ? 0.2 : 0.14;
+  const strikeEnd = 0.84;
+  const weights = combo.beats.map((b) => (b.move === 'finisher' ? 1.8 : b.move === 'rushJab' ? 1.2 : 1));
+  const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
+  let cursor = approachEnd;
+  const hitAt: number[] = [];
+  const beats = combo.beats.map((beat, i) => {
+    const len = ((strikeEnd - approachEnd) * weights[i]) / weightSum;
+    const start = cursor;
+    const end = cursor + len;
+    cursor = end;
+    const localHits = localHitTimes(beat.move, beat.hits);
+    const freeze = Math.min(0.5 / Math.max(1, localHits.length), beat.move === 'finisher' ? 0.16 : 0.1);
+    const scale = 1 - freeze * localHits.length;
+    const beatHitAt = localHits.map((h, k) => start + (h * scale + k * freeze) * len);
+    hitAt.push(...beatHitAt);
+    return { ...beat, start, end, hitAt: beatHitAt, localHits, freeze };
+  });
+  return { approachEnd, strikeEnd, beats, hitAt };
+}
+
+/** Maps real beat time to visual time with a freeze-frame after every hit (fighting-game hit-stop). */
+function hitStopTime(t: number, beat: ComboTimelineBeat): { vt: number; pulse: number; landed: number } {
+  const n = beat.localHits.length;
+  const fz = beat.freeze;
+  const scale = 1 - fz * n;
+  let landed = 0;
+  for (let k = 0; k < n; k++) {
+    const h = beat.localHits[k];
+    const realStart = h * scale + k * fz;
+    if (t < realStart) {
+      return { vt: (k === 0 ? 0 : beat.localHits[k - 1]) + (t - ((k === 0 ? 0 : beat.localHits[k - 1] * scale + k * fz))) / scale, pulse: 0, landed };
+    }
+    landed = k + 1;
+    if (t < realStart + fz) return { vt: h, pulse: 1 - (t - realStart) / fz, landed };
+  }
+  const last = beat.localHits[n - 1];
+  return { vt: Math.min(1, last + (t - (last * scale + n * fz)) / scale), pulse: 0, landed };
 }
 
 export function selectBossSkill(
@@ -497,6 +788,102 @@ function shake(p: number, amp: number): number {
   return sign * amp * (1 - t * 0.5);
 }
 
+const NO_COMBO_FIELDS = { heroMove: null, heroMoveT: 0, heroFlip: 0, beatIndex: -1, hitIndex: 0, hitPulse: 0 } as const;
+
+const DEFAULT_SKILL_FOR_MOTION: Record<MotionArchetype, HeroSkillId> = {
+  slash: 'slash',
+  thrust: 'cyberThrust',
+  barrage: 'rapidBarrage',
+  smash: 'titanSmash',
+  wave: 'cosmicNova',
+};
+
+function seg(t: number, a: number, b: number): number {
+  return b <= a ? (t >= b ? 1 : 0) : clamp01((t - a) / (b - a));
+}
+
+function easeInCubic(t: number): number {
+  const c = clamp01(t);
+  return c * c * c;
+}
+
+function easeInOutQuad(t: number): number {
+  const c = clamp01(t);
+  return c < 0.5 ? 2 * c * c : 1 - (-2 * c + 2) ** 2 / 2;
+}
+
+const HERO_AIR_Y = -0.28;
+const BOSS_AIR_Y = -0.24;
+
+/** Hero offset inside one beat, relative to the contact point. Every beat starts/ends on its air height. */
+function heroBeatOffset(
+  beat: ComboTimelineBeat,
+  vt: number,
+  profile: HeroMotionProfile,
+): { dx: number; y: number } {
+  const h = beat.localHits[0];
+  const base = beat.air ? HERO_AIR_Y : 0;
+  switch (beat.move) {
+    case 'thrust':
+      return {
+        dx: -0.025 * Math.sin(Math.PI * seg(vt, 0, h - 0.08)) + 0.035 * Math.sin(Math.PI * seg(vt, h - 0.12, 1)),
+        y: base,
+      };
+    case 'rushJab':
+      return { dx: 0.012 * Math.sin(vt * Math.PI * beat.hits * 2), y: base - (beat.air ? 0.02 * Math.sin(vt * Math.PI) : 0) };
+    case 'slashFlat':
+      return { dx: 0.025 * Math.sin(Math.PI * seg(vt, h - 0.15, 1)), y: base };
+    case 'slashDown':
+      return { dx: 0.01 * Math.sin(Math.PI * vt), y: base - (beat.air ? 0.03 : 0.07) * Math.sin(Math.PI * seg(vt, 0, h + 0.15)) };
+    case 'slashUp':
+      return { dx: 0, y: base - 0.1 * Math.sin(Math.PI * seg(vt, h - 0.1, 1)) };
+    case 'uppercut':
+      return { dx: 0.01 * Math.sin(Math.PI * vt), y: HERO_AIR_Y * easeOutCubic(seg(vt, h - 0.08, 1)) };
+    case 'spinSlash':
+      return { dx: 0, y: base - 0.09 * Math.sin(Math.PI * vt) };
+    case 'roundKick':
+      return { dx: 0.01 * Math.sin(Math.PI * vt), y: base - 0.05 * Math.sin(Math.PI * vt) };
+    case 'diveSlam': {
+      const peak = beat.air ? HERO_AIR_Y - 0.05 : HERO_AIR_Y - 0.02;
+      if (vt < h - 0.16) return { dx: -0.01 * Math.sin(Math.PI * seg(vt, 0, h)), y: lerp(base, peak, easeOutCubic(seg(vt, 0, h - 0.16))) };
+      if (vt < h) return { dx: 0.02 * seg(vt, h - 0.16, h), y: lerp(peak, 0, easeInCubic(seg(vt, h - 0.16, h))) };
+      return { dx: 0.02 * (1 - seg(vt, h, 1)), y: 0 };
+    }
+    case 'finisher': {
+      if (profile === 'buster') {
+        // Back-step out of the scrum, charge, fire the buster point blank.
+        const back = -0.12 * easeOutCubic(seg(vt, 0, h - 0.2));
+        return { dx: back + 0.02 * seg(vt, h, h + 0.1), y: lerp(base, 0, easeOutCubic(seg(vt, 0, h - 0.2))) };
+      }
+      if (profile === 'ground') {
+        // Crouch, then a dash-through strike.
+        const dx = vt < h ? -0.025 * easeOutCubic(seg(vt, 0, h - 0.1)) : lerp(-0.025, 0.05, easeOutCubic(seg(vt, h, h + 0.15)));
+        return { dx, y: vt < h ? lerp(base, 0, seg(vt, 0, h - 0.2)) : 0 };
+      }
+      // jump / slam: rise above the boss, then cleave straight down onto it.
+      const peak = profile === 'slam' ? -0.46 : -0.4;
+      if (vt < h - 0.12) return { dx: -0.03 * easeOutCubic(seg(vt, 0, h - 0.12)), y: lerp(base, peak, easeOutCubic(seg(vt, 0, h - 0.12))) };
+      if (vt < h) return { dx: lerp(-0.03, 0.03, seg(vt, h - 0.12, h)), y: lerp(peak, 0, easeInCubic(seg(vt, h - 0.12, h))) };
+      return { dx: 0.03, y: 0 };
+    }
+  }
+  return { dx: 0, y: base };
+}
+
+/** Boss height while being juggled: launched by an uppercut, floats during air beats, slammed by a dive. */
+function bossBeatY(beat: ComboTimelineBeat, vt: number): number {
+  const h = beat.localHits[0];
+  if (beat.move === 'uppercut') return vt < h ? 0 : BOSS_AIR_Y * easeOutCubic(seg(vt, h, 1));
+  if (beat.move === 'diveSlam' || (beat.move === 'finisher' && beat.air)) {
+    if (!beat.air) return 0;
+    if (vt < h) return BOSS_AIR_Y * (1 - easeInCubic(seg(vt, h - 0.2, h)));
+    const k = seg(vt, h, 1);
+    return -0.07 * Math.sin(Math.PI * Math.min(1, k * 2)) * (1 - k); // floor bounce
+  }
+  if (beat.air) return BOSS_AIR_Y - 0.025 * Math.sin(vt * Math.PI * 2);
+  return 0;
+}
+
 export function computeCombatSnapshot(params: {
   progress: number;
   attacker: 'hero' | 'boss';
@@ -504,12 +891,16 @@ export function computeCombatSnapshot(params: {
   isRangedBossSkill?: boolean;
   keyboardOpen?: boolean;
   reducedMotion?: boolean;
-  /** Hero skill motion; decides jump / slam / buster / ground. */
+  /** Hero skill motion; decides the finisher: jump cleave / slam / buster / dash-through. */
   heroMotion?: MotionArchetype;
   /** Combo counter: the boss swings first, the hero dodges up and air-dashes in. */
   counter?: boolean;
   /** Ultimate: bigger launch and shake. */
   isUlti?: boolean;
+  /** Melee route; defaults to a base-form combo for the hero motion. */
+  combo?: ComboScript;
+  /** Distance between hero and boss at contact, as a fraction of the arena width. */
+  contactGap?: number;
 }): CombatSnapshot {
   const {
     progress,
@@ -564,6 +955,7 @@ export function computeCombatSnapshot(params: {
       heroPose,
       bossPose,
       shakePx: 0,
+      ...NO_COMBO_FIELDS,
     };
   }
 
@@ -577,85 +969,125 @@ export function computeCombatSnapshot(params: {
       heroPose: 'idle',
       bossPose: p === 1 && heroDefeatedEnd ? 'defeated' : 'idle',
       shakePx: 0,
+      ...NO_COMBO_FIELDS,
     };
   }
 
   // The keyboard-open arena is only ~72px tall on phones: keep jumps inside it.
   const lift = keyboardOpen ? 0.4 : 1;
-  const beat: MeleeBeat = p < 0.28 ? 'approach' : p < 0.48 ? 'strike' : p < 0.66 ? 'hitstop' : 'retreat';
-  const impactK = p >= 0.48 ? (p - 0.48) / 0.52 : -1;
 
   if (attacker === 'hero') {
+    const script = params.combo ?? buildComboScript({
+      form: 0,
+      skillId: DEFAULT_SKILL_FOR_MOTION[heroMotion ?? 'slash'],
+      isStageClear,
+    });
+    const tl = buildComboTimeline(script, counter);
     const profile = heroMotionProfile(heroMotion);
-    const targetX = profile === 'buster' ? heroBaseX : profile === 'slam' ? 0.62 : profile === 'jump' ? 0.58 : 0.60;
-    let x = heroBaseX;
-    let y = 0;
-    let heroPose: CombatActorPose = 'idle';
-    let bossX = bossBaseX;
-    let bossPose: CombatActorPose = 'idle';
+    const gap = Math.min(0.22, Math.max(0.07, params.contactGap ?? 0.11));
+    const big = isStageClear || isUlti;
+    // Every landed hit shoves the boss a little; the hero keeps pressing forward with it.
+    const shove = Math.min(0.05, tl.hitAt.reduce((sum, h) => sum + seg(p, h, h + 0.03), 0) * 0.006);
+    const hitIndex = tl.hitAt.filter((h) => p >= h).length;
 
-    if (p < 0.28) {
+    let heroX = heroBaseX;
+    let heroY = 0;
+    let heroPose: CombatActorPose = 'idle';
+    let bossX = bossBaseX + shove;
+    let bossY = 0;
+    let bossPose: CombatActorPose = hitIndex > 0 ? 'stunned' : 'idle';
+    let shakePx = 0;
+    let heroMove: HeroMove | null = null;
+    let heroMoveT = 0;
+    let heroFlip = 0;
+    let beatIndex = -1;
+    let hitPulse = 0;
+    let beat: MeleeBeat;
+    const contactX = bossBaseX + shove - gap;
+
+    if (p < tl.approachEnd) {
+      beat = 'approach';
+      const a = p / tl.approachEnd;
+      heroPose = 'dash';
       if (counter) {
         // Boss lunges first; hero back-flips clear, then air-dashes in (Mega Man X dodge).
-        const lunge = Math.sin(clamp01(p / 0.2) * Math.PI);
+        const lunge = Math.sin(clamp01(a / 0.7) * Math.PI);
         bossX = bossBaseX - 0.07 * lunge;
-        bossPose = p < 0.2 ? 'attack' : 'idle';
-        if (p < 0.14) {
-          const t = easeOutCubic(p / 0.14);
-          x = heroBaseX - 0.05 * t;
-          y = -0.26 * t;
-          heroPose = 'dash';
+        bossPose = a < 0.7 ? 'attack' : 'idle';
+        if (a < 0.5) {
+          const t = easeOutCubic(a / 0.5);
+          heroX = heroBaseX - 0.05 * t;
+          heroY = -0.26 * t;
         } else {
-          const t = easeOutCubic((p - 0.14) / 0.14);
-          x = lerp(heroBaseX - 0.05, targetX, t);
-          y = -0.26;
-          heroPose = profile === 'buster' ? 'windup' : 'dash';
+          const t = easeOutCubic((a - 0.5) / 0.5);
+          heroX = lerp(heroBaseX - 0.05, contactX, t);
+          heroY = -0.26 * (1 - t);
         }
-      } else if (profile === 'buster') {
-        heroPose = 'windup'; // charging the buster
       } else {
-        const t = easeOutCubic(p / 0.28);
-        x = lerp(heroBaseX, targetX, t);
-        heroPose = 'dash';
-        if (profile === 'jump') y = -0.32 * Math.sin((p / 0.48) * Math.PI);
-        else if (profile === 'slam') y = -0.42 * t;
-        else y = -Math.sin(t * Math.PI) * 0.03;
+        const t = easeInOutQuad(a);
+        heroX = lerp(heroBaseX, contactX, t);
+        heroY = -0.05 * Math.sin(t * Math.PI);
       }
-    } else if (p < 0.66) {
-      x = targetX;
-      heroPose = 'attack';
-      if (profile === 'buster') {
-        x = heroBaseX - 0.012 * Math.abs(Math.sin(p * 60)); // recoil per shot
-        y = counter ? -0.26 * (1 - clamp01((p - 0.28) / 0.38)) : 0;
-      } else if (p < 0.48) {
-        const t = (p - 0.28) / 0.2;
-        if (counter) y = -0.26 * (1 - t * t); // dive out of the air dash
-        else if (profile === 'jump') y = -0.32 * Math.sin((p / 0.48) * Math.PI);
-        else if (profile === 'slam') y = -0.42 * (1 - t * t * t);
+    } else if (p < tl.strikeEnd) {
+      beatIndex = tl.beats.findIndex((b) => p < b.end);
+      if (beatIndex < 0) beatIndex = tl.beats.length - 1;
+      const cur = tl.beats[beatIndex];
+      const stop = hitStopTime((p - cur.start) / (cur.end - cur.start), cur);
+      hitPulse = stop.pulse;
+      heroMove = cur.move;
+      heroMoveT = stop.vt;
+      const off = heroBeatOffset(cur, stop.vt, profile);
+      heroX = contactX + off.dx;
+      heroY = off.y;
+      heroPose = stop.vt < cur.localHits[0] - 0.1 ? 'windup' : 'attack';
+      bossY = bossBeatY(cur, stop.vt);
+      bossX = bossBaseX + shove + hitPulse * 0.014;
+      if (hitPulse > 0.1 || bossY < -0.03) bossPose = 'hit';
+      const lastHit = cur.localHits[cur.localHits.length - 1];
+      if (isStageClear && cur.move === 'finisher' && stop.vt >= lastHit) bossPose = 'defeated';
+      beat = hitPulse > 0 ? 'hitstop' : 'strike';
+      if (hitPulse > 0) {
+        const amp = cur.move === 'finisher' ? (big ? 11 : 8) : cur.move === 'diveSlam' ? 7 : 4;
+        shakePx = (Math.floor(hitPulse * 6) % 2 === 0 ? 1 : -1) * amp * (0.4 + hitPulse * 0.6);
       }
     } else {
-      const t = easeOutCubic((p - 0.66) / 0.34);
-      x = lerp(targetX, heroBaseX, t);
-      y = profile === 'buster' ? 0 : -0.14 * Math.sin(t * Math.PI); // hop back into place
-      heroPose = profile === 'buster' ? 'idle' : 'dash';
-    }
-
-    let bossY = 0;
-    let shakePx = 0;
-    if (impactK >= 0) {
-      const big = isStageClear || isUlti || profile === 'slam';
-      const kb = knockback(impactK, isStageClear ? 0.09 : big ? 0.07 : 0.045, isStageClear ? 0.3 : big ? 0.2 : 0.08);
-      bossX = bossBaseX + kb.dx;
+      beat = 'retreat';
+      const k = (p - tl.strikeEnd) / (1 - tl.strikeEnd);
+      const last = tl.beats[tl.beats.length - 1];
+      const end = heroBeatOffset(last, 1, profile);
+      const t = easeOutCubic(k);
+      heroX = lerp(contactX + end.dx, heroBaseX, t);
+      heroY = lerp(end.y, 0, t) - 0.2 * Math.sin(t * Math.PI);
+      heroFlip = clamp01(k * 1.25);
+      heroPose = k < 0.85 ? 'dash' : 'idle';
+      const kb = knockback(k, isStageClear ? 0.09 : big ? 0.07 : 0.05, isStageClear ? 0.3 : big ? 0.2 : 0.12);
+      bossX = bossBaseX + shove * (1 - t) + kb.dx;
       bossY = kb.dy;
-      bossPose = isStageClear ? 'defeated' : impactK < 0.6 ? 'hit' : 'idle';
-      if (beat === 'hitstop') shakePx = shake(p, big ? 9 : 5);
+      bossPose = isStageClear ? 'defeated' : k < 0.55 ? 'hit' : 'idle';
     }
 
-    return { beat, heroX: x, bossX, heroYOffset: y * lift, bossYOffset: bossY * lift, heroPose, bossPose, shakePx };
+    return {
+      beat,
+      heroX: Math.max(0.12, heroX),
+      bossX: Math.min(0.885, bossX),
+      heroYOffset: Math.min(0, heroY) * lift,
+      bossYOffset: Math.min(0, bossY) * lift,
+      heroPose,
+      bossPose,
+      shakePx,
+      heroMove,
+      heroMoveT,
+      heroFlip,
+      beatIndex,
+      hitIndex,
+      hitPulse,
+    };
   }
 
+  const beat: MeleeBeat = p < 0.28 ? 'approach' : p < 0.48 ? 'strike' : p < 0.66 ? 'hitstop' : 'retreat';
+  const impactK = p >= 0.48 ? (p - 0.48) / 0.52 : -1;
   // Boss attacks: the hero tries to jump clear, is too late, gets blasted and launched.
-  const targetX = ranged ? bossBaseX - 0.08 : 0.40;
+  const targetX = ranged ? bossBaseX - 0.08 : heroBaseX + Math.min(0.22, Math.max(0.07, params.contactGap ?? 0.11)) + 0.02;
   let bossX = bossBaseX;
   let bossY = 0;
   let bossPose: CombatActorPose = 'idle';
@@ -697,6 +1129,8 @@ export function computeCombatSnapshot(params: {
     heroPose,
     bossPose,
     shakePx: beat === 'hitstop' ? shake(p, 7) : 0,
+    ...NO_COMBO_FIELDS,
+    hitIndex: impactK >= 0 ? 1 : 0,
   };
 }
 

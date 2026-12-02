@@ -11,6 +11,7 @@ import {
   buildHeroSkillSpec,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
+  rerollWarriorForForm,
   rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
@@ -182,6 +183,11 @@ export function TestBlock({
       let shouldTriggerStageClear = false;
       if (option === card.word) {
         const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, distinctCards.length));
+        // The next warrior is only decided the moment the streak milestone is hit.
+        const formWarriors = nextTransform.form > transformState.form
+          ? rerollWarriorForForm(matchWarriors, nextTransform.form)
+          : matchWarriors;
+        if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
         setTransformState(nextTransform);
         const nextStreak = streak + 1;
         audioManager.setStreak(nextStreak);
@@ -196,7 +202,7 @@ export function TestBlock({
           form: newForm,
           skillId: heroSkill,
           streak: nextStreak,
-          warriorId: matchWarriors[newForm],
+          warriorId: formWarriors[newForm],
           isStageClear: stageClearedNow,
         });
         heroAttackSeqRef.current += 1;

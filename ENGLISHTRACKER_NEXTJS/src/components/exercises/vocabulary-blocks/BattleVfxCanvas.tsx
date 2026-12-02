@@ -1,32 +1,15 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import type { VocabularyScenePhase } from './VocabularyScene';
-import {
-  computeCombatSnapshot,
-  HERO_SKILL_MOTION,
-  isRangedBossSkill,
-  MELEE_DURATION_KEYBOARD_MS,
-  MELEE_DURATION_NORMAL_MS,
-  MELEE_DURATION_ULTIMATE_MS,
-  type BossSkillId,
-  type HeroSkillId,
-  type HeroSkillSpec,
-  type UltiId,
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import type {
+  BossSkillId,
+  CombatSnapshot,
+  ComboTimeline,
+  HeroMove,
+  HeroSkillId,
+  HeroSkillSpec,
+  UltiId,
 } from './combat-engine';
-
-interface BattleVfxCanvasProps {
-  phase: VocabularyScenePhase;
-  eventKey: string;
-  combo: boolean;
-  keyboardOpen: boolean;
-  reducedMotion: boolean;
-  arenaSize: { width: number; height: number };
-  heroSkill?: HeroSkillId;
-  heroSkillSpec?: HeroSkillSpec;
-  bossSkill?: BossSkillId;
-  isStageClear?: boolean;
-}
 
 function crispStroke(
   ctx: CanvasRenderingContext2D,
@@ -153,12 +136,12 @@ function renderUlti(
   bossX: number,
   cy: number,
   size: number,
-  colors: readonly [string, string, string]
+  colors: readonly [string, string, string],
+  w: number,
+  h: number
 ) {
   const [c1, c2, c3] = colors;
   const fade = t < 0.8 ? 1 : Math.max(0, 1 - (t - 0.8) / 0.2);
-  const w = ctx.canvas.width;
-  const h = ctx.canvas.height;
   switch (ulti) {
     case 'tideBreaker': // expanding water rings
       for (let i = 0; i < 4; i += 1) {
@@ -687,139 +670,476 @@ function renderBossSkill(
   }
 }
 
-export default function BattleVfxCanvas({
-  phase,
-  eventKey,
-  combo,
-  keyboardOpen,
-  reducedMotion,
-  arenaSize,
-  heroSkill,
-  heroSkillSpec,
-  bossSkill,
-  isStageClear = false,
-}: BattleVfxCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sizeRef = useRef(arenaSize);
-  sizeRef.current = arenaSize;
+type Vec = readonly [number, number];
 
-  useEffect(() => {
+export interface VfxHeroInfo {
+  /** Hero sprite canvas box, arena-local CSS px. */
+  rect: { x: number; y: number; w: number; h: number };
+  canvas: HTMLCanvasElement | null;
+  hand: Vec;
+  tip: Vec;
+  swinging: boolean;
+  jab: boolean;
+  charge: number;
+}
+
+export interface VfxFrame {
+  progress: number;
+  nowMs: number;
+  width: number;
+  height: number;
+  wrong: boolean;
+  snapshot: CombatSnapshot;
+  timeline: ComboTimeline | null;
+  heroSkill: HeroSkillId;
+  heroSkillSpec?: HeroSkillSpec;
+  bossSkill: BossSkillId;
+  isStageClear: boolean;
+  form: number;
+  keyboardOpen: boolean;
+  hero: VfxHeroInfo | null;
+  /** Boss body center, arena-local CSS px. */
+  bossCenter: Vec;
+}
+
+export interface BattleVfxHandle {
+  begin: () => void;
+  draw: (frame: VfxFrame) => void;
+  clear: () => void;
+}
+
+type Particle =
+  | { kind: 'spark'; x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; len: number }
+  | { kind: 'shard'; x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
+  | { kind: 'ember'; x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
+  | { kind: 'ring'; x: number; y: number; r0: number; r1: number; squash: number; life: number; max: number; color: string; core: string; width: number }
+  | { kind: 'star'; x: number; y: number; size: number; life: number; max: number; color: string; rot: number }
+  | { kind: 'slash'; x: number; y: number; angle: number; len: number; life: number; max: number; color: string; core: string; width: number }
+  | { kind: 'dust'; x: number; y: number; r: number; vx: number; life: number; max: number };
+
+interface TrailSample { hand: Vec; tip: Vec; t: number }
+interface Afterimage { img: HTMLCanvasElement; x: number; y: number; w: number; h: number; t: number }
+
+const SLASH_ANGLE: Partial<Record<HeroMove, number>> = {
+  slashDown: Math.PI * 0.32,
+  slashUp: -Math.PI * 0.3,
+  slashFlat: 0.06,
+  thrust: 0,
+  uppercut: -Math.PI * 0.44,
+  diveSlam: Math.PI * 0.48,
+  roundKick: -0.2,
+};
+
+function rand(seed: number): number {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function drawStar(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, rot: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 === 0 ? size : size * 0.22;
+    const a = rot + (i * Math.PI) / 4;
+    const px = x + Math.cos(a) * r;
+    const py = y + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(function BattleVfxCanvas(_props, ref) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const state = useRef({
+    particles: [] as Particle[],
+    trail: [] as TrailSample[],
+    after: [] as Afterimage[],
+    pool: [] as HTMLCanvasElement[],
+    lastHit: 0,
+    lastNow: 0,
+    lastAfterAt: 0,
+    flash: 0,
+    flashColor: '#ffffff',
+    lastHeroX: 0,
+    seed: 1,
+    approachDust: false,
+  });
+
+  const clear = () => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
 
-    const clear = () => {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    };
-    clear();
-
-    if (reducedMotion || !['first-correct', 'corrected', 'wrong'].includes(phase)) return;
-
-    const wrong = phase === 'wrong';
-    const resolvedHeroSkill: HeroSkillId = heroSkill ?? (combo ? 'cyberThrust' : 'slash');
-    const resolvedBossSkill: BossSkillId = bossSkill ?? 'soulReap';
-    const rangedBoss = wrong && isRangedBossSkill(resolvedBossSkill);
-    const duration = isStageClear
-      ? MELEE_DURATION_ULTIMATE_MS
-      : keyboardOpen
-        ? MELEE_DURATION_KEYBOARD_MS
-        : MELEE_DURATION_NORMAL_MS;
-
-    let started = performance.now();
-    let frame = 0;
-    const ultiActive = Boolean(heroSkillSpec?.isUlti || isStageClear) && !wrong;
-    const skip = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return;
-      if (e.type === 'pointerdown') e.preventDefault(); // keep iOS input focus
-      started = -Infinity; // next frame reads progress = 1 and clears
-    };
-    if (ultiActive) {
-      window.addEventListener('pointerdown', skip);
-      window.addEventListener('keydown', skip);
-    }
-
-    const draw = (now: number) => {
-      const progress = Math.min(1, (now - started) / duration);
-      const width = sizeRef.current.width > 0 ? sizeRef.current.width : canvas.clientWidth;
-      const height = sizeRef.current.height > 0 ? sizeRef.current.height : canvas.clientHeight;
-      if (width <= 0 || height <= 0) {
-        if (progress < 1) frame = requestAnimationFrame(draw);
-        return;
-      }
-
+  useImperativeHandle(ref, () => ({
+    begin() {
+      const s = state.current;
+      s.pool.push(...s.after.map((a) => a.img));
+      s.particles = [];
+      s.trail = [];
+      s.after = [];
+      s.lastHit = 0;
+      s.lastNow = 0;
+      s.lastAfterAt = 0;
+      s.flash = 0;
+      s.seed = (s.seed * 9301 + 49297) % 233280;
+      s.approachDust = false;
+      clear();
+    },
+    clear,
+    draw(frame) {
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) return;
+      const { width, height } = frame;
+      if (width <= 0 || height <= 0) return;
       const dpr = window.devicePixelRatio || 1;
-      const pixelWidth = Math.max(1, Math.round(width * dpr));
-      const pixelHeight = Math.max(1, Math.round(height * dpr));
-      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-        canvas.width = pixelWidth;
-        canvas.height = pixelHeight;
+      const pw = Math.max(1, Math.round(width * dpr));
+      const ph = Math.max(1, Math.round(height * dpr));
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
       }
-
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
+      const s = state.current;
+      const dt = s.lastNow ? Math.min(0.05, (frame.nowMs - s.lastNow) / 1000) : 1 / 60;
+      s.lastNow = frame.nowMs;
+      if (frame.progress >= 1) return;
 
-      if (progress >= 1) return;
-
-      const snapshot = computeCombatSnapshot({
-        progress,
-        attacker: wrong ? 'boss' : 'hero',
-        isStageClear: Boolean(isStageClear),
-        isRangedBossSkill: rangedBoss,
-        keyboardOpen,
-        reducedMotion,
-        heroMotion: HERO_SKILL_MOTION[resolvedHeroSkill],
-        counter: combo,
-        isUlti: ultiActive,
-      });
-
-      const heroPx = snapshot.heroX * width;
-      const bossPx = snapshot.bossX * width;
-      const centerY = height * (keyboardOpen ? 0.56 : 0.58);
-      const heroCy = centerY + snapshot.heroYOffset * height;
+      const snap = frame.snapshot;
+      const centerY = height * (frame.keyboardOpen ? 0.56 : 0.58);
       const size = Math.max(10, Math.min(width * 0.08, height * 0.25));
 
-      if (wrong) {
-        renderBossSkill(ctx, resolvedBossSkill, progress, heroPx, bossPx, centerY, size);
-        if (progress >= 0.48) {
-          // Red damage vignette pulsing in from the edges while the hero takes the hit
-          const k = (progress - 0.48) / 0.52;
+      if (frame.wrong) {
+        const heroPx = snap.heroX * width;
+        const bossPx = snap.bossX * width;
+        renderBossSkill(ctx, frame.bossSkill, frame.progress, heroPx, bossPx, centerY, size);
+        if (frame.progress >= 0.48) {
+          const k = (frame.progress - 0.48) / 0.52;
           const glow = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.25, width / 2, height / 2, Math.max(width, height) * 0.7);
           glow.addColorStop(0, 'rgba(220, 38, 38, 0)');
           glow.addColorStop(1, `rgba(220, 38, 38, ${(0.55 * (1 - k) * (0.75 + 0.25 * Math.sin(k * 30))).toFixed(3)})`);
           ctx.fillStyle = glow;
           ctx.fillRect(0, 0, width, height);
         }
-      } else {
-        renderHeroSkill(
-          ctx,
-          resolvedHeroSkill,
-          progress,
-          heroPx,
-          bossPx,
-          centerY,
-          size,
-          Boolean(isStageClear),
-          heroSkillSpec,
-          heroCy
-        );
-        if (heroSkillSpec?.ultiId && progress >= 0.28) {
-          // dpr-scaled canvas: ulti helpers read canvas.width, so draw in CSS px via full-size bounds
-          renderUlti(ctx, heroSkillSpec.ultiId, (progress - 0.28) / 0.72, bossPx, centerY, size, heroSkillSpec.colors);
+        return;
+      }
+
+      const spec = frame.heroSkillSpec;
+      const colors = spec?.colors ?? (['#38bdf8', '#fbbf24', '#ffffff'] as const);
+      const tl = frame.timeline;
+      const hero = frame.hero;
+      const [bx, by] = frame.bossCenter;
+      const form = frame.form;
+      const big = Boolean(spec?.isUlti || frame.isStageClear);
+      const finBeat = tl ? tl.beats[tl.beats.length - 1] : null;
+      const curBeat = tl && snap.beatIndex >= 0 ? tl.beats[snap.beatIndex] : null;
+      const inFinisher = curBeat?.move === 'finisher';
+
+      // 1. Finisher charge: the arena darkens and lines rush toward the hero.
+      if (inFinisher && hero) {
+        const charge = hero.charge;
+        const dim = (big ? 0.42 : 0.28) * Math.min(1, charge * 1.4) * (snap.heroMoveT < 0.7 ? 1 : 1 - (snap.heroMoveT - 0.7) / 0.3);
+        if (dim > 0.01) {
+          ctx.fillStyle = `rgba(5, 6, 12, ${dim.toFixed(3)})`;
+          ctx.fillRect(0, 0, width, height);
+          const hx = hero.rect.x + hero.rect.w * 0.35;
+          const hy = hero.rect.y + hero.rect.h * 0.55;
+          ctx.save();
+          ctx.strokeStyle = colors[0];
+          ctx.globalAlpha = dim * 1.6;
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 14; i++) {
+            const a = rand(s.seed + i) * Math.PI * 2;
+            const r0 = 18 + ((frame.nowMs / 4 + i * 37) % 60);
+            ctx.beginPath();
+            ctx.moveTo(hx + Math.cos(a) * (r0 + 22), hy + Math.sin(a) * (r0 + 22));
+            ctx.lineTo(hx + Math.cos(a) * r0, hy + Math.sin(a) * r0);
+            ctx.stroke();
+          }
+          ctx.restore();
         }
       }
 
-      frame = requestAnimationFrame(draw);
-    };
+      // 2. Approach: speed lines + launch dust.
+      if (snap.beat === 'approach' && hero) {
+        const hy = hero.rect.y + hero.rect.h * 0.62;
+        const tail = hero.rect.x + hero.rect.w * 0.2;
+        ctx.save();
+        ctx.strokeStyle = colors[2];
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+          const y = hy + (i - 1.5) * 7;
+          const len = 26 + rand(s.seed + i * 3) * 30;
+          ctx.globalAlpha = 0.55 - i * 0.08;
+          ctx.beginPath();
+          ctx.moveTo(tail - len, y);
+          ctx.lineTo(tail - 4, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+        if (!s.approachDust) {
+          s.approachDust = true;
+          for (let i = 0; i < 5; i++) {
+            s.particles.push({ kind: 'dust', x: tail + i * 3, y: hero.rect.y + hero.rect.h * 0.92, r: 3 + i, vx: -40 - i * 18, life: 0, max: 0.45 });
+          }
+        }
+      }
 
-    frame = requestAnimationFrame(draw);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('pointerdown', skip);
-      window.removeEventListener('keydown', skip);
-      clear();
-    };
-  }, [phase, eventKey, combo, keyboardOpen, reducedMotion, heroSkill, heroSkillSpec, bossSkill, isStageClear]);
+      // 3. Afterimages while dashing, airborne, or flipping.
+      if (hero?.canvas) {
+        const moving = Math.abs(hero.rect.x - s.lastHeroX) > 2.5 || snap.heroYOffset < -0.08 || snap.heroFlip > 0 || snap.heroMove === 'spinSlash';
+        s.lastHeroX = hero.rect.x;
+        if (moving && frame.nowMs - s.lastAfterAt > 38) {
+          s.lastAfterAt = frame.nowMs;
+          const img = s.pool.pop() ?? document.createElement('canvas');
+          img.width = hero.canvas.width;
+          img.height = hero.canvas.height;
+          const ictx = img.getContext('2d');
+          if (ictx) {
+            ictx.clearRect(0, 0, img.width, img.height);
+            ictx.drawImage(hero.canvas, 0, 0);
+            ictx.globalCompositeOperation = 'source-atop';
+            ictx.fillStyle = colors[0];
+            ictx.globalAlpha = 0.65;
+            ictx.fillRect(0, 0, img.width, img.height);
+            ictx.globalCompositeOperation = 'source-over';
+            ictx.globalAlpha = 1;
+          }
+          s.after.push({ img, ...hero.rect, t: frame.nowMs });
+        }
+      }
+      s.after = s.after.filter((a) => {
+        if (frame.nowMs - a.t < 200) return true;
+        s.pool.push(a.img);
+        return false;
+      });
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      for (const a of s.after) {
+        ctx.globalAlpha = 0.42 * (1 - (frame.nowMs - a.t) / 200);
+        ctx.drawImage(a.img, a.x, a.y, a.w, a.h);
+      }
+      ctx.restore();
+
+      // 4. Weapon trail ribbon that follows the real blade.
+      if (hero && hero.swinging) {
+        s.trail.push({ hand: hero.hand, tip: hero.tip, t: frame.nowMs });
+      }
+      s.trail = s.trail.filter((smp) => frame.nowMs - smp.t < 110);
+      if (s.trail.length >= 2) {
+        ctx.save();
+        for (let i = 1; i < s.trail.length; i++) {
+          const a = s.trail[i - 1];
+          const b = s.trail[i];
+          const age = 1 - (frame.nowMs - b.t) / 110;
+          ctx.globalAlpha = Math.max(0, age) * 0.6;
+          ctx.fillStyle = i % 2 === 0 ? colors[0] : colors[1];
+          ctx.beginPath();
+          ctx.moveTo(a.hand[0] + (a.tip[0] - a.hand[0]) * 0.35, a.hand[1] + (a.tip[1] - a.hand[1]) * 0.35);
+          ctx.lineTo(a.tip[0], a.tip[1]);
+          ctx.lineTo(b.tip[0], b.tip[1]);
+          ctx.lineTo(b.hand[0] + (b.tip[0] - b.hand[0]) * 0.35, b.hand[1] + (b.tip[1] - b.hand[1]) * 0.35);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        s.trail.forEach((smp, i) => (i === 0 ? ctx.moveTo(smp.tip[0], smp.tip[1]) : ctx.lineTo(smp.tip[0], smp.tip[1])));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5. New hits: impact star, slash mark, sparks, shards, rings, flashes.
+      if (tl && snap.hitIndex > s.lastHit) {
+        for (let h = s.lastHit; h < snap.hitIndex; h++) {
+          let acc = 0;
+          let beat = tl.beats[0];
+          for (const b of tl.beats) {
+            if (h < acc + b.hits) { beat = b; break; }
+            acc += b.hits;
+          }
+          const move = beat.move;
+          const isFin = move === 'finisher';
+          const r = (k: number) => rand(s.seed + h * 17 + k);
+          const yOff = move === 'uppercut' ? -6 : move === 'diveSlam' ? 8 : move === 'roundKick' ? -4 : 0;
+          const x = bx - 8 + r(1) * 10;
+          const y = by + yOff + (r(2) - 0.5) * 10;
+          const scale = (isFin ? 1.8 : 1) * (1 + form * 0.12);
+          s.particles.push({ kind: 'star', x, y, size: 12 * scale, life: 0, max: isFin ? 0.22 : 0.13, color: colors[2], rot: r(3) * Math.PI });
+          const angle = move === 'spinSlash' || move === 'rushJab' ? (r(4) - 0.5) * 2.4 : SLASH_ANGLE[move] ?? 0.4;
+          if (isFin) {
+            for (const a of [Math.PI * 0.25, -Math.PI * 0.25]) {
+              s.particles.push({ kind: 'slash', x: bx, y: by, angle: a + (h - acc) * 0.3, len: size * 3.2, life: 0, max: 0.32, color: colors[0], core: '#ffffff', width: 9 });
+            }
+          } else {
+            s.particles.push({ kind: 'slash', x, y, angle, len: size * (move === 'thrust' ? 2.6 : 2) * (1 + form * 0.1), life: 0, max: 0.2, color: colors[h % 2], core: '#ffffff', width: 5 + form });
+          }
+          const sparkCount = Math.round((8 + form * 3) * (isFin ? 2 : 1));
+          for (let i = 0; i < sparkCount; i++) {
+            const a = r(10 + i) * Math.PI * 2;
+            const sp = 120 + r(40 + i) * 260 * (isFin ? 1.4 : 1);
+            s.particles.push({ kind: 'spark', x, y, vx: Math.cos(a) * sp + 60, vy: Math.sin(a) * sp - 60, life: 0, max: 0.3 + r(70 + i) * 0.25, color: i % 3 === 0 ? '#ffffff' : colors[i % 2], len: 5 + r(90 + i) * 6 });
+          }
+          for (let i = 0; i < (isFin ? 8 : 3 + form); i++) {
+            const a = -Math.PI / 2 + (r(120 + i) - 0.5) * 2.2;
+            const sp = 80 + r(130 + i) * 150;
+            s.particles.push({ kind: 'shard', x, y, vx: Math.cos(a) * sp + 40, vy: Math.sin(a) * sp, life: 0, max: 0.55, color: i % 2 ? colors[1] : colors[0], size: 2 + Math.round(r(140 + i) * 2) });
+          }
+          if (isFin || move === 'uppercut' || form >= 3) {
+            s.particles.push({ kind: 'ring', x: bx, y: by, r0: 4, r1: size * (isFin ? 2.6 : 1.4), squash: 1, life: 0, max: isFin ? 0.42 : 0.26, color: colors[0], core: colors[2], width: isFin ? 6 : 3 });
+          }
+          if (move === 'diveSlam' || (isFin && h === acc)) {
+            const gy = (hero ? hero.rect.y + hero.rect.h * 0.94 : by + size);
+            s.particles.push({ kind: 'ring', x: bx - 6, y: gy, r0: 6, r1: size * 2.8, squash: 0.28, life: 0, max: 0.4, color: colors[1], core: '#ffffff', width: 4 });
+            for (let i = 0; i < 6; i++) {
+              s.particles.push({ kind: 'dust', x: bx - 20 + i * 8, y: gy, r: 4, vx: (i - 2.5) * 40, life: 0, max: 0.5 });
+            }
+          }
+          if (isFin) {
+            s.flash = big ? 0.75 : 0.5;
+            s.flashColor = h % 2 === 0 ? '#ffffff' : colors[2];
+          } else if (form >= 3) {
+            s.flash = Math.max(s.flash, 0.12);
+            s.flashColor = colors[2];
+          }
+        }
+        s.lastHit = snap.hitIndex;
+      }
+
+      // Ambient embers around a form 3+ hero.
+      if (hero && form >= 3 && rand(frame.nowMs) < 0.55) {
+        s.particles.push({
+          kind: 'ember',
+          x: hero.rect.x + hero.rect.w * (0.15 + rand(frame.nowMs + 1) * 0.45),
+          y: hero.rect.y + hero.rect.h * (0.45 + rand(frame.nowMs + 2) * 0.45),
+          vx: (rand(frame.nowMs + 3) - 0.5) * 20,
+          vy: -40 - rand(frame.nowMs + 4) * 50,
+          life: 0,
+          max: 0.5,
+          color: rand(frame.nowMs + 5) < 0.3 ? '#ffffff' : colors[0],
+          size: 2,
+        });
+      }
+
+      // 6. Finisher signature (the skill's own look) + warrior ultimate overlay.
+      if (finBeat && frame.progress >= finBeat.start && hero) {
+        const f = (frame.progress - finBeat.start) / (1 - finBeat.start);
+        if (f >= 0.3) {
+          const local = 0.28 + 0.72 * Math.min(1, (f - 0.3) / 0.7);
+          const heroCx = hero.rect.x + hero.rect.w * 0.5;
+          const heroCy = hero.rect.y + hero.rect.h * 0.6;
+          renderHeroSkill(ctx, frame.heroSkill, local, heroCx, bx, by, size, frame.isStageClear, spec, heroCy);
+          if (spec?.ultiId) renderUlti(ctx, spec.ultiId, Math.min(1, (f - 0.3) / 0.7), bx, by, size, spec.colors, width, height);
+        }
+      }
+
+      // 7. Particle update + draw.
+      const alive: Particle[] = [];
+      ctx.save();
+      for (const pt of s.particles) {
+        pt.life += dt;
+        if (pt.life >= pt.max) continue;
+        alive.push(pt);
+        const k = pt.life / pt.max;
+        switch (pt.kind) {
+          case 'spark': {
+            pt.vy += 520 * dt;
+            pt.vx *= 0.96;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            const sp = Math.hypot(pt.vx, pt.vy) || 1;
+            ctx.globalAlpha = 1 - k;
+            ctx.strokeStyle = pt.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(pt.x, pt.y);
+            ctx.lineTo(pt.x - (pt.vx / sp) * pt.len, pt.y - (pt.vy / sp) * pt.len);
+            ctx.stroke();
+            break;
+          }
+          case 'shard':
+          case 'ember':
+            if (pt.kind === 'shard') pt.vy += 600 * dt;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            ctx.globalAlpha = 1 - k * k;
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+            break;
+          case 'ring': {
+            const rr = pt.r0 + (pt.r1 - pt.r0) * (1 - (1 - k) ** 3);
+            ctx.globalAlpha = (1 - k) * 0.5;
+            ctx.strokeStyle = pt.color;
+            ctx.lineWidth = pt.width * 2;
+            ctx.beginPath();
+            ctx.ellipse(pt.x, pt.y, rr, rr * pt.squash, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1 - k;
+            ctx.strokeStyle = pt.core;
+            ctx.lineWidth = Math.max(1, pt.width * 0.5 * (1 - k));
+            ctx.stroke();
+            break;
+          }
+          case 'star':
+            ctx.globalAlpha = 1 - k;
+            ctx.fillStyle = pt.color;
+            drawStar(ctx, pt.x, pt.y, pt.size * (0.6 + k * 0.8), pt.rot);
+            ctx.fillStyle = '#ffffff';
+            drawStar(ctx, pt.x, pt.y, pt.size * 0.5 * (1 - k * 0.5), pt.rot + Math.PI / 4);
+            break;
+          case 'slash': {
+            const grow = Math.min(1, k * 4);
+            const thin = 1 - k;
+            const dx = Math.cos(pt.angle) * pt.len * 0.5;
+            const dy = Math.sin(pt.angle) * pt.len * 0.5;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = thin * 0.6;
+            ctx.strokeStyle = pt.color;
+            ctx.lineWidth = pt.width * 1.8 * thin;
+            ctx.beginPath();
+            ctx.moveTo(pt.x - dx, pt.y - dy);
+            ctx.lineTo(pt.x - dx + dx * 2 * grow, pt.y - dy + dy * 2 * grow);
+            ctx.stroke();
+            ctx.globalAlpha = thin;
+            ctx.strokeStyle = pt.core;
+            ctx.lineWidth = Math.max(1, pt.width * 0.6 * thin);
+            ctx.stroke();
+            break;
+          }
+          case 'dust':
+            pt.x += pt.vx * dt;
+            ctx.globalAlpha = (1 - k) * 0.5;
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y - k * 6, pt.r * (1 + k * 1.6), 0, Math.PI * 2);
+            ctx.fill();
+            break;
+        }
+      }
+      ctx.restore();
+      s.particles = alive.length > 400 ? alive.slice(-400) : alive;
+
+      // 8. Screen flash.
+      if (s.flash > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = s.flash;
+        ctx.fillStyle = s.flashColor;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+        s.flash *= Math.pow(0.0009, dt);
+      }
+    },
+  }), []);
+
+  useEffect(() => clear, []);
 
   return (
     <canvas
@@ -828,4 +1148,6 @@ export default function BattleVfxCanvas({
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 4 }}
     />
   );
-}
+});
+
+export default BattleVfxCanvas;

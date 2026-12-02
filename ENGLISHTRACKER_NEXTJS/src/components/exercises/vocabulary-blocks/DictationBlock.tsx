@@ -28,6 +28,7 @@ import {
   buildHeroSkillSpec,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
+  rerollWarriorForForm,
   rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
@@ -695,6 +696,11 @@ export function DictationBlock({
     if (studentAnswer.toLowerCase() === word.toLowerCase()) {
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
       const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
+      // The next warrior is only decided the moment the streak milestone is hit.
+      const formWarriors = nextTransform.form > transformState.form
+        ? rerollWarriorForForm(matchWarriors, nextTransform.form)
+        : matchWarriors;
+      if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
       setTransformState(nextTransform);
       const newStreak = streakCount + 1;
       setStreakCount(newStreak);
@@ -730,7 +736,7 @@ export function DictationBlock({
         form: newForm,
         skillId: heroSkill,
         streak: newStreak,
-        warriorId: matchWarriors[newForm],
+        warriorId: formWarriors[newForm],
         isStageClear: stageClearedNow,
       });
       heroAttackSeqRef.current += 1;
