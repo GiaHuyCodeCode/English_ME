@@ -322,7 +322,7 @@ public class VocabularySessionService {
             UUID coachId = UUID.nameUUIDFromBytes("coach-ghost".getBytes(StandardCharsets.UTF_8));
             result.add(new VocabularyOpponent(
                     coachId,
-                    "Ghost Chuẩn HLV",
+                    "Huấn luyện viên",
                     "HLV",
                     null,
                     null,

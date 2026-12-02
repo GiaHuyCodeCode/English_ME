@@ -79,8 +79,8 @@ export function GhostPaceModal({ isOpen, onClose, onUpdated }: GhostPaceModalPro
     <Dialog
       open={isOpen}
       onClose={onClose}
-      title="Cấu hình tốc độ Ghost"
-      description="Thiết lập khoảng thời gian hoàn thành mỗi từ cho đối thủ mô phỏng."
+      title="Cấu hình tốc độ đối thủ"
+      description="Thiết lập khoảng thời gian hoàn thành mỗi từ cho đối thủ trong Cổng đấu."
       maxWidthClass="max-w-lg"
       footer={
         <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">

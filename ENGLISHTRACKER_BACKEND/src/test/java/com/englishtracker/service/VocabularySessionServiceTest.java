@@ -257,7 +257,7 @@ class VocabularySessionServiceTest {
         assertEquals(1, preview.opponents().size());
         var coach = preview.opponents().get(0);
         assertTrue(coach.isCoach());
-        assertEquals("Ghost Chuẩn HLV", coach.name());
+        assertEquals("Huấn luyện viên", coach.name());
         assertEquals("simulated", coach.kind());
         assertEquals(8_000, coach.durationMs());
     }

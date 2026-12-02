@@ -782,6 +782,7 @@ export function VocabularyExercise({
       isCoach: Boolean(primaryGhost.isCoach || primaryGhost.kind === 'simulated'),
     };
   }, [ordered, session, primaryGhost, raceElapsedMs]);
+  const previousRun = carried?.run && session?.deckVersion === carried.deckVersion && carried.run.milestonesMs.length === session.cards.length ? carried.run : undefined;
   const renderGhostTrack = (completedQuestions: number, totalQuestions: number) => ordered && session && (
     <GhostRunnerTrack
       ghosts={session.opponents}
@@ -796,7 +797,6 @@ export function VocabularyExercise({
     normalizeWord(answer.word) === normalizeWord(card.word) && !answer.isCorrect
   )) : [];
   const resultSeals = result?.map((answer) => answer.isCorrect ? 'broken' as const : activeMode === 'test' ? 'missed' as const : 'restored' as const);
-  const previousRun = carried?.run && session?.deckVersion === carried.deckVersion && carried.run.milestonesMs.length === session.cards.length ? carried.run : undefined;
   const canRematch = Boolean(onRetry && ordered && session && result && durationMs !== undefined);
   const quickRestartSession = useCallback(() => {
     if (!onRetry || !session?.deckVersion || !result) return;
@@ -1084,7 +1084,7 @@ export function VocabularyExercise({
       )}
 
       {/* Main Workspace */}
-      <div className={`grid grid-cols-1 ${isSubmitted ? '' : 'lg:grid-cols-4'} gap-6 items-start ${isBattleMode && !isSubmitted ? 'max-sm:flex max-sm:flex-col max-sm:flex-1 max-sm:min-h-0 max-sm:gap-1.5' : ''}`}>
+      <div className={`grid grid-cols-1 ${isSubmitted ? '' : 'lg:grid-cols-4'} gap-6 items-stretch lg:items-start ${isBattleMode && !isSubmitted ? 'max-sm:flex max-sm:flex-col max-sm:flex-1 max-sm:min-h-0 max-sm:gap-1.5' : ''}`}>
         {/* Desktop Sidebar */}
         {!isSubmitted && (
           <aside className="hidden lg:block lg:col-span-1 space-y-4">
@@ -1192,7 +1192,7 @@ export function VocabularyExercise({
             id={exercisePanelId}
             role={showModeTabs ? 'tabpanel' : undefined}
             aria-labelledby={showModeTabs ? `${exercisePanelId}-${activeMode}` : undefined}
-            className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} order-first min-w-0 space-y-4 lg:order-last ${isBattleMode && !isSubmitted ? 'max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:space-y-2' : ''}`}
+            className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} w-full order-first min-w-0 space-y-4 lg:order-last ${isBattleMode && !isSubmitted ? 'max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:space-y-2' : ''}`}
           >
             {!isSubmitted && mode && !isBattleMode && (
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-rail p-3">
@@ -1263,7 +1263,6 @@ export function VocabularyExercise({
                     speakMode={speakMode}
                     hideStudentAnswer={hideStudentAnswer}
                     onTriggerStageClear={ordered ? undefined : pauseBattleFor}
-                    isBattlePaused={ordered ? false : isStageClearPaused}
                     opponentMode={ordered ? 'ghost' : 'boss'}
                     ghostOpponent={ghostOpponent}
                     autoSubmitBanner={
@@ -1291,7 +1290,6 @@ export function VocabularyExercise({
                     onProgressUpdate={handleProgressUpdate}
                     allSubmissions={allSubmissions}
                     onTriggerStageClear={ordered ? undefined : pauseBattleFor}
-                    isBattlePaused={ordered ? false : isStageClearPaused}
                     opponentMode={ordered ? 'ghost' : 'boss'}
                     ghostOpponent={ghostOpponent}
                   />

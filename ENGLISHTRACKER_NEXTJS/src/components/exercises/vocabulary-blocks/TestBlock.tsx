@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { getGhostPaceConfig, type VocabCard, type Submission } from '@/lib/local-store';
+import { type VocabCard, type Submission } from '@/lib/local-store';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,7 +11,6 @@ import {
   buildHeroSkillSpec,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
-  OVERCLOCK_WINDOW_MS,
   rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
@@ -44,7 +43,6 @@ interface TestBlockProps {
   renderGhostTrack?: (completed: number, total: number) => ReactNode;
   renderGhostResults?: ReactNode;
   onTriggerStageClear?: (durationMs?: number) => void;
-  isBattlePaused?: boolean;
   opponentMode?: 'boss' | 'ghost';
   ghostOpponent?: VocabularySceneGhostOpponent;
 }
@@ -76,7 +74,6 @@ export function TestBlock({
   renderGhostTrack,
   renderGhostResults,
   onTriggerStageClear,
-  isBattlePaused = false,
   opponentMode = 'boss',
   ghostOpponent,
 }: TestBlockProps) {
@@ -93,7 +90,7 @@ export function TestBlock({
   const heroAttackSeqRef = useRef(0);
   const bossAttackSeqRef = useRef(0);
   const selectedCards = useRef(new Set<string>());
-  const [{ streak, rankDamaged }, setRunFeedback] = useState({ streak: 0, rankDamaged: false });
+  const [streak, setStreak] = useState(0);
   const [transformState, setTransformState] = useState<HeroTransformState>(INITIAL_HERO_TRANSFORM_STATE);
   const [matchWarriors, setMatchWarriors] = useState<
     readonly [WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId, WarriorArchetypeId]
@@ -106,13 +103,6 @@ export function TestBlock({
     bossSkill?: BossSkillId;
     isStageClear: boolean;
   } | null>(null);
-  const [perfectRemaining, setPerfectRemaining] = useState(OVERCLOCK_WINDOW_MS);
-  const perfectStarted = useRef(0);
-  const perfectPausedAt = useRef<number | null>(null);
-  const perfectTotalPausedMs = useRef(0);
-  const pendingOverclockReset = useRef(false);
-  const isBattlePausedRef = useRef(isBattlePaused);
-  isBattlePausedRef.current = isBattlePaused;
 
   useEffect(() => {
     const shuffled = ordered ? vocabCards : [...vocabCards].sort(() => Math.random() - 0.5);
@@ -130,7 +120,7 @@ export function TestBlock({
     heroAttackSeqRef.current = 0;
     bossAttackSeqRef.current = 0;
     selectedCards.current.clear();
-    setRunFeedback({ streak: 0, rankDamaged: false });
+    setStreak(0);
     setTransformState(INITIAL_HERO_TRANSFORM_STATE);
     setMatchWarriors(rollMatchWarriors());
     setBossOrder(rollRound1BossOrder());
@@ -165,49 +155,6 @@ export function TestBlock({
   const nextIdx = currentActiveIdx + 1 < shuffledCards.length
     ? currentActiveIdx + 1
     : shuffledCards.findIndex((item) => !answers[item.id] && item.id !== card?.id);
-  const pace = getGhostPaceConfig();
-  const chargeDurationMs = Math.round((pace.minSecPerWord + pace.maxSecPerWord) * 500);
-
-  useEffect(() => {
-    if (!card || revealed || isSubmitted) return;
-    perfectPausedAt.current = null;
-    perfectTotalPausedMs.current = 0;
-    setPerfectRemaining(OVERCLOCK_WINDOW_MS);
-    if (isBattlePausedRef.current) {
-      pendingOverclockReset.current = true;
-      perfectStarted.current = 0;
-      return;
-    }
-    pendingOverclockReset.current = false;
-    perfectStarted.current = performance.now();
-  }, [card, revealed, isSubmitted]);
-
-  useEffect(() => {
-    if (!card || revealed || isSubmitted) return;
-    const now = performance.now();
-    if (isBattlePaused) {
-      if (perfectStarted.current > 0 && perfectPausedAt.current === null) {
-        perfectPausedAt.current = now;
-      }
-      return;
-    }
-    if (pendingOverclockReset.current || perfectStarted.current === 0) {
-      pendingOverclockReset.current = false;
-      perfectStarted.current = now;
-      perfectPausedAt.current = null;
-      perfectTotalPausedMs.current = 0;
-      setPerfectRemaining(OVERCLOCK_WINDOW_MS);
-    } else if (perfectPausedAt.current !== null) {
-      perfectTotalPausedMs.current += Math.max(0, now - perfectPausedAt.current);
-      perfectPausedAt.current = null;
-    }
-    const timer = setInterval(() => {
-      if (isBattlePausedRef.current || perfectStarted.current === 0) return;
-      const elapsed = performance.now() - perfectStarted.current - perfectTotalPausedMs.current;
-      setPerfectRemaining(Math.max(0, OVERCLOCK_WINDOW_MS - elapsed));
-    }, 100);
-    return () => clearInterval(timer);
-  }, [card, revealed, isSubmitted, isBattlePaused]);
 
   const selectOption = useCallback((option: string) => {
     if (card && !revealed && !stageClearLock.current && !selectedCards.current.has(card.id)) {
@@ -238,13 +185,11 @@ export function TestBlock({
         setTransformState(nextTransform);
         const nextStreak = nextTransform.streak;
         audioManager.setStreak(nextStreak);
-        const overclock = perfectRemaining > 0;
-        setRunFeedback({ streak: nextStreak, rankDamaged });
+        setStreak(nextStreak);
 
         const newForm = nextTransform.form;
         const heroSkill = selectHeroSkill(newForm, heroAttackSeqRef.current, {
           isStageClear: stageClearedNow,
-          isOverclock: overclock,
           isFinalBoss,
         });
         const heroSkillSpec = buildHeroSkillSpec({
@@ -265,13 +210,10 @@ export function TestBlock({
         const bossSkill = selectBossSkill(activeBossId, bossAttackSeqRef.current);
         bossAttackSeqRef.current += 1;
         setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, distinctCards.length)));
-        setRunFeedback({ streak: 0, rankDamaged: true });
+        setStreak(0);
         setActiveCombat({ cardId: card.id, bossSkill, isStageClear: false });
         audioManager.playBossSkill(bossSkill);
         audioManager.playError();
-        if (!rankDamaged) {
-          audioManager.playRankCrack();
-        }
       }
 
       if (isFinalQuestion) {
@@ -287,7 +229,7 @@ export function TestBlock({
       }
       onAnswerChange(card.id, option);
     }
-  }, [answeredCount, answers, bossOrder, card, matchWarriors, onAnswerChange, onTriggerStageClear, onWordComplete, opponentMode, ordered, perfectRemaining, rankDamaged, revealed, shuffledCards, transformState]);
+  }, [answeredCount, answers, bossOrder, card, matchWarriors, onAnswerChange, onTriggerStageClear, onWordComplete, opponentMode, ordered, revealed, shuffledCards, transformState]);
 
   useEffect(() => {
     if (ordered && revealed && !isSubmitted) nextButton.current?.focus({ preventScroll: true });
@@ -307,7 +249,7 @@ export function TestBlock({
     } else {
       onFinish?.();
     }
-  }, [activeCombat?.isStageClear, answeredCount, isSubmitted, onFinish, ordered, shuffledCards.length]);
+  }, [activeCombat?.isStageClear, answeredCount, isSubmitted, onFinish, opponentMode, ordered, shuffledCards.length]);
 
   useEffect(() => {
     if (isSubmitted || !options) return;
@@ -384,7 +326,7 @@ export function TestBlock({
   const example = card.example?.replace(new RegExp(card.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '___');
   const blankedExample = example !== card.example ? example : undefined;
 
-  const question = <div className="space-y-1.5 sm:space-y-2.5">
+  const question = <div className="w-full min-w-0 space-y-1.5 sm:space-y-2.5">
         <div className="space-y-0.5 sm:space-y-1">
           <h3 ref={questionHeading} tabIndex={-1} className="text-xs sm:text-sm font-semibold text-muted-foreground">
             Câu {currentActiveIdx + 1}/{shuffledCards.length}{blankedExample && ' · Dẫn chứng'}
@@ -464,31 +406,14 @@ export function TestBlock({
             heroForm={transformState.form}
             warriorId={matchWarriors[transformState.form]}
             combo={streak >= 3 && revealed && correctChoice}
-            rankDamaged={rankDamaged}
-            chargeDurationMs={chargeDurationMs}
             heroSkill={activeCombat?.cardId === card.id ? activeCombat.heroSkill : undefined}
             heroSkillSpec={activeCombat?.cardId === card.id ? activeCombat.heroSkillSpec : undefined}
             bossSkill={activeCombat?.cardId === card.id ? activeCombat.bossSkill : undefined}
             bossOrder={bossOrder}
             stageCount={3}
             isStageClear={activeCombat?.cardId === card.id ? activeCombat.isStageClear : false}
-            paused={isBattlePaused}
             opponentMode={opponentMode}
             ghostOpponent={ghostOpponent}
-            onChargeComplete={() => {
-              const sizes = bossStageSizes(distinctWords.size, 3);
-              const bossIdx = currentBossIndex(completedWords.size, sizes);
-              const activeBossId = bossOrder[bossIdx] ?? bossOrder[0];
-              const burstSkill = selectBossSkill(activeBossId, bossAttackSeqRef.current);
-              bossAttackSeqRef.current += 1;
-              setActiveCombat({
-                cardId: card.id,
-                bossSkill: burstSkill,
-                isStageClear: false,
-              });
-              audioManager.playBossWarning();
-              audioManager.playBossSkill(burstSkill);
-            }}
             track={renderGhostTrack?.(completedWords.size, distinctWords.size)}
           >
             {question}

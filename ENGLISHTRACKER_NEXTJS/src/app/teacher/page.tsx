@@ -51,6 +51,7 @@ function TeacherOverviewContent() {
     if (tabParam === 'assignments_mgmt') router.replace('/teacher/assignments');
     else if (tabParam === 'analytics') router.replace('/teacher/analytics');
     else if (tabParam === 'vocabulary') router.replace('/teacher/vocabulary');
+    else if (tabParam === 'arena') router.replace('/teacher/arena');
   }, [tabParam, router]);
 
   if (!isUnlocked) {

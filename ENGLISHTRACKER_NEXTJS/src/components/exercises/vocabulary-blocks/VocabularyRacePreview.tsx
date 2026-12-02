@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { VocabularyRacePreview as Preview } from '@/lib/vocab-review';
-import { ghostLabel } from './GhostRunnerTrack';
+import { formatOpponentName, formatOpponentSubtitle } from './opponent-display';
 import { formatRaceDuration } from './race-progress';
 
 export function VocabularyRacePreview({ preview, starting, error, onStart }: {
@@ -17,18 +17,13 @@ export function VocabularyRacePreview({ preview, starting, error, onStart }: {
       {preview.opponents.length > 0 && (
         <ul className='space-y-1.5 text-sm'>
           {preview.opponents.map((ghost, index) => {
-            const isCoachOrSim = Boolean(ghost.isCoach || ghost.kind === 'simulated');
+            const displayName = formatOpponentName(ghost.name);
+            const subtitle = formatOpponentSubtitle(ghost, preview.wordCount);
             return (
               <li key={ghost.studentId} className='flex flex-wrap items-center gap-1.5'>
                 {index === 0 && <span className='text-muted-foreground'>Đối thủ chính</span>}
-                <strong>{ghost.name}</strong>
-                {isCoachOrSim ? (
-                  <span className='rounded border border-warning/40 bg-warning/15 px-1.5 py-0.5 text-xs font-semibold text-warning'>
-                    Ghost Chuẩn HLV · Mốc mô phỏng
-                  </span>
-                ) : (
-                  <span className='text-secondary-foreground'>{ghostLabel(ghost, preview.wordCount)}</span>
-                )}
+                <strong>{displayName}</strong>
+                {subtitle && <span className='text-secondary-foreground'>{subtitle}</span>}
                 <span className='text-muted-foreground'>· {formatRaceDuration(ghost.durationMs)}</span>
               </li>
             );
@@ -37,7 +32,7 @@ export function VocabularyRacePreview({ preview, starting, error, onStart }: {
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button type="button" onClick={onStart} loading={starting} disabled={starting}>
-        {preview.opponents.length ? 'Bắt đầu đua' : 'Lập mốc đầu tiên'}
+        {preview.opponents.length ? 'Bắt đầu đấu' : 'Vào đấu'}
       </Button>
     </Card>
   );

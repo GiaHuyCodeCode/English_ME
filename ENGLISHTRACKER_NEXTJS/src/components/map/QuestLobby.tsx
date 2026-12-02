@@ -8,6 +8,7 @@ import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
 import { MissionCard } from './MissionCard';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
+import { formatOpponentName } from '@/components/exercises/vocabulary-blocks/opponent-display';
 import { formatDurationCompact } from '@/lib/copy';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
@@ -345,11 +346,7 @@ export function QuestLobby() {
         : schedule.visible;
   const fallbackTotalStudents = classProgress?.totalStudents ?? studentNames.length;
   const raceOpponent = race?.opponents[0];
-  const raceLabel = race?.opponents.some((opponent) => opponent.kind === 'recorded')
-    ? 'Vào đấu'
-    : raceOpponent
-      ? 'Vượt mốc mô phỏng'
-      : 'Lập thành tích đầu tiên';
+  const raceLabel = raceOpponent ? 'Vào đấu' : 'Lập thành tích đầu tiên';
 
   const summary = {
     information: schedule ? `${schedule.today.length} bài trong lịch hôm nay` : 'Lịch hôm nay',
@@ -683,10 +680,8 @@ export function QuestLobby() {
               </p>
               {raceOpponent && (
                 <p>
-                  {raceOpponent.name} ·{' '}
-                  {raceOpponent.kind === 'recorded'
-                    ? `Lượt đã chơi · ${raceOpponent.score} điểm`
-                    : 'Mốc mô phỏng'}
+                  {formatOpponentName(raceOpponent.name)}
+                  {raceOpponent.score != null ? ` · ${raceOpponent.score} điểm` : ''}
                   {' · '}
                   {formatDurationCompact(raceOpponent.durationMs)}
                 </p>

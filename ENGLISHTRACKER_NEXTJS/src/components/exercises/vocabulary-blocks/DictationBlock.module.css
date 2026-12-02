@@ -1,4 +1,4 @@
-/* Dictation cockpit: crisp Tower-aligned combo frame, wrong-answer panel, and Overclock energy bar. */
+/* Dictation cockpit: crisp Tower-aligned combo frame and wrong-answer panel. */
 
 /* ---------- Input frame (changes with combo tier, always high-contrast ink) ---------- */
 .frame {
@@ -55,31 +55,6 @@
   50% { transform: translateX(-5px); }
 }
 
-/* ---------- Combo callout (solid high-contrast pill, one-shot pop) ---------- */
-.comboRow { min-height: 1.875rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-.comboPop {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  padding: .22rem .65rem;
-  border-radius: .375rem;
-  border: 1px solid var(--combo-border, transparent);
-  background: var(--combo-bg, #30283a);
-  color: var(--combo-ink, #f1c583);
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-shadow: none;
-  animation: comboIn .32s cubic-bezier(.2, 1.3, .4, 1) both;
-}
-.comboPop b { font-size: 1rem; line-height: 1.2; color: inherit; }
-.comboPop span { font-size: .75rem; line-height: 1.2; color: inherit; opacity: .95; }
-.comboPop[data-tier='1'] { --combo-bg: var(--tower-cobalt, #1b4fa7); --combo-ink: #fcf8f0; }
-.comboPop[data-tier='2'] { --combo-bg: var(--tower-emerald, #1d6843); --combo-ink: #fcf8f0; }
-.comboPop[data-tier='3'] { --combo-bg: var(--tower-amber, #89490b); --combo-ink: #fcf8f0; --combo-border: #f1c583; }
-@keyframes comboIn { 0% { opacity: 0; transform: translateY(6px) scale(.88); } 65% { opacity: 1; transform: translateY(-1px) scale(1.04); } 100% { opacity: 1; transform: none; } }
-
 /* ---------- Wrong answer panel (Paper Crimson) ---------- */
 .wrongPanel {
   position: relative;
@@ -134,34 +109,6 @@
 @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes panelIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 
-/* ---------- Overclock energy bar (warm paper) ---------- */
-.energy { display: grid; gap: .3rem; }
-.energyHead {
-  display: flex;
-  justify-content: space-between;
-  gap: .5rem;
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: .75rem;
-  font-weight: 700;
-  letter-spacing: .04em;
-  color: var(--tower-amber, #89490b);
-}
-.energyHead[data-expired] { color: hsl(var(--muted-foreground)); }
-.energyCells {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid #9e8b73;
-  border-radius: 4px;
-  background: hsl(var(--surface-elevated));
-}
-.energyCells i { height: .6rem; border-radius: 2px; background: #ddd1be; transition: background-color .2s ease; }
-.energyCells i[data-on] { background: #9a4407; box-shadow: inset 0 0 0 1px #6e3004; }
-.window { height: 6px; overflow: hidden; border-radius: 99px; background: #d9cbb6; }
-.window span { display: block; height: 100%; background: #9a4407; transition: width .1s linear; }
-
 :global([data-portal="teacher"]) .frame[data-state='correct'] { --input-bg: #122921; --text-color: #a7f3d0; }
 :global([data-portal="teacher"]) .frame[data-state='wrong'] { --input-bg: #2c1419; --text-color: #fecaca; }
 :global([data-portal="teacher"]) .wrongPanel { background: #261217; color: #eff2f7; border-color: #f87171; }
@@ -169,20 +116,15 @@
 :global([data-portal="teacher"]) .answerWord { color: #eff2f7; }
 :global([data-portal="teacher"]) .diffRow { border-color: #4c232b; }
 :global([data-portal="teacher"]) .wrongNote { color: #fecdd3; }
-:global([data-portal="teacher"]) .energyHead { color: #fbbf24; }
-:global([data-portal="teacher"]) .energyCells { border-color: #323d54; background: #0e121a; }
-:global([data-portal="teacher"]) .energyCells i { background: #1a2130; }
-:global([data-portal="teacher"]) .energyCells i[data-on] { background: #fbbf24; box-shadow: none; }
-:global([data-portal="teacher"]) .window { background: #232b3b; }
-:global([data-portal="teacher"]) .window span { background: #fbbf24; }
 
 @media (max-width: 640px) {
+  .frame {
+    flex: 1 1 0%;
+    min-width: 0;
+  }
   .frame input {
     height: 2.75rem;
     font-size: 1rem;
-  }
-  .comboRow {
-    min-height: 1.25rem;
   }
   .wrongPanel {
     gap: .3rem;
@@ -202,5 +144,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frame, .comboPop, .wrongPanel, .countdown { animation: none !important; transition: none !important; }
+  .frame, .wrongPanel, .countdown { animation: none !important; transition: none !important; }
 }

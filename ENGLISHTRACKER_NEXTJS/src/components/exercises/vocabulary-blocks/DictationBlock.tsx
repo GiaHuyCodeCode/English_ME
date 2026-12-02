@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from 'react';
-import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage, getGhostPaceConfig } from '@/lib/local-store';
+import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage } from '@/lib/local-store';
 import {
   Volume2,
   CheckCircle2,
@@ -28,7 +28,6 @@ import {
   buildHeroSkillSpec,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
-  OVERCLOCK_WINDOW_MS,
   rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
@@ -42,7 +41,6 @@ import {
 import styles from './DictationBlock.module.css';
 
 const WRONG_MIN_READ_MS = 1500;
-const COMBO_LABELS = ['', 'BUSTER ON', 'FULL CHARGE', 'ULTIMATE ARMOR'];
 
 interface DictationBlockProps {
   vocabCards: VocabCard[];
@@ -74,7 +72,6 @@ interface DictationBlockProps {
   allSubmissions?: Submission[];
   speakMode?: 'before' | 'after';
   onTriggerStageClear?: (durationMs?: number) => void;
-  isBattlePaused?: boolean;
   opponentMode?: 'boss' | 'ghost';
   ghostOpponent?: VocabularySceneGhostOpponent;
   isSubmitting?: boolean;
@@ -106,7 +103,6 @@ export function DictationBlock({
   speakMode = 'after',
   hideStudentAnswer = false,
   onTriggerStageClear,
-  isBattlePaused = false,
   opponentMode = 'boss',
   ghostOpponent,
   isSubmitting = false,
@@ -134,7 +130,6 @@ export function DictationBlock({
   const [listening, setListening] = useState<string>();
   const attemptHistory = useRef<Record<string, string[]>>(Object.create(null));
   const completedWords = useRef(new Set<string>());
-  const rankCracked = useRef(false);
   const playback = useRef(0);
   const playbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playWordDelayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -176,14 +171,6 @@ export function DictationBlock({
   }, [updateKeyboardOpen]);
 
   const [streakCount, setStreakCount] = useState(0);
-  const [chargeEnergy, setChargeEnergy] = useState(0);
-  const [perfectRemaining, setPerfectRemaining] = useState(OVERCLOCK_WINDOW_MS);
-  const perfectStarted = useRef(0);
-  const perfectPausedAt = useRef<number | null>(null);
-  const perfectTotalPausedMs = useRef(0);
-  const pendingOverclockReset = useRef(false);
-  const isBattlePausedRef = useRef(isBattlePaused);
-  isBattlePausedRef.current = isBattlePaused;
   const [showHint, setShowHint] = useState(false);
   const [inlineDiff, setInlineDiff] = useState<{
     phase: 'red-strikethrough' | 'yellow-correction';
@@ -334,7 +321,6 @@ export function DictationBlock({
     setAttempts({});
     attemptHistory.current = Object.create(null);
     completedWords.current.clear();
-    rankCracked.current = false;
     checking.current = false;
     if (stageClearFinishTimer.current) {
       clearTimeout(stageClearFinishTimer.current);
@@ -386,49 +372,6 @@ export function DictationBlock({
   const currentKey = currentCard ? answerKey(currentCard) : '';
   const wordEvent = [currentRound, currentCard?.id, currentIdx].join(':');
   const totalWords = new Set(vocabCards.map(({ word }) => word.trim().toLowerCase())).size;
-  const pace = getGhostPaceConfig();
-  const chargeDurationMs = Math.round((pace.minSecPerWord + pace.maxSecPerWord) * 500);
-
-  useEffect(() => {
-    if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
-    perfectPausedAt.current = null;
-    perfectTotalPausedMs.current = 0;
-    setPerfectRemaining(OVERCLOCK_WINDOW_MS);
-    if (isBattlePausedRef.current) {
-      pendingOverclockReset.current = true;
-      perfectStarted.current = 0;
-      return;
-    }
-    pendingOverclockReset.current = false;
-    perfectStarted.current = performance.now();
-  }, [wordEvent, isSubmitted, isFinished, showEndScreen, currentCard]);
-
-  useEffect(() => {
-    if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
-    const now = performance.now();
-    if (isBattlePaused) {
-      if (perfectStarted.current > 0 && perfectPausedAt.current === null) {
-        perfectPausedAt.current = now;
-      }
-      return;
-    }
-    if (pendingOverclockReset.current || perfectStarted.current === 0) {
-      pendingOverclockReset.current = false;
-      perfectStarted.current = now;
-      perfectPausedAt.current = null;
-      perfectTotalPausedMs.current = 0;
-      setPerfectRemaining(OVERCLOCK_WINDOW_MS);
-    } else if (perfectPausedAt.current !== null) {
-      perfectTotalPausedMs.current += Math.max(0, now - perfectPausedAt.current);
-      perfectPausedAt.current = null;
-    }
-    const timer = setInterval(() => {
-      if (isBattlePausedRef.current || perfectStarted.current === 0) return;
-      const elapsed = performance.now() - perfectStarted.current - perfectTotalPausedMs.current;
-      setPerfectRemaining(Math.max(0, OVERCLOCK_WINDOW_MS - elapsed));
-    }, 100);
-    return () => clearInterval(timer);
-  }, [wordEvent, isSubmitted, isFinished, showEndScreen, currentCard, isBattlePaused]);
 
   const playWord = useCallback((card: VocabCard, event: string, onEnd?: () => void) => {
     const request = ++playback.current;
@@ -439,19 +382,6 @@ export function DictationBlock({
       playback.current++;
       if (playbackTimer.current) clearTimeout(playbackTimer.current);
       setListening(undefined);
-      if (!checking.current) {
-        if (isBattlePausedRef.current) {
-          pendingOverclockReset.current = true;
-          perfectStarted.current = 0;
-          setPerfectRemaining(OVERCLOCK_WINDOW_MS);
-        } else {
-          pendingOverclockReset.current = false;
-          perfectStarted.current = performance.now();
-          perfectPausedAt.current = null;
-          perfectTotalPausedMs.current = 0;
-          setPerfectRemaining(OVERCLOCK_WINDOW_MS);
-        }
-      }
       onEnd?.();
     };
     // Some browsers never send a speech end or error event.
@@ -764,8 +694,6 @@ export function DictationBlock({
 
     if (studentAnswer.toLowerCase() === word.toLowerCase()) {
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
-      const overclock = perfectRemaining > 0;
-      setChargeEnergy((previous) => Math.min(4, previous + (overclock ? 2 : 1)));
       const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
       setTransformState(nextTransform);
       const newStreak = nextTransform.streak;
@@ -793,7 +721,7 @@ export function DictationBlock({
       const newForm = nextTransform.form;
       const heroSkill = selectHeroSkill(newForm, heroAttackSeqRef.current, {
         isStageClear: stageClearedNow,
-        isOverclock: overclock,
+        isOverclock: false,
         isFinalBoss,
         recent: recentHeroSkillsRef.current,
       });
@@ -880,13 +808,8 @@ export function DictationBlock({
       setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, battleCards.length)));
       setStreakCount(0);
       audioManager.resetPitch();
-      setChargeEnergy(0);
       audioManager.playBossSkill(bossSkill);
       if (listening !== wordEvent) audioManager.playError();
-      if (!rankCracked.current) {
-        rankCracked.current = true;
-        audioManager.playRankCrack();
-      }
       setSceneEvent({ wordEvent, phase: 'wrong', bossSkill, isStageClear: false });
       setInlineDiff({ phase: 'red-strikethrough', tokens: spellingDiff(studentAnswer, word) });
       setIsWordWrongInCurrentRound((previous) => ({ ...previous, [currentKey]: true }));
@@ -1069,7 +992,7 @@ export function DictationBlock({
         ghostOpponent={ghostOpponent}
         track={renderGhostTrack?.(totalWords, totalWords)}
       >
-      <Card padding="lg" className="border-success/40 bg-success/5 text-center max-w-xl mx-auto space-y-5">
+      <Card padding="lg" className="w-full min-w-0 border-success/40 bg-success/5 text-center max-w-xl mx-auto space-y-5">
         <div className="w-14 h-14 bg-success/15 text-success rounded-full flex items-center justify-center mx-auto border border-success/30">
           <CheckCircle2 className="w-7 h-7" />
         </div>
@@ -1211,42 +1134,18 @@ export function DictationBlock({
         streak={streakCount}
         heroForm={transformState.form}
         warriorId={matchWarriors[transformState.form]}
-        rankDamaged={rankCracked.current}
-        chargeDurationMs={chargeDurationMs}
         heroSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkill : undefined}
         heroSkillSpec={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkillSpec : undefined}
         bossSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossSkill : undefined}
         bossOrder={activeBossOrder}
         stageCount={battleStageCount}
         isStageClear={sceneEvent?.wordEvent === wordEvent ? Boolean(sceneEvent.isStageClear) : false}
-        paused={isBattlePaused}
         opponentMode={opponentMode}
         ghostOpponent={ghostOpponent}
-        onChargeComplete={() => {
-          const sizes = bossStageSizes(battleCards.length, battleStageCount);
-          const bossIdx = currentBossIndex(roundBattleCompleted.size, sizes);
-          const currentBossId = activeBossOrder[bossIdx] ?? activeBossOrder[0];
-          const burstSkill = selectBossSkill(currentBossId, bossAttackSeqRef.current);
-          bossAttackSeqRef.current += 1;
-          setChargeEnergy(0);
-          setSceneEvent((prev) => {
-            const sameWord = prev?.wordEvent === wordEvent;
-            return {
-              wordEvent,
-              phase: sameWord ? prev.phase : 'idle',
-              heroSkill: sameWord ? prev.heroSkill : undefined,
-              heroSkillSpec: sameWord ? prev.heroSkillSpec : undefined,
-              bossSkill: burstSkill,
-              isStageClear: false,
-            };
-          });
-          audioManager.playBossWarning();
-          audioManager.playBossSkill(burstSkill);
-        }}
         keyboardOpen={keyboardOpen}
         track={renderGhostTrack?.(completedWords.current.size, totalWords)}
       >
-      <div className="space-y-1.5 sm:space-y-2">
+      <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
         {/* Header badges and hint button */}
         <div className={`vocab-context flex items-center justify-between w-full gap-2 flex-wrap ${wrongTimerActive ? 'max-sm:hidden' : ''}`}>
           <div className="flex items-center gap-2 flex-wrap">
@@ -1278,8 +1177,8 @@ export function DictationBlock({
         </div>
 
         {/* Middle Section */}
-        <div className="flex w-full flex-col items-stretch gap-3 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(14rem,1fr)] lg:items-start lg:gap-5">
-          <div ref={controlsRef} className="space-y-2">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(14rem,1fr)] lg:items-start lg:gap-5">
+          <div ref={controlsRef} className="w-full min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <span className="block text-xs text-muted-foreground">Nghĩa tiếng Việt</span>
@@ -1301,16 +1200,8 @@ export function DictationBlock({
               </button>
             </div>
 
-            <div className="w-full space-y-2.5">
-              <div className={styles.comboRow} aria-hidden="true">
-                {streakCount >= 2 && !wrongTimerActive && (
-                  <span key={streakCount} className={styles.comboPop} data-tier={comboTier}>
-                    <b>COMBO ×{streakCount}</b>
-                    {comboTier > 0 && <span>{COMBO_LABELS[comboTier]}</span>}
-                  </span>
-                )}
-              </div>
-              <form className="flex flex-nowrap items-stretch gap-1.5 sm:gap-2" onSubmit={(event) => {
+            <div className="w-full min-w-0 space-y-2.5">
+              <form className="flex w-full min-w-0 flex-nowrap items-stretch gap-1.5 sm:gap-2" onSubmit={(event) => {
                 event.preventDefault();
                 if (wrongTimerActive) handleSkipWrongDiff();
                 else if (correctFeedback) advance.current?.();
@@ -1352,21 +1243,6 @@ export function DictationBlock({
                   {correctFeedback ? 'Tiếp' : wrongTimerActive ? (wrongLocked ? 'Đọc kỹ đáp án…' : 'Xoá & gõ lại') : 'Kiểm tra'}
                 </Button>
               </form>
-
-              <div className={`${styles.energy} ${keyboardOpen || wrongTimerActive ? 'max-sm:hidden' : ''}`} aria-label="Cửa sổ Overclock">
-                <div className={styles.energyHead} data-expired={perfectRemaining <= 0 || undefined}>
-                  <span>{perfectRemaining > 0 ? 'PERFECT WINDOW · OVERCLOCK ×2' : 'PERFECT WINDOW đã hết'}</span>
-                  <span>{chargeEnergy}/4 NĂNG LƯỢNG</span>
-                </div>
-                <div className={styles.energyCells} aria-hidden="true">
-                  {[0, 1, 2, 3].map((cell) => <i key={cell} data-on={chargeEnergy > cell || undefined} />)}
-                </div>
-                <div className={styles.window} role="progressbar"
-                  aria-label="Thời gian bạo kích còn lại" aria-valuemin={0} aria-valuemax={3500}
-                  aria-valuenow={Math.round(perfectRemaining)}>
-                  <span style={{ width: Math.round(perfectRemaining / 35) + '%' }} />
-                </div>
-              </div>
 
               <div aria-live="polite" aria-atomic="true" className="min-h-5 text-sm font-semibold">
                 {correctFeedback && <p className="text-success">{phase === 'first-correct' ? 'Đúng ngay lần đầu' : 'Đã sửa đúng'}</p>}

@@ -5,6 +5,7 @@ import { getStudentAvatar } from '@/lib/local-store';
 import type { VocabularyRaceOpponent } from '@/lib/vocab-review';
 import { BOSS_STAGES, bossStageSizes } from './boss-stages';
 import { chokePointMessage, findChokePoint } from './choke-point';
+import { formatOpponentName, formatOpponentSubtitle, formatRaceComparison } from './opponent-display';
 import { formatRaceDuration, ghostProgress } from './race-progress';
 import type { VocabularySeal } from './VocabularyScene';
 
@@ -12,17 +13,6 @@ interface GhostRaceProps {
   ghosts: VocabularyRaceOpponent[];
   elapsedTimeMs: number;
   currentStudentName: string;
-}
-
-function ghostCorrectWords(ghost: VocabularyRaceOpponent, totalQuestions: number) {
-  return ghost.correctWords ?? Math.round((ghost.score ?? 0) * totalQuestions / 100);
-}
-
-export function ghostLabel(ghost: VocabularyRaceOpponent, totalQuestions: number) {
-  if (ghost.isCoach || ghost.kind === 'simulated') {
-    return 'Ghost Chuẩn HLV · Mốc mô phỏng';
-  }
-  return `Lượt đã chơi · ${ghostCorrectWords(ghost, totalQuestions)}/${totalQuestions}${ghost.estimated ? ' · Nhịp ước tính' : ''}`;
 }
 
 export function GhostRunnerTrack({
@@ -55,35 +45,39 @@ export function GhostRunnerTrack({
         <span>{currentStudentName || 'Bạn'} · {completedQuestions}/{totalQuestions} từ</span>
         <time className="font-mono tabular-nums">{formatRaceDuration(elapsedTimeMs)}</time>
       </div>
-      {primary && <p role="status" className="text-secondary-foreground">{position} · {primary.ghost.name}</p>}
+      {primary && <p role="status" className="text-secondary-foreground">{position} · {formatOpponentName(primary.ghost.name)}</p>}
       {(lanes.length > 0 || previousRun) && <ul className="mt-1 space-y-1">
         {previousRun && previousProgress && (
           <li className="hidden sm:grid grid-cols-[minmax(0,1fr)_minmax(2rem,20%)] items-center gap-2 text-muted-foreground">
             <span className="min-w-0">
-              <strong>Bóng của bạn · lượt trước</strong> · {previousRun.correctWords}/{totalQuestions} đúng ngay · {formatRaceDuration(previousRun.durationMs)}
-              <span className="block" aria-live="polite">{previousProgress.checkpoint > 0 && `Bóng của bạn đã qua mốc ${previousProgress.checkpoint}/${totalQuestions}`}</span>
+              <strong>Lượt trước của bạn</strong> · {previousRun.correctWords}/{totalQuestions} đúng ngay · {formatRaceDuration(previousRun.durationMs)}
+              <span className="block" aria-live="polite">{previousProgress.checkpoint > 0 && `Lượt trước đã qua mốc ${previousProgress.checkpoint}/${totalQuestions}`}</span>
             </span>
-            <div role="progressbar" aria-label="Bóng của bạn · lượt trước" aria-valuenow={previousProgress.completed} aria-valuemin={0} aria-valuemax={totalQuestions}
+            <div role="progressbar" aria-label="Lượt trước của bạn" aria-valuenow={previousProgress.completed} aria-valuemin={0} aria-valuemax={totalQuestions}
               className="h-1.5 overflow-hidden rounded-full bg-surface">
               <div className="h-full bg-muted-foreground motion-safe:transition-[width]"
                 style={{ width: `${Math.min(100, previousProgress.completed * 100 / totalQuestions)}%` }} />
             </div>
           </li>
         )}
-        {lanes.map(({ ghost, completed, checkpoint }, idx) => (
-          <li key={ghost.studentId} className={`grid grid-cols-[minmax(0,1fr)_minmax(2rem,20%)] items-center gap-2 ${idx > 0 ? 'max-sm:hidden' : ''}`}>
-            <span className="min-w-0 text-secondary-foreground truncate sm:whitespace-normal">
-              <span aria-hidden="true">{ghost.avatar || getStudentAvatar(ghost.name)} </span>
-              <strong>{ghost.name}</strong> · {ghostLabel(ghost, totalQuestions)} · {formatRaceDuration(ghost.durationMs)}
-              <span className="hidden sm:block" aria-live="polite">{checkpoint > 0 && `${ghost.name} đã qua mốc ${checkpoint}/${totalQuestions}`}</span>
-            </span>
-            <div role="progressbar" aria-label={ghost.name} aria-valuenow={completed} aria-valuemin={0} aria-valuemax={totalQuestions}
-              className="h-1.5 overflow-hidden rounded-full bg-surface">
-              <div className={`h-full motion-safe:transition-[width] ${ghost.kind === 'simulated' ? 'bg-warning' : 'bg-success'}`}
-                style={{ width: `${Math.min(100, completed * 100 / totalQuestions)}%` }} />
-            </div>
-          </li>
-        ))}
+        {lanes.map(({ ghost, completed, checkpoint }, idx) => {
+          const displayName = formatOpponentName(ghost.name);
+          const subtitle = formatOpponentSubtitle(ghost, totalQuestions);
+          return (
+            <li key={ghost.studentId} className={`grid grid-cols-[minmax(0,1fr)_minmax(2rem,20%)] items-center gap-2 ${idx > 0 ? 'max-sm:hidden' : ''}`}>
+              <span className="min-w-0 text-secondary-foreground truncate sm:whitespace-normal">
+                <span aria-hidden="true">{ghost.avatar || getStudentAvatar(displayName)} </span>
+                <strong>{displayName}</strong>{subtitle ? ` · ${subtitle}` : ''} · {formatRaceDuration(ghost.durationMs)}
+                <span className="hidden sm:block" aria-live="polite">{checkpoint > 0 && `${displayName} đã qua mốc ${checkpoint}/${totalQuestions}`}</span>
+              </span>
+              <div role="progressbar" aria-label={displayName} aria-valuenow={completed} aria-valuemin={0} aria-valuemax={totalQuestions}
+                className="h-1.5 overflow-hidden rounded-full bg-surface">
+                <div className="h-full bg-success motion-safe:transition-[width]"
+                  style={{ width: `${Math.min(100, completed * 100 / totalQuestions)}%` }} />
+              </div>
+            </li>
+          );
+        })}
       </ul>}
     </section>
   );
@@ -138,7 +132,7 @@ export function GhostRaceResults({ ghosts, elapsedTimeMs, correctWords, totalQue
   const primary = ghosts[0];
   const chokeLine = primary ? (() => {
     const point = findChokePoint(ownMilestonesMs, primary.milestonesMs, totalQuestions, bossStageSizes(totalQuestions));
-    return chokePointMessage(point, primary.name, point ? words?.[point.wordIndex] : undefined);
+    return chokePointMessage(point, formatOpponentName(primary.name), point ? words?.[point.wordIndex] : undefined);
   })() : null;
   return (
     <Card className="space-y-2">
@@ -148,17 +142,12 @@ export function GhostRaceResults({ ghosts, elapsedTimeMs, correctWords, totalQue
       {chokeLine && <p role="status" className="text-sm font-medium text-foreground">{chokeLine} Bấm [R] để phục thù ngay.</p>}
       {ghosts.length > 0 && <ul className="space-y-1 text-sm text-secondary-foreground">
         {ghosts.slice(0, 3).map((ghost) => {
-          const correctDifference = correctWords - ghostCorrectWords(ghost, totalQuestions);
-          const secondsDifference = (ghost.durationMs - elapsedTimeMs) / 1000;
-          const seconds = Math.abs(secondsDifference).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
-          const timeResult = secondsDifference === 0 ? 'Cùng thời gian' : secondsDifference > 0 ? `Nhanh hơn ${seconds} giây` : `Chậm hơn ${seconds} giây`;
-          const result = ghost.kind === 'simulated'
-            ? secondsDifference === 0 ? 'Đạt mốc' : secondsDifference > 0 ? `Vượt mốc ${seconds} giây` : `Còn cách mốc ${seconds} giây`
-            : correctDifference > 0 ? `Đúng hơn ${correctDifference} từ`
-              : correctDifference < 0 ? `Cần đúng thêm ${Math.abs(correctDifference)} từ để hòa điểm` : `Hòa điểm · ${timeResult}`;
+          const displayName = formatOpponentName(ghost.name);
+          const subtitle = formatOpponentSubtitle(ghost, totalQuestions);
+          const result = formatRaceComparison(ghost, correctWords, totalQuestions, elapsedTimeMs);
           return (
             <li key={ghost.studentId}>
-              <strong className="text-foreground">{ghost.name}</strong> · {ghostLabel(ghost, totalQuestions)} · {formatRaceDuration(ghost.durationMs)}
+              <strong className="text-foreground">{displayName}</strong>{subtitle ? ` · ${subtitle}` : ''} · {formatRaceDuration(ghost.durationMs)}
               <span className="block">{result}</span>
             </li>
           );

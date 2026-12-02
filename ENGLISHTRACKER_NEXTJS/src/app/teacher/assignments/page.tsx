@@ -16,7 +16,6 @@ import {
   RefreshCw,
   Trash2,
   Plus,
-  Bot,
   Sparkles,
   CheckCircle2,
   Info,
@@ -47,7 +46,6 @@ import { getDueDateBadge, isFutureAssignment } from '@/lib/quest-map';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, ScoreBadge } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
-import { GhostPaceModal } from '@/components/modals/GhostPaceModal';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -83,7 +81,6 @@ export default function TeacherAssignmentsPage() {
   const [skillFilter, setSkillFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('');
   const [togglingId, setTogglingId] = useState<string | null>(null);
-  const [ghostModalOpen, setGhostModalOpen] = useState(false);
   const [deleteStatus, setDeleteStatus] = useState('');
 
   const [srPreviewDialog, setSrPreviewDialog] = useState<SRPreviewResult | null>(null);
@@ -450,10 +447,6 @@ export default function TeacherAssignmentsPage() {
         <Button variant="outline" size="sm" disabled={isSyncing} onClick={handleClearFake}>
           <Trash2 className="h-3.5 w-3.5 text-destructive" />
           Xóa bài nộp giả
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => setGhostModalOpen(true)}>
-          <Bot className="h-3.5 w-3.5" />
-          Tốc độ Ghost
         </Button>
       </div>
 
@@ -952,12 +945,6 @@ export default function TeacherAssignmentsPage() {
       >
         <p className="text-sm text-secondary-foreground leading-relaxed">{confirmDialog?.message}</p>
       </Dialog>
-
-      <GhostPaceModal
-        isOpen={ghostModalOpen}
-        onClose={() => setGhostModalOpen(false)}
-        onUpdated={() => setAssignments(getAssignments(true))}
-      />
     </div>
   );
 }
