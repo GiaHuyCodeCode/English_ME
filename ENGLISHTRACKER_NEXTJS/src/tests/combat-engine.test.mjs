@@ -30,6 +30,13 @@ import {
   buildComboTimeline,
   rerollWarriorForForm,
   meleeDurationMs,
+  LAUNCH_MOVES,
+  LANDING_MOVES,
+  LEGENDARY_WARRIORS,
+  EXCLUSIVE_MOVES,
+  WARRIOR_KITS,
+  WARRIOR_WEAPON,
+  getWarriorTechnique,
 } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
 
 test('exports expected combat timing constants', () => {
@@ -68,15 +75,17 @@ test('advanceHeroTransform switches warrior at streak 5/10/15/20 and drops exact
   assert.deepEqual(advanceHeroTransform(INITIAL_HERO_TRANSFORM_STATE, true, 0), INITIAL_HERO_TRANSFORM_STATE);
 });
 
-test('WARRIOR_ROSTER has 10 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
-  assert.equal(WARRIOR_ROSTER.length, 10);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 10);
+test('WARRIOR_ROSTER has 18 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
+  assert.equal(WARRIOR_ROSTER.length, 18);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 18);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 18, 'every warrior has its own name');
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 18, 'every warrior has its own title');
 
   for (const r of [0, 0.37, 0.99]) {
     const rolled = rollMatchWarriors(() => r);
     assert.equal(rolled.length, 5);
     assert.equal(new Set(rolled).size, 5);
-    assert.ok(['thunder_ronin', 'void_reaper', 'aurora_valkyrie'].includes(rolled[4]));
+    assert.ok(LEGENDARY_WARRIORS.includes(rolled[4]));
   }
 });
 
@@ -92,7 +101,7 @@ test('computeHeroForm uses 5/10/15/20 thresholds and guards invalid input', () =
   );
 });
 
-test('selectHeroSkill never repeats the last 2 skills; 5 motion archetypes; 10 distinct Ulti', () => {
+test('selectHeroSkill never repeats the last 2 skills; 5 motion archetypes; one distinct Ulti per warrior', () => {
   for (const form of [0, 1, 2, 3, 4]) {
     const recent = [];
     for (let i = 0; i < 12; i++) {
@@ -102,7 +111,7 @@ test('selectHeroSkill never repeats the last 2 skills; 5 motion archetypes; 10 d
     }
   }
   assert.equal(new Set(Object.values(HERO_SKILL_MOTION)).size, 5);
-  assert.equal(new Set(Object.values(WARRIOR_ULTI)).size, 10);
+  assert.equal(new Set(Object.values(WARRIOR_ULTI)).size, WARRIOR_ROSTER.length);
 
   const u = buildHeroSkillSpec({ form: 3, skillId: 'crescentWave', streak: 8, warriorId: 'azure_blade', isStageClear: true });
   assert.equal(u.ultiId, 'tideBreaker');
@@ -164,12 +173,12 @@ test('buildComboScript: 4 beats at base form up to 8 legendary, finisher last, l
     for (let seed = 1; seed < 40; seed++) {
       const c = buildComboScript({ form, skillId: 'slash', warriorId: warriors[form], seed });
       assert.equal(c.beats.length, form + 4);
-      if (form >= 1) assert.ok(c.beats.some((b) => ['uppercut', 'launcher', 'quakeStomp'].includes(b.move)), 'form 1+ always launches the boss');
+      if (form >= 1) assert.ok(c.beats.some((b) => LAUNCH_MOVES.has(b.move)), 'form 1+ always launches the boss');
       assert.equal(c.beats.at(-1).move, 'finisher');
       assert.equal(c.totalHits, c.beats.reduce((s, b) => s + b.hits, 0));
       c.beats.forEach((b, i) => {
         if (i > 0 && b.move !== 'finisher' && c.beats[i - 1].move !== 'finisher') assert.notEqual(b.move, c.beats[i - 1].move);
-        if (b.air) assert.ok(c.beats.slice(0, i).some((p) => ['uppercut', 'launcher', 'quakeStomp'].includes(p.move)), 'air only after a launch');
+        if (b.air) assert.ok(c.beats.slice(0, i).some((p) => LAUNCH_MOVES.has(p.move)), 'air only after a launch');
         if (['aerialRave', 'heelDrop', 'diveSlam'].includes(b.move)) assert.ok(b.air, b.move + ' starts in the air');
       });
     }
@@ -215,7 +224,7 @@ test('computeCombatSnapshot: hero dashes into melee range, lands every hit, boss
   }
   assert.equal(maxHits, combo.totalHits);
   assert.ok(minGap < 0.16, 'hero fights at close range');
-  if (combo.beats.some((b) => ['uppercut', 'launcher', 'quakeStomp'].includes(b.move))) assert.ok(juggled, 'launch moves throw the boss');
+  if (combo.beats.some((b) => LAUNCH_MOVES.has(b.move))) assert.ok(juggled, 'launch moves throw the boss');
 
   const hitStop = computeCombatSnapshot({ progress: tl.hitAt[0] + 0.002, attacker: 'hero', isStageClear: false, combo });
   assert.equal(hitStop.beat, 'hitstop');
@@ -241,7 +250,7 @@ test('computeCombatSnapshot: hero dashes into melee range, lands every hit, boss
 });
 
 test('rerollWarriorForForm: new warrior each milestone, legendary only at form 4', () => {
-  const legend = ['thunder_ronin', 'void_reaper', 'aurora_valkyrie'];
+  const legend = LEGENDARY_WARRIORS;
   for (let trial = 0; trial < 50; trial++) {
     let m = rollMatchWarriors();
     for (let f = 1; f <= 4; f++) {
@@ -286,16 +295,19 @@ test('BattleClock handles pause idempotency, resume when not paused, and effecti
   assert.equal(getEffectiveElapsedMs(resumed, 3400), 1500);
 });
 
-test('every warrior can perform the new signature moves, and they animate safely', () => {
-  const warriors = ['azure_blade', 'crimson_moon', 'flame_brawler', 'steel_vanguard', 'lunar_samurai', 'solar_flux', 'emerald_saber', 'thunder_ronin', 'void_reaper', 'aurora_valkyrie'];
-  const fresh = ['launcher', 'quakeStomp', 'aerialRave', 'phantomDash', 'drillSpin', 'heelDrop'];
-  const seen = new Set();
-  for (const warriorId of warriors) {
-    const mine = new Set();
-    for (let seed = 1; seed < 120; seed++) {
-      const combo = buildComboScript({ form: 3, skillId: 'slash', warriorId, seed });
-      combo.beats.forEach((b) => { if (fresh.includes(b.move)) { seen.add(b.move); mine.add(b.move); } });
-      if (seed % 20 !== 0) continue;
+test('every warrior fights only with its own kit, uses all of it, and animates safely', () => {
+  for (const { id: warriorId } of WARRIOR_ROSTER) {
+    const kitMoves = new Set(WARRIOR_KITS[warriorId].techniques.map((t) => t.move));
+    const used = new Set();
+    for (let seed = 1; seed < 160; seed++) {
+      const form = seed % 5;
+      const combo = buildComboScript({ form, skillId: 'slash', warriorId, seed });
+      combo.beats.forEach((b) => {
+        if (b.move === 'finisher') return;
+        assert.ok(kitMoves.has(b.move), `${warriorId} used ${b.move} outside its kit`);
+        used.add(b.move);
+      });
+      if (seed % 16 !== 0) continue;
       for (let i = 1; i < 200; i++) {
         const s = computeCombatSnapshot({ progress: i / 200, attacker: 'hero', isStageClear: false, heroMotion: 'slash', combo, contactGap: 0.1 });
         for (const v of [s.heroX, s.bossX, s.heroYOffset, s.bossYOffset, s.heroMoveT]) assert.ok(Number.isFinite(v));
@@ -303,9 +315,8 @@ test('every warrior can perform the new signature moves, and they animate safely
         assert.ok(s.heroYOffset <= 0 && s.bossYOffset <= 0);
       }
     }
-    assert.ok(mine.size >= 2, warriorId + ' uses at least 2 new moves');
+    assert.deepEqual([...used].sort(), [...kitMoves].sort(), warriorId + ' gets to use every technique it owns');
   }
-  assert.deepEqual([...seen].sort(), [...fresh].sort());
 
   // Phantom dash really passes through the boss.
   let through = false;
@@ -336,5 +347,66 @@ test('buildPromotionUltiSpec: the outgoing warrior fires its own ultimate, longe
 
   const base = buildPromotionUltiSpec({ fromForm: 0, fromWarriorId: 'steel_vanguard', streak: 5 });
   assert.equal(base.ultiId, 'ironTempest');
-  assert.ok(base.combo.beats.some((b) => ['uppercut', 'launcher', 'quakeStomp'].includes(b.move)), 'even the base warrior launches the boss in its ultimate');
+  assert.ok(base.combo.beats.some((b) => LAUNCH_MOVES.has(b.move)), 'even the base warrior launches the boss in its ultimate');
+});
+
+test('no two warriors share an attack: names, move+effect pairs, move sets and exclusive moves are all unique', () => {
+  const names = new Map();
+  const pairs = new Map();
+  const sets = new Map();
+  const owners = new Map();
+  for (const { id } of WARRIOR_ROSTER) {
+    const kit = WARRIOR_KITS[id];
+    assert.ok(kit, id + ' has a kit');
+    assert.equal(kit.techniques.length, 6);
+    const moves = kit.techniques.map((t) => t.move);
+    assert.equal(new Set(moves).size, 6, id + ' never lists the same move twice');
+    assert.ok(moves.some((m) => LAUNCH_MOVES.has(m)), id + ' can launch');
+    assert.ok(moves.some((m) => LANDING_MOVES.has(m)), id + ' can land');
+    assert.ok(!moves.includes('finisher'));
+    for (const t of kit.techniques) {
+      assert.ok(!names.has(t.name), `"${t.name}" is used by both ${names.get(t.name)} and ${id}`);
+      names.set(t.name, id);
+      const key = t.move + '+' + t.fx;
+      assert.ok(!pairs.has(key), `${key} is used by both ${pairs.get(key)} and ${id}`);
+      pairs.set(key, id);
+      assert.equal(getWarriorTechnique(id, t.move), t);
+      if (EXCLUSIVE_MOVES.includes(t.move)) {
+        assert.ok(!owners.has(t.move), `${t.move} belongs to both ${owners.get(t.move)} and ${id}`);
+        owners.set(t.move, id);
+      }
+    }
+    const sig = [...moves].sort().join(',');
+    assert.ok(!sets.has(sig), `${id} has the same move set as ${sets.get(sig)}`);
+    sets.set(sig, id);
+  }
+  assert.equal(owners.size, EXCLUSIVE_MOVES.length, 'every exclusive move has exactly one owner');
+  assert.equal(new Set(Object.values(WARRIOR_WEAPON)).size, WARRIOR_ROSTER.length, 'every warrior wields a different weapon');
+  assert.equal(getWarriorTechnique('azure_blade', 'finisher'), null);
+});
+
+test('exclusive moves animate, land every hit and launch launches the boss', () => {
+  for (const move of EXCLUSIVE_MOVES) {
+    const warriorId = WARRIOR_ROSTER.find((w) => WARRIOR_KITS[w.id].techniques.some((t) => t.move === move)).id;
+    const launch = LAUNCH_MOVES.has(move);
+    const beats = launch
+      ? [{ move, hits: 3, air: false }, { move: 'finisher', hits: 2, air: true }]
+      : [{ move, hits: 3, air: false }, { move: 'finisher', hits: 2, air: false }];
+    const combo = { beats, totalHits: 5 };
+    let maxHits = 0;
+    let lifted = false;
+    let seen = false;
+    for (let i = 1; i < 400; i++) {
+      const s = computeCombatSnapshot({ progress: i / 400, attacker: 'hero', isStageClear: false, combo, contactGap: 0.1 });
+      for (const v of [s.heroX, s.bossX, s.heroYOffset, s.bossYOffset, s.heroMoveT]) assert.ok(Number.isFinite(v), move);
+      assert.ok(s.heroX >= 0.12 && s.bossX <= 0.885, move + ' stays in the arena');
+      if (s.heroMove === move) seen = true;
+      if (s.heroMove === move && s.bossYOffset < -0.15) lifted = true;
+      maxHits = Math.max(maxHits, s.hitIndex);
+    }
+    assert.ok(seen, move + ' plays');
+    assert.equal(maxHits, 5, move + ' lands every hit');
+    if (launch) assert.ok(lifted, move + ' throws the boss up');
+    assert.ok(warriorId);
+  }
 });

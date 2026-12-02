@@ -1,14 +1,19 @@
 'use client';
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
-import type {
-  BossSkillId,
-  CombatSnapshot,
-  ComboTimeline,
-  HeroMove,
-  HeroSkillId,
-  HeroSkillSpec,
-  UltiId,
+import {
+  LAUNCH_MOVES,
+  getWarriorDef,
+  getWarriorKit,
+  getWarriorTechnique,
+  type BossSkillId,
+  type CombatSnapshot,
+  type ComboTimeline,
+  type HeroMove,
+  type HeroSkillId,
+  type HeroSkillSpec,
+  type TechniqueFx,
+  type UltiId,
 } from './combat-engine';
 
 function crispStroke(
@@ -233,6 +238,134 @@ function renderUlti(
           }, fade * (1 - rt * 0.5));
         }
       }
+      break;
+    }
+    case 'spiralShuriken': { // giant four-bladed wind shuriken grinding on the boss
+      const rad = size * (0.6 + Math.min(1, t * 1.6) * 1.6);
+      const spin = t * 22;
+      for (let i = 0; i < 4; i += 1) {
+        const a = spin + (i * Math.PI) / 2;
+        crispStroke(ctx, c1, '#ffffff', size * 0.34, size * 0.1, () => {
+          ctx.beginPath();
+          ctx.moveTo(bossX, cy);
+          ctx.quadraticCurveTo(bossX + Math.cos(a + 0.5) * rad * 0.7, cy + Math.sin(a + 0.5) * rad * 0.7, bossX + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+        }, fade);
+      }
+      crispFillCircle(ctx, bossX, cy, size * 0.45, c2, '#e0f2fe', fade);
+      break;
+    }
+    case 'heavenWave': { // screen-wide ki wave from the hero's side into the boss
+      const k = Math.sin(Math.min(1, t * 1.15) * Math.PI);
+      crispStroke(ctx, c2, '#ffffff', size * (0.4 + 1.3 * k), size * (0.18 + 0.5 * k), () => {
+        ctx.beginPath();
+        ctx.moveTo(0, cy);
+        ctx.lineTo(bossX + size * 0.4, cy);
+      }, fade);
+      crispFillCircle(ctx, bossX, cy, size * (0.5 + 1.1 * k), c1, '#ffffff', fade);
+      break;
+    }
+    case 'waterDragon': { // a sinuous water dragon coils around the boss
+      const len = Math.min(1, t * 1.4);
+      crispStroke(ctx, c1, c3, size * 0.55, size * 0.2, () => {
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i += 1) {
+          const u = (i / 40) * len;
+          const a = u * Math.PI * 4 + t * 3;
+          const rr = size * (2.4 - u * 1.4);
+          const x = bossX + Math.cos(a) * rr;
+          const y = cy + Math.sin(a) * rr * 0.55 - (1 - u) * size * 0.8;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+      }, fade);
+      break;
+    }
+    case 'asuraNineBlades': { // nine ghost blades in three waves
+      ctx.save();
+      ctx.globalAlpha = fade * 0.25;
+      ctx.fillStyle = '#052e16';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      for (let i = 0; i < 9; i += 1) {
+        const appear = Math.min(1, Math.max(0, t * 2.2 - Math.floor(i / 3) * 0.35));
+        if (appear <= 0) continue;
+        const a = -1 + (i % 3) * 0.6 + Math.floor(i / 3) * 0.25;
+        const L2 = size * 2.8 * appear;
+        crispStroke(ctx, i % 2 ? c1 : c2, '#ffffff', size * 0.22, size * 0.07, () => {
+          ctx.beginPath();
+          ctx.moveTo(bossX - Math.cos(a) * L2, cy - Math.sin(a) * L2);
+          ctx.lineTo(bossX + Math.cos(a) * L2, cy + Math.sin(a) * L2);
+        }, fade);
+      }
+      break;
+    }
+    case 'bladeStorm': { // a cyclone of crescent cuts closing in
+      for (let i = 0; i < 12; i += 1) {
+        const a = t * 14 + (i * Math.PI * 2) / 12;
+        const rr = size * (2.6 - 1.9 * Math.min(1, t * 1.3));
+        const x = bossX + Math.cos(a) * rr;
+        const y = cy + Math.sin(a) * rr * 0.6;
+        crispStroke(ctx, c1, '#ffffff', size * 0.16, size * 0.05, () => {
+          ctx.beginPath();
+          ctx.arc(x, y, size * 0.3, a, a + 2);
+        }, fade);
+      }
+      break;
+    }
+    case 'infiniteVoid': { // starry domain floods the arena, one white ring stares at the boss
+      ctx.save();
+      ctx.globalAlpha = fade * 0.55 * Math.min(1, t * 3);
+      ctx.fillStyle = '#0b1026';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      drawPixelSparks(ctx, w / 2, h / 2, 24, Math.min(w, h) * 0.45, c1, '#ffffff', fade, t * 0.6);
+      drawPixelSparks(ctx, w / 2, h / 2, 16, Math.min(w, h) * 0.25, c3, '#ffffff', fade, -t * 0.9);
+      crispStroke(ctx, c1, '#ffffff', size * 0.2, size * 0.06, () => {
+        ctx.beginPath();
+        ctx.arc(bossX, cy, size * (0.8 + t * 1.2), 0, Math.PI * 2);
+      }, fade);
+      break;
+    }
+    case 'transmutationCircle': { // array under the boss, then stone spears
+      const k = Math.min(1, t * 2);
+      const gy = cy + size * 0.9;
+      crispStroke(ctx, c2, '#ffffff', size * 0.14, size * 0.05, () => {
+        ctx.beginPath();
+        ctx.ellipse(bossX, gy, size * 2 * k, size * 0.5 * k, 0, 0, Math.PI * 2);
+        for (let tri = 0; tri < 2; tri += 1) {
+          for (let i = 0; i <= 3; i += 1) {
+            const a = tri * Math.PI + (i * Math.PI * 2) / 3 - Math.PI / 2;
+            const x = bossX + Math.cos(a) * size * 1.8 * k;
+            const y = gy + Math.sin(a) * size * 0.45 * k;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+        }
+      }, fade);
+      if (t > 0.4) {
+        const rise = Math.min(1, (t - 0.4) * 3);
+        for (let i = -2; i <= 2; i += 1) {
+          crispStroke(ctx, '#78716c', '#d6d3d1', size * 0.3, size * 0.1, () => {
+            ctx.beginPath();
+            ctx.moveTo(bossX + i * size * 0.5, gy);
+            ctx.lineTo(bossX + i * size * 0.3, gy - size * (2.2 - Math.abs(i) * 0.4) * rise);
+          }, fade);
+        }
+      }
+      break;
+    }
+    case 'moonHealing': { // crescent moon rises, pink rays and sparkles rain down
+      const mx = bossX;
+      const my = cy - size * 2.2;
+      crispFillCircle(ctx, mx, my, size * 0.8, c2, '#fef9c3', fade);
+      crispFillCircle(ctx, mx + size * 0.35, my - size * 0.1, size * 0.7, '#090b12', '#090b12', fade * 0.85);
+      for (let i = 0; i < 7; i += 1) {
+        const a = Math.PI / 2 + (i - 3) * 0.18;
+        crispStroke(ctx, c1, '#ffffff', size * 0.2, size * 0.06, () => {
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.lineTo(mx + Math.cos(a) * size * 3.4 * Math.min(1, t * 1.5), my + Math.sin(a) * size * 3.4 * Math.min(1, t * 1.5));
+        }, fade * 0.8);
+      }
+      drawPixelSparks(ctx, bossX, cy, 10, size * (0.5 + t * 1.5), c1, c2, fade, t * 4);
       break;
     }
   }
@@ -721,12 +854,29 @@ type Particle =
   /** Vertical speed line rising past a launched boss. */
   | { kind: 'streak'; x: number; y: number; vy: number; len: number; life: number; max: number; color: string }
   /** Technique name popping over the boss. */
-  | { kind: 'text'; x: number; y: number; text: string; life: number; max: number; color: string; size: number };
+  | { kind: 'text'; x: number; y: number; text: string; life: number; max: number; color: string; size: number }
+  | { kind: 'bolt'; x0: number; y0: number; x1: number; y1: number; seed: number; life: number; max: number; color: string }
+  /** Leaves, feathers, sakura-like sparkles: spinning flakes that drift down. */
+  | { kind: 'petal'; x: number; y: number; vx: number; vy: number; rot: number; spin: number; size: number; life: number; max: number; color: string }
+  /** Rotating polygon rune (hexagon frost seal, square/triangle cursed glyph). */
+  | { kind: 'glyph'; x: number; y: number; r: number; rot: number; sides: number; life: number; max: number; color: string }
+  | { kind: 'orb'; x: number; y: number; vx: number; vy: number; r: number; life: number; max: number; color: string; hollow: boolean }
+  | { kind: 'crescent'; x: number; y: number; r: number; a: number; spin: number; life: number; max: number; color: string; width: number }
+  /** Stone spear erupting from the floor. */
+  | { kind: 'spike'; x: number; y: number; w: number; h: number; life: number; max: number; color: string };
 
 interface TrailSample { hand: Vec; tip: Vec; t: number }
 interface Afterimage { img: HTMLCanvasElement; x: number; y: number; w: number; h: number; t: number }
 
 const SLASH_ANGLE: Partial<Record<HeroMove, number>> = {
+  spiralOrb: 0,
+  kiBeam: 0,
+  flowingDance: 0.5,
+  tripleTornado: -Math.PI * 0.4,
+  grappleSpin: 0.9,
+  hollowOrb: 0,
+  earthSpikes: -Math.PI * 0.5,
+  tiaraDisc: 0.2,
   slashDown: Math.PI * 0.32,
   slashUp: -Math.PI * 0.3,
   slashFlat: 0.06,
@@ -741,6 +891,7 @@ const SLASH_ANGLE: Partial<Record<HeroMove, number>> = {
 };
 
 /** Name callouts for the flashy moves (shown on their first hit). */
+/** Fallback callouts when no warrior kit names the move. */
 const MOVE_CALLOUT: Partial<Record<HeroMove, string>> = {
   uppercut: 'HẤT TUNG!',
   launcher: 'THĂNG LONG TRẢM!',
@@ -771,6 +922,379 @@ function drawStar(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   }
   ctx.closePath();
   ctx.fill();
+}
+
+
+type Rng = (k: number) => number;
+
+/** Element colors each effect family always carries, mixed with the warrior's own palette. */
+const FX_TINT: Record<TechniqueFx, readonly [string, string]> = {
+  tide: ['#3b82f6', '#bfdbfe'],
+  bubble: ['#7dd3fc', '#f0f9ff'],
+  gale: ['#86efac', '#f0fdf4'],
+  fang: ['#dc2626', '#fecaca'],
+  shadow: ['#1e1033', '#a855f7'],
+  crescent: ['#e0f2fe', '#ffffff'],
+  flame: ['#f97316', '#fde047'],
+  stone: ['#78716c', '#d6d3d1'],
+  shock: ['#e2e8f0', '#ffffff'],
+  frost: ['#67e8f9', '#ecfeff'],
+  prism: ['#a855f7', '#fde047'],
+  radiant: ['#fbbf24', '#fef9c3'],
+  leaf: ['#22c55e', '#bbf7d0'],
+  bolt: ['#facc15', '#ffffff'],
+  void: ['#581c87', '#e9d5ff'],
+  feather: ['#f8fafc', '#5eead4'],
+  smoke: ['#cbd5e1', '#ffffff'],
+  chakra: ['#fb923c', '#93c5fd'],
+  rune: ['#818cf8', '#e0e7ff'],
+  sparkle: ['#f472b6', '#fde047'],
+};
+
+const PRISM = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7'] as const;
+
+/** Spawns one technique's signature hit effect; `scale` grows it for finishers. */
+function spawnTechniqueFx(
+  out: Particle[],
+  fx: TechniqueFx,
+  x: number,
+  y: number,
+  size: number,
+  colors: readonly [string, string, string],
+  r: Rng,
+  scale = 1,
+) {
+  const [e1, e2] = FX_TINT[fx];
+  const S = size * scale;
+  switch (fx) {
+    case 'tide':
+      out.push({ kind: 'ring', x, y, r0: 4, r1: S * 1.6, squash: 0.55, life: 0, max: 0.32, color: e1, core: e2, width: 4 });
+      for (let i = 0; i < 8; i++) {
+        const a = -Math.PI / 2 + (r(600 + i) - 0.5) * 2.4;
+        out.push({ kind: 'shard', x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 240, life: 0, max: 0.6, color: i % 2 ? e1 : e2, size: 2 });
+      }
+      break;
+    case 'bubble':
+      for (let i = 0; i < 7; i++) {
+        out.push({ kind: 'orb', x: x + (r(610 + i) - 0.5) * S, y: y + (r(620 + i) - 0.5) * S * 0.6, vx: (r(630 + i) - 0.5) * 40, vy: -60 - r(640 + i) * 80, r: 2 + r(650 + i) * 4 * scale, life: 0, max: 0.7, color: i % 2 ? e1 : colors[0], hollow: true });
+      }
+      break;
+    case 'gale':
+      for (let i = 0; i < 3; i++) {
+        out.push({ kind: 'crescent', x, y, r: S * (0.6 + i * 0.35), a: r(660 + i) * Math.PI * 2, spin: 9 + i * 3, life: 0, max: 0.36, color: i % 2 ? e2 : e1, width: 3 });
+      }
+      break;
+    case 'fang':
+      for (let i = -1; i <= 1; i++) {
+        out.push({ kind: 'slash', x: x + i * S * 0.22, y: y + i * S * 0.1, angle: 1.15, len: S * 2.2, life: 0, max: 0.24, color: e1, core: e2, width: 4 });
+      }
+      break;
+    case 'shadow':
+      for (const a of [0.7, -0.7]) out.push({ kind: 'slash', x, y, angle: a, len: S * 2.4, life: 0, max: 0.3, color: e1, core: e2, width: 6 });
+      for (let i = 0; i < 4; i++) {
+        out.push({ kind: 'orb', x: x + (r(670 + i) - 0.5) * S, y: y + (r(680 + i) - 0.5) * S, vx: 0, vy: -30, r: 4 + r(690 + i) * 4, life: 0, max: 0.5, color: e1, hollow: false });
+      }
+      break;
+    case 'crescent':
+      out.push({ kind: 'crescent', x, y, r: S * 1.3, a: -2.4, spin: 3, life: 0, max: 0.42, color: colors[0], width: 5 });
+      for (let i = 0; i < 4; i++) {
+        out.push({ kind: 'star', x: x + (r(700 + i) - 0.5) * S * 2, y: y + (r(710 + i) - 0.5) * S * 1.4, size: 5, life: 0, max: 0.3, color: e2, rot: r(720 + i) * Math.PI });
+      }
+      break;
+    case 'flame':
+      out.push({ kind: 'ring', x, y, r0: 3, r1: S * 1.3, squash: 0.8, life: 0, max: 0.26, color: e1, core: e2, width: 3 });
+      for (let i = 0; i < 12; i++) {
+        out.push({ kind: 'ember', x: x + (r(730 + i) - 0.5) * S, y, vx: (r(740 + i) - 0.5) * 90, vy: -90 - r(750 + i) * 160, life: 0, max: 0.6, color: i % 3 === 0 ? e2 : e1, size: 3 });
+      }
+      break;
+    case 'stone':
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI / 2 + (r(760 + i) - 0.5) * 2.6;
+        out.push({ kind: 'shard', x, y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 260, life: 0, max: 0.7, color: i % 2 ? e1 : e2, size: 3 + Math.round(r(770 + i) * 2) });
+      }
+      out.push({ kind: 'dust', x, y: y + S * 0.4, r: 6 * scale, vx: 0, life: 0, max: 0.5 });
+      break;
+    case 'shock':
+      for (let i = 0; i < 3; i++) {
+        out.push({ kind: 'ring', x, y, r0: 2 + i * 4, r1: S * (0.9 + i * 0.5), squash: 1, life: 0, max: 0.18 + i * 0.06, color: e1, core: e2, width: 2 });
+      }
+      break;
+    case 'frost':
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        out.push({ kind: 'spark', x, y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260 - 40, life: 0, max: 0.3, color: i % 2 ? e1 : e2, len: 6 });
+      }
+      out.push({ kind: 'glyph', x, y, r: S * 0.7, rot: r(780), sides: 6, life: 0, max: 0.34, color: e1 });
+      break;
+    case 'prism':
+      for (let i = 0; i < 6; i++) {
+        out.push({ kind: 'slash', x, y, angle: (i / 6) * Math.PI, len: S * 1.8, life: 0, max: 0.22, color: PRISM[i], core: '#ffffff', width: 3 });
+      }
+      break;
+    case 'radiant':
+      out.push({ kind: 'star', x, y, size: S * 0.9, life: 0, max: 0.26, color: e1, rot: r(790) });
+      out.push({ kind: 'ring', x, y, r0: 4, r1: S * 1.5, squash: 1, life: 0, max: 0.28, color: e1, core: e2, width: 3 });
+      for (let i = 0; i < 8; i++) {
+        const a = r(800 + i) * Math.PI * 2;
+        out.push({ kind: 'spark', x, y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, life: 0, max: 0.28, color: e2, len: 7 });
+      }
+      break;
+    case 'leaf':
+    case 'feather':
+    case 'sparkle':
+      for (let i = 0; i < 8; i++) {
+        const a = r(810 + i) * Math.PI * 2;
+        out.push({ kind: 'petal', x, y, vx: Math.cos(a) * 140, vy: Math.sin(a) * 110 - 40, rot: r(820 + i) * 6, spin: (r(830 + i) - 0.5) * 18, size: (fx === 'feather' ? 5 : 3) * scale, life: 0, max: 0.8, color: i % 2 ? e1 : fx === 'sparkle' ? e2 : colors[0] });
+      }
+      if (fx === 'sparkle') {
+        for (let i = 0; i < 4; i++) out.push({ kind: 'star', x: x + (r(840 + i) - 0.5) * S * 2, y: y + (r(850 + i) - 0.5) * S * 1.6, size: 6, life: 0, max: 0.34, color: i % 2 ? e1 : e2, rot: r(860 + i) });
+      }
+      break;
+    case 'bolt':
+      for (let i = 0; i < 2; i++) {
+        out.push({ kind: 'bolt', x0: x + (r(870 + i) - 0.5) * S * 2, y0: y - S * 3, x1: x, y1: y, seed: Math.floor(r(880 + i) * 100), life: 0, max: 0.2, color: e1 });
+      }
+      break;
+    case 'void':
+      out.push({ kind: 'ring', x, y, r0: S * 1.8, r1: 2, squash: 1, life: 0, max: 0.3, color: e1, core: e2, width: 4 });
+      out.push({ kind: 'orb', x, y, vx: 0, vy: 0, r: S * 0.5, life: 0, max: 0.3, color: '#05010d', hollow: false });
+      break;
+    case 'smoke':
+      for (let i = 0; i < 5; i++) {
+        out.push({ kind: 'dust', x: x + (r(890 + i) - 0.5) * S * 1.4, y: y + (r(900 + i) - 0.5) * S, r: 5 + i, vx: (r(910 + i) - 0.5) * 80, life: 0, max: 0.55 });
+      }
+      out.push({ kind: 'star', x, y, size: S * 0.5, life: 0, max: 0.18, color: '#ffffff', rot: 0 });
+      break;
+    case 'chakra':
+      for (let i = 0; i < 2; i++) {
+        out.push({ kind: 'crescent', x, y, r: S * (0.7 + i * 0.4), a: i * Math.PI, spin: 14, life: 0, max: 0.34, color: i ? e2 : e1, width: 4 });
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        out.push({ kind: 'spark', x, y, vx: Math.cos(a + 0.6) * 280, vy: Math.sin(a + 0.6) * 280, life: 0, max: 0.26, color: i % 2 ? e1 : e2, len: 6 });
+      }
+      break;
+    case 'rune':
+      out.push({ kind: 'glyph', x, y, r: S * 0.9, rot: r(920), sides: 4, life: 0, max: 0.4, color: e1 });
+      out.push({ kind: 'glyph', x, y, r: S * 0.55, rot: r(930) + 0.78, sides: 3, life: 0, max: 0.4, color: e2 });
+      break;
+  }
+}
+
+/** Draws the always-on visuals of the exclusive moves while their beat plays. */
+function drawExclusiveMove(
+  ctx: CanvasRenderingContext2D,
+  move: HeroMove,
+  t: number,
+  hero: VfxHeroInfo,
+  bx: number,
+  by: number,
+  size: number,
+  colors: readonly [string, string, string],
+  nowMs: number,
+  groundY: number,
+) {
+  const [hx, hy] = hero.hand;
+  ctx.save();
+  switch (move) {
+    case 'cloneRush': {
+      if (!hero.canvas) break;
+      // Three shadow clones join from behind, above and the far side of the boss.
+      const spots: readonly [number, number, boolean][] = [[-0.2, -1.25, false], [1.25, -0.25, true], [0.45, -0.75, true]];
+      spots.forEach(([ox, oy, flipX], i) => {
+        const appear = Math.min(1, Math.max(0, (t - i * 0.08) / 0.1));
+        const leave = t > 0.88 ? 1 - (t - 0.88) / 0.12 : 1;
+        const a = appear * leave;
+        if (a <= 0) return;
+        const bob = Math.sin(nowMs / 45 + i * 2) * 3;
+        const w = hero.rect.w;
+        const h = hero.rect.h;
+        const x = bx + ox * size * 1.6 - w * 0.45;
+        const y = by + oy * size * 1.2 - h * 0.6 + bob;
+        ctx.globalAlpha = 0.78 * a;
+        ctx.imageSmoothingEnabled = false;
+        if (flipX) {
+          ctx.save();
+          ctx.translate(x + w, y);
+          ctx.scale(-1, 1);
+          ctx.drawImage(hero.canvas!, 0, 0, w, h);
+          ctx.restore();
+        } else {
+          ctx.drawImage(hero.canvas!, x, y, w, h);
+        }
+      });
+      break;
+    }
+    case 'spiralOrb': {
+      const grow = Math.min(1, t / 0.38);
+      const atBoss = t >= 0.42;
+      const ox = atBoss ? bx - size * 0.45 : hx + size * 0.1;
+      const oy = atBoss ? by : hy - size * 0.1;
+      const rad = size * (0.15 + 0.4 * grow) * (t > 0.62 ? Math.max(0, 1 - (t - 0.62) / 0.15) : 1);
+      if (rad <= 0.5) break;
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#93c5fd';
+      ctx.beginPath(); ctx.arc(ox, oy, rad * 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const a0 = nowMs / 60 + (i * Math.PI * 2) / 3;
+        ctx.beginPath(); ctx.arc(ox, oy, rad * (0.5 + i * 0.2), a0, a0 + 2.2); ctx.stroke();
+      }
+      break;
+    }
+    case 'kiBeam': {
+      if (t < 0.4) {
+        // Charging sphere between the palms.
+        const rad = size * 0.12 + size * 0.3 * (t / 0.4);
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = colors[1];
+        ctx.beginPath(); ctx.arc(hx, hy, rad * 1.7, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(hx, hy, rad * 0.7, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      const k = t < 0.48 ? (t - 0.4) / 0.08 : t > 0.84 ? Math.max(0, 1 - (t - 0.84) / 0.12) : 1;
+      const endX = hx + (bx + size * 0.4 - hx) * Math.min(1, (t - 0.4) / 0.06);
+      const thick = size * 0.55 * k * (1 + 0.08 * Math.sin(nowMs / 25));
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.45 * k;
+      ctx.strokeStyle = colors[1];
+      ctx.lineWidth = thick * 1.7;
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(endX, by); ctx.stroke();
+      ctx.globalAlpha = 0.95 * k;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = thick;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, thick * 0.4);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(endX, by, thick * 0.9, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case 'flowingDance': {
+      // A water ribbon that flows from the blade toward the boss.
+      const a = Math.sin(Math.PI * t);
+      ctx.globalAlpha = 0.75 * a;
+      ctx.lineCap = 'round';
+      for (const [col, wdt, ph] of [['#3b82f6', 6, 0], ['#bfdbfe', 2.5, 0.4]] as const) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = wdt;
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const u = i / 24;
+          const x = hero.tip[0] + (bx + size * 0.6 - hero.tip[0]) * u;
+          const y = hero.tip[1] + (by - hero.tip[1]) * u + Math.sin(u * Math.PI * 3 - nowMs / 70 + ph) * size * 0.35 * (1 - u * 0.4);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'tripleTornado': {
+      const k = Math.min(1, t / 0.3) * (t > 0.85 ? Math.max(0, 1 - (t - 0.85) / 0.15) : 1);
+      const cx = (hero.rect.x + hero.rect.w * 0.5 + bx) / 2;
+      for (let i = 0; i < 7; i++) {
+        const u = i / 6;
+        const y = groundY - u * (groundY - by + size * 1.6);
+        const w = size * (0.5 + u * 1.5);
+        ctx.globalAlpha = 0.5 * k;
+        ctx.strokeStyle = i % 2 ? '#86efac' : '#f0fdf4';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx + Math.sin(nowMs / 90 + i) * 4, y, w, w * 0.22, 0, nowMs / 50 + i, nowMs / 50 + i + 4.4);
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'grappleSpin': {
+      // Two cables from the hips to anchors on the boss.
+      const k = t < 0.1 ? t / 0.1 : t > 0.9 ? Math.max(0, (1 - t) / 0.1) : 1;
+      const sx = hero.rect.x + hero.rect.w * 0.33;
+      const sy = hero.rect.y + hero.rect.h * 0.7;
+      ctx.globalAlpha = 0.9 * k;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      for (const [ax, ay] of [[bx - size * 0.3, by - size * 0.9], [bx + size * 0.4, by - size * 0.6]] as const) {
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (ax - sx) * k, sy + (ay - sy) * k); ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(ax - 1.5, ay - 1.5, 3, 3);
+      }
+      // gas puffs
+      ctx.globalAlpha = 0.35 * k;
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath(); ctx.arc(sx - 6, sy + 2, 4 + Math.sin(nowMs / 40) * 1.5, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case 'hollowOrb': {
+      if (t < 0.5) {
+        // Red and blue orbs circle in and fuse at the fingertip.
+        const k = t / 0.5;
+        const rad = size * 0.9 * (1 - k);
+        for (const [col, off] of [['#ef4444', 0], ['#3b82f6', Math.PI]] as const) {
+          const a = nowMs / 120 + off;
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(hx + Math.cos(a) * rad, hy + Math.sin(a) * rad * 0.6, size * 0.16, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (t < 0.78) {
+        const k = Math.min(1, (t - 0.5) / 0.08);
+        const travel = Math.min(1, (t - 0.52) / 0.06);
+        const ox = hx + (bx - hx) * Math.max(0, travel);
+        const rad = size * (0.25 + 0.45 * k);
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = '#a855f7';
+        ctx.beginPath(); ctx.arc(ox, by, rad * 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = '#7c3aed';
+        ctx.beginPath(); ctx.arc(ox, by, rad, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5f3ff';
+        ctx.beginPath(); ctx.arc(ox, by, rad * 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+      break;
+    }
+    case 'earthSpikes': {
+      if (t < 0.62) {
+        // Transmutation line racing along the floor to the boss.
+        const k = Math.min(1, Math.max(0, (t - 0.26) / 0.16));
+        const sx = hero.rect.x + hero.rect.w * 0.6;
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx, groundY); ctx.lineTo(sx + (bx - sx) * k, groundY); ctx.stroke();
+        if (k > 0) {
+          ctx.globalAlpha = 0.6;
+          ctx.beginPath(); ctx.ellipse(sx, groundY, size * 0.6, size * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      break;
+    }
+    case 'tiaraDisc': {
+      if (t < 0.3 || t > 0.8) break;
+      const u = Math.sin(Math.PI * Math.min(1, (t - 0.3) / 0.48));
+      const x = hx + (bx - hx) * u;
+      const y = hy + (by - hy) * u - Math.sin(Math.PI * u) * size * 0.4;
+      const spin = nowMs / 30;
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = colors[0];
+      ctx.beginPath(); ctx.ellipse(x, y, size * 0.6, size * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(x, y, size * 0.4, size * 0.13, 0, spin, spin + Math.PI * 1.6); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      break;
+    }
+    default:
+      break;
+  }
+  ctx.restore();
 }
 
 const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(function BattleVfxCanvas(_props, ref) {
@@ -942,7 +1466,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       // 3. Afterimages while dashing, airborne, or flipping.
       if (hero?.canvas) {
         const moving = Math.abs(hero.rect.x - s.lastHeroX) > 2.5 || snap.heroYOffset < -0.08 || snap.heroFlip > 0
-          || snap.heroMove === 'spinSlash' || snap.heroMove === 'drillSpin' || snap.heroMove === 'aerialRave' || snap.heroMove === 'phantomDash';
+          || snap.heroMove === 'spinSlash' || snap.heroMove === 'drillSpin' || snap.heroMove === 'aerialRave' || snap.heroMove === 'phantomDash'
+          || snap.heroMove === 'grappleSpin' || snap.heroMove === 'tripleTornado' || snap.heroMove === 'flowingDance';
         s.lastHeroX = hero.rect.x;
         if (moving && frame.nowMs - s.lastAfterAt > 38) {
           s.lastAfterAt = frame.nowMs;
@@ -975,6 +1500,12 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         ctx.drawImage(a.img, a.x, a.y, a.w, a.h);
       }
       ctx.restore();
+
+      // 3b. Exclusive moves: clones, orbs, beams, cables, discs drawn while their beat plays.
+      const floorY = height * (frame.keyboardOpen ? 0.9 : 0.87);
+      if (hero && curBeat && snap.heroMove) {
+        drawExclusiveMove(ctx, snap.heroMove, snap.heroMoveT, hero, bx, by, size, colors, frame.nowMs, floorY);
+      }
 
       // 4. Weapon trail ribbon that follows the real blade.
       if (hero && hero.swinging) {
@@ -1019,7 +1550,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const move = beat.move;
           const isFin = move === 'finisher';
           const r = (k: number) => rand(s.seed + h * 17 + k);
-          const yOff = move === 'uppercut' || move === 'launcher' ? -6 : move === 'diveSlam' || move === 'heelDrop' ? 8 : move === 'roundKick' ? -4 : 0;
+          const yOff = LAUNCH_MOVES.has(move) ? -6 : move === 'diveSlam' || move === 'heelDrop' ? 8 : move === 'roundKick' ? -4 : 0;
           const x = bx - 8 + r(1) * 10;
           const y = by + yOff + (r(2) - 0.5) * 10;
           const scale = (isFin ? 1.8 : 1) * (1 + form * 0.12);
@@ -1057,11 +1588,27 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const firstOfBeat = h === acc;
           const lastOfBeat = h === acc + beat.hits - 1;
           const groundY = height * (frame.keyboardOpen ? 0.9 : 0.87);
-          const callout = MOVE_CALLOUT[move];
+          // Every beat calls out the warrior's own technique name; the finisher shouts the warrior's title.
+          const tech = getWarriorTechnique(spec?.warriorId, move);
+          const callout = isFin
+            ? (spec?.warriorId ? getWarriorDef(spec.warriorId).title.toUpperCase() + '!' : undefined)
+            : tech?.name ?? MOVE_CALLOUT[move];
           if (callout && firstOfBeat) {
-            s.particles.push({ kind: 'text', x: bx, y: by - size * 1.5, text: callout, life: 0, max: 0.75, color: colors[0], size: Math.max(10, Math.min(18, size * 0.55)) });
+            s.particles = s.particles.filter((pt) => pt.kind !== 'text');
+            s.particles.push({ kind: 'text', x: bx, y: by - size * 1.5, text: callout, life: 0, max: isFin ? 0.9 : 0.7, color: colors[0], size: Math.max(10, Math.min(isFin ? 20 : 16, size * (isFin ? 0.6 : 0.5))) });
           }
-          const launches = move === 'uppercut' || (move === 'launcher' && firstOfBeat) || (move === 'quakeStomp' && lastOfBeat);
+          const fx = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
+          if (fx) spawnTechniqueFx(s.particles, fx, x, y, size, colors, r, isFin ? 1.7 : 1 + form * 0.08);
+          if (move === 'earthSpikes') {
+            for (let i = 0; i < 5; i++) {
+              s.particles.push({ kind: 'spike', x: bx - size + i * size * 0.5, y: groundY, w: size * 0.4, h: size * (1.4 + (i % 2) * 0.8 + (lastOfBeat ? 0.6 : 0)), life: 0, max: 0.55, color: '#78716c' });
+            }
+          }
+          if (move === 'hollowOrb' && lastOfBeat) {
+            s.flash = Math.max(s.flash, 0.4);
+            s.flashColor = '#a855f7';
+          }
+          const launches = move === 'uppercut' || (LAUNCH_MOVES.has(move) && (move === 'quakeStomp' || move === 'spiralOrb' || move === 'earthSpikes' ? lastOfBeat : firstOfBeat));
           if (launches) {
             // Boss thrown up: rising speed lines + a burst ring.
             for (let i = 0; i < 10; i++) {
@@ -1257,10 +1804,15 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             break;
           case 'text': {
             const pop = k < 0.15 ? 1.6 - (k / 0.15) * 0.6 : 1;
-            const fs = Math.round(pt.size * pop);
-            const ty = pt.y - k * 14;
-            ctx.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
+            ctx.font = `900 italic ${Math.round(pt.size)}px ${CALLOUT_FONT}`;
+            // Long technique names: shrink to fit the arena, then keep the whole word on screen.
+            const fit = Math.min(1, (width - 12) / Math.max(1, ctx.measureText(pt.text).width));
+            const fs = Math.max(8, Math.round(pt.size * pop * fit));
             ctx.font = `900 italic ${fs}px ${CALLOUT_FONT}`;
+            const half = ctx.measureText(pt.text).width / 2;
+            pt.x = Math.min(width - half - 6, Math.max(half + 6, pt.x));
+            const ty = Math.max(fs * 0.7 + 2, pt.y - k * 14);
+            ctx.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.lineJoin = 'round';
@@ -1272,6 +1824,106 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             ctx.globalAlpha *= 0.55;
             ctx.fillStyle = pt.color;
             ctx.fillText(pt.text, pt.x, ty + 1);
+            break;
+          }
+          case 'bolt': {
+            ctx.globalAlpha = (1 - k) * (Math.floor(k * 8) % 2 ? 0.6 : 1);
+            ctx.strokeStyle = pt.color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(pt.x0, pt.y0);
+            for (let i = 1; i <= 6; i++) {
+              const u = i / 6;
+              const j = i === 6 ? 0 : Math.sin((pt.seed + 1) * 12.9898 * i) * 10;
+              ctx.lineTo(pt.x0 + (pt.x1 - pt.x0) * u + j, pt.y0 + (pt.y1 - pt.y0) * u);
+            }
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            break;
+          }
+          case 'petal':
+            pt.vy += 90 * dt;
+            pt.vx *= 0.97;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.rot += pt.spin * dt;
+            ctx.globalAlpha = 1 - k * k;
+            ctx.fillStyle = pt.color;
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(pt.rot);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, pt.size, pt.size * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            break;
+          case 'glyph': {
+            const rr = pt.r * (0.6 + 0.4 * Math.min(1, k * 4));
+            ctx.globalAlpha = 1 - k;
+            ctx.strokeStyle = pt.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let i = 0; i <= pt.sides; i++) {
+              const a = pt.rot + k * 2 + (i * Math.PI * 2) / pt.sides;
+              if (i === 0) ctx.moveTo(pt.x + Math.cos(a) * rr, pt.y + Math.sin(a) * rr);
+              else ctx.lineTo(pt.x + Math.cos(a) * rr, pt.y + Math.sin(a) * rr);
+            }
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, rr * 1.15, 0, Math.PI * 2);
+            ctx.stroke();
+            break;
+          }
+          case 'orb':
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            ctx.globalAlpha = 1 - k;
+            if (pt.hollow) {
+              ctx.strokeStyle = pt.color;
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(pt.x - pt.r * 0.5, pt.y - pt.r * 0.5, 1.5, 1.5);
+            } else {
+              ctx.fillStyle = pt.color;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, pt.r * (1 - k * 0.6), 0, Math.PI * 2);
+              ctx.fill();
+            }
+            break;
+          case 'crescent': {
+            const a = pt.a + pt.spin * pt.life;
+            ctx.globalAlpha = 1 - k;
+            ctx.strokeStyle = pt.color;
+            ctx.lineCap = 'round';
+            ctx.lineWidth = pt.width * (1 - k * 0.6);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.r * (0.8 + k * 0.4), a, a + 2.3);
+            ctx.stroke();
+            break;
+          }
+          case 'spike': {
+            const grow = Math.min(1, k * 6);
+            const fade = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+            ctx.globalAlpha = fade;
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.moveTo(pt.x - pt.w / 2, pt.y);
+            ctx.lineTo(pt.x, pt.y - pt.h * grow);
+            ctx.lineTo(pt.x + pt.w / 2, pt.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#d6d3d1';
+            ctx.beginPath();
+            ctx.moveTo(pt.x - pt.w / 6, pt.y);
+            ctx.lineTo(pt.x, pt.y - pt.h * grow);
+            ctx.lineTo(pt.x, pt.y);
+            ctx.closePath();
+            ctx.fill();
             break;
           }
           case 'dust':

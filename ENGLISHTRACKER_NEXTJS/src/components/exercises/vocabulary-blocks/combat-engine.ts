@@ -12,7 +12,16 @@ export type WarriorArchetypeId =
   | 'emerald_saber'
   | 'thunder_ronin'
   | 'void_reaper'
-  | 'aurora_valkyrie';
+  | 'aurora_valkyrie'
+  // Anime-inspired newcomers (original designs that nod to famous shonen archetypes).
+  | 'spiral_ninja'
+  | 'ki_master'
+  | 'water_breather'
+  | 'three_sword'
+  | 'sky_scout'
+  | 'infinity_sorcerer'
+  | 'steel_alchemist'
+  | 'moon_sailor';
 
 export interface WarriorDef {
   id: WarriorArchetypeId;
@@ -115,6 +124,78 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     accentColor: '#831843',
     glowColor: '#fdf2f8',
   },
+  {
+    id: 'spiral_ninja',
+    name: 'Nhẫn Giả Phong Xoáy',
+    title: 'Ảnh Phân Thân Loạn Vũ',
+    primaryColor: '#f97316',
+    secondaryColor: '#3b82f6',
+    accentColor: '#1e3a8a',
+    glowColor: '#fed7aa',
+  },
+  {
+    id: 'ki_master',
+    name: 'Võ Thần Khí Công',
+    title: 'Thiên Ba Khí Công Pháo',
+    primaryColor: '#fbbf24',
+    secondaryColor: '#38bdf8',
+    accentColor: '#c2410c',
+    glowColor: '#fef9c3',
+  },
+  {
+    id: 'water_breather',
+    name: 'Thủy Kiếm Hô Hấp',
+    title: 'Lưu Thủy Long Vũ',
+    primaryColor: '#3b82f6',
+    secondaryColor: '#22c55e',
+    accentColor: '#14532d',
+    glowColor: '#bfdbfe',
+  },
+  {
+    id: 'three_sword',
+    name: 'Tam Kiếm Lãng Khách',
+    title: 'Cửu Kiếm A Tu La',
+    primaryColor: '#4ade80',
+    secondaryColor: '#e2e8f0',
+    accentColor: '#14532d',
+    glowColor: '#dcfce7',
+  },
+  {
+    id: 'sky_scout',
+    name: 'Trinh Sát Phi Kiếm',
+    title: 'Bão Kiếm Cơ Động',
+    primaryColor: '#94a3b8',
+    secondaryColor: '#15803d',
+    accentColor: '#3f2a1d',
+    glowColor: '#f1f5f9',
+  },
+  {
+    id: 'infinity_sorcerer',
+    name: 'Chú Thuật Sư Vô Hạn',
+    title: 'Lãnh Địa Hư Không',
+    primaryColor: '#818cf8',
+    secondaryColor: '#ef4444',
+    accentColor: '#1e1b4b',
+    glowColor: '#e0e7ff',
+  },
+  {
+    id: 'steel_alchemist',
+    name: 'Giả Kim Thiết Thủ',
+    title: 'Trận Đồ Luyện Thành',
+    primaryColor: '#dc2626',
+    secondaryColor: '#fbbf24',
+    accentColor: '#450a0a',
+    glowColor: '#fef3c7',
+  },
+  {
+    id: 'moon_sailor',
+    name: 'Thủy Thủ Nguyệt Quang',
+    title: 'Nguyệt Quang Thánh Vũ',
+    primaryColor: '#ec4899',
+    secondaryColor: '#facc15',
+    accentColor: '#1d4ed8',
+    glowColor: '#fce7f3',
+  },
 ];
 
 const WARRIOR_MAP: Record<WarriorArchetypeId, WarriorDef> = Object.fromEntries(
@@ -134,8 +215,10 @@ export const DEFAULT_MATCH_WARRIORS: MatchWarriors = [
   'steel_vanguard', 'azure_blade', 'flame_brawler', 'crimson_moon', 'thunder_ronin',
 ];
 
-/** Form 4 (streak 20) is always one of the 3 legendary warriors. */
-const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = ['thunder_ronin', 'void_reaper', 'aurora_valkyrie'];
+/** Form 4 (streak 20) is always one of the legendary warriors. */
+export const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = [
+  'thunder_ronin', 'void_reaper', 'aurora_valkyrie', 'ki_master', 'infinity_sorcerer',
+];
 
 export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
   if (!id || !(id in WARRIOR_MAP)) return WARRIOR_ROSTER[0];
@@ -144,7 +227,7 @@ export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
 
 export function rollMatchWarriors(rng: () => number = Math.random): MatchWarriors {
   const legend = LEGENDARY_WARRIORS[Math.floor(rng() * LEGENDARY_WARRIORS.length) % LEGENDARY_WARRIORS.length];
-  // Forms 0-3 only use the 7 regular warriors so the legendary at streak 20 always feels like a step up.
+  // Forms 0-3 only use the regular warriors so the legendary at streak 20 always feels like a step up.
   const ids = WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id));
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -155,7 +238,7 @@ export function rollMatchWarriors(rng: () => number = Math.random): MatchWarrior
 
 /**
  * Re-rolls the warrior a form will use, right when the streak reaches it, so the player can never
- * predict who appears next: forms 1-3 draw from the 7 regular warriors, form 4 from the 3 legendaries,
+ * predict who appears next: forms 1-3 draw from the regular warriors, form 4 from the legendaries,
  * never repeating the warrior on screen nor the one this form used last time.
  */
 export function rerollWarriorForForm(
@@ -251,7 +334,15 @@ export type UltiId =
   | 'verdantRupture'
   | 'stormJudgement'
   | 'voidSingularity'
-  | 'valkyrieRagnarok';
+  | 'valkyrieRagnarok'
+  | 'spiralShuriken'
+  | 'heavenWave'
+  | 'waterDragon'
+  | 'asuraNineBlades'
+  | 'bladeStorm'
+  | 'infiniteVoid'
+  | 'transmutationCircle'
+  | 'moonHealing';
 
 /** One beat of a melee combo; the chibi rig and VFX both key off the move. */
 export type HeroMove =
@@ -276,6 +367,25 @@ export type HeroMove =
   | 'drillSpin'
   /** Air-only axe kick that spikes the boss into the floor (ground bounce). */
   | 'heelDrop'
+  // ---- Exclusive moves: each belongs to exactly one warrior's kit.
+  /** spiral_ninja: shadow clones pile onto the boss. */
+  | 'cloneRush'
+  /** spiral_ninja: grinding wind orb pushed into the boss, then it launches. */
+  | 'spiralOrb'
+  /** ki_master: two-palm charged energy beam. */
+  | 'kiBeam'
+  /** water_breather: flowing water-ribbon sword dance. */
+  | 'flowingDance'
+  /** three_sword: rising three-blade tornado (launch). */
+  | 'tripleTornado'
+  /** sky_scout: grapple onto the boss and spin around it, blades out. */
+  | 'grappleSpin'
+  /** infinity_sorcerer: red + blue orbs fuse into a violet sphere. */
+  | 'hollowOrb'
+  /** steel_alchemist: clap, palms to the floor, stone spears erupt (launch). */
+  | 'earthSpikes'
+  /** moon_sailor: thrown glowing tiara disc that returns. */
+  | 'tiaraDisc'
   | 'finisher';
 
 /** Weapon family per warrior: decides which moves the combo can draw. */
@@ -290,7 +400,20 @@ export type WeaponKind =
   | 'zsaber'
   | 'nodachi'
   | 'scythe'
-  | 'lance';
+  | 'lance'
+  | 'kunai'
+  | 'ki'
+  | 'nichirin'
+  | 'triple'
+  | 'odm'
+  | 'seal'
+  | 'automail'
+  | 'wand';
+
+/** Weapons that fight bare-handed (punches, palms, hand signs). */
+export function isHandWeapon(w: WeaponKind): boolean {
+  return w === 'fist' || w === 'ki' || w === 'seal';
+}
 
 export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
   azure_blade: 'twin',
@@ -303,6 +426,14 @@ export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
   thunder_ronin: 'nodachi',
   void_reaper: 'scythe',
   aurora_valkyrie: 'lance',
+  spiral_ninja: 'kunai',
+  ki_master: 'ki',
+  water_breather: 'nichirin',
+  three_sword: 'triple',
+  sky_scout: 'odm',
+  infinity_sorcerer: 'seal',
+  steel_alchemist: 'automail',
+  moon_sailor: 'wand',
 };
 
 export interface ComboBeat {
@@ -437,6 +568,14 @@ export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
   thunder_ronin: 'stormJudgement',
   void_reaper: 'voidSingularity',
   aurora_valkyrie: 'valkyrieRagnarok',
+  spiral_ninja: 'spiralShuriken',
+  ki_master: 'heavenWave',
+  water_breather: 'waterDragon',
+  three_sword: 'asuraNineBlades',
+  sky_scout: 'bladeStorm',
+  infinity_sorcerer: 'infiniteVoid',
+  steel_alchemist: 'transmutationCircle',
+  moon_sailor: 'moonHealing',
 };
 
 const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
@@ -635,24 +774,280 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Each weapon family has its own move list, so every warrior fights differently. */
-const WEAPON_MOVES: Record<WeaponKind, readonly HeroMove[]> = {
-  sword: ['slashDown', 'slashUp', 'thrust', 'slashFlat', 'launcher', 'phantomDash', 'aerialRave', 'heelDrop', 'diveSlam'],
-  twin: ['slashDown', 'slashUp', 'slashFlat', 'rushJab', 'spinSlash', 'thrust', 'aerialRave', 'phantomDash', 'drillSpin', 'launcher', 'diveSlam'],
-  cleaver: ['slashDown', 'slashFlat', 'uppercut', 'spinSlash', 'diveSlam', 'roundKick', 'quakeStomp', 'heelDrop', 'launcher'],
-  fist: ['rushJab', 'roundKick', 'uppercut', 'thrust', 'diveSlam', 'slashUp', 'quakeStomp', 'heelDrop', 'drillSpin', 'aerialRave'],
-  greatsword: ['slashDown', 'slashFlat', 'uppercut', 'spinSlash', 'thrust', 'launcher', 'quakeStomp', 'phantomDash', 'diveSlam'],
-  katana: ['slashFlat', 'slashUp', 'thrust', 'spinSlash', 'slashDown', 'rushJab', 'phantomDash', 'aerialRave', 'launcher', 'diveSlam'],
-  buster: ['thrust', 'slashUp', 'rushJab', 'slashFlat', 'uppercut', 'roundKick', 'drillSpin', 'launcher', 'aerialRave', 'heelDrop'],
-  zsaber: ['slashDown', 'slashUp', 'slashFlat', 'uppercut', 'spinSlash', 'diveSlam', 'launcher', 'aerialRave', 'phantomDash'],
-  nodachi: ['slashFlat', 'thrust', 'slashDown', 'spinSlash', 'uppercut', 'diveSlam', 'phantomDash', 'launcher', 'heelDrop'],
-  scythe: ['spinSlash', 'slashUp', 'slashDown', 'uppercut', 'diveSlam', 'slashFlat', 'aerialRave', 'launcher', 'drillSpin'],
-  lance: ['thrust', 'rushJab', 'uppercut', 'spinSlash', 'diveSlam', 'slashUp', 'drillSpin', 'launcher', 'heelDrop'],
+/**
+ * Hit-effect families. Every technique pairs a body move with one of these, and the (move, effect) pair is
+ * never reused by another warrior, so no two characters ever throw the same attack.
+ */
+export type TechniqueFx =
+  | 'tide'
+  | 'bubble'
+  | 'gale'
+  | 'fang'
+  | 'shadow'
+  | 'crescent'
+  | 'flame'
+  | 'stone'
+  | 'shock'
+  | 'frost'
+  | 'prism'
+  | 'radiant'
+  | 'leaf'
+  | 'bolt'
+  | 'void'
+  | 'feather'
+  | 'smoke'
+  | 'chakra'
+  | 'rune'
+  | 'sparkle';
+
+export interface TechniqueDef {
+  move: HeroMove;
+  /** Callout shown over the boss when the beat lands. */
+  name: string;
+  fx: TechniqueFx;
+}
+
+export interface WarriorKit {
+  techniques: readonly TechniqueDef[];
+  /** Effect the warrior's own finisher bursts with. */
+  finisherFx: TechniqueFx;
+}
+
+const T = (move: HeroMove, name: string, fx: TechniqueFx): TechniqueDef => ({ move, name, fx });
+
+/**
+ * Each warrior's personal move list: 6 named techniques (always a launcher, a landing move and 2+ air moves so
+ * the juggle routes work). Names and (move, effect) pairs are unique across the whole roster.
+ */
+export const WARRIOR_KITS: Record<WarriorArchetypeId, WarriorKit> = {
+  azure_blade: {
+    finisherFx: 'tide',
+    techniques: [
+      T('slashFlat', 'SONG LƯU TRẢM!', 'tide'),
+      T('rushJab', 'BỌT NƯỚC LIÊN KÍCH!', 'bubble'),
+      T('drillSpin', 'XOÁY LỐC LAM NGỌC!', 'tide'),
+      T('launcher', 'THỦY LONG THĂNG!', 'tide'),
+      T('aerialRave', 'HẢI TRIỀU LOẠN VŨ!', 'tide'),
+      T('diveSlam', 'HẢI KHIẾU GIÁNG!', 'tide'),
+    ],
+  },
+  crimson_moon: {
+    finisherFx: 'fang',
+    techniques: [
+      T('slashDown', 'HUYẾT NGUYỆT TRẢM!', 'fang'),
+      T('slashFlat', 'HƯ ẢNH HOÀNH TRẢM!', 'crescent'),
+      T('spinSlash', 'HẮC LUÂN TOÀN!', 'shadow'),
+      T('roundKick', 'MA ẢNH CƯỚC!', 'shadow'),
+      T('uppercut', 'NGUYỆT THỰC THƯỢNG TRẢM!', 'fang'),
+      T('heelDrop', 'HẮC THIÊN CƯỚC!', 'shadow'),
+    ],
+  },
+  flame_brawler: {
+    finisherFx: 'flame',
+    techniques: [
+      T('rushJab', 'HỎA QUYỀN LIÊN ĐẢ!', 'flame'),
+      T('thrust', 'XÍCH VIÊM TRỰC QUYỀN!', 'flame'),
+      T('roundKick', 'VIÊM LONG CƯỚC!', 'flame'),
+      T('quakeStomp', 'HỎA SƠN ĐỊA CHẤN!', 'flame'),
+      T('aerialRave', 'HỎA ĐIỂU LOẠN VŨ!', 'flame'),
+      T('heelDrop', 'THIÊN HỎA CƯỚC!', 'flame'),
+    ],
+  },
+  steel_vanguard: {
+    finisherFx: 'stone',
+    techniques: [
+      T('slashDown', 'THIẾT SƠN TRẢM!', 'stone'),
+      T('slashFlat', 'BÁT PHƯƠNG HOÀNH TRẢM!', 'shock'),
+      T('thrust', 'THIẾT THƯƠNG ĐỘT!', 'shock'),
+      T('spinSlash', 'CƯƠNG PHONG TOÀN!', 'shock'),
+      T('quakeStomp', 'THIẾT GIÁP ĐỊA CHẤN!', 'stone'),
+      T('diveSlam', 'ĐẠI KIẾM GIÁNG THIÊN!', 'stone'),
+    ],
+  },
+  lunar_samurai: {
+    finisherFx: 'crescent',
+    techniques: [
+      T('phantomDash', 'NGUYỆT ẢNH BẠT ĐAO!', 'crescent'),
+      T('slashUp', 'THĂNG NGUYỆT TRẢM!', 'crescent'),
+      T('slashFlat', 'BĂNG NGUYỆT HOÀNH!', 'frost'),
+      T('launcher', 'BÁN NGUYỆT THĂNG LONG!', 'crescent'),
+      T('aerialRave', 'TUYẾT NGUYỆT LOẠN VŨ!', 'frost'),
+      T('diveSlam', 'VẪN NGUYỆT GIÁNG!', 'crescent'),
+    ],
+  },
+  solar_flux: {
+    finisherFx: 'prism',
+    techniques: [
+      T('thrust', 'NGŨ SẮC XẠ KÍCH!', 'prism'),
+      T('rushJab', 'KIM QUANG LIÊN XẠ!', 'radiant'),
+      T('drillSpin', 'LĂNG KÍNH TOÀN!', 'prism'),
+      T('launcher', 'THÁI DƯƠNG THĂNG!', 'radiant'),
+      T('aerialRave', 'THẤT SẮC KHÔNG VŨ!', 'prism'),
+      T('heelDrop', 'NHẬT LUÂN CƯỚC!', 'radiant'),
+    ],
+  },
+  emerald_saber: {
+    finisherFx: 'leaf',
+    techniques: [
+      T('slashDown', 'LỤC QUANG ĐOẠN!', 'leaf'),
+      T('slashUp', 'THĂNG DIỆP TRẢM!', 'leaf'),
+      T('spinSlash', 'PHONG DIỆP TOÀN!', 'leaf'),
+      T('launcher', 'LỤC LONG THĂNG!', 'leaf'),
+      T('aerialRave', 'LỤC ẢNH LOẠN VŨ!', 'leaf'),
+      T('diveSlam', 'ĐOẠN NHẠC GIÁNG!', 'leaf'),
+    ],
+  },
+  thunder_ronin: {
+    finisherFx: 'bolt',
+    techniques: [
+      T('phantomDash', 'LÔI QUANG BẠT ĐAO!', 'bolt'),
+      T('slashFlat', 'THIÊN LÔI HOÀNH!', 'bolt'),
+      T('slashDown', 'LÔI ĐÌNH TRẢM!', 'bolt'),
+      T('spinSlash', 'LÔI LUÂN TOÀN!', 'bolt'),
+      T('uppercut', 'LÔI LONG THƯỢNG!', 'bolt'),
+      T('heelDrop', 'LÔI THẦN CƯỚC!', 'bolt'),
+    ],
+  },
+  void_reaper: {
+    finisherFx: 'void',
+    techniques: [
+      T('spinSlash', 'HƯ KHÔNG LUÂN!', 'void'),
+      T('slashUp', 'TỬ THẦN THĂNG!', 'void'),
+      T('drillSpin', 'HẮC ĐỘNG KHOAN!', 'void'),
+      T('launcher', 'MINH PHỦ THĂNG!', 'void'),
+      T('aerialRave', 'U LINH LOẠN VŨ!', 'void'),
+      T('diveSlam', 'DIỆT THẾ GIÁNG!', 'void'),
+    ],
+  },
+  aurora_valkyrie: {
+    finisherFx: 'feather',
+    techniques: [
+      T('thrust', 'THÁNH THƯƠNG ĐỘT!', 'feather'),
+      T('rushJab', 'THIÊN VŨ LIÊN THƯƠNG!', 'feather'),
+      T('drillSpin', 'CỰC QUANG KHOAN!', 'feather'),
+      T('spinSlash', 'VŨ DỰC TOÀN!', 'feather'),
+      T('uppercut', 'THIÊN SỨ THƯỢNG KÍCH!', 'feather'),
+      T('heelDrop', 'THẦN PHẠT GIÁNG!', 'feather'),
+    ],
+  },
+  spiral_ninja: {
+    finisherFx: 'chakra',
+    techniques: [
+      T('cloneRush', 'ẢNH PHÂN THÂN LOẠN ĐẢ!', 'smoke'),
+      T('rushJab', 'KHỔ VÔ LIÊN KÍCH!', 'smoke'),
+      T('slashUp', 'THĂNG PHONG KHỔ VÔ!', 'chakra'),
+      T('spiralOrb', 'PHONG XOÁY CẦU!', 'chakra'),
+      T('aerialRave', 'NHẪN PHONG LOẠN VŨ!', 'chakra'),
+      T('heelDrop', 'TOÀN PHONG CƯỚC!', 'smoke'),
+    ],
+  },
+  ki_master: {
+    finisherFx: 'radiant',
+    techniques: [
+      T('kiBeam', 'KHÍ CÔNG BA!', 'radiant'),
+      T('rushJab', 'BÁCH LIỆT QUYỀN!', 'shock'),
+      T('roundKick', 'THẦN LONG CƯỚC!', 'shock'),
+      T('uppercut', 'KIM CANG THĂNG LONG QUYỀN!', 'radiant'),
+      T('aerialRave', 'THIÊN KHÔNG LIÊN ĐẢ!', 'radiant'),
+      T('diveSlam', 'THIÊN GIÁNG QUYỀN!', 'shock'),
+    ],
+  },
+  water_breather: {
+    finisherFx: 'bubble',
+    techniques: [
+      T('flowingDance', 'LƯU LƯU VŨ!', 'tide'),
+      T('slashFlat', 'THỦY DIỆN TRẢM!', 'bubble'),
+      T('slashUp', 'THỦY XA!', 'tide'),
+      T('phantomDash', 'TĨNH THỦY NHẤT THIỂM!', 'tide'),
+      T('launcher', 'BỘC LƯU THĂNG!', 'bubble'),
+      T('diveSlam', 'THÁC ĐỔ GIÁNG!', 'bubble'),
+    ],
+  },
+  three_sword: {
+    finisherFx: 'gale',
+    techniques: [
+      T('slashFlat', 'TAM ĐAO HOÀNH TRẢM!', 'gale'),
+      T('thrust', 'TAM ĐAO ĐỘT KÍCH!', 'gale'),
+      T('spinSlash', 'PHONG MA TOÀN!', 'gale'),
+      T('tripleTornado', 'TAM KIẾM LONG QUYỂN!', 'gale'),
+      T('aerialRave', 'LỤC ĐẠO KHÔNG TRẢM!', 'gale'),
+      T('diveSlam', 'HỔ GIÁNG TAM ĐAO!', 'gale'),
+    ],
+  },
+  sky_scout: {
+    finisherFx: 'smoke',
+    techniques: [
+      T('grappleSpin', 'PHI CÂU TOÀN TRẢM!', 'feather'),
+      T('slashFlat', 'SONG ĐAO PHI TRẢM!', 'feather'),
+      T('slashUp', 'PHI DỰC THĂNG TRẢM!', 'feather'),
+      T('launcher', 'CƠ ĐỘNG THĂNG KÍCH!', 'feather'),
+      T('aerialRave', 'BÃO KIẾM KHÔNG TRUNG!', 'feather'),
+      T('diveSlam', 'ĐOẠT MỆNH GIÁNG TRẢM!', 'feather'),
+    ],
+  },
+  infinity_sorcerer: {
+    finisherFx: 'rune',
+    techniques: [
+      T('hollowOrb', 'TỬ CẦU HƯ THỨC!', 'void'),
+      T('thrust', 'XÍCH THỨC CHƯỞNG!', 'rune'),
+      T('rushJab', 'LAM THỨC LIÊN CHƯỞNG!', 'rune'),
+      T('uppercut', 'VÔ HẠN THƯỢNG CHƯỞNG!', 'void'),
+      T('aerialRave', 'VÔ HẠN LOẠN VŨ!', 'rune'),
+      T('heelDrop', 'HƯ KHÔNG GIÁNG CƯỚC!', 'rune'),
+    ],
+  },
+  steel_alchemist: {
+    finisherFx: 'stone',
+    techniques: [
+      T('earthSpikes', 'LUYỆN THÀNH THẠCH THƯƠNG!', 'stone'),
+      T('slashDown', 'THIẾT THỦ TRẢM!', 'rune'),
+      T('thrust', 'THIẾT THỦ ĐỘT!', 'stone'),
+      T('roundKick', 'THẠCH CƯỚC!', 'stone'),
+      T('spinSlash', 'TRẬN ĐỒ TOÀN!', 'rune'),
+      T('diveSlam', 'GIẢ KIM GIÁNG!', 'rune'),
+    ],
+  },
+  moon_sailor: {
+    finisherFx: 'sparkle',
+    techniques: [
+      T('tiaraDisc', 'NGUYỆT MIỆN PHI LUÂN!', 'sparkle'),
+      T('thrust', 'NGUYỆT TRƯỢNG XẠ!', 'sparkle'),
+      T('slashUp', 'TINH QUANG THĂNG!', 'sparkle'),
+      T('uppercut', 'ÁI TÂM THĂNG THIÊN!', 'sparkle'),
+      T('aerialRave', 'TINH VÂN KHÔNG VŨ!', 'sparkle'),
+      T('heelDrop', 'NGUYỆT QUANG GIÁNG CƯỚC!', 'sparkle'),
+    ],
+  },
 };
 
-const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'rushJab', 'thrust', 'aerialRave']);
+/** Generic route used only when no warrior is known (previews, fallbacks). */
+const DEFAULT_MOVES: readonly HeroMove[] = ['slashDown', 'slashUp', 'thrust', 'slashFlat', 'launcher', 'aerialRave', 'diveSlam'];
+
+export function getWarriorKit(warriorId?: WarriorArchetypeId | null): WarriorKit | null {
+  return warriorId ? WARRIOR_KITS[warriorId] ?? null : null;
+}
+
+/** The named technique a warrior performs for a combo beat (null for the finisher or unknown warriors). */
+export function getWarriorTechnique(warriorId: WarriorArchetypeId | null | undefined, move: HeroMove): TechniqueDef | null {
+  return getWarriorKit(warriorId)?.techniques.find((t) => t.move === move) ?? null;
+}
+
+function warriorMovePool(warriorId?: WarriorArchetypeId): readonly HeroMove[] {
+  const kit = getWarriorKit(warriorId);
+  return kit ? kit.techniques.map((t) => t.move) : DEFAULT_MOVES;
+}
+
+const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
+  'slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'rushJab', 'thrust', 'aerialRave', 'flowingDance', 'grappleSpin', 'tiaraDisc',
+]);
 /** Ground moves that throw the boss into the air. */
-export const LAUNCH_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['uppercut', 'launcher', 'quakeStomp']);
+export const LAUNCH_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
+  'uppercut', 'launcher', 'quakeStomp', 'spiralOrb', 'tripleTornado', 'earthSpikes',
+]);
+/** Moves that only exist in one warrior's kit. */
+export const EXCLUSIVE_MOVES: readonly HeroMove[] = [
+  'cloneRush', 'spiralOrb', 'kiBeam', 'flowingDance', 'tripleTornado', 'grappleSpin', 'hollowOrb', 'earthSpikes', 'tiaraDisc',
+];
 /** Air moves that bring both fighters back down. */
 export const LANDING_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['diveSlam', 'heelDrop']);
 /** Moves that only make sense from the air. */
@@ -672,6 +1067,16 @@ function movesHits(move: HeroMove, form: HeroForm): number {
     case 'aerialRave': return form >= 3 ? 5 : 4;
     case 'drillSpin': return form >= 3 ? 5 : 4;
     case 'phantomDash': return form >= 3 ? 4 : 3;
+    case 'cloneRush': return form >= 3 ? 5 : 4;
+    case 'kiBeam': return form >= 3 ? 4 : 3;
+    case 'flowingDance': return form >= 3 ? 4 : 3;
+    case 'grappleSpin': return form >= 3 ? 5 : 4;
+    case 'spiralOrb':
+    case 'tripleTornado':
+      return 3;
+    case 'hollowOrb':
+    case 'earthSpikes':
+    case 'tiaraDisc':
     case 'spinSlash':
     case 'roundKick':
     case 'launcher':
@@ -688,7 +1093,19 @@ export function moveWeight(move: HeroMove): number {
   switch (move) {
     case 'finisher': return 1.8;
     case 'phantomDash': return 1.6;
-    case 'aerialRave': return 1.5;
+    case 'aerialRave':
+    case 'cloneRush':
+    case 'kiBeam':
+      return 1.5;
+    case 'grappleSpin': return 1.4;
+    case 'spiralOrb':
+    case 'hollowOrb':
+      return 1.35;
+    case 'flowingDance':
+    case 'tripleTornado':
+    case 'earthSpikes':
+      return 1.3;
+    case 'tiaraDisc': return 1.2;
     case 'drillSpin': return 1.35;
     case 'quakeStomp': return 1.3;
     case 'rushJab': return 1.2;
@@ -706,7 +1123,9 @@ export function comboWeight(combo: ComboScript): number {
 }
 
 /** Showcase moves (launches, iaido, air rave, drill, heel drop) come up more often than plain cuts. */
-const SHOWCASE_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['launcher', 'quakeStomp', 'aerialRave', 'phantomDash', 'drillSpin', 'heelDrop']);
+const SHOWCASE_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
+  'launcher', 'quakeStomp', 'aerialRave', 'phantomDash', 'drillSpin', 'heelDrop', ...EXCLUSIVE_MOVES,
+]);
 
 function pickWeighted(options: readonly HeroMove[], rng: () => number): HeroMove {
   const weights = options.map((m) => (SHOWCASE_MOVES.has(m) ? 2.4 : 1));
@@ -733,8 +1152,7 @@ export function buildComboScript(params: {
 }): ComboScript {
   const { form, skillId, warriorId, isStageClear = false } = params;
   const rng = mulberry32(params.seed ?? hashString(skillId));
-  const weapon: WeaponKind = warriorId ? WARRIOR_WEAPON[warriorId] ?? 'sword' : 'sword';
-  const pool = WEAPON_MOVES[weapon];
+  const pool = warriorMovePool(warriorId);
   const total = ([4, 5, 6, 7, 8][form] ?? 4) + (isStageClear ? 1 : 0);
   const wantsLaunch = form >= 1 || isStageClear;
   let launched = false;
@@ -753,7 +1171,9 @@ export function buildComboScript(params: {
     let move: HeroMove;
     if (air && airLeft <= 0) {
       const landings = pool.filter((m) => LANDING_MOVES.has(m) && m !== prev);
-      move = landings.length > 0 ? landings[Math.floor(rng() * landings.length) % landings.length] : 'diveSlam';
+      move = landings.length > 0
+        ? landings[Math.floor(rng() * landings.length) % landings.length]
+        : pool.find((m) => LANDING_MOVES.has(m)) ?? 'diveSlam';
     } else {
       // Guarantee the boss gets thrown at least once from form 1 on.
       const forceLaunch = !air && wantsLaunch && !launched && i >= launchAt && remaining >= 2;
@@ -764,7 +1184,8 @@ export function buildComboScript(params: {
         if (LAUNCH_MOVES.has(m)) return remaining >= 2; // at least one air beat before the finisher
         return !forceLaunch;
       });
-      const fallback = air ? 'slashDown' : 'slashFlat';
+      const fallback = pool.find((m) => m !== prev && (air ? AIR_MOVES.has(m) : !AIR_ONLY_MOVES.has(m) && !LAUNCH_MOVES.has(m)))
+        ?? (air ? 'slashDown' : 'slashFlat');
       move = i === 0 && useOpener && options.includes(opener)
         ? opener
         : options.length > 0
@@ -817,6 +1238,15 @@ const HIT_WINDOWS: Partial<Record<HeroMove, readonly [number, number]>> = {
   heelDrop: [0.4, 0.62],
   aerialRave: [0.16, 0.86],
   drillSpin: [0.24, 0.84],
+  cloneRush: [0.2, 0.86],
+  spiralOrb: [0.4, 0.62],
+  kiBeam: [0.42, 0.84],
+  flowingDance: [0.22, 0.82],
+  tripleTornado: [0.32, 0.6],
+  grappleSpin: [0.26, 0.84],
+  hollowOrb: [0.56, 0.74],
+  earthSpikes: [0.42, 0.58],
+  tiaraDisc: [0.36, 0.72],
   // The cuts burst only after the hero has passed through and sheathed.
   phantomDash: [0.56, 0.84],
 };
@@ -995,6 +1425,39 @@ function heroBeatOffset(
       if (vt < h2) return { dx: 0.015, y: lerp(HERO_AIR_Y + 0.04, 0, easeInCubic(seg(vt, h, h2))) };
       return { dx: 0.015 * (1 - seg(vt, h2, 1)), y: 0 };
     }
+    case 'cloneRush':
+      // Hero holds the middle while the clones pile in; small jitter on every blow.
+      return { dx: 0.01 * Math.sin(vt * Math.PI * beat.hits * 2), y: base - 0.03 * Math.abs(Math.sin(vt * Math.PI * beat.hits)) };
+    case 'spiralOrb':
+      // Pull back to grow the orb, then grind it into the boss and follow the launch up.
+      if (vt < h2) return { dx: -0.03 * Math.sin(Math.PI * seg(vt, 0, h - 0.05)) + 0.03 * seg(vt, h - 0.1, h), y: 0 };
+      return { dx: 0.03, y: HERO_AIR_Y * easeOutCubic(seg(vt, h2, 1)) };
+    case 'kiBeam': {
+      // Hop back to charge, fire from range, close the distance again.
+      const away = vt < 0.85 ? easeOutCubic(seg(vt, 0, 0.3)) : 1 - easeInOutQuad(seg(vt, 0.85, 1));
+      return { dx: -0.07 * away, y: 0 };
+    }
+    case 'flowingDance':
+      // Water flows: a gentle sine glide in and out of reach.
+      return { dx: 0.03 * Math.sin(vt * Math.PI * 2), y: base - 0.05 * Math.sin(vt * Math.PI * 3) * Math.sin(Math.PI * vt) };
+    case 'tripleTornado': {
+      // Spin in place, then ride the tornado up with the boss.
+      const rise = seg(vt, h - 0.05, 1);
+      return { dx: 0, y: HERO_AIR_Y * easeOutCubic(rise) - 0.08 * Math.sin(Math.PI * rise) };
+    }
+    case 'grappleSpin':
+      // Hook on, swing in an arc over the boss's head, land back on the contact line.
+      return { dx: 0.05 * Math.sin(Math.PI * vt), y: base - 0.14 * Math.sin(Math.PI * vt) };
+    case 'hollowOrb':
+      // Plant the feet; a small recoil when the sphere fires.
+      return { dx: -0.04 * Math.sin(Math.PI * seg(vt, 0, 0.5)) - 0.02 * Math.sin(Math.PI * seg(vt, h, 1)), y: 0 };
+    case 'earthSpikes':
+      // Clap, slap the floor, then leap after the speared boss.
+      if (vt < h2) return { dx: -0.015 * Math.sin(Math.PI * seg(vt, 0, h)), y: 0 };
+      return { dx: 0.01, y: HERO_AIR_Y * easeOutCubic(seg(vt, h2 + 0.05, 1)) };
+    case 'tiaraDisc':
+      // Step back for the throw, then catch the returning disc.
+      return { dx: -0.03 * Math.sin(Math.PI * vt), y: base - 0.03 * Math.sin(Math.PI * vt) };
     case 'thrust':
       return {
         dx: -0.025 * Math.sin(Math.PI * seg(vt, 0, h - 0.08)) + 0.035 * Math.sin(Math.PI * seg(vt, h - 0.12, 1)),
@@ -1046,9 +1509,9 @@ function bossBeatY(beat: ComboTimelineBeat, vt: number): number {
   const h = beat.localHits[0];
   const h2 = beat.localHits[beat.localHits.length - 1];
   if (beat.move === 'uppercut') return vt < h ? 0 : BOSS_AIR_Y * easeOutCubic(seg(vt, h, 1));
-  if (beat.move === 'launcher' || beat.move === 'quakeStomp') {
+  if (LAUNCH_MOVES.has(beat.move)) {
     // Thrown well above the juggle line (big launch), then floats back down onto it.
-    const from = beat.move === 'quakeStomp' ? h2 : h;
+    const from = beat.move === 'quakeStomp' || beat.move === 'spiralOrb' || beat.move === 'earthSpikes' ? h2 : h;
     if (vt < from) return 0;
     const k = seg(vt, from, 1);
     return BOSS_AIR_Y * easeOutCubic(k) - 0.16 * Math.sin(Math.PI * k);
@@ -1230,7 +1693,7 @@ export function computeCombatSnapshot(params: {
       heroY = off.y;
       heroPose = stop.vt < cur.localHits[0] - 0.1 ? 'windup' : 'attack';
       bossY = bossBeatY(cur, stop.vt);
-      bossX = bossBaseX + shove + hitPulse * (cur.move === 'drillSpin' ? 0.024 : 0.014);
+      bossX = bossBaseX + shove + hitPulse * (cur.move === 'drillSpin' || cur.move === 'kiBeam' ? 0.024 : 0.014);
       if (hitPulse > 0.1 || bossY < -0.03) bossPose = 'hit';
       const lastHit = cur.localHits[cur.localHits.length - 1];
       if (isStageClear && cur.move === 'finisher' && stop.vt >= lastHit) bossPose = 'defeated';
