@@ -642,6 +642,92 @@ function renderUlti(
       if (t > 0.6) crispFillCircle(ctx, bossX + size * 1.6, cy - size * 1.6, size * 0.35, c2, c2, fade);
       break;
     }
+    case 'livingGarden': {
+      for (let i = 0; i < 6; i++) {
+        const x = bossX + (i - 2.5) * size * 0.9;
+        const grow = Math.max(0, Math.min(1, t * 2 - i * 0.12));
+        crispStroke(ctx, c1, c2, size * 0.2, size * 0.08, () => {
+          ctx.beginPath(); ctx.moveTo(x, cy + size); ctx.quadraticCurveTo(x + size * 0.5, cy, x, cy + size - grow * size * 3);
+        }, fade);
+        if (grow > 0.5) crispFillCircle(ctx, x, cy + size - grow * size * 3, size * 0.24, c2, c3, fade);
+      }
+      break;
+    }
+    case 'grandBanquet': {
+      crispStroke(ctx, c1, c2, size * 0.32, size * 0.12, () => {
+        ctx.beginPath(); ctx.ellipse(bossX, cy + size * 0.5, size * (0.3 + t * 2.4), size * (0.2 + t * 0.7), 0, 0, Math.PI * 2);
+      }, fade);
+      for (let i = 0; i < 5; i++) {
+        const x = bossX + (i - 2) * size * 0.85;
+        const y = cy - size * (0.4 + Math.sin(t * Math.PI) * (1 + i % 2));
+        crispFillCircle(ctx, x, y, size * 0.28, c1, c3, fade);
+        crispStroke(ctx, c2, '#ffffff', size * 0.1, size * 0.04, () => { ctx.beginPath(); ctx.moveTo(x, y - size * 0.4); ctx.lineTo(x, y - size * 0.9); }, fade);
+      }
+      break;
+    }
+    case 'fatePages': {
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4 + t * Math.PI * 2;
+        const radius = size * (2.3 - t * 1.5);
+        const x = bossX + Math.cos(a) * radius;
+        const y = cy + Math.sin(a) * radius;
+        crispStroke(ctx, c1, c2, size * 0.14, size * 0.06, () => { ctx.beginPath(); ctx.rect(x - size * 0.2, y - size * 0.3, size * 0.4, size * 0.6); }, fade);
+      }
+      if (t > 0.6) drawPixelSparks(ctx, bossX, cy, 12, size * (t - 0.4) * 3, c2, c3, fade, t);
+      break;
+    }
+    case 'spiritSeal': {
+      crispStroke(ctx, c1, c2, size * 0.28, size * 0.1, () => { ctx.beginPath(); ctx.arc(bossX, cy, size * (0.5 + t * 2), 0, Math.PI * 2); }, fade);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 - t * 2;
+        const x = bossX + Math.cos(a) * size * (0.5 + t * 2);
+        const y = cy + Math.sin(a) * size * (0.5 + t * 2);
+        crispFillCircle(ctx, x, y, size * 0.18, c1, c3, fade);
+      }
+      break;
+    }
+    case 'catStorm':
+    case 'instantFortress':
+    case 'swarmWings':
+    case 'dreamCleave':
+    case 'sawCyclone':
+    case 'silentKnockout':
+    case 'wildRampage':
+    case 'nanoStorm':
+    case 'hunterMark':
+    case 'miracleHarvest': {
+      const variants: readonly UltiId[] = ['catStorm', 'instantFortress', 'swarmWings', 'dreamCleave', 'sawCyclone', 'silentKnockout', 'wildRampage', 'nanoStorm', 'hunterMark', 'miracleHarvest'];
+      const n = variants.indexOf(ulti);
+      const rays = 5 + n;
+      const radius = size * (0.4 + t * (1.5 + n * 0.08));
+      for (let i = 0; i < rays; i++) {
+        const a = i * Math.PI * 2 / rays + t * (n % 2 ? -3 : 3);
+        const x = bossX + Math.cos(a) * radius;
+        const y = cy + Math.sin(a) * radius;
+        crispStroke(ctx, c1, c2, size * 0.18, size * 0.06, () => {
+          ctx.beginPath();
+          if (n === 1 || n === 7) {
+            // Blueprint walls and nano circuits grow in square steps.
+            ctx.moveTo(bossX, cy); ctx.lineTo(x, cy); ctx.lineTo(x, y);
+          } else if (n === 2 || n === 3 || n === 9) {
+            // Wings, dreams and sprouts bend around the target.
+            ctx.moveTo(bossX, cy); ctx.quadraticCurveTo(x + size * 0.8, y - size, x, y);
+          } else if (n === 4 || n === 6) {
+            // Saw teeth and axe edges cut a hard zigzag.
+            ctx.moveTo(bossX, cy); ctx.lineTo((bossX + x) / 2 + size * 0.4, (cy + y) / 2); ctx.lineTo(x, y);
+          } else {
+            ctx.moveTo(bossX, cy); ctx.lineTo(x, y);
+          }
+        }, fade);
+        if (n === 1 || n === 7) {
+          crispStroke(ctx, c2, c3, size * 0.12, size * 0.05, () => { ctx.beginPath(); ctx.rect(x - size * 0.2, y - size * 0.2, size * 0.4, size * 0.4); }, fade);
+        } else {
+          crispFillCircle(ctx, x, y, size * (0.12 + (n % 3) * 0.04), c2, c3, fade);
+        }
+      }
+      if (t > 0.6) drawPixelSparks(ctx, bossX, cy, rays, radius * 1.3, c1, c3, fade, n);
+      break;
+    }
     case 'heavenDragon': { // a huge dragon coils around the arena and dives onto the boss
       const k = Math.min(1, t * 1.4);
       crispStroke(ctx, c2, c1, size * 0.9, size * 0.4, () => {
@@ -1349,6 +1435,20 @@ const FX_TINT: Record<TechniqueFx, readonly [string, string]> = {
   clock: ['#a78bfa', '#fef08a'],
   inferno: ['#ea580c', '#fef3c7'],
   blood: ['#991b1b', '#fca5a5'],
+  vine: ['#16a34a', '#bbf7d0'],
+  steam: ['#fbbf24', '#fff7ed'],
+  page: ['#a78bfa', '#fef3c7'],
+  spirit: ['#fb7185', '#cffafe'],
+  static: ['#facc15', '#fef9c3'],
+  mortar: ['#38bdf8', '#e0f2fe'],
+  chitin: ['#84cc16', '#ecfccb'],
+  dream: ['#c4b5fd', '#f5f3ff'],
+  saw: ['#f97316', '#ffedd5'],
+  impact: ['#e2e8f0', '#ffffff'],
+  wildfire: ['#f59e0b', '#fef3c7'],
+  circuit: ['#22d3ee', '#cffafe'],
+  hunt: ['#fb7185', '#ffe4e6'],
+  harvest: ['#4ade80', '#dcfce7'],
 };
 
 const PRISM = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7'] as const;
@@ -1384,6 +1484,7 @@ function spawnTechniqueFx(
         out.push({ kind: 'crescent', x, y, r: S * (0.6 + i * 0.35), a: r(660 + i) * Math.PI * 2, spin: 9 + i * 3, life: 0, max: 0.36, color: i % 2 ? e2 : e1, width: 3 });
       }
       break;
+    case 'saw':
     case 'fang':
       for (let i = -1; i <= 1; i++) {
         out.push({ kind: 'slash', x: x + i * S * 0.22, y: y + i * S * 0.1, angle: 1.15, len: S * 2.2, life: 0, max: 0.24, color: e1, core: e2, width: 4 });
@@ -1395,18 +1496,21 @@ function spawnTechniqueFx(
         out.push({ kind: 'orb', x: x + (r(670 + i) - 0.5) * S, y: y + (r(680 + i) - 0.5) * S, vx: 0, vy: -30, r: 4 + r(690 + i) * 4, life: 0, max: 0.5, color: e1, hollow: false });
       }
       break;
+    case 'dream':
     case 'crescent':
       out.push({ kind: 'crescent', x, y, r: S * 1.3, a: -2.4, spin: 3, life: 0, max: 0.42, color: colors[0], width: 5 });
       for (let i = 0; i < 4; i++) {
         out.push({ kind: 'star', x: x + (r(700 + i) - 0.5) * S * 2, y: y + (r(710 + i) - 0.5) * S * 1.4, size: 5, life: 0, max: 0.3, color: e2, rot: r(720 + i) * Math.PI });
       }
       break;
+    case 'wildfire':
     case 'flame':
       out.push({ kind: 'ring', x, y, r0: 3, r1: S * 1.3, squash: 0.8, life: 0, max: 0.26, color: e1, core: e2, width: 3 });
       for (let i = 0; i < 12; i++) {
         out.push({ kind: 'ember', x: x + (r(730 + i) - 0.5) * S, y, vx: (r(740 + i) - 0.5) * 90, vy: -90 - r(750 + i) * 160, life: 0, max: 0.6, color: i % 3 === 0 ? e2 : e1, size: 3 });
       }
       break;
+    case 'mortar':
     case 'stone':
       for (let i = 0; i < 9; i++) {
         const a = -Math.PI / 2 + (r(760 + i) - 0.5) * 2.6;
@@ -1414,6 +1518,7 @@ function spawnTechniqueFx(
       }
       out.push({ kind: 'dust', x, y: y + S * 0.4, r: 6 * scale, vx: 0, life: 0, max: 0.5 });
       break;
+    case 'impact':
     case 'shock':
       for (let i = 0; i < 3; i++) {
         out.push({ kind: 'ring', x, y, r0: 2 + i * 4, r1: S * (0.9 + i * 0.5), squash: 1, life: 0, max: 0.18 + i * 0.06, color: e1, core: e2, width: 2 });
@@ -1426,6 +1531,7 @@ function spawnTechniqueFx(
       }
       out.push({ kind: 'glyph', x, y, r: S * 0.7, rot: r(780), sides: 6, life: 0, max: 0.34, color: e1 });
       break;
+    case 'circuit':
     case 'prism':
       for (let i = 0; i < 6; i++) {
         out.push({ kind: 'slash', x, y, angle: (i / 6) * Math.PI, len: S * 1.8, life: 0, max: 0.22, color: PRISM[i], core: '#ffffff', width: 3 });
@@ -1439,7 +1545,12 @@ function spawnTechniqueFx(
         out.push({ kind: 'spark', x, y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, life: 0, max: 0.28, color: e2, len: 7 });
       }
       break;
+    case 'chitin':
+    case 'harvest':
     case 'leaf':
+    case 'vine':
+    case 'page':
+    case 'spirit':
     case 'feather':
     case 'sparkle':
       for (let i = 0; i < 8; i++) {
@@ -1450,6 +1561,7 @@ function spawnTechniqueFx(
         for (let i = 0; i < 4; i++) out.push({ kind: 'star', x: x + (r(840 + i) - 0.5) * S * 2, y: y + (r(850 + i) - 0.5) * S * 1.6, size: 6, life: 0, max: 0.34, color: i % 2 ? e1 : e2, rot: r(860 + i) });
       }
       break;
+    case 'static':
     case 'bolt':
       for (let i = 0; i < 2; i++) {
         out.push({ kind: 'bolt', x0: x + (r(870 + i) - 0.5) * S * 2, y0: y - S * 3, x1: x, y1: y, seed: Math.floor(r(880 + i) * 100), life: 0, max: 0.2, color: e1 });
@@ -1460,6 +1572,7 @@ function spawnTechniqueFx(
       out.push({ kind: 'orb', x, y, vx: 0, vy: 0, r: S * 0.5, life: 0, max: 0.3, color: '#05010d', hollow: false });
       break;
     case 'smoke':
+    case 'steam':
       for (let i = 0; i < 5; i++) {
         out.push({ kind: 'dust', x: x + (r(890 + i) - 0.5) * S * 1.4, y: y + (r(900 + i) - 0.5) * S, r: 5 + i, vx: (r(910 + i) - 0.5) * 80, life: 0, max: 0.55 });
       }
@@ -1498,6 +1611,7 @@ function spawnTechniqueFx(
       }
       out.push({ kind: 'slash', x, y, angle: 0.2, len: S * 2, life: 0, max: 0.2, color: e1, core: '#ffffff', width: 2 });
       break;
+    case 'hunt':
     case 'card':
       // Cards scatter like thrown blades.
       for (let i = 0; i < 8; i++) {

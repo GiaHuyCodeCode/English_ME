@@ -330,6 +330,90 @@ const LOOKS: Record<WarriorArchetypeId, WarriorLook> = {
     eye: '#ef4444', blade: '#450a0a', bladeLight: '#ef4444', bladeCore: '#fecaca', hilt: '#111827', guard: '#b91c1c',
     aura: '#dc2626',
   },
+  sprout_guardian: {
+    skin: '#bbf7d0', hair: '#166534', hairLight: '#4ade80', hairStyle: 'wild', headgear: 'none',
+    coat: '#15803d', coatLight: '#86efac', coatDark: '#14532d', armor: '#f9a8d4', armorLight: '#fce7f3',
+    belt: '#854d0e', glove: '#166534', boots: '#854d0e', bootsLight: '#a16207', cape: '#166534', capeLight: '#4ade80',
+    eye: '#052e16', blade: '#15803d', bladeLight: '#86efac', bladeCore: '#f9a8d4', hilt: '#854d0e', guard: '#f9a8d4', aura: '#4ade80',
+  },
+  dumpling_chef: {
+    skin: '#fef3c7', hair: '#78350f', hairLight: '#fbbf24', hairStyle: 'topknot', headgear: 'none',
+    coat: '#fff7ed', coatLight: '#ffffff', coatDark: '#fcd34d', armor: '#fb7185', armorLight: '#fecdd3',
+    belt: '#92400e', glove: '#fef3c7', boots: '#92400e', bootsLight: '#fbbf24', cape: '#fb7185', capeLight: '#fda4af',
+    eye: '#78350f', blade: '#fbbf24', bladeLight: '#fef3c7', bladeCore: '#ffffff', hilt: '#92400e', guard: '#fb7185', aura: '#fbbf24',
+  },
+  story_reader: {
+    skin: '#f2c9a3', hair: '#1e1b4b', hairLight: '#6366f1', hairStyle: 'messy', headgear: 'none',
+    coat: '#312e81', coatLight: '#6366f1', coatDark: '#1e1b4b', armor: '#fbbf24', armorLight: '#fef3c7',
+    belt: '#a78bfa', glove: '#1e1b4b', boots: '#1e1b4b', bootsLight: '#818cf8', cape: '#312e81', capeLight: '#a78bfa',
+    eye: '#fbbf24', blade: '#a78bfa', bladeLight: '#ede9fe', bladeCore: '#ffffff', hilt: '#78350f', guard: '#fbbf24', aura: '#a78bfa',
+  },
+  spirit_medium: {
+    skin: '#f6d3bb', hair: '#111827', hairLight: '#fb7185', hairStyle: 'twinTails', headgear: 'none',
+    coat: '#831843', coatLight: '#fb7185', coatDark: '#500724', armor: '#67e8f9', armorLight: '#cffafe',
+    belt: '#fbbf24', glove: '#831843', boots: '#831843', bootsLight: '#fb7185', cape: '#500724', capeLight: '#fb7185',
+    eye: '#67e8f9', blade: '#fb7185', bladeLight: '#ffe4e6', bladeCore: '#ffffff', hilt: '#831843', guard: '#67e8f9', aura: '#fb7185',
+  },
+  electric_cat: {
+    skin: '#fef3c7', hair: '#1e3a8a', hairLight: '#60a5fa', hairStyle: 'messy', headgear: 'none',
+    coat: '#facc15', coatLight: '#60a5fa', coatDark: '#1e3a8a', armor: '#60a5fa', armorLight: '#fef9c3',
+    belt: '#1e3a8a', glove: '#1e3a8a', boots: '#1e3a8a', bootsLight: '#60a5fa', cape: '#1e3a8a', capeLight: '#facc15',
+    eye: '#1e3a8a', blade: '#facc15', bladeLight: '#60a5fa', bladeCore: '#ffffff', hilt: '#1e3a8a', guard: '#60a5fa', aura: '#facc15',
+  },
+  estate_engineer: {
+    skin: '#f2c9a3', hair: '#164e63', hairLight: '#fbbf24', hairStyle: 'short', headgear: 'none',
+    coat: '#38bdf8', coatLight: '#fbbf24', coatDark: '#164e63', armor: '#fbbf24', armorLight: '#e0f2fe',
+    belt: '#164e63', glove: '#164e63', boots: '#164e63', bootsLight: '#fbbf24', cape: '#164e63', capeLight: '#38bdf8',
+    eye: '#164e63', blade: '#38bdf8', bladeLight: '#fbbf24', bladeCore: '#ffffff', hilt: '#164e63', guard: '#fbbf24', aura: '#38bdf8',
+  },
+  insect_shifter: {
+    skin: '#f2c9a3', hair: '#365314', hairLight: '#a855f7', hairStyle: 'wild', headgear: 'none',
+    coat: '#84cc16', coatLight: '#a855f7', coatDark: '#365314', armor: '#a855f7', armorLight: '#ecfccb',
+    belt: '#365314', glove: '#365314', boots: '#365314', bootsLight: '#a855f7', cape: '#365314', capeLight: '#84cc16',
+    eye: '#365314', blade: '#84cc16', bladeLight: '#a855f7', bladeCore: '#ffffff', hilt: '#365314', guard: '#a855f7', aura: '#84cc16',
+  },
+  dream_swordsman: {
+    skin: '#f2c9a3', hair: '#312e81', hairLight: '#f8fafc', hairStyle: 'long', headgear: 'none',
+    coat: '#c4b5fd', coatLight: '#f8fafc', coatDark: '#312e81', armor: '#f8fafc', armorLight: '#f5f3ff',
+    belt: '#312e81', glove: '#312e81', boots: '#312e81', bootsLight: '#f8fafc', cape: '#312e81', capeLight: '#c4b5fd',
+    eye: '#312e81', blade: '#c4b5fd', bladeLight: '#f8fafc', bladeCore: '#ffffff', hilt: '#312e81', guard: '#f8fafc', aura: '#c4b5fd',
+  },
+  saw_berserker: {
+    skin: '#f2c9a3', hair: '#7c2d12', hairLight: '#e2e8f0', hairStyle: 'spiky', headgear: 'none',
+    coat: '#f97316', coatLight: '#e2e8f0', coatDark: '#7c2d12', armor: '#e2e8f0', armorLight: '#ffedd5',
+    belt: '#7c2d12', glove: '#7c2d12', boots: '#7c2d12', bootsLight: '#e2e8f0', cape: '#7c2d12', capeLight: '#f97316',
+    eye: '#7c2d12', blade: '#f97316', bladeLight: '#e2e8f0', bladeCore: '#ffffff', hilt: '#7c2d12', guard: '#e2e8f0', aura: '#f97316',
+  },
+  boxer_ghost: {
+    skin: '#f2c9a3', hair: '#334155', hairLight: '#ef4444', hairStyle: 'short', headgear: 'none',
+    coat: '#e2e8f0', coatLight: '#ef4444', coatDark: '#334155', armor: '#ef4444', armorLight: '#ffffff',
+    belt: '#334155', glove: '#334155', boots: '#334155', bootsLight: '#ef4444', cape: '#334155', capeLight: '#e2e8f0',
+    eye: '#334155', blade: '#e2e8f0', bladeLight: '#ef4444', bladeCore: '#ffffff', hilt: '#334155', guard: '#ef4444', aura: '#e2e8f0',
+  },
+  barbarian_survivor: {
+    skin: '#f2c9a3', hair: '#78350f', hairLight: '#22c55e', hairStyle: 'mane', headgear: 'none',
+    coat: '#f59e0b', coatLight: '#22c55e', coatDark: '#78350f', armor: '#22c55e', armorLight: '#fef3c7',
+    belt: '#78350f', glove: '#78350f', boots: '#78350f', bootsLight: '#22c55e', cape: '#78350f', capeLight: '#f59e0b',
+    eye: '#78350f', blade: '#f59e0b', bladeLight: '#22c55e', bladeCore: '#ffffff', hilt: '#78350f', guard: '#22c55e', aura: '#f59e0b',
+  },
+  nano_murim: {
+    skin: '#f2c9a3', hair: '#164e63', hairLight: '#a78bfa', hairStyle: 'topknot', headgear: 'none',
+    coat: '#22d3ee', coatLight: '#a78bfa', coatDark: '#164e63', armor: '#a78bfa', armorLight: '#cffafe',
+    belt: '#164e63', glove: '#164e63', boots: '#164e63', bootsLight: '#a78bfa', cape: '#164e63', capeLight: '#22d3ee',
+    eye: '#164e63', blade: '#22d3ee', bladeLight: '#a78bfa', bladeCore: '#ffffff', hilt: '#164e63', guard: '#a78bfa', aura: '#22d3ee',
+  },
+  hero_hunter: {
+    skin: '#f2c9a3', hair: '#881337', hairLight: '#facc15', hairStyle: 'braid', headgear: 'none',
+    coat: '#fb7185', coatLight: '#facc15', coatDark: '#881337', armor: '#facc15', armorLight: '#ffe4e6',
+    belt: '#881337', glove: '#881337', boots: '#881337', bootsLight: '#facc15', cape: '#881337', capeLight: '#fb7185',
+    eye: '#881337', blade: '#fb7185', bladeLight: '#facc15', bladeCore: '#ffffff', hilt: '#881337', guard: '#facc15', aura: '#fb7185',
+  },
+  dungeon_farmer: {
+    skin: '#f2c9a3', hair: '#14532d', hairLight: '#fbbf24', hairStyle: 'messy', headgear: 'none',
+    coat: '#4ade80', coatLight: '#fbbf24', coatDark: '#14532d', armor: '#fbbf24', armorLight: '#dcfce7',
+    belt: '#14532d', glove: '#14532d', boots: '#14532d', bootsLight: '#fbbf24', cape: '#14532d', capeLight: '#4ade80',
+    eye: '#14532d', blade: '#4ade80', bladeLight: '#fbbf24', bladeCore: '#ffffff', hilt: '#14532d', guard: '#fbbf24', aura: '#4ade80',
+  },
 };
 
 const DEFAULT_LOOK: WarriorLook = {
@@ -420,6 +504,20 @@ const WEAPON_LEN: Record<WeaponKind, number> = {
   rapier: 16,
   fan: 9,
   demonblade: 20,
+  vine: 16,
+  ladle: 10,
+  book: 11,
+  talisman: 13,
+  paw: 0,
+  blueprint: 13,
+  pincer: 12,
+  dreamblade: 16,
+  chainsaw: 16,
+  wraps: 0,
+  battleaxe: 18,
+  nanoblade: 15,
+  throwingstar: 8,
+  hoe: 14,
 };
 
 /** Energy cupped in the palms of the bare-handed fighters (the caped puncher's glove stays plain on purpose). */
@@ -432,6 +530,8 @@ const PALM_GLOW: Partial<Record<WeaponKind, string>> = {
   cards: '#fecaca',
   beastclaw: '#86efac',
   gauntlet: '#f87171',
+  paw: '#facc15',
+  wraps: '#e2e8f0',
 };
 
 const isDual = (w: WeaponKind) =>
@@ -1651,6 +1751,18 @@ function drawWeapon(
     return;
   }
 
+  if (kind === 'pincer' || kind === 'battleaxe') {
+    outlinedLine(c, L.hilt, hxp - dx * 4, hyp - dy * 4, hxp + dx * len, hyp + dy * len, 2);
+    const tx = hxp + dx * len;
+    const ty = hyp + dy * len;
+    const spread = kind === 'battleaxe' ? 7 : 5;
+    for (const side of [-1, 1]) {
+      outlinedLine(c, blade, tx, ty, tx + nx * spread * side - dx * 3, ty + ny * spread * side - dy * 3, 2);
+      px(c, bladeLight, tx + nx * spread * side, ty + ny * spread * side, 2, 2);
+    }
+    return;
+  }
+
   if (isHandWeapon(kind)) return;
 
   if (kind === 'staff') {
@@ -1667,11 +1779,27 @@ function drawWeapon(
     return;
   }
 
-  if (kind === 'mic' || kind === 'brush') {
+  if (kind === 'mic' || kind === 'brush' || kind === 'vine' || kind === 'ladle' || kind === 'book' || kind === 'talisman' || kind === 'blueprint' || kind === 'throwingstar' || kind === 'hoe' || kind === 'chainsaw') {
     outlinedLine(c, L.hilt, hxp - dx * 2, hyp - dy * 2, hxp + dx * len, hyp + dy * len, 1);
     const tx = Math.round(hxp + dx * len);
     const ty = Math.round(hyp + dy * len);
-    if (kind === 'mic') {
+    if (kind === 'blueprint') {
+      box(c, bladeLight, tx - 4, ty - 2, 8, 5);
+      px(c, blade, tx - 2, ty, 5, 1);
+    } else if (kind === 'throwingstar') {
+      for (let i = -2; i <= 2; i++) line(c, blade, tx - i * 2, ty - 4, tx + i * 2, ty + 4, 1);
+    } else if (kind === 'hoe') {
+      outlinedLine(c, blade, tx - 4, ty - 4, tx + 4, ty + 4, 2);
+    } else if (kind === 'chainsaw') {
+      outlinedLine(c, blade, hxp, hyp, tx, ty, 4);
+      for (let i = 2; i < len; i += 3) px(c, bladeLight, hxp + dx * i, hyp + dy * i, 2, 2);
+    } else if (kind === 'book') {
+      box(c, blade, tx - 3, ty - 2, 7, 5);
+      px(c, bladeLight, tx, ty - 2, 1, 5);
+    } else if (kind === 'talisman') {
+      box(c, bladeLight, tx - 2, ty - 3, 4, 7);
+      px(c, blade, tx - 1, ty - 1, 2, 3);
+    } else if (kind === 'mic' || kind === 'ladle') {
       px(c, DARK, tx - 2, ty - 2, 5, 5);
       px(c, blade, tx - 1, ty - 1, 3, 3);
       px(c, bladeLight, tx - 1, ty - 1, 1, 1);

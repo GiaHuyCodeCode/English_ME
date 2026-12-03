@@ -42,7 +42,21 @@ export type WarriorArchetypeId =
   | 'dragon_emperor'
   | 'time_sage'
   | 'phoenix_saint'
-  | 'abyss_king';
+  | 'abyss_king'
+  | 'sprout_guardian'
+  | 'dumpling_chef'
+  | 'story_reader'
+  | 'spirit_medium'
+  | 'electric_cat'
+  | 'estate_engineer'
+  | 'insect_shifter'
+  | 'dream_swordsman'
+  | 'saw_berserker'
+  | 'boxer_ghost'
+  | 'barbarian_survivor'
+  | 'nano_murim'
+  | 'hero_hunter'
+  | 'dungeon_farmer';
 
 export interface WarriorDef {
   id: WarriorArchetypeId;
@@ -397,6 +411,32 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     accentColor: '#450a0a',
     glowColor: '#fecaca',
   },
+  {
+    id: 'sprout_guardian', name: 'Mầm Mầm Hộ Vệ', title: 'Khu Vườn Thức Giấc',
+    primaryColor: '#4ade80', secondaryColor: '#f9a8d4', accentColor: '#166534', glowColor: '#dcfce7',
+  },
+  {
+    id: 'dumpling_chef', name: 'Bánh Bao Đầu Bếp', title: 'Đại Tiệc Nóng Hổi',
+    primaryColor: '#fbbf24', secondaryColor: '#fb7185', accentColor: '#92400e', glowColor: '#fef3c7',
+  },
+  {
+    id: 'story_reader', name: 'Độc Giả Sao Băng', title: 'Thiên Trang Định Mệnh',
+    primaryColor: '#a78bfa', secondaryColor: '#fbbf24', accentColor: '#312e81', glowColor: '#ede9fe',
+  },
+  {
+    id: 'spirit_medium', name: 'Linh Sư Phù Chú', title: 'Bách Quỷ Phong Ấn',
+    primaryColor: '#fb7185', secondaryColor: '#67e8f9', accentColor: '#831843', glowColor: '#ffe4e6',
+  },
+  { id: 'electric_cat', name: 'Mèo Điện Siêu Tốc', title: 'Thiên Lôi Miêu Ảnh', primaryColor: '#facc15', secondaryColor: '#60a5fa', accentColor: '#1e3a8a', glowColor: '#fef9c3' },
+  { id: 'estate_engineer', name: 'Kỹ Sư Mặt Méo', title: 'Pháo Đài Một Nét', primaryColor: '#38bdf8', secondaryColor: '#fbbf24', accentColor: '#164e63', glowColor: '#e0f2fe' },
+  { id: 'insect_shifter', name: 'Thợ Săn Côn Trùng', title: 'Thiên Dực Biến Hình', primaryColor: '#84cc16', secondaryColor: '#a855f7', accentColor: '#365314', glowColor: '#ecfccb' },
+  { id: 'dream_swordsman', name: 'Kiếm Sĩ Mộng Du', title: 'Nhất Kiếm Tỉnh Mộng', primaryColor: '#c4b5fd', secondaryColor: '#f8fafc', accentColor: '#312e81', glowColor: '#f5f3ff' },
+  { id: 'saw_berserker', name: 'Chiến Binh Cưa Sao', title: 'Vòng Cưa Cuồng Nộ', primaryColor: '#f97316', secondaryColor: '#e2e8f0', accentColor: '#7c2d12', glowColor: '#ffedd5' },
+  { id: 'boxer_ghost', name: 'Quyền Thủ Bóng Mờ', title: 'Nhất Quyền Vô Thanh', primaryColor: '#e2e8f0', secondaryColor: '#ef4444', accentColor: '#334155', glowColor: '#ffffff' },
+  { id: 'barbarian_survivor', name: 'Dũng Sĩ Hoang Địa', title: 'Cuồng Phong Sinh Tồn', primaryColor: '#f59e0b', secondaryColor: '#22c55e', accentColor: '#78350f', glowColor: '#fef3c7' },
+  { id: 'nano_murim', name: 'Võ Sĩ Nano', title: 'Vạn Mạch Kiếm Quang', primaryColor: '#22d3ee', secondaryColor: '#a78bfa', accentColor: '#164e63', glowColor: '#cffafe' },
+  { id: 'hero_hunter', name: 'Thợ Săn Anh Hùng', title: 'Huyết Ấn Phản Công', primaryColor: '#fb7185', secondaryColor: '#facc15', accentColor: '#881337', glowColor: '#ffe4e6' },
+  { id: 'dungeon_farmer', name: 'Nông Dân Hầm Ngục', title: 'Mùa Gặt Kỳ Diệu', primaryColor: '#4ade80', secondaryColor: '#fbbf24', accentColor: '#14532d', glowColor: '#dcfce7' },
 ];
 
 const WARRIOR_MAP: Record<WarriorArchetypeId, WarriorDef> = Object.fromEntries(
@@ -450,8 +490,9 @@ function freshFirst(ids: readonly WarriorArchetypeId[], rng: () => number, recen
 export function rollMatchWarriors(
   rng: () => number = Math.random,
   recent: readonly WarriorArchetypeId[] = [],
+  recentLegendary: readonly WarriorArchetypeId[] = [],
 ): MatchWarriors {
-  const legend = freshFirst(LEGENDARY_WARRIORS, rng, recent)[0];
+  const legend = freshFirst(LEGENDARY_WARRIORS, rng, recentLegendary)[0];
   // Forms 0-3 only use the regular warriors so the legendary at streak 20 always feels like a step up.
   const ids = freshFirst(WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id)), rng, recent);
   return [ids[0], ids[1], ids[2], ids[3], legend];
@@ -582,7 +623,21 @@ export type UltiId =
   | 'heavenDragon'
   | 'chronoStasis'
   | 'phoenixRebirth'
-  | 'abyssGate';
+  | 'abyssGate'
+  | 'livingGarden'
+  | 'grandBanquet'
+  | 'fatePages'
+  | 'spiritSeal'
+  | 'catStorm'
+  | 'instantFortress'
+  | 'swarmWings'
+  | 'dreamCleave'
+  | 'sawCyclone'
+  | 'silentKnockout'
+  | 'wildRampage'
+  | 'nanoStorm'
+  | 'hunterMark'
+  | 'miracleHarvest';
 
 /** One beat of a melee combo; the chibi rig and VFX both key off the move. */
 export type HeroMove =
@@ -696,12 +751,26 @@ export type WeaponKind =
   | 'dragonblade'
   | 'rapier'
   | 'fan'
-  | 'demonblade';
+  | 'demonblade'
+  | 'vine'
+  | 'ladle'
+  | 'book'
+  | 'talisman'
+  | 'paw'
+  | 'blueprint'
+  | 'pincer'
+  | 'dreamblade'
+  | 'chainsaw'
+  | 'wraps'
+  | 'battleaxe'
+  | 'nanoblade'
+  | 'throwingstar'
+  | 'hoe';
 
 /** Weapons that fight bare-handed (punches, palms, hand signs). */
 export function isHandWeapon(w: WeaponKind): boolean {
   return w === 'fist' || w === 'ki' || w === 'seal' || w === 'claw' || w === 'glove' || w === 'frostfire' || w === 'starfist'
-    || w === 'cards' || w === 'beastclaw' || w === 'gauntlet';
+    || w === 'cards' || w === 'beastclaw' || w === 'gauntlet' || w === 'paw' || w === 'wraps';
 }
 
 export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
@@ -743,6 +812,20 @@ export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
   time_sage: 'rapier',
   phoenix_saint: 'fan',
   abyss_king: 'demonblade',
+  sprout_guardian: 'vine',
+  dumpling_chef: 'ladle',
+  story_reader: 'book',
+  spirit_medium: 'talisman',
+  electric_cat: 'paw',
+  estate_engineer: 'blueprint',
+  insect_shifter: 'pincer',
+  dream_swordsman: 'dreamblade',
+  saw_berserker: 'chainsaw',
+  boxer_ghost: 'wraps',
+  barbarian_survivor: 'battleaxe',
+  nano_murim: 'nanoblade',
+  hero_hunter: 'throwingstar',
+  dungeon_farmer: 'hoe',
 };
 
 export interface ComboBeat {
@@ -905,6 +988,20 @@ export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
   time_sage: 'chronoStasis',
   phoenix_saint: 'phoenixRebirth',
   abyss_king: 'abyssGate',
+  sprout_guardian: 'livingGarden',
+  dumpling_chef: 'grandBanquet',
+  story_reader: 'fatePages',
+  spirit_medium: 'spiritSeal',
+  electric_cat: 'catStorm',
+  estate_engineer: 'instantFortress',
+  insect_shifter: 'swarmWings',
+  dream_swordsman: 'dreamCleave',
+  saw_berserker: 'sawCyclone',
+  boxer_ghost: 'silentKnockout',
+  barbarian_survivor: 'wildRampage',
+  nano_murim: 'nanoStorm',
+  hero_hunter: 'hunterMark',
+  dungeon_farmer: 'miracleHarvest',
 };
 
 const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
@@ -1140,7 +1237,21 @@ export type TechniqueFx =
   | 'scale'
   | 'clock'
   | 'inferno'
-  | 'blood';
+  | 'blood'
+  | 'vine'
+  | 'steam'
+  | 'page'
+  | 'spirit'
+  | 'static'
+  | 'mortar'
+  | 'chitin'
+  | 'dream'
+  | 'saw'
+  | 'impact'
+  | 'wildfire'
+  | 'circuit'
+  | 'hunt'
+  | 'harvest';
 
 export interface TechniqueDef {
   move: HeroMove;
@@ -1598,6 +1709,160 @@ export const WARRIOR_KITS: Record<WarriorArchetypeId, WarriorKit> = {
       T('slashFlat', 'HUYẾT HẢI HOÀNH TRẢM!', 'blood'),
       T('drillSpin', 'VỰC THẲM XOÁY HỒN!', 'blood'),
       T('heelDrop', 'MA VƯƠNG GIÁNG LÂM!', 'blood'),
+    ],
+  },
+  sprout_guardian: {
+    finisherFx: 'vine',
+    techniques: [
+      T('slashFlat', 'DÂY LEO QUẤT!', 'vine'),
+      T('thrust', 'MẦM NON XUYÊN ĐẤT!', 'vine'),
+      T('spinSlash', 'VÒNG LÁ XANH!', 'vine'),
+      T('launcher', 'RỄ CÂY BẬT MẦM!', 'vine'),
+      T('aerialRave', 'MƯA CÁNH HOA!', 'petal'),
+      T('diveSlam', 'CỔ THỤ GIÁNG!', 'vine'),
+    ],
+  },
+  dumpling_chef: {
+    finisherFx: 'steam',
+    techniques: [
+      T('slashFlat', 'MUÔI VÀNG QUÉT NGANG!', 'steam'),
+      T('thrust', 'HƠI NÓNG PHỤT RA!', 'steam'),
+      T('spinSlash', 'CHẢO XOAY TÍT MÙ!', 'steam'),
+      T('uppercut', 'BÁNH BAO BAY CAO!', 'steam'),
+      T('aerialRave', 'TIỆC HẤP LIÊN HOÀN!', 'steam'),
+      T('heelDrop', 'XỬNG HẤP GIÁNG!', 'steam'),
+    ],
+  },
+  story_reader: {
+    finisherFx: 'page',
+    techniques: [
+      T('slashDown', 'TRANG SÁCH HẠ XUỐNG!', 'page'),
+      T('thrust', 'CHỮ VÀNG XUYÊN THẤU!', 'page'),
+      T('spinSlash', 'CỐT TRUYỆN XOAY VÒNG!', 'page'),
+      T('launcher', 'CHƯƠNG MỚI MỞ RA!', 'page'),
+      T('aerialRave', 'NGÀN TRANG BAY LƯỢN!', 'page'),
+      T('diveSlam', 'HỒI KẾT GIÁNG XUỐNG!', 'page'),
+    ],
+  },
+  spirit_medium: {
+    finisherFx: 'spirit',
+    techniques: [
+      T('slashDown', 'PHÙ GIẤY HẠ XUỐNG!', 'spirit'),
+      T('thrust', 'LINH QUANG XUYÊN TÂM!', 'spirit'),
+      T('spinSlash', 'PHÁP TRẬN XOAY VÒNG!', 'spirit'),
+      T('uppercut', 'QUỶ KHÍ BẬT LÊN!', 'spirit'),
+      T('aerialRave', 'PHÙ VŨ LIÊN HOÀN!', 'spirit'),
+      T('heelDrop', 'ẤN CHÚ GIÁNG TRẦN!', 'spirit'),
+    ],
+  },
+  electric_cat: {
+    finisherFx: 'static',
+    techniques: [
+      T('rushJab', 'ZOẮT ĐIỆN!', 'static'),
+      T('roundKick', 'LÔI VĨ!', 'static'),
+      T('spinSlash', 'MÓNG SẤM!', 'static'),
+      T('launcher', 'MIÊU ẢNH!', 'static'),
+      T('aerialRave', 'BÃO MÈO!', 'static'),
+      T('heelDrop', 'THIÊN LÔI!', 'static'),
+    ],
+  },
+  estate_engineer: {
+    finisherFx: 'mortar',
+    techniques: [
+      T('slashDown', 'BẢN VẼ!', 'mortar'),
+      T('thrust', 'ĐỊA KHỐI!', 'mortar'),
+      T('quakeStomp', 'TRỤ ĐÁ!', 'mortar'),
+      T('launcher', 'THÀNH LŨY!', 'mortar'),
+      T('aerialRave', 'CẦU TRỜI!', 'mortar'),
+      T('diveSlam', 'PHÁO ĐÀI!', 'mortar'),
+    ],
+  },
+  insect_shifter: {
+    finisherFx: 'chitin',
+    techniques: [
+      T('slashFlat', 'CÀNG SẮT!', 'chitin'),
+      T('thrust', 'CÁNH SẮC!', 'chitin'),
+      T('drillSpin', 'GIÁP CỨNG!', 'chitin'),
+      T('uppercut', 'NHỆN BẬT!', 'chitin'),
+      T('aerialRave', 'ĐÀN CÁNH!', 'chitin'),
+      T('diveSlam', 'BƯỚM GIÁNG!', 'chitin'),
+    ],
+  },
+  dream_swordsman: {
+    finisherFx: 'dream',
+    techniques: [
+      T('slashDown', 'MỘNG TRẢM!', 'dream'),
+      T('slashUp', 'MƠ XUYÊN!', 'dream'),
+      T('phantomDash', 'GIẤC NGỦ!', 'dream'),
+      T('launcher', 'TỈNH KIẾM!', 'dream'),
+      T('aerialRave', 'ẢO KIẾM!', 'dream'),
+      T('heelDrop', 'BÌNH MINH!', 'dream'),
+    ],
+  },
+  saw_berserker: {
+    finisherFx: 'saw',
+    techniques: [
+      T('slashFlat', 'RĂNG CƯA!', 'saw'),
+      T('roundKick', 'TỐC CƯA!', 'saw'),
+      T('drillSpin', 'LƯỠI CƯA!', 'saw'),
+      T('launcher', 'CƯA BẬT!', 'saw'),
+      T('aerialRave', 'CƯA BAY!', 'saw'),
+      T('diveSlam', 'CƯA GIÁNG!', 'saw'),
+    ],
+  },
+  boxer_ghost: {
+    finisherFx: 'impact',
+    techniques: [
+      T('rushJab', 'QUYỀN THẲNG!', 'impact'),
+      T('thrust', 'QUYỀN MÓC!', 'impact'),
+      T('roundKick', 'BƯỚC TRÁNH!', 'impact'),
+      T('uppercut', 'THƯỢNG QUYỀN!', 'impact'),
+      T('aerialRave', 'MƯA QUYỀN!', 'impact'),
+      T('heelDrop', 'HẠ QUYỀN!', 'impact'),
+    ],
+  },
+  barbarian_survivor: {
+    finisherFx: 'wildfire',
+    techniques: [
+      T('slashDown', 'RÌU QUÉT!', 'wildfire'),
+      T('quakeStomp', 'RÌU CHẶT!', 'wildfire'),
+      T('spinSlash', 'GẦM RÚ!', 'wildfire'),
+      T('uppercut', 'BẬT RÌU!', 'wildfire'),
+      T('aerialRave', 'RÌU BAY!', 'wildfire'),
+      T('diveSlam', 'RÌU NỆN!', 'wildfire'),
+    ],
+  },
+  nano_murim: {
+    finisherFx: 'circuit',
+    techniques: [
+      T('slashUp', 'NANO TRẢM!', 'circuit'),
+      T('thrust', 'MẠCH XUNG!', 'circuit'),
+      T('phantomDash', 'LƯỠI SỐ!', 'circuit'),
+      T('launcher', 'VỌT KIẾM!', 'circuit'),
+      T('aerialRave', 'ẢNH SỐ!', 'circuit'),
+      T('diveSlam', 'MẠCH GIÁNG!', 'circuit'),
+    ],
+  },
+  hero_hunter: {
+    finisherFx: 'hunt',
+    techniques: [
+      T('slashFlat', 'SAO SĂN!', 'hunt'),
+      T('roundKick', 'DẤU ẤN!', 'hunt'),
+      T('phantomDash', 'BẪY ẢNH!', 'hunt'),
+      T('uppercut', 'SĂN BẬT!', 'hunt'),
+      T('aerialRave', 'SAO BAY!', 'hunt'),
+      T('heelDrop', 'PHÁN QUYẾT!', 'hunt'),
+    ],
+  },
+  dungeon_farmer: {
+    finisherFx: 'harvest',
+    techniques: [
+      T('slashDown', 'CUỐC ĐẤT!', 'harvest'),
+      T('thrust', 'HẠT GIỐNG!', 'harvest'),
+      T('spinSlash', 'RỄ NON!', 'harvest'),
+      T('launcher', 'MẦM BẬT!', 'harvest'),
+      T('aerialRave', 'MƯA LÚA!', 'harvest'),
+      T('heelDrop', 'MÙA GẶT!', 'harvest'),
     ],
   },
 };

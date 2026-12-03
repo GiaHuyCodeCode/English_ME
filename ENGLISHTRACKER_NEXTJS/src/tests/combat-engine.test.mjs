@@ -75,17 +75,38 @@ test('advanceHeroTransform switches warrior at streak 5/10/15/20 and drops exact
   assert.deepEqual(advanceHeroTransform(INITIAL_HERO_TRANSFORM_STATE, true, 0), INITIAL_HERO_TRANSFORM_STATE);
 });
 
-test('WARRIOR_ROSTER has 38 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
-  assert.equal(WARRIOR_ROSTER.length, 38);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 38);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 38, 'every warrior has its own name');
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 38, 'every warrior has its own title');
+test('WARRIOR_ROSTER has 52 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
+  assert.equal(WARRIOR_ROSTER.length, 52);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 52);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 52, 'every warrior has its own name');
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 52, 'every warrior has its own title');
 
   for (const r of [0, 0.37, 0.99]) {
     const rolled = rollMatchWarriors(() => r);
     assert.equal(rolled.length, 5);
     assert.equal(new Set(rolled).size, 5);
     assert.ok(LEGENDARY_WARRIORS.includes(rolled[4]));
+  }
+});
+
+test('opening and legendary picks visit every warrior in their pool before repeating', () => {
+  const regularCount = WARRIOR_ROSTER.length - LEGENDARY_WARRIORS.length;
+  const recent = [];
+  const recentLegendary = [];
+  const opening = [];
+  const legendary = [];
+  for (let i = 0; i < regularCount; i++) {
+    const lineup = rollMatchWarriors(() => 0.37, recent, recentLegendary);
+    opening.push(lineup[0]);
+    legendary.push(lineup[4]);
+    recent.unshift(lineup[0]);
+    recent.splice(regularCount - 1);
+    recentLegendary.unshift(lineup[4]);
+    recentLegendary.splice(LEGENDARY_WARRIORS.length - 1);
+  }
+  assert.equal(new Set(opening).size, regularCount);
+  for (let i = 0; i + LEGENDARY_WARRIORS.length <= legendary.length; i += LEGENDARY_WARRIORS.length) {
+    assert.equal(new Set(legendary.slice(i, i + LEGENDARY_WARRIORS.length)).size, LEGENDARY_WARRIORS.length);
   }
 });
 
