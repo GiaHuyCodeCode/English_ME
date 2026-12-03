@@ -106,6 +106,106 @@ const BOSS_VOICES: Record<BossArchetypeId, Voice> = {
       ['', 'Tắt nguồn… ghi nhớ: ngươi… giỏi…'],
     ],
   },
+  shadow_monarch: {
+    taunt: [
+      ['Hừ hừ hừ…', 'Quỳ xuống. Bóng tối không chấp kẻ viết sai.'],
+      ['Ha… ha…', 'Thêm một cái bóng cho đạo quân của ta.'],
+      ['Hừm hừm~', 'Ngươi gõ như kẻ chưa từng thấy ánh sáng.'],
+    ],
+    repeat: [
+      ['Hừ hừ…', '"{word}" lại nữa? Bóng tối nhớ mọi sai lầm.'],
+      ['Ha… ha…', 'Ngươi vấp ở "{word}" lần thứ hai rồi đấy.'],
+    ],
+    rageUlt: [['HA HA HA!', 'Trỗi dậy, đạo quân bóng tối!']],
+    parryCharge: [['', 'Bóng tối… tụ lại quanh ta…']],
+    parried: [['', 'Cái gì?! Ánh sáng xuyên qua bóng ta sao?!']],
+    chargeRelease: [['Hừ hừ.', 'Quá muộn. Bóng tối nuốt chửng ngươi.']],
+    frustrated: [
+      ['', 'Không thể… bóng của ta đang tan?!'],
+      ['', 'Hừ! Đừng tưởng ngươi đã thắng!'],
+    ],
+    lastWords: [['', 'Bóng tối… cũng có lúc… phải lui…']],
+  },
+  curse_king: {
+    taunt: [
+      ['Khặc khặc khặc!', 'Yếu ớt! Thật là nhàm chán!'],
+      ['HA HA HA!', 'Ngươi gõ như con sâu bò vậy!'],
+      ['Khà khà~', 'Lời nguyền của ta còn đánh vần giỏi hơn!'],
+    ],
+    repeat: [
+      ['Khặc khặc!', '"{word}" lại sai? Ngươi bị nguyền rồi à?'],
+      ['HA HA!', 'Lại là "{word}"! Thú vị đấy, sâu bọ!'],
+    ],
+    rageUlt: [['KHẶC KHẶC KHẶC!', 'Bành trướng lãnh địa! Nhận lấy!']],
+    parryCharge: [['', 'Ấn chú… đang hoàn thành…']],
+    parried: [['', 'Hừ?! Ngươi phá được ấn của ta?!']],
+    chargeRelease: [['Khà khà!', 'Chậm như rùa! Lời nguyền thành rồi!']],
+    frustrated: [
+      ['', 'Tch! Ngươi bắt đầu làm ta bực rồi đấy!'],
+      ['', 'Được lắm… cuối cùng cũng có chút thú vị.'],
+    ],
+    lastWords: [['', 'Khặc… ngươi… thú vị hơn ta tưởng…']],
+  },
+  six_eyed_swordsman: {
+    taunt: [
+      ['Hừm.', 'Kiếm pháp non nớt. Chính tả cũng vậy.'],
+      ['Hừ hừ…', 'Sáu mắt của ta thấy rõ từng lỗi của ngươi.'],
+      ['Hừm hừm.', 'Ngươi còn phải luyện ngàn năm nữa.'],
+    ],
+    repeat: [
+      ['Hừm.', '"{word}". Sai lần nữa. Ta đã thấy trước rồi.'],
+      ['Hừ.', 'Sáu mắt ghi nhớ: ngươi gục ở "{word}".'],
+    ],
+    rageUlt: [['HỪ HỪ HỪ!', 'Nguyệt thức, trảm!']],
+    parryCharge: [['', 'Kiếm khí… dưới ánh trăng…']],
+    parried: [['', 'Không thể… ngươi đỡ được nhát kiếm này?!']],
+    chargeRelease: [['Hừm.', 'Quá chậm. Trăng đã lên.']],
+    frustrated: [
+      ['', 'Hừ… kiếm của ngươi bắt đầu sắc rồi.'],
+      ['', 'Ta không cho phép mình thua!'],
+    ],
+    lastWords: [['', 'Kiếm của ta… gãy rồi… ngươi… mạnh thật…']],
+  },
+  ant_emperor: {
+    taunt: [
+      ['Kè kè kè!', 'Loài người yếu đuối, chữ cũng yếu!'],
+      ['Ha! Ha!', 'Đàn kiến của ta còn đánh vần giỏi hơn!'],
+      ['Kè kè~', 'Ta là vua. Ngươi chỉ là con mồi.'],
+    ],
+    repeat: [
+      ['Kè kè!', '"{word}" lại sai? Con mồi chẳng chịu học!'],
+      ['Ha! Ha!', 'Lần thứ hai gục ở "{word}"! Thảm hại!'],
+    ],
+    rageUlt: [['GRAAAH!', 'Cả tổ kiến, tấn công!']],
+    parryCharge: [['', 'Cánh đen… rung lên… chuẩn bị đi!']],
+    parried: [['', 'Cái gì?! Con mồi dám chống trả?!']],
+    chargeRelease: [['Kè kè!', 'Chậm quá! Ăn đòn đi!']],
+    frustrated: [
+      ['', 'Grr! Loài người này… khác biệt?!'],
+      ['', 'Không thể nào! Vua kiến không thua!'],
+    ],
+    lastWords: [['', 'Ta… là vua… mà sao… lại thua…']],
+  },
+  storm_dragon: {
+    taunt: [
+      ['UOROROROR!', 'Gõ sai à? Sấm sét sẽ dạy ngươi!'],
+      ['GUAHAHA!', 'Yếu quá! Bão còn chưa bắt đầu!'],
+      ['UOROROR~', 'Ngươi nghĩ thắng được Long Vương sao?!'],
+    ],
+    repeat: [
+      ['GUAHAHA!', '"{word}" LẦN NỮA?! Sét đánh hai lần đấy!'],
+      ['UOROROR!', 'Lại vấp "{word}"! Ta nhớ hết đấy!'],
+    ],
+    rageUlt: [['UOROROROR!!', 'LÔI MINH BÁT QUÁI! NỔ ĐI!']],
+    parryCharge: [['', 'Mây đen kéo đến… sấm đang gầm…']],
+    parried: [['', 'GÌ CƠ?! Ngươi chặn được sét của ta?!']],
+    chargeRelease: [['GUAHAHA!', 'HẾT GIỜ! SẤM RỀN!']],
+    frustrated: [
+      ['', 'Hừ! Ngươi cũng ra gì đấy chứ!'],
+      ['', 'GRR! Vảy rồng của ta… nứt rồi?!'],
+    ],
+    lastWords: [['', 'GUAHA… ngươi… cơn bão mạnh nhất… ta từng gặp…']],
+  },
 };
 
 const MOOD: Record<BossLineKind, BossMood> = {
