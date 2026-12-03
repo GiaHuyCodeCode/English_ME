@@ -80,8 +80,10 @@ class VocabularySessionServiceTest {
         assignment.setVocabCards(List.of(Map.of("word", FIRST.word())));
         var card = new VocabCardEntity();
         card.setId(FIRST.id());
+        card.setWord(FIRST.word());
         when(assignments.findById(assignment.getId())).thenReturn(Optional.of(assignment));
-        when(cards.findByWordIgnoreCase(FIRST.word())).thenReturn(Optional.of(card));
+        // The deck is resolved with one batched lookup of all its words.
+        when(cards.findByWordsLower(anyCollection())).thenReturn(List.of(card));
         var roster = IntStream.range(0, 5).mapToObj(i -> student("Student " + i)).toList();
         when(students.findAllByOrderByCreatedAtAsc()).thenReturn(roster);
         var player = roster.getFirst();
@@ -202,12 +204,13 @@ class VocabularySessionServiceTest {
         assignment.setCreatedAt(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
         var words8 = IntStream.range(1, 9).mapToObj(i -> Map.<String, Object>of("word", "w" + i, "meaning", "m" + i)).toList();
         assignment.setVocabCards(words8);
-        for (int i = 1; i <= 8; i++) {
+        var entities = IntStream.range(1, 9).mapToObj(i -> {
             var entity = new VocabCardEntity();
             entity.setId(UUID.randomUUID());
             entity.setWord("w" + i);
-            when(cards.findByWordIgnoreCase("w" + i)).thenReturn(Optional.of(entity));
-        }
+            return entity;
+        }).toList();
+        when(cards.findByWordsLower(anyCollection())).thenReturn(entities);
         when(jdbc.queryForList("SELECT assignment_id FROM vocabulary_race_publication WHERE id = 1", String.class))
                 .thenReturn(List.of("pub-deck"));
 
@@ -244,8 +247,9 @@ class VocabularySessionServiceTest {
         assignment.setVocabCards(List.of(Map.of("word", FIRST.word())));
         var c1 = new VocabCardEntity();
         c1.setId(FIRST.id());
+        c1.setWord(FIRST.word());
         when(assignments.findById("solo-race")).thenReturn(Optional.of(assignment));
-        when(cards.findByWordIgnoreCase(FIRST.word())).thenReturn(Optional.of(c1));
+        when(cards.findByWordsLower(anyCollection())).thenReturn(List.of(c1));
         when(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM vocabulary_assignment_races WHERE assignment_id = ?)",
                 Boolean.class, "solo-race")).thenReturn(true);
         var cfg = new GhostPaceConfigEntity();

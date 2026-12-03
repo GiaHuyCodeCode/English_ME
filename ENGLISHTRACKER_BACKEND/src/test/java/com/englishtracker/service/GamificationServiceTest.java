@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class GamificationServiceTest {
@@ -52,8 +53,9 @@ class GamificationServiceTest {
         SubmissionEntity sCharlieFuture = sub(futureAssign, charlie, 100, 5_000, false, subTime);
 
         when(students.findAllActiveOrderByCreatedAtAsc()).thenReturn(List.of(alice, bob, charlie));
-        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(mainAssign, hiddenAssign, futureAssign));
-        when(submissions.findAllWithRefsOrderBySubmittedAtDesc())
+        // The service reads only visible assignments and, for week/month, only submissions since the range start.
+        when(assignments.findByHiddenFalseOrderByCreatedAtDesc()).thenReturn(List.of(mainAssign, futureAssign));
+        when(submissions.findBySubmittedAtFromWithRefs(any()))
                 .thenReturn(List.of(sAlice, sBob, sCharlieSynced, sCharlieHidden, sCharlieFuture));
 
         var lb = service.getClassLeaderboard("week", refDate, bob.getId());
@@ -83,7 +85,7 @@ class GamificationServiceTest {
     void classLeaderboardReturnsZeroRadarAxesWhenNoSubmissionsExist() {
         StudentEntity alice = student("Alice");
         when(students.findAllActiveOrderByCreatedAtAsc()).thenReturn(List.of(alice));
-        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+        when(assignments.findByHiddenFalseOrderByCreatedAtDesc()).thenReturn(List.of());
         when(submissions.findAllWithRefsOrderBySubmittedAtDesc()).thenReturn(List.of());
 
         var lb = service.getClassLeaderboard("all", DateTimeUtils.todayVn(), alice.getId());
