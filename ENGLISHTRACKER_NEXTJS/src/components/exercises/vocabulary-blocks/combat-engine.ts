@@ -27,7 +27,22 @@ export type WarriorArchetypeId =
   | 'storm_avenger'
   | 'caped_puncher'
   | 'frost_flame'
-  | 'pegasus_knight';
+  | 'pegasus_knight'
+  // Batch 3: original warriors inspired by manga, anime and manhwa archetypes.
+  | 'shadow_summoner'
+  | 'tower_climber'
+  | 'iron_monk'
+  | 'plum_swordsman'
+  | 'card_magician'
+  | 'chain_hunter'
+  | 'beast_tamer'
+  | 'mecha_pilot'
+  | 'idol_mage'
+  | 'ink_painter'
+  | 'dragon_emperor'
+  | 'time_sage'
+  | 'phoenix_saint'
+  | 'abyss_king';
 
 export interface WarriorDef {
   id: WarriorArchetypeId;
@@ -256,6 +271,132 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     accentColor: '#1e3a8a',
     glowColor: '#f8fafc',
   },
+  {
+    id: 'shadow_summoner',
+    name: 'Thợ Săn Bóng Đêm',
+    title: 'Đạo Quân Bóng Tối Trỗi Dậy',
+    primaryColor: '#7c3aed',
+    secondaryColor: '#111827',
+    accentColor: '#2e1065',
+    glowColor: '#ddd6fe',
+  },
+  {
+    id: 'tower_climber',
+    name: 'Lữ Khách Leo Tháp',
+    title: 'Thần Thương Tầng Trăm',
+    primaryColor: '#f59e0b',
+    secondaryColor: '#1e3a8a',
+    accentColor: '#78350f',
+    glowColor: '#fef3c7',
+  },
+  {
+    id: 'iron_monk',
+    name: 'Thiết Côn La Hán',
+    title: 'Kim Cương Đại Thủ Ấn',
+    primaryColor: '#eab308',
+    secondaryColor: '#ea580c',
+    accentColor: '#713f12',
+    glowColor: '#fef9c3',
+  },
+  {
+    id: 'plum_swordsman',
+    name: 'Mai Hoa Kiếm Khách',
+    title: 'Nhị Thập Tứ Mai Hoa Kiếm',
+    primaryColor: '#f472b6',
+    secondaryColor: '#f8fafc',
+    accentColor: '#831843',
+    glowColor: '#fce7f3',
+  },
+  {
+    id: 'card_magician',
+    name: 'Ảo Thuật Gia Lá Bài',
+    title: 'Thùng Phá Sảnh Hoàng Gia',
+    primaryColor: '#dc2626',
+    secondaryColor: '#111827',
+    accentColor: '#7f1d1d',
+    glowColor: '#fee2e2',
+  },
+  {
+    id: 'chain_hunter',
+    name: 'Thợ Săn Xích Kiếm',
+    title: 'Lồng Xích Phán Quyết',
+    primaryColor: '#94a3b8',
+    secondaryColor: '#ef4444',
+    accentColor: '#1e293b',
+    glowColor: '#f1f5f9',
+  },
+  {
+    id: 'beast_tamer',
+    name: 'Thú Vương Rừng Thẳm',
+    title: 'Bầy Sói Linh Hồn',
+    primaryColor: '#16a34a',
+    secondaryColor: '#a16207',
+    accentColor: '#14532d',
+    glowColor: '#dcfce7',
+  },
+  {
+    id: 'mecha_pilot',
+    name: 'Phi Công Giáp Sắt',
+    title: 'Pháo Quỹ Đạo Tận Diệt',
+    primaryColor: '#ef4444',
+    secondaryColor: '#e2e8f0',
+    accentColor: '#334155',
+    glowColor: '#fecaca',
+  },
+  {
+    id: 'idol_mage',
+    name: 'Ca Cơ Ma Pháp',
+    title: 'Đại Nhạc Hội Tinh Tú',
+    primaryColor: '#38bdf8',
+    secondaryColor: '#f472b6',
+    accentColor: '#1e3a8a',
+    glowColor: '#e0f2fe',
+  },
+  {
+    id: 'ink_painter',
+    name: 'Họa Sư Mặc Thủy',
+    title: 'Vạn Lý Giang Sơn Đồ',
+    primaryColor: '#1f2937',
+    secondaryColor: '#dc2626',
+    accentColor: '#030712',
+    glowColor: '#f5f5f4',
+  },
+  {
+    id: 'dragon_emperor',
+    name: 'Long Hoàng Thiên Tử',
+    title: 'Cửu Long Thăng Thiên',
+    primaryColor: '#facc15',
+    secondaryColor: '#16a34a',
+    accentColor: '#7c2d12',
+    glowColor: '#fefce8',
+  },
+  {
+    id: 'time_sage',
+    name: 'Thời Không Hiền Giả',
+    title: 'Thời Gian Ngưng Đọng',
+    primaryColor: '#a78bfa',
+    secondaryColor: '#facc15',
+    accentColor: '#312e81',
+    glowColor: '#ede9fe',
+  },
+  {
+    id: 'phoenix_saint',
+    name: 'Phượng Hoàng Thánh Nữ',
+    title: 'Phượng Hoàng Niết Bàn',
+    primaryColor: '#f97316',
+    secondaryColor: '#facc15',
+    accentColor: '#9a3412',
+    glowColor: '#fff7ed',
+  },
+  {
+    id: 'abyss_king',
+    name: 'Ma Vương Vực Thẳm',
+    title: 'Cổng Địa Ngục Khai Mở',
+    primaryColor: '#b91c1c',
+    secondaryColor: '#111827',
+    accentColor: '#450a0a',
+    glowColor: '#fecaca',
+  },
 ];
 
 const WARRIOR_MAP: Record<WarriorArchetypeId, WarriorDef> = Object.fromEntries(
@@ -278,6 +419,7 @@ export const DEFAULT_MATCH_WARRIORS: MatchWarriors = [
 /** Form 4 (streak 20) is always one of the legendary warriors. */
 export const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = [
   'thunder_ronin', 'void_reaper', 'aurora_valkyrie', 'ki_master', 'infinity_sorcerer', 'caped_puncher',
+  'dragon_emperor', 'time_sage', 'phoenix_saint', 'abyss_king',
 ];
 
 export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
@@ -316,24 +458,23 @@ export function rollMatchWarriors(
 }
 
 /**
- * Re-rolls the warrior a form will use, right when the streak reaches it, so the player can never
- * predict who appears next: forms 1-3 draw from the regular warriors, form 4 from the legendaries,
- * never repeating the warrior on screen nor the one this form used last time.
+ * Re-rolls the warrior a form will use, every time the hero lands on that form (streak milestone reached, or
+ * dropped back after a wrong answer), so no streak level is ever predictable: forms 0-3 draw from the regular
+ * warriors, form 4 from the legendaries, never anyone already in this match's lineup nor the one leaving.
  */
 export function rerollWarriorForForm(
   current: MatchWarriors,
   form: HeroForm,
   rng: () => number = Math.random,
+  leaving?: WarriorArchetypeId,
 ): MatchWarriors {
-  if (form <= 0) return current;
   const pool = form === 4
     ? LEGENDARY_WARRIORS
     : WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id));
-  const banned = new Set<WarriorArchetypeId>([current[form - 1], current[form]]);
-  // Also avoid warriors the lower forms already showed this streak.
-  for (let i = 0; i < form; i++) banned.add(current[i]);
+  const banned = new Set<WarriorArchetypeId>(current);
+  if (leaving) banned.add(leaving);
   let candidates = pool.filter((id) => !banned.has(id));
-  if (candidates.length === 0) candidates = pool.filter((id) => id !== current[form - 1]);
+  if (candidates.length === 0) candidates = pool.filter((id) => id !== current[form] && id !== leaving);
   if (candidates.length === 0) return current;
   const pick = candidates[Math.min(candidates.length - 1, Math.floor(rng() * candidates.length))];
   const next = [...current] as WarriorArchetypeId[];
@@ -427,7 +568,21 @@ export type UltiId =
   | 'skyKirin'
   | 'oneSeriousPunch'
   | 'glacialInferno'
-  | 'constellationComet';
+  | 'constellationComet'
+  | 'shadowLegion'
+  | 'towerAscent'
+  | 'goldenBuddhaPalm'
+  | 'plumStorm'
+  | 'royalFlush'
+  | 'chainPrison'
+  | 'spiritWolfPack'
+  | 'orbitalCannon'
+  | 'starlightConcert'
+  | 'inkLandscape'
+  | 'heavenDragon'
+  | 'chronoStasis'
+  | 'phoenixRebirth'
+  | 'abyssGate';
 
 /** One beat of a melee combo; the chibi rig and VFX both key off the move. */
 export type HeroMove =
@@ -483,6 +638,22 @@ export type HeroMove =
   | 'glacierWall'
   /** pegasus_knight: a rain of meteor punches. */
   | 'meteorFist'
+  /** shadow_summoner: shadow hands rise from the floor and hurl the boss up (launch). */
+  | 'shadowRise'
+  /** plum_swordsman: a flurry of pinpoint thrusts that leaves plum petals. */
+  | 'plumBlossom'
+  /** card_magician: a fan of razor cards thrown one after another. */
+  | 'cardStorm'
+  /** chain_hunter: the chain-blade hooks the boss and yanks it skyward (launch). */
+  | 'chainLash'
+  /** iron_monk: a giant golden palm print crashes down on the boss. */
+  | 'giantPalm'
+  /** mecha_pilot: the gauntlet fires off on a rocket trail. */
+  | 'rocketPunch'
+  /** dragon_emperor: a dragon spirit coils around the blade and spirals up (launch). */
+  | 'dragonCoil'
+  /** time_sage: time stops; a dozen cuts appear at once when it resumes. */
+  | 'chronoSlash'
   | 'finisher';
 
 /** Weapon family per warrior: decides which moves the combo can draw. */
@@ -511,11 +682,26 @@ export type WeaponKind =
   | 'chokuto'
   | 'glove'
   | 'frostfire'
-  | 'starfist';
+  | 'starfist'
+  | 'dagger'
+  | 'spear'
+  | 'staff'
+  | 'jian'
+  | 'cards'
+  | 'chainblade'
+  | 'beastclaw'
+  | 'gauntlet'
+  | 'mic'
+  | 'brush'
+  | 'dragonblade'
+  | 'rapier'
+  | 'fan'
+  | 'demonblade';
 
 /** Weapons that fight bare-handed (punches, palms, hand signs). */
 export function isHandWeapon(w: WeaponKind): boolean {
-  return w === 'fist' || w === 'ki' || w === 'seal' || w === 'claw' || w === 'glove' || w === 'frostfire' || w === 'starfist';
+  return w === 'fist' || w === 'ki' || w === 'seal' || w === 'claw' || w === 'glove' || w === 'frostfire' || w === 'starfist'
+    || w === 'cards' || w === 'beastclaw' || w === 'gauntlet';
 }
 
 export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
@@ -543,6 +729,20 @@ export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
   caped_puncher: 'glove',
   frost_flame: 'frostfire',
   pegasus_knight: 'starfist',
+  shadow_summoner: 'dagger',
+  tower_climber: 'spear',
+  iron_monk: 'staff',
+  plum_swordsman: 'jian',
+  card_magician: 'cards',
+  chain_hunter: 'chainblade',
+  beast_tamer: 'beastclaw',
+  mecha_pilot: 'gauntlet',
+  idol_mage: 'mic',
+  ink_painter: 'brush',
+  dragon_emperor: 'dragonblade',
+  time_sage: 'rapier',
+  phoenix_saint: 'fan',
+  abyss_king: 'demonblade',
 };
 
 export interface ComboBeat {
@@ -691,6 +891,20 @@ export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
   caped_puncher: 'oneSeriousPunch',
   frost_flame: 'glacialInferno',
   pegasus_knight: 'constellationComet',
+  shadow_summoner: 'shadowLegion',
+  tower_climber: 'towerAscent',
+  iron_monk: 'goldenBuddhaPalm',
+  plum_swordsman: 'plumStorm',
+  card_magician: 'royalFlush',
+  chain_hunter: 'chainPrison',
+  beast_tamer: 'spiritWolfPack',
+  mecha_pilot: 'orbitalCannon',
+  idol_mage: 'starlightConcert',
+  ink_painter: 'inkLandscape',
+  dragon_emperor: 'heavenDragon',
+  time_sage: 'chronoStasis',
+  phoenix_saint: 'phoenixRebirth',
+  abyss_king: 'abyssGate',
 };
 
 const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
@@ -913,7 +1127,20 @@ export type TechniqueFx =
   | 'smoke'
   | 'chakra'
   | 'rune'
-  | 'sparkle';
+  | 'sparkle'
+  | 'soul'
+  | 'gold'
+  | 'petal'
+  | 'card'
+  | 'chain'
+  | 'howl'
+  | 'laser'
+  | 'note'
+  | 'ink'
+  | 'scale'
+  | 'clock'
+  | 'inferno'
+  | 'blood';
 
 export interface TechniqueDef {
   move: HeroMove;
@@ -1205,6 +1432,174 @@ export const WARRIOR_KITS: Record<WarriorArchetypeId, WarriorKit> = {
       T('heelDrop', 'THIÊN MÃ GIÁNG CƯỚC!', 'gale'),
     ],
   },
+  // Thợ Săn Bóng Đêm: Đạo Quân Bóng Tối Trỗi Dậy.
+  shadow_summoner: {
+    finisherFx: 'soul',
+    techniques: [
+      T('shadowRise', 'BÓNG TỐI TRỖI DẬY!', 'soul'),
+      T('slashFlat', 'ÁM ẢNH ĐOẢN KIẾM!', 'soul'),
+      T('thrust', 'HẮC NHA ĐỘT KÍCH!', 'soul'),
+      T('phantomDash', 'ẢNH BỘ XUYÊN TÂM!', 'soul'),
+      T('aerialRave', 'VŨ ĐIỆU BÓNG ĐÊM!', 'soul'),
+      T('heelDrop', 'BÓNG ĐÊM GIÁNG LÂM!', 'soul'),
+    ],
+  },
+  // Lữ Khách Leo Tháp: Thần Thương Tầng Trăm.
+  tower_climber: {
+    finisherFx: 'gold',
+    techniques: [
+      T('thrust', 'THẦN THƯƠNG XUYÊN TẦNG!', 'gold'),
+      T('drillSpin', 'TOÀN THƯƠNG PHÁ THẠCH!', 'gold'),
+      T('launcher', 'THĂNG TẦNG THƯƠNG!', 'gold'),
+      T('slashUp', 'THƯƠNG ẢNH THĂNG THIÊN!', 'gold'),
+      T('spinSlash', 'VŨ THƯƠNG LUÂN HỒI!', 'gold'),
+      T('diveSlam', 'THƯƠNG GIÁNG ĐỈNH THÁP!', 'gold'),
+    ],
+  },
+  // Thiết Côn La Hán: Kim Cương Đại Thủ Ấn.
+  iron_monk: {
+    finisherFx: 'gold',
+    techniques: [
+      T('giantPalm', 'KIM CƯƠNG CHƯỞNG!', 'gold'),
+      T('rushJab', 'LA HÁN LIÊN CÔN!', 'gold'),
+      T('roundKick', 'THIẾT CÔN TẢO ĐỊA!', 'gold'),
+      T('uppercut', 'CÔN KHỞI THIÊN ĐỊA!', 'gold'),
+      T('slashDown', 'KIM CƯƠNG CÔN GIÁNG!', 'gold'),
+      T('heelDrop', 'PHẬT CƯỚC TRẤN MA!', 'gold'),
+    ],
+  },
+  // Mai Hoa Kiếm Khách: Nhị Thập Tứ Mai Hoa Kiếm.
+  plum_swordsman: {
+    finisherFx: 'petal',
+    techniques: [
+      T('plumBlossom', 'MAI HOA LẠC ANH!', 'petal'),
+      T('slashUp', 'MAI HOA THĂNG KIẾM!', 'petal'),
+      T('slashFlat', 'NHẤT KIẾM TÀN HOA!', 'petal'),
+      T('uppercut', 'HOA KHAI KIẾM KHỞI!', 'petal'),
+      T('spinSlash', 'HOA VŨ TOÀN KIẾM!', 'petal'),
+      T('diveSlam', 'MAI HOA GIÁNG TUYẾT!', 'petal'),
+    ],
+  },
+  // Ảo Thuật Gia Lá Bài: Thùng Phá Sảnh Hoàng Gia.
+  card_magician: {
+    finisherFx: 'card',
+    techniques: [
+      T('cardStorm', 'BÃO LÁ BÀI!', 'card'),
+      T('thrust', 'ÁT CHỦ BÀI XUYÊN TÂM!', 'card'),
+      T('roundKick', 'XOAY BÀI ẢO THUẬT!', 'card'),
+      T('launcher', 'BÀI TẨY BẬT TUNG!', 'card'),
+      T('slashDown', 'CHÉM BÀI CƠ!', 'card'),
+      T('heelDrop', 'HẠ MÀN ẢO THUẬT!', 'card'),
+    ],
+  },
+  // Thợ Săn Xích Kiếm: Lồng Xích Phán Quyết.
+  chain_hunter: {
+    finisherFx: 'chain',
+    techniques: [
+      T('chainLash', 'XÍCH LIÊM KÉO HỒN!', 'chain'),
+      T('slashFlat', 'XÍCH KIẾM HOÀNH QUÉT!', 'chain'),
+      T('spinSlash', 'XÍCH LUÂN CUỒNG VŨ!', 'chain'),
+      T('thrust', 'XÍCH NHA ĐOẠT MỆNH!', 'chain'),
+      T('aerialRave', 'XÍCH ẢNH LOẠN KÍCH!', 'chain'),
+      T('diveSlam', 'XÍCH TỎA GIÁNG ĐỊA!', 'chain'),
+    ],
+  },
+  // Thú Vương Rừng Thẳm: Bầy Sói Linh Hồn.
+  beast_tamer: {
+    finisherFx: 'howl',
+    techniques: [
+      T('rushJab', 'LANG TRẢO LIÊN HOÀN!', 'howl'),
+      T('uppercut', 'HỔ TRẢO THĂNG THIÊN!', 'howl'),
+      T('roundKick', 'BÁO CƯỚC TẬT PHONG!', 'howl'),
+      T('slashDown', 'ƯNG TRẢO GIÁNG KÍCH!', 'howl'),
+      T('aerialRave', 'BẦY THÚ CUỒNG LOẠN!', 'howl'),
+      T('heelDrop', 'GẤU VƯƠNG GIÁNG CƯỚC!', 'howl'),
+    ],
+  },
+  // Phi Công Giáp Sắt: Pháo Quỹ Đạo Tận Diệt.
+  mecha_pilot: {
+    finisherFx: 'laser',
+    techniques: [
+      T('rocketPunch', 'QUYỀN TÊN LỬA!', 'laser'),
+      T('thrust', 'MŨI KHOAN PLASMA!', 'laser'),
+      T('quakeStomp', 'GIẪM ĐẤT CHẤN ĐỘNG!', 'laser'),
+      T('rushJab', 'LIÊN THANH QUYỀN THÉP!', 'laser'),
+      T('slashUp', 'TIA LASER THĂNG!', 'laser'),
+      T('diveSlam', 'PHẢN LỰC GIÁNG KÍCH!', 'laser'),
+    ],
+  },
+  // Ca Cơ Ma Pháp: Đại Nhạc Hội Tinh Tú.
+  idol_mage: {
+    finisherFx: 'note',
+    techniques: [
+      T('slashFlat', 'NỐT NHẠC SẮC BÉN!', 'note'),
+      T('spinSlash', 'VŨ KHÚC XOAY TRÒN!', 'note'),
+      T('launcher', 'ĐIỆP KHÚC BẬT CAO!', 'note'),
+      T('thrust', 'NỐT CAO XUYÊN THẤU!', 'note'),
+      T('drillSpin', 'GIAI ĐIỆU XOÁY ỐC!', 'note'),
+      T('heelDrop', 'KẾT KHÚC HẠ MÀN!', 'note'),
+    ],
+  },
+  // Họa Sư Mặc Thủy: Vạn Lý Giang Sơn Đồ.
+  ink_painter: {
+    finisherFx: 'ink',
+    techniques: [
+      T('slashDown', 'NÉT BÚT TRẢM!', 'ink'),
+      T('slashUp', 'MỰC VẪY THĂNG LONG!', 'ink'),
+      T('launcher', 'SƠN THỦY BẬT KHỞI!', 'ink'),
+      T('phantomDash', 'NHẤT BÚT XUYÊN SƠN!', 'ink'),
+      T('spinSlash', 'VÒNG MỰC CUỘN SÓNG!', 'ink'),
+      T('diveSlam', 'MỰC ĐỔ GIÁNG THIÊN!', 'ink'),
+    ],
+  },
+  // Long Hoàng Thiên Tử: Cửu Long Thăng Thiên.
+  dragon_emperor: {
+    finisherFx: 'scale',
+    techniques: [
+      T('dragonCoil', 'LONG VĨ CUỐN THIÊN!', 'scale'),
+      T('slashDown', 'LONG TRẢO GIÁNG!', 'scale'),
+      T('slashFlat', 'LONG KIẾM HOÀNH THIÊN!', 'scale'),
+      T('thrust', 'LONG NHA ĐỘT!', 'scale'),
+      T('aerialRave', 'LONG VŨ CỬU THIÊN!', 'scale'),
+      T('diveSlam', 'THIÊN LONG GIÁNG THẾ!', 'scale'),
+    ],
+  },
+  // Thời Không Hiền Giả: Thời Gian Ngưng Đọng.
+  time_sage: {
+    finisherFx: 'clock',
+    techniques: [
+      T('chronoSlash', 'NHẤT KHẮC VẠN KIẾM!', 'clock'),
+      T('thrust', 'KIM GIÂY XUYÊN!', 'clock'),
+      T('uppercut', 'NGHỊCH THỜI THĂNG!', 'clock'),
+      T('slashUp', 'KIM PHÚT THĂNG KIẾM!', 'clock'),
+      T('spinSlash', 'VÒNG XOAY THỜI GIAN!', 'clock'),
+      T('heelDrop', 'THỜI KHẮC KẾT THÚC!', 'clock'),
+    ],
+  },
+  // Phượng Hoàng Thánh Nữ: Phượng Hoàng Niết Bàn.
+  phoenix_saint: {
+    finisherFx: 'inferno',
+    techniques: [
+      T('slashFlat', 'PHƯỢNG DỰC HOÀNH KHÔNG!', 'inferno'),
+      T('launcher', 'PHƯỢNG HOÀNG CẤT CÁNH!', 'inferno'),
+      T('aerialRave', 'VẠN VŨ HỎA PHƯỢNG!', 'inferno'),
+      T('thrust', 'PHƯỢNG MỎ XUYÊN TÂM!', 'inferno'),
+      T('roundKick', 'HỎA VŨ TOÀN CƯỚC!', 'inferno'),
+      T('diveSlam', 'PHƯỢNG HOÀNG LAO XUỐNG!', 'inferno'),
+    ],
+  },
+  // Ma Vương Vực Thẳm: Cổng Địa Ngục Khai Mở.
+  abyss_king: {
+    finisherFx: 'blood',
+    techniques: [
+      T('slashDown', 'MA KIẾM TRẢM THIÊN!', 'blood'),
+      T('quakeStomp', 'MA VƯƠNG CHẤN ĐỊA!', 'blood'),
+      T('spinSlash', 'HUYẾT NGUYỆT TOÀN TRẢM!', 'blood'),
+      T('slashFlat', 'HUYẾT HẢI HOÀNH TRẢM!', 'blood'),
+      T('drillSpin', 'VỰC THẲM XOÁY HỒN!', 'blood'),
+      T('heelDrop', 'MA VƯƠNG GIÁNG LÂM!', 'blood'),
+    ],
+  },
 };
 
 /** Generic route used only when no warrior is known (previews, fallbacks). */
@@ -1227,16 +1622,19 @@ function warriorMovePool(warriorId?: WarriorArchetypeId): readonly HeroMove[] {
 const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
   'slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'rushJab', 'thrust', 'aerialRave', 'flowingDance', 'grappleSpin', 'tiaraDisc',
   'godspeedBlink', 'meteorFist',
+  'plumBlossom', 'cardStorm', 'chronoSlash',
 ]);
 /** Ground moves that throw the boss into the air. */
 export const LAUNCH_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
   'uppercut', 'launcher', 'quakeStomp', 'spiralOrb', 'tripleTornado', 'earthSpikes',
   'flameTiger', 'seriousPunch', 'glacierWall',
+  'shadowRise', 'chainLash', 'dragonCoil',
 ]);
 /** Moves that only exist in one warrior's kit. */
 export const EXCLUSIVE_MOVES: readonly HeroMove[] = [
   'cloneRush', 'spiralOrb', 'kiBeam', 'flowingDance', 'tripleTornado', 'grappleSpin', 'hollowOrb', 'earthSpikes', 'tiaraDisc',
   'flameTiger', 'godspeedBlink', 'chidoriLance', 'seriousPunch', 'glacierWall', 'meteorFist',
+  'shadowRise', 'plumBlossom', 'cardStorm', 'chainLash', 'giantPalm', 'rocketPunch', 'dragonCoil', 'chronoSlash',
 ];
 /** Air moves that bring both fighters back down. */
 export const LANDING_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['diveSlam', 'heelDrop']);
@@ -1264,6 +1662,16 @@ function movesHits(move: HeroMove, form: HeroForm): number {
     case 'godspeedBlink': return form >= 3 ? 5 : 4;
     case 'meteorFist': return form >= 3 ? 6 : 5;
     case 'chidoriLance': return form >= 3 ? 4 : 3;
+    case 'plumBlossom': return form >= 3 ? 6 : 5;
+    case 'cardStorm': return form >= 3 ? 5 : 4;
+    case 'chronoSlash': return form >= 3 ? 6 : 5;
+    case 'dragonCoil': return form >= 3 ? 4 : 3;
+    case 'shadowRise':
+    case 'chainLash':
+      return 3;
+    case 'giantPalm':
+    case 'rocketPunch':
+      return 2;
     case 'flameTiger':
     case 'glacierWall':
       return 3;
@@ -1295,6 +1703,16 @@ export function moveWeight(move: HeroMove): number {
     case 'kiBeam':
       return 1.5;
     case 'grappleSpin': return 1.4;
+    case 'chronoSlash': return 1.5;
+    case 'plumBlossom': return 1.45;
+    case 'cardStorm':
+    case 'dragonCoil':
+      return 1.4;
+    case 'shadowRise':
+    case 'chainLash':
+    case 'giantPalm':
+      return 1.3;
+    case 'rocketPunch': return 1.25;
     case 'meteorFist':
     case 'godspeedBlink':
       return 1.45;
@@ -1459,6 +1877,15 @@ const HIT_WINDOWS: Partial<Record<HeroMove, readonly [number, number]>> = {
   seriousPunch: [0.5, 0.62],
   glacierWall: [0.36, 0.6],
   meteorFist: [0.22, 0.84],
+  shadowRise: [0.4, 0.58],
+  plumBlossom: [0.2, 0.84],
+  cardStorm: [0.24, 0.82],
+  chainLash: [0.3, 0.56],
+  giantPalm: [0.48, 0.66],
+  rocketPunch: [0.44, 0.7],
+  dragonCoil: [0.32, 0.62],
+  // Time stops first: every cut lands together near the end.
+  chronoSlash: [0.6, 0.86],
   // The cuts burst only after the hero has passed through and sheathed.
   phantomDash: [0.56, 0.84],
 };
@@ -1699,6 +2126,30 @@ function heroBeatOffset(
     case 'meteorFist':
       // Planted stance, shaking with the punch rain.
       return { dx: 0.008 * Math.sin(vt * Math.PI * beat.hits * 3), y: base - (beat.air ? 0.02 * Math.sin(vt * Math.PI) : 0) };
+    case 'shadowRise':
+      // Palm to the floor while the shadows gather, then ride them up after the boss.
+      if (vt < h2) return { dx: -0.02 * Math.sin(Math.PI * seg(vt, 0, h)), y: 0 };
+      return { dx: 0.01, y: HERO_AIR_Y * easeOutCubic(seg(vt, h2, 1)) };
+    case 'chainLash':
+    case 'dragonCoil': {
+      // Whip / coil upward and rise with the hooked boss.
+      const rise = seg(vt, h - 0.06, 1);
+      return { dx: 0.015 * Math.sin(Math.PI * vt), y: HERO_AIR_Y * easeOutCubic(rise) - 0.07 * Math.sin(Math.PI * rise) };
+    }
+    case 'plumBlossom':
+      return { dx: 0.01 * Math.sin(vt * Math.PI * beat.hits * 2), y: base - (beat.air ? 0.02 * Math.sin(Math.PI * vt) : 0) };
+    case 'cardStorm':
+      // Hop back to throw from range.
+      return { dx: -0.03 * Math.sin(Math.PI * vt), y: base - (beat.air ? 0.02 * Math.sin(Math.PI * vt) : 0) };
+    case 'chronoSlash':
+      // Freeze in place, then everything resolves in one instant.
+      return { dx: vt < 0.55 ? 0.02 * easeOutCubic(seg(vt, 0, 0.3)) : 0.02 * (1 - seg(vt, 0.55, 1)), y: base };
+    case 'giantPalm':
+      if (vt < h) return { dx: -0.02 * easeOutCubic(seg(vt, 0, h)), y: 0 };
+      return { dx: lerp(-0.02, 0.03, easeOutCubic(seg(vt, h, h + 0.1))) * (1 - seg(vt, 0.85, 1)), y: 0 };
+    case 'rocketPunch':
+      // Brace and recoil as the fist launches.
+      return { dx: -0.04 * Math.sin(Math.PI * seg(vt, 0, h + 0.1)), y: 0 };
     case 'thrust':
       return {
         dx: -0.025 * Math.sin(Math.PI * seg(vt, 0, h - 0.08)) + 0.035 * Math.sin(Math.PI * seg(vt, h - 0.12, 1)),
@@ -1752,7 +2203,7 @@ function bossBeatY(beat: ComboTimelineBeat, vt: number): number {
   if (beat.move === 'uppercut') return vt < h ? 0 : BOSS_AIR_Y * easeOutCubic(seg(vt, h, 1));
   if (LAUNCH_MOVES.has(beat.move)) {
     // Thrown well above the juggle line (big launch), then floats back down onto it.
-    const from = beat.move === 'quakeStomp' || beat.move === 'spiralOrb' || beat.move === 'earthSpikes' || beat.move === 'glacierWall' ? h2 : h;
+    const from = beat.move === 'quakeStomp' || beat.move === 'spiralOrb' || beat.move === 'earthSpikes' || beat.move === 'glacierWall' || beat.move === 'shadowRise' ? h2 : h;
     if (vt < from) return 0;
     const k = seg(vt, from, 1);
     return BOSS_AIR_Y * easeOutCubic(k) - 0.16 * Math.sin(Math.PI * k);

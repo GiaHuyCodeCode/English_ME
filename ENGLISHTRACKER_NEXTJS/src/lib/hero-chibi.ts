@@ -22,7 +22,7 @@ type HairStyle =
   | 'split';
 type Headgear =
   | 'none' | 'strawHat' | 'skullMask' | 'kasa' | 'hood' | 'wingHelm' | 'crestHelm' | 'zHelm' | 'headband'
-  | 'plateBand' | 'blindfold' | 'tiara';
+  | 'plateBand' | 'blindfold' | 'tiara' | 'horns' | 'crown' | 'topHat';
 type FaceMark = 'whiskers' | 'foreheadScar' | 'eyeScar' | 'burnScar';
 
 interface WarriorLook {
@@ -230,6 +230,106 @@ const LOOKS: Record<WarriorArchetypeId, WarriorLook> = {
     eye: '#78350f', blade: '#e2e8f0', bladeLight: '#ffffff', bladeCore: '#ffffff', hilt: '#94a3b8', guard: '#e2e8f0',
     aura: '#93c5fd',
   },
+  // ---- Batch 3: original warriors inspired by manga, anime and manhwa archetypes.
+  shadow_summoner: {
+    skin: '#e9c9ad', hair: '#0f172a', hairLight: '#4c1d95', hairStyle: 'messy', headgear: 'none',
+    coat: '#111827', coatLight: '#1f2937', coatDark: '#030712', armor: '#312e81', armorLight: '#6d28d9',
+    belt: '#4c1d95', glove: '#111827', boots: '#111827', bootsLight: '#374151', cape: '#030712', capeLight: '#7c3aed',
+    eye: '#a78bfa', blade: '#4c1d95', bladeLight: '#a78bfa', bladeCore: '#ede9fe', hilt: '#111827', guard: '#7c3aed',
+    blade2: ['#4c1d95', '#a78bfa', '#ede9fe'], aura: '#8b5cf6',
+  },
+  tower_climber: {
+    skin: '#f1c9a5', hair: '#7c2d12', hairLight: '#c2410c', hairStyle: 'ponytail', headgear: 'headband',
+    coat: '#1e3a8a', coatLight: '#3b82f6', coatDark: '#172554', armor: '#b45309', armorLight: '#fbbf24',
+    belt: '#78350f', glove: '#78350f', boots: '#451a03', bootsLight: '#92400e',
+    eye: '#f59e0b', blade: '#f59e0b', bladeLight: '#fde68a', bladeCore: '#ffffff', hilt: '#78350f', guard: '#fbbf24',
+    aura: '#fbbf24',
+  },
+  iron_monk: {
+    // Shaven head: the hair is the skin, hairLight is the shine.
+    skin: '#e8b98f', hair: '#e8b98f', hairLight: '#fff7ed', hairStyle: 'short', headgear: 'none',
+    coat: '#ea580c', coatLight: '#fb923c', coatDark: '#9a3412', armor: '#facc15', armorLight: '#fef08a',
+    belt: '#713f12', glove: '#e8b98f', boots: '#713f12', bootsLight: '#a16207', cape: '#facc15', capeLight: '#fde047',
+    eye: '#713f12', blade: '#a16207', bladeLight: '#facc15', bladeCore: '#fef9c3', hilt: '#713f12', guard: '#facc15',
+    aura: '#facc15', gear: 'earrings',
+  },
+  plum_swordsman: {
+    skin: '#f5d0b5', hair: '#1f2937', hairLight: '#4b5563', hairStyle: 'topknot', headgear: 'none',
+    coat: '#f8fafc', coatLight: '#ffffff', coatDark: '#cbd5e1', armor: '#be185d', armorLight: '#f472b6',
+    belt: '#be185d', glove: '#f8fafc', boots: '#1f2937', bootsLight: '#4b5563', cape: '#fbcfe8', capeLight: '#f472b6',
+    eye: '#be185d', blade: '#e2e8f0', bladeLight: '#fbcfe8', bladeCore: '#ffffff', hilt: '#831843', guard: '#f472b6',
+    aura: '#f472b6',
+  },
+  card_magician: {
+    skin: '#f3d3b8', hair: '#e2e8f0', hairLight: '#ffffff', hairStyle: 'messy', headgear: 'topHat',
+    coat: '#111827', coatLight: '#374151', coatDark: '#030712', armor: '#dc2626', armorLight: '#f87171',
+    belt: '#facc15', glove: '#f8fafc', boots: '#111827', bootsLight: '#374151', cape: '#111827', capeLight: '#dc2626',
+    eye: '#dc2626', blade: '#f8fafc', bladeLight: '#ffffff', bladeCore: '#dc2626', hilt: '#111827', guard: '#facc15',
+    aura: '#ef4444', gear: 'bow',
+  },
+  chain_hunter: {
+    skin: '#ecc8a6', hair: '#cbd5e1', hairLight: '#f8fafc', hairStyle: 'long', headgear: 'none',
+    coat: '#1e293b', coatLight: '#334155', coatDark: '#0f172a', armor: '#64748b', armorLight: '#cbd5e1',
+    belt: '#ef4444', glove: '#0f172a', boots: '#0f172a', bootsLight: '#334155', cape: '#0f172a', capeLight: '#ef4444',
+    eye: '#ef4444', blade: '#94a3b8', bladeLight: '#f1f5f9', bladeCore: '#ffffff', hilt: '#0f172a', guard: '#64748b',
+    aura: '#cbd5e1', marks: 'eyeScar',
+  },
+  beast_tamer: {
+    skin: '#d9a77c', hair: '#a16207', hairLight: '#facc15', hairStyle: 'wild', headgear: 'none',
+    coat: '#166534', coatLight: '#22c55e', coatDark: '#14532d', armor: '#78350f', armorLight: '#b45309',
+    belt: '#78350f', glove: '#78350f', boots: '#451a03', bootsLight: '#78350f', cape: '#a8a29e', capeLight: '#e7e5e4',
+    eye: '#facc15', blade: '#e7e5e4', bladeLight: '#ffffff', bladeCore: '#ffffff', hilt: '#78350f', guard: '#a16207',
+    aura: '#86efac', marks: 'whiskers',
+  },
+  mecha_pilot: {
+    skin: '#f2cfb0', hair: '#1d4ed8', hairLight: '#60a5fa', hairStyle: 'spiky', headgear: 'crestHelm',
+    coat: '#e2e8f0', coatLight: '#ffffff', coatDark: '#94a3b8', armor: '#ef4444', armorLight: '#fca5a5',
+    belt: '#334155', glove: '#ef4444', boots: '#334155', bootsLight: '#64748b',
+    eye: '#22d3ee', blade: '#ef4444', bladeLight: '#fca5a5', bladeCore: '#ffffff', hilt: '#334155', guard: '#22d3ee',
+    aura: '#f87171', gear: 'canisters',
+  },
+  idol_mage: {
+    skin: '#f7d7c2', hair: '#7dd3fc', hairLight: '#e0f2fe', hairStyle: 'twinTails', headgear: 'tiara',
+    coat: '#f472b6', coatLight: '#fbcfe8', coatDark: '#be185d', armor: '#38bdf8', armorLight: '#bae6fd',
+    belt: '#f8fafc', glove: '#f8fafc', boots: '#f8fafc', bootsLight: '#ffffff',
+    eye: '#0ea5e9', blade: '#38bdf8', bladeLight: '#e0f2fe', bladeCore: '#ffffff', hilt: '#f8fafc', guard: '#f472b6',
+    aura: '#7dd3fc', gear: 'bow',
+  },
+  ink_painter: {
+    skin: '#f1d6bd', hair: '#111827', hairLight: '#374151', hairStyle: 'braid', headgear: 'kasa',
+    coat: '#f5f5f4', coatLight: '#ffffff', coatDark: '#a8a29e', armor: '#1f2937', armorLight: '#57534e',
+    belt: '#dc2626', glove: '#f5f5f4', boots: '#1f2937', bootsLight: '#57534e', cape: '#1f2937', capeLight: '#57534e',
+    eye: '#1f2937', blade: '#111827', bladeLight: '#57534e', bladeCore: '#dc2626', hilt: '#a16207', guard: '#dc2626',
+    aura: '#a8a29e',
+  },
+  dragon_emperor: {
+    skin: '#f2c9a3', hair: '#111827', hairLight: '#166534', hairStyle: 'long', headgear: 'crown',
+    coat: '#ca8a04', coatLight: '#facc15', coatDark: '#713f12', armor: '#15803d', armorLight: '#4ade80',
+    belt: '#7c2d12', glove: '#713f12', boots: '#713f12', bootsLight: '#a16207', cape: '#7c2d12', capeLight: '#facc15',
+    eye: '#facc15', blade: '#facc15', bladeLight: '#fef08a', bladeCore: '#ffffff', hilt: '#7c2d12', guard: '#16a34a',
+    aura: '#facc15',
+  },
+  time_sage: {
+    skin: '#f4d6c0', hair: '#e2e8f0', hairLight: '#c4b5fd', hairStyle: 'long', headgear: 'hood',
+    coat: '#312e81', coatLight: '#4f46e5', coatDark: '#1e1b4b', armor: '#facc15', armorLight: '#fef08a',
+    belt: '#facc15', glove: '#1e1b4b', boots: '#1e1b4b', bootsLight: '#4338ca', cape: '#1e1b4b', capeLight: '#a78bfa',
+    eye: '#facc15', blade: '#c4b5fd', bladeLight: '#ede9fe', bladeCore: '#ffffff', hilt: '#facc15', guard: '#facc15',
+    aura: '#a78bfa',
+  },
+  phoenix_saint: {
+    skin: '#f6d3bb', hair: '#dc2626', hairLight: '#fb923c', hairStyle: 'ponytail', headgear: 'tiara',
+    coat: '#fff7ed', coatLight: '#ffffff', coatDark: '#fed7aa', armor: '#f97316', armorLight: '#fdba74',
+    belt: '#facc15', glove: '#fff7ed', boots: '#9a3412', bootsLight: '#f97316', cape: '#f97316', capeLight: '#facc15',
+    eye: '#f97316', blade: '#f97316', bladeLight: '#fde047', bladeCore: '#ffffff', hilt: '#9a3412', guard: '#facc15',
+    aura: '#fb923c',
+  },
+  abyss_king: {
+    skin: '#d6c1c1', hair: '#111827', hairLight: '#7f1d1d', hairStyle: 'mane', headgear: 'horns',
+    coat: '#111827', coatLight: '#1f2937', coatDark: '#030712', armor: '#450a0a', armorLight: '#b91c1c',
+    belt: '#b91c1c', glove: '#111827', boots: '#111827', bootsLight: '#450a0a', cape: '#030712', capeLight: '#b91c1c',
+    eye: '#ef4444', blade: '#450a0a', bladeLight: '#ef4444', bladeCore: '#fecaca', hilt: '#111827', guard: '#b91c1c',
+    aura: '#dc2626',
+  },
 };
 
 const DEFAULT_LOOK: WarriorLook = {
@@ -306,6 +406,20 @@ const WEAPON_LEN: Record<WeaponKind, number> = {
   glove: 0,
   frostfire: 0,
   starfist: 0,
+  dagger: 8,
+  spear: 21,
+  staff: 17,
+  jian: 14,
+  cards: 0,
+  chainblade: 12,
+  beastclaw: 0,
+  gauntlet: 0,
+  mic: 8,
+  brush: 12,
+  dragonblade: 17,
+  rapier: 16,
+  fan: 9,
+  demonblade: 20,
 };
 
 /** Energy cupped in the palms of the bare-handed fighters (the caped puncher's glove stays plain on purpose). */
@@ -315,10 +429,13 @@ const PALM_GLOW: Partial<Record<WeaponKind, string>> = {
   claw: '#93c5fd',
   frostfire: '#a5f3fc',
   starfist: '#fef08a',
+  cards: '#fecaca',
+  beastclaw: '#86efac',
+  gauntlet: '#f87171',
 };
 
 const isDual = (w: WeaponKind) =>
-  w === 'twin' || w === 'katana' || w === 'buster' || w === 'kunai' || w === 'triple' || w === 'odm';
+  w === 'twin' || w === 'katana' || w === 'buster' || w === 'kunai' || w === 'triple' || w === 'odm' || w === 'dagger';
 
 function baseRig(): Rig {
   return {
@@ -364,7 +481,7 @@ function computeRig(
 ): Rig {
   const rig = baseRig();
   const fist = isHandWeapon(weapon);
-  const pole = weapon === 'lance' || weapon === 'scythe';
+  const pole = weapon === 'lance' || weapon === 'scythe' || weapon === 'spear' || weapon === 'staff';
 
   if (fist) {
     rig.fh = [6, -13];
@@ -876,6 +993,115 @@ function computeRig(
       rig.expr = 'shout';
       return rig;
     }
+    case 'shadowRise':
+      // Palm pressed to the floor while shadows gather, then rise with them.
+      if (tt < 0.42) {
+        rig.fh = mixPt([6, -11], [9, -2], easeOut(seg(tt, 0, 0.2)));
+        rig.bh = [-3, -10];
+        rig.legs = 'crouch';
+        rig.dy = 2;
+        rig.lean = 3;
+        rig.charge = seg(tt, 0, 0.42);
+        rig.expr = 'focus';
+      } else {
+        rig.fh = [7, -20];
+        rig.bh = [-2, -18];
+        rig.legs = 'air';
+        rig.expr = 'shout';
+      }
+      rig.wa = -1.6;
+      rig.wa2 = -1.4;
+      return rig;
+    case 'plumBlossom': {
+      // Six pinpoint thrusts at different heights, faster than the eye.
+      const n = 6;
+      const sub = tt * n;
+      const k = Math.min(n - 1, Math.floor(sub));
+      const out = Math.sin(Math.PI * Math.min(1, (sub - k) / 0.6));
+      rig.fh = [3 + 11 * out, -16 + ((k * 5) % 7)];
+      rig.wa = ((k % 3) - 1) * 0.15;
+      rig.ext = 1.1;
+      rig.legs = 'lunge';
+      rig.lean = 2;
+      rig.jab = out > 0.4;
+      rig.expr = 'shout';
+      return rig;
+    }
+    case 'cardStorm': {
+      // Alternate-hand flicks, each one a card.
+      const n = 4;
+      const sub = tt * n;
+      const k = Math.min(n - 1, Math.floor(sub));
+      const out = easeOut(Math.min(1, (sub - k) / 0.5));
+      const arm = mixPt([-2, -16], [12, -12], out);
+      if (k % 2 === 0) { rig.fh = arm; rig.bh = [-2, -11]; } else { rig.bh = [arm[0] - 1, arm[1] + 1]; rig.fh = [3, -11]; }
+      rig.legs = 'wide';
+      rig.lean = 1;
+      rig.jab = out > 0.5;
+      rig.expr = 'focus';
+      return rig;
+    }
+    case 'chainLash':
+      // Whip the chain-blade low to high; the long reach hooks the boss.
+      swing(rig, tt, { a0: 2.4, a1: -2.2, h0: [-4, -6], h1: [8, -24], s0: 0.28, s1: 0.44 });
+      rig.ext = 1.45;
+      rig.legs = tt < 0.28 ? 'crouch' : 'air';
+      rig.dy = tt < 0.28 ? 2 : 0;
+      rig.lean = tt < 0.28 ? -1 : 2;
+      break;
+    case 'giantPalm': {
+      // Staff tucked back, slow breath, then the open palm drives forward.
+      const pull = easeOut(seg(tt, 0, 0.4));
+      const hit = easeOut(seg(tt, 0.46, 0.54));
+      rig.bh = tt < 0.46 ? mixPt([3, -13], [-5, -14], pull) : mixPt([-5, -14], [14, -13], hit);
+      rig.fh = [-2, -11];
+      rig.wa = 2.6;
+      rig.fistScale = 1 + 1.2 * hit;
+      rig.legs = tt < 0.46 ? 'wide' : 'lunge';
+      rig.lean = tt < 0.46 ? -1 : 3;
+      rig.charge = tt < 0.46 ? pull * 0.8 : 0;
+      rig.jab = tt >= 0.48 && tt < 0.8;
+      rig.expr = tt < 0.46 ? 'calm' : 'shout';
+      return rig;
+    }
+    case 'rocketPunch': {
+      // Arm locks out and the gauntlet fires; the body recoils.
+      const aim = easeOut(seg(tt, 0, 0.3));
+      const fire = seg(tt, 0.42, 0.5);
+      rig.fh = mixPt([6, -13], [15, -12], aim);
+      rig.bh = [-2, -12];
+      rig.fistScale = 1.4 + 0.5 * fire * (1 - seg(tt, 0.85, 1));
+      rig.legs = 'wide';
+      rig.lean = tt < 0.42 ? 1 : -2;
+      rig.charge = tt < 0.42 ? aim * 0.6 : 0;
+      rig.jab = tt >= 0.42 && tt < 0.8;
+      rig.expr = 'focus';
+      return rig;
+    }
+    case 'dragonCoil':
+      // Blade low behind, the dragon gathers, then a rising spiral cut.
+      swing(rig, tt, { a0: 2.5, a1: -1.9, h0: [-3, -7], h1: [6, -25], s0: 0.3, s1: 0.46, prepA: 2.1 });
+      rig.legs = tt < 0.3 ? 'crouch' : 'air';
+      rig.dy = tt < 0.3 ? 2 : 0;
+      rig.lean = tt < 0.3 ? 1 : 2;
+      rig.ext = 1.2;
+      rig.charge = tt < 0.3 ? seg(tt, 0, 0.3) : 0;
+      break;
+    case 'chronoSlash':
+      // Time stops: a still, sheathed stance... then the cut is already over.
+      if (tt < 0.56) {
+        rig.fh = [2, -10];
+        rig.wa = 2.8;
+        rig.legs = 'wide';
+        rig.lean = 0;
+        rig.charge = seg(tt, 0, 0.56) * 0.7;
+        rig.expr = 'calm';
+        return rig;
+      }
+      swing(rig, tt, { a0: -2.4, a1: 1.2, h0: [-4, -15], h1: [11, -9], s0: 0.56, s1: 0.62, prepA: 2.8 });
+      rig.legs = 'lunge';
+      rig.lean = 3;
+      break;
     case 'finisher': {
       const charge = seg(tt, 0, 0.45);
       rig.charge = charge;
@@ -1306,6 +1532,23 @@ function drawHead(
         px(c, '#dc2626', hx + 9, hy + 3, 2, 1);
       }
       break;
+    case 'horns':
+      px(c, DARK, hx + 1, hy - 4, 3, 5); px(c, '#e7e5e4', hx + 2, hy - 3, 1, 4);
+      px(c, DARK, hx + 12, hy - 4, 3, 5); px(c, '#e7e5e4', hx + 13, hy - 3, 1, 4);
+      px(c, '#e7e5e4', hx + 1, hy - 5, 1, 1); px(c, '#e7e5e4', hx + 15, hy - 5, 1, 1);
+      break;
+    case 'crown':
+      px(c, DARK, hx + 3, hy - 3, 11, 4);
+      px(c, '#facc15', hx + 4, hy - 2, 9, 2);
+      px(c, '#facc15', hx + 4, hy - 4, 1, 2); px(c, '#facc15', hx + 8, hy - 5, 1, 3); px(c, '#facc15', hx + 12, hy - 4, 1, 2);
+      px(c, '#16a34a', hx + 8, hy - 1, 1, 1);
+      break;
+    case 'topHat':
+      px(c, DARK, hx - 1, hy + 1, 18, 2);
+      px(c, DARK, hx + 3, hy - 7, 10, 9);
+      px(c, '#111827', hx + 4, hy - 6, 8, 7);
+      px(c, '#dc2626', hx + 4, hy - 1, 8, 1);
+      break;
     case 'headband':
       px(c, '#e2e8f0', hx + 1, hy + 4, 15, 1);
       px(c, '#e2e8f0', hx - 3, hy + 4 + (frame % 2), 4, 1);
@@ -1375,7 +1618,7 @@ function drawWeapon(
   const len = WEAPON_LEN[kind] * ext;
   const glow = form >= 2 || ext > 1.15 || kind === 'zsaber';
 
-  if (kind === 'lance') {
+  if (kind === 'lance' || kind === 'spear') {
     outlinedLine(c, L.hilt, hxp - dx * 6, hyp - dy * 6, hxp + dx * len, hyp + dy * len, 1);
     const tx = hxp + dx * len;
     const ty = hyp + dy * len;
@@ -1410,6 +1653,52 @@ function drawWeapon(
 
   if (isHandWeapon(kind)) return;
 
+  if (kind === 'staff') {
+    // Long pole held near the middle, gold caps on both ends.
+    const bx = hxp - dx * len * 0.45;
+    const by = hyp - dy * len * 0.45;
+    const tx = hxp + dx * len;
+    const ty = hyp + dy * len;
+    outlinedLine(c, L.blade, bx, by, tx, ty, 2);
+    line(c, L.bladeLight, bx - nx, by - ny, tx - nx, ty - ny, 1);
+    px(c, L.guard, tx - 1, ty - 1, 3, 3);
+    px(c, L.guard, bx - 1, by - 1, 3, 3);
+    if (glow) px(c, '#ffffff', tx, ty, 1, 1);
+    return;
+  }
+
+  if (kind === 'mic' || kind === 'brush') {
+    outlinedLine(c, L.hilt, hxp - dx * 2, hyp - dy * 2, hxp + dx * len, hyp + dy * len, 1);
+    const tx = Math.round(hxp + dx * len);
+    const ty = Math.round(hyp + dy * len);
+    if (kind === 'mic') {
+      px(c, DARK, tx - 2, ty - 2, 5, 5);
+      px(c, blade, tx - 1, ty - 1, 3, 3);
+      px(c, bladeLight, tx - 1, ty - 1, 1, 1);
+    } else {
+      // Ink-soaked brush tip.
+      line(c, DARK, tx, ty, tx + dx * 4, ty + dy * 4, 3);
+      line(c, core, tx + dx * 3, ty + dy * 3, tx + dx * 5, ty + dy * 5, 1);
+    }
+    if (glow) px(c, '#ffffff', tx - 2, ty - 3, 1, 1);
+    return;
+  }
+
+  if (kind === 'fan') {
+    // Open war fan: ribs spread from the hand.
+    for (let i = -3; i <= 3; i++) {
+      const a = angle + i * 0.2;
+      line(c, i % 2 ? blade : bladeLight, hxp, hyp, hxp + Math.cos(a) * len, hyp + Math.sin(a) * len, 1);
+    }
+    for (let i = -3; i < 3; i++) {
+      const a0 = angle + i * 0.2;
+      const a1 = a0 + 0.2;
+      line(c, DARK, hxp + Math.cos(a0) * len, hyp + Math.sin(a0) * len, hxp + Math.cos(a1) * len, hyp + Math.sin(a1) * len, 1);
+    }
+    if (glow) px(c, core, hxp + dx * len - 1, hyp + dy * len - 1, 2, 2);
+    return;
+  }
+
   if (kind === 'wand') {
     outlinedLine(c, L.hilt, hxp - dx * 2, hyp - dy * 2, hxp + dx * len, hyp + dy * len, 1);
     const tx = Math.round(hxp + dx * len);
@@ -1430,7 +1719,9 @@ function drawWeapon(
     return;
   }
 
-  const w = kind === 'cleaver' ? 4 : kind === 'greatsword' || kind === 'zsaber' ? 3 : kind === 'kunai' || kind === 'odm' ? 1 : 2;
+  const w = kind === 'cleaver' || kind === 'demonblade' ? 4
+    : kind === 'greatsword' || kind === 'zsaber' || kind === 'dragonblade' ? 3
+    : kind === 'kunai' || kind === 'odm' || kind === 'dagger' || kind === 'rapier' || kind === 'jian' ? 1 : 2;
   // Hilt + guard
   line(c, DARK, hxp - dx * 4, hyp - dy * 4, hxp, hyp, 3);
   line(c, L.hilt, hxp - dx * 3, hyp - dy * 3, hxp, hyp, 1);
@@ -1454,6 +1745,17 @@ function drawWeapon(
     for (const k of [0.35, 0.6, 0.85]) px(c, form >= 1 ? '#fde047' : '#f97316', bx0 + (bx1 - bx0) * k + nx * 2, by0 + (by1 - by0) * k + ny * 2 - 1, 1, 2);
   }
   if (kind === 'cleaver') px(c, bladeLight, bx1 - dx * 3 + nx, by1 - dy * 3 + ny, 2, 2);
+  if (kind === 'chainblade') {
+    // Chain links trailing from the pommel.
+    for (let i = 1; i <= 4; i++) px(c, i % 2 ? '#cbd5e1' : '#64748b', hxp - dx * (4 + i * 2) + (i % 2), hyp - dy * (4 + i * 2) + 2 + (i % 2), 2, 1);
+  }
+  if (kind === 'dragonblade' && form >= 1) {
+    for (const k of [0.3, 0.55, 0.8]) px(c, '#16a34a', bx0 + (bx1 - bx0) * k - nx * 2, by0 + (by1 - by0) * k - ny * 2, 1, 1);
+  }
+  if (kind === 'demonblade') {
+    for (const k of [0.4, 0.7]) px(c, '#ef4444', bx0 + (bx1 - bx0) * k + nx * 3, by0 + (by1 - by0) * k + ny * 3, 1, 2);
+  }
+  if (kind === 'rapier' || kind === 'jian') outlinedLine(c, L.guard, hxp - nx * 3, hyp - ny * 3, hxp + nx * 3, hyp + ny * 3, 1);
   if (kind === 'nodachi' && form >= 1) {
     // crackling sparks along the edge
     const k = 0.3 + ((Math.round(hxp * 7 + hyp * 3) % 5) / 10);

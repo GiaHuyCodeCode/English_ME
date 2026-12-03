@@ -101,6 +101,15 @@ export function TestBlock({
   const [matchWarriors, setMatchWarriors] = useState<
     MatchWarriors
   >(() => rollMatchWarriors());
+  // Dropping a streak level (wrong answer) also brings a new warrior, not the one that form had before.
+  const shownFormRef = useRef(transformState.form);
+  useEffect(() => {
+    const prev = shownFormRef.current;
+    shownFormRef.current = transformState.form;
+    if (transformState.form < prev) {
+      setMatchWarriors((m) => rerollWarriorForForm(m, transformState.form, Math.random, m[prev]));
+    }
+  }, [transformState.form]);
   const [bossOrder, setBossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [activeCombat, setActiveCombat] = useState<{
     cardId: string;

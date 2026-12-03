@@ -75,11 +75,11 @@ test('advanceHeroTransform switches warrior at streak 5/10/15/20 and drops exact
   assert.deepEqual(advanceHeroTransform(INITIAL_HERO_TRANSFORM_STATE, true, 0), INITIAL_HERO_TRANSFORM_STATE);
 });
 
-test('WARRIOR_ROSTER has 24 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
-  assert.equal(WARRIOR_ROSTER.length, 24);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 24);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 24, 'every warrior has its own name');
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 24, 'every warrior has its own title');
+test('WARRIOR_ROSTER has 38 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
+  assert.equal(WARRIOR_ROSTER.length, 38);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 38);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 38, 'every warrior has its own name');
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 38, 'every warrior has its own title');
 
   for (const r of [0, 0.37, 0.99]) {
     const rolled = rollMatchWarriors(() => r);
@@ -424,4 +424,17 @@ test('rollMatchWarriors opens with a warrior not seen recently, cycling the regu
     recent.splice(12);
   }
   assert.ok(seen.size >= 13, `only ${seen.size} different openers in ${regulars.length} matches`);
+});
+
+test('dropping back to a lower form brings a fresh warrior, never one already in the lineup', () => {
+  for (let trial = 0; trial < 50; trial++) {
+    const m = rollMatchWarriors();
+    for (const [from, to] of [[1, 0], [2, 1], [4, 3]]) {
+      const next = rerollWarriorForForm(m, to, Math.random, m[from]);
+      assert.ok(!m.includes(next[to]), `${next[to]} was already in the lineup`);
+      assert.ok(!LEGENDARY_WARRIORS.includes(next[to]), 'lower forms stay regular');
+      assert.deepEqual(next.filter((_, i) => i !== to), m.filter((_, i) => i !== to), 'other forms keep their warrior');
+    }
+  }
+  assert.equal(LEGENDARY_WARRIORS.length, 10);
 });

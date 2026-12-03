@@ -128,6 +128,15 @@ export function DictationBlock({
   const [matchWarriors, setMatchWarriors] = useState<
     MatchWarriors
   >(() => rollMatchWarriors());
+  // Dropping a streak level (wrong answer) also brings a new warrior, not the one that form had before.
+  const shownFormRef = useRef(transformState.form);
+  useEffect(() => {
+    const prev = shownFormRef.current;
+    shownFormRef.current = transformState.form;
+    if (transformState.form < prev) {
+      setMatchWarriors((m) => rerollWarriorForForm(m, transformState.form, Math.random, m[prev]));
+    }
+  }, [transformState.form]);
   const [round1BossOrder, setRound1BossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [revengeBossId, setRevengeBossId] = useState<BossArchetypeId>(() => rollRevengeBoss());
   const [roundBattleCompleted, setRoundBattleCompleted] = useState<Set<string>>(() => new Set());

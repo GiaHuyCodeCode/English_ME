@@ -9,8 +9,8 @@ import {
  * player has not seen lately: the whole roster cycles before anyone comes back.
  */
 const STORAGE_KEY = 'et-recent-warriors';
-// 18 regular warriors: holding back the last 12 keeps 6+ fresh choices for every match.
-const MEMORY = 12;
+// 28 regular warriors: holding back the last 18 keeps 10+ fresh choices for every match.
+const MEMORY = 18;
 
 function readRecent(): WarriorArchetypeId[] {
   if (typeof window === 'undefined') return [];
