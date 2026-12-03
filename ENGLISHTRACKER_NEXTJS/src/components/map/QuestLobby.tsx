@@ -40,10 +40,11 @@ import {
 import styles from './QuestLobby.module.css';
 
 const stations = {
-  information: { label: 'Bảng thông tin', icon: Pin, direction: 'left' },
-  missions: { label: 'Nhiệm vụ', icon: ScrollText, direction: 'up' },
-  leaderboard: { label: 'Bảng Vàng & Radar', icon: Trophy, direction: 'right' },
-  vocabulary: { label: 'Cổng đấu từ vựng', icon: Swords, direction: 'right' },
+  information: { label: 'Bảng thông tin', icon: Pin },
+  missions: { label: 'Bảng nhiệm vụ', icon: ScrollText },
+  leaderboard: { label: 'Tiến độ & xếp hạng', icon: Trophy },
+  lessons: { label: 'Thư viện bài học', icon: FolderOpen },
+  vocabulary: { label: 'Đấu & ôn từ vựng', icon: Swords },
 } as const;
 
 type Station = keyof typeof stations;
@@ -58,14 +59,7 @@ const quickDoors = [
   { href: '/student/tracking', label: 'Tiến độ của tôi', hint: 'Xem kết quả học', icon: ChartNoAxesCombined, object: 'crystal' },
 ] as const;
 
-const LOBBY_SPAWN = { x: 50, y: 80, facing: 'up' as SpriteDirection };
-
-const STATION_STANDPOINTS: Record<Station, { x: number; y: number; facing: SpriteDirection }> = {
-  information: { x: 22, y: 44, facing: 'up' },
-  missions: { x: 50, y: 44, facing: 'up' },
-  leaderboard: { x: 78, y: 44, facing: 'up' },
-  vocabulary: { x: 70, y: 70, facing: 'right' },
-};
+const LOBBY_SPAWN = { x: 50, y: 92, facing: 'up' as SpriteDirection };
 
 function readLobbySchedule(studentName: string, studentId?: string) {
   const now = new Date();
@@ -120,8 +114,8 @@ function raceHref(mode: VocabularyReviewMode = 'dictation', opponentId?: string)
 }
 
 export function QuestLobby() {
-  const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready'>('checking');
-  const [active, setActive] = useState<Station | null>(null);
+  const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready' | 'error'>('checking');
+  const [active, setActive] = useState<Station | null>('missions');
   const [walkingTo, setWalkingTo] = useState<Station | null>(null);
   const [walkerPos, setWalkerPos] = useState<{ x: number; y: number }>({
     x: LOBBY_SPAWN.x,
@@ -134,6 +128,7 @@ export function QuestLobby() {
   walkerPosRef.current = walkerPos;
   const walkRafRef = useRef<number>(0);
   const detailsRef = useRef<HTMLElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState('');
   const [studentId, setStudentId] = useState<string>();
@@ -159,7 +154,13 @@ export function QuestLobby() {
     const init = async () => {
       let user = getCurrentUser();
       if (user?.role !== 'student') {
-        const fetched = await fetchSessionUser();
+        let fetched;
+        try {
+          fetched = await fetchSessionUser();
+        } catch {
+          if (mounted) setAuthState('error');
+          return;
+        }
         if (!mounted) return;
         user = fetched;
       }
@@ -239,7 +240,7 @@ export function QuestLobby() {
   }, []);
 
   const handleStationClick = useCallback(
-    (id: Station) => {
+    (id: Station, element: HTMLButtonElement) => {
       if (active === id && !walkingTo) {
         setActive(null);
         return;
@@ -250,7 +251,14 @@ export function QuestLobby() {
         walkRafRef.current = 0;
       }
 
-      const target = STATION_STANDPOINTS[id];
+      const mapBounds = mapRef.current?.getBoundingClientRect();
+      if (!mapBounds) return;
+      const bounds = element.getBoundingClientRect();
+      const target = {
+        x: ((bounds.left + bounds.width / 2 - mapBounds.left) / mapBounds.width) * 100,
+        y: Math.min(93, ((bounds.bottom + 28 - mapBounds.top) / mapBounds.height) * 100),
+        facing: 'up' as SpriteDirection,
+      };
       const reducedMotion =
         typeof window !== 'undefined' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -264,8 +272,8 @@ export function QuestLobby() {
         return;
       }
 
-      // Close previous info panel until the chibi runs over to the chosen item
-      setActive(null);
+      // The board opens immediately; walking never blocks a learning action.
+      setActive(id);
       setWalkingTo(id);
 
       let lastTime = performance.now();
@@ -320,13 +328,26 @@ export function QuestLobby() {
     return null;
   }
 
+  if (authState === 'error') {
+    return (
+      <section className={`${styles.lobby} tower-paper ${styles.panel}`} role="alert">
+        <h1 className="tower-heading">Chưa kết nối được máy chủ</h1>
+        <p>Chưa xác minh được phiên học. Hãy thử kết nối lại.</p>
+        <button type="button" className={styles.link} onClick={() => {
+          setAuthState('checking');
+          setRequest((attempt) => attempt + 1);
+        }}>Kết nối lại</button>
+      </section>
+    );
+  }
+
   if (authState === 'needs_student') {
     return (
       <StudentCharacterPicker
         onAuthenticated={(user) => {
           setName(user.displayName || user.username);
           setStudentId(user.studentId || user.id);
-          setActive(null);
+          setActive('missions');
           setWalkingTo(null);
           setWalkerPos({ x: LOBBY_SPAWN.x, y: LOBBY_SPAWN.y });
           setWalkerDir(LOBBY_SPAWN.facing);
@@ -363,9 +384,10 @@ export function QuestLobby() {
       ? `${schedule.pendingAll.length} bài chưa làm${heroMission ? ` · ${heroMission.title}` : ''}`
       : 'Bài được giao',
     leaderboard: king
-      ? `👑 ${king.name} · ${king.score}đ${myEntry ? ` · Hạng ${myEntry.rank}` : ''}`
-      : 'King & Radar Tỉ Số',
-    vocabulary: race?.deckVersion ? `${race.title} · ${race.opponents.length} đối thủ` : 'Cổng đấu từ vựng',
+      ? `${king.name} · ${king.score}đ${myEntry ? ` · Hạng ${myEntry.rank}` : ''}`
+      : 'Kết quả học & bảng vàng',
+    lessons: 'Bài giảng, tài liệu & tự luyện',
+    vocabulary: schedule ? `${schedule.due} từ đến hạn · Kho từ & đấu luyện` : 'Kho từ, ôn tập & thách đấu',
   };
 
   const retry = (message: string) => (
@@ -381,7 +403,8 @@ export function QuestLobby() {
     <div className={styles.lobby}>
       <header className={styles.header}>
         <div>
-          <h1 className="tower-heading">Sảnh Chiến Đấu ME English</h1>
+          <h1 className="tower-heading">Sảnh học tập ME English</h1>
+          <p className={styles.intro}>Chọn một bảng trên bản đồ để bắt đầu.</p>
           {king && (
             <p className="text-xs font-semibold text-[#f1c583] flex items-center gap-1.5 mt-0.5">
               <Crown size={14} aria-hidden="true" />
@@ -409,7 +432,7 @@ export function QuestLobby() {
         </button>
       </header>
 
-      <div className={styles.map}>
+      <div className={styles.map} ref={mapRef} aria-label="Bản đồ sảnh học tập">
         <div className={styles.room} aria-hidden="true">
           <div className={styles.wall} />
           <div className={styles.rug} />
@@ -458,7 +481,7 @@ export function QuestLobby() {
                 className={`${styles.station} ${styles[id]}`}
                 aria-expanded={active === id}
                 aria-controls="lobby-details"
-                onClick={() => handleStationClick(id)}
+                onClick={(event) => handleStationClick(id, event.currentTarget)}
               >
                 <span className={styles.stationLabel}>
                   <Icon size={17} aria-hidden="true" />
@@ -543,7 +566,7 @@ export function QuestLobby() {
                         <CheckCircle2 size={18} aria-hidden="true" />
                         Chúc mừng! Bạn đã hoàn thành toàn bộ nhiệm vụ hiện có.
                       </p>
-                      <p>Bạn có thể mở lại các bài đã xong hoặc ôn thêm từ vựng ở Thư mục bài học.</p>
+                      <p>Mở lại bài đã xong, tự luyện trong Thư viện bài học hoặc ôn từ ở bảng Đấu &amp; ôn từ vựng.</p>
                     </div>
                   ) : (
                     <p>Chưa có bài tập nào trong mục này.</p>
@@ -569,9 +592,6 @@ export function QuestLobby() {
             <div className={styles.actions}>
               <Link href="/student/assignments" className={styles.link}>
                 Tất cả bài được giao
-              </Link>
-              <Link href="/student" className={styles.link}>
-                <Map size={16} aria-hidden="true" /> Tháp Luyện Tập
               </Link>
             </div>
           </div>
@@ -606,6 +626,23 @@ export function QuestLobby() {
               </Link>
             </div>
           </>
+        )}
+
+        {active === 'lessons' && (
+          <>
+            <p>Bài giảng, tài liệu ngữ pháp, nghe nói và các bài tự luyện nằm cùng một nơi.</p>
+            <div className={styles.actions}>
+              <Link href="/student/lessons" className={`${styles.link} tower-cta`}>
+                <FolderOpen size={16} aria-hidden="true" /> Mở thư viện bài học
+              </Link>
+            </div>
+          </>
+        )}
+
+        {active === 'leaderboard' && (
+          <div className={styles.actions}>
+            <Link href="/student/tracking" className={styles.link}>Nhật ký học của tôi</Link>
+          </div>
         )}
 
         {active === 'leaderboard' &&
@@ -661,7 +698,7 @@ export function QuestLobby() {
                         <PixelCharacter studentName={entry.name} scale={1.5} />
                         <span>
                           {entry.name}
-                          {entry.rank === 1 && ' 👑'}
+                          {entry.rank === 1 && <Crown size={14} aria-label="Dẫn đầu" className="inline ml-1" />}
                           {entry.studentId === studentId && ' (bạn)'}
                         </span>
                         <strong>{entry.score} điểm</strong>
@@ -684,6 +721,15 @@ export function QuestLobby() {
             </div>
           ))}
 
+        {active === 'vocabulary' && (
+          <div className={styles.actions}>
+            <Link href="/student/vocabulary" className={`${styles.link} tower-cta`}>
+              <BookOpen size={16} aria-hidden="true" /> Ôn từ đến hạn
+            </Link>
+            <Link href="/student/library" className={styles.link}>Mở kho từ vựng</Link>
+          </div>
+        )}
+
         {active === 'vocabulary' &&
           (raceError ? (
             retry('Không tải được bộ đua.')
@@ -691,12 +737,7 @@ export function QuestLobby() {
             <p role="status">Đang tải bộ đua…</p>
           ) : !race.deckVersion ? (
             <>
-              <p>Đang chờ giáo viên mở cổng.</p>
-              <div className={styles.actions}>
-                <Link href='/student/vocabulary' className={`${styles.link} tower-cta`}>
-                  <BookOpen size={16} aria-hidden='true' /> Ôn tập từ vựng
-                </Link>
-              </div>
+              <p>Giáo viên chưa mở bộ thách đấu. Bạn vẫn có thể ôn tập và xem kho từ.</p>
             </>
           ) : (
             <>

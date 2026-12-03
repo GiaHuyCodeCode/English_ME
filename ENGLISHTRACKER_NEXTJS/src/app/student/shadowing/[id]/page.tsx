@@ -123,7 +123,7 @@ function ResultScreen({
         </Button>
         <Button variant="outline" onClick={onBack} className="min-h-[44px]">
           <ArrowLeft className="w-4 h-4" />
-          Về Bản đồ 2D
+          Về sảnh
         </Button>
       </div>
 
@@ -283,7 +283,7 @@ export default function ShadowingExercisePage() {
             icon={<Mic className="w-5 h-5" />}
             title="Không tìm thấy ải luyện nói"
             description="Bài học này không tồn tại hoặc đang được giáo viên tạm ẩn."
-            action={<Button onClick={() => router.push('/student')}>Về Bản đồ 2D</Button>}
+            action={<Button onClick={() => router.push('/')}>Về sảnh</Button>}
           />
         </Card>
       </div>
@@ -312,7 +312,7 @@ export default function ShadowingExercisePage() {
       resultScore={showDone ? (savedBestScore ?? computedShadowScore) : null}
       errorMessage={submitError}
       onRetry={handleRetry}
-      backHref="/student"
+      backHref="/"
     >
       <div className="max-w-4xl mx-auto space-y-6">
         {showDone ? (
@@ -324,7 +324,7 @@ export default function ShadowingExercisePage() {
             currentStudentName={studentName}
             onOpenLeaderboard={() => setShowLeaderboardModal(true)}
             onRetry={handleRetry}
-            onBack={() => router.push('/student')}
+            onBack={() => router.push('/')}
           />
         ) : sentences.length > 0 ? (
           <SentenceShadowingBlock

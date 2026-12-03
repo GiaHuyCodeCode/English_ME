@@ -122,12 +122,12 @@ export default function VocabularyLibraryPage() {
         <div className="flex items-start gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => router.push('/student')}
+            onClick={() => router.push('/')}
             className="tower-back inline-flex shrink-0 cursor-pointer"
-            aria-label="Về bản đồ"
+            aria-label="Về sảnh"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Về bản đồ</span>
+            <span className="hidden sm:inline">Về sảnh</span>
           </button>
           <div className="min-w-0">
             <p className="tower-kicker mb-1">

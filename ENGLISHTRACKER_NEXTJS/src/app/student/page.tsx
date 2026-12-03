@@ -1,7 +1,5 @@
-'use client';
-
-import { QuestWorldMap } from '@/components/map/QuestWorldMap';
+import { redirect } from 'next/navigation';
 
 export default function StudentHomePage() {
-  return <QuestWorldMap />;
+  redirect('/');
 }

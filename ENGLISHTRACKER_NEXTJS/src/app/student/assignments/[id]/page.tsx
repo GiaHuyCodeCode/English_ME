@@ -466,7 +466,7 @@ export default function ExercisePage() {
             title="Không tìm thấy ải thử thách này"
             description="Bài học này không tồn tại hoặc đang được giáo viên tạm ẩn."
             action={
-              <Button onClick={() => router.push('/student')}>Quay về Bản đồ 2D</Button>
+              <Button onClick={() => router.push('/')}>Về sảnh</Button>
             }
           />
         </Card>
@@ -553,7 +553,7 @@ export default function ExercisePage() {
               icon={<Compass className="h-6 w-6" />}
               title="Ải này chưa có nội dung"
               description="Giáo viên chưa thêm câu hỏi hoặc thẻ từ cho bài tập này."
-              action={<Button onClick={() => router.push('/student')}>Về Bản đồ 2D</Button>}
+              action={<Button onClick={() => router.push('/')}>Về sảnh</Button>}
             />
           ) : (
             <div>

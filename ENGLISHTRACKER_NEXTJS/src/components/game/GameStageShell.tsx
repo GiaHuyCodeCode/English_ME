@@ -121,7 +121,7 @@ export function GameStageShell({
       >
         <div className="tower-stage-nav">
           <button type="button" onClick={goBack} className="tower-back inline-flex">
-            <ArrowLeft size={16} /> Về bản đồ
+            <ArrowLeft size={16} /> Về sảnh
           </button>
           {compactMobileBattle && (
             <h1 className="tower-stage-compact-title truncate text-xs font-bold sm:text-base">
@@ -194,7 +194,7 @@ export function GameStageShell({
                 <RotateCcw size={16} /> Thử lại
               </button>
             )}
-            <button type="button" onClick={goBack} className="tower-stage-action tower-cta">Về bản đồ</button>
+            <button type="button" onClick={goBack} className="tower-stage-action tower-cta">Về sảnh</button>
           </div>
         </section>
       )}

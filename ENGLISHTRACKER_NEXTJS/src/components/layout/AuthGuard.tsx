@@ -15,6 +15,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [user, setUser] = useState<UserSession | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [sessionError, setSessionError] = useState('');
+  const [request, setRequest] = useState(0);
   const hydratedRef = useRef(false);
 
   const isTeacherLogin = pathname === '/teacher/login';
@@ -25,6 +27,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    setSessionError('');
     const cached = getCurrentUser();
     if (cached) {
       setUser(cached);
@@ -114,14 +117,28 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       }
       if (!active) return;
       setMounted(true);
-    })();
+    })().catch((error: unknown) => {
+      if (!active) return;
+      setSessionError(error instanceof Error && error.name !== 'TimeoutError'
+        ? error.message : 'Máy chủ chưa phản hồi. Vui lòng thử lại.');
+      setMounted(true);
+    });
 
     return () => {
       active = false;
     };
-  }, [pathname, router, isTeacherArea, isTeacherLogin, isStudentLogin, isLobbyRoot]);
+  }, [pathname, router, isTeacherArea, isTeacherLogin, isStudentLogin, isLobbyRoot, request]);
 
-  if (!mounted) return null;
+  if (sessionError && !isPublicAuthPage) return (
+    <div role="alert" className="tower-paper mx-auto my-12 max-w-lg space-y-4 p-6 text-[var(--tower-ink)]">
+      <h1 className="text-lg font-bold">Chưa xác nhận được phiên đăng nhập</h1>
+      <p className="text-sm">{sessionError}</p>
+      <p className="text-sm">Phiên đăng nhập của bạn chưa bị xóa. Kết nối lại để tiếp tục.</p>
+      <button type="button" className="tower-cta px-4 py-2" onClick={() => { setMounted(false); setRequest(value => value + 1); }}>Thử lại kết nối</button>
+    </div>
+  );
+
+  if (!mounted && !isPublicAuthPage) return <p role="status" className="p-6 text-center">Đang xác nhận phiên đăng nhập với máy chủ…</p>;
 
   if (isTeacherArea && user?.role !== 'admin') return null;
   if (!isTeacherArea && !isPublicAuthPage && user?.role !== 'student') return null;

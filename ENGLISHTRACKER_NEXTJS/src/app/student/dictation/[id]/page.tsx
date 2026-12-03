@@ -122,7 +122,7 @@ function ResultScreen({
             Luyện lại
           </Button>
           <Button size="sm" onClick={onBack} className="min-h-[44px]">
-            Về Bản đồ 2D
+            Về sảnh
           </Button>
         </div>
       </Card>
@@ -445,7 +445,7 @@ export default function DictationExercisePage() {
             icon={<Headphones className="h-5 w-5" />}
             title="Không tìm thấy ải nghe chép"
             description="Bài học này không tồn tại hoặc đang được giáo viên tạm ẩn."
-            action={<Button onClick={() => router.push('/student')}>Về Bản đồ 2D</Button>}
+            action={<Button onClick={() => router.push('/')}>Về sảnh</Button>}
           />
         </Card>
       </div>
@@ -480,7 +480,7 @@ export default function DictationExercisePage() {
       liveProgress={progress}
       errorMessage={submitError}
       onRetry={handleRestart}
-      backHref="/student"
+      backHref="/"
     >
       <div className="space-y-5">
         {!showDone && (
@@ -501,7 +501,7 @@ export default function DictationExercisePage() {
             currentStudentName={studentName}
             onOpenLeaderboard={() => setShowLeaderboardModal(true)}
             onRestart={handleRestart}
-            onBack={() => router.push('/student')}
+            onBack={() => router.push('/')}
           />
       ) : sentences.length === 0 ? (
         <EmptyState

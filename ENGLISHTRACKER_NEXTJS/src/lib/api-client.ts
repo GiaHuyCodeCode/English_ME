@@ -24,6 +24,7 @@ export async function bffFetch<T = any>(path: string, init: RequestInit = {}): P
     headers,
     credentials: 'same-origin',
     cache: 'no-store',
+    signal: init.signal || AbortSignal.timeout(35_000),
   });
 
   const data = await res.json().catch(() => ({}));

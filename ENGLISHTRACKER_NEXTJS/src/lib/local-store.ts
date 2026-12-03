@@ -276,14 +276,7 @@ export async function fetchSessionUser(force: boolean = false): Promise<UserSess
 
   inFlightSessionFetch = (async () => {
     try {
-      const res = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
-      if (!res.ok) {
-        setLocalSessionMirror(null);
-        cachedSessionUser = null;
-        lastSessionFetchAt = 0;
-        return null;
-      }
-      const data = await res.json();
+      const data = await bffFetch<{ user?: UserSession }>('/api/auth/me');
       if (data?.user) {
         const user = data.user as UserSession;
         setLocalSessionMirror(user);
@@ -291,11 +284,15 @@ export async function fetchSessionUser(force: boolean = false): Promise<UserSess
         lastSessionFetchAt = Date.now();
         return user;
       }
-      cachedSessionUser = null;
-      lastSessionFetchAt = 0;
-      return null;
-    } catch {
-      return null;
+      throw new Error('Máy chủ trả về phiên đăng nhập không hợp lệ. Vui lòng thử lại.');
+    } catch (error) {
+      if (error instanceof BffRequestError && error.status === 401) {
+        setLocalSessionMirror(null);
+        cachedSessionUser = null;
+        lastSessionFetchAt = 0;
+        return null;
+      }
+      throw error;
     } finally {
       inFlightSessionFetch = null;
     }

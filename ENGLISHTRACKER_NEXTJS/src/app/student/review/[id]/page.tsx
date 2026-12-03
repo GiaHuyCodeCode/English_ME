@@ -131,8 +131,8 @@ export default function StudentReviewPage() {
             <h1 className="text-lg font-semibold text-foreground">Không tìm thấy bài làm</h1>
             <p className="text-sm text-muted-foreground">Bài làm này không tồn tại hoặc đã bị xóa.</p>
           </div>
-          <Button onClick={() => router.push('/student')} className="w-full">
-            Quay lại Bản đồ 2D
+          <Button onClick={() => router.push('/')} className="w-full">
+            Về sảnh
           </Button>
         </Card>
       </div>
@@ -211,7 +211,7 @@ export default function StudentReviewPage() {
     <div className="space-y-6">
       <header className="tower-room-header flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <Link href="/student" className="tower-back shrink-0" aria-label="Về bản đồ">
+          <Link href="/" className="tower-back shrink-0" aria-label="Về sảnh">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
           <div className="min-w-0">

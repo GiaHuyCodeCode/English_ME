@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { loginWithBackend, Student, UserSession } from '@/lib/local-store';
 import { playVictorySfx } from '@/lib/game-sfx';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
+import { loadPublicStudents, STUDENT_LOAD_ATTEMPTS, StudentLoadProgress } from '@/lib/load-public-students';
 
 interface StudentCharacterPickerProps {
   onAuthenticated: (session: UserSession) => void;
@@ -17,24 +18,33 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
   const [loadError, setLoadError] = useState('');
   const [loadingStudentId, setLoadingStudentId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [progress, setProgress] = useState<StudentLoadProgress>({ completed: 0, attempt: 1, message: 'Đang chờ máy chủ phản hồi.' });
+  const [elapsed, setElapsed] = useState(0);
+  const loadController = useRef<AbortController | null>(null);
 
   const loadStudents = useCallback(async () => {
+    loadController.current?.abort();
+    const controller = new AbortController();
+    loadController.current = controller;
     setIsLoading(true);
     setLoadError('');
+    setElapsed(0);
+    const started = Date.now();
+    const clock = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
     try {
-      const res = await fetch('/api/students?public=true', { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setStudents(Array.isArray(data) ? data : []);
-    } catch {
-      setLoadError('Không tải được danh sách học viên. Vui lòng thử lại.');
+      const data = await loadPublicStudents(controller.signal, setProgress);
+      if (!controller.signal.aborted) setStudents(data);
+    } catch (error) {
+      if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : 'Không tải được danh sách học viên.');
     } finally {
-      setIsLoading(false);
+      clearInterval(clock);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadStudents();
+    return () => loadController.current?.abort();
   }, [loadStudents]);
 
   const handleSelectCharacter = async (st: Student) => {
@@ -110,13 +120,20 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
           )}
 
           {isLoading ? (
-            <p className="text-xs text-center font-medium text-[#655b67] py-8 flex items-center justify-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-[#754925]" aria-hidden="true" />
-              Đang tải danh sách nhân vật...
-            </p>
+            <div className="py-6 space-y-3 text-sm text-[#51424c]">
+              <div className="flex items-baseline justify-between gap-3 font-semibold">
+                <span>Tải danh sách học viên</span>
+                <span className="tabular-nums">{progress.completed * 50}%</span>
+              </div>
+              <progress className="block h-3 w-full accent-[#754925]" value={progress.completed} max={2} aria-label="Tiến trình tải danh sách học viên" />
+              <p role="status">{progress.message}</p>
+              <p className="text-xs tabular-nums">{progress.completed}/2 bước hoàn tất · Lần {progress.attempt}/{STUDENT_LOAD_ATTEMPTS} · Đã chờ {elapsed} giây</p>
+              <p className="text-xs leading-relaxed">Phần trăm tính theo 2 bước: máy chủ phản hồi và danh sách hợp lệ. Máy chủ chưa cung cấp % khởi động; khi chưa phản hồi, tiến trình giữ ở 0%.</p>
+            </div>
           ) : loadError ? (
-            <div role="status" className="text-center py-6 space-y-3">
+            <div role="alert" className="text-center py-6 space-y-3">
               <p className="text-xs font-semibold text-destructive">{loadError}</p>
+              <p className="text-xs text-[#51424c]">Đã dừng sau {progress.attempt} lần thử, {elapsed} giây. Bạn có thể kiểm tra kết nối và tải lại.</p>
               <button
                 type="button"
                 onClick={() => void loadStudents()}
@@ -141,7 +158,9 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
+            <div>
+              <p role="status" className="mb-3 text-xs font-semibold text-[#51424c]">100% · Danh sách đã sẵn sàng</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
               {students.map((st) => {
                 const isEntering = loadingStudentId === st.id;
                 return (
@@ -170,6 +189,7 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
                   </button>
                 );
               })}
+              </div>
             </div>
           )}
         </div>
