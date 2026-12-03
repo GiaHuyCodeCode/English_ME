@@ -53,7 +53,8 @@ public class BootstrapController {
         res.put("vocabProgress", vocabularyService.listProgress(studentId));
         res.put("badges", gamificationService.listBadges());
         res.put("ghostPace", gamificationService.getGhostPace());
-        res.put("peerEncouragements", gamificationService.listEncouragements(null));
+        // students only ever read encouragements sent to them (local-store getPeerEncouragementsForStudent)
+        res.put("peerEncouragements", gamificationService.listEncouragements(studentId));
         return res;
     }
 }

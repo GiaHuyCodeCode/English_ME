@@ -1,10 +1,5 @@
-import {
-  WARRIOR_WEAPON,
-  isHandWeapon,
-  type HeroMove,
-  type WarriorArchetypeId,
-  type WeaponKind,
-} from '@/components/exercises/vocabulary-blocks/combat-engine';
+import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { WARRIOR_WEAPON, isHandWeapon, type WeaponKind } from './warrior-weapons';
 import { NEW_WARRIORS } from './warrior-expansion';
 
 /**

@@ -457,6 +457,9 @@ export function syncAllFromCloud(cloudData: any): boolean {
 }
 
 let lastHydratedAt = 0;
+let lastHydrationStartedAt = 0;
+// A forced refresh right after a load that already saw every write (e.g. AuthGuard then the page) is redundant.
+const FORCED_REFRESH_DEDUPE_MS = 5_000;
 let inFlightHydration: Promise<boolean> | null = null;
 let inFlightStartedAt = 0;
 
@@ -509,6 +512,10 @@ export async function hydrateFromBackend(force: boolean = false): Promise<boolea
   if (!force && lastHydratedAt > 0 && now - lastHydratedAt < SESSION_AND_BOOTSTRAP_TTL_MS) {
     return true;
   }
+  if (force && lastHydratedAt > 0 && now - lastHydratedAt < FORCED_REFRESH_DEDUPE_MS
+      && lastHydrationStartedAt > getLastMutationAt()) {
+    return true;
+  }
   // A forced refresh can share an in-flight request as long as no write happened after it started
   // (otherwise its response could predate that write).
   if (inFlightHydration && (!force || inFlightStartedAt > getLastMutationAt())) {
@@ -516,12 +523,14 @@ export async function hydrateFromBackend(force: boolean = false): Promise<boolea
   }
 
   inFlightStartedAt = Date.now();
+  const startedAt = inFlightStartedAt;
   const request = (async () => {
     try {
       const data = await fetchWithTransientRetry(() => bffFetch('/api/bootstrap'));
       const ok = syncAllFromCloud(data);
       if (ok) {
         lastHydratedAt = Date.now();
+        lastHydrationStartedAt = startedAt;
         notifyHydrated('network');
         const key = bootstrapCacheKey(cachedSessionUser || getCurrentUser());
         if (key) void writeBootstrapCache(key, data);

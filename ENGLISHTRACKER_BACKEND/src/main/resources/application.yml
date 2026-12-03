@@ -17,14 +17,21 @@ spring:
       maximum-pool-size: ${DB_POOL_SIZE:20}
       minimum-idle: 5
       connection-timeout: 10000
+      # recycle before hosted Postgres/pooler drops idle sockets, so the first query after a lull doesn't stall
+      max-lifetime: 300000
+      keepalive-time: 60000
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
     properties:
       hibernate:
+        default_batch_fetch_size: 50
+        order_inserts: true
+        order_updates: true
         jdbc:
           time_zone: UTC
+          batch_size: 50
   flyway:
     enabled: true
     locations: classpath:db/migration

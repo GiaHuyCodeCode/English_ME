@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import {
   VocabCard,
   VocabAnswerResult,
@@ -28,14 +29,11 @@ import {
 
 import { FlashcardBlock } from './vocabulary-blocks/FlashcardBlock';
 import { SynonymBlock } from './vocabulary-blocks/SynonymBlock';
-import { DictationBlock } from './vocabulary-blocks/DictationBlock';
-import { TestBlock } from './vocabulary-blocks/TestBlock';
 import { MatchGameBlock } from './vocabulary-blocks/MatchGameBlock';
-import { ShadowingBlock } from './vocabulary-blocks/ShadowingBlock';
 import { VocabularyRacePreview } from './vocabulary-blocks/VocabularyRacePreview';
 import { GhostRaceResults, GhostRunnerTrack } from './vocabulary-blocks/GhostRunnerTrack';
 import { formatRaceDuration, ghostProgress } from './vocabulary-blocks/race-progress';
-import VocabularyScene, { type VocabularySceneGhostOpponent } from './vocabulary-blocks/VocabularyScene';
+import type { VocabularySceneGhostOpponent } from './vocabulary-blocks/VocabularyScene';
 import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
 import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
 import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBanner';
@@ -58,6 +56,13 @@ import { Select } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 import { getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
+
+// Heavy game modes (canvas VFX, dictation, shadowing) load only when the student opens that mode.
+const blockLoading = () => <div className="min-h-[240px] animate-pulse rounded-xl bg-muted/40" aria-busy="true" />;
+const DictationBlock = dynamic(() => import('./vocabulary-blocks/DictationBlock').then(m => m.DictationBlock), { ssr: false, loading: blockLoading });
+const TestBlock = dynamic(() => import('./vocabulary-blocks/TestBlock').then(m => m.TestBlock), { ssr: false, loading: blockLoading });
+const ShadowingBlock = dynamic(() => import('./vocabulary-blocks/ShadowingBlock').then(m => m.ShadowingBlock), { ssr: false, loading: blockLoading });
+const VocabularyScene = dynamic(() => import('./vocabulary-blocks/VocabularyScene'), { ssr: false });
 
 export interface VocabularySubmissionSession {
   id: string;

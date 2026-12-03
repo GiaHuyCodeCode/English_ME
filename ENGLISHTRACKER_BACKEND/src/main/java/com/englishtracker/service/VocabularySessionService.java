@@ -127,9 +127,9 @@ public class VocabularySessionService {
                 deck.cards().size(), race ? opponents(studentId, opponentId, deck, mode, ranked) : List.of());
     }
 
-    @Transactional
+    // pure read: no catalog lock, so it never queues behind a student's submit
+    @Transactional(readOnly = true)
     public VocabularyRaceSettings settings() {
-        vocabulary.lockCatalog();
         String publishedId = publishedDeck().map(deck -> deck.assignment().getId()).orElse(null);
         List<String> enabledIds = jdbc.queryForList("SELECT assignment_id FROM vocabulary_assignment_races ORDER BY assignment_id", String.class);
         return new VocabularyRaceSettings(publishedId, enabledIds);
@@ -218,11 +218,19 @@ public class VocabularySessionService {
 
     private Deck deck(AssignmentEntity assignment, boolean ranked) {
         var result = new LinkedHashMap<UUID, VocabCardDto>();
+        // one IN query for the whole deck instead of one lookup per card
+        var lowerWords = assignment.getVocabCards().stream()
+                .filter(card -> card != null && card.get("word") instanceof String w && !w.isBlank())
+                .map(card -> ((String) card.get("word")).trim().toLowerCase(Locale.ROOT)).distinct().toList();
+        Map<String, com.englishtracker.entity.VocabCardEntity> byWord = new HashMap<>();
+        if (!lowerWords.isEmpty()) {
+            cards.findByWordsLower(lowerWords).forEach(item -> byWord.put(item.getWord().trim().toLowerCase(Locale.ROOT), item));
+        }
         for (Map<String, Object> card : assignment.getVocabCards()) {
             if (card == null || !(card.get("word") instanceof String word) || word.isBlank() || word.contains(",")) {
                 continue;
             }
-            cards.findByWordIgnoreCase(word.trim()).ifPresent(item -> result.putIfAbsent(item.getId(),
+            Optional.ofNullable(byWord.get(word.trim().toLowerCase(Locale.ROOT))).ifPresent(item -> result.putIfAbsent(item.getId(),
                     new VocabCardDto(item.getId(), word.trim(), string(card, "phonetic"), synonyms(card),
                             string(card, "meaning"), string(card, "example"), string(card, "audioUrl"), item.getCreatedAt())));
             if (ranked && result.size() == 10) break;
@@ -394,9 +402,9 @@ public class VocabularySessionService {
         return splits;
     }
 
-    @Transactional
+    // pure read: no catalog lock, so it never queues behind a student's submit
+    @Transactional(readOnly = true)
     public VocabularyLeaderboard leaderboard(UUID studentId) {
-        vocabulary.lockCatalog();
         LocalDate week = LocalDate.now(VIETNAM).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         List<VocabularyReviewSession> runs = sessions.findRankedRuns(week.atStartOfDay(VIETNAM).toInstant(),
                 week.plusWeeks(1).atStartOfDay(VIETNAM).toInstant());

@@ -55,6 +55,13 @@ export async function proxyJsonToBackend(
     });
 
     if (res.status === 204) return new NextResponse(null, { status: 204 });
+    // JSON passes straight through: no buffer + parse + re-serialize of large payloads like /bootstrap
+    if (res.body && res.headers.get('content-type')?.includes('application/json')) {
+      return new NextResponse(res.body, {
+        status: res.status,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
     const text = await res.text();
     let body: unknown = {};
     if (text) {

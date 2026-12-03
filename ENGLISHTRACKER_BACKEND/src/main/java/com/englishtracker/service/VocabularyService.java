@@ -466,17 +466,20 @@ public class VocabularyService {
             }
         }
 
-        // Seed stage 0 for vocabulary assignment cards not yet reviewed
+        // Seed stage 0 for vocabulary assignment cards not yet reviewed (one card query, not one per word)
+        Map<String, VocabCardEntity> cardsByWord = new HashMap<>();
+        for (VocabCardEntity card : vocabCardRepository.findAllByOrderByCreatedAtAsc()) {
+            cardsByWord.put(card.getWord().trim().toLowerCase(Locale.ROOT), card);
+        }
         for (AssignmentEntity a : assignmentRepository.findByTypeOrderByCreatedAtDesc("vocabulary")) {
             if (a.getVocabCards() == null) continue;
             for (Map<String, Object> m : a.getVocabCards()) {
                 Object wObj = m.get("word");
                 if (wObj == null) continue;
-                vocabCardRepository.findByWordIgnoreCase(String.valueOf(wObj).trim()).ifPresent(card -> {
-                    if (onlyWords == null || onlyWords.contains(card.getId())) {
-                        map.computeIfAbsent(card.getId(), id -> resetProgress(student, card, existing.remove(id)));
-                    }
-                });
+                VocabCardEntity card = cardsByWord.get(String.valueOf(wObj).trim().toLowerCase(Locale.ROOT));
+                if (card != null && (onlyWords == null || onlyWords.contains(card.getId()))) {
+                    map.computeIfAbsent(card.getId(), id -> resetProgress(student, card, existing.remove(id)));
+                }
             }
         }
 
@@ -490,11 +493,17 @@ public class VocabularyService {
         reviewHistory(student.getId(), session.getId())
                 .forEach(event -> latest.put(event.card().getId(), event.at()));
         Map<UUID, Baseline> baselines = new HashMap<>();
+        // batch-load cards and progress once instead of 2 queries per answer
+        Map<UUID, VocabCardEntity> cards = new HashMap<>();
+        vocabCardRepository.findAllById(session.getAnswers().stream().map(SessionAnswerResult::cardId).filter(Objects::nonNull).toList())
+                .forEach(card -> cards.put(card.getId(), card));
+        Map<UUID, VocabProgressEntity> progress = new HashMap<>();
+        vocabProgressRepository.findByStudentIdWithRefs(student.getId())
+                .forEach(item -> progress.put(item.getWord().getId(), item));
         for (SessionAnswerResult answer : session.getAnswers()) {
-            vocabCardRepository.findById(answer.cardId()).ifPresent(card -> {
-                VocabProgressEntity item = vocabProgressRepository
-                        .findByStudentIdAndWordId(student.getId(), card.getId())
-                        .orElseGet(() -> resetProgress(student, card, null));
+            Optional.ofNullable(cards.get(answer.cardId())).ifPresent(card -> {
+                VocabProgressEntity item = progress.computeIfAbsent(card.getId(),
+                        id -> resetProgress(student, card, null));
                 Instant reviewed = item.getLastReviewed();
                 if (reviewed != null && !reviewed.equals(latest.get(card.getId()))) {
                     baselines.put(card.getId(), new Baseline(item.getStage(), item.getIntervalDays(),

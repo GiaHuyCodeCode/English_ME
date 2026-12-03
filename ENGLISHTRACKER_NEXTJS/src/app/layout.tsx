@@ -26,6 +26,8 @@ const plexMono = localFont({
   ],
   variable: "--font-mono",
   display: "swap",
+  // mono is only used for timers/scores: don't block first paint downloading 3 extra files
+  preload: false,
 });
 
 export const metadata: Metadata = {

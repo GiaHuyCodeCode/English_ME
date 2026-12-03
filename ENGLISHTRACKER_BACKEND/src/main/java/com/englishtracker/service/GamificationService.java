@@ -58,6 +58,7 @@ public class GamificationService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<GamificationProfileDto> getProfiles() {
         List<StudentEntity> students = studentRepository.findAllByOrderByCreatedAtAsc();
         List<BadgeEntity> badges = badgeRepository.findAll();
@@ -366,6 +367,7 @@ public class GamificationService {
             int improvement
     ) {}
 
+    @Transactional(readOnly = true)
     public ClassLeaderboardResponse getClassLeaderboard(String range, LocalDate refDate, UUID currentStudentId) {
         String normRange = normalizeRange(range);
         LocalDate anchor = refDate != null ? refDate : DateTimeUtils.todayVn();
@@ -376,11 +378,17 @@ public class GamificationService {
         Set<UUID> activeIds = new HashSet<>();
         for (StudentEntity st : activeStudents) activeIds.add(st.getId());
 
-        List<AssignmentEntity> visibleMain = assignmentRepository.findAllByOrderByCreatedAtDesc().stream()
-                .filter(a -> !a.isHidden() && !AssignmentService.isFutureCreated(a))
+        List<AssignmentEntity> visibleMain = assignmentRepository.findByHiddenFalseOrderByCreatedAtDesc().stream()
+                .filter(a -> !AssignmentService.isFutureCreated(a))
                 .filter(a -> !"repetition".equals(a.getType()))
                 .toList();
-        List<SubmissionEntity> realSubs = submissionRepository.findAllWithRefsOrderBySubmittedAtDesc().stream()
+        // week/month only need rows from the earliest of (week start, month start): use the submitted_at index
+        LocalDate fetchFrom = "month".equals(normRange) && anchor.withDayOfMonth(1).isBefore(weekStart)
+                ? anchor.withDayOfMonth(1) : weekStart;
+        List<SubmissionEntity> fetched = "all".equals(normRange)
+                ? submissionRepository.findAllWithRefsOrderBySubmittedAtDesc()
+                : submissionRepository.findBySubmittedAtFromWithRefs(fetchFrom.atStartOfDay(DateTimeUtils.ZONE_VN).toInstant());
+        List<SubmissionEntity> realSubs = fetched.stream()
                 .filter(s -> !s.isTeacherSynced() && s.getDurationMs() > 0)
                 .filter(s -> !s.getAssignment().isHidden() && !AssignmentService.isFutureCreated(s.getAssignment()))
                 .filter(s -> activeIds.contains(s.getStudent().getId()))
