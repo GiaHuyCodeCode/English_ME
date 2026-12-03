@@ -124,6 +124,10 @@ export interface BossDrawOptions {
   /** Free-running clock in ms for looping effects (crack glow, falling chips, aura flicker). */
   clockMs?: number;
   damage?: BossDamage;
+  /** Second phase (half the armor gone): a smouldering aura and burning eyes. */
+  enraged?: boolean;
+  /** The hidden boss: the same boss as a black shadow with red eyes. */
+  shadow?: boolean;
 }
 
 const OUTLINE = '#090b12';
@@ -374,28 +378,88 @@ function drawCrackDebris(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId,
 }
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
-const easeIn = (t: number) => t * t;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
-const FALL_ANGLE = 1.38; // ~79 degrees: flat on the back with the shoulders propped up
-const FALL_TOPPLE_MS = 260;
-const FALL_BOUNCE_MS = 360;
-const FALL_RISE_MS = 820;
-export const BOSS_FALL_MS = 1180;
+const FALL_ANGLE = 1.22; // on its back, shoulders propped on the floor
+/** How much a body lying on the floor is flattened toward it (seen from slightly above, like the arena). */
+const LYING_FLAT = 0.62;
 
-/** Knockdown arc: topple backwards, bounce on the floor, lie stunned, push back up. */
-function fallAngle(t: number, stayDown: boolean): { angle: number; bounce: number } {
-  if (t < FALL_TOPPLE_MS) return { angle: FALL_ANGLE * easeIn(t / FALL_TOPPLE_MS), bounce: 0 };
-  if (t < FALL_BOUNCE_MS) {
-    const k = (t - FALL_TOPPLE_MS) / (FALL_BOUNCE_MS - FALL_TOPPLE_MS);
-    return { angle: FALL_ANGLE - 0.12 * Math.sin(k * Math.PI), bounce: -3 * Math.sin(k * Math.PI) };
+/**
+ * Knockdown timeline (ms). The body is driven like a ragdoll with weight instead of a cut-out tipping over:
+ * recoil from the blow, thrown back through the air, slam + two shrinking bounces, skid to a stop, lie
+ * twitching, push up on an elbow and tremble, then stagger back to its feet.
+ */
+const FALL = { recoil: 90, land: 330, squash: 390, bounce1: 470, bounce2: 520, skid: 650, lie: 960, elbow: 1150, struggle: 1290, total: 1540 } as const;
+export const BOSS_FALL_MS = FALL.total;
+/** When a defeated boss bursts into pixels (after it has hit the floor and skidded to a stop). */
+const SHATTER_AT = FALL.skid + 260;
+
+interface FallFrame { angle: number; slide: number; lift: number; sx: number; sy: number; airborne: boolean; flat?: number }
+
+const REST: FallFrame = { angle: 0, slide: 0, lift: 0, sx: 1, sy: 1, airborne: false };
+
+function fallFrame(t: number, stayDown: boolean): FallFrame {
+  const A = FALL_ANGLE;
+  const SLIDE = 5;
+  if (t < FALL.recoil) {
+    // The blow lands: the body jolts back and buckles.
+    const k = easeOut(t / FALL.recoil);
+    return { angle: 0.24 * k, slide: 2 * k, lift: 0, sx: 1 + 0.06 * k, sy: 1 - 0.07 * k, airborne: false };
   }
-  if (stayDown || t < FALL_RISE_MS) return { angle: FALL_ANGLE, bounce: 0 };
-  const k = clamp01((t - FALL_RISE_MS) / (BOSS_FALL_MS - FALL_RISE_MS));
-  return { angle: FALL_ANGLE * (1 - easeOut(k)), bounce: -2 * Math.sin(k * Math.PI) };
+  if (t < FALL.land) {
+    // Thrown backwards: a gravity arc, spinning at a steady rate, stretched by the speed.
+    const k = (t - FALL.recoil) / (FALL.land - FALL.recoil);
+    return { angle: 0.24 + (A + 0.12 - 0.24) * k, slide: 2 + 2 * k, lift: 11 * 4 * k * (1 - k), sx: 0.96, sy: 1.04, airborne: true };
+  }
+  if (t < FALL.squash) {
+    // Slams into the floor: hard squash, the spin overshoots and snaps back.
+    const k = (t - FALL.land) / (FALL.squash - FALL.land);
+    return { angle: A + 0.12 * (1 - k), slide: 4 + 0.4 * k, lift: 0, sx: 1 + 0.14 * (1 - k), sy: 1 - 0.16 * (1 - k), airborne: false };
+  }
+  if (t < FALL.bounce1) {
+    const k = (t - FALL.squash) / (FALL.bounce1 - FALL.squash);
+    return { angle: A - 0.1 * Math.sin(Math.PI * k), slide: 4.4 + 0.3 * k, lift: 4 * Math.sin(Math.PI * k), sx: 1, sy: 1, airborne: true };
+  }
+  if (t < FALL.bounce2) {
+    const k = (t - FALL.bounce1) / (FALL.bounce2 - FALL.bounce1);
+    return { angle: A + 0.04 * Math.sin(Math.PI * k), slide: 4.7 + 0.1 * k, lift: 1.3 * Math.sin(Math.PI * k), sx: 1 + 0.04 * (1 - k), sy: 1 - 0.04 * (1 - k), airborne: false };
+  }
+  if (t < FALL.skid) {
+    // Skids along the floor, friction bleeding off the speed.
+    const k = (t - FALL.bounce2) / (FALL.skid - FALL.bounce2);
+    return { angle: A, slide: 4.8 + (SLIDE - 4.8) * easeOut(k), lift: 0, sx: 1, sy: 1, airborne: false };
+  }
+  if (stayDown || t < FALL.lie) {
+    // Out cold; a short twitch runs through the body.
+    const twitch = t > 760 && t < 840 ? 0.03 * Math.sin((t - 760) / 9) : 0;
+    const breath = 0.012 * Math.sin(t / 160);
+    return { angle: A + twitch, slide: SLIDE, lift: 0, sx: 1, sy: 1 + breath, airborne: false };
+  }
+  if (t < FALL.elbow) {
+    // Pushes itself up onto an elbow.
+    const k = easeOut((t - FALL.lie) / (FALL.elbow - FALL.lie));
+    return { angle: A - (A - 0.8) * k, slide: SLIDE, lift: 0, sx: 1, sy: 1, airborne: false };
+  }
+  if (t < FALL.struggle) {
+    // Trembling with the effort.
+    return { angle: 0.8 + 0.035 * Math.sin(t / 18), slide: SLIDE, lift: 0, sx: 1, sy: 1, airborne: false };
+  }
+  if (t < FALL.total) {
+    // Heaves itself upright, lurches forward past vertical, catches its balance and steps back into place.
+    const k = (t - FALL.struggle) / (FALL.total - FALL.struggle);
+    return {
+      angle: 0.8 * (1 - easeOut(k)) - 0.14 * Math.sin(Math.PI * k),
+      slide: SLIDE * (1 - easeOut(k)),
+      lift: 0,
+      sx: 1,
+      sy: 1 - 0.04 * Math.sin(Math.PI * Math.min(1, k * 2)),
+      airborne: false,
+    };
+  }
+  return REST;
 }
 
-interface PoseXform { angle: number; tx: number; ty: number; sx: number; sy: number; px: number; py: number }
+interface PoseXform { angle: number; tx: number; ty: number; sx: number; sy: number; px: number; py: number; flat?: number }
 
 /** Rotates `pt` around the pivot by the pose transform (to place stars over a fallen head, etc.). */
 function applyXform(x: number, y: number, m: PoseXform): [number, number] {
@@ -403,20 +467,31 @@ function applyXform(x: number, y: number, m: PoseXform): [number, number] {
   const ly = (y - m.py) * m.sy;
   const c = Math.cos(m.angle);
   const s = Math.sin(m.angle);
-  return [m.px + lx * c - ly * s + m.tx, m.py + lx * s + ly * c + m.ty];
+  const wy = m.py + lx * s + ly * c + m.ty;
+  return [m.px + lx * c - ly * s + m.tx, FLOOR + (wy - FLOOR) * (m.flat ?? 1)];
 }
 
-/** Keeps a toppled body lying on the floor and inside the canvas. */
-function restOnFloor(m: PoseXform, body: Box): PoseXform {
+/** Extent of the drawn sprite (x0, y0, x1, y1), wider than the torso box. */
+const ART = [8, 0, 60, 46] as const;
+
+/**
+ * Places a knocked-down body: pivot at the middle of the body, then keeps whatever part is lowest touching the
+ * floor (where the feet stood), lifts it by `lift` while airborne, and keeps it inside the canvas.
+ */
+function fallXform(base: PoseXform, body: Box, fr: FallFrame): PoseXform {
   const [bx, by, bw, bh] = body;
-  const corners = [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].map(([x, y]) => applyXform(x, y, { ...m, tx: 0, ty: 0 }));
+  const m: PoseXform = { ...base, angle: fr.angle, sx: fr.sx, sy: fr.sy, px: bx + bw / 2, py: by + bh / 2, tx: 0, ty: 0, flat: 1 };
+  const corners = [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].map(([x, y]) => applyXform(x, y, m));
   const maxY = Math.max(...corners.map((c) => c[1]));
-  const maxX = Math.max(...corners.map((c) => c[0]));
-  const minX = Math.min(...corners.map((c) => c[0]));
-  let tx = m.tx;
-  if (maxX + tx > W - 2) tx = W - 2 - maxX;
-  if (minX + tx < 1) tx = 1 - minX;
-  return { ...m, tx, ty: m.ty + Math.min(0, FLOOR + 1 - maxY) };
+  // Clamp with the whole drawing (weapons, wings, flames), not only the torso, so nothing is cut off.
+  const art = [[ART[0], ART[1]], [ART[2], ART[1]], [ART[0], ART[3]], [ART[2], ART[3]]].map(([x, y]) => applyXform(x, y, m));
+  const maxX = Math.max(...art.map((c) => c[0]));
+  const minX = Math.min(...art.map((c) => c[0]));
+  let tx = fr.slide;
+  if (maxX + tx > W) tx = W - maxX;
+  if (minX + tx < 0) tx = -minX;
+  const down = clamp01(fr.angle / FALL_ANGLE);
+  return { ...m, tx, ty: by + bh - maxY - fr.lift, flat: fr.flat ?? 1 - (1 - LYING_FLAT) * down * down };
 }
 
 /** The boss body art (unchanged pixel art), painted into the sprite buffer for the given limb pose. */
@@ -980,41 +1055,72 @@ function drawLaughFx(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId, act
   ctx.globalAlpha = 1;
 }
 
-/** Knockdown extras: dust at the impact, debris, stars circling the dazed head. */
+/** Knockdown extras: speed lines in the air, impact dust, cracked floor, flying debris, skid trail, dizzy stars. */
 function drawFallFx(ctx: CanvasRenderingContext2D, act: BossActing, t: number, clock: number, m: PoseXform, stayDown: boolean) {
-  const [bx, , bw] = act.body;
-  if (t >= FALL_TOPPLE_MS - 40 && t < FALL_TOPPLE_MS + 420) {
-    const u = (t - FALL_TOPPLE_MS + 40) / 460;
-    ctx.globalAlpha = (1 - u) * 0.8;
+  const [bx, by, bw, bh] = act.body;
+  const [cx] = applyXform(bx + bw / 2, by + bh / 2, m);
+  // Air: speed lines streaming off the flying body.
+  if (t >= FALL.recoil && t < FALL.land) {
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = '#e2e8f0';
+    for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(cx - 18 - i * 3), Math.round(by + 6 + i * 8 + m.ty), 6 + (i % 2) * 4, 1);
+  }
+  // Impact: dust blast both ways, the floor cracks, debris thrown up.
+  if (t >= FALL.land && t < FALL.land + 520) {
+    const u = (t - FALL.land) / 520;
+    const gx = Math.round(cx);
+    ctx.globalAlpha = (1 - u) * 0.85;
     ctx.fillStyle = '#cbd5e1';
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const dir = i % 2 ? 1 : -1;
-      const x = bx + bw / 2 + dir * (4 + u * (10 + i * 3));
-      ctx.fillRect(Math.round(x), Math.round(FLOOR - 1 - u * (2 + (i % 3))), 2 + Math.round(u * 2), 2);
+      const reach = easeOut(u) * (8 + (i >> 1) * 5);
+      const sz = 2 + Math.round((1 - u) * 2 + (i % 3));
+      ctx.fillRect(Math.round(gx + dir * (5 + reach)), Math.round(FLOOR - 1 - u * (2 + (i % 4)) - sz / 2), sz, sz);
     }
-    // Debris thrown up by the impact.
-    for (let i = 0; i < 5; i++) {
+    ctx.globalAlpha = Math.min(1, (1 - u) * 2);
+    ctx.fillStyle = '#030306';
+    for (const [dx, dy] of [[-12, 2], [-6, 2], [7, 2], [13, 2]] as const) {
+      plotLine(gx, FLOOR + 1, gx + dx, FLOOR + dy, (x, y) => ctx.fillRect(x, y, 1, 1));
+    }
+    for (let i = 0; i < 7; i++) {
       const dir = i % 2 ? 1 : -1;
-      const x = bx + bw * 0.6 + dir * u * (6 + i * 4);
-      const y = FLOOR - 2 - Math.sin(u * Math.PI) * (8 + i * 2);
-      ctx.globalAlpha = 1 - u * 0.6;
+      const x = gx + dir * u * (5 + i * 3);
+      const y = FLOOR - 2 - Math.sin(Math.min(1, u * 1.4) * Math.PI) * (6 + i * 2);
+      ctx.globalAlpha = 1 - u * 0.5;
       ctx.fillStyle = act.debris[i % act.debris.length];
-      ctx.fillRect(Math.round(x), Math.round(y), 1 + (i % 2), 1);
+      ctx.fillRect(Math.round(x), Math.round(y), 1 + (i % 2), 1 + ((i >> 1) % 2));
     }
   }
-  const down = t >= FALL_TOPPLE_MS && (stayDown || t < FALL_RISE_MS + 80);
-  if (down) {
+  // Skid: dust kicked up at the leading edge.
+  if (t >= FALL.bounce2 && t < FALL.skid + 120) {
+    const u = (t - FALL.bounce2) / (FALL.skid + 120 - FALL.bounce2);
+    ctx.globalAlpha = (1 - u) * 0.6;
+    ctx.fillStyle = '#94a3b8';
+    for (let i = 0; i < 3; i++) ctx.fillRect(Math.round(cx - 14 - i * 4 - u * 4), FLOOR - 1 - i, 2 + i, 2);
+  }
+  // Stars and a dizzy spiral while it is down and still groggy getting up.
+  const groggy = t >= FALL.squash && (stayDown || t < FALL.struggle + 60);
+  if (groggy) {
     const [hx, hy, hw, hh] = act.head;
     const [sx, sy] = applyXform(hx + hw / 2, hy + hh / 2, m);
     for (let i = 0; i < 3; i++) {
       const a = clock / 150 + (i * Math.PI * 2) / 3;
       const x = Math.round(sx + Math.cos(a) * 7);
-      const y = Math.round(sy - 6 + Math.sin(a) * 2.5);
+      const y = Math.round(sy - 7 + Math.sin(a) * 2.5);
       ctx.globalAlpha = 1;
       ctx.fillStyle = i === 1 ? '#ffffff' : '#fde047';
       ctx.fillRect(x, y - 1, 1, 3);
       ctx.fillRect(x - 1, y, 3, 1);
     }
+  }
+  // Sweat flicks off while it struggles up.
+  if (!stayDown && t >= FALL.elbow && t < FALL.total) {
+    const [hx, hy, hw] = act.head;
+    const [sx, sy] = applyXform(hx + hw, hy + 3, m);
+    const u = ((t - FALL.elbow) / 220) % 1;
+    ctx.globalAlpha = 1 - u;
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(Math.round(sx + 2 + u * 4), Math.round(sy - 2 + u * u * 6), 1, 2);
   }
   ctx.globalAlpha = 1;
 }
@@ -1041,7 +1147,118 @@ function drawDefeatRubble(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId
   ctx.globalAlpha = 1;
 }
 
-const SHATTER_AT = 760;
+/** Aura colors of the hidden shadow boss. */
+const SHADOW_AURA = ['#0b0614', '#7f1d1d', '#ef4444'] as const;
+
+/** Hidden boss: the body sinks into a black shadow, only the outline glints and the eyes burn red. */
+function paintShadowForm(b: CanvasRenderingContext2D, act: BossActing, dx: number, dy: number, clock: number) {
+  b.save();
+  b.globalCompositeOperation = 'source-atop';
+  b.globalAlpha = 0.82;
+  b.fillStyle = '#0b0614';
+  b.fillRect(0, 0, W, H);
+  b.restore();
+  const glow = 0.7 + 0.3 * Math.sin(clock / 120);
+  b.globalAlpha = glow;
+  for (const [x, y, w] of act.eyes) {
+    b.fillStyle = '#ef4444';
+    b.fillRect(x + dx - 1, y + dy, w + 2, 1);
+    b.fillStyle = '#fecaca';
+    b.fillRect(x + dx, y + dy, w, 1);
+  }
+  b.globalAlpha = 1;
+}
+
+/** Second phase: the eyes burn with the boss's own glow and flicker. */
+function paintEnragedEyes(b: CanvasRenderingContext2D, act: BossActing, dx: number, dy: number, clock: number) {
+  if (Math.floor(clock / 140) % 5 === 0) return;
+  for (const [x, y, w] of act.eyes) {
+    b.fillStyle = '#ef4444';
+    b.fillRect(x + dx - 1, y + dy, w + 2, 1);
+    b.fillStyle = '#fff7ed';
+    b.fillRect(x + dx, y + dy, w, 1);
+  }
+}
+
+/**
+ * The arena takes damage as the fight goes on (heavy blows, ultimates): drawn over the near backdrop layer
+ * (480x78). Level 1 cracks the floor, 2 adds scorch marks and rubble, 3 brings a pillar down across the
+ * background, 4 leaves craters with smoke rising. Fixed per boss so the damage never jumps around.
+ */
+export function drawArenaWear(canvas: HTMLCanvasElement | null, boss: number | BossArchetypeId, level: number, clockMs = 0) {
+  const ctx = canvas?.getContext('2d');
+  if (!canvas || !ctx) return;
+  if (canvas.width !== 480) canvas.width = 480;
+  if (canvas.height !== 78) canvas.height = 78;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, 480, 78);
+  if (level <= 0) return;
+  const bossId = resolveBossId(boss);
+  const pal = BACKDROP_PALETTES[bossId];
+  const rng = mulberry(hashId(bossId) ^ 0x51ed27);
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+  // 1. Floor cracks spreading from the impact zones.
+  const cracks = 3 + level * 3;
+  for (let i = 0; i < cracks; i++) {
+    let x = 40 + rng() * 400;
+    let y = 67 + rng() * 6;
+    let a = rng() < 0.5 ? 0 : Math.PI;
+    for (let seg = 0; seg < 5 + Math.floor(rng() * 4); seg++) {
+      a += (rng() - 0.5) * 1.2;
+      const nx = x + Math.cos(a) * (4 + rng() * 6);
+      const ny = Math.min(77, Math.max(66, y + Math.sin(a) * 2));
+      plotLine(x, y, nx, ny, (cx, cy) => {
+        px('#05060a', cx, cy);
+        px(pal[4], cx, cy - 1);
+      });
+      x = nx;
+      y = ny;
+    }
+  }
+  if (level >= 2) {
+    // 2. Scorch marks and chunks of broken floor.
+    for (let i = 0; i < 4 + level * 2; i++) {
+      const x = 30 + rng() * 420;
+      const w = 10 + rng() * 18;
+      ctx.globalAlpha = 0.55;
+      px('#0b0b10', x, 67 + rng() * 4, w, 3);
+      ctx.globalAlpha = 1;
+      px(pal[3], x + rng() * w, 64 + rng() * 2, 3, 2);
+      px(pal[2], x + rng() * w, 65, 2, 1);
+    }
+  }
+  if (level >= 3) {
+    // 3. A pillar snapped and fallen across the background.
+    const fx = 120 + rng() * 220;
+    for (let i = 0; i < 46; i++) {
+      const y = 54 - i * 0.28;
+      px(pal[2], fx + i, y, 2, 7);
+      px(pal[3], fx + i, y, 2, 2);
+    }
+    px(pal[1], fx - 6, 58, 8, 8);
+    px(pal[3], fx - 4, 58, 3, 2);
+    for (let i = 0; i < 6; i++) px(pal[3], fx + 48 + rng() * 14, 62 + rng() * 4, 3, 2);
+  }
+  if (level >= 4) {
+    // 4. Craters with smoke curling up.
+    for (const cx of [90 + rng() * 60, 300 + rng() * 80]) {
+      ctx.globalAlpha = 0.85;
+      px('#05060a', cx - 14, 69, 28, 3);
+      px(pal[4], cx - 12, 68, 24, 1);
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 5; i++) {
+        const u = ((clockMs / 1600 + i * 0.2) % 1);
+        ctx.globalAlpha = (1 - u) * 0.45;
+        px('#94a3b8', cx - 3 + Math.sin(u * 6 + i) * 4, 66 - u * 40, 4 + u * 4, 3);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
 const SHATTER_MS = 520;
 
 export function drawBattleBoss(
@@ -1093,8 +1310,7 @@ export function drawBattleBoss(
   // Pose transform applied to the whole sprite (pivot at the feet).
   let xf: PoseXform = { angle: 0, tx: 0, ty: 0, sx: 1, sy: 1, px: bx + bw / 2, py: FLOOR };
   if (falling) {
-    const { angle, bounce } = fallAngle(t, stayDown);
-    xf = restOnFloor({ ...xf, angle, px: bx + bw * 0.7, ty: bounce }, act.body);
+    xf = fallXform(xf, act.body, fallFrame(t, stayDown));
   } else if (pose === 'flex') {
     xf.sx = 1 + 0.07 * flexK;
     xf.sy = 1 - 0.05 * flexK;
@@ -1130,6 +1346,7 @@ export function drawBattleBoss(
   }
 
   if (flexK > 0) drawFlexAura(ctx, act, flexK, clock);
+  else if ((opts.enraged || opts.shadow) && !falling) drawFlexAura(ctx, opts.shadow ? { ...act, aura: SHADOW_AURA } : act, 0.35 + 0.1 * Math.sin(clock / 260), clock);
 
   const shatter = pose === 'defeated' ? clamp01((t - SHATTER_AT) / SHATTER_MS) : 0;
   if (shatter >= 1) {
@@ -1149,12 +1366,14 @@ export function drawBattleBoss(
   paintBody(b, bossId, spritePose, pulse, dx, dy);
   const mood: FaceMood = pose === 'laugh' ? 'laugh'
     : pose === 'flex' ? 'flex'
-      : falling && t >= FALL_TOPPLE_MS * 0.5 ? 'dazed'
+      : falling && t >= FALL.land && (stayDown || t < FALL.struggle) ? 'dazed'
         : pose === 'hit' || falling ? 'hurt'
           : null;
   paintFace(b, bossId, mood, t, dx, dy);
   drawCracks(b, bossId, damage, clock, dx, dy);
-  if (pose === 'hit' && Math.floor(t / 60) % 2 === 0) {
+  if (opts.shadow) paintShadowForm(b, act, dx, dy, clock);
+  else if (opts.enraged) paintEnragedEyes(b, act, dx, dy, clock);
+  if ((pose === 'hit' && Math.floor(t / 60) % 2 === 0) || (pose === 'fall' && t < FALL.recoil)) {
     // White hit flash on the silhouette itself.
     b.globalCompositeOperation = 'source-atop';
     b.globalAlpha = 0.75;
@@ -1164,8 +1383,29 @@ export function drawBattleBoss(
     b.globalCompositeOperation = 'source-over';
   }
 
+  // Afterimages trailing the body while it is thrown through the air.
+  if (falling && t >= FALL.recoil && t < FALL.land) {
+    for (const [lag, alpha] of [[70, 0.14], [35, 0.28]] as const) {
+      const g = fallXform(xf, act.body, fallFrame(Math.max(0, t - lag), stayDown));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(0, FLOOR);
+      ctx.scale(1, g.flat ?? 1);
+      ctx.translate(0, -FLOOR);
+      ctx.translate(g.px + g.tx, g.py + g.ty);
+      ctx.rotate(g.angle);
+      ctx.scale(g.sx, g.sy);
+      ctx.translate(-g.px, -g.py);
+      ctx.drawImage(buf, 0, 0);
+      ctx.restore();
+    }
+  }
+
   // Composite the buffer with the pose transform.
   ctx.save();
+  ctx.translate(0, FLOOR);
+  ctx.scale(1, xf.flat ?? 1);
+  ctx.translate(0, -FLOOR);
   ctx.translate(xf.px + xf.tx, xf.py + xf.ty);
   ctx.rotate(xf.angle);
   ctx.scale(xf.sx, xf.sy);

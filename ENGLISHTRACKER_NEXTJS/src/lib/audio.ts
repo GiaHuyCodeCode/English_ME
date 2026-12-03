@@ -486,6 +486,112 @@ class AudioManager {
     }
   }
 
+  /** Which boss a move or ultimate belongs to, for its sound family. */
+  private static readonly BOSS_SOUND_FAMILY: Record<string, string> = {
+    soulReap: 'lich', azurePhantomBolt: 'lich', necroticNova: 'lich', deathKnell: 'lich',
+    magmaClaw: 'magma', infernoManeRoar: 'magma', volcanicEruption: 'magma', meteorVolcano: 'magma',
+    shieldRam: 'titan', runeGauntletSmash: 'titan', crimsonOverdrive: 'titan', titanFall: 'titan',
+    shadowLegion: 'shadow', shadowExchange: 'shadow', rulerAuthority: 'shadow', ariseLegion: 'shadow',
+    curseCleave: 'curse', dismantleGrid: 'curse', flameArrow: 'curse', malevolentShrine: 'curse',
+    moonCrescent: 'moon', moonDragonTail: 'moon', crescentFlurry: 'moon', moonbowCascade: 'moon',
+    antRush: 'ant', clawFrenzy: 'ant', royalRoar: 'ant', swarmApocalypse: 'ant',
+    dragonThunder: 'storm', thunderBagua: 'storm', dragonTwister: 'storm', boroBreath: 'storm',
+  };
+
+  /**
+   * Each boss sounds like itself: a tolling bell, roaring lava, clanging armor, a shadow whoosh, razor
+   * slices, a ringing blade, chittering insects, rolling thunder. `big` is the longer ultimate version.
+   */
+  public playBossMove(id: string, big = false) {
+    const family = AudioManager.BOSS_SOUND_FAMILY[id];
+    if (!family) {
+      this.playBossSkill(id);
+      return;
+    }
+    const v = big ? 1.4 : 1;
+    this.playBattleEffect((ctx, duck) => {
+      switch (family) {
+        case 'lich':
+          this.battleTone(ctx, 880, 860, 0, big ? 1.6 : 0.7, 'triangle', 0.05 * v, duck);
+          this.battleTone(ctx, 1320, 1300, 0, big ? 1.2 : 0.5, 'sine', 0.03 * v, duck);
+          this.battleTone(ctx, 220, 110, 0.05, big ? 1.4 : 0.6, 'sine', 0.06 * v, duck);
+          if (big) for (let i = 1; i < 4; i++) this.battleTone(ctx, 880, 860, i * 0.32, 0.6, 'triangle', 0.035, duck);
+          break;
+        case 'magma':
+          this.battleNoise(ctx, 300, 80, big ? 1.4 : 0.6, 0.14 * v, 0, duck);
+          this.battleTone(ctx, 110, 45, 0, big ? 1.2 : 0.5, 'sawtooth', 0.04 * v, duck);
+          this.battleNoise(ctx, 2200, 600, 0.25, 0.06, 0.1, duck);
+          break;
+        case 'titan':
+          this.battleTone(ctx, 196, 180, 0, 0.35, 'square', 0.05 * v, duck);
+          this.battleNoise(ctx, 3200, 1400, 0.12, 0.09 * v, 0, duck);
+          this.battleTone(ctx, 70, 40, 0.02, big ? 0.9 : 0.4, 'sine', 0.09 * v, duck);
+          if (big) this.battleNoise(ctx, 5000, 200, 0.5, 0.12, 0, duck);
+          break;
+        case 'shadow':
+          this.battleNoise(ctx, 700, 160, big ? 1.1 : 0.45, 0.12 * v, 0, duck);
+          this.battleTone(ctx, 110, 55, 0, big ? 1.2 : 0.5, 'sine', 0.06 * v, duck);
+          if (big) this.battleTone(ctx, 55, 52, 0.2, 1.2, 'triangle', 0.05, duck);
+          break;
+        case 'curse':
+          for (let i = 0; i < (big ? 8 : 3); i++) this.battleNoise(ctx, 6000, 2500, 0.06, 0.08, i * (big ? 0.09 : 0.11), duck);
+          this.battleTone(ctx, 98, 92, 0, big ? 1.4 : 0.5, 'sawtooth', 0.025 * v, duck);
+          break;
+        case 'moon':
+          this.battleTone(ctx, 1568, 1480, 0, big ? 1.2 : 0.5, 'triangle', 0.04 * v, duck);
+          this.battleTone(ctx, 2093, 2000, 0.02, big ? 0.9 : 0.35, 'sine', 0.025 * v, duck);
+          this.battleNoise(ctx, 4000, 1200, 0.18, 0.07, 0, duck);
+          break;
+        case 'ant':
+          for (let i = 0; i < (big ? 14 : 6); i++) this.battleTone(ctx, 1200 + (i % 3) * 300, 900, i * 0.045, 0.03, 'square', 0.025, duck);
+          this.battleNoise(ctx, 500, 150, big ? 0.9 : 0.35, 0.08 * v, 0, duck);
+          break;
+        case 'storm':
+          this.battleNoise(ctx, 4500, 1500, 0.08, 0.12 * v, 0, duck);
+          this.battleNoise(ctx, 220, 50, big ? 1.6 : 0.8, 0.16 * v, 0.05, duck);
+          this.battleTone(ctx, 60, 35, 0.05, big ? 1.2 : 0.6, 'sine', 0.07 * v, duck);
+          break;
+      }
+    });
+  }
+
+  /** Perfect dodge: a quick whoosh and a bright chime. */
+  public playDodge() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleNoise(ctx, 2600, 700, 0.16, 0.08, 0, duck);
+      this.battleTone(ctx, 1046, 1568, 0.05, 0.18, 'triangle', 0.045, duck);
+    });
+  }
+
+  /** Overdrive unleashed: a rising charge and a power chord. */
+  public playOverdrive() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleTone(ctx, 220, 880, 0, 0.35, 'sawtooth', 0.04, duck);
+      for (const f of [523.25, 659.25, 783.99]) this.battleTone(ctx, f, f, 0.32, 0.4, 'square', 0.025, duck);
+    });
+  }
+
+  /**
+   * Calls an ultimate's name out loud, only with a Vietnamese voice (an English voice would mangle it) and
+   * never over the word being read out.
+   */
+  public speakCallout(text: string) {
+    if (typeof window === 'undefined' || this.isMuted() || !window.speechSynthesis) return;
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) return;
+    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith('vi'));
+    if (!voice) return;
+    try {
+      const utterance = new SpeechSynthesisUtterance(text.toLowerCase());
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.rate = 1.15;
+      utterance.pitch = 0.7;
+      utterance.volume = 0.9;
+      synth.speak(utterance);
+    } catch { }
+  }
+
   public playBossSkill(skillId: string) {
     switch (skillId) {
       case 'soulReap':
