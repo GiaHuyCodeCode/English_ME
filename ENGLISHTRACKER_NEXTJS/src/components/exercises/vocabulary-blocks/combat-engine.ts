@@ -532,6 +532,10 @@ export interface HeroTransformState {
 /** Correct-answer streaks that switch the hero to the next warrior: 5 -> Form 1, 10 -> 2, 15 -> 3, 20 -> 4. */
 export const HERO_FORM_MILESTONES = [5, 10, 15, 20] as const;
 
+export function isWarriorMilestone(streak: number): boolean {
+  return Number.isInteger(streak) && streak > 0 && streak % 5 === 0;
+}
+
 export const INITIAL_HERO_TRANSFORM_STATE: HeroTransformState = {
   form: 0,
   streak: 0,
@@ -559,7 +563,7 @@ export function advanceHeroTransform(
 
   const streak = state.streak + 1;
   const form = Math.max(state.form, formForStreak(streak)) as HeroForm;
-  return { form, streak, hitsInForm: form === state.form ? state.hitsInForm + 1 : 0 };
+  return { form, streak, hitsInForm: isWarriorMilestone(streak) ? 0 : state.hitsInForm + 1 };
 }
 
 export type HeroSkillId =

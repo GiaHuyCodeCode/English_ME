@@ -10,6 +10,7 @@ import {
   WARRIOR_ROSTER,
   computeHeroForm,
   advanceHeroTransform,
+  isWarriorMilestone,
   rollMatchWarriors,
   getUnlockedHeroSkills,
   HERO_SKILL_MOTION,
@@ -48,16 +49,20 @@ test('exports expected combat timing constants', () => {
   assert.ok(meleeDurationMs({ isUlti: false, keyboardOpen: false, beats: 7 }) > MELEE_DURATION_NORMAL_MS);
 });
 
-test('advanceHeroTransform switches warrior at streak 5/10/15/20 and drops exactly 1 form on wrong answer', () => {
+test('advanceHeroTransform marks every fifth answer and drops exactly 1 form on wrong answer', () => {
   let s = INITIAL_HERO_TRANSFORM_STATE;
   const forms = [];
-  for (let i = 0; i < 21; i++) {
+  for (let i = 0; i < 36; i++) {
     s = advanceHeroTransform(s, true, 30);
     forms.push(s.form);
+    if (isWarriorMilestone(s.streak)) assert.equal(s.hitsInForm, 0);
   }
   assert.deepEqual(forms.map((f, i) => [i + 1, f]).filter(([, f], i) => i === 0 || f !== forms[i - 1]),
     [[1, 0], [5, 1], [10, 2], [15, 3], [20, 4]]);
-  assert.equal(s.streak, 21);
+  assert.equal(s.streak, 36);
+  assert.equal(s.form, 4);
+  assert.deepEqual([5, 10, 15, 20, 25, 30, 35].map(isWarriorMilestone), Array(7).fill(true));
+  assert.equal(isWarriorMilestone(21), false);
 
   // Wrong at Form 4 -> Form 3; next warrior is again 5 correct answers away
   s = advanceHeroTransform(s, false, 30);
@@ -291,6 +296,14 @@ test('rerollWarriorForForm: new warrior each milestone, legendary only at form 4
   let k = 0;
   const a = rerollWarriorForForm(rollMatchWarriors(() => 0.5), 1, () => seq[k++ % 2]);
   assert.equal(a.length, 5);
+  let legendaryLineup = rollMatchWarriors(() => 0.5);
+  for (const streak of [20, 25, 30, 35]) {
+    assert.equal(isWarriorMilestone(streak), true);
+    const previous = legendaryLineup[4];
+    legendaryLineup = rerollWarriorForForm(legendaryLineup, 4, () => 0.5);
+    assert.notEqual(legendaryLineup[4], previous);
+    assert.ok(legend.includes(legendaryLineup[4]));
+  }
 });
 
 test('isBossClearedAtStep checks stage end across 3 bosses and 1-boss Round 2+', () => {

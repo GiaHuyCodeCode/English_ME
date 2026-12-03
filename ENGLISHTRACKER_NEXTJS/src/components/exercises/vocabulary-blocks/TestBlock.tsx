@@ -8,6 +8,7 @@ import VocabularyScene, { type VocabularySceneGhostOpponent } from './Vocabulary
 import { bossStageSizes, currentBossIndex, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
   advanceHeroTransform,
+  isWarriorMilestone,
   buildHeroSkillSpec,
   buildPromotionUltiSpec,
   heroExchangeDurationMs,
@@ -198,7 +199,8 @@ export function TestBlock({
       if (option === card.word) {
         const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, distinctCards.length));
         // The next warrior is only decided the moment the streak milestone is hit.
-        const formWarriors = nextTransform.form > transformState.form
+        const switchingWarrior = isWarriorMilestone(nextTransform.streak);
+        const formWarriors = switchingWarrior
           ? rerollWarriorForForm(matchWarriors, nextTransform.form)
           : matchWarriors;
         if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
@@ -209,7 +211,7 @@ export function TestBlock({
 
         const newForm = nextTransform.form;
         // Reaching a streak milestone: the outgoing warrior fires its ultimate before the new one takes over.
-        const promotionSpec = newForm > transformState.form
+        const promotionSpec = switchingWarrior
           ? buildPromotionUltiSpec({
             fromForm: transformState.form,
             fromWarriorId: matchWarriors[transformState.form],

@@ -25,6 +25,7 @@ import { spellingDiff } from './spelling-diff';
 import { bossStageSizes, currentBossIndex, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
   advanceHeroTransform,
+  isWarriorMilestone,
   buildHeroSkillSpec,
   buildPromotionUltiSpec,
   heroExchangeDurationMs,
@@ -720,7 +721,8 @@ export function DictationBlock({
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
       const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
       // The next warrior is only decided the moment the streak milestone is hit.
-      const formWarriors = nextTransform.form > transformState.form
+      const switchingWarrior = isWarriorMilestone(nextTransform.streak);
+      const formWarriors = switchingWarrior
         ? rerollWarriorForForm(matchWarriors, nextTransform.form)
         : matchWarriors;
       if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
@@ -749,7 +751,7 @@ export function DictationBlock({
       const isFinalBoss = bossIdx === sizes.length - 1;
       const newForm = nextTransform.form;
       // Reaching a streak milestone: the outgoing warrior fires its ultimate before the new one takes over.
-      const promoted = newForm > transformState.form;
+      const promoted = switchingWarrior;
       const promotionSpec = promoted
         ? buildPromotionUltiSpec({
           fromForm: transformState.form,

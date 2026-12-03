@@ -145,7 +145,6 @@ export default function VocabularyScene({
   const vfxRef = useRef<BattleVfxHandle>(null);
   const [driving, setDriving] = useState(false);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
-  const prevFormRef = useRef<HeroForm>(heroFormProp ?? 0);
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
   const finishedExchangeRef = useRef('');
   const transformTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -217,8 +216,9 @@ export default function VocabularyScene({
   // The warrior actually on stage. On a streak milestone the props already name the next warrior, but the
   // outgoing one stays on stage to fire its farewell ultimate; it is swapped only once that exchange ends.
   const [shown, setShown] = useState<{ form: HeroForm; warriorId?: WarriorArchetypeId }>({ form: heroForm, warriorId });
+  const prevShownRef = useRef(shown);
   const promoting = Boolean(heroSkillSpec?.promotion)
-    && heroForm > shown.form
+    && heroForm >= shown.form && warriorId !== shown.warriorId
     && ['first-correct', 'corrected'].includes(effectivePhase);
   const actorForm: HeroForm = promoting ? shown.form : heroForm;
   const actorWarriorId = promoting ? shown.warriorId : warriorId;
@@ -356,9 +356,9 @@ export default function VocabularyScene({
 
   // Streak milestone reached: the new warrior is only revealed now (a "???" flash first), never earlier.
   useEffect(() => {
-    const prev = prevFormRef.current;
-    prevFormRef.current = shown.form;
-    if (shown.form <= prev || !shown.warriorId) return;
+    const prev = prevShownRef.current;
+    prevShownRef.current = shown;
+    if (shown.form < prev.form || shown.warriorId === prev.warriorId || !shown.warriorId) return;
     const def = getWarriorDef(shown.warriorId);
     audioManager.playTransform();
     setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: def.primaryColor, form: shown.form });

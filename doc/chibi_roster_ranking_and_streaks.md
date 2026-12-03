@@ -38,9 +38,9 @@ Các nhân vật hạng A **ngang hàng về cơ hội xuất hiện**; nhóm tr
 | 5–9 | 1 | 42 chiến binh thường | Rút nhân vật thường mới ở câu đúng thứ 5 |
 | 10–14 | 2 | 42 chiến binh thường | Rút nhân vật thường mới ở câu đúng thứ 10 |
 | 15–19 | 3 | 42 chiến binh thường | Rút nhân vật thường mới ở câu đúng thứ 15 |
-| 20+ | 4 | 10 chiến binh huyền thoại | Rút nhân vật huyền thoại ở câu đúng thứ 20 |
+| 20+ | 4 | 10 chiến binh huyền thoại | Rút huyền thoại mới ở câu đúng thứ 20 và mỗi 5 câu đúng tiếp theo |
 
-Ở câu đạt mốc, nhân vật cũ tung ulti trước khi nhân vật mới vào sân. Sau một câu sai, người chơi lùi đúng một dạng; dạng vừa quay về được rút lại nhân vật khác. Các lần rút lại tránh toàn bộ đội hình hiện tại và nhân vật vừa rời sân.
+Ở mỗi mốc chia hết cho 5, nhân vật cũ tung ulti trước khi nhân vật mới vào sân. Sau một câu sai, người chơi lùi đúng một dạng; dạng vừa quay về được rút lại nhân vật khác. Các lần rút lại tránh toàn bộ đội hình hiện tại và nhân vật vừa rời sân.
 
 ## Phân bố đã đều chưa?
 
