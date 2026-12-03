@@ -4,7 +4,14 @@ class AudioManager {
   private sharedCtx: AudioContext | null = null;
   private music: { ctx: AudioContext; timer: ReturnType<typeof setInterval>; next: number; beat: number; bpm: number } | null = null;
 
+  private musicMood = { lowHp: false, hype: false };
+
   public static readonly BATTLE_BPM = [104, 120, 136];
+
+  /** Battle music follows the fight: faster on the boss's last armor plate, an extra melody on a hot streak. */
+  public setMusicMood(mood: { lowHp: boolean; hype: boolean }) {
+    this.musicMood = { lowHp: Boolean(mood.lowHp), hype: Boolean(mood.hype) };
+  }
 
   private isMuted(): boolean {
     if (typeof window === 'undefined') return false;
@@ -75,7 +82,7 @@ class AudioManager {
     const m = this.music;
     if (!m) return;
     try {
-      const spb = 60 / m.bpm;
+      const spb = 60 / (m.bpm * (this.musicMood.lowHp ? 1.15 : 1));
       if (m.next < m.ctx.currentTime) m.next = m.ctx.currentTime; // resync after a stalled tab
       while (m.next < m.ctx.currentTime + 0.2) {
         // Never compete with speechSynthesis or mute toggle: skip pulse while speaking or muted.
@@ -84,6 +91,13 @@ class AudioManager {
           const t = m.next;
           this.musicTone(m.ctx, bass, t, spb * 0.45, 'triangle', 0.018);
           this.musicTone(m.ctx, bass * 4, t + spb / 2, spb * 0.12, 'square', 0.004);
+          if (this.musicMood.hype) {
+            const melody = [523.25, 659.25, 783.99, 659.25];
+            this.musicTone(m.ctx, melody[m.beat % melody.length], t + spb / 4, spb * 0.2, 'square', 0.005);
+          }
+          if (this.musicMood.lowHp && m.beat % 2 === 1) {
+            this.musicTone(m.ctx, 880, t, spb * 0.08, 'square', 0.004);
+          }
         }
         m.next += spb;
         m.beat++;
@@ -385,6 +399,21 @@ class AudioManager {
       this.battleTone(ctx, 1320, 660, 0, 0.11, 'square', 0.04, duck);
       this.battleTone(ctx, 1760, 2349.32, 0.08, 0.12, 'triangle', 0.05, duck);
       this.battleNoise(ctx, 3600, 2200, 0.12, 0.06, 0.05, duck);
+    });
+  }
+
+  /** A villain's "HA-ha-ha-ha-ha", played just after the boss's blow lands on a wrong answer. */
+  public playBossLaugh(delay = 0.45) {
+    this.playBattleEffect((ctx, duck) => {
+      const syllables = 5;
+      for (let i = 0; i < syllables; i++) {
+        const at = delay + i * 0.14;
+        const pitch = 260 * Math.pow(0.9, i);
+        // Breathy "h" then a short voiced "a" that drops in pitch, like a mocking chuckle.
+        this.battleNoise(ctx, 1500, 900, 0.05, 0.05, at, duck);
+        this.battleTone(ctx, pitch * 1.25, pitch, at + 0.02, 0.1, 'sawtooth', i === 0 ? 0.05 : 0.04, duck);
+        this.battleTone(ctx, pitch * 2.5, pitch * 2, at + 0.02, 0.09, 'triangle', 0.02, duck);
+      }
     });
   }
 

@@ -35,6 +35,7 @@ import {
   type WarriorArchetypeId,
 } from './combat-engine';
 import { formatOpponentName } from './opponent-display';
+import { BONUS_LABEL, bonusMultiplier, RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 
 export type VocabularyScenePhase = 'idle' | 'listening' | 'typing' | 'first-correct' | 'wrong' | 'corrected' | 'review';
@@ -110,6 +111,16 @@ export default function VocabularyScene({
   ghostOpponent,
   track,
   children,
+  bossLine,
+  hearts,
+  maxHearts = 5,
+  knockedDown = false,
+  rage = 0,
+  parryCharge,
+  bonusTags,
+  heavyHit = false,
+  rageUltimate = false,
+  auraColor,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -133,7 +144,24 @@ export default function VocabularyScene({
   ghostOpponent?: VocabularySceneGhostOpponent;
   track?: ReactNode;
   children?: ReactNode;
+  /** What the boss says during this exchange (taunt, frustration, last words). Boss mode only. */
+  bossLine?: BossLine | null;
+  /** Hero hearts (omit to hide the hearts HUD). */
+  hearts?: number;
+  maxHearts?: number;
+  knockedDown?: boolean;
+  /** Boss rage meter, 0..RAGE_MAX-1; the next miss at RAGE_MAX-1 fires the boss's ultimate. */
+  rage?: number;
+  /** The boss is charging a big hit that a fast correct answer parries. */
+  parryCharge?: { key: string; windowMs: number; line?: BossLine } | null;
+  bonusTags?: readonly BonusTag[];
+  /** Freeze the frame for an instant when the finishing blow lands (long words, crits, parries). */
+  heavyHit?: boolean;
+  rageUltimate?: boolean;
+  /** Cosmetic aura (loot) glowing behind the hero. */
+  auraColor?: string;
 }) {
+  const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
   const heroContainerRef = useRef<HTMLDivElement>(null);
   const bossContainerRef = useRef<HTMLDivElement>(null);
@@ -250,7 +278,7 @@ export default function VocabularyScene({
     // A farewell ultimate keeps its numbers stable even after the warrior swap re-renders the scene.
     const farewell = Boolean(heroSkillSpec?.promotion);
     const dmgForm = farewell && heroSkillSpec ? heroSkillSpec.paletteTier : actorForm;
-    const base = 40 + dmgForm * 35 + (farewell ? 60 : 0);
+    const base = Math.round((40 + dmgForm * 35 + (farewell ? 60 : 0)) * bonusMultiplier(bonusTags ?? []));
     const clear = !isGhostMode && isStageClear;
     const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm: actorForm, warriorId: actorWarriorId, isStageClear: clear });
     const timeline = buildComboTimeline(script, combo);
@@ -267,6 +295,22 @@ export default function VocabularyScene({
       });
     });
   }
+
+  // Only the real boss talks (never a classmate's ghost): combat lines first, else the parry "charging" line.
+  const combatPhase = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
+  const shownLine = isGhostMode
+    ? null
+    : combatPhase
+      ? bossLine ?? null
+      : parryCharge?.line ?? null;
+  const shownLineKey = combatPhase ? 'line-' + effectiveEventKey + effectivePhase : 'charge-' + (parryCharge?.key ?? '');
+  // On the hero's turn the line waits for the floating N-HIT callout to fade, so the two never overlap.
+  const lineDelayMs = !combatPhase ? 0 : effectivePhase === 'wrong' ? 420 : 1000;
+  const laughing = effectivePhase === 'wrong' && Boolean(shownLine?.laugh);
+  const charging = !isGhostMode && Boolean(parryCharge) && !combatPhase;
+  const shownBonus = (effectivePhase === 'first-correct' || effectivePhase === 'corrected') ? bonusTags ?? [] : [];
+  const hpRatio = currentSeals.length > 0 ? hp / currentSeals.length : 1;
+  const bossHpState = isGhostMode || hp === 0 ? undefined : hp === 1 && currentSeals.length > 1 ? 'critical' : hpRatio <= 0.5 ? 'cracked' : undefined;
 
   const clearAnimMs = canHoldStageClear
     ? heroAttackDurationMs(
@@ -324,6 +368,22 @@ export default function VocabularyScene({
     return () => observer.disconnect();
   }, []);
 
+  // Keyboard open: expose the height of the area left above the keyboard so the arena keeps its full size
+  // whenever it fits (CSS only shrinks it on screens too short to show both the arena and the input).
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const viewport = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!scene) return;
+    if (!keyboardOpen || !viewport) {
+      scene.style.removeProperty('--vv-h');
+      return;
+    }
+    const update = () => scene.style.setProperty('--vv-h', Math.round(viewport.height) + 'px');
+    update();
+    viewport.addEventListener('resize', update);
+    return () => viewport.removeEventListener('resize', update);
+  }, [keyboardOpen]);
+
   useEffect(() => {
     if (!isGhostMode || !ghostOpponent) {
       prevGhostAttackSeqRef.current = ghostOpponent?.attackSeq ?? 0;
@@ -369,6 +429,36 @@ export default function VocabularyScene({
   useEffect(() => () => {
     if (transformTimer.current) clearTimeout(transformTimer.current);
   }, []);
+
+  // Ghost race: a neutral system line (never words put in a classmate's mouth) when the lead changes hands.
+  const [raceLine, setRaceLine] = useState<{ id: number; text: string; ahead: boolean } | null>(null);
+  const raceLeadRef = useRef(0);
+  const raceLineTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!isGhostMode || !ghostOpponent) return;
+    const lead = handled - ghostCompleted;
+    const before = raceLeadRef.current;
+    raceLeadRef.current = lead;
+    let text = '';
+    if (lead < 0 && before >= 0) text = `${displayOpponentName} vừa vượt bạn ${-lead} từ!`;
+    else if (lead > 0 && before <= 0 && handled > 0) text = `Bạn đã vượt qua ${displayOpponentName}!`;
+    else if (lead <= -2 && lead < before) text = `${displayOpponentName} đang dẫn ${-lead} từ, tăng tốc!`;
+    if (!text) return;
+    setRaceLine({ id: Date.now(), text, ahead: lead > 0 });
+    if (raceLineTimer.current) clearTimeout(raceLineTimer.current);
+    raceLineTimer.current = setTimeout(() => setRaceLine(null), 2200);
+  }, [isGhostMode, ghostOpponent, handled, ghostCompleted, displayOpponentName]);
+  useEffect(() => () => {
+    if (raceLineTimer.current) clearTimeout(raceLineTimer.current);
+  }, []);
+
+  // Music follows the fight: faster when the boss is on its last armor plate, an extra melody on a hot streak.
+  const lowHpMusic = !isGhostMode && !finished && bossHpState === 'critical';
+  const hypeMusic = !finished && streak >= 5;
+  useEffect(() => {
+    audioManager.setMusicMood({ lowHp: lowHpMusic, hype: hypeMusic });
+  }, [lowHpMusic, hypeMusic]);
+  useEffect(() => () => audioManager.setMusicMood({ lowHp: false, hype: false }), []);
 
   useEffect(() => {
     drawBattleBackdrop(farRef.current, stage.id, 0);
@@ -495,12 +585,23 @@ export default function VocabularyScene({
     const started = performance.now();
     let rafId = 0;
     let lastHitSound = 0;
+    // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
+    const hitStop = !wrong && (heavyHit || effectiveClear);
+    let frozenMs = 0;
+    let freezeUntil = 0;
+    let prevNow = started;
     const vfx = vfxRef.current;
     vfx?.begin();
     setDriving(true);
 
     const tick = (now: number) => {
-      const elapsed = now - started;
+      if (prevNow < freezeUntil) frozenMs += Math.min(now, freezeUntil) - prevNow;
+      prevNow = now;
+      if (now < freezeUntil) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      const elapsed = now - started - frozenMs;
       const progress = Math.min(1, elapsed / duration);
       const { width, height } = arenaSizeRef.current;
       const snapshot = computeCombatSnapshot({
@@ -562,6 +663,7 @@ export default function VocabularyScene({
         const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom
           || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
         audioManager.playComboHit(snapshot.hitIndex - 1, heavy);
+        if (hitStop && freezeUntil === 0 && snapshot.hitIndex > finisherFrom) freezeUntil = now + 110;
       }
 
       if (vfx && arenaEl) {
@@ -626,10 +728,11 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit]);
 
   return (
-    <section aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}>
+    <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
+      style={auraColor ? ({ '--aura': auraColor } as CSSProperties) : undefined}>
       <div
         ref={arenaRef}
         className={styles.arena}
@@ -637,6 +740,7 @@ export default function VocabularyScene({
         data-boss={stage.id}
         data-full-width={!children || undefined}
         data-focus={streak >= 4 || stageIndex === sizes.length - 1 || undefined}
+        data-rage-ult={(effectivePhase === 'wrong' && rageUltimate) || undefined}
       >
         <canvas ref={farRef} width={480} height={78} className={styles.backdrop + ' ' + styles.far} aria-hidden="true" />
         <canvas ref={middleRef} width={480} height={78} className={styles.backdrop + ' ' + styles.middle} aria-hidden="true" />
@@ -668,6 +772,25 @@ export default function VocabularyScene({
               />
             </div>
             <small>HP {hp}/{currentSeals.length}</small>
+            {!finished && (
+              <div className={styles.rageTrack} data-full={rage >= RAGE_MAX - 1 || undefined} aria-label={'Nộ của boss ' + rage + '/' + RAGE_MAX}>
+                {Array.from({ length: RAGE_MAX }, (_, i) => (
+                  <span key={i} className={styles.ragePip} data-on={i < rage || undefined} />
+                ))}
+                {rage >= RAGE_MAX - 1 && <em className={styles.rageLabel}>NỘ!</em>}
+              </div>
+            )}
+          </div>
+        )}
+
+        {hearts !== undefined && (
+          <div className={styles.heartsHud} data-knocked={knockedDown || undefined}
+            aria-label={knockedDown ? 'Gục ngã: gõ đúng một từ để hồi sinh' : 'Máu: ' + hearts + ' trên ' + maxHearts}>
+            {knockedDown
+              ? <span className={styles.knockedLabel}>GỤC! Gõ đúng để hồi sinh</span>
+              : Array.from({ length: maxHearts }, (_, i) => (
+                <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true">♥</span>
+              ))}
           </div>
         )}
 
@@ -678,10 +801,11 @@ export default function VocabularyScene({
           data-body={cleared[1] || undefined}
           data-buster={cleared[2] || undefined}
           data-gold={(finished && perfect) || undefined}
+          data-taunt={laughing || undefined}
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={shown.form} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={shown.form} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={shown.form}
@@ -696,7 +820,7 @@ export default function VocabularyScene({
             {cleared[0] && <span className={styles.afterimage} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
-          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} className={styles.monster}>
+          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-charging={charging || undefined} className={styles.monster}>
             {isGhostMode && ghostOpponent ? (
               <div className={styles.ghostActor}>
                 <HeroCombatCharacter
@@ -709,7 +833,10 @@ export default function VocabularyScene({
                 />
               </div>
             ) : (
-              <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
+              <>
+                <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
+                {bossHpState && <span className={styles.bossCracks} />}
+              </>
             )}
           </div>
         </div>
@@ -725,6 +852,33 @@ export default function VocabularyScene({
           </div>
         )}
 
+        {shownLine && (
+          <p key={shownLineKey} className={styles.taunt} data-mood={shownLine.mood} role="status"
+            style={{ '--line-delay': lineDelayMs + 'ms' } as CSSProperties}>
+            {shownLine.laugh && <span className={styles.tauntLaugh}>{shownLine.laugh}</span>}
+            {shownLine.line}
+          </p>
+        )}
+
+        {charging && parryCharge && (
+          <div key={'parry-' + parryCharge.key} className={styles.parryBanner} aria-live="polite">
+            <span>⚡ BOSS ĐANG GỒNG · gõ đúng nhanh để PHẢN ĐÒN</span>
+            <i className={styles.parryTimer} style={{ animationDuration: parryCharge.windowMs + 'ms' }} />
+          </div>
+        )}
+
+        {shownBonus.length > 0 && (
+          <div key={'bonus-' + effectiveEventKey} className={styles.bonusStack} aria-live="polite">
+            {shownBonus.map((tag, i) => (
+              <span key={tag} className={styles.bonusChip} data-tag={tag} style={{ '--i': i } as CSSProperties}>{BONUS_LABEL[tag]}</span>
+            ))}
+          </div>
+        )}
+
+        {raceLine && (
+          <p key={raceLine.id} className={styles.raceLine} data-ahead={raceLine.ahead || undefined} role="status">{raceLine.text}</p>
+        )}
+
         {hitText && (
           <p key={eventKey + phase} className={styles.hitText} data-kind={phase} aria-hidden="true">{hitText}</p>
         )}
@@ -738,7 +892,7 @@ export default function VocabularyScene({
           >
             <span className={styles.ultiLabel}>TUYỆT KỸ CUỐI</span>
             <span className={styles.ultiName}>{farewellDef.title}</span>
-            {!keyboardOpen && <small className={styles.ultiWho}>{farewellDef.name}</small>}
+            <small className={styles.ultiWho}>{farewellDef.name}</small>
           </div>
         )}
 
@@ -746,7 +900,7 @@ export default function VocabularyScene({
           <div key={stageFx.id} className={styles.stageFx} aria-hidden="true">
             {stageFx.cleared && <span className={styles.defeatBurst} />}
             {stageFx.cleared && <p className={styles.stageClear}>STAGE CLEAR</p>}
-            {!keyboardOpen && !stageFx.cleared && (
+            {!stageFx.cleared && (
               <p className={styles.warning}>WARNING</p>
             )}
           </div>
@@ -765,7 +919,7 @@ export default function VocabularyScene({
               <span className={styles.transformMystery}>? ? ?</span>
               <span className={styles.transformReveal}>{transformFx.name}</span>
             </p>
-            {!keyboardOpen && <small className={styles.transformTitle}>{transformFx.title}</small>}
+            <small className={styles.transformTitle}>{transformFx.title}</small>
           </div>
         )}
 

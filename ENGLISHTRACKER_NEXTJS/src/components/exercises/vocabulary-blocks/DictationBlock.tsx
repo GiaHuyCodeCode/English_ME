@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage } from '@/lib/local-store';
 import {
   Volume2,
@@ -44,8 +44,81 @@ import {
 } from './combat-engine';
 import { drawMatchWarriors } from '@/lib/warrior-deck';
 import styles from './DictationBlock.module.css';
+import {
+  AURA_ITEMS,
+  bonusMultiplier,
+  computeBattleGrade,
+  earnBattleTitles,
+  getAura,
+  GRADE_VERDICT,
+  HERO_MAX_HEARTS,
+  heartsAfterHit,
+  isParryTurn,
+  loadLootState,
+  parryWindowMs,
+  pickBossLine,
+  pickClassTrapWords,
+  pickWeakPointWords,
+  rageAfterCorrect,
+  rageAfterWrong,
+  RARITY_LABEL,
+  REVIVE_HEARTS,
+  rollLoot,
+  saveLootState,
+  type AuraItem,
+  type BattleGrade,
+  type BattleStats,
+  type BattleTitle,
+  type BonusTag,
+  type BossLine,
+  type LootState,
+} from './battle-flavor';
 
 const WRONG_MIN_READ_MS = 1500;
+
+/** The per-word answers of a vocabulary submission, whatever shape it was stored in. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function submissionAnswers(sub: Submission): any[] {
+  if (sub.assignmentType !== 'vocabulary') return [];
+  if (Array.isArray(sub.vocabAnswers)) return sub.vocabAnswers;
+  if (sub.vocabAnswers && typeof sub.vocabAnswers === 'object') {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const obj = sub.vocabAnswers as any;
+    if (Array.isArray(obj.vocabAnswers)) return obj.vocabAnswers;
+    return Object.keys(obj)
+      .filter((k) => k !== 'auto_submit' && k !== 'isTeacherSynced' && k !== 'note' && k !== 'syncedAt')
+      .map((k) => ({
+        word: k,
+        correctAnswer: k,
+        isCorrect: typeof obj[k] === 'string' ? obj[k].trim().toLowerCase() === k.toLowerCase() : Boolean(obj[k]),
+      }));
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  if (Array.isArray((sub as any).details)) return (sub as any).details;
+  return [];
+}
+
+const EMPTY_STATS = (): BattleStats => ({
+  totalWords: 0,
+  firstCorrect: 0,
+  maxStreak: 0,
+  replays: 0,
+  hintsUsed: 0,
+  knockdowns: 0,
+  totalWrong: 0,
+  parries: 0,
+  weakPointHits: 0,
+  trapBreaks: 0,
+  fastestMs: null,
+});
+
+function vibrate(pattern: number | number[]) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    // Not supported (iOS Safari): nothing to do.
+  }
+}
 
 interface DictationBlockProps {
   vocabCards: VocabCard[];
@@ -124,7 +197,76 @@ export function DictationBlock({
     heroSkillSpec?: HeroSkillSpec;
     bossSkill?: BossSkillId;
     isStageClear?: boolean;
+    bossLine?: BossLine;
+    bonusTags?: BonusTag[];
+    heavyHit?: boolean;
+    rageUltimate?: boolean;
+    /** A charged boss hit released because the parry window ran out (not a wrong answer). */
+    release?: boolean;
+    at?: number;
   }>();
+  // Hero hearts / knock-down, boss rage, parry window: flavor only, the score never depends on them.
+  const [hearts, setHearts] = useState(HERO_MAX_HEARTS);
+  const heartsRef = useRef(HERO_MAX_HEARTS);
+  const [knockedDown, setKnockedDown] = useState(false);
+  const knockedDownRef = useRef(false);
+  const [rage, setRage] = useState(0);
+  const rageRef = useRef(0);
+  const [parry, setParry] = useState<{ wordEvent: string; deadline: number; windowMs: number; line: BossLine } | null>(null);
+  const parryRef = useRef<typeof parry>(null);
+  const parryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const turnRef = useRef(0);
+  const lastTurnEvent = useRef('');
+  const statsRef = useRef<BattleStats>(EMPTY_STATS());
+  const replaysByWord = useRef<Record<string, number>>(Object.create(null));
+  const wordShownAt = useRef(0);
+  const bestExchange = useRef<{ score: number; heroSkill: HeroSkillId; heroSkillSpec: HeroSkillSpec } | null>(null);
+  const [loot, setLoot] = useState<LootState>({ owned: [], equipped: null, titles: [] });
+  const [battleResult, setBattleResult] = useState<{
+    grade: BattleGrade;
+    points: number;
+    titles: (BattleTitle & { isNew: boolean })[];
+    drop: AuraItem;
+    dropIsNew: boolean;
+    lastWords: BossLine;
+  } | null>(null);
+  const [highlight, setHighlight] = useState(0);
+
+  useEffect(() => {
+    setLoot(loadLootState());
+  }, []);
+
+  const setHeroHearts = (next: number) => {
+    heartsRef.current = next;
+    setHearts(next);
+  };
+  const setHeroKnocked = (next: boolean) => {
+    knockedDownRef.current = next;
+    setKnockedDown(next);
+  };
+  const setBossRage = (next: number) => {
+    rageRef.current = next;
+    setRage(next);
+  };
+  const clearParry = () => {
+    if (parryTimer.current) clearTimeout(parryTimer.current);
+    parryTimer.current = null;
+    parryRef.current = null;
+    setParry(null);
+  };
+  /** The boss's blow lands on the hero: lose hearts, maybe get knocked down. Returns true on a knock-down. */
+  const heroTakesHit = (ultimate: boolean) => {
+    if (knockedDownRef.current) return false;
+    const next = heartsAfterHit(heartsRef.current, ultimate);
+    setHeroHearts(next);
+    vibrate(ultimate ? [80, 50, 140] : 70);
+    if (next === 0) {
+      setHeroKnocked(true);
+      statsRef.current.knockdowns += 1;
+      return true;
+    }
+    return false;
+  };
   const [transformState, setTransformState] = useState<HeroTransformState>(INITIAL_HERO_TRANSFORM_STATE);
   const [matchWarriors, setMatchWarriors] = useState<
     MatchWarriors
@@ -187,7 +329,6 @@ export function DictationBlock({
   }, [updateKeyboardOpen]);
 
   const [streakCount, setStreakCount] = useState(0);
-  const [showHint, setShowHint] = useState(false);
   const [inlineDiff, setInlineDiff] = useState<{
     phase: 'red-strikethrough' | 'yellow-correction';
     tokens: { studentChar: string; targetChar: string; isMatch: boolean }[];
@@ -236,19 +377,74 @@ export function DictationBlock({
   const wrongShownAt = useRef(0);
   const wrongLockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  /**
+   * Keyboard open (phones): pin the top of the battle cockpit (boss HUD + HP bar) to the top of the area left
+   * above the keyboard, so the whole fight stays in view. The input is never pushed under the keyboard: if both
+   * cannot fit, the input wins and only then does the arena top scroll away.
+   */
+  const alignCockpit = useCallback(() => {
     const viewport = window.visualViewport;
-    const controls = controlsRef.current?.closest('[data-vocab-cockpit]');
-    if (!keyboardOpen || !viewport || !controls || !inputRef.current) return;
+    const input = inputRef.current;
+    const cockpit = controlsRef.current?.closest('[data-vocab-cockpit]');
+    if (!viewport || !input || !cockpit || document.activeElement !== input) return;
+    const margin = 4;
+    const visibleTop = viewport.offsetTop;
+    const visibleBottom = visibleTop + viewport.height;
+    let delta = cockpit.getBoundingClientRect().top - visibleTop - margin;
+    const inputBottom = input.getBoundingClientRect().bottom - delta;
+    if (inputBottom > visibleBottom - margin) delta += inputBottom - (visibleBottom - margin);
+    if (Math.abs(delta) > 2) window.scrollBy({ top: delta, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
 
-    const bounds = controls.getBoundingClientRect();
-    const top = viewport.offsetTop;
-    const bottom = top + viewport.height;
-    if (bounds.top < top || bounds.bottom > bottom) {
-      const target = bounds.height <= viewport.height ? controls : inputRef.current;
-      target.scrollIntoView({ block: 'center' });
-    }
-  }, [keyboardOpen, wrongTimerActive]);
+  const [showHint, setShowHint] = useState(false);
+
+  useEffect(() => {
+    if (!keyboardOpen) return;
+    // iOS keeps animating its own "scroll the input into view" for a while after the keyboard appears,
+    // so re-pin a few times until it settles.
+    let frame = requestAnimationFrame(alignCockpit);
+    const timers = [120, 320, 650].map((ms) => setTimeout(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(alignCockpit);
+    }, ms));
+    return () => {
+      cancelAnimationFrame(frame);
+      timers.forEach(clearTimeout);
+    };
+  }, [keyboardOpen, wrongTimerActive, showHint, currentIdx, alignCockpit]);
+
+  /**
+   * Props for a button that must not close the on-screen keyboard (Nghe lại, Gợi ý). On iOS a tap on a button
+   * blurs the input and the keyboard drops; cancelling the touch's default keeps the focus where it is, and the
+   * action runs straight from the touch instead of from the (now suppressed) click.
+   */
+  const tapStart = useRef<{ x: number; y: number } | null>(null);
+  const toggleHint = () => {
+    if (!showHint) statsRef.current.hintsUsed += 1;
+    setShowHint(!showHint);
+  };
+  const keepKeyboardTap = (action: () => void) => ({
+    onTouchStart: (event: ReactTouchEvent<HTMLButtonElement>) => {
+      const touch = event.touches[0];
+      tapStart.current = touch && document.activeElement === inputRef.current ? { x: touch.clientX, y: touch.clientY } : null;
+    },
+    onTouchEnd: (event: ReactTouchEvent<HTMLButtonElement>) => {
+      const start = tapStart.current;
+      tapStart.current = null;
+      const touch = event.changedTouches[0];
+      if (!start || !touch || event.currentTarget.disabled || document.activeElement !== inputRef.current) return;
+      if (Math.abs(touch.clientX - start.x) > 10 || Math.abs(touch.clientY - start.y) > 10) return;
+      event.preventDefault();
+      action();
+    },
+    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (document.activeElement === inputRef.current) event.preventDefault();
+    },
+    onMouseDown: (event: ReactMouseEvent<HTMLButtonElement>) => {
+      if (document.activeElement === inputRef.current) event.preventDefault();
+    },
+    onClick: action,
+  });
 
   const [hasCorrectedLocally, setHasCorrectedLocally] = useState<Record<string, boolean>>({});
   const [isWordWrongFirstTime, setIsWordWrongFirstTime] = useState<Record<string, boolean>>({});
@@ -318,6 +514,20 @@ export function DictationBlock({
 
   const classErrorStats = dictationRepeatStats;
 
+  /** Words the class keeps getting wrong: beating them first try is a "trap break" bonus. */
+  const classTrapWords = useMemo(() => {
+    if (isSubmitted || !allSubmissions?.length) return new Set<string>();
+    const words = new Set(vocabCards.map((card) => card.word));
+    const counts: Record<string, number> = {};
+    allSubmissions.forEach((sub) => {
+      submissionAnswers(sub).forEach((ans) => {
+        const w = ans?.word || ans?.correctAnswer;
+        if (w && words.has(w) && !ans.isCorrect) counts[w] = (counts[w] ?? 0) + 1;
+      });
+    });
+    return pickClassTrapWords(counts);
+  }, [isSubmitted, allSubmissions, vocabCards]);
+
   useEffect(() => {
     if (vocabCards.length === 0) return;
 
@@ -365,6 +575,18 @@ export function DictationBlock({
     setIsWordWrongInCurrentRound({});
     hasSubmittedRef.current = false;
     isInitialMount.current = true;
+    setHeroHearts(HERO_MAX_HEARTS);
+    setHeroKnocked(false);
+    setBossRage(0);
+    clearParry();
+    turnRef.current = 0;
+    lastTurnEvent.current = '';
+    statsRef.current = EMPTY_STATS();
+    replaysByWord.current = Object.create(null);
+    bestExchange.current = null;
+    setBattleResult(null);
+    setHighlight(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vocabCards, isSubmitted, ordered]);
 
   useEffect(() => {
@@ -388,6 +610,68 @@ export function DictationBlock({
   const currentKey = currentCard ? answerKey(currentCard) : '';
   const wordEvent = [currentRound, currentCard?.id, currentIdx].join(':');
   const totalWords = new Set(vocabCards.map(({ word }) => word.trim().toLowerCase())).size;
+
+  /** Battle cards (one per distinct word), their boss-stage sizes and the boss currently in front of the hero. */
+  const battleLayout = () => {
+    const sourceCards = roundWords.length > 0 ? roundWords : vocabCards;
+    const cards = Array.from(new Map(sourceCards.map((card) => [card.word.trim().toLowerCase(), card])).values());
+    const stageCount: 1 | 3 = currentRound === 1 ? 3 : 1;
+    const order = currentRound === 1 ? round1BossOrder : [revengeBossId];
+    const sizes = bossStageSizes(cards.length, stageCount);
+    const bossId = order[currentBossIndex(roundBattleCompleted.size, sizes)] ?? order[0];
+    return { cards, stageCount, order, sizes, bossId };
+  };
+
+  // Each new word is a "turn": every few turns the boss charges a big hit that a fast correct answer parries.
+  useEffect(() => {
+    if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
+    if (lastTurnEvent.current === wordEvent) return;
+    lastTurnEvent.current = wordEvent;
+    wordShownAt.current = performance.now();
+    clearParry();
+    const turn = turnRef.current;
+    turnRef.current += 1;
+    if (opponentMode === 'ghost' || !isParryTurn(turn) || hasCorrectedLocally[answerKey(currentCard)]) return;
+    const { bossId } = battleLayout();
+    const windowMs = parryWindowMs(currentCard.word, speakMode === 'before');
+    const next = { wordEvent, deadline: performance.now() + windowMs, windowMs, line: pickBossLine('parryCharge', bossId, wordEvent) };
+    parryRef.current = next;
+    setParry(next);
+    const event = wordEvent;
+    parryTimer.current = setTimeout(() => {
+      parryTimer.current = null;
+      if (parryRef.current?.wordEvent !== event || checking.current) return;
+      clearParry();
+      // Too slow: the charged blow lands (hearts only, never the score).
+      const bossSkill = selectBossSkill(bossId, bossAttackSeqRef.current);
+      bossAttackSeqRef.current += 1;
+      heroTakesHit(false);
+      audioManager.playBossSkill(bossSkill);
+      audioManager.playBossLaugh(0.4);
+      setSceneEvent({
+        wordEvent: event,
+        phase: 'wrong',
+        bossSkill,
+        release: true,
+        at: performance.now(),
+        bossLine: pickBossLine('chargeRelease', bossId, event),
+      });
+    }, windowMs);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wordEvent, currentCard, isSubmitted, isFinished, showEndScreen, opponentMode, speakMode]);
+
+  useEffect(() => () => {
+    if (parryTimer.current) clearTimeout(parryTimer.current);
+  }, []);
+
+  /** Manual replay of the word (button or Ctrl): counted for the "sharp ear" bonus and the end-of-battle grade. */
+  const replayWord = () => {
+    if (!currentCard || checking.current) return;
+    const key = answerKey(currentCard);
+    replaysByWord.current[key] = (replaysByWord.current[key] ?? 0) + 1;
+    statsRef.current.replays += 1;
+    playWord(currentCard, wordEvent);
+  };
 
   const playWord = useCallback((card: VocabCard, event: string, onEnd?: () => void) => {
     const request = ++playback.current;
@@ -533,7 +817,7 @@ export function DictationBlock({
     if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Control' && !e.repeat && !checking.current) {
-        playWord(currentCard, wordEvent);
+        replayWord();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -784,6 +1068,55 @@ export function DictationBlock({
       }) + 200;
       heroAttackSeqRef.current += 1;
 
+      // Bonus hits, boss reaction, hearts and rage (flavor only: the score is computed from attempts alone).
+      const now = performance.now();
+      const firstTry = history.length === 1;
+      const activeParry = parryRef.current;
+      const parried = opponentMode !== 'ghost' && firstTry && activeParry?.wordEvent === wordEvent && now <= activeParry.deadline;
+      clearParry();
+      const stats = statsRef.current;
+      const bonusTags: BonusTag[] = [];
+      if (knockedDownRef.current) {
+        bonusTags.push('revive');
+        setHeroKnocked(false);
+        setHeroHearts(REVIVE_HEARTS);
+      }
+      if (parried) {
+        bonusTags.push('parry');
+        stats.parries += 1;
+      }
+      if (firstTry && opponentMode !== 'ghost' && pickWeakPointWords(battleCards.map((card) => card.word), sizes).has(normalized)) {
+        bonusTags.push('weakPoint');
+        stats.weakPointHits += 1;
+      }
+      if (firstTry && classTrapWords.has(normalized)) {
+        bonusTags.push('trapBreak');
+        stats.trapBreaks += 1;
+      }
+      if (firstTry && speakMode === 'before' && !replaysByWord.current[currentKey] && normalized.replace(/[^a-z]/g, '').length >= 7) {
+        bonusTags.push('sharpEar');
+      }
+      if (firstTry && wordShownAt.current > 0) {
+        const took = now - wordShownAt.current;
+        stats.fastestMs = stats.fastestMs === null ? took : Math.min(stats.fastestMs, took);
+      }
+      stats.maxStreak = Math.max(stats.maxStreak, newStreak);
+      setBossRage(rageAfterCorrect(rageRef.current));
+      const bossLine = opponentMode === 'ghost'
+        ? undefined
+        : stageClearedNow
+          ? pickBossLine('lastWords', activeBossId, wordEvent)
+          : parried
+            ? pickBossLine('parried', activeBossId, wordEvent)
+            : newStreak >= 3 && newStreak % 2 === 1
+              ? pickBossLine('frustrated', activeBossId, wordEvent)
+              : undefined;
+      const heavyHit = parried || bonusTags.includes('weakPoint') || normalized.length >= 10;
+      const showScore = heroSkillSpec.hitCount + (promotionSpec ? 20 : 0) + (stageClearedNow ? 10 : 0) + bonusMultiplier(bonusTags) * 3;
+      if (!bestExchange.current || showScore > bestExchange.current.score) {
+        bestExchange.current = { score: showScore, heroSkill, heroSkillSpec };
+      }
+
       if (!alreadyCompletedInSession) onWordComplete?.();
       completedWords.current.add(normalized);
       setRoundBattleCompleted((prev) => {
@@ -798,6 +1131,9 @@ export function DictationBlock({
         heroSkill,
         heroSkillSpec,
         isStageClear: stageClearedNow,
+        bossLine,
+        bonusTags,
+        heavyHit,
       });
       audioManager.playHeroSkill(heroSkill);
       if (stageClearedNow && opponentMode !== 'ghost') {
@@ -853,13 +1189,24 @@ export function DictationBlock({
     } else {
       const bossSkill = selectBossSkill(activeBossId, bossAttackSeqRef.current);
       bossAttackSeqRef.current += 1;
+      clearParry();
+      const rageStep = opponentMode === 'ghost' ? { rage: 0, ultimate: false } : rageAfterWrong(rageRef.current);
+      setBossRage(rageStep.rage);
+      heroTakesHit(rageStep.ultimate);
+      statsRef.current.totalWrong += 1;
+      const repeated = history.length >= 2 || Boolean(isWordWrongFirstTime[currentKey]);
+      const bossLine = opponentMode === 'ghost'
+        ? undefined
+        : pickBossLine(rageStep.ultimate ? 'rageUlt' : repeated ? 'repeat' : 'taunt', activeBossId, wordEvent + ':' + history.length, word);
+      if (rageStep.ultimate) audioManager.playBossWarning();
 
       setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, battleCards.length)));
       setStreakCount(0);
       audioManager.resetPitch();
       audioManager.playBossSkill(bossSkill);
+      if (opponentMode !== 'ghost') audioManager.playBossLaugh();
       if (listening !== wordEvent) audioManager.playError();
-      setSceneEvent({ wordEvent, phase: 'wrong', bossSkill, isStageClear: false });
+      setSceneEvent({ wordEvent, phase: 'wrong', bossSkill, isStageClear: false, bossLine, rageUltimate: rageStep.ultimate });
       setInlineDiff({ phase: 'red-strikethrough', tokens: spellingDiff(studentAnswer, word) });
       setIsWordWrongInCurrentRound((previous) => ({ ...previous, [currentKey]: true }));
       setIsWordWrongFirstTime((previous) => ({ ...previous, [currentKey]: true }));
@@ -906,6 +1253,49 @@ export function DictationBlock({
       });
     }
   }, [isSubmitted, showEndScreen, wrongCountInRound, isFinished, vocabCards, attempts, answerKey, onFinishedStateChange]);
+
+  // Battle won: grade it, award titles and roll the loot chest once (stored on this device only).
+  useEffect(() => {
+    if (!isFinished || isSubmitted || battleResult) return;
+    const N = vocabCards.length;
+    const firstCorrect = vocabCards.filter((card) => (attempts[answerKey(card)] || 1) <= 1).length;
+    const stats: BattleStats = { ...statsRef.current, totalWords: N, firstCorrect };
+    const { grade, points } = computeBattleGrade(stats);
+    const titles = earnBattleTitles(stats);
+    const saved = loadLootState();
+    const drop = rollLoot(grade, Math.random());
+    const dropIsNew = !saved.owned.includes(drop.id);
+    const next: LootState = {
+      owned: dropIsNew ? [...saved.owned, drop.id] : saved.owned,
+      equipped: saved.equipped ?? drop.id,
+      titles: Array.from(new Set([...saved.titles, ...titles.map((title) => title.id)])),
+    };
+    saveLootState(next);
+    setLoot(next);
+    const order = currentRound === 1 ? round1BossOrder : [revengeBossId];
+    setBattleResult({
+      grade,
+      points,
+      titles: titles.map((title) => ({ ...title, isNew: !saved.titles.includes(title.id) })),
+      drop,
+      dropIsNew,
+      lastWords: pickBossLine('lastWords', order[order.length - 1] ?? 'spectral_lich', 'final:' + N + ':' + points),
+    });
+  }, [isFinished, isSubmitted, battleResult, vocabCards, attempts, answerKey, currentRound, round1BossOrder, revengeBossId]);
+
+  // Then replay the best moment of the fight once on the result screen.
+  useEffect(() => {
+    if (!battleResult || !bestExchange.current) return;
+    const timer = setTimeout(() => setHighlight((n) => (n === 0 ? 1 : n)), 900);
+    return () => clearTimeout(timer);
+  }, [battleResult]);
+
+  const equipAura = (id: string | null) => {
+    const next = { ...loot, equipped: id };
+    saveLootState(next);
+    setLoot(next);
+  };
+  const auraColor = getAura(loot.equipped)?.color;
 
   // Review mode (submitted)
   if (isSubmitted) {
@@ -1026,10 +1416,21 @@ export function DictationBlock({
       totalAttempts += attempts[answerKey(c)] || 1;
     });
     const reviewCards = vocabCards.filter((card) => (attempts[answerKey(card)] || 0) > 1);
+    const best = bestExchange.current;
+    const gradeColor: Record<BattleGrade, string> = {
+      S: 'text-warning border-warning/60 bg-warning/10',
+      A: 'text-success border-success/60 bg-success/10',
+      B: 'text-primary border-primary/50 bg-primary/10',
+      C: 'text-muted-foreground border-border bg-rail',
+    };
     return (
       <VocabularyScene
-        eventKey="finish"
-        phase={ordered ? sceneEvent?.phase : 'idle'}
+        eventKey={highlight > 0 && best ? 'highlight-' + highlight : 'finish'}
+        phase={highlight > 0 && best ? 'first-correct' : ordered ? sceneEvent?.phase : 'idle'}
+        heroSkill={highlight > 0 && best ? best.heroSkill : undefined}
+        heroSkillSpec={highlight > 0 && best ? best.heroSkillSpec : undefined}
+        heavyHit={highlight > 0}
+        auraColor={auraColor}
         completed={battleCards.length}
         total={battleCards.length}
         seals={seals}
@@ -1062,6 +1463,65 @@ export function DictationBlock({
             <span className="text-2xl font-bold font-mono text-foreground">{totalAttempts}</span>
           </div>
         </div>
+
+        {battleResult && (
+          <div className="space-y-3 rounded-md border border-border bg-rail p-3 text-left">
+            <div className="flex items-center gap-3">
+              <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-md border-2 font-mono text-4xl font-black ${gradeColor[battleResult.grade]}`}
+                aria-label={'Hạng ' + battleResult.grade}>
+                {battleResult.grade}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-foreground">Hạng trận đấu · {battleResult.points}/100</p>
+                <p className="text-xs text-secondary-foreground">{GRADE_VERDICT[battleResult.grade]}</p>
+              </div>
+            </div>
+
+            {opponentMode !== 'ghost' && (
+              <p className="rounded-md border border-dashed border-border bg-[hsl(var(--surface))] px-2.5 py-1.5 text-xs italic text-secondary-foreground">
+                Boss trăn trối: &ldquo;{battleResult.lastWords.line}&rdquo;
+              </p>
+            )}
+
+            {battleResult.titles.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground">Danh hiệu đạt được</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {battleResult.titles.map((title) => (
+                    <span key={title.id} title={title.why} className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-foreground">
+                      {title.name}
+                      {title.isNew && <span className="text-[10px] font-black text-warning">MỚI</span>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-[hsl(var(--surface))] p-2">
+              <span className="h-6 w-6 shrink-0 rounded-full" style={{ background: `radial-gradient(circle, #fff 0 15%, ${battleResult.drop.color} 40%, transparent 72%)` }} aria-hidden="true" />
+              <div className="min-w-0 flex-1 text-xs">
+                <p className="font-semibold text-foreground">
+                  Rương rơi ra: {battleResult.drop.name}
+                  {battleResult.dropIsNew && <span className="ml-1 font-black text-warning">MỚI</span>}
+                </p>
+                <p className="text-muted-foreground">
+                  {RARITY_LABEL[battleResult.drop.rarity]} · Bộ sưu tập {loot.owned.length}/{AURA_ITEMS.length} hào quang
+                </p>
+              </div>
+              <Button size="sm" variant={loot.equipped === battleResult.drop.id ? 'secondary' : 'outline'}
+                disabled={loot.equipped === battleResult.drop.id}
+                onClick={() => equipAura(battleResult.drop.id)}>
+                {loot.equipped === battleResult.drop.id ? 'Đang dùng' : 'Trang bị'}
+              </Button>
+            </div>
+
+            {best && (
+              <Button variant="outline" size="sm" className="w-full" onClick={() => setHighlight((n) => n + 1)}>
+                Xem lại khoảnh khắc đẹp nhất trận
+              </Button>
+            )}
+          </div>
+        )}
 
         {reviewCards.length > 0 && (
           <div className="rounded-md border border-border bg-rail p-3 text-left text-sm">
@@ -1119,6 +1579,10 @@ export function DictationBlock({
 
   const activeResult = sceneEvent?.wordEvent === wordEvent ? sceneEvent.phase : undefined;
   const isPlaying = listening === wordEvent;
+  const currentNorm = currentCard.word.trim().toLowerCase();
+  const isWeakPoint = opponentMode !== 'ghost'
+    && pickWeakPointWords(battleCards.map((card) => card.word), bossStageSizes(battleCards.length, battleStageCount)).has(currentNorm);
+  const isClassTrap = classTrapWords.has(currentNorm);
   const phase = activeResult === 'first-correct' || activeResult === 'corrected' || activeResult === 'wrong'
     ? activeResult
     : isPlaying ? 'listening' : activeResult ?? 'idle';
@@ -1172,7 +1636,7 @@ export function DictationBlock({
   const uniqueFailedPeers = Array.from(new Set(failedPeers));
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-2 sm:space-y-3">
+    <div className="mx-auto w-full max-w-5xl space-y-2 sm:space-y-3" style={keyboardOpen ? { paddingBottom: '45vh' } : undefined}>
       <VocabularyScene
         eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
         phase={phase}
@@ -1193,6 +1657,15 @@ export function DictationBlock({
         ghostOpponent={ghostOpponent}
         keyboardOpen={keyboardOpen}
         track={renderGhostTrack?.(completedWords.current.size, totalWords)}
+        bossLine={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossLine : undefined}
+        bonusTags={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bonusTags : undefined}
+        heavyHit={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.heavyHit)}
+        rageUltimate={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.rageUltimate)}
+        hearts={hearts}
+        knockedDown={knockedDown}
+        rage={rage}
+        parryCharge={parry && parry.wordEvent === wordEvent ? { key: parry.wordEvent, windowMs: parry.windowMs, line: parry.line } : null}
+        auraColor={auraColor}
       >
       <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
         {/* Header badges and hint button */}
@@ -1215,8 +1688,9 @@ export function DictationBlock({
               <Button
                 variant={showHint ? 'secondary' : 'outline'}
                 size="sm"
-                className="min-h-11"
-                onClick={() => setShowHint((prev) => !prev)}
+                className="min-h-11 max-sm:hidden"
+                aria-pressed={showHint}
+                {...keepKeyboardTap(toggleHint)}
               >
                 <Lightbulb className="w-3.5 h-3.5 text-warning" />
                 Gợi ý
@@ -1230,23 +1704,36 @@ export function DictationBlock({
           <div ref={controlsRef} className="w-full min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <span className="block text-xs text-muted-foreground">Nghĩa tiếng Việt</span>
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  Nghĩa tiếng Việt
+                  {isWeakPoint && <span className="rounded-sm border border-destructive/50 bg-destructive/10 px-1 text-[10px] font-bold text-destructive">ĐIỂM YẾU BOSS ×3</span>}
+                  {isClassTrap && <span className="rounded-sm border border-primary/50 bg-primary/10 px-1 text-[10px] font-bold text-primary">BẪY CỦA LỚP</span>}
+                </span>
                 <strong className="block break-words text-xl leading-snug text-foreground sm:text-2xl">{currentCard.meaning}</strong>
               </div>
-              <button
-                type="button"
-                onPointerDown={(event) => {
-                  if (document.activeElement === inputRef.current) event.preventDefault();
-                }}
-                onClick={() => {
-                  if (!checking.current) playWord(currentCard, wordEvent);
-                }}
-                disabled={wrongTimerActive || correctFeedback}
-                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors disabled:opacity-45 ${streakTier.speaker}`}
-              >
-                <Volume2 className="h-5 w-5" />
-                <span aria-live="polite">{isPlaying ? 'Đang phát' : 'Nghe lại'}</span>
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {/* Phones: the hint sits next to "Nghe lại" so it stays reachable while the keyboard is open. */}
+                {!isSubmitted && (
+                  <button
+                    type="button"
+                    aria-pressed={showHint}
+                    aria-label="Gợi ý"
+                    {...keepKeyboardTap(toggleHint)}
+                    className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md border px-2.5 text-sm font-semibold transition-colors sm:hidden ${showHint ? 'border-warning bg-warning/15 text-foreground' : 'border-border bg-[hsl(var(--surface))] text-foreground'}`}
+                  >
+                    <Lightbulb className="h-4 w-4 text-warning" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  {...keepKeyboardTap(replayWord)}
+                  disabled={wrongTimerActive || correctFeedback}
+                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors disabled:opacity-45 ${streakTier.speaker}`}
+                >
+                  <Volume2 className="h-5 w-5" />
+                  <span aria-live="polite">{isPlaying ? 'Đang phát' : 'Nghe lại'}</span>
+                </button>
+              </div>
             </div>
 
             <div className="w-full min-w-0 space-y-2.5">
@@ -1265,7 +1752,10 @@ export function DictationBlock({
                     readOnly={wrongTimerActive}
                     onChange={(event) => {
                       if (correctFeedback || wrongTimerActive) return;
-                      setSceneEvent({ wordEvent, phase: 'typing' });
+                      // Let a released charge attack finish playing before typing resets the scene.
+                      setSceneEvent((prev) => prev?.release && prev.wordEvent === wordEvent && performance.now() - (prev.at ?? 0) < 1000
+                        ? prev
+                        : { wordEvent, phase: 'typing' });
                       onAnswerChange(currentKey, event.target.value);
                     }}
                     onFocus={updateKeyboardOpen}
@@ -1297,6 +1787,16 @@ export function DictationBlock({
                 {correctFeedback && <p className="text-success">{phase === 'first-correct' ? 'Đúng ngay lần đầu' : 'Đã sửa đúng'}</p>}
                 {phase === 'review' && <p>Vòng ôn lại · {roundWords.length} từ</p>}
               </div>
+
+              {/* Lives with the input (not in the side column) so it still shows while the phone keyboard is open. */}
+              {showHint && !isSubmitted && !wrongTimerActive && (
+                <div className="w-full rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-center text-xs text-secondary-foreground">
+                  <span className="mr-1 font-semibold text-warning">Gợi ý ngữ âm:</span>
+                  <span className="font-mono text-sm text-foreground">
+                    {currentCard.phonetic || getLocalIPA(currentCard.word) || currentCard.word.replace(/[aeiou]/gi, '_')}
+                  </span>
+                </div>
+              )}
 
               {wrongTimerActive && inlineDiff && (
                 <div id="vocab-spelling-correction" role="alert" key={'wrong-' + (attempts[currentKey] || 0)} className={styles.wrongPanel}>
@@ -1340,15 +1840,6 @@ export function DictationBlock({
           </div>
 
           <div className={`vocab-context w-full space-y-2.5 text-left ${wrongTimerActive ? 'max-sm:hidden' : ''}`}>
-            {showHint && !isSubmitted && (
-              <div className="w-full p-2.5 rounded-md bg-warning/10 border border-warning/30 text-xs text-center text-secondary-foreground">
-                <span className="font-semibold text-warning mr-1">Gợi ý ngữ âm:</span>
-                <span className="font-mono text-sm text-foreground">
-                  {currentCard.phonetic || getLocalIPA(currentCard.word) || currentCard.word.replace(/[aeiou]/gi, '_')}
-                </span>
-              </div>
-            )}
-
             {((currentCard.synonyms && currentCard.synonyms.length > 0) || uniqueFailedPeers.length > 0) && (
             <div className="w-full rounded-md border border-border bg-rail overflow-hidden">
               {((currentCard.synonyms && currentCard.synonyms.length > 0) || uniqueFailedPeers.length > 0) && (
