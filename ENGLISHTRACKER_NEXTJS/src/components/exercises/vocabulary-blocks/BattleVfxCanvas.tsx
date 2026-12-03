@@ -368,6 +368,143 @@ function renderUlti(
       drawPixelSparks(ctx, bossX, cy, 10, size * (0.5 + t * 1.5), c1, c2, fade, t * 4);
       break;
     }
+    case 'purgatoryBlaze': { // one blazing dash: a wall of fire sweeps the floor, the flame tiger roars over the boss
+      const sweep = Math.min(1, t * 1.8);
+      for (let i = 0; i < 9; i += 1) {
+        const x = sweep * (bossX + size) * (i / 8);
+        const tall = size * (1.2 + (i % 3) * 0.5) * Math.sin(Math.min(1, t * 2) * Math.PI * 0.5 + i);
+        crispStroke(ctx, c1, c2, size * 0.5, size * 0.18, () => {
+          ctx.beginPath();
+          ctx.moveTo(x, cy + size);
+          ctx.lineTo(x + size * 0.2, cy + size - Math.abs(tall) * 1.6);
+        }, fade);
+      }
+      if (t > 0.35) {
+        const k = Math.min(1, (t - 0.35) * 3);
+        crispFillCircle(ctx, bossX, cy - size * 0.3, size * (0.6 + 1.2 * k), c1, c2, fade * 0.85);
+        for (const side of [-1, 1]) { // tiger ears + fangs
+          crispFillCircle(ctx, bossX + side * size * 1.1 * k, cy - size * 1.4 * k, size * 0.35 * k, c1, c3, fade);
+          crispStroke(ctx, '#ffffff', c3, size * 0.12, size * 0.05, () => {
+            ctx.beginPath();
+            ctx.moveTo(bossX + side * size * 0.4 * k, cy + size * 0.1);
+            ctx.lineTo(bossX + side * size * 0.25 * k, cy + size * 0.8 * k);
+          }, fade);
+        }
+      }
+      break;
+    }
+    case 'divineThunderbolt': { // electric cage closes on the boss, then a god's thunderbolt hammers down
+      const cage = Math.min(1, t * 2);
+      for (let i = 0; i < 6; i += 1) {
+        const a = (i * Math.PI) / 3 + t * 5;
+        const r = size * (2.4 - 1.4 * cage);
+        drawBolt(ctx, bossX + Math.cos(a) * r, cy + Math.sin(a) * r * 0.7, bossX + Math.cos(a + 1) * r, cy + Math.sin(a + 1) * r * 0.7, size * 0.5, c1, '#ffffff', fade, Math.floor(t * 14) + i);
+      }
+      if (t > 0.45) {
+        ctx.save();
+        ctx.globalAlpha = fade * 0.35 * (Math.floor(t * 16) % 2);
+        ctx.fillStyle = c2;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+        crispStroke(ctx, c1, '#ffffff', size * 1.1, size * 0.4, () => {
+          ctx.beginPath();
+          ctx.moveTo(bossX, 0);
+          ctx.lineTo(bossX, cy + size);
+        }, fade * Math.sin(Math.min(1, (t - 0.45) * 2.5) * Math.PI));
+      }
+      break;
+    }
+    case 'skyKirin': { // a lightning beast dives from the storm clouds, black flames linger
+      ctx.save();
+      ctx.globalAlpha = fade * 0.35;
+      ctx.fillStyle = '#0f0a1e';
+      ctx.fillRect(0, 0, w, h * 0.35);
+      ctx.restore();
+      const dive = Math.min(1, t * 1.6);
+      const headX = bossX + size * 3 * (1 - dive);
+      const headY = -size + (cy + size) * dive;
+      crispStroke(ctx, c1, '#ffffff', size * 0.5, size * 0.18, () => {
+        ctx.beginPath();
+        for (let i = 0; i <= 16; i += 1) {
+          const u = i / 16;
+          const x = headX + u * size * 3 + Math.sin(u * 9 + t * 20) * size * 0.25;
+          const y = headY - u * size * 2.5;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+      }, fade);
+      crispFillCircle(ctx, headX, headY, size * 0.45, c1, '#ffffff', fade);
+      if (dive >= 1) drawPixelSparks(ctx, bossX, cy + size * 0.6, 14, size * (0.6 + (t - 0.6) * 3), '#111827', c2, fade, t * 3);
+      break;
+    }
+    case 'oneSeriousPunch': { // white-out, one huge fist, the shockwave splits the sky
+      const hit = t > 0.3;
+      ctx.save();
+      ctx.globalAlpha = fade * (hit ? Math.max(0, 0.7 - (t - 0.3) * 1.4) : 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      if (!hit) {
+        crispFillCircle(ctx, bossX - size * 1.6, cy, size * (0.3 + t * 1.2), c2, c1, fade);
+        break;
+      }
+      const k = Math.min(1, (t - 0.3) * 2.2);
+      crispStroke(ctx, c1, '#ffffff', size * (0.6 + 1.6 * (1 - k)), size * 0.3, () => {
+        ctx.beginPath();
+        ctx.moveTo(bossX - size * 0.5, cy);
+        ctx.lineTo(w + size, cy - size * 2 * k);
+      }, fade);
+      for (let i = 0; i < 3; i += 1) {
+        crispStroke(ctx, c3, '#ffffff', size * 0.18, size * 0.06, () => {
+          ctx.beginPath();
+          ctx.ellipse(bossX, cy, size * (0.8 + k * (2 + i)), size * (0.3 + k * (0.6 + i * 0.3)), -0.3, 0, Math.PI * 2);
+        }, fade * (1 - k * 0.5));
+      }
+      break;
+    }
+    case 'glacialInferno': { // a glacier swallows the left, a fire blast the right, they meet on the boss
+      const k = Math.min(1, t * 1.6);
+      for (let i = 0; i < 6; i += 1) {
+        crispStroke(ctx, '#a5f3fc', '#ffffff', size * 0.4, size * 0.14, () => {
+          ctx.beginPath();
+          ctx.moveTo(bossX - size * (3 - i * 0.5) * k, cy + size);
+          ctx.lineTo(bossX - size * (2.6 - i * 0.45) * k, cy + size - size * (1 + (i % 3) * 0.7) * k);
+        }, fade);
+      }
+      if (t > 0.4) {
+        const f = Math.min(1, (t - 0.4) * 2.5);
+        crispFillCircle(ctx, bossX + size * 0.4, cy, size * (0.5 + 1.8 * f), c2, '#fde047', fade * 0.85);
+        drawPixelSparks(ctx, bossX, cy, 14, size * (0.6 + f * 2), c1, '#f97316', fade, t * 6);
+      }
+      break;
+    }
+    case 'constellationComet': { // constellation lines light up, then one comet fist crashes through
+      const stars: readonly [number, number][] = [[-2.2, -2], [-1.2, -2.6], [0, -2.2], [1, -2.8], [1.8, -1.9], [0.6, -1.4]];
+      const lit = Math.min(stars.length, Math.floor(t * 14));
+      for (let i = 0; i < lit; i += 1) {
+        const [sx, sy] = stars[i];
+        crispFillCircle(ctx, bossX + sx * size, cy + sy * size, size * 0.16, c1, '#ffffff', fade);
+        if (i > 0) {
+          const [px0, py0] = stars[i - 1];
+          crispStroke(ctx, c3, '#ffffff', size * 0.06, size * 0.03, () => {
+            ctx.beginPath();
+            ctx.moveTo(bossX + px0 * size, cy + py0 * size);
+            ctx.lineTo(bossX + sx * size, cy + sy * size);
+          }, fade * 0.8);
+        }
+      }
+      if (t > 0.45) {
+        const k = Math.min(1, (t - 0.45) * 3);
+        const x = bossX - size * 3 * (1 - k);
+        const y = cy - size * 2.4 * (1 - k);
+        crispStroke(ctx, c2, '#ffffff', size * 0.4, size * 0.16, () => {
+          ctx.beginPath();
+          ctx.moveTo(x - size * 2, y - size * 1.6);
+          ctx.lineTo(x, y);
+        }, fade);
+        crispFillCircle(ctx, x, y, size * (0.4 + 0.6 * k), c2, '#ffffff', fade);
+      }
+      break;
+    }
   }
 }
 
@@ -877,6 +1014,12 @@ const SLASH_ANGLE: Partial<Record<HeroMove, number>> = {
   hollowOrb: 0,
   earthSpikes: -Math.PI * 0.5,
   tiaraDisc: 0.2,
+  flameTiger: -Math.PI * 0.42,
+  godspeedBlink: 0.3,
+  chidoriLance: 0,
+  seriousPunch: 0,
+  glacierWall: -Math.PI * 0.5,
+  meteorFist: 0.1,
   slashDown: Math.PI * 0.32,
   slashUp: -Math.PI * 0.3,
   slashFlat: 0.06,
@@ -1291,6 +1434,132 @@ function drawExclusiveMove(
       ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
       break;
     }
+    case 'flameTiger': {
+      // Flame tiger head leaping up with the rising cut.
+      if (t < 0.28 || t > 0.85) break;
+      const k = Math.min(1, (t - 0.28) / 0.2);
+      const tx = bx - size * 0.2;
+      const ty = by + size * 0.8 - size * 1.6 * k;
+      const rad = size * (0.4 + 0.5 * k);
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(tx, ty, rad * 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(tx, ty, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(tx - rad * 0.5, ty - rad * 0.2, rad * 0.25, rad * 0.15); // eyes
+      ctx.fillRect(tx + rad * 0.25, ty - rad * 0.2, rad * 0.25, rad * 0.15);
+      ctx.fillStyle = '#f97316';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(tx + side * rad * 0.4, ty - rad * 0.7);
+        ctx.lineTo(tx + side * rad * 0.9, ty - rad * 1.4);
+        ctx.lineTo(tx + side * rad * 0.9, ty - rad * 0.4);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'godspeedBlink': {
+      if (!hero.canvas) break;
+      // Blue afterimages left at the previous blink spots, crackling.
+      const n = 4;
+      const k = Math.min(n - 1, Math.floor(t * n));
+      for (let i = 0; i < k; i++) {
+        const ox = [0, 0.9, -0.4, 1.4][i];
+        const oy = [0, -0.8, -0.4, -0.2][i];
+        ctx.globalAlpha = 0.35 * (1 - (k - i) * 0.25);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(hero.canvas, bx + ox * size - hero.rect.w * 0.6, by + oy * size - hero.rect.h * 0.6, hero.rect.w, hero.rect.h);
+      }
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 6; i++) {
+        const x = hx + (bx - hx) * (i / 6);
+        const y = hy + (by - hy) * (i / 6) + (i % 2 ? -1 : 1) * size * 0.2 * Math.sin(nowMs / 30 + i);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      break;
+    }
+    case 'chidoriLance': {
+      // Crackling ball of lightning in the hand, chirping sparks trail along the floor.
+      if (t > 0.86) break;
+      const rad = size * (0.25 + 0.2 * Math.min(1, t / 0.36));
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = '#818cf8';
+      ctx.beginPath(); ctx.arc(hx, hy, rad * 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#e0e7ff';
+      ctx.beginPath(); ctx.arc(hx, hy, rad * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 5; i++) {
+        const a = nowMs / 25 + i * 1.3;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(hx + Math.cos(a) * rad * 1.3, hy + Math.sin(a) * rad * 1.3);
+        ctx.lineTo(hx + Math.cos(a + 0.5) * rad * 2, hy + Math.sin(a + 0.5) * rad * 2);
+        ctx.stroke();
+      }
+      if (t < 0.36) {
+        ctx.globalAlpha = 0.6;
+        ctx.fillStyle = '#c7d2fe';
+        for (let i = 0; i < 4; i++) ctx.fillRect(hx - 6 - i * 6, groundY - 2 - ((nowMs / 40 + i) % 3), 3, 2);
+      }
+      break;
+    }
+    case 'seriousPunch': {
+      // Before: dead calm, a single sweat drop. After: a huge fist-shaped shockwave.
+      if (t < 0.46) break;
+      const k = Math.min(1, (t - 0.46) / 0.3);
+      const fade = t > 0.8 ? Math.max(0, 1 - (t - 0.8) / 0.2) : 1;
+      ctx.globalAlpha = 0.55 * fade;
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath(); ctx.ellipse(bx + size * 1.5 * k, by, size * (0.6 + 2.4 * k), size * (0.5 + 1.2 * k), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.9 * fade;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(bx + size * 1.5 * k, by, size * (0.6 + 2.4 * k), size * (0.5 + 1.2 * k), 0, 0, Math.PI * 2); ctx.stroke();
+      break;
+    }
+    case 'glacierWall': {
+      // Frost line racing along the floor, then the glacier itself.
+      const sx = hero.rect.x + hero.rect.w * 0.6;
+      const k = Math.min(1, Math.max(0, (t - 0.3) / 0.12));
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = '#a5f3fc';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(sx, groundY); ctx.lineTo(sx + (bx - sx) * k, groundY); ctx.stroke();
+      if (t > 0.42) {
+        const rise = Math.min(1, (t - 0.42) / 0.15) * (t > 0.85 ? Math.max(0, 1 - (t - 0.85) / 0.15) : 1);
+        ctx.globalAlpha = 0.8;
+        for (let i = 0; i < 5; i++) {
+          const x = bx - size * 1.2 + i * size * 0.6;
+          const hgt = size * (1.6 + (i % 2) * 0.9) * rise;
+          ctx.fillStyle = i % 2 ? '#67e8f9' : '#ecfeff';
+          ctx.beginPath(); ctx.moveTo(x - size * 0.35, groundY); ctx.lineTo(x, groundY - hgt); ctx.lineTo(x + size * 0.35, groundY); ctx.fill();
+        }
+      }
+      break;
+    }
+    case 'meteorFist': {
+      // Star streaks pour from the fists into the boss.
+      const k = t > 0.88 ? Math.max(0, 1 - (t - 0.88) / 0.12) : Math.min(1, t / 0.15);
+      ctx.globalAlpha = 0.85 * k;
+      for (let i = 0; i < 10; i++) {
+        const u = ((nowMs / 120 + i * 0.37) % 1);
+        const oy = (rand(i * 3.1) - 0.5) * size * 1.6;
+        const x = hx + (bx + size * 0.4 - hx) * u;
+        const y = hy + (by + oy - hy) * u;
+        ctx.fillStyle = i % 3 === 0 ? '#fef08a' : '#ffffff';
+        ctx.fillRect(x - 6, y - 1, 8, 2);
+        ctx.fillRect(x + 1, y - 2, 2, 4);
+      }
+      break;
+    }
     default:
       break;
   }
@@ -1608,7 +1877,15 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             s.flash = Math.max(s.flash, 0.4);
             s.flashColor = '#a855f7';
           }
-          const launches = move === 'uppercut' || (LAUNCH_MOVES.has(move) && (move === 'quakeStomp' || move === 'spiralOrb' || move === 'earthSpikes' ? lastOfBeat : firstOfBeat));
+          if (move === 'seriousPunch' && firstOfBeat) {
+            s.flash = Math.max(s.flash, 0.6);
+            s.flashColor = '#ffffff';
+          }
+          if (move === 'chidoriLance' && firstOfBeat) {
+            s.flash = Math.max(s.flash, 0.3);
+            s.flashColor = '#818cf8';
+          }
+          const launches = move === 'uppercut' || (LAUNCH_MOVES.has(move) && (move === 'quakeStomp' || move === 'spiralOrb' || move === 'earthSpikes' || move === 'glacierWall' ? lastOfBeat : firstOfBeat));
           if (launches) {
             // Boss thrown up: rising speed lines + a burst ring.
             for (let i = 0; i < 10; i++) {

@@ -21,7 +21,13 @@ export type WarriorArchetypeId =
   | 'sky_scout'
   | 'infinity_sorcerer'
   | 'steel_alchemist'
-  | 'moon_sailor';
+  | 'moon_sailor'
+  | 'flame_pillar'
+  | 'godspeed_kid'
+  | 'storm_avenger'
+  | 'caped_puncher'
+  | 'frost_flame'
+  | 'pegasus_knight';
 
 export interface WarriorDef {
   id: WarriorArchetypeId;
@@ -196,6 +202,60 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     accentColor: '#1d4ed8',
     glowColor: '#fce7f3',
   },
+  {
+    id: 'flame_pillar',
+    name: 'Viêm Trụ Kiếm Sĩ',
+    title: 'Luyện Ngục Hỏa Hổ',
+    primaryColor: '#f97316',
+    secondaryColor: '#fde047',
+    accentColor: '#9a3412',
+    glowColor: '#ffedd5',
+  },
+  {
+    id: 'godspeed_kid',
+    name: 'Thiếu Niên Thần Tốc',
+    title: 'Lôi Chưởng Thần Tốc',
+    primaryColor: '#60a5fa',
+    secondaryColor: '#e0f2fe',
+    accentColor: '#1e3a8a',
+    glowColor: '#dbeafe',
+  },
+  {
+    id: 'storm_avenger',
+    name: 'Ưng Nhãn Phục Thù',
+    title: 'Thiên Lôi Kỳ Lân',
+    primaryColor: '#6366f1',
+    secondaryColor: '#dc2626',
+    accentColor: '#1e1b4b',
+    glowColor: '#c7d2fe',
+  },
+  {
+    id: 'caped_puncher',
+    name: 'Quyền Vương Áo Choàng',
+    title: 'Nghiêm Túc Nhất Quyền',
+    primaryColor: '#facc15',
+    secondaryColor: '#dc2626',
+    accentColor: '#78350f',
+    glowColor: '#fefce8',
+  },
+  {
+    id: 'frost_flame',
+    name: 'Băng Hỏa Song Thể',
+    title: 'Băng Hỏa Đại Bạo Phá',
+    primaryColor: '#67e8f9',
+    secondaryColor: '#ef4444',
+    accentColor: '#1e3a8a',
+    glowColor: '#ecfeff',
+  },
+  {
+    id: 'pegasus_knight',
+    name: 'Thiên Mã Thánh Đấu Sĩ',
+    title: 'Thiên Mã Lưu Tinh Quyền',
+    primaryColor: '#e2e8f0',
+    secondaryColor: '#dc2626',
+    accentColor: '#1e3a8a',
+    glowColor: '#f8fafc',
+  },
 ];
 
 const WARRIOR_MAP: Record<WarriorArchetypeId, WarriorDef> = Object.fromEntries(
@@ -217,7 +277,7 @@ export const DEFAULT_MATCH_WARRIORS: MatchWarriors = [
 
 /** Form 4 (streak 20) is always one of the legendary warriors. */
 export const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = [
-  'thunder_ronin', 'void_reaper', 'aurora_valkyrie', 'ki_master', 'infinity_sorcerer',
+  'thunder_ronin', 'void_reaper', 'aurora_valkyrie', 'ki_master', 'infinity_sorcerer', 'caped_puncher',
 ];
 
 export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
@@ -342,7 +402,13 @@ export type UltiId =
   | 'bladeStorm'
   | 'infiniteVoid'
   | 'transmutationCircle'
-  | 'moonHealing';
+  | 'moonHealing'
+  | 'purgatoryBlaze'
+  | 'divineThunderbolt'
+  | 'skyKirin'
+  | 'oneSeriousPunch'
+  | 'glacialInferno'
+  | 'constellationComet';
 
 /** One beat of a melee combo; the chibi rig and VFX both key off the move. */
 export type HeroMove =
@@ -386,6 +452,18 @@ export type HeroMove =
   | 'earthSpikes'
   /** moon_sailor: thrown glowing tiara disc that returns. */
   | 'tiaraDisc'
+  /** flame_pillar: rising cut that roars into a flame tiger (launch). */
+  | 'flameTiger'
+  /** godspeed_kid: lightning blinks around the boss, striking from every side. */
+  | 'godspeedBlink'
+  /** storm_avenger: lightning-wrapped hand driven through the boss on a dash. */
+  | 'chidoriLance'
+  /** caped_puncher: one plain, absurdly strong punch (launch). */
+  | 'seriousPunch'
+  /** frost_flame: ice stamp that raises a glacier under the boss (launch). */
+  | 'glacierWall'
+  /** pegasus_knight: a rain of meteor punches. */
+  | 'meteorFist'
   | 'finisher';
 
 /** Weapon family per warrior: decides which moves the combo can draw. */
@@ -408,11 +486,17 @@ export type WeaponKind =
   | 'odm'
   | 'seal'
   | 'automail'
-  | 'wand';
+  | 'wand'
+  | 'flamekatana'
+  | 'claw'
+  | 'chokuto'
+  | 'glove'
+  | 'frostfire'
+  | 'starfist';
 
 /** Weapons that fight bare-handed (punches, palms, hand signs). */
 export function isHandWeapon(w: WeaponKind): boolean {
-  return w === 'fist' || w === 'ki' || w === 'seal';
+  return w === 'fist' || w === 'ki' || w === 'seal' || w === 'claw' || w === 'glove' || w === 'frostfire' || w === 'starfist';
 }
 
 export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
@@ -434,6 +518,12 @@ export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
   infinity_sorcerer: 'seal',
   steel_alchemist: 'automail',
   moon_sailor: 'wand',
+  flame_pillar: 'flamekatana',
+  godspeed_kid: 'claw',
+  storm_avenger: 'chokuto',
+  caped_puncher: 'glove',
+  frost_flame: 'frostfire',
+  pegasus_knight: 'starfist',
 };
 
 export interface ComboBeat {
@@ -576,6 +666,12 @@ export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
   infinity_sorcerer: 'infiniteVoid',
   steel_alchemist: 'transmutationCircle',
   moon_sailor: 'moonHealing',
+  flame_pillar: 'purgatoryBlaze',
+  godspeed_kid: 'divineThunderbolt',
+  storm_avenger: 'skyKirin',
+  caped_puncher: 'oneSeriousPunch',
+  frost_flame: 'glacialInferno',
+  pegasus_knight: 'constellationComet',
 };
 
 const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
@@ -1018,6 +1114,78 @@ export const WARRIOR_KITS: Record<WarriorArchetypeId, WarriorKit> = {
       T('heelDrop', 'NGUYỆT QUANG GIÁNG CƯỚC!', 'sparkle'),
     ],
   },
+  // Flame-breathing swordsman: numbered forms, every cut on fire.
+  flame_pillar: {
+    finisherFx: 'flame',
+    techniques: [
+      T('phantomDash', 'NHẤT THỨC: BẤT TRI HỎA!', 'flame'),
+      T('slashUp', 'NHỊ THỨC: THĂNG VIÊM THIÊN!', 'flame'),
+      T('slashDown', 'TAM THỨC: KHÍ VIÊM VẠN TƯỢNG!', 'flame'),
+      T('spinSlash', 'TỨ THỨC: THỊNH VIÊM UYỂN TOÀN!', 'flame'),
+      T('flameTiger', 'NGŨ THỨC: VIÊM HỔ!', 'flame'),
+      T('diveSlam', 'CỬU THỨC: LUYỆN NGỤC!', 'flame'),
+    ],
+  },
+  // Assassin kid: claw hands and lightning speed.
+  godspeed_kid: {
+    finisherFx: 'bolt',
+    techniques: [
+      T('godspeedBlink', 'THẦN TỐC: TẬT PHONG TẤN LÔI!', 'bolt'),
+      T('rushJab', 'LÔI CHƯỞNG LIÊN KÍCH!', 'bolt'),
+      T('thrust', 'THIẾT TRẢO ĐỘT TÂM!', 'bolt'),
+      T('uppercut', 'LÔI QUANG THĂNG TRẢO!', 'shock'),
+      T('roundKick', 'LÔI ẢNH CƯỚC!', 'bolt'),
+      T('heelDrop', 'THIÊN LÔI GIÁNG CƯỚC!', 'shock'),
+    ],
+  },
+  // Avenger with a straight blade, a red eye and lightning in the palm.
+  storm_avenger: {
+    finisherFx: 'shadow',
+    techniques: [
+      T('chidoriLance', 'THIÊN ĐIỂU LÔI THIỂM!', 'bolt'),
+      T('slashFlat', 'ẢNH ĐAO HOÀNH TRẢM!', 'shadow'),
+      T('slashUp', 'LÔI ĐAO THĂNG!', 'bolt'),
+      T('launcher', 'SƯ TỬ LIÊN THĂNG!', 'shadow'),
+      T('aerialRave', 'XÍCH NHÃN LOẠN VŨ!', 'shadow'),
+      T('heelDrop', 'HẮC VIÊM GIÁNG CƯỚC!', 'void'),
+    ],
+  },
+  // Bald hero in a cape: every move is "normal", which is the joke.
+  caped_puncher: {
+    finisherFx: 'shock',
+    techniques: [
+      T('seriousPunch', 'NGHIÊM TÚC NHẤT QUYỀN!', 'shock'),
+      T('rushJab', 'LIÊN HOÀN QUYỀN BÌNH THƯỜNG!', 'gale'),
+      T('thrust', 'NHẤT QUYỀN BÌNH THƯỜNG!', 'radiant'),
+      T('roundKick', 'CƯỚC BÌNH THƯỜNG!', 'gale'),
+      T('aerialRave', 'KHÔNG TRUNG LIÊN QUYỀN!', 'shock'),
+      T('diveSlam', 'NGHIÊM TÚC GIÁNG QUYỀN!', 'radiant'),
+    ],
+  },
+  // Half-cold half-hot: ice from one hand, fire from the other.
+  frost_flame: {
+    finisherFx: 'frost',
+    techniques: [
+      T('glacierWall', 'BĂNG SƠN TRÙNG LẬP!', 'frost'),
+      T('thrust', 'HÀN BĂNG CHƯỞNG!', 'frost'),
+      T('roundKick', 'BĂNG TINH CƯỚC!', 'frost'),
+      T('uppercut', 'XÍCH VIÊM THĂNG CHƯỞNG!', 'flame'),
+      T('spinSlash', 'BĂNG HỎA TOÀN VŨ!', 'frost'),
+      T('heelDrop', 'BĂNG HÀ GIÁNG CƯỚC!', 'frost'),
+    ],
+  },
+  // Armored star-knight: punches as fast as falling meteors.
+  pegasus_knight: {
+    finisherFx: 'sparkle',
+    techniques: [
+      T('meteorFist', 'THIÊN MÃ LƯU TINH QUYỀN!', 'sparkle'),
+      T('rushJab', 'THẤT TINH LIÊN QUYỀN!', 'prism'),
+      T('drillSpin', 'THIÊN MÃ TUỆ TINH!', 'sparkle'),
+      T('uppercut', 'THIÊN MÃ THĂNG TOÀN!', 'gale'),
+      T('roundKick', 'THIÊN MÃ DỰC CƯỚC!', 'feather'),
+      T('heelDrop', 'THIÊN MÃ GIÁNG CƯỚC!', 'gale'),
+    ],
+  },
 };
 
 /** Generic route used only when no warrior is known (previews, fallbacks). */
@@ -1039,14 +1207,17 @@ function warriorMovePool(warriorId?: WarriorArchetypeId): readonly HeroMove[] {
 
 const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
   'slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'rushJab', 'thrust', 'aerialRave', 'flowingDance', 'grappleSpin', 'tiaraDisc',
+  'godspeedBlink', 'meteorFist',
 ]);
 /** Ground moves that throw the boss into the air. */
 export const LAUNCH_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
   'uppercut', 'launcher', 'quakeStomp', 'spiralOrb', 'tripleTornado', 'earthSpikes',
+  'flameTiger', 'seriousPunch', 'glacierWall',
 ]);
 /** Moves that only exist in one warrior's kit. */
 export const EXCLUSIVE_MOVES: readonly HeroMove[] = [
   'cloneRush', 'spiralOrb', 'kiBeam', 'flowingDance', 'tripleTornado', 'grappleSpin', 'hollowOrb', 'earthSpikes', 'tiaraDisc',
+  'flameTiger', 'godspeedBlink', 'chidoriLance', 'seriousPunch', 'glacierWall', 'meteorFist',
 ];
 /** Air moves that bring both fighters back down. */
 export const LANDING_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['diveSlam', 'heelDrop']);
@@ -1071,6 +1242,13 @@ function movesHits(move: HeroMove, form: HeroForm): number {
     case 'kiBeam': return form >= 3 ? 4 : 3;
     case 'flowingDance': return form >= 3 ? 4 : 3;
     case 'grappleSpin': return form >= 3 ? 5 : 4;
+    case 'godspeedBlink': return form >= 3 ? 5 : 4;
+    case 'meteorFist': return form >= 3 ? 6 : 5;
+    case 'chidoriLance': return form >= 3 ? 4 : 3;
+    case 'flameTiger':
+    case 'glacierWall':
+      return 3;
+    case 'seriousPunch':
     case 'spiralOrb':
     case 'tripleTornado':
       return 3;
@@ -1098,6 +1276,15 @@ export function moveWeight(move: HeroMove): number {
     case 'kiBeam':
       return 1.5;
     case 'grappleSpin': return 1.4;
+    case 'meteorFist':
+    case 'godspeedBlink':
+      return 1.45;
+    case 'seriousPunch':
+    case 'chidoriLance':
+      return 1.35;
+    case 'flameTiger':
+    case 'glacierWall':
+      return 1.3;
     case 'spiralOrb':
     case 'hollowOrb':
       return 1.35;
@@ -1247,6 +1434,12 @@ const HIT_WINDOWS: Partial<Record<HeroMove, readonly [number, number]>> = {
   hollowOrb: [0.56, 0.74],
   earthSpikes: [0.42, 0.58],
   tiaraDisc: [0.36, 0.72],
+  flameTiger: [0.34, 0.6],
+  godspeedBlink: [0.18, 0.86],
+  chidoriLance: [0.4, 0.78],
+  seriousPunch: [0.5, 0.62],
+  glacierWall: [0.36, 0.6],
+  meteorFist: [0.22, 0.84],
   // The cuts burst only after the hero has passed through and sheathed.
   phantomDash: [0.56, 0.84],
 };
@@ -1458,6 +1651,35 @@ function heroBeatOffset(
     case 'tiaraDisc':
       // Step back for the throw, then catch the returning disc.
       return { dx: -0.03 * Math.sin(Math.PI * vt), y: base - 0.03 * Math.sin(Math.PI * vt) };
+    case 'flameTiger': {
+      // Low draw, then ride the rising flame up with the boss.
+      const rise = seg(vt, h - 0.08, 1);
+      return { dx: 0.02 * Math.sin(Math.PI * vt), y: HERO_AIR_Y * easeOutCubic(rise) - 0.08 * Math.sin(Math.PI * rise) };
+    }
+    case 'godspeedBlink': {
+      // Blinks: snap between front, above and behind the boss, one spot per hit, then settle.
+      const n = Math.max(1, beat.hits);
+      const k = Math.min(n - 1, Math.floor(vt * n));
+      const spots = [[0.02, 0], [0.06, -0.12], [-0.02, -0.06], [0.08, -0.03]] as const;
+      const [sx, sy] = spots[k % spots.length];
+      const settle = seg(vt, 0.9, 1);
+      return { dx: lerp(sx, 0, settle), y: lerp(base + sy, base, settle) };
+    }
+    case 'chidoriLance':
+      // Charge low with the crackling hand, run it through the boss, ease back.
+      if (vt < h - 0.04) return { dx: -0.04 * easeOutCubic(seg(vt, 0, h - 0.04)), y: 0 };
+      return { dx: lerp(-0.04, 0.05, easeOutCubic(seg(vt, h - 0.04, h + 0.06))) * (1 - seg(vt, 0.85, 1)), y: 0 };
+    case 'seriousPunch':
+      // Wind back almost lazily, one step in, then hop after the flying boss.
+      if (vt < h) return { dx: -0.03 * easeOutCubic(seg(vt, 0, h - 0.05)) + 0.05 * seg(vt, h - 0.05, h), y: 0 };
+      return { dx: 0.02, y: HERO_AIR_Y * easeOutCubic(seg(vt, h2 + 0.1, 1)) };
+    case 'glacierWall':
+      // Stamp the floor, then ride the glacier up.
+      if (vt < h2) return { dx: -0.02 * Math.sin(Math.PI * seg(vt, 0, h)), y: 0 };
+      return { dx: 0.01, y: HERO_AIR_Y * easeOutCubic(seg(vt, h2, 1)) };
+    case 'meteorFist':
+      // Planted stance, shaking with the punch rain.
+      return { dx: 0.008 * Math.sin(vt * Math.PI * beat.hits * 3), y: base - (beat.air ? 0.02 * Math.sin(vt * Math.PI) : 0) };
     case 'thrust':
       return {
         dx: -0.025 * Math.sin(Math.PI * seg(vt, 0, h - 0.08)) + 0.035 * Math.sin(Math.PI * seg(vt, h - 0.12, 1)),
@@ -1511,7 +1733,7 @@ function bossBeatY(beat: ComboTimelineBeat, vt: number): number {
   if (beat.move === 'uppercut') return vt < h ? 0 : BOSS_AIR_Y * easeOutCubic(seg(vt, h, 1));
   if (LAUNCH_MOVES.has(beat.move)) {
     // Thrown well above the juggle line (big launch), then floats back down onto it.
-    const from = beat.move === 'quakeStomp' || beat.move === 'spiralOrb' || beat.move === 'earthSpikes' ? h2 : h;
+    const from = beat.move === 'quakeStomp' || beat.move === 'spiralOrb' || beat.move === 'earthSpikes' || beat.move === 'glacierWall' ? h2 : h;
     if (vt < from) return 0;
     const k = seg(vt, from, 1);
     return BOSS_AIR_Y * easeOutCubic(k) - 0.16 * Math.sin(Math.PI * k);
@@ -1693,7 +1915,7 @@ export function computeCombatSnapshot(params: {
       heroY = off.y;
       heroPose = stop.vt < cur.localHits[0] - 0.1 ? 'windup' : 'attack';
       bossY = bossBeatY(cur, stop.vt);
-      bossX = bossBaseX + shove + hitPulse * (cur.move === 'drillSpin' || cur.move === 'kiBeam' ? 0.024 : 0.014);
+      bossX = bossBaseX + shove + hitPulse * (cur.move === 'drillSpin' || cur.move === 'kiBeam' || cur.move === 'meteorFist' ? 0.024 : cur.move === 'seriousPunch' ? 0.04 : 0.014);
       if (hitPulse > 0.1 || bossY < -0.03) bossPose = 'hit';
       const lastHit = cur.localHits[cur.localHits.length - 1];
       if (isStageClear && cur.move === 'finisher' && stop.vt >= lastHit) bossPose = 'defeated';

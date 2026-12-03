@@ -16,11 +16,14 @@ import {
 
 export type ChibiCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
 
-type HairStyle = 'spiky' | 'messy' | 'topknot' | 'long' | 'ponytail' | 'mane' | 'short' | 'wild' | 'braid' | 'twinTails';
+type HairStyle =
+  | 'spiky' | 'messy' | 'topknot' | 'long' | 'ponytail' | 'mane' | 'short' | 'wild' | 'braid' | 'twinTails'
+  /** Two-tone hair: hair color on the face side, hairLight on the back half. */
+  | 'split';
 type Headgear =
   | 'none' | 'strawHat' | 'skullMask' | 'kasa' | 'hood' | 'wingHelm' | 'crestHelm' | 'zHelm' | 'headband'
   | 'plateBand' | 'blindfold' | 'tiara';
-type FaceMark = 'whiskers' | 'foreheadScar' | 'eyeScar';
+type FaceMark = 'whiskers' | 'foreheadScar' | 'eyeScar' | 'burnScar';
 
 interface WarriorLook {
   skin: string;
@@ -184,6 +187,49 @@ const LOOKS: Record<WarriorArchetypeId, WarriorLook> = {
     eye: '#2563eb', blade: '#ec4899', bladeLight: '#fbcfe8', bladeCore: '#ffffff', hilt: '#f9a8d4', guard: '#facc15',
     aura: '#f472b6', gear: 'bow',
   },
+  flame_pillar: {
+    skin: '#f3caa6', hair: '#facc15', hairLight: '#ef4444', hairStyle: 'mane', headgear: 'none',
+    coat: '#f8fafc', coatLight: '#ffffff', coatDark: '#111827', armor: '#111827', armorLight: '#334155',
+    belt: '#f8fafc', glove: '#111827', boots: '#f8fafc', bootsLight: '#ffffff', cape: '#f97316', capeLight: '#dc2626',
+    eye: '#f97316', blade: '#dc2626', bladeLight: '#fb923c', bladeCore: '#fde047', hilt: '#111827', guard: '#f97316',
+    aura: '#f97316',
+  },
+  godspeed_kid: {
+    skin: '#f6d2b8', hair: '#f1f5f9', hairLight: '#ffffff', hairStyle: 'wild', headgear: 'none',
+    coat: '#e2e8f0', coatLight: '#ffffff', coatDark: '#475569', armor: '#6d28d9', armorLight: '#a78bfa',
+    belt: '#1e293b', glove: '#f6d2b8', boots: '#7c3aed', bootsLight: '#a78bfa',
+    eye: '#3b82f6', blade: '#60a5fa', bladeLight: '#e0f2fe', bladeCore: '#ffffff', hilt: '#1e293b', guard: '#60a5fa',
+    aura: '#60a5fa',
+  },
+  storm_avenger: {
+    skin: '#f2d3b5', hair: '#111827', hairLight: '#312e81', hairStyle: 'spiky', headgear: 'none',
+    coat: '#e5e7eb', coatLight: '#ffffff', coatDark: '#1e1b4b', armor: '#1e1b4b', armorLight: '#4338ca',
+    belt: '#7c3aed', glove: '#1e1b4b', boots: '#1e1b4b', bootsLight: '#4338ca',
+    eye: '#dc2626', blade: '#94a3b8', bladeLight: '#e2e8f0', bladeCore: '#ffffff', hilt: '#111827', guard: '#111827',
+    aura: '#818cf8',
+  },
+  caped_puncher: {
+    // Bald: the hair is the skin, hairLight is the head shine.
+    skin: '#f6d2b8', hair: '#f6d2b8', hairLight: '#ffffff', hairStyle: 'short', headgear: 'none',
+    coat: '#facc15', coatLight: '#fef08a', coatDark: '#eab308', armor: '#facc15', armorLight: '#fef9c3',
+    belt: '#111827', glove: '#dc2626', boots: '#dc2626', bootsLight: '#f87171', cape: '#f8fafc', capeLight: '#e2e8f0',
+    eye: '#111827', blade: '#facc15', bladeLight: '#fef9c3', bladeCore: '#ffffff', hilt: '#dc2626', guard: '#dc2626',
+    aura: '#fde047',
+  },
+  frost_flame: {
+    skin: '#f2c6a0', hair: '#f8fafc', hairLight: '#dc2626', hairStyle: 'split', headgear: 'none',
+    coat: '#1e3a8a', coatLight: '#3b82f6', coatDark: '#1e293b', armor: '#f8fafc', armorLight: '#bae6fd',
+    belt: '#475569', glove: '#1e293b', boots: '#1e293b', bootsLight: '#475569',
+    eye: '#67e8f9', blade: '#67e8f9', bladeLight: '#ecfeff', bladeCore: '#ffffff', hilt: '#1e293b', guard: '#ef4444',
+    aura: '#67e8f9', marks: 'burnScar',
+  },
+  pegasus_knight: {
+    skin: '#f0c49e', hair: '#78350f', hairLight: '#b45309', hairStyle: 'messy', headgear: 'wingHelm',
+    coat: '#dc2626', coatLight: '#f87171', coatDark: '#1e3a8a', armor: '#e2e8f0', armorLight: '#ffffff',
+    belt: '#94a3b8', glove: '#e2e8f0', boots: '#e2e8f0', bootsLight: '#ffffff',
+    eye: '#78350f', blade: '#e2e8f0', bladeLight: '#ffffff', bladeCore: '#ffffff', hilt: '#94a3b8', guard: '#e2e8f0',
+    aura: '#93c5fd',
+  },
 };
 
 const DEFAULT_LOOK: WarriorLook = {
@@ -254,6 +300,21 @@ const WEAPON_LEN: Record<WeaponKind, number> = {
   seal: 0,
   automail: 11,
   wand: 10,
+  flamekatana: 15,
+  claw: 0,
+  chokuto: 14,
+  glove: 0,
+  frostfire: 0,
+  starfist: 0,
+};
+
+/** Energy cupped in the palms of the bare-handed fighters (the caped puncher's glove stays plain on purpose). */
+const PALM_GLOW: Partial<Record<WeaponKind, string>> = {
+  ki: '#7dd3fc',
+  seal: '#a78bfa',
+  claw: '#93c5fd',
+  frostfire: '#a5f3fc',
+  starfist: '#fef08a',
 };
 
 const isDual = (w: WeaponKind) =>
@@ -727,6 +788,94 @@ function computeRig(
       }
       break;
     }
+    case 'flameTiger':
+      // Blade low behind, flames gathering, then a rising cut the tiger leaps out of.
+      swing(rig, tt, { a0: 2.7, a1: -1.95, h0: [-2, -8], h1: [6, -25], s0: 0.3, s1: 0.44, prepA: 2.2 });
+      rig.legs = tt < 0.3 ? 'crouch' : 'air';
+      rig.dy = tt < 0.3 ? 2 : 0;
+      rig.lean = tt < 0.3 ? 1 : 2;
+      rig.ext = 1.15;
+      rig.charge = tt < 0.3 ? seg(tt, 0, 0.3) * 0.8 : 0;
+      break;
+    case 'godspeedBlink': {
+      // A different strike from each blink spot: claw, knee, back-turned claw, kick.
+      const n = 4;
+      const sub = tt * n;
+      const k = Math.min(n - 1, Math.floor(sub));
+      const out = Math.sin(Math.PI * Math.min(1, (sub - k) / 0.55));
+      rig.legs = (['lunge', 'kick', 'air', 'kickHigh'] as const)[k];
+      rig.fh = k % 2 === 0 ? [3 + 11 * out, -13 + k] : [4, -14];
+      rig.bh = [-3, -12];
+      rig.backView = k === 2 && out < 0.4;
+      rig.lean = 3;
+      rig.fistScale = 1.2 + 0.4 * out;
+      rig.jab = out > 0.4;
+      rig.expr = 'focus';
+      return rig;
+    }
+    case 'chidoriLance': {
+      // Hand held low and back, crackling; then the arm drives straight through.
+      const charge = seg(tt, 0, 0.36);
+      const stab = easeOut(seg(tt, 0.36, 0.46));
+      const back = seg(tt, 0.82, 1);
+      rig.fh = mixPt(mixPt([-4, -7], [14, -12], stab), [6, -11], back);
+      rig.bh = tt < 0.36 ? [-3, -9] : [-5, -13];
+      rig.wa = 2.9; // straight blade kept sheathed-back while the hand does the work
+      rig.charge = tt < 0.36 ? charge : 0;
+      rig.fistScale = 1.3;
+      rig.legs = tt < 0.36 ? 'crouch' : 'lunge';
+      rig.dy = tt < 0.36 ? 1 : 0;
+      rig.lean = tt < 0.36 ? 1 : 4;
+      rig.jab = stab > 0.5 && back < 0.5;
+      rig.expr = tt < 0.36 ? 'focus' : 'shout';
+      return rig;
+    }
+    case 'seriousPunch': {
+      // Bored face, slow pull back... one punch.
+      const pull = easeOut(seg(tt, 0, 0.44));
+      const hit = easeOut(seg(tt, 0.46, 0.52));
+      rig.fh = tt < 0.46 ? mixPt([6, -13], [-6, -13], pull) : mixPt([-6, -13], [15, -13], hit);
+      rig.bh = [2, -12];
+      rig.fistScale = tt < 0.46 ? 1.2 : 1 + 1.6 * hit * (1 - seg(tt, 0.8, 1));
+      rig.legs = tt < 0.46 ? 'wide' : 'lunge';
+      rig.lean = tt < 0.46 ? -1 : 3;
+      rig.jab = tt >= 0.48 && tt < 0.75;
+      rig.expr = tt < 0.44 ? 'calm' : 'focus';
+      return rig;
+    }
+    case 'glacierWall':
+      // Right foot stamps, palm slams the floor, glacier erupts; jump onto it.
+      if (tt < 0.62) {
+        rig.fh = tt < 0.3 ? mixPt([6, -13], [4, -20], easeOut(seg(tt, 0, 0.3))) : [9, -3];
+        rig.bh = [-4, -12];
+        rig.legs = tt < 0.3 ? 'wide' : 'crouch';
+        rig.dy = tt < 0.3 ? 0 : 2;
+        rig.lean = tt < 0.3 ? -1 : 3;
+        rig.charge = tt < 0.3 ? seg(tt, 0, 0.3) : 0.5;
+        rig.expr = tt < 0.3 ? 'focus' : 'shout';
+      } else {
+        rig.fh = [7, -18];
+        rig.bh = [-3, -16];
+        rig.legs = 'air';
+        rig.expr = 'shout';
+      }
+      return rig;
+    case 'meteorFist': {
+      // Both fists, faster and faster, at every height: the punch rain.
+      const n = 8;
+      const sub = tt * tt * n * 1.6;
+      const k = Math.floor(sub);
+      const out = Math.sin(Math.PI * (sub - k));
+      const y = -16 + ((k * 7) % 6);
+      if (k % 2 === 0) { rig.fh = [3 + 11 * out, y]; rig.bh = [-1, -12]; } else { rig.bh = [2 + 10 * out, y + 1]; rig.fh = [2, -12]; }
+      rig.fistScale = 1.3 + 0.3 * out;
+      rig.legs = 'wide';
+      rig.lean = 2;
+      rig.jab = out > 0.3;
+      rig.charge = tt < 0.15 ? 0.6 : 0;
+      rig.expr = 'shout';
+      return rig;
+    }
     case 'finisher': {
       const charge = seg(tt, 0, 0.45);
       rig.charge = charge;
@@ -1015,6 +1164,11 @@ function drawHead(
       px(c, '#b91c1c', hx + 7, hy + 6, 1, 1);
     } else if (L.marks === 'eyeScar') {
       px(c, '#9f1239', hx + 6, hy + 5, 1, 6);
+    } else if (L.marks === 'burnScar') {
+      c.save();
+      c.globalAlpha = 0.55;
+      px(c, '#b91c1c', hx + 5, hy + 5, 3, 5);
+      c.restore();
     }
     if (L.gear === 'earrings') px(c, '#facc15', hx + 4, hy + 11, 1, 2);
   }
@@ -1056,6 +1210,11 @@ function drawHead(
         px(c, L.hair, hx + 7, hy - 4, 2, 3); // ahoge
         px(c, DARK, hx + 8, hy - 5, 2, 1);
       }
+      break;
+    case 'split':
+      // Back half recolored (behind the face, which starts at hx + 5).
+      px(c, L.hairLight, hx, hy, 5, 13);
+      px(c, L.hairLight, hx + 5, hy, 3, 5);
       break;
     case 'messy':
       px(c, L.hair, hx + 2, hy - 2, 3, 2);
@@ -1249,7 +1408,7 @@ function drawWeapon(
     return;
   }
 
-  if (kind === 'fist' || kind === 'ki' || kind === 'seal') return;
+  if (isHandWeapon(kind)) return;
 
   if (kind === 'wand') {
     outlinedLine(c, L.hilt, hxp - dx * 2, hyp - dy * 2, hxp + dx * len, hyp + dy * len, 1);
@@ -1289,7 +1448,11 @@ function drawWeapon(
   line(c, DARK, bx0, by0, bx1, by1, w + 2);
   line(c, blade, bx0, by0, bx1, by1, w);
   line(c, bladeLight, bx0 - nx * Math.floor(w / 2), by0 - ny * Math.floor(w / 2), bx1 - nx * Math.floor(w / 2), by1 - ny * Math.floor(w / 2), 1);
-  if (glow || kind === 'twin' || kind === 'katana' || kind === 'nichirin') line(c, core, bx0 + dx * 2, by0 + dy * 2, bx1 - dx, by1 - dy, 1);
+  if (glow || kind === 'twin' || kind === 'katana' || kind === 'nichirin' || kind === 'chokuto' || kind === 'flamekatana') line(c, core, bx0 + dx * 2, by0 + dy * 2, bx1 - dx, by1 - dy, 1);
+  if (kind === 'flamekatana') {
+    // flame licks along the edge
+    for (const k of [0.35, 0.6, 0.85]) px(c, form >= 1 ? '#fde047' : '#f97316', bx0 + (bx1 - bx0) * k + nx * 2, by0 + (by1 - by0) * k + ny * 2 - 1, 1, 2);
+  }
   if (kind === 'cleaver') px(c, bladeLight, bx1 - dx * 3 + nx, by1 - dy * 3 + ny, 2, 2);
   if (kind === 'nodachi' && form >= 1) {
     // crackling sparks along the edge
@@ -1443,17 +1606,23 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
       line(c, '#e2e8f0', mx, my, mx + 9, my - 1, 1);
       px(c, '#111827', mx - 3, my - 1, 3, 2);
     }
-    if ((weapon === 'ki' || weapon === 'seal') && (rig.charge > 0.05 || rig.fistScale > 1.25 || rig.jab)) {
-      // Glowing energy cupped in the palms (gold-blue ki, or violet cursed energy).
-      const glowCol = weapon === 'ki' ? '#7dd3fc' : '#a78bfa';
+    const glowCol = PALM_GLOW[weapon];
+    if (glowCol && (rig.charge > 0.05 || rig.fistScale > 1.25 || rig.jab)) {
+      // Glowing energy in the palms: ki, cursed energy, lightning, ice, star light.
       const r = Math.round(2 + Math.max(rig.charge * 3, rig.fistScale > 1.25 ? 2 : 1));
       c.save();
       c.globalAlpha = 0.45;
       px(c, glowCol, fh[0] - r - 1, fh[1] - r - 1, r * 2 + 3, r * 2 + 3);
+      // Half-cold half-hot: the back hand burns.
+      if (weapon === 'frostfire') px(c, '#f97316', bh[0] - r, bh[1] - r, r * 2 + 1, r * 2 + 1);
       c.restore();
       px(c, '#ffffff', fh[0] - 1, fh[1] - 1, 3, 3);
+      if (weapon === 'claw') {
+        // three claw tips
+        for (const oy of [-2, 0, 2]) px(c, '#e0f2fe', fh[0] + 2, fh[1] + oy, 3, 1);
+      }
     }
-    if (weapon === 'fist' && rig.fistScale > 1.25) {
+    if ((weapon === 'fist' || weapon === 'glove') && rig.fistScale > 1.25) {
       // Giant flaming energy fist (haki-style) for heavy punches.
       const s = Math.round(3 * rig.fistScale);
       const gx = Math.round(fh[0] - 1);
@@ -1462,7 +1631,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
       c.globalAlpha = 0.5;
       px(c, '#fde047', gx - 2, gy - 2, s + 4, s + 4);
       c.restore();
-      box(c, form >= 3 ? '#1e1b24' : '#f97316', gx, gy, s, s);
+      box(c, weapon === 'glove' ? '#dc2626' : form >= 3 ? '#1e1b24' : '#f97316', gx, gy, s, s);
       px(c, '#fde047', gx + 1, gy + 1, s - 2, 1);
       for (let k = 1; k < 4; k++) px(c, DARK, gx + s - 2, gy + Math.round((k * s) / 4), 2, 1);
       if (flick % 2 === 0) px(c, '#fef08a', gx - 3, gy + 1, 2, s - 2);

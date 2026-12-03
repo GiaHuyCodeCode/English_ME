@@ -75,11 +75,11 @@ test('advanceHeroTransform switches warrior at streak 5/10/15/20 and drops exact
   assert.deepEqual(advanceHeroTransform(INITIAL_HERO_TRANSFORM_STATE, true, 0), INITIAL_HERO_TRANSFORM_STATE);
 });
 
-test('WARRIOR_ROSTER has 18 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
-  assert.equal(WARRIOR_ROSTER.length, 18);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 18);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 18, 'every warrior has its own name');
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 18, 'every warrior has its own title');
+test('WARRIOR_ROSTER has 24 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
+  assert.equal(WARRIOR_ROSTER.length, 24);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 24);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 24, 'every warrior has its own name');
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 24, 'every warrior has its own title');
 
   for (const r of [0, 0.37, 0.99]) {
     const rolled = rollMatchWarriors(() => r);
