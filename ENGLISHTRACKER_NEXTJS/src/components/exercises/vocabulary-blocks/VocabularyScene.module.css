@@ -1183,3 +1183,270 @@
 @media (min-width: 900px) {
   .raidStrip { font-size: .8rem; padding: .35rem 1.5rem; }
 }
+
+/* ---------- Extra bonus chips ---------- */
+.bonusChip[data-tag='rhythm'] { border-color: #22d3ee; color: #cffafe; }
+.bonusChip[data-tag='dodge'] { border-color: #e2e8f0; color: #ffffff; }
+.bonusChip[data-tag='overdrive'] { border-color: #f59e0b; color: #fde68a; background: linear-gradient(90deg, #7c2d12e6, #451a03e6); }
+
+/* ---------- Weather (per boss) and time of day ---------- */
+.weather,
+.timeTint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.weather { z-index: 1; opacity: .75; }
+.weather[data-weather='rain'],
+.weather[data-weather='storm'] {
+  background-image: repeating-linear-gradient(103deg, transparent 0 9px, rgba(186, 230, 253, .28) 9px 10px, transparent 10px 23px);
+  background-size: 46px 46px;
+  animation: weatherFall .38s linear infinite;
+}
+.weather[data-weather='storm']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #e0f2fe;
+  opacity: 0;
+  animation: lightning 6.5s steps(1) infinite;
+}
+.weather[data-weather='snow'] {
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, .85) 0 1.2px, transparent 1.6px),
+    radial-gradient(circle, rgba(226, 232, 240, .6) 0 1px, transparent 1.4px);
+  background-size: 38px 38px, 61px 61px;
+  background-position: 0 0, 17px 9px;
+  animation: weatherFall 4s linear infinite;
+}
+.weather[data-weather='embers'],
+.weather[data-weather='ash'],
+.weather[data-weather='spores'] {
+  background-image:
+    radial-gradient(circle, var(--speck, rgba(251, 146, 60, .9)) 0 1.2px, transparent 1.7px),
+    radial-gradient(circle, var(--speck2, rgba(250, 204, 21, .6)) 0 1px, transparent 1.5px);
+  background-size: 53px 53px, 79px 79px;
+  background-position: 0 0, 23px 31px;
+  animation: weatherRise 5s linear infinite;
+}
+.weather[data-weather='ash'] { --speck: rgba(203, 213, 225, .7); --speck2: rgba(148, 163, 184, .5); animation-name: weatherFall; animation-duration: 7s; }
+.weather[data-weather='spores'] { --speck: rgba(190, 242, 100, .7); --speck2: rgba(132, 204, 22, .5); animation-duration: 8s; }
+.weather[data-weather='petals'] {
+  background-image:
+    radial-gradient(ellipse 3px 1.6px, rgba(251, 207, 232, .9) 0 90%, transparent 100%),
+    radial-gradient(ellipse 2px 1.2px, rgba(244, 114, 182, .7) 0 90%, transparent 100%);
+  background-size: 71px 59px, 97px 83px;
+  background-position: 0 0, 41px 27px;
+  animation: weatherDrift 6s linear infinite;
+}
+.weather[data-weather='fog'] {
+  background: linear-gradient(0deg, rgba(148, 163, 184, .32) 0%, transparent 45%),
+    radial-gradient(ellipse 60% 25% at 30% 82%, rgba(203, 213, 225, .28), transparent),
+    radial-gradient(ellipse 50% 20% at 75% 88%, rgba(203, 213, 225, .22), transparent);
+  animation: fogDrift 9s ease-in-out infinite alternate;
+}
+@keyframes weatherFall { from { background-position-y: 0, 0; } to { background-position-y: 46px, 61px; } }
+@keyframes weatherRise { from { background-position-y: 0, 0; } to { background-position-y: -53px, -79px; } }
+@keyframes weatherDrift { from { background-position: 0 0, 41px 27px; } to { background-position: -71px 59px, -56px 110px; } }
+@keyframes fogDrift { to { transform: translateX(6%); } }
+@keyframes lightning { 0%, 100% { opacity: 0; } 61% { opacity: .55; } 62% { opacity: 0; } 64% { opacity: .35; } 65% { opacity: 0; } }
+
+.timeTint { z-index: 1; mix-blend-mode: multiply; }
+.timeTint[data-time='dawn'] { background: linear-gradient(180deg, rgba(251, 182, 206, .35), rgba(254, 215, 170, .15)); mix-blend-mode: soft-light; }
+.timeTint[data-time='dusk'] { background: linear-gradient(180deg, rgba(249, 115, 22, .38), rgba(124, 45, 18, .2)); mix-blend-mode: soft-light; }
+.timeTint[data-time='night'] { background: linear-gradient(180deg, rgba(30, 41, 99, .42), rgba(2, 6, 23, .3)); }
+
+/* ---------- Phase two, hidden boss, replay, dodge ---------- */
+.arena[data-phase2] .near { filter: saturate(1.25) brightness(.92); }
+.arena[data-phase2]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 70% 60%, transparent 40%, rgba(220, 38, 38, .2) 100%);
+  animation: phasePulse 1.8s ease-in-out infinite;
+}
+@keyframes phasePulse { 50% { opacity: .45; } }
+.arena[data-shadow] .far,
+.arena[data-shadow] .middle { filter: grayscale(.85) brightness(.55) hue-rotate(-20deg); }
+.phaseTag { color: #f87171; font-style: normal; font-weight: 900; }
+.bossHud[data-phase2] .bossHpFill { background: linear-gradient(90deg, #dc2626, #f97316); }
+
+.phaseBanner {
+  position: absolute;
+  z-index: 7;
+  top: 34%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: min(24rem, 86%);
+  translate: -50% 0;
+  pointer-events: none;
+  text-align: center;
+  animation: phaseIn 2.6s ease-out both;
+}
+.phaseTitle {
+  padding: .1rem .7rem;
+  background: linear-gradient(90deg, transparent, #7f1d1dee 20%, #7f1d1dee 80%, transparent);
+  color: #fecaca;
+  font-size: 1.15rem;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .12em;
+  text-shadow: 2px 2px #000;
+}
+.phaseLine { color: #fff; font-size: .74rem; font-weight: 700; text-shadow: 1px 1px #000, 0 0 6px #000; }
+.phaseLine b { color: #fca5a5; }
+@keyframes phaseIn {
+  0% { opacity: 0; scale: 1.6; }
+  10% { opacity: 1; scale: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.dodgeBanner {
+  position: absolute;
+  z-index: 7;
+  top: 42%;
+  left: 24%;
+  margin: 0;
+  translate: -50% 0;
+  pointer-events: none;
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 900;
+  font-style: italic;
+  white-space: nowrap;
+  text-shadow: 2px 2px #0f172a, 0 0 8px #38bdf8;
+  animation: phaseIn .95s ease-out both;
+}
+.arena[data-dodge] .backdrop,
+.arena[data-dodge] .monster { filter: grayscale(.7) brightness(.8); transition: filter .1s; }
+.arena[data-dodge] .heroSprite { animation: dodgeStep .95s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes dodgeStep {
+  0% { transform: none; }
+  18% { transform: translateX(-26px) translateY(-6px) skewX(8deg); filter: drop-shadow(14px 0 0 #38bdf880) drop-shadow(26px 0 0 #38bdf840); }
+  70% { transform: translateX(-26px); filter: none; }
+  100% { transform: none; }
+}
+
+.arena[data-replay]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  border-block: 10px solid #000;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, .6);
+}
+.arena[data-replay] .backdrop { filter: sepia(.25) contrast(1.1); }
+.replayTag {
+  position: absolute;
+  z-index: 9;
+  top: 12px;
+  right: .6rem;
+  margin: 0;
+  color: #f87171;
+  font-size: .62rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  animation: replayBlink 1s steps(2) infinite;
+}
+@keyframes replayBlink { 50% { opacity: .35; } }
+
+/* ---------- Overdrive meter ---------- */
+.overdriveHud {
+  position: absolute;
+  z-index: 3;
+  top: 3.3rem;
+  left: .6rem;
+  display: grid;
+  gap: 2px;
+  pointer-events: none;
+}
+.overdriveHud em {
+  color: #fbbf24;
+  font-size: .52rem;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-shadow: 1px 1px #000;
+}
+.overdriveTrack { display: flex; gap: 2px; }
+.overdriveTrack i {
+  width: 12px;
+  height: 5px;
+  border: 1px solid #78350f;
+  background: #1c1305;
+  transform: skewX(-20deg);
+}
+.overdriveTrack i[data-on] { background: linear-gradient(90deg, #f59e0b, #fde047); }
+.overdriveHud[data-full] .overdriveTrack i { animation: overdriveGlow .7s ease-in-out infinite alternate; }
+.overdriveHud[data-armed] em { color: #fff; text-shadow: 0 0 6px #f59e0b, 1px 1px #000; }
+@keyframes overdriveGlow { to { box-shadow: 0 0 6px #fbbf24; background: #fff7d6; } }
+
+/* ---------- Class raid crowd ---------- */
+.crowd {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 13%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 1%;
+  pointer-events: none;
+}
+.crowd i {
+  position: relative;
+  width: 4.2%;
+  height: 70%;
+  border-radius: 45% 45% 0 0;
+  background: hsl(var(--h) 22% 16%);
+  box-shadow: inset 0 2px 0 hsl(var(--h) 40% 30%);
+  animation: crowdIdle 1.6s calc(var(--i) * -97ms) ease-in-out infinite;
+}
+.crowd i::before {
+  content: '';
+  position: absolute;
+  left: 22%;
+  bottom: 88%;
+  width: 56%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: hsl(var(--h) 20% 22%);
+}
+.crowd[data-cheer] i { animation: crowdCheer .32s calc(var(--i) * -41ms) ease-out 4 alternate; }
+.crowd[data-gasp] i { animation: crowdGasp .5s ease-out both; }
+@keyframes crowdIdle { 50% { transform: translateY(2px); } }
+@keyframes crowdCheer { to { transform: translateY(-38%); } }
+@keyframes crowdGasp { to { transform: translateY(12%) scaleY(.92); } }
+.crowdThrow {
+  position: absolute;
+  left: 12%;
+  bottom: 60%;
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  background: var(--raid-color, #fde047);
+  box-shadow: 0 0 8px var(--raid-color, #fde047);
+  animation: crowdThrow .9s cubic-bezier(.3, .1, .6, 1) both;
+}
+@keyframes crowdThrow {
+  0% { translate: 0 0; opacity: 1; }
+  50% { translate: 4rem -5rem; }
+  100% { translate: 5.5rem -1.5rem; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather,
+  .weather::after,
+  .arena[data-phase2]::after,
+  .crowd i,
+  .crowdThrow,
+  .replayTag { animation: none !important; }
+}

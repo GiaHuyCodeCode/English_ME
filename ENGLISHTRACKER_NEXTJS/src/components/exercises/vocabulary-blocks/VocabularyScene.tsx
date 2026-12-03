@@ -4,7 +4,8 @@ import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
-import { BOSS_FALL_MS, drawBattleBackdrop, drawBattleBoss, type BossDamage } from './boss-art';
+import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, type BossDamage } from './boss-art';
+import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP, timeOfDay, type TimeOfDay } from './battle-extras';
 import {
   bossStageSizes,
   currentBossIndex,
@@ -39,7 +40,7 @@ import {
   type WarriorArchetypeId,
 } from './combat-engine';
 import { formatOpponentName } from './opponent-display';
-import { BONUS_LABEL, bonusMultiplier, RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
+import { BONUS_LABEL, bonusMultiplier, pickBossLine, RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 
 export type VocabularyScenePhase = 'idle' | 'listening' | 'typing' | 'first-correct' | 'wrong' | 'corrected' | 'review';
@@ -73,6 +74,21 @@ const BOSS_ATTACK_MS = 950;
 const BOSS_ATTACK_KEYBOARD_MS = 650;
 /** After landing a blow the boss keeps laughing at the hero for a moment. */
 const BOSS_GLOAT_MS = 1700;
+
+/** Each boss fights in its own weather. */
+const BOSS_WEATHER: Record<BossArchetypeId, string> = {
+  spectral_lich: 'fog',
+  magma_demon: 'embers',
+  crimson_juggernaut: 'rain',
+  shadow_monarch: 'snow',
+  curse_king: 'ash',
+  six_eyed_swordsman: 'petals',
+  ant_emperor: 'spores',
+  storm_dragon: 'storm',
+};
+/** The replay on the result screen plays this many times slower. */
+const SLOW_MOTION = 2.4;
+const ARENA_WEAR_MAX = 4;
 
 /** A classmate's ghost uses the hero rig, which has no flex/laugh/fall poses. */
 function ghostPose(pose: BossActorPose): CombatActorPose {
@@ -136,6 +152,13 @@ export default function VocabularyScene({
   rageUltimate = false,
   auraColor,
   raid,
+  finisherGlyph,
+  glyphWeight,
+  dodgeKey,
+  overdrive,
+  introLine,
+  slowMotion = false,
+  shadowBossId,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -177,6 +200,19 @@ export default function VocabularyScene({
   auraColor?: string;
   /** This week's class raid boss (the whole class hits it with every completed word). */
   raid?: { name: string; color: string; maxHp: number; damage: number; myDamage: number; gained: number };
+  /** Last letter of the word: the finisher slams it into the boss as a giant glyph. */
+  finisherGlyph?: string;
+  glyphWeight?: number;
+  /** Changes on a perfect dodge (right first letter while the boss charges). */
+  dodgeKey?: string;
+  /** Hero's Overdrive meter (omit to hide). */
+  overdrive?: { meter: number; max: number; armed: boolean } | null;
+  /** What the boss says as it steps in, when it remembers the player. */
+  introLine?: { key: string; line: BossLine } | null;
+  /** Result-screen replay: the exchange plays in slow motion. */
+  slowMotion?: boolean;
+  /** Hidden boss unlocked: this boss, fought last, appears as its shadow form. */
+  shadowBossId?: BossArchetypeId | null;
 }) {
   const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
@@ -185,6 +221,7 @@ export default function VocabularyScene({
   const farRef = useRef<HTMLCanvasElement>(null);
   const middleRef = useRef<HTMLCanvasElement>(null);
   const nearRef = useRef<HTMLCanvasElement>(null);
+  const wearRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
@@ -327,8 +364,10 @@ export default function VocabularyScene({
     ? null
     : combatPhase
       ? bossLine ?? null
-      : parryCharge?.line ?? null;
-  const shownLineKey = combatPhase ? 'line-' + effectiveEventKey + effectivePhase : 'charge-' + (parryCharge?.key ?? '');
+      : parryCharge?.line ?? introLine?.line ?? null;
+  const shownLineKey = combatPhase
+    ? 'line-' + effectiveEventKey + effectivePhase
+    : parryCharge ? 'charge-' + parryCharge.key : 'intro-' + (introLine?.key ?? '');
   // On the hero's turn the line waits for the floating N-HIT callout to fade, so the two never overlap.
   const lineDelayMs = !combatPhase ? 0 : effectivePhase === 'wrong' ? 420 : 1000;
   const laughing = effectivePhase === 'wrong' && Boolean(shownLine?.laugh);
@@ -338,6 +377,11 @@ export default function VocabularyScene({
   const bossHpState = isGhostMode || hp === 0 ? undefined : hp === 1 && currentSeals.length > 1 ? 'critical' : hpRatio <= 0.5 ? 'cracked' : undefined;
   const bossDamage: BossDamage = bossHpState === 'critical' ? 2 : bossHpState === 'cracked' ? 1 : 0;
   const bossUltimate = effectivePhase === 'wrong' && rageUltimate && !isGhostMode;
+  // Second phase: half the armor is gone, the boss burns with rage (aura, eyes, harder music, heavier moves).
+  const phaseTwo = !isGhostMode && !finished && bossDamage >= 1;
+  const shadowBoss = !isGhostMode && Boolean(shadowBossId) && shadowBossId === stage.id && stageIndex === sizes.length - 1;
+  const bossName = shadowBoss ? HIDDEN_BOSS_PREFIX + stage.name : stage.name;
+  const rhythmFlow = (effectivePhase === 'first-correct' || effectivePhase === 'corrected') && Boolean(bonusTags?.includes('rhythm'));
 
   const clearAnimMs = canHoldStageClear
     ? heroAttackDurationMs(
@@ -481,11 +525,54 @@ export default function VocabularyScene({
 
   // Music follows the fight: faster when the boss is on its last armor plate, an extra melody on a hot streak.
   const lowHpMusic = !isGhostMode && !finished && bossHpState === 'critical';
-  const hypeMusic = !finished && streak >= 5;
+  const hypeMusic = !finished && (streak >= 5 || phaseTwo);
   useEffect(() => {
     audioManager.setMusicMood({ lowHp: lowHpMusic, hype: hypeMusic });
   }, [lowHpMusic, hypeMusic]);
   useEffect(() => () => audioManager.setMusicMood({ lowHp: false, hype: false }), []);
+
+  // Phase-two banner: announced once per boss, after the blow that broke half its armor has played out.
+  const drivingRef = useRef(false);
+  drivingRef.current = driving;
+  const [phaseFx, setPhaseFx] = useState<{ id: string; line: BossLine } | null>(null);
+  const phaseShownRef = useRef('');
+  const phaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const key = stage.id + ':' + stageIndex;
+    if (!phaseTwo || driving || phaseShownRef.current === key) return;
+    const wait = setTimeout(() => {
+      if (drivingRef.current || phaseShownRef.current === key) return;
+      phaseShownRef.current = key;
+      audioManager.playBossWarning();
+      setPhaseFx({ id: key, line: pickBossLine('phaseTwo', stage.id, key) });
+      if (phaseTimer.current) clearTimeout(phaseTimer.current);
+      phaseTimer.current = setTimeout(() => setPhaseFx(null), 2600);
+    }, 260);
+    return () => clearTimeout(wait);
+  }, [phaseTwo, driving, stage.id, stageIndex]);
+  useEffect(() => () => {
+    if (phaseTimer.current) clearTimeout(phaseTimer.current);
+  }, []);
+
+  // The arena breaks up as the fight gets heavier (knockdowns, ultimates); a new boss gets a fresh arena.
+  const [arenaWear, setArenaWear] = useState(0);
+  useEffect(() => setArenaWear(0), [stage.id, stageIndex]);
+  useEffect(() => {
+    drawArenaWear(wearRef.current, stage.id, isGhostMode ? 0 : arenaWear, performance.now());
+  }, [arenaWear, stage.id, isGhostMode]);
+
+  // Perfect dodge: a short slow-motion sidestep.
+  const [dodgeFx, setDodgeFx] = useState<string | null>(null);
+  useEffect(() => {
+    if (!dodgeKey) return;
+    setDodgeFx(dodgeKey);
+    const timer = setTimeout(() => setDodgeFx((cur) => (cur === dodgeKey ? null : cur)), 950);
+    return () => clearTimeout(timer);
+  }, [dodgeKey]);
+
+  // Lighting follows the player's clock (set after mount so the server render matches).
+  const [timeOfDayNow, setTimeOfDayNow] = useState<TimeOfDay>('day');
+  useEffect(() => setTimeOfDayNow(timeOfDay(new Date().getHours())), []);
 
   useEffect(() => {
     drawBattleBackdrop(farRef.current, stage.id, 0);
@@ -495,8 +582,8 @@ export default function VocabularyScene({
 
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
-  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode });
-  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode };
+  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss });
+  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss };
   const drawBossFrame = (now: number) => {
     const cur = bossDrawRef.current;
     if (cur.ghost) return;
@@ -504,6 +591,8 @@ export default function VocabularyScene({
       poseMs: now - bossPoseSinceRef.current,
       clockMs: now,
       damage: cur.damage,
+      enraged: cur.enraged,
+      shadow: cur.shadow,
     });
   };
 
@@ -647,7 +736,8 @@ export default function VocabularyScene({
       ? bossUltimate
         ? keyboardOpen ? BOSS_ULTIMATE_KEYBOARD_MS : BOSS_ULTIMATE_MS
         : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
-      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting);
+      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
+    const playMs = duration * (slowMotion ? SLOW_MOTION : 1);
     // Heavy blows (finishing a long word, a crit, a parry, an ultimate, a hot streak) knock the boss off its feet.
     const knockdown = !wrong && !effectiveClear && !isGhostMode && (heavyHit || promoting || Boolean(heroSkillSpec?.isUlti) || streak >= 3);
     bossAfterRef.current = null;
@@ -676,7 +766,7 @@ export default function VocabularyScene({
         return;
       }
       const elapsed = now - started - frozenMs;
-      const progress = Math.min(1, elapsed / duration);
+      const progress = Math.min(1, elapsed / playMs);
       const { width, height } = arenaSizeRef.current;
       const snapshot = computeCombatSnapshot({
         progress,
@@ -781,6 +871,8 @@ export default function VocabularyScene({
           heroSkillSpec,
           bossSkill: resolvedBossSkill,
           bossUltimate: bossUltimate ? bossUltimateFor(stage.id) : null,
+          finisherGlyph: wrong ? undefined : finisherGlyph,
+          glyphWeight,
           isStageClear: effectiveClear,
           form: actorForm,
           keyboardOpen,
@@ -795,6 +887,7 @@ export default function VocabularyScene({
         finishedExchangeRef.current = exchangeKey;
         resetTransforms();
         vfx?.clear();
+        if (!isGhostMode && (knockdown || bossUltimate) && !slowMotion) setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1));
         // The boss keeps acting after the exchange: it gloats over the hero, or picks itself up off the floor.
         if (!isGhostMode && !(finished && opened) && !effectiveClear) {
           if (wrong) {
@@ -817,7 +910,7 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, finisherGlyph, glyphWeight]);
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
@@ -830,10 +923,29 @@ export default function VocabularyScene({
         data-full-width={!children || undefined}
         data-focus={streak >= 4 || stageIndex === sizes.length - 1 || undefined}
         data-rage-ult={(effectivePhase === 'wrong' && rageUltimate) || undefined}
+        data-phase2={phaseTwo || undefined}
+        data-shadow={shadowBoss || undefined}
+        data-replay={slowMotion || undefined}
+        data-dodge={dodgeFx ? true : undefined}
       >
         <canvas ref={farRef} width={480} height={78} className={styles.backdrop + ' ' + styles.far} aria-hidden="true" />
         <canvas ref={middleRef} width={480} height={78} className={styles.backdrop + ' ' + styles.middle} aria-hidden="true" />
         <canvas ref={nearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
+        <canvas ref={wearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
+        {!isGhostMode && <div className={styles.weather} data-weather={BOSS_WEATHER[stage.id]} aria-hidden="true" />}
+        <div className={styles.timeTint} data-time={timeOfDayNow} aria-hidden="true" />
+        {raid && (
+          <div className={styles.crowd} aria-hidden="true"
+            data-cheer={(effectivePhase === 'first-correct' || effectivePhase === 'corrected') || undefined}
+            data-gasp={effectivePhase === 'wrong' || undefined}>
+            {Array.from({ length: 18 }, (_, i) => (
+              <i key={i} style={{ '--i': i, '--h': (i * 37) % 360 } as CSSProperties} />
+            ))}
+            {(effectivePhase === 'first-correct' || effectivePhase === 'corrected') && (
+              <b key={'throw-' + effectiveEventKey} className={styles.crowdThrow} style={{ '--raid-color': raid.color } as CSSProperties} />
+            )}
+          </div>
+        )}
 
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
@@ -848,8 +960,8 @@ export default function VocabularyScene({
             <small>Còn {ghostRemaining}/{ghostTotal}</small>
           </div>
         ) : (
-          <div className={styles.bossHud} aria-label={stage.name + ': còn ' + hp + ' trên ' + currentSeals.length + ' giáp'}>
-            <span>{stage.name}</span>
+          <div className={styles.bossHud} data-phase2={phaseTwo || undefined} aria-label={bossName + ': còn ' + hp + ' trên ' + currentSeals.length + ' giáp'}>
+            <span>{bossName}{phaseTwo && <em className={styles.phaseTag}> · PHA 2</em>}</span>
             <div className={styles.bossHpTrack} aria-hidden='true'>
               <span
                 className={styles.bossHpLag}
@@ -880,6 +992,18 @@ export default function VocabularyScene({
               : Array.from({ length: maxHearts }, (_, i) => (
                 <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true">♥</span>
               ))}
+          </div>
+        )}
+
+        {overdrive && !finished && (
+          <div className={styles.overdriveHud} data-full={overdrive.meter >= overdrive.max || undefined} data-armed={overdrive.armed || undefined}
+            aria-label={overdrive.meter >= overdrive.max ? 'Overdrive đầy: bấm nút Overdrive hoặc Shift+Enter' : 'Overdrive ' + overdrive.meter + '/' + overdrive.max}>
+            <em>{overdrive.armed ? 'OVERDRIVE · SẴN SÀNG' : overdrive.meter >= overdrive.max ? 'OVERDRIVE · Shift+Enter' : 'OVERDRIVE'}</em>
+            <span className={styles.overdriveTrack} aria-hidden="true">
+              {Array.from({ length: overdrive.max }, (_, i) => (
+                <i key={i} data-on={i < overdrive.meter || undefined} />
+              ))}
+            </span>
           </div>
         )}
 
@@ -962,6 +1086,19 @@ export default function VocabularyScene({
             ))}
           </div>
         )}
+
+        {phaseFx && (
+          <div key={phaseFx.id} className={styles.phaseBanner} role="status">
+            <span className={styles.phaseTitle}>PHA 2 · GIÁP VỠ</span>
+            <span className={styles.phaseLine}>{phaseFx.line.laugh && <b>{phaseFx.line.laugh} </b>}{phaseFx.line.line}</span>
+          </div>
+        )}
+
+        {dodgeFx && (
+          <p key={dodgeFx} className={styles.dodgeBanner} role="status">NÉ HOÀN HẢO! · PHẢN CÔNG MỞ</p>
+        )}
+
+        {slowMotion && <p className={styles.replayTag} aria-hidden="true">● REPLAY · SLOW-MO</p>}
 
         {raceLine && (
           <p key={raceLine.id} className={styles.raceLine} data-ahead={raceLine.ahead || undefined} role="status">{raceLine.text}</p>

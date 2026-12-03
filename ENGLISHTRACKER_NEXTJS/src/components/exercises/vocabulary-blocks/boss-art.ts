@@ -124,6 +124,10 @@ export interface BossDrawOptions {
   /** Free-running clock in ms for looping effects (crack glow, falling chips, aura flicker). */
   clockMs?: number;
   damage?: BossDamage;
+  /** Second phase (half the armor gone): a smouldering aura and burning eyes. */
+  enraged?: boolean;
+  /** The hidden boss: the same boss as a black shadow with red eyes. */
+  shadow?: boolean;
 }
 
 const OUTLINE = '#090b12';
@@ -1143,6 +1147,118 @@ function drawDefeatRubble(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId
   ctx.globalAlpha = 1;
 }
 
+/** Aura colors of the hidden shadow boss. */
+const SHADOW_AURA = ['#0b0614', '#7f1d1d', '#ef4444'] as const;
+
+/** Hidden boss: the body sinks into a black shadow, only the outline glints and the eyes burn red. */
+function paintShadowForm(b: CanvasRenderingContext2D, act: BossActing, dx: number, dy: number, clock: number) {
+  b.save();
+  b.globalCompositeOperation = 'source-atop';
+  b.globalAlpha = 0.82;
+  b.fillStyle = '#0b0614';
+  b.fillRect(0, 0, W, H);
+  b.restore();
+  const glow = 0.7 + 0.3 * Math.sin(clock / 120);
+  b.globalAlpha = glow;
+  for (const [x, y, w] of act.eyes) {
+    b.fillStyle = '#ef4444';
+    b.fillRect(x + dx - 1, y + dy, w + 2, 1);
+    b.fillStyle = '#fecaca';
+    b.fillRect(x + dx, y + dy, w, 1);
+  }
+  b.globalAlpha = 1;
+}
+
+/** Second phase: the eyes burn with the boss's own glow and flicker. */
+function paintEnragedEyes(b: CanvasRenderingContext2D, act: BossActing, dx: number, dy: number, clock: number) {
+  if (Math.floor(clock / 140) % 5 === 0) return;
+  for (const [x, y, w] of act.eyes) {
+    b.fillStyle = '#ef4444';
+    b.fillRect(x + dx - 1, y + dy, w + 2, 1);
+    b.fillStyle = '#fff7ed';
+    b.fillRect(x + dx, y + dy, w, 1);
+  }
+}
+
+/**
+ * The arena takes damage as the fight goes on (heavy blows, ultimates): drawn over the near backdrop layer
+ * (480x78). Level 1 cracks the floor, 2 adds scorch marks and rubble, 3 brings a pillar down across the
+ * background, 4 leaves craters with smoke rising. Fixed per boss so the damage never jumps around.
+ */
+export function drawArenaWear(canvas: HTMLCanvasElement | null, boss: number | BossArchetypeId, level: number, clockMs = 0) {
+  const ctx = canvas?.getContext('2d');
+  if (!canvas || !ctx) return;
+  if (canvas.width !== 480) canvas.width = 480;
+  if (canvas.height !== 78) canvas.height = 78;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, 480, 78);
+  if (level <= 0) return;
+  const bossId = resolveBossId(boss);
+  const pal = BACKDROP_PALETTES[bossId];
+  const rng = mulberry(hashId(bossId) ^ 0x51ed27);
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+  // 1. Floor cracks spreading from the impact zones.
+  const cracks = 3 + level * 3;
+  for (let i = 0; i < cracks; i++) {
+    let x = 40 + rng() * 400;
+    let y = 67 + rng() * 6;
+    let a = rng() < 0.5 ? 0 : Math.PI;
+    for (let seg = 0; seg < 5 + Math.floor(rng() * 4); seg++) {
+      a += (rng() - 0.5) * 1.2;
+      const nx = x + Math.cos(a) * (4 + rng() * 6);
+      const ny = Math.min(77, Math.max(66, y + Math.sin(a) * 2));
+      plotLine(x, y, nx, ny, (cx, cy) => {
+        px('#05060a', cx, cy);
+        px(pal[4], cx, cy - 1);
+      });
+      x = nx;
+      y = ny;
+    }
+  }
+  if (level >= 2) {
+    // 2. Scorch marks and chunks of broken floor.
+    for (let i = 0; i < 4 + level * 2; i++) {
+      const x = 30 + rng() * 420;
+      const w = 10 + rng() * 18;
+      ctx.globalAlpha = 0.55;
+      px('#0b0b10', x, 67 + rng() * 4, w, 3);
+      ctx.globalAlpha = 1;
+      px(pal[3], x + rng() * w, 64 + rng() * 2, 3, 2);
+      px(pal[2], x + rng() * w, 65, 2, 1);
+    }
+  }
+  if (level >= 3) {
+    // 3. A pillar snapped and fallen across the background.
+    const fx = 120 + rng() * 220;
+    for (let i = 0; i < 46; i++) {
+      const y = 54 - i * 0.28;
+      px(pal[2], fx + i, y, 2, 7);
+      px(pal[3], fx + i, y, 2, 2);
+    }
+    px(pal[1], fx - 6, 58, 8, 8);
+    px(pal[3], fx - 4, 58, 3, 2);
+    for (let i = 0; i < 6; i++) px(pal[3], fx + 48 + rng() * 14, 62 + rng() * 4, 3, 2);
+  }
+  if (level >= 4) {
+    // 4. Craters with smoke curling up.
+    for (const cx of [90 + rng() * 60, 300 + rng() * 80]) {
+      ctx.globalAlpha = 0.85;
+      px('#05060a', cx - 14, 69, 28, 3);
+      px(pal[4], cx - 12, 68, 24, 1);
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 5; i++) {
+        const u = ((clockMs / 1600 + i * 0.2) % 1);
+        ctx.globalAlpha = (1 - u) * 0.45;
+        px('#94a3b8', cx - 3 + Math.sin(u * 6 + i) * 4, 66 - u * 40, 4 + u * 4, 3);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
 const SHATTER_MS = 520;
 
 export function drawBattleBoss(
@@ -1230,6 +1346,7 @@ export function drawBattleBoss(
   }
 
   if (flexK > 0) drawFlexAura(ctx, act, flexK, clock);
+  else if ((opts.enraged || opts.shadow) && !falling) drawFlexAura(ctx, opts.shadow ? { ...act, aura: SHADOW_AURA } : act, 0.35 + 0.1 * Math.sin(clock / 260), clock);
 
   const shatter = pose === 'defeated' ? clamp01((t - SHATTER_AT) / SHATTER_MS) : 0;
   if (shatter >= 1) {
@@ -1254,6 +1371,8 @@ export function drawBattleBoss(
           : null;
   paintFace(b, bossId, mood, t, dx, dy);
   drawCracks(b, bossId, damage, clock, dx, dy);
+  if (opts.shadow) paintShadowForm(b, act, dx, dy, clock);
+  else if (opts.enraged) paintEnragedEyes(b, act, dx, dy, clock);
   if ((pose === 'hit' && Math.floor(t / 60) % 2 === 0) || (pose === 'fall' && t < FALL.recoil)) {
     // White hit flash on the silhouette itself.
     b.globalCompositeOperation = 'source-atop';

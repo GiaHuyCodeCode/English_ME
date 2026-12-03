@@ -17,7 +17,14 @@ export type BossLineKind =
   | 'parried' // the player answered inside the parry window
   | 'chargeRelease' // the parry window ran out
   | 'frustrated' // the player is on a streak
-  | 'lastWords'; // the boss is beaten
+  | 'lastWords' // the boss is beaten
+  | 'greetWeakness' // steps in naming a word the player keeps missing
+  | 'greetRival' // steps in remembering being beaten by this player
+  | 'greetReturn' // steps in recognising a returning challenger
+  | 'phaseTwo'; // half its armor is gone: second phase
+
+type BaseLineKind = Exclude<BossLineKind, 'greetWeakness' | 'greetRival' | 'greetReturn' | 'phaseTwo'>;
+type MemoryLineKind = Exclude<BossLineKind, BaseLineKind>;
 
 export type BossMood = 'taunt' | 'angry' | 'dying';
 
@@ -27,7 +34,8 @@ export interface BossLine {
   mood: BossMood;
 }
 
-type Voice = Record<BossLineKind, readonly (readonly [laugh: string, line: string])[]>;
+type Voice = Record<BaseLineKind, readonly (readonly [laugh: string, line: string])[]>;
+type MemoryVoice = Record<MemoryLineKind, readonly (readonly [laugh: string, line: string])[]>;
 
 /** Each boss has its own way of talking: the Lich sneers, the Demon shouts, the Juggernaut speaks like a machine. */
 const BOSS_VOICES: Record<BossArchetypeId, Voice> = {
@@ -208,6 +216,58 @@ const BOSS_VOICES: Record<BossArchetypeId, Voice> = {
   },
 };
 
+/** What each boss says when it remembers the player, and when its second phase begins. */
+const MEMORY_VOICES: Record<BossArchetypeId, MemoryVoice> = {
+  spectral_lich: {
+    greetWeakness: [['Hô hô hô…', 'Ta biết ngươi sợ chữ "{word}". Hôm nay ta mang nó theo.']],
+    greetRival: [['', 'Lại là kẻ đã đánh bại ta… Lần này Tháp Linh Hồn sẽ giữ ngươi lại.']],
+    greetReturn: [['Khè khè…', 'Ngươi lại đến à? Xương cốt ta vẫn nhớ mặt ngươi.']],
+    phaseTwo: [['HÔ HÔ HÔ!', 'Áo choàng rách rồi? Giờ mới là phép thật của ta!']],
+  },
+  magma_demon: {
+    greetWeakness: [['GRAH!', 'Chữ "{word}" làm ngươi cháy lần trước, nhớ chứ?']],
+    greetRival: [['', 'NGƯƠI! Kẻ đã dập lửa ta! Hôm nay ta nung chảy ngươi!']],
+    greetReturn: [['GRAHAHA!', 'Lại là ngươi! Lò Hắc Ám đang chờ đây!']],
+    phaseTwo: [['GRAAAH!', 'Dung nham sôi rồi! Không còn kiềm chế nữa!']],
+  },
+  crimson_juggernaut: {
+    greetWeakness: [['…', 'Dữ liệu: đối tượng thường sai chữ "{word}". Khai thác điểm yếu.']],
+    greetRival: [['…', 'Đã ghi nhận: thua đối tượng này nhiều lần. Nâng cấp giáp.']],
+    greetReturn: [['…', 'Nhận diện đối tượng quen thuộc. Bắt đầu giao chiến.']],
+    phaseTwo: [['CẢNH BÁO!', 'Giáp hư hại 50%. Kích hoạt Titan hóa!']],
+  },
+  shadow_monarch: {
+    greetWeakness: [['Hừ hừ…', 'Bóng tối nhớ hết: chữ "{word}" là nỗi sợ của ngươi.']],
+    greetRival: [['', 'Kẻ đã khiến ta quỳ… Đạo quân của ta chưa quên đâu.']],
+    greetReturn: [['', 'Ngươi lại bước qua Cổng Bóng Đêm. Gan đấy.']],
+    phaseTwo: [['HA HA HA!', 'Đủ rồi. Bóng tối, trỗi dậy!']],
+  },
+  curse_king: {
+    greetWeakness: [['Khặc khặc…', 'Chữ "{word}" à? Ta sẽ cắt ngươi bằng chính nó.']],
+    greetRival: [['', 'Thằng nhóc từng làm ta bẽ mặt… Thú vị đấy.']],
+    greetReturn: [['Khặc khặc khặc!', 'Lại đến chịu chết à? Ta thích ngươi rồi đấy.']],
+    phaseTwo: [['KHẶC KHẶC KHẶC!', 'Giờ ta nghiêm túc. Đừng có chết sớm!']],
+  },
+  six_eyed_swordsman: {
+    greetWeakness: [['Hừm…', 'Sáu con mắt ta thấy rõ: ngươi run trước chữ "{word}".']],
+    greetRival: [['', 'Kiếm của ngươi từng chạm đến ta… Lần này sẽ không.']],
+    greetReturn: [['', 'Lại gặp nhau dưới trăng. Rút kiếm đi.']],
+    phaseTwo: [['Hừ hừ hừ…', 'Trăng máu đã lên. Nguyệt thức, mở toàn bộ!']],
+  },
+  ant_emperor: {
+    greetWeakness: [['KRRR…', 'Tổ kiến ngửi thấy nỗi sợ… chữ "{word}"!']],
+    greetRival: [['', 'Kẻ đã hạ Vua kiến… Cả tổ muốn trả thù!']],
+    greetReturn: [['KRRRAH!', 'Lại là con mồi cũ! Cả tổ, ra đón khách!']],
+    phaseTwo: [['GRAAAH!', 'Vỏ giáp vỡ rồi… ta còn nhanh hơn nữa!']],
+  },
+  storm_dragon: {
+    greetWeakness: [['UOROROR!', 'Chữ "{word}" là sét đánh ngươi lần trước đấy!']],
+    greetRival: [['', 'Cơn bão từng hạ ta… Hôm nay ta say, nhưng ta không thua!']],
+    greetReturn: [['GUAHAHA!', 'Lại là ngươi! Uống một chén rồi đánh tiếp nào!']],
+    phaseTwo: [['UOROROROR!!', 'Hóa rồng! Cả bầu trời sẽ nổ tung!']],
+  },
+};
+
 const MOOD: Record<BossLineKind, BossMood> = {
   taunt: 'taunt',
   repeat: 'taunt',
@@ -217,6 +277,10 @@ const MOOD: Record<BossLineKind, BossMood> = {
   chargeRelease: 'taunt',
   frustrated: 'angry',
   lastWords: 'dying',
+  greetWeakness: 'taunt',
+  greetRival: 'angry',
+  greetReturn: 'taunt',
+  phaseTwo: 'angry',
 };
 
 export function hashSeed(seed: string): number {
@@ -226,8 +290,9 @@ export function hashSeed(seed: string): number {
 }
 
 export function pickBossLine(kind: BossLineKind, bossId: BossArchetypeId, seed: string, word?: string): BossLine {
-  const voice = BOSS_VOICES[bossId] ?? BOSS_VOICES.spectral_lich;
-  const options = voice[kind];
+  const options = kind === 'greetWeakness' || kind === 'greetRival' || kind === 'greetReturn' || kind === 'phaseTwo'
+    ? (MEMORY_VOICES[bossId] ?? MEMORY_VOICES.spectral_lich)[kind]
+    : (BOSS_VOICES[bossId] ?? BOSS_VOICES.spectral_lich)[kind];
   const [laugh, line] = options[hashSeed(seed + kind) % options.length];
   return { laugh: laugh || undefined, line: line.replace('{word}', word ?? ''), mood: MOOD[kind] };
 }
@@ -296,20 +361,24 @@ export function pickClassTrapWords(errorCounts: Record<string, number>): Set<str
 // Bonus hits
 // ---------------------------------------------------------------------------------------------------------------
 
-export type BonusTag = 'parry' | 'weakPoint' | 'trapBreak' | 'revive';
+export type BonusTag = 'parry' | 'weakPoint' | 'trapBreak' | 'revive' | 'rhythm' | 'dodge' | 'overdrive';
 
 export const BONUS_LABEL: Record<BonusTag, string> = {
   parry: 'PHẢN ĐÒN x2',
   weakPoint: 'CHÍ MẠNG · ĐIỂM YẾU',
   trapBreak: 'PHÁ BẪY CỦA LỚP',
   revive: 'HỒI SINH!',
+  rhythm: 'NHỊP HOÀN HẢO',
+  dodge: 'NÉ HOÀN HẢO · PHẢN CÔNG',
+  overdrive: 'OVERDRIVE!',
 };
 
 /** Damage numbers on screen are multiplied by the strongest bonus (cosmetic: the score is unaffected). */
 export function bonusMultiplier(tags: readonly BonusTag[]): number {
   if (tags.includes('weakPoint')) return 3;
+  if (tags.includes('overdrive')) return 2.5;
   if (tags.includes('parry')) return 2;
-  if (tags.includes('trapBreak')) return 1.5;
+  if (tags.includes('trapBreak') || tags.includes('rhythm') || tags.includes('dodge')) return 1.5;
   return 1;
 }
 
