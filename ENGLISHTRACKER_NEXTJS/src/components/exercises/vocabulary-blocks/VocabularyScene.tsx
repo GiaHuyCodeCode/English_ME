@@ -319,7 +319,11 @@ export default function VocabularyScene({
 
   // Only the real boss talks (never a classmate's ghost): combat lines first, else the parry "charging" line.
   const combatPhase = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
-  const shownLine = isGhostMode
+  // The hero's ultimate (stage-clear finisher, legendary form, farewell ultimate) plays without a boss speech
+  // bubble on top: the player is watching the ultimate, not reading.
+  const heroUltimate = (effectivePhase === 'first-correct' || effectivePhase === 'corrected')
+    && (Boolean(heroSkillSpec?.isUlti) || Boolean(heroSkillSpec?.promotion) || (isStageClear && !isGhostMode));
+  const shownLine = isGhostMode || heroUltimate
     ? null
     : combatPhase
       ? bossLine ?? null
