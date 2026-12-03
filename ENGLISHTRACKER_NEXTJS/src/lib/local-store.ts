@@ -33,6 +33,7 @@ import type {
   DictationSentence,
   GamificationProfile,
   GhostPaceConfig,
+  ClassRaid,
   PeerEncouragement,
   QuizAnswerResult,
   QuizQuestion,
@@ -86,6 +87,7 @@ export type {
   DictationSentence,
   GamificationProfile,
   GhostPaceConfig,
+  ClassRaid,
   PeerEncouragement,
   QuizAnswerResult,
   QuizQuestion,
@@ -185,6 +187,7 @@ interface MemoryStore {
   badges: BadgeDef[];
   ghostPace: GhostPaceConfig;
   peerEncouragements: PeerEncouragement[];
+  classRaid: ClassRaid | null;
 }
 
 const DEFAULT_GHOST_PACE: GhostPaceConfig = {
@@ -205,6 +208,7 @@ const memStore: MemoryStore = {
   badges: [],
   ghostPace: { ...DEFAULT_GHOST_PACE },
   peerEncouragements: [],
+  classRaid: null,
 };
 
 // ─── Auth & Session (Server-backed HttpOnly Cookie + UI Session Mirror) ───────
@@ -437,6 +441,9 @@ export function syncAllFromCloud(cloudData: any): boolean {
   }
   if (Array.isArray(cloudData.badges)) {
     memStore.badges = cloudData.badges;
+  }
+  if (cloudData.classRaid && typeof cloudData.classRaid === 'object') {
+    memStore.classRaid = cloudData.classRaid as ClassRaid;
   }
   if (cloudData.ghostPace) {
     // Older backends omit the timing fields; keep the defaults for those.
@@ -1359,6 +1366,21 @@ export async function saveAutoAdvanceTiming(timing: Pick<GhostPaceConfig, 'wrong
   await bffFetch('/api/gamification/ghost-pace', { method: 'PUT', body: JSON.stringify(updated) });
   memStore.ghostPace = updated;
   return updated;
+}
+
+/** Turns automatic Spaced Repetition publishing on or off; rejects if the server did not store it. */
+export async function saveAutoSrSetting(enabled: boolean): Promise<GhostPaceConfig> {
+  const saved = await bffFetch<GhostPaceConfig>('/api/gamification/ghost-pace', {
+    method: 'PUT',
+    body: JSON.stringify({ autoSrEnabled: enabled }),
+  });
+  memStore.ghostPace = { ...memStore.ghostPace, ...(saved && typeof saved === 'object' ? saved : {}), autoSrEnabled: enabled };
+  return memStore.ghostPace;
+}
+
+/** This week's class raid as of the last bootstrap (null on older backends or before data loads). */
+export function getClassRaid(): ClassRaid | null {
+  return memStore.classRaid;
 }
 
 export function randomizeGhostSeed(): GhostPaceConfig {

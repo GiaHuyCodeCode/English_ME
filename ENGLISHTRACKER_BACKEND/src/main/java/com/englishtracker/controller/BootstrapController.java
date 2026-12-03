@@ -20,6 +20,8 @@ public class BootstrapController {
     private final DailyTrackingService dailyTrackingService;
     private final VocabularyService vocabularyService;
     private final GamificationService gamificationService;
+    private final ClassRaidService classRaidService;
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BootstrapController.class);
 
     public BootstrapController(
             StudentService studentService,
@@ -27,7 +29,8 @@ public class BootstrapController {
             SubmissionService submissionService,
             DailyTrackingService dailyTrackingService,
             VocabularyService vocabularyService,
-            GamificationService gamificationService
+            GamificationService gamificationService,
+            ClassRaidService classRaidService
     ) {
         this.studentService = studentService;
         this.assignmentService = assignmentService;
@@ -35,6 +38,7 @@ public class BootstrapController {
         this.dailyTrackingService = dailyTrackingService;
         this.vocabularyService = vocabularyService;
         this.gamificationService = gamificationService;
+        this.classRaidService = classRaidService;
     }
 
     @GetMapping("/bootstrap")
@@ -55,6 +59,12 @@ public class BootstrapController {
         res.put("ghostPace", gamificationService.getGhostPace());
         // students only ever read encouragements sent to them (local-store getPeerEncouragementsForStudent)
         res.put("peerEncouragements", gamificationService.listEncouragements(studentId));
+        // Weekly class raid rides along with the bootstrap (no extra request); never let it break the page load.
+        try {
+            res.put("classRaid", classRaidService.current(studentId));
+        } catch (RuntimeException e) {
+            log.warn("Class raid unavailable: {}", e.getMessage());
+        }
         return res;
     }
 }

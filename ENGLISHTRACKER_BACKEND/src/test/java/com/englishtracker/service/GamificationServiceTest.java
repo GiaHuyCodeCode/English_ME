@@ -28,7 +28,8 @@ class GamificationServiceTest {
     private final GamificationService service = new GamificationService(
             mock(BadgeRepository.class), students, submissions,
             mock(DailyTrackingRepository.class), mock(GhostPaceConfigRepository.class),
-            mock(PeerEncouragementRepository.class), assignments);
+            mock(PeerEncouragementRepository.class), assignments,
+            mock(org.springframework.context.ApplicationEventPublisher.class));
 
     @Test
     void classLeaderboardComputesRadarAverageOnlyOverStudentsWithSubmissions() {

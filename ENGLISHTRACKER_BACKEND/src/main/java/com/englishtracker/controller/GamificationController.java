@@ -2,6 +2,7 @@ package com.englishtracker.controller;
 
 import com.englishtracker.config.UserPrincipal;
 import com.englishtracker.dto.GamificationDtos.*;
+import com.englishtracker.service.ClassRaidService;
 import com.englishtracker.service.GamificationService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -17,9 +18,18 @@ import java.util.UUID;
 @RequestMapping("/api/v1/gamification")
 public class GamificationController {
     private final GamificationService gamificationService;
+    private final ClassRaidService classRaidService;
 
-    public GamificationController(GamificationService gamificationService) {
+    public GamificationController(GamificationService gamificationService, ClassRaidService classRaidService) {
         this.gamificationService = gamificationService;
+        this.classRaidService = classRaidService;
+    }
+
+    /** This week's class raid boss, the caller's share of the damage, and the class's hard words. */
+    @GetMapping("/class-raid")
+    public ClassRaidDto getClassRaid(@AuthenticationPrincipal UserPrincipal principal) {
+        UUID studentId = principal != null && !principal.isAdmin() ? principal.studentId() : null;
+        return classRaidService.current(studentId);
     }
 
     @GetMapping("/badges")

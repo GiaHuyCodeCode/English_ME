@@ -264,6 +264,27 @@ export interface GhostPaceConfig {
   wrongReadMs: number;
   /** Teacher-set ms an exercise waits after a correct answer before moving on (modes without a battle animation). */
   correctAdvanceMs: number;
+  /** Spaced Repetition reviews publish themselves on their planned day (no teacher approval needed). */
+  autoSrEnabled?: boolean;
+  /** Day (YYYY-MM-DD) auto SR was turned on: earlier review days are not published retroactively. */
+  autoSrSince?: string | null;
+}
+
+/** This week's class raid: one boss the whole class fights with the words it completes. */
+export interface ClassRaid {
+  weekStart: string;
+  weekEnd: string;
+  /** Picks the week's boss on the client. */
+  seed: number;
+  maxHp: number;
+  damage: number;
+  myDamage: number;
+  myRank: number | null;
+  contributors: number;
+  top: { name: string; avatar: string; color: string; damage: number; me: boolean }[];
+  /** Words several classmates missed in the last 7 days (the weekend hard-word boss). */
+  hardWords: { word: string; meaning: string; wrongStudents: number }[];
+  hardBossDay: boolean;
 }
 
 export interface AssignmentLeaderboardEntry {

@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Timer } from 'lucide-react';
-import { getGhostPaceConfig, saveAutoAdvanceTiming } from '@/lib/local-store';
+import { CalendarClock, Timer } from 'lucide-react';
+import { getGhostPaceConfig, saveAutoAdvanceTiming, saveAutoSrSetting } from '@/lib/local-store';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
@@ -17,13 +17,33 @@ export default function TeacherSettingsPage() {
   const [wrongSec, setWrongSec] = useState(() => toSeconds(getGhostPaceConfig().wrongReadMs));
   const [correctSec, setCorrectSec] = useState(() => toSeconds(getGhostPaceConfig().correctAdvanceMs));
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [autoSr, setAutoSr] = useState(() => Boolean(getGhostPaceConfig().autoSrEnabled));
+  const [autoSrSince, setAutoSrSince] = useState(() => getGhostPaceConfig().autoSrSince ?? null);
+  const [autoSrStatus, setAutoSrStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
 
   // Show the server values once the data has loaded.
   useEffect(() => {
     const cfg = getGhostPaceConfig();
     setWrongSec(toSeconds(cfg.wrongReadMs));
     setCorrectSec(toSeconds(cfg.correctAdvanceMs));
+    setAutoSr(Boolean(cfg.autoSrEnabled));
+    setAutoSrSince(cfg.autoSrSince ?? null);
   }, [isRefreshing]);
+
+  const toggleAutoSr = async (next: boolean) => {
+    const previous = autoSr;
+    setAutoSr(next);
+    setAutoSrStatus('saving');
+    try {
+      const cfg = await saveAutoSrSetting(next);
+      setAutoSr(Boolean(cfg.autoSrEnabled));
+      setAutoSrSince(cfg.autoSrSince ?? null);
+      setAutoSrStatus('saved');
+    } catch {
+      setAutoSr(previous);
+      setAutoSrStatus('error');
+    }
+  };
 
   if (!isUnlocked) {
     return <TeacherLockScreen onUnlock={() => setIsUnlocked(true)} />;
@@ -50,7 +70,7 @@ export default function TeacherSettingsPage() {
     <div className="space-y-6">
       <TeacherHeader
         title="Cài đặt"
-        description="Điều chỉnh nhịp tự động chuyển câu trong bài luyện của học viên."
+        description="Điều chỉnh nhịp tự động chuyển câu và cách xuất bài Spaced Repetition cho học viên."
         isSyncing={isSyncing}
         isRefreshing={isRefreshing}
         setIsSyncing={setIsSyncing}
@@ -122,6 +142,51 @@ export default function TeacherSettingsPage() {
             </p>
           </div>
         </form>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />
+            Tự động xuất bài Spaced Repetition
+          </CardTitle>
+          <CardDescription>
+            Khi bật, bài ôn SR tự xuất hiện cho học viên đúng ngày trong kế hoạch, không cần bạn bấm duyệt ở trang Bài tập.
+            Khi tắt, bài SR chỉ xuất hiện sau khi bạn duyệt như hiện nay.
+          </CardDescription>
+        </CardHeader>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoSr}
+              aria-label="Tự động xuất bài Spaced Repetition"
+              disabled={autoSrStatus === 'saving'}
+              onClick={() => void toggleAutoSr(!autoSr)}
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors disabled:opacity-60 ${autoSr ? 'border-success bg-success' : 'border-border bg-rail'}`}
+            >
+              <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${autoSr ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+            <span className="text-sm font-semibold">{autoSr ? 'Đang bật' : 'Đang tắt'}</span>
+          </label>
+          <p role="status" className="text-sm">
+            {autoSrStatus === 'saving' && <span className="text-muted-foreground">Đang lưu…</span>}
+            {autoSrStatus === 'saved' && (
+              <span className="text-success">
+                {autoSr ? 'Đã bật. Bài SR của hôm nay sẽ xuất hiện trong vòng 1 phút.' : 'Đã tắt. Bài SR mới sẽ chờ bạn duyệt.'}
+              </span>
+            )}
+            {autoSrStatus === 'error' && <span className="text-destructive">Chưa lưu được. Kiểm tra kết nối rồi thử lại.</span>}
+          </p>
+        </div>
+        {autoSr && autoSrSince && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Bật từ ngày {autoSrSince.split('-').reverse().join('/')}. Các ngày ôn trước đó mà bạn chưa duyệt sẽ không tự xuất
+            (tránh dồn bài cũ cho học viên). Bạn vẫn có thể duyệt chúng thủ công ở trang Bài tập.
+          </p>
+        )}
       </Card>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
-import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage } from '@/lib/local-store';
+import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
 import {
   Volume2,
   CheckCircle2,
@@ -22,7 +22,7 @@ import VocabularyScene, {
   type VocabularyScenePhase,
 } from './VocabularyScene';
 import { spellingDiff } from './spelling-diff';
-import { bossStageSizes, currentBossIndex, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
+import { BOSS_ARCHETYPES, bossStageSizes, currentBossIndex, DEFAULT_BOSS_ORDER, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
   advanceHeroTransform,
   isWarriorMilestone,
@@ -514,9 +514,18 @@ export function DictationBlock({
 
   const classErrorStats = dictationRepeatStats;
 
+  // Weekly class raid (from the bootstrap, no extra request) and the class's hard words of the last 7 days.
+  const classRaid = getClassRaid();
+  const raidBoss = classRaid ? BOSS_ARCHETYPES[DEFAULT_BOSS_ORDER[Math.abs(classRaid.seed) % DEFAULT_BOSS_ORDER.length]] : null;
+  const serverHardWords = useMemo(
+    () => new Set((classRaid?.hardWords ?? []).map((item) => item.word.trim().toLowerCase())),
+    [classRaid],
+  );
+
   /** Words the class keeps getting wrong: beating them first try is a "trap break" bonus. */
   const classTrapWords = useMemo(() => {
-    if (isSubmitted || !allSubmissions?.length) return new Set<string>();
+    if (isSubmitted) return new Set<string>();
+    if (!allSubmissions?.length) return new Set(serverHardWords);
     const words = new Set(vocabCards.map((card) => card.word));
     const counts: Record<string, number> = {};
     allSubmissions.forEach((sub) => {
@@ -525,8 +534,24 @@ export function DictationBlock({
         if (w && words.has(w) && !ans.isCorrect) counts[w] = (counts[w] ?? 0) + 1;
       });
     });
-    return pickClassTrapWords(counts);
-  }, [isSubmitted, allSubmissions, vocabCards]);
+    return new Set(Array.from(pickClassTrapWords(counts)).concat(Array.from(serverHardWords)));
+  }, [isSubmitted, allSubmissions, vocabCards, serverHardWords]);
+
+  /** Damage this session adds to the class raid, same rule as the server: +1 per word done, +1 if right first try. */
+  const raidSessionDamage = vocabCards.reduce((sum, card) => {
+    if (!completedWords.current.has(card.word.trim().toLowerCase())) return sum;
+    return sum + 1 + ((attempts[answerKey(card)] || 0) === 1 ? 1 : 0);
+  }, 0);
+  const raidProp = classRaid && raidBoss
+    ? {
+      name: raidBoss.name,
+      color: raidBoss.color,
+      maxHp: classRaid.maxHp,
+      damage: classRaid.damage + raidSessionDamage,
+      myDamage: classRaid.myDamage + raidSessionDamage,
+      gained: raidSessionDamage,
+    }
+    : undefined;
 
   useEffect(() => {
     if (vocabCards.length === 0) return;
@@ -1431,6 +1456,7 @@ export function DictationBlock({
         heroSkillSpec={highlight > 0 && best ? best.heroSkillSpec : undefined}
         heavyHit={highlight > 0}
         auraColor={auraColor}
+        raid={raidProp}
         completed={battleCards.length}
         total={battleCards.length}
         seals={seals}
@@ -1514,6 +1540,42 @@ export function DictationBlock({
                 {loot.equipped === battleResult.drop.id ? 'Đang dùng' : 'Trang bị'}
               </Button>
             </div>
+
+            {raidProp && classRaid && (
+              <div className="space-y-1.5 rounded-md border border-border bg-[hsl(var(--surface))] p-2 text-xs">
+                <p className="font-semibold text-foreground">
+                  Boss lớp tuần này: <span style={{ color: raidProp.color }}>{raidProp.name}</span>
+                </p>
+                <p className="text-secondary-foreground">
+                  Trận này bạn gây <strong className="text-foreground">{raidProp.gained}</strong> sát thương
+                  · cả tuần <strong className="text-foreground">{raidProp.myDamage}</strong>
+                  {classRaid.myRank ? <> · hạng #{classRaid.myRank}/{classRaid.contributors}</> : null}.
+                  {' '}
+                  {raidProp.damage >= raidProp.maxHp
+                    ? 'Cả lớp đã hạ gục boss tuần này!'
+                    : <>Boss còn {Math.max(0, raidProp.maxHp - raidProp.damage)}/{raidProp.maxHp} HP.</>}
+                </p>
+                {classRaid.top.length > 0 && (
+                  <p className="text-muted-foreground">
+                    Dẫn đầu: {classRaid.top.slice(0, 3).map((p) => `${p.name} (${p.damage})`).join(' · ')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {classRaid?.hardBossDay && classRaid.hardWords.length > 0 && (
+              <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs">
+                <p className="font-semibold text-foreground">Boss từ khó cuối tuần: cả lớp hay sai những từ này</p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {classRaid.hardWords.map((item) => (
+                    <li key={item.word} className="rounded-full border border-border bg-[hsl(var(--surface))] px-2 py-0.5"
+                      title={`${item.wrongStudents} bạn từng gõ sai`}>
+                      <strong>{item.word}</strong>{item.meaning ? ` · ${item.meaning}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {best && (
               <Button variant="outline" size="sm" className="w-full" onClick={() => setHighlight((n) => n + 1)}>
@@ -1666,6 +1728,7 @@ export function DictationBlock({
         rage={rage}
         parryCharge={parry && parry.wordEvent === wordEvent ? { key: parry.wordEvent, windowMs: parry.windowMs, line: parry.line } : null}
         auraColor={auraColor}
+        raid={raidProp}
       >
       <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
         {/* Header badges and hint button */}
@@ -1707,7 +1770,11 @@ export function DictationBlock({
                 <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   Nghĩa tiếng Việt
                   {isWeakPoint && <span className="rounded-sm border border-destructive/50 bg-destructive/10 px-1 text-[10px] font-bold text-destructive">ĐIỂM YẾU BOSS ×3</span>}
-                  {isClassTrap && <span className="rounded-sm border border-primary/50 bg-primary/10 px-1 text-[10px] font-bold text-primary">BẪY CỦA LỚP</span>}
+                  {isClassTrap && (
+                    <span className="rounded-sm border border-primary/50 bg-primary/10 px-1 text-[10px] font-bold text-primary">
+                      {classRaid?.hardBossDay && serverHardWords.has(currentNorm) ? 'BOSS TỪ KHÓ CUỐI TUẦN' : 'BẪY CỦA LỚP'}
+                    </span>
+                  )}
                 </span>
                 <strong className="block break-words text-xl leading-snug text-foreground sm:text-2xl">{currentCard.meaning}</strong>
               </div>

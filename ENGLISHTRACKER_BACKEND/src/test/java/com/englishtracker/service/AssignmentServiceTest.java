@@ -3,10 +3,12 @@ package com.englishtracker.service;
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.AssignmentDtos.AssignmentUpsertRequest;
+import com.englishtracker.dto.AssignmentDtos.SrPreviewItem;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.entity.SubmissionEntity;
 import com.englishtracker.repository.AssignmentRepository;
+import com.englishtracker.repository.GhostPaceConfigRepository;
 import com.englishtracker.repository.StudentRepository;
 import com.englishtracker.repository.SubmissionRepository;
 import com.englishtracker.repository.VocabCardRepository;
@@ -33,8 +35,40 @@ class AssignmentServiceTest {
     private final VocabProgressRepository progress = mock(VocabProgressRepository.class);
     private final VocabularyService vocabulary = mock(VocabularyService.class);
     private final VocabularySessionService sessions = mock(VocabularySessionService.class);
+    private final GhostPaceConfigRepository classSettings = mock(GhostPaceConfigRepository.class);
     private final AssignmentService service = new AssignmentService(
-            assignments, submissions, students, cards, progress, vocabulary, sessions);
+            assignments, submissions, students, cards, progress, vocabulary, sessions,
+            classSettings, mock(org.springframework.transaction.PlatformTransactionManager.class));
+
+    private static SrPreviewItem srItem(String action, LocalDate target) {
+        return new SrPreviewItem("daily-review-" + target, "SR", target, 1, action, 1, List.of(), "");
+    }
+
+    @Test
+    void autoSrPublishesOnlyNewOrChangedReviewsWhoseDayHasComeSinceTheSwitchWasOn() {
+        LocalDate today = LocalDate.of(2026, 12, 3);
+        LocalDate since = LocalDate.of(2026, 12, 1);
+        List<SrPreviewItem> items = List.of(
+                srItem("NEW", today),
+                srItem("UPDATE", today.minusDays(1)),
+                srItem("NEW", today.plusDays(1)),       // planned for tomorrow: not yet
+                srItem("NEW", since.minusDays(1)),      // before the switch: no backlog flood
+                srItem("UNCHANGED", today),
+                srItem("DELETE", today));
+        List<LocalDate> due = AssignmentService.dueForAutoPublish(items, today, since).stream()
+                .map(SrPreviewItem::targetDate).toList();
+        assertEquals(List.of(today, today.minusDays(1)), due);
+    }
+
+    @Test
+    void autoSrIsSkippedWhenTheSwitchIsOff() {
+        com.englishtracker.entity.GhostPaceConfigEntity cfg = new com.englishtracker.entity.GhostPaceConfigEntity();
+        cfg.setAutoSrEnabled(false);
+        when(classSettings.findById((short) 1)).thenReturn(Optional.of(cfg));
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+        service.listAssignments(false, null, null, null);
+        verify(assignments, never()).findByTypeOrderByCreatedAtDesc("vocabulary");
+    }
 
     @Test
     void futureDatedAssignmentIsHiddenFromStudentListAndGetById() {

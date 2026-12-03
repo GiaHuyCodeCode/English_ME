@@ -4,18 +4,27 @@ import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.AssignmentDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
+import com.englishtracker.entity.GhostPaceConfigEntity;
 import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.entity.SubmissionEntity;
 import com.englishtracker.entity.VocabCardEntity;
 import com.englishtracker.entity.VocabProgressEntity;
 import com.englishtracker.repository.AssignmentRepository;
+import com.englishtracker.repository.GhostPaceConfigRepository;
 import com.englishtracker.repository.StudentRepository;
 import com.englishtracker.repository.SubmissionRepository;
 import com.englishtracker.repository.VocabCardRepository;
 import com.englishtracker.repository.VocabProgressRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,6 +35,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class AssignmentService {
+    private static final Logger log = LoggerFactory.getLogger(AssignmentService.class);
     private static final int[] SR_MILESTONE_DAYS = {1, 3, 10, 24, 54};
     private static final DateTimeFormatter DDMM = DateTimeFormatter.ofPattern("dd/MM");
     /**
@@ -36,6 +46,9 @@ public class AssignmentService {
     private static final long UNHIDE_CHECK_INTERVAL_MS = 60_000;
     private final AtomicLong lastUnhideCheckAt = new AtomicLong(0);
     private volatile LocalDate lastUnhideCheckDay;
+    /** Auto Spaced Repetition: published at most once per VN day, or again right after a catalog write. */
+    private volatile LocalDate lastAutoSrDay;
+    private volatile boolean autoSrStale = true;
 
     private final AssignmentRepository assignmentRepository;
     private final SubmissionRepository submissionRepository;
@@ -44,6 +57,8 @@ public class AssignmentService {
     private final VocabProgressRepository vocabProgressRepository;
     private final VocabularyService vocabularyService;
     private final VocabularySessionService vocabularySessionService;
+    private final GhostPaceConfigRepository classSettings;
+    private final TransactionTemplate autoSrTx;
 
     public AssignmentService(
             AssignmentRepository assignmentRepository,
@@ -52,7 +67,9 @@ public class AssignmentService {
             VocabCardRepository vocabCardRepository,
             VocabProgressRepository vocabProgressRepository,
             VocabularyService vocabularyService,
-            VocabularySessionService vocabularySessionService
+            VocabularySessionService vocabularySessionService,
+            GhostPaceConfigRepository classSettings,
+            PlatformTransactionManager transactionManager
     ) {
         this.assignmentRepository = assignmentRepository;
         this.submissionRepository = submissionRepository;
@@ -61,6 +78,10 @@ public class AssignmentService {
         this.vocabProgressRepository = vocabProgressRepository;
         this.vocabularyService = vocabularyService;
         this.vocabularySessionService = vocabularySessionService;
+        this.classSettings = classSettings;
+        // Auto publishing runs in its own transaction: a failure there must never break the page read around it.
+        this.autoSrTx = new TransactionTemplate(transactionManager);
+        this.autoSrTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     public static boolean isFutureCreated(AssignmentEntity a) {
@@ -317,6 +338,46 @@ public class AssignmentService {
 
     void markUnhideCheckStale() {
         lastUnhideCheckAt.set(0);
+        autoSrStale = true;
+    }
+
+    /** The teacher just turned auto SR on: publish today's due reviews on the next read. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void onAutoSrSettingChanged(GamificationService.AutoSrSettingChanged event) {
+        markUnhideCheckStale();
+    }
+
+    /**
+     * Reviews the auto SR switch publishes by itself: new or changed review days whose planned date has
+     * come (today or earlier) but not before the day the switch was turned on.
+     */
+    static List<SrPreviewItem> dueForAutoPublish(List<SrPreviewItem> items, LocalDate today, LocalDate since) {
+        return items.stream()
+                .filter(item -> "NEW".equals(item.action()) || "UPDATE".equals(item.action()))
+                .filter(item -> !item.targetDate().isAfter(today))
+                .filter(item -> since == null || !item.targetDate().isBefore(since))
+                .toList();
+    }
+
+    /** Runs before the read's own transaction takes the catalog lock (REQUIRES_NEW would otherwise wait on it). */
+    private void autoPublishSrIfDue(LocalDate today) {
+        if (!autoSrStale && today.equals(lastAutoSrDay)) return;
+        autoSrStale = false;
+        lastAutoSrDay = today;
+        try {
+            Integer published = autoSrTx.execute(status -> {
+                GhostPaceConfigEntity cfg = classSettings.findById((short) 1).orElse(null);
+                if (cfg == null || !cfg.isAutoSrEnabled()) return 0;
+                vocabularyService.lockCatalog();
+                List<SrPreviewItem> due = dueForAutoPublish(previewSr().items(), today, cfg.getAutoSrSince());
+                if (due.isEmpty()) return 0;
+                return publishItems(due, new ArrayList<>());
+            });
+            if (published != null && published > 0) log.info("Auto SR published {} review(s) for {}", published, today);
+        } catch (RuntimeException e) {
+            autoSrStale = true; // retry on a later read
+            log.warn("Auto SR publish failed: {}", e.getMessage());
+        }
     }
 
     /** Cheap gate in front of {@link #autoUnhideScheduledAssignments()} for hot read paths. */
@@ -328,6 +389,7 @@ public class AssignmentService {
         // Only one concurrent request performs the scan; the others read without waiting on the lock.
         if (!lastUnhideCheckAt.compareAndSet(last, now)) return;
         lastUnhideCheckDay = today;
+        autoPublishSrIfDue(today);
         autoUnhideScheduledAssignments();
     }
 
@@ -442,13 +504,20 @@ public class AssignmentService {
             return new SrPublishResponse(0, List.of());
         }
         vocabularyService.lockCatalog();
-        SrPreviewResponse preview = previewSr();
         Set<String> selected = new HashSet<>(selectedIds);
+        List<SrPreviewItem> chosen = previewSr().items().stream()
+                .filter(item -> selected.contains(item.id()) && !"UNCHANGED".equals(item.action()))
+                .toList();
         List<AssignmentDto> published = new ArrayList<>();
+        int changed = publishItems(chosen, published);
+        return new SrPublishResponse(changed, published);
+    }
+
+    /** Writes the given review days (catalog lock already held). Returns how many changed. */
+    private int publishItems(List<SrPreviewItem> items, List<AssignmentDto> published) {
         Map<UUID, Set<UUID>> affected = new HashMap<>();
         int changed = 0;
-        for (SrPreviewItem item : preview.items()) {
-            if (!selected.contains(item.id()) || "UNCHANGED".equals(item.action())) continue;
+        for (SrPreviewItem item : items) {
             AssignmentEntity entity = assignmentRepository.findById(item.id()).orElseGet(AssignmentEntity::new);
             if (entity.getId() != null && !isGeneratedReview(entity)) {
                 throw new ApiException(HttpStatus.CONFLICT, "ASSIGNMENT_ID_IN_USE", "A review assignment ID is already in use.");
@@ -458,7 +527,7 @@ public class AssignmentService {
             changed++;
         }
         vocabularyService.rebuildAffected(affected);
-        return new SrPublishResponse(changed, published);
+        return changed;
     }
 
     @Transactional

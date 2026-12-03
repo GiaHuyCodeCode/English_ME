@@ -5,6 +5,7 @@ import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.GamificationDtos.*;
 import com.englishtracker.entity.*;
 import com.englishtracker.repository.*;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,10 @@ public class GamificationService {
     private final GhostPaceConfigRepository ghostPaceConfigRepository;
     private final PeerEncouragementRepository peerEncouragementRepository;
     private final AssignmentRepository assignmentRepository;
+    private final ApplicationEventPublisher events;
+
+    /** Published after the teacher flips the auto Spaced Repetition switch (handled after commit). */
+    public record AutoSrSettingChanged(boolean enabled) {}
 
     public GamificationService(
             BadgeRepository badgeRepository,
@@ -32,7 +37,8 @@ public class GamificationService {
             DailyTrackingRepository dailyTrackingRepository,
             GhostPaceConfigRepository ghostPaceConfigRepository,
             PeerEncouragementRepository peerEncouragementRepository,
-            AssignmentRepository assignmentRepository
+            AssignmentRepository assignmentRepository,
+            ApplicationEventPublisher events
     ) {
         this.badgeRepository = badgeRepository;
         this.studentRepository = studentRepository;
@@ -41,6 +47,7 @@ public class GamificationService {
         this.ghostPaceConfigRepository = ghostPaceConfigRepository;
         this.peerEncouragementRepository = peerEncouragementRepository;
         this.assignmentRepository = assignmentRepository;
+        this.events = events;
     }
 
     public List<BadgeDefDto> listBadges() {
@@ -299,13 +306,20 @@ public class GamificationService {
         if (Boolean.TRUE.equals(req.randomizeSeed())) {
             cfg.setSeedModifier(new Random().nextInt(100_000));
         }
+        boolean autoSrTurnedOn = false;
+        if (req.autoSrEnabled() != null && req.autoSrEnabled() != cfg.isAutoSrEnabled()) {
+            cfg.setAutoSrEnabled(req.autoSrEnabled());
+            cfg.setAutoSrSince(req.autoSrEnabled() ? DateTimeUtils.todayVn() : null);
+            autoSrTurnedOn = req.autoSrEnabled();
+        }
         cfg = ghostPaceConfigRepository.save(cfg);
+        if (autoSrTurnedOn) events.publishEvent(new AutoSrSettingChanged(true));
         return toGhostPaceDto(cfg);
     }
 
     private static GhostPaceConfigDto toGhostPaceDto(GhostPaceConfigEntity cfg) {
         return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier(),
-                cfg.getWrongReadMs(), cfg.getCorrectAdvanceMs());
+                cfg.getWrongReadMs(), cfg.getCorrectAdvanceMs(), cfg.isAutoSrEnabled(), cfg.getAutoSrSince());
     }
 
     /** Same bounds as the DB check constraint (300ms–10s). */

@@ -121,6 +121,7 @@ export default function VocabularyScene({
   heavyHit = false,
   rageUltimate = false,
   auraColor,
+  raid,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -160,6 +161,8 @@ export default function VocabularyScene({
   rageUltimate?: boolean;
   /** Cosmetic aura (loot) glowing behind the hero. */
   auraColor?: string;
+  /** This week's class raid boss (the whole class hits it with every completed word). */
+  raid?: { name: string; color: string; maxHp: number; damage: number; myDamage: number; gained: number };
 }) {
   const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
@@ -925,6 +928,19 @@ export default function VocabularyScene({
 
         <BattleVfxCanvas ref={vfxRef} />
       </div>
+      {raid && (
+        <div className={styles.raidStrip} style={{ '--raid-color': raid.color } as CSSProperties}
+          aria-label={`Boss lớp ${raid.name}: còn ${Math.max(0, raid.maxHp - raid.damage)} trên ${raid.maxHp} HP. Bạn đã gây ${raid.myDamage} sát thương.`}>
+          <span className={styles.raidLabel}>BOSS LỚP · {raid.name}</span>
+          <span className={styles.raidTrack} aria-hidden="true">
+            <span style={{ width: `${Math.round((Math.max(0, raid.maxHp - raid.damage) / Math.max(1, raid.maxHp)) * 100)}%` }} />
+          </span>
+          <small className={styles.raidNumbers}>
+            {raid.damage >= raid.maxHp ? 'ĐÃ HẠ GỤC!' : `${Math.max(0, raid.maxHp - raid.damage)}/${raid.maxHp}`}
+            {raid.gained > 0 && <b key={raid.gained} className={styles.raidGain}>+{raid.gained}</b>}
+          </small>
+        </div>
+      )}
       {children && <div className={styles.controls}>{children}</div>}
       {track && <div className={styles.track}>{track}</div>}
     </section>

@@ -1148,3 +1148,64 @@
   .monster[data-charging] .bossSprite,
   .monster[data-hp='critical'] .bossSprite { animation: none; }
 }
+
+/* ---------- Weekly class raid strip (between the arena and the controls) ---------- */
+.raidStrip {
+  --raid-color: #a855f7;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(3rem, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+  padding: .25rem .6rem;
+  background: #0d1220;
+  border-bottom: 1px solid #2a3346;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-size: .68rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.raidLabel {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--raid-color);
+}
+
+.raidTrack {
+  position: relative;
+  height: 6px;
+  border: 1px solid var(--raid-color);
+  background: #08151f;
+  overflow: hidden;
+}
+
+.raidTrack > span {
+  display: block;
+  height: 100%;
+  background: var(--raid-color);
+  transition: width .4s ease-out;
+}
+
+.raidNumbers {
+  display: inline-flex;
+  gap: .3rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.raidGain {
+  color: #fde047;
+  animation: tfDrop .35s steps(3) both;
+}
+
+/* Phones with the keyboard open: every pixel goes to the arena and the input. */
+@media (max-width: 640px) {
+  .scene[data-keyboard-open] .raidStrip { display: none; }
+  .raidStrip { font-size: .62rem; padding: .2rem .45rem; }
+}
+
+@media (min-width: 900px) {
+  .raidStrip { font-size: .8rem; padding: .35rem 1.5rem; }
+}

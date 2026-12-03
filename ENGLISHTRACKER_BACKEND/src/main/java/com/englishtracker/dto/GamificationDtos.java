@@ -26,9 +26,11 @@ public class GamificationDtos {
             List<String> badges
     ) {}
 
-    public record GhostPaceConfigDto(int minSecPerWord, int maxSecPerWord, int seedModifier, int wrongReadMs, int correctAdvanceMs) {}
+    public record GhostPaceConfigDto(int minSecPerWord, int maxSecPerWord, int seedModifier, int wrongReadMs, int correctAdvanceMs,
+                                     boolean autoSrEnabled, java.time.LocalDate autoSrSince) {}
 
-    public record UpdateGhostPaceRequest(Integer minSecPerWord, Integer maxSecPerWord, Boolean randomizeSeed, Integer wrongReadMs, Integer correctAdvanceMs) {}
+    public record UpdateGhostPaceRequest(Integer minSecPerWord, Integer maxSecPerWord, Boolean randomizeSeed, Integer wrongReadMs, Integer correctAdvanceMs,
+                                         Boolean autoSrEnabled) {}
 
     public record PeerEncouragementDto(
             UUID id,
@@ -116,5 +118,29 @@ public class GamificationDtos {
             ClassLeaderboardPlayerDto currentPlayer,
             List<ClassDailyBarDto> weeklyDailyBars,
             ClassRankChallengeDto challenge
+    ) {}
+
+    /** One student's share of this week's class raid. */
+    public record ClassRaidContributorDto(String name, String avatar, String color, int damage, boolean me) {}
+
+    /** A word several classmates missed recently: the weekend "hard word boss" is built from these. */
+    public record ClassRaidHardWordDto(String word, String meaning, int wrongStudents) {}
+
+    /**
+     * Weekly class raid: every vocabulary word a student completes this week hits one shared boss.
+     * damage = words answered + words right on the first try, summed over the week's real submissions.
+     */
+    public record ClassRaidDto(
+            java.time.LocalDate weekStart,
+            java.time.LocalDate weekEnd,
+            int seed,
+            int maxHp,
+            int damage,
+            int myDamage,
+            Integer myRank,
+            int contributors,
+            List<ClassRaidContributorDto> top,
+            List<ClassRaidHardWordDto> hardWords,
+            boolean hardBossDay
     ) {}
 }

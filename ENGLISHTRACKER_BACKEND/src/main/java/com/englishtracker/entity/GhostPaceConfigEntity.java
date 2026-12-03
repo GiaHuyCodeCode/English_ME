@@ -2,6 +2,7 @@ package com.englishtracker.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "ghost_pace_configs")
@@ -24,6 +25,14 @@ public class GhostPaceConfigEntity {
     @Column(name = "correct_advance_ms", nullable = false)
     private int correctAdvanceMs = 1200;
 
+    /** Publish Spaced Repetition reviews on their planned day without the teacher approving them. */
+    @Column(name = "auto_sr_enabled", nullable = false)
+    private boolean autoSrEnabled = false;
+
+    /** Day the switch was turned on: earlier, never-approved review days are not published retroactively. */
+    @Column(name = "auto_sr_since")
+    private LocalDate autoSrSince;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
@@ -44,6 +53,10 @@ public class GhostPaceConfigEntity {
     public void setWrongReadMs(int wrongReadMs) { this.wrongReadMs = wrongReadMs; }
     public int getCorrectAdvanceMs() { return correctAdvanceMs; }
     public void setCorrectAdvanceMs(int correctAdvanceMs) { this.correctAdvanceMs = correctAdvanceMs; }
+    public boolean isAutoSrEnabled() { return autoSrEnabled; }
+    public void setAutoSrEnabled(boolean autoSrEnabled) { this.autoSrEnabled = autoSrEnabled; }
+    public LocalDate getAutoSrSince() { return autoSrSince; }
+    public void setAutoSrSince(LocalDate autoSrSince) { this.autoSrSince = autoSrSince; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

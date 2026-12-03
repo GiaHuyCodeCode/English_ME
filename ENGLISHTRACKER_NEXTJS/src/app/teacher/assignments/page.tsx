@@ -40,6 +40,7 @@ import {
   Assignment,
   Submission,
   SRPreviewResult,
+  getGhostPaceConfig,
 } from '@/lib/local-store';
 import { toLocalDateString, toLocal2359ISOString, formatDDMMYYYY, parseCustomDate, getAssignmentTypeLabel, getAssignmentBadgeStyle, cn } from '@/lib/utils';
 import { getDueDateBadge, isFutureAssignment } from '@/lib/quest-map';
@@ -741,6 +742,16 @@ export default function TeacherAssignmentsPage() {
                 </div>
               ))}
             </div>
+
+            {getGhostPaceConfig().autoSrEnabled && (
+              <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-md bg-success/10 border border-success/30 text-xs text-foreground">
+                <Info className="h-4 w-4 text-success shrink-0 mt-0.5" />
+                <span>
+                  Đang bật <strong>Tự động xuất bài SR</strong> (trong Cài đặt): bài ôn đến ngày trong kế hoạch sẽ tự xuất hiện
+                  cho học viên mà không cần duyệt. Bạn vẫn có thể xuất bản sớm tại đây.
+                </span>
+              </div>
+            )}
 
             {srPreviewDialog.items.some((i) => i.scheduledFor) && (
               <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-md bg-primary/10 border border-primary/25 text-xs text-foreground">
