@@ -1,0 +1,9 @@
+# Not needed to build or serve the app: keeps every Vercel upload/clone small.
+graphify-out
+doc
+.impeccable
+Dockerfile
+.dockerignore
+DESIGN.md
+PRODUCT.md
+src/tests

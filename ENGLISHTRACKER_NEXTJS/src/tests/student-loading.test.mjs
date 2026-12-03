@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadPublicStudents, STUDENT_LOAD_ATTEMPTS } from '../lib/load-public-students.ts';
+import { loadPublicStudents, STUDENT_LOAD_ATTEMPTS, STUDENT_LOAD_TIMEOUT_MS } from '../lib/load-public-students.ts';
 
 test('progress advances only after successful response and validated data', async (t) => {
   let respond;
@@ -74,7 +74,7 @@ test('a stalled request is aborted at its deadline and can recover on retry', as
   });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const loading = loadPublicStudents(new AbortController().signal, () => {});
-  t.mock.timers.tick(25_000);
+  t.mock.timers.tick(STUDENT_LOAD_TIMEOUT_MS);
   await new Promise(resolve => setImmediate(resolve));
   t.mock.timers.tick(2_000);
   assert.deepEqual(await loading, []);

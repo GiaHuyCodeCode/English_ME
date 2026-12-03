@@ -285,14 +285,33 @@ export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
   return WARRIOR_MAP[id];
 }
 
-export function rollMatchWarriors(rng: () => number = Math.random): MatchWarriors {
-  const legend = LEGENDARY_WARRIORS[Math.floor(rng() * LEGENDARY_WARRIORS.length) % LEGENDARY_WARRIORS.length];
-  // Forms 0-3 only use the regular warriors so the legendary at streak 20 always feels like a step up.
-  const ids = WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id));
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
+function shuffled<T>(items: readonly T[], rng: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(rng() * (i + 1)));
+    [out[i], out[j]] = [out[j], out[i]];
   }
+  return out;
+}
+
+/** Shuffles, then moves the warriors seen recently to the back so the front of the list is fresh. */
+function freshFirst(ids: readonly WarriorArchetypeId[], rng: () => number, recent: readonly WarriorArchetypeId[]): WarriorArchetypeId[] {
+  const seen = new Set(recent);
+  const mixed = shuffled(ids, rng);
+  return [...mixed.filter((id) => !seen.has(id)), ...mixed.filter((id) => seen.has(id))];
+}
+
+/**
+ * Picks the five warriors of a match. `recent` lists warriors shown in earlier matches (newest first):
+ * they are used only after every other warrior, so back-to-back matches cycle through the whole roster.
+ */
+export function rollMatchWarriors(
+  rng: () => number = Math.random,
+  recent: readonly WarriorArchetypeId[] = [],
+): MatchWarriors {
+  const legend = freshFirst(LEGENDARY_WARRIORS, rng, recent)[0];
+  // Forms 0-3 only use the regular warriors so the legendary at streak 20 always feels like a step up.
+  const ids = freshFirst(WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id)), rng, recent);
   return [ids[0], ids[1], ids[2], ids[3], legend];
 }
 

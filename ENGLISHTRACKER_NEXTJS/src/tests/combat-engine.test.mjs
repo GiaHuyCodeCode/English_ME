@@ -410,3 +410,18 @@ test('exclusive moves animate, land every hit and launch launches the boss', () 
     assert.ok(warriorId);
   }
 });
+
+test('rollMatchWarriors opens with a warrior not seen recently, cycling the regular roster', () => {
+  const regulars = WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id));
+  const recent = [];
+  const seen = new Set();
+  for (let i = 0; i < regulars.length; i++) {
+    const lineup = rollMatchWarriors(Math.random, recent);
+    assert.ok(!recent.includes(lineup[0]), `${lineup[0]} repeated too soon`);
+    assert.equal(new Set(lineup).size, 5);
+    seen.add(lineup[0]);
+    recent.unshift(lineup[0]);
+    recent.splice(12);
+  }
+  assert.ok(seen.size >= 13, `only ${seen.size} different openers in ${regulars.length} matches`);
+});

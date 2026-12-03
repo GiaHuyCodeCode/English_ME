@@ -41,6 +41,7 @@ import {
   type HeroTransformState,
   type MatchWarriors,
 } from './combat-engine';
+import { drawMatchWarriors } from '@/lib/warrior-deck';
 import styles from './DictationBlock.module.css';
 
 const WRONG_MIN_READ_MS = 1500;
@@ -339,7 +340,7 @@ export function DictationBlock({
     setSceneEvent(undefined);
     setTransformState(INITIAL_HERO_TRANSFORM_STATE);
     setStreakCount(0);
-    setMatchWarriors(rollMatchWarriors());
+    setMatchWarriors(drawMatchWarriors());
     setRound1BossOrder(rollRound1BossOrder());
     setRevengeBossId(rollRevengeBoss());
     setRoundBattleCompleted(new Set());

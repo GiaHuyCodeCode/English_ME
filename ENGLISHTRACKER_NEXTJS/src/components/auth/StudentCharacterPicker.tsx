@@ -6,7 +6,7 @@ import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { loginWithBackend, Student, UserSession } from '@/lib/local-store';
 import { playVictorySfx } from '@/lib/game-sfx';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
-import { loadPublicStudents, STUDENT_LOAD_ATTEMPTS, StudentLoadProgress } from '@/lib/load-public-students';
+import { loadPublicStudents, readCachedStudents, STUDENT_LOAD_ATTEMPTS, StudentLoadProgress } from '@/lib/load-public-students';
 
 interface StudentCharacterPickerProps {
   onAuthenticated: (session: UserSession) => void;
@@ -26,6 +26,21 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
     loadController.current?.abort();
     const controller = new AbortController();
     loadController.current = controller;
+    // Returning device: show last known class list right away; the request below refreshes it quietly
+    // (and wakes the server up meanwhile, so the login tap is fast).
+    const cached = readCachedStudents();
+    if (cached) {
+      setStudents(cached);
+      setIsLoading(false);
+      setLoadError('');
+      try {
+        const data = await loadPublicStudents(controller.signal, () => {});
+        if (!controller.signal.aborted) setStudents(data);
+      } catch {
+        // Keep the cached list; tapping a student retries the server through login.
+      }
+      return;
+    }
     setIsLoading(true);
     setLoadError('');
     setElapsed(0);
@@ -123,12 +138,15 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
             <div className="py-6 space-y-3 text-sm text-[#51424c]">
               <div className="flex items-baseline justify-between gap-3 font-semibold">
                 <span>Tải danh sách học viên</span>
-                <span className="tabular-nums">{progress.completed * 50}%</span>
+                <span className="tabular-nums">{elapsed} giây</span>
               </div>
-              <progress className="block h-3 w-full accent-[#754925]" value={progress.completed} max={2} aria-label="Tiến trình tải danh sách học viên" />
+              {/* The server cannot report how far its start-up is, so the bar keeps moving instead of sitting at 0%. */}
+              <progress className="block h-3 w-full accent-[#754925]" aria-label="Đang tải danh sách học viên" />
               <p role="status">{progress.message}</p>
-              <p className="text-xs tabular-nums">{progress.completed}/2 bước hoàn tất · Lần {progress.attempt}/{STUDENT_LOAD_ATTEMPTS} · Đã chờ {elapsed} giây</p>
-              <p className="text-xs leading-relaxed">Phần trăm tính theo 2 bước: máy chủ phản hồi và danh sách hợp lệ. Máy chủ chưa cung cấp % khởi động; khi chưa phản hồi, tiến trình giữ ở 0%.</p>
+              <p className="text-xs tabular-nums">Lần {progress.attempt}/{STUDENT_LOAD_ATTEMPTS}</p>
+              {elapsed >= 8 && (
+                <p className="text-xs leading-relaxed">Máy chủ đang khởi động (thường gặp ngay sau khi cập nhật phiên bản mới hoặc sau một thời gian không ai dùng). Thường mất 30–90 giây, trang sẽ tự vào khi máy chủ sẵn sàng.</p>
+              )}
             </div>
           ) : loadError ? (
             <div role="alert" className="text-center py-6 space-y-3">
@@ -159,7 +177,6 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
             </div>
           ) : (
             <div>
-              <p role="status" className="mb-3 text-xs font-semibold text-[#51424c]">100% · Danh sách đã sẵn sàng</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
               {students.map((st) => {
                 const isEntering = loadingStudentId === st.id;

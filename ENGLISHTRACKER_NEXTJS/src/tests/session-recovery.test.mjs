@@ -8,6 +8,8 @@ function sessionStore(fetch) {
   const values = new Map();
   const context = {
     fetch, Headers, FormData, AbortSignal, window: {},
+    // Retry back-off runs instantly in tests.
+    setTimeout: (fn) => setTimeout(fn, 0),
     localStorage: {
       getItem: key => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),

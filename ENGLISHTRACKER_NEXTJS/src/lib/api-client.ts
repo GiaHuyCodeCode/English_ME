@@ -24,7 +24,8 @@ export async function bffFetch<T = any>(path: string, init: RequestInit = {}): P
     headers,
     credentials: 'same-origin',
     cache: 'no-store',
-    signal: init.signal || AbortSignal.timeout(35_000),
+    // Outlast the proxy's 55s backend wait: a waking backend answers instead of being cut off client-side.
+    signal: init.signal || AbortSignal.timeout(58_000),
   });
 
   const data = await res.json().catch(() => ({}));

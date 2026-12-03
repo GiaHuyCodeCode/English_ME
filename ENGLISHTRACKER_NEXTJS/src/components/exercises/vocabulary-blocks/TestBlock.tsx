@@ -24,6 +24,7 @@ import {
   type HeroTransformState,
   type MatchWarriors,
 } from './combat-engine';
+import { drawMatchWarriors } from '@/lib/warrior-deck';
 
 interface TestBlockProps {
   vocabCards: VocabCard[];
@@ -127,7 +128,7 @@ export function TestBlock({
     selectedCards.current.clear();
     setStreak(0);
     setTransformState(INITIAL_HERO_TRANSFORM_STATE);
-    setMatchWarriors(rollMatchWarriors());
+    setMatchWarriors(drawMatchWarriors());
     setBossOrder(rollRound1BossOrder());
     setActiveCombat(null);
     // The order and options remain stable while answers are entered.

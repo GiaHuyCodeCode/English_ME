@@ -58,8 +58,9 @@ function hashSeed(seed: string): number {
   return hash;
 }
 
-function pickGhostWarriorId(seed: string): WarriorArchetypeId {
-  return WARRIOR_ROSTER[hashSeed(seed) % WARRIOR_ROSTER.length].id;
+function pickGhostWarriorId(seed: string, avoid?: WarriorArchetypeId): WarriorArchetypeId {
+  const pool = WARRIOR_ROSTER.filter((w) => w.id !== avoid);
+  return pool[hashSeed(seed) % pool.length].id;
 }
 
 /** Boss counter-attacks keep the snappy pre-combo timing. */
@@ -96,7 +97,7 @@ export default function VocabularyScene({
   combo = false,
   streak = 0,
   heroForm: heroFormProp,
-  warriorId,
+  warriorId: warriorIdProp,
   heroSkill,
   heroSkillSpec,
   bossSkill,
@@ -178,9 +179,11 @@ export default function VocabularyScene({
   const ghostTotal = Math.max(1, ghostOpponent?.total ?? (total || seals.length || 1));
   const ghostCompleted = Math.min(ghostTotal, Math.max(0, ghostOpponent?.completed ?? 0));
   const ghostRemaining = Math.max(0, ghostTotal - ghostCompleted);
-  const ghostWarriorId = ghostOpponent
-    ? pickGhostWarriorId(ghostOpponent.studentId || ghostOpponent.name)
-    : WARRIOR_ROSTER[0].id;
+  // A fresh salt per mounted scene: each match dresses the hero (when no lineup was passed, e.g. the
+  // result screen) and the ghost opponent in a different warrior, stable for the rest of the match.
+  const [matchSalt] = useState(() => Math.floor(Math.random() * 1e9));
+  const warriorId = warriorIdProp ?? pickGhostWarriorId(`hero:${matchSalt}`);
+  const ghostWarriorId = pickGhostWarriorId(`${ghostOpponent?.studentId || ghostOpponent?.name || ''}:${matchSalt}`, warriorId);
   const ghostForm = computeHeroForm(ghostCompleted, ghostTotal);
 
   const sizes = bossStageSizes(seals.length, stageCount);

@@ -138,10 +138,28 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     </div>
   );
 
-  if (!mounted && !isPublicAuthPage) return <p role="status" className="p-6 text-center">Đang xác nhận phiên đăng nhập với máy chủ…</p>;
+  if (!mounted && !isPublicAuthPage) return <SessionWait />;
 
   if (isTeacherArea && user?.role !== 'admin') return null;
   if (!isTeacherArea && !isPublicAuthPage && user?.role !== 'student') return null;
 
   return <>{children}</>;
+}
+
+/** Waiting screen that explains a slow start instead of looking frozen. */
+function SessionWait() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div role="status" className="mx-auto max-w-md space-y-3 p-6 text-center">
+      <p>Đang xác nhận phiên đăng nhập với máy chủ…</p>
+      <progress className="block h-2 w-full accent-[#754925]" aria-label="Đang chờ máy chủ" />
+      {seconds >= 8 && (
+        <p className="text-xs">Máy chủ đang khởi động ({seconds} giây). Thường mất 30–90 giây sau khi cập nhật phiên bản mới, trang sẽ tự vào.</p>
+      )}
+    </div>
+  );
 }

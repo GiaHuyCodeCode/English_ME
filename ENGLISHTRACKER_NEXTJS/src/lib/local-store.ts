@@ -284,7 +284,7 @@ export async function fetchSessionUser(force: boolean = false): Promise<UserSess
 
   inFlightSessionFetch = (async () => {
     try {
-      const data = await bffFetch<{ user?: UserSession }>('/api/auth/me');
+      const data = await fetchWithTransientRetry(() => bffFetch<{ user?: UserSession }>('/api/auth/me'));
       if (data?.user) {
         const user = data.user as UserSession;
         setLocalSessionMirror(user);
@@ -471,20 +471,20 @@ function notifyHydrated(source: 'network' | 'cache') {
 }
 
 // Backend may be cold-starting (502/503/504 from the proxy, or a dropped connection): retry with backoff.
-const BOOTSTRAP_RETRY_DELAYS_MS = [1500, 4000];
+const TRANSIENT_RETRY_DELAYS_MS = [1500, 4000];
 
 function isTransientError(err: unknown): boolean {
   if (err instanceof BffRequestError) return err.status === 502 || err.status === 503 || err.status === 504;
   return true; // network failure / aborted connection
 }
 
-async function fetchBootstrapWithRetry(): Promise<unknown> {
+async function fetchWithTransientRetry<T>(request: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await bffFetch('/api/bootstrap');
+      return await request();
     } catch (err) {
-      if (attempt >= BOOTSTRAP_RETRY_DELAYS_MS.length || !isTransientError(err)) throw err;
-      await new Promise((r) => setTimeout(r, BOOTSTRAP_RETRY_DELAYS_MS[attempt]));
+      if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length || !isTransientError(err)) throw err;
+      await new Promise((r) => setTimeout(r, TRANSIENT_RETRY_DELAYS_MS[attempt]));
     }
   }
 }
@@ -518,7 +518,7 @@ export async function hydrateFromBackend(force: boolean = false): Promise<boolea
   inFlightStartedAt = Date.now();
   const request = (async () => {
     try {
-      const data = await fetchBootstrapWithRetry();
+      const data = await fetchWithTransientRetry(() => bffFetch('/api/bootstrap'));
       const ok = syncAllFromCloud(data);
       if (ok) {
         lastHydratedAt = Date.now();
