@@ -3,7 +3,7 @@
 import { Card } from '@/components/ui/card';
 import { getStudentAvatar } from '@/lib/local-store';
 import type { VocabularyRaceOpponent } from '@/lib/vocab-review';
-import { BOSS_STAGES, bossStageSizes } from './boss-stages';
+import { bossStageSizes } from './boss-stages';
 import { chokePointMessage, findChokePoint } from './choke-point';
 import { formatOpponentName, formatOpponentSubtitle, formatRaceComparison, getRaceRank } from './opponent-display';
 import { formatRaceDuration, ghostProgress } from './race-progress';
@@ -100,11 +100,10 @@ function RaceBadgesAndGems({ seals, words }: { seals: VocabularySeal[]; words?: 
           const slice = seals.slice(offset, offset + size);
           offset += size;
           const state = slice.every((seal) => seal === 'broken') ? 'clean' : slice.some((seal) => seal === 'missed') ? 'missed' : 'cracked';
-          const stage = BOSS_STAGES[index];
           return (
-            <li key={stage.name} data-state={state} style={{ borderColor: stage.color }}
+            <li key={index} data-state={state}
               className={`rounded-md border px-2 py-1 text-xs font-semibold ${state === 'clean' ? 'bg-surface-elevated text-foreground' : state === 'cracked' ? 'bg-warning/10 text-warning' : 'bg-destructive/10 text-destructive'}`}>
-              {stage.armor} · {state === 'clean' ? 'Nguyên vẹn' : state === 'cracked' ? 'Có vết nứt' : 'Còn giáp'}
+              Boss {index + 1} · {state === 'clean' ? 'Nguyên vẹn' : state === 'cracked' ? 'Có vết nứt' : 'Còn giáp'}
             </li>
           );
         })}

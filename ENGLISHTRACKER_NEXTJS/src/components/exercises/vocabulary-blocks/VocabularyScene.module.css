@@ -26,6 +26,11 @@
 .arena[data-boss='spectral_lich'] { --boss-color: #38bdf8; --boss-dark: #1b2442; }
 .arena[data-boss='magma_demon'] { --boss-color: #f97316; --boss-dark: #3b1918; }
 .arena[data-boss='crimson_juggernaut'] { --boss-color: #ef4444; --boss-dark: #3a1420; }
+.arena[data-boss='shadow_monarch'] { --boss-color: #a855f7; --boss-dark: #25133f; }
+.arena[data-boss='curse_king'] { --boss-color: #f43f5e; --boss-dark: #421527; }
+.arena[data-boss='six_eyed_swordsman'] { --boss-color: #c084fc; --boss-dark: #321a49; }
+.arena[data-boss='ant_emperor'] { --boss-color: #84cc16; --boss-dark: #1c3425; }
+.arena[data-boss='storm_dragon'] { --boss-color: #38bdf8; --boss-dark: #173952; }
 
 .arena[data-focus]::after {
   content: '';
@@ -111,6 +116,7 @@
   height: 72px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  filter: drop-shadow(0 0 4px var(--boss-color)) drop-shadow(0 0 10px var(--boss-color));
 }
 
 .arena[data-stage='open'] .monster {

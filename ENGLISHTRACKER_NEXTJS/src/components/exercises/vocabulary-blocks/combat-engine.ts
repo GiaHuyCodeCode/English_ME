@@ -1,4 +1,4 @@
-import type { BossArchetypeId } from './boss-stages';
+import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
@@ -877,7 +877,12 @@ export type BossSkillId =
   | 'volcanicEruption'
   | 'shieldRam'
   | 'runeGauntletSmash'
-  | 'crimsonOverdrive';
+  | 'crimsonOverdrive'
+  | 'shadowLegion'
+  | 'curseCleave'
+  | 'moonCrescent'
+  | 'antRush'
+  | 'dragonThunder';
 
 export type CombatActorPose =
   | 'idle'
@@ -1036,19 +1041,21 @@ const BOSS_SKILL_MAP: Record<BossArchetypeId, readonly BossSkillId[]> = {
   spectral_lich: ['soulReap', 'azurePhantomBolt', 'necroticNova'],
   magma_demon: ['magmaClaw', 'infernoManeRoar', 'volcanicEruption'],
   crimson_juggernaut: ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive'],
+  shadow_monarch: ['shadowLegion'],
+  curse_king: ['curseCleave'],
+  six_eyed_swordsman: ['moonCrescent'],
+  ant_emperor: ['antRush'],
+  storm_dragon: ['dragonThunder'],
 };
-
-const BOSS_SKILL_ORDER: readonly BossArchetypeId[] = [
-  'spectral_lich',
-  'magma_demon',
-  'crimson_juggernaut',
-];
 
 const RANGED_BOSS_SKILLS: ReadonlySet<BossSkillId> = new Set<BossSkillId>([
   'azurePhantomBolt',
   'necroticNova',
   'infernoManeRoar',
   'crimsonOverdrive',
+  'shadowLegion',
+  'moonCrescent',
+  'dragonThunder',
 ]);
 
 function normalizeIndex(index: number): number {
@@ -2259,9 +2266,9 @@ export function selectBossSkill(
     bossId = boss in BOSS_SKILL_MAP ? boss : 'spectral_lich';
   } else {
     const safeBossIdx = Number.isFinite(boss)
-      ? Math.max(0, Math.min(BOSS_SKILL_ORDER.length - 1, Math.trunc(boss)))
+      ? Math.max(0, Math.min(DEFAULT_BOSS_ORDER.length - 1, Math.trunc(boss)))
       : 0;
-    bossId = BOSS_SKILL_ORDER[safeBossIdx];
+    bossId = DEFAULT_BOSS_ORDER[safeBossIdx];
   }
   const pool = BOSS_SKILL_MAP[bossId];
   const normalizedAttack = normalizeIndex(bossAttackIndex);
@@ -2740,8 +2747,11 @@ export function computeCombatSnapshot(params: {
     };
   }
 
-  const beat: MeleeBeat = p < 0.28 ? 'approach' : p < 0.48 ? 'strike' : p < 0.66 ? 'hitstop' : 'retreat';
-  const impactK = p >= 0.48 ? (p - 0.48) / 0.52 : -1;
+  const bossHits = [0.39, 0.52, 0.65];
+  const hitIndex = bossHits.filter((hit) => p >= hit).length;
+  const hitPulse = Math.max(0, ...bossHits.map((hit) => 1 - Math.abs(p - hit) / 0.045));
+  const beat: MeleeBeat = p < 0.28 ? 'approach' : p < 0.74 ? hitPulse > 0 ? 'hitstop' : 'strike' : 'retreat';
+  const impactK = p >= bossHits[0] ? (p - bossHits[0]) / (1 - bossHits[0]) : -1;
   // Boss attacks: the hero tries to jump clear, is too late, gets blasted and launched.
   const targetX = ranged ? bossBaseX - 0.08 : heroBaseX + Math.min(0.22, Math.max(0.07, params.contactGap ?? 0.11)) + 0.02;
   let bossX = bossBaseX;
@@ -2756,11 +2766,11 @@ export function computeCombatSnapshot(params: {
     bossX = lerp(bossBaseX, targetX, t);
     bossPose = ranged ? 'windup' : 'dash';
     bossY = ranged ? 0 : -Math.sin(t * Math.PI) * 0.05;
-  } else if (p < 0.66) {
-    bossX = targetX;
-    bossPose = 'attack';
+  } else if (p < 0.74) {
+    bossX = targetX - 0.025 * hitPulse;
+    bossPose = hitPulse > 0 ? 'attack' : 'windup';
   } else {
-    const t = easeOutCubic((p - 0.66) / 0.34);
+    const t = easeOutCubic((p - 0.74) / 0.26);
     bossX = lerp(targetX, bossBaseX, t);
     bossPose = 'dash';
   }
@@ -2771,9 +2781,9 @@ export function computeCombatSnapshot(params: {
   }
   if (impactK >= 0) {
     const kb = knockback(impactK, -0.07, 0.24);
-    heroX = heroBaseX + kb.dx;
-    heroY = kb.dy + (p < 0.56 ? -0.1 * (1 - (p - 0.48) / 0.08) : 0);
-    heroPose = impactK < 0.65 ? (ranged ? 'stunned' : 'hit') : 'idle';
+    heroX = heroBaseX + kb.dx - hitPulse * 0.018;
+    heroY = kb.dy - hitPulse * 0.04;
+    heroPose = hitPulse > 0 ? 'hit' : impactK < 0.7 ? (ranged ? 'stunned' : 'hit') : 'idle';
   }
 
   return {
@@ -2784,9 +2794,10 @@ export function computeCombatSnapshot(params: {
     bossYOffset: bossY * lift,
     heroPose,
     bossPose,
-    shakePx: beat === 'hitstop' ? shake(p, 7) : 0,
+    shakePx: hitPulse > 0 ? (hitIndex % 2 ? -1 : 1) * 7 * hitPulse : 0,
     ...NO_COMBO_FIELDS,
-    hitIndex: impactK >= 0 ? 1 : 0,
+    hitIndex,
+    hitPulse,
   };
 }
 

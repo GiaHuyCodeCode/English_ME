@@ -164,7 +164,7 @@ test('getUnlockedHeroSkills provides 4+ skills per form and buildHeroSkillSpec e
   assert.equal(selectHeroSkill(3, 0, { isStageClear: true, isFinalBoss: true }), 'crescentWave');
 });
 
-test('selectBossSkill and isRangedBossSkill cover all 3 new boss archetypes', () => {
+test('selectBossSkill and isRangedBossSkill cover the 8 boss archetypes', () => {
   assert.deepEqual(
     [0, 1, 2].map((i) => selectBossSkill('spectral_lich', i)),
     ['soulReap', 'azurePhantomBolt', 'necroticNova']
@@ -177,16 +177,26 @@ test('selectBossSkill and isRangedBossSkill cover all 3 new boss archetypes', ()
     [0, 1, 2].map((i) => selectBossSkill('crimson_juggernaut', i)),
     ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive']
   );
+  assert.equal(selectBossSkill('shadow_monarch', 0), 'shadowLegion');
+  assert.equal(selectBossSkill('curse_king', 0), 'curseCleave');
+  assert.equal(selectBossSkill('six_eyed_swordsman', 0), 'moonCrescent');
+  assert.equal(selectBossSkill('ant_emperor', 0), 'antRush');
+  assert.equal(selectBossSkill('storm_dragon', 0), 'dragonThunder');
 
   // Numeric fallback & bounds guard
   assert.equal(selectBossSkill(-1, -1), 'azurePhantomBolt');
-  assert.equal(selectBossSkill(99, 2), 'crimsonOverdrive');
+  assert.equal(selectBossSkill(99, 2), 'dragonThunder');
 
   // Ranged skills
   assert.equal(isRangedBossSkill('azurePhantomBolt'), true);
   assert.equal(isRangedBossSkill('necroticNova'), true);
   assert.equal(isRangedBossSkill('infernoManeRoar'), true);
   assert.equal(isRangedBossSkill('crimsonOverdrive'), true);
+  assert.equal(isRangedBossSkill('shadowLegion'), true);
+  assert.equal(isRangedBossSkill('moonCrescent'), true);
+  assert.equal(isRangedBossSkill('dragonThunder'), true);
+  assert.equal(isRangedBossSkill('curseCleave'), false);
+  assert.equal(isRangedBossSkill('antRush'), false);
   assert.equal(isRangedBossSkill('soulReap'), false);
   assert.equal(isRangedBossSkill('magmaClaw'), false);
   assert.equal(isRangedBossSkill('shieldRam'), false);
@@ -270,6 +280,12 @@ test('computeCombatSnapshot: hero dashes into melee range, lands every hit, boss
   const heroHit = computeCombatSnapshot({ progress: 0.62, attacker: 'boss', isStageClear: false });
   assert.ok(heroHit.heroX < 0.22 && heroHit.heroYOffset < 0, 'hero launched backwards');
   assert.equal(heroHit.heroPose, 'hit');
+  for (const [progress, hits] of [[0.4, 1], [0.53, 2], [0.66, 3]]) {
+    const snap = computeCombatSnapshot({ progress, attacker: 'boss', isStageClear: false });
+    assert.equal(snap.hitIndex, hits);
+    assert.ok(snap.hitPulse > 0);
+    assert.equal(snap.bossPose, 'attack');
+  }
 
   const snapReduced = computeCombatSnapshot({ progress: 0.55, attacker: 'hero', isStageClear: false, reducedMotion: true });
   assert.equal(snapReduced.shakePx, 0);

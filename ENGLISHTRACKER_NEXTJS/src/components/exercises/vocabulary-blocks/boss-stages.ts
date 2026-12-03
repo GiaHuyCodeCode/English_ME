@@ -1,4 +1,4 @@
-export type BossArchetypeId = 'spectral_lich' | 'magma_demon' | 'crimson_juggernaut';
+export type BossArchetypeId = 'spectral_lich' | 'magma_demon' | 'crimson_juggernaut' | 'shadow_monarch' | 'curse_king' | 'six_eyed_swordsman' | 'ant_emperor' | 'storm_dragon';
 
 export interface BossStageDef {
   id: BossArchetypeId;
@@ -12,7 +12,7 @@ export interface BossStageDef {
 export const BOSS_ARCHETYPES: Record<BossArchetypeId, BossStageDef> = {
   spectral_lich: {
     id: 'spectral_lich',
-    name: 'Hồn Ma Pháp Sư',
+    name: 'Ainz · Chúa Tể Xương',
     area: 'Tháp Linh Hồn',
     armor: 'Áo Choàng Linh Hỏa',
     color: '#38bdf8',
@@ -20,7 +20,7 @@ export const BOSS_ARCHETYPES: Record<BossArchetypeId, BossStageDef> = {
   },
   magma_demon: {
     id: 'magma_demon',
-    name: 'Ác Quỷ Dung Nham',
+    name: 'Akainu · Đô Đốc Dung Nham',
     area: 'Lò Hắc Ám',
     armor: 'Giáp Hỏa Ngục',
     color: '#f97316',
@@ -28,25 +28,31 @@ export const BOSS_ARCHETYPES: Record<BossArchetypeId, BossStageDef> = {
   },
   crimson_juggernaut: {
     id: 'crimson_juggernaut',
-    name: 'Chiến Giáp Huyết Thạch',
+    name: 'Reiner · Titan Thiết Giáp',
     area: 'Pháo Đài Obsidian',
     armor: 'Đại Khiên Huyết Rune',
     color: '#ef4444',
     glow: '#fca5a5',
   },
+  shadow_monarch: { id: 'shadow_monarch', name: 'Ashborn · Quân Vương Bóng Tối', area: 'Cổng Bóng Đêm', armor: 'Áo Choàng Hắc Ảnh', color: '#a855f7', glow: '#e9d5ff' },
+  curse_king: { id: 'curse_king', name: 'Sukuna · Vua Nguyền Ấn', area: 'Điện Huyết Chú', armor: 'Ấn Thuật Tứ Nhãn', color: '#f43f5e', glow: '#fda4af' },
+  six_eyed_swordsman: { id: 'six_eyed_swordsman', name: 'Kokushibo · Kiếm Quỷ Lục Nhãn', area: 'Nguyệt Điện', armor: 'Giáp Trăng Máu', color: '#c084fc', glow: '#f0abfc' },
+  ant_emperor: { id: 'ant_emperor', name: 'Beru · Hoàng Đế Kiến', area: 'Tổ Kiến Đen', armor: 'Giáp Cánh Hắc Trùng', color: '#84cc16', glow: '#d9f99d' },
+  storm_dragon: { id: 'storm_dragon', name: 'Kaido · Long Vương Lôi', area: 'Thiên Không Lôi', armor: 'Vảy Rồng Lam', color: '#38bdf8', glow: '#fde047' },
 };
-
-export const BOSS_STAGES: readonly BossStageDef[] = [
-  BOSS_ARCHETYPES.spectral_lich,
-  BOSS_ARCHETYPES.magma_demon,
-  BOSS_ARCHETYPES.crimson_juggernaut,
-];
 
 export const DEFAULT_BOSS_ORDER: readonly BossArchetypeId[] = [
   'spectral_lich',
   'magma_demon',
   'crimson_juggernaut',
+  'shadow_monarch',
+  'curse_king',
+  'six_eyed_swordsman',
+  'ant_emperor',
+  'storm_dragon',
 ];
+
+export const BOSS_STAGES: readonly BossStageDef[] = DEFAULT_BOSS_ORDER.map((id) => BOSS_ARCHETYPES[id]);
 
 export function bossStageSizes(total: number, stageCount: 1 | 3 = 3): number[] {
   if (!Number.isFinite(total) || total <= 0) return [];
@@ -72,7 +78,7 @@ export function rollRound1BossOrder(rng: () => number = Math.random): BossArchet
     const j = Math.floor(rng() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool;
+  return pool.slice(0, 3);
 }
 
 export function rollRevengeBoss(

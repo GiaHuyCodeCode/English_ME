@@ -463,6 +463,9 @@ class AudioManager {
       case 'azurePhantomBolt':
       case 'necroticNova':
       case 'crimsonOverdrive':
+      case 'shadowLegion':
+      case 'moonCrescent':
+      case 'dragonThunder':
         this.playBossFreeze();
         break;
       case 'magmaClaw':

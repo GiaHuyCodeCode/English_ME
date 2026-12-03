@@ -34,7 +34,6 @@ import { MatchGameBlock } from './vocabulary-blocks/MatchGameBlock';
 import { ShadowingBlock } from './vocabulary-blocks/ShadowingBlock';
 import { VocabularyRacePreview } from './vocabulary-blocks/VocabularyRacePreview';
 import { GhostRaceResults, GhostRunnerTrack } from './vocabulary-blocks/GhostRunnerTrack';
-import { BOSS_STAGES } from './vocabulary-blocks/boss-stages';
 import { formatRaceDuration, ghostProgress } from './vocabulary-blocks/race-progress';
 import VocabularyScene, { type VocabularySceneGhostOpponent } from './vocabulary-blocks/VocabularyScene';
 import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
@@ -900,7 +899,7 @@ export function VocabularyExercise({
   if (!isSubmitted && rematchPending && !session) {
     return (
       <div role="status" aria-live="polite" className="space-y-2 rounded-lg border border-border bg-rail p-4 text-sm text-secondary-foreground">
-        <p className="font-semibold text-foreground">{BOSS_STAGES[0].name} · {BOSS_STAGES[0].area}</p>
+        <p className="font-semibold text-foreground">Đang triệu hồi boss tiếp theo</p>
         <p className="motion-safe:animate-pulse">Đang dựng lại đấu trường, đồng hồ chỉ chạy khi sẵn sàng…</p>
       </div>
     );

@@ -1166,6 +1166,10 @@ function renderBossSkill(
     const chargeColor =
       skill === 'soulReap' || skill === 'azurePhantomBolt' || skill === 'necroticNova'
         ? '#22d3ee'
+        : skill === 'shadowLegion' || skill === 'moonCrescent' ? '#a855f7'
+          : skill === 'antRush' ? '#84cc16'
+            : skill === 'dragonThunder' ? '#38bdf8'
+              : skill === 'curseCleave' ? '#f43f5e'
         : skill === 'magmaClaw' || skill === 'infernoManeRoar' || skill === 'volcanicEruption'
           ? '#f97316'
           : '#ef4444';
@@ -1173,14 +1177,20 @@ function renderBossSkill(
     return;
   }
 
-  const strikeT = Math.min(1, Math.max(0, (progress - 0.28) / 0.28));
-  const fade = progress >= 0.48 ? Math.max(0, 1 - (progress - 0.48) / 0.52) : 1;
+  const comboBeat = Math.min(2, Math.floor((progress - 0.28) / 0.16));
+  const strikeT = Math.min(1, ((progress - 0.28) % 0.16) / 0.16);
+  const fade = progress >= 0.76 ? Math.max(0, 1 - (progress - 0.76) / 0.24) : 1;
 
   switch (skill) {
     case 'soulReap': {
       crispStroke(ctx, '#0284c7', '#a5f3fc', size * 0.42, size * 0.15, () => {
         ctx.beginPath();
         ctx.arc(heroX + size * 0.18, cy, size * 0.88, Math.PI * 0.55, Math.PI * 1.45);
+      }, fade);
+      crispStroke(ctx, '#1e293b', '#67e8f9', size * 0.22, size * 0.07, () => {
+        ctx.beginPath();
+        ctx.moveTo(heroX + size * 0.65, cy + size * 0.65);
+        ctx.lineTo(heroX - size * 0.35, cy - size * 0.5);
       }, fade);
       drawPixelSparks(ctx, heroX, cy, 8, size * (0.3 + strikeT * 0.7), '#22d3ee', '#ffffff', fade);
       break;
@@ -1230,6 +1240,12 @@ function renderBossSkill(
         ctx.lineTo(waveX, cy);
       }, fade);
       crispFillCircle(ctx, heroX, cy, size * 0.26, '#f97316', '#fef08a', fade);
+      crispStroke(ctx, '#7f1d1d', '#fde047', size * 0.2, size * 0.06, () => {
+        ctx.beginPath();
+        ctx.moveTo(waveX, cy - size * 0.4);
+        ctx.lineTo(waveX - size * 0.25, cy);
+        ctx.lineTo(waveX, cy + size * 0.4);
+      }, fade);
       drawPixelSparks(ctx, heroX, cy, 10, size * (0.3 + strikeT * 0.75), '#facc15', '#ffffff', fade);
       break;
     }
@@ -1276,7 +1292,63 @@ function renderBossSkill(
         ctx.lineTo(rayX, cy);
       }, fade);
       crispFillCircle(ctx, heroX, cy, size * 0.24, '#ef4444', '#ffffff', fade);
+      crispStroke(ctx, '#7f1d1d', '#fecaca', size * 0.24, size * 0.08, () => {
+        ctx.beginPath();
+        ctx.moveTo(heroX - size * 0.5, cy - size * 0.5);
+        ctx.lineTo(heroX + size * 0.5, cy + size * 0.5);
+        ctx.moveTo(heroX + size * 0.5, cy - size * 0.5);
+        ctx.lineTo(heroX - size * 0.5, cy + size * 0.5);
+      }, fade);
       drawPixelSparks(ctx, heroX, cy, 12, size * (0.35 + strikeT * 0.8), '#dc2626', '#fde047', fade);
+      break;
+    }
+    case 'shadowLegion': {
+      for (const offset of [-0.5, 0, 0.5]) {
+        crispStroke(ctx, '#3b0764', '#c4b5fd', size * 0.24, size * 0.07, () => {
+          ctx.beginPath();
+          ctx.moveTo(heroX + offset * size, cy + size * 0.65);
+          ctx.lineTo(heroX + offset * size * 0.5, cy - size * (0.2 + strikeT * 0.65));
+        }, fade);
+      }
+      drawPixelSparks(ctx, heroX, cy, 9, size * (0.3 + strikeT * 0.6), '#a855f7', '#e9d5ff', fade);
+      break;
+    }
+    case 'curseCleave': {
+      crispStroke(ctx, '#9f1239', '#fda4af', size * 0.37, size * 0.1, () => {
+        ctx.beginPath();
+        ctx.moveTo(heroX + size * 0.55, cy - size * (0.7 - comboBeat * 0.2));
+        ctx.lineTo(heroX - size * 0.55, cy + size * (0.35 + comboBeat * 0.2));
+      }, fade);
+      drawPixelSparks(ctx, heroX, cy, 8, size * (0.3 + strikeT * 0.6), '#f43f5e', '#fff1f2', fade);
+      break;
+    }
+    case 'moonCrescent': {
+      crispStroke(ctx, '#6b21a8', '#f5d0fe', size * 0.32, size * 0.09, () => {
+        ctx.beginPath();
+        ctx.arc(heroX, cy, size * (0.4 + strikeT * 0.5), Math.PI * (0.45 + comboBeat * 0.15), Math.PI * (1.55 + comboBeat * 0.15));
+      }, fade);
+      drawPixelSparks(ctx, heroX, cy, 7, size * (0.3 + strikeT * 0.6), '#c084fc', '#ffffff', fade);
+      break;
+    }
+    case 'antRush': {
+      crispStroke(ctx, '#365314', '#d9f99d', size * 0.34, size * 0.1, () => {
+        ctx.beginPath();
+        ctx.moveTo(bossX, cy - size * 0.4);
+        ctx.lineTo(heroX + size * 0.25, cy + size * 0.2);
+        ctx.lineTo(heroX - size * 0.45, cy - size * 0.25);
+      }, fade);
+      drawPixelSparks(ctx, heroX, cy, 11, size * (0.25 + strikeT * 0.65), '#84cc16', '#ecfccb', fade);
+      break;
+    }
+    case 'dragonThunder': {
+      crispStroke(ctx, '#0369a1', '#fef08a', size * 0.32, size * 0.11, () => {
+        ctx.beginPath();
+        ctx.moveTo(bossX, cy - size * 0.55);
+        ctx.lineTo(heroX + size * 0.25, cy - size * 0.35);
+        ctx.lineTo(heroX - size * 0.1, cy + size * 0.1);
+        ctx.lineTo(heroX + size * 0.15, cy + size * 0.4);
+      }, fade);
+      drawPixelSparks(ctx, heroX, cy, 10, size * (0.25 + strikeT * 0.75), '#38bdf8', '#fde047', fade);
       break;
     }
   }

@@ -557,9 +557,9 @@ export default function VocabularyScene({
       const heroCtx = heroCanvas?.getContext('2d');
       if (heroCtx && progress < 1) drawHeroCombatSprite(heroCtx, spriteOpts);
 
-      if (!wrong && snapshot.hitIndex > lastHitSound) {
+      if (snapshot.hitIndex > lastHitSound) {
         lastHitSound = snapshot.hitIndex;
-        const heavy = snapshot.hitIndex > finisherFrom
+        const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom
           || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
         audioManager.playComboHit(snapshot.hitIndex - 1, heavy);
       }
