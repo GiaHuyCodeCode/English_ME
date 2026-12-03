@@ -767,7 +767,29 @@ export type BossSkillId =
   | 'curseCleave'
   | 'moonCrescent'
   | 'antRush'
-  | 'dragonThunder';
+  | 'dragonThunder'
+  // Second and third moves of the five later bosses (each boss owns three normal attacks).
+  | 'shadowExchange'
+  | 'rulerAuthority'
+  | 'dismantleGrid'
+  | 'flameArrow'
+  | 'moonDragonTail'
+  | 'crescentFlurry'
+  | 'clawFrenzy'
+  | 'royalRoar'
+  | 'thunderBagua'
+  | 'dragonTwister';
+
+/** One ultimate per boss, fired when the rage meter is full (manga/manhwa inspired). */
+export type BossUltimateId =
+  | 'deathKnell'
+  | 'meteorVolcano'
+  | 'titanFall'
+  | 'ariseLegion'
+  | 'malevolentShrine'
+  | 'moonbowCascade'
+  | 'swarmApocalypse'
+  | 'boroBreath';
 
 export type CombatActorPose =
   | 'idle'
@@ -778,6 +800,12 @@ export type CombatActorPose =
   | 'stunned'
   | 'defeated';
 
+/**
+ * The boss acts out more than the hero rig: it powers up (flex) before big moves, laughs at the hero after
+ * landing a blow, and is knocked off its feet (fall) by heavy hits.
+ */
+export type BossActorPose = CombatActorPose | 'flex' | 'laugh' | 'fall';
+
 export type MeleeBeat = 'idle' | 'approach' | 'strike' | 'hitstop' | 'retreat';
 
 export interface CombatSnapshot {
@@ -787,7 +815,7 @@ export interface CombatSnapshot {
   heroYOffset: number;
   bossYOffset: number;
   heroPose: CombatActorPose;
-  bossPose: CombatActorPose;
+  bossPose: BossActorPose;
   shakePx: number;
   /** Combo beat the hero is performing (null outside the strike window). */
   heroMove: HeroMove | null;
@@ -926,12 +954,42 @@ const BOSS_SKILL_MAP: Record<BossArchetypeId, readonly BossSkillId[]> = {
   spectral_lich: ['soulReap', 'azurePhantomBolt', 'necroticNova'],
   magma_demon: ['magmaClaw', 'infernoManeRoar', 'volcanicEruption'],
   crimson_juggernaut: ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive'],
-  shadow_monarch: ['shadowLegion'],
-  curse_king: ['curseCleave'],
-  six_eyed_swordsman: ['moonCrescent'],
-  ant_emperor: ['antRush'],
-  storm_dragon: ['dragonThunder'],
+  shadow_monarch: ['shadowLegion', 'shadowExchange', 'rulerAuthority'],
+  curse_king: ['curseCleave', 'dismantleGrid', 'flameArrow'],
+  six_eyed_swordsman: ['moonCrescent', 'moonDragonTail', 'crescentFlurry'],
+  ant_emperor: ['antRush', 'clawFrenzy', 'royalRoar'],
+  storm_dragon: ['dragonThunder', 'thunderBagua', 'dragonTwister'],
 };
+
+const BOSS_ULTIMATE: Record<BossArchetypeId, BossUltimateId> = {
+  spectral_lich: 'deathKnell',
+  magma_demon: 'meteorVolcano',
+  crimson_juggernaut: 'titanFall',
+  shadow_monarch: 'ariseLegion',
+  curse_king: 'malevolentShrine',
+  six_eyed_swordsman: 'moonbowCascade',
+  ant_emperor: 'swarmApocalypse',
+  storm_dragon: 'boroBreath',
+};
+
+/** Which boss owns a normal attack (the attack VFX borrow the boss's colors and acting). */
+export function bossOfSkill(skill: BossSkillId): BossArchetypeId {
+  for (const id of DEFAULT_BOSS_ORDER) {
+    if (BOSS_SKILL_MAP[id].includes(skill)) return id;
+  }
+  return 'spectral_lich';
+}
+
+export function bossUltimateFor(boss: BossArchetypeId): BossUltimateId {
+  return BOSS_ULTIMATE[boss] ?? 'deathKnell';
+}
+
+/** A boss ultimate takes longer than a normal counter: power-up, four blows, then the boss gloats. */
+export const BOSS_ULTIMATE_MS = 2100;
+export const BOSS_ULTIMATE_KEYBOARD_MS = 1600;
+export const BOSS_ULTIMATE_HITS: readonly number[] = [0.5, 0.6, 0.7, 0.82];
+/** Normal boss attacks: the three blows land at these points of the exchange. */
+export const BOSS_ATTACK_HITS: readonly number[] = [0.39, 0.52, 0.65];
 
 const RANGED_BOSS_SKILLS: ReadonlySet<BossSkillId> = new Set<BossSkillId>([
   'azurePhantomBolt',
@@ -941,6 +999,12 @@ const RANGED_BOSS_SKILLS: ReadonlySet<BossSkillId> = new Set<BossSkillId>([
   'shadowLegion',
   'moonCrescent',
   'dragonThunder',
+  'rulerAuthority',
+  'dismantleGrid',
+  'flameArrow',
+  'moonDragonTail',
+  'royalRoar',
+  'dragonTwister',
 ]);
 
 function normalizeIndex(index: number): number {
@@ -2449,6 +2513,10 @@ export function computeCombatSnapshot(params: {
   combo?: ComboScript;
   /** Distance between hero and boss at contact, as a fraction of the arena width. */
   contactGap?: number;
+  /** Boss turn only: the rage meter was full, the boss fires its ultimate (longer, four blows). */
+  bossUltimate?: boolean;
+  /** Hero turn only: a heavy blow that knocks the boss off its feet at the end of the combo. */
+  knockdown?: boolean;
 }): CombatSnapshot {
   const {
     progress,
@@ -2470,7 +2538,7 @@ export function computeCombatSnapshot(params: {
   if (reducedMotion) {
     let beat: MeleeBeat = 'idle';
     let heroPose: CombatActorPose = 'idle';
-    let bossPose: CombatActorPose = heroDefeatedEnd && p === 1 ? 'defeated' : 'idle';
+    let bossPose: BossActorPose = heroDefeatedEnd && p === 1 ? 'defeated' : 'idle';
 
     if (p > 0 && p < 0.28) {
       beat = 'approach';
@@ -2543,7 +2611,7 @@ export function computeCombatSnapshot(params: {
     let heroPose: CombatActorPose = 'idle';
     let bossX = bossBaseX + shove;
     let bossY = 0;
-    let bossPose: CombatActorPose = hitIndex > 0 ? 'stunned' : 'idle';
+    let bossPose: BossActorPose = hitIndex > 0 ? 'stunned' : 'idle';
     let shakePx = 0;
     let heroMove: HeroMove | null = null;
     let heroMoveT = 0;
@@ -2611,7 +2679,7 @@ export function computeCombatSnapshot(params: {
       const kb = knockback(k, isStageClear ? 0.09 : big ? 0.07 : 0.05, isStageClear ? 0.3 : big ? 0.2 : 0.12);
       bossX = bossBaseX + shove * (1 - t) + kb.dx;
       bossY = kb.dy;
-      bossPose = isStageClear ? 'defeated' : k < 0.55 ? 'hit' : 'idle';
+      bossPose = isStageClear ? 'defeated' : params.knockdown ? 'fall' : k < 0.55 ? 'hit' : 'idle';
     }
 
     return {
@@ -2632,7 +2700,9 @@ export function computeCombatSnapshot(params: {
     };
   }
 
-  const bossHits = [0.39, 0.52, 0.65];
+  if (params.bossUltimate) return bossUltimateSnapshot(p, heroBaseX, bossBaseX, lift);
+
+  const bossHits = BOSS_ATTACK_HITS;
   const hitIndex = bossHits.filter((hit) => p >= hit).length;
   const hitPulse = Math.max(0, ...bossHits.map((hit) => 1 - Math.abs(p - hit) / 0.045));
   const beat: MeleeBeat = p < 0.28 ? 'approach' : p < 0.74 ? hitPulse > 0 ? 'hitstop' : 'strike' : 'retreat';
@@ -2641,13 +2711,16 @@ export function computeCombatSnapshot(params: {
   const targetX = ranged ? bossBaseX - 0.08 : heroBaseX + Math.min(0.22, Math.max(0.07, params.contactGap ?? 0.11)) + 0.02;
   let bossX = bossBaseX;
   let bossY = 0;
-  let bossPose: CombatActorPose = 'idle';
+  let bossPose: BossActorPose = 'idle';
   let heroX = heroBaseX;
   let heroY = 0;
   let heroPose: CombatActorPose = 'idle';
 
-  if (p < 0.28) {
-    const t = easeOutCubic(p / 0.28);
+  if (p < 0.1) {
+    // Gồng: the boss tenses up and gathers power before it moves.
+    bossPose = 'flex';
+  } else if (p < 0.28) {
+    const t = easeOutCubic((p - 0.1) / 0.18);
     bossX = lerp(bossBaseX, targetX, t);
     bossPose = ranged ? 'windup' : 'dash';
     bossY = ranged ? 0 : -Math.sin(t * Math.PI) * 0.05;
@@ -2680,6 +2753,54 @@ export function computeCombatSnapshot(params: {
     heroPose,
     bossPose,
     shakePx: hitPulse > 0 ? (hitIndex % 2 ? -1 : 1) * 7 * hitPulse : 0,
+    ...NO_COMBO_FIELDS,
+    hitIndex,
+    hitPulse,
+  };
+}
+
+/**
+ * Boss ultimate: the boss stays home and powers up (flex, lifting off the floor), unleashes four blows that
+ * throw the hero across the arena, then gloats (laugh) while the hero is still down.
+ */
+function bossUltimateSnapshot(p: number, heroBaseX: number, bossBaseX: number, lift: number): CombatSnapshot {
+  const hits = BOSS_ULTIMATE_HITS;
+  const hitIndex = hits.filter((hit) => p >= hit).length;
+  const hitPulse = Math.max(0, ...hits.map((hit) => 1 - Math.abs(p - hit) / 0.035));
+  const beat: MeleeBeat = p < 0.38 ? 'approach' : p < 0.88 ? hitPulse > 0 ? 'hitstop' : 'strike' : 'retreat';
+  let bossPose: BossActorPose;
+  let bossY = 0;
+  if (p < 0.38) {
+    bossPose = 'flex';
+    bossY = -0.05 * easeOutCubic(p / 0.38);
+  } else if (p < 0.46) {
+    bossPose = 'windup';
+    bossY = -0.05;
+  } else if (p < 0.88) {
+    bossPose = hitPulse > 0 ? 'attack' : 'windup';
+    bossY = -0.05 * (1 - (p - 0.46) / 0.42);
+  } else {
+    bossPose = 'laugh';
+  }
+  let heroX = heroBaseX;
+  let heroY = 0;
+  let heroPose: CombatActorPose = p >= 0.3 && p < hits[0] ? 'stunned' : 'idle';
+  if (p >= hits[0]) {
+    const k = (p - hits[0]) / (1 - hits[0]);
+    const kb = knockback(k, -0.09, 0.3);
+    heroX = heroBaseX + kb.dx - hitPulse * 0.02;
+    heroY = kb.dy - hitPulse * 0.05;
+    heroPose = hitPulse > 0 ? 'hit' : k < 0.8 ? 'stunned' : 'idle';
+  }
+  return {
+    beat,
+    heroX,
+    bossX: bossBaseX,
+    heroYOffset: heroY * lift,
+    bossYOffset: bossY * lift,
+    heroPose,
+    bossPose,
+    shakePx: hitPulse > 0 ? (hitIndex % 2 ? -1 : 1) * (hitIndex === hits.length ? 12 : 8) * hitPulse : p < 0.38 ? (Math.floor(p * 90) % 2 ? 1 : -1) * 1.2 : 0,
     ...NO_COMBO_FIELDS,
     hitIndex,
     hitPulse,

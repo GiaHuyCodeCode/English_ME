@@ -495,6 +495,10 @@ class AudioManager {
       case 'shadowLegion':
       case 'moonCrescent':
       case 'dragonThunder':
+      case 'rulerAuthority':
+      case 'dismantleGrid':
+      case 'moonDragonTail':
+      case 'dragonTwister':
         this.playBossFreeze();
         break;
       case 'magmaClaw':

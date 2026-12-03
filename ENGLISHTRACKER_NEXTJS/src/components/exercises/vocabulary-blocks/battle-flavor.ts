@@ -296,13 +296,12 @@ export function pickClassTrapWords(errorCounts: Record<string, number>): Set<str
 // Bonus hits
 // ---------------------------------------------------------------------------------------------------------------
 
-export type BonusTag = 'parry' | 'weakPoint' | 'trapBreak' | 'sharpEar' | 'revive';
+export type BonusTag = 'parry' | 'weakPoint' | 'trapBreak' | 'revive';
 
 export const BONUS_LABEL: Record<BonusTag, string> = {
   parry: 'PHẢN ĐÒN x2',
   weakPoint: 'CHÍ MẠNG · ĐIỂM YẾU',
   trapBreak: 'PHÁ BẪY CỦA LỚP',
-  sharpEar: 'TAI THÍNH · KHÔNG NGHE LẠI',
   revive: 'HỒI SINH!',
 };
 
@@ -310,7 +309,7 @@ export const BONUS_LABEL: Record<BonusTag, string> = {
 export function bonusMultiplier(tags: readonly BonusTag[]): number {
   if (tags.includes('weakPoint')) return 3;
   if (tags.includes('parry')) return 2;
-  if (tags.includes('trapBreak') || tags.includes('sharpEar')) return 1.5;
+  if (tags.includes('trapBreak')) return 1.5;
   return 1;
 }
 
