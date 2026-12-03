@@ -26,9 +26,9 @@ public class GamificationDtos {
             List<String> badges
     ) {}
 
-    public record GhostPaceConfigDto(int minSecPerWord, int maxSecPerWord, int seedModifier) {}
+    public record GhostPaceConfigDto(int minSecPerWord, int maxSecPerWord, int seedModifier, int wrongReadMs, int correctAdvanceMs) {}
 
-    public record UpdateGhostPaceRequest(Integer minSecPerWord, Integer maxSecPerWord, Boolean randomizeSeed) {}
+    public record UpdateGhostPaceRequest(Integer minSecPerWord, Integer maxSecPerWord, Boolean randomizeSeed, Integer wrongReadMs, Integer correctAdvanceMs) {}
 
     public record PeerEncouragementDto(
             UUID id,

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { VocabCard } from '@/lib/local-store';
+import { getGhostPaceConfig, VocabCard } from '@/lib/local-store';
 import { ChevronLeft, ChevronRight, CheckCircle2, XCircle, Search } from 'lucide-react';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
@@ -27,6 +27,8 @@ export function SynonymBlock({
   const [feedback, setFeedback] = useState<Record<string, { isCorrect: boolean; show: boolean }>>({});
   const [shake, setShake] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (advanceTimer.current) clearTimeout(advanceTimer.current); }, []);
 
   const currentCard = vocabCards[currentIdx];
 
@@ -59,6 +61,14 @@ export function SynonymBlock({
 
     if (isCorrect) {
       handleSpeak(word, 1.0, currentCard.audioUrl);
+      // Correct: move to the next word by itself after the word is spoken.
+      if (currentIdx < vocabCards.length - 1) {
+        if (advanceTimer.current) clearTimeout(advanceTimer.current);
+        advanceTimer.current = setTimeout(() => {
+          setCurrentIdx((prev) => Math.min(vocabCards.length - 1, prev + 1));
+          setFeedback({});
+        }, getGhostPaceConfig().correctAdvanceMs);
+      }
     } else {
       setShake(true);
       setTimeout(() => setShake(false), 300);
@@ -171,6 +181,7 @@ export function SynonymBlock({
         <Button
           variant="secondary"
           onClick={() => {
+            if (advanceTimer.current) clearTimeout(advanceTimer.current);
             setCurrentIdx((prev) => Math.max(0, prev - 1));
             setFeedback({});
           }}
@@ -182,6 +193,7 @@ export function SynonymBlock({
 
         <Button
           onClick={() => {
+            if (advanceTimer.current) clearTimeout(advanceTimer.current);
             setCurrentIdx((prev) => Math.min(vocabCards.length - 1, prev + 1));
             setFeedback({});
           }}

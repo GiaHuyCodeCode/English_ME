@@ -11,6 +11,7 @@ import {
   BookOpen,
   Swords,
   Table2,
+  Settings,
   LogOut,
   Menu,
   X,
@@ -35,6 +36,7 @@ const teacherLinks: NavLinkItem[] = [
   { href: '/teacher/analytics', label: 'Phân tích lớp', mobileLabel: 'Phân tích', Icon: BarChart3 },
   { href: '/teacher/vocabulary', label: 'Kho từ vựng', Icon: BookOpen },
   { href: '/teacher/scores', label: 'Bảng điểm', Icon: Table2 },
+  { href: '/teacher/settings', label: 'Cài đặt', Icon: Settings },
 ];
 
 export function Sidebar() {

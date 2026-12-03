@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { type VocabCard, type Submission } from '@/lib/local-store';
+import { getGhostPaceConfig, type VocabCard, type Submission } from '@/lib/local-store';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,6 +10,7 @@ import {
   advanceHeroTransform,
   buildHeroSkillSpec,
   buildPromotionUltiSpec,
+  heroExchangeDurationMs,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   rerollWarriorForForm,
@@ -84,7 +85,9 @@ export function TestBlock({
   const [currentActiveIdx, setCurrentActiveIdx] = useState(0);
   const questionHeading = useRef<HTMLHeadingElement>(null);
   const focusQuestion = useRef(false);
-  const nextButton = useRef<HTMLButtonElement>(null);
+  // Auto-advance: the card answered just now, and when its attack (or the wrong-answer read) ends.
+  const autoAdvanceCardId = useRef<string | null>(null);
+  const exchangeEndsAt = useRef(0);
   const finishedRace = useRef(false);
   const stageClearLock = useRef(false);
   const finalStageClearRef = useRef(false);
@@ -217,6 +220,12 @@ export function TestBlock({
         });
         heroAttackSeqRef.current += 1;
         setActiveCombat({ cardId: card.id, heroSkill, heroSkillSpec, isStageClear: stageClearedNow });
+        const holdMs = heroExchangeDurationMs({
+          combo: heroSkillSpec.combo,
+          keyboardOpen: false,
+          isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
+        }) + 200;
+        exchangeEndsAt.current = performance.now() + Math.max(stageClearedNow ? STAGE_CLEAR_PAUSE_MS : 850, holdMs);
         audioManager.playHeroSkill(heroSkill);
         if (stageClearedNow && opponentMode !== 'ghost') {
           audioManager.playStageClear();
@@ -228,6 +237,8 @@ export function TestBlock({
         setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, distinctCards.length)));
         setStreak(0);
         setActiveCombat({ cardId: card.id, bossSkill, isStageClear: false });
+        // Teacher-set time to read the correct answer before the next question appears.
+        exchangeEndsAt.current = performance.now() + getGhostPaceConfig().wrongReadMs;
         audioManager.playBossSkill(bossSkill);
         audioManager.playError();
       }
@@ -243,13 +254,20 @@ export function TestBlock({
       if (shouldTriggerStageClear) {
         onTriggerStageClear?.(STAGE_CLEAR_PAUSE_MS);
       }
+      autoAdvanceCardId.current = card.id;
       onAnswerChange(card.id, option);
     }
   }, [answeredCount, answers, bossOrder, card, matchWarriors, onAnswerChange, onTriggerStageClear, onWordComplete, opponentMode, ordered, revealed, shuffledCards, streak, transformState]);
 
+  // Move on by itself once the attack has fully played; no "next" click needed.
   useEffect(() => {
-    if (ordered && revealed && !isSubmitted) nextButton.current?.focus({ preventScroll: true });
-  }, [isSubmitted, ordered, revealed]);
+    if (isSubmitted || !revealed || nextIdx === -1 || !card || autoAdvanceCardId.current !== card.id) return;
+    const timer = setTimeout(() => {
+      autoAdvanceCardId.current = null;
+      handleJumpToQuestion(nextIdx);
+    }, Math.max(300, exchangeEndsAt.current - performance.now()));
+    return () => clearTimeout(timer);
+  }, [card, handleJumpToQuestion, isSubmitted, nextIdx, revealed]);
 
   useEffect(() => {
     if (!ordered || isSubmitted || !answeredCount || answeredCount !== shuffledCards.length || finishedRace.current) return;
@@ -274,8 +292,8 @@ export function TestBlock({
       if (event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"]')) return;
 
-      if (event.key === 'Enter' && revealed && (nextIdx !== -1 || (!ordered && onFinish && answeredCount === shuffledCards.length))) {
-        if (event.target instanceof HTMLElement && event.target.closest('button:enabled:not([data-test-next]), a, [role="button"]:not([data-test-next])')) return;
+      if (event.key === 'Enter' && revealed && performance.now() >= exchangeEndsAt.current && (nextIdx !== -1 || (!ordered && onFinish && answeredCount === shuffledCards.length))) {
+        if (event.target instanceof HTMLElement && event.target.closest('button:enabled, a, [role="button"]')) return;
         event.preventDefault();
         if (nextIdx !== -1) handleJumpToQuestion(nextIdx);
         else onFinish?.();
@@ -400,8 +418,8 @@ export function TestBlock({
             </div>
           )}
         </div>
-        {revealed && nextIdx !== -1 && (
-          <Button ref={nextButton} type="button" data-test-next aria-keyshortcuts="Enter" className="min-h-11 max-sm:w-full" onClick={() => handleJumpToQuestion(nextIdx)}>Tiếp</Button>
+        {isSubmitted && nextIdx !== -1 && (
+          <Button type="button" className="min-h-11 max-sm:w-full" onClick={() => handleJumpToQuestion(nextIdx)}>Tiếp</Button>
         )}
         {isSubmitted && currentActiveIdx > 0 && (
           <Button type="button" variant="outline" onClick={() => handleJumpToQuestion(currentActiveIdx - 1)}>Câu trước</Button>

@@ -282,7 +282,7 @@ public class GamificationService {
             def.setId((short) 1);
             return ghostPaceConfigRepository.save(def);
         });
-        return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier());
+        return toGhostPaceDto(cfg);
     }
 
     @Transactional
@@ -293,11 +293,23 @@ public class GamificationService {
         int max = req.maxSecPerWord() != null ? Math.max(min + 1, req.maxSecPerWord()) : Math.max(min + 1, cfg.getMaxSecPerWord());
         cfg.setMinSecPerWord(min);
         cfg.setMaxSecPerWord(max);
+        if (req.wrongReadMs() != null) cfg.setWrongReadMs(clampDelayMs(req.wrongReadMs()));
+        if (req.correctAdvanceMs() != null) cfg.setCorrectAdvanceMs(clampDelayMs(req.correctAdvanceMs()));
         if (Boolean.TRUE.equals(req.randomizeSeed())) {
             cfg.setSeedModifier(new Random().nextInt(100_000));
         }
         cfg = ghostPaceConfigRepository.save(cfg);
-        return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier());
+        return toGhostPaceDto(cfg);
+    }
+
+    private static GhostPaceConfigDto toGhostPaceDto(GhostPaceConfigEntity cfg) {
+        return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier(),
+                cfg.getWrongReadMs(), cfg.getCorrectAdvanceMs());
+    }
+
+    /** Same bounds as the DB check constraint (300ms–10s). */
+    private static int clampDelayMs(int ms) {
+        return Math.max(300, Math.min(10_000, ms));
     }
 
     public List<PeerEncouragementDto> listEncouragements(UUID toStudentId) {

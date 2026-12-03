@@ -187,6 +187,14 @@ interface MemoryStore {
   peerEncouragements: PeerEncouragement[];
 }
 
+const DEFAULT_GHOST_PACE: GhostPaceConfig = {
+  minSecPerWord: 8,
+  maxSecPerWord: 15,
+  seedModifier: 0,
+  wrongReadMs: 2200,
+  correctAdvanceMs: 1200,
+};
+
 const memStore: MemoryStore = {
   students: [],
   assignments: [],
@@ -195,7 +203,7 @@ const memStore: MemoryStore = {
   vocabulary: [],
   vocabProgress: [],
   badges: [],
-  ghostPace: { minSecPerWord: 8, maxSecPerWord: 15, seedModifier: 0 },
+  ghostPace: { ...DEFAULT_GHOST_PACE },
   peerEncouragements: [],
 };
 
@@ -431,7 +439,8 @@ export function syncAllFromCloud(cloudData: any): boolean {
     memStore.badges = cloudData.badges;
   }
   if (cloudData.ghostPace) {
-    memStore.ghostPace = cloudData.ghostPace;
+    // Older backends omit the timing fields; keep the defaults for those.
+    memStore.ghostPace = { ...DEFAULT_GHOST_PACE, ...cloudData.ghostPace };
   }
   if (Array.isArray(cloudData.peerEncouragements)) {
     memStore.peerEncouragements = cloudData.peerEncouragements.map((p: any) => ({
@@ -1316,6 +1325,8 @@ export function saveGhostPaceConfig(config: Partial<GhostPaceConfig>): GhostPace
     minSecPerWord: config.minSecPerWord !== undefined ? Math.max(5, Math.round(config.minSecPerWord)) : memStore.ghostPace.minSecPerWord,
     maxSecPerWord: config.maxSecPerWord !== undefined ? Math.max(5, Math.round(config.maxSecPerWord)) : memStore.ghostPace.maxSecPerWord,
     seedModifier: config.seedModifier !== undefined ? config.seedModifier : memStore.ghostPace.seedModifier,
+    wrongReadMs: memStore.ghostPace.wrongReadMs,
+    correctAdvanceMs: memStore.ghostPace.correctAdvanceMs,
   };
   if (updated.maxSecPerWord <= updated.minSecPerWord) {
     updated.maxSecPerWord = updated.minSecPerWord + 5;
@@ -1325,6 +1336,19 @@ export function saveGhostPaceConfig(config: Partial<GhostPaceConfig>): GhostPace
     method: 'PUT',
     body: JSON.stringify(updated),
   }).catch(err => console.error('saveGhostPaceConfig failed:', err));
+  return updated;
+}
+
+/** Saves the auto-advance delays; rejects if the server did not store them. */
+export async function saveAutoAdvanceTiming(timing: Pick<GhostPaceConfig, 'wrongReadMs' | 'correctAdvanceMs'>): Promise<GhostPaceConfig> {
+  const clamp = (ms: number) => Math.max(300, Math.min(10_000, Math.round(ms)));
+  const updated: GhostPaceConfig = {
+    ...memStore.ghostPace,
+    wrongReadMs: clamp(timing.wrongReadMs),
+    correctAdvanceMs: clamp(timing.correctAdvanceMs),
+  };
+  await bffFetch('/api/gamification/ghost-pace', { method: 'PUT', body: JSON.stringify(updated) });
+  memStore.ghostPace = updated;
   return updated;
 }
 

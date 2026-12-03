@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, CheckCircle2, Crown, FolderOpen, LogOut, Map, Pin, ScrollText, Swords, Trophy, ChartNoAxesCombined } from 'lucide-react';
+import { BookOpen, CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -29,7 +29,7 @@ import {
 } from '@/lib/local-store';
 import type { SpriteDirection } from '@/lib/pixel-sprites';
 import { getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
-import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from '@/lib/utils';
+import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
 import {
   getVocabularyLeaderboard,
   getVocabularyRacePreview,
@@ -40,7 +40,7 @@ import {
 import styles from './QuestLobby.module.css';
 
 const stations = {
-  information: { label: 'Bảng thông tin', icon: Pin },
+  practice: { label: 'Luyện tập', icon: Dumbbell },
   missions: { label: 'Bảng nhiệm vụ', icon: ScrollText },
   leaderboard: { label: 'Tiến độ & xếp hạng', icon: Trophy },
   lessons: { label: 'Thư viện bài học', icon: FolderOpen },
@@ -49,21 +49,13 @@ const stations = {
 
 type Station = keyof typeof stations;
 const stationIds = Object.keys(stations) as Station[];
-
-const quickDoors = [
-  { href: '/student/lessons', label: 'Thư mục bài học', hint: 'Bài giảng & tài liệu', icon: FolderOpen, object: 'bookshelf' },
-  { href: '/student/assignments', label: 'Bài được giao', hint: 'Vào bài ngay', icon: ScrollText, object: 'scroll' },
-  { href: '/student', label: 'Tháp luyện tập', hint: 'Chọn ải & tự luyện', icon: Map, object: 'tower' },
-  { href: '/student/vocabulary', label: 'Luyện từ vựng', hint: 'Chiến đấu & ôn tập', icon: Swords, object: 'portal' },
-  { href: '/student/library', label: 'Kho từ vựng', hint: 'Xem tất cả thẻ từ', icon: BookOpen, object: 'book' },
-  { href: '/student/tracking', label: 'Tiến độ của tôi', hint: 'Xem kết quả học', icon: ChartNoAxesCombined, object: 'crystal' },
-] as const;
+// Stations with nothing to choose inside open their page straight away (one click).
+const directStations: Partial<Record<Station, string>> = { lessons: '/student/lessons' };
 
 const LOBBY_SPAWN = { x: 50, y: 92, facing: 'up' as SpriteDirection };
 
 function readLobbySchedule(studentName: string, studentId?: string) {
   const now = new Date();
-  const today = toLocalDateString(now);
   const visible = getAssignments()
     .filter(isAssignmentVisibleToStudent)
     .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime());
@@ -102,7 +94,6 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
     pendingAll: visible.filter((a) => !submitted.has(a.id)),
     done: visible.filter((a) => submitted.has(a.id)),
-    today: visible.filter((a) => a.createdAt && toLocalDateString(a.createdAt) === today),
     due: getVocabularyCards().filter((card) => !future.has(card.id)).length,
   };
 }
@@ -138,7 +129,6 @@ export function QuestLobby() {
   const [studentNames, setStudentNames] = useState<string[]>([]);
   const [scheduleError, setScheduleError] = useState(false);
   const [classProgress, setClassProgress] = useState<ClassAssignmentProgressResponse | null>(null);
-  const [missionFilter, setMissionFilter] = useState<'pending' | 'done' | 'all'>('pending');
   const [draftIds, setDraftIds] = useState<Set<string>>(() => new Set());
   const [board, setBoard] = useState<VocabularyLeaderboard>();
   const [boardError, setBoardError] = useState(false);
@@ -367,19 +357,13 @@ export function QuestLobby() {
   const pendingMissions = schedule?.pendingAll ?? [];
   const heroMission =
     pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
-  const displayedMissions = !schedule
-    ? []
-    : missionFilter === 'pending'
-      ? schedule.pendingAll
-      : missionFilter === 'done'
-        ? schedule.done
-        : schedule.visible;
+  const displayedMissions = schedule?.pendingAll.filter((a) => a.id !== heroMission?.id) ?? [];
   const fallbackTotalStudents = classProgress?.totalStudents ?? studentNames.length;
   const raceOpponent = race?.opponents[0];
   const raceLabel = raceOpponent ? 'Vào đấu' : 'Lập thành tích đầu tiên';
 
   const summary = {
-    information: schedule ? `${schedule.today.length} bài trong lịch hôm nay` : 'Lịch hôm nay',
+    practice: schedule ? `${schedule.done.length} bài đã xong để luyện lại` : 'Luyện lại bài đã xong',
     missions: schedule
       ? `${schedule.pendingAll.length} bài chưa làm${heroMission ? ` · ${heroMission.title}` : ''}`
       : 'Bài được giao',
@@ -404,7 +388,7 @@ export function QuestLobby() {
       <header className={styles.header}>
         <div>
           <h1 className="tower-heading">Sảnh học tập ME English</h1>
-          <p className={styles.intro}>Chọn một bảng trên bản đồ để bắt đầu.</p>
+          <p className={styles.intro}>Chọn một khu trên bản đồ để bắt đầu.</p>
           {king && (
             <p className="text-xs font-semibold text-[#f1c583] flex items-center gap-1.5 mt-0.5">
               <Crown size={14} aria-hidden="true" />
@@ -474,6 +458,18 @@ export function QuestLobby() {
           {stationIds.map((id) => {
             const { icon: Icon, label } = stations[id];
             const isMovingHere = walkingTo === id;
+            const href = directStations[id];
+            if (href) {
+              return (
+                <Link key={id} href={href} className={`${styles.station} ${styles[id]}`}>
+                  <span className={styles.stationLabel}>
+                    <Icon size={17} aria-hidden="true" />
+                    {label}
+                  </span>
+                  <span className={styles.summary}>{summary[id]}</span>
+                </Link>
+              );
+            }
             return (
               <button
                 key={id}
@@ -496,22 +492,6 @@ export function QuestLobby() {
         </div>
       </div>
 
-      <nav className={styles.quickDoors} aria-label="Vào nhanh các khu học tập">
-        {quickDoors.map(({ href, label, hint, icon: Icon, object }) => (
-          <Link key={href} href={href} className={styles.quickDoor}>
-            <span className={`${styles.quickObject} ${styles[object]}`} aria-hidden="true"><Icon size={30} strokeWidth={2.4} /></span>
-            <strong>{label}</strong>
-            <small>{hint}</small>
-          </Link>
-        ))}
-        {heroMission && (
-          <Link href={getQuestHref(heroMission)} className={`${styles.quickDoor} ${styles.nextQuest}`}>
-            <span className={`${styles.quickObject} ${styles.quest}`} aria-hidden="true"><ArrowRight size={30} strokeWidth={2.6} /></span>
-            <strong>Tiếp tục bài</strong>
-            <small>{heroMission.title}</small>
-          </Link>
-        )}
-      </nav>
 
       <section
         ref={detailsRef}
@@ -541,37 +521,15 @@ export function QuestLobby() {
                   />
                 )}
 
-                <div className={styles.missionFilters} role="group" aria-label="Lọc nhiệm vụ">
-                  {([
-                    ['pending', `Chưa xong (${schedule.pendingAll.length})`],
-                    ['done', `Đã xong (${schedule.done.length})`],
-                    ['all', `Tất cả (${schedule.visible.length})`],
-                  ] as const).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={styles.missionFilterBtn}
-                      aria-pressed={missionFilter === key}
-                      onClick={() => setMissionFilter(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                {displayedMissions.length === 0 ? (
-                  missionFilter === 'pending' ? (
-                    <div className={styles.missionCongrats} role="status">
-                      <p className={styles.missionCongratsTitle}>
-                        <CheckCircle2 size={18} aria-hidden="true" />
-                        Chúc mừng! Bạn đã hoàn thành toàn bộ nhiệm vụ hiện có.
-                      </p>
-                      <p>Mở lại bài đã xong, tự luyện trong Thư viện bài học hoặc ôn từ ở bảng Đấu &amp; ôn từ vựng.</p>
-                    </div>
-                  ) : (
-                    <p>Chưa có bài tập nào trong mục này.</p>
-                  )
-                ) : (
+                {!heroMission ? (
+                  <div className={styles.missionCongrats} role="status">
+                    <p className={styles.missionCongratsTitle}>
+                      <CheckCircle2 size={18} aria-hidden="true" />
+                      Chúc mừng! Bạn đã hoàn thành toàn bộ nhiệm vụ hiện có.
+                    </p>
+                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc ôn từ ở khu Đấu &amp; ôn từ vựng.</p>
+                  </div>
+                ) : displayedMissions.length > 0 && (
                   <div className={styles.missionGrid}>
                     {displayedMissions.map((a) => (
                       <MissionCard
@@ -588,55 +546,34 @@ export function QuestLobby() {
                 )}
               </>
             )}
-
-            <div className={styles.actions}>
-              <Link href="/student/assignments" className={styles.link}>
-                Tất cả bài được giao
-              </Link>
-            </div>
           </div>
         )}
 
-        {active === 'information' && (
-          <>
-            <h3 className={styles.subheading}>Lịch hôm nay</h3>
+        {active === 'practice' && (
+          <div className={styles.missionBoard}>
             {scheduleError ? (
-              retry('Không tải được lịch ôn.')
+              retry('Không tải được danh sách bài.')
             ) : !schedule ? (
-              <p role="status">Đang tải lịch…</p>
+              <p role="status">Đang tải bài đã xong…</p>
+            ) : schedule.done.length === 0 ? (
+              <p>Chưa có bài nào hoàn thành. Làm xong một nhiệm vụ để luyện lại ở đây.</p>
             ) : (
-              <>
-                {schedule.today.length > 0 ? (
-                  <ul className={styles.list}>
-                    {schedule.today.map((a) => (
-                      <li key={a.id}>
-                        <Link href={getQuestHref(a)}>{a.title}</Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>Hôm nay chưa có bài mới trong lịch lớp.</p>
-                )}
-                <p>{schedule.due} từ đến hạn ôn.</p>
-              </>
+              <div className={styles.missionGrid}>
+                {schedule.done.map((a) => (
+                  <MissionCard
+                    key={a.id}
+                    assignment={a}
+                    hasSubmission
+                    hasDraft={false}
+                    score={schedule.bestScoreById[a.id] ?? null}
+                    classProgress={classProgress?.progressByAssignment[a.id]}
+                    totalStudents={fallbackTotalStudents}
+                    practice
+                  />
+                ))}
+              </div>
             )}
-            <div className={styles.actions}>
-              <Link href="/student/vocabulary" className={`${styles.link} tower-cta`}>
-                <BookOpen size={16} aria-hidden="true" /> Ôn từ đến hạn
-              </Link>
-            </div>
-          </>
-        )}
-
-        {active === 'lessons' && (
-          <>
-            <p>Bài giảng, tài liệu ngữ pháp, nghe nói và các bài tự luyện nằm cùng một nơi.</p>
-            <div className={styles.actions}>
-              <Link href="/student/lessons" className={`${styles.link} tower-cta`}>
-                <FolderOpen size={16} aria-hidden="true" /> Mở thư viện bài học
-              </Link>
-            </div>
-          </>
+          </div>
         )}
 
         {active === 'leaderboard' && (

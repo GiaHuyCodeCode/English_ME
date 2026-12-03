@@ -18,6 +18,12 @@ public class GhostPaceConfigEntity {
     @Column(name = "seed_modifier", nullable = false)
     private int seedModifier = 0;
 
+    @Column(name = "wrong_read_ms", nullable = false)
+    private int wrongReadMs = 2200;
+
+    @Column(name = "correct_advance_ms", nullable = false)
+    private int correctAdvanceMs = 1200;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
@@ -34,6 +40,10 @@ public class GhostPaceConfigEntity {
     public void setMaxSecPerWord(int maxSecPerWord) { this.maxSecPerWord = maxSecPerWord; }
     public int getSeedModifier() { return seedModifier; }
     public void setSeedModifier(int seedModifier) { this.seedModifier = seedModifier; }
+    public int getWrongReadMs() { return wrongReadMs; }
+    public void setWrongReadMs(int wrongReadMs) { this.wrongReadMs = wrongReadMs; }
+    public int getCorrectAdvanceMs() { return correctAdvanceMs; }
+    public void setCorrectAdvanceMs(int correctAdvanceMs) { this.correctAdvanceMs = correctAdvanceMs; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

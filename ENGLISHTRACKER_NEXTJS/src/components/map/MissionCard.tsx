@@ -113,6 +113,8 @@ export interface MissionCardProps {
   score?: number | null;
   classProgress?: AssignmentClassProgress;
   totalStudents?: number;
+  /** Open the finished assignment in practice mode (does not overwrite the submitted score). */
+  practice?: boolean;
 }
 
 export function MissionCard({
@@ -122,6 +124,7 @@ export function MissionCard({
   score,
   classProgress,
   totalStudents = 0,
+  practice = false,
 }: MissionCardProps) {
   const room = getGameTemplate(assignment.type);
   const { label: itemLabel } = countAssignmentItems(assignment);
@@ -129,10 +132,11 @@ export function MissionCard({
   const dueBadge = getDueDateBadge(assignment);
   const status = getMissionStatus(hasSubmission, hasDraft);
   const statusLabel = getMissionStatusLabel(status);
-  const href = getQuestHref(assignment);
+  const href = practice ? `${getQuestHref(assignment)}?practice=true` : getQuestHref(assignment);
 
-  const ctaLabel =
-    status === 'done' ? 'Xem lại' : status === 'in_progress' ? 'Tiếp tục làm' : 'Bắt đầu ngay';
+  const ctaLabel = practice
+    ? 'Luyện lại'
+    : status === 'done' ? 'Xem lại' : status === 'in_progress' ? 'Tiếp tục làm' : 'Bắt đầu ngay';
 
   return (
     <article className={styles.missionCard}>

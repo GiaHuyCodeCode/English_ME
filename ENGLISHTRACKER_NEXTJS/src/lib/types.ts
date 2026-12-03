@@ -260,6 +260,10 @@ export interface GhostPaceConfig {
   minSecPerWord: number;
   maxSecPerWord: number;
   seedModifier: number;
+  /** Teacher-set ms an exercise waits after a wrong answer (time to read the correction) before moving on. */
+  wrongReadMs: number;
+  /** Teacher-set ms an exercise waits after a correct answer before moving on (modes without a battle animation). */
+  correctAdvanceMs: number;
 }
 
 export interface AssignmentLeaderboardEntry {
