@@ -1,6 +1,6 @@
 /**
- * Extra battle systems: typing rhythm, perfect dodge, the hero's Overdrive meter, the boss's memory of the
- * player (missed words, encounters, wins), the boss card collection and the time of day. Pure functions plus a
+ * Extra battle systems: typing rhythm, perfect dodge, the boss's memory of the
+ * player (missed words, encounters, wins) and the boss card collection. Pure functions plus a
  * small localStorage wrapper (this device only), like the loot box: nothing here touches the network.
  */
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
@@ -39,24 +39,6 @@ export function isDodgeInput(word: string, typed: string, sinceChargeMs: number)
   if (sinceChargeMs < 0 || sinceChargeMs > DODGE_MS) return false;
   const first = word.trim().charAt(0).toLowerCase();
   return typed.length === 1 && first !== '' && typed.toLowerCase() === first;
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Overdrive
-// ---------------------------------------------------------------------------------------------------------------
-
-/** Five first-try answers in a row fill the Overdrive meter; the player chooses when to unleash it. */
-export const OVERDRIVE_MAX = 5;
-
-export function overdriveAfter(meter: number, firstTryCorrect: boolean): number {
-  if (meter >= OVERDRIVE_MAX) return OVERDRIVE_MAX; // a full meter waits for the player to unleash it
-  return firstTryCorrect ? meter + 1 : 0;
-}
-
-/** The letter a combo's finisher slams into the boss: the last letter of the word. */
-export function finisherGlyph(word: string): string {
-  const letters = word.trim().replace(/[^a-zA-Z]/g, '');
-  return letters ? letters.charAt(letters.length - 1).toUpperCase() : '';
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -176,16 +158,3 @@ export function hiddenBossUnlocked(memory: BattleMemory): boolean {
 }
 
 export const HIDDEN_BOSS_PREFIX = 'Ảo Ảnh Hắc Ám · ';
-
-// ---------------------------------------------------------------------------------------------------------------
-// Time of day
-// ---------------------------------------------------------------------------------------------------------------
-
-export type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
-
-export function timeOfDay(hour: number): TimeOfDay {
-  if (hour >= 5 && hour < 8) return 'dawn';
-  if (hour >= 8 && hour < 17) return 'day';
-  if (hour >= 17 && hour < 19) return 'dusk';
-  return 'night';
-}

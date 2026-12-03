@@ -563,14 +563,6 @@ class AudioManager {
     });
   }
 
-  /** Overdrive unleashed: a rising charge and a power chord. */
-  public playOverdrive() {
-    this.playBattleEffect((ctx, duck) => {
-      this.battleTone(ctx, 220, 880, 0, 0.35, 'sawtooth', 0.04, duck);
-      for (const f of [523.25, 659.25, 783.99]) this.battleTone(ctx, f, f, 0.32, 0.4, 'square', 0.025, duck);
-    });
-  }
-
   /**
    * Calls an ultimate's name out loud, only with a Vietnamese voice (an English voice would mangle it) and
    * never over the word being read out.

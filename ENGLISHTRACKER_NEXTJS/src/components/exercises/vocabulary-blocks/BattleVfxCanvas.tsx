@@ -1180,10 +1180,6 @@ export interface VfxFrame {
   bossSkill: BossSkillId;
   /** The boss fires its rage ultimate instead of a normal move. */
   bossUltimate?: BossUltimateId | null;
-  /** Last letter of the word: the finisher drops it on the boss as a giant glyph. */
-  finisherGlyph?: string;
-  /** 0..1, grows with the word's length: a longer word drops a bigger, heavier letter. */
-  glyphWeight?: number;
   isStageClear: boolean;
   form: number;
   keyboardOpen: boolean;
@@ -2309,94 +2305,6 @@ function stepParticles(ctx: CanvasRenderingContext2D, s: { particles: Particle[]
   s.particles = alive.length > 400 ? alive.slice(-400) : alive;
 }
 
-/** Share of the glyph's life spent falling; the rest is the impact and its fade. */
-const GLYPH_DROP = 0.24;
-
-/** A giant letter falls on the boss, squashes on impact with cracks, then breaks apart. */
-function drawGiantGlyph(
-  ctx: CanvasRenderingContext2D,
-  glyph: string,
-  bx: number,
-  by: number,
-  size: number,
-  t: number,
-  weight: number,
-  colors: readonly [string, string, string],
-) {
-  const big = size * (2.2 + 2.4 * weight);
-  const landY = by + size * 0.15;
-  let y: number;
-  let sx = 1;
-  let sy = 1;
-  let alpha = 1;
-  if (t < GLYPH_DROP) {
-    const k = t / GLYPH_DROP;
-    y = landY - big * 1.7 * (1 - k * k);
-    sx = 0.9;
-    sy = 1.15;
-  } else {
-    const k = (t - GLYPH_DROP) / (1 - GLYPH_DROP);
-    const squash = Math.max(0, 1 - k * 6);
-    y = landY + big * 0.06 * squash;
-    sx = 1 + 0.28 * squash;
-    sy = 1 - 0.3 * squash;
-    alpha = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
-  }
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, alpha);
-  ctx.translate(bx, y);
-  ctx.scale(sx, sy);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.font = `900 ${Math.round(big)}px ${CALLOUT_FONT}`;
-  if (t < GLYPH_DROP) {
-    // Speed streaks above the falling letter.
-    ctx.strokeStyle = colors[2];
-    ctx.lineWidth = 2;
-    for (let i = -2; i <= 2; i++) {
-      ctx.globalAlpha = 0.5 * alpha;
-      ctx.beginPath();
-      ctx.moveTo(i * big * 0.14, -big * 0.6);
-      ctx.lineTo(i * big * 0.14, -big * 1.4);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = alpha;
-  }
-  ctx.shadowColor = colors[0];
-  ctx.shadowBlur = 18;
-  ctx.lineWidth = Math.max(5, big * 0.09);
-  ctx.strokeStyle = '#090b12';
-  ctx.strokeText(glyph, 0, 0);
-  ctx.shadowBlur = 0;
-  const fill = ctx.createLinearGradient(0, -big / 2, 0, big / 2);
-  fill.addColorStop(0, '#ffffff');
-  fill.addColorStop(0.45, colors[2]);
-  fill.addColorStop(1, colors[0]);
-  ctx.fillStyle = fill;
-  ctx.fillText(glyph, 0, 0);
-  if (t >= GLYPH_DROP) {
-    // Cracks spreading across the letter and the ground under it.
-    const k = Math.min(1, (t - GLYPH_DROP) / 0.3);
-    ctx.strokeStyle = '#090b12';
-    ctx.lineWidth = Math.max(2, big * 0.025);
-    for (let i = 0; i < 5; i++) {
-      const a = -Math.PI / 2 + (i - 2) * 0.55;
-      ctx.beginPath();
-      ctx.moveTo(0, big * 0.05);
-      let cx = 0;
-      let cy = big * 0.05;
-      for (let seg = 1; seg <= 3; seg++) {
-        cx += Math.cos(a + (seg % 2 ? 0.35 : -0.35)) * big * 0.16 * k;
-        cy += Math.sin(a + (seg % 2 ? 0.35 : -0.35)) * big * 0.16 * k;
-        ctx.lineTo(cx, cy);
-      }
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-
 function drawFlash(ctx: CanvasRenderingContext2D, s: { flash: number; flashColor: string }, dt: number, width: number, height: number) {
   if (s.flash > 0.01) {
     ctx.save();
@@ -2425,8 +2333,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     approachDust: false,
     lastHitAt: 0,
     bossIntro: false,
-    glyphAt: 0,
-    glyphHit: false,
   });
 
   const clear = () => {
@@ -2452,8 +2358,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       s.approachDust = false;
       s.lastHitAt = 0;
       s.bossIntro = false;
-      s.glyphAt = 0;
-      s.glyphHit = false;
       clear();
     },
     clear,
@@ -2684,7 +2588,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const move = beat.move;
           const isFin = move === 'finisher';
           const r = (k: number) => rand(s.seed + h * 17 + k);
-          if (isFin && s.glyphAt === 0 && frame.finisherGlyph) s.glyphAt = frame.nowMs;
           const yOff = LAUNCH_MOVES.has(move) ? -6 : move === 'diveSlam' || move === 'heelDrop' ? 8 : move === 'roundKick' ? -4 : 0;
           const x = bx - 8 + r(1) * 10;
           const y = by + yOff + (r(2) - 0.5) * 10;
@@ -2874,27 +2777,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         ctx.fillStyle = colors[0];
         ctx.fillText('HITS', x + nw + 4, y);
         ctx.restore();
-      }
-
-      // 7b. The word's last letter crashes down on the boss.
-      if (frame.finisherGlyph && s.glyphAt > 0) {
-        const weight = Math.max(0, Math.min(1, frame.glyphWeight ?? 0.4));
-        const t = (frame.nowMs - s.glyphAt) / (560 + 260 * weight);
-        if (t < 1) {
-          if (t >= GLYPH_DROP && !s.glyphHit) {
-            s.glyphHit = true;
-            s.flash = Math.max(s.flash, 0.35 + 0.3 * weight);
-            s.flashColor = colors[2];
-            const gy = by + size * 0.9;
-            s.particles.push({ kind: 'ring', x: bx, y: gy, r0: 6, r1: size * (2.6 + 2 * weight), squash: 0.3, life: 0, max: 0.45, color: colors[0], core: '#ffffff', width: 5 });
-            for (let i = 0; i < 10 + Math.round(10 * weight); i++) {
-              const a = -Math.PI / 2 + (rand(s.seed + 900 + i) - 0.5) * 2.6;
-              const sp = 120 + rand(s.seed + 950 + i) * 220;
-              s.particles.push({ kind: 'shard', x: bx, y: gy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 0.6, color: i % 2 ? colors[0] : colors[1], size: 2 + (i % 3) });
-            }
-          }
-          drawGiantGlyph(ctx, frame.finisherGlyph, bx, by, size, t, weight, colors);
-        }
       }
 
       // 8. Screen flash.

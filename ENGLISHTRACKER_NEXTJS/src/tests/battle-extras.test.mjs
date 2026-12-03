@@ -4,16 +4,12 @@ import {
   addCards,
   cardsEarned,
   emptyMemory,
-  finisherGlyph,
   hiddenBossUnlocked,
   isDodgeInput,
-  OVERDRIVE_MAX,
-  overdriveAfter,
   pickGreeting,
   recordEncounter,
   recordMiss,
   recordWin,
-  timeOfDay,
   typingRhythm,
 } from '../components/exercises/vocabulary-blocks/battle-extras.ts';
 import { bonusMultiplier, pickBossLine } from '../components/exercises/vocabulary-blocks/battle-flavor.ts';
@@ -32,21 +28,6 @@ test('perfect dodge needs the right first letter while the boss is charging', ()
   assert.equal(isDodgeInput('necessary', 'm', 400), false);
   assert.equal(isDodgeInput('necessary', 'ne', 400), false);
   assert.equal(isDodgeInput('necessary', 'n', 9000), false);
-});
-
-test('overdrive fills on first-try answers, resets on a miss, and a full meter waits', () => {
-  let meter = 0;
-  for (let i = 0; i < OVERDRIVE_MAX; i++) meter = overdriveAfter(meter, true);
-  assert.equal(meter, OVERDRIVE_MAX);
-  assert.equal(overdriveAfter(meter, false), OVERDRIVE_MAX);
-  assert.equal(overdriveAfter(3, false), 0);
-});
-
-test('finisher glyph is the last letter of the word', () => {
-  assert.equal(finisherGlyph('necessary'), 'Y');
-  assert.equal(finisherGlyph('look after '), 'R');
-  assert.equal(finisherGlyph("rock 'n' roll!"), 'L');
-  assert.equal(finisherGlyph('...'), '');
 });
 
 test('the boss remembers missed words, rematches and defeats', () => {
@@ -83,13 +64,7 @@ test('boss cards: S earns every boss of the battle, A the last; eight unlock the
   assert.equal(hiddenBossUnlocked(memory), true);
 });
 
-test('new bonus tags scale damage numbers; time of day follows the clock', () => {
-  assert.equal(bonusMultiplier(['overdrive']), 2.5);
+test('new bonus tags scale damage numbers', () => {
   assert.equal(bonusMultiplier(['rhythm']), 1.5);
   assert.equal(bonusMultiplier(['dodge', 'weakPoint']), 3);
-  assert.equal(timeOfDay(6), 'dawn');
-  assert.equal(timeOfDay(12), 'day');
-  assert.equal(timeOfDay(18), 'dusk');
-  assert.equal(timeOfDay(23), 'night');
-  assert.equal(timeOfDay(2), 'night');
 });

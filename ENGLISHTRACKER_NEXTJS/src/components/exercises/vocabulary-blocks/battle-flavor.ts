@@ -361,7 +361,7 @@ export function pickClassTrapWords(errorCounts: Record<string, number>): Set<str
 // Bonus hits
 // ---------------------------------------------------------------------------------------------------------------
 
-export type BonusTag = 'parry' | 'weakPoint' | 'trapBreak' | 'revive' | 'rhythm' | 'dodge' | 'overdrive';
+export type BonusTag = 'parry' | 'weakPoint' | 'trapBreak' | 'revive' | 'rhythm' | 'dodge';
 
 export const BONUS_LABEL: Record<BonusTag, string> = {
   parry: 'PHẢN ĐÒN x2',
@@ -370,13 +370,11 @@ export const BONUS_LABEL: Record<BonusTag, string> = {
   revive: 'HỒI SINH!',
   rhythm: 'NHỊP HOÀN HẢO',
   dodge: 'NÉ HOÀN HẢO · PHẢN CÔNG',
-  overdrive: 'OVERDRIVE!',
 };
 
 /** Damage numbers on screen are multiplied by the strongest bonus (cosmetic: the score is unaffected). */
 export function bonusMultiplier(tags: readonly BonusTag[]): number {
   if (tags.includes('weakPoint')) return 3;
-  if (tags.includes('overdrive')) return 2.5;
   if (tags.includes('parry')) return 2;
   if (tags.includes('trapBreak') || tags.includes('rhythm') || tags.includes('dodge')) return 1.5;
   return 1;

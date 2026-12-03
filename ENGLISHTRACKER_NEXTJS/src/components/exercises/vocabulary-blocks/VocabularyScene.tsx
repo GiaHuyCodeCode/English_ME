@@ -5,7 +5,7 @@ import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
 import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, type BossDamage } from './boss-art';
-import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP, timeOfDay, type TimeOfDay } from './battle-extras';
+import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
 import {
   bossStageSizes,
   currentBossIndex,
@@ -75,17 +75,6 @@ const BOSS_ATTACK_KEYBOARD_MS = 650;
 /** After landing a blow the boss keeps laughing at the hero for a moment. */
 const BOSS_GLOAT_MS = 1700;
 
-/** Each boss fights in its own weather. */
-const BOSS_WEATHER: Record<BossArchetypeId, string> = {
-  spectral_lich: 'fog',
-  magma_demon: 'embers',
-  crimson_juggernaut: 'rain',
-  shadow_monarch: 'snow',
-  curse_king: 'ash',
-  six_eyed_swordsman: 'petals',
-  ant_emperor: 'spores',
-  storm_dragon: 'storm',
-};
 /** The replay on the result screen plays this many times slower. */
 const SLOW_MOTION = 2.4;
 const ARENA_WEAR_MAX = 4;
@@ -152,10 +141,7 @@ export default function VocabularyScene({
   rageUltimate = false,
   auraColor,
   raid,
-  finisherGlyph,
-  glyphWeight,
   dodgeKey,
-  overdrive,
   introLine,
   slowMotion = false,
   shadowBossId,
@@ -200,13 +186,8 @@ export default function VocabularyScene({
   auraColor?: string;
   /** This week's class raid boss (the whole class hits it with every completed word). */
   raid?: { name: string; color: string; maxHp: number; damage: number; myDamage: number; gained: number };
-  /** Last letter of the word: the finisher slams it into the boss as a giant glyph. */
-  finisherGlyph?: string;
-  glyphWeight?: number;
   /** Changes on a perfect dodge (right first letter while the boss charges). */
   dodgeKey?: string;
-  /** Hero's Overdrive meter (omit to hide). */
-  overdrive?: { meter: number; max: number; armed: boolean } | null;
   /** What the boss says as it steps in, when it remembers the player. */
   introLine?: { key: string; line: BossLine } | null;
   /** Result-screen replay: the exchange plays in slow motion. */
@@ -570,10 +551,6 @@ export default function VocabularyScene({
     return () => clearTimeout(timer);
   }, [dodgeKey]);
 
-  // Lighting follows the player's clock (set after mount so the server render matches).
-  const [timeOfDayNow, setTimeOfDayNow] = useState<TimeOfDay>('day');
-  useEffect(() => setTimeOfDayNow(timeOfDay(new Date().getHours())), []);
-
   useEffect(() => {
     drawBattleBackdrop(farRef.current, stage.id, 0);
     drawBattleBackdrop(middleRef.current, stage.id, 1);
@@ -871,8 +848,6 @@ export default function VocabularyScene({
           heroSkillSpec,
           bossSkill: resolvedBossSkill,
           bossUltimate: bossUltimate ? bossUltimateFor(stage.id) : null,
-          finisherGlyph: wrong ? undefined : finisherGlyph,
-          glyphWeight,
           isStageClear: effectiveClear,
           form: actorForm,
           keyboardOpen,
@@ -910,7 +885,7 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, finisherGlyph, glyphWeight]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion]);
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
@@ -932,20 +907,6 @@ export default function VocabularyScene({
         <canvas ref={middleRef} width={480} height={78} className={styles.backdrop + ' ' + styles.middle} aria-hidden="true" />
         <canvas ref={nearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
         <canvas ref={wearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
-        {!isGhostMode && <div className={styles.weather} data-weather={BOSS_WEATHER[stage.id]} aria-hidden="true" />}
-        <div className={styles.timeTint} data-time={timeOfDayNow} aria-hidden="true" />
-        {raid && (
-          <div className={styles.crowd} aria-hidden="true"
-            data-cheer={(effectivePhase === 'first-correct' || effectivePhase === 'corrected') || undefined}
-            data-gasp={effectivePhase === 'wrong' || undefined}>
-            {Array.from({ length: 18 }, (_, i) => (
-              <i key={i} style={{ '--i': i, '--h': (i * 37) % 360 } as CSSProperties} />
-            ))}
-            {(effectivePhase === 'first-correct' || effectivePhase === 'corrected') && (
-              <b key={'throw-' + effectiveEventKey} className={styles.crowdThrow} style={{ '--raid-color': raid.color } as CSSProperties} />
-            )}
-          </div>
-        )}
 
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
@@ -992,18 +953,6 @@ export default function VocabularyScene({
               : Array.from({ length: maxHearts }, (_, i) => (
                 <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true">♥</span>
               ))}
-          </div>
-        )}
-
-        {overdrive && !finished && (
-          <div className={styles.overdriveHud} data-full={overdrive.meter >= overdrive.max || undefined} data-armed={overdrive.armed || undefined}
-            aria-label={overdrive.meter >= overdrive.max ? 'Overdrive đầy: bấm nút Overdrive hoặc Shift+Enter' : 'Overdrive ' + overdrive.meter + '/' + overdrive.max}>
-            <em>{overdrive.armed ? 'OVERDRIVE · SẴN SÀNG' : overdrive.meter >= overdrive.max ? 'OVERDRIVE · Shift+Enter' : 'OVERDRIVE'}</em>
-            <span className={styles.overdriveTrack} aria-hidden="true">
-              {Array.from({ length: overdrive.max }, (_, i) => (
-                <i key={i} data-on={i < overdrive.meter || undefined} />
-              ))}
-            </span>
           </div>
         )}
 

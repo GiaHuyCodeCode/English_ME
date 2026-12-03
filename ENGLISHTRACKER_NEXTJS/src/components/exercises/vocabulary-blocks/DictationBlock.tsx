@@ -79,12 +79,9 @@ import {
   addCards,
   cardsEarned,
   emptyMemory,
-  finisherGlyph,
   hiddenBossUnlocked,
   isDodgeInput,
   loadMemory,
-  OVERDRIVE_MAX,
-  overdriveAfter,
   pickGreeting,
   recordEncounter,
   recordMiss,
@@ -222,9 +219,6 @@ export function DictationBlock({
     bonusTags?: BonusTag[];
     heavyHit?: boolean;
     rageUltimate?: boolean;
-    /** Last letter of the word, slammed into the boss by the finisher; weight 0..1 grows with the word. */
-    glyph?: string;
-    glyphWeight?: number;
     /** A charged boss hit released because the parry window ran out (not a wrong answer). */
     release?: boolean;
     at?: number;
@@ -244,14 +238,10 @@ export function DictationBlock({
   const statsRef = useRef<BattleStats>(EMPTY_STATS());
   const wordShownAt = useRef(0);
   const bestExchange = useRef<{ score: number; heroSkill: HeroSkillId; heroSkillSpec: HeroSkillSpec } | null>(null);
-  // Typing rhythm (keystroke times of the current word), perfect dodge, Overdrive meter.
+  // Typing rhythm (keystroke times of the current word), perfect dodge.
   const keyTimes = useRef<{ event: string; times: number[] }>({ event: '', times: [] });
   const [dodge, setDodge] = useState<{ wordEvent: string; at: number } | null>(null);
   const dodgedRef = useRef('');
-  const [overdrive, setOverdrive] = useState(0);
-  const overdriveRef = useRef(0);
-  const [overdriveArmed, setOverdriveArmed] = useState(false);
-  const overdriveArmedRef = useRef(false);
   // What the bosses remember about this player (this device only), boss cards and the hidden boss.
   const memoryRef = useRef<BattleMemory>(emptyMemory());
   const [hiddenBoss, setHiddenBoss] = useState(false);
@@ -284,14 +274,6 @@ export function DictationBlock({
   const rememberMemory = (next: BattleMemory) => {
     memoryRef.current = next;
     saveMemory(next);
-  };
-  const setOverdriveMeter = (next: number) => {
-    overdriveRef.current = next;
-    setOverdrive(next);
-  };
-  const armOverdrive = (on: boolean) => {
-    overdriveArmedRef.current = on;
-    setOverdriveArmed(on);
   };
 
   const setHeroHearts = (next: number) => {
@@ -668,8 +650,6 @@ export function DictationBlock({
     bestExchange.current = null;
     setBattleResult(null);
     setHighlight(0);
-    setOverdriveMeter(0);
-    armOverdrive(false);
     setDodge(null);
     dodgedRef.current = '';
     greetedRef.current = '';
@@ -1155,14 +1135,12 @@ export function DictationBlock({
         recent: recentHeroSkillsRef.current,
       });
       if (!promotionSpec) recentHeroSkillsRef.current = [...recentHeroSkillsRef.current, heroSkill].slice(-2);
-      // Overdrive unleashed: this answer fires the current warrior's ultimate combo.
-      const overdriveFired = overdriveArmedRef.current && opponentMode !== 'ghost' && history.length === 1;
       const heroSkillSpec = promotionSpec ?? buildHeroSkillSpec({
         form: newForm,
         skillId: heroSkill,
         streak: newStreak,
         warriorId: formWarriors[newForm],
-        isStageClear: stageClearedNow || overdriveFired,
+        isStageClear: stageClearedNow,
       });
       // Keep the word on screen until the whole exchange has played: every beat of a normal combo, the
       // stage-clear ultimate, or the farewell ultimate. Mirrors the scene's timing (ultimate timing for
@@ -1201,14 +1179,6 @@ export function DictationBlock({
       }
       if (firstTry && keyTimes.current.event === wordEvent && typingRhythm(keyTimes.current.times)) bonusTags.push('rhythm');
       if (dodgedRef.current === wordEvent) bonusTags.push('dodge');
-      if (overdriveFired) {
-        bonusTags.push('overdrive');
-        armOverdrive(false);
-        setOverdriveMeter(0);
-        audioManager.playOverdrive();
-      } else if (opponentMode !== 'ghost') {
-        setOverdriveMeter(overdriveAfter(overdriveRef.current, firstTry));
-      }
       if (stageClearedNow && opponentMode !== 'ghost') rememberMemory(recordWin(memoryRef.current, activeBossId));
       if (firstTry && wordShownAt.current > 0) {
         const took = now - wordShownAt.current;
@@ -1225,7 +1195,7 @@ export function DictationBlock({
             : newStreak >= 3 && newStreak % 2 === 1
               ? pickBossLine('frustrated', activeBossId, wordEvent)
               : undefined;
-      const heavyHit = parried || overdriveFired || bonusTags.includes('dodge') || bonusTags.includes('weakPoint') || normalized.length >= 10;
+      const heavyHit = parried || bonusTags.includes('dodge') || bonusTags.includes('weakPoint') || normalized.length >= 10;
       const showScore = heroSkillSpec.hitCount + (promotionSpec ? 20 : 0) + (stageClearedNow ? 10 : 0) + bonusMultiplier(bonusTags) * 3;
       if (!bestExchange.current || showScore > bestExchange.current.score) {
         bestExchange.current = { score: showScore, heroSkill, heroSkillSpec };
@@ -1248,8 +1218,6 @@ export function DictationBlock({
         bossLine,
         bonusTags,
         heavyHit,
-        glyph: finisherGlyph(word),
-        glyphWeight: Math.min(1, normalized.replace(/[^a-z]/g, '').length / 12),
       });
       audioManager.playHeroSkill(heroSkill);
       if (stageClearedNow && opponentMode !== 'ghost') {
@@ -1314,10 +1282,7 @@ export function DictationBlock({
       bossAttackSeqRef.current += 1;
       clearParry();
       const missedBefore = memoryRef.current.misses[word.trim().toLowerCase()] ?? 0;
-      if (opponentMode !== 'ghost') {
-        rememberMemory(recordMiss(memoryRef.current, word));
-        setOverdriveMeter(overdriveAfter(overdriveRef.current, false));
-      }
+      if (opponentMode !== 'ghost') rememberMemory(recordMiss(memoryRef.current, word));
       const rageStep = opponentMode === 'ghost' ? { rage: 0, ultimate: false } : rageAfterWrong(rageRef.current);
       setBossRage(rageStep.rage);
       heroTakesHit(rageStep.ultimate);
@@ -1877,10 +1842,7 @@ export function DictationBlock({
         parryCharge={parry && parry.wordEvent === wordEvent ? { key: parry.wordEvent, windowMs: parry.windowMs, line: parry.line } : null}
         auraColor={auraColor}
         raid={raidProp}
-        finisherGlyph={sceneEvent?.wordEvent === wordEvent ? sceneEvent.glyph : undefined}
-        glyphWeight={sceneEvent?.wordEvent === wordEvent ? sceneEvent.glyphWeight : undefined}
         dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
-        overdrive={opponentMode === 'ghost' ? null : { meter: overdrive, max: OVERDRIVE_MAX, armed: overdriveArmed }}
         introLine={greeting}
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
       >
@@ -1971,9 +1933,6 @@ export function DictationBlock({
                     className="min-w-0 flex-1 text-lg sm:text-xl"
                     value={answers[currentKey] || ''}
                     readOnly={wrongTimerActive}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' && event.shiftKey && overdriveRef.current >= OVERDRIVE_MAX) armOverdrive(true);
-                    }}
                     onChange={(event) => {
                       if (correctFeedback || wrongTimerActive) return;
                       const value = event.target.value;
@@ -2011,22 +1970,6 @@ export function DictationBlock({
                     aria-describedby={wrongTimerActive ? 'vocab-spelling-correction' : undefined}
                   />
                 </div>
-                {opponentMode !== 'ghost' && overdrive >= OVERDRIVE_MAX && !correctFeedback && !wrongTimerActive && (
-                  <Button
-                    type="button"
-                    variant={overdriveArmed ? 'secondary' : 'outline'}
-                    className={styles.overdriveButton + ' min-h-[2.75rem] sm:min-h-[3.25rem] px-2.5 shrink-0 whitespace-nowrap text-xs sm:text-sm font-black'}
-                    data-armed={overdriveArmed || undefined}
-                    title="Bung Overdrive: câu đúng tiếp theo thành tuyệt kỹ (phím tắt Shift+Enter)"
-                    aria-pressed={overdriveArmed}
-                    onPointerDown={(event) => {
-                      if (document.activeElement === inputRef.current) event.preventDefault();
-                    }}
-                    onClick={() => armOverdrive(!overdriveArmedRef.current)}
-                  >
-                    ⚡ {overdriveArmed ? 'SẴN SÀNG' : 'OVERDRIVE'}
-                  </Button>
-                )}
                 <Button
                   type="submit"
                   className="min-h-[2.75rem] sm:min-h-[3.25rem] px-3.5 sm:px-5 text-sm sm:text-base shrink-0 whitespace-nowrap"
