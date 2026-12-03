@@ -5,6 +5,7 @@ import {
   type WarriorArchetypeId,
   type WeaponKind,
 } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { NEW_WARRIORS } from './warrior-expansion';
 
 /**
  * Articulated chibi warriors for the 64x48 combat canvas.
@@ -60,7 +61,7 @@ interface WarriorLook {
 
 const DARK = '#090b12';
 
-const LOOKS: Record<WarriorArchetypeId, WarriorLook> = {
+const LOOKS = {
   azure_blade: {
     skin: '#f2c6a0', hair: '#111827', hairLight: '#334155', hairStyle: 'spiky', headgear: 'none',
     coat: '#181c28', coatLight: '#2e364f', coatDark: '#0b0e16', armor: '#334155', armorLight: '#94a3b8',
@@ -414,7 +415,17 @@ const LOOKS: Record<WarriorArchetypeId, WarriorLook> = {
     belt: '#14532d', glove: '#14532d', boots: '#14532d', bootsLight: '#fbbf24', cape: '#14532d', capeLight: '#4ade80',
     eye: '#14532d', blade: '#4ade80', bladeLight: '#fbbf24', bladeCore: '#ffffff', hilt: '#14532d', guard: '#fbbf24', aura: '#4ade80',
   },
-};
+  ...Object.fromEntries(NEW_WARRIORS.map(([id, , , primary, secondary, dark, , , hairStyle, headgear]) => [id, {
+    skin: '#f2c9a3', hair: dark, hairLight: secondary, hairStyle, headgear,
+    coat: primary, coatLight: secondary, coatDark: dark, armor: secondary, armorLight: '#f8fafc',
+    belt: dark, glove: dark, boots: dark, bootsLight: secondary,
+    cape: headgear === 'hood' || headgear === 'crestHelm' || headgear === 'horns' ? dark : undefined,
+    capeLight: primary,
+    eye: dark, blade: primary, bladeLight: secondary, bladeCore: '#ffffff', hilt: dark, guard: secondary, aura: primary,
+    marks: id === 'nine_tails' ? 'whiskers' : undefined,
+    gear: id === 'sun_breath' || id === 'insect_breath' ? 'earrings' : id === 'gravity_hero' ? 'bow' : undefined,
+  }])),
+} as unknown as Record<WarriorArchetypeId, WarriorLook>;
 
 const DEFAULT_LOOK: WarriorLook = {
   skin: '#f2c6a0', hair: '#4a323e', hairLight: '#7a525e', hairStyle: 'messy', headgear: 'none',

@@ -827,6 +827,26 @@ function renderUlti(
       }
       break;
     }
+    default: { // Character-specific geometry and palette reuse the Canvas rig without extra sprite downloads.
+      const variant = (ulti.charCodeAt(0) + ulti.charCodeAt(ulti.length - 1) + ulti.length) % 4;
+      const rays = 5 + (ulti.charCodeAt(0) + ulti.length) % 6;
+      const radius = size * (0.3 + t * 2.3);
+      for (let i = 0; i < rays; i++) {
+        const angle = i * Math.PI * 2 / rays + t * (rays % 2 ? 4 : -4);
+        const x = bossX + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+        crispStroke(ctx, c1, c2, size * 0.2, size * 0.07, () => {
+          ctx.beginPath(); ctx.moveTo(bossX, cy);
+          if (variant === 0) ctx.lineTo(x, y);
+          else if (variant === 1) ctx.quadraticCurveTo(x + size, y - size, x, y);
+          else if (variant === 2) { ctx.lineTo((bossX + x) / 2 + size * 0.4, (cy + y) / 2); ctx.lineTo(x, y); }
+          else { ctx.lineTo(x, cy); ctx.lineTo(x, y); }
+        }, fade);
+        crispFillCircle(ctx, x, y, size * 0.16, c2, c3, fade);
+      }
+      if (t > 0.6) drawPixelSparks(ctx, bossX, cy, rays, radius, c1, c3, fade, rays);
+      break;
+    }
   }
 }
 

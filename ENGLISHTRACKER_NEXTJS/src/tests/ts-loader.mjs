@@ -1,6 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
+export async function resolve(specifier, context, nextResolve) {
+  if (specifier.startsWith('.') && !specifier.endsWith('.ts')) {
+    try { return await nextResolve(specifier + '.ts', context); } catch {}
+  }
+  return nextResolve(specifier, context);
+}
+
 export async function load(url, context, nextLoad) {
   if (!url.endsWith('.ts')) return nextLoad(url, context);
   const source = await readFile(new URL(url), 'utf8');

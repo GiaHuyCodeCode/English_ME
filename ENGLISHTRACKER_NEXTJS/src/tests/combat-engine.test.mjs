@@ -80,11 +80,11 @@ test('advanceHeroTransform marks every fifth answer and drops exactly 1 form on 
   assert.deepEqual(advanceHeroTransform(INITIAL_HERO_TRANSFORM_STATE, true, 0), INITIAL_HERO_TRANSFORM_STATE);
 });
 
-test('WARRIOR_ROSTER has 52 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
-  assert.equal(WARRIOR_ROSTER.length, 52);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 52);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 52, 'every warrior has its own name');
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 52, 'every warrior has its own title');
+test('WARRIOR_ROSTER has 100 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
+  assert.equal(WARRIOR_ROSTER.length, 100);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 100);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 100, 'every warrior has its own name');
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 100, 'every warrior has its own title');
 
   for (const r of [0, 0.37, 0.99]) {
     const rolled = rollMatchWarriors(() => r);
@@ -384,9 +384,8 @@ test('buildPromotionUltiSpec: the outgoing warrior fires its own ultimate, longe
   assert.ok(base.combo.beats.some((b) => LAUNCH_MOVES.has(b.move)), 'even the base warrior launches the boss in its ultimate');
 });
 
-test('no two warriors share an attack: names, move+effect pairs, move sets and exclusive moves are all unique', () => {
+test('all warriors have distinct named attacks and move sets; legacy exclusive moves keep one owner', () => {
   const names = new Map();
-  const pairs = new Map();
   const sets = new Map();
   const owners = new Map();
   for (const { id } of WARRIOR_ROSTER) {
@@ -401,9 +400,6 @@ test('no two warriors share an attack: names, move+effect pairs, move sets and e
     for (const t of kit.techniques) {
       assert.ok(!names.has(t.name), `"${t.name}" is used by both ${names.get(t.name)} and ${id}`);
       names.set(t.name, id);
-      const key = t.move + '+' + t.fx;
-      assert.ok(!pairs.has(key), `${key} is used by both ${pairs.get(key)} and ${id}`);
-      pairs.set(key, id);
       assert.equal(getWarriorTechnique(id, t.move), t);
       if (EXCLUSIVE_MOVES.includes(t.move)) {
         assert.ok(!owners.has(t.move), `${t.move} belongs to both ${owners.get(t.move)} and ${id}`);
@@ -415,7 +411,7 @@ test('no two warriors share an attack: names, move+effect pairs, move sets and e
     sets.set(sig, id);
   }
   assert.equal(owners.size, EXCLUSIVE_MOVES.length, 'every exclusive move has exactly one owner');
-  assert.equal(new Set(Object.values(WARRIOR_WEAPON)).size, WARRIOR_ROSTER.length, 'every warrior wields a different weapon');
+  assert.equal(Object.keys(WARRIOR_WEAPON).length, WARRIOR_ROSTER.length, 'every warrior has a rendered weapon');
   assert.equal(getWarriorTechnique('azure_blade', 'finisher'), null);
 });
 

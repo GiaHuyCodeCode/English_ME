@@ -1,4 +1,5 @@
 import type { BossArchetypeId } from './boss-stages';
+import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
 
@@ -56,7 +57,8 @@ export type WarriorArchetypeId =
   | 'barbarian_survivor'
   | 'nano_murim'
   | 'hero_hunter'
-  | 'dungeon_farmer';
+  | 'dungeon_farmer'
+  | NewWarriorId;
 
 export interface WarriorDef {
   id: WarriorArchetypeId;
@@ -437,6 +439,9 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   { id: 'nano_murim', name: 'Võ Sĩ Nano', title: 'Vạn Mạch Kiếm Quang', primaryColor: '#22d3ee', secondaryColor: '#a78bfa', accentColor: '#164e63', glowColor: '#cffafe' },
   { id: 'hero_hunter', name: 'Thợ Săn Anh Hùng', title: 'Huyết Ấn Phản Công', primaryColor: '#fb7185', secondaryColor: '#facc15', accentColor: '#881337', glowColor: '#ffe4e6' },
   { id: 'dungeon_farmer', name: 'Nông Dân Hầm Ngục', title: 'Mùa Gặt Kỳ Diệu', primaryColor: '#4ade80', secondaryColor: '#fbbf24', accentColor: '#14532d', glowColor: '#dcfce7' },
+  ...NEW_WARRIORS.map(([id, name, title, primaryColor, secondaryColor, accentColor]) => ({
+    id, name, title, primaryColor, secondaryColor, accentColor, glowColor: secondaryColor,
+  })),
 ];
 
 const WARRIOR_MAP: Record<WarriorArchetypeId, WarriorDef> = Object.fromEntries(
@@ -641,7 +646,8 @@ export type UltiId =
   | 'wildRampage'
   | 'nanoStorm'
   | 'hunterMark'
-  | 'miracleHarvest';
+  | 'miracleHarvest'
+  | NewWarriorId;
 
 /** One beat of a melee combo; the chibi rig and VFX both key off the move. */
 export type HeroMove =
@@ -777,7 +783,7 @@ export function isHandWeapon(w: WeaponKind): boolean {
     || w === 'cards' || w === 'beastclaw' || w === 'gauntlet' || w === 'paw' || w === 'wraps';
 }
 
-export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
+export const WARRIOR_WEAPON = {
   azure_blade: 'twin',
   crimson_moon: 'cleaver',
   flame_brawler: 'fist',
@@ -830,7 +836,8 @@ export const WARRIOR_WEAPON: Record<WarriorArchetypeId, WeaponKind> = {
   nano_murim: 'nanoblade',
   hero_hunter: 'throwingstar',
   dungeon_farmer: 'hoe',
-};
+  ...Object.fromEntries(NEW_WARRIORS.map(([id, , , , , , weapon]) => [id, weapon])),
+} as Record<WarriorArchetypeId, WeaponKind>;
 
 export interface ComboBeat {
   move: HeroMove;
@@ -953,7 +960,7 @@ export const HERO_SKILL_MOTION: Record<HeroSkillId, MotionArchetype> = {
   meteorStorm: 'smash',
 };
 
-export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
+export const WARRIOR_ULTI = {
   azure_blade: 'tideBreaker',
   crimson_moon: 'moonEclipse',
   flame_brawler: 'infernoRush',
@@ -1006,7 +1013,8 @@ export const WARRIOR_ULTI: Record<WarriorArchetypeId, UltiId> = {
   nano_murim: 'nanoStorm',
   hero_hunter: 'hunterMark',
   dungeon_farmer: 'miracleHarvest',
-};
+  ...Object.fromEntries(NEW_WARRIORS.map(([id]) => [id, id])),
+} as Record<WarriorArchetypeId, UltiId>;
 
 const HERO_SKILL_POOLS: Record<HeroForm, readonly HeroSkillId[]> = {
   0: ['slash', 'palmStrike', 'octaTempest', 'dualCrescent'],
@@ -1205,8 +1213,7 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * Hit-effect families. Every technique pairs a body move with one of these, and the (move, effect) pair is
- * never reused by another warrior, so no two characters ever throw the same attack.
+ * Hit-effect families shared by the Canvas renderer; a warrior's name, move route and palette define its attack.
  */
 export type TechniqueFx =
   | 'tide'
@@ -1274,9 +1281,9 @@ const T = (move: HeroMove, name: string, fx: TechniqueFx): TechniqueDef => ({ mo
 
 /**
  * Each warrior's personal move list: 6 named techniques (always a launcher, a landing move and 2+ air moves so
- * the juggle routes work). Names and (move, effect) pairs are unique across the whole roster.
+ * the juggle routes work). Technique names and move sets are unique across the whole roster.
  */
-export const WARRIOR_KITS: Record<WarriorArchetypeId, WarriorKit> = {
+const BASE_WARRIOR_KITS = {
   azure_blade: {
     finisherFx: 'tide',
     techniques: [
@@ -1869,7 +1876,43 @@ export const WARRIOR_KITS: Record<WarriorArchetypeId, WarriorKit> = {
       T('heelDrop', 'MÙA GẶT!', 'harvest'),
     ],
   },
+} satisfies Record<Exclude<WarriorArchetypeId, NewWarriorId>, WarriorKit>;
+
+const groundMoves: HeroMove[] = ['slashDown', 'slashUp', 'slashFlat', 'thrust', 'spinSlash', 'roundKick', 'rushJab', 'phantomDash', 'drillSpin'];
+const usedMoveSets = new Set(Object.values(BASE_WARRIOR_KITS).map((kit) => kit.techniques.map((t) => t.move).sort().join(',')));
+const expansionMoves: HeroMove[][] = [];
+const expansionMoveSets = new Set<string>();
+for (const airMove of ['slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'thrust'] as const) {
+  for (let a = 0; a < groundMoves.length; a++) for (let b = a + 1; b < groundMoves.length; b++) {
+    if (groundMoves[a] === airMove || groundMoves[b] === airMove) continue;
+    for (const launch of ['launcher', 'uppercut', 'quakeStomp'] as const) for (const landing of ['diveSlam', 'heelDrop'] as const) {
+      const moves: HeroMove[] = [groundMoves[a], groundMoves[b], airMove, launch, 'aerialRave', landing];
+      const signature = [...moves].sort().join(',');
+      if (!usedMoveSets.has(signature) && !expansionMoveSets.has(signature)) {
+        expansionMoves.push(moves);
+        expansionMoveSets.add(signature);
+      }
+    }
+  }
+}
+
+const accentFx: Partial<Record<TechniqueFx, TechniqueFx>> = {
+  chakra: 'gale', radiant: 'prism', impact: 'shock', shadow: 'void', bolt: 'static',
+  flame: 'inferno', stone: 'shock', chain: 'fang', frost: 'tide', chitin: 'petal',
+  petal: 'sparkle', gale: 'leaf', void: 'shadow', mortar: 'flame', sparkle: 'radiant',
+  fang: 'blood', soul: 'rune', saw: 'impact', circuit: 'laser', rune: 'prism',
+  tide: 'bubble', blood: 'fang', page: 'clock', harvest: 'leaf', bubble: 'tide',
+  prism: 'radiant', inferno: 'flame', shock: 'impact',
 };
+
+export const WARRIOR_KITS = {
+  ...BASE_WARRIOR_KITS,
+  ...Object.fromEntries(NEW_WARRIORS.map(([id, , signature, , , , , fx], index) => {
+    const names = [signature, ...NEW_ATTACKS[id]];
+    const moves = expansionMoves[Math.floor(index * expansionMoves.length / NEW_WARRIORS.length)];
+    return [id, { finisherFx: fx, techniques: moves.map((move, i) => T(move, `${names[i].toUpperCase()}!`, i === 0 || i === 3 || i === 5 ? fx : accentFx[fx] ?? fx)) }];
+  })),
+} as unknown as Record<WarriorArchetypeId, WarriorKit>;
 
 /** Generic route used only when no warrior is known (previews, fallbacks). */
 const DEFAULT_MOVES: readonly HeroMove[] = ['slashDown', 'slashUp', 'thrust', 'slashFlat', 'launcher', 'aerialRave', 'diveSlam'];
