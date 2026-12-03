@@ -762,7 +762,7 @@ export function VocabularyExercise({
     ? Math.round(((progressStats.completed + progressStats.incorrect) / totalWordsCount) * 100)
     : 0;
 
-  const showScoreBanner = isSubmitted && score !== undefined && !isPracticeMode;
+  const showScoreBanner = isSubmitted && score !== undefined && !isPracticeMode && !ordered;
   const verdict = score !== undefined ? getScoreVerdict(score) : null;
   const showModeTabs = !hideTabs && !isRequirementWorkflow && !isRepetitionWorkflow;
   const mode = MODE_OPTIONS.find((item) => item.value === activeMode);

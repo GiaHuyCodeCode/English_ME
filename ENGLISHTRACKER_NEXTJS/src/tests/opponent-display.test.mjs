@@ -4,9 +4,21 @@ import {
   formatOpponentName,
   formatOpponentSubtitle,
   formatRaceComparison,
+  getRaceRank,
 } from '../components/exercises/vocabulary-blocks/opponent-display.ts';
 
 const FORBIDDEN_PATTERN = /ghost|mô phỏng|chuẩn hlv|lượt đã chơi|nhịp ước tính|đạt mốc|vượt mốc|còn cách mốc/i;
+
+test('getRaceRank compares accuracy first, then time, and hides unknown ranks', () => {
+  const opponents = [
+    { score: 90, durationMs: 12000 },
+    { score: 80, durationMs: 9000 },
+    { score: 80, durationMs: 14000 },
+  ];
+  assert.equal(getRaceRank(opponents, 8, 10, 10000), 3);
+  assert.equal(getRaceRank(opponents, 10, 10, 15000), 1);
+  assert.equal(getRaceRank([{ score: null, durationMs: 9000 }], 8, 10, 10000), null);
+});
 
 test('formatOpponentName normalizes coach, empty, and ghost-prefixed names', () => {
   assert.equal(formatOpponentName('Ghost Chuẩn HLV'), 'Huấn luyện viên');

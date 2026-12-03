@@ -5,7 +5,7 @@ import { getStudentAvatar } from '@/lib/local-store';
 import type { VocabularyRaceOpponent } from '@/lib/vocab-review';
 import { BOSS_STAGES, bossStageSizes } from './boss-stages';
 import { chokePointMessage, findChokePoint } from './choke-point';
-import { formatOpponentName, formatOpponentSubtitle, formatRaceComparison } from './opponent-display';
+import { formatOpponentName, formatOpponentSubtitle, formatRaceComparison, getRaceRank } from './opponent-display';
 import { formatRaceDuration, ghostProgress } from './race-progress';
 import type { VocabularySeal } from './VocabularyScene';
 
@@ -129,6 +129,8 @@ export function GhostRaceResults({ ghosts, elapsedTimeMs, correctWords, totalQue
   ownMilestonesMs?: number[];
 }) {
   if (!Number.isFinite(elapsedTimeMs) || elapsedTimeMs <= 0 || totalQuestions <= 0) return null;
+  const rank = getRaceRank(ghosts, correctWords, totalQuestions, elapsedTimeMs);
+  const missedWords = seals?.flatMap((seal, index) => seal === 'broken' ? [] : [words?.[index] ?? `Từ ${index + 1}`]) ?? [];
   const primary = ghosts[0];
   const chokeLine = primary ? (() => {
     const point = findChokePoint(ownMilestonesMs, primary.milestonesMs, totalQuestions, bossStageSizes(totalQuestions));
@@ -137,7 +139,8 @@ export function GhostRaceResults({ ghosts, elapsedTimeMs, correctWords, totalQue
   return (
     <Card className="space-y-2">
       <h3 className="font-semibold text-foreground">Kết quả đua đã lưu</h3>
-      <p className="text-sm">Bạn · {correctWords}/{totalQuestions} đúng ngay · {formatRaceDuration(elapsedTimeMs)}</p>
+      <p className="text-sm">{rank !== null && `Hạng ${rank}/${ghosts.length + 1} · `}{correctWords}/{totalQuestions} đúng ngay · {formatRaceDuration(elapsedTimeMs)}</p>
+      {missedWords.length > 0 && <p className="text-sm text-secondary-foreground">Cần ôn {missedWords.length} từ: {missedWords.slice(0, 5).join(', ')}{missedWords.length > 5 ? ` và ${missedWords.length - 5} từ khác` : ''}</p>}
       {seals && seals.length === totalQuestions && <RaceBadgesAndGems seals={seals} words={words} />}
       {chokeLine && <p role="status" className="text-sm font-medium text-foreground">{chokeLine} Bấm [R] để phục thù ngay.</p>}
       {ghosts.length > 0 && <ul className="space-y-1 text-sm text-secondary-foreground">

@@ -1,4 +1,6 @@
 import {
+  LEGENDARY_WARRIORS,
+  WARRIOR_ROSTER,
   rollMatchWarriors,
   type MatchWarriors,
   type WarriorArchetypeId,
@@ -9,8 +11,8 @@ import {
  */
 const STORAGE_KEY = 'et-recent-warriors';
 const LEGENDARY_STORAGE_KEY = 'et-recent-legendary-warriors';
-const REGULAR_MEMORY = 41;
-const LEGENDARY_MEMORY = 9;
+const REGULAR_MEMORY = WARRIOR_ROSTER.length - LEGENDARY_WARRIORS.length - 1;
+const LEGENDARY_MEMORY = LEGENDARY_WARRIORS.length - 1;
 
 function readRecent(key: string): WarriorArchetypeId[] {
   if (typeof window === 'undefined') return [];

@@ -14,6 +14,7 @@ import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
 import {
   fetchClassAssignmentProgress,
+  fetchClassLeaderboard,
   fetchSessionUser,
   getAssignments,
   getCurrentUser,
@@ -25,6 +26,7 @@ import {
   logoutUser,
   type Assignment,
   type ClassAssignmentProgressResponse,
+  type ClassLeaderboardResponse,
   type Submission,
 } from '@/lib/local-store';
 import type { SpriteDirection } from '@/lib/pixel-sprites';
@@ -129,6 +131,7 @@ export function QuestLobby() {
   const [studentNames, setStudentNames] = useState<string[]>([]);
   const [scheduleError, setScheduleError] = useState(false);
   const [classProgress, setClassProgress] = useState<ClassAssignmentProgressResponse | null>(null);
+  const [classBoard, setClassBoard] = useState<ClassLeaderboardResponse | null>(null);
   const [draftIds, setDraftIds] = useState<Set<string>>(() => new Set());
   const [board, setBoard] = useState<VocabularyLeaderboard>();
   const [boardError, setBoardError] = useState(false);
@@ -183,6 +186,14 @@ export function QuestLobby() {
         })
         .catch(() => {
           if (!signal.aborted && mounted) setClassProgress(null);
+        });
+
+      fetchClassLeaderboard()
+        .then((res) => {
+          if (!signal.aborted && mounted) setClassBoard(res);
+        })
+        .catch(() => {
+          if (!signal.aborted && mounted) setClassBoard(null);
         });
 
       getVocabularyLeaderboard(signal)
@@ -583,17 +594,18 @@ export function QuestLobby() {
         )}
 
         {active === 'leaderboard' &&
-          (boardError ? (
+          (boardError && !classBoard ? (
             retry('Không tải được Bảng Vàng.')
-          ) : !board ? (
+          ) : !board && !classBoard ? (
             <p role="status">Đang tải Bảng Vàng &amp; Radar…</p>
           ) : (
             <div className="space-y-4">
-              <p className="text-xs font-semibold text-[#655b67]">
+              {board && <p className="text-xs font-semibold text-[#655b67]">
                 Tuần bắt đầu ngày {formatDDMMYYYY(board.weekStart)}
-              </p>
+              </p>}
 
               <PlayerScoreRadar
+                classBoard={classBoard}
                 leaderboard={board}
                 submissions={allSubmissions}
                 assignments={allAssignments}

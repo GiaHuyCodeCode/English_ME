@@ -26,6 +26,19 @@ export function getOpponentCorrectWords(
   return null;
 }
 
+export function getRaceRank(
+  opponents: readonly Pick<OpponentDisplaySummary, 'score' | 'correctWords' | 'durationMs'>[],
+  correctWords: number,
+  totalQuestions: number,
+  elapsedTimeMs: number,
+): number | null {
+  if (opponents.some((opponent) => getOpponentCorrectWords(opponent, totalQuestions) === null)) return null;
+  return 1 + opponents.filter((opponent) => {
+    const correct = getOpponentCorrectWords(opponent, totalQuestions)!;
+    return correct > correctWords || (correct === correctWords && opponent.durationMs < elapsedTimeMs);
+  }).length;
+}
+
 /** Returns a uniform progress subtitle without revealing simulated or replay mechanics. */
 export function formatOpponentSubtitle(
   opponent: Pick<OpponentDisplaySummary, 'score' | 'correctWords'>,

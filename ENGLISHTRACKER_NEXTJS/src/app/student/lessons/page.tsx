@@ -13,7 +13,7 @@ import {
   Mic,
   RefreshCw,
 } from 'lucide-react';
-import { getAssignments, Assignment } from '@/lib/local-store';
+import { getAssignments, hydrateFromBackend, seedIfEmpty, Assignment } from '@/lib/local-store';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { formatDDMMYYYY, parseCustomDate, getAssignmentTypeLabel, getAssignmentBadgeStyle, cn } from '@/lib/utils';
 import { FilePdf } from '@/components/ui/FilePdf';
@@ -21,16 +21,23 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 
 export default function LessonsPage() {
   const router = useRouter();
   const [lessons, setLessons] = useState<Assignment[]>([]);
 
   useEffect(() => {
-    const all = getAssignments().filter((a) => isAssignmentVisibleToStudent(a));
-    setLessons(
-      all.sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime())
-    );
+    let active = true;
+    seedIfEmpty();
+    const load = () => {
+      if (!active) return;
+      setLessons(getAssignments().filter(isAssignmentVisibleToStudent)
+        .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime()));
+    };
+    load();
+    void hydrateFromBackend().then(load, load);
+    return () => { active = false; };
   }, []);
 
   return (
@@ -45,6 +52,7 @@ export default function LessonsPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">Về sảnh</span>
         </button>
+        <PixelCharacter studentName="Học viên" direction="down" scale={1.5} />
         <div className="min-w-0">
           <p className="tower-kicker mb-1">
             <span className="tower-kicker-gem" aria-hidden="true" /> Đảo Tự Luyện
