@@ -858,10 +858,7 @@
   color: #dc2626;
 }
 
-/* The boss itself shakes with laughter once the blow has landed. */
-.actors[data-taunt] .bossSprite {
-  animation: bossLaugh .2s .55s steps(2) 8;
-}
+/* The boss acts out its laugh on its own canvas (boss-art.ts), so the sprite itself is not shaken here. */
 
 @keyframes tauntPop {
   0% { opacity: 0; scale: .3; }
@@ -874,11 +871,6 @@
 @keyframes tauntShake {
   0% { translate: -1px 0; rotate: -2deg; }
   100% { translate: 1px -1px; rotate: 2deg; }
-}
-
-@keyframes bossLaugh {
-  0% { transform: translateY(0) rotate(-2deg); }
-  100% { transform: translateY(-3px) rotate(2deg); }
 }
 
 @media (min-width: 900px) {
@@ -1022,7 +1014,7 @@
   to { filter: drop-shadow(0 0 10px #facc15) brightness(1.25); }
 }
 
-/* ---------- Bonus chips (parry, weak point, class trap, sharp ear, revive) ---------- */
+/* ---------- Bonus chips (parry, weak point, class trap, revive) ---------- */
 .bonusStack {
   position: absolute;
   z-index: 6;
@@ -1050,7 +1042,6 @@
 
 .bonusChip[data-tag='weakPoint'] { border-color: #f43f5e; color: #fecdd3; }
 .bonusChip[data-tag='trapBreak'] { border-color: #a78bfa; color: #ddd6fe; }
-.bonusChip[data-tag='sharpEar'] { border-color: #38bdf8; color: #bae6fd; }
 .bonusChip[data-tag='revive'] { border-color: #4ade80; color: #bbf7d0; }
 
 @keyframes bonusPop {
@@ -1086,24 +1077,7 @@
   color: #bbf7d0;
 }
 
-/* ---------- Boss wear: cracks at half HP, red panic on the last plate ---------- */
-.bossCracks {
-  position: absolute;
-  inset: 18% 22% 20% 22%;
-  pointer-events: none;
-  background:
-    linear-gradient(62deg, transparent 47%, #fff7 48%, #fff7 50%, transparent 51%),
-    linear-gradient(-48deg, transparent 58%, #0009 59%, #0009 61%, transparent 62%);
-  mix-blend-mode: hard-light;
-}
-
-.monster[data-hp='critical'] .bossCracks {
-  background:
-    linear-gradient(62deg, transparent 47%, #fff9 48%, #fff9 50%, transparent 51%),
-    linear-gradient(-48deg, transparent 58%, #000a 59%, #000a 61%, transparent 62%),
-    linear-gradient(10deg, transparent 30%, #fff8 31%, #fff8 32.5%, transparent 33.5%);
-}
-
+/* ---------- Boss wear: the cracks are drawn on the sprite itself (boss-art.ts); red panic on the last plate ---------- */
 .monster[data-hp='critical']:not([data-pose='hit']) .bossSprite {
   animation: bossPanic .7s ease-in-out infinite alternate;
 }

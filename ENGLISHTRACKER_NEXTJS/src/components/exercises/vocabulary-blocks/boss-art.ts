@@ -1,5 +1,6 @@
 import { type BossArchetypeId, DEFAULT_BOSS_ORDER } from './boss-stages';
 import { BOSS_SPRITE_SHEETS, drawSpriteSheetFrame } from '@/lib/sprite-sheet-loader';
+import type { BossActorPose, CombatActorPose } from './combat-engine';
 
 const BACKDROP_PALETTES: Record<BossArchetypeId, readonly [string, string, string, string, string, string]> = {
   spectral_lich: ['#111629', '#1b2442', '#26345a', '#354b75', '#38bdf8', '#a5f3fc'],
@@ -112,64 +113,320 @@ export function drawBattleBackdrop(
   }
 }
 
-export type BossCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
+export type BossCombatPose = BossActorPose;
+
+/** Armor wear shown on the sprite: 1 = cracked (half HP or less), 2 = last plate, about to shatter. */
+export type BossDamage = 0 | 1 | 2;
+
+export interface BossDrawOptions {
+  /** Milliseconds since the boss entered `pose`: drives the 2D acting (power-up, laugh, fall). */
+  poseMs?: number;
+  /** Free-running clock in ms for looping effects (crack glow, falling chips, aura flicker). */
+  clockMs?: number;
+  damage?: BossDamage;
+}
 
 const OUTLINE = '#090b12';
+const W = 64;
+const H = 48;
+const FLOOR = 45;
 
-export function drawBattleBoss(
-  canvas: HTMLCanvasElement | null,
-  boss: number | BossArchetypeId,
-  pose: BossCombatPose = 'idle',
-  frame = 0
-) {
-  const ctx = canvas?.getContext('2d');
-  if (!canvas || !ctx) return;
-  canvas.width = 64;
-  canvas.height = 48;
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, 64, 48);
+type Box = readonly [number, number, number, number];
+type Eye = readonly [number, number, number];
 
-  const bossId = resolveBossId(boss);
-  if (drawSpriteSheetFrame(ctx, BOSS_SPRITE_SHEETS[bossId], pose, frame, 64, 48)) {
-    return;
+/**
+ * Where each boss's face and body sit on its 64x48 sprite, so the acting overlays (laughing eyes, open
+ * mouth, glowing eyes when it powers up, X eyes when knocked out) and the cracks land on the right pixels.
+ */
+interface BossActing {
+  head: Box;
+  eyes: readonly Eye[];
+  eye: string;
+  mouth: readonly [number, number, number];
+  mouthInner: string;
+  teeth: string;
+  body: Box;
+  /** Power-up aura: outer flame, inner flame, white-hot core. */
+  aura: readonly [string, string, string];
+  debris: readonly string[];
+}
+
+const ACTING: Record<BossArchetypeId, BossActing> = {
+  spectral_lich: {
+    head: [31, 1, 17, 23], eyes: [[35, 15, 2], [40, 15, 2]], eye: '#a5f3fc',
+    mouth: [35, 20, 7], mouthInner: '#020617', teeth: '#e2e8f0',
+    body: [25, 9, 28, 33], aura: ['#0284c7', '#22d3ee', '#e0f2fe'], debris: ['#cbd5e1', '#475569', '#38bdf8'],
+  },
+  magma_demon: {
+    head: [28, 2, 19, 20], eyes: [[33, 16, 3], [40, 16, 3]], eye: '#fef08a',
+    mouth: [33, 19, 9], mouthInner: '#7c2d12', teeth: '#fde047',
+    body: [18, 8, 42, 36], aura: ['#b91c1c', '#f97316', '#fef08a'], debris: ['#110b0e', '#ea580c', '#facc15'],
+  },
+  crimson_juggernaut: {
+    head: [29, 2, 20, 16], eyes: [[36, 12, 2], [40, 12, 2]], eye: '#fca5a5',
+    mouth: [35, 14, 8], mouthInner: '#450a0a', teeth: '#ef4444',
+    body: [14, 6, 44, 38], aura: ['#7f1d1d', '#ef4444', '#fecaca'], debris: ['#181822', '#64748b', '#dc2626'],
+  },
+  shadow_monarch: {
+    head: [31, 5, 15, 15], eyes: [[35, 15, 2], [40, 15, 2]], eye: '#e9d5ff',
+    mouth: [36, 18, 5], mouthInner: '#1e1033', teeth: '#f5f3ff',
+    body: [21, 5, 33, 37], aura: ['#3b0764', '#a855f7', '#f5f3ff'], debris: ['#2e1065', '#6d28d9', '#c4b5fd'],
+  },
+  curse_king: {
+    head: [28, 4, 20, 18], eyes: [[33, 13, 4], [40, 13, 4], [33, 17, 3], [41, 17, 3]], eye: '#ffffff',
+    mouth: [34, 20, 8], mouthInner: '#1b0e17', teeth: '#ffffff',
+    body: [19, 5, 39, 37], aura: ['#881337', '#f43f5e', '#ffe4e6'], debris: ['#4c1729', '#fda4af', '#f43f5e'],
+  },
+  six_eyed_swordsman: {
+    head: [29, 4, 21, 20], eyes: [[34, 14, 2], [38, 14, 2], [42, 14, 2], [34, 18, 2], [38, 18, 2], [42, 18, 2]], eye: '#f0abfc',
+    mouth: [36, 21, 6], mouthInner: '#1e1230', teeth: '#f5f3ff',
+    body: [22, 5, 35, 36], aura: ['#581c87', '#c084fc', '#fdf4ff'], debris: ['#4c1d95', '#a78bfa', '#e5e7eb'],
+  },
+  ant_emperor: {
+    head: [25, 2, 26, 22], eyes: [[33, 15, 4], [41, 15, 4]], eye: '#a3e635',
+    mouth: [35, 21, 7], mouthInner: '#052e16', teeth: '#ecfccb',
+    body: [14, 3, 48, 38], aura: ['#365314', '#84cc16', '#ecfccb'], debris: ['#111827', '#365314', '#a3e635'],
+  },
+  storm_dragon: {
+    head: [29, 2, 28, 30], eyes: [[34, 19, 3], [42, 19, 3]], eye: '#e0f2fe',
+    mouth: [33, 24, 11], mouthInner: '#0f172a', teeth: '#e0f2fe',
+    body: [12, 2, 46, 40], aura: ['#0369a1', '#38bdf8', '#fef08a'], debris: ['#0c4a6e', '#7dd3fc', '#fde047'],
+  },
+};
+
+const buffers: HTMLCanvasElement[] = [];
+function scratch(index: number): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (!buffers[index]) {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    buffers[index] = c;
   }
+  return buffers[index];
+}
 
-  const f = Number.isFinite(frame) ? Math.abs(Math.trunc(frame)) : 0;
-  const pulse = f % 2;
+function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
-  let dx = 0;
-  let dy = 0;
-  if (pose === 'idle') dy = pulse === 1 ? -1 : 0;
-  else if (pose === 'dash') { dx = -3; dy = -1; }
-  else if (pose === 'windup') { dx = 2; dy = -1; }
-  else if (pose === 'attack') { dx = -4; }
-  else if (pose === 'hit') { dx = 3; dy = -1; }
-  else if (pose === 'stunned') { dy = 1; }
+function hashId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
 
+/** Visits every pixel of a straight pixel line (Bresenham), so cracks stay crisp pixel art. */
+function plotLine(x0: number, y0: number, x1: number, y1: number, plot: (x: number, y: number) => void) {
+  let x = Math.round(x0);
+  let y = Math.round(y0);
+  const tx = Math.round(x1);
+  const ty = Math.round(y1);
+  const dx = Math.abs(tx - x);
+  const dy = -Math.abs(ty - y);
+  const sx = x < tx ? 1 : -1;
+  const sy = y < ty ? 1 : -1;
+  let err = dx + dy;
+  for (let guard = 0; guard < 200; guard++) {
+    plot(x, y);
+    if (x === tx && y === ty) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x += sx; }
+    if (e2 <= dx) { err += dx; y += sy; }
+  }
+}
+
+interface Crack { pts: readonly (readonly [number, number])[]; level: 1 | 2; branch: boolean }
+
+const crackCache = new Map<BossArchetypeId, Crack[]>();
+
+/**
+ * Fracture lines for one boss, fixed per boss so they never jump between frames: two jagged cracks with a
+ * fork each at half HP, then three longer ones that split across the whole body on the last plate.
+ */
+function cracksFor(bossId: BossArchetypeId): Crack[] {
+  const cached = crackCache.get(bossId);
+  if (cached) return cached;
+  const rng = mulberry(hashId(bossId));
+  const [bx, by, bw, bh] = ACTING[bossId].body;
+  const cracks: Crack[] = [];
+  const walk = (level: 1 | 2, x: number, y: number, angle: number, segs: number, len: number, branch: boolean) => {
+    const pts: [number, number][] = [[Math.round(x), Math.round(y)]];
+    let a = angle;
+    for (let i = 0; i < segs; i++) {
+      // Zig-zag: alternate the bend so the line splinters instead of curving smoothly.
+      a += (i % 2 === 0 ? 1 : -1) * (0.35 + rng() * 0.55) + (rng() - 0.5) * 0.3;
+      const l = len * (0.65 + rng() * 0.7);
+      x = Math.min(bx + bw - 1, Math.max(bx, x + Math.cos(a) * l));
+      y = Math.min(by + bh - 1, Math.max(by, y + Math.sin(a) * l));
+      pts.push([Math.round(x), Math.round(y)]);
+    }
+    cracks.push({ pts, level, branch });
+    return pts;
+  };
+  for (let i = 0; i < 2; i++) {
+    const sx = bx + bw * (i === 0 ? 0.3 + rng() * 0.15 : 0.55 + rng() * 0.15);
+    const sy = by + bh * (0.22 + rng() * 0.18);
+    const main = walk(1, sx, sy, Math.PI / 2 + (i === 0 ? 0.5 : -0.5) + (rng() - 0.5) * 0.5, 5, 3.2, false);
+    const fork = main[2];
+    walk(1, fork[0], fork[1], Math.PI / 2 + (i === 0 ? -0.9 : 0.9), 2, 2.8, true);
+  }
+  for (let i = 0; i < 3; i++) {
+    const sx = bx + bw * (0.2 + i * 0.28 + rng() * 0.1);
+    const sy = by + bh * (0.12 + rng() * 0.5);
+    const main = walk(2, sx, sy, (i === 1 ? 0 : Math.PI) + (rng() - 0.5) * 1.2 + (i === 2 ? -0.6 : 0.6), 6, 3.6, false);
+    for (const k of [2, 4]) {
+      const p = main[Math.min(main.length - 1, k)];
+      walk(2, p[0], p[1], rng() * Math.PI * 2, 2, 2.6, true);
+    }
+  }
+  crackCache.set(bossId, cracks);
+  return cracks;
+}
+
+/**
+ * Paints the fractures onto the sprite buffer. `source-atop` keeps every crack pixel on the boss's own body,
+ * so the cracks follow its silhouette instead of floating over it like a sticker. On the last plate the
+ * cracks widen, glow from inside with the boss's own energy, and chunks of the body break off.
+ */
+function drawCracks(b: CanvasRenderingContext2D, bossId: BossArchetypeId, damage: BossDamage, clock: number, dx: number, dy: number) {
+  if (damage === 0) return;
+  const pal = BACKDROP_PALETTES[bossId];
+  const glow = pal[5];
+  const hot = pal[4];
+  const pulse = 0.55 + 0.45 * Math.sin(clock / 170);
+  b.save();
+  b.globalCompositeOperation = 'source-atop';
+  for (const crack of cracksFor(bossId)) {
+    if (crack.level > damage) continue;
+    const wide = damage === 2 && !crack.branch;
+    const pixels: [number, number][] = [];
+    for (let i = 1; i < crack.pts.length; i++) {
+      const [x0, y0] = crack.pts[i - 1];
+      const [x1, y1] = crack.pts[i];
+      plotLine(x0 + dx, y0 + dy, x1 + dx, y1 + dy, (x, y) => pixels.push([x, y]));
+    }
+    // Lit upper edge: the broken surface catches the light.
+    b.globalAlpha = 0.35;
+    b.fillStyle = '#ffffff';
+    for (const [x, y] of pixels) b.fillRect(x - 1, y - 1, 1, 1);
+    // Deep fissure.
+    b.globalAlpha = 1;
+    b.fillStyle = '#030306';
+    for (const [x, y] of pixels) b.fillRect(x, y, wide ? 2 : 1, 1);
+    // Energy leaking out of the fissure.
+    if (damage === 2) {
+      b.globalAlpha = (crack.branch ? 0.55 : 0.95) * pulse;
+      b.fillStyle = crack.branch ? hot : glow;
+      for (const [x, y] of pixels) b.fillRect(x, y, 1, 1);
+    }
+  }
+  b.restore();
+  if (damage === 2) {
+    // Chunks knocked out of the body where the big cracks end.
+    b.save();
+    b.globalCompositeOperation = 'destination-out';
+    for (const crack of cracksFor(bossId)) {
+      if (crack.level !== 2 || crack.branch) continue;
+      const [ex, ey] = crack.pts[crack.pts.length - 1];
+      b.fillRect(ex + dx, ey + dy, 2, 2);
+      b.fillRect(ex + dx + 1, ey + dy - 1, 1, 1);
+      const [mx, my] = crack.pts[2];
+      b.fillRect(mx + dx + 1, my + dy, 1, 2);
+    }
+    b.restore();
+  }
+}
+
+/** Chips and dust trickling from the cracks (drawn in front, they fall to the floor). */
+function drawCrackDebris(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId, damage: BossDamage, clock: number, ox: number, oy: number) {
+  if (damage === 0) return;
+  const pal = BACKDROP_PALETTES[bossId];
+  const cracks = cracksFor(bossId).filter((c) => c.level <= damage && !c.branch);
+  const period = damage === 2 ? 820 : 1500;
+  cracks.forEach((crack, i) => {
+    const [ex, ey] = crack.pts[Math.min(crack.pts.length - 1, 2 + (i % 3))];
+    for (let j = 0; j < (damage === 2 ? 2 : 1); j++) {
+      const u = ((clock + i * 337 + j * period * 0.5) % period) / period;
+      const x = ex + ox + (i % 2 ? 1 : -1) * u * (2 + j);
+      const y = ey + oy + u * u * (FLOOR - ey);
+      if (y > FLOOR) continue;
+      ctx.globalAlpha = 1 - u * 0.7;
+      ctx.fillStyle = j === 0 ? pal[3] : '#0b0b10';
+      ctx.fillRect(Math.round(x), Math.round(y), j === 0 && damage === 2 ? 2 : 1, 1);
+    }
+    if (damage === 2 && Math.sin(clock / 90 + i * 2.1) > 0.92) {
+      // A spark of the boss's energy spits out of the fissure.
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = pal[5];
+      ctx.fillRect(ex + ox - 1, ey + oy - 2, 1, 1);
+      ctx.fillRect(ex + ox + 1, ey + oy - 3, 1, 1);
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const easeIn = (t: number) => t * t;
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+
+const FALL_ANGLE = 1.38; // ~79 degrees: flat on the back with the shoulders propped up
+const FALL_TOPPLE_MS = 260;
+const FALL_BOUNCE_MS = 360;
+const FALL_RISE_MS = 820;
+export const BOSS_FALL_MS = 1180;
+
+/** Knockdown arc: topple backwards, bounce on the floor, lie stunned, push back up. */
+function fallAngle(t: number, stayDown: boolean): { angle: number; bounce: number } {
+  if (t < FALL_TOPPLE_MS) return { angle: FALL_ANGLE * easeIn(t / FALL_TOPPLE_MS), bounce: 0 };
+  if (t < FALL_BOUNCE_MS) {
+    const k = (t - FALL_TOPPLE_MS) / (FALL_BOUNCE_MS - FALL_TOPPLE_MS);
+    return { angle: FALL_ANGLE - 0.12 * Math.sin(k * Math.PI), bounce: -3 * Math.sin(k * Math.PI) };
+  }
+  if (stayDown || t < FALL_RISE_MS) return { angle: FALL_ANGLE, bounce: 0 };
+  const k = clamp01((t - FALL_RISE_MS) / (BOSS_FALL_MS - FALL_RISE_MS));
+  return { angle: FALL_ANGLE * (1 - easeOut(k)), bounce: -2 * Math.sin(k * Math.PI) };
+}
+
+interface PoseXform { angle: number; tx: number; ty: number; sx: number; sy: number; px: number; py: number }
+
+/** Rotates `pt` around the pivot by the pose transform (to place stars over a fallen head, etc.). */
+function applyXform(x: number, y: number, m: PoseXform): [number, number] {
+  const lx = (x - m.px) * m.sx;
+  const ly = (y - m.py) * m.sy;
+  const c = Math.cos(m.angle);
+  const s = Math.sin(m.angle);
+  return [m.px + lx * c - ly * s + m.tx, m.py + lx * s + ly * c + m.ty];
+}
+
+/** Keeps a toppled body lying on the floor and inside the canvas. */
+function restOnFloor(m: PoseXform, body: Box): PoseXform {
+  const [bx, by, bw, bh] = body;
+  const corners = [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].map(([x, y]) => applyXform(x, y, { ...m, tx: 0, ty: 0 }));
+  const maxY = Math.max(...corners.map((c) => c[1]));
+  const maxX = Math.max(...corners.map((c) => c[0]));
+  const minX = Math.min(...corners.map((c) => c[0]));
+  let tx = m.tx;
+  if (maxX + tx > W - 2) tx = W - 2 - maxX;
+  if (minX + tx < 1) tx = 1 - minX;
+  return { ...m, tx, ty: m.ty + Math.min(0, FLOOR + 1 - maxY) };
+}
+
+/** The boss body art (unchanged pixel art), painted into the sprite buffer for the given limb pose. */
+function paintBody(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId, pose: CombatActorPose, pulse: number, dx: number, dy: number) {
   const paint = (color: string, blocks: number[][], ox = dx, oy = dy) => {
     ctx.fillStyle = color;
     for (const [x, y, w, h] of blocks) {
       ctx.fillRect(Math.round(x + ox), Math.round(y + oy), w, h);
     }
   };
-
-  // Ground shadow
-  paint('rgba(9, 11, 18, 0.65)', [[pose === 'defeated' ? 18 : 24, 44, pose === 'defeated' ? 30 : 28, 2]], 0, 0);
-
-  if (pose === 'dash') {
-    const streak = BACKDROP_PALETTES[bossId][4];
-    paint(streak, [[54, 16, 8, 1], [56, 24, 7, 1], [53, 32, 9, 1]], 0, 0);
-  }
-
-  if (pose === 'defeated') {
-    const ember = BACKDROP_PALETTES[bossId][4];
-    paint(OUTLINE, [[20, 34, 28, 10], [25, 31, 16, 5], [16, 38, 6, 6], [46, 37, 6, 7]], 0, 0);
-    paint('#1e1b29', [[21, 35, 26, 8], [26, 32, 14, 4]], 0, 0);
-    paint('#334155', [[22, 36, 18, 5], [27, 33, 9, 3]], 0, 0);
-    paint(ember, [[15, 42, 3, 2], [52, 41, 3, 2], [35, 39, 3, 1]], 0, 0);
-    return;
-  }
-
   if (bossId === 'spectral_lich') {
     // BOSS 1: Spectral Lich (Blue/Cyan Soul Flames, Dark Robes, Glowing Crescent Staff)
     // Flowing cyan soul-fire puddle at base
@@ -370,15 +627,589 @@ export function drawBattleBoss(
     paint('#fde047', [[16, 10 + pulse, 3, 9], [19, 15 + pulse, 5, 2], [55, 6 - pulse, 3, 8], [52, 11 - pulse, 6, 2]]);
     if (pose === 'attack') paint('#fef08a', [[4, 19, 17, 2], [7, 23, 14, 2], [5, 27, 17, 2]]);
   }
+}
 
-  // Hit & Stun overlays
-  if (pose === 'hit') {
-    paint('rgba(255, 255, 255, 0.5)', [[24, 13, 26, 24]]);
-    paint('#ffffff', [[22, 19, 8, 2], [25, 25, 10, 2], [23, 31, 7, 2]]);
+type FaceMood = 'laugh' | 'flex' | 'dazed' | 'hurt' | null;
+
+/** Hand-made expressions on each boss's own face (the sprite has no separate head layer). */
+function paintFace(b: CanvasRenderingContext2D, bossId: BossArchetypeId, mood: FaceMood, t: number, dx: number, dy: number) {
+  if (!mood) return;
+  const act = ACTING[bossId];
+  const px = (c: string, x: number, y: number, w = 1, h = 1) => {
+    b.fillStyle = c;
+    b.fillRect(x + dx, y + dy, w, h);
+  };
+  const [mx, my, mw] = act.mouth;
+  const beat = Math.floor(t / 115) % 2 === 0;
+
+  if (mood === 'laugh') {
+    // Eyes squeezed into happy arcs, mouth flapping open and shut: HA, HA, HA.
+    for (const [x, y, w] of act.eyes) {
+      px(OUTLINE, x - 1, y - 1, w + 2, 3);
+      px(act.eye, x, y - 1, w, 1);
+      px(act.eye, x - 1, y, 1, 1);
+      px(act.eye, x + w, y, 1, 1);
+    }
+    if (beat) {
+      px(OUTLINE, mx - 1, my - 1, mw + 2, 5);
+      px(act.mouthInner, mx, my, mw, 3);
+      for (let i = 0; i < mw; i += 2) px(act.teeth, mx + i, my, 1, 1);
+      for (let i = 1; i < mw; i += 2) px(act.teeth, mx + i, my + 2, 1, 1);
+      if (bossId === 'magma_demon') px('#fde047', mx + 2, my + 1, mw - 4, 1);
+      if (bossId === 'storm_dragon') px('#fef08a', mx + 3, my + 1, mw - 6, 1);
+    } else {
+      px(OUTLINE, mx - 1, my - 1, mw + 2, 3);
+      px(act.teeth, mx, my, mw, 1);
+      px(act.teeth, mx - 1, my - 1, 1, 1);
+      px(act.teeth, mx + mw, my - 1, 1, 1);
+    }
+    switch (bossId) {
+      case 'spectral_lich':
+        // The jaw drops and clacks, the skull fire flares.
+        if (beat) px('#cbd5e1', mx, my + 3, mw, 1);
+        break;
+      case 'crimson_juggernaut':
+        // Visor slit flashes white on each laugh.
+        px(beat ? '#ffffff' : '#fca5a5', 34, 9, 10, 2);
+        break;
+      case 'shadow_monarch':
+        // Manhwa villain laugh: armored hand pressed over half the face, one eye glaring between the fingers.
+        px(OUTLINE, 32, 10, 7, 10);
+        px('#2e1065', 33, 11, 5, 8);
+        px('#6d28d9', 33, 11, 1, 7);
+        px('#6d28d9', 35, 11, 1, 7);
+        px('#6d28d9', 37, 11, 1, 7);
+        px('#f5f3ff', 40, 15, 2, 1);
+        break;
+      case 'curse_king': {
+        // The second mouth on the belly laughs too, and the curse markings burn.
+        px(OUTLINE, 32, 28, 11, 6);
+        px('#7f1d1d', 33, 29, 9, beat ? 4 : 1);
+        for (let i = 0; i < 9; i += 2) px('#ffffff', 33 + i, 29, 1, 1);
+        if (beat) for (let i = 1; i < 9; i += 2) px('#ffffff', 33 + i, 32, 1, 1);
+        px('#fecdd3', 29, 25, 2, 12);
+        px('#fecdd3', 44, 25, 2, 12);
+        break;
+      }
+      case 'six_eyed_swordsman': {
+        // Sword lifted onto the shoulder, tapping in time with the laugh.
+        const lift = beat ? 0 : 1;
+        for (let i = 0; i < 18; i++) px(i < 3 ? '#a78bfa' : '#e5e7eb', 20 + i, 31 - Math.round(i * 0.9) + lift, 1, 1);
+        px('#c084fc', 34, 18 + lift - 5, 1, 1);
+        break;
+      }
+      case 'ant_emperor':
+        // Mandibles clack open and shut.
+        px(OUTLINE, 31, 21, 16, 8);
+        px('#ecfccb', beat ? 30 : 33, 22, 2, 6);
+        px('#ecfccb', beat ? 46 : 43, 22, 2, 6);
+        px('#a3e635', beat ? 30 : 33, 27, 2, 1);
+        px('#a3e635', beat ? 46 : 43, 27, 2, 1);
+        break;
+      default:
+        break;
+    }
+    return;
+  }
+
+  if (mood === 'flex') {
+    // Powering up: eyes blaze white, teeth gritted, veins bulging.
+    for (const [x, y, w] of act.eyes) {
+      px(act.aura[1], x - 1, y, w + 2, 1);
+      px('#ffffff', x, y, w, 1);
+    }
+    px(OUTLINE, mx - 1, my - 1, mw + 2, 3);
+    px(act.teeth, mx, my, mw, 1);
+    for (let i = 1; i < mw; i += 2) px(OUTLINE, mx + i, my, 1, 1);
+    switch (bossId) {
+      case 'magma_demon':
+        px('#fef9c3', 32, 24, 4, 4);
+        px('#fef9c3', 39, 29, 5, 5);
+        px('#fef9c3', 31, 35, 13, 3);
+        break;
+      case 'crimson_juggernaut':
+        px('#fde047', 28, 20, 6, 2);
+        px('#fde047', 42, 20, 6, 2);
+        px('#ffffff', 35, 22, 6, 6);
+        break;
+      case 'curse_king':
+        px('#ffe4e6', 29, 25, 4, 12);
+        px('#ffe4e6', 43, 25, 3, 12);
+        break;
+      case 'shadow_monarch':
+        px('#c4b5fd', 29, 21, 3, 17);
+        px('#c4b5fd', 43, 23, 2, 16);
+        break;
+      default:
+        break;
+    }
+    return;
+  }
+
+  if (mood === 'dazed') {
+    // Knocked out: X eyes and a slack open mouth.
+    for (const [x, y, w] of act.eyes) {
+      const cx = x + Math.floor(w / 2);
+      px(OUTLINE, cx - 2, y - 2, 5, 5);
+      px('#f8fafc', cx - 1, y - 1, 1, 1);
+      px('#f8fafc', cx + 1, y - 1, 1, 1);
+      px('#f8fafc', cx, y, 1, 1);
+      px('#f8fafc', cx - 1, y + 1, 1, 1);
+      px('#f8fafc', cx + 1, y + 1, 1, 1);
+    }
+    px(OUTLINE, mx + Math.floor(mw / 2) - 2, my - 1, 4, 4);
+    px(act.mouthInner, mx + Math.floor(mw / 2) - 1, my, 2, 2);
+    return;
+  }
+
+  // Hurt: eyes squeezed shut in pain (> <).
+  for (const [x, y, w] of act.eyes) {
+    px(OUTLINE, x - 1, y - 1, w + 2, 3);
+    px(act.eye, x - 1, y, w + 2, 1);
+  }
+}
+
+/** Power-up aura licking up behind the body, flickering with the clock. */
+function drawFlexAura(ctx: CanvasRenderingContext2D, act: BossActing, k: number, clock: number) {
+  const [bx, by, bw] = act.body;
+  const cols = Math.round(bw / 2);
+  for (let i = 0; i < cols; i++) {
+    const x = bx + i * 2;
+    const edge = Math.sin((i / (cols - 1)) * Math.PI);
+    const flick = 0.6 + 0.4 * Math.sin(clock / 55 + i * 1.7);
+    const h = Math.round((8 + 26 * edge * flick) * k);
+    const top = Math.max(0, by + 18 - h);
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = act.aura[0];
+    ctx.fillRect(x - 1, top, 3, FLOOR - top);
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = act.aura[1];
+    ctx.fillRect(x, top + 4, 1, Math.max(0, FLOOR - top - 4));
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Translucent insect wings fanning out behind the ant king's shoulders (veined, tapered). */
+function drawAntWings(ctx: CanvasRenderingContext2D, spread: number) {
+  for (const [rootX, dir] of [[50, 1], [24, -1]] as const) {
+    ctx.fillStyle = '#d9f99d';
+    ctx.beginPath();
+    ctx.moveTo(rootX, 16);
+    ctx.lineTo(rootX + dir * 13 * spread, 2);
+    ctx.lineTo(rootX + dir * 15 * spread, 8);
+    ctx.lineTo(rootX + dir * 4, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#4d7c0f';
+    plotLine(rootX, 16, rootX + dir * 13 * spread, 3, (x, y) => ctx.fillRect(x, y, 1, 1));
+  }
+}
+
+/** Effects in front of the boss while it powers up: rising sparks, cracking floor, anger vein, signature extras. */
+function drawFlexFx(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId, act: BossActing, k: number, clock: number, m: PoseXform) {
+  const [bx, by, bw] = act.body;
+  const cx = bx + bw / 2;
+  // Energy sparks rising from the floor.
+  for (let i = 0; i < 10; i++) {
+    const u = ((clock / 520 + i * 0.137) % 1);
+    const x = bx + ((i * 37) % bw);
+    const y = FLOOR - u * 40;
+    ctx.globalAlpha = (1 - u) * k;
+    ctx.fillStyle = i % 3 === 0 ? act.aura[2] : act.aura[1];
+    ctx.fillRect(x, Math.round(y), 1, i % 2 ? 2 : 1);
+  }
+  // The floor gives way under the boss's weight.
+  ctx.globalAlpha = k;
+  ctx.fillStyle = '#030306';
+  for (const [a, len] of [[-1, 9], [1, 11], [-0.4, 6], [0.5, 7]] as const) {
+    plotLine(cx, FLOOR + 1, cx + a * len * k, FLOOR + 2 + (len > 8 ? 1 : 0), (x, y) => ctx.fillRect(x, y, 1, 1));
+  }
+  ctx.fillStyle = act.aura[1];
+  ctx.fillRect(Math.round(cx) - 1, FLOOR + 1, 2, 1);
+  // Manga anger vein over the head.
+  const [hx, hy, hw] = act.head;
+  const [vx, vy] = applyXform(hx + hw - 3, hy + 2, m);
+  if (Math.floor(clock / 160) % 2 === 0) {
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ef4444';
+    const x = Math.round(vx);
+    const y = Math.round(vy);
+    ctx.fillRect(x - 2, y, 2, 1);
+    ctx.fillRect(x + 1, y, 2, 1);
+    ctx.fillRect(x, y - 2, 1, 2);
+    ctx.fillRect(x, y + 1, 1, 2);
+  }
+  ctx.globalAlpha = k;
+  switch (bossId) {
+    case 'spectral_lich':
+      // Soul orbs orbit the raised staff.
+      for (let i = 0; i < 3; i++) {
+        const a = clock / 160 + (i * Math.PI * 2) / 3;
+        ctx.fillStyle = i === 0 ? '#ffffff' : '#22d3ee';
+        ctx.fillRect(Math.round(21 + Math.cos(a) * 9), Math.round(10 + Math.sin(a) * 5), 2, 2);
+      }
+      break;
+    case 'magma_demon':
+      // The flame mane roars twice as tall.
+      for (let i = 0; i < 6; i++) {
+        const h = 4 + Math.round(5 * (0.5 + 0.5 * Math.sin(clock / 60 + i)));
+        ctx.fillStyle = i % 2 ? '#f97316' : '#fde047';
+        ctx.fillRect(31 + i * 2, Math.max(0, 3 - h), 2, h);
+      }
+      break;
+    case 'crimson_juggernaut':
+      // Steam blasts out of the armor joints.
+      for (let i = 0; i < 4; i++) {
+        const u = ((clock / 380 + i * 0.25) % 1);
+        ctx.globalAlpha = (1 - u) * 0.7 * k;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(Math.round((i % 2 ? 52 : 22) + (i % 2 ? 1 : -1) * u * 6), Math.round(16 - u * 10), 2 + Math.round(u * 2), 2);
+      }
+      break;
+    case 'shadow_monarch':
+      // Shadow tendrils crawl up from the floor.
+      for (let i = 0; i < 5; i++) {
+        const h = Math.round((6 + 8 * Math.abs(Math.sin(clock / 140 + i))) * k);
+        ctx.fillStyle = i % 2 ? '#3b0764' : '#6d28d9';
+        ctx.fillRect(16 + i * 9, FLOOR - h, 1, h);
+        ctx.fillStyle = '#e9d5ff';
+        ctx.fillRect(16 + i * 9, FLOOR - h, 1, 1);
+      }
+      break;
+    case 'curse_king':
+      // A second pair of arms unfolds from the shoulders.
+      ctx.fillStyle = OUTLINE;
+      ctx.fillRect(14, 12, 9, 4);
+      ctx.fillRect(52, 11, 9, 4);
+      ctx.fillStyle = '#fda4af';
+      ctx.fillRect(15, 13, 7, 2);
+      ctx.fillRect(53, 12, 7, 2);
+      break;
+    case 'six_eyed_swordsman':
+      // Little crescent moons spin around the swordsman.
+      for (let i = 0; i < 3; i++) {
+        const a = clock / 200 + (i * Math.PI * 2) / 3;
+        const x = Math.round(cx + Math.cos(a) * 20);
+        const y = Math.round(24 + Math.sin(a) * 12);
+        ctx.fillStyle = '#f0abfc';
+        ctx.fillRect(x, y, 1, 3);
+        ctx.fillRect(x + 1, y - 1, 1, 1);
+        ctx.fillRect(x + 1, y + 3, 1, 1);
+      }
+      break;
+    case 'ant_emperor':
+      // Wings spread and buzz.
+      ctx.globalAlpha = 0.45 * k * (Math.floor(clock / 40) % 2 ? 1 : 0.6);
+      drawAntWings(ctx, 1);
+      break;
+    case 'storm_dragon':
+      // Lightning arcs between the horns.
+      if (Math.floor(clock / 70) % 3 !== 0) {
+        ctx.fillStyle = '#fef08a';
+        plotLine(32, 4, 42, 8 + (Math.floor(clock / 70) % 3), (x, y) => ctx.fillRect(x, y, 1, 1));
+        plotLine(42, 8, 52, 3, (x, y) => ctx.fillRect(x, y, 1, 1));
+      }
+      break;
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Laughing: manga emanata strokes by the head plus each boss's own flourish. */
+function drawLaughFx(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId, act: BossActing, t: number, clock: number, m: PoseXform) {
+  const [hx, hy] = act.head;
+  const [ax, ay] = applyXform(hx, hy + 4, m);
+  if (Math.floor(t / 115) % 2 === 0) {
+    ctx.fillStyle = '#ffffff';
+    for (const [ddx, ddy, len] of [[-4, -1, 3], [-5, 3, 3], [-3, -5, 2]] as const) {
+      const x = Math.round(ax + ddx);
+      const y = Math.round(ay + ddy);
+      plotLine(x, y, x - len, y - Math.sign(ddy || 1) * 1, (px, py) => ctx.fillRect(px, py, 1, 1));
+    }
+  }
+  switch (bossId) {
+    case 'spectral_lich':
+      for (let i = 0; i < 5; i++) {
+        const u = (clock / 400 + i * 0.2) % 1;
+        ctx.globalAlpha = 1 - u;
+        ctx.fillStyle = i % 2 ? '#22d3ee' : '#a5f3fc';
+        ctx.fillRect(34 + i * 2, Math.round(4 - u * 6), 1, 2);
+      }
+      break;
+    case 'magma_demon':
+      // Lava spit flying from the laughing mouth.
+      for (let i = 0; i < 3; i++) {
+        const u = ((t / 420 + i * 0.33) % 1);
+        ctx.globalAlpha = 1 - u * 0.5;
+        ctx.fillStyle = i === 0 ? '#fde047' : '#f97316';
+        ctx.fillRect(Math.round(32 - u * 10 - i * 2), Math.round(20 - Math.sin(u * Math.PI) * 6 + u * 10), 1, 1);
+      }
+      break;
+    case 'crimson_juggernaut':
+      for (let i = 0; i < 2; i++) {
+        const u = ((t / 300 + i * 0.5) % 1);
+        ctx.globalAlpha = (1 - u) * 0.6;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(Math.round(24 - u * 4 + i * 28), Math.round(15 - u * 8), 2, 2);
+      }
+      break;
+    case 'shadow_monarch':
+      for (let i = 0; i < 4; i++) {
+        const u = ((clock / 600 + i * 0.25) % 1);
+        ctx.globalAlpha = (1 - u) * 0.7;
+        ctx.fillStyle = '#7c3aed';
+        ctx.fillRect(Math.round(24 + i * 8 + Math.sin(u * 6 + i) * 2), Math.round(40 - u * 30), 2, 1);
+      }
+      break;
+    case 'ant_emperor':
+      ctx.globalAlpha = Math.floor(clock / 35) % 2 ? 0.4 : 0.15;
+      drawAntWings(ctx, 0.6);
+      break;
+    case 'storm_dragon':
+      if (Math.floor(clock / 60) % 2) {
+        ctx.fillStyle = '#fef08a';
+        plotLine(33, 3, 29, -1, (x, y) => ctx.fillRect(x, y, 1, 1));
+        plotLine(52, 2, 57, -1, (x, y) => ctx.fillRect(x, y, 1, 1));
+      }
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(Math.round(47 + ((t / 30) % 6)), 21 - Math.round((t / 60) % 4), 2, 1);
+      break;
+    default:
+      break;
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Knockdown extras: dust at the impact, debris, stars circling the dazed head. */
+function drawFallFx(ctx: CanvasRenderingContext2D, act: BossActing, t: number, clock: number, m: PoseXform, stayDown: boolean) {
+  const [bx, , bw] = act.body;
+  if (t >= FALL_TOPPLE_MS - 40 && t < FALL_TOPPLE_MS + 420) {
+    const u = (t - FALL_TOPPLE_MS + 40) / 460;
+    ctx.globalAlpha = (1 - u) * 0.8;
+    ctx.fillStyle = '#cbd5e1';
+    for (let i = 0; i < 6; i++) {
+      const dir = i % 2 ? 1 : -1;
+      const x = bx + bw / 2 + dir * (4 + u * (10 + i * 3));
+      ctx.fillRect(Math.round(x), Math.round(FLOOR - 1 - u * (2 + (i % 3))), 2 + Math.round(u * 2), 2);
+    }
+    // Debris thrown up by the impact.
+    for (let i = 0; i < 5; i++) {
+      const dir = i % 2 ? 1 : -1;
+      const x = bx + bw * 0.6 + dir * u * (6 + i * 4);
+      const y = FLOOR - 2 - Math.sin(u * Math.PI) * (8 + i * 2);
+      ctx.globalAlpha = 1 - u * 0.6;
+      ctx.fillStyle = act.debris[i % act.debris.length];
+      ctx.fillRect(Math.round(x), Math.round(y), 1 + (i % 2), 1);
+    }
+  }
+  const down = t >= FALL_TOPPLE_MS && (stayDown || t < FALL_RISE_MS + 80);
+  if (down) {
+    const [hx, hy, hw, hh] = act.head;
+    const [sx, sy] = applyXform(hx + hw / 2, hy + hh / 2, m);
+    for (let i = 0; i < 3; i++) {
+      const a = clock / 150 + (i * Math.PI * 2) / 3;
+      const x = Math.round(sx + Math.cos(a) * 7);
+      const y = Math.round(sy - 6 + Math.sin(a) * 2.5);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = i === 1 ? '#ffffff' : '#fde047';
+      ctx.fillRect(x, y - 1, 1, 3);
+      ctx.fillRect(x - 1, y, 3, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Final blow: the boss crashes down, then bursts into pixels that blow away, leaving rubble and embers. */
+function drawDefeatRubble(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId, alpha: number, clock: number) {
+  if (alpha <= 0) return;
+  const ember = BACKDROP_PALETTES[bossId][4];
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = OUTLINE;
+  for (const [x, y, w, h] of [[20, 34, 28, 10], [25, 31, 16, 5], [16, 38, 6, 6], [46, 37, 6, 7]]) ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#1e1b29';
+  ctx.fillRect(21, 35, 26, 8);
+  ctx.fillRect(26, 32, 14, 4);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(22, 36, 18, 5);
+  ctx.fillRect(27, 33, 9, 3);
+  for (let i = 0; i < 4; i++) {
+    const u = ((clock / 900 + i * 0.27) % 1);
+    ctx.globalAlpha = alpha * (1 - u);
+    ctx.fillStyle = ember;
+    ctx.fillRect(18 + i * 9, Math.round(38 - u * 16), 1, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+const SHATTER_AT = 760;
+const SHATTER_MS = 520;
+
+export function drawBattleBoss(
+  canvas: HTMLCanvasElement | null,
+  boss: number | BossArchetypeId,
+  pose: BossCombatPose = 'idle',
+  frame = 0,
+  opts: BossDrawOptions = {}
+) {
+  const ctx = canvas?.getContext('2d');
+  if (!canvas || !ctx) return;
+  if (canvas.width !== W) canvas.width = W;
+  if (canvas.height !== H) canvas.height = H;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, W, H);
+
+  const bossId = resolveBossId(boss);
+  const spritePose: CombatActorPose = pose === 'flex' ? 'windup' : pose === 'laugh' ? 'idle' : pose === 'fall' ? 'hit' : pose;
+  if (drawSpriteSheetFrame(ctx, BOSS_SPRITE_SHEETS[bossId], spritePose, frame, W, H)) {
+    return;
+  }
+
+  const f = Number.isFinite(frame) ? Math.abs(Math.trunc(frame)) : 0;
+  const t = Math.max(0, Number.isFinite(opts.poseMs) ? opts.poseMs as number : f * 90);
+  const clock = Number.isFinite(opts.clockMs) ? opts.clockMs as number : t;
+  const damage: BossDamage = opts.damage ?? 0;
+  const act = ACTING[bossId];
+  const [bx, by, bw, bh] = act.body;
+  const pulse = pose === 'idle' || pose === 'laugh' ? Math.floor(clock / 450) % 2 : f % 2;
+
+  // Limb offsets (as before), plus the acting moves.
+  let dx = 0;
+  let dy = 0;
+  if (pose === 'idle') dy = pulse === 1 ? -1 : 0;
+  else if (pose === 'dash') { dx = -3; dy = -1; }
+  else if (pose === 'windup') { dx = 2; dy = -1; }
+  else if (pose === 'attack') { dx = -4; }
+  else if (pose === 'hit') { dx = 3; dy = -1; }
+  else if (pose === 'stunned') { dy = 1; }
+  else if (pose === 'flex') { dy = 1; }
+  else if (pose === 'laugh') { dy = Math.floor(t / 115) % 2 === 0 ? -1 : 0; }
+
+  const stayDown = pose === 'defeated';
+  const falling = pose === 'fall' || pose === 'defeated';
+  const flexK = pose === 'flex' ? easeOut(clamp01(t / 200)) : 0;
+
+  // Pose transform applied to the whole sprite (pivot at the feet).
+  let xf: PoseXform = { angle: 0, tx: 0, ty: 0, sx: 1, sy: 1, px: bx + bw / 2, py: FLOOR };
+  if (falling) {
+    const { angle, bounce } = fallAngle(t, stayDown);
+    xf = restOnFloor({ ...xf, angle, px: bx + bw * 0.7, ty: bounce }, act.body);
+  } else if (pose === 'flex') {
+    xf.sx = 1 + 0.07 * flexK;
+    xf.sy = 1 - 0.05 * flexK;
+    xf.tx = (Math.floor(clock / 38) % 2 ? 1 : -1) * flexK;
+  } else if (pose === 'laugh') {
+    // Throws its head back and rocks with laughter.
+    xf.angle = 0.06 + 0.05 * Math.sin(t / 75);
+  } else if (pose === 'hit') {
+    xf.angle = 0.1 * Math.max(0.3, 1 - t / 260);
+    xf.tx = Math.floor(t / 45) % 2 ? 1 : 0;
   } else if (pose === 'stunned') {
+    xf.angle = 0.05 * Math.sin(clock / 180);
+  } else if (pose === 'attack') {
+    xf.angle = -0.08;
+  } else if (pose === 'windup') {
+    xf.angle = 0.06;
+  } else if (pose === 'dash') {
+    xf.angle = -0.12;
+  }
+
+  // Ground shadow (stretches when the boss lies on the floor).
+  const lying = falling ? clamp01(xf.angle / FALL_ANGLE) : 0;
+  ctx.fillStyle = 'rgba(9, 11, 18, 0.65)';
+  const shadowW = Math.round(28 + 14 * lying + 4 * flexK);
+  ctx.fillRect(Math.round(bx + bw / 2 - shadowW / 2 + xf.tx * 0.5), 44, shadowW, 2);
+
+  if (pose === 'dash') {
+    const streak = BACKDROP_PALETTES[bossId][4];
+    ctx.fillStyle = streak;
+    ctx.fillRect(54, 16, 8, 1);
+    ctx.fillRect(56, 24, 7, 1);
+    ctx.fillRect(53, 32, 9, 1);
+  }
+
+  if (flexK > 0) drawFlexAura(ctx, act, flexK, clock);
+
+  const shatter = pose === 'defeated' ? clamp01((t - SHATTER_AT) / SHATTER_MS) : 0;
+  if (shatter >= 1) {
+    drawDefeatRubble(ctx, bossId, 1, clock);
+    return;
+  }
+
+  // Paint the body, face and cracks into the sprite buffer.
+  const buf = scratch(0);
+  const b = buf?.getContext('2d');
+  if (!buf || !b) return;
+  b.setTransform(1, 0, 0, 1, 0, 0);
+  b.globalAlpha = 1;
+  b.globalCompositeOperation = 'source-over';
+  b.imageSmoothingEnabled = false;
+  b.clearRect(0, 0, W, H);
+  paintBody(b, bossId, spritePose, pulse, dx, dy);
+  const mood: FaceMood = pose === 'laugh' ? 'laugh'
+    : pose === 'flex' ? 'flex'
+      : falling && t >= FALL_TOPPLE_MS * 0.5 ? 'dazed'
+        : pose === 'hit' || falling ? 'hurt'
+          : null;
+  paintFace(b, bossId, mood, t, dx, dy);
+  drawCracks(b, bossId, damage, clock, dx, dy);
+  if (pose === 'hit' && Math.floor(t / 60) % 2 === 0) {
+    // White hit flash on the silhouette itself.
+    b.globalCompositeOperation = 'source-atop';
+    b.globalAlpha = 0.75;
+    b.fillStyle = '#ffffff';
+    b.fillRect(0, 0, W, H);
+    b.globalAlpha = 1;
+    b.globalCompositeOperation = 'source-over';
+  }
+
+  // Composite the buffer with the pose transform.
+  ctx.save();
+  ctx.translate(xf.px + xf.tx, xf.py + xf.ty);
+  ctx.rotate(xf.angle);
+  ctx.scale(xf.sx, xf.sy);
+  ctx.translate(-xf.px, -xf.py);
+  if (shatter > 0) {
+    // The body flashes and dissolves from the top down while its pixels blow away.
+    ctx.globalAlpha = 1 - shatter;
+  }
+  ctx.drawImage(buf, 0, 0);
+  ctx.restore();
+
+  if (shatter > 0) {
+    const pal = BACKDROP_PALETTES[bossId];
+    const rng = mulberry(hashId(bossId) ^ 0x9e3779b9);
+    for (let i = 0; i < 40; i++) {
+      const sx = bx + rng() * bw;
+      const sy = by + rng() * bh;
+      const [wx, wy] = applyXform(sx, sy, xf);
+      const vx = (rng() - 0.3) * 30;
+      const vy = -10 - rng() * 30;
+      const x = wx + vx * shatter;
+      const y = wy + vy * shatter + 18 * shatter * shatter;
+      ctx.globalAlpha = 1 - shatter;
+      ctx.fillStyle = i % 4 === 0 ? '#ffffff' : i % 2 ? pal[5] : pal[4];
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+    ctx.globalAlpha = 1;
+    drawDefeatRubble(ctx, bossId, shatter, clock);
+    return;
+  }
+
+  if (!falling) drawCrackDebris(ctx, bossId, damage, clock, dx + xf.tx, dy);
+  if (flexK > 0) drawFlexFx(ctx, bossId, act, flexK, clock, xf);
+  if (pose === 'laugh') drawLaughFx(ctx, bossId, act, t, clock, xf);
+  if (falling) drawFallFx(ctx, act, t, clock, xf, stayDown);
+
+  if (pose === 'stunned') {
     const orbitA = (f % 4) * 4;
     const orbitB = ((f + 2) % 4) * 4;
-    paint('#fde047', [[28 + orbitA, 3, 3, 2], [44 - orbitB, 5, 3, 2]]);
-    paint('#ffffff', [[29 + orbitA, 3, 1, 1], [45 - orbitB, 5, 1, 1]]);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(28 + orbitA, 3, 3, 2);
+    ctx.fillRect(44 - orbitB, 5, 3, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(29 + orbitA, 3, 1, 1);
+    ctx.fillRect(45 - orbitB, 5, 1, 1);
   }
 }

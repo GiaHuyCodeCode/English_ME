@@ -75,7 +75,7 @@ test('weak point is the longest word of each stage, trap words need two class er
 test('bonus multiplier picks the strongest bonus', () => {
   assert.equal(bonusMultiplier([]), 1);
   assert.equal(bonusMultiplier(['parry', 'weakPoint']), 3);
-  assert.equal(bonusMultiplier(['sharpEar']), 1.5);
+  assert.equal(bonusMultiplier(['trapBreak']), 1.5);
 });
 
 test('grade rewards accuracy and punishes knock-downs', () => {

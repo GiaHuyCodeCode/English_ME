@@ -19,6 +19,10 @@ import {
   buildHeroSkillSpec,
   selectBossSkill,
   isRangedBossSkill,
+  bossUltimateFor,
+  bossOfSkill,
+  BOSS_ULTIMATE_HITS,
+  BOSS_ULTIMATE_MS,
   computeCombatSnapshot,
   isBossClearedAtStep,
   createBattleClock,
@@ -177,15 +181,30 @@ test('selectBossSkill and isRangedBossSkill cover the 8 boss archetypes', () => 
     [0, 1, 2].map((i) => selectBossSkill('crimson_juggernaut', i)),
     ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive']
   );
-  assert.equal(selectBossSkill('shadow_monarch', 0), 'shadowLegion');
-  assert.equal(selectBossSkill('curse_king', 0), 'curseCleave');
-  assert.equal(selectBossSkill('six_eyed_swordsman', 0), 'moonCrescent');
-  assert.equal(selectBossSkill('ant_emperor', 0), 'antRush');
-  assert.equal(selectBossSkill('storm_dragon', 0), 'dragonThunder');
+  assert.deepEqual(
+    [0, 1, 2].map((i) => selectBossSkill('shadow_monarch', i)),
+    ['shadowLegion', 'shadowExchange', 'rulerAuthority']
+  );
+  assert.deepEqual(
+    [0, 1, 2].map((i) => selectBossSkill('curse_king', i)),
+    ['curseCleave', 'dismantleGrid', 'flameArrow']
+  );
+  assert.deepEqual(
+    [0, 1, 2].map((i) => selectBossSkill('six_eyed_swordsman', i)),
+    ['moonCrescent', 'moonDragonTail', 'crescentFlurry']
+  );
+  assert.deepEqual(
+    [0, 1, 2].map((i) => selectBossSkill('ant_emperor', i)),
+    ['antRush', 'clawFrenzy', 'royalRoar']
+  );
+  assert.deepEqual(
+    [0, 1, 2].map((i) => selectBossSkill('storm_dragon', i)),
+    ['dragonThunder', 'thunderBagua', 'dragonTwister']
+  );
 
   // Numeric fallback & bounds guard
   assert.equal(selectBossSkill(-1, -1), 'azurePhantomBolt');
-  assert.equal(selectBossSkill(99, 2), 'dragonThunder');
+  assert.equal(selectBossSkill(99, 2), 'dragonTwister');
 
   // Ranged skills
   assert.equal(isRangedBossSkill('azurePhantomBolt'), true);
@@ -286,6 +305,11 @@ test('computeCombatSnapshot: hero dashes into melee range, lands every hit, boss
     assert.ok(snap.hitPulse > 0);
     assert.equal(snap.bossPose, 'attack');
   }
+
+  // The boss tenses up (flex) before it moves, and heavy blows knock it off its feet.
+  assert.equal(computeCombatSnapshot({ progress: 0.05, attacker: 'boss', isStageClear: false }).bossPose, 'flex');
+  const knocked = computeCombatSnapshot({ progress: 0.97, attacker: 'hero', isStageClear: false, combo, knockdown: true });
+  assert.equal(knocked.bossPose, 'fall');
 
   const snapReduced = computeCombatSnapshot({ progress: 0.55, attacker: 'hero', isStageClear: false, reducedMotion: true });
   assert.equal(snapReduced.shakePx, 0);
@@ -483,4 +507,22 @@ test('dropping back to a lower form brings a fresh warrior, never one already in
     }
   }
   assert.equal(LEGENDARY_WARRIORS.length, 10);
+});
+
+test('boss ultimate: powers up, lands four blows, then gloats', () => {
+  for (const id of ['spectral_lich', 'magma_demon', 'crimson_juggernaut', 'shadow_monarch', 'curse_king', 'six_eyed_swordsman', 'ant_emperor', 'storm_dragon']) {
+    assert.ok(bossUltimateFor(id), id + ' has an ultimate');
+  }
+  assert.equal(new Set(['spectral_lich', 'magma_demon', 'crimson_juggernaut', 'shadow_monarch', 'curse_king', 'six_eyed_swordsman', 'ant_emperor', 'storm_dragon'].map(bossUltimateFor)).size, 8);
+  const snap = (progress) => computeCombatSnapshot({ progress, attacker: 'boss', isStageClear: false, bossUltimate: true });
+  assert.equal(snap(0.2).bossPose, 'flex');
+  assert.ok(snap(0.2).bossYOffset < 0, 'the boss rises while powering up');
+  assert.equal(snap(0.2).hitIndex, 0);
+  assert.equal(snap(0.85).hitIndex, BOSS_ULTIMATE_HITS.length);
+  assert.equal(snap(0.5).bossPose, 'attack');
+  assert.equal(snap(0.95).bossPose, 'laugh');
+  assert.ok(snap(0.75).heroX < 0.22, 'the hero is thrown back');
+  assert.ok(BOSS_ULTIMATE_MS > 950);
+  assert.equal(bossOfSkill('dismantleGrid'), 'curse_king');
+  assert.equal(bossOfSkill('thunderBagua'), 'storm_dragon');
 });

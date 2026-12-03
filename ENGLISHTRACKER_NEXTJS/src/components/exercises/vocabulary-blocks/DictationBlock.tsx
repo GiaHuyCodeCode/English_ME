@@ -218,7 +218,6 @@ export function DictationBlock({
   const turnRef = useRef(0);
   const lastTurnEvent = useRef('');
   const statsRef = useRef<BattleStats>(EMPTY_STATS());
-  const replaysByWord = useRef<Record<string, number>>(Object.create(null));
   const wordShownAt = useRef(0);
   const bestExchange = useRef<{ score: number; heroSkill: HeroSkillId; heroSkillSpec: HeroSkillSpec } | null>(null);
   const [loot, setLoot] = useState<LootState>({ owned: [], equipped: null, titles: [] });
@@ -607,7 +606,6 @@ export function DictationBlock({
     turnRef.current = 0;
     lastTurnEvent.current = '';
     statsRef.current = EMPTY_STATS();
-    replaysByWord.current = Object.create(null);
     bestExchange.current = null;
     setBattleResult(null);
     setHighlight(0);
@@ -689,11 +687,9 @@ export function DictationBlock({
     if (parryTimer.current) clearTimeout(parryTimer.current);
   }, []);
 
-  /** Manual replay of the word (button or Ctrl): counted for the "sharp ear" bonus and the end-of-battle grade. */
+  /** Manual replay of the word (button or Ctrl): counted for the end-of-battle grade. */
   const replayWord = () => {
     if (!currentCard || checking.current) return;
-    const key = answerKey(currentCard);
-    replaysByWord.current[key] = (replaysByWord.current[key] ?? 0) + 1;
     statsRef.current.replays += 1;
     playWord(currentCard, wordEvent);
   };
@@ -1117,9 +1113,6 @@ export function DictationBlock({
       if (firstTry && classTrapWords.has(normalized)) {
         bonusTags.push('trapBreak');
         stats.trapBreaks += 1;
-      }
-      if (firstTry && speakMode === 'before' && !replaysByWord.current[currentKey] && normalized.replace(/[^a-z]/g, '').length >= 7) {
-        bonusTags.push('sharpEar');
       }
       if (firstTry && wordShownAt.current > 0) {
         const took = now - wordShownAt.current;

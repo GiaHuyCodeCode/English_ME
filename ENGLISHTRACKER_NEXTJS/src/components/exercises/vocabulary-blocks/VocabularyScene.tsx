@@ -4,7 +4,7 @@ import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
-import { drawBattleBackdrop, drawBattleBoss } from './boss-art';
+import { BOSS_FALL_MS, drawBattleBackdrop, drawBattleBoss, type BossDamage } from './boss-art';
 import {
   bossStageSizes,
   currentBossIndex,
@@ -12,6 +12,9 @@ import {
   type BossArchetypeId,
 } from './boss-stages';
 import {
+  BOSS_ULTIMATE_KEYBOARD_MS,
+  BOSS_ULTIMATE_MS,
+  bossUltimateFor,
   buildComboScript,
   buildComboTimeline,
   comboWeight,
@@ -26,6 +29,7 @@ import {
   selectBossSkill,
   STAGE_CLEAR_PAUSE_MS,
   WARRIOR_ROSTER,
+  type BossActorPose,
   type BossSkillId,
   type ComboScript,
   type CombatActorPose,
@@ -67,6 +71,16 @@ function pickGhostWarriorId(seed: string, avoid?: WarriorArchetypeId): WarriorAr
 /** Boss counter-attacks keep the snappy pre-combo timing. */
 const BOSS_ATTACK_MS = 950;
 const BOSS_ATTACK_KEYBOARD_MS = 650;
+/** After landing a blow the boss keeps laughing at the hero for a moment. */
+const BOSS_GLOAT_MS = 1700;
+
+/** A classmate's ghost uses the hero rig, which has no flex/laugh/fall poses. */
+function ghostPose(pose: BossActorPose): CombatActorPose {
+  if (pose === 'flex') return 'windup';
+  if (pose === 'laugh') return 'idle';
+  if (pose === 'fall') return 'hit';
+  return pose;
+}
 
 function resolveCombo(params: {
   heroSkillSpec?: HeroSkillSpec;
@@ -187,7 +201,7 @@ export default function VocabularyScene({
 
   const [step, setStep] = useState(0);
   const [heroPose, setHeroPose] = useState<CombatActorPose>('idle');
-  const [bossPose, setBossPose] = useState<CombatActorPose>('idle');
+  const [bossPose, setBossPose] = useState<BossActorPose>('idle');
   const [reducedMotion, setReducedMotion] = useState(false);
   const [stageFx, setStageFx] = useState<{ id: number; cleared: boolean } | null>(null);
   const [ghostPressure, setGhostPressure] = useState<{ seq: number; skill: BossSkillId } | null>(null);
@@ -201,7 +215,11 @@ export default function VocabularyScene({
   const clearedRef = useRef<boolean[]>([]);
 
   const lastHeroPoseRef = useRef<CombatActorPose>('idle');
-  const lastBossPoseRef = useRef<CombatActorPose>('idle');
+  const lastBossPoseRef = useRef<BossActorPose>('idle');
+  /** When the boss entered its current pose: the 2D acting (laugh, power-up, knockdown) is timed from it. */
+  const bossPoseSinceRef = useRef(0);
+  /** Pose the boss keeps acting out after an exchange ends (laughing at the hero, getting back up). */
+  const bossAfterRef = useRef<{ pose: BossActorPose; until: number } | null>(null);
   const lastStepRef = useRef<number>(0);
 
   const isGhostMode = opponentMode === 'ghost' && Boolean(ghostOpponent);
@@ -314,6 +332,8 @@ export default function VocabularyScene({
   const shownBonus = (effectivePhase === 'first-correct' || effectivePhase === 'corrected') ? bonusTags ?? [] : [];
   const hpRatio = currentSeals.length > 0 ? hp / currentSeals.length : 1;
   const bossHpState = isGhostMode || hp === 0 ? undefined : hp === 1 && currentSeals.length > 1 ? 'critical' : hpRatio <= 0.5 ? 'cracked' : undefined;
+  const bossDamage: BossDamage = bossHpState === 'critical' ? 2 : bossHpState === 'cracked' ? 1 : 0;
+  const bossUltimate = effectivePhase === 'wrong' && rageUltimate && !isGhostMode;
 
   const clearAnimMs = canHoldStageClear
     ? heroAttackDurationMs(
@@ -469,10 +489,43 @@ export default function VocabularyScene({
     drawBattleBackdrop(nearRef.current, stage.id, 2);
   }, [stage.id]);
 
+  // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
+  // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
+  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode });
+  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode };
+  const drawBossFrame = (now: number) => {
+    const cur = bossDrawRef.current;
+    if (cur.ghost) return;
+    drawBattleBoss(bossRef.current, cur.stageId, lastBossPoseRef.current, lastStepRef.current, {
+      poseMs: now - bossPoseSinceRef.current,
+      clockMs: now,
+      damage: cur.damage,
+    });
+  };
+
   useEffect(() => {
-    if (isGhostMode) return;
-    drawBattleBoss(bossRef.current, stage.id, bossPose, step);
-  }, [isGhostMode, stage.id, bossPose, step]);
+    drawBossFrame(performance.now());
+  });
+
+  useEffect(() => {
+    if (isGhostMode || driving) return;
+    const id = setInterval(() => {
+      const now = performance.now();
+      const after = bossAfterRef.current;
+      if (after && now >= after.until) {
+        bossAfterRef.current = null;
+        if (lastBossPoseRef.current === after.pose) {
+          lastBossPoseRef.current = 'idle';
+          bossPoseSinceRef.current = now;
+          setBossPose('idle');
+        }
+      }
+      drawBossFrame(now);
+    }, 50);
+    return () => clearInterval(id);
+    // drawBossFrame only reads refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGhostMode, driving]);
 
   useEffect(() => {
     if (finished) { audioManager.stopBattleMusic(); return; }
@@ -538,13 +591,14 @@ export default function VocabularyScene({
       if (arenaEl) arenaEl.style.transform = 'translate3d(0px, 0px, 0)';
     };
 
-    const setPoseState = (nextHero: CombatActorPose, nextBoss: CombatActorPose, nextStep: number) => {
+    const setPoseState = (nextHero: CombatActorPose, nextBoss: BossActorPose, nextStep: number) => {
       if (lastHeroPoseRef.current !== nextHero) {
         lastHeroPoseRef.current = nextHero;
         setHeroPose(nextHero);
       }
       if (lastBossPoseRef.current !== nextBoss) {
         lastBossPoseRef.current = nextBoss;
+        bossPoseSinceRef.current = performance.now();
         setBossPose(nextBoss);
       }
       if (lastStepRef.current !== nextStep) {
@@ -553,12 +607,20 @@ export default function VocabularyScene({
       }
     };
 
+    // At rest the boss stays defeated, powers up while it charges a parry-able blow, or finishes the act it
+    // was playing when the last exchange ended (laughing at the hero, getting back up).
+    const restingPose = (): BossActorPose => {
+      if (finished && opened) return 'defeated';
+      if (charging) return 'flex';
+      const after = bossAfterRef.current;
+      return after && performance.now() < after.until ? after.pose : 'idle';
+    };
+
     const isCombatEvent = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
     if (!isCombatEvent) {
       resetTransforms();
       vfxRef.current?.clear();
-      const restingBossPose: CombatActorPose = finished && opened ? 'defeated' : 'idle';
-      setPoseState('idle', restingBossPose, 0);
+      setPoseState('idle', restingPose(), 0);
       return;
     }
 
@@ -567,7 +629,7 @@ export default function VocabularyScene({
     if (finishedExchangeRef.current === exchangeKey) {
       // Re-run after the exchange finished (e.g. the farewell ultimate just swapped the warrior): stay at rest.
       resetTransforms();
-      setPoseState('idle', finished && opened ? 'defeated' : 'idle', 0);
+      setPoseState('idle', restingPose(), 0);
       return;
     }
 
@@ -578,8 +640,13 @@ export default function VocabularyScene({
     const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm: actorForm, warriorId: actorWarriorId, isStageClear: effectiveClear });
     const timeline = wrong ? null : buildComboTimeline(script, combo);
     const duration = wrong
-      ? keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
+      ? bossUltimate
+        ? keyboardOpen ? BOSS_ULTIMATE_KEYBOARD_MS : BOSS_ULTIMATE_MS
+        : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
       : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting);
+    // Heavy blows (finishing a long word, a crit, a parry, an ultimate, a hot streak) knock the boss off its feet.
+    const knockdown = !wrong && !effectiveClear && !isGhostMode && (heavyHit || promoting || Boolean(heroSkillSpec?.isUlti) || streak >= 3);
+    bossAfterRef.current = null;
     const finisherFrom = timeline ? timeline.hitAt.length - (script.beats[script.beats.length - 1]?.hits ?? 1) : 0;
     const resolvedHeroSkill: HeroSkillId = heroSkill ?? 'slash';
     const resolvedBossSkill: BossSkillId = effectiveBossSkill ?? 'soulReap';
@@ -620,6 +687,8 @@ export default function VocabularyScene({
         combo: wrong ? undefined : script,
         // ~54px between hero and boss centers: blades overlap the boss body at any arena width.
         contactGap: width > 0 ? 54 / width : 0.11,
+        bossUltimate,
+        knockdown,
       });
 
       const heroDx = (snapshot.heroX - heroBaseX) * width;
@@ -643,7 +712,10 @@ export default function VocabularyScene({
       }
 
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
-      setPoseState(snapshot.heroPose, snapshot.bossPose, nextStep);
+      if (progress < 1) {
+        setPoseState(snapshot.heroPose, snapshot.bossPose, nextStep);
+        drawBossFrame(now);
+      }
 
       // The hero canvas is drawn here every frame so each combo beat animates smoothly.
       const heroCanvas = heroCanvasRef.current;
@@ -704,6 +776,7 @@ export default function VocabularyScene({
           heroSkill: resolvedHeroSkill,
           heroSkillSpec,
           bossSkill: resolvedBossSkill,
+          bossUltimate: bossUltimate ? bossUltimateFor(stage.id) : null,
           isStageClear: effectiveClear,
           form: actorForm,
           keyboardOpen,
@@ -718,6 +791,15 @@ export default function VocabularyScene({
         finishedExchangeRef.current = exchangeKey;
         resetTransforms();
         vfx?.clear();
+        // The boss keeps acting after the exchange: it gloats over the hero, or picks itself up off the floor.
+        if (!isGhostMode && !(finished && opened) && !effectiveClear) {
+          if (wrong) {
+            bossAfterRef.current = { pose: 'laugh', until: now + BOSS_GLOAT_MS };
+          } else if (lastBossPoseRef.current === 'fall') {
+            bossAfterRef.current = { pose: 'fall', until: bossPoseSinceRef.current + BOSS_FALL_MS };
+          }
+        }
+        setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
         setDriving(false);
         // Farewell ultimate done: now the next warrior steps in (this triggers the "???" reveal).
         if (promoting) setShown({ form: heroForm, warriorId });
@@ -731,7 +813,7 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id]);
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
@@ -829,7 +911,7 @@ export default function VocabularyScene({
                 <HeroCombatCharacter
                   studentName={displayOpponentName}
                   form={ghostForm}
-                  pose={bossPose}
+                  pose={ghostPose(bossPose)}
                   warriorId={ghostWarriorId}
                   frame={step}
                   className={styles.heroSprite}
@@ -838,7 +920,6 @@ export default function VocabularyScene({
             ) : (
               <>
                 <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
-                {bossHpState && <span className={styles.bossCracks} />}
               </>
             )}
           </div>
