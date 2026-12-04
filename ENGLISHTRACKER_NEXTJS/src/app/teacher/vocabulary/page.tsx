@@ -139,27 +139,25 @@ export default function TeacherVocabularyPage() {
                 <th className="px-5 py-2.5 text-left font-medium">Học viên</th>
                 <th className="px-5 py-2.5 text-center font-medium">Đang học</th>
                 <th className="px-5 py-2.5 text-center font-medium">Đã thuộc (Stage 5)</th>
+                <th className="px-5 py-2.5 text-center font-medium">Tổng từ &amp; Stage</th>
                 <th className="px-5 py-2.5 text-center font-medium">Cần ôn hôm nay</th>
                 <th className="px-5 py-2.5 text-center font-medium">Chuỗi ngày</th>
-                <th className="px-5 py-2.5 text-right font-medium">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {getStudentNames().map((name) => {
                 const progress = allProgress.filter((p) => p.studentName === name);
-                const learnedCount = totalCards.filter((card) => {
+                const stageCounts = [0, 0, 0, 0, 0, 0];
+                let dueCount = 0;
+                const cardStages = totalCards.map((card) => {
                   const prog = findVocabProgress(progress, card);
-                  return prog && prog.stage > 0;
-                }).length;
-                const masterCount = totalCards.filter((card) => {
-                  const prog = findVocabProgress(progress, card);
-                  return prog && prog.stage >= 5;
-                }).length;
-                const dueCount = totalCards.filter((card) => {
-                  const prog = findVocabProgress(progress, card);
-                  if (!prog) return false;
-                  return new Date(prog.nextReviewDate) <= now;
-                }).length;
+                  const stage = Math.max(0, Math.min(5, Math.trunc(prog?.stage ?? 0)));
+                  stageCounts[stage]++;
+                  if (prog?.nextReviewDate && new Date(prog.nextReviewDate) <= now) dueCount++;
+                  return { card, stage };
+                });
+                const learnedCount = totalCards.length - stageCounts[0];
+                const masterCount = stageCounts[5];
                 const profile = profiles.find((p) => p.studentName === name);
 
                 return (
@@ -176,18 +174,28 @@ export default function TeacherVocabularyPage() {
                     <td className="px-5 py-3.5 text-center font-mono tabular-nums text-success font-medium">
                       {masterCount}
                     </td>
+                    <td className="px-5 py-3.5 text-center text-xs text-secondary-foreground whitespace-nowrap">
+                      <details className="text-left">
+                        <summary className="cursor-pointer font-semibold text-foreground">{totalCards.length} từ · Xem từng từ</summary>
+                        <div className="mt-2 max-h-52 min-w-56 overflow-y-auto rounded-md border border-border bg-rail p-2">
+                          {cardStages.map(({ card, stage }) => (
+                            <div key={card.word} className="flex justify-between gap-3 py-0.5">
+                              <span className="truncate">{card.word}</span>
+                              <span className="font-mono">Stage {stage}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
+                      <div className="mt-1 font-mono tabular-nums">{stageCounts.map((count, stage) => `S${stage}: ${count}`).join(' · ')}</div>
+                    </td>
                     <td className="px-5 py-3.5 text-center">
                       <Badge variant={dueCount > 0 ? 'warning' : 'success'}>{dueCount} từ</Badge>
+                      <div className={`mt-1 text-xs font-medium ${dueCount > 0 ? 'text-warning' : 'text-success'}`}>
+                        {dueCount > 0 ? `Còn ${dueCount} từ đến hạn` : learnedCount === 0 ? 'Chưa bắt đầu' : 'Không còn từ đến hạn'}
+                      </div>
                     </td>
                     <td className="px-5 py-3.5 text-center font-mono tabular-nums text-secondary-foreground">
                       {profile?.streakCount || 0} ngày
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      {dueCount === 0 ? (
-                        <span className="text-xs text-success font-medium">Đã ôn đủ</span>
-                      ) : (
-                        <span className="text-xs text-warning font-medium">Còn {dueCount} từ đến hạn</span>
-                      )}
                     </td>
                   </tr>
                 );

@@ -32,6 +32,7 @@ import {
   buildComboScript,
   buildPromotionUltiSpec,
   heroExchangeDurationMs,
+  heroSequenceDurationMs,
   buildComboTimeline,
   rerollWarriorForForm,
   meleeDurationMs,
@@ -51,6 +52,13 @@ test('exports expected combat timing constants', () => {
   assert.equal(MELEE_DURATION_KEYBOARD_MS, 1100);
   assert.equal(MELEE_DURATION_ULTIMATE_MS, 2600);
   assert.ok(meleeDurationMs({ isUlti: false, keyboardOpen: false, beats: 7 }) > MELEE_DURATION_NORMAL_MS);
+});
+
+test('next word waits for the ultimate, boss exit and warrior reveal', () => {
+  const combo = buildPromotionUltiSpec({ fromForm: 0, fromWarriorId: WARRIOR_ROSTER[0].id, streak: 5, isFinalBoss: false }).combo;
+  const attack = heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti: true });
+  assert.equal(heroSequenceDurationMs({ combo, keyboardOpen: false, isUlti: true, isStageClear: true, isPromoting: true }),
+    attack + STAGE_CLEAR_PAUSE_MS + 1900 + 200);
 });
 
 test('advanceHeroTransform marks every fifth answer and drops exactly 1 form on wrong answer', () => {

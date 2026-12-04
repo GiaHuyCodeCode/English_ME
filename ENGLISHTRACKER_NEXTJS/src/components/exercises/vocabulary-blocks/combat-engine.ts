@@ -840,6 +840,7 @@ export interface BattlePauseState {
 export type SealStatus = 'pending' | 'broken' | 'restored' | 'missed';
 
 export const STAGE_CLEAR_PAUSE_MS = 900;
+export const HERO_TRANSFORM_MS = 1900;
 export const OVERCLOCK_WINDOW_MS = 3500;
 export const MELEE_DURATION_NORMAL_MS = 1500;
 export const MELEE_DURATION_KEYBOARD_MS = 1100;
@@ -1145,6 +1146,19 @@ export function heroExchangeDurationMs(params: {
   isUlti: boolean;
 }): number {
   return meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
+}
+
+/** Keep the current word through the boss exit and warrior reveal. */
+export function heroSequenceDurationMs(params: {
+  combo: ComboScript;
+  keyboardOpen: boolean;
+  isUlti: boolean;
+  isStageClear: boolean;
+  isPromoting: boolean;
+}): number {
+  return heroExchangeDurationMs(params)
+    + (params.isStageClear ? STAGE_CLEAR_PAUSE_MS : 0)
+    + (params.isPromoting ? HERO_TRANSFORM_MS : 0) + 200;
 }
 
 function hashString(value: string): number {

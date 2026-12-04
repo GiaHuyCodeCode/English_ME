@@ -11,7 +11,7 @@ import {
   isWarriorMilestone,
   buildHeroSkillSpec,
   buildPromotionUltiSpec,
-  heroExchangeDurationMs,
+  heroSequenceDurationMs,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   rerollWarriorForForm,
@@ -232,12 +232,14 @@ export function TestBlock({
         });
         heroAttackSeqRef.current += 1;
         setActiveCombat({ cardId: card.id, heroSkill, heroSkillSpec, isStageClear: stageClearedNow });
-        const holdMs = heroExchangeDurationMs({
+        const holdMs = heroSequenceDurationMs({
           combo: heroSkillSpec.combo,
           keyboardOpen: false,
           isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
-        }) + 200;
-        exchangeEndsAt.current = performance.now() + Math.max(stageClearedNow ? STAGE_CLEAR_PAUSE_MS : 850, holdMs);
+          isStageClear: stageClearedNow && opponentMode !== 'ghost',
+          isPromoting: Boolean(promotionSpec),
+        });
+        exchangeEndsAt.current = performance.now() + Math.max(850, holdMs);
         audioManager.playHeroSkill(heroSkill);
         if (stageClearedNow && opponentMode !== 'ghost') {
           audioManager.playStageClear();
@@ -291,7 +293,7 @@ export function TestBlock({
       stageClearFinishTimer.current = setTimeout(() => {
         stageClearFinishTimer.current = null;
         onFinish?.();
-      }, STAGE_CLEAR_PAUSE_MS);
+      }, Math.max(STAGE_CLEAR_PAUSE_MS, exchangeEndsAt.current - performance.now()));
     } else {
       onFinish?.();
     }

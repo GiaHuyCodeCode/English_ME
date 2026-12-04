@@ -27,7 +27,7 @@ import {
   isWarriorMilestone,
   buildHeroSkillSpec,
   buildPromotionUltiSpec,
-  heroExchangeDurationMs,
+  heroSequenceDurationMs,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   rerollWarriorForForm,
@@ -915,7 +915,7 @@ export function DictationBlock({
     onFinishDictation?.(finalScore, finalAnswers, finalAttempts, firstAnswers, history);
   };
 
-  const handleSkipWrongDiff = (force = false) => {
+  const handleSkipWrongDiff = (force = false, nextAnswer = '') => {
     if (!currentCard || !checking.current) return;
     // Keep the correct word on screen long enough to actually be read.
     if (force !== true && performance.now() - wrongShownAt.current < WRONG_MIN_READ_MS) return;
@@ -927,7 +927,7 @@ export function DictationBlock({
     setWrongLocked(false);
     setInlineDiff(null);
     setSceneEvent(undefined);
-    onAnswerChange(currentKey, '');
+    onAnswerChange(currentKey, nextAnswer);
     inputRef.current?.focus({ preventScroll: true });
   };
 
@@ -1138,11 +1138,13 @@ export function DictationBlock({
       // Keep the word on screen until the whole exchange has played: every beat of a normal combo, the
       // stage-clear ultimate, or the farewell ultimate. Mirrors the scene's timing (ultimate timing for
       // promotions and boss stage clears; ghost races have no stage-clear ultimate).
-      const exchangeHoldMs = heroExchangeDurationMs({
+      const exchangeHoldMs = heroSequenceDurationMs({
         combo: heroSkillSpec.combo,
         keyboardOpen,
         isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
-      }) + 200;
+        isStageClear: stageClearedNow && opponentMode !== 'ghost',
+        isPromoting: promoted,
+      });
       heroAttackSeqRef.current += 1;
 
       // Bonus hits, boss reaction, hearts and rage (flavor only: the score is computed from attempts alone).
@@ -1228,7 +1230,6 @@ export function DictationBlock({
         const firstCorrect = Object.values(finalAttempts).filter((count) => count === 1).length;
         const finalScore = Math.round(firstCorrect * 100 / totalWords);
         setCalculatedScore(finalScore);
-        setKeyboardOpen(false);
         stageClearLock.current = true;
         if (!stageClearedNow && opponentMode !== 'ghost') {
           onTriggerStageClear?.(STAGE_CLEAR_PAUSE_MS);
@@ -1236,9 +1237,10 @@ export function DictationBlock({
         if (stageClearFinishTimer.current) clearTimeout(stageClearFinishTimer.current);
         stageClearFinishTimer.current = setTimeout(() => {
           stageClearFinishTimer.current = null;
+          setKeyboardOpen(false);
           setIsFinished(true);
           handleFinishAndProceed(finalAttempts, finalScore);
-        }, STAGE_CLEAR_PAUSE_MS);
+        }, exchangeHoldMs);
         return;
       }
 
@@ -1258,7 +1260,7 @@ export function DictationBlock({
         }
       };
       const startedAt = performance.now();
-      exchangeEndsAt.current = startedAt + Math.max(stageClearedNow ? STAGE_CLEAR_PAUSE_MS : 850, exchangeHoldMs);
+      exchangeEndsAt.current = startedAt + Math.max(850, exchangeHoldMs);
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
       playWordDelayTimer.current = setTimeout(() => {
         playWord(currentCard, wordEvent, () => {
@@ -1313,7 +1315,10 @@ export function DictationBlock({
       wrongShownAt.current = performance.now();
       setWrongDurationMs(duration);
       setWrongLocked(true);
-      wrongLockTimer.current = setTimeout(() => setWrongLocked(false), WRONG_MIN_READ_MS);
+      wrongLockTimer.current = setTimeout(() => {
+        setWrongLocked(false);
+        inputRef.current?.select();
+      }, WRONG_MIN_READ_MS);
       correctionTimer.current = setTimeout(() => {
         setInlineDiff((previous) => previous ? { ...previous, phase: 'yellow-correction' } : null);
       }, 600);
@@ -1855,9 +1860,13 @@ export function DictationBlock({
                     ref={inputRef}
                     className="min-w-0 flex-1 text-lg sm:text-xl"
                     value={answers[currentKey] || ''}
-                    readOnly={wrongTimerActive}
+                    readOnly={wrongLocked}
                     onChange={(event) => {
-                      if (correctFeedback || wrongTimerActive) return;
+                      if (correctFeedback) return;
+                      if (wrongTimerActive) {
+                        handleSkipWrongDiff(false, event.target.value);
+                        return;
+                      }
                       const value = event.target.value;
                       const typedAt = performance.now();
                       if (keyTimes.current.event !== wordEvent || value.length <= 1) keyTimes.current = { event: wordEvent, times: [] };
@@ -1932,7 +1941,7 @@ export function DictationBlock({
                     })}
                   </div>
                   <p className={styles.wrongNote}>
-                    Ô nhập đã khoá. Đáp án cũ sẽ bị xoá sạch, bạn phải gõ lại từ đầu{wrongLocked ? '' : ' (nhấn Enter để bắt đầu)'}.
+                    {wrongLocked ? 'Đọc kỹ đáp án…' : 'Gõ để nhập lại từ đầu, hoặc nhấn Enter để xoá.'}
                   </p>
                   {(showHint || (attempts[currentKey] || 0) >= 3) && (
                     <div className="rounded-md border border-warning/40 bg-[hsl(var(--surface))] p-2 text-sm text-foreground">

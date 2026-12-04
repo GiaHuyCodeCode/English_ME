@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { BookOpen, CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy, X } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -51,9 +52,6 @@ const stations = {
 
 type Station = keyof typeof stations;
 const stationIds = Object.keys(stations) as Station[];
-// Stations with nothing to choose inside open their page straight away (one click).
-const directStations: Partial<Record<Station, string>> = { lessons: '/student/lessons' };
-
 const LOBBY_SPAWN = { x: 50, y: 92, facing: 'up' as SpriteDirection };
 
 function readLobbySchedule(studentName: string, studentId?: string) {
@@ -107,8 +105,10 @@ function raceHref(mode: VocabularyReviewMode = 'dictation', opponentId?: string)
 }
 
 export function QuestLobby() {
+  const router = useRouter();
   const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready' | 'error'>('checking');
-  const [active, setActive] = useState<Station | null>('missions');
+  const [active, setActive] = useState<Station | null>(null);
+  const [contentPage, setContentPage] = useState(0);
   const [walkingTo, setWalkingTo] = useState<Station | null>(null);
   const [walkerPos, setWalkerPos] = useState<{ x: number; y: number }>({
     x: LOBBY_SPAWN.x,
@@ -120,7 +120,7 @@ export function QuestLobby() {
   const walkerPosRef = useRef(walkerPos);
   walkerPosRef.current = walkerPos;
   const walkRafRef = useRef<number>(0);
-  const detailsRef = useRef<HTMLElement>(null);
+  const detailsRef = useRef<HTMLDialogElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState('');
@@ -240,6 +240,13 @@ export function QuestLobby() {
     };
   }, []);
 
+  useEffect(() => {
+    const dialog = detailsRef.current;
+    if (!dialog) return;
+    if (active && !dialog.open) dialog.showModal();
+    if (!active && dialog.open) dialog.close();
+  }, [active]);
+
   const handleStationClick = useCallback(
     (id: Station, element: HTMLButtonElement) => {
       if (active === id && !walkingTo) {
@@ -251,6 +258,9 @@ export function QuestLobby() {
         cancelAnimationFrame(walkRafRef.current);
         walkRafRef.current = 0;
       }
+
+      setActive(null);
+      setContentPage(0);
 
       const mapBounds = mapRef.current?.getBoundingClientRect();
       if (!mapBounds) return;
@@ -269,12 +279,14 @@ export function QuestLobby() {
         setWalkerDir(target.facing);
         setWalkerStep(0);
         setWalkingTo(null);
+        if (id === 'lessons') {
+          router.push('/student/lessons');
+          return;
+        }
         setActive(id);
         return;
       }
 
-      // The board opens immediately; walking never blocks a learning action.
-      setActive(id);
       setWalkingTo(id);
 
       let lastTime = performance.now();
@@ -296,14 +308,10 @@ export function QuestLobby() {
           setWalkerDir(target.facing);
           setWalkerStep(0);
           setWalkingTo(null);
-          setActive(id);
+          if (id === 'lessons') router.push('/student/lessons');
+          else setActive(id);
           playStepSfx();
           walkRafRef.current = 0;
-          requestAnimationFrame(() => {
-            if (typeof window !== 'undefined' && window.innerWidth < 768) {
-              detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-          });
           return;
         }
 
@@ -322,7 +330,7 @@ export function QuestLobby() {
 
       walkRafRef.current = requestAnimationFrame(stepWalk);
     },
-    [active, walkingTo]
+    [active, walkingTo, router]
   );
 
   if (authState === 'checking') {
@@ -348,7 +356,7 @@ export function QuestLobby() {
         onAuthenticated={(user) => {
           setName(user.displayName || user.username);
           setStudentId(user.studentId || user.id);
-          setActive('missions');
+          setActive(null);
           setWalkingTo(null);
           setWalkerPos({ x: LOBBY_SPAWN.x, y: LOBBY_SPAWN.y });
           setWalkerDir(LOBBY_SPAWN.facing);
@@ -369,6 +377,9 @@ export function QuestLobby() {
   const heroMission =
     pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
   const displayedMissions = schedule?.pendingAll.filter((a) => a.id !== heroMission?.id) ?? [];
+  const missionPageCount = schedule?.pendingAll.length ?? 0;
+  const practicePageCount = schedule?.done.length ?? 0;
+  const rankPageCount = Math.ceil((board?.entries.length ?? 0) / 3);
   const fallbackTotalStudents = classProgress?.totalStudents ?? studentNames.length;
   const raceOpponent = race?.opponents[0];
   const raceLabel = raceOpponent ? 'Vào đấu' : 'Lập thành tích đầu tiên';
@@ -392,6 +403,14 @@ export function QuestLobby() {
         Tải lại
       </button>
     </p>
+  );
+
+  const pageControls = (count: number) => count > 1 && (
+    <nav className={styles.pageControls} aria-label="Chuyển nội dung">
+      <button type="button" onClick={() => setContentPage((page) => Math.max(0, page - 1))} disabled={contentPage === 0}>Trước</button>
+      <span aria-live="polite">{contentPage + 1}/{count}</span>
+      <button type="button" onClick={() => setContentPage((page) => Math.min(count - 1, page + 1))} disabled={contentPage >= count - 1}>Tiếp</button>
+    </nav>
   );
 
   return (
@@ -469,25 +488,13 @@ export function QuestLobby() {
           {stationIds.map((id) => {
             const { icon: Icon, label } = stations[id];
             const isMovingHere = walkingTo === id;
-            const href = directStations[id];
-            if (href) {
-              return (
-                <Link key={id} href={href} className={`${styles.station} ${styles[id]}`}>
-                  <span className={styles.stationLabel}>
-                    <Icon size={17} aria-hidden="true" />
-                    {label}
-                  </span>
-                  <span className={styles.summary}>{summary[id]}</span>
-                </Link>
-              );
-            }
             return (
               <button
                 key={id}
                 type="button"
                 className={`${styles.station} ${styles[id]}`}
-                aria-expanded={active === id}
-                aria-controls="lobby-details"
+                aria-expanded={id === 'lessons' ? undefined : active === id}
+                aria-controls={id === 'lessons' ? undefined : 'lobby-details'}
                 onClick={(event) => handleStationClick(id, event.currentTarget)}
               >
                 <span className={styles.stationLabel}>
@@ -504,16 +511,21 @@ export function QuestLobby() {
       </div>
 
 
-      <section
+      <dialog
         ref={detailsRef}
         id="lobby-details"
         className={`tower-paper ${styles.panel}`}
-        hidden={!active}
         aria-labelledby="lobby-detail-title"
+        onClose={() => setActive(null)}
       >
-        <h2 id="lobby-detail-title" className="tower-heading">
-          {active && stations[active].label}
-        </h2>
+        <div className={styles.panelHeader}>
+          <h2 id="lobby-detail-title" className="tower-heading">
+            {active && stations[active].label}
+          </h2>
+          <button type="button" className={styles.closeButton} aria-label="Đóng nội dung" onClick={() => detailsRef.current?.close()}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
 
         {active === 'missions' && (
           <div className={styles.missionBoard}>
@@ -523,7 +535,7 @@ export function QuestLobby() {
               <p role="status">Đang tải nhiệm vụ…</p>
             ) : (
               <>
-                {heroMission && (
+                {heroMission && contentPage === 0 && (
                   <NextMissionHeroCard
                     assignment={heroMission}
                     hasDraft={draftIds.has(heroMission.id)}
@@ -540,21 +552,17 @@ export function QuestLobby() {
                     </p>
                     <p>Luyện lại bài đã xong ở khu Luyện tập hoặc ôn từ ở khu Đấu Trường.</p>
                   </div>
-                ) : displayedMissions.length > 0 && (
-                  <div className={styles.missionGrid}>
-                    {displayedMissions.map((a) => (
-                      <MissionCard
-                        key={a.id}
-                        assignment={a}
-                        hasSubmission={schedule.submittedIds.has(a.id)}
-                        hasDraft={draftIds.has(a.id)}
-                        score={schedule.bestScoreById[a.id] ?? null}
-                        classProgress={classProgress?.progressByAssignment[a.id]}
-                        totalStudents={fallbackTotalStudents}
-                      />
-                    ))}
-                  </div>
+                ) : displayedMissions[contentPage - 1] && (
+                  <MissionCard
+                    assignment={displayedMissions[contentPage - 1]}
+                    hasSubmission={schedule.submittedIds.has(displayedMissions[contentPage - 1].id)}
+                    hasDraft={draftIds.has(displayedMissions[contentPage - 1].id)}
+                    score={schedule.bestScoreById[displayedMissions[contentPage - 1].id] ?? null}
+                    classProgress={classProgress?.progressByAssignment[displayedMissions[contentPage - 1].id]}
+                    totalStudents={fallbackTotalStudents}
+                  />
                 )}
+                {pageControls(missionPageCount)}
               </>
             )}
           </div>
@@ -569,20 +577,18 @@ export function QuestLobby() {
             ) : schedule.done.length === 0 ? (
               <p>Chưa có bài nào hoàn thành. Làm xong một nhiệm vụ để luyện lại ở đây.</p>
             ) : (
-              <div className={styles.missionGrid}>
-                {schedule.done.map((a) => (
-                  <MissionCard
-                    key={a.id}
-                    assignment={a}
-                    hasSubmission
-                    hasDraft={false}
-                    score={schedule.bestScoreById[a.id] ?? null}
-                    classProgress={classProgress?.progressByAssignment[a.id]}
-                    totalStudents={fallbackTotalStudents}
-                    practice
-                  />
-                ))}
-              </div>
+              <>
+                {schedule.done[contentPage] && <MissionCard
+                  assignment={schedule.done[contentPage]}
+                  hasSubmission
+                  hasDraft={false}
+                  score={schedule.bestScoreById[schedule.done[contentPage].id] ?? null}
+                  classProgress={classProgress?.progressByAssignment[schedule.done[contentPage].id]}
+                  totalStudents={fallbackTotalStudents}
+                  practice
+                />}
+                {pageControls(practicePageCount)}
+              </>
             )}
           </div>
         )}
@@ -603,18 +609,6 @@ export function QuestLobby() {
               {board && <p className="text-xs font-semibold text-[#655b67]">
                 Tuần bắt đầu ngày {formatDDMMYYYY(board.weekStart)}
               </p>}
-
-              <PlayerScoreRadar
-                classBoard={classBoard}
-                leaderboard={board}
-                submissions={allSubmissions}
-                assignments={allAssignments}
-                studentNames={studentNames}
-                currentStudentName={name}
-                currentStudentId={studentId}
-                raceMode={race?.mode ?? 'dictation'}
-                tone="parchment"
-              />
 
               {king ? (
                 <>
@@ -638,7 +632,7 @@ export function QuestLobby() {
                     )
                   )}
                   <ol className={styles.ranks} aria-label="Xếp hạng tuần">
-                    {board.entries.map((entry) => (
+                    {board.entries.slice(contentPage * 3, contentPage * 3 + 3).map((entry) => (
                       <li
                         key={entry.studentId}
                         className={entry.studentId === studentId ? styles.ownRank : undefined}
@@ -654,6 +648,7 @@ export function QuestLobby() {
                       </li>
                     ))}
                   </ol>
+                  {pageControls(rankPageCount)}
                 </>
               ) : (
                 <>
@@ -667,6 +662,20 @@ export function QuestLobby() {
                   )}
                 </>
               )}
+              <details>
+                <summary className={styles.detailToggle}>Xem radar học tập</summary>
+                <PlayerScoreRadar
+                  classBoard={classBoard}
+                  leaderboard={board}
+                  submissions={allSubmissions}
+                  assignments={allAssignments}
+                  studentNames={studentNames}
+                  currentStudentName={name}
+                  currentStudentId={studentId}
+                  raceMode={race?.mode ?? 'dictation'}
+                  tone="parchment"
+                />
+              </details>
             </div>
           ))}
 
@@ -709,7 +718,7 @@ export function QuestLobby() {
               </div>
             </>
           ))}
-      </section>
+      </dialog>
     </div>
   );
 }

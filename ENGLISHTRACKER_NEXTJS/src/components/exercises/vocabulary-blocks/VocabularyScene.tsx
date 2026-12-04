@@ -30,6 +30,7 @@ import {
   meleeDurationMs,
   selectBossSkill,
   STAGE_CLEAR_PAUSE_MS,
+  HERO_TRANSFORM_MS,
   WARRIOR_ROSTER,
   type BossActorPose,
   type BossSkillId,
@@ -212,6 +213,7 @@ export default function VocabularyScene({
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
   const finishedExchangeRef = useRef('');
   const transformTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const warriorSwapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const arenaSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
   const [, setArenaSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
@@ -381,7 +383,7 @@ export default function VocabularyScene({
         holdTimerRef.current = setTimeout(() => {
           holdTimerRef.current = null;
           setSettledStageIndex(rawStageIndex);
-        }, Math.max(900, stageClearDurationMs, clearAnimMs - 150));
+        }, clearAnimMs + Math.max(stageClearDurationMs, STAGE_CLEAR_PAUSE_MS));
       }
       return;
     }
@@ -479,11 +481,12 @@ export default function VocabularyScene({
     audioManager.playTransform();
     setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: def.primaryColor, form: shown.form });
     if (transformTimer.current) clearTimeout(transformTimer.current);
-    transformTimer.current = setTimeout(() => setTransformFx(null), 1900);
+    transformTimer.current = setTimeout(() => setTransformFx(null), HERO_TRANSFORM_MS);
   }, [shown.form, shown.warriorId]);
 
   useEffect(() => () => {
     if (transformTimer.current) clearTimeout(transformTimer.current);
+    if (warriorSwapTimer.current) clearTimeout(warriorSwapTimer.current);
   }, []);
 
   // Ghost race: a neutral system line (never words put in a classmate's mouth) when the lead changes hands.
@@ -878,7 +881,9 @@ export default function VocabularyScene({
         setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
         setDriving(false);
         // Farewell ultimate done: now the next warrior steps in (this triggers the "???" reveal).
-        if (promoting) setShown({ form: heroForm, warriorId });
+        if (promoting) {
+          warriorSwapTimer.current = setTimeout(() => setShown({ form: heroForm, warriorId }), effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
+        }
       }
     };
 
