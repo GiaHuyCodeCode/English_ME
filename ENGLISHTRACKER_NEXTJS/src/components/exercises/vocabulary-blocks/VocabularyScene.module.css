@@ -481,9 +481,8 @@
 }
 
 /* Hurt: red/white flicker on whoever takes the hit. */
-.hero[data-pose='hit'] .heroSprite,
-.hero[data-pose='stunned'] .heroSprite,
-.monster[data-pose='hit'] .bossSprite,
+/* The boss and the driven hero paint this flicker into their canvases (paintHurtFlash); only the ghost
+   opponent, whose canvas is not redrawn every frame, still uses the CSS filter. */
 .monster[data-pose='hit'] .heroSprite {
   animation: hurtFlash .14s steps(2) infinite;
 }
@@ -671,14 +670,13 @@
 
 @keyframes parryCountdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
+/* Static outline + transform-only motion: animating filter re-ran style recalc on every frame. */
 .monster[data-charging] .bossSprite {
+  filter: drop-shadow(2px 0 0 #facc15) brightness(1.15);
   animation: bossCharge .45s ease-in-out infinite alternate;
 }
 
-@keyframes bossCharge {
-  from { filter: drop-shadow(1px 0 0 #facc15); }
-  to { filter: drop-shadow(3px 0 0 #facc15) brightness(1.25); }
-}
+@keyframes bossCharge { to { transform: scale(1.04); } }
 
 /* ---------- Bonus chips (parry, weak point, class trap, revive) ---------- */
 
@@ -686,28 +684,12 @@
 
 /* ---------- Boss wear: the cracks are drawn on the sprite itself (boss-art.ts); red panic on the last plate ---------- */
 .monster[data-hp='critical']:not([data-pose='hit']) .bossSprite {
+  filter: drop-shadow(2px 0 0 #ef4444) saturate(1.3);
   animation: bossPanic .7s ease-in-out infinite alternate;
 }
 
-@keyframes bossPanic {
-  from { filter: none; transform: translateY(0); }
-  to { filter: drop-shadow(2px 0 0 #ef4444) saturate(1.3); transform: translateY(1px); }
-}
+@keyframes bossPanic { to { transform: translateY(1px); } }
 
-/* ---------- Loot aura behind the hero ---------- */
-.hero[data-aura]::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0 12% 4%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 70%, var(--aura) 0, transparent 68%);
-  opacity: .5;
-  pointer-events: none;
-  animation: auraPulse 1.6s ease-in-out infinite alternate;
-}
-
-@keyframes auraPulse { to { opacity: .85; scale: 1.06; } }
 
 @media (max-width: 640px) {
   .heartsHud { top: 1.55rem; left: .45rem; font-size: .8rem; }
@@ -719,7 +701,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero[data-aura]::after,
   .monster[data-charging] .bossSprite,
   .monster[data-hp='critical'] .bossSprite { animation: none; }
 }
@@ -896,7 +877,9 @@
 
 /* ---------- Ultimate name and boss taunt ---------- */
 /* The ultimate's name lands top-centre, between the fighters, while the arena goes cinematic. */
-.arena[data-ulti-cast] .backdrop { filter: brightness(.55) saturate(1.3); transition: filter .15s; }
+/* Dim by opacity over the dark arena floor: a CSS filter on the scrolling backdrops was re-run by the GPU on
+   every frame of the ultimate (the heaviest single cost measured), opacity is free on the compositor. */
+.arena[data-ulti-cast] .backdrop { opacity: .5; transition: opacity .15s; }
 .ultiTitle {
   --ulti-color: #fde047;
   position: absolute;

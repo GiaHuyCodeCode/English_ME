@@ -168,7 +168,7 @@ function renderUlti(
       break;
     case 'stormJudgement': // screen flash + forked lightning column
       ctx.save();
-      ctx.globalAlpha = fade * 0.25 * (Math.floor(t * 12) % 2);
+      ctx.globalAlpha = fade * 0.14 * (0.5 + 0.5 * Math.sin(t * Math.PI * 6)); // soft pulse, not an on/off strobe
       ctx.fillStyle = c3;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();

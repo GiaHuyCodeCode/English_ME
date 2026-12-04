@@ -1261,7 +1261,34 @@ export function drawArenaWear(canvas: HTMLCanvasElement | null, boss: number | B
 
 const SHATTER_MS = 520;
 
+/**
+ * Hurt flicker painted into an actor's own canvas (red tint, then white, every 70 ms). It replaces a CSS
+ * filter animation that cost a style recalc and a GPU blur on every frame of the combo.
+ */
+export function paintHurtFlash(ctx: CanvasRenderingContext2D, clockMs: number): void {
+  const white = Math.floor(clockMs / 70) % 2 === 1;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = white ? 0.75 : 0.55;
+  ctx.fillStyle = white ? '#ffffff' : '#ef4444';
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+
 export function drawBattleBoss(
+  canvas: HTMLCanvasElement | null,
+  boss: number | BossArchetypeId,
+  pose: BossCombatPose = 'idle',
+  frame = 0,
+  opts: BossDrawOptions = {}
+) {
+  drawBattleBossBody(canvas, boss, pose, frame, opts);
+  const ctx = canvas?.getContext('2d');
+  if (ctx && pose === 'hit') paintHurtFlash(ctx, opts.clockMs ?? 0);
+}
+
+function drawBattleBossBody(
   canvas: HTMLCanvasElement | null,
   boss: number | BossArchetypeId,
   pose: BossCombatPose = 'idle',
