@@ -16,7 +16,9 @@ import {
   type UltiId,
 } from './combat-engine';
 import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
-import { heroRamp, sparkRamp } from './pixel-fx-layer';
+import { heroRamp, sparkRamp, ultiProgress } from './pixel-fx-layer';
+import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
+import { SCHOOLS } from './hero-schools';
 import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
 import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf } from './pixel-fx-catalog';
 import type { BossArchetypeId } from './boss-stages';
@@ -1156,12 +1158,12 @@ function drawExclusiveMove(
       const rad = size * (0.15 + 0.4 * grow) * (t > 0.62 ? Math.max(0, 1 - (t - 0.62) / 0.15) : 1);
       if (rad <= 0.5) break;
       ctx.globalAlpha = 0.35;
-      ctx.fillStyle = '#93c5fd';
+      ctx.fillStyle = colors[0];
       ctx.beginPath(); ctx.arc(ox, oy, rad * 1.6, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 0.95;
-      ctx.fillStyle = '#e0f2fe';
+      ctx.fillStyle = colors[2];
       ctx.beginPath(); ctx.arc(ox, oy, rad, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#3b82f6';
+      ctx.strokeStyle = colors[1];
       ctx.lineWidth = 2;
       for (let i = 0; i < 3; i++) {
         const a0 = nowMs / 60 + (i * Math.PI * 2) / 3;
@@ -1369,10 +1371,10 @@ function drawExclusiveMove(
       if (t > 0.86) break;
       const rad = size * (0.25 + 0.2 * Math.min(1, t / 0.36));
       ctx.globalAlpha = 0.45;
-      ctx.fillStyle = '#818cf8';
+      ctx.fillStyle = colors[0];
       ctx.beginPath(); ctx.arc(hx, hy, rad * 1.6, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#e0e7ff';
+      ctx.fillStyle = colors[2];
       ctx.beginPath(); ctx.arc(hx, hy, rad * 0.7, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
@@ -1386,7 +1388,7 @@ function drawExclusiveMove(
       }
       if (t < 0.36) {
         ctx.globalAlpha = 0.6;
-        ctx.fillStyle = '#c7d2fe';
+        ctx.fillStyle = colors[2];
         for (let i = 0; i < 4; i++) ctx.fillRect(hx - 6 - i * 6, groundY - 2 - ((nowMs / 40 + i) % 3), 3, 2);
       }
       break;
@@ -1868,6 +1870,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     pxNow: 0,
     pxCharged: false,
     pxStruck: false,
+    /** How far the warrior's staged ultimate has played (0..1), for its screen flashes. */
+    ultiU: 0,
   });
   const pxHostRef = useRef<HTMLDivElement>(null);
   const pxLayer = useRef<PixelFxClient | null>(null);
@@ -1921,6 +1925,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       s.pxNow = 0;
       s.pxCharged = false;
       s.pxStruck = false;
+      s.ultiU = 0;
       clear();
     },
     clear,
@@ -1993,15 +1998,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         }
         const spec = frame.heroSkillSpec;
         const finBeat = frame.timeline?.beats.at(-1);
-        if (spec?.ultiId && spec.warriorId && finBeat && frame.progress >= finBeat.start) {
-          const f = (frame.progress - finBeat.start) / (1 - finBeat.start);
-          if (f >= 0.3) {
-            const local = 0.28 + 0.72 * Math.min(1, (f - 0.3) / 0.7);
-            pxLayer.current?.ultimate(spec.warriorId, local, {
-              x: frame.bossCenter[0], y: frame.bossCenter[1], floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
-              scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors), still: true,
-            }, frame.nowMs, true);
-          }
+        if (spec?.ultiId && spec.warriorId && finBeat) {
+          pxLayer.current?.ultimate(spec.warriorId, ultiProgress(frame.progress, finBeat.start), {
+            x: frame.bossCenter[0], y: frame.bossCenter[1], floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
+            scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors), still: true,
+          }, frame.nowMs, true);
         }
         return;
       }
@@ -2147,6 +2148,15 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         ctx.restore();
         if (!s.approachDust) {
           s.approachDust = true;
+          const school = schoolOf(frame.heroSkillSpec?.warriorId);
+          const entry = school && SCHOOLS[school].entry;
+          if (entry) {
+            pxLayer.current?.spawn(PFX[entry], {
+              x: hero.rect.x + hero.rect.w * 0.5, y: hero.rect.y + hero.rect.h * 0.6,
+              floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 3,
+              palette: heroRamp(frame.heroSkillSpec?.colors ?? colors), fit: 0.45,
+            }, frame.nowMs);
+          }
           for (let i = 0; i < 5; i++) {
             s.particles.push({ kind: 'dust', x: tail + i * 3, y: hero.rect.y + hero.rect.h * 0.92, r: 3 + i, vx: -40 - i * 18, life: 0, max: 0.45 });
           }
@@ -2401,14 +2411,33 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         });
       }
 
-      // 6. Finisher signature (the skill's own look) + warrior ultimate overlay.
+      // 6. Warrior ultimate: its identity phases run across the whole exchange (charge and backdrop during the
+      // combo, the payload on the finisher), each phase landing with a flash.
+      const stagedUlti = Boolean(spec?.ultiId && spec.warriorId && HERO_IDENTITY[spec.warriorId]);
+      if (stagedUlti && finBeat && hero) {
+        const u = ultiProgress(frame.progress, finBeat.start);
+        for (const phase of HERO_IDENTITY[spec!.warriorId!].ulti.phases) {
+          if (phase.shake && phase.start > s.ultiU && phase.start <= u) {
+            s.flash = Math.max(s.flash, Math.min(0.6, phase.shake * 0.08));
+            s.flashColor = colors[2];
+          }
+        }
+        s.ultiU = u;
+        pxLayer.current?.ultimate(spec!.warriorId!, u, {
+          x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
+          seed: s.seed + 7, palette: heroRamp(colors), sparks: sparkRamp(colors),
+          hx: hero.rect.x + hero.rect.w * 0.7, hy: hero.rect.y + hero.rect.h * 0.5,
+        }, frame.nowMs, false);
+      }
+
+      // Finisher signature (the skill's own look) for warriors without a staged ultimate.
       if (finBeat && frame.progress >= finBeat.start && hero) {
         const f = (frame.progress - finBeat.start) / (1 - finBeat.start);
         if (f >= 0.3 && !s.pxStruck) {
           s.pxStruck = true;
           const at = { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 7 };
           const cut = SKILL_SLASH[frame.heroSkill];
-          if (!spec?.ultiId) {
+          if (!spec?.ultiId && !(spec?.warriorId && HERO_IDENTITY[spec.warriorId])) {
             if (cut) pxLayer.current?.spawn(cut, { ...at, palette: heroRamp(colors), dx: cut === PFX.spinSlash ? 0 : -48 }, frame.nowMs);
             const element = elementOf(getWarriorKit(spec?.warriorId)?.finisherFx);
             pxLayer.current?.spawn(SKILL_BURST[element], { ...at, fit: 0.9 }, frame.nowMs);
@@ -2418,12 +2447,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const local = 0.28 + 0.72 * Math.min(1, (f - 0.3) / 0.7);
           const heroCx = hero.rect.x + hero.rect.w * 0.5;
           const heroCy = hero.rect.y + hero.rect.h * 0.6;
-          if (spec?.ultiId && spec.warriorId) {
-            pxLayer.current?.ultimate(spec.warriorId, local, {
-              x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
-              seed: s.seed + 7, palette: heroRamp(colors),
-            }, frame.nowMs, frame.reducedMotion);
-          } else {
+          if (!stagedUlti) {
             renderHeroSkill(ctx, frame.heroSkill, local, heroCx, bx, by, size, frame.isStageClear, spec, heroCy);
             if (spec?.ultiId) renderUlti(ctx, spec.ultiId, local, bx, by, size, spec.colors, width, height);
           }

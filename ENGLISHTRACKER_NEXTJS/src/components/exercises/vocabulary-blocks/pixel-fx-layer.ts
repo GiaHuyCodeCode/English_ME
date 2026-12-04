@@ -78,6 +78,17 @@ export function sparkRamp([, secondary]: Colors): string[] | undefined {
   return ['#ffffff', shade(secondary, 1.35), secondary, shade(secondary, 0.6)];
 }
 
+/**
+ * Where an ultimate stands: the combo before the finisher maps to 0..0.5 (charge, backdrop, summons), the finisher
+ * beat to 0.5..1, so the payload always lands on the last blow whatever the combo length.
+ */
+export function ultiProgress(progress: number, finisherStart: number): number {
+  const p = Math.max(0, Math.min(1, progress));
+  if (finisherStart <= 0) return 0.5 + 0.5 * p;
+  if (p < finisherStart) return (0.5 * p) / finisherStart;
+  return finisherStart >= 1 ? 1 : 0.5 + (0.5 * (p - finisherStart)) / (1 - finisherStart);
+}
+
 /** An effect's play time: its usual length, cut to the time left before the next blow (never a blink). */
 const fitWithin = (usual: number, span?: number) => (span && span > 0 ? Math.max(0.16, Math.min(usual, span)) : usual);
 

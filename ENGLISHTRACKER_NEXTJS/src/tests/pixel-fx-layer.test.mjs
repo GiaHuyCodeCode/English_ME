@@ -186,3 +186,13 @@ test('every boss has its own effects and every move keeps three blows inside the
   assert.equal(elementOf(undefined), 'arcane');
   for (const table of [SKILL_BURST, ULTI_PAYLOAD]) for (const mod of Object.values(table)) assert.ok(mod.meta?.duration, 'real effect');
 });
+
+test('ultimate progress spans the whole exchange: the combo is its first half, the finisher beat its second', async () => {
+  const { ultiProgress } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
+  assert.equal(ultiProgress(0, 0.6), 0);
+  assert.equal(ultiProgress(0.3, 0.6), 0.25);
+  assert.equal(ultiProgress(0.6, 0.6), 0.5);
+  assert.equal(ultiProgress(0.8, 0.6), 0.75);
+  assert.equal(ultiProgress(1.2, 0.6), 1);
+  assert.equal(ultiProgress(0.5, 0), 0.75, 'a combo that is all finisher starts at the payload half');
+});

@@ -1,6 +1,6 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
-import { HERO_IDENTITY } from './hero-identity/index';
+import { HERO_IDENTITY, heroTempo } from './hero-identity/index';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
 
@@ -1170,12 +1170,20 @@ export function buildPromotionUltiSpec(params: {
 }
 
 /** How long the hero's exchange plays on screen (ultimates and farewell ultimates get the long timing). */
+/** Longest an ultimate exchange may become once a school's tempo slows it. */
+export const ULTI_EXCHANGE_MAX_MS = 4800;
+
 export function heroExchangeDurationMs(params: {
   combo: ComboScript;
   keyboardOpen: boolean;
   isUlti: boolean;
+  /** The attacker: its school's tempo slows the exchange so each technique reads. */
+  warriorId?: string | null;
 }): number {
-  return meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
+  const base = meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
+  const slowed = Math.round(base * heroTempo(params.warriorId));
+  // A slow school must not drag an ultimate past ~4.8 s.
+  return params.isUlti ? Math.min(slowed, Math.max(base, ULTI_EXCHANGE_MAX_MS)) : slowed;
 }
 
 /** Keep the current word through the boss exit and warrior reveal. */
@@ -1185,6 +1193,7 @@ export function heroSequenceDurationMs(params: {
   isUlti: boolean;
   isStageClear: boolean;
   isPromoting: boolean;
+  warriorId?: string | null;
   /** On-screen speed of the combo itself (rhythm bonus); the stage-clear and transform pauses keep their length. */
   speed?: number;
 }): number {

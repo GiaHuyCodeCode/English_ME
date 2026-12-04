@@ -238,6 +238,7 @@ export function TestBlock({
           isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
           isStageClear: stageClearedNow && opponentMode !== 'ghost',
           isPromoting: Boolean(promotionSpec),
+          warriorId: heroSkillSpec.warriorId,
         });
         exchangeEndsAt.current = performance.now() + Math.max(850, holdMs);
         audioManager.playHeroSkill(heroSkill);

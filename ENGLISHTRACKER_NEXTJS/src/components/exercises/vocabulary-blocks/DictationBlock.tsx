@@ -1182,6 +1182,7 @@ export function DictationBlock({
         isStageClear: stageClearedNow && opponentMode !== 'ghost',
         isPromoting: promoted,
         speed: bonusTags.includes('rhythm') ? RHYTHM_SPEEDUP : 1,
+        warriorId: heroSkillSpec.warriorId,
       });
       if (parried) {
         setDodge({ wordEvent, at: now });

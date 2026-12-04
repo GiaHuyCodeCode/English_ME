@@ -44,7 +44,7 @@ import {
   WARRIOR_WEAPON,
   getWarriorTechnique,
 } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
-import { schoolOf } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+import { heroTempo, schoolOf } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 
 test('exports expected combat timing constants', () => {
   assert.equal(STAGE_CLEAR_PAUSE_MS, 900);
@@ -555,4 +555,18 @@ test('hit-stop holds only the last blow of a heavy beat; other blows flow on wit
     assert.ok(after.hitPulse > 0, 'the boss still flinches');
     assert.ok(later.heroMoveT > after.heroMoveT, 'but the hero keeps moving');
   }
+});
+
+test('slower schools stretch the exchange by their tempo; unknown heroes keep the base length', () => {
+  const combo = buildPromotionUltiSpec({ fromForm: 0, fromWarriorId: WARRIOR_ROSTER[0].id, streak: 5, isFinalBoss: false }).combo;
+  for (const isUlti of [false, true]) {
+    const base = heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti });
+    assert.equal(heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti, warriorId: 'thunder_ronin' }), Math.round(base * heroTempo('thunder_ronin')));
+    assert.equal(heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti, warriorId: 'nobody' }), base);
+    assert.equal(
+      heroSequenceDurationMs({ combo, keyboardOpen: false, isUlti, isStageClear: false, isPromoting: false, warriorId: 'thunder_ronin' }),
+      Math.round(base * heroTempo('thunder_ronin')) + 200,
+    );
+  }
+  assert.ok(heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti: true, warriorId: 'shadow_atomic' }) <= 4800, 'an ultimate stays under ~4.8 s');
 });

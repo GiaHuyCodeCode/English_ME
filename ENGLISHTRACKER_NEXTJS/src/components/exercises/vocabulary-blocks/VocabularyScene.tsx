@@ -22,15 +22,14 @@ import {
   BOSS_ULTIMATE_HITS,
   buildComboScript,
   buildComboTimeline,
-  comboWeight,
   computeCombatSnapshot,
   LAUNCH_MOVES,
   computeHeroForm,
   getWarriorDef,
+  heroExchangeDurationMs,
   HERO_SKILL_MOTION,
   isRangedBossSkill,
   MELEE_DURATION_ULTIMATE_MS,
-  meleeDurationMs,
   selectBossSkill,
   STAGE_CLEAR_PAUSE_MS,
   HERO_TRANSFORM_MS,
@@ -135,8 +134,8 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
 }
 
 /** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
-function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean): number {
-  return meleeDurationMs({ isUlti: isStageClear, keyboardOpen, beats: Math.round(comboWeight(combo)) });
+function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean, warriorId?: string | null): number {
+  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti: isStageClear, warriorId });
 }
 
 export default function VocabularyScene({
@@ -375,6 +374,7 @@ export default function VocabularyScene({
       resolveCombo({ heroSkillSpec, heroSkill, heroForm: actorForm, warriorId: actorWarriorId, isStageClear: true }),
       keyboardOpen,
       true,
+      heroSkillSpec?.warriorId ?? actorWarriorId,
     )
     : MELEE_DURATION_ULTIMATE_MS;
 
@@ -758,7 +758,7 @@ export default function VocabularyScene({
       ? bossUltimate
         ? keyboardOpen ? BOSS_ULTIMATE_KEYBOARD_MS : BOSS_ULTIMATE_MS
         : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
-      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
+      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
     const playMs = duration * (slowMotion ? SLOW_MOTION : 1);
     // Heavy blows (finishing a long word, a crit, a parry, an ultimate, a hot streak) knock the boss off its feet.
     const knockdown = !wrong && !effectiveClear && !isGhostMode && (heavyHit || promoting || Boolean(heroSkillSpec?.isUlti) || streak >= 3);
