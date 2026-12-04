@@ -701,7 +701,9 @@ export default function VocabularyScene({
       }
       if (lastStepRef.current !== nextStep) {
         lastStepRef.current = nextStep;
-        setStep(nextStep);
+        // Only the ghost actor reads `step` from React; the hero and boss canvases are drawn from refs, so a
+        // re-render of the whole scene every 90 ms would just steal frames from the combo.
+        if (isGhostMode || nextStep === 0) setStep(nextStep);
       }
     };
 
@@ -763,16 +765,17 @@ export default function VocabularyScene({
     if (freshExchange) exchangeStartRef.current = { key: exchangeKey, at: performance.now() };
     const started = exchangeStartRef.current.at;
     let rafId = 0;
-    let lastHitSound = 0;
+    // A resumed exchange must not replay the hits (sounds, damage numbers, hit-stop) it already played.
+    let lastHitSound = freshExchange ? 0 : -1;
     let accentSoundPlayed = false;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
     const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
-    let frozenMs = 0;
     let freezeUntil = 0;
     let prevNow = started;
     const vfx = vfxRef.current;
-    vfx?.begin();
+    // Resuming keeps the particles and hit count: begin() would respawn every past hit's burst in one frame.
+    if (freshExchange) vfx?.begin();
     if (!wrong && accent === 'revive') audioManager.playBattleCue('revive');
     setDriving(true);
 
@@ -806,7 +809,8 @@ export default function VocabularyScene({
     }
 
     const tick = (now: number) => {
-      if (prevNow < freezeUntil) frozenMs += Math.min(now, freezeUntil) - prevNow;
+      // Hit-stop time is pushed into the stored start, so a resumed exchange does not jump ahead by it.
+      if (prevNow < freezeUntil) exchangeStartRef.current.at += Math.min(now, freezeUntil) - prevNow;
       prevNow = now;
       if (now < freezeUntil) {
         // The ultimate's last hit holds the frame with a short screen jolt.
@@ -818,7 +822,7 @@ export default function VocabularyScene({
         return;
       }
       if (freezeUntil && heroEl?.style.filter) heroEl.style.removeProperty('filter');
-      const elapsed = now - started - frozenMs;
+      const elapsed = now - exchangeStartRef.current.at;
       const progress = Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
@@ -907,6 +911,7 @@ export default function VocabularyScene({
         if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
       }
 
+      if (lastHitSound < 0) lastHitSound = snapshot.hitIndex;
       if (snapshot.hitIndex > lastHitSound) {
         lastHitSound = snapshot.hitIndex;
         const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom

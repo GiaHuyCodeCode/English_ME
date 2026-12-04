@@ -2500,8 +2500,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         if (moving && frame.nowMs - s.lastAfterAt > (big ? 28 : 38)) {
           s.lastAfterAt = frame.nowMs;
           const img = s.pool.pop() ?? document.createElement('canvas');
-          img.width = hero.canvas.width;
-          img.height = hero.canvas.height;
+          // Resizing a canvas reallocates it even at the same size; pooled ones already match.
+          if (img.width !== hero.canvas.width) img.width = hero.canvas.width;
+          if (img.height !== hero.canvas.height) img.height = hero.canvas.height;
           const ictx = img.getContext('2d');
           if (ictx) {
             ictx.clearRect(0, 0, img.width, img.height);
