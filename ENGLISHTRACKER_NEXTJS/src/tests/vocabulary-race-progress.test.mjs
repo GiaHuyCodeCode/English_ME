@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatRaceDuration, ghostProgress } from '../components/exercises/vocabulary-blocks/race-progress.ts';
+import { formatRaceDuration, ghostAttackIsUltimate, ghostProgress } from '../components/exercises/vocabulary-blocks/race-progress.ts';
+
+test('ghost uses five regular attacks before each ultimate', () => {
+  assert.deepEqual(Array.from({ length: 12 }, (_, i) => ghostAttackIsUltimate(i + 1)),
+    [false, false, false, false, false, true, false, false, false, false, false, true]);
+});
 
 test('a ghost reaches halfway and finish only when it crosses each checkpoint', () => {
   const milestones = [300, 800, 1000, 1500, 2000];

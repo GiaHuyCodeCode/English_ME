@@ -77,7 +77,7 @@ export default function ExercisePage() {
   const initialMode: 'flashcard' | 'synonym' | 'test' | 'dictation' | 'game_match' =
     rawMode === 'synonym' || rawMode === 'test' || rawMode === 'dictation' || rawMode === 'game_match'
       ? rawMode
-      : 'flashcard';
+      : 'dictation';
   const isPractice = searchParams.get('practice') === 'true';
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);

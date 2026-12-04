@@ -5,7 +5,6 @@ import {
   cardsEarned,
   emptyMemory,
   hiddenBossUnlocked,
-  isDodgeInput,
   pickGreeting,
   recordEncounter,
   recordMiss,
@@ -20,14 +19,6 @@ test('typing rhythm: a steady flow counts, a pause or a short word does not', ()
   assert.equal(typingRhythm([0, 150, 300, 2200, 2350]), null, 'long hesitation');
   assert.equal(typingRhythm([0, 40, 700, 740, 1400]), null, 'uneven bursts');
   assert.equal(typingRhythm([0, 100, 200]), null, 'too short');
-});
-
-test('perfect dodge needs the right first letter while the boss is charging', () => {
-  assert.equal(isDodgeInput('necessary', 'n', 400), true);
-  assert.equal(isDodgeInput('necessary', 'N', 400), true);
-  assert.equal(isDodgeInput('necessary', 'm', 400), false);
-  assert.equal(isDodgeInput('necessary', 'ne', 400), false);
-  assert.equal(isDodgeInput('necessary', 'n', 9000), false);
 });
 
 test('the boss remembers missed words, rematches and defeats', () => {

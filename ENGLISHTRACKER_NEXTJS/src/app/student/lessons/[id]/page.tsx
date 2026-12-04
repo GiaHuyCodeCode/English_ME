@@ -51,7 +51,7 @@ export default function LessonDetailPage() {
   const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [speakingWord, setSpeakingWord] = useState<string | null>(null);
-  const [activeMode, setActiveMode] = useState<string | null>(null);
+  const [activeMode, setActiveMode] = useState<string | null>('dictation');
   const [result, setResult] = useState<Submission | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [progressList, setProgressList] = useState<VocabProgress[]>([]);
@@ -168,7 +168,7 @@ export default function LessonDetailPage() {
     return (
       <div className="space-y-5 pb-10">
         <header className="tower-room-header space-y-2">
-          <Button variant="outline" size="sm" className="tower-back" onClick={() => setActiveMode(null)}>
+          <Button variant="outline" size="sm" className="tower-back" onClick={() => router.push('/student/lessons')}>
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             Quay lại bài học
           </Button>
@@ -182,7 +182,7 @@ export default function LessonDetailPage() {
             assignmentId={id}
             initialMode={activeMode as any}
             isRequirementWorkflow={false}
-            hideTabs={false}
+            hideTabs
             onSubmit={handleVocabularySubmit}
             isSubmitting={isSubmitting}
             result={result?.vocabAnswers}

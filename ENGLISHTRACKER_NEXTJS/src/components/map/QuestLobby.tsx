@@ -46,7 +46,7 @@ const stations = {
   missions: { label: 'Bảng nhiệm vụ', icon: ScrollText },
   leaderboard: { label: 'Tiến độ & xếp hạng', icon: Trophy },
   lessons: { label: 'Thư viện bài học', icon: FolderOpen },
-  vocabulary: { label: 'Đấu & ôn từ vựng', icon: Swords },
+  vocabulary: { label: 'Đấu Trường', icon: Swords },
 } as const;
 
 type Station = keyof typeof stations;
@@ -538,7 +538,7 @@ export function QuestLobby() {
                       <CheckCircle2 size={18} aria-hidden="true" />
                       Chúc mừng! Bạn đã hoàn thành toàn bộ nhiệm vụ hiện có.
                     </p>
-                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc ôn từ ở khu Đấu &amp; ôn từ vựng.</p>
+                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc ôn từ ở khu Đấu Trường.</p>
                   </div>
                 ) : displayedMissions.length > 0 && (
                   <div className={styles.missionGrid}>

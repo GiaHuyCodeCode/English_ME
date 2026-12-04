@@ -5,7 +5,7 @@ import { getStudentAvatar } from '@/lib/local-store';
 import type { VocabularyRaceOpponent } from '@/lib/vocab-review';
 import { bossStageSizes } from './boss-stages';
 import { chokePointMessage, findChokePoint } from './choke-point';
-import { formatOpponentName, formatOpponentSubtitle, formatRaceComparison, getRaceRank } from './opponent-display';
+import { formatOpponentName, formatOpponentSubtitle, getOpponentCorrectWords, getRaceRank } from './opponent-display';
 import { formatRaceDuration, ghostProgress } from './race-progress';
 import type { VocabularySeal } from './VocabularyScene';
 
@@ -120,7 +120,7 @@ function RaceBadgesAndGems({ seals, words }: { seals: VocabularySeal[]; words?: 
   );
 }
 
-export function GhostRaceResults({ ghosts, elapsedTimeMs, correctWords, totalQuestions, seals, words, ownMilestonesMs }: Omit<GhostRaceProps, 'currentStudentName'> & {
+export function GhostRaceResults({ ghosts, currentStudentName, elapsedTimeMs, correctWords, totalQuestions, seals, words, ownMilestonesMs }: GhostRaceProps & {
   correctWords: number;
   totalQuestions: number;
   seals?: VocabularySeal[];
@@ -129,6 +129,10 @@ export function GhostRaceResults({ ghosts, elapsedTimeMs, correctWords, totalQue
 }) {
   if (!Number.isFinite(elapsedTimeMs) || elapsedTimeMs <= 0 || totalQuestions <= 0) return null;
   const rank = getRaceRank(ghosts, correctWords, totalQuestions, elapsedTimeMs);
+  const leaders = [
+    { id: 'self', name: currentStudentName || 'Bạn', correct: correctWords, durationMs: elapsedTimeMs, self: true },
+    ...ghosts.map((ghost) => ({ id: ghost.studentId, name: formatOpponentName(ghost.name), correct: getOpponentCorrectWords(ghost, totalQuestions) ?? 0, durationMs: ghost.durationMs, self: false })),
+  ].sort((a, b) => b.correct - a.correct || a.durationMs - b.durationMs).slice(0, 3);
   const missedWords = seals?.flatMap((seal, index) => seal === 'broken' ? [] : [words?.[index] ?? `Từ ${index + 1}`]) ?? [];
   const primary = ghosts[0];
   const chokeLine = primary ? (() => {
@@ -141,20 +145,17 @@ export function GhostRaceResults({ ghosts, elapsedTimeMs, correctWords, totalQue
       <p className="text-sm">{rank !== null && `Hạng ${rank}/${ghosts.length + 1} · `}{correctWords}/{totalQuestions} đúng ngay · {formatRaceDuration(elapsedTimeMs)}</p>
       {missedWords.length > 0 && <p className="text-sm text-secondary-foreground">Cần ôn {missedWords.length} từ: {missedWords.slice(0, 5).join(', ')}{missedWords.length > 5 ? ` và ${missedWords.length - 5} từ khác` : ''}</p>}
       {seals && seals.length === totalQuestions && <RaceBadgesAndGems seals={seals} words={words} />}
-      {chokeLine && <p role="status" className="text-sm font-medium text-foreground">{chokeLine} Bấm [R] để phục thù ngay.</p>}
-      {ghosts.length > 0 && <ul className="space-y-1 text-sm text-secondary-foreground">
-        {ghosts.slice(0, 3).map((ghost) => {
-          const displayName = formatOpponentName(ghost.name);
-          const subtitle = formatOpponentSubtitle(ghost, totalQuestions);
-          const result = formatRaceComparison(ghost, correctWords, totalQuestions, elapsedTimeMs);
-          return (
-            <li key={ghost.studentId}>
-              <strong className="text-foreground">{displayName}</strong>{subtitle ? ` · ${subtitle}` : ''} · {formatRaceDuration(ghost.durationMs)}
-              <span className="block">{result}</span>
-            </li>
-          );
-        })}
-      </ul>}
+      {chokeLine && <p role="status" className="text-sm font-medium text-foreground">{chokeLine}</p>}
+      <h4 className="font-semibold text-foreground">Bảng xếp hạng tốc độ</h4>
+      <ul className="grid gap-2 sm:grid-cols-3">
+        {leaders.map((entry, index) => (
+          <li key={entry.id} className={`rounded-lg border p-3 ${entry.self ? 'border-primary bg-primary/10' : 'border-border bg-surface'}`}>
+            <span className="text-lg" aria-label={`Hạng ${index + 1}`}>{['🥇', '🥈', '🥉'][index]}</span>
+            <strong className="ml-2 text-foreground">{entry.name}{entry.self ? ' (Bạn)' : ''}</strong>
+            <span className="block text-xs text-secondary-foreground">{entry.correct}/{totalQuestions} đúng · {formatRaceDuration(entry.durationMs)}</span>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

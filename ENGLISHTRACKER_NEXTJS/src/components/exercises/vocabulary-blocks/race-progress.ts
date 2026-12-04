@@ -13,3 +13,5 @@ export function ghostProgress(milestonesMs: number[], elapsedTimeMs: number, tot
     checkpoint: completed >= total ? total : completed >= midpoint ? midpoint : 0,
   };
 }
+
+export const ghostAttackIsUltimate = (completedWords: number) => completedWords > 0 && completedWords % 6 === 0;

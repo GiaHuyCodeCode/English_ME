@@ -33,6 +33,7 @@ import { MatchGameBlock } from './vocabulary-blocks/MatchGameBlock';
 import { VocabularyRacePreview } from './vocabulary-blocks/VocabularyRacePreview';
 import { GhostRaceResults, GhostRunnerTrack } from './vocabulary-blocks/GhostRunnerTrack';
 import { formatRaceDuration, ghostProgress } from './vocabulary-blocks/race-progress';
+import { getRaceRank } from './vocabulary-blocks/opponent-display';
 import type { VocabularySceneGhostOpponent } from './vocabulary-blocks/VocabularyScene';
 import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
 import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
@@ -802,6 +803,7 @@ export function VocabularyExercise({
   )) : [];
   const resultSeals = result?.map((answer) => answer.isCorrect ? 'broken' as const : activeMode === 'test' ? 'missed' as const : 'restored' as const);
   const canRematch = Boolean(onRetry && ordered && session && result && durationMs !== undefined);
+  const wonRace = Boolean(session && result && durationMs !== undefined && getRaceRank(session.opponents, result.filter((answer) => answer.isCorrect).length, session.cards.length, durationMs) === 1);
   const quickRestartSession = useCallback(() => {
     if (!onRetry || !session?.deckVersion || !result) return;
     const own = milestones.current;
@@ -838,16 +840,19 @@ export function VocabularyExercise({
     <div className="space-y-3">
       <VocabularyScene eventKey="result" completed={session.cards.length} total={session.cards.length}
         seals={resultSeals ?? []} opponentMode={ordered ? 'ghost' : 'boss'} ghostOpponent={ghostOpponent} />
-      <GhostRaceResults ghosts={session.opponents} correctWords={result.filter((answer) => answer.isCorrect).length}
+      <GhostRaceResults ghosts={session.opponents} currentStudentName={currentStudentName} correctWords={result.filter((answer) => answer.isCorrect).length}
         totalQuestions={session.cards.length} elapsedTimeMs={durationMs}
         seals={resultSeals} words={result.map((answer) => answer.word)}
         ownMilestonesMs={milestones.current.length === session.cards.length ? milestones.current : undefined} />
+      <div className="flex flex-wrap gap-2">
+      {wonRace && <Button type="button" onClick={() => router.push('/')}><ArrowLeft className="w-4 h-4" />Về sảnh</Button>}
       {canRematch && (
-        <Button type="button" onClick={quickRestartSession}>
+        <Button type="button" variant={wonRace ? 'secondary' : 'primary'} onClick={quickRestartSession}>
           <RefreshCw className="w-4 h-4" />
           Phục thù ngay <kbd className="ml-1 rounded border border-border px-1 text-xs">R</kbd>
         </Button>
       )}
+      </div>
       {wrongCards.length > 0 && (
         <Button type="button" variant="outline" aria-expanded={reviewWrong} onClick={() => setReviewWrong((current) => !current)}>
           {reviewWrong ? 'Đóng phần ôn từ sai' : 'Ôn từ sai'}

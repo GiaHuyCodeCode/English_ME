@@ -6,7 +6,6 @@ import {
   XCircle,
   ArrowRight,
   RotateCcw,
-  Headphones,
   Flame,
   Lightbulb,
 } from 'lucide-react';
@@ -37,7 +36,6 @@ import {
   selectHeroSkill,
   STAGE_CLEAR_PAUSE_MS,
   bossUltimateFor,
-  getWarriorDef,
   type BossSkillId,
   type HeroSkillId,
   type HeroSkillSpec,
@@ -80,7 +78,6 @@ import {
   cardsEarned,
   emptyMemory,
   hiddenBossUnlocked,
-  isDodgeInput,
   loadMemory,
   pickGreeting,
   recordEncounter,
@@ -90,7 +87,6 @@ import {
   typingRhythm,
   type BattleMemory,
 } from './battle-extras';
-import { BOSS_ULTIMATES } from './boss-attack-vfx';
 
 const WRONG_MIN_READ_MS = 1500;
 
@@ -241,7 +237,6 @@ export function DictationBlock({
   // Typing rhythm (keystroke times of the current word), perfect dodge.
   const keyTimes = useRef<{ event: string; times: number[] }>({ event: '', times: [] });
   const [dodge, setDodge] = useState<{ wordEvent: string; at: number } | null>(null);
-  const dodgedRef = useRef('');
   // What the bosses remember about this player (this device only), boss cards and the hidden boss.
   const memoryRef = useRef<BattleMemory>(emptyMemory());
   const [hiddenBoss, setHiddenBoss] = useState(false);
@@ -255,7 +250,6 @@ export function DictationBlock({
     titles: (BattleTitle & { isNew: boolean })[];
     drop: AuraItem;
     dropIsNew: boolean;
-    lastWords: BossLine;
     cardsAdded: BossArchetypeId[];
     cardsOwned: BossArchetypeId[];
     hiddenUnlocked: boolean;
@@ -651,7 +645,6 @@ export function DictationBlock({
     setBattleResult(null);
     setHighlight(0);
     setDodge(null);
-    dodgedRef.current = '';
     greetedRef.current = '';
     setGreeting(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1178,7 +1171,12 @@ export function DictationBlock({
         stats.trapBreaks += 1;
       }
       if (firstTry && keyTimes.current.event === wordEvent && typingRhythm(keyTimes.current.times)) bonusTags.push('rhythm');
-      if (dodgedRef.current === wordEvent) bonusTags.push('dodge');
+      if (parried) {
+        setDodge({ wordEvent, at: now });
+        audioManager.playDodge();
+        vibrate(25);
+        bonusTags.push('dodge');
+      }
       if (stageClearedNow && opponentMode !== 'ghost') rememberMemory(recordWin(memoryRef.current, activeBossId));
       if (firstTry && wordShownAt.current > 0) {
         const took = now - wordShownAt.current;
@@ -1189,7 +1187,7 @@ export function DictationBlock({
       const bossLine = opponentMode === 'ghost'
         ? undefined
         : stageClearedNow
-          ? pickBossLine('lastWords', activeBossId, wordEvent)
+          ? undefined
           : parried
             ? pickBossLine('parried', activeBossId, wordEvent)
             : newStreak >= 3 && newStreak % 2 === 1
@@ -1299,7 +1297,6 @@ export function DictationBlock({
       if (rageStep.ultimate) {
         const ultimate = bossUltimateFor(activeBossId);
         audioManager.playBossMove(ultimate, true);
-        audioManager.speakCallout(BOSS_ULTIMATES[ultimate].name);
       } else {
         audioManager.playBossMove(bossSkill);
       }
@@ -1381,7 +1378,6 @@ export function DictationBlock({
       titles: titles.map((title) => ({ ...title, isNew: !saved.titles.includes(title.id) })),
       drop,
       dropIsNew,
-      lastWords: pickBossLine('lastWords', order[order.length - 1] ?? 'spectral_lich', 'final:' + N + ':' + points),
       cardsAdded: added,
       cardsOwned: withCards.cards,
       hiddenUnlocked: !hadHidden && hiddenBossUnlocked(withCards),
@@ -1396,10 +1392,7 @@ export function DictationBlock({
   }, [battleResult]);
 
   useEffect(() => {
-    const best = bestExchange.current;
-    if (highlight === 0 || !best) return;
-    const name = best.heroSkillSpec.warriorId ? getWarriorDef(best.heroSkillSpec.warriorId).title : '';
-    if (name) audioManager.speakCallout(name);
+    if (highlight > 0 && bestExchange.current) audioManager.playComboHit(0, true);
   }, [highlight]);
 
   const equipAura = (id: string | null) => {
@@ -1433,72 +1426,7 @@ export function DictationBlock({
           </Card>
         )}
 
-        <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-          <Headphones className="w-4 h-4 text-primary" />
-          Danh sách từ vựng nghe chép
-        </h3>
 
-        <div className="grid gap-3">
-          {vocabCards.map((card) => {
-            const studentAns = (answers[answerKey(card)] || '').trim();
-            const totalAttempts = attemptsRecord?.[answerKey(card)] || 1;
-            const hasSpelledCorrectly = studentAns.toLowerCase() === card.word.toLowerCase();
-            const isFirstTimeCorrect = hasSpelledCorrectly && totalAttempts <= 1;
-            const wrongCount = Math.max(0, totalAttempts - 1);
-
-            return (
-              <Card
-                key={card.id}
-                padding="sm"
-                className={`flex flex-col sm:flex-row gap-4 items-start sm:items-center ${hasSpelledCorrectly ? 'border-success/30' : 'border-destructive/30'
-                  }`}
-              >
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  onClick={() => handleSpeak(card.word, 1.0, card.audioUrl)}
-                  aria-label={`Nghe phát âm ${card.word}`}
-                  className="shrink-0 w-11 h-11 rounded-full"
-                >
-                  <Volume2 className="w-5 h-5 text-primary" />
-                </Button>
-
-                <div className="flex-1 min-w-0 space-y-2 w-full">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-bold text-base text-foreground">{card.word}</span>
-                    {card.meaning && (
-                      <span className="text-sm text-secondary-foreground">— {card.meaning}</span>
-                    )}
-                  </div>
-
-                  {!hideStudentAnswer && (
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      {isFirstTimeCorrect ? (
-                        <Badge variant="success">
-                          <CheckCircle2 className="w-3 h-3" />
-                          Đúng ngay lần đầu
-                        </Badge>
-                      ) : hasSpelledCorrectly ? (
-                        <Badge variant="success">
-                          <CheckCircle2 className="w-3 h-3" />
-                          Đã sửa đúng (sau {wrongCount} lần thử)
-                        </Badge>
-                      ) : (
-                        <Badge variant="danger">
-                          <XCircle className="w-3 h-3" />
-                          Sai {wrongCount} lần
-                        </Badge>
-                      )}
-                      {!hasSpelledCorrectly && (
-                        <Badge variant="accent">Đáp án: {card.word}</Badge>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
       </div>
     );
   }
@@ -1591,11 +1519,6 @@ export function DictationBlock({
               </div>
             </div>
 
-            {opponentMode !== 'ghost' && (
-              <p className="rounded-md border border-dashed border-border bg-[hsl(var(--surface))] px-2.5 py-1.5 text-xs italic text-secondary-foreground">
-                Boss trăn trối: &ldquo;{battleResult.lastWords.line}&rdquo;
-              </p>
-            )}
 
             {battleResult.titles.length > 0 && (
               <div className="space-y-1">
@@ -1939,18 +1862,6 @@ export function DictationBlock({
                       const typedAt = performance.now();
                       if (keyTimes.current.event !== wordEvent || value.length <= 1) keyTimes.current = { event: wordEvent, times: [] };
                       if (value.length > (answers[currentKey] || '').length) keyTimes.current.times.push(typedAt);
-                      // Perfect dodge: the right first letter, fast, while the boss is still charging.
-                      const charge = parryRef.current;
-                      if (charge && charge.wordEvent === wordEvent && dodgedRef.current !== wordEvent
-                        && isDodgeInput(currentCard.word, value, typedAt - (charge.deadline - charge.windowMs))) {
-                        dodgedRef.current = wordEvent;
-                        if (parryTimer.current) clearTimeout(parryTimer.current);
-                        parryTimer.current = null;
-                        setParry(null);
-                        setDodge({ wordEvent, at: typedAt });
-                        audioManager.playDodge();
-                        vibrate(25);
-                      }
                       // Let a released charge attack finish playing before typing resets the scene.
                       setSceneEvent((prev) => prev?.release && prev.wordEvent === wordEvent && performance.now() - (prev.at ?? 0) < 1000
                         ? prev

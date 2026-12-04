@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { audioManager } from '@/lib/audio';
+import { ghostAttackIsUltimate } from './race-progress';
 import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
@@ -357,7 +358,7 @@ export default function VocabularyScene({
   const hpRatio = currentSeals.length > 0 ? hp / currentSeals.length : 1;
   const bossHpState = isGhostMode || hp === 0 ? undefined : hp === 1 && currentSeals.length > 1 ? 'critical' : hpRatio <= 0.5 ? 'cracked' : undefined;
   const bossDamage: BossDamage = bossHpState === 'critical' ? 2 : bossHpState === 'cracked' ? 1 : 0;
-  const bossUltimate = effectivePhase === 'wrong' && rageUltimate && !isGhostMode;
+  const bossUltimate = effectivePhase === 'wrong' && (isGhostMode ? Boolean(ghostPressure && ghostAttackIsUltimate(ghostPressure.seq)) : Boolean(rageUltimate));
   // Second phase: half the armor is gone, the boss burns with rage (aura, eyes, harder music, heavier moves).
   const phaseTwo = !isGhostMode && !finished && bossDamage >= 1;
   const shadowBoss = !isGhostMode && Boolean(shadowBossId) && shadowBossId === stage.id && stageIndex === sizes.length - 1;
@@ -443,16 +444,19 @@ export default function VocabularyScene({
       return;
     }
     const seq = ghostOpponent.attackSeq;
-    if (seq > prevGhostAttackSeqRef.current) {
+    if (seq > prevGhostAttackSeqRef.current && ghostCompleted > handled && !finished) {
       prevGhostAttackSeqRef.current = seq;
-      setGhostPressure({ seq, skill: selectBossSkill('spectral_lich', seq) });
+      const ultimate = ghostAttackIsUltimate(seq);
+      const skill = selectBossSkill('spectral_lich', seq);
+      setGhostPressure({ seq, skill });
+      audioManager.playBossMove(ultimate ? bossUltimateFor('spectral_lich') : skill, ultimate);
       if (ghostPressureTimer.current) clearTimeout(ghostPressureTimer.current);
       ghostPressureTimer.current = setTimeout(() => {
         ghostPressureTimer.current = null;
         setGhostPressure(null);
-      }, 480);
+      }, ultimate ? 1400 : 700);
     }
-  }, [isGhostMode, ghostOpponent]);
+  }, [isGhostMode, ghostOpponent, ghostCompleted, handled, finished]);
 
   useEffect(() => () => {
     if (ghostPressureTimer.current) clearTimeout(ghostPressureTimer.current);
@@ -847,7 +851,7 @@ export default function VocabularyScene({
           heroSkill: resolvedHeroSkill,
           heroSkillSpec,
           bossSkill: resolvedBossSkill,
-          bossUltimate: bossUltimate ? bossUltimateFor(stage.id) : null,
+          bossUltimate: bossUltimate ? bossUltimateFor(isGhostMode ? 'spectral_lich' : stage.id) : null,
           isStageClear: effectiveClear,
           form: actorForm,
           keyboardOpen,

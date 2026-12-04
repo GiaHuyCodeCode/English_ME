@@ -1,5 +1,5 @@
 /**
- * Extra battle systems: typing rhythm, perfect dodge, the boss's memory of the
+ * Extra battle systems: typing rhythm, the boss's memory of the
  * player (missed words, encounters, wins) and the boss card collection. Pure functions plus a
  * small localStorage wrapper (this device only), like the loot box: nothing here touches the network.
  */
@@ -27,19 +27,6 @@ export function typingRhythm(times: readonly number[]): 'perfect' | null {
 
 /** A combo typed in rhythm flows faster on screen. */
 export const RHYTHM_SPEEDUP = 0.82;
-
-// ---------------------------------------------------------------------------------------------------------------
-// Perfect dodge
-// ---------------------------------------------------------------------------------------------------------------
-
-/** While the boss charges, typing the word's first letter this soon after the charge starts dodges the blow. */
-export const DODGE_MS = 2500;
-
-export function isDodgeInput(word: string, typed: string, sinceChargeMs: number): boolean {
-  if (sinceChargeMs < 0 || sinceChargeMs > DODGE_MS) return false;
-  const first = word.trim().charAt(0).toLowerCase();
-  return typed.length === 1 && first !== '' && typed.toLowerCase() === first;
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // The boss remembers the player
