@@ -348,6 +348,27 @@
     padding: .5rem;
   }
 
+  /* Keyboard open: the whole cockpit is pinned to the visible area above the keyboard. The arena never
+     scrolls; only the controls below it (input, hint, wrong-answer panel) do. */
+  .scene[data-keyboard-open] {
+    position: fixed;
+    z-index: 60;
+    top: var(--vv-top, 0px);
+    right: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    height: var(--vv-h, 100dvh);
+    margin: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    border-radius: 0;
+  }
+
+  .scene[data-keyboard-open] .arena,
+  .scene[data-keyboard-open] .track {
+    flex: 0 0 auto;
+  }
+
   /* Keyboard open: the arena keeps its normal size (HUD, HP bar and fighters all visible). It only gives
      up height when the visible area above the keyboard is genuinely too short to also show the input. */
   .scene[data-keyboard-open] .arena {
@@ -356,6 +377,10 @@
   }
 
   .scene[data-keyboard-open] .controls {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: .4rem;
   }
 

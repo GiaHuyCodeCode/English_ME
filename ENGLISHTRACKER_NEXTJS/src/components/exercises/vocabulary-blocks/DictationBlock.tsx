@@ -360,7 +360,9 @@ export function DictationBlock({
   const updateKeyboardOpen = useCallback(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    setKeyboardOpen(viewport.scale === 1 && window.innerHeight - viewport.height > 120 && document.activeElement === inputRef.current);
+    // iOS can shrink innerHeight together with the keyboard; the layout viewport (clientHeight) does not.
+    const layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight);
+    setKeyboardOpen(Math.abs(viewport.scale - 1) < 0.05 && layoutHeight - viewport.height > 120 && document.activeElement === inputRef.current);
   }, []);
 
   useEffect(() => {
@@ -419,7 +421,7 @@ export function DictationBlock({
   const wrongLockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
-   * Keyboard open (phones): pin the top of the battle cockpit (boss HUD + HP bar) to the top of the area left
+   * Keyboard open (wider touch screens; phones pin the cockpit with CSS instead): pin the top of the battle cockpit (boss HUD + HP bar) to the top of the area left
    * above the keyboard, so the whole fight stays in view. The input is never pushed under the keyboard: if both
    * cannot fit, the input wins and only then does the arena top scroll away.
    */
@@ -428,6 +430,7 @@ export function DictationBlock({
     const input = inputRef.current;
     const cockpit = controlsRef.current?.closest('[data-vocab-cockpit]');
     if (!viewport || !input || !cockpit || document.activeElement !== input) return;
+    if (window.matchMedia('(max-width: 640px)').matches) return;
     const margin = 4;
     const visibleTop = viewport.offsetTop;
     const visibleBottom = visibleTop + viewport.height;
@@ -1729,7 +1732,7 @@ export function DictationBlock({
   const uniqueFailedPeers = Array.from(new Set(failedPeers));
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-2 sm:space-y-3" style={keyboardOpen ? { paddingBottom: '45vh' } : undefined}>
+    <div className={`mx-auto w-full max-w-5xl space-y-2 sm:space-y-3 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
       <VocabularyScene
         eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
         phase={phase}
