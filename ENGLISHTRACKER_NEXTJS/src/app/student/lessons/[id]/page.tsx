@@ -51,7 +51,7 @@ export default function LessonDetailPage() {
   const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [speakingWord, setSpeakingWord] = useState<string | null>(null);
-  const [activeMode, setActiveMode] = useState<string | null>('dictation');
+  const [activeMode, setActiveMode] = useState<string | null>(null);
   const [result, setResult] = useState<Submission | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [progressList, setProgressList] = useState<VocabProgress[]>([]);
@@ -66,8 +66,8 @@ export default function LessonDetailPage() {
         if (!active) return;
         a = getAssignment(id, true);
       }
-      if (!a || !isAssignmentVisibleToStudent(a)) {
-        setBlockedMessage('Bài tập chưa đến ngày mở hoặc đang ẩn');
+      if (!a || !isAssignmentVisibleToStudent(a) || (a.type !== 'vocabulary' && a.type !== 'repetition') || !a.vocabCards?.length) {
+        setBlockedMessage('Bài học từ vựng chưa sẵn sàng');
         return;
       }
       setAssignment(a);
@@ -91,7 +91,7 @@ export default function LessonDetailPage() {
         <EmptyState
           icon={<BookOpen className="h-5 w-5" />}
           title={blockedMessage}
-          description="Bạn chỉ có thể mở bài học khi đến ngày giao và bài đang được hiển thị."
+          description="Chọn một bài từ vựng đang hiển thị và có nội dung để tự luyện."
           action={
             <Button onClick={() => router.replace('/student/lessons')}>
               Về thư mục bài học
@@ -168,9 +168,9 @@ export default function LessonDetailPage() {
     return (
       <div className="space-y-5 pb-10">
         <header className="tower-room-header space-y-2">
-          <Button variant="outline" size="sm" className="tower-back" onClick={() => router.push('/student/lessons')}>
+          <Button variant="outline" size="sm" className="tower-back" onClick={() => setActiveMode(null)}>
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            Quay lại bài học
+            Chọn cách ôn khác
           </Button>
           <p className="tower-kicker">{modeLabel}</p>
           <h1 className="tower-heading">{assignment.title}</h1>

@@ -126,6 +126,13 @@ export function getQuestHref(assignment: Assignment): string {
   return `/student/assignments/${assignment.id}`;
 }
 
+export function getPracticeHref(assignment: Assignment): string {
+  if ((assignment.type === 'vocabulary' || assignment.type === 'repetition') && assignment.vocabCards?.length) {
+    return `/student/lessons/${assignment.id}`;
+  }
+  return `${getQuestHref(assignment)}?practice=true`;
+}
+
 export function calculateStars(score: number | null, passThreshold = 70): 0 | 1 | 2 | 3 {
   if (score === null || !Number.isFinite(score)) return 0;
   const safe = Math.max(0, Math.min(100, score));

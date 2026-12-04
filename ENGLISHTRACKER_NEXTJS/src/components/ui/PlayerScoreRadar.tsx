@@ -1,8 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { Crown, Swords, Target } from 'lucide-react';
+import { Crown, Target } from 'lucide-react';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import {
   buildCompetitiveRadarSummary,
@@ -12,7 +11,7 @@ import {
   type PlayerRadarProfile,
 } from '@/lib/player-radar';
 import type { Assignment, ClassLeaderboardResponse, Submission } from '@/lib/types';
-import type { VocabularyLeaderboard, VocabularyReviewMode } from '@/lib/vocab-review';
+import type { VocabularyLeaderboard } from '@/lib/vocab-review';
 
 interface PlayerScoreRadarProps {
   leaderboard?: VocabularyLeaderboard | null;
@@ -21,7 +20,6 @@ interface PlayerScoreRadarProps {
   studentNames?: readonly string[];
   currentStudentName?: string | null;
   currentStudentId?: string | null;
-  raceMode?: VocabularyReviewMode;
   tone?: 'parchment' | 'night';
   /** Server-aggregated board (ADR-01); when set it replaces the client-side summary. */
   classBoard?: ClassLeaderboardResponse | null;
@@ -51,7 +49,6 @@ export function PlayerScoreRadar({
   studentNames = [],
   currentStudentName,
   currentStudentId,
-  raceMode = 'dictation',
   tone = 'parchment',
   classBoard,
 }: PlayerScoreRadarProps) {
@@ -154,13 +151,6 @@ export function PlayerScoreRadar({
               <span className={`text-xs font-semibold tabular-nums ${isNight ? 'text-[#fca5a5]' : 'text-[#9a3412]'}`}>
                 {gapToKing > 0 ? `Cần +${gapToKing}đ để soán ngôi` : 'Đang bám sát Ngôi Vua!'}
               </span>
-              <Link
-                href={`/student/vocabulary?race=1&mode=${raceMode}&opponentId=${encodeURIComponent(king.studentId)}`}
-                className="tower-cta inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-xs font-bold"
-              >
-                <Swords className="h-3.5 w-3.5" aria-hidden="true" />
-                Thách đấu King
-              </Link>
             </div>
           )}
         </div>

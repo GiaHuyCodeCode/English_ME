@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen, CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy, X } from 'lucide-react';
+import { CheckCircle2, Crown, Dumbbell, FolderOpen, Headphones, LogOut, ScrollText, Trophy, X } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
 import { MissionCard } from './MissionCard';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
-import { formatOpponentName } from '@/components/exercises/vocabulary-blocks/opponent-display';
-import { formatDurationCompact } from '@/lib/copy';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
 import {
@@ -35,10 +33,7 @@ import { getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
 import {
   getVocabularyLeaderboard,
-  getVocabularyRacePreview,
   type VocabularyLeaderboard,
-  type VocabularyRacePreview,
-  type VocabularyReviewMode,
 } from '@/lib/vocab-review';
 import styles from './QuestLobby.module.css';
 
@@ -47,7 +42,7 @@ const stations = {
   missions: { label: 'Bảng nhiệm vụ', icon: ScrollText },
   leaderboard: { label: 'Tiến độ & xếp hạng', icon: Trophy },
   lessons: { label: 'Thư viện bài học', icon: FolderOpen },
-  vocabulary: { label: 'Đấu Trường', icon: Swords },
+  vocabulary: { label: 'Ôn từ đến hạn', icon: Headphones },
 } as const;
 
 type Station = keyof typeof stations;
@@ -98,12 +93,6 @@ function readLobbySchedule(studentName: string, studentId?: string) {
   };
 }
 
-function raceHref(mode: VocabularyReviewMode = 'dictation', opponentId?: string) {
-  const params = new URLSearchParams({ race: '1', mode });
-  if (opponentId) params.set('opponentId', opponentId);
-  return `/student/vocabulary?${params}`;
-}
-
 export function QuestLobby() {
   const router = useRouter();
   const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready' | 'error'>('checking');
@@ -135,8 +124,6 @@ export function QuestLobby() {
   const [draftIds, setDraftIds] = useState<Set<string>>(() => new Set());
   const [board, setBoard] = useState<VocabularyLeaderboard>();
   const [boardError, setBoardError] = useState(false);
-  const [race, setRace] = useState<VocabularyRacePreview>();
-  const [raceError, setRaceError] = useState(false);
   const [request, setRequest] = useState(0);
 
   useEffect(() => {
@@ -207,16 +194,6 @@ export function QuestLobby() {
           if (!signal.aborted && mounted) setBoardError(true);
         });
 
-      getVocabularyRacePreview('dictation', undefined, signal)
-        .then((result) => {
-          if (!signal.aborted && mounted) {
-            setRace(result);
-            setRaceError(false);
-          }
-        })
-        .catch(() => {
-          if (!signal.aborted && mounted) setRaceError(true);
-        });
     };
 
     void init();
@@ -371,8 +348,6 @@ export function QuestLobby() {
   const myIndex = board?.entries.findIndex((entry) => entry.studentId === studentId) ?? -1;
   const myEntry = board?.entries[myIndex];
   const king = board?.entries[0];
-  const above = myIndex === 0 ? undefined : board?.entries.at(myIndex === -1 ? -1 : myIndex - 1);
-  const challenge = board?.challenge;
   const pendingMissions = schedule?.pendingAll ?? [];
   const heroMission =
     pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
@@ -381,8 +356,6 @@ export function QuestLobby() {
   const practicePageCount = schedule?.done.length ?? 0;
   const rankPageCount = Math.ceil((board?.entries.length ?? 0) / 3);
   const fallbackTotalStudents = classProgress?.totalStudents ?? studentNames.length;
-  const raceOpponent = race?.opponents[0];
-  const raceLabel = raceOpponent ? 'Vào đấu' : 'Lập thành tích đầu tiên';
 
   const summary = {
     practice: schedule ? `${schedule.done.length} bài đã xong để luyện lại` : 'Luyện lại bài đã xong',
@@ -392,8 +365,8 @@ export function QuestLobby() {
     leaderboard: king
       ? `${king.name} · ${king.score}đ${myEntry ? ` · Hạng ${myEntry.rank}` : ''}`
       : 'Kết quả học & bảng vàng',
-    lessons: 'Bài giảng, tài liệu & tự luyện',
-    vocabulary: schedule ? `${schedule.due} từ đến hạn · Kho từ & đấu luyện` : 'Kho từ, ôn tập & thách đấu',
+    lessons: 'Các thể loại tự luyện, tài liệu & kho từ vựng',
+    vocabulary: schedule ? `${schedule.due} từ đến hạn · Nghe–Chép` : 'Nghe–Chép từ đến hạn',
   };
 
   const retry = (message: string) => (
@@ -550,7 +523,7 @@ export function QuestLobby() {
                       <CheckCircle2 size={18} aria-hidden="true" />
                       Chúc mừng! Bạn đã hoàn thành toàn bộ nhiệm vụ hiện có.
                     </p>
-                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc ôn từ ở khu Đấu Trường.</p>
+                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc ôn từ ở khu Ôn từ đến hạn.</p>
                   </div>
                 ) : displayedMissions[contentPage - 1] && (
                   <MissionCard
@@ -593,12 +566,6 @@ export function QuestLobby() {
           </div>
         )}
 
-        {active === 'leaderboard' && (
-          <div className={styles.actions}>
-            <Link href="/student/tracking" className={styles.link}>Nhật ký học của tôi</Link>
-          </div>
-        )}
-
         {active === 'leaderboard' &&
           (boardError && !classBoard ? (
             retry('Không tải được Bảng Vàng.')
@@ -612,25 +579,6 @@ export function QuestLobby() {
 
               {king ? (
                 <>
-                  {challenge ? (
-                    <div className={styles.challenge}>
-                      <p>
-                        Cần thêm <strong>{challenge.pointsNeeded} điểm</strong> để vượt {challenge.name}.
-                      </p>
-                      <Link href={raceHref(challenge.mode, challenge.studentId)} className={`${styles.link} tower-cta`}>
-                        Thách đấu {challenge.name} · {challenge.title}
-                      </Link>
-                    </div>
-                  ) : (
-                    above &&
-                    race?.deckVersion && (
-                      <div className={styles.actions}>
-                        <Link href={raceHref(race.mode, above.studentId)} className={`${styles.link} tower-cta`}>
-                          Thách đấu {above.name} · {race.title}
-                        </Link>
-                      </div>
-                    )
-                  )}
                   <ol className={styles.ranks} aria-label="Xếp hạng tuần">
                     {board.entries.slice(contentPage * 3, contentPage * 3 + 3).map((entry) => (
                       <li
@@ -653,13 +601,6 @@ export function QuestLobby() {
               ) : (
                 <>
                   <p>Tuần này chưa có thành tích xếp hạng.</p>
-                  {race?.deckVersion && (
-                    <div className={styles.actions}>
-                      <Link href={raceHref(race.mode)} className={`${styles.link} tower-cta`}>
-                        Lập thành tích đầu tiên
-                      </Link>
-                    </div>
-                  )}
                 </>
               )}
               <details>
@@ -672,7 +613,6 @@ export function QuestLobby() {
                   studentNames={studentNames}
                   currentStudentName={name}
                   currentStudentId={studentId}
-                  raceMode={race?.mode ?? 'dictation'}
                   tone="parchment"
                 />
               </details>
@@ -682,42 +622,10 @@ export function QuestLobby() {
         {active === 'vocabulary' && (
           <div className={styles.actions}>
             <Link href="/student/vocabulary" className={`${styles.link} tower-cta`}>
-              <BookOpen size={16} aria-hidden="true" /> Ôn từ đến hạn
+              <Headphones size={16} aria-hidden="true" /> Nghe–Chép từ đến hạn
             </Link>
-            <Link href="/student/library" className={styles.link}>Mở kho từ vựng</Link>
           </div>
         )}
-
-        {active === 'vocabulary' &&
-          (raceError ? (
-            retry('Không tải được bộ đua.')
-          ) : !race ? (
-            <p role="status">Đang tải bộ đua…</p>
-          ) : !race.deckVersion ? (
-            <>
-              <p>Giáo viên chưa mở bộ thách đấu. Bạn vẫn có thể ôn tập và xem kho từ.</p>
-            </>
-          ) : (
-            <>
-              <h3 className={styles.subheading}>{race.title}</h3>
-              <p>
-                {race.wordCount} từ · {race.opponents.length} đối thủ
-              </p>
-              {raceOpponent && (
-                <p>
-                  {formatOpponentName(raceOpponent.name)}
-                  {raceOpponent.score != null ? ` · ${raceOpponent.score} điểm` : ''}
-                  {' · '}
-                  {formatDurationCompact(raceOpponent.durationMs)}
-                </p>
-              )}
-              <div className={styles.actions}>
-                <Link href={raceHref(race.mode, raceOpponent?.studentId)} className={`${styles.link} tower-cta`}>
-                  <Swords size={16} aria-hidden="true" /> {raceLabel}
-                </Link>
-              </div>
-            </>
-          ))}
       </dialog>
     </div>
   );

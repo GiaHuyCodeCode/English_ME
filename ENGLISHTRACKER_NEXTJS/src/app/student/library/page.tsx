@@ -122,18 +122,18 @@ export default function VocabularyLibraryPage() {
         <div className="flex items-start gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/student/lessons')}
             className="tower-back inline-flex shrink-0 cursor-pointer"
-            aria-label="Về sảnh"
+            aria-label="Về thư mục bài học"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Về sảnh</span>
+            <span className="hidden sm:inline">Về thư mục</span>
           </button>
           <div className="min-w-0">
             <p className="tower-kicker mb-1">
               <span className="tower-kicker-gem" aria-hidden="true" /> Thư Viện Phép
             </p>
-            <h1 className="tower-heading">Thư viện từ vựng</h1>
+            <h1 className="tower-heading">Kho từ vựng</h1>
             <p className="tower-info text-sm mt-1">
               Tổng cộng <span className="font-mono">{cards.length}</span> từ vựng theo lịch Spaced Repetition.
             </p>
