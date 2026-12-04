@@ -1197,6 +1197,7 @@ export function heroSequenceDurationMs(params: {
   /** On-screen speed of the combo itself (rhythm bonus); the stage-clear and transform pauses keep their length. */
   speed?: number;
 }): number {
+  // Same tail as exchange-skip's heroSequenceTailMs (kept inline: that module imports this one).
   return Math.round(heroExchangeDurationMs(params) * (params.speed ?? 1))
     + (params.isStageClear ? STAGE_CLEAR_PAUSE_MS : 0)
     + (params.isPromoting ? HERO_TRANSFORM_MS : 0) + 200;
