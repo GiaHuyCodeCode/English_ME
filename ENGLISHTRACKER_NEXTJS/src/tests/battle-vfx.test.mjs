@@ -6,6 +6,7 @@ import ts from 'typescript';
 import * as combat from '../components/exercises/vocabulary-blocks/combat-engine.ts';
 import * as bossVfx from '../components/exercises/vocabulary-blocks/boss-attack-vfx.ts';
 import { DEFAULT_BOSS_ORDER } from '../components/exercises/vocabulary-blocks/boss-stages.ts';
+import * as pixelLayer from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 
 test('battle VFX render every accent and boss attack without text or invalid canvas coordinates', () => {
   const source = readFileSync(new URL('../components/exercises/vocabulary-blocks/BattleVfxCanvas.tsx', import.meta.url), 'utf8');
@@ -34,9 +35,10 @@ test('battle VFX render every accent and boss attack without text or invalid can
         useEffect() {},
         useImperativeHandle: (_, fn) => { handle = fn(); },
       };
-      if (name === 'react/jsx-runtime') return { jsx: () => null };
+      if (name === 'react/jsx-runtime') return { jsx: () => null, jsxs: () => null, Fragment: null };
       if (name === './combat-engine') return combat;
       if (name === './boss-attack-vfx') return bossVfx;
+      if (name === './pixel-fx-layer') return pixelLayer;
       throw new Error(name);
     },
   });
@@ -65,5 +67,5 @@ test('battle VFX render every accent and boss attack without text or invalid can
   }
   const before = calls;
   handle.draw({ progress: 0.5, nowMs: 4000, width: 360, height: 160, reducedMotion: true, wrong: false, bossCenter: [280, 90], snapshot: { hitIndex: 1 } });
-  assert.ok(calls - before <= 4, 'reduced motion draws only a steady contact outline');
+  assert.ok(calls - before <= 4, 'reduced motion leaves the vector canvas still (one held pixel frame instead)');
 });

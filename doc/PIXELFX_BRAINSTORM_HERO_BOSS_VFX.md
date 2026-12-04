@@ -1,6 +1,6 @@
 # Brainstorm nâng cấp VFX Hero & Boss bằng pixelfx
 
-> **Ngày:** 2026-12-04 · **Trạng thái:** ĐỀ XUẤT — chưa sửa code game, chờ anh duyệt.
+> **Ngày:** 2026-12-04 · **Trạng thái:** Anh đã duyệt. **Đợt 0 + 1 đã triển khai** (xem mục 11); đợt 2–5 chưa làm.
 > **Phạm vi:** Vocabulary Battle (`ENGLISHTRACKER_NEXTJS/src/components/exercises/vocabulary-blocks/`), từ đòn thường → skill → exclusive → ultimate của hero, và đòn thường → ultimate → taunt/phase 2/hạ gục của boss.
 > **Nguyên tắc bất biến:** không đổi điểm, attempts, SRS, tiến độ ghost; không thêm thời gian khóa nhập liệu.
 
@@ -263,3 +263,26 @@ Thay ô vuông 24 px bằng 1 khung tĩnh của effect tương ứng: `hit-spark
 2. **Damage number:** chuyển hẳn vào pixel frame (đồng bộ pixel art), hay giữ DOM nhưng đổi font pixel?
 3. **Timing melee:** đồng ý rút từ 1.5 s xuống khoảng 1.2 s không?
 4. **Tên chiêu gợi anime:** có muốn đổi tên hiển thị sang tên generic không?
+
+---
+
+## 11. Đã triển khai: đợt 0 + 1
+
+Anh duyệt nhưng chưa trả lời 4 câu ở mục 10, nên em chọn mặc định: làm đợt 0+1 trước, giữ damage number DOM, chưa đổi timing melee, chưa đổi tên chiêu.
+
+- **Vendor:** `ENGLISHTRACKER_NEXTJS/src/lib/pixelfx/` chứa `core/` + `fx/impacts/{hit-spark,crit-hit}` + `fx/melee/{sword-slash,double-slash,spin-slash}`, kèm `LICENSE`/`NOTICE.md` (MIT). File `package.json` nhỏ (`"type": "module"`) giúp Node test đọc được ESM. Không thêm dependency npm.
+- **Lớp pixel:** `vocabulary-blocks/pixel-fx-layer.ts`, một canvas thứ hai trong `BattleVfxCanvas`.
+  - Frame có độ phân giải `arena / scale`, với `scale = round(chiều rộng sprite hero / 64)` nên 1 pixel effect = 1 pixel sprite. Phóng to bằng `image-rendering: pixelated`.
+  - Ramp màu lấy từ `primary → glow → trắng` của hero, tia lửa lấy từ `secondary`.
+- **Mỗi hit:** thay sao 8 cánh, vết chém, tia lửa và mảnh vector bằng pixelfx.
+  - Hit thường: `hit-spark`, sparks và chip rơi, nảy trên sàn arena.
+  - Hit đầu mỗi beat: thêm vết chém theo Form — Form 1 `sword-slash`, Form 2 `double-slash`, Form 3+ `spin-slash`.
+  - Finisher: `crit-hit`.
+  - Ring, flash, signature move và ulti vẫn là lớp vector cũ (đợt 3–4).
+- **Hit-stop chung:** effect pixel ngừng `update` khi `snapshot.hitPulse > 0`, nên khung trắng của va chạm được giữ đúng lúc boss và hero đứng hình.
+- **Reduced motion:** thay ô vuông 24 px bằng một khung pixel tĩnh của `hit-spark` (đứng yên, tắt sau 0.4 s).
+- **Test:**
+  - `src/tests/pixel-fx-layer.test.mjs`: ramp màu, vẽ ra pixel thật, frame đứng yên khi frozen, tự dọn, chỉ hit đầu beat có slash.
+  - `battle-vfx.test.mjs`: đăng ký module mới.
+  - Toàn bộ 88 test pass, `tsc` sạch.
+- **Chưa đổi:** bảng hit-stop theo giây ở mục 6.1. Engine vẫn tính freeze theo tỉ lệ beat; muốn đổi sang giây cố định thì phải sửa `combat-engine.ts` + test (để ở đợt 2).

@@ -16,6 +16,7 @@ import {
   type UltiId,
 } from './combat-engine';
 import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
+import { createPixelFxLayer } from './pixel-fx-layer';
 import type { BossArchetypeId } from './boss-stages';
 import type { battleAccent } from './battle-presentation';
 
@@ -1194,42 +1195,6 @@ export type Particle =
 interface TrailSample { hand: Vec; tip: Vec; t: number }
 interface Afterimage { img: HTMLCanvasElement; x: number; y: number; w: number; h: number; t: number }
 
-const SLASH_ANGLE: Partial<Record<HeroMove, number>> = {
-  spiralOrb: 0,
-  kiBeam: 0,
-  flowingDance: 0.5,
-  tripleTornado: -Math.PI * 0.4,
-  grappleSpin: 0.9,
-  hollowOrb: 0,
-  earthSpikes: -Math.PI * 0.5,
-  tiaraDisc: 0.2,
-  flameTiger: -Math.PI * 0.42,
-  godspeedBlink: 0.3,
-  chidoriLance: 0,
-  seriousPunch: 0,
-  glacierWall: -Math.PI * 0.5,
-  meteorFist: 0.1,
-  shadowRise: -Math.PI * 0.5,
-  plumBlossom: 0.05,
-  cardStorm: -0.15,
-  chainLash: -Math.PI * 0.38,
-  giantPalm: 0,
-  rocketPunch: 0,
-  dragonCoil: -Math.PI * 0.45,
-  chronoSlash: 0.5,
-  slashDown: Math.PI * 0.32,
-  slashUp: -Math.PI * 0.3,
-  slashFlat: 0.06,
-  thrust: 0,
-  uppercut: -Math.PI * 0.44,
-  diveSlam: Math.PI * 0.48,
-  roundKick: -0.2,
-  launcher: -Math.PI * 0.42,
-  quakeStomp: Math.PI * 0.5,
-  heelDrop: Math.PI * 0.46,
-  drillSpin: 0,
-};
-
 function rand(seed: number): number {
   const x = Math.sin(seed * 12.9898) * 43758.5453;
   return x - Math.floor(x);
@@ -2270,14 +2235,30 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     lastHitAt: 0,
     accentStarted: false,
     afterBurstDone: false,
+    pxScale: 3,
+    pxNow: 0,
   });
+  const pxCanvasRef = useRef<HTMLCanvasElement>(null);
+  const pxLayer = useRef<ReturnType<typeof createPixelFxLayer> | null>(null);
+  pxLayer.current ??= createPixelFxLayer();
 
   const clear = () => {
+    pxLayer.current!.reset();
+    const pxCanvas = pxCanvasRef.current;
+    pxCanvas?.getContext('2d')?.clearRect(0, 0, pxCanvas.width, pxCanvas.height);
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
+
+  /** Pixel layer runs after the vector pass on every exit path; it holds still while the engine is in hit-stop. */
+  const renderPixels = (frame: VfxFrame) => {
+    const s = state.current;
+    const dt = s.pxNow ? Math.min(0.05, Math.max(0, (frame.nowMs - s.pxNow) / 1000)) : 1 / 60;
+    s.pxNow = frame.nowMs;
+    pxLayer.current!.render(pxCanvasRef.current, frame.width, frame.height, s.pxScale, dt, (frame.snapshot?.hitPulse ?? 0) > 0, frame.nowMs);
   };
 
   useImperativeHandle(ref, () => ({
@@ -2296,10 +2277,20 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       s.lastHitAt = 0;
       s.accentStarted = false;
       s.afterBurstDone = false;
+      s.pxNow = 0;
       clear();
     },
     clear,
     draw(frame) {
+      try {
+        drawVector(frame);
+      } finally {
+        renderPixels(frame);
+      }
+    },
+  }), []);
+
+  function drawVector(frame: VfxFrame) {
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext('2d');
       if (!canvas || !ctx) return;
@@ -2342,13 +2333,20 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       const centerY = height * (frame.keyboardOpen ? 0.56 : 0.58);
       const size = Math.max(10, Math.min(width * 0.08, height * 0.25));
       if (frame.reducedMotion) {
-        // Keep a local, steady contact cue instead of particles, camera flashes or speed lines.
-        if (snap.hitIndex > 0) {
-          const x = frame.wrong ? snap.heroX * width : frame.bossCenter[0];
-          const y = frame.wrong ? centerY : frame.bossCenter[1];
-          ctx.strokeStyle = frame.wrong ? '#e2e8f0' : '#f87171';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x - 12, y - 12, 24, 24);
+        // One held pixel contact frame per hit instead of particles, camera flashes or speed lines.
+        if (snap.hitIndex > s.lastHit) {
+          s.lastHit = snap.hitIndex;
+          pxLayer.current!.hit({
+            x: frame.wrong ? snap.heroX * width : frame.bossCenter[0],
+            y: frame.wrong ? centerY : frame.bossCenter[1],
+            floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
+            scale: s.pxScale,
+            colors: frame.wrong ? (['#7f1d1d', '#f87171', '#fecaca'] as const) : frame.heroSkillSpec?.colors ?? (['#38bdf8', '#fbbf24', '#ffffff'] as const),
+            form: 0,
+            finisher: false,
+            firstOfBeat: false,
+            seed: s.seed + snap.hitIndex,
+          }, frame.nowMs, true);
         }
         return;
       }
@@ -2582,27 +2580,18 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const yOff = LAUNCH_MOVES.has(move) ? -6 : move === 'diveSlam' || move === 'heelDrop' ? 8 : move === 'roundKick' ? -4 : 0;
           const x = bx - 8 + r(1) * 10;
           const y = by + yOff + (r(2) - 0.5) * 10;
-          const scale = (isFin ? 1.8 : 1) * (1 + form * 0.12);
-          s.particles.push({ kind: 'star', x, y, size: 12 * scale, life: 0, max: isFin ? 0.22 : 0.13, color: colors[2], rot: r(3) * Math.PI });
-          const angle = move === 'spinSlash' || move === 'rushJab' || move === 'aerialRave' ? (r(4) - 0.5) * 2.4 : SLASH_ANGLE[move] ?? 0.4;
-          if (isFin) {
-            for (const a of [Math.PI * 0.25, -Math.PI * 0.25]) {
-              s.particles.push({ kind: 'slash', x: bx, y: by, angle: a + (h - acc) * 0.3, len: size * 3.2, life: 0, max: 0.32, color: colors[0], core: '#ffffff', width: 9 });
-            }
-          } else {
-            s.particles.push({ kind: 'slash', x, y, angle, len: size * (move === 'thrust' ? 2.6 : 2) * (1 + form * 0.1), life: 0, max: 0.2, color: colors[h % 2], core: '#ffffff', width: 5 + form });
-          }
-          const sparkCount = Math.round((5 + form * 2) * (isFin ? 1.6 : 1) * (width < 640 ? 0.55 : 1));
-          for (let i = 0; i < sparkCount; i++) {
-            const a = r(10 + i) * Math.PI * 2;
-            const sp = 120 + r(40 + i) * 260 * (isFin ? 1.4 : 1);
-            s.particles.push({ kind: 'spark', x, y, vx: Math.cos(a) * sp + 60, vy: Math.sin(a) * sp - 60, life: 0, max: 0.3 + r(70 + i) * 0.25, color: i % 3 === 0 ? '#ffffff' : colors[i % 2], len: 5 + r(90 + i) * 6 });
-          }
-          for (let i = 0; i < (isFin ? 8 : 3 + form); i++) {
-            const a = -Math.PI / 2 + (r(120 + i) - 0.5) * 2.2;
-            const sp = 80 + r(130 + i) * 150;
-            s.particles.push({ kind: 'shard', x, y, vx: Math.cos(a) * sp + 40, vy: Math.sin(a) * sp, life: 0, max: 0.55, color: i % 2 ? colors[1] : colors[0], size: 2 + Math.round(r(140 + i) * 2) });
-          }
+          // Impact, slash, sparks and chips come from pixelfx on the sprite pixel grid.
+          s.pxScale = Math.max(1, Math.round((hero?.rect.w ?? 192) / 64));
+          pxLayer.current!.hit({
+            x, y,
+            floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
+            scale: s.pxScale,
+            colors,
+            form,
+            finisher: isFin,
+            firstOfBeat: h === acc,
+            seed: (s.seed + h * 17) | 0,
+          }, frame.nowMs);
           if (isFin || move === 'uppercut' || form >= 3) {
             s.particles.push({ kind: 'ring', x: bx, y: by, r0: 4, r1: size * (isFin ? 2.6 : 1.4), squash: 1, life: 0, max: isFin ? 0.42 : 0.26, color: colors[0], core: colors[2], width: isFin ? 6 : 3 });
           }
@@ -2764,17 +2753,23 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
 
       // 8. Screen flash.
       drawFlash(ctx, s, dt, bx, by, size * 1.4);
-    },
-  }), []);
+  }
 
   useEffect(() => clear, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 4 }}
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 4 }}
+      />
+      <canvas
+        ref={pxCanvasRef}
+        aria-hidden="true"
+        style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', zIndex: 4, imageRendering: 'pixelated' }}
+      />
+    </>
   );
 });
 
