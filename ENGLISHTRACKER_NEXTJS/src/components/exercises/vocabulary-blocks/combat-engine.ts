@@ -991,6 +991,34 @@ export const BOSS_ULTIMATE_KEYBOARD_MS = 1600;
 export const BOSS_ULTIMATE_HITS: readonly number[] = [0.5, 0.6, 0.7, 0.82];
 /** Normal boss attacks: the three blows land at these points of the exchange. */
 export const BOSS_ATTACK_HITS: readonly number[] = [0.39, 0.52, 0.65];
+/** Each move keeps three blows but its own rhythm: a slow heavy smash, a fast flurry, or two cuts and a finisher. */
+const BOSS_HIT_RHYTHM = {
+  heavy: [0.44, 0.58, 0.7],
+  flurry: [0.4, 0.47, 0.54],
+  twin: [0.36, 0.44, 0.64],
+} as const;
+const BOSS_SKILL_RHYTHM: Partial<Record<BossSkillId, keyof typeof BOSS_HIT_RHYTHM>> = {
+  shieldRam: 'heavy',
+  runeGauntletSmash: 'heavy',
+  volcanicEruption: 'heavy',
+  royalRoar: 'heavy',
+  rulerAuthority: 'heavy',
+  clawFrenzy: 'flurry',
+  crescentFlurry: 'flurry',
+  antRush: 'flurry',
+  dismantleGrid: 'flurry',
+  dragonThunder: 'flurry',
+  curseCleave: 'twin',
+  moonCrescent: 'twin',
+  moonDragonTail: 'twin',
+  shadowExchange: 'twin',
+  magmaClaw: 'twin',
+  flameArrow: 'twin',
+};
+export function bossAttackHits(skill?: BossSkillId): readonly number[] {
+  const rhythm = skill ? BOSS_SKILL_RHYTHM[skill] : undefined;
+  return rhythm ? BOSS_HIT_RHYTHM[rhythm] : BOSS_ATTACK_HITS;
+}
 
 const RANGED_BOSS_SKILLS: ReadonlySet<BossSkillId> = new Set<BossSkillId>([
   'azurePhantomBolt',
@@ -2533,6 +2561,8 @@ export function computeCombatSnapshot(params: {
   contactGap?: number;
   /** Boss turn only: the rage meter was full, the boss fires its ultimate (longer, four blows). */
   bossUltimate?: boolean;
+  /** Boss turn only: the move, which sets the rhythm of its three blows. */
+  bossSkill?: BossSkillId;
   /** Hero turn only: a heavy blow that knocks the boss off its feet at the end of the combo. */
   knockdown?: boolean;
 }): CombatSnapshot {
@@ -2721,7 +2751,7 @@ export function computeCombatSnapshot(params: {
 
   if (params.bossUltimate) return bossUltimateSnapshot(p, heroBaseX, bossBaseX, lift);
 
-  const bossHits = BOSS_ATTACK_HITS;
+  const bossHits = bossAttackHits(params.bossSkill);
   const hitIndex = bossHits.filter((hit) => p >= hit).length;
   const hitPulse = Math.max(0, ...bossHits.map((hit) => 1 - Math.abs(p - hit) / 0.045));
   const beat: MeleeBeat = p < 0.28 ? 'approach' : p < 0.74 ? hitPulse > 0 ? 'hitstop' : 'strike' : 'retreat';

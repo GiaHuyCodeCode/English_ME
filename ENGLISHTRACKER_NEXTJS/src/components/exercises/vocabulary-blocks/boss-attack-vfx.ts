@@ -1,6 +1,6 @@
 import {
-  BOSS_ATTACK_HITS,
   BOSS_ULTIMATE_HITS,
+  bossAttackHits,
   type BossSkillId,
   type BossUltimateId,
 } from './combat-engine';
@@ -109,6 +109,14 @@ function rnd(seed: number): number {
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Hard color bands (pixel-art ramp steps) instead of a smooth gradient: each color fills up to its cut. */
+function hardSteps(g: CanvasGradient, colors: readonly string[], cuts: readonly number[]) {
+  colors.forEach((c, i) => {
+    g.addColorStop(i === 0 ? 0 : cuts[i - 1], c);
+    g.addColorStop(i === colors.length - 1 ? 1 : cuts[i], c);
+  });
+}
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /** Wide translucent stroke with a thin hot core: the house style for every energy line. */
@@ -275,47 +283,11 @@ function darken(ctx: CanvasRenderingContext2D, w: number, h: number, alpha: numb
   ctx.fillRect(0, 0, w, h);
 }
 
-/** Power-up before the blow: lines rushing into the boss and a ball of its energy growing in its hand. */
-function drawCharge(ctx: CanvasRenderingContext2D, a: BossFxArgs, colors: Colors, k: number, big: boolean) {
-  if (k <= 0) return;
-  const { bx, by, size, nowMs } = a;
-  ctx.save();
-  ctx.strokeStyle = colors[1];
-  ctx.lineWidth = big ? 2 : 1.5;
-  const n = big ? 22 : 12;
-  for (let i = 0; i < n; i++) {
-    const ang = rnd(i * 7.3) * Math.PI * 2;
-    const r0 = size * 0.5 + ((nowMs / (big ? 3 : 4) + i * 41) % (size * 2.2));
-    ctx.globalAlpha = Math.min(1, k * 1.4) * 0.8;
-    ctx.beginPath();
-    ctx.moveTo(bx + Math.cos(ang) * (r0 + size * 0.7), by + Math.sin(ang) * (r0 + size * 0.7));
-    ctx.lineTo(bx + Math.cos(ang) * r0, by + Math.sin(ang) * r0);
-    ctx.stroke();
-  }
-  const ox = bx - size * 0.55;
-  const r = size * (0.12 + 0.3 * k) * (big ? 1.5 : 1);
-  ctx.globalAlpha = 0.35;
-  ctx.fillStyle = colors[0];
-  ctx.beginPath();
-  ctx.arc(ox, by, r * 1.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 0.9;
-  ctx.fillStyle = colors[1];
-  ctx.beginPath();
-  ctx.arc(ox, by, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = colors[2];
-  ctx.beginPath();
-  ctx.arc(ox, by, r * 0.45 * (0.8 + 0.2 * Math.sin(nowMs / 40)), 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
 /** Signature look of a normal move while its blows land. */
 function drawMove(ctx: CanvasRenderingContext2D, a: BossFxArgs, info: MoveInfo) {
   const { progress: p, hx, hy, bx, by, size: S, nowMs, floorY, width } = a;
   const [c0, c1, c2] = info.colors;
-  const hits = BOSS_ATTACK_HITS;
+  const hits = bossAttackHits(a.skill);
   const fade = p >= 0.76 ? Math.max(0, 1 - (p - 0.76) / 0.24) : 1;
   const each = (fn: (u: number, i: number) => void) => {
     for (let i = 0; i < hits.length; i++) {
@@ -384,9 +356,7 @@ function drawMove(ctx: CanvasRenderingContext2D, a: BossFxArgs, info: MoveInfo) 
       if (k > 0) {
         const tip = bx + (hx - S * 1.2 - bx) * k;
         const grad = ctx.createLinearGradient(bx, by, tip, by);
-        grad.addColorStop(0, c2);
-        grad.addColorStop(0.4, c1);
-        grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        hardSteps(grad, [c2, c1, c0], [0.35, 0.75]);
         ctx.save();
         ctx.globalAlpha = 0.8 * fade;
         ctx.fillStyle = grad;
@@ -584,9 +554,7 @@ function drawMove(ctx: CanvasRenderingContext2D, a: BossFxArgs, info: MoveInfo) 
         ctx.save();
         ctx.globalAlpha = (1 - u * 0.6) * fade;
         const g = ctx.createLinearGradient(0, floorY - h, 0, floorY);
-        g.addColorStop(0, 'rgba(249, 115, 22, 0)');
-        g.addColorStop(0.3, c1);
-        g.addColorStop(1, c2);
+        hardSteps(g, [c0, c1, c2], [0.3, 0.7]);
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(hx - S * 0.7, floorY);
@@ -978,11 +946,7 @@ function drawUltimate(ctx: CanvasRenderingContext2D, a: BossFxArgs, info: MoveIn
       if (p >= 0.46 && p < 0.88) {
         const w = S * (0.9 + 0.2 * Math.sin(nowMs / 25));
         const g = ctx.createLinearGradient(0, by - w, 0, by + w);
-        g.addColorStop(0, 'rgba(234, 88, 12, 0)');
-        g.addColorStop(0.3, c0);
-        g.addColorStop(0.5, c2);
-        g.addColorStop(0.7, c0);
-        g.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        hardSteps(g, [c0, c1, c2, c1, c0], [0.3, 0.42, 0.58, 0.7]);
         ctx.save();
         ctx.globalAlpha = fade;
         ctx.fillStyle = g;
@@ -1069,17 +1033,14 @@ export function drawBossAttack(ctx: CanvasRenderingContext2D, s: BossFxState, a:
   const info = ult ? (a.phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[ult] : BOSS_MOVES[a.skill];
   const powerEnd = ult ? 0.4 : 0.28;
 
-  // Power-up (gồng) before the move.
-  if (a.progress < powerEnd + 0.04) {
-    drawCharge(ctx, a, info.colors, clamp01(a.progress / powerEnd), Boolean(ult));
-  }
+  // The power-up before the move is each boss's own pixel charge (BOSS_FX in pixel-fx-catalog).
 
   if (ult) drawUltimate(ctx, a, info, ult);
   else drawMove(ctx, a, info);
 
   // New blows: impact particles + flash.
   if (a.hitIndex > s.lastHit) {
-    const total = ult ? BOSS_ULTIMATE_HITS.length : BOSS_ATTACK_HITS.length;
+    const total = ult ? BOSS_ULTIMATE_HITS.length : bossAttackHits(a.skill).length;
     for (let h = s.lastHit; h < a.hitIndex; h++) {
       const r = (k: number) => rnd(s.seed + h * 31 + k);
       const last = h === total - 1;

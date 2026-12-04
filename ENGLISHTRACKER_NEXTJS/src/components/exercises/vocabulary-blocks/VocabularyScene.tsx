@@ -43,7 +43,9 @@ import {
   type HeroSkillId,
   type HeroSkillSpec,
   type WarriorArchetypeId,
+  getWarriorKit,
 } from './combat-engine';
+import { elementOf } from './pixel-fx-catalog';
 import { formatOpponentName } from './opponent-display';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
@@ -793,6 +795,7 @@ export default function VocabularyScene({
     const ultColor = wrong
       ? (bossUltimate && !isGhostMode ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[bossUltimateFor(stage.id)].colors[1] : '#ef4444')
       : heroSkillSpec?.colors?.[1] ?? '#fde047';
+    const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
 
     // Ultimate cut-in: a diagonal band with the hero's portrait, copied once from the hero canvas.
     if (freshExchange && ultiMove && heroCanvasRef.current) {
@@ -838,6 +841,7 @@ export default function VocabularyScene({
         attacker: wrong ? 'boss' : 'hero',
         isStageClear: effectiveClear,
         isRangedBossSkill: ranged,
+        bossSkill: resolvedBossSkill,
         keyboardOpen,
         reducedMotion: false,
         heroMotion: HERO_SKILL_MOTION[resolvedHeroSkill],
@@ -919,7 +923,7 @@ export default function VocabularyScene({
         lastHitSound = snapshot.hitIndex;
         const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom
           || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
-        audioManager.playComboHit(snapshot.hitIndex - 1, heavy);
+        audioManager.playComboHit(snapshot.hitIndex - 1, heavy, wrong ? undefined : hitElement);
         // Spawned straight into the DOM so a long combo does not re-render the whole scene per hit.
         const layer = damageRef.current;
         if (!wrong && layer && arenaBox && bossBox) {
@@ -945,16 +949,9 @@ export default function VocabularyScene({
         if (hitStop && freezeUntil === 0 && snapshot.hitIndex === timeline?.hitAt.length) {
           freezeUntil = now + (ultiMove ? ULTI_FREEZE_MS : 90);
           if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
-          if (ultiMove && arenaBox && bossBox) {
-            // Ultimate finisher: white-then-dark impact frame and a shockwave from the boss.
-            spawnFx(styles.impactFlash, undefined, undefined, ultColor);
-            spawnFx(styles.shockRing, bossBox.left - arenaBox.left + bossBox.width / 2 + bossDx, bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy, ultColor);
-          }
         }
         if (wrong && bossUltimate && snapshot.hitIndex === BOSS_ULTIMATE_HITS.length && arenaBox && heroBox) {
-          // Boss ultimate's last blow: a flash in the boss's colour and a shockwave on the hero.
-          spawnFx(styles.impactFlash, undefined, undefined, ultColor);
-          spawnFx(styles.shockRing, heroBox.left - arenaBox.left + heroBox.width / 2 + heroDx, heroBox.top - arenaBox.top + heroBox.height * 0.55 + heroDy, ultColor);
+          // Boss ultimate's last blow: the pixel impact frame comes from the VFX canvas; the screen cracks.
           spawnFx(styles.screenCrack);
         }
       }
