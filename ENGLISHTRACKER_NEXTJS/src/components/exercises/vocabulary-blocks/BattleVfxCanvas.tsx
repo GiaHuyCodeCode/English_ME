@@ -13,12 +13,11 @@ import {
   type HeroMove,
   type HeroSkillId,
   type HeroSkillSpec,
-  type TechniqueFx,
   type UltiId,
 } from './combat-engine';
 import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
 import { createPixelFxLayer, heroRamp } from './pixel-fx-layer';
-import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, ULTI_PAYLOAD, elementOf } from './pixel-fx-catalog';
+import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf } from './pixel-fx-catalog';
 import type { BossArchetypeId } from './boss-stages';
 import type { battleAccent } from './battle-presentation';
 
@@ -1102,291 +1101,6 @@ function drawStar(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
 }
 
 
-type Rng = (k: number) => number;
-
-/** Element colors each effect family always carries, mixed with the warrior's own palette. */
-const FX_TINT: Record<TechniqueFx, readonly [string, string]> = {
-  tide: ['#3b82f6', '#bfdbfe'],
-  bubble: ['#7dd3fc', '#f0f9ff'],
-  gale: ['#86efac', '#f0fdf4'],
-  fang: ['#dc2626', '#fecaca'],
-  shadow: ['#1e1033', '#a855f7'],
-  crescent: ['#e0f2fe', '#ffffff'],
-  flame: ['#f97316', '#fde047'],
-  stone: ['#78716c', '#d6d3d1'],
-  shock: ['#e2e8f0', '#ffffff'],
-  frost: ['#67e8f9', '#ecfeff'],
-  prism: ['#a855f7', '#fde047'],
-  radiant: ['#fbbf24', '#fef9c3'],
-  leaf: ['#22c55e', '#bbf7d0'],
-  bolt: ['#facc15', '#ffffff'],
-  void: ['#581c87', '#e9d5ff'],
-  feather: ['#f8fafc', '#5eead4'],
-  smoke: ['#cbd5e1', '#ffffff'],
-  chakra: ['#fb923c', '#93c5fd'],
-  rune: ['#818cf8', '#e0e7ff'],
-  sparkle: ['#f472b6', '#fde047'],
-  soul: ['#4c1d95', '#c4b5fd'],
-  gold: ['#eab308', '#fef9c3'],
-  petal: ['#f472b6', '#fdf2f8'],
-  card: ['#dc2626', '#f8fafc'],
-  chain: ['#64748b', '#f1f5f9'],
-  howl: ['#16a34a', '#fef3c7'],
-  laser: ['#ef4444', '#fef2f2'],
-  note: ['#38bdf8', '#fdf4ff'],
-  ink: ['#111827', '#78716c'],
-  scale: ['#16a34a', '#facc15'],
-  clock: ['#a78bfa', '#fef08a'],
-  inferno: ['#ea580c', '#fef3c7'],
-  blood: ['#991b1b', '#fca5a5'],
-  vine: ['#16a34a', '#bbf7d0'],
-  steam: ['#fbbf24', '#fff7ed'],
-  page: ['#a78bfa', '#fef3c7'],
-  spirit: ['#fb7185', '#cffafe'],
-  static: ['#facc15', '#fef9c3'],
-  mortar: ['#38bdf8', '#e0f2fe'],
-  chitin: ['#84cc16', '#ecfccb'],
-  dream: ['#c4b5fd', '#f5f3ff'],
-  saw: ['#f97316', '#ffedd5'],
-  impact: ['#e2e8f0', '#ffffff'],
-  wildfire: ['#f59e0b', '#fef3c7'],
-  circuit: ['#22d3ee', '#cffafe'],
-  hunt: ['#fb7185', '#ffe4e6'],
-  harvest: ['#4ade80', '#dcfce7'],
-};
-
-const PRISM = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7'] as const;
-
-/** Spawns one technique's signature hit effect; `scale` grows it for finishers. */
-function spawnTechniqueFx(
-  out: Particle[],
-  fx: TechniqueFx,
-  x: number,
-  y: number,
-  size: number,
-  colors: readonly [string, string, string],
-  r: Rng,
-  scale = 1,
-) {
-  const [e1, e2] = FX_TINT[fx];
-  const S = size * scale;
-  switch (fx) {
-    case 'tide':
-      out.push({ kind: 'ring', x, y, r0: 4, r1: S * 1.6, squash: 0.55, life: 0, max: 0.32, color: e1, core: e2, width: 4 });
-      for (let i = 0; i < 8; i++) {
-        const a = -Math.PI / 2 + (r(600 + i) - 0.5) * 2.4;
-        out.push({ kind: 'shard', x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 240, life: 0, max: 0.6, color: i % 2 ? e1 : e2, size: 2 });
-      }
-      break;
-    case 'bubble':
-      for (let i = 0; i < 7; i++) {
-        out.push({ kind: 'orb', x: x + (r(610 + i) - 0.5) * S, y: y + (r(620 + i) - 0.5) * S * 0.6, vx: (r(630 + i) - 0.5) * 40, vy: -60 - r(640 + i) * 80, r: 2 + r(650 + i) * 4 * scale, life: 0, max: 0.7, color: i % 2 ? e1 : colors[0], hollow: true });
-      }
-      break;
-    case 'gale':
-      for (let i = 0; i < 3; i++) {
-        out.push({ kind: 'crescent', x, y, r: S * (0.6 + i * 0.35), a: r(660 + i) * Math.PI * 2, spin: 9 + i * 3, life: 0, max: 0.36, color: i % 2 ? e2 : e1, width: 3 });
-      }
-      break;
-    case 'saw':
-    case 'fang':
-      for (let i = -1; i <= 1; i++) {
-        out.push({ kind: 'slash', x: x + i * S * 0.22, y: y + i * S * 0.1, angle: 1.15, len: S * 2.2, life: 0, max: 0.24, color: e1, core: e2, width: 4 });
-      }
-      break;
-    case 'shadow':
-      for (const a of [0.7, -0.7]) out.push({ kind: 'slash', x, y, angle: a, len: S * 2.4, life: 0, max: 0.3, color: e1, core: e2, width: 6 });
-      for (let i = 0; i < 4; i++) {
-        out.push({ kind: 'orb', x: x + (r(670 + i) - 0.5) * S, y: y + (r(680 + i) - 0.5) * S, vx: 0, vy: -30, r: 4 + r(690 + i) * 4, life: 0, max: 0.5, color: e1, hollow: false });
-      }
-      break;
-    case 'dream':
-    case 'crescent':
-      out.push({ kind: 'crescent', x, y, r: S * 1.3, a: -2.4, spin: 3, life: 0, max: 0.42, color: colors[0], width: 5 });
-      for (let i = 0; i < 4; i++) {
-        out.push({ kind: 'star', x: x + (r(700 + i) - 0.5) * S * 2, y: y + (r(710 + i) - 0.5) * S * 1.4, size: 5, life: 0, max: 0.3, color: e2, rot: r(720 + i) * Math.PI });
-      }
-      break;
-    case 'wildfire':
-    case 'flame':
-      out.push({ kind: 'ring', x, y, r0: 3, r1: S * 1.3, squash: 0.8, life: 0, max: 0.26, color: e1, core: e2, width: 3 });
-      for (let i = 0; i < 12; i++) {
-        out.push({ kind: 'ember', x: x + (r(730 + i) - 0.5) * S, y, vx: (r(740 + i) - 0.5) * 90, vy: -90 - r(750 + i) * 160, life: 0, max: 0.6, color: i % 3 === 0 ? e2 : e1, size: 3 });
-      }
-      break;
-    case 'mortar':
-    case 'stone':
-      for (let i = 0; i < 9; i++) {
-        const a = -Math.PI / 2 + (r(760 + i) - 0.5) * 2.6;
-        out.push({ kind: 'shard', x, y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 260, life: 0, max: 0.7, color: i % 2 ? e1 : e2, size: 3 + Math.round(r(770 + i) * 2) });
-      }
-      out.push({ kind: 'dust', x, y: y + S * 0.4, r: 6 * scale, vx: 0, life: 0, max: 0.5 });
-      break;
-    case 'impact':
-    case 'shock':
-      for (let i = 0; i < 3; i++) {
-        out.push({ kind: 'ring', x, y, r0: 2 + i * 4, r1: S * (0.9 + i * 0.5), squash: 1, life: 0, max: 0.18 + i * 0.06, color: e1, core: e2, width: 2 });
-      }
-      break;
-    case 'frost':
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        out.push({ kind: 'spark', x, y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260 - 40, life: 0, max: 0.3, color: i % 2 ? e1 : e2, len: 6 });
-      }
-      out.push({ kind: 'glyph', x, y, r: S * 0.7, rot: r(780), sides: 6, life: 0, max: 0.34, color: e1 });
-      break;
-    case 'circuit':
-    case 'prism':
-      for (let i = 0; i < 6; i++) {
-        out.push({ kind: 'slash', x, y, angle: (i / 6) * Math.PI, len: S * 1.8, life: 0, max: 0.22, color: PRISM[i], core: '#ffffff', width: 3 });
-      }
-      break;
-    case 'radiant':
-      out.push({ kind: 'star', x, y, size: S * 0.9, life: 0, max: 0.26, color: e1, rot: r(790) });
-      out.push({ kind: 'ring', x, y, r0: 4, r1: S * 1.5, squash: 1, life: 0, max: 0.28, color: e1, core: e2, width: 3 });
-      for (let i = 0; i < 8; i++) {
-        const a = r(800 + i) * Math.PI * 2;
-        out.push({ kind: 'spark', x, y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, life: 0, max: 0.28, color: e2, len: 7 });
-      }
-      break;
-    case 'chitin':
-    case 'harvest':
-    case 'leaf':
-    case 'vine':
-    case 'page':
-    case 'spirit':
-    case 'feather':
-    case 'sparkle':
-      for (let i = 0; i < 8; i++) {
-        const a = r(810 + i) * Math.PI * 2;
-        out.push({ kind: 'petal', x, y, vx: Math.cos(a) * 140, vy: Math.sin(a) * 110 - 40, rot: r(820 + i) * 6, spin: (r(830 + i) - 0.5) * 18, size: (fx === 'feather' ? 5 : 3) * scale, life: 0, max: 0.8, color: i % 2 ? e1 : fx === 'sparkle' ? e2 : colors[0] });
-      }
-      if (fx === 'sparkle') {
-        for (let i = 0; i < 4; i++) out.push({ kind: 'star', x: x + (r(840 + i) - 0.5) * S * 2, y: y + (r(850 + i) - 0.5) * S * 1.6, size: 6, life: 0, max: 0.34, color: i % 2 ? e1 : e2, rot: r(860 + i) });
-      }
-      break;
-    case 'static':
-    case 'bolt':
-      for (let i = 0; i < 2; i++) {
-        out.push({ kind: 'bolt', x0: x + (r(870 + i) - 0.5) * S * 2, y0: y - S * 3, x1: x, y1: y, seed: Math.floor(r(880 + i) * 100), life: 0, max: 0.2, color: e1 });
-      }
-      break;
-    case 'void':
-      out.push({ kind: 'ring', x, y, r0: S * 1.8, r1: 2, squash: 1, life: 0, max: 0.3, color: e1, core: e2, width: 4 });
-      out.push({ kind: 'orb', x, y, vx: 0, vy: 0, r: S * 0.5, life: 0, max: 0.3, color: '#05010d', hollow: false });
-      break;
-    case 'smoke':
-    case 'steam':
-      for (let i = 0; i < 5; i++) {
-        out.push({ kind: 'dust', x: x + (r(890 + i) - 0.5) * S * 1.4, y: y + (r(900 + i) - 0.5) * S, r: 5 + i, vx: (r(910 + i) - 0.5) * 80, life: 0, max: 0.55 });
-      }
-      out.push({ kind: 'star', x, y, size: S * 0.5, life: 0, max: 0.18, color: '#ffffff', rot: 0 });
-      break;
-    case 'chakra':
-      for (let i = 0; i < 2; i++) {
-        out.push({ kind: 'crescent', x, y, r: S * (0.7 + i * 0.4), a: i * Math.PI, spin: 14, life: 0, max: 0.34, color: i ? e2 : e1, width: 4 });
-      }
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        out.push({ kind: 'spark', x, y, vx: Math.cos(a + 0.6) * 280, vy: Math.sin(a + 0.6) * 280, life: 0, max: 0.26, color: i % 2 ? e1 : e2, len: 6 });
-      }
-      break;
-    case 'rune':
-      out.push({ kind: 'glyph', x, y, r: S * 0.9, rot: r(920), sides: 4, life: 0, max: 0.4, color: e1 });
-      out.push({ kind: 'glyph', x, y, r: S * 0.55, rot: r(930) + 0.78, sides: 3, life: 0, max: 0.4, color: e2 });
-      break;
-    case 'soul':
-      // Shadow wisps drift up out of the cut.
-      for (const a of [0.8, -0.8]) out.push({ kind: 'slash', x, y, angle: a, len: S * 2, life: 0, max: 0.26, color: e1, core: e2, width: 5 });
-      for (let i = 0; i < 6; i++) {
-        out.push({ kind: 'orb', x: x + (r(940 + i) - 0.5) * S * 1.4, y: y + (r(950 + i) - 0.5) * S, vx: (r(960 + i) - 0.5) * 30, vy: -50 - r(970 + i) * 60, r: 3 + r(980 + i) * 4, life: 0, max: 0.7, color: i % 2 ? e1 : '#0b0616', hollow: false });
-      }
-      break;
-    case 'gold':
-      // A golden seal: eight-sided glyph and a bright ring.
-      out.push({ kind: 'glyph', x, y, r: S * 1.1, rot: r(990), sides: 8, life: 0, max: 0.36, color: e1 });
-      out.push({ kind: 'ring', x, y, r0: 4, r1: S * 1.4, squash: 1, life: 0, max: 0.3, color: e1, core: e2, width: 3 });
-      out.push({ kind: 'star', x, y, size: S * 0.6, life: 0, max: 0.22, color: e2, rot: 0 });
-      break;
-    case 'petal':
-      for (let i = 0; i < 12; i++) {
-        const a = r(1000 + i) * Math.PI * 2;
-        out.push({ kind: 'petal', x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 90 - 20, rot: r(1010 + i) * 6, spin: (r(1020 + i) - 0.5) * 14, size: 3 * scale, life: 0, max: 0.9, color: i % 3 === 0 ? e2 : e1 });
-      }
-      out.push({ kind: 'slash', x, y, angle: 0.2, len: S * 2, life: 0, max: 0.2, color: e1, core: '#ffffff', width: 2 });
-      break;
-    case 'hunt':
-    case 'card':
-      // Cards scatter like thrown blades.
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + r(1030);
-        out.push({ kind: 'shard', x, y, vx: Math.cos(a) * 220, vy: Math.sin(a) * 200 - 30, life: 0, max: 0.55, color: i % 2 ? e1 : e2, size: 4 });
-      }
-      out.push({ kind: 'slash', x, y, angle: -0.3, len: S * 1.8, life: 0, max: 0.2, color: e1, core: e2, width: 2 });
-      break;
-    case 'chain':
-      out.push({ kind: 'ring', x, y, r0: 2, r1: S * 1.1, squash: 0.7, life: 0, max: 0.24, color: e1, core: e2, width: 2 });
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        out.push({ kind: 'spark', x, y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, life: 0, max: 0.24, color: i % 2 ? e1 : e2, len: 5 });
-      }
-      break;
-    case 'howl':
-      // Beast claw marks plus a roar ring.
-      for (let i = -1; i <= 1; i++) {
-        out.push({ kind: 'slash', x: x + i * S * 0.25, y: y - i * S * 0.08, angle: 0.95, len: S * 2, life: 0, max: 0.24, color: e1, core: e2, width: 3 });
-      }
-      out.push({ kind: 'crescent', x, y, r: S * 1.2, a: -0.8, spin: 4, life: 0, max: 0.34, color: e2, width: 3 });
-      break;
-    case 'laser':
-      out.push({ kind: 'slash', x, y, angle: 0, len: S * 3.2, life: 0, max: 0.18, color: e1, core: e2, width: 5 });
-      out.push({ kind: 'ring', x, y, r0: 2, r1: S * 1.2, squash: 1, life: 0, max: 0.2, color: e1, core: e2, width: 2 });
-      for (let i = 0; i < 6; i++) out.push({ kind: 'spark', x, y, vx: 200 + r(1040 + i) * 160, vy: (r(1050 + i) - 0.5) * 200, life: 0, max: 0.22, color: e1, len: 6 });
-      break;
-    case 'note':
-      // Musical notes bob up from the hit.
-      for (let i = 0; i < 6; i++) {
-        out.push({ kind: 'orb', x: x + (r(1060 + i) - 0.5) * S * 1.6, y, vx: (r(1070 + i) - 0.5) * 50, vy: -70 - r(1080 + i) * 70, r: 3, life: 0, max: 0.8, color: i % 2 ? e1 : colors[0], hollow: false });
-        out.push({ kind: 'star', x: x + (r(1090 + i) - 0.5) * S * 2, y: y + (r(1100 + i) - 0.5) * S, size: 4, life: 0, max: 0.4, color: e2, rot: r(1110 + i) });
-      }
-      break;
-    case 'ink':
-      // Splash of ink, brush stroke on top.
-      for (let i = 0; i < 7; i++) {
-        out.push({ kind: 'orb', x: x + (r(1120 + i) - 0.5) * S * 1.6, y: y + (r(1130 + i) - 0.5) * S, vx: (r(1140 + i) - 0.5) * 120, vy: (r(1150 + i) - 0.5) * 120, r: 2 + r(1160 + i) * 4, life: 0, max: 0.6, color: i % 3 ? e1 : colors[1], hollow: false });
-      }
-      out.push({ kind: 'slash', x, y, angle: 0.5, len: S * 2.4, life: 0, max: 0.28, color: e1, core: e2, width: 6 });
-      break;
-    case 'scale':
-      out.push({ kind: 'crescent', x, y, r: S * 1.3, a: -2, spin: 6, life: 0, max: 0.36, color: e2, width: 4 });
-      for (let i = 0; i < 8; i++) {
-        const a = r(1170 + i) * Math.PI * 2;
-        out.push({ kind: 'shard', x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, life: 0, max: 0.5, color: i % 2 ? e1 : e2, size: 3 });
-      }
-      break;
-    case 'clock':
-      // A clock face flashes over the hit.
-      out.push({ kind: 'glyph', x, y, r: S * 1.1, rot: 0, sides: 12, life: 0, max: 0.4, color: e1 });
-      out.push({ kind: 'slash', x, y, angle: -Math.PI / 2, len: S * 0.9, life: 0, max: 0.4, color: e2, core: '#ffffff', width: 2 });
-      out.push({ kind: 'slash', x, y, angle: 0.3, len: S * 0.6, life: 0, max: 0.4, color: e2, core: '#ffffff', width: 2 });
-      break;
-    case 'inferno':
-      out.push({ kind: 'ring', x, y, r0: 3, r1: S * 1.6, squash: 0.7, life: 0, max: 0.3, color: e1, core: e2, width: 4 });
-      for (let i = 0; i < 10; i++) {
-        out.push({ kind: 'ember', x: x + (r(1180 + i) - 0.5) * S * 1.2, y, vx: (r(1190 + i) - 0.5) * 120, vy: -120 - r(1200 + i) * 160, life: 0, max: 0.6, color: i % 2 ? e1 : '#facc15', size: 3 });
-      }
-      out.push({ kind: 'petal', x, y, vx: 0, vy: -60, rot: 0, spin: 4, size: 5 * scale, life: 0, max: 0.6, color: '#facc15' });
-      break;
-    case 'blood':
-      for (const a of [1.0, -1.0]) out.push({ kind: 'slash', x, y, angle: a, len: S * 2.4, life: 0, max: 0.28, color: e1, core: e2, width: 5 });
-      for (let i = 0; i < 7; i++) {
-        const a = -Math.PI / 2 + (r(1210 + i) - 0.5) * 2.6;
-        out.push({ kind: 'shard', x, y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 220, life: 0, max: 0.6, color: i % 2 ? e1 : '#450a0a', size: 3 });
-      }
-      break;
-  }
-}
-
 /** Draws the always-on visuals of the exclusive moves while their beat plays. */
 function drawExclusiveMove(
   ctx: CanvasRenderingContext2D,
@@ -2264,6 +1978,18 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             seed: s.seed + snap.hitIndex,
           }, frame.nowMs, true);
         }
+        const spec = frame.heroSkillSpec;
+        const finBeat = frame.timeline?.beats.at(-1);
+        if (spec?.ultiId && spec.warriorId && finBeat && frame.progress >= finBeat.start) {
+          const f = (frame.progress - finBeat.start) / (1 - finBeat.start);
+          if (f >= 0.3) {
+            const local = 0.28 + 0.72 * Math.min(1, (f - 0.3) / 0.7);
+            pxLayer.current!.ultimate(spec.warriorId, local, {
+              x: frame.bossCenter[0], y: frame.bossCenter[1], floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
+              scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors), still: true,
+            }, frame.nowMs, true);
+          }
+        }
         return;
       }
 
@@ -2551,7 +2277,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const groundY = height * (frame.keyboardOpen ? 0.9 : 0.87);
           const tech = getWarriorTechnique(spec?.warriorId, move);
           const fx = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
-          if (fx) spawnTechniqueFx(s.particles, fx, x, y, size, colors, r, isFin ? 1.7 : 1 + form * 0.08);
+          if (fx && firstOfBeat) pxLayer.current!.technique(fx, {
+            x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors),
+          }, frame.nowMs, isFin);
           if (move === 'earthSpikes') {
             for (let i = 0; i < 5; i++) {
               s.particles.push({ kind: 'spike', x: bx - size + i * size * 0.5, y: groundY, w: size * 0.4, h: size * (1.4 + (i % 2) * 0.8 + (lastOfBeat ? 0.6 : 0)), life: 0, max: 0.55, color: '#78716c' });
@@ -2657,14 +2385,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         const f = (frame.progress - finBeat.start) / (1 - finBeat.start);
         if (f >= 0.3 && !s.pxStruck) {
           s.pxStruck = true;
-          const element = elementOf(getWarriorKit(spec?.warriorId)?.finisherFx);
           const at = { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 7 };
           const cut = SKILL_SLASH[frame.heroSkill];
-          if (cut) pxLayer.current!.spawn(cut, { ...at, palette: heroRamp(colors), dx: cut === PFX.spinSlash ? 0 : -48 }, frame.nowMs);
-          if (spec?.ultiId) {
-            pxLayer.current!.spawn(PFX.impactFrame, at, frame.nowMs);
-            pxLayer.current!.spawn(ULTI_PAYLOAD[element], { ...at, fit: 1.3 }, frame.nowMs);
-          } else {
+          if (!spec?.ultiId) {
+            if (cut) pxLayer.current!.spawn(cut, { ...at, palette: heroRamp(colors), dx: cut === PFX.spinSlash ? 0 : -48 }, frame.nowMs);
+            const element = elementOf(getWarriorKit(spec?.warriorId)?.finisherFx);
             pxLayer.current!.spawn(SKILL_BURST[element], { ...at, fit: 0.9 }, frame.nowMs);
           }
         }
@@ -2672,8 +2397,15 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const local = 0.28 + 0.72 * Math.min(1, (f - 0.3) / 0.7);
           const heroCx = hero.rect.x + hero.rect.w * 0.5;
           const heroCy = hero.rect.y + hero.rect.h * 0.6;
-          renderHeroSkill(ctx, frame.heroSkill, local, heroCx, bx, by, size, frame.isStageClear, spec, heroCy);
-          if (spec?.ultiId) renderUlti(ctx, spec.ultiId, Math.min(1, (f - 0.3) / 0.7), bx, by, size, spec.colors, width, height);
+          if (spec?.ultiId && spec.warriorId) {
+            pxLayer.current!.ultimate(spec.warriorId, local, {
+              x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
+              seed: s.seed + 7, palette: heroRamp(colors),
+            }, frame.nowMs, frame.reducedMotion);
+          } else {
+            renderHeroSkill(ctx, frame.heroSkill, local, heroCx, bx, by, size, frame.isStageClear, spec, heroCy);
+            if (spec?.ultiId) renderUlti(ctx, spec.ultiId, local, bx, by, size, spec.colors, width, height);
+          }
         }
       }
 

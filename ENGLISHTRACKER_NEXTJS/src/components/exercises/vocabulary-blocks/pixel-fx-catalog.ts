@@ -46,6 +46,7 @@ export const PFX = {
   splash, waveCrash, tornado, earthSpike, sporeBurst, acidSplash, quake, poof,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
+export type PixelFxModule = Mod;
 
 export type Element = 'fire' | 'water' | 'wind' | 'shadow' | 'arcane' | 'earth' | 'ice' | 'tech' | 'holy' | 'nature' | 'lightning';
 

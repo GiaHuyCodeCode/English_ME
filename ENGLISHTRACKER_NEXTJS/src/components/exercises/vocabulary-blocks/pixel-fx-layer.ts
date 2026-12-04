@@ -2,6 +2,8 @@
 // whose pixels match the 64x48 sprites, then scaled up with nearest-neighbour filtering.
 import { createFrame, clearFrame, createFx, composite } from '../../../lib/pixelfx/core/index.js';
 import { PFX } from './pixel-fx-catalog';
+import { HERO_TECHNIQUE_FX, HERO_ULTIMATE_FX } from './hero-battle-fx';
+import type { TechniqueFx, WarriorArchetypeId } from './combat-engine';
 
 type Colors = readonly [string, string, string];
 type Fx = ReturnType<typeof createFx>;
@@ -71,6 +73,9 @@ export function createPixelFxLayer() {
   let frame: ReturnType<typeof createFrame> | null = null;
   let img: ImageData | null = null;
   let painted = false;
+  let ultimateKey = '';
+  let ultimatePhase = 0;
+  let lastUltimateProgress = 0;
 
   const spawn = (mod: FxModule, at: PixelSpawn, nowMs: number, extra: Record<string, unknown> = {}) => {
     const s = Math.max(1, at.scale);
@@ -101,8 +106,46 @@ export function createPixelFxLayer() {
     },
     reset() {
       live.length = 0;
+      ultimateKey = '';
+      ultimatePhase = 0;
+      lastUltimateProgress = 0;
     },
     spawn,
+    /** Plays the assigned pixel sequence once per beat; only finishers get the second signature layer. */
+    technique(fx: TechniqueFx, at: PixelSpawn, nowMs: number, finisher = false) {
+      const [first, second] = HERO_TECHNIQUE_FX[fx];
+      spawn(first, { ...at, fit: finisher ? 0.72 : 0.38 }, nowMs);
+      if (finisher && second) spawn(second, { ...at, dx: (at.dx ?? 0) + 12, fit: 0.65 }, nowMs);
+    },
+    /** Plays a distinct, timed two-part Pixelfx ultimate for every roster entry. */
+    ultimate(id: WarriorArchetypeId, progress: number, at: PixelSpawn, nowMs: number, still = false) {
+      const key = `${id}:${at.seed}`;
+      if (key !== ultimateKey || progress < lastUltimateProgress - 0.2) {
+        ultimateKey = key;
+        ultimatePhase = 0;
+      }
+      lastUltimateProgress = progress;
+      const [first, second] = HERO_ULTIMATE_FX[id];
+      if (still) {
+        if (progress >= 0.42 && ultimatePhase < 3) {
+          spawn(first, { ...at, fit: 0.86, still: true }, nowMs);
+          ultimatePhase = 3;
+        }
+        return;
+      }
+      if (progress >= 0.38 && ultimatePhase < 1) {
+        spawn(PFX.impactFrame, { ...at, fit: 0.14 }, nowMs);
+        ultimatePhase = 1;
+      }
+      if (progress >= 0.42 && ultimatePhase < 2) {
+        spawn(first, { ...at, fit: 0.86 }, nowMs);
+        ultimatePhase = 2;
+      }
+      if (progress >= 0.68 && ultimatePhase < 3) {
+        spawn(second, { ...at, dx: (at.dx ?? 0) + 10, fit: 0.72 }, nowMs);
+        ultimatePhase = 3;
+      }
+    },
     /** Spawns the effects of one landed hero hit. `still` (reduced motion) keeps one held frame and no motion. */
     hit(h: PixelHit, nowMs: number, still = false) {
       const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors), still };

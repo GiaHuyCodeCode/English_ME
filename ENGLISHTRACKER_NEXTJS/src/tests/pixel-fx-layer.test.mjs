@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createPixelFxLayer, heroRamp, sparkRamp } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
+import { HERO_TECHNIQUE_FX, HERO_ULTIMATE_FX } from '../components/exercises/vocabulary-blocks/hero-battle-fx.ts';
+import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
+import { WARRIOR_KITS, WARRIOR_ROSTER, WARRIOR_ULTI } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
 
 globalThis.ImageData ??= class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
 
@@ -37,6 +40,47 @@ test('a hit paints pixels, holds still during hit-stop and clears itself once fi
   for (let i = 0; i < 80; i++) layer.render(canvas, 360, 160, 2, 1 / 60, false, 64 + i * 16);
   assert.equal(layer.count, 0);
   assert.equal(canvas.shots.at(-1), null, 'the canvas is cleared when nothing is left');
+});
+
+test('every warrior move and ultimate resolves to a Pixelfx sequence', () => {
+  assert.equal(Object.keys(HERO_TECHNIQUE_FX).length, 47);
+  assert.deepEqual(Object.keys(HERO_ULTIMATE_FX).sort(), WARRIOR_ROSTER.map(({ id }) => id).sort());
+  assert.equal(new Set(Object.values(WARRIOR_ULTI)).size, WARRIOR_ROSTER.length);
+  const moduleNames = new Map(Object.entries(PFX).map(([name, mod]) => [mod, name]));
+  const ultiPairs = Object.values(HERO_ULTIMATE_FX).map((pair) => pair.map((mod) => moduleNames.get(mod)).join('>'));
+  assert.equal(new Set(ultiPairs).size, WARRIOR_ROSTER.length, 'every hero has a distinct effect sequence');
+  for (const { id } of WARRIOR_ROSTER) {
+    assert.equal(WARRIOR_KITS[id].techniques.length, 6, `${id} has six named techniques`);
+    assert.equal(HERO_ULTIMATE_FX[id].length, 2, `${id} has a two-part ultimate`);
+  }
+});
+
+test('named techniques and ultimates spawn their staged pixel effects once', () => {
+  const layer = createPixelFxLayer();
+  const canvas = fakeCanvas();
+  layer.technique('rune', hit(), 0, true);
+  assert.equal(layer.count, 2, 'a finishing technique gets its main effect and accent');
+  layer.reset();
+
+  const at = hit();
+  layer.ultimate('infinity_sorcerer', 0.4, at, 100);
+  assert.equal(layer.count, 1, 'impact frame is held until the signature effect');
+  layer.ultimate('infinity_sorcerer', 0.42, at, 116);
+  assert.equal(layer.count, 2);
+  layer.ultimate('infinity_sorcerer', 0.68, at, 132);
+  assert.equal(layer.count, 3, 'the follow-up payload lands in the final phase');
+  layer.ultimate('infinity_sorcerer', 0.9, at, 148);
+  assert.equal(layer.count, 3, 'render ticks do not respawn a phase');
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 164);
+  assert.ok(lit(canvas.shots.at(-1)) > 0, 'the sequence paints pixel output');
+
+  layer.reset();
+  layer.ultimate('infinity_sorcerer', 0.5, at, 200, true);
+  assert.equal(layer.count, 1, 'reduced motion holds one ultimate payload');
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 216);
+  const held = canvas.shots.at(-1);
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 232);
+  assert.deepEqual(canvas.shots.at(-1), held, 'reduced-motion payload stays still');
 });
 
 test('only the first hit of a beat draws a slash; finishers use the critical hit alone; still hits expire', () => {
