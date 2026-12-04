@@ -38,7 +38,7 @@
   z-index: 2;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 36px 12px #080d2266;
+  box-shadow: inset 0 0 0 4px #080d2266, inset 0 0 0 8px #080d2233;
 }
 
 .backdrop,
@@ -116,7 +116,7 @@
   height: 72px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  filter: drop-shadow(0 0 4px var(--boss-color)) drop-shadow(0 0 10px var(--boss-color));
+  filter: drop-shadow(2px 2px 0 var(--boss-color)) drop-shadow(-2px -2px 0 var(--boss-color));
 }
 
 .arena[data-stage='open'] .monster {
@@ -139,7 +139,7 @@
   inset: 8% 4%;
   border: 2px solid #99e8ff;
   border-radius: 45%;
-  box-shadow: 0 0 8px #73d5ff;
+  box-shadow: 0 0 0 2px #73d5ff;
 }
 
 .actors[data-phase='first-correct'] .afterimage,
@@ -464,7 +464,7 @@
 }
 
 @keyframes hurtFlash {
-  0% { filter: sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1) drop-shadow(0 0 6px #ef4444); }
+  0% { filter: sepia(1) saturate(8) hue-rotate(-40deg) brightness(1.1) drop-shadow(2px 0 0 #ef4444) drop-shadow(-2px 0 0 #ef4444); }
   100% { filter: brightness(2.8) saturate(0); }
 }
 
@@ -479,7 +479,7 @@
 
 /* Legendary warrior (streak 20) */
 .hero[data-form='4']:not([data-pose='dash']):not([data-pose='hit']) .heroSprite {
-  filter: drop-shadow(0 0 6px #fde047) drop-shadow(0 0 14px rgb(244 114 182 / .6));
+  filter: drop-shadow(2px 0 0 #fde047) drop-shadow(-2px 0 0 rgb(244 114 182));
 }
 
 /* ---------- Transformation reveal (streak 5 / 10 / 15 / 20) ---------- */
@@ -535,8 +535,8 @@
 }
 
 @keyframes tfHero {
-  0% { filter: brightness(0) drop-shadow(0 0 4px var(--hero-color)); }
-  45% { filter: brightness(.6) drop-shadow(0 0 6px var(--hero-color)); }
+  0% { filter: brightness(0) drop-shadow(2px 0 0 var(--hero-color)); }
+  45% { filter: brightness(.6) drop-shadow(-2px 0 0 var(--hero-color)); }
   100% { filter: none; }
 }
 
@@ -544,7 +544,7 @@
 /* Farewell ultimate: the outgoing warrior's last move before the next one takes over. */
 
 .hero[data-ulti] .heroSprite {
-  filter: drop-shadow(0 0 4px var(--ulti-color, #fde047)) drop-shadow(0 0 10px #ffffffaa);
+  filter: drop-shadow(2px 0 0 var(--ulti-color, #fde047)) drop-shadow(-2px 0 0 var(--ulti-color, #fde047));
 }
 
 /* Boss taunt: after landing a hit on a wrong answer the boss laughs and mocks the player. */
@@ -601,7 +601,7 @@
 
 .ragePip[data-on] {
   background: #f97316;
-  box-shadow: 0 0 4px #fb923c;
+  box-shadow: 0 0 0 1px #fb923c;
 }
 
 .rageTrack[data-full] .ragePip[data-on] {
@@ -624,7 +624,7 @@
   z-index: 4;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 40px 14px #dc2626;
+  box-shadow: inset 0 0 0 4px #dc2626, inset 0 0 0 8px #dc262666;
   animation: rageFlash .9s ease-out both;
 }
 
@@ -651,8 +651,8 @@
 }
 
 @keyframes bossCharge {
-  from { filter: drop-shadow(0 0 2px #facc15); }
-  to { filter: drop-shadow(0 0 10px #facc15) brightness(1.25); }
+  from { filter: drop-shadow(1px 0 0 #facc15); }
+  to { filter: drop-shadow(3px 0 0 #facc15) brightness(1.25); }
 }
 
 /* ---------- Bonus chips (parry, weak point, class trap, revive) ---------- */
@@ -666,7 +666,7 @@
 
 @keyframes bossPanic {
   from { filter: none; transform: translateY(0); }
-  to { filter: drop-shadow(0 0 6px #ef4444) saturate(1.3); transform: translateY(1px); }
+  to { filter: drop-shadow(2px 0 0 #ef4444) saturate(1.3); transform: translateY(1px); }
 }
 
 /* ---------- Loot aura behind the hero ---------- */
@@ -721,7 +721,7 @@
   z-index: 8;
   pointer-events: none;
   border-block: 10px solid #000;
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, .6);
+  box-shadow: inset 0 0 0 6px rgba(0, 0, 0, .6), inset 0 0 0 12px rgba(0, 0, 0, .3);
 }
 .arena[data-replay] .backdrop { filter: sepia(.25) contrast(1.1); }
 
@@ -736,7 +736,7 @@
   place-items: center;
   height: 1.5rem;
   overflow: hidden;
-  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  text-shadow: 1px 1px 0 #000, 2px 2px 0 #000;
   pointer-events: none;
   font-family: var(--font-mono), ui-monospace, monospace;
 }
@@ -761,7 +761,7 @@
   inset: 0;
   pointer-events: none;
   border: 1px solid #ef444480;
-  box-shadow: inset 0 0 18px 3px #7f1d1d44;
+  box-shadow: inset 0 0 0 3px #7f1d1d44;
   animation: lastHeart 1.6s ease-in-out infinite;
 }
 .heartsHud[data-low] .heart[data-on] { animation: lastHeart 1.6s ease-in-out infinite; }
@@ -778,14 +778,14 @@
   opacity: .3;
   pointer-events: none;
 }
-.hero[data-flow='2']::after { opacity: .5; box-shadow: 0 0 9px color-mix(in srgb, var(--hero-color) 35%, transparent); }
-.hero[data-flow='3']::after { opacity: .7; box-shadow: 0 0 14px color-mix(in srgb, var(--hero-color) 45%, transparent); }
+.hero[data-flow='2']::after { opacity: .5; box-shadow: 0 0 0 2px color-mix(in srgb, var(--hero-color) 35%, transparent); }
+.hero[data-flow='3']::after { opacity: .7; box-shadow: 0 0 0 3px color-mix(in srgb, var(--hero-color) 45%, transparent); }
 .arena[data-phase-entry] .bossSprite { animation: secondWind .8s ease-out both; }
 .arena[data-boss='magma_demon'] { --phase-rise: -8px; --phase-turn: -4deg; }
 .arena[data-boss='crimson_juggernaut'] { --phase-rise: 3px; --phase-turn: 3deg; }
 @keyframes secondWind {
   0% { transform: translateY(0); }
-  35% { transform: translateY(var(--phase-rise, -5px)) rotate(var(--phase-turn, 0deg)); filter: drop-shadow(0 0 8px var(--boss-color)); }
+  35% { transform: translateY(var(--phase-rise, -5px)) rotate(var(--phase-turn, 0deg)); filter: drop-shadow(2px 2px 0 var(--boss-color)); }
   100% { transform: none; }
 }
 .arena[data-phase-entry] .monster::after {
@@ -889,7 +889,7 @@
   font-style: italic;
   letter-spacing: .08em;
   text-transform: uppercase;
-  text-shadow: 0 0 6px var(--ulti-color), 0 0 14px var(--ulti-color), 2px 2px 0 #000;
+  text-shadow: 2px 0 0 var(--ulti-color), -2px 0 0 var(--ulti-color), 0 2px 0 var(--ulti-color), 0 -2px 0 var(--ulti-color), 3px 3px 0 #000;
   pointer-events: none;
   transform: translateX(-50%);
   animation: ultiSlam 1.6s cubic-bezier(.2, .9, .3, 1) both;
@@ -955,38 +955,6 @@
   75% { translate: -2px 0; }
 }
 
-/* Ultimate impact (hero or boss): one white-then-dark frame and a shockwave. Opacity/transform only, so it
-   stays on the compositor and never blocks typing. */
-.impactFlash {
-  --fx-color: #fde047;
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  opacity: 0;
-  animation: impactFrame .32s steps(1, end) both;
-}
-@keyframes impactFrame {
-  0% { opacity: .55; background: #fff; }
-  30% { opacity: .5; background: #000; }
-  55% { opacity: .35; background: var(--fx-color); }
-  100% { opacity: 0; }
-}
-.shockRing {
-  --fx-color: #fde047;
-  position: absolute;
-  width: 7rem;
-  height: 7rem;
-  margin: -3.5rem 0 0 -3.5rem;
-  border: 3px solid var(--fx-color);
-  border-radius: 50%;
-  box-shadow: 0 0 12px var(--fx-color), inset 0 0 12px var(--fx-color);
-  animation: shockOut .55s ease-out both;
-}
-@keyframes shockOut {
-  0% { opacity: 1; transform: scale(.15); }
-  100% { opacity: 0; transform: scale(2.4); }
-}
-
 /* ---------- Hero ultimate: cut-in, held title that shatters on the closing pose, gauge ---------- */
 .cutIn {
   --fx-color: #fde047;
@@ -1046,7 +1014,7 @@
 /* ---------- Boss: rage warning, final word, menace, ultimate crack ---------- */
 .dangerAura { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .dangerAura[data-kind='rage'] {
-  box-shadow: inset 0 0 36px 6px var(--boss-color);
+  box-shadow: inset 0 0 0 3px var(--boss-color), inset 0 0 0 6px color-mix(in srgb, var(--boss-color) 40%, transparent);
   animation: auraPulse .9s ease-in-out infinite alternate;
 }
 .dangerAura[data-kind='final'] { background: radial-gradient(ellipse at 55% 60%, transparent 45%, #000a); }
