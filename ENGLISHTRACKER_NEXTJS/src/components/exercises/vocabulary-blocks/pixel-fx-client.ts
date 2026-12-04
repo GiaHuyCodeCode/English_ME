@@ -4,7 +4,8 @@
 import { createPixelFxLayer, type PixelHit, type PixelSpawn } from './pixel-fx-layer';
 import { PFX, type PixelFxModule } from './pixel-fx-catalog';
 import type { PfxName, PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
-import type { TechniqueFx, WarriorArchetypeId } from './combat-engine';
+import type { HeroMove, TechniqueFx } from './combat-engine';
+import type { FxCue } from './hero-identity/types';
 
 const NAME_OF = new Map<unknown, PfxName>(Object.entries(PFX).map(([name, mod]) => [mod, name as PfxName]));
 /** Longest catch-up a slow worker frame may take in one step, in seconds. */
@@ -12,8 +13,10 @@ const MAX_STEP = 0.1;
 
 export interface PixelFxClient {
   spawn(mod: PixelFxModule, at: PixelSpawn, nowMs: number, extra?: Record<string, unknown>): void;
-  technique(fx: TechniqueFx, at: PixelSpawn, nowMs: number, finisher?: boolean, span?: number): void;
-  ultimate(id: WarriorArchetypeId, progress: number, at: PixelSpawn, nowMs: number, still?: boolean): void;
+  /** The hero's own cues for a move (or its finisher); fallback: the old effect family for unknown heroes. */
+  technique(id: string | null | undefined, move: HeroMove, fallback: TechniqueFx | undefined, at: PixelSpawn, nowMs: number, finisher?: boolean, span?: number): void;
+  cue(cue: FxCue, at: PixelSpawn, nowMs: number, fit: number): void;
+  ultimate(id: string, progress: number, at: PixelSpawn, nowMs: number, still?: boolean): void;
   hit(h: PixelHit, nowMs: number, still?: boolean): void;
   reset(): void;
   /** One animation frame: advances by dt (nothing while frozen by hit-stop) and paints. */
@@ -78,9 +81,13 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       const name = NAME_OF.get(mod);
       if (name) send({ t: 'spawn', mod: name, at, now: nowMs, extra });
     },
-    technique(fx, at, nowMs, finisher = false, span) {
-      if (local) return local.technique(fx, at, nowMs, finisher, span);
-      send({ t: 'technique', fx, at, now: nowMs, finisher, span });
+    technique(id, move, fallback, at, nowMs, finisher = false, span) {
+      if (local) return local.technique(id, move, fallback, at, nowMs, finisher, span);
+      send({ t: 'technique', id: id ?? undefined, move, fallback, at, now: nowMs, finisher, span });
+    },
+    cue(cue, at, nowMs, fit) {
+      if (local) return local.cue(cue, at, nowMs, fit);
+      send({ t: 'cue', cue, at, now: nowMs, fit });
     },
     ultimate(id, progress, at, nowMs, still = false) {
       if (local) return local.ultimate(id, progress, at, nowMs, still);

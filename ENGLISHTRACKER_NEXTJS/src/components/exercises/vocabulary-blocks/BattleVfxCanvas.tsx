@@ -16,7 +16,7 @@ import {
   type UltiId,
 } from './combat-engine';
 import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
-import { heroRamp } from './pixel-fx-layer';
+import { heroRamp, sparkRamp } from './pixel-fx-layer';
 import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
 import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf } from './pixel-fx-catalog';
 import type { BossArchetypeId } from './boss-stages';
@@ -2259,6 +2259,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             firstOfBeat: h === acc,
             seed: (s.seed + h * 17) | 0,
             span: hitSec,
+            warriorId: spec?.warriorId,
           }, frame.nowMs);
           if (isFin || move === 'uppercut' || form >= 3) {
             s.particles.push({ kind: 'ring', x: bx, y: by, r0: 4, r1: size * (isFin ? 2.6 : 1.4), squash: 1, life: 0, max: isFin ? 0.42 : 0.26, color: colors[0], core: colors[2], width: isFin ? 6 : 3 });
@@ -2294,9 +2295,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const lastOfBeat = h === acc + beat.hits - 1;
           const groundY = height * (frame.keyboardOpen ? 0.9 : 0.87);
           const tech = getWarriorTechnique(spec?.warriorId, move);
-          const fx = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
-          if (fx && firstOfBeat) pxLayer.current?.technique(fx, {
-            x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors),
+          const fallback = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
+          // Ultimates stage their finisher through the identity ulti phases instead.
+          if (firstOfBeat && !(isFin && spec?.isUlti)) pxLayer.current?.technique(spec?.warriorId, move, fallback, {
+            x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors), sparks: sparkRamp(colors),
+            hx: hero ? hero.rect.x + hero.rect.w * 0.7 : undefined, hy: hero ? hero.rect.y + hero.rect.h * 0.5 : undefined,
           }, frame.nowMs, isFin, beatSec);
           if (move === 'earthSpikes') {
             for (let i = 0; i < 5; i++) {
