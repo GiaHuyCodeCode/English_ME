@@ -1,6 +1,6 @@
 # Brainstorm nâng cấp VFX Hero & Boss bằng pixelfx
 
-> **Ngày:** 2026-12-04 · **Trạng thái:** Anh đã duyệt. **Đợt 0 + 1 đã triển khai** (xem mục 11); đợt 2–5 chưa làm.
+> **Ngày:** 2026-12-04 · **Trạng thái:** Anh đã duyệt. **Đã triển khai đợt 0–5** (mục 11 và 12); còn lại ghi ở mục 12.
 > **Phạm vi:** Vocabulary Battle (`ENGLISHTRACKER_NEXTJS/src/components/exercises/vocabulary-blocks/`), từ đòn thường → skill → exclusive → ultimate của hero, và đòn thường → ultimate → taunt/phase 2/hạ gục của boss.
 > **Nguyên tắc bất biến:** không đổi điểm, attempts, SRS, tiến độ ghost; không thêm thời gian khóa nhập liệu.
 
@@ -286,3 +286,73 @@ Anh duyệt nhưng chưa trả lời 4 câu ở mục 10, nên em chọn mặc �
   - `battle-vfx.test.mjs`: đăng ký module mới.
   - Toàn bộ 88 test pass, `tsc` sạch.
 - **Chưa đổi:** bảng hit-stop theo giây ở mục 6.1. Engine vẫn tính freeze theo tỉ lệ beat; muốn đổi sang giây cố định thì phải sửa `combat-engine.ts` + test (để ở đợt 2).
+
+---
+
+## 12. Đã triển khai: đợt 2–5
+
+Mọi effect mới đi qua `pixel-fx-layer.ts` → `spawn()`.
+
+- **Cách đặt effect:** effect có gốc ở đáy khung thì đứng trên sàn arena; effect khác đặt vào điểm trúng; effect có knob `height` tính từ sàn lên điểm trúng.
+- **`flip`:** đòn boss đánh sang trái nên lật effect lại.
+- **`fit`:** effect dài 3–5 s được tăng tốc cho vừa lượt đánh; effect lặp thì `stop()` đúng hạn. Nhờ vậy không có effect nào bị cắt ngang khi sang lượt mới.
+- **Bảng chọn:** `pixel-fx-catalog.ts` — 47 `TechniqueFx` → 11 nguyên tố; nguyên tố → skill burst / ulti payload; skill → vết chém riêng; boss → charge / hit / ulti / death. Effect có `actor` (hình nhân stock của pixelfx) bị loại.
+
+### Đợt 2 — Boss
+
+- **Tụ lực riêng 8 boss, bỏ `drawCharge` vector dùng chung:**
+  - lich, magma, six-eyed, storm: `implosion`
+  - juggernaut, ant: `quake`
+  - shadow: `shadow-tendrils`
+  - curse: `hex-sigil`
+- **Nhịp đòn:** vẫn 3 đòn để không vỡ các hình vẽ chiêu, nhưng 16 chiêu có nhịp riêng (`bossAttackHits` trong `combat-engine.ts`).
+  - Nặng: `0.44 / 0.58 / 0.70`
+  - Nhanh: `0.40 / 0.47 / 0.54`
+  - Đôi + kết: `0.36 / 0.44 / 0.64`
+- **Đòn trúng hero:** effect hit theo boss (`hit-spark` / `blunt-hit` / `zap-hit`) lật mặt về hero.
+- **Hit cuối ulti của boss:** `impact-frame` + ulti riêng: `grasping-hands`, `meteor`, `ground-slam`, `dark-explosion`, `ice-shatter`, `acid-splash`, `lightning-strike`.
+- **Trả lời sai:** vignette radial-gradient đỏ đổi thành viền chấm Bayer 4x4 theo ô pixel (`drawDitherEdge`).
+- **Boss bị hạ:** effect riêng (`poof`, `small-explosion`, `dirt-explosion`, `dark-explosion`, `snowflake-burst`, `spore-burst`, `plasma-explosion`), thay mảnh/orb vector. Ulti và death của boss dùng bảng màu gốc của pixelfx (khói xám, đất nâu thật hơn).
+
+### Đợt 3 — Skill
+
+- **Tụ lực:** khi finisher tụ lực, pixel `implosion` gom vào hero (thay đường lao vector); bỏ vệt dash vector ở đầu skill.
+- **Bỏ `renderMultiSlashFan`:** 12 skill có vết chém riêng.
+  - `slash`, `cyberThrust`, `crescentWave` → `sword-slash`
+  - `octaTempest`, `dragonTail`, `dragonImpact`, `starFlurry` → `spin-slash`
+  - `dualCrescent`, `lunarCrossSlash`, `triadSaber`, `cosmicNova`, `xCrossFinish` → `double-slash`
+- **Bỏ vòng tia lửa kết thúc chung:** mỗi skill kết bằng burst theo nguyên tố của hero.
+  - lửa: `flame-pillar`; nước: `splash`; gió: `tornado`; bóng tối: `shadow-tendrils`
+  - bí thuật: `mana-burst`; đất: `earth-spike`; băng: `snowflake-burst`; công nghệ: `plasma-explosion`
+  - thánh: `smite`; thiên nhiên: `spore-burst`; sét: `zap-hit`
+
+### Đợt 4 — Ulti
+
+- **Khung chung:** gom lực (`implosion`) → `impact-frame` (2 frame trắng + đường burst, 2 frame đảo màu) → payload theo nguyên tố → khói/mảnh tự tan.
+- **Payload theo nguyên tố:**
+  - lửa: `meteor`; nước: `wave-crash`; gió: `tornado`; bóng tối: `dark-explosion`
+  - bí thuật: `magic-circle-cast`; đất: `ground-slam`; băng: `icicle-fall`; công nghệ: `plasma-explosion`
+  - thánh: `holy-pillar`; thiên nhiên: `firework-burst`; sét: `lightning-strike`
+- **Ulti dùng chung template:** 10 ulti (catStorm…miracleHarvest) bỏ template tia vector, chỉ còn payload pixel.
+- **Bỏ lớp CSS:** `impactFlash` và `shockRing` (có blur) ở hit cuối ulti hero/boss; pixel impact frame thay thế. Giữ `screenCrack`.
+
+### Đợt 5 — Dọn và âm thanh
+
+- **CSS:** mọi `drop-shadow`/`text-shadow`/`box-shadow` có blur trong `VocabularyScene.module.css` đổi sang viền cứng 1–3 px (2 bậc).
+- **Gradient canvas:** 3 gradient trong `boss-attack-vfx.ts` đổi sang dải màu cứng (`hardSteps`).
+- **Âm thanh:** `playComboHit(index, finisher, element)` có "màu âm" theo nguyên tố (lửa/bóng tối: sawtooth trầm; nước: sine; băng/thánh/sét: thêm tiếng ping cao).
+- **Gói vendor:** `src/lib/pixelfx/package.json` có `"sideEffects": false` để webpack bỏ phần core không dùng.
+
+### Kiểm tra
+
+- `tsc` sạch, 90/90 test pass.
+- Test mới: `fit` kết thúc đúng hạn, mỗi boss đủ 4 effect, nhịp 3 đòn nằm trong cửa sổ strike.
+- Đã render contact sheet của layer trên arena giả 360x160: hit Form 2, crit, skill lửa, ulti lửa/sét, boss charge/hit/death.
+
+### Còn lại / chưa làm
+
+- Chưa chạy trận thật trong trình duyệt (cần đăng nhập + backend).
+- Exclusive move (22) và phần lớn ulti có tên riêng vẫn vẽ vector, nhưng có thêm payload pixel đè lên. Muốn thuần pixel thì phải vẽ lại từng chiêu theo quy trình draft → render → sửa của pixelfx.
+- Damage number vẫn là DOM; bảng hit-stop vẫn theo tỉ lệ beat.
+- Còn 11 gradient CSS (nền/UI tĩnh).
+- Chưa có `hit-flash`/`heart-lost` cho hero: hai effect này cần `actor` hoặc dữ liệu tim mà lớp VFX chưa có.

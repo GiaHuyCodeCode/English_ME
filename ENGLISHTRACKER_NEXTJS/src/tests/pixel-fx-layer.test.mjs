@@ -54,3 +54,32 @@ test('only the first hit of a beat draws a slash; finishers use the critical hit
   layer.render(canvas, 360, 160, 2, 1 / 60, false, 500);
   assert.equal(layer.count, 0);
 });
+
+test('fit squeezes a long effect into the exchange and stops loops in time', async () => {
+  const { PFX } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
+  const layer = createPixelFxLayer();
+  const canvas = fakeCanvas();
+  const at = { x: 200, y: 80, floorY: 140, scale: 2, seed: 3 };
+  layer.spawn(PFX.meteor, { ...at, fit: 1 }, 0); // 5 s effect
+  layer.spawn(PFX.tornado, { ...at, fit: 0.5 }, 0); // loop
+  for (let i = 0; i < 90; i++) layer.render(canvas, 360, 160, 2, 1 / 60, false, i * 16);
+  assert.equal(layer.count, 0, 'both end within 1.5 s');
+});
+
+test('every boss has its own effects and every move keeps three blows inside the strike window', async () => {
+  const { BOSS_FX, SKILL_BURST, ULTI_PAYLOAD, elementOf } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
+  const combat = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
+  const { DEFAULT_BOSS_ORDER } = await import('../components/exercises/vocabulary-blocks/boss-stages.ts');
+  for (const id of DEFAULT_BOSS_ORDER) {
+    const fx = BOSS_FX[id];
+    assert.ok(fx.charge?.meta && fx.hit?.meta && fx.ulti?.meta && fx.death?.meta, id);
+    for (const k of [0, 1, 2]) {
+      const hits = combat.bossAttackHits(combat.selectBossSkill(id, k));
+      assert.equal(hits.length, 3);
+      assert.ok(hits.every((h, i) => h > 0.28 && h < 0.74 && (i === 0 || h > hits[i - 1])), `${id} ${hits}`);
+    }
+  }
+  assert.notDeepEqual(combat.bossAttackHits('shieldRam'), combat.bossAttackHits('clawFrenzy'));
+  assert.equal(elementOf(undefined), 'arcane');
+  for (const table of [SKILL_BURST, ULTI_PAYLOAD]) for (const mod of Object.values(table)) assert.ok(mod.meta?.duration, 'real effect');
+});

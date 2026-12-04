@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import {
+  BOSS_ULTIMATE_HITS,
   LAUNCH_MOVES,
   getWarriorKit,
   getWarriorTechnique,
@@ -16,7 +17,8 @@ import {
   type UltiId,
 } from './combat-engine';
 import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
-import { createPixelFxLayer } from './pixel-fx-layer';
+import { createPixelFxLayer, heroRamp } from './pixel-fx-layer';
+import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, ULTI_PAYLOAD, elementOf } from './pixel-fx-catalog';
 import type { BossArchetypeId } from './boss-stages';
 import type { battleAccent } from './battle-presentation';
 
@@ -96,48 +98,6 @@ function drawPixelSparks(
   ctx.restore();
 }
 
-function renderMultiSlashFan(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  strikeT: number,
-  fade: number,
-  hitCount: number,
-  colors: readonly [string, string, string]
-) {
-  const [c1, c2, c3] = colors;
-  const total = Math.max(2, Math.min(8, hitCount));
-  for (let h = 0; h < total; h += 1) {
-    const localT = Math.min(1, Math.max(0, strikeT * (1.25 + h * 0.14) - h * 0.08));
-    if (localT <= 0) continue;
-    const angle = -0.9 + (h / Math.max(1, total - 1)) * 1.8;
-    const ox = Math.cos(angle) * size * 0.95;
-    const oy = Math.sin(angle) * size * 0.72;
-    const outer = h % 2 === 0 ? c1 : c2;
-    const core = h % 3 === 2 ? c3 : '#ffffff';
-    crispStroke(
-      ctx,
-      outer,
-      core,
-      size * (0.28 + (h % 2) * 0.08),
-      size * 0.09,
-      () => {
-        ctx.beginPath();
-        ctx.moveTo(cx - ox, cy - oy);
-        ctx.quadraticCurveTo(
-          cx + (h % 2 === 0 ? -size * 0.12 : size * 0.14),
-          cy + (h % 2 === 0 ? size * 0.18 : -size * 0.18),
-          cx - ox + ox * 2 * localT,
-          cy - oy + oy * 2 * localT
-        );
-      },
-      fade * (0.72 + (h / total) * 0.28)
-    );
-  }
-}
-
-/** One distinct ~2s finisher per warrior; t is 0..1 over the strike+retreat window. */
 function renderUlti(
   ctx: CanvasRenderingContext2D,
   ulti: UltiId,
@@ -684,39 +644,9 @@ function renderUlti(
     case 'wildRampage':
     case 'nanoStorm':
     case 'hunterMark':
-    case 'miracleHarvest': {
-      const variants: readonly UltiId[] = ['catStorm', 'instantFortress', 'swarmWings', 'dreamCleave', 'sawCyclone', 'silentKnockout', 'wildRampage', 'nanoStorm', 'hunterMark', 'miracleHarvest'];
-      const n = variants.indexOf(ulti);
-      const rays = 5 + n;
-      const radius = size * (0.4 + t * (1.5 + n * 0.08));
-      for (let i = 0; i < rays; i++) {
-        const a = i * Math.PI * 2 / rays + t * (n % 2 ? -3 : 3);
-        const x = bossX + Math.cos(a) * radius;
-        const y = cy + Math.sin(a) * radius;
-        crispStroke(ctx, c1, c2, size * 0.18, size * 0.06, () => {
-          ctx.beginPath();
-          if (n === 1 || n === 7) {
-            // Blueprint walls and nano circuits grow in square steps.
-            ctx.moveTo(bossX, cy); ctx.lineTo(x, cy); ctx.lineTo(x, y);
-          } else if (n === 2 || n === 3 || n === 9) {
-            // Wings, dreams and sprouts bend around the target.
-            ctx.moveTo(bossX, cy); ctx.quadraticCurveTo(x + size * 0.8, y - size, x, y);
-          } else if (n === 4 || n === 6) {
-            // Saw teeth and axe edges cut a hard zigzag.
-            ctx.moveTo(bossX, cy); ctx.lineTo((bossX + x) / 2 + size * 0.4, (cy + y) / 2); ctx.lineTo(x, y);
-          } else {
-            ctx.moveTo(bossX, cy); ctx.lineTo(x, y);
-          }
-        }, fade);
-        if (n === 1 || n === 7) {
-          crispStroke(ctx, c2, c3, size * 0.12, size * 0.05, () => { ctx.beginPath(); ctx.rect(x - size * 0.2, y - size * 0.2, size * 0.4, size * 0.4); }, fade);
-        } else {
-          crispFillCircle(ctx, x, y, size * (0.12 + (n % 3) * 0.04), c2, c3, fade);
-        }
-      }
-      if (t > 0.6) drawPixelSparks(ctx, bossX, cy, rays, radius * 1.3, c1, c3, fade, n);
+    case 'miracleHarvest':
+      // Drawn by the pixel layer: the element's payload (ULTI_PAYLOAD) instead of one shared ray template.
       break;
-    }
     case 'heavenDragon': { // a huge dragon coils around the arena and dives onto the boss
       const k = Math.min(1, t * 1.4);
       crispStroke(ctx, c2, c1, size * 0.9, size * 0.4, () => {
@@ -868,28 +798,9 @@ function renderHeroSkill(
 ) {
   const colors = spec?.colors ?? ['#38bdf8', '#fbbf24', '#ffffff'];
   const hitCount = spec?.hitCount ?? (isStageClear ? 6 : 3);
-  const isUlti = Boolean(spec?.isUlti || isStageClear);
 
-  // Approach dash trails
-  if (progress < 0.28) {
-    const t = progress / 0.28;
-    crispStroke(
-      ctx,
-      colors[0],
-      colors[2],
-      4.5,
-      1.8,
-      () => {
-        ctx.beginPath();
-        ctx.moveTo(heroX - size * (0.8 + t * 0.6), heroCy - size * 0.24);
-        ctx.lineTo(heroX - size * 0.05, heroCy - size * 0.24);
-        ctx.moveTo(heroX - size * (1.0 + t * 0.45), heroCy + size * 0.16);
-        ctx.lineTo(heroX - size * 0.1, heroCy + size * 0.16);
-      },
-      Math.sin(t * Math.PI)
-    );
-    return;
-  }
+  // Anticipation is the pixel gather at the hero (finisher charge).
+  if (progress < 0.28) return;
 
   const strikeT = Math.min(1, Math.max(0, (progress - 0.28) / 0.28));
   const fade = progress >= 0.48 ? Math.max(0, 1 - (progress - 0.48) / 0.52) : 1;
@@ -898,7 +809,6 @@ function renderHeroSkill(
   switch (skill) {
     case 'slash':
     case 'octaTempest': {
-      renderMultiSlashFan(ctx, bossX, cy, size, strikeT, fade, Math.max(3, hitCount), colors);
       drawPixelSparks(ctx, bossX, cy, 6 + hitCount, size * (0.3 + strikeT * 0.75), colors[1], colors[2], fade, strikeT);
       break;
     }
@@ -921,7 +831,6 @@ function renderHeroSkill(
     case 'dualCrescent':
     case 'lunarCrossSlash': {
       // Twin bright cyan & white-gold crescent arcs
-      renderMultiSlashFan(ctx, bossX, cy, size * 1.05, strikeT, fade, Math.max(4, hitCount), ['#22d3ee', '#f8fafc', '#fde047']);
       crispStroke(ctx, '#22d3ee', '#ffffff', size * 0.34, size * 0.12, () => {
         ctx.beginPath();
         ctx.arc(bossX, cy, size * (0.45 + strikeT * 0.6), -Math.PI * 0.65, Math.PI * 0.25);
@@ -937,7 +846,6 @@ function renderHeroSkill(
         ctx.moveTo(heroX - size * 0.15, cy);
         ctx.lineTo(tipX, cy);
       }, fade);
-      renderMultiSlashFan(ctx, bossX, cy, size * 0.85, strikeT, fade, Math.max(3, hitCount), colors);
       break;
     }
 
@@ -985,14 +893,12 @@ function renderHeroSkill(
 
     case 'triadSaber': {
       // Emerald Z-Saber triple crescent wave + gold shock
-      renderMultiSlashFan(ctx, bossX, cy, size * 1.15, strikeT, fade, Math.max(3, hitCount), ['#22c55e', '#fde047', '#ffffff']);
       drawPixelSparks(ctx, bossX, cy, 10, size * (0.35 + strikeT * 0.8), '#4ade80', '#ffffff', fade, strikeT);
       break;
     }
 
     case 'dragonTail':
     case 'dragonImpact': {
-      renderMultiSlashFan(ctx, bossX, cy, size * 1.1, strikeT, fade, Math.max(4, hitCount), colors);
       crispStroke(ctx, '#9333ea', '#fde047', size * 0.44, size * 0.16, () => {
         ctx.beginPath();
         ctx.ellipse(bossX, cy + size * 0.35, size * (0.3 + strikeT * 0.95), size * 0.24, 0, 0, Math.PI * 2);
@@ -1012,14 +918,12 @@ function renderHeroSkill(
           ctx.arc(bossX - span * 0.25 + w * size * 0.16, cy, span * (0.45 + lt * 0.55), -Math.PI * 0.48, Math.PI * 0.48);
         }, fade);
       }
-      renderMultiSlashFan(ctx, bossX, cy, size * 1.15, strikeT, fade, hitCount, ['#ef4444', '#facc15', '#ffffff']);
       drawPixelSparks(ctx, bossX, cy, 14, span * (0.4 + strikeT * 0.8), '#ef4444', '#ffffff', fade, strikeT);
       break;
     }
 
     case 'starFlurry': {
       // 8-hit multi-color X flurry
-      renderMultiSlashFan(ctx, bossX, cy, size * 1.2, strikeT, fade, Math.max(6, hitCount), ['#38bdf8', '#facc15', '#ffffff']);
       crispStroke(ctx, '#22d3ee', '#ffffff', size * 0.32, size * 0.12, () => {
         ctx.beginPath();
         ctx.arc(bossX, cy, size * (0.35 + strikeT * 0.9), 0, Math.PI * 2);
@@ -1034,7 +938,6 @@ function renderHeroSkill(
         ctx.beginPath();
         ctx.arc(bossX, cy, r, 0, Math.PI * 2);
       }, fade);
-      renderMultiSlashFan(ctx, bossX, cy, size * 1.1, strikeT, fade, hitCount, colors);
       crispFillCircle(ctx, bossX, cy, size * 0.26, colors[0], '#ffffff', fade);
       drawPixelSparks(ctx, bossX, cy, 14, r * 1.05, colors[1], '#fde047', fade, strikeT);
       break;
@@ -1042,7 +945,6 @@ function renderHeroSkill(
 
     case 'xCrossFinish': {
       const span = size * (isStageClear ? 1.25 : 1.0);
-      renderMultiSlashFan(ctx, bossX, cy, span, strikeT, fade, Math.max(5, hitCount), colors);
       crispStroke(ctx, colors[0], '#ffffff', size * 0.44, size * 0.17, () => {
         ctx.beginPath();
         ctx.moveTo(bossX - span, cy - span * 0.85);
@@ -1105,21 +1007,6 @@ function renderHeroSkill(
       drawPixelSparks(ctx, bossX, cy, 16, size * (0.5 + strikeT * 1.2), '#f97316', '#ffffff', fade, strikeT * 2);
       break;
     }
-  }
-
-  if (progress >= 0.48) {
-    const impact = (progress - 0.48) / 0.52;
-    drawPixelSparks(
-      ctx,
-      bossX,
-      cy,
-      isUlti ? 14 : 7,
-      size * (0.35 + impact * 1.0),
-      isUlti ? colors[1] : colors[0],
-      '#ffffff',
-      1 - impact,
-      impact * 1.5
-    );
   }
 }
 
@@ -2204,6 +2091,31 @@ function stepParticles(ctx: CanvasRenderingContext2D, s: { particles: Particle[]
   s.particles = alive;
 }
 
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** A pixel border that thickens toward the screen edge by a 4x4 Bayer threshold: no gradient, no blur. */
+function drawDitherEdge(ctx: CanvasRenderingContext2D, w: number, h: number, cell: number, strength: number, color: string) {
+  if (strength <= 0.01) return;
+  const c = Math.max(2, cell);
+  const cols = Math.ceil(w / c);
+  const rows = Math.ceil(h / c);
+  const band = 6;
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let y = 0; y < rows; y++) {
+    const edgeRow = y < band || y >= rows - band;
+    for (let x = 0; x < cols; x++) {
+      if (!edgeRow && x === band) x = Math.max(band, cols - band);
+      const d = Math.min(x, y, cols - 1 - x, rows - 1 - y);
+      if (d >= band) continue;
+      if (strength * (1 - d / band) * 16 > BAYER4[(y & 3) * 4 + (x & 3)]) ctx.rect(x * c, y * c, c, c);
+    }
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawFlash(ctx: CanvasRenderingContext2D, s: { flash: number; flashColor: string }, dt: number, x: number, y: number, radius: number) {
   if (s.flash > 0.01) {
     ctx.save();
@@ -2237,6 +2149,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     afterBurstDone: false,
     pxScale: 3,
     pxNow: 0,
+    pxCharged: false,
+    pxStruck: false,
   });
   const pxCanvasRef = useRef<HTMLCanvasElement>(null);
   const pxLayer = useRef<ReturnType<typeof createPixelFxLayer> | null>(null);
@@ -2278,6 +2192,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       s.accentStarted = false;
       s.afterBurstDone = false;
       s.pxNow = 0;
+      s.pxCharged = false;
+      s.pxStruck = false;
       clear();
     },
     clear,
@@ -2355,6 +2271,16 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         const heroPx = snap.heroX * width;
         const heroPy = centerY + snap.heroYOffset * height;
         const [bossCx, bossCy] = frame.bossCenter;
+        const floorY = height * (frame.keyboardOpen ? 0.9 : 0.87);
+        const bossFx = BOSS_FX[frame.bossId] ?? BOSS_FX.spectral_lich;
+        const bossPalette = heroRamp(BOSS_MOVES[frame.bossSkill]?.colors ?? ['#7f1d1d', '#f87171', '#fecaca']);
+        const ult = Boolean(frame.bossUltimate);
+        if (!s.pxCharged) {
+          // The boss gathers its own power (replaces the shared vector charge).
+          s.pxCharged = true;
+          pxLayer.current!.spawn(bossFx.charge, { x: bossCx, y: bossCy, floorY, scale: s.pxScale, seed: s.seed, palette: bossPalette, flip: true, fit: ult ? 0.8 : 0.3 }, frame.nowMs);
+        }
+        const prevHit = s.lastHit;
         drawBossAttack(ctx, s, {
           progress: frame.progress,
           nowMs: frame.nowMs,
@@ -2371,14 +2297,19 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           ultimate: frame.bossUltimate ?? null,
           phaseTwo: frame.bossPhaseTwo,
         });
+        const total = ult ? BOSS_ULTIMATE_HITS.length : 3;
+        for (let h = prevHit; h < snap.hitIndex; h++) {
+          const at = { x: heroPx, y: heroPy, floorY, scale: s.pxScale, seed: s.seed + h * 31, palette: bossPalette, flip: true };
+          pxLayer.current!.spawn(bossFx.hit, at, frame.nowMs);
+          if (ult && h === total - 1) {
+            pxLayer.current!.spawn(PFX.impactFrame, at, frame.nowMs);
+            pxLayer.current!.spawn(bossFx.ulti, { ...at, palette: undefined, fit: 1 }, frame.nowMs); // native palette: real smoke, stone, fire
+          }
+        }
         stepParticles(ctx, s, dt, width);
         if (frame.progress >= 0.48) {
           const k = (frame.progress - 0.48) / 0.52;
-          const glow = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.25, width / 2, height / 2, Math.max(width, height) * 0.7);
-          glow.addColorStop(0, 'rgba(220, 38, 38, 0)');
-          glow.addColorStop(1, `rgba(220, 38, 38, ${(0.55 * (1 - k) * (0.75 + 0.25 * Math.sin(k * 30))).toFixed(3)})`);
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, width, height);
+          drawDitherEdge(ctx, width, height, s.pxScale, 0.55 * (1 - k) * (0.75 + 0.25 * Math.sin(k * 30)), '#dc2626');
         }
         drawFlash(ctx, s, dt, snap.heroX * width, centerY + snap.heroYOffset * height, size * 1.4);
         return;
@@ -2394,6 +2325,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       const finBeat = tl ? tl.beats[tl.beats.length - 1] : null;
       const curBeat = tl && snap.beatIndex >= 0 ? tl.beats[snap.beatIndex] : null;
       const inFinisher = curBeat?.move === 'finisher';
+      // One art pixel of the 64-px-wide hero sprite; the boss turn reuses the last measured value.
+      if (hero) s.pxScale = Math.max(1, Math.round(hero.rect.w / 64));
 
       // Revival rises from the hero's feet while the ordinary combo keeps its original timing.
       if (frame.accent === 'revive' && hero && !s.accentStarted) {
@@ -2416,28 +2349,20 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         ctx.restore();
       }
 
-      // 1. Finisher charge: the arena darkens and lines rush toward the hero.
+      // 1. Finisher charge: the arena darkens and a pixel implosion gathers at the hero.
       if (inFinisher && hero) {
         const charge = hero.charge;
         const dim = (big ? 0.42 : 0.28) * Math.min(1, charge * 1.4) * (snap.heroMoveT < 0.7 ? 1 : 1 - (snap.heroMoveT - 0.7) / 0.3);
         if (dim > 0.01) {
           ctx.fillStyle = `rgba(5, 6, 12, ${dim.toFixed(3)})`;
           ctx.fillRect(0, 0, width, height);
-          const hx = hero.rect.x + hero.rect.w * 0.35;
-          const hy = hero.rect.y + hero.rect.h * 0.55;
-          ctx.save();
-          ctx.strokeStyle = colors[0];
-          ctx.globalAlpha = dim * 1.6;
-          ctx.lineWidth = 1.5;
-          for (let i = 0; i < 14; i++) {
-            const a = rand(s.seed + i) * Math.PI * 2;
-            const r0 = 18 + ((frame.nowMs / 4 + i * 37) % 60);
-            ctx.beginPath();
-            ctx.moveTo(hx + Math.cos(a) * (r0 + 22), hy + Math.sin(a) * (r0 + 22));
-            ctx.lineTo(hx + Math.cos(a) * r0, hy + Math.sin(a) * r0);
-            ctx.stroke();
+          if (!s.pxCharged) {
+            s.pxCharged = true;
+            pxLayer.current!.spawn(PFX.implosion, {
+              x: hero.rect.x + hero.rect.w * 0.35, y: hero.rect.y + hero.rect.h * 0.55,
+              floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed, palette: heroRamp(colors), fit: big ? 0.6 : 0.4,
+            }, frame.nowMs);
           }
-          ctx.restore();
         }
       }
 
@@ -2581,7 +2506,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const x = bx - 8 + r(1) * 10;
           const y = by + yOff + (r(2) - 0.5) * 10;
           // Impact, slash, sparks and chips come from pixelfx on the sprite pixel grid.
-          s.pxScale = Math.max(1, Math.round((hero?.rect.w ?? 192) / 64));
           pxLayer.current!.hit({
             x, y,
             floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
@@ -2617,16 +2541,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             for (const angle of [-0.6, 0.6]) s.particles.push({ kind: 'slash', x: bx, y: by, angle, len: size * 2, life: 0, max: 0.25, color: '#fbbf24', core: '#fff', width: 3 });
           }
           if (frame.isStageClear && h === tl.hitAt.length - 1) {
-            const color = BOSS_MOVES[frame.bossSkill].colors[1];
-            for (let i = 0; i < (width < 640 ? 10 : 18); i++) {
-              const a = r(700 + i) * Math.PI * 2;
-              if (frame.bossId === 'spectral_lich') {
-                s.particles.push({ kind: 'orb', x: bx + Math.cos(a) * size, y: by + Math.sin(a) * size, vx: Math.cos(a) * 30, vy: -100 - r(720 + i) * 90, r: 3, life: 0, max: 0.45, color, hollow: true });
-              } else {
-                s.particles.push({ kind: 'shard', x: bx, y: by, vx: 70 + Math.cos(a) * 220, vy: Math.sin(a) * 180 - 80, life: 0, max: 0.45, color, size: frame.bossId === 'crimson_juggernaut' ? 5 : 3 });
-              }
-            }
-            s.particles.push({ kind: 'ring', x: bx, y: by, r0: size * 0.5, r1: size * 3, squash: 0.65, life: 0, max: 0.4, color, core: '#fff', width: 4 });
+            const death = (BOSS_FX[frame.bossId] ?? BOSS_FX.spectral_lich).death;
+            pxLayer.current!.spawn(death, { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 99, fit: 1.2 }, frame.nowMs);
           }
 
           // Move signatures.
@@ -2739,6 +2655,19 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       // 6. Finisher signature (the skill's own look) + warrior ultimate overlay.
       if (finBeat && frame.progress >= finBeat.start && hero) {
         const f = (frame.progress - finBeat.start) / (1 - finBeat.start);
+        if (f >= 0.3 && !s.pxStruck) {
+          s.pxStruck = true;
+          const element = elementOf(getWarriorKit(spec?.warriorId)?.finisherFx);
+          const at = { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 7 };
+          const cut = SKILL_SLASH[frame.heroSkill];
+          if (cut) pxLayer.current!.spawn(cut, { ...at, palette: heroRamp(colors), dx: cut === PFX.spinSlash ? 0 : -48 }, frame.nowMs);
+          if (spec?.ultiId) {
+            pxLayer.current!.spawn(PFX.impactFrame, at, frame.nowMs);
+            pxLayer.current!.spawn(ULTI_PAYLOAD[element], { ...at, fit: 1.3 }, frame.nowMs);
+          } else {
+            pxLayer.current!.spawn(SKILL_BURST[element], { ...at, fit: 0.9 }, frame.nowMs);
+          }
+        }
         if (f >= 0.3) {
           const local = 0.28 + 0.72 * Math.min(1, (f - 0.3) / 0.7);
           const heroCx = hero.rect.x + hero.rect.w * 0.5;

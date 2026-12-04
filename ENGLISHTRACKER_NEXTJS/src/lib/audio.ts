@@ -1,3 +1,15 @@
+type Element = import('../components/exercises/vocabulary-blocks/pixel-fx-catalog').Element;
+const DEFAULT_HIT_TINT = { noise: 2600, wave: 'square' as OscillatorType, ping: 0 };
+const ELEMENT_HIT_TINT: Partial<Record<Element, { noise: number; wave: OscillatorType; ping: number }>> = {
+  fire: { noise: 1200, wave: 'sawtooth', ping: 0 },
+  earth: { noise: 600, wave: 'square', ping: 0 },
+  shadow: { noise: 900, wave: 'sawtooth', ping: 0 },
+  water: { noise: 1600, wave: 'sine', ping: 0 },
+  ice: { noise: 3800, wave: 'triangle', ping: 1760 },
+  holy: { noise: 3000, wave: 'triangle', ping: 1318.5 },
+  lightning: { noise: 5200, wave: 'square', ping: 2093 },
+};
+
 class AudioManager {
   private currentTimer: NodeJS.Timeout | null = null;
   private utterance: SpeechSynthesisUtterance | null = null;
@@ -443,8 +455,9 @@ class AudioManager {
     });
   }
 
-  /** One impact inside a melee combo: pitch climbs with each hit, the finisher lands low and heavy. */
-  public playComboHit(index: number, finisher = false) {
+  /** One impact inside a melee combo: pitch climbs with each hit, the finisher lands low and heavy. The
+   *  hero's element tints ordinary hits: its own noise band and wave, plus a ping for bright elements. */
+  public playComboHit(index: number, finisher = false, element?: Element) {
     this.playBattleEffect((ctx, duck) => {
       if (finisher) {
         this.battleTone(ctx, 220, 55, 0, 0.26, 'sawtooth', 0.06, duck);
@@ -453,8 +466,10 @@ class AudioManager {
         return;
       }
       const step = Math.min(12, Math.max(0, index) + Math.min(3, this.pitchSteps / 4));
-      this.battleNoise(ctx, 2600 + step * 180, 700, 0.07, 0.08, 0, duck);
-      this.battleTone(ctx, 330 * 2 ** (step / 12), 140, 0, 0.08, 'square', 0.035, duck);
+      const tint = (element && ELEMENT_HIT_TINT[element]) || DEFAULT_HIT_TINT;
+      this.battleNoise(ctx, tint.noise + step * 180, 700, 0.07, 0.08, 0, duck);
+      this.battleTone(ctx, 330 * 2 ** (step / 12), 140, 0, 0.08, tint.wave, 0.035, duck);
+      if (tint.ping) this.battleTone(ctx, tint.ping * 2 ** (step / 24), tint.ping, 0.01, 0.07, 'triangle', 0.02, duck);
     });
   }
 

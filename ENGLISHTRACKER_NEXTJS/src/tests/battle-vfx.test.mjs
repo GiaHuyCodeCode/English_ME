@@ -7,6 +7,7 @@ import * as combat from '../components/exercises/vocabulary-blocks/combat-engine
 import * as bossVfx from '../components/exercises/vocabulary-blocks/boss-attack-vfx.ts';
 import { DEFAULT_BOSS_ORDER } from '../components/exercises/vocabulary-blocks/boss-stages.ts';
 import * as pixelLayer from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
+import * as pixelCatalog from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
 
 test('battle VFX render every accent and boss attack without text or invalid canvas coordinates', () => {
   const source = readFileSync(new URL('../components/exercises/vocabulary-blocks/BattleVfxCanvas.tsx', import.meta.url), 'utf8');
@@ -39,6 +40,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === './combat-engine') return combat;
       if (name === './boss-attack-vfx') return bossVfx;
       if (name === './pixel-fx-layer') return pixelLayer;
+      if (name === './pixel-fx-catalog') return pixelCatalog;
       throw new Error(name);
     },
   });
