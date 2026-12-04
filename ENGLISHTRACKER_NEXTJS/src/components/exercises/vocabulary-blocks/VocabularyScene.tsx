@@ -110,6 +110,7 @@ function resolveCombo(params: {
 /** Share of an ultimate exchange spent gathering power before the dash, and holding the turned-away pose after. */
 const ULTI_CHARGE = 0.1;
 const ULTI_POSE = 0.12;
+const ULTI_FREEZE_MS = 120;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
 const ULTI_OUTLINE = 'drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff)';
 
@@ -166,7 +167,6 @@ export default function VocabularyScene({
   bonusTags,
   heavyHit = false,
   rageUltimate = false,
-  auraColor,
   dodgeKey,
   slowMotion = false,
   highlightCaption,
@@ -815,7 +815,9 @@ export default function VocabularyScene({
       if (now < freezeUntil) {
         // The ultimate's last hit holds the frame with a short screen jolt.
         if (ultiMove && arenaEl) {
-          const j = (Math.random() - 0.5) * 6;
+          // Smooth decaying wobble: a random offset per frame read as the screen glitching.
+          const k = (freezeUntil - now) / ULTI_FREEZE_MS;
+          const j = 3 * k * Math.sin((1 - k) * Math.PI * 4);
           arenaEl.style.transform = `translate3d(${j.toFixed(1)}px, ${(j * 0.5).toFixed(1)}px, 0)`;
         }
         rafId = requestAnimationFrame(tick);
@@ -876,7 +878,7 @@ export default function VocabularyScene({
         // Camera punch-in on the finisher and on big launches, on top of the hit shake.
         const bigMove = snapshot.heroMove === 'finisher' || (snapshot.heroMove !== null && LAUNCH_MOVES.has(snapshot.heroMove));
         const zoom = !wrong && !reducedMotion && bigMove && snapshot.hitPulse > 0
-          ? 1 + (snapshot.heroMove === 'finisher' ? (effectiveClear ? 0.07 : 0.05) : 0.035) * snapshot.hitPulse
+          ? 1 + (snapshot.heroMove === 'finisher' ? (effectiveClear ? 0.035 : 0.025) : 0.015) * snapshot.hitPulse
           : 1;
         const sx = reducedMotion ? 0 : snapshot.shakePx;
         arenaEl.style.transformOrigin = '66% 100%';
@@ -940,7 +942,7 @@ export default function VocabularyScene({
           accentSoundPlayed = true;
         }
         if (hitStop && freezeUntil === 0 && snapshot.hitIndex === timeline?.hitAt.length) {
-          freezeUntil = now + (ultiMove ? 160 : 110);
+          freezeUntil = now + (ultiMove ? ULTI_FREEZE_MS : 90);
           if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
           if (ultiMove && arenaBox && bossBox) {
             // Ultimate finisher: white-then-dark impact frame and a shockwave from the boss.
@@ -1042,7 +1044,7 @@ export default function VocabularyScene({
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
-      style={{ '--aura': auraColor, '--hero-color': warriorColor } as CSSProperties}>
+      style={{ '--hero-color': warriorColor } as CSSProperties}>
       <div
         ref={arenaRef}
         className={styles.arena}
@@ -1132,7 +1134,7 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={shown.form} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={shown.form} data-knocked={knockedDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={shown.form}

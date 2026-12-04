@@ -2195,7 +2195,8 @@ export function buildComboTimeline(combo: ComboScript, counter = false): ComboTi
     const end = cursor + len;
     cursor = end;
     const localHits = localHitTimes(beat.move, beat.hits);
-    const freeze = Math.min(0.5 / Math.max(1, localHits.length), beat.move === 'finisher' ? 0.16 : 0.1);
+    // Short holds: long per-hit freezes (up to half a beat) read as stutter rather than impact.
+    const freeze = Math.min(0.24 / Math.max(1, localHits.length), beat.move === 'finisher' ? 0.09 : 0.05);
     const scale = 1 - freeze * localHits.length;
     const beatHitAt = localHits.map((h, k) => start + (h * scale + k * freeze) * len);
     hitAt.push(...beatHitAt);
@@ -2680,8 +2681,9 @@ export function computeCombatSnapshot(params: {
       if (isStageClear && cur.move === 'finisher' && stop.vt >= lastHit) bossPose = 'defeated';
       beat = hitPulse > 0 ? 'hitstop' : 'strike';
       if (hitPulse > 0) {
-        const amp = cur.move === 'finisher' ? (big ? 11 : 8) : cur.move === 'diveSlam' ? 7 : 4;
-        shakePx = (Math.floor(hitPulse * 6) % 2 === 0 ? 1 : -1) * amp * (0.4 + hitPulse * 0.6);
+        // A decaying wobble instead of a ±amp square wave, which jumped the whole arena between frames.
+        const amp = cur.move === 'finisher' ? (big ? 6 : 5) : cur.move === 'diveSlam' ? 4 : 2.5;
+        shakePx = amp * hitPulse * Math.cos((1 - hitPulse) * Math.PI * 3);
       }
     } else {
       beat = 'retreat';

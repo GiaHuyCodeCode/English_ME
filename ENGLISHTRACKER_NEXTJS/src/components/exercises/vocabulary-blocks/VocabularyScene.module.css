@@ -694,20 +694,6 @@
   to { filter: drop-shadow(0 0 6px #ef4444) saturate(1.3); transform: translateY(1px); }
 }
 
-/* ---------- Loot aura behind the hero ---------- */
-.hero[data-aura]::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0 12% 4%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 70%, var(--aura) 0, transparent 68%);
-  opacity: .5;
-  pointer-events: none;
-  animation: auraPulse 1.6s ease-in-out infinite alternate;
-}
-
-@keyframes auraPulse { to { opacity: .85; scale: 1.06; } }
 
 @media (max-width: 640px) {
   .heartsHud { top: 1.55rem; left: .45rem; font-size: .8rem; }
@@ -719,7 +705,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero[data-aura]::after,
   .monster[data-charging] .bossSprite,
   .monster[data-hp='critical'] .bossSprite { animation: none; }
 }
@@ -989,13 +974,13 @@
   inset: 0;
   background: #fff;
   opacity: 0;
-  animation: impactFrame .32s steps(1, end) both;
+  animation: impactFrame .32s ease-out both;
 }
+/* A single soft fade: the white-black-colour strobe made the screen look like it glitched. */
 @keyframes impactFrame {
-  0% { opacity: .55; background: #fff; }
-  30% { opacity: .5; background: #000; }
-  55% { opacity: .35; background: var(--fx-color); }
-  100% { opacity: 0; }
+  0% { opacity: .35; background: #fff; }
+  40% { opacity: .22; background: var(--fx-color); }
+  100% { opacity: 0; background: var(--fx-color); }
 }
 .shockRing {
   --fx-color: #fde047;
