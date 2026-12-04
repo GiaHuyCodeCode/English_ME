@@ -22,6 +22,8 @@ export interface PixelHit {
   /** Only the first hit of a beat draws a slash, so multi-hit beats don't stack crescents. */
   firstOfBeat: boolean;
   seed: number;
+  /** Seconds until the next blow: the hit's effects end by then instead of piling onto the next ones. */
+  span?: number;
 }
 
 export interface PixelSpawn {
@@ -61,6 +63,9 @@ export function sparkRamp([, secondary]: Colors): string[] | undefined {
   if (!isHex6(secondary)) return undefined;
   return ['#ffffff', shade(secondary, 1.35), secondary, shade(secondary, 0.6)];
 }
+
+/** An effect's play time: its usual length, cut to the time left before the next blow (never a blink). */
+const fitWithin = (usual: number, span?: number) => (span && span > 0 ? Math.max(0.16, Math.min(usual, span)) : usual);
 
 /** Ground effects have their origin near the bottom of their box: they stand on the floor, others sit on the target. */
 function standsOnFloor(mod: FxModule) {
@@ -111,11 +116,14 @@ export function createPixelFxLayer() {
       lastUltimateProgress = 0;
     },
     spawn,
-    /** Plays the assigned pixel sequence once per beat; only finishers get the second signature layer. */
-    technique(fx: TechniqueFx, at: PixelSpawn, nowMs: number, finisher = false) {
+    /**
+     * Plays the assigned pixel sequence once per beat; only finishers get the second signature layer.
+     * span: the beat's length in seconds, so the effect is over before the next beat's starts.
+     */
+    technique(fx: TechniqueFx, at: PixelSpawn, nowMs: number, finisher = false, span?: number) {
       const [first, second] = HERO_TECHNIQUE_FX[fx];
-      spawn(first, { ...at, fit: finisher ? 0.72 : 0.38 }, nowMs);
-      if (finisher && second) spawn(second, { ...at, dx: (at.dx ?? 0) + 12, fit: 0.65 }, nowMs);
+      spawn(first, { ...at, fit: fitWithin(finisher ? 0.72 : 0.38, span) }, nowMs);
+      if (finisher && second) spawn(second, { ...at, dx: (at.dx ?? 0) + 12, fit: fitWithin(0.65, span) }, nowMs);
     },
     /** Plays a distinct, timed two-part Pixelfx ultimate for every roster entry. */
     ultimate(id: WarriorArchetypeId, progress: number, at: PixelSpawn, nowMs: number, still = false) {
@@ -149,12 +157,13 @@ export function createPixelFxLayer() {
     /** Spawns the effects of one landed hero hit. `still` (reduced motion) keeps one held frame and no motion. */
     hit(h: PixelHit, nowMs: number, still = false) {
       const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors), still };
-      spawn(h.finisher ? PFX.critHit : PFX.hitSpark, at, nowMs, { aim: ((h.seed % 7) - 3) * 0.05 });
+      spawn(h.finisher ? PFX.critHit : PFX.hitSpark, { ...at, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { aim: ((h.seed % 7) - 3) * 0.05 });
       if (still || h.finisher || !h.firstOfBeat || h.form < 1) return;
       const sparks = sparkRamp(h.colors);
+      const cut = { ...at, fit: fitWithin(0.42, h.span) };
       // Sword and double slash sit at the attacker's feet with the arc reaching ~48 px forward to the contact.
-      if (h.form >= 3) spawn(PFX.spinSlash, at, nowMs, { sparks });
-      else spawn(h.form === 2 ? PFX.doubleSlash : PFX.swordSlash, { ...at, dx: -48 }, nowMs, { sparks });
+      if (h.form >= 3) spawn(PFX.spinSlash, cut, nowMs, { sparks });
+      else spawn(h.form === 2 ? PFX.doubleSlash : PFX.swordSlash, { ...cut, dx: -48 }, nowMs, { sparks });
     },
     /** Steps (unless frozen by hit-stop) and paints every live effect onto the pixel canvas. */
     render(canvas: HTMLCanvasElement | OffscreenCanvas | null, cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number) {

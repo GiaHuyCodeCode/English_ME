@@ -1049,6 +1049,8 @@ export interface VfxFrame {
   bossId: BossArchetypeId;
   accent: ReturnType<typeof battleAccent>;
   reducedMotion: boolean;
+  /** Real milliseconds that progress 0..1 spans, so effects can be fitted to their beat. */
+  comboMs?: number;
 }
 
 export interface BattleVfxHandle {
@@ -1889,12 +1891,15 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
 
-  /** Pixel layer runs after the vector pass on every exit path; it holds still while the engine is in hit-stop. */
+  /**
+   * Pixel layer runs after the vector pass on every exit path. It keeps flowing through hit-stop: orbs and
+   * blasts that stopped and restarted on every blow read as dropped frames.
+   */
   const renderPixels = (frame: VfxFrame) => {
     const s = state.current;
     const dt = s.pxNow ? Math.min(0.05, Math.max(0, (frame.nowMs - s.pxNow) / 1000)) : 1 / 60;
     s.pxNow = frame.nowMs;
-    pxLayer.current?.frame(frame.width, frame.height, s.pxScale, dt, (frame.snapshot?.hitPulse ?? 0) > 0, frame.nowMs);
+    pxLayer.current?.frame(frame.width, frame.height, s.pxScale, dt, false, frame.nowMs);
   };
 
   useImperativeHandle(ref, () => ({
@@ -2240,6 +2245,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const yOff = LAUNCH_MOVES.has(move) ? -6 : move === 'diveSlam' || move === 'heelDrop' ? 8 : move === 'roundKick' ? -4 : 0;
           const x = bx - 8 + r(1) * 10;
           const y = by + yOff + (r(2) - 0.5) * 10;
+          // Seconds this beat lasts, and roughly between two of its blows: effects end inside them.
+          const beatSec = frame.comboMs ? ((beat.end - beat.start) * frame.comboMs) / 1000 : undefined;
+          const hitSec = beatSec && beat.hits > 1 ? Math.max(0.16, (beatSec / beat.hits) * 1.6) : beatSec;
           // Impact, slash, sparks and chips come from pixelfx on the sprite pixel grid.
           pxLayer.current?.hit({
             x, y,
@@ -2250,6 +2258,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             finisher: isFin,
             firstOfBeat: h === acc,
             seed: (s.seed + h * 17) | 0,
+            span: hitSec,
           }, frame.nowMs);
           if (isFin || move === 'uppercut' || form >= 3) {
             s.particles.push({ kind: 'ring', x: bx, y: by, r0: 4, r1: size * (isFin ? 2.6 : 1.4), squash: 1, life: 0, max: isFin ? 0.42 : 0.26, color: colors[0], core: colors[2], width: isFin ? 6 : 3 });
@@ -2288,7 +2297,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const fx = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
           if (fx && firstOfBeat) pxLayer.current?.technique(fx, {
             x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors),
-          }, frame.nowMs, isFin);
+          }, frame.nowMs, isFin, beatSec);
           if (move === 'earthSpikes') {
             for (let i = 0; i < 5; i++) {
               s.particles.push({ kind: 'spike', x: bx - size + i * size * 0.5, y: groundY, w: size * 0.4, h: size * (1.4 + (i % 2) * 0.8 + (lastOfBeat ? 0.6 : 0)), life: 0, max: 0.55, color: '#78716c' });

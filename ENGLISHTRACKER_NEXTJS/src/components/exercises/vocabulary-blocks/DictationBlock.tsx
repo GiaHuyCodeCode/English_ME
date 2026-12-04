@@ -1083,9 +1083,15 @@ export function DictationBlock({
     if (studentAnswer.toLowerCase() === word.toLowerCase()) {
       wrongRunRef.current = 0;
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
-      const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
+      // The round's last word: nothing comes after it, so the warrior on stage stays (no swap, no reveal);
+      // a streak milestone still fires the ultimate.
+      const lastWordOfRound = !roundWords.some((card) => answerKey(card) !== currentKey && !Object.hasOwn(hasCorrectedLocally, answerKey(card)))
+        || (ordered && completedWords.current.size + (completedWords.current.has(word.trim().toLowerCase()) ? 0 : 1) >= totalWords);
+      const advancedTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
+      const milestoneUlti = isWarriorMilestone(advancedTransform.streak);
+      const nextTransform = lastWordOfRound ? { ...advancedTransform, form: transformState.form } : advancedTransform;
       // The next warrior is only decided the moment the streak milestone is hit.
-      const switchingWarrior = isWarriorMilestone(nextTransform.streak);
+      const switchingWarrior = milestoneUlti && !lastWordOfRound;
       const formWarriors = switchingWarrior
         ? rerollWarriorForForm(matchWarriors, nextTransform.form)
         : matchWarriors;
@@ -1116,7 +1122,7 @@ export function DictationBlock({
       const newForm = nextTransform.form;
       // Reaching a streak milestone: the outgoing warrior fires its ultimate before the new one takes over.
       const promoted = switchingWarrior;
-      const promotionSpec = promoted
+      const promotionSpec = promoted || milestoneUlti
         ? buildPromotionUltiSpec({
           fromForm: transformState.form,
           fromWarriorId: matchWarriors[transformState.form],
@@ -1274,9 +1280,12 @@ export function DictationBlock({
           if (!advance.current) return;
           if (streakCount >= 1) audioManager.playCombo();
           else audioManager.playSuccess();
-          advanceTimer.current = setTimeout(() => advance.current?.(), Math.max(300, exchangeEndsAt.current - performance.now()));
         });
       }, 180);
+      // The scene moves on the moment the hero is back in place (onHeroExchangeEnd); this is only the
+      // safety net for when it cannot tell us (e.g. a hidden tab stops its animation frames).
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => advance.current?.(), exchangeEndsAt.current - startedAt + 1200);
     } else {
       // Second phase (half the boss's armor broken): it only uses its two heavier moves.
       const stageFrom = sizes.slice(0, bossIdx).reduce((sum, item) => sum + item, 0);
@@ -1765,6 +1774,7 @@ export function DictationBlock({
         dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
         introLine={greeting}
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
+        onHeroExchangeEnd={() => advance.current?.()}
       >
       <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
         {/* Header badges and hint button */}

@@ -50,7 +50,7 @@ test('exports expected combat timing constants', () => {
   assert.equal(OVERCLOCK_WINDOW_MS, 3500);
   assert.equal(MELEE_DURATION_NORMAL_MS, 1500);
   assert.equal(MELEE_DURATION_KEYBOARD_MS, 1100);
-  assert.equal(MELEE_DURATION_ULTIMATE_MS, 2600);
+  assert.equal(MELEE_DURATION_ULTIMATE_MS, 3400);
   assert.ok(meleeDurationMs({ isUlti: false, keyboardOpen: false, beats: 7 }) > MELEE_DURATION_NORMAL_MS);
 });
 
@@ -534,4 +534,22 @@ test('boss ultimate: powers up, lands four blows, then gloats', () => {
   assert.ok(BOSS_ULTIMATE_MS > 950);
   assert.equal(bossOfSkill('dismantleGrid'), 'curse_king');
   assert.equal(bossOfSkill('thunderBagua'), 'storm_dragon');
+});
+
+test('hit-stop holds only the last blow of a heavy beat; other blows flow on with a flinch', () => {
+  const spec = buildHeroSkillSpec({ form: 3, skillId: 'slash', streak: 12, warriorId: 'azure_blade' });
+  const tl = buildComboTimeline(spec.combo);
+  for (const beat of tl.beats) {
+    beat.freezes.forEach((f, k) => {
+      if (k < beat.freezes.length - 1) assert.equal(f, 0, `${beat.move}: only its last blow may hold`);
+    });
+    if (beat.move === 'finisher') assert.ok(beat.freezes.at(-1) > 0, 'the finisher lands with a hold');
+  }
+  const plain = tl.beats.find((b) => b.freezes.every((f) => f === 0));
+  if (plain) {
+    const after = computeCombatSnapshot({ progress: plain.hitAt[0] + 0.004, attacker: 'hero', isStageClear: false, combo: spec.combo });
+    const later = computeCombatSnapshot({ progress: plain.hitAt[0] + 0.012, attacker: 'hero', isStageClear: false, combo: spec.combo });
+    assert.ok(after.hitPulse > 0, 'the boss still flinches');
+    assert.ok(later.heroMoveT > after.heroMoveT, 'but the hero keeps moving');
+  }
 });
