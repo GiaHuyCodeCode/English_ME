@@ -8,7 +8,7 @@ import type { Particle } from './BattleVfxCanvas';
 
 /**
  * Boss attacks (the hero answered wrong): each boss's three normal moves and its rage ultimate, drawn as
- * loudly as the hero's combos: a power-up, the technique name called out, a signature effect per move, and
+ * loudly as the hero's combos: a power-up, a signature effect per move, and
  * impact particles, flashes and floor hits on every blow. Moves borrow from the manga/manhwa each boss is
  * inspired by (Overlord, One Piece, Attack on Titan, Solo Leveling, Jujutsu Kaisen, Demon Slayer).
  */
@@ -69,7 +69,6 @@ export interface BossFxState {
   seed: number;
   flash: number;
   flashColor: string;
-  bossIntro: boolean;
 }
 
 export interface BossFxArgs {
@@ -986,32 +985,7 @@ function drawUltimate(ctx: CanvasRenderingContext2D, a: BossFxArgs, info: MoveIn
     }
   }
 
-  // The ultimate's name: big banner across the top while the boss powers up.
-  const bannerK = clamp01((p - 0.04) / 0.06) * (1 - clamp01((p - 0.5) / 0.08));
-  if (bannerK > 0) {
-    const fs = Math.max(14, Math.min(30, S * 0.75));
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.globalAlpha = bannerK;
-    const y = Ht * 0.2;
-    ctx.fillStyle = 'rgba(9, 11, 18, 0.75)';
-    ctx.fillRect(0, y - fs * 1.15, Wd, fs * 2.1);
-    ctx.font = `900 italic ${Math.round(fs * 0.45)}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
-    ctx.fillStyle = '#fca5a5';
-    ctx.fillText('TUYỆT KỸ BOSS', Wd / 2, y - fs * 0.55);
-    ctx.font = `900 italic ${Math.round(fs)}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
-    const fit = Math.min(1, (Wd - 16) / Math.max(1, ctx.measureText(info.name).width));
-    ctx.font = `900 italic ${Math.round(fs * fit)}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#090b12';
-    const x = Wd / 2 + (1 - bannerK) * 30;
-    ctx.strokeText(info.name, x, y + fs * 0.35);
-    ctx.fillStyle = c2;
-    ctx.fillText(info.name, x, y + fs * 0.35);
-    ctx.restore();
-  }
+
 }
 
 /** Impact particles of one blow, by the move's hit kinds. */
@@ -1084,13 +1058,6 @@ export function drawBossAttack(ctx: CanvasRenderingContext2D, s: BossFxState, a:
   // Power-up (gồng) before the move.
   if (a.progress < powerEnd + 0.04) {
     drawCharge(ctx, a, info.colors, clamp01(a.progress / powerEnd), Boolean(ult));
-  }
-
-  // Call out the move's name over the boss (the ultimate gets its own banner).
-  if (!ult && !s.bossIntro && a.progress >= 0.03) {
-    s.bossIntro = true;
-    const fs = Math.max(11, Math.min(20, a.size * 0.5));
-    s.particles.push({ kind: 'text', x: a.bx - a.size * 0.3, y: Math.max(fs, a.by - a.size * 1.35), text: info.name, life: 0, max: 0.9, color: info.colors[2], size: fs });
   }
 
   if (ult) drawUltimate(ctx, a, info, ult);

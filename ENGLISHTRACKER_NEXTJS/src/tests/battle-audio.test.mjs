@@ -256,3 +256,26 @@ const server2 = {};
 runInNewContext(compiled, { exports: server2 });
 assert.doesNotThrow(() => { server2.audioManager.startBattleMusic(1); server2.audioManager.stopBattleMusic(); });
 console.log('Battle audio: sharedCtx, mute sync, TTS ducking, 8 chiptune SFX, pitch & BPM passed.');
+
+// Every presentation cue honours speech ducking, mute and the shared context.
+for (const cue of ['parry', 'revive', 'mastered', 'overtake', 'finish']) {
+  window.speechSynthesis.speaking = false;
+  sharedCtx.gains.length = 0;
+  audio.playBattleCue(cue);
+  const normal = sharedCtx.gains.map((g) => g.gainValues[0]);
+  assert.ok(normal.length > 0, cue + ' emits audio');
+  window.speechSynthesis.speaking = true;
+  sharedCtx.gains.length = 0;
+  audio.playBattleCue(cue);
+  const quiet = sharedCtx.gains.map((g) => g.gainValues[0]);
+  assert.equal(quiet.length, normal.length);
+  quiet.forEach((volume, i) => assert.ok(Math.abs(volume / normal[i] - 0.35) < 1e-6));
+  storage.set('et_sfx_muted', 'true');
+  const count = sharedCtx.sources.length;
+  audio.playBattleCue(cue);
+  assert.equal(sharedCtx.sources.length, count);
+  storage.set('et_sfx_muted', 'false');
+  assert.doesNotThrow(() => server.audioManager.playBattleCue(cue));
+}
+window.speechSynthesis.speaking = false;
+assert.equal(contexts.length, 1, 'presentation cues share the existing AudioContext');

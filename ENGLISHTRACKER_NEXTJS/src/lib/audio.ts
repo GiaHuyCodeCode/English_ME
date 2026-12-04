@@ -447,9 +447,26 @@ class AudioManager {
         this.battleTone(ctx, 1046.5, 1567.98, 0.02, 0.12, 'triangle', 0.035, duck);
         return;
       }
-      const step = Math.min(10, Math.max(0, index));
+      const step = Math.min(12, Math.max(0, index) + Math.min(3, this.pitchSteps / 4));
       this.battleNoise(ctx, 2600 + step * 180, 700, 0.07, 0.08, 0, duck);
       this.battleTone(ctx, 330 * 2 ** (step / 12), 140, 0, 0.08, 'square', 0.035, duck);
+    });
+  }
+
+  /** Short accents share the mute, speech ducking and AudioContext used by ordinary hits. */
+  public playBattleCue(kind: 'parry' | 'revive' | 'mastered' | 'overtake' | 'finish') {
+    this.playBattleEffect((ctx, duck) => {
+      if (kind === 'finish') {
+        this.battleNoise(ctx, 2200, 160, 0.28, 0.075, 0, duck);
+        this.battleTone(ctx, 120, 45, 0, 0.24, 'triangle', 0.045, duck);
+      } else if (kind === 'parry') {
+        this.battleNoise(ctx, 4200, 1800, 0.1, 0.05, 0, duck);
+        this.battleTone(ctx, 1568, 784, 0, 0.16, 'triangle', 0.04, duck);
+      } else {
+        const base = kind === 'revive' ? 392 : kind === 'mastered' ? 659 : 880;
+        this.battleTone(ctx, base, base * 1.5, 0, 0.12, 'triangle', 0.035, duck);
+        this.battleTone(ctx, base * 1.5, base * 2, 0.08, 0.14, 'sine', 0.03, duck);
+      }
     });
   }
 

@@ -3,7 +3,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import {
   LAUNCH_MOVES,
-  getWarriorDef,
   getWarriorKit,
   getWarriorTechnique,
   type BossSkillId,
@@ -16,7 +15,9 @@ import {
   type TechniqueFx,
   type UltiId,
 } from './combat-engine';
-import { drawBossAttack } from './boss-attack-vfx';
+import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
+import type { BossArchetypeId } from './boss-stages';
+import type { battleAccent } from './battle-presentation';
 
 function crispStroke(
   ctx: CanvasRenderingContext2D,
@@ -1186,6 +1187,9 @@ export interface VfxFrame {
   hero: VfxHeroInfo | null;
   /** Boss body center, arena-local CSS px. */
   bossCenter: Vec;
+  bossId: BossArchetypeId;
+  accent: ReturnType<typeof battleAccent>;
+  reducedMotion: boolean;
 }
 
 export interface BattleVfxHandle {
@@ -1206,8 +1210,6 @@ export type Particle =
   | { kind: 'pillar'; x: number; y: number; w: number; h: number; life: number; max: number; color: string; core: string }
   /** Vertical speed line rising past a launched boss. */
   | { kind: 'streak'; x: number; y: number; vy: number; len: number; life: number; max: number; color: string }
-  /** Technique name popping over the boss. */
-  | { kind: 'text'; x: number; y: number; text: string; life: number; max: number; color: string; size: number }
   | { kind: 'bolt'; x0: number; y0: number; x1: number; y1: number; seed: number; life: number; max: number; color: string }
   /** Leaves, feathers, sakura-like sparkles: spinning flakes that drift down. */
   | { kind: 'petal'; x: number; y: number; vx: number; vy: number; rot: number; spin: number; size: number; life: number; max: number; color: string }
@@ -1256,21 +1258,6 @@ const SLASH_ANGLE: Partial<Record<HeroMove, number>> = {
   heelDrop: Math.PI * 0.46,
   drillSpin: 0,
 };
-
-/** Name callouts for the flashy moves (shown on their first hit). */
-/** Fallback callouts when no warrior kit names the move. */
-const MOVE_CALLOUT: Partial<Record<HeroMove, string>> = {
-  uppercut: 'HẤT TUNG!',
-  launcher: 'THĂNG LONG TRẢM!',
-  quakeStomp: 'ĐỊA CHẤN!',
-  aerialRave: 'KHÔNG TRUNG LOẠN VŨ!',
-  phantomDash: 'ẢO ẢNH TRẢM!',
-  drillSpin: 'TOÀN PHONG KHOAN!',
-  heelDrop: 'THIÊN CƯỚC!',
-  diveSlam: 'GIÁNG LONG!',
-};
-
-const CALLOUT_FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
 function rand(seed: number): number {
   const x = Math.sin(seed * 12.9898) * 43758.5453;
@@ -2071,7 +2058,7 @@ function drawExclusiveMove(
 function stepParticles(ctx: CanvasRenderingContext2D, s: { particles: Particle[] }, dt: number, width: number) {
   const alive: Particle[] = [];
   ctx.save();
-  for (const pt of s.particles) {
+  for (const pt of s.particles.slice(width < 640 ? -96 : -180)) {
     pt.life += dt;
     if (pt.life >= pt.max) continue;
     alive.push(pt);
@@ -2167,30 +2154,6 @@ function stepParticles(ctx: CanvasRenderingContext2D, s: { particles: Particle[]
         ctx.lineTo(pt.x, pt.y + pt.len);
         ctx.stroke();
         break;
-      case 'text': {
-        const pop = k < 0.15 ? 1.6 - (k / 0.15) * 0.6 : 1;
-        ctx.font = `900 italic ${Math.round(pt.size)}px ${CALLOUT_FONT}`;
-        // Long technique names: shrink to fit the arena, then keep the whole word on screen.
-        const fit = Math.min(1, (width - 12) / Math.max(1, ctx.measureText(pt.text).width));
-        const fs = Math.max(8, Math.round(pt.size * pop * fit));
-        ctx.font = `900 italic ${fs}px ${CALLOUT_FONT}`;
-        const half = ctx.measureText(pt.text).width / 2;
-        pt.x = Math.min(width - half - 6, Math.max(half + 6, pt.x));
-        const ty = Math.max(fs * 0.7 + 2, pt.y - k * 14);
-        ctx.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = '#090b12';
-        ctx.strokeText(pt.text, pt.x, ty);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(pt.text, pt.x, ty);
-        ctx.globalAlpha *= 0.55;
-        ctx.fillStyle = pt.color;
-        ctx.fillText(pt.text, pt.x, ty + 1);
-        break;
-      }
       case 'bolt': {
         ctx.globalAlpha = (1 - k) * (Math.floor(k * 8) % 2 ? 0.6 : 1);
         ctx.strokeStyle = pt.color;
@@ -2302,15 +2265,17 @@ function stepParticles(ctx: CanvasRenderingContext2D, s: { particles: Particle[]
     }
   }
   ctx.restore();
-  s.particles = alive.length > 400 ? alive.slice(-400) : alive;
+  s.particles = alive;
 }
 
-function drawFlash(ctx: CanvasRenderingContext2D, s: { flash: number; flashColor: string }, dt: number, width: number, height: number) {
+function drawFlash(ctx: CanvasRenderingContext2D, s: { flash: number; flashColor: string }, dt: number, x: number, y: number, radius: number) {
   if (s.flash > 0.01) {
     ctx.save();
-    ctx.globalAlpha = s.flash;
+    ctx.globalAlpha = Math.min(0.28, s.flash);
     ctx.fillStyle = s.flashColor;
-    ctx.fillRect(0, 0, width, height);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
     s.flash *= Math.pow(0.0009, dt);
   }
@@ -2332,7 +2297,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     seed: 1,
     approachDust: false,
     lastHitAt: 0,
-    bossIntro: false,
+    accentStarted: false,
   });
 
   const clear = () => {
@@ -2357,7 +2322,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       s.seed = (s.seed * 9301 + 49297) % 233280;
       s.approachDust = false;
       s.lastHitAt = 0;
-      s.bossIntro = false;
+      s.accentStarted = false;
       clear();
     },
     clear,
@@ -2367,7 +2332,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       if (!canvas || !ctx) return;
       const { width, height } = frame;
       if (width <= 0 || height <= 0) return;
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, width < 640 ? 1.5 : 2);
       const pw = Math.max(1, Math.round(width * dpr));
       const ph = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pw || canvas.height !== ph) {
@@ -2384,6 +2349,17 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       const snap = frame.snapshot;
       const centerY = height * (frame.keyboardOpen ? 0.56 : 0.58);
       const size = Math.max(10, Math.min(width * 0.08, height * 0.25));
+      if (frame.reducedMotion) {
+        // Keep a local, steady contact cue instead of particles, camera flashes or speed lines.
+        if (snap.hitIndex > 0) {
+          const x = frame.wrong ? snap.heroX * width : frame.bossCenter[0];
+          const y = frame.wrong ? centerY : frame.bossCenter[1];
+          ctx.strokeStyle = frame.wrong ? '#e2e8f0' : '#f87171';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x - 12, y - 12, 24, 24);
+        }
+        return;
+      }
 
       if (frame.wrong) {
         const heroPx = snap.heroX * width;
@@ -2413,7 +2389,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           ctx.fillStyle = glow;
           ctx.fillRect(0, 0, width, height);
         }
-        drawFlash(ctx, s, dt, width, height);
+        drawFlash(ctx, s, dt, snap.heroX * width, centerY + snap.heroYOffset * height, size * 1.4);
         return;
       }
 
@@ -2427,6 +2403,27 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       const finBeat = tl ? tl.beats[tl.beats.length - 1] : null;
       const curBeat = tl && snap.beatIndex >= 0 ? tl.beats[snap.beatIndex] : null;
       const inFinisher = curBeat?.move === 'finisher';
+
+      // Revival rises from the hero's feet while the ordinary combo keeps its original timing.
+      if (frame.accent === 'revive' && hero && !s.accentStarted) {
+        s.accentStarted = true;
+        const x = hero.rect.x + hero.rect.w / 2;
+        const y = hero.rect.y + hero.rect.h;
+        s.particles.push({ kind: 'pillar', x, y, w: size * 0.8, h: size * 3, life: 0, max: 0.5, color: '#fbbf24', core: '#ffffff' });
+        s.particles.push({ kind: 'ring', x, y, r0: 4, r1: size * 2, squash: 0.3, life: 0, max: 0.45, color: '#fbbf24', core: '#fff7ed', width: 3 });
+        for (let i = 0; i < 6; i++) s.particles.push({ kind: 'ember', x: x + (i - 2.5) * 7, y, vx: (i - 2.5) * 10, vy: -120 - i * 12, life: 0, max: 0.6, color: '#fef3c7', size: 3 });
+      }
+      if (frame.accent === 'parry' && snap.hitIndex === 0) {
+        const r = size * (1.2 - frame.progress);
+        ctx.save();
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx, by, r, 0, Math.PI * 1.7);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // 1. Finisher charge: the arena darkens and lines rush toward the hero.
       if (inFinisher && hero) {
@@ -2601,7 +2598,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           } else {
             s.particles.push({ kind: 'slash', x, y, angle, len: size * (move === 'thrust' ? 2.6 : 2) * (1 + form * 0.1), life: 0, max: 0.2, color: colors[h % 2], core: '#ffffff', width: 5 + form });
           }
-          const sparkCount = Math.round((8 + form * 3) * (isFin ? 2 : 1));
+          const sparkCount = Math.round((5 + form * 2) * (isFin ? 1.6 : 1) * (width < 640 ? 0.55 : 1));
           for (let i = 0; i < sparkCount; i++) {
             const a = r(10 + i) * Math.PI * 2;
             const sp = 120 + r(40 + i) * 260 * (isFin ? 1.4 : 1);
@@ -2622,19 +2619,38 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
               s.particles.push({ kind: 'dust', x: bx - 20 + i * 8, y: gy, r: 4, vx: (i - 2.5) * 40, life: 0, max: 0.5 });
             }
           }
+          if (h === 0 && frame.accent === 'parry') {
+            const hx = hero ? hero.rect.x + hero.rect.w * 0.6 : width * 0.3;
+            // Broken spell pieces and the reflected energy travel toward the boss.
+            s.particles.push({ kind: 'bolt', x0: hx, y0: by, x1: bx, y1: by, seed: s.seed, life: 0, max: 0.18, color: '#7dd3fc' });
+            s.particles.push({ kind: 'ring', x: bx, y: by, r0: size, r1: size * 2, squash: 1, life: 0, max: 0.18, color: '#7dd3fc', core: '#fff', width: 3 });
+            for (let i = 0; i < 8; i++) {
+              const a = i * Math.PI / 4;
+              s.particles.push({ kind: 'shard', x: bx + Math.cos(a) * size, y: by + Math.sin(a) * size, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, life: 0, max: 0.35, color: '#bae6fd', size: 3 });
+            }
+          }
+          if (h === 0 && frame.accent === 'mastered') {
+            s.particles.push({ kind: 'glyph', x: bx, y: by, r: size * 0.8, rot: Math.PI / 4, sides: 4, life: 0, max: 0.3, color: '#fbbf24' });
+            for (const angle of [-0.6, 0.6]) s.particles.push({ kind: 'slash', x: bx, y: by, angle, len: size * 2, life: 0, max: 0.25, color: '#fbbf24', core: '#fff', width: 3 });
+          }
+          if (frame.isStageClear && h === tl.hitAt.length - 1) {
+            const color = BOSS_MOVES[frame.bossSkill].colors[1];
+            for (let i = 0; i < (width < 640 ? 10 : 18); i++) {
+              const a = r(700 + i) * Math.PI * 2;
+              if (frame.bossId === 'spectral_lich') {
+                s.particles.push({ kind: 'orb', x: bx + Math.cos(a) * size, y: by + Math.sin(a) * size, vx: Math.cos(a) * 30, vy: -100 - r(720 + i) * 90, r: 3, life: 0, max: 0.45, color, hollow: true });
+              } else {
+                s.particles.push({ kind: 'shard', x: bx, y: by, vx: 70 + Math.cos(a) * 220, vy: Math.sin(a) * 180 - 80, life: 0, max: 0.45, color, size: frame.bossId === 'crimson_juggernaut' ? 5 : 3 });
+              }
+            }
+            s.particles.push({ kind: 'ring', x: bx, y: by, r0: size * 0.5, r1: size * 3, squash: 0.65, life: 0, max: 0.4, color, core: '#fff', width: 4 });
+          }
+
           // Move signatures.
           const firstOfBeat = h === acc;
           const lastOfBeat = h === acc + beat.hits - 1;
           const groundY = height * (frame.keyboardOpen ? 0.9 : 0.87);
-          // Every beat calls out the warrior's own technique name; the finisher shouts the warrior's title.
           const tech = getWarriorTechnique(spec?.warriorId, move);
-          const callout = isFin
-            ? (spec?.warriorId ? getWarriorDef(spec.warriorId).title.toUpperCase() + '!' : undefined)
-            : tech?.name ?? MOVE_CALLOUT[move];
-          if (callout && firstOfBeat) {
-            s.particles = s.particles.filter((pt) => pt.kind !== 'text');
-            s.particles.push({ kind: 'text', x: bx, y: by - size * 1.5, text: callout, life: 0, max: isFin ? 0.9 : 0.7, color: colors[0], size: Math.max(10, Math.min(isFin ? 20 : 16, size * (isFin ? 0.6 : 0.5))) });
-          }
           const fx = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
           if (fx) spawnTechniqueFx(s.particles, fx, x, y, size, colors, r, isFin ? 1.7 : 1 + form * 0.08);
           if (move === 'earthSpikes') {
@@ -2752,35 +2768,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       // 7. Particle update + draw.
       stepParticles(ctx, s, dt, width);
 
-      // 7b. Live combo counter: pops on every hit.
-      if (s.lastHit >= 2) {
-        const since = (frame.nowMs - s.lastHitAt) / 1000;
-        const pop = since < 0.12 ? 1.35 - (since / 0.12) * 0.35 : 1;
-        const fs = Math.max(14, Math.min(30, size * 0.85)) * pop;
-        const x = 12;
-        const y = height * (frame.keyboardOpen ? 0.3 : 0.34);
-        ctx.save();
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.lineJoin = 'round';
-        ctx.font = `900 italic ${Math.round(fs)}px ${CALLOUT_FONT}`;
-        const num = String(s.lastHit);
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = '#090b12';
-        ctx.strokeText(num, x, y);
-        ctx.fillStyle = s.lastHit >= 15 ? '#f472b6' : s.lastHit >= 8 ? '#fde047' : '#ffffff';
-        ctx.fillText(num, x, y);
-        const nw = ctx.measureText(num).width;
-        ctx.font = `900 italic ${Math.round(fs * 0.45)}px ${CALLOUT_FONT}`;
-        ctx.lineWidth = 3;
-        ctx.strokeText('HITS', x + nw + 4, y);
-        ctx.fillStyle = colors[0];
-        ctx.fillText('HITS', x + nw + 4, y);
-        ctx.restore();
-      }
-
       // 8. Screen flash.
-      drawFlash(ctx, s, dt, width, height);
+      drawFlash(ctx, s, dt, bx, by, size * 1.4);
     },
   }), []);
 

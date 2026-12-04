@@ -1,3 +1,4 @@
+import { battleHighlight } from './battle-presentation';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
 import {
@@ -233,7 +234,7 @@ export function DictationBlock({
   const lastTurnEvent = useRef('');
   const statsRef = useRef<BattleStats>(EMPTY_STATS());
   const wordShownAt = useRef(0);
-  const bestExchange = useRef<{ score: number; heroSkill: HeroSkillId; heroSkillSpec: HeroSkillSpec } | null>(null);
+  const bestExchange = useRef<{ score: number; heroSkill: HeroSkillId; heroSkillSpec: HeroSkillSpec; caption: string } | null>(null);
   // Typing rhythm (keystroke times of the current word), perfect dodge.
   const keyTimes = useRef<{ event: string; times: number[] }>({ event: '', times: [] });
   const [dodge, setDodge] = useState<{ wordEvent: string; at: number } | null>(null);
@@ -1198,7 +1199,7 @@ export function DictationBlock({
       const heavyHit = parried || bonusTags.includes('dodge') || bonusTags.includes('weakPoint') || normalized.length >= 10;
       const showScore = heroSkillSpec.hitCount + (promotionSpec ? 20 : 0) + (stageClearedNow ? 10 : 0) + bonusMultiplier(bonusTags) * 3;
       if (!bestExchange.current || showScore > bestExchange.current.score) {
-        bestExchange.current = { score: showScore, heroSkill, heroSkillSpec };
+        bestExchange.current = { score: showScore, heroSkill, heroSkillSpec, caption: battleHighlight(stageClearedNow && opponentMode !== 'ghost', promoted, bonusTags, history.length > 1) };
       }
 
       if (!alreadyCompletedInSession) onWordComplete?.();
@@ -1476,6 +1477,8 @@ export function DictationBlock({
         heroSkillSpec={highlight > 0 && best ? best.heroSkillSpec : undefined}
         heavyHit={highlight > 0}
         slowMotion={highlight > 0 && Boolean(best)}
+        answerFeedback={false}
+        highlightCaption={best?.caption}
         auraColor={auraColor}
         raid={raidProp}
         completed={battleCards.length}
@@ -1761,6 +1764,7 @@ export function DictationBlock({
         keyboardOpen={keyboardOpen}
         track={renderGhostTrack?.(completedWords.current.size, totalWords)}
         bossLine={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossLine : undefined}
+        answerFeedback={!(sceneEvent?.wordEvent === wordEvent && sceneEvent.release)}
         bonusTags={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bonusTags : undefined}
         heavyHit={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.heavyHit)}
         rageUltimate={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.rageUltimate)}
