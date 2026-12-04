@@ -370,6 +370,8 @@ export interface DrawHeroCombatOptions {
   flip?: number;
   /** Continuous clock in ms for aura flicker. */
   time?: number;
+  /** Eyes lit in the warrior's aura color (ultimates). */
+  glowEyes?: boolean;
 }
 
 /**
@@ -397,6 +399,7 @@ export function drawHeroCombatSprite(
     flip: options.flip,
     frame,
     time: options.time,
+    glowEyes: options.glowEyes,
     look: warriorId
       ? undefined
       : { hair: profile.hair, hairLight: profile.hairHighlight, skin: profile.skin, coat: profile.coat, coatLight: profile.coatLight, coatDark: profile.pants },

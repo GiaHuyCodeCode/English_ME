@@ -163,13 +163,14 @@ test('getUnlockedHeroSkills provides 4+ skills per form and buildHeroSkillSpec e
   assert.ok(getUnlockedHeroSkills(2).length >= 4);
   assert.ok(getUnlockedHeroSkills(3).length >= 5);
   assert.ok(getUnlockedHeroSkills(4).length >= 5);
-  assert.equal(buildHeroSkillSpec({ form: 4, skillId: 'gigaBuster', streak: 20, warriorId: 'void_reaper' }).ultiId, 'voidSingularity');
+  assert.equal(buildHeroSkillSpec({ form: 4, skillId: 'gigaBuster', streak: 20, warriorId: 'void_reaper', isStageClear: true }).ultiId, 'voidSingularity');
 
   const s0 = buildHeroSkillSpec({ form: 0, skillId: 'slash', streak: 1, warriorId: 'azure_blade' });
   const s3 = buildHeroSkillSpec({ form: 3, skillId: 'crescentWave', streak: 8, warriorId: 'crimson_moon', isStageClear: true });
   assert.ok(s3.hitCount > s0.hitCount);
   assert.equal(s0.isUlti, false);
   assert.equal(s3.isUlti, true);
+  assert.equal(buildHeroSkillSpec({ form: 4, skillId: 'slash', streak: 22, warriorId: 'azure_blade' }).isUlti, false, 'legendary form does not ulti every hit');
   assert.equal(s0.colors.length, 3);
 
   assert.equal(selectHeroSkill(1, 0, { isStageClear: true }), 'starFlurry');

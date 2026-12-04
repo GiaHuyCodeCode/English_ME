@@ -8,6 +8,7 @@ import {
   ArrowRight,
   RotateCcw,
   Lightbulb,
+  Flame,
 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { getLocalIPA } from '@/lib/ipa-dictionary';
@@ -1796,6 +1797,12 @@ export function DictationBlock({
               {stage >= 6 ? 'Master' : `Stage ${stage}`}
             </Badge>
 
+            {streakCount >= 2 && (
+              <Badge variant={streakTier.badgeVariant}>
+                <Flame className="w-3.5 h-3.5" />
+                Chuỗi x{streakCount}
+              </Badge>
+            )}
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
@@ -1897,9 +1904,6 @@ export function DictationBlock({
                     aria-invalid={wrongTimerActive || undefined}
                     aria-describedby={wrongTimerActive ? 'vocab-spelling-correction' : undefined}
                   />
-                  {streakCount >= 2 && (
-                    <span key={streakCount} className={styles.streakCount} aria-label={'Chuỗi ' + streakCount}>×{streakCount}</span>
-                  )}
                 </div>
                 <Button
                   type="submit"

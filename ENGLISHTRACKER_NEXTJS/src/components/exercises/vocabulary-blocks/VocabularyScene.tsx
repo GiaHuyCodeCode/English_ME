@@ -106,6 +106,28 @@ function resolveCombo(params: {
   });
 }
 
+/** Share of an ultimate exchange spent gathering power before the dash, and holding the turned-away pose after. */
+const ULTI_CHARGE = 0.1;
+const ULTI_POSE = 0.12;
+/** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
+const ULTI_OUTLINE = 'drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff)';
+
+/** Wind and sparks rising around the chibi while it gathers power (64x48 sprite space, root at x=22). */
+function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, colors: readonly string[]) {
+  ctx.save();
+  for (let i = 0; i < 7; i++) {
+    const x = 13 + i * 3 + (i % 2);
+    const y = 46 - ((ms * 0.09 + i * 13) % 40);
+    ctx.globalAlpha = k * (0.45 + (i % 2) * 0.45);
+    ctx.fillStyle = i % 2 ? colors[2] : colors[0];
+    ctx.fillRect(x, y, 1, 4 + (i % 3) * 2);
+  }
+  ctx.globalAlpha = k * 0.7;
+  ctx.fillStyle = colors[0];
+  ctx.fillRect(Math.round(22 - 11 * k), 45, Math.round(22 * k), 1);
+  ctx.restore();
+}
+
 /** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
 function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean): number {
   return meleeDurationMs({ isUlti: isStageClear, keyboardOpen, beats: Math.round(comboWeight(combo)) });
@@ -308,7 +330,7 @@ export default function VocabularyScene({
   }, [promoting, heroForm, warriorId, shown]);
 
   const combatPhase = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
-  // The hero's ultimate announces its name over the arena.
+  // The hero's ultimate shows its name in the arena's caption rail, like other moments.
   const ultiDef = combatPhase && effectivePhase !== 'wrong' && heroSkillSpec?.isUlti
     ? getWarriorDef(heroSkillSpec.warriorId ?? actorWarriorId)
     : null;
@@ -639,7 +661,10 @@ export default function VocabularyScene({
     const arenaEl = arenaRef.current;
 
     const resetTransforms = () => {
-      if (heroEl) heroEl.style.transform = 'translate3d(0px, 0px, 0)';
+      if (heroEl) {
+        heroEl.style.transform = 'translate3d(0px, 0px, 0)';
+        heroEl.style.removeProperty('filter');
+      }
       if (bossEl) {
         bossEl.style.transform = 'translate3d(0px, 0px, 0)';
         bossEl.style.removeProperty('opacity');
@@ -721,7 +746,8 @@ export default function VocabularyScene({
     let lastHitSound = 0;
     let accentSoundPlayed = false;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
-    const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear);
+    const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
+    const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let frozenMs = 0;
     let freezeUntil = 0;
     let prevNow = started;
@@ -734,14 +760,24 @@ export default function VocabularyScene({
       if (prevNow < freezeUntil) frozenMs += Math.min(now, freezeUntil) - prevNow;
       prevNow = now;
       if (now < freezeUntil) {
+        // The ultimate's last hit holds the frame with a short screen jolt.
+        if (ultiMove && arenaEl) {
+          const j = (Math.random() - 0.5) * 6;
+          arenaEl.style.transform = `translate3d(${j.toFixed(1)}px, ${(j * 0.5).toFixed(1)}px, 0)`;
+        }
         rafId = requestAnimationFrame(tick);
         return;
       }
+      if (freezeUntil && heroEl?.style.filter) heroEl.style.removeProperty('filter');
       const elapsed = now - started - frozenMs;
       const progress = Math.min(1, elapsed / playMs);
+      // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
+      const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
+      const gathering = ultiMove && progress < ULTI_CHARGE;
+      const posing = ultiMove && p >= 1 && progress < 1;
       const { width, height } = arenaSizeRef.current;
       const snapshot = computeCombatSnapshot({
-        progress,
+        progress: p,
         attacker: wrong ? 'boss' : 'hero',
         isStageClear: effectiveClear,
         isRangedBossSkill: ranged,
@@ -762,7 +798,24 @@ export default function VocabularyScene({
       const bossDx = (snapshot.bossX - bossBaseX) * width;
       const bossDy = snapshot.bossYOffset * height;
 
-      if (heroEl) heroEl.style.transform = `translate3d(${heroDx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)`;
+      if (heroEl) {
+        let pose = '';
+        let dx = heroDx;
+        if (gathering) {
+          // Crouch while gathering power...
+          const k = progress / ULTI_CHARGE;
+          pose = ` scale(${(1 + 0.08 * k).toFixed(3)}, ${(1 - 0.12 * k).toFixed(3)})`;
+        } else if (ultiMove && progress < ULTI_CHARGE + 0.04) {
+          // ...then spring up into the dash.
+          const k = 1 - (progress - ULTI_CHARGE) / 0.04;
+          pose = ` scale(${(1 - 0.05 * k).toFixed(3)}, ${(1 + 0.1 * k).toFixed(3)})`;
+        } else if (posing) {
+          // Back to the boss; the shift keeps the chibi (drawn at x=22 of 64) on the same spot when mirrored.
+          dx -= (heroBox?.width ?? 0) * (20 / 64);
+          pose = ' scaleX(-1)';
+        }
+        heroEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)${pose}`;
+      }
       if (bossEl) bossEl.style.transform = `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`;
       if (arenaEl) {
         // Camera punch-in on the finisher and on big launches, on top of the hit shake.
@@ -795,9 +848,13 @@ export default function VocabularyScene({
         moveT: snapshot.heroMoveT,
         flip: snapshot.heroFlip,
         time: elapsed,
+        glowEyes: ultiMove,
       };
       const heroCtx = heroCanvas?.getContext('2d');
-      if (heroCtx && progress < 1) drawHeroCombatSprite(heroCtx, spriteOpts);
+      if (heroCtx && progress < 1) {
+        drawHeroCombatSprite(heroCtx, spriteOpts);
+        if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
+      }
 
       if (snapshot.hitIndex > lastHitSound) {
         lastHitSound = snapshot.hitIndex;
@@ -826,7 +883,10 @@ export default function VocabularyScene({
           audioManager.playBattleCue(accent);
           accentSoundPlayed = true;
         }
-        if (hitStop && freezeUntil === 0 && snapshot.hitIndex === timeline?.hitAt.length) freezeUntil = now + 110;
+        if (hitStop && freezeUntil === 0 && snapshot.hitIndex === timeline?.hitAt.length) {
+          freezeUntil = now + (ultiMove ? 140 : 110);
+          if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
+        }
       }
 
       if (vfx && arenaBox) {
@@ -852,7 +912,8 @@ export default function VocabularyScene({
           ? ([bossBox.left - arenaBox.left + bossBox.width * 0.45 + bossDx, bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy] as const)
           : ([snapshot.bossX * width, height * 0.58] as const);
         vfx.draw({
-          progress,
+          progress: p,
+          afterBurst: posing,
           nowMs: now,
           width,
           height,
@@ -875,8 +936,8 @@ export default function VocabularyScene({
       }
 
       const lastImpact = timeline?.hitAt[timeline.hitAt.length - 1] ?? 1;
-      if (bossEl && effectiveClear && progress >= lastImpact) {
-        bossEl.style.opacity = String(Math.max(0, 1 - (progress - lastImpact) / Math.max(0.01, 1 - lastImpact)));
+      if (bossEl && effectiveClear && p >= lastImpact) {
+        bossEl.style.opacity = String(Math.max(0, 1 - (p - lastImpact) / Math.max(0.01, 1 - lastImpact)));
       }
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
@@ -1039,12 +1100,6 @@ export default function VocabularyScene({
 
         <BattleVfxCanvas ref={vfxRef} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
-        {ultiDef && (
-          <div key={effectiveEventKey} className={styles.ultiBanner} aria-hidden="true"
-            style={{ '--ulti-color': ultiDef.primaryColor, '--ulti-ink': ultiDef.glowColor } as CSSProperties}>
-            {ultiDef.title}
-          </div>
-        )}
         <AnswerFeedback phase={phase} eventKey={eventKey} enabled={answerFeedback && !slowMotion}>
           {charging && parryCharge ? (
             <span key={parryCharge.key} className={styles.chargeCue}>
@@ -1052,6 +1107,7 @@ export default function VocabularyScene({
               <i className={styles.parryTimer} style={{ animationDuration: parryCharge.windowMs + 'ms' }} />
             </span>
           ) : transformFx ? <span className={styles.momentLabel}>{transformFx.name}</span>
+            : ultiDef ? <span key={effectiveEventKey} className={styles.momentLabel} style={{ color: ultiDef.glowColor }}>{ultiDef.title}</span>
             : raceLine ? <span key={raceLine.id} className={styles.momentLabel}>{raceLine.text}</span>
             : phaseFx ? <span className={styles.momentLabel}>PHA 2</span>
             : slowMotion && highlightCaption ? <span className={styles.momentLabel}>{highlightCaption}</span>

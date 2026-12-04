@@ -1412,6 +1412,7 @@ function drawHead(
   form: number,
   backView: boolean,
   frame: number,
+  glowEyes = false,
 ) {
   // Back-of-head hair that sits behind the outline
   if (L.hairStyle === 'long') {
@@ -1459,7 +1460,8 @@ function drawHead(
     px(c, L.hairLight, hx + 2, hy + 2, 2, 3);
 
     // Eyes (3/4 view facing right)
-    const eye = form === 4 ? L.aura : L.eye;
+    const lit = form === 4 || glowEyes;
+    const eye = lit ? L.aura : L.eye;
     const eyes: Pt[] = [[hx + 11, hy + 7], [hx + 6, hy + 7]];
     for (const [ex, ey] of eyes) {
       if (expr === 'hurt') {
@@ -1476,7 +1478,7 @@ function drawHead(
         if (expr === 'focus') px(c, DARK, ex - 1, ey - 1, 3, 1);
       }
     }
-    if (form === 4 && expr !== 'hurt') {
+    if (lit && expr !== 'hurt') {
       px(c, L.aura, hx + 13, hy + 7, 3, 1); // glowing eye trail
     }
     // Mouth
@@ -1923,6 +1925,8 @@ export interface DrawWarriorOptions {
   /** Continuous clock (ms) for flicker; falls back to frame. */
   time?: number;
   look?: ChibiLookOverride;
+  /** Eyes lit in the aura color (always on for form 4; on for any warrior during an ultimate). */
+  glowEyes?: boolean;
 }
 
 function resolveLook(warriorId: WarriorArchetypeId | undefined, override?: ChibiLookOverride): WarriorLook {
@@ -2022,7 +2026,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
 
     drawLegs(c, L, rig.legs, rx, ry);
     drawTorso(c, L, rx, ry, ux, form, L.aura, rig.backView);
-    drawHead(c, L, headX, headY, rig.expr, form, rig.backView, frame);
+    drawHead(c, L, headX, headY, rig.expr, form, rig.backView, frame, opts.glowEyes);
 
     // Smear behind the front arm so the blade reads on top of it
     if (rig.smear && !hands) {

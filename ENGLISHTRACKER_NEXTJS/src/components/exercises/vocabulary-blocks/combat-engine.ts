@@ -1079,7 +1079,8 @@ export function buildHeroSkillSpec(params: {
 }): HeroSkillSpec {
   const { form, skillId, streak, warriorId, isStageClear = false } = params;
   const safeStreak = Number.isFinite(streak) ? Math.max(0, Math.trunc(streak)) : 0;
-  const isUlti = Boolean(isStageClear || form === 4);
+  // Ulti only on stage clear (and the promotion send-off), never on every legendary hit.
+  const isUlti = isStageClear;
   const combo = buildComboScript({
     form,
     skillId,

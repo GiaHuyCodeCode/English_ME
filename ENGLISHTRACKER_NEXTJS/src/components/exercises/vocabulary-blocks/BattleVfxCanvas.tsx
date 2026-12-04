@@ -283,11 +283,6 @@ function renderUlti(
       break;
     }
     case 'asuraNineBlades': { // nine ghost blades in three waves
-      ctx.save();
-      ctx.globalAlpha = fade * 0.25;
-      ctx.fillStyle = '#052e16';
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
       for (let i = 0; i < 9; i += 1) {
         const appear = Math.min(1, Math.max(0, t * 2.2 - Math.floor(i / 3) * 0.35));
         if (appear <= 0) continue;
@@ -315,11 +310,6 @@ function renderUlti(
       break;
     }
     case 'infiniteVoid': { // starry domain floods the arena, one white ring stares at the boss
-      ctx.save();
-      ctx.globalAlpha = fade * 0.55 * Math.min(1, t * 3);
-      ctx.fillStyle = '#0b1026';
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
       drawPixelSparks(ctx, w / 2, h / 2, 24, Math.min(w, h) * 0.45, c1, '#ffffff', fade, t * 0.6);
       drawPixelSparks(ctx, w / 2, h / 2, 16, Math.min(w, h) * 0.25, c3, '#ffffff', fade, -t * 0.9);
       crispStroke(ctx, c1, '#ffffff', size * 0.2, size * 0.06, () => {
@@ -418,11 +408,6 @@ function renderUlti(
       break;
     }
     case 'skyKirin': { // a lightning beast dives from the storm clouds, black flames linger
-      ctx.save();
-      ctx.globalAlpha = fade * 0.35;
-      ctx.fillStyle = '#0f0a1e';
-      ctx.fillRect(0, 0, w, h * 0.35);
-      ctx.restore();
       const dive = Math.min(1, t * 1.6);
       const headX = bossX + size * 3 * (1 - dive);
       const headY = -size + (cy + size) * dive;
@@ -751,11 +736,6 @@ function renderUlti(
       break;
     }
     case 'chronoStasis': { // the world greys out under a giant clock; it ticks back and shatters
-      ctx.save();
-      ctx.globalAlpha = fade * (t < 0.7 ? 0.35 : 0.1);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
       crispStroke(ctx, c1, c2, size * 0.3, size * 0.1, () => { ctx.beginPath(); ctx.arc(bossX, cy, size * 2.2, 0, Math.PI * 2); }, fade);
       for (let i = 0; i < 12; i += 1) {
         const a = (i / 12) * Math.PI * 2;
@@ -786,11 +766,6 @@ function renderUlti(
     }
     case 'abyssGate': { // a hell gate opens under the boss; a crimson moon and claws drag it in
       const open = Math.min(1, t * 1.8);
-      ctx.save();
-      ctx.globalAlpha = fade * 0.5;
-      ctx.fillStyle = '#0a0000';
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
       crispFillCircle(ctx, bossX + size * 2, cy - size * 2.2, size * 0.8, c1, '#450a0a', fade);
       crispStroke(ctx, c1, c3, size * 0.4, size * 0.14, () => { ctx.beginPath(); ctx.ellipse(bossX, cy + size, size * 2.4 * open, size * 0.6 * open, 0, 0, Math.PI * 2); }, fade);
       if (t > 0.35) {
@@ -918,14 +893,6 @@ function renderHeroSkill(
   const strikeT = Math.min(1, Math.max(0, (progress - 0.28) / 0.28));
   const fade = progress >= 0.48 ? Math.max(0, 1 - (progress - 0.48) / 0.52) : 1;
 
-  // Dramatic dark-eclipse flash behind Ultimate finishers
-  if (isUlti && progress >= 0.28 && progress < 0.68) {
-    ctx.save();
-    ctx.globalAlpha = fade * 0.22;
-    ctx.fillStyle = '#090b12';
-    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    ctx.restore();
-  }
 
   switch (skill) {
     case 'slash':
@@ -1170,6 +1137,8 @@ export interface VfxHeroInfo {
 
 export interface VfxFrame {
   progress: number;
+  /** Ultimate send-off: after the combo (progress 1) the boss blows up while the hero stands turned away. */
+  afterBurst?: boolean;
   nowMs: number;
   width: number;
   height: number;
@@ -2298,6 +2267,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     approachDust: false,
     lastHitAt: 0,
     accentStarted: false,
+    afterBurstDone: false,
   });
 
   const clear = () => {
@@ -2323,6 +2293,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       s.approachDust = false;
       s.lastHitAt = 0;
       s.accentStarted = false;
+      s.afterBurstDone = false;
       clear();
     },
     clear,
@@ -2344,7 +2315,26 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       const s = state.current;
       const dt = s.lastNow ? Math.min(0.05, (frame.nowMs - s.lastNow) / 1000) : 1 / 60;
       s.lastNow = frame.nowMs;
-      if (frame.progress >= 1) return;
+      if (frame.progress >= 1) {
+        if (!frame.afterBurst || frame.reducedMotion) return;
+        const [x, y] = frame.bossCenter;
+        const size = Math.max(10, Math.min(width * 0.08, height * 0.25));
+        const colors = frame.heroSkillSpec?.colors ?? (['#38bdf8', '#fbbf24', '#ffffff'] as const);
+        if (!s.afterBurstDone) {
+          s.afterBurstDone = true;
+          s.particles.push({ kind: 'ring', x, y, r0: 4, r1: size * 3.2, squash: 0.8, life: 0, max: 0.45, color: colors[0], core: colors[2], width: 6 });
+          s.particles.push({ kind: 'pillar', x, y: y + size, w: size, h: size * 3, life: 0, max: 0.4, color: colors[0], core: '#ffffff' });
+          for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * Math.PI * 2;
+            s.particles.push({ kind: 'spark', x, y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, life: 0, max: 0.45, color: i % 2 ? colors[1] : colors[2], len: 8 });
+          }
+          s.flash = 0.8;
+          s.flashColor = colors[2];
+        }
+        stepParticles(ctx, s, dt, width);
+        drawFlash(ctx, s, dt, x, y, size * 2);
+        return;
+      }
 
       const snap = frame.snapshot;
       const centerY = height * (frame.keyboardOpen ? 0.56 : 0.58);
@@ -2504,7 +2494,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           || snap.heroMove === 'spinSlash' || snap.heroMove === 'drillSpin' || snap.heroMove === 'aerialRave' || snap.heroMove === 'phantomDash'
           || snap.heroMove === 'grappleSpin' || snap.heroMove === 'tripleTornado' || snap.heroMove === 'flowingDance';
         s.lastHeroX = hero.rect.x;
-        if (moving && frame.nowMs - s.lastAfterAt > 38) {
+        if (moving && frame.nowMs - s.lastAfterAt > (big ? 28 : 38)) {
           s.lastAfterAt = frame.nowMs;
           const img = s.pool.pop() ?? document.createElement('canvas');
           img.width = hero.canvas.width;
@@ -2523,15 +2513,16 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           s.after.push({ img, ...hero.rect, t: frame.nowMs });
         }
       }
+      const afterMs = big ? 320 : 200;
       s.after = s.after.filter((a) => {
-        if (frame.nowMs - a.t < 200) return true;
+        if (frame.nowMs - a.t < afterMs) return true;
         s.pool.push(a.img);
         return false;
       });
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       for (const a of s.after) {
-        ctx.globalAlpha = 0.42 * (1 - (frame.nowMs - a.t) / 200);
+        ctx.globalAlpha = (big ? 0.55 : 0.42) * (1 - (frame.nowMs - a.t) / afterMs);
         ctx.drawImage(a.img, a.x, a.y, a.w, a.h);
       }
       ctx.restore();

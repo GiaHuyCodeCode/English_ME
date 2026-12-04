@@ -1,10 +1,10 @@
 /* Dictation cockpit: crisp Tower-aligned combo frame and wrong-answer panel. */
 
-/* ---------- Input frame: always dark; border, text and caret share one streak color ---------- */
+/* ---------- Input frame: theme surface like the panel around it; streak colors only the border ---------- */
 .frame {
-  --frame-border: #9ca3af;
-  --input-bg: #111827;
-  --text-color: #f9fafb;
+  --frame-border: hsl(var(--input));
+  --input-bg: hsl(var(--surface-elevated));
+  --text-color: hsl(var(--foreground));
   position: relative;
   flex: 1 1 14rem;
   min-width: 0;
@@ -28,26 +28,26 @@
   text-shadow: none;
   transition: color .2s ease;
 }
-.frame input::placeholder { color: #9ca3af; }
 .frame input:focus-visible { outline: none; box-shadow: none; }
 .frame:has(input:focus-visible) { outline: 2px solid var(--frame-border); outline-offset: 2px; }
 
 .frame[data-state='correct'] {
-  --frame-border: #6ee7b7;
-  --text-color: #6ee7b7;
+  --frame-border: var(--tower-emerald, #1d6843);
+  --input-bg: #e7f3ec;
+  --text-color: #124029;
   animation: correctPulse .35s cubic-bezier(.2, .8, .3, 1);
 }
 
-/* Streak milestones come after "correct" so their color wins while the right answer is still shown. */
-.frame[data-streak='3'] { --frame-border: #93c5fd; --text-color: #93c5fd; box-shadow: 0 0 10px #93c5fd80; }
-.frame[data-streak='5'] { --frame-border: #d8b4fe; --text-color: #d8b4fe; box-shadow: 0 0 12px #d8b4fe99; }
-.frame[data-streak='10'] { --frame-border: #fdba74; --text-color: #fdba74; box-shadow: 0 0 12px #fdba7499; }
-.frame[data-streak='20'] { --frame-border: #fde047; --text-color: #fde047; box-shadow: 0 0 14px #fde04799; }
+/* Streak milestones come after "correct" so their border wins while the right answer is still shown. */
+.frame[data-streak='3'] { --frame-border: #93c5fd; box-shadow: 0 0 10px #93c5fd80; }
+.frame[data-streak='5'] { --frame-border: #d8b4fe; box-shadow: 0 0 12px #d8b4fe99; }
+.frame[data-streak='10'] { --frame-border: #fdba74; box-shadow: 0 0 12px #fdba7499; }
+.frame[data-streak='20'] { --frame-border: #fde047; box-shadow: 0 0 14px #fde04799; }
 
 .frame[data-state='wrong'] {
-  --frame-border: #f87171;
-  --input-bg: #2c1419;
-  --text-color: #fecaca;
+  --frame-border: var(--tower-crimson, #a02237);
+  --input-bg: #fcecee;
+  --text-color: #6e1423;
   animation: wrongShake .3s cubic-bezier(.36, .07, .19, .97);
 }
 .frame[data-state='wrong'] input { text-decoration: line-through; text-decoration-thickness: 2px; cursor: not-allowed; }
@@ -90,23 +90,6 @@
 @property --sweep { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes sweep { to { --sweep: 360deg; } }
 
-.streakCount {
-  position: absolute;
-  z-index: 1;
-  top: -.65rem;
-  right: .5rem;
-  padding: 0 .35rem;
-  border: 1px solid var(--frame-border);
-  border-radius: .35rem;
-  background: #111827;
-  color: var(--text-color);
-  font-size: .75rem;
-  font-weight: 800;
-  line-height: 1.15rem;
-  pointer-events: none;
-  animation: countPop .3s ease-out;
-}
-@keyframes countPop { 40% { transform: scale(1.35); } }
 
 @keyframes correctPulse { 0% { transform: scale(1); } 40% { transform: scale(1.018); } 100% { transform: scale(1); } }
 @keyframes wrongShake {
@@ -169,6 +152,8 @@
 @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes panelIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 
+:global([data-portal="teacher"]) .frame[data-state='correct'] { --input-bg: #122921; --text-color: #a7f3d0; }
+:global([data-portal="teacher"]) .frame[data-state='wrong'] { --input-bg: #2c1419; --text-color: #fecaca; }
 :global([data-portal="teacher"]) .wrongPanel { background: #261217; color: #eff2f7; border-color: #f87171; }
 :global([data-portal="teacher"]) .wrongLabel { color: #fca5a5; }
 :global([data-portal="teacher"]) .answerWord { color: #eff2f7; }
@@ -203,7 +188,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .frame, .wrongPanel, .countdown { animation: none !important; transition: none !important; }
-  .frame::before, .frame::after, .streakCount { animation: none !important; }
+  .frame::before, .frame::after { animation: none !important; }
 }
 
 /* Boss card collection on the result screen. */

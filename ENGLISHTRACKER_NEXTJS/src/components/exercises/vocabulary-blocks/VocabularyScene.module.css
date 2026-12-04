@@ -854,7 +854,8 @@
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 5% 12% 0;
+  /* Centered on the chibi's root (x=22 of its 64px canvas, ~34%), not on the canvas. */
+  inset: 5% 40% 0 8%;
   border: 1px solid var(--hero-color);
   border-radius: 45% 45% 30% 30%;
   background: radial-gradient(ellipse at bottom, color-mix(in srgb, var(--hero-color) 18%, transparent), transparent 70%);
@@ -928,7 +929,7 @@
 
 .scene[data-keyboard-open] .transformBurst { left: 20%; }
 
-/* ---------- Damage numbers and the hero's ultimate name ---------- */
+/* ---------- Damage numbers ---------- */
 .damageLayer { position: absolute; z-index: 8; inset: 0; overflow: hidden; pointer-events: none; }
 .damageNumber {
   position: absolute;
@@ -946,34 +947,7 @@
   35% { transform: translateX(-50%) translateY(-4px) scale(1); }
   100% { opacity: 0; transform: translateX(-50%) translateY(-28px) scale(1); }
 }
-.ultiBanner {
-  position: absolute;
-  z-index: 7;
-  top: 36%;
-  left: 0;
-  right: 0;
-  padding: .2rem .5rem;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  text-align: center;
-  pointer-events: none;
-  border-block: 1px solid var(--ulti-color);
-  background: linear-gradient(90deg, transparent, #0b1020e6 22%, #0b1020e6 78%, transparent);
-  color: var(--ulti-ink);
-  font-size: clamp(.95rem, 4vw, 1.5rem);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: .08em;
-  text-shadow: 0 0 10px var(--ulti-color);
-  animation: ultiSlide 1.2s ease-out both;
-}
-@keyframes ultiSlide {
-  0% { opacity: 0; transform: translateX(-40%); }
-  18%, 75% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateX(12%); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .damageNumber, .ultiBanner { animation-name: quietFade; }
+  .damageNumber { animation-name: quietFade; }
 }
 @keyframes quietFade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
