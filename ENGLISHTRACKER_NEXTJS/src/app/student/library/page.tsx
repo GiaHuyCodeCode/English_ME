@@ -14,7 +14,7 @@ import {
   findVocabProgress,
   safeLocalStorageGet,
 } from '@/lib/local-store';
-import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { visibleLibraryCards } from '@/lib/vocab-library';
 import { audioManager } from '@/lib/audio';
 import { VocabCardItem, LIBRARY_STAGE_CONFIG } from '@/components/ui/VocabCardItem';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input, Select } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { cn, parseCustomDate, toLocalDateString } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 export default function VocabularyLibraryPage() {
   const router = useRouter();
@@ -35,28 +35,7 @@ export default function VocabularyLibraryPage() {
 
   useEffect(() => {
     seedIfEmpty();
-    const filterVisibleCards = () => {
-      const todayStr = toLocalDateString(new Date());
-      const allAssigns = getAssignments(true);
-      const visibleKeys = new Set<string>();
-      const hiddenKeys = new Set<string>();
-      allAssigns.forEach((a) => {
-        const targetSet = isAssignmentVisibleToStudent(a) ? visibleKeys : hiddenKeys;
-        (a.vocabCards || []).forEach((c) => {
-          if (c.id) targetSet.add(c.id);
-          if (c.word) targetSet.add(c.word.trim().toLowerCase());
-        });
-      });
-      return getVocabularyCards().filter((card) => {
-        if (card.createdAt && toLocalDateString(parseCustomDate(card.createdAt)) > todayStr) {
-          return false;
-        }
-        const wordKey = card.word?.trim().toLowerCase();
-        const inHidden = hiddenKeys.has(card.id) || (wordKey ? hiddenKeys.has(wordKey) : false);
-        const inVisible = visibleKeys.has(card.id) || (wordKey ? visibleKeys.has(wordKey) : false);
-        return !inHidden || inVisible;
-      });
-    };
+    const filterVisibleCards = () => visibleLibraryCards(getVocabularyCards(), getAssignments(true));
 
     const rawSession = safeLocalStorageGet('et_session');
     let session = null;

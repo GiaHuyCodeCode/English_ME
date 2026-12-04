@@ -75,6 +75,7 @@ import {
   type LootState,
 } from './battle-flavor';
 import {
+  RHYTHM_SPEEDUP,
   addCards,
   cardsEarned,
   emptyMemory,
@@ -88,6 +89,7 @@ import {
   typingRhythm,
   type BattleMemory,
 } from './battle-extras';
+import { watchSpeechEnd } from './speech-wait';
 
 const WRONG_MIN_READ_MS = 1500;
 
@@ -322,7 +324,7 @@ export function DictationBlock({
   const attemptHistory = useRef<Record<string, string[]>>(Object.create(null));
   const completedWords = useRef(new Set<string>());
   const playback = useRef(0);
-  const playbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelSpeechWatch = useRef<(() => void) | null>(null);
   const playWordDelayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const correctionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -446,7 +448,14 @@ export function DictationBlock({
       cancelAnimationFrame(frame);
       timers.forEach(clearTimeout);
     };
-  }, [keyboardOpen, wrongTimerActive, showHint, currentIdx, alignCockpit]);
+  }, [keyboardOpen, alignCockpit]);
+
+  // The keyboard is already settled here: one check after layout, so a new word does not make Safari jump.
+  useEffect(() => {
+    if (!keyboardOpen) return;
+    const frame = requestAnimationFrame(alignCockpit);
+    return () => cancelAnimationFrame(frame);
+  }, [wrongTimerActive, showHint, currentIdx, alignCockpit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
    * Props for a button that must not close the on-screen keyboard (Nghe lại, Gợi ý). On iOS a tap on a button
@@ -753,25 +762,26 @@ export function DictationBlock({
 
   const playWord = useCallback((card: VocabCard, event: string, onEnd?: () => void) => {
     const request = ++playback.current;
-    if (playbackTimer.current) clearTimeout(playbackTimer.current);
+    cancelSpeechWatch.current?.();
     setListening(event);
     const finish = () => {
       if (request !== playback.current) return;
       playback.current++;
-      if (playbackTimer.current) clearTimeout(playbackTimer.current);
+      cancelSpeechWatch.current?.();
       setListening(undefined);
       onEnd?.();
     };
     // Some browsers never send a speech end or error event.
-    playbackTimer.current = setTimeout(finish, Math.max(6000, card.word.length * 170));
-    handleSpeak(card.word, (attemptHistory.current[answerKey(card)]?.length ?? 0) >= 3 ? 0.85 : 1, card.audioUrl, finish);
+    const rate = (attemptHistory.current[answerKey(card)]?.length ?? 0) >= 3 ? 0.85 : 1;
+    cancelSpeechWatch.current = watchSpeechEnd(card.word, rate, () => Boolean(window.speechSynthesis?.speaking), finish);
+    handleSpeak(card.word, rate, card.audioUrl, finish);
   }, [answerKey, handleSpeak]);
 
   useEffect(() => {
     setListening(undefined);
     return () => {
       playback.current++;
-      if (playbackTimer.current) clearTimeout(playbackTimer.current);
+      cancelSpeechWatch.current?.();
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
       if (correctionTimer.current) clearTimeout(correctionTimer.current);
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
@@ -1136,16 +1146,6 @@ export function DictationBlock({
         warriorId: formWarriors[newForm],
         isStageClear: stageClearedNow,
       });
-      // Keep the word on screen until the whole exchange has played: every beat of a normal combo, the
-      // stage-clear ultimate, or the farewell ultimate. Mirrors the scene's timing (ultimate timing for
-      // promotions and boss stage clears; ghost races have no stage-clear ultimate).
-      const exchangeHoldMs = heroSequenceDurationMs({
-        combo: heroSkillSpec.combo,
-        keyboardOpen,
-        isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
-        isStageClear: stageClearedNow && opponentMode !== 'ghost',
-        isPromoting: promoted,
-      });
       heroAttackSeqRef.current += 1;
 
       // Bonus hits, boss reaction, hearts and rage (flavor only: the score is computed from attempts alone).
@@ -1174,6 +1174,17 @@ export function DictationBlock({
         stats.trapBreaks += 1;
       }
       if (firstTry && keyTimes.current.event === wordEvent && typingRhythm(keyTimes.current.times)) bonusTags.push('rhythm');
+      // Keep the word on screen until the whole exchange has played: every beat of a normal combo, the
+      // stage-clear ultimate, or the farewell ultimate. Mirrors the scene's timing (ultimate timing for
+      // promotions and boss stage clears; ghost races have no stage-clear ultimate).
+      const exchangeHoldMs = heroSequenceDurationMs({
+        combo: heroSkillSpec.combo,
+        keyboardOpen,
+        isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
+        isStageClear: stageClearedNow && opponentMode !== 'ghost',
+        isPromoting: promoted,
+        speed: bonusTags.includes('rhythm') ? RHYTHM_SPEEDUP : 1,
+      });
       if (parried) {
         setDodge({ wordEvent, at: now });
         audioManager.playDodge();

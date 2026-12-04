@@ -1,26 +1,25 @@
 'use client';
 
-import { useState } from 'react';
-import { BookOpen, RefreshCw, Calendar, Edit2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookOpen, Calendar, Edit2, Search } from 'lucide-react';
 import {
   getStudentNames,
   getVocabularyCards,
   getVocabProgressList,
   getGamificationProfiles,
   findVocabProgress,
-  syncVocabProgressFromAssignments,
   syncPhaseAsync,
   Assignment,
-  VocabCard,
 } from '@/lib/local-store';
 import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
+import { summarizeVocabProgress, visibleLibraryCards } from '@/lib/vocab-library';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, StudentAvatar } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Field, Select } from '@/components/ui/input';
+import { Field, Input, Select } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 
@@ -49,23 +48,23 @@ export default function TeacherVocabularyPage() {
     studentName: string;
     phase: number;
   } | null>(null);
+  const [wordQuery, setWordQuery] = useState('');
+
+  // Monitoring needs current numbers, not the copy cached earlier in this session.
+  useEffect(() => {
+    void refreshData();
+  }, [refreshData]);
 
   if (!isUnlocked) {
     return <TeacherLockScreen onUnlock={() => setIsUnlocked(true)} />;
   }
 
-  const baseCards = getVocabularyCards();
-  const assignCards = assignments.filter((a) => a.type === 'vocabulary').flatMap((a) => a.vocabCards || []);
-  const totalCardsMap = new Map<string, VocabCard>();
-  baseCards.forEach((c) => {
-    const k = c.word.trim().toLowerCase();
-    if (k) totalCardsMap.set(k, c);
-  });
-  assignCards.forEach((c) => {
-    const k = c.word.trim().toLowerCase();
-    if (k && !totalCardsMap.has(k)) totalCardsMap.set(k, c);
-  });
-  const totalCards = Array.from(totalCardsMap.values());
+  // Same word set and total as the students' /library.
+  const libraryCards = visibleLibraryCards(getVocabularyCards(), assignments);
+  const query = wordQuery.trim().toLowerCase();
+  const shownCards = query
+    ? libraryCards.filter((c) => c.word.toLowerCase().includes(query) || (c.meaning || '').toLowerCase().includes(query))
+    : libraryCards;
 
   const submitManualPhaseEdit = async () => {
     if (!syncPhaseDialog || !syncPhaseDialog.studentName) {
@@ -105,31 +104,56 @@ export default function TeacherVocabularyPage() {
         setIsSyncing={setIsSyncing}
         refreshData={refreshData}
         onLock={() => setIsUnlocked(false)}
-        extraActions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              syncVocabProgressFromAssignments();
-              refreshData();
-              alert('Đã đồng bộ tiến độ từ vựng.');
-            }}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Đồng bộ tiến độ
-          </Button>
-        }
       />
+
+      {/* Shared vocabulary library */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Kho từ vựng</CardTitle>
+            <CardDescription>
+              Tổng cộng <span className="font-mono text-foreground">{libraryCards.length}</span> từ vựng theo lịch Spaced Repetition.
+            </CardDescription>
+          </div>
+        </CardHeader>
+        {libraryCards.length === 0 ? (
+          <EmptyState icon={<BookOpen className="h-5 w-5" />} title="Kho từ vựng đang trống" description="Chưa có từ nào được mở cho học viên." />
+        ) : (
+          <div className="space-y-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                type="text"
+                className="pl-9"
+                placeholder="Tìm từ vựng hoặc nghĩa tiếng Việt..."
+                aria-label="Tìm kiếm từ vựng"
+                value={wordQuery}
+                onChange={(e) => setWordQuery(e.target.value)}
+              />
+            </div>
+            {shownCards.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Không tìm thấy từ phù hợp.</p>
+            ) : (
+              <ul className="grid max-h-80 grid-cols-1 gap-x-4 overflow-y-auto rounded-md border border-border bg-rail p-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                {shownCards.map((card) => (
+                  <li key={card.id} className="flex min-w-0 gap-2 py-1">
+                    <span className="font-medium text-foreground whitespace-nowrap">{card.word}</span>
+                    <span className="truncate text-muted-foreground" title={card.meaning}>{card.meaning}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Card>
 
       {/* Student SR Table */}
       <Card padding="none">
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">Tiến độ theo học viên</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Tổng số từ vựng trong kho hiện tại: <span className="font-mono text-foreground">{totalCards.length}</span> từ.
-            </p>
-          </div>
+        <div className="px-5 py-4 border-b border-border">
+          <h2 className="text-base font-semibold text-foreground">Tiến độ theo học viên</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Tính trên {libraryCards.length} từ trong kho. &quot;Cần ôn&quot; chỉ gồm từ đã học và đã đến hạn.
+          </p>
         </div>
 
         <div className="overflow-x-auto">
@@ -137,27 +161,22 @@ export default function TeacherVocabularyPage() {
             <thead>
               <tr className="border-b border-border text-xs text-muted-foreground bg-rail/60">
                 <th className="px-5 py-2.5 text-left font-medium">Học viên</th>
-                <th className="px-5 py-2.5 text-center font-medium">Đang học</th>
+                <th className="px-5 py-2.5 text-center font-medium">Đã học</th>
                 <th className="px-5 py-2.5 text-center font-medium">Đã thuộc (Stage 5)</th>
-                <th className="px-5 py-2.5 text-center font-medium">Tổng từ &amp; Stage</th>
+                <th className="px-5 py-2.5 text-center font-medium">Phân bổ Stage 1–5</th>
                 <th className="px-5 py-2.5 text-center font-medium">Cần ôn hôm nay</th>
+                <th className="px-5 py-2.5 text-center font-medium">Ôn gần nhất</th>
                 <th className="px-5 py-2.5 text-center font-medium">Chuỗi ngày</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {getStudentNames().map((name) => {
-                const progress = allProgress.filter((p) => p.studentName === name);
-                const stageCounts = [0, 0, 0, 0, 0, 0];
-                let dueCount = 0;
-                const cardStages = totalCards.map((card) => {
-                  const prog = findVocabProgress(progress, card);
-                  const stage = Math.max(0, Math.min(5, Math.trunc(prog?.stage ?? 0)));
-                  stageCounts[stage]++;
-                  if (prog?.nextReviewDate && new Date(prog.nextReviewDate) <= now) dueCount++;
-                  return { card, stage };
-                });
-                const learnedCount = totalCards.length - stageCounts[0];
-                const masterCount = stageCounts[5];
+                const summary = summarizeVocabProgress(
+                  libraryCards,
+                  allProgress.filter((p) => p.studentName === name),
+                  findVocabProgress,
+                  now,
+                );
                 const profile = profiles.find((p) => p.studentName === name);
 
                 return (
@@ -169,30 +188,23 @@ export default function TeacherVocabularyPage() {
                       </div>
                     </td>
                     <td className="px-5 py-3.5 text-center font-mono tabular-nums text-foreground">
-                      {learnedCount} / {totalCards.length}
+                      {summary.learned} / {libraryCards.length}
                     </td>
                     <td className="px-5 py-3.5 text-center font-mono tabular-nums text-success font-medium">
-                      {masterCount}
+                      {summary.mastered}
                     </td>
-                    <td className="px-5 py-3.5 text-center text-xs text-secondary-foreground whitespace-nowrap">
-                      <details className="text-left">
-                        <summary className="cursor-pointer font-semibold text-foreground">{totalCards.length} từ · Xem từng từ</summary>
-                        <div className="mt-2 max-h-52 min-w-56 overflow-y-auto rounded-md border border-border bg-rail p-2">
-                          {cardStages.map(({ card, stage }) => (
-                            <div key={card.word} className="flex justify-between gap-3 py-0.5">
-                              <span className="truncate">{card.word}</span>
-                              <span className="font-mono">Stage {stage}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </details>
-                      <div className="mt-1 font-mono tabular-nums">{stageCounts.map((count, stage) => `S${stage}: ${count}`).join(' · ')}</div>
+                    <td className="px-5 py-3.5 text-center text-xs font-mono tabular-nums text-secondary-foreground whitespace-nowrap">
+                      {summary.stageCounts.slice(1).map((count, i) => `S${i + 1}: ${count}`).join(' · ')}
                     </td>
-                    <td className="px-5 py-3.5 text-center">
-                      <Badge variant={dueCount > 0 ? 'warning' : 'success'}>{dueCount} từ</Badge>
-                      <div className={`mt-1 text-xs font-medium ${dueCount > 0 ? 'text-warning' : 'text-success'}`}>
-                        {dueCount > 0 ? `Còn ${dueCount} từ đến hạn` : learnedCount === 0 ? 'Chưa bắt đầu' : 'Không còn từ đến hạn'}
-                      </div>
+                    <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                      {summary.learned === 0 ? (
+                        <Badge variant="neutral">Chưa bắt đầu</Badge>
+                      ) : (
+                        <Badge variant={summary.due > 0 ? 'warning' : 'success'}>{summary.due} từ</Badge>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5 text-center font-mono tabular-nums text-secondary-foreground whitespace-nowrap">
+                      {summary.lastReviewed ? formatDDMMYYYY(summary.lastReviewed) : '—'}
                     </td>
                     <td className="px-5 py-3.5 text-center font-mono tabular-nums text-secondary-foreground">
                       {profile?.streakCount || 0} ngày

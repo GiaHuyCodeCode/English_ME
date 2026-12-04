@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Crown, Dumbbell, FolderOpen, Headphones, LogOut, ScrollText, Trophy, X } from 'lucide-react';
+import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy, X } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -18,9 +18,7 @@ import {
   getAssignments,
   getCurrentUser,
   getStudentNames,
-  getStudentVocabProgress,
   getSubmissions,
-  getVocabularyCards,
   hydrateFromBackend,
   logoutUser,
   type Assignment,
@@ -42,7 +40,7 @@ const stations = {
   missions: { label: 'Bảng nhiệm vụ', icon: ScrollText },
   leaderboard: { label: 'Tiến độ & xếp hạng', icon: Trophy },
   lessons: { label: 'Thư viện bài học', icon: FolderOpen },
-  vocabulary: { label: 'Ôn từ đến hạn', icon: Headphones },
+  vocabulary: { label: 'Đấu trường', icon: Swords },
 } as const;
 
 type Station = keyof typeof stations;
@@ -50,7 +48,6 @@ const stationIds = Object.keys(stations) as Station[];
 const LOBBY_SPAWN = { x: 50, y: 92, facing: 'up' as SpriteDirection };
 
 function readLobbySchedule(studentName: string, studentId?: string) {
-  const now = new Date();
   const visible = getAssignments()
     .filter(isAssignmentVisibleToStudent)
     .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime());
@@ -77,11 +74,6 @@ function readLobbySchedule(studentName: string, studentId?: string) {
       if (prev === undefined || sc > prev) bestScoreById[submission.assignmentId] = Math.round(sc);
     }
   });
-  const future = new Set(
-    getStudentVocabProgress(studentName)
-      .filter((progress) => parseCustomDate(progress.nextReviewDate) > now)
-      .map((progress) => progress.wordId)
-  );
   return {
     visible,
     submittedIds: submitted,
@@ -89,7 +81,6 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
     pendingAll: visible.filter((a) => !submitted.has(a.id)),
     done: visible.filter((a) => submitted.has(a.id)),
-    due: getVocabularyCards().filter((card) => !future.has(card.id)).length,
   };
 }
 
@@ -366,7 +357,7 @@ export function QuestLobby() {
       ? `${king.name} · ${king.score}đ${myEntry ? ` · Hạng ${myEntry.rank}` : ''}`
       : 'Kết quả học & bảng vàng',
     lessons: 'Các thể loại tự luyện, tài liệu & kho từ vựng',
-    vocabulary: schedule ? `${schedule.due} từ đến hạn · Nghe–Chép` : 'Nghe–Chép từ đến hạn',
+    vocabulary: 'Đấu từ vựng & thách đấu',
   };
 
   const retry = (message: string) => (
@@ -523,7 +514,7 @@ export function QuestLobby() {
                       <CheckCircle2 size={18} aria-hidden="true" />
                       Chúc mừng! Bạn đã hoàn thành toàn bộ nhiệm vụ hiện có.
                     </p>
-                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc ôn từ ở khu Ôn từ đến hạn.</p>
+                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc thách đấu ở khu Đấu trường.</p>
                   </div>
                 ) : displayedMissions[contentPage - 1] && (
                   <MissionCard
@@ -621,8 +612,8 @@ export function QuestLobby() {
 
         {active === 'vocabulary' && (
           <div className={styles.actions}>
-            <Link href="/student/vocabulary" className={`${styles.link} tower-cta`}>
-              <Headphones size={16} aria-hidden="true" /> Nghe–Chép từ đến hạn
+            <Link href="/student/vocabulary?race=1" className={`${styles.link} tower-cta`}>
+              <Swords size={16} aria-hidden="true" /> Vào đấu trường
             </Link>
           </div>
         )}

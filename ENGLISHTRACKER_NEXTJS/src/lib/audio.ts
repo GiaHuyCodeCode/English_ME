@@ -1,5 +1,6 @@
 class AudioManager {
   private currentTimer: NodeJS.Timeout | null = null;
+  private utterance: SpeechSynthesisUtterance | null = null;
   private pitchSteps = 0;
   private sharedCtx: AudioContext | null = null;
   private music: { ctx: AudioContext; timer: ReturnType<typeof setInterval>; next: number; beat: number; bpm: number } | null = null;
@@ -151,6 +152,8 @@ class AudioManager {
     window.speechSynthesis.cancel();
 
     const utt = new SpeechSynthesisUtterance(text);
+    // Keep a reference: Safari may garbage-collect the utterance and then never fire its end event.
+    this.utterance = utt;
     const bestVoice = getBestEnglishVoice();
     if (bestVoice) {
       utt.voice = bestVoice;
@@ -170,7 +173,8 @@ class AudioManager {
     // iOS Safari requires a tick between cancel() and speak() — without it, the new
     // utterance silently fails or plays back choppy/distorted audio
     if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
-      setTimeout(() => window.speechSynthesis.speak(utt), 50);
+      // Stored so stop() can drop a word that has not started yet.
+      this.currentTimer = setTimeout(() => window.speechSynthesis.speak(utt), 50);
     } else {
       window.speechSynthesis.speak(utt);
     }

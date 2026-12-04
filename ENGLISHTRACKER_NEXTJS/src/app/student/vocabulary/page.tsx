@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, BookOpen, Check, Headphones } from 'lucide-react';
 import { getCurrentUser, hydrateFromBackend, safeLocalStorageGet, seedIfEmpty } from '@/lib/local-store';
 import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
-import { finishVocabularySession, startVocabularySession, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
+import { VocabularyRacePreview } from '@/components/exercises/vocabulary-blocks/VocabularyRacePreview';
+import { finishVocabularySession, getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewMode, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
 import { BffRequestError } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -15,6 +16,9 @@ function StudentVocabularyPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const assignIdParam = searchParams?.get('assignId');
+  const raceRequested = searchParams?.get('race') === '1';
+  const requestedMode = searchParams?.get('mode') === 'test' ? 'test' : 'dictation';
+  const opponentId = searchParams?.get('opponentId') || undefined;
   const savingRef = useRef(false);
   const answersRef = useRef<{ answers: VocabularySessionAnswer[]; milestonesMs?: number[] } | null>(null);
   const [studentName, setStudentName] = useState('');
@@ -24,6 +28,10 @@ function StudentVocabularyPageContent() {
   const [saving, setSaving] = useState(false);
   const [startError, setStartError] = useState(false);
   const [saveError, setSaveError] = useState<'retry' | 'reload' | null>(null);
+  const [raceMode, setRaceMode] = useState<VocabularyReviewMode>(requestedMode);
+  const [racePreview, setRacePreview] = useState<RacePreview | null>(null);
+  const [previewError, setPreviewError] = useState(false);
+  const [previewRevision, setPreviewRevision] = useState(0);
 
   useEffect(() => {
     seedIfEmpty();
@@ -36,17 +44,31 @@ function StudentVocabularyPageContent() {
     if (assignIdParam) router.replace(`/student/assignments/${encodeURIComponent(assignIdParam)}`);
   }, [assignIdParam, router]);
 
+  useEffect(() => {
+    if (!raceRequested || session?.id) return;
+    const controller = new AbortController();
+    setRacePreview(null);
+    setPreviewError(false);
+    getVocabularyRacePreview(raceMode, opponentId, controller.signal)
+      .then((preview) => { if (!controller.signal.aborted) setRacePreview(preview); })
+      .catch(() => { if (!controller.signal.aborted) setPreviewError(true); });
+    return () => controller.abort();
+  }, [raceRequested, raceMode, opponentId, previewRevision, session?.id]);
+
   const start = async () => {
-    if (starting) return;
+    const race = raceRequested ? racePreview : null;
+    if (starting || (raceRequested && !race?.deckVersion)) return;
     setStarting(true);
     setStartError(false);
     try {
-      setSession(await startVocabularySession('dictation'));
+      setSession(await startVocabularySession(raceRequested ? raceMode : 'dictation', undefined, undefined,
+        race?.deckVersion ? { ranked: true, opponentId, deckVersion: race.deckVersion } : undefined));
       setResult(null);
       setSaveError(null);
       answersRef.current = null;
     } catch {
       setStartError(true);
+      if (raceRequested) setPreviewRevision((revision) => revision + 1);
     } finally {
       setStarting(false);
     }
@@ -80,16 +102,16 @@ function StudentVocabularyPageContent() {
             <span className="hidden sm:inline">Về sảnh</span>
           </button>
           <div className="min-w-0">
-            <p className="tower-kicker mb-1"><span className="tower-kicker-gem" aria-hidden="true" /> Ôn từ đến hạn</p>
-            <h1 className="tower-heading">Spaced Repetition · Nghe–Chép</h1>
-            <p className="tower-info text-sm mt-1">Nghe và viết lại các từ cần ôn theo lịch ghi nhớ.</p>
+            <p className="tower-kicker mb-1"><span className="tower-kicker-gem" aria-hidden="true" /> {raceRequested ? 'Đấu trường' : 'Ôn từ đến hạn'}</p>
+            <h1 className="tower-heading">{raceRequested ? 'Đấu từ vựng' : 'Spaced Repetition · Nghe–Chép'}</h1>
+            <p className="tower-info text-sm mt-1">{raceRequested ? 'Thi đấu trên bộ từ được công bố và so tài cùng đối thủ.' : 'Nghe và viết lại các từ cần ôn theo lịch ghi nhớ.'}</p>
           </div>
         </div>
         {studentName && <span className="tower-info text-sm font-medium">{studentName}</span>}
       </header>
 
       <div className="tower-paper tower-workbench space-y-5">
-        {!session?.id && (
+        {!raceRequested && !session?.id && (
           <Button variant="secondary" onClick={() => router.push('/student/library')}>
             <BookOpen className="h-4 w-4" aria-hidden="true" /> Xem kho từ vựng trước khi ôn
           </Button>
@@ -97,11 +119,11 @@ function StudentVocabularyPageContent() {
         {session?.id ? (
           <>
             <div className="rounded-lg border border-border bg-surface px-4 py-3 text-sm font-medium">
-              Nghe–Chép · {session.cards.length} từ đến hạn
+              {session.ranked ? racePreview?.title || 'Đấu từ vựng' : 'Nghe–Chép'} · {session.cards.length} từ
             </div>
             {saveError && (
               <div role="alert" className="flex flex-wrap items-center gap-3 border border-destructive/30 rounded-lg p-3 text-sm">
-                <span>{saveError === 'reload' ? 'Bộ từ đã thay đổi. Tải lại để mở phiên mới.' : 'Chưa lưu được lượt ôn. Câu trả lời vẫn được giữ.'}</span>
+                <span>{saveError === 'reload' ? 'Bộ từ đã thay đổi. Tải lại để mở phiên mới.' : 'Chưa lưu được kết quả. Câu trả lời vẫn được giữ.'}</span>
                 <Button variant="secondary" type="button" onClick={() => saveError === 'reload' ? window.location.reload() : void save()}>
                   {saveError === 'reload' ? 'Tải lại' : 'Gửi lại'}
                 </Button>
@@ -111,9 +133,9 @@ function StudentVocabularyPageContent() {
               key={session.id}
               vocabCards={session.cards}
               reviewSession={session}
-              initialMode="dictation"
+              initialMode={session.mode}
               hideTabs
-              isPracticeOnly
+              isPracticeOnly={!session.ranked}
               isSubmitting={saving}
               onSubmit={(_, __, ___, review) => void save(review?.answers, review?.milestonesMs)}
               result={result?.answers}
@@ -122,6 +144,34 @@ function StudentVocabularyPageContent() {
               onRetry={() => setSession(null)}
             />
           </>
+        ) : raceRequested ? (
+          <div className="space-y-4">
+            <fieldset disabled={starting} className="flex flex-wrap gap-x-5 gap-y-2">
+              <legend className="text-sm font-semibold">Chế độ đấu</legend>
+              {(['dictation', 'test'] as const).map((mode) => (
+                <label key={mode} className="flex min-h-11 items-center gap-2 text-sm">
+                  <input type="radio" name="race-mode" checked={raceMode === mode} onChange={() => {
+                    setRacePreview(null);
+                    setStartError(false);
+                    setRaceMode(mode);
+                  }} />
+                  {mode === 'dictation' ? 'Nghe–gõ' : 'Trắc nghiệm'}
+                </label>
+              ))}
+            </fieldset>
+            {racePreview?.deckVersion ? (
+              <VocabularyRacePreview preview={racePreview} starting={starting}
+                error={startError ? 'Chưa bắt đầu được trận đấu. Hãy thử lại.' : undefined}
+                onStart={() => void start()} />
+            ) : previewError ? (
+              <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+                Chưa tải được bộ từ đấu.
+                <Button type="button" variant="secondary" onClick={() => setPreviewRevision((revision) => revision + 1)}>Tải lại</Button>
+              </div>
+            ) : (
+              <p role="status">{racePreview ? 'Chưa có bộ từ được công bố để đấu.' : 'Đang tải đấu trường…'}</p>
+            )}
+          </div>
         ) : session ? (
           <EmptyState icon={<Check className="h-5 w-5 text-success" />}
             title="Đã ôn xong từ đến hạn hôm nay"

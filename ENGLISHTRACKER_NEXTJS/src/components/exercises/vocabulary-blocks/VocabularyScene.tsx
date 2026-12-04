@@ -218,6 +218,7 @@ export default function VocabularyScene({
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
   const finishedExchangeRef = useRef('');
+  const exchangeStartRef = useRef({ key: '', at: 0 });
   const transformTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const warriorSwapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -550,7 +551,8 @@ export default function VocabularyScene({
   };
 
   useEffect(() => {
-    drawBossFrame(performance.now());
+    // While an exchange plays, its tick already draws the boss every frame.
+    if (!drivingRef.current) drawBossFrame(performance.now());
   });
 
   useEffect(() => {
@@ -667,6 +669,7 @@ export default function VocabularyScene({
 
     const isCombatEvent = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
     if (!isCombatEvent) {
+      exchangeStartRef.current = { key: '', at: 0 };
       resetTransforms();
       vfxRef.current?.clear();
       setPoseState('idle', restingPose(), 0);
@@ -706,7 +709,9 @@ export default function VocabularyScene({
     const arenaBox = arenaEl?.getBoundingClientRect();
     const heroBox = heroCanvasRef.current?.getBoundingClientRect();
     const bossBox = (bossRef.current ?? bossEl)?.getBoundingClientRect();
-    const started = performance.now();
+    // A re-run mid-exchange (e.g. the keyboard closing) resumes the combo instead of replaying it from the start.
+    if (exchangeStartRef.current.key !== exchangeKey) exchangeStartRef.current = { key: exchangeKey, at: performance.now() };
+    const started = exchangeStartRef.current.at;
     let rafId = 0;
     let lastHitSound = 0;
     let accentSoundPlayed = false;
