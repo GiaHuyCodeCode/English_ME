@@ -421,12 +421,20 @@ export default function VocabularyScene({
     if (!scene) return;
     if (!keyboardOpen || !viewport) {
       scene.style.removeProperty('--vv-h');
+      scene.style.removeProperty('--vv-top');
       return;
     }
-    const update = () => scene.style.setProperty('--vv-h', Math.round(viewport.height) + 'px');
+    const update = () => {
+      scene.style.setProperty('--vv-h', Math.round(viewport.height) + 'px');
+      scene.style.setProperty('--vv-top', Math.round(viewport.offsetTop) + 'px');
+    };
     update();
     viewport.addEventListener('resize', update);
-    return () => viewport.removeEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+    };
   }, [keyboardOpen]);
 
   useEffect(() => {
