@@ -7,7 +7,7 @@ import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
 import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
-import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, type BossDamage } from './boss-art';
+import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintHurtFlash, type BossDamage } from './boss-art';
 import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
 import {
   bossStageSizes,
@@ -910,6 +910,7 @@ export default function VocabularyScene({
       const heroCtx = heroCanvas?.getContext('2d');
       if (heroCtx && progress < 1) {
         drawHeroCombatSprite(heroCtx, spriteOpts);
+        if (snapshot.heroPose === 'hit' || snapshot.heroPose === 'stunned') paintHurtFlash(heroCtx, now);
         if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
       }
 

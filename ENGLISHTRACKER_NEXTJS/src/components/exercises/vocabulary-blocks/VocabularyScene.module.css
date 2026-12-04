@@ -116,7 +116,8 @@
   height: 72px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  filter: drop-shadow(0 0 4px var(--boss-color)) drop-shadow(0 0 10px var(--boss-color));
+  /* One glow, not two: the boss canvas is redrawn every frame, so its blur is recomputed every frame too. */
+  filter: drop-shadow(0 0 5px var(--boss-color));
 }
 
 .arena[data-stage='open'] .monster {
@@ -481,9 +482,8 @@
 }
 
 /* Hurt: red/white flicker on whoever takes the hit. */
-.hero[data-pose='hit'] .heroSprite,
-.hero[data-pose='stunned'] .heroSprite,
-.monster[data-pose='hit'] .bossSprite,
+/* The boss and the driven hero paint this flicker into their canvases (paintHurtFlash); only the ghost
+   opponent, whose canvas is not redrawn every frame, still uses the CSS filter. */
 .monster[data-pose='hit'] .heroSprite {
   animation: hurtFlash .14s steps(2) infinite;
 }
@@ -504,7 +504,7 @@
 
 /* Legendary warrior (streak 20) */
 .hero[data-form='4']:not([data-pose='dash']):not([data-pose='hit']) .heroSprite {
-  filter: drop-shadow(0 0 6px #fde047) drop-shadow(0 0 14px rgb(244 114 182 / .6));
+  filter: drop-shadow(0 0 6px #fde047);
 }
 
 /* ---------- Transformation reveal (streak 5 / 10 / 15 / 20) ---------- */
@@ -569,7 +569,7 @@
 /* Farewell ultimate: the outgoing warrior's last move before the next one takes over. */
 
 .hero[data-ulti] .heroSprite {
-  filter: drop-shadow(0 0 4px var(--ulti-color, #fde047)) drop-shadow(0 0 10px #ffffffaa);
+  filter: drop-shadow(0 0 5px var(--ulti-color, #fde047));
 }
 
 /* Boss taunt: after landing a hit on a wrong answer the boss laughs and mocks the player. */
@@ -671,14 +671,13 @@
 
 @keyframes parryCountdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
+/* Static glows + transform-only motion: an animated filter re-ran style and a GPU blur on every frame. */
 .monster[data-charging] .bossSprite {
+  filter: drop-shadow(0 0 6px #facc15) brightness(1.15);
   animation: bossCharge .45s ease-in-out infinite alternate;
 }
 
-@keyframes bossCharge {
-  from { filter: drop-shadow(0 0 2px #facc15); }
-  to { filter: drop-shadow(0 0 10px #facc15) brightness(1.25); }
-}
+@keyframes bossCharge { to { transform: scale(1.04); } }
 
 /* ---------- Bonus chips (parry, weak point, class trap, revive) ---------- */
 
@@ -686,13 +685,11 @@
 
 /* ---------- Boss wear: the cracks are drawn on the sprite itself (boss-art.ts); red panic on the last plate ---------- */
 .monster[data-hp='critical']:not([data-pose='hit']) .bossSprite {
+  filter: drop-shadow(0 0 5px #ef4444) saturate(1.3);
   animation: bossPanic .7s ease-in-out infinite alternate;
 }
 
-@keyframes bossPanic {
-  from { filter: none; transform: translateY(0); }
-  to { filter: drop-shadow(0 0 6px #ef4444) saturate(1.3); transform: translateY(1px); }
-}
+@keyframes bossPanic { to { transform: translateY(1px); } }
 
 
 @media (max-width: 640px) {
@@ -881,7 +878,9 @@
 
 /* ---------- Ultimate name and boss taunt ---------- */
 /* The ultimate's name lands top-centre, between the fighters, while the arena goes cinematic. */
-.arena[data-ulti-cast] .backdrop { filter: brightness(.55) saturate(1.3); transition: filter .15s; }
+/* Dim by opacity over the dark arena floor: a CSS filter on the scrolling backdrops was re-run by the GPU on
+   every frame of the ultimate (the heaviest single cost measured), opacity is free on the compositor. */
+.arena[data-ulti-cast] .backdrop { opacity: .5; transition: opacity .15s; }
 .ultiTitle {
   --ulti-color: #fde047;
   position: absolute;
