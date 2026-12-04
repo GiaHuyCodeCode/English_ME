@@ -1,0 +1,265 @@
+# Brainstorm nâng cấp VFX Hero & Boss bằng pixelfx
+
+> **Ngày:** 2026-12-04 · **Trạng thái:** ĐỀ XUẤT — chưa sửa code game, chờ anh duyệt.
+> **Phạm vi:** Vocabulary Battle (`ENGLISHTRACKER_NEXTJS/src/components/exercises/vocabulary-blocks/`), từ đòn thường → skill → exclusive → ultimate của hero, và đòn thường → ultimate → taunt/phase 2/hạ gục của boss.
+> **Nguyên tắc bất biến:** không đổi điểm, attempts, SRS, tiến độ ghost; không thêm thời gian khóa nhập liệu.
+
+---
+
+## 1. pixelfx là gì, đã kết nối thế nào
+
+- **Repo:** `patch-gg/pixelfx` (MIT). 244 hiệu ứng pixel art viết bằng JS thuần, vẽ lên canvas, không phụ thuộc thư viện. Có 12 "move" hoàn chỉnh (wind-up → va chạm → hồi tư thế).
+- **Đã cài:**
+  - Skill Claude: `~/.claude/skills/pixelfx/SKILL.md` (đã hiện trong danh sách skill).
+  - Bản checkout để render/xem: `E:\English\pixelfx` (Node 24 chạy được, đã thử `moves/sword-combo`, `impacts/crit-hit`, `impacts/impact-frame`, `lightning/charge-up`, `explosions/implosion`, `moves/dash-strike`; ảnh ở `E:\English\pixelfx\records\<id>\contact.png`).
+- **Cách nó vẽ:** mỗi khung có 2 buffer: `color` (pixel đặc, dither Bayer 4x4 hoặc trong suốt thật) và `light` (glow cộng dồn). Hiệu ứng vẽ ở độ phân giải pixel thấp, rồi phóng to bằng `image-rendering: pixelated`. Mọi ngẫu nhiên đều có seed.
+- **Core:** `src/core` khoảng 2.6k dòng; mỗi effect khoảng 100–180 dòng. Có thể copy riêng core và các effect cần dùng.
+
+### Luật pixelfx đáng áp dụng
+
+| Luật | Số liệu từ pixelfx |
+|---|---|
+| Anticipation | Tư thế wind-up bắt đầu trước effect: guard −0.55 s, wind-up −0.3 s, rồi snap vào nhát chém ở t = 0 |
+| Hit-stop | Dừng mọi thứ (effect + nhân vật) trong 0.03–0.2 s tùy độ nặng; ví dụ đòn thường `stop 0.14, shake 0.18 s, amp 2 px` |
+| Impact frame | 1–2 frame trắng ở lõi nóng nhất; chỉ lõi mới được trắng |
+| Easing | Vào nhanh, ra chậm (`outQuart`/`outExpo`); tổng thời gian ngắn thì đòn có lực hơn |
+| Pose | Tư thế nhảy theo bước 12 fps như sprite vẽ tay; hạt chạy full fps |
+| Màu | Ramp tối → sáng theo bước cứng, không gradient mượt; glow k 0.2–0.5 |
+| Khói | Hạt `SMOKE`/`VAPOUR`/`DUST` trong suốt thật, không dùng caro dither |
+| Kết thúc | One-shot phải co lại, dither tan hoặc rơi xuống trước khi hết, không tắt cái bụp |
+| Biến thể | Mỗi hạt khác size, tốc độ, delay, tuổi; thêm chuyển động phụ (tia, khói, mảnh vụn) |
+
+---
+
+## 2. Hiện trạng (tóm tắt)
+
+**Kỹ thuật:** một canvas 2D phủ toàn arena (`BattleVfxCanvas.tsx:2772`) nằm trên 2 sprite pixel 64x48 (hero `lib/hero-chibi.ts`, boss `boss-art.ts`). Damage number, cut-in, flash, shock ring là DOM + CSS (`VocabularyScene.tsx:772-781`).
+
+**Nội dung:**
+
+- **Hero:** 48 chiến binh, 44 họ nguyên tố (`FX_TINT`, `BattleVfxCanvas.tsx:1256`). Có 18 skill, 22 exclusive move và khoảng 40 ultimate.
+  - Đòn thường gồm sao 8 cánh, đường chém, tia lửa, mảnh pixel và ring.
+  - Ulti kéo dài 2.6 s trở lên, có cut-in CSS.
+- **Boss:** 8 họ (lich, magma, titan, shadow, curse, moon, ant, storm). Mỗi họ có 3 đòn thường và 1 ulti, cộng phiên bản đổi màu ở phase 2 (`boss-attack-vfx.ts:28-75`).
+
+### Điểm yếu chính
+
+1. **Không phải pixel art.** Phần lớn nét là `crispStroke`/`glow`: stroke anti-alias đầu tròn ở tọa độ lẻ, quầng alpha 34–40%, cùng `arc`/`ellipse` (`BattleVfxCanvas.tsx:22-70`, `boss-attack-vfx.ts:115-157`). Đặt cạnh sprite 64x48 pixelated, chúng trông như một lớp vector lạc tông.
+2. **Gradient và blur.**
+   - Gradient: vignette khi trả lời sai (`BattleVfxCanvas.tsx:2379`), lửa và cột của boss (`boss-attack-vfx.ts:386,586,980`).
+   - Blur CSS: drop-shadow, text-shadow, box-shadow (CSS 119, 467, 654, 892, 982).
+3. **Lặp lại.**
+   - `renderMultiSlashFan` dùng cho khoảng 10 skill, và skill nào cũng kết bằng cùng một vòng tia lửa (1109-1122).
+   - 10 ulti dùng chung một template tia tỏa tròn (677-717).
+   - Mọi đòn boss có cùng `drawCharge` và cùng nhịp 3 hit 0.39/0.52/0.65.
+4. **Thiếu nhịp wind-up → impact → recovery.** Skill và ulti mờ dần tuyến tính suốt nửa thời lượng, không giữ khung va chạm. Skill vào thẳng bằng dash line, không có anticipation.
+5. **Âm thanh đồng phục.** Hit nghe giống nhau cho mọi hero và nguyên tố; 18 skill chỉ dùng 4 âm (`lib/audio.ts:478-509`).
+6. **Reduced motion quá nghèo.** Chỉ còn một ô vuông 24 px (`BattleVfxCanvas.tsx:2344-2354`), trái với comment ở `VocabularyScene.tsx:727` nói chỉ bỏ shake.
+7. **Hiệu năng.** Mỗi frame tạo mảng và hạt mới (không pool) và dựng lại radial gradient; afterimage copy canvas và tint mỗi 28–38 ms; CSS `filter` chạy animation.
+
+---
+
+## 3. Kiến trúc tích hợp đề xuất
+
+**Ý chính:** thay lớp vẽ vector bằng một **"pixel frame" độ phân giải thấp** dùng core pixelfx. Giữ nguyên `combat-engine.ts` (timeline, beat, hit index) làm nguồn thời gian.
+
+```
+combat-engine (timeline, hit t)  ──►  PixelFxLayer
+                                       ├─ frame = createFrame(W/3, H/3)   // ~1 pixel nghệ thuật = 3 px CSS, khớp sprite 64x48
+                                       ├─ fx.draw(frame,"back") → (sprite hero/boss giữ DOM canvas như cũ) → fx.draw(frame,"front")
+                                       ├─ composite → putImageData → canvas scale bằng image-rendering: pixelated
+                                       └─ hit-stop: khi engine báo hit, ngưng fx.update + pose trong `freeze` giây
+```
+
+- **Chọn chạy JS trực tiếp, không bake sprite sheet:** hero có palette riêng, effect phải bám mục tiêu đang bị đẩy lùi, và core không phụ thuộc gì. Copy `src/core` + các effect dùng vào `src/lib/pixelfx/` (ghi license MIT + NOTICE). Không thêm dependency npm.
+- **Recolor theo hero:** truyền `palette` (5 bước tối → sáng) lấy từ `FX_TINT` của 44 họ nguyên tố. Như vậy một effect phục vụ nhiều hero mà vẫn ra màu riêng.
+- **Seed:** dùng `seed = exchangeId * 31 + hitIndex` để không lặp y hệt, nhưng replay vẫn ra giống nhau.
+- **Lớp DOM giữ lại:** cut-in band, tên ulti, damage number (xem 6.3). Bỏ blur CSS, thay bằng viền pixel.
+- **Ngân sách:** frame cỡ 320x180 chạy `putImageData` mỗi frame là rẻ. Pool hạt dùng `Particles`/`Bits` có sẵn trong `sim.js`. Giữ trần hạt 96/180 như hiện tại.
+
+---
+
+## 4. Brainstorm HERO (đòn thường → ulti)
+
+### 4.1 Đòn thường (mỗi câu đúng)
+
+| Hiện tại | Đề xuất pixelfx |
+|---|---|
+| Sao 8 cánh vector 130 ms | `impacts/hit-spark`: tia chéo lệch theo hướng đòn, lõi kim cương trắng, nón tia lửa nảy trên sàn (0.5 s) |
+| Đường chém vector 200 ms | `melee/sword-slash` (0.75 s), recolor theo nguyên tố; dao găm/quyền dùng `dagger-flurry`/`uppercut`; giáo dùng `thrust`/`spear-sweep`; búa dùng `hammer-smash` |
+| Hit-stop gần như không có cho hit thường | Bảng hit-stop ở 6.1: hit thường 0.04 s, hit nặng 0.08 s |
+| Tia lửa/mảnh giống nhau | Biến thể theo seed, cùng mảnh vụn rơi và nảy trên mặt đất (y = 0 của boss) |
+
+**Combo theo Form (0–3):** Form càng cao thì effect càng "lên đời", nhưng đổi loại hiệu ứng chứ không chỉ tăng số hạt.
+
+- **Form 0:** `hit-spark`
+- **Form 1:** `sword-slash` + `hit-spark`
+- **Form 2:** `double-slash`; dấu X đọng lại 1 nhịp
+- **Form 3:** `spin-slash` + `crit-hit` ở hit cuối
+
+### 4.2 Finisher (hit cuối của exchange)
+
+- Dùng `impacts/crit-hit`: starburst trắng overshoot, ring vỡ thành cung, mảnh rơi xuống sàn. Cộng freeze 0.14 s và shake 2–3 px pixel-snap (thay ±3 px ngẫu nhiên).
+- Boss phản ứng: `impacts/hit-flash`, tức 1 frame trắng rồi màu của chính boss nhuộm đỏ và nháy. Hiện có thể làm trên canvas sprite boss bằng `source-atop`.
+
+### 4.3 Skill (18 `HeroSkillId`)
+
+Cấu trúc mới thống nhất cho mọi skill: **wind-up 0.15–0.25 s → snap → hit(s) có freeze → dư âm → recovery**, thay cho chuỗi "dash line ngay lập tức → fade tuyến tính".
+
+| Nhóm skill | Map sang pixelfx |
+|---|---|
+| Chém nhiều nhát (đang dùng chung `renderMultiSlashFan`) | Tách ra: `dagger-flurry`, `double-slash`, `spin-slash`, `claw-swipe`, mỗi skill một kiểu |
+| Beam (gigaBuster, blazingFist…) | `arcane/arcane-beam` recolor; mở đầu bằng `lightning/charge-up` thu nhỏ ở tay |
+| Mưa sét / thiên thạch (thunderRain, meteorStorm) | `lightning/lightning-strike` (sigil trên sàn báo trước), `moves/meteor-call` rút gọn |
+| Đấm / đá | `melee/uppercut`, `impacts/blunt-hit` |
+| Lướt chém | `moves/dash-strike`: afterimage pixel, crit, nhảy lùi về vị trí |
+| Phép tinh thể / băng | `ice/*` (frost nova, ice lance) |
+
+Bỏ vòng tia lửa kết thúc chung. Mỗi skill kết bằng dư âm theo nguyên tố: lửa để lại vết cháy, băng để lại sàn đóng băng, sét để lại vết nứt phát sáng, bóng tối để lại khói tím.
+
+### 4.4 Exclusive move (22)
+
+Giữ ý tưởng nhưng vẽ lại bằng primitive pixel. Đề xuất ghép:
+
+- Dạng phân thân: afterimage của `dash-strike`
+- Dạng chưởng: `arcane-beam` + `mana-burst`
+- Dạng hố đen: `shadow/void-orb` / `shadow/black-hole`
+- Dạng dừng thời gian: `transitions/glitch-wipe` + đóng băng khung
+
+> ⚠️ **Lưu ý bản quyền:** pixelfx dặn "không tái tạo sprite, nhân vật hay chiêu đặc trưng của game/anime cụ thể". Một số id hiện có gợi ý anime (`chidoriLance`, `seriousPunch`, `hollowOrb`, `kiBeam`, `infiniteVoid`). Đề xuất giữ hình ảnh generic khi vẽ lại, và cân nhắc đổi tên hiển thị.
+
+### 4.5 Ultimate (~40 `UltiId`)
+
+**Khung 5 nhịp chung cho mọi ulti** (tổng giữ ≤ 2.6 s như hiện tại, không kéo dài thêm):
+
+| Nhịp | Thời gian | Nội dung pixelfx |
+|---|---|---|
+| 1. Gom lực | 0–0.5 s | `lightning/charge-up` hoặc `explosions/implosion` (hút vào một điểm), màn tối dần theo bước; cut-in band chạy song song |
+| 2. Khoảnh khắc | 0.5–0.8 s | `impacts/impact-frame`: 2 frame trắng với đường burst đen lao vào, 2 frame đảo màu (thay flash full-screen CSS 0.32 s) |
+| 3. Payload | 0.8–1.9 s | Effect chủ đạo theo nguyên tố (bảng dưới), 2–4 hit có freeze tăng dần, hit cuối freeze 0.2 s |
+| 4. Dư âm | 1.9–2.4 s | Khói `SMOKE`/`DUST` cuộn, mảnh vụn rơi, vết cháy/nứt trên sàn mờ dần bằng dither |
+| 5. Recovery | 2.4–2.6 s | Hero về tư thế (đã có pose quay lưng 12%), mọi hạt tan hết trước khi kết thúc |
+
+**Payload theo họ nguyên tố** (thay template tia tỏa tròn dùng chung cho 10 ulti):
+
+| Họ | Payload |
+|---|---|
+| Lửa / magma | `explosions/small-explosion` → `big-explosion` (rút gọn), `fire/*` |
+| Sét | `lightning/thunderclap` + `chain-lightning` |
+| Băng / nước | `moves/ice-lance-throw`, `ice/*`, `water/*` |
+| Thánh | `moves/holy-smite`, `holy/holy-pillar`, `holy/sunburst` |
+| Bóng tối / hư không | `shadow/black-hole`, `shadow/eclipse`, `shadow/dark-explosion` |
+| Bí thuật | `arcane/magic-circle-cast` (vòng tự vẽ, rune bật lần lượt, cột sáng) |
+| Đất / sức mạnh | `moves/ground-pound`, `impacts/ground-slam`, `moves/earth-stomp` |
+| Thiên nhiên / dễ thương (catStorm, miracleHarvest…) | `nature/*`, `explosions/firework-burst`, `ui/confetti` |
+
+---
+
+## 5. Brainstorm BOSS
+
+### 5.1 Charge riêng cho từng họ (thay `drawCharge` dùng chung)
+
+| Boss | Charge (anticipation) | Đòn thường | Ulti |
+|---|---|---|---|
+| lich | Đầu lâu xanh tụ quanh tay | `shadow/necro-skulls`, `shadow/soul-drain` | `melee/scythe-reap` khổng lồ + `spawn/soul-rise` |
+| magma | Mặt đất đỏ rực, nứt sáng | `fire/*`, tàn than bay lên | `explosions/small-explosion` dạng phun trào; thay gradient bằng ramp `PAL.lava` |
+| titan | Nhấc chân, bụi rơi | `moves/earth-stomp`, `melee/hammer-smash` | `moves/ground-pound` + sóng xung kích |
+| shadow | Bóng loang trên sàn | `shadow/shadow-tendrils`, `grasping-hands` | `shadow/eclipse` + quân bóng tối mọc lên (`spawn/summon-rise`) |
+| curse | Sigil nguyền tự vẽ | `shadow/hex-sigil`, `status/cursed` lên hero | `shadow/curse` diện rộng |
+| moon | Trăng tròn sáng dần, màn xanh lạnh | `ice/*` + `arcane/arcane-missiles` | `shadow/eclipse` đảo màu, mưa tinh thể |
+| ant | Râu rung, bầy kiến | `critters/*` + `melee/claw-swipe` | Bầy tràn qua sàn rồi `impacts/ground-slam` |
+| storm | Mây giông hình thành (`lightning/storm-cloud`) | `lightning/zap-hit`, `lightning-strike` | `lightning/thunderclap` + mưa sét |
+
+- **Nhịp hit đòn thường:** bỏ nhịp cố định 0.39/0.52/0.65. Mỗi move có `act.hits` riêng (1 hit nặng, 3 hit nhanh, hoặc 2 hit chéo) để học viên cảm được kiểu đòn khác nhau.
+- **Phase 2:** không chỉ đổi màu. Thêm hiệu ứng trạng thái lặp trên boss (`status/rage`, aura `fire/*` hoặc `shadow/shadow-flames`) và chuyển phase bằng `transitions/shatter-wipe`.
+
+### 5.2 Khi học viên trả lời sai (boss đánh hero)
+
+- Thay vignette radial-gradient đỏ bằng viền dither 2 bước đỏ ở mép màn hình (không gradient, không blur).
+- Hero trúng đòn: `impacts/hit-flash` lên sprite hero, `ui/heart-lost` khi mất tim.
+- Freeze 0.08 s, shake theo độ nặng của đòn boss thay vì cố định 7–12 px.
+
+### 5.3 Taunt, gloat, hạ gục
+
+- **Taunt:** giữ bong bóng chữ nhưng đổi sang khung pixel (viền 1 px bậc thang, không border-radius mượt). Thêm `ui/exclamation` trên đầu boss trước khi nói.
+- **Boss bị hạ:** `spawn/shatter-death` hoặc `spawn/disintegrate` (theo họ: lich dùng `soul-rise`, magma dùng `dissolve-burn`), sau đó `ui/quest-complete`. Hiện là boss rơi 1.54 s, giữ nguyên thời lượng.
+- **Hero hồi sinh:** `holy/resurrection` hoặc `spawn/respawn-beam`, thay cột sáng hiện tại.
+
+---
+
+## 6. Phản hồi va chạm dùng chung
+
+### 6.1 Bảng hit-stop theo trọng lượng
+
+Lấy theo khoảng 0.03–0.2 s của pixelfx. Áp cho cả effect lẫn sprite, cùng lúc.
+
+| Loại | Freeze | Shake | Ghi chú |
+|---|---|---|---|
+| Hit thường | 0.04 s | 1 px | đủ "chạm" mà không chậm nhịp gõ |
+| Hit nặng / Form 3 | 0.08 s | 2 px | |
+| Finisher | 0.14 s | 3 px | hiện là 110 ms, tăng nhẹ |
+| Hit cuối ulti | 0.20 s | 4 px | thay jolt ngẫu nhiên ±3 px |
+| Boss đánh trúng | 0.08 s | 2–4 px | theo độ nặng của move |
+
+Shake snap theo pixel nghệ thuật (bội số 3 px CSS) để sprite không bị nhòe.
+
+### 6.2 Afterimage và trail
+
+- Afterimage pixel dùng palette 2 bước, mờ dần bằng dither thay alpha mượt.
+- Bỏ việc copy canvas mỗi 28–38 ms.
+
+### 6.3 Damage number
+
+- Dùng `ui/damage-number` / `ui/crit-number` của pixelfx (font pixel, nảy lên, rơi), vẽ trong pixel frame thay DOM + CSS.
+- Vị trí jitter theo seed, không theo `hitIndex % 3`.
+- Nếu muốn giữ DOM để chữ sắc nét thì ít nhất đổi sang font pixel và bỏ text-shadow blur.
+
+### 6.4 Âm thanh
+
+pixelfx không có âm thanh. Đề xuất mỗi họ nguyên tố một "màu âm" (lửa: noise burst; sét: crackle; băng: ping cao) trong `lib/audio.ts`, và phát đúng khung hit đã có. Ưu tiên thấp, làm sau.
+
+---
+
+## 7. Timing đề xuất
+
+Mục tiêu là cảm giác mạnh hơn nhưng ngắn hơn, vì đây là vòng lặp sau mỗi câu trả lời.
+
+| Khoảnh khắc | Hiện tại | Đề xuất |
+|---|---|---|
+| Melee mỗi câu đúng | 1.5 s (+110 ms/beat) | 1.1–1.3 s, giữ 1.1 s khi bàn phím mở |
+| Skill | fade tuyến tính nửa sau | wind-up 0.2 s + hit + recovery 0.2 s, tổng ≤ 1.3 s |
+| Ulti hero | 2.6 s + 120 ms/beat | giữ 2.6 s, chia 5 nhịp (mục 4.5) |
+| Đòn thường boss | 0.95 s | giữ, đổi nhịp hit theo từng move |
+| Ulti boss | 2.1 s | giữ, thêm charge riêng 0.4 s trong tổng |
+| Boss gloat | 1.7 s | 1.2 s |
+| Taunt | 2.2 s | giữ (đọc chữ cần thời gian), nhưng không chặn input |
+
+---
+
+## 8. Reduced motion
+
+Thay ô vuông 24 px bằng 1 khung tĩnh của effect tương ứng: `hit-spark` frame giữa, sigil của skill, hoặc khung "payload" của ulti. Hiện 0.4 s rồi tắt, không shake, không flash full-screen, không impact frame đảo màu. Sửa luôn comment sai ở `VocabularyScene.tsx:727`.
+
+---
+
+## 9. Lộ trình đề xuất (chia đợt nhỏ, mỗi đợt test được)
+
+| Đợt | Nội dung | Rủi ro |
+|---|---|---|
+| 0. Nền | Copy `pixelfx/src/core` vào `src/lib/pixelfx` + NOTICE MIT; tạo `PixelFxLayer` (frame 1/3, composite, pixelated); chạy song song với canvas cũ sau một cờ | Lệch tọa độ giữa sprite DOM và frame: cần đo anchor một lần mỗi exchange (đã có sẵn) |
+| 1. Đòn thường + finisher | `hit-spark`, `sword-slash` theo nhóm vũ khí, `crit-hit`, bảng hit-stop 6.1, damage number pixel | Hit-stop phải dừng cả `computeCombatSnapshot`, không chỉ VFX |
+| 2. Boss | Charge riêng 8 họ, nhịp hit riêng, hit-flash hero, viền dither khi sai, boss fall | Đổi nhịp hit ảnh hưởng `combat-engine` tests: cập nhật test boss-stages/combat-engine |
+| 3. Skill + exclusive | Tách `renderMultiSlashFan`, khung wind-up/recovery, dư âm theo nguyên tố | Nhiều case, làm theo nhóm |
+| 4. Ulti | Khung 5 nhịp, impact-frame, payload theo họ, bỏ template dùng chung | Ulti là showpiece: theo quy trình pixelfx thì 3–5 draft, render xem contact sheet, tối thiểu 3 vòng sửa |
+| 5. Dọn | Xóa `crispStroke`/`glow`/gradient/CSS blur không dùng, reduced motion, âm thanh theo nguyên tố | |
+
+**Quy trình mỗi effect mới hoặc vẽ lại:** render bằng `node tools/render.mjs <id>` trong `E:\English\pixelfx`, xem `contact.png`, sửa, rồi chạy `node tools/check.mjs <id>` sạch mới đưa vào game.
+
+---
+
+## 10. Câu hỏi cần anh chốt trước khi làm
+
+1. **Phạm vi đợt đầu:** làm đợt 0+1 trước (nền + đòn thường/finisher) để anh xem cảm giác, hay đi luôn tới boss?
+2. **Damage number:** chuyển hẳn vào pixel frame (đồng bộ pixel art), hay giữ DOM nhưng đổi font pixel?
+3. **Timing melee:** đồng ý rút từ 1.5 s xuống khoảng 1.2 s không?
+4. **Tên chiêu gợi anime:** có muốn đổi tên hiển thị sang tên generic không?
