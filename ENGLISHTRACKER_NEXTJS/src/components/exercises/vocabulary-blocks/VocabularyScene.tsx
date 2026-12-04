@@ -22,15 +22,14 @@ import {
   BOSS_ULTIMATE_HITS,
   buildComboScript,
   buildComboTimeline,
-  comboWeight,
   computeCombatSnapshot,
   LAUNCH_MOVES,
   computeHeroForm,
   getWarriorDef,
+  heroExchangeDurationMs,
   HERO_SKILL_MOTION,
   isRangedBossSkill,
   MELEE_DURATION_ULTIMATE_MS,
-  meleeDurationMs,
   selectBossSkill,
   STAGE_CLEAR_PAUSE_MS,
   HERO_TRANSFORM_MS,
@@ -135,8 +134,8 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
 }
 
 /** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
-function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean): number {
-  return meleeDurationMs({ isUlti: isStageClear, keyboardOpen, beats: Math.round(comboWeight(combo)) });
+function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean, warriorId?: string | null): number {
+  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti: isStageClear, warriorId });
 }
 
 export default function VocabularyScene({
@@ -176,6 +175,7 @@ export default function VocabularyScene({
   highlightCaption,
   shadowBossId,
   onHeroExchangeEnd,
+  skipKey,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -230,9 +230,14 @@ export default function VocabularyScene({
    * warrior revealed. Lets the next word come in at once instead of after a fixed wait.
    */
   onHeroExchangeEnd?: () => void;
+  /** Changes when the player presses Enter to skip the hero's running exchange: it jumps to its end at once. */
+  skipKey?: number;
 }) {
   const onHeroExchangeEndRef = useRef(onHeroExchangeEnd);
   onHeroExchangeEndRef.current = onHeroExchangeEnd;
+  // Read by the running exchange each frame, so a skip needs no re-render of the battle effect.
+  const skipKeyRef = useRef(skipKey);
+  skipKeyRef.current = skipKey;
   const exchangeEndTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
@@ -375,6 +380,7 @@ export default function VocabularyScene({
       resolveCombo({ heroSkillSpec, heroSkill, heroForm: actorForm, warriorId: actorWarriorId, isStageClear: true }),
       keyboardOpen,
       true,
+      heroSkillSpec?.warriorId ?? actorWarriorId,
     )
     : MELEE_DURATION_ULTIMATE_MS;
 
@@ -758,7 +764,7 @@ export default function VocabularyScene({
       ? bossUltimate
         ? keyboardOpen ? BOSS_ULTIMATE_KEYBOARD_MS : BOSS_ULTIMATE_MS
         : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
-      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
+      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
     const playMs = duration * (slowMotion ? SLOW_MOTION : 1);
     // Heavy blows (finishing a long word, a crit, a parry, an ultimate, a hot streak) knock the boss off its feet.
     const knockdown = !wrong && !effectiveClear && !isGhostMode && (heavyHit || promoting || Boolean(heroSkillSpec?.isUlti) || streak >= 3);
@@ -787,6 +793,9 @@ export default function VocabularyScene({
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let prevNow = started;
+    // Enter during the hero's exchange: the skip key changes and the next frame is the exchange's last.
+    const skipBase = skipKeyRef.current;
+    let skipped = false;
     let lastVfxFrame: Parameters<BattleVfxHandle['draw']>[0] | null = null;
     const vfx = vfxRef.current;
     // Resuming keeps the particles and hit count: begin() would respawn every past hit's burst in one frame.
@@ -825,6 +834,14 @@ export default function VocabularyScene({
     }
 
     const tick = (now: number) => {
+      if (!wrong && !skipped && skipKeyRef.current !== skipBase) {
+        // Jump to the end: no hit-stop, and no burst of the skipped hits' sounds and damage numbers.
+        skipped = true;
+        freezeUntil = 0;
+        lastHitSound = -1;
+        exchangeStartRef.current.at = now - playMs;
+        if (heroEl?.style.filter) heroEl.style.removeProperty('filter');
+      }
       // Hit-stop time is pushed into the stored start, so a resumed exchange does not jump ahead by it.
       if (prevNow < freezeUntil) exchangeStartRef.current.at += Math.min(now, freezeUntil) - prevNow;
       prevNow = now;
@@ -961,7 +978,7 @@ export default function VocabularyScene({
           audioManager.playBattleCue(accent);
           accentSoundPlayed = true;
         }
-        if (hitStop && freezeUntil === 0 && snapshot.hitIndex === timeline?.hitAt.length) {
+        if (hitStop && !skipped && freezeUntil === 0 && snapshot.hitIndex === timeline?.hitAt.length) {
           freezeUntil = now + (ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS);
           if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
         }

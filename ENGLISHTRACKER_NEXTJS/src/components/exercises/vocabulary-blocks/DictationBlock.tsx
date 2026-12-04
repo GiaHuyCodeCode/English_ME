@@ -43,6 +43,7 @@ import {
   type HeroTransformState,
   type MatchWarriors,
 } from './combat-engine';
+import { exchangeEnterAction } from './exchange-skip';
 import { drawMatchWarriors } from '@/lib/warrior-deck';
 import styles from './DictationBlock.module.css';
 import {
@@ -341,6 +342,9 @@ export function DictationBlock({
   const advance = useRef<() => void>(null);
   // performance.now() at which the hero's current combo/ultimate finishes on screen; the next word waits for it.
   const exchangeEndsAt = useRef(0);
+  // Enter skips the hero's exchange once per answer; the scene then hands over as usual.
+  const [skipKey, setSkipKey] = useState(0);
+  const exchangeSkipped = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const hasSubmittedRef = useRef<boolean>(false);
@@ -963,6 +967,12 @@ export function DictationBlock({
           handleSkipWrongDiff();
           return;
         }
+        // A correct answer's battle is playing (or done): Enter skips it, then moves on. Works with the input unfocused.
+        if (advance.current) {
+          e.preventDefault();
+          requestAdvance();
+          return;
+        }
         if (showEndScreen && wrongCountInRound > 0) {
           e.preventDefault();
           startNextRound();
@@ -1049,13 +1059,22 @@ export function DictationBlock({
     );
   };
 
-  /** Manual "next" (Enter): skip the word audio, but never cut the hero's combo short — queue until it ends. */
+  /**
+   * Manual "next" (Enter). While the hero's exchange plays, Enter skips the rest of it: the scene jumps to its end
+   * and hands over through onHeroExchangeEnd (after the warrior reveal / stage-clear pause, if any), so the
+   * next word comes exactly once. Afterwards Enter moves on at once.
+   */
   const requestAdvance = () => {
     if (!advance.current) return;
+    const action = exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current);
+    if (action === 'wait') return;
+    if (action === 'skip') {
+      exchangeSkipped.current = true;
+      setSkipKey((k) => k + 1);
+      return;
+    }
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    const waitMs = exchangeEndsAt.current - performance.now();
-    if (waitMs > 0) advanceTimer.current = setTimeout(() => advance.current?.(), waitMs);
-    else advance.current();
+    advance.current();
   };
 
   const handleCheckSpelling = () => {
@@ -1182,6 +1201,7 @@ export function DictationBlock({
         isStageClear: stageClearedNow && opponentMode !== 'ghost',
         isPromoting: promoted,
         speed: bonusTags.includes('rhythm') ? RHYTHM_SPEEDUP : 1,
+        warriorId: heroSkillSpec.warriorId,
       });
       if (parried) {
         setDodge({ wordEvent, at: now });
@@ -1274,6 +1294,7 @@ export function DictationBlock({
       };
       const startedAt = performance.now();
       exchangeEndsAt.current = startedAt + Math.max(850, exchangeHoldMs);
+      exchangeSkipped.current = false;
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
       playWordDelayTimer.current = setTimeout(() => {
         playWord(currentCard, wordEvent, () => {
@@ -1775,6 +1796,7 @@ export function DictationBlock({
         introLine={greeting}
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
         onHeroExchangeEnd={() => advance.current?.()}
+        skipKey={skipKey}
       >
       <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
         {/* Header badges and hint button */}
@@ -2011,7 +2033,7 @@ export function DictationBlock({
           <KeyboardShortcutGuide
             shortcuts={[
               { key: 'Ctrl', label: 'Nghe phát âm' },
-              { key: 'Enter', label: 'Nộp / Qua từ' },
+              { key: 'Enter', label: 'Nộp / Bỏ qua trận / Qua từ' },
             ]}
           />
         </div>

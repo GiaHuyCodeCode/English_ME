@@ -25,6 +25,7 @@ import {
   type HeroTransformState,
   type MatchWarriors,
 } from './combat-engine';
+import { exchangeEnterAction, heroSequenceTailMs } from './exchange-skip';
 import { drawMatchWarriors } from '@/lib/warrior-deck';
 
 interface TestBlockProps {
@@ -90,6 +91,9 @@ export function TestBlock({
   // Auto-advance: the card answered just now, and when its attack (or the wrong-answer read) ends.
   const autoAdvanceCardId = useRef<string | null>(null);
   const exchangeEndsAt = useRef(0);
+  // Enter skips a correct answer's battle once: what remains is the stage-clear pause / warrior reveal (tail).
+  const [skipKey, setSkipKey] = useState(0);
+  const exchangeSkip = useRef({ cardId: '', skipped: true, tailMs: 0 });
   const finishedRace = useRef(false);
   const stageClearLock = useRef(false);
   const finalStageClearRef = useRef(false);
@@ -238,8 +242,14 @@ export function TestBlock({
           isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
           isStageClear: stageClearedNow && opponentMode !== 'ghost',
           isPromoting: Boolean(promotionSpec),
+          warriorId: heroSkillSpec.warriorId,
         });
         exchangeEndsAt.current = performance.now() + Math.max(850, holdMs);
+        exchangeSkip.current = {
+          cardId: card.id,
+          skipped: false,
+          tailMs: heroSequenceTailMs({ isStageClear: stageClearedNow && opponentMode !== 'ghost', isPromoting: Boolean(promotionSpec) }),
+        };
         audioManager.playHeroSkill(heroSkill);
         if (stageClearedNow && opponentMode !== 'ghost') {
           audioManager.playStageClear();
@@ -281,7 +291,7 @@ export function TestBlock({
       handleJumpToQuestion(nextIdx);
     }, Math.max(300, exchangeEndsAt.current - performance.now()));
     return () => clearTimeout(timer);
-  }, [card, handleJumpToQuestion, isSubmitted, nextIdx, revealed]);
+  }, [card, handleJumpToQuestion, isSubmitted, nextIdx, revealed, skipKey]);
 
   useEffect(() => {
     if (!ordered || isSubmitted || !answeredCount || answeredCount !== shuffledCards.length || finishedRace.current) return;
@@ -306,7 +316,15 @@ export function TestBlock({
       if (event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"]')) return;
 
-      if (event.key === 'Enter' && revealed && performance.now() >= exchangeEndsAt.current && (nextIdx !== -1 || (!ordered && onFinish && answeredCount === shuffledCards.length))) {
+      if (event.key === 'Enter' && revealed && card && exchangeSkip.current.cardId === card.id
+        && exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkip.current.skipped) === 'skip') {
+        if (event.target instanceof HTMLElement && event.target.closest('button:enabled, a, [role="button"]')) return;
+        // The hero's battle is still playing: jump to its end; the auto-advance follows after its tail.
+        event.preventDefault();
+        exchangeSkip.current.skipped = true;
+        exchangeEndsAt.current = Math.min(exchangeEndsAt.current, performance.now() + exchangeSkip.current.tailMs);
+        setSkipKey((k) => k + 1);
+      } else if (event.key === 'Enter' && revealed && performance.now() >= exchangeEndsAt.current && (nextIdx !== -1 || (!ordered && onFinish && answeredCount === shuffledCards.length))) {
         if (event.target instanceof HTMLElement && event.target.closest('button:enabled, a, [role="button"]')) return;
         event.preventDefault();
         if (nextIdx !== -1) handleJumpToQuestion(nextIdx);
@@ -323,7 +341,7 @@ export function TestBlock({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [answeredCount, handleJumpToQuestion, isSubmitted, nextIdx, onFinish, options, ordered, revealed, selectOption, shuffledCards.length]);
+  }, [answeredCount, card, handleJumpToQuestion, isSubmitted, nextIdx, onFinish, options, ordered, revealed, selectOption, shuffledCards.length]);
 
   useEffect(() => {
     if (ordered) return;
@@ -463,6 +481,7 @@ export function TestBlock({
             opponentMode={opponentMode}
             ghostOpponent={ghostOpponent}
             track={renderGhostTrack?.(completedWords.size, distinctWords.size)}
+            skipKey={skipKey}
           >
             {question}
           </VocabularyScene>

@@ -27,7 +27,11 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
       return;
     }
     case 'technique':
-      layer.technique(m.fx, m.at, m.now, m.finisher, m.span);
+      layer.technique(m.id, m.move, m.fallback, m.at, m.now, m.finisher, m.span);
+      dirty = true;
+      return;
+    case 'cue':
+      layer.cue(m.cue, m.at, m.now, m.fit);
       dirty = true;
       return;
     case 'ultimate':
