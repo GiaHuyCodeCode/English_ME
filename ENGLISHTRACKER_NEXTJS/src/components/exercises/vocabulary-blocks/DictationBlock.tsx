@@ -1,4 +1,4 @@
-import { battleHighlight } from './battle-presentation';
+import { battleHighlight, inputStreakTier } from './battle-presentation';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
 import {
@@ -7,7 +7,6 @@ import {
   XCircle,
   ArrowRight,
   RotateCcw,
-  Flame,
   Lightbulb,
 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
@@ -371,7 +370,7 @@ export function DictationBlock({
     tokens: { studentChar: string; targetChar: string; isMatch: boolean }[];
   } | null>(null);
 
-  const comboTier = streakCount >= 10 ? 3 : streakCount >= 5 ? 2 : streakCount >= 3 ? 1 : 0;
+  const streakStyle = inputStreakTier(streakCount);
 
   const streakTier = useMemo(() => {
     if (streakCount >= 10) {
@@ -1797,12 +1796,6 @@ export function DictationBlock({
               {stage >= 6 ? 'Master' : `Stage ${stage}`}
             </Badge>
 
-            {streakCount >= 2 && (
-              <Badge variant={streakTier.badgeVariant}>
-                <Flame className="w-3.5 h-3.5" />
-                Chuỗi x{streakCount}
-              </Badge>
-            )}
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
@@ -1869,7 +1862,7 @@ export function DictationBlock({
                 else if (correctFeedback) requestAdvance();
                 else handleCheckSpelling();
               }}>
-                <div className={styles.frame} data-tier={comboTier || undefined}
+                <div className={styles.frame} data-streak={streakStyle || undefined}
                   data-state={wrongTimerActive ? 'wrong' : correctFeedback ? 'correct' : undefined}>
                   <Input
                     ref={inputRef}
@@ -1904,6 +1897,9 @@ export function DictationBlock({
                     aria-invalid={wrongTimerActive || undefined}
                     aria-describedby={wrongTimerActive ? 'vocab-spelling-correction' : undefined}
                   />
+                  {streakCount >= 2 && (
+                    <span key={streakCount} className={styles.streakCount} aria-label={'Chuỗi ' + streakCount}>×{streakCount}</span>
+                  )}
                 </div>
                 <Button
                   type="submit"

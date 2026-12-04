@@ -32,3 +32,24 @@ export function battleHighlight(clear: boolean, promotion: boolean, tags: readon
   if (tags.includes('rhythm')) return 'Giữ nhịp gõ hoàn hảo';
   return 'Combo nổi bật của trận đấu';
 }
+
+export const DAMAGE_MIN_PX = 18;
+export const DAMAGE_MAX_PX = 40;
+const DAMAGE_FULL = 900;
+
+/** Cosmetic damage for one landed hit. It never feeds the score or the boss HP. */
+export function hitDamage(hit: number, totalHits: number, streak: number, ulti: boolean) {
+  const base = 100 + Math.min(Math.max(streak, 0), 20) * 10;
+  const power = (ulti ? 1.6 : 1) * (hit >= totalHits ? 1.8 : 1);
+  return Math.round(base * power) + (hit % 3) * 7;
+}
+
+/** Bigger damage, bigger number, within fixed bounds. */
+export function damageFontPx(damage: number) {
+  return Math.round(DAMAGE_MIN_PX + (DAMAGE_MAX_PX - DAMAGE_MIN_PX) * Math.min(Math.max(damage / DAMAGE_FULL, 0), 1));
+}
+
+/** Streak milestone that styles the answer box; 0 below the first one. */
+export function inputStreakTier(streak: number) {
+  return streak >= 20 ? 20 : streak >= 10 ? 10 : streak >= 5 ? 5 : streak >= 3 ? 3 : 0;
+}

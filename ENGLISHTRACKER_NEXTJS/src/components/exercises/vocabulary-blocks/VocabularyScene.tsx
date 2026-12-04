@@ -6,7 +6,7 @@ import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
 import AnswerFeedback from './AnswerFeedback';
-import { battleAccent, shouldCelebrateOvertake } from './battle-presentation';
+import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
 import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, type BossDamage } from './boss-art';
 import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
 import {
@@ -214,6 +214,7 @@ export default function VocabularyScene({
   const bossRef = useRef<HTMLCanvasElement>(null);
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
+  const damageRef = useRef<HTMLDivElement>(null);
   const [driving, setDriving] = useState(false);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
@@ -307,6 +308,10 @@ export default function VocabularyScene({
   }, [promoting, heroForm, warriorId, shown]);
 
   const combatPhase = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
+  // The hero's ultimate announces its name over the arena.
+  const ultiDef = combatPhase && effectivePhase !== 'wrong' && heroSkillSpec?.isUlti
+    ? getWarriorDef(heroSkillSpec.warriorId ?? actorWarriorId)
+    : null;
   const laughing = effectivePhase === 'wrong' && Boolean(bossLine?.laugh);
   const charging = !isGhostMode && Boolean(parryCharge) && !combatPhase;
   const accent = battleAccent(!isGhostMode && isStageClear, promoting, bonusTags, effectivePhase === 'corrected');
@@ -799,6 +804,24 @@ export default function VocabularyScene({
         const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom
           || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
         audioManager.playComboHit(snapshot.hitIndex - 1, heavy);
+        // Spawned straight into the DOM so a long combo does not re-render the whole scene per hit.
+        const layer = damageRef.current;
+        if (!wrong && layer && arenaBox && bossBox) {
+          const damage = hitDamage(snapshot.hitIndex, timeline?.hitAt.length ?? 1, streak, Boolean(heroSkillSpec?.isUlti));
+          const size = damageFontPx(damage);
+          const label = document.createElement('span');
+          label.className = styles.damageNumber;
+          label.textContent = String(damage);
+          const x = bossBox.left - arenaBox.left + bossBox.width / 2 + bossDx + ((snapshot.hitIndex % 3) - 1) * 24;
+          const y = bossBox.top - arenaBox.top + bossDy + (snapshot.hitIndex % 2) * 14;
+          label.style.left = Math.min(Math.max(x, size * 1.2), arenaBox.width - size * 1.2) + 'px';
+          label.style.top = Math.max(4, y) + 'px';
+          label.style.fontSize = size + 'px';
+          label.style.animationDuration = 500 + size * 8 + 'ms';
+          label.addEventListener('animationend', () => label.remove());
+          layer.appendChild(label);
+          while (layer.childElementCount > 6) layer.firstElementChild?.remove();
+        }
         if (!wrong && !accentSoundPlayed && (accent === 'parry' || accent === 'mastered' || (accent === 'finish' && snapshot.hitIndex === timeline?.hitAt.length))) {
           audioManager.playBattleCue(accent);
           accentSoundPlayed = true;
@@ -1015,19 +1038,26 @@ export default function VocabularyScene({
         )}
 
         <BattleVfxCanvas ref={vfxRef} />
+        <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
+        {ultiDef && (
+          <div key={effectiveEventKey} className={styles.ultiBanner} aria-hidden="true"
+            style={{ '--ulti-color': ultiDef.primaryColor, '--ulti-ink': ultiDef.glowColor } as CSSProperties}>
+            {ultiDef.title}
+          </div>
+        )}
+        <AnswerFeedback phase={phase} eventKey={eventKey} enabled={answerFeedback && !slowMotion}>
+          {charging && parryCharge ? (
+            <span key={parryCharge.key} className={styles.chargeCue}>
+              Gõ đúng để phản đòn
+              <i className={styles.parryTimer} style={{ animationDuration: parryCharge.windowMs + 'ms' }} />
+            </span>
+          ) : transformFx ? <span className={styles.momentLabel}>{transformFx.name}</span>
+            : raceLine ? <span key={raceLine.id} className={styles.momentLabel}>{raceLine.text}</span>
+            : phaseFx ? <span className={styles.momentLabel}>PHA 2</span>
+            : slowMotion && highlightCaption ? <span className={styles.momentLabel}>{highlightCaption}</span>
+            : null}
+        </AnswerFeedback>
       </div>
-      <AnswerFeedback phase={phase} eventKey={eventKey} enabled={answerFeedback && !slowMotion}>
-        {charging && parryCharge ? (
-          <span key={parryCharge.key} className={styles.chargeCue}>
-            Gõ đúng để phản đòn
-            <i className={styles.parryTimer} style={{ animationDuration: parryCharge.windowMs + 'ms' }} />
-          </span>
-        ) : transformFx ? <span className={styles.momentLabel}>{transformFx.name}</span>
-          : raceLine ? <span key={raceLine.id} className={styles.momentLabel}>{raceLine.text}</span>
-          : phaseFx ? <span className={styles.momentLabel}>PHA 2</span>
-          : slowMotion && highlightCaption ? <span className={styles.momentLabel}>{highlightCaption}</span>
-          : null}
-      </AnswerFeedback>
       {raid && (
         <div className={styles.raidStrip} style={{ '--raid-color': raid.color } as CSSProperties}
           aria-label={`Boss lớp ${raid.name}: còn ${Math.max(0, raid.maxHp - raid.damage)} trên ${raid.maxHp} HP. Bạn đã gây ${raid.myDamage} sát thương.`}>

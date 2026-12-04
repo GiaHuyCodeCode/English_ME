@@ -788,14 +788,18 @@
 }
 .arena[data-replay] .backdrop { filter: sepia(.25) contrast(1.1); }
 
-/* Submit feedback lives outside the animated arena and never shifts the input. */
+/* Submit feedback floats over the arena floor, so it takes no layout space. */
 .feedbackRail {
-  position: relative;
+  position: absolute;
+  z-index: 9;
+  left: 0;
+  right: 0;
+  bottom: .1rem;
   display: grid;
   place-items: center;
-  height: 1.75rem;
+  height: 1.5rem;
   overflow: hidden;
-  background: #0c1220;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
   pointer-events: none;
   font-family: var(--font-mono), ui-monospace, monospace;
 }
@@ -923,3 +927,53 @@
 }
 
 .scene[data-keyboard-open] .transformBurst { left: 20%; }
+
+/* ---------- Damage numbers and the hero's ultimate name ---------- */
+.damageLayer { position: absolute; z-index: 8; inset: 0; overflow: hidden; pointer-events: none; }
+.damageNumber {
+  position: absolute;
+  transform: translateX(-50%);
+  color: #fff4c2;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 2px 2px 0 #7f1d1d, -1px -1px 0 #111827;
+  animation: damageFloat .7s ease-out both;
+}
+@keyframes damageFloat {
+  0% { opacity: 0; transform: translateX(-50%) translateY(6px) scale(.6); }
+  18% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.2); }
+  35% { transform: translateX(-50%) translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-28px) scale(1); }
+}
+.ultiBanner {
+  position: absolute;
+  z-index: 7;
+  top: 36%;
+  left: 0;
+  right: 0;
+  padding: .2rem .5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  pointer-events: none;
+  border-block: 1px solid var(--ulti-color);
+  background: linear-gradient(90deg, transparent, #0b1020e6 22%, #0b1020e6 78%, transparent);
+  color: var(--ulti-ink);
+  font-size: clamp(.95rem, 4vw, 1.5rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .08em;
+  text-shadow: 0 0 10px var(--ulti-color);
+  animation: ultiSlide 1.2s ease-out both;
+}
+@keyframes ultiSlide {
+  0% { opacity: 0; transform: translateX(-40%); }
+  18%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateX(12%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .damageNumber, .ultiBanner { animation-name: quietFade; }
+}
+@keyframes quietFade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
