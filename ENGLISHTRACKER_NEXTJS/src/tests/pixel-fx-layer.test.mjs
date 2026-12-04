@@ -110,6 +110,22 @@ test('fit squeezes a long effect into the exchange and stops loops in time', asy
   assert.equal(layer.count, 0, 'both end within 1.5 s');
 });
 
+test('every catalog effect is a real, body-free pixelfx module, incl. the signature-move effects', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const catalog = readFileSync(fileURLToPath(new URL('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts', import.meta.url)), 'utf8');
+  for (const id of ['arcaneBeam', 'arcaneOrb', 'voidOrb', 'blackHole', 'timeStop', 'summonRise', 'cherryBlossoms', 'cartoonPow', 'nuke', 'shadowFlames', 'spiritFlame', 'fireBreath', 'chainLightning', 'heavyCleave', 'scytheReap', 'whipCrack', 'iceSpikes', 'waterJet', 'starFall', 'smokeBomb']) {
+    assert.ok(PFX[id]?.meta?.duration > 0, `${id} is vendored`);
+  }
+  for (const [id, mod] of Object.entries(PFX)) {
+    assert.ok(mod.meta?.duration > 0 && typeof (mod.create ?? mod.draw) === 'function', `${id} is an effect`);
+    const path = catalog.match(new RegExp(`import \\* as ${id} from '([^']+)'`))?.[1];
+    assert.ok(path, `${id} is imported by path`);
+    const src = readFileSync(fileURLToPath(new URL(path.replace('../../../lib', '../lib'), import.meta.url)), 'utf8');
+    assert.ok(!src.includes('o.actor'), `${id} draws no stock body`);
+  }
+});
+
 test('every boss has its own effects and every move keeps three blows inside the strike window', async () => {
   const { BOSS_FX, SKILL_BURST, ULTI_PAYLOAD, elementOf } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
   const combat = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
