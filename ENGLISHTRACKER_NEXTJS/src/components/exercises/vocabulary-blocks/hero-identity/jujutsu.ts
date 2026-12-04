@@ -15,7 +15,7 @@ export const JUJUTSU: Record<string, HeroIdentity> = {
     ],
     finisher: fin('HOLLOW TECHNIQUE: PURPLE!', c('voidOrb'), c('arcaneBeam', { at: 'hero' })),
     ulti: ult('DOMAIN EXPANSION: UNLIMITED VOID',
-      u(0.02, 'blackHole', { at: 'screen', dy: -40 }), u(0.3, 'timeStop', { at: 'floor' }), u(0.5, 'impactFrame'),
+      u(0.02, 'blackHole', { at: 'screen', dy: 30 }), u(0.3, 'timeStop', { at: 'floor' }), u(0.5, 'impactFrame'),
       u(0.53, 'voidOrb'), u(0.66, 'plasmaExplosion', { shake: 4 })),
   },
   abyss_king: {

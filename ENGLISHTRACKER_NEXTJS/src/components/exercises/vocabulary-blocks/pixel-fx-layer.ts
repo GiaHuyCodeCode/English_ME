@@ -183,7 +183,8 @@ export function createPixelFxLayer() {
       flip: cue.flip ?? false,
       fit,
       dx,
-      dy: cue.dy ?? 0,
+      // The arena is only ~70 art px tall above the floor: a big lift would carry the effect off screen.
+      dy: Math.max(-20, Math.min(30, cue.dy ?? 0)),
       still,
       travelFrom: cue.travel && !still ? hx : undefined,
     }, nowMs, extra);
@@ -244,7 +245,7 @@ export function createPixelFxLayer() {
       }
       while (ultimateNext < phases.length && phases[ultimateNext].start <= progress) {
         const phase = phases[ultimateNext++];
-        play(phase, at, nowMs, phase.fit ?? (phase.start < 0.5 ? 1.4 : 0.9));
+        play(phase, at, nowMs, phase.fit ?? (phase.start < 0.5 ? 1.4 : 1.2));
       }
     },
     /** Spawns the effects of one landed hero hit. `still` (reduced motion) keeps one held frame and no motion. */
