@@ -9,7 +9,7 @@ export type PfxName = keyof typeof PFX;
 export type PixelFxCommand =
   | { t: 'init'; canvas: OffscreenCanvas }
   | { t: 'spawn'; mod: PfxName; at: PixelSpawn; now: number; extra?: Record<string, unknown> }
-  | { t: 'technique'; fx: TechniqueFx; at: PixelSpawn; now: number; finisher: boolean }
+  | { t: 'technique'; fx: TechniqueFx; at: PixelSpawn; now: number; finisher: boolean; span?: number }
   | { t: 'ultimate'; id: WarriorArchetypeId; progress: number; at: PixelSpawn; now: number; still: boolean }
   | { t: 'hit'; h: PixelHit; now: number; still: boolean }
   | { t: 'reset' }

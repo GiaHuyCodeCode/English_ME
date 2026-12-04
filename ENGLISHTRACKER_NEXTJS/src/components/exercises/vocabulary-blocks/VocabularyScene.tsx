@@ -112,7 +112,9 @@ function resolveCombo(params: {
 /** Share of an ultimate exchange spent gathering power before the dash, and holding the turned-away pose after. */
 const ULTI_CHARGE = 0.1;
 const ULTI_POSE = 0.12;
-const ULTI_FREEZE_MS = 120;
+const ULTI_FREEZE_MS = 70;
+/** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
+const HEAVY_FREEZE_MS = 55;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
 const ULTI_OUTLINE = 'drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff)';
 
@@ -173,6 +175,7 @@ export default function VocabularyScene({
   slowMotion = false,
   highlightCaption,
   shadowBossId,
+  onHeroExchangeEnd,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -222,7 +225,15 @@ export default function VocabularyScene({
   highlightCaption?: string;
   /** Hidden boss unlocked: this boss, fought last, appears as its shadow form. */
   shadowBossId?: BossArchetypeId | null;
+  /**
+   * The hero's exchange is over on screen: back at its spot, and (after a farewell ultimate) the new
+   * warrior revealed. Lets the next word come in at once instead of after a fixed wait.
+   */
+  onHeroExchangeEnd?: () => void;
 }) {
+  const onHeroExchangeEndRef = useRef(onHeroExchangeEnd);
+  onHeroExchangeEndRef.current = onHeroExchangeEnd;
+  const exchangeEndTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
   const heroContainerRef = useRef<HTMLDivElement>(null);
@@ -485,6 +496,7 @@ export default function VocabularyScene({
   }, [shown.form, shown.warriorId]);
 
   useEffect(() => () => {
+    if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
     if (transformTimer.current) clearTimeout(transformTimer.current);
     if (warriorSwapTimer.current) clearTimeout(warriorSwapTimer.current);
   }, []);
@@ -775,6 +787,7 @@ export default function VocabularyScene({
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let prevNow = started;
+    let lastVfxFrame: Parameters<BattleVfxHandle['draw']>[0] | null = null;
     const vfx = vfxRef.current;
     // Resuming keeps the particles and hit count: begin() would respawn every past hit's burst in one frame.
     if (freshExchange) vfx?.begin();
@@ -823,6 +836,8 @@ export default function VocabularyScene({
           const j = 3 * k * Math.sin((1 - k) * Math.PI * 4);
           arenaEl.style.transform = `translate3d(${j.toFixed(1)}px, ${(j * 0.5).toFixed(1)}px, 0)`;
         }
+        // The fighters hold, but the effects keep flowing: a whole frozen screen read as a hitch.
+        if (vfx && lastVfxFrame) vfx.draw({ ...lastVfxFrame, nowMs: now });
         rafId = requestAnimationFrame(tick);
         return;
       }
@@ -947,7 +962,7 @@ export default function VocabularyScene({
           accentSoundPlayed = true;
         }
         if (hitStop && freezeUntil === 0 && snapshot.hitIndex === timeline?.hitAt.length) {
-          freezeUntil = now + (ultiMove ? ULTI_FREEZE_MS : 90);
+          freezeUntil = now + (ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS);
           if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
         }
         if (wrong && bossUltimate && snapshot.hitIndex === BOSS_ULTIMATE_HITS.length && arenaBox && heroBox) {
@@ -978,7 +993,8 @@ export default function VocabularyScene({
         const bossCenter = bossBox
           ? ([bossBox.left - arenaBox.left + bossBox.width * 0.45 + bossDx, bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy] as const)
           : ([snapshot.bossX * width, height * 0.58] as const);
-        vfx.draw({
+        lastVfxFrame = {
+          comboMs: ultiMove ? playMs * (1 - ULTI_CHARGE - ULTI_POSE) : playMs,
           progress: p,
           afterBurst: posing,
           nowMs: now,
@@ -1000,7 +1016,8 @@ export default function VocabularyScene({
           accent,
           bossId: stage.id,
           reducedMotion,
-        });
+        };
+        vfx.draw(lastVfxFrame);
       }
 
       const lastImpact = timeline?.hitAt[timeline.hitAt.length - 1] ?? 1;
@@ -1027,6 +1044,14 @@ export default function VocabularyScene({
         // The next warrior enters only after the outgoing warrior's ultimate.
         if (promoting) {
           warriorSwapTimer.current = setTimeout(() => setShown({ form: heroForm, warriorId }), effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
+        }
+        if (!wrong) {
+          // Hero is back at its spot: hand over to the next word now, or once the new warrior is revealed
+          // (and the next boss walks in, after a stage clear).
+          const after = (promoting ? HERO_TRANSFORM_MS : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
+          if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
+          if (after > 0) exchangeEndTimer.current = setTimeout(() => onHeroExchangeEndRef.current?.(), after);
+          else onHeroExchangeEndRef.current?.();
         }
       }
     };

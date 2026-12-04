@@ -844,7 +844,7 @@ export const HERO_TRANSFORM_MS = 1100;
 export const OVERCLOCK_WINDOW_MS = 3500;
 export const MELEE_DURATION_NORMAL_MS = 1500;
 export const MELEE_DURATION_KEYBOARD_MS = 1100;
-export const MELEE_DURATION_ULTIMATE_MS = 2600;
+export const MELEE_DURATION_ULTIMATE_MS = 3400;
 
 /** Extra time per combo beat above the base 3, so 6-7 beat legendary combos are not rushed. */
 export function meleeDurationMs(params: {
@@ -2009,7 +2009,7 @@ function movesHits(move: HeroMove, form: HeroForm): number {
 /** Relative time a beat gets inside the strike window. */
 export function moveWeight(move: HeroMove): number {
   switch (move) {
-    case 'finisher': return 1.8;
+    case 'finisher': return 2.2;
     case 'phantomDash': return 1.6;
     case 'aerialRave':
     case 'cloneRush':
@@ -2158,7 +2158,8 @@ export interface ComboTimelineBeat extends ComboBeat {
   hitAt: readonly number[];
   /** Hits within the beat, as 0..1 of the beat in visual (frozen) time. */
   localHits: readonly number[];
-  freeze: number;
+  /** Hit-stop after each hit, as a fraction of the beat (0: the motion flows straight on). */
+  freezes: readonly number[];
 }
 
 export interface ComboTimeline {
@@ -2209,7 +2210,17 @@ function localHitTimes(move: HeroMove, hits: number): number[] {
   return Array.from({ length: hits }, (_, i) => from + ((to - from) * i) / (hits - 1));
 }
 
-/** Lays the combo out on 0..1 progress; finisher beats get 1.8x the time of a normal beat. */
+/** Beats whose last blow holds the frame, as a fraction of the beat. */
+const HEAVY_HOLD: Partial<Record<HeroMove, number>> = {
+  finisher: 0.1,
+  launcher: 0.16,
+  diveSlam: 0.18,
+  heelDrop: 0.16,
+  quakeStomp: 0.14,
+  seriousPunch: 0.14,
+};
+
+/** Lays the combo out on 0..1 progress; finisher beats get 2.2x the time of a normal beat. */
 export function buildComboTimeline(combo: ComboScript, counter = false): ComboTimeline {
   const approachEnd = counter ? 0.2 : 0.14;
   const strikeEnd = 0.84;
@@ -2223,33 +2234,50 @@ export function buildComboTimeline(combo: ComboScript, counter = false): ComboTi
     const end = cursor + len;
     cursor = end;
     const localHits = localHitTimes(beat.move, beat.hits);
-    // Short holds: long per-hit freezes (up to half a beat) read as stutter rather than impact.
-    const freeze = Math.min(0.24 / Math.max(1, localHits.length), beat.move === 'finisher' ? 0.09 : 0.05);
-    const scale = 1 - freeze * localHits.length;
-    const beatHitAt = localHits.map((h, k) => start + (h * scale + k * freeze) * len);
+    // Hit-stop only on the last blow of a heavy beat: a 1-frame hold after every hit read as dropped frames,
+    // not as impact. The one that stays is long enough (~50 ms and up) to read as a deliberate hold.
+    const hold = HEAVY_HOLD[beat.move] ?? 0;
+    const freezes = localHits.map((_, k) => (k === localHits.length - 1 ? hold : 0));
+    const scale = 1 - hold;
+    let held = 0;
+    const beatHitAt = localHits.map((h, k) => {
+      const at = start + (h * scale + held) * len;
+      held += freezes[k];
+      return at;
+    });
     hitAt.push(...beatHitAt);
-    return { ...beat, start, end, hitAt: beatHitAt, localHits, freeze };
+    return { ...beat, start, end, hitAt: beatHitAt, localHits, freezes };
   });
   return { approachEnd, strikeEnd, beats, hitAt };
 }
 
+/** Impact without stopping time: boss flinch and a light shake fade over a sliver of the beat. */
+const FLINCH = 0.08;
+const flinch = (since: number) => (since >= 0 && since < FLINCH ? 1 - since / FLINCH : 0);
+
 /** Maps real beat time to visual time with a freeze-frame after every hit (fighting-game hit-stop). */
 function hitStopTime(t: number, beat: ComboTimelineBeat): { vt: number; pulse: number; landed: number } {
   const n = beat.localHits.length;
-  const fz = beat.freeze;
-  const scale = 1 - fz * n;
+  const fz = beat.freezes;
+  const scale = 1 - fz.reduce((a, b) => a + b, 0);
   let landed = 0;
+  let held = 0; // freeze time already spent before hit k
   for (let k = 0; k < n; k++) {
     const h = beat.localHits[k];
-    const realStart = h * scale + k * fz;
+    const realStart = h * scale + held;
     if (t < realStart) {
-      return { vt: (k === 0 ? 0 : beat.localHits[k - 1]) + (t - ((k === 0 ? 0 : beat.localHits[k - 1] * scale + k * fz))) / scale, pulse: 0, landed };
+      const prev = k === 0 ? 0 : beat.localHits[k - 1];
+      const vt = prev + (t - (prev * scale + held)) / scale;
+      // A held blow already had its pulse during the hold; only flowing blows flinch afterwards.
+      return { vt, pulse: k === 0 || fz[k - 1] > 0 ? 0 : flinch(vt - prev), landed };
     }
     landed = k + 1;
-    if (t < realStart + fz) return { vt: h, pulse: 1 - (t - realStart) / fz, landed };
+    if (fz[k] > 0 && t < realStart + fz[k]) return { vt: h, pulse: 1 - (t - realStart) / fz[k], landed };
+    held += fz[k];
   }
   const last = beat.localHits[n - 1];
-  return { vt: Math.min(1, last + (t - (last * scale + n * fz)) / scale), pulse: 0, landed };
+  const vt = Math.min(1, last + (t - (last * scale + held)) / scale);
+  return { vt, pulse: fz[n - 1] > 0 ? 0 : flinch(vt - last), landed };
 }
 
 export function selectBossSkill(

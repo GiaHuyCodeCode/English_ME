@@ -12,7 +12,7 @@ const MAX_STEP = 0.1;
 
 export interface PixelFxClient {
   spawn(mod: PixelFxModule, at: PixelSpawn, nowMs: number, extra?: Record<string, unknown>): void;
-  technique(fx: TechniqueFx, at: PixelSpawn, nowMs: number, finisher?: boolean): void;
+  technique(fx: TechniqueFx, at: PixelSpawn, nowMs: number, finisher?: boolean, span?: number): void;
   ultimate(id: WarriorArchetypeId, progress: number, at: PixelSpawn, nowMs: number, still?: boolean): void;
   hit(h: PixelHit, nowMs: number, still?: boolean): void;
   reset(): void;
@@ -78,9 +78,9 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       const name = NAME_OF.get(mod);
       if (name) send({ t: 'spawn', mod: name, at, now: nowMs, extra });
     },
-    technique(fx, at, nowMs, finisher = false) {
-      if (local) return local.technique(fx, at, nowMs, finisher);
-      send({ t: 'technique', fx, at, now: nowMs, finisher });
+    technique(fx, at, nowMs, finisher = false, span) {
+      if (local) return local.technique(fx, at, nowMs, finisher, span);
+      send({ t: 'technique', fx, at, now: nowMs, finisher, span });
     },
     ultimate(id, progress, at, nowMs, still = false) {
       if (local) return local.ultimate(id, progress, at, nowMs, still);
