@@ -58,7 +58,7 @@ test('next word waits for the ultimate, boss exit and warrior reveal', () => {
   const combo = buildPromotionUltiSpec({ fromForm: 0, fromWarriorId: WARRIOR_ROSTER[0].id, streak: 5, isFinalBoss: false }).combo;
   const attack = heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti: true });
   assert.equal(heroSequenceDurationMs({ combo, keyboardOpen: false, isUlti: true, isStageClear: true, isPromoting: true }),
-    attack + STAGE_CLEAR_PAUSE_MS + 1900 + 200);
+    attack + STAGE_CLEAR_PAUSE_MS + 1100 + 200);
 });
 
 test('advanceHeroTransform marks every fifth answer and drops exactly 1 form on wrong answer', () => {

@@ -157,7 +157,7 @@ export function createPixelFxLayer() {
       else spawn(h.form === 2 ? PFX.doubleSlash : PFX.swordSlash, { ...at, dx: -48 }, nowMs, { sparks });
     },
     /** Steps (unless frozen by hit-stop) and paints every live effect onto the pixel canvas. */
-    render(canvas: HTMLCanvasElement | null, cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number) {
+    render(canvas: HTMLCanvasElement | OffscreenCanvas | null, cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number) {
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
@@ -185,8 +185,11 @@ export function createPixelFxLayer() {
         img = new ImageData(fw, fh);
         canvas.width = fw;
         canvas.height = fh;
-        canvas.style.width = `${fw * s}px`;
-        canvas.style.height = `${fh * s}px`;
+        // An OffscreenCanvas (worker) has no style: its placeholder element is sized on the main thread.
+        if ('style' in canvas) {
+          canvas.style.width = `${fw * s}px`;
+          canvas.style.height = `${fh * s}px`;
+        }
       }
       clearFrame(frame);
       for (const e of live) e.fx.draw(frame, undefined);

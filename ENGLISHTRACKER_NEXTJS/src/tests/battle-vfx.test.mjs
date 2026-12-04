@@ -9,6 +9,23 @@ import { DEFAULT_BOSS_ORDER } from '../components/exercises/vocabulary-blocks/bo
 import * as pixelLayer from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 import * as pixelCatalog from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
 
+globalThis.ImageData ??= class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
+
+/** The worker-backed client, run in-process: the same layer, painting into a fake pixel canvas. */
+function localPixelClient(stats) {
+  const layer = pixelLayer.createPixelFxLayer();
+  const px = { width: 0, height: 0, getContext: () => ({ putImageData: () => stats.paints++, clearRect() {} }) };
+  return {
+    spawn: layer.spawn, technique: layer.technique, ultimate: layer.ultimate, hit: layer.hit,
+    reset: () => layer.reset(),
+    frame: (w, h, s, dt, frozen, now) => {
+      layer.render(px, w, h, s, dt, frozen, now);
+      stats.live = Math.max(stats.live, layer.count);
+    },
+    dispose() {},
+  };
+}
+
 test('battle VFX render every accent and boss attack without text or invalid canvas coordinates', () => {
   const source = readFileSync(new URL('../components/exercises/vocabulary-blocks/BattleVfxCanvas.tsx', import.meta.url), 'utf8');
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
@@ -24,6 +41,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
   const canvas = () => ({ width: 64, height: 48, getContext: () => ctx });
   let handle;
   let refs = 0;
+  const pixels = { paints: 0, live: 0 };
   const exported = {};
   runInNewContext(compiled, {
     exports: exported,
@@ -32,8 +50,9 @@ test('battle VFX render every accent and boss attack without text or invalid can
     require: (name) => {
       if (name === 'react') return {
         forwardRef: (fn) => fn,
-        useRef: (value) => ({ current: refs++ === 0 ? canvas() : value }),
-        useEffect() {},
+        // Refs in order: vector canvas, state, pixel host, pixel client.
+        useRef: (value) => ({ current: refs++ === 0 ? canvas() : refs === 3 ? {} : value }),
+        useEffect: (fn) => { fn(); },
         useImperativeHandle: (_, fn) => { handle = fn(); },
       };
       if (name === 'react/jsx-runtime') return { jsx: () => null, jsxs: () => null, Fragment: null };
@@ -41,6 +60,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === './boss-attack-vfx') return bossVfx;
       if (name === './pixel-fx-layer') return pixelLayer;
       if (name === './pixel-fx-catalog') return pixelCatalog;
+      if (name === './pixel-fx-client') return { createPixelFxClient: () => localPixelClient(pixels) };
       throw new Error(name);
     },
   });
@@ -67,6 +87,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
       }
     }
   }
+  assert.ok(pixels.paints > 0 && pixels.live > 0, 'pixel effects are spawned and painted through the client');
   const before = calls;
   handle.draw({ progress: 0.5, nowMs: 4000, width: 360, height: 160, reducedMotion: true, wrong: false, bossCenter: [280, 90], snapshot: { hitIndex: 1 } });
   assert.ok(calls - before <= 4, 'reduced motion leaves the vector canvas still (one held pixel frame instead)');
