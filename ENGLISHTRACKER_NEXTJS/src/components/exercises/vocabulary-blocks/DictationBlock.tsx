@@ -57,6 +57,8 @@ import {
   isParryTurn,
   loadLootState,
   parryWindowMs,
+  echoOf,
+  hashSeed,
   pickBossLine,
   pickClassTrapWords,
   pickWeakPointWords,
@@ -334,6 +336,8 @@ export function DictationBlock({
   const heroAttackSeqRef = useRef(0);
   const recentHeroSkillsRef = useRef<HeroSkillId[]>([]);
   const bossAttackSeqRef = useRef(0);
+  /** Wrong answers in a row: from the third one the boss's voice turns menacing. */
+  const wrongRunRef = useRef(0);
   const advance = useRef<() => void>(null);
   // performance.now() at which the hero's current combo/ultimate finishes on screen; the next word waits for it.
   const exchangeEndsAt = useRef(0);
@@ -558,9 +562,8 @@ export function DictationBlock({
 
   const classErrorStats = dictationRepeatStats;
 
-  // Weekly class raid (from the bootstrap, no extra request) and the class's hard words of the last 7 days.
+  // The class's hard words of the last 7 days (from the bootstrap, no extra request).
   const classRaid = getClassRaid();
-  const raidBoss = classRaid ? BOSS_ARCHETYPES[DEFAULT_BOSS_ORDER[Math.abs(classRaid.seed) % DEFAULT_BOSS_ORDER.length]] : null;
   const serverHardWords = useMemo(
     () => new Set((classRaid?.hardWords ?? []).map((item) => item.word.trim().toLowerCase())),
     [classRaid],
@@ -581,21 +584,6 @@ export function DictationBlock({
     return new Set(Array.from(pickClassTrapWords(counts)).concat(Array.from(serverHardWords)));
   }, [isSubmitted, allSubmissions, vocabCards, serverHardWords]);
 
-  /** Damage this session adds to the class raid, same rule as the server: +1 per word done, +1 if right first try. */
-  const raidSessionDamage = vocabCards.reduce((sum, card) => {
-    if (!completedWords.current.has(card.word.trim().toLowerCase())) return sum;
-    return sum + 1 + ((attempts[answerKey(card)] || 0) === 1 ? 1 : 0);
-  }, 0);
-  const raidProp = classRaid && raidBoss
-    ? {
-      name: raidBoss.name,
-      color: raidBoss.color,
-      maxHp: classRaid.maxHp,
-      damage: classRaid.damage + raidSessionDamage,
-      myDamage: classRaid.myDamage + raidSessionDamage,
-      gained: raidSessionDamage,
-    }
-    : undefined;
 
   useEffect(() => {
     if (vocabCards.length === 0) return;
@@ -1090,6 +1078,7 @@ export function DictationBlock({
     const activeBossId = activeBossOrder[bossIdx] ?? activeBossOrder[0];
 
     if (studentAnswer.toLowerCase() === word.toLowerCase()) {
+      wrongRunRef.current = 0;
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
       const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
       // The next warrior is only decided the moment the streak milestone is hit.
@@ -1198,16 +1187,19 @@ export function DictationBlock({
       }
       stats.maxStreak = Math.max(stats.maxStreak, newStreak);
       setBossRage(rageAfterCorrect(rageRef.current));
+      const heavyHit = parried || bonusTags.includes('dodge') || bonusTags.includes('weakPoint') || normalized.length >= 10;
+      // The boss reacts to the blow: last words when beaten, else shock at a parry, a streak, a heavy hit or an ultimate.
       const bossLine = opponentMode === 'ghost'
         ? undefined
         : stageClearedNow
-          ? undefined
+          ? pickBossLine('lastWords', activeBossId, wordEvent)
           : parried
             ? pickBossLine('parried', activeBossId, wordEvent)
             : newStreak >= 3 && newStreak % 2 === 1
               ? pickBossLine('frustrated', activeBossId, wordEvent)
-              : undefined;
-      const heavyHit = parried || bonusTags.includes('dodge') || bonusTags.includes('weakPoint') || normalized.length >= 10;
+              : heavyHit || heroSkillSpec.isUlti
+                ? pickBossLine('hurt', activeBossId, wordEvent)
+                : undefined;
       const showScore = heroSkillSpec.hitCount + (promotionSpec ? 20 : 0) + (stageClearedNow ? 10 : 0) + bonusMultiplier(bonusTags) * 3;
       if (!bestExchange.current || showScore > bestExchange.current.score) {
         bestExchange.current = { score: showScore, heroSkill, heroSkillSpec, caption: battleHighlight(stageClearedNow && opponentMode !== 'ghost', promoted, bonusTags, history.length > 1) };
@@ -1300,9 +1292,16 @@ export function DictationBlock({
       heroTakesHit(rageStep.ultimate);
       statsRef.current.totalWrong += 1;
       const repeated = history.length >= 2 || Boolean(isWordWrongFirstTime[currentKey]);
+      wrongRunRef.current += 1;
+      // Ultimate first, then menace on a losing run, then memory, else quote the typo back or plain taunt.
+      const lineKind = rageStep.ultimate ? 'rageUlt'
+        : wrongRunRef.current >= 3 ? 'pressure'
+        : missedBefore >= 2 && history.length === 1 ? 'greetWeakness'
+        : repeated ? 'repeat'
+        : hashSeed(wordEvent) % 2 ? 'echo' : 'taunt';
       const bossLine = opponentMode === 'ghost'
         ? undefined
-        : pickBossLine(rageStep.ultimate ? 'rageUlt' : missedBefore >= 2 && history.length === 1 ? 'greetWeakness' : repeated ? 'repeat' : 'taunt', activeBossId, wordEvent + ':' + history.length, word);
+        : pickBossLine(lineKind, activeBossId, wordEvent + ':' + history.length, lineKind === 'echo' ? echoOf(studentAnswer) : word);
       if (rageStep.ultimate) audioManager.playBossWarning();
 
       setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, battleCards.length)));
@@ -1488,10 +1487,8 @@ export function DictationBlock({
         heroSkillSpec={highlight > 0 && best ? best.heroSkillSpec : undefined}
         heavyHit={highlight > 0}
         slowMotion={highlight > 0 && Boolean(best)}
-        answerFeedback={false}
         highlightCaption={best?.caption}
         auraColor={auraColor}
-        raid={raidProp}
         completed={battleCards.length}
         total={battleCards.length}
         seals={seals}
@@ -1596,27 +1593,6 @@ export function DictationBlock({
               </Button>
             </div>
 
-            {raidProp && classRaid && (
-              <div className="space-y-1.5 rounded-md border border-border bg-[hsl(var(--surface))] p-2 text-xs">
-                <p className="font-semibold text-foreground">
-                  Boss lớp tuần này: <span style={{ color: raidProp.color }}>{raidProp.name}</span>
-                </p>
-                <p className="text-secondary-foreground">
-                  Trận này bạn gây <strong className="text-foreground">{raidProp.gained}</strong> sát thương
-                  · cả tuần <strong className="text-foreground">{raidProp.myDamage}</strong>
-                  {classRaid.myRank ? <> · hạng #{classRaid.myRank}/{classRaid.contributors}</> : null}.
-                  {' '}
-                  {raidProp.damage >= raidProp.maxHp
-                    ? 'Cả lớp đã hạ gục boss tuần này!'
-                    : <>Boss còn {Math.max(0, raidProp.maxHp - raidProp.damage)}/{raidProp.maxHp} HP.</>}
-                </p>
-                {classRaid.top.length > 0 && (
-                  <p className="text-muted-foreground">
-                    Dẫn đầu: {classRaid.top.slice(0, 3).map((p) => `${p.name} (${p.damage})`).join(' · ')}
-                  </p>
-                )}
-              </div>
-            )}
 
             {classRaid?.hardBossDay && classRaid.hardWords.length > 0 && (
               <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs">
@@ -1775,7 +1751,6 @@ export function DictationBlock({
         keyboardOpen={keyboardOpen}
         track={renderGhostTrack?.(completedWords.current.size, totalWords)}
         bossLine={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossLine : undefined}
-        answerFeedback={!(sceneEvent?.wordEvent === wordEvent && sceneEvent.release)}
         bonusTags={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bonusTags : undefined}
         heavyHit={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.heavyHit)}
         rageUltimate={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.rageUltimate)}
@@ -1784,7 +1759,6 @@ export function DictationBlock({
         rage={rage}
         parryCharge={parry && parry.wordEvent === wordEvent ? { key: parry.wordEvent, windowMs: parry.windowMs, line: parry.line } : null}
         auraColor={auraColor}
-        raid={raidProp}
         dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
         introLine={greeting}
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}

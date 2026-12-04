@@ -1150,6 +1150,8 @@ export interface VfxFrame {
   bossSkill: BossSkillId;
   /** The boss fires its rage ultimate instead of a normal move. */
   bossUltimate?: BossUltimateId | null;
+  /** Second phase: the boss ultimate takes its stronger form. */
+  bossPhaseTwo?: boolean;
   isStageClear: boolean;
   form: number;
   keyboardOpen: boolean;
@@ -2369,6 +2371,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
           skill: frame.bossSkill,
           ultimate: frame.bossUltimate ?? null,
+          phaseTwo: frame.bossPhaseTwo,
         });
         stepParticles(ctx, s, dt, width);
         if (frame.progress >= 0.48) {

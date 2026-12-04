@@ -9,6 +9,9 @@ import {
   isParryTurn,
   parryWindowMs,
   pickBossLine,
+  BOSS_VOICES,
+  echoOf,
+  MEMORY_VOICES,
   pickClassTrapWords,
   pickWeakPointWords,
   rageAfterCorrect,
@@ -38,6 +41,29 @@ test('boss lines are stable per seed, differ per boss and name the repeated word
   assert.match(pickBossLine('repeat', 'spectral_lich', 'x', 'necessary').line, /necessary/);
   assert.equal(pickBossLine('lastWords', 'crimson_juggernaut', 'x').mood, 'dying');
   assert.equal(pickBossLine('frustrated', 'magma_demon', 'x').laugh, undefined);
+});
+
+test('boss lines are short and no two bosses share a line', () => {
+  const seen = new Map();
+  for (const voices of [BOSS_VOICES, MEMORY_VOICES]) {
+    for (const [boss, kinds] of Object.entries(voices)) {
+      for (const [kind, lines] of Object.entries(kinds)) {
+        for (const [, line] of lines) {
+          assert.ok(line.replace('{word}', '').length <= 32, `${boss}.${kind} too long: ${line}`);
+          assert.ok(!seen.has(line), `${line} used by ${seen.get(line)} and ${boss}`);
+          seen.set(line, boss);
+        }
+      }
+    }
+  }
+  for (const boss of Object.keys(BOSS_VOICES)) assert.ok(BOSS_VOICES[boss].hurt.length >= 2, boss + ' reacts to hits');
+});
+
+test('the boss quotes the typo back, trimmed to fit the bubble', () => {
+  assert.equal(echoOf(' aple '), 'aple');
+  assert.equal(echoOf('abcdefghijklmnop'), 'abcdefghijk…');
+  assert.match(pickBossLine('echo', 'magma_demon', 'w', echoOf('aple')).line, /aple/);
+  assert.equal(pickBossLine('pressure', 'curse_king', 'w').mood, 'menace');
 });
 
 test('hearts never go below zero and the rage ultimate hits twice as hard', () => {

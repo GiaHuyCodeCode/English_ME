@@ -699,73 +699,9 @@
   .monster[data-hp='critical'] .bossSprite { animation: none; }
 }
 
-/* ---------- Weekly class raid strip (between the arena and the controls) ---------- */
-.raidStrip {
-  --raid-color: #a855f7;
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(3rem, 1fr) auto;
-  align-items: center;
-  gap: .5rem;
-  padding: .25rem .6rem;
-  background: #0d1220;
-  border-bottom: 1px solid #2a3346;
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
-  font-size: .68rem;
-  font-weight: 700;
-  color: #e2e8f0;
-}
-
-.raidLabel {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--raid-color);
-}
-
-.raidTrack {
-  position: relative;
-  height: 6px;
-  border: 1px solid var(--raid-color);
-  background: #08151f;
-  overflow: hidden;
-}
-
-.raidTrack > span {
-  display: block;
-  height: 100%;
-  background: var(--raid-color);
-  transition: width .4s ease-out;
-}
-
-.raidNumbers {
-  display: inline-flex;
-  gap: .3rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.raidGain {
-  color: #fde047;
-  animation: tfDrop .35s steps(3) both;
-}
-
-/* Phones with the keyboard open: every pixel goes to the arena and the input. */
-@media (max-width: 640px) {
-  .scene[data-keyboard-open] .raidStrip { display: none; }
-  .raidStrip { font-size: .62rem; padding: .2rem .45rem; }
-}
-
-@media (min-width: 900px) {
-  .raidStrip { font-size: .8rem; padding: .35rem 1.5rem; }
-}
-
-/* ---------- Extra bonus chips ---------- */
-
 /* ---------- Phase two, hidden boss, replay, dodge ---------- */
 .arena[data-shadow] .far,
 .arena[data-shadow] .middle { filter: grayscale(.85) brightness(.55) hue-rotate(-20deg); }
-.phaseTag { color: #f87171; font-style: normal; font-weight: 900; }
 .bossHud[data-phase2] .bossHpFill { background: linear-gradient(90deg, #dc2626, #f97316); }
 .arena[data-dodge] .backdrop,
 .arena[data-dodge] .monster { filter: grayscale(.7) brightness(.8); transition: filter .1s; }
@@ -777,7 +713,8 @@
   100% { transform: none; }
 }
 
-.arena[data-replay]::before {
+.arena[data-replay]::before,
+.arena[data-ulti-cast]::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -803,22 +740,6 @@
   pointer-events: none;
   font-family: var(--font-mono), ui-monospace, monospace;
 }
-.answerRating {
-  font-size: 1.1rem;
-  line-height: 1;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: .14em;
-  animation: answerFade .46s ease-out both;
-}
-.answerRating[data-rating='perfect'] {
-  color: #ff5252;
-  text-shadow: 0 0 10px #ef44443d;
-}
-.answerRating[data-rating='miss'] {
-  color: #ffffffa6;
-  text-shadow: 0 0 8px #ffffff36;
-}
 .momentLabel,
 .chargeCue {
   max-width: 95%;
@@ -831,11 +752,6 @@
 }
 .chargeCue { position: relative; padding-bottom: 4px; color: #bae6fd; }
 .chargeCue .parryTimer { position: absolute; bottom: 0; left: 0; width: 100%; height: 2px; }
-@keyframes answerFade {
-  0% { opacity: 1; transform: translateY(3px) scale(.96); }
-  20%, 60% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(-5px); }
-}
 
 /* Danger, comeback and momentum use silhouettes and light, leaving the fighters readable. */
 .arena[data-low-hearts]::after {
@@ -908,7 +824,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .answerRating,
+  .ultiTitle,
+  .bossTaunt,
   .hero[data-transforming] .heroSprite,
   .transformFx,
   .transformBurst,
@@ -951,3 +868,211 @@
   .damageNumber { animation-name: quietFade; }
 }
 @keyframes quietFade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- Ultimate name and boss taunt ---------- */
+/* The ultimate's name lands top-centre, between the fighters, while the arena goes cinematic. */
+.arena[data-ulti-cast] .backdrop { filter: brightness(.55) saturate(1.3); transition: filter .15s; }
+.ultiTitle {
+  --ulti-color: #fde047;
+  position: absolute;
+  z-index: 9;
+  top: 24%;
+  left: 50%;
+  max-width: 52%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(.8rem, 2.6vw, 1.25rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-shadow: 0 0 6px var(--ulti-color), 0 0 14px var(--ulti-color), 2px 2px 0 #000;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: ultiSlam 1.6s cubic-bezier(.2, .9, .3, 1) both;
+}
+.ultiTitle::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ulti-color), transparent);
+  animation: ultiSlash .5s .12s ease-out both;
+}
+@keyframes ultiSlam {
+  0% { opacity: 0; transform: translateX(-50%) scale(2.2); letter-spacing: .4em; }
+  14% { opacity: 1; transform: translateX(-50%) scale(.94); letter-spacing: .08em; }
+  22% { transform: translateX(-50%) scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+}
+@keyframes ultiSlash { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Short boss taunt in a speech bubble over the boss on a wrong answer. */
+.bossTaunt {
+  position: absolute;
+  z-index: 9;
+  bottom: 58%;
+  right: 3%;
+  max-width: 46%;
+  padding: .2rem .45rem;
+  border: 1px solid var(--boss-color, #f87171);
+  border-radius: 6px;
+  background: #0b1020e6;
+  color: #f8fafc;
+  font-size: clamp(.6rem, 1.8vw, .78rem);
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  pointer-events: none;
+  animation: tauntPop 2.2s ease-out both;
+}
+@keyframes tauntPop {
+  0% { opacity: 0; transform: translateY(6px) scale(.8); }
+  10% { opacity: 1; transform: none; }
+  14% { transform: rotate(-2deg); }
+  18% { transform: rotate(2deg); }
+  22% { transform: none; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* A boss reaction lands with the blow, not before it. */
+.bossTaunt[data-hurt] { border-color: #f8fafc; animation-delay: .35s; }
+
+/* Boss ultimate title: heavier, shakes as it lands. */
+.ultiTitle[data-boss] { animation-name: ultiSlam, bossTitleShake; animation-duration: 1.6s, .3s; animation-delay: 0s, .2s; }
+@keyframes bossTitleShake {
+  25% { translate: -3px 1px; }
+  50% { translate: 3px -1px; }
+  75% { translate: -2px 0; }
+}
+
+/* Ultimate impact (hero or boss): one white-then-dark frame and a shockwave. Opacity/transform only, so it
+   stays on the compositor and never blocks typing. */
+.impactFlash {
+  --fx-color: #fde047;
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: impactFrame .32s steps(1, end) both;
+}
+@keyframes impactFrame {
+  0% { opacity: .55; background: #fff; }
+  30% { opacity: .5; background: #000; }
+  55% { opacity: .35; background: var(--fx-color); }
+  100% { opacity: 0; }
+}
+.shockRing {
+  --fx-color: #fde047;
+  position: absolute;
+  width: 7rem;
+  height: 7rem;
+  margin: -3.5rem 0 0 -3.5rem;
+  border: 3px solid var(--fx-color);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--fx-color), inset 0 0 12px var(--fx-color);
+  animation: shockOut .55s ease-out both;
+}
+@keyframes shockOut {
+  0% { opacity: 1; transform: scale(.15); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+
+/* ---------- Hero ultimate: cut-in, held title that shatters on the closing pose, gauge ---------- */
+.cutIn {
+  --fx-color: #fde047;
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  top: 30%;
+  height: 34%;
+  overflow: hidden;
+  background: linear-gradient(90deg, transparent, #000c 20%, #000c 80%, transparent);
+  border-block: 2px solid var(--fx-color);
+  transform: skewY(-6deg);
+  animation: cutInBand .5s ease-out both;
+}
+.cutIn canvas {
+  height: 160%;
+  margin: -12% 0 0 22%;
+  image-rendering: pixelated;
+  animation: cutInFace .5s ease-out both;
+}
+@keyframes cutInBand {
+  0% { opacity: 0; transform: skewY(-6deg) scaleY(0); }
+  15%, 80% { opacity: 1; transform: skewY(-6deg) scaleY(1); }
+  100% { opacity: 0; transform: skewY(-6deg) scaleY(.2); }
+}
+@keyframes cutInFace {
+  from { transform: translateX(-40%); }
+  to { transform: translateX(15%); }
+}
+.ultiTitle[data-hero] { animation: ultiSlam 2.8s cubic-bezier(.2, .9, .3, 1) both; }
+.arena[data-ulti-pose] .ultiTitle[data-hero] { animation: titleShatter .4s ease-in forwards; }
+@keyframes titleShatter {
+  from { opacity: 1; transform: translateX(-50%); letter-spacing: .08em; }
+  to { opacity: 0; transform: translateX(-50%) scale(1.5, .1); letter-spacing: .7em; }
+}
+.ultiGauge {
+  position: absolute;
+  z-index: 3;
+  top: 3.25rem;
+  left: .6rem;
+  width: 4.6rem;
+  height: 4px;
+  border: 1px solid #fde04780;
+  background: #0b1020;
+  pointer-events: none;
+}
+.ultiGauge > span {
+  display: block;
+  height: 100%;
+  background: #fde047;
+  transform-origin: left;
+  transition: transform .25s ease-out;
+}
+.ultiGauge[data-ready] > span { animation: gaugeReady .5s ease-in-out infinite alternate; }
+@keyframes gaugeReady { to { opacity: .45; } }
+
+/* ---------- Boss: rage warning, final word, menace, ultimate crack ---------- */
+.dangerAura { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.dangerAura[data-kind='rage'] {
+  box-shadow: inset 0 0 36px 6px var(--boss-color);
+  animation: auraPulse .9s ease-in-out infinite alternate;
+}
+.dangerAura[data-kind='final'] { background: radial-gradient(ellipse at 55% 60%, transparent 45%, #000a); }
+@keyframes auraPulse { from { opacity: .25; } to { opacity: .8; } }
+.rageGlow {
+  position: absolute;
+  z-index: -1;
+  inset: -25%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--boss-color) 0%, transparent 65%);
+  animation: auraPulse .6s ease-in-out infinite alternate;
+}
+.finalTag { color: #f87171; font-style: normal; font-weight: 900; }
+.bossTaunt[data-mood='menace'] { border-color: #ef4444; background: #2a0a0ae6; color: #fecaca; font-weight: 900; }
+.screenCrack {
+  position: absolute;
+  left: 3%;
+  top: 6%;
+  width: 46%;
+  height: 72%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='white' stroke-width='1.2'%3E%3Cpath d='M48 52 20 8M48 52 4 40M48 52 12 88M48 52 70 96M48 52 92 70M48 52 84 14M30 24 18 30M24 68 36 76M70 30 78 40'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0;
+  animation: crackFade 1.5s ease-out both;
+}
+@keyframes crackFade { 0% { opacity: .9; } 70% { opacity: .6; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dangerAura, .rageGlow, .ultiGauge > span { animation: none !important; }
+}

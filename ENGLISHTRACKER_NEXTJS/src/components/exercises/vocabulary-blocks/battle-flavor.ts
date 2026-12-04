@@ -18,6 +18,9 @@ export type BossLineKind =
   | 'chargeRelease' // the parry window ran out
   | 'frustrated' // the player is on a streak
   | 'lastWords' // the boss is beaten
+  | 'hurt' // a heavy blow or an ultimate landed on it
+  | 'echo' // mocks the misspelling the player just typed ({word} is the typed answer)
+  | 'pressure' // third wrong answer in a row: the voice turns menacing
   | 'greetWeakness' // steps in naming a word the player keeps missing
   | 'greetRival' // steps in remembering being beaten by this player
   | 'greetReturn' // steps in recognising a returning challenger
@@ -26,7 +29,7 @@ export type BossLineKind =
 type BaseLineKind = Exclude<BossLineKind, 'greetWeakness' | 'greetRival' | 'greetReturn' | 'phaseTwo'>;
 type MemoryLineKind = Exclude<BossLineKind, BaseLineKind>;
 
-export type BossMood = 'taunt' | 'angry' | 'dying';
+export type BossMood = 'taunt' | 'angry' | 'dying' | 'menace';
 
 export interface BossLine {
   laugh?: string;
@@ -37,234 +40,323 @@ export interface BossLine {
 type Voice = Record<BaseLineKind, readonly (readonly [laugh: string, line: string])[]>;
 type MemoryVoice = Record<MemoryLineKind, readonly (readonly [laugh: string, line: string])[]>;
 
-/** Each boss has its own way of talking: the Lich sneers, the Demon shouts, the Juggernaut speaks like a machine. */
-const BOSS_VOICES: Record<BossArchetypeId, Voice> = {
+/** Each boss has its own way of talking, in short lines (fit a 2-line bubble) that no other boss repeats. */
+export const BOSS_VOICES: Record<BossArchetypeId, Voice> = {
   spectral_lich: {
     taunt: [
-      ['Hừm hừm hừm…', 'Chính tả của ngươi mục nát như xương khô.'],
-      ['Khè khè khè…', 'Đến linh hồn cũng biết đánh vần hơn ngươi.'],
-      ['Hô hô hô~', 'Ta đã sống ngàn năm, chưa thấy ai gõ tệ vậy.'],
-      ['Hihihi…', 'Sai rồi. Tháp Linh Hồn thêm một nạn nhân.'],
+      ['Hừm hừm…', 'Chữ của ngươi mục như xương.'],
+      ['Khè khè…', 'Hồn ma còn đánh vần giỏi hơn.'],
+      ['Hô hô~', 'Thêm một hồn cho tháp ta.'],
     ],
     repeat: [
-      ['Hô hô hô…', '"{word}" lại nữa à? Ta nhớ ngươi mà!'],
-      ['Khè khè…', 'Lần trước ngươi cũng gục ở "{word}" đấy.'],
+      ['Hô hô…', '"{word}" nữa à? Ta nhớ mà.'],
+      ['Khè khè…', 'Vẫn gục ở "{word}" sao?'],
     ],
-    rageUlt: [['HỰ… HÔ HÔ HÔ!', 'Lời nguyền ngàn năm, nhận lấy!']],
-    parryCharge: [['', 'Linh hồn… tụ lại… cho ta!']],
-    parried: [['', 'Cái gì?! Phá được phép của ta sao?!']],
-    chargeRelease: [['Hô hô!', 'Chậm quá! Lời nguyền đã thành.']],
+    rageUlt: [['HÔ HÔ HÔ!', 'Lời nguyền ngàn năm!']],
+    parryCharge: [['', 'Hồn ma… tụ lại!']],
+    parried: [['', 'Phép của ta… vỡ rồi?!']],
+    chargeRelease: [['Hô hô!', 'Chậm rồi. Nguyền đã thành.']],
     frustrated: [
-      ['', 'Không thể nào… ngươi đánh vần được à?'],
-      ['', 'Hừ! Chỉ là ăn may thôi!'],
-      ['', 'Áo choàng của ta… đang cháy?!'],
+      ['', 'Áo choàng ta… bốc khói?!'],
+      ['', 'Chỉ là ăn may thôi!'],
     ],
-    lastWords: [
-      ['', 'Không… chính tả của ngươi… đã giải thoát ta…'],
-      ['', 'Ta sẽ… quay lại… vào bài kiểm tra sau…'],
+    lastWords: [['', 'Ta… được giải thoát…']],
+    hurt: [
+      ['', 'Hự… xương ta!'],
+      ['', 'Lạnh… lạnh quá…'],
+      ['', 'Dám chạm vào ta?!'],
+    ],
+    echo: [
+      ['Khè khè…', '"{word}"? Chữ gì vậy?'],
+      ['Hô hô…', 'Ngươi viết "{word}" à? Ha.'],
+    ],
+    pressure: [
+      ['', 'Hồn ngươi… sắp là của ta.'],
+      ['', 'Ta nghe tim ngươi run rồi.'],
     ],
   },
   magma_demon: {
     taunt: [
-      ['HA HA HA!', 'GÕ VẬY MÀ CŨNG ĐÒI THẮNG TA À?!'],
-      ['GRAHAHA!', 'CHÍNH TẢ YẾU XÌU! NÓNG CHƯA?!'],
-      ['HÔ HÔ HÔ!', 'VỀ HỌC LẠI BẢNG CHỮ CÁI ĐI NHÓC!'],
-      ['Ối dồi ôi~', 'GÕ SAI MÀ TỰ TIN GHÊ HA!'],
+      ['HA HA HA!', 'GÕ VẬY MÀ ĐÒI THẮNG?!'],
+      ['GRAHAHA!', 'NÓNG MẶT CHƯA NHÓC?!'],
+      ['HÔ HÔ!', 'VỀ HỌC LẠI ABC ĐI!'],
     ],
     repeat: [
-      ['HA! HA!', 'LẠI "{word}" À? TA NHỚ MẶT NGƯƠI RỒI!'],
-      ['GRAHAHA!', '"{word}" ĐỐT NGƯƠI LẦN NỮA KÌA!'],
+      ['HA! HA!', 'LẠI "{word}" À?!'],
+      ['GRAHAHA!', '"{word}" ĐỐT NGƯƠI NỮA KÌA!'],
     ],
-    rageUlt: [['GRAAAAH!', 'NÚI LỬA PHUN TRÀO! CHÁY HẾT ĐI!']],
-    parryCharge: [['', 'LỬA ĐANG DỒN LÊN… CHUẨN BỊ ĐI!']],
-    parried: [['', 'CÁI GÌ?! NGƯƠI DÁM DẬP LỬA CỦA TA?!']],
-    chargeRelease: [['HA HA!', 'CHẬM QUÁ! NỔ NÈ!']],
+    rageUlt: [['GRAAAH!', 'NÚI LỬA PHUN TRÀO!']],
+    parryCharge: [['', 'LỬA ĐANG DỒN LÊN!']],
+    parried: [['', 'DÁM DẬP LỬA TA À?!']],
+    chargeRelease: [['HA HA!', 'TRỄ RỒI! NỔ NÈ!']],
     frustrated: [
-      ['', 'KH… KHOAN ĐÃ! NGƯƠI GIAN LẬN À?!'],
-      ['', 'GRR! SAO NGƯƠI KHÔNG SAI NỮA?!'],
-      ['', 'DUNG NHAM CỦA TA… ĐANG NGUỘI?!'],
+      ['', 'GRR! SAO KHÔNG SAI NỮA?!'],
+      ['', 'DUNG NHAM ĐANG NGUỘI?!'],
     ],
-    lastWords: [
-      ['', 'KHÔNG THỂ NÀO… TA… BỊ DẬP TẮT…'],
-      ['', 'LỬA… CỦA TA… HỪ… LẦN SAU NHÉ…'],
+    lastWords: [['', 'LỬA… CỦA TA… TẮT RỒI…']],
+    hurt: [
+      ['', 'GRỪ! ĐAU ĐẤY!'],
+      ['', 'SỪNG TA MẺ RỒI!'],
+      ['', 'XÌ XÌ… TA BỐC HƠI!'],
+    ],
+    echo: [
+      ['HA HA!', '"{word}"?! CHỮ GÌ ĐÂY?!'],
+      ['GRAHA!', 'AI DẠY NGƯƠI "{word}"?!'],
+    ],
+    pressure: [
+      ['', 'NGƯƠI SẮP THÀNH TRO RỒI!'],
+      ['', 'LỬA ĐÃ LIẾM TỚI CHÂN!'],
     ],
   },
   crimson_juggernaut: {
     taunt: [
-      ['HA. HA. HA.', 'Lỗi chính tả. Mục tiêu: yếu.'],
-      ['Bíp bíp… HA HA.', 'Phân tích: ngươi cần học lại.'],
-      ['KẸT KẸT… HA.', 'Sai số 100%. Đáng thương.'],
-      ['HA-HA-HA.', 'Giáp còn nguyên. Ngươi thì không.'],
+      ['HA. HA.', 'Lỗi chính tả. Mục tiêu yếu.'],
+      ['Bíp bíp…', 'Đề xuất: học lại.'],
+      ['KẸT KẸT…', 'Sai số: 100%.'],
     ],
     repeat: [
-      ['HA. HA.', 'Dữ liệu: "{word}" sai lần nữa. Dự đoán chính xác.'],
-      ['Bíp… HA.', 'Lỗi lặp lại phát hiện: "{word}".'],
+      ['HA. HA.', '"{word}": lỗi lặp lại.'],
+      ['Bíp…', 'Dự đoán đúng: sai "{word}".'],
     ],
-    rageUlt: [['CẢNH BÁO… HA HA HA!', 'Kích hoạt chế độ hủy diệt!']],
+    rageUlt: [['CẢNH BÁO!', 'Chế độ hủy diệt: BẬT.']],
     parryCharge: [['', 'Nạp năng lượng… 3… 2…']],
-    parried: [['', 'LỖI! LỖI! Không thể tính toán?!']],
+    parried: [['', 'LỖI! Không thể tính toán!']],
     chargeRelease: [['HA. HA.', 'Hết giờ. Khai hỏa.']],
     frustrated: [
-      ['', 'Cảnh báo: đối thủ… đang mạnh lên?!'],
-      ['', 'Không hợp lý. Xác suất sai phải cao hơn!'],
-      ['', 'Giáp… nứt 40%… không thể chấp nhận!'],
+      ['', 'Đối thủ… đang nâng cấp?!'],
+      ['', 'Xác suất sai: quá thấp!'],
     ],
-    lastWords: [
-      ['', 'Hệ thống… sụp đổ… chính tả… quá mạnh…'],
-      ['', 'Tắt nguồn… ghi nhớ: ngươi… giỏi…'],
+    lastWords: [['', 'Hệ thống… tắt… nguồn…']],
+    hurt: [
+      ['', 'Giáp hư hại. Bíp!'],
+      ['', 'Va chạm! Khởi động lại…'],
+      ['', 'Rè rè… lỗi cảm biến!'],
+    ],
+    echo: [
+      ['Bíp.', 'Nhập: "{word}". Không tồn tại.'],
+      ['HA. HA.', '"{word}": từ điển báo lỗi.'],
+    ],
+    pressure: [
+      ['', 'Đối tượng: sắp bị loại.'],
+      ['', 'Xác suất thắng của ngươi: 3%.'],
     ],
   },
   shadow_monarch: {
     taunt: [
-      ['Hừ hừ hừ…', 'Quỳ xuống. Bóng tối không chấp kẻ viết sai.'],
-      ['Ha… ha…', 'Thêm một cái bóng cho đạo quân của ta.'],
-      ['Hừm hừm~', 'Ngươi gõ như kẻ chưa từng thấy ánh sáng.'],
+      ['Hừ hừ…', 'Quỳ xuống, kẻ viết sai.'],
+      ['Ha… ha…', 'Thêm một bóng cho đạo quân.'],
+      ['Hừm~', 'Ngươi gõ trong bóng tối à?'],
     ],
     repeat: [
-      ['Hừ hừ…', '"{word}" lại nữa? Bóng tối nhớ mọi sai lầm.'],
-      ['Ha… ha…', 'Ngươi vấp ở "{word}" lần thứ hai rồi đấy.'],
+      ['Hừ hừ…', 'Bóng tối nhớ "{word}".'],
+      ['Ha… ha…', '"{word}" lần hai rồi đấy.'],
     ],
-    rageUlt: [['HA HA HA!', 'Trỗi dậy, đạo quân bóng tối!']],
-    parryCharge: [['', 'Bóng tối… tụ lại quanh ta…']],
-    parried: [['', 'Cái gì?! Ánh sáng xuyên qua bóng ta sao?!']],
-    chargeRelease: [['Hừ hừ.', 'Quá muộn. Bóng tối nuốt chửng ngươi.']],
+    rageUlt: [['HA HA HA!', 'Đạo quân bóng, trỗi dậy!']],
+    parryCharge: [['', 'Bóng đêm… tụ quanh ta…']],
+    parried: [['', 'Ánh sáng xuyên qua bóng ta?!']],
+    chargeRelease: [['Hừ hừ.', 'Quá muộn. Bóng nuốt ngươi.']],
     frustrated: [
-      ['', 'Không thể… bóng của ta đang tan?!'],
-      ['', 'Hừ! Đừng tưởng ngươi đã thắng!'],
+      ['', 'Bóng của ta… đang tan?!'],
+      ['', 'Đừng tưởng đã thắng!'],
     ],
-    lastWords: [['', 'Bóng tối… cũng có lúc… phải lui…']],
+    lastWords: [['', 'Bóng tối… tạm lui…']],
+    hurt: [
+      ['', 'Vương miện ta… lung lay!'],
+      ['', 'Dám chém nhà vua?!'],
+      ['', 'Hự… bóng ta rách!'],
+    ],
+    echo: [
+      ['Hừ hừ…', '"{word}"… thật đáng thương.'],
+      ['Ha…', 'Bóng tối không biết "{word}".'],
+    ],
+    pressure: [
+      ['', 'Bóng ngươi… đã thuộc về ta.'],
+      ['', 'Quỳ đi. Còn kịp đấy.'],
+    ],
   },
   curse_king: {
     taunt: [
-      ['Khặc khặc khặc!', 'Yếu ớt! Thật là nhàm chán!'],
-      ['HA HA HA!', 'Ngươi gõ như con sâu bò vậy!'],
-      ['Khà khà~', 'Lời nguyền của ta còn đánh vần giỏi hơn!'],
+      ['Khặc khặc!', 'Yếu ớt! Chán thật!'],
+      ['Khà khà~', 'Gõ như sâu bò vậy!'],
+      ['KHẶC!', 'Bùa ta còn đúng chính tả.'],
     ],
     repeat: [
-      ['Khặc khặc!', '"{word}" lại sai? Ngươi bị nguyền rồi à?'],
-      ['HA HA!', 'Lại là "{word}"! Thú vị đấy, sâu bọ!'],
+      ['Khặc khặc!', '"{word}" nữa? Dính bùa à?'],
+      ['Khà khà!', 'Lại "{word}", sâu bọ!'],
     ],
-    rageUlt: [['KHẶC KHẶC KHẶC!', 'Bành trướng lãnh địa! Nhận lấy!']],
-    parryCharge: [['', 'Ấn chú… đang hoàn thành…']],
-    parried: [['', 'Hừ?! Ngươi phá được ấn của ta?!']],
-    chargeRelease: [['Khà khà!', 'Chậm như rùa! Lời nguyền thành rồi!']],
+    rageUlt: [['KHẶC KHẶC!', 'Vạn ấn nguyền, giáng!']],
+    parryCharge: [['', 'Ấn chú… sắp xong…']],
+    parried: [['', 'Tch! Phá được ấn ta?!']],
+    chargeRelease: [['Khà khà!', 'Chậm như rùa! Trúng bùa!']],
     frustrated: [
-      ['', 'Tch! Ngươi bắt đầu làm ta bực rồi đấy!'],
-      ['', 'Được lắm… cuối cùng cũng có chút thú vị.'],
+      ['', 'Ngươi bắt đầu làm ta bực!'],
+      ['', 'Được lắm… thú vị đấy.'],
     ],
-    lastWords: [['', 'Khặc… ngươi… thú vị hơn ta tưởng…']],
+    lastWords: [['', 'Khặc… ngươi… khá lắm…']],
+    hurt: [
+      ['', 'Tch! Trầy mất bộ móng!'],
+      ['', 'Khặc?! Đau thật à?!'],
+      ['', 'Dám làm bẩn áo ta!'],
+    ],
+    echo: [
+      ['Khặc khặc!', '"{word}"?! Bịa chữ à?'],
+      ['Khà khà!', 'Viết "{word}" mà không ngượng!'],
+    ],
+    pressure: [
+      ['', 'Cứ sai tiếp đi. Ta chờ.'],
+      ['', 'Hết đường lui rồi, sâu bọ.'],
+    ],
   },
   six_eyed_swordsman: {
     taunt: [
-      ['Hừm.', 'Kiếm pháp non nớt. Chính tả cũng vậy.'],
-      ['Hừ hừ…', 'Sáu mắt của ta thấy rõ từng lỗi của ngươi.'],
-      ['Hừm hừm.', 'Ngươi còn phải luyện ngàn năm nữa.'],
+      ['Hừm.', 'Non nớt. Như kiếm của ngươi.'],
+      ['Hừ…', 'Sáu mắt thấy hết lỗi.'],
+      ['Hừm hừm.', 'Luyện thêm ngàn năm đi.'],
     ],
     repeat: [
-      ['Hừm.', '"{word}". Sai lần nữa. Ta đã thấy trước rồi.'],
-      ['Hừ.', 'Sáu mắt ghi nhớ: ngươi gục ở "{word}".'],
+      ['Hừm.', '"{word}". Ta đã thấy trước.'],
+      ['Hừ.', 'Vẫn vấp "{word}" à.'],
     ],
-    rageUlt: [['HỪ HỪ HỪ!', 'Nguyệt thức, trảm!']],
-    parryCharge: [['', 'Kiếm khí… dưới ánh trăng…']],
-    parried: [['', 'Không thể… ngươi đỡ được nhát kiếm này?!']],
-    chargeRelease: [['Hừm.', 'Quá chậm. Trăng đã lên.']],
+    rageUlt: [['HỪ HỪ!', 'Trăng huyết, một nhát chém!']],
+    parryCharge: [['', 'Kiếm khí… dưới trăng…']],
+    parried: [['', 'Đỡ được… kiếm của ta?']],
+    chargeRelease: [['Hừm.', 'Chậm. Kiếm đã rời vỏ.']],
     frustrated: [
-      ['', 'Hừ… kiếm của ngươi bắt đầu sắc rồi.'],
-      ['', 'Ta không cho phép mình thua!'],
+      ['', 'Kiếm pháp… khá đấy.'],
+      ['', 'Sáu mắt… không đoán nổi?'],
     ],
-    lastWords: [['', 'Kiếm của ta… gãy rồi… ngươi… mạnh thật…']],
+    lastWords: [['', 'Thanh kiếm này… gãy rồi…']],
+    hurt: [
+      ['', 'Một vết xước. Được.'],
+      ['', 'Hừ… nhát đó nhanh.'],
+      ['', 'Mắt thứ sáu… hoa rồi.'],
+    ],
+    echo: [
+      ['Hừm.', '"{word}". Một nét lệch.'],
+      ['Hừ.', '"{word}"? Kiếm lệch, chữ lệch.'],
+    ],
+    pressure: [
+      ['', 'Nhát kế tiếp… là cuối.'],
+      ['', 'Thế trận của ngươi vỡ rồi.'],
+    ],
   },
   ant_emperor: {
     taunt: [
-      ['Kè kè kè!', 'Loài người yếu đuối, chữ cũng yếu!'],
-      ['Ha! Ha!', 'Đàn kiến của ta còn đánh vần giỏi hơn!'],
-      ['Kè kè~', 'Ta là vua. Ngươi chỉ là con mồi.'],
+      ['KRRR!', 'Con mồi gõ sai rồi!'],
+      ['Kẹt kẹt kẹt!', 'Cả tổ cười ngươi kìa!'],
+      ['KRRAH!', 'Kiến còn đánh vần giỏi hơn!'],
     ],
     repeat: [
-      ['Kè kè!', '"{word}" lại sai? Con mồi chẳng chịu học!'],
-      ['Ha! Ha!', 'Lần thứ hai gục ở "{word}"! Thảm hại!'],
+      ['KRRR…', '"{word}" lại sai! Ngon!'],
+      ['Kẹt kẹt!', 'Tổ kiến nhớ "{word}" đấy!'],
     ],
-    rageUlt: [['GRAAAH!', 'Cả tổ kiến, tấn công!']],
-    parryCharge: [['', 'Cánh đen… rung lên… chuẩn bị đi!']],
-    parried: [['', 'Cái gì?! Con mồi dám chống trả?!']],
-    chargeRelease: [['Kè kè!', 'Chậm quá! Ăn đòn đi!']],
+    rageUlt: [['KRRRAAAH!', 'Cả tổ, xung phong!']],
+    parryCharge: [['', 'Đàn kiến… đang bao vây…']],
+    parried: [['', 'KRR?! Phá đội hình ta?!']],
+    chargeRelease: [['KRRAH!', 'Bao vây xong! Cắn!']],
     frustrated: [
-      ['', 'Grr! Loài người này… khác biệt?!'],
-      ['', 'Không thể nào! Vua kiến không thua!'],
+      ['', 'Con mồi này… cứng quá!'],
+      ['', 'Tổ kiến… đang rút lui?!'],
     ],
-    lastWords: [['', 'Ta… là vua… mà sao… lại thua…']],
+    lastWords: [['', 'Tổ kiến… sụp rồi…']],
+    hurt: [
+      ['', 'KRR! Gãy một chân!'],
+      ['', 'Vỏ giáp ta… nứt!'],
+      ['', 'Râu ta! Râu ta!'],
+    ],
+    echo: [
+      ['KRRR!', '"{word}"? Kiến cũng cười!'],
+      ['Kẹt kẹt!', 'Tổ ta chưa nghe "{word}"!'],
+    ],
+    pressure: [
+      ['', 'Cả tổ đã bao vây ngươi.'],
+      ['', 'Không còn lối ra đâu!'],
+    ],
   },
   storm_dragon: {
     taunt: [
-      ['UOROROROR!', 'Gõ sai à? Sấm sét sẽ dạy ngươi!'],
-      ['GUAHAHA!', 'Yếu quá! Bão còn chưa bắt đầu!'],
-      ['UOROROR~', 'Ngươi nghĩ thắng được Long Vương sao?!'],
+      ['GUAHAHA!', 'Yếu quá! Bão chưa tới!'],
+      ['UOROROR~', 'Đấu Long Vương mà vậy à?'],
+      ['Hức… HA!', 'Ta say vẫn gõ đúng hơn!'],
     ],
     repeat: [
-      ['GUAHAHA!', '"{word}" LẦN NỮA?! Sét đánh hai lần đấy!'],
-      ['UOROROR!', 'Lại vấp "{word}"! Ta nhớ hết đấy!'],
+      ['GUAHAHA!', 'Sét đánh "{word}" lần hai!'],
+      ['UOROROR!', 'Vấp "{word}" nữa kìa!'],
     ],
-    rageUlt: [['UOROROROR!!', 'LÔI MINH BÁT QUÁI! NỔ ĐI!']],
-    parryCharge: [['', 'Mây đen kéo đến… sấm đang gầm…']],
-    parried: [['', 'GÌ CƠ?! Ngươi chặn được sét của ta?!']],
-    chargeRelease: [['GUAHAHA!', 'HẾT GIỜ! SẤM RỀN!']],
+    rageUlt: [['UOROROROR!!', 'Lôi long giáng thế!']],
+    parryCharge: [['', 'Mây đen… sấm đang gầm…']],
+    parried: [['', 'Chặn được sét ta?! Hức!']],
+    chargeRelease: [['GUAHAHA!', 'Hết giờ! Sấm rền!']],
     frustrated: [
-      ['', 'Hừ! Ngươi cũng ra gì đấy chứ!'],
-      ['', 'GRR! Vảy rồng của ta… nứt rồi?!'],
+      ['', 'Hức… ngươi ra gì đấy!'],
+      ['', 'Vảy rồng… nứt rồi?!'],
     ],
-    lastWords: [['', 'GUAHA… ngươi… cơn bão mạnh nhất… ta từng gặp…']],
+    lastWords: [['', 'Bão… tan rồi… hức…']],
+    hurt: [
+      ['', 'Ui da! Đổ rượu ta!'],
+      ['', 'GUA?! Râu rồng cháy!'],
+      ['', 'Hức! Đánh đau thế!'],
+    ],
+    echo: [
+      ['Hức… HA!', '"{word}"? Ngươi say à?'],
+      ['GUAHAHA!', '"{word}" nghe như tiếng nấc!'],
+    ],
+    pressure: [
+      ['', 'Sấm đã khóa ngươi rồi.'],
+      ['', 'Mây đen đè lên đầu ngươi!'],
+    ],
   },
 };
 
 /** What each boss says when it remembers the player, and when its second phase begins. */
-const MEMORY_VOICES: Record<BossArchetypeId, MemoryVoice> = {
+export const MEMORY_VOICES: Record<BossArchetypeId, MemoryVoice> = {
   spectral_lich: {
-    greetWeakness: [['Hô hô hô…', 'Ta biết ngươi sợ chữ "{word}". Hôm nay ta mang nó theo.']],
-    greetRival: [['', 'Lại là kẻ đã đánh bại ta… Lần này Tháp Linh Hồn sẽ giữ ngươi lại.']],
-    greetReturn: [['Khè khè…', 'Ngươi lại đến à? Xương cốt ta vẫn nhớ mặt ngươi.']],
-    phaseTwo: [['HÔ HÔ HÔ!', 'Áo choàng rách rồi? Giờ mới là phép thật của ta!']],
+    greetWeakness: [['Hô hô hô…', 'Ta mang theo "{word}" đây.']],
+    greetRival: [['', 'Kẻ từng phong ấn ta… lại đến.']],
+    greetReturn: [['Khè khè…', 'Xương ta nhớ mặt ngươi.']],
+    phaseTwo: [['HÔ HÔ HÔ!', 'Giờ mới là phép thật!']],
   },
   magma_demon: {
-    greetWeakness: [['GRAH!', 'Chữ "{word}" làm ngươi cháy lần trước, nhớ chứ?']],
-    greetRival: [['', 'NGƯƠI! Kẻ đã dập lửa ta! Hôm nay ta nung chảy ngươi!']],
-    greetReturn: [['GRAHAHA!', 'Lại là ngươi! Lò Hắc Ám đang chờ đây!']],
-    phaseTwo: [['GRAAAH!', 'Dung nham sôi rồi! Không còn kiềm chế nữa!']],
+    greetWeakness: [['GRAH!', 'NHỚ "{word}" CHỨ? NÓNG LẮM!']],
+    greetRival: [['', 'KẺ DẬP LỬA TA! TRẢ THÙ!']],
+    greetReturn: [['GRAHAHA!', 'LÒ LỬA ĐANG CHỜ NGƯƠI!']],
+    phaseTwo: [['GRAAAH!', 'DUNG NHAM SÔI RỒI!']],
   },
   crimson_juggernaut: {
-    greetWeakness: [['…', 'Dữ liệu: đối tượng thường sai chữ "{word}". Khai thác điểm yếu.']],
-    greetRival: [['…', 'Đã ghi nhận: thua đối tượng này nhiều lần. Nâng cấp giáp.']],
-    greetReturn: [['…', 'Nhận diện đối tượng quen thuộc. Bắt đầu giao chiến.']],
-    phaseTwo: [['CẢNH BÁO!', 'Giáp hư hại 50%. Kích hoạt Titan hóa!']],
+    greetWeakness: [['…', 'Điểm yếu: "{word}". Khai thác.']],
+    greetRival: [['…', 'Ghi nhận thua. Nâng cấp giáp.']],
+    greetReturn: [['…', 'Nhận diện đối tượng quen.']],
+    phaseTwo: [['CẢNH BÁO!', 'Giáp 50%. Titan hóa!']],
   },
   shadow_monarch: {
-    greetWeakness: [['Hừ hừ…', 'Bóng tối nhớ hết: chữ "{word}" là nỗi sợ của ngươi.']],
-    greetRival: [['', 'Kẻ đã khiến ta quỳ… Đạo quân của ta chưa quên đâu.']],
-    greetReturn: [['', 'Ngươi lại bước qua Cổng Bóng Đêm. Gan đấy.']],
-    phaseTwo: [['HA HA HA!', 'Đủ rồi. Bóng tối, trỗi dậy!']],
+    greetWeakness: [['Hừ hừ…', 'Nỗi sợ của ngươi: "{word}".']],
+    greetRival: [['', 'Kẻ từng khiến ta quỳ…']],
+    greetReturn: [['', 'Lại bước qua Cổng Đêm à?']],
+    phaseTwo: [['HA HA HA!', 'Bóng tối, toàn lực!']],
   },
   curse_king: {
-    greetWeakness: [['Khặc khặc…', 'Chữ "{word}" à? Ta sẽ cắt ngươi bằng chính nó.']],
-    greetRival: [['', 'Thằng nhóc từng làm ta bẽ mặt… Thú vị đấy.']],
-    greetReturn: [['Khặc khặc khặc!', 'Lại đến chịu chết à? Ta thích ngươi rồi đấy.']],
-    phaseTwo: [['KHẶC KHẶC KHẶC!', 'Giờ ta nghiêm túc. Đừng có chết sớm!']],
+    greetWeakness: [['Khặc khặc…', 'Ta sẽ cắt ngươi bằng "{word}".']],
+    greetRival: [['', 'Thằng nhóc làm ta bẽ mặt!']],
+    greetReturn: [['Khặc khặc khặc!', 'Lại đến chịu chết à?']],
+    phaseTwo: [['KHẶC KHẶC KHẶC!', 'Giờ ta nghiêm túc đây!']],
   },
   six_eyed_swordsman: {
-    greetWeakness: [['Hừm…', 'Sáu con mắt ta thấy rõ: ngươi run trước chữ "{word}".']],
-    greetRival: [['', 'Kiếm của ngươi từng chạm đến ta… Lần này sẽ không.']],
-    greetReturn: [['', 'Lại gặp nhau dưới trăng. Rút kiếm đi.']],
-    phaseTwo: [['Hừ hừ hừ…', 'Trăng máu đã lên. Nguyệt thức, mở toàn bộ!']],
+    greetWeakness: [['Hừm…', 'Ngươi run trước "{word}".']],
+    greetRival: [['', 'Lần trước ngươi chạm được ta.']],
+    greetReturn: [['', 'Gặp lại dưới trăng. Rút kiếm.']],
+    phaseTwo: [['Hừ hừ hừ…', 'Trăng máu đã lên.']],
   },
   ant_emperor: {
-    greetWeakness: [['KRRR…', 'Tổ kiến ngửi thấy nỗi sợ… chữ "{word}"!']],
-    greetRival: [['', 'Kẻ đã hạ Vua kiến… Cả tổ muốn trả thù!']],
-    greetReturn: [['KRRRAH!', 'Lại là con mồi cũ! Cả tổ, ra đón khách!']],
-    phaseTwo: [['GRAAAH!', 'Vỏ giáp vỡ rồi… ta còn nhanh hơn nữa!']],
+    greetWeakness: [['KRRR…', 'Tổ ngửi thấy "{word}"!']],
+    greetRival: [['', 'Kẻ hạ Vua kiến! Báo thù!']],
+    greetReturn: [['KRRRAH!', 'Con mồi cũ quay lại!']],
+    phaseTwo: [['GRAAAH!', 'Vỏ vỡ… ta nhanh hơn!']],
   },
   storm_dragon: {
-    greetWeakness: [['UOROROR!', 'Chữ "{word}" là sét đánh ngươi lần trước đấy!']],
-    greetRival: [['', 'Cơn bão từng hạ ta… Hôm nay ta say, nhưng ta không thua!']],
-    greetReturn: [['GUAHAHA!', 'Lại là ngươi! Uống một chén rồi đánh tiếp nào!']],
-    phaseTwo: [['UOROROROR!!', 'Hóa rồng! Cả bầu trời sẽ nổ tung!']],
+    greetWeakness: [['UOROROR!', '"{word}" từng bị sét đánh!']],
+    greetRival: [['', 'Cơn bão từng hạ ta… hức.']],
+    greetReturn: [['GUAHAHA!', 'Lại ngươi! Cạn chén rồi đánh!']],
+    phaseTwo: [['UOROROROR!!', 'Hóa rồng! Trời nổ tung!']],
   },
 };
 
@@ -277,6 +369,9 @@ const MOOD: Record<BossLineKind, BossMood> = {
   chargeRelease: 'taunt',
   frustrated: 'angry',
   lastWords: 'dying',
+  hurt: 'angry',
+  echo: 'taunt',
+  pressure: 'menace',
   greetWeakness: 'taunt',
   greetRival: 'angry',
   greetReturn: 'taunt',
@@ -295,6 +390,12 @@ export function pickBossLine(kind: BossLineKind, bossId: BossArchetypeId, seed: 
     : (BOSS_VOICES[bossId] ?? BOSS_VOICES.spectral_lich)[kind];
   const [laugh, line] = options[hashSeed(seed + kind) % options.length];
   return { laugh: laugh || undefined, line: line.replace('{word}', word ?? ''), mood: MOOD[kind] };
+}
+
+/** The typed answer as the boss quotes it back: short enough for the bubble. */
+export function echoOf(typed: string): string {
+  const t = typed.trim();
+  return t.length > 12 ? t.slice(0, 11) + '…' : t;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

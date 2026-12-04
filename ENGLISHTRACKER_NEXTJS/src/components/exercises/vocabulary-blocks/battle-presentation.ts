@@ -1,14 +1,8 @@
 import type { BonusTag } from './battle-flavor';
 
-export const ANSWER_FEEDBACK_MS = 460;
 export const OVERTAKE_COOLDOWN_MS = 3000;
 
-export function answerRating(phase: string): 'perfect' | 'miss' | null {
-  if (phase === 'first-correct' || phase === 'corrected') return 'perfect';
-  return phase === 'wrong' ? 'miss' : null;
-}
-
-/** One accent per exchange; the answer rating stays independent and immediate. */
+/** One accent per exchange. */
 export function battleAccent(clear: boolean, promotion: boolean, tags: readonly BonusTag[] = [], corrected = false) {
   if (clear) return 'finish';
   if (promotion) return 'transform';

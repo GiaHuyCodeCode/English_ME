@@ -63,6 +63,18 @@ export const BOSS_ULTIMATES: Record<BossUltimateId, MoveInfo> = {
   boroBreath: { name: 'LONG TỨC LÔI VIÊM', colors: ['#c2410c', '#fde047', '#ffffff'], hit: ['bolt', 'pillar', 'ember'] },
 };
 
+/** Second-phase ultimates: same choreography, a new name, hotter colours and bigger blows. */
+export const BOSS_ULTIMATES_P2: Record<BossUltimateId, MoveInfo> = {
+  deathKnell: { name: 'TANG LỄ VẠN HỒN', colors: ['#4c1d95', '#a5f3fc', '#ffffff'], hit: ['ring', 'orb', 'glyph'] },
+  meteorVolcano: { name: 'HỎA NGỤC THIÊN THẠCH', colors: ['#450a0a', '#fde047', '#ffffff'], hit: ['pillar', 'ember', 'dust'] },
+  titanFall: { name: 'THIẾT GIÁP · QUÁ TẢI', colors: ['#1e293b', '#ef4444', '#fef08a'], hit: ['bolt', 'ring', 'dust'] },
+  ariseLegion: { name: 'VƯƠNG QUỐC BÓNG ĐÊM', colors: ['#020617', '#c084fc', '#f0abfc'], hit: ['spike', 'slash', 'orb'] },
+  malevolentShrine: { name: 'VẠN ẤN HUYẾT NGỤC', colors: ['#450a0a', '#fb7185', '#fde047'], hit: ['grid', 'cross', 'petal'] },
+  moonbowCascade: { name: 'HUYẾT NGUYỆT TRẢM', colors: ['#4a044e', '#f43f5e', '#ffffff'], hit: ['crescent', 'ring'] },
+  swarmApocalypse: { name: 'TỔ MẪU THỨC TỈNH', colors: ['#1a2e05', '#facc15', '#ffffff'], hit: ['claw', 'petal', 'dust'] },
+  boroBreath: { name: 'CỬU THIÊN LÔI LONG', colors: ['#1e1b4b', '#a78bfa', '#fef08a'], hit: ['bolt', 'pillar', 'ember'] },
+};
+
 export interface BossFxState {
   particles: Particle[];
   lastHit: number;
@@ -87,6 +99,8 @@ export interface BossFxArgs {
   floorY: number;
   skill: BossSkillId;
   ultimate: BossUltimateId | null;
+  /** Second phase: the ultimate takes its stronger form. */
+  phaseTwo?: boolean;
 }
 
 function rnd(seed: number): number {
@@ -1052,7 +1066,7 @@ function spawnHit(out: Particle[], info: MoveInfo, x: number, y: number, S: numb
  */
 export function drawBossAttack(ctx: CanvasRenderingContext2D, s: BossFxState, a: BossFxArgs) {
   const ult = a.ultimate;
-  const info = ult ? BOSS_ULTIMATES[ult] : BOSS_MOVES[a.skill];
+  const info = ult ? (a.phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[ult] : BOSS_MOVES[a.skill];
   const powerEnd = ult ? 0.4 : 0.28;
 
   // Power-up (gồng) before the move.
@@ -1069,7 +1083,7 @@ export function drawBossAttack(ctx: CanvasRenderingContext2D, s: BossFxState, a:
     for (let h = s.lastHit; h < a.hitIndex; h++) {
       const r = (k: number) => rnd(s.seed + h * 31 + k);
       const last = h === total - 1;
-      const scale = (ult ? 1.5 : 1) * (last ? 1.4 : 1);
+      const scale = (ult ? (a.phaseTwo ? 1.8 : 1.5) : 1) * (last ? 1.4 : 1);
       spawnHit(s.particles, info, a.hx + (r(1) - 0.5) * 10, a.hy + (r(2) - 0.5) * 12, a.size, a.floorY, r, scale);
       s.flash = Math.max(s.flash, last ? (ult ? 0.7 : 0.45) : 0.25);
       s.flashColor = last ? '#ffffff' : info.colors[1];

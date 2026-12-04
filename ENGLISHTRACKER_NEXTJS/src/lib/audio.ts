@@ -5,13 +5,13 @@ class AudioManager {
   private sharedCtx: AudioContext | null = null;
   private music: { ctx: AudioContext; timer: ReturnType<typeof setInterval>; next: number; beat: number; bpm: number } | null = null;
 
-  private musicMood = { lowHp: false, hype: false };
+  private musicMood = { lowHp: false, hype: false, final: false };
 
   public static readonly BATTLE_BPM = [104, 120, 136];
 
-  /** Battle music follows the fight: faster on the boss's last armor plate, an extra melody on a hot streak. */
-  public setMusicMood(mood: { lowHp: boolean; hype: boolean }) {
-    this.musicMood = { lowHp: Boolean(mood.lowHp), hype: Boolean(mood.hype) };
+  /** Battle music follows the fight: faster at low HP, slower on the final word, an extra melody on a hot streak. */
+  public setMusicMood(mood: { lowHp: boolean; hype: boolean; final?: boolean }) {
+    this.musicMood = { lowHp: Boolean(mood.lowHp), hype: Boolean(mood.hype), final: Boolean(mood.final) };
   }
 
   private isMuted(): boolean {
@@ -83,7 +83,8 @@ class AudioManager {
     const m = this.music;
     if (!m) return;
     try {
-      const spb = 60 / (m.bpm * (this.musicMood.lowHp ? 1.15 : 1));
+      // The boss's final word slows the music down for the last blow.
+      const spb = 60 / (m.bpm * (this.musicMood.final ? 0.8 : this.musicMood.lowHp ? 1.15 : 1));
       if (m.next < m.ctx.currentTime) m.next = m.ctx.currentTime; // resync after a stalled tab
       while (m.next < m.ctx.currentTime + 0.2) {
         // Never compete with speechSynthesis or mute toggle: skip pulse while speaking or muted.
