@@ -1123,6 +1123,7 @@ export default function VocabularyScene({
         )}
         <div
           data-phase={effectivePhase}
+          data-driving={driving || undefined}
           data-combo={combo || undefined}
           data-foot={cleared[0] || undefined}
           data-body={cleared[1] || undefined}

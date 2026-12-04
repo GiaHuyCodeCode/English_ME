@@ -266,9 +266,9 @@
   animation: heroBob 1s cubic-bezier(.22,.8,.3,1) infinite alternate;
 }
 
+/* Only while the combat loop drives the hero: once the exchange ends it breathes again right away. */
 .actors[data-phase='typing'] .heroSprite,
-.actors[data-phase='first-correct'] .heroSprite,
-.actors[data-phase='corrected'] .heroSprite {
+.actors[data-driving] .heroSprite {
   animation: none;
 }
 
@@ -520,7 +520,7 @@
   pointer-events: none;
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
   text-align: center;
-  animation: tfFade 1.9s ease-out both;
+  animation: tfFade 1.1s ease-out both;
 }
 
 .transformBurst {
@@ -539,7 +539,7 @@
 }
 
 .hero[data-transforming] .heroSprite {
-  animation: tfHero 1.1s steps(8) both;
+  animation: tfHero .7s steps(6) both;
 }
 
 @keyframes tfFade {

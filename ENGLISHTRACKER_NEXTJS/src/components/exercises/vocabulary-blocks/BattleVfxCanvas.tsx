@@ -16,7 +16,8 @@ import {
   type UltiId,
 } from './combat-engine';
 import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
-import { createPixelFxLayer, heroRamp } from './pixel-fx-layer';
+import { heroRamp } from './pixel-fx-layer';
+import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
 import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf } from './pixel-fx-catalog';
 import type { BossArchetypeId } from './boss-stages';
 import type { battleAccent } from './battle-presentation';
@@ -1866,14 +1867,21 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     pxCharged: false,
     pxStruck: false,
   });
-  const pxCanvasRef = useRef<HTMLCanvasElement>(null);
-  const pxLayer = useRef<ReturnType<typeof createPixelFxLayer> | null>(null);
-  pxLayer.current ??= createPixelFxLayer();
+  const pxHostRef = useRef<HTMLDivElement>(null);
+  const pxLayer = useRef<PixelFxClient | null>(null);
+  // The pixel effects get their own canvas (and, where supported, their own worker thread) per mount.
+  useEffect(() => {
+    if (!pxHostRef.current) return;
+    const client = createPixelFxClient(pxHostRef.current);
+    pxLayer.current = client;
+    return () => {
+      client.dispose();
+      if (pxLayer.current === client) pxLayer.current = null;
+    };
+  }, []);
 
   const clear = () => {
-    pxLayer.current!.reset();
-    const pxCanvas = pxCanvasRef.current;
-    pxCanvas?.getContext('2d')?.clearRect(0, 0, pxCanvas.width, pxCanvas.height);
+    pxLayer.current?.reset();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
@@ -1886,7 +1894,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     const s = state.current;
     const dt = s.pxNow ? Math.min(0.05, Math.max(0, (frame.nowMs - s.pxNow) / 1000)) : 1 / 60;
     s.pxNow = frame.nowMs;
-    pxLayer.current!.render(pxCanvasRef.current, frame.width, frame.height, s.pxScale, dt, (frame.snapshot?.hitPulse ?? 0) > 0, frame.nowMs);
+    pxLayer.current?.frame(frame.width, frame.height, s.pxScale, dt, (frame.snapshot?.hitPulse ?? 0) > 0, frame.nowMs);
   };
 
   useImperativeHandle(ref, () => ({
@@ -1966,7 +1974,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         // One held pixel contact frame per hit instead of particles, camera flashes or speed lines.
         if (snap.hitIndex > s.lastHit) {
           s.lastHit = snap.hitIndex;
-          pxLayer.current!.hit({
+          pxLayer.current?.hit({
             x: frame.wrong ? snap.heroX * width : frame.bossCenter[0],
             y: frame.wrong ? centerY : frame.bossCenter[1],
             floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
@@ -1984,7 +1992,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const f = (frame.progress - finBeat.start) / (1 - finBeat.start);
           if (f >= 0.3) {
             const local = 0.28 + 0.72 * Math.min(1, (f - 0.3) / 0.7);
-            pxLayer.current!.ultimate(spec.warriorId, local, {
+            pxLayer.current?.ultimate(spec.warriorId, local, {
               x: frame.bossCenter[0], y: frame.bossCenter[1], floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
               scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors), still: true,
             }, frame.nowMs, true);
@@ -2004,7 +2012,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         if (!s.pxCharged) {
           // The boss gathers its own power (replaces the shared vector charge).
           s.pxCharged = true;
-          pxLayer.current!.spawn(bossFx.charge, { x: bossCx, y: bossCy, floorY, scale: s.pxScale, seed: s.seed, palette: bossPalette, flip: true, fit: ult ? 0.8 : 0.3 }, frame.nowMs);
+          pxLayer.current?.spawn(bossFx.charge, { x: bossCx, y: bossCy, floorY, scale: s.pxScale, seed: s.seed, palette: bossPalette, flip: true, fit: ult ? 0.8 : 0.3 }, frame.nowMs);
         }
         const prevHit = s.lastHit;
         drawBossAttack(ctx, s, {
@@ -2026,10 +2034,10 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         const total = ult ? BOSS_ULTIMATE_HITS.length : 3;
         for (let h = prevHit; h < snap.hitIndex; h++) {
           const at = { x: heroPx, y: heroPy, floorY, scale: s.pxScale, seed: s.seed + h * 31, palette: bossPalette, flip: true };
-          pxLayer.current!.spawn(bossFx.hit, at, frame.nowMs);
+          pxLayer.current?.spawn(bossFx.hit, at, frame.nowMs);
           if (ult && h === total - 1) {
-            pxLayer.current!.spawn(PFX.impactFrame, at, frame.nowMs);
-            pxLayer.current!.spawn(bossFx.ulti, { ...at, palette: undefined, fit: 1 }, frame.nowMs); // native palette: real smoke, stone, fire
+            pxLayer.current?.spawn(PFX.impactFrame, at, frame.nowMs);
+            pxLayer.current?.spawn(bossFx.ulti, { ...at, palette: undefined, fit: 1 }, frame.nowMs); // native palette: real smoke, stone, fire
           }
         }
         stepParticles(ctx, s, dt, width);
@@ -2084,7 +2092,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           ctx.fillRect(0, 0, width, height);
           if (!s.pxCharged) {
             s.pxCharged = true;
-            pxLayer.current!.spawn(PFX.implosion, {
+            pxLayer.current?.spawn(PFX.implosion, {
               x: hero.rect.x + hero.rect.w * 0.35, y: hero.rect.y + hero.rect.h * 0.55,
               floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed, palette: heroRamp(colors), fit: big ? 0.6 : 0.4,
             }, frame.nowMs);
@@ -2233,7 +2241,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const x = bx - 8 + r(1) * 10;
           const y = by + yOff + (r(2) - 0.5) * 10;
           // Impact, slash, sparks and chips come from pixelfx on the sprite pixel grid.
-          pxLayer.current!.hit({
+          pxLayer.current?.hit({
             x, y,
             floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
             scale: s.pxScale,
@@ -2269,7 +2277,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           }
           if (frame.isStageClear && h === tl.hitAt.length - 1) {
             const death = (BOSS_FX[frame.bossId] ?? BOSS_FX.spectral_lich).death;
-            pxLayer.current!.spawn(death, { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 99, fit: 1.2 }, frame.nowMs);
+            pxLayer.current?.spawn(death, { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 99, fit: 1.2 }, frame.nowMs);
           }
 
           // Move signatures.
@@ -2278,7 +2286,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const groundY = height * (frame.keyboardOpen ? 0.9 : 0.87);
           const tech = getWarriorTechnique(spec?.warriorId, move);
           const fx = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
-          if (fx && firstOfBeat) pxLayer.current!.technique(fx, {
+          if (fx && firstOfBeat) pxLayer.current?.technique(fx, {
             x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors),
           }, frame.nowMs, isFin);
           if (move === 'earthSpikes') {
@@ -2389,9 +2397,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const at = { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 7 };
           const cut = SKILL_SLASH[frame.heroSkill];
           if (!spec?.ultiId) {
-            if (cut) pxLayer.current!.spawn(cut, { ...at, palette: heroRamp(colors), dx: cut === PFX.spinSlash ? 0 : -48 }, frame.nowMs);
+            if (cut) pxLayer.current?.spawn(cut, { ...at, palette: heroRamp(colors), dx: cut === PFX.spinSlash ? 0 : -48 }, frame.nowMs);
             const element = elementOf(getWarriorKit(spec?.warriorId)?.finisherFx);
-            pxLayer.current!.spawn(SKILL_BURST[element], { ...at, fit: 0.9 }, frame.nowMs);
+            pxLayer.current?.spawn(SKILL_BURST[element], { ...at, fit: 0.9 }, frame.nowMs);
           }
         }
         if (f >= 0.3) {
@@ -2399,7 +2407,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const heroCx = hero.rect.x + hero.rect.w * 0.5;
           const heroCy = hero.rect.y + hero.rect.h * 0.6;
           if (spec?.ultiId && spec.warriorId) {
-            pxLayer.current!.ultimate(spec.warriorId, local, {
+            pxLayer.current?.ultimate(spec.warriorId, local, {
               x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
               seed: s.seed + 7, palette: heroRamp(colors),
             }, frame.nowMs, frame.reducedMotion);
@@ -2426,10 +2434,10 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         aria-hidden="true"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 4 }}
       />
-      <canvas
-        ref={pxCanvasRef}
+      <div
+        ref={pxHostRef}
         aria-hidden="true"
-        style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', zIndex: 4, imageRendering: 'pixelated' }}
+        style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', zIndex: 4 }}
       />
     </>
   );

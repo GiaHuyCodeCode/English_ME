@@ -840,7 +840,7 @@ export interface BattlePauseState {
 export type SealStatus = 'pending' | 'broken' | 'restored' | 'missed';
 
 export const STAGE_CLEAR_PAUSE_MS = 900;
-export const HERO_TRANSFORM_MS = 1900;
+export const HERO_TRANSFORM_MS = 1100;
 export const OVERCLOCK_WINDOW_MS = 3500;
 export const MELEE_DURATION_NORMAL_MS = 1500;
 export const MELEE_DURATION_KEYBOARD_MS = 1100;
