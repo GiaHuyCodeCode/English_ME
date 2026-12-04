@@ -1,5 +1,6 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
+import { HERO_IDENTITY } from './hero-identity/index';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
 
@@ -1906,7 +1907,8 @@ const accentFx: Partial<Record<TechniqueFx, TechniqueFx>> = {
   prism: 'radiant', inferno: 'flame', shock: 'impact',
 };
 
-export const WARRIOR_KITS = {
+/** The pre-identity kits: only their vector effect families (fx) are still used, as each warrior's colors. */
+const LEGACY_KITS = {
   ...BASE_WARRIOR_KITS,
   ...Object.fromEntries(NEW_WARRIORS.map(([id, , signature, , , , , fx], index) => {
     const names = [signature, ...NEW_ATTACKS[id]];
@@ -1914,6 +1916,18 @@ export const WARRIOR_KITS = {
     return [id, { finisherFx: fx, techniques: moves.map((move, i) => T(move, `${names[i].toUpperCase()}!`, i === 0 || i === 3 || i === 5 ? fx : accentFx[fx] ?? fx)) }];
   })),
 } as unknown as Record<WarriorArchetypeId, WarriorKit>;
+
+/**
+ * Each warrior's kit, from its identity: the source character's technique names and moves. The vector effect
+ * family of a move it already had stays; a new move takes the family of the warrior's finisher.
+ */
+export const WARRIOR_KITS = Object.fromEntries(Object.entries(LEGACY_KITS).map(([id, legacy]) => {
+  const identity = HERO_IDENTITY[id];
+  if (!identity) return [id, legacy];
+  const techniques = identity.techniques.map(({ move, name }) =>
+    T(move, name, legacy.techniques.find((t) => t.move === move)?.fx ?? legacy.finisherFx));
+  return [id, { finisherFx: legacy.finisherFx, techniques }];
+})) as Record<WarriorArchetypeId, WarriorKit>;
 
 /** Generic route used only when no warrior is known (previews, fallbacks). */
 const DEFAULT_MOVES: readonly HeroMove[] = ['slashDown', 'slashUp', 'thrust', 'slashFlat', 'launcher', 'aerialRave', 'diveSlam'];

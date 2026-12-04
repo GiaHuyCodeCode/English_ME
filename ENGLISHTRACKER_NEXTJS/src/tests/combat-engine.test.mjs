@@ -44,6 +44,7 @@ import {
   WARRIOR_WEAPON,
   getWarriorTechnique,
 } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
+import { schoolOf } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 
 test('exports expected combat timing constants', () => {
   assert.equal(STAGE_CLEAR_PAUSE_MS, 900);
@@ -433,7 +434,7 @@ test('buildPromotionUltiSpec: the outgoing warrior fires its own ultimate, longe
   assert.ok(base.combo.beats.some((b) => LAUNCH_MOVES.has(b.move)), 'even the base warrior launches the boss in its ultimate');
 });
 
-test('all warriors have distinct named attacks and move sets; legacy exclusive moves keep one owner', () => {
+test('all warriors have distinct named attacks and move sets; exclusive moves stay inside one school', () => {
   const names = new Map();
   const sets = new Map();
   const owners = new Map();
@@ -451,15 +452,17 @@ test('all warriors have distinct named attacks and move sets; legacy exclusive m
       names.set(t.name, id);
       assert.equal(getWarriorTechnique(id, t.move), t);
       if (EXCLUSIVE_MOVES.includes(t.move)) {
-        assert.ok(!owners.has(t.move), `${t.move} belongs to both ${owners.get(t.move)} and ${id}`);
-        owners.set(t.move, id);
+        // School moves are shared only by heroes of the same school.
+        const school = schoolOf(id);
+        assert.ok(!owners.has(t.move) || owners.get(t.move) === school, `${t.move} is used by ${owners.get(t.move)} and ${id} (${school})`);
+        owners.set(t.move, school);
       }
     }
     const sig = [...moves].sort().join(',');
     assert.ok(!sets.has(sig), `${id} has the same move set as ${sets.get(sig)}`);
     sets.set(sig, id);
   }
-  assert.equal(owners.size, EXCLUSIVE_MOVES.length, 'every exclusive move has exactly one owner');
+  assert.equal(owners.size, EXCLUSIVE_MOVES.length, 'every exclusive move has an owning school');
   assert.equal(Object.keys(WARRIOR_WEAPON).length, WARRIOR_ROSTER.length, 'every warrior has a rendered weapon');
   assert.equal(getWarriorTechnique('azure_blade', 'finisher'), null);
 });
