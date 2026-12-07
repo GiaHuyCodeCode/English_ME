@@ -1358,12 +1358,6 @@ function drawBattleBossBody(
     xf.angle = -0.12;
   }
 
-  // Ground shadow (stretches when the boss lies on the floor).
-  const lying = falling ? clamp01(xf.angle / FALL_ANGLE) : 0;
-  ctx.fillStyle = 'rgba(9, 11, 18, 0.65)';
-  const shadowW = Math.round(28 + 14 * lying + 4 * flexK);
-  ctx.fillRect(Math.round(bx + bw / 2 - shadowW / 2 + xf.tx * 0.5), 44, shadowW, 2);
-
   if (pose === 'dash') {
     const streak = BACKDROP_PALETTES[bossId][4];
     ctx.fillStyle = streak;

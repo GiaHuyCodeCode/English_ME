@@ -983,10 +983,11 @@
 /* ---------- Hero ultimate: cut-in, held title that shatters on the closing pose, gauge ---------- */
 .cutIn {
   --fx-color: #fde047;
-  inset: 26% 0 auto 0;
+  /* Hero's side only (the left half): it never crosses the arena. */
+  inset: 26% 48% auto 0;
   height: 40%;
   overflow: hidden;
-  background: linear-gradient(90deg, transparent, #000b 18%, #000b 82%, transparent);
+  background: linear-gradient(90deg, #000b 0%, #000b 72%, transparent);
   animation: cutInBand .5s linear both;
 }
 /* Two colour bars that sweep the opposite way to the portrait. */
@@ -1003,16 +1004,16 @@
 .cutIn::after { bottom: 6%; background: #fff; animation-direction: reverse; }
 .cutIn canvas {
   position: absolute;
-  left: 0;
-  top: 8%;
-  height: 190%; /* the sprite's upper half fills the band: a half-body portrait */
+  left: 6%;
+  top: 0;
+  height: 112%; /* head and chest of the standing hero fill the band */
   image-rendering: pixelated;
   will-change: transform; /* own compositor layer; no filter, which would repaint every frame */
   animation: cutInFace .5s cubic-bezier(.12, .75, .25, 1) both;
 }
 @keyframes cutInBand { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes cutInBar { from { transform: translateX(-30%); } to { transform: translateX(30%); } }
-@keyframes cutInFace { from { transform: translateX(-35%); } to { transform: translateX(45%); } }
+@keyframes cutInBar { from { transform: translateX(-24%); } to { transform: translateX(8%); } }
+@keyframes cutInFace { from { transform: translateX(-22%); } to { transform: translateX(0); } }
 .ultiTitle[data-hero] { animation: ultiSlam 2.8s cubic-bezier(.2, .9, .3, 1) both; }
 .arena[data-ulti-pose] .ultiTitle[data-hero] { animation: titleShatter .4s ease-in forwards; }
 @keyframes titleShatter {
