@@ -1926,6 +1926,15 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       s.pxCharged = false;
       s.pxStruck = false;
       s.ultiU = 0;
+      // The backflip after the finisher leaves an afterimage every ~40 ms: allocating those canvases (and their 2d
+      // contexts) on the spot, mid-flip, was a hitch on phones. They are made here, once, at the start of the exchange.
+      while (s.pool.length + s.after.length < 10) {
+        const img = document.createElement('canvas');
+        img.width = 64;
+        img.height = 48;
+        img.getContext('2d');
+        s.pool.push(img);
+      }
       clear();
     },
     clear,
@@ -2170,7 +2179,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           || snap.heroMove === 'spinSlash' || snap.heroMove === 'drillSpin' || snap.heroMove === 'aerialRave' || snap.heroMove === 'phantomDash'
           || snap.heroMove === 'grappleSpin' || snap.heroMove === 'tripleTornado' || snap.heroMove === 'flowingDance';
         s.lastHeroX = hero.rect.x;
-        if (moving && frame.nowMs - s.lastAfterAt > (big ? 28 : 38)) {
+        if (moving && frame.nowMs - s.lastAfterAt > (big ? 40 : 38)) {
           s.lastAfterAt = frame.nowMs;
           const img = s.pool.pop() ?? document.createElement('canvas');
           // Resizing a canvas reallocates it even at the same size; pooled ones already match.

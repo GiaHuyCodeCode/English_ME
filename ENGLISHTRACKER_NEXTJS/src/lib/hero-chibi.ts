@@ -2123,7 +2123,8 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
       ctx.rotate(-flip * Math.PI * 2);
       ctx.translate(-rx, -(ry - 15));
     }
-    if (form >= 1) {
+    // Mid-flip the sprite is a fast blur anyway: a rotated shadowBlur is software-rendered on phones, so it waits.
+    if (form >= 1 && !(flip > 0 && flip < 1)) {
       ctx.shadowColor = L.aura;
       ctx.shadowBlur = 1.5 + form;
     }
