@@ -42,6 +42,7 @@ import {
   type HeroTransformState,
   type MatchWarriors,
 } from './combat-engine';
+import { exchangeEnterAction } from './exchange-skip';
 import { drawMatchWarriors, rerollFreshWarrior } from '@/lib/warrior-deck';
 import styles from './DictationBlock.module.css';
 import {
@@ -340,6 +341,9 @@ export function DictationBlock({
   const advance = useRef<() => void>(null);
   // performance.now() at which the hero's current combo/ultimate finishes on screen; the next word waits for it.
   const exchangeEndsAt = useRef(0);
+  // Enter skips the hero's exchange once per answer; the scene then hands over as usual.
+  const [skipKey, setSkipKey] = useState(0);
+  const exchangeSkipped = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const hasSubmittedRef = useRef<boolean>(false);
@@ -962,6 +966,12 @@ export function DictationBlock({
           handleSkipWrongDiff();
           return;
         }
+        // A correct answer's battle is playing (or done): Enter skips it, then moves on. Works with the input unfocused.
+        if (advance.current) {
+          e.preventDefault();
+          requestAdvance();
+          return;
+        }
         if (showEndScreen && wrongCountInRound > 0) {
           e.preventDefault();
           startNextRound();
@@ -1048,13 +1058,22 @@ export function DictationBlock({
     );
   };
 
-  /** Manual "next" (Enter): skip the word audio, but never cut the hero's combo short — queue until it ends. */
+  /**
+   * Manual "next" (Enter). While the hero's exchange plays, Enter skips the rest of it: the scene jumps to its end
+   * and hands over through onHeroExchangeEnd (after the warrior reveal / stage-clear pause, if any), so the
+   * next word comes exactly once. Afterwards Enter moves on at once.
+   */
   const requestAdvance = () => {
     if (!advance.current) return;
+    const action = exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current);
+    if (action === 'wait') return;
+    if (action === 'skip') {
+      exchangeSkipped.current = true;
+      setSkipKey((k) => k + 1);
+      return;
+    }
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    const waitMs = exchangeEndsAt.current - performance.now();
-    if (waitMs > 0) advanceTimer.current = setTimeout(() => advance.current?.(), waitMs);
-    else advance.current();
+    advance.current();
   };
 
   const handleCheckSpelling = () => {
@@ -1082,9 +1101,15 @@ export function DictationBlock({
     if (studentAnswer.toLowerCase() === word.toLowerCase()) {
       wrongRunRef.current = 0;
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
-      const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
+      // The round's last word: nothing comes after it, so the warrior on stage stays (no swap, no reveal);
+      // a streak milestone still fires the ultimate.
+      const lastWordOfRound = !roundWords.some((card) => answerKey(card) !== currentKey && !Object.hasOwn(hasCorrectedLocally, answerKey(card)))
+        || (ordered && completedWords.current.size + (completedWords.current.has(word.trim().toLowerCase()) ? 0 : 1) >= totalWords);
+      const advancedTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
+      const milestoneUlti = isWarriorMilestone(advancedTransform.streak);
+      const nextTransform = lastWordOfRound ? { ...advancedTransform, form: transformState.form } : advancedTransform;
       // The next warrior is only decided the moment the streak milestone is hit.
-      const switchingWarrior = isWarriorMilestone(nextTransform.streak);
+      const switchingWarrior = milestoneUlti && !lastWordOfRound;
       const formWarriors = switchingWarrior
         ? rerollFreshWarrior(matchWarriors, nextTransform.form)
         : matchWarriors;
@@ -1115,7 +1140,7 @@ export function DictationBlock({
       const newForm = nextTransform.form;
       // Reaching a streak milestone: the outgoing warrior fires its ultimate before the new one takes over.
       const promoted = switchingWarrior;
-      const promotionSpec = promoted
+      const promotionSpec = promoted || milestoneUlti
         ? buildPromotionUltiSpec({
           fromForm: transformState.form,
           fromWarriorId: matchWarriors[transformState.form],
@@ -1175,6 +1200,7 @@ export function DictationBlock({
         isStageClear: stageClearedNow && opponentMode !== 'ghost',
         isPromoting: promoted,
         speed: bonusTags.includes('rhythm') ? RHYTHM_SPEEDUP : 1,
+        warriorId: heroSkillSpec.warriorId,
       });
       if (parried) {
         setDodge({ wordEvent, at: now });
@@ -1267,15 +1293,19 @@ export function DictationBlock({
       };
       const startedAt = performance.now();
       exchangeEndsAt.current = startedAt + Math.max(850, exchangeHoldMs);
+      exchangeSkipped.current = false;
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
       playWordDelayTimer.current = setTimeout(() => {
         playWord(currentCard, wordEvent, () => {
           if (!advance.current) return;
           if (streakCount >= 1) audioManager.playCombo();
           else audioManager.playSuccess();
-          advanceTimer.current = setTimeout(() => advance.current?.(), Math.max(300, exchangeEndsAt.current - performance.now()));
         });
       }, 180);
+      // The scene moves on the moment the hero is back in place (onHeroExchangeEnd); this is only the
+      // safety net for when it cannot tell us (e.g. a hidden tab stops its animation frames).
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => advance.current?.(), exchangeEndsAt.current - startedAt + 1200);
     } else {
       // Second phase (half the boss's armor broken): it only uses its two heavier moves.
       const stageFrom = sizes.slice(0, bossIdx).reduce((sum, item) => sum + item, 0);
@@ -1776,6 +1806,8 @@ export function DictationBlock({
         dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
         introLine={greeting}
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
+        onHeroExchangeEnd={() => advance.current?.()}
+        skipKey={skipKey}
       >
       <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
         {/* Header badges and hint button */}
@@ -2012,7 +2044,7 @@ export function DictationBlock({
           <KeyboardShortcutGuide
             shortcuts={[
               { key: 'Ctrl', label: 'Nghe phát âm' },
-              { key: 'Enter', label: 'Nộp / Qua từ' },
+              { key: 'Enter', label: 'Nộp / Bỏ qua trận / Qua từ' },
             ]}
           />
         </div>

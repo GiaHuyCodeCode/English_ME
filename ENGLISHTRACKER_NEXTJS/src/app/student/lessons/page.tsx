@@ -73,13 +73,14 @@ export default function LessonsPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {selectedLessons.map((lesson) => (
-                <Card key={lesson.id} variant="interactive" className="flex flex-col justify-between gap-4">
+                <Card key={lesson.id} variant="interactive" className="flex cursor-pointer flex-col justify-between gap-4"
+                  onClick={() => router.push(getPracticeHref(lesson))}>
                   <div>
                     <h2 className="text-base font-semibold text-foreground">{lesson.title}</h2>
                     <p className="text-xs text-muted-foreground mt-1">{selectedCategory?.task}</p>
                   </div>
                   <Button variant="secondary" size="sm" className="w-full justify-between"
-                    onClick={() => router.push(getPracticeHref(lesson))}>
+                    onClick={(e) => { e.stopPropagation(); router.push(getPracticeHref(lesson)); }}>
                     <span>{lesson.type === 'grammar' ? 'Đọc tài liệu' : 'Bắt đầu tự luyện'}</span>
                     <ChevronRight className="h-4 w-4" />
                   </Button>
@@ -89,24 +90,24 @@ export default function LessonsPage() {
           )
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Card variant="interactive" className="flex flex-col justify-between gap-4">
+            <Card variant="interactive" className="flex cursor-pointer flex-col justify-between gap-4" onClick={() => router.push('/student/library')}>
               <div className="space-y-3">
                 <Layers className="h-6 w-6 text-primary" aria-hidden="true" />
                 <div><h2 className="text-base font-semibold text-foreground">Kho từ vựng</h2>
                   <p className="text-xs text-muted-foreground mt-1">Tra cứu từ đã học và theo dõi mức độ ghi nhớ.</p></div>
               </div>
-              <Button variant="secondary" size="sm" className="w-full justify-between" onClick={() => router.push('/student/library')}>
+              <Button variant="secondary" size="sm" className="w-full justify-between" onClick={(e) => { e.stopPropagation(); router.push('/student/library'); }}>
                 <span>Xem kho từ</span><ChevronRight className="h-4 w-4" />
               </Button>
             </Card>
             {categories.map(({ type, title, task, Icon }) => (
-              <Card key={type} variant="interactive" className="flex flex-col justify-between gap-4">
+              <Card key={type} variant="interactive" className="flex cursor-pointer flex-col justify-between gap-4" onClick={() => setSelectedType(type)}>
                 <div className="space-y-3">
                   <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
                   <div><h2 className="text-base font-semibold text-foreground">{title}</h2>
                     <p className="text-xs text-muted-foreground mt-1">{task}</p></div>
                 </div>
-                <Button variant="secondary" size="sm" className="w-full justify-between" onClick={() => setSelectedType(type)}>
+                <Button variant="secondary" size="sm" className="w-full justify-between" onClick={(e) => { e.stopPropagation(); setSelectedType(type); }}>
                   <span>Xem nội dung ({lessons.filter((lesson) => lesson.type === type).length})</span>
                   <ChevronRight className="h-4 w-4" />
                 </Button>

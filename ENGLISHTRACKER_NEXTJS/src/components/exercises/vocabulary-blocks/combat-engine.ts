@@ -1,5 +1,6 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
+import { HERO_IDENTITY, heroTempo } from './hero-identity/index';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
 
@@ -848,11 +849,11 @@ export interface BattlePauseState {
 export type SealStatus = 'pending' | 'broken' | 'restored' | 'missed';
 
 export const STAGE_CLEAR_PAUSE_MS = 900;
-export const HERO_TRANSFORM_MS = 1900;
+export const HERO_TRANSFORM_MS = 1100;
 export const OVERCLOCK_WINDOW_MS = 3500;
 export const MELEE_DURATION_NORMAL_MS = 1500;
 export const MELEE_DURATION_KEYBOARD_MS = 1100;
-export const MELEE_DURATION_ULTIMATE_MS = 3700;
+export const MELEE_DURATION_ULTIMATE_MS = 3550;
 
 /** Extra time per combo beat above the base 3, so 6-7 beat legendary combos are not rushed. */
 export function meleeDurationMs(params: {
@@ -999,6 +1000,34 @@ export const BOSS_ULTIMATE_KEYBOARD_MS = 1600;
 export const BOSS_ULTIMATE_HITS: readonly number[] = [0.5, 0.6, 0.7, 0.82];
 /** Normal boss attacks: the three blows land at these points of the exchange. */
 export const BOSS_ATTACK_HITS: readonly number[] = [0.39, 0.52, 0.65];
+/** Each move keeps three blows but its own rhythm: a slow heavy smash, a fast flurry, or two cuts and a finisher. */
+const BOSS_HIT_RHYTHM = {
+  heavy: [0.44, 0.58, 0.7],
+  flurry: [0.4, 0.47, 0.54],
+  twin: [0.36, 0.44, 0.64],
+} as const;
+const BOSS_SKILL_RHYTHM: Partial<Record<BossSkillId, keyof typeof BOSS_HIT_RHYTHM>> = {
+  shieldRam: 'heavy',
+  runeGauntletSmash: 'heavy',
+  volcanicEruption: 'heavy',
+  royalRoar: 'heavy',
+  rulerAuthority: 'heavy',
+  clawFrenzy: 'flurry',
+  crescentFlurry: 'flurry',
+  antRush: 'flurry',
+  dismantleGrid: 'flurry',
+  dragonThunder: 'flurry',
+  curseCleave: 'twin',
+  moonCrescent: 'twin',
+  moonDragonTail: 'twin',
+  shadowExchange: 'twin',
+  magmaClaw: 'twin',
+  flameArrow: 'twin',
+};
+export function bossAttackHits(skill?: BossSkillId): readonly number[] {
+  const rhythm = skill ? BOSS_SKILL_RHYTHM[skill] : undefined;
+  return rhythm ? BOSS_HIT_RHYTHM[rhythm] : BOSS_ATTACK_HITS;
+}
 
 const RANGED_BOSS_SKILLS: ReadonlySet<BossSkillId> = new Set<BossSkillId>([
   'azurePhantomBolt',
@@ -1149,12 +1178,20 @@ export function buildPromotionUltiSpec(params: {
 }
 
 /** How long the hero's exchange plays on screen (ultimates and farewell ultimates get the long timing). */
+/** Longest an ultimate exchange may become once a school's tempo slows it. */
+export const ULTI_EXCHANGE_MAX_MS = 4800;
+
 export function heroExchangeDurationMs(params: {
   combo: ComboScript;
   keyboardOpen: boolean;
   isUlti: boolean;
+  /** The attacker: its school's tempo slows the exchange so each technique reads. */
+  warriorId?: string | null;
 }): number {
-  return meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
+  const base = meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
+  const slowed = Math.round(base * heroTempo(params.warriorId));
+  // A slow school must not drag an ultimate past ~4.8 s.
+  return params.isUlti ? Math.min(slowed, Math.max(base, ULTI_EXCHANGE_MAX_MS)) : slowed;
 }
 
 /** Keep the current word through the boss exit and warrior reveal. */
@@ -1164,9 +1201,11 @@ export function heroSequenceDurationMs(params: {
   isUlti: boolean;
   isStageClear: boolean;
   isPromoting: boolean;
+  warriorId?: string | null;
   /** On-screen speed of the combo itself (rhythm bonus); the stage-clear and transform pauses keep their length. */
   speed?: number;
 }): number {
+  // Same tail as exchange-skip's heroSequenceTailMs (kept inline: that module imports this one).
   return Math.round(heroExchangeDurationMs(params) * (params.speed ?? 1))
     + (params.isStageClear ? STAGE_CLEAR_PAUSE_MS : 0)
     + (params.isPromoting ? HERO_TRANSFORM_MS : 0) + 200;
@@ -1886,7 +1925,8 @@ const accentFx: Partial<Record<TechniqueFx, TechniqueFx>> = {
   prism: 'radiant', inferno: 'flame', shock: 'impact',
 };
 
-export const WARRIOR_KITS = {
+/** The pre-identity kits: only their vector effect families (fx) are still used, as each warrior's colors. */
+const LEGACY_KITS = {
   ...BASE_WARRIOR_KITS,
   ...Object.fromEntries(NEW_WARRIORS.map(([id, , signature, , , , , fx], index) => {
     const names = [signature, ...NEW_ATTACKS[id]];
@@ -1894,6 +1934,18 @@ export const WARRIOR_KITS = {
     return [id, { finisherFx: fx, techniques: moves.map((move, i) => T(move, `${names[i].toUpperCase()}!`, i === 0 || i === 3 || i === 5 ? fx : accentFx[fx] ?? fx)) }];
   })),
 } as unknown as Record<WarriorArchetypeId, WarriorKit>;
+
+/**
+ * Each warrior's kit, from its identity: the source character's technique names and moves. The vector effect
+ * family of a move it already had stays; a new move takes the family of the warrior's finisher.
+ */
+export const WARRIOR_KITS = Object.fromEntries(Object.entries(LEGACY_KITS).map(([id, legacy]) => {
+  const identity = HERO_IDENTITY[id];
+  if (!identity) return [id, legacy];
+  const techniques = identity.techniques.map(({ move, name }) =>
+    T(move, name, legacy.techniques.find((t) => t.move === move)?.fx ?? legacy.finisherFx));
+  return [id, { finisherFx: legacy.finisherFx, techniques }];
+})) as Record<WarriorArchetypeId, WarriorKit>;
 
 /** Generic route used only when no warrior is known (previews, fallbacks). */
 const DEFAULT_MOVES: readonly HeroMove[] = ['slashDown', 'slashUp', 'thrust', 'slashFlat', 'launcher', 'aerialRave', 'diveSlam'];
@@ -1989,7 +2041,7 @@ function movesHits(move: HeroMove, form: HeroForm): number {
 /** Relative time a beat gets inside the strike window. */
 export function moveWeight(move: HeroMove): number {
   switch (move) {
-    case 'finisher': return 1.8;
+    case 'finisher': return 2.2;
     case 'phantomDash': return 1.6;
     case 'aerialRave':
     case 'cloneRush':
@@ -2138,7 +2190,8 @@ export interface ComboTimelineBeat extends ComboBeat {
   hitAt: readonly number[];
   /** Hits within the beat, as 0..1 of the beat in visual (frozen) time. */
   localHits: readonly number[];
-  freeze: number;
+  /** Hit-stop after each hit, as a fraction of the beat (0: the motion flows straight on). */
+  freezes: readonly number[];
 }
 
 export interface ComboTimeline {
@@ -2189,7 +2242,17 @@ function localHitTimes(move: HeroMove, hits: number): number[] {
   return Array.from({ length: hits }, (_, i) => from + ((to - from) * i) / (hits - 1));
 }
 
-/** Lays the combo out on 0..1 progress; finisher beats get 1.8x the time of a normal beat. */
+/** Beats whose last blow holds the frame, as a fraction of the beat. */
+const HEAVY_HOLD: Partial<Record<HeroMove, number>> = {
+  finisher: 0.1,
+  launcher: 0.16,
+  diveSlam: 0.18,
+  heelDrop: 0.16,
+  quakeStomp: 0.14,
+  seriousPunch: 0.14,
+};
+
+/** Lays the combo out on 0..1 progress; finisher beats get 2.2x the time of a normal beat. */
 export function buildComboTimeline(combo: ComboScript, counter = false): ComboTimeline {
   const approachEnd = counter ? 0.2 : 0.14;
   const strikeEnd = 0.84;
@@ -2203,32 +2266,50 @@ export function buildComboTimeline(combo: ComboScript, counter = false): ComboTi
     const end = cursor + len;
     cursor = end;
     const localHits = localHitTimes(beat.move, beat.hits);
-    const freeze = Math.min(0.5 / Math.max(1, localHits.length), beat.move === 'finisher' ? 0.16 : 0.1);
-    const scale = 1 - freeze * localHits.length;
-    const beatHitAt = localHits.map((h, k) => start + (h * scale + k * freeze) * len);
+    // Hit-stop only on the last blow of a heavy beat: a 1-frame hold after every hit read as dropped frames,
+    // not as impact. The one that stays is long enough (~50 ms and up) to read as a deliberate hold.
+    const hold = HEAVY_HOLD[beat.move] ?? 0;
+    const freezes = localHits.map((_, k) => (k === localHits.length - 1 ? hold : 0));
+    const scale = 1 - hold;
+    let held = 0;
+    const beatHitAt = localHits.map((h, k) => {
+      const at = start + (h * scale + held) * len;
+      held += freezes[k];
+      return at;
+    });
     hitAt.push(...beatHitAt);
-    return { ...beat, start, end, hitAt: beatHitAt, localHits, freeze };
+    return { ...beat, start, end, hitAt: beatHitAt, localHits, freezes };
   });
   return { approachEnd, strikeEnd, beats, hitAt };
 }
 
+/** Impact without stopping time: boss flinch and a light shake fade over a sliver of the beat. */
+const FLINCH = 0.08;
+const flinch = (since: number) => (since >= 0 && since < FLINCH ? 1 - since / FLINCH : 0);
+
 /** Maps real beat time to visual time with a freeze-frame after every hit (fighting-game hit-stop). */
 function hitStopTime(t: number, beat: ComboTimelineBeat): { vt: number; pulse: number; landed: number } {
   const n = beat.localHits.length;
-  const fz = beat.freeze;
-  const scale = 1 - fz * n;
+  const fz = beat.freezes;
+  const scale = 1 - fz.reduce((a, b) => a + b, 0);
   let landed = 0;
+  let held = 0; // freeze time already spent before hit k
   for (let k = 0; k < n; k++) {
     const h = beat.localHits[k];
-    const realStart = h * scale + k * fz;
+    const realStart = h * scale + held;
     if (t < realStart) {
-      return { vt: (k === 0 ? 0 : beat.localHits[k - 1]) + (t - ((k === 0 ? 0 : beat.localHits[k - 1] * scale + k * fz))) / scale, pulse: 0, landed };
+      const prev = k === 0 ? 0 : beat.localHits[k - 1];
+      const vt = prev + (t - (prev * scale + held)) / scale;
+      // A held blow already had its pulse during the hold; only flowing blows flinch afterwards.
+      return { vt, pulse: k === 0 || fz[k - 1] > 0 ? 0 : flinch(vt - prev), landed };
     }
     landed = k + 1;
-    if (t < realStart + fz) return { vt: h, pulse: 1 - (t - realStart) / fz, landed };
+    if (fz[k] > 0 && t < realStart + fz[k]) return { vt: h, pulse: 1 - (t - realStart) / fz[k], landed };
+    held += fz[k];
   }
   const last = beat.localHits[n - 1];
-  return { vt: Math.min(1, last + (t - (last * scale + n * fz)) / scale), pulse: 0, landed };
+  const vt = Math.min(1, last + (t - (last * scale + held)) / scale);
+  return { vt, pulse: fz[n - 1] > 0 ? 0 : flinch(vt - last), landed };
 }
 
 export function selectBossSkill(
@@ -2540,6 +2621,8 @@ export function computeCombatSnapshot(params: {
   contactGap?: number;
   /** Boss turn only: the rage meter was full, the boss fires its ultimate (longer, four blows). */
   bossUltimate?: boolean;
+  /** Boss turn only: the move, which sets the rhythm of its three blows. */
+  bossSkill?: BossSkillId;
   /** Hero turn only: a heavy blow that knocks the boss off its feet at the end of the combo. */
   knockdown?: boolean;
 }): CombatSnapshot {
@@ -2688,8 +2771,9 @@ export function computeCombatSnapshot(params: {
       if (isStageClear && cur.move === 'finisher' && stop.vt >= lastHit) bossPose = 'defeated';
       beat = hitPulse > 0 ? 'hitstop' : 'strike';
       if (hitPulse > 0) {
-        const amp = cur.move === 'finisher' ? (big ? 11 : 8) : cur.move === 'diveSlam' ? 7 : 4;
-        shakePx = (Math.floor(hitPulse * 6) % 2 === 0 ? 1 : -1) * amp * (0.4 + hitPulse * 0.6);
+        // A decaying wobble instead of a ±amp square wave, which jumped the whole arena between frames.
+        const amp = cur.move === 'finisher' ? (big ? 6 : 5) : cur.move === 'diveSlam' ? 4 : 2.5;
+        shakePx = amp * hitPulse * Math.cos((1 - hitPulse) * Math.PI * 3);
       }
     } else {
       beat = 'retreat';
@@ -2727,7 +2811,7 @@ export function computeCombatSnapshot(params: {
 
   if (params.bossUltimate) return bossUltimateSnapshot(p, heroBaseX, bossBaseX, lift);
 
-  const bossHits = BOSS_ATTACK_HITS;
+  const bossHits = bossAttackHits(params.bossSkill);
   const hitIndex = bossHits.filter((hit) => p >= hit).length;
   const hitPulse = Math.max(0, ...bossHits.map((hit) => 1 - Math.abs(p - hit) / 0.045));
   const beat: MeleeBeat = p < 0.28 ? 'approach' : p < 0.74 ? hitPulse > 0 ? 'hitstop' : 'strike' : 'retreat';

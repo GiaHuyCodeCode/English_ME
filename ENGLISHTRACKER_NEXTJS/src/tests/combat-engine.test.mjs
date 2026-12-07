@@ -44,13 +44,14 @@ import {
   WARRIOR_WEAPON,
   getWarriorTechnique,
 } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
+import { heroTempo, schoolOf } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 
 test('exports expected combat timing constants', () => {
   assert.equal(STAGE_CLEAR_PAUSE_MS, 900);
   assert.equal(OVERCLOCK_WINDOW_MS, 3500);
   assert.equal(MELEE_DURATION_NORMAL_MS, 1500);
   assert.equal(MELEE_DURATION_KEYBOARD_MS, 1100);
-  assert.equal(MELEE_DURATION_ULTIMATE_MS, 3700);
+  assert.equal(MELEE_DURATION_ULTIMATE_MS, 3550);
   assert.ok(meleeDurationMs({ isUlti: false, keyboardOpen: false, beats: 7 }) > MELEE_DURATION_NORMAL_MS);
 });
 
@@ -58,7 +59,7 @@ test('next word waits for the ultimate, boss exit and warrior reveal', () => {
   const combo = buildPromotionUltiSpec({ fromForm: 0, fromWarriorId: WARRIOR_ROSTER[0].id, streak: 5, isFinalBoss: false }).combo;
   const attack = heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti: true });
   assert.equal(heroSequenceDurationMs({ combo, keyboardOpen: false, isUlti: true, isStageClear: true, isPromoting: true }),
-    attack + STAGE_CLEAR_PAUSE_MS + 1900 + 200);
+    attack + STAGE_CLEAR_PAUSE_MS + 1100 + 200);
 });
 
 test('advanceHeroTransform marks every fifth answer and drops exactly 1 form on wrong answer', () => {
@@ -433,7 +434,7 @@ test('buildPromotionUltiSpec: the outgoing warrior fires its own ultimate, longe
   assert.ok(base.combo.beats.some((b) => LAUNCH_MOVES.has(b.move)), 'even the base warrior launches the boss in its ultimate');
 });
 
-test('all warriors have distinct named attacks and move sets; legacy exclusive moves keep one owner', () => {
+test('all warriors have distinct named attacks and move sets; exclusive moves stay inside one school', () => {
   const names = new Map();
   const sets = new Map();
   const owners = new Map();
@@ -451,15 +452,17 @@ test('all warriors have distinct named attacks and move sets; legacy exclusive m
       names.set(t.name, id);
       assert.equal(getWarriorTechnique(id, t.move), t);
       if (EXCLUSIVE_MOVES.includes(t.move)) {
-        assert.ok(!owners.has(t.move), `${t.move} belongs to both ${owners.get(t.move)} and ${id}`);
-        owners.set(t.move, id);
+        // School moves are shared only by heroes of the same school.
+        const school = schoolOf(id);
+        assert.ok(!owners.has(t.move) || owners.get(t.move) === school, `${t.move} is used by ${owners.get(t.move)} and ${id} (${school})`);
+        owners.set(t.move, school);
       }
     }
     const sig = [...moves].sort().join(',');
     assert.ok(!sets.has(sig), `${id} has the same move set as ${sets.get(sig)}`);
     sets.set(sig, id);
   }
-  assert.equal(owners.size, EXCLUSIVE_MOVES.length, 'every exclusive move has exactly one owner');
+  assert.equal(owners.size, EXCLUSIVE_MOVES.length, 'every exclusive move has an owning school');
   assert.equal(Object.keys(WARRIOR_WEAPON).length, WARRIOR_ROSTER.length, 'every warrior has a rendered weapon');
   assert.equal(getWarriorTechnique('azure_blade', 'finisher'), null);
 });
@@ -542,4 +545,36 @@ test('rerollWarriorForForm: prefers warriors not seen recently, oldest first whe
   const recent = pool.slice(1);
   assert.equal(rerollWarriorForForm(m, 1, () => 0.9, undefined, recent)[1], pool[0]);
   assert.equal(rerollWarriorForForm(m, 1, () => 0, undefined, pool)[1], pool[pool.length - 1]);
+});
+
+test('hit-stop holds only the last blow of a heavy beat; other blows flow on with a flinch', () => {
+  const spec = buildHeroSkillSpec({ form: 3, skillId: 'slash', streak: 12, warriorId: 'azure_blade' });
+  const tl = buildComboTimeline(spec.combo);
+  for (const beat of tl.beats) {
+    beat.freezes.forEach((f, k) => {
+      if (k < beat.freezes.length - 1) assert.equal(f, 0, `${beat.move}: only its last blow may hold`);
+    });
+    if (beat.move === 'finisher') assert.ok(beat.freezes.at(-1) > 0, 'the finisher lands with a hold');
+  }
+  const plain = tl.beats.find((b) => b.freezes.every((f) => f === 0));
+  if (plain) {
+    const after = computeCombatSnapshot({ progress: plain.hitAt[0] + 0.004, attacker: 'hero', isStageClear: false, combo: spec.combo });
+    const later = computeCombatSnapshot({ progress: plain.hitAt[0] + 0.012, attacker: 'hero', isStageClear: false, combo: spec.combo });
+    assert.ok(after.hitPulse > 0, 'the boss still flinches');
+    assert.ok(later.heroMoveT > after.heroMoveT, 'but the hero keeps moving');
+  }
+});
+
+test('slower schools stretch the exchange by their tempo; unknown heroes keep the base length', () => {
+  const combo = buildPromotionUltiSpec({ fromForm: 0, fromWarriorId: WARRIOR_ROSTER[0].id, streak: 5, isFinalBoss: false }).combo;
+  for (const isUlti of [false, true]) {
+    const base = heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti });
+    assert.equal(heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti, warriorId: 'thunder_ronin' }), Math.round(base * heroTempo('thunder_ronin')));
+    assert.equal(heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti, warriorId: 'nobody' }), base);
+    assert.equal(
+      heroSequenceDurationMs({ combo, keyboardOpen: false, isUlti, isStageClear: false, isPromoting: false, warriorId: 'thunder_ronin' }),
+      Math.round(base * heroTempo('thunder_ronin')) + 200,
+    );
+  }
+  assert.ok(heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti: true, warriorId: 'shadow_atomic' }) <= 4800, 'an ultimate stays under ~4.8 s');
 });

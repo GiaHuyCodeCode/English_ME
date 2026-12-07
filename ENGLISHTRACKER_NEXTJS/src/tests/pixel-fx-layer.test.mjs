@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createPixelFxLayer, heroRamp, sparkRamp } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
+import { HERO_TECHNIQUE_FX } from '../components/exercises/vocabulary-blocks/hero-battle-fx.ts';
+import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
+import { WARRIOR_KITS, WARRIOR_ROSTER, WARRIOR_ULTI } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
+
+globalThis.ImageData ??= class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
+
+function fakeCanvas() {
+  const shots = [];
+  return {
+    shots,
+    width: 0, height: 0, style: {},
+    getContext: () => ({ putImageData: (img) => shots.push(Uint8ClampedArray.from(img.data)), clearRect: () => shots.push(null) }),
+  };
+}
+const lit = (data) => data.reduce((n, v, i) => n + (i % 4 === 3 && v > 0 ? 1 : 0), 0);
+const hit = (over = {}) => ({ x: 280, y: 90, floorY: 140, scale: 2, colors: ['#22d3ee', '#3b82f6', '#e0f2fe'], form: 2, finisher: false, firstOfBeat: true, seed: 5, ...over });
+
+test('hero colors become dark-to-bright ramps; odd colors fall back to the effect palette', () => {
+  assert.deepEqual(heroRamp(['#204060', '#000000', '#e0f2fe']), ['#0a131d', '#13263a', '#204060', '#e0f2fe', '#ffffff']);
+  assert.equal(heroRamp(['red', '#000000', '#ffffff']), undefined);
+  assert.equal(sparkRamp(['#000000', '#3b82f6', '#fff'])[0], '#ffffff');
+});
+
+test('a hit paints pixels, holds still during hit-stop and clears itself once finished', () => {
+  const layer = createPixelFxLayer();
+  const canvas = fakeCanvas();
+  layer.hit(hit(), 0);
+  assert.equal(layer.count, 2, 'form 2 first hit: impact plus double slash');
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 16);
+  assert.equal(canvas.width, 180);
+  assert.ok(lit(canvas.shots.at(-1)) > 10, 'the hit draws visible pixels');
+
+  layer.render(canvas, 360, 160, 2, 1 / 60, true, 32);
+  layer.render(canvas, 360, 160, 2, 1 / 60, true, 48);
+  assert.deepEqual(canvas.shots.at(-1), canvas.shots.at(-2), 'frozen frames are identical');
+
+  for (let i = 0; i < 80; i++) layer.render(canvas, 360, 160, 2, 1 / 60, false, 64 + i * 16);
+  assert.equal(layer.count, 0);
+  assert.equal(canvas.shots.at(-1), null, 'the canvas is cleared when nothing is left');
+});
+
+test('every warrior move has a fallback family and a distinct ultimate', () => {
+  assert.equal(Object.keys(HERO_TECHNIQUE_FX).length, 47);
+  assert.equal(new Set(Object.values(WARRIOR_ULTI)).size, WARRIOR_ROSTER.length);
+  for (const { id } of WARRIOR_ROSTER) assert.equal(WARRIOR_KITS[id].techniques.length, 6, `${id} has six named techniques`);
+});
+
+test("a hero's technique plays its own cues; unknown heroes fall back to the effect family", () => {
+  const layer = createPixelFxLayer();
+  const at = { ...hit(), hx: 120, hy: 96 };
+  const zenitsu = HERO_IDENTITY.thunder_ronin;
+  layer.technique('thunder_ronin', 'phantomDash', 'bolt', at, 0, false, 0.5);
+  assert.equal(layer.count, zenitsu.techniques.find((t) => t.move === 'phantomDash').cues.length);
+  layer.reset();
+  layer.technique('thunder_ronin', 'slashDown', 'bolt', at, 0, true, 0.8);
+  assert.equal(layer.count, zenitsu.finisher.cues.length, 'the finisher plays the identity finisher cues');
+  layer.reset();
+  layer.technique('nobody', 'slashDown', 'rune', at, 0, true);
+  assert.equal(layer.count, 2, 'an unknown hero keeps the old family effect plus accent');
+  layer.reset();
+  layer.technique(undefined, 'slashDown', undefined, at, 0);
+  assert.equal(layer.count, 0, 'nothing known, nothing drawn');
+});
+
+test('an ultimate plays each of its phases once per exchange, and again for the next one', () => {
+  const layer = createPixelFxLayer();
+  const at = { ...hit(), hx: 120, hy: 96 };
+  const phases = HERO_IDENTITY.infinity_sorcerer.ulti.phases.length;
+  for (let p = 0; p <= 1.0001; p += 0.01) layer.ultimate('infinity_sorcerer', p, at, p * 3000);
+  assert.equal(layer.count, phases);
+  layer.ultimate('infinity_sorcerer', 0.95, at, 3100);
+  assert.equal(layer.count, phases, 'late ticks do not respawn a phase');
+  for (let p = 0; p <= 1.0001; p += 0.05) layer.ultimate('infinity_sorcerer', p, { ...at, seed: 9 }, 4000 + p * 3000);
+  assert.equal(layer.count, phases * 2, 'a new exchange plays the whole ultimate again');
+
+  layer.reset();
+  const canvas = fakeCanvas();
+  for (let p = 0; p <= 1.0001; p += 0.05) layer.ultimate('infinity_sorcerer', p, at, p * 3000, true);
+  assert.equal(layer.count, 1, 'reduced motion holds one payload frame');
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 3016);
+  const held = canvas.shots.at(-1);
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 3032);
+  assert.deepEqual(canvas.shots.at(-1), held, 'the payload stays still');
+  for (let i = 0; i < 40; i++) layer.render(canvas, 360, 160, 2, 1 / 60, false, 3100 + i * 16);
+  assert.equal(layer.count, 0, 'and expires');
+
+  layer.reset();
+  assert.doesNotThrow(() => layer.ultimate('nobody', 0.9, at, 0));
+  assert.equal(layer.count, 0);
+});
+
+test("a hit lands with its school's own impact and slash", () => {
+  const layer = createPixelFxLayer();
+  layer.hit(hit({ warriorId: 'caped_puncher' }), 0);
+  assert.equal(layer.count, 1, 'a puncher school has no blade slash');
+  layer.reset();
+  layer.hit(hit({ warriorId: 'thunder_ronin' }), 0);
+  assert.equal(layer.count, 2, 'a sword school cuts');
+});
+
+test('a travelling cue flies from the hero to the boss; a delayed cue waits its turn', () => {
+  const layer = createPixelFxLayer();
+  const canvas = fakeCanvas();
+  const at = { x: 300, y: 90, floorY: 140, scale: 2, seed: 4, hx: 80, hy: 90 };
+  layer.cue({ fx: 'plasmaShot', at: 'hero', travel: true, palette: 'own' }, at, 0, 0.6);
+  const centre = () => {
+    const d = canvas.shots.at(-1);
+    let sum = 0, n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) { sum += ((i - 3) / 4) % canvas.width; n++; }
+    return n ? sum / n : NaN;
+  };
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 16);
+  const first = centre();
+  for (let i = 0; i < 20; i++) layer.render(canvas, 360, 160, 2, 1 / 60, false, 32 + i * 16);
+  assert.ok(centre() > first + 30, `the shot moved right (${first} -> ${centre()})`);
+
+  layer.reset();
+  layer.cue({ fx: 'hitSpark', delay: 0.2 }, at, 1000, 0.3);
+  assert.equal(layer.count, 0, 'not yet');
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 1100);
+  assert.equal(layer.count, 0);
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 1210);
+  assert.equal(layer.count, 1, 'spawned once its delay passed');
+});
+test('only the first hit of a beat draws a slash; finishers use the critical hit alone; still hits expire', () => {
+  const layer = createPixelFxLayer();
+  layer.hit(hit({ firstOfBeat: false }), 0);
+  assert.equal(layer.count, 1);
+  layer.hit(hit({ finisher: true }), 0);
+  assert.equal(layer.count, 2);
+  layer.reset();
+  layer.hit(hit({ form: 3 }), 0, true);
+  assert.equal(layer.count, 1, 'reduced motion: no slash');
+  const canvas = fakeCanvas();
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 100);
+  assert.ok(lit(canvas.shots.at(-1)) > 0);
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 500);
+  assert.equal(layer.count, 0);
+});
+
+test('fit squeezes a long effect into the exchange and stops loops in time', async () => {
+  const { PFX } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
+  const layer = createPixelFxLayer();
+  const canvas = fakeCanvas();
+  const at = { x: 200, y: 80, floorY: 140, scale: 2, seed: 3 };
+  layer.spawn(PFX.meteor, { ...at, fit: 1 }, 0); // 5 s effect
+  layer.spawn(PFX.tornado, { ...at, fit: 0.5 }, 0); // loop
+  for (let i = 0; i < 90; i++) layer.render(canvas, 360, 160, 2, 1 / 60, false, i * 16);
+  assert.equal(layer.count, 0, 'both end within 1.5 s');
+});
+
+test('every catalog effect is a real, body-free pixelfx module, incl. the signature-move effects', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const catalog = readFileSync(fileURLToPath(new URL('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts', import.meta.url)), 'utf8');
+  for (const id of ['arcaneBeam', 'arcaneOrb', 'voidOrb', 'blackHole', 'timeStop', 'summonRise', 'cherryBlossoms', 'cartoonPow', 'nuke', 'shadowFlames', 'spiritFlame', 'fireBreath', 'chainLightning', 'heavyCleave', 'scytheReap', 'whipCrack', 'iceSpikes', 'waterJet', 'starFall', 'smokeBomb']) {
+    assert.ok(PFX[id]?.meta?.duration > 0, `${id} is vendored`);
+  }
+  for (const [id, mod] of Object.entries(PFX)) {
+    assert.ok(mod.meta?.duration > 0 && typeof (mod.create ?? mod.draw) === 'function', `${id} is an effect`);
+    const path = catalog.match(new RegExp(`import \\* as ${id} from '([^']+)'`))?.[1];
+    assert.ok(path, `${id} is imported by path`);
+    const src = readFileSync(fileURLToPath(new URL(path.replace('../../../lib', '../lib'), import.meta.url)), 'utf8');
+    assert.ok(!src.includes('o.actor'), `${id} draws no stock body`);
+  }
+});
+
+test('every boss has its own effects and every move keeps three blows inside the strike window', async () => {
+  const { BOSS_FX, SKILL_BURST, ULTI_PAYLOAD, elementOf } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
+  const combat = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
+  const { DEFAULT_BOSS_ORDER } = await import('../components/exercises/vocabulary-blocks/boss-stages.ts');
+  for (const id of DEFAULT_BOSS_ORDER) {
+    const fx = BOSS_FX[id];
+    assert.ok(fx.charge?.meta && fx.hit?.meta && fx.ulti?.meta && fx.death?.meta, id);
+    for (const k of [0, 1, 2]) {
+      const hits = combat.bossAttackHits(combat.selectBossSkill(id, k));
+      assert.equal(hits.length, 3);
+      assert.ok(hits.every((h, i) => h > 0.28 && h < 0.74 && (i === 0 || h > hits[i - 1])), `${id} ${hits}`);
+    }
+  }
+  assert.notDeepEqual(combat.bossAttackHits('shieldRam'), combat.bossAttackHits('clawFrenzy'));
+  assert.equal(elementOf(undefined), 'arcane');
+  for (const table of [SKILL_BURST, ULTI_PAYLOAD]) for (const mod of Object.values(table)) assert.ok(mod.meta?.duration, 'real effect');
+});
+
+test('ultimate progress spans the whole exchange: the combo is its first half, the finisher beat its second', async () => {
+  const { ultiProgress } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
+  assert.equal(ultiProgress(0, 0.6), 0);
+  assert.equal(ultiProgress(0.3, 0.6), 0.25);
+  assert.equal(ultiProgress(0.6, 0.6), 0.5);
+  assert.equal(ultiProgress(0.8, 0.6), 0.75);
+  assert.equal(ultiProgress(1.2, 0.6), 1);
+  assert.equal(ultiProgress(0.5, 0), 0.75, 'a combo that is all finisher starts at the payload half');
+});
