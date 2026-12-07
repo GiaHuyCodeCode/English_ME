@@ -69,17 +69,17 @@ function elements(tree, type) {
   return [...(tree.type === type ? [tree] : []), ...elements(tree.props.children, type)];
 }
 
-test('arena entry starts a ranked session with the selected mode, opponent and published deck, then saves results', async () => {
-  const page = mount({ race: '1', mode: 'test', opponentId: 'rival-1' });
+test('arena entry starts a ranked dictation session with the selected opponent and published deck, then saves results', async () => {
+  const page = mount({ race: '1', mode: 'test', opponentId: 'rival-1' }) // arena has a single mode: a stray ?mode= is ignored;
   page.render();
   await flush();
   elements(page.render(), 'VocabularyRacePreview')[0].props.onStart();
   await flush();
-  assert.equal(page.starts[0][0], 'test');
+  assert.equal(page.starts[0][0], 'dictation');
   assert.deepEqual({ ...page.starts[0][3] }, { ranked: true, opponentId: 'rival-1', deckVersion: 'deck-1' });
   const exercise = elements(page.render(), 'VocabularyExercise')[0];
   assert.equal(exercise.props.isPracticeOnly, false);
-  assert.equal(exercise.props.initialMode, 'test');
+  assert.equal(exercise.props.initialMode, 'dictation');
   const answers = [{ cardId: 'word-1', attempts: ['hello'] }];
   exercise.props.onSubmit(null, null, null, { answers, milestonesMs: [5000] });
   await flush();
