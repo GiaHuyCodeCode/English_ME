@@ -1092,7 +1092,10 @@ export default function VocabularyScene({
         finishedExchangeRef.current = exchangeKey;
         resetTransforms();
         vfx?.clear();
-        if (!isGhostMode && (knockdown || bossUltimate) && !slowMotion) setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1));
+        // The CSS flip back to idle (driving off) and the re-render for wear / the next word would otherwise all land
+        // in this one frame: after a long ultimate that read as a final hitch. State work moves one frame later.
+        const wear = !isGhostMode && (knockdown || bossUltimate) && !slowMotion;
+        if (wear) requestAnimationFrame(() => setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1)));
         // The boss keeps acting after the exchange: it gloats over the hero, or picks itself up off the floor.
         if (!isGhostMode && !(finished && opened) && !effectiveClear) {
           if (wrong) {
@@ -1112,7 +1115,7 @@ export default function VocabularyScene({
           // (and the next boss walks in, after a stage clear).
           const after = (promoting ? HERO_TRANSFORM_MS : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
           if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
-          if (after > 0) exchangeEndTimer.current = setTimeout(() => onHeroExchangeEndRef.current?.(), after);
+          if (after > 0 || ultiMove) exchangeEndTimer.current = setTimeout(() => onHeroExchangeEndRef.current?.(), Math.max(after, 34));
           else onHeroExchangeEndRef.current?.();
         }
       }
