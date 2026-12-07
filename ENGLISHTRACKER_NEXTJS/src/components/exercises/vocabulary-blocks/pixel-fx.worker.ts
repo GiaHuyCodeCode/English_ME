@@ -3,6 +3,7 @@
 // them: on the main thread that stalled the hero's dash and the boss's moves. Here it can only slow itself.
 import { createPixelFxLayer } from './pixel-fx-layer';
 import { PFX } from './pixel-fx-catalog';
+import { createFrame, clearFrame, createFx } from '../../../lib/pixelfx/core/index.js';
 import type { PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
 
 const layer = createPixelFxLayer();
@@ -10,6 +11,32 @@ let canvas: OffscreenCanvas | null = null;
 let size = { cssW: 0, cssH: 0, scale: 1 };
 // Something changed since the last paint (a spawn or reset), so a frame that advances no time still paints.
 let dirty = false;
+
+// The first 1-3 draws of every effect cost 20-35 ms (cold JIT, first allocations): that was the freeze when an
+// ultimate's orb or pillar first appeared. Draw each effect once into a scratch frame while the worker is idle,
+// one per tick, so spawn calls interleave and real battle frames never meet a cold effect.
+function warmUp() {
+  const mods = Object.values(PFX);
+  const scratch = createFrame(320, 180);
+  let i = 0;
+  const step = () => {
+    const mod = mods[i++];
+    if (!mod) return;
+    try {
+      const dur = mod.meta?.duration ?? 1;
+      const fx = createFx(mod, { x: 160, y: 140, seed: 1, light: 0.5, height: 80 });
+      for (const k of [0.04, 0.3, 0.65]) {
+        fx.update(Math.max(0.016, dur * k - fx.t));
+        clearFrame(scratch);
+        fx.draw(scratch, undefined);
+      }
+    } catch {
+      // a warm-up miss only costs the hitch it was meant to avoid
+    }
+    setTimeout(step, 0);
+  };
+  setTimeout(step, 50);
+}
 
 const reply = (msg: PixelFxReply) => (self as unknown as Worker).postMessage(msg);
 
@@ -19,6 +46,7 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
     case 'init':
       canvas = m.canvas;
       if (!canvas.getContext('2d')) reply({ t: 'fail' });
+      else warmUp();
       return;
     case 'spawn': {
       const mod = PFX[m.mod];
