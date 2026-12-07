@@ -842,13 +842,13 @@ export default function VocabularyScene({
 
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
     if (freshExchange && ultiMove) ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
-    // Ultimate cut-in (gacha style): the hero's half-body, one still copied from the hero canvas, slides across
-    // between two colour bars for 0.5 s just before the finishing blow. Only opacity/transform animate.
+    // Ultimate cut-in (gacha style): a still of the hero's face slides in on the hero's side, between two
+    // colour bars, for 0.5 s just before the finishing blow. Only opacity/transform animate.
     let cutInDone = false;
     const castCutIn = () => {
       cutInDone = true;
       if (!ultiMove) return;
-      // A clean standing frame (the live canvas may be mid-dash), cropped to head and chest where the hero stands.
+      // A clean standing frame (the live canvas may be mid-dash), cropped to the whole head (hats and ears start at row 4).
       const still = document.createElement('canvas');
       still.width = 64;
       still.height = 48;
@@ -859,9 +859,9 @@ export default function VocabularyScene({
       const el = ultiFxRef.current?.lastElementChild;
       if (!el?.classList.contains(styles.cutIn)) return;
       const face = document.createElement('canvas');
-      face.width = 40;
-      face.height = 30;
-      face.getContext('2d')?.drawImage(still, 4, 8, 40, 30, 0, 0, 40, 30);
+      face.width = 48;
+      face.height = 32;
+      face.getContext('2d')?.drawImage(still, 0, 2, 48, 32, 0, 0, 48, 32);
       el.appendChild(face);
     };
     // A single-beat ultimate has no combo to wait for: cut in at once.
