@@ -83,10 +83,9 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
     // SR (repetition) only appears when due; Practice lists original lessons only.
     pendingAll: visible.filter((a) => {
-      if (submitted.has(a.id)) return false;
-      if (a.type !== 'repetition') return true;
+      if (a.type !== 'repetition') return !submitted.has(a.id);
       const next = getAssignmentNextReviewDate(a.id, studentName);
-      return !next || new Date(next) <= new Date();
+      return next ? new Date(next) <= new Date() : !submitted.has(a.id);
     }),
     done: visible.filter((a) => submitted.has(a.id) && a.type !== 'repetition'),
   };
