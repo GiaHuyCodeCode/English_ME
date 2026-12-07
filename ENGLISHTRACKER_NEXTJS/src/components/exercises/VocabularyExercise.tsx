@@ -836,6 +836,19 @@ export function VocabularyExercise({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [canRematch, quickRestartSession]);
 
+  const canQuickRetry = Boolean(onRetry && isSubmitted && !ordered && !enableAssignedRace);
+  useEffect(() => {
+    if (!canQuickRetry) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'r' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if ((event.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+      event.preventDefault();
+      onRetry?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canQuickRetry, onRetry]);
+
   const raceResults = ordered && session && result && score !== undefined && durationMs !== undefined && (
     <div className="space-y-3">
       <VocabularyScene eventKey="result" completed={session.cards.length} total={session.cards.length}
@@ -988,6 +1001,7 @@ export function VocabularyExercise({
                 <Button variant="secondary" onClick={ordered ? quickRestartSession : onRetry}>
                   <RefreshCw className="w-4 h-4" />
                   {ordered ? 'Đua lại cùng bộ' : reviewSession ? 'Chọn lượt ôn mới' : 'Làm lại'}
+                  {canQuickRetry && <kbd className="ml-1 rounded border border-border px-1 text-xs">R</kbd>}
                 </Button>
               )}
             </div>

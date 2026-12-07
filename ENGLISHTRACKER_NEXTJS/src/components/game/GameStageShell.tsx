@@ -101,6 +101,21 @@ export function GameStageShell({
     playDefeatSfx();
   }, [score, passed]);
 
+  // Finished run: R = retry, Esc / H = back to the lobby.
+  const hasResult = score !== null;
+  useEffect(() => {
+    if (!hasResult) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'r' && onRetry) { e.preventDefault(); playClickSfx(); onRetry(); }
+      else if (k === 'escape' || k === 'h') { e.preventDefault(); playClickSfx(); router.push(backHref); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hasResult, onRetry, router, backHref]);
+
   const toggleMute = () => {
     const next = !muted;
     setMuted(next);
@@ -191,10 +206,10 @@ export function GameStageShell({
                 }}
                 className="tower-stage-action"
               >
-                <RotateCcw size={16} /> Thử lại
+                <RotateCcw size={16} /> Thử lại <kbd className="ml-1 rounded border border-border px-1 text-xs">R</kbd>
               </button>
             )}
-            <button type="button" onClick={goBack} className="tower-stage-action tower-cta">Về sảnh</button>
+            <button type="button" onClick={goBack} className="tower-stage-action tower-cta">Về sảnh <kbd className="ml-1 rounded border border-border px-1 text-xs">Esc</kbd></button>
           </div>
         </section>
       )}
