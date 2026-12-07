@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { WordIpa } from '@/components/ui/WordIpa';
 
 interface SynonymBlockProps {
   vocabCards: VocabCard[];
@@ -154,7 +155,7 @@ export function SynonymBlock({
             >
               {currentFeedback.isCorrect ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4" /> Chính xác: {currentCard.word}
+                  <CheckCircle2 className="h-4 w-4" /> Chính xác: {currentCard.word} <WordIpa word={currentCard.word} phonetic={currentCard.phonetic} />
                 </>
               ) : (
                 <>
