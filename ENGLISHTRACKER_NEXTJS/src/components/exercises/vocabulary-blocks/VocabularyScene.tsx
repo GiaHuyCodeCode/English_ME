@@ -840,21 +840,26 @@ export default function VocabularyScene({
       : heroSkillSpec?.colors?.[1] ?? '#fde047';
     const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
 
-    // Ultimate cut-in: a diagonal band with the hero's portrait, copied once from the hero canvas.
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
     if (freshExchange && ultiMove) ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
-    if (freshExchange && ultiMove && heroCanvasRef.current) {
-      spawnFx(styles.cutIn, undefined, undefined, ultColor);
-      const band = damageRef.current?.lastElementChild;
-      if (band?.classList.contains(styles.cutIn)) {
-        const src = heroCanvasRef.current;
-        const face = document.createElement('canvas');
-        face.width = src.width;
-        face.height = src.height;
-        face.getContext('2d')?.drawImage(src, 0, 0);
-        band.appendChild(face);
-      }
-    }
+    // Ultimate cut-in (gacha style): the hero's half-body, one still copied from the hero canvas, slides across
+    // between two colour bars for 0.5 s just before the finishing blow. Only opacity/transform animate.
+    let cutInDone = false;
+    const castCutIn = () => {
+      cutInDone = true;
+      const src = heroCanvasRef.current;
+      if (!ultiMove || !src) return;
+      ultiFx(styles.cutIn, undefined, undefined, ultColor);
+      const el = ultiFxRef.current?.lastElementChild;
+      if (!el?.classList.contains(styles.cutIn)) return;
+      const face = document.createElement('canvas');
+      face.width = src.width;
+      face.height = src.height;
+      face.getContext('2d')?.drawImage(src, 0, 0);
+      el.appendChild(face);
+    };
+    // A single-beat ultimate has no combo to wait for: cut in at once.
+    if (freshExchange && ultiMove && finisherFrom <= 0) castCutIn();
 
     const tick = (now: number) => {
       if (!wrong && !skipped && skipKeyRef.current !== skipBase) {
@@ -985,6 +990,7 @@ export default function VocabularyScene({
       if (lastHitSound < 0) lastHitSound = snapshot.hitIndex;
       if (snapshot.hitIndex > lastHitSound) {
         lastHitSound = snapshot.hitIndex;
+        if (freshExchange && !cutInDone && snapshot.hitIndex >= finisherFrom) castCutIn();
         const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom
           || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
         audioManager.playComboHit(snapshot.hitIndex - 1, heavy, wrong ? undefined : hitElement);
