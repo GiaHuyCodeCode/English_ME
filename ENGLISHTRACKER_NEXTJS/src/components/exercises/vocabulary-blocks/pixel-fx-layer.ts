@@ -118,6 +118,9 @@ export function createPixelFxLayer() {
   let ultimateNext = 0;
   let lastUltimateProgress = 0;
 
+  // Arena size in art px, as last rendered: lets full-screen weather cover it.
+  let arenaW = 0;
+  let arenaH = 0;
   const spawn = (mod: FxModule, at: PixelSpawn, nowMs: number, extra: Record<string, unknown> = {}) => {
     const s = Math.max(1, at.scale);
     const floor = at.floorY / s;
@@ -166,6 +169,32 @@ export function createPixelFxLayer() {
       y = at.floorY;
     } else if (where === 'screen') {
       x = (hx + at.x) / 2;
+      // Weather fills a fixed 320x180 art box: centre it on the arena, sit it on the arena's bottom edge and
+      // tile it (new seed per tile) so rain, sakura & co cover the whole screen, whatever its size.
+      const m = mod.meta;
+      if (m?.tags?.includes('weather') && m.size && m.origin && arenaW > 0 && arenaH > 0) {
+        const [W, H] = m.size;
+        const nx = Math.min(3, Math.ceil(arenaW / W)), ny = Math.min(2, Math.ceil(arenaH / H));
+        const palette = cue.palette === 'own' ? undefined : cue.palette === 'spark' ? at.sparks ?? at.palette : at.palette;
+        for (let i = 0; i < nx; i++) {
+          for (let j = 0; j < ny; j++) {
+            spawn(mod, {
+              x: (arenaW / 2 + (i - (nx - 1) / 2) * W) * s,
+              y: at.y,
+              floorY: (arenaH - j * H - (H - m.origin[1])) * s,
+              scale: at.scale,
+              seed: at.seed + i * 13 + j * 29,
+              palette,
+              flip: cue.flip ?? false,
+              fit,
+              dx,
+              dy: 0,
+              still,
+            }, nowMs, { ...(cue.opts ?? {}) });
+          }
+        }
+        return;
+      }
     } else {
       // Never start a forward cut behind the hero.
       dx -= Math.min(reachOf(mod), Math.max(0, (at.x - hx) / s));
@@ -268,6 +297,8 @@ export function createPixelFxLayer() {
         const [q] = queued.splice(i, 1);
         play(q.cue, q.at, nowMs, q.fit);
       }
+      arenaW = cssW / Math.max(1, scale);
+      arenaH = cssH / Math.max(1, scale);
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
