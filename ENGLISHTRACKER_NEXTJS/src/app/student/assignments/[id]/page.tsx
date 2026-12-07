@@ -4,7 +4,6 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Info, Compass, Trophy } from 'lucide-react';
 import {
-  getAssignmentNextReviewDate,
   getAssignment,
   getStudentSubmission,
   getSubmissions,
@@ -130,14 +129,6 @@ export default function ExercisePage() {
         sessionUser?.role === 'student'
           ? sessionUser.displayName || sessionUser.username
           : safeLocalStorageGet('et_current_student');
-
-      if (a.type === 'repetition' && saved && !isPractice) {
-        const nextReview = getAssignmentNextReviewDate(id, saved);
-        if (nextReview && new Date(nextReview) > new Date()) {
-          router.replace('/');
-          return;
-        }
-      }
 
       const parsed: Assignment = { ...a };
       if (parsed.keywords) parsed.keywords = parseJsonSafely(parsed.keywords);

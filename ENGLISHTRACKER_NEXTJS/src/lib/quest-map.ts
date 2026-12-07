@@ -127,7 +127,7 @@ export function getQuestHref(assignment: Assignment): string {
 }
 
 export function getPracticeHref(assignment: Assignment): string {
-  if ((assignment.type === 'vocabulary' || assignment.type === 'repetition') && assignment.vocabCards?.length) {
+  if (assignment.type === 'vocabulary' && assignment.vocabCards?.length) {
     return `/student/lessons/${assignment.id}`;
   }
   return `${getQuestHref(assignment)}?practice=true`;

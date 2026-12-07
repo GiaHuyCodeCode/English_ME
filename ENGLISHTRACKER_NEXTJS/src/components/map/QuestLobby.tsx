@@ -15,7 +15,6 @@ import {
   fetchClassAssignmentProgress,
   fetchClassLeaderboard,
   fetchSessionUser,
-  getAssignmentNextReviewDate,
   getAssignments,
   getCurrentUser,
   getStudentNames,
@@ -81,12 +80,8 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     submittedIds: submitted,
     bestScoreById,
     pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
-    // SR (repetition) only appears when due; Practice lists original lessons only.
-    pendingAll: visible.filter((a) => {
-      if (a.type !== 'repetition') return !submitted.has(a.id);
-      const next = getAssignmentNextReviewDate(a.id, studentName);
-      return next ? new Date(next) <= new Date() : !submitted.has(a.id);
-    }),
+    // SR (repetition) shows until done, like any mission; Practice lists original lessons only.
+    pendingAll: visible.filter((a) => !submitted.has(a.id)),
     done: visible.filter((a) => submitted.has(a.id) && a.type !== 'repetition'),
   };
 }
