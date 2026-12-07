@@ -196,3 +196,24 @@ test('ultimate progress spans the whole exchange: the combo is its first half, t
   assert.equal(ultiProgress(1.2, 0.6), 1);
   assert.equal(ultiProgress(0.5, 0), 0.75, 'a combo that is all finisher starts at the payload half');
 });
+
+test('costly bakes happen once: impact frames and weather noise are cheap on every later spawn', async () => {
+  const { createFx } = await import('../lib/pixelfx/core/index.js');
+  createFx(PFX.impactFrame, { seed: 1 });
+  const start = performance.now();
+  for (let seed = 2; seed < 12; seed++) createFx(PFX.impactFrame, { seed });
+  assert.ok(performance.now() - start < 100, 'impactFrame rebuilt its masks per spawn');
+
+  const layer = createPixelFxLayer();
+  const canvas = fakeCanvas();
+  const play = (seed) => {
+    layer.reset();
+    layer.render(canvas, 390, 180, 2, 0, false, 0);
+    layer.cue({ fx: 'fog', at: 'screen' }, { x: 280, y: 90, floorY: 160, scale: 2, seed }, 0, 1);
+    const t0 = performance.now();
+    layer.render(canvas, 390, 180, 2, 1 / 60, false, 0);
+    return performance.now() - t0;
+  };
+  play(1);
+  assert.ok(Math.min(play(2), play(3), play(4)) < 100, 'fog baked its noise again for a new battle seed');
+});

@@ -26,10 +26,14 @@ function burst(R, n) {
 // the jagged burst at the middle: a spiky star whose points shift every frame
 const spikes = (a, ph) => 10 + 6 * Math.abs(Math.sin(a * 5 + ph)) + 4 * Math.abs(Math.sin(a * 11 + ph * 2.7)) + 2 * Math.sin(a * 23 + ph);
 
-export function create(o) {
-  const C = fit(o.palette, 3), R = new Rng(o.seed), INK = C[0], PAPER = C[2];
+// Working out the 8 masks costs ~165 ms, and every ultimate finisher spawns this effect: that was a visible freeze.
+// So they are built once per line count (during the worker warm-up), from the default seed, and shared.
+const cache = new Map();
+function masksFor(lines) {
+  if (cache.has(lines)) return cache.get(lines);
+  const R = new Rng(meta.options.seed);
   const [W, H] = meta.size, [OX, OY] = meta.origin, x0 = -OX, y0 = -OY;
-  const sets = [burst(R, o.lines), burst(R, o.lines)], jit = [[Math.round(R.range(-2, 2)), Math.round(R.range(-1, 1))], [Math.round(R.range(-2, 2)), Math.round(R.range(-1, 1))]];
+  const sets = [burst(R, lines), burst(R, lines)], jit = [[Math.round(R.range(-2, 2)), Math.round(R.range(-1, 1))], [Math.round(R.range(-2, 2)), Math.round(R.range(-1, 1))]];
   const ph = [R.range(0, TAU), R.range(0, TAU), R.range(0, TAU), R.range(0, TAU)];
   // every frame is fixed, so work each one out once: which pixels are ink (1) or paper (2), 0 for nothing
   const masks = [];
@@ -55,6 +59,14 @@ export function create(o) {
       }
     masks.push(m);
   }
+  cache.set(lines, masks);
+  return masks;
+}
+
+export function create(o) {
+  const C = fit(o.palette, 3), INK = C[0], PAPER = C[2];
+  const [W, H] = meta.size, [OX, OY] = meta.origin, x0 = -OX, y0 = -OY;
+  const masks = masksFor(o.lines);
   let t = 0;
   return {
     update(dt) {

@@ -16,7 +16,8 @@ let dirty = false;
 // ultimate's orb or pillar first appeared. Draw each effect once into a scratch frame while the worker is idle,
 // one per tick, so spawn calls interleave and real battle frames never meet a cold effect.
 function warmUp() {
-  const mods = Object.values(PFX);
+  // Every ultimate ends on impactFrame, whose first build is the costliest: it goes first.
+  const mods = [PFX.impactFrame, ...Object.values(PFX)];
   const scratch = createFrame(320, 180);
   let i = 0;
   const step = () => {
@@ -24,7 +25,7 @@ function warmUp() {
     if (!mod) return;
     try {
       const dur = mod.meta?.duration ?? 1;
-      const fx = createFx(mod, { x: 160, y: 140, seed: 1, light: 0.5, height: 80 });
+      const fx = createFx(mod, { x: 160, y: 140, seed: Number(mod.meta?.options?.seed ?? 1), light: 0.5, height: 80 });
       for (const k of [0.04, 0.3, 0.65]) {
         fx.update(Math.max(0.016, dur * k - fx.t));
         clearFrame(scratch);

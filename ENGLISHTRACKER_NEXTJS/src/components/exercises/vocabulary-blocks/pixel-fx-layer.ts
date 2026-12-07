@@ -189,7 +189,8 @@ export function createPixelFxLayer() {
               y: at.y,
               floorY: (arenaH - j * H - (H - m.origin[1])) * s,
               scale: at.scale,
-              seed: at.seed + i * 13 + j * 29,
+              // Fixed per tile, not per battle: fog, storm & co bake noise per seed (up to 240 ms), once.
+              seed: Number(m.options?.seed ?? 1) + i * 13 + j * 29,
               palette,
               flip: cue.flip ?? false,
               fit,
