@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy, X } from 'lucide-react';
+import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -15,6 +15,7 @@ import {
   fetchClassAssignmentProgress,
   fetchClassLeaderboard,
   fetchSessionUser,
+  getAssignmentNextReviewDate,
   getAssignments,
   getCurrentUser,
   getStudentNames,
@@ -40,6 +41,7 @@ const stations = {
   missions: { label: 'Bảng nhiệm vụ', icon: ScrollText },
   leaderboard: { label: 'Tiến độ & xếp hạng', icon: Trophy },
   lessons: { label: 'Thư viện bài học', icon: FolderOpen },
+  quickstudy: { label: 'Học nhanh', icon: Zap },
   vocabulary: { label: 'Đấu trường', icon: Swords },
 } as const;
 
@@ -79,8 +81,14 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     submittedIds: submitted,
     bestScoreById,
     pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
-    pendingAll: visible.filter((a) => !submitted.has(a.id)),
-    done: visible.filter((a) => submitted.has(a.id)),
+    // SR (repetition) only appears when due; Practice lists original lessons only.
+    pendingAll: visible.filter((a) => {
+      if (submitted.has(a.id)) return false;
+      if (a.type !== 'repetition') return true;
+      const next = getAssignmentNextReviewDate(a.id, studentName);
+      return !next || new Date(next) <= new Date();
+    }),
+    done: visible.filter((a) => submitted.has(a.id) && a.type !== 'repetition'),
   };
 }
 
@@ -342,8 +350,15 @@ export function QuestLobby() {
   const pendingMissions = schedule?.pendingAll ?? [];
   const heroMission =
     pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
-  const displayedMissions = schedule?.pendingAll.filter((a) => a.id !== heroMission?.id) ?? [];
-  const missionPageCount = schedule?.pendingAll.length ?? 0;
+  // Hero first, then the rest; 3 per page so students see every pending mission.
+  const orderedMissions = heroMission
+    ? [heroMission, ...pendingMissions.filter((a) => a.id !== heroMission.id)]
+    : [];
+  const pageMissions = orderedMissions.slice(contentPage * 3, contentPage * 3 + 3);
+  const missionPageCount = Math.ceil(orderedMissions.length / 3);
+  const quickLessons = (schedule?.visible ?? [])
+    .filter((a) => a.type === 'vocabulary' && a.vocabCards?.length);
+  const quickPageCount = Math.ceil(quickLessons.length / 3);
   const practicePageCount = schedule?.done.length ?? 0;
   const rankPageCount = Math.ceil((board?.entries.length ?? 0) / 3);
   const fallbackTotalStudents = classProgress?.totalStudents ?? studentNames.length;
@@ -357,6 +372,7 @@ export function QuestLobby() {
       ? `${king.name} · ${king.score}đ${myEntry ? ` · Hạng ${myEntry.rank}` : ''}`
       : 'Kết quả học & bảng vàng',
     lessons: 'Các thể loại tự luyện, tài liệu & kho từ vựng',
+    quickstudy: 'Chọn bài → Flashcard → Trắc nghiệm',
     vocabulary: 'Đấu từ vựng & thách đấu',
   };
 
@@ -499,15 +515,6 @@ export function QuestLobby() {
               <p role="status">Đang tải nhiệm vụ…</p>
             ) : (
               <>
-                {heroMission && contentPage === 0 && (
-                  <NextMissionHeroCard
-                    assignment={heroMission}
-                    hasDraft={draftIds.has(heroMission.id)}
-                    classProgress={classProgress?.progressByAssignment[heroMission.id]}
-                    totalStudents={fallbackTotalStudents}
-                  />
-                )}
-
                 {!heroMission ? (
                   <div className={styles.missionCongrats} role="status">
                     <p className={styles.missionCongratsTitle}>
@@ -516,15 +523,26 @@ export function QuestLobby() {
                     </p>
                     <p>Luyện lại bài đã xong ở khu Luyện tập hoặc thách đấu ở khu Đấu trường.</p>
                   </div>
-                ) : displayedMissions[contentPage - 1] && (
-                  <MissionCard
-                    assignment={displayedMissions[contentPage - 1]}
-                    hasSubmission={schedule.submittedIds.has(displayedMissions[contentPage - 1].id)}
-                    hasDraft={draftIds.has(displayedMissions[contentPage - 1].id)}
-                    score={schedule.bestScoreById[displayedMissions[contentPage - 1].id] ?? null}
-                    classProgress={classProgress?.progressByAssignment[displayedMissions[contentPage - 1].id]}
-                    totalStudents={fallbackTotalStudents}
-                  />
+                ) : pageMissions.map((m) =>
+                  m.id === heroMission.id ? (
+                    <NextMissionHeroCard
+                      key={m.id}
+                      assignment={m}
+                      hasDraft={draftIds.has(m.id)}
+                      classProgress={classProgress?.progressByAssignment[m.id]}
+                      totalStudents={fallbackTotalStudents}
+                    />
+                  ) : (
+                    <MissionCard
+                      key={m.id}
+                      assignment={m}
+                      hasSubmission={false}
+                      hasDraft={draftIds.has(m.id)}
+                      score={null}
+                      classProgress={classProgress?.progressByAssignment[m.id]}
+                      totalStudents={fallbackTotalStudents}
+                    />
+                  )
                 )}
                 {pageControls(missionPageCount)}
               </>
@@ -609,6 +627,28 @@ export function QuestLobby() {
               </details>
             </div>
           ))}
+
+        {active === 'quickstudy' && (
+          <div className={styles.missionBoard}>
+            {scheduleError ? (
+              retry('Không tải được danh sách bài.')
+            ) : !schedule ? (
+              <p role="status">Đang tải bài học…</p>
+            ) : quickLessons.length === 0 ? (
+              <p>Chưa có bài từ vựng nào để học.</p>
+            ) : (
+              <>
+                <p className="text-xs font-semibold text-[#655b67]">Chọn bài → học Flashcard → làm Trắc nghiệm</p>
+                {quickLessons.slice(contentPage * 3, contentPage * 3 + 3).map((a) => (
+                  <Link key={a.id} href={`/student/lessons/${a.id}`} className={`${styles.link} tower-cta`}>
+                    <Zap size={16} aria-hidden="true" /> {a.title}
+                  </Link>
+                ))}
+                {pageControls(quickPageCount)}
+              </>
+            )}
+          </div>
+        )}
 
         {active === 'vocabulary' && (
           <div className={styles.actions}>
