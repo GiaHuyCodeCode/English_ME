@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Info, Compass, Trophy } from 'lucide-react';
 import {
+  getAssignmentNextReviewDate,
   getAssignment,
   getStudentSubmission,
   getSubmissions,
@@ -17,7 +18,6 @@ import {
   Submission,
   getStudentNames,
   seedIfEmpty,
-  getAssignmentNextReviewDate,
   submitPdfAssignment,
   resolveSubmissionAnswers,
   hydrateFromBackend,
@@ -134,7 +134,7 @@ export default function ExercisePage() {
       if (a.type === 'repetition' && saved && !isPractice) {
         const nextReview = getAssignmentNextReviewDate(id, saved);
         if (nextReview && new Date(nextReview) > new Date()) {
-          router.replace('/student/lessons');
+          router.replace('/');
           return;
         }
       }
