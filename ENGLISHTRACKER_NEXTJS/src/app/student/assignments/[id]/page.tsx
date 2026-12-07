@@ -619,13 +619,13 @@ export default function ExercisePage() {
                   assignmentId={id}
                   isPracticeOnly={isPractice}
                   enableAssignedSession={!isPractice && Boolean(currentStudent)}
-                  enableAssignedRace={assignment.type === 'vocabulary'}
+                  enableAssignedRace
                   isSubmitting={isSubmitting}
-                    onRetry={assignment.type === 'vocabulary' ? handleReplayStage : undefined}
+                    onRetry={handleReplayStage}
                   result={displayResult?.vocabAnswers}
                   score={displayResult?.score}
                   durationMs={displayResult?.durationMs}
-                  initialMode={assignment.type === 'repetition' ? 'dictation' : initialMode}
+                  initialMode={initialMode}
                   isRequirementWorkflow={assignment.type === 'vocabulary' || assignment.type === 'repetition'}
                   isRepetitionWorkflow={false}
                   hideTabs={assignment.type === 'vocabulary' || assignment.type === 'repetition'}

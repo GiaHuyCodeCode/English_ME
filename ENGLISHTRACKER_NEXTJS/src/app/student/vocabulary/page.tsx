@@ -17,7 +17,6 @@ function StudentVocabularyPageContent() {
   const searchParams = useSearchParams();
   const assignIdParam = searchParams?.get('assignId');
   const raceRequested = searchParams?.get('race') === '1';
-  const requestedMode = searchParams?.get('mode') === 'test' ? 'test' : 'dictation';
   const opponentId = searchParams?.get('opponentId') || undefined;
   const savingRef = useRef(false);
   const answersRef = useRef<{ answers: VocabularySessionAnswer[]; milestonesMs?: number[] } | null>(null);
@@ -28,7 +27,8 @@ function StudentVocabularyPageContent() {
   const [saving, setSaving] = useState(false);
   const [startError, setStartError] = useState(false);
   const [saveError, setSaveError] = useState<'retry' | 'reload' | null>(null);
-  const [raceMode, setRaceMode] = useState<VocabularyReviewMode>(requestedMode);
+  // Arena has a single mode, same as Vocabulary Exercise (listen & type).
+  const raceMode: VocabularyReviewMode = 'dictation';
   const [racePreview, setRacePreview] = useState<RacePreview | null>(null);
   const [previewError, setPreviewError] = useState(false);
   const [previewRevision, setPreviewRevision] = useState(0);
@@ -146,19 +146,6 @@ function StudentVocabularyPageContent() {
           </>
         ) : raceRequested ? (
           <div className="space-y-4">
-            <fieldset disabled={starting} className="flex flex-wrap gap-x-5 gap-y-2">
-              <legend className="text-sm font-semibold">Chế độ đấu</legend>
-              {(['dictation', 'test'] as const).map((mode) => (
-                <label key={mode} className="flex min-h-11 items-center gap-2 text-sm">
-                  <input type="radio" name="race-mode" checked={raceMode === mode} onChange={() => {
-                    setRacePreview(null);
-                    setStartError(false);
-                    setRaceMode(mode);
-                  }} />
-                  {mode === 'dictation' ? 'Nghe–gõ' : 'Trắc nghiệm'}
-                </label>
-              ))}
-            </fieldset>
             {racePreview?.deckVersion ? (
               <VocabularyRacePreview preview={racePreview} starting={starting}
                 error={startError ? 'Chưa bắt đầu được trận đấu. Hãy thử lại.' : undefined}
