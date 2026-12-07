@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { audioManager } from '@/lib/audio';
 import VocabularyScene, { type VocabularySceneGhostOpponent } from './VocabularyScene';
+import { getAura, loadLootState } from './battle-flavor';
 import { bossStageSizes, currentBossIndex, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
   advanceHeroTransform,
@@ -14,7 +15,6 @@ import {
   heroSequenceDurationMs,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
-  rerollWarriorForForm,
   rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
@@ -25,7 +25,7 @@ import {
   type HeroTransformState,
   type MatchWarriors,
 } from './combat-engine';
-import { drawMatchWarriors } from '@/lib/warrior-deck';
+import { drawMatchWarriors, rerollFreshWarrior } from '@/lib/warrior-deck';
 
 interface TestBlockProps {
   vocabCards: VocabCard[];
@@ -99,6 +99,9 @@ export function TestBlock({
   const selectedCards = useRef(new Set<string>());
   const [streak, setStreak] = useState(0);
   const [transformState, setTransformState] = useState<HeroTransformState>(INITIAL_HERO_TRANSFORM_STATE);
+  // The equipped loot aura (won in the dictation battle) shines behind the hero here too.
+  const [auraColor, setAuraColor] = useState<string>();
+  useEffect(() => { setAuraColor(getAura(loadLootState().equipped)?.color); }, []);
   const [matchWarriors, setMatchWarriors] = useState<
     MatchWarriors
   >(() => rollMatchWarriors());
@@ -108,7 +111,7 @@ export function TestBlock({
     const prev = shownFormRef.current;
     shownFormRef.current = transformState.form;
     if (transformState.form < prev) {
-      setMatchWarriors((m) => rerollWarriorForForm(m, transformState.form, Math.random, m[prev]));
+      setMatchWarriors((m) => rerollFreshWarrior(m, transformState.form, m[prev]));
     }
   }, [transformState.form]);
   const [bossOrder, setBossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
@@ -201,7 +204,7 @@ export function TestBlock({
         // The next warrior is only decided the moment the streak milestone is hit.
         const switchingWarrior = isWarriorMilestone(nextTransform.streak);
         const formWarriors = switchingWarrior
-          ? rerollWarriorForForm(matchWarriors, nextTransform.form)
+          ? rerollFreshWarrior(matchWarriors, nextTransform.form)
           : matchWarriors;
         if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
         setTransformState(nextTransform);
@@ -453,6 +456,7 @@ export function TestBlock({
             streak={streak}
             heroForm={transformState.form}
             warriorId={matchWarriors[transformState.form]}
+            auraColor={auraColor}
             combo={streak >= 3 && revealed && correctChoice}
             heroSkill={activeCombat?.cardId === card.id ? activeCombat.heroSkill : undefined}
             heroSkillSpec={activeCombat?.cardId === card.id ? activeCombat.heroSkillSpec : undefined}

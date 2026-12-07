@@ -31,7 +31,6 @@ import {
   heroSequenceDurationMs,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
-  rerollWarriorForForm,
   rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
@@ -43,7 +42,7 @@ import {
   type HeroTransformState,
   type MatchWarriors,
 } from './combat-engine';
-import { drawMatchWarriors } from '@/lib/warrior-deck';
+import { drawMatchWarriors, rerollFreshWarrior } from '@/lib/warrior-deck';
 import styles from './DictationBlock.module.css';
 import {
   AURA_ITEMS,
@@ -316,7 +315,7 @@ export function DictationBlock({
     const prev = shownFormRef.current;
     shownFormRef.current = transformState.form;
     if (transformState.form < prev) {
-      setMatchWarriors((m) => rerollWarriorForForm(m, transformState.form, Math.random, m[prev]));
+      setMatchWarriors((m) => rerollFreshWarrior(m, transformState.form, m[prev]));
     }
   }, [transformState.form]);
   const [round1BossOrder, setRound1BossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
@@ -1087,7 +1086,7 @@ export function DictationBlock({
       // The next warrior is only decided the moment the streak milestone is hit.
       const switchingWarrior = isWarriorMilestone(nextTransform.streak);
       const formWarriors = switchingWarrior
-        ? rerollWarriorForForm(matchWarriors, nextTransform.form)
+        ? rerollFreshWarrior(matchWarriors, nextTransform.form)
         : matchWarriors;
       if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
       setTransformState(nextTransform);
@@ -1421,8 +1420,8 @@ export function DictationBlock({
   };
   const auraColor = getAura(loot.equipped)?.color;
 
-  // Review mode (submitted)
-  if (isSubmitted) {
+  // Review mode (submitted); a battle just finished in this session keeps its finish card below.
+  if (isSubmitted && !isFinished) {
     return (
       <div className="space-y-4 w-full">
         {classErrorStats.length > 0 && (
@@ -1467,8 +1466,8 @@ export function DictationBlock({
     return 'pending' as const;
   });
 
-  // Finished Screen
-  if (!isSubmitted && isFinished) {
+  // Finished Screen (also after saving: one view for result, loot and class stats)
+  if (isFinished) {
     const N = vocabCards.length;
     let totalAttempts = 0;
     vocabCards.forEach((c) => {
@@ -1627,9 +1626,21 @@ export function DictationBlock({
             </ul>
           </div>
         )}
+        {classErrorStats.length > 0 && (
+          <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">
+            <p className="mb-1.5 flex items-center gap-1.5 font-semibold text-destructive"><XCircle className="h-3.5 w-3.5" />Từ cả lớp hay sai</p>
+            <div className="flex flex-wrap gap-1.5">
+              {classErrorStats.map((stat) => (
+                <span key={stat.word} className="rounded-full border border-border bg-rail px-2 py-0.5">
+                  <strong className="text-foreground">{stat.word}</strong> · {stat.classErrors} lỗi
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
         {renderGhostResults}
-        {!ordered && autoSubmitBanner}
-        {!ordered && <Button variant="success" size="lg" disabled={isSubmitting} onClick={() => handleFinishAndProceed()} className="w-full h-auto py-3 flex-col gap-0.5">
+        {!ordered && !isSubmitted && autoSubmitBanner}
+        {!ordered && !isSubmitted && <Button variant="success" size="lg" disabled={isSubmitting} onClick={() => handleFinishAndProceed()} className="w-full h-auto py-3 flex-col gap-0.5">
           <span className="flex items-center gap-2 font-semibold">
             Hoàn thành &amp; Lưu điểm <CheckCircle2 className="w-4 h-4" />
           </span>
