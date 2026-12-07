@@ -106,3 +106,11 @@ Hero nao khong khai bao -> hanh vi cu y nguyen. Co the co **preset theo truong p
 - Anh muon **dien anh/nang tay (Goi 1+3)** hay **hoa le/anh sang (Goi 2)** truoc?
 - Co can **nut tat hieu ung nang** cho hoc sinh may yeu khong (#26)?
 - Am thanh: co san nguon sample/giong chua, hay em dung tong hop (WebAudio) cho nhe?
+
+## 7. Trang thai trien khai (2026-12-07)
+
+Da lam Goi 1 + Goi 2 trong `VocabularyScene.tsx` / `.module.css`, chi dung opacity/transform (GPU), khong them shader hay effect pixel:
+- Co san tu truoc (khong lam lai): letterbox, cut-in, tieu de dap man, hit-stop don chot, vien trang luc dung hinh.
+- Moi: vignette toi dan luc tich nang/combo (#3), hit-stop 2 bac 28ms/70ms (#1), push-in 2% xuyen combo + punch 3.5% o don chot (#2), flash trang-den-mau nguyen to (#9), vong song xung kich (#17), tint mau nguyen to keo dai 1s (#8), rim light mau hero luc tich nang va combo (#10).
+- Chua lam: slow-mo (#4, de lech nhip voi timeline/am thanh), speed-lines (#6).
+- `prefers-reduced-motion` / slowMotion: tat toan bo overlay moi.

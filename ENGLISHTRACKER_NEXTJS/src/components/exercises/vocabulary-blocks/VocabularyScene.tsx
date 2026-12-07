@@ -113,6 +113,8 @@ const ULTI_CHARGE = 0.1;
 // The turned-away pose lasts until the defeated boss has fully shattered (see MELEE_DURATION_ULTIMATE_MS).
 const ULTI_POSE = 0.3;
 const ULTI_FREEZE_MS = 70;
+/** Short hold on the blows that lead into an ultimate's last one. */
+const ULTI_MID_FREEZE_MS = 28;
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
@@ -253,6 +255,7 @@ export default function VocabularyScene({
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
   const damageRef = useRef<HTMLDivElement>(null);
+  const ultiFxRef = useRef<HTMLDivElement>(null);
   const [driving, setDriving] = useState(false);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
@@ -796,6 +799,7 @@ export default function VocabularyScene({
     const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
+    let freezeLen = ULTI_FREEZE_MS;
     let prevNow = started;
     // Enter during the hero's exchange: the skip key changes and the next frame is the exchange's last.
     const skipBase = skipKeyRef.current;
@@ -818,12 +822,27 @@ export default function VocabularyScene({
       el.addEventListener('animationend', () => el.remove());
       layer.appendChild(el);
     };
+    // Ultimate overlays (dim, burst, ring, tint) only animate opacity/transform, so they stay on the GPU.
+    const ultiFx = (cls: string, x?: number, y?: number, color?: string, ms?: number) => {
+      const layer = ultiFxRef.current;
+      if (!layer || reducedMotion || slowMotion) return;
+      const el = document.createElement('span');
+      el.className = cls;
+      if (x !== undefined && y !== undefined) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
+      if (color) el.style.setProperty('--fx-color', color);
+      if (ms) el.style.animationDuration = ms + 'ms';
+      el.addEventListener('animationend', () => el.remove());
+      layer.appendChild(el);
+      while (layer.childElementCount > 5) layer.firstElementChild?.remove();
+    };
     const ultColor = wrong
       ? (bossUltimate && !isGhostMode ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[bossUltimateFor(stage.id)].colors[1] : '#ef4444')
       : heroSkillSpec?.colors?.[1] ?? '#fde047';
     const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
 
     // Ultimate cut-in: a diagonal band with the hero's portrait, copied once from the hero canvas.
+    // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
+    if (freshExchange && ultiMove) ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
     if (freshExchange && ultiMove && heroCanvasRef.current) {
       spawnFx(styles.cutIn, undefined, undefined, ultColor);
       const band = damageRef.current?.lastElementChild;
@@ -851,7 +870,7 @@ export default function VocabularyScene({
       prevNow = now;
       if (now < freezeUntil) {
         // The ultimate's last hit holds the frame with a short screen jolt.
-        if (ultiMove && arenaEl) {
+        if (ultiMove && arenaEl && freezeLen === ULTI_FREEZE_MS) {
           // Smooth decaying wobble: a random offset per frame read as the screen glitching.
           const k = (freezeUntil - now) / ULTI_FREEZE_MS;
           const j = 3 * k * Math.sin((1 - k) * Math.PI * 4);
@@ -862,13 +881,16 @@ export default function VocabularyScene({
         rafId = requestAnimationFrame(tick);
         return;
       }
-      if (freezeUntil && heroEl?.style.filter) heroEl.style.removeProperty('filter');
+      if (freezeUntil && heroEl?.style.filter === ULTI_OUTLINE) heroEl.style.removeProperty('filter');
       const elapsed = now - exchangeStartRef.current.at;
       const progress = Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
+      // Rim light: the chibi glows in its colour while it gathers power and fights the combo.
+      if (heroEl && ultiMove && !reducedMotion && !heroEl.style.filter && progress < 1 - ULTI_POSE) heroEl.style.filter = `drop-shadow(0 0 2px ${ultColor})`;
+      else if (heroEl && heroEl.style.filter.startsWith('drop-shadow(0 0 2px')) if (progress >= 1 - ULTI_POSE) heroEl.style.removeProperty('filter');
       // Closing pose: the ultimate's name shatters behind the hero's back.
       if (posing && arenaEl && !arenaEl.dataset.ultiPose) arenaEl.dataset.ultiPose = '1';
       const { width, height } = arenaSizeRef.current;
@@ -917,9 +939,15 @@ export default function VocabularyScene({
       if (arenaEl) {
         // Camera punch-in on the finisher and on big launches, on top of the hit shake.
         const bigMove = snapshot.heroMove === 'finisher' || (snapshot.heroMove !== null && LAUNCH_MOVES.has(snapshot.heroMove));
-        const zoom = !wrong && !reducedMotion && bigMove && snapshot.hitPulse > 0
+        let zoom = !wrong && !reducedMotion && bigMove && snapshot.hitPulse > 0
           ? 1 + (snapshot.heroMove === 'finisher' ? (effectiveClear ? 0.035 : 0.025) : 0.015) * snapshot.hitPulse
           : 1;
+        // Ultimates: a slow push-in through the combo (released with the closing pose) and a harder punch on the last blow.
+        const push = ultiMove && !wrong && !reducedMotion
+          ? 0.02 * Math.min(1, p) * (1 - Math.min(1, Math.max(0, (progress - (1 - ULTI_POSE)) / 0.08)))
+          : 0;
+        const punch = ultiMove && snapshot.heroMove === 'finisher' && snapshot.hitPulse > 0 ? 0.035 * snapshot.hitPulse : 0;
+        zoom += push + punch;
         const sx = reducedMotion ? 0 : snapshot.shakePx;
         arenaEl.style.transformOrigin = '66% 100%';
         arenaEl.style.transform = sx !== 0 || zoom !== 1
@@ -982,9 +1010,22 @@ export default function VocabularyScene({
           audioManager.playBattleCue(accent);
           accentSoundPlayed = true;
         }
-        if (hitStop && !skipped && freezeUntil === 0 && snapshot.hitIndex === timeline?.hitAt.length) {
-          freezeUntil = now + (ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS);
+        if (hitStop && !skipped && snapshot.hitIndex === timeline?.hitAt.length) {
+          freezeLen = ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS;
+          freezeUntil = now + freezeLen;
           if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
+          if (ultiMove && arenaBox && bossBox) {
+            // The payload: white/black impact flash, a shockwave ring from the boss, then a lingering element tint.
+            const bx = bossBox.left - arenaBox.left + bossBox.width / 2;
+            const by = bossBox.top - arenaBox.top + bossBox.height / 2;
+            ultiFx(styles.ultiBurst, undefined, undefined, ultColor);
+            ultiFx(styles.ultiRing, bx, by, ultColor);
+            ultiFx(styles.ultiTint, undefined, undefined, ultColor);
+          }
+        } else if (hitStop && !skipped && ultiMove && snapshot.hitIndex > finisherFrom) {
+          // Hit-stop tiers: the blows leading into the last one get a short hold; the last one gets the long hold.
+          freezeLen = ULTI_MID_FREEZE_MS;
+          freezeUntil = now + freezeLen;
         }
         if (wrong && bossUltimate && snapshot.hitIndex === BOSS_ULTIMATE_HITS.length && arenaBox && heroBox) {
           // Boss ultimate's last blow: the pixel impact frame comes from the VFX canvas; the screen cracks.
@@ -1227,6 +1268,7 @@ export default function VocabularyScene({
 
         <BattleVfxCanvas ref={vfxRef} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
+        <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
         {castTitle && (
           <span key={castTitle.key} className={styles.ultiTitle} data-boss={bossUltInfo && !ultiDef && !transformFx ? true : undefined}
             data-hero={ultiDef && !transformFx ? true : undefined}
