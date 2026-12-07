@@ -514,6 +514,8 @@ export function rerollWarriorForForm(
   form: HeroForm,
   rng: () => number = Math.random,
   leaving?: WarriorArchetypeId,
+  /** Warriors shown in earlier matches (newest first): used only once every other warrior has been seen. */
+  recent: readonly WarriorArchetypeId[] = [],
 ): MatchWarriors {
   const pool = form === 4
     ? LEGENDARY_WARRIORS
@@ -523,6 +525,12 @@ export function rerollWarriorForForm(
   let candidates = pool.filter((id) => !banned.has(id));
   if (candidates.length === 0) candidates = pool.filter((id) => id !== current[form] && id !== leaving);
   if (candidates.length === 0) return current;
+  const fresh = candidates.filter((id) => !recent.includes(id));
+  if (fresh.length > 0) candidates = fresh;
+  else {
+    const oldest = Math.max(...candidates.map((id) => recent.indexOf(id)));
+    candidates = candidates.filter((id) => recent.indexOf(id) === oldest);
+  }
   const pick = candidates[Math.min(candidates.length - 1, Math.floor(rng() * candidates.length))];
   const next = [...current] as WarriorArchetypeId[];
   next[form] = pick;
@@ -845,7 +853,7 @@ export const HERO_TRANSFORM_MS = 1100;
 export const OVERCLOCK_WINDOW_MS = 3500;
 export const MELEE_DURATION_NORMAL_MS = 1500;
 export const MELEE_DURATION_KEYBOARD_MS = 1100;
-export const MELEE_DURATION_ULTIMATE_MS = 3400;
+export const MELEE_DURATION_ULTIMATE_MS = 3550;
 
 /** Extra time per combo beat above the base 3, so 6-7 beat legendary combos are not rushed. */
 export function meleeDurationMs(params: {

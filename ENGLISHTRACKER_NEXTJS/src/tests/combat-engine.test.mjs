@@ -51,7 +51,7 @@ test('exports expected combat timing constants', () => {
   assert.equal(OVERCLOCK_WINDOW_MS, 3500);
   assert.equal(MELEE_DURATION_NORMAL_MS, 1500);
   assert.equal(MELEE_DURATION_KEYBOARD_MS, 1100);
-  assert.equal(MELEE_DURATION_ULTIMATE_MS, 3400);
+  assert.equal(MELEE_DURATION_ULTIMATE_MS, 3550);
   assert.ok(meleeDurationMs({ isUlti: false, keyboardOpen: false, beats: 7 }) > MELEE_DURATION_NORMAL_MS);
 });
 
@@ -537,6 +537,14 @@ test('boss ultimate: powers up, lands four blows, then gloats', () => {
   assert.ok(BOSS_ULTIMATE_MS > 950);
   assert.equal(bossOfSkill('dismantleGrid'), 'curse_king');
   assert.equal(bossOfSkill('thunderBagua'), 'storm_dragon');
+});
+
+test('rerollWarriorForForm: prefers warriors not seen recently, oldest first when all were seen', () => {
+  const m = rollMatchWarriors(() => 0.5);
+  const pool = WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id) && !m.includes(id));
+  const recent = pool.slice(1);
+  assert.equal(rerollWarriorForForm(m, 1, () => 0.9, undefined, recent)[1], pool[0]);
+  assert.equal(rerollWarriorForForm(m, 1, () => 0, undefined, pool)[1], pool[pool.length - 1]);
 });
 
 test('hit-stop holds only the last blow of a heavy beat; other blows flow on with a flinch', () => {

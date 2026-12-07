@@ -767,7 +767,9 @@ export function VocabularyExercise({
     ? Math.round(((progressStats.completed + progressStats.incorrect) / totalWordsCount) * 100)
     : 0;
 
-  const showScoreBanner = isSubmitted && score !== undefined && !isPracticeMode && !ordered;
+  // A battle just finished in this session: its finish card (grade, loot, class stats) stays as the only result view.
+  const keepBattleResult = isSubmitted && activeMode === 'dictation' && !ordered && dictationFinishedState.isFinished;
+  const showScoreBanner = isSubmitted && score !== undefined && !isPracticeMode && !ordered && !keepBattleResult;
   const verdict = score !== undefined ? getScoreVerdict(score) : null;
   const showModeTabs = !hideTabs && !isRequirementWorkflow && !isRepetitionWorkflow;
   const mode = MODE_OPTIONS.find((item) => item.value === activeMode);
@@ -1233,7 +1235,7 @@ export function VocabularyExercise({
           <div className="w-full" onPointerDownCapture={freezeAssignedSession} onKeyDownCapture={freezeAssignedSession}>
             {isSubmitted && activeMode === 'test' && !hideStudentAnswer ? (
               <TestBlock vocabCards={vocabCards} answers={mcAnswers} onAnswerChange={handleMcAnswerChange} isSubmitted />
-            ) : isSubmitted ? (
+            ) : isSubmitted && !keepBattleResult ? (
               <DictationBlock
                 vocabCards={vocabCards}
                 answers={textAnswers}

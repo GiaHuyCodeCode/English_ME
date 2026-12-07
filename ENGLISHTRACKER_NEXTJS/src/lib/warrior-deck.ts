@@ -1,7 +1,9 @@
 import {
   LEGENDARY_WARRIORS,
   WARRIOR_ROSTER,
+  rerollWarriorForForm,
   rollMatchWarriors,
+  type HeroForm,
   type MatchWarriors,
   type WarriorArchetypeId,
 } from '@/components/exercises/vocabulary-blocks/combat-engine';
@@ -39,4 +41,14 @@ export function drawMatchWarriors(): MatchWarriors {
   writeRecent(STORAGE_KEY, [lineup[0], ...recent.filter((id) => id !== lineup[0])], REGULAR_MEMORY);
   writeRecent(LEGENDARY_STORAGE_KEY, [lineup[4], ...recentLegendary.filter((id) => id !== lineup[4])], LEGENDARY_MEMORY);
   return lineup;
+}
+
+/** Re-rolls the warrior for a form (milestone reached or streak dropped) from the persisted deck, and remembers the pick. */
+export function rerollFreshWarrior(current: MatchWarriors, form: HeroForm, leaving?: WarriorArchetypeId): MatchWarriors {
+  const legendary = form === 4;
+  const key = legendary ? LEGENDARY_STORAGE_KEY : STORAGE_KEY;
+  const recent = readRecent(key);
+  const next = rerollWarriorForForm(current, form, Math.random, leaving, recent);
+  if (next[form] !== current[form]) writeRecent(key, [next[form], ...recent.filter((id) => id !== next[form])], legendary ? LEGENDARY_MEMORY : REGULAR_MEMORY);
+  return next;
 }

@@ -110,7 +110,8 @@ function resolveCombo(params: {
 
 /** Share of an ultimate exchange spent gathering power before the dash, and holding the turned-away pose after. */
 const ULTI_CHARGE = 0.1;
-const ULTI_POSE = 0.12;
+// The turned-away pose lasts until the defeated boss has fully shattered (see MELEE_DURATION_ULTIMATE_MS).
+const ULTI_POSE = 0.3;
 const ULTI_FREEZE_MS = 70;
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
@@ -169,6 +170,7 @@ export default function VocabularyScene({
   parryCharge,
   bonusTags,
   heavyHit = false,
+  auraColor,
   rageUltimate = false,
   dodgeKey,
   slowMotion = false,
@@ -331,11 +333,13 @@ export default function VocabularyScene({
   // outgoing one stays on stage to fire its farewell ultimate; it is swapped only once that exchange ends.
   const [shown, setShown] = useState<{ form: HeroForm; warriorId?: WarriorArchetypeId }>({ form: heroForm, warriorId });
   const prevShownRef = useRef(shown);
-  const promoting = Boolean(heroSkillSpec?.promotion)
+  // Highlight replay: the hero who threw the recorded blow is shown, not whoever is on stage at the finish.
+  const replay = String(eventKey).startsWith('highlight') && Boolean(heroSkillSpec?.warriorId);
+  const promoting = !replay && Boolean(heroSkillSpec?.promotion)
     && heroForm >= shown.form && warriorId !== shown.warriorId
     && ['first-correct', 'corrected'].includes(effectivePhase);
-  const actorForm: HeroForm = promoting ? shown.form : heroForm;
-  const actorWarriorId = promoting ? shown.warriorId : warriorId;
+  const actorForm: HeroForm = replay ? heroSkillSpec!.paletteTier : promoting ? shown.form : heroForm;
+  const actorWarriorId = replay ? heroSkillSpec!.warriorId : promoting ? shown.warriorId : warriorId;
   const warriorColor = getWarriorDef(shown.warriorId).primaryColor;
 
   useEffect(() => {
@@ -1038,7 +1042,7 @@ export default function VocabularyScene({
       }
 
       const lastImpact = timeline?.hitAt[timeline.hitAt.length - 1] ?? 1;
-      if (bossEl && effectiveClear && p >= lastImpact) {
+      if (bossEl && effectiveClear && !ultiMove && p >= lastImpact) {
         bossEl.style.opacity = String(Math.max(0, 1 - (p - lastImpact) / Math.max(0.01, 1 - lastImpact)));
       }
       if (progress < 1) {
@@ -1094,6 +1098,7 @@ export default function VocabularyScene({
         data-focus={streak >= 4 || stageIndex === sizes.length - 1 || undefined}
         data-rage-ult={(effectivePhase === 'wrong' && rageUltimate) || undefined}
         data-ulti-cast={castTitle ? true : undefined}
+        data-driving={driving || undefined}
         data-rage-ready={rageReady || undefined}
         data-final={finalBlow || undefined}
         data-phase2={phaseTwo || undefined}
@@ -1175,12 +1180,12 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={shown.form} data-knocked={knockedDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
-              form={shown.form}
+              form={replay ? actorForm : shown.form}
               pose={heroPose}
-              warriorId={shown.warriorId}
+              warriorId={replay ? actorWarriorId : shown.warriorId}
               frame={step}
               typing={phase === 'typing'}
               className={styles.heroSprite}

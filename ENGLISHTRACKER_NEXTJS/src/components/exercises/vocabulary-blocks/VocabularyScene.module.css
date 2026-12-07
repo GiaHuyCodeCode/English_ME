@@ -690,6 +690,20 @@
 
 @keyframes bossPanic { to { transform: translateY(1px); } }
 
+/* ---------- Loot aura behind the hero ---------- */
+.hero[data-aura]::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 12% 4%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 70%, var(--aura) 0, transparent 68%);
+  opacity: .75;
+  pointer-events: none;
+  animation: heroAuraPulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes heroAuraPulse { from { opacity: .6; } to { opacity: 1; scale: 1.1; } }
 
 @media (max-width: 640px) {
   .heartsHud { top: 1.55rem; left: .45rem; font-size: .8rem; }
@@ -880,6 +894,8 @@
 /* Dim by opacity over the dark arena floor: a CSS filter on the scrolling backdrops was re-run by the GPU on
    every frame of the ultimate (the heaviest single cost measured), opacity is free on the compositor. */
 .arena[data-ulti-cast] .backdrop { opacity: .5; transition: opacity .15s; }
+/* The boss canvas is redrawn every frame of an exchange: stacked drop-shadow filters would be re-run each time. */
+.arena[data-driving] .bossSprite { filter: none; }
 .ultiTitle {
   --ulti-color: #fde047;
   position: absolute;

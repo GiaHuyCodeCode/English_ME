@@ -392,7 +392,7 @@ const LYING_FLAT = 0.62;
 const FALL = { recoil: 90, land: 330, squash: 390, bounce1: 470, bounce2: 520, skid: 650, lie: 960, elbow: 1150, struggle: 1290, total: 1540 } as const;
 export const BOSS_FALL_MS = FALL.total;
 /** When a defeated boss bursts into pixels (after it has hit the floor and skidded to a stop). */
-const SHATTER_AT = FALL.skid + 260;
+const SHATTER_AT = FALL.skid;
 
 interface FallFrame { angle: number; slide: number; lift: number; sx: number; sy: number; airborne: boolean; flat?: number }
 
