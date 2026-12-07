@@ -226,3 +226,23 @@ test('weather tiles use at most two seeds per effect, so the worker warm-up cove
     assert.notEqual(weatherTileSeed(mod, 0, 0), weatherTileSeed(mod, 1, 0), 'neighbouring tiles differ');
   }
 });
+
+test('a slow layer paints every other frame but plays effects at the same speed', () => {
+  const run = (halfRateMs) => {
+    const layer = createPixelFxLayer({ halfRateMs });
+    const canvas = fakeCanvas();
+    layer.spawn(PFX.plasmaExplosion, { x: 280, y: 90, floorY: 140, scale: 2, seed: 3 }, 0);
+    let now = 0;
+    for (let i = 0; i < 11; i++) {
+      now += 16.7;
+      layer.render(canvas, 360, 160, 2, 1 / 60, false, now);
+    }
+    return { paints: canvas.shots.filter(Boolean).length, last: canvas.shots.filter(Boolean).at(-1) };
+  };
+  const full = run(1e9);
+  const half = run(-1);
+  assert.equal(full.paints, 11, 'normal: a paint per frame');
+  assert.equal(half.paints, 6, 'slow: the spawn frame, then one paint per two frames');
+  // both have played 11/60 s by the last paint, so the last picture is the same
+  assert.deepEqual(half.last, full.last);
+});
