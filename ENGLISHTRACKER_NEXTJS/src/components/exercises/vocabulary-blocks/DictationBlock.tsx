@@ -16,6 +16,7 @@ import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { WordIpa } from '@/components/ui/WordIpa';
 import { Input } from '@/components/ui/input';
 import VocabularyScene, {
   type VocabularySceneGhostOpponent,
@@ -1938,7 +1939,7 @@ export function DictationBlock({
               </form>
 
               <div aria-live="polite" aria-atomic="true" className="min-h-5 text-sm font-semibold">
-                {correctFeedback && <p className="text-success">{phase === 'first-correct' ? 'Đúng ngay lần đầu' : 'Đã sửa đúng'}</p>}
+                {correctFeedback && <p className="text-success">{phase === 'first-correct' ? 'Đúng ngay lần đầu' : 'Đã sửa đúng'} <WordIpa word={currentCard.word} phonetic={currentCard.phonetic} /></p>}
                 {phase === 'review' && <p>Vòng ôn lại · {roundWords.length} từ</p>}
               </div>
 
