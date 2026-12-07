@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -85,6 +86,18 @@ export default function LessonDetailPage() {
     };
   }, [id, router]);
 
+  // After a finished practice run: Esc / H goes back to the lobby (R = retry lives in VocabularyExercise).
+  useEffect(() => {
+    if (!result) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (e.key === 'Escape' || e.key.toLowerCase() === 'h') router.push('/');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [result, router]);
+
   if (blockedMessage) {
     return (
       <div className="tower-paper tower-workbench max-w-lg mx-auto my-8">
@@ -137,6 +150,12 @@ export default function LessonDetailPage() {
     answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[],
     customScore?: number
   ) => {
+    // Flashcard has no score: finishing it flows straight into the multiple-choice quiz.
+    if (activeMode === 'flashcard') {
+      setResult(null);
+      openMode('test');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const studentName = safeLocalStorageGet('et_current_student') || getStudentNames()[0] || 'Unknown';
@@ -178,6 +197,7 @@ export default function LessonDetailPage() {
 
         <div className="tower-paper tower-workbench">
           <VocabularyExercise
+            key={activeMode}
             vocabCards={vocabCards}
             assignmentId={id}
             initialMode={activeMode as any}
@@ -196,6 +216,17 @@ export default function LessonDetailPage() {
             }}
           />
         </div>
+
+        {activeMode === 'test' && result && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href={`/student/assignments/${id}`} className="tower-stage-action tower-cta inline-flex min-h-11 items-center">
+              Làm bài ở Bảng nhiệm vụ
+            </Link>
+            <span className="text-xs text-muted-foreground">
+              Phím tắt: <kbd className="rounded border border-border px-1">R</kbd> làm lại · <kbd className="rounded border border-border px-1">Esc</kbd> về sảnh
+            </span>
+          </div>
+        )}
       </div>
     );
   }
@@ -217,6 +248,10 @@ export default function LessonDetailPage() {
 
       {/* Study Modes */}
       <section className="tower-paper tower-workbench space-y-3">
+        <Button className="w-full justify-between" onClick={() => openMode('flashcard')}>
+          <span>Học theo lộ trình: Flashcard → Trắc nghiệm</span>
+          <Layers className="h-4 w-4" aria-hidden="true" />
+        </Button>
         <h2 className="text-base font-semibold text-foreground">Chọn chế độ ôn tập</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           {STUDY_MODES.map(({ id: mId, label, desc, Icon }) => (
