@@ -888,9 +888,9 @@ export default function VocabularyScene({
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
-      // Rim light: the chibi glows in its colour while it gathers power and fights the combo.
-      if (heroEl && ultiMove && !reducedMotion && !heroEl.style.filter && progress < 1 - ULTI_POSE) heroEl.style.filter = `drop-shadow(0 0 2px ${ultColor})`;
-      else if (heroEl && heroEl.style.filter.startsWith('drop-shadow(0 0 2px')) if (progress >= 1 - ULTI_POSE) heroEl.style.removeProperty('filter');
+      // Rim light only while gathering (a filter on the moving chibi repaints every frame, so not through the combo).
+      if (heroEl && ultiMove && !reducedMotion && !heroEl.style.filter && gathering) heroEl.style.filter = `drop-shadow(0 0 2px ${ultColor})`;
+      else if (heroEl && !gathering && heroEl.style.filter.startsWith('drop-shadow(0 0 2px')) heroEl.style.removeProperty('filter');
       // Closing pose: the ultimate's name shatters behind the hero's back.
       if (posing && arenaEl && !arenaEl.dataset.ultiPose) arenaEl.dataset.ultiPose = '1';
       const { width, height } = arenaSizeRef.current;
