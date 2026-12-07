@@ -794,6 +794,8 @@ export default function VocabularyScene({
     let rafId = 0;
     // A resumed exchange must not replay the hits (sounds, damage numbers, hit-stop) it already played.
     let lastHitSound = freshExchange ? 0 : -1;
+    let posedDrawn = false;
+    let disposed = false;
     let accentSoundPlayed = false;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
     const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
@@ -983,7 +985,11 @@ export default function VocabularyScene({
         glowEyes: ultiMove,
       };
       const heroCtx = heroCanvas?.getContext('2d');
-      if (heroCtx && progress < 1) {
+      // Turned away the hero holds still (only the CSS mirror applies): one repaint on entering the pose, none after,
+      // so the final blast does not also pay for a sprite redraw every frame.
+      const heroHeld = posing && posedDrawn;
+      if (posing) posedDrawn = true;
+      if (heroCtx && progress < 1 && !heroHeld) {
         drawHeroCombatSprite(heroCtx, spriteOpts);
         if (snapshot.heroPose === 'hit' || snapshot.heroPose === 'stunned') paintHurtFlash(heroCtx, now);
         if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
@@ -1111,8 +1117,16 @@ export default function VocabularyScene({
             bossAfterRef.current = { pose: 'fall', until: bossPoseSinceRef.current + BOSS_FALL_MS };
           }
         }
-        setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
-        setDriving(false);
+        const settle = () => {
+          if (disposed) return;
+          setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
+          setDriving(false);
+        };
+        // The hero's mirror flip back (resetTransforms above) is the only work in this frame. Re-rendering the scene,
+        // repainting the hero, re-arming the boss's drop-shadow filter and restarting the idle bob all used to land in
+        // the same frame and read as a hitch right as the hero turned round: they follow one frame later.
+        if (ultiMove) requestAnimationFrame(settle);
+        else settle();
         // The next warrior enters only after the outgoing warrior's ultimate.
         if (promoting) {
           warriorSwapTimer.current = setTimeout(() => setShown({ form: heroForm, warriorId }), effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
@@ -1130,6 +1144,7 @@ export default function VocabularyScene({
 
     rafId = requestAnimationFrame(tick);
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
       resetTransforms();
       vfx?.clear();
