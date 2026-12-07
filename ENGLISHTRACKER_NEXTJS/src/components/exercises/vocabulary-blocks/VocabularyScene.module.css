@@ -984,7 +984,7 @@
 .cutIn {
   --fx-color: #fde047;
   /* Hero's side only: 44% wide, centred on the hero (left: 22%), so it stops short of the middle. */
-  inset: 18% 56% auto 0;
+  inset: 36% 56% auto 0; /* starts under the ultimate's name (top: 24%), which shows at the same time */
   height: 52%;
   overflow: hidden;
   background: linear-gradient(90deg, #000b 70%, transparent);
