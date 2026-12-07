@@ -847,15 +847,21 @@ export default function VocabularyScene({
     let cutInDone = false;
     const castCutIn = () => {
       cutInDone = true;
-      const src = heroCanvasRef.current;
-      if (!ultiMove || !src) return;
+      if (!ultiMove) return;
+      // A clean standing frame (the live canvas may be mid-dash), cropped to head and chest where the hero stands.
+      const still = document.createElement('canvas');
+      still.width = 64;
+      still.height = 48;
+      const sctx = still.getContext('2d');
+      if (!sctx) return;
+      drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, glowEyes: true });
       ultiFx(styles.cutIn, undefined, undefined, ultColor);
       const el = ultiFxRef.current?.lastElementChild;
       if (!el?.classList.contains(styles.cutIn)) return;
       const face = document.createElement('canvas');
-      face.width = src.width;
-      face.height = src.height;
-      face.getContext('2d')?.drawImage(src, 0, 0);
+      face.width = 40;
+      face.height = 30;
+      face.getContext('2d')?.drawImage(still, 4, 8, 40, 30, 0, 0, 40, 30);
       el.appendChild(face);
     };
     // A single-beat ultimate has no combo to wait for: cut in at once.

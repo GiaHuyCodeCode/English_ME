@@ -1004,9 +1004,9 @@
 .cutIn::after { bottom: 6%; background: #fff; animation-direction: reverse; }
 .cutIn canvas {
   position: absolute;
-  left: -6%;
-  top: 8%;
-  height: 190%; /* the sprite's upper half fills the band: a half-body portrait */
+  left: 6%;
+  top: 0;
+  height: 112%; /* head and chest of the standing hero fill the band */
   image-rendering: pixelated;
   will-change: transform; /* own compositor layer; no filter, which would repaint every frame */
   animation: cutInFace .5s cubic-bezier(.12, .75, .25, 1) both;
