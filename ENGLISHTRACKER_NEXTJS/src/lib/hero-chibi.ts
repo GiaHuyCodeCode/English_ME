@@ -1985,10 +1985,6 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
   const airborne = rig.legs === 'air' || rig.legs === 'kickHigh' || opts.move === 'aerialRave' || opts.move === 'heelDrop' || opts.move === 'grappleSpin';
   const hands = isHandWeapon(weapon);
 
-  // Ground shadow (stays on the floor line)
-  ctx.fillStyle = 'rgba(9, 11, 18, 0.55)';
-  ctx.fillRect(rx - 9, 44, opts.pose === 'defeated' ? 30 : airborne ? 12 : 19, 2);
-
   const off = getOffscreen();
   const c = off?.getContext('2d') ?? ctx;
   if (off) {
