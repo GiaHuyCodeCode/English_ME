@@ -983,11 +983,11 @@
 /* ---------- Hero ultimate: cut-in, held title that shatters on the closing pose, gauge ---------- */
 .cutIn {
   --fx-color: #fde047;
-  /* Hero's side only (the left half): it never crosses the arena. */
-  inset: 26% 48% auto 0;
-  height: 40%;
+  /* Hero's side only: 44% wide, centred on the hero (left: 22%), so it stops short of the middle. */
+  inset: 18% 56% auto 0;
+  height: 52%;
   overflow: hidden;
-  background: linear-gradient(90deg, #000b 0%, #000b 72%, transparent);
+  background: linear-gradient(90deg, #000b 70%, transparent);
   animation: cutInBand .5s linear both;
 }
 /* Two colour bars that sweep the opposite way to the portrait. */
@@ -996,17 +996,17 @@
   position: absolute;
   left: -10%;
   right: -10%;
-  height: 7%;
+  height: 5%;
   will-change: transform;
   animation: cutInBar .5s cubic-bezier(.1, .7, .3, 1) both;
 }
-.cutIn::before { top: 6%; background: var(--fx-color); }
-.cutIn::after { bottom: 6%; background: #fff; animation-direction: reverse; }
+.cutIn::before { top: 0; background: linear-gradient(90deg, var(--fx-color) 70%, transparent 90%); }
+.cutIn::after { bottom: 0; background: linear-gradient(90deg, #fff 70%, transparent 90%); animation-direction: reverse; }
 .cutIn canvas {
   position: absolute;
-  left: 6%;
-  top: 0;
-  height: 112%; /* head and chest of the standing hero fill the band */
+  inset: 7% 0 auto 0;
+  margin: 0 auto;
+  height: 86%; /* fits between the two bars, so nothing covers or clips the face */
   image-rendering: pixelated;
   will-change: transform; /* own compositor layer; no filter, which would repaint every frame */
   animation: cutInFace .5s cubic-bezier(.12, .75, .25, 1) both;
