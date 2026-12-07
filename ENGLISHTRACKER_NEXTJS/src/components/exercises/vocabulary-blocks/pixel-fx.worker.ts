@@ -1,7 +1,7 @@
 // Simulates and paints the pixelfx battle effects off the main thread, into an OffscreenCanvas. A single
 // explosion costs several ms per frame (tens of ms on its heaviest frames), and an ultimate stacks many of
 // them: on the main thread that stalled the hero's dash and the boss's moves. Here it can only slow itself.
-import { createPixelFxLayer } from './pixel-fx-layer';
+import { createPixelFxLayer, weatherTileSeed } from './pixel-fx-layer';
 import { PFX } from './pixel-fx-catalog';
 import { createFrame, clearFrame, createFx } from '../../../lib/pixelfx/core/index.js';
 import type { PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
@@ -17,15 +17,18 @@ let dirty = false;
 // one per tick, so spawn calls interleave and real battle frames never meet a cold effect.
 function warmUp() {
   // Every ultimate ends on impactFrame, whose first build is the costliest: it goes first.
-  const mods = [PFX.impactFrame, ...Object.values(PFX)];
+  const mods = [PFX.impactFrame, ...Object.values(PFX)].flatMap((mod) =>
+    // Full-screen weather is tiled with a second seed (its own noise bake): the final blast of an ultimate spawns it.
+    mod.meta?.tags?.includes('weather') ? [{ mod, seed: weatherTileSeed(mod, 0, 0) }, { mod, seed: weatherTileSeed(mod, 1, 0) }] : [{ mod, seed: Number(mod.meta?.options?.seed ?? 1) }]);
   const scratch = createFrame(320, 180);
   let i = 0;
   const step = () => {
-    const mod = mods[i++];
-    if (!mod) return;
+    const job = mods[i++];
+    if (!job) return;
+    const { mod, seed } = job;
     try {
       const dur = mod.meta?.duration ?? 1;
-      const fx = createFx(mod, { x: 160, y: 140, seed: Number(mod.meta?.options?.seed ?? 1), light: 0.5, height: 80 });
+      const fx = createFx(mod, { x: 160, y: 140, seed, light: 0.5, height: 80 });
       for (const k of [0.04, 0.3, 0.65]) {
         fx.update(Math.max(0.016, dur * k - fx.t));
         clearFrame(scratch);

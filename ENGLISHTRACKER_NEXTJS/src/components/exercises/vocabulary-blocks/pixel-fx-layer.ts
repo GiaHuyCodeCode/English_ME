@@ -65,6 +65,15 @@ const GLOW = 0.5; // pixelfx: glow 0.2-0.5 keeps colors from washing out
 /** Without a known hand, the hero stands about this many art px left of the contact. */
 const HAND_GAP = 60;
 
+/**
+ * Seed of one tile of a full-screen weather effect. Fog, storm, blizzard & co bake a noise field per seed (40-200 ms),
+ * so tiles only alternate between the effect's own seed and one more: the worker warms exactly these two, and the
+ * big blast that ends an ultimate never meets a cold bake. Neighbouring tiles still differ (checkerboard).
+ */
+export function weatherTileSeed(mod: FxModule, i: number, j: number): number {
+  return Number(mod.meta?.options?.seed ?? 1) + ((i + j) % 2) * 13;
+}
+
 const isHex6 = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
 const shade = (c: string, k: number) =>
   '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
@@ -190,7 +199,7 @@ export function createPixelFxLayer() {
               floorY: (arenaH - j * H - (H - m.origin[1])) * s,
               scale: at.scale,
               // Fixed per tile, not per battle: fog, storm & co bake noise per seed (up to 240 ms), once.
-              seed: Number(m.options?.seed ?? 1) + i * 13 + j * 29,
+              seed: weatherTileSeed(mod, i, j),
               palette,
               flip: cue.flip ?? false,
               fit,
