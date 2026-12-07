@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPixelFxLayer, heroRamp, sparkRamp } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
+import { createPixelFxLayer, heroRamp, sparkRamp, weatherTileSeed } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 import { HERO_TECHNIQUE_FX } from '../components/exercises/vocabulary-blocks/hero-battle-fx.ts';
 import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
@@ -216,4 +216,13 @@ test('costly bakes happen once: impact frames and weather noise are cheap on eve
   };
   play(1);
   assert.ok(Math.min(play(2), play(3), play(4)) < 100, 'fog baked its noise again for a new battle seed');
+});
+
+test('weather tiles use at most two seeds per effect, so the worker warm-up covers every noise bake', () => {
+  for (const mod of Object.values(PFX).filter((m) => m.meta?.tags?.includes('weather'))) {
+    const seeds = new Set();
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) seeds.add(weatherTileSeed(mod, i, j));
+    assert.equal(seeds.size, 2, `${mod.meta.name}: base seed plus one more`);
+    assert.notEqual(weatherTileSeed(mod, 0, 0), weatherTileSeed(mod, 1, 0), 'neighbouring tiles differ');
+  }
 });
