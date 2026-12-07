@@ -983,32 +983,37 @@
 /* ---------- Hero ultimate: cut-in, held title that shatters on the closing pose, gauge ---------- */
 .cutIn {
   --fx-color: #fde047;
-  position: absolute;
-  left: -5%;
-  right: -5%;
-  top: 30%;
-  height: 34%;
+  /* Hero's side only (the left half): it never crosses the arena. */
+  inset: 26% 48% auto 0;
+  height: 40%;
   overflow: hidden;
-  background: linear-gradient(90deg, transparent, #000c 20%, #000c 80%, transparent);
-  border-block: 2px solid var(--fx-color);
-  transform: skewY(-6deg);
-  animation: cutInBand .5s ease-out both;
+  background: linear-gradient(90deg, #000b 0%, #000b 72%, transparent);
+  animation: cutInBand .5s linear both;
 }
+/* Two colour bars that sweep the opposite way to the portrait. */
+.cutIn::before, .cutIn::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 7%;
+  will-change: transform;
+  animation: cutInBar .5s cubic-bezier(.1, .7, .3, 1) both;
+}
+.cutIn::before { top: 6%; background: var(--fx-color); }
+.cutIn::after { bottom: 6%; background: #fff; animation-direction: reverse; }
 .cutIn canvas {
-  height: 160%;
-  margin: -12% 0 0 22%;
+  position: absolute;
+  left: 6%;
+  top: 0;
+  height: 112%; /* head and chest of the standing hero fill the band */
   image-rendering: pixelated;
-  animation: cutInFace .5s ease-out both;
+  will-change: transform; /* own compositor layer; no filter, which would repaint every frame */
+  animation: cutInFace .5s cubic-bezier(.12, .75, .25, 1) both;
 }
-@keyframes cutInBand {
-  0% { opacity: 0; transform: skewY(-6deg) scaleY(0); }
-  15%, 80% { opacity: 1; transform: skewY(-6deg) scaleY(1); }
-  100% { opacity: 0; transform: skewY(-6deg) scaleY(.2); }
-}
-@keyframes cutInFace {
-  from { transform: translateX(-40%); }
-  to { transform: translateX(15%); }
-}
+@keyframes cutInBand { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cutInBar { from { transform: translateX(-24%); } to { transform: translateX(8%); } }
+@keyframes cutInFace { from { transform: translateX(-22%); } to { transform: translateX(0); } }
 .ultiTitle[data-hero] { animation: ultiSlam 2.8s cubic-bezier(.2, .9, .3, 1) both; }
 .arena[data-ulti-pose] .ultiTitle[data-hero] { animation: titleShatter .4s ease-in forwards; }
 @keyframes titleShatter {
@@ -1069,3 +1074,47 @@
 @media (prefers-reduced-motion: reduce) {
   .dangerAura, .rageGlow, .ultiGauge > span { animation: none !important; }
 }
+
+/* ---------- Ultimate juice: overlays animate only opacity/transform (compositor-only, no repaint) ---------- */
+.ultiFx { position: absolute; z-index: 7; inset: 0; overflow: hidden; pointer-events: none; }
+.ultiFx > span { position: absolute; will-change: opacity, transform; }
+/* Anticipation: vignette that deepens through the wind-up and combo. */
+.ultiDim {
+  inset: 0;
+  background: radial-gradient(ellipse at 66% 60%, transparent 28%, #000 130%);
+  opacity: 0;
+  animation: ultiDim 1.6s ease-in both;
+}
+@keyframes ultiDim { 0% { opacity: 0; } 15% { opacity: .35; } 92% { opacity: .75; } 100% { opacity: .75; } }
+/* Payload: white, then black, then the element colour, in a few frames (manga impact frame). */
+.ultiBurst {
+  inset: 0;
+  background: #fff;
+  animation: ultiBurst .42s steps(1, end) both;
+}
+@keyframes ultiBurst {
+  0% { opacity: 1; background: #fff; }
+  14% { opacity: .85; background: #000; }
+  28% { opacity: .5; background: var(--fx-color); }
+  100% { opacity: 0; background: var(--fx-color); }
+}
+.ultiRing {
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  border: 4px solid var(--fx-color);
+  box-shadow: 0 0 0 2px #fff8, inset 0 0 14px var(--fx-color);
+  transform: scale(.15);
+  animation: ultiRing .6s cubic-bezier(.1, .7, .3, 1) both;
+}
+@keyframes ultiRing { to { transform: scale(5); opacity: 0; } }
+/* The element tint lingers after the blow, then clears. */
+.ultiTint {
+  inset: 0;
+  background: radial-gradient(circle at 66% 60%, var(--fx-color), transparent 70%);
+  opacity: 0;
+  animation: ultiTint 1s ease-out .12s both;
+}
+@keyframes ultiTint { 0% { opacity: 0; } 15% { opacity: .3; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ultiFx { display: none; } }
