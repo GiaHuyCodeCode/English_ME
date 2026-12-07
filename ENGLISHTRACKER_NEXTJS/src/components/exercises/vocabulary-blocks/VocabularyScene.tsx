@@ -843,11 +843,8 @@ export default function VocabularyScene({
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
     if (freshExchange && ultiMove) ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
     // Ultimate cut-in (gacha style): a still of the hero's face slides in on the hero's side, between two
-    // colour bars, for 0.5 s just before the finishing blow. Only opacity/transform animate.
-    let cutInDone = false;
+    // colour bars, for 0.5 s as the ultimate's name slams in. Only opacity/transform animate.
     const castCutIn = () => {
-      cutInDone = true;
-      if (!ultiMove) return;
       // A clean standing frame (the live canvas may be mid-dash), cropped to the whole head (hats and ears start at row 4).
       const still = document.createElement('canvas');
       still.width = 64;
@@ -864,8 +861,7 @@ export default function VocabularyScene({
       face.getContext('2d')?.drawImage(still, 0, 2, 48, 32, 0, 0, 48, 32);
       el.appendChild(face);
     };
-    // A single-beat ultimate has no combo to wait for: cut in at once.
-    if (freshExchange && ultiMove && finisherFrom <= 0) castCutIn();
+    if (freshExchange && ultiMove) castCutIn();
 
     const tick = (now: number) => {
       if (!wrong && !skipped && skipKeyRef.current !== skipBase) {
@@ -996,7 +992,6 @@ export default function VocabularyScene({
       if (lastHitSound < 0) lastHitSound = snapshot.hitIndex;
       if (snapshot.hitIndex > lastHitSound) {
         lastHitSound = snapshot.hitIndex;
-        if (freshExchange && !cutInDone && snapshot.hitIndex >= finisherFrom) castCutIn();
         const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom
           || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
         audioManager.playComboHit(snapshot.hitIndex - 1, heavy, wrong ? undefined : hitElement);
