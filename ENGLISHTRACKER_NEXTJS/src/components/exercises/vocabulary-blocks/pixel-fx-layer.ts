@@ -54,10 +54,13 @@ export interface PixelSpawn {
   hy?: number;
   /** Fly from this CSS x to x over the play time (projectiles). */
   travelFrom?: number;
+  /** A repeat tile of a full-screen effect: dropped first when frames run slow. */
+  extraTile?: boolean;
 }
 
 const MAX_LIVE = 14;
 const STILL_MS = 400;
+const SLOW_MS = 9;
 const GLOW = 0.5; // pixelfx: glow 0.2-0.5 keeps colors from washing out
 /** Without a known hand, the hero stands about this many art px left of the contact. */
 const HAND_GAP = 60;
@@ -109,7 +112,7 @@ function reachOf(mod: FxModule) {
 }
 
 export function createPixelFxLayer() {
-  const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; travel?: { x0: number; x1: number; dur: number } }[] = [];
+  const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; extraTile?: boolean; travel?: { x0: number; x1: number; dur: number } }[] = [];
   const queued: { cue: FxCue; at: PixelSpawn; due: number; fit: number }[] = [];
   let frame: ReturnType<typeof createFrame> | null = null;
   let img: ImageData | null = null;
@@ -118,6 +121,11 @@ export function createPixelFxLayer() {
   let ultimateNext = 0;
   let lastUltimateProgress = 0;
 
+  // Arena size in art px, as last rendered: lets full-screen weather cover it.
+  let arenaW = 0;
+  let arenaH = 0;
+  // Smoothed cost (ms) of one paint: past SLOW_MS the layer sheds its extra weather tiles and stops adding them.
+  let paintMs = 0;
   const spawn = (mod: FxModule, at: PixelSpawn, nowMs: number, extra: Record<string, unknown> = {}) => {
     const s = Math.max(1, at.scale);
     const floor = at.floorY / s;
@@ -140,7 +148,7 @@ export function createPixelFxLayer() {
     const speed = at.fit && !loop ? Math.max(1, duration / at.fit) : 1;
     if (at.still) fx.update(Math.min(0.12, duration * 0.3)); // a held frame just after the white core
     const travel = x0 !== x ? { x0, x1: x, dur: Math.max(0.1, at.fit ?? duration) } : undefined;
-    live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, travel });
+    live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, travel });
     if (live.length > MAX_LIVE) live.shift();
   };
 
@@ -166,6 +174,34 @@ export function createPixelFxLayer() {
       y = at.floorY;
     } else if (where === 'screen') {
       x = (hx + at.x) / 2;
+      // Weather fills a fixed 320x180 art box: centre it on the arena, sit it on the arena's bottom edge and
+      // tile it (new seed per tile) so rain, sakura & co cover the whole screen, whatever its size.
+      const m = mod.meta;
+      if (m?.tags?.includes('weather') && m.size && m.origin && arenaW > 0 && arenaH > 0) {
+        const [W, H] = m.size;
+        const slow = paintMs > SLOW_MS;
+        const nx = slow ? 1 : Math.min(3, Math.ceil(arenaW / W)), ny = slow ? 1 : Math.min(2, Math.ceil(arenaH / H));
+        const palette = cue.palette === 'own' ? undefined : cue.palette === 'spark' ? at.sparks ?? at.palette : at.palette;
+        for (let i = 0; i < nx; i++) {
+          for (let j = 0; j < ny; j++) {
+            spawn(mod, {
+              x: (arenaW / 2 + (i - (nx - 1) / 2) * W) * s,
+              y: at.y,
+              floorY: (arenaH - j * H - (H - m.origin[1])) * s,
+              scale: at.scale,
+              seed: at.seed + i * 13 + j * 29,
+              palette,
+              flip: cue.flip ?? false,
+              fit,
+              dx,
+              dy: 0,
+              still,
+              extraTile: i + j > 0,
+            }, nowMs, { ...(cue.opts ?? {}) });
+          }
+        }
+        return;
+      }
     } else {
       // Never start a forward cut behind the hero.
       dx -= Math.min(reachOf(mod), Math.max(0, (at.x - hx) / s));
@@ -268,6 +304,8 @@ export function createPixelFxLayer() {
         const [q] = queued.splice(i, 1);
         play(q.cue, q.at, nowMs, q.fit);
       }
+      arenaW = cssW / Math.max(1, scale);
+      arenaH = cssH / Math.max(1, scale);
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
@@ -302,10 +340,13 @@ export function createPixelFxLayer() {
           canvas.style.height = `${fh * s}px`;
         }
       }
+      if (paintMs > SLOW_MS) for (let i = live.length - 1; i >= 0; i--) if (live[i].extraTile) live.splice(i, 1);
+      const t0 = performance.now();
       clearFrame(frame);
       for (const e of live) e.fx.draw(frame, undefined);
       composite(frame, img!.data, null, 1);
       ctx.putImageData(img!, 0, 0);
+      paintMs += (performance.now() - t0 - paintMs) * 0.1;
       painted = true;
     },
   };
