@@ -61,6 +61,13 @@ export interface PixelSpawn {
 const MAX_LIVE = 14;
 const STILL_MS = 400;
 const SLOW_MS = 9;
+/**
+ * Past this smoothed paint cost (ms) the layer steps its effects at 30 Hz, the rate they are authored at, instead of
+ * every display frame: half the work for the same speed. The big blast that ends an ultimate stacks 7-8 effects
+ * (7-16 ms a frame in a worker, several times that on a phone), which is where frames used to be dropped.
+ */
+const HALF_RATE_MS = 6;
+const HALF_RATE_STEP = 1 / 30 - 0.002;
 const GLOW = 0.5; // pixelfx: glow 0.2-0.5 keeps colors from washing out
 /** Without a known hand, the hero stands about this many art px left of the contact. */
 const HAND_GAP = 60;
@@ -120,7 +127,8 @@ function reachOf(mod: FxModule) {
   return (m.size[0] - m.origin[0]) * 0.5;
 }
 
-export function createPixelFxLayer() {
+export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
+  const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
   const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; extraTile?: boolean; travel?: { x0: number; x1: number; dur: number } }[] = [];
   const queued: { cue: FxCue; at: PixelSpawn; due: number; fit: number }[] = [];
   let frame: ReturnType<typeof createFrame> | null = null;
@@ -135,6 +143,9 @@ export function createPixelFxLayer() {
   let arenaH = 0;
   // Smoothed cost (ms) of one paint: past SLOW_MS the layer sheds its extra weather tiles and stops adding them.
   let paintMs = 0;
+  // Time owed to effects while painting is skipped on half-rate frames, and a spawn that must show at once.
+  let carry = 0;
+  let fresh = false;
   const spawn = (mod: FxModule, at: PixelSpawn, nowMs: number, extra: Record<string, unknown> = {}) => {
     const s = Math.max(1, at.scale);
     const floor = at.floorY / s;
@@ -157,6 +168,7 @@ export function createPixelFxLayer() {
     const speed = at.fit && !loop ? Math.max(1, duration / at.fit) : 1;
     if (at.still) fx.update(Math.min(0.12, duration * 0.3)); // a held frame just after the white core
     const travel = x0 !== x ? { x0, x1: x, dur: Math.max(0.1, at.fit ?? duration) } : undefined;
+    fresh = true;
     live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, travel });
     if (live.length > MAX_LIVE) live.shift();
   };
@@ -246,6 +258,8 @@ export function createPixelFxLayer() {
       ultimateKey = '';
       ultimateNext = 0;
       lastUltimateProgress = 0;
+      carry = 0;
+      fresh = false;
     },
     spawn,
     /** One identity cue, played within `fit` seconds unless the cue sets its own. */
@@ -319,6 +333,17 @@ export function createPixelFxLayer() {
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
+      // Slow painting: every other display frame only banks its time; the canvas keeps the last picture.
+      if (!frozen && live.length && paintMs > halfRateMs) {
+        carry += dt;
+        if (carry < HALF_RATE_STEP && !fresh) return;
+        dt = carry;
+        carry = 0;
+      } else if (!frozen) {
+        dt += carry;
+        carry = 0;
+      }
+      fresh = false;
       for (let i = live.length - 1; i >= 0; i--) {
         const e = live[i];
         if (e.still ? nowMs - e.born > STILL_MS : e.fx.done()) {
@@ -332,6 +357,7 @@ export function createPixelFxLayer() {
         e.fx.update(dt * e.speed);
       }
       if (!live.length) {
+        paintMs *= 0.8;
         if (painted) ctx.clearRect(0, 0, canvas.width, canvas.height);
         painted = false;
         return;
