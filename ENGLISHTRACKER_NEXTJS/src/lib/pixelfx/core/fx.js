@@ -101,6 +101,12 @@ export function composite(f, out, bg = null, lightK = 1) {
   const n = f.w * f.h, C = f.color, L = f.light, flat = typeof bg === "number";
   for (let i = 0; i < n; i++) {
     const c = C[i], l = L[i] & 0xffffff;
+    // an empty pixel (most of an arena frame) skips the blend: transparent black
+    if (c === 0 && l === 0 && bg === null) {
+      const z = i * 4;
+      out[z] = 0; out[z + 1] = 0; out[z + 2] = 0; out[z + 3] = 0;
+      continue;
+    }
     let r, g, b, a;
     const ca = c >>> 24;
     if (ca === 255) {
