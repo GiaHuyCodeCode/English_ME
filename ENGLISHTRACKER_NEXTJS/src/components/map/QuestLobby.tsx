@@ -15,6 +15,7 @@ import {
   fetchClassAssignmentProgress,
   fetchClassLeaderboard,
   fetchSessionUser,
+  getAssignmentNextReviewDate,
   getAssignments,
   getCurrentUser,
   getStudentNames,
@@ -28,7 +29,7 @@ import {
 } from '@/lib/local-store';
 import type { SpriteDirection } from '@/lib/pixel-sprites';
 import { getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
-import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
+import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from '@/lib/utils';
 import {
   getVocabularyLeaderboard,
   type VocabularyLeaderboard,
@@ -80,8 +81,13 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     submittedIds: submitted,
     bestScoreById,
     pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
-    // SR (repetition) shows until done, like any mission; Practice lists original lessons only.
-    pendingAll: visible.filter((a) => !submitted.has(a.id)),
+    // SR (repetition) only appears when due (by calendar day); Practice lists original lessons only.
+    pendingAll: visible.filter((a) => {
+      if (submitted.has(a.id)) return false;
+      if (a.type !== 'repetition') return true;
+      const next = getAssignmentNextReviewDate(a.id, studentName);
+      return !next || toLocalDateString(next) <= toLocalDateString();
+    }),
     done: visible.filter((a) => submitted.has(a.id) && a.type !== 'repetition'),
   };
 }
