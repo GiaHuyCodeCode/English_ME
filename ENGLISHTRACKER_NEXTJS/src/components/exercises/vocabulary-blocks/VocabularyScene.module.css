@@ -740,9 +740,10 @@
   inset: 0;
   z-index: 8;
   pointer-events: none;
-  border-block: 10px solid #000;
   box-shadow: inset 0 0 0 6px rgba(0, 0, 0, .6), inset 0 0 0 12px rgba(0, 0, 0, .3);
 }
+/* Letterbox bars only for the replay: popping in on an ultimate they read as the frame shrinking. */
+.arena[data-replay]::before { border-block: 10px solid #000; }
 .arena[data-replay] .backdrop { filter: sepia(.25) contrast(1.1); }
 
 /* Submit feedback floats over the arena floor, so it takes no layout space. */

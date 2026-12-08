@@ -1953,8 +1953,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       if (!canvas || !ctx) return;
       const { width, height } = frame;
       if (width <= 0 || height <= 0) return;
-      // Ultimates stack the heaviest effects: draw them at 1x (pixel art, so no visible loss) to keep the frame rate.
-      const dpr = Math.min(window.devicePixelRatio || 1, frame.heroSkillSpec?.isUlti ? 1 : width < 640 ? 1.5 : 2);
+      // One resolution for every move (pixel art): switching it for ultimates reallocated the canvas mid-battle.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1);
       const pw = Math.max(1, Math.round(width * dpr));
       const ph = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pw || canvas.height !== ph) {

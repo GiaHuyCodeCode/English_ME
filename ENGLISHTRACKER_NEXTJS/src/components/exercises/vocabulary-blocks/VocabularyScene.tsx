@@ -113,8 +113,6 @@ const ULTI_CHARGE = 0.1;
 // The turned-away pose lasts until the defeated boss has fully shattered (see MELEE_DURATION_ULTIMATE_MS).
 const ULTI_POSE = 0.3;
 const ULTI_FREEZE_MS = 70;
-/** Short hold on the blows that lead into an ultimate's last one. */
-const ULTI_MID_FREEZE_MS = 28;
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
@@ -948,15 +946,10 @@ export default function VocabularyScene({
       if (arenaEl) {
         // Camera punch-in on the finisher and on big launches, on top of the hit shake.
         const bigMove = snapshot.heroMove === 'finisher' || (snapshot.heroMove !== null && LAUNCH_MOVES.has(snapshot.heroMove));
-        let zoom = !wrong && !reducedMotion && bigMove && snapshot.hitPulse > 0
+        // Never during an ultimate: scaling the whole arena over its heaviest frames read as the screen resizing.
+        const zoom = !ultiMove && !wrong && !reducedMotion && bigMove && snapshot.hitPulse > 0
           ? 1 + (snapshot.heroMove === 'finisher' ? (effectiveClear ? 0.035 : 0.025) : 0.015) * snapshot.hitPulse
           : 1;
-        // Ultimates: a slow push-in through the combo (released with the closing pose) and a harder punch on the last blow.
-        const push = ultiMove && !wrong && !reducedMotion
-          ? 0.02 * Math.min(1, p) * (1 - Math.min(1, Math.max(0, (progress - (1 - ULTI_POSE)) / 0.08)))
-          : 0;
-        const punch = ultiMove && snapshot.heroMove === 'finisher' && snapshot.hitPulse > 0 ? 0.035 * snapshot.hitPulse : 0;
-        zoom += push + punch;
         const sx = reducedMotion ? 0 : snapshot.shakePx;
         arenaEl.style.transformOrigin = '66% 100%';
         arenaEl.style.transform = sx !== 0 || zoom !== 1
@@ -1035,10 +1028,6 @@ export default function VocabularyScene({
             ultiFx(styles.ultiRing, bx, by, ultColor);
             ultiFx(styles.ultiTint, undefined, undefined, ultColor);
           }
-        } else if (hitStop && !skipped && ultiMove && snapshot.hitIndex > finisherFrom) {
-          // Hit-stop tiers: the blows leading into the last one get a short hold; the last one gets the long hold.
-          freezeLen = ULTI_MID_FREEZE_MS;
-          freezeUntil = now + freezeLen;
         }
         if (wrong && bossUltimate && snapshot.hitIndex === BOSS_ULTIMATE_HITS.length && arenaBox && heroBox) {
           // Boss ultimate's last blow: the pixel impact frame comes from the VFX canvas; the screen cracks.
