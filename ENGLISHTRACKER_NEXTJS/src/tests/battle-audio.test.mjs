@@ -253,7 +253,7 @@ assert.equal(sharedCtx.closed, false, 'stopBattleMusic keeps sharedCtx alive for
 assert.doesNotThrow(() => audio.stopBattleMusic());
 
 const server2 = {};
-runInNewContext(compiled, { exports: server2 });
+runInNewContext(compiled, { exports: server2, require: () => ({ killed: () => false }) });
 assert.doesNotThrow(() => { server2.audioManager.startBattleMusic(1); server2.audioManager.stopBattleMusic(); });
 console.log('Battle audio: sharedCtx, mute sync, TTS ducking, 8 chiptune SFX, pitch & BPM passed.');
 
