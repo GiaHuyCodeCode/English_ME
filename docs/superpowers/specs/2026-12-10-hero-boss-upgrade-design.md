@@ -1,6 +1,6 @@
 # Nâng cấp trận đấu từ vựng: 24 trường phái, 100 hero, boss khổng lồ
 
-> Ngày: 10-12-2026 · Nhánh: `worktree-hero-boss-upgrade-plan` · **Trạng thái: chờ anh duyệt, chưa sửa code game**
+> Ngày: 10-12-2026 · Nhánh: `worktree-hero-boss-upgrade-plan` · **Trạng thái: anh đã duyệt (10-12). Đang làm đợt 0–1.**
 > Nối tiếp [`2026-12-04-hero-schools-identity-design.md`](2026-12-04-hero-schools-identity-design.md) (16 trường phái và 100 hero đã làm xong).
 
 ## 0. Tóm tắt và những chỗ cần anh chốt
@@ -9,14 +9,12 @@
 
 **Giữ nguyên:** điểm, SRS, số tim, rage, thời gian khóa nhập liệu, độ mượt hiện tại.
 
-**Cần anh chốt** (em đã chọn sẵn phương án mặc định):
+**Anh đã chốt (10-12):**
 
-| # | Câu hỏi | Em đề xuất | Phương án khác |
-|---|---|---|---|
-| 1 | "Tạo áp lực" đến đâu? | **Chỉ bằng hình, tiếng, chuyển động.** Luật chơi không đổi | Thêm đồng hồ boss tấn công (đổi gameplay, ảnh hưởng kết quả học) |
-| 2 | Boss to cỡ nào? | **Gấp 1,5 lần** (desktop 288×216, mobile 144×108) | Gấp 2 lần: che HUD trên điện thoại khi mở bàn phím |
-| 3 | Làm gì trước? | **Màu và trường phái** (thấy ngay, rủi ro thấp), rồi boss | Boss trước |
-| 4 | Số boss | **Giữ 8, làm thật kỹ** | Thêm boss mới sau đợt này |
+1. Tạo áp lực **chỉ bằng hình và tiếng**, không đổi luật chơi.
+2. Boss to gấp 1,5 lần, và **vẽ chi tiết hơn để trông đáng sợ, mạnh mẽ** (mục 7.2).
+3. **Hero trước, boss sau.**
+4. **Làm tốt 8 boss hiện có**, cả ngoại hình lẫn chiêu thức. Boss mới là phần tùy chọn, tính sau.
 
 ## 1. Hiện trạng đo được
 
@@ -407,7 +405,28 @@ Cỡ pixel của boss bằng hero, nên boss to hơn mà không bị "vỡ hạt
 
 **Phải sửa kèm:** khoảng cách tiếp xúc đang cứng `54px` (tính theo bề rộng boss); tọa độ mắt/miệng/vết nứt trong `ACTING`; hiệu ứng ngã và tan xác; vị trí HUD trên mobile.
 
-### 7.2 Bộ chiêu 8 boss
+### 7.2 Đáng sợ và mạnh mẽ (yêu cầu thêm của anh)
+
+**Luật hình khối chung cho cả 8 boss**
+- Vai và phần trên rộng ít nhất 2 lần hero; đầu cúi về phía hero, mắt nằm dưới bóng trán hoặc mũ.
+- Đường bao gồ ghề, có ít nhất 3 điểm nhọn (sừng, gai, vuốt, mảnh giáp). Không để khối vuông.
+- Mắt là điểm sáng nhất của boss ở mọi tư thế; chân tối hơn một bậc, đỉnh có viền sáng.
+- Thân phủ chi tiết đọc được ở 1×: cơ, sẹo, khe giáp phát sáng, vải rách. Mỗi vùng tối đa 4 tông.
+- Idle luôn "sống": thở nặng làm vai nhô, vũ khí hoặc vuốt co giật, khói thoát ra từ miệng hoặc khe giáp.
+- Bóng dưới chân to hơn thân và lan dần khi rage tăng.
+
+| Boss | Hình bóng nhận ra | Chi tiết gây sợ | Khi đứng chờ | Phase 2 |
+|---|---|---|---|---|
+| **Ainz** | Áo bào cổ cao, vai giáp sừng cong, trượng bảy rắn | Hốc mắt sâu hai chấm đỏ, xương sườn lộ, cầu đỏ trong lồng ngực | Ngón xương gõ vào trượng, hồn xanh quấn gấu áo | Áo bung, vòng ma pháp đen sau đầu |
+| **Akainu** | Khối vai cực rộng, mũ lính che nửa mặt, áo choàng bay | Nắm đấm magma nứt phát sáng, sẹo ngang ngực, hàm nghiến | Dung nham nhỏ giọt cháy trên sàn | Nửa thân thành đá nóng chảy, mặt nứt rực |
+| **Reiner** | Giáp tấm xếp lớp, đầu mũi nhọn, cao nhất trong 8 con | Thớ cơ đỏ giữa khe giáp, hàm không môi, hơi nóng phì ra | Gồng vai, đá vụn rơi khỏi giáp | Rụng giáp gối, cơ phơi ra, chồm tới |
+| **Ashborn** | Vương miện sừng, áo choàng bóng xòe như cánh | Mặt tối hoàn toàn chỉ còn mắt tím, tay vuốt dài | Quân bóng lấp ló sau lưng | Cao thêm, vương miện bốc lửa bóng |
+| **Sukuna** | Bốn tay, tóc dựng, ngực trần | Bốn mắt, miệng thứ hai ở bụng, ấn đen khắp người | Miệng bụng cười, ngón tay búng vết chém vào không khí | Hình Heian đầy đủ, ngai xương phía sau |
+| **Kokushibo** | Tóc dài buộc cao, haori tím, kiếm thịt nhiều nhánh | Sáu mắt xếp ba hàng, đồng tử vàng đảo độc lập, ấn lửa trên mặt | Mắt trên thân kiếm mở và chớp | Sừng, nanh, lưỡi kiếm mọc từ người |
+| **Beru** | Cánh gương, càng và vuốt khổng lồ, lưng gù | Hàm kìm mở bốn hướng, dãi nhỏ giọt, vỏ giáp bóng | Râu giật, cánh rung mờ | Cơ phình gấp rưỡi, thêm gai lưng |
+| **Kaido** | Sừng dài, chùy gai, vai trần khổng lồ | Hình xăm vảy rồng, sẹo chữ X trên bụng, râu dài | Phả khói đen, sét đen đỏ nhảy quanh chùy | Hình lai rồng: vảy xanh, đuôi quật |
+
+### 7.3 Bộ chiêu 8 boss
 
 Mỗi boss tăng từ 3 lên **5 chiêu thường** và có ulti riêng cho 2 phase. Thời lượng giữ nguyên (thường 0,95 s / 0,65 s khi mở bàn phím; ulti 2,1 s / 1,6 s).
 
@@ -424,7 +443,7 @@ Mỗi boss tăng từ 3 lên **5 chiêu thường** và có ulti riêng cho 2 ph
 
 Chiêu boss chuyển thành dữ liệu như hero (`boss-identity/`), chạy bằng pixelfx **trong worker**, thay cho 1.054 dòng vẽ vector ở `boss-attack-vfx.ts`.
 
-### 7.3 Lớp áp lực (không đổi luật)
+### 7.4 Lớp áp lực (không đổi luật)
 
 | Khi nào | Người học thấy và nghe |
 |---|---|
