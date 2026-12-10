@@ -1,0 +1,39 @@
+'use client';
+// TEMPORARY look-at harness for the baseline build. Never commit.
+import { useEffect, useState } from 'react';
+import VocabularyScene from '@/components/exercises/vocabulary-blocks/VocabularyScene';
+import { buildHeroSkillSpec, type WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import type { BossArchetypeId } from '@/components/exercises/vocabulary-blocks/boss-stages';
+
+type Shot = { hero: WarriorArchetypeId; turn: number; mode: 'idle' | 'attack' | 'wrong'; boss: BossArchetypeId; ult?: boolean };
+
+export default function Harness() {
+  const [shot, setShot] = useState<Shot>({ hero: 'azure_blade', turn: 0, mode: 'idle', boss: 'spectral_lich' });
+  useEffect(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.show = (hero: WarriorArchetypeId, boss?: BossArchetypeId) => setShot((s) => ({ hero, turn: s.turn + 1, mode: 'idle', boss: boss ?? s.boss }));
+    w.attack = (hero: WarriorArchetypeId) => setShot((s) => ({ ...s, hero, turn: s.turn + 1, mode: 'attack' }));
+    w.wrong = (boss: BossArchetypeId, _skill?: string, ult?: boolean) => setShot((s) => ({ ...s, boss, ult, turn: s.turn + 1, mode: 'wrong' }));
+  }, []);
+  const attacking = shot.mode === 'attack';
+  return (
+    <main style={{ padding: 8, maxWidth: 960, margin: '0 auto' }}>
+      <VocabularyScene
+        phase={attacking ? 'first-correct' : shot.mode === 'wrong' ? 'wrong' : 'idle'}
+        eventKey={`${shot.hero}:${shot.turn}`}
+        completed={1}
+        total={9}
+        seals={['broken', 'pending', 'pending']}
+        warriorId={shot.hero}
+        heroForm={3}
+        bossOrder={[shot.boss]}
+        rageUltimate={shot.ult}
+        hearts={3}
+        maxHearts={3}
+        rage={0}
+        heroSkillSpec={attacking ? buildHeroSkillSpec({ form: 3, skillId: 'slash', streak: 5, warriorId: shot.hero, isStageClear: true }) : undefined}
+        isStageClear={attacking}
+      />
+    </main>
+  );
+}
