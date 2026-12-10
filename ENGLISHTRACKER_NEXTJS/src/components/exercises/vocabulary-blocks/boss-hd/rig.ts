@@ -47,7 +47,7 @@ export function rigFor(pose: HdPose, frame: number): Rig {
     case 'windup':
       return { ...base, lean: 5 + odd, crouch: 1, head: [2, -1], near: [36, 12 + odd], far: [84, 36], flare: 1, face: 'roar' };
     case 'attack':
-      return { ...base, lean: -9, crouch: 2, head: [-3, 3], near: [8, 40 + odd], far: [86, 44], flare: 2, face: 'roar' };
+      return { ...base, lean: -9, crouch: 2, head: [-3, 3], near: [6, 40 + odd], far: [72, 53], flare: 2, face: 'roar' };
     case 'hit':
       return { ...base, lean: 5 + odd, head: [4, -3], near: [20, 34], far: [82, 32], flare: 2, face: 'hurt' };
     case 'stunned':
