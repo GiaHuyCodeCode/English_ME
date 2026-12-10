@@ -1,7 +1,12 @@
 // Frame-time numbers for the ?perf=1 probe, so every upgrade of the battle is compared with the same yardstick.
 
 /** pixel-fx-client reports every effect paint (worker or main thread) here while a probe is listening. */
-export const perfSignals: { onPaint: ((ms: number) => void) | null } = { onPaint: null };
+export const perfSignals: {
+  onPaint: ((ms: number) => void) | null;
+  /** Called after every tick of a battle exchange: how long its own work took, and where in the exchange it was. */
+  onTick: ((bodyMs: number, phase: string) => void) | null;
+  phase: string;
+} = { onPaint: null, onTick: null, phase: '' };
 
 export interface FrameSummary {
   frames: number;

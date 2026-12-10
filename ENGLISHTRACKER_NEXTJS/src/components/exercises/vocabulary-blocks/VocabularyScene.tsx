@@ -52,6 +52,7 @@ import { elementOf } from './pixel-fx-catalog';
 import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE } from './hero-palettes';
 import PerfProbe from './PerfProbe';
+import { perfSignals } from './perf-stats';
 import { drawHdBoss, prewarmHdBoss } from './boss-hd';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
@@ -891,7 +892,7 @@ export default function VocabularyScene({
     };
     if (freshExchange && ultiMove) castCutIn();
 
-    const tick = (now: number) => {
+    const tickBody = (now: number) => {
       if (!wrong && !skipped && skipKeyRef.current !== skipBase) {
         // Jump to the end: no hit-stop, and no burst of the skipped hits' sounds and damage numbers.
         skipped = true;
@@ -923,6 +924,7 @@ export default function VocabularyScene({
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
+      perfSignals.phase = `${posing ? 'posing' : gathering ? 'gather' : 'p'} ${progress.toFixed(2)}`;
       // Rim light only while gathering (a filter on the moving chibi repaints every frame, so not through the combo).
       if (heroEl && ultiMove && !reducedMotion && !heroEl.style.filter && gathering) heroEl.style.filter = `drop-shadow(0 0 2px ${ultColor})`;
       else if (heroEl && !gathering && heroEl.style.filter.startsWith('drop-shadow(0 0 2px')) heroEl.style.removeProperty('filter');
@@ -1161,6 +1163,13 @@ export default function VocabularyScene({
       }
     };
 
+    // ?perf=1 only: how long each tick's own work took, so a stall can be told apart from a slow screen.
+    const tick = (now: number) => {
+      const t0 = perfSignals.onTick ? performance.now() : 0;
+      perfSignals.phase = '';
+      tickBody(now);
+      if (perfSignals.onTick) perfSignals.onTick(performance.now() - t0, perfSignals.phase || 'end');
+    };
     rafId = requestAnimationFrame(tick);
     return () => {
       disposed = true;

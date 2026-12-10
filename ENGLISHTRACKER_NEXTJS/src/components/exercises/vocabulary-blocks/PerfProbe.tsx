@@ -21,6 +21,7 @@ const line = (s: FrameSummary) => `p50 ${s.p50} · p95 ${s.p95} · >33ms ${s.ove
 export default function PerfProbe({ exchange }: { exchange: boolean }) {
   const [on, setOn] = useState(false);
   const [text, setText] = useState('');
+  const worst = useRef<string[]>([]);
   const inExchange = useRef(exchange);
   inExchange.current = exchange;
   const stats = useRef({ exchange: createFrameStats(), screen: createFrameStats(), paint: createFrameStats() });
@@ -31,6 +32,16 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
     if (!on) return;
     const { exchange: fight, screen, paint } = stats.current;
     perfSignals.onPaint = paint.push;
+    // Ticks of an exchange that took long, or came late: where in the ultimate it was and who was busy.
+    let lastTick = 0;
+    perfSignals.onTick = (bodyMs, phase) => {
+      const now = performance.now();
+      const gap = lastTick ? now - lastTick : 0;
+      lastTick = now;
+      if (bodyMs > 40 || (gap > 100 && gap < 2000)) {
+        worst.current = [...worst.current.slice(-4), `${phase}: việc ${Math.round(bodyMs)}ms · cách khung trước ${Math.round(gap)}ms`];
+      }
+    };
     let raf = 0;
     let last = 0;
     const tick = (now: number) => {
@@ -55,12 +66,13 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
     }
     const report = setInterval(() => {
       const p = paint.summary();
-      setText(`Lượt đánh: ${line(fight.summary())}\nCả màn: ${line(screen.summary())}\nVẽ effect: p50 ${p.p50} · p95 ${p.p95} · max ${p.max} · >33ms ${p.over33}/${p.frames}`);
+      setText(`Lượt đánh: ${line(fight.summary())}\nCả màn: ${line(screen.summary())}\nVẽ effect: p50 ${p.p50} · p95 ${p.p95} · max ${p.max} · >33ms ${p.over33}/${p.frames}` + (worst.current.length ? `\nKhựng:\n${worst.current.join('\n')}` : ''));
     }, 1000);
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(report);
       perfSignals.onPaint = null;
+      perfSignals.onTick = null;
       observer?.disconnect();
     };
   }, [on]);
@@ -76,6 +88,7 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
     stats.current.exchange.reset();
     stats.current.screen.reset();
     stats.current.paint.reset();
+    worst.current = [];
   };
 
   return (
