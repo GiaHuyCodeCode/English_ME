@@ -1,3 +1,4 @@
+import { killed } from '../components/exercises/vocabulary-blocks/perf-flags';
 type Element = import('../components/exercises/vocabulary-blocks/pixel-fx-catalog').Element;
 const DEFAULT_HIT_TINT = { noise: 2600, wave: 'square' as OscillatorType, ping: 0 };
 const ELEMENT_HIT_TINT: Partial<Record<Element, { noise: number; wave: OscillatorType; ping: number }>> = {
@@ -67,7 +68,7 @@ class AudioManager {
   }
 
   public startBattleMusic(stageIndex: number) {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || killed('music')) return;
     const ctx = this.getSharedContext();
     if (!ctx) return;
     const index = Number.isFinite(stageIndex) ? Math.min(AudioManager.BATTLE_BPM.length - 1, Math.max(0, Math.trunc(stageIndex))) : 0;
@@ -154,6 +155,10 @@ class AudioManager {
 
     // 1. Dọn dẹp tiến trình cũ
     this.stop();
+    if (killed('tts')) {
+      onEnd?.();
+      return;
+    }
 
     // 2. Logic Default: Sử dụng 100% Text-to-Speech (Mặc định)
     if (!window.speechSynthesis) {

@@ -76,7 +76,7 @@ const timers = {
   setInterval: (fn) => { intervals.set(nextId, fn); return nextId++; },
   clearInterval: (id) => { intervals.delete(id); },
 };
-runInNewContext(compiled, { exports, window, ...timers });
+runInNewContext(compiled, { exports, window, ...timers, require: () => ({ killed: () => false }) });
 const audio = exports.audioManager;
 
 // 1. Single shared AudioContext reused across all SFX (no close per SFX, no leak)
