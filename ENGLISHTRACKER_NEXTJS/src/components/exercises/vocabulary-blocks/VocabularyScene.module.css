@@ -1133,7 +1133,7 @@
   opacity: 0;
   animation: ultiDim 1.6s ease-in both;
 }
-@keyframes ultiDim { 0% { opacity: 0; } 15% { opacity: .35; } 92% { opacity: .75; } 100% { opacity: .75; } }
+@keyframes ultiDim { 0% { opacity: 0; } 15% { opacity: .35; } 88% { opacity: .75; } 100% { opacity: 0; } }
 /* Payload: white, then black, then the element colour, in a few frames (manga impact frame). */
 .ultiBurst {
   inset: 0;

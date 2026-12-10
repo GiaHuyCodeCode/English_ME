@@ -860,7 +860,10 @@ export default function VocabularyScene({
       if (x !== undefined && y !== undefined) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
       if (color) el.style.setProperty('--fx-color', color);
       if (ms) el.style.animationDuration = ms + 'ms';
-      el.addEventListener('animationend', () => el.remove());
+      // Finished overlays stay (invisible, opacity 0) until the next one is added: tearing a full-arena layer down the
+      // very frame the dim ends, as the hero turns away, held the whole screen for ~0.3 s on an iPhone.
+      el.addEventListener('animationend', () => { el.dataset.done = '1'; });
+      for (const spent of Array.from(layer.querySelectorAll('[data-done]'))) spent.remove();
       layer.appendChild(el);
       while (layer.childElementCount > 5) layer.firstElementChild?.remove();
     };
