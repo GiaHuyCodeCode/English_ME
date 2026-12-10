@@ -106,6 +106,21 @@ test('drawing covers every pose and the whole knockdown, and skips frames that d
   }
 });
 
+test('the aura thickens with each pip of rage', () => {
+  globalThis.document = { createElement: () => fakeCanvas().canvas };
+  try {
+    const rects = (rage) => {
+      const { canvas, ops } = fakeCanvas();
+      drawHdBoss(canvas, 'curse_king', 'idle', 0, { poseMs: 0, clockMs: 1000, rage });
+      return ops.filter((op) => op === 'fillRect').length;
+    };
+    assert.ok(rects(1) > rects(0) + 20, 'no flames at one pip');
+    assert.ok(rects(2) >= rects(1));
+  } finally {
+    delete globalThis.document;
+  }
+});
+
 test('?classic=1 is remembered for the tab and ?classic=0 turns it off', () => {
   const store = new Map();
   const win = { location: { search: '?classic=1' }, sessionStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) } };

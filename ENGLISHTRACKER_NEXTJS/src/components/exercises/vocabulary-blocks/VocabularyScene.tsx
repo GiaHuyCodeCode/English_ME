@@ -23,6 +23,7 @@ import {
   BOSS_ULTIMATE_MS,
   bossUltimateFor,
   BOSS_ULTIMATE_HITS,
+  bossAttackHits,
   buildComboScript,
   buildComboTimeline,
   computeCombatSnapshot,
@@ -116,6 +117,13 @@ function resolveCombo(params: {
 
 /** Share of an ultimate exchange spent gathering power before the dash, and holding the turned-away pose after. */
 const ULTI_CHARGE = 0.1;
+/** Floor cracks left by lost hearts, in a 200x40 box over the bottom of the arena. */
+const SCAR_PATHS = [
+  'M44 40 L48 31 L43 26 L52 19 L50 12 M48 31 L58 28 L63 22',
+  'M12 40 L22 33 L19 27 L31 24 L34 16 M22 33 L30 36 L41 33',
+  'M74 40 L70 32 L80 28 L77 20 L86 15 M70 32 L61 34',
+  'M30 40 L35 35 L28 30 L36 22 L31 14 M36 22 L45 21',
+];
 // The turned-away pose lasts until the defeated boss has fully shattered (see MELEE_DURATION_ULTIMATE_MS).
 const ULTI_POSE = 0.3;
 const ULTI_FREEZE_MS = 70;
@@ -559,9 +567,23 @@ export default function VocabularyScene({
   // Music follows the fight: faster when the boss is on its last armor plate, an extra melody on a hot streak.
   const lowHpMusic = !finished && (lowHearts || (!isGhostMode && bossHpState === 'critical'));
   const hypeMusic = !finished && (streak >= 5 || phaseTwo);
+  const heartbeat = lowHearts && !isGhostMode;
   useEffect(() => {
-    audioManager.setMusicMood({ lowHp: lowHpMusic, hype: hypeMusic, final: finalBlow });
-  }, [lowHpMusic, hypeMusic, finalBlow]);
+    audioManager.setMusicMood({ lowHp: lowHpMusic, hype: hypeMusic, final: finalBlow, heart: heartbeat, phase2: phaseTwo });
+  }, [lowHpMusic, hypeMusic, finalBlow, heartbeat, phaseTwo]);
+  // The charge-up is heard once the exchange that filled the meter has played out.
+  useEffect(() => {
+    if (!rageReady) return;
+    const wait = setTimeout(() => audioManager.playRageCharge(), 950);
+    return () => clearTimeout(wait);
+  }, [rageReady]);
+
+  // Each heart lost on this stage leaves a crack in the floor until the stage ends.
+  const scarKey = stage.id + ':' + stageIndex;
+  const scarRef = useRef({ key: scarKey, from: hearts ?? 0, low: hearts ?? 0 });
+  if (scarRef.current.key !== scarKey) scarRef.current = { key: scarKey, from: hearts ?? 0, low: hearts ?? 0 };
+  else if (hearts !== undefined) scarRef.current.low = Math.min(scarRef.current.low, hearts);
+  const scars = isGhostMode ? 0 : Math.min(SCAR_PATHS.length, scarRef.current.from - scarRef.current.low);
   useEffect(() => () => audioManager.setMusicMood({ lowHp: false, hype: false }), []);
 
   // Phase two gets one visual entrance after the blow that broke half the armor.
@@ -577,8 +599,14 @@ export default function VocabularyScene({
     const wait = setTimeout(() => {
       if (drivingRef.current || phaseShownRef.current === key) return;
       phaseShownRef.current = key;
-      audioManager.playBossWarning();
+      audioManager.playBossRoar();
       setPhaseFx(key);
+      // The new form shows itself with a power-up.
+      const now = performance.now();
+      lastBossPoseRef.current = 'flex';
+      bossPoseSinceRef.current = now;
+      bossAfterRef.current = { pose: 'flex', until: now + 800 };
+      setBossPose('flex');
       if (phaseTimer.current) clearTimeout(phaseTimer.current);
       phaseTimer.current = setTimeout(() => setPhaseFx(null), 800);
     }, 260);
@@ -617,8 +645,9 @@ export default function VocabularyScene({
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
   useEffect(() => setClassic(classicBattle()), []);
-  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic });
-  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic };
+  const bossRage = isGhostMode || finished ? 0 : rage;
+  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic, rage: bossRage });
+  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic, rage: bossRage };
   // Every pose of the boss on stage is painted while idle, before the fight asks for it.
   useEffect(() => {
     if (!classic && !isGhostMode) prewarmHdBoss(stage.id, { damage: bossDamage, enraged: phaseTwo, shadow: shadowBoss });
@@ -632,6 +661,7 @@ export default function VocabularyScene({
       damage: cur.damage,
       enraged: cur.enraged,
       shadow: cur.shadow,
+      rage: cur.rage,
     });
   };
 
@@ -816,6 +846,9 @@ export default function VocabularyScene({
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
+    const bossStrikes = wrong && !isGhostMode && !bossDrawRef.current.classic && !reducedMotion;
+    const strikeAt = (bossUltimate ? BOSS_ULTIMATE_HITS : bossAttackHits(resolvedBossSkill))[0];
+    let holdUntil = 0;
     let prevNow = started;
     // Enter during the hero's exchange: the skip key changes and the next frame is the exchange's last.
     const skipBase = skipKeyRef.current;
@@ -904,6 +937,12 @@ export default function VocabularyScene({
         rafId = requestAnimationFrame(tick);
         return;
       }
+      // The boss's first blow holds the picture for a few frames; the clock keeps running underneath.
+      if (now < holdUntil) {
+        if (vfx && lastVfxFrame) vfx.draw({ ...lastVfxFrame, nowMs: now });
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       if (freezeUntil && heroEl?.style.filter === ULTI_OUTLINE) heroEl.style.removeProperty('filter');
       const elapsed = now - exchangeStartRef.current.at;
       const progress = Math.min(1, elapsed / playMs);
@@ -944,6 +983,11 @@ export default function VocabularyScene({
       if (heroEl) {
         let pose = '';
         let dx = heroDx;
+        if (bossStrikes && snapshot.hitIndex > 0) {
+          // Thrown back by the blow, back on the mark before the exchange ends.
+          const k = Math.min(1, Math.max(0, (p - strikeAt) / (1 - strikeAt)) * 1.25);
+          dx -= (bossUltimate ? 26 : 15) * Math.sin(Math.PI * k);
+        }
         if (gathering) {
           // Crouch while gathering power...
           const k = progress / ULTI_CHARGE;
@@ -1007,6 +1051,7 @@ export default function VocabularyScene({
 
       if (lastHitSound < 0) lastHitSound = snapshot.hitIndex;
       if (snapshot.hitIndex > lastHitSound) {
+        if (bossStrikes && lastHitSound === 0 && !skipped) holdUntil = now + (bossUltimate ? 110 : 70);
         lastHitSound = snapshot.hitIndex;
         const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom
           || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
@@ -1089,7 +1134,8 @@ export default function VocabularyScene({
           bossSkill: resolvedBossSkill,
           bossUltimate: bossUltimate ? bossUltimateFor(isGhostMode ? 'spectral_lich' : stage.id) : null,
           bossPhaseTwo: phaseTwo,
-          classic: bossDrawRef.current.classic,
+          // The ghost race keeps its own look: its opponent is a hero, not a boss.
+          classic: bossDrawRef.current.classic || isGhostMode,
           isStageClear: effectiveClear,
           form: actorForm,
           keyboardOpen,
@@ -1173,6 +1219,7 @@ export default function VocabularyScene({
         data-ulti-cast={castTitle ? true : undefined}
         data-driving={driving || undefined}
         data-rage-ready={rageReady || undefined}
+        data-rage={bossRage || undefined}
         data-final={finalBlow || undefined}
         data-phase2={phaseTwo || undefined}
         data-shadow={shadowBoss || undefined}
@@ -1186,6 +1233,13 @@ export default function VocabularyScene({
         <canvas ref={middleRef} width={480} height={78} className={styles.backdrop + ' ' + styles.middle} aria-hidden="true" />
         <canvas ref={nearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
         <canvas ref={wearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
+        {/* The sky darkens a step with each pip of the boss's rage. */}
+        {!isGhostMode && <span className={styles.rageDim} aria-hidden="true" />}
+        {scars > 0 && (
+          <svg className={styles.scars} viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+            {SCAR_PATHS.slice(0, scars).map((d) => <path key={d} d={d} vectorEffect="non-scaling-stroke" />)}
+          </svg>
+        )}
 
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
@@ -1220,6 +1274,9 @@ export default function VocabularyScene({
                 ))}
                 {rage >= RAGE_MAX - 1 && <em className={styles.rageLabel}>NỘ!</em>}
               </div>
+            )}
+            {rageReady && effectivePhase !== 'wrong' && (
+              <em className={styles.rageOmen}>{ultInfoOf(bossUltimateFor(stage.id)).name}</em>
             )}
           </div>
         )}

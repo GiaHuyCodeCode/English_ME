@@ -128,6 +128,8 @@ export interface BossDrawOptions {
   enraged?: boolean;
   /** The hidden boss: the same boss as a black shadow with red eyes. */
   shadow?: boolean;
+  /** Filled pips of the rage meter: the aura grows with them (96x72 bosses only). */
+  rage?: number;
 }
 
 const OUTLINE = '#090b12';

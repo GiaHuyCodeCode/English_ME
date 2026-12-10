@@ -17,13 +17,19 @@ class AudioManager {
   private sharedCtx: AudioContext | null = null;
   private music: { ctx: AudioContext; timer: ReturnType<typeof setInterval>; next: number; beat: number; bpm: number } | null = null;
 
-  private musicMood = { lowHp: false, hype: false, final: false };
+  private musicMood = { lowHp: false, hype: false, final: false, heart: false, phase2: false };
 
   public static readonly BATTLE_BPM = [104, 120, 136];
 
-  /** Battle music follows the fight: faster at low HP, slower on the final word, an extra melody on a hot streak. */
-  public setMusicMood(mood: { lowHp: boolean; hype: boolean; final?: boolean }) {
-    this.musicMood = { lowHp: Boolean(mood.lowHp), hype: Boolean(mood.hype), final: Boolean(mood.final) };
+  /**
+   * Battle music follows the fight: faster at low HP, slower on the final word, an extra melody on a hot streak,
+   * a heartbeat on the hero's last heart and a darker line in the boss's second phase.
+   */
+  public setMusicMood(mood: { lowHp: boolean; hype: boolean; final?: boolean; heart?: boolean; phase2?: boolean }) {
+    this.musicMood = {
+      lowHp: Boolean(mood.lowHp), hype: Boolean(mood.hype), final: Boolean(mood.final),
+      heart: Boolean(mood.heart), phase2: Boolean(mood.phase2),
+    };
   }
 
   private isMuted(): boolean {
@@ -99,10 +105,18 @@ class AudioManager {
       const spb = 60 / (m.bpm * (this.musicMood.final ? 0.8 : this.musicMood.lowHp ? 1.15 : 1));
       if (m.next < m.ctx.currentTime) m.next = m.ctx.currentTime; // resync after a stalled tab
       while (m.next < m.ctx.currentTime + 0.2) {
+        // The last heart keeps beating under the word being read, far too low and quiet to cover it.
+        if (!this.isMuted() && this.musicMood.heart && m.beat % 2 === 0) {
+          const volume = window.speechSynthesis?.speaking ? 0.014 : 0.034;
+          this.musicTone(m.ctx, 55, m.next, 0.12, 'sine', volume);
+          this.musicTone(m.ctx, 46.25, m.next + 0.19, 0.15, 'sine', volume * 0.7);
+        }
         // Never compete with speechSynthesis or mute toggle: skip pulse while speaking or muted.
         if (!this.isMuted() && !window.speechSynthesis?.speaking) {
-          const bass = m.beat % 4 === 0 ? 55 : m.beat % 4 === 2 ? 65.41 : 49;
+          const line = this.musicMood.phase2 ? [41.2, 41.2, 61.74, 43.65] : [55, 49, 65.41, 49];
+          const bass = line[m.beat % 4];
           const t = m.next;
+          if (this.musicMood.phase2) this.musicTone(m.ctx, bass * 3, t + spb * 0.75, spb * 0.1, 'sawtooth', 0.004);
           this.musicTone(m.ctx, bass, t, spb * 0.45, 'triangle', 0.018);
           this.musicTone(m.ctx, bass * 4, t + spb / 2, spb * 0.12, 'square', 0.004);
           if (this.musicMood.hype) {
@@ -538,6 +552,23 @@ class AudioManager {
     spiderWeb: 'curse', fourArmRush: 'curse', catastropheMoon: 'moon', drawSlash: 'moon',
     shockWave: 'ant', venomClaw: 'ant', boroBlast: 'storm', clubSweep: 'storm',
   };
+
+  /** Second phase: the boss roars as it changes form. */
+  public playBossRoar() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleNoise(ctx, 520, 90, 0.8, 0.16, 0, duck);
+      this.battleTone(ctx, 98, 46, 0, 0.8, 'sawtooth', 0.06, duck);
+      this.battleTone(ctx, 147, 62, 0.06, 0.6, 'square', 0.025, duck);
+    });
+  }
+
+  /** The rage meter is full: a low hum winds up before the ultimate that the next mistake will fire. */
+  public playRageCharge() {
+    this.playBattleEffect((ctx, duck) => {
+      this.battleTone(ctx, 44, 110, 0, 1.1, 'sine', 0.09, duck);
+      this.battleTone(ctx, 66, 165, 0.1, 0.95, 'triangle', 0.035, duck);
+    });
+  }
 
   /**
    * Each boss sounds like itself: a tolling bell, roaring lava, clanging armor, a shadow whoosh, razor

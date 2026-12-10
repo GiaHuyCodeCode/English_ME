@@ -165,9 +165,12 @@ export function drawHdBoss(
   const stayDown = pose === 'defeated';
   const body: HdPose = !falling ? pose as HdPose : t < FALL.land ? 'hit' : stayDown || t < FALL.struggle ? 'down' : 'idle';
   const index = frameOf(body, t, clock, enraged);
-  const flames = pose === 'flex' || ((enraged || look.shadow) && !falling);
+  const rage = Math.max(0, Math.min(2, Math.trunc(opts.rage ?? 0)));
+  const flames = pose === 'flex' || ((enraged || look.shadow || rage > 0) && !falling);
+  // Each pip of rage thickens the aura a step.
+  const heat = enraged || look.shadow ? 0.62 + rage * 0.12 : 0.26 + rage * 0.2;
   const moving = falling || pose === 'dash' || pose === 'hit' || pose === 'stunned' || pose === 'laugh';
-  const signature = [bossId, body, index, look.phase, look.damage, look.shadow ? 1 : 0, pose,
+  const signature = [bossId, body, index, look.phase, look.damage, look.shadow ? 1 : 0, pose, rage,
     flames || look.damage > 0 ? Math.floor(clock / 90) : 0, moving ? Math.floor(t / 16) : 0].join('|');
   if (canvas.width === HD_W && canvas.height === HD_H && lastDrawn.get(canvas) === signature) return;
 
@@ -185,7 +188,7 @@ export function drawHdBoss(
   const shatter = stayDown ? Math.min(1, Math.max(0, (t - SHATTER_AT) / SHATTER_MS)) : 0;
 
   groundShadow(ctx, look.shadow || enraged ? 40 : 32, 50);
-  if (flames) aura(ctx, colors, pose === 'flex' ? Math.min(1, t / 200) : 0.62, clock);
+  if (flames) aura(ctx, colors, pose === 'flex' ? Math.min(1, t / 200) : heat, clock);
 
   const [x0, y0, x1, y1] = art.box;
   /** Where the knocked-down body goes at time `at`: tipped back, its lowest corner on the floor. */
