@@ -19,6 +19,10 @@ const warmed = new Set<PfxName>();
 const warmQueue: { mod: (typeof PFX)[PfxName]; seed: number }[] = [];
 let warming = false;
 let scratch: ReturnType<typeof createFrame> | null = null;
+// Warming only ever runs while the battle is quiet: a cold draw costs 20-35 ms (more on a phone's Safari), and one
+// landing between two frames of an ultimate was the freeze and the effects left hanging on screen after it.
+const QUIET_MS = 400;
+let lastBusyAt = 0;
 
 function warmUp(names: PfxName[]) {
   for (const name of names) {
@@ -32,11 +36,15 @@ function warmUp(names: PfxName[]) {
   if (warming) return;
   warming = true;
   const step = () => {
-    const job = warmQueue.shift();
-    if (!job) {
+    if (!warmQueue.length) {
       warming = false;
       return;
     }
+    if (layer.count > 0 || performance.now() - lastBusyAt < QUIET_MS) {
+      setTimeout(step, 120);
+      return;
+    }
+    const job = warmQueue.shift()!;
     const { mod, seed } = job;
     scratch ??= createFrame(320, 180);
     try {
@@ -50,7 +58,7 @@ function warmUp(names: PfxName[]) {
     } catch {
       // a warm-up miss only costs the hitch it was meant to avoid
     }
-    setTimeout(step, 0);
+    setTimeout(step, 30);
   };
   setTimeout(step, 50);
 }
@@ -59,6 +67,7 @@ const reply = (msg: PixelFxReply) => (self as unknown as Worker).postMessage(msg
 
 self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
   const m = e.data;
+  if (m.t !== 'warm') lastBusyAt = performance.now();
   switch (m.t) {
     case 'init':
       canvas = m.canvas;

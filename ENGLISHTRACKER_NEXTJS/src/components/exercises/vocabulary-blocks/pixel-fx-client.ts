@@ -43,6 +43,15 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
   let inFlight = false;
   let pending = 0;
   let styled = '';
+  let hidden = false;
+  let sentAt = 0;
+  // The worker may be mid-frame (or warming) when an exchange ends: its clear then lands late, and the last picture
+  // hung on screen. Hiding the canvas here is instant; the next effect shows it again.
+  const show = () => {
+    if (!hidden) return;
+    hidden = false;
+    canvas.style.visibility = '';
+  };
 
   const goLocal = () => {
     worker?.terminate();
@@ -82,28 +91,39 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
 
   return {
     spawn(mod, at, nowMs, extra) {
+      show();
       if (local) return local.spawn(mod, at, nowMs, extra);
       const name = NAME_OF.get(mod);
       if (name) send({ t: 'spawn', mod: name, at, now: nowMs, extra });
     },
     technique(id, move, fallback, at, nowMs, finisher = false, span) {
+      show();
       if (local) return local.technique(id, move, fallback, at, nowMs, finisher, span);
       send({ t: 'technique', id: id ?? undefined, move, fallback, at, now: nowMs, finisher, span });
     },
     cue(cue, at, nowMs, fit) {
+      show();
       if (local) return local.cue(cue, at, nowMs, fit);
       send({ t: 'cue', cue, at, now: nowMs, fit });
     },
     ultimate(id, progress, at, nowMs, still = false) {
+      show();
       if (local) return local.ultimate(id, progress, at, nowMs, still);
       send({ t: 'ultimate', id, progress, at, now: nowMs, still });
     },
     hit(h, nowMs, still = false) {
+      show();
       if (local) return local.hit(h, nowMs, still);
       send({ t: 'hit', h, now: nowMs, still });
     },
     reset() {
       pending = 0;
+      if (worker && !hidden) {
+        hidden = true;
+        canvas.style.visibility = 'hidden';
+      }
+      // A reply lost to a stalled worker must not stop the frames for good.
+      inFlight = false;
       if (local) {
         local.reset();
         canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
@@ -133,8 +153,10 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       if (!frozen) pending += dt;
       // One frame in flight at a time: a busy worker skips frames and catches up on the time instead of
       // building a queue that would play the effects ever later.
-      if (inFlight) return;
+      const now = performance.now();
+      if (inFlight && now - sentAt < 250) return;
       inFlight = true;
+      sentAt = now;
       send({ t: 'frame', cssW, cssH, scale, dt: Math.min(pending, MAX_STEP), now: nowMs });
       pending = 0;
     },
