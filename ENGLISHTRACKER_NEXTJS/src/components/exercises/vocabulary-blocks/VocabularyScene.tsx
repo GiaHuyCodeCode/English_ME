@@ -292,6 +292,8 @@ export default function VocabularyScene({
   const lastBossPoseRef = useRef<BossActorPose>('idle');
   /** When the boss entered its current pose: the 2D acting (laugh, power-up, knockdown) is timed from it. */
   const bossPoseSinceRef = useRef(0);
+  const heroPoseShownRef = useRef<CombatActorPose>('idle');
+  const bossPoseShownRef = useRef<BossActorPose>('idle');
   /** Pose the boss keeps acting out after an exchange ends (laughing at the hero, getting back up). */
   const bossAfterRef = useRef<{ pose: BossActorPose; until: number } | null>(null);
   const lastStepRef = useRef<number>(0);
@@ -730,21 +732,31 @@ export default function VocabularyScene({
       if (arenaEl) arenaEl.style.transform = 'translate3d(0px, 0px, 0)';
     };
 
-    const setPoseState = (nextHero: CombatActorPose, nextBoss: BossActorPose, nextStep: number) => {
-      if (lastHeroPoseRef.current !== nextHero) {
+    // `quiet`: the exchange is playing. The hero and boss canvases are drawn from refs then, so a pose change only
+    // updates the refs: a React state change re-rendered the whole scene (and re-ran CSS) in the middle of the
+    // backflip, which on a phone froze the hero in the air and then jumped it to its landing spot.
+    const setPoseState = (nextHero: CombatActorPose, nextBoss: BossActorPose, nextStep: number, quiet = false) => {
+      const hold = quiet && !isGhostMode;
+      if (lastHeroPoseRef.current !== nextHero || (!hold && heroPoseShownRef.current !== nextHero)) {
         lastHeroPoseRef.current = nextHero;
-        setHeroPose(nextHero);
+        if (!hold) {
+          heroPoseShownRef.current = nextHero;
+          setHeroPose(nextHero);
+        }
       }
-      if (lastBossPoseRef.current !== nextBoss) {
+      if (lastBossPoseRef.current !== nextBoss || (!hold && bossPoseShownRef.current !== nextBoss)) {
+        if (lastBossPoseRef.current !== nextBoss) bossPoseSinceRef.current = performance.now();
         lastBossPoseRef.current = nextBoss;
-        bossPoseSinceRef.current = performance.now();
-        setBossPose(nextBoss);
+        if (!hold) {
+          bossPoseShownRef.current = nextBoss;
+          setBossPose(nextBoss);
+        }
       }
       if (lastStepRef.current !== nextStep) {
         lastStepRef.current = nextStep;
         // Only the ghost actor reads `step` from React; the hero and boss canvases are drawn from refs, so a
         // re-render of the whole scene every 90 ms would just steal frames from the combo.
-        if (isGhostMode || nextStep === 0) setStep(nextStep);
+        if (isGhostMode || (nextStep === 0 && !hold)) setStep(nextStep);
       }
     };
 
@@ -976,7 +988,7 @@ export default function VocabularyScene({
 
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
       if (progress < 1) {
-        setPoseState(snapshot.heroPose, snapshot.bossPose, nextStep);
+        setPoseState(snapshot.heroPose, snapshot.bossPose, nextStep, true);
         drawBossFrame(now);
       }
 

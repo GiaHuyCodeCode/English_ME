@@ -917,6 +917,9 @@
 .arena[data-ulti-cast] .backdrop { opacity: .5; transition: opacity .15s; }
 /* The boss canvas is redrawn every frame of an exchange: stacked drop-shadow filters would be re-run each time. */
 .arena[data-driving] .bossSprite { filter: none; }
+/* Same for the hero: its dash trail is drawn as canvas afterimages, and a CSS drop-shadow switching on and off at the
+   dash -> idle change re-rasterised the hero mid-backflip (the freeze on a phone). */
+.arena[data-driving] .heroSprite { filter: none !important; animation: none; }
 .ultiTitle {
   --ulti-color: #fde047;
   position: absolute;
