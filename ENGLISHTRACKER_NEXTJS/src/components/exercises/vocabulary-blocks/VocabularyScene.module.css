@@ -512,10 +512,8 @@
   100% { filter: brightness(2.8) saturate(0); }
 }
 
-/* Mega Man X dash afterimages */
-.hero[data-pose='dash'] .heroSprite {
-  filter: drop-shadow(-12px 0 0 rgb(56 189 248 / .45)) drop-shadow(-24px 0 0 rgb(56 189 248 / .2));
-}
+/* The dash trail is drawn as canvas afterimages (BattleVfxCanvas); a CSS drop-shadow here switched on and off at every
+   dash -> idle change and made Safari re-rasterise the hero. */
 
 .monster[data-pose='dash'] .bossSprite {
   filter: drop-shadow(12px 0 0 rgb(239 68 68 / .4)) drop-shadow(24px 0 0 rgb(239 68 68 / .18));
@@ -587,9 +585,7 @@
 
 /* Farewell ultimate: the outgoing warrior's last move before the next one takes over. */
 
-.hero[data-ulti] .heroSprite {
-  filter: drop-shadow(2px 0 0 var(--ulti-color, #fde047)) drop-shadow(-2px 0 0 var(--ulti-color, #fde047));
-}
+/* (no CSS outline on the hero here: it popped in the moment the ultimate ended, as the turned-away pose gave way to idle) */
 
 /* Boss taunt: after landing a hit on a wrong answer the boss laughs and mocks the player. */
 
