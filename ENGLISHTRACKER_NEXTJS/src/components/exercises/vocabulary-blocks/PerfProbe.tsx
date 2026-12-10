@@ -79,7 +79,7 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
   };
 
   return (
-    <div className="fixed bottom-1 left-1z-[200] max-w-[96vw] rounded bg-black/85 px-2 py-1 font-mono text-xs text-white">
+    <div className="fixed bottom-1 left-1 z-[200] max-w-[96vw] rounded bg-black/85 px-2 py-1 font-mono text-xs text-white">
       <pre className="whitespace-pre-wrap">{text || 'Đang đo…'}</pre>
       <button type="button" className="mr-3 min-h-[32px] underline" onClick={copy}>Sao chép</button>
       <button type="button" className="min-h-[32px] underline" onClick={reset}>Đo lại</button>
