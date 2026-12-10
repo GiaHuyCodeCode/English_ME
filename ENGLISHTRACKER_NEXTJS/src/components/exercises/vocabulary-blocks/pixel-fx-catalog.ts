@@ -126,6 +126,13 @@ import * as godRays from '../../../lib/pixelfx/fx/weather/god-rays.js';
 import * as shootingStars from '../../../lib/pixelfx/fx/weather/shooting-stars.js';
 import * as storm from '../../../lib/pixelfx/fx/weather/storm.js';
 import * as blizzard from '../../../lib/pixelfx/fx/weather/blizzard.js';
+import * as rain from '../../../lib/pixelfx/fx/weather/rain.js';
+import * as snow from '../../../lib/pixelfx/fx/weather/snow.js';
+import * as clouds from '../../../lib/pixelfx/fx/weather/clouds.js';
+import * as fireflies from '../../../lib/pixelfx/fx/weather/fireflies.js';
+import * as slashWipe from '../../../lib/pixelfx/fx/transitions/slash-wipe.js';
+import * as shatterWipe from '../../../lib/pixelfx/fx/transitions/shatter-wipe.js';
+import * as heartLost from '../../../lib/pixelfx/fx/ui/heart-lost.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -143,6 +150,7 @@ export const PFX = {
   magicMissile, plasmaShot, rocket, empBlast, energyCore, forceField, laserGrid, tractorBeam, blackHole, eclipse,
   necroSkulls, shadowFlames, soulDrain, voidOrb, eggHatch, spawnPortal, summonRise, bubbles, geyser, waterJet, waterOrb,
   whirlpool, aurora, cherryBlossoms, fallingLeaves, fog, godRays, shootingStars, storm, blizzard,
+  rain, snow, clouds, fireflies, slashWipe, shatterWipe, heartLost,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;
@@ -197,14 +205,14 @@ export const SKILL_SLASH: Partial<Record<HeroSkillId, Mod>> = {
   xCrossFinish: doubleSlash,
 };
 
-/** Each boss's own gather, blow, ultimate and defeat. */
-export const BOSS_FX: Record<BossArchetypeId, { charge: Mod; hit: Mod; ulti: Mod; death: Mod }> = {
-  spectral_lich: { charge: implosion, hit: hitSpark, ulti: graspingHands, death: poof },
-  magma_demon: { charge: implosion, hit: bluntHit, ulti: meteor, death: smallExplosion },
-  crimson_juggernaut: { charge: quake, hit: bluntHit, ulti: groundSlam, death: dirtExplosion },
-  shadow_monarch: { charge: shadowTendrils, hit: hitSpark, ulti: darkExplosion, death: poof },
-  curse_king: { charge: hexSigil, hit: hitSpark, ulti: graspingHands, death: darkExplosion },
-  six_eyed_swordsman: { charge: implosion, hit: hitSpark, ulti: iceShatter, death: snowflakeBurst },
-  ant_emperor: { charge: quake, hit: bluntHit, ulti: acidSplash, death: sporeBurst },
-  storm_dragon: { charge: implosion, hit: zapHit, ulti: lightningStrike, death: plasmaExplosion },
+/** Each boss's own gather, blow, ultimate, defeat and the sky it brings in its second phase. */
+export const BOSS_FX: Record<BossArchetypeId, { charge: Mod; hit: Mod; ulti: Mod; death: Mod; weather: Mod }> = {
+  spectral_lich: { charge: implosion, hit: hitSpark, ulti: graspingHands, death: poof, weather: fog },
+  magma_demon: { charge: implosion, hit: bluntHit, ulti: meteor, death: smallExplosion, weather: fallingLeaves },
+  crimson_juggernaut: { charge: quake, hit: bluntHit, ulti: groundSlam, death: dirtExplosion, weather: fog },
+  shadow_monarch: { charge: shadowTendrils, hit: hitSpark, ulti: darkExplosion, death: poof, weather: fog },
+  curse_king: { charge: hexSigil, hit: hitSpark, ulti: graspingHands, death: darkExplosion, weather: rain },
+  six_eyed_swordsman: { charge: implosion, hit: hitSpark, ulti: iceShatter, death: snowflakeBurst, weather: cherryBlossoms },
+  ant_emperor: { charge: quake, hit: bluntHit, ulti: acidSplash, death: sporeBurst, weather: fireflies },
+  storm_dragon: { charge: implosion, hit: zapHit, ulti: lightningStrike, death: plasmaExplosion, weather: storm },
 };

@@ -1,7 +1,7 @@
 // The battle's handle on the pixel effects: same calls as the layer, but the effects run in a worker
 // (pixel-fx.worker.ts) whenever the browser can hand it the canvas. Without OffscreenCanvas, or if the
 // worker fails, the layer runs here on the main thread as before.
-import { createPixelFxLayer, type PixelHit, type PixelSpawn } from './pixel-fx-layer';
+import { createPixelFxLayer, frameSize, type PixelHit, type PixelSpawn } from './pixel-fx-layer';
 import { PFX, type PixelFxModule } from './pixel-fx-catalog';
 import type { PfxName, PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
 import type { HeroMove, TechniqueFx } from './combat-engine';
@@ -19,6 +19,8 @@ export interface PixelFxClient {
   ultimate(id: string, progress: number, at: PixelSpawn, nowMs: number, still?: boolean): void;
   hit(h: PixelHit, nowMs: number, still?: boolean): void;
   reset(): void;
+  /** Gets the effects of this fight ready ahead of their first use. */
+  warm(ids: PfxName[]): void;
   /** One animation frame: advances by dt (nothing while frozen by hit-stop) and paints. */
   frame(cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number): void;
   dispose(): void;
@@ -33,8 +35,10 @@ function makeCanvas(host: HTMLElement) {
   return canvas;
 }
 
-export function createPixelFxClient(host: HTMLElement): PixelFxClient {
+export function createPixelFxClient(host: HTMLElement, backHost: HTMLElement): PixelFxClient {
   let canvas = makeCanvas(host);
+  let backCanvas = makeCanvas(backHost);
+  let warmIds: PfxName[] = [];
   let local: ReturnType<typeof createPixelFxLayer> | null = null;
   let worker: Worker | null = null;
   let inFlight = false;
@@ -49,6 +53,8 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
     // A canvas handed to a worker cannot be drawn on here any more: start a fresh one.
     canvas.remove();
     canvas = makeCanvas(host);
+    backCanvas.remove();
+    backCanvas = makeCanvas(backHost);
     styled = '';
     local = createPixelFxLayer();
   };
@@ -65,7 +71,8 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
         goLocal();
       };
       const off = canvas.transferControlToOffscreen();
-      worker.postMessage({ t: 'init', canvas: off } satisfies PixelFxCommand, [off]);
+      const offBack = backCanvas.transferControlToOffscreen();
+      worker.postMessage({ t: 'init', canvas: off, back: offBack } satisfies PixelFxCommand, [off, offBack]);
     } catch {
       goLocal();
     }
@@ -101,22 +108,30 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       pending = 0;
       if (local) {
         local.reset();
-        canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+        for (const c of [canvas, backCanvas]) c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
         return;
       }
       send({ t: 'reset' });
     },
+    warm(ids) {
+      // The main-thread fallback warms nothing: running them there would be the very hitch this avoids.
+      if (ids.join() === warmIds.join()) return;
+      warmIds = ids;
+      send({ t: 'warm', ids });
+    },
     frame(cssW, cssH, scale, dt, frozen, nowMs) {
-      if (local) return local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
+      if (local) return local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs, backCanvas);
       if (!worker || cssW <= 0 || cssH <= 0) return;
       // The worker sizes its own pixels; the page element showing them is sized here.
       const s = Math.max(1, scale);
-      const css = `${Math.ceil(cssW / s) * s}x${Math.ceil(cssH / s) * s}`;
+      const css = `${frameSize(cssW, s) * s}x${frameSize(cssH, s) * s}`;
       if (css !== styled) {
         styled = css;
         const [w, h] = css.split('x');
-        canvas.style.width = `${w}px`;
-        canvas.style.height = `${h}px`;
+        for (const c of [canvas, backCanvas]) {
+          c.style.width = `${w}px`;
+          c.style.height = `${h}px`;
+        }
       }
       if (!frozen) pending += dt;
       // One frame in flight at a time: a busy worker skips frames and catches up on the time instead of
@@ -131,6 +146,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       worker = null;
       local = null;
       canvas.remove();
+      backCanvas.remove();
     },
   };
 }

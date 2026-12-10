@@ -15,7 +15,9 @@ import {
   type HeroSkillSpec,
   type UltiId,
 } from './combat-engine';
-import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
+import { BOSS_MOVES } from './boss-attack-vfx';
+import { BOSS_MOVE_CUES, BOSS_ULTI_CUES } from './boss-cues';
+import type { PfxName } from './pixel-fx-protocol';
 import { heroRamp, sparkRamp, ultiProgress } from './pixel-fx-layer';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { SCHOOLS } from './hero-schools';
@@ -1056,6 +1058,8 @@ export interface VfxFrame {
 }
 
 export interface BattleVfxHandle {
+  /** Gets this fight's effects ready in the worker before their first use. */
+  warm(ids: PfxName[]): void;
   begin: () => void;
   draw: (frame: VfxFrame) => void;
   clear: () => void;
@@ -1872,13 +1876,18 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
     pxStruck: false,
     /** How far the warrior's staged ultimate has played (0..1), for its screen flashes. */
     ultiU: 0,
+    /** How many of the boss's cues this exchange has played. */
+    bossCue: 0,
+    surged: false,
+    heartLost: false,
   });
   const pxHostRef = useRef<HTMLDivElement>(null);
+  const backHostRef = useRef<HTMLDivElement>(null);
   const pxLayer = useRef<PixelFxClient | null>(null);
   // The pixel effects get their own canvas (and, where supported, their own worker thread) per mount.
   useEffect(() => {
-    if (!pxHostRef.current) return;
-    const client = createPixelFxClient(pxHostRef.current);
+    if (!pxHostRef.current || !backHostRef.current) return;
+    const client = createPixelFxClient(pxHostRef.current, backHostRef.current);
     pxLayer.current = client;
     return () => {
       client.dispose();
@@ -1926,6 +1935,10 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       s.pxCharged = false;
       s.pxStruck = false;
       s.ultiU = 0;
+      s.bossCue = 0;
+      s.surged = false;
+      s.heartLost = false;
+      if (backHostRef.current) backHostRef.current.style.opacity = '';
       // The backflip after the finisher leaves an afterimage every ~40 ms: allocating those canvases (and their 2d
       // contexts) on the spot, mid-flip, was a hitch on phones. They are made here, once, at the start of the exchange.
       while (s.pool.length + s.after.length < 10) {
@@ -1938,6 +1951,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       clear();
     },
     clear,
+    warm(ids) {
+      pxLayer.current?.warm(ids);
+    },
     draw(frame) {
       try {
         drawVector(frame);
@@ -2031,31 +2047,35 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           pxLayer.current?.spawn(bossFx.charge, { x: bossCx, y: bossCy, floorY, scale: s.pxScale, seed: s.seed, palette: bossPalette, flip: true, fit: ult ? 0.8 : 0.3 }, frame.nowMs);
         }
         const prevHit = s.lastHit;
-        drawBossAttack(ctx, s, {
-          progress: frame.progress,
-          nowMs: frame.nowMs,
-          width,
-          height,
-          size,
-          hitIndex: snap.hitIndex,
-          hx: heroPx,
-          hy: heroPy,
-          bx: bossCx,
-          by: bossCy,
-          floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
-          skill: frame.bossSkill,
-          ultimate: frame.bossUltimate ?? null,
-          phaseTwo: frame.bossPhaseTwo,
-        });
+        const move = BOSS_MOVES[frame.bossSkill];
+        const cues = frame.bossUltimate ? BOSS_ULTI_CUES[frame.bossUltimate][frame.bossPhaseTwo ? 'p2' : 'p1'] : BOSS_MOVE_CUES[frame.bossSkill];
+        // A second-phase or raging boss brings its own sky down behind the fighters (Domain Surge).
+        if (!s.surged) {
+          s.surged = true;
+          if (ult || frame.bossPhaseTwo) pxLayer.current?.spawn(bossFx.weather, { x: width / 2, y: bossCy, floorY: height, scale: s.pxScale, seed: s.seed, fit: ult ? 2 : 0.9 }, frame.nowMs);
+          if (ult && backHostRef.current) backHostRef.current.style.opacity = '0.75';
+        }
+        while (s.bossCue < cues.length && cues[s.bossCue].start <= frame.progress) {
+          const cue = cues[s.bossCue++];
+          pxLayer.current?.cue(cue, { x: heroPx, y: heroPy, floorY, hx: bossCx, hy: bossCy, scale: s.pxScale, seed: s.seed + s.bossCue * 17, palette: bossPalette }, frame.nowMs, cue.fit ?? 0.45);
+        }
         const total = ult ? BOSS_ULTIMATE_HITS.length : 3;
         for (let h = prevHit; h < snap.hitIndex; h++) {
+          const last = h >= total - 1;
+          s.flash = Math.max(s.flash, last ? (ult ? 0.7 : 0.45) : 0.25);
+          s.flashColor = last ? '#ffffff' : move?.colors[1] ?? '#f87171';
           const at = { x: heroPx, y: heroPy, floorY, scale: s.pxScale, seed: s.seed + h * 31, palette: bossPalette, flip: true };
           pxLayer.current?.spawn(bossFx.hit, at, frame.nowMs);
+          if (last && !s.heartLost) {
+            s.heartLost = true;
+            pxLayer.current?.spawn(PFX.heartLost, { ...at, y: heroPy - 12 * s.pxScale, palette: undefined, flip: false, fit: 0.5 }, frame.nowMs);
+          }
           if (ult && h === total - 1) {
             pxLayer.current?.spawn(PFX.impactFrame, at, frame.nowMs);
             pxLayer.current?.spawn(bossFx.ulti, { ...at, palette: undefined, fit: 1 }, frame.nowMs); // native palette: real smoke, stone, fire
           }
         }
+        s.lastHit = Math.max(s.lastHit, snap.hitIndex);
         stepParticles(ctx, s, dt, width);
         if (frame.progress >= 0.48) {
           const k = (frame.progress - 0.48) / 0.52;
@@ -2078,25 +2098,26 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       // One art pixel of the 64-px-wide hero sprite; the boss turn reuses the last measured value.
       if (hero) s.pxScale = Math.max(1, Math.round(hero.rect.w / 64));
 
+      const floor = height * (frame.keyboardOpen ? 0.9 : 0.87);
+      // Domain Surge: a big move calls the school's sky behind the fighters. Against a second-phase boss an
+      // ultimate first tears the boss's sky apart (Domain Clash).
+      const school = schoolOf(spec?.warriorId);
+      if (!s.surged && hero && school && (big || form >= 3 || inFinisher)) {
+        s.surged = true;
+        const sky = { x: width / 2, y: by, floorY: height, scale: s.pxScale, seed: s.seed + 3 };
+        if (spec?.isUlti && frame.bossPhaseTwo) pxLayer.current?.spawn(PFX.shatterWipe, { ...sky, y: height / 2, fit: 0.6 }, frame.nowMs);
+        pxLayer.current?.cue({ fx: SCHOOLS[school].weather, at: 'screen', flip: false }, { ...sky, palette: heroRamp(colors) }, frame.nowMs, big ? 2.4 : 1.5);
+        if (spec?.isUlti && backHostRef.current) backHostRef.current.style.opacity = '0.75';
+      }
+
       // Revival rises from the hero's feet while the ordinary combo keeps its original timing.
       if (frame.accent === 'revive' && hero && !s.accentStarted) {
         s.accentStarted = true;
-        const x = hero.rect.x + hero.rect.w / 2;
-        const y = hero.rect.y + hero.rect.h;
-        s.particles.push({ kind: 'pillar', x, y, w: size * 0.8, h: size * 3, life: 0, max: 0.5, color: '#fbbf24', core: '#ffffff' });
-        s.particles.push({ kind: 'ring', x, y, r0: 4, r1: size * 2, squash: 0.3, life: 0, max: 0.45, color: '#fbbf24', core: '#fff7ed', width: 3 });
-        for (let i = 0; i < 6; i++) s.particles.push({ kind: 'ember', x: x + (i - 2.5) * 7, y, vx: (i - 2.5) * 10, vy: -120 - i * 12, life: 0, max: 0.6, color: '#fef3c7', size: 3 });
+        pxLayer.current?.spawn(PFX.holyPillar, { x: hero.rect.x + hero.rect.w / 2, y: hero.rect.y, floorY: hero.rect.y + hero.rect.h, scale: s.pxScale, seed: s.seed, fit: 0.6 }, frame.nowMs);
       }
-      if (frame.accent === 'parry' && snap.hitIndex === 0) {
-        const r = size * (1.2 - frame.progress);
-        ctx.save();
-        ctx.strokeStyle = '#7dd3fc';
-        ctx.globalAlpha = 0.6;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(bx, by, r, 0, Math.PI * 1.7);
-        ctx.stroke();
-        ctx.restore();
+      if (frame.accent === 'parry' && !s.accentStarted) {
+        s.accentStarted = true;
+        pxLayer.current?.spawn(PFX.parry, { x: bx, y: by, floorY: floor, scale: s.pxScale, seed: s.seed, fit: 0.5 }, frame.nowMs);
       }
 
       // 1. Finisher charge: the arena darkens and a pixel implosion gathers at the hero.
@@ -2479,6 +2500,13 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         ref={canvasRef}
         aria-hidden="true"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 4 }}
+      />
+      {/* Skies and ground circles: under the fighters (the scene puts them at z-index 2). */}
+      <div
+        ref={backHostRef}
+        data-pfx-back=""
+        aria-hidden="true"
+        style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', zIndex: 1 }}
       />
       <div
         ref={pxHostRef}

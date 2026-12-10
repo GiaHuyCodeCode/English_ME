@@ -1,4 +1,5 @@
 import { type BossArchetypeId, DEFAULT_BOSS_ORDER } from './boss-stages';
+import { drawBossProps } from './boss-props';
 import { BOSS_SPRITE_SHEETS, drawSpriteSheetFrame } from '@/lib/sprite-sheet-loader';
 import type { BossActorPose, CombatActorPose } from './combat-engine';
 
@@ -133,6 +134,11 @@ export interface BossDrawOptions {
 const OUTLINE = '#090b12';
 const W = 64;
 const H = 48;
+/** The boss canvas: the 64x48 body stands at the bottom centre, props fill the room around it. */
+export const BOSS_W = 96;
+export const BOSS_H = 72;
+const BOSS_X = (BOSS_W - W) / 2;
+const BOSS_Y = BOSS_H - H;
 const FLOOR = 45;
 
 type Box = readonly [number, number, number, number];
@@ -1285,6 +1291,11 @@ export function drawBattleBoss(
 ) {
   drawBattleBossBody(canvas, boss, pose, frame, opts);
   const ctx = canvas?.getContext('2d');
+  // A downed boss lies without its props: they would hang in the air above it.
+  if (ctx && pose !== 'fall' && pose !== 'defeated') {
+    const id = resolveBossId(boss);
+    drawBossProps(ctx, id, ACTING[id].body, BOSS_X, BOSS_Y, opts.clockMs ?? 0, Boolean(opts.enraged || opts.shadow));
+  }
   if (ctx && pose === 'hit') paintHurtFlash(ctx, opts.clockMs ?? 0);
 }
 
@@ -1297,12 +1308,13 @@ function drawBattleBossBody(
 ) {
   const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return;
-  if (canvas.width !== W) canvas.width = W;
-  if (canvas.height !== H) canvas.height = H;
+  if (canvas.width !== BOSS_W) canvas.width = BOSS_W;
+  if (canvas.height !== BOSS_H) canvas.height = BOSS_H;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, W, H);
+  ctx.clearRect(0, 0, BOSS_W, BOSS_H);
+  ctx.translate(BOSS_X, BOSS_Y);
 
   const bossId = resolveBossId(boss);
   const spritePose: CombatActorPose = pose === 'flex' ? 'windup' : pose === 'laugh' ? 'idle' : pose === 'fall' ? 'hit' : pose;

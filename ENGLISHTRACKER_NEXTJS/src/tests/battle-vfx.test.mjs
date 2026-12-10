@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as combat from '../components/exercises/vocabulary-blocks/combat-engine.ts';
+import * as bossCues from '../components/exercises/vocabulary-blocks/boss-cues.ts';
 import * as bossVfx from '../components/exercises/vocabulary-blocks/boss-attack-vfx.ts';
 import { DEFAULT_BOSS_ORDER } from '../components/exercises/vocabulary-blocks/boss-stages.ts';
 import * as pixelLayer from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
@@ -52,14 +53,15 @@ test('battle VFX render every accent and boss attack without text or invalid can
     require: (name) => {
       if (name === 'react') return {
         forwardRef: (fn) => fn,
-        // Refs in order: vector canvas, state, pixel host, pixel client.
-        useRef: (value) => ({ current: refs++ === 0 ? canvas() : refs === 3 ? {} : value }),
+        // Refs in order: vector canvas, state, pixel host, back host, pixel client.
+        useRef: (value) => ({ current: refs++ === 0 ? canvas() : refs === 3 || refs === 4 ? { style: {} } : value }),
         useEffect: (fn) => { fn(); },
         useImperativeHandle: (_, fn) => { handle = fn(); },
       };
       if (name === 'react/jsx-runtime') return { jsx: () => null, jsxs: () => null, Fragment: null };
       if (name === './combat-engine') return combat;
       if (name === './boss-attack-vfx') return bossVfx;
+      if (name === './boss-cues') return bossCues;
       if (name === './pixel-fx-layer') return pixelLayer;
       if (name === './pixel-fx-catalog') return pixelCatalog;
       if (name === './hero-identity/index') return heroIdentity;

@@ -8,37 +8,52 @@ import type { PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
 
 const layer = createPixelFxLayer();
 let canvas: OffscreenCanvas | null = null;
+let back: OffscreenCanvas | null = null;
 let size = { cssW: 0, cssH: 0, scale: 1 };
 // Something changed since the last paint (a spawn or reset), so a frame that advances no time still paints.
 let dirty = false;
 
-// The first 1-3 draws of every effect cost 20-35 ms (cold JIT, first allocations): that was the freeze when an
-// ultimate's orb or pillar first appeared. Draw each effect once into a scratch frame while the worker is idle,
-// one per tick, so spawn calls interleave and real battle frames never meet a cold effect.
-function warmUp() {
-  // Every ultimate ends on impactFrame, whose first build is the costliest: it goes first.
-  const mods = [PFX.impactFrame, ...Object.values(PFX)].flatMap((mod) =>
-    // Full-screen weather is tiled with a second seed (its own noise bake): the final blast of an ultimate spawns it.
-    mod.meta?.tags?.includes('weather') ? [{ mod, seed: weatherTileSeed(mod, 0, 0) }, { mod, seed: weatherTileSeed(mod, 1, 0) }] : [{ mod, seed: Number(mod.meta?.options?.seed ?? 1) }]);
-  const scratch = createFrame(320, 180);
-  let i = 0;
-  const step = () => {
-    const job = mods[i++];
-    if (!job) return;
-    const { mod, seed } = job;
-    try {
-      const dur = mod.meta?.duration ?? 1;
-      const fx = createFx(mod, { x: 160, y: 140, seed, light: 0.5, height: 80 });
-      for (const k of [0.04, 0.3, 0.65]) {
-        fx.update(Math.max(0.016, dur * k - fx.t));
-        clearFrame(scratch);
-        fx.draw(scratch, undefined);
-      }
-    } catch {
-      // a warm-up miss only costs the hitch it was meant to avoid
+// The first 1-3 draws of an effect cost 20-35 ms (cold JIT, first allocations): that was the freeze when an
+// ultimate's orb or pillar first appeared. Draw each effect the fight can spawn once into a scratch frame while
+// the worker is idle, one per tick, so spawn calls interleave and real battle frames never meet a cold effect.
+const warmed = new Set<string>();
+const jobs: { mod: (typeof PFX)[keyof typeof PFX]; seed: number }[] = [];
+let scratch: ReturnType<typeof createFrame> | null = null;
+let warming = false;
+
+function step() {
+  const job = jobs.shift();
+  if (!job) {
+    warming = false;
+    return;
+  }
+  const { mod, seed } = job;
+  try {
+    const dur = mod.meta?.duration ?? 1;
+    const fx = createFx(mod, { x: 160, y: 140, seed, light: 0.5, height: 80 });
+    for (const k of [0.04, 0.3, 0.65]) {
+      fx.update(Math.max(0.016, dur * k - fx.t));
+      clearFrame(scratch!);
+      fx.draw(scratch!, undefined);
     }
-    setTimeout(step, 0);
-  };
+  } catch {
+    // a warm-up miss only costs the hitch it was meant to avoid
+  }
+  setTimeout(step, 0);
+}
+
+function warm(ids: readonly (keyof typeof PFX)[]) {
+  for (const id of ids) {
+    const mod = PFX[id];
+    if (!mod || warmed.has(id)) continue;
+    warmed.add(id);
+    // Full-screen weather is tiled with a second seed (its own noise bake).
+    if (mod.meta?.tags?.includes('weather')) jobs.push({ mod, seed: weatherTileSeed(mod, 0, 0) }, { mod, seed: weatherTileSeed(mod, 1, 0) });
+    else jobs.push({ mod, seed: Number(mod.meta?.options?.seed ?? 1) });
+  }
+  if (warming || !jobs.length) return;
+  warming = true;
+  scratch ??= createFrame(320, 180);
   setTimeout(step, 50);
 }
 
@@ -49,8 +64,13 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
   switch (m.t) {
     case 'init':
       canvas = m.canvas;
-      if (!canvas.getContext('2d')) reply({ t: 'fail' });
-      else warmUp();
+      back = m.back;
+      if (!canvas.getContext('2d') || !back.getContext('2d')) reply({ t: 'fail' });
+      // Every ultimate ends on impactFrame, whose first build is the costliest: it goes first.
+      else warm(['impactFrame', 'critHit', 'hitSpark']);
+      return;
+    case 'warm':
+      warm(m.ids);
       return;
     case 'spawn': {
       const mod = PFX[m.mod];
@@ -77,12 +97,12 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
     case 'reset':
       layer.reset();
       // An empty layer wipes what it painted last.
-      if (size.cssW > 0) layer.render(canvas, size.cssW, size.cssH, size.scale, 0, true, 0);
+      if (size.cssW > 0) layer.render(canvas, size.cssW, size.cssH, size.scale, 0, true, 0, back);
       dirty = false;
       return;
     case 'frame':
       size = { cssW: m.cssW, cssH: m.cssH, scale: m.scale };
-      if (m.dt > 0 || dirty) layer.render(canvas, m.cssW, m.cssH, m.scale, m.dt, false, m.now);
+      if (m.dt > 0 || dirty) layer.render(canvas, m.cssW, m.cssH, m.scale, m.dt, false, m.now, back);
       dirty = false;
       reply({ t: 'done' });
       return;

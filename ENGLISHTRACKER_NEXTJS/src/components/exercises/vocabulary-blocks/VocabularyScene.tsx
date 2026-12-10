@@ -6,7 +6,7 @@ import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
-import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
+import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage, pxScaleFor } from './battle-presentation';
 import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintHurtFlash, type BossDamage } from './boss-art';
 import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
 import {
@@ -19,7 +19,6 @@ import {
   BOSS_ULTIMATE_KEYBOARD_MS,
   BOSS_ULTIMATE_MS,
   bossUltimateFor,
-  BOSS_ULTIMATE_HITS,
   buildComboScript,
   buildComboTimeline,
   computeCombatSnapshot,
@@ -45,6 +44,11 @@ import {
   getWarriorKit,
 } from './combat-engine';
 import { elementOf } from './pixel-fx-catalog';
+import { warmList } from './pixel-fx-layer';
+import { bossCueIds } from './boss-cues';
+import { schoolOf } from './hero-identity/index';
+import { GROUP_HIT_STOP_MS, SCHOOL_GROUPS } from './hero-schools';
+import { drawFloorScars, type FloorScar } from './stage-scars';
 import { formatOpponentName } from './opponent-display';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
@@ -115,9 +119,6 @@ const ULTI_POSE = 0.3;
 const ULTI_FREEZE_MS = 70;
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
-/** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
-const ULTI_OUTLINE = 'drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff)';
-
 /** Wind and sparks rising around the chibi while it gathers power (64x48 sprite space, root at x=22). */
 function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, colors: readonly string[]) {
   ctx.save();
@@ -245,10 +246,7 @@ export default function VocabularyScene({
   const arenaRef = useRef<HTMLDivElement>(null);
   const heroContainerRef = useRef<HTMLDivElement>(null);
   const bossContainerRef = useRef<HTMLDivElement>(null);
-  const farRef = useRef<HTMLCanvasElement>(null);
-  const middleRef = useRef<HTMLCanvasElement>(null);
-  const nearRef = useRef<HTMLCanvasElement>(null);
-  const wearRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
@@ -264,6 +262,7 @@ export default function VocabularyScene({
 
   const arenaSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
   const [, setArenaSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [pxScale, setPxScale] = useState<1 | 2 | 3>(2);
 
   const previousStage = useRef<number | null>(null);
 
@@ -271,16 +270,12 @@ export default function VocabularyScene({
   const [heroPose, setHeroPose] = useState<CombatActorPose>('idle');
   const [bossPose, setBossPose] = useState<BossActorPose>('idle');
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [stageFx, setStageFx] = useState<{ id: number; cleared: boolean } | null>(null);
   const [ghostPressure, setGhostPressure] = useState<{ seq: number; skill: BossSkillId } | null>(null);
   const prevGhostAttackSeqRef = useRef<number>(ghostOpponent?.attackSeq ?? 0);
   const ghostPressureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fxId = useRef(0);
-  const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastClearedFxKeyRef = useRef<string>('');
   const lastClearedStageRef = useRef<number | null>(null);
-  const clearedRef = useRef<boolean[]>([]);
 
   const lastHeroPoseRef = useRef<CombatActorPose>('idle');
   const lastBossPoseRef = useRef<BossActorPose>('idle');
@@ -342,6 +337,7 @@ export default function VocabularyScene({
   const actorForm: HeroForm = replay ? heroSkillSpec!.paletteTier : promoting ? shown.form : heroForm;
   const actorWarriorId = replay ? heroSkillSpec!.warriorId : promoting ? shown.warriorId : warriorId;
   const warriorColor = getWarriorDef(shown.warriorId).primaryColor;
+  const school = schoolOf(shown.warriorId);
 
   useEffect(() => {
     if (promoting) return;
@@ -425,6 +421,7 @@ export default function VocabularyScene({
         arenaSizeRef.current = { width: nextW, height: nextH };
         setArenaSize({ width: nextW, height: nextH });
       }
+      setPxScale(pxScaleFor(window.innerWidth, nextH));
     };
     updateSize(el.clientWidth, el.clientHeight);
     if (typeof ResizeObserver === 'undefined') return;
@@ -583,10 +580,21 @@ export default function VocabularyScene({
 
   // The arena breaks up as the fight gets heavier (knockdowns, ultimates); a new boss gets a fresh arena.
   const [arenaWear, setArenaWear] = useState(0);
-  useEffect(() => setArenaWear(0), [stage.id, stageIndex]);
+  const [scars, setScars] = useState<FloorScar[]>([]);
+  useEffect(() => { setArenaWear(0); setScars([]); }, [stage.id, stageIndex]);
+  // The static stage: three backdrop layers and the battle damage, painted once per change.
   useEffect(() => {
-    drawArenaWear(wearRef.current, stage.id, isGhostMode ? 0 : arenaWear, performance.now());
-  }, [arenaWear, stage.id, isGhostMode]);
+    const ctx = stageRef.current?.getContext('2d');
+    if (!ctx) return;
+    const layer = document.createElement('canvas');
+    for (const depth of [0, 1, 2] as const) {
+      drawBattleBackdrop(layer, stage.id, depth);
+      ctx.drawImage(layer, 0, 0);
+    }
+    drawArenaWear(layer, stage.id, isGhostMode ? 0 : arenaWear, performance.now());
+    ctx.drawImage(layer, 0, 0);
+    drawFloorScars(ctx, scars);
+  }, [arenaWear, scars, stage.id, isGhostMode]);
 
   // Perfect dodge: a short slow-motion sidestep.
   const [dodgeFx, setDodgeFx] = useState<string | null>(null);
@@ -596,12 +604,6 @@ export default function VocabularyScene({
     const timer = setTimeout(() => setDodgeFx((cur) => (cur === dodgeKey ? null : cur)), 950);
     return () => clearTimeout(timer);
   }, [dodgeKey]);
-
-  useEffect(() => {
-    drawBattleBackdrop(farRef.current, stage.id, 0);
-    drawBattleBackdrop(middleRef.current, stage.id, 1);
-    drawBattleBackdrop(nearRef.current, stage.id, 2);
-  }, [stage.id]);
 
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
@@ -651,18 +653,18 @@ export default function VocabularyScene({
 
   useEffect(() => () => audioManager.stopBattleMusic(), []);
 
-  clearedRef.current = cleared;
+  // Everything this fight can spawn is run once in the effects worker while the student is still typing.
+  useEffect(() => {
+    const boss = isGhostMode ? 'spectral_lich' : stage.id;
+    vfxRef.current?.warm(warmList(actorWarriorId, boss, bossCueIds(boss)));
+  }, [actorWarriorId, stage.id, isGhostMode]);
 
   useEffect(() => {
     if (isGhostMode || !isStageClear || !['first-correct', 'corrected'].includes(effectivePhase)) return;
     if (lastClearedFxKeyRef.current === effectiveEventKey) return;
     lastClearedFxKeyRef.current = effectiveEventKey;
     lastClearedStageRef.current = stageIndex;
-    fxId.current += 1;
-    setStageFx({ id: fxId.current, cleared: true });
-    if (fxTimer.current) clearTimeout(fxTimer.current);
-    fxTimer.current = setTimeout(() => setStageFx(null), Math.max(900, stageClearDurationMs));
-  }, [isGhostMode, isStageClear, effectivePhase, effectiveEventKey, stageClearDurationMs, stageIndex]);
+  }, [isGhostMode, isStageClear, effectivePhase, effectiveEventKey, stageIndex]);
 
   useEffect(() => {
     if (isGhostMode) return;
@@ -672,7 +674,6 @@ export default function VocabularyScene({
       lastClearedStageRef.current = null;
     }
     if (last === null || stageIndex <= last) return;
-    const wasCleared = clearedRef.current[last];
     audioManager.playBossWarning();
 
     if (!finished) {
@@ -684,18 +685,7 @@ export default function VocabularyScene({
       setStep(0);
     }
 
-    const alreadyClearedFx = wasCleared && lastClearedStageRef.current === last;
-    if (!isStageClear || alreadyClearedFx) {
-      fxId.current += 1;
-      setStageFx({ id: fxId.current, cleared: alreadyClearedFx ? false : wasCleared });
-      if (fxTimer.current) clearTimeout(fxTimer.current);
-      fxTimer.current = setTimeout(() => setStageFx(null), 900);
-    }
-  }, [isGhostMode, stageIndex, isStageClear, finished]);
-
-  useEffect(() => () => {
-    if (fxTimer.current) clearTimeout(fxTimer.current);
-  }, []);
+  }, [isGhostMode, stageIndex, finished]);
 
   useEffect(() => {
     const heroEl = heroContainerRef.current;
@@ -705,7 +695,6 @@ export default function VocabularyScene({
     const resetTransforms = () => {
       if (heroEl) {
         heroEl.style.transform = 'translate3d(0px, 0px, 0)';
-        heroEl.style.removeProperty('filter');
       }
       if (bossEl) {
         bossEl.style.transform = 'translate3d(0px, 0px, 0)';
@@ -797,6 +786,8 @@ export default function VocabularyScene({
     let accentSoundPlayed = false;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
     const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
+    const actorSchool = schoolOf(actorWarriorId);
+    const group = actorSchool ? SCHOOL_GROUPS[actorSchool] : undefined;
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
@@ -811,25 +802,13 @@ export default function VocabularyScene({
     if (!wrong && accent === 'revive') audioManager.playBattleCue('revive');
     setDriving(true);
 
-    // One-shot impact effects (flash, shockwave) go straight into the DOM layer and remove themselves.
-    const spawnFx = (cls: string, x?: number, y?: number, color?: string) => {
-      const layer = damageRef.current;
-      if (!layer || reducedMotion || slowMotion) return;
-      const el = document.createElement('span');
-      el.className = cls;
-      if (x !== undefined && y !== undefined) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
-      if (color) el.style.setProperty('--fx-color', color);
-      el.addEventListener('animationend', () => el.remove());
-      layer.appendChild(el);
-    };
-    // Ultimate overlays (dim, burst, ring, tint) only animate opacity/transform, so they stay on the GPU.
-    const ultiFx = (cls: string, x?: number, y?: number, color?: string, ms?: number) => {
+    // Ultimate overlays (dim, burst) only animate opacity/transform, so they stay on the GPU.
+    const ultiFx = (cls: string, color: string, ms?: number) => {
       const layer = ultiFxRef.current;
       if (!layer || reducedMotion || slowMotion) return;
       const el = document.createElement('span');
       el.className = cls;
-      if (x !== undefined && y !== undefined) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
-      if (color) el.style.setProperty('--fx-color', color);
+      el.style.setProperty('--fx-color', color);
       if (ms) el.style.animationDuration = ms + 'ms';
       el.addEventListener('animationend', () => el.remove());
       layer.appendChild(el);
@@ -841,7 +820,7 @@ export default function VocabularyScene({
     const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
 
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
-    if (freshExchange && ultiMove) ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
+    if (freshExchange && ultiMove) ultiFx(styles.ultiDim, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
     // Ultimate cut-in (gacha style): a still of the hero's face slides in on the hero's side, between two
     // colour bars, for 0.5 s as the ultimate's name slams in. Only opacity/transform animate.
     const castCutIn = () => {
@@ -852,7 +831,7 @@ export default function VocabularyScene({
       const sctx = still.getContext('2d');
       if (!sctx) return;
       drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, glowEyes: true });
-      ultiFx(styles.cutIn, undefined, undefined, ultColor);
+      ultiFx(styles.cutIn, ultColor);
       const el = ultiFxRef.current?.lastElementChild;
       if (!el?.classList.contains(styles.cutIn)) return;
       const face = document.createElement('canvas');
@@ -870,7 +849,6 @@ export default function VocabularyScene({
         freezeUntil = 0;
         lastHitSound = -1;
         exchangeStartRef.current.at = now - playMs;
-        if (heroEl?.style.filter) heroEl.style.removeProperty('filter');
       }
       // Hit-stop time is pushed into the stored start, so a resumed exchange does not jump ahead by it.
       if (prevNow < freezeUntil) exchangeStartRef.current.at += Math.min(now, freezeUntil) - prevNow;
@@ -888,16 +866,12 @@ export default function VocabularyScene({
         rafId = requestAnimationFrame(tick);
         return;
       }
-      if (freezeUntil && heroEl?.style.filter === ULTI_OUTLINE) heroEl.style.removeProperty('filter');
       const elapsed = now - exchangeStartRef.current.at;
       const progress = Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
-      // Rim light only while gathering (a filter on the moving chibi repaints every frame, so not through the combo).
-      if (heroEl && ultiMove && !reducedMotion && !heroEl.style.filter && gathering) heroEl.style.filter = `drop-shadow(0 0 2px ${ultColor})`;
-      else if (heroEl && !gathering && heroEl.style.filter.startsWith('drop-shadow(0 0 2px')) heroEl.style.removeProperty('filter');
       // Closing pose: the ultimate's name shatters behind the hero's back.
       if (posing && arenaEl && !arenaEl.dataset.ultiPose) arenaEl.dataset.ultiPose = '1';
       const { width, height } = arenaSizeRef.current;
@@ -913,8 +887,8 @@ export default function VocabularyScene({
         counter: combo,
         isUlti: Boolean(heroSkillSpec?.isUlti),
         combo: wrong ? undefined : script,
-        // ~54px between hero and boss centers: blades overlap the boss body at any arena width.
-        contactGap: width > 0 ? 54 / width : 0.11,
+        // 18 art px between hero and boss centers: blades overlap the boss body at any arena width.
+        contactGap: width > 0 ? (18 * Math.max(1, Math.round((heroBox?.width ?? 192) / 64))) / width : 0.11,
         bossUltimate,
         knockdown,
       });
@@ -1003,7 +977,7 @@ export default function VocabularyScene({
           label.className = styles.damageNumber;
           label.textContent = String(damage);
           const x = bossBox.left - arenaBox.left + bossBox.width / 2 + bossDx + ((snapshot.hitIndex % 3) - 1) * 24;
-          const y = bossBox.top - arenaBox.top + bossDy + (snapshot.hitIndex % 2) * 14;
+          const y = bossBox.top - arenaBox.top + bossDy + (isGhostMode ? 0 : bossBox.height / 3) + (snapshot.hitIndex % 2) * 14;
           label.style.left = Math.min(Math.max(x, size * 1.2), arenaBox.width - size * 1.2) + 'px';
           label.style.top = Math.max(4, y) + 'px';
           label.style.fontSize = size + 'px';
@@ -1017,21 +991,10 @@ export default function VocabularyScene({
           accentSoundPlayed = true;
         }
         if (hitStop && !skipped && snapshot.hitIndex === timeline?.hitAt.length) {
-          freezeLen = ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS;
+          freezeLen = ultiMove ? ULTI_FREEZE_MS : GROUP_HIT_STOP_MS[group ?? ''] ?? HEAVY_FREEZE_MS;
           freezeUntil = now + freezeLen;
-          if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
-          if (ultiMove && arenaBox && bossBox) {
-            // The payload: white/black impact flash, a shockwave ring from the boss, then a lingering element tint.
-            const bx = bossBox.left - arenaBox.left + bossBox.width / 2;
-            const by = bossBox.top - arenaBox.top + bossBox.height / 2;
-            ultiFx(styles.ultiBurst, undefined, undefined, ultColor);
-            ultiFx(styles.ultiRing, bx, by, ultColor);
-            ultiFx(styles.ultiTint, undefined, undefined, ultColor);
-          }
-        }
-        if (wrong && bossUltimate && snapshot.hitIndex === BOSS_ULTIMATE_HITS.length && arenaBox && heroBox) {
-          // Boss ultimate's last blow: the pixel impact frame comes from the VFX canvas; the screen cracks.
-          spawnFx(styles.screenCrack);
+          // The payload: white/black impact flash on the last blow.
+          if (ultiMove) ultiFx(styles.ultiBurst, ultColor);
         }
       }
 
@@ -1055,7 +1018,7 @@ export default function VocabularyScene({
           };
         }
         const bossCenter = bossBox
-          ? ([bossBox.left - arenaBox.left + bossBox.width * 0.45 + bossDx, bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy] as const)
+          ? ([bossBox.left - arenaBox.left + bossBox.width * (isGhostMode ? 0.45 : 0.47) + bossDx, bossBox.top - arenaBox.top + bossBox.height * (isGhostMode ? 0.55 : 0.69) + bossDy] as const)
           : ([snapshot.bossX * width, height * 0.58] as const);
         lastVfxFrame = {
           comboMs: ultiMove ? playMs * (1 - ULTI_CHARGE - ULTI_POSE) : playMs,
@@ -1098,6 +1061,11 @@ export default function VocabularyScene({
         // in this one frame: after a long ultimate that read as a final hitch. State work moves one frame later.
         const wear = !isGhostMode && (knockdown || bossUltimate) && !slowMotion;
         if (wear) requestAnimationFrame(() => setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1)));
+        // An ultimate or a heavy blow stamps the school's mark on the floor (the newest three stay).
+        if (!wrong && group && (ultiMove || knockdown) && !slowMotion) {
+          const seed = exchangeKey.length + Math.round(started);
+          requestAnimationFrame(() => setScars((list) => [...list.slice(-2), { group, seed }]));
+        }
         // The boss keeps acting after the exchange: it gloats over the hero, or picks itself up off the floor.
         if (!isGhostMode && !(finished && opened) && !effectiveClear) {
           if (wrong) {
@@ -1144,33 +1112,30 @@ export default function VocabularyScene({
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
       style={{ '--hero-color': warriorColor } as CSSProperties}>
-      <div
-        ref={arenaRef}
-        className={styles.arena}
-        data-stage={finished ? (opened ? 'open' : 'blocked') : 'battle'}
-        data-boss={stage.id}
-        data-full-width={!children || undefined}
-        data-focus={streak >= 4 || stageIndex === sizes.length - 1 || undefined}
-        data-rage-ult={(effectivePhase === 'wrong' && rageUltimate) || undefined}
-        data-ulti-cast={castTitle ? true : undefined}
-        data-driving={driving || undefined}
-        data-rage-ready={rageReady || undefined}
-        data-final={finalBlow || undefined}
-        data-phase2={phaseTwo || undefined}
-        data-shadow={shadowBoss || undefined}
-        data-replay={slowMotion || undefined}
-        data-dodge={dodgeFx ? true : undefined}
-        data-low-hearts={lowHearts || undefined}
-        data-phase-entry={phaseFx ? true : undefined}
-        data-overtake={raceLine ? true : undefined}
-      >
-        <canvas ref={farRef} width={480} height={78} className={styles.backdrop + ' ' + styles.far} aria-hidden="true" />
-        <canvas ref={middleRef} width={480} height={78} className={styles.backdrop + ' ' + styles.middle} aria-hidden="true" />
-        <canvas ref={nearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
-        <canvas ref={wearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
+      <div className={styles.telemetry} data-overtake={raceLine ? true : undefined}>
+        <div className={styles.heroSide}>
+          <span className={styles.heroName}>{getWarriorDef(shown.warriorId).name}</span>
+          {school && <span className={styles.schoolBadge}>{SCHOOL_GROUPS[school]}</span>}
+          {hearts !== undefined && (
+            <div className={styles.heartsHud}
+              aria-label={knockedDown ? 'Gục ngã: gõ đúng một từ để hồi sinh' : 'Máu: ' + hearts + ' trên ' + maxHearts}>
+              {knockedDown
+                ? <span className={styles.knockedLabel}>GỤC! Gõ đúng để hồi sinh</span>
+                : Array.from({ length: maxHearts }, (_, i) => (
+                  <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true">♥</span>
+                ))}
+            </div>
+          )}
+          {!finished && (
+            <div className={styles.ultiGauge} data-ready={streak % 5 === 4 || undefined}
+              role="meter" aria-label="Năng lượng tuyệt kỹ" aria-valuemin={0} aria-valuemax={5} aria-valuenow={streak % 5}>
+              <span style={{ transform: `scaleX(${ultiCharge})` }} />
+            </div>
+          )}
+        </div>
 
         <p className={styles.progress}>
-          {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
+          <span className={styles.stageName}>{isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · </span>{handled}/{seals.length}
         </p>
 
         {isGhostMode && ghostOpponent ? (
@@ -1183,7 +1148,7 @@ export default function VocabularyScene({
           </div>
         ) : (
           <div className={styles.bossHud} data-phase2={phaseTwo || undefined} aria-label={bossName + ': còn ' + hp + ' trên ' + currentSeals.length + ' giáp'}>
-            <span>{bossName}{finalBlow && <em className={styles.finalTag}> · FINAL</em>}</span>
+            <span className={styles.bossName}>{bossName}{finalBlow && <em className={styles.finalTag}> · FINAL</em>}</span>
             <div className={styles.bossHpTrack} aria-hidden='true'>
               <span
                 className={styles.bossHpLag}
@@ -1205,24 +1170,29 @@ export default function VocabularyScene({
             )}
           </div>
         )}
+      </div>
+      <div
+        ref={arenaRef}
+        className={styles.arena}
+        data-stage={finished ? (opened ? 'open' : 'blocked') : 'battle'}
+        data-boss={stage.id}
+        data-px-scale={pxScale}
+        data-full-width={!children || undefined}
+        data-focus={streak >= 4 || stageIndex === sizes.length - 1 || undefined}
+        data-rage-ult={(effectivePhase === 'wrong' && rageUltimate) || undefined}
+        data-ulti-cast={castTitle ? true : undefined}
+        data-driving={driving || undefined}
+        data-rage-ready={rageReady || undefined}
+        data-final={finalBlow || undefined}
+        data-phase2={phaseTwo || undefined}
+        data-shadow={shadowBoss || undefined}
+        data-replay={slowMotion || undefined}
+        data-dodge={dodgeFx ? true : undefined}
+        data-low-hearts={lowHearts || undefined}
+        data-phase-entry={phaseFx ? true : undefined}
+      >
+        <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
 
-        {hearts !== undefined && (
-          <div className={styles.heartsHud} data-low={lowHearts || undefined} data-knocked={knockedDown || undefined}
-            aria-label={knockedDown ? 'Gục ngã: gõ đúng một từ để hồi sinh' : 'Máu: ' + hearts + ' trên ' + maxHearts}>
-            {knockedDown
-              ? <span className={styles.knockedLabel}>GỤC! Gõ đúng để hồi sinh</span>
-              : Array.from({ length: maxHearts }, (_, i) => (
-                <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true">♥</span>
-              ))}
-          </div>
-        )}
-
-        {!finished && (
-          <div className={styles.ultiGauge} data-ready={streak % 5 === 4 || undefined}
-            role="meter" aria-label="Năng lượng tuyệt kỹ" aria-valuemin={0} aria-valuemax={5} aria-valuenow={streak % 5}>
-            <span style={{ transform: `scaleX(${ultiCharge})` }} />
-          </div>
-        )}
         <div
           data-phase={effectivePhase}
           data-driving={driving || undefined}
@@ -1264,22 +1234,14 @@ export default function VocabularyScene({
               </div>
             ) : (
               <>
-                {rageReady && <span className={styles.rageGlow} />}
-                <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
+                {charging && <span className={styles.parryMark} aria-hidden="true">!</span>}
+                <canvas ref={bossRef} width={96} height={72} className={styles.bossSprite} />
               </>
             )}
           </div>
         </div>
 
         {(rageReady || finalBlow) && <span className={styles.dangerAura} data-kind={rageReady ? 'rage' : 'final'} aria-hidden="true" />}
-        {stageFx && !stageFx.cleared && <span key={stageFx.id} className={styles.entrancePulse} aria-hidden="true" />}
-        {transformFx && (
-          <div key={transformFx.id} className={styles.transformFx}
-            style={{ '--tf-color': transformFx.color } as CSSProperties} aria-hidden="true">
-            <span className={styles.transformBurst} />
-          </div>
-        )}
-
         <BattleVfxCanvas ref={vfxRef} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
