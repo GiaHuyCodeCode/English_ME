@@ -190,7 +190,7 @@ assert.doesNotThrow(() => audio.playBossSkill('gorgonGlare'));
 window.AudioContext = origAudioCtx;
 
 const server = {};
-runInNewContext(compiled, { exports: server });
+runInNewContext(compiled, { exports: server, require: () => ({ killed: () => false }) });
 for (const m of ['playBossWarning', ...newMethods]) {
   assert.doesNotThrow(() => server.audioManager[m]());
 }
