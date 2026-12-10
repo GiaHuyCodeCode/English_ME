@@ -68,6 +68,8 @@ const SLOW_MS = 9;
  * (7-16 ms a frame in a worker, several times that on a phone), which is where frames used to be dropped.
  */
 const HALF_RATE_MS = 6;
+/** Longest a finisher's effects may run, in seconds: the ultimate carries the spectacle, the finisher the blow. */
+export const FINISHER_MAX_S = 0.8;
 const HALF_RATE_STEP = 1 / 30 - 0.002;
 const GLOW = 0.5; // pixelfx: glow 0.2-0.5 keeps colors from washing out
 /** Without a known hand, the hero stands about this many art px left of the contact. */
@@ -277,6 +279,10 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       fresh = false;
     },
     spawn,
+    /** Seconds each live effect plays for (tests read this). */
+    lifetimes() {
+      return live.map((e) => (Number.isFinite(e.stopAt) ? e.stopAt : (e.fx.meta?.duration ?? 1) / e.speed));
+    },
     /** One identity cue, played within `fit` seconds unless the cue sets its own. */
     cue(cue: FxCue, at: PixelSpawn, nowMs: number, fit: number) {
       play(cue, at, nowMs, cue.fit ?? fit);
@@ -289,7 +295,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       const identity = warriorId ? HERO_IDENTITY[warriorId] : undefined;
       const cues = identity && (finisher ? identity.finisher.cues : identity.techniques.find((t) => t.move === move)?.cues);
       if (cues) {
-        for (const cue of cues) play(cue, at, nowMs, fitWithin(cue.fit ?? (finisher ? 0.8 : 0.55), span));
+        const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
+        for (const cue of cues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));
         return;
       }
       if (!fallback) return;

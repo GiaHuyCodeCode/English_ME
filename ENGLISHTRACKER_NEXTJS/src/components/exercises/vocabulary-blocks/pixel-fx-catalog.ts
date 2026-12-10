@@ -37,6 +37,12 @@ import * as acidSplash from '../../../lib/pixelfx/fx/nature/acid-splash.js';
 import * as quake from '../../../lib/pixelfx/fx/nature/quake.js';
 import * as poof from '../../../lib/pixelfx/fx/spawn/poof.js';
 // Signature-move effects (patch-gg/pixelfx upstream, MIT), all drawn without the stock actor body.
+import * as bat from '../../../lib/pixelfx/fx/critters/bat.js';
+import * as butterfly from '../../../lib/pixelfx/fx/critters/butterfly.js';
+import * as ghost from '../../../lib/pixelfx/fx/critters/ghost.js';
+import * as snake from '../../../lib/pixelfx/fx/critters/snake.js';
+import * as hologram from '../../../lib/pixelfx/fx/scifi/hologram.js';
+import * as snow from '../../../lib/pixelfx/fx/weather/snow.js';
 import * as arcaneBeam from '../../../lib/pixelfx/fx/arcane/arcane-beam.js';
 import * as arcaneMissiles from '../../../lib/pixelfx/fx/arcane/arcane-missiles.js';
 import * as arcaneOrb from '../../../lib/pixelfx/fx/arcane/arcane-orb.js';
@@ -143,6 +149,7 @@ export const PFX = {
   magicMissile, plasmaShot, rocket, empBlast, energyCore, forceField, laserGrid, tractorBeam, blackHole, eclipse,
   necroSkulls, shadowFlames, soulDrain, voidOrb, eggHatch, spawnPortal, summonRise, bubbles, geyser, waterJet, waterOrb,
   whirlpool, aurora, cherryBlossoms, fallingLeaves, fog, godRays, shootingStars, storm, blizzard,
+  bat, butterfly, ghost, snake, hologram, snow,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;

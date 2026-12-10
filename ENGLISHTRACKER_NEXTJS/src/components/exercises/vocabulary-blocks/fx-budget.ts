@@ -1,11 +1,11 @@
-// The frame-rate guard for effect work: how much a staged ultimate can ask of the effects worker at once.
+﻿// The frame-rate guard for effect work: how much a staged ultimate can ask of the effects worker at once.
 // fx-budget.test.mjs fails when a hero's phases stack past the budget, before anyone sees a dropped frame.
 import { PFX } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import type { HeroIdentity } from './hero-identity/types';
 
-/** The heaviest ultimate shipping today is ~21 ms on the measuring PC; the staging templates must reach 16. */
-export const ULTI_PEAK_BUDGET_MS = 21;
+/** Most the staged ultimates may ask of the effects worker at once, on the measuring PC. */
+export const ULTI_PEAK_BUDGET_MS = 16;
 
 /** Length of an ultimate exchange the phase starts are fractions of, in seconds (MELEE_DURATION_ULTIMATE_MS). */
 const ULTI_SECONDS = 3.55;

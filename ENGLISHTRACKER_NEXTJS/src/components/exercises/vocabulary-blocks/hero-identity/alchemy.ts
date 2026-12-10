@@ -1,22 +1,20 @@
 // Giả Kim & Kỹ Thuật — Fullmetal Alchemist, Dr. Stone, Gurren Lagann, Dragon Ball, Edgerunners, manhwa engineers.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
-export const ALCHEMY: Record<string, HeroIdentity> = {
+export const ALCHEMY: Record<string, HeroIdentityData> = {
   steel_alchemist: {
     school: 'alchemy',
     source: { work: 'Fullmetal Alchemist', character: 'Edward Elric' },
     techniques: [
       t('earthSpikes', 'TRANSMUTATION: STONE SPEARS!', c('earthSpike')),
-      t('slashDown', 'AUTOMAIL BLADE!', c('swordSlash')),
-      t('thrust', 'ALCHEMIC LANCE!', c('meleeThrust')),
-      t('roundKick', 'AUTOMAIL KICK!', c('bluntHit')),
+      t('slashDown', 'AUTOMAIL BLADE!', c('scytheReap')),
+      t('thrust', 'ALCHEMIC LANCE!', c('spearSweep')),
+      t('roundKick', 'AUTOMAIL KICK!', c('heavyLanding')),
       t('spinSlash', 'STONE FIST TRANSMUTATION!', c('hammerSmash')),
       t('diveSlam', 'GROUND WALL!', c('quake')),
     ],
     finisher: fin('EQUIVALENT EXCHANGE!', c('magicCircle', { fit: 0.8 }), c('earthSpike')),
-    ulti: ult('GIANT STONE HAND TRANSMUTATION',
-      u(0.02, 'runeCircle', { at: 'floor' }), u(0.3, 'earthSpike', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'hammerSmash'), u(0.64, 'groundSlam', { shake: 4 })),
+    ulti: ult('GIANT STONE HAND TRANSMUTATION'),
   },
   alchemist_flame: {
     school: 'alchemy',
@@ -30,15 +28,13 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       t('diveSlam', 'INCINERATION!', c('fireRing')),
     ],
     finisher: fin('FLAME ALCHEMY: INFERNO SNAP!', c('flamethrower', { at: 'hero' }), c('bigExplosion', { fit: 0.8 })),
-    ulti: ult('FLAME ALCHEMY: FULL OXYGEN',
-      u(0.02, 'sparkArc', { at: 'hero', dy: -6 }), u(0.3, 'fireRing', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'flamethrower', { at: 'hero' }), u(0.64, 'bigExplosion', { shake: 5, fit: 1 })),
+    ulti: ult('FLAME ALCHEMY: FULL OXYGEN'),
   },
   alchemy_princess: {
     school: 'alchemy',
     source: { work: 'Fullmetal Alchemist', character: 'Mei Chang' },
     techniques: [
-      t('spinSlash', 'ALKAHESTRY: KUNAI CIRCLE!', c('daggerFlurry')),
+      t('spinSlash', 'ALKAHESTRY: KUNAI CIRCLE!', c('scytheReap')),
       t('phantomDash', 'DRAGON PULSE!', c('manaBurst', { fit: 0.6 })),
       t('slashUp', 'ALKAHESTRY HEALING!', c('healAoe', { at: 'floor', fit: 0.6 })),
       t('launcher', 'GOLDEN LANCE!', c('iceSpikes', { at: 'hero' })),
@@ -46,9 +42,7 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       t('heelDrop', 'STONE TIGER!', c('dirtExplosion', { fit: 0.5 })),
     ],
     finisher: fin('REMOTE ALKAHESTRY!', c('magicCircle', { fit: 0.8 }), c('iceSpikes', { at: 'hero' })),
-    ulti: ult('ALKAHESTRY: DRAGON PULSE ARRAY',
-      u(0.02, 'runeCircle', { at: 'hero' }), u(0.3, 'daggerFlurry'), u(0.5, 'impactFrame'),
-      u(0.53, 'iceSpikes', { at: 'hero' }), u(0.64, 'holyPillar', { shake: 3 })),
+    ulti: ult('ALKAHESTRY: DRAGON PULSE ARRAY'),
   },
   stone_scientist: {
     school: 'machina',
@@ -62,9 +56,7 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       t('diveSlam', 'TEN BILLION PERCENT!', c('bigExplosion', { fit: 0.6 })),
     ],
     finisher: fin('MEDUSA: PETRIFICATION!', c('empBlast'), c('iceShatter')),
-    ulti: ult('ONE HUNDRED BILLION PERCENT: MEDUSA',
-      u(0.02, 'energyCore', { at: 'hero' }), u(0.3, 'teslaCoil', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'empBlast'), u(0.64, 'iceShatter', { shake: 3 })),
+    ulti: ult('ONE HUNDRED BILLION PERCENT: MEDUSA'),
   },
   estate_engineer: {
     school: 'machina',
@@ -74,29 +66,25 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       t('thrust', 'CIVIL ENGINEERING!', c('boulder', { at: 'hero' })),
       t('quakeStomp', 'WATERWAY DIG!', c('geyser')),
       t('launcher', 'SUSPENSION BRIDGE!', c('cannonball', { at: 'hero' })),
-      t('aerialRave', 'JOINT ROPE!', c('whipCrack')),
+      t('aerialRave', 'JOINT ROPE!', c('spearSweep')),
       t('diveSlam', 'GOLDEN CAPITAL!', c('smite')),
     ],
     finisher: fin('FRONTERA FIEFDOM BOOM!', c('cannonball', { at: 'hero' }), c('dirtExplosion', { fit: 0.8 })),
-    ulti: ult('GREATEST ESTATE: FRONTERA DAM',
-      u(0.02, 'laserGrid', { at: 'floor' }), u(0.3, 'geyser', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'cannonball', { at: 'hero' }), u(0.64, 'waveCrash', { shake: 3 })),
+    ulti: ult('GREATEST ESTATE: FRONTERA DAM'),
   },
   mecha_pilot: {
     school: 'machina',
     source: { work: 'Tengen Toppa Gurren Lagann', character: 'Simon' },
     techniques: [
       t('rocketPunch', 'LAGANN IMPACT!', c('rocket', { at: 'hero', travel: true })),
-      t('thrust', 'DRILL THRUST!', c('meleeThrust')),
+      t('thrust', 'DRILL THRUST!', c('scytheReap')),
       t('quakeStomp', 'LAGANN DRILL RISE!', c('earthSpike')),
       t('rushJab', 'GIGA DRILL MISSILES!', c('homingMissile', { at: 'hero' })),
       t('slashUp', 'SPIRAL POWER!', c('plasmaShot', { at: 'hero', travel: true })),
-      t('diveSlam', 'GIGA DRILL BREAK!', c('groundSlam')),
+      t('diveSlam', 'GIGA DRILL BREAK!', c('heavyLanding')),
     ],
     finisher: fin('GIGA DRILL BREAKER!', c('meleeThrust'), c('bigExplosion', { fit: 0.8 })),
-    ulti: ult('GIGA DRILL BREAK',
-      u(0.02, 'energyCore', { at: 'hero', dx: 4 }), u(0.3, 'homingMissile', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'meleeThrust', { dx: -10 }), u(0.64, 'nuke', { shake: 6, fit: 1 })),
+    ulti: ult('GIGA DRILL BREAK'),
   },
   greatest_builder: {
     school: 'machina',
@@ -110,9 +98,7 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       t('diveSlam', 'CAPSULE HOUSE DROP!', c('hammerSmash')),
     ],
     finisher: fin("BULMA'S BIG BLASTER!", c('plasmaShot', { at: 'hero', travel: true }), c('plasmaExplosion')),
-    ulti: ult('CAPSULE CORP: TIME MACHINE',
-      u(0.02, 'poof', { at: 'hero', dy: -4 }), u(0.3, 'tractorBeam', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'laserBolt', { at: 'hero', travel: true }), u(0.64, 'empBlast', { shake: 2 })),
+    ulti: ult('CAPSULE CORP: TIME MACHINE'),
   },
   nano_murim: {
     school: 'machina',
@@ -120,14 +106,12 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
     techniques: [
       t('slashUp', 'MONOWIRE!', c('whipCrack')),
       t('thrust', 'NETRUNNER QUICKHACK!', c('empBlast', { fit: 0.4 })),
-      t('phantomDash', 'SANDEVISTAN DASH!', c('doubleSlash')),
-      t('launcher', 'MONOWIRE LASH!', c('meleeUppercut'), c('sparkArc', { fit: 0.4 })),
+      t('phantomDash', 'SANDEVISTAN DASH!', c('spearSweep')),
+      t('launcher', 'MONOWIRE LASH!', c('empBlast'), c('sparkArc', { fit: 0.4 })),
       t('aerialRave', 'CYBERDECK OVERLOAD!', c('chainLightning', { at: 'hero' })),
       t('diveSlam', 'MOON DIVE!', c('heavyLanding')),
     ],
     finisher: fin('EDGERUNNER: FLATLINE!', c('whipCrack'), c('empBlast')),
-    ulti: ult('SANDEVISTAN: FLY ME TO THE MOON',
-      u(0.02, 'laserGrid', { at: 'floor', dx: -40 }), u(0.3, 'whipCrack', { dx: -20 }), u(0.5, 'impactFrame'),
-      u(0.53, 'chainLightning', { at: 'hero' }), u(0.64, 'empBlast', { shake: 3 })),
+    ulti: ult('SANDEVISTAN: FLY ME TO THE MOON'),
   },
 };

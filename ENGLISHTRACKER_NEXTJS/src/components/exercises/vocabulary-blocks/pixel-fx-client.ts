@@ -20,6 +20,8 @@ export interface PixelFxClient {
   ultimate(id: string, progress: number, at: PixelSpawn, nowMs: number, still?: boolean): void;
   hit(h: PixelHit, nowMs: number, still?: boolean): void;
   reset(): void;
+  /** Prepares the effects a match will use (worker only: on the main thread warming would be the hitch itself). */
+  warm(names: PfxName[]): void;
   /** One animation frame: advances by dt (nothing while frozen by hit-stop) and paints. */
   frame(cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number): void;
   dispose(): void;
@@ -108,6 +110,9 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
         return;
       }
       send({ t: 'reset' });
+    },
+    warm(names) {
+      send({ t: 'warm', names });
     },
     frame(cssW, cssH, scale, dt, frozen, nowMs) {
       if (local) {

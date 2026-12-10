@@ -1,7 +1,7 @@
 // Tháp Thần & Thương — Tower of God, Fate, Shield Hero. Shinsu, spears and lances.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
-export const TOWER: Record<string, HeroIdentity> = {
+export const TOWER: Record<string, HeroIdentityData> = {
   tower_bam: {
     school: 'tower',
     source: { work: 'Tower of God', character: 'Twenty-Fifth Bam' },
@@ -14,9 +14,7 @@ export const TOWER: Record<string, HeroIdentity> = {
       t('diveSlam', 'BLACK MARCH!', c('darkExplosion', { fit: 0.6 })),
     ],
     finisher: fin('BLACK MARCH: SHINSU BLAST!', c('voidOrb'), c('waveCrash')),
-    ulti: ult('IRREGULAR: SHINSU CONTROL',
-      u(0.02, 'waterOrb', { at: 'hero', dy: -6 }), u(0.3, 'vineWhip'), u(0.5, 'impactFrame'),
-      u(0.53, 'whirlpool'), u(0.64, 'waveCrash', { shake: 4 })),
+    ulti: ult('IRREGULAR: SHINSU CONTROL'),
   },
   tower_khun: {
     school: 'tower',
@@ -30,9 +28,7 @@ export const TOWER: Record<string, HeroIdentity> = {
       t('heelDrop', 'BLUE SPEAR DROP!', c('icicleFall')),
     ],
     finisher: fin('FLOWER OF THUNDER: BLOOM!', c('chainLightning', { at: 'hero' }), c('iceShatter')),
-    ulti: ult('KHUN STRATEGY: THUNDER BLOOM',
-      u(0.02, 'laserGrid', { at: 'floor' }), u(0.3, 'iceLance', { at: 'hero', travel: true }), u(0.5, 'impactFrame'),
-      u(0.53, 'lightningStrike'), u(0.64, 'iceShatter', { shake: 3 })),
+    ulti: ult('KHUN STRATEGY: THUNDER BLOOM'),
   },
   tower_rak: {
     school: 'tower',
@@ -41,20 +37,18 @@ export const TOWER: Record<string, HeroIdentity> = {
       t('thrust', 'BLACK SPEAR!', c('meleeThrust')),
       t('slashDown', 'TURTLE SMASH!', c('hammerSmash')),
       t('spinSlash', 'GATOR SPEAR SPIN!', c('spearSweep')),
-      t('uppercut', 'PREY HUNT!', c('meleeUppercut'), c('clawSwipe')),
+      t('uppercut', 'PREY HUNT!', c('spiritFlame'), c('clawSwipe')),
       t('aerialRave', 'GREAT WARRIOR!', c('critHit')),
       t('diveSlam', 'SPEAR METEOR!', c('meteor', { fit: 0.5 })),
     ],
     finisher: fin('BLACK SPEAR: GREAT HUNT!', c('meleeThrust'), c('quake')),
-    ulti: ult('GREAT FAMILY WARRIOR',
-      u(0.02, 'dirtExplosion', { at: 'hero', dy: 4, fit: 0.4 }), u(0.3, 'spearSweep'), u(0.5, 'impactFrame'),
-      u(0.53, 'meteor'), u(0.64, 'quake', { shake: 5 })),
+    ulti: ult('GREAT FAMILY WARRIOR'),
   },
   tower_climber: {
     school: 'tower',
     source: { work: 'Fate/stay night', character: 'Cu Chulainn' },
     techniques: [
-      t('thrust', 'GAE BOLG!', c('meleeThrust'), c('shadowFlames', { fit: 0.4 })),
+      t('thrust', 'GAE BOLG!', c('graspingHands'), c('shadowFlames', { fit: 0.4 })),
       t('spinSlash', 'LANCER SWEEP!', c('spearSweep')),
       t('rushJab', 'RUNE STONES!', c('runeCircle', { fit: 0.5 })),
       t('launcher', 'HOUND OF CULANN!', c('clawSwipe'), c('meleeUppercut')),
@@ -62,9 +56,7 @@ export const TOWER: Record<string, HeroIdentity> = {
       t('heelDrop', 'SOARING SPEAR!', c('arrow', { at: 'hero', travel: true })),
     ],
     finisher: fin('GAE BOLG: BARBED SPEAR!', c('meleeThrust'), c('darkExplosion')),
-    ulti: ult('GAE BOLG: SOARING SPEAR OF PIERCING DEATH',
-      u(0.02, 'runeCircle', { at: 'floor', dy: -4 }), u(0.3, 'spearSweep', { dx: -10 }), u(0.5, 'impactFrame'),
-      u(0.53, 'arrow', { at: 'hero', travel: true }), u(0.64, 'darkExplosion', { shake: 5, fit: 0.8 })),
+    ulti: ult('GAE BOLG: SOARING SPEAR OF PIERCING DEATH'),
   },
   spear_hero: {
     school: 'tower',
@@ -78,8 +70,6 @@ export const TOWER: Record<string, HeroIdentity> = {
       t('diveSlam', 'GUNGNIR FALL!', c('meteor', { fit: 0.6 })),
     ],
     finisher: fin('METEOR SPEAR: FILO!', c('arrow', { at: 'hero', travel: true }), c('fireworkBurst')),
-    ulti: ult('LOVE HUNTER: BRIONAC',
-      u(0.02, 'featherBurst', { at: 'hero', dy: -6 }), u(0.3, 'shootingStars', { at: 'screen', dx: 20 }), u(0.5, 'impactFrame'),
-      u(0.53, 'arcaneBeam', { at: 'hero' }), u(0.64, 'meteor', { shake: 4 })),
+    ulti: ult('LOVE HUNTER: BRIONAC'),
   },
 };

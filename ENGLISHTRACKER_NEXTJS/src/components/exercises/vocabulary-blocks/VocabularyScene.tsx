@@ -1282,7 +1282,7 @@ export default function VocabularyScene({
           </div>
         )}
 
-        <BattleVfxCanvas ref={vfxRef} />
+        <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
         {castTitle && (

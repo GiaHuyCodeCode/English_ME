@@ -1,6 +1,8 @@
 // Every hero's school, source character, named techniques, finisher and multi-phase ultimate.
 import { SCHOOLS, type SchoolId } from '../hero-schools';
-import type { HeroIdentity } from './types';
+import type { HeroIdentity, HeroIdentityData } from './types';
+import { stagePhases } from './stagings';
+import { HERO_ULTI_CAST } from './ultimates';
 import { BREATHING } from './breathing';
 import { NINJA } from './ninja';
 import { COSMO } from './cosmo';
@@ -19,11 +21,19 @@ import { LEGEND } from './legend';
 import { SCRIPT } from './script';
 
 export type { FxCue, HeroIdentity, TechniqueSpec, UltiPhase } from './types';
+export type { StagingId } from './stagings';
 
-export const HERO_IDENTITY: Readonly<Record<string, HeroIdentity>> = {
+const DATA: Readonly<Record<string, HeroIdentityData>> = {
   ...BREATHING, ...NINJA, ...COSMO, ...PIRATE, ...REAPER, ...JUJUTSU, ...MAGE, ...ALCHEMY,
   ...HERO, ...BRAWLER, ...HUNTER, ...SHADOW, ...TOWER, ...MURIM, ...LEGEND, ...SCRIPT,
 };
+
+export const HERO_IDENTITY: Readonly<Record<string, HeroIdentity>> = Object.fromEntries(
+  Object.entries(DATA).map(([id, hero]) => {
+    const cast = HERO_ULTI_CAST[id];
+    return [id, { ...hero, ulti: { name: hero.ulti.name, staging: cast[0], phases: stagePhases(cast) } }];
+  }),
+);
 
 /** The few schools allowed each exclusive move, so a signature stays recognisable. */
 export const SCHOOL_MOVES: Readonly<Record<string, readonly SchoolId[]>> = {

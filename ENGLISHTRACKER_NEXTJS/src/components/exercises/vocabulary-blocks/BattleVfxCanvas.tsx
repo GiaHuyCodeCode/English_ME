@@ -19,6 +19,9 @@ import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
 import { heroRamp, sparkRamp, ultiProgress } from './pixel-fx-layer';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { SCHOOLS } from './hero-schools';
+import { drawUltiStage } from './ulti-stage';
+import { warmListFor } from './fx-warmup';
+import { HERO_PALETTE } from './hero-palettes';
 import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
 import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf } from './pixel-fx-catalog';
 import type { BossArchetypeId } from './boss-stages';
@@ -1848,7 +1851,7 @@ function drawFlash(ctx: CanvasRenderingContext2D, s: { flash: number; flashColor
   }
 }
 
-const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(function BattleVfxCanvas(_props, ref) {
+const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warriorId?: string; bossId?: BossArchetypeId }>(function BattleVfxCanvas({ warriorId, bossId }, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const state = useRef({
     particles: [] as Particle[],
@@ -1885,6 +1888,10 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
       if (pxLayer.current === client) pxLayer.current = null;
     };
   }, []);
+  // Only this match's effects are drawn ahead; a new hero or the next boss adds its own.
+  useEffect(() => {
+    pxLayer.current?.warm(warmListFor(warriorId, bossId));
+  }, [warriorId, bossId]);
 
   const clear = () => {
     pxLayer.current?.reset();
@@ -2433,6 +2440,15 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           }
         }
         s.ultiU = u;
+        drawUltiStage(ctx, HERO_IDENTITY[spec!.warriorId!].ulti.staging, u, {
+          width, height, bx, by,
+          floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
+          hx: hero.rect.x + hero.rect.w * 0.5,
+          scale: s.pxScale,
+          dark: HERO_PALETTE[spec!.warriorId!]?.[0] ?? colors[0],
+          main: colors[0],
+          seed: s.seed,
+        });
         pxLayer.current?.ultimate(spec!.warriorId!, u, {
           x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
           seed: s.seed + 7, palette: heroRamp(colors, spec!.warriorId), sparks: sparkRamp(colors),

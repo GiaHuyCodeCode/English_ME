@@ -1,7 +1,7 @@
 // Anh Hùng & Siêu Năng — My Hero Academia, One Punch Man. Quirks and absurd strength.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
-export const HERO: Record<string, HeroIdentity> = {
+export const HERO: Record<string, HeroIdentityData> = {
   hero_academy: {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Midoriya Izuku' },
@@ -14,9 +14,7 @@ export const HERO: Record<string, HeroIdentity> = {
       t('diveSlam', 'MANCHESTER SMASH!', c('groundSlam')),
     ],
     finisher: fin('UNITED STATES OF SMASH!', c('critHit'), c('dirtExplosion', { fit: 0.8 })),
-    ulti: ult('ONE FOR ALL 100%: UNITED STATES OF SMASH',
-      u(0.02, 'sparkArc', { at: 'hero', dx: -4 }), u(0.3, 'whipCrack'), u(0.5, 'impactFrame'),
-      u(0.53, 'tornado', { fit: 0.6 }), u(0.64, 'dirtExplosion', { shake: 6 })),
+    ulti: ult('ONE FOR ALL 100%: UNITED STATES OF SMASH'),
   },
   blast_hero: {
     school: 'academy',
@@ -30,25 +28,21 @@ export const HERO: Record<string, HeroIdentity> = {
       t('heelDrop', 'EXPLOSION LAUNCH DIVE!', c('dirtExplosion', { fit: 0.5 })),
     ],
     finisher: fin('HOWITZER IMPACT: CANNON!', c('fireTornado'), c('bigExplosion', { fit: 0.8 })),
-    ulti: ult('HOWITZER IMPACT',
-      u(0.02, 'grenade', { at: 'hero', fit: 0.5 }), u(0.3, 'fireTornado', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'bigExplosion', { shake: 6 }), u(0.66, 'smallExplosion')),
+    ulti: ult('HOWITZER IMPACT'),
   },
   gravity_hero: {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Uraraka Ochaco' },
     techniques: [
       t('rushJab', 'ZERO GRAVITY!', c('poof')),
-      t('drillSpin', 'GUNHEAD MARTIAL ARTS!', c('bluntHit')),
+      t('drillSpin', 'GUNHEAD MARTIAL ARTS!', c('parry')),
       t('slashDown', 'RELEASE!', c('heavyLanding')),
-      t('uppercut', 'GRAVITY LIFT!', c('meleeUppercut')),
+      t('uppercut', 'GRAVITY LIFT!', c('magicMissile')),
       t('aerialRave', 'METEOR SHOWER!', c('starFall', { fit: 0.7 })),
       t('heelDrop', 'COMET HOME RUN!', c('meteor', { fit: 0.5 })),
     ],
     finisher: fin('METEOR SHOWER: RELEASE!', c('starFall'), c('quake')),
-    ulti: ult('COMET HOME RUN',
-      u(0.02, 'tractorBeam', { at: 'hero' }), u(0.3, 'boulder', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'meteor'), u(0.64, 'quake', { shake: 4 })),
+    ulti: ult('COMET HOME RUN'),
   },
   frost_flame: {
     school: 'academy',
@@ -62,9 +56,7 @@ export const HERO: Record<string, HeroIdentity> = {
       t('heelDrop', 'GREAT GLACIAL WRATH!', c('icicleFall')),
     ],
     finisher: fin('PHOSPHOR!', c('iceSpikes', { at: 'hero' }), c('flamePillar', { palette: 'spark' })),
-    ulti: ult('FLASHFREEZE HEATWAVE',
-      u(0.02, 'frostBreath', { at: 'hero' }), u(0.3, 'iceSpikes', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'flamethrower', { at: 'hero', palette: 'spark' }), u(0.64, 'plasmaExplosion', { shake: 5 })),
+    ulti: ult('FLASHFREEZE HEATWAVE'),
   },
   caped_puncher: {
     school: 'onepunch',
@@ -75,12 +67,10 @@ export const HERO: Record<string, HeroIdentity> = {
       t('thrust', 'NORMAL PUNCH!', c('critHit')),
       t('roundKick', 'SERIOUS SIDE HOPS!', c('poof')),
       t('aerialRave', 'SERIOUS TABLE FLIP!', c('boulder', { at: 'hero' })),
-      t('diveSlam', 'SERIOUS HEADBUTT!', c('groundSlam')),
+      t('diveSlam', 'SERIOUS HEADBUTT!', c('heavyLanding')),
     ],
     finisher: fin('KILLER MOVE: SERIOUS SERIES!', c('impactFrame'), c('cartoonPow')),
-    ulti: ult('SERIOUS SERIES: SERIOUS PUNCH',
-      u(0.02, 'heavyLanding', { at: 'hero' }), u(0.4, 'impactFrame'), u(0.5, 'cartoonPow'),
-      u(0.52, 'nuke', { shake: 8, fit: 1.2 })),
+    ulti: ult('SERIOUS SERIES: SERIOUS PUNCH'),
   },
   hero_hunter: {
     school: 'onepunch',
@@ -94,9 +84,7 @@ export const HERO: Record<string, HeroIdentity> = {
       t('heelDrop', 'COSMIC GAROU DROP!', c('voidOrb', { fit: 0.6 })),
     ],
     finisher: fin('COSMIC FEAR MODE!', c('voidOrb'), c('critHit')),
-    ulti: ult('COSMIC FEAR: NUCLEAR FISSION',
-      u(0.02, 'shootingStars', { at: 'screen' }), u(0.3, 'whirlpool', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'voidOrb'), u(0.64, 'plasmaExplosion', { shake: 5 })),
+    ulti: ult('COSMIC FEAR: NUCLEAR FISSION'),
   },
   esper_child: {
     school: 'onepunch',
@@ -110,8 +98,6 @@ export const HERO: Record<string, HeroIdentity> = {
       t('diveSlam', 'PSYCHIC CRUSH!', c('quake')),
     ],
     finisher: fin('TERRIBLE TORNADO!', c('tornado'), c('implosion')),
-    ulti: ult('TORNADO OF TERROR: CITY LIFT',
-      u(0.02, 'aurora', { at: 'screen' }), u(0.3, 'boulder', { at: 'hero', dy: -20 }), u(0.5, 'impactFrame'),
-      u(0.53, 'tornado'), u(0.64, 'meteor', { shake: 5 })),
+    ulti: ult('TORNADO OF TERROR: CITY LIFT'),
   },
 };

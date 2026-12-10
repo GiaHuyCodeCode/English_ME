@@ -10,6 +10,9 @@ import * as pixelLayer from '../components/exercises/vocabulary-blocks/pixel-fx-
 import * as pixelCatalog from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
 import * as heroIdentity from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 import * as heroSchools from '../components/exercises/vocabulary-blocks/hero-schools.ts';
+import * as ultiStage from '../components/exercises/vocabulary-blocks/ulti-stage.ts';
+import * as heroPalettes from '../components/exercises/vocabulary-blocks/hero-palettes.ts';
+import * as fxWarmup from '../components/exercises/vocabulary-blocks/fx-warmup.ts';
 
 globalThis.ImageData ??= class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
 
@@ -20,6 +23,7 @@ function localPixelClient(stats) {
   return {
     spawn: layer.spawn, technique: layer.technique, cue: layer.cue, ultimate: layer.ultimate, hit: layer.hit,
     reset: () => layer.reset(),
+    warm: () => {},
     frame: (w, h, s, dt, frozen, now) => {
       layer.render(px, w, h, s, dt, frozen, now);
       stats.live = Math.max(stats.live, layer.count);
@@ -64,6 +68,9 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === './pixel-fx-catalog') return pixelCatalog;
       if (name === './hero-identity/index') return heroIdentity;
       if (name === './hero-schools') return heroSchools;
+      if (name === './ulti-stage') return ultiStage;
+      if (name === './hero-palettes') return heroPalettes;
+      if (name === './fx-warmup') return fxWarmup;
       if (name === './pixel-fx-client') return { createPixelFxClient: () => localPixelClient(pixels) };
       throw new Error(name);
     },

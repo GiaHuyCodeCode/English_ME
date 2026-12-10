@@ -1,7 +1,7 @@
 // Ma Pháp Sư — Fairy Tail, Black Clover, Nanatsu no Taizai and isekai mages. Circles, elements, grimoires.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
-export const MAGE: Record<string, HeroIdentity> = {
+export const MAGE: Record<string, HeroIdentityData> = {
   fire_fairy: {
     school: 'archmage',
     source: { work: 'Fairy Tail', character: 'Natsu Dragneel' },
@@ -14,9 +14,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       t('heelDrop', "FIRE DRAGON'S BRILLIANT FLAME!", c('fireball', { at: 'hero', travel: true })),
     ],
     finisher: fin("FIRE DRAGON'S ROAR!", c('fireBreath', { at: 'hero' }), c('smallExplosion', { fit: 0.8 })),
-    ulti: ult('DRAGON FORCE: LIGHTNING FLAME DRAGON',
-      u(0.02, 'fireRing', { at: 'hero', dy: 4 }), u(0.3, 'sparkArc', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'fireBreath', { at: 'hero' }), u(0.65, 'lightningStrike', { shake: 4 })),
+    ulti: ult('DRAGON FORCE: LIGHTNING FLAME DRAGON'),
   },
   black_clover: {
     school: 'knight',
@@ -27,12 +25,10 @@ export const MAGE: Record<string, HeroIdentity> = {
       t('slashDown', 'DEMON DWELLER SWORD!', c('doubleSlash')),
       t('launcher', 'BLACK HURRICANE!', c('tornado')),
       t('aerialRave', 'BLACK DIVIDER!', c('spinSlash')),
-      t('diveSlam', 'DEMON DESTROYER SWORD!', c('groundSlam')),
+      t('diveSlam', 'DEMON DESTROYER SWORD!', c('shadowFlames')),
     ],
     finisher: fin('ANTI-MAGIC: BLACK MAELSTROM!', c('heavyCleave'), c('darkExplosion')),
-    ulti: ult('DEVIL UNION: BLACK MAELSTROM',
-      u(0.02, 'shadowFlames', { at: 'hero' }), u(0.3, 'tornado', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'heavyCleave'), u(0.64, 'darkExplosion', { shake: 5 })),
+    ulti: ult('DEVIL UNION: BLACK MAELSTROM'),
   },
   wind_yuno: {
     school: 'knight',
@@ -42,13 +38,11 @@ export const MAGE: Record<string, HeroIdentity> = {
       t('drillSpin', 'WIND BLADE SHOWER!', c('arcaneMissiles', { at: 'hero' })),
       t('slashDown', 'WIND CREST!', c('swordSlash')),
       t('uppercut', 'SPIRIT STORM!', c('featherBurst', { fit: 0.6 })),
-      t('aerialRave', 'SPIRIT DIVE!', c('spinSlash')),
-      t('heelDrop', 'ZEPHYR SLASH!', c('doubleSlash')),
+      t('aerialRave', 'SPIRIT DIVE!', c('healAoe')),
+      t('heelDrop', 'ZEPHYR SLASH!', c('sunburst')),
     ],
     finisher: fin('SPIRIT OF ZEPHYR: SPIRIT STORM!', c('tornado'), c('featherBurst')),
-    ulti: ult('STAR MAGIC: ZEPHYR SLASH',
-      u(0.02, 'featherBurst', { at: 'hero' }), u(0.3, 'shootingStars', { at: 'screen' }), u(0.5, 'impactFrame'),
-      u(0.53, 'tornado'), u(0.64, 'doubleSlash', { shake: 3 })),
+    ulti: ult('STAR MAGIC: ZEPHYR SLASH'),
   },
   devil_hunter: {
     school: 'knight',
@@ -62,9 +56,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       t('diveSlam', 'DARK CLOAKED BLACK MOON!', c('eclipse', { fit: 0.6 })),
     ],
     finisher: fin('DIMENSION SLASH: EQUINOX!', c('heavyCleave'), c('implosion')),
-    ulti: ult('DIMENSION SLASH: SURPASS YOUR LIMITS',
-      u(0.02, 'eclipse', { at: 'hero' }), u(0.3, 'darkExplosion', { at: 'floor', fit: 0.5 }), u(0.5, 'impactFrame'),
-      u(0.53, 'heavyCleave'), u(0.64, 'implosion', { shake: 4 })),
+    ulti: ult('DIMENSION SLASH: SURPASS YOUR LIMITS'),
   },
   story_reader: {
     school: 'knight',
@@ -74,13 +66,11 @@ export const MAGE: Record<string, HeroIdentity> = {
       t('thrust', "SEA SERPENT'S BRACELET!", c('magicMissile', { at: 'hero' })),
       t('spinSlash', "SEA DRAGON'S NEST!", c('whirlpool')),
       t('launcher', "SEA DRAGON'S CRADLE!", c('geyser')),
-      t('aerialRave', 'VALKYRIE ARMOR!', c('meleeThrust')),
+      t('aerialRave', 'VALKYRIE ARMOR!', c('bubbles')),
       t('diveSlam', 'VALKYRIE: RANKAI!', c('waveCrash')),
     ],
     finisher: fin("SEA DRAGON'S ROAR: FULL TIDE!", c('waterJet', { at: 'hero' }), c('waveCrash')),
-    ulti: ult('SAINT STAGE: VALKYRIE DRESS',
-      u(0.02, 'waterOrb', { at: 'hero' }), u(0.3, 'whirlpool', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'waterJet', { at: 'hero' }), u(0.64, 'waveCrash', { shake: 3 })),
+    ulti: ult('SAINT STAGE: VALKYRIE DRESS'),
   },
   reincarnated_mage: {
     school: 'archmage',
@@ -94,9 +84,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       t('diveSlam', 'CUMULONIMBUS!', c('stormCloud', { fit: 0.7 })),
     ],
     finisher: fin('DOUBLE CAST: STONE CANNON!', c('boulder', { at: 'hero' }), c('quake')),
-    ulti: ult('CUMULONIMBUS: KING-CLASS WATER MAGIC',
-      u(0.02, 'magicCircle', { at: 'hero' }), u(0.3, 'stormCloud', { at: 'screen' }), u(0.5, 'impactFrame'),
-      u(0.53, 'boulder', { at: 'hero' }), u(0.64, 'storm', { at: 'screen', shake: 3 })),
+    ulti: ult('CUMULONIMBUS: KING-CLASS WATER MAGIC'),
   },
   returner_magic: {
     school: 'archmage',
@@ -104,15 +92,13 @@ export const MAGE: Record<string, HeroIdentity> = {
     techniques: [
       t('rushJab', 'MAGIC ANALYZE!', c('magicMissile', { at: 'hero' })),
       t('phantomDash', 'REVERSE CIRCLE!', c('portal', { fit: 0.6 })),
-      t('spinSlash', 'MANA BLADE!', c('spinSlash')),
+      t('spinSlash', 'MANA BLADE!', c('manaBurst')),
       t('uppercut', 'PATTERN BREAK!', c('manaBurst', { fit: 0.6 })),
       t('aerialRave', 'ARCANE MISSILE STORM!', c('arcaneMissiles', { at: 'hero' })),
       t('heelDrop', 'MANA COLLAPSE!', c('implosion')),
     ],
     finisher: fin('REVERSE MAGIC: SPELL RETURN!', c('magicCircle', { fit: 0.8 }), c('manaBurst')),
-    ulti: ult('FIFTH CIRCLE: REVERSAL',
-      u(0.02, 'magicCircle', { at: 'floor' }), u(0.3, 'portal', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'arcaneMissiles', { at: 'hero' }), u(0.64, 'manaBurst', { shake: 3 })),
+    ulti: ult('FIFTH CIRCLE: REVERSAL'),
   },
   slime_king: {
     school: 'archmage',
@@ -126,9 +112,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       t('diveSlam', 'GLUTTONY!', c('blackHole', { fit: 0.6 })),
     ],
     finisher: fin('BEELZEBUTH: DEVOUR!', c('blackHole'), c('implosion')),
-    ulti: ult('DISINTEGRATION',
-      u(0.02, 'bubbles', { at: 'hero' }), u(0.3, 'blackHole', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'voidOrb'), u(0.64, 'holyPillar', { shake: 4 })),
+    ulti: ult('DISINTEGRATION'),
   },
   solar_flux: {
     school: 'archmage',
@@ -136,14 +120,12 @@ export const MAGE: Record<string, HeroIdentity> = {
     techniques: [
       t('thrust', 'CRUEL SUN!', c('sunburst', { fit: 0.5 })),
       t('rushJab', 'PRIDE FLARE!', c('flamethrower', { at: 'hero' })),
-      t('drillSpin', 'DIVINE SWORD: ESCANOR!', c('heavyCleave')),
+      t('drillSpin', 'DIVINE SWORD: ESCANOR!', c('featherBurst')),
       t('launcher', 'SUNSHINE!', c('holyPillar')),
       t('aerialRave', 'RHITTA SWING!', c('spinSlash')),
       t('heelDrop', 'THE ONE!', c('smite')),
     ],
     finisher: fin('THE ONE: ULTIMATE!', c('sunburst'), c('meteor', { fit: 0.8 })),
-    ulti: ult('THE ONE: CRUEL SUN',
-      u(0.02, 'godRays', { at: 'screen' }), u(0.3, 'sunburst', { at: 'hero', dy: -40 }), u(0.5, 'impactFrame'),
-      u(0.53, 'fireball', { at: 'hero', travel: true }), u(0.64, 'nuke', { shake: 6, fit: 1 })),
+    ulti: ult('THE ONE: CRUEL SUN'),
   },
 };
