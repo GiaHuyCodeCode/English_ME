@@ -3,6 +3,7 @@
 // worker fails, the layer runs here on the main thread as before.
 import { createPixelFxLayer, type PixelHit, type PixelSpawn } from './pixel-fx-layer';
 import { PFX, type PixelFxModule } from './pixel-fx-catalog';
+import { perfSignals } from './perf-stats';
 import type { PfxName, PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
 import type { HeroMove, TechniqueFx } from './combat-engine';
 import type { FxCue } from './hero-identity/types';
@@ -57,8 +58,10 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
     try {
       worker = new Worker(new URL('./pixel-fx.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e: MessageEvent<PixelFxReply>) => {
-        if (e.data.t === 'done') inFlight = false;
-        else goLocal();
+        if (e.data.t === 'done') {
+          inFlight = false;
+          perfSignals.paintMs = e.data.paintMs;
+        } else goLocal();
       };
       worker.onerror = (e) => {
         e.preventDefault();
@@ -107,7 +110,11 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       send({ t: 'reset' });
     },
     frame(cssW, cssH, scale, dt, frozen, nowMs) {
-      if (local) return local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
+      if (local) {
+        local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
+        perfSignals.paintMs = local.paintMs;
+        return;
+      }
       if (!worker || cssW <= 0 || cssH <= 0) return;
       // The worker sizes its own pixels; the page element showing them is sized here.
       const s = Math.max(1, scale);

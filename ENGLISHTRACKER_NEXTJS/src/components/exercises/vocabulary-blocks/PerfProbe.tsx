@@ -1,0 +1,84 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { createFrameStats, perfSignals, type FrameSummary } from './perf-stats';
+
+/** `?perf=1` turns the probe on for this tab (it stays across routes), `?perf=0` turns it off. */
+function probeWanted(): boolean {
+  const flag = new URLSearchParams(window.location.search).get('perf');
+  try {
+    if (flag === '1') window.sessionStorage.setItem('me_perf', '1');
+    if (flag === '0') window.sessionStorage.removeItem('me_perf');
+    return window.sessionStorage.getItem('me_perf') === '1';
+  } catch {
+    return flag === '1';
+  }
+}
+
+const line = (s: FrameSummary) => `p50 ${s.p50} · p95 ${s.p95} · >33ms ${s.over33}/${s.frames} · long ${s.longTasks}`;
+
+/** Frame times of the battle, split into exchanges (hero or boss moving) and the whole screen. */
+export default function PerfProbe({ exchange }: { exchange: boolean }) {
+  const [on, setOn] = useState(false);
+  const [text, setText] = useState('');
+  const inExchange = useRef(exchange);
+  inExchange.current = exchange;
+  const stats = useRef({ exchange: createFrameStats(), screen: createFrameStats() });
+
+  useEffect(() => setOn(probeWanted()), []);
+
+  useEffect(() => {
+    if (!on) return;
+    const { exchange: fight, screen } = stats.current;
+    let raf = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      if (last) {
+        screen.push(now - last);
+        if (inExchange.current) fight.push(now - last);
+      }
+      last = now;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    // iOS Safari has no long-task entries: the frame times still tell the story there.
+    let observer: PerformanceObserver | null = null;
+    if (typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
+      observer = new PerformanceObserver((list) => {
+        for (let i = 0; i < list.getEntries().length; i++) {
+          screen.longTask();
+          if (inExchange.current) fight.longTask();
+        }
+      });
+      observer.observe({ type: 'longtask' });
+    }
+    const report = setInterval(() => {
+      setText(`Lượt đánh: ${line(fight.summary())}\nCả màn: ${line(screen.summary())}\nVẽ effect: ${perfSignals.paintMs.toFixed(1)} ms`);
+    }, 1000);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearInterval(report);
+      observer?.disconnect();
+    };
+  }, [on]);
+
+  if (!on) return null;
+
+  const copy = () => {
+    const report = `${text}\n${navigator.userAgent}`;
+    // The clipboard needs https: on a phone over the local network, show the text to copy by hand.
+    (navigator.clipboard?.writeText(report) ?? Promise.reject()).catch(() => window.prompt('Sao chép số đo', report));
+  };
+  const reset = () => {
+    stats.current.exchange.reset();
+    stats.current.screen.reset();
+  };
+
+  return (
+    <div className="fixed left-1 top-1 z-[200] max-w-[96vw] rounded bg-black/85 px-2 py-1 font-mono text-xs text-white">
+      <pre className="whitespace-pre-wrap">{text || 'Đang đo…'}</pre>
+      <button type="button" className="mr-3 min-h-[32px] underline" onClick={copy}>Sao chép</button>
+      <button type="button" className="min-h-[32px] underline" onClick={reset}>Đo lại</button>
+    </div>
+  );
+}

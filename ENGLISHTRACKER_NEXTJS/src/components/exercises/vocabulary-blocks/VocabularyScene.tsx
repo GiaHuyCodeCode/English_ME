@@ -47,6 +47,7 @@ import {
 import { elementOf } from './pixel-fx-catalog';
 import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE } from './hero-palettes';
+import PerfProbe from './PerfProbe';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 
@@ -1306,6 +1307,7 @@ export default function VocabularyScene({
             : null}
         </div>
       </div>
+      <PerfProbe exchange={driving} />
       {children && <div className={styles.controls}>{children}</div>}
       {track && <div className={styles.track}>{track}</div>}
     </section>

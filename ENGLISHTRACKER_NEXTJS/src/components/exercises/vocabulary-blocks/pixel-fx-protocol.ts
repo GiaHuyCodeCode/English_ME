@@ -18,4 +18,4 @@ export type PixelFxCommand =
   /** dt is the effect time to advance: hit-stop frames add none. */
   | { t: 'frame'; cssW: number; cssH: number; scale: number; dt: number; now: number };
 
-export type PixelFxReply = { t: 'done' } | { t: 'fail' };
+export type PixelFxReply = { t: 'done'; paintMs: number } | { t: 'fail' };

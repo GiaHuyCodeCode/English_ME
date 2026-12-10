@@ -262,6 +262,10 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     get count() {
       return live.length;
     },
+    /** Smoothed cost of one paint, ms (shown by the ?perf=1 probe). */
+    get paintMs() {
+      return paintMs;
+    },
     reset() {
       live.length = 0;
       queued.length = 0;
