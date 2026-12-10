@@ -3,7 +3,7 @@ import { c, fin, t, u, ult, type HeroIdentity } from './types';
 
 export const REAPER: Record<string, HeroIdentity> = {
   soul_swordsman: {
-    school: 'reaper',
+    school: 'bankai',
     source: { work: 'Bleach', character: 'Kurosaki Ichigo' },
     techniques: [
       t('slashUp', 'SHUNPO!', c('doubleSlash')),
@@ -19,7 +19,7 @@ export const REAPER: Record<string, HeroIdentity> = {
       u(0.53, 'heavyCleave', { dx: -20 }), u(0.62, 'darkExplosion', { shake: 5 })),
   },
   dream_swordsman: {
-    school: 'reaper',
+    school: 'domain',
     source: { work: 'Bleach', character: 'Aizen Sosuke' },
     techniques: [
       t('slashDown', 'KYOKA SUIGETSU!', c('swordSlash'), c('parry')),
@@ -35,7 +35,7 @@ export const REAPER: Record<string, HeroIdentity> = {
       u(0.53, 'blackHole'), u(0.66, 'implosion', { shake: 3 })),
   },
   electric_cat: {
-    school: 'reaper',
+    school: 'bankai',
     source: { work: 'Bleach', character: 'Shihoin Yoruichi' },
     techniques: [
       t('rushJab', 'SHUNKO!', c('zapHit')),
@@ -51,7 +51,7 @@ export const REAPER: Record<string, HeroIdentity> = {
       u(0.53, 'clawSwipe'), u(0.64, 'plasmaExplosion', { shake: 3 })),
   },
   saw_berserker: {
-    school: 'reaper',
+    school: 'bankai',
     source: { work: 'Bleach', character: 'Zaraki Kenpachi' },
     techniques: [
       t('slashFlat', 'KENDO: KIRI!', c('heavyCleave')),
@@ -67,7 +67,7 @@ export const REAPER: Record<string, HeroIdentity> = {
       u(0.53, 'heavyCleave'), u(0.62, 'dirtExplosion', { shake: 6 })),
   },
   void_reaper: {
-    school: 'reaper',
+    school: 'exorcist',
     source: { work: 'Soul Eater', character: 'Maka Albarn & Soul' },
     techniques: [
       t('spinSlash', 'WITCH HUNTER!', c('scytheReap')),

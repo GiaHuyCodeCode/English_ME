@@ -3,7 +3,7 @@ import { c, fin, t, u, ult, type HeroIdentity } from './types';
 
 export const COSMO: Record<string, HeroIdentity> = {
   sun_saiyan: {
-    school: 'cosmo',
+    school: 'ki',
     source: { work: 'Dragon Ball', character: 'Son Goku' },
     techniques: [
       t('kiBeam', 'KAMEHAMEHA!', c('arcaneBeam', { at: 'hero' })),
@@ -19,7 +19,7 @@ export const COSMO: Record<string, HeroIdentity> = {
       u(0.52, 'meteor', { shake: 4 }), u(0.66, 'bigExplosion', { fit: 1 })),
   },
   ki_master: {
-    school: 'cosmo',
+    school: 'ki',
     source: { work: 'Dragon Ball', character: 'Vegeta' },
     techniques: [
       t('kiBeam', 'GALICK GUN!', c('arcaneBeam', { at: 'hero' })),
@@ -35,7 +35,7 @@ export const COSMO: Record<string, HeroIdentity> = {
       u(0.52, 'arcaneBeam', { at: 'hero', fit: 0.8 }), u(0.66, 'nuke', { fit: 1, shake: 5 })),
   },
   pegasus_knight: {
-    school: 'cosmo',
+    school: 'ki',
     source: { work: 'Saint Seiya', character: 'Pegasus Seiya' },
     techniques: [
       t('meteorFist', 'PEGASUS METEOR FIST!', c('starFall', { fit: 0.8 })),
@@ -51,7 +51,7 @@ export const COSMO: Record<string, HeroIdentity> = {
       u(0.53, 'starFall', { shake: 3 }), u(0.66, 'fireworkBurst')),
   },
   dragon_emperor: {
-    school: 'cosmo',
+    school: 'ki',
     source: { work: 'Saint Seiya', character: 'Dragon Shiryu' },
     techniques: [
       t('dragonCoil', 'ROZAN SHO RYU HA!', c('tornado')),
@@ -67,7 +67,7 @@ export const COSMO: Record<string, HeroIdentity> = {
       u(0.53, 'fireTornado'), u(0.66, 'quake', { shake: 4 })),
   },
   phoenix_saint: {
-    school: 'cosmo',
+    school: 'ki',
     source: { work: 'Saint Seiya', character: 'Phoenix Ikki' },
     techniques: [
       t('slashFlat', 'PHOENIX WING!', c('featherBurst', { fit: 0.6 })),
@@ -83,7 +83,7 @@ export const COSMO: Record<string, HeroIdentity> = {
       u(0.53, 'fireBreath', { at: 'hero' }), u(0.66, 'flamePillar', { shake: 3 })),
   },
   moon_sailor: {
-    school: 'cosmo',
+    school: 'stage',
     source: { work: 'Sailor Moon', character: 'Tsukino Usagi' },
     techniques: [
       t('tiaraDisc', 'MOON TIARA ACTION!', c('energyDisc', { at: 'hero', travel: true })),

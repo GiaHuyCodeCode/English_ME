@@ -25,20 +25,31 @@ export const HERO_IDENTITY: Readonly<Record<string, HeroIdentity>> = {
   ...HERO, ...BRAWLER, ...HUNTER, ...SHADOW, ...TOWER, ...MURIM, ...LEGEND, ...SCRIPT,
 };
 
-/** Which school may use each exclusive move. Every original owner sits in its move's school. */
-export const SCHOOL_MOVES: Readonly<Record<string, SchoolId>> = {
-  cloneRush: 'ninja', spiralOrb: 'ninja', chidoriLance: 'ninja',
-  kiBeam: 'cosmo', tiaraDisc: 'cosmo', meteorFist: 'cosmo', dragonCoil: 'cosmo',
-  flowingDance: 'breathing', flameTiger: 'breathing',
-  tripleTornado: 'pirate',
-  grappleSpin: 'legend',
-  hollowOrb: 'jujutsu', shadowRise: 'jujutsu',
-  earthSpikes: 'alchemy', rocketPunch: 'alchemy',
-  godspeedBlink: 'hunter', cardStorm: 'hunter', chainLash: 'hunter',
-  seriousPunch: 'hero', glacierWall: 'hero',
-  plumBlossom: 'murim',
-  giantPalm: 'brawler',
-  chronoSlash: 'shadow',
+/** The few schools allowed each exclusive move, so a signature stays recognisable. */
+export const SCHOOL_MOVES: Readonly<Record<string, readonly SchoolId[]>> = {
+  cloneRush: ['chakra'],
+  spiralOrb: ['chakra'],
+  chidoriLance: ['chakra'],
+  kiBeam: ['ki'],
+  tiaraDisc: ['stage'],
+  meteorFist: ['ki'],
+  dragonCoil: ['ki'],
+  flowingDance: ['breathing'],
+  flameTiger: ['breathing'],
+  tripleTornado: ['pirate'],
+  grappleSpin: ['berserker'],
+  hollowOrb: ['domain'],
+  shadowRise: ['clan'],
+  earthSpikes: ['alchemy'],
+  rocketPunch: ['machina'],
+  godspeedBlink: ['nen'],
+  cardStorm: ['nen'],
+  chainLash: ['nen'],
+  seriousPunch: ['onepunch'],
+  glacierWall: ['academy'],
+  plumBlossom: ['murim'],
+  giantPalm: ['brawler'],
+  chronoSlash: ['domain'],
 };
 
 export function schoolOf(warriorId?: string | null): SchoolId | null {

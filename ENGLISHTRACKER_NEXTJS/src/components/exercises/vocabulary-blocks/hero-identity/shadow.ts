@@ -67,7 +67,7 @@ export const SHADOW: Record<string, HeroIdentity> = {
       u(0.53, 'voidOrb'), u(0.64, 'darkExplosion', { shake: 4, fit: 0.8 })),
   },
   time_sage: {
-    school: 'shadow',
+    school: 'domain',
     source: { work: "JoJo's Bizarre Adventure", character: 'DIO' },
     techniques: [
       t('chronoSlash', 'ZA WARUDO!', c('timeStop'), c('daggerFlurry')),
@@ -83,7 +83,7 @@ export const SHADOW: Record<string, HeroIdentity> = {
       u(0.53, 'hammerSmash', { dy: -30 }), u(0.64, 'bigExplosion', { shake: 6, fit: 1 })),
   },
   time_leaper: {
-    school: 'shadow',
+    school: 'domain',
     source: { work: 'Re:Zero', character: 'Natsuki Subaru' },
     techniques: [
       t('rushJab', 'SHAMAK!', c('smokeBomb', { fit: 0.6 })),

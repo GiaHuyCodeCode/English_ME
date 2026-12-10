@@ -3,7 +3,7 @@ import { c, fin, t, u, ult, type HeroIdentity } from './types';
 
 export const JUJUTSU: Record<string, HeroIdentity> = {
   infinity_sorcerer: {
-    school: 'jujutsu',
+    school: 'domain',
     source: { work: 'Jujutsu Kaisen', character: 'Gojo Satoru' },
     techniques: [
       t('hollowOrb', 'HOLLOW PURPLE!', c('voidOrb')),
@@ -19,7 +19,7 @@ export const JUJUTSU: Record<string, HeroIdentity> = {
       u(0.53, 'voidOrb'), u(0.66, 'plasmaExplosion', { shake: 4 })),
   },
   abyss_king: {
-    school: 'jujutsu',
+    school: 'domain',
     source: { work: 'Jujutsu Kaisen', character: 'Ryomen Sukuna' },
     techniques: [
       t('slashDown', 'DISMANTLE!', c('doubleSlash')),
@@ -35,7 +35,7 @@ export const JUJUTSU: Record<string, HeroIdentity> = {
       u(0.53, 'spinSlash'), u(0.68, 'fireTornado', { shake: 4 })),
   },
   shadow_summoner: {
-    school: 'jujutsu',
+    school: 'clan',
     source: { work: 'Jujutsu Kaisen', character: 'Fushiguro Megumi' },
     techniques: [
       t('shadowRise', 'TEN SHADOWS: DIVINE DOGS!', c('graspingHands')),
@@ -51,7 +51,7 @@ export const JUJUTSU: Record<string, HeroIdentity> = {
       u(0.53, 'heavyCleave'), u(0.64, 'holyPillar', { shake: 3 })),
   },
   spirit_medium: {
-    school: 'jujutsu',
+    school: 'exorcist',
     source: { work: 'Inuyasha', character: 'Miroku' },
     techniques: [
       t('slashDown', 'SACRED SUTRA!', c('hexSigil', { fit: 0.6 })),
@@ -67,7 +67,7 @@ export const JUJUTSU: Record<string, HeroIdentity> = {
       u(0.53, 'blackHole', { at: 'hero' }), u(0.64, 'tornado', { shake: 3 })),
   },
   blue_exorcist: {
-    school: 'jujutsu',
+    school: 'exorcist',
     source: { work: 'Ao no Exorcist', character: 'Okumura Rin' },
     techniques: [
       t('thrust', 'KURIKARA DRAW!', c('meleeThrust'), c('spiritFlame', { fit: 0.5 })),

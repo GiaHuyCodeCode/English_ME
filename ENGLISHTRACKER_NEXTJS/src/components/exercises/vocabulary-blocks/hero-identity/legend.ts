@@ -3,7 +3,7 @@ import { c, fin, t, u, ult, type HeroIdentity } from './types';
 
 export const LEGEND: Record<string, HeroIdentity> = {
   azure_blade: {
-    school: 'legend',
+    school: 'blades',
     source: { work: 'Sword Art Online', character: 'Kirito' },
     techniques: [
       t('slashFlat', 'VORPAL STRIKE!', c('swordSlash')),
@@ -19,7 +19,7 @@ export const LEGEND: Record<string, HeroIdentity> = {
       u(0.53, 'daggerFlurry'), u(0.64, 'fireworkBurst', { shake: 4, fit: 0.8 })),
   },
   aurora_valkyrie: {
-    school: 'legend',
+    school: 'blades',
     source: { work: 'Sword Art Online', character: 'Asuna' },
     techniques: [
       t('thrust', 'LINEAR!', c('meleeThrust')),
@@ -35,7 +35,7 @@ export const LEGEND: Record<string, HeroIdentity> = {
       u(0.53, 'starFall'), u(0.64, 'sunburst', { shake: 3 })),
   },
   steel_vanguard: {
-    school: 'legend',
+    school: 'berserker',
     source: { work: 'Berserk', character: 'Guts' },
     techniques: [
       t('slashDown', 'DRAGONSLAYER!', c('heavyCleave')),
@@ -51,7 +51,7 @@ export const LEGEND: Record<string, HeroIdentity> = {
       u(0.53, 'heavyCleave'), u(0.64, 'dirtExplosion', { shake: 6, fit: 0.8 })),
   },
   sky_scout: {
-    school: 'legend',
+    school: 'berserker',
     source: { work: 'Attack on Titan', character: 'Levi Ackerman' },
     techniques: [
       t('grappleSpin', 'ODM SPIN!', c('spinSlash')),
@@ -67,7 +67,7 @@ export const LEGEND: Record<string, HeroIdentity> = {
       u(0.53, 'rocket', { at: 'hero', travel: true }), u(0.64, 'smallExplosion', { shake: 4 })),
   },
   titan_heir: {
-    school: 'legend',
+    school: 'berserker',
     source: { work: 'Attack on Titan', character: 'Eren Yeager' },
     techniques: [
       t('rushJab', 'TITAN SHIFT!', c('lightningStrike', { fit: 0.4 })),
@@ -83,7 +83,7 @@ export const LEGEND: Record<string, HeroIdentity> = {
       u(0.53, 'heavyLanding'), u(0.64, 'dirtExplosion', { shake: 8, fit: 1 })),
   },
   shield_hero: {
-    school: 'legend',
+    school: 'berserker',
     source: { work: 'Tate no Yuusha', character: 'Iwatani Naofumi' },
     techniques: [
       t('slashFlat', 'AIR STRIKE SHIELD!', c('forceField', { fit: 0.5 })),
@@ -99,7 +99,7 @@ export const LEGEND: Record<string, HeroIdentity> = {
       u(0.53, 'graspingHands'), u(0.64, 'fireTornado', { shake: 4 })),
   },
   dungeon_farmer: {
-    school: 'legend',
+    school: 'blades',
     source: { work: 'DanMachi', character: 'Bell Cranel' },
     techniques: [
       t('slashFlat', 'HESTIA KNIFE!', c('daggerFlurry')),

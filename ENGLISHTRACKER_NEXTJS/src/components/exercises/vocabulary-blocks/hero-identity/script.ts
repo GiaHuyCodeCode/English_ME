@@ -3,7 +3,7 @@ import { c, fin, t, u, ult, type HeroIdentity } from './types';
 
 export const SCRIPT: Record<string, HeroIdentity> = {
   reader_omniscient: {
-    school: 'script',
+    school: 'stars',
     source: { work: "Omniscient Reader's Viewpoint", character: 'Kim Dokja' },
     techniques: [
       t('slashFlat', 'UNBREAKABLE FAITH!', c('swordSlash'), c('starFall', { fit: 0.4 })),
@@ -19,7 +19,7 @@ export const SCRIPT: Record<string, HeroIdentity> = {
       u(0.53, 'starFall'), u(0.64, 'holyPillar', { shake: 4, fit: 0.8 })),
   },
   constellation_writer: {
-    school: 'script',
+    school: 'stars',
     source: { work: "Omniscient Reader's Viewpoint", character: 'Han Sooyoung' },
     techniques: [
       t('slashDown', 'PLAGIARISM!', c('hexSigil', { fit: 0.5 })),
@@ -35,7 +35,7 @@ export const SCRIPT: Record<string, HeroIdentity> = {
       u(0.53, 'arcaneMissiles', { at: 'hero' }), u(0.64, 'manaBurst', { shake: 3, fit: 0.8 })),
   },
   idol_mage: {
-    school: 'script',
+    school: 'stage',
     source: { work: 'Vocaloid', character: 'Hatsune Miku' },
     techniques: [
       t('spinSlash', 'TWIN TAIL SPIN!', c('spinSlash'), c('bubbles', { fit: 0.4 })),
@@ -51,7 +51,7 @@ export const SCRIPT: Record<string, HeroIdentity> = {
       u(0.53, 'arcaneBeam', { at: 'hero' }), u(0.64, 'fireworkBurst', { shake: 3, fit: 0.8 })),
   },
   unordinary_ace: {
-    school: 'script',
+    school: 'stars',
     source: { work: 'unOrdinary', character: 'John Doe' },
     techniques: [
       t('rushJab', 'ABILITY COPY!', c('magicMissile', { at: 'hero' })),

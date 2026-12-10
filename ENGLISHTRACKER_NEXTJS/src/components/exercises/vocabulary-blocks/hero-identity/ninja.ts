@@ -5,7 +5,7 @@ const work = 'Naruto';
 
 export const NINJA: Record<string, HeroIdentity> = {
   spiral_ninja: {
-    school: 'ninja',
+    school: 'chakra',
     source: { work, character: 'Namikaze Minato' },
     techniques: [
       t('phantomDash', 'FLYING THUNDER GOD!', c('sparkArc', { at: 'hero' }), c('zapHit')),
@@ -21,7 +21,7 @@ export const NINJA: Record<string, HeroIdentity> = {
       u(0.53, 'arcaneOrb', { fit: 0.6 }), u(0.68, 'plasmaExplosion', { shake: 3 })),
   },
   nine_tails: {
-    school: 'ninja',
+    school: 'chakra',
     source: { work, character: 'Uzumaki Naruto' },
     techniques: [
       t('cloneRush', 'SHADOW CLONE JUTSU!', c('poof'), c('bluntHit')),
@@ -37,7 +37,7 @@ export const NINJA: Record<string, HeroIdentity> = {
       u(0.53, 'energyDisc', { at: 'hero', travel: true, fit: 0.4 }), u(0.62, 'tornado', { shake: 4 })),
   },
   storm_avenger: {
-    school: 'ninja',
+    school: 'chakra',
     source: { work, character: 'Uchiha Sasuke' },
     techniques: [
       t('chidoriLance', 'CHIDORI!', c('chainLightning', { at: 'hero' })),
@@ -53,7 +53,7 @@ export const NINJA: Record<string, HeroIdentity> = {
       u(0.52, 'lightningStrike', { shake: 5 }), u(0.64, 'storm', { at: 'screen' })),
   },
   scarlet_sharingan: {
-    school: 'ninja',
+    school: 'chakra',
     source: { work, character: 'Hatake Kakashi' },
     techniques: [
       t('slashUp', 'WHITE LIGHT CHAKRA SABRE!', c('swordSlash')),
@@ -69,7 +69,7 @@ export const NINJA: Record<string, HeroIdentity> = {
       u(0.53, 'chainLightning', { at: 'hero' }), u(0.66, 'implosion', { shake: 3 })),
   },
   beast_tamer: {
-    school: 'ninja',
+    school: 'clan',
     source: { work, character: 'Inuzuka Kiba' },
     techniques: [
       t('rushJab', 'FANG OVER FANG!', c('clawSwipe')),
@@ -85,7 +85,7 @@ export const NINJA: Record<string, HeroIdentity> = {
       u(0.53, 'tornado'), u(0.66, 'critHit', { shake: 3 })),
   },
   ink_painter: {
-    school: 'ninja',
+    school: 'clan',
     source: { work, character: 'Sai' },
     techniques: [
       t('slashDown', 'SUPER BEAST IMITATING DRAWING!', c('shadowTendrils', { fit: 0.6 })),
@@ -101,7 +101,7 @@ export const NINJA: Record<string, HeroIdentity> = {
       u(0.53, 'shadowTendrils'), u(0.66, 'waveCrash', { shake: 2 })),
   },
   insect_shifter: {
-    school: 'ninja',
+    school: 'clan',
     source: { work, character: 'Aburame Shino' },
     techniques: [
       t('slashFlat', 'PARASITIC INSECTS!', c('poisonCloud', { fit: 0.6 })),
@@ -117,7 +117,7 @@ export const NINJA: Record<string, HeroIdentity> = {
       u(0.54, 'blizzardVortex'), u(0.66, 'acidSplash', { shake: 2 })),
   },
   sprout_guardian: {
-    school: 'ninja',
+    school: 'clan',
     source: { work, character: 'Senju Hashirama' },
     techniques: [
       t('slashFlat', 'WOOD RELEASE: SMOTHERING BINDING!', c('vineWhip')),

@@ -3,7 +3,7 @@ import { c, fin, t, u, ult, type HeroIdentity } from './types';
 
 export const MAGE: Record<string, HeroIdentity> = {
   fire_fairy: {
-    school: 'mage',
+    school: 'archmage',
     source: { work: 'Fairy Tail', character: 'Natsu Dragneel' },
     techniques: [
       t('slashFlat', "FIRE DRAGON'S IRON FIST!", c('critHit'), c('fireRing', { fit: 0.5 })),
@@ -19,7 +19,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       u(0.53, 'fireBreath', { at: 'hero' }), u(0.65, 'lightningStrike', { shake: 4 })),
   },
   black_clover: {
-    school: 'mage',
+    school: 'knight',
     source: { work: 'Black Clover', character: 'Asta' },
     techniques: [
       t('spinSlash', 'DEMON SLAYER SWORD!', c('heavyCleave')),
@@ -35,7 +35,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       u(0.53, 'heavyCleave'), u(0.64, 'darkExplosion', { shake: 5 })),
   },
   wind_yuno: {
-    school: 'mage',
+    school: 'knight',
     source: { work: 'Black Clover', character: 'Yuno' },
     techniques: [
       t('spinSlash', 'WIND MAGIC: TOWERING TORNADO!', c('tornado')),
@@ -51,7 +51,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       u(0.53, 'tornado'), u(0.64, 'doubleSlash', { shake: 3 })),
   },
   devil_hunter: {
-    school: 'mage',
+    school: 'knight',
     source: { work: 'Black Clover', character: 'Yami Sukehiro' },
     techniques: [
       t('thrust', 'DARK MAGIC: DARK CLOAKED BLADE!', c('meleeThrust')),
@@ -67,7 +67,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       u(0.53, 'heavyCleave'), u(0.64, 'implosion', { shake: 4 })),
   },
   story_reader: {
-    school: 'mage',
+    school: 'knight',
     source: { work: 'Black Clover', character: 'Noelle Silva' },
     techniques: [
       t('slashDown', "WATER CREATION: SEA DRAGON'S ROAR!", c('waterJet', { at: 'hero' })),
@@ -83,7 +83,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       u(0.53, 'waterJet', { at: 'hero' }), u(0.64, 'waveCrash', { shake: 3 })),
   },
   reincarnated_mage: {
-    school: 'mage',
+    school: 'archmage',
     source: { work: 'Mushoku Tensei', character: 'Rudeus Greyrat' },
     techniques: [
       t('rushJab', 'WATER BALL!', c('waterOrb', { at: 'hero', travel: true, fit: 0.4 })),
@@ -99,7 +99,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       u(0.53, 'boulder', { at: 'hero' }), u(0.64, 'storm', { at: 'screen', shake: 3 })),
   },
   returner_magic: {
-    school: 'mage',
+    school: 'archmage',
     source: { work: "A Returner's Magic Should Be Special", character: 'Desir Arman' },
     techniques: [
       t('rushJab', 'MAGIC ANALYZE!', c('magicMissile', { at: 'hero' })),
@@ -115,7 +115,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       u(0.53, 'arcaneMissiles', { at: 'hero' }), u(0.64, 'manaBurst', { shake: 3 })),
   },
   slime_king: {
-    school: 'mage',
+    school: 'archmage',
     source: { work: 'Tensei Shitara Slime Datta Ken', character: 'Rimuru Tempest' },
     techniques: [
       t('roundKick', 'PREDATOR!', c('whirlpool', { fit: 0.6 })),
@@ -131,7 +131,7 @@ export const MAGE: Record<string, HeroIdentity> = {
       u(0.53, 'voidOrb'), u(0.64, 'holyPillar', { shake: 4 })),
   },
   solar_flux: {
-    school: 'mage',
+    school: 'archmage',
     source: { work: 'Nanatsu no Taizai', character: 'Escanor' },
     techniques: [
       t('thrust', 'CRUEL SUN!', c('sunburst', { fit: 0.5 })),

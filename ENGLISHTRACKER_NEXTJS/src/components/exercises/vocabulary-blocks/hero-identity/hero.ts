@@ -3,7 +3,7 @@ import { c, fin, t, u, ult, type HeroIdentity } from './types';
 
 export const HERO: Record<string, HeroIdentity> = {
   hero_academy: {
-    school: 'hero',
+    school: 'academy',
     source: { work: 'My Hero Academia', character: 'Midoriya Izuku' },
     techniques: [
       t('roundKick', 'SHOOT STYLE: ST. LOUIS SMASH!', c('bluntHit')),
@@ -19,7 +19,7 @@ export const HERO: Record<string, HeroIdentity> = {
       u(0.53, 'tornado', { fit: 0.6 }), u(0.64, 'dirtExplosion', { shake: 6 })),
   },
   blast_hero: {
-    school: 'hero',
+    school: 'academy',
     source: { work: 'My Hero Academia', character: 'Bakugo Katsuki' },
     techniques: [
       t('roundKick', 'EXPLOSION!', c('smallExplosion', { fit: 0.4 })),
@@ -35,7 +35,7 @@ export const HERO: Record<string, HeroIdentity> = {
       u(0.53, 'bigExplosion', { shake: 6 }), u(0.66, 'smallExplosion')),
   },
   gravity_hero: {
-    school: 'hero',
+    school: 'academy',
     source: { work: 'My Hero Academia', character: 'Uraraka Ochaco' },
     techniques: [
       t('rushJab', 'ZERO GRAVITY!', c('poof')),
@@ -51,7 +51,7 @@ export const HERO: Record<string, HeroIdentity> = {
       u(0.53, 'meteor'), u(0.64, 'quake', { shake: 4 })),
   },
   frost_flame: {
-    school: 'hero',
+    school: 'academy',
     source: { work: 'My Hero Academia', character: 'Todoroki Shoto' },
     techniques: [
       t('glacierWall', 'HEAVING ICE WALL!', c('iceSpikes', { at: 'hero' })),
@@ -67,7 +67,7 @@ export const HERO: Record<string, HeroIdentity> = {
       u(0.53, 'flamethrower', { at: 'hero', palette: 'spark' }), u(0.64, 'plasmaExplosion', { shake: 5 })),
   },
   caped_puncher: {
-    school: 'hero',
+    school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Saitama' },
     techniques: [
       t('seriousPunch', 'SERIOUS PUNCH!', c('cartoonPow')),
@@ -83,7 +83,7 @@ export const HERO: Record<string, HeroIdentity> = {
       u(0.52, 'nuke', { shake: 8, fit: 1.2 })),
   },
   hero_hunter: {
-    school: 'hero',
+    school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Garou' },
     techniques: [
       t('slashFlat', 'WATER STREAM ROCK SMASHING FIST!', c('whirlpool', { fit: 0.5 })),
@@ -99,7 +99,7 @@ export const HERO: Record<string, HeroIdentity> = {
       u(0.53, 'voidOrb'), u(0.64, 'plasmaExplosion', { shake: 5 })),
   },
   esper_child: {
-    school: 'hero',
+    school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Tatsumaki' },
     techniques: [
       t('slashFlat', 'PSYCHIC GRIP!', c('implosion')),

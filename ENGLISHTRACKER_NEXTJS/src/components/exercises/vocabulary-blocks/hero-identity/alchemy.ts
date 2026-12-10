@@ -51,7 +51,7 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       u(0.53, 'iceSpikes', { at: 'hero' }), u(0.64, 'holyPillar', { shake: 3 })),
   },
   stone_scientist: {
-    school: 'alchemy',
+    school: 'machina',
     source: { work: 'Dr. Stone', character: 'Ishigami Senku' },
     techniques: [
       t('spinSlash', 'SULFA DRUG BLAST!', c('acidSplash')),
@@ -67,7 +67,7 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       u(0.53, 'empBlast'), u(0.64, 'iceShatter', { shake: 3 })),
   },
   estate_engineer: {
-    school: 'alchemy',
+    school: 'machina',
     source: { work: 'The Greatest Estate Developer', character: 'Lloyd Frontera' },
     techniques: [
       t('slashDown', 'MONEY THROW!', c('ricochet')),
@@ -83,7 +83,7 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       u(0.53, 'cannonball', { at: 'hero' }), u(0.64, 'waveCrash', { shake: 3 })),
   },
   mecha_pilot: {
-    school: 'alchemy',
+    school: 'machina',
     source: { work: 'Tengen Toppa Gurren Lagann', character: 'Simon' },
     techniques: [
       t('rocketPunch', 'LAGANN IMPACT!', c('rocket', { at: 'hero', travel: true })),
@@ -99,7 +99,7 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       u(0.53, 'meleeThrust', { dx: -10 }), u(0.64, 'nuke', { shake: 6, fit: 1 })),
   },
   greatest_builder: {
-    school: 'alchemy',
+    school: 'machina',
     source: { work: 'Dragon Ball', character: 'Bulma' },
     techniques: [
       t('phantomDash', 'HOI-POI CAPSULE!', c('poof')),
@@ -115,7 +115,7 @@ export const ALCHEMY: Record<string, HeroIdentity> = {
       u(0.53, 'laserBolt', { at: 'hero', travel: true }), u(0.64, 'empBlast', { shake: 2 })),
   },
   nano_murim: {
-    school: 'alchemy',
+    school: 'machina',
     source: { work: 'Cyberpunk: Edgerunners', character: 'Lucy' },
     techniques: [
       t('slashUp', 'MONOWIRE!', c('whipCrack')),

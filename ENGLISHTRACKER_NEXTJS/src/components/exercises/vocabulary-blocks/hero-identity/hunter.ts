@@ -3,7 +3,7 @@ import { c, fin, t, u, ult, type HeroIdentity } from './types';
 
 export const HUNTER: Record<string, HeroIdentity> = {
   godspeed_kid: {
-    school: 'hunter',
+    school: 'nen',
     source: { work: 'Hunter x Hunter', character: 'Killua Zoldyck' },
     techniques: [
       t('godspeedBlink', 'GODSPEED: WHIRLWIND!', c('sparkArc'), c('zapHit')),
@@ -19,7 +19,7 @@ export const HUNTER: Record<string, HeroIdentity> = {
       u(0.53, 'clawSwipe'), u(0.62, 'lightningStrike', { shake: 4 })),
   },
   hunters_chain: {
-    school: 'hunter',
+    school: 'nen',
     source: { work: 'Hunter x Hunter', character: 'Kurapika' },
     techniques: [
       t('chainLash', 'CHAIN JAIL!', c('whipCrack'), c('rootSnare', { fit: 0.5 })),
@@ -35,7 +35,7 @@ export const HUNTER: Record<string, HeroIdentity> = {
       u(0.53, 'rootSnare'), u(0.64, 'smite', { shake: 3 })),
   },
   card_magician: {
-    school: 'hunter',
+    school: 'nen',
     source: { work: 'Hunter x Hunter', character: 'Hisoka Morow' },
     techniques: [
       t('cardStorm', 'BUNGEE GUM!', c('daggerFlurry'), c('ricochet')),
@@ -51,7 +51,7 @@ export const HUNTER: Record<string, HeroIdentity> = {
       u(0.53, 'whipCrack'), u(0.64, 'fireworkBurst', { shake: 3 })),
   },
   levelling_farmer: {
-    school: 'hunter',
+    school: 'nen',
     source: { work: 'Hunter x Hunter', character: 'Gon Freecss' },
     techniques: [
       t('rushJab', 'JAJANKEN: ROCK!', c('bluntHit')),
@@ -67,7 +67,7 @@ export const HUNTER: Record<string, HeroIdentity> = {
       u(0.53, 'critHit'), u(0.62, 'bigExplosion', { shake: 6, fit: 1 })),
   },
   chain_hunter: {
-    school: 'hunter',
+    school: 'devil',
     source: { work: 'Tokyo Ghoul', character: 'Suzuya Juuzou' },
     techniques: [
       t('spinSlash', 'JASON SCYTHE!', c('scytheReap')),
@@ -83,7 +83,7 @@ export const HUNTER: Record<string, HeroIdentity> = {
       u(0.53, 'scytheReap'), u(0.64, 'critHit', { shake: 4 })),
   },
   spy_thorn: {
-    school: 'hunter',
+    school: 'devil',
     source: { work: 'Spy x Family', character: 'Yor Forger' },
     techniques: [
       t('thrust', 'THORN PRINCESS STILETTO!', c('meleeThrust')),
@@ -99,7 +99,7 @@ export const HUNTER: Record<string, HeroIdentity> = {
       u(0.53, 'daggerFlurry'), u(0.64, 'healingBloom', { shake: 3 })),
   },
   chainsaw_heart: {
-    school: 'hunter',
+    school: 'devil',
     source: { work: 'Chainsaw Man', character: 'Denji' },
     techniques: [
       t('slashDown', 'CHAINSAW RIP!', c('heavyCleave'), c('sparkArc', { fit: 0.4 })),
@@ -115,7 +115,7 @@ export const HUNTER: Record<string, HeroIdentity> = {
       u(0.53, 'spinSlash'), u(0.64, 'darkExplosion', { shake: 5 })),
   },
   bomb_devil: {
-    school: 'hunter',
+    school: 'devil',
     source: { work: 'Chainsaw Man', character: 'Reze' },
     techniques: [
       t('roundKick', 'BOOM!', c('smallExplosion', { fit: 0.4 })),
