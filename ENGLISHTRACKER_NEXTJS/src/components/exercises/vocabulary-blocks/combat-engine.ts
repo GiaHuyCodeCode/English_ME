@@ -1,6 +1,7 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
 import { HERO_IDENTITY, heroTempo } from './hero-identity/index';
+import { HERO_PALETTE } from './hero-palettes';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
 
@@ -1128,8 +1129,9 @@ export function buildHeroSkillSpec(params: {
   const hitCount = combo.totalHits;
 
   const warrior = getWarriorDef(warriorId);
+  const own = warriorId ? HERO_PALETTE[warriorId] : undefined;
   const colors: readonly [string, string, string] = warriorId
-    ? [warrior.primaryColor, warrior.secondaryColor, warrior.glowColor]
+    ? [own?.[1] ?? warrior.primaryColor, warrior.secondaryColor, own?.[2] ?? warrior.glowColor]
     : form >= 3
       ? ['#ef4444', '#a855f7', '#ffffff']
       : form === 2

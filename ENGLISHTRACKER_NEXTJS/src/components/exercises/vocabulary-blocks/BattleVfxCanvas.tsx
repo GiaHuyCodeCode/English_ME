@@ -2011,7 +2011,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         if (spec?.ultiId && spec.warriorId && finBeat) {
           pxLayer.current?.ultimate(spec.warriorId, ultiProgress(frame.progress, finBeat.start), {
             x: frame.bossCenter[0], y: frame.bossCenter[1], floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
-            scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors), still: true,
+            scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors, spec.warriorId), still: true,
           }, frame.nowMs, true);
         }
         return;
@@ -2110,7 +2110,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             s.pxCharged = true;
             pxLayer.current?.spawn(PFX.implosion, {
               x: hero.rect.x + hero.rect.w * 0.35, y: hero.rect.y + hero.rect.h * 0.55,
-              floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed, palette: heroRamp(colors), fit: big ? 0.6 : 0.4,
+              floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed, palette: heroRamp(colors, frame.heroSkillSpec?.warriorId), fit: big ? 0.6 : 0.4,
             }, frame.nowMs);
           }
         }
@@ -2164,7 +2164,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
             pxLayer.current?.spawn(PFX[entry], {
               x: hero.rect.x + hero.rect.w * 0.5, y: hero.rect.y + hero.rect.h * 0.6,
               floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 3,
-              palette: heroRamp(frame.heroSkillSpec?.colors ?? colors), fit: 0.45,
+              palette: heroRamp(frame.heroSkillSpec?.colors ?? colors, frame.heroSkillSpec?.warriorId), fit: 0.45,
             }, frame.nowMs);
           }
           for (let i = 0; i < 5; i++) {
@@ -2318,7 +2318,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const fallback = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
           // Ultimates stage their finisher through the identity ulti phases instead.
           if (firstOfBeat && !(isFin && spec?.isUlti)) pxLayer.current?.technique(spec?.warriorId, move, fallback, {
-            x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors), sparks: sparkRamp(colors),
+            x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors, spec?.warriorId), sparks: sparkRamp(colors),
             hx: hero ? hero.rect.x + hero.rect.w * 0.7 : undefined, hy: hero ? hero.rect.y + hero.rect.h * 0.5 : undefined,
           }, frame.nowMs, isFin, beatSec);
           if (move === 'earthSpikes') {
@@ -2435,7 +2435,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
         s.ultiU = u;
         pxLayer.current?.ultimate(spec!.warriorId!, u, {
           x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
-          seed: s.seed + 7, palette: heroRamp(colors), sparks: sparkRamp(colors),
+          seed: s.seed + 7, palette: heroRamp(colors, spec!.warriorId), sparks: sparkRamp(colors),
           hx: hero.rect.x + hero.rect.w * 0.7, hy: hero.rect.y + hero.rect.h * 0.5,
         }, frame.nowMs, false);
       }
@@ -2448,7 +2448,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string }>(func
           const at = { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 7 };
           const cut = SKILL_SLASH[frame.heroSkill];
           if (!spec?.ultiId && !(spec?.warriorId && HERO_IDENTITY[spec.warriorId])) {
-            if (cut) pxLayer.current?.spawn(cut, { ...at, palette: heroRamp(colors), dx: cut === PFX.spinSlash ? 0 : -48 }, frame.nowMs);
+            if (cut) pxLayer.current?.spawn(cut, { ...at, palette: heroRamp(colors, spec?.warriorId), dx: cut === PFX.spinSlash ? 0 : -48 }, frame.nowMs);
             const element = elementOf(getWarriorKit(spec?.warriorId)?.finisherFx);
             pxLayer.current?.spawn(SKILL_BURST[element], { ...at, fit: 0.9 }, frame.nowMs);
           }

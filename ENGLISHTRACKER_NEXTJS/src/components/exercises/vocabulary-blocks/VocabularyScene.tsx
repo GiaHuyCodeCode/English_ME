@@ -46,6 +46,7 @@ import {
 } from './combat-engine';
 import { elementOf } from './pixel-fx-catalog';
 import { formatOpponentName } from './opponent-display';
+import { HERO_PALETTE } from './hero-palettes';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 
@@ -341,7 +342,7 @@ export default function VocabularyScene({
     && ['first-correct', 'corrected'].includes(effectivePhase);
   const actorForm: HeroForm = replay ? heroSkillSpec!.paletteTier : promoting ? shown.form : heroForm;
   const actorWarriorId = replay ? heroSkillSpec!.warriorId : promoting ? shown.warriorId : warriorId;
-  const warriorColor = getWarriorDef(shown.warriorId).primaryColor;
+  const warriorColor = HERO_PALETTE[shown.warriorId ?? '']?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
 
   useEffect(() => {
     if (promoting) return;
@@ -373,7 +374,7 @@ export default function VocabularyScene({
   const ultiCharge = (streak % 5) / 5;
   // One cast title at a time, top-centre between the fighters: transformation, hero ultimate or boss ultimate.
   const castTitle = transformFx ? { key: 'tf' + transformFx.id, name: transformFx.name, color: transformFx.color }
-    : ultiDef ? { key: 'hu' + effectiveEventKey, name: ultiDef.title, color: ultiDef.glowColor }
+    : ultiDef ? { key: 'hu' + effectiveEventKey, name: ultiDef.title, color: HERO_PALETTE[ultiDef.id]?.[2] ?? ultiDef.glowColor }
     : bossUltInfo ? { key: 'bu' + effectiveEventKey, name: bossUltInfo.name, color: bossUltInfo.colors[1] }
     : null;
   const shadowBoss = !isGhostMode && Boolean(shadowBossId) && shadowBossId === stage.id && stageIndex === sizes.length - 1;
@@ -501,7 +502,7 @@ export default function VocabularyScene({
     if (shown.form < prev.form || shown.warriorId === prev.warriorId || !shown.warriorId) return;
     const def = getWarriorDef(shown.warriorId);
     audioManager.playTransform();
-    setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: def.primaryColor, form: shown.form });
+    setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: HERO_PALETTE[def.id]?.[1] ?? def.primaryColor, form: shown.form });
     if (transformTimer.current) clearTimeout(transformTimer.current);
     transformTimer.current = setTimeout(() => setTransformFx(null), HERO_TRANSFORM_MS);
   }, [shown.form, shown.warriorId]);
@@ -837,7 +838,7 @@ export default function VocabularyScene({
     };
     const ultColor = wrong
       ? (bossUltimate && !isGhostMode ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[bossUltimateFor(stage.id)].colors[1] : '#ef4444')
-      : heroSkillSpec?.colors?.[1] ?? '#fde047';
+      : heroSkillSpec?.colors?.[0] ?? '#fde047';
     const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
 
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.

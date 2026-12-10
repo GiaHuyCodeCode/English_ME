@@ -4,6 +4,7 @@ import { createFrame, clearFrame, createFx, composite } from '../../../lib/pixel
 import { PFX } from './pixel-fx-catalog';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
 import { HERO_IDENTITY, schoolOf, type FxCue } from './hero-identity/index';
+import { HERO_PALETTE } from './hero-palettes';
 import { SCHOOLS } from './hero-schools';
 import type { HeroMove, TechniqueFx } from './combat-engine';
 
@@ -85,10 +86,19 @@ const isHex6 = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
 const shade = (c: string, k: number) =>
   '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
 
-/** Dark-to-bright ramp from a main color into its glow color, white at the hottest step. */
-export function heroRamp([primary, , glow]: Colors): string[] | undefined {
+const mix = (a: string, b: string) =>
+  '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
+
+/**
+ * Dark-to-bright ramp from a main color into its glow color, white at the hottest step. A known hero brings its
+ * own dark tone (hero-palettes); otherwise the dark steps are shades of the main color.
+ */
+export function heroRamp([primary, , glow]: Colors, warriorId?: string): string[] | undefined {
   if (!isHex6(primary) || !isHex6(glow)) return undefined;
-  return [shade(primary, 0.3), shade(primary, 0.6), primary, glow, '#ffffff'];
+  const dark = warriorId ? HERO_PALETTE[warriorId]?.[0] : undefined;
+  return dark
+    ? [dark, mix(dark, primary), primary, glow, '#ffffff']
+    : [shade(primary, 0.3), shade(primary, 0.6), primary, glow, '#ffffff'];
 }
 
 /** Spark ramp, brightest first (pixelfx order), from the secondary color. */
@@ -312,7 +322,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     hit(h: PixelHit, nowMs: number, still = false) {
       const school = schoolOf(h.warriorId);
       const def = school ? SCHOOLS[school] : null;
-      const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors), still };
+      const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors, h.warriorId), still };
       const impact = h.finisher ? PFX.critHit : def ? PFX[def.hitFx] : PFX.hitSpark;
       spawn(impact, { ...at, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { aim: ((h.seed % 7) - 3) * 0.05 });
       if (still || h.finisher || !h.firstOfBeat || h.form < 1) return;
