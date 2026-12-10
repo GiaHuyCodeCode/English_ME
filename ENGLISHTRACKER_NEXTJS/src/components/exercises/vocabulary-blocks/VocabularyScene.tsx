@@ -53,6 +53,7 @@ import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE } from './hero-palettes';
 import PerfProbe from './PerfProbe';
 import { perfSignals } from './perf-stats';
+import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss } from './boss-hd';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
@@ -628,7 +629,7 @@ export default function VocabularyScene({
   }, [classic, isGhostMode, stage.id, bossDamage, phaseTwo, shadowBoss]);
   const drawBossFrame = (now: number) => {
     const cur = bossDrawRef.current;
-    if (cur.ghost) return;
+    if (cur.ghost || killed('boss')) return;
     (cur.classic ? drawBattleBoss : drawHdBoss)(bossRef.current, cur.stageId, lastBossPoseRef.current, lastStepRef.current, {
       poseMs: now - bossPoseSinceRef.current,
       clockMs: now,
@@ -854,7 +855,7 @@ export default function VocabularyScene({
     // Ultimate overlays (dim, burst, ring, tint) only animate opacity/transform, so they stay on the GPU.
     const ultiFx = (cls: string, x?: number, y?: number, color?: string, ms?: number) => {
       const layer = ultiFxRef.current;
-      if (!layer || reducedMotion || slowMotion) return;
+      if (!layer || reducedMotion || slowMotion || killed('fx')) return;
       const el = document.createElement('span');
       el.className = cls;
       if (x !== undefined && y !== undefined) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
@@ -1016,7 +1017,7 @@ export default function VocabularyScene({
       // so the final blast does not also pay for a sprite redraw every frame.
       const heroHeld = posing && posedDrawn;
       if (posing) posedDrawn = true;
-      if (heroCtx && progress < 1 && !heroHeld) {
+      if (heroCtx && progress < 1 && !heroHeld && !killed('hero')) {
         drawHeroCombatSprite(heroCtx, spriteOpts);
         if (snapshot.heroPose === 'hit' || snapshot.heroPose === 'stunned') paintHurtFlash(heroCtx, now);
         if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);

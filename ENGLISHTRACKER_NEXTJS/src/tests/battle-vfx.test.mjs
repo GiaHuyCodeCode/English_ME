@@ -75,6 +75,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === './fx-warmup') return fxWarmup;
       if (name === './boss-identity/index') return bossIdentity;
       if (name === './boss-stage') return bossStage;
+      if (name === './perf-flags') return { killed: () => false };
       if (name === './pixel-fx-client') return { createPixelFxClient: () => localPixelClient(pixels) };
       throw new Error(name);
     },

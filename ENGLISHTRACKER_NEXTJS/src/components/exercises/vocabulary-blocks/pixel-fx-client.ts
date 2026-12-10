@@ -4,6 +4,7 @@
 import { createPixelFxLayer, type PixelHit, type PixelSpawn } from './pixel-fx-layer';
 import { PFX, type PixelFxModule } from './pixel-fx-catalog';
 import { perfSignals } from './perf-stats';
+import { killed } from './perf-flags';
 import type { PfxName, PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
 import type { HeroMove, TechniqueFx } from './combat-engine';
 import type { FxCue } from './hero-identity/types';
@@ -91,27 +92,32 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
 
   return {
     spawn(mod, at, nowMs, extra) {
+      if (killed('px')) return;
       show();
       if (local) return local.spawn(mod, at, nowMs, extra);
       const name = NAME_OF.get(mod);
       if (name) send({ t: 'spawn', mod: name, at, now: nowMs, extra });
     },
     technique(id, move, fallback, at, nowMs, finisher = false, span) {
+      if (killed('px')) return;
       show();
       if (local) return local.technique(id, move, fallback, at, nowMs, finisher, span);
       send({ t: 'technique', id: id ?? undefined, move, fallback, at, now: nowMs, finisher, span });
     },
     cue(cue, at, nowMs, fit) {
+      if (killed('px')) return;
       show();
       if (local) return local.cue(cue, at, nowMs, fit);
       send({ t: 'cue', cue, at, now: nowMs, fit });
     },
     ultimate(id, progress, at, nowMs, still = false) {
+      if (killed('px')) return;
       show();
       if (local) return local.ultimate(id, progress, at, nowMs, still);
       send({ t: 'ultimate', id, progress, at, now: nowMs, still });
     },
     hit(h, nowMs, still = false) {
+      if (killed('px')) return;
       show();
       if (local) return local.hit(h, nowMs, still);
       send({ t: 'hit', h, now: nowMs, still });
@@ -135,6 +141,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       send({ t: 'warm', names });
     },
     frame(cssW, cssH, scale, dt, frozen, nowMs) {
+      if (killed('px')) return;
       if (local) {
         local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
         if (local.lastPaintMs) perfSignals.onPaint?.(local.lastPaintMs);

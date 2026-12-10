@@ -18,6 +18,7 @@ import {
   type UltiId,
 } from './combat-engine';
 import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
+import { killed } from './perf-flags';
 import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { drawBossStage, drawTelegraph } from './boss-stage';
 import { heroRamp, sparkRamp, ultiProgress } from './pixel-fx-layer';
@@ -1964,6 +1965,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   }), []);
 
   function drawVector(frame: VfxFrame) {
+      if (killed('vec')) return;
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext('2d');
       if (!canvas || !ctx) return;
