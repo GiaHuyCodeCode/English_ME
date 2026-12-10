@@ -2843,10 +2843,12 @@ export function computeCombatSnapshot(params: {
       const k = (p - tl.strikeEnd) / (1 - tl.strikeEnd);
       const last = tl.beats[tl.beats.length - 1];
       const end = heroBeatOffset(last, 1, profile, gap);
-      const t = easeOutCubic(k);
+      // An ultimate's retreat is only ~0.3 s: the cubic ease-out threw the hero a tenth of the arena in its very first
+      // frame, which read as a teleport. A sine ease-in-out leaves from rest and lands softly instead.
+      const t = params.isUlti ? 0.5 - 0.5 * Math.cos(Math.PI * k) : easeOutCubic(k);
       heroX = lerp(contactX + end.dx, heroBaseX, t);
       heroY = lerp(end.y, 0, t) - 0.2 * Math.sin(t * Math.PI);
-      heroFlip = clamp01(k * 1.25);
+      heroFlip = clamp01(k * (params.isUlti ? 1.08 : 1.25));
       heroPose = k < 0.85 ? 'dash' : 'idle';
       const kb = knockback(k, isStageClear ? 0.09 : big ? 0.07 : 0.05, isStageClear ? 0.3 : big ? 0.2 : 0.12);
       bossX = bossBaseX + shove * (1 - t) + kb.dx;
