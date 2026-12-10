@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
 export async function resolve(specifier, context, nextResolve) {
-  if (specifier.startsWith('.') && !specifier.endsWith('.ts')) {
+  // The app's `@/` alias points at src/, one level above this file.
+  if (specifier.startsWith('@/')) specifier = new URL('../' + specifier.slice(2), import.meta.url).href;
+  if ((specifier.startsWith('.') || specifier.startsWith('file:')) && !specifier.endsWith('.ts')) {
     try { return await nextResolve(specifier + '.ts', context); } catch {}
   }
   return nextResolve(specifier, context);

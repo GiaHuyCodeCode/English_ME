@@ -1315,7 +1315,7 @@ export function DictationBlock({
         .filter((card) => roundBattleCompleted.has(card.word.trim().toLowerCase())).length;
       const phaseTwo = opponentMode !== 'ghost' && stageSize > 1 && doneInStage * 2 >= stageSize;
       const seq = bossAttackSeqRef.current;
-      const bossSkill = selectBossSkill(activeBossId, phaseTwo ? 2 - (seq % 2) : seq);
+      const bossSkill = selectBossSkill(activeBossId, phaseTwo ? 4 - (seq % 3) : seq);
       bossAttackSeqRef.current += 1;
       clearParry();
       const missedBefore = memoryRef.current.misses[word.trim().toLowerCase()] ?? 0;

@@ -3,6 +3,7 @@
 // worker fails, the layer runs here on the main thread as before.
 import { createPixelFxLayer, type PixelHit, type PixelSpawn } from './pixel-fx-layer';
 import { PFX, type PixelFxModule } from './pixel-fx-catalog';
+import { perfSignals } from './perf-stats';
 import type { PfxName, PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
 import type { HeroMove, TechniqueFx } from './combat-engine';
 import type { FxCue } from './hero-identity/types';
@@ -19,6 +20,8 @@ export interface PixelFxClient {
   ultimate(id: string, progress: number, at: PixelSpawn, nowMs: number, still?: boolean): void;
   hit(h: PixelHit, nowMs: number, still?: boolean): void;
   reset(): void;
+  /** Prepares the effects a match will use (worker only: on the main thread warming would be the hitch itself). */
+  warm(names: PfxName[]): void;
   /** One animation frame: advances by dt (nothing while frozen by hit-stop) and paints. */
   frame(cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number): void;
   dispose(): void;
@@ -57,8 +60,10 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
     try {
       worker = new Worker(new URL('./pixel-fx.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e: MessageEvent<PixelFxReply>) => {
-        if (e.data.t === 'done') inFlight = false;
-        else goLocal();
+        if (e.data.t === 'done') {
+          inFlight = false;
+          if (e.data.paintMs) perfSignals.onPaint?.(e.data.paintMs);
+        } else goLocal();
       };
       worker.onerror = (e) => {
         e.preventDefault();
@@ -106,8 +111,15 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       }
       send({ t: 'reset' });
     },
+    warm(names) {
+      send({ t: 'warm', names });
+    },
     frame(cssW, cssH, scale, dt, frozen, nowMs) {
-      if (local) return local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
+      if (local) {
+        local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
+        if (local.lastPaintMs) perfSignals.onPaint?.(local.lastPaintMs);
+        return;
+      }
       if (!worker || cssW <= 0 || cssH <= 0) return;
       // The worker sizes its own pixels; the page element showing them is sized here.
       const s = Math.max(1, scale);

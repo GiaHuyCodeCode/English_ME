@@ -18,8 +18,8 @@ test('every hero of the roster has an identity drawn from a distinct anime/manga
   }
 });
 
-test('the 16 schools each hold heroes and slow the fight by a set tempo', () => {
-  assert.equal(Object.keys(SCHOOLS).length, 16);
+test('the 24 schools each hold heroes and slow the fight by a set tempo', () => {
+  assert.equal(Object.keys(SCHOOLS).length, 24);
   for (const [school, def] of Object.entries(SCHOOLS)) {
     assert.ok(Object.values(HERO_IDENTITY).some((h) => h.school === school), `${school} has heroes`);
     assert.ok(def.tempo >= 1.15 && def.tempo <= 1.45, `${school} tempo ${def.tempo}`);
@@ -29,7 +29,7 @@ test('the 16 schools each hold heroes and slow the fight by a set tempo', () => 
   }
   assert.equal(heroTempo('thunder_ronin'), SCHOOLS.breathing.tempo);
   assert.equal(heroTempo(undefined), 1);
-  assert.equal(schoolOf('infinity_sorcerer'), 'jujutsu');
+  assert.equal(schoolOf('infinity_sorcerer'), 'domain');
 });
 
 test('kits come from the identity: original technique names, their own effects, a staged ultimate', () => {
@@ -56,12 +56,12 @@ test('kits come from the identity: original technique names, their own effects, 
   assert.equal(new Set(ultiSigs).size, 100, 'no two ultimates play the same effect sequence');
 });
 
-test('school moves are shared only inside their school, and every one of them is used', () => {
+test('school moves stay within the schools listed for them, and every one of them is used', () => {
   assert.deepEqual([...Object.keys(SCHOOL_MOVES)].sort(), [...EXCLUSIVE_MOVES].sort());
   for (const id of ids) {
     for (const t of HERO_IDENTITY[id].techniques) {
-      const owner = SCHOOL_MOVES[t.move];
-      if (owner) assert.equal(owner, HERO_IDENTITY[id].school, `${id} uses ${t.move} of ${owner}`);
+      const owners = SCHOOL_MOVES[t.move];
+      if (owners) assert.ok(owners.includes(HERO_IDENTITY[id].school), `${id} uses ${t.move} of ${owners}`);
     }
   }
 });

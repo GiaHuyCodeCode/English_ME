@@ -2,7 +2,7 @@ import { type BossArchetypeId, DEFAULT_BOSS_ORDER } from './boss-stages';
 import { BOSS_SPRITE_SHEETS, drawSpriteSheetFrame } from '@/lib/sprite-sheet-loader';
 import type { BossActorPose, CombatActorPose } from './combat-engine';
 
-const BACKDROP_PALETTES: Record<BossArchetypeId, readonly [string, string, string, string, string, string]> = {
+export const BACKDROP_PALETTES: Record<BossArchetypeId, readonly [string, string, string, string, string, string]> = {
   spectral_lich: ['#111629', '#1b2442', '#26345a', '#354b75', '#38bdf8', '#a5f3fc'],
   magma_demon: ['#1a0e12', '#2c1518', '#4a1d19', '#7c2d12', '#f97316', '#fde047'],
   crimson_juggernaut: ['#120e1a', '#211626', '#3b1824', '#6b1d2f', '#ef4444', '#fca5a5'],
@@ -13,7 +13,7 @@ const BACKDROP_PALETTES: Record<BossArchetypeId, readonly [string, string, strin
   storm_dragon: ['#0b1728', '#17304b', '#245474', '#33718b', '#38bdf8', '#fde047'],
 };
 
-function resolveBossId(boss: number | BossArchetypeId): BossArchetypeId {
+export function resolveBossId(boss: number | BossArchetypeId): BossArchetypeId {
   if (typeof boss === 'string' && boss in BACKDROP_PALETTES) return boss;
   const idx = typeof boss === 'number' && Number.isFinite(boss)
     ? ((Math.trunc(boss) % DEFAULT_BOSS_ORDER.length) + DEFAULT_BOSS_ORDER.length) % DEFAULT_BOSS_ORDER.length
@@ -389,16 +389,16 @@ const LYING_FLAT = 0.62;
  * recoil from the blow, thrown back through the air, slam + two shrinking bounces, skid to a stop, lie
  * twitching, push up on an elbow and tremble, then stagger back to its feet.
  */
-const FALL = { recoil: 90, land: 330, squash: 390, bounce1: 470, bounce2: 520, skid: 650, lie: 960, elbow: 1150, struggle: 1290, total: 1540 } as const;
+export const FALL = { recoil: 90, land: 330, squash: 390, bounce1: 470, bounce2: 520, skid: 650, lie: 960, elbow: 1150, struggle: 1290, total: 1540 } as const;
 export const BOSS_FALL_MS = FALL.total;
 /** When a defeated boss bursts into pixels (after it has hit the floor and skidded to a stop). */
-const SHATTER_AT = FALL.skid;
+export const SHATTER_AT = FALL.skid;
 
 interface FallFrame { angle: number; slide: number; lift: number; sx: number; sy: number; airborne: boolean; flat?: number }
 
 const REST: FallFrame = { angle: 0, slide: 0, lift: 0, sx: 1, sy: 1, airborne: false };
 
-function fallFrame(t: number, stayDown: boolean): FallFrame {
+export function fallFrame(t: number, stayDown: boolean): FallFrame {
   const A = FALL_ANGLE;
   const SLIDE = 5;
   if (t < FALL.recoil) {
@@ -1259,7 +1259,7 @@ export function drawArenaWear(canvas: HTMLCanvasElement | null, boss: number | B
   }
 }
 
-const SHATTER_MS = 520;
+export const SHATTER_MS = 520;
 
 /**
  * Hurt flicker painted into an actor's own canvas (red tint, then white, every 70 ms). It replaces a CSS

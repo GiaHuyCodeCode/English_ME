@@ -15,7 +15,9 @@ export type PixelFxCommand =
   | { t: 'ultimate'; id: string; progress: number; at: PixelSpawn; now: number; still: boolean }
   | { t: 'hit'; h: PixelHit; now: number; still: boolean }
   | { t: 'reset' }
+  /** Draw these effects once while idle, ahead of their first use. */
+  | { t: 'warm'; names: PfxName[] }
   /** dt is the effect time to advance: hit-stop frames add none. */
   | { t: 'frame'; cssW: number; cssH: number; scale: number; dt: number; now: number };
 
-export type PixelFxReply = { t: 'done' } | { t: 'fail' };
+export type PixelFxReply = { t: 'done'; paintMs: number } | { t: 'fail' };

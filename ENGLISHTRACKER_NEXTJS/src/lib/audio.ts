@@ -533,6 +533,10 @@ class AudioManager {
     moonCrescent: 'moon', moonDragonTail: 'moon', crescentFlurry: 'moon', moonbowCascade: 'moon',
     antRush: 'ant', clawFrenzy: 'ant', royalRoar: 'ant', swarmApocalypse: 'ant',
     dragonThunder: 'storm', thunderBagua: 'storm', dragonTwister: 'storm', boroBreath: 'storm',
+    graspHeart: 'lich', summonUndead: 'lich', meigoHound: 'magma', magmaKick: 'magma',
+    quakeStomp: 'titan', hardenCounter: 'titan', twinFangs: 'shadow', shadowClaws: 'shadow',
+    spiderWeb: 'curse', fourArmRush: 'curse', catastropheMoon: 'moon', drawSlash: 'moon',
+    shockWave: 'ant', venomClaw: 'ant', boroBlast: 'storm', clubSweep: 'storm',
   };
 
   /**

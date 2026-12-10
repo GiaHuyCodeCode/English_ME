@@ -6,6 +6,7 @@ import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
+import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
 import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintHurtFlash, type BossDamage } from './boss-art';
 import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
@@ -16,6 +17,8 @@ import {
   type BossArchetypeId,
 } from './boss-stages';
 import {
+  BOSS_ATTACK_KEYBOARD_MS,
+  BOSS_ATTACK_MS,
   BOSS_ULTIMATE_KEYBOARD_MS,
   BOSS_ULTIMATE_MS,
   bossUltimateFor,
@@ -36,6 +39,7 @@ import {
   WARRIOR_ROSTER,
   type BossActorPose,
   type BossSkillId,
+  type BossUltimateId,
   type ComboScript,
   type CombatActorPose,
   type HeroForm,
@@ -46,6 +50,10 @@ import {
 } from './combat-engine';
 import { elementOf } from './pixel-fx-catalog';
 import { formatOpponentName } from './opponent-display';
+import { HERO_PALETTE } from './hero-palettes';
+import PerfProbe from './PerfProbe';
+import { drawHdBoss, prewarmHdBoss } from './boss-hd';
+import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 
@@ -76,8 +84,6 @@ function pickGhostWarriorId(seed: string, avoid?: WarriorArchetypeId): WarriorAr
 }
 
 /** Boss counter-attacks keep the snappy pre-combo timing. */
-const BOSS_ATTACK_MS = 950;
-const BOSS_ATTACK_KEYBOARD_MS = 650;
 /** After landing a blow the boss keeps laughing at the hero for a moment. */
 const BOSS_GLOAT_MS = 1700;
 
@@ -341,7 +347,7 @@ export default function VocabularyScene({
     && ['first-correct', 'corrected'].includes(effectivePhase);
   const actorForm: HeroForm = replay ? heroSkillSpec!.paletteTier : promoting ? shown.form : heroForm;
   const actorWarriorId = replay ? heroSkillSpec!.warriorId : promoting ? shown.warriorId : warriorId;
-  const warriorColor = getWarriorDef(shown.warriorId).primaryColor;
+  const warriorColor = HERO_PALETTE[shown.warriorId ?? '']?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
 
   useEffect(() => {
     if (promoting) return;
@@ -363,8 +369,13 @@ export default function VocabularyScene({
   const bossUltimate = effectivePhase === 'wrong' && (isGhostMode ? Boolean(ghostPressure && ghostAttackIsUltimate(ghostPressure.seq)) : Boolean(rageUltimate));
   // Second phase: half the armor is gone, the boss burns with rage (aura, eyes, harder music, heavier moves).
   const phaseTwo = !isGhostMode && !finished && bossDamage >= 1;
+  // ?classic=1 keeps the old art; read after mount so the server and the first client render agree.
+  const [classic, setClassic] = useState(false);
   // In its second phase the boss fires the stronger form of its ultimate.
-  const bossUltInfo = bossUltimate && !isGhostMode ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[bossUltimateFor(stage.id)] : null;
+  const ultInfoOf = (id: BossUltimateId) => classic ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[id] : BOSS_ULTI_DATA[id][phaseTwo ? 1 : 0];
+  const bossUltInfo = bossUltimate && !isGhostMode ? ultInfoOf(bossUltimateFor(stage.id)) : null;
+  // The name of the boss's ordinary move, so each of its five reads as its own attack.
+  const bossMoveInfo = !classic && !isGhostMode && effectivePhase === 'wrong' && !bossUltimate && effectiveBossSkill ? BOSS_MOVE_DATA[effectiveBossSkill] : null;
   // Warning: one more miss fires the boss's ultimate.
   const rageReady = !isGhostMode && !finished && rage >= RAGE_MAX - 1;
   // The boss's last armor plate: the arena darkens and the music slows for the final word.
@@ -373,7 +384,7 @@ export default function VocabularyScene({
   const ultiCharge = (streak % 5) / 5;
   // One cast title at a time, top-centre between the fighters: transformation, hero ultimate or boss ultimate.
   const castTitle = transformFx ? { key: 'tf' + transformFx.id, name: transformFx.name, color: transformFx.color }
-    : ultiDef ? { key: 'hu' + effectiveEventKey, name: ultiDef.title, color: ultiDef.glowColor }
+    : ultiDef ? { key: 'hu' + effectiveEventKey, name: ultiDef.title, color: HERO_PALETTE[ultiDef.id]?.[2] ?? ultiDef.glowColor }
     : bossUltInfo ? { key: 'bu' + effectiveEventKey, name: bossUltInfo.name, color: bossUltInfo.colors[1] }
     : null;
   const shadowBoss = !isGhostMode && Boolean(shadowBossId) && shadowBossId === stage.id && stageIndex === sizes.length - 1;
@@ -501,7 +512,7 @@ export default function VocabularyScene({
     if (shown.form < prev.form || shown.warriorId === prev.warriorId || !shown.warriorId) return;
     const def = getWarriorDef(shown.warriorId);
     audioManager.playTransform();
-    setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: def.primaryColor, form: shown.form });
+    setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: HERO_PALETTE[def.id]?.[1] ?? def.primaryColor, form: shown.form });
     if (transformTimer.current) clearTimeout(transformTimer.current);
     transformTimer.current = setTimeout(() => setTransformFx(null), HERO_TRANSFORM_MS);
   }, [shown.form, shown.warriorId]);
@@ -605,12 +616,17 @@ export default function VocabularyScene({
 
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
-  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss });
-  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss };
+  useEffect(() => setClassic(classicBattle()), []);
+  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic });
+  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic };
+  // Every pose of the boss on stage is painted while idle, before the fight asks for it.
+  useEffect(() => {
+    if (!classic && !isGhostMode) prewarmHdBoss(stage.id, { damage: bossDamage, enraged: phaseTwo, shadow: shadowBoss });
+  }, [classic, isGhostMode, stage.id, bossDamage, phaseTwo, shadowBoss]);
   const drawBossFrame = (now: number) => {
     const cur = bossDrawRef.current;
     if (cur.ghost) return;
-    drawBattleBoss(bossRef.current, cur.stageId, lastBossPoseRef.current, lastStepRef.current, {
+    (cur.classic ? drawBattleBoss : drawHdBoss)(bossRef.current, cur.stageId, lastBossPoseRef.current, lastStepRef.current, {
       poseMs: now - bossPoseSinceRef.current,
       clockMs: now,
       damage: cur.damage,
@@ -836,8 +852,8 @@ export default function VocabularyScene({
       while (layer.childElementCount > 5) layer.firstElementChild?.remove();
     };
     const ultColor = wrong
-      ? (bossUltimate && !isGhostMode ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[bossUltimateFor(stage.id)].colors[1] : '#ef4444')
-      : heroSkillSpec?.colors?.[1] ?? '#fde047';
+      ? (bossUltimate && !isGhostMode ? ultInfoOf(bossUltimateFor(stage.id)).colors[1] : '#ef4444')
+      : heroSkillSpec?.colors?.[0] ?? '#fde047';
     const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
 
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
@@ -914,7 +930,8 @@ export default function VocabularyScene({
         isUlti: Boolean(heroSkillSpec?.isUlti),
         combo: wrong ? undefined : script,
         // ~54px between hero and boss centers: blades overlap the boss body at any arena width.
-        contactGap: width > 0 ? 54 / width : 0.11,
+        // The hero stops in front of the boss, however wide it is drawn.
+        contactGap: width > 0 ? (bossDrawRef.current.classic ? 54 : (bossRef.current?.offsetWidth ?? 144) * 0.47) / width : 0.11,
         bossUltimate,
         knockdown,
       });
@@ -1072,6 +1089,7 @@ export default function VocabularyScene({
           bossSkill: resolvedBossSkill,
           bossUltimate: bossUltimate ? bossUltimateFor(isGhostMode ? 'spectral_lich' : stage.id) : null,
           bossPhaseTwo: phaseTwo,
+          classic: bossDrawRef.current.classic,
           isStageClear: effectiveClear,
           form: actorForm,
           keyboardOpen,
@@ -1265,7 +1283,7 @@ export default function VocabularyScene({
             ) : (
               <>
                 {rageReady && <span className={styles.rageGlow} />}
-                <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
+                <canvas ref={bossRef} width={classic ? 64 : 96} height={classic ? 48 : 72} className={styles.bossSprite} data-hd={classic ? undefined : true} />
               </>
             )}
           </div>
@@ -1280,9 +1298,13 @@ export default function VocabularyScene({
           </div>
         )}
 
-        <BattleVfxCanvas ref={vfxRef} />
+        <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
+        {bossMoveInfo && !castTitle && !slowMotion && (
+          <span key={'bm' + effectiveEventKey} className={styles.bossMoveName} aria-hidden="true"
+            style={{ '--move-color': bossMoveInfo.colors[1] } as CSSProperties}>{bossMoveInfo.name}</span>
+        )}
         {castTitle && (
           <span key={castTitle.key} className={styles.ultiTitle} data-boss={bossUltInfo && !ultiDef && !transformFx ? true : undefined}
             data-hero={ultiDef && !transformFx ? true : undefined}
@@ -1305,6 +1327,7 @@ export default function VocabularyScene({
             : null}
         </div>
       </div>
+      <PerfProbe exchange={driving} />
       {children && <div className={styles.controls}>{children}</div>}
       {track && <div className={styles.track}>{track}</div>}
     </section>

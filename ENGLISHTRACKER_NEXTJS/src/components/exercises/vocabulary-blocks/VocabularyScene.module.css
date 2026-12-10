@@ -119,6 +119,25 @@
   filter: drop-shadow(2px 2px 0 var(--boss-color)) drop-shadow(-2px -2px 0 var(--boss-color));
 }
 
+/* The redrawn bosses: 96x72 art with its outline baked in, so no drop-shadow filter to repaint. */
+.bossSprite[data-hd] {
+  width: 144px;
+  height: 108px;
+  filter: none;
+}
+
+/* A tall boss reaches up behind its name: give the HUD a backing so it stays readable. */
+.arena:has(.bossSprite[data-hd]) .bossHud {
+  padding: .15rem .35rem .2rem;
+  border-radius: 3px;
+  background: #0a131ed1;
+}
+
+.scene[data-keyboard-open] .bossSprite[data-hd] {
+  width: 96px;
+  height: 72px;
+}
+
 .arena[data-stage='open'] .monster {
   opacity: .55;
 }
@@ -294,6 +313,7 @@
   .arena { height: clamp(17rem, 26vw, 22rem); min-height: 0; }
   .heroSprite { width: 192px !important; height: 144px !important; }
   .bossSprite { width: 192px; height: 144px; }
+  .bossSprite[data-hd] { width: 288px; height: 216px; }
   .progress, .bossHud, .bossHud > span, .bossHud small { font-size: 1rem; }
   .bossHpTrack { width: 12rem; height: 12px; }
   .arena[data-full-width] { grid-column: 1 / -1; }
@@ -1021,6 +1041,34 @@
   from { opacity: 1; transform: translateX(-50%); }
   to { opacity: 0; transform: translateX(-50%) scale(2.4, .1); }
 }
+/* The boss's ordinary move, named as it strikes. */
+.bossMoveName {
+  position: absolute;
+  z-index: 8;
+  top: 30%;
+  left: 50%;
+  max-width: 46%;
+  transform: translateX(-50%);
+  color: #fff;
+  font: italic 800 .7rem/1.2 var(--font-mono, monospace);
+  letter-spacing: .04em;
+  text-align: center;
+  text-shadow: 0 1px 0 #02030a, 0 0 6px var(--move-color, #ef4444), 0 0 2px var(--move-color, #ef4444);
+  border-bottom: 2px solid var(--move-color, #ef4444);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: bossMoveName .62s steps(8, end) both;
+}
+@keyframes bossMoveName {
+  0% { opacity: 0; translate: 18px 0; }
+  16% { opacity: 1; translate: 0 0; }
+  82% { opacity: 1; }
+  100% { opacity: 0; translate: -8px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bossMoveName { animation: none; }
+}
+
 .ultiGauge {
   position: absolute;
   z-index: 3;

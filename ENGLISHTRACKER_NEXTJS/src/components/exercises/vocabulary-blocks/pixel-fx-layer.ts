@@ -4,6 +4,7 @@ import { createFrame, clearFrame, createFx, composite } from '../../../lib/pixel
 import { PFX } from './pixel-fx-catalog';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
 import { HERO_IDENTITY, schoolOf, type FxCue } from './hero-identity/index';
+import { HERO_PALETTE } from './hero-palettes';
 import { SCHOOLS } from './hero-schools';
 import type { HeroMove, TechniqueFx } from './combat-engine';
 
@@ -67,6 +68,8 @@ const SLOW_MS = 9;
  * (7-16 ms a frame in a worker, several times that on a phone), which is where frames used to be dropped.
  */
 const HALF_RATE_MS = 6;
+/** Longest a finisher's effects may run, in seconds: the ultimate carries the spectacle, the finisher the blow. */
+export const FINISHER_MAX_S = 0.8;
 const HALF_RATE_STEP = 1 / 30 - 0.002;
 const GLOW = 0.5; // pixelfx: glow 0.2-0.5 keeps colors from washing out
 /** Without a known hand, the hero stands about this many art px left of the contact. */
@@ -85,10 +88,19 @@ const isHex6 = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
 const shade = (c: string, k: number) =>
   '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
 
-/** Dark-to-bright ramp from a main color into its glow color, white at the hottest step. */
-export function heroRamp([primary, , glow]: Colors): string[] | undefined {
+const mix = (a: string, b: string) =>
+  '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
+
+/**
+ * Dark-to-bright ramp from a main color into its glow color, white at the hottest step. A known hero brings its
+ * own dark tone (hero-palettes); otherwise the dark steps are shades of the main color.
+ */
+export function heroRamp([primary, , glow]: Colors, warriorId?: string): string[] | undefined {
   if (!isHex6(primary) || !isHex6(glow)) return undefined;
-  return [shade(primary, 0.3), shade(primary, 0.6), primary, glow, '#ffffff'];
+  const dark = warriorId ? HERO_PALETTE[warriorId]?.[0] : undefined;
+  return dark
+    ? [dark, mix(dark, primary), primary, glow, '#ffffff']
+    : [shade(primary, 0.3), shade(primary, 0.6), primary, glow, '#ffffff'];
 }
 
 /** Spark ramp, brightest first (pixelfx order), from the secondary color. */
@@ -143,6 +155,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
   let arenaH = 0;
   // Smoothed cost (ms) of one paint: past SLOW_MS the layer sheds its extra weather tiles and stops adding them.
   let paintMs = 0;
+  let lastPaintMs = 0;
   // Time owed to effects while painting is skipped on half-rate frames, and a spawn that must show at once.
   let carry = 0;
   let fresh = false;
@@ -182,7 +195,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     const mod = PFX[cue.fx];
     if (!mod) return;
     const s = Math.max(1, at.scale);
-    const hx = at.hx ?? at.x - HAND_GAP * s;
+    // A boss attacks leftwards (at.flip): its hand is on the right, and forward-facing effects mirror.
+    const dir = at.flip ? -1 : 1;
+    const hx = at.hx ?? at.x - dir * HAND_GAP * s;
     const hy = at.hy ?? at.y;
     const where = cue.at ?? 'boss';
     let x = at.x;
@@ -213,7 +228,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
               // Fixed per tile, not per battle: fog, storm & co bake noise per seed (up to 240 ms), once.
               seed: weatherTileSeed(mod, i, j),
               palette,
-              flip: cue.flip ?? false,
+              flip: Boolean(at.flip) !== Boolean(cue.flip),
               fit,
               dx,
               dy: 0,
@@ -225,8 +240,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
         return;
       }
     } else {
-      // Never start a forward cut behind the hero.
-      dx -= Math.min(reachOf(mod), Math.max(0, (at.x - hx) / s));
+      // Never start a forward cut behind the attacker.
+      dx -= dir * Math.min(reachOf(mod), Math.max(0, (dir * (at.x - hx)) / s));
     }
     const palette = cue.palette === 'own' ? undefined : cue.palette === 'spark' ? at.sparks ?? at.palette : at.palette;
     const extra: Record<string, unknown> = { ...(cue.opts ?? {}) };
@@ -238,11 +253,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       scale: at.scale,
       seed: at.seed,
       palette,
-      flip: cue.flip ?? false,
+      flip: Boolean(at.flip) !== Boolean(cue.flip),
       fit,
       dx,
       // The arena is only ~70 art px tall above the floor: a big lift would carry the effect off screen.
-      dy: Math.max(-20, Math.min(30, cue.dy ?? 0)),
+      dy: Math.max(-20, Math.min(48, cue.dy ?? 0)),
       still,
       travelFrom: cue.travel && !still ? hx : undefined,
     }, nowMs, extra);
@@ -251,6 +266,10 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
   return {
     get count() {
       return live.length;
+    },
+    /** Cost of the paint the last render() made, ms; 0 if it painted nothing (read by the ?perf=1 probe). */
+    get lastPaintMs() {
+      return lastPaintMs;
     },
     reset() {
       live.length = 0;
@@ -262,6 +281,10 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       fresh = false;
     },
     spawn,
+    /** Seconds each live effect plays for (tests read this). */
+    lifetimes() {
+      return live.map((e) => (Number.isFinite(e.stopAt) ? e.stopAt : (e.fx.meta?.duration ?? 1) / e.speed));
+    },
     /** One identity cue, played within `fit` seconds unless the cue sets its own. */
     cue(cue: FxCue, at: PixelSpawn, nowMs: number, fit: number) {
       play(cue, at, nowMs, cue.fit ?? fit);
@@ -274,7 +297,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       const identity = warriorId ? HERO_IDENTITY[warriorId] : undefined;
       const cues = identity && (finisher ? identity.finisher.cues : identity.techniques.find((t) => t.move === move)?.cues);
       if (cues) {
-        for (const cue of cues) play(cue, at, nowMs, fitWithin(cue.fit ?? (finisher ? 0.8 : 0.55), span));
+        const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
+        for (const cue of cues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));
         return;
       }
       if (!fallback) return;
@@ -312,7 +336,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     hit(h: PixelHit, nowMs: number, still = false) {
       const school = schoolOf(h.warriorId);
       const def = school ? SCHOOLS[school] : null;
-      const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors), still };
+      const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors, h.warriorId), still };
       const impact = h.finisher ? PFX.critHit : def ? PFX[def.hitFx] : PFX.hitSpark;
       spawn(impact, { ...at, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { aim: ((h.seed % 7) - 3) * 0.05 });
       if (still || h.finisher || !h.firstOfBeat || h.form < 1) return;
@@ -323,6 +347,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     },
     /** Steps (unless frozen by hit-stop) and paints every live effect onto the pixel canvas. */
     render(canvas: HTMLCanvasElement | OffscreenCanvas | null, cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number) {
+      lastPaintMs = 0;
       for (let i = queued.length - 1; i >= 0; i--) {
         if (queued[i].due > nowMs) continue;
         const [q] = queued.splice(i, 1);
@@ -382,7 +407,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       for (const e of live) e.fx.draw(frame, undefined);
       composite(frame, img!.data, null, 1);
       ctx.putImageData(img!, 0, 0);
-      paintMs += (performance.now() - t0 - paintMs) * 0.1;
+      lastPaintMs = performance.now() - t0;
+      paintMs += (lastPaintMs - paintMs) * 0.1;
       painted = true;
     },
   };

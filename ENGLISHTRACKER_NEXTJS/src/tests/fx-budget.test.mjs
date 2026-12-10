@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { PFX_COST_MS } from '../components/exercises/vocabulary-blocks/pixel-fx-cost.ts';
+import { ULTI_PEAK_BUDGET_MS, ultiPeakMs } from '../components/exercises/vocabulary-blocks/fx-budget.ts';
+import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
+import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+
+test('every catalog effect has a measured cost (run scripts/measure-fx-cost.mjs after adding one)', () => {
+  assert.deepEqual(Object.keys(PFX_COST_MS).sort(), Object.keys(PFX).sort());
+  for (const [name, ms] of Object.entries(PFX_COST_MS)) assert.ok(ms >= 0 && ms < 60, `${name} ${ms}`);
+});
+
+test('no hero ultimate stacks more effect work than the budget', () => {
+  for (const [id, h] of Object.entries(HERO_IDENTITY)) {
+    const peak = ultiPeakMs(h);
+    assert.ok(peak <= ULTI_PEAK_BUDGET_MS, `${id}: ${peak.toFixed(1)} ms > ${ULTI_PEAK_BUDGET_MS}`);
+  }
+});
+
+test('effects that play together add up; effects that do not overlap do not', () => {
+  const ulti = (...phases) => ({ ulti: { name: 'x', phases } });
+  const one = ultiPeakMs(ulti({ start: 0, fx: 'nuke' }));
+  assert.equal(one, PFX_COST_MS.nuke);
+  assert.equal(ultiPeakMs(ulti({ start: 0.5, fx: 'nuke' }, { start: 0.5, fx: 'nuke' })), 2 * one);
+  assert.equal(ultiPeakMs(ulti({ start: 0, fx: 'nuke', fit: 0.2 }, { start: 0.9, fx: 'nuke' })), one);
+});

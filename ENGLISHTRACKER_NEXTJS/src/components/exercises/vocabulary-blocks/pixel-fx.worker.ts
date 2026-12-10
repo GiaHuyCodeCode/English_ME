@@ -4,7 +4,7 @@
 import { createPixelFxLayer, weatherTileSeed } from './pixel-fx-layer';
 import { PFX } from './pixel-fx-catalog';
 import { createFrame, clearFrame, createFx } from '../../../lib/pixelfx/core/index.js';
-import type { PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
+import type { PfxName, PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
 
 const layer = createPixelFxLayer();
 let canvas: OffscreenCanvas | null = null;
@@ -15,17 +15,30 @@ let dirty = false;
 // The first 1-3 draws of every effect cost 20-35 ms (cold JIT, first allocations): that was the freeze when an
 // ultimate's orb or pillar first appeared. Draw each effect once into a scratch frame while the worker is idle,
 // one per tick, so spawn calls interleave and real battle frames never meet a cold effect.
-function warmUp() {
-  // Every ultimate ends on impactFrame, whose first build is the costliest: it goes first.
-  const mods = [PFX.impactFrame, ...Object.values(PFX)].flatMap((mod) =>
+const warmed = new Set<PfxName>();
+const warmQueue: { mod: (typeof PFX)[PfxName]; seed: number }[] = [];
+let warming = false;
+let scratch: ReturnType<typeof createFrame> | null = null;
+
+function warmUp(names: PfxName[]) {
+  for (const name of names) {
+    const mod = PFX[name];
+    if (!mod || warmed.has(name)) continue;
+    warmed.add(name);
     // Full-screen weather is tiled with a second seed (its own noise bake): the final blast of an ultimate spawns it.
-    mod.meta?.tags?.includes('weather') ? [{ mod, seed: weatherTileSeed(mod, 0, 0) }, { mod, seed: weatherTileSeed(mod, 1, 0) }] : [{ mod, seed: Number(mod.meta?.options?.seed ?? 1) }]);
-  const scratch = createFrame(320, 180);
-  let i = 0;
+    if (mod.meta?.tags?.includes('weather')) warmQueue.push({ mod, seed: weatherTileSeed(mod, 0, 0) }, { mod, seed: weatherTileSeed(mod, 1, 0) });
+    else warmQueue.push({ mod, seed: Number(mod.meta?.options?.seed ?? 1) });
+  }
+  if (warming) return;
+  warming = true;
   const step = () => {
-    const job = mods[i++];
-    if (!job) return;
+    const job = warmQueue.shift();
+    if (!job) {
+      warming = false;
+      return;
+    }
     const { mod, seed } = job;
+    scratch ??= createFrame(320, 180);
     try {
       const dur = mod.meta?.duration ?? 1;
       const fx = createFx(mod, { x: 160, y: 140, seed, light: 0.5, height: 80 });
@@ -50,7 +63,9 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
     case 'init':
       canvas = m.canvas;
       if (!canvas.getContext('2d')) reply({ t: 'fail' });
-      else warmUp();
+      return;
+    case 'warm':
+      warmUp(m.names);
       return;
     case 'spawn': {
       const mod = PFX[m.mod];
@@ -84,7 +99,7 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
       size = { cssW: m.cssW, cssH: m.cssH, scale: m.scale };
       if (m.dt > 0 || dirty) layer.render(canvas, m.cssW, m.cssH, m.scale, m.dt, false, m.now);
       dirty = false;
-      reply({ t: 'done' });
+      reply({ t: 'done', paintMs: layer.lastPaintMs });
       return;
   }
 };
