@@ -1,8 +1,9 @@
-﻿// The frame-rate guard for effect work: how much a staged ultimate can ask of the effects worker at once.
+// The frame-rate guard for effect work: how much a staged ultimate can ask of the effects worker at once.
 // fx-budget.test.mjs fails when a hero's phases stack past the budget, before anyone sees a dropped frame.
 import { PFX } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import type { HeroIdentity } from './hero-identity/types';
+import type { BossMove } from './boss-identity/index';
 
 /** Most the staged ultimates may ask of the effects worker at once, on the measuring PC. */
 export const ULTI_PEAK_BUDGET_MS = 16;
@@ -18,5 +19,25 @@ export function ultiPeakMs(identity: Pick<HeroIdentity, 'ulti'>): number {
     const length = Math.min(p.fit ?? (p.start < 0.5 ? 1.4 : 1.2), PFX[p.fx].meta?.duration ?? 1.2);
     return { from, to: from + length, ms: PFX_COST_MS[p.fx] };
   });
+  return Math.max(0, ...spans.map((a) => spans.reduce((sum, b) => (b.from <= a.from && b.to > a.from ? sum + b.ms : sum), 0)));
+}
+
+/** Most one ordinary boss move may ask of the effects worker at once. */
+export const BOSS_MOVE_BUDGET_MS = 10;
+
+/**
+ * Highest sum of measured paint costs alive at once in a boss move: its cast cues and one effect per blow, in an
+ * exchange of this many seconds with blows at these fractions of it. The same lengths the canvas plays them for.
+ */
+export function bossPeakMs(move: BossMove, seconds: number, hits: readonly number[]): number {
+  const span = (fx: keyof typeof PFX_COST_MS, start: number, fit: number) => {
+    const from = start * seconds;
+    return { from, to: from + Math.min(fit, PFX[fx].meta?.duration ?? 1.2), ms: PFX_COST_MS[fx] };
+  };
+  const castFit = seconds > 1.2 ? 0.8 : 0.45;
+  const spans = [
+    ...move.cast.map((p) => span(p.fx, p.start, Math.max(0.2, Math.min(p.fit ?? castFit, (1 - p.start) * seconds + 0.12)))),
+    ...hits.map((start, i) => span(move.hit, start, i === hits.length - 1 ? 0.4 : 0.28)),
+  ];
   return Math.max(0, ...spans.map((a) => spans.reduce((sum, b) => (b.from <= a.from && b.to > a.from ? sum + b.ms : sum), 0)));
 }

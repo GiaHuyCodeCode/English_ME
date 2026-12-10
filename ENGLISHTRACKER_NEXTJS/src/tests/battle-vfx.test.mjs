@@ -13,6 +13,8 @@ import * as heroSchools from '../components/exercises/vocabulary-blocks/hero-sch
 import * as ultiStage from '../components/exercises/vocabulary-blocks/ulti-stage.ts';
 import * as heroPalettes from '../components/exercises/vocabulary-blocks/hero-palettes.ts';
 import * as fxWarmup from '../components/exercises/vocabulary-blocks/fx-warmup.ts';
+import * as bossIdentity from '../components/exercises/vocabulary-blocks/boss-identity/index.ts';
+import * as bossStage from '../components/exercises/vocabulary-blocks/boss-stage.ts';
 
 globalThis.ImageData ??= class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
 
@@ -71,6 +73,8 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === './ulti-stage') return ultiStage;
       if (name === './hero-palettes') return heroPalettes;
       if (name === './fx-warmup') return fxWarmup;
+      if (name === './boss-identity/index') return bossIdentity;
+      if (name === './boss-stage') return bossStage;
       if (name === './pixel-fx-client') return { createPixelFxClient: () => localPixelClient(pixels) };
       throw new Error(name);
     },

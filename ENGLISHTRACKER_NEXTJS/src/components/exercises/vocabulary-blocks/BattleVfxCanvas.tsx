@@ -3,6 +3,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import {
   BOSS_ULTIMATE_HITS,
+  bossAttackHits,
+  classicBossSkill,
   LAUNCH_MOVES,
   getWarriorKit,
   getWarriorTechnique,
@@ -16,6 +18,8 @@ import {
   type UltiId,
 } from './combat-engine';
 import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
+import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
+import { drawBossStage, drawTelegraph } from './boss-stage';
 import { heroRamp, sparkRamp, ultiProgress } from './pixel-fx-layer';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { SCHOOLS } from './hero-schools';
@@ -1045,6 +1049,8 @@ export interface VfxFrame {
   bossUltimate?: BossUltimateId | null;
   /** Second phase: the boss ultimate takes its stronger form. */
   bossPhaseTwo?: boolean;
+  /** ?classic=1: the old vector boss attacks. */
+  classic?: boolean;
   isStageClear: boolean;
   form: number;
   keyboardOpen: boolean;
@@ -1872,6 +1878,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     pxScale: 3,
     pxNow: 0,
     pxCharged: false,
+    /** Next cue of the boss move being played. */
+    bossCue: 0,
     pxStruck: false,
     /** How far the warrior's staged ultimate has played (0..1), for its screen flashes. */
     ultiU: 0,
@@ -1931,6 +1939,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       s.afterBurstDone = false;
       s.pxNow = 0;
       s.pxCharged = false;
+      s.bossCue = 0;
       s.pxStruck = false;
       s.ultiU = 0;
       // The backflip after the finisher leaves an afterimage every ~40 ms: allocating those canvases (and their 2d
@@ -2024,13 +2033,57 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         return;
       }
 
+      if (frame.wrong && !frame.classic) {
+        const heroPx = snap.heroX * width;
+        const heroPy = centerY + snap.heroYOffset * height;
+        const [bossCx, bossCy] = frame.bossCenter;
+        const floorY = height * (frame.keyboardOpen ? 0.9 : 0.87);
+        const ult = frame.bossUltimate;
+        const act = ult ? BOSS_ULTI_DATA[ult][frame.bossPhaseTwo ? 1 : 0] : BOSS_MOVE_DATA[frame.bossSkill];
+        const at = {
+          x: heroPx, y: heroPy, floorY, scale: s.pxScale, seed: s.seed,
+          palette: heroRamp(act.colors), sparks: sparkRamp(act.colors), flip: true, hx: bossCx, hy: bossCy,
+        };
+        const view = {
+          width, height, bx: bossCx, by: bossCy, hx: heroPx, hy: heroPy, floorY,
+          scale: s.pxScale, main: act.colors[0], accent: act.colors[1], seed: s.seed % 997,
+        };
+        const hits = ult ? BOSS_ULTIMATE_HITS : bossAttackHits(frame.bossSkill);
+        if (ult) drawBossStage(ctx, BOSS_ULTI_DATA[ult][frame.bossPhaseTwo ? 1 : 0].stage, frame.progress, view);
+        drawTelegraph(ctx, view, frame.progress, hits[0]);
+        const seconds = (frame.comboMs ?? (ult ? 2100 : 950)) / 1000;
+        while (s.bossCue < act.cast.length && act.cast[s.bossCue].start <= frame.progress) {
+          const index = s.bossCue++;
+          const cue = act.cast[index];
+          // Cut to the time left, so a short keyboard-open exchange does not end mid-effect.
+          const fit = Math.max(0.2, Math.min(cue.fit ?? (ult ? 0.8 : 0.45), (1 - cue.start) * seconds + 0.12));
+          pxLayer.current?.cue({ ...cue, fit }, { ...at, seed: s.seed + index * 17 }, frame.nowMs, fit);
+        }
+        for (let h = s.lastHit; h < snap.hitIndex; h++) {
+          const last = h === hits.length - 1;
+          pxLayer.current?.cue({ fx: act.hit, dy: (h % 3 - 1) * 5, dx: (h % 2) * 6 - 3 }, { ...at, seed: s.seed + h * 31 }, frame.nowMs, last ? 0.4 : 0.28);
+          if (ult && last) pxLayer.current?.spawn(PFX.impactFrame, { ...at, seed: s.seed + h }, frame.nowMs);
+          s.flash = Math.max(s.flash, last ? (ult ? 0.6 : 0.4) : 0.22);
+          s.flashColor = last ? '#ffffff' : act.colors[1];
+        }
+        s.lastHit = Math.max(s.lastHit, snap.hitIndex);
+        stepParticles(ctx, s, dt, width);
+        if (frame.progress >= 0.48) {
+          const k = (frame.progress - 0.48) / 0.52;
+          drawDitherEdge(ctx, width, height, s.pxScale, 0.55 * (1 - k) * (0.75 + 0.25 * Math.sin(k * 30)), '#dc2626');
+        }
+        drawFlash(ctx, s, dt, heroPx, heroPy, size * 1.4);
+        return;
+      }
+
       if (frame.wrong) {
         const heroPx = snap.heroX * width;
         const heroPy = centerY + snap.heroYOffset * height;
         const [bossCx, bossCy] = frame.bossCenter;
         const floorY = height * (frame.keyboardOpen ? 0.9 : 0.87);
         const bossFx = BOSS_FX[frame.bossId] ?? BOSS_FX.spectral_lich;
-        const bossPalette = heroRamp(BOSS_MOVES[frame.bossSkill]?.colors ?? ['#7f1d1d', '#f87171', '#fecaca']);
+        const classicSkill = classicBossSkill(frame.bossSkill);
+        const bossPalette = heroRamp(BOSS_MOVES[classicSkill]?.colors ?? ['#7f1d1d', '#f87171', '#fecaca']);
         const ult = Boolean(frame.bossUltimate);
         if (!s.pxCharged) {
           // The boss gathers its own power (replaces the shared vector charge).
@@ -2050,7 +2103,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           bx: bossCx,
           by: bossCy,
           floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
-          skill: frame.bossSkill,
+          skill: classicSkill,
           ultimate: frame.bossUltimate ?? null,
           phaseTwo: frame.bossPhaseTwo,
         });

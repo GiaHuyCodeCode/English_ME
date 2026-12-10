@@ -788,7 +788,24 @@ export type BossSkillId =
   | 'clawFrenzy'
   | 'royalRoar'
   | 'thunderBagua'
-  | 'dragonTwister';
+  | 'dragonTwister'
+  // Fourth and fifth moves of every boss.
+  | 'graspHeart'
+  | 'summonUndead'
+  | 'meigoHound'
+  | 'magmaKick'
+  | 'quakeStomp'
+  | 'hardenCounter'
+  | 'twinFangs'
+  | 'shadowClaws'
+  | 'spiderWeb'
+  | 'fourArmRush'
+  | 'catastropheMoon'
+  | 'drawSlash'
+  | 'shockWave'
+  | 'venomClaw'
+  | 'boroBlast'
+  | 'clubSweep';
 
 /** One ultimate per boss, fired when the rage meter is full (manga/manhwa inspired). */
 export type BossUltimateId =
@@ -962,15 +979,33 @@ const HERO_STAGE_CLEAR_SKILLS: Record<HeroForm, HeroSkillId> = {
 };
 
 const BOSS_SKILL_MAP: Record<BossArchetypeId, readonly BossSkillId[]> = {
-  spectral_lich: ['soulReap', 'azurePhantomBolt', 'necroticNova'],
-  magma_demon: ['magmaClaw', 'infernoManeRoar', 'volcanicEruption'],
-  crimson_juggernaut: ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive'],
-  shadow_monarch: ['shadowLegion', 'shadowExchange', 'rulerAuthority'],
-  curse_king: ['curseCleave', 'dismantleGrid', 'flameArrow'],
-  six_eyed_swordsman: ['moonCrescent', 'moonDragonTail', 'crescentFlurry'],
-  ant_emperor: ['antRush', 'clawFrenzy', 'royalRoar'],
-  storm_dragon: ['dragonThunder', 'thunderBagua', 'dragonTwister'],
+  spectral_lich: ['soulReap', 'azurePhantomBolt', 'necroticNova', 'graspHeart', 'summonUndead'],
+  magma_demon: ['magmaClaw', 'infernoManeRoar', 'volcanicEruption', 'meigoHound', 'magmaKick'],
+  crimson_juggernaut: ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive', 'quakeStomp', 'hardenCounter'],
+  shadow_monarch: ['shadowLegion', 'shadowExchange', 'rulerAuthority', 'twinFangs', 'shadowClaws'],
+  curse_king: ['curseCleave', 'dismantleGrid', 'flameArrow', 'spiderWeb', 'fourArmRush'],
+  six_eyed_swordsman: ['moonCrescent', 'moonDragonTail', 'crescentFlurry', 'catastropheMoon', 'drawSlash'],
+  ant_emperor: ['antRush', 'clawFrenzy', 'royalRoar', 'shockWave', 'venomClaw'],
+  storm_dragon: ['dragonThunder', 'thunderBagua', 'dragonTwister', 'boroBlast', 'clubSweep'],
 };
+
+/** The ?classic=1 vector attacks only know each boss's first three moves: the newer ones borrow the closest. */
+const CLASSIC_BOSS_SKILL = {
+  graspHeart: 'soulReap', summonUndead: 'necroticNova',
+  meigoHound: 'magmaClaw', magmaKick: 'volcanicEruption',
+  quakeStomp: 'crimsonOverdrive', hardenCounter: 'shieldRam',
+  twinFangs: 'shadowExchange', shadowClaws: 'shadowLegion',
+  spiderWeb: 'dismantleGrid', fourArmRush: 'curseCleave',
+  catastropheMoon: 'moonCrescent', drawSlash: 'crescentFlurry',
+  shockWave: 'royalRoar', venomClaw: 'clawFrenzy',
+  boroBlast: 'dragonTwister', clubSweep: 'thunderBagua',
+} as const satisfies Partial<Record<BossSkillId, BossSkillId>>;
+
+export type ClassicBossSkillId = Exclude<BossSkillId, keyof typeof CLASSIC_BOSS_SKILL>;
+
+export function classicBossSkill(skill: BossSkillId): ClassicBossSkillId {
+  return (CLASSIC_BOSS_SKILL as Partial<Record<BossSkillId, ClassicBossSkillId>>)[skill] ?? (skill as ClassicBossSkillId);
+}
 
 const BOSS_ULTIMATE: Record<BossArchetypeId, BossUltimateId> = {
   spectral_lich: 'deathKnell',
@@ -991,10 +1026,18 @@ export function bossOfSkill(skill: BossSkillId): BossArchetypeId {
   return 'spectral_lich';
 }
 
+/** The five normal moves of one boss, in the order a fight cycles them. */
+export function bossSkillsFor(boss: BossArchetypeId): readonly BossSkillId[] {
+  return BOSS_SKILL_MAP[boss] ?? BOSS_SKILL_MAP.spectral_lich;
+}
+
 export function bossUltimateFor(boss: BossArchetypeId): BossUltimateId {
   return BOSS_ULTIMATE[boss] ?? 'deathKnell';
 }
 
+/** One normal boss attack, with the keyboard closed and open. */
+export const BOSS_ATTACK_MS = 950;
+export const BOSS_ATTACK_KEYBOARD_MS = 650;
 /** A boss ultimate takes longer than a normal counter: power-up, four blows, then the boss gloats. */
 export const BOSS_ULTIMATE_MS = 2100;
 export const BOSS_ULTIMATE_KEYBOARD_MS = 1600;
@@ -1024,6 +1067,17 @@ const BOSS_SKILL_RHYTHM: Partial<Record<BossSkillId, keyof typeof BOSS_HIT_RHYTH
   shadowExchange: 'twin',
   magmaClaw: 'twin',
   flameArrow: 'twin',
+  graspHeart: 'heavy',
+  magmaKick: 'heavy',
+  quakeStomp: 'heavy',
+  hardenCounter: 'twin',
+  meigoHound: 'twin',
+  twinFangs: 'flurry',
+  fourArmRush: 'flurry',
+  catastropheMoon: 'flurry',
+  drawSlash: 'twin',
+  venomClaw: 'twin',
+  clubSweep: 'heavy',
 };
 export function bossAttackHits(skill?: BossSkillId): readonly number[] {
   const rhythm = skill ? BOSS_SKILL_RHYTHM[skill] : undefined;
@@ -1044,6 +1098,13 @@ const RANGED_BOSS_SKILLS: ReadonlySet<BossSkillId> = new Set<BossSkillId>([
   'moonDragonTail',
   'royalRoar',
   'dragonTwister',
+  'summonUndead',
+  'quakeStomp',
+  'shadowClaws',
+  'spiderWeb',
+  'catastropheMoon',
+  'shockWave',
+  'boroBlast',
 ]);
 
 function normalizeIndex(index: number): number {

@@ -195,7 +195,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     const mod = PFX[cue.fx];
     if (!mod) return;
     const s = Math.max(1, at.scale);
-    const hx = at.hx ?? at.x - HAND_GAP * s;
+    // A boss attacks leftwards (at.flip): its hand is on the right, and forward-facing effects mirror.
+    const dir = at.flip ? -1 : 1;
+    const hx = at.hx ?? at.x - dir * HAND_GAP * s;
     const hy = at.hy ?? at.y;
     const where = cue.at ?? 'boss';
     let x = at.x;
@@ -226,7 +228,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
               // Fixed per tile, not per battle: fog, storm & co bake noise per seed (up to 240 ms), once.
               seed: weatherTileSeed(mod, i, j),
               palette,
-              flip: cue.flip ?? false,
+              flip: Boolean(at.flip) !== Boolean(cue.flip),
               fit,
               dx,
               dy: 0,
@@ -238,8 +240,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
         return;
       }
     } else {
-      // Never start a forward cut behind the hero.
-      dx -= Math.min(reachOf(mod), Math.max(0, (at.x - hx) / s));
+      // Never start a forward cut behind the attacker.
+      dx -= dir * Math.min(reachOf(mod), Math.max(0, (dir * (at.x - hx)) / s));
     }
     const palette = cue.palette === 'own' ? undefined : cue.palette === 'spark' ? at.sparks ?? at.palette : at.palette;
     const extra: Record<string, unknown> = { ...(cue.opts ?? {}) };
@@ -251,11 +253,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       scale: at.scale,
       seed: at.seed,
       palette,
-      flip: cue.flip ?? false,
+      flip: Boolean(at.flip) !== Boolean(cue.flip),
       fit,
       dx,
       // The arena is only ~70 art px tall above the floor: a big lift would carry the effect off screen.
-      dy: Math.max(-20, Math.min(30, cue.dy ?? 0)),
+      dy: Math.max(-20, Math.min(48, cue.dy ?? 0)),
       still,
       travelFrom: cue.travel && !still ? hx : undefined,
     }, nowMs, extra);

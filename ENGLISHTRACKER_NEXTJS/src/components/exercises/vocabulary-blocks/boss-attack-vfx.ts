@@ -1,8 +1,8 @@
 import {
   BOSS_ULTIMATE_HITS,
   bossAttackHits,
-  type BossSkillId,
   type BossUltimateId,
+  type ClassicBossSkillId,
 } from './combat-engine';
 import type { Particle } from './BattleVfxCanvas';
 
@@ -25,7 +25,7 @@ interface MoveInfo {
 
 type HitKind = 'slash' | 'claw' | 'cross' | 'ring' | 'bolt' | 'pillar' | 'spike' | 'crescent' | 'orb' | 'glyph' | 'ember' | 'petal' | 'dust' | 'grid';
 
-export const BOSS_MOVES: Record<BossSkillId, MoveInfo> = {
+export const BOSS_MOVES: Record<ClassicBossSkillId, MoveInfo> = {
   soulReap: { name: 'TỬ THẦN LƯỠI HÁI!', colors: ['#0284c7', '#22d3ee', '#e0f2fe'], hit: ['crescent', 'orb', 'slash'] },
   azurePhantomBolt: { name: 'SONG LONG LÔI ĐIỆN!', colors: ['#0284c7', '#38bdf8', '#ffffff'], hit: ['bolt', 'ring', 'orb'] },
   necroticNova: { name: 'HẮC TINH TỬ VONG!', colors: ['#0e7490', '#22d3ee', '#ecfeff'], hit: ['ring', 'glyph', 'orb'] },
@@ -97,7 +97,7 @@ export interface BossFxArgs {
   bx: number;
   by: number;
   floorY: number;
-  skill: BossSkillId;
+  skill: ClassicBossSkillId;
   ultimate: BossUltimateId | null;
   /** Second phase: the ultimate takes its stronger form. */
   phaseTwo?: boolean;

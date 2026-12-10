@@ -6,6 +6,7 @@ import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
+import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
 import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintHurtFlash, type BossDamage } from './boss-art';
 import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
@@ -16,6 +17,8 @@ import {
   type BossArchetypeId,
 } from './boss-stages';
 import {
+  BOSS_ATTACK_KEYBOARD_MS,
+  BOSS_ATTACK_MS,
   BOSS_ULTIMATE_KEYBOARD_MS,
   BOSS_ULTIMATE_MS,
   bossUltimateFor,
@@ -36,6 +39,7 @@ import {
   WARRIOR_ROSTER,
   type BossActorPose,
   type BossSkillId,
+  type BossUltimateId,
   type ComboScript,
   type CombatActorPose,
   type HeroForm,
@@ -80,8 +84,6 @@ function pickGhostWarriorId(seed: string, avoid?: WarriorArchetypeId): WarriorAr
 }
 
 /** Boss counter-attacks keep the snappy pre-combo timing. */
-const BOSS_ATTACK_MS = 950;
-const BOSS_ATTACK_KEYBOARD_MS = 650;
 /** After landing a blow the boss keeps laughing at the hero for a moment. */
 const BOSS_GLOAT_MS = 1700;
 
@@ -367,8 +369,13 @@ export default function VocabularyScene({
   const bossUltimate = effectivePhase === 'wrong' && (isGhostMode ? Boolean(ghostPressure && ghostAttackIsUltimate(ghostPressure.seq)) : Boolean(rageUltimate));
   // Second phase: half the armor is gone, the boss burns with rage (aura, eyes, harder music, heavier moves).
   const phaseTwo = !isGhostMode && !finished && bossDamage >= 1;
+  // ?classic=1 keeps the old art; read after mount so the server and the first client render agree.
+  const [classic, setClassic] = useState(false);
   // In its second phase the boss fires the stronger form of its ultimate.
-  const bossUltInfo = bossUltimate && !isGhostMode ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[bossUltimateFor(stage.id)] : null;
+  const ultInfoOf = (id: BossUltimateId) => classic ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[id] : BOSS_ULTI_DATA[id][phaseTwo ? 1 : 0];
+  const bossUltInfo = bossUltimate && !isGhostMode ? ultInfoOf(bossUltimateFor(stage.id)) : null;
+  // The name of the boss's ordinary move, so each of its five reads as its own attack.
+  const bossMoveInfo = !classic && !isGhostMode && effectivePhase === 'wrong' && !bossUltimate && effectiveBossSkill ? BOSS_MOVE_DATA[effectiveBossSkill] : null;
   // Warning: one more miss fires the boss's ultimate.
   const rageReady = !isGhostMode && !finished && rage >= RAGE_MAX - 1;
   // The boss's last armor plate: the arena darkens and the music slows for the final word.
@@ -609,8 +616,6 @@ export default function VocabularyScene({
 
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
-  // ?classic=1 keeps the old art; read after mount so the server and the first client render agree.
-  const [classic, setClassic] = useState(false);
   useEffect(() => setClassic(classicBattle()), []);
   const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic });
   bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic };
@@ -847,7 +852,7 @@ export default function VocabularyScene({
       while (layer.childElementCount > 5) layer.firstElementChild?.remove();
     };
     const ultColor = wrong
-      ? (bossUltimate && !isGhostMode ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[bossUltimateFor(stage.id)].colors[1] : '#ef4444')
+      ? (bossUltimate && !isGhostMode ? ultInfoOf(bossUltimateFor(stage.id)).colors[1] : '#ef4444')
       : heroSkillSpec?.colors?.[0] ?? '#fde047';
     const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
 
@@ -1084,6 +1089,7 @@ export default function VocabularyScene({
           bossSkill: resolvedBossSkill,
           bossUltimate: bossUltimate ? bossUltimateFor(isGhostMode ? 'spectral_lich' : stage.id) : null,
           bossPhaseTwo: phaseTwo,
+          classic: bossDrawRef.current.classic,
           isStageClear: effectiveClear,
           form: actorForm,
           keyboardOpen,
@@ -1295,6 +1301,10 @@ export default function VocabularyScene({
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
+        {bossMoveInfo && !castTitle && !slowMotion && (
+          <span key={'bm' + effectiveEventKey} className={styles.bossMoveName} aria-hidden="true"
+            style={{ '--move-color': bossMoveInfo.colors[1] } as CSSProperties}>{bossMoveInfo.name}</span>
+        )}
         {castTitle && (
           <span key={castTitle.key} className={styles.ultiTitle} data-boss={bossUltInfo && !ultiDef && !transformFx ? true : undefined}
             data-hero={ultiDef && !transformFx ? true : undefined}

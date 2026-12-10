@@ -1,6 +1,7 @@
 // Which effects one match can ask for, so the worker draws only those once ahead of time: warming the whole
 // catalogue kept a slow phone's effect thread busy well into the first exchanges.
-import { getWarriorKit, type WarriorArchetypeId } from './combat-engine';
+import { bossSkillsFor, bossUltimateFor, getWarriorKit, type WarriorArchetypeId } from './combat-engine';
+import { bossFxNames } from './boss-identity/index';
 import { SCHOOLS } from './hero-schools';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf, type PixelFxModule } from './pixel-fx-catalog';
@@ -29,6 +30,10 @@ export function warmListFor(warriorId?: string, bossId?: BossArchetypeId): PfxNa
     Object.values(SKILL_SLASH).forEach(add);
     add(SKILL_BURST[elementOf(getWarriorKit(warriorId as WarriorArchetypeId)?.finisherFx)]);
   }
-  if (bossId) Object.values(BOSS_FX[bossId] ?? {}).forEach(add);
+  // The hero's effects come first: they are needed on the first answer, the boss's on the first mistake.
+  if (bossId) {
+    Object.values(BOSS_FX[bossId] ?? {}).forEach(add);
+    for (const name of bossFxNames(bossId, bossSkillsFor(bossId), bossUltimateFor(bossId))) names.add(name);
+  }
   return Array.from(names);
 }
