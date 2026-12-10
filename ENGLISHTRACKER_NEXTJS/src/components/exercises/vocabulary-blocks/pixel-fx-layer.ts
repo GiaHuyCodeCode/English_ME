@@ -153,6 +153,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
   let arenaH = 0;
   // Smoothed cost (ms) of one paint: past SLOW_MS the layer sheds its extra weather tiles and stops adding them.
   let paintMs = 0;
+  let lastPaintMs = 0;
   // Time owed to effects while painting is skipped on half-rate frames, and a spawn that must show at once.
   let carry = 0;
   let fresh = false;
@@ -262,9 +263,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     get count() {
       return live.length;
     },
-    /** Smoothed cost of one paint, ms (shown by the ?perf=1 probe). */
-    get paintMs() {
-      return paintMs;
+    /** Cost of the paint the last render() made, ms; 0 if it painted nothing (read by the ?perf=1 probe). */
+    get lastPaintMs() {
+      return lastPaintMs;
     },
     reset() {
       live.length = 0;
@@ -337,6 +338,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     },
     /** Steps (unless frozen by hit-stop) and paints every live effect onto the pixel canvas. */
     render(canvas: HTMLCanvasElement | OffscreenCanvas | null, cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number) {
+      lastPaintMs = 0;
       for (let i = queued.length - 1; i >= 0; i--) {
         if (queued[i].due > nowMs) continue;
         const [q] = queued.splice(i, 1);
@@ -396,7 +398,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       for (const e of live) e.fx.draw(frame, undefined);
       composite(frame, img!.data, null, 1);
       ctx.putImageData(img!, 0, 0);
-      paintMs += (performance.now() - t0 - paintMs) * 0.1;
+      lastPaintMs = performance.now() - t0;
+      paintMs += (lastPaintMs - paintMs) * 0.1;
       painted = true;
     },
   };

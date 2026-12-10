@@ -60,7 +60,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       worker.onmessage = (e: MessageEvent<PixelFxReply>) => {
         if (e.data.t === 'done') {
           inFlight = false;
-          perfSignals.paintMs = e.data.paintMs;
+          if (e.data.paintMs) perfSignals.onPaint?.(e.data.paintMs);
         } else goLocal();
       };
       worker.onerror = (e) => {
@@ -112,7 +112,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
     frame(cssW, cssH, scale, dt, frozen, nowMs) {
       if (local) {
         local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
-        perfSignals.paintMs = local.paintMs;
+        if (local.lastPaintMs) perfSignals.onPaint?.(local.lastPaintMs);
         return;
       }
       if (!worker || cssW <= 0 || cssH <= 0) return;

@@ -84,7 +84,7 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
       size = { cssW: m.cssW, cssH: m.cssH, scale: m.scale };
       if (m.dt > 0 || dirty) layer.render(canvas, m.cssW, m.cssH, m.scale, m.dt, false, m.now);
       dirty = false;
-      reply({ t: 'done', paintMs: layer.paintMs });
+      reply({ t: 'done', paintMs: layer.lastPaintMs });
       return;
   }
 };

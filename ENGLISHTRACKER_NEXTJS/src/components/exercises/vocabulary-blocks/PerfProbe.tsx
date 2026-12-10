@@ -23,13 +23,14 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
   const [text, setText] = useState('');
   const inExchange = useRef(exchange);
   inExchange.current = exchange;
-  const stats = useRef({ exchange: createFrameStats(), screen: createFrameStats() });
+  const stats = useRef({ exchange: createFrameStats(), screen: createFrameStats(), paint: createFrameStats() });
 
   useEffect(() => setOn(probeWanted()), []);
 
   useEffect(() => {
     if (!on) return;
-    const { exchange: fight, screen } = stats.current;
+    const { exchange: fight, screen, paint } = stats.current;
+    perfSignals.onPaint = paint.push;
     let raf = 0;
     let last = 0;
     const tick = (now: number) => {
@@ -53,11 +54,13 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
       observer.observe({ type: 'longtask' });
     }
     const report = setInterval(() => {
-      setText(`Lượt đánh: ${line(fight.summary())}\nCả màn: ${line(screen.summary())}\nVẽ effect: ${perfSignals.paintMs.toFixed(1)} ms`);
+      const p = paint.summary();
+      setText(`Lượt đánh: ${line(fight.summary())}\nCả màn: ${line(screen.summary())}\nVẽ effect: p50 ${p.p50} · p95 ${p.p95} · max ${p.max} · >33ms ${p.over33}/${p.frames}`);
     }, 1000);
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(report);
+      perfSignals.onPaint = null;
       observer?.disconnect();
     };
   }, [on]);
@@ -72,10 +75,11 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
   const reset = () => {
     stats.current.exchange.reset();
     stats.current.screen.reset();
+    stats.current.paint.reset();
   };
 
   return (
-    <div className="fixed left-1 top-1 z-[200] max-w-[96vw] rounded bg-black/85 px-2 py-1 font-mono text-xs text-white">
+    <div className="fixed bottom-1 left-1z-[200] max-w-[96vw] rounded bg-black/85 px-2 py-1 font-mono text-xs text-white">
       <pre className="whitespace-pre-wrap">{text || 'Đang đo…'}</pre>
       <button type="button" className="mr-3 min-h-[32px] underline" onClick={copy}>Sao chép</button>
       <button type="button" className="min-h-[32px] underline" onClick={reset}>Đo lại</button>
