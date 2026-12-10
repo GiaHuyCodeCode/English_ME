@@ -971,9 +971,7 @@ export default function VocabularyScene({
           const k = 1 - (progress - ULTI_CHARGE) / 0.04;
           pose = ` scale(${(1 - 0.05 * k).toFixed(3)}, ${(1 + 0.1 * k).toFixed(3)})`;
         } else if (posing) {
-          // Back to the boss; the shift keeps the chibi (drawn at x=22 of 64) on the same spot when mirrored.
-          dx -= (heroBox?.width ?? 0) * (20 / 64);
-          pose = ' scaleX(-1)';
+          // Back to the boss: the sprite itself is drawn mirrored (spriteOpts.mirror), no CSS flip.
         }
         heroEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)${pose}`;
       }
@@ -1011,6 +1009,7 @@ export default function VocabularyScene({
         flip: snapshot.heroFlip,
         time: elapsed,
         glowEyes: ultiMove,
+        mirror: posing,
       };
       const heroCtx = heroCanvas?.getContext('2d');
       // Turned away the hero holds still (only the CSS mirror applies): one repaint on entering the pose, none after,
@@ -1021,6 +1020,11 @@ export default function VocabularyScene({
         drawHeroCombatSprite(heroCtx, spriteOpts);
         if (snapshot.heroPose === 'hit' || snapshot.heroPose === 'stunned') paintHurtFlash(heroCtx, now);
         if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
+      }
+      else if (heroCtx && progress >= 1 && posedDrawn && !killed('hero')) {
+        // Exchange over: turn the held sprite back in the same frame the transforms reset.
+        posedDrawn = false;
+        drawHeroCombatSprite(heroCtx, { ...spriteOpts, mirror: false });
       }
 
       if (lastHitSound < 0) lastHitSound = snapshot.hitIndex;
