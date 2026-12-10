@@ -34,12 +34,43 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
     perfSignals.onPaint = paint.push;
     // Ticks of an exchange that took long, or came late: where in the ultimate it was and who was busy.
     let lastTick = 0;
+    // What else ran around a stall: timers (with the start of their code), animation / transition events.
+    const log: { at: number; text: string }[] = [];
+    const note = (at: number, text: string) => {
+      log.push({ at, text });
+      if (log.length > 80) log.shift();
+    };
+    const realTimeout = window.setTimeout.bind(window);
+    const realInterval = window.setInterval.bind(window);
+    const wrap = (kind: string, fn: TimerHandler, ms?: number): TimerHandler => {
+      if (typeof fn !== 'function') return fn;
+      const name = fn.toString().replace(/\s+/g, ' ').slice(0, 60);
+      return (...args: unknown[]) => {
+        const t = performance.now();
+        try {
+          return (fn as (...a: unknown[]) => unknown)(...args);
+        } finally {
+          const took = performance.now() - t;
+          if (took > 20 || kind === 'T') note(t, `${kind}${ms ?? ''} ${Math.round(took)}ms ${name}`);
+        }
+      };
+    };
+    window.setTimeout = ((fn: TimerHandler, ms?: number, ...a: unknown[]) => realTimeout(wrap('T', fn, ms), ms, ...a)) as typeof window.setTimeout;
+    window.setInterval = ((fn: TimerHandler, ms?: number, ...a: unknown[]) => realInterval(wrap('I', fn, ms), ms, ...a)) as typeof window.setInterval;
+    const onAnim = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      note(performance.now(), `${e.type} ${(e as AnimationEvent).animationName ?? (e as TransitionEvent).propertyName ?? ''} ${String(el?.className ?? '').slice(0, 30)}`);
+    };
+    const animEvents = ['animationstart', 'animationend', 'transitionend'];
+    animEvents.forEach((n) => window.addEventListener(n, onAnim, true));
     perfSignals.onTick = (bodyMs, phase) => {
       const now = performance.now();
       const gap = lastTick ? now - lastTick : 0;
+      const before = lastTick;
       lastTick = now;
       if (bodyMs > 40 || (gap > 100 && gap < 2000)) {
-        worst.current = [...worst.current.slice(-4), `${phase}: việc ${Math.round(bodyMs)}ms · cách khung trước ${Math.round(gap)}ms`];
+        const around = log.filter((l) => l.at >= before - 30 && l.at <= now).map((l) => `  ${Math.round(l.at - before)}ms: ${l.text}`).slice(-8);
+        worst.current = [...worst.current.slice(-2), `${phase}: việc ${Math.round(bodyMs)}ms · cách khung trước ${Math.round(gap)}ms`, ...around];
       }
     };
     let raf = 0;
@@ -73,6 +104,9 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
       clearInterval(report);
       perfSignals.onPaint = null;
       perfSignals.onTick = null;
+      window.setTimeout = realTimeout as typeof window.setTimeout;
+      window.setInterval = realInterval as typeof window.setInterval;
+      animEvents.forEach((n) => window.removeEventListener(n, onAnim, true));
       observer?.disconnect();
     };
   }, [on]);
