@@ -1,4 +1,5 @@
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { killed } from '../components/exercises/vocabulary-blocks/perf-flags';
 import { WARRIOR_WEAPON, isHandWeapon, type WeaponKind } from './warrior-weapons';
 import { NEW_WARRIORS } from './warrior-expansion';
 
@@ -2118,13 +2119,13 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
   if (off) {
     ctx.save();
     const flip = clamp01(opts.flip ?? 0);
-    if (flip > 0 && flip < 1) {
+    if (flip > 0 && flip < 1 && !killed('flip')) {
       ctx.translate(rx, ry - 15);
       ctx.rotate(-flip * Math.PI * 2);
       ctx.translate(-rx, -(ry - 15));
     }
     // Mid-flip the sprite is a fast blur anyway: a rotated shadowBlur is software-rendered on phones, so it waits.
-    if (form >= 1 && !(flip > 0 && flip < 1)) {
+    if (form >= 1 && !(flip > 0 && flip < 1) && !killed('glow')) {
       ctx.shadowColor = L.aura;
       ctx.shadowBlur = 1.5 + form;
     }
