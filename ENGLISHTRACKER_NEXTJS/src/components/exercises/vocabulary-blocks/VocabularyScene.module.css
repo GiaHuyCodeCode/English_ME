@@ -119,6 +119,25 @@
   filter: drop-shadow(2px 2px 0 var(--boss-color)) drop-shadow(-2px -2px 0 var(--boss-color));
 }
 
+/* The redrawn bosses: 96x72 art with its outline baked in, so no drop-shadow filter to repaint. */
+.bossSprite[data-hd] {
+  width: 144px;
+  height: 108px;
+  filter: none;
+}
+
+/* A tall boss reaches up behind its name: give the HUD a backing so it stays readable. */
+.arena:has(.bossSprite[data-hd]) .bossHud {
+  padding: .15rem .35rem .2rem;
+  border-radius: 3px;
+  background: #0a131ed1;
+}
+
+.scene[data-keyboard-open] .bossSprite[data-hd] {
+  width: 96px;
+  height: 72px;
+}
+
 .arena[data-stage='open'] .monster {
   opacity: .55;
 }
@@ -294,6 +313,7 @@
   .arena { height: clamp(17rem, 26vw, 22rem); min-height: 0; }
   .heroSprite { width: 192px !important; height: 144px !important; }
   .bossSprite { width: 192px; height: 144px; }
+  .bossSprite[data-hd] { width: 288px; height: 216px; }
   .progress, .bossHud, .bossHud > span, .bossHud small { font-size: 1rem; }
   .bossHpTrack { width: 12rem; height: 12px; }
   .arena[data-full-width] { grid-column: 1 / -1; }

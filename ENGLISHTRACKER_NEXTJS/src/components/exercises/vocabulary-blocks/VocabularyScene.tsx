@@ -48,6 +48,8 @@ import { elementOf } from './pixel-fx-catalog';
 import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE } from './hero-palettes';
 import PerfProbe from './PerfProbe';
+import { drawHdBoss, prewarmHdBoss } from './boss-hd';
+import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 
@@ -607,12 +609,19 @@ export default function VocabularyScene({
 
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
-  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss });
-  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss };
+  // ?classic=1 keeps the old art; read after mount so the server and the first client render agree.
+  const [classic, setClassic] = useState(false);
+  useEffect(() => setClassic(classicBattle()), []);
+  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic });
+  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic };
+  // Every pose of the boss on stage is painted while idle, before the fight asks for it.
+  useEffect(() => {
+    if (!classic && !isGhostMode) prewarmHdBoss(stage.id, { damage: bossDamage, enraged: phaseTwo, shadow: shadowBoss });
+  }, [classic, isGhostMode, stage.id, bossDamage, phaseTwo, shadowBoss]);
   const drawBossFrame = (now: number) => {
     const cur = bossDrawRef.current;
     if (cur.ghost) return;
-    drawBattleBoss(bossRef.current, cur.stageId, lastBossPoseRef.current, lastStepRef.current, {
+    (cur.classic ? drawBattleBoss : drawHdBoss)(bossRef.current, cur.stageId, lastBossPoseRef.current, lastStepRef.current, {
       poseMs: now - bossPoseSinceRef.current,
       clockMs: now,
       damage: cur.damage,
@@ -916,7 +925,8 @@ export default function VocabularyScene({
         isUlti: Boolean(heroSkillSpec?.isUlti),
         combo: wrong ? undefined : script,
         // ~54px between hero and boss centers: blades overlap the boss body at any arena width.
-        contactGap: width > 0 ? 54 / width : 0.11,
+        // The hero stops in front of the boss, however wide it is drawn.
+        contactGap: width > 0 ? (bossDrawRef.current.classic ? 54 : (bossRef.current?.offsetWidth ?? 144) * 0.47) / width : 0.11,
         bossUltimate,
         knockdown,
       });
@@ -1267,7 +1277,7 @@ export default function VocabularyScene({
             ) : (
               <>
                 {rageReady && <span className={styles.rageGlow} />}
-                <canvas ref={bossRef} width={64} height={48} className={styles.bossSprite} />
+                <canvas ref={bossRef} width={classic ? 64 : 96} height={classic ? 48 : 72} className={styles.bossSprite} data-hd={classic ? undefined : true} />
               </>
             )}
           </div>
