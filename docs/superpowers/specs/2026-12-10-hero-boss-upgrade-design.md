@@ -462,6 +462,18 @@ Chiêu boss chuyển thành dữ liệu như hero (`boss-identity/`), chạy b�
 
 Thêm chế độ đo chỉ cho dev (`?perf=1`): thời gian giữa các khung `requestAnimationFrame`, long task, `paintMs` worker gửi về. Ghi mốc trên **một điện thoại Android tầm trung thật** và laptop dev, với 3 kịch bản: combo thường, ulti nặng nhất, ulti boss.
 
+**Mốc máy dev (10-12)**: Edge ẩn trên i5-6200U, khung 412×860, 6 hero tung ulti vào một boss. Chưa phải số của điện thoại thật.
+
+| Chỉ số | Không giả lập | CPU chậm 4× |
+|---|---|---|
+| p95 thời gian khung trong lượt đánh | 8,4 ms | 16,7 ms |
+| Khung > 33 ms mỗi lượt (trừ hero đầu, lúc khởi động) | 0 | 1–7 |
+| Một lần vẽ effect trong worker: p50 / p95 / max | 4–26 / 23–63 / 48–140 ms | chưa đo |
+
+Phần vẽ effect trong worker đã có khung chậm từ trước đợt 1: đo lại với màu cũ cho cùng dải số. Nó không chặn luồng chính nhưng làm effect giật. Cần số trên điện thoại thật để biết có phải do Edge ẩn hay không; nếu không phải, xử lý trước đợt 3.
+
+**Còn thiếu:** mốc trên một điện thoại Android thật (anh đo bằng `?perf=1`).
+
 ### 8.2 Cổng chất lượng mỗi đợt
 
 | Chỉ số | Ngưỡng |

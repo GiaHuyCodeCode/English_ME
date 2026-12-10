@@ -72,7 +72,7 @@
 
 - [ ] Test: no frames → all zeros; 95 frames of 16 ms and 5 of 50 ms → `p50 16`, `p95 16`, `over33 5`; keeps only the latest 3600 frames.
 - [ ] Run; expected FAIL. Implement; run; expected PASS.
-- [ ] Wire the overlay (two rows: during an exchange, whole screen; paint ms; copy button).
+- [ ] Wire the overlay (during an exchange, whole screen, every effect paint; copy button). `FrameSummary` carries `max`, and `perfSignals.onPaint` replaces `paintMs`: a smoothed value read 0 after each fight.
 - [ ] Commit `feat(perf): ?perf=1 shows battle frame times`.
 
 ### Task 4: Verify
