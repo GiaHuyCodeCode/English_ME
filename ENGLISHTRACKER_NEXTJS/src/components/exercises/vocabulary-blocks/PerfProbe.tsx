@@ -40,6 +40,8 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
       log.push({ at, text });
       if (log.length > 80) log.shift();
     };
+    const onNote = (e: Event) => note(performance.now(), String((e as CustomEvent).detail));
+    window.addEventListener('me-perf', onNote);
     const realTimeout = window.setTimeout.bind(window);
     const realInterval = window.setInterval.bind(window);
     const wrap = (kind: string, fn: TimerHandler, ms?: number): TimerHandler => {
@@ -101,7 +103,7 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
           ...inWindow.filter((l) => !/^(animation|transition)/.test(l.text)).map(fmt).slice(-10),
           ...inWindow.filter((l) => /^(animation|transition)/.test(l.text)).map(fmt).slice(0, 3),
         ];
-        const lastSpeech = log.filter((l) => /^(speak|speech|cancel)/.test(l.text)).slice(-3).map((l) => `  (trước khựng ${Math.round(before - l.at)}ms) ${l.text}`);
+        const lastSpeech = log.filter((l) => /^(speak|speech|cancel|sfx|ctx)/.test(l.text)).slice(-3).map((l) => `  (trước khựng ${Math.round(before - l.at)}ms) ${l.text}`);
         worst.current = [...worst.current.slice(-2), `${phase}: việc ${Math.round(bodyMs)}ms · cách khung trước ${Math.round(gap)}ms`, ...around, ...lastSpeech];
       }
     };
@@ -132,6 +134,7 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
       setText(`Lượt đánh: ${line(fight.summary())}\nCả màn: ${line(screen.summary())}\nVẽ effect: p50 ${p.p50} · p95 ${p.p95} · max ${p.max} · >33ms ${p.over33}/${p.frames}` + (worst.current.length ? `\nKhựng:\n${worst.current.join('\n')}` : ''));
     }, 1000);
     return () => {
+      window.removeEventListener('me-perf', onNote);
       cancelAnimationFrame(raf);
       clearInterval(report);
       perfSignals.onPaint = null;

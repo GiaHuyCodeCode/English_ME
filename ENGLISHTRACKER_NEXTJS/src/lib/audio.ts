@@ -45,6 +45,7 @@ class AudioManager {
       if (!this.sharedCtx || this.sharedCtx.state === 'closed') {
         this.sharedCtx = new AudioCtx();
       }
+      if (this.sharedCtx.state !== 'running') perfNote(`ctx state ${this.sharedCtx.state}`);
       if (this.sharedCtx.state === 'suspended') {
         void this.sharedCtx.resume?.()?.catch?.(() => { });
       }
@@ -283,9 +284,12 @@ class AudioManager {
     const ctx = this.getSharedContext();
     if (!ctx) return;
     const duck = this.getSpeechDuck();
+    const t0 = Date.now();
+    const state = ctx.state;
     try {
       render(ctx, duck);
     } catch { }
+    perfNote(`sfx ctx=${state}→${ctx.state} render ${Date.now() - t0}ms`);
   }
 
   private battleTone(
@@ -658,6 +662,13 @@ class AudioManager {
         break;
     }
   }
+}
+
+/** Tells the ?perf=1 probe about an audio event (nothing listens otherwise). */
+function perfNote(text: string) {
+  try {
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('me-perf', { detail: text }));
+  } catch { }
 }
 
 export function getBestEnglishVoice(): SpeechSynthesisVoice | null {
