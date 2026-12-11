@@ -1,0 +1,25 @@
+import type { AssignmentType } from './types';
+
+export const OFFLINE_BANNER_TEXT = 'Đang offline, kết quả sẽ không được lưu';
+export const NEEDS_NETWORK_LABEL = 'Cần mạng';
+
+const NETWORK_ONLY_TYPES: ReadonlySet<AssignmentType> = new Set<AssignmentType>(['grammar']);
+
+export function requiresNetwork(type: AssignmentType): boolean {
+  return NETWORK_ONLY_TYPES.has(type);
+}
+
+export function getPracticeAvailability(type: AssignmentType, online: boolean): 'ready' | 'needs-network' {
+  return !online && requiresNetwork(type) ? 'needs-network' : 'ready';
+}
+
+/** True for a failed/aborted fetch; an HTTP error response (BffRequestError) is not a network failure. */
+export function isNetworkFailure(err: unknown): boolean {
+  if (err instanceof TypeError) return true;
+  const name = (err as { name?: string } | null)?.name;
+  return name === 'TimeoutError' || name === 'AbortError';
+}
+
+export function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
