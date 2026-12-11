@@ -50,7 +50,6 @@ import { schoolOf } from './hero-identity/index';
 import { GROUP_HIT_STOP_MS, SCHOOL_GROUPS } from './hero-schools';
 import { drawFloorScars, type FloorScar } from './stage-scars';
 import { formatOpponentName } from './opponent-display';
-import { probeFrames } from './frame-probe';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 
@@ -117,6 +116,8 @@ function resolveCombo(params: {
 const ULTI_CHARGE = 0.1;
 // The turned-away pose lasts until the defeated boss has fully shattered (see MELEE_DURATION_ULTIMATE_MS).
 const ULTI_POSE = 0.3;
+/** The hero turns back to the boss over the end of that pose: a one-frame mirror flip read as a skipped frame. */
+const ULTI_TURN_MS = 200;
 const ULTI_FREEZE_MS = 70;
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
@@ -782,7 +783,7 @@ export default function VocabularyScene({
     let rafId = 0;
     // A resumed exchange must not replay the hits (sounds, damage numbers, hit-stop) it already played.
     let lastHitSound = freshExchange ? 0 : -1;
-    let posedDrawn = false;
+    let posedStep = -1;
     let disposed = false;
     let accentSoundPlayed = false;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
@@ -842,9 +843,6 @@ export default function VocabularyScene({
       el.appendChild(face);
     };
     if (freshExchange && ultiMove) castCutIn();
-    if (freshExchange && ultiMove && timeline) {
-      probeFrames((ULTI_CHARGE + (1 - ULTI_CHARGE - ULTI_POSE) * timeline.strikeEnd) * playMs, (1 - ULTI_POSE) * playMs, playMs);
-    }
 
     const tick = (now: number) => {
       if (!wrong && !skipped && skipKeyRef.current !== skipBase) {
@@ -915,8 +913,10 @@ export default function VocabularyScene({
           pose = ` scale(${(1 - 0.05 * k).toFixed(3)}, ${(1 + 0.1 * k).toFixed(3)})`;
         } else if (posing) {
           // Back to the boss; the shift keeps the chibi (drawn at x=22 of 64) on the same spot when mirrored.
-          dx -= (heroBox?.width ?? 0) * (20 / 64);
-          pose = ' scaleX(-1)';
+          const turn = Math.max(0, 1 - (playMs - elapsed) / ULTI_TURN_MS);
+          const face = -Math.cos(turn * Math.PI); // -1 turned away, 1 facing the boss
+          dx += (heroBox?.width ?? 0) * (10 / 64) * (face - 1);
+          pose = ` scaleX(${face.toFixed(3)})`;
         }
         heroEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)${pose}`;
       }
@@ -956,10 +956,10 @@ export default function VocabularyScene({
         glowEyes: ultiMove,
       };
       const heroCtx = heroCanvas?.getContext('2d');
-      // Turned away the hero holds still (only the CSS mirror applies): one repaint on entering the pose, none after,
-      // so the final blast does not also pay for a sprite redraw every frame.
-      const heroHeld = posing && posedDrawn;
-      if (posing) posedDrawn = true;
+      // Turned away the hero only breathes: one repaint per idle frame, not per display frame, so the final blast
+      // pays little. Painting it once for the whole pose read as the game freezing.
+      const heroHeld = posing && posedStep === nextStep;
+      if (posing) posedStep = nextStep;
       if (heroCtx && progress < 1 && !heroHeld) {
         drawHeroCombatSprite(heroCtx, spriteOpts);
         if (snapshot.heroPose === 'hit' || snapshot.heroPose === 'stunned') paintHurtFlash(heroCtx, now);
