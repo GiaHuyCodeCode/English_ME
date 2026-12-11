@@ -61,6 +61,31 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
       const el = e.target as HTMLElement | null;
       note(performance.now(), `${e.type} ${(e as AnimationEvent).animationName ?? (e as TransitionEvent).propertyName ?? ''} ${String(el?.className ?? '').slice(0, 30)}`);
     };
+    // Speech: how long speak() / cancel() block, and when an utterance starts and ends.
+    const synth = typeof window.speechSynthesis !== 'undefined' ? window.speechSynthesis : null;
+    const realSpeak = synth?.speak.bind(synth);
+    const realCancel = synth?.cancel.bind(synth);
+    if (synth && realSpeak && realCancel) {
+      synth.speak = (u: SpeechSynthesisUtterance) => {
+        const t = performance.now();
+        u.addEventListener('start', () => note(performance.now(), 'speech start'));
+        u.addEventListener('end', () => note(performance.now(), 'speech end'));
+        u.addEventListener('error', () => note(performance.now(), 'speech error'));
+        try {
+          return realSpeak(u);
+        } finally {
+          note(t, `speak() ${Math.round(performance.now() - t)}ms`);
+        }
+      };
+      synth.cancel = () => {
+        const t = performance.now();
+        try {
+          return realCancel();
+        } finally {
+          note(t, `cancel() ${Math.round(performance.now() - t)}ms`);
+        }
+      };
+    }
     const animEvents = ['animationstart', 'animationend', 'transitionend'];
     animEvents.forEach((n) => window.addEventListener(n, onAnim, true));
     perfSignals.onTick = (bodyMs, phase) => {
@@ -69,7 +94,13 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
       const before = lastTick;
       lastTick = now;
       if (bodyMs > 40 || (gap > 100 && gap < 2000)) {
-        const around = log.filter((l) => l.at >= before - 30 && l.at <= now).map((l) => `  ${Math.round(l.at - before)}ms: ${l.text}`).slice(-8);
+        const inWindow = log.filter((l) => l.at >= before - 30 && l.at <= now);
+        const fmt = (l: { at: number; text: string }) => `  ${Math.round(l.at - before)}ms: ${l.text}`;
+        // Timers and speech first (the animation events all pile up at the end of a stall and would crowd them out).
+        const around = [
+          ...inWindow.filter((l) => !/^(animation|transition)/.test(l.text)).map(fmt).slice(-10),
+          ...inWindow.filter((l) => /^(animation|transition)/.test(l.text)).map(fmt).slice(0, 3),
+        ];
         worst.current = [...worst.current.slice(-2), `${phase}: việc ${Math.round(bodyMs)}ms · cách khung trước ${Math.round(gap)}ms`, ...around];
       }
     };
@@ -106,6 +137,10 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
       perfSignals.onTick = null;
       window.setTimeout = realTimeout as typeof window.setTimeout;
       window.setInterval = realInterval as typeof window.setInterval;
+      if (synth && realSpeak && realCancel) {
+        synth.speak = realSpeak;
+        synth.cancel = realCancel;
+      }
       animEvents.forEach((n) => window.removeEventListener(n, onAnim, true));
       observer?.disconnect();
     };
