@@ -18,6 +18,7 @@ import {
   getAssignmentNextReviewDate,
   getAssignments,
   getCurrentUser,
+  enterOfflineGuest,
   getStudentNames,
   getSubmissions,
   hydrateFromBackend,
@@ -29,7 +30,8 @@ import {
 } from '@/lib/local-store';
 import type { SpriteDirection } from '@/lib/pixel-sprites';
 import { getPracticeHref, getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
-import { requiresNetwork } from '@/lib/offline';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { isNetworkFailure, isOffline, isOfflineGuest, NEEDS_NETWORK_LABEL, requiresNetwork } from '@/lib/offline';
 import { warmOfflinePractice } from '@/lib/offline-warm';
 import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from '@/lib/utils';
 import {
@@ -96,6 +98,7 @@ function readLobbySchedule(studentName: string, studentId?: string) {
 
 export function QuestLobby() {
   const router = useRouter();
+  const online = useOnlineStatus();
   const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready' | 'error'>('checking');
   const [active, setActive] = useState<Station | null>(null);
   const [contentPage, setContentPage] = useState(0);
@@ -124,7 +127,11 @@ export function QuestLobby() {
     if (!schedule) return;
     const done = schedule.done.filter((a) => !requiresNetwork(a.type)).map(getPracticeHref);
     const pending = schedule.pending.filter((a) => !requiresNetwork(a.type)).map(getQuestHref);
-    void warmOfflinePractice(['/', ...done, ...pending]);
+    // Every lesson is offered for practice on the first page when offline, so warm those pages too.
+    const rest = schedule.visible
+      .filter((a) => a.type !== 'repetition' && !requiresNetwork(a.type))
+      .map(getPracticeHref);
+    void warmOfflinePractice(['/', ...done, ...pending, ...rest]);
   }, [schedule]);
   const [classProgress, setClassProgress] = useState<ClassAssignmentProgressResponse | null>(null);
   const [classBoard, setClassBoard] = useState<ClassLeaderboardResponse | null>(null);
@@ -140,13 +147,20 @@ export function QuestLobby() {
 
     const init = async () => {
       let user = getCurrentUser();
-      if (user?.role !== 'student') {
+      // An offline-only guest is not a real session: back online it is re-checked (and dropped) here.
+      if (user?.role !== 'student' || isOfflineGuest(user)) {
         let fetched;
         try {
           fetched = await fetchSessionUser();
-        } catch {
-          if (mounted) setAuthState('error');
-          return;
+        } catch (error) {
+          // No network and no signed-in student: practice the lessons already on this device, no student pick.
+          const guest = isNetworkFailure(error) || isOffline() ? await enterOfflineGuest() : null;
+          if (!mounted) return;
+          if (!guest) {
+            setAuthState('error');
+            return;
+          }
+          fetched = guest;
         }
         if (!mounted) return;
         user = fetched;
@@ -209,6 +223,14 @@ export function QuestLobby() {
       controller.abort();
     };
   }, [request]);
+
+  useEffect(() => {
+    // Went offline (or logged out offline) on the student picker: skip it and offer practice instead.
+    if (authState === 'needs_student' && !online) {
+      setAuthState('checking');
+      setRequest((attempt) => attempt + 1);
+    }
+  }, [authState, online]);
 
   useEffect(() => {
     if (!name) return;
@@ -325,7 +347,7 @@ export function QuestLobby() {
     return (
       <section className={`${styles.lobby} tower-paper ${styles.panel}`} role="alert">
         <h1 className="tower-heading">Chưa kết nối được máy chủ</h1>
-        <p>Chưa xác minh được phiên học. Hãy thử kết nối lại.</p>
+        <p>{online ? 'Chưa xác minh được phiên học. Hãy thử kết nối lại.' : 'Thiết bị chưa có bài học nào để luyện offline. Hãy kết nối mạng một lần để tải bài.'}</p>
         <button type="button" className={styles.link} onClick={() => {
           setAuthState('checking');
           setRequest((attempt) => attempt + 1);
@@ -366,6 +388,7 @@ export function QuestLobby() {
   const missionPageCount = Math.ceil(orderedMissions.length / 3);
   const quickLessons = (schedule?.visible ?? [])
     .filter((a) => a.type === 'vocabulary' && a.vocabCards?.length);
+  const offlineLessons = (schedule?.visible ?? []).filter((a) => a.type !== 'repetition');
   const quickPageCount = Math.ceil(quickLessons.length / 3);
   const practicePageCount = schedule?.done.length ?? 0;
   const rankPageCount = Math.ceil((board?.entries.length ?? 0) / 3);
@@ -414,7 +437,7 @@ export function QuestLobby() {
             </p>
           )}
         </div>
-        <button
+        {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
           type="button"
           className="tower-back inline-flex cursor-pointer"
           onClick={() => {
@@ -431,8 +454,36 @@ export function QuestLobby() {
           }}
         >
           <LogOut size={16} aria-hidden="true" /> Đổi học viên
-        </button>
+        </button> : null}
       </header>
+
+      {!online && (
+        <section className={`tower-paper ${styles.offlinePractice}`} aria-labelledby="offline-practice-title">
+          <h2 id="offline-practice-title" className="tower-heading">Luyện tập offline</h2>
+          <p>Không có mạng. Chọn một bài đã có trong hệ thống để luyện, kết quả sẽ không được lưu.</p>
+          {!schedule ? (
+            <p role="status">Đang tải danh sách bài…</p>
+          ) : offlineLessons.length === 0 ? (
+            <p>Thiết bị chưa có bài nào. Hãy kết nối mạng một lần để tải bài.</p>
+          ) : (
+            <ul className={styles.offlineList}>
+              {offlineLessons.map((a) => (
+                <li key={a.id}>
+                  {requiresNetwork(a.type) ? (
+                    <span className={styles.link} aria-disabled="true" style={{ opacity: 0.6, cursor: 'not-allowed' }}>
+                      {a.title} · {NEEDS_NETWORK_LABEL}
+                    </span>
+                  ) : (
+                    <Link href={getPracticeHref(a)} className={`${styles.link} tower-cta`}>
+                      <Dumbbell size={16} aria-hidden="true" /> {a.title}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <div className={styles.map} ref={mapRef} aria-label="Bản đồ sảnh học tập">
         <div className={styles.room} aria-hidden="true">

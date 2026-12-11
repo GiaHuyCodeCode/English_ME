@@ -1,6 +1,6 @@
 import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
-import { isNetworkFailure, isOffline, isServerWaking } from './offline';
-import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, writeBootstrapCache } from './bootstrap-cache';
+import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
+import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
 import {
   ASSIGNMENT_VALIDATION_RULES,
@@ -512,12 +512,32 @@ async function fetchWithTransientRetry<T>(request: () => Promise<T>): Promise<T>
 export async function restoreFromBootstrapCache(user: UserSession | null): Promise<boolean> {
   const key = bootstrapCacheKey(user);
   if (!key || lastHydratedAt > 0) return lastHydratedAt > 0;
-  const data = await readBootstrapCache(key);
+  const data = isOfflineGuest(user) ? await readOfflineLibrary() : await readBootstrapCache(key);
   // Network data may have landed while IndexedDB was reading: never overwrite it with older data.
   if (!data || lastHydratedAt > 0) return lastHydratedAt > 0;
   const ok = syncAllFromCloud(data);
   if (ok) notifyHydrated('cache');
   return ok;
+}
+
+/**
+ * No network and nobody signed in: let the device practice the lessons it already holds, without picking a student.
+ * Returns null when this device has never loaded lessons (it has to go online once first).
+ */
+export async function enterOfflineGuest(): Promise<UserSession | null> {
+  const library = await readOfflineLibrary();
+  if (!library) return null;
+  const guest: UserSession = {
+    id: OFFLINE_GUEST_USERNAME,
+    username: OFFLINE_GUEST_USERNAME,
+    displayName: 'Học viên offline',
+    role: 'student',
+  };
+  setLocalSessionMirror(guest);
+  cachedSessionUser = guest;
+  lastHydratedAt = 0;
+  const ok = await restoreFromBootstrapCache(guest);
+  return ok ? guest : null;
 }
 
 export async function hydrateFromBackend(force: boolean = false): Promise<boolean> {
@@ -547,6 +567,8 @@ export async function hydrateFromBackend(force: boolean = false): Promise<boolea
         notifyHydrated('network');
         const key = bootstrapCacheKey(cachedSessionUser || getCurrentUser());
         if (key) void writeBootstrapCache(key, data);
+        const assignments = (data as { assignments?: unknown })?.assignments;
+        if (key?.startsWith('student:') && Array.isArray(assignments)) void writeOfflineLibrary(assignments);
       }
       return ok;
     } catch (err) {

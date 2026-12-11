@@ -49,3 +49,13 @@ test('session survives a network failure and is cleared only by 401', async () =
   assert.equal(await ls.fetchSessionUser(true), null);
   assert.equal(ls.getCurrentUser(), null);
 });
+
+test('offline guest is only entered when the device holds a lesson library', async () => {
+  const { isOfflineGuest, OFFLINE_GUEST_USERNAME } = await import('../lib/offline.ts');
+  assert.equal(isOfflineGuest({ username: OFFLINE_GUEST_USERNAME }), true);
+  assert.equal(isOfflineGuest({ username: 'an' }), false);
+  ls.setLocalSessionMirror(null);
+  // No IndexedDB here, so no library: no guest session may be created.
+  assert.equal(await ls.enterOfflineGuest(), null);
+  assert.equal(ls.getCurrentUser(), null);
+});

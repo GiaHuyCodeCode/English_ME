@@ -71,6 +71,37 @@ export async function writeBootstrapCache(key: string, data: unknown): Promise<v
   await withStore('readwrite', (s) => s.put(entry, key));
 }
 
+/** Key of the class-wide lesson list kept for offline practice without a signed-in student. */
+const LIBRARY_KEY = 'library:assignments';
+
+export async function writeOfflineLibrary(assignments: unknown[]): Promise<void> {
+  await writeBootstrapCache(LIBRARY_KEY, { assignments });
+}
+
+export async function readOfflineLibrary(): Promise<{ assignments: unknown[] } | null> {
+  const data = (await readBootstrapCache(LIBRARY_KEY)) as { assignments?: unknown } | null;
+  return data && Array.isArray(data.assignments) && data.assignments.length ? { assignments: data.assignments } : null;
+}
+
+/** Logout wipes per-student data; the lesson library (no personal data) stays so offline practice keeps working. */
 export async function clearBootstrapCache(): Promise<void> {
-  await withStore('readwrite', (s) => s.clear());
+  const db = await openDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE, 'readwrite');
+      const req = tx.objectStore(STORE).openKeyCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        if (cursor.key !== LIBRARY_KEY) tx.objectStore(STORE).delete(cursor.key);
+        cursor.continue();
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onabort = () => { db.close(); resolve(); };
+    } catch {
+      db.close();
+      resolve();
+    }
+  });
 }
