@@ -277,6 +277,9 @@ class AudioManager {
 
   private playBattleEffect(render: (ctx: AudioContext, duck: number) => void) {
     if (this.isMuted()) return;
+    // iOS Safari freezes the whole page for ~0.3s when Web Audio starts a new sound while speech is being read out
+    // (the two fight over the audio session), so battle sounds stay silent for the few seconds a word is spoken.
+    if (typeof window !== 'undefined' && (window.speechSynthesis?.speaking || window.speechSynthesis?.pending)) return;
     const ctx = this.getSharedContext();
     if (!ctx) return;
     const duck = this.getSpeechDuck();

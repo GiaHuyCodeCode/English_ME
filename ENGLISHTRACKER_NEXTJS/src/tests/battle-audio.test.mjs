@@ -109,11 +109,7 @@ sharedCtx.gains.length = 0;
 window.speechSynthesis.speaking = true;
 audio.playSkillSlash();
 const duckedVolumes = sharedCtx.gains.map((g) => g.gainValues[0]);
-assert.equal(duckedVolumes.length, normalVolumes.length, 'SFX still plays while TTS is speaking');
-for (let i = 0; i < normalVolumes.length; i++) {
-  assert.ok(duckedVolumes[i] < normalVolumes[i], 'SFX volume is ducked while TTS speaks');
-  assert.ok(Math.abs(duckedVolumes[i] / normalVolumes[i] - 0.35) < 1e-6, 'duck factor is 0.35');
-}
+assert.equal(duckedVolumes.length, 0, 'battle SFX stays silent while TTS speaks (iOS audio-session stall)');
 window.speechSynthesis.speaking = false;
 
 // 3. Mute flag (et_sfx_muted === 'true') silences SFX and music
@@ -268,8 +264,7 @@ for (const cue of ['parry', 'revive', 'mastered', 'overtake', 'finish']) {
   sharedCtx.gains.length = 0;
   audio.playBattleCue(cue);
   const quiet = sharedCtx.gains.map((g) => g.gainValues[0]);
-  assert.equal(quiet.length, normal.length);
-  quiet.forEach((volume, i) => assert.ok(Math.abs(volume / normal[i] - 0.35) < 1e-6));
+  assert.equal(quiet.length, 0, cue + ' silent while speech plays');
   storage.set('et_sfx_muted', 'true');
   const count = sharedCtx.sources.length;
   audio.playBattleCue(cue);
