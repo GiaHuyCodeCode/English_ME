@@ -37,7 +37,7 @@ class AudioManager {
   }
 
   private getSharedContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
+    if (typeof window === 'undefined' || killed('sfx')) return null;
     try {
       const AudioCtx =
         window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

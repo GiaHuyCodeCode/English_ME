@@ -101,7 +101,8 @@ export default function PerfProbe({ exchange }: { exchange: boolean }) {
           ...inWindow.filter((l) => !/^(animation|transition)/.test(l.text)).map(fmt).slice(-10),
           ...inWindow.filter((l) => /^(animation|transition)/.test(l.text)).map(fmt).slice(0, 3),
         ];
-        worst.current = [...worst.current.slice(-2), `${phase}: việc ${Math.round(bodyMs)}ms · cách khung trước ${Math.round(gap)}ms`, ...around];
+        const lastSpeech = log.filter((l) => /^(speak|speech|cancel)/.test(l.text)).slice(-3).map((l) => `  (trước khựng ${Math.round(before - l.at)}ms) ${l.text}`);
+        worst.current = [...worst.current.slice(-2), `${phase}: việc ${Math.round(bodyMs)}ms · cách khung trước ${Math.round(gap)}ms`, ...around, ...lastSpeech];
       }
     };
     let raf = 0;
