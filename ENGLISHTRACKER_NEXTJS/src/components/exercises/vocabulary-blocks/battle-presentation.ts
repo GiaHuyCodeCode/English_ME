@@ -47,9 +47,3 @@ export function damageFontPx(damage: number) {
 export function inputStreakTier(streak: number) {
   return streak >= 20 ? 20 : streak >= 10 ? 10 : streak >= 5 ? 5 : streak >= 3 ? 3 : 0;
 }
-
-/** CSS px per art pixel, shared by the sprites and (through their size) the pixel effects. */
-export function pxScaleFor(viewportWidth: number, arenaHeight: number): 1 | 2 | 3 {
-  if (arenaHeight > 0 && arenaHeight < 164) return 1;
-  return viewportWidth >= 900 ? 3 : 2;
-}

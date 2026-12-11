@@ -1,9 +1,9 @@
 // Kịch Bản & Thần Tượng — Omniscient Reader, Vocaloid, unOrdinary. Stories, constellations and songs.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
-export const SCRIPT: Record<string, HeroIdentity> = {
+export const SCRIPT: Record<string, HeroIdentityData> = {
   reader_omniscient: {
-    school: 'script',
+    school: 'stars',
     source: { work: "Omniscient Reader's Viewpoint", character: 'Kim Dokja' },
     techniques: [
       t('slashFlat', 'UNBREAKABLE FAITH!', c('swordSlash'), c('starFall', { fit: 0.4 })),
@@ -14,44 +14,38 @@ export const SCRIPT: Record<string, HeroIdentity> = {
       t('diveSlam', 'DEMON KING OF SALVATION!', c('darkExplosion')),
     ],
     finisher: fin('THE OLDEST DREAM!', c('starFall'), c('holyPillar')),
-    ulti: ult('DEMON KING OF SALVATION',
-      u(0.02, 'runeCircle', { at: 'screen', dy: -40 }), u(0.3, 'shootingStars', { at: 'screen' }), u(0.5, 'impactFrame'),
-      u(0.53, 'starFall'), u(0.64, 'holyPillar', { shake: 4, fit: 0.8 })),
+    ulti: ult('DEMON KING OF SALVATION'),
   },
   constellation_writer: {
-    school: 'script',
+    school: 'stars',
     source: { work: "Omniscient Reader's Viewpoint", character: 'Han Sooyoung' },
     techniques: [
       t('slashDown', 'PLAGIARISM!', c('hexSigil', { fit: 0.5 })),
       t('rushJab', 'AVATAR!', c('poof')),
       t('thrust', 'BLACK FLAME DRAGON!', c('shadowFlames', { fit: 0.5 })),
-      t('uppercut', 'WRITER\'S AUTHORITY!', c('meleeUppercut'), c('runeCircle', { fit: 0.4 })),
+      t('uppercut', 'WRITER\'S AUTHORITY!', c('soulDrain'), c('runeCircle', { fit: 0.4 })),
       t('aerialRave', 'CONSTELLATION STROKE!', c('arcaneMissiles', { at: 'hero' })),
       t('heelDrop', 'FINAL CHAPTER!', c('smite')),
     ],
     finisher: fin('REWRITE THE SCENARIO!', c('hexSigil'), c('manaBurst')),
-    ulti: ult('SCENARIO: THE END',
-      u(0.02, 'magicCircle', { at: 'screen', dy: -30 }), u(0.3, 'shadowFlames', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'arcaneMissiles', { at: 'hero' }), u(0.64, 'manaBurst', { shake: 3, fit: 0.8 })),
+    ulti: ult('SCENARIO: THE END'),
   },
   idol_mage: {
-    school: 'script',
+    school: 'stage',
     source: { work: 'Vocaloid', character: 'Hatsune Miku' },
     techniques: [
-      t('spinSlash', 'TWIN TAIL SPIN!', c('spinSlash'), c('bubbles', { fit: 0.4 })),
+      t('spinSlash', 'TWIN TAIL SPIN!', c('waterOrb'), c('bubbles', { fit: 0.4 })),
       t('rushJab', 'LEEK SWING!', c('bluntHit')),
       t('thrust', 'HIGH NOTE BEAM!', c('laserBolt', { at: 'hero', travel: true })),
       t('uppercut', 'WORLD IS MINE!', c('fireworkBurst', { fit: 0.5 })),
       t('aerialRave', 'SENBONZAKURA!', c('cherryBlossoms', { fit: 0.6 })),
-      t('heelDrop', 'ENCORE DROP!', c('cartoonPow')),
+      t('heelDrop', 'ENCORE DROP!', c('healingBloom')),
     ],
     finisher: fin('MELT!', c('sunburst'), c('fireworkBurst')),
-    ulti: ult('MIKU MIKU BEAM',
-      u(0.02, 'aurora', { at: 'screen', dy: 10 }), u(0.3, 'bubbles', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'arcaneBeam', { at: 'hero' }), u(0.64, 'fireworkBurst', { shake: 3, fit: 0.8 })),
+    ulti: ult('MIKU MIKU BEAM'),
   },
   unordinary_ace: {
-    school: 'script',
+    school: 'stars',
     source: { work: 'unOrdinary', character: 'John Doe' },
     techniques: [
       t('rushJab', 'ABILITY COPY!', c('magicMissile', { at: 'hero' })),
@@ -62,8 +56,6 @@ export const SCRIPT: Record<string, HeroIdentity> = {
       t('heelDrop', 'COPY: SUPERNOVA!', c('plasmaExplosion')),
     ],
     finisher: fin('ACE: OVERLOAD!', c('energyCore'), c('plasmaExplosion')),
-    ulti: ult('THE ACE: ALL ABILITIES',
-      u(0.02, 'energyCore', { at: 'hero', dy: 6 }), u(0.3, 'magicMissile', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'plasmaShot', { at: 'hero', travel: true }), u(0.64, 'plasmaExplosion', { shake: 5, fit: 0.8 })),
+    ulti: ult('THE ACE: ALL ABILITIES'),
   },
 };

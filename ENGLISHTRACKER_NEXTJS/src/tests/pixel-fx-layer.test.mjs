@@ -20,7 +20,7 @@ const lit = (data) => data.reduce((n, v, i) => n + (i % 4 === 3 && v > 0 ? 1 : 0
 const hit = (over = {}) => ({ x: 280, y: 90, floorY: 140, scale: 2, colors: ['#22d3ee', '#3b82f6', '#e0f2fe'], form: 2, finisher: false, firstOfBeat: true, seed: 5, ...over });
 
 test('hero colors become dark-to-bright ramps; odd colors fall back to the effect palette', () => {
-  assert.deepEqual(heroRamp(['#204060', '#000000', '#e0f2fe']).slice(2, 4), ['#204060', '#e0f2fe']);
+  assert.deepEqual(heroRamp(['#204060', '#000000', '#e0f2fe']), ['#0a131d', '#13263a', '#204060', '#e0f2fe', '#ffffff']);
   assert.equal(heroRamp(['red', '#000000', '#ffffff']), undefined);
   assert.equal(sparkRamp(['#000000', '#3b82f6', '#fff'])[0], '#ffffff');
 });
@@ -31,7 +31,7 @@ test('a hit paints pixels, holds still during hit-stop and clears itself once fi
   layer.hit(hit(), 0);
   assert.equal(layer.count, 2, 'form 2 first hit: impact plus double slash');
   layer.render(canvas, 360, 160, 2, 1 / 60, false, 16);
-  assert.equal(canvas.width, 184, 'quantized to 8 art px');
+  assert.equal(canvas.width, 180);
   assert.ok(lit(canvas.shots.at(-1)) > 10, 'the hit draws visible pixels');
 
   layer.render(canvas, 360, 160, 2, 1 / 60, true, 32);

@@ -1,9 +1,9 @@
 // Chú Thuật & Trừ Tà — Jujutsu Kaisen, Inuyasha, Ao no Exorcist. Cursed energy, domains, seals.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
-export const JUJUTSU: Record<string, HeroIdentity> = {
+export const JUJUTSU: Record<string, HeroIdentityData> = {
   infinity_sorcerer: {
-    school: 'jujutsu',
+    school: 'domain',
     source: { work: 'Jujutsu Kaisen', character: 'Gojo Satoru' },
     techniques: [
       t('hollowOrb', 'HOLLOW PURPLE!', c('voidOrb')),
@@ -11,31 +11,27 @@ export const JUJUTSU: Record<string, HeroIdentity> = {
       t('rushJab', 'INFINITY!', c('forceField', { fit: 0.6 })),
       t('uppercut', 'REVERSAL: RED!', c('plasmaExplosion', { fit: 0.6 })),
       t('aerialRave', 'BLACK FLASH!', c('zapHit'), c('critHit')),
-      t('heelDrop', 'MAXIMUM OUTPUT!', c('groundSlam')),
+      t('heelDrop', 'MAXIMUM OUTPUT!', c('parry')),
     ],
     finisher: fin('HOLLOW TECHNIQUE: PURPLE!', c('voidOrb'), c('arcaneBeam', { at: 'hero' })),
-    ulti: ult('DOMAIN EXPANSION: UNLIMITED VOID',
-      u(0.02, 'blackHole', { at: 'screen', dy: 30 }), u(0.3, 'timeStop', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'voidOrb'), u(0.66, 'plasmaExplosion', { shake: 4 })),
+    ulti: ult('DOMAIN EXPANSION: UNLIMITED VOID'),
   },
   abyss_king: {
-    school: 'jujutsu',
+    school: 'domain',
     source: { work: 'Jujutsu Kaisen', character: 'Ryomen Sukuna' },
     techniques: [
-      t('slashDown', 'DISMANTLE!', c('doubleSlash')),
+      t('slashDown', 'DISMANTLE!', c('fireBreath')),
       t('quakeStomp', 'MALEVOLENT SHRINE!', c('hexSigil', { at: 'floor', fit: 0.6 })),
-      t('spinSlash', 'CLEAVE!', c('spinSlash')),
+      t('spinSlash', 'CLEAVE!', c('spiritFlame')),
       t('slashFlat', 'WORLD-CUTTING SLASH!', c('heavyCleave')),
       t('drillSpin', 'BLACK FLASH BARRAGE!', c('critHit')),
       t('heelDrop', 'FUGA: OPEN!', c('flamePillar')),
     ],
     finisher: fin('FURNACE: OPEN!', c('fireball', { at: 'hero', travel: true }), c('flamePillar')),
-    ulti: ult('DOMAIN EXPANSION: MALEVOLENT SHRINE',
-      u(0.02, 'hexSigil', { at: 'hero' }), u(0.3, 'necroSkulls', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'spinSlash'), u(0.68, 'fireTornado', { shake: 4 })),
+    ulti: ult('DOMAIN EXPANSION: MALEVOLENT SHRINE'),
   },
   shadow_summoner: {
-    school: 'jujutsu',
+    school: 'clan',
     source: { work: 'Jujutsu Kaisen', character: 'Fushiguro Megumi' },
     techniques: [
       t('shadowRise', 'TEN SHADOWS: DIVINE DOGS!', c('graspingHands')),
@@ -46,12 +42,10 @@ export const JUJUTSU: Record<string, HeroIdentity> = {
       t('heelDrop', 'GREAT SERPENT!', c('earthSpike')),
     ],
     finisher: fin('CHIMERA SHADOW GARDEN!', c('shadowTendrils'), c('darkExplosion')),
-    ulti: ult('DIVINE GENERAL MAHORAGA',
-      u(0.02, 'shadowTendrils', { at: 'hero' }), u(0.3, 'summonRise', { at: 'floor', dx: -20 }), u(0.5, 'impactFrame'),
-      u(0.53, 'heavyCleave'), u(0.64, 'holyPillar', { shake: 3 })),
+    ulti: ult('DIVINE GENERAL MAHORAGA'),
   },
   spirit_medium: {
-    school: 'jujutsu',
+    school: 'exorcist',
     source: { work: 'Inuyasha', character: 'Miroku' },
     techniques: [
       t('slashDown', 'SACRED SUTRA!', c('hexSigil', { fit: 0.6 })),
@@ -62,24 +56,20 @@ export const JUJUTSU: Record<string, HeroIdentity> = {
       t('heelDrop', 'SACRED ARROW!', c('arrow', { at: 'hero', travel: true })),
     ],
     finisher: fin('KAZAANA!', c('implosion'), c('tornado')),
-    ulti: ult('KAZAANA: WIND TUNNEL',
-      u(0.02, 'runeCircle', { at: 'hero' }), u(0.3, 'arcaneMissiles', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'blackHole', { at: 'hero' }), u(0.64, 'tornado', { shake: 3 })),
+    ulti: ult('KAZAANA: WIND TUNNEL'),
   },
   blue_exorcist: {
-    school: 'jujutsu',
+    school: 'exorcist',
     source: { work: 'Ao no Exorcist', character: 'Okumura Rin' },
     techniques: [
-      t('thrust', 'KURIKARA DRAW!', c('meleeThrust'), c('spiritFlame', { fit: 0.5 })),
+      t('thrust', 'KURIKARA DRAW!', c('fireBreath'), c('spiritFlame', { fit: 0.5 })),
       t('rushJab', 'BLUE FLAME BURST!', c('flamethrower', { at: 'hero' })),
-      t('slashUp', "SATAN'S FLAME SLASH!", c('swordSlash')),
+      t('slashUp', "SATAN'S FLAME SLASH!", c('flamethrower')),
       t('launcher', 'BLUE FLAME PILLAR!', c('flamePillar')),
-      t('aerialRave', 'EXORCISM BLADE DANCE!', c('spinSlash')),
+      t('aerialRave', 'EXORCISM BLADE DANCE!', c('spiritFlame')),
       t('heelDrop', 'KURIKARA: DOWNWARD FLAME!', c('fireRing')),
     ],
     finisher: fin('KURIKARA: CROSS OF FLAMES!', c('doubleSlash'), c('flamePillar')),
-    ulti: ult("BLUE NIGHT: SATAN'S FLAME",
-      u(0.02, 'spiritFlame', { at: 'hero' }), u(0.3, 'fireRing', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'heavyCleave'), u(0.64, 'fireTornado', { shake: 4 })),
+    ulti: ult("BLUE NIGHT: SATAN'S FLAME"),
   },
 };

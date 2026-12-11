@@ -8,16 +8,16 @@ import type { HeroMove, TechniqueFx } from './combat-engine';
 export type PfxName = keyof typeof PFX;
 
 export type PixelFxCommand =
-  | { t: 'init'; canvas: OffscreenCanvas; back: OffscreenCanvas }
-  /** Effects this fight can spawn: run each once while idle. */
-  | { t: 'warm'; ids: PfxName[] }
+  | { t: 'init'; canvas: OffscreenCanvas }
   | { t: 'spawn'; mod: PfxName; at: PixelSpawn; now: number; extra?: Record<string, unknown> }
   | { t: 'technique'; id?: string; move: HeroMove; fallback?: TechniqueFx; at: PixelSpawn; now: number; finisher: boolean; span?: number }
   | { t: 'cue'; cue: FxCue; at: PixelSpawn; now: number; fit: number }
   | { t: 'ultimate'; id: string; progress: number; at: PixelSpawn; now: number; still: boolean }
   | { t: 'hit'; h: PixelHit; now: number; still: boolean }
   | { t: 'reset' }
+  /** Draw these effects once while idle, ahead of their first use. */
+  | { t: 'warm'; names: PfxName[] }
   /** dt is the effect time to advance: hit-stop frames add none. */
   | { t: 'frame'; cssW: number; cssH: number; scale: number; dt: number; now: number };
 
-export type PixelFxReply = { t: 'done' } | { t: 'fail' };
+export type PixelFxReply = { t: 'done'; paintMs: number } | { t: 'fail' };

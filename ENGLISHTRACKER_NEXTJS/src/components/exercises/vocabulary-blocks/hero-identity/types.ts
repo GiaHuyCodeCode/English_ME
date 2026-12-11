@@ -3,6 +3,7 @@
 import type { PixelFxId } from '../pixel-fx-catalog';
 import type { SchoolId } from '../hero-schools';
 import type { HeroMove } from '../combat-engine';
+import type { StagingId } from './stagings';
 
 export interface FxCue {
   fx: PixelFxId;
@@ -49,12 +50,15 @@ export interface HeroIdentity {
   source: { work: string; character: string };
   techniques: readonly TechniqueSpec[];
   finisher: { name: string; cues: readonly FxCue[] };
-  ulti: { name: string; phases: readonly UltiPhase[] };
+  ulti: { name: string; staging: StagingId; phases: readonly UltiPhase[] };
 }
+
+/** What a school file writes by hand; the ultimate's staging and effects come from ultimates.ts. */
+export type HeroIdentityData = Omit<HeroIdentity, 'ulti'> & { ulti: { name: string } };
 
 /** Short builders: keep 100 heroes' data readable. */
 export const c = (fx: PixelFxId, o: Omit<FxCue, 'fx'> = {}): FxCue => ({ fx, ...o });
 export const t = (move: HeroMove, name: string, ...cues: FxCue[]): TechniqueSpec => ({ move, name, cues });
 export const u = (start: number, fx: PixelFxId, o: Omit<UltiPhase, 'fx' | 'start'> = {}): UltiPhase => ({ start, fx, ...o });
 export const fin = (name: string, ...cues: FxCue[]) => ({ name, cues });
-export const ult = (name: string, ...phases: UltiPhase[]) => ({ name, phases });
+export const ult = (name: string) => ({ name });

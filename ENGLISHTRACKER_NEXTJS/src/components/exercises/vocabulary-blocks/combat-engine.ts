@@ -1,6 +1,7 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
 import { HERO_IDENTITY, heroTempo } from './hero-identity/index';
+import { HERO_PALETTE } from './hero-palettes';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
 
@@ -787,7 +788,24 @@ export type BossSkillId =
   | 'clawFrenzy'
   | 'royalRoar'
   | 'thunderBagua'
-  | 'dragonTwister';
+  | 'dragonTwister'
+  // Fourth and fifth moves of every boss.
+  | 'graspHeart'
+  | 'summonUndead'
+  | 'meigoHound'
+  | 'magmaKick'
+  | 'quakeStomp'
+  | 'hardenCounter'
+  | 'twinFangs'
+  | 'shadowClaws'
+  | 'spiderWeb'
+  | 'fourArmRush'
+  | 'catastropheMoon'
+  | 'drawSlash'
+  | 'shockWave'
+  | 'venomClaw'
+  | 'boroBlast'
+  | 'clubSweep';
 
 /** One ultimate per boss, fired when the rage meter is full (manga/manhwa inspired). */
 export type BossUltimateId =
@@ -961,15 +979,33 @@ const HERO_STAGE_CLEAR_SKILLS: Record<HeroForm, HeroSkillId> = {
 };
 
 const BOSS_SKILL_MAP: Record<BossArchetypeId, readonly BossSkillId[]> = {
-  spectral_lich: ['soulReap', 'azurePhantomBolt', 'necroticNova'],
-  magma_demon: ['magmaClaw', 'infernoManeRoar', 'volcanicEruption'],
-  crimson_juggernaut: ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive'],
-  shadow_monarch: ['shadowLegion', 'shadowExchange', 'rulerAuthority'],
-  curse_king: ['curseCleave', 'dismantleGrid', 'flameArrow'],
-  six_eyed_swordsman: ['moonCrescent', 'moonDragonTail', 'crescentFlurry'],
-  ant_emperor: ['antRush', 'clawFrenzy', 'royalRoar'],
-  storm_dragon: ['dragonThunder', 'thunderBagua', 'dragonTwister'],
+  spectral_lich: ['soulReap', 'azurePhantomBolt', 'necroticNova', 'graspHeart', 'summonUndead'],
+  magma_demon: ['magmaClaw', 'infernoManeRoar', 'volcanicEruption', 'meigoHound', 'magmaKick'],
+  crimson_juggernaut: ['shieldRam', 'runeGauntletSmash', 'crimsonOverdrive', 'quakeStomp', 'hardenCounter'],
+  shadow_monarch: ['shadowLegion', 'shadowExchange', 'rulerAuthority', 'twinFangs', 'shadowClaws'],
+  curse_king: ['curseCleave', 'dismantleGrid', 'flameArrow', 'spiderWeb', 'fourArmRush'],
+  six_eyed_swordsman: ['moonCrescent', 'moonDragonTail', 'crescentFlurry', 'catastropheMoon', 'drawSlash'],
+  ant_emperor: ['antRush', 'clawFrenzy', 'royalRoar', 'shockWave', 'venomClaw'],
+  storm_dragon: ['dragonThunder', 'thunderBagua', 'dragonTwister', 'boroBlast', 'clubSweep'],
 };
+
+/** The ?classic=1 vector attacks only know each boss's first three moves: the newer ones borrow the closest. */
+const CLASSIC_BOSS_SKILL = {
+  graspHeart: 'soulReap', summonUndead: 'necroticNova',
+  meigoHound: 'magmaClaw', magmaKick: 'volcanicEruption',
+  quakeStomp: 'crimsonOverdrive', hardenCounter: 'shieldRam',
+  twinFangs: 'shadowExchange', shadowClaws: 'shadowLegion',
+  spiderWeb: 'dismantleGrid', fourArmRush: 'curseCleave',
+  catastropheMoon: 'moonCrescent', drawSlash: 'crescentFlurry',
+  shockWave: 'royalRoar', venomClaw: 'clawFrenzy',
+  boroBlast: 'dragonTwister', clubSweep: 'thunderBagua',
+} as const satisfies Partial<Record<BossSkillId, BossSkillId>>;
+
+export type ClassicBossSkillId = Exclude<BossSkillId, keyof typeof CLASSIC_BOSS_SKILL>;
+
+export function classicBossSkill(skill: BossSkillId): ClassicBossSkillId {
+  return (CLASSIC_BOSS_SKILL as Partial<Record<BossSkillId, ClassicBossSkillId>>)[skill] ?? (skill as ClassicBossSkillId);
+}
 
 const BOSS_ULTIMATE: Record<BossArchetypeId, BossUltimateId> = {
   spectral_lich: 'deathKnell',
@@ -990,10 +1026,18 @@ export function bossOfSkill(skill: BossSkillId): BossArchetypeId {
   return 'spectral_lich';
 }
 
+/** The five normal moves of one boss, in the order a fight cycles them. */
+export function bossSkillsFor(boss: BossArchetypeId): readonly BossSkillId[] {
+  return BOSS_SKILL_MAP[boss] ?? BOSS_SKILL_MAP.spectral_lich;
+}
+
 export function bossUltimateFor(boss: BossArchetypeId): BossUltimateId {
   return BOSS_ULTIMATE[boss] ?? 'deathKnell';
 }
 
+/** One normal boss attack, with the keyboard closed and open. */
+export const BOSS_ATTACK_MS = 950;
+export const BOSS_ATTACK_KEYBOARD_MS = 650;
 /** A boss ultimate takes longer than a normal counter: power-up, four blows, then the boss gloats. */
 export const BOSS_ULTIMATE_MS = 2100;
 export const BOSS_ULTIMATE_KEYBOARD_MS = 1600;
@@ -1023,6 +1067,17 @@ const BOSS_SKILL_RHYTHM: Partial<Record<BossSkillId, keyof typeof BOSS_HIT_RHYTH
   shadowExchange: 'twin',
   magmaClaw: 'twin',
   flameArrow: 'twin',
+  graspHeart: 'heavy',
+  magmaKick: 'heavy',
+  quakeStomp: 'heavy',
+  hardenCounter: 'twin',
+  meigoHound: 'twin',
+  twinFangs: 'flurry',
+  fourArmRush: 'flurry',
+  catastropheMoon: 'flurry',
+  drawSlash: 'twin',
+  venomClaw: 'twin',
+  clubSweep: 'heavy',
 };
 export function bossAttackHits(skill?: BossSkillId): readonly number[] {
   const rhythm = skill ? BOSS_SKILL_RHYTHM[skill] : undefined;
@@ -1043,6 +1098,13 @@ const RANGED_BOSS_SKILLS: ReadonlySet<BossSkillId> = new Set<BossSkillId>([
   'moonDragonTail',
   'royalRoar',
   'dragonTwister',
+  'summonUndead',
+  'quakeStomp',
+  'shadowClaws',
+  'spiderWeb',
+  'catastropheMoon',
+  'shockWave',
+  'boroBlast',
 ]);
 
 function normalizeIndex(index: number): number {
@@ -1128,8 +1190,9 @@ export function buildHeroSkillSpec(params: {
   const hitCount = combo.totalHits;
 
   const warrior = getWarriorDef(warriorId);
+  const own = warriorId ? HERO_PALETTE[warriorId] : undefined;
   const colors: readonly [string, string, string] = warriorId
-    ? [warrior.primaryColor, warrior.secondaryColor, warrior.glowColor]
+    ? [own?.[1] ?? warrior.primaryColor, warrior.secondaryColor, own?.[2] ?? warrior.glowColor]
     : form >= 3
       ? ['#ef4444', '#a855f7', '#ffffff']
       : form === 2
@@ -2780,10 +2843,12 @@ export function computeCombatSnapshot(params: {
       const k = (p - tl.strikeEnd) / (1 - tl.strikeEnd);
       const last = tl.beats[tl.beats.length - 1];
       const end = heroBeatOffset(last, 1, profile, gap);
-      const t = easeOutCubic(k);
+      // An ultimate's retreat is only ~0.3 s: the cubic ease-out threw the hero a tenth of the arena in its very first
+      // frame, which read as a teleport. A sine ease-in-out leaves from rest and lands softly instead.
+      const t = params.isUlti ? 0.5 - 0.5 * Math.cos(Math.PI * k) : easeOutCubic(k);
       heroX = lerp(contactX + end.dx, heroBaseX, t);
       heroY = lerp(end.y, 0, t) - 0.2 * Math.sin(t * Math.PI);
-      heroFlip = clamp01(k * 1.25);
+      heroFlip = clamp01(k * (params.isUlti ? 1.08 : 1.25));
       heroPose = k < 0.85 ? 'dash' : 'idle';
       const kb = knockback(k, isStageClear ? 0.09 : big ? 0.07 : 0.05, isStageClear ? 0.3 : big ? 0.2 : 0.12);
       bossX = bossBaseX + shove * (1 - t) + kb.dx;
