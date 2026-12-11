@@ -1,3 +1,5 @@
+import { isNetworkFailure, isOffline } from './offline';
+
 export class BffRequestError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -11,7 +13,21 @@ export function getLastMutationAt(): number {
   return lastMutationAt;
 }
 
-export async function bffFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+export async function bffFetch<T = any>(
+  path: string,
+  init: RequestInit & { skipWhenOffline?: boolean } = {},
+): Promise<T> {
+  const { skipWhenOffline, ...fetchInit } = init;
+  if (skipWhenOffline && isOffline()) return undefined as T;
+  try {
+    return await bffFetchInner<T>(path, fetchInit);
+  } catch (err) {
+    if (skipWhenOffline && isNetworkFailure(err)) return undefined as T;
+    throw err;
+  }
+}
+
+async function bffFetchInner<T>(path: string, init: RequestInit): Promise<T> {
   const method = (init.method || 'GET').toUpperCase();
   if (method !== 'GET' && method !== 'HEAD') lastMutationAt = Date.now();
   const headers = new Headers(init.headers);

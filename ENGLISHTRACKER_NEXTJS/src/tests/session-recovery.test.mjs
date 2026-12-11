@@ -25,7 +25,8 @@ function sessionStore(fetch) {
     runInNewContext(outputText, { ...context, exports, require: name => dependencies[name] || {} });
     return exports;
   }
-  return load('local-store', { './api-client': load('api-client') });
+  const offline = load('offline');
+  return load('local-store', { './api-client': load('api-client', { './offline': offline }), './offline': offline });
 }
 
 test('backend failure preserves session and a subsequent retry recovers', async () => {
@@ -48,9 +49,9 @@ test('only an expired or absent authentication response clears session', async (
   assert.equal(store.getCurrentUser(), null);
 });
 
-test('network failure rejects without deleting the local session', async () => {
+test('network failure keeps the local session and returns it so practice works offline', async () => {
   const store = sessionStore(async () => { throw new TypeError('Failed to fetch'); });
   store.setLocalSessionMirror({ username: 'An', role: 'student' });
-  await assert.rejects(store.fetchSessionUser(), /Failed to fetch/);
+  assert.equal((await store.fetchSessionUser()).username, 'An');
   assert.equal(store.getCurrentUser().username, 'An');
 });

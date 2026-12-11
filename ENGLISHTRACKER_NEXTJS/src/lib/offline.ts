@@ -15,9 +15,9 @@ export function getPracticeAvailability(type: AssignmentType, online: boolean): 
 
 /** True for a failed/aborted fetch; an HTTP error response (BffRequestError) is not a network failure. */
 export function isNetworkFailure(err: unknown): boolean {
-  if (err instanceof TypeError) return true;
+  // By name, not instanceof: errors may come from another realm (iframes, test sandboxes).
   const name = (err as { name?: string } | null)?.name;
-  return name === 'TimeoutError' || name === 'AbortError';
+  return name === 'TypeError' || name === 'TimeoutError' || name === 'AbortError';
 }
 
 export function isOffline(): boolean {

@@ -1,4 +1,5 @@
 import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
+import { isNetworkFailure, isOffline } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, writeBootstrapCache } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
 import {
@@ -304,6 +305,11 @@ export async function fetchSessionUser(force: boolean = false): Promise<UserSess
         lastSessionFetchAt = 0;
         return null;
       }
+      // No network: keep the signed-in student working from the on-device session; never sign them out.
+      if (isNetworkFailure(error)) {
+        const local = cachedSessionUser ?? getCurrentUser();
+        if (local) return local;
+      }
       throw error;
     } finally {
       inFlightSessionFetch = null;
@@ -493,7 +499,7 @@ async function fetchWithTransientRetry<T>(request: () => Promise<T>): Promise<T>
     try {
       return await request();
     } catch (err) {
-      if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length || !isTransientError(err)) throw err;
+      if (isOffline() || attempt >= TRANSIENT_RETRY_DELAYS_MS.length || !isTransientError(err)) throw err;
       await new Promise((r) => setTimeout(r, TRANSIENT_RETRY_DELAYS_MS[attempt]));
     }
   }
@@ -543,7 +549,8 @@ export async function hydrateFromBackend(force: boolean = false): Promise<boolea
         if (key) void writeBootstrapCache(key, data);
       }
       return ok;
-    } catch {
+    } catch (err) {
+      if (isNetworkFailure(err)) return restoreFromBootstrapCache(cachedSessionUser || getCurrentUser());
       return false;
     } finally {
       if (inFlightHydration === request) inFlightHydration = null;
@@ -1020,6 +1027,7 @@ export function getVocabularyCards(): VocabCard[] {
 export function saveVocabularyCards(cards: VocabCard[]): void {
   memStore.vocabulary = cards;
   void bffFetch('/api/vocabulary/sync', {
+    skipWhenOffline: true,
     method: 'POST',
     body: JSON.stringify({ cards }),
   }).catch(err => console.error('saveVocabularyCards failed:', err));
@@ -1089,9 +1097,11 @@ export function updateVocabProgress(
   else memStore.vocabProgress = [...memStore.vocabProgress, updated];
 
   void bffFetch<VocabProgress>('/api/vocab-progress/review', {
+    skipWhenOffline: true,
     method: 'POST',
     body: JSON.stringify({ studentName, wordId, rating }),
   }).then(serverVp => {
+    if (!serverVp) return;
     const i = memStore.vocabProgress.findIndex(p => p.studentName === studentName && p.wordId === wordId);
     if (i !== -1) memStore.vocabProgress[i] = serverVp;
   }).catch(err => console.error('updateVocabProgress failed:', err));
@@ -1102,7 +1112,7 @@ export function updateVocabProgress(
 export function recalculateVocabProgress(studentName: string): void {
   const st = memStore.students.find(s => s.name === studentName);
   if (!st) return;
-  void bffFetch(`/api/vocab-progress/recalculate/${encodeURIComponent(st.id)}`, { method: 'POST' }).catch(() => {});
+  void bffFetch(`/api/vocab-progress/recalculate/${encodeURIComponent(st.id)}`, { method: 'POST', skipWhenOffline: true }).catch(() => {});
 }
 
 export function importExternalVocabWithProgress(
@@ -1114,6 +1124,7 @@ export function importExternalVocabWithProgress(
 ): void {
   const clampedStage = Math.max(1, Math.min(5, stage));
   void bffFetch('/api/vocab-progress/import-external', {
+    skipWhenOffline: true,
     method: 'POST',
     body: JSON.stringify({
       studentName,
@@ -1323,6 +1334,7 @@ export function sendPeerEncouragement(
   };
   memStore.peerEncouragements = [item, ...memStore.peerEncouragements];
   void bffFetch('/api/gamification/encouragements', {
+    skipWhenOffline: true,
     method: 'POST',
     body: JSON.stringify({ toStudentName: toStudent, type, assignmentId }),
   }).catch(err => console.error('sendPeerEncouragement failed:', err));
@@ -1349,6 +1361,7 @@ export function saveGhostPaceConfig(config: Partial<GhostPaceConfig>): GhostPace
   }
   memStore.ghostPace = updated;
   void bffFetch('/api/gamification/ghost-pace', {
+    skipWhenOffline: true,
     method: 'PUT',
     body: JSON.stringify(updated),
   }).catch(err => console.error('saveGhostPaceConfig failed:', err));

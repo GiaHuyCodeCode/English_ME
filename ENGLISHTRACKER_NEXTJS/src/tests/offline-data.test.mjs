@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+const store = new Map();
+globalThis.window = globalThis;
+globalThis.localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => void store.set(k, String(v)),
+  removeItem: (k) => void store.delete(k),
+};
+const setOnline = (v) => Object.defineProperty(globalThis, 'navigator', { value: { onLine: v }, configurable: true });
+setOnline(true);
+
+const { bffFetch, BffRequestError } = await import('../lib/api-client.ts');
+const ls = await import('../lib/local-store.ts');
+
+const failFetch = () => Promise.reject(new TypeError('Failed to fetch'));
+const httpFetch = (status) => () => Promise.resolve(new Response(JSON.stringify({ message: 'x' }), { status }));
+
+test('flagged write resolves undefined on network failure, unflagged rejects', async () => {
+  globalThis.fetch = failFetch;
+  assert.equal(await bffFetch('/api/x', { method: 'POST', skipWhenOffline: true }), undefined);
+  await assert.rejects(() => bffFetch('/api/x', { method: 'POST' }), TypeError);
+});
+
+test('flagged write skips the request entirely while offline', async () => {
+  let calls = 0;
+  globalThis.fetch = () => { calls++; return failFetch(); };
+  setOnline(false);
+  assert.equal(await bffFetch('/api/x', { method: 'POST', skipWhenOffline: true }), undefined);
+  setOnline(true);
+  assert.equal(calls, 0);
+});
+
+test('real HTTP errors still throw when flagged', async () => {
+  globalThis.fetch = httpFetch(500);
+  await assert.rejects(() => bffFetch('/api/x', { method: 'POST', skipWhenOffline: true }), BffRequestError);
+});
+
+test('session survives a network failure and is cleared only by 401', async () => {
+  const user = { username: 'an', role: 'student' };
+  ls.setLocalSessionMirror(user);
+  setOnline(false);
+  globalThis.fetch = failFetch;
+  assert.deepEqual(await ls.fetchSessionUser(true), user);
+  assert.deepEqual(ls.getCurrentUser(), user);
+  setOnline(true);
+  globalThis.fetch = httpFetch(401);
+  assert.equal(await ls.fetchSessionUser(true), null);
+  assert.equal(ls.getCurrentUser(), null);
+});
