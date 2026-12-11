@@ -6,6 +6,7 @@ import "./tower-learning.css";
 import { AuthGuard } from "@/components/layout/AuthGuard";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { DictionaryPopup } from "@/components/ui/DictionaryPopup";
+import { OfflineBanner } from "@/components/layout/OfflineBanner";
 
 const plexSans = localFont({
   src: [
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Chuyển đến nội dung chính
         </a>
+        <OfflineBanner />
         <AuthGuard>
           <Suspense fallback={null}>
             <MainLayout>{children}</MainLayout>
