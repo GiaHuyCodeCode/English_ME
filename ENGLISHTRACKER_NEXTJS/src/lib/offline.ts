@@ -29,3 +29,10 @@ export function isServerWaking(err: unknown): boolean {
   const status = (err as { status?: unknown } | null)?.status;
   return status === 502 || status === 503 || status === 504;
 }
+
+/** Local-only student used to practice with no network and no signed-in student. Never valid on the server. */
+export const OFFLINE_GUEST_USERNAME = 'offline-guest';
+
+export function isOfflineGuest(user: { username?: string } | null | undefined): boolean {
+  return user?.username === OFFLINE_GUEST_USERNAME;
+}
