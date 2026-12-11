@@ -831,6 +831,14 @@ export default function VocabularyScene({
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
     let prevNow = started;
+    // Frame lock: from the ultimate's last blow to the end (the boss bursting, the hero flipping back), the hero, boss,
+    // vector canvas and pixel effects all advance on the same 30 Hz steps, the rate the effects are authored at. At 60 Hz
+    // the hero moved every frame while the effects worker (30 Hz, or dropping frames on a phone) did not, so the flip back
+    // juddered against the blast it was leaving. Ticks between steps only reschedule: nothing changes on screen.
+    const LOCK_STEP_MS = 1000 / 30 - 5;
+    const lockFrom = ultiMove && timeline ? (timeline.hitAt[timeline.hitAt.length - 1] ?? 1) : 2;
+    let stepLocked = false;
+    let lastStepAt = 0;
     // Enter during the hero's exchange: the skip key changes and the next frame is the exchange's last.
     const skipBase = skipKeyRef.current;
     let skipped = false;
@@ -926,6 +934,8 @@ export default function VocabularyScene({
       const progress = Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
+      stepLocked = !skipped && p >= lockFrom;
+      lastStepAt = now;
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
       perfSignals.phase = `${posing ? 'posing' : gathering ? 'gather' : 'p'} ${progress.toFixed(2)}`;
@@ -1175,6 +1185,10 @@ export default function VocabularyScene({
     const tick = (now: number) => {
       const t0 = perfSignals.onTick ? performance.now() : 0;
       perfSignals.phase = '';
+      if (stepLocked && now - lastStepAt < LOCK_STEP_MS) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       tickBody(now);
       if (perfSignals.onTick) perfSignals.onTick(performance.now() - t0, perfSignals.phase || 'end');
     };
