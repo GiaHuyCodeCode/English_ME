@@ -256,12 +256,14 @@ a.tower-back {
     width: min(100%, 285px);
   }
 
-  .tower-learning:has([data-compact-battle="true"]) #main-content {
+  /* Set on <html> by GameStageShell, not matched with :has(): a :has() over the whole page re-ran style for every element
+     the battle added or removed (each damage number, each ultimate overlay), about 50 elements each time. */
+  html[data-compact-battle="true"] .tower-learning #main-content {
     padding: 0 4px !important;
     min-height: 0;
   }
 
-  .tower-learning:has([data-compact-battle="true"]) > main > :is(.space-y-4, .space-y-2, .space-y-1) > :not([hidden]) ~ :not([hidden]) {
+  html[data-compact-battle="true"] .tower-learning > main > :is(.space-y-4, .space-y-2, .space-y-1) > :not([hidden]) ~ :not([hidden]) {
     margin-top: 4px;
   }
 

@@ -2849,7 +2849,9 @@ export function computeCombatSnapshot(params: {
       heroX = lerp(contactX + end.dx, heroBaseX, t);
       heroY = lerp(end.y, 0, t) - 0.2 * Math.sin(t * Math.PI);
       heroFlip = clamp01(k * (params.isUlti ? 1.08 : 1.25));
-      heroPose = k < 0.85 ? 'dash' : 'idle';
+      // The standing frame only once the hero is actually home: a fixed k cut-off showed it while an ultimate's slower
+      // retreat still had ~5% of the arena to cover, so the hero slid back already standing.
+      heroPose = t < 0.999 ? 'dash' : 'idle';
       const kb = knockback(k, isStageClear ? 0.09 : big ? 0.07 : 0.05, isStageClear ? 0.3 : big ? 0.2 : 0.12);
       bossX = bossBaseX + shove * (1 - t) + kb.dx;
       bossY = kb.dy;

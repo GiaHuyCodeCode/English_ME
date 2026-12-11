@@ -831,14 +831,15 @@ export default function VocabularyScene({
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
     let prevNow = started;
-    // Frame lock: from the ultimate's last blow to the end (the boss bursting, the hero flipping back), the hero, boss,
-    // vector canvas and pixel effects all advance on the same 30 Hz steps, the rate the effects are authored at. At 60 Hz
-    // the hero moved every frame while the effects worker (30 Hz, or dropping frames on a phone) did not, so the flip back
-    // juddered against the blast it was leaving. Ticks between steps only reschedule: nothing changes on screen.
-    const LOCK_STEP_MS = 1000 / 30 - 5;
+    // From the ultimate's last blow on, the effects (authored at 30 Hz, and the heaviest frames of the fight) are sent
+    // on 30 Hz steps only. The hero and boss keep moving every frame: locking them to 30 Hz too made the hero's run
+    // back to its spot step across the arena in visible jumps.
+    const VFX_STEP_MS = 1000 / 30 - 5;
     const lockFrom = ultiMove && timeline ? (timeline.hitAt[timeline.hitAt.length - 1] ?? 1) : 2;
-    let stepLocked = false;
-    let lastStepAt = 0;
+    let lastVfxAt = 0;
+    // Measured once per exchange (the boss does not change size mid-exchange): reading offsetWidth every frame, after
+    // that frame's style writes, forced a full style and layout pass in the middle of each tick.
+    const bossWidthPx = bossRef.current?.offsetWidth ?? 144;
     // Enter during the hero's exchange: the skip key changes and the next frame is the exchange's last.
     const skipBase = skipKeyRef.current;
     let skipped = false;
@@ -934,8 +935,7 @@ export default function VocabularyScene({
       const progress = Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
-      stepLocked = !skipped && p >= lockFrom;
-      lastStepAt = now;
+      const vfxThrottled = !skipped && p >= lockFrom;
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
       perfSignals.phase = `${posing ? 'posing' : gathering ? 'gather' : 'p'} ${progress.toFixed(2)}`;
@@ -959,7 +959,7 @@ export default function VocabularyScene({
         combo: wrong ? undefined : script,
         // ~54px between hero and boss centers: blades overlap the boss body at any arena width.
         // The hero stops in front of the boss, however wide it is drawn.
-        contactGap: width > 0 ? (bossDrawRef.current.classic ? 54 : (bossRef.current?.offsetWidth ?? 144) * 0.47) / width : 0.11,
+        contactGap: width > 0 ? (bossDrawRef.current.classic ? 54 : bossWidthPx * 0.47) / width : 0.11,
         bossUltimate,
         knockdown,
       });
@@ -1131,7 +1131,10 @@ export default function VocabularyScene({
           bossId: stage.id,
           reducedMotion,
         };
-        vfx.draw(lastVfxFrame);
+        if (!vfxThrottled || progress >= 1 || now - lastVfxAt >= VFX_STEP_MS) {
+          lastVfxAt = now;
+          vfx.draw(lastVfxFrame);
+        }
       }
 
       const lastImpact = timeline?.hitAt[timeline.hitAt.length - 1] ?? 1;
@@ -1185,10 +1188,6 @@ export default function VocabularyScene({
     const tick = (now: number) => {
       const t0 = perfSignals.onTick ? performance.now() : 0;
       perfSignals.phase = '';
-      if (stepLocked && now - lastStepAt < LOCK_STEP_MS) {
-        rafId = requestAnimationFrame(tick);
-        return;
-      }
       tickBody(now);
       if (perfSignals.onTick) perfSignals.onTick(performance.now() - t0, perfSignals.phase || 'end');
     };
