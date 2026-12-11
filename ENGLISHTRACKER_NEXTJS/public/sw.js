@@ -1,0 +1,78 @@
+/* Offline practice: caches static assets and student pages. Never caches /api/*. */
+const CACHE_NAME = 'et-offline-v1';
+const NETWORK_TIMEOUT_MS = 4000;
+const STATIC_EXT = /\.(?:woff2?|png|jpe?g|webp|avif|svg|gif|ico|mp3|wav|ogg|m4a|css|js)$/i;
+const OFFLINE_HTML =
+  '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<title>Offline</title><body style="font-family:sans-serif;background:#0B0E14;color:#fff;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px">' +
+  '<p>Cần kết nối mạng lần đầu để dùng chế độ offline</p></body></html>';
+
+function chooseStrategy(request) {
+  if (request.method !== 'GET') return 'bypass';
+  let url;
+  try { url = new URL(request.url, 'https://local.invalid'); } catch { return 'bypass'; }
+  if (url.pathname.startsWith('/api/')) return 'bypass';
+  if (url.pathname.startsWith('/_next/static/') || STATIC_EXT.test(url.pathname)) return 'cache-first';
+  if (request.mode === 'navigate') {
+    const p = url.pathname;
+    if (p === '/' || p === '/login' || p === '/student' || p.startsWith('/student/')) return 'network-first';
+  }
+  return 'bypass';
+}
+
+if (typeof module !== 'undefined') module.exports = { chooseStrategy, CACHE_NAME };
+
+if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' && typeof window === 'undefined') {
+  self.addEventListener('install', () => self.skipWaiting());
+
+  self.addEventListener('activate', (event) => {
+    event.waitUntil(
+      caches.keys()
+        .then((keys) => Promise.all(keys.filter((k) => k.startsWith('et-offline-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+        .then(() => self.clients.claim()),
+    );
+  });
+
+  const store = (request, response) => {
+    if (response && response.ok && response.type !== 'opaque') {
+      const copy = response.clone();
+      caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
+    }
+    return response;
+  };
+
+  self.addEventListener('fetch', (event) => {
+    const request = event.request;
+    if (new URL(request.url).origin !== self.location.origin) return;
+    const strategy = chooseStrategy(request);
+    if (strategy === 'bypass') return;
+
+    if (strategy === 'cache-first') {
+      event.respondWith(
+        caches.match(request).then((hit) => hit || fetch(request).then((res) => store(request, res))),
+      );
+      return;
+    }
+
+    event.respondWith(
+      new Promise((resolve) => {
+        let settled = false;
+        const fallback = () =>
+          caches.match(request).then((hit) => hit || caches.match(request, { ignoreSearch: true }));
+        const timer = setTimeout(() => {
+          fallback().then((hit) => { if (hit && !settled) { settled = true; resolve(hit); } });
+        }, NETWORK_TIMEOUT_MS);
+        fetch(request)
+          .then((res) => { clearTimeout(timer); if (!settled) { settled = true; resolve(store(request, res)); } else store(request, res); })
+          .catch(() => {
+            clearTimeout(timer);
+            if (settled) return;
+            fallback().then((hit) => {
+              settled = true;
+              resolve(hit || new Response(OFFLINE_HTML, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+            });
+          });
+      }),
+    );
+  });
+}
