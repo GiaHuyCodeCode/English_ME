@@ -161,9 +161,6 @@ class AudioManager {
       return;
     }
 
-    // Đảm bảo không bị kẹt TTS cũ trên Safari/Chrome
-    window.speechSynthesis.cancel();
-
     const utt = new SpeechSynthesisUtterance(text);
     // Keep a reference: Safari may garbage-collect the utterance and then never fire its end event.
     this.utterance = utt;
@@ -196,7 +193,9 @@ class AudioManager {
   public stop() {
     if (typeof window === 'undefined') return;
 
-    window.speechSynthesis?.cancel();
+    // cancel() blocks Safari's main thread even when idle: the word change as the hero lands calls this.
+    const synth = window.speechSynthesis;
+    if (synth?.speaking || synth?.pending) synth.cancel();
 
     if (this.currentTimer) {
       clearTimeout(this.currentTimer);
