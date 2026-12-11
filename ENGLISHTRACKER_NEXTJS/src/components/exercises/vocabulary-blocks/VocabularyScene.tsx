@@ -50,6 +50,7 @@ import { schoolOf } from './hero-identity/index';
 import { GROUP_HIT_STOP_MS, SCHOOL_GROUPS } from './hero-schools';
 import { drawFloorScars, type FloorScar } from './stage-scars';
 import { formatOpponentName } from './opponent-display';
+import { probeFrames } from './frame-probe';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 
@@ -841,6 +842,9 @@ export default function VocabularyScene({
       el.appendChild(face);
     };
     if (freshExchange && ultiMove) castCutIn();
+    if (freshExchange && ultiMove && timeline) {
+      probeFrames((ULTI_CHARGE + (1 - ULTI_CHARGE - ULTI_POSE) * timeline.strikeEnd) * playMs, (1 - ULTI_POSE) * playMs, playMs);
+    }
 
     const tick = (now: number) => {
       if (!wrong && !skipped && skipKeyRef.current !== skipBase) {
