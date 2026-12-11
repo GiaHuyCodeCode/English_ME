@@ -101,6 +101,16 @@ export function GameStageShell({
     playDefeatSfx();
   }, [score, passed]);
 
+  // Page-level compact layout for the battle (see tower-learning.css): a flag on <html> instead of a :has() selector.
+  useEffect(() => {
+    if (!compactMobileBattle) return;
+    const root = document.documentElement;
+    root.dataset.compactBattle = 'true';
+    return () => {
+      delete root.dataset.compactBattle;
+    };
+  }, [compactMobileBattle]);
+
   // Finished run: R = retry, Esc / H = back to the lobby.
   const hasResult = score !== null;
   useEffect(() => {
