@@ -50,21 +50,12 @@
   pointer-events: none;
 }
 
+/* One painted stage: cover keeps its pixels square. */
 .backdrop {
+  object-fit: cover;
+  object-position: bottom;
   image-rendering: pixelated;
 }
-
-.far,
-.middle,
-.near {
-  width: 200%;
-  pointer-events: none;
-  animation: parallax 100s linear infinite;
-}
-
-.middle { animation-duration: 40s; }
-.near { animation-duration: 20s; }
-@keyframes parallax { to { transform: translateX(-50%); } }
 
 .hero,
 .monster {
@@ -416,9 +407,6 @@
 
 /* Reduced motion: keep the combat itself (it is the game), only calm the ambient background loops. */
 @media (prefers-reduced-motion: reduce) {
-  .far,
-  .middle,
-  .near,
   .arena::after {
     animation: none !important;
   }
@@ -736,8 +724,7 @@
 }
 
 /* ---------- Phase two, hidden boss, replay, dodge ---------- */
-.arena[data-shadow] .far,
-.arena[data-shadow] .middle { filter: grayscale(.85) brightness(.55) hue-rotate(-20deg); }
+.arena[data-shadow] .backdrop { filter: grayscale(.85) brightness(.55) hue-rotate(-20deg); }
 .bossHud[data-phase2] .bossHpFill { background: linear-gradient(90deg, #dc2626, #f97316); }
 .arena[data-dodge] .backdrop,
 .arena[data-dodge] .monster { filter: grayscale(.7) brightness(.8); transition: filter .1s; }

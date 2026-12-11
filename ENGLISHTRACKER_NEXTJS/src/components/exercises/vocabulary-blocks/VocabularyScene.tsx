@@ -253,10 +253,7 @@ export default function VocabularyScene({
   const arenaRef = useRef<HTMLDivElement>(null);
   const heroContainerRef = useRef<HTMLDivElement>(null);
   const bossContainerRef = useRef<HTMLDivElement>(null);
-  const farRef = useRef<HTMLCanvasElement>(null);
-  const middleRef = useRef<HTMLCanvasElement>(null);
-  const nearRef = useRef<HTMLCanvasElement>(null);
-  const wearRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
@@ -599,8 +596,17 @@ export default function VocabularyScene({
   // The arena breaks up as the fight gets heavier (knockdowns, ultimates); a new boss gets a fresh arena.
   const [arenaWear, setArenaWear] = useState(0);
   useEffect(() => setArenaWear(0), [stage.id, stageIndex]);
+  // The static stage: three backdrop layers and the battle damage, painted once per change.
   useEffect(() => {
-    drawArenaWear(wearRef.current, stage.id, isGhostMode ? 0 : arenaWear, performance.now());
+    const ctx = stageRef.current?.getContext('2d');
+    if (!ctx) return;
+    const layer = document.createElement('canvas');
+    for (const depth of [0, 1, 2] as const) {
+      drawBattleBackdrop(layer, stage.id, depth);
+      ctx.drawImage(layer, 0, 0);
+    }
+    drawArenaWear(layer, stage.id, isGhostMode ? 0 : arenaWear, performance.now());
+    ctx.drawImage(layer, 0, 0);
   }, [arenaWear, stage.id, isGhostMode]);
 
   // Perfect dodge: a short slow-motion sidestep.
@@ -611,12 +617,6 @@ export default function VocabularyScene({
     const timer = setTimeout(() => setDodgeFx((cur) => (cur === dodgeKey ? null : cur)), 950);
     return () => clearTimeout(timer);
   }, [dodgeKey]);
-
-  useEffect(() => {
-    drawBattleBackdrop(farRef.current, stage.id, 0);
-    drawBattleBackdrop(middleRef.current, stage.id, 1);
-    drawBattleBackdrop(nearRef.current, stage.id, 2);
-  }, [stage.id]);
 
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
@@ -1211,10 +1211,7 @@ export default function VocabularyScene({
         data-phase-entry={phaseFx ? true : undefined}
         data-overtake={raceLine ? true : undefined}
       >
-        <canvas ref={farRef} width={480} height={78} className={styles.backdrop + ' ' + styles.far} aria-hidden="true" />
-        <canvas ref={middleRef} width={480} height={78} className={styles.backdrop + ' ' + styles.middle} aria-hidden="true" />
-        <canvas ref={nearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
-        <canvas ref={wearRef} width={480} height={78} className={styles.backdrop + ' ' + styles.near} aria-hidden="true" />
+        <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
 
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}

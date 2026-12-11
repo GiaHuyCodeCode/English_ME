@@ -603,6 +603,20 @@ function computeRig(
     switch (pose) {
       case 'idle':
         rig.dy = frame % 2 === 1 ? -1 : 0;
+        // Each way of fighting waits differently.
+        if (fist) {
+          rig.legs = 'wide';
+          rig.fh = [7, -15];
+        } else if (weapon === 'staff') {
+          rig.fh = [7, -16];
+        } else if (pole) {
+          // Shaft resting on the shoulder.
+          rig.wa = -2.1;
+          rig.fh = [4, -13];
+        } else if (isDual(weapon)) {
+          rig.legs = 'crouch';
+          rig.fh = [8, -10];
+        }
         break;
       case 'dash':
         rig.lean = 2;
@@ -1287,6 +1301,23 @@ function getOffscreen(): HTMLCanvasElement | null {
     offscreen.height = 48;
   }
   return offscreen;
+}
+
+let rimLayer: HTMLCanvasElement | null = null;
+
+/** The sprite's shape filled with one color, in a reused 64x48 canvas. */
+function silhouette(source: HTMLCanvasElement, color: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  rimLayer ??= Object.assign(document.createElement('canvas'), { width: 64, height: 48 });
+  const c = rimLayer.getContext('2d');
+  if (!c) return null;
+  c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, 64, 48);
+  c.drawImage(source, 0, 0);
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = color;
+  c.fillRect(0, 0, 64, 48);
+  return rimLayer;
 }
 
 // ---------------------------------------------------------------- body parts
@@ -2124,10 +2155,13 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
       ctx.rotate(-flip * Math.PI * 2);
       ctx.translate(-rx, -(ry - 15));
     }
-    // Mid-flip the sprite is a fast blur anyway: a rotated shadowBlur is software-rendered on phones, so it waits.
-    if (form >= 1 && !(flip > 0 && flip < 1) && !killed('glow')) {
-      ctx.shadowColor = L.aura;
-      ctx.shadowBlur = 1.5 + form;
+    // A one-pixel rim of aura light around the transformed hero. Drawing the sprite's silhouette four times is far
+    // cheaper than a canvas blur, which phones render in software.
+    const rim = form >= 1 && !(flip > 0 && flip < 1) && !killed('glow') ? silhouette(off, L.aura) : null;
+    if (rim) {
+      ctx.globalAlpha = 0.35 + 0.12 * form;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) ctx.drawImage(rim, dx, dy);
+      ctx.globalAlpha = 1;
     }
     ctx.drawImage(off, 0, 0);
     ctx.restore();
