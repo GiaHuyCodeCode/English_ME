@@ -12,6 +12,8 @@ function chooseStrategy(request) {
   let url;
   try { url = new URL(request.url, 'https://local.invalid'); } catch { return 'bypass'; }
   if (url.pathname.startsWith('/api/')) return 'bypass';
+  // The app asks the worker to store a page (and the scripts it needs) while still online.
+  if (request.headers && typeof request.headers.get === 'function' && request.headers.get('x-et-warm')) return 'warm';
   if (url.pathname.startsWith('/_next/static/') || STATIC_EXT.test(url.pathname)) return 'cache-first';
   if (request.mode === 'navigate') {
     const p = url.pathname;
@@ -20,7 +22,15 @@ function chooseStrategy(request) {
   return 'bypass';
 }
 
-if (typeof module !== 'undefined') module.exports = { chooseStrategy, CACHE_NAME };
+function extractAssetUrls(html) {
+  const found = new Set();
+  const re = /\/_next\/static\/[^"'\\\s)<>]+?\.(?:js|css)/g;
+  let m;
+  while ((m = re.exec(html))) found.add(m[0]);
+  return Array.from(found);
+}
+
+if (typeof module !== 'undefined') module.exports = { chooseStrategy, extractAssetUrls, CACHE_NAME };
 
 if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' && typeof window === 'undefined') {
   self.addEventListener('install', () => self.skipWaiting());
@@ -46,6 +56,25 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' &
     if (new URL(request.url).origin !== self.location.origin) return;
     const strategy = chooseStrategy(request);
     if (strategy === 'bypass') return;
+
+    if (strategy === 'warm') {
+      event.respondWith(
+        fetch(request).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(async (cache) => {
+                await cache.put(request.url, copy.clone());
+                const html = await copy.text();
+                await Promise.all(extractAssetUrls(html).map((u) => cache.match(u).then((hit) => hit || cache.add(u))).map((p) => p.catch(() => {})));
+              }).catch(() => {}),
+            );
+          }
+          return res;
+        }),
+      );
+      return;
+    }
 
     if (strategy === 'cache-first') {
       event.respondWith(

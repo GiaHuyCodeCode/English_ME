@@ -23,3 +23,17 @@ test('student navigations are network-first, teacher is not touched', () => {
 });
 
 test('cache name is versioned', () => assert.equal(CACHE_NAME, 'et-offline-v1'));
+
+test('warm requests (header x-et-warm) are routed to the warm strategy', async () => {
+  const { chooseStrategy: choose } = createRequire(import.meta.url)('../../public/sw.js');
+  const warm = { url: 'https://app.test/student/assignments/7?practice=true', method: 'GET', mode: 'cors', headers: new Headers({ 'x-et-warm': '1' }) };
+  assert.equal(choose(warm), 'warm');
+  assert.equal(choose({ ...warm, url: 'https://app.test/api/bootstrap' }), 'bypass');
+});
+
+test('asset urls are extracted from page html', () => {
+  const { extractAssetUrls } = createRequire(import.meta.url)('../../public/sw.js');
+  const html = '<script src="/_next/static/chunks/a-1.js" async></script><link href="/_next/static/css/b.css" rel="stylesheet">' +
+    '<script src="/_next/static/chunks/a-1.js"></script>self.__next_f.push(["/_next/static/chunks/c.js"])';
+  assert.deepEqual(extractAssetUrls(html).sort(), ['/_next/static/chunks/a-1.js', '/_next/static/chunks/c.js', '/_next/static/css/b.css']);
+});

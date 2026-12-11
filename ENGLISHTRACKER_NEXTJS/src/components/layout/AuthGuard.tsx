@@ -119,8 +119,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       setMounted(true);
     })().catch((error: unknown) => {
       if (!active) return;
-      setSessionError(error instanceof Error && error.name !== 'TimeoutError'
-        ? error.message : 'Máy chủ chưa phản hồi. Vui lòng thử lại.');
+      setSessionError(error instanceof Error && error.name === 'TypeError'
+        ? 'Không có kết nối mạng. Hãy kết nối mạng một lần để dùng chế độ offline.'
+        : error instanceof Error && error.name !== 'TimeoutError'
+          ? error.message : 'Máy chủ chưa phản hồi. Vui lòng thử lại.');
       setMounted(true);
     });
 

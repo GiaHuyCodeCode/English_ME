@@ -3,7 +3,7 @@ import type { AssignmentType } from './types';
 export const OFFLINE_BANNER_TEXT = 'Đang offline, kết quả sẽ không được lưu';
 export const NEEDS_NETWORK_LABEL = 'Cần mạng';
 
-const NETWORK_ONLY_TYPES: ReadonlySet<AssignmentType> = new Set<AssignmentType>(['grammar']);
+const NETWORK_ONLY_TYPES: ReadonlySet<AssignmentType> = new Set<AssignmentType>(['grammar', 'shadowing']);
 
 export function requiresNetwork(type: AssignmentType): boolean {
   return NETWORK_ONLY_TYPES.has(type);
@@ -22,4 +22,10 @@ export function isNetworkFailure(err: unknown): boolean {
 
 export function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/** The backend is cold-starting (502/503/504): treat like no network so cached practice keeps working. */
+export function isServerWaking(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status;
+  return status === 502 || status === 503 || status === 504;
 }

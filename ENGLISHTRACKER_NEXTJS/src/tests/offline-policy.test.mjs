@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   requiresNetwork,
   isNetworkFailure,
+  isServerWaking,
   isOffline,
   getPracticeAvailability,
   OFFLINE_BANNER_TEXT,
@@ -10,9 +11,10 @@ import {
 } from '../lib/offline.ts';
 import { BffRequestError } from '../lib/api-client.ts';
 
-test('only grammar needs the network', () => {
+test('grammar (PDF) and shadowing (speech recognition) need the network', () => {
   assert.equal(requiresNetwork('grammar'), true);
-  for (const t of ['vocab_context', 'multiple_choice', 'rewrite_vocab', 'dictation', 'vocabulary', 'shadowing', 'repetition']) {
+  assert.equal(requiresNetwork('shadowing'), true);
+  for (const t of ['vocab_context', 'multiple_choice', 'rewrite_vocab', 'dictation', 'vocabulary', 'repetition']) {
     assert.equal(requiresNetwork(t), false, t);
   }
 });
@@ -40,4 +42,10 @@ test('practice availability and copy', () => {
   assert.equal(getPracticeAvailability('dictation', false), 'ready');
   assert.equal(OFFLINE_BANNER_TEXT, 'Đang offline, kết quả sẽ không được lưu');
   assert.equal(NEEDS_NETWORK_LABEL, 'Cần mạng');
+});
+
+test('a waking backend (502/503/504) is recognised, other statuses are not', () => {
+  for (const status of [502, 503, 504]) assert.equal(isServerWaking(new BffRequestError('x', status)), true);
+  for (const status of [400, 401, 404, 500]) assert.equal(isServerWaking(new BffRequestError('x', status)), false);
+  assert.equal(isServerWaking(new TypeError('x')), false);
 });

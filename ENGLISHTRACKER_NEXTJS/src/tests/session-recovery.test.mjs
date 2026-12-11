@@ -36,10 +36,11 @@ test('backend failure preserves session and a subsequent retry recovers', async 
     ? Response.json({ user: student })
     : Response.json({ message: 'Backend unavailable' }, { status: 502 }));
   store.setLocalSessionMirror(student);
-  await assert.rejects(store.fetchSessionUser(), /Backend unavailable/);
+  // A waking backend must not kick a signed-in student out of the page: keep the on-device session.
+  assert.equal((await store.fetchSessionUser()).username, 'An');
   assert.equal(store.getCurrentUser().username, 'An');
   available = true;
-  assert.equal((await store.fetchSessionUser()).studentId, 'a');
+  assert.equal((await store.fetchSessionUser(true)).studentId, 'a');
 });
 
 test('only an expired or absent authentication response clears session', async () => {

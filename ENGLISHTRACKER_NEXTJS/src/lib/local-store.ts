@@ -1,5 +1,5 @@
 import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
-import { isNetworkFailure, isOffline } from './offline';
+import { isNetworkFailure, isOffline, isServerWaking } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, writeBootstrapCache } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
 import {
@@ -306,7 +306,7 @@ export async function fetchSessionUser(force: boolean = false): Promise<UserSess
         return null;
       }
       // No network: keep the signed-in student working from the on-device session; never sign them out.
-      if (isNetworkFailure(error)) {
+      if (isNetworkFailure(error) || isServerWaking(error)) {
         const local = cachedSessionUser ?? getCurrentUser();
         if (local) return local;
       }
@@ -550,7 +550,7 @@ export async function hydrateFromBackend(force: boolean = false): Promise<boolea
       }
       return ok;
     } catch (err) {
-      if (isNetworkFailure(err)) return restoreFromBootstrapCache(cachedSessionUser || getCurrentUser());
+      if (isNetworkFailure(err) || isServerWaking(err)) return restoreFromBootstrapCache(cachedSessionUser || getCurrentUser());
       return false;
     } finally {
       if (inFlightHydration === request) inFlightHydration = null;

@@ -98,6 +98,8 @@ export default function ExercisePage() {
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
   const online = useOnlineStatus();
+  // Decided once when the exercise opens, so a brief Wi-Fi drop mid-exercise never replaces it (answers would be lost).
+  const blockedAtOpenRef = useRef<boolean | null>(null);
 
   const handleSavedSubmission = (sub: Submission) => {
     setResult(sub);
@@ -457,8 +459,10 @@ export default function ExercisePage() {
         <Card padding="lg">
           <EmptyState
             icon={<Compass className="h-6 w-6" />}
-            title="Không tìm thấy ải thử thách này"
-            description="Bài học này không tồn tại hoặc đang được giáo viên tạm ẩn."
+            title={online ? 'Không tìm thấy ải thử thách này' : NEEDS_NETWORK_LABEL}
+            description={online
+              ? 'Bài học này không tồn tại hoặc đang được giáo viên tạm ẩn.'
+              : 'Chưa có dữ liệu bài này trên máy. Hãy kết nối mạng một lần để dùng offline.'}
             action={
               <Button onClick={() => router.push('/')}>Về sảnh</Button>
             }
@@ -478,7 +482,10 @@ export default function ExercisePage() {
     );
   }
 
-  if (getPracticeAvailability(assignment.type, online) === 'needs-network') {
+  if (blockedAtOpenRef.current === null) {
+    blockedAtOpenRef.current = getPracticeAvailability(assignment.type, online) === 'needs-network';
+  }
+  if (blockedAtOpenRef.current && !online) {
     return (
       <div className="max-w-lg mx-auto py-12">
         <Card padding="lg">

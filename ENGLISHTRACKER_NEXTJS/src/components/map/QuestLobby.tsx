@@ -28,7 +28,9 @@ import {
   type Submission,
 } from '@/lib/local-store';
 import type { SpriteDirection } from '@/lib/pixel-sprites';
-import { getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { getPracticeHref, getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { requiresNetwork } from '@/lib/offline';
+import { warmOfflinePractice } from '@/lib/offline-warm';
 import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from '@/lib/utils';
 import {
   getVocabularyLeaderboard,
@@ -118,6 +120,12 @@ export function QuestLobby() {
   const [allSubmissions, setAllSubmissions] = useState<Submission[]>([]);
   const [studentNames, setStudentNames] = useState<string[]>([]);
   const [scheduleError, setScheduleError] = useState(false);
+  useEffect(() => {
+    if (!schedule) return;
+    const done = schedule.done.filter((a) => !requiresNetwork(a.type)).map(getPracticeHref);
+    const pending = schedule.pending.filter((a) => !requiresNetwork(a.type)).map(getQuestHref);
+    void warmOfflinePractice(['/', ...done, ...pending]);
+  }, [schedule]);
   const [classProgress, setClassProgress] = useState<ClassAssignmentProgressResponse | null>(null);
   const [classBoard, setClassBoard] = useState<ClassLeaderboardResponse | null>(null);
   const [draftIds, setDraftIds] = useState<Set<string>>(() => new Set());
