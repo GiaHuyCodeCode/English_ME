@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { getPracticeAvailability, NEEDS_NETWORK_LABEL } from '@/lib/offline';
 import {
   ArrowRight,
   BookOpen,
@@ -126,6 +128,8 @@ export function MissionCard({
   totalStudents = 0,
   practice = false,
 }: MissionCardProps) {
+  const online = useOnlineStatus();
+  const locked = getPracticeAvailability(assignment.type, online) === 'needs-network';
   const room = getGameTemplate(assignment.type);
   const { label: itemLabel } = countAssignmentItems(assignment);
   const minutes = estimateDurationMinutes(assignment);
@@ -165,10 +169,16 @@ export function MissionCard({
 
       <div className={styles.missionCardFooter}>
         <MissionClassProgressRow progress={classProgress} fallbackTotalStudents={totalStudents} />
-        <Link href={href} className={styles.missionCardCta}>
-          <span>{ctaLabel}</span>
-          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-        </Link>
+        {locked ? (
+          <span className={styles.missionCardCta} aria-disabled="true" style={{ opacity: 0.6, cursor: 'not-allowed' }}>
+            <span>{NEEDS_NETWORK_LABEL}</span>
+          </span>
+        ) : (
+          <Link href={href} className={styles.missionCardCta}>
+            <span>{ctaLabel}</span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
+        )}
       </div>
     </article>
   );

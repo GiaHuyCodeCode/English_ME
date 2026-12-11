@@ -25,6 +25,8 @@ import {
   safeLocalStorageSet,
 } from '@/lib/local-store';
 import { clearAssignmentDraft } from '@/lib/draft-store';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { getPracticeAvailability, NEEDS_NETWORK_LABEL } from '@/lib/offline';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { VocabContextExercise } from '@/components/exercises/VocabContextExercise';
 import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExercise';
@@ -95,6 +97,7 @@ export default function ExercisePage() {
   const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
+  const online = useOnlineStatus();
 
   const handleSavedSubmission = (sub: Submission) => {
     setResult(sub);
@@ -471,6 +474,21 @@ export default function ExercisePage() {
         <Skeleton className="h-14 w-full rounded-2xl" />
         <Skeleton className="h-24 w-full rounded-2xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (getPracticeAvailability(assignment.type, online) === 'needs-network') {
+    return (
+      <div className="max-w-lg mx-auto py-12">
+        <Card padding="lg">
+          <EmptyState
+            icon={<Compass className="h-6 w-6" />}
+            title={NEEDS_NETWORK_LABEL}
+            description="Bài này cần kết nối mạng. Hãy chọn bài khác hoặc quay lại khi có mạng."
+            action={<Button onClick={() => router.push('/')}>Về sảnh</Button>}
+          />
+        </Card>
       </div>
     );
   }
