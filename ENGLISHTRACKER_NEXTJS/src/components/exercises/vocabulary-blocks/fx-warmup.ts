@@ -1,0 +1,39 @@
+// Which effects one match can ask for, so the worker draws only those once ahead of time: warming the whole
+// catalogue kept a slow phone's effect thread busy well into the first exchanges.
+import { bossSkillsFor, bossUltimateFor, getWarriorKit, type WarriorArchetypeId } from './combat-engine';
+import { bossFxNames } from './boss-identity/index';
+import { SCHOOLS } from './hero-schools';
+import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
+import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf, type PixelFxModule } from './pixel-fx-catalog';
+import type { PfxName } from './pixel-fx-protocol';
+import type { BossArchetypeId } from './boss-stages';
+
+const NAME_OF = new Map<PixelFxModule, PfxName>(Object.entries(PFX).map(([name, mod]) => [mod, name as PfxName]));
+
+export function warmListFor(warriorId?: string, bossId?: BossArchetypeId): PfxName[] {
+  // Every ultimate and finisher can ask for these; impactFrame's first build is the costliest, so it goes first.
+  const names = new Set<PfxName>(['impactFrame', 'implosion', 'hitSpark', 'critHit']);
+  const add = (mod?: PixelFxModule) => {
+    const name = mod && NAME_OF.get(mod);
+    if (name) names.add(name);
+  };
+  const hero = warriorId ? HERO_IDENTITY[warriorId] : undefined;
+  if (hero) {
+    for (const cue of [...hero.techniques.flatMap((t) => t.cues), ...hero.finisher.cues, ...hero.ulti.phases]) names.add(cue.fx);
+  }
+  const school = schoolOf(warriorId);
+  if (school) {
+    const { hitFx, slash, entry } = SCHOOLS[school];
+    for (const name of [hitFx, slash, entry]) if (name) names.add(name);
+  }
+  if (warriorId) {
+    Object.values(SKILL_SLASH).forEach(add);
+    add(SKILL_BURST[elementOf(getWarriorKit(warriorId as WarriorArchetypeId)?.finisherFx)]);
+  }
+  // The hero's effects come first: they are needed on the first answer, the boss's on the first mistake.
+  if (bossId) {
+    Object.values(BOSS_FX[bossId] ?? {}).forEach(add);
+    for (const name of bossFxNames(bossId, bossSkillsFor(bossId), bossUltimateFor(bossId))) names.add(name);
+  }
+  return Array.from(names);
+}

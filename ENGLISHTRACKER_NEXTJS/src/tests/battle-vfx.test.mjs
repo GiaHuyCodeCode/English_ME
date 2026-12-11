@@ -4,13 +4,17 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import * as combat from '../components/exercises/vocabulary-blocks/combat-engine.ts';
-import * as bossCues from '../components/exercises/vocabulary-blocks/boss-cues.ts';
 import * as bossVfx from '../components/exercises/vocabulary-blocks/boss-attack-vfx.ts';
 import { DEFAULT_BOSS_ORDER } from '../components/exercises/vocabulary-blocks/boss-stages.ts';
 import * as pixelLayer from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 import * as pixelCatalog from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
 import * as heroIdentity from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 import * as heroSchools from '../components/exercises/vocabulary-blocks/hero-schools.ts';
+import * as ultiStage from '../components/exercises/vocabulary-blocks/ulti-stage.ts';
+import * as heroPalettes from '../components/exercises/vocabulary-blocks/hero-palettes.ts';
+import * as fxWarmup from '../components/exercises/vocabulary-blocks/fx-warmup.ts';
+import * as bossIdentity from '../components/exercises/vocabulary-blocks/boss-identity/index.ts';
+import * as bossStage from '../components/exercises/vocabulary-blocks/boss-stage.ts';
 
 globalThis.ImageData ??= class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
 
@@ -21,6 +25,7 @@ function localPixelClient(stats) {
   return {
     spawn: layer.spawn, technique: layer.technique, cue: layer.cue, ultimate: layer.ultimate, hit: layer.hit,
     reset: () => layer.reset(),
+    warm: () => {},
     frame: (w, h, s, dt, frozen, now) => {
       layer.render(px, w, h, s, dt, frozen, now);
       stats.live = Math.max(stats.live, layer.count);
@@ -53,19 +58,24 @@ test('battle VFX render every accent and boss attack without text or invalid can
     require: (name) => {
       if (name === 'react') return {
         forwardRef: (fn) => fn,
-        // Refs in order: vector canvas, state, pixel host, back host, pixel client.
-        useRef: (value) => ({ current: refs++ === 0 ? canvas() : refs === 3 || refs === 4 ? { style: {} } : value }),
+        // Refs in order: vector canvas, state, pixel host, pixel client.
+        useRef: (value) => ({ current: refs++ === 0 ? canvas() : refs === 3 ? {} : value }),
         useEffect: (fn) => { fn(); },
         useImperativeHandle: (_, fn) => { handle = fn(); },
       };
       if (name === 'react/jsx-runtime') return { jsx: () => null, jsxs: () => null, Fragment: null };
       if (name === './combat-engine') return combat;
       if (name === './boss-attack-vfx') return bossVfx;
-      if (name === './boss-cues') return bossCues;
       if (name === './pixel-fx-layer') return pixelLayer;
       if (name === './pixel-fx-catalog') return pixelCatalog;
       if (name === './hero-identity/index') return heroIdentity;
       if (name === './hero-schools') return heroSchools;
+      if (name === './ulti-stage') return ultiStage;
+      if (name === './hero-palettes') return heroPalettes;
+      if (name === './fx-warmup') return fxWarmup;
+      if (name === './boss-identity/index') return bossIdentity;
+      if (name === './boss-stage') return bossStage;
+      if (name === './perf-flags') return { killed: () => false };
       if (name === './pixel-fx-client') return { createPixelFxClient: () => localPixelClient(pixels) };
       throw new Error(name);
     },

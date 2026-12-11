@@ -372,6 +372,8 @@ export interface DrawHeroCombatOptions {
   time?: number;
   /** Eyes lit in the warrior's aura color (ultimates). */
   glowEyes?: boolean;
+  /** Turned to face left, kept on the same spot (the chibi stands at x=22 of 64): drawn flipped inside the canvas. */
+  mirror?: boolean;
 }
 
 /**
@@ -384,6 +386,19 @@ export function drawHeroCombatSprite(
   const { studentName, form, pose, warriorId, frame = 0, typing = false } = options;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, 64, 48);
+  if (options.mirror) {
+    // Mirrored about the chibi's own column, so it turns on the spot. A CSS scaleX(-1) on the canvas did this before,
+    // but flipping a layer that holds a live canvas stalled Safari on iPhone for ~0.3 s.
+    ctx.save();
+    ctx.translate(44, 0);
+    ctx.scale(-1, 1);
+    try {
+      drawHeroCombatSprite(ctx, { ...options, mirror: false });
+    } finally {
+      ctx.restore();
+    }
+    return;
+  }
 
   if (warriorId && drawSpriteSheetFrame(ctx, HERO_SPRITE_SHEETS[warriorId], pose, frame, 64, 48)) {
     return;

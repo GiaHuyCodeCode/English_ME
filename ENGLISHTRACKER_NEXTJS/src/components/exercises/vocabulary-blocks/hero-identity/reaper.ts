@@ -1,9 +1,9 @@
 // Tử Thần — Bleach, Soul Eater. Spirit pressure, released swords, black crescents and scythes.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
-export const REAPER: Record<string, HeroIdentity> = {
+export const REAPER: Record<string, HeroIdentityData> = {
   soul_swordsman: {
-    school: 'reaper',
+    school: 'bankai',
     source: { work: 'Bleach', character: 'Kurosaki Ichigo' },
     techniques: [
       t('slashUp', 'SHUNPO!', c('doubleSlash')),
@@ -11,15 +11,13 @@ export const REAPER: Record<string, HeroIdentity> = {
       t('slashDown', 'GETSUGA TENSHO!', c('energyDisc', { at: 'hero', travel: true })),
       t('quakeStomp', 'BANKAI: TENSA ZANGETSU!', c('shadowFlames', { at: 'floor', fit: 0.6 })),
       t('aerialRave', 'GRAN REY CERO!', c('arcaneBeam', { at: 'hero' })),
-      t('heelDrop', 'KUROI GETSUGA!', c('heavyCleave')),
+      t('heelDrop', 'KUROI GETSUGA!', c('soulDrain')),
     ],
     finisher: fin('GETSUGA JUJISHO!', c('doubleSlash'), c('darkExplosion')),
-    ulti: ult('FINAL GETSUGA TENSHO: MUGETSU',
-      u(0.02, 'shadowFlames', { at: 'hero' }), u(0.3, 'eclipse', { at: 'screen', dy: -60 }), u(0.5, 'impactFrame'),
-      u(0.53, 'heavyCleave', { dx: -20 }), u(0.62, 'darkExplosion', { shake: 5 })),
+    ulti: ult('FINAL GETSUGA TENSHO: MUGETSU'),
   },
   dream_swordsman: {
-    school: 'reaper',
+    school: 'domain',
     source: { work: 'Bleach', character: 'Aizen Sosuke' },
     techniques: [
       t('slashDown', 'KYOKA SUIGETSU!', c('swordSlash'), c('parry')),
@@ -30,56 +28,48 @@ export const REAPER: Record<string, HeroIdentity> = {
       t('heelDrop', 'HOGYOKU!', c('voidOrb', { fit: 0.6 })),
     ],
     finisher: fin('KUROHITSUGI: FULL INCANTATION!', c('blackHole'), c('implosion')),
-    ulti: ult('KYOKA SUIGETSU: COMPLETE HYPNOSIS',
-      u(0.02, 'iceShatter', { at: 'hero' }), u(0.3, 'portal', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'blackHole'), u(0.66, 'implosion', { shake: 3 })),
+    ulti: ult('KYOKA SUIGETSU: COMPLETE HYPNOSIS'),
   },
   electric_cat: {
-    school: 'reaper',
+    school: 'bankai',
     source: { work: 'Bleach', character: 'Shihoin Yoruichi' },
     techniques: [
       t('rushJab', 'SHUNKO!', c('zapHit')),
-      t('roundKick', 'FLASH CRY!', c('bluntHit'), c('zapHit')),
+      t('roundKick', 'FLASH CRY!', c('boulder'), c('zapHit')),
       t('spinSlash', 'RAIJIN SENKO!', c('chainLightning', { at: 'hero' })),
       t('launcher', 'RAIJU SENKOCHO!', c('ballLightning', { fit: 0.6 })),
       t('aerialRave', 'FLASH GODDESS!', c('clawSwipe')),
       t('heelDrop', 'SHUNPO HEEL DROP!', c('groundSlam')),
     ],
     finisher: fin('RAIJU: THUNDER BEAST!', c('lightningStrike'), c('critHit')),
-    ulti: ult('SHUNKO: RAIJIN SENKOCHO',
-      u(0.02, 'ballLightning', { at: 'hero' }), u(0.3, 'chainLightning', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'clawSwipe'), u(0.64, 'plasmaExplosion', { shake: 3 })),
+    ulti: ult('SHUNKO: RAIJIN SENKOCHO'),
   },
   saw_berserker: {
-    school: 'reaper',
+    school: 'bankai',
     source: { work: 'Bleach', character: 'Zaraki Kenpachi' },
     techniques: [
       t('slashFlat', 'KENDO: KIRI!', c('heavyCleave')),
       t('roundKick', 'BRUTE KICK!', c('bluntHit')),
       t('drillSpin', 'JAGGED BLADE GRIND!', c('spinSlash')),
       t('launcher', 'BANKAI: NOZARASHI!', c('hammerSmash')),
-      t('aerialRave', 'BELLS OF THE ELEVENTH!', c('doubleSlash')),
+      t('aerialRave', 'BELLS OF THE ELEVENTH!', c('leafStorm')),
       t('diveSlam', 'NOZARASHI SPLIT!', c('quake')),
     ],
     finisher: fin('NOZARASHI: ONE CUT!', c('heavyCleave'), c('groundSlam')),
-    ulti: ult('BANKAI: NOZARASHI',
-      u(0.02, 'necroSkulls', { at: 'hero' }), u(0.3, 'quake', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'heavyCleave'), u(0.62, 'dirtExplosion', { shake: 6 })),
+    ulti: ult('BANKAI: NOZARASHI'),
   },
   void_reaper: {
-    school: 'reaper',
+    school: 'exorcist',
     source: { work: 'Soul Eater', character: 'Maka Albarn & Soul' },
     techniques: [
       t('spinSlash', 'WITCH HUNTER!', c('scytheReap')),
       t('slashUp', 'SOUL RESONANCE!', c('soulDrain', { fit: 0.6 })),
-      t('drillSpin', 'GENIE HUNTER!', c('spinSlash')),
-      t('launcher', 'KISHIN HUNTER!', c('meleeUppercut'), c('hexSigil', { fit: 0.5 })),
-      t('aerialRave', 'MAKA CHOP!', c('cartoonPow')),
+      t('drillSpin', 'GENIE HUNTER!', c('graspingHands')),
+      t('launcher', 'KISHIN HUNTER!', c('shadowTendrils'), c('hexSigil', { fit: 0.5 })),
+      t('aerialRave', 'MAKA CHOP!', c('voidOrb')),
       t('diveSlam', 'GRIGORI SOUL WINGS!', c('featherBurst', { fit: 0.6 })),
     ],
     finisher: fin('WITCH HUNTER: SOUL RESONANCE!', c('scytheReap'), c('darkExplosion')),
-    ulti: ult('BLACK BLOOD: KISHIN HUNTER',
-      u(0.02, 'soulDrain', { at: 'hero' }), u(0.3, 'necroSkulls', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'scytheReap'), u(0.66, 'darkExplosion', { shake: 4 })),
+    ulti: ult('BLACK BLOOD: KISHIN HUNTER'),
   },
 };

@@ -1,9 +1,9 @@
 // Hải Tặc — One Piece. Rubber fists, three swords, fire fists and kicks.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
 const work = 'One Piece';
 
-export const PIRATE: Record<string, HeroIdentity> = {
+export const PIRATE: Record<string, HeroIdentityData> = {
   rubber_captain: {
     school: 'pirate',
     source: { work, character: 'Monkey D. Luffy' },
@@ -16,25 +16,21 @@ export const PIRATE: Record<string, HeroIdentity> = {
       t('diveSlam', 'GOMU GOMU NO ELEPHANT GUN!', c('hammerSmash')),
     ],
     finisher: fin("CONQUEROR'S HAKI!", c('empBlast'), c('critHit')),
-    ulti: ult('GEAR FIFTH: BAJRANG GUN',
-      u(0.02, 'poof', { at: 'hero' }), u(0.25, 'cartoonPow', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'hammerSmash', { dy: -30 }), u(0.65, 'bigExplosion', { shake: 5, fit: 1 })),
+    ulti: ult('GEAR FIFTH: BAJRANG GUN'),
   },
   three_sword: {
     school: 'pirate',
     source: { work, character: 'Roronoa Zoro' },
     techniques: [
-      t('slashFlat', 'ONI GIRI!', c('doubleSlash')),
+      t('slashFlat', 'ONI GIRI!', c('manaBurst')),
       t('thrust', 'HYAKUHACHI POUND HO!', c('energyDisc', { at: 'hero', travel: true })),
       t('spinSlash', 'TORA GARI!', c('spinSlash')),
       t('tripleTornado', 'TATSUMAKI!', c('tornado')),
       t('aerialRave', 'SANZEN SEKAI!', c('heavyCleave')),
-      t('diveSlam', 'RENGOKU ONI GIRI!', c('groundSlam')),
+      t('diveSlam', 'RENGOKU ONI GIRI!', c('heavyLanding')),
     ],
     finisher: fin('ASURA: ICHIBUGIN!', c('heavyCleave'), c('critHit')),
-    ulti: ult('KYUTORYU ASURA',
-      u(0.02, 'shadowFlames', { at: 'hero' }), u(0.3, 'heavyCleave', { dx: -20 }), u(0.5, 'impactFrame'),
-      u(0.53, 'spinSlash'), u(0.66, 'critHit', { shake: 4 })),
+    ulti: ult('KYUTORYU ASURA'),
   },
   flame_brawler: {
     school: 'pirate',
@@ -48,24 +44,20 @@ export const PIRATE: Record<string, HeroIdentity> = {
       t('heelDrop', 'KAGERO: HEAT HAZE!', c('flamethrower', { at: 'hero' })),
     ],
     finisher: fin('DAI ENKAI: ENTEI!', c('fireball', { at: 'hero', travel: true }), c('meteor', { fit: 0.8 })),
-    ulti: ult('DAI ENKAI: ENTEI',
-      u(0.02, 'spiritFlame', { at: 'hero' }), u(0.25, 'fireball', { at: 'hero', dy: -50, fit: 1.2 }), u(0.5, 'impactFrame'),
-      u(0.53, 'meteor', { shake: 5 }), u(0.68, 'flamePillar')),
+    ulti: ult('DAI ENKAI: ENTEI'),
   },
   dumpling_chef: {
     school: 'pirate',
     source: { work, character: 'Vinsmoke Sanji' },
     techniques: [
       t('slashFlat', 'COLLIER!', c('bluntHit')),
-      t('thrust', 'POITRINE!', c('meleeThrust')),
-      t('spinSlash', 'PARTY TABLE KICK COURSE!', c('spinSlash')),
-      t('uppercut', 'ANTI-MANNER KICK COURSE!', c('meleeUppercut')),
+      t('thrust', 'POITRINE!', c('fireBreath')),
+      t('spinSlash', 'PARTY TABLE KICK COURSE!', c('fireTornado')),
+      t('uppercut', 'ANTI-MANNER KICK COURSE!', c('flamethrower')),
       t('aerialRave', 'SKY WALK!', c('poof')),
       t('heelDrop', 'DIABLE JAMBE: FLANCHET STRIKE!', c('flamePillar', { fit: 0.6 })),
     ],
     finisher: fin('DIABLE JAMBE: HELL MEMORIES!', c('fireRing'), c('smallExplosion', { fit: 0.8 })),
-    ulti: ult('IFRIT JAMBE',
-      u(0.02, 'fireRing', { at: 'hero' }), u(0.3, 'flamethrower', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'meteor', { dy: -10 }), u(0.65, 'fireTornado', { shake: 3 })),
+    ulti: ult('IFRIT JAMBE'),
   },
 };

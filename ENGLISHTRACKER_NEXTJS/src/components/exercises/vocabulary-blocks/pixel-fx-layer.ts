@@ -1,10 +1,10 @@
 // Pixel-art effects from the vendored pixelfx library (src/lib/pixelfx, MIT), drawn on a low-res frame
 // whose pixels match the 64x48 sprites, then scaled up with nearest-neighbour filtering.
 import { createFrame, clearFrame, createFx, composite } from '../../../lib/pixelfx/core/index.js';
-import { PFX, BOSS_FX, SKILL_BURST, type PixelFxId } from './pixel-fx-catalog';
-import type { BossArchetypeId } from './boss-stages';
+import { PFX } from './pixel-fx-catalog';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
 import { HERO_IDENTITY, schoolOf, type FxCue } from './hero-identity/index';
+import { HERO_PALETTE } from './hero-palettes';
 import { SCHOOLS } from './hero-schools';
 import type { HeroMove, TechniqueFx } from './combat-engine';
 
@@ -68,6 +68,8 @@ const SLOW_MS = 9;
  * (7-16 ms a frame in a worker, several times that on a phone), which is where frames used to be dropped.
  */
 const HALF_RATE_MS = 6;
+/** Longest a finisher's effects may run, in seconds: the ultimate carries the spectacle, the finisher the blow. */
+export const FINISHER_MAX_S = 0.8;
 const HALF_RATE_STEP = 1 / 30 - 0.002;
 const GLOW = 0.5; // pixelfx: glow 0.2-0.5 keeps colors from washing out
 /** Without a known hand, the hero stands about this many art px left of the contact. */
@@ -83,18 +85,22 @@ export function weatherTileSeed(mod: FxModule, i: number, j: number): number {
 }
 
 const isHex6 = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
-const channels = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-const hex = (rgb: number[]) => '#' + rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-const shade = (c: string, k: number) => hex(channels(c).map((v) => v * k));
-const mix = (c: string, to: string, k: number) => hex(channels(c).map((v, i) => v + (channels(to)[i] - v) * k));
+const shade = (c: string, k: number) =>
+  '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
 
-/** A darker step of a color with its hue turned towards blue, as pixel artists shade (never a muddy multiply). */
-const shadow = (c: string, k: number, cold: number) => mix(shade(c, k), shade('#1b2a8f', k + 0.25), cold);
+const mix = (a: string, b: string) =>
+  '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
 
-/** Dark-to-bright ramp from a main color into its glow color. Pure white stays for the impact effects' own cores. */
-export function heroRamp([primary, , glow]: Colors): string[] | undefined {
+/**
+ * Dark-to-bright ramp from a main color into its glow color, white at the hottest step. A known hero brings its
+ * own dark tone (hero-palettes); otherwise the dark steps are shades of the main color.
+ */
+export function heroRamp([primary, , glow]: Colors, warriorId?: string): string[] | undefined {
   if (!isHex6(primary) || !isHex6(glow)) return undefined;
-  return [shadow(primary, 0.38, 0.3), shadow(primary, 0.66, 0.18), primary, glow, mix(glow, '#fff2cf', 0.5)];
+  const dark = warriorId ? HERO_PALETTE[warriorId]?.[0] : undefined;
+  return dark
+    ? [dark, mix(dark, primary), primary, glow, '#ffffff']
+    : [shade(primary, 0.3), shade(primary, 0.6), primary, glow, '#ffffff'];
 }
 
 /** Spark ramp, brightest first (pixelfx order), from the secondary color. */
@@ -112,37 +118,6 @@ export function ultiProgress(progress: number, finisherStart: number): number {
   if (finisherStart <= 0) return 0.5 + 0.5 * p;
   if (p < finisherStart) return (0.5 * p) / finisherStart;
   return finisherStart >= 1 ? 1 : 0.5 + (0.5 * (p - finisherStart)) / (1 - finisherStart);
-}
-
-/** Art pixels along one side of the pixel frame, in steps of 8 so a resizing arena rarely reallocates it. */
-export const frameSize = (css: number, scale: number) => Math.ceil(css / Math.max(1, scale) / 8) * 8;
-
-/** Ground circles and skies: painted behind the fighters. */
-const BEHIND = new Set<unknown>([PFX.magicCircle, PFX.runeCircle, PFX.hexSigil, PFX.fireRing, PFX.shadowTendrils, PFX.eclipse, PFX.blackHole, PFX.stormCloud]);
-const isWeather = (mod: FxModule) => !!mod.meta?.tags?.includes('weather');
-const behind = (mod: FxModule) => isWeather(mod) || BEHIND.has(mod);
-/** Skies and circles are slow: repainting them 15 times a second is enough. */
-const BACK_STEP = 1 / 15 - 0.002;
-
-/**
- * Effects this fight can spawn, for the worker to run once before they are needed: the hero's own cues and
- * school, the boss's, and the shared impacts. Warming the whole catalog cost every phone seconds of CPU.
- */
-export function warmList(warriorId: string | null | undefined, bossId: BossArchetypeId | undefined, extra: readonly PixelFxId[] = []): PixelFxId[] {
-  const out = new Set<PixelFxId>(['impactFrame', 'critHit', 'hitSpark', 'swordSlash', 'doubleSlash', 'spinSlash', 'implosion', 'shatterWipe', 'parry', 'heartLost']);
-  const names = new Map<unknown, PixelFxId>(Object.entries(PFX).map(([name, mod]) => [mod, name as PixelFxId]));
-  const add = (mod: unknown) => {
-    const name = names.get(mod);
-    if (name) out.add(name);
-  };
-  const identity = warriorId ? HERO_IDENTITY[warriorId] : undefined;
-  if (identity) for (const cue of [...identity.techniques.flatMap((t) => t.cues), ...identity.finisher.cues, ...identity.ulti.phases]) out.add(cue.fx);
-  const school = schoolOf(warriorId ?? undefined);
-  if (school) for (const id of [SCHOOLS[school].hitFx, SCHOOLS[school].slash, SCHOOLS[school].entry, SCHOOLS[school].weather]) if (id) out.add(id);
-  if (bossId) Object.values(BOSS_FX[bossId] ?? {}).forEach(add);
-  Object.values(SKILL_BURST).forEach(add);
-  extra.forEach((id) => out.add(id));
-  return Array.from(out);
 }
 
 /** An effect's play time: its usual length, cut to the time left before the next blow (never a blink). */
@@ -166,7 +141,7 @@ function reachOf(mod: FxModule) {
 
 export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
   const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
-  const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; back: boolean; extraTile?: boolean; travel?: { x0: number; x1: number; dur: number } }[] = [];
+  const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; extraTile?: boolean; travel?: { x0: number; x1: number; dur: number } }[] = [];
   const queued: { cue: FxCue; at: PixelSpawn; due: number; fit: number }[] = [];
   let frame: ReturnType<typeof createFrame> | null = null;
   let img: ImageData | null = null;
@@ -180,42 +155,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
   let arenaH = 0;
   // Smoothed cost (ms) of one paint: past SLOW_MS the layer sheds its extra weather tiles and stops adding them.
   let paintMs = 0;
+  let lastPaintMs = 0;
   // Time owed to effects while painting is skipped on half-rate frames, and a spawn that must show at once.
   let carry = 0;
   let fresh = false;
-  // The back layer: its own pixels, its own slower clock.
-  let backFrame: ReturnType<typeof createFrame> | null = null;
-  let backImg: ImageData | null = null;
-  let backPainted = false;
-  let backCarry = 0;
-  let backFresh = false;
-
-  /** Paints one set of effects onto its canvas, keeping the pixel buffer while the size holds. */
-  const paint = (
-    canvas: HTMLCanvasElement | OffscreenCanvas, ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-    entries: typeof live, buf: ReturnType<typeof createFrame> | null, data: ImageData | null, fw: number, fh: number, s: number,
-  ) => {
-    if (!buf || buf.w !== fw || buf.h !== fh) {
-      buf = createFrame(fw, fh);
-      data = new ImageData(fw, fh);
-      canvas.width = fw;
-      canvas.height = fh;
-      // An OffscreenCanvas (worker) has no style: its placeholder element is sized on the main thread.
-      if ('style' in canvas) {
-        canvas.style.width = `${fw * s}px`;
-        canvas.style.height = `${fh * s}px`;
-      }
-    }
-    clearFrame(buf);
-    for (const e of entries) e.fx.draw(buf, undefined);
-    composite(buf, data!.data, null, 1);
-    ctx.putImageData(data!, 0, 0);
-    return [buf, data] as const;
-  };
-
   const spawn = (mod: FxModule, at: PixelSpawn, nowMs: number, extra: Record<string, unknown> = {}) => {
-    // Reduced motion: no skies.
-    if (at.still && isWeather(mod)) return;
     const s = Math.max(1, at.scale);
     const floor = at.floorY / s;
     const hasHeight = 'height' in (mod.meta?.options ?? {});
@@ -237,10 +181,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     const speed = at.fit && !loop ? Math.max(1, duration / at.fit) : 1;
     if (at.still) fx.update(Math.min(0.12, duration * 0.3)); // a held frame just after the white core
     const travel = x0 !== x ? { x0, x1: x, dur: Math.max(0.1, at.fit ?? duration) } : undefined;
-    const back = behind(mod);
-    if (back) backFresh = true;
-    else fresh = true;
-    live.push({ back, fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, travel });
+    fresh = true;
+    live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, travel });
     if (live.length > MAX_LIVE) live.shift();
   };
 
@@ -253,7 +195,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     const mod = PFX[cue.fx];
     if (!mod) return;
     const s = Math.max(1, at.scale);
-    const hx = at.hx ?? at.x - HAND_GAP * s;
+    // A boss attacks leftwards (at.flip): its hand is on the right, and forward-facing effects mirror.
+    const dir = at.flip ? -1 : 1;
+    const hx = at.hx ?? at.x - dir * HAND_GAP * s;
     const hy = at.hy ?? at.y;
     const where = cue.at ?? 'boss';
     let x = at.x;
@@ -284,7 +228,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
               // Fixed per tile, not per battle: fog, storm & co bake noise per seed (up to 240 ms), once.
               seed: weatherTileSeed(mod, i, j),
               palette,
-              flip: cue.flip ?? false,
+              flip: Boolean(at.flip) !== Boolean(cue.flip),
               fit,
               dx,
               dy: 0,
@@ -296,10 +240,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
         return;
       }
     } else {
-      // Never start a forward cut behind the hero.
-      // Mirrored (the boss swinging leftwards) the same rule applies on the other side.
-      if (cue.flip) dx += Math.min(reachOf(mod), Math.max(0, (hx - at.x) / s));
-      else dx -= Math.min(reachOf(mod), Math.max(0, (at.x - hx) / s));
+      // Never start a forward cut behind the attacker.
+      dx -= dir * Math.min(reachOf(mod), Math.max(0, (dir * (at.x - hx)) / s));
     }
     const palette = cue.palette === 'own' ? undefined : cue.palette === 'spark' ? at.sparks ?? at.palette : at.palette;
     const extra: Record<string, unknown> = { ...(cue.opts ?? {}) };
@@ -311,11 +253,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       scale: at.scale,
       seed: at.seed,
       palette,
-      flip: cue.flip ?? false,
+      flip: Boolean(at.flip) !== Boolean(cue.flip),
       fit,
       dx,
       // The arena is only ~70 art px tall above the floor: a big lift would carry the effect off screen.
-      dy: Math.max(-20, Math.min(30, cue.dy ?? 0)),
+      dy: Math.max(-20, Math.min(48, cue.dy ?? 0)),
       still,
       travelFrom: cue.travel && !still ? hx : undefined,
     }, nowMs, extra);
@@ -325,6 +267,10 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     get count() {
       return live.length;
     },
+    /** Cost of the paint the last render() made, ms; 0 if it painted nothing (read by the ?perf=1 probe). */
+    get lastPaintMs() {
+      return lastPaintMs;
+    },
     reset() {
       live.length = 0;
       queued.length = 0;
@@ -333,13 +279,15 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       lastUltimateProgress = 0;
       carry = 0;
       fresh = false;
-      backCarry = 0;
-      backFresh = false;
     },
     spawn,
+    /** Seconds each live effect plays for (tests read this). */
+    lifetimes() {
+      return live.map((e) => (Number.isFinite(e.stopAt) ? e.stopAt : (e.fx.meta?.duration ?? 1) / e.speed));
+    },
     /** One identity cue, played within `fit` seconds unless the cue sets its own. */
     cue(cue: FxCue, at: PixelSpawn, nowMs: number, fit: number) {
-      play(cue, at, nowMs, cue.fit ?? fit, at.still);
+      play(cue, at, nowMs, cue.fit ?? fit);
     },
     /**
      * A named technique: the hero's own cues for this move (or its finisher), once per beat. Heroes without an
@@ -349,7 +297,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       const identity = warriorId ? HERO_IDENTITY[warriorId] : undefined;
       const cues = identity && (finisher ? identity.finisher.cues : identity.techniques.find((t) => t.move === move)?.cues);
       if (cues) {
-        for (const cue of cues) play(cue, at, nowMs, fitWithin(cue.fit ?? (finisher ? 0.8 : 0.55), span));
+        const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
+        for (const cue of cues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));
         return;
       }
       if (!fallback) return;
@@ -387,7 +336,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     hit(h: PixelHit, nowMs: number, still = false) {
       const school = schoolOf(h.warriorId);
       const def = school ? SCHOOLS[school] : null;
-      const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors), still };
+      const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors, h.warriorId), still };
       const impact = h.finisher ? PFX.critHit : def ? PFX[def.hitFx] : PFX.hitSpark;
       spawn(impact, { ...at, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { aim: ((h.seed % 7) - 3) * 0.05 });
       if (still || h.finisher || !h.firstOfBeat || h.form < 1) return;
@@ -396,11 +345,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       // Forward cuts sit at the attacker's feet with the arc reaching forward to the contact.
       spawn(slash, { ...at, dx: -reachOf(slash), fit: fitWithin(0.42, h.span) }, nowMs, { sparks: sparkRamp(h.colors) });
     },
-    /**
-     * Steps (unless frozen by hit-stop) and paints every live effect. Skies and circles go to `back`, behind the
-     * fighters, at 15 Hz; without a back canvas everything shares the front one.
-     */
-    render(canvas: HTMLCanvasElement | OffscreenCanvas | null, cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number, back: HTMLCanvasElement | OffscreenCanvas | null = null) {
+    /** Steps (unless frozen by hit-stop) and paints every live effect onto the pixel canvas. */
+    render(canvas: HTMLCanvasElement | OffscreenCanvas | null, cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number) {
+      lastPaintMs = 0;
       for (let i = queued.length - 1; i >= 0; i--) {
         if (queued[i].due > nowMs) continue;
         const [q] = queued.splice(i, 1);
@@ -409,78 +356,60 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       arenaW = cssW / Math.max(1, scale);
       arenaH = cssH / Math.max(1, scale);
       if (!canvas) return;
-      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | null;
+      const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      const backCtx = (back?.getContext('2d') ?? null) as CanvasRenderingContext2D | null;
-      const isBack = (e: (typeof live)[number]) => !!backCtx && e.back;
-
-      let backDt = 0;
-      if (!frozen) backCarry += dt;
-      const backDue = !!backCtx && (backFresh || backCarry >= BACK_STEP);
-      if (backDue) {
-        backDt = backCarry;
-        backCarry = 0;
-        backFresh = false;
-      }
       // Slow painting: every other display frame only banks its time; the canvas keeps the last picture.
-      let frontDue = true;
       if (!frozen && live.length && paintMs > halfRateMs) {
         carry += dt;
-        if (carry < HALF_RATE_STEP && !fresh) frontDue = false;
-        else {
-          dt = carry;
-          carry = 0;
-        }
+        if (carry < HALF_RATE_STEP && !fresh) return;
+        dt = carry;
+        carry = 0;
       } else if (!frozen) {
         dt += carry;
         carry = 0;
       }
-      if (frontDue) fresh = false;
+      fresh = false;
       for (let i = live.length - 1; i >= 0; i--) {
         const e = live[i];
-        const behindNow = isBack(e);
-        if (behindNow ? !backDue : !frontDue) continue;
         if (e.still ? nowMs - e.born > STILL_MS : e.fx.done()) {
           live.splice(i, 1);
           continue;
         }
         if (frozen || e.still) continue;
-        const step = behindNow ? backDt : dt;
-        e.age += step;
+        e.age += dt;
         if (e.travel) e.fx.options.x = e.travel.x0 + (e.travel.x1 - e.travel.x0) * Math.min(1, e.age / e.travel.dur);
         if (e.age >= e.stopAt) e.fx.stop();
-        e.fx.update(step * e.speed);
+        e.fx.update(dt * e.speed);
+      }
+      if (!live.length) {
+        paintMs *= 0.8;
+        if (painted) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        painted = false;
+        return;
+      }
+      const s = Math.max(1, scale);
+      const fw = Math.ceil(cssW / s);
+      const fh = Math.ceil(cssH / s);
+      if (!frame || frame.w !== fw || frame.h !== fh) {
+        frame = createFrame(fw, fh);
+        img = new ImageData(fw, fh);
+        canvas.width = fw;
+        canvas.height = fh;
+        // An OffscreenCanvas (worker) has no style: its placeholder element is sized on the main thread.
+        if ('style' in canvas) {
+          canvas.style.width = `${fw * s}px`;
+          canvas.style.height = `${fh * s}px`;
+        }
       }
       if (paintMs > SLOW_MS) for (let i = live.length - 1; i >= 0; i--) if (live[i].extraTile) live.splice(i, 1);
-      const s = Math.max(1, scale);
-      const fw = frameSize(cssW, s);
-      const fh = frameSize(cssH, s);
       const t0 = performance.now();
-      let work = false;
-      if (backCtx && backDue) {
-        const entries = live.filter((e) => e.back);
-        if (entries.length) {
-          [backFrame, backImg] = paint(back!, backCtx, entries, backFrame, backImg, fw, fh, s);
-          backPainted = true;
-          work = true;
-        } else if (backPainted) {
-          backCtx.clearRect(0, 0, back!.width, back!.height);
-          backPainted = false;
-        }
-      }
-      if (frontDue) {
-        const entries = live.filter((e) => !isBack(e));
-        if (entries.length) {
-          [frame, img] = paint(canvas, ctx, entries, frame, img, fw, fh, s);
-          painted = true;
-          work = true;
-        } else if (painted) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          painted = false;
-        }
-      }
-      if (work) paintMs += (performance.now() - t0 - paintMs) * 0.1;
-      else if (!live.length) paintMs *= 0.8;
+      clearFrame(frame);
+      for (const e of live) e.fx.draw(frame, undefined);
+      composite(frame, img!.data, null, 1);
+      ctx.putImageData(img!, 0, 0);
+      lastPaintMs = performance.now() - t0;
+      paintMs += (lastPaintMs - paintMs) * 0.1;
+      painted = true;
     },
   };
 }

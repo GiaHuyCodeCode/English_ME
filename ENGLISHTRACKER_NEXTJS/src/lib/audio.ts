@@ -1,3 +1,4 @@
+import { killed } from '../components/exercises/vocabulary-blocks/perf-flags';
 type Element = import('../components/exercises/vocabulary-blocks/pixel-fx-catalog').Element;
 const DEFAULT_HIT_TINT = { noise: 2600, wave: 'square' as OscillatorType, ping: 0 };
 const ELEMENT_HIT_TINT: Partial<Record<Element, { noise: number; wave: OscillatorType; ping: number }>> = {
@@ -36,7 +37,7 @@ class AudioManager {
   }
 
   private getSharedContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
+    if (typeof window === 'undefined' || killed('sfx')) return null;
     try {
       const AudioCtx =
         window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -67,7 +68,7 @@ class AudioManager {
   }
 
   public startBattleMusic(stageIndex: number) {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || killed('music')) return;
     const ctx = this.getSharedContext();
     if (!ctx) return;
     const index = Number.isFinite(stageIndex) ? Math.min(AudioManager.BATTLE_BPM.length - 1, Math.max(0, Math.trunc(stageIndex))) : 0;
@@ -154,6 +155,10 @@ class AudioManager {
 
     // 1. Dọn dẹp tiến trình cũ
     this.stop();
+    if (killed('tts')) {
+      onEnd?.();
+      return;
+    }
 
     // 2. Logic Default: Sử dụng 100% Text-to-Speech (Mặc định)
     if (!window.speechSynthesis) {
@@ -272,6 +277,9 @@ class AudioManager {
 
   private playBattleEffect(render: (ctx: AudioContext, duck: number) => void) {
     if (this.isMuted()) return;
+    // iOS Safari freezes the whole page for ~0.3s when Web Audio starts a new sound while speech is being read out
+    // (the two fight over the audio session), so battle sounds stay silent for the few seconds a word is spoken.
+    if (typeof window !== 'undefined' && (window.speechSynthesis?.speaking || window.speechSynthesis?.pending)) return;
     const ctx = this.getSharedContext();
     if (!ctx) return;
     const duck = this.getSpeechDuck();
@@ -533,6 +541,10 @@ class AudioManager {
     moonCrescent: 'moon', moonDragonTail: 'moon', crescentFlurry: 'moon', moonbowCascade: 'moon',
     antRush: 'ant', clawFrenzy: 'ant', royalRoar: 'ant', swarmApocalypse: 'ant',
     dragonThunder: 'storm', thunderBagua: 'storm', dragonTwister: 'storm', boroBreath: 'storm',
+    graspHeart: 'lich', summonUndead: 'lich', meigoHound: 'magma', magmaKick: 'magma',
+    quakeStomp: 'titan', hardenCounter: 'titan', twinFangs: 'shadow', shadowClaws: 'shadow',
+    spiderWeb: 'curse', fourArmRush: 'curse', catastropheMoon: 'moon', drawSlash: 'moon',
+    shockWave: 'ant', venomClaw: 'ant', boroBlast: 'storm', clubSweep: 'storm',
   };
 
   /**

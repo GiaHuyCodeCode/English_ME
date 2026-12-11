@@ -1,6 +1,8 @@
 // Every hero's school, source character, named techniques, finisher and multi-phase ultimate.
 import { SCHOOLS, type SchoolId } from '../hero-schools';
-import type { HeroIdentity } from './types';
+import type { HeroIdentity, HeroIdentityData } from './types';
+import { stagePhases } from './stagings';
+import { HERO_ULTI_CAST } from './ultimates';
 import { BREATHING } from './breathing';
 import { NINJA } from './ninja';
 import { COSMO } from './cosmo';
@@ -19,26 +21,45 @@ import { LEGEND } from './legend';
 import { SCRIPT } from './script';
 
 export type { FxCue, HeroIdentity, TechniqueSpec, UltiPhase } from './types';
+export type { StagingId } from './stagings';
 
-export const HERO_IDENTITY: Readonly<Record<string, HeroIdentity>> = {
+const DATA: Readonly<Record<string, HeroIdentityData>> = {
   ...BREATHING, ...NINJA, ...COSMO, ...PIRATE, ...REAPER, ...JUJUTSU, ...MAGE, ...ALCHEMY,
   ...HERO, ...BRAWLER, ...HUNTER, ...SHADOW, ...TOWER, ...MURIM, ...LEGEND, ...SCRIPT,
 };
 
-/** Which school may use each exclusive move. Every original owner sits in its move's school. */
-export const SCHOOL_MOVES: Readonly<Record<string, SchoolId>> = {
-  cloneRush: 'ninja', spiralOrb: 'ninja', chidoriLance: 'ninja',
-  kiBeam: 'cosmo', tiaraDisc: 'cosmo', meteorFist: 'cosmo', dragonCoil: 'cosmo',
-  flowingDance: 'breathing', flameTiger: 'breathing',
-  tripleTornado: 'pirate',
-  grappleSpin: 'legend',
-  hollowOrb: 'jujutsu', shadowRise: 'jujutsu',
-  earthSpikes: 'alchemy', rocketPunch: 'alchemy',
-  godspeedBlink: 'hunter', cardStorm: 'hunter', chainLash: 'hunter',
-  seriousPunch: 'hero', glacierWall: 'hero',
-  plumBlossom: 'murim',
-  giantPalm: 'brawler',
-  chronoSlash: 'shadow',
+export const HERO_IDENTITY: Readonly<Record<string, HeroIdentity>> = Object.fromEntries(
+  Object.entries(DATA).map(([id, hero]) => {
+    const cast = HERO_ULTI_CAST[id];
+    return [id, { ...hero, ulti: { name: hero.ulti.name, staging: cast[0], phases: stagePhases(cast) } }];
+  }),
+);
+
+/** The few schools allowed each exclusive move, so a signature stays recognisable. */
+export const SCHOOL_MOVES: Readonly<Record<string, readonly SchoolId[]>> = {
+  cloneRush: ['chakra'],
+  spiralOrb: ['chakra'],
+  chidoriLance: ['chakra'],
+  kiBeam: ['ki'],
+  tiaraDisc: ['stage'],
+  meteorFist: ['ki'],
+  dragonCoil: ['ki'],
+  flowingDance: ['breathing'],
+  flameTiger: ['breathing'],
+  tripleTornado: ['pirate'],
+  grappleSpin: ['berserker'],
+  hollowOrb: ['domain'],
+  shadowRise: ['clan'],
+  earthSpikes: ['alchemy'],
+  rocketPunch: ['machina'],
+  godspeedBlink: ['nen'],
+  cardStorm: ['nen'],
+  chainLash: ['nen'],
+  seriousPunch: ['onepunch'],
+  glacierWall: ['academy'],
+  plumBlossom: ['murim'],
+  giantPalm: ['brawler'],
+  chronoSlash: ['domain'],
 };
 
 export function schoolOf(warriorId?: string | null): SchoolId | null {

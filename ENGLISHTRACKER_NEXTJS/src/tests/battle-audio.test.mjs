@@ -76,7 +76,7 @@ const timers = {
   setInterval: (fn) => { intervals.set(nextId, fn); return nextId++; },
   clearInterval: (id) => { intervals.delete(id); },
 };
-runInNewContext(compiled, { exports, window, ...timers });
+runInNewContext(compiled, { exports, window, ...timers, require: () => ({ killed: () => false }) });
 const audio = exports.audioManager;
 
 // 1. Single shared AudioContext reused across all SFX (no close per SFX, no leak)
@@ -109,11 +109,7 @@ sharedCtx.gains.length = 0;
 window.speechSynthesis.speaking = true;
 audio.playSkillSlash();
 const duckedVolumes = sharedCtx.gains.map((g) => g.gainValues[0]);
-assert.equal(duckedVolumes.length, normalVolumes.length, 'SFX still plays while TTS is speaking');
-for (let i = 0; i < normalVolumes.length; i++) {
-  assert.ok(duckedVolumes[i] < normalVolumes[i], 'SFX volume is ducked while TTS speaks');
-  assert.ok(Math.abs(duckedVolumes[i] / normalVolumes[i] - 0.35) < 1e-6, 'duck factor is 0.35');
-}
+assert.equal(duckedVolumes.length, 0, 'battle SFX stays silent while TTS speaks (iOS audio-session stall)');
 window.speechSynthesis.speaking = false;
 
 // 3. Mute flag (et_sfx_muted === 'true') silences SFX and music
@@ -190,7 +186,7 @@ assert.doesNotThrow(() => audio.playBossSkill('gorgonGlare'));
 window.AudioContext = origAudioCtx;
 
 const server = {};
-runInNewContext(compiled, { exports: server });
+runInNewContext(compiled, { exports: server, require: () => ({ killed: () => false }) });
 for (const m of ['playBossWarning', ...newMethods]) {
   assert.doesNotThrow(() => server.audioManager[m]());
 }
@@ -253,7 +249,7 @@ assert.equal(sharedCtx.closed, false, 'stopBattleMusic keeps sharedCtx alive for
 assert.doesNotThrow(() => audio.stopBattleMusic());
 
 const server2 = {};
-runInNewContext(compiled, { exports: server2 });
+runInNewContext(compiled, { exports: server2, require: () => ({ killed: () => false }) });
 assert.doesNotThrow(() => { server2.audioManager.startBattleMusic(1); server2.audioManager.stopBattleMusic(); });
 console.log('Battle audio: sharedCtx, mute sync, TTS ducking, 8 chiptune SFX, pitch & BPM passed.');
 
@@ -268,8 +264,7 @@ for (const cue of ['parry', 'revive', 'mastered', 'overtake', 'finish']) {
   sharedCtx.gains.length = 0;
   audio.playBattleCue(cue);
   const quiet = sharedCtx.gains.map((g) => g.gainValues[0]);
-  assert.equal(quiet.length, normal.length);
-  quiet.forEach((volume, i) => assert.ok(Math.abs(volume / normal[i] - 0.35) < 1e-6));
+  assert.equal(quiet.length, 0, cue + ' silent while speech plays');
   storage.set('et_sfx_muted', 'true');
   const count = sharedCtx.sources.length;
   audio.playBattleCue(cue);

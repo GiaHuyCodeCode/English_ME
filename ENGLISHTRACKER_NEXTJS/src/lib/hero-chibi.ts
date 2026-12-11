@@ -1,4 +1,5 @@
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { killed } from '../components/exercises/vocabulary-blocks/perf-flags';
 import { WARRIOR_WEAPON, isHandWeapon, type WeaponKind } from './warrior-weapons';
 import { NEW_WARRIORS } from './warrior-expansion';
 
@@ -1302,41 +1303,21 @@ function getOffscreen(): HTMLCanvasElement | null {
   return offscreen;
 }
 
-const layers: Record<string, HTMLCanvasElement> = {};
+let rimLayer: HTMLCanvasElement | null = null;
 
 /** The sprite's shape filled with one color, in a reused 64x48 canvas. */
-function silhouette(source: HTMLCanvasElement, color: string, cut?: number): HTMLCanvasElement | null {
+function silhouette(source: HTMLCanvasElement, color: string): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
-  const layer = (layers[cut === undefined ? 'rim' : 'shade'] ??= Object.assign(document.createElement('canvas'), { width: 64, height: 48 }));
-  const c = layer.getContext('2d');
+  rimLayer ??= Object.assign(document.createElement('canvas'), { width: 64, height: 48 });
+  const c = rimLayer.getContext('2d');
   if (!c) return null;
   c.globalCompositeOperation = 'source-over';
   c.clearRect(0, 0, 64, 48);
   c.drawImage(source, 0, 0);
-  if (cut !== undefined) {
-    // Keep only the band that a copy shifted by `cut` pixels leaves uncovered: the edge on that side.
-    c.globalCompositeOperation = 'destination-out';
-    c.drawImage(source, cut, cut);
-  }
   c.globalCompositeOperation = 'source-in';
   c.fillStyle = color;
   c.fillRect(0, 0, 64, 48);
-  return layer;
-}
-
-/** Hue-shifted three-step shading, light from the top left: warm on the lit edge, cold blue in the shade. */
-function shadeSprite(c: Ctx): void {
-  const sprite = c.canvas as HTMLCanvasElement | undefined;
-  if (!sprite) return;
-  for (const [cut, color, alpha] of [[-2, '#1b2a8f', 0.32], [2, '#fff2cf', 0.22]] as const) {
-    const band = silhouette(sprite, color, cut);
-    if (!band) return;
-    c.save();
-    c.globalCompositeOperation = 'source-atop';
-    c.globalAlpha = alpha;
-    c.drawImage(band, 0, 0);
-    c.restore();
-  }
+  return rimLayer;
 }
 
 // ---------------------------------------------------------------- body parts
@@ -2167,17 +2148,16 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
   }
 
   if (off) {
-    shadeSprite(c);
     ctx.save();
     const flip = clamp01(opts.flip ?? 0);
-    if (flip > 0 && flip < 1) {
+    if (flip > 0 && flip < 1 && !killed('flip')) {
       ctx.translate(rx, ry - 15);
       ctx.rotate(-flip * Math.PI * 2);
       ctx.translate(-rx, -(ry - 15));
     }
-    // A one-pixel rim of aura light around the transformed hero. Drawing the sprite's silhouette a few times is far
+    // A one-pixel rim of aura light around the transformed hero. Drawing the sprite's silhouette four times is far
     // cheaper than a canvas blur, which phones render in software.
-    const rim = form >= 1 && !(flip > 0 && flip < 1) ? silhouette(off, L.aura) : null;
+    const rim = form >= 1 && !(flip > 0 && flip < 1) && !killed('glow') ? silhouette(off, L.aura) : null;
     if (rim) {
       ctx.globalAlpha = 0.35 + 0.12 * form;
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) ctx.drawImage(rim, dx, dy);

@@ -1,7 +1,7 @@
 // Bóng Đêm & Thời Không — Solo Leveling, Eminence in Shadow, Noblesse, JoJo, Re:Zero. Shadows and stopped time.
-import { c, fin, t, u, ult, type HeroIdentity } from './types';
+import { c, fin, t, ult, type HeroIdentityData } from './types';
 
-export const SHADOW: Record<string, HeroIdentity> = {
+export const SHADOW: Record<string, HeroIdentityData> = {
   solo_monarch: {
     school: 'shadow',
     source: { work: 'Solo Leveling', character: 'Sung Jinwoo' },
@@ -14,9 +14,7 @@ export const SHADOW: Record<string, HeroIdentity> = {
       t('diveSlam', 'DOMAIN OF THE MONARCH!', c('darkExplosion')),
     ],
     finisher: fin('SHADOW SOLDIERS: ATTACK!', c('graspingHands'), c('darkExplosion')),
-    ulti: ult('ARISE',
-      u(0.02, 'summonRise', { at: 'floor', dx: -60 }), u(0.12, 'summonRise', { at: 'floor', dx: -30 }), u(0.25, 'summonRise', { at: 'floor', dx: 0 }),
-      u(0.5, 'impactFrame'), u(0.55, 'darkExplosion', { shake: 5 })),
+    ulti: ult('ARISE'),
   },
   solo_iron: {
     school: 'shadow',
@@ -24,15 +22,13 @@ export const SHADOW: Record<string, HeroIdentity> = {
     techniques: [
       t('slashDown', 'KNIGHT COMMANDER CUT!', c('heavyCleave')),
       t('thrust', 'BLOOD-RED LUNGE!', c('meleeThrust')),
-      t('spinSlash', 'CRIMSON WHIRL!', c('spinSlash'), c('shadowFlames', { fit: 0.4 })),
-      t('launcher', 'IRON RISE!', c('meleeUppercut')),
-      t('aerialRave', 'SHADOW KNIGHT FLURRY!', c('doubleSlash')),
-      t('heelDrop', 'COMMANDER\'S VERDICT!', c('groundSlam')),
+      t('spinSlash', 'CRIMSON WHIRL!', c('voidOrb'), c('shadowFlames', { fit: 0.4 })),
+      t('launcher', 'IRON RISE!', c('graspingHands')),
+      t('aerialRave', 'SHADOW KNIGHT FLURRY!', c('shadowTendrils')),
+      t('heelDrop', 'COMMANDER\'S VERDICT!', c('heavyLanding')),
     ],
     finisher: fin('LOYAL BLADE OF THE MONARCH!', c('heavyCleave'), c('shadowFlames')),
-    ulti: ult('RED KNIGHT: IGRIS THE BLOODRED',
-      u(0.02, 'shadowFlames', { at: 'hero', dy: -4 }), u(0.3, 'spinSlash', { dx: -10 }), u(0.5, 'impactFrame'),
-      u(0.53, 'heavyCleave'), u(0.64, 'necroSkulls', { shake: 3 })),
+    ulti: ult('RED KNIGHT: IGRIS THE BLOODRED'),
   },
   shadow_atomic: {
     school: 'shadow',
@@ -40,15 +36,13 @@ export const SHADOW: Record<string, HeroIdentity> = {
     techniques: [
       t('phantomDash', 'I AM... SHADOW!', c('doubleSlash')),
       t('slashUp', 'SLIME SWORD!', c('whipCrack')),
-      t('thrust', 'SLIME BODYSUIT!', c('meleeThrust')),
+      t('thrust', 'SLIME BODYSUIT!', c('darkExplosion')),
       t('launcher', 'SHADOW GARDEN!', c('shadowTendrils')),
       t('aerialRave', 'LOOK AT ME!', c('spinSlash')),
       t('heelDrop', 'EMINENCE DROP!', c('groundSlam')),
     ],
     finisher: fin('I AM ATOMIC!', c('energyCore'), c('nuke', { fit: 0.8 })),
-    ulti: ult('I AM ATOMIC',
-      u(0.02, 'shadowTendrils', { at: 'hero' }), u(0.25, 'energyCore', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.52, 'arcaneBeam', { at: 'hero' }), u(0.62, 'nuke', { shake: 8, fit: 1.2 })),
+    ulti: ult('I AM ATOMIC'),
   },
   noble_vampire: {
     school: 'shadow',
@@ -57,17 +51,15 @@ export const SHADOW: Record<string, HeroIdentity> = {
       t('phantomDash', 'BLOOD FIELD!', c('soulDrain', { fit: 0.6 })),
       t('rushJab', 'NOBLESSE GAZE!', c('hexSigil', { fit: 0.5 })),
       t('thrust', 'BLOOD SPEAR!', c('iceLance', { at: 'hero', travel: true, palette: 'own' })),
-      t('uppercut', 'SOUL WEAPON!', c('meleeUppercut')),
+      t('uppercut', 'SOUL WEAPON!', c('soulDrain')),
       t('aerialRave', 'NOBLE COMMAND!', c('voidOrb', { fit: 0.6 })),
       t('diveSlam', 'BLOOD RAIN!', c('darkExplosion')),
     ],
     finisher: fin('KNEEL!', c('soulDrain'), c('implosion')),
-    ulti: ult('BLOOD FIELD: NOBLESSE',
-      u(0.02, 'eclipse', { at: 'screen', dy: -50 }), u(0.3, 'soulDrain', { at: 'floor' }), u(0.5, 'impactFrame'),
-      u(0.53, 'voidOrb'), u(0.64, 'darkExplosion', { shake: 4, fit: 0.8 })),
+    ulti: ult('BLOOD FIELD: NOBLESSE'),
   },
   time_sage: {
-    school: 'shadow',
+    school: 'domain',
     source: { work: "JoJo's Bizarre Adventure", character: 'DIO' },
     techniques: [
       t('chronoSlash', 'ZA WARUDO!', c('timeStop'), c('daggerFlurry')),
@@ -78,24 +70,20 @@ export const SHADOW: Record<string, HeroIdentity> = {
       t('heelDrop', 'ROAD ROLLER DA!', c('hammerSmash')),
     ],
     finisher: fin('TOKI WO TOMARE!', c('timeStop'), c('critHit')),
-    ulti: ult('THE WORLD: ROAD ROLLER',
-      u(0.02, 'timeStop', { at: 'screen' }), u(0.3, 'arcaneMissiles', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'hammerSmash', { dy: -30 }), u(0.64, 'bigExplosion', { shake: 6, fit: 1 })),
+    ulti: ult('THE WORLD: ROAD ROLLER'),
   },
   time_leaper: {
-    school: 'shadow',
+    school: 'domain',
     source: { work: 'Re:Zero', character: 'Natsuki Subaru' },
     techniques: [
       t('rushJab', 'SHAMAK!', c('smokeBomb', { fit: 0.6 })),
       t('slashDown', 'RETURN BY DEATH!', c('necroSkulls', { fit: 0.5 })),
       t('thrust', 'INVISIBLE PROVIDENCE!', c('graspingHands')),
-      t('uppercut', 'CORLEONIS!', c('meleeUppercut')),
+      t('uppercut', 'CORLEONIS!', c('voidOrb')),
       t('aerialRave', 'WHIP STRIKE!', c('whipCrack')),
       t('diveSlam', 'REWIND!', c('portal')),
     ],
     finisher: fin('INVISIBLE PROVIDENCE: CRUSH!', c('graspingHands'), c('implosion')),
-    ulti: ult('RETURN BY DEATH',
-      u(0.02, 'fog', { at: 'screen' }), u(0.3, 'portal', { at: 'hero' }), u(0.5, 'impactFrame'),
-      u(0.53, 'graspingHands'), u(0.64, 'implosion', { shake: 3 })),
+    ulti: ult('RETURN BY DEATH'),
   },
 };
