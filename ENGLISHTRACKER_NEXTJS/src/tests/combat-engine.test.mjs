@@ -578,3 +578,15 @@ test('slower schools stretch the exchange by their tempo; unknown heroes keep th
   }
   assert.ok(heroExchangeDurationMs({ combo, keyboardOpen: false, isUlti: true, warriorId: 'shadow_atomic' }) <= 4800, 'an ultimate stays under ~4.8 s');
 });
+
+test('hero keeps the dash frame until it is back at its spot, ultimate included', async () => {
+  const { computeCombatSnapshot } = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
+  for (const isUlti of [false, true]) {
+    for (let i = 1; i < 1000; i++) {
+      const s = computeCombatSnapshot({ progress: i / 1000, attacker: 'hero', isStageClear: isUlti, isUlti });
+      if (s.beat === 'retreat' && s.heroPose === 'idle') {
+        assert.ok(Math.abs(s.heroX - 0.22) < 0.002, `idle frame while ${(s.heroX - 0.22).toFixed(4)} away (ulti=${isUlti})`);
+      }
+    }
+  }
+});
