@@ -5,7 +5,6 @@ import { adaptScript, type CinematicScript, type Shot } from './cinematic-direct
 import { BOSS_ARCHETYPES, type BossArchetypeId } from './boss-stages';
 import { HERO_IDENTITY } from './hero-identity/index';
 import { HERO_PALETTE } from './hero-palettes';
-import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
 
 /** What the audio layer can play at the start of a cut-away. */
 export const STINGER_KINDS = ['intro', 'ulti', 'phase2'] as const;
@@ -28,32 +27,25 @@ const FEATURE: Record<CinematicMoment, keyof Pick<BattleProfile, 'bossIntro' | '
 
 const WHITEOUT_MS = 250;
 
-/** Length of a hero's ultimate cut-away: its prop, closed eyes, the glow, and the flash that hands over to the fight. */
+/** Length of a hero's ultimate cut-away: closed eyes, the glow and the domain, and the flash that hands over to the fight. */
 export const ULTI_CUTAWAY_MS = 1650;
 
 const NIGHT = '#0b0714';
 
 /**
- * The ultimate's close-up, per hero: the weapon in the dark (350), the hero with eyes shut (450), the eyes light up in
- * the hero's own colours and the room shifts to them (600), then a white flash covers the cut to the fight (250). A
- * domain (K2) washes the whole screen in the hero's colour instead of spinning the sunwheel.
+ * The ultimate's close-up, per hero, in two beats: the hero's face with eyes shut (700), then the eyes light up in the
+ * hero's own colours and the domain opens (700, the room is tinted to the hero's palette and the name slams in), and a
+ * white flash covers the cut to the fight (250). There is no weapon shot: the camera goes straight to the face.
  */
 export function ultiCutawayScript(warriorId: string): CinematicScript {
   const identity = HERO_IDENTITY[warriorId];
   const [dark, main, hot] = HERO_PALETTE[warriorId] ?? ['#1a1033', '#fde047', '#ffffff'];
-  const weapon = (WARRIOR_WEAPON as Record<string, never>)[warriorId] ?? ('sword' as never);
-  const domain = identity?.ulti.staging === 'K2';
-  const wheel = (color: string, spin: number) => ({ type: 'sunwheel', spin, color }) as const;
   const callout = { type: 'marquee', text: identity?.ulti.name ?? 'Tuyệt kỹ' } as const;
   const bars = { type: 'letterbox' } as const;
   const shots: Shot[] = [
-    { kind: 'cutaway', ms: 350, costMs: 0, enter: 'cut', layers: [wheel(dark, 0.05), { type: 'prop', weapon }, bars] },
-    { kind: 'cutaway', ms: 450, costMs: 0, layers: [wheel(dark, 0.05), { type: 'hero', scale: 3, eyes: 'closed' }, bars] },
-    domain
-      ? { kind: 'cutaway', ms: 600, costMs: 0, enter: 'tintFade', sfx: 'ulti', palette: { from: [dark], to: [main, hot], at: 0.3 },
-          layers: [{ type: 'hero', scale: 3, eyes: 'glow' }, callout, bars], particles: { fx: 'sparkArc', count: 14 } }
-      : { kind: 'cutaway', ms: 600, costMs: 0, sfx: 'ulti', palette: { from: [dark], to: [main, hot], at: 0.3 },
-          layers: [wheel(main, 0.3), { type: 'hero', scale: 3, eyes: 'glow' }, callout, bars], particles: { fx: 'sparkArc', count: 14 } },
+    { kind: 'cutaway', ms: 700, costMs: 0, enter: 'cut', layers: [{ type: 'sunwheel', spin: 0.05, color: dark }, { type: 'hero', scale: 3, eyes: 'closed' }, bars] },
+    { kind: 'cutaway', ms: 700, costMs: 0, enter: 'tintFade', sfx: 'ulti', palette: { from: [dark], to: [main, hot], at: 0.3 },
+      layers: [{ type: 'hero', scale: 3, eyes: 'glow' }, callout, bars], particles: { fx: 'sparkArc', count: 14 } },
     { kind: 'transition', ms: WHITEOUT_MS, costMs: 0, enter: 'whiteout', exit: 'whiteout' },
   ];
   return { id: 'ulti:' + warriorId, shots, skippable: true };

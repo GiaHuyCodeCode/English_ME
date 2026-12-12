@@ -32,15 +32,6 @@
 .arena[data-boss='ant_emperor'] { --boss-color: #84cc16; --boss-dark: #1c3425; }
 .arena[data-boss='storm_dragon'] { --boss-color: #38bdf8; --boss-dark: #173952; }
 
-.arena[data-focus]::after {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 4px #080d2266, inset 0 0 0 8px #080d2233;
-}
-
 .backdrop,
 .actors {
   position: absolute;
@@ -411,9 +402,6 @@
     animation: none !important;
   }
 
-  .arena[data-focus]::after {
-    display: none !important;
-  }
 }
 
 .ghostActor {

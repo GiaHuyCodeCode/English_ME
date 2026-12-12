@@ -25,6 +25,7 @@ import { heroRamp, sparkRamp, ultiProgress } from './pixel-fx-layer';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { SCHOOLS } from './hero-schools';
 import { drawUltiStage } from './ulti-stage';
+import { drawDomain, SCHOOL_MOTIF } from './domain-stage';
 import { warmListFor } from './fx-warmup';
 import { HERO_PALETTE } from './hero-palettes';
 import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
@@ -2495,7 +2496,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           }
         }
         s.ultiU = u;
-        drawUltiStage(ctx, HERO_IDENTITY[spec!.warriorId!].ulti.staging, u, {
+        const stageView = {
           width, height, bx, by,
           floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
           hx: hero.rect.x + hero.rect.w * 0.5,
@@ -2503,7 +2504,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           dark: HERO_PALETTE[spec!.warriorId!]?.[0] ?? colors[0],
           main: colors[0],
           seed: s.seed,
-        });
+        };
+        // The hero's domain takes the boss's ground for the length of the ultimate, then its own staging draws on top.
+        const school = schoolOf(spec!.warriorId);
+        if (school) drawDomain(ctx, SCHOOL_MOTIF[school], u, stageView);
+        drawUltiStage(ctx, HERO_IDENTITY[spec!.warriorId!].ulti.staging, u, stageView);
         pxLayer.current?.ultimate(spec!.warriorId!, u, {
           x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
           seed: s.seed + 7, palette: heroRamp(colors, spec!.warriorId), sparks: sparkRamp(colors),

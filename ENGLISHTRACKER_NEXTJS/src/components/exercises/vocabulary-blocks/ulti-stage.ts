@@ -102,9 +102,8 @@ export function drawUltiStage(ctx: CanvasRenderingContext2D, staging: StagingId,
       break;
     }
     case 'K2': {
-      // A domain: its own sky and a ring of pillars around the boss until it breaks.
+      // A domain: a ring of pillars around the boss until it breaks (the sky is the hero's domain, domain-stage.ts).
       const on = band(u, 0.05, 0.9, 0.08);
-      veil(ctx, v, v.dark, 0.66 * on);
       ctx.globalAlpha = 0.55 * on;
       ctx.fillStyle = v.main;
       for (let i = -4; i <= 4; i++) {

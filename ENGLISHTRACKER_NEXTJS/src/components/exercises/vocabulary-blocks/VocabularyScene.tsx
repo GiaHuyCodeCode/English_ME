@@ -1059,16 +1059,10 @@ export default function VocabularyScene({
       }
       if (bossEl) bossEl.style.transform = `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`;
       if (arenaEl) {
-        // Camera punch-in on the finisher and on big launches, on top of the hit shake.
-        const bigMove = snapshot.heroMove === 'finisher' || (snapshot.heroMove !== null && LAUNCH_MOVES.has(snapshot.heroMove));
-        // Never during an ultimate: scaling the whole arena over its heaviest frames read as the screen resizing.
-        const zoom = !ultiMove && !wrong && !reducedMotion && bigMove && snapshot.hitPulse > 0
-          ? 1 + (snapshot.heroMove === 'finisher' ? (effectiveClear ? 0.035 : 0.025) : 0.015) * snapshot.hitPulse
-          : 1;
         const sx = reducedMotion ? 0 : snapshot.shakePx;
         arenaEl.style.transformOrigin = '66% 100%';
-        arenaEl.style.transform = sx !== 0 || zoom !== 1
-          ? `translate3d(${sx.toFixed(2)}px, ${(sx * 0.5).toFixed(2)}px, 0) scale(${zoom.toFixed(3)})`
+        arenaEl.style.transform = sx !== 0
+          ? `translate3d(${sx.toFixed(2)}px, ${(sx * 0.5).toFixed(2)}px, 0)`
           : 'translate3d(0px, 0px, 0)';
       }
 
@@ -1290,7 +1284,6 @@ export default function VocabularyScene({
         data-stage={finished ? (opened ? 'open' : 'blocked') : 'battle'}
         data-boss={stage.id}
         data-full-width={!children || undefined}
-        data-focus={streak >= 4 || stageIndex === sizes.length - 1 || undefined}
         data-rage-ult={(effectivePhase === 'wrong' && rageUltimate) || undefined}
         data-ulti-cast={castTitle ? true : undefined}
         data-driving={driving || undefined}
