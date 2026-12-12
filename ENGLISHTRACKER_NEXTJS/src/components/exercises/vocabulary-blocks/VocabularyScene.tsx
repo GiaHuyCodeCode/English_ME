@@ -126,6 +126,8 @@ const ULTI_CHARGE = 0.1;
 // The turned-away pose lasts until the defeated boss has fully shattered (see MELEE_DURATION_ULTIMATE_MS).
 const ULTI_POSE = 0.3;
 const ULTI_FREEZE_MS = 70;
+const ULTI_IMPACT_SLOW_MS = 160;
+const ULTI_IMPACT_SLOW_RATE = 0.45;
 /** After an ultimate the next word waits this long: the scene's settle (one frame on) and the arena's wear land first, so the heaviest re-render does not share a frame with them. */
 const ULTI_HANDOVER_MS = 100;
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
@@ -879,6 +881,7 @@ export default function VocabularyScene({
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
+    let slowUntil = 0;
     let prevNow = started;
     // From the ultimate's last blow on, the effects (authored at 30 Hz, and the heaviest frames of the fight) are sent
     // on 30 Hz steps only. The hero and boss keep moving every frame: locking them to 30 Hz too made the hero's run
@@ -982,12 +985,17 @@ export default function VocabularyScene({
         // Jump to the end: no hit-stop, and no burst of the skipped hits' sounds and damage numbers.
         skipped = true;
         freezeUntil = 0;
+        slowUntil = 0;
         lastHitSound = -1;
         exchangeStartRef.current.at = now - playMs;
         if (heroEl?.style.filter) heroEl.style.removeProperty('filter');
       }
-      // Hit-stop time is pushed into the stored start, so a resumed exchange does not jump ahead by it.
+      // Hit-stop and the short ultimate impact slow-down are pushed into the stored start, so the exchange clock
+      // resumes smoothly instead of jumping ahead while the fighters hold or move in slow motion.
       if (prevNow < freezeUntil) exchangeStartRef.current.at += Math.min(now, freezeUntil) - prevNow;
+      const slowFrom = Math.max(prevNow, freezeUntil);
+      const slowTo = Math.min(now, slowUntil);
+      if (slowTo > slowFrom) exchangeStartRef.current.at += (slowTo - slowFrom) * (1 - ULTI_IMPACT_SLOW_RATE);
       prevNow = now;
       if (now < freezeUntil) {
         // The ultimate's last hit holds the frame with a short screen jolt.
@@ -1134,6 +1142,7 @@ export default function VocabularyScene({
         if (hitStop && !skipped && snapshot.hitIndex === timeline?.hitAt.length) {
           freezeLen = ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS;
           freezeUntil = now + freezeLen;
+          if (ultiMove) slowUntil = freezeUntil + ULTI_IMPACT_SLOW_MS;
           if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
           if (ultiMove && arenaBox && bossBox) {
             // The payload: white/black impact flash, a shockwave ring from the boss, then a lingering element tint.
