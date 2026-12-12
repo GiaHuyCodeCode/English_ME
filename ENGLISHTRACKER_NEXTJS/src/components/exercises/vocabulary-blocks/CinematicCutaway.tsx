@@ -11,7 +11,7 @@ import styles from './CinematicCutaway.module.css';
 /** Where in the closing whiteout the fight is uncovered: just past its brightest point. */
 export const REVEAL_AT = 0.45;
 
-function ArtCanvas({ art, layer, className, ...data }: { art: CutawayArt; layer: CutawayLayer; className: string; 'data-drop'?: boolean; 'data-ripple'?: boolean; 'data-glow'?: boolean; 'data-eyes'?: 'closed' | 'open' | 'glow' }) {
+function ArtCanvas({ art, layer, className, ...data }: { art: CutawayArt; layer: CutawayLayer; className: string; 'data-drop'?: boolean; 'data-ripple'?: boolean; 'data-glow'?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const key = cutawayArtKey(layer);
   const bmp = key ? art.get(key) : undefined;
@@ -39,14 +39,14 @@ function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: strin
             return <ArtCanvas key={i} art={art} layer={layer} className={styles.prop} />;
           case 'hero':
             return (
-              <span key={i} className={`${styles.portrait} ${layer.eyes === 'glow' ? styles.glowPortrait : ''}`} style={{ '--halo': halo } as CSSProperties}>
+              <span key={i} style={{ '--halo': halo } as CSSProperties}>
                 {layer.eyes === 'glow' && (
                   <>
                     <i className={styles.halo} /><i className={styles.halo} /><i className={styles.halo} />
                     <span className={styles.runes}>{Array.from({ length: 8 }, (_, k) => <i key={k} style={{ '--a': `${k * 45}deg` } as CSSProperties} />)}</span>
                   </>
                 )}
-                <ArtCanvas art={art} layer={layer} className={styles.hero} data-eyes={layer.eyes} data-glow={layer.eyes === 'glow' || undefined} />
+                <ArtCanvas art={art} layer={layer} className={styles.hero} data-glow={layer.eyes === 'glow' || undefined} />
               </span>
             );
           case 'marquee':
