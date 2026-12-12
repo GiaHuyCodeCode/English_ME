@@ -1,6 +1,6 @@
 import { battleHighlight, inputStreakTier } from './battle-presentation';
 import { SIMPLE_ADVANCE_MS, exchangeHoldFor, useBattleMode } from './battle-mode';
-import { BattleModeSwitch } from './BattleModeSwitch';
+import { BattleModeNotice, BattleModeSwitch } from './BattleModeSwitch';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
@@ -216,7 +216,7 @@ export function DictationBlock({
   const [currentIdx, setCurrentIdx] = useState(0);
   const answerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const { mode: battleMode, setMode: setBattleMode, profile } = useBattleMode();
+  const { mode: battleMode, setMode: setBattleMode, profile, notice: battleNotice, dismissNotice } = useBattleMode();
   const [sceneEvent, setSceneEvent] = useState<{
     phase: VocabularyScenePhase;
     wordEvent: string;
@@ -2039,8 +2039,9 @@ export function DictationBlock({
 
   return (
     <div className={`mx-auto w-full max-w-5xl space-y-2 sm:space-y-3 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
-      <div className="flex items-center justify-end">
+      <div className="flex flex-col items-end gap-1.5">
         <BattleModeSwitch mode={battleMode} onChange={setBattleMode} />
+        {battleNotice && <BattleModeNotice notice={battleNotice} onSimple={() => setBattleMode('simple')} onDismiss={dismissNotice} />}
       </div>
       {profile.arena ? (
       <VocabularyScene

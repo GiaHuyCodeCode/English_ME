@@ -55,6 +55,8 @@ import PerfProbe from './PerfProbe';
 import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss } from './boss-hd';
+import { createFrameGuard } from './frame-guard';
+import { reportFrameVerdict } from './battle-mode';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
@@ -249,6 +251,8 @@ export default function VocabularyScene({
   const skipKeyRef = useRef(skipKey);
   skipKeyRef.current = skipKey;
   const exchangeEndTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Frame times of the running exchange: a device that cannot keep up lets cinematic fall back to normal.
+  const frameGuardRef = useRef(createFrameGuard());
   const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
   const heroContainerRef = useRef<HTMLDivElement>(null);
@@ -1145,6 +1149,8 @@ export default function VocabularyScene({
         rafId = requestAnimationFrame(tick);
       } else {
         finishedExchangeRef.current = exchangeKey;
+        // A skipped exchange jumps in time, so its frames say nothing about the device.
+        reportFrameVerdict(skipped ? 'ok' : frameGuardRef.current.endExchange());
         resetTransforms();
         vfx?.clear();
         // The CSS flip back to idle (driving off) and the re-render for wear / the next word would otherwise all land
@@ -1185,7 +1191,11 @@ export default function VocabularyScene({
     };
 
     // ?perf=1 only: how long each tick's own work took, so a stall can be told apart from a slow screen.
+    let lastFrameAt = 0;
     const tick = (now: number) => {
+      // A gap over a second is a hidden tab, not a slow frame.
+      if (lastFrameAt > 0 && now - lastFrameAt < 1000) frameGuardRef.current.push(now - lastFrameAt);
+      lastFrameAt = now;
       const t0 = perfSignals.onTick ? performance.now() : 0;
       perfSignals.phase = '';
       tickBody(now);

@@ -1,6 +1,6 @@
 // How much of the battle a student wants on screen, kept on the device. A mode maps to a profile (a set of switches)
 // that the dictation block and the scene read, so there is one code path with different things turned on.
-import { useCallback, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { heroSequenceDurationMs } from './combat-engine';
 import { ULTI_PEAK_BUDGET_MS } from './fx-budget';
 
@@ -127,15 +127,23 @@ export function writeBattleMode(mode: BattleMode, storage: Store | null = device
 }
 
 // One shared state, so the switch, the dictation block and the scene's frame guard all see the same mode.
+export type BattleNotice = 'demoted' | 'suggestSimple' | null;
 interface ModeState {
   mode: BattleMode;
   demoted: boolean;
+  notice: BattleNotice;
 }
 let state: ModeState | null = null;
 const listeners = new Set<() => void>();
 let storageHooked = false;
+const HINTED_KEY = 'me_battle_mode_hinted';
+let hinted = false;
 
-const current = (): ModeState => (state ??= { mode: readBattleMode(), demoted: false });
+const current = (): ModeState => (state ??= { mode: readBattleMode(), demoted: false, notice: null });
+
+export function getBattleState(): Readonly<ModeState> {
+  return current();
+}
 
 function publish(next: ModeState) {
   state = next;
@@ -147,7 +155,7 @@ function subscribe(listener: () => void) {
   if (!storageHooked && typeof window !== 'undefined') {
     storageHooked = true;
     window.addEventListener('storage', (e) => {
-      if (e.key === BATTLE_MODE_KEY) publish({ ...current(), mode: readBattleMode() });
+      if (e.key === BATTLE_MODE_KEY) publish({ ...current(), mode: readBattleMode(), demoted: false });
     });
   }
   return () => {
@@ -155,20 +163,53 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The scene's frame guard calls this when cinematic is too heavy for the device: normal until the page is reloaded. */
-export function demoteBattleMode(): void {
-  const s = current();
-  if (s.mode === 'cinematic' && !s.demoted) publish({ ...s, demoted: true });
+/** The student's pick: remembered on this device, and it clears any demotion or notice. */
+export function chooseBattleMode(mode: BattleMode): void {
+  writeBattleMode(mode);
+  publish({ mode, demoted: false, notice: null });
 }
 
-const SERVER: ModeState = { mode: 'normal', demoted: false };
+export function dismissBattleNotice(): void {
+  const s = current();
+  if (s.notice) publish({ ...s, notice: null });
+}
+
+/**
+ * The scene's frame guard reports each exchange. A slow one in cinematic drops to normal until the page is reloaded
+ * (the saved pick stays); in normal it offers simple, once ever on this device.
+ */
+export function reportFrameVerdict(verdict: 'ok' | 'demote'): void {
+  if (verdict !== 'demote') return;
+  const s = current();
+  if (s.mode === 'cinematic' && !s.demoted) {
+    publish({ ...s, demoted: true, notice: 'demoted' });
+    return;
+  }
+  if (s.mode === 'simple' || hinted || s.notice) return;
+  hinted = true;
+  try {
+    if (typeof window !== 'undefined') {
+      if (window.localStorage.getItem(HINTED_KEY)) return;
+      window.localStorage.setItem(HINTED_KEY, '1');
+    }
+  } catch {
+    // storage blocked: offered once for this page
+  }
+  publish({ ...s, notice: 'suggestSimple' });
+}
+
+const SERVER: ModeState = { mode: 'normal', demoted: false, notice: null };
 
 export function useBattleMode() {
   const s = useSyncExternalStore(subscribe, current, () => SERVER);
-  const setMode = useCallback((mode: BattleMode) => {
-    writeBattleMode(mode);
-    publish({ mode, demoted: false });
-  }, []);
   const effectiveMode: BattleMode = s.demoted && s.mode === 'cinematic' ? 'normal' : s.mode;
-  return { mode: s.mode, effectiveMode, profile: BATTLE_PROFILES[effectiveMode], setMode, demoted: s.demoted && s.mode === 'cinematic', demote: demoteBattleMode };
+  return {
+    mode: s.mode,
+    effectiveMode,
+    profile: BATTLE_PROFILES[effectiveMode],
+    setMode: chooseBattleMode,
+    demoted: s.demoted && s.mode === 'cinematic',
+    notice: s.notice,
+    dismissNotice: dismissBattleNotice,
+  };
 }

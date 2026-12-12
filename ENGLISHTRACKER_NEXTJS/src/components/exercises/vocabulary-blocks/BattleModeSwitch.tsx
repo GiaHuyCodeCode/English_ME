@@ -66,3 +66,21 @@ export function BattleModeSwitch({ mode, onChange, className }: BattleModeSwitch
     </div>
   );
 }
+
+interface BattleModeNoticeProps {
+  notice: 'demoted' | 'suggestSimple';
+  onSimple: () => void;
+  onDismiss: () => void;
+}
+
+/** One line beside the switch: what the frame guard did, or an offer to make the lesson lighter. */
+export function BattleModeNotice({ notice, onSimple, onDismiss }: BattleModeNoticeProps) {
+  const button = 'cursor-pointer rounded-sm border border-border-strong bg-surface-elevated px-2 py-0.5 text-xs font-medium text-foreground';
+  return (
+    <p role="status" className="inline-flex min-w-0 items-center gap-2 rounded-md border border-border bg-rail px-2 py-1 text-xs text-secondary-foreground">
+      <span className="min-w-0 truncate">{notice === 'demoted' ? 'Đã chuyển Normal để mượt hơn' : 'Máy hơi chậm, thử Simple?'}</span>
+      {notice === 'suggestSimple' && <button type="button" className={button} onClick={onSimple}>Chuyển</button>}
+      <button type="button" className={button} onClick={onDismiss}>{notice === 'demoted' ? 'OK' : 'Để sau'}</button>
+    </p>
+  );
+}

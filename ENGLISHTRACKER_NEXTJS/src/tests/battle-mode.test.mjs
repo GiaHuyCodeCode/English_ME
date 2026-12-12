@@ -3,7 +3,11 @@ import test from 'node:test';
 import {
   BATTLE_PROFILES,
   SIMPLE_ADVANCE_MS,
+  chooseBattleMode,
+  dismissBattleNotice,
   exchangeHoldFor,
+  getBattleState,
+  reportFrameVerdict,
   parseBattleMode,
   readBattleMode,
   writeBattleMode,
@@ -98,4 +102,42 @@ test('exchangeHoldFor: cinematic adds the cut-away time on top of normal', () =>
   assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, ultiParams()), heroSequenceDurationMs(ultiParams()));
   // a profile without cut-aways ignores any that are asked for
   assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, { ...ultiParams(), cutawayMs: 1650 }), heroSequenceDurationMs(ultiParams()));
+});
+
+test('a slow verdict in cinematic drops to normal for the session and says so', () => {
+  chooseBattleMode('cinematic');
+  assert.equal(getBattleState().demoted, false);
+  reportFrameVerdict('ok');
+  assert.equal(getBattleState().demoted, false);
+  reportFrameVerdict('demote');
+  const s = getBattleState();
+  assert.equal(s.mode, 'cinematic'); // the student's own pick is not overwritten
+  assert.equal(s.demoted, true);
+  assert.equal(s.notice, 'demoted');
+  dismissBattleNotice();
+  assert.equal(getBattleState().notice, null);
+});
+
+test('picking cinematic again clears the demotion', () => {
+  chooseBattleMode('cinematic');
+  reportFrameVerdict('demote');
+  chooseBattleMode('cinematic');
+  assert.equal(getBattleState().demoted, false);
+  assert.equal(getBattleState().notice, null);
+});
+
+test('a slow verdict in simple says nothing', () => {
+  chooseBattleMode('simple');
+  reportFrameVerdict('demote');
+  assert.equal(getBattleState().notice, null);
+  assert.equal(getBattleState().demoted, false);
+});
+
+test('a slow device in normal is offered simple once', () => {
+  chooseBattleMode('normal');
+  reportFrameVerdict('demote');
+  assert.equal(getBattleState().notice, 'suggestSimple');
+  dismissBattleNotice();
+  reportFrameVerdict('demote');
+  assert.equal(getBattleState().notice, null);
 });
