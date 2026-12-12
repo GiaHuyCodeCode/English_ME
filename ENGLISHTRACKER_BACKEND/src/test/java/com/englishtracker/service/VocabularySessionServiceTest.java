@@ -57,6 +57,25 @@ class VocabularySessionServiceTest {
     }
 
     @Test
+    void dictationRaceVersionUsesAnswerClock() {
+        String fingerprint = "deck-fingerprint";
+        // Dictation runs now exclude the time a battle spends playing an exchange, so old runs must not race new ones.
+        assertNotEquals(VocabularySessionService.hash(fingerprint + ":dictation"),
+                VocabularySessionService.raceVersion(fingerprint, "dictation"));
+        assertEquals(VocabularySessionService.raceVersion(fingerprint, "dictation"),
+                VocabularySessionService.raceVersion(fingerprint, "dictation"));
+        // The multiple-choice mode keeps its clock and its version.
+        assertEquals(VocabularySessionService.hash(fingerprint + ":test"),
+                VocabularySessionService.raceVersion(fingerprint, "test"));
+    }
+
+    @Test
+    void dictationIgnoresLegacySubmissionGhosts() {
+        assertFalse(VocabularySessionService.legacyGhostsAllowed("dictation"));
+        assertTrue(VocabularySessionService.legacyGhostsAllowed("test"));
+    }
+
+    @Test
     void ghostWordSetIgnoresOrder() {
         assertEquals(VocabularySessionService.wordSet(List.of("relieve", "accommodate")),
                 VocabularySessionService.wordSet(List.of(" ACCOMMODATE ", "relieve")));

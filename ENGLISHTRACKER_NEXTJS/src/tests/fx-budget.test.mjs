@@ -24,3 +24,22 @@ test('effects that play together add up; effects that do not overlap do not', ()
   assert.equal(ultiPeakMs(ulti({ start: 0.5, fx: 'nuke' }, { start: 0.5, fx: 'nuke' })), 2 * one);
   assert.equal(ultiPeakMs(ulti({ start: 0, fx: 'nuke', fit: 0.2 }, { start: 0.9, fx: 'nuke' })), one);
 });
+
+test('no cinematic shot asks the effects worker for more than the ultimate budget', async () => {
+  const { BOSS_ARCHETYPES } = await import('../components/exercises/vocabulary-blocks/boss-stages.ts');
+  const { bossIntroScript, bossPhaseTwoScript, ultiCutawayScript } = await import('../components/exercises/vocabulary-blocks/cinematic-scripts.ts');
+  const scripts = [
+    ...Object.keys(BOSS_ARCHETYPES).flatMap((id) => [bossIntroScript(id), bossPhaseTwoScript(id)]),
+    ...Object.keys(HERO_IDENTITY).map((id) => ultiCutawayScript(id)),
+  ];
+  for (const script of scripts) for (const shot of script.shots) assert.ok(shot.costMs <= ULTI_PEAK_BUDGET_MS, `${script.id} ${shot.costMs}`);
+});
+
+test('Cinematic adds at most 10 % to a 20-word lesson with 3 bosses, 4 milestones and 3 finishers', async () => {
+  const { cinematicAddedMs, normalLessonMs } = await import('../components/exercises/vocabulary-blocks/fx-budget.ts');
+  const lesson = { words: 20, bosses: 3, promotions: 4, finishers: 3 };
+  const added = cinematicAddedMs(lesson);
+  const normal = normalLessonMs(lesson);
+  assert.ok(added > 0);
+  assert.ok(added <= normal * 0.1, `${added} ms added on ${normal} ms (${((added / normal) * 100).toFixed(1)} %)`);
+});

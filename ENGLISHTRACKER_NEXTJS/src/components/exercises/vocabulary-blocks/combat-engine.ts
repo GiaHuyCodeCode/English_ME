@@ -3044,6 +3044,33 @@ export function resumeBattleClock(state: BattlePauseState, nowMs: number): Battl
   };
 }
 
+/** Why the lesson clock is held: the answer was right (until the next word shows), a stage-clear ultimate, a cut-away. */
+export type ClockHold = 'answer' | 'stageClear' | 'cutaway';
+
+/** Holds stack: the clock stops with the first one and runs again only when the last is released. */
+export function holdBattleClock(
+  state: BattlePauseState,
+  holds: ReadonlySet<ClockHold>,
+  reason: ClockHold,
+  nowMs: number,
+): { state: BattlePauseState; holds: ReadonlySet<ClockHold> } {
+  if (holds.has(reason)) return { state, holds };
+  const next = new Set(holds).add(reason);
+  return { state: holds.size === 0 ? pauseBattleClock(state, nowMs) : state, holds: next };
+}
+
+export function releaseBattleClock(
+  state: BattlePauseState,
+  holds: ReadonlySet<ClockHold>,
+  reason: ClockHold,
+  nowMs: number,
+): { state: BattlePauseState; holds: ReadonlySet<ClockHold> } {
+  if (!holds.has(reason)) return { state, holds };
+  const next = new Set(holds);
+  next.delete(reason);
+  return { state: next.size === 0 ? resumeBattleClock(state, nowMs) : state, holds: next };
+}
+
 export function getEffectiveElapsedMs(state: BattlePauseState, nowMs: number): number {
   const effectiveNow = state.pausedAtMs !== null ? state.pausedAtMs : nowMs;
   return Math.max(0, effectiveNow - state.startTimeMs - state.totalPausedMs);

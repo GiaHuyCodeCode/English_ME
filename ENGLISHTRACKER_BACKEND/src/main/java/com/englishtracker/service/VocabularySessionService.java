@@ -41,7 +41,7 @@ public class VocabularySessionService {
     private static final List<String> MODES = List.of("dictation", "test");
 
     private record Deck(AssignmentEntity assignment, List<VocabCardDto> cards, String fingerprint) {
-        String version(String mode) { return hash(fingerprint + ":" + mode); }
+        String version(String mode) { return raceVersion(fingerprint, mode); }
     }
     private record Publication(String assignmentId, String fingerprint) {}
     private record RunKey(String assignmentId, String mode) {}
@@ -285,7 +285,7 @@ public class VocabularySessionService {
             candidates.add(new VocabularyOpponent(run.getStudent().getId(), run.getStudent().getName(),
                     run.getStudent().getAvatar(), run.getScore(), correct, run.getDurationMs(), "recorded", splits, estimated));
         }
-        if (!ranked) {
+        if (!ranked && legacyGhostsAllowed(mode)) {
             String key = wordSet(deck.cards().stream().map(VocabCardDto::word).toList());
             for (SubmissionEntity submission : submissions.findByAssignmentIdWithRefs(deck.assignment().getId())) {
                 if (submission.getStudent().getUser().isActive()
@@ -578,7 +578,17 @@ public class VocabularySessionService {
         return hash(canonical.toString());
     }
 
-    private static String hash(String canonical) {
+    /** Dictation races count thinking and typing only (clock-v2); the multiple-choice version is unchanged. */
+    static String raceVersion(String fingerprint, String mode) {
+        return hash(fingerprint + ":" + mode + ("dictation".equals(mode) ? ":clock-v2" : ""));
+    }
+
+    /** Ghosts built from old submissions timed whole exchanges, so dictation no longer races them. */
+    static boolean legacyGhostsAllowed(String mode) {
+        return !"dictation".equals(mode);
+    }
+
+    static String hash(String canonical) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(canonical.toString().getBytes(StandardCharsets.UTF_8)));

@@ -4,6 +4,7 @@ import { PFX } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import type { HeroIdentity } from './hero-identity/types';
 import type { BossMove } from './boss-identity/index';
+import { ULTI_CUTAWAY_MS } from './cinematic-scripts';
 
 /** Most the staged ultimates may ask of the effects worker at once, on the measuring PC. */
 export const ULTI_PEAK_BUDGET_MS = 16;
@@ -40,4 +41,33 @@ export function bossPeakMs(move: BossMove, seconds: number, hits: readonly numbe
     ...hits.map((start, i) => span(move.hit, start, i === hits.length - 1 ? 0.4 : 0.28)),
   ];
   return Math.max(0, ...spans.map((a) => spans.reduce((sum, b) => (b.from <= a.from && b.to > a.from ? sum + b.ms : sum), 0)));
+}
+
+export interface LessonShape {
+  words: number;
+  bosses: number;
+  /** Streak milestones (5/10/15/20) that fire the farewell ultimate. */
+  promotions: number;
+  /** Boss stage-clear ultimates. */
+  finishers: number;
+}
+
+/** Thinking and typing a word takes about this long, ms (measured on the dictation harness). */
+const WORD_THINK_MS = 3000;
+/** An ordinary exchange and an ultimate exchange in Normal, ms. */
+const EXCHANGE_MS = 2200;
+const ULTI_EXCHANGE_MS = 5400;
+
+/** A Normal lesson's length, estimated: the figure Cinematic's added time is held against. */
+export function normalLessonMs(lesson: LessonShape): number {
+  const ultis = Math.min(lesson.words, lesson.promotions + lesson.finishers);
+  return lesson.words * WORD_THINK_MS + (lesson.words - ultis) * EXCHANGE_MS + ultis * ULTI_EXCHANGE_MS;
+}
+
+/**
+ * What Cinematic adds to a lesson, ms. Only the ultimate cut-aways hold the next word back. A boss intro and the
+ * phase-two cut-away play over a word the student can already type, with the race clock held, so they add none.
+ */
+export function cinematicAddedMs(lesson: LessonShape): number {
+  return (lesson.promotions + lesson.finishers) * ULTI_CUTAWAY_MS;
 }
