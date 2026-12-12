@@ -10,6 +10,7 @@ import * as pixelLayer from '../components/exercises/vocabulary-blocks/pixel-fx-
 import * as pixelCatalog from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
 import * as heroIdentity from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 import * as heroSchools from '../components/exercises/vocabulary-blocks/hero-schools.ts';
+import * as domainStage from '../components/exercises/vocabulary-blocks/domain-stage.ts';
 import * as ultiStage from '../components/exercises/vocabulary-blocks/ulti-stage.ts';
 import * as heroPalettes from '../components/exercises/vocabulary-blocks/hero-palettes.ts';
 import * as fxWarmup from '../components/exercises/vocabulary-blocks/fx-warmup.ts';
@@ -71,6 +72,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === './hero-identity/index') return heroIdentity;
       if (name === './hero-schools') return heroSchools;
       if (name === './ulti-stage') return ultiStage;
+      if (name === './domain-stage') return domainStage;
       if (name === './hero-palettes') return heroPalettes;
       if (name === './fx-warmup') return fxWarmup;
       if (name === './boss-identity/index') return bossIdentity;

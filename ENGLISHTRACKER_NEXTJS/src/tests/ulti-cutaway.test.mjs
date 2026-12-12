@@ -6,22 +6,24 @@ import { ULTI_CUTAWAY_MS, ultiCutawayScript } from '../components/exercises/voca
 
 const ids = Object.keys(HERO_IDENTITY);
 
-test('every hero has a 1.65 s cut-away: prop, closed eyes, glowing eyes with a palette shift, then a flash', () => {
+test('every hero has a 1.65 s cut-away in two beats: closed eyes, then glowing eyes opening the domain, then a flash', () => {
   assert.equal(ULTI_CUTAWAY_MS, 1650);
   assert.ok(ids.length >= 90);
   for (const id of ids) {
     const script = ultiCutawayScript(id);
     assert.equal(scriptMs(script), ULTI_CUTAWAY_MS, id);
-    assert.deepEqual(script.shots.map((s) => s.ms), [350, 450, 600, 250], id);
-    const heroEyes = script.shots.flatMap((s) => s.layers ?? []).filter((l) => l.type === 'hero').map((l) => l.eyes);
-    assert.deepEqual(heroEyes, ['closed', 'glow'], id);
-    const third = script.shots[2];
-    assert.notEqual(third.palette.to[0], third.palette.from[0], id);
-    assert.ok(third.particles && third.particles.count > 0, id);
-    const marquees = script.shots.flatMap((s) => s.layers ?? []).filter((l) => l.type === 'marquee').map((l) => l.text);
+    assert.deepEqual(script.shots.map((s) => s.ms), [700, 700, 250], id);
+    const layers = script.shots.flatMap((s) => s.layers ?? []);
+    assert.ok(!layers.some((l) => l.type === 'prop'), `${id}: no weapon shot, the camera goes straight to the face`);
+    assert.deepEqual(layers.filter((l) => l.type === 'hero').map((l) => l.eyes), ['closed', 'glow'], id);
+    const second = script.shots[1];
+    assert.equal(second.enter, 'tintFade', id);
+    assert.notEqual(second.palette.to[0], second.palette.from[0], id);
+    assert.ok(second.particles && second.particles.count > 0, id);
+    const marquees = layers.filter((l) => l.type === 'marquee').map((l) => l.text);
     assert.ok(marquees.includes(HERO_IDENTITY[id].ulti.name), `${id} callout`);
-    assert.equal(script.shots[3].kind, 'transition');
-    assert.equal(script.shots[3].exit, 'whiteout');
+    assert.equal(script.shots[2].kind, 'transition');
+    assert.equal(script.shots[2].exit, 'whiteout');
   }
 });
 
@@ -37,14 +39,11 @@ test('two heroes of one staging do not get the same cut-away', () => {
   }
 });
 
-test('a domain (K2) cut-away washes the whole screen instead of spinning a sunwheel', () => {
-  const domain = ids.find((id) => HERO_IDENTITY[id].ulti.staging === 'K2');
-  const plain = ids.find((id) => HERO_IDENTITY[id].ulti.staging === 'K1');
-  assert.ok(domain && plain);
-  const types = (id) => ultiCutawayScript(id).shots[2].layers.map((l) => l.type);
-  assert.ok(types(plain).includes('sunwheel'));
-  assert.ok(!types(domain).includes('sunwheel'));
-  assert.ok(ultiCutawayScript(domain).shots[2].enter === 'tintFade');
+test('every hero opens its own domain in the second beat, whatever its staging', () => {
+  for (const id of ids) {
+    const second = ultiCutawayScript(id).shots[1];
+    assert.ok(!second.layers.some((l) => l.type === 'sunwheel'), id);
+  }
 });
 
 test('a keyboard open drops the cut-away entirely', async () => {
