@@ -33,8 +33,9 @@ export const ULTI_CUTAWAY_MS = 1650;
 const NIGHT = '#0b0714';
 
 /**
- * The ultimate's close-up, per hero: eyes shut (700), then open before the hero's own light flares and the domain opens
- * (700); a white flash covers the cut to the fight (250). There is no weapon shot: the camera goes straight to the face.
+ * The ultimate's close-up, per hero, in two beats: the hero's face with eyes shut (700), then the eyes light up in the
+ * hero's own colours and the domain opens (700, the room is tinted to the hero's palette and the name slams in), and a
+ * white flash covers the cut to the fight (250). There is no weapon shot: the camera goes straight to the face.
  */
 export function ultiCutawayScript(warriorId: string): CinematicScript {
   const identity = HERO_IDENTITY[warriorId];
@@ -44,8 +45,7 @@ export function ultiCutawayScript(warriorId: string): CinematicScript {
   const shots: Shot[] = [
     { kind: 'cutaway', ms: 700, costMs: 0, enter: 'cut', layers: [{ type: 'sunwheel', spin: 0.05, color: dark }, { type: 'hero', scale: 3, eyes: 'closed' }, bars] },
     { kind: 'cutaway', ms: 700, costMs: 0, enter: 'tintFade', sfx: 'ulti', palette: { from: [dark], to: [main, hot], at: 0.3 },
-      layers: [{ type: 'hero', scale: 3, eyes: 'open' }, { type: 'hero', scale: 3, eyes: 'glow' }, callout, bars],
-      particles: { fx: 'sparkArc', count: 14 } },
+      layers: [{ type: 'hero', scale: 3, eyes: 'glow' }, callout, bars], particles: { fx: 'sparkArc', count: 14 } },
     { kind: 'transition', ms: WHITEOUT_MS, costMs: 0, enter: 'whiteout', exit: 'whiteout' },
   ];
   return { id: 'ulti:' + warriorId, shots, skippable: true };
