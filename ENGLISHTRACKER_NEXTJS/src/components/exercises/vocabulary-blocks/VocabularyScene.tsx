@@ -195,6 +195,8 @@ export default function VocabularyScene({
   onCutawayReveal,
   bossIntro,
   onBossIntroDone,
+  phaseTwoCutaway,
+  onCutawayHold,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -258,7 +260,16 @@ export default function VocabularyScene({
   /** Cinematic only: the boss's entrance, shown over the arena while the player may already type. */
   bossIntro?: { script: CinematicScript; art: CutawayArt } | null;
   onBossIntroDone?: () => void;
+  /** Cinematic only: the 0.8 s cut-away when the boss turns on the player (phase two). */
+  phaseTwoCutaway?: { script: CinematicScript; art: CutawayArt } | null;
+  /** The race clock is held while a cut-away that is not part of an answer plays. */
+  onCutawayHold?: (hold: boolean) => void;
 }) {
+  const [phaseRun, setPhaseRun] = useState<{ script: CinematicScript; art: CutawayArt } | null>(null);
+  const phaseCutawayRef = useRef(phaseTwoCutaway);
+  phaseCutawayRef.current = phaseTwoCutaway;
+  const onCutawayHoldRef = useRef(onCutawayHold);
+  onCutawayHoldRef.current = onCutawayHold;
   const [introSkip, setIntroSkip] = useState(0);
   const onHeroExchangeEndRef = useRef(onHeroExchangeEnd);
   onHeroExchangeEndRef.current = onHeroExchangeEnd;
@@ -604,7 +615,8 @@ export default function VocabularyScene({
     const wait = setTimeout(() => {
       if (drivingRef.current || phaseShownRef.current === key) return;
       phaseShownRef.current = key;
-      audioManager.playBossWarning();
+      const cut = phaseCutawayRef.current;
+      if (cut) { setPhaseRun(cut); onCutawayHoldRef.current?.(true); } else audioManager.playBossWarning();
       setPhaseFx(key);
       if (phaseTimer.current) clearTimeout(phaseTimer.current);
       phaseTimer.current = setTimeout(() => setPhaseFx(null), 800);
@@ -956,6 +968,8 @@ export default function VocabularyScene({
         onCutawayRevealRef.current?.();
         castDim();
         castCutIn();
+        // The hero's colour washes the arena as the fight starts.
+        ultiFx(styles.ultiTint, undefined, undefined, ultColor);
       };
     }
 
@@ -1408,6 +1422,10 @@ export default function VocabularyScene({
         {bossIntro && (
           <CinematicCutaway key={bossIntro.script.id} script={bossIntro.script} art={bossIntro.art} skipKey={introSkip}
             onReveal={() => undefined} onDone={() => onBossIntroDone?.()} onTap={() => setIntroSkip((k) => k + 1)} />
+        )}
+        {phaseRun && (
+          <CinematicCutaway key={phaseRun.script.id} script={phaseRun.script} art={phaseRun.art}
+            onReveal={() => undefined} onDone={() => { setPhaseRun(null); onCutawayHoldRef.current?.(false); }} />
         )}
         {cutawayRun && (
           <CinematicCutaway script={cutawayRun.script} art={cutawayRun.art} skipKey={skipKey}

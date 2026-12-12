@@ -61,7 +61,10 @@
   text-align: center;
   animation: marqueeIn 160ms steps(4, end) both;
 }
-.bars { position: absolute; inset: 0; border-block: 12% solid #000; }
+.bars { position: absolute; inset: 0; }
+.bars::before, .bars::after { content: ''; position: absolute; left: 0; right: 0; height: 12%; background: #000; animation: barsIn 220ms steps(4, end) both; }
+.bars::before { top: 0; transform-origin: top; }
+.bars::after { bottom: 0; transform-origin: bottom; }
 .specks { position: absolute; inset: 0; }
 .specks i {
   position: absolute;
@@ -77,6 +80,7 @@
 .whiteout { position: absolute; inset: 0; background: #fff; animation: flash var(--shot-ms) linear both; }
 
 @keyframes shotIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes barsIn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes spin { to { transform: rotate(1turn); } }
 @keyframes propIn { from { transform: translate3d(0, 24px, 0) scale(0.85); } to { transform: none; } }
 @keyframes bossIn { from { transform: scale(1.18); } to { transform: scale(1); } }
@@ -87,5 +91,5 @@
 @keyframes flash { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .wheel, .prop, .hero, .boss, .marquee, .specks i, .shot { animation: none; }
+  .wheel, .prop, .hero, .boss, .marquee, .specks i, .shot, .bars::before, .bars::after { animation: none; }
 }

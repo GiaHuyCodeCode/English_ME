@@ -725,6 +725,13 @@ export function DictationBlock({
 
   // A boss stepping in greets the player it remembers: a word they keep missing, an old defeat, a rematch.
   const greetBossId = !currentCard || isSubmitted || opponentMode === 'ghost' ? '' : battleLayout().bossId;
+  const phaseTwoCutaway = useMemo(() => {
+    if (!profile.stagingExtras || !greetBossId) return null;
+    const reduced = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const script = cinematicFor(profile, 'phaseTwo', { bossId: greetBossId, keyboardOpen, reducedMotion: reduced });
+    return script ? { script, art: prepareCutawayArt(script, { warriorId: null, form: 0, studentName: 'Hộ vệ' }) } : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.stagingExtras, greetBossId, keyboardOpen]);
   useEffect(() => {
     if (!greetBossId || isFinished || showEndScreen) return;
     const key = currentRound + ':' + greetBossId;
@@ -2121,6 +2128,8 @@ export function DictationBlock({
         onHeroExchangeEnd={() => advance.current?.()}
         skipKey={skipKey}
         bossIntro={bossIntro}
+        phaseTwoCutaway={phaseTwoCutaway}
+        onCutawayHold={onCutawayHold}
         ultiCutaway={ultiCutaway && ultiCutaway.wordEvent === wordEvent ? ultiCutaway : null}
         onCutawayReveal={() => { exchangeSkipped.current = false; }}
         onBossIntroDone={endBossIntro}

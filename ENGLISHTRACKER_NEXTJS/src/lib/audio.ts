@@ -374,6 +374,21 @@ class AudioManager {
     });
   }
 
+  /** A short sting under a cinematic cut-away: rising for the boss's entrance and an ultimate, a low double hit for phase two. */
+  public playCinematicStinger(kind: 'intro' | 'ulti' | 'phase2') {
+    this.playBattleEffect((ctx, duck) => {
+      if (kind === 'phase2') {
+        this.battleTone(ctx, 110, 55, 0, 0.3, 'sawtooth', 0.05, duck);
+        this.battleTone(ctx, 98, 49, 0.16, 0.34, 'sawtooth', 0.05, duck);
+        return;
+      }
+      const base = kind === 'intro' ? 196 : 262;
+      this.battleTone(ctx, base, base * 2, 0, 0.5, 'triangle', 0.045, duck);
+      this.battleTone(ctx, base * 1.5, base * 3, 0.12, 0.45, 'square', 0.025, duck);
+      this.battleNoise(ctx, 1200, 3200, 0.5, 0.05, 0, duck);
+    });
+  }
+
   public playArmorUp() {
     this.playBattleEffect((ctx, duck) => {
       const notes = [523.25, 659.25, 783.99, 1046.5];

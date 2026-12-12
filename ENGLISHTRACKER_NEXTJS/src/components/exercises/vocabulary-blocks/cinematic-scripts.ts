@@ -7,6 +7,10 @@ import { HERO_IDENTITY } from './hero-identity/index';
 import { HERO_PALETTE } from './hero-palettes';
 import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
 
+/** What the audio layer can play at the start of a cut-away. */
+export const STINGER_KINDS = ['intro', 'ulti', 'phase2'] as const;
+export type StingerKind = (typeof STINGER_KINDS)[number];
+
 export type CinematicMoment = 'bossIntro' | 'ulti' | 'phaseTwo';
 
 export interface MomentContext {
@@ -41,14 +45,15 @@ export function ultiCutawayScript(warriorId: string): CinematicScript {
   const domain = identity?.ulti.staging === 'K2';
   const wheel = (color: string, spin: number) => ({ type: 'sunwheel', spin, color }) as const;
   const callout = { type: 'marquee', text: identity?.ulti.name ?? 'Tuyệt kỹ' } as const;
+  const bars = { type: 'letterbox' } as const;
   const shots: Shot[] = [
-    { kind: 'cutaway', ms: 350, costMs: 0, enter: 'cut', layers: [wheel(dark, 0.05), { type: 'prop', weapon }] },
-    { kind: 'cutaway', ms: 450, costMs: 0, layers: [wheel(dark, 0.05), { type: 'hero', scale: 3, eyes: 'closed' }] },
+    { kind: 'cutaway', ms: 350, costMs: 0, enter: 'cut', layers: [wheel(dark, 0.05), { type: 'prop', weapon }, bars] },
+    { kind: 'cutaway', ms: 450, costMs: 0, layers: [wheel(dark, 0.05), { type: 'hero', scale: 3, eyes: 'closed' }, bars] },
     domain
       ? { kind: 'cutaway', ms: 600, costMs: 0, enter: 'tintFade', sfx: 'ulti', palette: { from: [dark], to: [main, hot], at: 0.3 },
-          layers: [{ type: 'hero', scale: 3, eyes: 'glow' }, callout], particles: { fx: 'sparkArc', count: 14 } }
+          layers: [{ type: 'hero', scale: 3, eyes: 'glow' }, callout, bars], particles: { fx: 'sparkArc', count: 14 } }
       : { kind: 'cutaway', ms: 600, costMs: 0, sfx: 'ulti', palette: { from: [dark], to: [main, hot], at: 0.3 },
-          layers: [wheel(main, 0.3), { type: 'hero', scale: 3, eyes: 'glow' }, callout], particles: { fx: 'sparkArc', count: 14 } },
+          layers: [wheel(main, 0.3), { type: 'hero', scale: 3, eyes: 'glow' }, callout, bars], particles: { fx: 'sparkArc', count: 14 } },
     { kind: 'transition', ms: WHITEOUT_MS, costMs: 0, enter: 'whiteout', exit: 'whiteout' },
   ];
   return { id: 'ulti:' + warriorId, shots, skippable: true };
@@ -69,10 +74,23 @@ export function bossIntroScript(bossId: BossArchetypeId | string): CinematicScri
   return { id: 'bossIntro:' + boss.id, shots, skippable: true };
 }
 
+/** The boss turning on you at half health: a quick shudder of its sprite and a flash. 800 ms, never more. */
+export function bossPhaseTwoScript(bossId: BossArchetypeId | string): CinematicScript {
+  const boss = BOSS_ARCHETYPES[bossId as BossArchetypeId] ?? BOSS_ARCHETYPES.spectral_lich;
+  const wheel = { type: 'sunwheel', spin: 0.4, color: boss.color } as const;
+  const shots: Shot[] = [
+    { kind: 'cutaway', ms: 550, costMs: 0, enter: 'tintFade', sfx: 'phase2', palette: { from: ['#0b0714'], to: [boss.color, boss.glow], at: 0.4 },
+      layers: [wheel, { type: 'boss', id: boss.id, drop: false, ripple: true }, { type: 'letterbox' }] },
+    { kind: 'transition', ms: 250, costMs: 0, enter: 'whiteout', exit: 'whiteout' },
+  ];
+  return { id: 'phase2:' + boss.id, shots, skippable: true };
+}
+
 // Filled in as each moment is built (boss intro, ulti cut-away, phase two).
 const BUILDERS: Partial<Record<CinematicMoment, (ctx: MomentContext) => CinematicScript | null>> = {
   bossIntro: (ctx) => (ctx.bossId ? bossIntroScript(ctx.bossId) : null),
   ulti: (ctx) => (ctx.warriorId ? ultiCutawayScript(ctx.warriorId) : null),
+  phaseTwo: (ctx) => (ctx.bossId ? bossPhaseTwoScript(ctx.bossId) : null),
 };
 
 export function cinematicFor(profile: BattleProfile, moment: CinematicMoment, ctx: MomentContext): CinematicScript | null {

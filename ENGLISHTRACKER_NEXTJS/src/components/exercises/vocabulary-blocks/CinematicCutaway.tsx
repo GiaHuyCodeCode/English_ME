@@ -3,6 +3,7 @@
 // The cut-away overlay: while it shows, the fight behind it has not started. Shots run on timers, never on rAF, so a
 // hidden tab cannot strand the word; only transform and opacity animate, so the compositor does the work.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { audioManager } from '@/lib/audio';
 import { cutawayArtKey, cutawayDelayMs, type CutawayArt } from './cutaway-art';
 import { skipTarget, type CinematicScript, type CutawayLayer, type Shot } from './cinematic-director';
 import styles from './CinematicCutaway.module.css';
@@ -92,6 +93,12 @@ export function CinematicCutaway({
     reveal();
     cb.current.onDone();
   };
+
+  // The sting under the first shot (the script id says which moment it is).
+  useEffect(() => {
+    const kind = script.id.startsWith('bossIntro') ? 'intro' : script.id.startsWith('phase2') ? 'phase2' : 'ulti';
+    audioManager.playCinematicStinger(kind);
+  }, [script]);
 
   // The safety net: the shots are timers too, but a throttled tab can delay them for seconds.
   useEffect(() => {

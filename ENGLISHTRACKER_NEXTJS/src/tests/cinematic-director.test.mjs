@@ -67,3 +67,29 @@ test('with nothing to adapt the script comes back as it was', () => {
   const original = script();
   assert.deepEqual(adaptScript(original, { keyboardOpen: false, reducedMotion: false }), original);
 });
+
+test('a phase-two cut-away is 800 ms for every boss and ends on a flash', async () => {
+  const { BOSS_ARCHETYPES } = await import('../components/exercises/vocabulary-blocks/boss-stages.ts');
+  const { bossPhaseTwoScript } = await import('../components/exercises/vocabulary-blocks/cinematic-scripts.ts');
+  for (const id of Object.keys(BOSS_ARCHETYPES)) {
+    const script = bossPhaseTwoScript(id);
+    assert.equal(scriptMs(script), 800, id);
+    assert.equal(script.shots[script.shots.length - 1].exit, 'whiteout', id);
+  }
+});
+
+test('every Cinematic ultimate cut-away is letterboxed; a normal profile never gets one', async () => {
+  const { HERO_IDENTITY } = await import('../components/exercises/vocabulary-blocks/hero-identity/index.ts');
+  const { ultiCutawayScript, cinematicFor } = await import('../components/exercises/vocabulary-blocks/cinematic-scripts.ts');
+  const { BATTLE_PROFILES } = await import('../components/exercises/vocabulary-blocks/battle-mode.ts');
+  for (const id of Object.keys(HERO_IDENTITY)) {
+    const bars = ultiCutawayScript(id).shots.filter((s) => s.kind === 'cutaway').every((s) => (s.layers ?? []).some((l) => l.type === 'letterbox'));
+    assert.ok(bars, id);
+  }
+  assert.equal(cinematicFor(BATTLE_PROFILES.normal, 'ulti', { warriorId: 'thunder_ronin', keyboardOpen: false, reducedMotion: false }), null);
+});
+
+test('stingers: cinematicStinger names exist for intro, ulti and phase2', async () => {
+  const { STINGER_KINDS } = await import('../components/exercises/vocabulary-blocks/cinematic-scripts.ts');
+  assert.deepEqual([...STINGER_KINDS].sort(), ['intro', 'phase2', 'ulti']);
+});
