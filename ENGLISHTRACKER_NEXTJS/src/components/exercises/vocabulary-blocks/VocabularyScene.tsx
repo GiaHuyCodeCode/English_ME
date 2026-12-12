@@ -193,6 +193,8 @@ export default function VocabularyScene({
   skipKey,
   ultiCutaway,
   onCutawayReveal,
+  bossIntro,
+  onBossIntroDone,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -253,7 +255,11 @@ export default function VocabularyScene({
   ultiCutaway?: { script: CinematicScript; art: CutawayArt } | null;
   /** The cut-away has uncovered the fight (it ended or was skipped): the Enter that skipped it is spent. */
   onCutawayReveal?: () => void;
+  /** Cinematic only: the boss's entrance, shown over the arena while the player may already type. */
+  bossIntro?: { script: CinematicScript; art: CutawayArt } | null;
+  onBossIntroDone?: () => void;
 }) {
+  const [introSkip, setIntroSkip] = useState(0);
   const onHeroExchangeEndRef = useRef(onHeroExchangeEnd);
   onHeroExchangeEndRef.current = onHeroExchangeEnd;
   // Read by the running exchange each frame, so a skip needs no re-render of the battle effect.
@@ -1399,6 +1405,10 @@ export default function VocabularyScene({
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
+        {bossIntro && (
+          <CinematicCutaway key={bossIntro.script.id} script={bossIntro.script} art={bossIntro.art} skipKey={introSkip}
+            onReveal={() => undefined} onDone={() => onBossIntroDone?.()} onTap={() => setIntroSkip((k) => k + 1)} />
+        )}
         {cutawayRun && (
           <CinematicCutaway script={cutawayRun.script} art={cutawayRun.art} skipKey={skipKey}
             onReveal={() => revealRef.current?.()} onDone={() => setCutawayRun(null)} />

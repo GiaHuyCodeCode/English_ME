@@ -10,7 +10,7 @@ import styles from './CinematicCutaway.module.css';
 /** Where in the closing whiteout the fight is uncovered: just past its brightest point. */
 export const REVEAL_AT = 0.45;
 
-function ArtCanvas({ art, layer, className }: { art: CutawayArt; layer: CutawayLayer; className: string }) {
+function ArtCanvas({ art, layer, className, ...data }: { art: CutawayArt; layer: CutawayLayer; className: string; 'data-drop'?: boolean; 'data-ripple'?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const key = cutawayArtKey(layer);
   const bmp = key ? art.get(key) : undefined;
@@ -22,7 +22,7 @@ function ArtCanvas({ art, layer, className }: { art: CutawayArt; layer: CutawayL
     const g = el.getContext('2d');
     if (g) { g.imageSmoothingEnabled = false; g.clearRect(0, 0, el.width, el.height); g.drawImage(bmp, 0, 0); }
   }, [bmp]);
-  return bmp ? <canvas ref={ref} className={className} /> : null;
+  return bmp ? <canvas ref={ref} className={className} {...data} /> : null;
 }
 
 function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: string }) {
@@ -38,6 +38,8 @@ function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: strin
             return <ArtCanvas key={i} art={art} layer={layer} className={styles.hero} />;
           case 'marquee':
             return <span key={i} className={styles.marquee}>{layer.text}</span>;
+          case 'boss':
+            return <ArtCanvas key={i} art={art} layer={layer} className={styles.boss} data-drop={layer.drop || undefined} data-ripple={layer.ripple || undefined} />;
           case 'letterbox':
             return <span key={i} className={styles.bars} />;
           default:
@@ -62,6 +64,7 @@ export function CinematicCutaway({
   skipKey = 0,
   onReveal,
   onDone,
+  onTap,
 }: {
   script: CinematicScript;
   art: CutawayArt;
@@ -69,6 +72,8 @@ export function CinematicCutaway({
   skipKey?: number;
   onReveal: () => void;
   onDone: () => void;
+  /** Set where the overlay may be tapped to skip (the boss intro); the fight's own cut-away is skipped with Enter. */
+  onTap?: () => void;
 }) {
   const [index, setIndex] = useState(0);
   const cb = useRef({ onReveal, onDone });
@@ -125,7 +130,7 @@ export function CinematicCutaway({
   if (!shot || finished.current) return null;
   const color = script.shots.flatMap((s) => s.layers ?? []).find((l) => l.type === 'sunwheel');
   return (
-    <div className={styles.overlay} data-kind={shot.kind} data-enter={shot.enter} data-exit={shot.exit} aria-hidden="true"
+    <div className={styles.overlay} data-kind={shot.kind} data-enter={shot.enter} data-exit={shot.exit} data-tap={onTap ? true : undefined} onClick={onTap} aria-hidden="true"
       style={{ '--shot-ms': shot.ms + 'ms', '--spin': (color?.type === 'sunwheel' ? color.spin : 0) } as CSSProperties}>
       <div key={index} className={styles.shot} data-shot={index}>
         <Layers shot={shot} art={art} />

@@ -1291,6 +1291,7 @@ export function VocabularyExercise({
                     ordered={ordered}
                     onWordComplete={finishWord}
                     onWordShown={() => releaseClock('answer')}
+                    onCutawayHold={(hold) => (hold ? holdClock('cutaway') : releaseClock('cutaway'))}
                     answers={textAnswers}
                     attemptsRecord={dictationAttempts}
                     useCardIds={useCardIds}

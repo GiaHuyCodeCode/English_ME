@@ -8,6 +8,7 @@
   pointer-events: none;
   contain: layout paint;
 }
+.overlay[data-tap] { pointer-events: auto; cursor: pointer; }
 .overlay[data-kind='transition'] { background: transparent; }
 .shot { position: absolute; inset: 0; animation: shotIn 90ms steps(3, end) both; }
 .wheel {
@@ -32,6 +33,20 @@
 }
 .prop { width: 56%; max-width: 280px; aspect-ratio: 1; animation: propIn var(--shot-ms) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
 .hero { width: 70%; max-width: 360px; aspect-ratio: 4 / 3; animation: heroIn var(--shot-ms) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.boss {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  translate: -50% -50%;
+  width: 78%;
+  max-width: 400px;
+  aspect-ratio: 4 / 3;
+  image-rendering: pixelated;
+  will-change: transform;
+  animation: bossIn var(--shot-ms) cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.boss[data-drop] { animation-name: bossDrop; }
+.boss[data-ripple] { filter: drop-shadow(0 0 0 transparent); }
 .marquee {
   position: absolute;
   left: 0;
@@ -64,11 +79,13 @@
 @keyframes shotIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes spin { to { transform: rotate(1turn); } }
 @keyframes propIn { from { transform: translate3d(0, 24px, 0) scale(0.85); } to { transform: none; } }
+@keyframes bossIn { from { transform: scale(1.18); } to { transform: scale(1); } }
+@keyframes bossDrop { from { transform: translate3d(0, -140%, 0); } 60% { transform: translate3d(0, 6%, 0); } to { transform: none; } }
 @keyframes heroIn { from { transform: scale(1.12); } to { transform: scale(1); } }
 @keyframes marqueeIn { from { transform: translate3d(-24px, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rise { to { transform: translate3d(8px, -260px, 0); opacity: 0; } }
 @keyframes flash { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .wheel, .prop, .hero, .marquee, .specks i, .shot { animation: none; }
+  .wheel, .prop, .hero, .boss, .marquee, .specks i, .shot { animation: none; }
 }

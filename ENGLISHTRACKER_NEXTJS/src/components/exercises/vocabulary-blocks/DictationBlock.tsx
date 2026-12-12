@@ -1,5 +1,9 @@
 import { battleHighlight, inputStreakTier } from './battle-presentation';
 import { SIMPLE_ADVANCE_MS, exchangeHoldFor, useBattleMode } from './battle-mode';
+import { cinematicFor } from './cinematic-scripts';
+import { prepareCutawayArt, type CutawayArt } from './cutaway-art';
+import type { CinematicScript } from './cinematic-director';
+import { markBossIntro, shouldPlayBossIntro } from './boss-intro-seen';
 import { BattleModeNotice, BattleModeSwitch } from './BattleModeSwitch';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
@@ -160,6 +164,8 @@ interface DictationBlockProps {
   onWordComplete?: () => void;
   /** A new word is on screen: the race clock starts counting again. */
   onWordShown?: () => void;
+  /** Cinematic cut-aways stop the race clock while they play (the clock counts thinking and typing only). */
+  onCutawayHold?: (hold: boolean) => void;
   renderGhostTrack?: (completed: number, total: number) => ReactNode;
   renderGhostResults?: ReactNode;
   hideStudentAnswer?: boolean;
@@ -200,6 +206,7 @@ export function DictationBlock({
   ordered = false,
   onWordComplete,
   onWordShown,
+  onCutawayHold,
   renderGhostTrack,
   renderGhostResults,
   onProgressUpdate,
@@ -253,6 +260,18 @@ export function DictationBlock({
   // What the bosses remember about this player (this device only), boss cards and the hidden boss.
   const memoryRef = useRef<BattleMemory>(emptyMemory());
   const [hiddenBoss, setHiddenBoss] = useState(false);
+  const [bossIntro, setBossIntro] = useState<{ script: CinematicScript; art: CutawayArt } | null>(null);
+  const endBossIntro = useCallback(() => {
+    setBossIntro((current) => {
+      if (current) onCutawayHold?.(false);
+      return null;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Leaving Cinematic (or the keyboard opening) mid-intro ends it at once.
+  useEffect(() => {
+    if (bossIntro && (!profile.bossIntro || keyboardOpen)) endBossIntro();
+  }, [bossIntro, profile.bossIntro, keyboardOpen, endBossIntro]);
   const [greeting, setGreeting] = useState<{ key: string; line: BossLine } | null>(null);
   const greetedRef = useRef('');
   const greetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -714,6 +733,19 @@ export function DictationBlock({
     const bossId = greetBossId as BossArchetypeId;
     const pick = pickGreeting(memory, bossId, battleLayout().cards.map((card) => card.word));
     rememberMemory(recordEncounter(memory, bossId));
+    if (profile.bossIntro) {
+      const today = new Date().toLocaleDateString('sv-SE');
+      const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const script = shouldPlayBossIntro(bossId, today)
+        ? cinematicFor(profile, 'bossIntro', { bossId, keyboardOpen, reducedMotion: Boolean(reduced) })
+        : null;
+      if (script) {
+        markBossIntro(bossId, today);
+        const form = transformState.form;
+        setBossIntro({ script, art: prepareCutawayArt(script, { warriorId: matchWarriors[form], form, studentName: 'Hộ vệ' }) });
+        onCutawayHold?.(true);
+      }
+    }
     if (!pick) return;
     setGreeting({ key, line: pickBossLine(pick.kind, bossId, key, pick.word) });
     if (greetTimer.current) clearTimeout(greetTimer.current);
@@ -2078,6 +2110,8 @@ export function DictationBlock({
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
         onHeroExchangeEnd={() => advance.current?.()}
         skipKey={skipKey}
+        bossIntro={bossIntro}
+        onBossIntroDone={endBossIntro}
       >
         {exerciseBody}
       </VocabularyScene>
