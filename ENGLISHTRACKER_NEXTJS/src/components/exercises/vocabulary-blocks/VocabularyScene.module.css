@@ -21,6 +21,8 @@
   background: radial-gradient(ellipse at 20% 100%, color-mix(in srgb, var(--hero-color) 14%, transparent), transparent 65%), #12172a;
   border-bottom: 2px solid var(--boss-color);
   will-change: transform;
+  /* The screen shake's origin (set once here; the frame loop used to write it every frame). */
+  transform-origin: 66% 100%;
 }
 
 .arena[data-boss='spectral_lich'] { --boss-color: #38bdf8; --boss-dark: #1b2442; }
@@ -355,7 +357,11 @@
   .scene[data-keyboard-open] {
     position: fixed;
     z-index: 60;
-    top: var(--vv-top, 0px);
+    /* Follows the visible area with a transform (compositor only): moving it with `top` re-laid out and repainted
+       the whole cockpit on every iOS viewport scroll event. */
+    top: 0;
+    transform: translate3d(0, var(--vv-top, 0px), 0);
+    will-change: transform;
     right: 0;
     left: 0;
     display: flex;
@@ -374,7 +380,8 @@
   /* Keyboard open: the arena keeps its normal size (HUD, HP bar and fighters all visible). It only gives
      up height when the visible area above the keyboard is genuinely too short to also show the input. */
   .scene[data-keyboard-open] .arena {
-    height: min(clamp(9.5rem, 26vh, 12rem), max(7rem, calc(var(--vv-h, 100vh) - 16rem)));
+    /* --vv-arena-h is --vv-h frozen while an exchange plays, so the arena never resizes mid-fight. */
+    height: min(clamp(9.5rem, 26vh, 12rem), max(7rem, calc(var(--vv-arena-h, var(--vv-h, 100vh)) - 16rem)));
     min-height: 0;
   }
 
@@ -495,10 +502,9 @@
   filter: drop-shadow(12px 0 0 rgb(239 68 68 / .4)) drop-shadow(24px 0 0 rgb(239 68 68 / .18));
 }
 
-/* Legendary warrior (streak 20) */
-.hero[data-form='4']:not([data-pose='dash']):not([data-pose='hit']) .heroSprite {
-  filter: drop-shadow(2px 0 0 #fde047) drop-shadow(-2px 0 0 rgb(244 114 182));
-}
+/* Legendary warrior (streak 20): no drop-shadow on the hero canvas. It is off while driving, so it switched back on
+   at the end of every exchange and Safari re-rasterised the hero right as it landed from the retreat, then re-ran
+   the filter on each idle redraw. The hero's aura/flow rings carry the glow instead. */
 
 /* ---------- Transformation reveal (streak 5 / 10 / 15 / 20) ---------- */
 .transformFx {
@@ -528,7 +534,9 @@
   background:
     repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tf-color) 75%, white) 0 6deg, transparent 6deg 18deg),
     radial-gradient(circle, #fff 0 12%, var(--tf-color) 13% 30%, transparent 62%);
-  mix-blend-mode: screen;
+  /* No mix-blend-mode: a blended layer makes Safari composite everything under it (the arena and its canvases,
+     redrawn every frame) into an offscreen group on each frame of the 1.1 s reveal. Plain opacity looks the same on
+     the dark arena. */
   animation: tfBurst 1.1s cubic-bezier(.2,.8,.2,1) both;
 }
 
@@ -552,10 +560,11 @@
   to { translate: 0 0; opacity: 1; }
 }
 
+/* Opacity only: a filter on the hero canvas made Safari re-rasterise it on every step of the reveal. */
 @keyframes tfHero {
-  0% { filter: brightness(0) drop-shadow(2px 0 0 var(--hero-color)); }
-  45% { filter: brightness(.6) drop-shadow(-2px 0 0 var(--hero-color)); }
-  100% { filter: none; }
+  0% { opacity: .15; }
+  45% { opacity: .6; }
+  100% { opacity: 1; }
 }
 
 
@@ -1009,7 +1018,8 @@
 @keyframes cutInBand { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cutInBar { from { transform: translateX(-24%); } to { transform: translateX(8%); } }
 @keyframes cutInFace { from { transform: translateX(-22%); } to { transform: translateX(0); } }
-.ultiTitle[data-hero] { animation: ultiSlam 2.8s cubic-bezier(.2, .9, .3, 1) both; }
+/* Lasts until the closing pose (the scene sets --ulti-title-ms when the fight starts), where titleShatter takes over. */
+.ultiTitle[data-hero] { animation: ultiSlam var(--ulti-title-ms, 2.8s) cubic-bezier(.2, .9, .3, 1) both; }
 .arena[data-ulti-pose] .ultiTitle[data-hero] { animation: titleShatter .4s ease-in forwards; }
 @keyframes titleShatter {
   from { opacity: 1; transform: translateX(-50%); }
@@ -1110,24 +1120,29 @@
 }
 @keyframes ultiDim { 0% { opacity: 0; } 15% { opacity: .35; } 88% { opacity: .75; } 100% { opacity: 0; } }
 /* Payload: white, then black, then the element colour, in a few frames (manga impact frame). */
-.ultiBurst {
+/* Three stacked fills, each shown by opacity alone: animating the background colour re-painted the whole
+   arena-sized layer on each step, at the heaviest moment of the ultimate. */
+.ultiBurst { inset: 0; }
+.ultiBurst::before, .ultiBurst::after, .ultiBurst > i {
+  content: '';
+  position: absolute;
   inset: 0;
-  background: #fff;
-  animation: ultiBurst .42s steps(1, end) both;
+  opacity: 0;
 }
-@keyframes ultiBurst {
-  0% { opacity: 1; background: #fff; }
-  14% { opacity: .85; background: #000; }
-  28% { opacity: .5; background: var(--fx-color); }
-  100% { opacity: 0; background: var(--fx-color); }
-}
+.ultiBurst::before { background: #fff; animation: burstWhite .42s steps(1, end) both; }
+.ultiBurst > i { background: #000; animation: burstBlack .42s steps(1, end) both; }
+.ultiBurst::after { background: var(--fx-color); animation: burstColour .42s linear both; }
+@keyframes burstWhite { 0% { opacity: 1; } 14%, 100% { opacity: 0; } }
+@keyframes burstBlack { 0% { opacity: 0; } 14% { opacity: .85; } 28%, 100% { opacity: 0; } }
+@keyframes burstColour { 0%, 27% { opacity: 0; } 28% { opacity: .5; } 100% { opacity: 0; } }
 .ultiRing {
   width: 120px;
   height: 120px;
   margin: -60px 0 0 -60px;
   border-radius: 50%;
   border: 4px solid var(--fx-color);
-  box-shadow: 0 0 0 2px #fff8, inset 0 0 14px var(--fx-color);
+  /* No blurred shadow: scaled up 5x, Safari re-rasterised the blur at the larger size. */
+  box-shadow: 0 0 0 2px #fff8, inset 0 0 0 3px color-mix(in srgb, var(--fx-color) 45%, transparent);
   transform: scale(.15);
   animation: ultiRing .6s cubic-bezier(.1, .7, .3, 1) both;
 }

@@ -46,10 +46,20 @@ test('every hero opens its own domain in the second beat, whatever its staging',
   }
 });
 
-test('a keyboard open drops the cut-away entirely', async () => {
+test('the ulti close-up still plays with the phone keyboard open (it is open the whole time a phone types)', async () => {
+  const { cinematicFor } = await import('../components/exercises/vocabulary-blocks/cinematic-scripts.ts');
+  const { BATTLE_PROFILES } = await import('../components/exercises/vocabulary-blocks/battle-mode.ts');
+  const { scriptMs } = await import('../components/exercises/vocabulary-blocks/cinematic-director.ts');
+  const open = cinematicFor(BATTLE_PROFILES.cinematic, 'ulti', { warriorId: ids[0], bossId: 'magma_demon', keyboardOpen: true, reducedMotion: false });
+  const closed = cinematicFor(BATTLE_PROFILES.cinematic, 'ulti', { warriorId: ids[0], bossId: 'magma_demon', keyboardOpen: false, reducedMotion: false });
+  assert.ok(open && open.shots.some((s) => s.kind === 'cutaway'));
+  assert.equal(scriptMs(open), scriptMs(closed));
+});
+
+test('moments that step aside for the keyboard give no script at all, never an empty one', async () => {
   const { cinematicFor } = await import('../components/exercises/vocabulary-blocks/cinematic-scripts.ts');
   const { BATTLE_PROFILES } = await import('../components/exercises/vocabulary-blocks/battle-mode.ts');
   const ctx = { warriorId: ids[0], bossId: 'magma_demon', keyboardOpen: true, reducedMotion: false };
-  const adapted = cinematicFor(BATTLE_PROFILES.cinematic, 'ulti', ctx);
-  assert.ok(!adapted || adapted.shots.every((s) => s.kind === 'arena'));
+  assert.equal(cinematicFor(BATTLE_PROFILES.cinematic, 'bossIntro', ctx), null);
+  assert.equal(cinematicFor(BATTLE_PROFILES.cinematic, 'phaseTwo', ctx), null);
 });

@@ -46,12 +46,36 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
   let pending = 0;
   let styled = '';
   let hidden = false;
+  // Frames sent to / acknowledged by the worker (one in flight at a time, so the n-th reply answers the n-th frame).
+  let sentFrames = 0;
+  let doneFrames = 0;
+  let revealAt = 0;
   // The worker may be mid-frame (or warming) when an exchange ends: its clear then lands late, and the last picture
-  // hung on screen. Hiding the canvas here is instant; the next effect shows it again.
+  // hung on screen. So the canvas is hidden at once on reset, and shown again only once the worker has painted after
+  // it. Showing it on the next spawn (as before) let Safari put the placeholder's old buffer, the last frame of the
+  // ultimate, back on screen for a frame or two under the new effects: frames stacked on each other. The extra frame
+  // covers Safari committing a worker canvas a little after the worker's reply arrives.
+  // Hidden with opacity, not visibility: WebKit drops the layer of a visibility:hidden canvas and rebuilds it (a
+  // hitch) when it comes back; an opacity-0 layer stays where it is.
+  const setShown = (on: boolean) => {
+    canvas.style.opacity = on ? '' : '0';
+  };
   const show = () => {
-    if (!hidden) return;
-    hidden = false;
-    canvas.style.visibility = '';
+    if (!hidden || revealAt) return;
+    if (local || !worker) {
+      hidden = false;
+      setShown(true);
+      return;
+    }
+    revealAt = sentFrames + 2;
+  };
+  const frameAnswered = () => {
+    doneFrames += 1;
+    if (revealAt && doneFrames >= revealAt) {
+      revealAt = 0;
+      hidden = false;
+      setShown(true);
+    }
   };
 
   const goLocal = () => {
@@ -63,7 +87,22 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
     canvas.remove();
     canvas = makeCanvas(host);
     styled = '';
+    hidden = false;
+    revealAt = 0;
     local = createPixelFxLayer();
+  };
+
+  // A hung worker: stop it and leave the effects off for this battle. Moving their painting onto the main thread
+  // instead (what happened before) put the heaviest frames of every later ultimate on the thread that moves the
+  // fighters, and a phone stuttered through each of them.
+  let off = false;
+  const retire = () => {
+    worker?.terminate();
+    worker = null;
+    gate.done();
+    off = true;
+    revealAt = 0;
+    setShown(false);
   };
 
   if (typeof Worker !== 'undefined' && typeof canvas.transferControlToOffscreen === 'function') {
@@ -72,6 +111,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       worker.onmessage = (e: MessageEvent<PixelFxReply>) => {
         if (e.data.t === 'done') {
           gate.done();
+          frameAnswered();
           if (e.data.paintMs) perfSignals.onPaint?.(e.data.paintMs);
         } else goLocal();
       };
@@ -92,41 +132,43 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
 
   return {
     spawn(mod, at, nowMs, extra) {
-      if (killed('px')) return;
+      if (off || killed('px')) return;
       show();
       if (local) return local.spawn(mod, at, nowMs, extra);
       const name = NAME_OF.get(mod);
       if (name) send({ t: 'spawn', mod: name, at, now: nowMs, extra });
     },
     technique(id, move, fallback, at, nowMs, finisher = false, span) {
-      if (killed('px')) return;
+      if (off || killed('px')) return;
       show();
       if (local) return local.technique(id, move, fallback, at, nowMs, finisher, span);
       send({ t: 'technique', id: id ?? undefined, move, fallback, at, now: nowMs, finisher, span });
     },
     cue(cue, at, nowMs, fit) {
-      if (killed('px')) return;
+      if (off || killed('px')) return;
       show();
       if (local) return local.cue(cue, at, nowMs, fit);
       send({ t: 'cue', cue, at, now: nowMs, fit });
     },
     ultimate(id, progress, at, nowMs, still = false) {
-      if (killed('px')) return;
+      if (off || killed('px')) return;
       show();
       if (local) return local.ultimate(id, progress, at, nowMs, still);
       send({ t: 'ultimate', id, progress, at, now: nowMs, still });
     },
     hit(h, nowMs, still = false) {
-      if (killed('px')) return;
+      if (off || killed('px')) return;
       show();
       if (local) return local.hit(h, nowMs, still);
       send({ t: 'hit', h, now: nowMs, still });
     },
     reset() {
       pending = 0;
-      if (worker && !hidden) {
+      if (worker) {
+        // A reveal still waiting is cancelled too: the frames it waited for may hold the effects just reset.
         hidden = true;
-        canvas.style.visibility = 'hidden';
+        revealAt = 0;
+        setShown(false);
       }
       // The frame gate stays as it is: the worker may still be painting, and a frame sent on top of it would queue.
       if (local) {
@@ -140,7 +182,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       send({ t: 'warm', names });
     },
     frame(cssW, cssH, scale, dt, frozen, nowMs) {
-      if (killed('px')) return;
+      if (off || killed('px')) return;
       if (local) {
         local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
         if (local.lastPaintMs) perfSignals.onPaint?.(local.lastPaintMs);
@@ -159,11 +201,12 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       if (!frozen) pending += dt;
       const now = performance.now();
       if (!gate.tryStart(now)) {
-        // Do not reopen a stale gate while its worker may still be painting: that would queue frames and replay
-        // them back-to-back. Terminating the worker also gives the existing local fallback a clean canvas.
-        if (gate.isStale(now)) goLocal();
+        // Busy: skip this frame (its time is caught up in the next one). Never reopen the gate early: frames sent
+        // over a busy worker queue and are then painted back to back.
+        if (gate.isStale(now)) retire();
         return;
       }
+      sentFrames += 1;
       send({ t: 'frame', cssW, cssH, scale, dt: Math.min(pending, MAX_STEP), now: nowMs });
       pending = 0;
     },

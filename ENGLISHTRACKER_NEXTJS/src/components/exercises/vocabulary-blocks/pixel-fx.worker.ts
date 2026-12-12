@@ -16,7 +16,15 @@ let dirty = false;
 // ultimate's orb or pillar first appeared. Draw each effect once into a scratch frame while the worker is idle,
 // one per tick, so spawn calls interleave and real battle frames never meet a cold effect.
 const warmed = new Set<PfxName>();
-const warmQueue: { mod: (typeof PFX)[PfxName]; seed: number }[] = [];
+// One job is one draw (one effect at one point of its life), so a battle frame never waits behind more than one.
+// The three draws of one effect share it (made by the first), so its setup, a noise bake for weather, runs once.
+type WarmFx = { fx?: ReturnType<typeof createFx> };
+const warmQueue: { mod: (typeof PFX)[PfxName]; seed: number; at: number; shared: WarmFx }[] = [];
+const WARM_POINTS = [0.04, 0.3, 0.65];
+const queueWarm = (mod: (typeof PFX)[PfxName], seed: number) => {
+  const shared: WarmFx = {};
+  for (const at of WARM_POINTS) warmQueue.push({ mod, seed, at, shared });
+};
 let warming = false;
 let scratch: ReturnType<typeof createFrame> | null = null;
 // Warming only ever runs while the battle is quiet: a cold draw costs 20-35 ms (more on a phone's Safari), and one
@@ -30,8 +38,10 @@ function warmUp(names: PfxName[]) {
     if (!mod || warmed.has(name)) continue;
     warmed.add(name);
     // Full-screen weather is tiled with a second seed (its own noise bake): the final blast of an ultimate spawns it.
-    if (mod.meta?.tags?.includes('weather')) warmQueue.push({ mod, seed: weatherTileSeed(mod, 0, 0) }, { mod, seed: weatherTileSeed(mod, 1, 0) });
-    else warmQueue.push({ mod, seed: Number(mod.meta?.options?.seed ?? 1) });
+    if (mod.meta?.tags?.includes('weather')) {
+      queueWarm(mod, weatherTileSeed(mod, 0, 0));
+      queueWarm(mod, weatherTileSeed(mod, 1, 0));
+    } else queueWarm(mod, Number(mod.meta?.options?.seed ?? 1));
   }
   if (warming) return;
   warming = true;
@@ -45,16 +55,14 @@ function warmUp(names: PfxName[]) {
       return;
     }
     const job = warmQueue.shift()!;
-    const { mod, seed } = job;
+    const { mod, seed, at, shared } = job;
     scratch ??= createFrame(320, 180);
     try {
       const dur = mod.meta?.duration ?? 1;
-      const fx = createFx(mod, { x: 160, y: 140, seed, light: 0.5, height: 80 });
-      for (const k of [0.04, 0.3, 0.65]) {
-        fx.update(Math.max(0.016, dur * k - fx.t));
-        clearFrame(scratch);
-        fx.draw(scratch, undefined);
-      }
+      const fx = (shared.fx ??= createFx(mod, { x: 160, y: 140, seed, light: 0.5, height: 80 }));
+      fx.update(Math.max(0.016, dur * at - fx.t));
+      clearFrame(scratch);
+      fx.draw(scratch, undefined);
     } catch {
       // a warm-up miss only costs the hitch it was meant to avoid
     }
