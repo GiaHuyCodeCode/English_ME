@@ -157,7 +157,13 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
         canvas.style.height = `${h}px`;
       }
       if (!frozen) pending += dt;
-      if (!gate.tryStart(performance.now())) return;
+      const now = performance.now();
+      if (!gate.tryStart(now)) {
+        // Do not reopen a stale gate while its worker may still be painting: that would queue frames and replay
+        // them back-to-back. Terminating the worker also gives the existing local fallback a clean canvas.
+        if (gate.isStale(now)) goLocal();
+        return;
+      }
       send({ t: 'frame', cssW, cssH, scale, dt: Math.min(pending, MAX_STEP), now: nowMs });
       pending = 0;
     },
