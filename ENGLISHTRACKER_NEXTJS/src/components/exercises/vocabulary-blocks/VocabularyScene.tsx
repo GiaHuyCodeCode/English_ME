@@ -196,7 +196,6 @@ export default function VocabularyScene({
   bossIntro,
   onBossIntroDone,
   phaseTwoCutaway,
-  onCutawayHold,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -262,14 +261,12 @@ export default function VocabularyScene({
   onBossIntroDone?: () => void;
   /** Cinematic only: the 0.8 s cut-away when the boss turns on the player (phase two). */
   phaseTwoCutaway?: { script: CinematicScript; art: CutawayArt } | null;
-  /** The race clock is held while a cut-away that is not part of an answer plays. */
-  onCutawayHold?: (hold: boolean) => void;
 }) {
+  const keyboardOpenRef = useRef(keyboardOpen);
+  keyboardOpenRef.current = keyboardOpen;
   const [phaseRun, setPhaseRun] = useState<{ script: CinematicScript; art: CutawayArt } | null>(null);
   const phaseCutawayRef = useRef(phaseTwoCutaway);
   phaseCutawayRef.current = phaseTwoCutaway;
-  const onCutawayHoldRef = useRef(onCutawayHold);
-  onCutawayHoldRef.current = onCutawayHold;
   const [introSkip, setIntroSkip] = useState(0);
   const onHeroExchangeEndRef = useRef(onHeroExchangeEnd);
   onHeroExchangeEndRef.current = onHeroExchangeEnd;
@@ -616,7 +613,7 @@ export default function VocabularyScene({
       if (drivingRef.current || phaseShownRef.current === key) return;
       phaseShownRef.current = key;
       const cut = phaseCutawayRef.current;
-      if (cut) { setPhaseRun(cut); onCutawayHoldRef.current?.(true); } else audioManager.playBossWarning();
+      if (cut && !keyboardOpenRef.current) setPhaseRun(cut); else audioManager.playBossWarning();
       setPhaseFx(key);
       if (phaseTimer.current) clearTimeout(phaseTimer.current);
       phaseTimer.current = setTimeout(() => setPhaseFx(null), 800);
@@ -955,7 +952,7 @@ export default function VocabularyScene({
       el.appendChild(face);
     };
     if (freshExchange && ultiMove && !cutaway) castCutIn();
-    if (cutaway) {
+    if (cutaway || (!freshExchange && exchangeStartRef.current.at === Infinity && !keyboardOpen)) {
       let revealed = false;
       revealRef.current = () => {
         if (revealed) return;
@@ -1425,7 +1422,7 @@ export default function VocabularyScene({
         )}
         {phaseRun && (
           <CinematicCutaway key={phaseRun.script.id} script={phaseRun.script} art={phaseRun.art}
-            onReveal={() => undefined} onDone={() => { setPhaseRun(null); onCutawayHoldRef.current?.(false); }} />
+            onReveal={() => undefined} onDone={() => setPhaseRun(null)} />
         )}
         {cutawayRun && (
           <CinematicCutaway script={cutawayRun.script} art={cutawayRun.art} skipKey={skipKey}

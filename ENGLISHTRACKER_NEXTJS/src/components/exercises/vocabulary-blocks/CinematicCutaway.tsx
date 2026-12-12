@@ -11,7 +11,7 @@ import styles from './CinematicCutaway.module.css';
 /** Where in the closing whiteout the fight is uncovered: just past its brightest point. */
 export const REVEAL_AT = 0.45;
 
-function ArtCanvas({ art, layer, className, ...data }: { art: CutawayArt; layer: CutawayLayer; className: string; 'data-drop'?: boolean; 'data-ripple'?: boolean }) {
+function ArtCanvas({ art, layer, className, ...data }: { art: CutawayArt; layer: CutawayLayer; className: string; 'data-drop'?: boolean; 'data-ripple'?: boolean; 'data-glow'?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const key = cutawayArtKey(layer);
   const bmp = key ? art.get(key) : undefined;
@@ -27,6 +27,8 @@ function ArtCanvas({ art, layer, className, ...data }: { art: CutawayArt; layer:
 }
 
 function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: string }) {
+  const wheel = shot.layers?.find((l) => l.type === 'sunwheel');
+  const halo = shot.palette?.to[1] ?? (wheel?.type === 'sunwheel' ? wheel.color : '#fff');
   return (
     <>
       {shot.layers?.map((layer, i) => {
@@ -36,7 +38,17 @@ function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: strin
           case 'prop':
             return <ArtCanvas key={i} art={art} layer={layer} className={styles.prop} />;
           case 'hero':
-            return <ArtCanvas key={i} art={art} layer={layer} className={styles.hero} />;
+            return (
+              <span key={i} style={{ '--halo': halo } as CSSProperties}>
+                {layer.eyes === 'glow' && (
+                  <>
+                    <i className={styles.halo} /><i className={styles.halo} /><i className={styles.halo} />
+                    <span className={styles.runes}>{Array.from({ length: 8 }, (_, k) => <i key={k} style={{ '--a': `${k * 45}deg` } as CSSProperties} />)}</span>
+                  </>
+                )}
+                <ArtCanvas art={art} layer={layer} className={styles.hero} data-glow={layer.eyes === 'glow' || undefined} />
+              </span>
+            );
           case 'marquee':
             return <span key={i} className={styles.marquee} data-slam={shot.layers?.some((l) => l.type === 'hero' && l.eyes === 'glow') || undefined}>{layer.text}</span>;
           case 'boss':

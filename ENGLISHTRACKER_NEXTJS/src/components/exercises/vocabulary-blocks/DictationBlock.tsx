@@ -164,8 +164,6 @@ interface DictationBlockProps {
   onWordComplete?: () => void;
   /** A new word is on screen: the race clock starts counting again. */
   onWordShown?: () => void;
-  /** Cinematic cut-aways stop the race clock while they play (the clock counts thinking and typing only). */
-  onCutawayHold?: (hold: boolean) => void;
   renderGhostTrack?: (completed: number, total: number) => ReactNode;
   renderGhostResults?: ReactNode;
   hideStudentAnswer?: boolean;
@@ -206,7 +204,6 @@ export function DictationBlock({
   ordered = false,
   onWordComplete,
   onWordShown,
-  onCutawayHold,
   renderGhostTrack,
   renderGhostResults,
   onProgressUpdate,
@@ -263,11 +260,7 @@ export function DictationBlock({
   const [ultiCutaway, setUltiCutaway] = useState<{ wordEvent: string; script: CinematicScript; art: CutawayArt } | null>(null);
   const [bossIntro, setBossIntro] = useState<{ script: CinematicScript; art: CutawayArt } | null>(null);
   const endBossIntro = useCallback(() => {
-    setBossIntro((current) => {
-      if (current) onCutawayHold?.(false);
-      return null;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setBossIntro(null);
   }, []);
   // Leaving Cinematic (or the keyboard opening) mid-intro ends it at once.
   useEffect(() => {
@@ -751,7 +744,6 @@ export function DictationBlock({
         markBossIntro(bossId, today);
         const form = transformState.form;
         setBossIntro({ script, art: prepareCutawayArt(script, { warriorId: matchWarriors[form], form, studentName: 'Hộ vệ' }) });
-        onCutawayHold?.(true);
       }
     }
     if (!pick) return;
@@ -1361,8 +1353,11 @@ export function DictationBlock({
       exchangeEndsAt.current = startedAt + (profile.arena ? Math.max(850, exchangeHoldMs) : exchangeHoldMs);
       exchangeSkipped.current = false;
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
+      // Simple moves on after 0.6 s and cancels the speech, so its feedback sound cannot wait for the word to end.
+      if (!profile.arena) { if (streakCount >= 1) audioManager.playCombo(); else audioManager.playSuccess(); }
       playWordDelayTimer.current = setTimeout(() => {
         playWord(currentCard, wordEvent, () => {
+          if (!profile.arena) return;
           if (!advance.current) return;
           if (streakCount >= 1) audioManager.playCombo();
           else audioManager.playSuccess();
@@ -2129,7 +2124,6 @@ export function DictationBlock({
         skipKey={skipKey}
         bossIntro={bossIntro}
         phaseTwoCutaway={phaseTwoCutaway}
-        onCutawayHold={onCutawayHold}
         ultiCutaway={ultiCutaway && ultiCutaway.wordEvent === wordEvent ? ultiCutaway : null}
         onCutawayReveal={() => { exchangeSkipped.current = false; }}
         onBossIntroDone={endBossIntro}

@@ -77,13 +77,67 @@ function drawSunwheel(color: string): HTMLCanvasElement {
   return c;
 }
 
+const HEAD_W = 36;
+const HEAD_H = 28;
+
+function spriteOf(ctx: CutawayArtContext, glow: boolean): ImageData | null {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 48;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) return null;
+  drawHeroCombatSprite(g, { studentName: ctx.studentName, form: ctx.form, pose: 'idle', warriorId: ctx.warriorId ?? undefined, frame: 0, glowEyes: glow });
+  return g.getImageData(0, 0, 64, 48);
+}
+
+/**
+ * The hero's face, not the whole body: a head-and-shoulders crop of the real sprite. The eyes are found by lighting
+ * them (the glowing sprite differs from the plain one exactly at the eye pixels). Closed, a lid of the skin around
+ * them covers those pixels and a dark lash line sits on their lower row; open, the eyes are the glowing ones.
+ */
 function drawHero(ctx: CutawayArtContext, glow: boolean): HTMLCanvasElement {
-  const still = document.createElement('canvas');
-  still.width = 64;
-  still.height = 48;
-  const g = still.getContext('2d');
-  if (g) drawHeroCombatSprite(g, { studentName: ctx.studentName, form: ctx.form, pose: 'idle', warriorId: ctx.warriorId ?? undefined, frame: 0, glowEyes: glow });
-  return still;
+  const out = document.createElement('canvas');
+  out.width = HEAD_W;
+  out.height = HEAD_H;
+  const og = out.getContext('2d');
+  const plain = spriteOf(ctx, false);
+  const lit = spriteOf(ctx, true);
+  if (!og || !plain || !lit) return out;
+  const eyes: number[] = [];
+  for (let i = 0; i < 64 * 48; i++) {
+    const o = i * 4;
+    if (plain.data[o + 3] > 0 && (plain.data[o] !== lit.data[o] || plain.data[o + 1] !== lit.data[o + 1] || plain.data[o + 2] !== lit.data[o + 2])) eyes.push(i);
+  }
+  const base = glow ? lit : plain;
+  if (!glow && eyes.length) {
+    const eyeSet = new Set(eyes);
+    const skinAt = (x: number, y: number): [number, number, number] | null => {
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [0, -2], [0, 2]]) {
+        const k = (y + dy) * 64 + (x + dx);
+        if (x + dx < 0 || x + dx > 63 || y + dy < 0 || y + dy > 47 || eyeSet.has(k)) continue;
+        const o = k * 4;
+        if (base.data[o + 3] > 0) return [base.data[o], base.data[o + 1], base.data[o + 2]];
+      }
+      return null;
+    };
+    const maxY = Math.max(...eyes.map((i) => Math.floor(i / 64)));
+    for (const i of eyes) {
+      const x = i % 64;
+      const y = Math.floor(i / 64);
+      const o = i * 4;
+      const lid = y === maxY ? [24, 16, 30] : skinAt(x, y);
+      if (lid) { base.data[o] = lid[0]; base.data[o + 1] = lid[1]; base.data[o + 2] = lid[2]; base.data[o + 3] = 255; }
+    }
+  }
+  const full = document.createElement('canvas');
+  full.width = 64;
+  full.height = 48;
+  full.getContext('2d')?.putImageData(base, 0, 0);
+  const cx = eyes.length ? Math.round(eyes.reduce((sum, i) => sum + (i % 64), 0) / eyes.length) : 22;
+  const cy = eyes.length ? Math.round(eyes.reduce((sum, i) => sum + Math.floor(i / 64), 0) / eyes.length) : 14;
+  og.imageSmoothingEnabled = false;
+  og.drawImage(full, Math.max(0, Math.min(64 - HEAD_W, cx - HEAD_W / 2)), Math.max(0, Math.min(48 - HEAD_H, cy - 11)), HEAD_W, HEAD_H, 0, 0, HEAD_W, HEAD_H);
+  return out;
 }
 
 // The weapon in the hero's hand: the attack pose cropped around hand and tip, so the prop is the real sprite's own pixels.
