@@ -99,7 +99,7 @@ import {
   typingRhythm,
   type BattleMemory,
 } from './battle-extras';
-import { watchSpeechEnd } from './speech-wait';
+import { speechWaitMs, watchSpeechEnd } from './speech-wait';
 
 const WRONG_MIN_READ_MS = 1500;
 
@@ -1360,7 +1360,13 @@ export function DictationBlock({
       if (!profile.arena) { if (streakCount >= 1) audioManager.playCombo(); else audioManager.playSuccess(); }
       playWordDelayTimer.current = setTimeout(() => {
         playWord(currentCard, wordEvent, () => {
-          if (!profile.arena) return;
+          if (!profile.arena) {
+            // Simple: the word has been heard in full; move on once the short hold is over too.
+            if (!advance.current) return;
+            if (advanceTimer.current) clearTimeout(advanceTimer.current);
+            advanceTimer.current = setTimeout(() => advance.current?.(), Math.max(0, exchangeEndsAt.current - performance.now()));
+            return;
+          }
           if (!advance.current) return;
           if (streakCount >= 1) audioManager.playCombo();
           else audioManager.playSuccess();
@@ -1370,7 +1376,9 @@ export function DictationBlock({
       // safety net for when it cannot tell us (e.g. a hidden tab stops its animation frames).
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
       // Without a scene nothing reports the exchange as over: the word moves on when its short hold ends.
-      advanceTimer.current = setTimeout(() => advance.current?.(), exchangeEndsAt.current - startedAt + (profile.arena ? 1200 : 0));
+      // Simple waits for the word to finish being spoken (the playWord callback above); this is only its safety net.
+      const speechCapMs = Math.max(3000, speechWaitMs(word, 1) * 2) + 400;
+      advanceTimer.current = setTimeout(() => advance.current?.(), profile.arena ? exchangeEndsAt.current - startedAt + 1200 : 180 + speechCapMs);
     } else {
       // Second phase (half the boss's armor broken): it only uses its two heavier moves.
       const stageFrom = sizes.slice(0, bossIdx).reduce((sum, item) => sum + item, 0);
