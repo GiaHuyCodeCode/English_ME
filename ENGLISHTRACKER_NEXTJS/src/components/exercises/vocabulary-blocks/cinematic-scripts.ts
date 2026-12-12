@@ -85,8 +85,19 @@ const BUILDERS: Partial<Record<CinematicMoment, (ctx: MomentContext) => Cinemati
   phaseTwo: (ctx) => (ctx.bossId ? bossPhaseTwoScript(ctx.bossId) : null),
 };
 
+/**
+ * Moments that still play over an open phone keyboard. On a phone the keyboard is open the whole time the student
+ * types, so a cut-away dropped for it never played there at all. The ultimate's close-up only covers the arena (the
+ * input stays where it is) and comes right after an answer, so it plays; the boss intro and the phase-two shudder
+ * would land while the student is typing, so they still step aside.
+ */
+const PLAYS_OVER_KEYBOARD: ReadonlySet<CinematicMoment> = new Set<CinematicMoment>(['ulti']);
+
 export function cinematicFor(profile: BattleProfile, moment: CinematicMoment, ctx: MomentContext): CinematicScript | null {
   if (!profile[FEATURE[moment]]) return null;
   const script = BUILDERS[moment]?.(ctx) ?? null;
-  return script ? adaptScript(script, ctx) : null;
+  if (!script) return null;
+  const adapted = adaptScript(script, PLAYS_OVER_KEYBOARD.has(moment) ? { ...ctx, keyboardOpen: false } : ctx);
+  // Nothing left to show: no overlay at all (an empty one still mounted, played its sting and held the fight a frame).
+  return adapted.shots.length > 0 ? adapted : null;
 }

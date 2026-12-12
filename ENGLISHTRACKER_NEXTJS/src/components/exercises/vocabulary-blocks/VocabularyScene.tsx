@@ -879,11 +879,9 @@ export default function VocabularyScene({
       exchangeStartRef.current.at = Infinity;
       setPhaseRun(null);
       setCutawayRun(cutaway);
-    } else if (!freshExchange && exchangeStartRef.current.at === Infinity && keyboardOpen) {
-      // The keyboard opened during the cut-away: no room for it, the fight starts now.
-      revealRef.current?.();
-      setCutawayRun(null);
     }
+    // The keyboard opening or closing mid cut-away (this effect re-runs) no longer cuts it: it covers the arena only,
+    // and on a phone the keyboard is open the whole time, so the close-up keeps playing and the fight waits for it.
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
@@ -942,7 +940,15 @@ export default function VocabularyScene({
 
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
     const castDim = () => ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
-    if (freshExchange && ultiMove && !cutaway) castDim();
+    // The ultimate's name must still be up when the closing pose shatters it. A fixed 2.8 s had faded it out first on
+    // long ultimates (and always behind a cut-away), and the shatter, which starts at full opacity, then brought it
+    // back: the name and its flash played a second time over the end of the fight. It now lasts until the pose,
+    // with room for the hit-stop and the slow-down after the last blow (the title holds full opacity to 82%).
+    const armTitle = () => arenaEl?.style.setProperty('--ulti-title-ms', Math.round((playMs * (1 - ULTI_POSE) + ULTI_FREEZE_MS + ULTI_IMPACT_SLOW_MS) / 0.8) + 'ms');
+    if (freshExchange && ultiMove && !cutaway) {
+      armTitle();
+      castDim();
+    }
     // Ultimate cut-in (gacha style): a still of the hero's face slides in on the hero's side, between two
     // colour bars, for 0.5 s as the ultimate's name slams in. Only opacity/transform animate.
     const castCutIn = () => {
@@ -963,7 +969,7 @@ export default function VocabularyScene({
       el.appendChild(face);
     };
     if (freshExchange && ultiMove && !cutaway) castCutIn();
-    if (cutaway || (!freshExchange && exchangeStartRef.current.at === Infinity && !keyboardOpen)) {
+    if (cutaway || (!freshExchange && exchangeStartRef.current.at === Infinity)) {
       let revealed = false;
       revealRef.current = () => {
         if (revealed) return;
@@ -974,6 +980,7 @@ export default function VocabularyScene({
         // An Enter that skipped the cut-away must not also skip the fight.
         skipBase = skipKeyRef.current;
         onCutawayRevealRef.current?.();
+        armTitle();
         castDim();
         castCutIn();
         // The hero's colour washes the arena as the fight starts.
@@ -1444,7 +1451,7 @@ export default function VocabularyScene({
           <span key={'bm' + effectiveEventKey} className={styles.bossMoveName} aria-hidden="true"
             style={{ '--move-color': bossMoveInfo.colors[1] } as CSSProperties}>{bossMoveInfo.name}</span>
         )}
-        {castTitle && (
+        {castTitle && !(cutawayRun && ultiDef && !transformFx) && (
           <span key={castTitle.key} className={styles.ultiTitle} data-boss={bossUltInfo && !ultiDef && !transformFx ? true : undefined}
             data-hero={ultiDef && !transformFx ? true : undefined}
             aria-hidden="true" style={{ '--ulti-color': castTitle.color } as CSSProperties}>

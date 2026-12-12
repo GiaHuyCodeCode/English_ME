@@ -1009,7 +1009,8 @@
 @keyframes cutInBand { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cutInBar { from { transform: translateX(-24%); } to { transform: translateX(8%); } }
 @keyframes cutInFace { from { transform: translateX(-22%); } to { transform: translateX(0); } }
-.ultiTitle[data-hero] { animation: ultiSlam 2.8s cubic-bezier(.2, .9, .3, 1) both; }
+/* Lasts until the closing pose (the scene sets --ulti-title-ms when the fight starts), where titleShatter takes over. */
+.ultiTitle[data-hero] { animation: ultiSlam var(--ulti-title-ms, 2.8s) cubic-bezier(.2, .9, .3, 1) both; }
 .arena[data-ulti-pose] .ultiTitle[data-hero] { animation: titleShatter .4s ease-in forwards; }
 @keyframes titleShatter {
   from { opacity: 1; transform: translateX(-50%); }

@@ -1,6 +1,10 @@
-// Keep at most one frame in flight. A reset must not open the gate while the worker may still be painting; if it
-// stops replying, the caller abandons it before allowing frames to continue, so they cannot queue behind it.
-export function createFrameGate(staleMs = 250) {
+// Keep at most one frame in flight. A reset must not open the gate while the worker may still be painting: a frame
+// sent on top of it queues behind it, and queued frames are painted back to back (the effects pile up and stutter).
+// A slow worker is waited for: the heaviest frame of an ultimate on a phone's Safari can take hundreds of ms, and the
+// time it missed is caught up in the next frame. Only one that stops answering for seconds is treated as hung.
+export const HUNG_WORKER_MS = 2000;
+
+export function createFrameGate(staleMs = HUNG_WORKER_MS) {
   let inFlight = false;
   let sentAt = 0;
   return {
@@ -11,7 +15,7 @@ export function createFrameGate(staleMs = 250) {
       sentAt = now;
       return true;
     },
-    /** True when the caller should terminate a worker that never acknowledged its frame. */
+    /** True when the worker has not acknowledged its frame for `staleMs`: it is hung, not slow. */
     isStale(now: number): boolean {
       return inFlight && now - sentAt >= staleMs;
     },
