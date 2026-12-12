@@ -38,7 +38,7 @@ function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: strin
           case 'hero':
             return <ArtCanvas key={i} art={art} layer={layer} className={styles.hero} />;
           case 'marquee':
-            return <span key={i} className={styles.marquee}>{layer.text}</span>;
+            return <span key={i} className={styles.marquee} data-slam={shot.layers?.some((l) => l.type === 'hero' && l.eyes === 'glow') || undefined}>{layer.text}</span>;
           case 'boss':
             return <ArtCanvas key={i} art={art} layer={layer} className={styles.boss} data-drop={layer.drop || undefined} data-ripple={layer.ripple || undefined} />;
           case 'letterbox':
@@ -47,6 +47,14 @@ function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: strin
             return null;
         }
       })}
+      {shot.kind === 'cutaway' && <span className={styles.speed} aria-hidden="true" />}
+      {shot.layers?.some((l) => l.type === 'hero' && l.eyes === 'glow') && (
+        <>
+          <span className={styles.eyeFlare} aria-hidden="true" />
+          <span className={styles.invert} aria-hidden="true" />
+        </>
+      )}
+      {shot.kind === 'cutaway' && <span className={styles.vignette} aria-hidden="true" />}
       {shot.particles && (
         <span className={styles.specks} aria-hidden="true">
           {Array.from({ length: shot.particles.count }, (_, i) => (
