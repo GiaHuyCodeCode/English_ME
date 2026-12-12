@@ -1,0 +1,136 @@
+'use client';
+
+// The cut-away overlay: while it shows, the fight behind it has not started. Shots run on timers, never on rAF, so a
+// hidden tab cannot strand the word; only transform and opacity animate, so the compositor does the work.
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { cutawayArtKey, cutawayDelayMs, type CutawayArt } from './cutaway-art';
+import { skipTarget, type CinematicScript, type CutawayLayer, type Shot } from './cinematic-director';
+import styles from './CinematicCutaway.module.css';
+
+/** Where in the closing whiteout the fight is uncovered: just past its brightest point. */
+export const REVEAL_AT = 0.45;
+
+function ArtCanvas({ art, layer, className }: { art: CutawayArt; layer: CutawayLayer; className: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const key = cutawayArtKey(layer);
+  const bmp = key ? art.get(key) : undefined;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !bmp) return;
+    el.width = bmp.width;
+    el.height = bmp.height;
+    const g = el.getContext('2d');
+    if (g) { g.imageSmoothingEnabled = false; g.clearRect(0, 0, el.width, el.height); g.drawImage(bmp, 0, 0); }
+  }, [bmp]);
+  return bmp ? <canvas ref={ref} className={className} /> : null;
+}
+
+function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: string }) {
+  return (
+    <>
+      {shot.layers?.map((layer, i) => {
+        switch (layer.type) {
+          case 'sunwheel':
+            return <ArtCanvas key={i} art={art} layer={layer} className={styles.wheel} />;
+          case 'prop':
+            return <ArtCanvas key={i} art={art} layer={layer} className={styles.prop} />;
+          case 'hero':
+            return <ArtCanvas key={i} art={art} layer={layer} className={styles.hero} />;
+          case 'marquee':
+            return <span key={i} className={styles.marquee}>{layer.text}</span>;
+          case 'letterbox':
+            return <span key={i} className={styles.bars} />;
+          default:
+            return null;
+        }
+      })}
+      {shot.particles && (
+        <span className={styles.specks} aria-hidden="true">
+          {Array.from({ length: shot.particles.count }, (_, i) => (
+            <i key={i} style={{ '--i': i, '--n': shot.particles!.count } as CSSProperties} />
+          ))}
+        </span>
+      )}
+      {tint && <span className={styles.tint} style={{ background: tint }} />}
+    </>
+  );
+}
+
+export function CinematicCutaway({
+  script,
+  art,
+  skipKey = 0,
+  onReveal,
+  onDone,
+}: {
+  script: CinematicScript;
+  art: CutawayArt;
+  /** Changes when the player skips (Enter/tap): the overlay jumps to the closing transition. */
+  skipKey?: number;
+  onReveal: () => void;
+  onDone: () => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const cb = useRef({ onReveal, onDone });
+  cb.current = { onReveal, onDone };
+  const finished = useRef(false);
+  const revealed = useRef(false);
+
+  const reveal = () => {
+    if (revealed.current) return;
+    revealed.current = true;
+    cb.current.onReveal();
+  };
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    reveal();
+    cb.current.onDone();
+  };
+
+  // The safety net: the shots are timers too, but a throttled tab can delay them for seconds.
+  useEffect(() => {
+    const t = setTimeout(finish, cutawayDelayMs(script));
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [script]);
+
+  // Each shot runs once: at its end the next begins; the closing transition reveals the fight part-way through.
+  useEffect(() => {
+    const shot = script.shots[index];
+    if (!shot) { finish(); return; }
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    if (shot.kind === 'transition' && index === script.shots.length - 1) timers.push(setTimeout(reveal, shot.ms * REVEAL_AT));
+    timers.push(setTimeout(() => setIndex((i) => i + 1), shot.ms));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, script]);
+
+  // Skip: straight to the closing transition, so the flash still hides the change.
+  const lastSkip = useRef(skipKey);
+  useEffect(() => {
+    if (skipKey === lastSkip.current) return;
+    lastSkip.current = skipKey;
+    let start = 0;
+    const target = skipTarget(script, 0);
+    let to = script.shots.length - 1;
+    for (let i = 0; i < script.shots.length; i++) {
+      if (start >= target) { to = i; break; }
+      start += script.shots[i].ms;
+    }
+    setIndex((i) => Math.max(i, to));
+  }, [skipKey, script]);
+
+  const shot = script.shots[index];
+  if (!shot || finished.current) return null;
+  const color = script.shots.flatMap((s) => s.layers ?? []).find((l) => l.type === 'sunwheel');
+  return (
+    <div className={styles.overlay} data-kind={shot.kind} data-enter={shot.enter} data-exit={shot.exit} aria-hidden="true"
+      style={{ '--shot-ms': shot.ms + 'ms', '--spin': (color?.type === 'sunwheel' ? color.spin : 0) } as CSSProperties}>
+      <div key={index} className={styles.shot} data-shot={index}>
+        <Layers shot={shot} art={art} />
+      </div>
+      {shot.kind === 'transition' && <span key={'w' + index} className={styles.whiteout} />}
+    </div>
+  );
+}

@@ -5,6 +5,9 @@ import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
+import { CinematicCutaway } from './CinematicCutaway';
+import type { CutawayArt } from './cutaway-art';
+import type { CinematicScript } from './cinematic-director';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
 import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
@@ -188,6 +191,8 @@ export default function VocabularyScene({
   shadowBossId,
   onHeroExchangeEnd,
   skipKey,
+  ultiCutaway,
+  onCutawayReveal,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -244,12 +249,23 @@ export default function VocabularyScene({
   onHeroExchangeEnd?: () => void;
   /** Changes when the player presses Enter to skip the hero's running exchange: it jumps to its end at once. */
   skipKey?: number;
+  /** Cinematic only: a cut-away that plays before an ultimate's fight. The fight starts when it reveals it. */
+  ultiCutaway?: { script: CinematicScript; art: CutawayArt } | null;
+  /** The cut-away has uncovered the fight (it ended or was skipped): the Enter that skipped it is spent. */
+  onCutawayReveal?: () => void;
 }) {
   const onHeroExchangeEndRef = useRef(onHeroExchangeEnd);
   onHeroExchangeEndRef.current = onHeroExchangeEnd;
   // Read by the running exchange each frame, so a skip needs no re-render of the battle effect.
   const skipKeyRef = useRef(skipKey);
   skipKeyRef.current = skipKey;
+  const ultiCutawayRef = useRef(ultiCutaway);
+  ultiCutawayRef.current = ultiCutaway;
+  const onCutawayRevealRef = useRef(onCutawayReveal);
+  onCutawayRevealRef.current = onCutawayReveal;
+  // Set by the running exchange: uncovers the fight when the cut-away's closing flash peaks.
+  const revealRef = useRef<(() => void) | null>(null);
+  const [cutawayRun, setCutawayRun] = useState<{ script: CinematicScript; art: CutawayArt } | null>(null);
   const exchangeEndTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Frame times of the running exchange: a device that cannot keep up lets cinematic fall back to normal.
   const frameGuardRef = useRef(createFrameGuard());
@@ -778,6 +794,8 @@ export default function VocabularyScene({
     const isCombatEvent = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
     if (!isCombatEvent) {
       exchangeStartRef.current = { key: '', at: 0 };
+      revealRef.current = null;
+      setCutawayRun(null);
       resetTransforms();
       vfxRef.current?.clear();
       setPoseState('idle', restingPose(), 0);
@@ -831,6 +849,16 @@ export default function VocabularyScene({
     let accentSoundPlayed = false;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
     const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
+    // Cinematic: a fresh ultimate waits behind its cut-away. The fight's clock starts at infinity until it is revealed.
+    const cutaway = freshExchange && ultiMove ? ultiCutawayRef.current : null;
+    if (cutaway) {
+      exchangeStartRef.current.at = Infinity;
+      setCutawayRun(cutaway);
+    } else if (!freshExchange && exchangeStartRef.current.at === Infinity && keyboardOpen) {
+      // The keyboard opened during the cut-away: no room for it, the fight starts now.
+      revealRef.current?.();
+      setCutawayRun(null);
+    }
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
@@ -845,7 +873,7 @@ export default function VocabularyScene({
     // that frame's style writes, forced a full style and layout pass in the middle of each tick.
     const bossWidthPx = bossRef.current?.offsetWidth ?? 144;
     // Enter during the hero's exchange: the skip key changes and the next frame is the exchange's last.
-    const skipBase = skipKeyRef.current;
+    let skipBase = skipKeyRef.current;
     let skipped = false;
     let lastVfxFrame: Parameters<BattleVfxHandle['draw']>[0] | null = null;
     const vfx = vfxRef.current;
@@ -887,7 +915,8 @@ export default function VocabularyScene({
     const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
 
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
-    if (freshExchange && ultiMove) ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
+    const castDim = () => ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
+    if (freshExchange && ultiMove && !cutaway) castDim();
     // Ultimate cut-in (gacha style): a still of the hero's face slides in on the hero's side, between two
     // colour bars, for 0.5 s as the ultimate's name slams in. Only opacity/transform animate.
     const castCutIn = () => {
@@ -907,9 +936,29 @@ export default function VocabularyScene({
       face.getContext('2d')?.drawImage(still, 0, 2, 48, 32, 0, 0, 48, 32);
       el.appendChild(face);
     };
-    if (freshExchange && ultiMove) castCutIn();
+    if (freshExchange && ultiMove && !cutaway) castCutIn();
+    if (cutaway) {
+      let revealed = false;
+      revealRef.current = () => {
+        if (revealed) return;
+        revealed = true;
+        const at = performance.now();
+        exchangeStartRef.current.at = at;
+        prevNow = at;
+        // An Enter that skipped the cut-away must not also skip the fight.
+        skipBase = skipKeyRef.current;
+        onCutawayRevealRef.current?.();
+        castDim();
+        castCutIn();
+      };
+    }
 
     const tickBody = (now: number) => {
+      // Behind the cut-away the fight waits; frames only keep the loop alive.
+      if (exchangeStartRef.current.at === Infinity) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       if (!wrong && !skipped && skipKeyRef.current !== skipBase) {
         // Jump to the end: no hit-stop, and no burst of the skipped hits' sounds and damage numbers.
         skipped = true;
@@ -1350,6 +1399,10 @@ export default function VocabularyScene({
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
+        {cutawayRun && (
+          <CinematicCutaway script={cutawayRun.script} art={cutawayRun.art} skipKey={skipKey}
+            onReveal={() => revealRef.current?.()} onDone={() => setCutawayRun(null)} />
+        )}
         {bossMoveInfo && !castTitle && !slowMotion && (
           <span key={'bm' + effectiveEventKey} className={styles.bossMoveName} aria-hidden="true"
             style={{ '--move-color': bossMoveInfo.colors[1] } as CSSProperties}>{bossMoveInfo.name}</span>

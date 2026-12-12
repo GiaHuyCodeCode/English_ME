@@ -1,0 +1,131 @@
+// The stills a cut-away shows, drawn once into small canvases and then only moved with transform/opacity. The keys and
+// the delay are pure (tested); the drawing needs a canvas and runs in idle time before the first cut-away.
+import { drawHeroCombatSprite, type HeroCombatForm } from '../../../lib/pixel-sprites';
+import { getHeroRigPoints } from '../../../lib/hero-chibi';
+import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
+import type { WarriorArchetypeId } from './combat-engine';
+import { scriptMs, type CinematicScript, type CutawayLayer } from './cinematic-director';
+
+/** A hidden tab stops rAF; the cut-away still has to end, so a timer this far past the script closes it. */
+export const CUTAWAY_SAFETY_MS = 1200;
+
+export const cutawayDelayMs = (script: CinematicScript): number => scriptMs(script) + CUTAWAY_SAFETY_MS;
+
+/** The bitmap a layer needs, or null for layers drawn with CSS only. */
+export function cutawayArtKey(layer: CutawayLayer): string | null {
+  switch (layer.type) {
+    case 'sunwheel': return `sunwheel:${layer.color}`;
+    case 'prop': return `prop:${layer.weapon}`;
+    case 'hero': return `hero:${layer.eyes}`;
+    default: return null;
+  }
+}
+
+export function cutawayArtKeys(script: CinematicScript): string[] {
+  const keys = new Set<string>();
+  for (const shot of script.shots) for (const layer of shot.layers ?? []) {
+    const key = cutawayArtKey(layer);
+    if (key) keys.add(key);
+  }
+  return Array.from(keys);
+}
+
+export interface CutawayArtContext {
+  warriorId?: WarriorArchetypeId | null;
+  form: HeroCombatForm;
+  studentName: string;
+}
+
+export type CutawayArt = Map<string, HTMLCanvasElement>;
+
+const cache = new Map<string, HTMLCanvasElement>();
+
+function shade(hex: string, k: number): string {
+  const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `rgb(${ch(n >> 16)}, ${ch((n >> 8) & 255)}, ${ch(n & 255)})`;
+}
+
+// A 96x96 pixel sunwheel: alternating wedges in three shades of the hero's colour, with a darker core.
+function drawSunwheel(color: string): HTMLCanvasElement {
+  const size = 96;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  const img = g.createImageData(size, size);
+  const tones = [shade(color, 0.5), shade(color, 0.85), shade(color, 1.15)];
+  const rgb = tones.map((t) => t.match(/\d+/g)!.map(Number));
+  const rays = 16;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = x - size / 2 + 0.5;
+    const dy = y - size / 2 + 0.5;
+    const r = Math.hypot(dx, dy);
+    const a = Math.atan2(dy, dx) + Math.PI;
+    const wedge = Math.floor((a / (Math.PI * 2)) * rays * 2) % 2;
+    const tone = r < 8 ? 0 : wedge === 0 ? 1 : (Math.floor(r / 12) % 2 ? 0 : 2);
+    const o = (y * size + x) * 4;
+    img.data[o] = rgb[tone][0];
+    img.data[o + 1] = rgb[tone][1];
+    img.data[o + 2] = rgb[tone][2];
+    img.data[o + 3] = r > size / 2 ? 0 : 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+function drawHero(ctx: CutawayArtContext, glow: boolean): HTMLCanvasElement {
+  const still = document.createElement('canvas');
+  still.width = 64;
+  still.height = 48;
+  const g = still.getContext('2d');
+  if (g) drawHeroCombatSprite(g, { studentName: ctx.studentName, form: ctx.form, pose: 'idle', warriorId: ctx.warriorId ?? undefined, frame: 0, glowEyes: glow });
+  return still;
+}
+
+// The weapon in the hero's hand: the attack pose cropped around hand and tip, so the prop is the real sprite's own pixels.
+function drawProp(ctx: CutawayArtContext): HTMLCanvasElement {
+  const full = document.createElement('canvas');
+  full.width = 64;
+  full.height = 48;
+  const g = full.getContext('2d');
+  const out = document.createElement('canvas');
+  out.width = 32;
+  out.height = 32;
+  const og = out.getContext('2d');
+  if (!g || !og) return out;
+  const opts = { studentName: ctx.studentName, form: ctx.form, pose: 'attack' as const, warriorId: ctx.warriorId ?? undefined, frame: 0 };
+  drawHeroCombatSprite(g, opts);
+  const pts = getHeroRigPoints({ ...opts, studentName: undefined } as never);
+  const cx = Math.round((pts.hand[0] + pts.tip[0]) / 2);
+  const cy = Math.round((pts.hand[1] + pts.tip[1]) / 2);
+  og.imageSmoothingEnabled = false;
+  og.drawImage(full, Math.max(0, Math.min(32, cx - 16)), Math.max(0, Math.min(16, cy - 16)), 32, 32, 0, 0, 32, 32);
+  return out;
+}
+
+/** Draws what the script needs that is not cached yet. */
+export function prepareCutawayArt(script: CinematicScript, ctx: CutawayArtContext): CutawayArt {
+  const art: CutawayArt = new Map();
+  const tag = `${ctx.warriorId ?? '-'}:${ctx.form}`;
+  for (const key of cutawayArtKeys(script)) {
+    const cacheKey = `${tag}|${key}`;
+    let bmp = cache.get(cacheKey);
+    if (!bmp) {
+      if (key.startsWith('sunwheel:')) bmp = drawSunwheel(key.slice(9));
+      else if (key.startsWith('hero:')) bmp = drawHero(ctx, key === 'hero:glow');
+      else bmp = drawProp(ctx);
+      cache.set(cacheKey, bmp);
+    }
+    art.set(key, bmp);
+  }
+  return art;
+}
+
+/** Draws the art in idle time, so the first cut-away costs the fight nothing. */
+export function warmCutawayArt(script: CinematicScript, ctx: CutawayArtContext): void {
+  if (typeof window === 'undefined') return;
+  const run = () => { prepareCutawayArt(script, ctx); };
+  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+  if (ric) ric(run); else setTimeout(run, 200);
+}
