@@ -1075,9 +1075,9 @@
 .rageGlow {
   position: absolute;
   z-index: -1;
-  inset: -25%;
+  inset: -8% 6% 2%;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--boss-color) 0%, transparent 65%);
+  background: radial-gradient(ellipse at 50% 56%, var(--boss-color) 0%, transparent 68%);
   animation: auraPulse .6s ease-in-out infinite alternate;
 }
 .finalTag { color: #f87171; font-style: normal; font-weight: 900; }
@@ -1141,3 +1141,6 @@
 }
 @keyframes ultiTint { 0% { opacity: 0; } 15% { opacity: .3; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ultiFx { display: none; } }
+
+/* HD bosses animate inside their canvas; old CSS bobs and filters smear those frame changes in Safari. */
+.arena .bossSprite[data-hd] { animation: none !important; filter: none !important; }

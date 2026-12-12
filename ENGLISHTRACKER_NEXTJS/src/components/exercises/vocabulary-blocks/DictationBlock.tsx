@@ -258,14 +258,10 @@ export function DictationBlock({
   const memoryRef = useRef<BattleMemory>(emptyMemory());
   const [hiddenBoss, setHiddenBoss] = useState(false);
   const [ultiCutaway, setUltiCutaway] = useState<{ wordEvent: string; script: CinematicScript; art: CutawayArt } | null>(null);
-  const [bossIntro, setBossIntro] = useState<{ script: CinematicScript; art: CutawayArt } | null>(null);
+  const [bossIntro, setBossIntro] = useState<{ bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null>(null);
   const endBossIntro = useCallback(() => {
     setBossIntro(null);
   }, []);
-  // Leaving Cinematic (or the keyboard opening) mid-intro ends it at once.
-  useEffect(() => {
-    if (bossIntro && (!profile.bossIntro || keyboardOpen)) endBossIntro();
-  }, [bossIntro, profile.bossIntro, keyboardOpen, endBossIntro]);
   const [greeting, setGreeting] = useState<{ key: string; line: BossLine } | null>(null);
   const greetedRef = useRef('');
   const greetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -712,19 +708,26 @@ export function DictationBlock({
     const stageCount: 1 | 3 = currentRound === 1 ? 3 : 1;
     const order = currentRound === 1 ? round1BossOrder : [revengeBossId];
     const sizes = bossStageSizes(cards.length, stageCount);
-    const bossId = order[currentBossIndex(roundBattleCompleted.size, sizes)] ?? order[0];
-    return { cards, stageCount, order, sizes, bossId };
+    const bossIndex = currentBossIndex(roundBattleCompleted.size, sizes);
+    const bossId = order[bossIndex] ?? order[0];
+    return { cards, stageCount, order, sizes, bossIndex, bossId };
   };
 
   // A boss stepping in greets the player it remembers: a word they keep missing, an old defeat, a rematch.
-  const greetBossId = !currentCard || isSubmitted || opponentMode === 'ghost' ? '' : battleLayout().bossId;
+  const greetLayout = !currentCard || isSubmitted || opponentMode === 'ghost' ? null : battleLayout();
+  const greetBossId = greetLayout?.bossId ?? '';
+  const greetBossIndex = greetLayout?.bossIndex ?? -1;
+  // Retire an intro as soon as its boss leaves the stage or the player starts typing.
+  useEffect(() => {
+    if (bossIntro && (!profile.bossIntro || keyboardOpen || bossIntro.bossId !== greetBossId || greetBossIndex > 0)) endBossIntro();
+  }, [bossIntro, profile.bossIntro, keyboardOpen, greetBossId, greetBossIndex, endBossIntro]);
   const phaseTwoCutaway = useMemo(() => {
-    if (!profile.stagingExtras || !greetBossId) return null;
+    if (!profile.stagingExtras || !greetBossId || greetBossIndex > 0) return null;
     const reduced = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     const script = cinematicFor(profile, 'phaseTwo', { bossId: greetBossId, keyboardOpen, reducedMotion: reduced });
-    return script ? { script, art: prepareCutawayArt(script, { warriorId: null, form: 0, studentName: 'Hộ vệ' }) } : null;
+    return script ? { bossId: greetBossId as BossArchetypeId, script, art: prepareCutawayArt(script, { warriorId: null, form: 0, studentName: 'Hộ vệ' }) } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.stagingExtras, greetBossId, keyboardOpen]);
+  }, [profile.stagingExtras, greetBossId, greetBossIndex, keyboardOpen]);
   useEffect(() => {
     if (!greetBossId || isFinished || showEndScreen) return;
     const key = currentRound + ':' + greetBossId;
@@ -734,7 +737,7 @@ export function DictationBlock({
     const bossId = greetBossId as BossArchetypeId;
     const pick = pickGreeting(memory, bossId, battleLayout().cards.map((card) => card.word));
     rememberMemory(recordEncounter(memory, bossId));
-    if (profile.bossIntro) {
+    if (profile.bossIntro && greetBossIndex === 0 && !(sceneEvent?.wordEvent === wordEvent && sceneEvent.isStageClear)) {
       const today = new Date().toLocaleDateString('sv-SE');
       const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       const script = shouldPlayBossIntro(bossId, today)
@@ -743,7 +746,7 @@ export function DictationBlock({
       if (script) {
         markBossIntro(bossId, today);
         const form = transformState.form;
-        setBossIntro({ script, art: prepareCutawayArt(script, { warriorId: matchWarriors[form], form, studentName: 'Hộ vệ' }) });
+        setBossIntro({ bossId, script, art: prepareCutawayArt(script, { warriorId: matchWarriors[form], form, studentName: 'Hộ vệ' }) });
       }
     }
     if (!pick) return;
@@ -751,7 +754,7 @@ export function DictationBlock({
     if (greetTimer.current) clearTimeout(greetTimer.current);
     greetTimer.current = setTimeout(() => setGreeting((g) => (g?.key === key ? null : g)), 4200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [greetBossId, currentRound, isFinished, showEndScreen]);
+  }, [greetBossId, greetBossIndex, currentRound, isFinished, showEndScreen, sceneEvent?.wordEvent, sceneEvent?.isStageClear, wordEvent]);
 
   // Each new word is a "turn": every few turns the boss charges a big hit that a fast correct answer parries.
   useEffect(() => {
@@ -2122,7 +2125,8 @@ export function DictationBlock({
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
         onHeroExchangeEnd={() => advance.current?.()}
         skipKey={skipKey}
-        bossIntro={bossIntro}
+        bossIntro={bossIntro && bossIntro.bossId === greetBossId && greetBossIndex === 0
+          && !(sceneEvent?.wordEvent === wordEvent && sceneEvent.isStageClear) ? bossIntro : null}
         phaseTwoCutaway={phaseTwoCutaway}
         ultiCutaway={ultiCutaway && ultiCutaway.wordEvent === wordEvent ? ultiCutaway : null}
         onCutawayReveal={() => { exchangeSkipped.current = false; }}

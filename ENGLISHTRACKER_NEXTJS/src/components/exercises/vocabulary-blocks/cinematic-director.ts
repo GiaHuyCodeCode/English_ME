@@ -12,7 +12,7 @@ export type CutawayLayer =
   | { type: 'sunwheel'; spin: number; color: string }
   /** A close-up of the hero's weapon. */
   | { type: 'prop'; weapon: WeaponKind }
-  | { type: 'hero'; scale: number; eyes: 'closed' | 'glow' }
+  | { type: 'hero'; scale: number; eyes: 'closed' | 'open' | 'glow' }
   | { type: 'boss'; id?: string; drop: boolean; ripple: boolean }
   /** A name running along the lower band. */
   | { type: 'marquee'; text: string }

@@ -261,14 +261,14 @@ export default function VocabularyScene({
   /** The cut-away has uncovered the fight (it ended or was skipped): the Enter that skipped it is spent. */
   onCutawayReveal?: () => void;
   /** Cinematic only: the boss's entrance, shown over the arena while the player may already type. */
-  bossIntro?: { script: CinematicScript; art: CutawayArt } | null;
+  bossIntro?: { bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null;
   onBossIntroDone?: () => void;
   /** Cinematic only: the 0.8 s cut-away when the boss turns on the player (phase two). */
-  phaseTwoCutaway?: { script: CinematicScript; art: CutawayArt } | null;
+  phaseTwoCutaway?: { bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null;
 }) {
   const keyboardOpenRef = useRef(keyboardOpen);
   keyboardOpenRef.current = keyboardOpen;
-  const [phaseRun, setPhaseRun] = useState<{ script: CinematicScript; art: CutawayArt } | null>(null);
+  const [phaseRun, setPhaseRun] = useState<{ bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null>(null);
   const phaseCutawayRef = useRef(phaseTwoCutaway);
   phaseCutawayRef.current = phaseTwoCutaway;
   const [introSkip, setIntroSkip] = useState(0);
@@ -362,6 +362,10 @@ export default function VocabularyScene({
   const canHoldStageClear = !isGhostMode && isStageClear && ['first-correct', 'corrected'].includes(effectivePhase) && rawStageIndex > settledStageIndex;
   const stageIndex = canHoldStageClear ? settledStageIndex : rawStageIndex;
   const stage = getBossStageByOrder(bossOrder, stageIndex);
+  const showBossIntro = Boolean(bossIntro && stageIndex === 0 && !isStageClear && !cutawayRun
+    && bossIntro.bossId === stage.id && bossIntro.script.id === `bossIntro:${stage.id}`);
+  const showPhaseRun = Boolean(phaseRun && stageIndex === 0 && !cutawayRun
+    && phaseRun.bossId === stage.id && phaseRun.script.id === `phase2:${stage.id}`);
   const start = sizes.slice(0, stageIndex).reduce((sum, size) => sum + size, 0);
   const currentSeals = seals.slice(start, start + (sizes[stageIndex] ?? 0));
   const hp = canHoldStageClear ? 0 : currentSeals.filter((seal) => seal === 'pending' || seal === 'missed').length;
@@ -626,6 +630,7 @@ export default function VocabularyScene({
   }, [phaseTwo, driving, stage.id, stageIndex]);
   useEffect(() => {
     setPhaseFx(null);
+    setPhaseRun(null);
     if (phaseTimer.current) clearTimeout(phaseTimer.current);
   }, [effectiveEventKey, stage.id, stageIndex]);
   useEffect(() => () => {
@@ -872,6 +877,7 @@ export default function VocabularyScene({
     const cutaway = freshExchange && ultiMove ? ultiCutawayRef.current : null;
     if (cutaway) {
       exchangeStartRef.current.at = Infinity;
+      setPhaseRun(null);
       setCutawayRun(cutaway);
     } else if (!freshExchange && exchangeStartRef.current.at === Infinity && keyboardOpen) {
       // The keyboard opened during the cut-away: no room for it, the fight starts now.
@@ -1422,11 +1428,11 @@ export default function VocabularyScene({
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
-        {bossIntro && (
+        {showBossIntro && bossIntro && (
           <CinematicCutaway key={bossIntro.script.id} script={bossIntro.script} art={bossIntro.art} skipKey={introSkip}
             onReveal={() => undefined} onDone={() => onBossIntroDone?.()} onTap={() => setIntroSkip((k) => k + 1)} />
         )}
-        {phaseRun && (
+        {showPhaseRun && phaseRun && (
           <CinematicCutaway key={phaseRun.script.id} script={phaseRun.script} art={phaseRun.art}
             onReveal={() => undefined} onDone={() => setPhaseRun(null)} />
         )}
