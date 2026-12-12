@@ -126,6 +126,8 @@ const ULTI_CHARGE = 0.1;
 // The turned-away pose lasts until the defeated boss has fully shattered (see MELEE_DURATION_ULTIMATE_MS).
 const ULTI_POSE = 0.3;
 const ULTI_FREEZE_MS = 70;
+/** After an ultimate the next word waits this long: the scene's settle (one frame on) and the arena's wear land first, so the heaviest re-render does not share a frame with them. */
+const ULTI_HANDOVER_MS = 100;
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
@@ -1222,7 +1224,9 @@ export default function VocabularyScene({
         // The CSS flip back to idle (driving off) and the re-render for wear / the next word would otherwise all land
         // in this one frame: after a long ultimate that read as a final hitch. State work moves one frame later.
         const wear = !isGhostMode && (knockdown || bossUltimate) && !slowMotion;
-        if (wear) requestAnimationFrame(() => setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1)));
+        // After an ultimate the wear waits one frame more than the settle below: two re-renders in one frame were the hitch.
+        const addWear = () => setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1));
+        if (wear) requestAnimationFrame(ultiMove ? () => requestAnimationFrame(addWear) : addWear);
         // The boss keeps acting after the exchange: it gloats over the hero, or picks itself up off the floor.
         if (!isGhostMode && !(finished && opened) && !effectiveClear) {
           if (wrong) {
@@ -1250,7 +1254,7 @@ export default function VocabularyScene({
           // (and the next boss walks in, after a stage clear).
           const after = (promoting ? HERO_TRANSFORM_MS : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
           if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
-          if (after > 0 || ultiMove) exchangeEndTimer.current = setTimeout(() => onHeroExchangeEndRef.current?.(), Math.max(after, 34));
+          if (after > 0 || ultiMove) exchangeEndTimer.current = setTimeout(() => onHeroExchangeEndRef.current?.(), Math.max(after, ultiMove ? ULTI_HANDOVER_MS : 34));
           else onHeroExchangeEndRef.current?.();
         }
       }
