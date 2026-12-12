@@ -11,11 +11,15 @@ test('one frame in flight: a second is refused until the worker answers', () => 
   assert.equal(gate.tryStart(34), true);
 });
 
-test('a reply that never comes cannot stop the frames for good', () => {
+test('a stale worker is abandoned before another frame is sent', () => {
   const gate = createFrameGate(250);
   assert.equal(gate.tryStart(0), true);
   assert.equal(gate.tryStart(249), false);
-  assert.equal(gate.tryStart(250), true);
+  assert.equal(gate.isStale(249), false);
+  assert.equal(gate.isStale(250), true);
+  assert.equal(gate.tryStart(250), false);
+  gate.done();
+  assert.equal(gate.tryStart(251), true);
 });
 
 test('the pixel client does not open the gate on reset (a frame sent over a busy worker queues behind it)', async () => {
@@ -23,6 +27,7 @@ test('the pixel client does not open the gate on reset (a frame sent over a busy
   const src = readFileSync(new URL('../components/exercises/vocabulary-blocks/pixel-fx-client.ts', import.meta.url), 'utf8');
   const reset = src.slice(src.indexOf('reset() {'), src.indexOf('warm(names)'));
   assert.ok(!/gate\.done\(\)/.test(reset), 'reset() must leave the frame gate alone');
+  assert.match(src, /if \(gate\.isStale\(now\)\) goLocal\(\)/, 'a stale worker must be stopped before another frame can be sent');
 });
 
 test('the ultimate hands over to the next word two frames after the scene settles, not in the settle frame', async () => {
