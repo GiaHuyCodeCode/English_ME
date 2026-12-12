@@ -1,6 +1,7 @@
 import { battleHighlight, inputStreakTier } from './battle-presentation';
-import { useBattleMode } from './battle-mode';
+import { SIMPLE_ADVANCE_MS, exchangeHoldFor, useBattleMode } from './battle-mode';
 import { BattleModeSwitch } from './BattleModeSwitch';
+import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
 import {
@@ -215,7 +216,7 @@ export function DictationBlock({
   const [currentIdx, setCurrentIdx] = useState(0);
   const answerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const { mode: battleMode, setMode: setBattleMode } = useBattleMode();
+  const { mode: battleMode, setMode: setBattleMode, profile } = useBattleMode();
   const [sceneEvent, setSceneEvent] = useState<{
     phase: VocabularyScenePhase;
     wordEvent: string;
@@ -348,6 +349,14 @@ export function DictationBlock({
   const advance = useRef<() => void>(null);
   // performance.now() at which the hero's current combo/ultimate finishes on screen; the next word waits for it.
   const exchangeEndsAt = useRef(0);
+  // Switching to simple while a right answer's exchange is still playing: the scene goes away, so nothing will
+  // report the exchange as over. The word moves on after the short simple hold instead.
+  useEffect(() => {
+    if (profile.arena || !advance.current) return;
+    exchangeEndsAt.current = performance.now() + SIMPLE_ADVANCE_MS;
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    advanceTimer.current = setTimeout(() => advance.current?.(), SIMPLE_ADVANCE_MS);
+  }, [profile.arena]);
   // Enter skips the hero's exchange once per answer; the scene then hands over as usual.
   const [skipKey, setSkipKey] = useState(0);
   const exchangeSkipped = useRef(false);
@@ -1074,8 +1083,8 @@ export function DictationBlock({
   const requestAdvance = () => {
     if (!advance.current) return;
     const action = exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current);
-    if (action === 'wait') return;
-    if (action === 'skip') {
+    if (action === 'wait' && profile.arena) return;
+    if (action === 'skip' && profile.arena) {
       exchangeSkipped.current = true;
       setSkipKey((k) => k + 1);
       return;
@@ -1201,7 +1210,7 @@ export function DictationBlock({
       // Keep the word on screen until the whole exchange has played: every beat of a normal combo, the
       // stage-clear ultimate, or the farewell ultimate. Mirrors the scene's timing (ultimate timing for
       // promotions and boss stage clears; ghost races have no stage-clear ultimate).
-      const exchangeHoldMs = heroSequenceDurationMs({
+      const exchangeHoldMs = exchangeHoldFor(profile, {
         combo: heroSkillSpec.combo,
         keyboardOpen,
         isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
@@ -1259,10 +1268,10 @@ export function DictationBlock({
         bonusTags,
         heavyHit,
       });
-      audioManager.playHeroSkill(heroSkill);
+      if (profile.arena) audioManager.playHeroSkill(heroSkill);
       if (stageClearedNow && opponentMode !== 'ghost') {
-        audioManager.playStageClear();
-        onTriggerStageClear?.(STAGE_CLEAR_PAUSE_MS);
+        if (profile.arena) audioManager.playStageClear();
+        if (profile.stageClearPause) onTriggerStageClear?.(STAGE_CLEAR_PAUSE_MS);
       }
 
       if (ordered && completedWords.current.size === totalWords) {
@@ -1271,7 +1280,7 @@ export function DictationBlock({
         const finalScore = Math.round(firstCorrect * 100 / totalWords);
         setCalculatedScore(finalScore);
         stageClearLock.current = true;
-        if (!stageClearedNow && opponentMode !== 'ghost') {
+        if (!stageClearedNow && opponentMode !== 'ghost' && profile.stageClearPause) {
           onTriggerStageClear?.(STAGE_CLEAR_PAUSE_MS);
         }
         if (stageClearFinishTimer.current) clearTimeout(stageClearFinishTimer.current);
@@ -1300,7 +1309,7 @@ export function DictationBlock({
         }
       };
       const startedAt = performance.now();
-      exchangeEndsAt.current = startedAt + Math.max(850, exchangeHoldMs);
+      exchangeEndsAt.current = startedAt + (profile.arena ? Math.max(850, exchangeHoldMs) : exchangeHoldMs);
       exchangeSkipped.current = false;
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
       playWordDelayTimer.current = setTimeout(() => {
@@ -1313,7 +1322,8 @@ export function DictationBlock({
       // The scene moves on the moment the hero is back in place (onHeroExchangeEnd); this is only the
       // safety net for when it cannot tell us (e.g. a hidden tab stops its animation frames).
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
-      advanceTimer.current = setTimeout(() => advance.current?.(), exchangeEndsAt.current - startedAt + 1200);
+      // Without a scene nothing reports the exchange as over: the word moves on when its short hold ends.
+      advanceTimer.current = setTimeout(() => advance.current?.(), exchangeEndsAt.current - startedAt + (profile.arena ? 1200 : 0));
     } else {
       // Second phase (half the boss's armor broken): it only uses its two heavier moves.
       const stageFrom = sizes.slice(0, bossIdx).reduce((sum, item) => sum + item, 0);
@@ -1342,18 +1352,20 @@ export function DictationBlock({
       const bossLine = opponentMode === 'ghost'
         ? undefined
         : pickBossLine(lineKind, activeBossId, wordEvent + ':' + history.length, lineKind === 'echo' ? echoOf(studentAnswer) : word);
-      if (rageStep.ultimate) audioManager.playBossWarning();
+      if (rageStep.ultimate && profile.arena) audioManager.playBossWarning();
 
       setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, battleCards.length)));
       setStreakCount(0);
       audioManager.resetPitch();
-      if (rageStep.ultimate) {
-        const ultimate = bossUltimateFor(activeBossId);
-        audioManager.playBossMove(ultimate, true);
-      } else {
-        audioManager.playBossMove(bossSkill);
+      if (profile.arena) {
+        if (rageStep.ultimate) {
+          const ultimate = bossUltimateFor(activeBossId);
+          audioManager.playBossMove(ultimate, true);
+        } else {
+          audioManager.playBossMove(bossSkill);
+        }
+        if (opponentMode !== 'ghost') audioManager.playBossLaugh();
       }
-      if (opponentMode !== 'ghost') audioManager.playBossLaugh();
       if (listening !== wordEvent) audioManager.playError();
       setSceneEvent({ wordEvent, phase: 'wrong', bossSkill, isStageClear: false, bossLine, rageUltimate: rageStep.ultimate });
       setInlineDiff({ phase: 'red-strikethrough', tokens: spellingDiff(studentAnswer, word) });
@@ -1519,27 +1531,8 @@ export function DictationBlock({
       B: 'text-primary border-primary/50 bg-primary/10',
       C: 'text-muted-foreground border-border bg-rail',
     };
-    return (
-      <VocabularyScene
-        eventKey={highlight > 0 && best ? 'highlight-' + highlight : 'finish'}
-        phase={highlight > 0 && best ? 'first-correct' : ordered ? sceneEvent?.phase : 'idle'}
-        heroSkill={highlight > 0 && best ? best.heroSkill : undefined}
-        heroSkillSpec={highlight > 0 && best ? best.heroSkillSpec : undefined}
-        heavyHit={highlight > 0}
-        slowMotion={highlight > 0 && Boolean(best)}
-        highlightCaption={best?.caption}
-        auraColor={auraColor}
-        completed={battleCards.length}
-        total={battleCards.length}
-        seals={seals}
-        heroForm={transformState.form}
-        warriorId={matchWarriors[transformState.form]}
-        bossOrder={activeBossOrder}
-        stageCount={battleStageCount}
-        opponentMode={opponentMode}
-        ghostOpponent={ghostOpponent}
-        track={renderGhostTrack?.(totalWords, totalWords)}
-      >
+    const finishBody = (
+      <>
       <Card padding="lg" className="w-full min-w-0 border-success/40 bg-success/5 text-center max-w-xl mx-auto space-y-5">
         <div className="w-14 h-14 bg-success/15 text-success rounded-full flex items-center justify-center mx-auto border border-success/30">
           <CheckCircle2 className="w-7 h-7" />
@@ -1648,7 +1641,7 @@ export function DictationBlock({
               </div>
             )}
 
-            {best && (
+            {best && profile.arena && (
               <Button variant="outline" size="sm" className="w-full" onClick={() => setHighlight((n) => n + 1)}>
                 Xem lại khoảnh khắc đẹp nhất trận
               </Button>
@@ -1684,6 +1677,37 @@ export function DictationBlock({
           </span>
         </Button>}
       </Card>
+      </>
+    );
+    if (!profile.arena) {
+      return (
+        <SimpleFrame completed={battleCards.length} total={battleCards.length} track={renderGhostTrack?.(totalWords, totalWords)}>
+          {finishBody}
+        </SimpleFrame>
+      );
+    }
+    return (
+      <VocabularyScene
+        eventKey={highlight > 0 && best ? 'highlight-' + highlight : 'finish'}
+        phase={highlight > 0 && best ? 'first-correct' : ordered ? sceneEvent?.phase : 'idle'}
+        heroSkill={highlight > 0 && best ? best.heroSkill : undefined}
+        heroSkillSpec={highlight > 0 && best ? best.heroSkillSpec : undefined}
+        heavyHit={highlight > 0}
+        slowMotion={highlight > 0 && Boolean(best)}
+        highlightCaption={best?.caption}
+        auraColor={auraColor}
+        completed={battleCards.length}
+        total={battleCards.length}
+        seals={seals}
+        heroForm={transformState.form}
+        warriorId={matchWarriors[transformState.form]}
+        bossOrder={activeBossOrder}
+        stageCount={battleStageCount}
+        opponentMode={opponentMode}
+        ghostOpponent={ghostOpponent}
+        track={renderGhostTrack?.(totalWords, totalWords)}
+      >
+        {finishBody}
       </VocabularyScene>
     );
   }
@@ -1780,46 +1804,8 @@ export function DictationBlock({
       .map((sub) => sub.studentName) || [];
   const uniqueFailedPeers = Array.from(new Set(failedPeers));
 
-  return (
-    <div className={`mx-auto w-full max-w-5xl space-y-2 sm:space-y-3 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
-      <div className="flex items-center justify-end">
-        <BattleModeSwitch mode={battleMode} onChange={setBattleMode} />
-      </div>
-      <VocabularyScene
-        eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
-        phase={phase}
-        completed={roundBattleCompleted.size}
-        total={battleCards.length}
-        seals={seals}
-        combo={streakCount >= 3 && phase === 'first-correct'}
-        streak={streakCount}
-        heroForm={transformState.form}
-        warriorId={matchWarriors[transformState.form]}
-        heroSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkill : undefined}
-        heroSkillSpec={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkillSpec : undefined}
-        bossSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossSkill : undefined}
-        bossOrder={activeBossOrder}
-        stageCount={battleStageCount}
-        isStageClear={sceneEvent?.wordEvent === wordEvent ? Boolean(sceneEvent.isStageClear) : false}
-        opponentMode={opponentMode}
-        ghostOpponent={ghostOpponent}
-        keyboardOpen={keyboardOpen}
-        track={renderGhostTrack?.(completedWords.current.size, totalWords)}
-        bossLine={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossLine : undefined}
-        bonusTags={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bonusTags : undefined}
-        heavyHit={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.heavyHit)}
-        rageUltimate={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.rageUltimate)}
-        hearts={hearts}
-        knockedDown={knockedDown}
-        rage={rage}
-        parryCharge={parry && parry.wordEvent === wordEvent ? { key: parry.wordEvent, windowMs: parry.windowMs, line: parry.line } : null}
-        auraColor={auraColor}
-        dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
-        introLine={greeting}
-        shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
-        onHeroExchangeEnd={() => advance.current?.()}
-        skipKey={skipKey}
-      >
+  const exerciseBody = (
+    <>
       <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
         {/* Header badges and hint button */}
         <div className={`vocab-context flex items-center justify-between w-full gap-2 flex-wrap ${wrongTimerActive ? 'max-sm:hidden' : ''}`}>
@@ -1859,7 +1845,7 @@ export function DictationBlock({
               <div className="min-w-0">
                 <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   Nghĩa tiếng Việt
-                  {isWeakPoint && <span className="rounded-sm border border-destructive/50 bg-destructive/10 px-1 text-[10px] font-bold text-destructive">ĐIỂM YẾU BOSS ×3</span>}
+                  {isWeakPoint && profile.arena && <span className="rounded-sm border border-destructive/50 bg-destructive/10 px-1 text-[10px] font-bold text-destructive">ĐIỂM YẾU BOSS ×3</span>}
                   {isClassTrap && (
                     <span className="rounded-sm border border-primary/50 bg-primary/10 px-1 text-[10px] font-bold text-primary">
                       {classRaid?.hardBossDay && serverHardWords.has(currentNorm) ? 'BOSS TỪ KHÓ CUỐI TUẦN' : 'BẪY CỦA LỚP'}
@@ -2048,7 +2034,57 @@ export function DictationBlock({
         </div>
 
       </div>
+    </>
+  );
+
+  return (
+    <div className={`mx-auto w-full max-w-5xl space-y-2 sm:space-y-3 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
+      <div className="flex items-center justify-end">
+        <BattleModeSwitch mode={battleMode} onChange={setBattleMode} />
+      </div>
+      {profile.arena ? (
+      <VocabularyScene
+        eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
+        phase={phase}
+        completed={roundBattleCompleted.size}
+        total={battleCards.length}
+        seals={seals}
+        combo={streakCount >= 3 && phase === 'first-correct'}
+        streak={streakCount}
+        heroForm={transformState.form}
+        warriorId={matchWarriors[transformState.form]}
+        heroSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkill : undefined}
+        heroSkillSpec={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkillSpec : undefined}
+        bossSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossSkill : undefined}
+        bossOrder={activeBossOrder}
+        stageCount={battleStageCount}
+        isStageClear={sceneEvent?.wordEvent === wordEvent ? Boolean(sceneEvent.isStageClear) : false}
+        opponentMode={opponentMode}
+        ghostOpponent={ghostOpponent}
+        keyboardOpen={keyboardOpen}
+        track={renderGhostTrack?.(completedWords.current.size, totalWords)}
+        bossLine={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bossLine : undefined}
+        bonusTags={sceneEvent?.wordEvent === wordEvent ? sceneEvent.bonusTags : undefined}
+        heavyHit={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.heavyHit)}
+        rageUltimate={sceneEvent?.wordEvent === wordEvent && Boolean(sceneEvent.rageUltimate)}
+        hearts={hearts}
+        knockedDown={knockedDown}
+        rage={rage}
+        parryCharge={parry && parry.wordEvent === wordEvent ? { key: parry.wordEvent, windowMs: parry.windowMs, line: parry.line } : null}
+        auraColor={auraColor}
+        dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
+        introLine={greeting}
+        shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
+        onHeroExchangeEnd={() => advance.current?.()}
+        skipKey={skipKey}
+      >
+        {exerciseBody}
       </VocabularyScene>
+      ) : (
+        <SimpleFrame completed={roundBattleCompleted.size} total={battleCards.length} track={renderGhostTrack?.(completedWords.current.size, totalWords)}>
+          {exerciseBody}
+        </SimpleFrame>
+      )}
 
       {!isSubmitted && (
         <div className="hidden sm:flex justify-center">

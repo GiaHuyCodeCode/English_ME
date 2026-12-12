@@ -1,6 +1,7 @@
 // How much of the battle a student wants on screen, kept on the device. A mode maps to a profile (a set of switches)
 // that the dictation block and the scene read, so there is one code path with different things turned on.
 import { useCallback, useSyncExternalStore } from 'react';
+import { heroSequenceDurationMs } from './combat-engine';
 import { ULTI_PEAK_BUDGET_MS } from './fx-budget';
 
 export type BattleMode = 'simple' | 'normal' | 'cinematic';
@@ -51,6 +52,19 @@ export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
 
 /** Simple mode: how long the right answer stays before the next word. */
 export const SIMPLE_ADVANCE_MS = 600;
+
+/**
+ * How long the word stays after a right answer: simple moves on at once; normal waits for the exchange to play;
+ * cinematic waits for it plus the cut-away (a profile without cut-aways ignores `cutawayMs`).
+ */
+export function exchangeHoldFor(
+  profile: BattleProfile,
+  params: Parameters<typeof heroSequenceDurationMs>[0] & { cutawayMs?: number },
+): number {
+  if (!profile.exchangeHold) return SIMPLE_ADVANCE_MS;
+  const { cutawayMs = 0, ...exchange } = params;
+  return heroSequenceDurationMs(exchange) + (profile.ultiCutaway || profile.bossIntro ? cutawayMs : 0);
+}
 
 export const BATTLE_MODE_KEY = 'me_battle_mode';
 const TAB_KEY = 'me_battle_mode_tab';

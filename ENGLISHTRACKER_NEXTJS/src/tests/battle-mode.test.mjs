@@ -3,10 +3,12 @@ import test from 'node:test';
 import {
   BATTLE_PROFILES,
   SIMPLE_ADVANCE_MS,
+  exchangeHoldFor,
   parseBattleMode,
   readBattleMode,
   writeBattleMode,
 } from '../components/exercises/vocabulary-blocks/battle-mode.ts';
+import { buildHeroSkillSpec, heroSequenceDurationMs } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
 import { ULTI_PEAK_BUDGET_MS } from '../components/exercises/vocabulary-blocks/fx-budget.ts';
 
 const store = (initial = {}) => {
@@ -71,4 +73,29 @@ test('cinematic is normal plus the three cinematic flags', () => {
 
 test('simple moves to the next word after 600 ms', () => {
   assert.equal(SIMPLE_ADVANCE_MS, 600);
+});
+
+const ultiParams = () => ({
+  combo: buildHeroSkillSpec({ form: 3, skillId: 'slash', streak: 6, warriorId: 'thunder_ronin', isStageClear: true, seed: 7 }).combo,
+  keyboardOpen: false,
+  isUlti: true,
+  isStageClear: true,
+  isPromoting: false,
+  warriorId: 'thunder_ronin',
+});
+
+test('exchangeHoldFor: simple keeps the word for 600 ms whatever the exchange would be', () => {
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.simple, ultiParams()), 600);
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.simple, { ...ultiParams(), isUlti: false, isStageClear: false }), 600);
+});
+
+test('exchangeHoldFor: normal is the exchange\'s own length', () => {
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, ultiParams()), heroSequenceDurationMs(ultiParams()));
+});
+
+test('exchangeHoldFor: cinematic adds the cut-away time on top of normal', () => {
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, { ...ultiParams(), cutawayMs: 1650 }), heroSequenceDurationMs(ultiParams()) + 1650);
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, ultiParams()), heroSequenceDurationMs(ultiParams()));
+  // a profile without cut-aways ignores any that are asked for
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, { ...ultiParams(), cutawayMs: 1650 }), heroSequenceDurationMs(ultiParams()));
 });
