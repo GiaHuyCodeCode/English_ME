@@ -12,7 +12,7 @@ const TEST_SCRIPT: CinematicScript = {
   shots: [
     { kind: 'cutaway', ms: 350, costMs: 0, layers: [{ type: 'sunwheel', spin: 0.15, color: '#38bdf8' }, { type: 'prop', weapon: 'nodachi' }] },
     { kind: 'cutaway', ms: 450, costMs: 0, layers: [{ type: 'sunwheel', spin: 0.15, color: '#38bdf8' }, { type: 'hero', scale: 3, eyes: 'closed' }] },
-    { kind: 'cutaway', ms: 600, costMs: 0, layers: [{ type: 'sunwheel', spin: 0.3, color: '#fde047' }, { type: 'hero', scale: 3, eyes: 'glow' }, { type: 'marquee', text: 'TEST' }], particles: { fx: 'embers' as never, count: 12 } },
+    { kind: 'cutaway', ms: 600, costMs: 0, layers: [{ type: 'sunwheel', spin: 0.3, color: '#fde047' }, { type: 'hero', scale: 3, eyes: 'glow' }, { type: 'marquee', text: 'TEST' }], particles: { fx: 'sparkArc', count: 12 } },
     { kind: 'transition', ms: 250, costMs: 0, enter: 'whiteout', exit: 'whiteout' },
   ],
 };

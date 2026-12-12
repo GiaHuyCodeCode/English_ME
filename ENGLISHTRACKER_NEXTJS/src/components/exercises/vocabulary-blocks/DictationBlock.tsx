@@ -2,7 +2,7 @@ import { battleHighlight, inputStreakTier } from './battle-presentation';
 import { SIMPLE_ADVANCE_MS, exchangeHoldFor, useBattleMode } from './battle-mode';
 import { cinematicFor } from './cinematic-scripts';
 import { prepareCutawayArt, type CutawayArt } from './cutaway-art';
-import type { CinematicScript } from './cinematic-director';
+import { scriptMs, type CinematicScript } from './cinematic-director';
 import { markBossIntro, shouldPlayBossIntro } from './boss-intro-seen';
 import { BattleModeNotice, BattleModeSwitch } from './BattleModeSwitch';
 import { SimpleFrame } from './SimpleFrame';
@@ -260,6 +260,7 @@ export function DictationBlock({
   // What the bosses remember about this player (this device only), boss cards and the hidden boss.
   const memoryRef = useRef<BattleMemory>(emptyMemory());
   const [hiddenBoss, setHiddenBoss] = useState(false);
+  const [ultiCutaway, setUltiCutaway] = useState<{ wordEvent: string; script: CinematicScript; art: CutawayArt } | null>(null);
   const [bossIntro, setBossIntro] = useState<{ script: CinematicScript; art: CutawayArt } | null>(null);
   const endBossIntro = useCallback(() => {
     setBossIntro((current) => {
@@ -1242,7 +1243,16 @@ export function DictationBlock({
       // Keep the word on screen until the whole exchange has played: every beat of a normal combo, the
       // stage-clear ultimate, or the farewell ultimate. Mirrors the scene's timing (ultimate timing for
       // promotions and boss stage clears; ghost races have no stage-clear ultimate).
+      // Cinematic: a milestone or stage-clear ultimate plays its cut-away first, and the word stays up through it.
+      const reducedMotion = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+      const ultiScript = (promotionSpec || (stageClearedNow && opponentMode !== 'ghost')) && heroSkillSpec.isUlti
+        ? cinematicFor(profile, 'ulti', { warriorId: heroSkillSpec.warriorId, keyboardOpen, reducedMotion })
+        : null;
+      setUltiCutaway(ultiScript
+        ? { wordEvent, script: ultiScript, art: prepareCutawayArt(ultiScript, { warriorId: heroSkillSpec.warriorId, form: transformState.form, studentName: 'Hộ vệ' }) }
+        : null);
       const exchangeHoldMs = exchangeHoldFor(profile, {
+        cutawayMs: ultiScript ? scriptMs(ultiScript) : 0,
         combo: heroSkillSpec.combo,
         keyboardOpen,
         isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
@@ -2111,6 +2121,8 @@ export function DictationBlock({
         onHeroExchangeEnd={() => advance.current?.()}
         skipKey={skipKey}
         bossIntro={bossIntro}
+        ultiCutaway={ultiCutaway && ultiCutaway.wordEvent === wordEvent ? ultiCutaway : null}
+        onCutawayReveal={() => { exchangeSkipped.current = false; }}
         onBossIntroDone={endBossIntro}
       >
         {exerciseBody}
