@@ -57,7 +57,7 @@ import { HERO_PALETTE } from './hero-palettes';
 import PerfProbe from './PerfProbe';
 import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
-import { drawHdBoss, prewarmHdBoss } from './boss-hd';
+import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
 import { classicBattle } from './battle-flags';
@@ -130,6 +130,42 @@ const ULTI_IMPACT_SLOW_MS = 160;
 const ULTI_IMPACT_SLOW_RATE = 0.45;
 /** After an ultimate the next word waits this long: the scene's settle (one frame on) and the arena's wear land first, so the heaviest re-render does not share a frame with them. */
 const ULTI_HANDOVER_MS = 100;
+/** After an exchange that wears the arena, the wear is painted this long after it ends: clear of the settle, the hand-over and the warrior reveal. */
+const WEAR_DELAY_MS = 450;
+/** A streak milestone's new warrior is revealed this long after the ultimate ends, clear of the settle frame. */
+const PROMOTE_AFTER_MS = 80;
+
+// The painted stage of each boss (its three backdrop layers flattened), made once and reused.
+const stageBases = new Map<string, HTMLCanvasElement>();
+function stageBase(stageId: BossArchetypeId): HTMLCanvasElement {
+  let base = stageBases.get(stageId);
+  if (base) return base;
+  base = document.createElement('canvas');
+  base.width = 480;
+  base.height = 78;
+  const ctx = base.getContext('2d');
+  const layer = document.createElement('canvas');
+  if (ctx) {
+    ctx.imageSmoothingEnabled = false;
+    for (const depth of [0, 1, 2] as const) {
+      drawBattleBackdrop(layer, stageId, depth);
+      ctx.drawImage(layer, 0, 0);
+    }
+  }
+  stageBases.set(stageId, base);
+  return base;
+}
+// Inline transforms written by the frame loop, per element. A transform is only written when it changes: the loop
+// used to write the arena's (and the fighters') every frame even when nothing moved, and each write is a style
+// change that WebKit re-resolves and commits to the compositor.
+const lastTransform = new WeakMap<HTMLElement, string>();
+function setTransform(el: HTMLElement, value: string) {
+  if (lastTransform.get(el) === value) return;
+  lastTransform.set(el, value);
+  el.style.transform = value;
+}
+let scratch: HTMLCanvasElement | null = null;
+const stageScratch = () => (scratch ??= document.createElement('canvas'));
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
@@ -161,7 +197,7 @@ export default function VocabularyScene({
   eventKey,
   completed,
   total,
-  keyboardOpen = false,
+  keyboardOpen: keyboardOpenProp = false,
   seals,
   combo = false,
   streak = 0,
@@ -266,6 +302,18 @@ export default function VocabularyScene({
   /** Cinematic only: the 0.8 s cut-away when the boss turns on the player (phase two). */
   phaseTwoCutaway?: { bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null;
 }) {
+  const [driving, setDriving] = useState(false);
+  /** The frame guard's verdict on the last exchange, reported once the scene is at rest. */
+  const pendingVerdictRef = useRef<'ok' | 'demote' | null>(null);
+  // The keyboard state the scene lays itself out for. It follows the page except while an exchange plays: on a phone
+  // the keyboard showing or hiding mid-fight (a tap outside the input to watch the ultimate, iOS resizing its
+  // viewport) used to re-run the whole exchange: every effect on screen cleared, the clock re-timed to the other
+  // layout's duration (the fight jumped), the arena resized under fighters and effects whose positions had been
+  // measured for the old size, and both effect canvases reallocated. The change now lands once the exchange is over.
+  const [keyboardOpen, setLatchedKeyboard] = useState(keyboardOpenProp);
+  useEffect(() => {
+    if (!driving) setLatchedKeyboard(keyboardOpenProp);
+  }, [keyboardOpenProp, driving]);
   const keyboardOpenRef = useRef(keyboardOpen);
   keyboardOpenRef.current = keyboardOpen;
   const [phaseRun, setPhaseRun] = useState<{ bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null>(null);
@@ -297,7 +345,6 @@ export default function VocabularyScene({
   const vfxRef = useRef<BattleVfxHandle>(null);
   const damageRef = useRef<HTMLDivElement>(null);
   const ultiFxRef = useRef<HTMLDivElement>(null);
-  const [driving, setDriving] = useState(false);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
   const finishedExchangeRef = useRef('');
@@ -493,6 +540,10 @@ export default function VocabularyScene({
 
   // Keyboard open: expose the height of the area left above the keyboard so the arena keeps its full size
   // whenever it fits (CSS only shrinks it on screens too short to show both the arena and the input).
+  // iOS sends these on every frame of a scroll or a keyboard animation. Each write used to land even when nothing
+  // had changed, and moved the pinned cockpit with `top` (a layout and repaint of the whole scene, canvases
+  // included): a busy main thread (an ultimate) made it lag and jump. Now only changes are written, the cockpit
+  // moves with a transform (--vv-top), and the arena's own height (--vv-arena-h) never changes mid-exchange.
   useEffect(() => {
     const scene = sceneRef.current;
     const viewport = typeof window !== 'undefined' ? window.visualViewport : null;
@@ -500,11 +551,17 @@ export default function VocabularyScene({
     if (!keyboardOpen || !viewport) {
       scene.style.removeProperty('--vv-h');
       scene.style.removeProperty('--vv-top');
+      scene.style.removeProperty('--vv-arena-h');
       return;
     }
+    const write = (name: string, value: string) => {
+      if (scene.style.getPropertyValue(name) !== value) scene.style.setProperty(name, value);
+    };
     const update = () => {
-      scene.style.setProperty('--vv-h', Math.round(viewport.height) + 'px');
-      scene.style.setProperty('--vv-top', Math.round(viewport.offsetTop) + 'px');
+      const height = Math.round(viewport.height) + 'px';
+      write('--vv-h', height);
+      write('--vv-top', Math.round(viewport.offsetTop) + 'px');
+      if (!drivingRef.current) write('--vv-arena-h', height);
     };
     update();
     viewport.addEventListener('resize', update);
@@ -513,7 +570,9 @@ export default function VocabularyScene({
       viewport.removeEventListener('resize', update);
       viewport.removeEventListener('scroll', update);
     };
-  }, [keyboardOpen]);
+    // `driving`: the arena height catches up once the exchange is over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keyboardOpen, driving]);
 
   useEffect(() => {
     if (!isGhostMode || !ghostOpponent) {
@@ -639,18 +698,32 @@ export default function VocabularyScene({
 
   // The arena breaks up as the fight gets heavier (knockdowns, ultimates); a new boss gets a fresh arena.
   const [arenaWear, setArenaWear] = useState(0);
-  useEffect(() => setArenaWear(0), [stage.id, stageIndex]);
+  const wearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    // A wear step still waiting belongs to the boss that just left.
+    if (wearTimer.current) clearTimeout(wearTimer.current);
+    wearTimer.current = null;
+    setArenaWear(0);
+  }, [stage.id, stageIndex]);
+  useEffect(() => () => {
+    if (wearTimer.current) clearTimeout(wearTimer.current);
+  }, []);
   // The static stage: three backdrop layers and the battle damage, painted once per change.
+  // The three backdrop layers are painted once per boss and kept; a new level of wear only paints the wear over them.
+  // Re-painting all three (thousands of fillRects) into a fresh canvas used to land a few frames after every
+  // ultimate, while the hero was still turning back: a main-thread stall that Safari showed as a hitch.
   useEffect(() => {
     const ctx = stageRef.current?.getContext('2d');
     if (!ctx) return;
-    const layer = document.createElement('canvas');
-    for (const depth of [0, 1, 2] as const) {
-      drawBattleBackdrop(layer, stage.id, depth);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 480, 78);
+    ctx.drawImage(stageBase(stage.id), 0, 0);
+    const wear = isGhostMode ? 0 : arenaWear;
+    if (wear > 0) {
+      const layer = stageScratch();
+      drawArenaWear(layer, stage.id, wear, performance.now());
       ctx.drawImage(layer, 0, 0);
     }
-    drawArenaWear(layer, stage.id, isGhostMode ? 0 : arenaWear, performance.now());
-    ctx.drawImage(layer, 0, 0);
   }, [arenaWear, stage.id, isGhostMode]);
 
   // Perfect dodge: a short slow-motion sidestep.
@@ -665,12 +738,28 @@ export default function VocabularyScene({
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
   useEffect(() => setClassic(classicBattle()), []);
-  const bossDrawRef = useRef({ stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic });
-  bossDrawRef.current = { stageId: stage.id, damage: bossDamage, ghost: isGhostMode, enraged: phaseTwo, shadow: shadowBoss, classic };
-  // Every pose of the boss on stage is painted while idle, before the fight asks for it.
+  // The boss's painted look (cracks, rage) is held while an exchange plays: a hit that crosses a damage
+  // threshold would otherwise need every pose of the new look painted on the main thread mid-fight. The
+  // new look lands once the exchange is over, and the warm-up below then paints it while idle.
+  const [bossLook, setBossLook] = useState({ damage: bossDamage, enraged: phaseTwo });
+  const lookStageRef = useRef(stage.id);
   useEffect(() => {
-    if (!classic && !isGhostMode) prewarmHdBoss(stage.id, { damage: bossDamage, enraged: phaseTwo, shadow: shadowBoss });
-  }, [classic, isGhostMode, stage.id, bossDamage, phaseTwo, shadowBoss]);
+    const newBoss = lookStageRef.current !== stage.id;
+    lookStageRef.current = stage.id;
+    if (driving && !newBoss) return;
+    setBossLook((cur) => (cur.damage === bossDamage && cur.enraged === phaseTwo ? cur : { damage: bossDamage, enraged: phaseTwo }));
+  }, [driving, stage.id, bossDamage, phaseTwo]);
+  const bossDrawRef = useRef({ stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic });
+  bossDrawRef.current = { stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic };
+  // Every pose of the boss on stage is painted while idle, before the fight asks for it. A hit changes
+  // the boss's damage mid-exchange; repainting every pose on the main thread then lands on the hero's
+  // retreat (a Safari hitch), so the warm-up waits until the exchange has finished playing.
+  useEffect(() => {
+    if (driving) stopHdBossWarm();
+    if (driving || classic || isGhostMode) return;
+    const id = setTimeout(() => prewarmHdBoss(stage.id, { damage: bossLook.damage, enraged: bossLook.enraged, shadow: shadowBoss }), 400);
+    return () => clearTimeout(id);
+  }, [driving, classic, isGhostMode, stage.id, bossLook, shadowBoss]);
   const drawBossFrame = (now: number) => {
     const cur = bossDrawRef.current;
     if (cur.ghost || killed('boss')) return;
@@ -768,14 +857,14 @@ export default function VocabularyScene({
 
     const resetTransforms = () => {
       if (heroEl) {
-        heroEl.style.transform = 'translate3d(0px, 0px, 0)';
+        setTransform(heroEl, 'translate3d(0px, 0px, 0)');
         heroEl.style.removeProperty('filter');
       }
       if (bossEl) {
-        bossEl.style.transform = 'translate3d(0px, 0px, 0)';
+        setTransform(bossEl, 'translate3d(0px, 0px, 0)');
         bossEl.style.removeProperty('opacity');
       }
-      if (arenaEl) arenaEl.style.transform = 'translate3d(0px, 0px, 0)';
+      if (arenaEl) setTransform(arenaEl, 'translate3d(0px, 0px, 0)');
     };
 
     // `quiet`: the exchange is playing. The hero and boss canvases are drawn from refs then, so a pose change only
@@ -817,6 +906,9 @@ export default function VocabularyScene({
 
     const isCombatEvent = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
     if (!isCombatEvent) {
+      const verdict = pendingVerdictRef.current;
+      pendingVerdictRef.current = null;
+      if (verdict) reportFrameVerdict(verdict);
       exchangeStartRef.current = { key: '', at: 0 };
       revealRef.current = null;
       setCutawayRun(null);
@@ -903,6 +995,12 @@ export default function VocabularyScene({
     const vfx = vfxRef.current;
     // Resuming keeps the particles and hit count: begin() would respawn every past hit's burst in one frame.
     if (freshExchange) vfx?.begin();
+    // Spent ultimate overlays (invisible, but each still an arena-sized compositor layer) go at the start of the next
+    // exchange, before anything moves: left until the next ultimate they were composited on every frame of every
+    // fight in between.
+    if (freshExchange && ultiFxRef.current) {
+      for (const spent of Array.from(ultiFxRef.current.querySelectorAll('[data-done]'))) spent.remove();
+    }
     if (!wrong && accent === 'revive') audioManager.playBattleCue('revive');
     setDriving(true);
 
@@ -1016,7 +1114,7 @@ export default function VocabularyScene({
           // Smooth decaying wobble: a random offset per frame read as the screen glitching.
           const k = (freezeUntil - now) / ULTI_FREEZE_MS;
           const j = 3 * k * Math.sin((1 - k) * Math.PI * 4);
-          arenaEl.style.transform = `translate3d(${j.toFixed(1)}px, ${(j * 0.5).toFixed(1)}px, 0)`;
+          setTransform(arenaEl, `translate3d(${j.toFixed(1)}px, ${(j * 0.5).toFixed(1)}px, 0)`);
         }
         // The fighters hold, but the effects keep flowing: a whole frozen screen read as a hitch.
         if (vfx && lastVfxFrame) vfx.draw({ ...lastVfxFrame, nowMs: now });
@@ -1076,15 +1174,14 @@ export default function VocabularyScene({
         } else if (posing) {
           // Back to the boss: the sprite itself is drawn mirrored (spriteOpts.mirror), no CSS flip.
         }
-        heroEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)${pose}`;
+        setTransform(heroEl, `translate3d(${dx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)${pose}`);
       }
-      if (bossEl) bossEl.style.transform = `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`;
+      if (bossEl) setTransform(bossEl, `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`);
       if (arenaEl) {
         const sx = reducedMotion ? 0 : snapshot.shakePx;
-        arenaEl.style.transformOrigin = '66% 100%';
-        arenaEl.style.transform = sx !== 0
+        setTransform(arenaEl, sx !== 0
           ? `translate3d(${sx.toFixed(2)}px, ${(sx * 0.5).toFixed(2)}px, 0)`
-          : 'translate3d(0px, 0px, 0)';
+          : 'translate3d(0px, 0px, 0)');
       }
 
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
@@ -1162,6 +1259,9 @@ export default function VocabularyScene({
             const bx = bossBox.left - arenaBox.left + bossBox.width / 2;
             const by = bossBox.top - arenaBox.top + bossBox.height / 2;
             ultiFx(styles.ultiBurst, undefined, undefined, ultColor);
+            // The black beat of the impact frame (white and colour are the burst's ::before / ::after).
+            const burst = ultiFxRef.current?.lastElementChild;
+            if (burst?.classList.contains(styles.ultiBurst)) burst.appendChild(document.createElement('i'));
             ultiFx(styles.ultiRing, bx, by, ultColor);
             ultiFx(styles.ultiTint, undefined, undefined, ultColor);
           }
@@ -1234,15 +1334,23 @@ export default function VocabularyScene({
       } else {
         finishedExchangeRef.current = exchangeKey;
         // A skipped exchange jumps in time, so its frames say nothing about the device.
-        reportFrameVerdict(skipped ? 'ok' : frameGuardRef.current.endExchange());
+        // Reported once the scene is at rest (see the non-combat branch above): a demotion re-renders the whole lesson
+        // with another profile, and doing it here put that on the frame the ultimate ends in.
+        pendingVerdictRef.current = skipped ? 'ok' : frameGuardRef.current.endExchange();
         resetTransforms();
         vfx?.clear();
         // The CSS flip back to idle (driving off) and the re-render for wear / the next word would otherwise all land
         // in this one frame: after a long ultimate that read as a final hitch. State work moves one frame later.
         const wear = !isGhostMode && (knockdown || bossUltimate) && !slowMotion;
-        // After an ultimate the wear waits one frame more than the settle below: two re-renders in one frame were the hitch.
-        const addWear = () => setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1));
-        if (wear) requestAnimationFrame(ultiMove ? () => requestAnimationFrame(addWear) : addWear);
+        // The wear (a re-render and a repaint of the stage) waits until the settle, the hand-over and any warrior
+        // reveal are done, so it never shares their frames.
+        if (wear) {
+          if (wearTimer.current) clearTimeout(wearTimer.current);
+          wearTimer.current = setTimeout(() => {
+            wearTimer.current = null;
+            setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1));
+          }, promoting && !effectiveClear ? PROMOTE_AFTER_MS + HERO_TRANSFORM_MS + WEAR_DELAY_MS : WEAR_DELAY_MS);
+        }
         // The boss keeps acting after the exchange: it gloats over the hero, or picks itself up off the floor.
         if (!isGhostMode && !(finished && opened) && !effectiveClear) {
           if (wrong) {
@@ -1263,12 +1371,14 @@ export default function VocabularyScene({
         else settle();
         // The next warrior enters only after the outgoing warrior's ultimate.
         if (promoting) {
-          warriorSwapTimer.current = setTimeout(() => setShown({ form: heroForm, warriorId }), effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
+          // Not at 0 ms: that landed on the settle frame, so the scene re-rendered twice in a row and the reveal (new
+          // sprite, burst, sound) started on top of it. It now comes a few frames after the hero is at rest.
+          warriorSwapTimer.current = setTimeout(() => setShown({ form: heroForm, warriorId }), effectiveClear ? STAGE_CLEAR_PAUSE_MS : PROMOTE_AFTER_MS);
         }
         if (!wrong) {
           // Hero is back at its spot: hand over to the next word now, or once the new warrior is revealed
           // (and the next boss walks in, after a stage clear).
-          const after = (promoting ? HERO_TRANSFORM_MS : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
+          const after = (promoting ? HERO_TRANSFORM_MS + (effectiveClear ? 0 : PROMOTE_AFTER_MS) : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
           if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
           if (after > 0 || ultiMove) exchangeEndTimer.current = setTimeout(() => onHeroExchangeEndRef.current?.(), Math.max(after, ultiMove ? ULTI_HANDOVER_MS : 34));
           else onHeroExchangeEndRef.current?.();
@@ -1280,7 +1390,8 @@ export default function VocabularyScene({
     let lastFrameAt = 0;
     const tick = (now: number) => {
       // A gap over a second is a hidden tab, not a slow frame.
-      if (lastFrameAt > 0 && now - lastFrameAt < 1000) frameGuardRef.current.push(now - lastFrameAt);
+      // Frames behind a cut-away are not the fight: they must not get cinematic demoted for its own staging.
+      if (lastFrameAt > 0 && now - lastFrameAt < 1000 && exchangeStartRef.current.at !== Infinity) frameGuardRef.current.push(now - lastFrameAt);
       lastFrameAt = now;
       const t0 = perfSignals.onTick ? performance.now() : 0;
       perfSignals.phase = '';

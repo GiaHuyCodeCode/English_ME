@@ -86,6 +86,12 @@ const lookOf = (opts: BossDrawOptions): Look => ({ phase: opts.enraged ? 2 : 1, 
 let warmTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Paints the boss's frames one per tick while nothing else runs, so a new pose never costs a hitch mid-fight. */
+/** Stops a warm-up in progress, so it never paints on the main thread while an exchange plays. */
+export function stopHdBossWarm() {
+  if (warmTimer) clearTimeout(warmTimer);
+  warmTimer = null;
+}
+
 export function prewarmHdBoss(boss: number | BossArchetypeId, opts: BossDrawOptions = {}) {
   if (typeof document === 'undefined') return;
   const bossId = resolveBossId(boss);
