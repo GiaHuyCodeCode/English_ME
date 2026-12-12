@@ -5,6 +5,7 @@ import { createPixelFxLayer, type PixelHit, type PixelSpawn } from './pixel-fx-l
 import { PFX, type PixelFxModule } from './pixel-fx-catalog';
 import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
+import { createFrameGate } from './frame-gate';
 import type { PfxName, PixelFxCommand, PixelFxReply } from './pixel-fx-protocol';
 import type { HeroMove, TechniqueFx } from './combat-engine';
 import type { FxCue } from './hero-identity/types';
@@ -41,11 +42,10 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
   let canvas = makeCanvas(host);
   let local: ReturnType<typeof createPixelFxLayer> | null = null;
   let worker: Worker | null = null;
-  let inFlight = false;
+  const gate = createFrameGate();
   let pending = 0;
   let styled = '';
   let hidden = false;
-  let sentAt = 0;
   // The worker may be mid-frame (or warming) when an exchange ends: its clear then lands late, and the last picture
   // hung on screen. Hiding the canvas here is instant; the next effect shows it again.
   const show = () => {
@@ -57,7 +57,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
   const goLocal = () => {
     worker?.terminate();
     worker = null;
-    inFlight = false;
+    gate.done();
     if (local) return;
     // A canvas handed to a worker cannot be drawn on here any more: start a fresh one.
     canvas.remove();
@@ -71,7 +71,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       worker = new Worker(new URL('./pixel-fx.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e: MessageEvent<PixelFxReply>) => {
         if (e.data.t === 'done') {
-          inFlight = false;
+          gate.done();
           if (e.data.paintMs) perfSignals.onPaint?.(e.data.paintMs);
         } else goLocal();
       };
@@ -128,8 +128,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
         hidden = true;
         canvas.style.visibility = 'hidden';
       }
-      // A reply lost to a stalled worker must not stop the frames for good.
-      inFlight = false;
+      // The frame gate stays as it is: the worker may still be painting, and a frame sent on top of it would queue.
       if (local) {
         local.reset();
         canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
@@ -158,12 +157,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
         canvas.style.height = `${h}px`;
       }
       if (!frozen) pending += dt;
-      // One frame in flight at a time: a busy worker skips frames and catches up on the time instead of
-      // building a queue that would play the effects ever later.
-      const now = performance.now();
-      if (inFlight && now - sentAt < 250) return;
-      inFlight = true;
-      sentAt = now;
+      if (!gate.tryStart(performance.now())) return;
       send({ t: 'frame', cssW, cssH, scale, dt: Math.min(pending, MAX_STEP), now: nowMs });
       pending = 0;
     },
