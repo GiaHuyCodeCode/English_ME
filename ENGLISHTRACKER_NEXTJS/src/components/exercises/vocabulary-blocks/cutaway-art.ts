@@ -6,7 +6,6 @@ import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
 import type { WarriorArchetypeId } from './combat-engine';
 import { drawBattleBoss } from './boss-art';
 import type { BossArchetypeId } from './boss-stages';
-import { HERO_PALETTE } from './hero-palettes';
 import { scriptMs, type CinematicScript, type CutawayLayer } from './cinematic-director';
 
 /** A hidden tab stops rAF; the cut-away still has to end, so a timer this far past the script closes it. */
@@ -78,8 +77,8 @@ function drawSunwheel(color: string): HTMLCanvasElement {
   return c;
 }
 
-const HEAD_W = 48;
-const HEAD_H = 36;
+const HEAD_W = 36;
+const HEAD_H = 28;
 
 function spriteOf(ctx: CutawayArtContext, glow: boolean): ImageData | null {
   const c = document.createElement('canvas');
@@ -93,10 +92,10 @@ function spriteOf(ctx: CutawayArtContext, glow: boolean): ImageData | null {
 
 /**
  * The hero's face, not the whole body: a head-and-shoulders crop of the real sprite. The eyes are found by lighting
- * them (the glowing sprite differs from the plain one exactly at the eye pixels). The closed, open and glowing portraits
- * share the same crop, with individual hero colours supplying the rim light and eye accents.
+ * them (the glowing sprite differs from the plain one exactly at the eye pixels). Closed, a lid of the skin around
+ * them covers those pixels and a dark lash line sits on their lower row; open, the eyes are the glowing ones.
  */
-function drawHero(ctx: CutawayArtContext, eyeState: 'closed' | 'open' | 'glow'): HTMLCanvasElement {
+function drawHero(ctx: CutawayArtContext, glow: boolean): HTMLCanvasElement {
   const out = document.createElement('canvas');
   out.width = HEAD_W;
   out.height = HEAD_H;
@@ -104,78 +103,40 @@ function drawHero(ctx: CutawayArtContext, eyeState: 'closed' | 'open' | 'glow'):
   const plain = spriteOf(ctx, false);
   const lit = spriteOf(ctx, true);
   if (!og || !plain || !lit) return out;
-  const eyePixels: number[] = [];
+  const eyes: number[] = [];
   for (let i = 0; i < 64 * 48; i++) {
     const o = i * 4;
-    if (plain.data[o + 3] > 0 && (plain.data[o] !== lit.data[o] || plain.data[o + 1] !== lit.data[o + 1] || plain.data[o + 2] !== lit.data[o + 2])) eyePixels.push(i);
+    if (plain.data[o + 3] > 0 && (plain.data[o] !== lit.data[o] || plain.data[o + 1] !== lit.data[o + 1] || plain.data[o + 2] !== lit.data[o + 2])) eyes.push(i);
   }
-  const cx = eyePixels.length ? Math.round(eyePixels.reduce((sum, i) => sum + (i % 64), 0) / eyePixels.length) : 22;
-  const cy = eyePixels.length ? Math.round(eyePixels.reduce((sum, i) => sum + Math.floor(i / 64), 0) / eyePixels.length) : 21;
-  const centers = [eyePixels.filter((i) => i % 64 < cx), eyePixels.filter((i) => i % 64 >= cx)]
-    .map((pixels, index) => ({
-      x: pixels.length ? Math.round(pixels.reduce((sum, i) => sum + (i % 64), 0) / pixels.length) : cx + (index ? 3 : -2),
-      y: pixels.length ? Math.round(pixels.reduce((sum, i) => sum + Math.floor(i / 64), 0) / pixels.length) : cy,
-    }));
-  const base = eyeState === 'glow' ? lit : plain;
+  const base = glow ? lit : plain;
+  if (!glow && eyes.length) {
+    const eyeSet = new Set(eyes);
+    const skinAt = (x: number, y: number): [number, number, number] | null => {
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [0, -2], [0, 2]]) {
+        const k = (y + dy) * 64 + (x + dx);
+        if (x + dx < 0 || x + dx > 63 || y + dy < 0 || y + dy > 47 || eyeSet.has(k)) continue;
+        const o = k * 4;
+        if (base.data[o + 3] > 0) return [base.data[o], base.data[o + 1], base.data[o + 2]];
+      }
+      return null;
+    };
+    const maxY = Math.max(...eyes.map((i) => Math.floor(i / 64)));
+    for (const i of eyes) {
+      const x = i % 64;
+      const y = Math.floor(i / 64);
+      const o = i * 4;
+      const lid = y === maxY ? [24, 16, 30] : skinAt(x, y);
+      if (lid) { base.data[o] = lid[0]; base.data[o + 1] = lid[1]; base.data[o + 2] = lid[2]; base.data[o + 3] = 255; }
+    }
+  }
   const full = document.createElement('canvas');
   full.width = 64;
   full.height = 48;
-  const fg = full.getContext('2d');
-  fg?.putImageData(base, 0, 0);
-  const sourceX = Math.max(0, Math.min(64 - HEAD_W, cx - HEAD_W / 2));
-  const sourceY = Math.max(0, Math.min(48 - HEAD_H, cy - 14));
+  full.getContext('2d')?.putImageData(base, 0, 0);
+  const cx = eyes.length ? Math.round(eyes.reduce((sum, i) => sum + (i % 64), 0) / eyes.length) : 22;
+  const cy = eyes.length ? Math.round(eyes.reduce((sum, i) => sum + Math.floor(i / 64), 0) / eyes.length) : 14;
   og.imageSmoothingEnabled = false;
-  og.drawImage(full, sourceX, sourceY, HEAD_W, HEAD_H, 0, 0, HEAD_W, HEAD_H);
-
-  const [dark, main, hot] = HERO_PALETTE[ctx.warriorId ?? ''] ?? ['#1a1033', '#fde047', '#ffffff'];
-  const eyeSet = new Set(eyePixels);
-  for (const eye of centers) {
-    const x = Math.max(0, Math.min(HEAD_W - 1, eye.x - sourceX));
-    const y = Math.max(0, Math.min(HEAD_H - 1, eye.y - sourceY));
-    const tones = new Map<string, { rgb: [number, number, number]; count: number }>();
-    for (let fy = eye.y + 1; fy <= eye.y + 5; fy++) for (let fx = eye.x - 3; fx <= eye.x + 3; fx++) {
-      if (fx < 0 || fx >= 64 || fy < 0 || fy >= 48 || eyeSet.has(fy * 64 + fx)) continue;
-      const o = (fy * 64 + fx) * 4;
-      if (plain.data[o + 3] < 128) continue;
-      const rgb: [number, number, number] = [plain.data[o], plain.data[o + 1], plain.data[o + 2]];
-      const key = rgb.join(',');
-      const tone = tones.get(key);
-      tones.set(key, { rgb, count: (tone?.count ?? 0) + 1 });
-    }
-    const [r, g, b] = Array.from(tones.values()).sort((a, z) => z.count - a.count)[0]?.rgb ?? [205, 155, 129];
-    og.fillStyle = `rgb(${r}, ${g}, ${b})`;
-    const left = Math.max(0, x - 3), top = Math.max(0, y - 2);
-    og.fillRect(left, top, Math.min(HEAD_W, x + 4) - left, Math.min(HEAD_H, y + 3) - top);
-    og.fillStyle = dark;
-    og.fillRect(Math.max(0, x - 3), Math.max(0, y - 4), 6, 1);
-    if (eyeState === 'closed') {
-      og.fillStyle = dark;
-      og.fillRect(Math.max(0, x - 2), y, 5, 1);
-      og.fillStyle = main;
-      og.fillRect(Math.max(0, x - 1), y, 2, 1);
-      og.fillStyle = dark;
-      og.fillRect(Math.max(0, x + 2), Math.max(0, y - 1), 1, 2);
-    } else {
-      og.fillStyle = dark;
-      og.fillRect(Math.max(0, x - 3), Math.max(0, y - 1), 6, 4);
-      og.fillStyle = eyeState === 'glow' ? hot : main;
-      og.fillRect(Math.max(0, x - 2), y, 4, 2);
-      og.fillStyle = dark;
-      og.fillRect(x, y, 2, 2);
-      og.fillStyle = '#ffffff';
-      og.fillRect(x, y, 1, 1);
-    }
-  }
-  og.save();
-  og.globalCompositeOperation = 'source-atop';
-  const rim = og.createLinearGradient(0, 0, HEAD_W, HEAD_H);
-  rim.addColorStop(0, `${dark}55`);
-  rim.addColorStop(0.55, `${main}12`);
-  rim.addColorStop(1, `${hot}45`);
-  og.globalAlpha = eyeState === 'glow' ? 0.5 : 0.22;
-  og.fillStyle = rim;
-  og.fillRect(0, 0, HEAD_W, HEAD_H);
-  og.restore();
+  og.drawImage(full, Math.max(0, Math.min(64 - HEAD_W, cx - HEAD_W / 2)), Math.max(0, Math.min(48 - HEAD_H, cy - 11)), HEAD_W, HEAD_H, 0, 0, HEAD_W, HEAD_H);
   return out;
 }
 
@@ -218,7 +179,7 @@ export function prepareCutawayArt(script: CinematicScript, ctx: CutawayArtContex
     if (!bmp) {
       if (key.startsWith('sunwheel:')) bmp = drawSunwheel(key.slice(9));
       else if (key.startsWith('boss:')) bmp = drawBoss(key.slice(5));
-      else if (key.startsWith('hero:')) bmp = drawHero(ctx, key.slice(5) as 'closed' | 'open' | 'glow');
+      else if (key.startsWith('hero:')) bmp = drawHero(ctx, key === 'hero:glow');
       else bmp = drawProp(ctx);
       cache.set(cacheKey, bmp);
     }
