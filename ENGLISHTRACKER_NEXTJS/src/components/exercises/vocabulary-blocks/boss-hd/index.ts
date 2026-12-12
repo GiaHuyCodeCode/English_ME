@@ -12,7 +12,7 @@ import { POSE_FRAMES, type HdPose } from './rig';
 
 export { HD_H, HD_W } from './painter';
 
-/** Rage flames behind the boss: outer, inner, core. */
+/** Outer, inner and core tones for each boss's restrained phase aura. */
 const AURA: Record<BossArchetypeId, readonly [string, string, string]> = {
   spectral_lich: ['#0284c7', '#22d3ee', '#e0f2fe'],
   magma_demon: ['#b91c1c', '#f97316', '#fef08a'],
@@ -108,9 +108,9 @@ export function prewarmHdBoss(boss: number | BossArchetypeId, opts: BossDrawOpti
 /** Which of the pose's frames the clock is on. */
 function frameOf(pose: HdPose, t: number, clock: number, enraged: boolean): number {
   const beat: Record<HdPose, number> = {
-    idle: enraged ? 120 : 160, dash: 1, windup: 70, attack: 70, hit: 60, stunned: 150, laugh: 115, flex: 80, down: 1,
+    idle: enraged ? 120 : 160, dash: 1, windup: 85, attack: 34, hit: 50, stunned: 130, laugh: 115, flex: 60, down: 1,
   };
-  const time = pose === 'idle' || pose === 'windup' || pose === 'attack' ? clock : t;
+  const time = pose === 'idle' ? clock : t;
   return Math.floor(time / beat[pose]) % POSE_FRAMES[pose];
 }
 
@@ -127,20 +127,66 @@ function groundShadow(ctx: CanvasRenderingContext2D, half: number, centre: numbe
   ctx.globalAlpha = 1;
 }
 
-/** Tongues of flame rising behind the body. */
-function aura(ctx: CanvasRenderingContext2D, colors: readonly [string, string, string], strength: number, clock: number) {
-  const tick = Math.floor(clock / 90);
-  for (let i = 0; i < 17; i++) {
-    const x = 7 + i * 5;
-    const middle = 1 - Math.abs(i - 8) / 9;
-    const h = Math.round((14 + middle * 42 + ((i * 7 + tick * 3) % 11)) * strength);
-    ctx.globalAlpha = 0.45;
-    rect(ctx, colors[0], x, HD_FLOOR - h, 4, h);
-    ctx.globalAlpha = 0.6;
-    rect(ctx, colors[1], x + 1, HD_FLOOR - h * 0.6, 2, Math.round(h * 0.6));
-    if ((i + tick) % 4 === 0) rect(ctx, colors[2], x + 1, HD_FLOOR - h - 3, 2, 2);
+/** A compact halo and one recognizable signature motif per boss, kept behind the silhouette. */
+function aura(ctx: CanvasRenderingContext2D, bossId: BossArchetypeId, colors: readonly [string, string, string], strength: number, clock: number) {
+  const tick = Math.floor(clock / 100) % 4;
+  const pulse = [0.7, 0.88, 1, 0.82][tick] * strength;
+  ctx.save();
+  ctx.globalAlpha = 0.28 * pulse;
+  ctx.strokeStyle = colors[0];
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(48, 47, 31, 28, 0, Math.PI, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 0.68 * pulse;
+  ctx.fillStyle = colors[1];
+  const mark = (x: number, y: number, w = 2, h = 2) => ctx.fillRect(x, y, w, h);
+  const slash = (points: readonly (readonly [number, number])[], color = colors[1]) => {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.stroke();
+  };
+  switch (bossId) {
+    case 'spectral_lich':
+      for (const [x, y] of [[24, 31], [35, 21], [48, 17], [61, 21], [72, 31]] as const) mark(x, y + tick % 2, 2, 3);
+      break;
+    case 'magma_demon':
+      for (const [x, h] of [[30, 8], [48, 13], [66, 8]] as const) {
+        mark(x, 42 - h - tick % 3, 3, h + 2);
+        mark(x + 1, 41 - h - tick % 3, 1, h);
+      }
+      break;
+    case 'crimson_juggernaut':
+      slash([[19, 34], [26, 27], [32, 32], [39, 23]], colors[2]);
+      slash([[57, 23], [64, 32], [70, 27], [77, 34]], colors[2]);
+      break;
+    case 'shadow_monarch':
+      slash([[23, 48], [28, 35], [35, 29]], colors[2]);
+      slash([[73, 48], [68, 35], [61, 29]], colors[2]);
+      mark(47, 16 + tick % 2);
+      break;
+    case 'curse_king':
+      for (const [x, y] of [[26, 30], [35, 22], [61, 22], [70, 30]] as const) {
+        mark(x, y, 4, 1);
+        mark(x + 1, y - 2, 1, 5);
+      }
+      break;
+    case 'six_eyed_swordsman':
+      slash([[22, 39], [39, 24], [52, 17]], colors[2]);
+      slash([[74, 39], [57, 24], [44, 17]], '#ffffff');
+      break;
+    case 'ant_emperor':
+      slash([[45, 32], [34, 21], [23, 18], [17, 25]], colors[2]);
+      slash([[51, 32], [62, 21], [73, 18], [79, 25]], colors[2]);
+      break;
+    case 'storm_dragon':
+      slash([[26, 47], [33, 38], [29, 34], [40, 22]], colors[2]);
+      slash([[70, 47], [63, 38], [67, 34], [56, 22]], '#ffffff');
+      break;
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
 const lastDrawn = new WeakMap<HTMLCanvasElement, string>();
@@ -185,7 +231,7 @@ export function drawHdBoss(
   const shatter = stayDown ? Math.min(1, Math.max(0, (t - SHATTER_AT) / SHATTER_MS)) : 0;
 
   groundShadow(ctx, look.shadow || enraged ? 40 : 32, 50);
-  if (flames) aura(ctx, colors, pose === 'flex' ? Math.min(1, t / 200) : 0.62, clock);
+  if (flames) aura(ctx, bossId, colors, pose === 'flex' ? Math.min(1, t / 200) : 0.62, clock);
 
   const [x0, y0, x1, y1] = art.box;
   /** Where the knocked-down body goes at time `at`: tipped back, its lowest corner on the floor. */
