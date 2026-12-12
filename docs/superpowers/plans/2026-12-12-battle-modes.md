@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Chế độ chỉ áp cho `dictation`. Lưu ở `localStorage` khoá `me_battle_mode`; mặc định `normal`; cờ URL `?mode=simple|normal|cinematic` ghi đè cho tab (sessionStorage, giống `battle-flags.ts`).
+- Chế độ chỉ áp cho `dictation`; chế độ `test` (Trắc nghiệm) không đổi gì. Lưu ở `localStorage` khoá `me_battle_mode`; mặc định `normal`; cờ URL `?mode=simple|normal|cinematic` ghi đè cho tab (sessionStorage, giống `battle-flags.ts`).
 - Simple: **không mount** `VocabularyScene` (không rAF arena, không worker pixelfx, không nhạc trận); logic trận (streak, form, warrior, seals, bonus, `recordWin`, milestones đua) vẫn chạy y nguyên.
 - Simple: trả lời đúng → sang từ sau sau **600 ms**; không gọi `onTriggerStageClear`.
 - Normal: hành vi và hình ảnh **không đổi**.
@@ -34,11 +34,9 @@
 
 ---
 
-### Task 0 (CHỜ ANH XÁC NHẬN): "Bỏ chế độ test"
+### Chế độ test (Trắc nghiệm): giữ nguyên
 
-Hai cách hiểu; chỉ làm khi anh chốt:
-- **(a) Gỡ hẳn tab Trắc nghiệm**: liên quan `VocabularyExercise.tsx` (MODES, `isBattleMode`, `TestBlock`), `app/student/lessons/[id]/page.tsx`, `app/student/assignments/[id]/page.tsx`, `lib/vocab-review.ts`, `lib/auto-submit.ts`, backend `MODES = List.of("dictation","test")`. Cần quyết định bài giao kiểu `test` đã tồn tại sẽ mở thành gì (đề xuất: `dictation`).
-- **(b) Chỉ loại `test` khỏi phạm vi 3 chế độ**: không cần code — các task dưới đã chỉ đụng `dictation`.
+Không có việc gỡ bỏ. Ba chế độ chỉ áp cho `dictation`; `isBattleMode`, `TestBlock`, các route bài học/bài giao và `MODES = List.of("dictation","test")` ở backend giữ nguyên.
 
 ---
 

@@ -17,7 +17,7 @@ Tài liệu nền: `doc/BRAINSTORM_CINEMATIC_BOSS_ULTI.md` (phân tích video, �
 | Lưu ở đâu | **Trên máy** (`localStorage`), không backend, không đồng bộ giữa thiết bị |
 | Hướng xây | **Hồ sơ chế độ**: một `BattleMode` ánh xạ ra bộ cờ khả năng; các component đọc cờ, không nhân đôi scene |
 | Đua ghost | **Đồng hồ chỉ đếm thời gian suy nghĩ + gõ**: dừng từ lúc trả lời đúng tới khi từ mới hiện, ở cả 3 chế độ. Ghost cũ (đếm cả animation) không đua chung với ghost mới: đổi phiên bản đua của dictation |
-| Chế độ `test` (Trắc nghiệm) | Anh: "Bỏ chế độ test" — **chờ xác nhận nghĩa** (gỡ hẳn tab Trắc nghiệm, hay chỉ loại khỏi phạm vi 3 chế độ) |
+| Chế độ `test` (Trắc nghiệm) | **Giữ nguyên.** Anh đã yêu cầu bỏ, rồi huỷ yêu cầu đó. Trắc nghiệm nằm ngoài 3 chế độ: không đổi UI, logic hay backend |
 | Công cụ khi xây | `impeccable` (UI, motion), `taste-skill` (chống AI slop), thư viện `pixelfx` (bản vendored `src/lib/pixelfx`, upstream patchgg/pixelfx-effect) cho mọi hạt/hiệu ứng pixel |
 
 ## 3. Mục tiêu / Không làm / Thất bại nếu
