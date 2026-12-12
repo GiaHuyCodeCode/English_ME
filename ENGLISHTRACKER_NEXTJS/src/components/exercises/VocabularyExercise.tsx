@@ -41,10 +41,11 @@ import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBa
 import {
   createBattleClock,
   getEffectiveElapsedMs,
-  pauseBattleClock,
-  resumeBattleClock,
+  holdBattleClock,
+  releaseBattleClock,
   STAGE_CLEAR_PAUSE_MS,
   type BattlePauseState,
+  type ClockHold,
 } from './vocabulary-blocks/combat-engine';
 import { VocabLeaderboardModal } from './vocabulary-blocks/VocabLeaderboardModal';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
@@ -206,17 +207,30 @@ export function VocabularyExercise({
     ? assignedSession.cards.map((card) => vocabCards.find((item) => normalizeWord(item.word) === normalizeWord(card.word)) ?? card)
     : vocabCards, [ordered, assignedSession, vocabCards]);
 
+  // The race clock counts thinking and typing only: it is held from the right answer until the next word shows, and
+  // through stage-clear and cut-away moments, so the battle mode a student picks never changes their race time.
+  const clockHoldsRef = useRef<ReadonlySet<ClockHold>>(new Set());
+  const holdClock = useCallback((reason: ClockHold) => {
+    const next = holdBattleClock(battleClockRef.current, clockHoldsRef.current, reason, performance.now());
+    battleClockRef.current = next.state;
+    clockHoldsRef.current = next.holds;
+  }, []);
+  const releaseClock = useCallback((reason: ClockHold) => {
+    const next = releaseBattleClock(battleClockRef.current, clockHoldsRef.current, reason, performance.now());
+    battleClockRef.current = next.state;
+    clockHoldsRef.current = next.holds;
+  }, []);
+
   const pauseBattleFor = useCallback((durationMs: number = STAGE_CLEAR_PAUSE_MS) => {
-    const now = performance.now();
-    battleClockRef.current = pauseBattleClock(battleClockRef.current, now);
+    holdClock('stageClear');
     setIsStageClearPaused(true);
     if (stageClearTimerRef.current) clearTimeout(stageClearTimerRef.current);
     stageClearTimerRef.current = setTimeout(() => {
       stageClearTimerRef.current = null;
-      battleClockRef.current = resumeBattleClock(battleClockRef.current, performance.now());
+      releaseClock('stageClear');
       setIsStageClearPaused(false);
     }, durationMs);
-  }, []);
+  }, [holdClock, releaseClock]);
 
   useEffect(() => () => {
     if (stageClearTimerRef.current) clearTimeout(stageClearTimerRef.current);
@@ -226,7 +240,10 @@ export function VocabularyExercise({
     if (!session?.id || raceStart.current === null || milestones.current.length >= session.cards.length) return;
     const effectiveMs = Math.round(getEffectiveElapsedMs(battleClockRef.current, performance.now()));
     milestones.current.push(Math.max(1, effectiveMs, (milestones.current.at(-1) ?? 0) + 1));
-  }, [session]);
+    // Until the next word shows, the time is the exchange's, not the student's. The last word has no next one.
+    // (Trắc nghiệm is not part of the battle modes and keeps its clock as it was.)
+    if (activeMode === 'dictation' && milestones.current.length < session.cards.length) holdClock('answer');
+  }, [session, holdClock, activeMode]);
   const useCardIds = Boolean(reviewSession) || enableAssignedSession;
   const cardAnswerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
   const freezeAssignedSession = () => { assignedSessionLocked.current = true; };
@@ -308,6 +325,7 @@ export function VocabularyExercise({
     const startedAt = performance.now();
     raceStart.current = startedAt;
     battleClockRef.current = createBattleClock(startedAt);
+    clockHoldsRef.current = new Set();
     setIsStageClearPaused(false);
     milestones.current = [];
     setElapsedTimeMs(0);
@@ -1272,6 +1290,7 @@ export function VocabularyExercise({
                     vocabCards={exerciseCards}
                     ordered={ordered}
                     onWordComplete={finishWord}
+                    onWordShown={() => releaseClock('answer')}
                     answers={textAnswers}
                     attemptsRecord={dictationAttempts}
                     useCardIds={useCardIds}

@@ -155,6 +155,8 @@ interface DictationBlockProps {
   useCardIds?: boolean;
   ordered?: boolean;
   onWordComplete?: () => void;
+  /** A new word is on screen: the race clock starts counting again. */
+  onWordShown?: () => void;
   renderGhostTrack?: (completed: number, total: number) => ReactNode;
   renderGhostResults?: ReactNode;
   hideStudentAnswer?: boolean;
@@ -194,6 +196,7 @@ export function DictationBlock({
   useCardIds = false,
   ordered = false,
   onWordComplete,
+  onWordShown,
   renderGhostTrack,
   renderGhostResults,
   onProgressUpdate,
@@ -712,6 +715,7 @@ export function DictationBlock({
     if (lastTurnEvent.current === wordEvent) return;
     lastTurnEvent.current = wordEvent;
     wordShownAt.current = performance.now();
+    onWordShown?.();
     clearParry();
     const turn = turnRef.current;
     turnRef.current += 1;
