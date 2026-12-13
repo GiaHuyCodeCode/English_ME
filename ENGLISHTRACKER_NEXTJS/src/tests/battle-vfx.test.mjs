@@ -132,3 +132,16 @@ test('battle VFX render every accent and boss attack without text or invalid can
   handle.draw({ progress: 0.5, nowMs: 4000, width: 360, height: 160, reducedMotion: true, wrong: false, bossCenter: [280, 90], snapshot: { hitIndex: 1 } });
   assert.ok(calls - before <= 4, 'reduced motion leaves the vector canvas still (one held pixel frame instead)');
 });
+
+test("the hero's domain is painted behind the fighters, not on the effects canvas above them", async () => {
+  const { readFileSync } = await import('node:fs');
+  const dir = new URL('../components/exercises/vocabulary-blocks/', import.meta.url);
+  const scene = readFileSync(new URL('VocabularyScene.tsx', dir), 'utf8');
+  const at = (s) => scene.indexOf(s);
+  assert.ok(at('className={styles.backdrop}') < at('className={styles.domain}'), 'domain above the backdrop');
+  assert.ok(at('className={styles.domain}') < at('className={styles.actors}'), 'domain below the hero and the boss');
+  assert.ok(at('className={styles.actors}') < at('<BattleVfxCanvas'), 'effects above the fighters');
+  assert.match(scene, /domainCanvas=\{domainRef\}/);
+  const canvas = readFileSync(new URL('BattleVfxCanvas.tsx', dir), 'utf8');
+  assert.match(canvas, /drawDomain\(dctx \?\? ctx,/);
+});

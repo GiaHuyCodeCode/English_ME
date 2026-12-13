@@ -65,12 +65,13 @@ const MAX_LIVE = 14;
  * Most all live effects may cost at once (ms on the measuring PC, pixel-fx-cost.ts) when an ultimate's combo adds
  * one. Each beat spawned its impact, its school's slash and its technique cues while the last beat's effects and the
  * 1.4 s build-up phase were still playing, and a technique cue alone can cost 14 ms (portal, bigExplosion): the first
- * blows of an ultimate stacked up to ~23 ms a frame here, several times that on Safari/iPhone. Over the budget,
- * earlier blows' effects make way, then the technique falls back to the school's light slash; the impact always lands.
+ * blows of an ultimate stacked up to ~23 ms a frame here, several times that on Safari/iPhone. Over the budget a
+ * technique cue is held back a moment (never dropped, never cutting an effect already playing), and the blow's impact
+ * always lands at once.
  */
 export const ULTI_COMBO_BUDGET_MS = 10;
-/** An older blow's effect is only cut once it has shown this long (s), so nothing blinks in and out. */
-const MIN_SHOWN_S = 0.12;
+/** A technique cue with no room in an ultimate waits at most this long, ms, before it plays anyway (never dropped). */
+const COMBO_WAIT_MS = 300;
 
 /** Runtime settings of the layer (the teacher's battle tuning, per mode). */
 export interface PixelFxTuning {
@@ -78,8 +79,6 @@ export interface PixelFxTuning {
   budgetMs?: number;
   /** An ultimate's build-up effect that does not fit waits up to this long for room, ms (0: plays at once). */
   staggerMaxMs?: number;
-  /** An earlier blow's effect is only cut once it has shown this long, ms. */
-  minShownMs?: number;
 }
 /** What an effect is for: an ultimate's phase is never cut; a combo effect makes way for the next blow. */
 type FxRole = 'phase' | 'combo' | 'other';
@@ -166,10 +165,12 @@ function reachOf(mod: FxModule) {
 export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: number } & PixelFxTuning = {}) {
   const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
   let comboBudgetMs = opts.comboBudgetMs ?? opts.budgetMs ?? ULTI_COMBO_BUDGET_MS;
-  let minShownS = (opts.minShownMs ?? MIN_SHOWN_S * 1000) / 1000;
   let staggerMaxMs = opts.staggerMaxMs ?? 0;
   // Cinematic: an ultimate's effects that did not fit yet, retried every frame until they fit or have waited long enough.
-  const waiting: { mod: FxModule; at: PixelSpawn; extra: Record<string, unknown>; since: number; cost: number }[] = [];
+  const waiting: { mod: FxModule; at: PixelSpawn; extra: Record<string, unknown>; since: number; cost: number; role: FxRole; maxWaitMs: number }[] = [];
+  // Combo effects (a blow's technique cues) the budget had no room for in an ultimate, and that were not played at all.
+  let dropped = 0;
+  let spawned = 0;
   // The phase being played may wait for room (its build-up; never a landing blow, which is timed to the hit).
   let deferrable = false;
   const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; extraTile?: boolean; travel?: { x0: number; x1: number; dur: number }; cost: number; role: FxRole }[] = [];
@@ -184,20 +185,14 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
   let pendingSlash: { mod: FxModule; at: PixelSpawn; extra: Record<string, unknown>; nowMs: number } | null = null;
   let admittedCue = false;
   /**
-   * Makes room for a combo effect costing `cost` within the budget (every live effect counted): the oldest effects of
-   * earlier blows go first. Returns false when an optional effect still does not fit.
+   * Whether an effect costing `cost` fits the budget next to everything live. Nothing already playing is ever cut to
+   * make room: an effect that does not fit waits (see COMBO_WAIT_MS), and a blow's own impact is not optional.
    */
-  const admit = (cost: number, nowMs: number): boolean => {
+  const admit = (cost: number, _nowMs: number): boolean => {
+    if (!optional) return true;
     let total = 0;
     for (const e of live) total += e.cost;
-    for (let i = 0; i < live.length && total + cost > comboBudgetMs;) {
-      const e = live[i];
-      if (e.role === 'combo' && e.born < nowMs && e.age >= minShownS) {
-        live.splice(i, 1);
-        total -= e.cost;
-      } else i++;
-    }
-    return !optional || total + cost <= comboBudgetMs;
+    return total + cost <= comboBudgetMs;
   };
   let frame: ReturnType<typeof createFrame> | null = null;
   let img: ImageData | null = null;
@@ -229,7 +224,13 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
   const spawn = (mod: FxModule, at: PixelSpawn, nowMs: number, extra: Record<string, unknown> = {}) => {
     const cost = COST_OF.get(mod) ?? 0;
     if (ultiActive && role === 'combo' && !at.still) {
-      if (!admit(cost, nowMs)) return;
+      if (!admit(cost, nowMs)) {
+        if (!optional) return; // an impact is made room for above and always plays
+        // A technique cue with no room is held back a moment instead of being lost: it still shows, just a little later.
+        waiting.push({ mod, at, extra, since: nowMs, cost, role: 'combo', maxWaitMs: COMBO_WAIT_MS });
+        admittedCue = true; // its technique is on the way: the school's slash need not stand in for it
+        return;
+      }
       if (optional) admittedCue = true;
     }
     if (ultiActive && role === 'phase' && deferrable && staggerMaxMs > 0 && !at.still) {
@@ -239,7 +240,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       const fits = admit(cost, nowMs);
       optional = wasOptional;
       if (!fits) {
-        waiting.push({ mod, at, extra, since: nowMs, cost });
+        waiting.push({ mod, at, extra, since: nowMs, cost, role: 'phase', maxWaitMs: staggerMaxMs });
         return;
       }
     }
@@ -266,7 +267,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const travel = x0 !== x ? { x0, x1: x, dur: Math.max(0.1, at.fit ?? duration) } : undefined;
     fresh = true;
     live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, travel, cost, role });
-    if (live.length > MAX_LIVE) live.shift();
+    spawned++;
+    if (live.length > MAX_LIVE) {
+      live.shift();
+      dropped++;
+    }
   };
 
   /** Places one identity cue around the fighters and spawns it (or queues it when it has a delay). */
@@ -365,6 +370,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       ultiActive = false;
       pendingSlash = null;
       waiting.length = 0;
+      dropped = 0;
+      spawned = 0;
       deferrable = false;
       role = 'other';
       optional = false;
@@ -373,8 +380,25 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     /** Applies the battle mode's tuning (from the next spawn on). */
     tune(t: PixelFxTuning) {
       if (t.budgetMs !== undefined && Number.isFinite(t.budgetMs) && t.budgetMs > 0) comboBudgetMs = t.budgetMs;
-      if (t.minShownMs !== undefined && Number.isFinite(t.minShownMs) && t.minShownMs >= 0) minShownS = t.minShownMs / 1000;
       if (t.staggerMaxMs !== undefined && Number.isFinite(t.staggerMaxMs) && t.staggerMaxMs >= 0) staggerMaxMs = t.staggerMaxMs;
+    },
+    /** Effects lost to the live-effect cap (tests read this: it must stay 0 for every hero). */
+    get droppedCount() {
+      return dropped;
+    },
+    /** Effects played since the last reset (tests read this). */
+    get spawnedCount() {
+      return spawned;
+    },
+    /** What the next wipe of the layer would cut: effects still playing for more than `graceMs`, plus those still waiting. */
+    cutIfClearedMs(graceMs = 60) {
+      let cut = waiting.length;
+      for (const e of live) {
+        if (e.still || e.fx.done()) continue;
+        const total = Number.isFinite(e.stopAt) ? e.stopAt : (e.fx.meta?.duration ?? 1) / e.speed;
+        if ((total - e.age) * 1000 > graceMs) cut++;
+      }
+      return cut;
     },
     /** Effects waiting for room (tests read this). */
     get waitingCount() {
@@ -482,16 +506,19 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       // A blow whose technique was never asked for (no cue for its move) still gets its slash.
       if (pendingSlash) flushSlash(true);
       // Waiting ultimate effects, oldest first: each plays once it fits, or once it has waited long enough.
-      while (waiting.length) {
-        const w = waiting[0];
+      for (let i = 0; i < waiting.length;) {
+        const w = waiting[i];
         const total = live.reduce((sum, e) => sum + e.cost, 0);
-        if (total + w.cost > comboBudgetMs && nowMs - w.since < staggerMaxMs) break;
-        waiting.shift();
+        if (total + w.cost > comboBudgetMs && nowMs - w.since < w.maxWaitMs) {
+          i++;
+          continue;
+        }
+        waiting.splice(i, 1);
         const was = role;
         role = 'other';
         spawn(w.mod, w.at, nowMs, w.extra);
         const added = live[live.length - 1];
-        if (added) added.role = 'phase';
+        if (added) added.role = w.role;
         role = was;
       }
       for (let i = queued.length - 1; i >= 0; i--) {

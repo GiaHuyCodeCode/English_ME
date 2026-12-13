@@ -1257,9 +1257,24 @@ export interface ExchangePacing {
   ultiMaxMs: number;
   /** An ultimate that floors the boss holds the next word until the boss has lain down and stood back up. */
   bossGetUp: boolean;
+  /** The hero turns its back after an ultimate only on the lesson's last word; the others skip that pose and its time. */
+  turnAwayOnlyLast: boolean;
 }
 
-export const DEFAULT_PACING: ExchangePacing = { combo: 1, ulti: 1, ultiMaxMs: ULTI_EXCHANGE_MAX_MS, bossGetUp: false };
+export const DEFAULT_PACING: ExchangePacing = { combo: 1, ulti: 1, ultiMaxMs: ULTI_EXCHANGE_MAX_MS, bossGetUp: false, turnAwayOnlyLast: false };
+
+/** Share of an ultimate exchange spent gathering power before the dash. */
+export const ULTI_CHARGE = 0.1;
+/** Share of an ultimate exchange spent on the closing pose: the hero turned away while the title shatters. */
+export const ULTI_POSE = 0.3;
+
+/**
+ * Share of an ultimate exchange after its last blow. The full closing pose turns the hero's back; without it (every
+ * ultimate but the last word's, when the mode asks) a short tail is left, longer when a boss falls and shatters.
+ */
+export function ultiPoseShare(turnAway: boolean, isStageClear: boolean): number {
+  return turnAway ? ULTI_POSE : isStageClear ? 0.18 : 0.1;
+}
 
 export function heroExchangeDurationMs(params: {
   combo: ComboScript;
@@ -1268,12 +1283,29 @@ export function heroExchangeDurationMs(params: {
   /** The attacker: its school's tempo slows the exchange so each technique reads. */
   warriorId?: string | null;
   pacing?: ExchangePacing;
+  /** An ultimate ends on the turned-away pose (default); false drops that pose and its time (see ultiPoseShare). */
+  turnAway?: boolean;
+  isStageClear?: boolean;
+  /** Shortest ultimate that still plays all of the hero's effects (see ulti-tail.ts); never cut by the cap or the pose. */
+  effectsFloor?: (comboShare: number, finisherStart: number) => number;
+  /** On-screen speed of the exchange (rhythm bonus < 1 shortens it); an ultimate never goes below its effects' floor. */
+  speed?: number;
 }): number {
   const pacing = params.pacing ?? DEFAULT_PACING;
   const base = meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
-  const slowed = Math.round(base * heroTempo(params.warriorId) * (params.isUlti ? pacing.ulti : pacing.combo));
-  // The mode's cap on an ultimate (never below the ultimate's own base length).
-  return params.isUlti ? Math.min(slowed, Math.max(base, pacing.ultiMaxMs)) : slowed;
+  // The combo keeps its length: without the closing pose the exchange is the shorter by that pose's share.
+  const poseCut = params.isUlti && params.turnAway === false
+    ? (1 - ULTI_CHARGE - ULTI_POSE) / (1 - ULTI_CHARGE - ultiPoseShare(false, Boolean(params.isStageClear)))
+    : 1;
+  const slowed = Math.round(base * heroTempo(params.warriorId) * (params.isUlti ? pacing.ulti * poseCut : pacing.combo));
+  const speed = params.speed ?? 1;
+  if (!params.isUlti) return Math.round(slowed * speed);
+  // The mode's cap on an ultimate (never below the ultimate's own base length)...
+  const capped = Math.min(slowed, Math.max(base, pacing.ultiMaxMs));
+  // ...but never shorter than its effects need: the effects canvas is wiped when the exchange ends.
+  if (!params.effectsFloor) return Math.round(capped * speed);
+  const finisherStart = buildComboTimeline(params.combo).beats.at(-1)?.start ?? 0.5;
+  return Math.max(Math.round(capped * speed), params.effectsFloor(1 - ULTI_CHARGE - ultiPoseShare(params.turnAway !== false, !!params.isStageClear), finisherStart));
 }
 
 /** Keep the current word through the boss exit and warrior reveal. */
@@ -1287,11 +1319,14 @@ export function heroSequenceDurationMs(params: {
   /** On-screen speed of the combo itself (rhythm bonus); the stage-clear and transform pauses keep their length. */
   speed?: number;
   pacing?: ExchangePacing;
+  /** See heroExchangeDurationMs: false when this ultimate skips the turned-away pose. */
+  turnAway?: boolean;
+  effectsFloor?: (comboShare: number, finisherStart: number) => number;
   /** An ultimate that leaves the boss on the floor: with `pacing.bossGetUp` the word waits until it is up again. */
   bossGetUpMs?: number;
 }): number {
   // Same tail as exchange-skip's heroSequenceTailMs (kept inline: that module imports this one).
-  return Math.round(heroExchangeDurationMs(params) * (params.speed ?? 1))
+  return heroExchangeDurationMs(params)
     + (params.isStageClear ? STAGE_CLEAR_PAUSE_MS : 0)
     + (params.isPromoting ? HERO_TRANSFORM_MS : 0) + 200
     + (params.pacing?.bossGetUp && params.isUlti && !params.isStageClear ? params.bossGetUpMs ?? 0 : 0);

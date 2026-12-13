@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } from 'react';
 import {
   BOSS_ULTIMATE_HITS,
   bossAttackHits,
@@ -1995,7 +1995,7 @@ function drawFlash(ctx: CanvasRenderingContext2D, s: { flash: number; flashColor
   }
 }
 
-const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warriorId?: string; bossId?: BossArchetypeId; fx?: PixelFxTuning }>(function BattleVfxCanvas({ warriorId, bossId, fx }, ref) {
+const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warriorId?: string; bossId?: BossArchetypeId; fx?: PixelFxTuning; domainCanvas?: RefObject<HTMLCanvasElement | null> }>(function BattleVfxCanvas({ warriorId, bossId, fx, domainCanvas }, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const state = useRef({
     particles: [] as Particle[],
@@ -2023,6 +2023,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     ultiU: 0,
     overlays: [] as UltiOverlay[],
     outline: null as HTMLCanvasElement | null,
+    /** The hero's domain is painted on the canvas behind the fighters (see domainCanvas). */
+    domainOn: false,
   });
   const pxHostRef = useRef<HTMLDivElement>(null);
   const pxLayer = useRef<PixelFxClient | null>(null);
@@ -2039,7 +2041,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   // The battle mode's effect budget (teacher-tunable): sent to the worker whenever it changes.
   useEffect(() => {
     if (fx) pxLayer.current?.tune(fx);
-  }, [fx?.budgetMs, fx?.staggerMaxMs, fx?.minShownMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fx?.budgetMs, fx?.staggerMaxMs]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only this match's effects are drawn ahead; a new hero or the next boss adds its own.
   useEffect(() => {
     pxLayer.current?.warm(warmListFor(warriorId, bossId));
@@ -2053,6 +2055,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     if (!canvas || !ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const dcanvas = domainCanvas?.current;
+    if (dcanvas && state.current.domainOn) dcanvas.getContext('2d')?.clearRect(0, 0, dcanvas.width, dcanvas.height);
+    state.current.domainOn = false;
   };
 
   /**
@@ -2132,6 +2137,21 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
       const s = state.current;
+      // The domain is drawn on its own canvas behind the hero and the boss, so it never hides the fight. Wiped here,
+      // painted again below on the frames that need it (only when it was up, so quiet frames cost nothing).
+      const dcanvas = domainCanvas?.current ?? null;
+      const dctx = dcanvas?.getContext('2d') ?? null;
+      if (dcanvas && dctx) {
+        if (dcanvas.width !== pw || dcanvas.height !== ph) {
+          dcanvas.width = pw;
+          dcanvas.height = ph;
+        } else if (s.domainOn) {
+          dctx.setTransform(1, 0, 0, 1, 0, 0);
+          dctx.clearRect(0, 0, dcanvas.width, dcanvas.height);
+        }
+        s.domainOn = false;
+        dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
       // Under everything else drawn here, so sparks and slashes read out of the dark and through the impact frame.
       if (s.overlays.length) s.overlays = drawUltiOverlays(ctx, s.overlays, frame.nowMs, width, height);
       if (frame.heroOutline && frame.hero) {
@@ -2662,7 +2682,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         };
         // The hero's domain takes the boss's ground for the length of the ultimate, then its own staging draws on top.
         const school = schoolOf(spec!.warriorId);
-        if (school) drawDomain(ctx, SCHOOL_MOTIF[school], u, stageView);
+        if (school) {
+          // Behind the fighters when there is a canvas for it; otherwise (never in the scene) over everything as before.
+          drawDomain(dctx ?? ctx, SCHOOL_MOTIF[school], u, stageView);
+          if (dctx) s.domainOn = true;
+        }
         drawUltiStage(ctx, HERO_IDENTITY[spec!.warriorId!].ulti.staging, u, stageView);
         pxLayer.current?.ultimate(spec!.warriorId!, u, {
           x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,

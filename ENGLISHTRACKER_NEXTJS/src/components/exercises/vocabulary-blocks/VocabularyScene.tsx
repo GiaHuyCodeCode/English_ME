@@ -33,6 +33,9 @@ import {
   computeHeroForm,
   getWarriorDef,
   heroExchangeDurationMs,
+  ULTI_CHARGE,
+  ULTI_POSE,
+  ultiPoseShare,
   DEFAULT_PACING,
   type ExchangePacing,
   HERO_SKILL_MOTION,
@@ -62,6 +65,7 @@ import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
+import { ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
@@ -125,9 +129,8 @@ function resolveCombo(params: {
 }
 
 /** Share of an ultimate exchange spent gathering power before the dash, and holding the turned-away pose after. */
-const ULTI_CHARGE = 0.1;
+// (ULTI_CHARGE, ULTI_POSE and ultiPoseShare live in combat-engine: the word hold needs them too.)
 // The turned-away pose lasts until the defeated boss has fully shattered (see MELEE_DURATION_ULTIMATE_MS).
-const ULTI_POSE = 0.3;
 const ULTI_FREEZE_MS = 70;
 const ULTI_IMPACT_SLOW_MS = 160;
 const ULTI_IMPACT_SLOW_RATE = 0.45;
@@ -190,8 +193,8 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
 }
 
 /** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
-function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean, warriorId: string | null | undefined, pacing: ExchangePacing): number {
-  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti: isStageClear, warriorId, pacing });
+function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isUlti: boolean, warriorId: string | null | undefined, pacing: ExchangePacing, turnAway: boolean, isStageClear: boolean, staggerMs: number, speed = 1): number {
+  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear, speed, effectsFloor: ultiEffectsFloor(warriorId, staggerMs) });
 }
 
 export default function VocabularyScene({
@@ -234,6 +237,7 @@ export default function VocabularyScene({
   onHeroExchangeEnd,
   skipKey,
   pacing = DEFAULT_PACING,
+  ultiTurnAway = true,
   fxTuning,
   ultiCutaway,
   onCutawayReveal,
@@ -298,6 +302,8 @@ export default function VocabularyScene({
   skipKey?: number;
   /** The battle mode's pacing: how long combos and ultimates play, and whether an ultimate waits for the boss to get up. */
   pacing?: ExchangePacing;
+  /** This word's ultimate ends with the hero turned away (the lesson's last word, or a mode that always turns). */
+  ultiTurnAway?: boolean;
   /** The battle mode's effect budget and staggering for ultimates. */
   fxTuning?: PixelFxTuning;
   /** Cinematic only: a cut-away that plays before an ultimate's fight. The fight starts when it reveals it. */
@@ -351,6 +357,7 @@ export default function VocabularyScene({
   const bossRef = useRef<HTMLCanvasElement>(null);
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
+  const domainRef = useRef<HTMLCanvasElement>(null);
   const damageRef = useRef<HTMLDivElement>(null);
   const ultiFxRef = useRef<HTMLDivElement>(null);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
@@ -496,6 +503,9 @@ export default function VocabularyScene({
       true,
       heroSkillSpec?.warriorId ?? actorWarriorId,
       pacing,
+      ultiTurnAway,
+      true,
+      fxTuning?.staggerMaxMs ?? 0,
     )
     : MELEE_DURATION_ULTIMATE_MS;
 
@@ -946,7 +956,7 @@ export default function VocabularyScene({
       ? bossUltimate
         ? keyboardOpen ? BOSS_ULTIMATE_KEYBOARD_MS : BOSS_ULTIMATE_MS
         : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
-      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId, pacing) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
+      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId, pacing, ultiTurnAway, effectiveClear, fxTuning?.staggerMaxMs ?? 0, rhythmFlow ? RHYTHM_SPEEDUP : 1);
     const playMs = duration * (slowMotion ? SLOW_MOTION : 1);
     // Heavy blows (finishing a long word, a crit, a parry, an ultimate, a hot streak) knock the boss off its feet.
     const knockdown = !wrong && !effectiveClear && !isGhostMode && (heavyHit || promoting || Boolean(heroSkillSpec?.isUlti) || streak >= 3);
@@ -970,6 +980,8 @@ export default function VocabularyScene({
     // A resumed exchange must not replay the hits (sounds, damage numbers, hit-stop) it already played.
     let lastHitSound = freshExchange ? 0 : -1;
     let posedDrawn = false;
+    // Share of the exchange after the last blow: the full closing pose, or a short tail when the hero does not turn.
+    const ultiPose = ultiPoseShare(ultiTurnAway, effectiveClear);
     let disposed = false;
     let accentSoundPlayed = false;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
@@ -1051,12 +1063,12 @@ export default function VocabularyScene({
     };
 
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
-    const castDim = () => ultiOverlay('dim', Math.round(playMs * (1 - ULTI_POSE)));
+    const castDim = () => ultiOverlay('dim', Math.round(playMs * (1 - ultiPose)));
     // The ultimate's name must still be up when the closing pose shatters it. A fixed 2.8 s had faded it out first on
     // long ultimates (and always behind a cut-away), and the shatter, which starts at full opacity, then brought it
     // back: the name and its flash played a second time over the end of the fight. It now lasts until the pose,
     // with room for the hit-stop and the slow-down after the last blow (the title holds full opacity to 82%).
-    const armTitle = () => arenaEl?.style.setProperty('--ulti-title-ms', Math.round((playMs * (1 - ULTI_POSE) + ULTI_FREEZE_MS + ULTI_IMPACT_SLOW_MS) / 0.8) + 'ms');
+    const armTitle = () => arenaEl?.style.setProperty('--ulti-title-ms', Math.round((playMs * (1 - ultiPose) + ULTI_FREEZE_MS + ULTI_IMPACT_SLOW_MS) / 0.8) + 'ms');
     if (freshExchange && ultiMove && !cutaway) {
       armTitle();
       castDim();
@@ -1137,7 +1149,7 @@ export default function VocabularyScene({
       const elapsed = now - exchangeStartRef.current.at;
       const progress = Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
-      const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ULTI_POSE))) : progress;
+      const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ultiPose))) : progress;
       const vfxThrottled = !skipped && p >= lockFrom;
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
@@ -1222,7 +1234,8 @@ export default function VocabularyScene({
         flip: snapshot.heroFlip,
         time: elapsed,
         glowEyes: ultiMove,
-        mirror: posing,
+        // Turned away only when the ultimate ends on the full closing pose.
+        mirror: posing && ultiTurnAway,
       };
       const heroCtx = heroCanvas?.getContext('2d');
       // Turned away the hero holds still (only the CSS mirror applies): one repaint on entering the pose, none after,
@@ -1310,7 +1323,7 @@ export default function VocabularyScene({
           ? ([bossBox.left - arenaBox.left + bossBox.width * 0.45 + bossDx, bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy] as const)
           : ([snapshot.bossX * width, height * 0.58] as const);
         lastVfxFrame = {
-          comboMs: ultiMove ? playMs * (1 - ULTI_CHARGE - ULTI_POSE) : playMs,
+          comboMs: ultiMove ? playMs * (1 - ULTI_CHARGE - ultiPose) : playMs,
           progress: p,
           afterBurst: posing || holdingGetUp,
           nowMs: now,
@@ -1428,7 +1441,7 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway, fxTuning?.staggerMaxMs]);
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
@@ -1453,6 +1466,8 @@ export default function VocabularyScene({
         data-overtake={raceLine ? true : undefined}
       >
         <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
+        {/* A hero's domain during its ultimate: above the backdrop, below the fighters. */}
+        <canvas ref={domainRef} className={styles.domain} aria-hidden="true" />
 
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
@@ -1565,7 +1580,7 @@ export default function VocabularyScene({
           </div>
         )}
 
-        <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} />
+        <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} domainCanvas={domainRef} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
         {showBossIntro && bossIntro && (

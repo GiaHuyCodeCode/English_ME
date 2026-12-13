@@ -9,6 +9,8 @@ export interface BattleTuning {
   /** Longest an ultimate may play in Normal, seconds. */
   normalUltiMaxSec: number;
   normalBossGetUp: boolean;
+  /** The hero turns its back after an ultimate only on the lesson's last word. */
+  normalTurnAwayOnlyLast: boolean;
   /** Most all live effects may cost at once while an ultimate plays, ms on the measuring PC. */
   normalFxBudgetMs: number;
 
@@ -17,14 +19,12 @@ export interface BattleTuning {
   /** Longest an ultimate may play in Cinematic, seconds; 0 = no limit. */
   cinematicUltiMaxSec: number;
   cinematicBossGetUp: boolean;
+  cinematicTurnAwayOnlyLast: boolean;
   /** The next word waits for the scene however long the ultimate takes (no fixed deadline). */
   cinematicWaitForScene: boolean;
   cinematicFxBudgetMs: number;
   /** Cinematic: an ultimate's effect that does not fit the budget waits up to this long for room, instead of stacking. */
   cinematicFxStaggerMaxMs: number;
-
-  /** An earlier blow's effect is only cut to make room once it has shown this long, ms. */
-  fxMinShownMs: number;
 }
 
 export type BattleTuningKey = keyof BattleTuning;
@@ -54,15 +54,16 @@ export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
   normalUltiStretch: 1.25,
   normalUltiMaxSec: 6.5,
   normalBossGetUp: true,
+  normalTurnAwayOnlyLast: false,
   normalFxBudgetMs: 10,
   cinematicComboStretch: 1.3,
   cinematicUltiStretch: 1.6,
   cinematicUltiMaxSec: 0,
   cinematicBossGetUp: true,
+  cinematicTurnAwayOnlyLast: true,
   cinematicWaitForScene: true,
   cinematicFxBudgetMs: 8,
   cinematicFxStaggerMaxMs: 600,
-  fxMinShownMs: 120,
 };
 
 /** The dashboard's form, grouped as it is shown. Labels are for the teacher. */
@@ -75,6 +76,7 @@ export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string
       { key: 'normalUltiStretch', kind: 'number', label: 'Độ chậm ulti', hint: '1 = tốc độ gốc; 1.25 = chậm hơn 25%.', min: 1, max: 2.5, step: 0.05, unit: '×' },
       { key: 'normalUltiMaxSec', kind: 'number', label: 'Ulti dài tối đa', hint: 'Ulti không bao giờ dài hơn mức này.', min: 3.5, max: 15, step: 0.5, unit: 'giây' },
       { key: 'normalBossGetUp', kind: 'switch', label: 'Chờ boss đứng dậy sau ulti', hint: 'Câu mới hiện sau khi boss bị hạ đã nằm xuống và đứng dậy hẳn.' },
+      { key: 'normalTurnAwayOnlyLast', kind: 'switch', label: 'Chỉ quay lưng ở ulti của từ cuối', hint: 'Các ulti khác bỏ pha hero quay lưng, nên ngắn hơn.' },
       { key: 'normalFxBudgetMs', kind: 'number', label: 'Ngân sách effect khi ulti', hint: 'Tổng chi phí effect cùng lúc. Thấp hơn = mượt hơn trên máy yếu, ít effect hơn.', min: 4, max: 30, step: 1, unit: 'ms' },
     ],
   },
@@ -86,16 +88,10 @@ export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string
       { key: 'cinematicUltiStretch', kind: 'number', label: 'Độ chậm ulti', hint: '1.6 = chậm hơn 60%.', min: 1, max: 3, step: 0.05, unit: '×' },
       { key: 'cinematicUltiMaxSec', kind: 'number', label: 'Ulti dài tối đa', hint: '0 = không giới hạn.', min: 3.5, max: 30, step: 0.5, unit: 'giây', zeroMeansNone: true },
       { key: 'cinematicBossGetUp', kind: 'switch', label: 'Chờ boss đứng dậy sau ulti', hint: 'Câu mới hiện sau khi boss bị hạ đã đứng dậy hẳn.' },
+      { key: 'cinematicTurnAwayOnlyLast', kind: 'switch', label: 'Chỉ quay lưng ở ulti của từ cuối', hint: 'Các ulti khác bỏ pha hero quay lưng, nên ngắn hơn đáng kể.' },
       { key: 'cinematicWaitForScene', kind: 'switch', label: 'Không cắt chiêu theo giờ', hint: 'Câu mới chờ chiêu diễn xong, dù chiêu dài bao lâu (Enter vẫn bỏ qua được).' },
       { key: 'cinematicFxBudgetMs', kind: 'number', label: 'Ngân sách effect khi ulti', hint: 'Tổng chi phí effect cùng lúc. Thấp hơn = mượt hơn, effect được giãn ra nhiều hơn.', min: 4, max: 30, step: 1, unit: 'ms' },
       { key: 'cinematicFxStaggerMaxMs', kind: 'number', label: 'Giãn effect tối đa', hint: 'Effect của ulti chưa có chỗ sẽ chờ tối đa chừng này rồi mới phát, thay vì chồng lên nhau. 0 = không chờ.', min: 0, max: 2000, step: 50, unit: 'ms' },
-    ],
-  },
-  {
-    title: 'Effect chung',
-    description: 'Áp dụng cho cả hai chế độ.',
-    fields: [
-      { key: 'fxMinShownMs', kind: 'number', label: 'Thời gian hiện tối thiểu của effect', hint: 'Effect của đòn trước chỉ nhường chỗ sau khi đã hiện ít nhất chừng này, để không chớp tắt.', min: 40, max: 400, step: 10, unit: 'ms' },
     ],
   },
 ];

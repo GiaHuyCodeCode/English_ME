@@ -83,7 +83,7 @@ test('normal keeps today\'s battle and none of the cinematic extras', () => {
 test('cinematic is normal plus the three cinematic flags', () => {
   assert.deepEqual(BATTLE_PROFILES.cinematic, {
     ...BATTLE_PROFILES.normal, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true,
-    fx: { budgetMs: 8, staggerMaxMs: 600, minShownMs: 120 },
+    fx: { budgetMs: 8, staggerMaxMs: 600 },
   });
   assert.ok(BATTLE_PROFILES.cinematic.fx.budgetMs <= BATTLE_PROFILES.normal.fx.budgetMs, 'cinematic keeps effects at most as heavy as normal');
 });
@@ -177,4 +177,28 @@ test('pacing: a farewell ultimate that floors the boss holds the word until it i
   // a stage clear's boss never gets up, and simple pacing never waits
   assert.equal(heroSequenceDurationMs({ ...p, isStageClear: true, pacing: NORMAL_PACING }), heroSequenceDurationMs({ ...p, isStageClear: true, pacing: NORMAL_PACING, bossGetUpMs: 0 }));
   assert.equal(heroSequenceDurationMs({ ...p, pacing: DEFAULT_PACING }), heroSequenceDurationMs({ ...p, bossGetUpMs: 0 }));
+});
+
+test('turning away only on the last word: other ultimates skip the pose and are shorter, the last one is unchanged', async () => {
+  const { ULTI_CHARGE, ULTI_POSE, ultiPoseShare } = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
+  const p = { ...ultiParams(), isStageClear: false, isPromoting: true };
+  for (const pacing of [NORMAL_PACING, CINEMATIC_PACING]) {
+    const turn = heroExchangeDurationMs({ ...p, pacing });
+    assert.equal(heroExchangeDurationMs({ ...p, pacing, turnAway: true }), turn, 'turning is the default timing');
+    const skip = heroExchangeDurationMs({ ...p, pacing, turnAway: false });
+    assert.ok(skip < turn * 0.85, `skipping the pose saves a good share (${skip} vs ${turn})`);
+    // the combo itself keeps its length: only the closing share changed
+    const combo = (ms, pose) => ms * (1 - ULTI_CHARGE - pose);
+    assert.ok(Math.abs(combo(skip, ultiPoseShare(false, false)) - combo(turn, ULTI_POSE)) < 5);
+  }
+  // a falling boss keeps a longer tail than a farewell ultimate
+  assert.ok(ultiPoseShare(false, true) > ultiPoseShare(false, false));
+  assert.equal(ultiPoseShare(true, true), ULTI_POSE);
+  // ordinary combos are unaffected
+  const combo = { ...p, isUlti: false };
+  assert.equal(heroExchangeDurationMs({ ...combo, turnAway: false }), heroExchangeDurationMs(combo));
+  // the hold the word waits for follows suit
+  assert.ok(exchangeHoldFor(BATTLE_PROFILES.cinematic, { ...p, turnAway: false }) < exchangeHoldFor(BATTLE_PROFILES.cinematic, p));
+  assert.equal(BATTLE_PROFILES.cinematic.pacing.turnAwayOnlyLast, true);
+  assert.equal(BATTLE_PROFILES.normal.pacing.turnAwayOnlyLast, false, 'normal keeps turning every time unless the teacher changes it');
 });

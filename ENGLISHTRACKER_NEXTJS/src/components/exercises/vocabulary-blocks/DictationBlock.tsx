@@ -229,6 +229,8 @@ export function DictationBlock({
     heroSkillSpec?: HeroSkillSpec;
     bossSkill?: BossSkillId;
     isStageClear?: boolean;
+    /** The ultimate ends on the hero turning its back (the lesson's last word, or a mode that always does). */
+    turnAway?: boolean;
     bossLine?: BossLine;
     bonusTags?: BonusTag[];
     heavyHit?: boolean;
@@ -1254,7 +1256,12 @@ export function DictationBlock({
       setUltiCutaway(ultiScript
         ? { wordEvent, script: ultiScript, art: prepareCutawayArt(ultiScript, { warriorId: heroSkillSpec.warriorId, form: transformState.form, studentName: 'Hộ vệ' }) }
         : null);
+      // The hero turns its back after an ultimate only on the last word when the mode asks for that (Cinematic): the
+      // pose is a big share of an ultimate and added up over a lesson.
+      const finalWord = completedWords.current.size + (alreadyCompletedInSession ? 0 : 1) >= totalWords;
+      const turnAway = !profile.pacing.turnAwayOnlyLast || finalWord;
       const exchangeHoldMs = exchangeHoldFor(profile, {
+        turnAway,
         cutawayMs: ultiScript ? scriptMs(ultiScript) : 0,
         combo: heroSkillSpec.combo,
         keyboardOpen,
@@ -1311,6 +1318,7 @@ export function DictationBlock({
         heroSkill,
         heroSkillSpec,
         isStageClear: stageClearedNow,
+        turnAway,
         bossLine,
         bonusTags,
         heavyHit,
@@ -2151,6 +2159,7 @@ export function DictationBlock({
         onHeroExchangeEnd={() => advance.current?.()}
         skipKey={skipKey}
         pacing={profile.pacing}
+        ultiTurnAway={sceneEvent?.wordEvent === wordEvent ? sceneEvent.turnAway !== false : true}
         fxTuning={profile.fx}
         bossIntro={bossIntro && bossIntro.bossId === greetBossId && greetBossIndex === 0
           && !(sceneEvent?.wordEvent === wordEvent && sceneEvent.isStageClear) ? bossIntro : null}
