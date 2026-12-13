@@ -25,7 +25,7 @@ export function useAutoSubmitCountdown({
   isReady,
   isSubmitting = false,
   isSubmitted = false,
-  durationSec = 10,
+  durationSec = 0,
   onAutoSubmit,
 }: UseAutoSubmitCountdownOptions): UseAutoSubmitCountdownResult {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
@@ -50,7 +50,7 @@ export function useAutoSubmitCountdown({
       setSecondsLeft(null);
       return;
     }
-    setSecondsLeft((prev) => (prev === null ? Math.max(1, Math.round(durationSec)) : prev));
+    setSecondsLeft((prev) => (prev === null ? Math.max(0, Math.round(durationSec)) : prev));
   }, [canRun, durationSec]);
 
   useEffect(() => {

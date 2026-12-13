@@ -119,6 +119,7 @@ export interface Submission {
   attemptOutcome?: 'CREATED' | 'IMPROVED' | 'KEPT_BEST';
   lastAttemptScore?: number;
   lastAttemptDurationMs?: number;
+  attemptCount?: number;
 }
 
 export interface DailyTracking {
@@ -300,6 +301,8 @@ export interface AssignmentLeaderboardEntry {
   isTeacherSynced: boolean;
   submittedAt: string;
   isSelf: boolean;
+  /** How many times the student has done this assignment (only the best attempt is kept). */
+  attemptCount?: number;
 }
 
 export interface AssignmentLeaderboardResponse {

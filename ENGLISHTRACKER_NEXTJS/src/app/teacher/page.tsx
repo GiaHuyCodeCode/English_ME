@@ -97,6 +97,23 @@ function TeacherOverviewContent() {
     }
   }
 
+  // Assignments each student finished on the selected day, against the assignments created that day.
+  const assignmentsOfDay = assignments.filter((a) => a.createdAt && toLocalDateString(a.createdAt) === selectedDate);
+  const doneByStudent = new Map<string, Set<string>>();
+  todaySubmissions.forEach((s) => {
+    if (s.isTeacherSynced) return;
+    if (!doneByStudent.has(s.studentName)) doneByStudent.set(s.studentName, new Set());
+    doneByStudent.get(s.studentName)!.add(s.assignmentId);
+  });
+  getStudentNames().forEach((name) => {
+    if (!doneByStudent.has(name)) doneByStudent.set(name, new Set());
+  });
+  const dailyProgress = Array.from(doneByStudent.entries())
+    .map(([name, set]) => ({ name, done: set.size }))
+    .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
+  const totalDoneToday = dailyProgress.reduce((sum, row) => sum + row.done, 0);
+  const dailyTarget = assignmentsOfDay.length;
+
   const recentActivities = [
     ...filteredSubmissions
       .filter((s) => !(s.assignmentType === 'repetition' && (!s.durationMs || Number(s.durationMs) === 0)))
@@ -203,6 +220,53 @@ function TeacherOverviewContent() {
           icon={<CheckCircle2 className="h-4 w-4" />}
         />
       </section>
+
+      {/* Daily assignment progress */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Bài tập đã làm trong ngày</CardTitle>
+            <CardDescription>
+              {dailyTarget > 0
+                ? `${dailyTarget} bài tập được giao ngày ${selectedDate.split('-').reverse().join('/')}. Bài nộp tính vào ngày bài được tạo.`
+                : 'Không có bài tập nào được tạo trong ngày này.'}
+            </CardDescription>
+          </div>
+          <Badge variant={totalDoneToday > 0 ? 'success' : 'neutral'}>{totalDoneToday} lượt hoàn thành</Badge>
+        </CardHeader>
+        {dailyProgress.length === 0 ? (
+          <EmptyState
+            icon={<Users className="h-5 w-5" />}
+            title="Chưa có học viên"
+            description="Thêm học viên để theo dõi số bài tập hoàn thành mỗi ngày."
+          />
+        ) : (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 px-5 pb-5">
+            {dailyProgress.map((row) => {
+              const pct = dailyTarget > 0 ? Math.min(100, Math.round((row.done / dailyTarget) * 100)) : 0;
+              return (
+                <li key={row.name} className="rounded-lg border border-border bg-rail/40 px-3.5 py-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <StudentAvatar name={row.name} size="sm" />
+                      <span className="text-sm font-medium text-foreground truncate">{row.name}</span>
+                    </div>
+                    <span className="font-mono text-sm tabular-nums text-foreground">
+                      {row.done}
+                      {dailyTarget > 0 && <span className="text-muted-foreground">/{dailyTarget}</span>}
+                    </span>
+                  </div>
+                  {dailyTarget > 0 && (
+                    <div className="h-1.5 rounded-full bg-border overflow-hidden" role="presentation">
+                      <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
 
       {/* Main Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

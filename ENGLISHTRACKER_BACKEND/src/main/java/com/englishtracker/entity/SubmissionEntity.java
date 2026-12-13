@@ -60,6 +60,9 @@ public class SubmissionEntity {
     @Column(name = "is_teacher_synced", nullable = false)
     private boolean teacherSynced = false;
 
+    @Column(name = "attempt_count", nullable = false)
+    private int attemptCount = 1;
+
     @Column(name = "submitted_at", nullable = false)
     private Instant submittedAt = Instant.now();
 
@@ -102,6 +105,8 @@ public class SubmissionEntity {
     public void setFeedback(String feedback) { this.feedback = feedback; }
     public int getDurationMs() { return durationMs; }
     public void setDurationMs(int durationMs) { this.durationMs = durationMs; }
+    public int getAttemptCount() { return attemptCount; }
+    public void setAttemptCount(int attemptCount) { this.attemptCount = Math.max(1, attemptCount); }
     public boolean isTeacherSynced() { return teacherSynced; }
     public void setTeacherSynced(boolean teacherSynced) { this.teacherSynced = teacherSynced; }
     public Instant getSubmittedAt() { return submittedAt; }
