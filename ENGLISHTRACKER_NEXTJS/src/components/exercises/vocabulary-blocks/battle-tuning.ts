@@ -25,9 +25,6 @@ export interface BattleTuning {
   cinematicFxBudgetMs: number;
   /** Cinematic: an ultimate's effect that does not fit the budget waits up to this long for room, instead of stacking. */
   cinematicFxStaggerMaxMs: number;
-
-  /** An earlier blow's effect is only cut to make room once it has shown this long, ms. */
-  fxMinShownMs: number;
 }
 
 export type BattleTuningKey = keyof BattleTuning;
@@ -67,7 +64,6 @@ export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
   cinematicWaitForScene: true,
   cinematicFxBudgetMs: 8,
   cinematicFxStaggerMaxMs: 600,
-  fxMinShownMs: 120,
 };
 
 /** The dashboard's form, grouped as it is shown. Labels are for the teacher. */
@@ -96,13 +92,6 @@ export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string
       { key: 'cinematicWaitForScene', kind: 'switch', label: 'Không cắt chiêu theo giờ', hint: 'Câu mới chờ chiêu diễn xong, dù chiêu dài bao lâu (Enter vẫn bỏ qua được).' },
       { key: 'cinematicFxBudgetMs', kind: 'number', label: 'Ngân sách effect khi ulti', hint: 'Tổng chi phí effect cùng lúc. Thấp hơn = mượt hơn, effect được giãn ra nhiều hơn.', min: 4, max: 30, step: 1, unit: 'ms' },
       { key: 'cinematicFxStaggerMaxMs', kind: 'number', label: 'Giãn effect tối đa', hint: 'Effect của ulti chưa có chỗ sẽ chờ tối đa chừng này rồi mới phát, thay vì chồng lên nhau. 0 = không chờ.', min: 0, max: 2000, step: 50, unit: 'ms' },
-    ],
-  },
-  {
-    title: 'Effect chung',
-    description: 'Áp dụng cho cả hai chế độ.',
-    fields: [
-      { key: 'fxMinShownMs', kind: 'number', label: 'Thời gian hiện tối thiểu của effect', hint: 'Effect của đòn trước chỉ nhường chỗ sau khi đã hiện ít nhất chừng này, để không chớp tắt.', min: 40, max: 400, step: 10, unit: 'ms' },
     ],
   },
 ];

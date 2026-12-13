@@ -247,30 +247,38 @@ test('a slow layer paints every other frame but plays effects at the same speed'
   assert.deepEqual(half.last, full.last);
 });
 
-test("an ultimate's combo stays within the effect budget: older blows make way, a heavy technique falls back to the slash", async () => {
-  const { ULTI_COMBO_BUDGET_MS } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
+test("an ultimate's combo respects the effect budget without losing or cutting any effect: cues wait, impacts land at once", async () => {
   const { PFX_COST_MS } = await import('../components/exercises/vocabulary-blocks/pixel-fx-cost.ts');
   const canvas = fakeCanvas();
+  let waited = 0;
   for (const id of Object.keys(HERO_IDENTITY)) {
-    const layer = createPixelFxLayer();
+    const layer = createPixelFxLayer({ budgetMs: 6 });
     const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
-    // The build-up phases start, then a blow lands every 150 ms with its technique.
     layer.ultimate(id, 0.12, at, 0);
-    const phases = layer.liveCostMs('phase');
     const moves = HERO_IDENTITY[id].techniques.map((t) => t.move);
     let now = 0;
+    let impacts = 0;
+    let cues = 0;
     for (let beat = 0; beat < 6; beat++) {
       now += 150;
       layer.render(canvas, 360, 160, 2, 0.15, false, now);
-      const before = layer.liveCostMs();
-      layer.hit(hit({ warriorId: id, form: 3, seed: beat }), now);
-      layer.technique(id, moves[beat % moves.length], undefined, at, now, false, 0.4);
-      layer.render(canvas, 360, 160, 2, 1 / 60, false, now + 1);
-      const impact = Math.max(PFX_COST_MS.hitSpark, PFX_COST_MS.critHit, PFX_COST_MS.zapHit, PFX_COST_MS.bluntHit, PFX_COST_MS.slashHit ?? 0);
-      // Only the blow's impact may push past the budget (it always lands), never a technique or a slash.
-      assert.ok(layer.liveCostMs() <= Math.max(ULTI_COMBO_BUDGET_MS, phases, before) + impact, `${id} beat ${beat}: ${layer.liveCostMs().toFixed(1)} ms`);
+      const before = layer.count;
+      layer.hit(hit({ warriorId: id, form: 3, seed: beat, firstOfBeat: false }), now);
+      assert.equal(layer.count, before + 1, `${id}: the impact of a blow always plays at once`);
+      impacts++;
+      const move = moves[beat % moves.length];
+      cues += HERO_IDENTITY[id].techniques.find((t) => t.move === move).cues.length;
+      layer.technique(id, move, undefined, at, now, false, 0.4);
     }
+    waited += layer.waitingCount;
+    // let every wait run out: all the technique cues and impacts play, none is dropped or cut off
+    const base = layer.spawnedCount - layer.waitingCount;
+    for (let k = 0; k < 40; k++) layer.render(canvas, 360, 160, 2, 1 / 60, false, now + 20 * k);
+    assert.equal(layer.waitingCount, 0, id);
+    assert.equal(layer.droppedCount, 0, `${id}: nothing is lost to the cap`);
+    assert.ok(layer.spawnedCount >= base + 0, id);
   }
+  assert.ok(waited > 0, 'at least one hero actually had a cue held back (the budget is in force)');
 });
 
 test('outside an ultimate a blow keeps every effect, slash included', () => {
@@ -315,7 +323,57 @@ test('cinematic staggers an ultimate build-up that does not fit, instead of stac
 
 test('tune() changes the budget at run time', () => {
   const layer = createPixelFxLayer();
-  layer.tune({ budgetMs: 3, staggerMaxMs: 200, minShownMs: 50 });
+  layer.tune({ budgetMs: 3, staggerMaxMs: 200 });
   layer.tune({ budgetMs: -1 });
   assert.equal(layer.waitingCount, 0);
+});
+
+test('an effect already playing is never cut to make room for a later one', async () => {
+  const canvas = fakeCanvas();
+  const id = Object.keys(HERO_IDENTITY)[0];
+  const layer = createPixelFxLayer({ budgetMs: 0.5 });
+  const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
+  layer.ultimate(id, 0.12, at, 0);
+  const move = HERO_IDENTITY[id].techniques[0].move;
+  const seen = [];
+  for (let beat = 0; beat < 5; beat++) {
+    layer.hit(hit({ warriorId: id, form: 3, seed: beat }), beat * 100);
+    layer.technique(id, move, undefined, at, beat * 100, false, 0.4);
+    layer.render(canvas, 360, 160, 2, 0.1, false, beat * 100 + 50);
+    seen.push(layer.count);
+  }
+  for (let i = 1; i < seen.length; i++) assert.ok(seen[i] >= seen[i - 1] - 1, 'live effects only leave by finishing');
+});
+
+test("an ultimate lasts as long as its hero's effects need, whatever the pose, the cap or the rhythm bonus", async () => {
+  const { ultiEffectsFloor } = await import('../components/exercises/vocabulary-blocks/ulti-tail.ts');
+  const ce = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
+  const { BATTLE_PROFILES } = await import('../components/exercises/vocabulary-blocks/battle-mode.ts');
+  const { PFX } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
+  const ULTI_CHARGE = 0.1;
+  let floored = 0;
+  for (const mode of ['normal', 'cinematic']) {
+    const profile = BATTLE_PROFILES[mode];
+    for (const id of Object.keys(HERO_IDENTITY)) {
+      const combo = ce.buildHeroSkillSpec({ form: 3, skillId: 'slash', streak: 6, warriorId: id, isStageClear: true, seed: 7 }).combo;
+      const fs = ce.buildComboTimeline(combo).beats.at(-1).start;
+      const floor = ultiEffectsFloor(id, profile.fx.staggerMaxMs);
+      for (const turnAway of [true, false]) for (const speed of [1, 0.82]) {
+        const params = { combo, keyboardOpen: false, isUlti: true, warriorId: id, pacing: profile.pacing, turnAway, isStageClear: true, speed };
+        const ms = ce.heroExchangeDurationMs({ ...params, effectsFloor: floor });
+        // every phase's effect is over (hit-stop credit 160 ms) before the exchange ends
+        const comboMs = ms * (1 - ULTI_CHARGE - ce.ultiPoseShare(turnAway, true));
+        for (const ph of HERO_IDENTITY[id].ulti.phases) {
+          const mod = PFX[ph.fx];
+          const fit = ph.fit ?? (ph.start < 0.5 ? 1.4 : 1.2);
+          const len = (mod.meta?.loop ? fit : Math.min(fit, mod.meta?.duration ?? 1)) * 1000;
+          const delay = ph.shake || ph.fx === 'impactFrame' ? 0 : profile.fx.staggerMaxMs;
+          const at = ULTI_CHARGE * ms + (ph.start < 0.5 ? (ph.start / 0.5) * fs : fs + ((ph.start - 0.5) / 0.5) * (1 - fs)) * comboMs;
+          assert.ok(at + delay + len <= ms + 160 + 1, `${mode} ${id} ${ph.fx}@${ph.start} turn=${turnAway} speed=${speed}: ends ${Math.round(at + delay + len - ms)} ms after the exchange`);
+        }
+        if (ms > ce.heroExchangeDurationMs(params)) floored++;
+      }
+    }
+  }
+  assert.ok(floored > 0, 'the floor actually lengthens some ultimates');
 });

@@ -2,6 +2,7 @@
 // that the dictation block and the scene read, so there is one code path with different things turned on.
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_PACING, heroSequenceDurationMs, type ExchangePacing } from './combat-engine';
+import { ultiEffectsFloor } from './ulti-tail';
 import { ULTI_PEAK_BUDGET_MS } from './fx-budget';
 import { DEFAULT_BATTLE_TUNING, getBattleTuning, useBattleTuning, type BattleTuning } from './battle-tuning';
 
@@ -39,8 +40,6 @@ export interface FxTuning {
   budgetMs: number;
   /** An ultimate's effect that does not fit waits up to this long for room (0: it is dropped or replaced). */
   staggerMaxMs: number;
-  /** An earlier blow's effect is only cut once it has shown this long, ms. */
-  minShownMs: number;
 }
 
 /**
@@ -65,7 +64,7 @@ const NORMAL: BattleProfile = {
   fxBudgetMs: ULTI_PEAK_BUDGET_MS,
   pacing: NORMAL_PACING,
   waitForScene: false,
-  fx: { budgetMs: DEFAULT_BATTLE_TUNING.normalFxBudgetMs, staggerMaxMs: 0, minShownMs: DEFAULT_BATTLE_TUNING.fxMinShownMs },
+  fx: { budgetMs: DEFAULT_BATTLE_TUNING.normalFxBudgetMs, staggerMaxMs: 0 },
 };
 
 export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
@@ -88,7 +87,6 @@ export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
     fx: {
       budgetMs: DEFAULT_BATTLE_TUNING.cinematicFxBudgetMs,
       staggerMaxMs: DEFAULT_BATTLE_TUNING.cinematicFxStaggerMaxMs,
-      minShownMs: DEFAULT_BATTLE_TUNING.fxMinShownMs,
     },
   },
 };
@@ -101,7 +99,7 @@ export function tunedProfile(mode: BattleMode, t: BattleTuning = getBattleTuning
     return {
       ...base,
       pacing: { combo: t.normalComboStretch, ulti: t.normalUltiStretch, ultiMaxMs: t.normalUltiMaxSec * 1000, bossGetUp: t.normalBossGetUp, turnAwayOnlyLast: t.normalTurnAwayOnlyLast },
-      fx: { budgetMs: t.normalFxBudgetMs, staggerMaxMs: 0, minShownMs: t.fxMinShownMs },
+      fx: { budgetMs: t.normalFxBudgetMs, staggerMaxMs: 0 },
     };
   }
   return {
@@ -114,7 +112,7 @@ export function tunedProfile(mode: BattleMode, t: BattleTuning = getBattleTuning
       turnAwayOnlyLast: t.cinematicTurnAwayOnlyLast,
     },
     waitForScene: t.cinematicWaitForScene,
-    fx: { budgetMs: t.cinematicFxBudgetMs, staggerMaxMs: t.cinematicFxStaggerMaxMs, minShownMs: t.fxMinShownMs },
+    fx: { budgetMs: t.cinematicFxBudgetMs, staggerMaxMs: t.cinematicFxStaggerMaxMs },
   };
 }
 
@@ -140,7 +138,8 @@ export function exchangeHoldFor(
 ): number {
   if (!profile.exchangeHold) return SIMPLE_ADVANCE_MS;
   const { cutawayMs = 0, ...exchange } = params;
-  return heroSequenceDurationMs({ ...exchange, pacing: profile.pacing }) + (profile.ultiCutaway || profile.bossIntro ? cutawayMs : 0);
+  const effectsFloor = ultiEffectsFloor(exchange.warriorId, profile.fx.staggerMaxMs);
+  return heroSequenceDurationMs({ ...exchange, pacing: profile.pacing, effectsFloor }) + (profile.ultiCutaway || profile.bossIntro ? cutawayMs : 0);
 }
 
 export const BATTLE_MODE_KEY = 'me_battle_mode';

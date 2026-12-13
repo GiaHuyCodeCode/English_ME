@@ -37,7 +37,7 @@ test('the default tuning gives the built-in profiles', () => {
 });
 
 test('a teacher tuning reaches the battle profiles', () => {
-  const t = normalizeBattleTuning({ normalUltiStretch: 1.5, normalUltiMaxSec: 9, cinematicUltiMaxSec: 12, cinematicWaitForScene: false, cinematicFxBudgetMs: 6, cinematicFxStaggerMaxMs: 900, fxMinShownMs: 200 });
+  const t = normalizeBattleTuning({ normalUltiStretch: 1.5, normalUltiMaxSec: 9, cinematicUltiMaxSec: 12, cinematicWaitForScene: false, cinematicFxBudgetMs: 6, cinematicFxStaggerMaxMs: 900 });
   const normal = tunedProfile('normal', t);
   assert.equal(normal.pacing.ulti, 1.5);
   assert.equal(normal.pacing.ultiMaxMs, 9000);
@@ -45,7 +45,7 @@ test('a teacher tuning reaches the battle profiles', () => {
   const cine = tunedProfile('cinematic', t);
   assert.equal(cine.pacing.ultiMaxMs, 12000);
   assert.equal(cine.waitForScene, false);
-  assert.deepEqual(cine.fx, { budgetMs: 6, staggerMaxMs: 900, minShownMs: 200 });
+  assert.deepEqual(cine.fx, { budgetMs: 6, staggerMaxMs: 900 });
   assert.equal(tunedProfile('cinematic', DEFAULT_BATTLE_TUNING).pacing.ultiMaxMs, Infinity);
 });
 

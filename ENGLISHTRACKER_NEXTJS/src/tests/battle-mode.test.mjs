@@ -83,7 +83,7 @@ test('normal keeps today\'s battle and none of the cinematic extras', () => {
 test('cinematic is normal plus the three cinematic flags', () => {
   assert.deepEqual(BATTLE_PROFILES.cinematic, {
     ...BATTLE_PROFILES.normal, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true,
-    fx: { budgetMs: 8, staggerMaxMs: 600, minShownMs: 120 },
+    fx: { budgetMs: 8, staggerMaxMs: 600 },
   });
   assert.ok(BATTLE_PROFILES.cinematic.fx.budgetMs <= BATTLE_PROFILES.normal.fx.budgetMs, 'cinematic keeps effects at most as heavy as normal');
 });

@@ -2041,7 +2041,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   // The battle mode's effect budget (teacher-tunable): sent to the worker whenever it changes.
   useEffect(() => {
     if (fx) pxLayer.current?.tune(fx);
-  }, [fx?.budgetMs, fx?.staggerMaxMs, fx?.minShownMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fx?.budgetMs, fx?.staggerMaxMs]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only this match's effects are drawn ahead; a new hero or the next boss adds its own.
   useEffect(() => {
     pxLayer.current?.warm(warmListFor(warriorId, bossId));

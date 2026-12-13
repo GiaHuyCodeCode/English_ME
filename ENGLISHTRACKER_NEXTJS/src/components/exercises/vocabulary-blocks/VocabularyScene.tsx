@@ -65,6 +65,7 @@ import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
+import { ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
@@ -192,8 +193,8 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
 }
 
 /** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
-function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isUlti: boolean, warriorId: string | null | undefined, pacing: ExchangePacing, turnAway: boolean, isStageClear: boolean): number {
-  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear });
+function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isUlti: boolean, warriorId: string | null | undefined, pacing: ExchangePacing, turnAway: boolean, isStageClear: boolean, staggerMs: number, speed = 1): number {
+  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear, speed, effectsFloor: ultiEffectsFloor(warriorId, staggerMs) });
 }
 
 export default function VocabularyScene({
@@ -504,6 +505,7 @@ export default function VocabularyScene({
       pacing,
       ultiTurnAway,
       true,
+      fxTuning?.staggerMaxMs ?? 0,
     )
     : MELEE_DURATION_ULTIMATE_MS;
 
@@ -954,7 +956,7 @@ export default function VocabularyScene({
       ? bossUltimate
         ? keyboardOpen ? BOSS_ULTIMATE_KEYBOARD_MS : BOSS_ULTIMATE_MS
         : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
-      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId, pacing, ultiTurnAway, effectiveClear) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
+      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId, pacing, ultiTurnAway, effectiveClear, fxTuning?.staggerMaxMs ?? 0, rhythmFlow ? RHYTHM_SPEEDUP : 1);
     const playMs = duration * (slowMotion ? SLOW_MOTION : 1);
     // Heavy blows (finishing a long word, a crit, a parry, an ultimate, a hot streak) knock the boss off its feet.
     const knockdown = !wrong && !effectiveClear && !isGhostMode && (heavyHit || promoting || Boolean(heroSkillSpec?.isUlti) || streak >= 3);
@@ -1439,7 +1441,7 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway, fxTuning?.staggerMaxMs]);
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}

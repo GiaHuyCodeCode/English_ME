@@ -1,0 +1,45 @@
+// How long a hero's ultimate must last so that none of its effects is cut. The effects canvas is cleared the moment the
+// exchange ends, so an ultimate that ends before its last phase has played out loses the end of its payload. The closing
+// pose used to give that time for free; without it (see ultiPoseShare) the exchange is stretched to fit the effects.
+import { PFX } from './pixel-fx-catalog';
+import { HERO_IDENTITY } from './hero-identity/index';
+import { ULTI_CHARGE } from './combat-engine';
+
+/** The freeze on the last blow and the slow-down after it push the exchange clock back by about this much, ms. */
+const HITSTOP_CREDIT_MS = 160;
+/** Left after the last effect, ms, so its final frame is shown before the canvas is wiped. */
+const SAFETY_MS = 60;
+
+/** Same phase-to-combo mapping as pixel-fx-layer's ultiProgress, inverted: where in the combo (0..1) a phase starts. */
+export function comboAtUlti(u: number, finisherStart: number): number {
+  if (finisherStart <= 0) return Math.max(0, (u - 0.5) * 2);
+  return u < 0.5 ? (u / 0.5) * finisherStart : finisherStart + ((u - 0.5) / 0.5) * (1 - finisherStart);
+}
+
+/**
+ * Smallest exchange length (ms) that plays every phase of the hero's ultimate to its end, as a function of the combo's
+ * share of the exchange and where its finisher beat starts. `staggerMs` is the longest a build-up effect may wait for room (Cinematic).
+ * Undefined for a hero without a staged ultimate (its timing is already the pose's).
+ */
+export function ultiEffectsFloor(warriorId: string | null | undefined, staggerMs = 0): ((comboMs: number, finisherStart: number) => number) | undefined {
+  const phases = warriorId ? HERO_IDENTITY[warriorId]?.ulti.phases : undefined;
+  if (!phases?.length) return undefined;
+  const timed = phases.map((ph) => {
+    const mod = PFX[ph.fx];
+    const fit = ph.fit ?? (ph.start < 0.5 ? 1.4 : 1.2);
+    const lenMs = (mod.meta?.loop ? fit : Math.min(fit, mod.meta?.duration ?? 1)) * 1000;
+    // The layer holds back only build-up phases (never a landing blow or an impact frame), and only in Cinematic.
+    const delayMs = ph.shake || ph.fx === 'impactFrame' ? 0 : staggerMs;
+    return { start: ph.start, endAfterStartMs: lenMs + delayMs };
+  });
+  return (comboShare, finisherStart) => {
+    let need = 0;
+    // Every time scales with the exchange length D: a phase starts at ULTI_CHARGE*D + at*comboShare*D and must be over
+    // by D + credit, so D >= (length + safety - credit) / (1 - ULTI_CHARGE - at*comboShare).
+    for (const t of timed) {
+      const room = 1 - ULTI_CHARGE - comboAtUlti(t.start, finisherStart) * comboShare;
+      need = Math.max(need, (t.endAfterStartMs + SAFETY_MS - HITSTOP_CREDIT_MS) / Math.max(0.05, room));
+    }
+    return Math.round(need);
+  };
+}
