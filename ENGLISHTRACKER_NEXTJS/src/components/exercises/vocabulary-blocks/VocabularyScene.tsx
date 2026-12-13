@@ -4,7 +4,7 @@ import { ghostAttackIsUltimate } from './race-progress';
 import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
-import BattleVfxCanvas, { type BattleVfxHandle } from './BattleVfxCanvas';
+import BattleVfxCanvas, { type BattleVfxHandle, type UltiOverlayKind } from './BattleVfxCanvas';
 import { CinematicCutaway } from './CinematicCutaway';
 import type { CutawayArt } from './cutaway-art';
 import type { CinematicScript } from './cinematic-director';
@@ -169,7 +169,6 @@ const stageScratch = () => (scratch ??= document.createElement('canvas'));
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
-const ULTI_OUTLINE = 'drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff)';
 
 /** Wind and sparks rising around the chibi while it gathers power (64x48 sprite space, root at x=22). */
 function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, colors: readonly string[]) {
@@ -1035,9 +1034,14 @@ export default function VocabularyScene({
       ? (bossUltimate && !isGhostMode ? ultInfoOf(bossUltimateFor(stage.id)).colors[1] : '#ef4444')
       : heroSkillSpec?.colors?.[0] ?? '#fde047';
     const hitElement = elementOf(getWarriorKit(heroSkillSpec?.warriorId)?.finisherFx);
+    // Full-arena ultimate overlays are painted into the effects canvas (see BattleVfxCanvas), not stacked as DOM layers.
+    const ultiOverlay = (kind: UltiOverlayKind, ms?: number, x?: number, y?: number) => {
+      if (!vfx || reducedMotion || slowMotion || killed('fx')) return;
+      vfx.overlay(kind, ultColor, ms, x, y);
+    };
 
     // Anticipation: the arena dims through the wind-up and combo, so the finishing blow bursts out of the dark.
-    const castDim = () => ultiFx(styles.ultiDim, undefined, undefined, ultColor, Math.round(playMs * (1 - ULTI_POSE)));
+    const castDim = () => ultiOverlay('dim', Math.round(playMs * (1 - ULTI_POSE)));
     // The ultimate's name must still be up when the closing pose shatters it. A fixed 2.8 s had faded it out first on
     // long ultimates (and always behind a cut-away), and the shatter, which starts at full opacity, then brought it
     // back: the name and its flash played a second time over the end of the fight. It now lasts until the pose,
@@ -1082,7 +1086,7 @@ export default function VocabularyScene({
         castDim();
         castCutIn();
         // The hero's colour washes the arena as the fight starts.
-        ultiFx(styles.ultiTint, undefined, undefined, ultColor);
+        ultiOverlay('tint');
       };
     }
 
@@ -1099,7 +1103,6 @@ export default function VocabularyScene({
         slowUntil = 0;
         lastHitSound = -1;
         exchangeStartRef.current.at = now - playMs;
-        if (heroEl?.style.filter) heroEl.style.removeProperty('filter');
       }
       // Hit-stop and the short ultimate impact slow-down are pushed into the stored start, so the exchange clock
       // resumes smoothly instead of jumping ahead while the fighters hold or move in slow motion.
@@ -1121,7 +1124,6 @@ export default function VocabularyScene({
         rafId = requestAnimationFrame(tick);
         return;
       }
-      if (freezeUntil && heroEl?.style.filter === ULTI_OUTLINE) heroEl.style.removeProperty('filter');
       const elapsed = now - exchangeStartRef.current.at;
       const progress = Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
@@ -1130,9 +1132,9 @@ export default function VocabularyScene({
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
       perfSignals.phase = `${posing ? 'posing' : gathering ? 'gather' : 'p'} ${progress.toFixed(2)}`;
-      // Rim light only while gathering (a filter on the moving chibi repaints every frame, so not through the combo).
-      if (heroEl && ultiMove && !reducedMotion && !heroEl.style.filter && gathering) heroEl.style.filter = `drop-shadow(0 0 2px ${ultColor})`;
-      else if (heroEl && !gathering && heroEl.style.filter.startsWith('drop-shadow(0 0 2px')) heroEl.style.removeProperty('filter');
+      // Rim light while gathering, white outline through the last blow's hit-stop: both are drawn by the effects
+      // canvas around the hero sprite (a CSS filter on the hero, toggled mid-ultimate, was a Safari hitch).
+      const rimLight = ultiMove && gathering && !reducedMotion ? ultColor : null;
       // Closing pose: the ultimate's name shatters behind the hero's back.
       if (posing && arenaEl && !arenaEl.dataset.ultiPose) arenaEl.dataset.ultiPose = '1';
       const { width, height } = arenaSizeRef.current;
@@ -1253,17 +1255,13 @@ export default function VocabularyScene({
           freezeLen = ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS;
           freezeUntil = now + freezeLen;
           if (ultiMove) slowUntil = freezeUntil + ULTI_IMPACT_SLOW_MS;
-          if (ultiMove && heroEl) heroEl.style.filter = ULTI_OUTLINE;
           if (ultiMove && arenaBox && bossBox) {
             // The payload: white/black impact flash, a shockwave ring from the boss, then a lingering element tint.
             const bx = bossBox.left - arenaBox.left + bossBox.width / 2;
             const by = bossBox.top - arenaBox.top + bossBox.height / 2;
-            ultiFx(styles.ultiBurst, undefined, undefined, ultColor);
-            // The black beat of the impact frame (white and colour are the burst's ::before / ::after).
-            const burst = ultiFxRef.current?.lastElementChild;
-            if (burst?.classList.contains(styles.ultiBurst)) burst.appendChild(document.createElement('i'));
-            ultiFx(styles.ultiRing, bx, by, ultColor);
-            ultiFx(styles.ultiTint, undefined, undefined, ultColor);
+            ultiOverlay('burst');
+            ultiOverlay('ring', undefined, bx, by);
+            ultiOverlay('tint');
           }
         }
         if (wrong && bossUltimate && snapshot.hitIndex === BOSS_ULTIMATE_HITS.length && arenaBox && heroBox) {
@@ -1318,6 +1316,8 @@ export default function VocabularyScene({
           accent,
           bossId: stage.id,
           reducedMotion,
+          // The frame built as the last blow lands is the one replayed through its hit-stop (see the freeze above).
+          heroOutline: ultiMove && hitStop && now < freezeUntil ? '#fff' : rimLight,
         };
         if (!vfxThrottled || progress >= 1 || now - lastVfxAt >= VFX_STEP_MS) {
           lastVfxAt = now;

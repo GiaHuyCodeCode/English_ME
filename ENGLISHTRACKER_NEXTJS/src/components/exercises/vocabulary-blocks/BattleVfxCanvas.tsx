@@ -1064,12 +1064,148 @@ export interface VfxFrame {
   reducedMotion: boolean;
   /** Real milliseconds that progress 0..1 spans, so effects can be fitted to their beat. */
   comboMs?: number;
+  /** Outline drawn around the hero sprite (ultimate rim light, impact frame), or none. */
+  heroOutline?: string | null;
+}
+
+/**
+ * Full-arena ultimate overlays (anticipation dim, impact frame, shockwave ring, element tint), painted into this
+ * canvas. As DOM overlays each was its own arena-sized compositor layer with will-change: at the ultimate's last blow
+ * six of them stacked over the sprite and effect canvases, and Safari composited them all on every frame.
+ */
+export type UltiOverlayKind = 'dim' | 'burst' | 'ring' | 'tint';
+export interface UltiOverlay {
+  kind: UltiOverlayKind;
+  color: string;
+  /** performance.now() at which it starts. */
+  at: number;
+  ms: number;
+  x?: number;
+  y?: number;
+}
+const OVERLAY_MS: Record<UltiOverlayKind, number> = { dim: 1600, burst: 420, ring: 600, tint: 1000 };
+/** The tint starts a beat after the blow, as the white/black impact frame clears. */
+const TINT_DELAY_MS = 120;
+
+/** Value of a keyframe track at t (0..1), linear between stops. */
+function track(t: number, stops: readonly (readonly [number, number])[]): number {
+  if (t <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    const [t1, v1] = stops[i];
+    if (t <= t1) {
+      const [t0, v0] = stops[i - 1];
+      return t1 === t0 ? v1 : v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+    }
+  }
+  return stops[stops.length - 1][1];
+}
+
+function farthestCorner(cx: number, cy: number, w: number, h: number) {
+  return Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
+}
+
+/** Paints the live overlays; returns those still playing. */
+function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], now: number, w: number, h: number): UltiOverlay[] {
+  const live: UltiOverlay[] = [];
+  const cx = w * 0.66;
+  const cy = h * 0.6;
+  for (const o of list) {
+    const delay = o.kind === 'tint' ? TINT_DELAY_MS : 0;
+    const t = (now - o.at - delay) / o.ms;
+    if (t >= 1) continue;
+    live.push(o);
+    if (t < 0) continue;
+    ctx.save();
+    if (o.kind === 'dim') {
+      // Vignette that deepens through the wind-up and combo; the boss's side stays clear.
+      ctx.globalAlpha = track(t, [[0, 0], [0.15, 0.35], [0.88, 0.75], [1, 0]]);
+      const r = farthestCorner(cx, cy, w, h);
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0.28, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,0.78)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    } else if (o.kind === 'burst') {
+      // Manga impact frame: white, black, then the element colour fading out.
+      if (t < 0.14) {
+        ctx.fillStyle = '#fff';
+      } else if (t < 0.28) {
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = '#000';
+      } else {
+        ctx.globalAlpha = 0.5 * (1 - (t - 0.28) / 0.72);
+        ctx.fillStyle = o.color;
+      }
+      ctx.fillRect(0, 0, w, h);
+    } else if (o.kind === 'ring') {
+      const e = 1 - (1 - t) ** 3;
+      const scale = 0.15 + (5 - 0.15) * e;
+      const r = 60 * scale;
+      ctx.globalAlpha = 1 - e;
+      ctx.lineWidth = 4 * scale;
+      ctx.strokeStyle = o.color;
+      ctx.beginPath();
+      ctx.arc(o.x ?? cx, o.y ?? cy, Math.max(1, r - 2 * scale), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 2 * scale;
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.arc(o.x ?? cx, o.y ?? cy, r + scale, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.globalAlpha = track(t, [[0, 0], [0.15, 0.3], [1, 0]]);
+      const r = farthestCorner(cx, cy, w, h) * 0.7;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, o.color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+  }
+  return live;
+}
+
+/**
+ * One-pixel outline around the hero sprite, cut from its own canvas (shifted four ways, filled, the sprite punched
+ * out). This used to be a CSS drop-shadow filter on the hero, switched on and off mid-ultimate: Safari rebuilt the
+ * hero's layer each time and re-ran the filter on every redraw of its canvas.
+ */
+function drawHeroOutline(ctx: CanvasRenderingContext2D, scratch: HTMLCanvasElement, hero: VfxHeroInfo, color: string) {
+  const src = hero.canvas;
+  if (!src || !src.width || !src.height) return;
+  const w = src.width + 2;
+  const h = src.height + 2;
+  if (scratch.width !== w) scratch.width = w;
+  if (scratch.height !== h) scratch.height = h;
+  const sctx = scratch.getContext('2d');
+  if (!sctx) return;
+  sctx.globalCompositeOperation = 'source-over';
+  sctx.clearRect(0, 0, w, h);
+  sctx.drawImage(src, 0, 1);
+  sctx.drawImage(src, 2, 1);
+  sctx.drawImage(src, 1, 0);
+  sctx.drawImage(src, 1, 2);
+  sctx.globalCompositeOperation = 'source-in';
+  sctx.fillStyle = color;
+  sctx.fillRect(0, 0, w, h);
+  sctx.globalCompositeOperation = 'destination-out';
+  sctx.drawImage(src, 1, 1);
+  sctx.globalCompositeOperation = 'source-over';
+  const sx = hero.rect.w / src.width;
+  const sy = hero.rect.h / src.height;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(scratch, hero.rect.x - sx, hero.rect.y - sy, hero.rect.w + 2 * sx, hero.rect.h + 2 * sy);
+  ctx.restore();
 }
 
 export interface BattleVfxHandle {
   begin: () => void;
   draw: (frame: VfxFrame) => void;
   clear: () => void;
+  /** Adds a full-arena ultimate overlay, painted on the next draws until it has played. */
+  overlay: (kind: UltiOverlayKind, color: string, ms?: number, x?: number, y?: number) => void;
 }
 
 export type Particle =
@@ -1885,6 +2021,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     pxStruck: false,
     /** How far the warrior's staged ultimate has played (0..1), for its screen flashes. */
     ultiU: 0,
+    overlays: [] as UltiOverlay[],
+    outline: null as HTMLCanvasElement | null,
   });
   const pxHostRef = useRef<HTMLDivElement>(null);
   const pxLayer = useRef<PixelFxClient | null>(null);
@@ -1904,6 +2042,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   }, [warriorId, bossId]);
 
   const clear = () => {
+    state.current.overlays = [];
     pxLayer.current?.reset();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -1944,6 +2083,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       s.bossCue = 0;
       s.pxStruck = false;
       s.ultiU = 0;
+      s.overlays = [];
       // The backflip after the finisher leaves an afterimage every ~40 ms: allocating those canvases (and their 2d
       // contexts) on the spot, mid-flip, was a hitch on phones. They are made here, once, at the start of the exchange.
       while (s.pool.length + s.after.length < 10) {
@@ -1962,6 +2102,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       } finally {
         renderPixels(frame);
       }
+    },
+    overlay(kind, color, ms, x, y) {
+      const s = state.current;
+      s.overlays.push({ kind, color, at: performance.now(), ms: ms ?? OVERLAY_MS[kind], x, y });
+      if (s.overlays.length > 6) s.overlays.shift();
     },
   }), []);
 
@@ -1983,6 +2128,12 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
       const s = state.current;
+      // Under everything else drawn here, so sparks and slashes read out of the dark and through the impact frame.
+      if (s.overlays.length) s.overlays = drawUltiOverlays(ctx, s.overlays, frame.nowMs, width, height);
+      if (frame.heroOutline && frame.hero) {
+        s.outline ??= document.createElement('canvas');
+        drawHeroOutline(ctx, s.outline, frame.hero, frame.heroOutline);
+      }
       const dt = s.lastNow ? Math.min(0.05, (frame.nowMs - s.lastNow) / 1000) : 1 / 60;
       s.lastNow = frame.nowMs;
       if (frame.progress >= 1) {
