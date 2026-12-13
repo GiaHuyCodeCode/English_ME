@@ -47,12 +47,12 @@ export interface FxTuning {
  * Normal: ultimates get a quarter more time and up to 6.5 s, and one that floors the boss waits for it to get up, so a
  * long technique is not cut off by the next word.
  */
-export const NORMAL_PACING: ExchangePacing = { combo: 1, ulti: 1.25, ultiMaxMs: 6500, bossGetUp: true };
+export const NORMAL_PACING: ExchangePacing = { combo: 1, ulti: 1.25, ultiMaxMs: 6500, bossGetUp: true, turnAwayOnlyLast: false };
 /**
  * Cinematic: no cap. Combos play 30% slower and ultimates 60% slower, so every stance, blow and effect reads, and the
  * effects that were stacked into a few frames are spread out (the main source of dropped frames).
  */
-export const CINEMATIC_PACING: ExchangePacing = { combo: 1.3, ulti: 1.6, ultiMaxMs: Infinity, bossGetUp: true };
+export const CINEMATIC_PACING: ExchangePacing = { combo: 1.3, ulti: 1.6, ultiMaxMs: Infinity, bossGetUp: true, turnAwayOnlyLast: true };
 
 const NORMAL: BattleProfile = {
   arena: true,
@@ -100,7 +100,7 @@ export function tunedProfile(mode: BattleMode, t: BattleTuning = getBattleTuning
   if (mode === 'normal') {
     return {
       ...base,
-      pacing: { combo: t.normalComboStretch, ulti: t.normalUltiStretch, ultiMaxMs: t.normalUltiMaxSec * 1000, bossGetUp: t.normalBossGetUp },
+      pacing: { combo: t.normalComboStretch, ulti: t.normalUltiStretch, ultiMaxMs: t.normalUltiMaxSec * 1000, bossGetUp: t.normalBossGetUp, turnAwayOnlyLast: t.normalTurnAwayOnlyLast },
       fx: { budgetMs: t.normalFxBudgetMs, staggerMaxMs: 0, minShownMs: t.fxMinShownMs },
     };
   }
@@ -111,6 +111,7 @@ export function tunedProfile(mode: BattleMode, t: BattleTuning = getBattleTuning
       ulti: t.cinematicUltiStretch,
       ultiMaxMs: t.cinematicUltiMaxSec > 0 ? t.cinematicUltiMaxSec * 1000 : Infinity,
       bossGetUp: t.cinematicBossGetUp,
+      turnAwayOnlyLast: t.cinematicTurnAwayOnlyLast,
     },
     waitForScene: t.cinematicWaitForScene,
     fx: { budgetMs: t.cinematicFxBudgetMs, staggerMaxMs: t.cinematicFxStaggerMaxMs, minShownMs: t.fxMinShownMs },
