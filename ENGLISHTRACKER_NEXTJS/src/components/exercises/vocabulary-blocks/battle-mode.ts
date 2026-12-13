@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_PACING, heroSequenceDurationMs, type ExchangePacing } from './combat-engine';
 import { ULTI_PEAK_BUDGET_MS } from './fx-budget';
+import { DEFAULT_BATTLE_TUNING, getBattleTuning, useBattleTuning, type BattleTuning } from './battle-tuning';
 
 export type BattleMode = 'simple' | 'normal' | 'cinematic';
 
@@ -29,6 +30,17 @@ export interface BattleProfile {
    * (the fixed safety net only fires for a hidden tab, whose frames stop). Enter still skips.
    */
   waitForScene: boolean;
+  /** How the effects layer keeps an ultimate smooth (see pixel-fx-layer). */
+  fx: FxTuning;
+}
+
+export interface FxTuning {
+  /** Most all live effects may cost at once while an ultimate plays, ms on the measuring PC. */
+  budgetMs: number;
+  /** An ultimate's effect that does not fit waits up to this long for room (0: it is dropped or replaced). */
+  staggerMaxMs: number;
+  /** An earlier blow's effect is only cut once it has shown this long, ms. */
+  minShownMs: number;
 }
 
 /**
@@ -53,6 +65,7 @@ const NORMAL: BattleProfile = {
   fxBudgetMs: ULTI_PEAK_BUDGET_MS,
   pacing: NORMAL_PACING,
   waitForScene: false,
+  fx: { budgetMs: DEFAULT_BATTLE_TUNING.normalFxBudgetMs, staggerMaxMs: 0, minShownMs: DEFAULT_BATTLE_TUNING.fxMinShownMs },
 };
 
 export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
@@ -67,10 +80,51 @@ export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
     fxBudgetMs: 0,
     pacing: DEFAULT_PACING,
     waitForScene: false,
+    fx: NORMAL.fx,
   },
   normal: NORMAL,
-  cinematic: { ...NORMAL, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true },
+  cinematic: {
+    ...NORMAL, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true,
+    fx: {
+      budgetMs: DEFAULT_BATTLE_TUNING.cinematicFxBudgetMs,
+      staggerMaxMs: DEFAULT_BATTLE_TUNING.cinematicFxStaggerMaxMs,
+      minShownMs: DEFAULT_BATTLE_TUNING.fxMinShownMs,
+    },
+  },
 };
+
+/** A mode's profile with the teacher's tuning (Cài đặt > Trận đấu) applied. */
+export function tunedProfile(mode: BattleMode, t: BattleTuning = getBattleTuning()): BattleProfile {
+  const base = BATTLE_PROFILES[mode];
+  if (mode === 'simple') return base;
+  if (mode === 'normal') {
+    return {
+      ...base,
+      pacing: { combo: t.normalComboStretch, ulti: t.normalUltiStretch, ultiMaxMs: t.normalUltiMaxSec * 1000, bossGetUp: t.normalBossGetUp },
+      fx: { budgetMs: t.normalFxBudgetMs, staggerMaxMs: 0, minShownMs: t.fxMinShownMs },
+    };
+  }
+  return {
+    ...base,
+    pacing: {
+      combo: t.cinematicComboStretch,
+      ulti: t.cinematicUltiStretch,
+      ultiMaxMs: t.cinematicUltiMaxSec > 0 ? t.cinematicUltiMaxSec * 1000 : Infinity,
+      bossGetUp: t.cinematicBossGetUp,
+    },
+    waitForScene: t.cinematicWaitForScene,
+    fx: { budgetMs: t.cinematicFxBudgetMs, staggerMaxMs: t.cinematicFxStaggerMaxMs, minShownMs: t.fxMinShownMs },
+  };
+}
+
+// One profile object per (mode, tuning): the scene keys effects on the pacing object, so it must stay the same.
+const profileCache = new WeakMap<BattleTuning, Partial<Record<BattleMode, BattleProfile>>>();
+function cachedProfile(mode: BattleMode, t: BattleTuning): BattleProfile {
+  let byMode = profileCache.get(t);
+  if (!byMode) profileCache.set(t, (byMode = {}));
+  return (byMode[mode] ??= tunedProfile(mode, t));
+}
+
 
 /** Simple mode: how long the right answer stays before the next word. */
 export const SIMPLE_ADVANCE_MS = 600;
@@ -224,11 +278,12 @@ const SERVER: ModeState = { mode: 'normal', demoted: false, notice: null };
 
 export function useBattleMode() {
   const s = useSyncExternalStore(subscribe, current, () => SERVER);
+  const tuning = useBattleTuning();
   const effectiveMode: BattleMode = s.demoted && s.mode === 'cinematic' ? 'normal' : s.mode;
   return {
     mode: s.mode,
     effectiveMode,
-    profile: BATTLE_PROFILES[effectiveMode],
+    profile: cachedProfile(effectiveMode, tuning),
     setMode: chooseBattleMode,
     demoted: s.demoted && s.mode === 'cinematic',
     notice: s.notice,

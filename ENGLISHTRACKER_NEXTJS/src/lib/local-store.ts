@@ -54,6 +54,7 @@ import type {
   VocabProgress,
 } from './types';
 import { generateUUID, parseCustomDate, toLocalDateString } from './utils';
+import { normalizeBattleTuning, setBattleTuning, type BattleTuning } from '../components/exercises/vocabulary-blocks/battle-tuning';
 
 export {
   ASSIGNMENT_VALIDATION_RULES,
@@ -454,6 +455,8 @@ export function syncAllFromCloud(cloudData: any): boolean {
   if (cloudData.ghostPace) {
     // Older backends omit the timing fields; keep the defaults for those.
     memStore.ghostPace = { ...DEFAULT_GHOST_PACE, ...cloudData.ghostPace };
+    // The battle reads the teacher's tuning from here (clamped; missing on older backends: defaults).
+    setBattleTuning(memStore.ghostPace.battleTuning);
   }
   if (Array.isArray(cloudData.peerEncouragements)) {
     memStore.peerEncouragements = cloudData.peerEncouragements.map((p: any) => ({
@@ -1372,6 +1375,7 @@ export function getGhostPaceConfig(): GhostPaceConfig {
 
 export function saveGhostPaceConfig(config: Partial<GhostPaceConfig>): GhostPaceConfig {
   const updated: GhostPaceConfig = {
+    ...memStore.ghostPace,
     minSecPerWord: config.minSecPerWord !== undefined ? Math.max(5, Math.round(config.minSecPerWord)) : memStore.ghostPace.minSecPerWord,
     maxSecPerWord: config.maxSecPerWord !== undefined ? Math.max(5, Math.round(config.maxSecPerWord)) : memStore.ghostPace.maxSecPerWord,
     seedModifier: config.seedModifier !== undefined ? config.seedModifier : memStore.ghostPace.seedModifier,
@@ -1401,6 +1405,22 @@ export async function saveAutoAdvanceTiming(timing: Pick<GhostPaceConfig, 'wrong
   await bffFetch('/api/gamification/ghost-pace', { method: 'PUT', body: JSON.stringify(updated) });
   memStore.ghostPace = updated;
   return updated;
+}
+
+/** The battle tuning as the battle uses it (defaults filled in, values clamped). */
+export function getBattleTuningConfig(): BattleTuning {
+  return normalizeBattleTuning(memStore.ghostPace.battleTuning);
+}
+
+/**
+ * Saves the teacher's battle tuning (null: back to the defaults); rejects if the server did not store it. This device
+ * uses it at once, students on their next page load.
+ */
+export async function saveBattleTuning(tuning: BattleTuning | null): Promise<BattleTuning> {
+  const value = tuning ? normalizeBattleTuning(tuning) : null;
+  await bffFetch('/api/gamification/ghost-pace', { method: 'PUT', body: JSON.stringify({ battleTuning: value ?? {} }) });
+  memStore.ghostPace = { ...memStore.ghostPace, battleTuning: value ? { ...value } : null };
+  return setBattleTuning(value);
 }
 
 /** Turns automatic Spaced Repetition publishing on or off; rejects if the server did not store it. */

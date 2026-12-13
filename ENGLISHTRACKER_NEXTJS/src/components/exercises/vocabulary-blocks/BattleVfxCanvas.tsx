@@ -21,7 +21,7 @@ import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
 import { killed } from './perf-flags';
 import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { drawBossStage, drawTelegraph } from './boss-stage';
-import { heroRamp, sparkRamp, ultiProgress } from './pixel-fx-layer';
+import { heroRamp, sparkRamp, ultiProgress, type PixelFxTuning } from './pixel-fx-layer';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { SCHOOLS } from './hero-schools';
 import { drawUltiStage } from './ulti-stage';
@@ -1995,7 +1995,7 @@ function drawFlash(ctx: CanvasRenderingContext2D, s: { flash: number; flashColor
   }
 }
 
-const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warriorId?: string; bossId?: BossArchetypeId }>(function BattleVfxCanvas({ warriorId, bossId }, ref) {
+const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warriorId?: string; bossId?: BossArchetypeId; fx?: PixelFxTuning }>(function BattleVfxCanvas({ warriorId, bossId, fx }, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const state = useRef({
     particles: [] as Particle[],
@@ -2036,6 +2036,10 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       if (pxLayer.current === client) pxLayer.current = null;
     };
   }, []);
+  // The battle mode's effect budget (teacher-tunable): sent to the worker whenever it changes.
+  useEffect(() => {
+    if (fx) pxLayer.current?.tune(fx);
+  }, [fx?.budgetMs, fx?.staggerMaxMs, fx?.minShownMs]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only this match's effects are drawn ahead; a new hero or the next boss adds its own.
   useEffect(() => {
     pxLayer.current?.warm(warmListFor(warriorId, bossId));

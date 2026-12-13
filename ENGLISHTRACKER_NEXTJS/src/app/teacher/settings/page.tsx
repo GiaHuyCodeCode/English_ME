@@ -9,6 +9,7 @@ import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
+import BattleTuningCard from '@/components/teacher/BattleTuningCard';
 
 const toSeconds = (ms: number) => String(ms / 1000);
 
@@ -70,7 +71,7 @@ export default function TeacherSettingsPage() {
     <div className="space-y-6">
       <TeacherHeader
         title="Cài đặt"
-        description="Điều chỉnh nhịp tự động chuyển câu và cách xuất bài Spaced Repetition cho học viên."
+        description="Điều chỉnh nhịp tự động chuyển câu, cách xuất bài Spaced Repetition và nhịp trận đấu cho học viên."
         isSyncing={isSyncing}
         isRefreshing={isRefreshing}
         setIsSyncing={setIsSyncing}
@@ -188,6 +189,8 @@ export default function TeacherSettingsPage() {
           </p>
         )}
       </Card>
+
+      <BattleTuningCard refreshKey={isRefreshing} />
     </div>
   );
 }

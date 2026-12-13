@@ -27,10 +27,12 @@ public class GamificationDtos {
     ) {}
 
     public record GhostPaceConfigDto(int minSecPerWord, int maxSecPerWord, int seedModifier, int wrongReadMs, int correctAdvanceMs,
-                                     boolean autoSrEnabled, java.time.LocalDate autoSrSince) {}
+                                     boolean autoSrEnabled, java.time.LocalDate autoSrSince,
+                                     Map<String, Object> battleTuning) {}
 
+    /** battleTuning: the whole object replaces the stored one; an empty object resets to the app's defaults. */
     public record UpdateGhostPaceRequest(Integer minSecPerWord, Integer maxSecPerWord, Boolean randomizeSeed, Integer wrongReadMs, Integer correctAdvanceMs,
-                                         Boolean autoSrEnabled) {}
+                                         Boolean autoSrEnabled, Map<String, Object> battleTuning) {}
 
     public record PeerEncouragementDto(
             UUID id,

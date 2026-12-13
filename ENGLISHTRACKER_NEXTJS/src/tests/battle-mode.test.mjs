@@ -67,7 +67,7 @@ test('parseBattleMode accepts only the three modes', () => {
 });
 
 test('simple turns every flag off', () => {
-  const { fxBudgetMs, pacing, ...flags } = BATTLE_PROFILES.simple;
+  const { fxBudgetMs, pacing, fx, ...flags } = BATTLE_PROFILES.simple;
   for (const [name, on] of Object.entries(flags)) assert.equal(on, false, name);
   assert.equal(fxBudgetMs, 0);
   assert.deepEqual(pacing, DEFAULT_PACING);
@@ -83,7 +83,9 @@ test('normal keeps today\'s battle and none of the cinematic extras', () => {
 test('cinematic is normal plus the three cinematic flags', () => {
   assert.deepEqual(BATTLE_PROFILES.cinematic, {
     ...BATTLE_PROFILES.normal, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true,
+    fx: { budgetMs: 8, staggerMaxMs: 600, minShownMs: 120 },
   });
+  assert.ok(BATTLE_PROFILES.cinematic.fx.budgetMs <= BATTLE_PROFILES.normal.fx.budgetMs, 'cinematic keeps effects at most as heavy as normal');
 });
 
 test('simple moves to the next word after 600 ms', () => {

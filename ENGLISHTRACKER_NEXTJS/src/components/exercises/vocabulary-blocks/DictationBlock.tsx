@@ -2151,6 +2151,7 @@ export function DictationBlock({
         onHeroExchangeEnd={() => advance.current?.()}
         skipKey={skipKey}
         pacing={profile.pacing}
+        fxTuning={profile.fx}
         bossIntro={bossIntro && bossIntro.bossId === greetBossId && greetBossIndex === 0
           && !(sceneEvent?.wordEvent === wordEvent && sceneEvent.isStageClear) ? bossIntro : null}
         phaseTwoCutaway={phaseTwoCutaway}
