@@ -176,6 +176,8 @@ public class SubmissionService {
             boolean isBetter = newScore > existing.getScore()
                     || (newScore == existing.getScore() && newDurationMs > 0 && newDurationMs < existing.getDurationMs());
             if (!isBetter) {
+                existing.setAttemptCount(existing.getAttemptCount() + 1);
+                existing = submissionRepository.save(existing);
                 cacheIdempotency(session, idempotencyKey, student.getId(), existing.getId());
                 return toDto(existing, "KEPT_BEST", newScore, newDurationMs);
             }
@@ -185,7 +187,9 @@ public class SubmissionService {
         sub.setAssignment(assignment);
         sub.setStudent(student);
         sub.setTeacherSynced(false);
-        sub.setSubmittedAt(now);
+        // A submission counts on the day its assignment was created, even when the student finishes it days later.
+        sub.setSubmittedAt(creationDaySubmissionTime(assignment, now));
+        sub.setAttemptCount(hadRealPrev ? sub.getAttemptCount() + 1 : 1);
         copyCandidateToTarget(candidate, sub);
         sub = submissionRepository.save(sub);
 
@@ -195,6 +199,11 @@ public class SubmissionService {
         cacheIdempotency(session, idempotencyKey, student.getId(), sub.getId());
         String outcome = hadRealPrev ? "IMPROVED" : "CREATED";
         return toDto(sub, outcome, newScore, newDurationMs);
+    }
+
+    static Instant creationDaySubmissionTime(AssignmentEntity assignment, Instant now) {
+        Instant endOfCreationDay = DateTimeUtils.atVn2359(DateTimeUtils.toLocalDateVn(assignment.getCreatedAt()));
+        return endOfCreationDay.isBefore(now) ? endOfCreationDay : now;
     }
 
     private void cacheIdempotency(VocabularyReviewSession session, String idempotencyKey, UUID studentId, UUID subId) {
@@ -257,7 +266,8 @@ public class SubmissionService {
         boolean isSelf = currentStudentId != null && currentStudentId.equals(st.getId());
         return new AssignmentLeaderboardEntryDto(
                 rank, st.getId(), st.getName(), st.getAvatar(), st.getColor(),
-                s.getScore(), s.getDurationMs(), s.isTeacherSynced(), s.getSubmittedAt(), isSelf);
+                s.getScore(), s.getDurationMs(), s.isTeacherSynced(), s.getSubmittedAt(), isSelf,
+                s.isTeacherSynced() ? 0 : s.getAttemptCount());
     }
 
     private static Map<String, Object> vocabularyDetails(VocabularyReviewSession session) {
@@ -646,7 +656,8 @@ public class SubmissionService {
                 e.getSubmittedAt(),
                 attemptOutcome,
                 lastAttemptScore,
-                lastAttemptDurationMs
+                lastAttemptDurationMs,
+                e.isTeacherSynced() ? 0 : e.getAttemptCount()
         );
     }
 }

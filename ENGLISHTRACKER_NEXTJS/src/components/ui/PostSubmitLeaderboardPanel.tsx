@@ -71,6 +71,9 @@ function PodiumSlot({ entry, place }: { entry: AssignmentLeaderboardEntry; place
       <p className="mt-1 text-xs font-mono tabular-nums text-foreground font-semibold">
         {entry.score}đ · {formatShortSec(entry.durationMs)}
       </p>
+      {(entry.attemptCount ?? 0) > 0 && (
+        <p className="text-[11px] text-muted-foreground tabular-nums">{entry.attemptCount} lượt làm</p>
+      )}
     </div>
   );
 }
@@ -240,6 +243,11 @@ export function PostSubmitLeaderboardPanel({
                         <div className="flex items-center gap-2.5 shrink-0 font-mono text-xs tabular-nums">
                           <span className="font-semibold text-foreground">{entry.score}đ</span>
                           <span className="text-muted-foreground">{formatShortSec(entry.durationMs)}</span>
+                          {(entry.attemptCount ?? 0) > 0 && (
+                            <span className="text-muted-foreground" title="Số lần đã làm bài này">
+                              ×{entry.attemptCount}
+                            </span>
+                          )}
                         </div>
                       </li>
                     ))}

@@ -17,6 +17,7 @@ interface TrackRow {
   score: number;
   durationMs: number;
   isSelf: boolean;
+  attemptCount?: number;
 }
 
 export function RaceTrackLeaderboard({
@@ -37,6 +38,7 @@ export function RaceTrackLeaderboard({
         score: Math.max(0, Math.min(100, e.score)),
         durationMs: e.durationMs,
         isSelf: e.isSelf,
+        attemptCount: e.attemptCount,
       }))
     : [...submissions]
         .filter((s) => !s.isTeacherSynced && Number(s.durationMs || 0) > 0)
@@ -48,6 +50,7 @@ export function RaceTrackLeaderboard({
           score: Math.max(0, Math.min(100, sub.score)),
           durationMs: sub.durationMs || 0,
           isSelf: Boolean(currentStudentName && sub.studentName === currentStudentName),
+          attemptCount: sub.attemptCount,
         }));
 
   const syncedRows: TrackRow[] = leaderboard
@@ -121,6 +124,11 @@ export function RaceTrackLeaderboard({
                     <Clock className="w-3.5 h-3.5" />
                     {row.durationMs ? formatDurationCompact(row.durationMs) : '—'}
                   </span>
+                  {(row.attemptCount ?? 0) > 0 && (
+                    <span className="font-mono text-muted-foreground" title="Số lần đã làm bài này">
+                      ×{row.attemptCount} lượt
+                    </span>
+                  )}
                 </div>
               </div>
 

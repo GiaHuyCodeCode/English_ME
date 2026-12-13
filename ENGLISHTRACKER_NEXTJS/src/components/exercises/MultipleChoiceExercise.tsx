@@ -122,7 +122,7 @@ export function MultipleChoiceExercise({
     isReady: remaining === 0 && questions.length > 0,
     isSubmitting: Boolean(isSubmitting),
     isSubmitted,
-    durationSec: 10,
+    durationSec: 0,
     onAutoSubmit: handleSubmit,
   });
 

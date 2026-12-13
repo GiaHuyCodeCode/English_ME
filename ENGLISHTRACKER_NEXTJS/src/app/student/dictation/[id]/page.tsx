@@ -310,7 +310,7 @@ export default function DictationExercisePage() {
     isReady: isAllSentencesDone,
     isSubmitting,
     isSubmitted: showDone,
-    durationSec: 10,
+    durationSec: 0,
     onAutoSubmit: () => { void handleSubmitAll(); },
   });
 

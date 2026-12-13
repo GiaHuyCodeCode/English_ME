@@ -654,7 +654,7 @@ export function VocabularyExercise({
     isReady: isReadyForAutoSubmit,
     isSubmitting: Boolean(isSubmitting),
     isSubmitted,
-    durationSec: 10,
+    durationSec: 0,
     onAutoSubmit: () => {
       if (activeMode === 'dictation' && dictationFinishedState.isFinished) {
         handleSubmitAll(

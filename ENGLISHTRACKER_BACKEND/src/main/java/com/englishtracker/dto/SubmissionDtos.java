@@ -29,7 +29,8 @@ public class SubmissionDtos {
             Instant submittedAt,
             @JsonInclude(JsonInclude.Include.NON_NULL) String attemptOutcome,
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer lastAttemptScore,
-            @JsonInclude(JsonInclude.Include.NON_NULL) Integer lastAttemptDurationMs
+            @JsonInclude(JsonInclude.Include.NON_NULL) Integer lastAttemptDurationMs,
+            int attemptCount
     ) {
         public SubmissionDto(
                 UUID id, String assignmentId, String assignmentTitle, String assignmentType,
@@ -41,7 +42,7 @@ public class SubmissionDtos {
         ) {
             this(id, assignmentId, assignmentTitle, assignmentType, studentId, studentName, score,
                     vocabAnswers, quizAnswers, rewriteAnswers, dictationResults, shadowingResults,
-                    details, feedback, durationMs, isTeacherSynced, submittedAt, null, null, null);
+                    details, feedback, durationMs, isTeacherSynced, submittedAt, null, null, null, 1);
         }
     }
 
@@ -87,13 +88,14 @@ public class SubmissionDtos {
             int durationMs,
             @JsonProperty("isTeacherSynced") boolean isTeacherSynced,
             Instant submittedAt,
-            @JsonProperty("isSelf") boolean isSelf
+            @JsonProperty("isSelf") boolean isSelf,
+            int attemptCount
     ) {
         public AssignmentLeaderboardEntryDto(
                 int rank, UUID studentId, String studentName, String avatar, String color,
                 int score, int durationMs, boolean isTeacherSynced, Instant submittedAt
         ) {
-            this(rank, studentId, studentName, avatar, color, score, durationMs, isTeacherSynced, submittedAt, false);
+            this(rank, studentId, studentName, avatar, color, score, durationMs, isTeacherSynced, submittedAt, false, 1);
         }
     }
 
