@@ -43,6 +43,16 @@
   pointer-events: none;
 }
 
+/* The hero's domain during an ultimate: painted over the backdrop, under the hero and the boss (it used to be drawn on
+   the effects canvas above them, and hid the fight). */
+.domain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 /* One painted stage: cover keeps its pixels square. */
 .backdrop {
   object-fit: cover;

@@ -351,6 +351,7 @@ export default function VocabularyScene({
   const bossRef = useRef<HTMLCanvasElement>(null);
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
+  const domainRef = useRef<HTMLCanvasElement>(null);
   const damageRef = useRef<HTMLDivElement>(null);
   const ultiFxRef = useRef<HTMLDivElement>(null);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
@@ -1453,6 +1454,8 @@ export default function VocabularyScene({
         data-overtake={raceLine ? true : undefined}
       >
         <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
+        {/* A hero's domain during its ultimate: above the backdrop, below the fighters. */}
+        <canvas ref={domainRef} className={styles.domain} aria-hidden="true" />
 
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
@@ -1565,7 +1568,7 @@ export default function VocabularyScene({
           </div>
         )}
 
-        <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} />
+        <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} domainCanvas={domainRef} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
         {showBossIntro && bossIntro && (
