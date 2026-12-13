@@ -33,6 +33,8 @@ import {
   computeHeroForm,
   getWarriorDef,
   heroExchangeDurationMs,
+  DEFAULT_PACING,
+  type ExchangePacing,
   HERO_SKILL_MOTION,
   isRangedBossSkill,
   MELEE_DURATION_ULTIMATE_MS,
@@ -187,8 +189,8 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
 }
 
 /** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
-function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean, warriorId?: string | null): number {
-  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti: isStageClear, warriorId });
+function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isStageClear: boolean, warriorId: string | null | undefined, pacing: ExchangePacing): number {
+  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti: isStageClear, warriorId, pacing });
 }
 
 export default function VocabularyScene({
@@ -230,6 +232,7 @@ export default function VocabularyScene({
   shadowBossId,
   onHeroExchangeEnd,
   skipKey,
+  pacing = DEFAULT_PACING,
   ultiCutaway,
   onCutawayReveal,
   bossIntro,
@@ -291,6 +294,8 @@ export default function VocabularyScene({
   onHeroExchangeEnd?: () => void;
   /** Changes when the player presses Enter to skip the hero's running exchange: it jumps to its end at once. */
   skipKey?: number;
+  /** The battle mode's pacing: how long combos and ultimates play, and whether an ultimate waits for the boss to get up. */
+  pacing?: ExchangePacing;
   /** Cinematic only: a cut-away that plays before an ultimate's fight. The fight starts when it reveals it. */
   ultiCutaway?: { script: CinematicScript; art: CutawayArt } | null;
   /** The cut-away has uncovered the fight (it ended or was skipped): the Enter that skipped it is spent. */
@@ -486,6 +491,7 @@ export default function VocabularyScene({
       keyboardOpen,
       true,
       heroSkillSpec?.warriorId ?? actorWarriorId,
+      pacing,
     )
     : MELEE_DURATION_ULTIMATE_MS;
 
@@ -936,7 +942,7 @@ export default function VocabularyScene({
       ? bossUltimate
         ? keyboardOpen ? BOSS_ULTIMATE_KEYBOARD_MS : BOSS_ULTIMATE_MS
         : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
-      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
+      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId, pacing) * (rhythmFlow ? RHYTHM_SPEEDUP : 1);
     const playMs = duration * (slowMotion ? SLOW_MOTION : 1);
     // Heavy blows (finishing a long word, a crit, a parry, an ultimate, a hot streak) knock the boss off its feet.
     const knockdown = !wrong && !effectiveClear && !isGhostMode && (heavyHit || promoting || Boolean(heroSkillSpec?.isUlti) || streak >= 3);
@@ -1131,6 +1137,10 @@ export default function VocabularyScene({
       const vfxThrottled = !skipped && p >= lockFrom;
       const gathering = ultiMove && progress < ULTI_CHARGE;
       const posing = ultiMove && p >= 1 && progress < 1;
+      // An ultimate that floored the boss holds its last frame (hero turned away, the burst still fading) until the boss
+      // has lain there and stood back up, drawn every frame, before the next word may start.
+      const holdingGetUp = progress >= 1 && !skipped && ultiMove && pacing.bossGetUp && knockdown
+        && lastBossPoseRef.current === 'fall' && now < bossPoseSinceRef.current + BOSS_FALL_MS;
       perfSignals.phase = `${posing ? 'posing' : gathering ? 'gather' : 'p'} ${progress.toFixed(2)}`;
       // Rim light while gathering, white outline through the last blow's hit-stop: both are drawn by the effects
       // canvas around the hero sprite (a CSS filter on the hero, toggled mid-ultimate, was a Safari hitch).
@@ -1156,6 +1166,9 @@ export default function VocabularyScene({
         bossUltimate,
         knockdown,
       });
+      // The turned-away pose comes after the combo (p = 1), where the snapshot stands the boss up at once: a floored
+      // boss popped up mid-fall. It stays down and plays its own fall and get-up (boss-art FALL) instead.
+      if (posing && knockdown && lastBossPoseRef.current === 'fall') snapshot.bossPose = 'fall';
 
       const heroDx = (snapshot.heroX - heroBaseX) * width;
       const heroDy = snapshot.heroYOffset * height;
@@ -1295,7 +1308,7 @@ export default function VocabularyScene({
         lastVfxFrame = {
           comboMs: ultiMove ? playMs * (1 - ULTI_CHARGE - ULTI_POSE) : playMs,
           progress: p,
-          afterBurst: posing,
+          afterBurst: posing || holdingGetUp,
           nowMs: now,
           width,
           height,
@@ -1328,6 +1341,11 @@ export default function VocabularyScene({
       const lastImpact = timeline?.hitAt[timeline.hitAt.length - 1] ?? 1;
       if (bossEl && effectiveClear && !ultiMove && p >= lastImpact) {
         bossEl.style.opacity = String(Math.max(0, 1 - (p - lastImpact) / Math.max(0.01, 1 - lastImpact)));
+      }
+      if (holdingGetUp) {
+        drawBossFrame(now);
+        rafId = requestAnimationFrame(tick);
+        return;
       }
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
@@ -1406,7 +1424,7 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing]);
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}

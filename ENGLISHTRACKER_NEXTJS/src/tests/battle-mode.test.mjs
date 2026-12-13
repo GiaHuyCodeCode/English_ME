@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   BATTLE_PROFILES,
+  CINEMATIC_PACING,
+  NORMAL_PACING,
   SIMPLE_ADVANCE_MS,
   chooseBattleMode,
   dismissBattleNotice,
@@ -12,7 +14,13 @@ import {
   readBattleMode,
   writeBattleMode,
 } from '../components/exercises/vocabulary-blocks/battle-mode.ts';
-import { buildHeroSkillSpec, heroSequenceDurationMs } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
+import {
+  DEFAULT_PACING,
+  ULTI_EXCHANGE_MAX_MS,
+  buildHeroSkillSpec,
+  heroExchangeDurationMs,
+  heroSequenceDurationMs,
+} from '../components/exercises/vocabulary-blocks/combat-engine.ts';
 import { ULTI_PEAK_BUDGET_MS } from '../components/exercises/vocabulary-blocks/fx-budget.ts';
 
 const store = (initial = {}) => {
@@ -59,9 +67,10 @@ test('parseBattleMode accepts only the three modes', () => {
 });
 
 test('simple turns every flag off', () => {
-  const { fxBudgetMs, ...flags } = BATTLE_PROFILES.simple;
+  const { fxBudgetMs, pacing, ...flags } = BATTLE_PROFILES.simple;
   for (const [name, on] of Object.entries(flags)) assert.equal(on, false, name);
   assert.equal(fxBudgetMs, 0);
+  assert.deepEqual(pacing, DEFAULT_PACING);
 });
 
 test('normal keeps today\'s battle and none of the cinematic extras', () => {
@@ -72,7 +81,9 @@ test('normal keeps today\'s battle and none of the cinematic extras', () => {
 });
 
 test('cinematic is normal plus the three cinematic flags', () => {
-  assert.deepEqual(BATTLE_PROFILES.cinematic, { ...BATTLE_PROFILES.normal, bossIntro: true, ultiCutaway: true, stagingExtras: true });
+  assert.deepEqual(BATTLE_PROFILES.cinematic, {
+    ...BATTLE_PROFILES.normal, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true,
+  });
 });
 
 test('simple moves to the next word after 600 ms', () => {
@@ -94,14 +105,15 @@ test('exchangeHoldFor: simple keeps the word for 600 ms whatever the exchange wo
 });
 
 test('exchangeHoldFor: normal is the exchange\'s own length', () => {
-  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, ultiParams()), heroSequenceDurationMs(ultiParams()));
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, ultiParams()), heroSequenceDurationMs({ ...ultiParams(), pacing: NORMAL_PACING }));
 });
 
 test('exchangeHoldFor: cinematic adds the cut-away time on top of normal', () => {
-  assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, { ...ultiParams(), cutawayMs: 1650 }), heroSequenceDurationMs(ultiParams()) + 1650);
-  assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, ultiParams()), heroSequenceDurationMs(ultiParams()));
+  const cine = heroSequenceDurationMs({ ...ultiParams(), pacing: CINEMATIC_PACING });
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, { ...ultiParams(), cutawayMs: 1650 }), cine + 1650);
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.cinematic, ultiParams()), cine);
   // a profile without cut-aways ignores any that are asked for
-  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, { ...ultiParams(), cutawayMs: 1650 }), heroSequenceDurationMs(ultiParams()));
+  assert.equal(exchangeHoldFor(BATTLE_PROFILES.normal, { ...ultiParams(), cutawayMs: 1650 }), heroSequenceDurationMs({ ...ultiParams(), pacing: NORMAL_PACING }));
 });
 
 test('a slow verdict in cinematic drops to normal for the session and says so', () => {
@@ -140,4 +152,27 @@ test('a slow device in normal is offered simple once', () => {
   dismissBattleNotice();
   reportFrameVerdict('demote');
   assert.equal(getBattleState().notice, null);
+});
+
+test('pacing: cinematic gives every ultimate the time it needs, normal gives ultimates more than before', () => {
+  const p = { ...ultiParams(), isStageClear: false, isPromoting: true };
+  const before = heroExchangeDurationMs(p);
+  const normal = heroExchangeDurationMs({ ...p, pacing: NORMAL_PACING });
+  const cine = heroExchangeDurationMs({ ...p, pacing: CINEMATIC_PACING });
+  assert.ok(normal > before, 'normal ultimates are longer than the old timing');
+  assert.ok(normal <= NORMAL_PACING.ultiMaxMs);
+  assert.ok(cine > normal, 'cinematic ultimates are longer still');
+  assert.ok(cine > ULTI_EXCHANGE_MAX_MS, 'cinematic has no cap');
+  // ordinary combos: normal unchanged, cinematic slower
+  const combo = { ...p, isUlti: false };
+  assert.equal(heroExchangeDurationMs({ ...combo, pacing: NORMAL_PACING }), heroExchangeDurationMs(combo));
+  assert.ok(heroExchangeDurationMs({ ...combo, pacing: CINEMATIC_PACING }) > heroExchangeDurationMs(combo));
+});
+
+test('pacing: a farewell ultimate that floors the boss holds the word until it is back up', () => {
+  const p = { ...ultiParams(), isStageClear: false, isPromoting: true, bossGetUpMs: 1540 };
+  assert.equal(heroSequenceDurationMs({ ...p, pacing: NORMAL_PACING }) - heroSequenceDurationMs({ ...p, pacing: NORMAL_PACING, bossGetUpMs: 0 }), 1540);
+  // a stage clear's boss never gets up, and simple pacing never waits
+  assert.equal(heroSequenceDurationMs({ ...p, isStageClear: true, pacing: NORMAL_PACING }), heroSequenceDurationMs({ ...p, isStageClear: true, pacing: NORMAL_PACING, bossGetUpMs: 0 }));
+  assert.equal(heroSequenceDurationMs({ ...p, pacing: DEFAULT_PACING }), heroSequenceDurationMs({ ...p, bossGetUpMs: 0 }));
 });

@@ -1,5 +1,6 @@
 import { battleHighlight, inputStreakTier } from './battle-presentation';
 import { SIMPLE_ADVANCE_MS, exchangeHoldFor, useBattleMode } from './battle-mode';
+import { BOSS_FALL_MS } from './boss-art';
 import { cinematicFor } from './cinematic-scripts';
 import { prepareCutawayArt, type CutawayArt } from './cutaway-art';
 import { scriptMs, type CinematicScript } from './cinematic-director';
@@ -1262,6 +1263,8 @@ export function DictationBlock({
         isPromoting: promoted,
         speed: bonusTags.includes('rhythm') ? RHYTHM_SPEEDUP : 1,
         warriorId: heroSkillSpec.warriorId,
+        // A farewell ultimate floors the boss (a ghost has no knockdown): the word waits for it to stand up again.
+        bossGetUpMs: opponentMode !== 'ghost' ? BOSS_FALL_MS : 0,
       });
       if (parried) {
         setDodge({ wordEvent, at: now });
@@ -1333,7 +1336,8 @@ export function DictationBlock({
           setKeyboardOpen(false);
           setIsFinished(true);
           handleFinishAndProceed(finalAttempts, finalScore);
-        }, exchangeHoldMs);
+          // Cinematic: room for the hit-stop and impact slow-down, which the estimate leaves out, so the last ultimate ends whole.
+        }, exchangeHoldMs + (profile.waitForScene ? 600 : 0));
         return;
       }
 
@@ -1378,7 +1382,20 @@ export function DictationBlock({
       // Without a scene nothing reports the exchange as over: the word moves on when its short hold ends.
       // Simple waits for the word to finish being spoken (the playWord callback above); this is only its safety net.
       const speechCapMs = Math.max(3000, speechWaitMs(word, 1) * 2) + 400;
-      advanceTimer.current = setTimeout(() => advance.current?.(), profile.arena ? exchangeEndsAt.current - startedAt + 1200 : 180 + speechCapMs);
+      // Cinematic sets no deadline: while the page is in view the word waits for the scene however long the ultimate
+      // takes (Enter still skips), and the net only moves on for a hidden tab or a scene that never reports back.
+      const netMs = profile.arena ? exchangeEndsAt.current - startedAt + 1200 : 180 + speechCapMs;
+      const netGiveUpAt = startedAt + netMs + 20000;
+      const net = () => {
+        if (!advance.current) return;
+        const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+        if (profile.waitForScene && visible && performance.now() < netGiveUpAt) {
+          advanceTimer.current = setTimeout(net, 1000);
+          return;
+        }
+        advance.current();
+      };
+      advanceTimer.current = setTimeout(net, netMs);
     } else {
       // Second phase (half the boss's armor broken): it only uses its two heavier moves.
       const stageFrom = sizes.slice(0, bossIdx).reduce((sum, item) => sum + item, 0);
@@ -2133,6 +2150,7 @@ export function DictationBlock({
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
         onHeroExchangeEnd={() => advance.current?.()}
         skipKey={skipKey}
+        pacing={profile.pacing}
         bossIntro={bossIntro && bossIntro.bossId === greetBossId && greetBossIndex === 0
           && !(sceneEvent?.wordEvent === wordEvent && sceneEvent.isStageClear) ? bossIntro : null}
         phaseTwoCutaway={phaseTwoCutaway}

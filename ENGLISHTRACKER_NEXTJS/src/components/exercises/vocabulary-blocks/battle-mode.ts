@@ -1,7 +1,7 @@
 // How much of the battle a student wants on screen, kept on the device. A mode maps to a profile (a set of switches)
 // that the dictation block and the scene read, so there is one code path with different things turned on.
 import { useSyncExternalStore } from 'react';
-import { heroSequenceDurationMs } from './combat-engine';
+import { DEFAULT_PACING, heroSequenceDurationMs, type ExchangePacing } from './combat-engine';
 import { ULTI_PEAK_BUDGET_MS } from './fx-budget';
 
 export type BattleMode = 'simple' | 'normal' | 'cinematic';
@@ -22,7 +22,25 @@ export interface BattleProfile {
   stagingExtras: boolean;
   /** Most the effects worker may be asked for at once in an ultimate, ms. */
   fxBudgetMs: number;
+  /** How long the hero's combos and ultimates are given to play (the scene and the word hold both read it). */
+  pacing: ExchangePacing;
+  /**
+   * The next word waits for the scene to say the hero's exchange is over, with no deadline while the page is in view
+   * (the fixed safety net only fires for a hidden tab, whose frames stop). Enter still skips.
+   */
+  waitForScene: boolean;
 }
+
+/**
+ * Normal: ultimates get a quarter more time and up to 6.5 s, and one that floors the boss waits for it to get up, so a
+ * long technique is not cut off by the next word.
+ */
+export const NORMAL_PACING: ExchangePacing = { combo: 1, ulti: 1.25, ultiMaxMs: 6500, bossGetUp: true };
+/**
+ * Cinematic: no cap. Combos play 30% slower and ultimates 60% slower, so every stance, blow and effect reads, and the
+ * effects that were stacked into a few frames are spread out (the main source of dropped frames).
+ */
+export const CINEMATIC_PACING: ExchangePacing = { combo: 1.3, ulti: 1.6, ultiMaxMs: Infinity, bossGetUp: true };
 
 const NORMAL: BattleProfile = {
   arena: true,
@@ -33,6 +51,8 @@ const NORMAL: BattleProfile = {
   ultiCutaway: false,
   stagingExtras: false,
   fxBudgetMs: ULTI_PEAK_BUDGET_MS,
+  pacing: NORMAL_PACING,
+  waitForScene: false,
 };
 
 export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
@@ -45,9 +65,11 @@ export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
     ultiCutaway: false,
     stagingExtras: false,
     fxBudgetMs: 0,
+    pacing: DEFAULT_PACING,
+    waitForScene: false,
   },
   normal: NORMAL,
-  cinematic: { ...NORMAL, bossIntro: true, ultiCutaway: true, stagingExtras: true },
+  cinematic: { ...NORMAL, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true },
 };
 
 /** Simple mode: how long the right answer stays before the next word. */
@@ -63,7 +85,7 @@ export function exchangeHoldFor(
 ): number {
   if (!profile.exchangeHold) return SIMPLE_ADVANCE_MS;
   const { cutawayMs = 0, ...exchange } = params;
-  return heroSequenceDurationMs(exchange) + (profile.ultiCutaway || profile.bossIntro ? cutawayMs : 0);
+  return heroSequenceDurationMs({ ...exchange, pacing: profile.pacing }) + (profile.ultiCutaway || profile.bossIntro ? cutawayMs : 0);
 }
 
 export const BATTLE_MODE_KEY = 'me_battle_mode';
