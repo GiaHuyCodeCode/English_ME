@@ -5,6 +5,9 @@ import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.GamificationDtos.*;
 import com.englishtracker.entity.*;
 import com.englishtracker.repository.*;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -306,6 +309,7 @@ public class GamificationService {
         if (Boolean.TRUE.equals(req.randomizeSeed())) {
             cfg.setSeedModifier(new Random().nextInt(100_000));
         }
+        if (req.battleTuning() != null) cfg.setBattleTuning(writeBattleTuning(req.battleTuning()));
         boolean autoSrTurnedOn = false;
         if (req.autoSrEnabled() != null && req.autoSrEnabled() != cfg.isAutoSrEnabled()) {
             cfg.setAutoSrEnabled(req.autoSrEnabled());
@@ -319,7 +323,35 @@ public class GamificationService {
 
     private static GhostPaceConfigDto toGhostPaceDto(GhostPaceConfigEntity cfg) {
         return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier(),
-                cfg.getWrongReadMs(), cfg.getCorrectAdvanceMs(), cfg.isAutoSrEnabled(), cfg.getAutoSrSince());
+                cfg.getWrongReadMs(), cfg.getCorrectAdvanceMs(), cfg.isAutoSrEnabled(), cfg.getAutoSrSince(),
+                readBattleTuning(cfg.getBattleTuning()));
+    }
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    /** The tuning is a few dozen numbers: anything bigger is not one. */
+    private static final int BATTLE_TUNING_MAX_CHARS = 4_000;
+
+    /** Stored as given (the app clamps each value when it reads it); an empty object goes back to the defaults. */
+    static String writeBattleTuning(Map<String, Object> tuning) {
+        if (tuning.isEmpty()) return null;
+        try {
+            String json = JSON.writeValueAsString(tuning);
+            if (json.length() > BATTLE_TUNING_MAX_CHARS) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "BATTLE_TUNING_TOO_LARGE", "Cài đặt trận đấu quá lớn.");
+            }
+            return json;
+        } catch (JsonProcessingException e) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "BATTLE_TUNING_INVALID", "Cài đặt trận đấu không hợp lệ.");
+        }
+    }
+
+    static Map<String, Object> readBattleTuning(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return JSON.readValue(json, new TypeReference<Map<String, Object>>() {});
+        } catch (JsonProcessingException e) {
+            return null; // a broken value falls back to the app's defaults
+        }
     }
 
     /** Same bounds as the DB check constraint (300ms–10s). */

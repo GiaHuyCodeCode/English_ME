@@ -1,7 +1,7 @@
 // Messages between the battle (main thread) and the pixel-effects worker. Effects travel by catalog name:
 // modules are code and cannot be posted to a worker.
 import type { PFX } from './pixel-fx-catalog';
-import type { PixelHit, PixelSpawn } from './pixel-fx-layer';
+import type { PixelFxTuning, PixelHit, PixelSpawn } from './pixel-fx-layer';
 import type { FxCue } from './hero-identity/types';
 import type { HeroMove, TechniqueFx } from './combat-engine';
 
@@ -15,6 +15,8 @@ export type PixelFxCommand =
   | { t: 'ultimate'; id: string; progress: number; at: PixelSpawn; now: number; still: boolean }
   | { t: 'hit'; h: PixelHit; now: number; still: boolean }
   | { t: 'reset' }
+  /** The battle mode's effect budget and staggering. */
+  | { t: 'tune'; tuning: PixelFxTuning }
   /** Draw these effects once while idle, ahead of their first use. */
   | { t: 'warm'; names: PfxName[] }
   /** dt is the effect time to advance: hit-stop frames add none. */

@@ -1,0 +1,150 @@
+// The battle settings a teacher can tune from the dashboard (Cài đặt > Trận đấu): how long combos and ultimates play
+// in Normal and Cinematic, and how much effect work may run at once. Stored on the server with the other class
+// settings; every value is clamped here, on read, so a bad or old value can never break a battle.
+import { useSyncExternalStore } from 'react';
+
+export interface BattleTuning {
+  normalComboStretch: number;
+  normalUltiStretch: number;
+  /** Longest an ultimate may play in Normal, seconds. */
+  normalUltiMaxSec: number;
+  normalBossGetUp: boolean;
+  /** Most all live effects may cost at once while an ultimate plays, ms on the measuring PC. */
+  normalFxBudgetMs: number;
+
+  cinematicComboStretch: number;
+  cinematicUltiStretch: number;
+  /** Longest an ultimate may play in Cinematic, seconds; 0 = no limit. */
+  cinematicUltiMaxSec: number;
+  cinematicBossGetUp: boolean;
+  /** The next word waits for the scene however long the ultimate takes (no fixed deadline). */
+  cinematicWaitForScene: boolean;
+  cinematicFxBudgetMs: number;
+  /** Cinematic: an ultimate's effect that does not fit the budget waits up to this long for room, instead of stacking. */
+  cinematicFxStaggerMaxMs: number;
+
+  /** An earlier blow's effect is only cut to make room once it has shown this long, ms. */
+  fxMinShownMs: number;
+}
+
+export type BattleTuningKey = keyof BattleTuning;
+
+interface NumberField {
+  key: BattleTuningKey;
+  kind: 'number';
+  label: string;
+  hint: string;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  /** 0 is allowed and means "no limit" (outside min..max). */
+  zeroMeansNone?: boolean;
+}
+interface SwitchField {
+  key: BattleTuningKey;
+  kind: 'switch';
+  label: string;
+  hint: string;
+}
+export type BattleTuningField = NumberField | SwitchField;
+
+export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
+  normalComboStretch: 1,
+  normalUltiStretch: 1.25,
+  normalUltiMaxSec: 6.5,
+  normalBossGetUp: true,
+  normalFxBudgetMs: 10,
+  cinematicComboStretch: 1.3,
+  cinematicUltiStretch: 1.6,
+  cinematicUltiMaxSec: 0,
+  cinematicBossGetUp: true,
+  cinematicWaitForScene: true,
+  cinematicFxBudgetMs: 8,
+  cinematicFxStaggerMaxMs: 600,
+  fxMinShownMs: 120,
+};
+
+/** The dashboard's form, grouped as it is shown. Labels are for the teacher. */
+export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string; fields: readonly BattleTuningField[] }[] = [
+  {
+    title: 'Chế độ Normal',
+    description: 'Nhịp chiêu ở chế độ chiến đấu mặc định.',
+    fields: [
+      { key: 'normalComboStretch', kind: 'number', label: 'Độ chậm chiêu thường', hint: '1 = tốc độ gốc; 1.3 = chậm hơn 30%.', min: 0.8, max: 2, step: 0.05, unit: '×' },
+      { key: 'normalUltiStretch', kind: 'number', label: 'Độ chậm ulti', hint: '1 = tốc độ gốc; 1.25 = chậm hơn 25%.', min: 1, max: 2.5, step: 0.05, unit: '×' },
+      { key: 'normalUltiMaxSec', kind: 'number', label: 'Ulti dài tối đa', hint: 'Ulti không bao giờ dài hơn mức này.', min: 3.5, max: 15, step: 0.5, unit: 'giây' },
+      { key: 'normalBossGetUp', kind: 'switch', label: 'Chờ boss đứng dậy sau ulti', hint: 'Câu mới hiện sau khi boss bị hạ đã nằm xuống và đứng dậy hẳn.' },
+      { key: 'normalFxBudgetMs', kind: 'number', label: 'Ngân sách effect khi ulti', hint: 'Tổng chi phí effect cùng lúc. Thấp hơn = mượt hơn trên máy yếu, ít effect hơn.', min: 4, max: 30, step: 1, unit: 'ms' },
+    ],
+  },
+  {
+    title: 'Chế độ Cinematic',
+    description: 'Chiêu được phép dài hơn; effect được giãn ra theo thời gian thay vì chồng lên nhau.',
+    fields: [
+      { key: 'cinematicComboStretch', kind: 'number', label: 'Độ chậm chiêu thường', hint: '1.3 = chậm hơn 30%, từng đòn rõ hơn.', min: 0.8, max: 2.5, step: 0.05, unit: '×' },
+      { key: 'cinematicUltiStretch', kind: 'number', label: 'Độ chậm ulti', hint: '1.6 = chậm hơn 60%.', min: 1, max: 3, step: 0.05, unit: '×' },
+      { key: 'cinematicUltiMaxSec', kind: 'number', label: 'Ulti dài tối đa', hint: '0 = không giới hạn.', min: 3.5, max: 30, step: 0.5, unit: 'giây', zeroMeansNone: true },
+      { key: 'cinematicBossGetUp', kind: 'switch', label: 'Chờ boss đứng dậy sau ulti', hint: 'Câu mới hiện sau khi boss bị hạ đã đứng dậy hẳn.' },
+      { key: 'cinematicWaitForScene', kind: 'switch', label: 'Không cắt chiêu theo giờ', hint: 'Câu mới chờ chiêu diễn xong, dù chiêu dài bao lâu (Enter vẫn bỏ qua được).' },
+      { key: 'cinematicFxBudgetMs', kind: 'number', label: 'Ngân sách effect khi ulti', hint: 'Tổng chi phí effect cùng lúc. Thấp hơn = mượt hơn, effect được giãn ra nhiều hơn.', min: 4, max: 30, step: 1, unit: 'ms' },
+      { key: 'cinematicFxStaggerMaxMs', kind: 'number', label: 'Giãn effect tối đa', hint: 'Effect của ulti chưa có chỗ sẽ chờ tối đa chừng này rồi mới phát, thay vì chồng lên nhau. 0 = không chờ.', min: 0, max: 2000, step: 50, unit: 'ms' },
+    ],
+  },
+  {
+    title: 'Effect chung',
+    description: 'Áp dụng cho cả hai chế độ.',
+    fields: [
+      { key: 'fxMinShownMs', kind: 'number', label: 'Thời gian hiện tối thiểu của effect', hint: 'Effect của đòn trước chỉ nhường chỗ sau khi đã hiện ít nhất chừng này, để không chớp tắt.', min: 40, max: 400, step: 10, unit: 'ms' },
+    ],
+  },
+];
+
+const FIELDS: readonly BattleTuningField[] = BATTLE_TUNING_GROUPS.flatMap((g) => g.fields);
+
+/** Any stored value (partial, old, wrong types) to a complete, in-range tuning. */
+export function normalizeBattleTuning(raw: unknown): BattleTuning {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const out = { ...DEFAULT_BATTLE_TUNING } as Record<BattleTuningKey, number | boolean>;
+  for (const field of FIELDS) {
+    const key = field.key;
+    const v = src[key];
+    if (field.kind === 'switch') {
+      if (typeof v === 'boolean') out[key] = v;
+      continue;
+    }
+    const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+    if (!Number.isFinite(n)) continue;
+    out[key] = field.zeroMeansNone && n <= 0 ? 0 : Math.min(field.max, Math.max(field.min, n));
+  }
+  return out as unknown as BattleTuning;
+}
+
+// One shared tuning for the page: set from the server's settings, read by the battle.
+let current: BattleTuning = { ...DEFAULT_BATTLE_TUNING };
+const listeners = new Set<() => void>();
+
+export function getBattleTuning(): BattleTuning {
+  return current;
+}
+
+export function setBattleTuning(raw: unknown): BattleTuning {
+  const next = normalizeBattleTuning(raw);
+  if (JSON.stringify(next) !== JSON.stringify(current)) {
+    current = next;
+    listeners.forEach((l) => l());
+  }
+  return current;
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+
+const SERVER_TUNING = { ...DEFAULT_BATTLE_TUNING };
+export function useBattleTuning(): BattleTuning {
+  return useSyncExternalStore(subscribe, getBattleTuning, () => SERVER_TUNING);
+}

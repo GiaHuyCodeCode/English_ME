@@ -33,6 +33,10 @@ public class GhostPaceConfigEntity {
     @Column(name = "auto_sr_since")
     private LocalDate autoSrSince;
 
+    /** Battle pacing and effect budgets as a JSON object (null: the app's defaults). */
+    @Column(name = "battle_tuning", columnDefinition = "TEXT")
+    private String battleTuning;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
@@ -57,6 +61,8 @@ public class GhostPaceConfigEntity {
     public void setAutoSrEnabled(boolean autoSrEnabled) { this.autoSrEnabled = autoSrEnabled; }
     public LocalDate getAutoSrSince() { return autoSrSince; }
     public void setAutoSrSince(LocalDate autoSrSince) { this.autoSrSince = autoSrSince; }
+    public String getBattleTuning() { return battleTuning; }
+    public void setBattleTuning(String battleTuning) { this.battleTuning = battleTuning; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

@@ -71,6 +71,16 @@ const MAX_LIVE = 14;
 export const ULTI_COMBO_BUDGET_MS = 10;
 /** An older blow's effect is only cut once it has shown this long (s), so nothing blinks in and out. */
 const MIN_SHOWN_S = 0.12;
+
+/** Runtime settings of the layer (the teacher's battle tuning, per mode). */
+export interface PixelFxTuning {
+  /** Most all live effects may cost at once while an ultimate plays, ms. */
+  budgetMs?: number;
+  /** An ultimate's build-up effect that does not fit waits up to this long for room, ms (0: plays at once). */
+  staggerMaxMs?: number;
+  /** An earlier blow's effect is only cut once it has shown this long, ms. */
+  minShownMs?: number;
+}
 /** What an effect is for: an ultimate's phase is never cut; a combo effect makes way for the next blow. */
 type FxRole = 'phase' | 'combo' | 'other';
 const COST_OF = new Map<FxModule, number>(Object.entries(PFX).map(([name, mod]) => [mod, PFX_COST_MS[name as keyof typeof PFX_COST_MS] ?? 0]));
@@ -153,9 +163,15 @@ function reachOf(mod: FxModule) {
   return (m.size[0] - m.origin[0]) * 0.5;
 }
 
-export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: number } = {}) {
+export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: number } & PixelFxTuning = {}) {
   const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
-  const comboBudgetMs = opts.comboBudgetMs ?? ULTI_COMBO_BUDGET_MS;
+  let comboBudgetMs = opts.comboBudgetMs ?? opts.budgetMs ?? ULTI_COMBO_BUDGET_MS;
+  let minShownS = (opts.minShownMs ?? MIN_SHOWN_S * 1000) / 1000;
+  let staggerMaxMs = opts.staggerMaxMs ?? 0;
+  // Cinematic: an ultimate's effects that did not fit yet, retried every frame until they fit or have waited long enough.
+  const waiting: { mod: FxModule; at: PixelSpawn; extra: Record<string, unknown>; since: number; cost: number }[] = [];
+  // The phase being played may wait for room (its build-up; never a landing blow, which is timed to the hit).
+  let deferrable = false;
   const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; extraTile?: boolean; travel?: { x0: number; x1: number; dur: number }; cost: number; role: FxRole }[] = [];
   const queued: { cue: FxCue; at: PixelSpawn; due: number; fit: number; role: FxRole; optional: boolean }[] = [];
   // Role of what is being spawned (set by hit / technique / ultimate around their spawns), and whether it may be
@@ -176,7 +192,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     for (const e of live) total += e.cost;
     for (let i = 0; i < live.length && total + cost > comboBudgetMs;) {
       const e = live[i];
-      if (e.role === 'combo' && e.born < nowMs && e.age >= MIN_SHOWN_S) {
+      if (e.role === 'combo' && e.born < nowMs && e.age >= minShownS) {
         live.splice(i, 1);
         total -= e.cost;
       } else i++;
@@ -215,6 +231,17 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     if (ultiActive && role === 'combo' && !at.still) {
       if (!admit(cost, nowMs)) return;
       if (optional) admittedCue = true;
+    }
+    if (ultiActive && role === 'phase' && deferrable && staggerMaxMs > 0 && !at.still) {
+      // Room is made from earlier blows first; what still does not fit waits its turn instead of stacking.
+      const wasOptional = optional;
+      optional = true;
+      const fits = admit(cost, nowMs);
+      optional = wasOptional;
+      if (!fits) {
+        waiting.push({ mod, at, extra, since: nowMs, cost });
+        return;
+      }
     }
     const s = Math.max(1, at.scale);
     const floor = at.floorY / s;
@@ -337,10 +364,22 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       fresh = false;
       ultiActive = false;
       pendingSlash = null;
+      waiting.length = 0;
+      deferrable = false;
       role = 'other';
       optional = false;
     },
     spawn,
+    /** Applies the battle mode's tuning (from the next spawn on). */
+    tune(t: PixelFxTuning) {
+      if (t.budgetMs !== undefined && Number.isFinite(t.budgetMs) && t.budgetMs > 0) comboBudgetMs = t.budgetMs;
+      if (t.minShownMs !== undefined && Number.isFinite(t.minShownMs) && t.minShownMs >= 0) minShownS = t.minShownMs / 1000;
+      if (t.staggerMaxMs !== undefined && Number.isFinite(t.staggerMaxMs) && t.staggerMaxMs >= 0) staggerMaxMs = t.staggerMaxMs;
+    },
+    /** Effects waiting for room (tests read this). */
+    get waitingCount() {
+      return waiting.length;
+    },
     /** Summed measured cost (ms) of the live effects with this role (tests read this). */
     liveCostMs(of?: FxRole) {
       return live.reduce((sum, e) => (of === undefined || e.role === of ? sum + e.cost : sum), 0);
@@ -406,8 +445,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       role = 'phase';
       while (ultimateNext < phases.length && phases[ultimateNext].start <= progress) {
         const phase = phases[ultimateNext++];
+        // A phase that shakes the screen is a blow landing: it keeps its moment. The others may wait for room.
+        deferrable = !phase.shake && phase.fx !== 'impactFrame';
         play(phase, at, nowMs, phase.fit ?? (phase.start < 0.5 ? 1.4 : 1.2));
       }
+      deferrable = false;
       role = 'other';
     },
     /** Spawns the effects of one landed hero hit. `still` (reduced motion) keeps one held frame and no motion. */
@@ -439,6 +481,19 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       lastPaintMs = 0;
       // A blow whose technique was never asked for (no cue for its move) still gets its slash.
       if (pendingSlash) flushSlash(true);
+      // Waiting ultimate effects, oldest first: each plays once it fits, or once it has waited long enough.
+      while (waiting.length) {
+        const w = waiting[0];
+        const total = live.reduce((sum, e) => sum + e.cost, 0);
+        if (total + w.cost > comboBudgetMs && nowMs - w.since < staggerMaxMs) break;
+        waiting.shift();
+        const was = role;
+        role = 'other';
+        spawn(w.mod, w.at, nowMs, w.extra);
+        const added = live[live.length - 1];
+        if (added) added.role = 'phase';
+        role = was;
+      }
       for (let i = queued.length - 1; i >= 0; i--) {
         if (queued[i].due > nowMs) continue;
         const [q] = queued.splice(i, 1);

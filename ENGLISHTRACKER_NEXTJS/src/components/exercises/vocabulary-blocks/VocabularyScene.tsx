@@ -62,6 +62,7 @@ import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
+import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
@@ -233,6 +234,7 @@ export default function VocabularyScene({
   onHeroExchangeEnd,
   skipKey,
   pacing = DEFAULT_PACING,
+  fxTuning,
   ultiCutaway,
   onCutawayReveal,
   bossIntro,
@@ -296,6 +298,8 @@ export default function VocabularyScene({
   skipKey?: number;
   /** The battle mode's pacing: how long combos and ultimates play, and whether an ultimate waits for the boss to get up. */
   pacing?: ExchangePacing;
+  /** The battle mode's effect budget and staggering for ultimates. */
+  fxTuning?: PixelFxTuning;
   /** Cinematic only: a cut-away that plays before an ultimate's fight. The fight starts when it reveals it. */
   ultiCutaway?: { script: CinematicScript; art: CutawayArt } | null;
   /** The cut-away has uncovered the fight (it ended or was skipped): the Enter that skipped it is spent. */
@@ -1561,7 +1565,7 @@ export default function VocabularyScene({
           </div>
         )}
 
-        <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} />
+        <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
         {showBossIntro && bossIntro && (
