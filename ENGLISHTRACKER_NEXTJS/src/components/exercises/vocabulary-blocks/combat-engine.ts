@@ -1241,8 +1241,25 @@ export function buildPromotionUltiSpec(params: {
 }
 
 /** How long the hero's exchange plays on screen (ultimates and farewell ultimates get the long timing). */
-/** Longest an ultimate exchange may become once a school's tempo slows it. */
+/** Longest an ultimate exchange may become once a school's tempo slows it (the old cap, kept for Simple's tests). */
 export const ULTI_EXCHANGE_MAX_MS = 4800;
+
+/**
+ * How a battle mode paces the hero's exchanges. Every pose, blow and effect start is a fraction of the exchange, so a
+ * longer exchange plays each technique slower and spreads the effects out instead of stacking them in a few frames.
+ */
+export interface ExchangePacing {
+  /** Stretch of an ordinary combo. */
+  combo: number;
+  /** Stretch of an ultimate (milestone farewell or boss stage clear). */
+  ulti: number;
+  /** Longest an ultimate may become, ms; Infinity lets every ultimate take the time it needs. */
+  ultiMaxMs: number;
+  /** An ultimate that floors the boss holds the next word until the boss has lain down and stood back up. */
+  bossGetUp: boolean;
+}
+
+export const DEFAULT_PACING: ExchangePacing = { combo: 1, ulti: 1, ultiMaxMs: ULTI_EXCHANGE_MAX_MS, bossGetUp: false };
 
 export function heroExchangeDurationMs(params: {
   combo: ComboScript;
@@ -1250,11 +1267,13 @@ export function heroExchangeDurationMs(params: {
   isUlti: boolean;
   /** The attacker: its school's tempo slows the exchange so each technique reads. */
   warriorId?: string | null;
+  pacing?: ExchangePacing;
 }): number {
+  const pacing = params.pacing ?? DEFAULT_PACING;
   const base = meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
-  const slowed = Math.round(base * heroTempo(params.warriorId));
-  // A slow school must not drag an ultimate past ~4.8 s.
-  return params.isUlti ? Math.min(slowed, Math.max(base, ULTI_EXCHANGE_MAX_MS)) : slowed;
+  const slowed = Math.round(base * heroTempo(params.warriorId) * (params.isUlti ? pacing.ulti : pacing.combo));
+  // The mode's cap on an ultimate (never below the ultimate's own base length).
+  return params.isUlti ? Math.min(slowed, Math.max(base, pacing.ultiMaxMs)) : slowed;
 }
 
 /** Keep the current word through the boss exit and warrior reveal. */
@@ -1267,11 +1286,15 @@ export function heroSequenceDurationMs(params: {
   warriorId?: string | null;
   /** On-screen speed of the combo itself (rhythm bonus); the stage-clear and transform pauses keep their length. */
   speed?: number;
+  pacing?: ExchangePacing;
+  /** An ultimate that leaves the boss on the floor: with `pacing.bossGetUp` the word waits until it is up again. */
+  bossGetUpMs?: number;
 }): number {
   // Same tail as exchange-skip's heroSequenceTailMs (kept inline: that module imports this one).
   return Math.round(heroExchangeDurationMs(params) * (params.speed ?? 1))
     + (params.isStageClear ? STAGE_CLEAR_PAUSE_MS : 0)
-    + (params.isPromoting ? HERO_TRANSFORM_MS : 0) + 200;
+    + (params.isPromoting ? HERO_TRANSFORM_MS : 0) + 200
+    + (params.pacing?.bossGetUp && params.isUlti && !params.isStageClear ? params.bossGetUpMs ?? 0 : 0);
 }
 
 function hashString(value: string): number {
