@@ -246,3 +246,35 @@ test('a slow layer paints every other frame but plays effects at the same speed'
   // both have played 11/60 s by the last paint, so the last picture is the same
   assert.deepEqual(half.last, full.last);
 });
+
+test("an ultimate's combo stays within the effect budget: older blows make way, a heavy technique falls back to the slash", async () => {
+  const { ULTI_COMBO_BUDGET_MS } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
+  const { PFX_COST_MS } = await import('../components/exercises/vocabulary-blocks/pixel-fx-cost.ts');
+  const canvas = fakeCanvas();
+  for (const id of Object.keys(HERO_IDENTITY)) {
+    const layer = createPixelFxLayer();
+    const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
+    // The build-up phases start, then a blow lands every 150 ms with its technique.
+    layer.ultimate(id, 0.12, at, 0);
+    const phases = layer.liveCostMs('phase');
+    const moves = HERO_IDENTITY[id].techniques.map((t) => t.move);
+    let now = 0;
+    for (let beat = 0; beat < 6; beat++) {
+      now += 150;
+      layer.render(canvas, 360, 160, 2, 0.15, false, now);
+      const before = layer.liveCostMs();
+      layer.hit(hit({ warriorId: id, form: 3, seed: beat }), now);
+      layer.technique(id, moves[beat % moves.length], undefined, at, now, false, 0.4);
+      layer.render(canvas, 360, 160, 2, 1 / 60, false, now + 1);
+      const impact = Math.max(PFX_COST_MS.hitSpark, PFX_COST_MS.critHit, PFX_COST_MS.zapHit, PFX_COST_MS.bluntHit, PFX_COST_MS.slashHit ?? 0);
+      // Only the blow's impact may push past the budget (it always lands), never a technique or a slash.
+      assert.ok(layer.liveCostMs() <= Math.max(ULTI_COMBO_BUDGET_MS, phases, before) + impact, `${id} beat ${beat}: ${layer.liveCostMs().toFixed(1)} ms`);
+    }
+  }
+});
+
+test('outside an ultimate a blow keeps every effect, slash included', () => {
+  const layer = createPixelFxLayer();
+  layer.hit(hit({ form: 3 }), 0);
+  assert.equal(layer.count, 2, 'impact plus slash, no budget outside an ultimate');
+});

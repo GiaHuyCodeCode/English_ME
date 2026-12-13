@@ -2,6 +2,7 @@
 // whose pixels match the 64x48 sprites, then scaled up with nearest-neighbour filtering.
 import { createFrame, clearFrame, createFx, composite } from '../../../lib/pixelfx/core/index.js';
 import { PFX } from './pixel-fx-catalog';
+import { PFX_COST_MS } from './pixel-fx-cost';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
 import { HERO_IDENTITY, schoolOf, type FxCue } from './hero-identity/index';
 import { HERO_PALETTE } from './hero-palettes';
@@ -60,6 +61,19 @@ export interface PixelSpawn {
 }
 
 const MAX_LIVE = 14;
+/**
+ * Most all live effects may cost at once (ms on the measuring PC, pixel-fx-cost.ts) when an ultimate's combo adds
+ * one. Each beat spawned its impact, its school's slash and its technique cues while the last beat's effects and the
+ * 1.4 s build-up phase were still playing, and a technique cue alone can cost 14 ms (portal, bigExplosion): the first
+ * blows of an ultimate stacked up to ~23 ms a frame here, several times that on Safari/iPhone. Over the budget,
+ * earlier blows' effects make way, then the technique falls back to the school's light slash; the impact always lands.
+ */
+export const ULTI_COMBO_BUDGET_MS = 10;
+/** An older blow's effect is only cut once it has shown this long (s), so nothing blinks in and out. */
+const MIN_SHOWN_S = 0.12;
+/** What an effect is for: an ultimate's phase is never cut; a combo effect makes way for the next blow. */
+type FxRole = 'phase' | 'combo' | 'other';
+const COST_OF = new Map<FxModule, number>(Object.entries(PFX).map(([name, mod]) => [mod, PFX_COST_MS[name as keyof typeof PFX_COST_MS] ?? 0]));
 const STILL_MS = 400;
 const SLOW_MS = 9;
 /**
@@ -139,10 +153,36 @@ function reachOf(mod: FxModule) {
   return (m.size[0] - m.origin[0]) * 0.5;
 }
 
-export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
+export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: number } = {}) {
   const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
-  const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; extraTile?: boolean; travel?: { x0: number; x1: number; dur: number } }[] = [];
-  const queued: { cue: FxCue; at: PixelSpawn; due: number; fit: number }[] = [];
+  const comboBudgetMs = opts.comboBudgetMs ?? ULTI_COMBO_BUDGET_MS;
+  const live: { fx: Fx; still: boolean; born: number; speed: number; stopAt: number; age: number; extraTile?: boolean; travel?: { x0: number; x1: number; dur: number }; cost: number; role: FxRole }[] = [];
+  const queued: { cue: FxCue; at: PixelSpawn; due: number; fit: number; role: FxRole; optional: boolean }[] = [];
+  // Role of what is being spawned (set by hit / technique / ultimate around their spawns), and whether it may be
+  // dropped when the budget is spent (a school's slash repeats what the technique already shows).
+  let role: FxRole = 'other';
+  let optional = false;
+  // An ultimate is playing (ultimate() was called since the last reset): its combo effects are held to the budget.
+  let ultiActive = false;
+  // In an ultimate the blow's school slash waits for its technique: it plays only if the technique does not fit.
+  let pendingSlash: { mod: FxModule; at: PixelSpawn; extra: Record<string, unknown>; nowMs: number } | null = null;
+  let admittedCue = false;
+  /**
+   * Makes room for a combo effect costing `cost` within the budget (every live effect counted): the oldest effects of
+   * earlier blows go first. Returns false when an optional effect still does not fit.
+   */
+  const admit = (cost: number, nowMs: number): boolean => {
+    let total = 0;
+    for (const e of live) total += e.cost;
+    for (let i = 0; i < live.length && total + cost > comboBudgetMs;) {
+      const e = live[i];
+      if (e.role === 'combo' && e.born < nowMs && e.age >= MIN_SHOWN_S) {
+        live.splice(i, 1);
+        total -= e.cost;
+      } else i++;
+    }
+    return !optional || total + cost <= comboBudgetMs;
+  };
   let frame: ReturnType<typeof createFrame> | null = null;
   let img: ImageData | null = null;
   let painted = false;
@@ -159,7 +199,23 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
   // Time owed to effects while painting is skipped on half-rate frames, and a spawn that must show at once.
   let carry = 0;
   let fresh = false;
+  /** Plays (if `play` and it fits) or drops the blow's waiting school slash. */
+  const flushSlash = (playIt: boolean) => {
+    const p = pendingSlash;
+    pendingSlash = null;
+    if (!p || !playIt) return;
+    const was = { role, optional };
+    role = 'combo';
+    optional = true;
+    spawn(p.mod, p.at, p.nowMs, p.extra);
+    ({ role, optional } = was);
+  };
   const spawn = (mod: FxModule, at: PixelSpawn, nowMs: number, extra: Record<string, unknown> = {}) => {
+    const cost = COST_OF.get(mod) ?? 0;
+    if (ultiActive && role === 'combo' && !at.still) {
+      if (!admit(cost, nowMs)) return;
+      if (optional) admittedCue = true;
+    }
     const s = Math.max(1, at.scale);
     const floor = at.floorY / s;
     const hasHeight = 'height' in (mod.meta?.options ?? {});
@@ -182,14 +238,14 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     if (at.still) fx.update(Math.min(0.12, duration * 0.3)); // a held frame just after the white core
     const travel = x0 !== x ? { x0, x1: x, dur: Math.max(0.1, at.fit ?? duration) } : undefined;
     fresh = true;
-    live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, travel });
+    live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, travel, cost, role });
     if (live.length > MAX_LIVE) live.shift();
   };
 
   /** Places one identity cue around the fighters and spawns it (or queues it when it has a delay). */
   const play = (cue: FxCue, at: PixelSpawn, nowMs: number, fit: number, still = false) => {
     if (cue.delay && cue.delay > 0 && !still) {
-      queued.push({ cue: { ...cue, delay: 0 }, at, due: nowMs + cue.delay * 1000, fit });
+      queued.push({ cue: { ...cue, delay: 0 }, at, due: nowMs + cue.delay * 1000, fit, role, optional });
       return;
     }
     const mod = PFX[cue.fx];
@@ -279,8 +335,16 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       lastUltimateProgress = 0;
       carry = 0;
       fresh = false;
+      ultiActive = false;
+      pendingSlash = null;
+      role = 'other';
+      optional = false;
     },
     spawn,
+    /** Summed measured cost (ms) of the live effects with this role (tests read this). */
+    liveCostMs(of?: FxRole) {
+      return live.reduce((sum, e) => (of === undefined || e.role === of ? sum + e.cost : sum), 0);
+    },
     /** Seconds each live effect plays for (tests read this). */
     lifetimes() {
       return live.map((e) => (Number.isFinite(e.stopAt) ? e.stopAt : (e.fx.meta?.duration ?? 1) / e.speed));
@@ -294,17 +358,28 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
      * identity keep the effect family of their old kit. span: the beat's length in seconds.
      */
     technique(warriorId: string | null | undefined, move: HeroMove, fallback: TechniqueFx | undefined, at: PixelSpawn, nowMs: number, finisher = false, span?: number) {
-      const identity = warriorId ? HERO_IDENTITY[warriorId] : undefined;
-      const cues = identity && (finisher ? identity.finisher.cues : identity.techniques.find((t) => t.move === move)?.cues);
-      if (cues) {
-        const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
-        for (const cue of cues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));
-        return;
+      role = 'combo';
+      // In an ultimate every technique cue is held to the budget (the blow's impact has already landed).
+      optional = true;
+      admittedCue = false;
+      try {
+        const identity = warriorId ? HERO_IDENTITY[warriorId] : undefined;
+        const cues = identity && (finisher ? identity.finisher.cues : identity.techniques.find((t) => t.move === move)?.cues);
+        if (cues) {
+          const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
+          for (const cue of cues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));
+          return;
+        }
+        if (!fallback) return;
+        const [first, second] = HERO_TECHNIQUE_FX[fallback];
+        spawn(first, { ...at, fit: fitWithin(finisher ? 0.72 : 0.38, span) }, nowMs);
+        if (finisher && second) spawn(second, { ...at, dx: (at.dx ?? 0) + 12, fit: fitWithin(0.65, span) }, nowMs);
+      } finally {
+        // Nothing of the technique fitted (or a delayed cue is still to come): the light school slash shows the cut.
+        flushSlash(!admittedCue && !queued.some((q) => q.due > nowMs && q.role === 'combo'));
+        role = 'other';
+        optional = false;
       }
-      if (!fallback) return;
-      const [first, second] = HERO_TECHNIQUE_FX[fallback];
-      spawn(first, { ...at, fit: fitWithin(finisher ? 0.72 : 0.38, span) }, nowMs);
-      if (finisher && second) spawn(second, { ...at, dx: (at.dx ?? 0) + 12, fit: fitWithin(0.65, span) }, nowMs);
     },
     /**
      * The hero's staged ultimate: each phase plays once when progress (0..0.5 the combo, 0.5..1 the finisher
@@ -313,6 +388,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
     ultimate(id: string, progress: number, at: PixelSpawn, nowMs: number, still = false) {
       const phases = HERO_IDENTITY[id]?.ulti.phases;
       if (!phases) return;
+      ultiActive = true;
       const key = `${id}:${at.seed}`;
       if (key !== ultimateKey || progress < lastUltimateProgress - 0.2) {
         ultimateKey = key;
@@ -327,10 +403,12 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
         }
         return;
       }
+      role = 'phase';
       while (ultimateNext < phases.length && phases[ultimateNext].start <= progress) {
         const phase = phases[ultimateNext++];
         play(phase, at, nowMs, phase.fit ?? (phase.start < 0.5 ? 1.4 : 1.2));
       }
+      role = 'other';
     },
     /** Spawns the effects of one landed hero hit. `still` (reduced motion) keeps one held frame and no motion. */
     hit(h: PixelHit, nowMs: number, still = false) {
@@ -338,20 +416,37 @@ export function createPixelFxLayer(opts: { halfRateMs?: number } = {}) {
       const def = school ? SCHOOLS[school] : null;
       const at = { x: h.x, y: h.y, floorY: h.floorY, scale: h.scale, seed: h.seed, palette: heroRamp(h.colors, h.warriorId), still };
       const impact = h.finisher ? PFX.critHit : def ? PFX[def.hitFx] : PFX.hitSpark;
-      spawn(impact, { ...at, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { aim: ((h.seed % 7) - 3) * 0.05 });
-      if (still || h.finisher || !h.firstOfBeat || h.form < 1) return;
-      const slash = def ? (def.slash ? PFX[def.slash] : null) : h.form >= 3 ? PFX.spinSlash : h.form === 2 ? PFX.doubleSlash : PFX.swordSlash;
-      if (!slash) return;
-      // Forward cuts sit at the attacker's feet with the arc reaching forward to the contact.
-      spawn(slash, { ...at, dx: -reachOf(slash), fit: fitWithin(0.42, h.span) }, nowMs, { sparks: sparkRamp(h.colors) });
+      role = 'combo';
+      try {
+        // The impact is the blow landing: always shown (older blows' effects make way for it).
+        spawn(impact, { ...at, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { aim: ((h.seed % 7) - 3) * 0.05 });
+        if (still || h.finisher || !h.firstOfBeat || h.form < 1) return;
+        const slash = def ? (def.slash ? PFX[def.slash] : null) : h.form >= 3 ? PFX.spinSlash : h.form === 2 ? PFX.doubleSlash : PFX.swordSlash;
+        if (!slash) return;
+        // Forward cuts sit at the attacker's feet with the arc reaching forward to the contact. In an ultimate the
+        // school's slash is dropped when it does not fit: the technique's own cue already shows the cut.
+        optional = true;
+        const slashAt = { ...at, dx: -reachOf(slash), fit: fitWithin(0.42, h.span) };
+        if (ultiActive) pendingSlash = { mod: slash, at: slashAt, extra: { sparks: sparkRamp(h.colors) }, nowMs };
+        else spawn(slash, slashAt, nowMs, { sparks: sparkRamp(h.colors) });
+      } finally {
+        role = 'other';
+        optional = false;
+      }
     },
     /** Steps (unless frozen by hit-stop) and paints every live effect onto the pixel canvas. */
     render(canvas: HTMLCanvasElement | OffscreenCanvas | null, cssW: number, cssH: number, scale: number, dt: number, frozen: boolean, nowMs: number) {
       lastPaintMs = 0;
+      // A blow whose technique was never asked for (no cue for its move) still gets its slash.
+      if (pendingSlash) flushSlash(true);
       for (let i = queued.length - 1; i >= 0; i--) {
         if (queued[i].due > nowMs) continue;
         const [q] = queued.splice(i, 1);
+        role = q.role;
+        optional = q.optional;
         play(q.cue, q.at, nowMs, q.fit);
+        role = 'other';
+        optional = false;
       }
       arenaW = cssW / Math.max(1, scale);
       arenaH = cssH / Math.max(1, scale);
