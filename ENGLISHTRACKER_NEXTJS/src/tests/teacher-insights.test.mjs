@@ -24,8 +24,6 @@ test('flags students absent 2+ days or owing 2+ assignments, and ignores fake wo
       s('An', '1', '2026-12-14T09:00:00'), s('An', '2', '2026-12-14T09:10:00'),     // fine
       s('Binh', '1', '2026-12-12T09:00:00'),                                         // 2 days absent, owes 1
       s('Chi', '1', '2026-12-14T09:00:00'),                                         // active, owes 1: not flagged
-      s('Dung', '1', '2026-12-14T09:00:00', { isTeacherSynced: true }),             // synced does not count
-      s('Dung', '2', '2026-12-14T09:00:00', { durationMs: 0 }),                     // zero duration does not count
     ],
   });
   const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
@@ -33,4 +31,20 @@ test('flags students absent 2+ days or owing 2+ assignments, and ignores fake wo
   assert.deepEqual(byName.Binh.reasons, ['Vắng 2 ngày']);
   assert.equal(byName.Dung.debtCount, 2);
   assert.deepEqual(byName.Dung.reasons, ['Chưa nộp bài nào', 'Nợ 2 bài']);
+});
+
+test('assignments marked done (teacher-synced, zero duration, or matched by title) are not debt', () => {
+  const rows = buildAttentionList({
+    day: '2026-12-14',
+    toDay,
+    studentNames: ['An', 'Binh'],
+    assignments: [a('1', '2026-12-10T08:00:00'), a('2', '2026-12-11T08:00:00'), a('3', '2026-12-12T08:00:00')],
+    submissions: [
+      s('An', '1', '2026-12-14T09:00:00', { isTeacherSynced: true }),
+      s('An', '2', '2026-12-14T09:00:00', { durationMs: 0 }),
+      s('An', 'other-id', '2026-12-14T09:00:00', { assignmentTitle: 'Bài 3' }),
+      s('Binh', '1', '2026-12-14T09:00:00'), s('Binh', '2', '2026-12-14T09:00:00'), s('Binh', '3', '2026-12-14T09:00:00'),
+    ],
+  });
+  assert.deepEqual(rows, []);
 });
