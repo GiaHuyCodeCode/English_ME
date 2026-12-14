@@ -93,10 +93,10 @@ const ACCESSORIES: Record<AccessoryId, AccessoryPainter> = {
   },
   stache(p, view, hx) {
     if (view === 'front') {
-      p('#5b3a29', 5, 15, 4, 1); p('#5b3a29', 11, 15, 4, 1);
-      p('#5b3a29', 4, 14, 1, 1); p('#5b3a29', 15, 14, 1, 1);
+      p('#4a2d1f', 4, 15, 6, 2); p('#4a2d1f', 10, 15, 6, 2);
+      p('#4a2d1f', 3, 14, 1, 1); p('#4a2d1f', 16, 14, 1, 1);
     } else if (view === 'side') {
-      p('#5b3a29', hx + 3, 15, 6, 1); p('#5b3a29', hx + 2, 14, 1, 1);
+      p('#4a2d1f', hx + 2, 15, 7, 2); p('#4a2d1f', hx + 1, 14, 1, 1);
     }
   },
   bowtie(p, view, hx) {
@@ -105,14 +105,15 @@ const ACCESSORIES: Record<AccessoryId, AccessoryPainter> = {
     p('#9db0ff', hx - 1, 19, 3, 1);
   },
   leaf(p, _view, hx) {
-    p('#3b8f4a', hx, 3, 1, 2);
-    p('#58c46a', hx + 1, 2, 2, 1); p('#58c46a', hx + 2, 1, 1, 1);
-    p('#58c46a', hx - 2, 2, 2, 1);
+    p('#2f7d3e', hx, 2, 1, 3);
+    p('#58c46a', hx + 1, 1, 3, 2); p('#58c46a', hx - 3, 2, 3, 2);
+    p('#8fe09d', hx + 2, 1, 1, 1); p('#8fe09d', hx - 2, 2, 1, 1);
   },
   star(p, view, hx) {
     if (view === 'back') return;
     const x = view === 'side' ? hx + 2 : hx;
-    p('#ffd23f', x - 1, 7, 3, 1); p('#ffd23f', x, 6, 1, 3);
+    p('#ffd23f', x - 2, 7, 5, 1); p('#ffd23f', x - 1, 6, 3, 3); p('#ffd23f', x, 5, 1, 5);
+    p('#fff3a8', x, 7, 1, 1);
   },
   scarf(p, _view, hx) {
     p('#e0415a', hx - 5, 17, 10, 2);

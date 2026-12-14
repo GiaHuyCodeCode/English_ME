@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 export function ScoreBadge({ score }: { score: number }) {
   const variant = score >= 80 ? 'success' : score >= 50 ? 'warning' : 'danger';
@@ -23,14 +24,15 @@ export function ScoreBadge({ score }: { score: number }) {
 }
 
 export function StudentAvatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
-  const colors = getStudentColors(name);
-  const initials = getStudentAvatar(name);
-  const sizeClass = size === 'sm' ? 'h-7 w-7 text-xs' : 'h-9 w-9 text-sm';
+  const { hex } = getStudentColors(name);
+  const sizeClass = size === 'sm' ? 'h-8 w-8' : 'h-10 w-10';
   return (
     <div
-      className={`${sizeClass} ${colors.bg} ${colors.text} border ${colors.border} rounded-md flex items-center justify-center font-semibold shrink-0`}
+      title={name}
+      style={{ borderColor: hex }}
+      className={`${sizeClass} bg-surface-elevated border-2 rounded-md flex items-center justify-center shrink-0`}
     >
-      {initials}
+      <MascotBadge name={name} size={size === 'sm' ? 22 : 28} />
     </div>
   );
 }

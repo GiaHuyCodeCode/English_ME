@@ -21,7 +21,7 @@ const cells = (rects) => {
 
 test('mọi điểm vẽ nằm trong ô 20×28 (4 hướng × 4 bước × 12 phụ kiện)', () => {
   for (const direction of ['down', 'right', 'up', 'left']) for (let step = 0; step < 4; step++) for (const accessory of MASCOT_ACCESSORIES) {
-    for (const r of record({ direction, step, identity: { skin: 'plum', accessory } })) {
+    for (const r of record({ direction, step, identity: { skin: 'orchid', accessory } })) {
       assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= 20 && r.y + r.h <= 28 && r.w > 0 && r.h > 0, `${direction}/${step}/${accessory} ${JSON.stringify(r)}`);
     }
   }

@@ -5,7 +5,7 @@
  *   avatar = `pig:<accessory>` (column is VARCHAR(16); backend may upper-case it)
  */
 
-export type SkinId = 'guava' | 'cerise' | 'citron' | 'mint' | 'sky' | 'lilac' | 'peach' | 'plum' | 'sea' | 'sand';
+export type SkinId = 'guava' | 'cerise' | 'citron' | 'mint' | 'sky' | 'lilac' | 'peach' | 'orchid' | 'sea' | 'sand';
 export type AccessoryId =
   | 'astro' | 'ribbon' | 'glasses' | 'phones' | 'cap' | 'crown'
   | 'stache' | 'bowtie' | 'leaf' | 'star' | 'scarf' | 'horns';
@@ -34,7 +34,7 @@ export const MASCOT_SKINS: readonly MascotSkin[] = [
   { id: 'sky', base: '#7FBFF2', shade: '#5A9AD0', light: '#A9D6F8', bg: 'bg-sky-500/15', text: 'text-sky-400', border: 'border-sky-500/30' },
   { id: 'lilac', base: '#B9A2EE', shade: '#947BC9', light: '#D3C3F6', bg: 'bg-violet-500/15', text: 'text-violet-400', border: 'border-violet-500/30' },
   { id: 'peach', base: '#F28B5B', shade: '#CC6A3E', light: '#F7AD88', bg: 'bg-orange-500/15', text: 'text-orange-400', border: 'border-orange-500/30' },
-  { id: 'plum', base: '#A8527E', shade: '#82375F', light: '#C47AA0', bg: 'bg-fuchsia-500/15', text: 'text-fuchsia-400', border: 'border-fuchsia-500/30' },
+  { id: 'orchid', base: '#E070C8', shade: '#B94FA3', light: '#EE9AD9', bg: 'bg-fuchsia-500/15', text: 'text-fuchsia-400', border: 'border-fuchsia-500/30' },
   { id: 'sea', base: '#4FA9A3', shade: '#368582', light: '#7CC8C2', bg: 'bg-teal-500/15', text: 'text-teal-400', border: 'border-teal-500/30' },
   { id: 'sand', base: '#B08D6A', shade: '#8A6C4D', light: '#CCAE8F', bg: 'bg-stone-500/15', text: 'text-stone-400', border: 'border-stone-500/30' },
 ];

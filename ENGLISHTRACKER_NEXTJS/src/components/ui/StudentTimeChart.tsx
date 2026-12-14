@@ -3,7 +3,7 @@
 import { useMemo, useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Submission, getStudentNames, DailyTracking } from '@/lib/local-store';
+import { Submission, getStudentNames, getStudentColors, DailyTracking } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
@@ -15,7 +15,6 @@ interface Props {
   referenceDate?: string;
 }
 
-const SERIES_COLORS = ['#5AB9FC', '#34D399', '#FBBF24', '#F87171', '#A6B0C2', '#38BDF8', '#FB923C'];
 
 export function StudentTimeChart({ submissions, referenceDate }: Props) {
   const [isMounted, setIsMounted] = useState(false);
@@ -131,8 +130,9 @@ export function StudentTimeChart({ submissions, referenceDate }: Props) {
 
   if (!isMounted) return <Skeleton className="h-80 w-full" />;
 
-  const colorMap = students.reduce((acc, name, index) => {
-    acc[name] = SERIES_COLORS[index % SERIES_COLORS.length];
+  // Same colour as the student's pig, so a line and an avatar always match (and no two share a hue).
+  const colorMap = students.reduce((acc, name) => {
+    acc[name] = getStudentColors(name).hex;
     return acc;
   }, {} as Record<string, string>);
 
@@ -222,7 +222,7 @@ export function StudentTimeChart({ submissions, referenceDate }: Props) {
                   dataKey={studentName}
                   name={studentName}
                   stroke={colorMap[studentName]}
-                  strokeWidth={2.25}
+                  strokeWidth={2.75}
                   dot={{ r: 3, strokeWidth: 1.5, fill: '#0B0E14' }}
                   activeDot={{ r: 5, strokeWidth: 0 }}
                 />
