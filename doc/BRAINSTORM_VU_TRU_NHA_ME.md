@@ -6,6 +6,10 @@
 
 **Chỉ sửa UI bên ngoài** (đăng nhập, sảnh, trạng thái rỗng/lỗi/tải, cổng giáo viên). **Không đụng khung chiến đấu**: tên hero/boss, roster 100 chiến binh, `vocabulary-blocks/*`, Đấu trường. Mọi ý tưởng dưới đây đã/đang được lọc theo quy tắc này.
 
+## Đã chốt: khung A (heo là phi hành gia dẫn đường)
+
+Heo ít nói, chỉ xuất hiện ở đăng nhập, lúc trống/lỗi/tải và lúc xong bài; không xuất hiện trong lúc làm bài. Đã làm theo khung này: cổng giáo viên dùng cùng bầu trời sao, `BrandMark` (sidebar + cổng giáo viên) đổi sang mặt heo. Tên heo vẫn chưa chốt.
+
 ## 0. Có sẵn để dựa vào
 
 - Sảnh học tập (`QuestLobby`) đã là một **bản đồ có 6 trạm**: Luyện tập, Bảng nhiệm vụ, Tiến độ & xếp hạng, Thư viện bài học, Học nhanh, Đấu trường. Đây là bộ khung tự nhiên cho "các hành tinh".

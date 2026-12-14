@@ -308,7 +308,7 @@ a.tower-back {
     radial-gradient(1px 1px at 16% 62%, #f6efe4 99%, transparent),
     radial-gradient(ellipse at 50% -10%, #2b2a55, transparent 60%),
     radial-gradient(ellipse at 85% 105%, #3a2350, transparent 55%),
-    var(--tower-night);
+    #101424;
 }
 
 .cosmos-hero {
