@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { loginWithBackend, Student, UserSession } from '@/lib/local-store';
 import { playVictorySfx } from '@/lib/game-sfx';
-import { PigMascot } from '@/components/brand/PigMascot';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { loadPublicStudents, readCachedStudents, STUDENT_LOAD_ATTEMPTS, StudentLoadProgress } from '@/lib/load-public-students';
 
@@ -87,7 +86,8 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
     <div className="cosmos-sky relative min-h-[100dvh] flex flex-col items-center justify-center p-4 overflow-hidden">
       <div className="relative z-10 w-full max-w-lg space-y-6">
         <div className="cosmos-hero flex flex-col items-center text-center gap-2.5 py-6">
-          <PigMascot size={104} className="cosmos-pig" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/me-pig-c-face.svg" alt="" width={136} height={104} className="cosmos-pig" />
           <p className="tower-kicker">
             <span className="tower-kicker-gem" aria-hidden="true" /> Vũ trụ nhà Mê
           </p>

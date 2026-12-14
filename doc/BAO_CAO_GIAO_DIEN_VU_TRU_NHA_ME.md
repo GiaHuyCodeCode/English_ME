@@ -7,23 +7,25 @@ Nhánh: `claude/beautiful-bell-3mvayn` · Linh vật: **Chú heo Chibi**
 | Hạng mục | Trước | Sau |
 |---|---|---|
 | Nhãn nhỏ | "Sảnh Chiến Đấu 2D" | "Vũ trụ nhà Mê" |
-| Biểu tượng đầu trang | Ô vuông pixel hình tháp, không có danh tính | Chú heo Chibi (`PigMascot`) nhún nhẹ, tắt khi bật reduced-motion |
+| Biểu tượng đầu trang | Ô vuông pixel hình tháp, không có danh tính | Chú heo Chibi "mặt C" đã chốt ở PR #52 (`public/brand/me-pig-c-face.svg`), nhún nhẹ, tắt khi bật reduced-motion |
 | Lời chào | "Chọn đúng nhân vật … vào Sảnh" | Heo Chibi chờ ở cổng vũ trụ, mời chọn nhân vật |
 | Nền | Gradient xanh đêm phẳng | Bầu trời sao + tinh vân nhẹ (`.cosmos-sky`) |
 | Chữ phụ | "vào sảnh & xem xếp hạng", "Chạm để vào" | "bước vào Vũ trụ nhà Mê", "Chạm để bay vào" |
 | Đã bỏ | Cụm "Hệ thống 2D" và khối `tower-room-header` | – |
 
-File: `src/components/auth/StudentCharacterPicker.tsx`, `src/components/brand/PigMascot.tsx` (mới), `src/app/tower-learning.css`.
+File: `src/components/auth/StudentCharacterPicker.tsx`, `src/app/tower-learning.css`.
 Logic đăng nhập, cache danh sách, thử lại: giữ nguyên.
 
 **Chưa kiểm chứng:** môi trường không có `node_modules`, nên chưa chạy build/tsc và chưa chụp ảnh. Cần `npm i && npm run dev` xem thử `/login`.
+
+Lưu ý: bản heo tự vẽ ban đầu đã bỏ, dùng linh vật của PR #52. Nhánh này cần merge sau PR #52 (hoặc cùng nó) để có `public/brand/` và `public/icons/`.
 
 ## 2. Những điểm còn lệch chủ đề (cần chỉnh tiếp)
 
 Mức ưu tiên: **P1** làm ngay · **P2** nên làm · **P3** sau.
 
 1. **P1 – Cổng giáo viên `/teacher/login`** vẫn là "Studio Ink" xanh cobalt, `BrandMark` 3 thanh, chữ "ADMIN". Hai cổng đăng nhập nhìn như hai sản phẩm khác nhau. Đề xuất: giữ giao diện làm việc tối giản của giáo viên, nhưng màn đăng nhập dùng cùng bầu trời sao + heo Chibi (đội kính/cầm bút) và nhãn "Cổng Giáo viên · Vũ trụ nhà Mê".
-2. **P1 – Danh tính thương hiệu:** `BrandMark` (3 thanh) là nhận diện duy nhất ở sidebar/teacher, chưa có heo. Nên thay bằng biến thể thu nhỏ của heo Chibi; thêm favicon/icon PWA/`metadata` (`src/app/layout.tsx`) cùng bộ.
+2. **P1 – Danh tính thương hiệu:** `BrandMark` (3 thanh) vẫn là logo ở sidebar/trang giáo viên. Favicon/icon PWA đã có heo ở PR #52; còn lại thay `BrandMark` bằng heo thu nhỏ.
 3. **P1 – Sảnh `QuestLobby`:** tiêu đề "Sảnh học tập ME English", từ vựng "Sảnh", "Tháp", "Quest" lẫn nhau. Cần chốt bộ từ: *Vũ trụ nhà Mê* (toàn app) → *hành tinh/trạm* (từng khu) → *nhiệm vụ* (bài tập).
 4. **P2 – Tài liệu cũ mâu thuẫn:** `doc/PHONG_CACH_UI_2D_PIXEL_ART.md`, `DESIGN.md`, `PRODUCT.md` còn mô tả "Learning Tower"/"2D Quest World"/"Studio Ink". `src/app/globals.css` còn comment "2D Quest World Theme". Cập nhật sau khi chốt chủ đề.
 5. **P2 – Bảng màu:** token `--tower-*` (tên "tháp"). Nên đổi tên thành `--cosmos-*` (hoặc alias) và thêm hồng heo `#ffc2d1`/`#ff8fab`, tím tinh vân `#2b2a55`, vàng sao `#f1c583` (đã có).
