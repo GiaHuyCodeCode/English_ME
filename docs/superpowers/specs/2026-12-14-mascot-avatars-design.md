@@ -1,6 +1,8 @@
 # Thiết kế: Avatar heo Mê cho học viên (mỗi bạn một màu + một phụ kiện)
 
-> Ngày: 14-12-2026 · Nhánh: `claude/cool-noether-qxjnie` · Trạng thái: chờ anh duyệt
+> Ngày: 14-12-2026 · Nhánh: `claude/cool-noether-qxjnie` · Trạng thái: đã làm xong (chờ anh xem thử)
+>
+> Điều chỉnh khi làm: cột `avatar` là `VARCHAR(16)` nên id phụ kiện ≤ 10 ký tự; `CreateStudentRequest` thêm trường `avatar`; thêm `displayInitials` để chuỗi `pig:` không lộ ra chữ; `PixelCharacter` có prop `identity` vì trước khi đăng nhập kho học viên còn trống.
 
 ## 1. Ý định
 
