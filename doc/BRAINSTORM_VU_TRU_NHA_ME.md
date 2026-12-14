@@ -2,6 +2,10 @@
 
 Đây là tập ý tưởng để anh chọn, **chưa làm cái nào**. Phần "Có sẵn" là sự thật đã kiểm tra trong code; phần còn lại là đề xuất của em, kèm công sức và rủi ro để anh dễ bỏ.
 
+## Phạm vi (anh đã chốt)
+
+**Chỉ sửa UI bên ngoài** (đăng nhập, sảnh, trạng thái rỗng/lỗi/tải, cổng giáo viên). **Không đụng khung chiến đấu**: tên hero/boss, roster 100 chiến binh, `vocabulary-blocks/*`, Đấu trường. Mọi ý tưởng dưới đây đã/đang được lọc theo quy tắc này.
+
 ## 0. Có sẵn để dựa vào
 
 - Sảnh học tập (`QuestLobby`) đã là một **bản đồ có 6 trạm**: Luyện tập, Bảng nhiệm vụ, Tiến độ & xếp hạng, Thư viện bài học, Học nhanh, Đấu trường. Đây là bộ khung tự nhiên cho "các hành tinh".
@@ -32,7 +36,7 @@
 | Tiến độ & xếp hạng | Bản Đồ Sao | Xếp hạng |
 | Thư viện bài học | Kho Thiên Thạch | Thư viện |
 | Học nhanh | Cổng Dịch Chuyển | Học nhanh |
-| Đấu trường | Hố Đen Đấu Trường | Đấu trường |
+| Đấu trường | (giữ nguyên, ngoài phạm vi) | Đấu trường |
 
 Nguyên tắc: tên đẹp chỉ là **phụ đề**; nhãn chính giữ tiếng Việt rõ việc để học viên không phải đoán (PRODUCT.md: "rõ việc trước, trang trí sau"). Đây cũng giải quyết chuyện "Sảnh/Tháp/Cổng đấu" đang lẫn nhau.
 
@@ -50,12 +54,12 @@ Nguyên tắc: tên đẹp chỉ là **phụ đề**; nhãn chính giữ tiếng
 
 **Ôn tập Spaced Repetition 1–3–7–14–30.** Ẩn dụ "quỹ đạo": mỗi mốc là một vòng quay quanh hành tinh. Công sức vừa; chỉ hợp nếu giáo viên thấy dễ hiểu hơn bảng ngày hiện tại.
 
-**Đấu trường.** Giữ nguyên hệ chiến binh/boss; DESIGN.md đã quy định màu game không lan sang UI thường. Không đụng.
+**Đấu trường và khung chiến đấu.** Nằm ngoài phạm vi, giữ nguyên hoàn toàn (kể cả tên).
 
-## 4. Chuyện nhân vật học viên và 100 chiến binh
+## 4. Chuyện nhân vật học viên (ngoài khung chiến đấu)
 
 - Hiện học viên là pixel-art, heo là vector mềm. Ba hướng: (a) vẽ lại 4 học viên theo nét heo, (b) vẽ heo theo pixel, (c) chấp nhận hai phong cách: heo = thương hiệu, nhân vật = người chơi. Em nghiêng về (c) cho đợt đầu, vì rẻ nhất, rồi xem ảnh thật mới quyết.
-- Đặt tên heo: PR #52 gợi ý Bánh Bao, Mê Mê, Sao Nhí. Lưu ý "Bánh Bao Đầu Bếp" đã là tên một chiến binh trong roster, nên tránh trùng.
+- Đặt tên heo: PR #52 gợi ý Bánh Bao, Mê Mê, Sao Nhí. Tên heo chỉ dùng ở UI bên ngoài, không liên quan tới tên chiến binh trong khung chiến đấu, nên trùng chữ cũng không sao.
 
 ## 5. Điều nên tránh (để khỏi "AI slop")
 
