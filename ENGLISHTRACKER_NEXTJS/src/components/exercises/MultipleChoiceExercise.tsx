@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { QuizQuestion, QuizAnswerResult, Submission, getStudentAvatar, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
+import { QuizQuestion, QuizAnswerResult, Submission, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
 import { markAssignmentDraft } from '@/lib/draft-store';
 import { CheckCircle2, XCircle, Send, ArrowLeft, Lightbulb, BookOpenCheck, Clock, KeyRound, ListChecks } from 'lucide-react';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
@@ -16,6 +16,7 @@ import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
 import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
 import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBanner';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 interface Props {
   assignmentId?: string;
@@ -442,7 +443,7 @@ export function MultipleChoiceExercise({
                                 title={`${peer} đã làm sai câu này`}
                                 className={`w-6 h-6 rounded-full border border-destructive flex items-center justify-center text-xs font-bold ${colors.bg} ${colors.text}`}
                               >
-                                {getStudentAvatar(peer || 'Unknown')}
+                                <MascotBadge name={peer || 'Unknown'} size={18} />
                               </span>
                             );
                           })}

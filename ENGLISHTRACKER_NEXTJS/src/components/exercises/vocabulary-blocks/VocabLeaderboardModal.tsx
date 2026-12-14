@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { getStudentAvatar, getStudentColors } from '@/lib/local-store';
+import { getStudentColors } from '@/lib/local-store';
 import { Dumbbell, TrendingUp } from 'lucide-react';
 import { Dialog } from '@/components/ui/dialog';
 import { Tabs } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 interface LeaderboardStudent {
   studentName: string;
@@ -70,7 +71,6 @@ export function VocabLeaderboardModal({
           <div className="space-y-2">
             {sortedList.map((item, index) => {
               const colors = getStudentColors(item.studentName);
-              const avatar = getStudentAvatar(item.studentName);
               const isSelf = item.studentName === currentStudentName;
 
               return (
@@ -92,7 +92,7 @@ export function VocabLeaderboardModal({
                     <div
                       className={`w-9 h-9 rounded-full flex items-center justify-center border font-bold text-xs shrink-0 ${colors.bg} ${colors.text} ${colors.border}`}
                     >
-                      {avatar}
+                      <MascotBadge name={item.studentName} size={28} />
                     </div>
 
                     <div className="min-w-0">

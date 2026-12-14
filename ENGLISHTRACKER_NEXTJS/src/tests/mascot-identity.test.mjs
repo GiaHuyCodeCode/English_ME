@@ -89,3 +89,12 @@ test('150 học viên: không văng lỗi, đủ 150 mục', () => {
   const many = Array.from({ length: 150 }, (_, i) => student(i));
   assert.equal(resolveMascotIdentities(many).size, 150);
 });
+
+test('displayInitials: avatar pig: không bao giờ lộ ra chữ; chữ cái cũ được giữ', async () => {
+  const { displayInitials } = await import('../lib/mascot-identity.ts');
+  assert.equal(displayInitials('pig:astro', 'Minh Uyên'), 'MU');
+  assert.equal(displayInitials('PIG:CROWN', 'An'), 'A');
+  assert.equal(displayInitials('KN', 'Khả Nhi'), 'KN');
+  assert.equal(displayInitials('', 'ngọc huy phúc'), 'NH');
+  assert.equal(displayInitials(null, ''), 'ST');
+});

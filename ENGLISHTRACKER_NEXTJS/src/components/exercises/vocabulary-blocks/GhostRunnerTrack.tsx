@@ -1,5 +1,6 @@
 'use client';
 
+import { displayInitials } from '@/lib/mascot-identity';
 import { Card } from '@/components/ui/card';
 import { getStudentAvatar } from '@/lib/local-store';
 import type { VocabularyRaceOpponent } from '@/lib/vocab-review';
@@ -66,7 +67,7 @@ export function GhostRunnerTrack({
           return (
             <li key={ghost.studentId} className={`grid grid-cols-[minmax(0,1fr)_minmax(2rem,20%)] items-center gap-2 ${idx > 0 ? 'max-sm:hidden' : ''}`}>
               <span className="min-w-0 text-secondary-foreground truncate sm:whitespace-normal">
-                <span aria-hidden="true">{ghost.avatar || getStudentAvatar(displayName)} </span>
+                <span aria-hidden="true">{displayInitials(ghost.avatar, displayName)} </span>
                 <strong>{displayName}</strong>{subtitle ? ` · ${subtitle}` : ''} · {formatRaceDuration(ghost.durationMs)}
                 <span className="hidden sm:block" aria-live="polite">{checkpoint > 0 && `${displayName} đã qua mốc ${checkpoint}/${totalQuestions}`}</span>
               </span>

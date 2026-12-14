@@ -59,3 +59,14 @@ test('bốn hướng cho bốn hình khác nhau, và không truyền identity kh
   assert.equal(new Set(sigs).size, 4);
   assert.ok(cells(record({})).size > 100);
 });
+
+test('vùng cắt huy hiệu nằm trong ô 20×28 và chứa cả đầu lẫn phụ kiện', async () => {
+  const { MASCOT_BADGE_CROP } = await import('../lib/pig-sprites.ts');
+  const c = MASCOT_BADGE_CROP;
+  assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= 20 && c.y + c.h <= 28);
+  for (const accessory of MASCOT_ACCESSORIES) {
+    for (const r of record({ direction: 'down', identity: { skin: 'guava', accessory } })) {
+      if (r.y + r.h <= 20 && r.c !== 'rgba(20, 16, 32, 0.55)') assert.ok(r.y >= c.y, `${accessory} bị cắt: ${JSON.stringify(r)}`);
+    }
+  }
+});

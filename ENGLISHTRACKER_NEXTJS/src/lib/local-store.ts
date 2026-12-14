@@ -2,7 +2,7 @@ import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
-import { identityForName, mascotSkin, nextFreeIdentity, type MascotIdentity } from './mascot-identity';
+import { displayInitials, identityForName, mascotSkin, nextFreeIdentity, type MascotIdentity } from './mascot-identity';
 import {
   ASSIGNMENT_VALIDATION_RULES,
   REVIEW_INTERVALS,
@@ -391,8 +391,7 @@ export function getStudentColors(name: string): { bg: string; text: string; bord
 
 export function getStudentAvatar(name: string): string {
   const student = memStore.students.find(s => s.name === name);
-  if (student) return student.avatar;
-  return name.split(/\s+/).map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'ST';
+  return displayInitials(student?.avatar, name);
 }
 
 // ─── Cloud Hydration (PostgreSQL Single Source of Truth) ──────────────────────

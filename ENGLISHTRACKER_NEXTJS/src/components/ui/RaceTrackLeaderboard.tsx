@@ -1,13 +1,13 @@
 import {
   type AssignmentLeaderboardResponse,
   type Submission,
-  getStudentAvatar,
   getStudentColors,
 } from '@/lib/local-store';
 import { Trophy, Clock, Flag, Users } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { formatDurationCompact } from '@/lib/copy';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 interface TrackRow {
   key: string;
@@ -93,7 +93,6 @@ export function RaceTrackLeaderboard({
       <CardContent className="pt-4 space-y-5">
         {rankedRows.map((row, idx) => {
           const colors = getStudentColors(row.studentName);
-          const initials = row.avatar || getStudentAvatar(row.studentName);
           const isTop1 = idx === 0;
           const score = row.score;
 
@@ -149,7 +148,7 @@ export function RaceTrackLeaderboard({
                       isTop1 ? 'border-warning' : colors.border
                     }`}
                   >
-                    {initials}
+                    <MascotBadge name={row.studentName} size={24} />
                   </div>
                 </div>
               </div>

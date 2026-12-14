@@ -1,9 +1,10 @@
 'use client';
 
-import { getStudentAvatar, getStudentColors } from '@/lib/local-store';
+import { getStudentColors } from '@/lib/local-store';
 import { AlertTriangle } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 interface Props {
   word: string;
@@ -39,14 +40,13 @@ export function CommunityTrapBadge({ wrongStudentNames }: Props) {
           <div className="flex items-center -space-x-1.5">
             {wrongStudentNames.map((studentName, idx) => {
               const colors = getStudentColors(studentName);
-              const avatar = getStudentAvatar(studentName);
               return (
                 <div
                   key={`${studentName}-${idx}`}
                   title={`${studentName} từng làm sai từ này`}
                   className={`w-7 h-7 rounded-full flex items-center justify-center border text-xs font-bold ${colors.bg} ${colors.text} ${colors.border}`}
                 >
-                  {avatar}
+                  <MascotBadge name={studentName} size={22} />
                 </div>
               );
             })}

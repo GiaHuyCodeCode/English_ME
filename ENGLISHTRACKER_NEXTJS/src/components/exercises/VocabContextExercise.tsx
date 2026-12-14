@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { VocabKeyword, VocabAnswerResult, isFuzzyMatch, Submission, getStudentAvatar, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
+import { VocabKeyword, VocabAnswerResult, isFuzzyMatch, Submission, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
 import { markAssignmentDraft } from '@/lib/draft-store';
 import { BookOpen, CheckCircle2, XCircle, Lightbulb, Send, Eye, Check, Clock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 interface Props {
   assignmentId?: string;
@@ -256,7 +257,7 @@ export function VocabContextExercise({
                           title={`${peer} đã làm sai từ này`}
                           className={`w-7 h-7 rounded-full border border-destructive flex items-center justify-center text-xs font-bold ${colors.bg} ${colors.text}`}
                         >
-                          {getStudentAvatar(peer)}
+                          <MascotBadge name={peer} size={22} />
                         </span>
                       );
                     })}

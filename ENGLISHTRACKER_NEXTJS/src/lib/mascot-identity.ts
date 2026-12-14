@@ -125,3 +125,16 @@ export function identityForName(students: readonly StudentLike[], name?: string 
   if (!found) return comboAt(0);
   return resolveMascotIdentities(students).get(found.id) ?? comboAt(0);
 }
+
+/** Text fallback for small avatars: never shows the `pig:<accessory>` storage token. */
+export function displayInitials(avatar: string | null | undefined, name: string | null | undefined): string {
+  if (avatar && avatar.trim() && !parseMascotAvatar(avatar) && !/^pig:/i.test(avatar.trim())) return avatar;
+  const initials = (name ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase())
+    .join('')
+    .slice(0, 2);
+  return initials || 'ST';
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { displayInitials } from '@/lib/mascot-identity';
 import Link from 'next/link';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getPracticeAvailability, NEEDS_NETWORK_LABEL } from '@/lib/offline';
@@ -94,7 +95,7 @@ export function MissionClassProgressRow({
               style={{ borderColor: st.color || '#a57b60' }}
               title={st.name}
             >
-              {st.avatar || st.name.slice(0, 2).toUpperCase()}
+              {displayInitials(st.avatar, st.name)}
             </span>
           ))}
           {extraCount > 0 && (

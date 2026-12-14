@@ -203,3 +203,6 @@ export function drawPigSprite(
 
   ACCESSORIES[identity.accessory](u, view, hx);
 }
+
+/** Head-and-accessories area of the front-facing sprite, used by the small round badges. */
+export const MASCOT_BADGE_CROP = { x: 0, y: 1, w: 20, h: 19 } as const;
