@@ -85,3 +85,17 @@ Cổng giáo viên: nên giữ nền trung tính tối để dễ đọc bảng 
 2. Có đồng ý cập nhật `PRODUCT.md`/`DESIGN.md` sang tên "Mê English" và bảng màu mới không?
 3. Màu báo lỗi: giữ đỏ nhạt `#F87171` hay đổi sang đỏ cam đậm để tách khỏi hồng?
 4. Sao trên đầu heo: vàng, Citron hay Light Pink?
+
+## 9. Đã áp dụng (sau khi anh duyệt)
+
+| Khu | Thay đổi | Ghi chú |
+|---|---|---|
+| Khu giáo viên (`globals.css`) | Nền, thẻ, viền chuyển sang xanh đen tông Charleston; màu chính/vòng focus = Deep Blush, chữ nút = Charleston (4.64) | Màu lỗi đổi từ đỏ nhạt `#F87171` sang đỏ cam `hsl(8 90% 62%)` để tách khỏi hồng |
+| Trang học viên bên ngoài | Nền xanh đen; màu chính = Cerise tối hơn một bậc (**màu em pha thêm**, để chữ/liên kết trên giấy kem đạt ≥ 4.5:1); nút `.tower-cta` = Deep Blush + chữ Charleston | Chỉ áp ở `/`, `/login`, `/student`, `/student/lessons`, `/student/library`, `/student/assignments` qua `data-zone="outer"` trong `MainLayout` |
+| Khung chiến đấu và trang làm bài | **Không đổi** | Các trang này nằm ở `data-zone="game"`, giữ nguyên bảng màu cũ |
+
+**Chưa làm / chưa kiểm chứng**
+- Bản đồ Sảnh (`QuestLobby`) vẫn là hình gỗ/pixel nâu; đổi sang hành tinh là một việc vẽ lại riêng, chưa làm.
+- Mới xem ảnh khung giáo viên (màn khóa quản trị) và một trang học viên rỗng; chưa xem các trang có dữ liệu thật, chưa xem điện thoại.
+- Một số màu chữ gán cứng (ví dụ nâu `#815332`, `#754925` trong thẻ kem) chưa đổi.
+- `PRODUCT.md`, `DESIGN.md`, `manifest.ts` (PR #52) chưa cập nhật.

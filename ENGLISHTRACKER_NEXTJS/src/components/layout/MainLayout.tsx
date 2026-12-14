@@ -15,6 +15,16 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
     pathname === '/login' ||
     isTeacherLogin;
 
+  // Pink Guava applies to the outer student pages only; the battle/exercise pages keep their own palette.
+  const isOuterStudentZone =
+    pathname === '/' ||
+    pathname === '/login' ||
+    pathname === '/student' ||
+    pathname === '/student/lessons' ||
+    pathname === '/student/library' ||
+    pathname === '/student/assignments';
+  const studentZone = isOuterStudentZone ? 'outer' : 'game';
+
   if (isTeacherLogin) {
     return (
       <div data-portal="teacher" className="flex-1 min-h-[100dvh] w-full bg-background text-foreground">
@@ -43,7 +53,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
 
   if (isFullBleedPage) {
     return (
-      <div data-portal="student" className="tower-learning flex-1 min-h-[100dvh] w-full">
+      <div data-portal="student" data-zone={studentZone} className="tower-learning flex-1 min-h-[100dvh] w-full">
         <main id="main-content" className="w-full min-h-[100dvh]">
           {children}
         </main>
@@ -52,7 +62,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div data-portal="student" className="tower-learning flex-1 min-h-[100dvh] w-full">
+    <div data-portal="student" data-zone={studentZone} className="tower-learning flex-1 min-h-[100dvh] w-full">
       <main id="main-content" className="w-full min-h-[100dvh] px-3.5 py-5 md:px-8 md:py-7 max-w-[1200px] mx-auto">
         {children}
       </main>

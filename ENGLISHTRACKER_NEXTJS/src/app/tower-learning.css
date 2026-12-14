@@ -334,3 +334,31 @@ a.tower-back {
 @media (prefers-reduced-motion: reduce) {
   .cosmos-pig { animation: none; }
 }
+
+/* ── Pink Guava cho các trang học viên bên ngoài (không áp cho khung chiến đấu/làm bài) ── */
+.tower-learning[data-portal="student"][data-zone="outer"] {
+  /* Cerise tối hơn một bậc: chữ/liên kết trên giấy kem đạt >= 4.5:1, nút nền với chữ trắng đạt >= 5:1 */
+  --primary: 343 75% 46%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 343 75% 46%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 343 75% 46%;
+  background: radial-gradient(ellipse at 38% 6%, #1e3309, #0b1406 65%);
+}
+
+.tower-learning[data-zone="outer"] .tower-paper :is(a, button).bg-primary,
+.tower-learning[data-zone="outer"] .tower-cta {
+  color: #1e3309;
+  background: #f2678e;
+  border-color: #f2678e;
+}
+
+.tower-learning[data-zone="outer"] .tower-paper :is(a, button).bg-primary:hover,
+.tower-learning[data-zone="outer"] .tower-cta:hover {
+  background: #fca9aa;
+}
+
+.tower-learning[data-zone="outer"] .tower-back:focus-visible,
+.tower-learning[data-zone="outer"] .tower-room-header :is(button, a):focus-visible {
+  outline-color: #fca9aa;
+}
