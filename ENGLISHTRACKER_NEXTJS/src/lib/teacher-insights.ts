@@ -17,7 +17,7 @@ export interface AttentionRow {
 interface Input {
   studentNames: string[];
   assignments: Pick<Assignment, 'id' | 'title' | 'type' | 'createdAt' | 'dueDate' | 'isHidden' | 'isScheduled'>[];
-  submissions: Pick<Submission, 'studentName' | 'assignmentId' | 'submittedAt' | 'durationMs' | 'isTeacherSynced'>[];
+  submissions: Pick<Submission, 'studentName' | 'assignmentId' | 'assignmentTitle' | 'submittedAt' | 'durationMs' | 'isTeacherSynced'>[];
   /** Viewed day, YYYY-MM-DD. */
   day: string;
   toDay: (iso: string) => string;
@@ -30,7 +30,7 @@ function dayNumber(ymd: string): number {
 
 /**
  * Students who need the teacher's attention on a given day: absent for 2+ days or owing 2+ assignments.
- * Only real work counts (not teacher-synced rows, duration > 0), the same rule as the dashboard.
+ * Absence counts only real work (not teacher-synced rows, duration > 0); debt uses the student's own "done" rule.
  */
 export function buildAttentionList({ studentNames, assignments, submissions, day, toDay }: Input): AttentionRow[] {
   const today = dayNumber(day);
@@ -46,10 +46,16 @@ export function buildAttentionList({ studentNames, assignments, submissions, day
     const mine = real.filter((s) => s.studentName === name);
     const last = mine.reduce((max, s) => Math.max(max, dayNumber(toDay(s.submittedAt))), -Infinity);
     const daysAbsent = Number.isFinite(last) ? today - last : null;
-    const doneIds = new Set(mine.map((s) => s.assignmentId));
+    // "Done" follows the student's own page: any submission of that student counts, matched by id or title,
+    // including teacher-synced rows and lessons recorded without a duration.
+    const marked = submissions.filter((s) => s.studentName === name);
+    const doneIds = new Set(marked.map((s) => String(s.assignmentId || '').trim()));
+    const doneTitles = new Set(marked.map((s) => String(s.assignmentTitle || '').trim().toLowerCase()).filter(Boolean));
+    const isDone = (a: { id: string; title: string }) =>
+      doneIds.has(String(a.id).trim()) || doneTitles.has(String(a.title || '').trim().toLowerCase());
 
     const debts = given.filter((a) => {
-      if (doneIds.has(a.id)) return false;
+      if (isDone(a)) return false;
       const created = dayNumber(toDay(a.createdAt));
       if (today - created > DEBT_WINDOW_DAYS) return false;
       const due = a.dueDate ? dayNumber(toDay(a.dueDate)) : created;
@@ -57,7 +63,7 @@ export function buildAttentionList({ studentNames, assignments, submissions, day
     });
 
     const reasons: string[] = [];
-    if (daysAbsent === null && given.length > 0) reasons.push('Chưa nộp bài nào');
+    if (daysAbsent === null && marked.length === 0 && given.length > 0) reasons.push('Chưa nộp bài nào');
     else if (daysAbsent !== null && daysAbsent >= ABSENT_DAYS_THRESHOLD) reasons.push(`Vắng ${daysAbsent} ngày`);
     if (debts.length >= DEBT_THRESHOLD) reasons.push(`Nợ ${debts.length} bài`);
     if (reasons.length === 0) continue;
