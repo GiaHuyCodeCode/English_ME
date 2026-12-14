@@ -294,7 +294,7 @@ Tab `/teacher/analytics` giữ vai trò phân tích sâu (Khối 3–6); trang t
 | 3 | Reset theo tuần (T2–CN) | Đã làm (dùng `range=week`) |
 | 4 | Bài làm tính theo **ngày bài được giao** | Đã làm (thẻ "Bài tập đã làm") |
 | 5 | Cảnh báo: **vắng ≥ 2 ngày**, **nợ ≥ 2 bài** | Đã làm (thẻ "Cần quan tâm") |
-| 6 | Thêm quyền lợi vinh danh ở sảnh Lobby | Bước đầu: dải quán quân trên đầu sảnh, vương miện cạnh tên nhân vật, banner "Bạn đang trong Top 3". Còn mở rộng được: khung avatar, skin boss... |
+| 6 | Thêm quyền lợi vinh danh ở sảnh Lobby | Đã làm: dải quán quân đầu sảnh, vương miện + danh hiệu dưới tên nhân vật, hào quang vàng/bạc/đồng theo hạng cao nhất, quán quân tự chọn màu hào quang (Vàng/Hồng/Xanh, lưu trên thiết bị), huy chương 🥇🥈🥉 cạnh tên trong bảng xếp hạng tuần. Chưa làm: skin boss, hiển thị hào quang cho người khác thấy. |
 | 7 | Báo cáo phụ huynh | Chưa cần |
 
 Quy tắc chi tiết đã áp dụng:

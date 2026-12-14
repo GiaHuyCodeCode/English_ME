@@ -694,3 +694,24 @@
 .honorStrip strong { color: #ffe4a9; }
 .walkerCrown { display: inline; margin-right: 3px; color: #f1c583; }
 .honorBanner { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid #c79a4a; background: #f6dfaa; color: #5b3a1c; font-size: 0.8rem; }
+
+.aura_gold { --aura: #f1c583; }
+.aura_rose { --aura: #ff8fb8; }
+.aura_sky { --aura: #7cc7ff; }
+.aura_silver { --aura: #d5dbe3; }
+.aura_bronze { --aura: #d08a52; }
+:is(.aura_gold, .aura_rose, .aura_sky, .aura_silver, .aura_bronze) canvas,
+:is(.aura_gold, .aura_rose, .aura_sky, .aura_silver, .aura_bronze) img {
+  filter: drop-shadow(0 0 6px var(--aura)) drop-shadow(0 0 14px var(--aura));
+}
+.avatar .walkerTitle { display: block; margin-top: 2px; padding: 1px 6px; border: 1px solid var(--aura, #f1c583); border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: var(--aura, #f1c583); font-size: 0.62rem; font-weight: 700; white-space: nowrap; }
+.auraPicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border: 1px dashed #c79a4a; font-size: 0.78rem; color: #5b3a1c; }
+.auraSwatch { padding: 2px 10px; border: 2px solid transparent; border-radius: 999px; font-size: 0.75rem; font-weight: 700; cursor: pointer; color: #2b1b0c; }
+.auraSwatch[aria-pressed='true'] { border-color: #2b1b0c; }
+.swatch_gold { background: #f1c583; }
+.swatch_rose { background: #ff8fb8; }
+.swatch_sky { background: #7cc7ff; }
+@media (prefers-reduced-motion: no-preference) {
+  .aura_gold canvas, .aura_rose canvas, .aura_sky canvas { animation: auraPulse 2.4s ease-in-out infinite; }
+}
+@keyframes auraPulse { 50% { filter: drop-shadow(0 0 9px var(--aura)) drop-shadow(0 0 22px var(--aura)); } }
