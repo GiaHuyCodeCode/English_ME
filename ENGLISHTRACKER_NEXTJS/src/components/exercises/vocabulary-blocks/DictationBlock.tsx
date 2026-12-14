@@ -89,6 +89,7 @@ import {
 import {
   RHYTHM_SPEEDUP,
   awardBattleCards,
+  PITY_BATTLES,
   emptyMemory,
   hiddenBossUnlocked,
   loadMemory,
@@ -278,6 +279,10 @@ export function DictationBlock({
     dropIsNew: boolean;
     cardsAdded: BossArchetypeId[];
     cardsOwned: BossArchetypeId[];
+    /** The new card came from the pity timer, not from the grade. */
+    cardByPity: boolean;
+    /** Winning battles counted toward the next pity card (0 right after one). */
+    pityCount: number;
     hiddenUnlocked: boolean;
   } | null>(null);
   const [highlight, setHighlight] = useState(0);
@@ -1519,7 +1524,7 @@ export function DictationBlock({
     setLoot(next);
     const order = currentRound === 1 ? round1BossOrder : [revengeBossId];
     const hadHidden = hiddenBossUnlocked(memoryRef.current);
-    const { memory: withCards, added } = awardBattleCards(memoryRef.current, grade, order);
+    const { memory: withCards, added, byPity } = awardBattleCards(memoryRef.current, grade, order);
     rememberMemory(withCards);
     setBattleResult({
       grade,
@@ -1529,6 +1534,8 @@ export function DictationBlock({
       dropIsNew,
       cardsAdded: added,
       cardsOwned: withCards.cards,
+      cardByPity: byPity,
+      pityCount: withCards.pity,
       hiddenUnlocked: !hadHidden && hiddenBossUnlocked(withCards),
     });
   }, [isFinished, isSubmitted, battleResult, vocabCards, attempts, answerKey, currentRound, round1BossOrder, revengeBossId]);
@@ -1684,6 +1691,12 @@ export function DictationBlock({
                   );
                 })}
               </div>
+              {battleResult.cardByPity && (
+                <p className="font-black text-warning">Phần thưởng kiên trì: sau {PITY_BATTLES} trận hạng B trở lên chưa có thẻ mới, boss cuối tặng bạn thẻ này.</p>
+              )}
+              {!battleResult.cardByPity && battleResult.cardsAdded.length === 0 && battleResult.pityCount > 0 && (
+                <p className="text-muted-foreground">Kiên trì {battleResult.pityCount}/{PITY_BATTLES}: thắng hạng B trở lên thêm {PITY_BATTLES - battleResult.pityCount} trận nữa là chắc chắn có thẻ mới.</p>
+              )}
               {battleResult.hiddenUnlocked && (
                 <p className="font-black text-destructive">Đủ 8 thẻ! Boss ẩn đã thức tỉnh: từ trận sau, boss cuối hiện về dạng Ảo Ảnh Hắc Ám.</p>
               )}
