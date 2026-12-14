@@ -119,8 +119,18 @@ public class GamificationDtos {
             ClassLeaderboardPlayerDto king,
             ClassLeaderboardPlayerDto currentPlayer,
             List<ClassDailyBarDto> weeklyDailyBars,
-            ClassRankChallengeDto challenge
+            ClassRankChallengeDto challenge,
+            List<HonorBoardDto> honors
     ) {}
+
+    /** One student's place on an honor board. value is the raw number, display the text shown to students. */
+    public record HonorEntryDto(
+            UUID studentId, String studentName, String avatar, String color,
+            int rank, double value, String display, boolean me
+    ) {}
+
+    /** A "hall of fame" board (top 3 only): key is score | time | speed | progress. */
+    public record HonorBoardDto(String key, String title, String subtitle, List<HonorEntryDto> top) {}
 
     /** One student's share of this week's class raid. */
     public record ClassRaidContributorDto(String name, String avatar, String color, int damage, boolean me) {}

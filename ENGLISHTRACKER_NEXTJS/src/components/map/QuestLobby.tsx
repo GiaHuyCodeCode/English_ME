@@ -8,6 +8,7 @@ import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, 
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
+import { HonorBoards, myHonorTitles } from '@/components/ui/HonorBoards';
 import { MissionCard } from './MissionCard';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
@@ -378,6 +379,9 @@ export function QuestLobby() {
   const myIndex = board?.entries.findIndex((entry) => entry.studentId === studentId) ?? -1;
   const myEntry = board?.entries[myIndex];
   const king = board?.entries[0];
+  const honors = classBoard?.honors;
+  const myHonors = myHonorTitles(honors);
+  const honorChampions = (honors ?? []).filter((b) => b.top.length > 0).map((b) => ({ title: b.title, who: b.top[0] }));
   const pendingMissions = schedule?.pendingAll ?? [];
   const heroMission =
     pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
@@ -436,6 +440,15 @@ export function QuestLobby() {
               <Crown size={14} aria-hidden="true" />
               King tuần này: <strong>{king.name}</strong> ({king.score} điểm)
             </p>
+          )}
+          {honorChampions.length > 0 && (
+            <ul className={styles.honorStrip} aria-label="Quán quân từng bảng vinh danh">
+              {honorChampions.map((c) => (
+                <li key={c.title}>
+                  <Crown size={12} aria-hidden="true" /> {c.title}: <strong>{c.who.studentName}</strong>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
         {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
@@ -520,7 +533,12 @@ export function QuestLobby() {
               step={walkerStep}
               scale={3}
             />
-            {name && <span>{name}</span>}
+            {name && (
+              <span>
+                {myHonors.length > 0 && <Crown size={12} aria-label={`Vinh danh: ${myHonors.join(', ')}`} className={styles.walkerCrown} />}
+                {name}
+              </span>
+            )}
           </div>
         </div>
 
@@ -645,6 +663,13 @@ export function QuestLobby() {
               {board && <p className="text-xs font-semibold text-[#655b67]">
                 Tuần bắt đầu ngày {formatDDMMYYYY(board.weekStart)}
               </p>}
+
+              {myHonors.length > 0 && (
+                <p className={styles.honorBanner}>
+                  <Crown size={14} aria-hidden="true" /> Bạn đang trong Top 3: <strong>{myHonors.join(', ')}</strong>
+                </p>
+              )}
+              <HonorBoards honors={honors} />
 
               {king ? (
                 <>

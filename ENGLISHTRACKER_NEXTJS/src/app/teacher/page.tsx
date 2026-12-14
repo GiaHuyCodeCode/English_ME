@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, Suspense } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Users, BookOpen, Trophy, CheckCircle2, Clock, ArrowRight } from 'lucide-react';
+import { Users, BookOpen, Trophy, CheckCircle2, Clock, ArrowRight, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { getStudentNames } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
+import { buildAttentionList, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, ScoreBadge, StudentAvatar } from '@/components/teacher/TeacherShell';
@@ -46,6 +47,10 @@ function TeacherOverviewContent() {
     isRefreshing,
     refreshData,
   } = useTeacherData();
+
+  // The "assignments done" card has its own day switcher; it follows the page date whenever that changes.
+  const [dailyDate, setDailyDate] = useState(selectedDate);
+  useEffect(() => setDailyDate(selectedDate), [selectedDate]);
 
   useEffect(() => {
     if (tabParam === 'assignments_mgmt') router.replace('/teacher/assignments');
@@ -97,11 +102,19 @@ function TeacherOverviewContent() {
     }
   }
 
-  // Assignments each student finished on the selected day, against the assignments created that day.
-  const assignmentsOfDay = assignments.filter((a) => a.createdAt && toLocalDateString(a.createdAt) === selectedDate);
+  // Assignments each student finished on the card's day, against the assignments created (given) that day.
+  const shiftDailyDate = (delta: number) => {
+    const [y, m, d] = dailyDate.split('-').map(Number);
+    setDailyDate(toLocalDateString(new Date(y, m - 1, d + delta)));
+  };
+  const dailyLabel = dailyDate.split('-').reverse().join('/');
+  const assignmentsOfDay = assignments.filter((a) => a.createdAt && toLocalDateString(a.createdAt) === dailyDate);
+  const assignmentIdsOfDay = new Set(assignmentsOfDay.map((a) => a.id));
   const doneByStudent = new Map<string, Set<string>>();
-  todaySubmissions.forEach((s) => {
-    if (s.isTeacherSynced) return;
+  submissions.forEach((s) => {
+    if (s.isTeacherSynced || !s.id || Number(s.durationMs) <= 0) return;
+    // A submission counts on the day its assignment was given (not the day it was handed in).
+    if (!assignmentIdsOfDay.has(s.assignmentId)) return;
     if (!doneByStudent.has(s.studentName)) doneByStudent.set(s.studentName, new Set());
     doneByStudent.get(s.studentName)!.add(s.assignmentId);
   });
@@ -113,6 +126,14 @@ function TeacherOverviewContent() {
     .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
   const totalDoneToday = dailyProgress.reduce((sum, row) => sum + row.done, 0);
   const dailyTarget = assignmentsOfDay.length;
+
+  const attention = buildAttentionList({
+    studentNames: getStudentNames(),
+    assignments,
+    submissions,
+    day: selectedDate,
+    toDay: toLocalDateString,
+  });
 
   const recentActivities = [
     ...filteredSubmissions
@@ -221,6 +242,50 @@ function TeacherOverviewContent() {
         />
       </section>
 
+      {/* Students who need attention */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Cần quan tâm</CardTitle>
+            <CardDescription>
+              Vắng từ {ABSENT_DAYS_THRESHOLD} ngày hoặc nợ từ {DEBT_THRESHOLD} bài (bài giao trong {DEBT_WINDOW_DAYS} ngày
+              gần đây, quá hạn hoặc đã qua ngày giao mà chưa làm). Tính đến ngày{' '}
+              {selectedDate.split('-').reverse().join('/')}.
+            </CardDescription>
+          </div>
+          <Badge variant={attention.length > 0 ? 'danger' : 'success'}>{attention.length} học viên</Badge>
+        </CardHeader>
+        {attention.length === 0 ? (
+          <EmptyState
+            icon={<CheckCircle2 className="h-5 w-5" />}
+            title="Cả lớp đang theo kịp"
+            description="Không có học viên nào vắng hoặc nợ bài vượt ngưỡng."
+          />
+        ) : (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 px-5 pb-5">
+            {attention.map((row) => (
+              <li key={row.name} className="rounded-lg border border-border bg-rail/40 px-3.5 py-2.5 space-y-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <StudentAvatar name={row.name} size="sm" />
+                  <span className="text-sm font-medium text-foreground truncate">{row.name}</span>
+                  <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" aria-hidden="true" />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {row.reasons.map((reason) => (
+                    <Badge key={reason} variant="danger">
+                      {reason}
+                    </Badge>
+                  ))}
+                </div>
+                {row.debtTitles.length > 0 && (
+                  <p className="text-xs text-muted-foreground line-clamp-2">Chưa làm: {row.debtTitles.join(', ')}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
       {/* Daily assignment progress */}
       <Card>
         <CardHeader>
@@ -228,11 +293,33 @@ function TeacherOverviewContent() {
             <CardTitle>Bài tập đã làm trong ngày</CardTitle>
             <CardDescription>
               {dailyTarget > 0
-                ? `${dailyTarget} bài tập được giao ngày ${selectedDate.split('-').reverse().join('/')}. Bài nộp tính vào ngày bài được tạo.`
+                ? `${dailyTarget} bài tập được giao ngày ${dailyLabel}. Bài nộp tính vào ngày bài được giao.`
                 : 'Không có bài tập nào được tạo trong ngày này.'}
             </CardDescription>
           </div>
-          <Badge variant={totalDoneToday > 0 ? 'success' : 'neutral'}>{totalDoneToday} lượt hoàn thành</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1" role="group" aria-label="Chọn ngày bài được giao">
+              <Button variant="outline" size="icon-sm" onClick={() => shiftDailyDate(-1)} aria-label="Ngày trước">
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <input
+                type="date"
+                value={dailyDate}
+                onChange={(e) => e.target.value && setDailyDate(e.target.value)}
+                aria-label="Ngày bài được giao"
+                className="h-8 rounded-md border border-border bg-rail/40 px-2 text-xs text-foreground"
+              />
+              <Button variant="outline" size="icon-sm" onClick={() => shiftDailyDate(1)} aria-label="Ngày sau">
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              {dailyDate !== toLocalDateString() && (
+                <Button variant="ghost" size="sm" onClick={() => setDailyDate(toLocalDateString())}>
+                  Hôm nay
+                </Button>
+              )}
+            </div>
+            <Badge variant={totalDoneToday > 0 ? 'success' : 'neutral'}>{totalDoneToday} lượt hoàn thành</Badge>
+          </div>
         </CardHeader>
         {dailyProgress.length === 0 ? (
           <EmptyState

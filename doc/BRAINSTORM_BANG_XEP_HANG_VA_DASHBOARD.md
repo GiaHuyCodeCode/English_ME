@@ -273,7 +273,7 @@ Tab `/teacher/analytics` giữ vai trò phân tích sâu (Khối 3–6); trang t
 
 ---
 
-# PHẦN D — CÂU HỎI CẦN ANH QUYẾT ĐỊNH
+# PHẦN D — CÂU HỎI VÀ QUYẾT ĐỊNH
 
 1. **Mức độ cạnh tranh**: hiện tên thật toàn lớp, hay cho học viên tự bật ẩn danh? Có hiện "người cuối bảng" không (em đề xuất **không**)?
 2. **Bảng nào làm trước?** Em đề xuất bộ 6 đầu: *Chuyên cần (streak) · Cày cuốc (số bài) · Thời lượng vàng · Xạ thủ chính xác · Tên lửa tiến bộ · Sát thủ Boss tuần*.
@@ -284,6 +284,23 @@ Tab `/teacher/analytics` giữ vai trò phân tích sâu (Khối 3–6); trang t
 7. **Phụ huynh**: có cần báo cáo xuất PDF/gửi link xem không?
 
 ---
+
+## Quyết định đã chốt (14/12/2026)
+
+| # | Quyết định | Trạng thái |
+| --- | --- | --- |
+| 1 | Bảng xếp hạng học viên **chỉ hiện Top 3** | Đã làm (`HonorBoards`) |
+| 2 | 4 bảng đầu: **Điểm số, Thời gian làm bài, Tốc độ, Tiến bộ theo từng ngày** | Đã làm (backend `honors` + lobby) |
+| 3 | Reset theo tuần (T2–CN) | Đã làm (dùng `range=week`) |
+| 4 | Bài làm tính theo **ngày bài được giao** | Đã làm (thẻ "Bài tập đã làm") |
+| 5 | Cảnh báo: **vắng ≥ 2 ngày**, **nợ ≥ 2 bài** | Đã làm (thẻ "Cần quan tâm") |
+| 6 | Thêm quyền lợi vinh danh ở sảnh Lobby | Bước đầu: dải quán quân trên đầu sảnh, vương miện cạnh tên nhân vật, banner "Bạn đang trong Top 3". Còn mở rộng được: khung avatar, skin boss... |
+| 7 | Báo cáo phụ huynh | Chưa cần |
+
+Quy tắc chi tiết đã áp dụng:
+- **Tốc độ**: thời gian trung bình mỗi bài thấp nhất, chỉ tính người có điểm TB ≥ 70 (chống bấm bừa).
+- **Tiến bộ**: điểm TB của ngày hoạt động gần nhất trừ ngày đầu tiên trong tuần (cần ≥ 2 ngày, chỉ vinh danh khi tăng).
+- **Nợ bài**: bài giao trong 14 ngày gần đây, đã quá hạn (hoặc đã qua ngày giao nếu không có hạn), chưa có bài nộp thật.
 
 ## Tóm tắt một dòng
 

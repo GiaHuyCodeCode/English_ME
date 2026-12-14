@@ -688,3 +688,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.honorStrip { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.honorStrip li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid #8a6a3c; border-radius: 999px; background: rgba(241, 197, 131, 0.14); color: #f1c583; font-size: 0.72rem; }
+.honorStrip strong { color: #ffe4a9; }
+.walkerCrown { display: inline; margin-right: 3px; color: #f1c583; }
+.honorBanner { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid #c79a4a; background: #f6dfaa; color: #5b3a1c; font-size: 0.8rem; }

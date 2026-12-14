@@ -203,6 +203,7 @@ export function StudentTimeChart({ submissions, referenceDate }: Props) {
                 tickFormatter={(value) => `${value}p`}
               />
               <Tooltip
+                shared={false}
                 labelFormatter={(label, items) => items?.[0]?.payload?.fullDate || label}
                 contentStyle={{
                   backgroundColor: '#131823',
@@ -212,7 +213,7 @@ export function StudentTimeChart({ submissions, referenceDate }: Props) {
                   fontSize: '12px',
                 }}
                 cursor={{ stroke: '#323D54', strokeWidth: 1 }}
-                formatter={(value) => [`${value} phút`, 'Thời lượng']}
+                formatter={(value, name) => [`${value} phút`, String(name)]}
               />
               <Legend wrapperStyle={{ paddingTop: '12px', fontSize: '12px' }} iconType="circle" />
               {students.map((studentName) => (
