@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   addCards,
+  awardBattleCards,
+  PITY_BATTLES,
   cardsEarned,
   emptyMemory,
   hiddenBossUnlocked,
@@ -58,4 +60,30 @@ test('boss cards: S earns every boss of the battle, A the last; eight unlock the
 test('new bonus tags scale damage numbers', () => {
   assert.equal(bonusMultiplier(['rhythm']), 1.5);
   assert.equal(bonusMultiplier(['dodge', 'weakPoint']), 3);
+});
+
+test('pity timer: B-or-better battles without a new card eventually grant the last missing boss', () => {
+  const order = DEFAULT_BOSS_ORDER.slice(0, 3);
+  let memory = emptyMemory();
+  for (let i = 1; i < PITY_BATTLES; i++) {
+    const r = awardBattleCards(memory, 'B', order);
+    assert.deepEqual(r.added, []);
+    memory = r.memory;
+  }
+  const granted = awardBattleCards(memory, 'B', order);
+  assert.deepEqual(granted.added, [order[2]]);
+  assert.equal(granted.byPity, true);
+  assert.equal(granted.memory.pity, 0);
+});
+
+test('pity timer: a C does not count, a new card resets it, and it waits when nothing is missing', () => {
+  const order = DEFAULT_BOSS_ORDER.slice(0, 3);
+  const afterC = awardBattleCards({ ...emptyMemory(), pity: 2 }, 'C', order);
+  assert.equal(afterC.memory.pity, 2);
+  const afterS = awardBattleCards({ ...emptyMemory(), pity: 3 }, 'S', order);
+  assert.equal(afterS.memory.pity, 0);
+  const owned = { ...emptyMemory(), cards: [...order], pity: PITY_BATTLES - 1 };
+  const waits = awardBattleCards(owned, 'B', order);
+  assert.deepEqual(waits.added, []);
+  assert.equal(waits.memory.pity, PITY_BATTLES);
 });

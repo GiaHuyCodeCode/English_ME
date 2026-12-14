@@ -12,7 +12,7 @@ import {
   heartsAfterHit, rageAfterWrong, rageAfterCorrect, isParryTurn,
   computeBattleGrade, earnBattleTitles, rollLoot,
 } from '../src/components/exercises/vocabulary-blocks/battle-flavor.ts';
-import { cardsEarned, hiddenBossUnlocked, emptyMemory, addCards } from '../src/components/exercises/vocabulary-blocks/battle-extras.ts';
+import { awardBattleCards, hiddenBossUnlocked, emptyMemory } from '../src/components/exercises/vocabulary-blocks/battle-extras.ts';
 import { rollRound1BossOrder } from '../src/components/exercises/vocabulary-blocks/boss-stages.ts';
 
 const BATTLES = Number(process.argv[2]) || 1000;
@@ -140,7 +140,7 @@ for (const player of PLAYERS) {
       n += 1;
       const res = playBattle(player, 30, rng);
       const bosses = rollRound1BossOrder(rng).slice(0, 3);
-      memory = addCards(memory, cardsEarned(res.grade, bosses)).memory;
+      memory = awardBattleCards(memory, res.grade, bosses).memory;
       played += 1; if (res.grade === 'S' || res.grade === 'A') sa += 1;
     }
     if (!hiddenBossUnlocked(memory)) never += 1; else total += n;

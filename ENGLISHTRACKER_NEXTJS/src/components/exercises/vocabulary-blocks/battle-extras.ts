@@ -40,13 +40,15 @@ export interface BattleMemory {
   wins: Partial<Record<BossArchetypeId, number>>;
   /** Boss cards collected (an S-grade battle earns the card of every boss in it, an A the last boss's). */
   cards: BossArchetypeId[];
+  /** Winning battles (grade B or better) since the last new card: the pity timer's count. */
+  pity: number;
 }
 
 const MEMORY_KEY = 'et_battle_memory_v1';
 const MAX_MISSES = 300;
 
 export function emptyMemory(): BattleMemory {
-  return { misses: {}, encounters: {}, wins: {}, cards: [] };
+  return { misses: {}, encounters: {}, wins: {}, cards: [], pity: 0 };
 }
 
 const isBoss = (id: unknown): id is BossArchetypeId => typeof id === 'string' && (DEFAULT_BOSS_ORDER as readonly string[]).includes(id);
@@ -70,6 +72,7 @@ export function loadMemory(): BattleMemory {
       encounters: countsOf<BossArchetypeId>(raw.encounters, isBoss),
       wins: countsOf<BossArchetypeId>(raw.wins, isBoss),
       cards: Array.isArray(raw.cards) ? Array.from(new Set(raw.cards.filter(isBoss))) : [],
+      pity: typeof raw.pity === 'number' && Number.isFinite(raw.pity) && raw.pity > 0 ? Math.min(PITY_BATTLES, Math.floor(raw.pity)) : 0,
     };
   } catch {
     return emptyMemory();
@@ -137,6 +140,31 @@ export function cardsEarned(grade: 'S' | 'A' | 'B' | 'C', bosses: readonly BossA
 export function addCards(memory: BattleMemory, cards: readonly BossArchetypeId[]): { memory: BattleMemory; added: BossArchetypeId[] } {
   const added = cards.filter((id) => !memory.cards.includes(id));
   return { memory: added.length ? { ...memory, cards: [...memory.cards, ...added] } : memory, added: Array.from(new Set(added)) };
+}
+
+/** Pity timer: this many B-or-better battles in a row without a new card guarantee one. */
+export const PITY_BATTLES = 4;
+
+/**
+ * The cards a finished battle awards, with the pity timer: a battle of grade B or better that earns nothing new
+ * counts toward the timer; at PITY_BATTLES the last boss of the battle that is still missing is granted (a card the
+ * player has not met cannot be granted, so with none missing the timer just waits). A C leaves the timer alone, so
+ * the guarantee rewards winning with some skill, not just showing up. Any new card resets it.
+ */
+export function awardBattleCards(
+  memory: BattleMemory,
+  grade: 'S' | 'A' | 'B' | 'C',
+  bosses: readonly BossArchetypeId[],
+): { memory: BattleMemory; added: BossArchetypeId[]; byPity: boolean } {
+  const earned = addCards(memory, cardsEarned(grade, bosses));
+  if (earned.added.length > 0) return { memory: { ...earned.memory, pity: 0 }, added: earned.added, byPity: false };
+  if (grade === 'C') return { memory, added: [], byPity: false };
+  const pity = Math.min(PITY_BATTLES, memory.pity + 1);
+  if (pity >= PITY_BATTLES) {
+    const missing = [...bosses].reverse().find((id) => !memory.cards.includes(id));
+    if (missing) return { memory: { ...memory, cards: [...memory.cards, missing], pity: 0 }, added: [missing], byPity: true };
+  }
+  return { memory: { ...memory, pity }, added: [], byPity: false };
 }
 
 /** All eight cards collected: the last boss of each battle returns as its shadow form. */

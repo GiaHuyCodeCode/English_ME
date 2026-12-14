@@ -88,8 +88,7 @@ import {
 } from './battle-flavor';
 import {
   RHYTHM_SPEEDUP,
-  addCards,
-  cardsEarned,
+  awardBattleCards,
   emptyMemory,
   hiddenBossUnlocked,
   loadMemory,
@@ -1520,7 +1519,7 @@ export function DictationBlock({
     setLoot(next);
     const order = currentRound === 1 ? round1BossOrder : [revengeBossId];
     const hadHidden = hiddenBossUnlocked(memoryRef.current);
-    const { memory: withCards, added } = addCards(memoryRef.current, cardsEarned(grade, order));
+    const { memory: withCards, added } = awardBattleCards(memoryRef.current, grade, order);
     rememberMemory(withCards);
     setBattleResult({
       grade,
