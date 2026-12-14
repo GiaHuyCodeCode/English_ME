@@ -34,9 +34,9 @@ const plexMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "ME ENGLISH — Luyện tập & Theo dõi Tiếng Anh",
-  applicationName: "ME ENGLISH",
-  description: "Nền tảng luyện tập nghe chép, phát âm, từ vựng và theo dõi tiến độ lớp học ME ENGLISH.",
+  title: "Mê English — Luyện tập & Theo dõi Tiếng Anh",
+  applicationName: "Mê English",
+  description: "Nền tảng luyện tập nghe chép, phát âm, từ vựng và theo dõi tiến độ lớp học Mê English.",
   icons: {
     icon: [
       { url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" },
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "ME ENGLISH",
+    title: "Mê English",
   },
 };
 
@@ -57,7 +57,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: "cover",
-  themeColor: "#0B0E14",
+  themeColor: "#0B1406",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

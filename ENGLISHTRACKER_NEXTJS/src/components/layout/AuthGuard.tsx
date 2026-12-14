@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
 import {
   fetchSessionUser,
   getCurrentUser,
@@ -150,18 +151,5 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
 /** Waiting screen that explains a slow start instead of looking frozen. */
 function SessionWait() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <div role="status" className="mx-auto max-w-md space-y-3 p-6 text-center">
-      <p>Đang xác nhận phiên đăng nhập với máy chủ…</p>
-      <progress className="block h-2 w-full accent-[#754925]" aria-label="Đang chờ máy chủ" />
-      {seconds >= 8 && (
-        <p className="text-xs">Máy chủ đang khởi động ({seconds} giây). Thường mất 30–90 giây sau khi cập nhật phiên bản mới, trang sẽ tự vào.</p>
-      )}
-    </div>
-  );
+  return <ServerWakeLoader title="Đang xác nhận phiên đăng nhập…" />;
 }

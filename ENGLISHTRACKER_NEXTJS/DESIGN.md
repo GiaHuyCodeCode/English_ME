@@ -1,8 +1,15 @@
 ---
-name: "ME ENGLISH"
-description: "Two-portal system: a pixel-art 'Learning Tower' game world for students and a dark 'Studio Ink & Acoustic Cobalt' workbench for the teacher."
+name: "Mê English"
+description: "Theme 'Vũ trụ nhà Mê' in a Pink Guava palette (green-black space, blush pink accents), mascot Chú heo Chibi. Two portals: student pages and a dark teacher workbench. The battle/exercise frame keeps its own palette."
 colors:
-  # Student portal — Learning Tower (src/app/tower-learning.css)
+  # Pink Guava brand palette (outer UI only)
+  guava-charleston: "#1E3309"
+  guava-citron: "#849A28"
+  guava-cerise: "#E23260"
+  guava-deep-blush: "#F2678E"
+  guava-light-pink: "#FCA9AA"
+  space-night: "#0B1406"
+  # Student portal — battle/exercise frame keeps the Learning Tower palette (src/app/tower-learning.css)
   tower-night: "#101424"
   tower-panel: "#171c30"
   tower-line: "#333951"
@@ -16,22 +23,22 @@ colors:
   tower-amber: "#89490b"
   tower-crimson: "#a02237"
   # Teacher portal — Studio Ink (src/app/globals.css)
-  primary: "#5AB9FC"
-  primary-ink: "#08101A"
-  canvas: "#0B0E14"
-  rail: "#0E121A"
-  surface: "#131823"
-  surface-elevated: "#1A2130"
-  surface-muted: "#181F2C"
-  popover: "#161C27"
-  ink-primary: "#EFF2F7"
-  ink-secondary: "#A6B0C2"
-  ink-muted: "#7A8599"
-  border-hairline: "#232B3B"
-  border-strong: "#323D54"
+  primary: "#F2678E"
+  primary-ink: "#1E3309"
+  canvas: "#0B1405"
+  rail: "#0E1707"
+  surface: "#15220B"
+  surface-elevated: "#1C2D10"
+  surface-muted: "#18240F"
+  popover: "#17260D"
+  ink-primary: "#F8F2F4"
+  ink-secondary: "#B6C2AD"
+  ink-muted: "#97A38F"
+  border-hairline: "#283D1A"
+  border-strong: "#415D2D"
   success: "#34D399"
   warning: "#FBBF24"
-  danger: "#F87171"
+  danger: "#F55E47"
 typography:
   display:
     fontFamily: "'IBM Plex Sans', system-ui, -apple-system, sans-serif"
@@ -84,8 +91,8 @@ components:
     rounded: "{rounded.student-lg}"
     padding: "clamp(0.875rem, 2.25vw, 1.5rem)"
   tower-cta:
-    backgroundColor: "{colors.tower-gold}"
-    textColor: "#2c2027"
+    backgroundColor: "{colors.guava-deep-blush}"
+    textColor: "{colors.guava-charleston}"
     height: "44px"
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -108,53 +115,65 @@ components:
     height: "40px"
 ---
 
-# Design System: ME ENGLISH
+# Design System: Mê English
 
 Describes the UI as implemented. Where code and this file disagree, check the code, then update this file.
 
 ## Overview
 
-ME ENGLISH has **two visual worlds** sharing one set of primitives, one font pairing and one set of semantic token names. `MainLayout` picks the world by route and sets `data-portal`.
+**Theme: "Vũ trụ nhà Mê"**, mascot **Chú heo Chibi** (`public/brand/me-pig-c-face.svg`, the "mặt C" drawing). The palette is **Pink Guava**: green-black space, blush pink for actions and stars. Scope rule: the theme applies to the *outer* UI. The battle and exercise frame (hero and boss names, `vocabulary-blocks/*`, Đấu trường) keeps its own palette and is not restyled.
+
+Two portals share one set of primitives, one font pairing and one set of semantic token names. `MainLayout` picks the portal by route and sets `data-portal`; for student pages it also sets `data-zone`.
 
 | | Student portal | Teacher portal |
 |---|---|---|
 | Routes | `/`, `/login`, `/student/*` | `/teacher/*` |
-| Theme | **Learning Tower**: night background, cream paper, gold CTAs | **Studio Ink & Acoustic Cobalt**: dark layered slate |
-| Character | 2D pixel-art game world with a quest-map lobby and word battles | Calm tabular workbench |
-| Tokens | `tower-learning.css` (`.tower-learning[data-portal="student"]`) | `globals.css` (`:root`) |
-| Navigation | Quest-map stations and "Về sảnh" back buttons (no sidebar) | Sidebar (desktop), top bar + bottom nav (mobile) |
+| Zones | `data-zone="outer"`: `/`, `/login`, `/student`, `/student/lessons`, `/student/library`, `/student/assignments` (Pink Guava). `data-zone="game"`: everything else, previous palette | one zone, Pink Guava |
+| Character | Galaxy lobby with six planets, cream paper panels, word battles | Calm tabular workbench on green-black |
+| Tokens | `tower-learning.css` | `globals.css` (`:root`, `[data-portal="teacher"]`) |
+| Navigation | Lobby planets and "Về sảnh" back buttons (no sidebar) | Sidebar (desktop), top bar + bottom nav (mobile) |
 
-`tower-learning.css` overrides, by specificity, most of the older light-blue `[data-portal="student"]` block that still sits in `globals.css`. The Tower values are the ones students see.
-
-Brand: **ME ENGLISH** is the only visible name. UI language is Vietnamese; English study terms (Dictation, Shadowing, IPA) stay in English.
+Brand: **Mê English** is the only visible name (not all-caps). UI language is Vietnamese; English study terms (Dictation, Shadowing, IPA) stay in English.
 
 ## Colors
 
-Always style with the semantic tokens (`background`, `surface`, `primary`, `success`, ...) so a component works in both portals. Reach for `--tower-*` or hex values only for scenery.
+Always style with the semantic tokens (`background`, `surface`, `primary`, `success`, ...). Reach for `--tower-*` or hex values only for scenery and the battle frame.
 
-### Student — Learning Tower
-- **Night** (`#101424`, radial highlight `#1c2036`): page background; text on it is `#f6efe4`, secondary `#b9bdd2`.
-- **Panel** (`#171c30`) with **Line** (`#333951`): room headers, battle scene, progress tracks.
-- **Cream Paper** (`#f8f1e5`, border `#e4d6c3`) with **Ink** (`#30283a`): the work surface (`.tower-paper`). Inside it, `--surface`, `--foreground` and friends resolve to light values.
-- **Gold** (`#f1c583`, hover `#ffdaa0`): the main call to action (`.tower-cta`, and primary links or buttons inside paper), kickers, stage progress, focus rings on night surfaces.
-- **Cobalt** (`#1b4fa7`): `--primary` on paper (links, focus, selection).
-- **State:** emerald `#1d6843`, amber `#89490b`, crimson `#a02237`, all darkened for contrast on cream.
+### Pink Guava palette
+| Role | Color | Notes |
+|---|---|---|
+| Deep space | Charleston `#1E3309` darkened to `#0B1406` | Page ground, with a Charleston glow at the top and a `#5A1B35` nebula at the bottom right |
+| Primary action | Deep Blush `#F2678E` with Charleston text | 4.64:1. Never white text on Deep Blush (2.96:1) |
+| Big accents | Cerise `#E23260` | Large badges and planets only; not for small text |
+| Stars, soft text | Light Pink `#FCA9AA` | On dark only. Never as text on light surfaces (1.84:1 on white) |
+| Minor accent | Citron `#849A28` | Icons and large text only (4.33:1 on Charleston) |
+| Link/text on cream (derived) | Cerise darkened to `hsl(343 75% 46%)` | Not in the original palette; added so text on cream paper reaches 4.5:1 |
 
-### Teacher — Studio Ink
-- Planes: canvas `#0B0E14` → rail `#0E121A` → surface `#131823` → elevated `#1A2130`; muted well `#181F2C`.
-- Ink: `#EFF2F7` primary, `#A6B0C2` secondary, `#7A8599` metadata.
-- Borders: `#232B3B` hairline, `#323D54` hover/overlay.
-- **Acoustic Cobalt** `#5AB9FC` is the only interactive accent, with `#08101A` ink on solid fills.
-- **State:** `#34D399` pass, `#FBBF24` attention, `#F87171` error.
+### Student, outer zone
+- Ground: `radial-gradient(#1e3309, #0b1406)`; cream paper (`#f8f1e5`, ink `#30283a`) remains the work surface (`.tower-paper`).
+- `--primary`, `--accent`, `--ring` = the derived Cerise; buttons marked `.tower-cta` or `bg-primary` inside paper are Deep Blush with Charleston text.
+- Login and wait screens use the `.cosmos-sky` background (stars in Light Pink, cream and Citron).
 
-### Game accents (battle and lobby only)
+### Student, game zone (unchanged)
+Learning Tower palette: night `#101424`, panel `#171c30`, line `#333951`, gold `#f1c583` for CTAs and kickers, cobalt `#1b4fa7` as `--primary` on paper, and the emerald/amber/crimson states.
+
+### Teacher
+- Planes (green-black): canvas `#0A1405` → rail → surface `#121F0B` → elevated `#1A2C10`; muted well `#162210`.
+- Ink: `#F9F2F4` primary, `#B6C0AD`-family secondary, muted metadata about `#97A38F`.
+- Borders: hairline `95 40% 17%`, strong `95 35% 27%`.
+- Interactive accent: Deep Blush `#F2678E`, Charleston ink on solid fills.
+- **State:** `#34D399` pass, `#FBBF24` attention, **`#F2573E`-family red-orange (`hsl(8 90% 62%)`) error**, moved away from the old `#F87171` so errors are not confused with pink actions.
+
+### Game accents (battle only)
 - Each of the 8 bosses has its own `color` and `glow` (`boss-stages.ts`); each hero technique and ultimate has its own palette. Violet, rose and lime are allowed here.
 - Dictation streak frame: `#93c5fd` (3), `#d8b4fe` (5), `#fdba74` (10), `#fde047` (20).
 - Hearts `#f43f5e`; ultimate and rage cues in gold-yellow.
 
 ### Rules
-- **Semantic integrity:** green, amber and red mean correct, attention and error in study UI.
+- **Semantic integrity:** green means correct, amber attention, red-orange error in study UI. Pink is an action color, never a state.
 - **Game color stays in the game:** boss, hero and streak colors never style ordinary buttons, cards, badges or teacher screens.
+- **Contrast:** pink is a *fill* with dark text, or text on dark. Never pink text on a light surface.
+- **No gradient text, no glow halos,** no violet in the brand layer.
 
 ## Typography
 
@@ -164,13 +183,15 @@ Always style with the semantic tokens (`background`, `surface`, `primary`, `succ
 - **Card title:** 600, `1rem`.
 - **Body:** `14px / 1.5`. The dictation answer input is larger (`1.2rem`, 600) with a `3.25rem` height.
 - **Metadata:** `12px` floor.
-- **Kicker** (`.tower-kicker`): mono 12px, uppercase, gold, with a small diamond gem.
+- **Kicker** (`.tower-kicker`): still used inside the battle frame. Do not add a kicker above headings on outer pages (removed from login).
 - **Numbers:** timers, scores, ranks and counters use `tabular-nums`.
 
 ## Layout
 
 ### Student
-- **Lobby (`/`)** (`QuestLobby`): a pixel room built in CSS (wall, rug, wooden floor, props) with six stations: Luyện tập, Bảng nhiệm vụ, Tiến độ & xếp hạng, Thư viện bài học, Học nhanh, Đấu trường. The student avatar walks the map; choosing a station opens a paper panel. Max width `1240px`.
+- **Lobby (`/`)** (`QuestLobby`): a starry sky with six planets that are also the stations: Luyện tập, Bảng nhiệm vụ, Tiến độ & xếp hạng (with the weekly king and crown), Thư viện bài học, Học nhanh, Đấu trường. The student avatar walks between planets; choosing one opens a paper panel. Labels stay plain Vietnamese. Max width `1240px`; on phones the room is `700px` tall with a 2-column layout.
+- **Login:** `.cosmos-sky` ground, the mascot, "Mê English", one line of copy, then a paper card of student characters. No kicker.
+- **Wait screen** (`ServerWakeLoader`, used by `AuthGuard` and the lobby while the server wakes): full-screen sky, the pig typing behind a laptop (SVG + CSS), a moving progress bar, seconds waited, and after 8 s an explanation that start-up takes 30 to 90 s. Reduced motion stops the animation.
 - **Inner pages:** a night background, a `.tower-room-header`, then a `.tower-paper.tower-workbench`. Container max `1200px`.
 - **Exercise shell** (`GameStageShell`, used by assignment, dictation and shadowing pages): back button, sound toggle, kicker, title, one-line instruction, progress and a pixel room canvas; a result strip with 1–3 stars (shortcuts `R` retry, `Esc` lobby).
 - **Compact battle:** during vocabulary battles the header collapses to one row so the arena gets the space, with extra tightening under `640px`.
@@ -184,12 +205,12 @@ Both portals use `100dvh` and keep the `#main-content` skip link.
 ## Elevation, Shapes and Depth
 
 - **Teacher:** flat. Tonal steps and `1px` borders; shadows only on dialogs (`shadow-overlay`) and floating menus (`shadow-dropdown`). Radius `6 / 8 / 12px`.
-- **Student:** tactile. Paper floats on the night background (`0 12px 32px #080b163b`), cards inside get a `2px` bottom lip, lobby props use thick borders and hard offset shadows. Radius `7 / 9 / 13px`.
+- **Student:** tactile. Paper floats on the night background (`0 12px 32px #080b163b`), cards inside get a `2px` bottom lip. Lobby planets use an inset shade, no outer halo. Radius `7 / 9 / 13px`.
 - **Pixel art:** canvases and sprites use `image-rendering: pixelated`.
 
 ## Components
 
-Primitives live in `src/components/ui/`: `Button`, `Card`, `Badge`, `Input` / `Textarea` / `Select` / `Field`, `Tabs`, `Dialog`, `StatTile`, `Progress`, `EmptyState`, `Skeleton`, `Avatar`, `BrandMark`. They read semantic tokens, so they re-theme per portal.
+Primitives live in `src/components/ui/`: `Button`, `Card`, `Badge`, `Input` / `Textarea` / `Select` / `Field`, `Tabs`, `Dialog`, `StatTile`, `Progress`, `EmptyState`, `Skeleton`, `Avatar`, `BrandMark` (the pig face). `ServerWakeLoader` lives in `components/brand/`. They read semantic tokens, so they re-theme per portal.
 
 - **Button:** variants `primary`, `secondary`, `outline`, `ghost`, `destructive`, `success`, `link`; sizes `sm`, `md`, `lg`, `icon`, `icon-sm`. `md` is `44px` on mobile and `36px` on desktop; `loading` shows a spinner.
 - **Card:** variants `surface`, `elevated`, `interactive`, `muted`; padding `none` to `lg`; radius `lg`.
@@ -244,4 +265,7 @@ Places where the code does not yet follow the rules above, or leftovers:
 - Emoji medals in `GhostRunnerTrack` and a crown in `PlayerScoreRadar`; `PlayerScoreRadar` also uses gradient fills.
 - `ThemeToggle` is not rendered anywhere; there is no user-selectable light/dark mode.
 - The superseded student block in `globals.css` can be removed after checking nothing depends on it.
-- `PRODUCT.md` still says "dark mode first, light mode later" and asks for restrained gamification, which no longer matches the student portal.
+- `.impeccable/design.json` (sidecar) still describes the old Tower and Cobalt palette; regenerate it with `impeccable document`.
+- `manifest.ts` and the PWA icons live in PR #52 and still carry the old name.
+- Some brown hex values remain inside cream cards (for example `#815332`, `#754925`).
+- `PRODUCT.md` asks for restrained gamification; this holds for the outer UI only, the battle frame is intentionally rich.

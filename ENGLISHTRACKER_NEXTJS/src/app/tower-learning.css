@@ -287,3 +287,133 @@ a.tower-back {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Vũ trụ nhà Mê: màn đăng nhập ─────────────────────────────── */
+.cosmos-sky {
+  /* Pink Guava: nút/ô nhập trong trang đăng nhập dùng Deep Blush + chữ Charleston (4.64:1). */
+  --primary: 341 84% 65%;
+  --primary-foreground: 95 63% 12%;
+  --ring: 341 84% 65%;
+  --surface: 95 53% 9%;
+  --card: 95 53% 9%;
+  --border: 95 40% 18%;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 28% 72%, #FCA9AA 99%, transparent),
+    radial-gradient(2px 2px at 44% 9%, #849A28 99%, transparent),
+    radial-gradient(1px 1px at 63% 38%, #f6efe4 99%, transparent),
+    radial-gradient(1.5px 1.5px at 81% 14%, #FCA9AA 99%, transparent),
+    radial-gradient(1px 1px at 90% 66%, #f6efe4 99%, transparent),
+    radial-gradient(1.5px 1.5px at 7% 88%, #849A28 99%, transparent),
+    radial-gradient(2px 2px at 20% 40%, #f6efe4 99%, transparent),
+    radial-gradient(1.5px 1.5px at 35% 24%, #849A28 99%, transparent),
+    radial-gradient(2px 2px at 72% 82%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 55% 90%, #FCA9AA 99%, transparent),
+    radial-gradient(1.5px 1.5px at 94% 40%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 3% 52%, #FCA9AA 99%, transparent),
+    radial-gradient(1.5px 1.5px at 68% 6%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 16% 62%, #f6efe4 99%, transparent),
+    radial-gradient(ellipse at 50% -10%, #1e3309, transparent 60%),
+    radial-gradient(ellipse at 85% 105%, #5a1b35, transparent 55%),
+    #0b1406;
+}
+
+.cosmos-hero {
+  position: relative;
+}
+
+.cosmos-pig {
+  animation: cosmos-float 4.5s ease-in-out infinite;
+}
+
+@keyframes cosmos-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-pig { animation: none; }
+}
+
+/* ── Pink Guava cho các trang học viên bên ngoài (không áp cho khung chiến đấu/làm bài) ── */
+.tower-learning[data-portal="student"][data-zone="outer"] {
+  /* Cerise tối hơn một bậc: chữ/liên kết trên giấy kem đạt >= 4.5:1, nút nền với chữ trắng đạt >= 5:1 */
+  --primary: 343 75% 46%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 343 75% 46%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 343 75% 46%;
+  background: radial-gradient(ellipse at 38% 6%, #1e3309, #0b1406 65%);
+}
+
+.tower-learning[data-zone="outer"] .tower-paper :is(a, button).bg-primary,
+.tower-learning[data-zone="outer"] .tower-cta {
+  color: #1e3309;
+  background: #f2678e;
+  border-color: #f2678e;
+}
+
+.tower-learning[data-zone="outer"] .tower-paper :is(a, button).bg-primary:hover,
+.tower-learning[data-zone="outer"] .tower-cta:hover {
+  background: #fca9aa;
+}
+
+.tower-learning[data-zone="outer"] .tower-back:focus-visible,
+.tower-learning[data-zone="outer"] .tower-room-header :is(button, a):focus-visible {
+  outline-color: #fca9aa;
+}
+
+/* ── Màn chờ máy chủ: heo Chibi gõ máy tính ── */
+.wake-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #f6efe4;
+}
+.wake-card {
+  width: min(100%, 360px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.wake-art { width: 220px; height: auto; overflow: visible; }
+.wake-title { font-weight: 700; font-size: 1.125rem; text-wrap: balance; }
+.wake-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #1e3309;
+  border: 1px solid #2c4018;
+}
+.wake-bar-fill {
+  display: block;
+  height: 100%;
+  width: 38%;
+  border-radius: 999px;
+  background: #f2678e;
+  animation: wake-slide 1.6s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+.wake-meta { font-size: 0.8125rem; color: #fca9aa; }
+.wake-note { font-size: 0.8125rem; line-height: 1.5; color: #d9d3cb; text-wrap: balance; }
+
+.wake-pig { animation: wake-bob .84s ease-in-out infinite alternate; }
+.wake-paw { animation: wake-tap .42s ease-in-out infinite alternate; }
+.wake-paw-b { animation-delay: .21s; }
+.wake-key { opacity: 0; animation: wake-pop 1.26s ease-out infinite; }
+.wake-key-2 { animation-delay: .42s; }
+.wake-key-3 { animation-delay: .84s; }
+
+@keyframes wake-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(265%); } }
+@keyframes wake-bob { to { transform: translateY(2px); } }
+@keyframes wake-pop { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes wake-tap { to { transform: translateY(-4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wake-pig, .wake-paw { animation: none; }
+  .wake-key { animation: none; opacity: 0; }
+  .wake-bar-fill { animation: none; width: 100%; opacity: .6; }
+}

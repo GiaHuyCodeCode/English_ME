@@ -83,28 +83,14 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
   };
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col items-center justify-center p-4 overflow-hidden">
+    <div className="cosmos-sky relative min-h-[100dvh] flex flex-col items-center justify-center p-4 overflow-hidden">
       <div className="relative z-10 w-full max-w-lg space-y-6">
-        <div className="tower-room-header flex flex-col items-center text-center gap-2.5 py-6">
-          <div className="h-12 w-12 rounded-[8px] bg-[#2a2531] border border-[#655040] text-[#f1c583] flex items-center justify-center">
-            <svg
-              width={26}
-              height={26}
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              shapeRendering="crispEdges"
-              aria-hidden="true"
-            >
-              <path d="M6 3h2v2h1V3h2v2h1V3h2v4h-1v8h2v2H5v-2h2V7H6zm3 6v2h2V9z" />
-              <path d="M2 6h1V5h1v1h1v1H4v1H3V7H2zm13 4h1V9h1v1h1v1h-1v1h-1v-1h-1z" opacity=".65" />
-            </svg>
-          </div>
-          <p className="tower-kicker">
-            <span className="tower-kicker-gem" aria-hidden="true" /> Sảnh Chiến Đấu 2D
-          </p>
-          <h1 className="tower-heading text-3xl text-[var(--tower-text)]">ME ENGLISH</h1>
-          <p className="tower-info text-sm">
-            Chọn đúng nhân vật học viên của bạn trước khi bước vào Sảnh.
+        <div className="cosmos-hero flex flex-col items-center text-center gap-2.5 py-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/me-pig-c-face.svg" alt="" width={136} height={104} className="cosmos-pig" />
+          <h1 className="tower-heading text-3xl text-[var(--tower-text)]">Mê English</h1>
+          <p className="tower-info text-sm text-balance">
+            Vũ trụ nhà Mê. Chọn nhân vật của bạn để vào học.
           </p>
         </div>
 
@@ -112,9 +98,6 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
           <div className="pb-3 border-b border-[#e0d3c1] flex items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-[var(--tower-ink)]">Bạn là học viên nào?</h2>
-              <p className="text-xs text-[#655b67] mt-0.5">
-                Chạm vào nhân vật của bạn để vào sảnh &amp; xem xếp hạng
-              </p>
             </div>
             <Link
               href="/teacher/login"
@@ -186,7 +169,7 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
                     type="button"
                     disabled={Boolean(loadingStudentId)}
                     onClick={() => void handleSelectCharacter(st)}
-                    className="group flex items-center gap-3 p-3 rounded-[9px] border border-[#e0d3c1] bg-[#f0e6d8] hover:border-[#a96b40] hover:bg-[#f5e6d0] active:translate-y-px disabled:opacity-70 text-left transition-colors cursor-pointer min-h-[72px]"
+                    className="group flex items-center gap-3 p-3 rounded-[9px] border border-[#e0d3c1] bg-[#f0e6d8] hover:border-[#F2678E] hover:bg-[#fde8e8] active:translate-y-px disabled:opacity-70 text-left transition-colors cursor-pointer min-h-[72px]"
                   >
                     <div className="h-14 w-12 rounded-[7px] bg-[radial-gradient(#f2d2a5,#ddaf81)] border border-[#d4b896] flex items-center justify-center shrink-0 overflow-hidden">
                       {isEntering ? (
@@ -199,9 +182,9 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
                       <span className="block font-bold text-sm text-[var(--tower-ink)] truncate">
                         {st.name}
                       </span>
-                      <span className="block text-xs font-medium text-[#815332]">
-                        {isEntering ? 'Đang vào sảnh...' : 'Chạm để vào'}
-                      </span>
+                      {isEntering && (
+                        <span className="block text-xs font-medium text-[#815332]">Đang vào...</span>
+                      )}
                     </div>
                   </button>
                 );

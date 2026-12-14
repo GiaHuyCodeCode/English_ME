@@ -35,12 +35,12 @@ export default function TeacherLoginPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center p-4 bg-background">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center p-4 cosmos-sky">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center gap-3">
-          <BrandMark size={40} />
+          <BrandMark size={88} />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">ME ENGLISH · ADMIN</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Mê English · ADMIN</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Cổng quản trị dành riêng cho Giáo viên.
             </p>

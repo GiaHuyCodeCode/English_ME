@@ -7,40 +7,40 @@
   :root,
   .dark,
   [data-portal="teacher"] {
-    --background: 220 29% 6%;            /* #0B0E14 Deep Studio Ink */
-    --rail: 220 30% 8%;                  /* #0E121A Sidebar & Topbar Rail */
-    --surface: 221 29% 10%;              /* #131823 Primary Surface / Card */
-    --surface-elevated: 221 28% 15%;     /* #1A2130 Elevated / Hover / Input */
+    --background: 95 59% 5%;            /* #0B0E14 Deep Studio Ink */
+    --rail: 95 53% 6%;                  /* #0E121A Sidebar & Topbar Rail */
+    --surface: 95 50% 9%;              /* #131823 Primary Surface / Card */
+    --surface-elevated: 95 47% 12%;     /* #1A2130 Elevated / Hover / Input */
 
-    --foreground: 218 33% 95%;           /* #EFF2F7 Primary Ink (~15.5:1) */
-    --secondary-foreground: 218 20% 71%; /* #A6B0C2 Secondary Ink (~7.4:1) */
-    --muted: 221 28% 13%;                /* #181F2C Muted Container */
-    --muted-foreground: 218 14% 54%;     /* #7A8599 Muted Metadata (~4.7:1) */
+    --foreground: 340 30% 96%;           /* #EFF2F7 Primary Ink (~15.5:1) */
+    --secondary-foreground: 95 15% 72%; /* #A6B0C2 Secondary Ink (~7.4:1) */
+    --muted: 95 42% 10%;                /* #181F2C Muted Container */
+    --muted-foreground: 95 10% 60%;     /* #7A8599 Muted Metadata (~4.7:1) */
 
-    --card: 221 29% 10%;
-    --card-foreground: 218 33% 95%;
-    --popover: 221 28% 12%;
-    --popover-foreground: 218 33% 95%;
+    --card: 95 50% 9%;
+    --card-foreground: 340 30% 96%;
+    --popover: 95 48% 10%;
+    --popover-foreground: 340 30% 96%;
 
-    --primary: 205 96% 67%;              /* #5AB9FC Acoustic Cobalt-Sky */
-    --primary-foreground: 214 53% 6%;    /* #08101A High-contrast button ink */
+    --primary: 341 84% 65%;              /* #5AB9FC Acoustic Cobalt-Sky */
+    --primary-foreground: 95 63% 12%;    /* #08101A High-contrast button ink */
 
-    --secondary: 221 28% 15%;
-    --accent: 205 96% 67%;
-    --accent-foreground: 214 53% 6%;
+    --secondary: 95 47% 12%;
+    --accent: 341 84% 65%;
+    --accent-foreground: 95 63% 12%;
 
     /* Semantic State Tokens */
     --success: 158 64% 52%;              /* #34D399 */
     --success-foreground: 158 60% 8%;
     --warning: 43 96% 56%;               /* #FBBF24 */
     --warning-foreground: 43 60% 8%;
-    --destructive: 0 91% 71%;            /* #F87171 */
+    --destructive: 8 90% 62%;            /* #F87171 */
     --destructive-foreground: 0 60% 8%;
 
-    --border: 220 25% 18%;               /* #232B3B Hairline Structural Border */
-    --border-strong: 221 25% 26%;        /* #323D54 Interactive / Hover Border */
-    --input: 220 25% 18%;
-    --ring: 205 96% 67%;
+    --border: 95 40% 17%;               /* #232B3B Hairline Structural Border */
+    --border-strong: 95 35% 27%;        /* #323D54 Interactive / Hover Border */
+    --input: 95 40% 17%;
+    --ring: 341 84% 65%;
 
     --radius-sm: 6px;
     --radius-md: 8px;
