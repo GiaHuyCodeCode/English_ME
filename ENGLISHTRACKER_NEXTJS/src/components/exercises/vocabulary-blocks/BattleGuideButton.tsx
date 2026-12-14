@@ -8,7 +8,10 @@ import { HERO_FORM_MILESTONES } from './combat-engine';
 
 const REPLAY_ITEMS = [
   { title: 'Nghe lại', text: 'Bấm nút "Nghe lại" hoặc phím Ctrl (máy tính) để nghe phát âm từ hiện tại.' },
-  { title: 'Gợi ý', text: 'Nút bóng đèn hiện nghĩa tiếng Việt và từ đồng nghĩa khi bạn cần thêm manh mối.' },
+  { title: 'Gợi ý', text: 'Nút bóng đèn hiện phiên âm khi bạn cần thêm manh mối. Dùng gợi ý làm giảm điểm hạng trận.' },
+  { title: 'Nghe mù', text: 'Ở chế độ Nghe mù (hoặc với từ bạn đã thuộc ở chế độ Thích nghi), nghĩa tiếng Việt được ẩn: chỉ nghe rồi gõ. Gõ đúng ngay lần đầu mà không mở nghĩa hay gợi ý sẽ nhận bonus NGHE MÙ. Bấm "xem nghĩa" bất cứ lúc nào, chỉ mất bonus.' },
+  { title: 'Luật boss', text: 'Mỗi boss làm nhiễu một giác quan: giọng đọc nhanh hơn, nghĩa nhòe hoặc bị che, chỉ nghe được một lần, hoặc gợi ý bị phong ấn. Tắt bằng ô "Luật boss" nếu bạn thấy khó.' },
+  { title: 'Chặn đòn', text: 'Khi boss gồng đòn lớn, chọn đúng nghĩa của từ vừa nghe trong 5 giây để chặn. Chọn sai thì đòn rơi xuống. Gõ đúng nhanh vẫn tránh được đòn nhưng không nhận bonus chặn.' },
   { title: 'Nộp / Qua từ', text: 'Phím Enter để nộp đáp án, bỏ qua trận hoặc sang từ tiếp theo.' },
 ];
 

@@ -7,6 +7,8 @@ import { scriptMs, type CinematicScript } from './cinematic-director';
 import { markBossIntro, shouldPlayBossIntro } from './boss-intro-seen';
 import { BattleModeNotice, BattleModeSwitch } from './BattleModeSwitch';
 import { BattleGuideButton } from './BattleGuideButton';
+import { PARRY_CHOICE_MS, buildMeaningChoice, setCueSettings, startsBlind, useCueSettings, type CueMode, type MeaningChoice, CUE_MODE_LABEL } from './cue-rules';
+import { senseFor, veilNow, type BossSense } from './boss-senses';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
@@ -18,6 +20,7 @@ import {
   RotateCcw,
   Lightbulb,
   Flame,
+  Eye,
 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { getLocalIPA } from '@/lib/ipa-dictionary';
@@ -26,7 +29,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { WordIpa } from '@/components/ui/WordIpa';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import VocabularyScene, {
   type VocabularySceneGhostOpponent,
   type VocabularyScenePhase,
@@ -94,6 +97,7 @@ import {
   hiddenBossUnlocked,
   loadMemory,
   pickGreeting,
+  recordClean,
   recordEncounter,
   recordMiss,
   recordWin,
@@ -139,6 +143,7 @@ const EMPTY_STATS = (): BattleStats => ({
   parries: 0,
   weakPointHits: 0,
   trapBreaks: 0,
+  blindHits: 0,
   fastestMs: null,
 });
 
@@ -248,7 +253,7 @@ export function DictationBlock({
   const knockedDownRef = useRef(false);
   const [rage, setRage] = useState(0);
   const rageRef = useRef(0);
-  const [parry, setParry] = useState<{ wordEvent: string; deadline: number; windowMs: number; line: BossLine } | null>(null);
+  const [parry, setParry] = useState<{ wordEvent: string; deadline: number; windowMs: number; line: BossLine; choice?: MeaningChoice } | null>(null);
   const parryRef = useRef<typeof parry>(null);
   const parryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnRef = useRef(0);
@@ -478,6 +483,16 @@ export function DictationBlock({
   }, []);
 
   const [showHint, setShowHint] = useState(false);
+  // Cue rules: which words start audio-only, what the boss does to the senses, the parry's recognition choice.
+  const cueSettings = useCueSettings();
+  const [revealedEvent, setRevealedEvent] = useState('');
+  const [veilClearedEvent, setVeilClearedEvent] = useState('');
+  const revealedRef = useRef('');
+  const hintedEvent = useRef('');
+  const heardEvent = useRef('');
+  const parryPassedEvent = useRef('');
+  const senseRef = useRef<BossSense | null>(null);
+  const blindStartRef = useRef({ event: '', blind: false });
 
   useEffect(() => {
     if (!keyboardOpen) return;
@@ -508,7 +523,11 @@ export function DictationBlock({
    */
   const tapStart = useRef<{ x: number; y: number } | null>(null);
   const toggleHint = () => {
-    if (!showHint) statsRef.current.hintsUsed += 1;
+    if (senseRef.current?.noHint) return;
+    if (!showHint) {
+      statsRef.current.hintsUsed += 1;
+      hintedEvent.current = blindStartRef.current.event;
+    }
     setShowHint(!showHint);
   };
   const keepKeyboardTap = (action: () => void) => ({
@@ -725,6 +744,21 @@ export function DictationBlock({
   // A boss stepping in greets the player it remembers: a word they keep missing, an old defeat, a rematch.
   const greetLayout = !currentCard || isSubmitted || opponentMode === 'ghost' ? null : battleLayout();
   const greetBossId = greetLayout?.bossId ?? '';
+  // What this boss does to the senses (off in races and when the player switched the rules off).
+  const sense = cueSettings.senseRules && profile.arena && opponentMode !== 'ghost' && !isSubmitted && currentCard
+    ? senseFor(battleLayout().bossId)
+    : null;
+  senseRef.current = sense;
+  const canListen = speakMode === 'before' && Boolean(currentCard)
+    && (Boolean(currentCard?.audioUrl) || (typeof window !== 'undefined' && 'speechSynthesis' in window));
+  const blindStart = opponentMode !== 'ghost' && Boolean(currentCard) && startsBlind(cueSettings.mode, memoryRef.current, currentCard?.word ?? '', canListen);
+  blindStartRef.current = { event: wordEvent, blind: blindStart };
+  useEffect(() => {
+    if (!sense || (sense.veil !== 'hide' && sense.veil !== 'blur')) return;
+    const timer = setTimeout(() => setVeilClearedEvent(wordEvent), sense.veilMs);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wordEvent, sense?.id]);
   const greetBossIndex = greetLayout?.bossIndex ?? -1;
   // Retire an intro as soon as its boss leaves the stage or the player starts typing.
   useEffect(() => {
@@ -765,6 +799,39 @@ export function DictationBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [greetBossId, greetBossIndex, currentRound, isFinished, showEndScreen, sceneEvent?.wordEvent, sceneEvent?.isStageClear, wordEvent]);
 
+  /** The charged blow lands: the parry window ran out or the wrong meaning was picked (hearts only, never the score). */
+  const releaseCharge = (event: string, bossId: BossArchetypeId) => {
+    const bossSkill = selectBossSkill(bossId, bossAttackSeqRef.current);
+    bossAttackSeqRef.current += 1;
+    heroTakesHit(false);
+    audioManager.playBossMove(bossSkill);
+    audioManager.playBossLaugh(0.4);
+    setSceneEvent({
+      wordEvent: event,
+      phase: 'wrong',
+      bossSkill,
+      release: true,
+      at: performance.now(),
+      bossLine: pickBossLine('chargeRelease', bossId, event),
+    });
+  };
+
+  /** Tap one of the parry's three meanings: the right one blocks the blow, a wrong one lets it through. */
+  const pickParryChoice = (index: number) => {
+    const current = parryRef.current;
+    if (!current?.choice || current.wordEvent !== wordEvent || checking.current) return;
+    const { bossId } = battleLayout();
+    clearParry();
+    if (index === current.choice.correct) {
+      parryPassedEvent.current = wordEvent;
+      setGreeting({ key: wordEvent + ':parry', line: pickBossLine('parried', bossId, wordEvent) });
+      if (greetTimer.current) clearTimeout(greetTimer.current);
+      greetTimer.current = setTimeout(() => setGreeting((g) => (g?.key === wordEvent + ':parry' ? null : g)), 2400);
+    } else {
+      releaseCharge(wordEvent, bossId);
+    }
+  };
+
   // Each new word is a "turn": every few turns the boss charges a big hit that a fast correct answer parries.
   useEffect(() => {
     if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
@@ -777,29 +844,23 @@ export function DictationBlock({
     turnRef.current += 1;
     if (opponentMode === 'ghost' || !isParryTurn(turn) || hasCorrectedLocally[answerKey(currentCard)]) return;
     const { bossId } = battleLayout();
-    const windowMs = parryWindowMs(currentCard.word, speakMode === 'before');
-    const next = { wordEvent, deadline: performance.now() + windowMs, windowMs, line: pickBossLine('parryCharge', bossId, wordEvent) };
+    // A choice of three meanings when the lesson has enough distinct ones: recognising the word is the parry.
+    const choice = buildMeaningChoice(currentCard, vocabCards);
+    const windowMs = choice ? PARRY_CHOICE_MS : parryWindowMs(currentCard.word, speakMode === 'before');
+    const next = { wordEvent, deadline: performance.now() + windowMs, windowMs, line: pickBossLine('parryCharge', bossId, wordEvent), choice: choice ?? undefined };
     parryRef.current = next;
     setParry(next);
+    if (choice) {
+      // Meaning choices on screen reveal the meaning, so this word cannot count as a blind hit.
+      revealedRef.current = wordEvent;
+      setRevealedEvent(wordEvent);
+    }
     const event = wordEvent;
     parryTimer.current = setTimeout(() => {
       parryTimer.current = null;
       if (parryRef.current?.wordEvent !== event || checking.current) return;
       clearParry();
-      // Too slow: the charged blow lands (hearts only, never the score).
-      const bossSkill = selectBossSkill(bossId, bossAttackSeqRef.current);
-      bossAttackSeqRef.current += 1;
-      heroTakesHit(false);
-      audioManager.playBossMove(bossSkill);
-      audioManager.playBossLaugh(0.4);
-      setSceneEvent({
-        wordEvent: event,
-        phase: 'wrong',
-        bossSkill,
-        release: true,
-        at: performance.now(),
-        bossLine: pickBossLine('chargeRelease', bossId, event),
-      });
+      releaseCharge(event, bossId);
     }, windowMs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wordEvent, currentCard, isSubmitted, isFinished, showEndScreen, opponentMode, speakMode]);
@@ -811,12 +872,14 @@ export function DictationBlock({
   /** Manual replay of the word (button or Ctrl): counted for the end-of-battle grade. */
   const replayWord = () => {
     if (!currentCard || checking.current) return;
+    if (senseRef.current?.noReplay && heardEvent.current === wordEvent) return;
     statsRef.current.replays += 1;
     playWord(currentCard, wordEvent);
   };
 
   const playWord = useCallback((card: VocabCard, event: string, onEnd?: () => void) => {
     const request = ++playback.current;
+    heardEvent.current = event;
     cancelSpeechWatch.current?.();
     setListening(event);
     const finish = () => {
@@ -827,7 +890,7 @@ export function DictationBlock({
       onEnd?.();
     };
     // Some browsers never send a speech end or error event.
-    const rate = (attemptHistory.current[answerKey(card)]?.length ?? 0) >= 3 ? 0.85 : 1;
+    const rate = ((attemptHistory.current[answerKey(card)]?.length ?? 0) >= 3 ? 0.85 : 1) * (senseRef.current?.rate ?? 1);
     cancelSpeechWatch.current = watchSpeechEnd(card.word, rate, () => Boolean(window.speechSynthesis?.speaking), finish);
     handleSpeak(card.word, rate, card.audioUrl, finish);
   }, [answerKey, handleSpeak]);
@@ -1229,7 +1292,7 @@ export function DictationBlock({
       const now = performance.now();
       const firstTry = history.length === 1;
       const activeParry = parryRef.current;
-      const parried = opponentMode !== 'ghost' && firstTry && activeParry?.wordEvent === wordEvent && now <= activeParry.deadline;
+      const parried = opponentMode !== 'ghost' && firstTry && (parryPassedEvent.current === wordEvent || (activeParry?.wordEvent === wordEvent && !activeParry.choice && now <= activeParry.deadline));
       clearParry();
       const stats = statsRef.current;
       const bonusTags: BonusTag[] = [];
@@ -1245,6 +1308,15 @@ export function DictationBlock({
       if (firstTry && opponentMode !== 'ghost' && pickWeakPointWords(battleCards.map((card) => card.word), sizes).has(normalized)) {
         bonusTags.push('weakPoint');
         stats.weakPointHits += 1;
+      }
+      const blindWord = blindStartRef.current.event === wordEvent && blindStartRef.current.blind
+        && revealedRef.current !== wordEvent && hintedEvent.current !== wordEvent;
+      if (firstTry && opponentMode !== 'ghost') {
+        if (blindWord) {
+          bonusTags.push('blind');
+          stats.blindHits = (stats.blindHits ?? 0) + 1;
+        }
+        rememberMemory(recordClean(memoryRef.current, normalized));
       }
       if (firstTry && classTrapWords.has(normalized)) {
         bonusTags.push('trapBreak');
@@ -1898,6 +1970,17 @@ export function DictationBlock({
       .map((sub) => sub.studentName) || [];
   const uniqueFailedPeers = Array.from(new Set(failedPeers));
 
+  const revealMeaning = () => {
+    revealedRef.current = wordEvent;
+    setRevealedEvent(wordEvent);
+  };
+  const feedbackOpen = wrongTimerActive || correctFeedback || isSubmitted;
+  const choicePending = Boolean(parry?.choice && parry.wordEvent === wordEvent) && !feedbackOpen;
+  const veil = feedbackOpen ? 'none' : veilNow(sense, veilClearedEvent === wordEvent ? Infinity : 0, isPlaying);
+  const blindHidden = blindStart && revealedEvent !== wordEvent && !feedbackOpen;
+  const meaningHidden = blindHidden || veil === 'hide' || choicePending;
+  const replayLocked = Boolean(sense?.noReplay) && heardEvent.current === wordEvent && !isPlaying;
+
   const exerciseBody = (
     <>
       <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
@@ -1917,11 +2000,37 @@ export function DictationBlock({
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
+            {!isSubmitted && opponentMode !== 'ghost' && (
+              <>
+                <Select
+                  aria-label="Chế độ gợi ý"
+                  title={CUE_MODE_LABEL[cueSettings.mode]}
+                  value={cueSettings.mode}
+                  onChange={(event) => setCueSettings({ mode: event.target.value as CueMode })}
+                  className="h-9 w-auto max-w-[11rem] text-xs"
+                >
+                  {(Object.keys(CUE_MODE_LABEL) as CueMode[]).map((mode) => (
+                    <option key={mode} value={mode}>{CUE_MODE_LABEL[mode]}</option>
+                  ))}
+                </Select>
+                {profile.arena && (
+                  <label className="flex items-center gap-1 text-xs text-muted-foreground" title="Mỗi boss làm nhiễu một giác quan: giọng nhanh, nghĩa nhòe, không nghe lại…">
+                    <input
+                      type="checkbox"
+                      checked={cueSettings.senseRules}
+                      onChange={(event) => setCueSettings({ senseRules: event.target.checked })}
+                    />
+                    Luật boss
+                  </label>
+                )}
+              </>
+            )}
             {!isSubmitted && (
               <Button
                 variant={showHint ? 'secondary' : 'outline'}
                 size="sm"
                 className="min-h-11 max-sm:hidden"
+                disabled={Boolean(sense?.noHint)}
                 aria-pressed={showHint}
                 {...keepKeyboardTap(toggleHint)}
               >
@@ -1946,7 +2055,38 @@ export function DictationBlock({
                     </span>
                   )}
                 </span>
-                <strong className="block break-words text-xl leading-snug text-foreground sm:text-2xl">{currentCard.meaning}</strong>
+                {sense && (
+                  <span className="mb-0.5 block text-[11px] font-semibold text-warning">Luật boss · {sense.name}: {sense.hint}</span>
+                )}
+                {choicePending && parry?.choice ? (
+                  <div role="group" aria-label="Chặn đòn: chọn nghĩa đúng" className="grid gap-1.5 pt-0.5">
+                    <p className="text-sm font-bold text-destructive">Boss gồng đòn! Chọn nghĩa đúng của từ vừa nghe để chặn:</p>
+                    {parry.choice.options.map((text, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        {...keepKeyboardTap(() => pickParryChoice(index))}
+                        className="min-h-11 rounded-md border border-destructive/50 bg-destructive/10 px-3 text-left text-base font-semibold text-foreground transition-colors hover:bg-destructive/20"
+                      >
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                ) : meaningHidden ? (
+                  blindHidden ? (
+                    <button
+                      type="button"
+                      {...keepKeyboardTap(revealMeaning)}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-[hsl(var(--surface))] px-3 text-sm font-semibold text-foreground"
+                    >
+                      <Eye className="h-4 w-4" aria-hidden="true" /> Nghe và gõ · xem nghĩa
+                    </button>
+                  ) : (
+                    <span className="block text-base text-muted-foreground">Nghĩa đang bị che…</span>
+                  )
+                ) : (
+                  <strong className={`block break-words text-xl leading-snug text-foreground sm:text-2xl ${veil === 'blur' ? 'select-none blur-sm' : ''} transition-[filter] duration-300`}>{currentCard.meaning}</strong>
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {/* Phones: the hint sits next to "Nghe lại" so it stays reachable while the keyboard is open. */}
@@ -1955,6 +2095,7 @@ export function DictationBlock({
                     type="button"
                     aria-pressed={showHint}
                     aria-label="Gợi ý"
+                    disabled={Boolean(sense?.noHint)}
                     {...keepKeyboardTap(toggleHint)}
                     className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md border px-2.5 text-sm font-semibold transition-colors sm:hidden ${showHint ? 'border-warning bg-warning/15 text-foreground' : 'border-border bg-[hsl(var(--surface))] text-foreground'}`}
                   >
@@ -1964,7 +2105,8 @@ export function DictationBlock({
                 <button
                   type="button"
                   {...keepKeyboardTap(replayWord)}
-                  disabled={wrongTimerActive || correctFeedback}
+                  disabled={wrongTimerActive || correctFeedback || replayLocked}
+                  title={replayLocked ? 'Khiên của boss: chỉ nghe được một lần' : undefined}
                   className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors disabled:opacity-45 ${streakTier.speaker}`}
                 >
                   <Volume2 className="h-5 w-5" />
@@ -2168,7 +2310,7 @@ export function DictationBlock({
         hearts={hearts}
         knockedDown={knockedDown}
         rage={rage}
-        parryCharge={parry && parry.wordEvent === wordEvent ? { key: parry.wordEvent, windowMs: parry.windowMs, line: parry.line } : null}
+        parryCharge={parry && parry.wordEvent === wordEvent ? { key: parry.wordEvent, windowMs: parry.windowMs, line: parry.line, cue: parry.choice ? 'Chọn nghĩa đúng để chặn đòn' : undefined } : null}
         auraColor={auraColor}
         dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
         introLine={greeting}

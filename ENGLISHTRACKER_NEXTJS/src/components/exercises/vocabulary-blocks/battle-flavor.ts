@@ -462,7 +462,7 @@ export function pickClassTrapWords(errorCounts: Record<string, number>): Set<str
 // Bonus hits
 // ---------------------------------------------------------------------------------------------------------------
 
-export type BonusTag = 'parry' | 'weakPoint' | 'trapBreak' | 'revive' | 'rhythm' | 'dodge';
+export type BonusTag = 'parry' | 'weakPoint' | 'trapBreak' | 'revive' | 'rhythm' | 'dodge' | 'blind';
 
 export const BONUS_LABEL: Record<BonusTag, string> = {
   parry: 'PHẢN ĐÒN x2',
@@ -471,13 +471,14 @@ export const BONUS_LABEL: Record<BonusTag, string> = {
   revive: 'HỒI SINH!',
   rhythm: 'NHỊP HOÀN HẢO',
   dodge: 'NÉ HOÀN HẢO · PHẢN CÔNG',
+  blind: 'NGHE MÙ',
 };
 
 /** Damage numbers on screen are multiplied by the strongest bonus (cosmetic: the score is unaffected). */
 export function bonusMultiplier(tags: readonly BonusTag[]): number {
   if (tags.includes('weakPoint')) return 3;
   if (tags.includes('parry')) return 2;
-  if (tags.includes('trapBreak') || tags.includes('rhythm') || tags.includes('dodge')) return 1.5;
+  if (tags.includes('trapBreak') || tags.includes('rhythm') || tags.includes('dodge') || tags.includes('blind')) return 1.5;
   return 1;
 }
 
@@ -497,6 +498,8 @@ export interface BattleStats {
   weakPointHits: number;
   trapBreaks: number;
   fastestMs: number | null;
+  /** Words typed right first time with only the audio (meaning and hints never opened). */
+  blindHits?: number;
 }
 
 export type BattleGrade = 'S' | 'A' | 'B' | 'C';
@@ -507,7 +510,7 @@ export function computeBattleGrade(stats: BattleStats): { grade: BattleGrade; po
   const streak = Math.min(1, stats.maxStreak / Math.min(total, 10));
   // Accuracy carries the grade; the bonus is small so skill moves are a tiebreak, not a way around mistakes.
   // Hints cost points like replays do (the battle simulator showed hints were free, which made S too easy).
-  let points = accuracy * 75 + streak * 15 + Math.min(6, stats.parries * 3 + stats.weakPointHits * 2);
+  let points = accuracy * 75 + streak * 15 + Math.min(6, stats.parries * 3 + stats.weakPointHits * 2 + (stats.blindHits ?? 0));
   points -= Math.min(15, stats.knockdowns * 8);
   points -= Math.min(8, (stats.replays / total) * 4);
   points -= Math.min(8, (stats.hintsUsed / total) * 5);
@@ -537,6 +540,7 @@ export function earnBattleTitles(stats: BattleStats): BattleTitle[] {
   if (stats.replays === 0 && total >= 3) titles.push({ id: 'sharp-ear', name: 'Đôi Tai Vàng', why: 'Không bấm nghe lại lần nào' });
   if (stats.maxStreak >= 10) titles.push({ id: 'combo-king', name: 'Vua Combo', why: `Chuỗi ${stats.maxStreak} từ đúng liên tiếp` });
   if (stats.parries >= 2) titles.push({ id: 'parry-master', name: 'Bậc Thầy Phản Đòn', why: `Phản đòn ${stats.parries} lần` });
+  if ((stats.blindHits ?? 0) >= 3) titles.push({ id: 'blind-ear', name: 'Thính Giả Mù', why: `${stats.blindHits} từ gõ đúng chỉ bằng đôi tai` });
   if (stats.trapBreaks >= 1) titles.push({ id: 'trap-breaker', name: 'Kẻ Phá Bẫy', why: 'Gõ đúng từ cả lớp hay sai' });
   if (stats.fastestMs !== null && stats.fastestMs <= 2500) titles.push({ id: 'speed', name: 'Tay Gõ Thần Tốc', why: `Một từ chỉ mất ${(stats.fastestMs / 1000).toFixed(1)} giây` });
   if (stats.knockdowns >= 1 || stats.totalWrong >= Math.max(4, Math.ceil(total / 2))) {

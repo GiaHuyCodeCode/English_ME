@@ -40,6 +40,8 @@ export interface BattleMemory {
   wins: Partial<Record<BossArchetypeId, number>>;
   /** Boss cards collected (an S-grade battle earns the card of every boss in it, an A the last boss's). */
   cards: BossArchetypeId[];
+  /** Battles in a row each word was typed right first time (reset by a miss): decides which words start audio-only. */
+  clean: Record<string, number>;
   /** Winning battles (grade B or better) since the last new card: the pity timer's count. */
   pity: number;
 }
@@ -48,7 +50,7 @@ const MEMORY_KEY = 'et_battle_memory_v1';
 const MAX_MISSES = 300;
 
 export function emptyMemory(): BattleMemory {
-  return { misses: {}, encounters: {}, wins: {}, cards: [], pity: 0 };
+  return { misses: {}, clean: {}, encounters: {}, wins: {}, cards: [], pity: 0 };
 }
 
 const isBoss = (id: unknown): id is BossArchetypeId => typeof id === 'string' && (DEFAULT_BOSS_ORDER as readonly string[]).includes(id);
@@ -69,6 +71,7 @@ export function loadMemory(): BattleMemory {
     if (!raw || typeof raw !== 'object') return emptyMemory();
     return {
       misses: countsOf<string>(raw.misses, () => true) as Record<string, number>,
+      clean: countsOf<string>(raw.clean, () => true) as Record<string, number>,
       encounters: countsOf<BossArchetypeId>(raw.encounters, isBoss),
       wins: countsOf<BossArchetypeId>(raw.wins, isBoss),
       cards: Array.isArray(raw.cards) ? Array.from(new Set(raw.cards.filter(isBoss))) : [],
@@ -92,12 +95,24 @@ export function recordMiss(memory: BattleMemory, word: string): BattleMemory {
   const key = word.trim().toLowerCase();
   if (!key) return memory;
   const misses = { ...memory.misses, [key]: (memory.misses[key] ?? 0) + 1 };
+  const clean = { ...memory.clean };
+  delete clean[key];
   const keys = Object.keys(misses);
   if (keys.length > MAX_MISSES) {
     // Forget the least-missed words first.
     keys.sort((a, b) => misses[a] - misses[b]).slice(0, keys.length - MAX_MISSES).forEach((k) => delete misses[k]);
   }
-  return { ...memory, misses };
+  return { ...memory, misses, clean };
+}
+
+/** The word was typed right first time: one more clean battle for it (capped, oldest forgotten past MAX_MISSES). */
+export function recordClean(memory: BattleMemory, word: string): BattleMemory {
+  const key = word.trim().toLowerCase();
+  if (!key) return memory;
+  const clean = { ...memory.clean, [key]: Math.min(9, (memory.clean[key] ?? 0) + 1) };
+  const keys = Object.keys(clean);
+  if (keys.length > MAX_MISSES) keys.slice(0, keys.length - MAX_MISSES).forEach((k) => delete clean[k]);
+  return { ...memory, clean };
 }
 
 export function recordEncounter(memory: BattleMemory, boss: BossArchetypeId): BattleMemory {

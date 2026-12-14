@@ -276,7 +276,7 @@ export default function VocabularyScene({
   /** Boss rage meter, 0..RAGE_MAX-1; the next miss at RAGE_MAX-1 fires the boss's ultimate. */
   rage?: number;
   /** The boss is charging a big hit that a fast correct answer parries. */
-  parryCharge?: { key: string; windowMs: number; line?: BossLine } | null;
+  parryCharge?: { key: string; windowMs: number; line?: BossLine; cue?: string } | null;
   bonusTags?: readonly BonusTag[];
   /** Freeze the frame for an instant when the finishing blow lands (long words, crits, parries). */
   heavyHit?: boolean;
@@ -1613,7 +1613,7 @@ export default function VocabularyScene({
         <div className={styles.feedbackRail} role="status" aria-live="polite" aria-atomic="true">
           {charging && parryCharge ? (
             <span key={parryCharge.key} className={styles.chargeCue}>
-              Gõ đúng để phản đòn
+              {parryCharge.cue ?? 'Gõ đúng để phản đòn'}
               <i className={styles.parryTimer} style={{ animationDuration: parryCharge.windowMs + 'ms' }} />
             </span>
           ) : raceLine ? <span key={raceLine.id} className={styles.momentLabel}>{raceLine.text}</span>

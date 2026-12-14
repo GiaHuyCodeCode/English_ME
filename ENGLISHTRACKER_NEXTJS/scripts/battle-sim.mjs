@@ -38,6 +38,7 @@ const PLAYERS = [
   { name: 'Rất yếu (30%)', first: 0.3, retry: 0.7, replay: 1.0, hint: 0.3, parry: 0.2 },
   { name: 'Spam gợi ý (đúng 90%)', first: 0.9, retry: 0.95, replay: 0, hint: 1.0, parry: 0.7 },
   { name: 'Spam nghe lại (82%)', first: 0.82, retry: 0.9, replay: 4, hint: 0, parry: 0.6 },
+  { name: 'Nghe mù (đúng 75%)', first: 0.75, retry: 0.85, replay: 0.5, hint: 0, parry: 0.5, blind: true },
   { name: 'Cố tình sai rồi sửa', first: 0.0, retry: 1, replay: 0, hint: 0, parry: 0 },
 ];
 const SIZES = [10, 20, 30];
@@ -49,7 +50,7 @@ const check = (cond, msg) => { if (!cond) violate(msg); };
 function playBattle(player, N, rng) {
   const stats = {
     totalWords: N, firstCorrect: 0, maxStreak: 0, replays: 0, hintsUsed: 0,
-    knockdowns: 0, totalWrong: 0, parries: 0, weakPointHits: 0, trapBreaks: 0, fastestMs: null,
+    knockdowns: 0, totalWrong: 0, parries: 0, weakPointHits: 0, trapBreaks: 0, blindHits: 0, fastestMs: null,
   };
   let hearts = HERO_MAX_HEARTS, rage = 0, streak = 0, knocked = false, wrongRun = 0;
   const stageSize = Math.ceil(N / 3);
@@ -67,6 +68,7 @@ function playBattle(player, N, rng) {
         if (knocked) { knocked = false; hearts = REVIVE_HEARTS; }
         if (first) {
           stats.firstCorrect += 1;
+          if (player.blind) stats.blindHits += 1;
           if (parryTurn && rng() < player.parry) stats.parries += 1;
           if (weak.has(i)) stats.weakPointHits += 1;
         }
