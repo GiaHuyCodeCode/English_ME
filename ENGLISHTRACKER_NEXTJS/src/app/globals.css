@@ -2,32 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── ME ENGLISH — Studio Ink & Acoustic Cobalt (Teacher Admin Default) ── */
+/* ── ME ENGLISH — Studio Ink, slate-navy (Teacher Admin Default) ── */
 @layer base {
   :root,
   .dark,
   [data-portal="teacher"] {
-    --background: 95 59% 5%;            /* #0B0E14 Deep Studio Ink */
-    --rail: 95 53% 6%;                  /* #0E121A Sidebar & Topbar Rail */
-    --surface: 95 50% 9%;              /* #131823 Primary Surface / Card */
-    --surface-elevated: 95 47% 12%;     /* #1A2130 Elevated / Hover / Input */
+    /* Slate-navy ink: neutral, easy on the eyes, and lets the pink accent stand out */
+    --background: 225 24% 9%;            /* #111520 */
+    --rail: 225 26% 7%;                  /* #0D1018 Sidebar & Topbar Rail */
+    --surface: 225 22% 12%;              /* #171B26 Primary Surface / Card */
+    --surface-elevated: 225 20% 16%;     /* #1F2431 Elevated / Hover / Input */
 
-    --foreground: 340 30% 96%;           /* #EFF2F7 Primary Ink (~15.5:1) */
-    --secondary-foreground: 95 15% 72%; /* #A6B0C2 Secondary Ink (~7.4:1) */
-    --muted: 95 42% 10%;                /* #181F2C Muted Container */
-    --muted-foreground: 95 10% 60%;     /* #7A8599 Muted Metadata (~4.7:1) */
+    --foreground: 220 30% 96%;           /* #F0F2F7 Primary Ink */
+    --secondary-foreground: 220 16% 75%; /* #B2B9C7 Secondary Ink */
+    --muted: 225 20% 14%;
+    --muted-foreground: 220 12% 64%;     /* #9299A8 Muted Metadata */
 
-    --card: 95 50% 9%;
-    --card-foreground: 340 30% 96%;
-    --popover: 95 48% 10%;
-    --popover-foreground: 340 30% 96%;
+    --card: 225 22% 12%;
+    --card-foreground: 220 30% 96%;
+    --popover: 225 22% 13%;
+    --popover-foreground: 220 30% 96%;
 
-    --primary: 341 84% 65%;              /* #5AB9FC Acoustic Cobalt-Sky */
-    --primary-foreground: 95 63% 12%;    /* #08101A High-contrast button ink */
+    --primary: 341 84% 65%;              /* Pink Guava accent */
+    --primary-foreground: 225 45% 8%;    /* High-contrast button ink */
 
-    --secondary: 95 47% 12%;
+    --secondary: 225 20% 16%;
     --accent: 341 84% 65%;
-    --accent-foreground: 95 63% 12%;
+    --accent-foreground: 225 45% 8%;
 
     /* Semantic State Tokens */
     --success: 158 64% 52%;              /* #34D399 */
@@ -37,9 +38,9 @@
     --destructive: 8 90% 62%;            /* #F87171 */
     --destructive-foreground: 0 60% 8%;
 
-    --border: 95 40% 17%;               /* #232B3B Hairline Structural Border */
-    --border-strong: 95 35% 27%;        /* #323D54 Interactive / Hover Border */
-    --input: 95 40% 17%;
+    --border: 225 18% 22%;               /* #2E3446 Hairline Structural Border */
+    --border-strong: 225 16% 32%;        /* #444B61 Interactive / Hover Border */
+    --input: 225 18% 22%;
     --ring: 341 84% 65%;
 
     --radius-sm: 6px;

@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getStudentAvatar, getStudentColors, sendPeerEncouragement } from '@/lib/local-store';
+import { getStudentColors, sendPeerEncouragement } from '@/lib/local-store';
 import { ThumbsUp, Flame, CheckCircle2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 interface ToastItem {
   id: string;
@@ -38,7 +39,6 @@ export function SocialActivityToast({ toasts, currentStudentName }: Props) {
   if (!currentToast || currentToast.studentName === currentStudentName) return null;
 
   const colors = getStudentColors(currentToast.studentName);
-  const avatar = getStudentAvatar(currentToast.studentName);
   const isReacted = encouragedMap[currentToast.id];
 
   const handleEncourage = (type: 'clap' | 'fire') => {
@@ -53,7 +53,7 @@ export function SocialActivityToast({ toasts, currentStudentName }: Props) {
           <div
             className={`w-9 h-9 rounded-full flex items-center justify-center border font-bold text-xs shrink-0 ${colors.bg} ${colors.text} ${colors.border}`}
           >
-            {avatar}
+            <MascotBadge name={currentToast.studentName} size={28} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">

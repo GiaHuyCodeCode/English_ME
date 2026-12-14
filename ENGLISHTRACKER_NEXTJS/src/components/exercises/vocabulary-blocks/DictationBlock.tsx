@@ -8,7 +8,7 @@ import { markBossIntro, shouldPlayBossIntro } from './boss-intro-seen';
 import { BattleModeNotice, BattleModeSwitch } from './BattleModeSwitch';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
-import { VocabCard, Submission, getStudentAvatar, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
+import { VocabCard, Submission, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
 import {
   Volume2,
   CheckCircle2,
@@ -101,6 +101,7 @@ import {
   type BattleMemory,
 } from './battle-extras';
 import { speechWaitMs, watchSpeechEnd } from './speech-wait';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 const WRONG_MIN_READ_MS = 1500;
 
@@ -2099,7 +2100,7 @@ export function DictationBlock({
                             title={`${peer} đã làm sai từ này`}
                             className={`w-6 h-6 rounded-full border border-destructive flex items-center justify-center text-xs font-bold ${colors.bg} ${colors.text}`}
                           >
-                            {getStudentAvatar(peer)}
+                            <MascotBadge name={peer} size={18} />
                           </span>
                         );
                       })}

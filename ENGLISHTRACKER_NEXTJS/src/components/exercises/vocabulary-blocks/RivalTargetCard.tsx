@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { getStudentAvatar, getStudentColors } from '@/lib/local-store';
+import { getStudentColors } from '@/lib/local-store';
 import { Swords, ChevronDown, CheckCircle2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 interface GhostStudent {
   studentName: string;
@@ -70,7 +71,7 @@ export function RivalTargetCard({
                     getStudentColors(selectedRival.studentName).bg
                   } ${getStudentColors(selectedRival.studentName).text}`}
                 >
-                  {getStudentAvatar(selectedRival.studentName)}
+                  <MascotBadge name={selectedRival.studentName} size={16} />
                 </span>
                 <span>{selectedRival.studentName}</span>
               </span>
@@ -94,7 +95,6 @@ export function RivalTargetCard({
               </button>
               {ghosts.map((ghost) => {
                 const colors = getStudentColors(ghost.studentName);
-                const avatar = getStudentAvatar(ghost.studentName);
                 return (
                   <button
                     key={ghost.studentName}
@@ -109,7 +109,7 @@ export function RivalTargetCard({
                       <span
                         className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${colors.bg} ${colors.text}`}
                       >
-                        {avatar}
+                        <MascotBadge name={ghost.studentName} size={16} />
                       </span>
                       <span className="font-medium text-foreground">{ghost.studentName}</span>
                     </span>

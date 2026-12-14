@@ -4,7 +4,6 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { Crown, Clock, RefreshCw, Sparkles, Trophy, Users, X } from 'lucide-react';
 import {
   fetchAssignmentLeaderboard,
-  getStudentAvatar,
   getStudentColors,
   type AssignmentLeaderboardEntry,
   type AssignmentLeaderboardResponse,
@@ -14,6 +13,7 @@ import { formatDurationCompact } from '@/lib/copy';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { MascotBadge } from '@/components/ui/MascotBadge';
 
 export interface PostSubmitLeaderboardPanelProps {
   open: boolean;
@@ -36,7 +36,6 @@ function formatShortSec(ms?: number): string {
 
 function PodiumSlot({ entry, place }: { entry: AssignmentLeaderboardEntry; place: 1 | 2 | 3 }) {
   const colors = getStudentColors(entry.studentName);
-  const avatar = entry.avatar || getStudentAvatar(entry.studentName);
   const isFirst = place === 1;
   return (
     <div
@@ -60,7 +59,7 @@ function PodiumSlot({ entry, place }: { entry: AssignmentLeaderboardEntry; place
           isFirst ? 'border-warning' : colors.border
         )}
       >
-        {avatar}
+        <MascotBadge name={entry.studentName} size={32} />
       </div>
       <p className="text-xs sm:text-sm font-semibold text-foreground truncate max-w-full">
         {entry.studentName}

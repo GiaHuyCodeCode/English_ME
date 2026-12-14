@@ -74,7 +74,9 @@ public class StudentService {
         st.setUser(user);
         st.setName(cleanName);
         st.setColor(req.color() != null && !req.color().isBlank() ? req.color().trim() : "#8B5CF6");
-        st.setAvatar(computeAvatar(cleanName));
+        st.setAvatar(req.avatar() != null && isMascotAvatar(req.avatar().trim())
+                ? req.avatar().trim()
+                : computeAvatar(cleanName));
         st = studentRepository.save(st);
 
         return toDto(st, true);
@@ -92,12 +94,15 @@ public class StudentService {
             }
             st.setName(newName);
             st.getUser().setUsername(newName);
-            if (req.avatar() == null || req.avatar().isBlank()) {
+            if ((req.avatar() == null || req.avatar().isBlank()) && !isMascotAvatar(st.getAvatar())) {
                 st.setAvatar(computeAvatar(newName));
             }
         }
         if (req.color() != null && !req.color().isBlank()) st.setColor(req.color().trim());
-        if (req.avatar() != null && !req.avatar().isBlank()) st.setAvatar(req.avatar().trim().toUpperCase());
+        if (req.avatar() != null && !req.avatar().isBlank()) {
+            String a = req.avatar().trim();
+            st.setAvatar(isMascotAvatar(a) ? a : a.toUpperCase());
+        }
 
         userRepository.save(st.getUser());
         st = studentRepository.save(st);
@@ -135,6 +140,11 @@ public class StudentService {
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy học viên: " + studentName));
         }
         throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Thiếu thông tin học viên.");
+    }
+
+    /** Mascot avatars look like `pig:astro` (case-insensitive); anything else is treated as initials. */
+    private static boolean isMascotAvatar(String avatar) {
+        return avatar != null && avatar.matches("(?i)^pig:[a-z]{2,10}$");
     }
 
     private String computeAvatar(String name) {

@@ -13,6 +13,7 @@ import {
   Table2,
   Settings,
   LogOut,
+  GraduationCap,
   Menu,
   X,
 } from 'lucide-react';
@@ -223,6 +224,13 @@ export function Sidebar() {
                   <p className="text-xs text-muted-foreground">Quản trị viên</p>
                 </div>
               </div>
+              <Link
+                href="/"
+                className="w-full flex items-center justify-center gap-2 min-h-[40px] px-3 rounded-md text-xs font-medium text-primary-foreground bg-primary hover:bg-primary/90 transition-colors"
+              >
+                <GraduationCap className="h-3.5 w-3.5" />
+                <span>Chuyển sang trang học viên</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => {

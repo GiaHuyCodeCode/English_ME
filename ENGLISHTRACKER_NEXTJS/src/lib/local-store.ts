@@ -2,6 +2,7 @@ import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
+import { displayInitials, identityForName, mascotSkin, nextFreeIdentity, type MascotIdentity } from './mascot-identity';
 import {
   ASSIGNMENT_VALIDATION_RULES,
   REVIEW_INTERVALS,
@@ -366,36 +367,31 @@ export function getStudentNames(): string[] {
     .filter((name): name is string => Boolean(name && typeof name === 'string' && name.trim() !== ''));
 }
 
-export async function createStudent(name: string, color: string, pin?: string): Promise<Student> {
+export async function createStudent(name: string, pin?: string): Promise<Student> {
   const cleanName = name.trim();
   if (memStore.students.some(s => s.name.toLowerCase() === cleanName.toLowerCase())) {
     throw new Error('Học viên đã tồn tại!');
   }
   const created = await bffFetch<Student>('/api/students', {
     method: 'POST',
-    body: JSON.stringify({ name: cleanName, color, pin }),
+    body: JSON.stringify({ name: cleanName, pin, ...nextFreeIdentity(memStore.students) }),
   });
   memStore.students = [...memStore.students, created];
   return created;
 }
 
+export function getStudentIdentity(name?: string | null): MascotIdentity {
+  return identityForName(memStore.students, name);
+}
+
 export function getStudentColors(name: string): { bg: string; text: string; border: string; hex: string } {
-  const student = memStore.students.find(s => s.name === name);
-  const hex = student?.color || '#8B5CF6';
-  const u = hex.toUpperCase();
-  if (u.includes('EF4444')) return { bg: 'bg-red-500/15', text: 'text-red-400', border: 'border-red-500/30', hex };
-  if (u.includes('3B82F6')) return { bg: 'bg-blue-500/15', text: 'text-blue-400', border: 'border-blue-500/30', hex };
-  if (u.includes('10B981')) return { bg: 'bg-emerald-500/15', text: 'text-emerald-400', border: 'border-emerald-500/30', hex };
-  if (u.includes('F59E0B')) return { bg: 'bg-amber-500/15', text: 'text-amber-400', border: 'border-amber-500/30', hex };
-  if (u.includes('8B5CF6')) return { bg: 'bg-violet-500/15', text: 'text-violet-400', border: 'border-violet-500/30', hex };
-  if (u.includes('EC4899')) return { bg: 'bg-pink-500/15', text: 'text-pink-400', border: 'border-pink-500/30', hex };
-  return { bg: 'bg-indigo-500/15', text: 'text-indigo-400', border: 'border-indigo-500/30', hex };
+  const skin = mascotSkin(getStudentIdentity(name).skin);
+  return { bg: skin.bg, text: skin.text, border: skin.border, hex: skin.base };
 }
 
 export function getStudentAvatar(name: string): string {
   const student = memStore.students.find(s => s.name === name);
-  if (student) return student.avatar;
-  return name.split(/\s+/).map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'ST';
+  return displayInitials(student?.avatar, name);
 }
 
 // ─── Cloud Hydration (PostgreSQL Single Source of Truth) ──────────────────────
