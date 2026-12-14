@@ -88,12 +88,9 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
         <div className="cosmos-hero flex flex-col items-center text-center gap-2.5 py-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/me-pig-c-face.svg" alt="" width={136} height={104} className="cosmos-pig" />
-          <p className="tower-kicker">
-            <span className="tower-kicker-gem" aria-hidden="true" /> Vũ trụ nhà Mê
-          </p>
           <h1 className="tower-heading text-3xl text-[var(--tower-text)]">ME ENGLISH</h1>
-          <p className="tower-info text-sm">
-            Chú heo Chibi đang chờ bạn ở cổng vũ trụ. Chọn nhân vật của mình để bay vào nhé!
+          <p className="tower-info text-sm text-balance">
+            Vũ trụ nhà Mê. Chọn nhân vật của bạn để vào học.
           </p>
         </div>
 
@@ -101,9 +98,6 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
           <div className="pb-3 border-b border-[#e0d3c1] flex items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-[var(--tower-ink)]">Bạn là học viên nào?</h2>
-              <p className="text-xs text-[#655b67] mt-0.5">
-                Chạm vào nhân vật của bạn để bước vào Vũ trụ nhà Mê
-              </p>
             </div>
             <Link
               href="/teacher/login"
@@ -188,9 +182,9 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
                       <span className="block font-bold text-sm text-[var(--tower-ink)] truncate">
                         {st.name}
                       </span>
-                      <span className="block text-xs font-medium text-[#815332]">
-                        {isEntering ? 'Đang bay vào...' : 'Chạm để bay vào'}
-                      </span>
+                      {isEntering && (
+                        <span className="block text-xs font-medium text-[#815332]">Đang vào...</span>
+                      )}
                     </div>
                   </button>
                 );

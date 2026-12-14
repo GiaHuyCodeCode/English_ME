@@ -298,6 +298,14 @@ a.tower-back {
     radial-gradient(1.5px 1.5px at 81% 14%, #b9bdd2 99%, transparent),
     radial-gradient(1px 1px at 90% 66%, #f6efe4 99%, transparent),
     radial-gradient(1.5px 1.5px at 7% 88%, #f1c583 99%, transparent),
+    radial-gradient(2px 2px at 20% 40%, #f6efe4 99%, transparent),
+    radial-gradient(1.5px 1.5px at 35% 24%, #f1c583 99%, transparent),
+    radial-gradient(2px 2px at 72% 82%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 55% 90%, #b9bdd2 99%, transparent),
+    radial-gradient(1.5px 1.5px at 94% 40%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 3% 52%, #b9bdd2 99%, transparent),
+    radial-gradient(1.5px 1.5px at 68% 6%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 16% 62%, #f6efe4 99%, transparent),
     radial-gradient(ellipse at 50% -10%, #2b2a55, transparent 60%),
     radial-gradient(ellipse at 85% 105%, #3a2350, transparent 55%),
     var(--tower-night);
@@ -308,7 +316,6 @@ a.tower-back {
 }
 
 .cosmos-pig {
-  filter: drop-shadow(0 6px 14px #ff8fab40);
   animation: cosmos-float 4.5s ease-in-out infinite;
 }
 
