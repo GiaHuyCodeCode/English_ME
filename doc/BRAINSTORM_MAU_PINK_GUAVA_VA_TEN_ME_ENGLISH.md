@@ -99,3 +99,9 @@ Cổng giáo viên: nên giữ nền trung tính tối để dễ đọc bảng 
 - Mới xem ảnh khung giáo viên (màn khóa quản trị) và một trang học viên rỗng; chưa xem các trang có dữ liệu thật, chưa xem điện thoại.
 - Một số màu chữ gán cứng (ví dụ nâu `#815332`, `#754925` trong thẻ kem) chưa đổi.
 - `PRODUCT.md`, `DESIGN.md`, `manifest.ts` (PR #52) chưa cập nhật.
+
+## 10. Sảnh thành vũ trụ + màn chờ máy chủ
+
+- **Sảnh (`QuestLobby.module.css`):** bỏ tường/thảm/cửa gỗ; phòng thành bầu trời sao xanh đen có tinh vân hồng; 6 trạm thành 6 hành tinh (Luyện tập hồng nhạt, Bảng nhiệm vụ Cerise, Tiến độ & xếp hạng Citron có vương miện, Thư viện Deep Blush, Học nhanh mận sẫm, Đấu trường xanh đậm viền hồng). Nhãn tiếng Việt, logic đi bộ và bấm trạm giữ nguyên. Chỉ sửa CSS, không sửa logic. Đã chụp 1440 và 390.
+- **Màn chờ (`ServerWakeLoader`):** thay cho màn trống/nền trơn khi chờ máy chủ, dùng ở `AuthGuard` và Sảnh. Heo Chibi gõ máy tính (các dòng chữ chạy, con trỏ nhấp nháy, hai chân vỗ xen kẽ), thanh tiến trình chạy liên tục, số giây đã chờ, sau 8 giây hiện lời giải thích "30–90 giây". Làm bằng SVG + CSS (không phải file GIF) để nhẹ, nét, đúng màu; tắt chuyển động khi bật giảm chuyển động.
+- **Chưa kiểm chứng:** dùng dữ liệu giả để chụp; góc dưới ảnh Sảnh có nhãn "1 error" của chế độ dev, nhiều khả năng do dữ liệu giả của em, chưa xác nhận; chưa thử với backend thật.

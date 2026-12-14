@@ -583,3 +583,80 @@
 .offlinePractice > * + * { margin-top: 8px; }
 .offlineList { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; padding: 0; list-style: none; }
 .offlineList .link { width: 100%; }
+
+/* ── Vũ trụ nhà Mê: phòng gỗ thành bầu trời sao, 6 đồ vật thành 6 hành tinh ── */
+.map .room {
+  border: 1px solid #2c4018;
+  border-radius: 16px;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 14%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 22% 78%, #fca9aa 99%, transparent),
+    radial-gradient(2px 2px at 36% 9%, #fca9aa 99%, transparent),
+    radial-gradient(1px 1px at 47% 52%, #f6efe4 99%, transparent),
+    radial-gradient(1.5px 1.5px at 63% 20%, #849a28 99%, transparent),
+    radial-gradient(1px 1px at 71% 88%, #f6efe4 99%, transparent),
+    radial-gradient(2px 2px at 88% 36%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 94% 74%, #fca9aa 99%, transparent),
+    radial-gradient(1.5px 1.5px at 14% 46%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 56% 70%, #fca9aa 99%, transparent),
+    radial-gradient(ellipse at 50% -15%, #1e3309, transparent 62%),
+    radial-gradient(ellipse at 90% 105%, #5a1b35, transparent 55%),
+    #0b1406;
+  box-shadow: 0 12px 26px #0b140699;
+}
+
+.map .wall,
+.map .rug,
+.map .door { display: none; }
+
+.map .prop {
+  width: clamp(76px, 13vw, 120px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  color: #1e3309;
+  margin-top: -30px;
+  isolation: isolate;
+  background: radial-gradient(circle at 32% 28%, #ffd9dc, #fca9aa 55%);
+  box-shadow: inset -12px -12px 0 #0000002e, 0 10px 18px #0b140673;
+}
+
+.map .propIcon { width: 34px; height: 34px; stroke-width: 2.25; }
+
+.map .prop.practice { background: radial-gradient(circle at 32% 28%, #ffd9dc, #fca9aa 55%); }
+.map .prop.missions { background: radial-gradient(circle at 32% 28%, #f2678e, #e23260 60%); color: #fff; height: auto; }
+.map .prop.leaderboard {
+  width: clamp(76px, 13vw, 120px);
+  background: radial-gradient(circle at 32% 28%, #aebd4e, #849a28 60%);
+  color: #1e3309;
+}
+.map .prop.lessons { background: radial-gradient(circle at 32% 28%, #ff9db5, #f2678e 60%); }
+.map .prop.lessons .propIcon { width: 34px; height: 34px; padding: 0; background: none; }
+.map .prop.quickstudy { background: radial-gradient(circle at 32% 28%, #7a2a49, #5a1b35 60%); color: #fca9aa; }
+.map .prop.vocabulary {
+  height: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #2c4a12, #1e3309 60%);
+  color: #f2678e;
+  box-shadow: inset -12px -12px 0 #0000003d, 0 0 0 3px #f2678e, 0 10px 18px #0b140673;
+}
+
+.map .crown { fill: #f6efe4; top: -6px; }
+
+.map .station { border-radius: 10px; color: #f6efe4; }
+.map .station:hover,
+.map .station[aria-expanded='true'] { border-color: #f2678e; background: #f2678e1a; }
+.map .station:focus-visible,
+.map .header button:focus-visible { outline-color: #fca9aa; }
+.map .stationLabel,
+.map .summary { background: #0b1406; }
+.map .stationLabel { color: #fca9aa; border-radius: 6px 6px 0 0; }
+.map .summary { color: #f6efe4; border-radius: 0 0 6px 6px; }
+.map .avatar span { background: #0b1406; border-color: #fca9aa; color: #f6efe4; border-radius: 6px; }
+
+@media (max-width: 680px) {
+  .map .room { height: 700px; border-width: 1px; }
+  .map .prop { width: 84px; margin-top: -40px; }
+  .map .propIcon { width: 30px; height: 30px; }
+}
