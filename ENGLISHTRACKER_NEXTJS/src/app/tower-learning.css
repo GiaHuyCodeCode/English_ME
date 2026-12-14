@@ -290,25 +290,32 @@ a.tower-back {
 
 /* ── Vũ trụ nhà Mê: màn đăng nhập ─────────────────────────────── */
 .cosmos-sky {
+  /* Pink Guava: nút/ô nhập trong trang đăng nhập dùng Deep Blush + chữ Charleston (4.64:1). */
+  --primary: 341 84% 65%;
+  --primary-foreground: 95 63% 12%;
+  --ring: 341 84% 65%;
+  --surface: 95 53% 9%;
+  --card: 95 53% 9%;
+  --border: 95 40% 18%;
   background:
     radial-gradient(1.5px 1.5px at 12% 18%, #f6efe4 99%, transparent),
-    radial-gradient(1px 1px at 28% 72%, #b9bdd2 99%, transparent),
-    radial-gradient(2px 2px at 44% 9%, #f1c583 99%, transparent),
+    radial-gradient(1px 1px at 28% 72%, #FCA9AA 99%, transparent),
+    radial-gradient(2px 2px at 44% 9%, #849A28 99%, transparent),
     radial-gradient(1px 1px at 63% 38%, #f6efe4 99%, transparent),
-    radial-gradient(1.5px 1.5px at 81% 14%, #b9bdd2 99%, transparent),
+    radial-gradient(1.5px 1.5px at 81% 14%, #FCA9AA 99%, transparent),
     radial-gradient(1px 1px at 90% 66%, #f6efe4 99%, transparent),
-    radial-gradient(1.5px 1.5px at 7% 88%, #f1c583 99%, transparent),
+    radial-gradient(1.5px 1.5px at 7% 88%, #849A28 99%, transparent),
     radial-gradient(2px 2px at 20% 40%, #f6efe4 99%, transparent),
-    radial-gradient(1.5px 1.5px at 35% 24%, #f1c583 99%, transparent),
+    radial-gradient(1.5px 1.5px at 35% 24%, #849A28 99%, transparent),
     radial-gradient(2px 2px at 72% 82%, #f6efe4 99%, transparent),
-    radial-gradient(1px 1px at 55% 90%, #b9bdd2 99%, transparent),
+    radial-gradient(1px 1px at 55% 90%, #FCA9AA 99%, transparent),
     radial-gradient(1.5px 1.5px at 94% 40%, #f6efe4 99%, transparent),
-    radial-gradient(1px 1px at 3% 52%, #b9bdd2 99%, transparent),
+    radial-gradient(1px 1px at 3% 52%, #FCA9AA 99%, transparent),
     radial-gradient(1.5px 1.5px at 68% 6%, #f6efe4 99%, transparent),
     radial-gradient(1px 1px at 16% 62%, #f6efe4 99%, transparent),
-    radial-gradient(ellipse at 50% -10%, #2b2a55, transparent 60%),
-    radial-gradient(ellipse at 85% 105%, #3a2350, transparent 55%),
-    #101424;
+    radial-gradient(ellipse at 50% -10%, #1e3309, transparent 60%),
+    radial-gradient(ellipse at 85% 105%, #5a1b35, transparent 55%),
+    #0b1406;
 }
 
 .cosmos-hero {

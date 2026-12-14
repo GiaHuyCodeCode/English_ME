@@ -169,7 +169,7 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
                     type="button"
                     disabled={Boolean(loadingStudentId)}
                     onClick={() => void handleSelectCharacter(st)}
-                    className="group flex items-center gap-3 p-3 rounded-[9px] border border-[#e0d3c1] bg-[#f0e6d8] hover:border-[#a96b40] hover:bg-[#f5e6d0] active:translate-y-px disabled:opacity-70 text-left transition-colors cursor-pointer min-h-[72px]"
+                    className="group flex items-center gap-3 p-3 rounded-[9px] border border-[#e0d3c1] bg-[#f0e6d8] hover:border-[#F2678E] hover:bg-[#fde8e8] active:translate-y-px disabled:opacity-70 text-left transition-colors cursor-pointer min-h-[72px]"
                   >
                     <div className="h-14 w-12 rounded-[7px] bg-[radial-gradient(#f2d2a5,#ddaf81)] border border-[#d4b896] flex items-center justify-center shrink-0 overflow-hidden">
                       {isEntering ? (
