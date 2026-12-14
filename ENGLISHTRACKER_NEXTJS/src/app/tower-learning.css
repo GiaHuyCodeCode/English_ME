@@ -400,19 +400,20 @@ a.tower-back {
 .wake-meta { font-size: 0.8125rem; color: #fca9aa; }
 .wake-note { font-size: 0.8125rem; line-height: 1.5; color: #d9d3cb; text-wrap: balance; }
 
-.wake-line { transform-box: fill-box; transform-origin: left center; animation: wake-type 2.4s ease-in-out infinite; }
-.wake-line-2 { animation-delay: .5s; }
-.wake-line-3 { animation-delay: 1s; }
-.wake-cursor { animation: wake-blink 1s steps(2, start) infinite; }
+.wake-pig { animation: wake-bob .84s ease-in-out infinite alternate; }
 .wake-paw { animation: wake-tap .42s ease-in-out infinite alternate; }
 .wake-paw-b { animation-delay: .21s; }
+.wake-key { opacity: 0; animation: wake-pop 1.26s ease-out infinite; }
+.wake-key-2 { animation-delay: .42s; }
+.wake-key-3 { animation-delay: .84s; }
 
 @keyframes wake-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(265%); } }
-@keyframes wake-type { 0%, 12% { transform: scaleX(.08); } 55%, 90% { transform: scaleX(1); } 100% { transform: scaleX(.08); } }
-@keyframes wake-blink { to { visibility: hidden; } }
+@keyframes wake-bob { to { transform: translateY(2px); } }
+@keyframes wake-pop { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
 @keyframes wake-tap { to { transform: translateY(-4px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .wake-line, .wake-cursor, .wake-paw { animation: none; }
+  .wake-pig, .wake-paw { animation: none; }
+  .wake-key { animation: none; opacity: 0; }
   .wake-bar-fill { animation: none; width: 100%; opacity: .6; }
 }
