@@ -7,6 +7,7 @@ import { AuthGuard } from "@/components/layout/AuthGuard";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { DictionaryPopup } from "@/components/ui/DictionaryPopup";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
+import { InstallHint } from "@/components/layout/InstallHint";
 import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
 
 const plexSans = localFont({
@@ -36,6 +37,13 @@ export const metadata: Metadata = {
   title: "Mê English — Luyện tập & Theo dõi Tiếng Anh",
   applicationName: "Mê English",
   description: "Nền tảng luyện tập nghe chép, phát âm, từ vựng và theo dõi tiến độ lớp học Mê English.",
+  icons: {
+    icon: [
+      { url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -49,7 +57,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: "cover",
-  themeColor: "#0B0E14",
+  themeColor: "#0B1406",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -68,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <ServiceWorkerRegister />
         <OfflineBanner />
+        <InstallHint />
         <AuthGuard>
           <Suspense fallback={null}>
             <MainLayout>{children}</MainLayout>
