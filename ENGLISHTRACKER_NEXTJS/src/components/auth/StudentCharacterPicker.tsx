@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { loginWithBackend, Student, UserSession } from '@/lib/local-store';
 import { playVictorySfx } from '@/lib/game-sfx';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
+import { resolveMascotIdentities } from '@/lib/mascot-identity';
 import { loadPublicStudents, readCachedStudents, STUDENT_LOAD_ATTEMPTS, StudentLoadProgress } from '@/lib/load-public-students';
 
 interface StudentCharacterPickerProps {
@@ -21,6 +22,7 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
   const [progress, setProgress] = useState<StudentLoadProgress>({ completed: 0, attempt: 1, message: 'Đang chờ máy chủ phản hồi.' });
   const [elapsed, setElapsed] = useState(0);
   const loadController = useRef<AbortController | null>(null);
+  const identities = useMemo(() => resolveMascotIdentities(students), [students]);
 
   const loadStudents = useCallback(async () => {
     loadController.current?.abort();
@@ -175,7 +177,7 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
                       {isEntering ? (
                         <Loader2 className="h-5 w-5 animate-spin text-[#754925]" />
                       ) : (
-                        <PixelCharacter studentName={st.name} direction="down" scale={2} />
+                        <PixelCharacter studentName={st.name} identity={identities.get(st.id)} direction="down" scale={2} />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">

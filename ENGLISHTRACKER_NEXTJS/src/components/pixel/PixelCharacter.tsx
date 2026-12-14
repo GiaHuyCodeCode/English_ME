@@ -8,6 +8,9 @@ import {
   HeroCombatPose,
   SpriteDirection,
 } from '@/lib/pixel-sprites';
+import { drawPigSprite } from '@/lib/pig-sprites';
+import { getStudentIdentity } from '@/lib/local-store';
+import type { MascotIdentity } from '@/lib/mascot-identity';
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +23,10 @@ interface PixelCharacterProps {
   scale?: number;
   className?: string;
   label?: string;
+  /** `pig` is the student's Mê mascot (default); `chibi` is the old human sprite. */
+  variant?: 'pig' | 'chibi';
+  /** Use when the class list is not in the store yet (e.g. the pre-login picker). */
+  identity?: MascotIdentity;
 }
 
 export function PixelCharacter({
@@ -31,8 +38,11 @@ export function PixelCharacter({
   scale = 2,
   className,
   label,
+  variant = 'pig',
+  identity: identityOverride,
 }: PixelCharacterProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const identity = identityOverride ?? getStudentIdentity(studentName);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -40,14 +50,18 @@ export function PixelCharacter({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, 20, 28);
-    drawChibiSprite(ctx, 0, 0, {
-      studentName,
-      direction,
-      step,
-      typing,
-      holdingItem,
-    });
-  }, [studentName, direction, step, typing, holdingItem]);
+    if (variant === 'pig') {
+      drawPigSprite(ctx, 0, 0, { direction, step, identity: { skin: identity.skin, accessory: identity.accessory } });
+    } else {
+      drawChibiSprite(ctx, 0, 0, {
+        studentName,
+        direction,
+        step,
+        typing,
+        holdingItem,
+      });
+    }
+  }, [studentName, direction, step, typing, holdingItem, variant, identity.skin, identity.accessory]);
 
   return (
     <canvas
