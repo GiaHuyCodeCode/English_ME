@@ -505,9 +505,12 @@ export function computeBattleGrade(stats: BattleStats): { grade: BattleGrade; po
   const total = Math.max(1, stats.totalWords);
   const accuracy = stats.firstCorrect / total; // 0..1
   const streak = Math.min(1, stats.maxStreak / Math.min(total, 10));
-  let points = accuracy * 70 + streak * 20 + Math.min(10, stats.parries * 4 + stats.weakPointHits * 3);
+  // Accuracy carries the grade; the bonus is small so skill moves are a tiebreak, not a way around mistakes.
+  // Hints cost points like replays do (the battle simulator showed hints were free, which made S too easy).
+  let points = accuracy * 75 + streak * 15 + Math.min(6, stats.parries * 3 + stats.weakPointHits * 2);
   points -= Math.min(15, stats.knockdowns * 8);
   points -= Math.min(8, (stats.replays / total) * 4);
+  points -= Math.min(8, (stats.hintsUsed / total) * 5);
   points = Math.max(0, Math.min(100, Math.round(points)));
   const grade: BattleGrade = points >= 90 ? 'S' : points >= 75 ? 'A' : points >= 55 ? 'B' : 'C';
   return { grade, points };

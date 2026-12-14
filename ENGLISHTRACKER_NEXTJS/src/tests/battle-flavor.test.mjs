@@ -111,6 +111,13 @@ test('grade rewards accuracy and punishes knock-downs', () => {
   assert.ok(points >= 0 && points <= 100);
 });
 
+test('hints cost points and one slip keeps a player out of S without bonus moves', () => {
+  const clean = computeBattleGrade(baseStats).points;
+  assert.ok(computeBattleGrade({ ...baseStats, hintsUsed: 10 }).points < clean);
+  const oneSlip = computeBattleGrade({ ...baseStats, firstCorrect: 9, maxStreak: 5 });
+  assert.notEqual(oneSlip.grade, 'S');
+});
+
 test('titles follow behaviour', () => {
   const ids = earnBattleTitles({ ...baseStats, parries: 2, trapBreaks: 1, fastestMs: 1800 }).map((t) => t.id);
   assert.deepEqual(ids, ['flawless', 'no-hint', 'sharp-ear', 'combo-king', 'parry-master', 'trap-breaker', 'speed']);
