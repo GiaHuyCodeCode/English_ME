@@ -79,7 +79,7 @@ export function Sidebar() {
       >
         <Link href="/teacher" className="flex items-center gap-2.5">
           <BrandMark size={28} />
-          <span className="font-semibold text-sm tracking-tight text-foreground">ME ENGLISH · ADMIN</span>
+          <span className="font-semibold text-sm tracking-tight text-foreground">Mê English · ADMIN</span>
         </Link>
         <button
           type="button"
@@ -161,7 +161,7 @@ export function Sidebar() {
             <BrandMark size={30} />
             <div className="min-w-0">
               <p className="font-semibold text-sm tracking-tight text-foreground leading-tight">
-                ME ENGLISH
+                Mê English
               </p>
               <p className="text-xs text-muted-foreground leading-tight">Hệ thống Giáo viên</p>
             </div>

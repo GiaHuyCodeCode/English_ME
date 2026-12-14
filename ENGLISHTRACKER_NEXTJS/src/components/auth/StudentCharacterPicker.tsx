@@ -88,7 +88,7 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
         <div className="cosmos-hero flex flex-col items-center text-center gap-2.5 py-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/me-pig-c-face.svg" alt="" width={136} height={104} className="cosmos-pig" />
-          <h1 className="tower-heading text-3xl text-[var(--tower-text)]">ME ENGLISH</h1>
+          <h1 className="tower-heading text-3xl text-[var(--tower-text)]">Mê English</h1>
           <p className="tower-info text-sm text-balance">
             Vũ trụ nhà Mê. Chọn nhân vật của bạn để vào học.
           </p>

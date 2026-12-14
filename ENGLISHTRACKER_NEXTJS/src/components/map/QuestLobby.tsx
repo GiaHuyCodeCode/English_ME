@@ -428,7 +428,7 @@ export function QuestLobby() {
     <div className={styles.lobby}>
       <header className={styles.header}>
         <div>
-          <h1 className="tower-heading">Sảnh học tập ME English</h1>
+          <h1 className="tower-heading">Sảnh học tập Mê English</h1>
           <p className={styles.intro}>Chọn một khu trên bản đồ để bắt đầu.</p>
           {king && (
             <p className="text-xs font-semibold text-[#f1c583] flex items-center gap-1.5 mt-0.5">

@@ -33,13 +33,13 @@ const plexMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "ME ENGLISH — Luyện tập & Theo dõi Tiếng Anh",
-  applicationName: "ME ENGLISH",
-  description: "Nền tảng luyện tập nghe chép, phát âm, từ vựng và theo dõi tiến độ lớp học ME ENGLISH.",
+  title: "Mê English — Luyện tập & Theo dõi Tiếng Anh",
+  applicationName: "Mê English",
+  description: "Nền tảng luyện tập nghe chép, phát âm, từ vựng và theo dõi tiến độ lớp học Mê English.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "ME ENGLISH",
+    title: "Mê English",
   },
 };
 
