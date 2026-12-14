@@ -8,6 +8,7 @@ import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, 
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
+import { HonorBoards, myHonorTitles, myBestHonor, honorMedalsById } from '@/components/ui/HonorBoards';
 import { MissionCard } from './MissionCard';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
@@ -140,6 +141,15 @@ export function QuestLobby() {
   const [board, setBoard] = useState<VocabularyLeaderboard>();
   const [boardError, setBoardError] = useState(false);
   const [request, setRequest] = useState(0);
+  const [auraTone, setAuraTone] = useState<'gold' | 'rose' | 'sky'>('gold');
+  useEffect(() => {
+    const saved = localStorage.getItem('lobby-aura');
+    if (saved === 'gold' || saved === 'rose' || saved === 'sky') setAuraTone(saved);
+  }, []);
+  const chooseAura = (tone: 'gold' | 'rose' | 'sky') => {
+    setAuraTone(tone);
+    localStorage.setItem('lobby-aura', tone);
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -378,6 +388,17 @@ export function QuestLobby() {
   const myIndex = board?.entries.findIndex((entry) => entry.studentId === studentId) ?? -1;
   const myEntry = board?.entries[myIndex];
   const king = board?.entries[0];
+  const honors = classBoard?.honors;
+  const myHonors = myHonorTitles(honors);
+  const bestHonor = myBestHonor(honors);
+  const medalsById = honorMedalsById(honors);
+  // Perk: the aura around the walker follows the best place (gold, silver, bronze); champions pick its colour.
+  const auraClass = bestHonor
+    ? bestHonor.rank === 1
+      ? styles[`aura_${auraTone}`]
+      : bestHonor.rank === 2 ? styles.aura_silver : styles.aura_bronze
+    : undefined;
+  const honorChampions = (honors ?? []).filter((b) => b.top.length > 0).map((b) => ({ title: b.title, who: b.top[0] }));
   const pendingMissions = schedule?.pendingAll ?? [];
   const heroMission =
     pendingMissions.find((a) => draftIds.has(a.id)) ?? pendingMissions[0];
@@ -436,6 +457,15 @@ export function QuestLobby() {
               <Crown size={14} aria-hidden="true" />
               King tuần này: <strong>{king.name}</strong> ({king.score} điểm)
             </p>
+          )}
+          {honorChampions.length > 0 && (
+            <ul className={styles.honorStrip} aria-label="Quán quân từng bảng vinh danh">
+              {honorChampions.map((c) => (
+                <li key={c.title}>
+                  <Crown size={12} aria-hidden="true" /> {c.title}: <strong>{c.who.studentName}</strong>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
         {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
@@ -508,7 +538,7 @@ export function QuestLobby() {
           })}
 
           <div
-            className={styles.avatar}
+            className={`${styles.avatar} ${auraClass ?? ''}`}
             style={{
               left: `${walkerPos.x.toFixed(2)}%`,
               top: `${walkerPos.y.toFixed(2)}%`,
@@ -520,7 +550,17 @@ export function QuestLobby() {
               step={walkerStep}
               scale={3}
             />
-            {name && <span>{name}</span>}
+            {name && (
+              <span>
+                {myHonors.length > 0 && <Crown size={12} aria-label={`Vinh danh: ${myHonors.join(', ')}`} className={styles.walkerCrown} />}
+                {name}
+              </span>
+            )}
+            {bestHonor && (
+              <span className={styles.walkerTitle}>
+                {bestHonor.rank === 1 ? 'Quán quân' : `Hạng ${bestHonor.rank}`} {bestHonor.boardTitle}
+              </span>
+            )}
           </div>
         </div>
 
@@ -646,6 +686,29 @@ export function QuestLobby() {
                 Tuần bắt đầu ngày {formatDDMMYYYY(board.weekStart)}
               </p>}
 
+              {myHonors.length > 0 && (
+                <p className={styles.honorBanner}>
+                  <Crown size={14} aria-hidden="true" /> Bạn đang trong Top 3: <strong>{myHonors.join(', ')}</strong>
+                </p>
+              )}
+              {bestHonor?.rank === 1 && (
+                <div className={styles.auraPicker} role="group" aria-label="Màu hào quang quán quân">
+                  <span>Quán quân được chọn màu hào quang:</span>
+                  {([['gold', 'Vàng'], ['rose', 'Hồng'], ['sky', 'Xanh']] as const).map(([tone, label]) => (
+                    <button
+                      key={tone}
+                      type="button"
+                      aria-pressed={auraTone === tone}
+                      className={`${styles.auraSwatch} ${styles[`swatch_${tone}`]}`}
+                      onClick={() => chooseAura(tone)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <HonorBoards honors={honors} />
+
               {king ? (
                 <>
                   <ol className={styles.ranks} aria-label="Xếp hạng tuần">
@@ -659,6 +722,7 @@ export function QuestLobby() {
                         <span>
                           {entry.name}
                           {entry.rank === 1 && <Crown size={14} aria-label="Dẫn đầu" className="inline ml-1" />}
+                          {medalsById[entry.studentId] && <span aria-label="Huy chương vinh danh"> {medalsById[entry.studentId]}</span>}
                           {entry.studentId === studentId && ' (bạn)'}
                         </span>
                         <strong>{entry.score} điểm</strong>

@@ -98,6 +98,35 @@ class GamificationServiceTest {
         assertEquals(0, lb.classAverageAxes().consistency());
     }
 
+    @Test
+    void honorBoardsListTopThreeOnlyAndRespectTheirRules() {
+        LocalDate today = DateTimeUtils.todayVn();
+        AssignmentEntity a = assign("m1", "multiple_choice", false, DateTimeUtils.atVnNoon(today.minusDays(3)));
+        StudentEntity an = student("An"), binh = student("Binh"), chi = student("Chi"), dung = student("Dung");
+        Instant d1 = DateTimeUtils.atVnNoon(today.minusDays(2));
+        Instant d2 = DateTimeUtils.atVnNoon(today);
+        var subs = List.of(
+                sub(a, an, 95, 60_000, false, d1), sub(a, an, 95, 60_000, false, d2),      // best score, steady
+                sub(a, binh, 40, 120_000, false, d1), sub(a, binh, 90, 120_000, false, d2), // biggest progress
+                sub(a, chi, 75, 10_000, false, d1), sub(a, chi, 75, 10_000, false, d2),    // fastest, score ok
+                sub(a, dung, 30, 1_000, false, d1), sub(a, dung, 30, 1_000, false, d2));   // too fast but bad score
+
+        var boards = service.buildHonors(List.of(an, binh, chi, dung), subs, binh.getId());
+        var byKey = boards.stream().collect(java.util.stream.Collectors.toMap(b -> b.key(), b -> b));
+
+        assertEquals(List.of("An", "Chi", "Binh"), names(byKey.get("score")));
+        assertEquals("Binh", names(byKey.get("time")).get(0));
+        assertEquals(3, byKey.get("time").top().size());
+        assertEquals("Chi", names(byKey.get("speed")).get(0));          // Dung is faster but under the score bar
+        assertFalse(names(byKey.get("speed")).contains("Dung"));
+        assertEquals(List.of("Binh"), names(byKey.get("progress")));    // only positive progress is honored
+        assertTrue(byKey.get("progress").top().get(0).me());
+    }
+
+    private static List<String> names(com.englishtracker.dto.GamificationDtos.HonorBoardDto b) {
+        return b.top().stream().map(e -> e.studentName()).toList();
+    }
+
     private static StudentEntity student(String name) {
         StudentEntity s = new StudentEntity();
         s.setId(UUID.randomUUID());

@@ -398,4 +398,24 @@ export interface ClassLeaderboardResponse {
   currentPlayer: ClassLeaderboardPlayer | null;
   weeklyDailyBars: ClassDailyBar[];
   challenge: ClassRankChallenge | null;
+  /** Hall of fame: top 3 only, one board per key (score | time | speed | progress). */
+  honors?: HonorBoard[];
+}
+
+export interface HonorEntry {
+  studentId: string;
+  studentName: string;
+  avatar: string;
+  color: string;
+  rank: number;
+  value: number;
+  display: string;
+  me: boolean;
+}
+
+export interface HonorBoard {
+  key: 'score' | 'time' | 'speed' | 'progress' | string;
+  title: string;
+  subtitle: string;
+  top: HonorEntry[];
 }

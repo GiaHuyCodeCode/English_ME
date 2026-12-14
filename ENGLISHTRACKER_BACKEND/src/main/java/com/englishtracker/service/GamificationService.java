@@ -459,7 +459,83 @@ public class GamificationService {
 
         return new ClassLeaderboardResponse(
                 normRange, rangeStart, rangeEnd, overview, podium, players,
-                classAvgAxes, king, current, dailyBars, challenge);
+                classAvgAxes, king, current, dailyBars, challenge,
+                buildHonors(activeStudents, inRangeSubs, currentStudentId));
+    }
+
+    private static final int HONOR_TOP = 3;
+    /** Speed only counts work that was actually good, so rushing for a wrong answer cannot win. */
+    private static final int SPEED_MIN_AVG_SCORE = 70;
+
+    /** Top 3 boards for the student hall of fame: score, practice time, speed, day-by-day progress. */
+    List<HonorBoardDto> buildHonors(List<StudentEntity> students, List<SubmissionEntity> subs, UUID currentStudentId) {
+        Map<UUID, List<SubmissionEntity>> byStudent = new HashMap<>();
+        for (SubmissionEntity s : subs) {
+            byStudent.computeIfAbsent(s.getStudent().getId(), k -> new ArrayList<>()).add(s);
+        }
+        List<HonorRow> score = new ArrayList<>();
+        List<HonorRow> time = new ArrayList<>();
+        List<HonorRow> speed = new ArrayList<>();
+        List<HonorRow> progress = new ArrayList<>();
+        for (StudentEntity st : students) {
+            List<SubmissionEntity> list = byStudent.getOrDefault(st.getId(), List.of());
+            if (list.isEmpty()) continue;
+            double avgScore = list.stream().mapToInt(SubmissionEntity::getScore).average().orElse(0);
+            score.add(new HonorRow(st, avgScore, Math.round(avgScore) + " điểm"));
+            long totalMs = list.stream().mapToLong(SubmissionEntity::getDurationMs).sum();
+            time.add(new HonorRow(st, totalMs, formatMinutes(totalMs)));
+            double avgMs = list.stream().mapToInt(SubmissionEntity::getDurationMs).average().orElse(0);
+            if (avgScore >= SPEED_MIN_AVG_SCORE && avgMs > 0) {
+                speed.add(new HonorRow(st, avgMs, formatSeconds(avgMs) + "/bài"));
+            }
+            // Progress day by day: average score of the last active day minus the first active day.
+            TreeMap<LocalDate, List<Integer>> perDay = new TreeMap<>();
+            for (SubmissionEntity s : list) {
+                perDay.computeIfAbsent(DateTimeUtils.toLocalDateVn(s.getSubmittedAt()), k -> new ArrayList<>()).add(s.getScore());
+            }
+            if (perDay.size() >= 2) {
+                double first = perDay.firstEntry().getValue().stream().mapToInt(Integer::intValue).average().orElse(0);
+                double last = perDay.lastEntry().getValue().stream().mapToInt(Integer::intValue).average().orElse(0);
+                double delta = last - first;
+                if (delta > 0) progress.add(new HonorRow(st, delta, "+" + Math.round(delta) + " điểm"));
+            }
+        }
+        score.sort(Comparator.comparingDouble(HonorRow::value).reversed().thenComparing(r -> r.st().getName()));
+        time.sort(Comparator.comparingDouble(HonorRow::value).reversed().thenComparing(r -> r.st().getName()));
+        speed.sort(Comparator.comparingDouble(HonorRow::value).thenComparing(r -> r.st().getName()));
+        progress.sort(Comparator.comparingDouble(HonorRow::value).reversed().thenComparing(r -> r.st().getName()));
+        return List.of(
+                honorBoard("score", "Điểm số", "Điểm trung bình cao nhất", score, currentStudentId),
+                honorBoard("time", "Thời gian làm bài", "Luyện tập nhiều phút nhất", time, currentStudentId),
+                honorBoard("speed", "Tốc độ", "Làm nhanh nhất mà vẫn đạt từ " + SPEED_MIN_AVG_SCORE + " điểm", speed, currentStudentId),
+                honorBoard("progress", "Tiến bộ", "Điểm ngày gần nhất tăng nhiều nhất so với ngày đầu", progress, currentStudentId));
+    }
+
+    private record HonorRow(StudentEntity st, double value, String display) {}
+
+    private HonorBoardDto honorBoard(String key, String title, String subtitle, List<HonorRow> rows, UUID currentStudentId) {
+        List<HonorEntryDto> top = new ArrayList<>();
+        for (int i = 0; i < rows.size() && i < HONOR_TOP; i++) {
+            top.add(honorEntry(rows.get(i), i + 1, currentStudentId));
+        }
+        return new HonorBoardDto(key, title, subtitle, top);
+    }
+
+    private HonorEntryDto honorEntry(HonorRow r, int rank, UUID currentStudentId) {
+        StudentEntity st = r.st();
+        return new HonorEntryDto(st.getId(), st.getName(), st.getAvatar(), st.getColor(), rank, r.value(), r.display(),
+                currentStudentId != null && currentStudentId.equals(st.getId()));
+    }
+
+    private static String formatMinutes(long ms) {
+        long min = Math.round(ms / 60000.0);
+        if (min >= 60) return (min / 60) + " giờ " + (min % 60) + " phút";
+        return min + " phút";
+    }
+
+    private static String formatSeconds(double ms) {
+        long sec = Math.round(ms / 1000.0);
+        return sec >= 60 ? (sec / 60) + "p " + (sec % 60) + "s" : sec + "s";
     }
 
     private String normalizeRange(String range) {

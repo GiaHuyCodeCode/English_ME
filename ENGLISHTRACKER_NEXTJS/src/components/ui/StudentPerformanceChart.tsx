@@ -193,6 +193,7 @@ export function StudentPerformanceChart({ submissions, referenceDate }: Props) {
                 tickFormatter={(value) => `${value}đ`}
               />
               <Tooltip
+                shared={false}
                 labelFormatter={(label, items) => items?.[0]?.payload?.fullDate || label}
                 contentStyle={{
                   backgroundColor: '#131823',
@@ -202,6 +203,7 @@ export function StudentPerformanceChart({ submissions, referenceDate }: Props) {
                   fontSize: '12px',
                 }}
                 cursor={{ stroke: '#323D54', strokeWidth: 1 }}
+                formatter={(value, name) => [`${value}đ`, String(name)]}
               />
               <Legend wrapperStyle={{ paddingTop: '12px', fontSize: '12px' }} iconType="circle" />
               {students.map((studentName) => (
