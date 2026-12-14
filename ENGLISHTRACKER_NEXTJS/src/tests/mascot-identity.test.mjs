@@ -99,12 +99,12 @@ test('displayInitials: avatar pig: không bao giờ lộ ra chữ; chữ cái c�
   assert.equal(displayInitials(null, ''), 'ST');
 });
 
-test('mọi màu da đủ tương phản (≥ 4.5:1) trên nền tối của khu giáo viên #0B0E14', () => {
+test('mọi màu da đủ tương phản (≥ 4.5:1) trên nền thẻ của khu giáo viên #171B26', () => {
   const lum = (hex) => {
     const [r, g, b] = rgb(hex).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  const bg = lum('#0B0E14');
+  const bg = lum('#171B26');
   for (const s of MASCOT_SKINS) {
     const ratio = (lum(s.base) + 0.05) / (bg + 0.05);
     assert.ok(ratio >= 4.5, `${s.id} ${s.base} chỉ ${ratio.toFixed(2)}:1`);
