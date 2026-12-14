@@ -70,7 +70,6 @@ export function TeacherHeader({
   const [passMsg, setPassMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
   const [studentName, setStudentName] = useState('');
-  const [studentColor, setStudentColor] = useState('#5AB9FC');
 
   const handleChangePass = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,7 +107,7 @@ export function TeacherHeader({
       return;
     }
     try {
-      await createStudent(studentName.trim(), studentColor);
+      await createStudent(studentName.trim());
       setAddStudentOpen(false);
       setStudentName('');
       await refreshData();
@@ -347,24 +346,6 @@ export function TeacherHeader({
               placeholder="Ví dụ: Minh Anh"
               autoFocus
             />
-          </Field>
-          <Field label="Màu đại diện (Hex)" htmlFor="new-student-color">
-            <div className="flex items-center gap-2.5">
-              <input
-                type="color"
-                aria-label="Chọn màu đại diện"
-                value={/^#[0-9A-Fa-f]{6}$/i.test(studentColor) ? studentColor : '#5AB9FC'}
-                onChange={(e) => setStudentColor(e.target.value)}
-                className="h-10 w-10 rounded-md cursor-pointer bg-transparent border border-border p-0.5 shrink-0"
-              />
-              <Input
-                id="new-student-color"
-                type="text"
-                value={studentColor}
-                onChange={(e) => setStudentColor(e.target.value)}
-                className="font-mono"
-              />
-            </div>
           </Field>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" size="sm" onClick={() => setAddStudentOpen(false)}>
