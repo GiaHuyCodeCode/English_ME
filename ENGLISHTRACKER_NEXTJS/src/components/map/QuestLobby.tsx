@@ -1,5 +1,6 @@
 'use client';
 
+import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -340,7 +341,7 @@ export function QuestLobby() {
   );
 
   if (authState === 'checking') {
-    return null;
+    return <ServerWakeLoader title="Đang mở Vũ trụ nhà Mê…" />;
   }
 
   if (authState === 'error') {
