@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { loginWithBackend, Student, UserSession } from '@/lib/local-store';
 import { playVictorySfx } from '@/lib/game-sfx';
+import { PigMascot } from '@/components/brand/PigMascot';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { loadPublicStudents, readCachedStudents, STUDENT_LOAD_ATTEMPTS, StudentLoadProgress } from '@/lib/load-public-students';
 
@@ -83,28 +84,16 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
   };
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col items-center justify-center p-4 overflow-hidden">
+    <div className="cosmos-sky relative min-h-[100dvh] flex flex-col items-center justify-center p-4 overflow-hidden">
       <div className="relative z-10 w-full max-w-lg space-y-6">
-        <div className="tower-room-header flex flex-col items-center text-center gap-2.5 py-6">
-          <div className="h-12 w-12 rounded-[8px] bg-[#2a2531] border border-[#655040] text-[#f1c583] flex items-center justify-center">
-            <svg
-              width={26}
-              height={26}
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              shapeRendering="crispEdges"
-              aria-hidden="true"
-            >
-              <path d="M6 3h2v2h1V3h2v2h1V3h2v4h-1v8h2v2H5v-2h2V7H6zm3 6v2h2V9z" />
-              <path d="M2 6h1V5h1v1h1v1H4v1H3V7H2zm13 4h1V9h1v1h1v1h-1v1h-1v-1h-1z" opacity=".65" />
-            </svg>
-          </div>
+        <div className="cosmos-hero flex flex-col items-center text-center gap-2.5 py-6">
+          <PigMascot size={104} className="cosmos-pig" />
           <p className="tower-kicker">
-            <span className="tower-kicker-gem" aria-hidden="true" /> Sảnh Chiến Đấu 2D
+            <span className="tower-kicker-gem" aria-hidden="true" /> Vũ trụ nhà Mê
           </p>
           <h1 className="tower-heading text-3xl text-[var(--tower-text)]">ME ENGLISH</h1>
           <p className="tower-info text-sm">
-            Chọn đúng nhân vật học viên của bạn trước khi bước vào Sảnh.
+            Chú heo Chibi đang chờ bạn ở cổng vũ trụ. Chọn nhân vật của mình để bay vào nhé!
           </p>
         </div>
 
@@ -113,7 +102,7 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
             <div>
               <h2 className="text-lg font-bold text-[var(--tower-ink)]">Bạn là học viên nào?</h2>
               <p className="text-xs text-[#655b67] mt-0.5">
-                Chạm vào nhân vật của bạn để vào sảnh &amp; xem xếp hạng
+                Chạm vào nhân vật của bạn để bước vào Vũ trụ nhà Mê
               </p>
             </div>
             <Link
@@ -200,7 +189,7 @@ export function StudentCharacterPicker({ onAuthenticated }: StudentCharacterPick
                         {st.name}
                       </span>
                       <span className="block text-xs font-medium text-[#815332]">
-                        {isEntering ? 'Đang vào sảnh...' : 'Chạm để vào'}
+                        {isEntering ? 'Đang bay vào...' : 'Chạm để bay vào'}
                       </span>
                     </div>
                   </button>

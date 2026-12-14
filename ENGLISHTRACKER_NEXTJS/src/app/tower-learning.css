@@ -287,3 +287,36 @@ a.tower-back {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Vũ trụ nhà Mê: màn đăng nhập ─────────────────────────────── */
+.cosmos-sky {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #f6efe4 99%, transparent),
+    radial-gradient(1px 1px at 28% 72%, #b9bdd2 99%, transparent),
+    radial-gradient(2px 2px at 44% 9%, #f1c583 99%, transparent),
+    radial-gradient(1px 1px at 63% 38%, #f6efe4 99%, transparent),
+    radial-gradient(1.5px 1.5px at 81% 14%, #b9bdd2 99%, transparent),
+    radial-gradient(1px 1px at 90% 66%, #f6efe4 99%, transparent),
+    radial-gradient(1.5px 1.5px at 7% 88%, #f1c583 99%, transparent),
+    radial-gradient(ellipse at 50% -10%, #2b2a55, transparent 60%),
+    radial-gradient(ellipse at 85% 105%, #3a2350, transparent 55%),
+    var(--tower-night);
+}
+
+.cosmos-hero {
+  position: relative;
+}
+
+.cosmos-pig {
+  filter: drop-shadow(0 6px 14px #ff8fab40);
+  animation: cosmos-float 4.5s ease-in-out infinite;
+}
+
+@keyframes cosmos-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-pig { animation: none; }
+}
