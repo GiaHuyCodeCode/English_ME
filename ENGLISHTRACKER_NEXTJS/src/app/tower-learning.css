@@ -123,6 +123,12 @@ a.tower-back {
   outline-offset: 2px;
 }
 
+/* viewport-fit=cover + black-translucent status bar on iPhone: keep the page below the status bar / Dynamic Island,
+   otherwise the top header (e.g. the battle's "Về sảnh" row) is drawn under the clock and battery. */
+.tower-learning[data-portal="student"] {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 .tower-learning .tower-paper :is(a, button).bg-primary,
 .tower-learning .tower-cta {
   min-height: 44px;
