@@ -610,13 +610,14 @@
 .map .door { display: none; }
 
 .map .prop {
-  width: clamp(76px, 13vw, 120px);
+  --planet: clamp(76px, 13vw, 120px);
+  width: var(--planet);
   height: auto;
   aspect-ratio: 1;
   border: 0;
   border-radius: 50%;
   color: #1e3309;
-  margin-top: -30px;
+  margin-top: -20px; /* nhóm hành tinh + nhãn căn giữa theo hàng */
   isolation: isolate;
   background: radial-gradient(circle at 32% 28%, #ffd9dc, #fca9aa 55%);
   box-shadow: inset -12px -12px 0 #0000002e, 0 10px 18px #0b140673;
@@ -627,7 +628,7 @@
 .map .prop.practice { background: radial-gradient(circle at 32% 28%, #ffd9dc, #fca9aa 55%); }
 .map .prop.missions { background: radial-gradient(circle at 32% 28%, #f2678e, #e23260 60%); color: #fff; height: auto; }
 .map .prop.leaderboard {
-  width: clamp(76px, 13vw, 120px);
+  width: var(--planet);
   background: radial-gradient(circle at 32% 28%, #aebd4e, #849a28 60%);
   color: #1e3309;
 }
@@ -656,7 +657,34 @@
 .map .avatar span { background: #0b1406; border-color: #fca9aa; color: #f6efe4; border-radius: 6px; }
 
 @media (max-width: 680px) {
-  .map .room { height: 700px; border-width: 1px; }
-  .map .prop { width: 84px; margin-top: -40px; }
+  .map .room { border-width: 1px; }
+  .map { --station-y: 18%; }
+  .map .room { height: 600px; }
+  .map .prop { --planet: 84px; width: var(--planet); }
+  .map .station { --planet: 84px; width: 50%; }
+  .map .stationLabel { white-space: nowrap; font-size: 0.75rem; padding-inline: 10px; }
   .map .propIcon { width: 30px; height: 30px; }
+}
+
+/* Nhãn sát hành tinh, bỏ dòng mô tả (vẫn đọc được bằng trình đọc màn hình) */
+.map .station {
+  --planet: clamp(76px, 13vw, 120px);
+  align-items: center;
+  min-height: calc(var(--planet) + 40px);
+  margin-top: 0;
+}
+.map .stationLabel {
+  justify-content: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+.map .summary {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
