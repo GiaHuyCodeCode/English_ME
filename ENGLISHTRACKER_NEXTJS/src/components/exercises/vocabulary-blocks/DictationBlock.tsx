@@ -6,6 +6,7 @@ import { prepareCutawayArt, type CutawayArt } from './cutaway-art';
 import { scriptMs, type CinematicScript } from './cinematic-director';
 import { markBossIntro, shouldPlayBossIntro } from './boss-intro-seen';
 import { BattleModeNotice, BattleModeSwitch } from './BattleModeSwitch';
+import { BattleGuideButton } from './BattleGuideButton';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
@@ -2121,7 +2122,10 @@ export function DictationBlock({
   return (
     <div className={`mx-auto w-full max-w-5xl space-y-2 sm:space-y-3 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
       <div className="flex flex-col items-end gap-1.5">
-        <BattleModeSwitch mode={battleMode} onChange={setBattleMode} />
+        <div className="flex items-center gap-2">
+          <BattleModeSwitch mode={battleMode} onChange={setBattleMode} />
+          <BattleGuideButton />
+        </div>
         {battleNotice && <BattleModeNotice notice={battleNotice} onSimple={() => setBattleMode('simple')} onDismiss={dismissNotice} />}
       </div>
       {profile.arena ? (
