@@ -15,6 +15,7 @@ export interface HeroCatalogEntry {
   /** Original character the hero is modelled on. */
   character: string;
   legendary: boolean;
+  weapon: WeaponKind;
   /** Fights with the body rather than a weapon; shown as "Martial Arts / Nhu thuật". */
   unarmed: boolean;
   ultiName: string;
@@ -46,6 +47,7 @@ export const HERO_CATALOG: readonly HeroCatalogEntry[] = WARRIOR_ROSTER.map((def
     work: identity.source.work,
     character: identity.source.character,
     legendary: LEGENDARY.has(def.id),
+    weapon: (WARRIOR_WEAPON as Record<string, WeaponKind>)[def.id] ?? 'sword',
     unarmed: isUnarmed(def.id),
     ultiName: identity.ulti.name,
     firstTechnique: identity.techniques[0].name,
