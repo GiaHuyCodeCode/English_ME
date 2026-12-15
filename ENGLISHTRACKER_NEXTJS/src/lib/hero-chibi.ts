@@ -2,6 +2,7 @@ import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabu
 import { killed } from '../components/exercises/vocabulary-blocks/perf-flags';
 import { WARRIOR_WEAPON, isHandWeapon, type WeaponKind } from './warrior-weapons';
 import { NEW_WARRIORS } from './warrior-expansion';
+import { drawForgedWeapon, HERO_WEAPON_FORGE } from './weapon-forge';
 
 /**
  * Articulated chibi warriors for the 64x48 combat canvas.
@@ -334,22 +335,22 @@ const LOOKS = {
     eye: '#052e16', blade: '#15803d', bladeLight: '#86efac', bladeCore: '#f9a8d4', hilt: '#854d0e', guard: '#f9a8d4', aura: '#4ade80',
   },
   dumpling_chef: {
-    skin: '#fef3c7', hair: '#78350f', hairLight: '#fbbf24', hairStyle: 'topknot', headgear: 'none',
-    coat: '#fff7ed', coatLight: '#ffffff', coatDark: '#fcd34d', armor: '#fb7185', armorLight: '#fecdd3',
-    belt: '#92400e', glove: '#fef3c7', boots: '#92400e', bootsLight: '#fbbf24', cape: '#fb7185', capeLight: '#fda4af',
-    eye: '#78350f', blade: '#fbbf24', bladeLight: '#fef3c7', bladeCore: '#ffffff', hilt: '#92400e', guard: '#fb7185', aura: '#fbbf24',
+    skin: '#f3d1b0', hair: '#facc15', hairLight: '#fef08a', hairStyle: 'short', headgear: 'none',
+    coat: '#111827', coatLight: '#1f2937', coatDark: '#030712', armor: '#1d4ed8', armorLight: '#60a5fa',
+    belt: '#111827', glove: '#f3d1b0', boots: '#111827', bootsLight: '#374151',
+    eye: '#111827', blade: '#f97316', bladeLight: '#fbbf24', bladeCore: '#fde047', hilt: '#111827', guard: '#f97316', aura: '#f97316',
   },
   story_reader: {
-    skin: '#f2c9a3', hair: '#1e1b4b', hairLight: '#6366f1', hairStyle: 'messy', headgear: 'none',
-    coat: '#312e81', coatLight: '#6366f1', coatDark: '#1e1b4b', armor: '#fbbf24', armorLight: '#fef3c7',
-    belt: '#a78bfa', glove: '#1e1b4b', boots: '#1e1b4b', bootsLight: '#818cf8', cape: '#312e81', capeLight: '#a78bfa',
-    eye: '#fbbf24', blade: '#a78bfa', bladeLight: '#ede9fe', bladeCore: '#ffffff', hilt: '#78350f', guard: '#fbbf24', aura: '#a78bfa',
+    skin: '#f6d3bb', hair: '#e2e8f0', hairLight: '#ffffff', hairStyle: 'twinTails', headgear: 'none',
+    coat: '#1e3a8a', coatLight: '#3b82f6', coatDark: '#172554', armor: '#60a5fa', armorLight: '#e0f2fe',
+    belt: '#facc15', glove: '#f8fafc', boots: '#1e3a8a', bootsLight: '#60a5fa', cape: '#1e3a8a', capeLight: '#93c5fd',
+    eye: '#9333ea', blade: '#38bdf8', bladeLight: '#bae6fd', bladeCore: '#ffffff', hilt: '#1e3a8a', guard: '#facc15', aura: '#38bdf8',
   },
   spirit_medium: {
-    skin: '#f6d3bb', hair: '#111827', hairLight: '#fb7185', hairStyle: 'twinTails', headgear: 'none',
-    coat: '#831843', coatLight: '#fb7185', coatDark: '#500724', armor: '#67e8f9', armorLight: '#cffafe',
-    belt: '#fbbf24', glove: '#831843', boots: '#831843', bootsLight: '#fb7185', cape: '#500724', capeLight: '#fb7185',
-    eye: '#67e8f9', blade: '#fb7185', bladeLight: '#ffe4e6', bladeCore: '#ffffff', hilt: '#831843', guard: '#67e8f9', aura: '#fb7185',
+    skin: '#f2c6a0', hair: '#111827', hairLight: '#334155', hairStyle: 'ponytail', headgear: 'none',
+    coat: '#4c1d95', coatLight: '#7c3aed', coatDark: '#2e1065', armor: '#1e293b', armorLight: '#94a3b8',
+    belt: '#facc15', glove: '#f2c6a0', boots: '#1e293b', bootsLight: '#475569',
+    eye: '#3b82f6', blade: '#eab308', bladeLight: '#fef08a', bladeCore: '#ffffff', hilt: '#78350f', guard: '#eab308', aura: '#a855f7',
   },
   electric_cat: {
     skin: '#fef3c7', hair: '#1e3a8a', hairLight: '#60a5fa', hairStyle: 'messy', headgear: 'none',
@@ -394,10 +395,10 @@ const LOOKS = {
     eye: '#78350f', blade: '#f59e0b', bladeLight: '#22c55e', bladeCore: '#ffffff', hilt: '#78350f', guard: '#22c55e', aura: '#f59e0b',
   },
   nano_murim: {
-    skin: '#f2c9a3', hair: '#164e63', hairLight: '#a78bfa', hairStyle: 'topknot', headgear: 'none',
-    coat: '#22d3ee', coatLight: '#a78bfa', coatDark: '#164e63', armor: '#a78bfa', armorLight: '#cffafe',
-    belt: '#164e63', glove: '#164e63', boots: '#164e63', bootsLight: '#a78bfa', cape: '#164e63', capeLight: '#22d3ee',
-    eye: '#164e63', blade: '#22d3ee', bladeLight: '#a78bfa', bladeCore: '#ffffff', hilt: '#164e63', guard: '#a78bfa', aura: '#22d3ee',
+    skin: '#f6d3bb', hair: '#e2e8f0', hairLight: '#f9a8d4', hairStyle: 'long', headgear: 'none',
+    coat: '#1e1b4b', coatLight: '#f472b6', coatDark: '#0f172a', armor: '#38bdf8', armorLight: '#f9a8d4',
+    belt: '#f97316', glove: '#1e1b4b', boots: '#0f172a', bootsLight: '#38bdf8',
+    eye: '#22d3ee', blade: '#f97316', bladeLight: '#f472b6', bladeCore: '#ffffff', hilt: '#1e1b4b', guard: '#22d3ee', aura: '#f97316',
   },
   hero_hunter: {
     skin: '#f2c9a3', hair: '#881337', hairLight: '#facc15', hairStyle: 'braid', headgear: 'none',
@@ -421,6 +422,30 @@ const LOOKS = {
     marks: id === 'nine_tails' ? 'whiskers' : undefined,
     gear: id === 'sun_breath' || id === 'insect_breath' ? 'earrings' : id === 'gravity_hero' ? 'bow' : undefined,
   }])),
+  levelling_farmer: {
+    skin: '#f2c6a0', hair: '#111827', hairLight: '#22c55e', hairStyle: 'messy', headgear: 'none',
+    coat: '#16a34a', coatLight: '#4ade80', coatDark: '#14532d', armor: '#f97316', armorLight: '#fde047',
+    belt: '#14532d', glove: '#f2c6a0', boots: '#166534', bootsLight: '#4ade80',
+    eye: '#78350f', blade: '#f59e0b', bladeLight: '#fde047', bladeCore: '#ffffff', hilt: '#14532d', guard: '#22c55e', aura: '#facc15',
+  },
+  esper_child: {
+    skin: '#f6d3bb', hair: '#22c55e', hairLight: '#86efac', hairStyle: 'short', headgear: 'none',
+    coat: '#111827', coatLight: '#1f2937', coatDark: '#030712', armor: '#111827', armorLight: '#4ade80',
+    belt: '#111827', glove: '#f6d3bb', boots: '#111827', bootsLight: '#22c55e',
+    eye: '#22c55e', blade: '#22c55e', bladeLight: '#86efac', bladeCore: '#ffffff', hilt: '#111827', guard: '#4ade80', aura: '#4ade80',
+  },
+  alchemist_flame: {
+    skin: '#f3caa6', hair: '#111827', hairLight: '#334155', hairStyle: 'short', headgear: 'none',
+    coat: '#1e3a8a', coatLight: '#3b82f6', coatDark: '#0f172a', armor: '#facc15', armorLight: '#fef08a',
+    belt: '#111827', glove: '#f8fafc', boots: '#0f172a', bootsLight: '#334155',
+    eye: '#111827', blade: '#ef4444', bladeLight: '#f97316', bladeCore: '#fde047', hilt: '#f8fafc', guard: '#ef4444', aura: '#f97316',
+  },
+  greatest_builder: {
+    skin: '#f6d3bb', hair: '#22d3ee', hairLight: '#a5f3fc', hairStyle: 'short', headgear: 'none',
+    coat: '#f472b6', coatLight: '#fbcfe8', coatDark: '#831843', armor: '#f8fafc', armorLight: '#67e8f9',
+    belt: '#164e63', glove: '#f6d3bb', boots: '#f8fafc', bootsLight: '#f472b6',
+    eye: '#0ea5e9', blade: '#38bdf8', bladeLight: '#67e8f9', bladeCore: '#ffffff', hilt: '#164e63', guard: '#f472b6', aura: '#38bdf8',
+  },
 } as unknown as Record<WarriorArchetypeId, WarriorLook>;
 
 const DEFAULT_LOOK: WarriorLook = {
@@ -1265,31 +1290,37 @@ type Ctx = CanvasRenderingContext2D;
 
 function px(c: Ctx, color: string, x: number, y: number, w = 1, h = 1) {
   c.fillStyle = color;
-  c.fillRect(Math.round(x), Math.round(y), w, h);
+  c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
 }
 
 /** Pixel line stamped with a w x w square brush (crisp at any angle). */
 function line(c: Ctx, color: string, x0: number, y0: number, x1: number, y1: number, w = 1) {
   c.fillStyle = color;
+  const bw = Math.max(1, Math.round(w));
   const dx = x1 - x0;
   const dy = y1 - y0;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
-  const off = Math.floor(w / 2);
+  const off = Math.floor(bw / 2);
   for (let i = 0; i <= steps; i++) {
     const x = Math.round(x0 + (dx * i) / steps) - off;
     const y = Math.round(y0 + (dy * i) / steps) - off;
-    c.fillRect(x, y, w, w);
+    c.fillRect(x, y, bw, bw);
   }
 }
 
 function outlinedLine(c: Ctx, color: string, x0: number, y0: number, x1: number, y1: number, w: number) {
-  line(c, DARK, x0, y0, x1, y1, w + 2);
-  line(c, color, x0, y0, x1, y1, w);
+  const bw = Math.max(1, Math.round(w));
+  line(c, DARK, x0, y0, x1, y1, bw + 2);
+  line(c, color, x0, y0, x1, y1, bw);
 }
 
 function box(c: Ctx, color: string, x: number, y: number, w: number, h: number) {
-  px(c, DARK, x - 1, y - 1, w + 2, h + 2);
-  px(c, color, x, y, w, h);
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  const rw = Math.max(1, Math.round(w));
+  const rh = Math.max(1, Math.round(h));
+  px(c, DARK, rx - 1, ry - 1, rw + 2, rh + 2);
+  px(c, color, rx, ry, rw, rh);
 }
 
 let offscreen: HTMLCanvasElement | null = null;
@@ -1973,6 +2004,10 @@ const GROUND_Y = 44;
 export interface HeroRigPoints {
   /** Front hand, sprite-canvas pixels (64x48). */
   hand: Pt;
+  /** Back/left hand, sprite-canvas pixels (64x48). */
+  handL: Pt;
+  /** Anchor for Form 4 companion critter on 64x48 sprite canvas. */
+  companionAnchor: Pt;
   /** Front weapon tip (= hand for fists). */
   tip: Pt;
   /** True while a swing smear is active: the VFX layer draws a blade trail. */
@@ -1984,14 +2019,20 @@ export interface HeroRigPoints {
 /** Where the blade is this frame, so the VFX canvas can draw trails that follow the real weapon. */
 export function getHeroRigPoints(opts: DrawWarriorOptions): HeroRigPoints {
   const weapon: WeaponKind = opts.warriorId ? WARRIOR_WEAPON[opts.warriorId] ?? 'sword' : 'sword';
+  const forgeBp = opts.warriorId ? HERO_WEAPON_FORGE[opts.warriorId] : undefined;
   const frame = Math.abs(Math.trunc(opts.frame ?? 0));
   const rig = computeRig(opts.pose, opts.move, opts.moveT ?? 0, weapon, frame);
   const rx = ROOT_X + rig.dx;
   const ry = GROUND_Y + rig.dy;
   const hand: Pt = [rx + rig.fh[0], ry + rig.fh[1]];
-  const len = isHandWeapon(weapon) ? 2 * rig.fistScale : WEAPON_LEN[weapon] * rig.ext + (weapon === 'lance' ? 5 : 0);
+  const handL: Pt = [rx + rig.bh[0], ry + rig.bh[1]];
+  const len = isHandWeapon(weapon)
+    ? 2 * rig.fistScale
+    : (forgeBp?.length ?? WEAPON_LEN[weapon]) * rig.ext + (weapon === 'lance' ? 5 : 0);
   return {
     hand,
+    handL,
+    companionAnchor: [6, 6],
     tip: [hand[0] + Math.cos(rig.wa) * len, hand[1] + Math.sin(rig.wa) * len],
     swinging: Boolean(rig.smear && rig.smear.alpha > 0.3) || opts.move === 'spinSlash' || opts.move === 'grappleSpin' || opts.move === 'tripleTornado',
     jab: rig.jab,
@@ -2003,6 +2044,7 @@ export function getHeroRigPoints(opts: DrawWarriorOptions): HeroRigPoints {
 export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarriorOptions): void {
   const L = resolveLook(opts.warriorId, opts.look);
   const weapon: WeaponKind = opts.warriorId ? WARRIOR_WEAPON[opts.warriorId] ?? 'sword' : 'sword';
+  const forgeBp = opts.warriorId ? HERO_WEAPON_FORGE[opts.warriorId] : undefined;
   const frame = Math.abs(Math.trunc(opts.frame ?? 0));
   const time = opts.time ?? frame * 90;
   const flick = Math.floor(time / 70);
@@ -2032,8 +2074,12 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
     const headY = ry - 30 + (rig.legs === 'crouch' ? 1 : 0);
     const sF: Pt = [rx + SHOULDER_F[0] + ux, ry + SHOULDER_F[1]];
     const sB: Pt = [rx - 3 + ux, ry - 15];
-    const fh: Pt = [rx + rig.fh[0], ry + rig.fh[1]];
-    const bh: Pt = [rx + rig.bh[0], ry + rig.bh[1]];
+    const fh: Pt = forgeBp?.archetype === 'flame_kick_gear' && opts.pose === 'idle'
+      ? [rx - 1, ry - 10]
+      : [rx + rig.fh[0], ry + rig.fh[1]];
+    const bh: Pt = forgeBp?.archetype === 'flame_kick_gear' && opts.pose === 'idle'
+      ? [rx - 4, ry - 10]
+      : [rx + rig.bh[0], ry + rig.bh[1]];
     const wind = opts.pose === 'dash' ? 1 : airborne ? 0.6 : opts.move ? 0.35 : 0;
 
     // Legendary wings behind everything
@@ -2049,7 +2095,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
     drawCape(c, L, rx, ry, ux, wind, frame);
 
     // Back weapon + back arm
-    if (isDual(weapon)) drawWeapon(c, L, weapon === 'buster' ? 'zsaber' : weapon, bh, rig.wa2, Math.min(rig.ext, 1.2), form, L.blade2);
+    if (!forgeBp && isDual(weapon)) drawWeapon(c, L, weapon === 'buster' ? 'zsaber' : weapon, bh, rig.wa2, Math.min(rig.ext, 1.2), form, L.blade2);
     drawArm(c, L, sB[0], sB[1], bh, hands ? 1.2 : 1);
 
     drawLegs(c, L, rig.legs, rx, ry);
@@ -2058,21 +2104,46 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
 
     // Smear behind the front arm so the blade reads on top of it
     if (rig.smear && !hands) {
-      const r1 = WEAPON_LEN[weapon] * rig.ext + 6;
+      const r1 = (forgeBp?.length ?? WEAPON_LEN[weapon]) * rig.ext + 6;
       drawSmear(c, L, sF[0], sF[1], Math.max(4, r1 * 0.45), r1, rig.smear, L.bladeLight);
     }
 
     if (form >= 2) drawPauldron(c, L, sF[0], sF[1]);
-    const fistFlame = weapon === 'fist' && (rig.fistScale > 1.1 || form >= 1);
+    const fistFlame = weapon === 'fist' && forgeBp?.archetype !== 'flame_kick_gear' && (rig.fistScale > 1.1 || form >= 1);
     drawArm(c, L, sF[0], sF[1], fh, hands ? Math.max(1.2, rig.fistScale) : 1, fistFlame && flick % 2 === 0);
-    drawWeapon(c, L, weapon, fh, rig.wa, rig.ext, form);
-    if (weapon === 'triple' && !rig.backView && opts.pose !== 'hit') {
-      // Third sword clenched in the teeth.
-      const mx = headX + 12;
-      const my = headY + 11;
-      line(c, DARK, mx - 2, my, mx + 9, my - 1, 3);
-      line(c, '#e2e8f0', mx, my, mx + 9, my - 1, 1);
-      px(c, '#111827', mx - 3, my - 1, 3, 2);
+    if (forgeBp && opts.warriorId) {
+      drawForgedWeapon(c, {
+        warriorId: opts.warriorId,
+        hand: fh,
+        backHand: bh,
+        angle: rig.wa,
+        angle2: rig.wa2,
+        ext: rig.ext,
+        form,
+        frame,
+        time,
+        pose: opts.pose,
+        move: opts.move,
+        legs: rig.legs,
+        rx,
+        ry,
+        headX,
+        headY,
+        backView: rig.backView,
+        fistScale: rig.fistScale,
+        charge: rig.charge,
+        jab: rig.jab,
+      });
+    } else {
+      drawWeapon(c, L, weapon, fh, rig.wa, rig.ext, form);
+      if (weapon === 'triple' && !rig.backView && opts.pose !== 'hit') {
+        // Third sword clenched in the teeth.
+        const mx = headX + 12;
+        const my = headY + 11;
+        line(c, DARK, mx - 2, my, mx + 9, my - 1, 3);
+        line(c, '#e2e8f0', mx, my, mx + 9, my - 1, 1);
+        px(c, '#111827', mx - 3, my - 1, 3, 2);
+      }
     }
     const glowCol = PALM_GLOW[weapon];
     if (glowCol && (rig.charge > 0.05 || rig.fistScale > 1.25 || rig.jab)) {
@@ -2090,7 +2161,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
         for (const oy of [-2, 0, 2]) px(c, '#e0f2fe', fh[0] + 2, fh[1] + oy, 3, 1);
       }
     }
-    if ((weapon === 'fist' || weapon === 'glove') && rig.fistScale > 1.25) {
+    if ((weapon === 'fist' || weapon === 'glove') && forgeBp?.archetype !== 'flame_kick_gear' && rig.fistScale > 1.25) {
       // Giant flaming energy fist (haki-style) for heavy punches.
       const s = Math.round(3 * rig.fistScale);
       const gx = Math.round(fh[0] - 1);

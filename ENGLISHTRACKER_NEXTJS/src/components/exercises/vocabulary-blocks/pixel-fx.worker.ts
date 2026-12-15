@@ -8,6 +8,7 @@ import type { PfxName, PixelFxCommand, PixelFxReply } from './pixel-fx-protocol'
 
 const layer = createPixelFxLayer();
 let canvas: OffscreenCanvas | null = null;
+let backCanvas: OffscreenCanvas | null = null;
 let size = { cssW: 0, cssH: 0, scale: 1 };
 // Something changed since the last paint (a spawn or reset), so a frame that advances no time still paints.
 let dirty = false;
@@ -15,6 +16,7 @@ let dirty = false;
 // The first 1-3 draws of every effect cost 20-35 ms (cold JIT, first allocations): that was the freeze when an
 // ultimate's orb or pillar first appeared. Draw each effect once into a scratch frame while the worker is idle,
 // one per tick, so spawn calls interleave and real battle frames never meet a cold effect.
+const MAX_WARMED = 64;
 const warmed = new Set<PfxName>();
 // One job is one draw (one effect at one point of its life), so a battle frame never waits behind more than one.
 // The three draws of one effect share it (made by the first), so its setup, a noise bake for weather, runs once.
@@ -35,7 +37,16 @@ let lastBusyAt = 0;
 function warmUp(names: PfxName[]) {
   for (const name of names) {
     const mod = PFX[name];
-    if (!mod || warmed.has(name)) continue;
+    if (!mod) continue;
+    if (warmed.has(name)) {
+      warmed.delete(name);
+      warmed.add(name);
+      continue;
+    }
+    if (warmed.size >= MAX_WARMED) {
+      const oldest = warmed.values().next().value;
+      if (oldest) warmed.delete(oldest);
+    }
     warmed.add(name);
     // Full-screen weather is tiled with a second seed (its own noise bake): the final blast of an ultimate spawns it.
     if (mod.meta?.tags?.includes('weather')) {
@@ -79,7 +90,8 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
   switch (m.t) {
     case 'init':
       canvas = m.canvas;
-      if (!canvas.getContext('2d')) reply({ t: 'fail' });
+      backCanvas = m.backCanvas ?? null;
+      if (!canvas.getContext('2d') || (backCanvas && !backCanvas.getContext('2d'))) reply({ t: 'fail' });
       return;
     case 'warm':
       warmUp(m.names);
@@ -112,12 +124,12 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
     case 'reset':
       layer.reset();
       // An empty layer wipes what it painted last.
-      if (size.cssW > 0) layer.render(canvas, size.cssW, size.cssH, size.scale, 0, true, 0);
+      if (size.cssW > 0) layer.render(canvas, size.cssW, size.cssH, size.scale, 0, true, 0, backCanvas);
       dirty = false;
       return;
     case 'frame':
       size = { cssW: m.cssW, cssH: m.cssH, scale: m.scale };
-      if (m.dt > 0 || dirty) layer.render(canvas, m.cssW, m.cssH, m.scale, m.dt, false, m.now);
+      if (m.dt > 0 || dirty) layer.render(canvas, m.cssW, m.cssH, m.scale, m.dt, false, m.now, backCanvas);
       dirty = false;
       reply({ t: 'done', paintMs: layer.lastPaintMs });
       return;

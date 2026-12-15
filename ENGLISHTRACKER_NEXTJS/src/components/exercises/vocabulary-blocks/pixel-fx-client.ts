@@ -40,8 +40,9 @@ function makeCanvas(host: HTMLElement) {
   return canvas;
 }
 
-export function createPixelFxClient(host: HTMLElement): PixelFxClient {
+export function createPixelFxClient(host: HTMLElement, backHost?: HTMLElement): PixelFxClient {
   let canvas = makeCanvas(host);
+  let backCanvas: HTMLCanvasElement | null = backHost ? makeCanvas(backHost) : null;
   let local: ReturnType<typeof createPixelFxLayer> | null = null;
   let worker: Worker | null = null;
   const gate = createFrameGate();
@@ -61,6 +62,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
   // hitch) when it comes back; an opacity-0 layer stays where it is.
   const setShown = (on: boolean) => {
     canvas.style.opacity = on ? '' : '0';
+    if (backCanvas) backCanvas.style.opacity = on ? '' : '0';
   };
   const show = () => {
     if (!hidden || revealAt) return;
@@ -88,6 +90,10 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
     // A canvas handed to a worker cannot be drawn on here any more: start a fresh one.
     canvas.remove();
     canvas = makeCanvas(host);
+    if (backHost && backCanvas) {
+      backCanvas.remove();
+      backCanvas = makeCanvas(backHost);
+    }
     styled = '';
     hidden = false;
     revealAt = 0;
@@ -108,7 +114,12 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
     setShown(false);
   };
 
-  if (typeof Worker !== 'undefined' && typeof canvas.transferControlToOffscreen === 'function') {
+  const canOffscreen =
+    typeof Worker !== 'undefined' &&
+    typeof canvas.transferControlToOffscreen === 'function' &&
+    (!backCanvas || typeof backCanvas.transferControlToOffscreen === 'function');
+
+  if (canOffscreen) {
     try {
       worker = new Worker(new URL('./pixel-fx.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e: MessageEvent<PixelFxReply>) => {
@@ -122,8 +133,15 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
         e.preventDefault();
         goLocal();
       };
-      const off = canvas.transferControlToOffscreen();
-      worker.postMessage({ t: 'init', canvas: off } satisfies PixelFxCommand, [off]);
+      const offFront = canvas.transferControlToOffscreen();
+      const offBack = backCanvas ? backCanvas.transferControlToOffscreen() : undefined;
+      const transfer: Transferable[] = offBack ? [offFront, offBack] : [offFront];
+      worker.postMessage(
+        offBack
+          ? ({ t: 'init', canvas: offFront, backCanvas: offBack } satisfies PixelFxCommand)
+          : ({ t: 'init', canvas: offFront } satisfies PixelFxCommand),
+        transfer,
+      );
     } catch {
       goLocal();
     }
@@ -177,6 +195,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       if (local) {
         local.reset();
         canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+        if (backCanvas) backCanvas.getContext('2d')?.clearRect(0, 0, backCanvas.width, backCanvas.height);
         return;
       }
       send({ t: 'reset' });
@@ -192,7 +211,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
     frame(cssW, cssH, scale, dt, frozen, nowMs) {
       if (off || killed('px')) return;
       if (local) {
-        local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs);
+        local.render(canvas, cssW, cssH, scale, dt, frozen, nowMs, backCanvas);
         if (local.lastPaintMs) perfSignals.onPaint?.(local.lastPaintMs);
         return;
       }
@@ -205,6 +224,10 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
         const [w, h] = css.split('x');
         canvas.style.width = `${w}px`;
         canvas.style.height = `${h}px`;
+        if (backCanvas) {
+          backCanvas.style.width = `${w}px`;
+          backCanvas.style.height = `${h}px`;
+        }
       }
       if (!frozen) pending += dt;
       const now = performance.now();
@@ -223,6 +246,7 @@ export function createPixelFxClient(host: HTMLElement): PixelFxClient {
       worker = null;
       local = null;
       canvas.remove();
+      backCanvas?.remove();
     },
   };
 }

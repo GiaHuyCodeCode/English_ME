@@ -75,7 +75,7 @@ export interface WarriorDef {
 export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   {
     id: 'azure_blade',
-    name: 'Kiếm Sĩ Lam Ngọc',
+    name: 'Kirito',
     title: 'Song Kiếm Tinh Vân',
     primaryColor: '#38bdf8',
     secondaryColor: '#fbbf24',
@@ -84,7 +84,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'crimson_moon',
-    name: 'Hắc Nguyệt Kiếm Sĩ',
+    name: 'Uzui Tengen',
     title: 'Hư Vô Huyết Trảm',
     primaryColor: '#ef4444',
     secondaryColor: '#111827',
@@ -93,7 +93,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'flame_brawler',
-    name: 'Hỏa Quyền Chiến Binh',
+    name: 'Portgas D. Ace',
     title: 'Xích Viêm Đại Quyền',
     primaryColor: '#f97316',
     secondaryColor: '#facc15',
@@ -102,7 +102,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'steel_vanguard',
-    name: 'Đại Kiếm Thiết Giáp',
+    name: 'Guts',
     title: 'Bát Liên Trảm Kích',
     primaryColor: '#e2e8f0',
     secondaryColor: '#60a5fa',
@@ -111,7 +111,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'lunar_samurai',
-    name: 'Song Đao Bạch Quang',
+    name: 'Kokushibo',
     title: 'Ánh Trăng Cực Quang',
     primaryColor: '#22d3ee',
     secondaryColor: '#f8fafc',
@@ -120,7 +120,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'solar_flux',
-    name: 'Chiến Binh Nguyên Tố',
+    name: 'Escanor',
     title: 'Ngũ Hành Hắc Kim',
     primaryColor: '#f59e0b',
     secondaryColor: '#a855f7',
@@ -129,7 +129,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'emerald_saber',
-    name: 'Hồng Giáp Quang Kiếm',
+    name: 'Shinazugawa Sanemi',
     title: 'Lục Quang Đoạn Nhạc',
     primaryColor: '#22c55e',
     secondaryColor: '#f43f5e',
@@ -138,7 +138,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'thunder_ronin',
-    name: 'Lôi Thần Lãng Khách',
+    name: 'Agatsuma Zenitsu',
     title: 'Thiên Lôi Phán Quyết',
     primaryColor: '#facc15',
     secondaryColor: '#6366f1',
@@ -147,7 +147,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'void_reaper',
-    name: 'Hư Không Tử Thần',
+    name: 'Maka Albarn & Soul',
     title: 'Hắc Động Diệt Thế',
     primaryColor: '#a855f7',
     secondaryColor: '#0f0a1e',
@@ -156,7 +156,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'aurora_valkyrie',
-    name: 'Nữ Thần Cực Quang',
+    name: 'Asuna',
     title: 'Thánh Thương Ragnarok',
     primaryColor: '#f472b6',
     secondaryColor: '#5eead4',
@@ -165,7 +165,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'spiral_ninja',
-    name: 'Nhẫn Giả Phong Xoáy',
+    name: 'Namikaze Minato',
     title: 'Ảnh Phân Thân Loạn Vũ',
     primaryColor: '#f97316',
     secondaryColor: '#3b82f6',
@@ -174,7 +174,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'ki_master',
-    name: 'Võ Thần Khí Công',
+    name: 'Vegeta',
     title: 'Thiên Ba Khí Công Pháo',
     primaryColor: '#fbbf24',
     secondaryColor: '#38bdf8',
@@ -183,7 +183,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'water_breather',
-    name: 'Thủy Kiếm Hô Hấp',
+    name: 'Tomioka Giyu',
     title: 'Lưu Thủy Long Vũ',
     primaryColor: '#3b82f6',
     secondaryColor: '#22c55e',
@@ -192,7 +192,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'three_sword',
-    name: 'Tam Kiếm Lãng Khách',
+    name: 'Roronoa Zoro',
     title: 'Cửu Kiếm A Tu La',
     primaryColor: '#4ade80',
     secondaryColor: '#e2e8f0',
@@ -201,7 +201,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'sky_scout',
-    name: 'Trinh Sát Phi Kiếm',
+    name: 'Levi Ackerman',
     title: 'Bão Kiếm Cơ Động',
     primaryColor: '#94a3b8',
     secondaryColor: '#15803d',
@@ -210,7 +210,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'infinity_sorcerer',
-    name: 'Chú Thuật Sư Vô Hạn',
+    name: 'Gojo Satoru',
     title: 'Lãnh Địa Hư Không',
     primaryColor: '#818cf8',
     secondaryColor: '#ef4444',
@@ -219,7 +219,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'steel_alchemist',
-    name: 'Giả Kim Thiết Thủ',
+    name: 'Edward Elric',
     title: 'Trận Đồ Luyện Thành',
     primaryColor: '#dc2626',
     secondaryColor: '#fbbf24',
@@ -228,7 +228,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'moon_sailor',
-    name: 'Thủy Thủ Nguyệt Quang',
+    name: 'Tsukino Usagi',
     title: 'Nguyệt Quang Thánh Vũ',
     primaryColor: '#ec4899',
     secondaryColor: '#facc15',
@@ -237,7 +237,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'flame_pillar',
-    name: 'Viêm Trụ Kiếm Sĩ',
+    name: 'Rengoku Kyojuro',
     title: 'Luyện Ngục Hỏa Hổ',
     primaryColor: '#f97316',
     secondaryColor: '#fde047',
@@ -246,7 +246,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'godspeed_kid',
-    name: 'Thiếu Niên Thần Tốc',
+    name: 'Killua Zoldyck',
     title: 'Lôi Chưởng Thần Tốc',
     primaryColor: '#60a5fa',
     secondaryColor: '#e0f2fe',
@@ -255,7 +255,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'storm_avenger',
-    name: 'Ưng Nhãn Phục Thù',
+    name: 'Uchiha Sasuke',
     title: 'Thiên Lôi Kỳ Lân',
     primaryColor: '#6366f1',
     secondaryColor: '#dc2626',
@@ -264,7 +264,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'caped_puncher',
-    name: 'Quyền Vương Áo Choàng',
+    name: 'Saitama',
     title: 'Nghiêm Túc Nhất Quyền',
     primaryColor: '#facc15',
     secondaryColor: '#dc2626',
@@ -273,7 +273,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'frost_flame',
-    name: 'Băng Hỏa Song Thể',
+    name: 'Todoroki Shoto',
     title: 'Băng Hỏa Đại Bạo Phá',
     primaryColor: '#67e8f9',
     secondaryColor: '#ef4444',
@@ -282,7 +282,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'pegasus_knight',
-    name: 'Thiên Mã Thánh Đấu Sĩ',
+    name: 'Pegasus Seiya',
     title: 'Thiên Mã Lưu Tinh Quyền',
     primaryColor: '#e2e8f0',
     secondaryColor: '#dc2626',
@@ -291,7 +291,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'shadow_summoner',
-    name: 'Thợ Săn Bóng Đêm',
+    name: 'Fushiguro Megumi',
     title: 'Đạo Quân Bóng Tối Trỗi Dậy',
     primaryColor: '#7c3aed',
     secondaryColor: '#111827',
@@ -300,7 +300,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'tower_climber',
-    name: 'Lữ Khách Leo Tháp',
+    name: 'Cu Chulainn',
     title: 'Thần Thương Tầng Trăm',
     primaryColor: '#f59e0b',
     secondaryColor: '#1e3a8a',
@@ -309,8 +309,8 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'iron_monk',
-    name: 'Thiết Côn La Hán',
-    title: 'Kim Cương Đại Thủ Ấn',
+    name: 'Isaac Netero',
+    title: 'Bách Thức Quan Âm',
     primaryColor: '#eab308',
     secondaryColor: '#ea580c',
     accentColor: '#713f12',
@@ -318,7 +318,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'plum_swordsman',
-    name: 'Mai Hoa Kiếm Khách',
+    name: 'Yu Iseol',
     title: 'Nhị Thập Tứ Mai Hoa Kiếm',
     primaryColor: '#f472b6',
     secondaryColor: '#f8fafc',
@@ -327,7 +327,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'card_magician',
-    name: 'Ảo Thuật Gia Lá Bài',
+    name: 'Hisoka Morow',
     title: 'Thùng Phá Sảnh Hoàng Gia',
     primaryColor: '#dc2626',
     secondaryColor: '#111827',
@@ -336,7 +336,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'chain_hunter',
-    name: 'Thợ Săn Xích Kiếm',
+    name: 'Suzuya Juuzou',
     title: 'Lồng Xích Phán Quyết',
     primaryColor: '#94a3b8',
     secondaryColor: '#ef4444',
@@ -345,7 +345,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'beast_tamer',
-    name: 'Thú Vương Rừng Thẳm',
+    name: 'Inuzuka Kiba',
     title: 'Bầy Sói Linh Hồn',
     primaryColor: '#16a34a',
     secondaryColor: '#a16207',
@@ -354,7 +354,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'mecha_pilot',
-    name: 'Phi Công Giáp Sắt',
+    name: 'Simon',
     title: 'Pháo Quỹ Đạo Tận Diệt',
     primaryColor: '#ef4444',
     secondaryColor: '#e2e8f0',
@@ -363,7 +363,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'idol_mage',
-    name: 'Ca Cơ Ma Pháp',
+    name: 'Hatsune Miku',
     title: 'Đại Nhạc Hội Tinh Tú',
     primaryColor: '#38bdf8',
     secondaryColor: '#f472b6',
@@ -372,7 +372,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'ink_painter',
-    name: 'Họa Sư Mặc Thủy',
+    name: 'Sai',
     title: 'Vạn Lý Giang Sơn Đồ',
     primaryColor: '#1f2937',
     secondaryColor: '#dc2626',
@@ -381,7 +381,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'dragon_emperor',
-    name: 'Long Hoàng Thiên Tử',
+    name: 'Dragon Shiryu',
     title: 'Cửu Long Thăng Thiên',
     primaryColor: '#facc15',
     secondaryColor: '#16a34a',
@@ -390,7 +390,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'time_sage',
-    name: 'Thời Không Hiền Giả',
+    name: 'DIO',
     title: 'Thời Gian Ngưng Đọng',
     primaryColor: '#a78bfa',
     secondaryColor: '#facc15',
@@ -399,8 +399,8 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'phoenix_saint',
-    name: 'Phượng Hoàng Thánh Nữ',
-    title: 'Phượng Hoàng Niết Bàn',
+    name: 'Phoenix Ikki',
+    title: 'Phượng Hoàng Bất Tử',
     primaryColor: '#f97316',
     secondaryColor: '#facc15',
     accentColor: '#9a3412',
@@ -408,7 +408,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
   },
   {
     id: 'abyss_king',
-    name: 'Ma Vương Vực Thẳm',
+    name: 'Ryomen Sukuna',
     title: 'Cổng Địa Ngục Khai Mở',
     primaryColor: '#b91c1c',
     secondaryColor: '#111827',
@@ -416,31 +416,31 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     glowColor: '#fecaca',
   },
   {
-    id: 'sprout_guardian', name: 'Mầm Mầm Hộ Vệ', title: 'Khu Vườn Thức Giấc',
+    id: 'sprout_guardian', name: 'Senju Hashirama', title: 'Khu Vườn Thức Giấc',
     primaryColor: '#4ade80', secondaryColor: '#f9a8d4', accentColor: '#166534', glowColor: '#dcfce7',
   },
   {
-    id: 'dumpling_chef', name: 'Bánh Bao Đầu Bếp', title: 'Đại Tiệc Nóng Hổi',
+    id: 'dumpling_chef', name: 'Vinsmoke Sanji', title: 'Hắc Cước Quỷ Diêm',
     primaryColor: '#fbbf24', secondaryColor: '#fb7185', accentColor: '#92400e', glowColor: '#fef3c7',
   },
   {
-    id: 'story_reader', name: 'Độc Giả Sao Băng', title: 'Thiên Trang Định Mệnh',
+    id: 'story_reader', name: 'Noelle Silva', title: 'Thủy Long Giáp Thánh',
     primaryColor: '#a78bfa', secondaryColor: '#fbbf24', accentColor: '#312e81', glowColor: '#ede9fe',
   },
   {
-    id: 'spirit_medium', name: 'Linh Sư Phù Chú', title: 'Bách Quỷ Phong Ấn',
+    id: 'spirit_medium', name: 'Miroku', title: 'Bách Quỷ Phong Ấn',
     primaryColor: '#fb7185', secondaryColor: '#67e8f9', accentColor: '#831843', glowColor: '#ffe4e6',
   },
-  { id: 'electric_cat', name: 'Mèo Điện Siêu Tốc', title: 'Thiên Lôi Miêu Ảnh', primaryColor: '#facc15', secondaryColor: '#60a5fa', accentColor: '#1e3a8a', glowColor: '#fef9c3' },
-  { id: 'estate_engineer', name: 'Kỹ Sư Mặt Méo', title: 'Pháo Đài Một Nét', primaryColor: '#38bdf8', secondaryColor: '#fbbf24', accentColor: '#164e63', glowColor: '#e0f2fe' },
-  { id: 'insect_shifter', name: 'Thợ Săn Côn Trùng', title: 'Thiên Dực Biến Hình', primaryColor: '#84cc16', secondaryColor: '#a855f7', accentColor: '#365314', glowColor: '#ecfccb' },
-  { id: 'dream_swordsman', name: 'Kiếm Sĩ Mộng Du', title: 'Nhất Kiếm Tỉnh Mộng', primaryColor: '#c4b5fd', secondaryColor: '#f8fafc', accentColor: '#312e81', glowColor: '#f5f3ff' },
-  { id: 'saw_berserker', name: 'Chiến Binh Cưa Sao', title: 'Vòng Cưa Cuồng Nộ', primaryColor: '#f97316', secondaryColor: '#e2e8f0', accentColor: '#7c2d12', glowColor: '#ffedd5' },
-  { id: 'boxer_ghost', name: 'Quyền Thủ Bóng Mờ', title: 'Nhất Quyền Vô Thanh', primaryColor: '#e2e8f0', secondaryColor: '#ef4444', accentColor: '#334155', glowColor: '#ffffff' },
-  { id: 'barbarian_survivor', name: 'Dũng Sĩ Hoang Địa', title: 'Cuồng Phong Sinh Tồn', primaryColor: '#f59e0b', secondaryColor: '#22c55e', accentColor: '#78350f', glowColor: '#fef3c7' },
-  { id: 'nano_murim', name: 'Võ Sĩ Nano', title: 'Vạn Mạch Kiếm Quang', primaryColor: '#22d3ee', secondaryColor: '#a78bfa', accentColor: '#164e63', glowColor: '#cffafe' },
-  { id: 'hero_hunter', name: 'Thợ Săn Anh Hùng', title: 'Huyết Ấn Phản Công', primaryColor: '#fb7185', secondaryColor: '#facc15', accentColor: '#881337', glowColor: '#ffe4e6' },
-  { id: 'dungeon_farmer', name: 'Nông Dân Hầm Ngục', title: 'Mùa Gặt Kỳ Diệu', primaryColor: '#4ade80', secondaryColor: '#fbbf24', accentColor: '#14532d', glowColor: '#dcfce7' },
+  { id: 'electric_cat', name: 'Shihoin Yoruichi', title: 'Thiên Lôi Miêu Ảnh', primaryColor: '#facc15', secondaryColor: '#60a5fa', accentColor: '#1e3a8a', glowColor: '#fef9c3' },
+  { id: 'estate_engineer', name: 'Lloyd Frontera', title: 'Pháo Đài Một Nét', primaryColor: '#38bdf8', secondaryColor: '#fbbf24', accentColor: '#164e63', glowColor: '#e0f2fe' },
+  { id: 'insect_shifter', name: 'Aburame Shino', title: 'Thiên Dực Biến Hình', primaryColor: '#84cc16', secondaryColor: '#a855f7', accentColor: '#365314', glowColor: '#ecfccb' },
+  { id: 'dream_swordsman', name: 'Aizen Sosuke', title: 'Nhất Kiếm Tỉnh Mộng', primaryColor: '#c4b5fd', secondaryColor: '#f8fafc', accentColor: '#312e81', glowColor: '#f5f3ff' },
+  { id: 'saw_berserker', name: 'Zaraki Kenpachi', title: 'Vòng Cưa Cuồng Nộ', primaryColor: '#f97316', secondaryColor: '#e2e8f0', accentColor: '#7c2d12', glowColor: '#ffedd5' },
+  { id: 'boxer_ghost', name: 'Makunouchi Ippo', title: 'Nhất Quyền Vô Thanh', primaryColor: '#e2e8f0', secondaryColor: '#ef4444', accentColor: '#334155', glowColor: '#ffffff' },
+  { id: 'barbarian_survivor', name: 'Thorkell', title: 'Cuồng Phong Sinh Tồn', primaryColor: '#f59e0b', secondaryColor: '#22c55e', accentColor: '#78350f', glowColor: '#fef3c7' },
+  { id: 'nano_murim', name: 'Lucy', title: 'Dây Quang Netrunner', primaryColor: '#22d3ee', secondaryColor: '#a78bfa', accentColor: '#164e63', glowColor: '#cffafe' },
+  { id: 'hero_hunter', name: 'Garou', title: 'Huyết Ấn Phản Công', primaryColor: '#fb7185', secondaryColor: '#facc15', accentColor: '#881337', glowColor: '#ffe4e6' },
+  { id: 'dungeon_farmer', name: 'Bell Cranel', title: 'Lưỡi Dao Hestia', primaryColor: '#4ade80', secondaryColor: '#fbbf24', accentColor: '#14532d', glowColor: '#dcfce7' },
   ...NEW_WARRIORS.map(([id, name, title, primaryColor, secondaryColor, accentColor]) => ({
     id, name, title, primaryColor, secondaryColor, accentColor, glowColor: secondaryColor,
   })),
@@ -1724,10 +1724,10 @@ const BASE_WARRIOR_KITS = {
     finisherFx: 'gold',
     techniques: [
       T('giantPalm', 'KIM CƯƠNG CHƯỞNG!', 'gold'),
-      T('rushJab', 'LA HÁN LIÊN CÔN!', 'gold'),
-      T('roundKick', 'THIẾT CÔN TẢO ĐỊA!', 'gold'),
-      T('uppercut', 'CÔN KHỞI THIÊN ĐỊA!', 'gold'),
-      T('slashDown', 'KIM CƯƠNG CÔN GIÁNG!', 'gold'),
+      T('rushJab', 'BÁCH THỨC LIÊN CHƯỞNG!', 'gold'),
+      T('roundKick', 'QUAN ÂM TẢO ĐỊA!', 'gold'),
+      T('uppercut', 'ĐỆ NHẤT THỨC KHỞI!', 'gold'),
+      T('slashDown', 'HỢP CHƯỞNG TRI ÂN!', 'gold'),
       T('heelDrop', 'PHẬT CƯỚC TRẤN MA!', 'gold'),
     ],
   },
@@ -1875,25 +1875,25 @@ const BASE_WARRIOR_KITS = {
     ],
   },
   dumpling_chef: {
-    finisherFx: 'steam',
+    finisherFx: 'inferno',
     techniques: [
-      T('slashFlat', 'MUÔI VÀNG QUÉT NGANG!', 'steam'),
-      T('thrust', 'HƠI NÓNG PHỤT RA!', 'steam'),
-      T('spinSlash', 'CHẢO XOAY TÍT MÙ!', 'steam'),
-      T('uppercut', 'BÁNH BAO BAY CAO!', 'steam'),
-      T('aerialRave', 'TIỆC HẤP LIÊN HOÀN!', 'steam'),
-      T('heelDrop', 'XỬNG HẤP GIÁNG!', 'steam'),
+      T('slashFlat', 'HẮC CƯỚC LIÊN HOÀN!', 'inferno'),
+      T('thrust', 'CƯỚC PHÁP ÁC QUỶ!', 'inferno'),
+      T('spinSlash', 'BÀN XOAY CƯỚC VŨ!', 'inferno'),
+      T('uppercut', 'PHI CƯỚC THƯỢNG ĐẲNG!', 'inferno'),
+      T('aerialRave', 'NGUYỆT BỘ KHÔNG TRUNG!', 'inferno'),
+      T('heelDrop', 'IFRIT JAMBE GIÁNG CƯỚC!', 'inferno'),
     ],
   },
   story_reader: {
-    finisherFx: 'page',
+    finisherFx: 'tide',
     techniques: [
-      T('slashDown', 'TRANG SÁCH HẠ XUỐNG!', 'page'),
-      T('thrust', 'CHỮ VÀNG XUYÊN THẤU!', 'page'),
-      T('spinSlash', 'CỐT TRUYỆN XOAY VÒNG!', 'page'),
-      T('launcher', 'CHƯƠNG MỚI MỞ RA!', 'page'),
-      T('aerialRave', 'NGÀN TRANG BAY LƯỢN!', 'page'),
-      T('diveSlam', 'HỒI KẾT GIÁNG XUỐNG!', 'page'),
+      T('slashDown', 'THỦY LONG HỐNG!', 'tide'),
+      T('thrust', 'THỦY XÀ LIÊN THÍCH!', 'tide'),
+      T('spinSlash', 'THỦY LONG SÀO HUYỆT!', 'tide'),
+      T('launcher', 'THỦY LONG CHI NÔI!', 'tide'),
+      T('aerialRave', 'CHIẾN GIÁP VALKYRIE!', 'tide'),
+      T('diveSlam', 'THÁNH THƯƠNG THỦY TRIỀU!', 'tide'),
     ],
   },
   spirit_medium: {
@@ -2007,14 +2007,14 @@ const BASE_WARRIOR_KITS = {
     ],
   },
   dungeon_farmer: {
-    finisherFx: 'harvest',
+    finisherFx: 'flame',
     techniques: [
-      T('slashDown', 'CUỐC ĐẤT!', 'harvest'),
-      T('thrust', 'HẠT GIỐNG!', 'harvest'),
-      T('spinSlash', 'RỄ NON!', 'harvest'),
-      T('launcher', 'MẦM BẬT!', 'harvest'),
-      T('aerialRave', 'MƯA LÚA!', 'harvest'),
-      T('heelDrop', 'MÙA GẶT!', 'harvest'),
+      T('slashDown', 'HESTIA KNIFE TRẢM!', 'flame'),
+      T('thrust', 'HỎA TIỄN FIREBOLT!', 'flame'),
+      T('spinSlash', 'LIARIS FREESE XOÁY!', 'flame'),
+      T('launcher', 'CHUÔNG ANH HÙNG!', 'flame'),
+      T('aerialRave', 'MƯA HỎA CẦU!', 'flame'),
+      T('heelDrop', 'ARGONAUT GIÁNG LÂM!', 'flame'),
     ],
   },
 } satisfies Record<Exclude<WarriorArchetypeId, NewWarriorId>, WarriorKit>;

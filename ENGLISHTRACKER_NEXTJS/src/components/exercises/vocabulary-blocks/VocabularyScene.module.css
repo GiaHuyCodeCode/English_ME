@@ -47,6 +47,7 @@
    the effects canvas above them, and hid the fight). */
 .domain {
   position: absolute;
+  z-index: 1;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -55,9 +56,14 @@
 
 /* One painted stage: cover keeps its pixels square. */
 .backdrop {
+  z-index: 0;
   object-fit: cover;
   object-position: bottom;
   image-rendering: pixelated;
+}
+
+.actors {
+  z-index: 3;
 }
 
 .hero,

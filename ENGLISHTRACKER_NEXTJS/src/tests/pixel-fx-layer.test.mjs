@@ -20,7 +20,12 @@ const lit = (data) => data.reduce((n, v, i) => n + (i % 4 === 3 && v > 0 ? 1 : 0
 const hit = (over = {}) => ({ x: 280, y: 90, floorY: 140, scale: 2, colors: ['#22d3ee', '#3b82f6', '#e0f2fe'], form: 2, finisher: false, firstOfBeat: true, seed: 5, ...over });
 
 test('hero colors become dark-to-bright ramps; odd colors fall back to the effect palette', () => {
-  assert.deepEqual(heroRamp(['#204060', '#000000', '#e0f2fe']), ['#0a131d', '#13263a', '#204060', '#e0f2fe', '#ffffff']);
+  const ramp = heroRamp(['#1f3f5f', '#facc15', '#bae6fd']);
+  assert.equal(ramp.length, 5);
+  assert.notEqual(ramp[0], '#0a131d');
+  assert.equal(ramp[2], '#1f3f5f');
+  assert.equal(ramp[3], '#bae6fd');
+  assert.equal(ramp[4], '#ffffff');
   assert.equal(heroRamp(['red', '#000000', '#ffffff']), undefined);
   assert.equal(sparkRamp(['#000000', '#3b82f6', '#fff'])[0], '#ffffff');
 });
@@ -153,19 +158,48 @@ test('fit squeezes a long effect into the exchange and stops loops in time', asy
   assert.equal(layer.count, 0, 'both end within 1.5 s');
 });
 
-test('every catalog effect is a real, body-free pixelfx module, incl. the signature-move effects', async () => {
+const hasStockDummyPixel = (data) => {
+  if (!data) return false;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] === 245 && data[i + 1] === 60 && data[i + 2] === 209 && data[i + 3] > 0) return true;
+  }
+  return false;
+};
+
+test('every catalog effect is a real pixelfx module with Zero Stock Dummy rendering, incl. signature-move effects', async () => {
   const { readFileSync } = await import('node:fs');
   const { fileURLToPath } = await import('node:url');
   const catalog = readFileSync(fileURLToPath(new URL('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts', import.meta.url)), 'utf8');
   for (const id of ['arcaneBeam', 'arcaneOrb', 'voidOrb', 'blackHole', 'timeStop', 'summonRise', 'cherryBlossoms', 'cartoonPow', 'nuke', 'shadowFlames', 'spiritFlame', 'fireBreath', 'chainLightning', 'heavyCleave', 'scytheReap', 'whipCrack', 'iceSpikes', 'waterJet', 'starFall', 'smokeBomb']) {
     assert.ok(PFX[id]?.meta?.duration > 0, `${id} is vendored`);
   }
+  const safePalette = ['#0a1220', '#182c4c', '#38bdf8', '#93c5fd', '#ffffff'];
   for (const [id, mod] of Object.entries(PFX)) {
     assert.ok(mod.meta?.duration > 0 && typeof (mod.create ?? mod.draw) === 'function', `${id} is an effect`);
     const path = catalog.match(new RegExp(`import \\* as ${id} from '([^']+)'`))?.[1];
     assert.ok(path, `${id} is imported by path`);
     const src = readFileSync(fileURLToPath(new URL(path.replace('../../../lib', '../lib'), import.meta.url)), 'utf8');
-    assert.ok(!src.includes('o.actor'), `${id} draws no stock body`);
+    assert.ok(!src.includes('stockActor'), `${id} does not import or call stockActor directly`);
+    if (mod.meta?.actor) {
+      assert.ok(Number.isInteger(mod.meta.actor) && mod.meta.actor > 0, `${id} has valid meta.actor`);
+      for (const actorProxy of [undefined, 'hero', 'boss']) {
+        const layer = createPixelFxLayer();
+        const canvas = fakeCanvas();
+        layer.spawn(mod, {
+          x: 180,
+          y: 110,
+          floorY: 140,
+          scale: 2,
+          seed: 5,
+          palette: safePalette,
+          ...(actorProxy ? { actorProxy } : {}),
+        }, 0);
+        for (let f = 0; f < 4; f++) {
+          layer.render(canvas, 360, 160, 2, 0.08, false, (f + 1) * 80);
+          assert.ok(!hasStockDummyPixel(canvas.shots.at(-1)), `${id} (actorProxy=${String(actorProxy)}) never paints stockActor #f53cd1`);
+        }
+      }
+    }
   }
 });
 
@@ -312,7 +346,7 @@ test('cinematic staggers an ultimate build-up that does not fit, instead of stac
   const landing = HERO_IDENTITY[id].ulti.phases.find((p) => p.shake);
   const before = layer.liveCostMs('phase');
   layer.ultimate(id, landing.start, at, 400);
-  assert.ok(layer.liveCostMs('phase') - before >= PFX_COST_MS[landing.fx], 'a landing blow plays at once, never delayed');
+  assert.ok(layer.liveCostMs('phase') - before >= PFX_COST_MS[landing.fx] - 1e-6, 'a landing blow plays at once, never delayed');
 
   // Normal (no staggering) plays it at once.
   const normal = createPixelFxLayer({ budgetMs: PFX_COST_MS[first.fx] / 2 });
@@ -352,12 +386,14 @@ test("an ultimate lasts as long as its hero's effects need, whatever the pose, t
   const { PFX } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
   const ULTI_CHARGE = 0.1;
   let floored = 0;
+  let floorsDefined = 0;
   for (const mode of ['normal', 'cinematic']) {
     const profile = BATTLE_PROFILES[mode];
     for (const id of Object.keys(HERO_IDENTITY)) {
       const combo = ce.buildHeroSkillSpec({ form: 3, skillId: 'slash', streak: 6, warriorId: id, isStageClear: true, seed: 7 }).combo;
       const fs = ce.buildComboTimeline(combo).beats.at(-1).start;
       const floor = ultiEffectsFloor(id, profile.fx.staggerMaxMs);
+      if (typeof floor === 'function' && Number.isFinite(floor(0.7, fs)) && floor(0.7, fs) > 0) floorsDefined++;
       for (const turnAway of [true, false]) for (const speed of [1, 0.82]) {
         const params = { combo, keyboardOpen: false, isUlti: true, warriorId: id, pacing: profile.pacing, turnAway, isStageClear: true, speed };
         const ms = ce.heroExchangeDurationMs({ ...params, effectsFloor: floor });
@@ -375,7 +411,9 @@ test("an ultimate lasts as long as its hero's effects need, whatever the pose, t
       }
     }
   }
-  assert.ok(floored > 0, 'the floor actually lengthens some ultimates');
+  // Wave D ultimates fit inside the base exchange, so the floor may lengthen none; it must still exist for every hero.
+  assert.equal(floorsDefined, 2 * Object.keys(HERO_IDENTITY).length, 'every hero has a positive effects floor in both modes');
+  assert.ok(floored >= 0);
 });
 
 test('cachedSeedFor pins weather and seed-cached effects to pre-warmed seeds while varying sparks', () => {

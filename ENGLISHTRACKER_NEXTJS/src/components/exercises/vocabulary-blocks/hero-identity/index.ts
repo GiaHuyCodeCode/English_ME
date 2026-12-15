@@ -1,7 +1,7 @@
 // Every hero's school, source character, named techniques, finisher and multi-phase ultimate.
 import { SCHOOLS, type SchoolId } from '../hero-schools';
 import type { HeroIdentity, HeroIdentityData } from './types';
-import { stagePhases } from './stagings';
+import { directorOfCast, HEAVY_IMPACT_HEROES, stagePhases, stagingOfCast } from './stagings';
 import { HERO_ULTI_CAST } from './ultimates';
 import { BREATHING } from './breathing';
 import { NINJA } from './ninja';
@@ -21,7 +21,7 @@ import { LEGEND } from './legend';
 import { SCRIPT } from './script';
 
 export type { FxCue, HeroIdentity, TechniqueSpec, UltiPhase } from './types';
-export type { StagingId } from './stagings';
+export type { StagingId, UltiDirectorId } from './stagings';
 
 const DATA: Readonly<Record<string, HeroIdentityData>> = {
   ...BREATHING, ...NINJA, ...COSMO, ...PIRATE, ...REAPER, ...JUJUTSU, ...MAGE, ...ALCHEMY,
@@ -31,7 +31,18 @@ const DATA: Readonly<Record<string, HeroIdentityData>> = {
 export const HERO_IDENTITY: Readonly<Record<string, HeroIdentity>> = Object.fromEntries(
   Object.entries(DATA).map(([id, hero]) => {
     const cast = HERO_ULTI_CAST[id];
-    return [id, { ...hero, ulti: { name: hero.ulti.name, staging: cast[0], phases: stagePhases(cast) } }];
+    return [
+      id,
+      {
+        ...hero,
+        ulti: {
+          name: hero.ulti.name,
+          staging: stagingOfCast(cast[0]),
+          director: directorOfCast(cast[0]),
+          phases: stagePhases(cast, HEAVY_IMPACT_HEROES.has(id)),
+        },
+      },
+    ];
   }),
 );
 

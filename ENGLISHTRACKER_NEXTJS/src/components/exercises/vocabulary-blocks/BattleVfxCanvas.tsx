@@ -28,6 +28,7 @@ import { drawUltiStage } from './ulti-stage';
 import { drawDomain, SCHOOL_MOTIF } from './domain-stage';
 import { warmListFor } from './fx-warmup';
 import { HERO_PALETTE } from './hero-palettes';
+import { HERO_WEAPON_FORGE } from '../../../lib/weapon-forge';
 import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
 import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf } from './pixel-fx-catalog';
 import type { BossArchetypeId } from './boss-stages';
@@ -2016,6 +2017,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     pxScale: 3,
     pxNow: 0,
     pxCharged: false,
+    companionSpawned: false,
     /** Next cue of the boss move being played. */
     bossCue: 0,
     pxStruck: false,
@@ -2026,12 +2028,19 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     /** The hero's domain is painted on the canvas behind the fighters (see domainCanvas). */
     domainOn: false,
   });
+  const backHostRef = useRef<HTMLDivElement>(null);
   const pxHostRef = useRef<HTMLDivElement>(null);
   const pxLayer = useRef<PixelFxClient | null>(null);
-  // The pixel effects get their own canvas (and, where supported, their own worker thread) per mount.
+  const setBackUlti = (active: boolean) => {
+    const el = backHostRef.current;
+    if (!el) return;
+    const next = active ? '0.75' : '0.5';
+    if (el.style.opacity !== next) el.style.opacity = next;
+  };
+  // The pixel effects get their own canvases (back + front) and, where supported, their own worker thread per mount.
   useEffect(() => {
     if (!pxHostRef.current) return;
-    const client = createPixelFxClient(pxHostRef.current);
+    const client = createPixelFxClient(pxHostRef.current, backHostRef.current ?? undefined);
     pxLayer.current = client;
     return () => {
       client.dispose();
@@ -2049,6 +2058,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
 
   const clear = () => {
     state.current.overlays = [];
+    setBackUlti(false);
     pxLayer.current?.reset();
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -2089,6 +2099,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       s.afterBurstDone = false;
       s.pxNow = 0;
       s.pxCharged = false;
+      s.companionSpawned = false;
       s.bossCue = 0;
       s.pxStruck = false;
       s.ultiU = 0;
@@ -2161,6 +2172,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       const dt = s.lastNow ? Math.min(0.05, (frame.nowMs - s.lastNow) / 1000) : 1 / 60;
       s.lastNow = frame.nowMs;
       if (frame.progress >= 1) {
+        setBackUlti(false);
         if (!frame.afterBurst || frame.reducedMotion) return;
         const [x, y] = frame.bossCenter;
         const size = Math.max(10, Math.min(width * 0.08, height * 0.25));
@@ -2212,6 +2224,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       }
 
       if (frame.wrong && !frame.classic) {
+        setBackUlti(false);
         const heroPx = snap.heroX * width;
         const heroPy = centerY + snap.heroYOffset * height;
         const [bossCx, bossCy] = frame.bossCenter;
@@ -2255,6 +2268,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       }
 
       if (frame.wrong) {
+        setBackUlti(false);
         const heroPx = snap.heroX * width;
         const heroPy = centerY + snap.heroYOffset * height;
         const [bossCx, bossCy] = frame.bossCenter;
@@ -2661,7 +2675,37 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
 
       // 6. Warrior ultimate: its identity phases run across the whole exchange (charge and backdrop during the
       // combo, the payload on the finisher), each phase landing with a flash.
+      if (form === 4 && hero && !s.companionSpawned && spec?.warriorId && (spec.isUlti || inFinisher || snap.hitIndex > 0)) {
+        const bp = HERO_WEAPON_FORGE[spec.warriorId];
+        if (bp?.form4Companion) {
+          s.companionSpawned = true;
+          pxLayer.current?.cue(
+            {
+              fx: bp.form4Companion,
+              at: 'hero',
+              dx: -12,
+              dy: -16,
+              layer: 'back',
+              palette: 'hero',
+              fit: spec.isUlti ? 1.8 : 0.9,
+            },
+            {
+              x: bx,
+              y: by,
+              floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
+              scale: s.pxScale,
+              seed: s.seed + 13,
+              palette: heroRamp(colors, spec.warriorId),
+              hx: hero.rect.x + hero.rect.w * 0.5,
+              hy: hero.rect.y + hero.rect.h * 0.5,
+            },
+            frame.nowMs,
+            spec.isUlti ? 1.8 : 0.9,
+          );
+        }
+      }
       const stagedUlti = Boolean(spec?.ultiId && spec.warriorId && HERO_IDENTITY[spec.warriorId]);
+      setBackUlti(stagedUlti);
       if (stagedUlti && finBeat && hero) {
         const u = ultiProgress(frame.progress, finBeat.start);
         for (const phase of HERO_IDENTITY[spec!.warriorId!].ulti.phases) {
@@ -2730,6 +2774,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
 
   return (
     <>
+      <div
+        ref={backHostRef}
+        aria-hidden="true"
+        style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', zIndex: 2, opacity: 0.5 }}
+      />
       <canvas
         ref={canvasRef}
         aria-hidden="true"

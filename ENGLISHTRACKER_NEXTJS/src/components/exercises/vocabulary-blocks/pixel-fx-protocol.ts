@@ -8,7 +8,7 @@ import type { HeroMove, TechniqueFx } from './combat-engine';
 export type PfxName = keyof typeof PFX;
 
 export type PixelFxCommand =
-  | { t: 'init'; canvas: OffscreenCanvas }
+  | { t: 'init'; canvas: OffscreenCanvas; backCanvas?: OffscreenCanvas }
   | { t: 'spawn'; mod: PfxName; at: PixelSpawn; now: number; extra?: Record<string, unknown> }
   | { t: 'technique'; id?: string; move: HeroMove; fallback?: TechniqueFx; at: PixelSpawn; now: number; finisher: boolean; span?: number }
   | { t: 'cue'; cue: FxCue; at: PixelSpawn; now: number; fit: number }

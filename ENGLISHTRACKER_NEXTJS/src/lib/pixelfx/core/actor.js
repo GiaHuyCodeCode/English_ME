@@ -114,4 +114,129 @@ export function drawActor(p, actor = stockActor(), a = 1) {
 /** How visible an effect wants the stand-in character at time t (effects may export actorAlpha). */
 export const actorAlphaOf = (mod, t, o) => (typeof mod.actorAlpha === "function" ? mod.actorAlpha(t, o) : 1);
 
-export { HERO, HERO2, HERO_PAL, DUMMY_PAL };
+const SILHOUETTE_PAL = {
+  k: "#090b12",
+  a: "#1e2436",
+  b: "#3b4661",
+  c: "#64748b",
+  d: "#94a3b8",
+  s: "#94a3b8",
+};
+
+// 24x34 chibi hero silhouette (zero #f53cd1)
+const CHIBI_HERO_SILHOUETTE = [
+  "........kkkkkkkk........",
+  "......kkddddddddkk......",
+  ".....kddddcccccccck.....",
+  "....kdddccccccccccck....",
+  "...kddccccccccbbbbcck...",
+  "...kdccccccbbbbbbbbck...",
+  "...kccsssssssssssscck...",
+  "...kcssssssssssssssck...",
+  "...kcssssssssssssssck...",
+  "...kcssssssssssssssck...",
+  "...kccssssccccsssscck...",
+  "....kccsssssssssscck....",
+  ".....kkccccccccbbkk.....",
+  ".......kkbbbbbbkk.......",
+  ".....kkbbbccccbbbkk.....",
+  "....kbbbccccccccbbbk....",
+  "...kbbccddddddddccbbk...",
+  "...kbcddddddddddddcbk...",
+  "...kbcddccccccccddcbk...",
+  "...kbcddccccccccddcbk...",
+  "...kbbccbbbbbbbbccbbk...",
+  "....kkbbbbbbbbbbbbkk....",
+  ".....kbbbccccccbbbk.....",
+  ".....kbbbaaaaaabbbk.....",
+  ".....kbbbk....kbbbk.....",
+  ".....kbbbk....kbbbk.....",
+  ".....kccck....kccck.....",
+  ".....kccck....kccck.....",
+  ".....kbbbk....kbbbk.....",
+  ".....kbbbk....kbbbk.....",
+  ".....kaaak....kaaak.....",
+  "....kaaaak....kaaaak....",
+  "....kbbbbk....kbbbbk....",
+  "....kkkkkk....kkkkkk....",
+];
+
+// 40x40 horned boss silhouette (zero #f53cd1)
+const BOSS_SILHOUETTE = [
+  "......kkk......................kkk......",
+  ".....kdddk....................kdddk.....",
+  ".....kdccdk..................kdccdk.....",
+  "......kcccdk................kdccck......",
+  ".......kcccbk...kkkkkkkk...kbccck.......",
+  "........kccbbkkkddddddddkkkbbcck........",
+  ".........kcbddddccccccccddddbck.........",
+  "........kkddccccccccccccccccddkk........",
+  ".......kddccccccccbbbbccccccccddk.......",
+  "......kdcscsssssssssssssssssscscdk......",
+  "......kccsssssssssssssssssssssscck......",
+  "......kccsssssssssssssssssssssscck......",
+  "......kccssssssssssccsssssssssscck......",
+  ".......kccsssssssssssssssssssscck.......",
+  "........kkcccccbbbbbbbbbbccccckk........",
+  "......kkkkbbbbccccccccccccbbbbkkkk......",
+  "....kkddddbbbccccccccccccccbbbddddkk....",
+  "...kddddccbbccccccccccccccccbbccddddk...",
+  "..kdddccccbddddddddddddddddddbccccdddk..",
+  "..kdccccccbddddcccccccccccdddbccccccdk..",
+  "..kdccccccbdddccccccccccccdddbccccccdk..",
+  "..kbbcccccbddccccccccccccccddbcccccbbk..",
+  "..kbbbccccbbbbbbbbbbbbbbbbbbbbccccbbbk..",
+  "...kbbbbccbbbbccccccccccccbbbbccbbbbk...",
+  "...kkaaabbbbbccccccccccccccbbbbbaaakk...",
+  ".....kkkabbbccccccccccccccccbbbakkk.....",
+  ".......kabbbbbbccccccccbbbbbbaak........",
+  ".......kbbbbbbbbbbbbbbbbbbbbbbbk........",
+  ".......kbbbbbbaaaak..kaaaabbbbbk........",
+  ".......kbbbbbk....k..k....kbbbbk........",
+  ".......kccccck............kccccck.......",
+  ".......kccccck............kccccck.......",
+  ".......kbbbbbk............kbbbbbk.......",
+  ".......kbbbbbk............kbbbbbk.......",
+  ".......kbbbbbk............kbbbbbk.......",
+  ".......kaaaaak............kaaaaak.......",
+  "......kaaaaaak............kaaaaaak......",
+  "......kbbbbbbk............kbbbbbbk......",
+  "......kcccccck............kcccccck......",
+  "......kkkkkkkk............kkkkkkkk......",
+];
+
+const CHIBI_PROXIES = {};
+function buildSilhouetteProxy(role, rows, eyes) {
+  const m = maskOf(rows, 1);
+  const pixels = pixelsOf(rows, SILHOUETTE_PAL);
+  return {
+    role,
+    mask: m,
+    pixels,
+    x: -Math.floor(m.w / 2),
+    y: -m.h,
+    w: m.w,
+    h: m.h,
+    k: 2,
+    head: [0, -m.h],
+    chest: [0, -Math.round(m.h * 0.56)],
+    eyes,
+    silhouetteMode: true,
+  };
+}
+
+/**
+ * Chibi silhouette proxy for meta.actor effects (hero ~24x34, boss ~40x40), never using stock dummy #f53cd1.
+ */
+export function chibiSilhouetteProxy(role = "hero") {
+  const key = role === "boss" ? "boss" : "hero";
+  if (!CHIBI_PROXIES[key]) {
+    CHIBI_PROXIES[key] =
+      key === "boss"
+        ? buildSilhouetteProxy("boss", BOSS_SILHOUETTE, [[15, 10], [24, 10]])
+        : buildSilhouetteProxy("hero", CHIBI_HERO_SILHOUETTE, [[9, 7], [14, 7]]);
+  }
+  return CHIBI_PROXIES[key];
+}
+
+export { HERO, HERO2, HERO_PAL, DUMMY_PAL, CHIBI_HERO_SILHOUETTE, BOSS_SILHOUETTE };

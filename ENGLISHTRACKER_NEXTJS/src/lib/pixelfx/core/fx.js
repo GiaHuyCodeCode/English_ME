@@ -57,6 +57,7 @@ export function createFx(mod, o = {}) {
   return {
     meta,
     options: opts,
+    hasBack: typeof impl.drawBack === "function",
     get t() {
       return t;
     },

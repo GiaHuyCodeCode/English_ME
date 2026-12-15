@@ -16,6 +16,7 @@ import * as heroPalettes from '../components/exercises/vocabulary-blocks/hero-pa
 import * as fxWarmup from '../components/exercises/vocabulary-blocks/fx-warmup.ts';
 import * as bossIdentity from '../components/exercises/vocabulary-blocks/boss-identity/index.ts';
 import * as bossStage from '../components/exercises/vocabulary-blocks/boss-stage.ts';
+import * as weaponForge from '../lib/weapon-forge.ts';
 
 globalThis.ImageData ??= class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
 
@@ -77,6 +78,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === './fx-warmup') return fxWarmup;
       if (name === './boss-identity/index') return bossIdentity;
       if (name === './boss-stage') return bossStage;
+      if (name === '../../../lib/weapon-forge') return weaponForge;
       if (name === './perf-flags') return { killed: () => false };
       if (name === './pixel-fx-client') return { createPixelFxClient: () => localPixelClient(pixels) };
       throw new Error(name);
