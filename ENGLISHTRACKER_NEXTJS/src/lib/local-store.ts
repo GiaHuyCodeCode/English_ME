@@ -1,4 +1,6 @@
 import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
+import { applyBootstrapConfig } from './gacha/store';
+import { peekMastery } from './gacha/mastery-buffer';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
@@ -454,6 +456,7 @@ export function syncAllFromCloud(cloudData: any): boolean {
     // The battle reads the teacher's tuning from here (clamped; missing on older backends: defaults).
     setBattleTuning(memStore.ghostPace.battleTuning);
   }
+  if (cloudData.gacha) applyBootstrapConfig(cloudData.gacha);
   if (Array.isArray(cloudData.peerEncouragements)) {
     memStore.peerEncouragements = cloudData.peerEncouragements.map((p: any) => ({
       id: p.id,
@@ -870,6 +873,7 @@ export async function submitVocabularyAssignment(payload: {
       ghostSessionId: payload.ghostSessionId,
       sessionAnswers: payload.sessionAnswers,
       sessionMilestonesMs: payload.sessionMilestonesMs,
+      wordIdsByHero: peekMastery(),
     }),
   });
   upsertSubmissionInMem(sub);

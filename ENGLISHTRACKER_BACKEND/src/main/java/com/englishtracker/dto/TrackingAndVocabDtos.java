@@ -78,15 +78,24 @@ public class TrackingAndVocabDtos {
 
     public record SessionAnswer(UUID cardId, List<String> attempts) {}
 
-    public record FinishVocabularySessionRequest(List<SessionAnswer> answers, List<Integer> milestonesMs) {
-        public FinishVocabularySessionRequest(List<SessionAnswer> answers) { this(answers, null); }
+    public record FinishVocabularySessionRequest(List<SessionAnswer> answers, List<Integer> milestonesMs,
+                                                 java.util.Map<String, List<String>> wordIdsByHero) {
+        public FinishVocabularySessionRequest(List<SessionAnswer> answers, List<Integer> milestonesMs) { this(answers, milestonesMs, null); }
+        public FinishVocabularySessionRequest(List<SessionAnswer> answers) { this(answers, null, null); }
     }
 
     public record SessionAnswerResult(UUID cardId, String word, String studentAnswer, boolean isCorrect,
                                         boolean corrected, int attempts, String correctAnswer) {}
 
     public record VocabularySessionResult(UUID id, String mode, int score, int durationMs,
-                                          List<SessionAnswerResult> answers, List<Integer> milestonesMs) {}
+                                          List<SessionAnswerResult> answers, List<Integer> milestonesMs,
+                                          com.englishtracker.service.gacha.RewardService.RewardResult reward,
+                                          List<com.englishtracker.service.gacha.MasteryService.StarChange> starChanges) {
+        public VocabularySessionResult(UUID id, String mode, int score, int durationMs,
+                                       List<SessionAnswerResult> answers, List<Integer> milestonesMs) {
+            this(id, mode, score, durationMs, answers, milestonesMs, null, List.of());
+        }
+    }
 
     public record VocabProgressDto(
             UUID id,

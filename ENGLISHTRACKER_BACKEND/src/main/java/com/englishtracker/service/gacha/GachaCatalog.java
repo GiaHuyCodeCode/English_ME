@@ -1,0 +1,46 @@
+package com.englishtracker.service.gacha;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.List;
+import org.springframework.stereotype.Component;
+
+/** The 100 gacha heroes, read once from {@code gacha/hero-catalog.json} (exported from the TypeScript catalog). */
+@Component
+public class GachaCatalog {
+    public enum ScopeType { SCHOOL, ANIME }
+
+    public record CatalogHero(String id, String school, String work, boolean legendary) {}
+
+    private final List<CatalogHero> heroes;
+    private final List<String> schools;
+
+    public GachaCatalog() {
+        try (InputStream in = GachaCatalog.class.getResourceAsStream("/gacha/hero-catalog.json")) {
+            if (in == null) throw new IllegalStateException("gacha/hero-catalog.json is missing");
+            heroes = List.copyOf(Arrays.asList(new ObjectMapper().readValue(in, CatalogHero[].class)));
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot read gacha/hero-catalog.json", e);
+        }
+        schools = heroes.stream().map(CatalogHero::school).distinct().sorted().toList();
+    }
+
+    public List<CatalogHero> all() { return heroes; }
+
+    /** Sorted school ids; the weekly rotation walks this list. */
+    public List<String> schools() { return schools; }
+
+    public List<String> works() { return heroes.stream().map(CatalogHero::work).distinct().sorted().toList(); }
+
+    public List<CatalogHero> pool(ScopeType type, String scopeId) {
+        return heroes.stream()
+                .filter(h -> (type == ScopeType.SCHOOL ? h.school() : h.work()).equals(scopeId))
+                .toList();
+    }
+
+    public CatalogHero find(String heroId) {
+        return heroes.stream().filter(h -> h.id().equals(heroId)).findFirst().orElse(null);
+    }
+}

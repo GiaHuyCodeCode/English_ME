@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import BattleTuningCard from '@/components/teacher/BattleTuningCard';
+import GachaSettingsCard from '@/components/teacher/GachaSettingsCard';
 
 const toSeconds = (ms: number) => String(ms / 1000);
 
@@ -189,6 +190,8 @@ export default function TeacherSettingsPage() {
           </p>
         )}
       </Card>
+
+      <GachaSettingsCard refreshKey={isRefreshing} />
 
       <BattleTuningCard refreshKey={isRefreshing} />
     </div>

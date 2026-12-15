@@ -1,5 +1,6 @@
 'use client';
 
+import { CoinsEarned } from '@/components/gacha/CoinsEarned';
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Info, Compass, Trophy } from 'lucide-react';
@@ -662,6 +663,7 @@ export default function ExercisePage() {
             </div>
           )}
 
+          {result && <CoinsEarned />}
           {(result || isReview) && assignment.type !== 'grammar' && (
             <div className="space-y-4">
               {!isPractice && (

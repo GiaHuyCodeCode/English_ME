@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildTimeline, timelineEnd } from '../components/gacha/opening/timeline.ts';
+
+const base = { legendary: false, isNew: true, starBefore: 1, starAfter: 1, pityHit: false };
+const kinds = (t) => t.map((s) => s.kind);
+
+test('a new regular hero has four fact beats, no MP surge, 12 to 14 seconds', () => {
+  const t = buildTimeline(base);
+  assert.equal(kinds(t).filter((k) => k === 'fact').length, 4);
+  assert.deepEqual(t.filter((s) => s.kind === 'fact').map((s) => s.factIndex), [0, 1, 2, 3]);
+  assert.ok(!kinds(t).includes('mpSurge'));
+  const end = timelineEnd(t);
+  assert.ok(end >= 12 && end <= 14, `end ${end}`);
+});
+
+test('a legendary hero gets two extra beats and runs 18 to 22 seconds', () => {
+  const t = buildTimeline({ ...base, legendary: true });
+  assert.equal(kinds(t).filter((k) => k === 'legendaryExtra').length, 2);
+  const end = timelineEnd(t);
+  assert.ok(end >= 18 && end <= 22, `end ${end}`);
+});
+
+test('a duplicate shows the MP surge after the banner; crossing a star adds the ceremony right after', () => {
+  const dup = kinds(buildTimeline({ ...base, isNew: false }));
+  assert.ok(dup.indexOf('mpSurge') > dup.indexOf('banner'));
+  assert.ok(!dup.includes('starUp'));
+  const up = kinds(buildTimeline({ ...base, isNew: false, starAfter: 2 }));
+  assert.equal(up.indexOf('starUp'), up.indexOf('mpSurge') + 1);
+});
+
+test('beats start in order and only the leaking light overlaps another beat', () => {
+  for (const r of [base, { ...base, legendary: true }, { ...base, isNew: false, starAfter: 2 }]) {
+    const t = buildTimeline(r);
+    for (let i = 1; i < t.length; i++) assert.ok(t[i].at >= t[i - 1].at, 'at ascends');
+    const solid = t.filter((s) => s.kind !== 'leak');
+    for (let i = 1; i < solid.length; i++) {
+      assert.ok(solid[i].at + 1e-9 >= solid[i - 1].at + solid[i - 1].dur, `${solid[i].kind} overlaps ${solid[i - 1].kind}`);
+    }
+  }
+});
+
+test('no beat can be skipped and the scene always starts with tearing', () => {
+  const t = buildTimeline({ ...base, legendary: true, pityHit: true });
+  assert.equal(t[0].kind, 'tear');
+  assert.ok(t.every((s) => s.skippable === undefined || s.skippable === false));
+  assert.equal(t.at(-1).kind, 'toChest');
+});

@@ -56,6 +56,18 @@ public class VocabularySessionService {
     private final StudentRepository students;
     private final GhostPaceConfigRepository ghostPace;
     private final JdbcTemplate jdbc;
+    private com.englishtracker.service.gacha.RewardService rewards;
+    private com.englishtracker.service.gacha.MasteryService mastery;
+    private com.englishtracker.service.gacha.DailyGoalService dailyGoal;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDailyGoal(com.englishtracker.service.gacha.DailyGoalService dailyGoal) { this.dailyGoal = dailyGoal; }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setMastery(com.englishtracker.service.gacha.MasteryService mastery) { this.mastery = mastery; }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setRewards(com.englishtracker.service.gacha.RewardService rewards) { this.rewards = rewards; }
 
     public VocabularySessionService(VocabularyService vocabulary, VocabularyReviewSessionRepository sessions,
                                     VocabCardRepository cards, VocabProgressRepository progress,
@@ -462,12 +474,50 @@ public class VocabularySessionService {
         vocabulary.lockCatalog();
         StudentEntity student = vocabulary.lockStudent(studentId);
         VocabularyReviewSession session = ownedSession(studentId, sessionId, null);
+        com.englishtracker.service.gacha.RewardService.RewardResult reward = null;
+        List<com.englishtracker.service.gacha.MasteryService.StarChange> starChanges = List.of();
         if (session.getCompletedAt() == null) {
             complete(session, request.answers(), request.milestonesMs(), Instant.now());
             vocabulary.recordSessionReviews(student, session);
+            Instant at = Instant.now();
+            reward = awardSession(student, session, at);
+            starChanges = recordMastery(student, session, request.wordIdsByHero(), at);
+        } else if (rewards != null) {
+            reward = rewards.rewardFor(studentId, sessionId);
         }
         return new VocabularySessionResult(session.getId(), session.getMode(), session.getScore(),
-                session.getDurationMs(), session.getAnswers(), session.getMilestonesMs());
+                session.getDurationMs(), session.getAnswers(), session.getMilestonesMs(), reward, starChanges);
+    }
+
+    /** Credits mastery points; only words the server graded correct in this session count. */
+    public List<com.englishtracker.service.gacha.MasteryService.StarChange> recordMastery(
+            StudentEntity student, VocabularyReviewSession session, Map<String, List<String>> wordIdsByHero, Instant at) {
+        if (mastery == null || wordIdsByHero == null || wordIdsByHero.isEmpty()) return List.of();
+        Set<String> correct = new HashSet<>();
+        for (SessionAnswerResult a : session.getAnswers()) if (a.isCorrect()) correct.add(a.cardId().toString());
+        Map<String, List<String>> clean = new LinkedHashMap<>();
+        wordIdsByHero.forEach((hero, ids) -> clean.put(hero,
+                ids == null ? List.of() : ids.stream().filter(correct::contains).distinct().toList()));
+        return mastery.recordWords(student.getId(), clean, at.atZone(VIETNAM).toLocalDate());
+    }
+
+    /** Pays a freshly completed battle: quest once per assignment, otherwise diminishing practice. */
+    public com.englishtracker.service.gacha.RewardService.RewardResult awardSession(
+            StudentEntity student, VocabularyReviewSession session, Instant at) {
+        if (rewards == null) return null;
+        int correct = 0, run = 0, best = 0;
+        for (SessionAnswerResult a : session.getAnswers()) {
+            if (a.isCorrect()) { correct++; best = Math.max(best, ++run); } else run = 0;
+        }
+        if (dailyGoal != null && correct > 0) {
+            dailyGoal.addCorrectWords(student.getId(), correct, com.englishtracker.service.gacha.GachaDays.dayOf(at));
+        }
+        boolean quest = session.getAssignmentId() != null;
+        String lesson = quest ? session.getAssignmentId() : "deck:" + session.getWordSet();
+        return rewards.awardSession(student.getId(), session.getId(),
+                quest ? com.englishtracker.service.gacha.RewardService.SessionKind.QUEST
+                      : com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE,
+                lesson, correct, best, at);
     }
 
     VocabularyReviewSession ownedSession(UUID studentId, UUID id, String assignmentId) {

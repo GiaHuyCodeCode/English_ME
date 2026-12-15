@@ -10,6 +10,10 @@ import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
 import { HonorBoards, myHonorTitles, myBestHonor, honorMedalsById } from '@/components/ui/HonorBoards';
 import { MissionCard } from './MissionCard';
+import { PlayStyleToggle } from '@/components/gacha/PlayStyleToggle';
+import { gachaEnabled } from '@/lib/gacha/rollout';
+import { GachaFeedToast } from '@/components/gacha/GachaFeedToast';
+import { useBattleSetupGate } from '@/components/gacha/useBattleSetupGate';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
@@ -99,6 +103,7 @@ function readLobbySchedule(studentName: string, studentId?: string) {
 }
 
 export function QuestLobby() {
+  const battleGate = useBattleSetupGate();
   const router = useRouter();
   const online = useOnlineStatus();
   const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready' | 'error'>('checking');
@@ -468,6 +473,10 @@ export function QuestLobby() {
             </ul>
           )}
         </div>
+        <PlayStyleToggle />
+        {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}
+        {gachaEnabled() && <Link href="/student/tui-me" className="tower-back inline-flex cursor-pointer items-center gap-1.5">🎁 Túi Mê</Link>}
+        {battleGate.sheet}
         {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
           type="button"
           className="tower-back inline-flex cursor-pointer"
@@ -631,6 +640,7 @@ export function QuestLobby() {
                       hasDraft={draftIds.has(m.id)}
                       classProgress={classProgress?.progressByAssignment[m.id]}
                       totalStudents={fallbackTotalStudents}
+                      onStart={battleGate.onStart}
                     />
                   ) : (
                     <MissionCard
@@ -641,6 +651,7 @@ export function QuestLobby() {
                       score={null}
                       classProgress={classProgress?.progressByAssignment[m.id]}
                       totalStudents={fallbackTotalStudents}
+                      onStart={battleGate.onStart}
                     />
                   )
                 )}
@@ -668,6 +679,7 @@ export function QuestLobby() {
                   classProgress={classProgress?.progressByAssignment[schedule.done[contentPage].id]}
                   totalStudents={fallbackTotalStudents}
                   practice
+                  onStart={battleGate.onStart}
                 />}
                 {pageControls(practicePageCount)}
               </>

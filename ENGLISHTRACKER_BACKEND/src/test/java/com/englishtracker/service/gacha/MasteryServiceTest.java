@@ -1,0 +1,66 @@
+package com.englishtracker.service.gacha;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.englishtracker.service.gacha.MasteryService.StarChange;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+
+class MasteryServiceTest {
+    private final InMemoryGachaStore store = new InMemoryGachaStore();
+    private final MasteryService mastery = new MasteryService(store);
+    private final UUID student = UUID.randomUUID();
+    private static final LocalDate DAY = LocalDate.of(2026, 3, 2);
+
+    private static List<String> words(int n) { return IntStream.range(0, n).mapToObj(i -> "w" + i).toList(); }
+
+    @Test
+    void oneHundredFiftyDistinctWordsGiveMpAndStarTwo() {
+        store.saveCard(student, "zoro", 1, 0);
+        List<StarChange> changes = mastery.recordWords(student, Map.of("zoro", words(150)), DAY);
+        assertEquals(1, changes.size());
+        assertEquals(new StarChange("zoro", 1, 2, 150), changes.get(0));
+    }
+
+    @Test
+    void sameWordTwiceInADayCountsOnce() {
+        store.saveCard(student, "zoro", 1, 0);
+        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY);
+        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY);
+        assertEquals(1, store.findCard(student, "zoro").orElseThrow().mp());
+    }
+
+    @Test
+    void sameWordCountsAgainOnTheNextDay() {
+        store.saveCard(student, "zoro", 1, 0);
+        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY);
+        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY.plusDays(1));
+        assertEquals(2, store.findCard(student, "zoro").orElseThrow().mp());
+    }
+
+    @Test
+    void unownedHeroIsIgnoredAndCreatesNoCard() {
+        List<StarChange> changes = mastery.recordWords(student, Map.of("ghost", words(5)), DAY);
+        assertTrue(changes.isEmpty());
+        assertTrue(store.findCard(student, "ghost").isEmpty());
+    }
+
+    @Test
+    void starCapsAtFourButMpKeepsCounting() {
+        store.saveCard(student, "zoro", 3, 990);
+        List<StarChange> changes = mastery.recordWords(student, Map.of("zoro", words(30)), DAY);
+        assertEquals(new StarChange("zoro", 3, 4, 1020), changes.get(0));
+        mastery.recordWords(student, Map.of("zoro", words(30)), DAY.plusDays(1));
+        assertEquals(4, store.findCard(student, "zoro").orElseThrow().star());
+    }
+
+    @Test
+    void addMpUsedByDuplicateCardsReturnsTheUpdatedCard() {
+        store.saveCard(student, "zoro", 1, 70);
+        GachaStore.Card card = mastery.addMp(student, "zoro", 60);
+        assertEquals(130, card.mp());
+        assertEquals(2, card.star());
+    }
+}

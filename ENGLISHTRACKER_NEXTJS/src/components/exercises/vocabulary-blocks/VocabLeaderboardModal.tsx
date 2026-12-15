@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { gachaApi } from '@/lib/gacha/api';
+import { frameRing, profileByName, type FeedProfile } from '@/lib/gacha/feed-view';
 import { getStudentColors } from '@/lib/local-store';
 import { Dumbbell, TrendingUp } from 'lucide-react';
 import { Dialog } from '@/components/ui/dialog';
@@ -34,6 +36,13 @@ export function VocabLeaderboardModal({
   currentStudentName,
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabType>('hardworking');
+  const [profiles, setProfiles] = useState<Map<string, FeedProfile>>(new Map());
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
+    gachaApi.feed().then((f) => { if (alive) setProfiles(profileByName(f.profiles)); }).catch(() => {});
+    return () => { alive = false; };
+  }, [isOpen]);
 
   const sortedList = [...leaderboard].sort((a, b) =>
     activeTab === 'hardworking'
@@ -71,6 +80,7 @@ export function VocabLeaderboardModal({
           <div className="space-y-2">
             {sortedList.map((item, index) => {
               const colors = getStudentColors(item.studentName);
+              const prof = profiles.get(item.studentName);
               const isSelf = item.studentName === currentStudentName;
 
               return (
@@ -90,7 +100,7 @@ export function VocabLeaderboardModal({
                     </span>
 
                     <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center border font-bold text-xs shrink-0 ${colors.bg} ${colors.text} ${colors.border}`}
+                      className={`w-9 h-9 rounded-full flex items-center justify-center border font-bold text-xs shrink-0 ${colors.bg} ${colors.text} ${colors.border} ${prof ? frameRing(prof.frame) : ''}`}
                     >
                       <MascotBadge name={item.studentName} size={28} />
                     </div>
@@ -99,6 +109,7 @@ export function VocabLeaderboardModal({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-sm font-semibold text-foreground">{item.studentName}</span>
                         {isSelf && <Badge variant="accent">Bạn</Badge>}
+                        {prof?.title && <Badge variant="success">{prof.title}</Badge>}
                       </div>
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {activeTab === 'hardworking'

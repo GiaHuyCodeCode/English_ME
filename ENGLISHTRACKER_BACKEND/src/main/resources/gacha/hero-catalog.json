@@ -1,0 +1,602 @@
+[
+  {
+    "id": "azure_blade",
+    "school": "blades",
+    "work": "Sword Art Online",
+    "legendary": false
+  },
+  {
+    "id": "crimson_moon",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "flame_brawler",
+    "school": "pirate",
+    "work": "One Piece",
+    "legendary": false
+  },
+  {
+    "id": "steel_vanguard",
+    "school": "berserker",
+    "work": "Berserk",
+    "legendary": false
+  },
+  {
+    "id": "lunar_samurai",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "solar_flux",
+    "school": "archmage",
+    "work": "Nanatsu no Taizai",
+    "legendary": false
+  },
+  {
+    "id": "emerald_saber",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "thunder_ronin",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": true
+  },
+  {
+    "id": "void_reaper",
+    "school": "exorcist",
+    "work": "Soul Eater",
+    "legendary": true
+  },
+  {
+    "id": "aurora_valkyrie",
+    "school": "blades",
+    "work": "Sword Art Online",
+    "legendary": true
+  },
+  {
+    "id": "spiral_ninja",
+    "school": "chakra",
+    "work": "Naruto",
+    "legendary": false
+  },
+  {
+    "id": "ki_master",
+    "school": "ki",
+    "work": "Dragon Ball",
+    "legendary": true
+  },
+  {
+    "id": "water_breather",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "three_sword",
+    "school": "pirate",
+    "work": "One Piece",
+    "legendary": false
+  },
+  {
+    "id": "sky_scout",
+    "school": "berserker",
+    "work": "Attack on Titan",
+    "legendary": false
+  },
+  {
+    "id": "infinity_sorcerer",
+    "school": "domain",
+    "work": "Jujutsu Kaisen",
+    "legendary": true
+  },
+  {
+    "id": "steel_alchemist",
+    "school": "alchemy",
+    "work": "Fullmetal Alchemist",
+    "legendary": false
+  },
+  {
+    "id": "moon_sailor",
+    "school": "stage",
+    "work": "Sailor Moon",
+    "legendary": false
+  },
+  {
+    "id": "flame_pillar",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "godspeed_kid",
+    "school": "nen",
+    "work": "Hunter x Hunter",
+    "legendary": false
+  },
+  {
+    "id": "storm_avenger",
+    "school": "chakra",
+    "work": "Naruto",
+    "legendary": false
+  },
+  {
+    "id": "caped_puncher",
+    "school": "onepunch",
+    "work": "One Punch Man",
+    "legendary": true
+  },
+  {
+    "id": "frost_flame",
+    "school": "academy",
+    "work": "My Hero Academia",
+    "legendary": false
+  },
+  {
+    "id": "pegasus_knight",
+    "school": "ki",
+    "work": "Saint Seiya",
+    "legendary": false
+  },
+  {
+    "id": "shadow_summoner",
+    "school": "clan",
+    "work": "Jujutsu Kaisen",
+    "legendary": false
+  },
+  {
+    "id": "tower_climber",
+    "school": "tower",
+    "work": "Fate/stay night",
+    "legendary": false
+  },
+  {
+    "id": "iron_monk",
+    "school": "brawler",
+    "work": "Hunter x Hunter",
+    "legendary": false
+  },
+  {
+    "id": "plum_swordsman",
+    "school": "murim",
+    "work": "Return of the Mount Hua Sect",
+    "legendary": false
+  },
+  {
+    "id": "card_magician",
+    "school": "nen",
+    "work": "Hunter x Hunter",
+    "legendary": false
+  },
+  {
+    "id": "chain_hunter",
+    "school": "devil",
+    "work": "Tokyo Ghoul",
+    "legendary": false
+  },
+  {
+    "id": "beast_tamer",
+    "school": "clan",
+    "work": "Naruto",
+    "legendary": false
+  },
+  {
+    "id": "mecha_pilot",
+    "school": "machina",
+    "work": "Tengen Toppa Gurren Lagann",
+    "legendary": false
+  },
+  {
+    "id": "idol_mage",
+    "school": "stage",
+    "work": "Vocaloid",
+    "legendary": false
+  },
+  {
+    "id": "ink_painter",
+    "school": "clan",
+    "work": "Naruto",
+    "legendary": false
+  },
+  {
+    "id": "dragon_emperor",
+    "school": "ki",
+    "work": "Saint Seiya",
+    "legendary": true
+  },
+  {
+    "id": "time_sage",
+    "school": "domain",
+    "work": "JoJo's Bizarre Adventure",
+    "legendary": true
+  },
+  {
+    "id": "phoenix_saint",
+    "school": "ki",
+    "work": "Saint Seiya",
+    "legendary": true
+  },
+  {
+    "id": "abyss_king",
+    "school": "domain",
+    "work": "Jujutsu Kaisen",
+    "legendary": true
+  },
+  {
+    "id": "sprout_guardian",
+    "school": "clan",
+    "work": "Naruto",
+    "legendary": false
+  },
+  {
+    "id": "dumpling_chef",
+    "school": "pirate",
+    "work": "One Piece",
+    "legendary": false
+  },
+  {
+    "id": "story_reader",
+    "school": "knight",
+    "work": "Black Clover",
+    "legendary": false
+  },
+  {
+    "id": "spirit_medium",
+    "school": "exorcist",
+    "work": "Inuyasha",
+    "legendary": false
+  },
+  {
+    "id": "electric_cat",
+    "school": "bankai",
+    "work": "Bleach",
+    "legendary": false
+  },
+  {
+    "id": "estate_engineer",
+    "school": "machina",
+    "work": "The Greatest Estate Developer",
+    "legendary": false
+  },
+  {
+    "id": "insect_shifter",
+    "school": "clan",
+    "work": "Naruto",
+    "legendary": false
+  },
+  {
+    "id": "dream_swordsman",
+    "school": "domain",
+    "work": "Bleach",
+    "legendary": false
+  },
+  {
+    "id": "saw_berserker",
+    "school": "bankai",
+    "work": "Bleach",
+    "legendary": false
+  },
+  {
+    "id": "boxer_ghost",
+    "school": "brawler",
+    "work": "Hajime no Ippo",
+    "legendary": false
+  },
+  {
+    "id": "barbarian_survivor",
+    "school": "brawler",
+    "work": "Vinland Saga",
+    "legendary": false
+  },
+  {
+    "id": "nano_murim",
+    "school": "machina",
+    "work": "Cyberpunk: Edgerunners",
+    "legendary": false
+  },
+  {
+    "id": "hero_hunter",
+    "school": "onepunch",
+    "work": "One Punch Man",
+    "legendary": false
+  },
+  {
+    "id": "dungeon_farmer",
+    "school": "blades",
+    "work": "DanMachi",
+    "legendary": false
+  },
+  {
+    "id": "nine_tails",
+    "school": "chakra",
+    "work": "Naruto",
+    "legendary": false
+  },
+  {
+    "id": "sun_saiyan",
+    "school": "ki",
+    "work": "Dragon Ball",
+    "legendary": false
+  },
+  {
+    "id": "rubber_captain",
+    "school": "pirate",
+    "work": "One Piece",
+    "legendary": false
+  },
+  {
+    "id": "soul_swordsman",
+    "school": "bankai",
+    "work": "Bleach",
+    "legendary": false
+  },
+  {
+    "id": "scarlet_sharingan",
+    "school": "chakra",
+    "work": "Naruto",
+    "legendary": false
+  },
+  {
+    "id": "fire_fairy",
+    "school": "archmage",
+    "work": "Fairy Tail",
+    "legendary": false
+  },
+  {
+    "id": "titan_heir",
+    "school": "berserker",
+    "work": "Attack on Titan",
+    "legendary": false
+  },
+  {
+    "id": "hunters_chain",
+    "school": "nen",
+    "work": "Hunter x Hunter",
+    "legendary": false
+  },
+  {
+    "id": "sun_breath",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "mist_breath",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "insect_breath",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "love_breath",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false
+  },
+  {
+    "id": "black_clover",
+    "school": "knight",
+    "work": "Black Clover",
+    "legendary": false
+  },
+  {
+    "id": "wind_yuno",
+    "school": "knight",
+    "work": "Black Clover",
+    "legendary": false
+  },
+  {
+    "id": "hero_academy",
+    "school": "academy",
+    "work": "My Hero Academia",
+    "legendary": false
+  },
+  {
+    "id": "blast_hero",
+    "school": "academy",
+    "work": "My Hero Academia",
+    "legendary": false
+  },
+  {
+    "id": "gravity_hero",
+    "school": "academy",
+    "work": "My Hero Academia",
+    "legendary": false
+  },
+  {
+    "id": "spy_thorn",
+    "school": "devil",
+    "work": "Spy x Family",
+    "legendary": false
+  },
+  {
+    "id": "esper_child",
+    "school": "onepunch",
+    "work": "One Punch Man",
+    "legendary": false
+  },
+  {
+    "id": "chainsaw_heart",
+    "school": "devil",
+    "work": "Chainsaw Man",
+    "legendary": false
+  },
+  {
+    "id": "bomb_devil",
+    "school": "devil",
+    "work": "Chainsaw Man",
+    "legendary": false
+  },
+  {
+    "id": "devil_hunter",
+    "school": "knight",
+    "work": "Black Clover",
+    "legendary": false
+  },
+  {
+    "id": "blue_exorcist",
+    "school": "exorcist",
+    "work": "Ao no Exorcist",
+    "legendary": false
+  },
+  {
+    "id": "alchemist_flame",
+    "school": "alchemy",
+    "work": "Fullmetal Alchemist",
+    "legendary": false
+  },
+  {
+    "id": "stone_scientist",
+    "school": "machina",
+    "work": "Dr. Stone",
+    "legendary": false
+  },
+  {
+    "id": "alchemy_princess",
+    "school": "alchemy",
+    "work": "Fullmetal Alchemist",
+    "legendary": false
+  },
+  {
+    "id": "slime_king",
+    "school": "archmage",
+    "work": "Tensei Shitara Slime Datta Ken",
+    "legendary": false
+  },
+  {
+    "id": "shield_hero",
+    "school": "berserker",
+    "work": "Tate no Yuusha",
+    "legendary": false
+  },
+  {
+    "id": "spear_hero",
+    "school": "tower",
+    "work": "Tate no Yuusha",
+    "legendary": false
+  },
+  {
+    "id": "reincarnated_mage",
+    "school": "archmage",
+    "work": "Mushoku Tensei",
+    "legendary": false
+  },
+  {
+    "id": "shadow_atomic",
+    "school": "shadow",
+    "work": "The Eminence in Shadow",
+    "legendary": false
+  },
+  {
+    "id": "time_leaper",
+    "school": "domain",
+    "work": "Re:Zero",
+    "legendary": false
+  },
+  {
+    "id": "solo_monarch",
+    "school": "shadow",
+    "work": "Solo Leveling",
+    "legendary": false
+  },
+  {
+    "id": "solo_iron",
+    "school": "shadow",
+    "work": "Solo Leveling",
+    "legendary": false
+  },
+  {
+    "id": "tower_bam",
+    "school": "tower",
+    "work": "Tower of God",
+    "legendary": false
+  },
+  {
+    "id": "tower_khun",
+    "school": "tower",
+    "work": "Tower of God",
+    "legendary": false
+  },
+  {
+    "id": "tower_rak",
+    "school": "tower",
+    "work": "Tower of God",
+    "legendary": false
+  },
+  {
+    "id": "murim_reborn",
+    "school": "murim",
+    "work": "Legend of the Northern Blade",
+    "legendary": false
+  },
+  {
+    "id": "mount_hua",
+    "school": "murim",
+    "work": "Return of the Mount Hua Sect",
+    "legendary": false
+  },
+  {
+    "id": "nano_demon",
+    "school": "murim",
+    "work": "Nano Machine",
+    "legendary": false
+  },
+  {
+    "id": "murim_log",
+    "school": "brawler",
+    "work": "Hokuto no Ken",
+    "legendary": false
+  },
+  {
+    "id": "reader_omniscient",
+    "school": "stars",
+    "work": "Omniscient Reader's Viewpoint",
+    "legendary": false
+  },
+  {
+    "id": "constellation_writer",
+    "school": "stars",
+    "work": "Omniscient Reader's Viewpoint",
+    "legendary": false
+  },
+  {
+    "id": "returner_magic",
+    "school": "archmage",
+    "work": "A Returner's Magic Should Be Special",
+    "legendary": false
+  },
+  {
+    "id": "greatest_builder",
+    "school": "machina",
+    "work": "Dragon Ball",
+    "legendary": false
+  },
+  {
+    "id": "noble_vampire",
+    "school": "shadow",
+    "work": "Noblesse",
+    "legendary": false
+  },
+  {
+    "id": "unordinary_ace",
+    "school": "stars",
+    "work": "unOrdinary",
+    "legendary": false
+  },
+  {
+    "id": "levelling_farmer",
+    "school": "nen",
+    "work": "Hunter x Hunter",
+    "legendary": false
+  }
+]

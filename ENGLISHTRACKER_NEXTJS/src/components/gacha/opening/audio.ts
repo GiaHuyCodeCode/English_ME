@@ -1,0 +1,47 @@
+import { playTone } from '@/lib/game-sfx';
+import type { BeatKind } from './timeline';
+
+/** Synthesised with the project's own WebAudio tone helper (no sample files), so it respects the SFX mute. */
+export interface SoundSpec { freq: number; dur: number; type: OscillatorType; vol: number; to?: number }
+
+const SOUNDS: Readonly<Record<BeatKind, SoundSpec>> = {
+  tear: { freq: 220, dur: 0.6, type: 'sawtooth', vol: 0.1, to: 70 },
+  leak: { freq: 330, dur: 0.9, type: 'sine', vol: 0.05, to: 660 },
+  fact: { freq: 180, dur: 0.14, type: 'square', vol: 0.12, to: 90 },
+  flip: { freq: 880, dur: 0.35, type: 'triangle', vol: 0.14, to: 220 },
+  perform: { freq: 300, dur: 0.3, type: 'sawtooth', vol: 0.1, to: 120 },
+  banner: { freq: 523, dur: 0.4, type: 'triangle', vol: 0.12 },
+  mpSurge: { freq: 400, dur: 1.2, type: 'sine', vol: 0.08, to: 900 },
+  starUp: { freq: 784, dur: 0.7, type: 'triangle', vol: 0.14 },
+  legendaryExtra: { freq: 110, dur: 1.1, type: 'sawtooth', vol: 0.12, to: 55 },
+  toChest: { freq: 600, dur: 0.1, type: 'triangle', vol: 0.08 },
+};
+
+export function soundFor(kind: BeatKind): SoundSpec | undefined {
+  return SOUNDS[kind];
+}
+
+/** Riser: each fact beat plays one step higher than the last. */
+export function factPitch(index: number): number {
+  return 260 * Math.pow(2, (index * 3) / 12);
+}
+
+/** Vibration length in ms; 0 means none. */
+export function vibrationFor(kind: BeatKind): number {
+  if (kind === 'tear') return 30;
+  if (kind === 'flip') return 120;
+  return 0;
+}
+
+export function playBeat(kind: BeatKind, factIndex = 0, reducedMotion = false): void {
+  const s = soundFor(kind);
+  if (s) {
+    playTone(s.freq, s.dur, s.type, s.vol, 0, s.to);
+    if (kind === 'fact') playTone(factPitch(factIndex), 0.22, 'triangle', 0.1);
+    if (kind === 'starUp') { playTone(988, 0.5, 'triangle', 0.12, 0.12); playTone(1319, 0.6, 'triangle', 0.1, 0.26); }
+  }
+  const v = vibrationFor(kind);
+  if (v > 0 && !reducedMotion && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try { navigator.vibrate(v); } catch { /* unsupported (iOS Safari) */ }
+  }
+}
