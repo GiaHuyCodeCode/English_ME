@@ -14,7 +14,7 @@ import { ChestArt } from '../ChestArt';
 import { StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
 import { heroEntry } from '../HeroCard';
-import { playBeat } from './audio';
+import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
 import { StarUpCeremony } from './StarUpCeremony';
 import { companionFx, pityCue } from './cues';
@@ -125,6 +125,8 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   }, [result.heroId, result.legendary]);
 
   const step = phase === 'play' ? activeStep(steps, t) : null;
+  const lidPopped = step?.kind === 'tear' && t - step.at > LID_POP_AT;
+  useEffect(() => { if (lidPopped) playLidPop(reduced.current); }, [lidPopped]);
   const stepKey = step ? `${step.kind}:${step.factIndex ?? ''}` : phase;
 
   // Each new beat: hit-stop, sparks, buzz.
@@ -212,7 +214,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           )}
           {kind === 'tear' && (
             <>
-              <div className={`${styles.doorBag} ${styles.bagTear}`}><ChestArt kind={bagKind} lift={step && t - step.at > 0.5 ? 1 : 0.25} className={styles.bagArt} /></div>
+              <div className={`${styles.doorBag} ${styles.bagTear}`}><ChestArt kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
               <div className={styles.leak} />
             </>
           )}

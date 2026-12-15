@@ -44,3 +44,16 @@ export function playBeat(kind: BeatKind, factIndex = 0, reducedMotion = false): 
     try { navigator.vibrate(v); } catch { /* unsupported (iOS Safari) */ }
   }
 }
+
+/** Seconds into the tear beat when the lid pops (the same moment the lid art lifts). */
+export const LID_POP_AT = 0.5;
+
+/** The lid latch: a dry click, a low thump of wood and a short shimmer of the light coming out. */
+export function playLidPop(reducedMotion = false): void {
+  playTone(1400, 0.05, 'square', 0.1, 0, 320);
+  playTone(150, 0.16, 'sine', 0.16, 0.02, 55);
+  playTone(1568, 0.3, 'triangle', 0.06, 0.1, 2093);
+  if (!reducedMotion && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try { navigator.vibrate(40); } catch { /* unsupported (iOS Safari) */ }
+  }
+}
