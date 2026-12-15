@@ -4,6 +4,8 @@
 import { useSyncExternalStore } from 'react';
 
 export interface BattleTuning {
+  /** Hero chủ lực: one random hero fights the whole lesson and grows with the streak; false = a new hero at each streak milestone. */
+  heroMain: boolean;
   normalComboStretch: number;
   normalUltiStretch: number;
   /** Longest an ultimate may play in Normal, seconds. */
@@ -50,6 +52,7 @@ interface SwitchField {
 export type BattleTuningField = NumberField | SwitchField;
 
 export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
+  heroMain: false,
   normalComboStretch: 1,
   normalUltiStretch: 1.25,
   normalUltiMaxSec: 6.5,
@@ -68,6 +71,13 @@ export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
 
 /** The dashboard's form, grouped as it is shown. Labels are for the teacher. */
 export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string; fields: readonly BattleTuningField[] }[] = [
+  {
+    title: 'Hero',
+    description: 'Cách hero thay đổi khi học sinh đạt chuỗi đúng 5, 10, 15, 20.',
+    fields: [
+      { key: 'heroMain', kind: 'switch', label: 'Hero chủ lực (tắt = Đổi hero)', hint: 'Bật: vào bài random 1 hero, hero mạnh dần theo chuỗi; mỗi mốc chuỗi học sinh chọn Nâng cấp hoặc Đổi hero. Tắt: mỗi mốc chuỗi tự đổi sang hero khác như trước.' },
+    ],
+  },
   {
     title: 'Chế độ Normal',
     description: 'Nhịp chiêu ở chế độ chiến đấu mặc định.',

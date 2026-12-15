@@ -16,6 +16,7 @@ import {
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   rollMatchWarriors,
+  getWarriorDef,
   selectBossSkill,
   selectHeroSkill,
   STAGE_CLEAR_PAUSE_MS,
@@ -26,7 +27,9 @@ import {
   type MatchWarriors,
 } from './combat-engine';
 import { exchangeEnterAction, heroSequenceTailMs } from './exchange-skip';
-import { drawMatchWarriors, rerollFreshWarrior } from '@/lib/warrior-deck';
+import { drawMainHero, drawMatchWarriors, rerollFreshWarrior, swapMainHero } from '@/lib/warrior-deck';
+import { useBattleTuning } from './battle-tuning';
+import HeroChoicePrompt from './HeroChoicePrompt';
 
 interface TestBlockProps {
   vocabCards: VocabCard[];
@@ -109,15 +112,29 @@ export function TestBlock({
   const [matchWarriors, setMatchWarriors] = useState<
     MatchWarriors
   >(() => rollMatchWarriors());
+  // Hero chủ lực (teacher setting): one hero for the whole match; each streak milestone offers Nâng cấp / Đổi hero.
+  const { heroMain } = useBattleTuning();
+  const [heroChoice, setHeroChoice] = useState(false);
+  useEffect(() => {
+    if (heroMain) setMatchWarriors((m) => (m.every((id) => id === m[0]) ? m : [m[0], m[0], m[0], m[0], m[0]]));
+    else setHeroChoice(false);
+  }, [heroMain]);
+  const heroPrompt = heroMain && heroChoice ? (
+    <HeroChoicePrompt
+      heroName={getWarriorDef(matchWarriors[transformState.form]).name}
+      onUpgrade={() => setHeroChoice(false)}
+      onSwap={() => { setMatchWarriors((m) => swapMainHero(m, transformState.form)); setHeroChoice(false); }}
+    />
+  ) : null;
   // Dropping a streak level (wrong answer) also brings a new warrior, not the one that form had before.
   const shownFormRef = useRef(transformState.form);
   useEffect(() => {
     const prev = shownFormRef.current;
     shownFormRef.current = transformState.form;
-    if (transformState.form < prev) {
+    if (!heroMain && transformState.form < prev) {
       setMatchWarriors((m) => rerollFreshWarrior(m, transformState.form, m[prev]));
     }
-  }, [transformState.form]);
+  }, [transformState.form, heroMain]);
   const [bossOrder, setBossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [activeCombat, setActiveCombat] = useState<{
     cardId: string;
@@ -145,7 +162,8 @@ export function TestBlock({
     selectedCards.current.clear();
     setStreak(0);
     setTransformState(INITIAL_HERO_TRANSFORM_STATE);
-    setMatchWarriors(drawMatchWarriors());
+    setMatchWarriors(heroMain ? drawMainHero() : drawMatchWarriors());
+    setHeroChoice(false);
     setBossOrder(rollRound1BossOrder());
     setActiveCombat(null);
     // The order and options remain stable while answers are entered.
@@ -207,7 +225,8 @@ export function TestBlock({
         const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, distinctCards.length));
         // The next warrior is only decided the moment the streak milestone is hit.
         const switchingWarrior = isWarriorMilestone(nextTransform.streak);
-        const formWarriors = switchingWarrior
+        if (switchingWarrior && heroMain) setHeroChoice(true);
+        const formWarriors = switchingWarrior && !heroMain
           ? rerollFreshWarrior(matchWarriors, nextTransform.form)
           : matchWarriors;
         if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
@@ -473,7 +492,8 @@ export function TestBlock({
             seals={seals}
             streak={streak}
             heroForm={transformState.form}
-            warriorId={matchWarriors[transformState.form]}
+            overlay={heroPrompt}
+        warriorId={matchWarriors[transformState.form]}
             auraColor={auraColor}
             combo={streak >= 3 && revealed && correctChoice}
             heroSkill={activeCombat?.cardId === card.id ? activeCombat.heroSkill : undefined}

@@ -450,3 +450,24 @@ test('over-budget expired ulti phases stagger at most one spawn per frame instea
   assert.equal(layer.waitingCount, 0, 'the remaining phase releases cleanly on the next frame');
   assert.equal(layer.droppedCount, 0, 'no waiting effect is dropped');
 });
+
+test('a screen cover (transition wipe) is centred on the arena, not anchored from its top-left at the action', () => {
+  const W = 390, H = 180, s = 2;
+  for (const id of ['slashWipe', 'diamondWipe', 'starIris', 'glitchWipe', 'shatterWipe', 'pixelDissolve']) {
+    const layer = createPixelFxLayer();
+    const canvas = fakeCanvas();
+    layer.render(canvas, W, H, s, 0, false, 0);
+    layer.cue({ fx: id, at: 'screen' }, { x: 300, y: 100, floorY: 150, scale: s, seed: 3 }, 0, 1);
+    const cw = W / s, ch = H / s;
+    let covered = 0;
+    for (let i = 0; i < 90; i++) {
+      layer.render(canvas, W, H, s, 1 / 30, false, 16 + i * 33);
+      const d = canvas.shots.at(-1);
+      if (!d) continue;
+      const a = (x, y) => d[(y * cw + x) * 4 + 3];
+      // The old bug: the cover hung from the action's position, so the arena's top-left never went dark.
+      if ([[1, 1], [cw - 2, 1], [1, ch - 2], [cw - 2, ch - 2]].every(([x, y]) => a(x, y) > 200)) covered++;
+    }
+    assert.ok(covered > 0, `${id}: never covers the whole arena`);
+  }
+});

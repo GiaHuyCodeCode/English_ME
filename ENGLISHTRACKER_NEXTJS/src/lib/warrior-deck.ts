@@ -52,3 +52,19 @@ export function rerollFreshWarrior(current: MatchWarriors, form: HeroForm, leavi
   if (next[form] !== current[form]) writeRecent(key, [next[form], ...recent.filter((id) => id !== next[form])], legendary ? LEGENDARY_MEMORY : REGULAR_MEMORY);
   return next;
 }
+
+/** Hero chủ lực: one random hero holds every form of the match, so the streak upgrades it instead of swapping it. */
+export function drawMainHero(): MatchWarriors {
+  const hero = drawMatchWarriors()[0];
+  return [hero, hero, hero, hero, hero];
+}
+
+/** The student chose "Đổi hero": a fresh hero (not the current one) takes over every form, remembered in the deck. */
+export function swapMainHero(current: MatchWarriors, form: HeroForm): MatchWarriors {
+  const leaving = current[form];
+  const recent = readRecent(STORAGE_KEY);
+  const pick = rerollWarriorForForm(current, 0, Math.random, leaving, recent)[0];
+  if (pick === current[0]) return current;
+  writeRecent(STORAGE_KEY, [pick, ...recent.filter((id) => id !== pick)], REGULAR_MEMORY);
+  return [pick, pick, pick, pick, pick];
+}

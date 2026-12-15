@@ -42,6 +42,7 @@ import {
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   rollMatchWarriors,
+  getWarriorDef,
   selectBossSkill,
   selectHeroSkill,
   STAGE_CLEAR_PAUSE_MS,
@@ -53,7 +54,9 @@ import {
   type MatchWarriors,
 } from './combat-engine';
 import { exchangeEnterAction } from './exchange-skip';
-import { drawMatchWarriors, rerollFreshWarrior } from '@/lib/warrior-deck';
+import { drawMainHero, drawMatchWarriors, rerollFreshWarrior, swapMainHero } from '@/lib/warrior-deck';
+import { useBattleTuning } from './battle-tuning';
+import HeroChoicePrompt from './HeroChoicePrompt';
 import styles from './DictationBlock.module.css';
 import {
   AURA_ITEMS,
@@ -332,15 +335,29 @@ export function DictationBlock({
   const [matchWarriors, setMatchWarriors] = useState<
     MatchWarriors
   >(() => rollMatchWarriors());
+  // Hero chủ lực (teacher setting): one hero for the whole match; each streak milestone offers Nâng cấp / Đổi hero.
+  const { heroMain } = useBattleTuning();
+  const [heroChoice, setHeroChoice] = useState(false);
+  useEffect(() => {
+    if (heroMain) setMatchWarriors((m) => (m.every((id) => id === m[0]) ? m : [m[0], m[0], m[0], m[0], m[0]]));
+    else setHeroChoice(false);
+  }, [heroMain]);
+  const heroPrompt = heroMain && heroChoice ? (
+    <HeroChoicePrompt
+      heroName={getWarriorDef(matchWarriors[transformState.form]).name}
+      onUpgrade={() => setHeroChoice(false)}
+      onSwap={() => { setMatchWarriors((m) => swapMainHero(m, transformState.form)); setHeroChoice(false); }}
+    />
+  ) : null;
   // Dropping a streak level (wrong answer) also brings a new warrior, not the one that form had before.
   const shownFormRef = useRef(transformState.form);
   useEffect(() => {
     const prev = shownFormRef.current;
     shownFormRef.current = transformState.form;
-    if (transformState.form < prev) {
+    if (!heroMain && transformState.form < prev) {
       setMatchWarriors((m) => rerollFreshWarrior(m, transformState.form, m[prev]));
     }
-  }, [transformState.form]);
+  }, [transformState.form, heroMain]);
   const [round1BossOrder, setRound1BossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [revengeBossId, setRevengeBossId] = useState<BossArchetypeId>(() => rollRevengeBoss());
   const [roundBattleCompleted, setRoundBattleCompleted] = useState<Set<string>>(() => new Set());
@@ -653,7 +670,8 @@ export function DictationBlock({
     setSceneEvent(undefined);
     setTransformState(INITIAL_HERO_TRANSFORM_STATE);
     setStreakCount(0);
-    setMatchWarriors(drawMatchWarriors());
+    setMatchWarriors(heroMain ? drawMainHero() : drawMatchWarriors());
+    setHeroChoice(false);
     setRound1BossOrder(rollRound1BossOrder());
     setRevengeBossId(rollRevengeBoss());
     setRoundBattleCompleted(new Set());
@@ -1167,7 +1185,8 @@ export function DictationBlock({
       const nextTransform = lastWordOfRound ? { ...advancedTransform, form: transformState.form } : advancedTransform;
       // The next warrior is only decided the moment the streak milestone is hit.
       const switchingWarrior = milestoneUlti && !lastWordOfRound;
-      const formWarriors = switchingWarrior
+      if (switchingWarrior && heroMain) setHeroChoice(true);
+      const formWarriors = switchingWarrior && !heroMain
         ? rerollFreshWarrior(matchWarriors, nextTransform.form)
         : matchWarriors;
       if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
@@ -1782,6 +1801,7 @@ export function DictationBlock({
         total={battleCards.length}
         seals={seals}
         heroForm={transformState.form}
+        overlay={heroPrompt}
         warriorId={matchWarriors[transformState.form]}
         bossOrder={activeBossOrder}
         stageCount={battleStageCount}
@@ -2138,6 +2158,7 @@ export function DictationBlock({
         combo={streakCount >= 3 && phase === 'first-correct'}
         streak={streakCount}
         heroForm={transformState.form}
+        overlay={heroPrompt}
         warriorId={matchWarriors[transformState.form]}
         heroSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkill : undefined}
         heroSkillSpec={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkillSpec : undefined}
