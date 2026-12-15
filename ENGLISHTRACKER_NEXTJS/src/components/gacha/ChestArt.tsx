@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { BagKind } from '@/lib/gacha/api';
 
 interface Look {
@@ -18,14 +19,23 @@ export const CHEST_TIER: Record<BagKind, { name: string; tier: string }> = {
 };
 
 /** One treasure chest per bag tier. Each has its own silhouette so the tier reads before the label does. */
-export function ChestArt({ kind, className }: { kind: BagKind; className?: string }) {
+export function ChestArt({ kind, className, lift = 0 }: { kind: BagKind; className?: string; lift?: number }) {
+  const uid = useId().replace(/:/g, '');
   const c = LOOK[kind];
   const stroke = { stroke: c.dark, strokeWidth: 1.6, strokeLinejoin: 'round' as const };
   const tall = kind === 'NANG_SAO';
   const lidTop = tall ? 8 : 14;
   return (
     <svg viewBox="0 0 96 88" className={className} aria-hidden="true" focusable="false">
-      <ellipse cx="48" cy="82" rx="38" ry="4" fill="#000" opacity=".28" />
+{/* The chest is drawn once and shown twice: its lower half stays put, its upper half is the lid that lifts. */}
+      <defs>
+        <clipPath id={`${uid}-lo`}><rect x="0" y="44" width="96" height="44" /></clipPath>
+        <clipPath id={`${uid}-up`}><rect x="-20" y="-40" width="136" height="84" /></clipPath>
+        <linearGradient id={`${uid}-beam`} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#fff3b0" stopOpacity=".95" />
+          <stop offset="1" stopColor="#fff3b0" stopOpacity="0" />
+        </linearGradient>
+        <g id={`${uid}-art`}>
       {/* body */}
       <rect x="10" y="42" width="76" height="38" rx="4" fill={c.body} {...stroke} />
       {kind === 'THUONG' && [52, 62, 72].map((y) => <line key={y} x1="11" x2="85" y1={y} y2={y} stroke={c.dark} strokeWidth="1" opacity=".55" />)}
@@ -65,6 +75,17 @@ export function ChestArt({ kind, className }: { kind: BagKind; className?: strin
       <rect x="40" y="38" width="16" height="17" rx="3" fill={c.trim} {...stroke} />
       <circle cx="48" cy="45.5" r="2.4" fill={c.dark} />
       <rect x="47" y="46" width="2" height="5" rx="1" fill={c.dark} />
+        </g>
+      </defs>
+      <ellipse cx="48" cy="82" rx="38" ry="4" fill="#000" opacity=".28" />
+      {lift > 0.8 && <path d="M14 45 L82 45 L112 -30 L-16 -30 Z" fill={`url(#${uid}-beam)`} opacity=".85" />}
+      {lift > 0.05 && <rect x="12" y="43" width="72" height="6" rx="2" fill="#1a1006" />}
+      <g clipPath={`url(#${uid}-lo)`}><use href={`#${uid}-art`} /></g>
+      <g clipPath={`url(#${uid}-up)`} style={{
+        transformOrigin: '48px 44px', transformBox: 'view-box',
+        transform: `translateY(${-lift * 17}px) rotate(${-lift * 7}deg) scaleY(${1 - lift * 0.3})`,
+        transition: 'transform .42s cubic-bezier(.2,1.6,.4,1)',
+      }}><use href={`#${uid}-art`} /></g>
     </svg>
   );
 }

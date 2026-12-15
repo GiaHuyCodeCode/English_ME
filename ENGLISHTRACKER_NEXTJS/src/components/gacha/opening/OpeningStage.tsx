@@ -207,12 +207,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle}>
           {phase === 'bag' && (
             <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`}>
-              <ChestArt kind={bagKind} className={styles.bagArt} />
+              <ChestArt kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
             </div>
           )}
           {kind === 'tear' && (
             <>
-              <div className={`${styles.doorBag} ${styles.bagTear}`}><ChestArt kind={bagKind} className={styles.bagArt} /></div>
+              <div className={`${styles.doorBag} ${styles.bagTear}`}><ChestArt kind={bagKind} lift={step && t - step.at > 0.5 ? 1 : 0.25} className={styles.bagArt} /></div>
               <div className={styles.leak} />
             </>
           )}
