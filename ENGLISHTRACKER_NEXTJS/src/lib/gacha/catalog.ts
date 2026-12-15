@@ -4,7 +4,7 @@ import type { SchoolId } from '../../components/exercises/vocabulary-blocks/hero
 import { WARRIOR_WEAPON, type WeaponKind } from '../warrior-weapons';
 import { HERO_WEAPON_FORGE } from '../weapon-forge';
 import { TEASER_BY_HERO, type TeaserWord } from './teasers';
-import { tierOf, type Tier } from './rarity';
+import { rankOf, type RankId } from './rank';
 
 export interface HeroCatalogEntry {
   id: WarriorArchetypeId;
@@ -16,8 +16,8 @@ export interface HeroCatalogEntry {
   /** Original character the hero is modelled on. */
   character: string;
   legendary: boolean;
-  /** Recognition tier 1 (hidden gem) to 5 (known by everyone); sets how often the hero drops. */
-  tier: Tier;
+  /** How the hero fights (see rank.ts): seven equal ranks, and Huyền Thoại above them. */
+  rank: RankId;
   weapon: WeaponKind;
   /** Fights with the body rather than a weapon; shown as "Martial Arts / Nhu thuật". */
   unarmed: boolean;
@@ -50,7 +50,7 @@ export const HERO_CATALOG: readonly HeroCatalogEntry[] = WARRIOR_ROSTER.map((def
     work: identity.source.work,
     character: identity.source.character,
     legendary: LEGENDARY.has(def.id),
-    tier: tierOf(def.id),
+    rank: rankOf({ school: identity.school, legendary: LEGENDARY.has(def.id) }),
     weapon: (WARRIOR_WEAPON as Record<string, WeaponKind>)[def.id] ?? 'sword',
     unarmed: isUnarmed(def.id),
     ultiName: identity.ulti.name,
