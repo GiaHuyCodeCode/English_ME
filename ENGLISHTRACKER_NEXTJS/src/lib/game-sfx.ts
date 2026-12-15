@@ -38,7 +38,7 @@ export function setSfxMuted(muted: boolean): void {
   }
 }
 
-function playTone(
+export function playTone(
   freq: number,
   duration: number,
   type: OscillatorType = 'sine',

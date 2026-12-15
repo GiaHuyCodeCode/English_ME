@@ -9,6 +9,7 @@ import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
 import { heroEntry } from '../HeroCard';
+import { playBeat } from './audio';
 import { MpSurge } from './MpSurge';
 import { StarUpCeremony } from './StarUpCeremony';
 import { companionFx, pityCue } from './cues';
@@ -121,9 +122,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
       const mod = (PFX as unknown as Record<string, Parameters<PixelFxClient['spawn']>[0]>)[key];
       fx.current.spawn(mod, { x: 20, y: host.clientHeight / 3 / 2, floorY: host.clientHeight / 3, scale: 1, seed: 11, palette: [dark, main, hot] }, now);
     }
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      try { navigator.vibrate(step.kind === 'flip' ? 80 : step.kind === 'fact' ? 12 : 0); } catch { /* not supported */ }
-    }
+    playBeat(step.kind, step.factIndex ?? 0);
   }, [step, stepKey, dark, main, hot, result.heroId]);
 
   if (!hero) return null;
