@@ -208,6 +208,7 @@ export default function VocabularyScene({
   streak = 0,
   heroForm: heroFormProp,
   warriorId: warriorIdProp,
+  overlay,
   heroSkill,
   heroSkillSpec,
   bossSkill,
@@ -255,6 +256,8 @@ export default function VocabularyScene({
   streak?: number;
   heroForm?: HeroForm;
   warriorId?: WarriorArchetypeId;
+  /** Drawn over the arena (the Hero chủ lực choice). */
+  overlay?: ReactNode;
   heroSkill?: HeroSkillId;
   heroSkillSpec?: HeroSkillSpec;
   bossSkill?: BossSkillId;
@@ -448,7 +451,7 @@ export default function VocabularyScene({
   // Highlight replay: the hero who threw the recorded blow is shown, not whoever is on stage at the finish.
   const replay = String(eventKey).startsWith('highlight') && Boolean(heroSkillSpec?.warriorId);
   const promoting = !replay && Boolean(heroSkillSpec?.promotion)
-    && heroForm >= shown.form && warriorId !== shown.warriorId
+    && heroForm >= shown.form && (warriorId !== shown.warriorId || heroForm > shown.form)
     && ['first-correct', 'corrected'].includes(effectivePhase);
   const actorForm: HeroForm = replay ? heroSkillSpec!.paletteTier : promoting ? shown.form : heroForm;
   const actorWarriorId = replay ? heroSkillSpec!.warriorId : promoting ? shown.warriorId : warriorId;
@@ -630,7 +633,8 @@ export default function VocabularyScene({
   useEffect(() => {
     const prev = prevShownRef.current;
     prevShownRef.current = shown;
-    if (shown.form < prev.form || shown.warriorId === prev.warriorId || !shown.warriorId) return;
+    // Same hero, higher form (Hero chủ lực): a power-up reveal. Same hero, same form: nothing to show.
+    if (shown.form < prev.form || (shown.warriorId === prev.warriorId && shown.form === prev.form) || !shown.warriorId) return;
     const def = getWarriorDef(shown.warriorId);
     audioManager.playTransform();
     setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: HERO_PALETTE[def.id]?.[1] ?? def.primaryColor, form: shown.form });
@@ -1583,6 +1587,7 @@ export default function VocabularyScene({
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} domainCanvas={domainRef} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
+        {overlay}
         {showBossIntro && bossIntro && (
           <CinematicCutaway key={bossIntro.script.id} script={bossIntro.script} art={bossIntro.art} skipKey={introSkip}
             onReveal={() => undefined} onDone={() => onBossIntroDone?.()} onTap={() => setIntroSkip((k) => k + 1)} />
