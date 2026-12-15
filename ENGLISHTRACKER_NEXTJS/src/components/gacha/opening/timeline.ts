@@ -1,7 +1,7 @@
 /** Pure schedule of the bag-opening scene. Times are seconds from the start. Nothing here can be skipped. */
 export type BeatKind =
   | 'tear' | 'leak' | 'fact' | 'flip' | 'perform' | 'banner'
-  | 'mpSurge' | 'starUp' | 'legendaryExtra' | 'toChest';
+  | 'domain' | 'mpSurge' | 'starUp' | 'legendaryExtra' | 'toChest';
 
 export interface TimelineStep {
   kind: BeatKind;
@@ -30,20 +30,22 @@ export function buildTimeline(r: OpeningFacts): TimelineStep[] {
     t += dur;
   };
 
-  add('tear', 3.5);
+  add('tear', 4.5);
   // The light leaks through the tear while the bag is being ripped open.
-  steps.splice(1, 0, { kind: 'leak', at: 1, dur: 2.5, skippable: false });
-  for (let i = 0; i < 4; i++) add('fact', 1.2, { factIndex: i });
+  steps.splice(1, 0, { kind: 'leak', at: 1.5, dur: 3, skippable: false });
+  for (let i = 0; i < 4; i++) add('fact', 2.2, { factIndex: i });
   if (r.legendary) {
-    add('legendaryExtra', 2.5);
-    add('legendaryExtra', 2.5);
+    add('legendaryExtra', 3.5);
+    add('legendaryExtra', 3.5);
   }
-  add('flip', 1);
-  add('perform', 2.5);
-  add('banner', 1.5);
+  add('flip', 1.8);
+  add('perform', 4.5);
+  // The hero opens its domain and casts the ultimate again inside it, then stands still for the stats.
+  add('domain', 5.5);
+  add('banner', 3);
   if (!r.isNew) {
-    add('mpSurge', 1.8);
-    if (r.starAfter > r.starBefore) add('starUp', 3);
+    add('mpSurge', 2.5);
+    if (r.starAfter > r.starBefore) add('starUp', 3.5);
   }
   add('toChest', 0.4);
   return steps;

@@ -788,7 +788,7 @@ export function QuestLobby() {
 
         {active === 'vocabulary' && (
           <div className={styles.actions}>
-            <Link href="/student/vocabulary?race=1" className={`${styles.link} tower-cta`}>
+            <Link href="/student/vocabulary?race=1" className={`${styles.link} tower-cta`} onClick={(e) => battleGate.onStart(e, '/student/vocabulary?race=1')}>
               <Swords size={16} aria-hidden="true" /> Vào đấu trường
             </Link>
           </div>

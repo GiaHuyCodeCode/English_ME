@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import { SCHOOLS, type SchoolId } from '@/components/exercises/vocabulary-blocks/hero-schools';
 import type { BagKind, GachaState, ShopEntry } from '@/lib/gacha/api';
 import { SCHOOL_EN } from '@/lib/gacha/facts';
 import { bagPrice } from '@/lib/gacha/prices';
 import { cn } from '@/lib/utils';
+import { BagArt, schoolHue } from './BagArt';
 
 const BAGS: { kind: BagKind; label: string; hint: string }[] = [
   { kind: 'THUONG', label: 'Túi thường', hint: 'Ra một hero bất kỳ trong bộ (có thể trùng)' },
@@ -29,43 +29,31 @@ function PityDots({ count }: { count: number }) {
   );
 }
 
-function entryName(entry: ShopEntry, bilingual: boolean): { en: string; vi?: string } {
-  if (entry.scopeType === 'ANIME') return { en: entry.scopeId };
+function schoolName(entry: ShopEntry, bilingual: boolean): { en: string; vi?: string } {
   const id = entry.scopeId as SchoolId;
   return { en: SCHOOL_EN[id] ?? id, vi: bilingual ? SCHOOLS[id]?.name : undefined };
 }
 
-/** The bag shop: schools always, anime sets only when the teacher has switched them on. */
+/** The bag shop: one shelf per fighting school. Bags name the school, never a series. */
 export function BagShop({ state, busy, onOpen }: Props) {
-  const animeOn = state.shop.filter((e) => e.scopeType === 'ANIME');
-  const [tab, setTab] = useState<'SCHOOL' | 'ANIME'>('SCHOOL');
-  const showTab = animeOn.length > 0 ? tab : 'SCHOOL';
-  const entries = state.shop.filter((e) => e.scopeType === showTab);
+  const entries = state.shop.filter((e) => e.scopeType === 'SCHOOL');
   const limitReached = state.bagsToday >= state.dailyLimit;
   const bilingual = state.config.factMode === 'BI';
 
   return (
-    <section aria-label="Cửa hàng túi" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="Loại bộ" className="inline-flex gap-1 rounded-md border border-border bg-rail p-0.5">
-          <button role="tab" aria-selected={showTab === 'SCHOOL'} onClick={() => setTab('SCHOOL')}
-            className={cn('cursor-pointer rounded-sm px-3 py-1.5 text-sm font-medium', showTab === 'SCHOOL' && 'bg-surface-elevated')}>
-            Trường phái
-          </button>
-          {animeOn.length > 0 && (
-            <button role="tab" aria-selected={showTab === 'ANIME'} onClick={() => setTab('ANIME')}
-              className={cn('cursor-pointer rounded-sm px-3 py-1.5 text-sm font-medium', showTab === 'ANIME' && 'bg-surface-elevated')}>
-              Anime
-            </button>
-          )}
+    <section aria-label="Cửa hàng túi" className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-foreground">Chọn trường phái, mở túi</h2>
+          <p className="text-sm text-muted-foreground">Mỗi túi chứa hero của đúng một trường phái.</p>
         </div>
         <p className="text-sm font-semibold text-foreground" aria-live="polite">
           Đã mở {state.bagsToday}/{state.dailyLimit} túi hôm nay
-          {state.freeKhamPha > 0 && <span className="ml-2 text-amber-600">· {state.freeKhamPha} túi Khám phá miễn phí</span>}
+          {state.freeKhamPha > 0 && <span className="ml-2 text-amber-500">· {state.freeKhamPha} túi Khám phá miễn phí</span>}
         </p>
       </div>
 
-      <details className="rounded-md border border-border bg-rail p-3 text-xs text-muted-foreground">
+      <details className="rounded-lg border border-border bg-rail p-3 text-xs text-muted-foreground">
         <summary className="cursor-pointer font-semibold text-foreground">Tỉ lệ rơi (công khai)</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>Mọi hero trong một bộ có cùng tỉ lệ 1/n; không có bậc hiếm, hero nào cũng độc bản.</li>
@@ -75,28 +63,34 @@ export function BagShop({ state, busy, onOpen }: Props) {
         </ul>
       </details>
 
-      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {entries.map((entry) => {
-          const name = entryName(entry, bilingual);
+          const name = schoolName(entry, bilingual);
           const scope = `${entry.scopeType}:${entry.scopeId}`;
           const pity = state.pityScope === scope ? state.pity : 0;
           const complete = entry.owned >= entry.size;
+          const hue = schoolHue(entry.scopeId);
           return (
-            <li key={scope} className="space-y-3 rounded-lg border border-border bg-surface p-3">
-              <div className="flex items-start justify-between gap-2">
+            <li
+              key={scope}
+              className="relative overflow-hidden rounded-xl border border-border bg-surface p-4"
+              style={{ backgroundImage: `radial-gradient(120% 90% at 0% 0%, hsl(${hue} 80% 55% / 0.16), transparent 60%)` }}
+            >
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="truncate text-base font-bold text-foreground">{name.en}</h3>
-                  {name.vi && <p className="text-xs text-muted-foreground">{name.vi}</p>}
-                  <p className="text-xs text-muted-foreground">
+                  <h3 className="truncate text-lg font-bold leading-tight text-foreground">{name.en}</h3>
+                  {name.vi && <p className="text-sm text-secondary-foreground">{name.vi}</p>}
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {entry.owned}/{entry.size} hero · mỗi hero 1/{entry.size}
                   </p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
-                  {entry.weekly && <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">Tuần này −10%</span>}
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  {entry.weekly && <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-500">Tuần này −10%</span>}
                   <PityDots count={pity} />
                 </div>
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+
+              <div className="mt-4 grid grid-cols-3 gap-2.5">
                 {BAGS.map((bag) => {
                   const price = entry.prices[bag.kind];
                   const base = bagPrice(bag.kind, entry.size);
@@ -107,6 +101,7 @@ export function BagShop({ state, busy, onOpen }: Props) {
                     : limitReached ? 'Hết lượt hôm nay'
                     : !free && state.coins < price ? 'Chưa đủ coin'
                     : null;
+                  const hot = bag.kind === 'THUONG' && pity >= 3 && !reason;
                   return (
                     <button
                       key={bag.kind}
@@ -115,16 +110,23 @@ export function BagShop({ state, busy, onOpen }: Props) {
                       title={bag.hint}
                       onClick={() => onOpen(entry, bag.kind)}
                       className={cn(
-                        'flex min-h-[64px] cursor-pointer flex-col items-center justify-center rounded-md border px-2 py-2 text-center transition-colors',
-                        reason ? 'border-border opacity-50' : 'border-primary/40 bg-primary/5 hover:bg-primary/10',
-                        bag.kind === 'THUONG' && pity >= 3 && !reason && 'ring-2 ring-amber-400',
+                        'group flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg border bg-background/40 px-1.5 pb-2.5 pt-3 text-center',
+                        'transition-[transform,border-color,background-color] duration-150 enabled:hover:-translate-y-0.5 enabled:hover:border-border-strong enabled:hover:bg-surface-elevated enabled:active:translate-y-0',
+                        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                        'disabled:cursor-not-allowed',
+                        hot ? 'border-amber-400 shadow-[0_0_18px_hsl(43_96%_56%/0.35)]' : 'border-border',
                       )}
                     >
-                      <span className="text-sm font-semibold text-foreground">{bag.label}</span>
-                      <span className="text-xs text-muted-foreground">
+                      <BagArt
+                        schoolId={entry.scopeId}
+                        kind={bag.kind}
+                        className={cn('h-20 w-[72px] transition-transform duration-200 group-enabled:group-hover:scale-105 sm:h-24 sm:w-20', reason && 'opacity-40 grayscale')}
+                      />
+                      <span className="text-[13px] font-semibold leading-tight text-foreground">{bag.label}</span>
+                      <span className={cn('text-xs font-medium', reason ? 'text-muted-foreground' : 'text-amber-500')}>
                         {reason ?? (free ? 'Miễn phí' : (
                           <>
-                            {price !== base && <s className="mr-1">{base}</s>}🪙 {price}
+                            {price !== base && <s className="mr-1 text-muted-foreground">{base}</s>}🪙 {price}
                           </>
                         ))}
                       </span>

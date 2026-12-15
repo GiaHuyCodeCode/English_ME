@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { chooseBattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
+import { chooseBattleMode, type BattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
 import { getGachaState, getPlayStyle, refreshGachaState, savePlayStyle, subscribeGacha } from '@/lib/gacha/store';
-import { battleModeFor, markBattleSetupDone, needsBattleSetup } from '@/lib/gacha/setup-gate';
+import { markBattleSetupDone, needsBattleSetup } from '@/lib/gacha/setup-gate';
 import type { PlayStyle } from '@/lib/gacha/play-style';
+import { gachaEnabled } from '@/lib/gacha/rollout';
 import { BattleSetupSheet } from './BattleSetupSheet';
 
 /**
@@ -20,19 +21,30 @@ export function useBattleSetupGate(): {
   const state = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
   const [open, setOpen] = useState(false);
   const pending = useRef<string | null>(null);
+  const loaded = useRef(false);
   useEffect(() => {
-    void refreshGachaState().catch(() => {});
+    void refreshGachaState().then(() => { loaded.current = true; }).catch(() => { loaded.current = true; });
   }, []);
 
   const onStart = useCallback((event: MouseEvent<HTMLElement>, href: string) => {
     if (!needsBattleSetup()) return;
     event.preventDefault();
     pending.current = href;
-    setOpen(true);
-  }, []);
+    // A student with no hero yet opens a bag first: the shop, then back to the quest board.
+    const decide = () => {
+      if (gachaEnabled() && getGachaState().cards.length === 0) {
+        pending.current = null;
+        router.push('/student/tui-me?need=hero');
+        return;
+      }
+      setOpen(true);
+    };
+    if (loaded.current) decide();
+    else void refreshGachaState().catch(() => {}).finally(() => { loaded.current = true; decide(); });
+  }, [router]);
 
-  const confirm = (next: PlayStyle) => {
-    chooseBattleMode(battleModeFor(next.mode));
+  const confirm = (next: PlayStyle, battleMode: BattleMode) => {
+    chooseBattleMode(battleMode);
     markBattleSetupDone();
     void savePlayStyle(next).catch(() => {});
     setOpen(false);
