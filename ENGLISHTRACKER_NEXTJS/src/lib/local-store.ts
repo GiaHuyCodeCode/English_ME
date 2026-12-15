@@ -1,5 +1,6 @@
 import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
 import { applyBootstrapConfig } from './gacha/store';
+import { peekMastery } from './gacha/mastery-buffer';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
@@ -872,6 +873,7 @@ export async function submitVocabularyAssignment(payload: {
       ghostSessionId: payload.ghostSessionId,
       sessionAnswers: payload.sessionAnswers,
       sessionMilestonesMs: payload.sessionMilestonesMs,
+      wordIdsByHero: peekMastery(),
     }),
   });
   upsertSubmissionInMem(sub);

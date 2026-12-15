@@ -1,3 +1,4 @@
+import { peekMastery } from './gacha/mastery-buffer';
 import { bffFetch } from './api-client';
 import type { VocabAnswerResult, VocabCard } from './types';
 
@@ -107,6 +108,6 @@ export function finishVocabularySession(id: string, answers: VocabularySessionAn
     milestonesMs: number[] | null;
   }>(
     `/api/vocab-progress/sessions/${encodeURIComponent(id)}`,
-    { method: 'POST', body: JSON.stringify({ answers, milestonesMs }) },
+    { method: 'POST', body: JSON.stringify({ answers, milestonesMs, wordIdsByHero: peekMastery() }) },
   );
 }

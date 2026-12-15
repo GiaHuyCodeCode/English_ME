@@ -37,9 +37,9 @@ test('play style defaults to Normal + Random from chest', () => {
 
 test('a saved play style survives a refresh from the server', async () => {
   serverState = baseState();
-  await store.savePlayStyle({ mode: 'CINEMATIC', hero: 'FIXED', fixedId: 'azure_blade' });
+  await store.savePlayStyle({ mode: 'CINEMATIC', hero: 'FIXED', fixedHeroId: 'azure_blade' });
   await store.refreshGachaState();
-  assert.deepEqual(store.getPlayStyle(), { mode: 'CINEMATIC', hero: 'FIXED', fixedId: 'azure_blade' });
+  assert.deepEqual(store.getPlayStyle(), { mode: 'CINEMATIC', hero: 'FIXED', fixedHeroId: 'azure_blade' });
   assert.equal(store.getGachaState().coins, 500);
   const put = calls.find((c) => c.method === 'PUT' && c.url.endsWith('/api/gacha/prefs'));
   assert.ok(put, 'preference was sent to the server');

@@ -4,7 +4,7 @@ export interface PlayStyle {
   /** RANDOM = swap between owned heroes by streak; FIXED = one chosen hero. */
   hero: 'RANDOM' | 'FIXED';
   /** The chosen hero when {@code hero} is FIXED. */
-  fixedId?: string;
+  fixedHeroId?: string;
 }
 
 export const DEFAULT_PLAY_STYLE: PlayStyle = { mode: 'NORMAL', hero: 'RANDOM' };
@@ -16,8 +16,8 @@ export function parsePlayStyle(raw: unknown): PlayStyle | null {
     const mode = v?.mode === 'CINEMATIC' ? 'CINEMATIC' : v?.mode === 'NORMAL' ? 'NORMAL' : null;
     const hero = v?.hero === 'FIXED' ? 'FIXED' : v?.hero === 'RANDOM' ? 'RANDOM' : null;
     if (!mode || !hero) return null;
-    return hero === 'FIXED' && typeof v.fixedId === 'string' && v.fixedId
-      ? { mode, hero, fixedId: v.fixedId }
+    return hero === 'FIXED' && typeof v.fixedHeroId === 'string' && v.fixedHeroId
+      ? { mode, hero, fixedHeroId: v.fixedHeroId }
       : { mode, hero: 'RANDOM' };
   } catch {
     return null;

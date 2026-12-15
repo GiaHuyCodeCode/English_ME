@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import {
+  addMasteryWord, drawLineup, permanentStar, rerollLineup, resolveBattleHeroes, visualForm,
+} from '../lib/gacha/battle-heroes.ts';
+import { advanceStar, initialStarState } from '../lib/hero-progress.ts';
+import { INITIAL_HERO_TRANSFORM_STATE, LEGENDARY_WARRIORS, WARRIOR_ROSTER } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
+
+const regular = WARRIOR_ROSTER.map((w) => w.id).filter((id) => !LEGENDARY_WARRIORS.includes(id));
+const cards = (...pairs) => pairs.map(([heroId, star]) => ({ heroId, star, mp: 0 }));
+const seeded = (seed) => { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; };
+
+test('Random mode lineups only ever contain chest heroes', () => {
+  const chest = cards([regular[0], 1], [regular[1], 2], [regular[2], 1], [LEGENDARY_WARRIORS[0], 3]);
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
+  const ids = chest.map((c) => c.heroId);
+  for (let seed = 1; seed < 50; seed++) {
+    const rng = seeded(seed);
+    let line = drawLineup(setup, rng);
+    assert.ok(line.every((id) => ids.includes(id)));
+    for (let form = 1; form <= 4; form++) {
+      line = rerollLineup(setup, line, form, line[form - 1], rng);
+      assert.ok(line.every((id) => ids.includes(id)), 'reroll stays inside the chest');
+    }
+  }
+});
+
+test('Random mode shows each hero at its permanent star', () => {
+  const chest = cards([regular[0], 3], [regular[1], 1]);
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
+  const line = [regular[0], regular[1], regular[0], regular[1], regular[0]];
+  const t = INITIAL_HERO_TRANSFORM_STATE;
+  assert.equal(visualForm(setup, { ...t, form: 0 }, initialStarState(1), line), 3);
+  assert.equal(visualForm(setup, { ...t, form: 1 }, initialStarState(1), line), 1);
+  assert.equal(permanentStar(setup, regular[0]), 3);
+});
+
+test('Fixed mode: one hero fills every slot and the form follows the in-match star', () => {
+  const chest = cards([regular[0], 2], [regular[1], 1]);
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'FIXED', fixedHeroId: regular[0] }, chest);
+  assert.equal(setup.hero, 'FIXED');
+  assert.deepEqual([...drawLineup(setup)], Array(5).fill(regular[0]));
+  let stars = initialStarState(2);
+  const forms = [];
+  for (let i = 0; i < 20; i++) {
+    stars = advanceStar(stars, true, 2);
+    forms.push(visualForm(setup, INITIAL_HERO_TRANSFORM_STATE, stars, drawLineup(setup)));
+  }
+  assert.deepEqual([forms[3], forms[4], forms[9], forms[14], forms[19]], [2, 3, 4, 4, 4]);
+  assert.equal(stars.awakened, true);
+});
+
+test('a fixed hero the student does not own falls back to Random from the chest', () => {
+  const chest = cards([regular[0], 1]);
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'FIXED', fixedHeroId: regular[5] }, chest);
+  assert.equal(setup.hero, 'RANDOM');
+  assert.deepEqual([...drawLineup(setup)], Array(5).fill(regular[0]));
+});
+
+test('mastery words are grouped by hero and deduplicated', () => {
+  const m = {};
+  addMasteryWord(m, 'a', 'w1'); addMasteryWord(m, 'a', 'w1'); addMasteryWord(m, 'b', 'w2');
+  assert.deepEqual(m, { a: ['w1'], b: ['w2'] });
+});
+
+test('battle blocks no longer draw heroes outside the chest', () => {
+  for (const file of ['DictationBlock.tsx', 'TestBlock.tsx']) {
+    const src = readFileSync(new URL(`../components/exercises/vocabulary-blocks/${file}`, import.meta.url), 'utf8');
+    assert.ok(!/drawMatchWarriors|rerollFreshWarrior|@\/lib\/warrior-deck/.test(src), `${file} still uses the old deck`);
+    assert.ok(/drawLineup/.test(src), `${file} must build its lineup from the chest`);
+  }
+});

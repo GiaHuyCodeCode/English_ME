@@ -1,5 +1,6 @@
 'use client';
 
+import { CoinsEarned } from '@/components/gacha/CoinsEarned';
 import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, BookOpen, Check, Headphones } from 'lucide-react';
@@ -129,6 +130,7 @@ function StudentVocabularyPageContent() {
                 </Button>
               </div>
             )}
+            {result && <CoinsEarned />}
             <VocabularyExercise
               key={session.id}
               vocabCards={session.cards}

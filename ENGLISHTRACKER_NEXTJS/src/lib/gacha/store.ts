@@ -28,6 +28,7 @@ export const EMPTY_GACHA_STATE: GachaState = {
 };
 
 let state: GachaState = EMPTY_GACHA_STATE;
+let coinBaseline: number | null = null;
 let playStyle: PlayStyle | null = null;
 const listeners = new Set<() => void>();
 
@@ -51,6 +52,15 @@ export function subscribeGacha(listener: () => void): () => void {
 
 export function getGachaState(): GachaState {
   return state;
+}
+
+/** Remembers the wallet when a battle starts, so the end screen can show what the battle paid. */
+export function markCoinBaseline(): void {
+  coinBaseline = state.coins;
+}
+
+export function coinsEarnedSince(): number {
+  return coinBaseline === null ? 0 : Math.max(0, state.coins - coinBaseline);
 }
 
 export function getPlayStyle(): PlayStyle {

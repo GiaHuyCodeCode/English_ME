@@ -41,7 +41,6 @@ import {
   heroSequenceDurationMs,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
-  rollMatchWarriors,
   selectBossSkill,
   selectHeroSkill,
   STAGE_CLEAR_PAUSE_MS,
@@ -53,7 +52,10 @@ import {
   type MatchWarriors,
 } from './combat-engine';
 import { exchangeEnterAction } from './exchange-skip';
-import { drawMatchWarriors, rerollFreshWarrior } from '@/lib/warrior-deck';
+import { drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
+import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
+import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
+import { advanceStar, initialStarState } from '@/lib/hero-progress';
 import styles from './DictationBlock.module.css';
 import {
   AURA_ITEMS,
@@ -329,17 +331,31 @@ export function DictationBlock({
     return false;
   };
   const [transformState, setTransformState] = useState<HeroTransformState>(INITIAL_HERO_TRANSFORM_STATE);
+  // Heroes come only from the student's chest: Random swaps between owned heroes, Fixed keeps the chosen one.
+  const heroSetup = useBattleHeroes();
+  const fixedStar = heroSetup.hero === 'FIXED' && heroSetup.fixedHeroId ? permanentStar(heroSetup, heroSetup.fixedHeroId) : 1;
   const [matchWarriors, setMatchWarriors] = useState<
     MatchWarriors
-  >(() => rollMatchWarriors());
+  >(() => drawLineup(heroSetup));
+  const [starState, setStarState] = useState(() => initialStarState(fixedStar));
+  const displayForm = visualForm(heroSetup, transformState, starState, matchWarriors);
+  // Before the first answer, a late-arriving chest (or a changed play style) re-draws the lineup.
+  useEffect(() => {
+    if (completedWords.current.size === 0) {
+      setMatchWarriors(drawLineup(heroSetup));
+      setStarState(initialStarState(fixedStar));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heroSetup]);
   // Dropping a streak level (wrong answer) also brings a new warrior, not the one that form had before.
   const shownFormRef = useRef(transformState.form);
   useEffect(() => {
     const prev = shownFormRef.current;
     shownFormRef.current = transformState.form;
     if (transformState.form < prev) {
-      setMatchWarriors((m) => rerollFreshWarrior(m, transformState.form, m[prev]));
+      setMatchWarriors((m) => rerollLineup(heroSetup, m, transformState.form, m[prev]));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [transformState.form]);
   const [round1BossOrder, setRound1BossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [revengeBossId, setRevengeBossId] = useState<BossArchetypeId>(() => rollRevengeBoss());
@@ -653,7 +669,9 @@ export function DictationBlock({
     setSceneEvent(undefined);
     setTransformState(INITIAL_HERO_TRANSFORM_STATE);
     setStreakCount(0);
-    setMatchWarriors(drawMatchWarriors());
+    setMatchWarriors(drawLineup(heroSetup));
+    setStarState(initialStarState(fixedStar));
+    resetMastery();
     setRound1BossOrder(rollRound1BossOrder());
     setRevengeBossId(rollRevengeBoss());
     setRoundBattleCompleted(new Set());
@@ -750,7 +768,7 @@ export function DictationBlock({
         : null;
       if (script) {
         markBossIntro(bossId, today);
-        const form = transformState.form;
+        const form = displayForm;
         setBossIntro({ bossId, script, art: prepareCutawayArt(script, { warriorId: matchWarriors[form], form, studentName: 'Hộ vệ' }) });
       }
     }
@@ -1168,10 +1186,13 @@ export function DictationBlock({
       // The next warrior is only decided the moment the streak milestone is hit.
       const switchingWarrior = milestoneUlti && !lastWordOfRound;
       const formWarriors = switchingWarrior
-        ? rerollFreshWarrior(matchWarriors, nextTransform.form)
+        ? rerollLineup(heroSetup, matchWarriors, nextTransform.form, matchWarriors[transformState.form])
         : matchWarriors;
       if (formWarriors !== matchWarriors) setMatchWarriors(formWarriors);
       setTransformState(nextTransform);
+      const nextStars = advanceStar(starState, true, fixedStar);
+      setStarState(nextStars);
+      if (currentCard.id) recordMasteryWord(matchWarriors[transformState.form], currentCard.id);
       const newStreak = streakCount + 1;
       setStreakCount(newStreak);
       audioManager.setStreak(newStreak);
@@ -1194,12 +1215,12 @@ export function DictationBlock({
       });
       const stageClearedNow = !alreadyCompletedInBattle && isBossClearedAtStep(completedBefore, sizes, currentBossSealsAfter);
       const isFinalBoss = bossIdx === sizes.length - 1;
-      const newForm = nextTransform.form;
+      const newForm = visualForm(heroSetup, nextTransform, nextStars, formWarriors);
       // Reaching a streak milestone: the outgoing warrior fires its ultimate before the new one takes over.
       const promoted = switchingWarrior;
       const promotionSpec = promoted || milestoneUlti
         ? buildPromotionUltiSpec({
-          fromForm: transformState.form,
+          fromForm: displayForm,
           fromWarriorId: matchWarriors[transformState.form],
           streak: newStreak,
           isFinalBoss,
@@ -1256,7 +1277,7 @@ export function DictationBlock({
         ? cinematicFor(profile, 'ulti', { warriorId: heroSkillSpec.warriorId, keyboardOpen, reducedMotion })
         : null;
       setUltiCutaway(ultiScript
-        ? { wordEvent, script: ultiScript, art: prepareCutawayArt(ultiScript, { warriorId: heroSkillSpec.warriorId, form: transformState.form, studentName: 'Hộ vệ' }) }
+        ? { wordEvent, script: ultiScript, art: prepareCutawayArt(ultiScript, { warriorId: heroSkillSpec.warriorId, form: newForm, studentName: 'Hộ vệ' }) }
         : null);
       // The hero turns its back after an ultimate only on the last word when the mode asks for that (Cinematic): the
       // pose is a big share of an ultimate and added up over a lesson.
@@ -1437,6 +1458,7 @@ export function DictationBlock({
       if (rageStep.ultimate && profile.arena) audioManager.playBossWarning();
 
       setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, battleCards.length)));
+      setStarState((prev) => advanceStar(prev, false, fixedStar));
       setStreakCount(0);
       audioManager.resetPitch();
       if (profile.arena) {
@@ -1781,7 +1803,7 @@ export function DictationBlock({
         completed={battleCards.length}
         total={battleCards.length}
         seals={seals}
-        heroForm={transformState.form}
+        heroForm={displayForm}
         warriorId={matchWarriors[transformState.form]}
         bossOrder={activeBossOrder}
         stageCount={battleStageCount}
@@ -2137,7 +2159,7 @@ export function DictationBlock({
         seals={seals}
         combo={streakCount >= 3 && phase === 'first-correct'}
         streak={streakCount}
-        heroForm={transformState.form}
+        heroForm={displayForm}
         warriorId={matchWarriors[transformState.form]}
         heroSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkill : undefined}
         heroSkillSpec={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkillSpec : undefined}
