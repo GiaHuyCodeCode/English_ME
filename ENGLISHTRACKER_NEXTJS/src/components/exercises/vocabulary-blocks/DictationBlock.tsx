@@ -1323,7 +1323,9 @@ export function DictationBlock({
                 ? pickBossLine('hurt', activeBossId, wordEvent)
                 : undefined;
       const showScore = heroSkillSpec.hitCount + (promotionSpec ? 20 : 0) + (stageClearedNow ? 10 : 0) + bonusMultiplier(bonusTags) * 3;
-      if (!bestExchange.current || showScore > bestExchange.current.score) {
+      // The replay on the result screen is the finishing blow of the last boss (so it shows the hero who landed it);
+      // before that, the best moment so far.
+      if (!bestExchange.current || showScore > bestExchange.current.score || (stageClearedNow && isFinalBoss)) {
         bestExchange.current = { score: showScore, heroSkill, heroSkillSpec, caption: battleHighlight(stageClearedNow && opponentMode !== 'ghost', promoted, bonusTags, history.length > 1) };
       }
 

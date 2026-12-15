@@ -71,3 +71,17 @@ test('battle blocks no longer draw heroes outside the chest', () => {
     assert.ok(/drawLineup/.test(src), `${file} must build its lineup from the chest`);
   }
 });
+
+test('a chest refresh with the same heroes keeps the same signature, so the lineup is not re-drawn', async () => {
+  const { chestSignature } = await import('../lib/gacha/battle-heroes.ts');
+  const a = cards([regular[0], 1], [regular[1], 2]);
+  const b = cards([regular[1], 2], [regular[0], 1]); // new array, same content, other order
+  assert.equal(chestSignature(a), chestSignature(b));
+  assert.notEqual(chestSignature(a), chestSignature(cards([regular[0], 2], [regular[1], 2])));
+  assert.notEqual(chestSignature(a), chestSignature(cards([regular[0], 1])));
+});
+
+test('the result-screen replay is the last boss finishing blow, so it shows the hero who landed it', () => {
+  const src = readFileSync(new URL('../components/exercises/vocabulary-blocks/DictationBlock.tsx', import.meta.url), 'utf8');
+  assert.match(src, /showScore > bestExchange\.current\.score \|\| \(stageClearedNow && isFinalBoss\)/);
+});
