@@ -94,3 +94,11 @@ test('battle blocks build every skill from the hero on stage, not the lineup ent
     assert.ok(/activeWarrior\(formWarriors, nextTransform\)/.test(src), `${file}`);
   }
 });
+
+test('on the last word or question the warrior on stage stays, whatever the streak', () => {
+  for (const [file, last] of [['DictationBlock.tsx', 'lastWordOfRound'], ['TestBlock.tsx', 'isFinalQuestion']]) {
+    const src = readFileSync(new URL(`../components/exercises/vocabulary-blocks/${file}`, import.meta.url), 'utf8');
+    assert.ok(new RegExp(`switchingWarrior = milestoneUlti && !${last}`).test(src), `${file}: no swap on the last word`);
+    assert.ok(new RegExp(`${last} \\? \\{ \\.\\.\\.advancedTransform, form: transformState\\.form \\}`).test(src), `${file}: the form is held on the last word`);
+  }
+});
