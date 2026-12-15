@@ -33,7 +33,7 @@
   background: linear-gradient(135deg, color-mix(in srgb, color-mix(in srgb, var(--wall) 28%, #0a0814) 62%, transparent), color-mix(in srgb, color-mix(in srgb, #000 70%, var(--wall)) 72%, transparent));
   box-shadow: 0 0 40px color-mix(in srgb, var(--neon) 35%, transparent), inset 0 0 60px rgba(0,0,0,.55);
   animation: boardIn .9s cubic-bezier(.2,1.1,.3,1) .3s both; }
-.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%;
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; opacity: .6;
   background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 2px, transparent 2px 80px),
     linear-gradient(to bottom, #070810 0, color-mix(in srgb, var(--wall) 38%, #07080f) 100%);
   -webkit-mask: linear-gradient(to bottom, transparent, #000 20%); mask: linear-gradient(to bottom, transparent, #000 20%); }

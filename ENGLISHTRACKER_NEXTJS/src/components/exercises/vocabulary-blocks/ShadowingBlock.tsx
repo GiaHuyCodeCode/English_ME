@@ -513,7 +513,7 @@ export function ShadowingBlock({
   const practicedCount = Object.keys(wordResults).length;
 
   return (
-    <div className={`space-y-5 max-w-4xl mx-auto w-full ${shake ? 'animate-shake' : ''}`}>
+    <div className={`space-y-3 sm:space-y-5 max-w-4xl mx-auto w-full ${shake ? 'animate-shake' : ''}`}>
       <div className="space-y-2">
         <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
           <span>
@@ -531,8 +531,8 @@ export function ShadowingBlock({
       </div>
 
       <Card
-        padding="lg"
-        className={`flex flex-col items-center text-center space-y-6 ${isCorrect
+        padding="md"
+        className={`flex flex-col items-center text-center space-y-4 sm:space-y-6 ${isCorrect
           ? 'border-success/40'
           : isClose
             ? 'border-warning/40'

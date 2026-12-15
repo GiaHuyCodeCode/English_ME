@@ -83,8 +83,8 @@ export function MatchGameBlock({
   const selectedPairMatches = isCheckingPair && first.cardId === second.cardId && first.type !== second.type;
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
-      <Card variant="muted" padding="sm" className="border-border-strong">
+    <div className="space-y-3 sm:space-y-5 max-w-4xl mx-auto">
+      <Card variant="muted" padding="sm" className="hidden border-border-strong sm:block">
         <div className="flex items-start gap-2.5 text-sm text-secondary-foreground">
           <LayoutGrid className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <span>Tìm và ghép từng từ tiếng Anh với nghĩa tiếng Việt tương ứng.</span>
@@ -114,7 +114,7 @@ export function MatchGameBlock({
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-2 gap-2 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-2.5 sm:grid-cols-3 sm:gap-3 sm:p-4 lg:grid-cols-4">
+        <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-1.5 sm:gap-3 sm:p-4 lg:grid-cols-4">
           {isCheckingPair && (
             <p role="status" className="sr-only">{selectedPairMatches ? 'Đúng cặp' : 'Chưa khớp, hãy thử cặp khác'}</p>
           )}
@@ -127,7 +127,7 @@ export function MatchGameBlock({
               return (
                 <div
                   key={item.id}
-                  className="flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md border border-[#4d8b6a] bg-[#1e382d] p-2 text-center text-sm text-[#ddf2e4] [overflow-wrap:anywhere]"
+                  className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-md border border-[#4d8b6a] bg-[#1e382d] p-1.5 text-center text-xs sm:min-h-24 sm:gap-1.5 sm:p-2 sm:text-sm text-[#ddf2e4] [overflow-wrap:anywhere]"
                 >
                   <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>{item.text}</span>
@@ -145,7 +145,7 @@ export function MatchGameBlock({
                 disabled={isSubmitted || isCheckingPair}
                 aria-pressed={isSelected}
                 onClick={() => handleGameCardClick(item)}
-                className={`flex min-h-24 min-w-0 flex-col items-center justify-center gap-1.5 rounded-md border p-2 text-center text-sm font-medium text-foreground transition-colors disabled:cursor-default [overflow-wrap:anywhere] ${
+                className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-md border p-1.5 text-center text-xs font-medium sm:min-h-24 sm:gap-1.5 sm:p-2 sm:text-sm text-foreground transition-colors disabled:cursor-default [overflow-wrap:anywhere] ${
                   isMismatching
                     ? 'animate-shake border-destructive bg-[#f9dadc] text-[#6e1423]'
                     : isSelected
