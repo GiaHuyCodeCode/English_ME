@@ -1,0 +1,55 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { chooseBattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
+import { getGachaState, getPlayStyle, refreshGachaState, savePlayStyle, subscribeGacha } from '@/lib/gacha/store';
+import { battleModeFor, markBattleSetupDone, needsBattleSetup } from '@/lib/gacha/setup-gate';
+import type { PlayStyle } from '@/lib/gacha/play-style';
+import { BattleSetupSheet } from './BattleSetupSheet';
+
+/**
+ * Asks "Normal or Cinematic, Random or chosen hero" the first time a quest starts, then never again.
+ * Attach {@code onStart} to a quest link's onClick; render {@code sheet} once in the page.
+ */
+export function useBattleSetupGate(): {
+  onStart: (event: MouseEvent<HTMLElement>, href: string) => void;
+  sheet: ReactNode;
+} {
+  const router = useRouter();
+  const state = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
+  const [open, setOpen] = useState(false);
+  const pending = useRef<string | null>(null);
+  useEffect(() => {
+    void refreshGachaState().catch(() => {});
+  }, []);
+
+  const onStart = useCallback((event: MouseEvent<HTMLElement>, href: string) => {
+    if (!needsBattleSetup()) return;
+    event.preventDefault();
+    pending.current = href;
+    setOpen(true);
+  }, []);
+
+  const confirm = (next: PlayStyle) => {
+    chooseBattleMode(battleModeFor(next.mode));
+    markBattleSetupDone();
+    void savePlayStyle(next).catch(() => {});
+    setOpen(false);
+    const href = pending.current;
+    pending.current = null;
+    if (href) router.push(href);
+  };
+
+  const sheet = (
+    <BattleSetupSheet
+      open={open}
+      style={getPlayStyle()}
+      chest={state.cards}
+      onClose={() => { setOpen(false); pending.current = null; }}
+      onConfirm={confirm}
+      confirmLabel="Vào trận"
+    />
+  );
+  return { onStart, sheet };
+}

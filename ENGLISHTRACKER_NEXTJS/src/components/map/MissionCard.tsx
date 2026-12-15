@@ -118,6 +118,8 @@ export interface MissionCardProps {
   totalStudents?: number;
   /** Open the finished assignment in practice mode (does not overwrite the submitted score). */
   practice?: boolean;
+  /** Called before a quest link navigates; may preventDefault (e.g. to show the battle setup sheet). */
+  onStart?: (event: React.MouseEvent<HTMLElement>, href: string) => void;
 }
 
 export function MissionCard({
@@ -128,6 +130,7 @@ export function MissionCard({
   classProgress,
   totalStudents = 0,
   practice = false,
+  onStart,
 }: MissionCardProps) {
   const online = useOnlineStatus();
   const locked = getPracticeAvailability(assignment.type, online) === 'needs-network';
@@ -175,7 +178,7 @@ export function MissionCard({
             <span>{NEEDS_NETWORK_LABEL}</span>
           </span>
         ) : (
-          <Link href={href} className={styles.missionCardCta}>
+          <Link href={href} className={styles.missionCardCta} onClick={(e) => onStart?.(e, href)}>
             <span>{ctaLabel}</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>

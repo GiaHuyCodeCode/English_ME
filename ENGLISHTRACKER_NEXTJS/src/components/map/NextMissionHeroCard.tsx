@@ -26,6 +26,8 @@ export interface NextMissionHeroCardProps {
   hasDraft: boolean;
   classProgress?: AssignmentClassProgress;
   totalStudents?: number;
+  /** Called before the quest link navigates; may preventDefault (e.g. to show the battle setup sheet). */
+  onStart?: (event: React.MouseEvent<HTMLElement>, href: string) => void;
 }
 
 export function NextMissionHeroCard({
@@ -33,6 +35,7 @@ export function NextMissionHeroCard({
   hasDraft,
   classProgress,
   totalStudents = 0,
+  onStart,
 }: NextMissionHeroCardProps) {
   const room = getGameTemplate(assignment.type);
   const { label: itemLabel } = countAssignmentItems(assignment);
@@ -76,7 +79,7 @@ export function NextMissionHeroCard({
           </div>
         </div>
 
-        <Link href={href} className={`${styles.heroCta} tower-cta`}>
+        <Link href={href} className={`${styles.heroCta} tower-cta`} onClick={(e) => onStart?.(e, href)}>
           <span>{ctaLabel}</span>
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Link>

@@ -1,0 +1,121 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Clapperboard, Dices, Swords, UserRound } from 'lucide-react';
+import { Dialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { HERO_CATALOG } from '@/lib/gacha/catalog';
+import type { GachaCard } from '@/lib/gacha/api';
+import type { PlayStyle } from '@/lib/gacha/play-style';
+
+const NAME_BY_ID = new Map(HERO_CATALOG.map((h) => [h.id, h.name]));
+
+interface Props {
+  open: boolean;
+  style: PlayStyle;
+  chest: readonly GachaCard[];
+  onClose: () => void;
+  onConfirm: (style: PlayStyle) => void;
+  confirmLabel?: string;
+}
+
+function Choice({ active, onClick, icon, title, hint }: {
+  active: boolean; onClick: () => void; icon: React.ReactNode; title: string; hint: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onClick}
+      className={cn(
+        'flex min-h-[64px] flex-1 cursor-pointer items-start gap-3 rounded-md border p-3 text-left transition-colors',
+        active ? 'border-primary bg-primary/10' : 'border-border hover:border-border-strong',
+      )}
+    >
+      <span className="mt-0.5 shrink-0 text-primary" aria-hidden>{icon}</span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-foreground">{title}</span>
+        <span className="block text-xs text-muted-foreground">{hint}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Before a battle: Normal or Cinematic, and Random from the chest or one chosen hero. Remembered afterwards. */
+export function BattleSetupSheet({ open, style, chest, onClose, onConfirm, confirmLabel = 'Xong' }: Props) {
+  const [mode, setMode] = useState(style.mode);
+  const [hero, setHero] = useState(style.hero);
+  const [fixed, setFixed] = useState<string | undefined>(style.fixedHeroId);
+
+  useEffect(() => {
+    if (!open) return;
+    setMode(style.mode);
+    setHero(style.hero);
+    setFixed(style.fixedHeroId);
+  }, [open, style]);
+
+  const empty = chest.length === 0;
+  const chosen = chest.find((c) => c.heroId === fixed)?.heroId ?? chest[0]?.heroId;
+
+  const confirm = () => {
+    onConfirm(hero === 'FIXED' && chosen
+      ? { mode, hero: 'FIXED', fixedHeroId: chosen }
+      : { mode, hero: 'RANDOM' });
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Chuẩn bị ra trận"
+      description="Lựa chọn này được nhớ cho các bài sau. Đổi lại bất cứ lúc nào ở Sảnh."
+      maxWidthClass="max-w-xl"
+      footer={<Button onClick={confirm}>{confirmLabel}</Button>}
+    >
+      <div className="space-y-5">
+        <div role="radiogroup" aria-label="Phong cách trận đấu" className="flex flex-col gap-2 sm:flex-row">
+          <Choice active={mode === 'NORMAL'} onClick={() => setMode('NORMAL')} icon={<Swords size={18} />}
+            title="Normal" hint="Khung chiến đấu như thường lệ" />
+          <Choice active={mode === 'CINEMATIC'} onClick={() => setMode('CINEMATIC')} icon={<Clapperboard size={18} />}
+            title="Cinematic" hint="Giới thiệu boss và đại chiêu điện ảnh" />
+        </div>
+
+        <div role="radiogroup" aria-label="Chọn hero" className="flex flex-col gap-2 sm:flex-row">
+          <Choice active={hero === 'RANDOM' || empty} onClick={() => setHero('RANDOM')} icon={<Dices size={18} />}
+            title="Random từ rương" hint="Đổi hero theo chuỗi đúng, chỉ dùng hero của bạn" />
+          <Choice active={hero === 'FIXED' && !empty} onClick={() => !empty && setHero('FIXED')} icon={<UserRound size={18} />}
+            title="Hero chỉ định" hint="Một hero duy nhất, sao tăng theo chuỗi đúng" />
+        </div>
+
+        {empty && (
+          <p className="rounded-md border border-border bg-rail p-3 text-xs text-muted-foreground" role="status">
+            Rương chưa có hero. Mở túi ở Túi Mê để có hero chiến đấu.
+          </p>
+        )}
+
+        {!empty && hero === 'FIXED' && (
+          <ul aria-label="Hero trong rương" className="grid max-h-56 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+            {chest.map((card) => (
+              <li key={card.heroId}>
+                <button
+                  type="button"
+                  aria-pressed={card.heroId === chosen}
+                  onClick={() => setFixed(card.heroId)}
+                  className={cn(
+                    'w-full cursor-pointer rounded-md border px-3 py-2 text-left text-sm transition-colors',
+                    card.heroId === chosen ? 'border-primary bg-primary/10' : 'border-border hover:border-border-strong',
+                  )}
+                >
+                  <span className="block truncate font-medium text-foreground">{NAME_BY_ID.get(card.heroId as never) ?? card.heroId}</span>
+                  <span className="text-xs text-amber-600" aria-label={`${card.star} sao`}>{'★'.repeat(card.star)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Dialog>
+  );
+}
