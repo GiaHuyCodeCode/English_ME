@@ -3,6 +3,7 @@
 import type { WarriorLook } from './hero-chibi';
 import { HERO_ARCS } from './hero-arcs';
 import { defaultWeaponMod, type WeaponMod } from './weapon-evolution';
+import { HERO_WEAPON_FORGE, type WeaponArchetype } from './weapon-forge';
 import type { UltiTheme } from './ulti-themes';
 
 export type FormPart = 'hairFlame' | 'steam' | 'orbs' | 'shadowArmy' | 'halo';
@@ -63,10 +64,11 @@ const PILOT_LOOKS: Readonly<Record<string, Arc>> = {
 const PILOT_THEMES: Readonly<Record<string, UltiTheme>> = { rubber_captain: 'wind', solo_monarch: 'dark', nine_tails: 'light' };
 
 const withWeapon = (id: string, theme: UltiTheme, arc: Arc): Arc => {
+  const base = (HERO_WEAPON_FORGE as Record<string, { archetype: WeaponArchetype } | undefined>)[id]?.archetype;
   const out: Arc = {};
   for (const tier of [2, 3, 4] as const) {
     const look = arc[tier];
-    if (look) out[tier] = { ...look, weapon: look.weapon ?? defaultWeaponMod(theme, tier, id) };
+    if (look) out[tier] = { ...look, weapon: look.weapon ?? defaultWeaponMod(theme, tier, id, base) };
   }
   return out;
 };

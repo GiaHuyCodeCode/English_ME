@@ -72,6 +72,8 @@ test('battle VFX render every accent and boss attack without text or invalid can
   const pixels = { paints: 0, live: 0, calls: [], suppressFlags: [] };
   const exported = {};
   runInNewContext(compiled, {
+    setTimeout: () => 0,
+    clearTimeout: () => {},
     exports: exported,
     window: { devicePixelRatio: 3 },
     document: { createElement: canvas },

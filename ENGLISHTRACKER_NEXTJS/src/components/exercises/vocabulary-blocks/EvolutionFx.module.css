@@ -14,7 +14,7 @@
 .fx > span { position: absolute; }
 
 .dim { inset: 0; background: radial-gradient(ellipse at 22% 70%, transparent 0, #02030acc 75%); animation: dimIn var(--ms) ease-out both; }
-.fx[data-tier='4'] .dim, .fx[data-tier='5'] .dim { background: radial-gradient(ellipse at 22% 70%, color-mix(in srgb, var(--c1) 25%, transparent) 0, #02030aee 70%); }
+.fx[data-tier='4'] .dim, .fx[data-tier='5'] .dim { background: radial-gradient(ellipse at 22% 70%, transparent 0, #02030aee 70%); background: radial-gradient(ellipse at 22% 70%, color-mix(in srgb, var(--c1) 25%, transparent) 0, #02030aee 70%); }
 
 .barTop, .barBottom { left: 0; right: 0; height: 13%; background: #02030a; }
 .barTop { top: 0; animation: barTop var(--ms) cubic-bezier(.3, 0, .2, 1) both; }
@@ -23,13 +23,16 @@
 .pillar {
   left: 22%; bottom: 0; width: 5.5rem; height: 100%;
   translate: -50% 0; transform-origin: 50% 100%;
+  background: linear-gradient(90deg, transparent, var(--c2) 42% 58%, transparent);
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c2) 85%, white) 42% 58%, transparent);
+  will-change: transform, opacity;
   animation: pillar var(--ms) ease-out both;
 }
 .fx[data-tier='4'] .pillar, .fx[data-tier='5'] .pillar { width: 8rem; }
 
 .burst {
   left: 22%; bottom: 22%; width: 9rem; height: 9rem; translate: -50% 50%; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 12%, var(--c1) 13% 30%, transparent 62%);
   background:
     repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c2) 80%, white) 0 6deg, transparent 6deg 18deg),
     radial-gradient(circle, #fff 0 12%, var(--c1) 13% 30%, transparent 62%);
@@ -83,4 +86,14 @@
 @media (prefers-reduced-motion: reduce) {
   .fx, .fx *, .banner { animation: none !important; }
   .dim, .barTop, .barBottom, .pillar, .burst, .ring, .spark, .flash { display: none; }
+}
+
+/* Phones and Safari: fewer sparks, a smaller burst, GPU-promoted moving layers. */
+.burst, .ring, .banner { will-change: transform, opacity; }
+@media (max-width: 640px) {
+  .spark:nth-of-type(even) { display: none; }
+  .burst { width: 7rem; height: 7rem; }
+  .fx[data-tier='3'] .burst { width: 9rem; height: 9rem; }
+  .fx[data-tier='4'] .burst, .fx[data-tier='5'] .burst { width: 10rem; height: 10rem; }
+  .fx[data-tier='4'] .pillar, .fx[data-tier='5'] .pillar { width: 6rem; }
 }

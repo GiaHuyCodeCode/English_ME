@@ -300,8 +300,13 @@
 .domainTitle {
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* A long ultimate name wraps to two lines instead of being cut (the -webkit- pair is what Safari clamps with). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
   color: #ffffff;
   font-size: .86rem;
   font-weight: 800;
@@ -1217,10 +1222,12 @@
 /* ---------- Evolved form: the aura a hero keeps after it transforms (★2 / ★3 / ★4) ---------- */
 .evoAura {
   position: absolute;
+  transform: translateZ(0);
   z-index: -1;
   inset: 4% 6% 0;
   border-radius: 50%;
   pointer-events: none;
+  background: radial-gradient(ellipse at 50% 72%, var(--evo-c1) 0, transparent 66%);
   background: radial-gradient(ellipse at 50% 72%, color-mix(in srgb, var(--evo-c1) 70%, transparent) 0, transparent 66%);
   opacity: .55;
   animation: heroAuraPulse 1.8s ease-in-out infinite alternate;
@@ -1235,6 +1242,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 80%, var(--evo-c2) 0, transparent 55%);
   background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--evo-c2) 55%, transparent) 0, transparent 55%);
   animation: heroAuraPulse 1.1s ease-in-out infinite alternate;
 }

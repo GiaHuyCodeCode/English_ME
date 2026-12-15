@@ -2188,7 +2188,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
         charge: rig.charge,
         jab: rig.jab,
         palette: weaponPalette,
-        mod: weaponMod,
+        mod: killed('glow') ? undefined : weaponMod,
       });
     } else {
       drawWeapon(c, L, weapon, fh, rig.wa, rig.ext, form);

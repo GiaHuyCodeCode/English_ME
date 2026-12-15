@@ -27,7 +27,7 @@ import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { SCHOOLS } from './hero-schools';
 import { drawUltiStage } from './ulti-stage';
 import { drawDomain, SCHOOL_MOTIF } from './domain-stage';
-import { warmListFor } from './fx-warmup';
+import { warmEvolvedFor, warmListFor } from './fx-warmup';
 import { HERO_PALETTE } from './hero-palettes';
 import { HERO_WEAPON_FORGE } from '../../../lib/weapon-forge';
 import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
@@ -2102,6 +2102,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   useEffect(() => {
     pxLayer.current?.warm(warmListFor(warriorId, bossId));
   }, [warriorId, bossId]);
+  // The evolved ultimates warm a little later, off the first-answer path (setTimeout: Safari has no requestIdleCallback).
+  useEffect(() => {
+    const id = setTimeout(() => pxLayer.current?.warm(warmEvolvedFor(warriorId)), 2500);
+    return () => clearTimeout(id);
+  }, [warriorId]);
 
   const clear = () => {
     state.current.overlays = [];
