@@ -53,6 +53,9 @@ public interface GachaStore {
      */
     int addMpQuarters(UUID student, String heroId, int quarters);
 
+    /** Records that the board named by {@code boardKey} was paid; {@code false} when it already had been. */
+    boolean claimBoardReward(UUID student, String boardKey);
+
     /** The teacher's gacha settings (single row). */
     record StoredConfig(java.util.Set<String> animeEnabled, String factMode, String weeklySchool) {}
 
@@ -61,8 +64,8 @@ public interface GachaStore {
     void saveConfig(StoredConfig config);
 
     /** Per-student gacha counters. {@code pityScope} is the "TYPE:id" the pity counter belongs to. */
-    record State(int pity, String pityScope, LocalDate bagsDay, int bagsToday, int starterLeft, int freeKhamPha) {
-        public static State fresh() { return new State(0, null, null, 0, 4, 0); }
+    record State(int pity, String pityScope, LocalDate bagsDay, int bagsToday, int starterLeft, int freeKhamPha, int freeThuong) {
+        public static State fresh() { return new State(0, null, null, 0, 4, 0, 0); }
     }
 
     State loadState(UUID student);

@@ -500,7 +500,7 @@ export function QuestLobby() {
             <Link href="/student/tui-me" className={styles.bagButton}>
               <ChestArt kind="NANG_SAO" className={styles.bagChest} />
               Túi Mê
-              {wallet.freeKhamPha > 0 && <span className={styles.bagBadge}>{wallet.freeKhamPha} miễn phí</span>}
+              {wallet.freeKhamPha + wallet.freeThuong > 0 && <span className={styles.bagBadge}>{wallet.freeKhamPha + wallet.freeThuong} miễn phí</span>}
             </Link>
           )}
           {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button

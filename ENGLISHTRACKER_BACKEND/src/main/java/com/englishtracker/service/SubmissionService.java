@@ -38,6 +38,9 @@ public class SubmissionService {
     private final VocabularyService vocabularyService;
     private final VocabularySessionService vocabularySessions;
     private final VocabularyReviewSessionRepository vocabularySessionRepository;
+    /** Optional: absent in tests that build the service by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.englishtracker.service.gacha.BoardRewardService boardRewards;
 
     public SubmissionService(
             SubmissionRepository submissionRepository,
@@ -108,6 +111,7 @@ public class SubmissionService {
             vocabularyService.lockStudent(student.getId());
         }
         VocabularyReviewSession session = null;
+        com.englishtracker.service.gacha.RewardService.RewardResult reward = null;
         if (req.ghostSessionId() != null) {
             if (!vocabulary || isAdmin || assignment.isHidden()) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "This assignment does not allow a student vocabulary session.");
@@ -160,7 +164,7 @@ public class SubmissionService {
             scoreAndPopulate(candidate, assignment, req, null);
         } else {
             VocabularySessionService.complete(session, req.sessionAnswers(), req.sessionMilestonesMs(), now);
-            vocabularySessions.awardSession(student, session, now);
+            reward = vocabularySessions.awardSession(student, session, now);
             vocabularySessions.recordMastery(student, session, req.wordIdsByHero(), now);
             candidate.setScore(session.getScore());
             candidate.setDurationMs(session.getDurationMs());
@@ -181,7 +185,7 @@ public class SubmissionService {
                 existing.setAttemptCount(existing.getAttemptCount() + 1);
                 existing = submissionRepository.save(existing);
                 cacheIdempotency(session, idempotencyKey, student.getId(), existing.getId());
-                return toDto(existing, "KEPT_BEST", newScore, newDurationMs);
+                return toDto(existing, "KEPT_BEST", newScore, newDurationMs).withReward(reward);
             }
         }
 
@@ -198,9 +202,21 @@ public class SubmissionService {
         if (vocabulary) {
             vocabularyService.recalculateForStudent(student.getId());
         }
+        if (!isAdmin) payBoardIfComplete(student.getId());
         cacheIdempotency(session, idempotencyKey, student.getId(), sub.getId());
         String outcome = hadRealPrev ? "IMPROVED" : "CREATED";
-        return toDto(sub, outcome, newScore, newDurationMs);
+        return toDto(sub, outcome, newScore, newDurationMs).withReward(reward);
+    }
+
+    /** Every visible assignment done: one free Thường bag (see BoardRewardService). */
+    private void payBoardIfComplete(UUID studentId) {
+        if (boardRewards == null) return;
+        java.util.Set<String> visible = assignmentRepository.findAll().stream()
+                .filter(a -> !a.isHidden() && !AssignmentService.isFutureCreated(a))
+                .map(AssignmentEntity::getId).collect(java.util.stream.Collectors.toSet());
+        java.util.Set<String> done = submissionRepository.findByStudentIdWithRefs(studentId).stream()
+                .map(x -> x.getAssignment().getId()).collect(java.util.stream.Collectors.toSet());
+        boardRewards.onSubmission(studentId, visible, done);
     }
 
     static Instant creationDaySubmissionTime(AssignmentEntity assignment, Instant now) {
@@ -659,7 +675,8 @@ public class SubmissionService {
                 attemptOutcome,
                 lastAttemptScore,
                 lastAttemptDurationMs,
-                e.isTeacherSynced() ? 0 : e.getAttemptCount()
+                e.isTeacherSynced() ? 0 : e.getAttemptCount(),
+                null
         );
     }
 }

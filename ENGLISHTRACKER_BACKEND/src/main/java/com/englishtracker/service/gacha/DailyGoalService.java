@@ -48,7 +48,7 @@ public class DailyGoalService {
                 free = true;
                 State s = store.loadState(student);
                 store.saveState(student, new State(s.pity(), s.pityScope(), s.bagsDay(), s.bagsToday(),
-                        s.starterLeft(), s.freeKhamPha() + 1));
+                        s.starterLeft(), s.freeKhamPha() + 1, s.freeThuong()));
             }
         }
         store.saveGoal(student, new Goal(day, total, claimed, streak, last));

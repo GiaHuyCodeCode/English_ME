@@ -23,6 +23,7 @@ export interface GachaState {
   dailyLimit: number;
   starterLeft: number;
   freeKhamPha: number;
+  freeThuong: number;
   goal: { words: number; target: number; claimed: boolean; streak: number };
   shop: ShopEntry[];
   config: GachaConfigView;
