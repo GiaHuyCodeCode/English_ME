@@ -12,7 +12,7 @@
 
 ## Ràng buộc chung (áp dụng cho mọi task)
 
-- Tên nhân vật, tên chiêu, tên Ulti **giữ tiếng Anh**, không dịch. Không hiển thị `title` tiếng Việt trong khu vực gacha.
+- **Hạn chế Việt hóa.** Tên hero, tên anime/manhwa, tên chiêu và tên Ulti là tên riêng: **giữ nguyên, không bao giờ dịch** ở bất kỳ màn nào. Rương và Sưu tập hiển thị tên và chiêu bằng **tiếng Anh**. Trong cảnh mở túi (Gacha) chỉ phần **mô tả và fact** (nhãn, trường phái, vũ khí, từ gợi ý) mới song ngữ để học viên dễ đoán, theo công tắc của giáo viên. Không hiển thị `title` tiếng Việt cũ của hero ở khu vực gacha, rương và Sưu tập.
 - Hero không vũ khí hiển thị **Nhu thuật** (bản chỉ tiếng Anh: **Martial Arts**).
 - Giá túi theo kích cỡ nhóm:
 
@@ -79,11 +79,11 @@
 
 **Interfaces — Consumes:** `HeroCatalogEntry` (Task 1). **Produces:**
 - `type FactMode = 'EN' | 'BI'`
-- `interface Fact { kind: 'work' | 'school' | 'weapon' | 'ulti'; en: string; vi?: string }`
+- `interface Fact { kind: 'work' | 'school' | 'weapon' | 'ulti'; label: { en: string; vi?: string }; value: { en: string; vi?: string } }` (`label` là nhãn như Origin/Xuất xứ; `value` là nội dung; với tên riêng như anime, hero, Ulti thì `value.vi` luôn vắng)
 - `buildBeats(hero: HeroCatalogEntry, mode: FactMode): Fact[]` (đúng 4 phần tử theo thứ tự work, school, weapon, ulti; mode `'EN'` thì không có `vi`)
 - `collectionTeaser(hero: HeroCatalogEntry, mode: FactMode): { work: string; fact: Fact }` (chỉ chứa tên tác phẩm và từ gợi ý)
 
-- [ ] **Test:** hero `unarmed` có `weapon.vi === 'Nhu thuật'` và `en === 'Martial Arts'`; mode `'EN'` không có `vi`; mọi `en` có tối đa 8 từ; tên Ulti và tên chiêu trong `buildBeats` giống hệt `hero-identity`; `JSON.stringify(collectionTeaser(h,'BI'))` không chứa `h.character` hay `h.name` cho mọi hero; có bảng nhãn trường phái 24 mục EN/VI.
+- [ ] **Test:** hero `unarmed` có `weapon.value.vi === 'Nhu thuật'` và `value.en === 'Martial Arts'`; mode `'EN'` không có `vi` ở bất kỳ trường nào; `work.value.vi` và `ulti.value.vi` luôn vắng kể cả mode `'BI'` (tên riêng không dịch); `school`, `weapon` và nhãn có `vi` ở mode `'BI'`; mọi `value.en` có tối đa 8 từ; tên Ulti và tên chiêu trong `buildBeats` giống hệt `hero-identity`; `JSON.stringify(collectionTeaser(h,'BI'))` không chứa `h.character` hay `h.name` cho mọi hero; có bảng nhãn trường phái 24 mục EN/VI.
 - [ ] **Cài đặt** hai hàm và các bảng nhãn trường phái và vũ khí EN/VI trong `facts.ts`.
 - [ ] **Chạy test** `gacha-facts.test.mjs`, kỳ vọng PASS. **Commit.**
 

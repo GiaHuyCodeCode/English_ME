@@ -133,7 +133,10 @@ Tuân theo cài đặt giảm chuyển động của hệ điều hành một c�
 - Không dùng silhouette thật. Dữ liệu chi tiết của hero chưa có (tên, chiêu) không được gửi xuống client.
 
 ### 7.3. Tên và vũ khí
-- Tên nhân vật, tên chiêu thức và tên Ulti **luôn tiếng Anh**, không dịch. Chuỗi `title` tiếng Việt cũ của hero không hiển thị trong khu vực gacha và rương.
+- **Hạn chế Việt hóa.** Tên hero, tên anime/manhwa, tên chiêu và tên Ulti là tên riêng: **giữ nguyên, không dịch** ở mọi màn.
+- **Rương và Sưu tập:** tên và chiêu thức hiển thị bằng tiếng Anh.
+- **Cảnh mở túi (Gacha):** tên anime và tên hero giữ nguyên. Chỉ phần **mô tả và fact** (nhãn như Origin/Xuất xứ, trường phái, vũ khí, từ gợi ý) song ngữ để học viên dễ đoán khi mở, theo công tắc của giáo viên.
+- Chuỗi `title` tiếng Việt cũ của hero không hiển thị ở gacha, rương và Sưu tập.
 - Hero không dùng vũ khí (quyền, găng, cước pháp...) hiển thị **Nhu thuật** (bản chỉ tiếng Anh: "Martial Arts"). Danh sách loại vũ khí tính là không vũ khí do bước kiểm tra xác định.
 
 ---
