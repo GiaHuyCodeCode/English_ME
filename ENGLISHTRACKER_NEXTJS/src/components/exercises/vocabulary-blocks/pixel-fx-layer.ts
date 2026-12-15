@@ -73,7 +73,16 @@ export interface PixelSpawn {
   actorProxy?: 'hero' | 'boss';
   /** A repeat tile of a full-screen effect: dropped first when frames run slow. */
   extraTile?: boolean;
+  /** When true, suppresses full-screen transitions/* cues inside technique() (used on normal attacks & ulti combo beats). */
+  suppressTransitions?: boolean;
 }
+
+const TRANSITION_FX_NAMES: ReadonlySet<string> = new Set([
+  'blinds', 'burnAway', 'crtOff', 'diamondWipe', 'glitchWipe',
+  'iris', 'pixelDissolve', 'shatterWipe', 'slashWipe', 'starIris',
+]);
+const isTransitionMod = (fxName: string, mod?: FxModule) =>
+  TRANSITION_FX_NAMES.has(fxName) || Boolean(mod?.meta?.tags?.includes('transition'));
 
 const MAX_LIVE_BACK = 6;
 const MAX_LIVE_FRONT = 12;
@@ -264,6 +273,7 @@ function reachOf(mod: FxModule) {
 }
 
 export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: number } & PixelFxTuning = {}) {
+  const explicitHalfRate = opts.halfRateMs !== undefined;
   const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
   let comboBudgetMs = opts.comboBudgetMs ?? opts.budgetMs ?? ULTI_COMBO_BUDGET_MS;
   let staggerMaxMs = opts.staggerMaxMs ?? 0;
@@ -506,8 +516,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       }
       if (m?.tags?.includes('weather') && m.size && m.origin && arenaW > 0 && arenaH > 0) {
         const [W, H] = m.size;
-        const slow = paintMs > SLOW_MS;
-        const nx = slow ? 1 : Math.min(2, Math.ceil(arenaW / W)), ny = slow ? 1 : Math.min(2, Math.ceil(arenaH / H));
+        const single = ultiActive || paintMs > SLOW_MS;
+        const nx = single ? 1 : Math.min(2, Math.ceil(arenaW / W)), ny = single ? 1 : Math.min(2, Math.ceil(arenaH / H));
         const palette = resolveCuePalette(cue.palette);
         for (let i = 0; i < nx; i++) {
           for (let j = 0; j < ny; j++) {
@@ -640,8 +650,18 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
         const identity = warriorId ? HERO_IDENTITY[warriorId] : undefined;
         const cues = identity && (finisher ? identity.finisher.cues : identity.techniques.find((t) => t.move === move)?.cues);
         if (cues) {
-          const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
-          for (const cue of cues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));
+          const activeCues = at.suppressTransitions
+            ? cues.filter((cue) => !isTransitionMod(cue.fx, PFX[cue.fx]))
+            : cues;
+          if (activeCues.length > 0) {
+            const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
+            for (const cue of activeCues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));
+            return;
+          }
+          if (finisher && !ultiActive && fallback) {
+            const first = HERO_TECHNIQUE_FX[fallback]?.[0];
+            if (first) spawn(first, { ...at, fit: fitWithin(0.72, span) }, nowMs);
+          }
           return;
         }
         if (!fallback) return;
@@ -728,13 +748,15 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       lastPaintMs = 0;
       // A blow whose technique was never asked for (no cue for its move) still gets its slash.
       if (pendingSlash) flushSlash(true);
-      // Waiting ultimate effects, oldest first: each plays once it fits, or at most one over-budget timed-out effect per frame so they don't pile up on Safari.
+      // Waiting ultimate effects, oldest first: each plays once it fits, or at most one over-budget timed-out effect per frame,
+      // and expired combo cues wait off any tick that just spawned a direct hit so openings don't pile onto Safari.
+      const hadFreshSpawn = fresh;
       let releasedOverBudget = false;
       for (let i = 0; i < waiting.length;) {
         const w = waiting[i];
         const total = live.reduce((sum, e) => sum + e.cost, 0);
         const overBudget = total + w.cost > comboBudgetMs;
-        if (overBudget && (nowMs - w.since < w.maxWaitMs || releasedOverBudget)) {
+        if (overBudget && (nowMs - w.since < w.maxWaitMs || releasedOverBudget || (w.role === 'combo' && hadFreshSpawn))) {
           i++;
           continue;
         }
@@ -762,8 +784,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       const backCtx = backCanvas ? backCanvas.getContext('2d') : null;
-      // Slow painting: every other display frame only banks its time; the canvas keeps the last picture.
-      if (!frozen && live.length && paintMs > halfRateMs) {
+      // Slow painting (and during ultimates, from frame 2 onward): step at 30 Hz while keeping fresh hit frames immediate.
+      const effectiveHalfRateMs = explicitHalfRate ? halfRateMs : ultiActive ? 0 : halfRateMs;
+      if (!frozen && live.length && paintMs > effectiveHalfRateMs) {
         carry += dt;
         if (carry < HALF_RATE_STEP && !fresh) return;
         dt = carry;
