@@ -41,8 +41,17 @@ public interface GachaStore {
     /** Inserts the card or overwrites its star and MP. */
     void saveCard(UUID student, String heroId, int star, int mp);
 
-    /** Records that the word counted for that hero on that day; {@code false} when it already had. */
-    boolean markMasteryWord(UUID student, String heroId, String wordId, LocalDate day);
+    /**
+     * Counts one more correct answer of the word for that hero on that day, up to {@code maxCredits}. Returns which
+     * credit of the day this is (1 = the first), or 0 when the word has already used them all.
+     */
+    int claimMasteryCredit(UUID student, String heroId, String wordId, LocalDate day, int maxCredits);
+
+    /**
+     * Adds quarters of a mastery point to the hero's carry and returns the whole points that came out of it
+     * (the rest stays carried for the next call).
+     */
+    int addMpQuarters(UUID student, String heroId, int quarters);
 
     /** The teacher's gacha settings (single row). */
     record StoredConfig(java.util.Set<String> animeEnabled, String factMode, String weeklySchool) {}

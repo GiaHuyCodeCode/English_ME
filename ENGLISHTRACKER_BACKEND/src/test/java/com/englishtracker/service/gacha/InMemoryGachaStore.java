@@ -17,7 +17,8 @@ public class InMemoryGachaStore implements GachaStore {
     private final Map<String, StoredReward> rewarded = new HashMap<>();
     private final Map<String, Integer> attempts = new HashMap<>();
     private final Map<String, Card> cards = new HashMap<>();
-    private final Set<String> masteryWords = new HashSet<>();
+    private final Map<String, Integer> masteryCredits = new HashMap<>();
+    private final Map<String, Integer> carry = new HashMap<>();
 
     @Override public int balance(UUID student) { return balances.getOrDefault(student, 0); }
 
@@ -55,8 +56,16 @@ public class InMemoryGachaStore implements GachaStore {
         cards.put(student + "|" + heroId, new Card(heroId, star, mp));
     }
 
-    @Override public boolean markMasteryWord(UUID student, String heroId, String wordId, LocalDate day) {
-        return masteryWords.add(student + "|" + heroId + "|" + wordId + "|" + day);
+    @Override public int claimMasteryCredit(UUID student, String heroId, String wordId, LocalDate day, int maxCredits) {
+        int next = masteryCredits.merge(student + "|" + heroId + "|" + wordId + "|" + day, 1, Integer::sum);
+        if (next > maxCredits) { masteryCredits.put(student + "|" + heroId + "|" + wordId + "|" + day, maxCredits); return 0; }
+        return next;
+    }
+
+    @Override public int addMpQuarters(UUID student, String heroId, int quarters) {
+        int total = carry.merge(student + "|" + heroId, quarters, Integer::sum);
+        carry.put(student + "|" + heroId, total % 4);
+        return total / 4;
     }
 
     private StoredConfig config = new StoredConfig(Set.of(), "BI", null);

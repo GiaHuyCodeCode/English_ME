@@ -281,7 +281,7 @@ test('a slow layer paints every other frame but plays effects at the same speed'
   assert.deepEqual(half.last, full.last);
 });
 
-test("an ultimate's combo respects the effect budget without losing or cutting any effect: cues wait, impacts land at once", async () => {
+test("an ultimate's opening never stacks past the opening budget: cues wait and are shed, impacts land at once, phases are never lost", async () => {
   const { PFX_COST_MS } = await import('../components/exercises/vocabulary-blocks/pixel-fx-cost.ts');
   const canvas = fakeCanvas();
   let waited = 0;
@@ -309,7 +309,6 @@ test("an ultimate's combo respects the effect budget without losing or cutting a
     const base = layer.spawnedCount - layer.waitingCount;
     for (let k = 0; k < 40; k++) layer.render(canvas, 360, 160, 2, 1 / 60, false, now + 20 * k);
     assert.equal(layer.waitingCount, 0, id);
-    assert.equal(layer.droppedCount, 0, `${id}: nothing is lost to the cap`);
     assert.ok(layer.spawnedCount >= base + 0, id);
   }
   assert.ok(waited > 0, 'at least one hero actually had a cue held back (the budget is in force)');
@@ -546,4 +545,27 @@ test('ultiActive steps pixelfx at 30 Hz from frame 2 onward and keeps expired co
   layer.hit(hit({ warriorId: 'water_breather', form: 2, seed: 9 }), 550);
   layer.render(canvas, 360, 160, 2, 1 / 60, false, 550);
   assert.ok(layer.waitingCount > 0, 'expired over-budget combo cue does not pile onto a fresh hit frame');
+});
+
+test('in an ultimate opening a blow cue that finds no room is shed after its wait, never stacked on the next blow', async () => {
+  const { ULTI_OPENING_BUDGET_MS } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
+  const canvas = fakeCanvas();
+  const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
+  const id = Object.keys(HERO_IDENTITY)[0];
+  const layer = createPixelFxLayer({ budgetMs: 40 }); // a lax mode budget: the opening limit still applies
+  layer.ultimate(id, 0.1, at, 0);
+  const move = HERO_IDENTITY[id].techniques[0].move;
+  let peak = 0;
+  for (let beat = 0; beat < 8; beat++) {
+    const now = 100 + beat * 120;
+    layer.render(canvas, 360, 160, 2, 0.12, false, now);
+    layer.hit(hit({ warriorId: id, form: 3, seed: beat, firstOfBeat: true }), now);
+    layer.technique(id, move, undefined, at, now, false, 0.4);
+    peak = Math.max(peak, layer.liveCostMs('combo'));
+  }
+  // Blows' cues (impacts included) add no more than the opening budget plus the impact that always lands.
+  assert.ok(peak <= ULTI_OPENING_BUDGET_MS + 1.5, `combo effects peaked at ${peak} ms`);
+  for (let k = 0; k < 60; k++) layer.render(canvas, 360, 160, 2, 1 / 60, false, 1100 + 20 * k);
+  assert.equal(layer.waitingCount, 0, 'nothing is left waiting');
+  assert.ok(layer.droppedCount > 0, 'cues that never found room were shed, not stacked');
 });

@@ -83,11 +83,24 @@ public class JdbcGachaStore implements GachaStore {
     }
 
     @Override
-    public boolean markMasteryWord(UUID student, String heroId, String wordId, LocalDate day) {
-        return jdbc.update("""
-                INSERT INTO mastery_words (student_id, hero_id, word_id, day) VALUES (?, ?, ?, ?)
-                ON CONFLICT (student_id, hero_id, word_id, day) DO NOTHING""",
-                student, heroId, wordId, java.sql.Date.valueOf(day)) == 1;
+    public int claimMasteryCredit(UUID student, String heroId, String wordId, LocalDate day, int maxCredits) {
+        // One statement: the first credit inserts the row, later ones count up until the cap, and a capped word returns nothing.
+        List<Integer> credit = jdbc.query("""
+                INSERT INTO mastery_words (student_id, hero_id, word_id, day, credits) VALUES (?, ?, ?, ?, 1)
+                ON CONFLICT (student_id, hero_id, word_id, day)
+                DO UPDATE SET credits = mastery_words.credits + 1 WHERE mastery_words.credits < ?
+                RETURNING credits""",
+                (rs, i) -> rs.getInt(1), student, heroId, wordId, java.sql.Date.valueOf(day), maxCredits);
+        return credit.isEmpty() ? 0 : credit.get(0);
+    }
+
+    @Override
+    public int addMpQuarters(UUID student, String heroId, int quarters) {
+        Integer carried = jdbc.queryForObject(
+                "SELECT mp_quarters FROM hero_cards WHERE student_id = ? AND hero_id = ? FOR UPDATE", Integer.class, student, heroId);
+        int total = (carried == null ? 0 : carried) + quarters;
+        jdbc.update("UPDATE hero_cards SET mp_quarters = ? WHERE student_id = ? AND hero_id = ?", total % 4, student, heroId);
+        return total / 4;
     }
 
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();

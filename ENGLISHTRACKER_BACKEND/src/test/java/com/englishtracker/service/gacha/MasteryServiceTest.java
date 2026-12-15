@@ -25,15 +25,30 @@ class MasteryServiceTest {
     }
 
     @Test
-    void sameWordTwiceInADayCountsOnce() {
+    void relearningAWordTheSameDayPaysLessAndStopsAfterThreeCredits() {
         store.saveCard(student, "zoro", 1, 0);
-        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY);
-        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY);
-        assertEquals(1, store.findCard(student, "zoro").orElseThrow().mp());
+        // 1st credit = 1 MP, 2nd = 0.5, 3rd = 0.25, then nothing: four runs of the same four words.
+        int[] expectedMp = {4, 6, 7, 7};
+        for (int run = 0; run < 4; run++) {
+            mastery.recordWords(student, Map.of("zoro", words(4)), DAY);
+            assertEquals(expectedMp[run], store.findCard(student, "zoro").orElseThrow().mp(), "run " + (run + 1));
+        }
     }
 
     @Test
-    void sameWordCountsAgainOnTheNextDay() {
+    void partsOfAPointAreCarriedUntilTheyAddUp() {
+        store.saveCard(student, "zoro", 1, 0);
+        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY);
+        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY); // +0.5: carried
+        assertEquals(1, store.findCard(student, "zoro").orElseThrow().mp());
+        mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY); // +0.25: 0.75 carried
+        assertEquals(1, store.findCard(student, "zoro").orElseThrow().mp());
+        mastery.recordWords(student, Map.of("zoro", List.of("b")), DAY); // +1 more: 2.75 in all
+        assertEquals(2, store.findCard(student, "zoro").orElseThrow().mp());
+    }
+
+    @Test
+    void firstCreditOfANewDayIsFullAgain() {
         store.saveCard(student, "zoro", 1, 0);
         mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY);
         mastery.recordWords(student, Map.of("zoro", List.of("a")), DAY.plusDays(1));

@@ -98,6 +98,21 @@ export function startVocabularySession(
   });
 }
 
+/** What the server paid for a finished battle: coins, which practice attempt of the day it was, and whether practice has stopped paying. */
+export interface VocabularySessionReward {
+  coins: number;
+  /** 0 for a paid quest; 1-3 for practice of the same lesson that day; 4+ pays nothing. */
+  attemptNo: number;
+  capped: boolean;
+}
+
+export interface VocabularyStarChange {
+  heroId: string;
+  starBefore: number;
+  starAfter: number;
+  mpAfter: number;
+}
+
 export function finishVocabularySession(id: string, answers: VocabularySessionAnswer[], milestonesMs?: number[]) {
   return bffFetch<{
     id: string;
@@ -106,6 +121,8 @@ export function finishVocabularySession(id: string, answers: VocabularySessionAn
     durationMs: number;
     answers: VocabAnswerResult[];
     milestonesMs: number[] | null;
+    reward?: VocabularySessionReward | null;
+    starChanges?: VocabularyStarChange[];
   }>(
     `/api/vocab-progress/sessions/${encodeURIComponent(id)}`,
     { method: 'POST', body: JSON.stringify({ answers, milestonesMs, wordIdsByHero: peekMastery() }) },

@@ -95,6 +95,17 @@ const MAX_LIVE_FRONT = 12;
  * always lands at once.
  */
 export const ULTI_COMBO_BUDGET_MS = 10;
+/**
+ * While an ultimate is still in its opening (progress below the payload half) its first blows meet the backdrop that
+ * the build-up phase has just put up: the blows' cues may add at most this much on top of it, whatever the mode's
+ * budget says (10 ms on the measuring PC is several times that on a phone). A cue that finds no room within
+ * COMBO_WAIT_MS is shed in the opening instead of playing late on top of the next blow: it belongs to a blow that
+ * has already landed, and stacking it is what made the first blows of an ultimate drop frames. The blow's impact is
+ * never shed, and no ultimate phase ever is.
+ */
+export const ULTI_OPENING_BUDGET_MS = 5;
+/** Ultimate progress (0..1) below which the opening limits above apply. */
+const ULTI_OPENING_END = 0.5;
 /** A technique cue with no room in an ultimate waits at most this long, ms, before it plays anyway (never dropped). */
 const COMBO_WAIT_MS = 300;
 
@@ -315,7 +326,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     if (!optional) return true;
     let total = 0;
     for (const e of live) total += e.cost;
-    return total + cost <= comboBudgetMs;
+    return total + cost <= budgetNow();
   };
   let frame: ReturnType<typeof createFrame> | null = null;
   let img: ImageData | null = null;
@@ -326,6 +337,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
   let ultimateKey = '';
   let ultimateNext = 0;
   let lastUltimateProgress = 0;
+  /** The budget in force now: tighter while the ultimate is still in its opening. */
+  const budgetNow = () => (ultiActive && lastUltimateProgress < ULTI_OPENING_END ? Math.min(comboBudgetMs, ULTI_OPENING_BUDGET_MS) : comboBudgetMs);
 
   // Arena size in art px, as last rendered: lets full-screen weather cover it.
   let arenaW = 0;
@@ -755,7 +768,13 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       for (let i = 0; i < waiting.length;) {
         const w = waiting[i];
         const total = live.reduce((sum, e) => sum + e.cost, 0);
-        const overBudget = total + w.cost > comboBudgetMs;
+        const overBudget = total + w.cost > budgetNow();
+        // A blow's cue that found no room in the opening is shed, not played late on top of the next blow.
+        if (overBudget && w.role === 'combo' && lastUltimateProgress < ULTI_OPENING_END && nowMs - w.since >= w.maxWaitMs) {
+          waiting.splice(i, 1);
+          dropped++;
+          continue;
+        }
         if (overBudget && (nowMs - w.since < w.maxWaitMs || releasedOverBudget || (w.role === 'combo' && hadFreshSpawn))) {
           i++;
           continue;
