@@ -88,6 +88,14 @@ export function visualForm(
   return permanentStar(setup, lineup[transform.form]) as HeroForm;
 }
 
+/**
+ * The hero on stage. The lineup is indexed by the streak slot (transform.form), never by the star the hero is drawn
+ * with: in Random mode a ★4 hero can stand in slot 1, and lineup[4] is some other hero (the legendary slot).
+ */
+export function activeWarrior(lineup: MatchWarriors, transform: HeroTransformState): WarriorArchetypeId {
+  return lineup[transform.form];
+}
+
 /** Records which hero fought for each correctly answered word, for Mastery points on the server. */
 export function addMasteryWord(
   into: Record<string, string[]>,

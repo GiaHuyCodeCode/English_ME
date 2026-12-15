@@ -25,7 +25,7 @@ import {
   type MatchWarriors,
 } from './combat-engine';
 import { exchangeEnterAction, heroSequenceTailMs } from './exchange-skip';
-import { drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
+import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
 import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
 import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
 import { advanceStar, initialStarState } from '@/lib/hero-progress';
@@ -224,9 +224,13 @@ export function TestBlock({
 
       let shouldTriggerStageClear = false;
       if (option === card.word) {
-        const nextTransform = advanceHeroTransform(transformState, true, Math.max(1, distinctCards.length));
+        const advancedTransform = advanceHeroTransform(transformState, true, Math.max(1, distinctCards.length));
+        const milestoneUlti = isWarriorMilestone(advancedTransform.streak);
+        // The last question: nothing comes after it, so the warrior on stage stays (no swap, no reveal);
+        // a streak milestone still fires the ultimate.
+        const nextTransform = isFinalQuestion ? { ...advancedTransform, form: transformState.form } : advancedTransform;
         // The next warrior is only decided the moment the streak milestone is hit.
-        const switchingWarrior = isWarriorMilestone(nextTransform.streak);
+        const switchingWarrior = milestoneUlti && !isFinalQuestion;
         const formWarriors = switchingWarrior
           ? rerollLineup(heroSetup, matchWarriors, nextTransform.form, matchWarriors[transformState.form])
           : matchWarriors;
@@ -241,7 +245,7 @@ export function TestBlock({
 
         const newForm = visualForm(heroSetup, nextTransform, nextStars, formWarriors);
         // Reaching a streak milestone: the outgoing warrior fires its ultimate before the new one takes over.
-        const promotionSpec = switchingWarrior
+        const promotionSpec = milestoneUlti
           ? buildPromotionUltiSpec({
             fromForm: displayForm,
             fromWarriorId: matchWarriors[transformState.form],
@@ -257,7 +261,7 @@ export function TestBlock({
           form: newForm,
           skillId: heroSkill,
           streak: nextStreak,
-          warriorId: formWarriors[newForm],
+          warriorId: activeWarrior(formWarriors, nextTransform),
           isStageClear: stageClearedNow,
         });
         heroAttackSeqRef.current += 1;
