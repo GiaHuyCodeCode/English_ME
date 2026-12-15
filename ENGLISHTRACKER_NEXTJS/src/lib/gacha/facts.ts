@@ -1,8 +1,7 @@
-import { SCHOOLS } from '../../components/exercises/vocabulary-blocks/hero-schools';
-import type { SchoolId } from '../../components/exercises/vocabulary-blocks/hero-schools';
 import type { WeaponKind } from '../warrior-weapons';
 import type { HeroCatalogEntry } from './catalog';
 import type { TeaserWord } from './teasers';
+import { TIERS } from './rarity';
 
 /** EN: English only. BI: English first, Vietnamese gloss for descriptive text (never for proper names). */
 export type FactMode = 'EN' | 'BI';
@@ -13,19 +12,12 @@ export interface Text {
 }
 
 export interface Fact {
-  kind: 'work' | 'school' | 'weapon' | 'ulti';
+  kind: 'rank' | 'weapon' | 'ulti' | 'work';
   label: Text;
   value: Text;
+  /** One short line under the value that explains it (bilingual in BI mode). */
+  note?: Text;
 }
-
-export const SCHOOL_EN: Readonly<Record<SchoolId, string>> = {
-  breathing: 'Breathing Styles', chakra: 'Chakra & Eye Arts', clan: 'Clan Arts & Beasts', ki: 'Ki & Cosmo',
-  stage: 'Starlight Stage', knight: 'Magic Knights', archmage: 'Elemental Archmages', domain: 'Domain Breakers',
-  exorcist: 'Exorcists & Hellfire', bankai: 'Bankai Release', pirate: 'Pirates', alchemy: 'Alchemy',
-  machina: 'Machines & Science', academy: 'Hero Academy', onepunch: 'One-Punch Class', brawler: 'Fist Kings',
-  nen: 'Nen Hunters', devil: 'Devil Hunters', shadow: 'Shadow Monarchs', tower: 'Tower Climbers',
-  murim: 'Murim Masters', blades: 'Blade Masters', berserker: 'Berserkers', stars: 'Star Guardians',
-};
 
 const WEAPON_TEXT: Readonly<Record<WeaponKind, readonly [string, string]>> = {
   sword: ['Sword', 'Kiếm'], twin: ['Twin Blades', 'Song kiếm'], cleaver: ['Cleaver', 'Đao chặt'],
@@ -53,8 +45,8 @@ const TEASER_VI: Readonly<Record<TeaserWord, string>> = {
 };
 
 const LABELS = {
-  work: ['Origin', 'Xuất xứ'],
-  school: ['Style', 'Phong cách'],
+  rank: ['Rank', 'Hạng'],
+  work: ['Series', 'Bộ phim'],
   weapon: ['Weapon', 'Vũ khí'],
   ulti: ['Ultimate', 'Tuyệt kỹ'],
   teaser: ['Hint', 'Gợi ý'],
@@ -68,14 +60,19 @@ function label(kind: keyof typeof LABELS, mode: FactMode): Text {
   return text(LABELS[kind][0], LABELS[kind][1], mode);
 }
 
-/** The four facts shown while a bag opens. Proper names (work, ultimate) are never translated. */
+/**
+ * The four facts shown while a bag opens, ordered so each one narrows the guess a little more:
+ * how famous (anyone could be), what weapon, a named ultimate, and last the series, which almost gives the hero away.
+ * Proper names (series, ultimate) are never translated.
+ */
 export function buildBeats(hero: HeroCatalogEntry, mode: FactMode): Fact[] {
   const [weaponEn, weaponVi] = hero.unarmed ? ['Martial Arts', 'Nhu thuật'] : WEAPON_TEXT[hero.weapon];
+  const tier = TIERS[hero.tier];
   return [
-    { kind: 'work', label: label('work', mode), value: { en: hero.work } },
-    { kind: 'school', label: label('school', mode), value: text(SCHOOL_EN[hero.school], SCHOOLS[hero.school].name, mode) },
+    { kind: 'rank', label: label('rank', mode), value: text(tier.en, tier.vi, mode), note: text(tier.fame.en, tier.fame.vi, mode) },
     { kind: 'weapon', label: label('weapon', mode), value: text(weaponEn, weaponVi, mode) },
     { kind: 'ulti', label: label('ulti', mode), value: { en: hero.ultiName } },
+    { kind: 'work', label: label('work', mode), value: { en: hero.work } },
   ];
 }
 

@@ -5,6 +5,10 @@
 .camIdle { animation: camBreath 3.2s ease-in-out infinite alternate; }
 .camTear { animation: camTear 4.5s cubic-bezier(.55,0,.9,.45) forwards; }
 .camFact { animation: camFact 2.2s cubic-bezier(.2,.7,.2,1) forwards; }
+/* The doorway follows the camera but is built at full zoom and shrunk (see MAX_ZOOM): scale = zoom / 7.5. */
+.dIdle { animation: dBreath 3.2s ease-in-out infinite alternate; }
+.dTear { animation: dTear 4.5s cubic-bezier(.55,0,.9,.45) forwards; }
+.dFact { animation: dFact 2.2s cubic-bezier(.2,.7,.2,1) forwards; }
 
 /* ---- the bag at the end of the corridor ---- */
 .doorBag { width: 84cqw; aspect-ratio: 96 / 88; display: grid; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
@@ -22,6 +26,8 @@
 .panelLabel { font: 700 5.6cqw/1 var(--font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--neon) 55%, #000); }
 .panelValue { font: 800 var(--vs, 13cqw)/1.05 var(--font-display, system-ui); text-wrap: balance; overflow-wrap: anywhere; }
 .panelVi { font: 600 6.4cqw/1.2 system-ui; opacity: .7; }
+.panelNote { font: 500 4.6cqw/1.25 system-ui; opacity: .6; max-width: 80%; }
+@media (max-aspect-ratio: 1/1) { .panelLabel { font-size: 7.4cqw; } .panelVi { font-size: 8.6cqw; } .panelNote { font-size: 6.2cqw; } }
 .pips { display: flex; gap: 10px; }
 .pip { width: 14px; height: 14px; background: rgba(255,255,255,.22); transform: rotate(45deg); }
 .pipOn { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
@@ -37,18 +43,32 @@
   border-radius: 50%; animation: aura 1.6s ease-out infinite; pointer-events: none; }
 
 /* ---- the hero on the podium, dead centre ---- */
-.heroSlot { position: absolute; left: 50%; top: 61%; translate: -50% -100%; display: grid; justify-items: center; pointer-events: none; }
+.heroSlot { position: absolute; left: 50%; top: 55%; translate: -50% -100%; display: grid; justify-items: center; pointer-events: none; }
 .hero { image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)) drop-shadow(0 0 24px color-mix(in srgb, var(--hot) 55%, transparent)); display: block; }
 .flip { animation: drop 1.2s cubic-bezier(.3,1.4,.4,1) both; }
 
+@media (max-aspect-ratio: 1/1) { .heroSlot { top: 61%; } }
+
 /* ---- items revealed one by one on the board ---- */
-.items { height: 100%; display: grid; grid-template-columns: 1fr 34% 1fr; align-items: center; padding: 0 3.5%; }
-.col { display: grid; gap: clamp(14px, 4vh, 40px); }
-.item { animation: itemIn .65s cubic-bezier(.2,1.2,.3,1) both; animation-delay: calc(var(--i) * .5s + .35s); }
+/* Wide screens: facts 1-2 on the left of the hero, 3-4 on the right. */
+.items { height: 100%; display: grid; grid-template-columns: 1fr 34% 1fr; grid-auto-flow: column; grid-template-rows: 1fr 1fr; align-items: center; padding: 0 3.5%; }
+.item:nth-child(1), .item:nth-child(2) { grid-column: 1; }
+.item:nth-child(3), .item:nth-child(4) { grid-column: 3; text-align: right; }
+.item { animation: itemIn .65s cubic-bezier(.2,1.2,.3,1) both; animation-delay: calc(var(--i) * .5s + .35s); min-width: 0; }
 .itemLabel { font: 700 clamp(11px, 1.3vw, 16px)/1 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--hot); }
 .itemValue { margin-top: 6px; font: 800 clamp(18px, 2.7vw, 38px)/1.08 var(--font-display, system-ui); overflow-wrap: anywhere; text-shadow: 0 2px 14px rgba(0,0,0,.6); }
 .itemVi { margin-top: 4px; font: 500 clamp(12px, 1.4vw, 18px)/1.25 system-ui; opacity: .72; }
-.col:last-child .item { text-align: right; }
+.itemNote { margin-top: 4px; font: 500 clamp(11px, 1.1vw, 14px)/1.25 system-ui; opacity: .6; }
+
+/* Tall phone screens: the four facts form a 2x2 grid across the top of the board, clear of the hero below. */
+@media (max-aspect-ratio: 1/1) {
+  .items { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; grid-auto-flow: row; align-content: center; gap: 14px 12px; padding: 0 4.5%; }
+  .item:nth-child(n) { grid-column: auto; text-align: left; }
+  .itemLabel { font-size: 11px; letter-spacing: .1em; }
+  .itemValue { margin-top: 4px; font-size: clamp(17px, 5vw, 24px); }
+  .itemVi { font-size: 13px; margin-top: 2px; }
+  .itemNote { font-size: 11px; margin-top: 3px; }
+}
 
 /* ---- text under the podium ---- */
 .lower { position: absolute; left: 0; right: 0; bottom: clamp(14px, 3.5vh, 40px); display: grid; justify-items: center; gap: clamp(6px, 1.2vh, 14px); text-align: center; pointer-events: none; }
@@ -65,7 +85,13 @@
 .mp { width: min(80vw, 480px); }
 .mpBar { height: 12px; background: rgba(255,255,255,.14); border-radius: 6px; overflow: hidden; }
 .mpBar > i { display: block; height: 100%; background: var(--accent); animation: fill 1.4s ease-out both; }
-.go { padding: 18px 44px; border: 0; border-radius: 10px; background: var(--accent); color: #101808; font: 800 clamp(17px, 2vw, 22px)/1 system-ui; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.4); animation: techIn .5s ease 1.2s both; }
+.finale { display: grid; justify-items: center; gap: 4px; opacity: 0; }
+.finaleOn { animation: techIn .6s cubic-bezier(.2,1.3,.3,1) both; }
+.tierBadge { font: 800 clamp(13px, 1.7vw, 20px)/1 var(--font-mono, monospace); letter-spacing: .18em; text-transform: uppercase; color: #101808; background: var(--hot); padding: 7px 14px; border-radius: 999px; box-shadow: 0 0 18px color-mix(in srgb, var(--hot) 70%, transparent); }
+.finale[data-tier="5"] .tierBadge { background: linear-gradient(90deg, #ffd24a, #fff3b0, #ffd24a); box-shadow: 0 0 26px rgba(255,210,74,.85); }
+.origin { font: 600 clamp(12px, 1.5vw, 18px)/1.3 system-ui; opacity: .85; text-shadow: 0 2px 12px rgba(0,0,0,.8); max-width: 92vw; overflow-wrap: anywhere; }
+.go { padding: 18px 44px; border: 0; border-radius: 10px; background: var(--accent); color: #101808; font: 800 clamp(17px, 2vw, 22px)/1 system-ui; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.go:not(:disabled) { animation: techIn .5s ease .6s both; }
 .go:active { translate: 0 3px; box-shadow: 0 1px 0 rgba(0,0,0,.4); }
 .go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
@@ -75,6 +101,9 @@
 .morphNew { opacity: 0; animation: morphIn .5s ease-out 1.1s forwards; }
 .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: whiteOut .5s ease-out forwards; }
 
+@keyframes dBreath { from { transform: scale(.1733); } to { transform: scale(.1813); } }
+@keyframes dTear { 0% { transform: scale(.1333); } 100% { transform: scale(1); } }
+@keyframes dFact { 0% { transform: scale(.1467); } 100% { transform: scale(.4667); } }
 @keyframes camBreath { from { transform: scale(1.3); } to { transform: scale(1.36); } }
 @keyframes camTear { 0% { transform: scale(1); } 100% { transform: scale(7.5); } }
 @keyframes camFact { 0% { transform: scale(1.1); } 100% { transform: scale(3.5); } }
@@ -87,7 +116,8 @@
 @keyframes whiteEnd { 0%, 80% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes shock { to { width: 120vmax; height: 120vmax; opacity: 0; border-width: 1px; } }
 @keyframes drop { 0% { transform: translateY(-45vh) scale(1.6); opacity: 0; } 55% { opacity: 1; } 100% { transform: none; opacity: 1; } }
-@keyframes itemIn { from { transform: translateY(18px) scale(.9); opacity: 0; filter: blur(6px); } to { transform: none; opacity: 1; filter: none; } }
+/* No blur in this animation: a finished `filter` keeps the text on its own layer and leaves it soft. */
+@keyframes itemIn { from { transform: translateY(18px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes techIn { from { transform: scale(.6) translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fill { from { width: 0; } }
 @keyframes fadeIn { from { opacity: 0; } }
@@ -96,8 +126,10 @@
 @keyframes aura { from { transform: scale(.5); opacity: .9; } to { transform: scale(1.3); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .camIdle, .camTear, .camFact, .bagIdle, .bagHeld, .shock, .whiteout, .whiteEnd, .leak, .aura, .tech, .name, .stars, .item, .flip { animation: none; }
+  .camIdle, .camTear, .camFact, .dIdle, .dTear, .dFact, .bagIdle, .bagHeld, .shock, .whiteout, .whiteEnd, .leak, .aura, .tech, .name, .stars, .item, .flip { animation: none; }
+  .dFact, .dTear { transform: scale(.4667); }
   .panel { animation-duration: .01s; }
+  .finaleOn { animation: none; opacity: 1; }
   .bagTear { animation-duration: .6s; }
   .whiteEnd { display: none; }
   .morphOld, .morphNew { animation: none; } .morphOld { display: none; } .morphNew { opacity: 1; }

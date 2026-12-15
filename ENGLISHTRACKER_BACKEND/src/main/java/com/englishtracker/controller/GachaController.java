@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 public class GachaController {
+    private static final int STARTER_CHESTS = 4;
     public record StarterRequest(List<String> schools) {}
     public record GiftRequest(UUID toStudentId, String heroId) {}
     public record PrefsRequest(String playStyle) {}
@@ -56,16 +57,14 @@ public class GachaController {
         return state.stateFor(studentId(principal), GachaDays.dayOf(Instant.now()));
     }
 
+    /** Opens the next free starter chest, one per call, so the student opens each chest on its own. */
     @PostMapping("/gacha/starter")
     public List<OpenResult> starter(@AuthenticationPrincipal UserPrincipal principal, @RequestBody(required = false) StarterRequest body) {
         UUID id = studentId(principal);
-        List<OpenResult> out = new ArrayList<>();
-        Instant now = Instant.now();
-        for (int i = 0; i < 4; i++) {
-            out.add(gacha.openStarter(id, ScopeType.ALL, GachaCatalog.ALL_ID, "starter-" + i, now,
-                    ThreadLocalRandom.current()));
-        }
-        return out;
+        int opened = STARTER_CHESTS - Math.min(STARTER_CHESTS, store.loadState(id).starterLeft());
+        OpenResult one = gacha.openStarter(id, ScopeType.ALL, GachaCatalog.ALL_ID, "starter-" + opened, Instant.now(),
+                ThreadLocalRandom.current());
+        return List.of(one);
     }
 
     @PostMapping("/gacha/open")

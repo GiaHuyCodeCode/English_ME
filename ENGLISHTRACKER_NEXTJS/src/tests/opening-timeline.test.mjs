@@ -5,20 +5,20 @@ import { buildTimeline, timelineEnd } from '../components/gacha/opening/timeline
 const base = { legendary: false, isNew: true, starBefore: 1, starAfter: 1, pityHit: false };
 const kinds = (t) => t.map((s) => s.kind);
 
-test('a new regular hero has four fact beats, no MP surge, 18 to 22 seconds', () => {
+test('a new regular hero has four fact beats, no MP surge, 22 to 27 seconds', () => {
   const t = buildTimeline(base);
   assert.equal(kinds(t).filter((k) => k === 'fact').length, 4);
   assert.deepEqual(t.filter((s) => s.kind === 'fact').map((s) => s.factIndex), [0, 1, 2, 3]);
   assert.ok(!kinds(t).includes('mpSurge'));
   const end = timelineEnd(t);
-  assert.ok(end >= 18 && end <= 22, `end ${end}`);
+  assert.ok(end >= 22 && end <= 27, `end ${end}`);
 });
 
-test('a legendary hero gets two extra beats and runs 25 to 29 seconds', () => {
+test('a legendary hero gets two extra beats and runs 29 to 34 seconds', () => {
   const t = buildTimeline({ ...base, legendary: true });
   assert.equal(kinds(t).filter((k) => k === 'legendaryExtra').length, 2);
   const end = timelineEnd(t);
-  assert.ok(end >= 25 && end <= 29, `end ${end}`);
+  assert.ok(end >= 29 && end <= 34, `end ${end}`);
 });
 
 test('a duplicate shows the MP surge after the banner; crossing a star adds the ceremony right after', () => {
@@ -51,4 +51,13 @@ test('the hero is revealed on the flip beat and the stats banner follows; no ult
   const k = kinds(buildTimeline(base));
   assert.equal(k.indexOf('banner'), k.indexOf('flip') + 1);
   assert.ok(!k.includes('perform') && !k.includes('domain'));
+});
+
+test('a final show plays after the banner (and after any MP surge or star-up), right before the chest button', () => {
+  for (const r of [base, { ...base, isNew: false, starAfter: 2 }]) {
+    const k = kinds(buildTimeline(r));
+    assert.equal(k.at(-2), 'finale');
+    assert.ok(k.indexOf('finale') > k.indexOf('banner'));
+    assert.ok(buildTimeline(r).find((s) => s.kind === 'finale').dur >= 4);
+  }
 });

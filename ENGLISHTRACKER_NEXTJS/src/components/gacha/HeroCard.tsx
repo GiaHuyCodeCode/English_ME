@@ -1,6 +1,6 @@
 'use client';
 
-import { Film, Gift, Sword, Swords, Zap, type LucideIcon } from 'lucide-react';
+import { Award, Film, Gift, Sword, Zap, type LucideIcon } from 'lucide-react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { nextStarTarget } from '@/lib/gacha/mastery';
@@ -10,7 +10,7 @@ import { FormLadder } from './FormLadder';
 import { HeroSprite } from './HeroSprite';
 import { Stars } from './Stars';
 
-const FACT_ICON: Record<string, LucideIcon> = { work: Film, school: Swords, weapon: Sword, ulti: Zap };
+const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, weapon: Sword, ulti: Zap };
 
 const BY_ID = new Map(HERO_CATALOG.map((h) => [h.id as string, h]));
 

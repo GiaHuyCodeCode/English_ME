@@ -40,4 +40,15 @@ class GachaCatalogTest {
         assertTrue(catalog.pool(ScopeType.SCHOOL, "nope").isEmpty());
         assertEquals(24, catalog.schools().size());
     }
+
+    @Test
+    void tierRatesAddUpAndFamousHeroesAreRarer() {
+        int total = catalog.all().stream().mapToInt(catalog::weight).sum();
+        // integer rounding loses a few tickets per tier at most
+        assertTrue(Math.abs(total - 100 * 10_000) < 100, "total tickets " + total);
+        CatalogHero top = catalog.all().stream().filter(h -> h.tier() == 5).findFirst().orElseThrow();
+        CatalogHero common = catalog.all().stream().filter(h -> h.tier() == 1).findFirst().orElseThrow();
+        assertTrue(catalog.weight(top) < catalog.weight(common));
+        assertTrue(catalog.all().stream().allMatch(h -> h.tier() >= 1 && h.tier() <= 5));
+    }
 }

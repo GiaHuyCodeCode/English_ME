@@ -1,7 +1,7 @@
 /** Pure schedule of the bag-opening scene. Times are seconds from the start. Nothing here can be skipped. */
 export type BeatKind =
   | 'tear' | 'leak' | 'fact' | 'flip' | 'banner'
-  | 'mpSurge' | 'starUp' | 'legendaryExtra' | 'toChest';
+  | 'mpSurge' | 'starUp' | 'legendaryExtra' | 'finale' | 'toChest';
 
 export interface TimelineStep {
   kind: BeatKind;
@@ -44,6 +44,8 @@ export function buildTimeline(r: OpeningFacts): TimelineStep[] {
     add('mpSurge', 2.5);
     if (r.starAfter > r.starBefore) add('starUp', 3.5);
   }
+  // The last show: fireworks over the revealed hero with its rank and origin, then the button.
+  add('finale', 4.5);
   add('toChest', 0.4);
   return steps;
 }

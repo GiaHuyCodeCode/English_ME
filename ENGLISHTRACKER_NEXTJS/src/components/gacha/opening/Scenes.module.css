@@ -1,5 +1,5 @@
 .tunnel, .stageSet { position: absolute; inset: 0; overflow: hidden; background: #05060a; }
-.cam { position: absolute; inset: 0; transform-origin: 50% 47%; will-change: transform; }
+.cam { position: absolute; inset: 0; transform-origin: 50% 47%; }
 .hall { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .rung { fill: none; stroke: var(--neon); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .neonLines line, .neonLines rect { fill: none; stroke: var(--neon); stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
@@ -8,9 +8,12 @@
   background: repeating-conic-gradient(from 0deg at 50% 47%, color-mix(in srgb, var(--neon) 55%, transparent) 0 .7deg, transparent .7deg 7deg);
   -webkit-mask: radial-gradient(circle at 50% 47%, transparent 7%, #000 55%); mask: radial-gradient(circle at 50% 47%, transparent 7%, #000 55%);
   animation: raySpin 14s linear infinite; }
-.door { position: absolute; left: 42%; top: 36%; width: 16%; height: 22%; container-type: inline-size; display: grid; place-items: center;
+/* The doorway box is MAX_ZOOM (7.5) times the lit door, centred on it; the zoom only ever scales it down. */
+.door { position: absolute; left: 50%; top: 47%; width: 120%; height: 165%; translate: -50% -50%; pointer-events: none; }
+.doorZoom { position: absolute; inset: 0; container-type: inline-size; display: grid; place-items: center; transform-origin: 50% 50%;
+  transform: scale(.1733); pointer-events: auto;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--neon) 35%, #fff) 0, color-mix(in srgb, var(--neon) 30%, transparent) 60%, transparent 100%);
-  box-shadow: 0 0 40px 6px color-mix(in srgb, var(--neon) 45%, transparent); }
+  box-shadow: 0 0 300px 45px color-mix(in srgb, var(--neon) 45%, transparent); }
 
 /* ---- the stage ---- */
 .stageSet { background: radial-gradient(70% 60% at 50% 38%, color-mix(in srgb, var(--wall) 30%, #0b0a18), #05050c 80%); animation: stageIn 1.2s ease-out both; }
@@ -33,7 +36,7 @@
   background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 2px, transparent 2px 80px),
     linear-gradient(to bottom, #070810 0, color-mix(in srgb, var(--wall) 38%, #07080f) 100%);
   -webkit-mask: linear-gradient(to bottom, transparent, #000 20%); mask: linear-gradient(to bottom, transparent, #000 20%); }
-.podium { position: absolute; left: 50%; top: 61%; width: min(46vw, 560px); height: 7%; translate: -50% -30%; border-radius: 50%;
+.podium { position: absolute; left: 50%; top: 55%; width: min(46vw, 560px); height: 7%; translate: -50% -30%; border-radius: 50%;
   background: radial-gradient(ellipse, color-mix(in srgb, var(--neon) 55%, #fff) 0, color-mix(in srgb, var(--neon) 45%, transparent) 40%, transparent 70%);
   box-shadow: 0 0 50px color-mix(in srgb, var(--neon) 50%, transparent); }
 .pyro { position: absolute; bottom: 24%; width: 3.4%; height: 46%; transform-origin: 50% 100%; filter: blur(1.5px);
@@ -46,4 +49,5 @@
 @keyframes stageIn { from { filter: brightness(2.4) saturate(.4); } to { filter: none; } }
 @keyframes boardIn { from { transform: scaleX(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pyro { from { transform: scaleY(.72); opacity: .75; } to { transform: scaleY(1.08); opacity: 1; } }
+@media (max-aspect-ratio: 1/1) { .board { top: 11%; height: 30%; } .podium { top: 61%; } }
 @media (prefers-reduced-motion: reduce) { .rays, .beams i, .pyro, .stageSet, .board { animation: none; } }

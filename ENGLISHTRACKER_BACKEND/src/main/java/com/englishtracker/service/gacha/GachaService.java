@@ -30,7 +30,7 @@ public class GachaService {
     public record OpenRequest(BagKind kind, ScopeType scopeType, String scopeId, String idempotencyKey) {}
 
     public record OpenResult(long openingId, String heroId, boolean isNew, int mpGained, int starBefore, int starAfter,
-                             int pityAfter, int coinsAfter, boolean legendary) {}
+                             int pityAfter, int coinsAfter, boolean legendary, int tier) {}
 
     private final GachaStore store;
     private final GachaCatalog catalog;
@@ -79,7 +79,7 @@ public class GachaService {
         CatalogHero hero;
         switch (req.kind()) {
             case KHAM_PHA -> hero = pick(unowned, rng);
-            case NANG_SAO -> hero = pick(mine, rng);
+            case NANG_SAO -> hero = mine.get(rng.nextInt(mine.size()));
             default -> hero = (pityBefore + 1 >= PITY_BAG && !unowned.isEmpty()) ? pick(unowned, rng) : pick(pool, rng);
         }
         Applied applied = apply(student, hero.id());
@@ -148,7 +148,7 @@ public class GachaService {
     private OpenResult toResult(Opening o) {
         CatalogHero hero = catalog.find(o.heroId());
         return new OpenResult(o.id(), o.heroId(), o.isNew(), o.mpGained(), o.starBefore(), o.starAfter(),
-                o.pityAfter(), o.coinsAfter(), hero != null && hero.legendary());
+                o.pityAfter(), o.coinsAfter(), hero != null && hero.legendary(), hero == null ? 1 : hero.tier());
     }
 
     private List<CatalogHero> poolFor(ScopeType type, String scopeId) {
@@ -163,8 +163,16 @@ public class GachaService {
         return store.cards(student).stream().map(Card::heroId).collect(Collectors.toSet());
     }
 
-    private static CatalogHero pick(List<CatalogHero> from, RandomGenerator rng) {
-        return from.get(rng.nextInt(from.size()));
+    /** A weighted draw: famous heroes are rarer (see {@link GachaCatalog#TIER_RATE_PERCENT}). */
+    private CatalogHero pick(List<CatalogHero> from, RandomGenerator rng) {
+        int total = 0;
+        for (CatalogHero h : from) total += catalog.weight(h);
+        int roll = rng.nextInt(total);
+        for (CatalogHero h : from) {
+            roll -= catalog.weight(h);
+            if (roll < 0) return h;
+        }
+        return from.get(from.size() - 1);
     }
 
     private static ApiException conflict(String code, String message) {

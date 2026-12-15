@@ -110,7 +110,7 @@ export default function TuiMePage() {
       {!loaded && <p role="status" className="text-sm text-muted-foreground">Đang tải…</p>}
 
       {loaded && state.starterLeft > 0 && tab === 'shop' && (
-        <StarterPicker left={state.starterLeft} onDone={refresh} onResult={setResult} />
+        <StarterPicker left={state.starterLeft} onDone={refresh} onResult={(r) => { setBagKind('THUONG'); setPityBefore(0); setResult(r); }} />
       )}
       {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} />}
       {loaded && tab === 'chest' && <HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} />}

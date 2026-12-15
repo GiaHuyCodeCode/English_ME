@@ -2,14 +2,18 @@ import type { CSSProperties, ReactNode } from 'react';
 import styles from './Scenes.module.css';
 
 // The doorway at the end of the corridor, in percent of the screen. The HTML door box uses the same numbers.
+/** The most the camera ever zooms in; the doorway is built this much larger so it only ever shrinks. */
+export const MAX_ZOOM = 7.5;
+
 export const DOOR = { x1: 42, y1: 36, x2: 58, y2: 58 } as const;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const RUNGS = [0.28, 0.5, 0.68, 0.82];
 
 /** Four walls running into a lit doorway, drawn in one SVG so it scales to any screen. */
-export function Tunnel({ neon, wall, rays, children, camClass, camStyle }: {
+export function Tunnel({ neon, wall, rays, children, camClass, camStyle, doorClass, doorStyle }: {
   neon: string; wall: string; rays?: boolean; children: ReactNode; camClass?: string; camStyle?: CSSProperties;
+  doorClass?: string; doorStyle?: CSSProperties;
 }) {
   const { x1, y1, x2, y2 } = DOOR;
   const screen = (side: 'l' | 'r') => {
@@ -51,7 +55,10 @@ export function Tunnel({ neon, wall, rays, children, camClass, camStyle }: {
           </g>
         </svg>
         {rays && <div className={styles.rays} />}
-        <div className={styles.door}>{children}</div>
+      </div>
+      {/* The doorway is laid out at its largest size and scaled down, never up: scaling up a small layer is what blurred the text. */}
+      <div className={styles.door}>
+        <div className={`${styles.doorZoom} ${doorClass ?? ''}`} style={doorStyle}>{children}</div>
       </div>
     </div>
   );
