@@ -27,6 +27,7 @@ CREATE INDEX coin_ledger_student_idx ON coin_ledger (student_id, created_at);
 CREATE TABLE gacha_state (
     student_id UUID PRIMARY KEY REFERENCES students(id) ON DELETE CASCADE,
     pity INTEGER NOT NULL DEFAULT 0 CHECK (pity >= 0),
+    pity_scope VARCHAR(80),
     bags_day DATE,
     bags_today INTEGER NOT NULL DEFAULT 0 CHECK (bags_today >= 0),
     starter_left INTEGER NOT NULL DEFAULT 4 CHECK (starter_left BETWEEN 0 AND 4),
@@ -53,6 +54,7 @@ CREATE TABLE gacha_openings (
     star_after SMALLINT NOT NULL,
     pity_before INTEGER NOT NULL,
     pity_after INTEGER NOT NULL,
+    coins_after INTEGER NOT NULL,
     idempotency_key VARCHAR(80) NOT NULL,
     acked BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),

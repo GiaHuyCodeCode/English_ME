@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -63,4 +64,35 @@ class InMemoryGachaStore implements GachaStore {
     @Override public StoredConfig loadConfig() { return config; }
 
     @Override public void saveConfig(StoredConfig c) { config = c; }
+
+    private State state = State.fresh();
+    private final Map<String, Opening> openingsByKey = new java.util.LinkedHashMap<>();
+    private final Set<Long> acked = new HashSet<>();
+    private long nextOpening = 1;
+
+    @Override public State loadState(UUID student) { return state; }
+
+    @Override public void saveState(UUID student, State s) { state = s; }
+
+    @Override public List<Card> cards(UUID student) {
+        return cards.entrySet().stream().filter(e -> e.getKey().startsWith(student + "|")).map(Map.Entry::getValue).toList();
+    }
+
+    @Override public Optional<Opening> findOpening(UUID student, String key) {
+        return Optional.ofNullable(openingsByKey.get(student + "|" + key));
+    }
+
+    @Override public long insertOpening(UUID student, String key, Opening o) {
+        long id = nextOpening++;
+        openingsByKey.put(student + "|" + key, new Opening(id, o.bagKind(), o.scopeType(), o.scopeId(), o.heroId(),
+                o.isNew(), o.mpGained(), o.starBefore(), o.starAfter(), o.pityBefore(), o.pityAfter(), o.coinsAfter()));
+        return id;
+    }
+
+    @Override public List<Opening> pendingOpenings(UUID student) {
+        return openingsByKey.entrySet().stream().filter(e -> e.getKey().startsWith(student + "|"))
+                .map(Map.Entry::getValue).filter(o -> !acked.contains(o.id())).toList();
+    }
+
+    @Override public void ackOpening(UUID student, long openingId) { acked.add(openingId); }
 }

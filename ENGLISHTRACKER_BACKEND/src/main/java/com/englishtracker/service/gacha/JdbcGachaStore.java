@@ -3,6 +3,7 @@ package com.englishtracker.service.gacha;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -112,5 +113,66 @@ public class JdbcGachaStore implements GachaStore {
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    @Override
+    public State loadState(UUID student) {
+        return jdbc.query("SELECT pity, pity_scope, bags_day, bags_today, starter_left FROM gacha_state WHERE student_id = ?",
+                (rs, i) -> new State(rs.getInt(1), rs.getString(2),
+                        rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(), rs.getInt(4), rs.getInt(5)),
+                student).stream().findFirst().orElse(State.fresh());
+    }
+
+    @Override
+    public void saveState(UUID student, State s) {
+        jdbc.update("""
+                INSERT INTO gacha_state (student_id, pity, pity_scope, bags_day, bags_today, starter_left)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT (student_id) DO UPDATE SET pity = EXCLUDED.pity, pity_scope = EXCLUDED.pity_scope,
+                    bags_day = EXCLUDED.bags_day, bags_today = EXCLUDED.bags_today, starter_left = EXCLUDED.starter_left""",
+                student, s.pity(), s.pityScope(), s.bagsDay() == null ? null : java.sql.Date.valueOf(s.bagsDay()),
+                s.bagsToday(), s.starterLeft());
+    }
+
+    @Override
+    public List<Card> cards(UUID student) {
+        return jdbc.query("SELECT hero_id, star, mp FROM hero_cards WHERE student_id = ? ORDER BY acquired_at, hero_id",
+                (rs, i) -> new Card(rs.getString(1), rs.getInt(2), rs.getInt(3)), student);
+    }
+
+    private static final String OPENING_COLUMNS = "id, bag_kind, scope_type, scope_id, hero_id, is_new, mp_gained, "
+            + "star_before, star_after, pity_before, pity_after, coins_after";
+
+    private static Opening opening(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+        return new Opening(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
+                rs.getBoolean(6), rs.getInt(7), rs.getInt(8), rs.getInt(9), rs.getInt(10), rs.getInt(11), rs.getInt(12));
+    }
+
+    @Override
+    public Optional<Opening> findOpening(UUID student, String key) {
+        return jdbc.query("SELECT " + OPENING_COLUMNS + " FROM gacha_openings WHERE student_id = ? AND idempotency_key = ?",
+                JdbcGachaStore::opening, student, key).stream().findFirst();
+    }
+
+    @Override
+    public long insertOpening(UUID student, String key, Opening o) {
+        Long id = jdbc.queryForObject("""
+                INSERT INTO gacha_openings (student_id, bag_kind, scope_type, scope_id, hero_id, is_new, mp_gained,
+                    star_before, star_after, pity_before, pity_after, coins_after, idempotency_key)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""", Long.class,
+                student, o.bagKind(), o.scopeType(), o.scopeId(), o.heroId(), o.isNew(), o.mpGained(),
+                o.starBefore(), o.starAfter(), o.pityBefore(), o.pityAfter(), o.coinsAfter(), key);
+        return id == null ? 0 : id;
+    }
+
+    @Override
+    public List<Opening> pendingOpenings(UUID student) {
+        return jdbc.query("SELECT " + OPENING_COLUMNS + " FROM gacha_openings WHERE student_id = ? AND NOT acked ORDER BY id",
+                JdbcGachaStore::opening, student);
+    }
+
+    @Override
+    public void ackOpening(UUID student, long openingId) {
+        jdbc.update("UPDATE gacha_openings SET acked = TRUE WHERE student_id = ? AND id = ?", student, openingId);
     }
 }

@@ -2,6 +2,7 @@ package com.englishtracker.service.gacha;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -49,4 +50,28 @@ public interface GachaStore {
     StoredConfig loadConfig();
 
     void saveConfig(StoredConfig config);
+
+    /** Per-student gacha counters. {@code pityScope} is the "TYPE:id" the pity counter belongs to. */
+    record State(int pity, String pityScope, LocalDate bagsDay, int bagsToday, int starterLeft) {
+        public static State fresh() { return new State(0, null, null, 0, 4); }
+    }
+
+    State loadState(UUID student);
+
+    void saveState(UUID student, State state);
+
+    List<Card> cards(UUID student);
+
+    /** One stored bag opening. {@code id} is 0 until inserted. */
+    record Opening(long id, String bagKind, String scopeType, String scopeId, String heroId, boolean isNew,
+                   int mpGained, int starBefore, int starAfter, int pityBefore, int pityAfter, int coinsAfter) {}
+
+    Optional<Opening> findOpening(UUID student, String idempotencyKey);
+
+    /** Stores the opening as not yet acknowledged and returns its id. */
+    long insertOpening(UUID student, String idempotencyKey, Opening opening);
+
+    List<Opening> pendingOpenings(UUID student);
+
+    void ackOpening(UUID student, long openingId);
 }
