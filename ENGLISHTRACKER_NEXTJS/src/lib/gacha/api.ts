@@ -1,0 +1,60 @@
+import { bffFetch } from '../api-client';
+
+export type BagKind = 'THUONG' | 'KHAM_PHA' | 'NANG_SAO';
+export type ScopeType = 'SCHOOL' | 'ANIME';
+
+export interface GachaCard { heroId: string; star: number; mp: number }
+export interface ShopEntry {
+  scopeType: ScopeType;
+  scopeId: string;
+  size: number;
+  owned: number;
+  weekly: boolean;
+  prices: Record<BagKind, number>;
+}
+export interface GachaConfigView { factMode: 'EN' | 'BI'; weeklySchool: string | null; animeEnabled: string[] }
+export interface GachaState {
+  coins: number;
+  cards: GachaCard[];
+  pity: number;
+  pityScope: string | null;
+  bagsToday: number;
+  dailyLimit: number;
+  starterLeft: number;
+  freeKhamPha: number;
+  goal: { words: number; target: number; claimed: boolean; streak: number };
+  shop: ShopEntry[];
+  config: GachaConfigView;
+  playStyle: string | null;
+}
+export interface OpenRequest { kind: BagKind; scopeType: ScopeType; scopeId: string; idempotencyKey: string }
+export interface OpenResult {
+  openingId: number;
+  heroId: string;
+  isNew: boolean;
+  mpGained: number;
+  starBefore: number;
+  starAfter: number;
+  pityAfter: number;
+  coinsAfter: number;
+  legendary: boolean;
+}
+export interface GiftResult { heroId: string; recipientIsNew: boolean; recipientStar: number; giftsLeft: number }
+export interface GachaConfig { animeEnabled: string[]; factMode: 'EN' | 'BI'; weeklySchool: string | null }
+
+const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
+
+export const gachaApi = {
+  state: () => bffFetch<GachaState>('/api/gacha/state'),
+  starter: (schools: string[]) => bffFetch<OpenResult[]>('/api/gacha/starter', { method: 'POST', ...json({ schools }) }),
+  open: (req: OpenRequest) => bffFetch<OpenResult>('/api/gacha/open', { method: 'POST', ...json(req) }),
+  pending: () => bffFetch<OpenResult[]>('/api/gacha/openings/pending'),
+  ack: (id: number) => bffFetch<void>(`/api/gacha/openings/${id}/ack`, { method: 'POST' }),
+  gift: (toStudentId: string, heroId: string) =>
+    bffFetch<GiftResult>('/api/gacha/gift', { method: 'POST', ...json({ toStudentId, heroId }) }),
+  savePrefs: (playStyle: string) =>
+    bffFetch<void>('/api/gacha/prefs', { method: 'PUT', skipWhenOffline: true, ...json({ playStyle }) }),
+  getConfig: () => bffFetch<GachaConfig>('/api/gamification/gacha-config'),
+  putConfig: (config: GachaConfig) =>
+    bffFetch<GachaConfig>('/api/gamification/gacha-config', { method: 'PUT', ...json(config) }),
+};

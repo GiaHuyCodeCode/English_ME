@@ -1,0 +1,127 @@
+import { BffRequestError } from '../api-client';
+import {
+  gachaApi,
+  type BagKind,
+  type GachaConfigView,
+  type GachaState,
+  type GiftResult,
+  type OpenResult,
+  type ScopeType,
+} from './api';
+import { DEFAULT_PLAY_STYLE, parsePlayStyle, serializePlayStyle, type PlayStyle } from './play-style';
+
+const PLAY_STYLE_KEY = 'et-gacha-play-style';
+
+export const EMPTY_GACHA_STATE: GachaState = {
+  coins: 0,
+  cards: [],
+  pity: 0,
+  pityScope: null,
+  bagsToday: 0,
+  dailyLimit: 5,
+  starterLeft: 0,
+  freeKhamPha: 0,
+  goal: { words: 0, target: 50, claimed: false, streak: 0 },
+  shop: [],
+  config: { factMode: 'BI', weeklySchool: null, animeEnabled: [] },
+  playStyle: null,
+};
+
+let state: GachaState = EMPTY_GACHA_STATE;
+let playStyle: PlayStyle | null = null;
+const listeners = new Set<() => void>();
+
+function readLocalPlayStyle(): PlayStyle | null {
+  try {
+    return parsePlayStyle(globalThis.localStorage?.getItem(PLAY_STYLE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function emit() {
+  listeners.forEach((l) => l());
+}
+
+/** For React's useSyncExternalStore. */
+export function subscribeGacha(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function getGachaState(): GachaState {
+  return state;
+}
+
+export function getPlayStyle(): PlayStyle {
+  return playStyle ?? readLocalPlayStyle() ?? DEFAULT_PLAY_STYLE;
+}
+
+export async function refreshGachaState(): Promise<GachaState> {
+  const next = await gachaApi.state();
+  if (next) {
+    state = next;
+    const server = parsePlayStyle(next.playStyle);
+    if (server) {
+      playStyle = server;
+      try { globalThis.localStorage?.setItem(PLAY_STYLE_KEY, serializePlayStyle(server)); } catch {}
+    }
+    emit();
+  }
+  return state;
+}
+
+/** Applies the teacher's gacha settings that ride along with the bootstrap payload. */
+export function applyBootstrapConfig(config: Partial<GachaConfigView> | null | undefined): void {
+  if (!config) return;
+  state = { ...state, config: { ...state.config, ...config } as GachaConfigView };
+  emit();
+}
+
+export async function savePlayStyle(style: PlayStyle): Promise<void> {
+  playStyle = style;
+  const raw = serializePlayStyle(style);
+  try { globalThis.localStorage?.setItem(PLAY_STYLE_KEY, raw); } catch {}
+  state = { ...state, playStyle: raw };
+  emit();
+  await gachaApi.savePrefs(raw);
+}
+
+function newKey(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  return c?.randomUUID ? c.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** Keys of openings whose outcome is unknown (network failure): a retry of the same bag reuses its key. */
+const unsettledKeys = new Map<string, string>();
+
+export interface BagRequest { kind: BagKind; scopeType: ScopeType; scopeId: string }
+
+export async function openBag(req: BagRequest): Promise<OpenResult> {
+  const slot = `${req.kind}|${req.scopeType}|${req.scopeId}`;
+  const idempotencyKey = unsettledKeys.get(slot) ?? newKey();
+  unsettledKeys.set(slot, idempotencyKey);
+  try {
+    const result = await gachaApi.open({ ...req, idempotencyKey });
+    unsettledKeys.delete(slot);
+    state = { ...state, coins: result.coinsAfter, pity: result.pityAfter };
+    emit();
+    return result;
+  } catch (err) {
+    // A definitive answer from the server (4xx) settles the attempt; only network failures and 5xx leave it open.
+    if (err instanceof BffRequestError && err.status < 500) unsettledKeys.delete(slot);
+    throw err;
+  }
+}
+
+export async function ackOpening(id: number): Promise<void> {
+  await gachaApi.ack(id);
+}
+
+export function pendingOpenings(): Promise<OpenResult[]> {
+  return gachaApi.pending();
+}
+
+export function giftCard(toStudentId: string, heroId: string): Promise<GiftResult> {
+  return gachaApi.gift(toStudentId, heroId);
+}
