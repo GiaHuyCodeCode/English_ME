@@ -1105,8 +1105,41 @@ function farthestCorner(cx: number, cy: number, w: number, h: number) {
   return Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
 }
 
+interface OverlayCaches {
+  dim?: { w: number; h: number; color?: string; canvas: HTMLCanvasElement };
+  tint?: { w: number; h: number; color?: string; canvas: HTMLCanvasElement };
+}
+
+function getRadialCache(
+  slot: { w: number; h: number; color?: string; canvas: HTMLCanvasElement } | undefined,
+  w: number,
+  h: number,
+  cx: number,
+  cy: number,
+  r: number,
+  stop0: [number, string],
+  stop1: [number, string],
+  colorKey?: string,
+): { slot: { w: number; h: number; color?: string; canvas: HTMLCanvasElement }; canvas: HTMLCanvasElement } | null {
+  if (typeof document === 'undefined' || w <= 0 || h <= 0) return null;
+  if (slot && slot.w === w && slot.h === h && slot.color === colorKey) return { slot, canvas: slot.canvas };
+  const c = slot?.canvas ?? document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const gctx = c.getContext('2d');
+  if (!gctx || typeof gctx.createRadialGradient !== 'function') return null;
+  gctx.clearRect(0, 0, w, h);
+  const g = gctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(stop0[0], stop0[1]);
+  g.addColorStop(stop1[0], stop1[1]);
+  gctx.fillStyle = g;
+  gctx.fillRect(0, 0, w, h);
+  const next = { w, h, color: colorKey, canvas: c };
+  return { slot: next, canvas: c };
+}
+
 /** Paints the live overlays; returns those still playing. */
-function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], now: number, w: number, h: number): UltiOverlay[] {
+function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], now: number, w: number, h: number, caches?: OverlayCaches): UltiOverlay[] {
   const live: UltiOverlay[] = [];
   const cx = w * 0.66;
   const cy = h * 0.6;
@@ -1121,11 +1154,17 @@ function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], no
       // Vignette that deepens through the wind-up and combo; the boss's side stays clear.
       ctx.globalAlpha = track(t, [[0, 0], [0.15, 0.35], [0.88, 0.75], [1, 0]]);
       const r = farthestCorner(cx, cy, w, h);
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      g.addColorStop(0.28, 'rgba(0,0,0,0)');
-      g.addColorStop(1, 'rgba(0,0,0,0.78)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
+      const cached = caches ? getRadialCache(caches.dim, w, h, cx, cy, r, [0.28, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.78)']) : null;
+      if (cached && caches) {
+        caches.dim = cached.slot;
+        ctx.drawImage(cached.canvas, 0, 0);
+      } else {
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0.28, 'rgba(0,0,0,0)');
+        g.addColorStop(1, 'rgba(0,0,0,0.78)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
     } else if (o.kind === 'burst') {
       // Manga impact frame: white, black, then the element colour fading out.
       if (t < 0.14) {
@@ -1156,11 +1195,17 @@ function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], no
     } else {
       ctx.globalAlpha = track(t, [[0, 0], [0.15, 0.3], [1, 0]]);
       const r = farthestCorner(cx, cy, w, h) * 0.7;
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      g.addColorStop(0, o.color);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
+      const cached = caches ? getRadialCache(caches.tint, w, h, cx, cy, r, [0, o.color], [1, 'rgba(0,0,0,0)'], o.color) : null;
+      if (cached && caches) {
+        caches.tint = cached.slot;
+        ctx.drawImage(cached.canvas, 0, 0);
+      } else {
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, o.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
     }
     ctx.restore();
   }
@@ -2024,6 +2069,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     /** How far the warrior's staged ultimate has played (0..1), for its screen flashes. */
     ultiU: 0,
     overlays: [] as UltiOverlay[],
+    overlayCaches: {} as OverlayCaches,
     outline: null as HTMLCanvasElement | null,
     /** The hero's domain is painted on the canvas behind the fighters (see domainCanvas). */
     domainOn: false,
@@ -2033,7 +2079,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   const pxLayer = useRef<PixelFxClient | null>(null);
   const setBackUlti = (active: boolean) => {
     const el = backHostRef.current;
-    if (!el) return;
+    if (!el?.style) return;
     const next = active ? '0.75' : '0.5';
     if (el.style.opacity !== next) el.style.opacity = next;
   };
@@ -2164,7 +2210,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       // Under everything else drawn here, so sparks and slashes read out of the dark and through the impact frame.
-      if (s.overlays.length) s.overlays = drawUltiOverlays(ctx, s.overlays, frame.nowMs, width, height);
+      if (s.overlays.length) s.overlays = drawUltiOverlays(ctx, s.overlays, frame.nowMs, width, height, s.overlayCaches);
       if (frame.heroOutline && frame.hero) {
         s.outline ??= document.createElement('canvas');
         drawHeroOutline(ctx, s.outline, frame.hero, frame.heroOutline);
@@ -2329,6 +2375,25 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       const inFinisher = curBeat?.move === 'finisher';
       // One art pixel of the 64-px-wide hero sprite; the boss turn reuses the last measured value.
       if (hero) s.pxScale = Math.max(1, Math.round(hero.rect.w / 64));
+
+      // Arm ultimate phases BEFORE hit()/technique() so ultiActive (budgeting, 30Hz step, single weather tile) is active on the very first blow.
+      const stagedUlti = Boolean(spec?.ultiId && spec.warriorId && HERO_IDENTITY[spec.warriorId]);
+      setBackUlti(stagedUlti);
+      const ultiU = stagedUlti && finBeat && hero ? ultiProgress(frame.progress, finBeat.start) : 0;
+      if (stagedUlti && finBeat && hero) {
+        for (const phase of HERO_IDENTITY[spec!.warriorId!].ulti.phases) {
+          if (phase.shake && phase.start > s.ultiU && phase.start <= ultiU) {
+            s.flash = Math.max(s.flash, Math.min(0.6, phase.shake * 0.08));
+            s.flashColor = colors[2];
+          }
+        }
+        s.ultiU = ultiU;
+        pxLayer.current?.ultimate(spec!.warriorId!, ultiU, {
+          x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
+          seed: s.seed + 7, palette: heroRamp(colors, spec!.warriorId), sparks: sparkRamp(colors),
+          hx: hero.rect.x + hero.rect.w * 0.7, hy: hero.rect.y + hero.rect.h * 0.5,
+        }, frame.nowMs, false);
+      }
 
       // Revival rises from the hero's feet while the ordinary combo keeps its original timing.
       if (frame.accent === 'revive' && hero && !s.accentStarted) {
@@ -2568,10 +2633,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           const groundY = height * (frame.keyboardOpen ? 0.9 : 0.87);
           const tech = getWarriorTechnique(spec?.warriorId, move);
           const fallback = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
-          // Ultimates stage their finisher through the identity ulti phases instead.
+          // Ultimates stage their finisher through the identity ulti phases instead; suppress full-screen transitions on normal beats/finishers.
           if (firstOfBeat && !(isFin && spec?.isUlti)) pxLayer.current?.technique(spec?.warriorId, move, fallback, {
             x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors, spec?.warriorId), sparks: sparkRamp(colors),
             hx: hero ? hero.rect.x + hero.rect.w * 0.7 : undefined, hy: hero ? hero.rect.y + hero.rect.h * 0.5 : undefined,
+            suppressTransitions: true,
           }, frame.nowMs, isFin, beatSec);
           if (move === 'earthSpikes') {
             for (let i = 0; i < 5; i++) {
@@ -2658,8 +2724,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         s.lastHitAt = frame.nowMs;
       }
 
-      // Ambient embers around a form 3+ hero.
-      if (hero && form >= 3 && rand(frame.nowMs) < 0.55) {
+      // Ambient embers around a form 3+ hero (suppressed during ultimates so they do not add particles on opening blows).
+      if (hero && form >= 3 && !spec?.isUlti && rand(frame.nowMs) < 0.55) {
         s.particles.push({
           kind: 'ember',
           x: hero.rect.x + hero.rect.w * (0.15 + rand(frame.nowMs + 1) * 0.45),
@@ -2704,17 +2770,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           );
         }
       }
-      const stagedUlti = Boolean(spec?.ultiId && spec.warriorId && HERO_IDENTITY[spec.warriorId]);
-      setBackUlti(stagedUlti);
       if (stagedUlti && finBeat && hero) {
-        const u = ultiProgress(frame.progress, finBeat.start);
-        for (const phase of HERO_IDENTITY[spec!.warriorId!].ulti.phases) {
-          if (phase.shake && phase.start > s.ultiU && phase.start <= u) {
-            s.flash = Math.max(s.flash, Math.min(0.6, phase.shake * 0.08));
-            s.flashColor = colors[2];
-          }
-        }
-        s.ultiU = u;
         const stageView = {
           width, height, bx, by,
           floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
@@ -2728,15 +2784,10 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         const school = schoolOf(spec!.warriorId);
         if (school) {
           // Behind the fighters when there is a canvas for it; otherwise (never in the scene) over everything as before.
-          drawDomain(dctx ?? ctx, SCHOOL_MOTIF[school], u, stageView);
+          drawDomain(dctx ?? ctx, SCHOOL_MOTIF[school], ultiU, stageView);
           if (dctx) s.domainOn = true;
         }
-        drawUltiStage(ctx, HERO_IDENTITY[spec!.warriorId!].ulti.staging, u, stageView);
-        pxLayer.current?.ultimate(spec!.warriorId!, u, {
-          x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
-          seed: s.seed + 7, palette: heroRamp(colors, spec!.warriorId), sparks: sparkRamp(colors),
-          hx: hero.rect.x + hero.rect.w * 0.7, hy: hero.rect.y + hero.rect.h * 0.5,
-        }, frame.nowMs, false);
+        drawUltiStage(ctx, HERO_IDENTITY[spec!.warriorId!].ulti.staging, ultiU, stageView);
       }
 
       // Finisher signature (the skill's own look) for warriors without a staged ultimate.
