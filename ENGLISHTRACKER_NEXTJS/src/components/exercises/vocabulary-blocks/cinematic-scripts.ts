@@ -4,6 +4,7 @@ import type { BattleProfile } from './battle-mode';
 import { adaptScript, type CinematicScript, type Shot } from './cinematic-director';
 import { BOSS_ARCHETYPES, type BossArchetypeId } from './boss-stages';
 import { HERO_IDENTITY } from './hero-identity/index';
+import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { HERO_PALETTE } from './hero-palettes';
 
 /** What the audio layer can play at the start of a cut-away. */
@@ -14,6 +15,8 @@ export type CinematicMoment = 'bossIntro' | 'ulti' | 'phaseTwo';
 
 export interface MomentContext {
   warriorId?: string | null;
+  /** The hero's star, so an evolved form's ultimate is announced by its own name. */
+  form?: number;
   bossId?: string | null;
   keyboardOpen: boolean;
   reducedMotion: boolean;
@@ -37,10 +40,10 @@ const NIGHT = '#0b0714';
  * hero's own colours and the domain opens (700, the room is tinted to the hero's palette and the name slams in), and a
  * white flash covers the cut to the fight (250). There is no weapon shot: the camera goes straight to the face.
  */
-export function ultiCutawayScript(warriorId: string): CinematicScript {
+export function ultiCutawayScript(warriorId: string, form = 1): CinematicScript {
   const identity = HERO_IDENTITY[warriorId];
   const [dark, main, hot] = HERO_PALETTE[warriorId] ?? ['#1a1033', '#fde047', '#ffffff'];
-  const callout = { type: 'marquee', text: identity?.ulti.name ?? 'Tuyệt kỹ' } as const;
+  const callout = { type: 'marquee', text: heroUltiAt(warriorId, form)?.name ?? identity?.ulti.name ?? 'Tuyệt kỹ' } as const;
   const bars = { type: 'letterbox' } as const;
   const shots: Shot[] = [
     { kind: 'cutaway', ms: 700, costMs: 0, enter: 'cut', layers: [{ type: 'sunwheel', spin: 0.05, color: dark }, { type: 'hero', scale: 3, eyes: 'closed' }, bars] },
@@ -81,7 +84,7 @@ export function bossPhaseTwoScript(bossId: BossArchetypeId | string): CinematicS
 // Filled in as each moment is built (boss intro, ulti cut-away, phase two).
 const BUILDERS: Partial<Record<CinematicMoment, (ctx: MomentContext) => CinematicScript | null>> = {
   bossIntro: (ctx) => (ctx.bossId ? bossIntroScript(ctx.bossId) : null),
-  ulti: (ctx) => (ctx.warriorId ? ultiCutawayScript(ctx.warriorId) : null),
+  ulti: (ctx) => (ctx.warriorId ? ultiCutawayScript(ctx.warriorId, ctx.form) : null),
   phaseTwo: (ctx) => (ctx.bossId ? bossPhaseTwoScript(ctx.bossId) : null),
 };
 

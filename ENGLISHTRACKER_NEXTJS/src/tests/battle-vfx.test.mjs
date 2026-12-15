@@ -9,6 +9,7 @@ import { DEFAULT_BOSS_ORDER } from '../components/exercises/vocabulary-blocks/bo
 import * as pixelLayer from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 import * as pixelCatalog from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
 import * as heroIdentity from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+import * as ultiEvolution from '../components/exercises/vocabulary-blocks/hero-identity/ulti-evolution.ts';
 import * as heroSchools from '../components/exercises/vocabulary-blocks/hero-schools.ts';
 import * as domainStage from '../components/exercises/vocabulary-blocks/domain-stage.ts';
 import * as ultiStage from '../components/exercises/vocabulary-blocks/ulti-stage.ts';
@@ -88,6 +89,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === './pixel-fx-layer') return pixelLayer;
       if (name === './pixel-fx-catalog') return pixelCatalog;
       if (name === './hero-identity/index') return heroIdentity;
+      if (name === './hero-identity/ulti-evolution') return ultiEvolution;
       if (name === './hero-schools') return heroSchools;
       if (name === './ulti-stage') return ultiStage;
       if (name === './domain-stage') return domainStage;

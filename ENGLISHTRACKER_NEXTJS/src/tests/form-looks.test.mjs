@@ -10,7 +10,7 @@ test('a hero or star without an arc keeps its base look', () => {
     assert.equal(formLookFor(id, 0), undefined);
     assert.equal(formLookFor(id, 1), undefined);
   }
-  assert.equal(formLookFor('water_breather', 3), undefined);
+  assert.equal(formLookFor('no_such_hero', 3), undefined);
   assert.equal(formLookFor(undefined, 3), undefined);
 });
 
@@ -31,5 +31,5 @@ test('skill colours follow the star: ★1 keeps the hero ramp, evolved stars dif
     assert.deepEqual(heroPaletteFor(id, 1), HERO_PALETTE[id]);
     for (const star of [2, 3, 4]) assert.notDeepEqual(heroPaletteFor(id, star), HERO_PALETTE[id]);
   }
-  assert.deepEqual(heroPaletteFor('water_breather', 4), HERO_PALETTE.water_breather);
+  assert.deepEqual(heroPaletteFor('no_such_hero', 4), undefined);
 });

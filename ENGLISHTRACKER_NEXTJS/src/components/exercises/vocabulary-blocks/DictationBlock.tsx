@@ -1274,7 +1274,7 @@ export function DictationBlock({
       // Cinematic: a milestone or stage-clear ultimate plays its cut-away first, and the word stays up through it.
       const reducedMotion = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       const ultiScript = (promotionSpec || (stageClearedNow && opponentMode !== 'ghost')) && heroSkillSpec.isUlti
-        ? cinematicFor(profile, 'ulti', { warriorId: heroSkillSpec.warriorId, keyboardOpen, reducedMotion })
+        ? cinematicFor(profile, 'ulti', { warriorId: heroSkillSpec.warriorId, form: heroSkillSpec.paletteTier, keyboardOpen, reducedMotion })
         : null;
       setUltiCutaway(ultiScript
         ? { wordEvent, script: ultiScript, art: prepareCutawayArt(ultiScript, { warriorId: heroSkillSpec.warriorId, form: newForm, studentName: 'Hộ vệ' }) }

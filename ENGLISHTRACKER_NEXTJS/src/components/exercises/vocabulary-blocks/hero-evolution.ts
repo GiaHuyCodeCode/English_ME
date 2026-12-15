@@ -2,6 +2,9 @@
 // story, not just a recoloured sprite. A stage names the form, tints its transformation scene and renames the ultimate.
 // Heroes without an entry keep the old generic burst.
 
+import { HERO_ARCS } from '../../../lib/hero-arcs';
+import { HERO_IDENTITY } from './hero-identity/index';
+
 export type EvoTier = 2 | 3 | 4 | 5;
 
 export interface EvoStage {
@@ -18,7 +21,7 @@ export interface EvoStage {
 
 type Arc = Partial<Record<EvoTier, EvoStage>>;
 
-export const HERO_EVOLUTION: Readonly<Record<string, Arc>> = {
+const PILOT_EVOLUTION: Readonly<Record<string, Arc>> = {
   // One Piece — Luffy: Gear Second → Gear Fourth → Gear Fifth → Nika awakened
   rubber_captain: {
     2: { name: 'GEAR SECOND', sub: 'Máu sôi lên, hơi nước bốc ra', ulti: 'GEAR SECOND: JET BAZOOKA', c1: '#fb7185', c2: '#ffe4e6' },
@@ -40,6 +43,22 @@ export const HERO_EVOLUTION: Readonly<Record<string, Arc>> = {
     4: { name: 'BARYON MODE', sub: 'Đốt cháy sinh mệnh cho một đòn', ulti: 'BIJUU MODE: BARYON RASENGAN', c1: '#facc15', c2: '#fb923c' },
     5: { name: 'LỤC ĐẠO THỨC TỈNH', sub: 'Mười đuôi hội tụ', ulti: 'TRUTH-SEEKING SPHERES', c1: '#fef3c7', c2: '#f97316' },
   },
+};
+
+/** A canon move that is also the hero's signature ultimate keeps its name; the evolved form's cast adds its own tag. */
+const SUFFIX: Readonly<Record<2 | 3 | 4, string>> = { 2: 'UNLEASHED', 3: 'AWAKENED', 4: 'ASCENDED' };
+function ultiName(id: string, tier: 2 | 3 | 4, name: string): string {
+  return name === HERO_IDENTITY[id]?.ulti.name ? `${name} (${SUFFIX[tier]})` : name;
+}
+
+/** Banner data for every hero: pilots by hand, the rest from their canon arc (stars sit in the sub line, never above the name). */
+export const HERO_EVOLUTION: Readonly<Record<string, Arc>> = {
+  ...Object.fromEntries(Object.entries(HERO_ARCS).map(([id, arc]) => [id, Object.fromEntries(arc.stars.map((st, i) => [i + 2, {
+    name: st.name, sub: st.sub, ulti: ultiName(id, (i + 2) as 2 | 3 | 4, st.ulti), c1: st.look.aura ?? '#38bdf8', c2: st.look.weaponPalette?.[2] ?? '#ffffff',
+  }]))])),
+  ...Object.fromEntries(Object.entries(PILOT_EVOLUTION).map(([id, arc]) => [id, Object.fromEntries(Object.entries(arc).map(([tier, st]) => [
+    tier, Number(tier) <= 4 ? { ...st, ulti: ultiName(id, Number(tier) as 2 | 3 | 4, st.ulti) } : st,
+]))])),
 };
 
 /** How long each tier's transformation scene lasts. ★2 stays short; ★4 and Awakening are the big moments. */

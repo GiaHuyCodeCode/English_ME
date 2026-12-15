@@ -28,3 +28,12 @@ per-school templates.
 
 ## Left to the builder
 Exact pixel layouts of the new parts; where in `hero-chibi.ts` each extra is drawn.
+
+## Rollout (approved: "draw all other heroes per canon; each level's ultimate differs")
+- All 100 heroes get a ★2/★3/★4 arc following their manga/manhwa/anime canon (`hero-arcs.ts`: name, flavour line, ultimate
+  name, ultimate theme, hair/outfit/aura colours, optional parts). Pilot heroes keep their hand-tuned entries.
+- Ultimates differ per star: name (canon move for that form) and cast (`ulti-evolution.ts`): each theme (fire, ice, volt,
+  wind, water, earth, light, dark, blood, arcane, cosmic, nature, time, tech) escalates its backdrop/transition/payoff
+  effects and palette from ★2 to ★4 using existing PixelFX ids; ★4 also takes a heavier director.
+- UI (Impeccable/Taste): game colour stays inside the arena; no label above the form name (stars sit in the sub line);
+  one authored moment per scene.

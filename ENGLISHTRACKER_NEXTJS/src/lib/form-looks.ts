@@ -1,6 +1,7 @@
 // Per-star looks (pilot): at ★2/★3/★4 a hero changes hair, outfit, aura, weapon colours and gets extra drawn parts, like
 // the power-up arcs of its story. A hero or star with no entry draws exactly as before. Form n is star n.
 import type { WarriorLook } from './hero-chibi';
+import { HERO_ARCS } from './hero-arcs';
 
 export type FormPart = 'hairFlame' | 'steam' | 'orbs' | 'shadowArmy' | 'halo';
 
@@ -17,7 +18,7 @@ export type FormLook = Partial<WarriorLook> & {
 
 type Arc = Partial<Record<2 | 3 | 4, FormLook>>;
 
-export const FORM_LOOKS: Readonly<Record<string, Arc>> = {
+const PILOT_LOOKS: Readonly<Record<string, Arc>> = {
   // Luffy: Gear Second (flushed, steaming) → Gear Fourth (black Haki, inflated) → Gear Fifth (white, smiling, clouds)
   rubber_captain: {
     2: { skin: '#fda4af', coat: '#dc2626', coatLight: '#fecdd3', hair: '#450a0a', hairLight: '#fb7185', eye: '#7f1d1d', aura: '#fb7185', glove: '#dc2626',
@@ -52,6 +53,12 @@ export const FORM_LOOKS: Readonly<Record<string, Arc>> = {
       hairLight: '#ffffff', eye: '#ffffff', aura: '#facc15', weaponPalette: ['#a16207', '#facc15', '#fff7ae', '#ffffff'],
       parts: ['hairFlame', 'orbs'], scale: 1.06, noWings: true },
   },
+};
+
+/** The pilot heroes keep their hand-tuned looks; every other hero's three stars come from its canon arc (hero-arcs). */
+export const FORM_LOOKS: Readonly<Record<string, Arc>> = {
+  ...Object.fromEntries(Object.entries(HERO_ARCS).map(([id, arc]) => [id, { 2: arc.stars[0].look, 3: arc.stars[1].look, 4: arc.stars[2].look }])),
+  ...PILOT_LOOKS,
 };
 
 export function formLookFor(heroId: string | undefined, form: number): FormLook | undefined {

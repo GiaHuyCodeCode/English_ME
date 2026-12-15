@@ -5,6 +5,7 @@ import { PFX } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
 import { HERO_IDENTITY, schoolOf, type FxCue } from './hero-identity/index';
+import { heroUltiAt } from './hero-identity/ulti-evolution';
 import type { FxMotion, FxRenderLayer } from './hero-identity/types';
 import { HERO_PALETTE } from './hero-palettes';
 import { SCHOOLS } from './hero-schools';
@@ -34,6 +35,8 @@ export interface PixelHit {
 }
 
 export interface PixelSpawn {
+  /** The hero's star while it casts an ultimate: an evolved form stages its own ultimate. */
+  ultiForm?: number;
   /** Target point and floor line, in CSS px of the arena. */
   x: number;
   y: number;
@@ -693,7 +696,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
      * beat) reaches its start. `still` (reduced motion) holds the first payload phase as one frame.
      */
     ultimate(id: string, progress: number, at: PixelSpawn, nowMs: number, still = false) {
-      const phases = HERO_IDENTITY[id]?.ulti.phases;
+      const phases = heroUltiAt(id, at.ultiForm ?? 1)?.phases;
       if (!phases) return;
       ultiActive = true;
       const key = `${id}:${at.seed}`;
