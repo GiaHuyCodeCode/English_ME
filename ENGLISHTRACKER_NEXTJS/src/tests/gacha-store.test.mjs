@@ -88,3 +88,12 @@ test('a retry after a network failure reuses the same key', async () => {
   await store.openBag(req);
   assert.notEqual(calls.at(-1)?.body?.idempotencyKey, keys[0]);
 });
+
+test('resetGachaState forgets the previous student heroes and play style', async () => {
+  const store = await import('../lib/gacha/store.ts');
+  store.applyBootstrapConfig({ factMode: 'EN' });
+  store.resetGachaState();
+  assert.deepEqual(store.getGachaState().cards, []);
+  assert.equal(store.getGachaState().coins, 0);
+  assert.deepEqual(store.getPlayStyle(), { mode: 'NORMAL', hero: 'RANDOM' });
+});

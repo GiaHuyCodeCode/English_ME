@@ -26,7 +26,7 @@ function sessionStore(fetch) {
     return exports;
   }
   const offline = load('offline');
-  return load('local-store', { './api-client': load('api-client', { './offline': offline }), './offline': offline });
+  return load('local-store', { './api-client': load('api-client', { './offline': offline }), './offline': offline, './gacha/store': { resetGachaState() {}, applyBootstrapConfig() {} } });
 }
 
 test('backend failure preserves session and a subsequent retry recovers', async () => {

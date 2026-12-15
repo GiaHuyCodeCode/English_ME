@@ -39,6 +39,8 @@ export interface OpenResult {
   pityAfter: number;
   coinsAfter: number;
   legendary: boolean;
+  /** Recognition tier 1 (hidden gem) to 5 (known by everyone). */
+  tier: number;
 }
 export interface GiftResult { heroId: string; recipientIsNew: boolean; recipientStar: number; giftsLeft: number }
 export interface GachaConfig { animeEnabled: string[]; factMode: 'EN' | 'BI'; weeklySchool: string | null }

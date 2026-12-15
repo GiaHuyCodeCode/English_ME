@@ -63,6 +63,16 @@ export function coinsEarnedSince(): number {
   return coinBaseline === null ? 0 : Math.max(0, state.coins - coinBaseline);
 }
 
+/** Forgets everything held for the previous student (on logout or when another student signs in). */
+export function resetGachaState(): void {
+  state = EMPTY_GACHA_STATE;
+  coinBaseline = null;
+  playStyle = null;
+  unsettledKeys.clear();
+  try { globalThis.localStorage?.removeItem(PLAY_STYLE_KEY); } catch {}
+  emit();
+}
+
 export function getPlayStyle(): PlayStyle {
   return playStyle ?? readLocalPlayStyle() ?? DEFAULT_PLAY_STYLE;
 }

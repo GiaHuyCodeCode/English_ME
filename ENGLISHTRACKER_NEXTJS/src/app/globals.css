@@ -176,3 +176,19 @@
     animation: none;
   }
 }
+
+
+/* iPhone (Safari tab or Home Screen app, viewport-fit=cover): the status bar / notch strip is transparent, so it shows
+   whatever is behind it. Paint it with the page's own night colour so it matches the interface, and keep scrolled
+   content from sliding under the clock. */
+html { background-color: #0d1020; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top, 0px);
+  background: #0d1020;
+  z-index: 45;
+  pointer-events: none;
+}
+html:has([data-portal="teacher"]) body::before { background: hsl(var(--background)); }

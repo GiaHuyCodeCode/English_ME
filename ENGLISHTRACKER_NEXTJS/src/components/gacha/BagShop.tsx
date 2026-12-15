@@ -3,6 +3,8 @@
 import { Button } from '@/components/ui/button';
 import type { BagKind, GachaState, ShopEntry } from '@/lib/gacha/api';
 import { bagPrice } from '@/lib/gacha/prices';
+import { HERO_CATALOG } from '@/lib/gacha/catalog';
+import { TIERS, TIER_ORDER } from '@/lib/gacha/rarity';
 import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { ChestArt, CHEST_TIER } from './ChestArt';
 import { CoinAmount } from './Stars';
@@ -87,7 +89,15 @@ export function BagShop({ state, busy, onOpen }: Props) {
       <details className="rounded-lg border border-border bg-rail p-3 text-xs text-muted-foreground">
         <summary className="cursor-pointer font-semibold text-foreground">Tỉ lệ rơi (công khai)</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">
-          <li>Mọi hero có cùng tỉ lệ 1/{entry.size}; không có bậc hiếm, hero nào cũng độc bản.</li>
+          <li>Hero được chia hạng theo độ nổi tiếng của nhân vật: càng nổi tiếng càng khó ra.</li>
+          {TIER_ORDER.map((t) => {
+            const n = HERO_CATALOG.filter((h) => h.tier === t).length;
+            return (
+              <li key={t}>
+                <b className="text-foreground">{TIERS[t].en} · {TIERS[t].vi}</b>: {TIERS[t].rate}% ({n} hero, mỗi hero ~{(TIERS[t].rate / n).toFixed(2)}%) · {TIERS[t].fame.vi}
+              </li>
+            );
+          })}
           <li>Rương Khám phá chỉ ra hero chưa có. Rương Nâng sao chỉ ra hero đã có (+60 MP).</li>
           <li>Tối đa {state.dailyLimit} rương mỗi ngày, làm mới lúc 0h giờ Việt Nam.</li>
         </ul>

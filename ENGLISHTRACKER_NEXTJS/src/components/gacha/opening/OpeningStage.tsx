@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { OpenResult } from '@/lib/gacha/api';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
+import { TIERS } from '@/lib/gacha/rarity';
 import { HERO_PALETTE } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import { heroRamp } from '@/components/exercises/vocabulary-blocks/pixel-fx-layer';
 import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/vocabulary-blocks/pixel-fx-client';
@@ -11,8 +12,9 @@ import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
 import type { BagKind } from '@/lib/gacha/api';
 import { ChestArt } from '../ChestArt';
-import { StageSet, Tunnel } from './Scenes';
+import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
+import { sceneFor } from './scene';
 import { heroEntry } from '../HeroCard';
 import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
@@ -67,7 +69,11 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     return () => window.removeEventListener('resize', read);
   }, []);
   // The hero fills about half the stage height; the bag a little more.
-  const heroScale = Math.max(5, Math.min(14, Math.floor(Math.min((view.w * 0.5) / 64, (view.h * 0.38) / 48))));
+  // On a tall phone screen the four facts sit above the hero, so the hero is a little smaller there.
+  const portrait = view.h > view.w;
+  const heroScale = portrait
+    ? Math.max(3, Math.min(8, Math.floor(Math.min((view.w * 0.8) / 64, (view.h * 0.3) / 48))))
+    : Math.max(4, Math.min(14, Math.floor(Math.min((view.w * 0.5) / 64, (view.h * 0.34) / 48))));
   const fxScale = Math.max(3, Math.round(Math.min(view.w / 320, view.h / 180)));
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -155,6 +161,15 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
         fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: spread, palette: 'gold', layer: 'front' }, { ...at, seed: 9 }, now + 400, 1.6);
       }
     }
+    if (step.kind === 'finale' && host && fx.current && !reduced.current) {
+      const midX = host.clientWidth / 2;
+      const at = { x: midX, y: host.clientHeight * 0.5, hx: midX, hy: host.clientHeight * 0.5, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 21, palette: heroRamp([main, hot, hot], result.heroId) };
+      const spread = Math.round((host.clientWidth / fxScale) * 0.22);
+      fx.current.cue({ fx: 'confetti', at: 'screen', palette: 'gold', layer: 'front' }, at, now, 3);
+      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: -spread, palette: 'gold', layer: 'front' }, at, now + 200, 1.6);
+      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: spread, palette: 'fire', layer: 'front' }, { ...at, seed: 5 }, now + 900, 1.6);
+      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: 0, palette: 'gold', layer: 'front' }, { ...at, seed: 13 }, now + 1700, 1.8);
+    }
     if (step.kind === 'legendaryExtra' && step.at > 0 && host && fx.current) {
       const key = companionFx(HERO_WEAPON_FORGE[result.heroId as keyof typeof HERO_WEAPON_FORGE]?.form4Companion ?? '', new Set(Object.keys(PFX)));
       const mod = (PFX as unknown as Record<string, Parameters<PixelFxClient['spawn']>[0]>)[key];
@@ -172,41 +187,42 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
 
   const fact = step?.kind === 'fact' && step.factIndex != null ? beats[step.factIndex] : null;
   const kind = step?.kind;
-  const onStage = phase === 'done' || kind === 'flip' || kind === 'banner' || kind === 'mpSurge' || kind === 'starUp';
+  // `toChest` stays on the stage: dropping back to the corridor for 0.4s and rebuilding the stage is what made the end stutter.
+  const onStage = phase === 'done' || kind === 'flip' || kind === 'banner' || kind === 'mpSurge' || kind === 'starUp' || kind === 'finale' || kind === 'toChest';
   const showHero = kind !== 'starUp' && onStage;
-  const showBanner = kind === 'banner' || kind === 'mpSurge' || phase === 'done';
+  const showBanner = kind === 'banner' || kind === 'mpSurge' || kind === 'finale' || kind === 'toChest' || phase === 'done';
+  const finaleOn = kind === 'finale' || kind === 'toChest' || phase === 'done';
+  const tier = TIERS[hero.tier];
   const form = Math.min(4, result.starAfter) as number;
   const factIndex = step?.factIndex ?? 0;
   const neon = kind === 'fact' ? (factIndex % 2 === 0 ? hot : main) : hot;
-  const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${1.3 + held * 0.4})` } : undefined;
+  const zoomNow = 1.3 + held * 0.4;
+  const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow})` } : undefined;
+  const doorStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow / MAX_ZOOM})` } : undefined;
   const camClass = kind === 'tear' ? styles.camTear : kind === 'fact' ? styles.camFact : phase === 'bag' ? styles.camIdle : '';
+  const doorClass = kind === 'tear' ? styles.dTear : kind === 'fact' ? styles.dFact : phase === 'bag' ? styles.dIdle : '';
   const valueLen = fact?.value.en.length ?? 0;
-  const valueSize = valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13;
-  const items = (idx: number[]) => idx.map((i) => {
-    const b = beats[i];
-    return (
-      <div key={b.kind} className={styles.item} style={{ '--i': i } as CSSProperties}>
-        <div className={styles.itemLabel}>{b.label.en}{b.label.vi ? ` · ${b.label.vi}` : ''}</div>
-        <div className={styles.itemValue}>{b.value.en}</div>
-        {b.value.vi && <div className={styles.itemVi}>{b.value.vi}</div>}
-      </div>
-    );
-  });
+  // The doorway is narrow on a phone, so the text there can be a good deal bigger relative to it.
+  const valueSize = (valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13) * (portrait ? 1.35 : 1);
+  const items = beats.map((b, i) => (
+    <div key={b.kind} className={styles.item} style={{ '--i': i } as CSSProperties}>
+      <div className={styles.itemLabel}>{b.label.en}{b.label.vi ? ` · ${b.label.vi}` : ''}</div>
+      <div className={styles.itemValue}>{b.value.en}</div>
+      {b.value.vi && <div className={styles.itemVi}>{b.value.vi}</div>}
+      {b.note && <div className={styles.itemNote}>{b.note.en}{b.note.vi ? ` · ${b.note.vi}` : ''}</div>}
+    </div>
+  ));
 
   return (
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {onStage ? (
-        <StageSet accent={main} hot={hot} board={showBanner ? (
-          <div className={styles.items}>
-            <div className={styles.col}>{items([0, 1])}</div>
-            <div />
-            <div className={styles.col}>{items([2, 3])}</div>
-          </div>
+        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} board={showBanner ? (
+          <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
         <Tunnel key={kind === 'fact' ? `f${factIndex}` : kind === 'tear' ? 'tear' : 'idle'} neon={neon} wall={main}
-          rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle}>
+          rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle} doorClass={doorClass} doorStyle={doorStyle}>
           {phase === 'bag' && (
             <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`}>
               <ChestArt kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
@@ -223,6 +239,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
               <div className={styles.panelLabel}>{fact.label.en}{fact.label.vi ? ` · ${fact.label.vi}` : ''}</div>
               <div className={styles.panelValue}>{fact.value.en}</div>
               {fact.value.vi && <div className={styles.panelVi}>{fact.value.vi}</div>}
+              {fact.note && <div className={styles.panelNote}>{fact.note.en}{fact.note.vi ? ` · ${fact.note.vi}` : ''}</div>}
             </div>
           )}
         </Tunnel>
@@ -258,6 +275,11 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             {result.isNew && <span className={styles.new}>New</span>}
             <div className={styles.name}>{hero.name}</div>
             <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
+            {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
+            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-tier={hero.tier}>
+              <span className={styles.tierBadge}>{tier.en} · {tier.vi}</span>
+              <span className={styles.origin}>{hero.character} · {hero.work}</span>
+            </div>
           </>
         )}
         {kind === 'legendaryExtra' && (
@@ -267,8 +289,11 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           </>
         )}
         {kind === 'starUp' && <StarUpCeremony heroId={result.heroId} from={result.starBefore} to={result.starAfter} name={hero.name} />}
-        {(kind === 'mpSurge' || (phase === 'done' && !result.isNew)) && <MpSurge gained={result.mpGained} />}
-        {phase === 'done' && <button type="button" className={styles.go} onClick={onDone} autoFocus>Vào rương</button>}
+        {!result.isNew && (kind === 'mpSurge' || finaleOn) && <MpSurge gained={result.mpGained} />}
+        {showBanner && (
+          <button type="button" className={styles.go} onClick={onDone} autoFocus={phase === 'done'} disabled={phase !== 'done'}
+            style={{ visibility: phase === 'done' ? 'visible' : 'hidden' }}>Vào rương</button>
+        )}
       </div>
     </div>
   );

@@ -8,16 +8,16 @@ const hasVi = (fact) => fact.label.vi !== undefined || fact.value.vi !== undefin
 
 test('buildBeats returns four beats in reveal order', () => {
   for (const h of HERO_CATALOG) {
-    assert.deepEqual(buildBeats(h, 'BI').map((f) => f.kind), ['work', 'school', 'weapon', 'ulti'], h.id);
+    assert.deepEqual(buildBeats(h, 'BI').map((f) => f.kind), ['rank', 'weapon', 'ulti', 'work'], h.id);
   }
 });
 
 test('unarmed heroes show Martial Arts / Nhu thuật', () => {
   const unarmed = HERO_CATALOG.find((h) => h.unarmed);
-  const weapon = buildBeats(unarmed, 'BI')[2];
+  const weapon = buildBeats(unarmed, 'BI')[1];
   assert.equal(weapon.value.en, 'Martial Arts');
   assert.equal(weapon.value.vi, 'Nhu thuật');
-  assert.equal(buildBeats(unarmed, 'EN')[2].value.vi, undefined);
+  assert.equal(buildBeats(unarmed, 'EN')[1].value.vi, undefined);
 });
 
 test('English-only mode carries no Vietnamese anywhere', () => {
@@ -29,12 +29,12 @@ test('English-only mode carries no Vietnamese anywhere', () => {
 
 test('bilingual mode never translates proper names', () => {
   for (const h of HERO_CATALOG) {
-    const [work, school, weapon, ulti] = buildBeats(h, 'BI');
+    const [rank, weapon, ulti, work] = buildBeats(h, 'BI');
     assert.equal(work.value.en, h.work);
     assert.equal(work.value.vi, undefined, `${h.id} work`);
     assert.equal(ulti.value.en, h.ultiName);
     assert.equal(ulti.value.vi, undefined, `${h.id} ulti`);
-    assert.ok(school.value.vi && school.label.vi, `${h.id} school`);
+    assert.ok(rank.value.vi && rank.label.vi && rank.note.vi, `${h.id} rank`);
     assert.ok(weapon.value.vi && weapon.label.vi, `${h.id} weapon`);
   }
 });

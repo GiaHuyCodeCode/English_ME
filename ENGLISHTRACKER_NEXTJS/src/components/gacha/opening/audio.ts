@@ -13,6 +13,7 @@ const SOUNDS: Readonly<Record<BeatKind, SoundSpec>> = {
   mpSurge: { freq: 400, dur: 1.2, type: 'sine', vol: 0.08, to: 900 },
   starUp: { freq: 784, dur: 0.7, type: 'triangle', vol: 0.14 },
   legendaryExtra: { freq: 110, dur: 1.1, type: 'sawtooth', vol: 0.12, to: 55 },
+  finale: { freq: 659, dur: 0.9, type: 'triangle', vol: 0.14, to: 1319 },
   toChest: { freq: 600, dur: 0.1, type: 'triangle', vol: 0.08 },
 };
 
@@ -28,7 +29,7 @@ export function factPitch(index: number): number {
 /** Vibration length in ms; 0 means none. */
 export function vibrationFor(kind: BeatKind): number {
   if (kind === 'tear') return 30;
-  if (kind === 'flip') return 120;
+  if (kind === 'flip' || kind === 'finale') return 120;
   return 0;
 }
 

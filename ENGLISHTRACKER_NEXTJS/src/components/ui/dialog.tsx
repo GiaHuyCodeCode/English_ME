@@ -3,6 +3,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useScrollLock } from "@/lib/use-scroll-lock";
 
 interface DialogProps {
   open: boolean;
@@ -24,6 +25,7 @@ export function Dialog({
   footer,
 }: DialogProps) {
   const titleId = React.useId();
+  useScrollLock(open);
 
   React.useEffect(() => {
     if (!open) return;
@@ -38,7 +40,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 overscroll-contain touch-none"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -71,7 +73,7 @@ export function Dialog({
           </button>
         </div>
 
-        <div className="p-5 max-h-[75dvh] overflow-y-auto">{children}</div>
+        <div className="p-5 max-h-[75dvh] overflow-y-auto overscroll-contain touch-pan-y">{children}</div>
 
         {footer && (
           <div className="px-5 py-3.5 border-t border-border bg-rail flex items-center justify-end gap-2">

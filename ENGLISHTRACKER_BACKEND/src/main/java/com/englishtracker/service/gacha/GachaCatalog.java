@@ -15,10 +15,14 @@ public class GachaCatalog {
     /** The scope id of the one bag shelf that draws from every hero. */
     public static final String ALL_ID = "all";
 
-    public record CatalogHero(String id, String school, String work, boolean legendary) {}
+    public record CatalogHero(String id, String school, String work, boolean legendary, int tier) {}
+
+    /** Share of all pulls, in percent, that lands on each recognition tier (index = tier; 5 is the most famous). */
+    public static final int[] TIER_RATE_PERCENT = {0, 40, 30, 20, 8, 2};
 
     private final List<CatalogHero> heroes;
     private final List<String> schools;
+    private final int[] tierSize = new int[6];
 
     public GachaCatalog() {
         try (InputStream in = GachaCatalog.class.getResourceAsStream("/gacha/hero-catalog.json")) {
@@ -27,6 +31,7 @@ public class GachaCatalog {
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read gacha/hero-catalog.json", e);
         }
+        for (CatalogHero h : heroes) tierSize[h.tier()]++;
         schools = heroes.stream().map(CatalogHero::school).distinct().sorted().toList();
     }
 
@@ -34,6 +39,14 @@ public class GachaCatalog {
 
     /** Sorted school ids; the weekly rotation walks this list. */
     public List<String> schools() { return schools; }
+
+    /**
+     * Drop weight of one hero: its tier's rate split evenly over the tier's heroes in the whole catalog. Integer
+     * "tickets" so a draw only needs {@code nextInt}.
+     */
+    public int weight(CatalogHero hero) {
+        return TIER_RATE_PERCENT[hero.tier()] * 10_000 / tierSize[hero.tier()];
+    }
 
     public List<String> works() { return heroes.stream().map(CatalogHero::work).distinct().sorted().toList(); }
 

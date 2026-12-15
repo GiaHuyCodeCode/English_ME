@@ -1,28 +1,28 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { SCHOOLS, type SchoolId } from '@/components/exercises/vocabulary-blocks/hero-schools';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
-import { collectionTeaser, SCHOOL_EN, type FactMode } from '@/lib/gacha/facts';
+import { collectionTeaser, type FactMode } from '@/lib/gacha/facts';
+import { TIERS } from '@/lib/gacha/rarity';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { HeroSprite } from './HeroSprite';
 import { Stars } from './Stars';
 
 /**
- * 100 cells grouped by school. Unowned cells are identical "?" cells with the work's name; tapping one shows a
+ * 100 cells grouped by series (the anime or manhwa the hero comes from). Unowned cells are identical "?" cells with the series name; tapping one shows a
  * single vague teaser. Hero art for heroes the student does not own is never requested.
  */
 export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[]; factMode: FactMode }) {
   const owned = useMemo(() => new Map(cards.map((c) => [c.heroId, c] as const)), [cards]);
   const groups = useMemo(() => {
-    const map = new Map<SchoolId, HeroCatalogEntry[]>();
+    const map = new Map<string, HeroCatalogEntry[]>();
     for (const hero of HERO_CATALOG) {
-      const list = map.get(hero.school) ?? [];
+      const list = map.get(hero.work) ?? [];
       list.push(hero);
-      map.set(hero.school, list);
+      map.set(hero.work, list);
     }
-    return Array.from(map.entries()).sort((a, b) => SCHOOL_EN[a[0]].localeCompare(SCHOOL_EN[b[0]]));
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, []);
   const [teaser, setTeaser] = useState<{ id: string; text: string } | null>(null);
 
@@ -36,13 +36,13 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
       <p className="text-sm text-muted-foreground" role="status">
         Đã sưu tầm {cards.length}/{HERO_CATALOG.length} hero. Chạm vào ô "?" để xem gợi ý.
       </p>
-      {groups.map(([school, heroes]) => {
+      {groups.map(([work, heroes]) => {
         const have = heroes.filter((h) => owned.has(h.id)).length;
         const complete = have === heroes.length;
         return (
-          <div key={school} className={cn('rounded-lg border p-3', complete ? 'border-amber-400' : 'border-border')}>
+          <div key={work} className={cn('rounded-lg border p-3', complete ? 'border-amber-400' : 'border-border')}>
             <h3 className="mb-2 flex items-baseline justify-between text-sm font-bold text-foreground">
-              <span>{SCHOOL_EN[school]}{factMode === 'BI' && <span className="ml-2 text-xs font-normal text-muted-foreground">{SCHOOLS[school].name}</span>}</span>
+              <span>{work}</span>
               <span className="text-xs text-muted-foreground">{have}/{heroes.length}{complete ? ' · đủ bộ, nhận khung avatar' : ''}</span>
             </h3>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -54,6 +54,7 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
                       <div className="flex h-28 flex-col items-center justify-center rounded-md border border-amber-300/60 bg-amber-50 text-center">
                         <HeroSprite heroId={hero.id} form={card.star} scale={1} label={hero.name} />
                         <span className="w-full truncate px-1 text-[11px] font-semibold text-foreground">{hero.name}</span>
+                        <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700">{TIERS[hero.tier].en}</span>
                         <Stars count={card.star} size={11} />
                       </div>
                     ) : (

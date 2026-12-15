@@ -1,22 +1,8 @@
 import type { BattleMode } from '../../components/exercises/vocabulary-blocks/battle-mode';
 import type { PlayStyle } from './play-style';
 
-const KEY = 'et-battle-setup-done';
-
-/** True until the student has confirmed the pre-battle sheet once; later quests start without asking. */
-export function needsBattleSetup(): boolean {
-  try {
-    return globalThis.localStorage?.getItem(KEY) !== '1';
-  } catch {
-    return false;
-  }
-}
-
-export function markBattleSetupDone(): void {
-  try {
-    globalThis.localStorage?.setItem(KEY, '1');
-  } catch {}
-}
+// There is no "choose first" step any more: a student who never opens the play-style sheet fights in Normal
+// mode with Random heroes (DEFAULT_PLAY_STYLE). The sheet is optional, opened from the Lobby's style button.
 
 /** The existing battle frame setting that matches the sheet's choice. */
 export function battleModeFor(mode: PlayStyle['mode']): BattleMode {
