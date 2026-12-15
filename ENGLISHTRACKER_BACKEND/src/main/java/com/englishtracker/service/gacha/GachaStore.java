@@ -93,4 +93,13 @@ public interface GachaStore {
     String loadPlayStyle(UUID student);
 
     void savePlayStyle(UUID student, String json);
+
+    /** One opening, as the class feed sees it. */
+    record FeedRow(UUID student, String studentName, String heroId, boolean isNew, int starBefore, int starAfter, Instant at) {}
+
+    List<FeedRow> recentOpenings(Instant since);
+
+    java.util.Map<UUID, List<Card>> allCards();
+
+    java.util.Map<UUID, String> studentNames();
 }

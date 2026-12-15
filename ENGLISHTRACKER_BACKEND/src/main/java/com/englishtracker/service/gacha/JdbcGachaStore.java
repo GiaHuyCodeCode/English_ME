@@ -225,4 +225,29 @@ public class JdbcGachaStore implements GachaStore {
                 INSERT INTO gacha_state (student_id, play_style) VALUES (?, ?)
                 ON CONFLICT (student_id) DO UPDATE SET play_style = EXCLUDED.play_style""", student, json);
     }
+
+    @Override
+    public List<FeedRow> recentOpenings(Instant since) {
+        return jdbc.query("SELECT o.student_id, s.name, o.hero_id, o.is_new, o.star_before, o.star_after, o.created_at "
+                        + "FROM gacha_openings o JOIN students s ON s.id = o.student_id WHERE o.created_at >= ? ORDER BY o.id DESC LIMIT 200",
+                (rs, i) -> new FeedRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getInt(5), rs.getInt(6),
+                        rs.getTimestamp(7).toInstant()),
+                java.sql.Timestamp.from(since));
+    }
+
+    @Override
+    public java.util.Map<UUID, List<Card>> allCards() {
+        java.util.Map<UUID, List<Card>> out = new java.util.HashMap<>();
+        jdbc.query("SELECT student_id, hero_id, star, mp FROM hero_cards",
+                rs -> { out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new java.util.ArrayList<>())
+                        .add(new Card(rs.getString(2), rs.getInt(3), rs.getInt(4))); });
+        return out;
+    }
+
+    @Override
+    public java.util.Map<UUID, String> studentNames() {
+        java.util.Map<UUID, String> out = new java.util.HashMap<>();
+        jdbc.query("SELECT id, name FROM students", rs -> { out.put(rs.getObject(1, UUID.class), rs.getString(2)); });
+        return out;
+    }
 }

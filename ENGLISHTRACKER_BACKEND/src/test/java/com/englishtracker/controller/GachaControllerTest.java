@@ -46,7 +46,7 @@ class GachaControllerTest {
         GachaStateService state = new GachaStateService(store, catalog, config, coins);
         StudentRepository students = mock(StudentRepository.class);
         when(students.existsById(any())).thenReturn(true);
-        GachaController controller = new GachaController(gacha, state, config, new GiftService(store, mastery), students);
+        GachaController controller = new GachaController(gacha, state, config, new GiftService(store, mastery), students, new GachaFeedService(store, new GachaCatalog()));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())

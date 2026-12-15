@@ -1,4 +1,5 @@
 import { bffFetch } from '../api-client';
+import type { GachaFeed } from './feed-view';
 
 export type BagKind = 'THUONG' | 'KHAM_PHA' | 'NANG_SAO';
 export type ScopeType = 'SCHOOL' | 'ANIME';
@@ -54,6 +55,7 @@ export const gachaApi = {
     bffFetch<GiftResult>('/api/gacha/gift', { method: 'POST', ...json({ toStudentId, heroId }) }),
   savePrefs: (playStyle: string) =>
     bffFetch<void>('/api/gacha/prefs', { method: 'PUT', skipWhenOffline: true, ...json({ playStyle }) }),
+  feed: () => bffFetch<GachaFeed>('/api/gacha/feed'),
   getConfig: () => bffFetch<GachaConfig>('/api/gamification/gacha-config'),
   putConfig: (config: GachaConfig) =>
     bffFetch<GachaConfig>('/api/gamification/gacha-config', { method: 'PUT', ...json(config) }),

@@ -84,6 +84,7 @@ public class InMemoryGachaStore implements GachaStore {
 
     @Override public long insertOpening(UUID student, String key, Opening o) {
         long id = nextOpening++;
+        feedRows.add(new FeedRow(student, names.getOrDefault(student, "?"), o.heroId(), o.isNew(), o.starBefore(), o.starAfter(), Instant.now()));
         openingsByKey.put(student + "|" + key, new Opening(id, o.bagKind(), o.scopeType(), o.scopeId(), o.heroId(),
                 o.isNew(), o.mpGained(), o.starBefore(), o.starAfter(), o.pityBefore(), o.pityAfter(), o.coinsAfter()));
         return id;
@@ -112,4 +113,21 @@ public class InMemoryGachaStore implements GachaStore {
     @Override public String loadPlayStyle(UUID student) { return playStyles.get(student); }
 
     @Override public void savePlayStyle(UUID student, String json) { playStyles.put(student, json); }
+
+    private final Map<UUID, String> names = new HashMap<>();
+    private final List<FeedRow> feedRows = new java.util.ArrayList<>();
+
+    public void setStudentName(UUID student, String name) { names.put(student, name); }
+
+    @Override public List<FeedRow> recentOpenings(Instant since) {
+        return feedRows.stream().filter(r -> !r.at().isBefore(since)).toList();
+    }
+
+    @Override public Map<UUID, List<Card>> allCards() {
+        Map<UUID, List<Card>> out = new HashMap<>();
+        cards.forEach((k, v) -> out.computeIfAbsent(UUID.fromString(k.substring(0, k.indexOf('|'))), x -> new java.util.ArrayList<>()).add(v));
+        return out;
+    }
+
+    @Override public Map<UUID, String> studentNames() { return names; }
 }

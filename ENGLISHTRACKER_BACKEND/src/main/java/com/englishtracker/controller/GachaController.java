@@ -32,9 +32,11 @@ public class GachaController {
     private final GachaConfigService config;
     private final GiftService gifts;
     private final StudentRepository students;
+    private final GachaFeedService feed;
 
     public GachaController(GachaService gacha, GachaStateService state, GachaConfigService config, GiftService gifts,
-                           StudentRepository students) {
+                           StudentRepository students, GachaFeedService feed) {
+        this.feed = feed;
         this.gacha = gacha;
         this.state = state;
         this.config = config;
@@ -125,5 +127,13 @@ public class GachaController {
 
     private static ApiException bad(String message) {
         return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message);
+    }
+
+    public record FeedView(List<GachaFeedService.FeedEvent> events, List<GachaFeedService.Profile> profiles) {}
+
+    /** The class's big pulls of the last week, plus every student's title and avatar frame. */
+    @GetMapping("/gacha/feed")
+    public FeedView feed() {
+        return new FeedView(feed.events(Instant.now().minus(java.time.Duration.ofDays(7))), feed.profiles());
     }
 }
