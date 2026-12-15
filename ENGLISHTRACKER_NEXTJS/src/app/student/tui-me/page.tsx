@@ -30,6 +30,7 @@ export default function TuiMePage() {
   const [result, setResult] = useState<OpenResult | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [pityBefore, setPityBefore] = useState(0);
+  const [bagKind, setBagKind] = useState<BagKind>('THUONG');
   const [needHero, setNeedHero] = useState(false);
   useEffect(() => { setNeedHero(new URLSearchParams(window.location.search).get('need') === 'hero'); }, []);
 
@@ -57,10 +58,11 @@ export default function TuiMePage() {
     setError('');
     try {
       setPityBefore(state.pity);
+      setBagKind(kind);
       const r = await openBag({ kind, scopeType: entry.scopeType, scopeId: entry.scopeId });
       setResult(r);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không mở được túi.');
+      setError(e instanceof Error ? e.message : 'Không mở được rương.');
     } finally {
       setBusy(false);
     }
@@ -101,7 +103,7 @@ export default function TuiMePage() {
 
       {needHero && state.cards.length === 0 && (
         <p role="status" className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm text-foreground">
-          Bạn chưa có hero nào. Mở túi đầu tiên ở đây, rồi quay lại bảng nhiệm vụ để vào bài.
+          Bạn chưa có hero nào. Mở rương đầu tiên ở đây, rồi quay lại bảng nhiệm vụ để vào bài.
         </p>
       )}
       {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
@@ -114,7 +116,7 @@ export default function TuiMePage() {
       {loaded && tab === 'chest' && <HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} />}
       {loaded && tab === 'collection' && <CollectionGrid cards={state.cards} factMode={state.config.factMode} />}
 
-      <OpeningHost result={result} factMode={state.config.factMode} pityBefore={pityBefore} onDone={done} />
+      <OpeningHost result={result} factMode={state.config.factMode} pityBefore={pityBefore} bagKind={bagKind} onDone={done} />
     </main>
     </div>
   );

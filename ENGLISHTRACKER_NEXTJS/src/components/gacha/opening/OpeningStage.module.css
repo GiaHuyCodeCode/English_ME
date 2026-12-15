@@ -7,7 +7,7 @@
 .camFact { animation: camFact 2.2s cubic-bezier(.2,.7,.2,1) forwards; }
 
 /* ---- the bag at the end of the corridor ---- */
-.doorBag { width: 78cqw; aspect-ratio: 64 / 72; display: grid; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+.doorBag { width: 84cqw; aspect-ratio: 96 / 88; display: grid; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
 .bagArt { width: 100%; height: 100%; overflow: visible; }
 .bagIdle { animation: bagBreath 1.6s ease-in-out infinite; }
 .bagHeld { animation: bagShake .09s linear infinite; }
@@ -33,17 +33,12 @@
 .shock { position: absolute; left: 50%; top: 52%; width: 40px; height: 40px; border: 4px solid #fff; border-radius: 50%;
   translate: -50% -50%; pointer-events: none; animation: shock .9s ease-out forwards; }
 .dark { position: absolute; inset: 0; background: #020402; animation: fadeIn .5s ease both; }
-.dim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, rgba(0,0,0,.25), rgba(0,0,0,.8)); pointer-events: none; animation: dim 4.5s ease both; }
 .aura { position: absolute; left: 50%; top: 46%; width: min(70vmin, 640px); height: min(70vmin, 640px); translate: -50% -50%; border: 3px solid var(--hot);
   border-radius: 50%; animation: aura 1.6s ease-out infinite; pointer-events: none; }
 
 /* ---- the hero on the podium, dead centre ---- */
 .heroSlot { position: absolute; left: 50%; top: 61%; translate: -50% -100%; display: grid; justify-items: center; pointer-events: none; }
 .hero { image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)) drop-shadow(0 0 24px color-mix(in srgb, var(--hot) 55%, transparent)); display: block; }
-.lunge { animation: lunge 4.5s cubic-bezier(.3,0,.2,1) 1; }
-.domainCv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cast { animation: cast 5.5s ease-in-out both; }
-.domainKicker { font: 700 clamp(12px, 1.5vw, 18px)/1 var(--font-mono, monospace); letter-spacing: .3em; text-transform: uppercase; color: var(--hot); text-shadow: 0 0 14px var(--hot); animation: fadeIn .8s ease both; }
 .flip { animation: drop 1.2s cubic-bezier(.3,1.4,.4,1) both; }
 
 /* ---- items revealed one by one on the board ---- */
@@ -92,11 +87,8 @@
 @keyframes whiteEnd { 0%, 80% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes shock { to { width: 120vmax; height: 120vmax; opacity: 0; border-width: 1px; } }
 @keyframes drop { 0% { transform: translateY(-45vh) scale(1.6); opacity: 0; } 55% { opacity: 1; } 100% { transform: none; opacity: 1; } }
-@keyframes lunge { 0%,100% { transform: translateX(0); } 18% { transform: translateX(-3vw) scale(.97); } 38% { transform: translateX(-3vw) scale(.97) translateY(-1.5vh); } 52% { transform: translateX(6vw) scale(1.08); } 80% { transform: translateX(6vw) scale(1.08); } }
-@keyframes cast { 0% { transform: scale(1); } 20% { transform: translateY(-1.5vh) scale(1.06); } 80% { transform: translateY(-1.5vh) scale(1.06); } 100% { transform: none; } }
 @keyframes itemIn { from { transform: translateY(18px) scale(.9); opacity: 0; filter: blur(6px); } to { transform: none; opacity: 1; filter: none; } }
 @keyframes techIn { from { transform: scale(.6) translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes dim { 0% { opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes fill { from { width: 0; } }
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes morphOut { to { opacity: 0; transform: scale(.8); } }
@@ -104,7 +96,7 @@
 @keyframes aura { from { transform: scale(.5); opacity: .9; } to { transform: scale(1.3); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .camIdle, .camTear, .camFact, .bagIdle, .bagHeld, .lunge, .cast, .shock, .whiteout, .whiteEnd, .leak, .aura, .dim, .tech, .name, .stars, .item, .flip { animation: none; }
+  .camIdle, .camTear, .camFact, .bagIdle, .bagHeld, .shock, .whiteout, .whiteEnd, .leak, .aura, .tech, .name, .stars, .item, .flip { animation: none; }
   .panel { animation-duration: .01s; }
   .bagTear { animation-duration: .6s; }
   .whiteEnd { display: none; }

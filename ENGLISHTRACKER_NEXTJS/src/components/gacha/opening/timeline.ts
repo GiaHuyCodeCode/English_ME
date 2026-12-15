@@ -1,7 +1,7 @@
 /** Pure schedule of the bag-opening scene. Times are seconds from the start. Nothing here can be skipped. */
 export type BeatKind =
-  | 'tear' | 'leak' | 'fact' | 'flip' | 'perform' | 'banner'
-  | 'domain' | 'mpSurge' | 'starUp' | 'legendaryExtra' | 'toChest';
+  | 'tear' | 'leak' | 'fact' | 'flip' | 'banner'
+  | 'mpSurge' | 'starUp' | 'legendaryExtra' | 'toChest';
 
 export interface TimelineStep {
   kind: BeatKind;
@@ -38,10 +38,7 @@ export function buildTimeline(r: OpeningFacts): TimelineStep[] {
     add('legendaryExtra', 3.5);
     add('legendaryExtra', 3.5);
   }
-  add('flip', 1.8);
-  add('perform', 4.5);
-  // The hero opens its domain and casts the ultimate again inside it, then stands still for the stats.
-  add('domain', 5.5);
+  add('flip', 3.2);
   add('banner', 3);
   if (!r.isNew) {
     add('mpSurge', 2.5);

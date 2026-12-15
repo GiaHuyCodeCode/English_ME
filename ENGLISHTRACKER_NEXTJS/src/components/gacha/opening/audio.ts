@@ -9,8 +9,6 @@ const SOUNDS: Readonly<Record<BeatKind, SoundSpec>> = {
   leak: { freq: 330, dur: 0.9, type: 'sine', vol: 0.05, to: 660 },
   fact: { freq: 180, dur: 0.14, type: 'square', vol: 0.12, to: 90 },
   flip: { freq: 880, dur: 0.35, type: 'triangle', vol: 0.14, to: 220 },
-  perform: { freq: 300, dur: 0.3, type: 'sawtooth', vol: 0.1, to: 120 },
-  domain: { freq: 90, dur: 1.4, type: 'sawtooth', vol: 0.13, to: 40 },
   banner: { freq: 523, dur: 0.4, type: 'triangle', vol: 0.12 },
   mpSurge: { freq: 400, dur: 1.2, type: 'sine', vol: 0.08, to: 900 },
   starUp: { freq: 784, dur: 0.7, type: 'triangle', vol: 0.14 },
