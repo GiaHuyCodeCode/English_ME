@@ -63,8 +63,19 @@ public class SubmissionDtos {
             Map<String, Object> details,
             UUID ghostSessionId,
             List<SessionAnswer> sessionAnswers,
-            List<Integer> sessionMilestonesMs
-    ) {}
+            List<Integer> sessionMilestonesMs,
+            Map<String, List<String>> wordIdsByHero
+    ) {
+        public SubmitRequest(String assignmentId, UUID studentId, String studentName, Integer score, Integer durationMs,
+                List<Map<String, Object>> vocabAnswers, List<String> overriddenWords, List<Map<String, Object>> quizAnswers,
+                String rewriteText, Map<String, Object> rewriteAnswers, List<Map<String, Object>> dictationResults,
+                List<Map<String, Object>> shadowingResults, String feedback, Map<String, Object> details,
+                UUID ghostSessionId, List<SessionAnswer> sessionAnswers, List<Integer> sessionMilestonesMs) {
+            this(assignmentId, studentId, studentName, score, durationMs, vocabAnswers, overriddenWords, quizAnswers,
+                    rewriteText, rewriteAnswers, dictationResults, shadowingResults, feedback, details, ghostSessionId,
+                    sessionAnswers, sessionMilestonesMs, null);
+        }
+    }
 
     public record UpdateSubmissionRequest(Integer score, String submittedAt) {}
 

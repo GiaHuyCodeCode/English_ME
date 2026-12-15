@@ -31,4 +31,15 @@ public interface GachaStore {
 
     /** Counts one more practice attempt of the lesson on that day and returns the new total. */
     int bumpPracticeAttempt(UUID student, String lessonId, LocalDate day);
+
+    /** A hero the student owns. */
+    record Card(String heroId, int star, int mp) {}
+
+    Optional<Card> findCard(UUID student, String heroId);
+
+    /** Inserts the card or overwrites its star and MP. */
+    void saveCard(UUID student, String heroId, int star, int mp);
+
+    /** Records that the word counted for that hero on that day; {@code false} when it already had. */
+    boolean markMasteryWord(UUID student, String heroId, String wordId, LocalDate day);
 }

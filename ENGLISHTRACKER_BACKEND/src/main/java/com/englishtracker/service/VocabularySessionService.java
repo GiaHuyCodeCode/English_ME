@@ -57,6 +57,10 @@ public class VocabularySessionService {
     private final GhostPaceConfigRepository ghostPace;
     private final JdbcTemplate jdbc;
     private com.englishtracker.service.gacha.RewardService rewards;
+    private com.englishtracker.service.gacha.MasteryService mastery;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setMastery(com.englishtracker.service.gacha.MasteryService mastery) { this.mastery = mastery; }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setRewards(com.englishtracker.service.gacha.RewardService rewards) { this.rewards = rewards; }
@@ -467,15 +471,30 @@ public class VocabularySessionService {
         StudentEntity student = vocabulary.lockStudent(studentId);
         VocabularyReviewSession session = ownedSession(studentId, sessionId, null);
         com.englishtracker.service.gacha.RewardService.RewardResult reward = null;
+        List<com.englishtracker.service.gacha.MasteryService.StarChange> starChanges = List.of();
         if (session.getCompletedAt() == null) {
             complete(session, request.answers(), request.milestonesMs(), Instant.now());
             vocabulary.recordSessionReviews(student, session);
-            reward = awardSession(student, session, Instant.now());
+            Instant at = Instant.now();
+            reward = awardSession(student, session, at);
+            starChanges = recordMastery(student, session, request.wordIdsByHero(), at);
         } else if (rewards != null) {
             reward = rewards.rewardFor(studentId, sessionId);
         }
         return new VocabularySessionResult(session.getId(), session.getMode(), session.getScore(),
-                session.getDurationMs(), session.getAnswers(), session.getMilestonesMs(), reward);
+                session.getDurationMs(), session.getAnswers(), session.getMilestonesMs(), reward, starChanges);
+    }
+
+    /** Credits mastery points; only words the server graded correct in this session count. */
+    public List<com.englishtracker.service.gacha.MasteryService.StarChange> recordMastery(
+            StudentEntity student, VocabularyReviewSession session, Map<String, List<String>> wordIdsByHero, Instant at) {
+        if (mastery == null || wordIdsByHero == null || wordIdsByHero.isEmpty()) return List.of();
+        Set<String> correct = new HashSet<>();
+        for (SessionAnswerResult a : session.getAnswers()) if (a.isCorrect()) correct.add(a.cardId().toString());
+        Map<String, List<String>> clean = new LinkedHashMap<>();
+        wordIdsByHero.forEach((hero, ids) -> clean.put(hero,
+                ids == null ? List.of() : ids.stream().filter(correct::contains).distinct().toList()));
+        return mastery.recordWords(student.getId(), clean, at.atZone(VIETNAM).toLocalDate());
     }
 
     /** Pays a freshly completed battle: quest once per assignment, otherwise diminishing practice. */

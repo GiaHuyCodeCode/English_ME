@@ -66,4 +66,26 @@ public class JdbcGachaStore implements GachaStore {
                 RETURNING attempts""", Integer.class, student, lessonId, java.sql.Date.valueOf(day));
         return attempts == null ? 1 : attempts;
     }
+
+    @Override
+    public Optional<Card> findCard(UUID student, String heroId) {
+        return jdbc.query("SELECT hero_id, star, mp FROM hero_cards WHERE student_id = ? AND hero_id = ?",
+                (rs, i) -> new Card(rs.getString(1), rs.getInt(2), rs.getInt(3)), student, heroId).stream().findFirst();
+    }
+
+    @Override
+    public void saveCard(UUID student, String heroId, int star, int mp) {
+        jdbc.update("""
+                INSERT INTO hero_cards (student_id, hero_id, star, mp) VALUES (?, ?, ?, ?)
+                ON CONFLICT (student_id, hero_id) DO UPDATE SET star = EXCLUDED.star, mp = EXCLUDED.mp""",
+                student, heroId, star, mp);
+    }
+
+    @Override
+    public boolean markMasteryWord(UUID student, String heroId, String wordId, LocalDate day) {
+        return jdbc.update("""
+                INSERT INTO mastery_words (student_id, hero_id, word_id, day) VALUES (?, ?, ?, ?)
+                ON CONFLICT (student_id, hero_id, word_id, day) DO NOTHING""",
+                student, heroId, wordId, java.sql.Date.valueOf(day)) == 1;
+    }
 }
