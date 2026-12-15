@@ -14,6 +14,7 @@ import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
 import { BagArt } from '../BagArt';
 import { StageSet, Tunnel } from './Scenes';
+import { HeroBackdrop } from './HeroBackdrop';
 import { heroEntry } from '../HeroCard';
 import { playBeat } from './audio';
 import { MpSurge } from './MpSurge';
@@ -264,6 +265,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
           )}
         </Tunnel>
       )}
+      <HeroBackdrop heroId={result.heroId} />
       <canvas ref={domainCanvas} className={styles.domainCv} />
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
