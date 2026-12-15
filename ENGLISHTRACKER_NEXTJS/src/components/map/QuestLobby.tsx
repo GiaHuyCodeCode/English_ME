@@ -472,6 +472,7 @@ export function QuestLobby() {
           )}
         </div>
         <PlayStyleToggle />
+        <Link href="/student/tui-me" className="tower-back inline-flex cursor-pointer items-center gap-1.5">🎁 Túi Mê</Link>
         {battleGate.sheet}
         {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
           type="button"

@@ -214,8 +214,9 @@ public class JdbcGachaStore implements GachaStore {
 
     @Override
     public String loadPlayStyle(UUID student) {
-        return jdbc.query("SELECT play_style FROM gacha_state WHERE student_id = ?", (rs, i) -> rs.getString(1), student)
-                .stream().findFirst().orElse(null);
+        // The column is nullable, so avoid Optional (a null first element would throw).
+        List<String> rows = jdbc.query("SELECT play_style FROM gacha_state WHERE student_id = ?", (rs, i) -> rs.getString(1), student);
+        return rows.isEmpty() ? null : rows.get(0);
     }
 
     @Override
