@@ -6,7 +6,7 @@ import { heroEntry } from './HeroCard';
 import { OpeningStage } from './opening/OpeningStage';
 
 /** Plays the opening scene for a hero that just came out of a bag. The scene has no skip: it ends on its own. */
-export function OpeningHost({ result, factMode, onDone }: { result: OpenResult | null; factMode: FactMode; onDone: () => void }) {
+export function OpeningHost({ result, factMode, pityBefore, onDone }: { result: OpenResult | null; factMode: FactMode; pityBefore?: number; onDone: () => void }) {
   if (!result || !heroEntry(result.heroId)) return null;
-  return <OpeningStage key={result.openingId} result={result} factMode={factMode} onDone={onDone} />;
+  return <OpeningStage key={result.openingId} result={result} factMode={factMode} pityBefore={pityBefore} onDone={onDone} />;
 }

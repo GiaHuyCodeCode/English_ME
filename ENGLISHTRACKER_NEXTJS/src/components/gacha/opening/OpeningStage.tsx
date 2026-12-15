@@ -9,6 +9,10 @@ import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
 import { heroEntry } from '../HeroCard';
+import { MpSurge } from './MpSurge';
+import { StarUpCeremony } from './StarUpCeremony';
+import { companionFx, pityCue } from './cues';
+import { HERO_WEAPON_FORGE } from '@/lib/weapon-forge';
 import { buildTimeline, timelineEnd, TEAR_AUTO_SECONDS, type TimelineStep } from './timeline';
 import styles from './OpeningStage.module.css';
 
@@ -29,15 +33,19 @@ export function activeStep(steps: readonly TimelineStep[], t: number): TimelineS
 interface Props {
   result: OpenResult;
   factMode: FactMode;
+  /** Pity counter before this bag, for the gold glow (bag 4) and the pity scene (bag 5). */
+  pityBefore?: number;
   /** Called once the scene has played to its end and the student taps through to the chest. */
   onDone: () => void;
 }
 
-export function OpeningStage({ result, factMode, onDone }: Props) {
+export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props) {
   const hero = heroEntry(result.heroId);
+  const pityHit = result.isNew && pityBefore >= 4 && result.pityAfter === 0;
+  const cue = pityCue(pityBefore, pityHit);
   const steps = useMemo(
-    () => buildTimeline({ legendary: result.legendary, isNew: result.isNew, starBefore: result.starBefore, starAfter: result.starAfter, pityHit: false }),
-    [result],
+    () => buildTimeline({ legendary: result.legendary, isNew: result.isNew, starBefore: result.starBefore, starAfter: result.starAfter, pityHit }),
+    [result, pityHit],
   );
   const end = useMemo(() => timelineEnd(steps), [steps]);
   const beats = useMemo(() => (hero ? buildBeats(hero, factMode) : []), [hero, factMode]);
@@ -108,10 +116,15 @@ export function OpeningStage({ result, factMode, onDone }: Props) {
         fx.current.spawn(id, { x: w / 2 / 3, y: h / 2 / 3, floorY: h / 3, scale: 1, seed: (step.factIndex ?? 0) + 7, palette: [dark, main, hot] }, now);
       }
     }
+    if (step.kind === 'legendaryExtra' && step.at > 0 && host && fx.current) {
+      const key = companionFx(HERO_WEAPON_FORGE[result.heroId as keyof typeof HERO_WEAPON_FORGE]?.form4Companion ?? '', new Set(Object.keys(PFX)));
+      const mod = (PFX as unknown as Record<string, Parameters<PixelFxClient['spawn']>[0]>)[key];
+      fx.current.spawn(mod, { x: 20, y: host.clientHeight / 3 / 2, floorY: host.clientHeight / 3, scale: 1, seed: 11, palette: [dark, main, hot] }, now);
+    }
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       try { navigator.vibrate(step.kind === 'flip' ? 80 : step.kind === 'fact' ? 12 : 0); } catch { /* not supported */ }
     }
-  }, [step, stepKey, dark, main, hot]);
+  }, [step, stepKey, dark, main, hot, result.heroId]);
 
   if (!hero) return null;
 
@@ -122,8 +135,8 @@ export function OpeningStage({ result, factMode, onDone }: Props) {
 
   const fact = step?.kind === 'fact' && step.factIndex != null ? beats[step.factIndex] : null;
   const kind = step?.kind;
-  const showHero = kind === 'flip' || kind === 'perform' || kind === 'banner' || kind === 'mpSurge' || kind === 'starUp' || phase === 'done';
-  const showBanner = kind === 'banner' || kind === 'mpSurge' || kind === 'starUp' || phase === 'done';
+  const showHero = kind !== 'starUp' && (kind === 'flip' || kind === 'perform' || kind === 'banner' || kind === 'mpSurge' || phase === 'done');
+  const showBanner = kind === 'banner' || kind === 'mpSurge' || phase === 'done';
   const form = Math.min(4, result.starAfter) as number;
 
   return (
@@ -132,12 +145,13 @@ export function OpeningStage({ result, factMode, onDone }: Props) {
       <div className={styles.field} />
       <div className={styles.fx} ref={fxHost} />
       {(kind === 'legendaryExtra') && <div className={styles.dark} />}
+      {pityHit && (kind === 'flip' || kind === 'perform') && <div className={styles.aura} />}
       <div className={styles.inner} aria-live="polite">
         {phase === 'bag' && (
           <>
-            <div className={`${styles.bag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle}`} />
+            <div className={`${styles.bag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`} />
             <div className={styles.ring} style={{ '--p': `${Math.round(held * 100)}%` } as CSSProperties}><i /></div>
-            <div className={styles.hint}>Giữ hoặc vuốt để xé túi</div>
+            <div className={styles.hint}>{cue === 'glow' ? 'Túi này sắp có hero mới' : 'Giữ hoặc vuốt để xé túi'}</div>
           </>
         )}
         {kind === 'tear' && (
@@ -173,12 +187,15 @@ export function OpeningStage({ result, factMode, onDone }: Props) {
             <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
           </>
         )}
-        {(kind === 'mpSurge' || (phase === 'done' && !result.isNew)) && (
-          <div className={styles.mp}>
-            <div className={styles.mpBar}><i /></div>
-            <div className={styles.hint}>+{result.mpGained} MP</div>
-          </div>
+        {kind === 'legendaryExtra' && (
+          <>
+            <div className={styles.aura} />
+            <div className={styles.legend}>Legendary</div>
+            {step?.at !== undefined && step.at > steps.find((x) => x.kind === 'legendaryExtra')!.at && <div className={styles.tech}>{hero.ultiName}</div>}
+          </>
         )}
+        {kind === 'starUp' && <StarUpCeremony heroId={result.heroId} from={result.starBefore} to={result.starAfter} name={hero.name} />}
+        {(kind === 'mpSurge' || (phase === 'done' && !result.isNew)) && <MpSurge gained={result.mpGained} />}
         {phase === 'done' && <button type="button" className={styles.go} onClick={onDone} autoFocus>Vào rương</button>}
       </div>
     </div>

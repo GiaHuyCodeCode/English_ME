@@ -27,6 +27,7 @@ export default function TuiMePage() {
   const [error, setError] = useState('');
   const [result, setResult] = useState<OpenResult | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [pityBefore, setPityBefore] = useState(0);
 
   const refresh = useCallback(async () => {
     try {
@@ -50,6 +51,7 @@ export default function TuiMePage() {
     setBusy(true);
     setError('');
     try {
+      setPityBefore(state.pity);
       const r = await openBag({ kind, scopeType: entry.scopeType, scopeId: entry.scopeId });
       setResult(r);
     } catch (e) {
@@ -100,7 +102,7 @@ export default function TuiMePage() {
       {loaded && tab === 'chest' && <HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} />}
       {loaded && tab === 'collection' && <CollectionGrid cards={state.cards} factMode={state.config.factMode} />}
 
-      <OpeningHost result={result} factMode={state.config.factMode} onDone={done} />
+      <OpeningHost result={result} factMode={state.config.factMode} pityBefore={pityBefore} onDone={done} />
     </main>
     </div>
   );
