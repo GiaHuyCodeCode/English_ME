@@ -83,8 +83,8 @@ export function SynonymBlock({
   const pct = Math.round(((currentIdx + 1) / vocabCards.length) * 100);
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto">
-      <div className="space-y-2">
+    <div className="space-y-3 sm:space-y-5 max-w-3xl mx-auto">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
           <span>
             Từ {currentIdx + 1} / {vocabCards.length}
@@ -95,8 +95,8 @@ export function SynonymBlock({
       </div>
 
       <Card
-        padding="lg"
-        className={`flex flex-col items-center text-center space-y-6 ${
+        padding="md"
+        className={`flex flex-col items-center text-center space-y-4 sm:space-y-6 ${
           shake ? 'animate-shake border-destructive/50' : currentFeedback?.isCorrect ? 'border-success/40' : ''
         }`}
       >

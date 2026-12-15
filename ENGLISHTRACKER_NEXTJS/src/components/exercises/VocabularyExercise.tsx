@@ -1035,7 +1035,7 @@ export function VocabularyExercise({
         <div
           role="tablist"
           aria-label="Chế độ học từ vựng"
-          className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-1.5 sm:grid-cols-3 xl:grid-cols-6"
+          className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-1 sm:p-1.5 xl:grid-cols-6"
           onKeyDown={(event) => {
             const index = MODE_OPTIONS.findIndex((item) => item.value === activeMode);
             const last = MODE_OPTIONS.length - 1;
@@ -1064,7 +1064,7 @@ export function VocabularyExercise({
                 aria-controls={exercisePanelId}
                 tabIndex={active ? 0 : -1}
                 onClick={() => selectMode(opt.value)}
-                className={`flex min-h-12 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
+                className={`flex min-h-10 items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-center text-xs font-semibold leading-tight transition-colors sm:min-h-12 sm:gap-1.5 sm:px-2 sm:py-2 sm:text-sm ${
                   active
                     ? 'border-[var(--tower-gold)] bg-[var(--tower-gold)] text-[color:var(--tower-ink)]'
                     : 'border-transparent text-[color:var(--tower-muted)] hover:border-[#f1c583]/60 hover:bg-[#262b42] hover:text-[color:var(--tower-text)]'
@@ -1098,7 +1098,7 @@ export function VocabularyExercise({
             </Button>
           </div>
         ) : (
-          <div className="lg:hidden bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-2.5 sticky top-2 z-30">
+          <div className="lg:hidden bg-rail border border-border rounded-lg p-2 flex items-center justify-between gap-2.5 sticky top-2 z-30">
             <Button
               variant="secondary"
               size="icon-sm"
@@ -1127,7 +1127,7 @@ export function VocabularyExercise({
       )}
 
       {/* Main Workspace */}
-      <div className={`grid grid-cols-1 ${isSubmitted ? '' : 'lg:grid-cols-4'} gap-6 items-stretch lg:items-start ${isBattleMode && !isSubmitted ? 'max-sm:flex max-sm:flex-col max-sm:flex-1 max-sm:min-h-0 max-sm:gap-1.5' : ''}`}>
+      <div className={`grid grid-cols-1 ${isSubmitted ? '' : 'lg:grid-cols-4'} gap-3 sm:gap-6 items-stretch lg:items-start ${isBattleMode && !isSubmitted ? 'max-sm:flex max-sm:flex-col max-sm:flex-1 max-sm:min-h-0 max-sm:gap-1.5' : ''}`}>
         {/* Desktop Sidebar */}
         {!isSubmitted && (
           <aside className="hidden lg:block lg:col-span-1 space-y-4">
@@ -1235,10 +1235,10 @@ export function VocabularyExercise({
             id={exercisePanelId}
             role={showModeTabs ? 'tabpanel' : undefined}
             aria-labelledby={showModeTabs ? `${exercisePanelId}-${activeMode}` : undefined}
-            className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} w-full order-first min-w-0 space-y-4 lg:order-last ${isBattleMode && !isSubmitted ? 'max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:space-y-2' : ''}`}
+            className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} w-full order-first min-w-0 space-y-3 sm:space-y-4 lg:order-last ${isBattleMode && !isSubmitted ? 'max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:space-y-2' : ''}`}
           >
             {!isSubmitted && mode && !isBattleMode && (
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-rail p-3">
+              <div className="flex max-sm:hidden flex-wrap items-center gap-3 rounded-lg border border-border bg-rail p-3">
                 <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border-strong bg-surface-elevated text-primary">
                   {mode.icon}
                 </span>
