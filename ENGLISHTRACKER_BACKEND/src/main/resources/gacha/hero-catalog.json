@@ -4,280 +4,280 @@
     "school": "blades",
     "work": "Sword Art Online",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "crimson_moon",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 2
+    "tier": 4
   },
   {
     "id": "flame_brawler",
     "school": "pirate",
     "work": "One Piece",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "steel_vanguard",
     "school": "berserker",
     "work": "Berserk",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "lunar_samurai",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 2
+    "tier": 4
   },
   {
     "id": "solar_flux",
     "school": "archmage",
     "work": "Nanatsu no Taizai",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "emerald_saber",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "thunder_ronin",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": true,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "void_reaper",
     "school": "exorcist",
     "work": "Soul Eater",
     "legendary": true,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "aurora_valkyrie",
     "school": "blades",
     "work": "Sword Art Online",
     "legendary": true,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "spiral_ninja",
     "school": "chakra",
     "work": "Naruto",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "ki_master",
     "school": "ki",
     "work": "Dragon Ball",
     "legendary": true,
-    "tier": 4
+    "tier": 7
   },
   {
     "id": "water_breather",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "three_sword",
     "school": "pirate",
     "work": "One Piece",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "sky_scout",
     "school": "berserker",
     "work": "Attack on Titan",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "infinity_sorcerer",
     "school": "domain",
     "work": "Jujutsu Kaisen",
     "legendary": true,
-    "tier": 5
+    "tier": 7
   },
   {
     "id": "steel_alchemist",
     "school": "alchemy",
     "work": "Fullmetal Alchemist",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "moon_sailor",
     "school": "stage",
     "work": "Sailor Moon",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "flame_pillar",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "godspeed_kid",
     "school": "nen",
     "work": "Hunter x Hunter",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "storm_avenger",
     "school": "chakra",
     "work": "Naruto",
     "legendary": false,
-    "tier": 4
+    "tier": 7
   },
   {
     "id": "caped_puncher",
     "school": "onepunch",
     "work": "One Punch Man",
     "legendary": true,
-    "tier": 5
+    "tier": 7
   },
   {
     "id": "frost_flame",
     "school": "academy",
     "work": "My Hero Academia",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "pegasus_knight",
     "school": "ki",
     "work": "Saint Seiya",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "shadow_summoner",
     "school": "clan",
     "work": "Jujutsu Kaisen",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "tower_climber",
     "school": "tower",
     "work": "Fate/stay night",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "iron_monk",
     "school": "brawler",
     "work": "Hunter x Hunter",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "plum_swordsman",
     "school": "murim",
     "work": "Return of the Mount Hua Sect",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "card_magician",
     "school": "nen",
     "work": "Hunter x Hunter",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "chain_hunter",
     "school": "devil",
     "work": "Tokyo Ghoul",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "beast_tamer",
     "school": "clan",
     "work": "Naruto",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "mecha_pilot",
     "school": "machina",
     "work": "Tengen Toppa Gurren Lagann",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "idol_mage",
     "school": "stage",
     "work": "Vocaloid",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "ink_painter",
     "school": "clan",
     "work": "Naruto",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "dragon_emperor",
     "school": "ki",
     "work": "Saint Seiya",
     "legendary": true,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "time_sage",
     "school": "domain",
     "work": "JoJo's Bizarre Adventure",
     "legendary": true,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "phoenix_saint",
     "school": "ki",
     "work": "Saint Seiya",
     "legendary": true,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "abyss_king",
     "school": "domain",
     "work": "Jujutsu Kaisen",
     "legendary": true,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "sprout_guardian",
     "school": "clan",
     "work": "Naruto",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "dumpling_chef",
     "school": "pirate",
     "work": "One Piece",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "story_reader",
@@ -291,14 +291,14 @@
     "school": "exorcist",
     "work": "Inuyasha",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "electric_cat",
     "school": "bankai",
     "work": "Bleach",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "estate_engineer",
@@ -312,28 +312,28 @@
     "school": "clan",
     "work": "Naruto",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "dream_swordsman",
     "school": "domain",
     "work": "Bleach",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "saw_berserker",
     "school": "bankai",
     "work": "Bleach",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "boxer_ghost",
     "school": "brawler",
     "work": "Hajime no Ippo",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "barbarian_survivor",
@@ -354,252 +354,252 @@
     "school": "onepunch",
     "work": "One Punch Man",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "dungeon_farmer",
     "school": "blades",
     "work": "DanMachi",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "nine_tails",
     "school": "chakra",
     "work": "Naruto",
     "legendary": false,
-    "tier": 5
+    "tier": 8
   },
   {
     "id": "sun_saiyan",
     "school": "ki",
     "work": "Dragon Ball",
     "legendary": false,
-    "tier": 5
+    "tier": 8
   },
   {
     "id": "rubber_captain",
     "school": "pirate",
     "work": "One Piece",
     "legendary": false,
-    "tier": 5
+    "tier": 8
   },
   {
     "id": "soul_swordsman",
     "school": "bankai",
     "work": "Bleach",
     "legendary": false,
-    "tier": 5
+    "tier": 7
   },
   {
     "id": "scarlet_sharingan",
     "school": "chakra",
     "work": "Naruto",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "fire_fairy",
     "school": "archmage",
     "work": "Fairy Tail",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "titan_heir",
     "school": "berserker",
     "work": "Attack on Titan",
     "legendary": false,
-    "tier": 5
+    "tier": 7
   },
   {
     "id": "hunters_chain",
     "school": "nen",
     "work": "Hunter x Hunter",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "sun_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 5
+    "tier": 7
   },
   {
     "id": "mist_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "insect_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 2
+    "tier": 4
   },
   {
     "id": "love_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
     "legendary": false,
-    "tier": 2
+    "tier": 4
   },
   {
     "id": "black_clover",
     "school": "knight",
     "work": "Black Clover",
     "legendary": false,
-    "tier": 4
+    "tier": 5
   },
   {
     "id": "wind_yuno",
     "school": "knight",
     "work": "Black Clover",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "hero_academy",
     "school": "academy",
     "work": "My Hero Academia",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "blast_hero",
     "school": "academy",
     "work": "My Hero Academia",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "gravity_hero",
     "school": "academy",
     "work": "My Hero Academia",
     "legendary": false,
-    "tier": 2
+    "tier": 4
   },
   {
     "id": "spy_thorn",
     "school": "devil",
     "work": "Spy x Family",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "esper_child",
     "school": "onepunch",
     "work": "One Punch Man",
     "legendary": false,
-    "tier": 2
+    "tier": 4
   },
   {
     "id": "chainsaw_heart",
     "school": "devil",
     "work": "Chainsaw Man",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   },
   {
     "id": "bomb_devil",
     "school": "devil",
     "work": "Chainsaw Man",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "devil_hunter",
     "school": "knight",
     "work": "Black Clover",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "blue_exorcist",
     "school": "exorcist",
     "work": "Ao no Exorcist",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "alchemist_flame",
     "school": "alchemy",
     "work": "Fullmetal Alchemist",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "stone_scientist",
     "school": "machina",
     "work": "Dr. Stone",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "alchemy_princess",
     "school": "alchemy",
     "work": "Fullmetal Alchemist",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "slime_king",
     "school": "archmage",
     "work": "Tensei Shitara Slime Datta Ken",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "shield_hero",
     "school": "berserker",
     "work": "Tate no Yuusha",
     "legendary": false,
-    "tier": 3
+    "tier": 4
   },
   {
     "id": "spear_hero",
     "school": "tower",
     "work": "Tate no Yuusha",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "reincarnated_mage",
     "school": "archmage",
     "work": "Mushoku Tensei",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "shadow_atomic",
     "school": "shadow",
     "work": "The Eminence in Shadow",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "time_leaper",
     "school": "domain",
     "work": "Re:Zero",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "solo_monarch",
     "school": "shadow",
     "work": "Solo Leveling",
     "legendary": false,
-    "tier": 4
+    "tier": 5
   },
   {
     "id": "solo_iron",
     "school": "shadow",
     "work": "Solo Leveling",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "tower_bam",
@@ -634,7 +634,7 @@
     "school": "murim",
     "work": "Return of the Mount Hua Sect",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "nano_demon",
@@ -648,7 +648,7 @@
     "school": "brawler",
     "work": "Hokuto no Ken",
     "legendary": false,
-    "tier": 3
+    "tier": 5
   },
   {
     "id": "reader_omniscient",
@@ -669,21 +669,21 @@
     "school": "archmage",
     "work": "A Returner's Magic Should Be Special",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "greatest_builder",
     "school": "machina",
     "work": "Dragon Ball",
     "legendary": false,
-    "tier": 2
+    "tier": 3
   },
   {
     "id": "noble_vampire",
     "school": "shadow",
     "work": "Noblesse",
     "legendary": false,
-    "tier": 1
+    "tier": 2
   },
   {
     "id": "unordinary_ace",
@@ -697,6 +697,6 @@
     "school": "nen",
     "work": "Hunter x Hunter",
     "legendary": false,
-    "tier": 4
+    "tier": 6
   }
 ]

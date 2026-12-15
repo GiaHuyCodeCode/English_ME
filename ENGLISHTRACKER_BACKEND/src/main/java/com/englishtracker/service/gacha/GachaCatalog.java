@@ -17,12 +17,12 @@ public class GachaCatalog {
 
     public record CatalogHero(String id, String school, String work, boolean legendary, int tier) {}
 
-    /** Share of all pulls, in percent, that lands on each recognition tier (index = tier; 5 is the most famous). */
-    public static final int[] TIER_RATE_PERCENT = {0, 40, 30, 20, 8, 2};
+    /** Share of all pulls, in percent, that lands on each recognition tier (index = tier, 1 Hidden Gem to 8 Mythic). */
+    public static final int[] TIER_RATE_PERCENT = {0, 19, 22, 21, 17, 11, 6, 3, 1};
 
     private final List<CatalogHero> heroes;
     private final List<String> schools;
-    private final int[] tierSize = new int[6];
+    private final int[] tierSize = new int[TIER_RATE_PERCENT.length];
 
     public GachaCatalog() {
         try (InputStream in = GachaCatalog.class.getResourceAsStream("/gacha/hero-catalog.json")) {

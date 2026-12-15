@@ -79,15 +79,24 @@ test('exported backend catalog matches the TypeScript catalog', () => {
   assert.deepEqual(exported, expected);
 });
 
-test('every hero has a recognition tier 1-5 and famous tiers are rarer per hero', async () => {
+test('eight recognition tiers: every hero placed, rates sum to 100, famous tiers are rarer per hero', async () => {
   const { TIERS, TIER_ORDER } = await import('../lib/gacha/rarity.ts');
+  assert.equal(TIER_ORDER.length, 8);
   assert.equal(TIER_ORDER.reduce((n, t) => n + TIERS[t].rate, 0), 100);
   const per = {};
   for (const h of HERO_CATALOG) {
-    assert.ok([1, 2, 3, 4, 5].includes(h.tier), `${h.id} tier ${h.tier}`);
+    assert.ok([1, 2, 3, 4, 5, 6, 7, 8].includes(h.tier), `${h.id} tier ${h.tier}`);
     per[h.tier] = (per[h.tier] ?? 0) + 1;
   }
+  for (const t of TIER_ORDER) assert.ok(per[t] > 0, `tier ${t} is empty`);
   const rate = (t) => TIERS[t].rate / per[t];
-  for (const t of [1, 2, 3, 4]) assert.ok(rate(t) > rate(t + 1), `tier ${t} vs ${t + 1}`);
-  for (const id of ['sun_saiyan', 'rubber_captain', 'nine_tails']) assert.equal(HERO_CATALOG.find((h) => h.id === id).tier, 5);
+  for (const t of [1, 2, 3, 4, 5, 6, 7]) assert.ok(rate(t) > rate(t + 1), `tier ${t} vs ${t + 1}`);
+  for (const id of ['sun_saiyan', 'rubber_captain', 'nine_tails']) assert.equal(HERO_CATALOG.find((h) => h.id === id).tier, 8);
+});
+
+test('every id in the tier lists is a real hero (no typos left unplaced)', async () => {
+  const src = readFileSync(new URL('../lib/gacha/rarity.ts', import.meta.url), 'utf8');
+  const ids = new Set(HERO_CATALOG.map((h) => h.id));
+  const listed = [...src.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).filter((x) => x.includes('_'));
+  for (const id of listed) assert.ok(ids.has(id), `${id} is not a hero`);
 });

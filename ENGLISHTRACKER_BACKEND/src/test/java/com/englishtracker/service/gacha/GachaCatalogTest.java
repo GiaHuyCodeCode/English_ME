@@ -46,9 +46,15 @@ class GachaCatalogTest {
         int total = catalog.all().stream().mapToInt(catalog::weight).sum();
         // integer rounding loses a few tickets per tier at most
         assertTrue(Math.abs(total - 100 * 10_000) < 100, "total tickets " + total);
-        CatalogHero top = catalog.all().stream().filter(h -> h.tier() == 5).findFirst().orElseThrow();
+        CatalogHero top = catalog.all().stream().filter(h -> h.tier() == 8).findFirst().orElseThrow();
         CatalogHero common = catalog.all().stream().filter(h -> h.tier() == 1).findFirst().orElseThrow();
         assertTrue(catalog.weight(top) < catalog.weight(common));
-        assertTrue(catalog.all().stream().allMatch(h -> h.tier() >= 1 && h.tier() <= 5));
+        for (int t = 1; t < 8; t++) {
+            int lower = t;
+            int heroLow = catalog.all().stream().filter(h -> h.tier() == lower).mapToInt(catalog::weight).findFirst().orElseThrow();
+            int heroHigh = catalog.all().stream().filter(h -> h.tier() == lower + 1).mapToInt(catalog::weight).findFirst().orElseThrow();
+            assertTrue(heroHigh < heroLow, "tier " + (lower + 1) + " must be rarer than " + lower);
+        }
+        assertTrue(catalog.all().stream().allMatch(h -> h.tier() >= 1 && h.tier() <= 8));
     }
 }

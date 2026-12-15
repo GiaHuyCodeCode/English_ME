@@ -217,7 +217,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {onStage ? (
-        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} board={showBanner ? (
+        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.work)} tier={hero.tier} board={showBanner ? (
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
@@ -276,7 +276,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             <div className={styles.name}>{hero.name}</div>
             <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
             {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
-            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-tier={hero.tier}>
+            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-tier={hero.tier} style={{ '--tierColor': tier.color } as CSSProperties}>
               <span className={styles.tierBadge}>{tier.en} · {tier.vi}</span>
               <span className={styles.origin}>{hero.character} · {hero.work}</span>
             </div>
