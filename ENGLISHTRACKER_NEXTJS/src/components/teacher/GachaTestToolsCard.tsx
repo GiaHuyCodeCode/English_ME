@@ -68,17 +68,23 @@ export default function GachaTestToolsCard({ refreshKey }: { refreshKey?: unknow
       </CardHeader>
 
       <div className="space-y-4">
-        <div className="space-y-1">
-          <label htmlFor="gacha-test-student" className="text-sm font-semibold">Học viên</label>
-          <select
-            id="gacha-test-student"
-            value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
-            className="block h-10 w-full max-w-sm rounded-md border border-border bg-surface px-2 text-sm"
-          >
-            {students.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-semibold">Học viên</legend>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Học viên">
+            {students.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                role="radio"
+                aria-checked={s.id === studentId}
+                onClick={() => setStudentId(s.id)}
+                className={`min-h-[44px] rounded-md border px-4 text-sm font-semibold ${s.id === studentId ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-rail'}`}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </fieldset>
 
         <div className="space-y-2">
           <label htmlFor="gacha-test-amount" className="text-sm font-semibold">Số coin</label>

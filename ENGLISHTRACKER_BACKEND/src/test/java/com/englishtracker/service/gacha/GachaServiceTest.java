@@ -218,4 +218,12 @@ class GachaServiceTest {
         for (int i = 1; i < 4; i++) gacha.openStarter(student, ScopeType.SCHOOL, "breathing", "s" + i, NOON, new Random(i + 1));
         assertEquals("STARTER_USED", failure(() -> gacha.openStarter(student, ScopeType.SCHOOL, "breathing", "s4", NOON, FIRST)).getCode());
     }
+
+    @Test
+    void anyHeroBagDrawsFromTheWholeCatalogAtTheFullPoolPrice() {
+        OpenResult r = gacha.open(student, new OpenRequest(BagKind.THUONG, ScopeType.ALL, "all", "k-all"), NOON, new Random(7));
+        assertTrue(r.isNew());
+        assertEquals(10_000 - 400, r.coinsAfter());
+        assertEquals(100, new GachaCatalog().pool(ScopeType.ALL, "all").size());
+    }
 }

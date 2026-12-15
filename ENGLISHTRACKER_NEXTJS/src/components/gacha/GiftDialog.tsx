@@ -28,7 +28,7 @@ export function GiftDialog({ heroId, onClose, onSent }: Props) {
     setMessage('');
     try {
       const r = await giftCard(to, heroId);
-      setMessage(r.recipientIsNew ? 'Bạn ấy nhận được hero mới ★1.' : 'Bạn ấy nhận được +60 MP.');
+      setMessage(r.recipientIsNew ? 'Bạn ấy nhận được hero mới (1 sao).' : 'Bạn ấy nhận được +60 MP.');
       onSent();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Không gửi được quà.');

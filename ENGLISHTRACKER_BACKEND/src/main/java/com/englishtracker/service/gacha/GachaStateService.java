@@ -49,6 +49,7 @@ public class GachaStateService {
         var ownedIds = cards.stream().map(Card::heroId).collect(java.util.stream.Collectors.toSet());
 
         List<ShopEntry> shop = new ArrayList<>();
+        shop.add(entry(ScopeType.ALL, GachaCatalog.ALL_ID, ownedIds, false));
         for (String school : catalog.schools()) {
             shop.add(entry(ScopeType.SCHOOL, school, ownedIds, school.equals(weekly)));
         }

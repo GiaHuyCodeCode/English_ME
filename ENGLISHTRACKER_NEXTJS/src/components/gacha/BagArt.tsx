@@ -11,6 +11,9 @@ export function schoolHue(schoolId: string): number {
   return SCHOOL_HUE[schoolId] ?? 340;
 }
 
+/** Without a school, the bag's colour tells the tier: blue regular, green discovery, amber upgrade. */
+const KIND_HUE: Record<BagKind, number> = { THUONG: 205, KHAM_PHA: 150, NANG_SAO: 38 };
+
 const GLYPH: Record<BagKind, string> = {
   // four-point spark, compass diamond, five-point star
   THUONG: 'M32 41 L34.2 47.8 L41 50 L34.2 52.2 L32 59 L29.8 52.2 L23 50 L29.8 47.8 Z',
@@ -19,9 +22,9 @@ const GLYPH: Record<BagKind, string> = {
 };
 
 /** A drawn gacha pouch in the school's colour; the mark on its belly tells the bag kind. */
-export function BagArt({ schoolId, kind, className }: { schoolId: string; kind: BagKind; className?: string }) {
-  const h = schoolHue(schoolId);
-  const id = `bag-${schoolId}-${kind}`;
+export function BagArt({ schoolId, kind, className }: { schoolId?: string; kind: BagKind; className?: string }) {
+  const h = schoolId ? schoolHue(schoolId) : KIND_HUE[kind];
+  const id = `bag-${schoolId ?? 'tier'}-${kind}`;
   const light = `hsl(${h} 85% 68%)`;
   const mid = `hsl(${h} 70% 48%)`;
   const dark = `hsl(${h} 65% 24%)`;
@@ -33,12 +36,7 @@ export function BagArt({ schoolId, kind, className }: { schoolId: string; kind: 
           <stop offset="0.55" stopColor={mid} />
           <stop offset="1" stopColor={dark} />
         </radialGradient>
-        <radialGradient id={`${id}-glow`} cx="50%" cy="55%" r="50%">
-          <stop offset="0" stopColor={`hsl(${h} 90% 60% / 0.55)`} />
-          <stop offset="1" stopColor={`hsl(${h} 90% 60% / 0)`} />
-        </radialGradient>
       </defs>
-      <ellipse cx="32" cy="42" rx="31" ry="29" fill={`url(#${id}-glow)`} />
       <ellipse cx="32" cy="67" rx="19" ry="3.2" fill="hsl(225 40% 4% / 0.45)" />
       {/* tied neck and frill */}
       <path d="M22 20 Q16 10 20 6 Q26 12 32 13 Q38 12 44 6 Q48 10 42 20 Z" fill={mid} stroke={dark} strokeWidth="1.2" strokeLinejoin="round" />

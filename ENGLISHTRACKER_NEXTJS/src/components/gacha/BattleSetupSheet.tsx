@@ -11,6 +11,7 @@ import type { PlayStyle } from '@/lib/gacha/play-style';
 import { HeroSprite } from './HeroSprite';
 import { MODES } from '@/components/exercises/vocabulary-blocks/BattleModeSwitch';
 import { readBattleMode, type BattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
+import { Stars } from './Stars';
 
 const NAME_BY_ID = new Map(HERO_CATALOG.map((h) => [h.id, h.name]));
 
@@ -117,7 +118,7 @@ export function BattleSetupSheet({ open, style, chest, onClose, onConfirm, confi
                   >
                     <HeroSprite heroId={card.heroId} form={card.star} scale={1.75} label={name} />
                     <span className="block w-full truncate text-xs font-semibold text-foreground">{name}</span>
-                    <span className="text-xs text-amber-600" aria-label={`${card.star} sao`}>{'★'.repeat(card.star)}</span>
+                    <Stars count={card.star} size={12} />
                   </button>
                 </li>
               );

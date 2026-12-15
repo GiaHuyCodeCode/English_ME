@@ -57,14 +57,12 @@ public class GachaController {
     }
 
     @PostMapping("/gacha/starter")
-    public List<OpenResult> starter(@AuthenticationPrincipal UserPrincipal principal, @RequestBody StarterRequest body) {
+    public List<OpenResult> starter(@AuthenticationPrincipal UserPrincipal principal, @RequestBody(required = false) StarterRequest body) {
         UUID id = studentId(principal);
-        if (body == null || body.schools() == null || body.schools().size() != 4)
-            throw bad("Pick exactly 4 schools.");
         List<OpenResult> out = new ArrayList<>();
         Instant now = Instant.now();
         for (int i = 0; i < 4; i++) {
-            out.add(gacha.openStarter(id, ScopeType.SCHOOL, body.schools().get(i), "starter-" + i, now,
+            out.add(gacha.openStarter(id, ScopeType.ALL, GachaCatalog.ALL_ID, "starter-" + i, now,
                     ThreadLocalRandom.current()));
         }
         return out;

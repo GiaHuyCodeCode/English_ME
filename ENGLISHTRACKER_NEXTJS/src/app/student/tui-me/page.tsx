@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { CoinAmount } from '@/components/gacha/Stars';
 import { BagShop } from '@/components/gacha/BagShop';
 import { CollectionGrid } from '@/components/gacha/CollectionGrid';
 import { HeroChest } from '@/components/gacha/HeroChest';
@@ -85,14 +86,14 @@ export default function TuiMePage() {
           <h1 className="text-xl font-bold text-foreground">Túi Mê</h1>
         </div>
         <p className="rounded-md border border-amber-400/50 bg-amber-100/60 px-3 py-1.5 text-sm font-bold text-amber-900" aria-live="polite">
-          🪙 {state.coins} coin
+          <CoinAmount value={`${state.coins} coin`} size={16} />
         </p>
       </header>
 
-      <div role="tablist" aria-label="Túi Mê" className="inline-flex gap-1 rounded-md border border-border bg-rail p-0.5">
+      <div role="tablist" aria-label="Túi Mê" className="flex gap-6 border-b border-border">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={cn('cursor-pointer rounded-sm px-4 py-1.5 text-sm font-medium', tab === t.id && 'bg-surface-elevated')}>
+            className={cn('-mb-px min-h-[44px] cursor-pointer border-b-2 px-1 text-sm font-semibold', tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
             {t.label}
           </button>
         ))}
@@ -107,7 +108,7 @@ export default function TuiMePage() {
       {!loaded && <p role="status" className="text-sm text-muted-foreground">Đang tải…</p>}
 
       {loaded && state.starterLeft > 0 && tab === 'shop' && (
-        <StarterPicker left={state.starterLeft} shop={state.shop} onDone={refresh} onResult={setResult} />
+        <StarterPicker left={state.starterLeft} onDone={refresh} onResult={setResult} />
       )}
       {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} />}
       {loaded && tab === 'chest' && <HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} />}

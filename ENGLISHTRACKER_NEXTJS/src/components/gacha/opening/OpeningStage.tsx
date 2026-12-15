@@ -247,12 +247,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
           rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle}>
           {phase === 'bag' && (
             <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`}>
-              <BagArt schoolId={hero.school} kind="THUONG" className={styles.bagArt} />
+              <BagArt kind="THUONG" className={styles.bagArt} />
             </div>
           )}
           {kind === 'tear' && (
             <>
-              <div className={`${styles.doorBag} ${styles.bagTear}`}><BagArt schoolId={hero.school} kind="THUONG" className={styles.bagArt} /></div>
+              <div className={`${styles.doorBag} ${styles.bagTear}`}><BagArt kind="THUONG" className={styles.bagArt} /></div>
               <div className={styles.leak} />
             </>
           )}
