@@ -1,16 +1,80 @@
+/* ── Sảnh Triệu Hồi: đại sảnh hội hero về đêm. Cùng bảng màu navy + vàng với Túi Mê và màn mở túi. ── */
 .lobby {
-  width: min(100% - 32px, 1240px);
-  margin-inline: auto;
-  padding-block: 24px 36px;
+  --night: #0d1020;
+  --hall: #151a2e;
+  --hall-lift: #1d2340;
+  --line: #333951;
+  --gold: #f1c583;
+  --gold-deep: #dba536;
+  --cream: #f6efe4;
+  --muted: #b9bdd2;
+  position: relative;
+  min-height: 100dvh;
+  padding: 24px max(16px, calc((100% - 1240px) / 2)) 40px;
+  color: var(--cream);
+  background:
+    radial-gradient(ellipse 60% 38% at 50% 0%, #f1c58333, transparent 70%),
+    radial-gradient(ellipse at 50% 120%, #1b4fa733, transparent 60%),
+    var(--night);
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
   margin-bottom: 16px;
 }
+
+.titleBlock { min-width: 0; margin-right: auto; }
+.header h1 { font-size: clamp(1.375rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.02em; color: var(--cream); }
+.intro { margin-top: 2px; color: var(--muted); font-size: 0.875rem; }
+.kingLine { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--gold); font-size: 0.8125rem; font-weight: 600; }
+.kingLine strong { color: #ffe4a9; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.coinPill,
+.bagButton,
+.hudButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--hall);
+  color: var(--cream);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.coinPill { color: var(--gold); }
+.coinPill svg { color: var(--gold-deep); }
+
+.bagButton {
+  gap: 9px;
+  padding-left: 8px;
+  border-color: #c9923f;
+  background: linear-gradient(#e8b85f, #c9923f);
+  color: #2b1b0c;
+  box-shadow: 0 3px 0 #7a5516;
+  cursor: pointer;
+  transition: translate 120ms ease, box-shadow 120ms ease;
+}
+.bagButton:hover { translate: 0 -2px; box-shadow: 0 5px 0 #7a5516; }
+.bagButton:active { translate: 0 2px; box-shadow: 0 1px 0 #7a5516; }
+.bagChest { width: 32px; height: 29px; flex: none; }
+.bagBadge { padding: 1px 7px; border-radius: 999px; background: #2b1b0c; color: var(--gold); font-size: 0.75rem; }
+
+.hudButton { cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+.hudButton:hover { background: var(--hall-lift); border-color: #5a6385; }
+
+.lobby :is(.bagButton, .hudButton, .station):focus-visible,
+.header button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 .map {
   position: relative;
@@ -20,64 +84,70 @@
   --lessons-x: 18%;
   --quickstudy-x: 50%;
   --vocabulary-x: 82%;
-  --station-y: 23%;
-  --vocabulary-y: 63%;
+  --station-y: 29%;
+  --vocabulary-y: 66%;
+  --prop: clamp(92px, 14vw, 140px);
 }
-
-.intro { margin-top: 4px; color: #d3c5b7; font-size: 0.875rem; }
 
 .room {
   position: relative;
   isolation: isolate;
-  height: clamp(540px, 48vw, 620px);
+  height: clamp(580px, 50vw, 660px);
   overflow: hidden;
-  border: 8px solid #41334a;
+  border: 1px solid #4b526c;
+  border-radius: 16px;
+  /* floor: dark navy flagstones */
   background:
-    repeating-linear-gradient(90deg, #65433335 0 2px, transparent 2px 96px) 48px 24px / 96px 48px,
-    repeating-linear-gradient(90deg, #432a2a62 0 2px, transparent 2px 96px) 0 0 / 96px 48px,
-    repeating-linear-gradient(#9b5f43 0 2px, #a26a49 2px 22px, #69402e 22px 24px, #906042 24px 25px, #935b40 25px 47px, #774731 47px 48px);
-  box-shadow: 0 0 0 2px #1a1723, inset 0 0 0 4px #744e47, 0 12px 26px #08091485;
+    linear-gradient(#0d1020cc, #0d102000 38%),
+    repeating-linear-gradient(90deg, #ffffff0a 0 2px, transparent 2px 88px),
+    repeating-linear-gradient(0deg, #ffffff0a 0 2px, transparent 2px 66px),
+    var(--hall);
+  box-shadow: 0 16px 36px #05070f99, inset 0 0 0 4px #0d1020;
 }
 
+/* back wall with two lit windows */
 .wall {
   position: absolute;
   inset: 0 0 auto;
-  height: 25%;
-  border-block: 4px solid #78617c;
-  background: repeating-linear-gradient(90deg, #42384d 0 2px, #504459 2px 48px, #59485e 48px 50px);
-  box-shadow: 0 8px #573d3c, 0 12px #3f2e34;
+  height: 16%;
+  border-bottom: 4px solid #4b526c;
+  background:
+    repeating-linear-gradient(90deg, #00000026 0 2px, transparent 2px 72px),
+    linear-gradient(#232a45, #1b2038);
 }
-
 .wall::before,
 .wall::after {
   content: '';
   position: absolute;
-  top: 18%;
-  width: 9%;
-  height: 62%;
-  border: 4px solid #322b41;
-  background: repeating-linear-gradient(90deg, #987d8c 0 3px, #6d728a 3px 46%, #413854 46% 54%);
-  box-shadow: 0 4px #342b3e;
+  top: 14%;
+  width: 6%;
+  height: 64%;
+  border: 3px solid #4b526c;
+  border-radius: 999px 999px 4px 4px;
+  background: linear-gradient(#ffe4a9, #f1c583 55%, #c9923f);
+  box-shadow: 0 0 36px 6px #f1c58355;
 }
+.wall::before { left: 30%; }
+.wall::after { right: 30%; }
 
-.wall::before { left: 32%; }
-.wall::after { right: 32%; }
-
+/* runner carpet down the middle */
 .rug {
   position: absolute;
-  inset: 29% 33% 0;
-  border: 5px solid #4d322e;
-  background: repeating-linear-gradient(90deg, #8d5552 0 8px, #925653 8px 16px);
-  box-shadow: inset 0 0 0 4px #b8805b, inset 0 0 0 8px #703f4c, inset 0 0 0 11px #ac7454;
+  inset: 16% 36% 0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 18px, #f1c58314 18px 20px),
+    linear-gradient(90deg, #1b2a5c, #243a7a 50%, #1b2a5c);
+  box-shadow: inset 0 0 0 3px #c9923f, inset 0 0 0 7px #1b2a5c, inset 0 0 0 9px #f1c58366;
 }
 
 .door {
   position: absolute;
-  inset: auto 35% 0;
-  height: 9%;
-  background: repeating-linear-gradient(#56434a 0 4px, #64515b 4px 8px);
-  border-top: 4px solid #9c7c6a;
-  box-shadow: 0 -4px #392b36;
+  inset: auto 40% 0;
+  height: 6%;
+  background: linear-gradient(#f1c58333, #05070f 70%);
+  border: 3px solid #4b526c;
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
 }
 
 .prop,
@@ -98,62 +168,16 @@
 .prop {
   display: grid;
   place-items: center;
-  width: clamp(80px, 14vw, 150px);
-  height: 86px;
-  border: 4px solid #52382f;
-  box-shadow: 0 8px #51322c, 5px 12px #56372968;
-  background: #b9794e;
-  color: #fff0c7;
+  width: var(--prop);
+  aspect-ratio: 96 / 88;
+  margin-top: -20px;
+  filter: drop-shadow(0 8px 10px #05070f80);
 }
+.propArt { width: 100%; height: 100%; overflow: visible; }
 
-.propIcon { width: 36px; height: 36px; stroke-width: 2.5; }
-
-.prop.practice {
-  background: #927250;
-  border-color: #694733;
-  box-shadow: inset 0 0 0 5px #bd9865, 0 8px #50332c;
-}
-
-.prop.missions {
-  height: 70px;
-  background: #925638;
-  border-color: #633e31;
-  box-shadow: inset 0 0 0 5px #ba7b4d, 0 12px #623c31, 5px 17px #57382c69;
-}
-
-.prop.leaderboard {
-  width: clamp(64px, 10vw, 106px);
-  background: #705461;
-  border-color: #574259;
-  box-shadow: inset 0 0 0 5px #a1858a, 0 10px #4d3c54, 5px 14px #50344180;
-  color: #ffdb89;
-}
-
-.crown { position: absolute; top: 0; left: 50%; translate: -50% -18%; fill: #d78a31; }
-
-.prop.vocabulary {
-  border-radius: 28px 28px 0 0;
-  height: 96px;
-  background: #3b4243;
-  border: 7px solid #70615f;
-  box-shadow: inset 0 0 0 3px #38403e, inset 0 0 0 6px #938077, 0 7px #55413e;
-  color: #f2d5a9;
-}
-
-.prop.lessons {
-  background: repeating-linear-gradient(90deg, #744c36 0 15px, #b58957 15px 20px, #455b50 20px 35px, #d0ad75 35px 40px);
-  border-color: #52382f;
-  box-shadow: inset 0 0 0 5px #926545, 0 8px #51322c;
-}
-
-.prop.quickstudy {
-  background: #4f6a5a;
-  border-color: #33473d;
-  box-shadow: inset 0 0 0 5px #7a9a7e, 0 8px #2d3f35;
-  color: #ffe9a8;
-}
-
-.prop.lessons .propIcon { padding: 5px; width: 48px; height: 48px; background: #493b32; }
+/* the class king stands on the podium */
+.propKing { position: absolute; left: 50%; bottom: 52%; translate: -50% 0; display: grid; justify-items: center; }
+.crown { position: absolute; top: -18px; left: 50%; translate: -50% 0; fill: var(--gold); color: #8a5f12; }
 
 .avatar {
   position: absolute;
@@ -173,61 +197,107 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 2px 8px;
-  color: #f8eddb;
-  background: #30273b;
-  border: 1px solid #95756b;
+  color: var(--cream);
+  background: #0d1020;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 700;
 }
 
 .station {
+  --planet: var(--prop);
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   justify-content: end;
   width: min(28%, 232px);
-  min-height: 154px;
+  min-height: calc(var(--prop) * 0.92 + 44px);
   padding: 4px;
-  margin-top: 30px;
-  color: #fff0d6;
+  color: var(--cream);
   border: 2px solid transparent;
-  border-radius: 4px;
-  text-align: left;
+  border-radius: 12px;
+  text-align: center;
   cursor: pointer;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
-
 .station:hover,
-.station[aria-expanded='true'] { border-color: #e7b376; background: #32253533; }
-
-.station:focus-visible,
-.header button:focus-visible { outline: 3px solid #ffe4a9; outline-offset: 2px; }
-
-.stationLabel,
-.summary {
-  background: #302535;
-  padding-inline: 8px;
-}
+.station[aria-expanded='true'] { border-color: var(--gold); background: #f1c58314; }
 
 .stationLabel {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding-block: 4px 2px;
-  color: #ffd997;
+  padding: 5px 12px;
+  border: 1px solid #5a6385;
+  border-radius: 999px;
+  background: #0d1020;
+  color: var(--gold);
   font-weight: 700;
   font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.stationCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #2b1b0c;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
 }
 
+/* the one-line summary is read by screen readers and shown while the pig is running over */
 .summary {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
-  padding-bottom: 5px;
-  font-size: 0.76rem;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
+.station[data-moving='true'] .summary {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 4px 0 0;
+  clip-path: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vocabulary.prop, .quickstudy.prop { animation: propBob 3.6s ease-in-out infinite; }
+  .quickstudy.prop { animation-delay: -1.2s; }
+}
+@keyframes propBob { 50% { translate: -50% calc(-50% - 4px); } }
+
+@media (max-width: 680px) {
+  .lobby { padding: 16px 12px 32px; }
+  .tools { width: 100%; }
+  .map { --info-x: 25%; --missions-x: 75%; --king-x: 75%; --lessons-x: 25%; --quickstudy-x: 25%; --vocabulary-x: 75%; --station-y: 20%; --vocabulary-y: 47%; --prop: 92px; }
+  .leaderboard, .quickstudy { --row-y: 74%; }
+  .room { height: 640px; }
+  .wall { height: 12%; }
+  .rug { inset: 12% 30% 0; }
+  .avatar canvas { max-width: 40px; max-height: 56px; }
+  .station { width: 46%; min-width: 0; }
+  .stationLabel { font-size: 0.8125rem; padding-inline: 10px; }
+  .panel { inset: auto 0 0; transform: none; width: 100%; max-width: none; max-height: 78dvh; border-radius: 14px 14px 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .station, .bagButton, .hudButton { transition: none; }
+}
+
+/* Nút hành động trong bảng giấy là vàng của game, không còn hồng */
+.lobby dialog.panel :global(.tower-cta) { background: #f1c583; border-color: #c99249; color: #30283a; }
+.lobby dialog.panel :global(.tower-cta):hover { background: #ffdaa0; }
+.panel::backdrop { background: #080b16d9; }
 
 .panel {
   position: fixed;
@@ -240,7 +310,6 @@
   padding: clamp(16px, 3vw, 24px);
 }
 
-.panel::backdrop { background: #17121dcc; }
 .panelHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .closeButton { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 6px; }
 .closeButton:hover { background: #ded0bb; }
@@ -291,26 +360,6 @@
 .rankNumber { color: #754925; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ownRank { background: #eee0cb; }
 
-@media (max-width: 680px) {
-  .panel { inset: auto 0 0; transform: none; width: 100%; max-width: none; max-height: 78dvh; border-radius: 14px 14px 0 0; }
-  .lobby { padding-top: 16px; }
-  .header { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
-  .header h1 { font-size: 1.5rem; }
-  .map { --info-x: 25%; --missions-x: 75%; --king-x: 75%; --lessons-x: 25%; --quickstudy-x: 25%; --vocabulary-x: 75%; --station-y: 18%; --vocabulary-y: 45%; }
-  .leaderboard, .quickstudy { --row-y: 72%; }
-  .room { height: 630px; border-width: 5px; }
-  .wall { height: 16%; }
-  .avatar canvas { max-width: 40px; max-height: 56px; }
-  .prop { width: 100px; }
-  .station { width: 44%; min-width: 0; }
-  .stationLabel { font-size: 0.8125rem; gap: 4px; padding-inline: 5px; }
-  .stationLabel svg { flex-shrink: 0; width: 15px; }
-  .summary { padding-inline: 5px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .station { transition: none; }
-}
 
 .missionBoard {
   display: flex;
@@ -584,110 +633,6 @@
 .offlineList { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; padding: 0; list-style: none; }
 .offlineList .link { width: 100%; }
 
-/* ── Vũ trụ nhà Mê: phòng gỗ thành bầu trời sao, 6 đồ vật thành 6 hành tinh ── */
-.map .room {
-  border: 1px solid #2c4018;
-  border-radius: 16px;
-  background:
-    radial-gradient(1.5px 1.5px at 8% 14%, #f6efe4 99%, transparent),
-    radial-gradient(1px 1px at 22% 78%, #fca9aa 99%, transparent),
-    radial-gradient(2px 2px at 36% 9%, #fca9aa 99%, transparent),
-    radial-gradient(1px 1px at 47% 52%, #f6efe4 99%, transparent),
-    radial-gradient(1.5px 1.5px at 63% 20%, #849a28 99%, transparent),
-    radial-gradient(1px 1px at 71% 88%, #f6efe4 99%, transparent),
-    radial-gradient(2px 2px at 88% 36%, #f6efe4 99%, transparent),
-    radial-gradient(1px 1px at 94% 74%, #fca9aa 99%, transparent),
-    radial-gradient(1.5px 1.5px at 14% 46%, #f6efe4 99%, transparent),
-    radial-gradient(1px 1px at 56% 70%, #fca9aa 99%, transparent),
-    radial-gradient(ellipse at 50% -15%, #1e3309, transparent 62%),
-    radial-gradient(ellipse at 90% 105%, #5a1b35, transparent 55%),
-    #0b1406;
-  box-shadow: 0 12px 26px #0b140699;
-}
-
-.map .wall,
-.map .rug,
-.map .door { display: none; }
-
-.map .prop {
-  --planet: clamp(76px, 13vw, 120px);
-  width: var(--planet);
-  height: auto;
-  aspect-ratio: 1;
-  border: 0;
-  border-radius: 50%;
-  color: #1e3309;
-  margin-top: -20px; /* nhóm hành tinh + nhãn căn giữa theo hàng */
-  isolation: isolate;
-  background: radial-gradient(circle at 32% 28%, #ffd9dc, #fca9aa 55%);
-  box-shadow: inset -12px -12px 0 #0000002e, 0 10px 18px #0b140673;
-}
-
-.map .propIcon { width: 34px; height: 34px; stroke-width: 2.25; }
-
-.map .prop.practice { background: radial-gradient(circle at 32% 28%, #ffd9dc, #fca9aa 55%); }
-.map .prop.missions { background: radial-gradient(circle at 32% 28%, #f2678e, #e23260 60%); color: #fff; height: auto; }
-.map .prop.leaderboard {
-  width: var(--planet);
-  background: radial-gradient(circle at 32% 28%, #aebd4e, #849a28 60%);
-  color: #1e3309;
-}
-.map .prop.lessons { background: radial-gradient(circle at 32% 28%, #ff9db5, #f2678e 60%); }
-.map .prop.lessons .propIcon { width: 34px; height: 34px; padding: 0; background: none; }
-.map .prop.quickstudy { background: radial-gradient(circle at 32% 28%, #7a2a49, #5a1b35 60%); color: #fca9aa; }
-.map .prop.vocabulary {
-  height: auto;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #2c4a12, #1e3309 60%);
-  color: #f2678e;
-  box-shadow: inset -12px -12px 0 #0000003d, 0 0 0 3px #f2678e, 0 10px 18px #0b140673;
-}
-
-.map .crown { fill: #f6efe4; top: -6px; }
-
-.map .station { border-radius: 10px; color: #f6efe4; }
-.map .station:hover,
-.map .station[aria-expanded='true'] { border-color: #f2678e; background: #f2678e1a; }
-.map .station:focus-visible,
-.map .header button:focus-visible { outline-color: #fca9aa; }
-.map .stationLabel,
-.map .summary { background: #0b1406; }
-.map .stationLabel { color: #fca9aa; border-radius: 6px 6px 0 0; }
-.map .summary { color: #f6efe4; border-radius: 0 0 6px 6px; }
-.map .avatar span { background: #0b1406; border-color: #fca9aa; color: #f6efe4; border-radius: 6px; }
-
-@media (max-width: 680px) {
-  .map .room { border-width: 1px; }
-  .map { --station-y: 18%; }
-  .map .room { height: 600px; }
-  .map .prop { --planet: 84px; width: var(--planet); }
-  .map .station { --planet: 84px; width: 50%; }
-  .map .stationLabel { white-space: nowrap; font-size: 0.75rem; padding-inline: 10px; }
-  .map .propIcon { width: 30px; height: 30px; }
-}
-
-/* Nhãn sát hành tinh, bỏ dòng mô tả (vẫn đọc được bằng trình đọc màn hình) */
-.map .station {
-  --planet: clamp(76px, 13vw, 120px);
-  align-items: center;
-  min-height: calc(var(--planet) + 40px);
-  margin-top: 0;
-}
-.map .stationLabel {
-  justify-content: center;
-  padding: 5px 12px;
-  border-radius: 999px;
-}
-.map .summary {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 .honorStrip { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .honorStrip li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid #8a6a3c; border-radius: 999px; background: rgba(241, 197, 131, 0.14); color: #f1c583; font-size: 0.72rem; }
@@ -715,3 +660,4 @@
   .aura_gold canvas, .aura_rose canvas, .aura_sky canvas { animation: auraPulse 2.4s ease-in-out infinite; }
 }
 @keyframes auraPulse { 50% { filter: drop-shadow(0 0 9px var(--aura)) drop-shadow(0 0 22px var(--aura)); } }
+

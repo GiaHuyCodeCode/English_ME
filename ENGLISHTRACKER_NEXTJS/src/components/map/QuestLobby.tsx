@@ -1,10 +1,10 @@
 'use client';
 
 import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
+import { CheckCircle2, Coins, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -13,6 +13,9 @@ import { MissionCard } from './MissionCard';
 import { PlayStyleToggle } from '@/components/gacha/PlayStyleToggle';
 import { gachaEnabled } from '@/lib/gacha/rollout';
 import { GachaFeedToast } from '@/components/gacha/GachaFeedToast';
+import { ChestArt } from '@/components/gacha/ChestArt';
+import { getGachaState, subscribeGacha } from '@/lib/gacha/store';
+import { StationArt } from './LobbyProps';
 import { useBattleSetupGate } from '@/components/gacha/useBattleSetupGate';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
@@ -104,6 +107,7 @@ function readLobbySchedule(studentName: string, studentId?: string) {
 
 export function QuestLobby() {
   const battleGate = useBattleSetupGate();
+  const wallet = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
   const router = useRouter();
   const online = useOnlineStatus();
   const [authState, setAuthState] = useState<'checking' | 'needs_student' | 'ready' | 'error'>('checking');
@@ -434,6 +438,15 @@ export function QuestLobby() {
     vocabulary: 'Đấu từ vựng & thách đấu',
   };
 
+  const stationCount: Record<Station, number> = {
+    practice: 0,
+    missions: schedule?.pendingAll.length ?? 0,
+    leaderboard: 0,
+    lessons: 0,
+    quickstudy: 0,
+    vocabulary: 0,
+  };
+
   const retry = (message: string) => (
     <p role="status" className={styles.actions}>
       {message}
@@ -454,11 +467,11 @@ export function QuestLobby() {
   return (
     <div className={styles.lobby}>
       <header className={styles.header}>
-        <div>
+        <div className={styles.titleBlock}>
           <h1 className="tower-heading">Sảnh học tập Mê English</h1>
-          <p className={styles.intro}>Chọn một khu trên bản đồ để bắt đầu.</p>
+          <p className={styles.intro}>Chọn một khu trong sảnh để bắt đầu.</p>
           {king && (
-            <p className="text-xs font-semibold text-[#f1c583] flex items-center gap-1.5 mt-0.5">
+            <p className={styles.kingLine}>
               <Crown size={14} aria-hidden="true" />
               King tuần này: <strong>{king.name}</strong> ({king.score} điểm)
             </p>
@@ -473,28 +486,42 @@ export function QuestLobby() {
             </ul>
           )}
         </div>
-        <PlayStyleToggle />
-        {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}
-        {gachaEnabled() && <Link href="/student/tui-me" className="tower-back inline-flex cursor-pointer items-center gap-1.5">🎁 Túi Mê</Link>}
-        {battleGate.sheet}
-        {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
-          type="button"
-          className="tower-back inline-flex cursor-pointer"
-          onClick={() => {
-            if (walkRafRef.current) {
-              cancelAnimationFrame(walkRafRef.current);
-              walkRafRef.current = 0;
-            }
-            logoutUser();
-            setName('');
-            setStudentId(undefined);
-            setActive(null);
-            setWalkingTo(null);
-            setAuthState('needs_student');
-          }}
-        >
-          <LogOut size={16} aria-hidden="true" /> Đổi học viên
-        </button> : null}
+        <div className={styles.tools}>
+          {gachaEnabled() && (
+            <span className={styles.coinPill} aria-label={`${wallet.coins} xu`}>
+              <Coins size={16} aria-hidden="true" />
+              {wallet.coins.toLocaleString('vi-VN')}
+            </span>
+          )}
+          <PlayStyleToggle className={styles.hudButton} />
+          {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}
+          {gachaEnabled() && (
+            <Link href="/student/tui-me" className={styles.bagButton}>
+              <ChestArt kind="NANG_SAO" className={styles.bagChest} />
+              Túi Mê
+              {wallet.freeKhamPha > 0 && <span className={styles.bagBadge}>{wallet.freeKhamPha} miễn phí</span>}
+            </Link>
+          )}
+          {battleGate.sheet}
+          {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
+            type="button"
+            className={styles.hudButton}
+            onClick={() => {
+              if (walkRafRef.current) {
+                cancelAnimationFrame(walkRafRef.current);
+                walkRafRef.current = 0;
+              }
+              logoutUser();
+              setName('');
+              setStudentId(undefined);
+              setActive(null);
+              setWalkingTo(null);
+              setAuthState('needs_student');
+            }}
+          >
+            <LogOut size={16} aria-hidden="true" /> Đổi học viên
+          </button> : null}
+        </div>
       </header>
 
       {!online && (
@@ -531,16 +558,14 @@ export function QuestLobby() {
           <div className={styles.rug} />
           <div className={styles.door} />
           {stationIds.map((id) => {
-            const Icon = stations[id].icon;
             return (
               <div key={id} className={`${styles.prop} ${styles[id]}`}>
-                {id === 'leaderboard' && king ? (
-                  <>
-                    <Crown className={styles.crown} size={22} />
+                <StationArt id={id} className={styles.propArt} />
+                {id === 'leaderboard' && king && (
+                  <span className={styles.propKing}>
+                    <Crown className={styles.crown} size={20} />
                     <PixelCharacter studentName={king.name} scale={2} />
-                  </>
-                ) : (
-                  <Icon className={styles.propIcon} />
+                  </span>
                 )}
               </div>
             );
@@ -584,11 +609,13 @@ export function QuestLobby() {
                 className={`${styles.station} ${styles[id]}`}
                 aria-expanded={id === 'lessons' ? undefined : active === id}
                 aria-controls={id === 'lessons' ? undefined : 'lobby-details'}
+                data-moving={isMovingHere}
                 onClick={(event) => handleStationClick(id, event.currentTarget)}
               >
                 <span className={styles.stationLabel}>
                   <Icon size={17} aria-hidden="true" />
                   {label}
+                  {stationCount[id] > 0 && <span className={styles.stationCount} aria-label={`${stationCount[id]} bài`}>{stationCount[id]}</span>}
                 </span>
                 <span className={styles.summary}>
                   {isMovingHere ? 'Đang chạy tới...' : summary[id]}
