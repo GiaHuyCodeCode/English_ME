@@ -71,3 +71,34 @@ test('battle blocks no longer draw heroes outside the chest', () => {
     assert.ok(/drawLineup/.test(src), `${file} must build its lineup from the chest`);
   }
 });
+
+test("the hero whose moves are played is the one on stage, even when its star differs from its slot (Random mode)", async () => {
+  const { activeWarrior } = await import('../lib/gacha/battle-heroes.ts');
+  const chest = cards([regular[0], 4], [regular[1], 4], [regular[2], 4], [regular[3], 1], [LEGENDARY_WARRIORS[0], 2]);
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
+  for (let seed = 1; seed < 40; seed++) {
+    const line = drawLineup(setup, seeded(seed));
+    for (let slot = 0; slot <= 4; slot++) {
+      const transform = { ...INITIAL_HERO_TRANSFORM_STATE, form: slot };
+      const drawnAs = visualForm(setup, transform, initialStarState(1), line);
+      assert.equal(activeWarrior(line, transform), line[slot], 'the slot picks the hero');
+      if (drawnAs !== slot) assert.notEqual(line[drawnAs], line[slot], 'indexing by the drawn star would pick another hero here');
+    }
+  }
+});
+
+test('battle blocks build every skill from the hero on stage, not the lineup entry at its star', () => {
+  for (const file of ['DictationBlock.tsx', 'TestBlock.tsx']) {
+    const src = readFileSync(new URL(`../components/exercises/vocabulary-blocks/${file}`, import.meta.url), 'utf8');
+    assert.ok(!/formWarriors\[newForm\]/.test(src), `${file} indexes the lineup by star`);
+    assert.ok(/activeWarrior\(formWarriors, nextTransform\)/.test(src), `${file}`);
+  }
+});
+
+test('on the last word or question the warrior on stage stays, whatever the streak', () => {
+  for (const [file, last] of [['DictationBlock.tsx', 'lastWordOfRound'], ['TestBlock.tsx', 'isFinalQuestion']]) {
+    const src = readFileSync(new URL(`../components/exercises/vocabulary-blocks/${file}`, import.meta.url), 'utf8');
+    assert.ok(new RegExp(`switchingWarrior = milestoneUlti && !${last}`).test(src), `${file}: no swap on the last word`);
+    assert.ok(new RegExp(`${last} \\? \\{ \\.\\.\\.advancedTransform, form: transformState\\.form \\}`).test(src), `${file}: the form is held on the last word`);
+  }
+});
