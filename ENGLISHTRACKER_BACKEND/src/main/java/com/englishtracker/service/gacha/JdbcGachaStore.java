@@ -103,6 +103,11 @@ public class JdbcGachaStore implements GachaStore {
         return total / 4;
     }
 
+    @Override
+    public boolean claimBoardReward(UUID student, String boardKey) {
+        return jdbc.update("INSERT INTO board_rewards (student_id, board_key) VALUES (?, ?) ON CONFLICT DO NOTHING", student, boardKey) == 1;
+    }
+
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
 
     @Override
@@ -130,22 +135,22 @@ public class JdbcGachaStore implements GachaStore {
 
     @Override
     public State loadState(UUID student) {
-        return jdbc.query("SELECT pity, pity_scope, bags_day, bags_today, starter_left, free_kham_pha FROM gacha_state WHERE student_id = ?",
+        return jdbc.query("SELECT pity, pity_scope, bags_day, bags_today, starter_left, free_kham_pha, free_thuong FROM gacha_state WHERE student_id = ?",
                 (rs, i) -> new State(rs.getInt(1), rs.getString(2),
-                        rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(), rs.getInt(4), rs.getInt(5), rs.getInt(6)),
+                        rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(), rs.getInt(4), rs.getInt(5), rs.getInt(6), rs.getInt(7)),
                 student).stream().findFirst().orElse(State.fresh());
     }
 
     @Override
     public void saveState(UUID student, State s) {
         jdbc.update("""
-                INSERT INTO gacha_state (student_id, pity, pity_scope, bags_day, bags_today, starter_left, free_kham_pha)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO gacha_state (student_id, pity, pity_scope, bags_day, bags_today, starter_left, free_kham_pha, free_thuong)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (student_id) DO UPDATE SET pity = EXCLUDED.pity, pity_scope = EXCLUDED.pity_scope,
                     bags_day = EXCLUDED.bags_day, bags_today = EXCLUDED.bags_today, starter_left = EXCLUDED.starter_left,
-                    free_kham_pha = EXCLUDED.free_kham_pha""",
+                    free_kham_pha = EXCLUDED.free_kham_pha, free_thuong = EXCLUDED.free_thuong""",
                 student, s.pity(), s.pityScope(), s.bagsDay() == null ? null : java.sql.Date.valueOf(s.bagsDay()),
-                s.bagsToday(), s.starterLeft(), s.freeKhamPha());
+                s.bagsToday(), s.starterLeft(), s.freeKhamPha(), s.freeThuong());
     }
 
     @Override

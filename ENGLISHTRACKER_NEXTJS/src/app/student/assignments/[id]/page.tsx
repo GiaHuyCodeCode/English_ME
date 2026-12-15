@@ -268,7 +268,8 @@ export default function ExercisePage() {
           : list.length > 0
             ? Math.round((list.filter((a) => a.isCorrect).length / list.length) * 100)
             : 0;
-      if (isPractice && assignment) {
+      // Practice of a vocabulary battle is a real session too (it pays the practice coins); other practice stays local.
+      if (isPractice && assignment && !session?.id) {
         setResult({
           id: idempotencyKey,
           assignmentId: id,
@@ -635,7 +636,7 @@ export default function ExercisePage() {
                   onSubmit={handleVocabularySubmit}
                   assignmentId={id}
                   isPracticeOnly={isPractice}
-                  enableAssignedSession={!isPractice && Boolean(currentStudent)}
+                  enableAssignedSession={Boolean(currentStudent)}
                   enableAssignedRace
                   isSubmitting={isSubmitting}
                     onRetry={handleReplayStage}
@@ -663,7 +664,7 @@ export default function ExercisePage() {
             </div>
           )}
 
-          {result && <CoinsEarned />}
+          {result && <CoinsEarned reward={result.reward} />}
           {(result || isReview) && assignment.type !== 'grammar' && (
             <div className="space-y-4">
               {!isPractice && (

@@ -68,6 +68,10 @@ public class InMemoryGachaStore implements GachaStore {
         return total / 4;
     }
 
+    private final Set<String> boardRewards = new HashSet<>();
+
+    @Override public boolean claimBoardReward(UUID student, String boardKey) { return boardRewards.add(student + "|" + boardKey); }
+
     private StoredConfig config = new StoredConfig(Set.of(), "BI", null);
 
     @Override public StoredConfig loadConfig() { return config; }

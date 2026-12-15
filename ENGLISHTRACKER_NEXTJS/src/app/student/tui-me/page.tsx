@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { CoinAmount } from '@/components/gacha/Stars';
 import { BagShop } from '@/components/gacha/BagShop';
+import { ScrollTopButton } from '@/components/gacha/ScrollTopButton';
 import { CollectionGrid } from '@/components/gacha/CollectionGrid';
 import { HeroChest } from '@/components/gacha/HeroChest';
 import { gachaEnabled, clearLegacyDeck } from '@/lib/gacha/rollout';
@@ -116,6 +117,7 @@ export default function TuiMePage() {
       {loaded && tab === 'chest' && <HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} />}
       {loaded && tab === 'collection' && <CollectionGrid cards={state.cards} factMode={state.config.factMode} />}
 
+      <ScrollTopButton />
       <OpeningHost result={result} factMode={state.config.factMode} pityBefore={pityBefore} bagKind={bagKind} onDone={done} />
     </main>
     </div>

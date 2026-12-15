@@ -156,9 +156,20 @@ class GachaServiceTest {
     }
 
     @Test
+    void aFreeThuongBagFromTheQuestBoardCostsNothingAndIsUsedUp() {
+        var s = store.loadState(student);
+        store.saveState(student, new GachaStore.State(s.pity(), s.pityScope(), s.bagsDay(), s.bagsToday(), s.starterLeft(), 0, 1));
+        OpenResult r = gacha.open(student, bag(BagKind.THUONG, "archmage", "board-free"), NOON, FIRST);
+        assertEquals(10_000, r.coinsAfter());
+        assertEquals(0, store.loadState(student).freeThuong());
+        OpenResult paid = gacha.open(student, bag(BagKind.THUONG, "archmage", "board-paid"), NOON, FIRST);
+        assertTrue(paid.coinsAfter() < 10_000, "the next one is charged");
+    }
+
+    @Test
     void freeDiscoveryBagCostsNothingUsesTheCreditAndStillCountsTowardsTheDailyLimit() {
         var s = store.loadState(student);
-        store.saveState(student, new GachaStore.State(s.pity(), s.pityScope(), s.bagsDay(), s.bagsToday(), s.starterLeft(), 1));
+        store.saveState(student, new GachaStore.State(s.pity(), s.pityScope(), s.bagsDay(), s.bagsToday(), s.starterLeft(), 1, 0));
         OpenResult r = gacha.open(student, bag(BagKind.KHAM_PHA, "archmage", "free"), NOON, FIRST);
         assertEquals(10_000, r.coinsAfter());
         assertEquals(0, store.loadState(student).freeKhamPha());

@@ -21,6 +21,7 @@ export const EMPTY_GACHA_STATE: GachaState = {
   dailyLimit: 5,
   starterLeft: 0,
   freeKhamPha: 0,
+  freeThuong: 0,
   goal: { words: 0, target: 50, claimed: false, streak: 0 },
   shop: [],
   config: { factMode: 'BI', weeklySchool: null, animeEnabled: [] },

@@ -25,7 +25,7 @@ const store = await import('../lib/gacha/store.ts');
 const { DEFAULT_PLAY_STYLE } = await import('../lib/gacha/play-style.ts');
 
 const baseState = () => ({
-  coins: 500, cards: [], pity: 0, pityScope: null, bagsToday: 0, dailyLimit: 5, starterLeft: 4, freeKhamPha: 0,
+  coins: 500, cards: [], pity: 0, pityScope: null, bagsToday: 0, dailyLimit: 5, starterLeft: 4, freeKhamPha: 0, freeThuong: 0,
   goal: { words: 0, target: 50, claimed: false, streak: 0 }, shop: [],
   config: { factMode: 'BI', weeklySchool: 'ki', animeEnabled: [] }, playStyle: null,
 });

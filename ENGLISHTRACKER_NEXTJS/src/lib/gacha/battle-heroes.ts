@@ -20,6 +20,11 @@ export interface BattleHeroSetup {
   emptyChest: boolean;
 }
 
+/** What a chest holds, as text: the same heroes at the same stars give the same string whatever the array identity. */
+export function chestSignature(cards: readonly Pick<GachaCard, 'heroId' | 'star'>[]): string {
+  return cards.map((c) => `${c.heroId}:${c.star}`).sort().join('|');
+}
+
 export function resolveBattleHeroes(style: PlayStyle, cards: readonly GachaCard[]): BattleHeroSetup {
   const chest = cards.map((c) => ({ id: c.heroId as WarriorArchetypeId, star: c.star }));
   const fixed = style.hero === 'FIXED' && style.fixedHeroId

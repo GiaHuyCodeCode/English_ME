@@ -117,6 +117,8 @@ export interface Submission {
   submittedAt: string;
   details?: string | Record<string, any>;
   attemptOutcome?: 'CREATED' | 'IMPROVED' | 'KEPT_BEST';
+  /** What the finished battle paid (coins, practice attempt n of the day); only on the response to a battle submission. */
+  reward?: { coins: number; attemptNo: number; capped: boolean } | null;
   lastAttemptScore?: number;
   lastAttemptDurationMs?: number;
   attemptCount?: number;

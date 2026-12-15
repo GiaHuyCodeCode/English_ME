@@ -73,6 +73,7 @@ export function BagShop({ state, busy, onOpen }: Props) {
         <p className="text-sm font-semibold text-foreground" aria-live="polite">
           Hôm nay {state.bagsToday}/{state.dailyLimit} rương
           {state.freeKhamPha > 0 && <span className="ml-2 text-amber-600">· {state.freeKhamPha} rương Khám phá miễn phí</span>}
+          {state.freeThuong > 0 && <span className="ml-2 text-amber-600">· {state.freeThuong} rương Thường miễn phí (thưởng bảng nhiệm vụ)</span>}
         </p>
       </div>
 
@@ -80,7 +81,7 @@ export function BagShop({ state, busy, onOpen }: Props) {
         {BAGS.map((bag) => {
           const price = entry.prices[bag.kind];
           const base = bagPrice(bag.kind, entry.size);
-          const free = bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0;
+          const free = (bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0) || (bag.kind === 'THUONG' && state.freeThuong > 0);
           const reason =
             bag.kind === 'KHAM_PHA' && complete ? 'Đã đủ bộ'
             : bag.kind === 'NANG_SAO' && entry.owned === 0 ? 'Chưa có hero'
