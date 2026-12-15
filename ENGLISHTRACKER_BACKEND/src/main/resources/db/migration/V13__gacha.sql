@@ -69,6 +69,15 @@ CREATE TABLE practice_attempts (
     UNIQUE (student_id, lesson_id, day)
 );
 
+-- One row per finished battle that has been paid, so finishing a session twice never pays twice.
+CREATE TABLE rewarded_sessions (
+    student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    session_id UUID NOT NULL,
+    coins INTEGER NOT NULL DEFAULT 0,
+    attempt_no INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (student_id, session_id)
+);
+
 CREATE TABLE mastery_words (
     id BIGSERIAL PRIMARY KEY,
     student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,

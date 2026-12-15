@@ -86,7 +86,13 @@ public class TrackingAndVocabDtos {
                                         boolean corrected, int attempts, String correctAnswer) {}
 
     public record VocabularySessionResult(UUID id, String mode, int score, int durationMs,
-                                          List<SessionAnswerResult> answers, List<Integer> milestonesMs) {}
+                                          List<SessionAnswerResult> answers, List<Integer> milestonesMs,
+                                          com.englishtracker.service.gacha.RewardService.RewardResult reward) {
+        public VocabularySessionResult(UUID id, String mode, int score, int durationMs,
+                                       List<SessionAnswerResult> answers, List<Integer> milestonesMs) {
+            this(id, mode, score, durationMs, answers, milestonesMs, null);
+        }
+    }
 
     public record VocabProgressDto(
             UUID id,

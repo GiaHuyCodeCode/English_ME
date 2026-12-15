@@ -160,6 +160,7 @@ public class SubmissionService {
             scoreAndPopulate(candidate, assignment, req, null);
         } else {
             VocabularySessionService.complete(session, req.sessionAnswers(), req.sessionMilestonesMs(), now);
+            vocabularySessions.awardSession(student, session, now);
             candidate.setScore(session.getScore());
             candidate.setDurationMs(session.getDurationMs());
             candidate.setDetails(vocabularyDetails(session));

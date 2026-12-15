@@ -103,6 +103,7 @@ public class VocabularyReviewSession {
 
     public void setMilestonesMs(List<Integer> milestonesMs) { this.milestonesMs = milestonesMs; }
     public String getMode() { return mode; }
+    public String getWordSet() { return wordSet; }
     public List<VocabCardDto> getCards() { return cards; }
     public Instant getStartedAt() { return startedAt; }
     public Instant getCompletedAt() { return completedAt; }

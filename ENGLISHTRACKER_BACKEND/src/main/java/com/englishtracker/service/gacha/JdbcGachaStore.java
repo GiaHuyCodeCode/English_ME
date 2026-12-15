@@ -1,0 +1,69 @@
+package com.englishtracker.service.gacha;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class JdbcGachaStore implements GachaStore {
+    private final JdbcTemplate jdbc;
+
+    public JdbcGachaStore(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public int balance(UUID student) {
+        Integer sum = jdbc.queryForObject("SELECT COALESCE(SUM(delta), 0) FROM coin_ledger WHERE student_id = ?", Integer.class, student);
+        return sum == null ? 0 : sum;
+    }
+
+    @Override
+    public boolean hasLedger(UUID student, String refKey) {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM coin_ledger WHERE student_id = ? AND ref_key = ?", Integer.class, student, refKey);
+        return n != null && n > 0;
+    }
+
+    @Override
+    public boolean addLedger(UUID student, int delta, String reason, String refKey, Instant at) {
+        return jdbc.update("""
+                INSERT INTO coin_ledger (student_id, delta, reason, ref_key, created_at) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (student_id, ref_key) DO NOTHING""", student, delta, reason, refKey, Timestamp.from(at)) == 1;
+    }
+
+    @Override
+    public void lockStudent(UUID student) {
+        jdbc.queryForList("SELECT id FROM students WHERE id = ? FOR UPDATE", student);
+    }
+
+    @Override
+    public boolean markSessionRewarded(UUID student, UUID sessionId) {
+        return jdbc.update("INSERT INTO rewarded_sessions (student_id, session_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                student, sessionId) == 1;
+    }
+
+    @Override
+    public void recordReward(UUID student, UUID sessionId, int coins, int attemptNo) {
+        jdbc.update("UPDATE rewarded_sessions SET coins = ?, attempt_no = ? WHERE student_id = ? AND session_id = ?",
+                coins, attemptNo, student, sessionId);
+    }
+
+    @Override
+    public Optional<StoredReward> findReward(UUID student, UUID sessionId) {
+        return jdbc.query("SELECT coins, attempt_no FROM rewarded_sessions WHERE student_id = ? AND session_id = ?",
+                (rs, i) -> new StoredReward(rs.getInt(1), rs.getInt(2)), student, sessionId).stream().findFirst();
+    }
+
+    @Override
+    public int bumpPracticeAttempt(UUID student, String lessonId, LocalDate day) {
+        Integer attempts = jdbc.queryForObject("""
+                INSERT INTO practice_attempts (student_id, lesson_id, day, attempts) VALUES (?, ?, ?, 1)
+                ON CONFLICT (student_id, lesson_id, day) DO UPDATE SET attempts = practice_attempts.attempts + 1
+                RETURNING attempts""", Integer.class, student, lessonId, java.sql.Date.valueOf(day));
+        return attempts == null ? 1 : attempts;
+    }
+}
