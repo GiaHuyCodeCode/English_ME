@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import type { BagKind, GachaState, ShopEntry } from '@/lib/gacha/api';
 import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
-import { TIERS, TIER_ORDER } from '@/lib/gacha/rarity';
+import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
 import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { ChestArt, CHEST_TIER } from './ChestArt';
 import { CoinAmount } from './Stars';
@@ -22,6 +22,9 @@ interface Props {
 }
 
 /** The bag shop: three bag tiers over the whole hero roster. The student picks a tier, never a school or a series. */
+const legendary = HERO_CATALOG.filter((h) => h.rank === 'huyen_thoai').length;
+const regular = HERO_CATALOG.length - legendary;
+
 export function BagShop({ state, busy, onOpen }: Props) {
   const entry = state.shop.find((e) => e.scopeType === 'ALL');
   if (!entry) return null;
@@ -89,15 +92,14 @@ export function BagShop({ state, busy, onOpen }: Props) {
       <details className="rounded-lg border border-border bg-rail p-3 text-xs text-muted-foreground">
         <summary className="cursor-pointer font-semibold text-foreground">Tỉ lệ rơi (công khai)</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">
-          <li>Hero được chia hạng theo độ nổi tiếng của nhân vật: càng nổi tiếng càng khó ra.</li>
-          {TIER_ORDER.map((t) => {
-            const n = HERO_CATALOG.filter((h) => h.tier === t).length;
-            return (
-              <li key={t}>
-                <b className="text-foreground">{TIERS[t].en} · {TIERS[t].vi}</b>: {TIERS[t].rate}% ({n} hero, mỗi hero ~{(TIERS[t].rate / n).toFixed(2)}%) · {TIERS[t].fame.vi}
-              </li>
-            );
-          })}
+          <li>Hero được xếp hạng theo lối chiến đấu. Bảy hạng thường ngang nhau: mọi hero thường có cùng tỉ lệ ra.</li>
+          <li>
+            <b className="text-foreground">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].vi).join(' · ')}</b>:{' '}
+            {100 - LEGENDARY_RATE_PERCENT}% chia đều ({regular} hero, mỗi hero ~{((100 - LEGENDARY_RATE_PERCENT) / regular).toFixed(2)}%)
+          </li>
+          <li>
+            <b className="text-foreground">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, mỗi hero ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}%)
+          </li>
           <li>Rương Khám phá chỉ ra hero chưa có. Rương Nâng sao chỉ ra hero đã có (+60 MP).</li>
           <li>Tối đa {state.dailyLimit} rương mỗi ngày, làm mới lúc 0h giờ Việt Nam.</li>
         </ul>

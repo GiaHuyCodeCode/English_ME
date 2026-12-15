@@ -38,3 +38,16 @@ test('the seven normal ranks are equal in presentation', () => {
   for (const r of RANK_ORDER) assert.doesNotMatch(`${RANKS[r].en} ${RANKS[r].vi} ${RANKS[r].blurb.vi} ${RANKS[r].blurb.en}`, /common|rare|thường|hiếm|weak|yếu/i);
   assert.equal(LEGENDARY_RATE_PERCENT, 2);
 });
+
+test('the gacha screens read ranks, not fame tiers, and only Huyền Thoại is gold', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(`../components/gacha/${p}`, import.meta.url), 'utf8');
+  for (const f of ['BagShop.tsx', 'CollectionGrid.tsx', 'opening/OpeningStage.tsx']) {
+    const src = read(f);
+    assert.doesNotMatch(src, /rarity|TIERS|TIER_ORDER|hero\.tier|h\.tier/, f);
+  }
+  const css = read('opening/OpeningStage.module.css');
+  assert.doesNotMatch(css, /data-tier/);
+  assert.match(css, /\[data-rank="huyen_thoai"\] \.tierBadge/);
+  assert.doesNotMatch(css, /data-rank="(?!huyen_thoai)/);
+});
