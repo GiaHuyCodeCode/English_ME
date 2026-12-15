@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { chooseBattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
+import { chooseBattleMode, type BattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
 import { getGachaState, getPlayStyle, refreshGachaState, savePlayStyle, subscribeGacha } from '@/lib/gacha/store';
-import { battleModeFor, markBattleSetupDone, needsBattleSetup } from '@/lib/gacha/setup-gate';
+import { markBattleSetupDone, needsBattleSetup } from '@/lib/gacha/setup-gate';
 import type { PlayStyle } from '@/lib/gacha/play-style';
 import { BattleSetupSheet } from './BattleSetupSheet';
 
@@ -31,8 +31,8 @@ export function useBattleSetupGate(): {
     setOpen(true);
   }, []);
 
-  const confirm = (next: PlayStyle) => {
-    chooseBattleMode(battleModeFor(next.mode));
+  const confirm = (next: PlayStyle, battleMode: BattleMode) => {
+    chooseBattleMode(battleMode);
     markBattleSetupDone();
     void savePlayStyle(next).catch(() => {});
     setOpen(false);
