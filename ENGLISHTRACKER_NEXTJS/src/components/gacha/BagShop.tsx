@@ -5,6 +5,8 @@ import type { BagKind, GachaState, ShopEntry } from '@/lib/gacha/api';
 import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
+import { useEffect, useRef, useState } from 'react';
+import { playLockPick } from './opening/audio';
 import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { ChestArt, CHEST_TIER } from './ChestArt';
 import { CoinAmount } from './Stars';
@@ -22,6 +24,33 @@ interface Props {
 }
 
 /** The bag shop: three bag tiers over the whole hero roster. The student picks a tier, never a school or a series. */
+/** A chest in the shop answers a tap: it rattles, sparks fly off the lock and the lock is picked at (sound). */
+function TappableChest({ kind, dim }: { kind: BagKind; dim: boolean }) {
+  const [picking, setPicking] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const tap = () => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    playLockPick(Boolean(reduced));
+    setPicking(false);
+    // Restart the animation when tapped again mid-way.
+    requestAnimationFrame(() => setPicking(true));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setPicking(false), 900);
+  };
+  return (
+    <button
+      type="button"
+      onClick={tap}
+      aria-label={`Thử cạy khoá ${CHEST_TIER[kind].name}`}
+      className={`chest-tap relative block w-full cursor-pointer rounded-md ${picking ? 'chest-tap--picking' : ''}`}
+    >
+      <ChestArt kind={kind} className={`h-24 w-[104px] md:mx-auto md:h-32 md:w-36 ${dim ? 'opacity-50 grayscale' : ''}`} />
+      {picking && [0, 1, 2, 3, 4].map((i) => <span key={i} aria-hidden="true" className={`chest-spark chest-spark--${i}`} />)}
+    </button>
+  );
+}
+
 const legendary = HERO_CATALOG.filter((h) => h.rank === 'huyen_thoai').length;
 const regular = HERO_CATALOG.length - legendary;
 
@@ -61,7 +90,7 @@ export function BagShop({ state, busy, onOpen }: Props) {
           return (
             <li key={bag.kind} className="flex items-center gap-4 rounded-lg border border-border bg-surface p-4 md:flex-col md:items-stretch md:text-center">
               <div className="relative shrink-0 md:rounded-md md:bg-rail md:py-4">
-                <ChestArt kind={bag.kind} className={`h-24 w-[104px] md:mx-auto md:h-32 md:w-36 ${reason ? 'opacity-50 grayscale' : ''}`} />
+                <TappableChest kind={bag.kind} dim={reason !== null} />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-none">
                 <div className="space-y-1">

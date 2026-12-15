@@ -202,3 +202,32 @@ html:has([data-portal="teacher"]) body::before { background: hsl(var(--backgroun
     font-size: 16px !important;
   }
 }
+
+/* Shop chests: a tap rattles the chest and throws a few sparks off the lock (sound is played from JS). */
+.chest-tap { -webkit-tap-highlight-color: transparent; }
+.chest-tap--picking { animation: chest-rattle .62s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes chest-rattle {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  12% { transform: translateX(-2px) rotate(-1.5deg); }
+  24% { transform: translateX(2px) rotate(1.5deg); }
+  36% { transform: translateX(-2px) rotate(-1deg); }
+  48% { transform: translateX(2px) rotate(1deg); }
+  60% { transform: translateX(0) scale(1.04); }
+  80% { transform: scale(1); }
+}
+.chest-spark { position: absolute; left: 50%; top: 52%; width: 5px; height: 5px; border-radius: 1px; background: #fff3b0;
+  box-shadow: 0 0 6px #ffd24a; opacity: 0; animation: chest-spark .6s ease-out .05s both; }
+.chest-spark--0 { --dx: -26px; --dy: -22px; }
+.chest-spark--1 { --dx: 24px; --dy: -26px; animation-delay: .12s; }
+.chest-spark--2 { --dx: -34px; --dy: 4px; animation-delay: .2s; }
+.chest-spark--3 { --dx: 32px; --dy: 2px; animation-delay: .3s; }
+.chest-spark--4 { --dx: 0; --dy: -34px; animation-delay: .4s; }
+@keyframes chest-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chest-tap--picking { animation: none; }
+  .chest-spark { display: none; }
+}
