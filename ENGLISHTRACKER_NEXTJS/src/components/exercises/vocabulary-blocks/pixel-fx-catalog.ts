@@ -132,6 +132,89 @@ import * as godRays from '../../../lib/pixelfx/fx/weather/god-rays.js';
 import * as shootingStars from '../../../lib/pixelfx/fx/weather/shooting-stars.js';
 import * as storm from '../../../lib/pixelfx/fx/weather/storm.js';
 import * as blizzard from '../../../lib/pixelfx/fx/weather/blizzard.js';
+// Wave A vendored pixelfx modules (no moves/*)
+import * as bird from '../../../lib/pixelfx/fx/critters/bird.js';
+import * as eyeball from '../../../lib/pixelfx/fx/critters/eyeball.js';
+import * as fishSchool from '../../../lib/pixelfx/fx/critters/fish-school.js';
+import * as flyingSkull from '../../../lib/pixelfx/fx/critters/flying-skull.js';
+import * as frog from '../../../lib/pixelfx/fx/critters/frog.js';
+import * as jellyfish from '../../../lib/pixelfx/fx/critters/jellyfish.js';
+import * as slime from '../../../lib/pixelfx/fx/critters/slime.js';
+import * as wisp from '../../../lib/pixelfx/fx/critters/wisp.js';
+import * as blinds from '../../../lib/pixelfx/fx/transitions/blinds.js';
+import * as burnAway from '../../../lib/pixelfx/fx/transitions/burn-away.js';
+import * as crtOff from '../../../lib/pixelfx/fx/transitions/crt-off.js';
+import * as diamondWipe from '../../../lib/pixelfx/fx/transitions/diamond-wipe.js';
+import * as glitchWipe from '../../../lib/pixelfx/fx/transitions/glitch-wipe.js';
+import * as iris from '../../../lib/pixelfx/fx/transitions/iris.js';
+import * as pixelDissolve from '../../../lib/pixelfx/fx/transitions/pixel-dissolve.js';
+import * as shatterWipe from '../../../lib/pixelfx/fx/transitions/shatter-wipe.js';
+import * as slashWipe from '../../../lib/pixelfx/fx/transitions/slash-wipe.js';
+import * as starIris from '../../../lib/pixelfx/fx/transitions/star-iris.js';
+import * as clouds from '../../../lib/pixelfx/fx/weather/clouds.js';
+import * as fireflies from '../../../lib/pixelfx/fx/weather/fireflies.js';
+import * as rain from '../../../lib/pixelfx/fx/weather/rain.js';
+import * as drip from '../../../lib/pixelfx/fx/water/drip.js';
+import * as fountain from '../../../lib/pixelfx/fx/water/fountain.js';
+import * as rainSplash from '../../../lib/pixelfx/fx/water/rain-splash.js';
+import * as ripples from '../../../lib/pixelfx/fx/water/ripples.js';
+import * as waterfall from '../../../lib/pixelfx/fx/water/waterfall.js';
+import * as bulletTracer from '../../../lib/pixelfx/fx/projectiles/bullet-tracer.js';
+import * as flare from '../../../lib/pixelfx/fx/projectiles/flare.js';
+import * as muzzlePistol from '../../../lib/pixelfx/fx/projectiles/muzzle-pistol.js';
+import * as muzzleShotgun from '../../../lib/pixelfx/fx/projectiles/muzzle-shotgun.js';
+import * as muzzleSmg from '../../../lib/pixelfx/fx/projectiles/muzzle-smg.js';
+import * as powerStar from '../../../lib/pixelfx/fx/pickups/power-star.js';
+import * as crystalShard from '../../../lib/pixelfx/fx/pickups/crystal-shard.js';
+import * as lootBeam from '../../../lib/pixelfx/fx/pickups/loot-beam.js';
+import * as potion from '../../../lib/pixelfx/fx/pickups/potion.js';
+import * as xpOrb from '../../../lib/pixelfx/fx/pickups/xp-orb.js';
+import * as coinSpin from '../../../lib/pixelfx/fx/pickups/coin-spin.js';
+import * as bleeding from '../../../lib/pixelfx/fx/status/bleeding.js';
+import * as burning from '../../../lib/pixelfx/fx/status/burning.js';
+import * as charmed from '../../../lib/pixelfx/fx/status/charmed.js';
+import * as confused from '../../../lib/pixelfx/fx/status/confused.js';
+import * as cursed from '../../../lib/pixelfx/fx/status/cursed.js';
+import * as frozen from '../../../lib/pixelfx/fx/status/frozen.js';
+import * as haste from '../../../lib/pixelfx/fx/status/haste.js';
+import * as petrified from '../../../lib/pixelfx/fx/status/petrified.js';
+import * as poisoned from '../../../lib/pixelfx/fx/status/poisoned.js';
+import * as rage from '../../../lib/pixelfx/fx/status/rage.js';
+import * as sleep from '../../../lib/pixelfx/fx/status/sleep.js';
+import * as slowed from '../../../lib/pixelfx/fx/status/slowed.js';
+import * as stunned from '../../../lib/pixelfx/fx/status/stunned.js';
+import * as blessing from '../../../lib/pixelfx/fx/holy/blessing.js';
+import * as divineShield from '../../../lib/pixelfx/fx/holy/divine-shield.js';
+import * as halo from '../../../lib/pixelfx/fx/holy/halo.js';
+import * as heal from '../../../lib/pixelfx/fx/holy/heal.js';
+import * as resurrection from '../../../lib/pixelfx/fx/holy/resurrection.js';
+import * as chargeUp from '../../../lib/pixelfx/fx/lightning/charge-up.js';
+import * as electrified from '../../../lib/pixelfx/fx/lightning/electrified.js';
+import * as thunderclap from '../../../lib/pixelfx/fx/lightning/thunderclap.js';
+import * as blinkIn from '../../../lib/pixelfx/fx/arcane/blink-in.js';
+import * as blinkOut from '../../../lib/pixelfx/fx/arcane/blink-out.js';
+import * as curse from '../../../lib/pixelfx/fx/shadow/curse.js';
+import * as lifeSteal from '../../../lib/pixelfx/fx/shadow/life-steal.js';
+import * as freeze from '../../../lib/pixelfx/fx/ice/freeze.js';
+import * as hitFlash from '../../../lib/pixelfx/fx/impacts/hit-flash.js';
+import * as shieldBlock from '../../../lib/pixelfx/fx/impacts/shield-block.js';
+import * as toxicPuddle from '../../../lib/pixelfx/fx/nature/toxic-puddle.js';
+import * as glitch from '../../../lib/pixelfx/fx/scifi/glitch.js';
+import * as jetpack from '../../../lib/pixelfx/fx/scifi/jetpack.js';
+import * as scanner from '../../../lib/pixelfx/fx/scifi/scanner.js';
+import * as teleporterPad from '../../../lib/pixelfx/fx/scifi/teleporter-pad.js';
+import * as warpIn from '../../../lib/pixelfx/fx/scifi/warp-in.js';
+import * as warpOut from '../../../lib/pixelfx/fx/scifi/warp-out.js';
+import * as disintegrate from '../../../lib/pixelfx/fx/spawn/disintegrate.js';
+import * as dissolveBurn from '../../../lib/pixelfx/fx/spawn/dissolve-burn.js';
+import * as respawnBeam from '../../../lib/pixelfx/fx/spawn/respawn-beam.js';
+import * as shatterDeath from '../../../lib/pixelfx/fx/spawn/shatter-death.js';
+import * as soulRise from '../../../lib/pixelfx/fx/spawn/soul-rise.js';
+import * as brazier from '../../../lib/pixelfx/fx/fire/brazier.js';
+import * as torch from '../../../lib/pixelfx/fx/fire/torch.js';
+import * as fireworkRocket from '../../../lib/pixelfx/fx/explosions/firework-rocket.js';
+import * as confetti from '../../../lib/pixelfx/fx/ui/confetti.js';
+import * as exclamation from '../../../lib/pixelfx/fx/ui/exclamation.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -150,6 +233,22 @@ export const PFX = {
   necroSkulls, shadowFlames, soulDrain, voidOrb, eggHatch, spawnPortal, summonRise, bubbles, geyser, waterJet, waterOrb,
   whirlpool, aurora, cherryBlossoms, fallingLeaves, fog, godRays, shootingStars, storm, blizzard,
   bat, butterfly, ghost, snake, hologram, snow,
+  bird, eyeball, fishSchool, flyingSkull, frog, jellyfish, slime, wisp,
+  blinds, burnAway, crtOff, diamondWipe, glitchWipe, iris, pixelDissolve, shatterWipe, slashWipe, starIris,
+  clouds, fireflies, rain,
+  drip, fountain, rainSplash, ripples, waterfall,
+  bulletTracer, flare, muzzlePistol, muzzleShotgun, muzzleSmg,
+  powerStar, crystalShard, lootBeam, potion, xpOrb, coinSpin,
+  bleeding, burning, charmed, confused, cursed, frozen, haste, petrified, poisoned, rage, sleep, slowed, stunned,
+  blessing, divineShield, halo, heal, resurrection,
+  chargeUp, electrified, thunderclap,
+  blinkIn, blinkOut,
+  curse, lifeSteal,
+  freeze, hitFlash, shieldBlock, toxicPuddle,
+  glitch, jetpack, scanner, teleporterPad, warpIn, warpOut,
+  disintegrate, dissolveBurn, respawnBeam, shatterDeath, soulRise,
+  brazier, torch,
+  fireworkRocket, confetti, exclamation,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;

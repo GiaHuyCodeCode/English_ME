@@ -1,18 +1,98 @@
-// The twelve ways an ultimate is staged. A staging fixes the rhythm (when things gather, hold still and land);
-// a hero's cast in ultimates.ts supplies the three effects that make the rhythm theirs.
+// The ten Ulti Director Archetypes (and legacy K1..K12 arena stage mappings). A director fixes the cinematic
+// rhythm (when backdrop, transitions, and payoffs land); a hero's cast in ultimates.ts supplies the themed cues.
 import { u, type FxCue, type UltiPhase } from './types';
 import type { PixelFxId } from '../pixel-fx-catalog';
 
 export type StagingId = 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K11' | 'K12';
 
+export type UltiDirectorId =
+  | 'D01_DOMAIN_OVERRIDE'
+  | 'D02_DUAL_ELEMENT'
+  | 'D03_IAIDO_DELAYED'
+  | 'D04_CRITTER_SWARM'
+  | 'D05_BEAM_OVERDRIVE'
+  | 'D06_CHRONO_GLITCH'
+  | 'D07_COLOSSAL_DROP'
+  | 'D08_FORTRESS_COUNTER'
+  | 'D09_SPEED_BLITZ'
+  | 'D10_THEATRICAL_FINALE';
+
+export interface UltiDirectorDef {
+  staging: StagingId;
+  payload: 'a' | 'b' | 'c';
+  label: string;
+}
+
+export const ULTI_DIRECTORS: Readonly<Record<UltiDirectorId, UltiDirectorDef>> = {
+  D01_DOMAIN_OVERRIDE: { staging: 'K2', payload: 'c', label: 'Domain Override' },
+  D02_DUAL_ELEMENT: { staging: 'K8', payload: 'c', label: 'Dual-Element Convergence' },
+  D03_IAIDO_DELAYED: { staging: 'K1', payload: 'c', label: 'Iaido Delayed Cut' },
+  D04_CRITTER_SWARM: { staging: 'K5', payload: 'c', label: 'Critter / Summon Swarm' },
+  D05_BEAM_OVERDRIVE: { staging: 'K4', payload: 'c', label: 'Beam Overdrive' },
+  D06_CHRONO_GLITCH: { staging: 'K10', payload: 'c', label: 'Chrono / Glitch Freeze' },
+  D07_COLOSSAL_DROP: { staging: 'K7', payload: 'c', label: 'Colossal Sky Drop' },
+  D08_FORTRESS_COUNTER: { staging: 'K11', payload: 'c', label: 'Fortress / Tactical Counter' },
+  D09_SPEED_BLITZ: { staging: 'K6', payload: 'c', label: 'Speed-Blitz Barrage' },
+  D10_THEATRICAL_FINALE: { staging: 'K12', payload: 'c', label: 'Theatrical / Musical Finale' },
+};
+
+/** Reserved strictly for the 20 heavyweight ultimates so impactFrame keeps its cinematic punch. */
+export const HEAVY_IMPACT_HEROES: ReadonlySet<string> = new Set([
+  'caped_puncher',
+  'sun_saiyan',
+  'infinity_sorcerer',
+  'abyss_king',
+  'rubber_captain',
+  'soul_swordsman',
+  'shadow_atomic',
+  'thunder_ronin',
+  'sky_scout',
+  'levelling_farmer',
+  'murim_log',
+  'solar_flux',
+  'mecha_pilot',
+  'solo_monarch',
+  'iron_monk',
+  'time_sage',
+  'sun_breath',
+  'black_clover',
+  'steel_vanguard',
+  'saw_berserker',
+]);
+
 /** An effect of a cast: just its name, or a cue when it needs a nudge, its own palette or options. */
 export type Part = PixelFxId | FxCue;
 
-export type UltiCast = readonly [staging: StagingId, a: Part, b: Part, c: Part];
+export type UltiCast = readonly [directorOrStaging: UltiDirectorId | StagingId, a: Part, b: Part, c: Part];
 
-/** Which of a, b, c carries the payload: two heroes of one school sharing a staging must differ in it. */
-export const STAGING_PAYLOAD: Record<StagingId, 'a' | 'b' | 'c'> = {
+const STAGING_TO_DIRECTOR: Record<StagingId, UltiDirectorId> = {
+  K1: 'D03_IAIDO_DELAYED',
+  K2: 'D01_DOMAIN_OVERRIDE',
+  K3: 'D02_DUAL_ELEMENT',
+  K4: 'D05_BEAM_OVERDRIVE',
+  K5: 'D04_CRITTER_SWARM',
+  K6: 'D09_SPEED_BLITZ',
+  K7: 'D07_COLOSSAL_DROP',
+  K8: 'D02_DUAL_ELEMENT',
+  K9: 'D05_BEAM_OVERDRIVE',
+  K10: 'D06_CHRONO_GLITCH',
+  K11: 'D08_FORTRESS_COUNTER',
+  K12: 'D10_THEATRICAL_FINALE',
+};
+
+/** Which of a, b, c carries the payload: two heroes of one school sharing a director/staging must differ in it. */
+export const STAGING_PAYLOAD: Record<StagingId | UltiDirectorId, 'a' | 'b' | 'c'> = {
   K1: 'c', K2: 'c', K3: 'b', K4: 'c', K5: 'b', K6: 'c', K7: 'b', K8: 'c', K9: 'b', K10: 'c', K11: 'c', K12: 'b',
+  D01_DOMAIN_OVERRIDE: 'c',
+  D02_DUAL_ELEMENT: 'c',
+  D03_IAIDO_DELAYED: 'c',
+  D04_CRITTER_SWARM: 'c',
+  D05_BEAM_OVERDRIVE: 'c',
+  D06_CHRONO_GLITCH: 'c',
+  D07_COLOSSAL_DROP: 'c',
+  D08_FORTRESS_COUNTER: 'c',
+  D09_SPEED_BLITZ: 'c',
+  D10_THEATRICAL_FINALE: 'c',
 };
 
 const at = (start: number, part: Part, o: Omit<UltiPhase, 'fx' | 'start'> = {}): UltiPhase => {
@@ -21,39 +101,140 @@ const at = (start: number, part: Part, o: Omit<UltiPhase, 'fx' | 'start'> = {}):
   return u(start, fx, rest);
 };
 
-/** Only the stagings that end on one decisive contact flash an impact frame. */
 const flash = (start: number): UltiPhase => u(start, 'impactFrame');
 
-const STAGINGS: Record<StagingId, (a: Part, b: Part, c: Part) => UltiPhase[]> = {
-  // Draw, silence, one line, and the burst arrives late.
-  K1: (a, b, c) => [at(0.02, a, { at: 'hero' }), at(0.52, b, { fit: 0.5 }), at(0.7, c, { shake: 4 })],
-  // A domain: the backdrop changes, the boss is held, then the blows land.
-  K2: (a, b, c) => [at(0.05, a, { at: 'screen', fit: 2.4 }), at(0.35, b, { fit: 1.1 }), at(0.55, c, { shake: 3 }), at(0.8, c, { dx: 10, fit: 0.6 })],
-  // An orb grows overhead, is thrown, and bursts.
-  K3: (a, b, c) => [
-    at(0.05, a, { at: 'hero', dy: -20, fit: 1.4 }),
-    at(0.55, a, { travel: true, fit: 0.45 }), flash(0.68), at(0.7, b, { shake: 5 }), at(0.82, c),
+const DIRECTOR_BUILDERS: Record<UltiDirectorId, (a: Part, b: Part, c: Part, heavyImpact: boolean) => UltiPhase[]> = {
+  // 1. Domain Override: arena backdrop changes on back layer, wipe cuts in, domain judgement lands.
+  D01_DOMAIN_OVERRIDE: (a, b, c, heavyImpact) => [
+    at(0.04, a, { at: 'screen', layer: 'back', fit: 1.4 }),
+    at(0.48, b, { at: 'screen', fit: 0.65 }),
+    ...(heavyImpact ? [flash(0.66)] : []),
+    at(0.68, c, { shake: heavyImpact ? 5 : 4 }),
   ],
-  // Charge, then a beam held on the boss.
-  K4: (a, b, c) => [at(0.02, a, { at: 'hero' }), flash(0.5), at(0.5, b, { at: 'hero', fit: 1.2 }), at(0.62, c, { shake: 4 }), at(0.85, b, { at: 'hero', fit: 0.3 })],
-  // An army rises one by one and charges together.
-  K5: (a, b, c) => [at(0.05, a, { at: 'floor', dx: -34 }), at(0.17, a, { at: 'floor', dx: -16 }), at(0.29, a, { at: 'floor', dx: 14 }), at(0.55, b, { shake: 3 }), at(0.7, c)],
-  // A flurry that speeds up into one heavy blow.
-  K6: (a, b, c) => [at(0.3, a, { fit: 0.5 }), at(0.45, b, { dx: 8, fit: 0.45 }), at(0.66, a, { dx: -8, fit: 0.35, flip: true }), flash(0.9), at(0.9, c, { shake: 5 })],
-  // An omen on the floor, then something falls on the boss.
-  K7: (a, b, c) => [at(0.08, a, { at: 'floor' }), at(0.4, b, { dy: -18, fit: 0.8 }), flash(0.6), at(0.62, b, { shake: 5 }), at(0.76, c, { at: 'floor' })],
-  // Cracks run, then waves erupt closer and closer.
-  K8: (a, b, c) => [at(0.05, a, { at: 'floor' }), at(0.3, b, { at: 'floor', dx: -34, fit: 0.7 }), at(0.45, b, { at: 'floor', dx: -16, fit: 0.7 }), at(0.6, c, { at: 'floor', shake: 5 })],
-  // Transform, hold still, one enormous blow.
-  K9: (a, b, c) => [at(0.02, a, { at: 'hero' }), flash(0.55), at(0.56, b, { shake: 6 }), at(0.7, c)],
-  // Time stops, the blows are placed, colour returns and everything goes off.
-  K10: (a, b, c) => [at(0.05, a, { at: 'hero' }), at(0.28, b, { dx: -10, dy: -8 }), at(0.46, b, { dx: 10, dy: 6, flip: true }), at(0.66, c, { shake: 5 })],
-  // A binding flies out, tightens, then judgement.
-  K11: (a, b, c) => [at(0.1, a, { travel: true, fit: 0.8 }), at(0.4, b), at(0.66, c, { shake: 4 }), at(0.82, b, { fit: 0.5 })],
-  // Gather, then one sweep across the whole arena.
-  K12: (a, b, c) => [at(0.02, a, { at: 'hero' }), at(0.5, b, { travel: true, fit: 0.55 }), at(0.58, b, { shake: 3 }), at(0.74, c, { at: 'floor' })],
+  // 2. Dual-Element Convergence: opposing element gathers, converges at mid, combined burst lands.
+  D02_DUAL_ELEMENT: (a, b, c, heavyImpact) => [
+    at(0.04, a, { at: 'hero', layer: 'back', fit: 1.35 }),
+    at(0.46, b, { at: 'mid', fit: 0.68 }),
+    ...(heavyImpact ? [flash(0.66)] : []),
+    at(0.68, c, { shake: heavyImpact ? 6 : 5 }),
+  ],
+  // 3. Iaido Delayed Cut: focus on hero, stillness, razor wipe at 0.50, delayed burst at 0.70.
+  D03_IAIDO_DELAYED: (a, b, c, heavyImpact) => [
+    at(0.02, a, { at: 'hero', layer: 'back', fit: 1.25 }),
+    at(0.5, b, { at: 'screen', fit: 0.6 }),
+    ...(heavyImpact ? [flash(0.68)] : []),
+    at(0.7, c, { shake: heavyImpact ? 6 : 5 }),
+  ],
+  // 4. Critter / Summon Swarm: familiars emerge in back layer, swarm coordinates, payoff strikes.
+  D04_CRITTER_SWARM: (a, b, c, heavyImpact) => [
+    at(0.06, a, { at: 'floor', dx: -24, layer: 'back', fit: 1.0 }),
+    at(0.24, a, { at: 'floor', dx: 12, layer: 'back', fit: 0.85 }),
+    at(0.5, b, { fit: 0.65 }),
+    ...(heavyImpact ? [flash(0.69)] : []),
+    at(0.71, c, { shake: heavyImpact ? 5 : 4 }),
+  ],
+  // 5. Beam Overdrive: hero aura charges on back layer, lens/wipe triggers, full-screen beam fires.
+  D05_BEAM_OVERDRIVE: (a, b, c, heavyImpact) => [
+    at(0.02, a, { at: 'hero', layer: 'back', fit: 1.35 }),
+    at(0.48, b, { at: 'screen', fit: 0.6 }),
+    ...(heavyImpact ? [flash(0.65)] : []),
+    at(0.67, c, { at: 'hero', shake: heavyImpact ? 6 : 5 }),
+  ],
+  // 6. Chrono / Glitch Freeze: time/space warp in back, reality glitches/freezes, simultaneous detonation.
+  D06_CHRONO_GLITCH: (a, b, c, heavyImpact) => [
+    at(0.04, a, { at: 'screen', layer: 'back', fit: 1.1 }),
+    at(0.36, b, { at: 'boss', fit: 0.75 }),
+    ...(heavyImpact ? [flash(0.64)] : []),
+    at(0.66, c, { shake: heavyImpact ? 6 : 5 }),
+  ],
+  // 7. Colossal Sky Drop: sky darkens on back, colossal mass drops from sky, crater impact lands.
+  D07_COLOSSAL_DROP: (a, b, c, heavyImpact) => [
+    at(0.06, a, { at: 'screen', layer: 'back', fit: 1.2 }),
+    at(0.42, b, { at: 'sky', motion: 'drop', fit: 0.75 }),
+    ...(heavyImpact ? [flash(0.64)] : []),
+    at(0.66, c, { at: 'floor', shake: heavyImpact ? 7 : 6 }),
+  ],
+  // 8. Fortress / Tactical Counter: defensive formation on hero back, snare/scan on boss, counter finisher.
+  D08_FORTRESS_COUNTER: (a, b, c, heavyImpact) => [
+    at(0.06, a, { at: 'hero', layer: 'back', fit: 1.1 }),
+    at(0.38, b, { at: 'boss', fit: 0.8 }),
+    ...(heavyImpact ? [flash(0.64)] : []),
+    at(0.66, c, { shake: heavyImpact ? 5 : 4 }),
+  ],
+  // 9. Speed-Blitz Barrage: speed aura on hero, twin criss-cross strikes, decisive blitz finish.
+  D09_SPEED_BLITZ: (a, b, c, heavyImpact) => [
+    at(0.04, a, { at: 'hero', layer: 'back', fit: 1.1 }),
+    at(0.36, b, { dx: -8, fit: 0.55 }),
+    at(0.54, b, { dx: 8, flip: true, fit: 0.5 }),
+    ...(heavyImpact ? [flash(0.7)] : []),
+    at(0.72, c, { shake: heavyImpact ? 6 : 5 }),
+  ],
+  // 10. Theatrical / Musical Finale: stage backdrop opens, curtain transition, grand finale burst.
+  D10_THEATRICAL_FINALE: (a, b, c, heavyImpact) => [
+    at(0.04, a, { at: 'screen', layer: 'back', fit: 1.4 }),
+    at(0.48, b, { at: 'screen', fit: 0.65 }),
+    ...(heavyImpact ? [flash(0.66)] : []),
+    at(0.68, c, { shake: heavyImpact ? 5 : 4 }),
+  ],
 };
 
-export function stagePhases([staging, a, b, c]: UltiCast): UltiPhase[] {
-  return STAGINGS[staging](a, b, c);
+const STAGINGS: Record<StagingId, (a: Part, b: Part, c: Part, heavyImpact: boolean) => UltiPhase[]> = {
+  K1: (a, b, c) => [at(0.02, a, { at: 'hero', layer: 'back' }), at(0.52, b, { fit: 0.5 }), at(0.7, c, { shake: 4 })],
+  K2: (a, b, c) => [at(0.05, a, { at: 'screen', layer: 'back', fit: 1.4 }), at(0.45, b, { fit: 0.7 }), at(0.68, c, { shake: 3 })],
+  K3: (a, b, c, heavy) => [
+    at(0.05, a, { at: 'hero', dy: -20, layer: 'back', fit: 1.3 }),
+    at(0.52, a, { travel: true, fit: 0.45 }),
+    ...(heavy ? [flash(0.68)] : []),
+    at(0.7, b, { shake: 5 }),
+    at(0.82, c),
+  ],
+  K4: (a, b, c, heavy) => [
+    at(0.02, a, { at: 'hero', layer: 'back' }),
+    ...(heavy ? [flash(0.5)] : []),
+    at(0.52, b, { at: 'hero', fit: 0.7 }),
+    at(0.7, c, { shake: 4 }),
+  ],
+  K5: (a, b, c) => [at(0.05, a, { at: 'floor', dx: -26, layer: 'back', fit: 1.0 }), at(0.24, a, { at: 'floor', dx: 12, layer: 'back', fit: 0.85 }), at(0.52, b, { shake: 3 }), at(0.7, c)],
+  K6: (a, b, c, heavy) => [
+    at(0.04, a, { at: 'hero', layer: 'back', fit: 1.1 }),
+    at(0.36, b, { dx: -8, fit: 0.55 }),
+    at(0.54, b, { dx: 8, fit: 0.5, flip: true }),
+    ...(heavy ? [flash(0.7)] : []),
+    at(0.72, c, { shake: 5 }),
+  ],
+  K7: (a, b, c, heavy) => [
+    at(0.06, a, { at: 'floor', layer: 'back', fit: 1.2 }),
+    at(0.42, b, { at: 'sky', motion: 'drop', fit: 0.75 }),
+    ...(heavy ? [flash(0.64)] : []),
+    at(0.66, c, { at: 'floor', shake: 5 }),
+  ],
+  K8: (a, b, c) => [at(0.05, a, { at: 'floor', layer: 'back', fit: 1.2 }), at(0.42, b, { at: 'floor', dx: -16, fit: 0.7 }), at(0.68, c, { at: 'floor', shake: 5 })],
+  K9: (a, b, c, heavy) => [
+    at(0.02, a, { at: 'hero', layer: 'back', fit: 1.3 }),
+    ...(heavy ? [flash(0.55)] : []),
+    at(0.56, b, { shake: 6, fit: 0.6 }),
+    at(0.72, c),
+  ],
+  K10: (a, b, c) => [at(0.05, a, { at: 'hero', layer: 'back', fit: 1.1 }), at(0.36, b, { dx: -10, dy: -8, fit: 0.75 }), at(0.66, c, { shake: 5 })],
+  K11: (a, b, c) => [at(0.08, a, { travel: true, layer: 'back', fit: 0.9 }), at(0.4, b, { fit: 0.75 }), at(0.66, c, { shake: 4 })],
+  K12: (a, b, c) => [at(0.04, a, { at: 'hero', layer: 'back', fit: 1.4 }), at(0.48, b, { travel: true, fit: 0.6 }), at(0.68, c, { at: 'floor', shake: 4 })],
+};
+
+export function isDirectorId(id: UltiDirectorId | StagingId): id is UltiDirectorId {
+  return id in ULTI_DIRECTORS;
+}
+
+export function directorOfCast(id: UltiDirectorId | StagingId): UltiDirectorId {
+  return isDirectorId(id) ? id : STAGING_TO_DIRECTOR[id];
+}
+
+export function stagingOfCast(id: UltiDirectorId | StagingId): StagingId {
+  return isDirectorId(id) ? ULTI_DIRECTORS[id].staging : id;
+}
+
+export function stagePhases([directorOrStaging, a, b, c]: UltiCast, heavyImpact = false): UltiPhase[] {
+  if (isDirectorId(directorOrStaging)) {
+    return DIRECTOR_BUILDERS[directorOrStaging](a, b, c, heavyImpact);
+  }
+  return STAGINGS[directorOrStaging](a, b, c, heavyImpact);
 }

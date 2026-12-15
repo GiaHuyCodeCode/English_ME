@@ -26,7 +26,7 @@ export function warmListFor(warriorId?: string, bossId?: BossArchetypeId): PfxNa
     const { hitFx, slash, entry } = SCHOOLS[school];
     for (const name of [hitFx, slash, entry]) if (name) names.add(name);
   }
-  if (warriorId) {
+  if (!hero && warriorId) {
     Object.values(SKILL_SLASH).forEach(add);
     add(SKILL_BURST[elementOf(getWarriorKit(warriorId as WarriorArchetypeId)?.finisherFx)]);
   }

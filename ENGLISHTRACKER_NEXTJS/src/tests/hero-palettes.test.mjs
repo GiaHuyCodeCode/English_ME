@@ -62,9 +62,14 @@ test('battle colours come from the palette; sparks keep the secondary colour', (
   }
 });
 
-test('a ramp without a known hero is built as before (boss attacks, unknown warriors)', () => {
+test('a ramp without a known hero uses hue-shifted shadows (boss attacks, unknown warriors)', () => {
   const colors = ['#7f1d1d', '#f87171', '#fecaca'];
   const plain = heroRamp(colors);
-  assert.deepEqual(plain, ['#260909', '#4c1111', '#7f1d1d', '#fecaca', '#ffffff']);
+  assert.equal(plain.length, 5);
+  assert.notEqual(plain[0], '#260909');
+  assert.notEqual(plain[1], '#4c1111');
+  assert.equal(plain[2], '#7f1d1d');
+  assert.equal(plain[3], '#fecaca');
+  assert.equal(plain[4], '#ffffff');
   assert.deepEqual(heroRamp(colors, 'no_such_hero'), plain);
 });

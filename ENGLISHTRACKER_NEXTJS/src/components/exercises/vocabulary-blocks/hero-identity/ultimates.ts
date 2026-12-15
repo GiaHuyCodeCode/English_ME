@@ -1,130 +1,143 @@
-// Each hero's ultimate: which staging, and the three effects that fill it (see stagings.ts for what a, b and c
-// do in each). Grouped by school, in the order of the roster's staging brief.
+// Each hero's ultimate: one of the 10 Ulti Director Archetypes and three themed cues (backdrop/setup,
+// transition/convergence, payoff) using the 27 hue-shifted PAL.* ramps and Wave D pixelfx modules.
 import type { UltiCast } from './stagings';
 
 export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
-  // Hơi Thở Diệt Quỷ
-  water_breather: ['K12', 'bubbles', 'waveCrash', 'splash'],
-  flame_pillar: ['K12', 'spiritFlame', 'fireTornado', 'flamePillar'],
-  thunder_ronin: ['K1', 'sparkArc', 'swordSlash', 'lightningStrike'],
-  emerald_saber: ['K12', 'leafStorm', 'tornado', 'spinSlash'],
-  crimson_moon: ['K6', 'smallExplosion', 'grenade', 'fireworkBurst'],
-  sun_breath: ['K12', 'spiritFlame', 'fireRing', 'meteor'],
-  mist_breath: ['K1', 'poof', 'doubleSlash', 'snowflakeBurst'],
-  insect_breath: ['K6', 'meleeThrust', 'butterfly', 'acidSplash'],
-  love_breath: ['K6', 'whipCrack', 'spinSlash', 'healingBloom'],
-  lunar_samurai: ['K1', 'shadowFlames', 'scytheReap', 'eclipse'],
-  // Nhãn Thuật & Chakra
-  spiral_ninja: ['K10', 'poof', 'daggerFlurry', 'manaBurst'],
-  nine_tails: ['K3', 'energyDisc', 'tornado', 'smallExplosion'],
-  storm_avenger: ['K7', 'stormCloud', 'lightningStrike', 'zapHit'],
-  scarlet_sharingan: ['K1', 'voidOrb', 'meleeThrust', 'chainLightning'],
-  // Bí Thuật Gia Tộc & Linh Thú
-  beast_tamer: ['K6', 'clawSwipe', 'daggerFlurry', 'groundSlam'],
-  ink_painter: ['K5', 'snake', 'shadowTendrils', 'smokeBomb'],
-  insect_shifter: ['K11', 'bat', 'poisonCloud', 'sporeBurst'],
-  sprout_guardian: ['K8', 'quake', 'rootSnare', 'thorns'],
-  shadow_summoner: ['K5', 'summonRise', 'heavyCleave', 'darkExplosion'],
-  // Khí Công & Tiểu Vũ Trụ
-  sun_saiyan: ['K3', 'waterOrb', 'plasmaExplosion', 'sunburst'],
-  ki_master: ['K4', 'sparkArc', 'arcaneBeam', 'plasmaExplosion'],
-  pegasus_knight: ['K6', 'meleeThrust', 'starFall', 'critHit'],
-  dragon_emperor: ['K12', 'geyser', 'waterJet', 'splash'],
-  phoenix_saint: ['K9', 'fireRing', 'meteor', 'featherBurst'],
-  // Sân Khấu Tinh Tú
-  moon_sailor: ['K7', 'sunburst', 'smite', 'healAoe'],
-  idol_mage: ['K4', 'hologram', 'arcaneBeam', 'fireworkBurst'],
-  // Ma Pháp Kỵ Sĩ Đoàn
-  black_clover: ['K9', 'shadowFlames', 'heavyCleave', 'darkExplosion'],
-  wind_yuno: ['K12', 'leafStorm', 'tornado', 'featherBurst'],
-  devil_hunter: ['K1', 'voidOrb', 'doubleSlash', 'darkExplosion'],
-  story_reader: ['K7', 'waterOrb', 'waveCrash', 'splash'],
-  // Đại Pháp Sư Nguyên Tố
-  fire_fairy: ['K9', 'sparkArc', 'flamethrower', 'flamePillar'],
-  reincarnated_mage: ['K7', 'stormCloud', 'lightningStrike', 'splash'],
-  returner_magic: ['K11', 'runeCircle', 'magicCircle', 'manaBurst'],
-  slime_king: ['K2', 'aurora', 'forceField', 'sunburst'],
-  solar_flux: ['K3', 'sunburst', 'meteor', 'flamePillar'],
-  // Lãnh Địa & Phá Luật
-  infinity_sorcerer: ['K2', 'blackHole', 'forceField', 'voidOrb'],
-  abyss_king: ['K2', 'hexSigil', 'graspingHands', 'doubleSlash'],
-  dream_swordsman: ['K10', 'hexSigil', 'iceShatter', 'doubleSlash'],
-  time_sage: ['K10', 'timeStop', 'daggerFlurry', 'hammerSmash'],
-  time_leaper: ['K10', 'graspingHands', 'soulDrain', 'darkExplosion'],
-  // Trừ Tà & Hỏa Ngục
-  spirit_medium: ['K11', 'soulDrain', 'voidOrb', 'blackHole'],
-  blue_exorcist: ['K9', 'spiritFlame', 'fireTornado', 'fireRing'],
-  void_reaper: ['K9', 'soulDrain', 'scytheReap', 'necroSkulls'],
-  // Giải Phóng Bankai
-  soul_swordsman: ['K9', 'shadowFlames', 'swordSlash', 'eclipse'],
-  electric_cat: ['K6', 'zapHit', 'sparkArc', 'lightningStrike'],
-  saw_berserker: ['K8', 'quake', 'heavyCleave', 'dirtExplosion'],
-  // Hải Tặc
-  rubber_captain: ['K9', 'poof', 'groundSlam', 'cartoonPow'],
-  three_sword: ['K1', 'spiritFlame', 'daggerFlurry', 'doubleSlash'],
-  flame_brawler: ['K3', 'fireball', 'meteor', 'fireRing'],
-  dumpling_chef: ['K6', 'spinSlash', 'meleeUppercut', 'fireTornado'],
-  // Giả Kim Thuật
-  steel_alchemist: ['K8', 'magicCircle', 'boulder', 'earthSpike'],
-  alchemist_flame: ['K1', 'spiritFlame', 'meleeThrust', 'bigExplosion'],
-  alchemy_princess: ['K11', 'energyDisc', 'hexSigil', 'holyPillar'],
-  // Cơ Giới & Khoa Học
-  stone_scientist: ['K2', 'laserGrid', 'forceField', 'iceShatter'],
-  estate_engineer: ['K8', 'quake', 'boulder', 'waveCrash'],
-  mecha_pilot: ['K9', 'energyCore', 'spearSweep', 'plasmaExplosion'],
-  greatest_builder: ['K10', 'spellCharge', 'laserBolt', 'portal'],
-  nano_murim: ['K10', 'hologram', 'daggerFlurry', 'empBlast'],
-  // Học Viện Anh Hùng
-  hero_academy: ['K6', 'whipCrack', 'sparkArc', 'tornado'],
-  blast_hero: ['K7', 'smallExplosion', 'grenade', 'dirtExplosion'],
-  gravity_hero: ['K7', 'boulder', 'meteor', 'quake'],
-  frost_flame: ['K8', 'frostNova', 'iceSpikes', 'flamePillar'],
-  // Siêu Cấp Một Đòn
-  caped_puncher: ['K1', 'poof', 'bluntHit', 'nuke'],
-  hero_hunter: ['K6', 'waterJet', 'whipCrack', 'critHit'],
-  esper_child: ['K12', 'quake', 'tornado', 'dirtExplosion'],
-  // Quyền Vương
-  boxer_ghost: ['K6', 'bluntHit', 'cartoonPow', 'critHit'],
-  murim_log: ['K11', 'magicMissile', 'ricochet', 'manaBurst'],
-  iron_monk: ['K7', 'godRays', 'smite', 'groundSlam'],
-  barbarian_survivor: ['K8', 'quake', 'heavyCleave', 'boulder'],
-  // Niệm
-  godspeed_kid: ['K6', 'zapHit', 'chainLightning', 'plasmaExplosion'],
-  hunters_chain: ['K11', 'whipCrack', 'hexSigil', 'soulDrain'],
-  card_magician: ['K11', 'vineWhip', 'daggerFlurry', 'fireworkBurst'],
-  levelling_farmer: ['K9', 'sparkArc', 'groundSlam', 'dirtExplosion'],
-  // Ác Ma & Sát Thủ
-  chain_hunter: ['K6', 'spinSlash', 'scytheReap', 'whipCrack'],
-  spy_thorn: ['K1', 'smokeBomb', 'daggerFlurry', 'cherryBlossoms'],
-  chainsaw_heart: ['K9', 'smokeBomb', 'heavyCleave', 'spinSlash'],
-  bomb_devil: ['K7', 'sparkArc', 'grenade', 'smallExplosion'],
-  // Quân Đoàn Bóng Đêm
-  solo_monarch: ['K5', 'summonRise', 'heavyCleave', 'shadowFlames'],
-  solo_iron: ['K1', 'shadowFlames', 'swordSlash', 'flamePillar'],
-  shadow_atomic: ['K3', 'voidOrb', 'nuke', 'sunburst'],
-  noble_vampire: ['K7', 'bat', 'iceLance', 'cherryBlossoms'],
-  // Tháp Thần & Thương
-  tower_bam: ['K11', 'waterJet', 'thorns', 'manaBurst'],
-  tower_khun: ['K2', 'aurora', 'iceCrystal', 'chainLightning'],
-  tower_rak: ['K8', 'quake', 'spearSweep', 'earthSpike'],
-  tower_climber: ['K7', 'shootingStars', 'spearSweep', 'dirtExplosion'],
-  spear_hero: ['K4', 'sunburst', 'arcaneBeam', 'flamePillar'],
-  // Võ Lâm Kiếm Khí
-  mount_hua: ['K12', 'cherryBlossoms', 'daggerFlurry', 'healingBloom'],
-  plum_swordsman: ['K1', 'snow', 'swordSlash', 'cherryBlossoms'],
-  murim_reborn: ['K12', 'shadowFlames', 'tornado', 'dirtExplosion'],
-  nano_demon: ['K10', 'laserGrid', 'swordSlash', 'empBlast'],
-  // Kiếm Tốc
-  azure_blade: ['K6', 'doubleSlash', 'spinSlash', 'critHit'],
-  aurora_valkyrie: ['K6', 'meleeThrust', 'daggerFlurry', 'holyPillar'],
-  dungeon_farmer: ['K3', 'spellCharge', 'holyPillar', 'sunburst'],
-  // Cuồng Chiến & Người Khổng Lồ
-  steel_vanguard: ['K9', 'shadowFlames', 'heavyCleave', 'groundSlam'],
-  sky_scout: ['K6', 'spinSlash', 'doubleSlash', 'bluntHit'],
-  titan_heir: ['K8', 'quake', 'groundSlam', 'dirtExplosion'],
-  shield_hero: ['K11', 'forceField', 'rootSnare', 'shadowFlames'],
-  // Chòm Sao & Kịch Bản
-  reader_omniscient: ['K2', 'starFall', 'forceField', 'holyPillar'],
-  constellation_writer: ['K5', 'ghost', 'flamethrower', 'shadowFlames'],
-  unordinary_ace: ['K4', 'arcaneMissiles', 'arcaneBeam', 'magicCircle'],
+  // 1. Hơi Thở Diệt Quỷ (breathing)
+  water_breather: ['D01_DOMAIN_OVERRIDE', { fx: 'rain', palette: 'water', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'ice', at: 'screen' }, { fx: 'waveCrash', palette: 'water' }],
+  flame_pillar: ['D05_BEAM_OVERDRIVE', { fx: 'fireRing', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'burnAway', palette: 'ember', at: 'screen' }, { fx: 'flamethrower', palette: 'fire', at: 'hero' }],
+  thunder_ronin: ['D03_IAIDO_DELAYED', { fx: 'chargeUp', palette: 'volt', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'slashWipe', palette: 'volt', at: 'screen' }, { fx: 'thunderclap', palette: 'electric', actorProxy: 'boss' }],
+  emerald_saber: ['D09_SPEED_BLITZ', { fx: 'fallingLeaves', palette: 'leaf', layer: 'back', at: 'screen' }, { fx: 'clawSwipe', palette: 'heal', actorProxy: 'boss' }, { fx: 'tornado', palette: 'leaf' }],
+  crimson_moon: ['D10_THEATRICAL_FINALE', { fx: 'confetti', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'diamondWipe', palette: 'gold', at: 'screen' }, { fx: 'fireworkBurst', palette: 'fire' }],
+  lunar_samurai: ['D01_DOMAIN_OVERRIDE', { fx: 'eclipse', palette: 'blood', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'arcane', at: 'screen' }, { fx: 'darkExplosion', palette: 'blood' }],
+  sun_breath: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', palette: 'water', layer: 'back', at: 'floor' }, { fx: 'burnAway', palette: 'gold', at: 'screen' }, { fx: 'fireTornado', palette: 'fire' }],
+  mist_breath: ['D03_IAIDO_DELAYED', { fx: 'fog', palette: 'ice', layer: 'back', at: 'screen' }, { fx: 'blinds', palette: 'smoke', at: 'screen' }, { fx: 'iceShatter', palette: 'ice' }],
+  insect_breath: ['D04_CRITTER_SWARM', { fx: 'butterfly', palette: 'arcane', layer: 'back', at: 'mid' }, { fx: 'poisonCloud', palette: 'neon' }, { fx: 'poisoned', palette: 'poison', actorProxy: 'boss' }],
+  love_breath: ['D10_THEATRICAL_FINALE', { fx: 'cherryBlossoms', palette: 'neon', layer: 'back', at: 'screen' }, { fx: 'starIris', palette: 'candy', at: 'screen' }, { fx: 'healingBloom', palette: 'neon' }],
+
+  // 2. Nhãn Thuật & Chakra (chakra)
+  spiral_ninja: ['D03_IAIDO_DELAYED', { fx: 'teleporterPad', palette: 'volt', layer: 'back', at: 'floor' }, { fx: 'blinkOut', palette: 'volt', at: 'hero', actorProxy: 'hero' }, { fx: 'ballLightning', palette: 'electric' }],
+  nine_tails: ['D02_DUAL_ELEMENT', { fx: 'chargeUp', palette: 'gold', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'energyDisc', palette: 'electric', motion: 'travel' }, { fx: 'nuke', palette: 'gold' }],
+  storm_avenger: ['D07_COLOSSAL_DROP', { fx: 'storm', palette: 'electric', layer: 'back', at: 'screen' }, { fx: 'stormCloud', palette: 'shadow', at: 'sky', motion: 'drop' }, { fx: 'lightningStrike', palette: 'electric' }],
+  scarlet_sharingan: ['D06_CHRONO_GLITCH', { fx: 'eyeball', palette: 'blood', layer: 'back', at: 'mid' }, { fx: 'portal', palette: 'arcane', at: 'boss' }, { fx: 'thunderclap', palette: 'electric', actorProxy: 'boss' }],
+
+  // 3. Bí Thuật Gia Tộc & Linh Thú (clan)
+  beast_tamer: ['D09_SPEED_BLITZ', { fx: 'smokeBomb', palette: 'dust', layer: 'back', at: 'hero' }, { fx: 'clawSwipe', palette: 'ember', actorProxy: 'boss' }, { fx: 'groundSlam', palette: 'dust' }],
+  ink_painter: ['D04_CRITTER_SWARM', { fx: 'snake', palette: 'smoke', layer: 'back', at: 'floor' }, { fx: 'pixelDissolve', palette: 'smoke', at: 'screen' }, { fx: 'shadowTendrils', palette: 'bone' }],
+  insect_shifter: ['D04_CRITTER_SWARM', { fx: 'fireflies', palette: 'shadow', layer: 'back', at: 'screen' }, { fx: 'lifeSteal', palette: 'poison', actorProxy: 'boss' }, { fx: 'sporeBurst', palette: 'poison' }],
+  sprout_guardian: ['D07_COLOSSAL_DROP', { fx: 'halo', palette: 'gold', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'boulder', palette: 'wood', at: 'sky', motion: 'drop' }, { fx: 'earthSpike', palette: 'wood' }],
+  shadow_summoner: ['D04_CRITTER_SWARM', { fx: 'frog', palette: 'shadow', layer: 'back', at: 'floor' }, { fx: 'summonRise', palette: 'gold', at: 'floor' }, { fx: 'holyPillar', palette: 'gold' }],
+
+  // 4. Khí Công & Tiểu Vũ Trụ (ki + stage)
+  sun_saiyan: ['D07_COLOSSAL_DROP', { fx: 'godRays', palette: 'electric', layer: 'back', at: 'screen' }, { fx: 'plasmaBall', palette: 'electric', at: 'sky', motion: 'drop' }, { fx: 'sunburst', palette: 'gold' }],
+  ki_master: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', palette: 'volt', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'diamondWipe', palette: 'volt', at: 'screen' }, { fx: 'arcaneBeam', palette: 'volt', at: 'hero', actorProxy: 'hero' }],
+  pegasus_knight: ['D09_SPEED_BLITZ', { fx: 'shootingStars', palette: 'electric', layer: 'back', at: 'screen' }, { fx: 'starFall', palette: 'gold' }, { fx: 'smite', palette: 'gold' }],
+  dragon_emperor: ['D08_FORTRESS_COUNTER', { fx: 'divineShield', palette: 'heal', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'waterfall', palette: 'heal', at: 'boss' }, { fx: 'geyser', palette: 'heal', at: 'floor' }],
+  phoenix_saint: ['D04_CRITTER_SWARM', { fx: 'bird', palette: 'fire', layer: 'back', at: 'mid' }, { fx: 'resurrection', palette: 'fire', at: 'hero', actorProxy: 'hero' }, { fx: 'fireTornado', palette: 'neon' }],
+  moon_sailor: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', palette: 'neon', layer: 'back', at: 'screen' }, { fx: 'starIris', palette: 'holy', at: 'screen' }, { fx: 'healAoe', palette: 'neon', at: 'floor' }],
+
+  // 5. Ma Pháp Kỵ Sĩ Đoàn (knight)
+  black_clover: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', palette: 'blood', layer: 'back', at: 'hero' }, { fx: 'slashWipe', palette: 'shadow', at: 'screen' }, { fx: 'darkExplosion', palette: 'blood' }],
+  wind_yuno: ['D02_DUAL_ELEMENT', { fx: 'wisp', palette: 'heal', layer: 'back', at: 'hero' }, { fx: 'starIris', palette: 'gold', at: 'screen' }, { fx: 'tornado', palette: 'heal' }],
+  devil_hunter: ['D03_IAIDO_DELAYED', { fx: 'blackHole', palette: 'shadow', layer: 'back', at: 'mid' }, { fx: 'slashWipe', palette: 'arcane', at: 'screen' }, { fx: 'voidOrb', palette: 'shadow' }],
+  story_reader: ['D05_BEAM_OVERDRIVE', { fx: 'fishSchool', palette: 'water', layer: 'back', at: 'mid' }, { fx: 'whirlpool', palette: 'water', at: 'floor' }, { fx: 'waterJet', palette: 'electric', at: 'hero' }],
+
+  // 6. Đại Pháp Sư Nguyên Tố (archmage)
+  fire_fairy: ['D02_DUAL_ELEMENT', { fx: 'fireRing', palette: 'fire', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'lightningStrike', palette: 'volt', at: 'mid' }, { fx: 'fireBreath', palette: 'fire', at: 'hero' }],
+  reincarnated_mage: ['D07_COLOSSAL_DROP', { fx: 'clouds', palette: 'water', layer: 'back', at: 'screen' }, { fx: 'stormCloud', palette: 'electric', at: 'sky', motion: 'drop' }, { fx: 'rainSplash', palette: 'water', at: 'floor' }],
+  returner_magic: ['D08_FORTRESS_COUNTER', { fx: 'magicCircle', palette: 'cyber', layer: 'back', at: 'floor' }, { fx: 'scanner', palette: 'cyber', at: 'boss', actorProxy: 'boss' }, { fx: 'manaBurst', palette: 'arcane' }],
+  slime_king: ['D01_DOMAIN_OVERRIDE', { fx: 'slime', palette: 'cyber', layer: 'back', at: 'hero' }, { fx: 'pixelDissolve', palette: 'holy', at: 'screen' }, { fx: 'disintegrate', palette: 'holy', actorProxy: 'boss' }],
+  solar_flux: ['D07_COLOSSAL_DROP', { fx: 'godRays', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'meteor', palette: 'gold', at: 'sky', motion: 'drop' }, { fx: 'burnAway', palette: 'fire', at: 'screen' }],
+
+  // 7. Lãnh Địa & Phá Luật (domain)
+  infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'aurora', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'iris', palette: 'night', at: 'screen' }, { fx: 'voidOrb', palette: 'arcane', at: 'mid' }],
+  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'fireTornado', palette: 'fire' }],
+  dream_swordsman: ['D06_CHRONO_GLITCH', { fx: 'runeCircle', palette: 'arcane', layer: 'back', at: 'floor' }, { fx: 'confused', palette: 'arcane', actorProxy: 'boss' }, { fx: 'shatterWipe', palette: 'ice', at: 'screen' }],
+  time_sage: ['D06_CHRONO_GLITCH', { fx: 'timeStop', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'glitchWipe', palette: 'gold', at: 'screen' }, { fx: 'heavyLanding', palette: 'gold', actorProxy: 'boss' }],
+  time_leaper: ['D06_CHRONO_GLITCH', { fx: 'curse', palette: 'shadow', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'resurrection', palette: 'arcane', at: 'hero', actorProxy: 'hero' }, { fx: 'graspingHands', palette: 'shadow', at: 'floor' }],
+
+  // 8. Trừ Tà & Hỏa Ngục (exorcist)
+  spirit_medium: ['D01_DOMAIN_OVERRIDE', { fx: 'runeCircle', palette: 'holy', layer: 'back', at: 'floor' }, { fx: 'curse', palette: 'shadow', at: 'boss', actorProxy: 'boss' }, { fx: 'blackHole', palette: 'shadow' }],
+  blue_exorcist: ['D05_BEAM_OVERDRIVE', { fx: 'wisp', palette: 'cyber', layer: 'back', at: 'hero' }, { fx: 'burnAway', palette: 'cyber', at: 'screen' }, { fx: 'flamePillar', palette: 'electric', at: 'boss' }],
+  void_reaper: ['D01_DOMAIN_OVERRIDE', { fx: 'soulRise', palette: 'bone', layer: 'back', at: 'floor', actorProxy: 'boss' }, { fx: 'eclipse', palette: 'blood', at: 'screen' }, { fx: 'scytheReap', palette: 'blood', actorProxy: 'boss' }],
+
+  // 9. Giải Phóng Bankai (bankai)
+  soul_swordsman: ['D03_IAIDO_DELAYED', { fx: 'rain', palette: 'shadow', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'shadow', at: 'screen' }, { fx: 'arcaneBeam', palette: 'blood', at: 'hero', actorProxy: 'hero' }],
+  electric_cat: ['D09_SPEED_BLITZ', { fx: 'electrified', palette: 'volt', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'chainLightning', palette: 'volt', at: 'hero', actorProxy: 'hero' }, { fx: 'plasmaExplosion', palette: 'arcane' }],
+  saw_berserker: ['D07_COLOSSAL_DROP', { fx: 'flyingSkull', palette: 'gold', layer: 'back', at: 'mid' }, { fx: 'heavyCleave', palette: 'blood', at: 'sky', motion: 'drop', actorProxy: 'boss' }, { fx: 'quake', palette: 'blood', at: 'floor' }],
+
+  // 10. Hải Tặc (pirate)
+  rubber_captain: ['D07_COLOSSAL_DROP', { fx: 'clouds', palette: 'bone', layer: 'back', at: 'screen' }, { fx: 'hammerSmash', palette: 'blood', at: 'sky', motion: 'drop', actorProxy: 'boss' }, { fx: 'cartoonPow', palette: 'volt' }],
+  three_sword: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', palette: 'heal', layer: 'back', at: 'hero' }, { fx: 'slashWipe', palette: 'heal', at: 'screen' }, { fx: 'heavyCleave', palette: 'blood', actorProxy: 'boss' }],
+  flame_brawler: ['D07_COLOSSAL_DROP', { fx: 'fireflies', palette: 'fire', layer: 'back', at: 'screen' }, { fx: 'meteor', palette: 'lava', at: 'sky', motion: 'drop' }, { fx: 'dissolveBurn', palette: 'fire', actorProxy: 'boss' }],
+  dumpling_chef: ['D09_SPEED_BLITZ', { fx: 'haste', palette: 'electric', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'meleeUppercut', palette: 'cyber', actorProxy: 'boss' }, { fx: 'fireTornado', palette: 'electric' }],
+
+  // 11. Giả Kim & Kỹ Thuật (alchemy + machina)
+  steel_alchemist: ['D08_FORTRESS_COUNTER', { fx: 'magicCircle', palette: 'cyber', layer: 'back', at: 'floor' }, { fx: 'sparkArc', palette: 'cyber', at: 'boss' }, { fx: 'earthSpike', palette: 'stone', at: 'floor' }],
+  alchemist_flame: ['D05_BEAM_OVERDRIVE', { fx: 'fireRing', palette: 'fire', layer: 'back', at: 'floor', actorProxy: 'hero' }, { fx: 'burnAway', palette: 'fire', at: 'screen' }, { fx: 'dissolveBurn', palette: 'lava', actorProxy: 'boss' }],
+  alchemy_princess: ['D08_FORTRESS_COUNTER', { fx: 'runeCircle', palette: 'gold', layer: 'back', at: 'floor' }, { fx: 'blessing', palette: 'heal', at: 'hero', actorProxy: 'hero' }, { fx: 'holyPillar', palette: 'gold' }],
+  stone_scientist: ['D08_FORTRESS_COUNTER', { fx: 'hologram', palette: 'matrix', layer: 'back', at: 'screen' }, { fx: 'crtOff', palette: 'matrix', at: 'screen' }, { fx: 'petrified', palette: 'stone', actorProxy: 'boss' }],
+  estate_engineer: ['D10_THEATRICAL_FINALE', { fx: 'coinSpin', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'quake', palette: 'earth', at: 'floor' }, { fx: 'waterfall', palette: 'water', at: 'floor' }],
+  mecha_pilot: ['D05_BEAM_OVERDRIVE', { fx: 'energyCore', palette: 'matrix', layer: 'back', at: 'hero' }, { fx: 'diamondWipe', palette: 'matrix', at: 'screen' }, { fx: 'nuke', palette: 'gold' }],
+  greatest_builder: ['D06_CHRONO_GLITCH', { fx: 'teleporterPad', palette: 'cyber', layer: 'back', at: 'floor' }, { fx: 'warpIn', palette: 'cyber', at: 'boss', actorProxy: 'boss' }, { fx: 'plasmaExplosion', palette: 'neon' }],
+  nano_murim: ['D06_CHRONO_GLITCH', { fx: 'hologram', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'glitchWipe', palette: 'neon', at: 'screen' }, { fx: 'empBlast', palette: 'cyber' }],
+
+  // 12. Anh Hùng & Siêu Năng (academy + onepunch)
+  hero_academy: ['D09_SPEED_BLITZ', { fx: 'electrified', palette: 'heal', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'vineWhip', palette: 'shadow' }, { fx: 'groundSlam', palette: 'heal', at: 'floor' }],
+  blast_hero: ['D07_COLOSSAL_DROP', { fx: 'jetpack', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'fireTornado', palette: 'ember', at: 'sky', motion: 'drop' }, { fx: 'bigExplosion', palette: 'fire' }],
+  gravity_hero: ['D07_COLOSSAL_DROP', { fx: 'tractorBeam', palette: 'neon', layer: 'back', at: 'floor' }, { fx: 'boulder', palette: 'stone', at: 'sky', motion: 'drop' }, { fx: 'dirtExplosion', palette: 'neon' }],
+  frost_flame: ['D02_DUAL_ELEMENT', { fx: 'blizzardVortex', palette: 'ice', layer: 'back', at: 'floor' }, { fx: 'shatterWipe', palette: 'ice', at: 'screen' }, { fx: 'flamePillar', palette: 'ember' }],
+  caped_puncher: ['D07_COLOSSAL_DROP', { fx: 'clouds', palette: 'bone', layer: 'back', at: 'screen' }, { fx: 'shatterWipe', palette: 'bone', at: 'screen' }, { fx: 'nuke', palette: 'blood' }],
+  hero_hunter: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', palette: 'water', layer: 'back', at: 'hero' }, { fx: 'glitchWipe', palette: 'night', at: 'screen' }, { fx: 'blackHole', palette: 'arcane' }],
+  esper_child: ['D07_COLOSSAL_DROP', { fx: 'aurora', palette: 'matrix', layer: 'back', at: 'screen' }, { fx: 'tractorBeam', palette: 'heal', at: 'sky', motion: 'drop' }, { fx: 'tornado', palette: 'heal' }],
+
+  // 13. Quyền Vương (brawler)
+  boxer_ghost: ['D09_SPEED_BLITZ', { fx: 'haste', palette: 'dust', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'meleeUppercut', palette: 'blood', actorProxy: 'boss' }, { fx: 'cartoonPow', palette: 'blood' }],
+  murim_log: ['D03_IAIDO_DELAYED', { fx: 'shootingStars', palette: 'electric', layer: 'back', at: 'screen' }, { fx: 'implosion', palette: 'blood', at: 'boss' }, { fx: 'disintegrate', palette: 'blood', actorProxy: 'boss' }],
+  iron_monk: ['D05_BEAM_OVERDRIVE', { fx: 'halo', palette: 'gold', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'godRays', palette: 'gold', at: 'screen' }, { fx: 'sunburst', palette: 'holy' }],
+  barbarian_survivor: ['D07_COLOSSAL_DROP', { fx: 'rage', palette: 'blood', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'boulder', palette: 'wood', at: 'sky', motion: 'drop' }, { fx: 'dirtExplosion', palette: 'dust' }],
+
+  // 14. Thợ Săn & Ác Ma (nen + devil)
+  godspeed_kid: ['D09_SPEED_BLITZ', { fx: 'electrified', palette: 'electric', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'chainLightning', palette: 'cyber', actorProxy: 'boss' }, { fx: 'thunderclap', palette: 'electric', actorProxy: 'boss' }],
+  hunters_chain: ['D08_FORTRESS_COUNTER', { fx: 'eyeball', palette: 'blood', layer: 'back', at: 'hero' }, { fx: 'rootSnare', palette: 'metal', at: 'boss', actorProxy: 'boss' }, { fx: 'curse', palette: 'blood', actorProxy: 'boss' }],
+  card_magician: ['D10_THEATRICAL_FINALE', { fx: 'confetti', palette: 'candy', layer: 'back', at: 'screen' }, { fx: 'diamondWipe', palette: 'neon', at: 'screen' }, { fx: 'whipCrack', palette: 'neon', actorProxy: 'boss' }],
+  levelling_farmer: ['D07_COLOSSAL_DROP', { fx: 'chargeUp', palette: 'gold', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'hammerSmash', palette: 'gold', at: 'sky', motion: 'drop', actorProxy: 'boss' }, { fx: 'bigExplosion', palette: 'ember' }],
+  chain_hunter: ['D09_SPEED_BLITZ', { fx: 'bleeding', palette: 'blood', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'scytheReap', palette: 'blood', actorProxy: 'boss' }, { fx: 'daggerFlurry', palette: 'metal', actorProxy: 'boss' }],
+  spy_thorn: ['D03_IAIDO_DELAYED', { fx: 'cherryBlossoms', palette: 'blood', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'gold', at: 'screen' }, { fx: 'critHit', palette: 'blood' }],
+  chainsaw_heart: ['D09_SPEED_BLITZ', { fx: 'rage', palette: 'blood', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'spinSlash', palette: 'ember', actorProxy: 'boss' }, { fx: 'heavyCleave', palette: 'blood', actorProxy: 'boss' }],
+  bomb_devil: ['D07_COLOSSAL_DROP', { fx: 'fireworkRocket', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'burnAway', palette: 'lava', at: 'screen' }, { fx: 'bigExplosion', palette: 'lava' }],
+
+  // 15. Quân Đoàn Bóng Đêm (shadow)
+  solo_monarch: ['D04_CRITTER_SWARM', { fx: 'ghost', palette: 'shadow', layer: 'back', at: 'floor' }, { fx: 'soulRise', palette: 'arcane', actorProxy: 'boss' }, { fx: 'shadowFlames', palette: 'shadow' }],
+  solo_iron: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', palette: 'blood', layer: 'back', at: 'hero' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'lightningStrike', palette: 'arcane' }],
+  shadow_atomic: ['D05_BEAM_OVERDRIVE', { fx: 'magicCircle', palette: 'arcane', layer: 'back', at: 'floor' }, { fx: 'pixelDissolve', palette: 'arcane', at: 'screen' }, { fx: 'nuke', palette: 'arcane' }],
+  noble_vampire: ['D01_DOMAIN_OVERRIDE', { fx: 'bat', palette: 'blood', layer: 'back', at: 'mid' }, { fx: 'eclipse', palette: 'blood', at: 'screen' }, { fx: 'lifeSteal', palette: 'blood', actorProxy: 'boss' }],
+
+  // 16. Tháp Thần & Thương (tower)
+  tower_bam: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', palette: 'water', layer: 'back', at: 'floor' }, { fx: 'butterfly', palette: 'cyber', at: 'mid' }, { fx: 'waterJet', palette: 'water', at: 'hero' }],
+  tower_khun: ['D08_FORTRESS_COUNTER', { fx: 'laserGrid', palette: 'ice', layer: 'back', at: 'floor' }, { fx: 'hologram', palette: 'cyber', at: 'boss' }, { fx: 'iceShatter', palette: 'ice' }],
+  tower_rak: ['D07_COLOSSAL_DROP', { fx: 'dirtExplosion', palette: 'earth', layer: 'back', at: 'hero' }, { fx: 'boulder', palette: 'stone', at: 'sky', motion: 'drop' }, { fx: 'quake', palette: 'earth', at: 'floor' }],
+  tower_climber: ['D03_IAIDO_DELAYED', { fx: 'runeCircle', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'arrow', palette: 'blood', motion: 'travel' }],
+  spear_hero: ['D05_BEAM_OVERDRIVE', { fx: 'featherBurst', palette: 'gold', layer: 'back', at: 'hero' }, { fx: 'shootingStars', palette: 'gold', at: 'screen' }, { fx: 'arcaneBeam', palette: 'gold', at: 'hero', actorProxy: 'hero' }],
+
+  // 17. Võ Lâm Kiếm Khí (murim)
+  mount_hua: ['D10_THEATRICAL_FINALE', { fx: 'cherryBlossoms', palette: 'neon', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'neon', at: 'screen' }, { fx: 'healingBloom', palette: 'neon' }],
+  plum_swordsman: ['D02_DUAL_ELEMENT', { fx: 'snow', palette: 'ice', layer: 'back', at: 'screen' }, { fx: 'shatterWipe', palette: 'ice', at: 'screen' }, { fx: 'cherryBlossoms', palette: 'neon', at: 'screen' }],
+  murim_reborn: ['D03_IAIDO_DELAYED', { fx: 'fog', palette: 'shadow', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'cyber', at: 'screen' }, { fx: 'tornado', palette: 'shadow' }],
+  nano_demon: ['D06_CHRONO_GLITCH', { fx: 'scanner', palette: 'cyber', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'glitchWipe', palette: 'cyber', at: 'screen' }, { fx: 'empBlast', palette: 'arcane' }],
+
+  // 18. Kiếm Sĩ Huyền Thoại (blades + berserker)
+  azure_blade: ['D09_SPEED_BLITZ', { fx: 'haste', palette: 'cyber', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'doubleSlash', palette: 'cyber', actorProxy: 'boss' }, { fx: 'spinSlash', palette: 'shadow', actorProxy: 'boss' }],
+  aurora_valkyrie: ['D09_SPEED_BLITZ', { fx: 'featherBurst', palette: 'holy', layer: 'back', at: 'hero' }, { fx: 'meleeThrust', palette: 'cyber', actorProxy: 'boss' }, { fx: 'holyPillar', palette: 'holy' }],
+  dungeon_farmer: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', palette: 'holy', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'starIris', palette: 'holy', at: 'screen' }, { fx: 'flamethrower', palette: 'fire', at: 'hero' }],
+  steel_vanguard: ['D03_IAIDO_DELAYED', { fx: 'rage', palette: 'blood', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'heavyCleave', palette: 'metal', actorProxy: 'boss' }],
+  sky_scout: ['D09_SPEED_BLITZ', { fx: 'jetpack', palette: 'smoke', layer: 'back', at: 'hero' }, { fx: 'slashWipe', palette: 'metal', at: 'screen' }, { fx: 'critHit', palette: 'metal' }],
+  titan_heir: ['D07_COLOSSAL_DROP', { fx: 'fog', palette: 'ember', layer: 'back', at: 'screen' }, { fx: 'lightningStrike', palette: 'volt', at: 'sky', motion: 'drop' }, { fx: 'heavyLanding', palette: 'ember', actorProxy: 'boss' }],
+  shield_hero: ['D08_FORTRESS_COUNTER', { fx: 'divineShield', palette: 'heal', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'curse', palette: 'blood', at: 'boss', actorProxy: 'boss' }, { fx: 'thorns', palette: 'blood', at: 'floor' }],
+
+  // 19. Chòm Sao & Kịch Bản (stars)
+  reader_omniscient: ['D01_DOMAIN_OVERRIDE', { fx: 'hologram', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'pixelDissolve', palette: 'cyber', at: 'screen' }, { fx: 'holyPillar', palette: 'holy' }],
+  constellation_writer: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', palette: 'arcane', layer: 'back', at: 'screen' }, { fx: 'blinds', palette: 'arcane', at: 'screen' }, { fx: 'starFall', palette: 'gold' }],
+  idol_mage: ['D05_BEAM_OVERDRIVE', { fx: 'confetti', palette: 'candy', layer: 'back', at: 'screen' }, { fx: 'hologram', palette: 'cyber', at: 'screen' }, { fx: 'arcaneBeam', palette: 'cyber', at: 'hero', actorProxy: 'hero' }],
+  unordinary_ace: ['D06_CHRONO_GLITCH', { fx: 'glitch', palette: 'shadow', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'glitchWipe', palette: 'volt', at: 'screen' }, { fx: 'lightningStrike', palette: 'shadow' }],
 };

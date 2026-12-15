@@ -2,34 +2,73 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 import { HERO_ULTI_CAST } from '../components/exercises/vocabulary-blocks/hero-identity/ultimates.ts';
-import { STAGING_PAYLOAD, stagePhases } from '../components/exercises/vocabulary-blocks/hero-identity/stagings.ts';
+import * as stagingsMod from '../components/exercises/vocabulary-blocks/hero-identity/stagings.ts';
 import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
 import { createPixelFxLayer, FINISHER_MAX_S } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 
+const { stagePhases } = stagingsMod;
+
+const EXPECTED_DIRECTORS = [
+  'D01_DOMAIN_OVERRIDE',
+  'D02_DUAL_ELEMENT',
+  'D03_IAIDO_DELAYED',
+  'D04_CRITTER_SWARM',
+  'D05_BEAM_OVERDRIVE',
+  'D06_CHRONO_GLITCH',
+  'D07_COLOSSAL_DROP',
+  'D08_FORTRESS_COUNTER',
+  'D09_SPEED_BLITZ',
+  'D10_THEATRICAL_FINALE',
+];
+
 const heroes = Object.entries(HERO_IDENTITY);
-const payload = (cast) => {
-  const part = cast[{ a: 1, b: 2, c: 3 }[STAGING_PAYLOAD[cast[0]]]];
-  return typeof part === 'string' ? part : part.fx;
+const payload = (cast, h) => {
+  const slot = stagingsMod.STAGING_PAYLOAD?.[cast[0]];
+  if (slot) {
+    const part = cast[{ a: 1, b: 2, c: 3 }[slot]];
+    return typeof part === 'string' ? part : part.fx;
+  }
+  return h.ulti.phases.at(-1)?.fx;
 };
 
-test('every hero has a cast, spread over the twelve stagings as briefed', () => {
+test('every hero has a cast and is assigned to one of the 10 Ulti Director Archetypes (>= 4 each)', () => {
+  assert.equal(heroes.length, 100);
   assert.deepEqual(Object.keys(HERO_ULTI_CAST).sort(), heroes.map(([id]) => id).sort());
-  const count = {};
-  for (const [k] of Object.values(HERO_ULTI_CAST)) count[k] = (count[k] ?? 0) + 1;
-  assert.deepEqual(count, { K1: 11, K2: 6, K3: 6, K4: 4, K5: 4, K6: 15, K7: 10, K8: 8, K9: 11, K10: 7, K11: 9, K12: 9 });
-});
 
-test('an impact frame only where one decisive contact ends the ultimate', () => {
+  const exported = stagingsMod.ULTI_DIRECTORS;
+  assert.ok(exported, 'stagings.ts must export ULTI_DIRECTORS');
+  const directorList = Array.isArray(exported) ? exported : Object.keys(exported);
+  assert.deepEqual([...directorList].sort(), [...EXPECTED_DIRECTORS].sort());
+
+  const count = {};
   for (const [id, h] of heroes) {
-    const flashes = h.ulti.phases.filter((p) => p.fx === 'impactFrame').length;
-    assert.equal(flashes, ['K3', 'K4', 'K6', 'K7', 'K9'].includes(h.ulti.staging) ? 1 : 0, `${id} ${h.ulti.staging}`);
+    const director = h.ulti.director;
+    assert.ok(
+      EXPECTED_DIRECTORS.includes(director),
+      `${id} must declare a valid UltiDirectorId in HERO_IDENTITY[id].ulti.director, got ${String(director)}`,
+    );
+    count[director] = (count[director] ?? 0) + 1;
+  }
+  for (const d of EXPECTED_DIRECTORS) {
+    assert.ok((count[d] ?? 0) >= 4, `director ${d} must have at least 4 heroes, got ${count[d] ?? 0}`);
   }
 });
 
-test('school mates on the same staging land a different payload', () => {
+test('impactFrame is reserved for 18-22 heavyweight ultimates across the 100 heroes', () => {
+  let count = 0;
+  for (const [id, h] of heroes) {
+    const flashes = h.ulti.phases.filter((p) => p.fx === 'impactFrame').length;
+    assert.ok(flashes <= 1, `${id} has ${flashes} impactFrames (max 1)`);
+    if (flashes > 0) count++;
+  }
+  assert.ok(count >= 18 && count <= 22, `expected 18 <= impactFrame hero count <= 22, got ${count}`);
+});
+
+test('school mates on the same staging or director land a different payload', () => {
   const seen = new Map();
   for (const [id, h] of heroes) {
-    const key = `${h.school}:${h.ulti.staging}:${payload(HERO_ULTI_CAST[id])}`;
+    const group = h.ulti.director ?? h.ulti.staging;
+    const key = `${h.school}:${group}:${payload(HERO_ULTI_CAST[id], h)}`;
     assert.ok(!seen.has(key), `${seen.get(key)} and ${id} look alike (${key})`);
     seen.set(key, id);
   }
