@@ -1229,9 +1229,6 @@
 .evoAura[data-tier='4'] { inset: -16% -14% -2%; opacity: .95; box-shadow: inset 0 -.8rem 1.4rem -.5rem var(--evo-c2); }
 @media (prefers-reduced-motion: reduce) { .evoAura { animation: none; } }
 
-/* An evolved hero also grows: individual `scale` does not clash with the frame loop's inline transform. */
-.hero[data-evo='3'] .heroSprite { scale: 1.12; transform-origin: 50% 100%; }
-.hero[data-evo='4'] .heroSprite { scale: 1.25; transform-origin: 50% 100%; }
 .evoAura[data-tier='4']::after {
   content: '';
   position: absolute;

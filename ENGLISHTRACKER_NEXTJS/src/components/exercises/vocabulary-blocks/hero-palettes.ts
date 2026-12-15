@@ -2,6 +2,8 @@
 // roster's primaryColor still drives the lobby, leaderboard and chibi art. Grouped by the planned 24 schools.
 // hero-palettes.test.mjs keeps every pair apart and every ramp readable on the night arena.
 
+import { formLookFor } from '../../../lib/form-looks';
+
 export type HeroPalette = readonly [dark: string, main: string, hot: string];
 
 export const HERO_PALETTE: Readonly<Record<string, HeroPalette>> = {
@@ -130,3 +132,14 @@ export const HERO_PALETTE: Readonly<Record<string, HeroPalette>> = {
   constellation_writer: ['#1b1b1b', '#c9a23f', '#e3c8ff'],
   unordinary_ace: ['#102a12', '#38b000', '#c8b6ff'],
 };
+
+/**
+ * A hero's effect colours at a given star. Evolved forms (form-looks) recolour skills to match the new look; every
+ * other hero and ★1 keep their own ramp.
+ */
+export function heroPaletteFor(id: string | undefined, form: number): HeroPalette | undefined {
+  const base = id ? HERO_PALETTE[id] : undefined;
+  const fl = formLookFor(id, form);
+  if (!id || !fl?.aura) return base;
+  return [fl.coatDark ?? base?.[0] ?? '#1a1033', fl.aura, fl.weaponPalette?.[3] ?? base?.[2] ?? '#ffffff'];
+}

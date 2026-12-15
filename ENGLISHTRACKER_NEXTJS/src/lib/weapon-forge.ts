@@ -441,6 +441,8 @@ export function drawForm4Companion(
 
 export interface DrawForgedWeaponParams {
   warriorId: WarriorArchetypeId;
+  /** An evolved form's weapon colours [dark, mid, bright, glow]; the hero's own palette when absent. */
+  palette?: readonly [string, string, string, string];
   hand: readonly [number, number];
   backHand: readonly [number, number];
   angle: number;
@@ -467,7 +469,8 @@ function drawBackEquipment(
   bpData: WeaponBlueprint,
   p: DrawForgedWeaponParams,
 ): void {
-  const { backWeapon, palette } = bpData;
+  const { backWeapon } = bpData;
+  const palette = p.palette ?? bpData.palette;
   const [dark, mid, bright, glow] = palette;
   const { rx, ry, headX, headY, backView, pose, form, frame } = p;
   const bob = frame % 2;
@@ -612,7 +615,7 @@ function drawSwordLike(
   // Hilt
   iline(c, DARK, hx - dx * 4, hy - dy * 4, hx, hy, 3);
   iline(c, dark, hx - dx * 3, hy - dy * 3, hx, hy, 1);
-  drawGuard(c, bpData.guardStyle, hx + dx, hy + dy, nx, ny, bpData.palette);
+  drawGuard(c, bpData.guardStyle, hx + dx, hy + dy, nx, ny, overridePalette ?? bpData.palette);
 
   const bx0 = hx + dx * 2;
   const by0 = hy + dy * 2;
@@ -652,7 +655,7 @@ export function drawForgedWeapon(c: CanvasRenderingContext2D, p: DrawForgedWeapo
   const bpData = HERO_WEAPON_FORGE[p.warriorId];
   if (!bpData) return;
 
-  const [dark, mid, bright, glow] = bpData.palette;
+  const [dark, mid, bright, glow] = p.palette ?? bpData.palette;
   const hx = Math.round(p.hand[0]);
   const hy = Math.round(p.hand[1]);
   const bhx = Math.round(p.backHand[0]);
@@ -990,6 +993,6 @@ export function drawForgedWeapon(c: CanvasRenderingContext2D, p: DrawForgedWeapo
 
   // Form 4: miniature pixel sprite of form4Companion in upper-left behind-shoulder pocket (x <= 13 && y <= 14)
   if (form === 4) {
-    drawForm4Companion(c, bpData.form4Companion, bpData.palette, 3, 3, p.frame);
+    drawForm4Companion(c, bpData.form4Companion, p.palette ?? bpData.palette, 3, 3, p.frame);
   }
 }

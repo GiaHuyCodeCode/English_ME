@@ -62,7 +62,7 @@ import {
 import { elementOf } from './pixel-fx-catalog';
 import { HERO_IDENTITY } from './hero-identity/index';
 import { formatOpponentName } from './opponent-display';
-import { HERO_PALETTE } from './hero-palettes';
+import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 import PerfProbe from './PerfProbe';
 import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
@@ -470,7 +470,7 @@ export default function VocabularyScene({
   const actorWarriorId = replay ? heroSkillSpec!.warriorId : promoting ? shown.warriorId : warriorId;
   // The evolved form on stage right now: tints the hero's lingering aura and renames its ultimate.
   const evoNow = evolutionStage(shown.warriorId, shown.form);
-  const warriorColor = HERO_PALETTE[shown.warriorId ?? '']?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
+  const warriorColor = heroPaletteFor(shown.warriorId, shown.form)?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
 
   useEffect(() => {
     if (promoting) return;
@@ -492,7 +492,7 @@ export default function VocabularyScene({
     settledExchangeKey,
     hasIdentity: Boolean(HERO_IDENTITY[ultiWarrior.id]),
     warrior: ultiWarrior,
-    palette: HERO_PALETTE[ultiWarrior.id],
+    palette: heroPaletteFor(ultiWarrior.id, actorForm),
   });
   // An evolved hero's ultimate carries the name of the form it is cast in.
   const evoUlti = evolutionStage(ultiWarrior.id, actorForm)?.ulti;
@@ -522,7 +522,7 @@ export default function VocabularyScene({
   const ultiCharge = (streak % 5) / 5;
   // One cast title at a time, top-centre between the fighters: transformation, hero ultimate or boss ultimate.
   const castTitle = transformFx && !transformFx.evo ? { key: 'tf' + transformFx.id, name: transformFx.name, color: transformFx.color }
-    : ultiDef ? { key: 'hu' + effectiveEventKey, name: evoUlti ?? ultiDef.title, color: HERO_PALETTE[ultiDef.id]?.[2] ?? ultiDef.glowColor }
+    : ultiDef ? { key: 'hu' + effectiveEventKey, name: evoUlti ?? ultiDef.title, color: heroPaletteFor(ultiDef.id, actorForm)?.[2] ?? ultiDef.glowColor }
     : bossUltInfo ? { key: 'bu' + effectiveEventKey, name: bossUltInfo.name, color: bossUltInfo.colors[1] }
     : null;
   const shadowBoss = !isGhostMode && Boolean(shadowBossId) && shadowBossId === stage.id && stageIndex === sizes.length - 1;
