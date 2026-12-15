@@ -59,6 +59,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
   const fx = useRef<PixelFxClient | null>(null);
   const lastBeat = useRef<string>('');
   const frozenUntil = useRef(0);
+  const reduced = useRef(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true);
   const pressing = useRef(false);
   const pressStart = useRef<number | null>(null);
   const startX = useRef(0);
@@ -96,8 +97,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
   useEffect(() => {
     if (!fxHost.current) return;
     fx.current = createPixelFxClient(fxHost.current);
+    // Warm only what this one opening will use, so the Legendary scene never compiles effects mid-beat.
+    const companion = HERO_WEAPON_FORGE[result.heroId as keyof typeof HERO_WEAPON_FORGE]?.form4Companion ?? '';
+    const names = ['hitSpark', 'swordSlash', ...(result.legendary ? [companionFx(companion, new Set(Object.keys(PFX)))] : [])];
+    fx.current.warm(names.filter((n) => n in PFX) as Parameters<PixelFxClient['warm']>[0]);
     return () => { fx.current?.dispose(); fx.current = null; };
-  }, []);
+  }, [result.heroId, result.legendary]);
 
   const step = phase === 'play' ? activeStep(steps, t) : null;
   const stepKey = step ? `${step.kind}:${step.factIndex ?? ''}` : phase;
@@ -109,7 +114,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
     const host = fxHost.current;
     const now = performance.now();
     if (step.kind === 'fact' || step.kind === 'flip' || step.kind === 'perform') {
-      frozenUntil.current = now + HIT_STOP_MS;
+      if (!reduced.current) frozenUntil.current = now + HIT_STOP_MS;
       if (host && fx.current) {
         const w = host.clientWidth;
         const h = host.clientHeight;
@@ -122,7 +127,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
       const mod = (PFX as unknown as Record<string, Parameters<PixelFxClient['spawn']>[0]>)[key];
       fx.current.spawn(mod, { x: 20, y: host.clientHeight / 3 / 2, floorY: host.clientHeight / 3, scale: 1, seed: 11, palette: [dark, main, hot] }, now);
     }
-    playBeat(step.kind, step.factIndex ?? 0);
+    playBeat(step.kind, step.factIndex ?? 0, reduced.current);
   }, [step, stepKey, dark, main, hot, result.heroId]);
 
   if (!hero) return null;

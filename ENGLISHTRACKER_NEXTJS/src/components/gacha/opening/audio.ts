@@ -33,7 +33,7 @@ export function vibrationFor(kind: BeatKind): number {
   return 0;
 }
 
-export function playBeat(kind: BeatKind, factIndex = 0): void {
+export function playBeat(kind: BeatKind, factIndex = 0, reducedMotion = false): void {
   const s = soundFor(kind);
   if (s) {
     playTone(s.freq, s.dur, s.type, s.vol, 0, s.to);
@@ -41,7 +41,7 @@ export function playBeat(kind: BeatKind, factIndex = 0): void {
     if (kind === 'starUp') { playTone(988, 0.5, 'triangle', 0.12, 0.12); playTone(1319, 0.6, 'triangle', 0.1, 0.26); }
   }
   const v = vibrationFor(kind);
-  if (v > 0 && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+  if (v > 0 && !reducedMotion && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
     try { navigator.vibrate(v); } catch { /* unsupported (iOS Safari) */ }
   }
 }
