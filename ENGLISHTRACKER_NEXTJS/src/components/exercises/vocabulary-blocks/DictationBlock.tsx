@@ -52,7 +52,7 @@ import {
   type MatchWarriors,
 } from './combat-engine';
 import { exchangeEnterAction } from './exchange-skip';
-import { drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
+import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
 import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
 import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
 import { advanceStar, initialStarState } from '@/lib/hero-progress';
@@ -769,7 +769,7 @@ export function DictationBlock({
       if (script) {
         markBossIntro(bossId, today);
         const form = displayForm;
-        setBossIntro({ bossId, script, art: prepareCutawayArt(script, { warriorId: matchWarriors[form], form, studentName: 'Hộ vệ' }) });
+        setBossIntro({ bossId, script, art: prepareCutawayArt(script, { warriorId: activeWarrior(matchWarriors, transformState), form, studentName: 'Hộ vệ' }) });
       }
     }
     if (!pick) return;
@@ -1237,7 +1237,7 @@ export function DictationBlock({
         form: newForm,
         skillId: heroSkill,
         streak: newStreak,
-        warriorId: formWarriors[newForm],
+        warriorId: activeWarrior(formWarriors, nextTransform),
         isStageClear: stageClearedNow,
       });
       heroAttackSeqRef.current += 1;
