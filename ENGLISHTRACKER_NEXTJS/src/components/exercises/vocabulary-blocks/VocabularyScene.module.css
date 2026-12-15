@@ -1114,12 +1114,13 @@
 @keyframes cutInBand { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cutInBar { from { transform: translateX(-24%); } to { transform: translateX(8%); } }
 @keyframes cutInFace { from { transform: translateX(-22%); } to { transform: translateX(0); } }
-/* Lasts until the closing pose (the scene sets --ulti-title-ms when the fight starts), where titleShatter takes over. */
-.ultiTitle[data-hero] { animation: ultiSlam var(--ulti-title-ms, 2.8s) cubic-bezier(.2, .9, .3, 1) both; }
-.arena[data-ulti-pose] .ultiTitle[data-hero] { animation: titleShatter .4s ease-in forwards; }
-@keyframes titleShatter {
-  from { opacity: 1; transform: translateX(-50%); }
-  to { opacity: 0; transform: translateX(-50%) scale(2.4, .1); }
+/* The hero's ultimate name sits in the middle of the arena, clear of the cut-in portrait on the hero's side, and is
+   gone as soon as the cut-in (.5 s) ends, so it never covers the face or lingers over the fight. */
+.ultiTitle[data-hero] {
+  top: 44%;
+  left: 58%; /* centre of the space right of the cut-in (which ends at 44%), so the name never overlaps the face */
+  max-width: 36%;
+  animation: ultiSlam .55s cubic-bezier(.2, .9, .3, 1) both;
 }
 /* The boss's ordinary move, named as it strikes. */
 .bossMoveName {
