@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { SceneBackdrop } from './SceneBackdrop';
+import type { SceneId } from './scene';
 import styles from './Scenes.module.css';
 
 // The doorway at the end of the corridor, in percent of the screen. The HTML door box uses the same numbers.
@@ -65,11 +67,12 @@ export function Tunnel({ neon, wall, rays, children, camClass, camStyle, doorCla
 }
 
 /** The reveal stage: truss and spotlights above, a lit floor below, a curved board behind the podium. */
-export function StageSet({ accent, hot, board }: { accent: string; hot: string; board?: ReactNode }) {
+export function StageSet({ accent, hot, dark, scene, board }: { accent: string; hot: string; dark: string; scene: SceneId; board?: ReactNode }) {
+  const beams = scene === 'blades' || scene === 'arcane' || scene === 'grid' || scene === 'spirit';
   return (
     <div className={styles.stageSet} style={{ '--neon': hot, '--wall': accent } as CSSProperties} aria-hidden>
-      <div className={styles.skyline} />
-      <div className={styles.beams}>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>
+      <SceneBackdrop scene={scene} dark={dark} main={accent} hot={hot} />
+      {beams && <div className={styles.beams}>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>}
       <div className={styles.truss} />
       <div className={styles.board}>{board}</div>
       <div className={styles.floor} />

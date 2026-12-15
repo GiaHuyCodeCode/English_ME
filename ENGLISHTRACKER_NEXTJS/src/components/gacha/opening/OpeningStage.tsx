@@ -14,6 +14,7 @@ import type { BagKind } from '@/lib/gacha/api';
 import { ChestArt } from '../ChestArt';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
+import { sceneFor } from './scene';
 import { heroEntry } from '../HeroCard';
 import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
@@ -216,7 +217,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {onStage ? (
-        <StageSet accent={main} hot={hot} board={showBanner ? (
+        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} board={showBanner ? (
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (

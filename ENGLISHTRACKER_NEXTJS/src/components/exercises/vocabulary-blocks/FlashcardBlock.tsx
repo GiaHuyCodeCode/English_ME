@@ -1,9 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { VocabCard } from '@/lib/local-store';
-import { Volume2, ChevronLeft, ChevronRight, Lightbulb } from 'lucide-react';
+import { Volume2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePhonetic } from '@/lib/usePhonetic';
-import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
@@ -60,24 +58,26 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentCard, isSubmitted, currentIdx, vocabCards.length, handleSpeak]);
 
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  // Swipe left/right to change card. A mostly-horizontal drag is ours (the card area is `touch-pan-y`, so the page does
+  // not slide sideways); a mostly-vertical one is left alone so the page can still scroll.
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const minSwipeDistance = 50;
 
   const onTouchStart = (e: React.TouchEvent) => {
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
+    const t = e.targetTouches[0];
+    touch.current = { x: t.clientX, y: t.clientY };
   };
 
-  const onTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const onTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
-    if (distance > minSwipeDistance) handleNext();
-    else if (distance < -minSwipeDistance) handlePrev();
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current;
+    touch.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = start.x - t.clientX;
+    const dy = start.y - t.clientY;
+    if (Math.abs(dx) < minSwipeDistance || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if (dx > 0) handleNext();
+    else handlePrev();
   };
 
   useEffect(() => {
@@ -91,42 +91,29 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
   const pct = Math.round(((currentIdx + 1) / vocabCards.length) * 100);
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto">
-      <Card variant="muted" padding="sm">
-        <div className="flex items-start gap-2.5 text-xs text-secondary-foreground">
-          <Lightbulb className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-          <span>
-            Nhấn <strong className="text-foreground">Space</strong> hoặc chạm vào thẻ để lật mặt sau. Dùng phím{' '}
-            <strong className="text-foreground">← / →</strong> hoặc vuốt ngang trên điện thoại để chuyển thẻ.
-          </span>
-        </div>
-      </Card>
-
-      <div className="space-y-2">
+    <div className="mx-auto flex max-w-3xl flex-col gap-3">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
           <span>
             Thẻ {currentIdx + 1} / {vocabCards.length}
+            <span className="ml-2 hidden sm:inline">· Space lật thẻ, ← / → chuyển thẻ</span>
+            <span className="ml-2 sm:hidden">· Chạm để lật, vuốt ngang để chuyển</span>
           </span>
           <span className="font-mono">{pct}%</span>
         </div>
         <Progress value={pct} aria-label="Vị trí trong kệ thẻ từ" />
       </div>
 
-      <div
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        className="relative pb-2"
-      >
-        <div aria-hidden="true" className="absolute inset-x-3 bottom-0 h-8 rounded-lg border border-border-strong bg-surface-elevated" />
+      <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="relative touch-pan-y overscroll-x-none select-none">
         <button
           type="button"
           aria-pressed={isFlipped}
           aria-label={isFlipped ? `Quay về mặt từ: ${currentCard.meaning}` : `Lật thẻ xem nghĩa: ${currentCard.word}`}
           onClick={() => setIsFlipped((prev) => !prev)}
-          className="relative flex min-h-72 w-full flex-col justify-center gap-4 break-words rounded-lg border-2 border-border-strong bg-[var(--tower-cream)] p-5 pt-14 text-left text-foreground transition-colors hover:border-primary sm:p-8 sm:pt-14"
+          // The card keeps one steady size (a share of the screen) so the buttons below never move; long backs scroll inside it.
+          className="relative flex h-[clamp(15rem,46dvh,26rem)] w-full flex-col justify-center gap-3 overflow-y-auto break-words rounded-lg border-2 border-border-strong bg-[var(--tower-cream)] p-4 pt-12 text-left text-foreground transition-colors hover:border-primary sm:p-6 sm:pt-12"
         >
-          <span className="absolute left-5 top-5 text-xs font-bold uppercase tracking-wider text-primary sm:left-8">
+          <span className="absolute left-4 top-4 text-xs font-bold uppercase tracking-wider text-primary sm:left-6">
             {isFlipped ? 'Mặt sau' : 'Mặt trước'}
           </span>
           {isFlipped ? (
@@ -144,7 +131,7 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
                 </span>
               )}
               {currentCard.example && (
-                <span className="block space-y-1 border-t border-border pt-3">
+                <span className="block space-y-1 border-t border-border pt-2">
                   <span className="block text-xs font-medium text-muted-foreground">Ví dụ</span>
                   <span className="block text-sm italic leading-relaxed" lang="en">&quot;{currentCard.example}&quot;</span>
                 </span>
@@ -160,7 +147,7 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
                   {phoneticLoading ? '...' : displayPhonetic}
                 </span>
               )}
-              <span className="block pt-2 text-sm text-muted-foreground">Chạm để xem nghĩa</span>
+              <span className="block pt-1 text-sm text-muted-foreground">Chạm để xem nghĩa</span>
             </span>
           )}
         </button>
@@ -175,19 +162,7 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
         </Button>
       </div>
 
-      {!isSubmitted && (
-        <div className="flex justify-center">
-          <KeyboardShortcutGuide
-            shortcuts={[
-              { key: 'Space', label: 'Lật thẻ' },
-              { key: 'Ctrl', label: 'Nghe phát âm' },
-              { key: '← / →', label: 'Chuyển thẻ' },
-            ]}
-          />
-        </div>
-      )}
-
-      <div className="flex justify-between items-center gap-3 pt-1">
+      <div className="flex items-center justify-between gap-3">
         <Button variant="secondary" onClick={handlePrev} disabled={currentIdx === 0}>
           <ChevronLeft className="h-4 w-4" />
           Thẻ trước

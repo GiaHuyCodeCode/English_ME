@@ -1,5 +1,5 @@
 import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
-import { applyBootstrapConfig } from './gacha/store';
+import { applyBootstrapConfig, resetGachaState } from './gacha/store';
 import { peekMastery } from './gacha/mastery-buffer';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
@@ -228,8 +228,12 @@ export function getCurrentUser(): UserSession | null {
   }
 }
 
+const sessionOwner = (u: UserSession | null): string => (u ? `${u.role}:${u.studentId ?? u.id ?? u.username}` : '');
+
 export function setLocalSessionMirror(user: UserSession | null) {
   if (typeof window === 'undefined') return;
+  // Heroes, coins and play style belong to one student: never let the next person on this device see the last one's.
+  if (sessionOwner(getCurrentUser()) !== sessionOwner(user)) resetGachaState();
   if (!user) {
     safeLocalStorageRemove(KEYS.session);
     safeLocalStorageRemove(KEYS.currentStudent);

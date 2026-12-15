@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { chooseBattleMode, useBattleMode, type BattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
-import { getGachaState, getPlayStyle, savePlayStyle, subscribeGacha } from '@/lib/gacha/store';
-import { markBattleSetupDone } from '@/lib/gacha/setup-gate';
+import { getGachaState, getPlayStyle, refreshGachaState, savePlayStyle, subscribeGacha } from '@/lib/gacha/store';
 import type { PlayStyle } from '@/lib/gacha/play-style';
 import { MODES } from '@/components/exercises/vocabulary-blocks/BattleModeSwitch';
 import { HeroSprite } from './HeroSprite';
@@ -16,6 +15,8 @@ export function PlayStyleToggle({ className }: { className?: string }) {
   const state = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
   const [open, setOpen] = useState(false);
   const style = getPlayStyle();
+  // Always list the signed-in student's own chest, never a copy left from earlier.
+  useEffect(() => { if (open) void refreshGachaState().catch(() => {}); }, [open]);
   const battle = useBattleMode().mode;
   const fixed = battle !== 'simple' && style.hero === 'FIXED' ? state.cards.find((c) => c.heroId === style.fixedHeroId) : undefined;
   const fixedName = fixed ? HERO_CATALOG.find((h) => h.id === fixed.heroId)?.name : undefined;
@@ -24,7 +25,6 @@ export function PlayStyleToggle({ className }: { className?: string }) {
 
   const confirm = (next: PlayStyle, battleMode: BattleMode) => {
     chooseBattleMode(battleMode);
-    markBattleSetupDone();
     void savePlayStyle(next).catch(() => {});
     setOpen(false);
   };

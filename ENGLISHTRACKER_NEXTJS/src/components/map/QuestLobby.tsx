@@ -16,7 +16,6 @@ import { GachaFeedToast } from '@/components/gacha/GachaFeedToast';
 import { ChestArt } from '@/components/gacha/ChestArt';
 import { getGachaState, subscribeGacha } from '@/lib/gacha/store';
 import { StationArt } from './LobbyProps';
-import { useBattleSetupGate } from '@/components/gacha/useBattleSetupGate';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
@@ -47,6 +46,7 @@ import {
   getVocabularyLeaderboard,
   type VocabularyLeaderboard,
 } from '@/lib/vocab-review';
+import { useScrollLock } from '@/lib/use-scroll-lock';
 import styles from './QuestLobby.module.css';
 
 const stations = {
@@ -106,7 +106,6 @@ function readLobbySchedule(studentName: string, studentId?: string) {
 }
 
 export function QuestLobby() {
-  const battleGate = useBattleSetupGate();
   const wallet = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
   const router = useRouter();
   const online = useOnlineStatus();
@@ -266,6 +265,8 @@ export function QuestLobby() {
     };
   }, []);
 
+  // The lobby behind an open station panel must not scroll.
+  useScrollLock(active !== null);
   useEffect(() => {
     const dialog = detailsRef.current;
     if (!dialog) return;
@@ -502,7 +503,6 @@ export function QuestLobby() {
               {wallet.freeKhamPha > 0 && <span className={styles.bagBadge}>{wallet.freeKhamPha} miễn phí</span>}
             </Link>
           )}
-          {battleGate.sheet}
           {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
             type="button"
             className={styles.hudButton}
@@ -667,7 +667,6 @@ export function QuestLobby() {
                       hasDraft={draftIds.has(m.id)}
                       classProgress={classProgress?.progressByAssignment[m.id]}
                       totalStudents={fallbackTotalStudents}
-                      onStart={battleGate.onStart}
                     />
                   ) : (
                     <MissionCard
@@ -678,7 +677,6 @@ export function QuestLobby() {
                       score={null}
                       classProgress={classProgress?.progressByAssignment[m.id]}
                       totalStudents={fallbackTotalStudents}
-                      onStart={battleGate.onStart}
                     />
                   )
                 )}
@@ -706,7 +704,6 @@ export function QuestLobby() {
                   classProgress={classProgress?.progressByAssignment[schedule.done[contentPage].id]}
                   totalStudents={fallbackTotalStudents}
                   practice
-                  onStart={battleGate.onStart}
                 />}
                 {pageControls(practicePageCount)}
               </>
@@ -815,7 +812,7 @@ export function QuestLobby() {
 
         {active === 'vocabulary' && (
           <div className={styles.actions}>
-            <Link href="/student/vocabulary?race=1" className={`${styles.link} tower-cta`} onClick={(e) => battleGate.onStart(e, '/student/vocabulary?race=1')}>
+            <Link href="/student/vocabulary?race=1" className={`${styles.link} tower-cta`}>
               <Swords size={16} aria-hidden="true" /> Vào đấu trường
             </Link>
           </div>

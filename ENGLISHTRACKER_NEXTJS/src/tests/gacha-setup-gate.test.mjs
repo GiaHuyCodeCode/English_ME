@@ -12,10 +12,9 @@ globalThis.localStorage = {
 const gate = await import('../lib/gacha/setup-gate.ts');
 const { parsePlayStyle, serializePlayStyle } = await import('../lib/gacha/play-style.ts');
 
-test('the setup sheet is asked once, then remembered', () => {
-  assert.equal(gate.needsBattleSetup(), true);
-  gate.markBattleSetupDone();
-  assert.equal(gate.needsBattleSetup(), false);
+test('with nothing chosen the play style is Normal with Random heroes', async () => {
+  const { DEFAULT_PLAY_STYLE } = await import('../lib/gacha/play-style.ts');
+  assert.deepEqual(DEFAULT_PLAY_STYLE, { mode: 'NORMAL', hero: 'RANDOM' });
 });
 
 test('play style survives a serialize/parse round trip and rejects junk', () => {
