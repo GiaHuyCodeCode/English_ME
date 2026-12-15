@@ -11,7 +11,7 @@
 - **Tên nhân vật và chiêu thức giữ tiếng Anh hết.** Hero không dùng vũ khí hiển thị **Nhu thuật** (mục 7.3).
 - **6 ý tưởng bổ sung đã được duyệt** nên vào phạm vi chính thức (mục 10).
 - **Bỏ Combo 10 túi** vì xung đột với giới hạn 5 túi mỗi ngày.
-- **Sửa số liệu sai ở bản 1:** có **24 trường phái** và mỗi nhóm có **1 đến 10 hero** (bản 1 ghi 16 và khoảng 6). Giá theo bậc được tính lại theo kích cỡ nhóm.
+- **Sửa số liệu sai ở bản 1:** có **24 trường phái** và mỗi nhóm có **2 đến 10 hero** (bản 1 ghi 16 và khoảng 6). Giá theo bậc được tính lại theo kích cỡ nhóm.
 - Đã chốt pity là 5 túi.
 
 ---
@@ -48,7 +48,7 @@ Biến việc học thành vòng lặp nuôi hero: **học (nhiệm vụ, luyệ
 | Blueprint vũ khí từng hero có `form3Variant`, `form4Companion` | `lib/weapon-forge.ts` | Form 3, 4 gần như có sẵn |
 | Mỗi hero có nguồn tác phẩm, nhân vật, tên chiêu, tên Ulti | `vocabulary-blocks/hero-identity/*.ts` | Nguồn fact |
 | **24 trường phái** (`SchoolId`); đo sơ bộ 96/100 hero đọc được: nhóm lớn nhất 10 hero (`breathing`), nhóm nhỏ nhất 1 hero (`stars`) | `hero-schools.ts`, `hero-identity/*` | Giá và pity phải tính theo kích cỡ nhóm |
-| **46 anime/manhwa**, hơn 20 bộ chỉ có đúng 1 hero | `source.work` | Túi Anime nhiều khi chỉ ra 1 hero cố định |
+| **49 anime/manhwa**, 29 bộ chỉ có đúng 1 hero | `source.work` | Túi Anime nhiều khi chỉ ra 1 hero cố định |
 | Trang Cài đặt giáo viên và cấu hình lưu server (`/api/gamification/ghost-pace`, `BootstrapController`) | `app/teacher/settings/page.tsx`, `GamificationController.java` | Chỗ đặt công tắc gacha |
 | Em chưa tìm thấy khái niệm sở hữu hero, coin hay vàng trong code | | Dựng mới ở backend |
 
@@ -211,7 +211,7 @@ Giả định: một trận khoảng 24 câu, 2 đến 4 nhiệm vụ mỗi ngà
 **Giả định số liệu cần đo lại:** số câu mỗi trận (24), số nhiệm vụ mỗi ngày (2 đến 4), số bài luyện tập (khoảng 10), số hero mỗi nhóm (đo sơ bộ, kế hoạch có bước đo chính xác).
 
 **Rủi ro**
-- **Anh yêu cầu ô chưa mở ghi tên anime, nhưng hơn 20 anime chỉ có đúng 1 hero** (ví dụ một bộ chỉ có một nhân vật). Với những ô đó, tên anime đã đủ để biết hero là ai, dù fact không lộ thêm. Em làm đúng ý anh, anh cân nhắc nếu muốn che.
+- **Anh yêu cầu ô chưa mở ghi tên anime, nhưng 29 anime chỉ có đúng 1 hero** (ví dụ một bộ chỉ có một nhân vật). Với những ô đó, tên anime đã đủ để biết hero là ai, dù fact không lộ thêm. Em làm đúng ý anh, anh cân nhắc nếu muốn che.
 - Hero thuộc nhóm 1 đến 2 hero: túi thường gần như luôn ra cùng hero, nên thẻ trùng chắc chắn. Pity không có tác dụng.
 - Tên tác phẩm và nhân vật gốc hiện to trong cảnh mở túi làm rõ hơn việc mượn IP. Nếu dự án công khai cần bản dùng biệt danh.
 - Rung (vibrate) không chạy trên iOS Safari, iOS chỉ có hiệu ứng hình và âm.

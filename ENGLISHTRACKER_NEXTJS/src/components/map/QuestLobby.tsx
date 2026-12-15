@@ -11,6 +11,7 @@ import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
 import { HonorBoards, myHonorTitles, myBestHonor, honorMedalsById } from '@/components/ui/HonorBoards';
 import { MissionCard } from './MissionCard';
 import { PlayStyleToggle } from '@/components/gacha/PlayStyleToggle';
+import { gachaEnabled } from '@/lib/gacha/rollout';
 import { GachaFeedToast } from '@/components/gacha/GachaFeedToast';
 import { useBattleSetupGate } from '@/components/gacha/useBattleSetupGate';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
@@ -473,8 +474,8 @@ export function QuestLobby() {
           )}
         </div>
         <PlayStyleToggle />
-        <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />
-        <Link href="/student/tui-me" className="tower-back inline-flex cursor-pointer items-center gap-1.5">🎁 Túi Mê</Link>
+        {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}
+        {gachaEnabled() && <Link href="/student/tui-me" className="tower-back inline-flex cursor-pointer items-center gap-1.5">🎁 Túi Mê</Link>}
         {battleGate.sheet}
         {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
           type="button"

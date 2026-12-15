@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { BagShop } from '@/components/gacha/BagShop';
 import { CollectionGrid } from '@/components/gacha/CollectionGrid';
 import { HeroChest } from '@/components/gacha/HeroChest';
+import { gachaEnabled, clearLegacyDeck } from '@/lib/gacha/rollout';
 import { OpeningHost } from '@/components/gacha/OpeningHost';
 import { StarterPicker } from '@/components/gacha/StarterPicker';
 import type { BagKind, OpenResult, ShopEntry } from '@/lib/gacha/api';
@@ -43,6 +44,7 @@ export default function TuiMePage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') clearLegacyDeck(window.localStorage);
     void hydrateFromBackend().catch(() => {});
     void refresh();
   }, [refresh]);
@@ -67,6 +69,8 @@ export default function TuiMePage() {
     if (r) await ackOpening(r.openingId).catch(() => {});
     await refresh();
   };
+
+  if (!gachaEnabled()) return <main className="p-6 text-sm text-muted-foreground">Túi Mê chưa mở trong môi trường này.</main>;
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
