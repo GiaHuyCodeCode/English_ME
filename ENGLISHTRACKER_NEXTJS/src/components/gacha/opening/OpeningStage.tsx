@@ -142,11 +142,15 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       }
     }
     if ((step.kind === 'flip' || step.kind === 'banner') && host && fx.current && !reduced.current) {
-      const at = { x: host.clientWidth / 2, y: host.clientHeight * 0.5, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 3, palette: heroRamp([main, hot, hot], result.heroId) };
+      // hx/hy pin the "screen" and "hero" anchors to the middle; left unset they sit a hand's width to the left.
+      const midX = host.clientWidth / 2;
+      const at = { x: midX, y: host.clientHeight * 0.5, hx: midX, hy: host.clientHeight * 0.5, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 3, palette: heroRamp([main, hot, hot], result.heroId) };
+      // The two bursts stand a fifth of the screen width either side of the middle (offsets are in art pixels).
+      const spread = Math.round((host.clientWidth / fxScale) * 0.2);
       if (step.kind === 'flip') fx.current.cue({ fx: 'confetti', at: 'screen', palette: 'gold', layer: 'front' }, at, now, 3);
       else {
-        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: -70, palette: 'fire', layer: 'front' }, at, now, 1.6);
-        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: 70, palette: 'gold', layer: 'front' }, { ...at, seed: 9 }, now + 400, 1.6);
+        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: -spread, palette: 'fire', layer: 'front' }, at, now, 1.6);
+        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: spread, palette: 'gold', layer: 'front' }, { ...at, seed: 9 }, now + 400, 1.6);
       }
     }
     if (step.kind === 'legendaryExtra' && step.at > 0 && host && fx.current) {
