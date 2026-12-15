@@ -1099,7 +1099,8 @@ export default function VocabularyScene({
     // long ultimates (and always behind a cut-away), and the shatter, which starts at full opacity, then brought it
     // back: the name and its flash played a second time over the end of the fight. It now lasts until the pose,
     // with room for the hit-stop and the slow-down after the last blow (the title holds full opacity to 82%).
-    const armTitle = () => arenaEl?.style.setProperty('--ulti-title-ms', Math.round((playMs * (1 - ultiPose) + ULTI_FREEZE_MS + ULTI_IMPACT_SLOW_MS) / 0.8) + 'ms');
+    // (Hero titles now vanish with the cut-in, so there is nothing to time here; kept as a no-op for the call sites.)
+    const armTitle = () => {};
     if (freshExchange && ultiMove && !cutaway) {
       armTitle();
       castDim();
