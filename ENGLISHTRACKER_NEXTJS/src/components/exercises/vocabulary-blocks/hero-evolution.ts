@@ -66,5 +66,9 @@ export const EVOLUTION_MS: Readonly<Record<EvoTier, number>> = { 2: 1100, 3: 150
 
 export function evolutionStage(heroId: string | undefined, tier: number): EvoStage | undefined {
   if (!heroId || tier < 2 || tier > 5) return undefined;
-  return HERO_EVOLUTION[heroId]?.[tier as EvoTier];
+  const own = HERO_EVOLUTION[heroId]?.[tier as EvoTier];
+  if (own || tier !== 5) return own;
+  // Awakening (streak 20) for a hero with no hand-written scene: its ★4 form, ablaze in its own colours.
+  const top = HERO_EVOLUTION[heroId]?.[4];
+  return top ? { name: top.name + ' · THỨC TỈNH', sub: top.sub, ulti: top.ulti, c1: top.c2, c2: top.c1 } : undefined;
 }

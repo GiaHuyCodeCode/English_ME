@@ -2,6 +2,8 @@
 // the power-up arcs of its story. A hero or star with no entry draws exactly as before. Form n is star n.
 import type { WarriorLook } from './hero-chibi';
 import { HERO_ARCS } from './hero-arcs';
+import { defaultWeaponMod, type WeaponMod } from './weapon-evolution';
+import type { UltiTheme } from './ulti-themes';
 
 export type FormPart = 'hairFlame' | 'steam' | 'orbs' | 'shadowArmy' | 'halo';
 
@@ -14,6 +16,8 @@ export type FormLook = Partial<WarriorLook> & {
   scale?: number;
   /** Skip the generic ★4 wings and crown: this form brings its own. */
   noWings?: boolean;
+  /** Shape and element aura of the weapon at this star (weapon-evolution); a default by theme when a hero has none. */
+  weapon?: WeaponMod;
 };
 
 type Arc = Partial<Record<2 | 3 | 4, FormLook>>;
@@ -56,9 +60,20 @@ const PILOT_LOOKS: Readonly<Record<string, Arc>> = {
 };
 
 /** The pilot heroes keep their hand-tuned looks; every other hero's three stars come from its canon arc (hero-arcs). */
+const PILOT_THEMES: Readonly<Record<string, UltiTheme>> = { rubber_captain: 'wind', solo_monarch: 'dark', nine_tails: 'light' };
+
+const withWeapon = (id: string, theme: UltiTheme, arc: Arc): Arc => {
+  const out: Arc = {};
+  for (const tier of [2, 3, 4] as const) {
+    const look = arc[tier];
+    if (look) out[tier] = { ...look, weapon: look.weapon ?? defaultWeaponMod(theme, tier, id) };
+  }
+  return out;
+};
+
 export const FORM_LOOKS: Readonly<Record<string, Arc>> = {
-  ...Object.fromEntries(Object.entries(HERO_ARCS).map(([id, arc]) => [id, { 2: arc.stars[0].look, 3: arc.stars[1].look, 4: arc.stars[2].look }])),
-  ...PILOT_LOOKS,
+  ...Object.fromEntries(Object.entries(HERO_ARCS).map(([id, arc]) => [id, withWeapon(id, arc.theme, { 2: arc.stars[0].look, 3: arc.stars[1].look, 4: arc.stars[2].look })])),
+  ...Object.fromEntries(Object.entries(PILOT_LOOKS).map(([id, arc]) => [id, withWeapon(id, PILOT_THEMES[id] ?? 'light', arc)])),
 };
 
 export function formLookFor(heroId: string | undefined, form: number): FormLook | undefined {

@@ -2093,7 +2093,7 @@ export function getHeroRigPoints(opts: DrawWarriorOptions): HeroRigPoints {
 export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarriorOptions): void {
   const form = Math.max(0, Math.min(4, Math.trunc(opts.form)));
   const FL = formLookFor(opts.warriorId, form);
-  const { weaponPalette, parts, scale: formScale, noWings, ...lookOverride } = FL ?? {};
+  const { weaponPalette, parts, scale: formScale, noWings, weapon: weaponMod, ...lookOverride } = FL ?? {};
   const L: WarriorLook = { ...resolveLook(opts.warriorId, opts.look), ...lookOverride };
   const weapon: WeaponKind = opts.warriorId ? WARRIOR_WEAPON[opts.warriorId] ?? 'sword' : 'sword';
   const forgeBp = opts.warriorId ? HERO_WEAPON_FORGE[opts.warriorId] : undefined;
@@ -2188,6 +2188,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
         charge: rig.charge,
         jab: rig.jab,
         palette: weaponPalette,
+        mod: weaponMod,
       });
     } else {
       drawWeapon(c, L, weapon, fh, rig.wa, rig.ext, form);

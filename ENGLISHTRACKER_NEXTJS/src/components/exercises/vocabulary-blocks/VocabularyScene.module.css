@@ -1229,7 +1229,8 @@
 .evoAura[data-tier='4'] { inset: -16% -14% -2%; opacity: .95; box-shadow: inset 0 -.8rem 1.4rem -.5rem var(--evo-c2); }
 @media (prefers-reduced-motion: reduce) { .evoAura { animation: none; } }
 
-.evoAura[data-tier='4']::after {
+.evoAura[data-tier='5'] { inset: -22% -20% -4%; opacity: 1; box-shadow: inset 0 -1rem 1.8rem -.5rem var(--evo-c2), 0 0 0 1px color-mix(in srgb, var(--evo-c2) 60%, transparent); }
+.evoAura[data-tier='4']::after, .evoAura[data-tier='5']::after {
   content: '';
   position: absolute;
   inset: 0;

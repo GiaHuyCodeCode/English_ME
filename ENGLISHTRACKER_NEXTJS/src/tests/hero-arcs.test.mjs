@@ -40,3 +40,16 @@ test('each star has its own ultimate: new name and a different staging of effect
   }
   assert.equal(heroUltiAt('rubber_captain', 1), HERO_IDENTITY.rubber_captain.ulti);
 });
+
+test('no evolved ultimate stacks more effect work than the budget; weapons reshape at every star', async () => {
+  const { ULTI_PEAK_BUDGET_MS, ultiPeakMs } = await import('../components/exercises/vocabulary-blocks/fx-budget.ts');
+  for (const { id } of HERO_CATALOG) {
+    for (const star of [2, 3, 4]) {
+      const peak = ultiPeakMs({ ulti: heroUltiAt(id, star) });
+      assert.ok(peak <= ULTI_PEAK_BUDGET_MS, `${id} ★${star}: ${peak.toFixed(1)} ms`);
+      const w = formLookFor(id, star)?.weapon;
+      assert.ok(w && w.fx && w.len > 1, `${id} ★${star} weapon`);
+    }
+    assert.ok(formLookFor(id, 4).weapon.reach > 0 && formLookFor(id, 3).weapon.ghost, `${id} weapon escalates`);
+  }
+});

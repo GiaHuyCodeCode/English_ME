@@ -2,7 +2,7 @@
 // exchange ends, so an ultimate that ends before its last phase has played out loses the end of its payload. The closing
 // pose used to give that time for free; without it (see ultiPoseShare) the exchange is stretched to fit the effects.
 import { PFX } from './pixel-fx-catalog';
-import { HERO_IDENTITY } from './hero-identity/index';
+import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { ULTI_CHARGE } from './combat-engine';
 
 /** The freeze on the last blow and the slow-down after it push the exchange clock back by about this much, ms. */
@@ -22,7 +22,8 @@ export function comboAtUlti(u: number, finisherStart: number): number {
  * Undefined for a hero without a staged ultimate (its timing is already the pose's).
  */
 export function ultiEffectsFloor(warriorId: string | null | undefined, staggerMs = 0): ((comboMs: number, finisherStart: number) => number) | undefined {
-  const phases = warriorId ? HERO_IDENTITY[warriorId]?.ulti.phases : undefined;
+  // The star is not known where the exchange is timed, so the floor is the longest of the four forms' ultimates.
+  const phases = warriorId ? [1, 2, 3, 4].flatMap((f) => heroUltiAt(warriorId, f)?.phases ?? []) : undefined;
   if (!phases?.length) return undefined;
   const timed = phases.map((ph) => {
     const mod = PFX[ph.fx];

@@ -47,6 +47,7 @@ import {
   selectBossSkill,
   STAGE_CLEAR_PAUSE_MS,
   HERO_TRANSFORM_MS,
+  heroTransformMsFor,
   WARRIOR_ROSTER,
   type BossActorPose,
   type BossSkillId,
@@ -220,6 +221,7 @@ export default function VocabularyScene({
   combo = false,
   streak = 0,
   heroForm: heroFormProp,
+  awakened = false,
   warriorId: warriorIdProp,
   overlay,
   heroSkill,
@@ -268,6 +270,8 @@ export default function VocabularyScene({
   combo?: boolean;
   streak?: number;
   heroForm?: HeroForm;
+  /** Streak 20: the hero awakens, its ★4 form ablaze (banner once, aura while it lasts). */
+  awakened?: boolean;
   warriorId?: WarriorArchetypeId;
   /** Drawn over the arena (the Hero chủ lực choice). */
   overlay?: ReactNode;
@@ -676,6 +680,20 @@ export default function VocabularyScene({
     if (transformTimer.current) clearTimeout(transformTimer.current);
     transformTimer.current = setTimeout(() => setTransformFx(null), evoStage ? EVOLUTION_MS[shown.form as EvoTier] : HERO_TRANSFORM_MS);
   }, [shown.form, shown.warriorId]);
+
+  // Streak 20: the awakening scene plays once when it starts.
+  const wasAwakened = useRef(false);
+  useEffect(() => {
+    const was = wasAwakened.current;
+    wasAwakened.current = awakened;
+    if (!awakened || was || !shown.warriorId || shown.form < 4) return;
+    const stage = evolutionStage(shown.warriorId, 5);
+    if (!stage) return;
+    audioManager.playTransform();
+    setTransformFx({ id: Date.now(), name: stage.name, title: '', color: stage.c1, form: shown.form, evo: { stage, tier: 5 } });
+    if (transformTimer.current) clearTimeout(transformTimer.current);
+    transformTimer.current = setTimeout(() => setTransformFx(null), EVOLUTION_MS[5]);
+  }, [awakened, shown.form, shown.warriorId]);
 
   useEffect(() => () => {
     if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
@@ -1427,7 +1445,7 @@ export default function VocabularyScene({
           wearTimer.current = setTimeout(() => {
             wearTimer.current = null;
             setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1));
-          }, promoting && !effectiveClear ? PROMOTE_AFTER_MS + HERO_TRANSFORM_MS + WEAR_DELAY_MS : WEAR_DELAY_MS);
+          }, promoting && !effectiveClear ? PROMOTE_AFTER_MS + heroTransformMsFor(shown.form) + WEAR_DELAY_MS : WEAR_DELAY_MS);
         }
         // The boss keeps acting after the exchange: it gloats over the hero, or picks itself up off the floor.
         if (!isGhostMode && !(finished && opened) && !effectiveClear) {
@@ -1457,7 +1475,7 @@ export default function VocabularyScene({
         if (!wrong) {
           // Hero is back at its spot: hand over to the next word now, or once the new warrior is revealed
           // (and the next boss walks in, after a stage clear).
-          const after = (promoting ? HERO_TRANSFORM_MS + (effectiveClear ? 0 : PROMOTE_AFTER_MS) : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
+          const after = (promoting ? heroTransformMsFor(shown.form) + (effectiveClear ? 0 : PROMOTE_AFTER_MS) : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
           if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
           if (after > 0 || ultiMove) exchangeEndTimer.current = setTimeout(() => onHeroExchangeEndRef.current?.(), Math.max(after, ultiMove ? ULTI_HANDOVER_MS : 34));
           else onHeroExchangeEndRef.current?.();
@@ -1535,7 +1553,6 @@ export default function VocabularyScene({
             } as CSSProperties}
             aria-label={`Lãnh địa ${domainHud.heroName}: ${domainHud.title}`}
           >
-            <span className={styles.domainHero}>Lãnh địa · {domainHud.heroName}</span>
             <strong className={styles.domainTitle}>{domainHud.title}</strong>
             <span className={styles.domainBar} aria-hidden='true' />
           </div>
@@ -1605,7 +1622,7 @@ export default function VocabularyScene({
               canvasRef={heroCanvasRef}
               driven={driving}
             />
-            {evoNow && <span className={styles.evoAura} data-tier={shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
+            {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
             {cleared[0] && <span className={styles.afterimage} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>

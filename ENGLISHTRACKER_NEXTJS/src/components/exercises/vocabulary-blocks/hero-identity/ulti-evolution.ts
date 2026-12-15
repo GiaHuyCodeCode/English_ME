@@ -10,6 +10,18 @@ import type { HeroIdentity } from './types';
 /** The pilot heroes' themes (everyone else takes theirs from their arc). */
 const PILOT_THEME: Readonly<Record<string, UltiTheme>> = { rubber_captain: 'cosmic', solo_monarch: 'dark', nine_tails: 'light' };
 
+/** The elements each theme mixes with in its heroes' later forms; which one a hero takes is fixed by its id, so heroes of one theme still differ. */
+const MIX: Readonly<Record<UltiTheme, readonly [UltiTheme, UltiTheme]>> = {
+  fire: ['volt', 'light'], ice: ['water', 'wind'], volt: ['wind', 'arcane'], wind: ['nature', 'water'], water: ['ice', 'nature'],
+  earth: ['fire', 'nature'], light: ['fire', 'cosmic'], dark: ['blood', 'arcane'], blood: ['dark', 'fire'], arcane: ['cosmic', 'light'],
+  cosmic: ['arcane', 'time'], nature: ['earth', 'wind'], time: ['cosmic', 'arcane'], tech: ['volt', 'arcane'],
+};
+function pick(id: string, theme: UltiTheme): UltiTheme {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return MIX[theme][h % 2];
+}
+
 const cache = new Map<string, HeroIdentity['ulti']>();
 
 export function heroUltiAt(id: string, form: number): HeroIdentity['ulti'] | undefined {
@@ -22,7 +34,10 @@ export function heroUltiAt(id: string, form: number): HeroIdentity['ulti'] | und
   const theme = HERO_ARCS[id]?.theme ?? PILOT_THEME[id];
   const name = evolutionStage(id, tier)?.ulti;
   if (!theme || !name) return base;
-  const cast: UltiCast = ULTI_THEMES[theme][tier];
+  // ★2 plays the pure element; ★3 brings in a second element's payoff; ★4 also takes that element's opening.
+  const own = ULTI_THEMES[theme][tier];
+  const mix = ULTI_THEMES[pick(id, theme)][tier];
+  const cast: UltiCast = tier === 2 ? own : tier === 3 ? [own[0], own[1], mix[2], own[3]] : [own[0], mix[1], own[2], mix[3]];
   const ulti = {
     name,
     staging: stagingOfCast(cast[0]),

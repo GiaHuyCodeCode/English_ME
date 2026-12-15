@@ -28,7 +28,7 @@ export default function EvolutionFx({ stage, tier, starLabel }: { stage: EvoStag
       {tier >= 3 && <span className={styles.flash} />}
       <div className={styles.banner}>
         <strong className={styles.name}>{stage.name}</strong>
-        <span className={styles.sub}><b className={styles.star}>{starLabel}</b> {stage.sub}</span>
+        <span className={styles.sub}><b className={styles.star}>{starLabel}</b></span>
       </div>
     </div>
   );

@@ -50,6 +50,7 @@ import {
   type HeroSkillSpec,
   type HeroTransformState,
   type MatchWarriors,
+  heroTransformMsFor,
 } from './combat-engine';
 import { exchangeEnterAction } from './exchange-skip';
 import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
@@ -1291,6 +1292,7 @@ export function DictationBlock({
         isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
         isStageClear: stageClearedNow && opponentMode !== 'ghost',
         isPromoting: promoted,
+        transformMs: heroTransformMsFor(heroSkillSpec.paletteTier),
         speed: bonusTags.includes('rhythm') ? RHYTHM_SPEEDUP : 1,
         warriorId: heroSkillSpec.warriorId,
         // A farewell ultimate floors the boss (a ghost has no knockdown): the word waits for it to stand up again.
@@ -1806,6 +1808,7 @@ export function DictationBlock({
         total={battleCards.length}
         seals={seals}
         heroForm={displayForm}
+        awakened={starState.awakened}
         warriorId={matchWarriors[transformState.form]}
         bossOrder={activeBossOrder}
         stageCount={battleStageCount}
@@ -2162,6 +2165,7 @@ export function DictationBlock({
         combo={streakCount >= 3 && phase === 'first-correct'}
         streak={streakCount}
         heroForm={displayForm}
+        awakened={starState.awakened}
         warriorId={matchWarriors[transformState.form]}
         heroSkill={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkill : undefined}
         heroSkillSpec={sceneEvent?.wordEvent === wordEvent ? sceneEvent.heroSkillSpec : undefined}

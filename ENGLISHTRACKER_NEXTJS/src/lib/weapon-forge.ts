@@ -1,3 +1,4 @@
+import { drawWeaponEvolution, reshape, type WeaponMod } from './weapon-evolution';
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
 export const WEAPON_ARCHETYPES = [
@@ -443,6 +444,8 @@ export interface DrawForgedWeaponParams {
   warriorId: WarriorArchetypeId;
   /** An evolved form's weapon colours [dark, mid, bright, glow]; the hero's own palette when absent. */
   palette?: readonly [string, string, string, string];
+  /** An evolved form's weapon shape and element aura (weapon-evolution). */
+  mod?: WeaponMod;
   hand: readonly [number, number];
   backHand: readonly [number, number];
   angle: number;
@@ -652,8 +655,9 @@ function drawSwordLike(
  * Zero ctx.rotate(), zero ctx.shadowBlur, zero mixels.
  */
 export function drawForgedWeapon(c: CanvasRenderingContext2D, p: DrawForgedWeaponParams): void {
-  const bpData = HERO_WEAPON_FORGE[p.warriorId];
-  if (!bpData) return;
+  const baseBp = HERO_WEAPON_FORGE[p.warriorId];
+  if (!baseBp) return;
+  const bpData = reshape(baseBp, p.mod);
 
   const [dark, mid, bright, glow] = p.palette ?? bpData.palette;
   const hx = Math.round(p.hand[0]);
@@ -989,6 +993,10 @@ export function drawForgedWeapon(c: CanvasRenderingContext2D, p: DrawForgedWeapo
       if (form >= 2) ipx(c, glow, ox - 2, oy + 2, 2, 2);
       break;
     }
+  }
+
+  if (p.mod) {
+    drawWeaponEvolution(c, p.mod, { hx, hy, angle: p.angle, len: Math.round(bpData.length * p.ext), palette: p.palette ?? bpData.palette, time: p.time, form });
   }
 
   // Form 4: miniature pixel sprite of form4Companion in upper-left behind-shoulder pocket (x <= 13 && y <= 14)
