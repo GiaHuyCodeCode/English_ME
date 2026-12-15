@@ -59,4 +59,8 @@ export const gachaApi = {
   getConfig: () => bffFetch<GachaConfig>('/api/gamification/gacha-config'),
   putConfig: (config: GachaConfig) =>
     bffFetch<GachaConfig>('/api/gamification/gacha-config', { method: 'PUT', ...json(config) }),
+  adminGrantCoins: (studentId: string, amount: number) =>
+    bffFetch<{ coins: number }>('/api/gacha/admin/coins', { method: 'POST', ...json({ studentId, amount }) }),
+  adminResetHeroes: (studentId: string) =>
+    bffFetch<void>('/api/gacha/admin/reset', { method: 'POST', ...json({ studentId }) }),
 };

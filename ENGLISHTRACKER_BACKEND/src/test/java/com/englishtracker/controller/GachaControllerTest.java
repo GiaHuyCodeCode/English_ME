@@ -46,7 +46,7 @@ class GachaControllerTest {
         GachaStateService state = new GachaStateService(store, catalog, config, coins);
         StudentRepository students = mock(StudentRepository.class);
         when(students.existsById(any())).thenReturn(true);
-        GachaController controller = new GachaController(gacha, state, config, new GiftService(store, mastery), students, new GachaFeedService(store, new GachaCatalog()));
+        GachaController controller = new GachaController(gacha, state, config, new GiftService(store, mastery), students, new GachaFeedService(store, new GachaCatalog()), coins, store);
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
@@ -132,5 +132,34 @@ class GachaControllerTest {
     void adminHasNoChest() throws Exception {
         login(admin());
         mvc.perform(get("/api/v1/gacha/state")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void teacherCanGrantCoinsAndResetHeroes() throws Exception {
+        store.saveCard(alice, "azure_blade", 2, 130);
+        login(admin());
+        mvc.perform(post("/api/v1/gacha/admin/coins").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"" + alice + "\",\"amount\":500}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coins").value(2500));
+        mvc.perform(post("/api/v1/gacha/admin/coins").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"" + alice + "\",\"amount\":500}"))
+                .andExpect(jsonPath("$.coins").value(3000));
+        mvc.perform(post("/api/v1/gacha/admin/reset").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"" + alice + "\"}"))
+                .andExpect(status().isNoContent());
+        org.junit.jupiter.api.Assertions.assertTrue(store.cards(alice).isEmpty());
+        org.junit.jupiter.api.Assertions.assertEquals(3000, store.balance(alice));
+    }
+
+    @Test
+    void studentCannotUseTheTestTools() throws Exception {
+        login(student(alice));
+        mvc.perform(post("/api/v1/gacha/admin/coins").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"" + alice + "\",\"amount\":500}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/gacha/admin/reset").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"" + alice + "\"}"))
+                .andExpect(status().isForbidden());
     }
 }

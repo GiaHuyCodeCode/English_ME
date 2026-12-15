@@ -130,4 +130,10 @@ public class InMemoryGachaStore implements GachaStore {
     }
 
     @Override public Map<UUID, String> studentNames() { return names; }
+
+    @Override public void resetHeroes(UUID student) {
+        cards.keySet().removeIf(k -> k.startsWith(student + "|"));
+        openingsByKey.keySet().removeIf(k -> k.startsWith(student + "|"));
+        state = State.fresh();
+    }
 }

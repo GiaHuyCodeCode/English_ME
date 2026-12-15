@@ -250,4 +250,15 @@ public class JdbcGachaStore implements GachaStore {
         jdbc.query("SELECT id, name FROM students", rs -> { out.put(rs.getObject(1, UUID.class), rs.getString(2)); });
         return out;
     }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public void resetHeroes(UUID student) {
+        jdbc.update("DELETE FROM hero_cards WHERE student_id = ?", student);
+        jdbc.update("DELETE FROM gacha_openings WHERE student_id = ?", student);
+        jdbc.update("DELETE FROM mastery_words WHERE student_id = ?", student);
+        jdbc.update("""
+                UPDATE gacha_state SET pity = 0, pity_scope = NULL, bags_day = NULL, bags_today = 0,
+                    starter_left = 4, free_kham_pha = 0, gifts_day = NULL, gifts_today = 0 WHERE student_id = ?""", student);
+    }
 }

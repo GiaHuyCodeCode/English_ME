@@ -62,6 +62,9 @@ public interface GachaStore {
 
     List<Card> cards(UUID student);
 
+    /** Teacher test tool: removes every hero, opening and mastery record and resets the bag counters. Coins stay. */
+    void resetHeroes(UUID student);
+
     /** One stored bag opening. {@code id} is 0 until inserted. */
     record Opening(long id, String bagKind, String scopeType, String scopeId, String heroId, boolean isNew,
                    int mpGained, int starBefore, int starAfter, int pityBefore, int pityAfter, int coinsAfter) {}

@@ -26,6 +26,9 @@ public class GachaController {
     public record StarterRequest(List<String> schools) {}
     public record GiftRequest(UUID toStudentId, String heroId) {}
     public record PrefsRequest(String playStyle) {}
+    public record GrantCoinsRequest(UUID studentId, int amount) {}
+    public record ResetRequest(UUID studentId) {}
+    public record BalanceView(int coins) {}
 
     private final GachaService gacha;
     private final GachaStateService state;
@@ -33,9 +36,13 @@ public class GachaController {
     private final GiftService gifts;
     private final StudentRepository students;
     private final GachaFeedService feed;
+    private final CoinService coins;
+    private final GachaStore store;
 
     public GachaController(GachaService gacha, GachaStateService state, GachaConfigService config, GiftService gifts,
-                           StudentRepository students, GachaFeedService feed) {
+                           StudentRepository students, GachaFeedService feed, CoinService coins, GachaStore store) {
+        this.coins = coins;
+        this.store = store;
         this.feed = feed;
         this.gacha = gacha;
         this.state = state;
@@ -117,6 +124,39 @@ public class GachaController {
         } catch (IllegalArgumentException e) {
             throw bad(e.getMessage());
         }
+    }
+
+    /** Teacher test tool: adds (or, when negative, removes) coins. Each call is its own ledger entry. */
+    @PostMapping("/gacha/admin/coins")
+    @PreAuthorize("hasRole('ADMIN')")
+    public BalanceView grantCoins(@AuthenticationPrincipal UserPrincipal principal, @RequestBody GrantCoinsRequest body) {
+        requireAdmin(principal);
+        if (body == null || body.studentId() == null || body.amount() == 0 || Math.abs(body.amount()) > 1_000_000)
+            throw bad("studentId and a non-zero amount (max 1,000,000) are required.");
+        if (!students.existsById(body.studentId()))
+            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Student not found.");
+        String ref = "admin-" + UUID.randomUUID();
+        Instant now = Instant.now();
+        if (body.amount() > 0) coins.credit(body.studentId(), body.amount(), "ADMIN_GRANT", ref, now);
+        else coins.debit(body.studentId(), -body.amount(), "ADMIN_GRANT", ref, now);
+        return new BalanceView(coins.balance(body.studentId()));
+    }
+
+    /** Teacher test tool: wipes the student's heroes and bag counters so the starter bags can be rolled again. */
+    @PostMapping("/gacha/admin/reset")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetHeroes(@AuthenticationPrincipal UserPrincipal principal, @RequestBody ResetRequest body) {
+        requireAdmin(principal);
+        if (body == null || body.studentId() == null) throw bad("studentId is required.");
+        if (!students.existsById(body.studentId()))
+            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Student not found.");
+        store.resetHeroes(body.studentId());
+    }
+
+    private static void requireAdmin(UserPrincipal principal) {
+        if (principal == null || !principal.isAdmin())
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Teacher access required.");
     }
 
     private static UUID studentId(UserPrincipal principal) {
