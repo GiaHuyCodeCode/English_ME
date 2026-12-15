@@ -30,7 +30,7 @@ public class GachaService {
     public record OpenRequest(BagKind kind, ScopeType scopeType, String scopeId, String idempotencyKey) {}
 
     public record OpenResult(long openingId, String heroId, boolean isNew, int mpGained, int starBefore, int starAfter,
-                             int pityAfter, int coinsAfter, boolean legendary, int tier) {}
+                             int pityAfter, int coinsAfter, boolean legendary) {}
 
     private final GachaStore store;
     private final GachaCatalog catalog;
@@ -148,7 +148,7 @@ public class GachaService {
     private OpenResult toResult(Opening o) {
         CatalogHero hero = catalog.find(o.heroId());
         return new OpenResult(o.id(), o.heroId(), o.isNew(), o.mpGained(), o.starBefore(), o.starAfter(),
-                o.pityAfter(), o.coinsAfter(), hero != null && hero.legendary(), hero == null ? 1 : hero.tier());
+                o.pityAfter(), o.coinsAfter(), hero != null && hero.legendary());
     }
 
     private List<CatalogHero> poolFor(ScopeType type, String scopeId) {
@@ -163,7 +163,7 @@ public class GachaService {
         return store.cards(student).stream().map(Card::heroId).collect(Collectors.toSet());
     }
 
-    /** A weighted draw: famous heroes are rarer (see {@link GachaCatalog#TIER_RATE_PERCENT}). */
+    /** A weighted draw: every regular hero is equally likely; legendary ones share {@link GachaCatalog#LEGENDARY_RATE_PERCENT} %. */
     private CatalogHero pick(List<CatalogHero> from, RandomGenerator rng) {
         int total = 0;
         for (CatalogHero h : from) total += catalog.weight(h);

@@ -58,3 +58,21 @@ export function playLidPop(reducedMotion = false): void {
     try { navigator.vibrate(40); } catch { /* unsupported (iOS Safari) */ }
   }
 }
+
+export interface LockClick { freq: number; to: number; dur: number; vol: number; delay: number }
+
+/** Picking a lock: a few light ticks of the pick on the pins, then the heavier catch. Times are in seconds. */
+export function lockPickClicks(): LockClick[] {
+  const ticks: LockClick[] = [0, 0.11, 0.2, 0.34, 0.45].map((delay, i) => ({
+    freq: 2400 + i * 260, to: 900, dur: 0.035, vol: 0.07, delay,
+  }));
+  return [...ticks, { freq: 520, to: 140, dur: 0.14, vol: 0.12, delay: 0.62 }];
+}
+
+/** Tapping a chest in the shop: the lock is picked at, a little. Respects the SFX mute through playTone. */
+export function playLockPick(reducedMotion = false): void {
+  for (const c of lockPickClicks()) playTone(c.freq, c.dur, 'square', c.vol, c.delay, c.to);
+  if (!reducedMotion && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try { navigator.vibrate([12, 60, 12, 80, 30]); } catch { /* unsupported (iOS Safari) */ }
+  }
+}

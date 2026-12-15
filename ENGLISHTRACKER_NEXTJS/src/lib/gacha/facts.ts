@@ -1,7 +1,7 @@
 import type { WeaponKind } from '../warrior-weapons';
 import type { HeroCatalogEntry } from './catalog';
 import type { TeaserWord } from './teasers';
-import { TIERS } from './rarity';
+import { RANKS } from './rank';
 
 /** EN: English only. BI: English first, Vietnamese gloss for descriptive text (never for proper names). */
 export type FactMode = 'EN' | 'BI';
@@ -62,14 +62,14 @@ function label(kind: keyof typeof LABELS, mode: FactMode): Text {
 
 /**
  * The four facts shown while a bag opens, ordered so each one narrows the guess a little more:
- * how famous (anyone could be), what weapon, a named ultimate, and last the series, which almost gives the hero away.
+ * which rank (how it fights), what weapon, a named ultimate, and last the series, which almost gives the hero away.
  * Proper names (series, ultimate) are never translated.
  */
 export function buildBeats(hero: HeroCatalogEntry, mode: FactMode): Fact[] {
   const [weaponEn, weaponVi] = hero.unarmed ? ['Martial Arts', 'Nhu thuật'] : WEAPON_TEXT[hero.weapon];
-  const tier = TIERS[hero.tier];
+  const rank = RANKS[hero.rank];
   return [
-    { kind: 'rank', label: label('rank', mode), value: text(tier.en, tier.vi, mode), note: text(tier.fame.en, tier.fame.vi, mode) },
+    { kind: 'rank', label: label('rank', mode), value: text(rank.en, rank.vi, mode), note: text(rank.blurb.en, rank.blurb.vi, mode) },
     { kind: 'weapon', label: label('weapon', mode), value: text(weaponEn, weaponVi, mode) },
     { kind: 'ulti', label: label('ulti', mode), value: { en: hero.ultiName } },
     { kind: 'work', label: label('work', mode), value: { en: hero.work } },

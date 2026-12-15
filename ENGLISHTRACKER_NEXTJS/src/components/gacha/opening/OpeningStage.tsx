@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { OpenResult } from '@/lib/gacha/api';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
-import { TIERS } from '@/lib/gacha/rarity';
+import { RANKS } from '@/lib/gacha/rank';
 import { HERO_PALETTE } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import { heroRamp } from '@/components/exercises/vocabulary-blocks/pixel-fx-layer';
 import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/vocabulary-blocks/pixel-fx-client';
@@ -192,7 +192,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const showHero = kind !== 'starUp' && onStage;
   const showBanner = kind === 'banner' || kind === 'mpSurge' || kind === 'finale' || kind === 'toChest' || phase === 'done';
   const finaleOn = kind === 'finale' || kind === 'toChest' || phase === 'done';
-  const tier = TIERS[hero.tier];
+  const rank = RANKS[hero.rank];
   const form = Math.min(4, result.starAfter) as number;
   const factIndex = step?.factIndex ?? 0;
   const neon = kind === 'fact' ? (factIndex % 2 === 0 ? hot : main) : hot;
@@ -276,8 +276,8 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             <div className={styles.name}>{hero.name}</div>
             <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
             {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
-            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-tier={hero.tier}>
-              <span className={styles.tierBadge}>{tier.en} · {tier.vi}</span>
+            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank}>
+              <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
               <span className={styles.origin}>{hero.character} · {hero.work}</span>
             </div>
           </>

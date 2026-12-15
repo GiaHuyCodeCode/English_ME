@@ -75,19 +75,15 @@ test('unarmed heroes are flagged', () => {
 test('exported backend catalog matches the TypeScript catalog', () => {
   const file = new URL('../../../ENGLISHTRACKER_BACKEND/src/main/resources/gacha/hero-catalog.json', import.meta.url);
   const exported = JSON.parse(readFileSync(file, 'utf8'));
-  const expected = HERO_CATALOG.map((h) => ({ id: h.id, school: h.school, work: h.work, legendary: h.legendary, tier: h.tier }));
+  const expected = HERO_CATALOG.map((h) => ({ id: h.id, school: h.school, work: h.work, legendary: h.legendary }));
   assert.deepEqual(exported, expected);
 });
 
-test('every hero has a recognition tier 1-5 and famous tiers are rarer per hero', async () => {
-  const { TIERS, TIER_ORDER } = await import('../lib/gacha/rarity.ts');
-  assert.equal(TIER_ORDER.reduce((n, t) => n + TIERS[t].rate, 0), 100);
-  const per = {};
+test('every hero has a rank, and exactly the LEGENDARY_WARRIORS are Huyền Thoại', async () => {
+  const { RANKS } = await import('../lib/gacha/rank.ts');
+  const { LEGENDARY_WARRIORS } = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
   for (const h of HERO_CATALOG) {
-    assert.ok([1, 2, 3, 4, 5].includes(h.tier), `${h.id} tier ${h.tier}`);
-    per[h.tier] = (per[h.tier] ?? 0) + 1;
+    assert.ok(h.rank in RANKS, `${h.id} rank ${h.rank}`);
+    assert.equal(h.rank === 'huyen_thoai', LEGENDARY_WARRIORS.includes(h.id), h.id);
   }
-  const rate = (t) => TIERS[t].rate / per[t];
-  for (const t of [1, 2, 3, 4]) assert.ok(rate(t) > rate(t + 1), `tier ${t} vs ${t + 1}`);
-  for (const id of ['sun_saiyan', 'rubber_captain', 'nine_tails']) assert.equal(HERO_CATALOG.find((h) => h.id === id).tier, 5);
 });

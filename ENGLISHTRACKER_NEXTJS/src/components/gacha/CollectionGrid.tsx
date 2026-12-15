@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { collectionTeaser, type FactMode } from '@/lib/gacha/facts';
-import { TIERS } from '@/lib/gacha/rarity';
+import { RANKS } from '@/lib/gacha/rank';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { HeroSprite } from './HeroSprite';
@@ -54,7 +54,7 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
                       <div className="flex h-28 flex-col items-center justify-center rounded-md border border-amber-300/60 bg-amber-50 text-center">
                         <HeroSprite heroId={hero.id} form={card.star} scale={1} label={hero.name} />
                         <span className="w-full truncate px-1 text-[11px] font-semibold text-foreground">{hero.name}</span>
-                        <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700">{TIERS[hero.tier].en}</span>
+                        <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700">{RANKS[hero.rank].vi}</span>
                         <Stars count={card.star} size={11} />
                       </div>
                     ) : (

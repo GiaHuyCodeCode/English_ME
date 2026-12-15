@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { RANKS } from '../lib/gacha/rank.ts';
 import { HERO_CATALOG } from '../lib/gacha/catalog.ts';
 import { buildBeats, collectionTeaser } from '../lib/gacha/facts.ts';
 
@@ -35,6 +36,8 @@ test('bilingual mode never translates proper names', () => {
     assert.equal(ulti.value.en, h.ultiName);
     assert.equal(ulti.value.vi, undefined, `${h.id} ulti`);
     assert.ok(rank.value.vi && rank.label.vi && rank.note.vi, `${h.id} rank`);
+    assert.equal(rank.value.vi, RANKS[h.rank].vi, `${h.id} shows its own rank`);
+    assert.equal(rank.note.vi, RANKS[h.rank].blurb.vi);
     assert.ok(weapon.value.vi && weapon.label.vi, `${h.id} weapon`);
   }
 });

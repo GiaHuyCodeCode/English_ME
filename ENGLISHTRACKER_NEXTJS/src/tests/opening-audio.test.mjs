@@ -28,3 +28,12 @@ test('the lid pops inside the tear beat and the click plays without an audio con
   assert.ok(LID_POP_AT > 0 && LID_POP_AT < tear.dur);
   assert.doesNotThrow(() => playLidPop(true));
 });
+
+test('picking a chest lock is a run of small metallic clicks, ending on the catch', async () => {
+  const { lockPickClicks } = await import('../components/gacha/opening/audio.ts');
+  const clicks = lockPickClicks();
+  assert.ok(clicks.length >= 4, 'several clicks, not one');
+  for (let i = 1; i < clicks.length; i++) assert.ok(clicks[i].delay > clicks[i - 1].delay, 'in time order');
+  assert.ok(clicks.every((c) => c.vol > 0 && c.vol <= 0.14 && c.dur <= 0.2), 'short and not loud');
+  assert.ok(clicks.at(-1).dur > clicks[0].dur, 'the last one is the heavier catch');
+});
