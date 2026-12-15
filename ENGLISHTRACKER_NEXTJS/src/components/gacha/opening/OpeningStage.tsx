@@ -7,6 +7,8 @@ import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { HERO_PALETTE } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import { warmListFor } from '@/components/exercises/vocabulary-blocks/fx-warmup';
 import { heroRamp } from '@/components/exercises/vocabulary-blocks/pixel-fx-layer';
+import { drawDomain, SCHOOL_MOTIF } from '@/components/exercises/vocabulary-blocks/domain-stage';
+import { SCHOOLS } from '@/components/exercises/vocabulary-blocks/hero-schools';
 import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/vocabulary-blocks/pixel-fx-client';
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
@@ -23,7 +25,7 @@ import styles from './OpeningStage.module.css';
 
 const HIT_STOP_MS = 90;
 /** Seconds the perform beat spends on the hero's ultimate (matches timeline.ts). */
-const PERFORM_SECONDS = 5.5;
+const PERFORM_SECONDS = 4.5;
 const FALLBACK: readonly [string, string, string] = ['#1d2a12', '#f2678e', '#ffe3ea'];
 
 export function openingPalette(heroId: string): readonly [string, string, string] {
@@ -75,6 +77,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
   const [held, setHeld] = useState(0); // 0..1 of the auto-tear window
   const [t, setT] = useState(0);
   const fxHost = useRef<HTMLDivElement>(null);
+  const domainCanvas = useRef<HTMLCanvasElement>(null);
   const fx = useRef<PixelFxClient | null>(null);
   const lastBeat = useRef<string>('');
   const frozenUntil = useRef(0);
@@ -160,11 +163,33 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
     playBeat(step.kind, step.factIndex ?? 0, reduced.current);
   }, [step, stepKey, dark, main, hot, result.heroId, fxScale]);
 
+  // The domain beat: the hero's own ground replaces the stage (school motif, tinted with its palette), grows, holds
+  // while the ultimate is cast inside it, and gives the ground back at the end.
+  useEffect(() => {
+    const cv = domainCanvas.current;
+    const ctx = cv?.getContext('2d');
+    if (!cv || !ctx) return;
+    if (!step || step.kind !== 'domain') {
+      if (cv.width) ctx.clearRect(0, 0, cv.width, cv.height);
+      return;
+    }
+    const w = viewRef.current.w;
+    const h = viewRef.current.h;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    ctx.clearRect(0, 0, w, h);
+    const u = Math.min(1, Math.max(0, (t - step.at) / step.dur));
+    const school = hero?.school;
+    if (!school) return;
+    drawDomain(ctx, SCHOOL_MOTIF[school], u, {
+      width: w, height: h, bx: w * 0.7, by: h * 0.46, floorY: h * 0.82, hx: w * 0.5, scale: fxScale, dark, main, seed: result.openingId,
+    });
+  }, [t, step, hero, fxScale, dark, main, result.openingId]);
+
   // The perform beat is the hero's own ultimate: its staged phases play as the beat advances, centred on the hero and
   // aimed at a point to its right, the way the arena stages it against a boss.
   useEffect(() => {
     const host = fxHost.current;
-    if (!step || step.kind !== 'perform' || !host || !fx.current) return;
+    if (!step || (step.kind !== 'perform' && step.kind !== 'domain') || !host || !fx.current) return;
     const u = Math.min(1, Math.max(0, (t - step.at) / Math.min(step.dur, PERFORM_SECONDS)));
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -184,7 +209,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
 
   const fact = step?.kind === 'fact' && step.factIndex != null ? beats[step.factIndex] : null;
   const kind = step?.kind;
-  const onStage = phase === 'done' || kind === 'flip' || kind === 'perform' || kind === 'banner' || kind === 'mpSurge' || kind === 'starUp';
+  const onStage = phase === 'done' || kind === 'flip' || kind === 'perform' || kind === 'domain' || kind === 'banner' || kind === 'mpSurge' || kind === 'starUp';
   const showHero = kind !== 'starUp' && onStage;
   const showBanner = kind === 'banner' || kind === 'mpSurge' || phase === 'done';
   const form = Math.min(4, result.starAfter) as number;
@@ -239,15 +264,16 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
           )}
         </Tunnel>
       )}
+      <canvas ref={domainCanvas} className={styles.domainCv} />
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
       {kind === 'perform' && <div className={styles.dim} />}
       {pityHit && (kind === 'flip' || kind === 'perform') && <div className={styles.aura} />}
-      {(kind === 'tear' || kind === 'fact' || kind === 'flip') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
+      {(kind === 'tear' || kind === 'fact' || kind === 'flip' || kind === 'banner') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
       {kind === 'tear' && <div className={styles.whiteEnd} />}
       {showHero && (
         <div className={styles.heroSlot}>
-          <div className={`${kind === 'flip' ? styles.flip : ''} ${kind === 'perform' ? styles.lunge : ''}`}>
+          <div className={`${kind === 'flip' ? styles.flip : ''} ${kind === 'perform' ? styles.lunge : ''} ${kind === 'domain' ? styles.cast : ''}`}>
             <HeroSprite heroId={result.heroId} form={form} scale={heroScale} className={styles.hero} label={hero.name} />
           </div>
         </div>
@@ -266,6 +292,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
           </div>
         )}
         {kind === 'perform' && <div className={styles.tech}>{hero.ultiName}</div>}
+        {kind === 'domain' && (
+          <>
+            <div className={styles.domainKicker}>Domain Expansion · Mở rộng lãnh địa</div>
+            <div className={styles.tech}>{SCHOOLS[hero.school].name}</div>
+          </>
+        )}
         {showBanner && (
           <>
             {result.isNew && <span className={styles.new}>New</span>}
