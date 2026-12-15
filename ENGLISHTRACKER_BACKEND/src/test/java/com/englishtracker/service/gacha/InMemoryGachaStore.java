@@ -57,4 +57,10 @@ class InMemoryGachaStore implements GachaStore {
     @Override public boolean markMasteryWord(UUID student, String heroId, String wordId, LocalDate day) {
         return masteryWords.add(student + "|" + heroId + "|" + wordId + "|" + day);
     }
+
+    private StoredConfig config = new StoredConfig(Set.of(), "BI", null);
+
+    @Override public StoredConfig loadConfig() { return config; }
+
+    @Override public void saveConfig(StoredConfig c) { config = c; }
 }

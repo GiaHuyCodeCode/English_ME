@@ -21,6 +21,7 @@ public class BootstrapController {
     private final VocabularyService vocabularyService;
     private final GamificationService gamificationService;
     private final ClassRaidService classRaidService;
+    private final com.englishtracker.service.gacha.GachaConfigService gachaConfig;
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BootstrapController.class);
 
     public BootstrapController(
@@ -30,7 +31,8 @@ public class BootstrapController {
             DailyTrackingService dailyTrackingService,
             VocabularyService vocabularyService,
             GamificationService gamificationService,
-            ClassRaidService classRaidService
+            ClassRaidService classRaidService,
+            com.englishtracker.service.gacha.GachaConfigService gachaConfig
     ) {
         this.studentService = studentService;
         this.assignmentService = assignmentService;
@@ -39,6 +41,7 @@ public class BootstrapController {
         this.vocabularyService = vocabularyService;
         this.gamificationService = gamificationService;
         this.classRaidService = classRaidService;
+        this.gachaConfig = gachaConfig;
     }
 
     @GetMapping("/bootstrap")
@@ -57,6 +60,7 @@ public class BootstrapController {
         res.put("vocabProgress", vocabularyService.listProgress(studentId));
         res.put("badges", gamificationService.listBadges());
         res.put("ghostPace", gamificationService.getGhostPace());
+        res.put("gacha", gachaConfig.get());
         // students only ever read encouragements sent to them (local-store getPeerEncouragementsForStudent)
         res.put("peerEncouragements", gamificationService.listEncouragements(studentId));
         // Weekly class raid rides along with the bootstrap (no extra request); never let it break the page load.

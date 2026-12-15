@@ -42,4 +42,11 @@ public interface GachaStore {
 
     /** Records that the word counted for that hero on that day; {@code false} when it already had. */
     boolean markMasteryWord(UUID student, String heroId, String wordId, LocalDate day);
+
+    /** The teacher's gacha settings (single row). */
+    record StoredConfig(java.util.Set<String> animeEnabled, String factMode, String weeklySchool) {}
+
+    StoredConfig loadConfig();
+
+    void saveConfig(StoredConfig config);
 }
