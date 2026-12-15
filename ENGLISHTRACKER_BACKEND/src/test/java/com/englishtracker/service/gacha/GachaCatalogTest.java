@@ -42,13 +42,28 @@ class GachaCatalogTest {
     }
 
     @Test
-    void tierRatesAddUpAndFamousHeroesAreRarer() {
+    void weightsAddUpToOneHundredPercent() {
         int total = catalog.all().stream().mapToInt(catalog::weight).sum();
-        // integer rounding loses a few tickets per tier at most
         assertTrue(Math.abs(total - 100 * 10_000) < 100, "total tickets " + total);
-        CatalogHero top = catalog.all().stream().filter(h -> h.tier() == 5).findFirst().orElseThrow();
-        CatalogHero common = catalog.all().stream().filter(h -> h.tier() == 1).findFirst().orElseThrow();
-        assertTrue(catalog.weight(top) < catalog.weight(common));
-        assertTrue(catalog.all().stream().allMatch(h -> h.tier() >= 1 && h.tier() <= 5));
+    }
+
+    @Test
+    void everyNonLegendaryHeroHasTheSameWeight() {
+        long distinct = catalog.all().stream().filter(h -> !h.legendary()).mapToInt(catalog::weight).distinct().count();
+        assertEquals(1, distinct);
+    }
+
+    @Test
+    void legendaryHeroesShareTwoPercent() {
+        int legendary = catalog.all().stream().filter(CatalogHero::legendary).mapToInt(catalog::weight).sum();
+        assertTrue(Math.abs(legendary - GachaCatalog.LEGENDARY_RATE_PERCENT * 10_000) < 100, "legendary tickets " + legendary);
+        assertTrue(catalog.all().stream().anyMatch(CatalogHero::legendary));
+    }
+
+    @Test
+    void catalogJsonHasNoTier() throws Exception {
+        try (InputStream in = getClass().getResourceAsStream("/gacha/hero-catalog.json")) {
+            assertFalse(new ObjectMapper().readTree(in).get(0).has("tier"));
+        }
     }
 }
