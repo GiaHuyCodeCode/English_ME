@@ -2,7 +2,7 @@ import { bffFetch } from '../api-client';
 import type { GachaFeed } from './feed-view';
 
 export type BagKind = 'THUONG' | 'KHAM_PHA' | 'NANG_SAO';
-export type ScopeType = 'SCHOOL' | 'ANIME';
+export type ScopeType = 'SCHOOL' | 'ANIME' | 'ALL';
 
 export interface GachaCard { heroId: string; star: number; mp: number }
 export interface ShopEntry {
@@ -47,7 +47,7 @@ const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
 
 export const gachaApi = {
   state: () => bffFetch<GachaState>('/api/gacha/state'),
-  starter: (schools: string[]) => bffFetch<OpenResult[]>('/api/gacha/starter', { method: 'POST', ...json({ schools }) }),
+  starter: () => bffFetch<OpenResult[]>('/api/gacha/starter', { method: 'POST', ...json({}) }),
   open: (req: OpenRequest) => bffFetch<OpenResult>('/api/gacha/open', { method: 'POST', ...json(req) }),
   pending: () => bffFetch<OpenResult[]>('/api/gacha/openings/pending'),
   ack: (id: number) => bffFetch<void>(`/api/gacha/openings/${id}/ack`, { method: 'POST' }),
@@ -59,4 +59,8 @@ export const gachaApi = {
   getConfig: () => bffFetch<GachaConfig>('/api/gamification/gacha-config'),
   putConfig: (config: GachaConfig) =>
     bffFetch<GachaConfig>('/api/gamification/gacha-config', { method: 'PUT', ...json(config) }),
+  adminGrantCoins: (studentId: string, amount: number) =>
+    bffFetch<{ coins: number }>('/api/gacha/admin/coins', { method: 'POST', ...json({ studentId, amount }) }),
+  adminResetHeroes: (studentId: string) =>
+    bffFetch<void>('/api/gacha/admin/reset', { method: 'POST', ...json({ studentId }) }),
 };

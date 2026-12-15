@@ -1,5 +1,6 @@
 'use client';
 
+import { Film, Gift, Sword, Swords, Zap, type LucideIcon } from 'lucide-react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { nextStarTarget } from '@/lib/gacha/mastery';
@@ -7,6 +8,9 @@ import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { FormLadder } from './FormLadder';
 import { HeroSprite } from './HeroSprite';
+import { Stars } from './Stars';
+
+const FACT_ICON: Record<string, LucideIcon> = { work: Film, school: Swords, weapon: Sword, ulti: Zap };
 
 const BY_ID = new Map(HERO_CATALOG.map((h) => [h.id as string, h]));
 
@@ -35,16 +39,14 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         <div className="min-w-0">
           <h3 className="truncate text-base font-bold text-foreground">{hero.name}</h3>
           <p className="truncate text-xs text-muted-foreground">{hero.work}</p>
-          <p className="text-amber-500" aria-label={`${card.star} sao`}>
-            {'★'.repeat(card.star)}<span className="text-border">{'★'.repeat(4 - card.star)}</span>
-          </p>
+          <Stars count={card.star} of={4} />
         </div>
       </div>
 
       <div>
         <div className="flex justify-between text-[11px] text-muted-foreground">
-          <span>Mastery {card.mp} MP</span>
-          <span>{next ? `còn ${next.remaining} MP lên ★${card.star + 1}` : 'Đã đạt ★4'}</span>
+          <span className="inline-flex items-center gap-1"><Zap size={12} strokeWidth={1.75} aria-hidden="true" />Mastery {card.mp} MP</span>
+          <span>{next ? `còn ${next.remaining} MP lên ${card.star + 1} sao` : 'Đã đạt 4 sao'}</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-rail" role="progressbar" aria-valuemin={0} aria-valuemax={100}
           aria-valuenow={Math.round((next?.ratio ?? 1) * 100)}>
@@ -55,7 +57,8 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
       <dl className="grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2">
         {facts.map((fact) => (
           <div key={fact.kind}>
-            <dt className="text-muted-foreground">
+            <dt className="flex items-center gap-1 text-muted-foreground">
+              {(() => { const Icon = FACT_ICON[fact.kind]; return Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null; })()}
               {fact.label.en}{factMode === 'BI' && fact.label.vi ? ` · ${fact.label.vi}` : ''}
             </dt>
             <dd className="font-medium text-foreground">
@@ -71,8 +74,9 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         <button
           type="button"
           onClick={() => onGift(card)}
-          className="w-full cursor-pointer rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/15"
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/15"
         >
+          <Gift size={16} strokeWidth={1.75} aria-hidden="true" />
           Gửi Thẻ quà cho bạn
         </button>
       )}

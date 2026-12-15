@@ -5,20 +5,20 @@ import { buildTimeline, timelineEnd } from '../components/gacha/opening/timeline
 const base = { legendary: false, isNew: true, starBefore: 1, starAfter: 1, pityHit: false };
 const kinds = (t) => t.map((s) => s.kind);
 
-test('a new regular hero has four fact beats, no MP surge, 26 to 31 seconds', () => {
+test('a new regular hero has four fact beats, no MP surge, 18 to 22 seconds', () => {
   const t = buildTimeline(base);
   assert.equal(kinds(t).filter((k) => k === 'fact').length, 4);
   assert.deepEqual(t.filter((s) => s.kind === 'fact').map((s) => s.factIndex), [0, 1, 2, 3]);
   assert.ok(!kinds(t).includes('mpSurge'));
   const end = timelineEnd(t);
-  assert.ok(end >= 26 && end <= 31, `end ${end}`);
+  assert.ok(end >= 18 && end <= 22, `end ${end}`);
 });
 
-test('a legendary hero gets two extra beats and runs 33 to 38 seconds', () => {
+test('a legendary hero gets two extra beats and runs 25 to 29 seconds', () => {
   const t = buildTimeline({ ...base, legendary: true });
   assert.equal(kinds(t).filter((k) => k === 'legendaryExtra').length, 2);
   const end = timelineEnd(t);
-  assert.ok(end >= 33 && end <= 38, `end ${end}`);
+  assert.ok(end >= 25 && end <= 29, `end ${end}`);
 });
 
 test('a duplicate shows the MP surge after the banner; crossing a star adds the ceremony right after', () => {
@@ -47,8 +47,8 @@ test('no beat can be skipped and the scene always starts with tearing', () => {
   assert.equal(t.at(-1).kind, 'toChest');
 });
 
-test('the domain opens right after the ultimate and before the stats banner', () => {
+test('the hero is revealed on the flip beat and the stats banner follows; no ultimate is cast', () => {
   const k = kinds(buildTimeline(base));
-  assert.equal(k.indexOf('domain'), k.indexOf('perform') + 1);
-  assert.equal(k.indexOf('banner'), k.indexOf('domain') + 1);
+  assert.equal(k.indexOf('banner'), k.indexOf('flip') + 1);
+  assert.ok(!k.includes('perform') && !k.includes('domain'));
 });

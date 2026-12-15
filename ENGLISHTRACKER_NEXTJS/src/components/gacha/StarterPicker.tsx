@@ -1,60 +1,48 @@
 'use client';
 
 import { useState } from 'react';
-import { SCHOOLS, type SchoolId } from '@/components/exercises/vocabulary-blocks/hero-schools';
 import { Button } from '@/components/ui/button';
-import { gachaApi, type OpenResult, type ShopEntry } from '@/lib/gacha/api';
-import { SCHOOL_EN } from '@/lib/gacha/facts';
+import { gachaApi, type OpenResult } from '@/lib/gacha/api';
+import { ChestArt } from './ChestArt';
 
 interface Props {
   left: number;
-  shop: readonly ShopEntry[];
   onDone: () => void;
   onResult: (result: OpenResult) => void;
 }
 
-/** The four free starter bags: the student picks a school for each, then they open one after another. */
-export function StarterPicker({ left, shop, onDone, onResult }: Props) {
-  const schools = shop.filter((e) => e.scopeType === 'SCHOOL');
-  const [picks, setPicks] = useState<string[]>(() => Array(left).fill(''));
+/** The free starter bags: no choices to make, they open one after another. */
+export function StarterPicker({ left, onDone, onResult }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const ready = picks.every(Boolean);
   const submit = async () => {
     setBusy(true);
     setError('');
     try {
-      const results = await gachaApi.starter(picks);
+      const results = await gachaApi.starter();
       if (results?.length) onResult(results[0]);
       onDone();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không mở được túi khởi đầu.');
+      setError(e instanceof Error ? e.message : 'Không mở được rương khởi đầu.');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <section aria-label="Túi khởi đầu" className="space-y-3 rounded-lg border-2 border-amber-400 bg-amber-50 p-4">
-      <h2 className="text-base font-bold text-foreground">{left} túi khởi đầu miễn phí</h2>
-      <p className="text-sm text-muted-foreground">Chọn trường phái cho từng túi. Mỗi túi cho bạn một hero mới.</p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {picks.map((pick, i) => (
-          <label key={i} className="flex flex-col gap-1 text-xs font-medium text-foreground">
-            Túi {i + 1}
-            <select value={pick} onChange={(e) => setPicks((p) => p.map((v, j) => (j === i ? e.target.value : v)))}
-              className="h-10 rounded-md border border-border bg-surface px-2 text-sm">
-              <option value="">Chọn trường phái…</option>
-              {schools.map((s) => (
-                <option key={s.scopeId} value={s.scopeId}>{SCHOOL_EN[s.scopeId as SchoolId]} · {SCHOOLS[s.scopeId as SchoolId]?.name}</option>
-              ))}
-            </select>
-          </label>
+    <section aria-label="Rương khởi đầu" className="flex flex-col gap-4 rounded-lg border border-amber-400 bg-amber-50 p-4 sm:flex-row sm:items-center">
+      <div className="flex shrink-0 -space-x-3" aria-hidden="true">
+        {Array.from({ length: left }, (_, i) => (
+          <ChestArt key={i} kind="THUONG" className="h-14 w-16" />
         ))}
       </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button onClick={submit} disabled={!ready || busy}>Mở {left} túi</Button>
+      <div className="min-w-0 flex-1 space-y-1">
+        <h2 className="text-base font-bold text-foreground">{left} rương khởi đầu miễn phí</h2>
+        <p className="text-sm text-muted-foreground">Mỗi rương cho bạn một hero mới, không trùng nhau.</p>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      </div>
+      <Button onClick={submit} disabled={busy}>Mở {left} rương</Button>
     </section>
   );
 }

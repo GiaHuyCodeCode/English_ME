@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildTimeline } from '../components/gacha/opening/timeline.ts';
-import { soundFor, factPitch, vibrationFor } from '../components/gacha/opening/audio.ts';
+import { soundFor, factPitch, vibrationFor, LID_POP_AT, playLidPop } from '../components/gacha/opening/audio.ts';
 
 const every = [
   { legendary: false, isNew: true, starBefore: 1, starAfter: 1, pityHit: false },
@@ -21,4 +21,10 @@ test('vibration is short on the tear, long on the flip, and absent elsewhere', (
   assert.ok(vibrationFor('tear') > 0);
   assert.ok(vibrationFor('flip') > vibrationFor('tear'));
   assert.equal(vibrationFor('banner'), 0);
+});
+
+test('the lid pops inside the tear beat and the click plays without an audio context', () => {
+  const tear = buildTimeline(every[0])[0];
+  assert.ok(LID_POP_AT > 0 && LID_POP_AT < tear.dur);
+  assert.doesNotThrow(() => playLidPop(true));
 });

@@ -10,7 +10,10 @@ import org.springframework.stereotype.Component;
 /** The 100 gacha heroes, read once from {@code gacha/hero-catalog.json} (exported from the TypeScript catalog). */
 @Component
 public class GachaCatalog {
-    public enum ScopeType { SCHOOL, ANIME }
+    public enum ScopeType { SCHOOL, ANIME, ALL }
+
+    /** The scope id of the one bag shelf that draws from every hero. */
+    public static final String ALL_ID = "all";
 
     public record CatalogHero(String id, String school, String work, boolean legendary) {}
 
@@ -35,6 +38,7 @@ public class GachaCatalog {
     public List<String> works() { return heroes.stream().map(CatalogHero::work).distinct().sorted().toList(); }
 
     public List<CatalogHero> pool(ScopeType type, String scopeId) {
+        if (type == ScopeType.ALL) return ALL_ID.equals(scopeId) ? heroes : List.of();
         return heroes.stream()
                 .filter(h -> (type == ScopeType.SCHOOL ? h.school() : h.work()).equals(scopeId))
                 .toList();

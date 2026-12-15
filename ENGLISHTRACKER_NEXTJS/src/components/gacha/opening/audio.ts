@@ -9,8 +9,6 @@ const SOUNDS: Readonly<Record<BeatKind, SoundSpec>> = {
   leak: { freq: 330, dur: 0.9, type: 'sine', vol: 0.05, to: 660 },
   fact: { freq: 180, dur: 0.14, type: 'square', vol: 0.12, to: 90 },
   flip: { freq: 880, dur: 0.35, type: 'triangle', vol: 0.14, to: 220 },
-  perform: { freq: 300, dur: 0.3, type: 'sawtooth', vol: 0.1, to: 120 },
-  domain: { freq: 90, dur: 1.4, type: 'sawtooth', vol: 0.13, to: 40 },
   banner: { freq: 523, dur: 0.4, type: 'triangle', vol: 0.12 },
   mpSurge: { freq: 400, dur: 1.2, type: 'sine', vol: 0.08, to: 900 },
   starUp: { freq: 784, dur: 0.7, type: 'triangle', vol: 0.14 },
@@ -44,5 +42,18 @@ export function playBeat(kind: BeatKind, factIndex = 0, reducedMotion = false): 
   const v = vibrationFor(kind);
   if (v > 0 && !reducedMotion && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
     try { navigator.vibrate(v); } catch { /* unsupported (iOS Safari) */ }
+  }
+}
+
+/** Seconds into the tear beat when the lid pops (the same moment the lid art lifts). */
+export const LID_POP_AT = 0.5;
+
+/** The lid latch: a dry click, a low thump of wood and a short shimmer of the light coming out. */
+export function playLidPop(reducedMotion = false): void {
+  playTone(1400, 0.05, 'square', 0.1, 0, 320);
+  playTone(150, 0.16, 'sine', 0.16, 0.02, 55);
+  playTone(1568, 0.3, 'triangle', 0.06, 0.1, 2093);
+  if (!reducedMotion && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try { navigator.vibrate(40); } catch { /* unsupported (iOS Safari) */ }
   }
 }

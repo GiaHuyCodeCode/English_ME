@@ -7,6 +7,7 @@ import { collectionTeaser, SCHOOL_EN, type FactMode } from '@/lib/gacha/facts';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { HeroSprite } from './HeroSprite';
+import { Stars } from './Stars';
 
 /**
  * 100 cells grouped by school. Unowned cells are identical "?" cells with the work's name; tapping one shows a
@@ -42,7 +43,7 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
           <div key={school} className={cn('rounded-lg border p-3', complete ? 'border-amber-400' : 'border-border')}>
             <h3 className="mb-2 flex items-baseline justify-between text-sm font-bold text-foreground">
               <span>{SCHOOL_EN[school]}{factMode === 'BI' && <span className="ml-2 text-xs font-normal text-muted-foreground">{SCHOOLS[school].name}</span>}</span>
-              <span className="text-xs text-muted-foreground">{have}/{heroes.length}{complete ? ' ★ khung avatar' : ''}</span>
+              <span className="text-xs text-muted-foreground">{have}/{heroes.length}{complete ? ' · đủ bộ, nhận khung avatar' : ''}</span>
             </h3>
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {heroes.map((hero) => {
@@ -53,7 +54,7 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
                       <div className="flex h-28 flex-col items-center justify-center rounded-md border border-amber-300/60 bg-amber-50 text-center">
                         <HeroSprite heroId={hero.id} form={card.star} scale={1} label={hero.name} />
                         <span className="w-full truncate px-1 text-[11px] font-semibold text-foreground">{hero.name}</span>
-                        <span className="text-[10px] text-amber-500">{'★'.repeat(card.star)}</span>
+                        <Stars count={card.star} size={11} />
                       </div>
                     ) : (
                       <button
