@@ -156,6 +156,19 @@ class GachaServiceTest {
     }
 
     @Test
+    void freeDiscoveryBagCostsNothingUsesTheCreditAndStillCountsTowardsTheDailyLimit() {
+        var s = store.loadState(student);
+        store.saveState(student, new GachaStore.State(s.pity(), s.pityScope(), s.bagsDay(), s.bagsToday(), s.starterLeft(), 1));
+        OpenResult r = gacha.open(student, bag(BagKind.KHAM_PHA, "archmage", "free"), NOON, FIRST);
+        assertEquals(10_000, r.coinsAfter());
+        assertEquals(0, store.loadState(student).freeKhamPha());
+        assertEquals(1, store.loadState(student).bagsToday());
+        // the credit is gone: the next discovery bag is charged
+        OpenResult paid = gacha.open(student, bag(BagKind.KHAM_PHA, "archmage", "paid"), NOON, FIRST);
+        assertEquals(10_000 - 560, paid.coinsAfter());
+    }
+
+    @Test
     void animeBagIsRefusedUntilTheTeacherEnablesIt() {
         String work = catalog.all().get(0).work();
         OpenRequest req = new OpenRequest(BagKind.THUONG, ScopeType.ANIME, work, "k");

@@ -52,8 +52,8 @@ public interface GachaStore {
     void saveConfig(StoredConfig config);
 
     /** Per-student gacha counters. {@code pityScope} is the "TYPE:id" the pity counter belongs to. */
-    record State(int pity, String pityScope, LocalDate bagsDay, int bagsToday, int starterLeft) {
-        public static State fresh() { return new State(0, null, null, 0, 4); }
+    record State(int pity, String pityScope, LocalDate bagsDay, int bagsToday, int starterLeft, int freeKhamPha) {
+        public static State fresh() { return new State(0, null, null, 0, 4, 0); }
     }
 
     State loadState(UUID student);
@@ -74,4 +74,18 @@ public interface GachaStore {
     List<Opening> pendingOpenings(UUID student);
 
     void ackOpening(UUID student, long openingId);
+
+    /** Daily word goal progress and the 7-day streak. */
+    record Goal(LocalDate day, int words, boolean claimed, int streak, LocalDate lastDay) {
+        public static Goal fresh() { return new Goal(null, 0, false, 0, null); }
+    }
+
+    Goal loadGoal(UUID student);
+
+    void saveGoal(UUID student, Goal goal);
+
+    /** Gifts the student has sent on that day. */
+    int giftsSent(UUID student, LocalDate day);
+
+    void saveGiftsSent(UUID student, LocalDate day, int count);
 }

@@ -117,21 +117,22 @@ public class JdbcGachaStore implements GachaStore {
 
     @Override
     public State loadState(UUID student) {
-        return jdbc.query("SELECT pity, pity_scope, bags_day, bags_today, starter_left FROM gacha_state WHERE student_id = ?",
+        return jdbc.query("SELECT pity, pity_scope, bags_day, bags_today, starter_left, free_kham_pha FROM gacha_state WHERE student_id = ?",
                 (rs, i) -> new State(rs.getInt(1), rs.getString(2),
-                        rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(), rs.getInt(4), rs.getInt(5)),
+                        rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(), rs.getInt(4), rs.getInt(5), rs.getInt(6)),
                 student).stream().findFirst().orElse(State.fresh());
     }
 
     @Override
     public void saveState(UUID student, State s) {
         jdbc.update("""
-                INSERT INTO gacha_state (student_id, pity, pity_scope, bags_day, bags_today, starter_left)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO gacha_state (student_id, pity, pity_scope, bags_day, bags_today, starter_left, free_kham_pha)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (student_id) DO UPDATE SET pity = EXCLUDED.pity, pity_scope = EXCLUDED.pity_scope,
-                    bags_day = EXCLUDED.bags_day, bags_today = EXCLUDED.bags_today, starter_left = EXCLUDED.starter_left""",
+                    bags_day = EXCLUDED.bags_day, bags_today = EXCLUDED.bags_today, starter_left = EXCLUDED.starter_left,
+                    free_kham_pha = EXCLUDED.free_kham_pha""",
                 student, s.pity(), s.pityScope(), s.bagsDay() == null ? null : java.sql.Date.valueOf(s.bagsDay()),
-                s.bagsToday(), s.starterLeft());
+                s.bagsToday(), s.starterLeft(), s.freeKhamPha());
     }
 
     @Override
@@ -174,5 +175,40 @@ public class JdbcGachaStore implements GachaStore {
     @Override
     public void ackOpening(UUID student, long openingId) {
         jdbc.update("UPDATE gacha_openings SET acked = TRUE WHERE student_id = ? AND id = ?", student, openingId);
+    }
+
+    private static LocalDate date(java.sql.Date d) { return d == null ? null : d.toLocalDate(); }
+
+    @Override
+    public Goal loadGoal(UUID student) {
+        return jdbc.query("SELECT goal_day, goal_words, goal_claimed, goal_streak, goal_last_day FROM gacha_state WHERE student_id = ?",
+                (rs, i) -> new Goal(date(rs.getDate(1)), rs.getInt(2), rs.getBoolean(3), rs.getInt(4), date(rs.getDate(5))),
+                student).stream().findFirst().orElse(Goal.fresh());
+    }
+
+    @Override
+    public void saveGoal(UUID student, Goal g) {
+        jdbc.update("""
+                INSERT INTO gacha_state (student_id, goal_day, goal_words, goal_claimed, goal_streak, goal_last_day)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT (student_id) DO UPDATE SET goal_day = EXCLUDED.goal_day, goal_words = EXCLUDED.goal_words,
+                    goal_claimed = EXCLUDED.goal_claimed, goal_streak = EXCLUDED.goal_streak,
+                    goal_last_day = EXCLUDED.goal_last_day""",
+                student, g.day() == null ? null : java.sql.Date.valueOf(g.day()), g.words(), g.claimed(), g.streak(),
+                g.lastDay() == null ? null : java.sql.Date.valueOf(g.lastDay()));
+    }
+
+    @Override
+    public int giftsSent(UUID student, LocalDate day) {
+        return jdbc.query("SELECT gifts_day, gifts_today FROM gacha_state WHERE student_id = ?",
+                (rs, i) -> day.equals(date(rs.getDate(1))) ? rs.getInt(2) : 0, student).stream().findFirst().orElse(0);
+    }
+
+    @Override
+    public void saveGiftsSent(UUID student, LocalDate day, int count) {
+        jdbc.update("""
+                INSERT INTO gacha_state (student_id, gifts_day, gifts_today) VALUES (?, ?, ?)
+                ON CONFLICT (student_id) DO UPDATE SET gifts_day = EXCLUDED.gifts_day, gifts_today = EXCLUDED.gifts_today""",
+                student, java.sql.Date.valueOf(day), count);
     }
 }

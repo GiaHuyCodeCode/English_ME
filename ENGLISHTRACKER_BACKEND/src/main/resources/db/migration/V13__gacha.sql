@@ -31,6 +31,7 @@ CREATE TABLE gacha_state (
     bags_day DATE,
     bags_today INTEGER NOT NULL DEFAULT 0 CHECK (bags_today >= 0),
     starter_left INTEGER NOT NULL DEFAULT 4 CHECK (starter_left BETWEEN 0 AND 4),
+    free_kham_pha INTEGER NOT NULL DEFAULT 0 CHECK (free_kham_pha >= 0),
     goal_day DATE,
     goal_words INTEGER NOT NULL DEFAULT 0 CHECK (goal_words >= 0),
     goal_claimed BOOLEAN NOT NULL DEFAULT FALSE,

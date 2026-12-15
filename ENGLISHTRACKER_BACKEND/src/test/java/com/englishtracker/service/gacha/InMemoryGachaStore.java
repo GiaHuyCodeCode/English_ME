@@ -95,4 +95,15 @@ class InMemoryGachaStore implements GachaStore {
     }
 
     @Override public void ackOpening(UUID student, long openingId) { acked.add(openingId); }
+
+    private Goal goal = Goal.fresh();
+    private final Map<String, Integer> gifts = new HashMap<>();
+
+    @Override public Goal loadGoal(UUID student) { return goal; }
+
+    @Override public void saveGoal(UUID student, Goal g) { goal = g; }
+
+    @Override public int giftsSent(UUID student, LocalDate day) { return gifts.getOrDefault(student + "|" + day, 0); }
+
+    @Override public void saveGiftsSent(UUID student, LocalDate day, int count) { gifts.put(student + "|" + day, count); }
 }

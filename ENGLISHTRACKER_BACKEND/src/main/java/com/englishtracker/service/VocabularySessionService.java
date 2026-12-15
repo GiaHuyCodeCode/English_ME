@@ -58,6 +58,10 @@ public class VocabularySessionService {
     private final JdbcTemplate jdbc;
     private com.englishtracker.service.gacha.RewardService rewards;
     private com.englishtracker.service.gacha.MasteryService mastery;
+    private com.englishtracker.service.gacha.DailyGoalService dailyGoal;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDailyGoal(com.englishtracker.service.gacha.DailyGoalService dailyGoal) { this.dailyGoal = dailyGoal; }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setMastery(com.englishtracker.service.gacha.MasteryService mastery) { this.mastery = mastery; }
@@ -504,6 +508,9 @@ public class VocabularySessionService {
         int correct = 0, run = 0, best = 0;
         for (SessionAnswerResult a : session.getAnswers()) {
             if (a.isCorrect()) { correct++; best = Math.max(best, ++run); } else run = 0;
+        }
+        if (dailyGoal != null && correct > 0) {
+            dailyGoal.addCorrectWords(student.getId(), correct, com.englishtracker.service.gacha.GachaDays.dayOf(at));
         }
         boolean quest = session.getAssignmentId() != null;
         String lesson = quest ? session.getAssignmentId() : "deck:" + session.getWordSet();

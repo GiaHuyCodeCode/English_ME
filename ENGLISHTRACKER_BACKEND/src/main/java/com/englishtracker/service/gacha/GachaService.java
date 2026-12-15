@@ -68,8 +68,11 @@ public class GachaService {
             throw conflict("NO_OWNED_HERO", "You do not own a hero here yet.");
 
         boolean weekly = req.scopeType() == ScopeType.SCHOOL && req.scopeId().equals(config.currentWeeklySchool(day));
-        int price = GachaEconomy.bagPrice(req.kind(), pool.size(), weekly);
-        coins.debit(student, price, "BAG", "bag:" + req.idempotencyKey(), at);
+        boolean free = req.kind() == BagKind.KHAM_PHA && state.freeKhamPha() > 0;
+        if (!free) {
+            int price = GachaEconomy.bagPrice(req.kind(), pool.size(), weekly);
+            coins.debit(student, price, "BAG", "bag:" + req.idempotencyKey(), at);
+        }
 
         String scopeKey = req.scopeType() + ":" + req.scopeId();
         int pityBefore = scopeKey.equals(state.pityScope()) ? state.pity() : 0;
@@ -83,7 +86,8 @@ public class GachaService {
 
         int pityAfter = pityBefore;
         if (req.kind() == BagKind.THUONG) pityAfter = applied.isNew || unowned.isEmpty() ? 0 : pityBefore + 1;
-        store.saveState(student, new State(pityAfter, scopeKey, day, bagsToday + 1, state.starterLeft()));
+        store.saveState(student, new State(pityAfter, scopeKey, day, bagsToday + 1, state.starterLeft(),
+                free ? state.freeKhamPha() - 1 : state.freeKhamPha()));
         return record(student, req.idempotencyKey(), req.kind().name(), req, hero, applied, pityBefore, pityAfter);
     }
 
@@ -102,7 +106,7 @@ public class GachaService {
         CatalogHero hero = pick(unowned.isEmpty() ? pool : unowned, rng);
         Applied applied = apply(student, hero.id());
         store.saveState(student, new State(state.pity(), state.pityScope(), state.bagsDay(), state.bagsToday(),
-                state.starterLeft() - 1));
+                state.starterLeft() - 1, state.freeKhamPha()));
         return record(student, key, STARTER, new OpenRequest(null, type, scopeId, key), hero, applied,
                 state.pity(), state.pity());
     }
