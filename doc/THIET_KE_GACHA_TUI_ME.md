@@ -73,8 +73,8 @@ Hiện tại hero trong trận là ngẫu nhiên, học viên không sở hữu 
 - Streak đúng liên tiếp 5, 10, 15 đẩy sao trong trận lên mỗi lần +1, cho tới ★4.
   - Hero ★1: ★2 ở streak 5, ★3 ở 10, ★4 ở 15.
   - Hero ★2: ★3 ở streak 5, ★4 ở 10. Hero ★3: ★4 ở streak 5. Hero ★4: bắt đầu ở ★4.
-- **Streak 20** mở hình thái thưởng thêm: Ulti đầy đủ ("Awakened").
-- Trả lời sai: hạ sao trong trận 1 bậc, **không thấp hơn sao vĩnh viễn** của hero. Ví dụ hero ★2 chỉ tụt về ★2, không về ★1.
+- **Streak 20** mở hình thái thưởng thêm: Ulti đầy đủ ("Awakened"). Mốc này **cố định ở streak 20 cho mọi hero**, kể cả hero ★4.
+- Trả lời sai: nếu đang có Awakened thì **mất Awakened trước**, sau đó mới hạ sao trong trận 1 bậc, **không thấp hơn sao vĩnh viễn** của hero. Ví dụ hero ★2 chỉ tụt về ★2, không về ★1.
 - Hình thái hiển thị dùng đúng hạ tầng `form` đã có ở mục 2. ★n ứng với Form n (viền hào quang, giáp vai, biến thể vũ khí, linh thú).
 
 ### 4.3. Chế độ **Random từ rương** (đổi hero)
@@ -91,12 +91,15 @@ Hiện tại hero trong trận là ngẫu nhiên, học viên không sở hữu 
 
 ## 5. Túi Mê (gacha)
 
+### 5.0. Khởi đầu
+Học viên mới được tặng **4 túi miễn phí và tự chọn trường phái cho từng túi**, nhận 4 hero khởi đầu (đều ★1).
+
 ### 5.1. Loại túi
 - **Túi thường:** chọn theo trường phái hoặc anime, ra hero ngẫu nhiên trong trường phái đó.
 - **Túi Khám phá:** chỉ ra hero **chưa có**.
 - **Túi Nâng sao:** chỉ ra hero **đã có** (cộng 60 MP, mục 6).
 - Combo 10 túi giảm 10%.
-- Mỗi trường phái khoảng 6 hero (16 trường phái, chưa đếm chính xác). Hiện tỉ lệ rơi công khai.
+- Mỗi trường phái khoảng 6 hero (16 trường phái, chưa đếm chính xác). Hiện tỉ lệ rơi công khai. Mọi hero đều độc bản và là nhân vật mạnh trong anime của mình, **không chia bậc hiếm**. Hero gắn nhãn Legendary (10 hero) chỉ khác ở **nhịp mở túi dài hơn**.
 
 ### 5.2. Giá
 
@@ -116,7 +119,7 @@ Cách gán trường phái vào bậc em sẽ làm khi có dữ liệu `hero-sch
 5. **Lật thẻ:** tên nhân vật, ★, độ hiếm.
 
 - Mọi fact hiển thị **song ngữ: tiếng Anh trước, chạm xem nghĩa Việt**.
-- Có nút bỏ qua. Hero hiếm thì nhịp chậm và có hiệu ứng nổi bật, hero thường lật nhanh khoảng 1,5 giây.
+- Có nút bỏ qua. Hero Legendary có nhịp mở dài hơn và hiệu ứng nổi bật, hero khác lật nhanh khoảng 1,5 giây.
 - Từ vựng xuất hiện trong cảnh được ghi vào danh sách từ đã gặp.
 - Hiệu ứng dùng lại `pixelfx`, nạp khi mở túi để không làm nặng Lobby.
 - Tùy chọn: học viên đoán tên nhân vật trước nhịp cuối, đoán đúng thì thưởng nhỏ.
@@ -130,7 +133,7 @@ Mỗi thẻ có: chibi, tên tiếng Anh, tác phẩm hoặc trường phái, �
 
 ### 6.2. Phần Sưu tập ở Lobby
 - Lưới 100 ô nhóm theo 16 trường phái, tiến độ dạng "x/6" cho mỗi nhóm.
-- Ô chưa có: bóng đen và dấu **?**. Chạm vào để xem một fact tiếng Anh gợi ý. Hero đã có: đủ màu kèm ★.
+- Ô chưa có: **100 ô giống hệt nhau** (dấu **?**), mỗi ô kèm tên anime hoặc manhwa của thẻ. Chạm vào xem một fact tiếng Anh gợi ý nhưng **không đủ để đoán ra hero chỉ bằng một lần đọc**. Không dùng silhouette thật. Hero đã có: đủ màu kèm ★.
 - Gom đủ một trường phái thì nhận thưởng (khung avatar hoặc danh hiệu).
 
 ### 6.3. Mastery (điểm MP)
@@ -207,12 +210,14 @@ Luyện tập càng nhiều thì mở được càng nhiều túi, đúng địn
 
 ## 10. Việc còn mở
 
+**Đã chốt với anh**
+- Khởi đầu: 4 túi miễn phí, tự chọn trường phái cho từng túi (mục 5.0).
+- Awakened cố định ở streak 20, sai thì mất Awakened trước (mục 4.2).
+- Sưu tập: 100 ô giống nhau, ghi tên anime hoặc manhwa và một fact không lộ hero (mục 6.2).
+- Không chia bậc hiếm, hero Legendary chỉ có nhịp mở túi dài hơn (mục 5).
+
 **Cần anh trả lời**
-1. **Khởi đầu:** em đã đoán "chọn 3 túi → có 4 hero khởi đầu (3 hero từ túi + 1 hero tặng)". Anh chưa xác nhận.
-2. **Awakened ở streak 20:** áp dụng giống nhau cho mọi hero hay tính tương đối từ lúc chạm ★4? Và khi trả lời sai thì mất Awakened trước?
-3. **Silhouette ở Sưu tập:** bóng thật (đoán được hero) hay bóng chung "?" cho cả 100 ô.
-4. **Độ hiếm:** hiện chỉ có 10 hero legendary. Các hero còn lại có chia tiếp bậc không?
-5. **Pity:** sau bao nhiêu túi thì chắc chắn ra hero chưa có.
+1. **Pity:** sau bao nhiêu túi thì chắc chắn ra hero chưa có.
 
 **Em đã tự quyết (anh sửa nếu khác)**
 - Mỗi từ chỉ cộng MP một lần mỗi ngày cho mỗi hero.
