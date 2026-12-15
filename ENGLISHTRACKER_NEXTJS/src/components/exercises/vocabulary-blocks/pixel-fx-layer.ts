@@ -123,6 +123,21 @@ export function weatherTileSeed(mod: FxModule, i: number, j: number): number {
   return Number(mod.meta?.options?.seed ?? 1) + ((i + j) % 2) * 13;
 }
 
+const SEED_CACHED_NAMES = new Set(['Impact frame', 'Energy core', 'Force field', 'Laser grid', 'Tractor beam', 'Storm cloud']);
+
+/**
+ * Pins modules with heavy per-seed LUT / noise bakes to seeds pre-warmed by the worker so the first Ulti hit
+ * reuses the warm cache instead of stalling Safari on a cold bake.
+ */
+export function cachedSeedFor(mod: FxModule, seed: number): number {
+  if (mod.meta?.tags?.includes('weather')) {
+    const base = Number(mod.meta?.options?.seed ?? 1);
+    return weatherTileSeed(mod, Math.abs(Math.trunc(seed - base)) & 1, 0);
+  }
+  if (mod.meta?.name && SEED_CACHED_NAMES.has(mod.meta.name)) return Number(mod.meta.options?.seed ?? 1);
+  return seed;
+}
+
 const isHex6 = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
 const shade = (c: string, k: number) =>
   '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
@@ -379,7 +394,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       x: x0,
       y: y0,
       flip: !!at.flip,
-      seed: at.seed,
+      seed: cachedSeedFor(mod, at.seed),
       light: GLOW,
       ...(at.palette ? { palette: at.palette } : {}),
       ...(hasHeight ? { height: Math.max(4, (at.floorY - at.y) / s) } : {}),
@@ -470,7 +485,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       if (m?.tags?.includes('weather') && m.size && m.origin && arenaW > 0 && arenaH > 0) {
         const [W, H] = m.size;
         const slow = paintMs > SLOW_MS;
-        const nx = slow ? 1 : Math.min(3, Math.ceil(arenaW / W)), ny = slow ? 1 : Math.min(2, Math.ceil(arenaH / H));
+        const nx = slow ? 1 : Math.min(2, Math.ceil(arenaW / W)), ny = slow ? 1 : Math.min(2, Math.ceil(arenaH / H));
         const palette = resolveCuePalette(cue.palette);
         for (let i = 0; i < nx; i++) {
           for (let j = 0; j < ny; j++) {
@@ -691,14 +706,17 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       lastPaintMs = 0;
       // A blow whose technique was never asked for (no cue for its move) still gets its slash.
       if (pendingSlash) flushSlash(true);
-      // Waiting ultimate effects, oldest first: each plays once it fits, or once it has waited long enough.
+      // Waiting ultimate effects, oldest first: each plays once it fits, or at most one over-budget timed-out effect per frame so they don't pile up on Safari.
+      let releasedOverBudget = false;
       for (let i = 0; i < waiting.length;) {
         const w = waiting[i];
         const total = live.reduce((sum, e) => sum + e.cost, 0);
-        if (total + w.cost > comboBudgetMs && nowMs - w.since < w.maxWaitMs) {
+        const overBudget = total + w.cost > comboBudgetMs;
+        if (overBudget && (nowMs - w.since < w.maxWaitMs || releasedOverBudget)) {
           i++;
           continue;
         }
+        if (overBudget) releasedOverBudget = true;
         waiting.splice(i, 1);
         const was = role;
         role = 'other';
@@ -842,7 +860,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
         paintedFront = true;
       }
       lastPaintMs = performance.now() - t0;
-      paintMs += (lastPaintMs - paintMs) * 0.1;
+      paintMs += (lastPaintMs - paintMs) * (lastPaintMs > paintMs ? 0.5 : 0.1);
     },
   };
 }

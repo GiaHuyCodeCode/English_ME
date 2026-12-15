@@ -41,8 +41,16 @@ export function clip(p, meta) {
 // the painter's glow, with its box cut to the canvas first (big soft lights stay cheap)
 function glow(q, B, x, y, r, c, k) {
   if (r < 1 || k <= 0.004) return;
-  const x0 = Math.max(B.x0, Math.floor(x - r)), x1 = Math.min(B.x1 - 1, Math.ceil(x + r));
-  const y0 = Math.max(B.y0, Math.floor(y - r)), y1 = Math.min(B.y1 - 1, Math.ceil(y + r));
+  let x0 = Math.max(B.x0, Math.floor(x - r)), x1 = Math.min(B.x1 - 1, Math.ceil(x + r));
+  let y0 = Math.max(B.y0, Math.floor(y - r)), y1 = Math.min(B.y1 - 1, Math.ceil(y + r));
+  if (q.sn === 0 && q.fx) {
+    const lx0 = (q.ox - q.tx) / q.fx, lx1 = (q.ox + q.w - q.tx) / q.fx;
+    x0 = Math.max(x0, Math.floor(Math.min(lx0, lx1)) - 1);
+    x1 = Math.min(x1, Math.ceil(Math.max(lx0, lx1)));
+    y0 = Math.max(y0, Math.floor(q.oy - q.ty) - 1);
+    y1 = Math.min(y1, Math.ceil(q.oy + q.h - q.ty));
+  }
+  if (x0 > x1 || y0 > y1) return;
   for (let py = y0; py <= y1; py++) {
     const dy = (py + 0.5 - y) / r;
     for (let px = x0; px <= x1; px++) {
@@ -126,6 +134,8 @@ export function rows(p, meta, y0, y1, fn) {
   const rot = p.sn !== 0, q = rot ? clip(p, meta) : null;
   const C = p.C, L = p.L, W = p.w, fade = p.fade, lk = p.lightK * fade, fx = p.fx;
   for (let y = y0; y <= y1; y++) {
+    const sy = rot ? 0 : Math.floor(p.ty + y + 0.5), ry = sy - p.oy;
+    if (!rot && (ry < 0 || ry >= p.h)) continue;
     R.c.fill(0);
     R.k.fill(0);
     R.a.fill(1);
@@ -138,8 +148,6 @@ export function rows(p, meta, y0, y1, fn) {
       }
       continue;
     }
-    const sy = Math.floor(p.ty + y + 0.5), ry = sy - p.oy;
-    if (ry < 0 || ry >= p.h) continue;
     const row = ry * W, by = (sy & 3) << 2;
     let sxf = p.tx + (B.x0 + 0.5) * fx;
     for (let i = 0; i < w; i++, sxf += fx) {

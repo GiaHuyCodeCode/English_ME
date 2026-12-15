@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPixelFxLayer, heroRamp, sparkRamp, weatherTileSeed } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
+import { cachedSeedFor, createPixelFxLayer, heroRamp, sparkRamp, weatherTileSeed } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 import { HERO_TECHNIQUE_FX } from '../components/exercises/vocabulary-blocks/hero-battle-fx.ts';
 import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
@@ -414,4 +414,39 @@ test("an ultimate lasts as long as its hero's effects need, whatever the pose, t
   // Wave D ultimates fit inside the base exchange, so the floor may lengthen none; it must still exist for every hero.
   assert.equal(floorsDefined, 2 * Object.keys(HERO_IDENTITY).length, 'every hero has a positive effects floor in both modes');
   assert.ok(floored >= 0);
+});
+
+test('cachedSeedFor pins weather and seed-cached effects to pre-warmed seeds while varying sparks', () => {
+  for (const fx of [PFX.impactFrame, PFX.energyCore, PFX.forceField, PFX.laserGrid, PFX.tractorBeam, PFX.stormCloud]) {
+    const allowed = fx.meta?.tags?.includes('weather')
+      ? [weatherTileSeed(fx, 0, 0), weatherTileSeed(fx, 1, 0)]
+      : [Number(fx.meta?.options?.seed ?? 1)];
+    assert.ok(allowed.includes(cachedSeedFor(fx, 12345)), `${fx.meta?.name} reuses a warmed seed`);
+    assert.ok(allowed.includes(cachedSeedFor(fx, 98765)), `${fx.meta?.name} stays pinned across random seeds`);
+  }
+  const s0 = weatherTileSeed(PFX.godRays, 0, 0);
+  const s1 = weatherTileSeed(PFX.godRays, 1, 0);
+  assert.equal(cachedSeedFor(PFX.godRays, s0), s0, 'tile 0 seed is a fixed point');
+  assert.equal(cachedSeedFor(PFX.godRays, s1), s1, 'tile 1 seed is a fixed point');
+  assert.ok([s0, s1].includes(cachedSeedFor(PFX.godRays, 54321)), 'random weather seeds map onto warmed tiles');
+  assert.equal(cachedSeedFor(PFX.hitSpark, 777), 777, 'uncached hit sparks keep per-hit seed variety');
+});
+
+test('over-budget expired ulti phases stagger at most one spawn per frame instead of piling onto one frame', () => {
+  const canvas = fakeCanvas();
+  const at = hit({ hx: 80, hy: 90, seed: 17 });
+  const multi = Object.entries(HERO_IDENTITY).find(([, h]) => h.ulti.phases.filter((p) => !p.shake).length >= 2);
+  assert.ok(multi, 'expected a hero with multiple non-landing ulti phases');
+  const [id, hero] = multi;
+  const nonShake = hero.ulti.phases.filter((p) => !p.shake).slice(0, 2);
+  const layer = createPixelFxLayer({ budgetMs: 0.1, staggerMaxMs: 300 });
+  for (const p of nonShake) layer.ultimate(id, p.start, at, 0);
+  assert.equal(layer.waitingCount, 2, 'both phases wait under tight budget');
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 100);
+  assert.equal(layer.waitingCount, 2, 'neither spawns before staggerMaxMs elapses');
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 320);
+  assert.equal(layer.waitingCount, 1, 'at most one over-budget timed-out phase releases per frame');
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 336);
+  assert.equal(layer.waitingCount, 0, 'the remaining phase releases cleanly on the next frame');
+  assert.equal(layer.droppedCount, 0, 'no waiting effect is dropped');
 });
