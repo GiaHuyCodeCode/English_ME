@@ -28,7 +28,7 @@
 - MP: +1 cho mỗi từ đúng (mỗi từ một lần mỗi ngày cho mỗi hero), +60 cho mỗi thẻ trùng. Sao theo MP tích lũy: <100 → ★1, 100 → ★2, 400 → ★3, 1.000 → ★4.
 - Trong trận: streak 5/10/15 mỗi mốc +1★ (tối đa ★4), streak 20 = Awakened; sai thì mất Awakened trước, sau đó hạ 1★, không thấp hơn sao vĩnh viễn.
 - Ngày reset lúc 0h giờ Việt Nam (UTC+7), tính theo đồng hồ server tại lúc phiên hoàn thành.
-- Backend: Flyway migration tiếp theo là `V10__gacha.sql`; `studentId` kiểu `UUID`.
+- Backend: Flyway migration tiếp theo là `V13__gacha.sql`; `studentId` kiểu `UUID`.
 - Lệnh test: frontend `cd ENGLISHTRACKER_NEXTJS && node --loader ./src/tests/ts-loader.mjs --test src/tests/<tên>.test.mjs`; backend `cd ENGLISHTRACKER_BACKEND && mvn -q -Dtest=<Lớp> test`.
 - Mỗi task kết thúc bằng một commit trên nhánh `claude/trusting-ride-w83twu`. Thông điệp commit kết thúc bằng hai dòng ghi công (Co-Authored-By, Claude-Session) theo cấu hình môi trường.
 
@@ -47,7 +47,7 @@
 **Backend** (`ENGLISHTRACKER_BACKEND/src/main/java/com/englishtracker/`)
 - `entity/`: `HeroCardEntity`, `CoinLedgerEntity`, `GachaStateEntity`, `GachaOpeningEntity`, `PracticeAttemptEntity`, `MasteryWordEntity`, `GachaConfigEntity`
 - `service/gacha/`: `GachaEconomy` (hàm thuần), `GachaCatalog`, `CoinService`, `RewardService`, `MasteryService`, `GachaService`, `DailyGoalService`, `GiftService`, `GachaConfigService`
-- `controller/GachaController.java`; migration `src/main/resources/db/migration/V10__gacha.sql`; danh mục `src/main/resources/gacha/hero-catalog.json`
+- `controller/GachaController.java`; migration `src/main/resources/db/migration/V13__gacha.sql`; danh mục `src/main/resources/gacha/hero-catalog.json`
 
 **Frontend** (`ENGLISHTRACKER_NEXTJS/src/`)
 - `lib/gacha/`: `catalog.ts`, `teasers.ts`, `facts.ts`, `api.ts`, `store.ts`, `play-style.ts`, `chest-lineup.ts`; `lib/hero-progress.ts`
@@ -93,7 +93,7 @@
 
 ### Task 3: Migration và entity
 
-**Files:** Create `V10__gacha.sql`, 7 entity và repository tương ứng.
+**Files:** Create `V13__gacha.sql`, 7 entity và repository tương ứng.
 
 **Interfaces — Produces:** bảng và khóa chính:
 - `hero_card(student_id, hero_id, star, mp, acquired_at)` PK `(student_id, hero_id)`
@@ -104,7 +104,7 @@
 - `gacha_config(id=1, anime_enabled jsonb, fact_mode varchar, weekly_school varchar null)`
 
 - [ ] **Viết** migration và entity theo pattern các entity hiện có (`GhostPaceConfigEntity`).
-- [ ] **Kiểm chứng:** `mvn -q -DskipTests package` thành công; khởi động ứng dụng với PostgreSQL từ `docker-compose.yml` ở thư mục gốc và xác nhận log Flyway áp dụng `V10`.
+- [ ] **Kiểm chứng:** `mvn -q -DskipTests package` thành công; khởi động ứng dụng với PostgreSQL từ `docker-compose.yml` ở thư mục gốc và xác nhận migration áp dụng bằng `scripts/verify-migrations.sh`.
 - [ ] **Commit.**
 
 ### Task 4: `GachaEconomy` (hàm thuần)
