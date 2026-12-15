@@ -103,9 +103,9 @@ export const ULTI_COMBO_BUDGET_MS = 10;
  * has already landed, and stacking it is what made the first blows of an ultimate drop frames. The blow's impact is
  * never shed, and no ultimate phase ever is.
  */
-export const ULTI_OPENING_BUDGET_MS = 5;
+export const ULTI_OPENING_BUDGET_MS = 4;
 /** Ultimate progress (0..1) below which the opening limits above apply. */
-const ULTI_OPENING_END = 0.5;
+const ULTI_OPENING_END = 0.6;
 /** A technique cue with no room in an ultimate waits at most this long, ms, before it plays anyway (never dropped). */
 const COMBO_WAIT_MS = 300;
 
