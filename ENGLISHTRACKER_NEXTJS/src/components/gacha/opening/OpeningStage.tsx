@@ -1,0 +1,186 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
+import type { OpenResult } from '@/lib/gacha/api';
+import { buildBeats, type FactMode } from '@/lib/gacha/facts';
+import { HERO_PALETTE } from '@/components/exercises/vocabulary-blocks/hero-palettes';
+import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/vocabulary-blocks/pixel-fx-client';
+import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
+import { HeroSprite } from '../HeroSprite';
+import { heroEntry } from '../HeroCard';
+import { buildTimeline, timelineEnd, TEAR_AUTO_SECONDS, type TimelineStep } from './timeline';
+import styles from './OpeningStage.module.css';
+
+const HIT_STOP_MS = 60;
+const FALLBACK: readonly [string, string, string] = ['#1d2a12', '#f2678e', '#ffe3ea'];
+
+export function openingPalette(heroId: string): readonly [string, string, string] {
+  return HERO_PALETTE[heroId] ?? FALLBACK;
+}
+
+/** The step the clock is inside, ignoring the light leak that overlaps the tear. */
+export function activeStep(steps: readonly TimelineStep[], t: number): TimelineStep | null {
+  let found: TimelineStep | null = null;
+  for (const s of steps) if (s.kind !== 'leak' && t >= s.at && t < s.at + s.dur) found = s;
+  return found;
+}
+
+interface Props {
+  result: OpenResult;
+  factMode: FactMode;
+  /** Called once the scene has played to its end and the student taps through to the chest. */
+  onDone: () => void;
+}
+
+export function OpeningStage({ result, factMode, onDone }: Props) {
+  const hero = heroEntry(result.heroId);
+  const steps = useMemo(
+    () => buildTimeline({ legendary: result.legendary, isNew: result.isNew, starBefore: result.starBefore, starAfter: result.starAfter, pityHit: false }),
+    [result],
+  );
+  const end = useMemo(() => timelineEnd(steps), [steps]);
+  const beats = useMemo(() => (hero ? buildBeats(hero, factMode) : []), [hero, factMode]);
+  const [dark, main, hot] = openingPalette(result.heroId);
+
+  const [phase, setPhase] = useState<'bag' | 'play' | 'done'>('bag');
+  const [held, setHeld] = useState(0); // 0..1 of the auto-tear window
+  const [t, setT] = useState(0);
+  const fxHost = useRef<HTMLDivElement>(null);
+  const fx = useRef<PixelFxClient | null>(null);
+  const lastBeat = useRef<string>('');
+  const frozenUntil = useRef(0);
+  const pressing = useRef(false);
+  const pressStart = useRef<number | null>(null);
+  const startX = useRef(0);
+
+  const tear = useCallback(() => setPhase((p) => (p === 'bag' ? 'play' : p)), []);
+
+  // Clock: waits for the tear, then walks the timeline. Hit-stop freezes it for a few frames.
+  useEffect(() => {
+    let raf = 0;
+    let prev = performance.now();
+    let clock = 0;
+    let waited = 0;
+    const loop = (now: number) => {
+      const dt = Math.min(0.1, (now - prev) / 1000);
+      prev = now;
+      const frozen = now < frozenUntil.current;
+      if (phase === 'bag') {
+        waited += dt;
+        const held01 = pressing.current && pressStart.current != null ? Math.min(1, (now - pressStart.current) / 1000 / 1) : 0;
+        setHeld(Math.max(held01, Math.min(1, waited / TEAR_AUTO_SECONDS)));
+        if (held01 >= 1 || waited >= TEAR_AUTO_SECONDS) tear();
+      } else if (phase === 'play' && !frozen) {
+        clock += dt;
+        setT(clock);
+        if (clock >= end) setPhase('done');
+      }
+      const host = fxHost.current;
+      if (host && fx.current) fx.current.frame(host.clientWidth, host.clientHeight, 3, frozen ? 0 : dt, frozen, now);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [phase, end, tear]);
+
+  useEffect(() => {
+    if (!fxHost.current) return;
+    fx.current = createPixelFxClient(fxHost.current);
+    return () => { fx.current?.dispose(); fx.current = null; };
+  }, []);
+
+  const step = phase === 'play' ? activeStep(steps, t) : null;
+  const stepKey = step ? `${step.kind}:${step.factIndex ?? ''}` : phase;
+
+  // Each new beat: hit-stop, sparks, buzz.
+  useEffect(() => {
+    if (!step || lastBeat.current === stepKey) return;
+    lastBeat.current = stepKey;
+    const host = fxHost.current;
+    const now = performance.now();
+    if (step.kind === 'fact' || step.kind === 'flip' || step.kind === 'perform') {
+      frozenUntil.current = now + HIT_STOP_MS;
+      if (host && fx.current) {
+        const w = host.clientWidth;
+        const h = host.clientHeight;
+        const id = step.kind === 'perform' ? PFX.swordSlash : PFX.hitSpark;
+        fx.current.spawn(id, { x: w / 2 / 3, y: h / 2 / 3, floorY: h / 3, scale: 1, seed: (step.factIndex ?? 0) + 7, palette: [dark, main, hot] }, now);
+      }
+    }
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      try { navigator.vibrate(step.kind === 'flip' ? 80 : step.kind === 'fact' ? 12 : 0); } catch { /* not supported */ }
+    }
+  }, [step, stepKey, dark, main, hot]);
+
+  if (!hero) return null;
+
+  const style = { '--accent': main, '--hot': hot } as CSSProperties;
+  const onDown = (e: React.PointerEvent) => { pressing.current = true; pressStart.current = performance.now(); startX.current = e.clientX; };
+  const onMove = (e: React.PointerEvent) => { if (pressing.current && Math.abs(e.clientX - startX.current) > 70) tear(); };
+  const onUp = () => { pressing.current = false; pressStart.current = null; };
+
+  const fact = step?.kind === 'fact' && step.factIndex != null ? beats[step.factIndex] : null;
+  const kind = step?.kind;
+  const showHero = kind === 'flip' || kind === 'perform' || kind === 'banner' || kind === 'mpSurge' || kind === 'starUp' || phase === 'done';
+  const showBanner = kind === 'banner' || kind === 'mpSurge' || kind === 'starUp' || phase === 'done';
+  const form = Math.min(4, result.starAfter) as number;
+
+  return (
+    <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
+      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      <div className={styles.field} />
+      <div className={styles.fx} ref={fxHost} />
+      {(kind === 'legendaryExtra') && <div className={styles.dark} />}
+      <div className={styles.inner} aria-live="polite">
+        {phase === 'bag' && (
+          <>
+            <div className={`${styles.bag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle}`} />
+            <div className={styles.ring} style={{ '--p': `${Math.round(held * 100)}%` } as CSSProperties}><i /></div>
+            <div className={styles.hint}>Giữ hoặc vuốt để xé túi</div>
+          </>
+        )}
+        {kind === 'tear' && (
+          <>
+            <div className={`${styles.bag} ${styles.bagTear}`} />
+            <div className={styles.leak} />
+          </>
+        )}
+        {fact && (
+          <>
+            <div key={stepKey} className={styles.fact}>
+              <div className={styles.factLabel}>{fact.label.en}{fact.label.vi ? ` · ${fact.label.vi}` : ''}</div>
+              <div className={styles.factValue}>{fact.value.en}</div>
+              {fact.value.vi && <div className={styles.factVi}>{fact.value.vi}</div>}
+            </div>
+            <div className={styles.pips} aria-hidden>
+              {[0, 1, 2, 3].map((i) => <span key={i} className={`${styles.pip} ${i <= (step?.factIndex ?? 0) ? styles.pipOn : ''}`} />)}
+            </div>
+          </>
+        )}
+        {(kind === 'flip' || kind === 'perform') && <><div className={styles.flash} /><div className={styles.shock} /></>}
+        {showHero && (
+          <div className={`${kind === 'flip' ? styles.flip : ''} ${kind === 'perform' ? styles.lunge : ''}`}>
+            <HeroSprite heroId={result.heroId} form={form} scale={5} className={styles.hero} label={hero.name} />
+          </div>
+        )}
+        {kind === 'perform' && <div className={styles.tech}>{hero.firstTechnique}</div>}
+        {showBanner && (
+          <>
+            {result.isNew && <span className={styles.new}>New</span>}
+            <div className={styles.name}>{hero.name}</div>
+            <div className={styles.work}>{hero.work}</div>
+            <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
+          </>
+        )}
+        {(kind === 'mpSurge' || (phase === 'done' && !result.isNew)) && (
+          <div className={styles.mp}>
+            <div className={styles.mpBar}><i /></div>
+            <div className={styles.hint}>+{result.mpGained} MP</div>
+          </div>
+        )}
+        {phase === 'done' && <button type="button" className={styles.go} onClick={onDone} autoFocus>Vào rương</button>}
+      </div>
+    </div>
+  );
+}

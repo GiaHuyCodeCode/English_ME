@@ -1,0 +1,69 @@
+.stage { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; overflow: hidden;
+  background: #0b1405; color: #f4f7ee; touch-action: none; user-select: none; }
+.field { position: absolute; inset: 0; background:
+  linear-gradient(to top, color-mix(in srgb, var(--accent) 22%, transparent), transparent 45%),
+  repeating-linear-gradient(90deg, transparent 0 47px, rgba(255,255,255,.035) 47px 48px); }
+.fx { position: absolute; inset: 0; pointer-events: none; }
+.inner { position: relative; width: min(92vw, 420px); min-height: 460px; display: grid; justify-items: center; align-content: center; gap: 18px; text-align: center; }
+
+.bag { width: 190px; height: 250px; position: relative; border-radius: 10px 10px 16px 16px; background: var(--accent);
+  box-shadow: inset 0 -14px 0 rgba(0,0,0,.22), 0 10px 0 rgba(0,0,0,.35); cursor: grab; display: grid; place-items: center;
+  clip-path: polygon(0 6%, 10% 0, 20% 6%, 30% 0, 40% 6%, 50% 0, 60% 6%, 70% 0, 80% 6%, 90% 0, 100% 6%, 100% 100%, 0 100%); }
+.bag::after { content: 'M'; font: 800 84px/1 var(--font-mono, monospace); color: rgba(0,0,0,.28); }
+.bagIdle { animation: bagBreath 1.6s ease-in-out infinite; }
+.bagHeld { animation: bagShake .09s linear infinite; }
+.bagTear { animation: bagTear var(--tear, 3.5s) cubic-bezier(.5,0,.8,.4) forwards; }
+.gold { box-shadow: inset 0 -14px 0 rgba(0,0,0,.22), 0 0 0 4px #ffd24a, 0 10px 0 rgba(0,0,0,.35); }
+.hint { font: 600 13px/1.4 var(--font-mono, monospace); letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.ring { width: 190px; height: 6px; background: rgba(255,255,255,.14); border-radius: 3px; overflow: hidden; }
+.ring > i { display: block; height: 100%; background: #fff; width: var(--p, 0%); }
+
+.leak { position: absolute; left: 50%; top: 50%; width: 6px; height: 62%; translate: -50% -50%; background: #fff; opacity: 0;
+  animation: leak 2.5s ease-in forwards; }
+
+.fact { width: 100%; padding: 22px 20px; border: 2px solid var(--accent); background: rgba(10,16,6,.82); border-radius: 12px;
+  animation: factIn .18s cubic-bezier(.2,1.4,.4,1) both; }
+.factLabel { font: 700 12px/1 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.factValue { margin-top: 10px; font: 800 clamp(26px, 7vw, 36px)/1.1 var(--font-display, system-ui); word-break: break-word; }
+.factVi { margin-top: 8px; font: 500 15px/1.3 system-ui; opacity: .72; }
+.pips { display: flex; gap: 8px; }
+.pip { width: 10px; height: 10px; background: rgba(255,255,255,.2); transform: rotate(45deg); }
+.pipOn { background: var(--accent); }
+
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: flash .5s ease-out forwards; }
+.shock { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; border: 4px solid #fff; border-radius: 50%;
+  translate: -50% -50%; animation: shock .7s ease-out forwards; }
+
+.hero { image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(0,0,0,.4)); }
+.lunge { animation: lunge .9s cubic-bezier(.3,0,.2,1) 1; }
+.flip { animation: flip .5s ease-out both; }
+.tech { max-width: 100%; overflow-wrap: anywhere; padding: 0 12px; font: 700 14px/1.2 var(--font-mono, monospace); letter-spacing: .1em; text-transform: uppercase; color: var(--hot); }
+.name { font: 800 clamp(30px, 8vw, 44px)/1.05 var(--font-display, system-ui); }
+.work { font: 500 14px/1.3 system-ui; opacity: .7; }
+.stars { font-size: 28px; letter-spacing: 6px; color: #ffd24a; }
+.new { font: 700 12px/1 var(--font-mono, monospace); letter-spacing: .16em; text-transform: uppercase; background: var(--accent); color: #101808; padding: 6px 10px; border-radius: 4px; }
+.mp { width: 100%; }
+.mpBar { height: 12px; background: rgba(255,255,255,.14); border-radius: 6px; overflow: hidden; }
+.mpBar > i { display: block; height: 100%; background: var(--accent); animation: fill 1.4s ease-out both; }
+.go { margin-top: 6px; padding: 14px 28px; border: 0; border-radius: 10px; background: var(--accent); color: #101808; font: 800 16px/1 system-ui; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.go:active { translate: 0 3px; box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.go:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.dark { position: absolute; inset: 0; background: #020402; animation: fadeIn .5s ease both; }
+
+@keyframes bagBreath { 50% { transform: translateY(-6px) scale(1.02); } }
+@keyframes bagShake { 0% { transform: translate(-2px, 1px) rotate(-1deg); } 50% { transform: translate(2px, -1px) rotate(1deg); } 100% { transform: translate(-2px, 1px) rotate(-1deg); } }
+@keyframes bagTear { 0% { transform: scale(1); } 70% { transform: scale(1.12) rotate(-2deg); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes leak { 0% { opacity: 0; width: 2px; } 60% { opacity: .9; } 100% { opacity: 1; width: 340px; } }
+@keyframes factIn { from { transform: scale(.82); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes shock { to { width: 120vmax; height: 120vmax; opacity: 0; border-width: 1px; } }
+@keyframes lunge { 0%,100% { transform: translateX(0); } 35% { transform: translateX(-22px) scale(.96); } 55% { transform: translateX(34px) scale(1.06); } }
+@keyframes flip { from { transform: rotateY(90deg) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fill { from { width: 0; } }
+@keyframes fadeIn { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bagIdle, .bagHeld, .lunge, .shock, .flash, .leak { animation: none; }
+  .fact, .flip { animation-duration: .01s; }
+  .bagTear { animation-duration: .6s; }
+}
