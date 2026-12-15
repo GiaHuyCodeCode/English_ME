@@ -482,6 +482,28 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       // Weather fills a fixed 320x180 art box: centre it on the arena, sit it on the arena's bottom edge and
       // tile it (new seed per tile) so rain, sakura & co cover the whole screen, whatever its size.
       const m = mod.meta;
+      // A screen cover (transition wipe) is a fixed 320x180 box with its origin at the top-left: anchored on the
+      // action it painted a dark block from there to the arena's bottom-right corner. It is centred on the arena.
+      if (m?.tags?.includes('transition') && m.size && m.origin && arenaW > 0 && arenaH > 0) {
+        const [W, H] = m.size;
+        const cy = (arenaH / 2 - H / 2 + m.origin[1]) * s;
+        spawn(mod, {
+          x: (arenaW / 2 - W / 2 + m.origin[0]) * s,
+          y: cy,
+          floorY: cy,
+          scale: at.scale,
+          seed: at.seed,
+          palette: resolveCuePalette(cue.palette),
+          flip: Boolean(at.flip) !== Boolean(cue.flip),
+          fit,
+          dx,
+          dy: 0,
+          still,
+          layer: cue.layer ?? at.layer,
+          actorProxy,
+        }, nowMs, { ...(cue.opts ?? {}) });
+        return;
+      }
       if (m?.tags?.includes('weather') && m.size && m.origin && arenaW > 0 && arenaH > 0) {
         const [W, H] = m.size;
         const slow = paintMs > SLOW_MS;
