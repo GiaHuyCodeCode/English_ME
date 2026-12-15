@@ -7,6 +7,8 @@ import { getGachaState, getPlayStyle, savePlayStyle, subscribeGacha } from '@/li
 import { markBattleSetupDone } from '@/lib/gacha/setup-gate';
 import type { PlayStyle } from '@/lib/gacha/play-style';
 import { MODES } from '@/components/exercises/vocabulary-blocks/BattleModeSwitch';
+import { HeroSprite } from './HeroSprite';
+import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { BattleSetupSheet } from './BattleSetupSheet';
 
 /** Opens the battle setup sheet from the Lobby; shows the current style at a glance. */
@@ -15,7 +17,9 @@ export function PlayStyleToggle({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const style = getPlayStyle();
   const battle = useBattleMode().mode;
-  const hero = battle === 'simple' ? '' : style.hero === 'FIXED' ? ' · Hero chỉ định' : ' · Random';
+  const fixed = battle !== 'simple' && style.hero === 'FIXED' ? state.cards.find((c) => c.heroId === style.fixedHeroId) : undefined;
+  const fixedName = fixed ? HERO_CATALOG.find((h) => h.id === fixed.heroId)?.name : undefined;
+  const hero = battle === 'simple' ? '' : style.hero === 'FIXED' ? fixedName ? ` · ${fixedName}` : ' · Hero chỉ định' : ' · Random';
   const mode = MODES.find((m) => m.id === battle)?.label ?? 'Normal';
 
   const confirm = (next: PlayStyle, battleMode: BattleMode) => {
@@ -33,7 +37,9 @@ export function PlayStyleToggle({ className }: { className?: string }) {
         onClick={() => setOpen(true)}
         aria-label={`Phong cách chơi: ${mode}${hero}. Bấm để đổi.`}
       >
-        <SlidersHorizontal size={14} aria-hidden="true" /> {mode}{hero}
+        {fixed
+          ? <HeroSprite heroId={fixed.heroId} form={fixed.star} scale={0.5} label={fixedName} />
+          : <SlidersHorizontal size={14} aria-hidden="true" />} {mode}{hero}
       </button>
       <BattleSetupSheet open={open} style={style} chest={state.cards} onClose={() => setOpen(false)} onConfirm={confirm} />
     </>

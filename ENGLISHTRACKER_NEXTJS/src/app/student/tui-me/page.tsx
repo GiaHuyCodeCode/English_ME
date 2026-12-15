@@ -29,6 +29,8 @@ export default function TuiMePage() {
   const [result, setResult] = useState<OpenResult | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [pityBefore, setPityBefore] = useState(0);
+  const [needHero, setNeedHero] = useState(false);
+  useEffect(() => { setNeedHero(new URLSearchParams(window.location.search).get('need') === 'hero'); }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -96,6 +98,11 @@ export default function TuiMePage() {
         ))}
       </div>
 
+      {needHero && state.cards.length === 0 && (
+        <p role="status" className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm text-foreground">
+          Bạn chưa có hero nào. Mở túi đầu tiên ở đây, rồi quay lại bảng nhiệm vụ để vào bài.
+        </p>
+      )}
       {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {!loaded && <p role="status" className="text-sm text-muted-foreground">Đang tải…</p>}
 

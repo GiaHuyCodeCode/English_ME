@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import type { GachaCard } from '@/lib/gacha/api';
 import type { PlayStyle } from '@/lib/gacha/play-style';
+import { HeroSprite } from './HeroSprite';
 import { MODES } from '@/components/exercises/vocabulary-blocks/BattleModeSwitch';
 import { readBattleMode, type BattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
 
@@ -100,23 +101,27 @@ export function BattleSetupSheet({ open, style, chest, onClose, onConfirm, confi
         )}
 
         {!empty && hero === 'FIXED' && mode !== 'simple' && (
-          <ul aria-label="Hero trong rương" className="grid max-h-56 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
-            {chest.map((card) => (
-              <li key={card.heroId}>
-                <button
-                  type="button"
-                  aria-pressed={card.heroId === chosen}
-                  onClick={() => setFixed(card.heroId)}
-                  className={cn(
-                    'w-full cursor-pointer rounded-md border px-3 py-2 text-left text-sm transition-colors',
-                    card.heroId === chosen ? 'border-primary bg-primary/10' : 'border-border hover:border-border-strong',
-                  )}
-                >
-                  <span className="block truncate font-medium text-foreground">{NAME_BY_ID.get(card.heroId as never) ?? card.heroId}</span>
-                  <span className="text-xs text-amber-600" aria-label={`${card.star} sao`}>{'★'.repeat(card.star)}</span>
-                </button>
-              </li>
-            ))}
+          <ul aria-label="Hero trong rương" className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+            {chest.map((card) => {
+              const name = NAME_BY_ID.get(card.heroId as never) ?? card.heroId;
+              return (
+                <li key={card.heroId}>
+                  <button
+                    type="button"
+                    aria-pressed={card.heroId === chosen}
+                    onClick={() => setFixed(card.heroId)}
+                    className={cn(
+                      'flex w-full cursor-pointer flex-col items-center gap-0.5 rounded-md border px-2 pb-2 pt-1 text-center text-sm transition-colors',
+                      card.heroId === chosen ? 'border-primary bg-primary/10' : 'border-border hover:border-border-strong',
+                    )}
+                  >
+                    <HeroSprite heroId={card.heroId} form={card.star} scale={1.75} label={name} />
+                    <span className="block w-full truncate text-xs font-semibold text-foreground">{name}</span>
+                    <span className="text-xs text-amber-600" aria-label={`${card.star} sao`}>{'★'.repeat(card.star)}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

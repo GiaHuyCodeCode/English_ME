@@ -30,20 +30,20 @@ export function buildTimeline(r: OpeningFacts): TimelineStep[] {
     t += dur;
   };
 
-  add('tear', 3.5);
+  add('tear', 4.5);
   // The light leaks through the tear while the bag is being ripped open.
-  steps.splice(1, 0, { kind: 'leak', at: 1, dur: 2.5, skippable: false });
-  for (let i = 0; i < 4; i++) add('fact', 1.2, { factIndex: i });
+  steps.splice(1, 0, { kind: 'leak', at: 1.5, dur: 3, skippable: false });
+  for (let i = 0; i < 4; i++) add('fact', 2.2, { factIndex: i });
   if (r.legendary) {
-    add('legendaryExtra', 2.5);
-    add('legendaryExtra', 2.5);
+    add('legendaryExtra', 3.5);
+    add('legendaryExtra', 3.5);
   }
-  add('flip', 1);
-  add('perform', 2.5);
-  add('banner', 1.5);
+  add('flip', 1.8);
+  add('perform', 5.5);
+  add('banner', 3);
   if (!r.isNew) {
-    add('mpSurge', 1.8);
-    if (r.starAfter > r.starBefore) add('starUp', 3);
+    add('mpSurge', 2.5);
+    if (r.starAfter > r.starBefore) add('starUp', 3.5);
   }
   add('toChest', 0.4);
   return steps;
