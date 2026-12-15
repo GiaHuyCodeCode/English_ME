@@ -63,8 +63,8 @@ export function createFx(mod, o = {}) {
     update(dt) {
       t += dt;
       if (!impl.update) return;
-      // simulations step at 120 Hz or finer whatever the caller's frame rate, so they look the same everywhere
-      const n = Math.max(1, Math.ceil(dt * 120 - 1e-9));
+      // simulations step at 120 Hz or finer whatever the caller's frame rate, capped so compressed/jittery frames don't stall mobile
+      const n = Math.min(12, Math.max(1, Math.ceil(dt * 120 - 1e-9)));
       for (let i = 0; i < n; i++) impl.update(dt / n, opts);
     },
     draw(frame, layer) {
