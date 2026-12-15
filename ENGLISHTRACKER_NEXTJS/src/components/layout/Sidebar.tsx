@@ -157,7 +157,10 @@ export function Sidebar() {
         )}
       >
         {/* Brand */}
-        <div className="flex items-center justify-between px-4 h-16 border-b border-border shrink-0">
+        <div
+          className="flex items-center justify-between px-4 border-b border-border shrink-0"
+          style={{ height: 'calc(4rem + env(safe-area-inset-top, 0px))', paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        >
           <Link href="/teacher" className="flex items-center gap-2.5 min-w-0">
             <BrandMark size={30} />
             <div className="min-w-0">
@@ -210,7 +213,10 @@ export function Sidebar() {
         </nav>
 
         {/* User Footer */}
-        <div className="p-3 border-t border-border shrink-0">
+        <div
+          className="p-3 border-t border-border shrink-0"
+          style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
+        >
           {user ? (
             <div className="space-y-2.5">
               <div className="flex items-center gap-2.5 px-1.5 py-1">

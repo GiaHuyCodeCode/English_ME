@@ -15,6 +15,9 @@ public final class GachaEconomy {
     /** Mastery points at which a hero reaches star 2, 3 and 4. */
     private static final int[] STAR_MP = {100, 400, 1000};
 
+    /** Quarters of a mastery point a word earns for its 1st, 2nd and 3rd credit of the day; nothing after the third. */
+    private static final int[] MASTERY_QUARTERS = {4, 2, 1};
+
     private static final double[] PRACTICE_FACTORS = {0.4, 0.25, 0.1};
 
     private GachaEconomy() {}
@@ -43,6 +46,15 @@ public final class GachaEconomy {
         if (attemptNo < 1) throw new IllegalArgumentException("attempts start at 1");
         if (attemptNo > PRACTICE_FACTORS.length) return 0;
         return (int) Math.round(questEquivalentCoins * PRACTICE_FACTORS[attemptNo - 1]);
+    }
+
+    /** Most times one word may earn mastery for one hero in a day. */
+    public static int masteryCreditsPerDay() { return MASTERY_QUARTERS.length; }
+
+    /** Quarters of a mastery point for the {@code credit}-th (1-based) correct answer of a word that day, 0 past the cap. */
+    public static int masteryQuarters(int credit) {
+        if (credit < 1) throw new IllegalArgumentException("credits start at 1");
+        return credit > MASTERY_QUARTERS.length ? 0 : MASTERY_QUARTERS[credit - 1];
     }
 
     public static int starForMp(int mp) {

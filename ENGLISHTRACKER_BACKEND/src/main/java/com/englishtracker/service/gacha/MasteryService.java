@@ -9,7 +9,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Mastery Points: +1 per correct word per hero per day, +60 per duplicate card; stars follow MP. */
+/**
+ * Mastery Points: a correct word earns 1 MP for its first credit of the day, then 0.5 and 0.25 when it is learned
+ * again (never more than 3 credits per word, hero and day); duplicate cards add MP directly. Stars follow MP.
+ */
 @Service
 public class MasteryService {
     public record StarChange(String heroId, int starBefore, int starAfter, int mpAfter) {}
@@ -27,13 +30,15 @@ public class MasteryService {
         for (var entry : wordIdsByHero.entrySet()) {
             Card card = store.findCard(student, entry.getKey()).orElse(null);
             if (card == null) continue;
-            int fresh = 0;
+            int quarters = 0;
             for (String word : entry.getValue()) {
-                if (store.markMasteryWord(student, entry.getKey(), word, day)) fresh++;
+                int credit = store.claimMasteryCredit(student, entry.getKey(), word, day, GachaEconomy.masteryCreditsPerDay());
+                if (credit > 0) quarters += GachaEconomy.masteryQuarters(credit);
             }
-            if (fresh == 0) continue;
-            Card after = apply(student, card, fresh);
-            changes.add(new StarChange(card.heroId(), card.star(), after.star(), after.mp()));
+            if (quarters == 0) continue;
+            int whole = store.addMpQuarters(student, entry.getKey(), quarters);
+            Card after = whole > 0 ? apply(student, card, whole) : card;
+            if (whole > 0) changes.add(new StarChange(card.heroId(), card.star(), after.star(), after.mp()));
         }
         return changes;
     }
