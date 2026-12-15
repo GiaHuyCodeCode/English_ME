@@ -211,4 +211,17 @@ public class JdbcGachaStore implements GachaStore {
                 ON CONFLICT (student_id) DO UPDATE SET gifts_day = EXCLUDED.gifts_day, gifts_today = EXCLUDED.gifts_today""",
                 student, java.sql.Date.valueOf(day), count);
     }
+
+    @Override
+    public String loadPlayStyle(UUID student) {
+        return jdbc.query("SELECT play_style FROM gacha_state WHERE student_id = ?", (rs, i) -> rs.getString(1), student)
+                .stream().findFirst().orElse(null);
+    }
+
+    @Override
+    public void savePlayStyle(UUID student, String json) {
+        jdbc.update("""
+                INSERT INTO gacha_state (student_id, play_style) VALUES (?, ?)
+                ON CONFLICT (student_id) DO UPDATE SET play_style = EXCLUDED.play_style""", student, json);
+    }
 }

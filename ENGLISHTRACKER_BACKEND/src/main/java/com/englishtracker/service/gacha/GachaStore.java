@@ -88,4 +88,9 @@ public interface GachaStore {
     int giftsSent(UUID student, LocalDate day);
 
     void saveGiftsSent(UUID student, LocalDate day, int count);
+
+    /** The student's remembered battle setup (opaque JSON from the client), or {@code null}. */
+    String loadPlayStyle(UUID student);
+
+    void savePlayStyle(UUID student, String json);
 }

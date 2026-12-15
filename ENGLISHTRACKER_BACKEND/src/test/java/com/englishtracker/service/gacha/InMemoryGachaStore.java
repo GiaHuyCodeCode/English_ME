@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Unit-test double for {@link GachaStore}: same contract, plain maps. */
-class InMemoryGachaStore implements GachaStore {
+public class InMemoryGachaStore implements GachaStore {
     private final Map<UUID, Integer> balances = new HashMap<>();
     private final Set<String> ledgerKeys = new HashSet<>();
     private final Map<String, StoredReward> rewarded = new HashMap<>();
@@ -106,4 +106,10 @@ class InMemoryGachaStore implements GachaStore {
     @Override public int giftsSent(UUID student, LocalDate day) { return gifts.getOrDefault(student + "|" + day, 0); }
 
     @Override public void saveGiftsSent(UUID student, LocalDate day, int count) { gifts.put(student + "|" + day, count); }
+
+    private final Map<UUID, String> playStyles = new HashMap<>();
+
+    @Override public String loadPlayStyle(UUID student) { return playStyles.get(student); }
+
+    @Override public void savePlayStyle(UUID student, String json) { playStyles.put(student, json); }
 }
