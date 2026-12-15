@@ -216,8 +216,10 @@ Luyện tập càng nhiều thì mở được càng nhiều túi, đúng địn
 - Sưu tập: 100 ô giống nhau, ghi tên anime hoặc manhwa và một fact không lộ hero (mục 6.2).
 - Không chia bậc hiếm, hero Legendary chỉ có nhịp mở túi dài hơn (mục 5).
 
+- Pity: sau **5 túi** liên tiếp (túi thường) mà không ra hero mới thì túi thứ 5 chắc chắn ra hero chưa có.
+
 **Cần anh trả lời**
-1. **Pity:** sau bao nhiêu túi thì chắc chắn ra hero chưa có.
+Không còn câu hỏi mở nào về thiết kế. Các mục "Em đã tự quyết" bên dưới anh có thể sửa khi duyệt.
 
 **Em đã tự quyết (anh sửa nếu khác)**
 - Mỗi từ chỉ cộng MP một lần mỗi ngày cho mỗi hero.
