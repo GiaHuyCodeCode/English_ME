@@ -262,6 +262,67 @@
   font-variant-numeric: tabular-nums;
 }
 
+.domainHud {
+  position: absolute;
+  top: .5rem;
+  right: .6rem;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: end;
+  gap: 3px;
+  max-width: min(13rem, 34%);
+  padding: .22rem .48rem .26rem;
+  border: 1px solid color-mix(in srgb, var(--domain-accent, #fde047) 65%, transparent);
+  border-right: 3px solid var(--domain-color, #38bdf8);
+  border-radius: 4px;
+  background: #0b1120e6;
+  background: color-mix(in srgb, var(--domain-dark, #0f172a) 88%, #02030a);
+  color: #eef7f3;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  text-shadow: 0 1px 0 #02030a;
+  pointer-events: none;
+  animation: domainHudIn .18s ease-out both;
+}
+
+.domainHero {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--domain-accent, #fde047);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: right;
+}
+
+.domainTitle {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ffffff;
+  font-size: .86rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: right;
+  letter-spacing: .02em;
+}
+
+.domainBar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, var(--domain-color, #38bdf8), var(--domain-accent, #fde047));
+}
+
+@keyframes domainHudIn {
+  from { opacity: 0; transform: translate3d(8px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
 .controls {
   width: 100%;
   min-width: 0;
@@ -315,7 +376,9 @@
   .heroSprite { width: 192px !important; height: 144px !important; }
   .bossSprite { width: 192px; height: 144px; }
   .bossSprite[data-hd] { width: 288px; height: 216px; }
-  .progress, .bossHud, .bossHud > span, .bossHud small { font-size: 1rem; }
+  .progress, .bossHud, .bossHud > span, .bossHud small, .domainTitle { font-size: 1rem; }
+  .domainHud { max-width: min(16rem, 36%); }
+  .domainHero { font-size: .82rem; }
   .bossHpTrack { width: 12rem; height: 12px; }
   .arena[data-full-width] { grid-column: 1 / -1; }
   .controls { padding: 1.1rem 1.5rem 1.35rem; }
@@ -363,6 +426,21 @@
   .bossHpTrack {
     width: 6.5rem;
     height: 8px;
+  }
+
+  .domainHud {
+    top: .35rem;
+    right: .45rem;
+    max-width: min(11rem, 46%);
+    padding: .16rem .38rem .2rem;
+  }
+
+  .domainHero {
+    font-size: .68rem;
+  }
+
+  .domainTitle {
+    font-size: .78rem;
   }
 
   .controls {
@@ -863,6 +941,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ultiTitle,
+  .domainHud,
   .bossTaunt,
   .hero[data-transforming] .heroSprite,
   .transformFx,
@@ -934,7 +1013,7 @@
   font-style: italic;
   letter-spacing: .08em;
   text-transform: uppercase;
-  text-shadow: 2px 0 0 var(--ulti-color), -2px 0 0 var(--ulti-color), 0 2px 0 var(--ulti-color), 0 -2px 0 var(--ulti-color), 3px 3px 0 #000;
+  text-shadow: 0 2px 0 #02030a, 1px 1px 0 #02030a, 0 0 6px color-mix(in srgb, var(--ulti-color) 70%, transparent);
   pointer-events: none;
   transform: translateX(-50%);
   animation: ultiSlam 1.6s cubic-bezier(.2, .9, .3, 1) both;

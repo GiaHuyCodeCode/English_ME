@@ -25,18 +25,26 @@ const rand = (n: number) => {
 };
 
 const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+const mixCache = new Map<string, string>();
+const skyCache = new Map<string, HTMLCanvasElement>();
 
 /** `a` towards `b` by `t` (both #rrggbb); anything else comes back as `a`. */
 export function mix(a: string, b: string, t: number): string {
-  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return a;
   const k = Math.min(1, Math.max(0, t));
+  const key = `${a}|${b}|${k}`;
+  const hit = mixCache.get(key);
+  if (hit !== undefined) return hit;
+  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return a;
   const out = [0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * k));
-  return '#' + out.map((c) => c.toString(16).padStart(2, '0')).join('');
+  const res = '#' + out.map((c) => c.toString(16).padStart(2, '0')).join('');
+  if (mixCache.size >= 128) mixCache.clear();
+  mixCache.set(key, res);
+  return res;
 }
 
 const SKY_BANDS = 8;
 
-function sky(ctx: CanvasRenderingContext2D, v: UltiStageView, reveal: number, alpha: number) {
+function paintSky(ctx: CanvasRenderingContext2D, v: UltiStageView, reveal: number, alpha: number) {
   const horizon = v.floorY;
   const bandH = Math.ceil(horizon / SKY_BANDS);
   for (let i = 0; i < SKY_BANDS; i++) {
@@ -52,6 +60,34 @@ function sky(ctx: CanvasRenderingContext2D, v: UltiStageView, reveal: number, al
   ctx.globalAlpha = alpha * 0.8;
   ctx.fillStyle = v.main;
   ctx.fillRect(0, horizon, v.width, Math.max(1, v.scale));
+}
+
+function sky(ctx: CanvasRenderingContext2D, v: UltiStageView, reveal: number, alpha: number) {
+  if (reveal >= 1 && typeof document !== 'undefined' && v.width > 0 && v.height > 0) {
+    const key = `${v.width}x${v.height}:${v.floorY}:${v.scale}:${v.dark}:${v.main}`;
+    let cached = skyCache.get(key);
+    if (!cached) {
+      const c = document.createElement('canvas');
+      c.width = v.width;
+      c.height = v.height;
+      const sctx = c.getContext('2d');
+      if (sctx) {
+        paintSky(sctx, v, 1, 1);
+        if (skyCache.size >= 8) {
+          const oldest = skyCache.keys().next().value;
+          if (oldest !== undefined) skyCache.delete(oldest);
+        }
+        skyCache.set(key, c);
+        cached = c;
+      }
+    }
+    if (cached) {
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(cached, 0, 0);
+      return;
+    }
+  }
+  paintSky(ctx, v, reveal, alpha);
 }
 
 function blades(ctx: CanvasRenderingContext2D, v: UltiStageView, u: number, a: number) {
@@ -171,6 +207,59 @@ function spirit(ctx: CanvasRenderingContext2D, v: UltiStageView, u: number, a: n
 const MOTIF: Record<DomainMotif, (ctx: CanvasRenderingContext2D, v: UltiStageView, u: number, a: number) => void> = {
   blades, arcane, aura, shadow, grid, spirit,
 };
+
+export interface DomainHudCard {
+  heroName: string;
+  title: string;
+  dark: string;
+  color: string;
+  accent: string;
+}
+
+export interface DomainHudWarrior {
+  id: string;
+  name: string;
+  title: string;
+  primaryColor: string;
+  accentColor: string;
+  glowColor: string;
+}
+
+export interface DomainHudInput<T extends DomainHudWarrior> {
+  combatPhase: boolean;
+  isWrongPhase: boolean;
+  isUlti: boolean;
+  isGhostMode: boolean;
+  hasTransformFx: boolean;
+  exchangeKey: string;
+  settledExchangeKey: string | null;
+  hasIdentity: boolean;
+  warrior: T;
+  palette?: readonly [string, string, string];
+}
+
+/** Single source of truth for the hero domain HUD card so ultiTitle and bossHud swap in lockstep and restore on settle. */
+export function resolveDomainHud<T extends DomainHudWarrior>(
+  input: DomainHudInput<T>
+): { ultiDef: T | null; domainHud: DomainHudCard | null } {
+  if (!input.combatPhase || input.isWrongPhase || !input.isUlti || input.settledExchangeKey === input.exchangeKey) {
+    return { ultiDef: null, domainHud: null };
+  }
+  const ultiDef = input.warrior;
+  if (input.isGhostMode || !input.hasIdentity || input.hasTransformFx) {
+    return { ultiDef, domainHud: null };
+  }
+  return {
+    ultiDef,
+    domainHud: {
+      heroName: ultiDef.name,
+      title: ultiDef.title,
+      dark: input.palette?.[0] ?? ultiDef.accentColor,
+      color: input.palette?.[1] ?? ultiDef.primaryColor,
+      accent: input.palette?.[2] ?? ultiDef.glowColor,
+    },
+  };
+}
 
 export function drawDomain(ctx: CanvasRenderingContext2D, motif: DomainMotif, u: number, v: UltiStageView) {
   if (u <= DOMAIN_FROM || u >= DOMAIN_TO) return;

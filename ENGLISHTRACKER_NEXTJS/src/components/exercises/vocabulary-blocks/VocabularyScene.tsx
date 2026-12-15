@@ -5,6 +5,7 @@ import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle, type UltiOverlayKind } from './BattleVfxCanvas';
+import { resolveDomainHud } from './domain-stage';
 import { CinematicCutaway } from './CinematicCutaway';
 import type { CutawayArt } from './cutaway-art';
 import type { CinematicScript } from './cinematic-director';
@@ -57,6 +58,7 @@ import {
   getWarriorKit,
 } from './combat-engine';
 import { elementOf } from './pixel-fx-catalog';
+import { HERO_IDENTITY } from './hero-identity/index';
 import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE } from './hero-palettes';
 import PerfProbe from './PerfProbe';
@@ -172,6 +174,15 @@ function setTransform(el: HTMLElement, value: string) {
 }
 let scratch: HTMLCanvasElement | null = null;
 const stageScratch = () => (scratch ??= document.createElement('canvas'));
+let cutInStill: HTMLCanvasElement | null = null;
+const cutInStillCanvas = () => {
+  if (!cutInStill) {
+    cutInStill = document.createElement('canvas');
+    cutInStill.width = 64;
+    cutInStill.height = 48;
+  }
+  return cutInStill;
+};
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
@@ -208,6 +219,7 @@ export default function VocabularyScene({
   streak = 0,
   heroForm: heroFormProp,
   warriorId: warriorIdProp,
+  overlay,
   heroSkill,
   heroSkillSpec,
   bossSkill,
@@ -255,6 +267,8 @@ export default function VocabularyScene({
   streak?: number;
   heroForm?: HeroForm;
   warriorId?: WarriorArchetypeId;
+  /** Drawn over the arena (the Hero chủ lực choice). */
+  overlay?: ReactNode;
   heroSkill?: HeroSkillId;
   heroSkillSpec?: HeroSkillSpec;
   bossSkill?: BossSkillId;
@@ -448,7 +462,7 @@ export default function VocabularyScene({
   // Highlight replay: the hero who threw the recorded blow is shown, not whoever is on stage at the finish.
   const replay = String(eventKey).startsWith('highlight') && Boolean(heroSkillSpec?.warriorId);
   const promoting = !replay && Boolean(heroSkillSpec?.promotion)
-    && heroForm >= shown.form && warriorId !== shown.warriorId
+    && heroForm >= shown.form && (warriorId !== shown.warriorId || heroForm > shown.form)
     && ['first-correct', 'corrected'].includes(effectivePhase);
   const actorForm: HeroForm = replay ? heroSkillSpec!.paletteTier : promoting ? shown.form : heroForm;
   const actorWarriorId = replay ? heroSkillSpec!.warriorId : promoting ? shown.warriorId : warriorId;
@@ -460,10 +474,22 @@ export default function VocabularyScene({
   }, [promoting, heroForm, warriorId, shown]);
 
   const combatPhase = ['first-correct', 'corrected', 'wrong'].includes(effectivePhase);
-  // The hero's ultimate shows its name top-centre, between hero and boss.
-  const ultiDef = combatPhase && effectivePhase !== 'wrong' && heroSkillSpec?.isUlti
-    ? getWarriorDef(heroSkillSpec.warriorId ?? actorWarriorId)
-    : null;
+  const currentExchangeKey = effectiveEventKey + '|' + effectivePhase;
+  const [settledExchangeKey, setSettledExchangeKey] = useState<string | null>(null);
+  const ultiWarrior = getWarriorDef(heroSkillSpec?.warriorId ?? actorWarriorId);
+  // The hero's ultimate opens its domain (replacing bossHud) and closes it cleanly when the exchange settles.
+  const { ultiDef, domainHud } = resolveDomainHud({
+    combatPhase,
+    isWrongPhase: effectivePhase === 'wrong',
+    isUlti: Boolean(heroSkillSpec?.isUlti),
+    isGhostMode: Boolean(isGhostMode),
+    hasTransformFx: Boolean(transformFx),
+    exchangeKey: currentExchangeKey,
+    settledExchangeKey,
+    hasIdentity: Boolean(HERO_IDENTITY[ultiWarrior.id]),
+    warrior: ultiWarrior,
+    palette: HERO_PALETTE[ultiWarrior.id],
+  });
   const laughing = effectivePhase === 'wrong' && Boolean(bossLine?.laugh);
   const charging = !isGhostMode && Boolean(parryCharge) && !combatPhase;
   const accent = battleAccent(!isGhostMode && isStageClear, promoting, bonusTags, effectivePhase === 'corrected');
@@ -630,7 +656,8 @@ export default function VocabularyScene({
   useEffect(() => {
     const prev = prevShownRef.current;
     prevShownRef.current = shown;
-    if (shown.form < prev.form || shown.warriorId === prev.warriorId || !shown.warriorId) return;
+    // Same hero, higher form (Hero chủ lực): a power-up reveal. Same hero, same form: nothing to show.
+    if (shown.form < prev.form || (shown.warriorId === prev.warriorId && shown.form === prev.form) || !shown.warriorId) return;
     const def = getWarriorDef(shown.warriorId);
     audioManager.playTransform();
     setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: HERO_PALETTE[def.id]?.[1] ?? def.primaryColor, form: shown.form });
@@ -974,7 +1001,10 @@ export default function VocabularyScene({
     const freshExchange = exchangeStartRef.current.key !== exchangeKey;
     // Cleared only on a new exchange: dropping it earlier would restart the shattered title's animation.
     if (freshExchange && arenaEl) delete arenaEl.dataset.ultiPose;
-    if (freshExchange) exchangeStartRef.current = { key: exchangeKey, at: performance.now() };
+    if (freshExchange) {
+      exchangeStartRef.current = { key: exchangeKey, at: performance.now() };
+      setSettledExchangeKey((cur) => (cur === exchangeKey ? null : cur));
+    }
     const started = exchangeStartRef.current.at;
     let rafId = 0;
     // A resumed exchange must not replay the hits (sounds, damage numbers, hit-stop) it already played.
@@ -1004,7 +1034,8 @@ export default function VocabularyScene({
     // on 30 Hz steps only. The hero and boss keep moving every frame: locking them to 30 Hz too made the hero's run
     // back to its spot step across the arena in visible jumps.
     const VFX_STEP_MS = 1000 / 30 - 5;
-    const lockFrom = ultiMove && timeline ? (timeline.hitAt[timeline.hitAt.length - 1] ?? 1) : 2;
+    // Lock ultimate VFX (domain, pixel worker, vector particles) to 30 Hz from blow 1 while hero/boss motion stays at full rAF.
+    const lockFrom = ultiMove ? 0 : 2;
     let lastVfxAt = 0;
     // Measured once per exchange (the boss does not change size mid-exchange): reading offsetWidth every frame, after
     // that frame's style writes, forced a full style and layout pass in the middle of each tick.
@@ -1077,11 +1108,10 @@ export default function VocabularyScene({
     // colour bars, for 0.5 s as the ultimate's name slams in. Only opacity/transform animate.
     const castCutIn = () => {
       // A clean standing frame (the live canvas may be mid-dash), cropped to the whole head (hats and ears start at row 4).
-      const still = document.createElement('canvas');
-      still.width = 64;
-      still.height = 48;
+      const still = cutInStillCanvas();
       const sctx = still.getContext('2d');
       if (!sctx) return;
+      sctx.clearRect(0, 0, still.width, still.height);
       drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, glowEyes: true });
       ultiFx(styles.cutIn, undefined, undefined, ultColor);
       const el = ultiFxRef.current?.lastElementChild;
@@ -1254,7 +1284,8 @@ export default function VocabularyScene({
       }
 
       if (lastHitSound < 0) lastHitSound = snapshot.hitIndex;
-      if (snapshot.hitIndex > lastHitSound) {
+      const hitAdvanced = snapshot.hitIndex > lastHitSound;
+      if (hitAdvanced) {
         lastHitSound = snapshot.hitIndex;
         const heavy = wrong ? snapshot.hitIndex === 3 : snapshot.hitIndex > finisherFrom
           || (snapshot.heroMove !== null && (LAUNCH_MOVES.has(snapshot.heroMove) || snapshot.heroMove === 'diveSlam' || snapshot.heroMove === 'heelDrop'));
@@ -1349,7 +1380,7 @@ export default function VocabularyScene({
           // The frame built as the last blow lands is the one replayed through its hit-stop (see the freeze above).
           heroOutline: ultiMove && hitStop && now < freezeUntil ? '#fff' : rimLight,
         };
-        if (!vfxThrottled || progress >= 1 || now - lastVfxAt >= VFX_STEP_MS) {
+        if (!vfxThrottled || hitAdvanced || progress >= 1 || lastVfxAt === 0 || now - lastVfxAt >= VFX_STEP_MS) {
           lastVfxAt = now;
           vfx.draw(lastVfxFrame);
         }
@@ -1397,6 +1428,7 @@ export default function VocabularyScene({
         const settle = () => {
           if (disposed) return;
           setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
+          setSettledExchangeKey(exchangeKey);
           setDriving(false);
         };
         // The hero's mirror flip back (resetTransforms above) is the only work in this frame. Re-rendering the scene,
@@ -1480,6 +1512,20 @@ export default function VocabularyScene({
               <span className={styles.ghostHpFill} style={{ width: `${Math.round((ghostRemaining / ghostTotal) * 100)}%` }} />
             </div>
             <small>Còn {ghostRemaining}/{ghostTotal}</small>
+          </div>
+        ) : domainHud ? (
+          <div
+            className={styles.domainHud}
+            style={{
+              '--domain-dark': domainHud.dark,
+              '--domain-color': domainHud.color,
+              '--domain-accent': domainHud.accent,
+            } as CSSProperties}
+            aria-label={`Lãnh địa ${domainHud.heroName}: ${domainHud.title}`}
+          >
+            <span className={styles.domainHero}>Lãnh địa · {domainHud.heroName}</span>
+            <strong className={styles.domainTitle}>{domainHud.title}</strong>
+            <span className={styles.domainBar} aria-hidden='true' />
           </div>
         ) : (
           <div className={styles.bossHud} data-phase2={phaseTwo || undefined} aria-label={bossName + ': còn ' + hp + ' trên ' + currentSeals.length + ' giáp'}>
@@ -1583,6 +1629,7 @@ export default function VocabularyScene({
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} domainCanvas={domainRef} />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
+        {overlay}
         {showBossIntro && bossIntro && (
           <CinematicCutaway key={bossIntro.script.id} script={bossIntro.script} art={bossIntro.art} skipKey={introSkip}
             onReveal={() => undefined} onDone={() => onBossIntroDone?.()} onTap={() => setIntroSkip((k) => k + 1)} />
@@ -1599,7 +1646,7 @@ export default function VocabularyScene({
           <span key={'bm' + effectiveEventKey} className={styles.bossMoveName} aria-hidden="true"
             style={{ '--move-color': bossMoveInfo.colors[1] } as CSSProperties}>{bossMoveInfo.name}</span>
         )}
-        {castTitle && !(cutawayRun && ultiDef && !transformFx) && (
+        {castTitle && !domainHud && !(cutawayRun && ultiDef && !transformFx) && (
           <span key={castTitle.key} className={styles.ultiTitle} data-boss={bossUltInfo && !ultiDef && !transformFx ? true : undefined}
             data-hero={ultiDef && !transformFx ? true : undefined}
             aria-hidden="true" style={{ '--ulti-color': castTitle.color } as CSSProperties}>

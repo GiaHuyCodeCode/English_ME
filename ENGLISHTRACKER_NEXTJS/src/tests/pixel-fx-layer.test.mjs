@@ -450,3 +450,100 @@ test('over-budget expired ulti phases stagger at most one spawn per frame instea
   assert.equal(layer.waitingCount, 0, 'the remaining phase releases cleanly on the next frame');
   assert.equal(layer.droppedCount, 0, 'no waiting effect is dropped');
 });
+
+test('a screen cover (transition wipe) is centred on the arena, not anchored from its top-left at the action', () => {
+  const W = 390, H = 180, s = 2;
+  for (const id of ['slashWipe', 'diamondWipe', 'starIris', 'glitchWipe', 'shatterWipe', 'pixelDissolve']) {
+    const layer = createPixelFxLayer();
+    const canvas = fakeCanvas();
+    layer.render(canvas, W, H, s, 0, false, 0);
+    layer.cue({ fx: id, at: 'screen' }, { x: 300, y: 100, floorY: 150, scale: s, seed: 3 }, 0, 1);
+    const cw = W / s, ch = H / s;
+    let covered = 0;
+    for (let i = 0; i < 90; i++) {
+      layer.render(canvas, W, H, s, 1 / 30, false, 16 + i * 33);
+      const d = canvas.shots.at(-1);
+      if (!d) continue;
+      const a = (x, y) => d[(y * cw + x) * 4 + 3];
+      // The old bug: the cover hung from the action's position, so the arena's top-left never went dark.
+      if ([[1, 1], [cw - 2, 1], [1, ch - 2], [cw - 2, ch - 2]].every(([x, y]) => a(x, y) > 200)) covered++;
+    }
+    assert.ok(covered > 0, `${id}: never covers the whole arena`);
+  }
+});
+
+test('suppressTransitions blocks full-screen transitions in technique() while keeping them in ultimate()', () => {
+  const canvas = fakeCanvas();
+  const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90, suppressTransitions: true };
+
+  // Normal attack beat with only slashWipe (saw_berserker aerialRave): outside ulti, spawns 0 (hit() already draws school slash).
+  const normalBeat = createPixelFxLayer();
+  normalBeat.technique('saw_berserker', 'aerialRave', undefined, at, 0, false, 0.5);
+  assert.equal(normalBeat.spawnedCount, 0, 'normal beat suppresses slashWipe without leaking a full-screen wipe');
+
+  // Normal finisher (soul_swordsman: slashWipe + darkExplosion): slashWipe is skipped, darkExplosion still plays.
+  const normalFin = createPixelFxLayer();
+  normalFin.technique('soul_swordsman', 'finisher', undefined, at, 0, true, 0.7);
+  assert.equal(normalFin.spawnedCount, 1, 'only the non-transition finisher cue spawns');
+  const cw = 390 / 2, ch = 180 / 2;
+  let fullScreenDark = 0;
+  for (let i = 0; i < 30; i++) {
+    normalFin.render(canvas, 390, 180, 2, 1 / 30, false, 16 + i * 33);
+    const d = canvas.shots.at(-1);
+    if (!d) continue;
+    const a = (x, y) => d[(y * cw + x) * 4 + 3];
+    if ([[1, 1], [cw - 2, 1], [1, ch - 2], [cw - 2, ch - 2]].every(([x, y]) => a(x, y) > 200)) fullScreenDark++;
+  }
+  assert.equal(fullScreenDark, 0, 'no full-screen dark cover renders on normal finisher');
+
+  // Inside an ultimate: ultimate() still plays slashWipe at its staged phase; a technique beat with only slashWipe flushes school slash instead.
+  const ulti = createPixelFxLayer();
+  ulti.ultimate('saw_berserker', 0.05, at, 0);
+  const beforeBeat = ulti.spawnedCount;
+  ulti.hit({ x: 280, y: 90, floorY: 140, scale: 2, colors: ['#f97316', '#e2e8f0', '#fff'], form: 2, finisher: false, firstOfBeat: true, seed: 3, warriorId: 'saw_berserker' }, 10);
+  ulti.technique('saw_berserker', 'aerialRave', undefined, at, 10, false, 0.5);
+  assert.equal(ulti.spawnedCount - beforeBeat, 2, 'ulti beat falls back cleanly to impact + school slash instead of slashWipe');
+
+  const ultiReaper = createPixelFxLayer();
+  const reaperCanvas = fakeCanvas();
+  ultiReaper.render(reaperCanvas, 390, 180, 2, 0, false, 0);
+  ultiReaper.ultimate('soul_swordsman', 0.52, at, 0);
+  let ultiCovered = 0;
+  for (let i = 0; i < 45; i++) {
+    ultiReaper.render(reaperCanvas, 390, 180, 2, 1 / 30, false, 16 + i * 33);
+    const d = reaperCanvas.shots.at(-1);
+    if (!d) continue;
+    const a = (x, y) => d[(y * cw + x) * 4 + 3];
+    if ([[1, 1], [cw - 2, 1], [1, ch - 2], [cw - 2, ch - 2]].every(([x, y]) => a(x, y) > 200)) ultiCovered++;
+  }
+  assert.ok(ultiCovered > 0, 'ultimate() still plays slashWipe during a hero ultimate');
+});
+
+test('during an ultimate, screen-anchored weather spawns at most 1 tile even on wide arenas', () => {
+  const layer = createPixelFxLayer();
+  const canvas = fakeCanvas();
+  layer.render(canvas, 480, 180, 1, 0, false, 0); // 480 > 320 -> previously spawned 2 tiles
+  layer.ultimate('water_breather', 0.05, { x: 360, y: 100, floorY: 150, scale: 1, seed: 5, hx: 80, hy: 100 }, 0);
+  assert.equal(layer.spawnedCount, 1, 'rain spawns 1 centered tile instead of tiling 2x during an ultimate');
+});
+
+test('ultiActive steps pixelfx at 30 Hz from frame 2 onward and keeps expired combo cues off a fresh hit frame', () => {
+  const layer = createPixelFxLayer({ budgetMs: 0.1 });
+  const canvas = fakeCanvas();
+  const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
+  layer.ultimate('water_breather', 0.05, at, 0);
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 16);
+  const paintsBeforeIdle = canvas.shots.filter(Boolean).length;
+  for (let i = 1; i <= 10; i++) {
+    layer.render(canvas, 360, 160, 2, 1 / 60, false, 16 + i * 16.7);
+  }
+  const idlePaints = canvas.shots.filter(Boolean).length - paintsBeforeIdle;
+  assert.ok(idlePaints <= 6, `expected 30 Hz (~5-6 paints across 10 60Hz ticks), got ${idlePaints}`);
+
+  // Queue an over-budget combo cue, let COMBO_WAIT_MS expire, then spawn a fresh hit on the same tick.
+  layer.technique('water_breather', 'flowingDance', undefined, at, 200, false, 0.5);
+  assert.ok(layer.waitingCount > 0, 'combo cue queued under tight budget');
+  layer.hit(hit({ warriorId: 'water_breather', form: 2, seed: 9 }), 550);
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 550);
+  assert.ok(layer.waitingCount > 0, 'expired over-budget combo cue does not pile onto a fresh hit frame');
+});

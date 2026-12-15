@@ -25,8 +25,25 @@ function localPixelClient(stats) {
   const layer = pixelLayer.createPixelFxLayer();
   const px = { width: 0, height: 0, getContext: () => ({ putImageData: () => stats.paints++, clearRect() {} }) };
   return {
-    spawn: layer.spawn, technique: layer.technique, cue: layer.cue, ultimate: layer.ultimate, hit: layer.hit,
-    reset: () => layer.reset(),
+    spawn: layer.spawn,
+    technique: (id, move, fallback, at, nowMs, finisher, span) => {
+      stats.calls.push('technique');
+      stats.suppressFlags.push(Boolean(at?.suppressTransitions));
+      return layer.technique(id, move, fallback, at, nowMs, finisher, span);
+    },
+    cue: layer.cue,
+    ultimate: (id, progress, at, nowMs, still) => {
+      stats.calls.push('ultimate');
+      return layer.ultimate(id, progress, at, nowMs, still);
+    },
+    hit: (h, nowMs, still) => {
+      stats.calls.push('hit');
+      return layer.hit(h, nowMs, still);
+    },
+    reset: () => {
+      stats.calls = [];
+      layer.reset();
+    },
     warm: () => {},
     frame: (w, h, s, dt, frozen, now) => {
       layer.render(px, w, h, s, dt, frozen, now);
@@ -51,7 +68,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
   const canvas = () => ({ width: 64, height: 48, getContext: () => ctx });
   let handle;
   let refs = 0;
-  const pixels = { paints: 0, live: 0 };
+  const pixels = { paints: 0, live: 0, calls: [], suppressFlags: [] };
   const exported = {};
   runInNewContext(compiled, {
     exports: exported,
@@ -60,8 +77,8 @@ test('battle VFX render every accent and boss attack without text or invalid can
     require: (name) => {
       if (name === 'react') return {
         forwardRef: (fn) => fn,
-        // Refs in order: vector canvas, state, pixel host, pixel client.
-        useRef: (value) => ({ current: refs++ === 0 ? canvas() : refs === 3 ? {} : value }),
+        // Refs in order: canvasRef (0), state (1), backHostRef (2), pxHostRef (3), pxLayer (4).
+        useRef: (value) => ({ current: refs++ === 0 ? canvas() : refs === 3 || refs === 4 ? { style: {} } : value }),
         useEffect: (fn) => { fn(); },
         useImperativeHandle: (_, fn) => { handle = fn(); },
       };
@@ -129,7 +146,30 @@ test('battle VFX render every accent and boss attack without text or invalid can
       assert.ok(pixels.paints > paintsBefore, `${id} ultimate paints (reduced motion: ${reducedMotion})`);
       handle.clear();
     }
-  }  assert.ok(pixels.paints > 0 && pixels.live > 0, 'pixel effects are spawned and painted through the client');
+  }
+  assert.ok(pixels.paints > 0 && pixels.live > 0, 'pixel effects are spawned and painted through the client');
+  assert.ok(pixels.suppressFlags.length > 0 && pixels.suppressFlags.every(Boolean), 'BattleVfxCanvas suppresses screen transitions in technique()');
+
+  // On frame 0 of an ultimate, ultimate() must run before hit()/technique() so ultiActive is true on the first blow.
+  pixels.calls = [];
+  const reaperUlti = combat.buildPromotionUltiSpec({ fromForm: 1, fromWarriorId: 'soul_swordsman', streak: 5, isFinalBoss: false });
+  const reaperTimeline = combat.buildComboTimeline(reaperUlti.combo);
+  handle.begin();
+  pixels.calls = [];
+  handle.draw({
+    progress: 0.15, nowMs: 1200, width: 360, height: 160,
+    wrong: false, timeline: reaperTimeline, heroSkill: reaperUlti.skillId, heroSkillSpec: reaperUlti,
+    bossSkill: combat.selectBossSkill(DEFAULT_BOSS_ORDER[0], 0), bossUltimate: null,
+    isStageClear: true, form: 1, keyboardOpen: false,
+    hero: { rect: { x: 60, y: 60, w: 64, h: 48 }, canvas: canvas(), hand: [90, 80], tip: [120, 80], swinging: true, jab: false, charge: 0.5 },
+    bossCenter: [280, 90], bossId: DEFAULT_BOSS_ORDER[0], accent: 'finish', reducedMotion: false,
+    snapshot: combat.computeCombatSnapshot({ progress: 0.15, attacker: 'hero', combo: reaperUlti.combo, keyboardOpen: false, isStageClear: true }),
+  });
+  const firstUlt = pixels.calls.indexOf('ultimate');
+  const firstHit = pixels.calls.indexOf('hit');
+  assert.ok(firstUlt >= 0 && (firstHit === -1 || firstUlt < firstHit), `ultimate() must precede hit() on the first blow (${pixels.calls.join(',')})`);
+  handle.clear();
+
   const before = calls;
   handle.draw({ progress: 0.5, nowMs: 4000, width: 360, height: 160, reducedMotion: true, wrong: false, bossCenter: [280, 90], snapshot: { hitIndex: 1 } });
   assert.ok(calls - before <= 4, 'reduced motion leaves the vector canvas still (one held pixel frame instead)');
@@ -146,4 +186,47 @@ test("the hero's domain is painted behind the fighters, not on the effects canva
   assert.match(scene, /domainCanvas=\{domainRef\}/);
   const canvas = readFileSync(new URL('BattleVfxCanvas.tsx', dir), 'utf8');
   assert.match(canvas, /drawDomain\(dctx \?\? ctx,/);
+});
+
+test('VocabularyScene replaces bossHud with domainHud and restores bossHud on settle (including HP 0/8 stage clear & replay)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const dir = new URL('../components/exercises/vocabulary-blocks/', import.meta.url);
+  const scene = readFileSync(new URL('VocabularyScene.tsx', dir), 'utf8');
+  const css = readFileSync(new URL('VocabularyScene.module.css', dir), 'utf8');
+  assert.match(scene, /resolveDomainHud/);
+  assert.match(scene, /setSettledExchangeKey\(exchangeKey\)/);
+  assert.match(scene, /castTitle && !domainHud/);
+  assert.match(css, /background:\s*#0b1120e6;/);
+  assert.match(css, /\.domainHud/);
+
+  const warrior = combat.getWarriorDef('water_breather');
+  const palette = heroPalettes.HERO_PALETTE[warrior.id];
+  const baseInput = {
+    combatPhase: true,
+    isWrongPhase: false,
+    isUlti: true,
+    isGhostMode: false,
+    hasTransformFx: false,
+    exchangeKey: 'w5|first-correct',
+    settledExchangeKey: null,
+    hasIdentity: Boolean(heroIdentity.HERO_IDENTITY[warrior.id]),
+    warrior,
+    palette,
+  };
+
+  // While domain is active (frame 0 before driving flips true and mid-ulti), domainHud replaces bossHud and ultiTitle stays hidden.
+  const open = domainStage.resolveDomainHud(baseInput);
+  assert.ok(open.ultiDef && open.domainHud, 'domainHud renders during active hero ultimate');
+  assert.equal(open.domainHud.heroName, warrior.name);
+  assert.equal(open.domainHud.title, warrior.title);
+
+  // When settle() completes (e.g. during 900ms STAGE_CLEAR_PAUSE_MS at HP 0/8 or after slowMotion highlight replay while phase is still first-correct):
+  // BOTH domainHud and ultiDef must become null so bossHud returns and ultiTitle does not flash back.
+  const settled = domainStage.resolveDomainHud({ ...baseInput, settledExchangeKey: 'w5|first-correct' });
+  assert.equal(settled.domainHud, null, 'domainHud closes after settle() so bossHud (HP 0/8) is restored');
+  assert.equal(settled.ultiDef, null, 'ultiDef clears with domainHud so ultiTitle does not resurrect after domain closes');
+
+  // Ghost race and transformFx never display domainHud.
+  assert.equal(domainStage.resolveDomainHud({ ...baseInput, isGhostMode: true }).domainHud, null);
+  assert.equal(domainStage.resolveDomainHud({ ...baseInput, hasTransformFx: true }).domainHud, null);
 });
