@@ -11,6 +11,7 @@ import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
 import { BagArt } from '../BagArt';
+import { StageSet, Tunnel } from './Scenes';
 import { heroEntry } from '../HeroCard';
 import { playBeat } from './audio';
 import { MpSurge } from './MpSurge';
@@ -65,8 +66,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
     return () => window.removeEventListener('resize', read);
   }, []);
   // The hero fills about half the stage height; the bag a little more.
-  const heroScale = Math.max(5, Math.min(14, Math.floor(Math.min((view.w * 0.8) / 64, (view.h * 0.5) / 48))));
-  const bagPx = Math.round(Math.max(200, Math.min(view.w * 0.8, view.h * 0.52, 520)));
+  const heroScale = Math.max(5, Math.min(14, Math.floor(Math.min((view.w * 0.5) / 64, (view.h * 0.38) / 48))));
   const fxScale = Math.max(3, Math.round(Math.min(view.w / 320, view.h / 180)));
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -118,7 +118,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
     fx.current = createPixelFxClient(fxHost.current);
     // Warm only what this one opening will use, so the Legendary scene never compiles effects mid-beat.
     const companion = HERO_WEAPON_FORGE[result.heroId as keyof typeof HERO_WEAPON_FORGE]?.form4Companion ?? '';
-    const names = [...warmListFor(result.heroId), ...(result.legendary ? [companionFx(companion, new Set(Object.keys(PFX)))] : [])];
+    const names = [...warmListFor(result.heroId), 'confetti', 'fireworkBurst', ...(result.legendary ? [companionFx(companion, new Set(Object.keys(PFX)))] : [])];
     fx.current.warm(names.filter((n) => n in PFX) as Parameters<PixelFxClient['warm']>[0]);
     return () => { fx.current?.dispose(); fx.current = null; };
   }, [result.heroId, result.legendary]);
@@ -140,8 +140,16 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
         // The perform beat plays the hero's ultimate (below); the other beats punctuate with a spark.
         if (step.kind !== 'perform') {
           const s = fxScale;
-          fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.46, floorY: h * 0.8, scale: s, seed: (step.factIndex ?? 0) + 7, palette: [dark, main, hot] }, now);
+          fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: s, seed: (step.factIndex ?? 0) + 7, palette: [dark, main, hot] }, now);
         }
+      }
+    }
+    if ((step.kind === 'flip' || step.kind === 'banner') && host && fx.current && !reduced.current) {
+      const at = { x: host.clientWidth / 2, y: host.clientHeight * 0.5, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 3, palette: heroRamp([main, hot, hot], result.heroId) };
+      if (step.kind === 'flip') fx.current.cue({ fx: 'confetti', at: 'screen', palette: 'gold', layer: 'front' }, at, now, 3);
+      else {
+        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: -70, palette: 'fire', layer: 'front' }, at, now, 1.6);
+        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: 70, palette: 'gold', layer: 'front' }, { ...at, seed: 9 }, now + 400, 1.6);
       }
     }
     if (step.kind === 'legendaryExtra' && step.at > 0 && host && fx.current) {
@@ -176,52 +184,85 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
 
   const fact = step?.kind === 'fact' && step.factIndex != null ? beats[step.factIndex] : null;
   const kind = step?.kind;
-  const showHero = kind !== 'starUp' && (kind === 'flip' || kind === 'perform' || kind === 'banner' || kind === 'mpSurge' || phase === 'done');
+  const onStage = phase === 'done' || kind === 'flip' || kind === 'perform' || kind === 'banner' || kind === 'mpSurge' || kind === 'starUp';
+  const showHero = kind !== 'starUp' && onStage;
   const showBanner = kind === 'banner' || kind === 'mpSurge' || phase === 'done';
   const form = Math.min(4, result.starAfter) as number;
+  const factIndex = step?.factIndex ?? 0;
+  const neon = kind === 'fact' ? (factIndex % 2 === 0 ? hot : main) : hot;
+  const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${1.3 + held * 0.4})` } : undefined;
+  const camClass = kind === 'tear' ? styles.camTear : kind === 'fact' ? styles.camFact : phase === 'bag' ? styles.camIdle : '';
+  const valueLen = fact?.value.en.length ?? 0;
+  const valueSize = valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13;
+  const items = (idx: number[]) => idx.map((i) => {
+    const b = beats[i];
+    return (
+      <div key={b.kind} className={styles.item} style={{ '--i': i } as CSSProperties}>
+        <div className={styles.itemLabel}>{b.label.en}{b.label.vi ? ` · ${b.label.vi}` : ''}</div>
+        <div className={styles.itemValue}>{b.value.en}</div>
+        {b.value.vi && <div className={styles.itemVi}>{b.value.vi}</div>}
+      </div>
+    );
+  });
 
   return (
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-      <div className={styles.field} />
-      <div className={styles.fx} ref={fxHost} />
-      {(kind === 'legendaryExtra') && <div className={styles.dark} />}
-      {kind === 'perform' && <div className={styles.dim} />}
-      {pityHit && (kind === 'flip' || kind === 'perform') && <div className={styles.aura} />}
-      <div className={styles.inner} aria-live="polite">
-        {phase === 'bag' && (
-          <>
-            <div className={`${styles.bag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`} style={{ width: bagPx, height: Math.round(bagPx * 1.125) }}>
+      {onStage ? (
+        <StageSet accent={main} hot={hot} board={showBanner ? (
+          <div className={styles.items}>
+            <div className={styles.col}>{items([0, 1])}</div>
+            <div />
+            <div className={styles.col}>{items([2, 3])}</div>
+          </div>
+        ) : undefined} />
+      ) : (
+        <Tunnel key={kind === 'fact' ? `f${factIndex}` : kind === 'tear' ? 'tear' : 'idle'} neon={neon} wall={main}
+          rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle}>
+          {phase === 'bag' && (
+            <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`}>
               <BagArt schoolId={hero.school} kind="THUONG" className={styles.bagArt} />
             </div>
-            <div className={styles.ring} style={{ width: Math.min(bagPx, 360), '--p': `${Math.round(held * 100)}%` } as CSSProperties}><i /></div>
+          )}
+          {kind === 'tear' && (
+            <>
+              <div className={`${styles.doorBag} ${styles.bagTear}`}><BagArt schoolId={hero.school} kind="THUONG" className={styles.bagArt} /></div>
+              <div className={styles.leak} />
+            </>
+          )}
+          {fact && (
+            <div className={styles.panel} style={{ '--vs': `${valueSize}cqw` } as CSSProperties}>
+              <div className={styles.panelLabel}>{fact.label.en}{fact.label.vi ? ` · ${fact.label.vi}` : ''}</div>
+              <div className={styles.panelValue}>{fact.value.en}</div>
+              {fact.value.vi && <div className={styles.panelVi}>{fact.value.vi}</div>}
+            </div>
+          )}
+        </Tunnel>
+      )}
+      <div className={styles.fx} ref={fxHost} />
+      {kind === 'legendaryExtra' && <div className={styles.dark} />}
+      {kind === 'perform' && <div className={styles.dim} />}
+      {pityHit && (kind === 'flip' || kind === 'perform') && <div className={styles.aura} />}
+      {(kind === 'tear' || kind === 'fact' || kind === 'flip') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
+      {kind === 'tear' && <div className={styles.whiteEnd} />}
+      {showHero && (
+        <div className={styles.heroSlot}>
+          <div className={`${kind === 'flip' ? styles.flip : ''} ${kind === 'perform' ? styles.lunge : ''}`}>
+            <HeroSprite heroId={result.heroId} form={form} scale={heroScale} className={styles.hero} label={hero.name} />
+          </div>
+        </div>
+      )}
+      {(kind === 'flip' || kind === 'perform') && <div className={styles.shock} />}
+      <div className={styles.lower} aria-live="polite">
+        {phase === 'bag' && (
+          <>
+            <div className={styles.ring} style={{ '--p': `${Math.round(held * 100)}%` } as CSSProperties}><i /></div>
             <div className={styles.hint}>{cue === 'glow' ? 'Túi này sắp có hero mới' : 'Giữ hoặc vuốt để xé túi'}</div>
           </>
         )}
-        {kind === 'tear' && (
-          <>
-            <div className={`${styles.bag} ${styles.bagTear}`} style={{ width: bagPx, height: Math.round(bagPx * 1.125) }}>
-              <BagArt schoolId={hero.school} kind="THUONG" className={styles.bagArt} />
-            </div>
-            <div className={styles.leak} />
-          </>
-        )}
-        {fact && (
-          <>
-            <div key={stepKey} className={styles.fact}>
-              <div className={styles.factLabel}>{fact.label.en}{fact.label.vi ? ` · ${fact.label.vi}` : ''}</div>
-              <div className={styles.factValue}>{fact.value.en}</div>
-              {fact.value.vi && <div className={styles.factVi}>{fact.value.vi}</div>}
-            </div>
-            <div className={styles.pips} aria-hidden>
-              {[0, 1, 2, 3].map((i) => <span key={i} className={`${styles.pip} ${i <= (step?.factIndex ?? 0) ? styles.pipOn : ''}`} />)}
-            </div>
-          </>
-        )}
-        {(kind === 'flip' || kind === 'perform') && <><div className={styles.flash} /><div className={styles.shock} /></>}
-        {showHero && (
-          <div className={`${kind === 'flip' ? styles.flip : ''} ${kind === 'perform' ? styles.lunge : ''}`}>
-            <HeroSprite heroId={result.heroId} form={form} scale={heroScale} className={styles.hero} label={hero.name} />
+        {kind === 'fact' && (
+          <div className={styles.pips} aria-hidden>
+            {[0, 1, 2, 3].map((i) => <span key={i} className={`${styles.pip} ${i <= factIndex ? styles.pipOn : ''}`} />)}
           </div>
         )}
         {kind === 'perform' && <div className={styles.tech}>{hero.ultiName}</div>}
@@ -229,7 +270,6 @@ export function OpeningStage({ result, factMode, pityBefore = 0, onDone }: Props
           <>
             {result.isNew && <span className={styles.new}>New</span>}
             <div className={styles.name}>{hero.name}</div>
-            <div className={styles.work}>{hero.work}</div>
             <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
           </>
         )}

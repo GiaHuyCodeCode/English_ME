@@ -1,0 +1,49 @@
+.tunnel, .stageSet { position: absolute; inset: 0; overflow: hidden; background: #05060a; }
+.cam { position: absolute; inset: 0; transform-origin: 50% 47%; will-change: transform; }
+.hall { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rung { fill: none; stroke: var(--neon); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.neonLines line, .neonLines rect { fill: none; stroke: var(--neon); stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.neonLines { filter: drop-shadow(0 0 6px var(--neon)) drop-shadow(0 0 18px var(--neon)); }
+.rays { position: absolute; inset: 0; opacity: .5; mix-blend-mode: screen; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 47%, color-mix(in srgb, var(--neon) 55%, transparent) 0 .7deg, transparent .7deg 7deg);
+  -webkit-mask: radial-gradient(circle at 50% 47%, transparent 7%, #000 55%); mask: radial-gradient(circle at 50% 47%, transparent 7%, #000 55%);
+  animation: raySpin 14s linear infinite; }
+.door { position: absolute; left: 42%; top: 36%; width: 16%; height: 22%; container-type: inline-size; display: grid; place-items: center;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--neon) 35%, #fff) 0, color-mix(in srgb, var(--neon) 30%, transparent) 60%, transparent 100%);
+  box-shadow: 0 0 40px 6px color-mix(in srgb, var(--neon) 45%, transparent); }
+
+/* ---- the stage ---- */
+.stageSet { background: radial-gradient(70% 60% at 50% 38%, color-mix(in srgb, var(--wall) 30%, #0b0a18), #05050c 80%); animation: stageIn 1.2s ease-out both; }
+.skyline { position: absolute; inset: 0 0 38% 0; opacity: .5;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 3px, transparent 3px 9px), linear-gradient(to bottom, transparent, color-mix(in srgb, var(--wall) 25%, transparent)); }
+.beams { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; }
+.beams i { position: absolute; top: 4%; left: calc(10% + var(--i) * 20%); width: 16%; height: 78%; transform-origin: 50% 0;
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--neon) 70%, #fff), transparent 92%); opacity: .34;
+  animation: sway 5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.1s); }
+.truss { position: absolute; left: 0; right: 0; top: 0; height: 9%; border-bottom: 3px solid rgba(255,255,255,.35);
+  background: repeating-linear-gradient(60deg, transparent 0 14px, rgba(255,255,255,.28) 14px 16px), repeating-linear-gradient(-60deg, transparent 0 14px, rgba(255,255,255,.28) 14px 16px), linear-gradient(#20222c, #12131a);
+  box-shadow: 0 8px 28px rgba(0,0,0,.6); }
+.board { position: absolute; left: 6%; right: 6%; top: 14%; height: 44%; border-radius: 22px;
+  border: 2px solid color-mix(in srgb, var(--neon) 80%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--wall) 28%, #0a0814), color-mix(in srgb, #000 70%, var(--wall)));
+  box-shadow: 0 0 40px color-mix(in srgb, var(--neon) 35%, transparent), inset 0 0 60px rgba(0,0,0,.55);
+  animation: boardIn .9s cubic-bezier(.2,1.1,.3,1) .3s both; }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 2px, transparent 2px 80px),
+    linear-gradient(to bottom, #070810 0, color-mix(in srgb, var(--wall) 38%, #07080f) 100%);
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 20%); mask: linear-gradient(to bottom, transparent, #000 20%); }
+.podium { position: absolute; left: 50%; top: 61%; width: min(46vw, 560px); height: 7%; translate: -50% -30%; border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--neon) 55%, #fff) 0, color-mix(in srgb, var(--neon) 45%, transparent) 40%, transparent 70%);
+  box-shadow: 0 0 50px color-mix(in srgb, var(--neon) 50%, transparent); }
+.pyro { position: absolute; bottom: 24%; width: 3.4%; height: 46%; transform-origin: 50% 100%; filter: blur(1.5px);
+  background: linear-gradient(to top, #fff, color-mix(in srgb, var(--neon) 80%, #fff) 35%, transparent);
+  clip-path: polygon(30% 100%, 70% 100%, 100% 20%, 60% 0, 40% 0, 0 20%); animation: pyro .45s ease-in-out infinite alternate; }
+.pyroL { left: 8%; } .pyroR { right: 8%; animation-delay: -.2s; }
+
+@keyframes raySpin { to { transform: rotate(360deg); } }
+@keyframes sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes stageIn { from { filter: brightness(2.4) saturate(.4); } to { filter: none; } }
+@keyframes boardIn { from { transform: scaleX(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pyro { from { transform: scaleY(.72); opacity: .75; } to { transform: scaleY(1.08); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rays, .beams i, .pyro, .stageSet, .board { animation: none; } }

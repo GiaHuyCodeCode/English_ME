@@ -7,6 +7,43 @@ import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-block
 /** Rendered sprites are cached as data URLs so a hero is only drawn once per form. */
 const cache = new Map<string, string>();
 
+/**
+ * The sprite is drawn with its weapon sticking out to one side, so the frame's middle is not the hero's middle.
+ * Shift the picture sideways so the body (the solid mass, not a thin blade) sits on the frame's centre line.
+ */
+function centred(src: HTMLCanvasElement): HTMLCanvasElement {
+  const ctx = src.getContext('2d');
+  if (!ctx) return src;
+  const { width, height } = src;
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const col = new Array<number>(width).fill(0);
+  let min = width;
+  let max = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] > 40) {
+        col[x]++;
+        if (x < min) min = x;
+        if (x > max) max = x;
+      }
+    }
+  }
+  if (max < 0) return src;
+  // Columns holding at least a third of the tallest column are body; thinner ones are the weapon or a trailing cape.
+  const tall = Math.max(...col);
+  let bodyMin = min;
+  let bodyMax = max;
+  while (bodyMin < bodyMax && col[bodyMin] < tall / 3) bodyMin++;
+  while (bodyMax > bodyMin && col[bodyMax] < tall / 3) bodyMax--;
+  const shift = Math.round(width / 2 - (bodyMin + bodyMax + 1) / 2);
+  if (shift === 0) return src;
+  const out = document.createElement('canvas');
+  out.width = width;
+  out.height = height;
+  out.getContext('2d')?.drawImage(src, shift, 0);
+  return out;
+}
+
 function render(id: string, form: number): string | null {
   const key = `${id}:${form}`;
   const hit = cache.get(key);
@@ -25,7 +62,7 @@ function render(id: string, form: number): string | null {
     frame: 0,
     glowEyes: form >= 4,
   });
-  const url = canvas.toDataURL();
+  const url = centred(canvas).toDataURL();
   cache.set(key, url);
   return url;
 }

@@ -6,8 +6,8 @@ export function StarUpCeremony({ heroId, from, to, name }: { heroId: string; fro
   return (
     <div className={styles.starUp} role="status">
       <div className={styles.flash} />
-      <div className={styles.morphOld}><HeroSprite heroId={heroId} form={Math.min(4, from)} scale={5} className={styles.hero} label={name} /></div>
-      <div className={styles.morphNew}><HeroSprite heroId={heroId} form={Math.min(4, to)} scale={5} className={styles.hero} label={name} /></div>
+      <div className={styles.morphOld}><HeroSprite heroId={heroId} form={Math.min(4, from)} scale={7} className={styles.hero} label={name} /></div>
+      <div className={styles.morphNew}><HeroSprite heroId={heroId} form={Math.min(4, to)} scale={7} className={styles.hero} label={name} /></div>
       <div className={styles.stars} aria-label={`Lên ${to} sao`}>{'★'.repeat(to)}</div>
       <div className={styles.hint}>Lên {to} sao</div>
     </div>
