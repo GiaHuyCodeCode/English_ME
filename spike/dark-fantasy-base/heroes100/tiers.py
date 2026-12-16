@@ -29,7 +29,7 @@ X = {
  'pegasus_knight': {4: dict(aura='#ffe27a', outfit=dict(kind='armor', main='#f0d878', trim='#fff4c0', pants='#f0d878', boot='#fff4c0', glove='#fff4c0'))},
 }
 def lighten_(c, k): return lighten(c, k)
-def tier_spec(h, t):
+def generic_spec(h, t):
     if t <= 1: return h
     h = copy.deepcopy(h); c = COL.get(h['id'], {}); A = c.get('p', '#7a5ae0'); S = c.get('s', '#f0c850'); o = h['outfit']
     h['aura'] = A; has = lambda n: any(a[0] == n for a in h.get('acc', [])); acc = h.setdefault('acc', []); gear = h.setdefault('gear', [])
@@ -61,4 +61,31 @@ def tier_spec(h, t):
             elif k == 'cape': acc[:] = [a for a in acc if a[0] != 'cape'] + [('cape', *v)]
             else: h[k] = v
     if h.get('aura'): h['wglow'] = (lighten(h['aura'], .3 if t == 4 else 0), 2 if t == 4 else 1) if t >= 3 else None
+    return h
+
+import forms_d
+FORMS = forms_d.F
+def _rep(lst, items):
+    for it in items:
+        lst[:] = [a for a in lst if a[0] != it[0]] + [it]
+def tier_spec(h, t):
+    if t <= 1 or h['id'] not in FORMS: return h if t <= 1 else generic_spec(h, t)
+    h = copy.deepcopy(h); c = COL.get(h['id'], {}); h['tier'] = t
+    h['aura'] = c.get('p', '#7a5ae0'); h['wscale'] = {2: 1.15, 3: 1.25, 4: 1.35}[t]
+    h.setdefault('acc', []); h.setdefault('gear', [])
+    for tt in range(2, t + 1):
+        ov = FORMS[h['id']][tt - 1][2]
+        for k, v in ov.items():
+            if v is None: continue
+            if k == 'o': h['outfit'].update(v)
+            elif k == 'acc': _rep(h['acc'], v)
+            elif k == 'gear': _rep(h['gear'], v)
+            elif k == 'acc_rm': h['acc'] = [a for a in h['acc'] if a[0] not in v]
+            elif k == 'gear_rm': h['gear'] = [g for g in h['gear'] if g[0] not in v]
+            else: h[k] = v
+    if t == 2 and not h.get('baura'): h['baura'] = (h['aura'], 3)
+    if t >= 3 and not h.get('wglow'): h['wglow'] = (h['aura'], 1)
+    if t == 2: h['wglow'] = h.get('wglow') if 'wglow' in FORMS[h['id']][1][2] else None
+    if h.get('wglow') and t == 4 and h['wglow'][1] < 2: h['wglow'] = (h['wglow'][0], 2)
+    h['form_name'] = FORMS[h['id']][t - 1][0]; h['form_move'] = FORMS[h['id']][t - 1][1]
     return h

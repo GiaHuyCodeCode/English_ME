@@ -26,7 +26,7 @@ EXTRA = {   # armed / cast poses (hands forward). format like side.POSES
  'cast':   dict(far_arm=[(56, 59), (66, 62), (78, 62)], near_arm=[(61, 59), (72, 60), (84, 60)], far_leg=[(58, 86), (49, 100), (42, 114)], near_leg=[(63, 86), (73, 99), (71, 114)], torso=[(61, 56), (62, 70), (60, 84)], head=(1, 0)),
 }
 BLADE_BY_ID = {'sun_breath': '#4a4a5a', 'water_breather': '#3a8ac8', 'insect_breath': '#c8a0f0', 'mist_breath': '#a8e0d8', 'emerald_saber': '#7ab88a', 'thunder_ronin': '#f4d84a', 'love_breath': '#f08aa8', 'aurora_valkyrie': '#eceaf4', 'solo_monarch': '#a78bff', 'tower_bam': '#e0e0f0', 'solo_iron': '#c0c8d8', 'blue_exorcist': '#7ab0ff', 'cheon': '#7ae0ff'}
-def kind(h): return KINDS[h['id']]
+def kind(h): return h.get('wkind') or KINDS[h['id']]
 def cls(h):
     k = kind(h)
     if k in CAST: return 'cast'
@@ -62,7 +62,7 @@ def weapon_fn(h, aura):
         return cf
     if k not in TAB: return hand_glow(h)
     c, L, col, hilt = TAB[k]; col = h.get('blade') or BLADE_BY_ID.get(h['id']) or col
-    if h.get('tier', 1) >= 2: col = lighten(h.get('blade') or col, .35 if h['tier'] == 2 else .15) if not h.get('wglow') else lighten(h['wglow'][0], .55)
+    if h.get('tier', 1) >= 2 and not h.get('blade'): col = lighten(col, .3 if h['tier'] == 2 else .15) if not h.get('wglow') else lighten(h['wglow'][0], .55)
     hilt = h.get('hilt') or hilt
     def f(P, pose):
         x, y = P['near_arm'][-1]; a = ANG.get(pose, -62); L_ = L * h.get('wscale', 1)
@@ -72,7 +72,7 @@ def weapon_fn(h, aura):
             base = (ox + d[0] * 2, oy + d[1] * 2)
             grip, _, _ = _bar((ox - d[0] * 3.5, oy - d[1] * 3.5), ang, 6, 3.4)
             L2 = []
-            wid = {'blade': 5.6, 'great': 8.2, 'rapier': 3.6, 'axe': 3.8, 'twin': 5.0, 'dagger': 4.6, 'spear': 3.6, 'staff': 3.8, 'scythe': 3.6, 'chain': 5.0}[c]
+            wid = h.get('wwid', 1) * {'blade': 5.6, 'great': 8.2, 'rapier': 3.6, 'axe': 3.8, 'twin': 5.0, 'dagger': 4.6, 'spear': 3.6, 'staff': 3.8, 'scythe': 3.6, 'chain': 5.0}[c]
             if c in ('spear', 'staff', 'scythe', 'axe'):
                 shaft, tip, _ = _bar((ox - d[0] * 6, oy - d[1] * 6), ang, L_ + 6, wid)
                 L2.append(paint(shaft, R(hilt if c != 'spear' else '#8a6a3a', outline=darken(hilt, .6)), hi_band=1, sh_band=1))
@@ -88,8 +88,23 @@ def weapon_fn(h, aura):
                 if c == 'chain': L2.append(paint(capsule([tip, (tip[0] + d[0] * 6 + n[0] * 3, tip[1] + d[1] * 6 + n[1] * 3), (tip[0] + d[0] * 12, tip[1] + d[1] * 12 + 1)], [1.1, 1.1, 1.8]), R('#8a8a9a', hi='#ffffff'), hi_band=1, sh_band=1))
             return L2, tip, d
         parts, tip, d = one(x, y, a)
+        fx = h.get('wfx')
+        if fx and c in ('blade', 'great', 'rapier', 'twin', 'dagger', 'axe', 'spear', 'scythe', 'chain'):
+            arr = blank(); kfx, cfx = fx; rr_ = math.radians(a); dd = (math.cos(rr_), math.sin(rr_)); nn = (-dd[1], dd[0]); n_ = max(3, int(L_ / 3.2))
+            for i in range(n_):
+                tt = 4 + (L_ - 3) * i / max(1, n_ - 1); bx_, by_ = x + dd[0] * tt, y + dd[1] * tt; off = [(-1) ** i * 3, (-1) ** (i + 1) * 4][i % 2] if kfx != 'gem' else 0
+                if kfx == 'flame': pts = [(bx_ + nn[0] * off, by_ + nn[1] * off - j) for j in range(3)] + [(bx_ + nn[0] * off + 1, by_ + nn[1] * off - 1)]
+                elif kfx == 'bolt': pts = [(bx_ + nn[0] * off, by_ + nn[1] * off), (bx_ + nn[0] * off + 1, by_ + nn[1] * off + 1), (bx_ + nn[0] * off - 1, by_ + nn[1] * off + 2)]
+                elif kfx == 'gem': pts = [(bx_ + nn[0] * 1.5, by_ + nn[1] * 1.5), (bx_ - nn[0] * 1.5, by_ - nn[1] * 1.5)] if i % 2 == 0 else []
+                else: pts = [(bx_ + nn[0] * off, by_ + nn[1] * off), (bx_ + nn[0] * off + 1, by_ + nn[1] * off)]
+                for px_, py_ in pts:
+                    ix, iy = int(round(px_)), int(round(py_))
+                    if 0 <= ix < W and 0 <= iy < H: arr[iy, ix] = hexc(cfx, 235)
+            parts = parts + [Image.fromarray(arr)]
         if c == 'twin':
             far = P['far_arm'][-1]; p2, _, _ = one(far[0], far[1], a - 20 if pose in ('slash', 'slash2') else a + 24); ims = p2 + parts
+            if k == 'triple':   # third sword held in the mouth
+                tx_, ty_ = P['torso'][0][0] + 15, P['torso'][0][1] - 22; p3, _, _ = one(tx_, ty_, a * .5 + 4); ims = ims + p3
         else: ims = parts
         # slash smear: faint arc behind the blade while it swings
         if pose in ('slash', 'slash2') and c in ('blade', 'great', 'axe', 'chain', 'twin', 'dagger', 'scythe'):

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { HeroSprite } from './HeroSprite';
 import { formOf } from '@/lib/gacha/forms';
+import { heroFormInfo } from '@/lib/gacha/hero-forms';
 
 /** The four forms of a hero: unlocked ones show the sprite, locked ones are "?" that preview for two seconds on tap. */
 export function FormLadder({ heroId, star }: { heroId: string; star: number }) {
@@ -39,6 +40,12 @@ export function FormLadder({ heroId, star }: { heroId: string; star: number }) {
               {showing ? <HeroSprite heroId={heroId} form={form} scale={1} label={`Form ${form}`} /> : '?'}
             </button>
             <span className="mt-0.5 flex justify-center text-[11px] font-bold text-foreground">{formOf(form).roman}</span>
+            {open && heroFormInfo(heroId, form) && (
+              <span className="flex flex-col items-center text-center leading-tight" title={heroFormInfo(heroId, form)!.move}>
+                <span className="text-[9px] font-semibold text-foreground/80">{heroFormInfo(heroId, form)!.name}</span>
+                <span className="text-[8px] text-foreground/60">{heroFormInfo(heroId, form)!.move}</span>
+              </span>
+            )}
           </li>
         );
       })}

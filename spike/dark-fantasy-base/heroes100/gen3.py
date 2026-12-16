@@ -184,5 +184,10 @@ def make_side(h):
     hd['extra_poses'] = WP.EXTRA; hd['weapon'] = WP.weapon_fn(h, h.get('aura', lighten(h.get('iris', '#7a5ae0'), .2)))
     b, m, f = side_hooks(h); hd['side_back'] = b; hd['side_mid'] = m; hd['side_front'] = f
     return hd
+def body_aura(img, h):
+    ba = h.get('baura')
+    if not ba: return img
+    import weapons as WP
+    return over(WP.glow(img, ba[0], ba[1]), img)
 def side_sprite(h, pose='stance', expr='calm'):
-    hd = make_side(h); return SD.build_side(hd, side_spec(h), pose, expr)
+    hd = make_side(h); return body_aura(SD.build_side(hd, side_spec(h), pose, expr), h)
