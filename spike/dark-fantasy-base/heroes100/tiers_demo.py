@@ -20,7 +20,7 @@ def sheet(ids, path, cols=2):
         col, row = i % cols, i // cols; ox = col * (cw * 8 + 120); y = row * rh + 4
         d.text((ox + 4, y + 2), f"{h['name']}", fill=(255, 255, 255, 255), font=font(13))
         for t in range(4):
-            fr, sd = res[i * 4 + t]; nm = FORMS[h['id']][t][0]
+            fr, sd = res[i * 4 + t]; nm = (tier_spec(h, t + 1).get('form_name') if t else 'Thức tỉnh')
             d.text((ox + 4 + t * cw, y + 22 + 4), f"{'I II III IV'.split()[t]} · {nm}"[:22], fill=(240, 220, 160, 255), font=font(10))
             sh.alpha_composite(fr, (ox + t * cw, y + 36 - 8)); sh.alpha_composite(sd, (ox + (4 + t) * cw, y + 36 - 8))
     sh.convert('RGB').save(path)

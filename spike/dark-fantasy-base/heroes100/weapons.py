@@ -52,7 +52,7 @@ def hand_glow(h):
     def f(P, pose):
         x, y = P['near_arm'][-1]; r = 3 + wg[1]; return paint(ell(x + 1, y, r, r), R(wg[0], hi='#ffffff', outline=darken(wg[0], .5)), hi_band=2, sh_band=1, strength=.8)
     return f
-def weapon_fn(h, aura):
+def _weapon_fn(h, aura):
     k = kind(h)
     if k in CAST:
         def cf(P, pose):
@@ -118,3 +118,77 @@ def weapon_fn(h, aura):
         if h.get('wglow'): res = over(glow(res, h['wglow'][0], h['wglow'][1]), res)
         return res
     return f
+
+
+# ---------------- per-form attack effects: the strike burst follows the hero's element (arc theme) and grows with the form
+from PIL import ImageDraw
+def _rgba(c, a=235): return tuple(hexc(c)[:3]) + (a,)
+def _burst(d, theme, x, y, r, A, core):
+    ca, cc = _rgba(A), _rgba(core, 255); w = max(2, r // 4)
+    if theme == 'fire':
+        for i, (dx, dy, k) in enumerate(((-r * .5, 0, .8), (0, -r * .3, 1.1), (r * .5, 0, .8))):
+            d.polygon([(x + dx - r * .35 * k, y + r * .5), (x + dx, y - r * k), (x + dx + r * .35 * k, y + r * .5)], fill=ca)
+        d.ellipse([x - r * .4, y - r * .2, x + r * .4, y + r * .5], fill=cc)
+    elif theme == 'volt':
+        pts = [(x - r, y - r), (x - r * .2, y - r * .2), (x - r * .5, y + r * .1), (x + r * .3, y + r * .4), (x, y + r * .1), (x + r, y + r)]
+        d.line(pts, fill=ca, width=w + 1); d.line(pts, fill=cc, width=max(1, w - 1))
+    elif theme == 'ice':
+        import math
+        for k in range(6):
+            a = math.pi / 3 * k; d.polygon([(x + math.cos(a) * r, y + math.sin(a) * r), (x + math.cos(a + .25) * r * .3, y + math.sin(a + .25) * r * .3), (x + math.cos(a - .25) * r * .3, y + math.sin(a - .25) * r * .3)], fill=ca)
+        d.ellipse([x - r * .25, y - r * .25, x + r * .25, y + r * .25], fill=cc)
+    elif theme == 'water':
+        for k, rr in enumerate((r, r * .65, r * .35)):
+            d.arc([x - rr, y - rr, x + rr, y + rr], 200, 340, fill=ca if k % 2 == 0 else cc, width=w)
+        d.arc([x - r, y - r * .4, x + r, y + r * 1.2], 20, 160, fill=ca, width=w)
+    elif theme == 'wind':
+        for k in (-1, 0, 1):
+            d.arc([x - r * 1.2, y + k * r * .5 - r * .5, x + r * 1.2, y + k * r * .5 + r * .5], 190, 350, fill=ca, width=w)
+        d.ellipse([x - r * .2, y - r * .2, x + r * .2, y + r * .2], fill=cc)
+    elif theme in ('dark', 'blood'):
+        import math
+        for k in range(7):
+            a = math.pi * 2 / 7 * k + .3; L = r * (1 if k % 2 else .65); d.polygon([(x + math.cos(a) * L, y + math.sin(a) * L), (x + math.cos(a + .35) * r * .25, y + math.sin(a + .35) * r * .25), (x + math.cos(a - .35) * r * .25, y + math.sin(a - .35) * r * .25)], fill=ca)
+        d.ellipse([x - r * .3, y - r * .3, x + r * .3, y + r * .3], fill=cc)
+    elif theme in ('nature', 'earth'):
+        for dx, dy in ((-r * .7, -r * .3), (r * .7, -r * .4), (0, -r * .9), (r * .2, r * .5)):
+            if theme == 'nature': d.polygon([(x + dx, y + dy - r * .4), (x + dx + r * .25, y + dy), (x + dx, y + dy + r * .4), (x + dx - r * .25, y + dy)], fill=ca)
+            else: d.rectangle([x + dx - r * .25, y + dy - r * .25, x + dx + r * .25, y + dy + r * .25], fill=ca)
+        d.ellipse([x - r * .3, y - r * .3, x + r * .3, y + r * .3], fill=cc)
+    elif theme in ('time', 'tech'):
+        d.ellipse([x - r, y - r, x + r, y + r], outline=ca, width=w)
+        for dx, dy in ((0, -r), (r, 0), (0, r), (-r, 0)): d.line([(x, y), (x + dx * .7, y + dy * .7)], fill=cc, width=max(1, w - 1))
+    else:   # light / arcane / cosmic: star + ring
+        import math
+        for k in range(8):
+            a = math.pi / 4 * k; L = r if k % 2 == 0 else r * .6; d.line([(x, y), (x + math.cos(a) * L, y + math.sin(a) * L)], fill=ca, width=w)
+        d.ellipse([x - r * .4, y - r * .4, x + r * .4, y + r * .4], fill=cc)
+def atk_fx(h, base):
+    t = h.get('tier', 1)
+    if t < 2 or not h.get('arc_theme'): return base
+    A = h['aura']; theme = h['arc_theme']; r = {2: 7, 3: 10, 4: 13}[t]
+    L = TAB[kind(h)][1] * h.get('wscale', 1) if kind(h) in TAB else 0
+    def f(P, pose):
+        im = base(P, pose) if base else None
+        if pose not in ('punch', 'kick', 'slash', 'slash2', 'thrust', 'cast', 'raise'): return im
+        layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+        x, y = P['near_arm'][-1]
+        if pose == 'kick': x, y = P['near_leg'][-1]
+        if pose == 'raise':      # charging: sparks around the raised weapon / fist
+            for dx, dy in ((-9, -4), (7, -9), (11, 3), (-3, -13)):
+                d.line([(x + dx - 2, y + dy), (x + dx + 2, y + dy)], fill=_rgba(A), width=2); d.line([(x + dx, y + dy - 2), (x + dx, y + dy + 2)], fill=_rgba(A), width=2)
+            return over(layer, im) if im else layer
+        ang = math.radians(ANG.get(pose, -2) if pose in ('slash', 'slash2', 'thrust') else -4)
+        reach = (L * .8 if L else 11) + 6
+        bx, by = x + math.cos(ang) * reach, y + math.sin(ang) * reach
+        if pose in ('slash', 'slash2'): by = y + 6 + (0 if pose == 'slash' else 10); bx = x + reach * .75
+        for i in range(2 if t >= 3 else 1):      # speed lines trailing behind the back
+            yy = P['torso'][1][1] - 8 + i * 12
+            d.line([(P['torso'][0][0] - 12, yy), (P['torso'][0][0] - 12 - (6 + 4 * t), yy)], fill=_rgba(A, 150), width=2)
+        _burst(d, theme, bx, by, r, A, '#ffffff')
+        if t == 4: _burst(d, theme, bx, by, int(r * 1.5), lighten(A, .4), '#ffffff') if False else d.ellipse([bx - r * 1.25, by - r * 1.25, bx + r * 1.25, by + r * 1.25], outline=_rgba(A, 160), width=2)
+        return over(im, layer) if im else layer
+    return f
+def weapon_fn(h, aura):
+    base = _weapon_fn(h, aura)
+    return atk_fx(h, base)

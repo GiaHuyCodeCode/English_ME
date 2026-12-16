@@ -89,3 +89,38 @@ def tier_spec(h, t):
     if h.get('wglow') and t == 4 and h['wglow'][1] < 2: h['wglow'] = (h['wglow'][0], 2)
     h['form_name'] = FORMS[h['id']][t - 1][0]; h['form_move'] = FORMS[h['id']][t - 1][1]
     return h
+
+# ---- canon alignment: the game's HERO_ARCS (names, hair / coat / aura colours, parts) are the truth; our own designs keep weapon + accessory choices
+ARCS = json.load(open('arcs.json'))
+_dark = lambda c: c if sum(int(c[i:i+2], 16) for i in (1, 3, 5)) < 170 else darken(c, .55)
+_prev = tier_spec
+def tier_spec(h, t):
+    h = _prev(h, t)
+    if t <= 1 or h['id'] not in ARCS: return h
+    h = copy.deepcopy(h); st = ARCS[h['id']]['stars'][t - 2]; A = st['aura']; parts = st['parts']
+    h['aura'] = A; h['arc_theme'] = ARCS[h['id']]['theme']; h['hair'] = st['hair']; h['hair_hi'] = lighten(A, .55)
+    if st['hairStyle'] and h.get('style') not in ('bald',): h['style'] = st['hairStyle']
+    o = h['outfit']; o['trim'] = A
+    if o.get('kind') not in ('open',): o['main'] = st['coat']
+    if o.get('kind') in ('armor',): o['pants'] = o.get('pants') if t < 4 else st['coat']
+    steam = 'steam' in parts
+    h['baura'] = (A, {2: 3, 3: 4, 4: 5}[t] + (1 if steam else 0)) if (t >= 3 or steam or h.get('baura')) else h.get('baura') or (A, 3)
+    if t == 2: h['baura'] = (A, 3 + (1 if steam else 0))
+    if h.get('wglow'): h['wglow'] = (A if t < 4 else lighten(A, .35), 2 if t == 4 else 1)
+    if h.get('wfx'): h['wfx'] = (h['wfx'][0], lighten(A, .25))
+    if h.get('blade') and sum(int(h['blade'][i:i+2], 16) for i in (1, 3, 5)) > 250: h['blade'] = lighten(A, .55 if t < 4 else .8)
+    for k in ('acc',):
+        out = []
+        for a in h.get(k, []):
+            if a[0] == 'cape': a = ('cape', _dark(st['coat']) if t < 4 else lighten(st['coat'], .1), A, a[3] if len(a) > 3 else 'cape')
+            elif a[0] in ('pauldron',): a = ('pauldron', a[1] if len(a) > 1 else '#c0c8d8', A)
+            elif a[0] == 'wing_back': a = ('wing_back', lighten(A, .6))
+            out.append(a)
+        h[k] = out
+    g = [x for x in h.get('gear', []) if x[0] != 'halo']
+    if 'halo' in parts: g.append(('halo', lighten(A, .35)))
+    if 'shadowArmy' in parts and not any(a[0] == 'cape' for a in h['acc']): h['acc'].append(('cape', _dark(st['coat']), A, 'cape'))
+    if 'hairFlame' in parts and h.get('style') != 'bald': h['hair2'], h['hair2_mode'] = A, 'tips'
+    if 'orbs' in parts and not any(a[0] == 'pendant' for a in h['acc']): h['acc'].append(('pendant', A, lighten(A, .6)))
+    h['gear'] = g; h['form_name'] = st['name']; h['form_move'] = st['ulti']
+    return h
