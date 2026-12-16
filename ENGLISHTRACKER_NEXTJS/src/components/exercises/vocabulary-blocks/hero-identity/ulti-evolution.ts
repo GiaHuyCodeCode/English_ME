@@ -33,8 +33,8 @@ const HAND_STAGED: Readonly<Record<string, Partial<Record<2 | 3 | 4, UltiCast>>>
   // Jinwoo: Shadow Exchange → Shadow Army → Monarch's Domain
   solo_monarch: {
     2: ['D09_SPEED_BLITZ', back('shadowFlames', 'hero'), on('slashWipe', { at: 'screen' }), on('darkExplosion')],
-    3: ['D02_DUAL_ELEMENT', back('hexSigil', 'floor'), on('curse', { at: 'boss', actorProxy: 'boss' }), on('voidOrb')],
-    4: ['D01_DOMAIN_OVERRIDE', back('eclipse'), on('shatterWipe', { at: 'screen' }), on('blackHole', { at: 'boss' })],
+    3: ['D04_CRITTER_SWARM', back('shadowLegion', 'floor'), on('clawSwipe'), on('darkExplosion')],
+    4: ['D01_DOMAIN_OVERRIDE', back('eclipse'), on('shatterWipe', { at: 'screen' }), on('domainDome')],
   },
 };
 

@@ -215,6 +215,19 @@ import * as torch from '../../../lib/pixelfx/fx/fire/torch.js';
 import * as fireworkRocket from '../../../lib/pixelfx/fx/explosions/firework-rocket.js';
 import * as confetti from '../../../lib/pixelfx/fx/ui/confetti.js';
 import * as exclamation from '../../../lib/pixelfx/fx/ui/exclamation.js';
+// Hand-drawn signature moves (this repo): one per canon technique the stock effects cannot show.
+import * as crescentWave from '../../../lib/pixelfx/fx/signature/crescent-wave.js';
+import * as kiBeam from '../../../lib/pixelfx/fx/signature/ki-beam.js';
+import * as kiSphere from '../../../lib/pixelfx/fx/signature/ki-sphere.js';
+import * as dragonCoil from '../../../lib/pixelfx/fx/signature/dragon-coil.js';
+import * as spiralOrb from '../../../lib/pixelfx/fx/signature/spiral-orb.js';
+import * as giantSpirit from '../../../lib/pixelfx/fx/signature/giant-spirit.js';
+import * as domainDome from '../../../lib/pixelfx/fx/signature/domain-dome.js';
+import * as shadowLegion from '../../../lib/pixelfx/fx/signature/shadow-legion.js';
+import * as fistRush from '../../../lib/pixelfx/fx/signature/fist-rush.js';
+import * as giantFist from '../../../lib/pixelfx/fx/signature/giant-fist.js';
+import * as spearStreak from '../../../lib/pixelfx/fx/signature/spear-streak.js';
+import * as slashBarrage from '../../../lib/pixelfx/fx/signature/slash-barrage.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -249,6 +262,7 @@ export const PFX = {
   disintegrate, dissolveBurn, respawnBeam, shatterDeath, soulRise,
   brazier, torch,
   fireworkRocket, confetti, exclamation,
+  crescentWave, kiBeam, kiSphere, dragonCoil, spiralOrb, giantSpirit, domainDome, shadowLegion, fistRush, giantFist, spearStreak, slashBarrage,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;
