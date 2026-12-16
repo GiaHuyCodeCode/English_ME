@@ -63,6 +63,14 @@ export default function TuiMePage() {
     setReturnTo(sanitizeReturnTo(params.get('returnTo'), '/'));
   }, []);
 
+  // The layout around this page adds its own margins; paint the whole viewport navy so no strip shows.
+  useEffect(() => {
+    const els = [document.body, document.querySelector<HTMLElement>('.tower-learning')].filter((e): e is HTMLElement => !!e);
+    const prev = els.map((e) => [e.style.backgroundColor, e.style.backgroundImage]);
+    els.forEach((e) => { e.style.backgroundColor = '#0d1020'; e.style.backgroundImage = 'none'; });
+    return () => { els.forEach((e, i) => { e.style.backgroundColor = prev[i][0]; e.style.backgroundImage = prev[i][1]; }); };
+  }, []);
+
   const refresh = useCallback(async () => {
     try {
       await refreshGachaState();
@@ -133,7 +141,7 @@ export default function TuiMePage() {
   const sandboxHref = `/student/sandbox?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
-    <div style={NAVY} className="-mx-3.5 -my-5 min-h-dvh bg-[#0d1020] text-[#f6efe4] shadow-[0_0_0_100vmax_#0d1020] [clip-path:inset(0_-100vmax)] md:-mx-8 md:-my-7">
+    <div style={NAVY} className="min-h-dvh bg-[#0d1020] text-[#f6efe4]">
     <main className="mx-auto max-w-5xl space-y-5 p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
