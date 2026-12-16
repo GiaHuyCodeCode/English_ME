@@ -64,11 +64,13 @@ def _interp_rows(pts):
     for p, q in zip(ys, ys[1:]):
         for y in range(p, q + 1): out[y] = pts[p] + (pts[q] - pts[p]) * (y - p) / (q - p)
     return {y: int(round(w / 2)) * 2 for y, w in out.items()}
-def male_geometry():
+def body_geometry(sex='male'):
     """Hand-built heroic male body (100px figure: head 20-49, neck 50-52, shoulders 53, hips 84, feet 119)."""
-    torso = sym62(_interp_rows({50: 10, 51: 10, 52: 22, 53: 30, 54: 36, 55: 38, 61: 38, 66: 35, 70: 32, 74: 28, 78: 24, 82: 24, 84: 27, 86: 28}))
-    core = sym62(_interp_rows({53: 22, 55: 26, 70: 25, 74: 23, 82: 22, 86: 26}))
-    pts = [(46.0, 58.0), (42.0, 68.5), (39.6, 77.5), (38.8, 82.5)]; rad = [4.8, 4.2, 3.5, 4.0]
+    F = sex == 'female'
+    torso = sym62(_interp_rows(({50: 10, 51: 10, 52: 20, 53: 26, 54: 30, 55: 32, 61: 32, 66: 29, 70: 25, 74: 21, 77: 19, 80: 23, 83: 28, 86: 28} if F else {50: 10, 51: 10, 52: 22, 53: 30, 54: 36, 55: 38, 61: 38, 66: 35, 70: 32, 74: 28, 78: 24, 82: 24, 84: 27, 86: 28})))
+    core = sym62(_interp_rows({53: 20, 55: 24, 70: 22, 74: 18, 82: 18, 86: 24} if F else {53: 22, 55: 26, 70: 25, 74: 23, 82: 22, 86: 26}))
+    pts = [(48.5, 58.5), (44.5, 68.5), (41.8, 77.5), (40.8, 82.5)] if F else [(46.0, 58.0), (42.0, 68.5), (39.6, 77.5), (38.8, 82.5)]
+    rad = [3.8, 3.3, 2.8, 3.2] if F else [4.8, 4.2, 3.5, 4.0]
     arm = capsule(pts, rad)
     arms = arm | arm[:, ::-1][:, :]     # mirrored below
     # mirror about x=62.5 : x' = 125 - x
@@ -78,7 +80,7 @@ def male_geometry():
     R_ = {84: (49, 62), 85: (49, 62), 86: (49, 62), 87: (49, 62), 88: (49, 62), 89: (49, 62), 90: (49, 61), 91: (50, 61), 92: (50, 61), 93: (50, 61), 94: (50, 60), 95: (50, 60), 96: (50, 60), 97: (50, 60), 98: (50, 60), 99: (50, 60),
           100: (51, 59), 101: (51, 59), 102: (51, 59), 103: (51, 59), 104: (51, 59), 105: (51, 58), 106: (51, 58), 107: (51, 58), 108: (51, 58), 109: (51, 58), 110: (51, 57), 111: (51, 57), 112: (51, 57), 113: (51, 57), 114: (51, 57),
           115: (50, 57), 116: (48, 57), 117: (46, 57), 118: (45, 56), 119: (45, 55)}
-    for y, (x0, x1) in R_.items(): legL[y, x0:x1 + 1] = True
+    for y, (x0, x1) in R_.items(): legL[y, x0 + (1 if (F and 95 <= y <= 114) else 0):x1 + 1] = True
     legR = np.zeros_like(legL); legR[:, np.arange(W)[::-1][:]] = legL[:, :]   # plain mirror (x -> 127-x) then shift by -2 below
     legR = np.roll(legR, -2, axis=1)                                          # 127-x -> 125-x
     legs = legL | legR
@@ -102,31 +104,16 @@ class Body:
         a[edge, :3] = (176, 134, 150)
         self.img = Image.fromarray(a); self.M = m
         self.head = m & (Y <= 55)                       # the user's head (pre-warp) -> used by hair/hat shapes
-        if sex == 'male':
-            self.tm, self.cm, self.am, self.lm = male_geometry()
-            self.bm = self.tm | self.am | self.lm
-            self.new_img = paint(self.bm, SKIN, hi_band=1, sh_band=2, strength=.8)
-            self.torso_poly = self.tm
-            return
-        self.torso_poly = poly((50, 59), (75, 59), (74, 67), (71, 75), (74, 88), (52, 88), (54, 75), (51, 67))
-        self.core = poly((54, 60), (71, 60), (70, 72), (70, 88), (55, 88), (55, 72))
-    def T(self, y0, y1):
-        if self.sex == 'male': return self.tm & (Y >= y0) & (Y <= y1)
-        return self.M & self.torso_poly & (Y >= y0) & (Y <= y1)
-    def arms(self, y0=58, y1=92):
-        if self.sex == 'male': return self.am & (Y >= y0) & (Y <= y1)
-        return self.M & ~self.core & (Y >= y0) & (Y <= y1) & (Y <= 90) & (((X < 54) | (X > 71)) | (Y < 66))
-    def sleeves(self, y1):
-        if self.sex == 'male': return self.am & ~self.cm & (Y <= y1)
-        return self.M & (Y >= 60) & (Y <= y1) & ~self.core & ((X < 54) | (X > 71))
-    def legs(self, y0, y1):
-        if self.sex == 'male': return self.lm & (Y >= y0) & (Y <= y1)
-        return self.M & (Y >= y0) & (Y <= y1) & (X >= 47) & (X <= 81) & (Y >= 84)
-    def hips(self, y0=83, y1=92): return self.M & (Y >= y0) & (Y <= y1) & (X >= 49) & (X <= 78)
-    def feet(self, y0=115):
-        if self.sex == 'male': return self.lm & (Y >= y0)
-        return self.M & (Y >= y0)
-    def opening(self, y0=61, grow=.22, mn=1, mx=5): return (np.abs(X - (62.5 if self.sex == 'male' else 63)) < np.clip(mn + (Y - y0) * grow, mn, mx)) & (Y >= y0)
+        self.tm, self.cm, self.am, self.lm = body_geometry(sex)
+        self.bm = self.tm | self.am | self.lm
+        self.new_img = paint(self.bm, SKIN, hi_band=1, sh_band=2, strength=.8)
+        self.torso_poly = self.tm
+    def T(self, y0, y1): return self.tm & (Y >= y0) & (Y <= y1)
+    def arms(self, y0=58, y1=92): return self.am & (Y >= y0) & (Y <= y1)
+    def sleeves(self, y1): return self.am & ~self.cm & (Y <= y1)
+    def legs(self, y0, y1): return self.lm & (Y >= y0) & (Y <= y1)
+    def feet(self, y0=115): return self.lm & (Y >= y0)
+    def opening(self, y0=61, grow=.22, mn=1, mx=5): return (np.abs(X - 62.5) < np.clip(mn + (Y - y0) * grow, mn, mx)) & (Y >= y0)
 
 # ------------------------------------------------------------------ faces
 DK = hexc('#2a1e34'); WH = hexc('#fbf2f0'); PINK = hexc('#e07a8a'); TEETH = hexc('#fbf2f0'); MOUTHC = hexc('#5a2236'); TONGUE = hexc('#e8788a')
@@ -308,9 +295,7 @@ def build_hero(hero, expr='calm', blink=False, only=None, scale_head=True):
     """(sprite, layers). Head: user's head scaled smaller and lifted 5px. Male body: hand-drawn. Female body: user's, re-proportioned."""
     body = Body(hero['sex']); A = np.array(body.img)
     skin_head = A.copy(); skin_head[NECK_Y + 1:] = 0; skin_head = Image.fromarray(skin_head)
-    if hero['sex'] == 'male': skin_body = body.new_img
-    else:
-        sb = A.copy(); sb[:NECK_Y + 1] = 0; skin_body = Image.fromarray(sb)
+    skin_body = body.new_img
     L = {}
     L['hair_back'] = hero['hair_back'](body) if hero.get('hair_back') else None
     L['body'] = skin_body
@@ -324,7 +309,6 @@ def build_hero(hero, expr='calm', blink=False, only=None, scale_head=True):
     L['fx'] = hero['fx'](body) if hero.get('fx') else None
     inc = lambda k: L[k] is not None and (only is None or k in only or (k == 'head' and 'body' in only))
     bodyg = over(*[L[k] for k in ('body', 'outfit') if inc(k)])
-    if hero['sex'] == 'female': bodyg = edit_rows(bodyg, FEM_DEL, FEM_DUP)
     headg = over(*[L[k] for k in ('head', 'face', 'hair_front', 'brows', 'headgear', 'accessories') if inc(k)])
     headg = lift(head_warp(headg, scale_head))
     back = lift(head_warp(L['hair_back'], scale_head)) if inc('hair_back') else None

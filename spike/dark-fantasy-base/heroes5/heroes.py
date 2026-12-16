@@ -198,18 +198,17 @@ SHINOBU['hair_front'] = _hair_shinobu; SHINOBU['hair_back'] = _hair_shinobu_back
 # ============================================================ v3: fully covered male outfits (new hand-drawn body) + thicker, calmer hair
 def _cx(): return np.abs(X - 62.5)
 def luffy_outfit3(b):
-    vest = R('#c94658'); under = R('#6a3a46', outline='#2a1220'); shorts = R('#5d80c4'); sash = R('#ecc866'); sandal = R('#9a7050')
-    op = b.opening(55, .12, 1, 3)
-    ls = [paint(b.T(84, 90) | b.legs(84, 104), shorts, hi_band=1, sh_band=2), paint(b.feet(116), sandal, hi_band=1, sh_band=1),
-          paint(b.T(54, 82) & op, under, hi_band=1, sh_band=1)]
-    sc = blank(); px(sc, hexc('#d89a8a'), [(61, 61), (62, 62), (63, 63), (63, 61), (62, 62), (61, 63)]); ls.append(Image.fromarray(sc))
-    ls += [paint(b.T(54, 80) & ~op, vest), paint(b.sleeves(68), vest, hi_band=1, sh_band=1), paint(b.T(79, 83), sash, strength=.5)]
+    vest = R('#c94658'); shorts = R('#5d80c4'); sash = R('#ecc866'); sandal = R('#9a7050')
+    op = b.opening(53, .45, 1.5, 8.5)
+    ls = [paint(b.T(84, 90) | b.legs(84, 104), shorts, hi_band=1, sh_band=2), paint(b.feet(116), sandal, hi_band=1, sh_band=1)]
+    sc = blank(); px(sc, hexc('#c9788a'), [(59, 60), (60, 61), (61, 62), (62, 63), (63, 64), (64, 65), (65, 66), (65, 60), (64, 61), (63, 62), (61, 64), (60, 65), (59, 66)]); ls.append(Image.fromarray(sc))
+    ls += [paint(b.T(52, 80) & ~op, vest), paint(b.T(79, 83), sash, strength=.5)]
     return over(*ls)
 def naruto_outfit3(b):
     jacket = R('#f08a2c', hi='#ffbd62'); navy = R('#2e3a6a', outline='#161c38'); wrap = R('#f4f0ea'); sand = R('#2e3a6a', outline='#161c38'); pouch = R('#e8e0d0')
     ls = [paint(b.legs(84, 104) | b.T(84, 90), jacket, hi_band=1, sh_band=2), paint(b.legs(105, 113), wrap, hi_band=1, sh_band=1), paint(b.feet(114), sand, hi_band=1, sh_band=1),
-          paint(b.T(54, 83), jacket), paint(b.sleeves(75), jacket, hi_band=1, sh_band=1),
-          paint(b.T(54, 58) & (_cx() >= 12), navy, hi_band=1, sh_band=1), paint(b.T(53, 57) & (_cx() <= 8), navy, hi_band=1, sh_band=1),
+          paint(b.T(52, 83), jacket), paint(b.sleeves(75), jacket, hi_band=1, sh_band=1),
+          paint(b.T(52, 58) & (_cx() >= 12), navy, hi_band=1, sh_band=1), paint(b.T(52, 57) & (_cx() <= 8), navy, hi_band=1, sh_band=1),
           paint(b.arms(76, 81) & ~b.cm, wrap, hi_band=1, sh_band=1), paint(b.T(81, 84), navy, hi_band=1, sh_band=1, strength=.4),
           paint(rect_mask(73, 85, 78, 91), pouch, hi_band=1, sh_band=1)]
     z = blank(); px(z, hexc('#f4f0ea'), [(62, y) for y in range(58, 81)] + [(63, y) for y in range(58, 81)][:0]); ls.append(Image.fromarray(z))
@@ -218,16 +217,16 @@ def rect_mask(x0, y0, x1, y1): return (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= 
 def jinwoo_outfit3(b):
     coat = R('#262234', hi='#5a5272', outline='#0a0810'); pants = R('#1c1828', hi='#4a4262', outline='#06040a'); trim = R('#8a5ae0', hi='#c0a0ff', outline='#2a1860')
     ls = [paint(b.legs(84, 112) | b.T(84, 90), pants, hi_band=1, sh_band=2), paint(b.feet(112), R('#16121f', outline='#06040a'), hi_band=1, sh_band=1),
-          paint(b.T(54, 88), coat), paint(b.sleeves(80), coat, hi_band=1, sh_band=1), paint(b.T(53, 56) & (_cx() <= 8), trim, hi_band=1, sh_band=1),
+          paint(b.T(52, 88), coat), paint(b.sleeves(80), coat, hi_band=1, sh_band=1), paint(b.T(52, 56) & (_cx() <= 8), trim, hi_band=1, sh_band=1),
           paint(b.arms(77, 80) & ~b.cm, trim, hi_band=1, sh_band=1, strength=.4),
           paint(b.T(79, 82), R('#c0c8d8', hi='#ffffff', outline='#30384a'), hi_band=1, sh_band=1, strength=.4)]
     z = blank(); px(z, hexc('#8a7ab0'), [(62, y) for y in range(57, 79)]); px(z, hexc('#c0a0ff'), [(62, 80), (63, 80)]); ls.append(Image.fromarray(z))
     return over(*ls)
 def goku_outfit3(b):
     gi = R('#f2862a', hi='#ffbe66', outline='#6a2c0c'); blue = R('#2e4aa8', hi='#5a7ae0', outline='#141c48')
-    v = b.T(53, 61) & (_cx() <= (8 - (Y - 53)))
+    v = b.T(52, 61) & (_cx() <= (9 - (Y - 52)))
     ls = [paint(b.legs(84, 110) | b.T(84, 90), gi, hi_band=1, sh_band=2), paint(b.legs(111, 119), blue, hi_band=1, sh_band=1),
-          paint(b.T(54, 82), gi), paint(b.sleeves(70), gi, hi_band=1, sh_band=1), paint(v, blue, hi_band=1, sh_band=1),
+          paint(b.T(52, 82), gi), paint(b.sleeves(70), gi, hi_band=1, sh_band=1), paint(v, blue, hi_band=1, sh_band=1),
           paint(b.arms(71, 80) & ~b.cm, blue, hi_band=1, sh_band=1), paint(b.T(78, 84), blue, hi_band=1, sh_band=1, strength=.4),
           paint(rect_mask(51, 84, 56, 94), blue, hi_band=1, sh_band=1)]
     return over(*ls)
@@ -255,3 +254,13 @@ def _hair3_jinwoo(b):
           strand((46, 31), (44.5, 38), (46, 44), 5, 2.5), strand((79, 31), (81, 38), (79, 44), 5, 2.5)]
     return hair_from(b, R('#1f1b2c', hi='#4a4468', outline='#06040a'), capv(b), st)
 LUFFY['hair_front'] = _hair3_luffy; NARUTO['hair_front'] = _hair3_naruto; GOKU['hair_front'] = _hair3_goku; JINWOO['hair_front'] = _hair3_jinwoo
+
+def shinobu_outfit3(b):
+    black = R('#2a2438', hi='#5a4e72', outline='#0e0a16'); white = R('#f4f1f6', hi='#ffffff', outline='#7a6a8a')
+    ls = [paint(b.legs(84, 104) | b.T(84, 90), black, hi_band=1, sh_band=2), paint(b.legs(105, 113), white, hi_band=1, sh_band=1), paint(b.feet(114), R('#3a3048', outline='#120e1a'), hi_band=1, sh_band=1),
+          paint(b.T(52, 86), black), paint(b.sleeves(88), white, hi_band=1, sh_band=1),
+          paint(b.T(80, 92) & (_cx() >= 8), white, hi_band=1, sh_band=1), paint(b.T(52, 55) & (_cx() <= 6), white, hi_band=1, sh_band=1)]
+    z = blank(); px(z, hexc('#b98adf'), hl(49, 55, 90) + hl(70, 76, 90)); px(z, hexc('#9a6ac0'), [(46, 66), (47, 67), (45, 67), (46, 68), (79, 66), (80, 67), (78, 67), (79, 68)])
+    px(z, hexc('#c8a0e8'), [(62, 58), (63, 62), (62, 66), (63, 70), (62, 74)]); ls.append(Image.fromarray(z))
+    return over(*ls)
+SHINOBU['outfit'] = shinobu_outfit3
