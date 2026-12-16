@@ -4,7 +4,7 @@ import { feedMessage, frameRing, profileByName, nextFeedItem } from '../lib/gach
 
 test('feed lines name the student, the hero and what happened', () => {
   assert.match(feedMessage({ studentName: 'Nhi', heroId: 'zoro', kind: 'LEGENDARY', at: 'x' }, 'Roronoa Zoro'), /Nhi.*Roronoa Zoro.*Legendary/);
-  assert.match(feedMessage({ studentName: 'Nhi', heroId: 'zoro', kind: 'STAR4', at: 'x' }, 'Roronoa Zoro'), /★4/);
+  assert.match(feedMessage({ studentName: 'Nhi', heroId: 'zoro', kind: 'STAR4', at: 'x' }, 'Roronoa Zoro'), /Hình thái IV/);
 });
 
 test('frames map to a ring and none maps to no ring', () => {

@@ -10,7 +10,8 @@ import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { FormLadder } from './FormLadder';
 import { HeroSprite } from './HeroSprite';
-import { Stars } from './Stars';
+import { FormCrest } from './FormMark';
+import { formLabel, formOf } from '@/lib/gacha/forms';
 
 const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, weapon: Sword, ulti: Zap };
 
@@ -35,8 +36,8 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
   const facts = buildBeats(hero, factMode);
 
   const progressLabel = next
-    ? `Tiến độ nâng sao ${hero.name}: ${card.mp} trên ${next.target} MP để lên ${card.star + 1} sao`
-    : `${hero.name} đã đạt mốc tối đa 4 sao và mở khóa Thẻ Quà`;
+    ? `Tiến độ ${hero.name}: ${card.mp} trên ${next.target} MP để lên Hình thái ${formOf(card.star + 1).roman}`
+    : `${hero.name} đã đạt Hình thái IV và mở khóa Thẻ Quà`;
 
   return (
     <article
@@ -50,7 +51,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
           <h3 className="truncate text-base font-bold text-foreground">{hero.name}</h3>
           <p className="truncate text-xs text-muted-foreground">{hero.work}</p>
           <span className="mb-1 mt-0.5 flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide text-foreground" style={{ borderColor: 'var(--rank-border)' }}><span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: RANKS[hero.rank].hue }} />{RANKS[hero.rank].vi}</span>
-          <Stars count={card.star} of={4} />
+          <span className="flex items-center gap-2"><FormCrest star={card.star} size={26} /><span className="text-xs font-semibold text-foreground">{formLabel(card.star)}</span></span>
         </div>
       </div>
 
@@ -58,10 +59,10 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
           <span className="inline-flex items-center gap-1 font-medium text-foreground">
             <Zap size={12} strokeWidth={1.75} aria-hidden="true" />
-            {next ? `${card.mp}/${next.target} MP → ${card.star + 1}★` : `${card.mp} MP`}
+            {next ? `${card.mp}/${next.target} MP → Hình thái ${formOf(card.star + 1).roman}` : `${card.mp} MP`}
           </span>
           <span>
-            {next ? `còn ${next.remaining} MP` : 'Đạt mốc tối đa 4★ · Thẻ Quà'}
+            {next ? `còn ${next.remaining} MP` : 'Hình thái IV · Thẻ Quà'}
           </span>
         </div>
         <div

@@ -95,12 +95,12 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
         </ol>
 
         <div className="space-y-1.5 rounded-lg border border-border bg-rail p-3 text-xs text-secondary-foreground">
-          <p className="font-semibold text-foreground">Xu (coin) &amp; Mốc nâng sao Tướng</p>
+          <p className="font-semibold text-foreground">Xu (coin) &amp; Mốc hình thái Tướng</p>
           <p>
             <b>Cách kiếm xu:</b> làm bài được giao (+20 xu + 1,5 xu/từ đúng + thưởng chuỗi), đạt mục tiêu 50 từ/ngày (+100 xu), hoặc hoàn thành bảng nhiệm vụ (tặng 1 Túi Thường miễn phí).
           </p>
           <p>
-            <b>Nâng sao bằng MP:</b> trùng Tướng hoặc mở Túi Nâng Sao cộng ngay <b>+60 MP</b> (luyện từ đúng cũng tích thêm MP). Mốc sao: <b>100 MP → 2★</b>, <b>400 MP → 3★</b>, <b>1.000 MP → 4★</b>.
+            <b>Nâng hình thái bằng MP:</b> trùng Tướng hoặc mở Túi Nâng Sao cộng ngay <b>+60 MP</b> (luyện từ đúng cũng tích thêm MP). Mốc: <b>100 MP → II</b>, <b>400 MP → III</b>, <b>1.000 MP → IV</b>.
           </p>
         </div>
       </div>

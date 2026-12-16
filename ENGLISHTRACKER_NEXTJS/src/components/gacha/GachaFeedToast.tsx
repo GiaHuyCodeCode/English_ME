@@ -10,7 +10,7 @@ const SHOW_MS = 6000;
 const GAP_MS = 20000;
 
 /**
- * A line at a time about a classmate's Legendary pull or ★4 hero (never the viewer's own). Each line shows for 6 s and
+ * A line at a time about a classmate's Legendary pull or form-IV hero (never the viewer's own). Each line shows for 6 s and
  * then disappears; the next one appears 20 s later. With a single event it shows once.
  */
 export function GachaFeedToast({ currentStudentName }: { currentStudentName: string }) {
