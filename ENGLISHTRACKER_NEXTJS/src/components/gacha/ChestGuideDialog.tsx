@@ -8,8 +8,8 @@ import { getCurrentUser, safeLocalStorageGet, safeLocalStorageSet } from '@/lib/
 import { getGachaState, refreshGachaState, subscribeGacha } from '@/lib/gacha/store';
 
 /**
- * Tells the student they have chests and how to open them. Shown once per "new chests arrived":
- * it reappears only when the number of chests waiting is higher than the last time it was dismissed.
+ * Tells the student they have chests and how to open them. In the shop it opens by itself exactly once; in the lobby
+ * it reappears when the number of chests waiting is higher than the last time it was dismissed.
  */
 export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
   const state = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
@@ -19,8 +19,8 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
   const user = getCurrentUser();
   const who = user?.studentId || user?.username || 'anon';
   const key = `et-chest-guide:${context}:${who}`;
-  // "Không nhắc lại" (shop only): the guide stops opening by itself; the Hướng dẫn button still shows it.
-  const muteKey = `et-chest-guide-mute:${context}:${who}`;
+  // Shop only: the guide opens by itself exactly once per student. After that the Hướng dẫn button is the way back.
+  const onceKey = `et-chest-guide-once:${context}:${who}`;
 
   useEffect(() => {
     if (context === 'lobby') void refreshGachaState().catch(() => {});
@@ -31,19 +31,19 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
       setOpen(false);
       return;
     }
-    if (context === 'bag' && safeLocalStorageGet(muteKey) === '1') return;
+    if (context === 'bag') {
+      if (safeLocalStorageGet(onceKey) === '1') return;
+      safeLocalStorageSet(onceKey, '1');
+      setOpen(true);
+      return;
+    }
     const seen = Number(safeLocalStorageGet(key) ?? 0);
     if (total > seen) setOpen(true);
-  }, [total, key, muteKey, context]);
+  }, [total, key, onceKey, context]);
 
   const close = () => {
     safeLocalStorageSet(key, String(total));
     setOpen(false);
-  };
-
-  const closeForGood = () => {
-    safeLocalStorageSet(muteKey, '1');
-    close();
   };
 
   const nonDismissible = context === 'lobby' && starterIncomplete;
@@ -83,16 +83,9 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
           </Link>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {!starterIncomplete && (
-            <Button variant="ghost" onClick={closeForGood} className="min-h-[44px]">
-              Không nhắc lại
-            </Button>
-          )}
-          <Button onClick={close} className="min-h-[44px]">
-            {starterIncomplete ? 'Mở rương ngay' : 'Đã hiểu'}
-          </Button>
-        </div>
+        <Button onClick={close} className="min-h-[44px]">
+          {starterIncomplete ? 'Mở rương ngay' : 'Đã hiểu'}
+        </Button>
       )}
     >
       <div className="space-y-4">
