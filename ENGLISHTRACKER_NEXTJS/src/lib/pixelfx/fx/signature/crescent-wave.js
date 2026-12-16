@@ -11,7 +11,7 @@ export const meta = {
 export function draw(p, t, o) {
   const C = ramp(o), h = rnd(o.seed), u = t / meta.duration, fa = fade(u, 0.7, 1);
   const cx = 8 + ease(u * 1.15) * 128, R = 32 + 10 * u, k = 1.4;
-  for (let e = 3; e >= 0; e--) {
+  for (let e = 2; e >= 0; e--) {
     const x0 = cx - e * 13, a = (e === 0 ? 1 : 0.38 / e) * fa;
     if (a <= 0.02) continue;
     for (let y = -R * k; y <= R * k; y++) for (let x = x0 - R; x <= x0 + R; x++) {

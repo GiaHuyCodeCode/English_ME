@@ -18,8 +18,8 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   // Naruto
   nine_tails: [k('D07','fireRing','kiSphere','bigExplosion'), k('D02','halo','spiralOrb','plasmaBall'), k('D07','godRays','shatterWipe','nuke')],
   spiral_ninja: [k('D09','chargeUp','blinkIn','zapHit'), k('D05','chargeUp','blinkIn','spiralOrb'), k('D01','hexSigil','iris','soulDrain')],
-  storm_avenger: [k('D03','chargeUp','slashWipe','chainLightning'), k('D02','shadowFlames','fireTornado','fireBreath'), k('D05','giantSpirit','starIris','lightningStrike')],
-  scarlet_sharingan: [k('D03', 'chargeUp', 'slashWipe', 'lightningStrike'), k('D06', 'portal', 'blinkIn', 'implosion'), k('D05', 'portal', 'starIris', 'chainLightning')],
+  storm_avenger: [k('D03','chargeUp','slashWipe','chainLightning'), k('D02','shadowFlames','fireTornado','fireBreath'), k('D05','susanoo','starIris','lightningStrike')],
+  scarlet_sharingan: [k('D03','chargeUp','slashWipe','lightningStrike'), k('D06','portal','blinkIn','implosion'), k('D05','susanoo','starIris','chainLightning')],
   beast_tamer: [k('D09', 'wisp', 'clawSwipe', 'heavyCleave'), k('D04', 'wisp', 'clawSwipe', 'tornado'), k('D09', 'snow', 'clawSwipe', 'groundSlam')],
   ink_painter: [k('D04', 'bird', 'clawSwipe', 'smallExplosion'), k('D02', 'fog', 'spearSweep', 'darkExplosion'), k('D04', 'bird', 'clawSwipe', 'bigExplosion')],
   insect_shifter: [k('D04', 'butterfly', 'clawSwipe', 'poisonCloud'), k('D01', 'fireflies', 'blinds', 'poisonCloud'), k('D07', 'fog', 'stormCloud', 'poisonCloud')],
@@ -34,12 +34,12 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   // One Piece
   flame_brawler: [k('D05', 'fireRing', 'burnAway', 'flamethrower'), k('D02', 'fireRing', 'fireTornado', 'flamePillar'), k('D07', 'godRays', 'meteor', 'fireBreath')],
   three_sword: [k('D03','chargeUp','slashWipe','slashBarrage'), k('D09','shadowFlames','doubleSlash','slashBarrage'), k('D01','eclipse','shatterWipe','slashBarrage')],
-  rubber_captain: [k('D09','wisp','slashWipe','fistRush'), k('D09','clouds','groundSlam','giantFist'), k('D10','godRays','starIris','giantFist')],
+  rubber_captain: [k('D09','wisp','slashWipe','fistRush'), k('D09','clouds','groundSlam','gearFist'), k('D10','godRays','starIris','giantFist')],
   dumpling_chef: [k('D09', 'fireRing', 'clawSwipe', 'meleeUppercut'), k('D09', 'chargeUp', 'meleeUppercut', 'fireBreath'), k('D02', 'fireRing', 'fireTornado', 'bigExplosion')],
   // Berserk, Attack on Titan, Shield/Spear Hero
   steel_vanguard: [k('D07','fog','heavyCleave','bigExplosion'), k('D03','shadowFlames','slashWipe','heavyCleave'), k('D03','giantSpirit','slashWipe','heavyCleave')],
   sky_scout: [k('D09', 'wisp', 'spinSlash', 'swordSlash'), k('D07', 'clouds', 'rocket', 'bigExplosion'), k('D09', 'godRays', 'spinSlash', 'heavyCleave')],
-  titan_heir: [k('D08','chargeUp','boulder','giantFist'), k('D08','giantSpirit','quake','heavyLanding'), k('D07','storm','boulder','bigExplosion')],
+  titan_heir: [k('D08','chargeUp','boulder','giantFist'), k('D08','titan','quake','heavyLanding'), k('D08','titan','boulder','bigExplosion')],
   shield_hero: [k('D08', 'halo', 'forceField', 'shieldBlock'), k('D08', 'shadowFlames', 'forceField', 'darkExplosion'), k('D01', 'godRays', 'starIris', 'divineShield')],
   spear_hero: [k('D05','chargeUp','slashWipe','spearStreak'), k('D02','fireRing','spearStreak','bigExplosion'), k('D10','godRays','starIris','smite')],
   // Dragon Ball, Saint Seiya

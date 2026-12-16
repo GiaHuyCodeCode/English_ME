@@ -228,6 +228,9 @@ import * as fistRush from '../../../lib/pixelfx/fx/signature/fist-rush.js';
 import * as giantFist from '../../../lib/pixelfx/fx/signature/giant-fist.js';
 import * as spearStreak from '../../../lib/pixelfx/fx/signature/spear-streak.js';
 import * as slashBarrage from '../../../lib/pixelfx/fx/signature/slash-barrage.js';
+import * as susanoo from '../../../lib/pixelfx/fx/signature/susanoo.js';
+import * as titan from '../../../lib/pixelfx/fx/signature/titan.js';
+import * as gearFist from '../../../lib/pixelfx/fx/signature/gear-fist.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -263,6 +266,7 @@ export const PFX = {
   brazier, torch,
   fireworkRocket, confetti, exclamation,
   crescentWave, kiBeam, kiSphere, dragonCoil, spiralOrb, giantSpirit, domainDome, shadowLegion, fistRush, giantFist, spearStreak, slashBarrage,
+  susanoo, titan, gearFist,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;
