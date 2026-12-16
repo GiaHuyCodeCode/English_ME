@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { collectionTeaser, type FactMode } from '@/lib/gacha/facts';
-import { RANKS } from '@/lib/gacha/rank';
+import { RANKS, rankCardVars } from '@/lib/gacha/rank';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { HeroSprite } from './HeroSprite';
@@ -51,10 +52,13 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
                 return (
                   <li key={hero.id}>
                     {card ? (
-                      <div className="flex h-28 flex-col items-center justify-center rounded-md border border-amber-300/60 bg-amber-50 text-center">
+                      <div
+                        className="flex h-28 flex-col items-center justify-center rounded-md border-2 text-center"
+                        style={{ ...rankCardVars(hero.rank), borderColor: 'var(--rank-border)', background: 'var(--rank-bg)', boxShadow: 'var(--rank-glow)' } as CSSProperties}
+                      >
                         <HeroSprite heroId={hero.id} form={card.star} scale={1} label={hero.name} />
                         <span className="w-full truncate px-1 text-[11px] font-semibold text-foreground">{hero.name}</span>
-                        <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700">{RANKS[hero.rank].vi}</span>
+                        <span className="rounded-full px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white" style={{ background: RANKS[hero.rank].hue, textShadow: '0 1px 1px rgba(0,0,0,.45)' }}>{RANKS[hero.rank].vi}</span>
                         <Stars count={card.star} size={11} />
                       </div>
                     ) : (

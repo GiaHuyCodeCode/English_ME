@@ -276,7 +276,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             <div className={styles.name}>{hero.name}</div>
             <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
             {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
-            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank}>
+            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank} style={{ '--rank': rank.hue } as CSSProperties}>
               <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
               <span className={styles.origin}>{hero.character} · {hero.work}</span>
             </div>

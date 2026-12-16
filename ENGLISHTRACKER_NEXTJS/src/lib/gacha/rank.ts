@@ -60,3 +60,19 @@ export function rankOfSchool(school: SchoolId): Exclude<RankId, 'huyen_thoai'> {
 export function rankOf(hero: { school: SchoolId; legendary: boolean }): RankId {
   return hero.legendary ? 'huyen_thoai' : rankOfSchool(hero.school);
 }
+
+/**
+ * Card colours for a rank, as CSS custom properties. The seven equal ranks each get their own hue so a card reads
+ * as its rank at a glance; Huyền Thoại is gold with a glow. Use with `style={rankCardVars(rank)}` and the
+ * `--rank*` variables in the class names below.
+ */
+export function rankCardVars(rank: RankId): Record<string, string> {
+  const hue = RANKS[rank].hue;
+  return {
+    '--rank': hue,
+    '--rank-border': `color-mix(in srgb, ${hue} 75%, transparent)`,
+    '--rank-bg': `linear-gradient(160deg, color-mix(in srgb, ${hue} 24%, #fff), color-mix(in srgb, ${hue} 8%, #fff))`,
+    '--rank-ink': `color-mix(in srgb, ${hue} 62%, #000)`,
+    '--rank-glow': rank === 'huyen_thoai' ? `0 0 14px color-mix(in srgb, ${hue} 70%, transparent)` : `0 1px 0 color-mix(in srgb, ${hue} 35%, transparent)`,
+  };
+}

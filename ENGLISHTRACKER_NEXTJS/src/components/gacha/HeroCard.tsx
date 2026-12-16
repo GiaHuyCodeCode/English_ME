@@ -1,7 +1,9 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { Award, Film, Gift, Sword, Zap, type LucideIcon } from 'lucide-react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
+import { RANKS, rankCardVars } from '@/lib/gacha/rank';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { nextStarTarget } from '@/lib/gacha/mastery';
 import type { GachaCard } from '@/lib/gacha/api';
@@ -37,12 +39,17 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
     : `${hero.name} đã đạt mốc tối đa 4 sao và mở khóa Thẻ Quà`;
 
   return (
-    <article className={cn('space-y-3 rounded-lg border border-border bg-surface p-3', className)} aria-label={hero.name}>
+    <article
+      className={cn('space-y-3 rounded-lg border-2 bg-surface p-3', className)}
+      style={{ ...rankCardVars(hero.rank), borderColor: 'var(--rank-border)', boxShadow: 'var(--rank-glow)', backgroundImage: 'linear-gradient(to bottom, color-mix(in srgb, var(--rank) 16%, transparent), transparent 55%)' } as CSSProperties}
+      aria-label={hero.name}
+    >
       <div className="flex items-center gap-3">
         <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
         <div className="min-w-0">
           <h3 className="truncate text-base font-bold text-foreground">{hero.name}</h3>
           <p className="truncate text-xs text-muted-foreground">{hero.work}</p>
+          <span className="mt-0.5 inline-block rounded-full px-2 py-px text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: RANKS[hero.rank].hue, textShadow: '0 1px 1px rgba(0,0,0,.45)' }}>{RANKS[hero.rank].icon} {RANKS[hero.rank].vi}</span>
           <Stars count={card.star} of={4} />
         </div>
       </div>
