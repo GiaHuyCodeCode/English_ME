@@ -1,11 +1,42 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { gachaApi, type OpenResult } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { ChestArt } from './ChestArt';
+import { useChestTap } from './ChestTap';
 
 export const STARTER_CHESTS = 4;
+/** Lets the rattle and sparks play before the opening scene covers the screen. */
+const TAP_EFFECT_MS = 650;
+
+function StarterChest({ index, isOpen, busy, onOpen }: { index: number; isOpen: boolean; busy: boolean; onOpen: () => void }) {
+  const chest = useChestTap();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (busy || isOpen) return;
+        chest.tap();
+        timer.current = setTimeout(onOpen, TAP_EFFECT_MS);
+      }}
+      disabled={busy || isOpen}
+      aria-label={isOpen ? `Rương ${index + 1} đã mở` : `Mở rương ${index + 1}`}
+      className={cn(
+        'flex w-full cursor-pointer flex-col items-center gap-2 rounded-md border border-amber-300 bg-white/70 p-3 transition-transform enabled:hover:-translate-y-0.5 enabled:active:translate-y-0',
+        isOpen && 'cursor-default opacity-45 grayscale',
+      )}
+    >
+      <span className={`${chest.className} relative block`}>
+        <ChestArt kind="THUONG" lift={isOpen ? 1 : 0} className="h-16 w-[72px]" />
+        {chest.sparks}
+      </span>
+      <span className="text-sm font-semibold text-foreground">{isOpen ? 'Đã mở' : `Mở rương ${index + 1}`}</span>
+    </button>
+  );
+}
 
 interface Props {
   left: number;
@@ -45,19 +76,7 @@ export function StarterPicker({ left, onDone, onResult }: Props) {
           const isOpen = i < opened;
           return (
             <li key={i}>
-              <button
-                type="button"
-                onClick={open}
-                disabled={busy || isOpen}
-                aria-label={isOpen ? `Rương ${i + 1} đã mở` : `Mở rương ${i + 1}`}
-                className={cn(
-                  'flex w-full cursor-pointer flex-col items-center gap-2 rounded-md border border-amber-300 bg-white/70 p-3 transition-transform enabled:hover:-translate-y-0.5 enabled:active:translate-y-0',
-                  isOpen && 'cursor-default opacity-45 grayscale',
-                )}
-              >
-                <ChestArt kind="THUONG" lift={isOpen ? 1 : 0} className="h-16 w-[72px]" />
-                <span className="text-sm font-semibold text-foreground">{isOpen ? 'Đã mở' : `Mở rương ${i + 1}`}</span>
-              </button>
+              <StarterChest index={i} isOpen={isOpen} busy={busy} onOpen={open} />
             </li>
           );
         })}

@@ -14,6 +14,7 @@ import { PlayStyleToggle } from '@/components/gacha/PlayStyleToggle';
 import { gachaEnabled } from '@/lib/gacha/rollout';
 import { GachaFeedToast } from '@/components/gacha/GachaFeedToast';
 import { ChestArt } from '@/components/gacha/ChestArt';
+import { ChestGuideDialog } from '@/components/gacha/ChestGuideDialog';
 import { getGachaState, subscribeGacha } from '@/lib/gacha/store';
 import { StationArt } from './LobbyProps';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
@@ -497,6 +498,7 @@ export function QuestLobby() {
             </span>
           )}
           <PlayStyleToggle className={styles.hudButton} />
+          {gachaEnabled() && <ChestGuideDialog context="lobby" />}
           {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}
           {gachaEnabled() && (
             <Link href="/student/tui-me" className={styles.bagButton}>

@@ -10,6 +10,7 @@ import { CollectionGrid } from '@/components/gacha/CollectionGrid';
 import { HeroChest } from '@/components/gacha/HeroChest';
 import { gachaEnabled, clearLegacyDeck } from '@/lib/gacha/rollout';
 import { OpeningHost } from '@/components/gacha/OpeningHost';
+import { ChestGuideDialog } from '@/components/gacha/ChestGuideDialog';
 import { StarterPicker } from '@/components/gacha/StarterPicker';
 import type { BagKind, OpenResult, ShopEntry } from '@/lib/gacha/api';
 import { ackOpening, getGachaState, openBag, pendingOpenings, refreshGachaState, subscribeGacha } from '@/lib/gacha/store';
@@ -117,6 +118,7 @@ export default function TuiMePage() {
       {loaded && tab === 'chest' && <HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} />}
       {loaded && tab === 'collection' && <CollectionGrid cards={state.cards} factMode={state.config.factMode} />}
 
+      {loaded && !result && <ChestGuideDialog context="bag" />}
       <ScrollTopButton />
       <OpeningHost result={result} factMode={state.config.factMode} pityBefore={pityBefore} bagKind={bagKind} onDone={done} />
     </main>
