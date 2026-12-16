@@ -259,8 +259,8 @@ def shinobu_outfit3(b):
     black = R('#2a2438', hi='#5a4e72', outline='#0e0a16'); white = R('#f4f1f6', hi='#ffffff', outline='#7a6a8a')
     ls = [paint(b.legs(84, 104) | b.T(84, 90), black, hi_band=1, sh_band=2), paint(b.legs(105, 113), white, hi_band=1, sh_band=1), paint(b.feet(114), R('#3a3048', outline='#120e1a'), hi_band=1, sh_band=1),
           paint(b.T(52, 86), black), paint(b.sleeves(88), white, hi_band=1, sh_band=1),
-          paint(b.T(80, 92) & (_cx() >= 8), white, hi_band=1, sh_band=1), paint(b.T(52, 55) & (_cx() <= 6), white, hi_band=1, sh_band=1)]
-    z = blank(); px(z, hexc('#b98adf'), hl(49, 55, 90) + hl(70, 76, 90)); px(z, hexc('#9a6ac0'), [(46, 66), (47, 67), (45, 67), (46, 68), (79, 66), (80, 67), (78, 67), (79, 68)])
+          paint(b.T(80, 92) & (_cx() >= 6), white, hi_band=1, sh_band=1), paint(b.T(52, 55) & (_cx() <= 6), white, hi_band=1, sh_band=1)]
+    z = blank(); px(z, hexc('#b98adf'), hl(51, 56, 90) + hl(69, 74, 90)); px(z, hexc('#9a6ac0'), [(48, 66), (49, 67), (47, 67), (48, 68), (77, 66), (78, 67), (76, 67), (77, 68)])
     px(z, hexc('#c8a0e8'), [(62, 58), (63, 62), (62, 66), (63, 70), (62, 74)]); ls.append(Image.fromarray(z))
     return over(*ls)
 SHINOBU['outfit'] = shinobu_outfit3
