@@ -48,15 +48,15 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
       style={{ borderColor: form.main, boxShadow: `0 0 0 1px rgba(0,0,0,.25), 0 6px 22px color-mix(in srgb, ${form.main} 38%, transparent)` } as CSSProperties}
       aria-label={hero.name}
     >
-      <header className="relative flex flex-col items-center gap-2 overflow-hidden bg-[#0f1322] p-3 text-center text-white">
+      <header className="relative flex items-center gap-3 overflow-hidden bg-[#0f1322] p-3 text-white">
         <HeroArt hero={hero} star={card.star} />
-        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#0f1322]/80 via-[#0f1322]/60 to-[#0f1322]/80" />
-        <span className="relative flex h-[168px] w-full shrink-0 items-center justify-center rounded-xl border bg-[#171c30]/90" style={{ borderColor: form.main }}>
-          <HeroSprite heroId={hero.id} form={card.star} scale={3} label={hero.name} />
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#0f1322]/95 via-[#0f1322]/75 to-[#0f1322]/35" />
+        <span className="relative flex h-[112px] w-[144px] shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-[#171c30]/90" style={{ borderColor: form.main }}>
+          <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
         </span>
-        <div className="relative flex min-w-0 flex-col items-center gap-1.5">
+        <div className="relative min-w-0 space-y-1.5">
           <h3 className="truncate text-lg font-extrabold leading-tight">{hero.name}</h3>
-          <p className="max-w-full truncate text-xs text-white/80">{hero.work}</p>
+          <p className="truncate text-xs text-white/80">{hero.work}</p>
           <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
             <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
           </span>
