@@ -210,36 +210,21 @@ export function PostSubmitLeaderboardPanel({
               {words.missed.length > 0 ? (
                 <div className="space-y-2">
                   <h3 className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
-                    <CircleX className="h-4 w-4" aria-hidden="true" /> Cần ôn lại ({words.missed.length})
+                    <CircleX className="h-4 w-4" aria-hidden="true" /> Chưa đúng ngay lần đầu ({words.missed.length})
                   </h3>
                   <ul className="flex flex-wrap gap-2">
                     {words.missed.map((m) => (
                       <li key={m.word} className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-sm">
                         <span className="font-bold text-foreground">{m.word}</span>
                         {m.correct && m.correct.toLowerCase() !== m.word.toLowerCase() && <span className="text-secondary-foreground"> · {m.correct}</span>}
-                        {m.given && <span className="block text-xs text-muted-foreground line-through decoration-destructive/60">{m.given}</span>}
                       </li>
                     ))}
                   </ul>
                 </div>
               ) : (
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
-                  <CircleCheck className="h-4 w-4" aria-hidden="true" /> Không sai từ nào
+                  <CircleCheck className="h-4 w-4" aria-hidden="true" /> Đúng hết ngay lần đầu
                 </p>
-              )}
-              {words.firstTry.length > 0 && (
-                <div className="space-y-1.5">
-                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-success">
-                    <CircleCheck className="h-4 w-4" aria-hidden="true" /> Đúng ngay lần đầu ({words.firstTry.length})
-                  </h3>
-                  <p className="text-sm text-secondary-foreground">
-                    {words.firstTry.slice(0, 12).join(' · ')}
-                    {words.firstTry.length > 12 && <span className="text-muted-foreground"> · +{words.firstTry.length - 12} từ</span>}
-                  </p>
-                </div>
-              )}
-              {words.cleanSentences > 0 && (
-                <p className="text-sm text-secondary-foreground">{words.cleanSentences} câu đúng hoàn toàn.</p>
               )}
             </section>
           )}
