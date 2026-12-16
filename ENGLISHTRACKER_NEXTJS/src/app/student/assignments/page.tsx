@@ -42,7 +42,6 @@ import { Badge } from '@/components/ui/badge';
 import { StatTile } from '@/components/ui/stat-tile';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
-import { HelpButton } from '@/components/onboarding/HelpButton';
 
 function getDictationCount(a: Assignment): number {
   if (a.sentences && Array.isArray(a.sentences) && a.sentences.length > 0) {
@@ -295,7 +294,6 @@ function StudentAssignmentsPageContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <HelpButton defaultTopic="submit" variant="tower" compact />
           <button type="button" onClick={refreshData} disabled={isSyncing} className="tower-back inline-flex cursor-pointer">
             <RefreshCw className={cn('h-3.5 w-3.5', isSyncing && 'animate-spin')} />
             {isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ'}

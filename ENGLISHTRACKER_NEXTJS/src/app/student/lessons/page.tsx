@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
-import { HelpButton } from '@/components/onboarding/HelpButton';
 
 const categories = [
   { type: 'vocabulary', title: 'Luyện từ vựng', task: 'Học từ qua thẻ, nghe chép, nối từ và phát âm.', Icon: BookOpen },
@@ -65,7 +64,6 @@ export default function LessonsPage() {
             </p>
           </div>
         </div>
-        <HelpButton defaultTopic="submit" variant="tower" compact />
       </header>
 
       <div className="tower-paper tower-workbench">
