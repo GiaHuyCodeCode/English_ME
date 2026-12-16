@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gachaApi, type OpenResult } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
-import { ChestArt } from './ChestArt';
+import { PixelChest } from './PixelChest';
 import { useChestTap } from './ChestTap';
 
 export const STARTER_CHESTS = 4;
@@ -30,7 +30,7 @@ function StarterChest({ index, isOpen, busy, onOpen }: { index: number; isOpen: 
       )}
     >
       <span className={`${chest.className} relative block`}>
-        <ChestArt kind="THUONG" lift={isOpen ? 1 : 0} className="h-16 w-[72px]" />
+        <PixelChest kind="THUONG" lift={isOpen ? 1 : 0} className="h-16 w-[72px]" />
         {chest.sparks}
       </span>
       <span className="text-sm font-semibold text-foreground">{isOpen ? 'Đã mở' : `Mở rương ${index + 1}`}</span>

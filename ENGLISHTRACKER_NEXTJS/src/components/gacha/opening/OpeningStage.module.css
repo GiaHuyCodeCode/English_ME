@@ -1,4 +1,4 @@
-.stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 200; overscroll-behavior: none; overflow: hidden; background: #05060a; color: #f4f7ee; touch-action: none; user-select: none; }
+.stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 200; overscroll-behavior: none; overflow: hidden; background: #0d1020; color: #f4f7ee; touch-action: none; user-select: none; }
 .fx { position: absolute; inset: 0; pointer-events: none; }
 
 /* ---- camera moves through the corridor ---- */
@@ -16,7 +16,7 @@
 .bagIdle { animation: bagBreath 1.6s ease-in-out infinite; }
 .bagHeld { animation: bagShake .09s linear infinite; }
 .bagTear { animation: bagTear 4.5s ease-in forwards; position: absolute; }
-.gold { filter: drop-shadow(0 0 14px #ffd24a) drop-shadow(0 0 36px rgba(255,210,74,.7)); }
+.gold { filter: drop-shadow(0 0 14px var(--glow, #ffd24a)) drop-shadow(0 0 36px color-mix(in srgb, var(--glow, #ffd24a) 70%, transparent)); }
 .leak { position: absolute; inset: -20%; background: radial-gradient(closest-side, #fff, rgba(255,255,255,.0) 70%); opacity: 0; animation: leak 4.5s ease-in forwards; }
 
 /* ---- facts shown one after another in the doorway ---- */

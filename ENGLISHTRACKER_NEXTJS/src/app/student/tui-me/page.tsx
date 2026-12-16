@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, CheckCircle2, PackageOpen, Swords } from 'lucide-react';
-import { CoinAmount } from '@/components/gacha/Stars';
+import { CoinTips } from '@/components/gacha/CoinTips';
 import { BagShop } from '@/components/gacha/BagShop';
 import { ScrollTopButton } from '@/components/gacha/ScrollTopButton';
 import { CollectionGrid } from '@/components/gacha/CollectionGrid';
@@ -30,6 +30,12 @@ import { getOnboardingState, subscribeOnboarding } from '@/lib/onboarding/store'
 import { cn } from '@/lib/utils';
 
 type Tab = 'shop' | 'chest' | 'collection';
+/** Navy theme tokens scoped to this page so Rương and Sưu tập follow the shop. */
+const NAVY = {
+  '--background': '230 43% 9%', '--rail': '228 30% 14%', '--surface': '228 30% 14%', '--surface-elevated': '228 30% 18%',
+  '--muted': '228 30% 14%', '--foreground': '40 55% 94%', '--secondary-foreground': '228 20% 82%', '--muted-foreground': '228 16% 72%',
+  '--border': '228 22% 25%', '--primary': '38 77% 74%', '--primary-foreground': '230 43% 9%',
+} as React.CSSProperties;
 const TABS: { id: Tab; label: string }[] = [
   { id: 'shop', label: 'Cửa hàng' },
   { id: 'chest', label: 'Rương' },
@@ -55,6 +61,14 @@ export default function TuiMePage() {
     const params = new URLSearchParams(window.location.search);
     setNeedHero(params.get('need') === 'hero' || params.get('onboarding') === 'starter');
     setReturnTo(sanitizeReturnTo(params.get('returnTo'), '/'));
+  }, []);
+
+  // The layout around this page adds its own margins; paint the whole viewport navy so no strip shows.
+  useEffect(() => {
+    const els = [document.body, document.querySelector<HTMLElement>('.tower-learning')].filter((e): e is HTMLElement => !!e);
+    const prev = els.map((e) => [e.style.backgroundColor, e.style.backgroundImage]);
+    els.forEach((e) => { e.style.backgroundColor = '#0d1020'; e.style.backgroundImage = 'none'; });
+    return () => { els.forEach((e, i) => { e.style.backgroundColor = prev[i][0]; e.style.backgroundImage = prev[i][1]; }); };
   }, []);
 
   const refresh = useCallback(async () => {
@@ -127,31 +141,29 @@ export default function TuiMePage() {
   const sandboxHref = `/student/sandbox?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div style={NAVY} className="min-h-dvh bg-[#0d1020] text-[#f6efe4]">
     <main className="mx-auto max-w-5xl space-y-5 p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             href="/"
             aria-label="Về sảnh"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border hover:bg-rail"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#333951] bg-[#151a2e] text-[#f6efe4] hover:bg-[#1d2340]"
           >
             <ArrowLeft size={16} />
           </Link>
-          <h1 className="text-xl font-bold text-foreground">Túi Mê</h1>
+          <h1 className="text-xl font-bold text-[#fff3d6]">Túi Mê</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <p className="inline-flex min-h-[44px] items-center rounded-md border border-amber-400/50 bg-amber-100/60 px-3 py-1.5 text-sm font-bold text-amber-900 tabular-nums" aria-live="polite">
-            <CoinAmount value={`${state.coins} coin`} size={16} />
-          </p>
-          <HelpButton defaultTopic="heroes" variant="light" compact />
+          <CoinTips coins={state.coins} />
+          <HelpButton defaultTopic="heroes" variant="tower" compact />
         </div>
       </header>
 
-      <div role="tablist" aria-label="Túi Mê" className="flex gap-6 border-b border-border">
+      <div role="tablist" aria-label="Túi Mê" className="flex gap-2 border-b-2 border-[#333951]">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={cn('-mb-px min-h-[44px] cursor-pointer border-b-2 px-1 text-sm font-semibold', tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+            className={cn('-mb-[2px] min-h-[44px] cursor-pointer rounded-t-md border-2 border-b-0 px-4 text-sm font-bold', tab === t.id ? 'border-[#333951] bg-[#1d2340] text-[#f1c583] shadow-[inset_0_3px_0_#f1c583]' : 'border-transparent text-[#c4c9dc] hover:bg-[#151a2e] hover:text-[#fff3d6]')}>
             {t.label}
           </button>
         ))}
@@ -246,14 +258,18 @@ export default function TuiMePage() {
       )}
 
       {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-      {!loaded && <p role="status" className="text-sm text-muted-foreground">Đang tải…</p>}
+      {!loaded && <p role="status" className="text-sm text-[#c4c9dc]">Đang tải…</p>}
 
       {loaded && state.starterLeft > 0 && tab === 'shop' && (
         <StarterPicker left={state.starterLeft} onDone={refresh} onResult={(r) => { setBagKind('THUONG'); setPityBefore(0); setResult(r); }} />
       )}
       {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} />}
-      {loaded && tab === 'chest' && <HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} />}
-      {loaded && tab === 'collection' && <CollectionGrid cards={state.cards} factMode={state.config.factMode} />}
+      {loaded && tab === 'chest' && (
+        <div><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} /></div>
+      )}
+      {loaded && tab === 'collection' && (
+        <div><CollectionGrid cards={state.cards} factMode={state.config.factMode} /></div>
+      )}
 
       {loaded && !result && <ChestGuideDialog context="bag" />}
       <ScrollTopButton />

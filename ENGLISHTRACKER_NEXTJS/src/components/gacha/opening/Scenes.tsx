@@ -37,7 +37,7 @@ export function Tunnel({ neon, wall, rays, children, camClass, camStyle, doorCla
             <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#0c0e14" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".3" /></linearGradient>
             <linearGradient id="ce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#07080c" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".25" /></linearGradient>
           </defs>
-          <rect width="100" height="100" fill="#06070b" />
+          <rect width="100" height="100" fill="#0a0d1a" />
           <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} fill="url(#wl)" />
           <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} fill="url(#wr)" />
           <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} fill="url(#ce)" />

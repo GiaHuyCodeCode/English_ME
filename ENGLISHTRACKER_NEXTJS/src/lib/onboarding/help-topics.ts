@@ -22,7 +22,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         items: [
           'Mục tiêu hằng ngày: trả lời đúng 50 từ để nhận thưởng +100 xu.',
           'Chuỗi 7 ngày liên tiếp đạt mục tiêu 50 từ: tặng ngay 1 Túi Khám Phá miễn phí.',
-          'Hoàn thành toàn bộ bài tập hiện đang mở trên bảng nhiệm vụ: tặng 1 Túi Thường miễn phí.',
+          'Hoàn thành toàn bộ bài tập hiện đang mở trên bảng nhiệm vụ: tặng 1 Rương Lữ Hành miễn phí.',
         ],
       },
     ],
@@ -43,7 +43,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       {
         heading: '3 loại túi & Giá theo kích thước nhóm',
         items: [
-          'Túi Thường (400 / 440 / 500 xu): mở ngẫu nhiên trong nhóm; nếu 4 túi liên tiếp cùng phạm vi chưa ra hero mới, túi thứ 5 chắc chắn ra hero mới.',
+          'Rương Lữ Hành (400 / 440 / 500 xu): mở ngẫu nhiên trong nhóm; nếu 4 túi liên tiếp cùng phạm vi chưa ra hero mới, túi thứ 5 chắc chắn ra hero mới.',
           'Túi Khám Phá (560 / 620 / 700 xu): luôn mở ra hero bạn chưa sở hữu trong phạm vi đã chọn.',
           'Túi Nâng Sao (440 / 480 / 550 xu): chỉ ra hero bạn đã có để cộng điểm tinh thông (MP).',
           'Nhóm Trường tuần (weekly school) được giảm 10% giá túi (làm tròn xuống hàng chục).',

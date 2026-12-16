@@ -13,7 +13,7 @@ import { MissionCard } from './MissionCard';
 import { PlayStyleToggle } from '@/components/gacha/PlayStyleToggle';
 import { gachaEnabled } from '@/lib/gacha/rollout';
 import { GachaFeedToast } from '@/components/gacha/GachaFeedToast';
-import { ChestArt } from '@/components/gacha/ChestArt';
+import { PixelChest } from '@/components/gacha/PixelChest';
 import { ChestGuideDialog } from '@/components/gacha/ChestGuideDialog';
 import { getGachaState, getHeroGate, subscribeGacha } from '@/lib/gacha/store';
 import { HelpButton } from '@/components/onboarding/HelpButton';
@@ -528,7 +528,7 @@ export function QuestLobby() {
           {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}
           {gachaEnabled() && (
             <Link href={heroGateBlocked ? buildHeroGateRedirect('/') : '/student/tui-me'} data-tour="tools-bag" className={styles.bagButton}>
-              <ChestArt kind="NANG_SAO" className={styles.bagChest} />
+              <PixelChest kind="NANG_SAO" className={styles.bagChest} />
               Túi Mê
               {wallet.freeKhamPha + wallet.freeThuong > 0 && <span className={styles.bagBadge}>{wallet.freeKhamPha + wallet.freeThuong} miễn phí</span>}
             </Link>
