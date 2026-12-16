@@ -1,7 +1,7 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
 import { HERO_IDENTITY, heroTempo } from './hero-identity/index';
-import { HERO_PALETTE } from './hero-palettes';
+import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
 
@@ -868,6 +868,8 @@ export type SealStatus = 'pending' | 'broken' | 'restored' | 'missed';
 
 export const STAGE_CLEAR_PAUSE_MS = 900;
 export const HERO_TRANSFORM_MS = 1100;
+/** How long the transformation scene of a star lasts (matches hero-evolution's EVOLUTION_MS), so the word waits for it. */
+export const heroTransformMsFor = (form?: number): number => (form === 4 ? 2300 : form === 3 ? 1500 : HERO_TRANSFORM_MS);
 export const OVERCLOCK_WINDOW_MS = 3500;
 export const MELEE_DURATION_NORMAL_MS = 1500;
 export const MELEE_DURATION_KEYBOARD_MS = 1100;
@@ -1190,7 +1192,7 @@ export function buildHeroSkillSpec(params: {
   const hitCount = combo.totalHits;
 
   const warrior = getWarriorDef(warriorId);
-  const own = warriorId ? HERO_PALETTE[warriorId] : undefined;
+  const own = heroPaletteFor(warriorId, form);
   const colors: readonly [string, string, string] = warriorId
     ? [own?.[1] ?? warrior.primaryColor, warrior.secondaryColor, own?.[2] ?? warrior.glowColor]
     : form >= 3
@@ -1315,6 +1317,8 @@ export function heroSequenceDurationMs(params: {
   isUlti: boolean;
   isStageClear: boolean;
   isPromoting: boolean;
+  /** Length of the transformation scene when promoting (heroTransformMsFor of the new star). */
+  transformMs?: number;
   warriorId?: string | null;
   /** On-screen speed of the combo itself (rhythm bonus); the stage-clear and transform pauses keep their length. */
   speed?: number;
@@ -1328,7 +1332,7 @@ export function heroSequenceDurationMs(params: {
   // Same tail as exchange-skip's heroSequenceTailMs (kept inline: that module imports this one).
   return heroExchangeDurationMs(params)
     + (params.isStageClear ? STAGE_CLEAR_PAUSE_MS : 0)
-    + (params.isPromoting ? HERO_TRANSFORM_MS : 0) + 200
+    + (params.isPromoting ? params.transformMs ?? HERO_TRANSFORM_MS : 0) + 200
     + (params.pacing?.bossGetUp && params.isUlti && !params.isStageClear ? params.bossGetUpMs ?? 0 : 0);
 }
 

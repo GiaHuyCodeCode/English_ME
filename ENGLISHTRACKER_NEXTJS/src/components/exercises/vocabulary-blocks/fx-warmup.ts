@@ -1,5 +1,6 @@
 // Which effects one match can ask for, so the worker draws only those once ahead of time: warming the whole
 // catalogue kept a slow phone's effect thread busy well into the first exchanges.
+import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { bossSkillsFor, bossUltimateFor, getWarriorKit, type WarriorArchetypeId } from './combat-engine';
 import { bossFxNames } from './boss-identity/index';
 import { SCHOOLS } from './hero-schools';
@@ -36,4 +37,13 @@ export function warmListFor(warriorId?: string, bossId?: BossArchetypeId): PfxNa
     for (const name of bossFxNames(bossId, bossSkillsFor(bossId), bossUltimateFor(bossId))) names.add(name);
   }
   return Array.from(names);
+}
+
+/** The effects of the hero's ★2-★4 ultimates that the base warm-up does not already cover (warmed later, once the match is under way). */
+export function warmEvolvedFor(warriorId?: string): PfxName[] {
+  if (!warriorId) return [];
+  const have = new Set<string>(warmListFor(warriorId));
+  const out = new Set<PfxName>();
+  for (const form of [2, 3, 4]) for (const ph of heroUltiAt(warriorId, form)?.phases ?? []) if (!have.has(ph.fx)) out.add(ph.fx as PfxName);
+  return Array.from(out);
 }

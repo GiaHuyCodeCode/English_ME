@@ -3,6 +3,7 @@ import { killed } from '../components/exercises/vocabulary-blocks/perf-flags';
 import { WARRIOR_WEAPON, isHandWeapon, type WeaponKind } from './warrior-weapons';
 import { NEW_WARRIORS } from './warrior-expansion';
 import { drawForgedWeapon, HERO_WEAPON_FORGE } from './weapon-forge';
+import { formLookFor, type FormPart } from './form-looks';
 
 /**
  * Articulated chibi warriors for the 64x48 combat canvas.
@@ -23,7 +24,7 @@ type Headgear =
   | 'plateBand' | 'blindfold' | 'tiara' | 'horns' | 'crown' | 'topHat';
 type FaceMark = 'whiskers' | 'foreheadScar' | 'eyeScar' | 'burnScar';
 
-interface WarriorLook {
+export interface WarriorLook {
   skin: string;
   hair: string;
   hairLight: string;
@@ -1738,6 +1739,54 @@ function drawHead(
   }
 }
 
+/**
+ * Extra parts an evolved form brings. 'back' parts sit behind the body (anchored at the feet, rx/ry); 'front' parts
+ * are anchored at the head (hx/hy). Pixels only, no filters.
+ */
+function drawFormParts(c: Ctx, parts: readonly FormPart[], layer: 'back' | 'front', L: WarriorLook, ax: number, ay: number, frame: number) {
+  const f = frame % 6;
+  for (const part of parts) {
+    if (layer === 'back' && part === 'shadowArmy') {
+      // Two ranks of shadow soldiers standing behind the hero, eyes lit.
+      for (const [dx, dy, h] of [[-12, 0, 12], [-19, -2, 10], [-7, -5, 9]] as const) {
+        const x = ax + dx;
+        const y = ay + dy;
+        px(c, '#12002e', x, y - h, 5, h);
+        px(c, '#12002e', x + 1, y - h - 4, 3, 4);
+        px(c, L.capeLight ?? L.aura, x, y - h + 3, 1, 1);
+        px(c, L.aura, x + 1 + (f % 2), y - h - 3, 1, 1);
+        px(c, L.aura, x + 3, y - h - 3, 1, 1);
+      }
+    } else if (layer === 'back' && part === 'orbs') {
+      // Six Paths spheres orbiting behind the shoulders.
+      for (let k = 0; k < 3; k++) {
+        const a = frame * 0.55 + k * 2.09;
+        const x = Math.round(ax - 3 + Math.cos(a) * 12);
+        const y = Math.round(ay - 22 + Math.sin(a) * 6);
+        box(c, DARK, x - 1, y - 1, 5, 5);
+        px(c, k % 2 ? '#ffffff' : L.aura, x, y, 3, 3);
+      }
+    } else if (layer === 'front' && part === 'hairFlame') {
+      // Hair burning upward off the crown.
+      for (let k = 0; k < 6; k++) {
+        const h = 3 + ((frame + k * 2) % 3) * 2;
+        px(c, k % 2 ? '#ffffff' : L.aura, ax + 2 + k * 2, ay - h, 2, h);
+      }
+    } else if (layer === 'front' && part === 'steam') {
+      // Gear Second steam / Gear Fifth clouds rising off the body.
+      for (let k = 0; k < 5; k++) {
+        const rise = (frame * 2 + k * 3) % 14;
+        px(c, k % 2 ? '#ffffff' : L.aura, ax - 4 + k * 4, ay + 8 - rise, 2, 2);
+      }
+    } else if (layer === 'front' && part === 'halo') {
+      px(c, L.aura, ax + 3, ay - 5, 10, 1);
+      px(c, '#ffffff', ax + 5, ay - 6, 6, 1);
+      px(c, L.aura, ax + 2, ay - 4, 1, 1);
+      px(c, L.aura, ax + 13, ay - 4, 1, 1);
+    }
+  }
+}
+
 function drawSmear(
   c: Ctx,
   L: WarriorLook,
@@ -2042,13 +2091,15 @@ export function getHeroRigPoints(opts: DrawWarriorOptions): HeroRigPoints {
 
 /** Draws an articulated chibi warrior on a 64x48 canvas. */
 export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarriorOptions): void {
-  const L = resolveLook(opts.warriorId, opts.look);
+  const form = Math.max(0, Math.min(4, Math.trunc(opts.form)));
+  const FL = formLookFor(opts.warriorId, form);
+  const { weaponPalette, parts, scale: formScale, noWings, weapon: weaponMod, ...lookOverride } = FL ?? {};
+  const L: WarriorLook = { ...resolveLook(opts.warriorId, opts.look), ...lookOverride };
   const weapon: WeaponKind = opts.warriorId ? WARRIOR_WEAPON[opts.warriorId] ?? 'sword' : 'sword';
   const forgeBp = opts.warriorId ? HERO_WEAPON_FORGE[opts.warriorId] : undefined;
   const frame = Math.abs(Math.trunc(opts.frame ?? 0));
   const time = opts.time ?? frame * 90;
   const flick = Math.floor(time / 70);
-  const form = Math.max(0, Math.min(4, Math.trunc(opts.form)));
   const rig = computeRig(opts.pose, opts.move, opts.moveT ?? 0, weapon, frame);
 
   ctx.imageSmoothingEnabled = false;
@@ -2083,7 +2134,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
     const wind = opts.pose === 'dash' ? 1 : airborne ? 0.6 : opts.move ? 0.35 : 0;
 
     // Legendary wings behind everything
-    if (form === 4) {
+    if (form === 4 && !noWings) {
       const flap = frame % 2;
       for (let k = 0; k < 5; k++) {
         const col = k % 2 === 0 ? L.aura : '#ffffff';
@@ -2092,6 +2143,7 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
       }
     }
 
+    if (parts) drawFormParts(c, parts, 'back', L, rx, ry, frame);
     drawCape(c, L, rx, ry, ux, wind, frame);
 
     // Back weapon + back arm
@@ -2100,7 +2152,9 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
 
     drawLegs(c, L, rig.legs, rx, ry);
     drawTorso(c, L, rx, ry, ux, form, L.aura, rig.backView);
-    drawHead(c, L, headX, headY, rig.expr, form, rig.backView, frame, opts.glowEyes);
+    // An evolved form brings its own crown and wings (as parts); the generic ★4 ones step aside but keep the lit eyes.
+    drawHead(c, L, headX, headY, rig.expr, noWings ? Math.min(form, 3) : form, rig.backView, frame, opts.glowEyes || (noWings && form === 4));
+    if (parts) drawFormParts(c, parts, 'front', L, headX, headY, frame);
 
     // Smear behind the front arm so the blade reads on top of it
     if (rig.smear && !hands) {
@@ -2133,6 +2187,8 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
         fistScale: rig.fistScale,
         charge: rig.charge,
         jab: rig.jab,
+        palette: weaponPalette,
+        mod: killed('glow') ? undefined : weaponMod,
       });
     } else {
       drawWeapon(c, L, weapon, fh, rig.wa, rig.ext, form);
@@ -2220,6 +2276,13 @@ export function drawWarriorChibi(ctx: CanvasRenderingContext2D, opts: DrawWarrio
 
   if (off) {
     ctx.save();
+    if (formScale && formScale > 1) {
+      // About the feet; nearest-neighbour (smoothing is off), capped to keep the head inside the 64x48 canvas.
+      const k = Math.min(1.2, formScale);
+      ctx.translate(rx, ry);
+      ctx.scale(k, k);
+      ctx.translate(-rx, -ry);
+    }
     const flip = clamp01(opts.flip ?? 0);
     if (flip > 0 && flip < 1 && !killed('flip')) {
       ctx.translate(rx, ry - 15);

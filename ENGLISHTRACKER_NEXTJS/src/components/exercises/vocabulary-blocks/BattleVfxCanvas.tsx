@@ -23,10 +23,11 @@ import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { drawBossStage, drawTelegraph } from './boss-stage';
 import { heroRamp, sparkRamp, ultiProgress, type PixelFxTuning } from './pixel-fx-layer';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
+import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { SCHOOLS } from './hero-schools';
 import { drawUltiStage } from './ulti-stage';
 import { drawDomain, SCHOOL_MOTIF } from './domain-stage';
-import { warmListFor } from './fx-warmup';
+import { warmEvolvedFor, warmListFor } from './fx-warmup';
 import { HERO_PALETTE } from './hero-palettes';
 import { HERO_WEAPON_FORGE } from '../../../lib/weapon-forge';
 import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
@@ -2101,6 +2102,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   useEffect(() => {
     pxLayer.current?.warm(warmListFor(warriorId, bossId));
   }, [warriorId, bossId]);
+  // The evolved ultimates warm a little later, off the first-answer path (setTimeout: Safari has no requestIdleCallback).
+  useEffect(() => {
+    const id = setTimeout(() => pxLayer.current?.warm(warmEvolvedFor(warriorId)), 2500);
+    return () => clearTimeout(id);
+  }, [warriorId]);
 
   const clear = () => {
     state.current.overlays = [];
@@ -2263,7 +2269,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         if (spec?.ultiId && spec.warriorId && finBeat) {
           pxLayer.current?.ultimate(spec.warriorId, ultiProgress(frame.progress, finBeat.start), {
             x: frame.bossCenter[0], y: frame.bossCenter[1], floorY: height * (frame.keyboardOpen ? 0.9 : 0.87),
-            scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors, spec.warriorId), still: true,
+            scale: s.pxScale, seed: s.seed + 7, palette: heroRamp(spec.colors, spec.warriorId), still: true, ultiForm: spec.paletteTier,
           }, frame.nowMs, true);
         }
         return;
@@ -2381,7 +2387,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       setBackUlti(stagedUlti);
       const ultiU = stagedUlti && finBeat && hero ? ultiProgress(frame.progress, finBeat.start) : 0;
       if (stagedUlti && finBeat && hero) {
-        for (const phase of HERO_IDENTITY[spec!.warriorId!].ulti.phases) {
+        for (const phase of heroUltiAt(spec!.warriorId!, spec!.paletteTier)!.phases) {
           if (phase.shake && phase.start > s.ultiU && phase.start <= ultiU) {
             s.flash = Math.max(s.flash, Math.min(0.6, phase.shake * 0.08));
             s.flashColor = colors[2];
@@ -2390,7 +2396,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         s.ultiU = ultiU;
         pxLayer.current?.ultimate(spec!.warriorId!, ultiU, {
           x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale,
-          seed: s.seed + 7, palette: heroRamp(colors, spec!.warriorId), sparks: sparkRamp(colors),
+          seed: s.seed + 7, palette: heroRamp(colors, spec!.warriorId), sparks: sparkRamp(colors), ultiForm: spec!.paletteTier,
           hx: hero.rect.x + hero.rect.w * 0.7, hy: hero.rect.y + hero.rect.h * 0.5,
         }, frame.nowMs, false);
       }
@@ -2787,7 +2793,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           drawDomain(dctx ?? ctx, SCHOOL_MOTIF[school], ultiU, stageView);
           if (dctx) s.domainOn = true;
         }
-        drawUltiStage(ctx, HERO_IDENTITY[spec!.warriorId!].ulti.staging, ultiU, stageView);
+        drawUltiStage(ctx, heroUltiAt(spec!.warriorId!, spec!.paletteTier)!.staging, ultiU, stageView);
       }
 
       // Finisher signature (the skill's own look) for warriors without a staged ultimate.

@@ -23,6 +23,7 @@ import {
   type HeroSkillSpec,
   type HeroTransformState,
   type MatchWarriors,
+  heroTransformMsFor,
 } from './combat-engine';
 import { exchangeEnterAction, heroSequenceTailMs } from './exchange-skip';
 import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } from '@/lib/gacha/battle-heroes';
@@ -272,13 +273,14 @@ export function TestBlock({
           isUlti: Boolean(promotionSpec) || (stageClearedNow && opponentMode !== 'ghost'),
           isStageClear: stageClearedNow && opponentMode !== 'ghost',
           isPromoting: Boolean(promotionSpec),
+          transformMs: heroTransformMsFor(newForm),
           warriorId: heroSkillSpec.warriorId,
         });
         exchangeEndsAt.current = performance.now() + Math.max(850, holdMs);
         exchangeSkip.current = {
           cardId: card.id,
           skipped: false,
-          tailMs: heroSequenceTailMs({ isStageClear: stageClearedNow && opponentMode !== 'ghost', isPromoting: Boolean(promotionSpec) }),
+          tailMs: heroSequenceTailMs({ isStageClear: stageClearedNow && opponentMode !== 'ghost', isPromoting: Boolean(promotionSpec), transformMs: heroTransformMsFor(newForm) }),
         };
         audioManager.playHeroSkill(heroSkill);
         if (stageClearedNow && opponentMode !== 'ghost') {
@@ -501,6 +503,7 @@ export function TestBlock({
             seals={seals}
             streak={streak}
             heroForm={displayForm}
+            awakened={starState.awakened}
             warriorId={matchWarriors[transformState.form]}
             auraColor={auraColor}
             combo={streak >= 3 && revealed && correctChoice}

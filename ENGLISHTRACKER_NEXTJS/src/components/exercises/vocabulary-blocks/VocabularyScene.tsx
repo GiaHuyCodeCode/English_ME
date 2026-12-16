@@ -7,6 +7,8 @@ import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle, type UltiOverlayKind } from './BattleVfxCanvas';
 import { resolveDomainHud } from './domain-stage';
 import { CinematicCutaway } from './CinematicCutaway';
+import EvolutionFx from './EvolutionFx';
+import { EVOLUTION_MS, evolutionStage, type EvoStage, type EvoTier } from './hero-evolution';
 import type { CutawayArt } from './cutaway-art';
 import type { CinematicScript } from './cinematic-director';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
@@ -45,6 +47,7 @@ import {
   selectBossSkill,
   STAGE_CLEAR_PAUSE_MS,
   HERO_TRANSFORM_MS,
+  heroTransformMsFor,
   WARRIOR_ROSTER,
   type BossActorPose,
   type BossSkillId,
@@ -60,7 +63,7 @@ import {
 import { elementOf } from './pixel-fx-catalog';
 import { HERO_IDENTITY } from './hero-identity/index';
 import { formatOpponentName } from './opponent-display';
-import { HERO_PALETTE } from './hero-palettes';
+import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 import PerfProbe from './PerfProbe';
 import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
@@ -218,6 +221,7 @@ export default function VocabularyScene({
   combo = false,
   streak = 0,
   heroForm: heroFormProp,
+  awakened = false,
   warriorId: warriorIdProp,
   overlay,
   heroSkill,
@@ -266,6 +270,8 @@ export default function VocabularyScene({
   combo?: boolean;
   streak?: number;
   heroForm?: HeroForm;
+  /** Streak 20: the hero awakens, its ★4 form ablaze (banner once, aura while it lasts). */
+  awakened?: boolean;
   warriorId?: WarriorArchetypeId;
   /** Drawn over the arena (the Hero chủ lực choice). */
   overlay?: ReactNode;
@@ -374,7 +380,7 @@ export default function VocabularyScene({
   const domainRef = useRef<HTMLCanvasElement>(null);
   const damageRef = useRef<HTMLDivElement>(null);
   const ultiFxRef = useRef<HTMLDivElement>(null);
-  const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm } | null>(null);
+  const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm; evo?: { stage: EvoStage; tier: EvoTier } } | null>(null);
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
   const finishedExchangeRef = useRef('');
   const exchangeStartRef = useRef({ key: '', at: 0 });
@@ -466,7 +472,9 @@ export default function VocabularyScene({
     && ['first-correct', 'corrected'].includes(effectivePhase);
   const actorForm: HeroForm = replay ? heroSkillSpec!.paletteTier : promoting ? shown.form : heroForm;
   const actorWarriorId = replay ? heroSkillSpec!.warriorId : promoting ? shown.warriorId : warriorId;
-  const warriorColor = HERO_PALETTE[shown.warriorId ?? '']?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
+  // The evolved form on stage right now: tints the hero's lingering aura and renames its ultimate.
+  const evoNow = evolutionStage(shown.warriorId, shown.form);
+  const warriorColor = heroPaletteFor(shown.warriorId, shown.form)?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
 
   useEffect(() => {
     if (promoting) return;
@@ -478,7 +486,7 @@ export default function VocabularyScene({
   const [settledExchangeKey, setSettledExchangeKey] = useState<string | null>(null);
   const ultiWarrior = getWarriorDef(heroSkillSpec?.warriorId ?? actorWarriorId);
   // The hero's ultimate opens its domain (replacing bossHud) and closes it cleanly when the exchange settles.
-  const { ultiDef, domainHud } = resolveDomainHud({
+  const { ultiDef, domainHud: baseDomainHud } = resolveDomainHud({
     combatPhase,
     isWrongPhase: effectivePhase === 'wrong',
     isUlti: Boolean(heroSkillSpec?.isUlti),
@@ -488,8 +496,11 @@ export default function VocabularyScene({
     settledExchangeKey,
     hasIdentity: Boolean(HERO_IDENTITY[ultiWarrior.id]),
     warrior: ultiWarrior,
-    palette: HERO_PALETTE[ultiWarrior.id],
+    palette: heroPaletteFor(ultiWarrior.id, actorForm),
   });
+  // An evolved hero's ultimate carries the name of the form it is cast in.
+  const evoUlti = evolutionStage(ultiWarrior.id, actorForm)?.ulti;
+  const domainHud = baseDomainHud && evoUlti ? { ...baseDomainHud, title: evoUlti } : baseDomainHud;
   const laughing = effectivePhase === 'wrong' && Boolean(bossLine?.laugh);
   const charging = !isGhostMode && Boolean(parryCharge) && !combatPhase;
   const accent = battleAccent(!isGhostMode && isStageClear, promoting, bonusTags, effectivePhase === 'corrected');
@@ -514,8 +525,8 @@ export default function VocabularyScene({
   // Hero ultimate gauge: fills over the 5 right answers that lead to the next transformation.
   const ultiCharge = (streak % 5) / 5;
   // One cast title at a time, top-centre between the fighters: transformation, hero ultimate or boss ultimate.
-  const castTitle = transformFx ? { key: 'tf' + transformFx.id, name: transformFx.name, color: transformFx.color }
-    : ultiDef ? { key: 'hu' + effectiveEventKey, name: ultiDef.title, color: HERO_PALETTE[ultiDef.id]?.[2] ?? ultiDef.glowColor }
+  const castTitle = transformFx && !transformFx.evo ? { key: 'tf' + transformFx.id, name: transformFx.name, color: transformFx.color }
+    : ultiDef ? { key: 'hu' + effectiveEventKey, name: evoUlti ?? ultiDef.title, color: heroPaletteFor(ultiDef.id, actorForm)?.[2] ?? ultiDef.glowColor }
     : bossUltInfo ? { key: 'bu' + effectiveEventKey, name: bossUltInfo.name, color: bossUltInfo.colors[1] }
     : null;
   const shadowBoss = !isGhostMode && Boolean(shadowBossId) && shadowBossId === stage.id && stageIndex === sizes.length - 1;
@@ -659,11 +670,30 @@ export default function VocabularyScene({
     // Same hero, higher form (Hero chủ lực): a power-up reveal. Same hero, same form: nothing to show.
     if (shown.form < prev.form || (shown.warriorId === prev.warriorId && shown.form === prev.form) || !shown.warriorId) return;
     const def = getWarriorDef(shown.warriorId);
+    // A hero with an evolution arc gets its own scene for this star; the rest keep the generic burst.
+    const evoStage = shown.warriorId === prev.warriorId ? evolutionStage(shown.warriorId, shown.form) : undefined;
     audioManager.playTransform();
-    setTransformFx({ id: Date.now(), name: def.name, title: def.title, color: HERO_PALETTE[def.id]?.[1] ?? def.primaryColor, form: shown.form });
+    setTransformFx({
+      id: Date.now(), name: def.name, title: def.title, color: HERO_PALETTE[def.id]?.[1] ?? def.primaryColor, form: shown.form,
+      evo: evoStage ? { stage: evoStage, tier: shown.form as EvoTier } : undefined,
+    });
     if (transformTimer.current) clearTimeout(transformTimer.current);
-    transformTimer.current = setTimeout(() => setTransformFx(null), HERO_TRANSFORM_MS);
+    transformTimer.current = setTimeout(() => setTransformFx(null), evoStage ? EVOLUTION_MS[shown.form as EvoTier] : HERO_TRANSFORM_MS);
   }, [shown.form, shown.warriorId]);
+
+  // Streak 20: the awakening scene plays once when it starts.
+  const wasAwakened = useRef(false);
+  useEffect(() => {
+    const was = wasAwakened.current;
+    wasAwakened.current = awakened;
+    if (!awakened || was || !shown.warriorId || shown.form < 4) return;
+    const stage = evolutionStage(shown.warriorId, 5);
+    if (!stage) return;
+    audioManager.playTransform();
+    setTransformFx({ id: Date.now(), name: stage.name, title: '', color: stage.c1, form: shown.form, evo: { stage, tier: 5 } });
+    if (transformTimer.current) clearTimeout(transformTimer.current);
+    transformTimer.current = setTimeout(() => setTransformFx(null), EVOLUTION_MS[5]);
+  }, [awakened, shown.form, shown.warriorId]);
 
   useEffect(() => () => {
     if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
@@ -1416,7 +1446,7 @@ export default function VocabularyScene({
           wearTimer.current = setTimeout(() => {
             wearTimer.current = null;
             setArenaWear((w) => Math.min(ARENA_WEAR_MAX, w + 1));
-          }, promoting && !effectiveClear ? PROMOTE_AFTER_MS + HERO_TRANSFORM_MS + WEAR_DELAY_MS : WEAR_DELAY_MS);
+          }, promoting && !effectiveClear ? PROMOTE_AFTER_MS + heroTransformMsFor(shown.form) + WEAR_DELAY_MS : WEAR_DELAY_MS);
         }
         // The boss keeps acting after the exchange: it gloats over the hero, or picks itself up off the floor.
         if (!isGhostMode && !(finished && opened) && !effectiveClear) {
@@ -1446,7 +1476,7 @@ export default function VocabularyScene({
         if (!wrong) {
           // Hero is back at its spot: hand over to the next word now, or once the new warrior is revealed
           // (and the next boss walks in, after a stage clear).
-          const after = (promoting ? HERO_TRANSFORM_MS + (effectiveClear ? 0 : PROMOTE_AFTER_MS) : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
+          const after = (promoting ? heroTransformMsFor(shown.form) + (effectiveClear ? 0 : PROMOTE_AFTER_MS) : 0) + (effectiveClear ? STAGE_CLEAR_PAUSE_MS : 0);
           if (exchangeEndTimer.current) clearTimeout(exchangeEndTimer.current);
           if (after > 0 || ultiMove) exchangeEndTimer.current = setTimeout(() => onHeroExchangeEndRef.current?.(), Math.max(after, ultiMove ? ULTI_HANDOVER_MS : 34));
           else onHeroExchangeEndRef.current?.();
@@ -1524,7 +1554,6 @@ export default function VocabularyScene({
             } as CSSProperties}
             aria-label={`Lãnh địa ${domainHud.heroName}: ${domainHud.title}`}
           >
-            <span className={styles.domainHero}>Lãnh địa · {domainHud.heroName}</span>
             <strong className={styles.domainTitle}>{domainHud.title}</strong>
             <span className={styles.domainBar} aria-hidden='true' />
           </div>
@@ -1582,7 +1611,7 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={replay ? actorForm : shown.form}
@@ -1594,6 +1623,7 @@ export default function VocabularyScene({
               canvasRef={heroCanvasRef}
               driven={driving}
             />
+            {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
             {cleared[0] && <span className={styles.afterimage} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
@@ -1620,7 +1650,10 @@ export default function VocabularyScene({
 
         {(rageReady || finalBlow) && <span className={styles.dangerAura} data-kind={rageReady ? 'rage' : 'final'} aria-hidden="true" />}
         {stageFx && !stageFx.cleared && <span key={stageFx.id} className={styles.entrancePulse} aria-hidden="true" />}
-        {transformFx && (
+        {transformFx?.evo && (
+          <EvolutionFx key={transformFx.id} stage={transformFx.evo.stage} tier={transformFx.evo.tier} starLabel={'★'.repeat(transformFx.evo.tier)} />
+        )}
+        {transformFx && !transformFx.evo && (
           <div key={transformFx.id} className={styles.transformFx}
             style={{ '--tf-color': transformFx.color } as CSSProperties} aria-hidden="true">
             <span className={styles.transformBurst} />

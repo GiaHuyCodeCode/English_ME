@@ -14,6 +14,6 @@ export function exchangeEnterAction(nowMs: number, exchangeEndsAtMs: number, ski
 }
 
 /** What still plays once the exchange itself is over: the stage-clear pause and the new warrior's reveal. */
-export function heroSequenceTailMs(params: { isStageClear: boolean; isPromoting: boolean }): number {
-  return (params.isStageClear ? STAGE_CLEAR_PAUSE_MS : 0) + (params.isPromoting ? HERO_TRANSFORM_MS : 0) + 200;
+export function heroSequenceTailMs(params: { isStageClear: boolean; isPromoting: boolean; transformMs?: number }): number {
+  return (params.isStageClear ? STAGE_CLEAR_PAUSE_MS : 0) + (params.isPromoting ? params.transformMs ?? HERO_TRANSFORM_MS : 0) + 200;
 }
