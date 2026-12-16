@@ -71,7 +71,8 @@ export const ShopFx = forwardRef<ShopFxHandle, { litKey: string }>(function Shop
         const r = el.getBoundingClientRect();
         const x = r.left + r.width / 2 - h.left;
         const y = r.bottom - h.top - 22;
-        c.spawn(PFX.runeCircle, { x, y, floorY: y, scale: SCALE, seed: 8 + i, palette: AURA[el.dataset.fxKind ?? 'THUONG'] }, now);
+        // A looping effect stops after one cycle unless `fit` says how long to run: keep it going while the page is open.
+        c.spawn(PFX.runeCircle, { x, y, floorY: y, scale: SCALE, seed: 8 + i, palette: AURA[el.dataset.fxKind ?? 'THUONG'], fit: 3600 } as never, now);
       });
     };
     place();
