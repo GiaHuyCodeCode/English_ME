@@ -231,3 +231,8 @@ html:has([data-portal="teacher"]) body::before { background: hsl(var(--backgroun
   .chest-tap--picking { animation: none; }
   .chest-spark { display: none; }
 }
+
+/* Result board: the podium steps rise once when the board opens. */
+.result-step { transform-origin: bottom; animation: result-rise .5s cubic-bezier(.16,1,.3,1) both; }
+@keyframes result-rise { from { transform: scaleY(.15); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .result-step { animation: none; } }
