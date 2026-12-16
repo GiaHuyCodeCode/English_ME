@@ -24,11 +24,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const isStudentLogin = pathname === '/login';
   const isLobbyRoot = pathname === '/';
   const isTeacherArea = pathname?.startsWith('/teacher') && !isTeacherLogin;
-  const isPublicAuthPage = isTeacherLogin || isStudentLogin || isLobbyRoot || pathname === '/dev-preview';
+  const isPublicAuthPage = isTeacherLogin || isStudentLogin || isLobbyRoot;
 
   useEffect(() => {
     let active = true;
-    if (pathname === '/dev-preview') { setMounted(true); return; }
     setSessionError('');
     const cached = getCurrentUser();
     if (cached) {
