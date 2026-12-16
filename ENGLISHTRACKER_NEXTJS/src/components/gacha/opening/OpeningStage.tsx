@@ -243,7 +243,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
         <Tunnel key={kind === 'fact' ? `f${factIndex}` : kind === 'tear' ? 'tear' : 'idle'} neon={neon} wall={look.wall}
           rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle} doorClass={doorClass} doorStyle={doorStyle}>
           {phase === 'bag' && (
-            <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`}>
+            <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`} style={{ '--glow': look.neon } as CSSProperties}>
               <PixelChest kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
             </div>
           )}

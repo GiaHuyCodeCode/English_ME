@@ -17,7 +17,10 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
   const total = state.starterLeft + state.freeThuong + state.freeKhamPha;
   const starterIncomplete = state.starterLeft > 0 || state.cards.length === 0;
   const user = getCurrentUser();
-  const key = `et-chest-guide:${context}:${user?.studentId || user?.username || 'anon'}`;
+  const who = user?.studentId || user?.username || 'anon';
+  const key = `et-chest-guide:${context}:${who}`;
+  // "Không nhắc lại" (shop only): the guide stops opening by itself; the Hướng dẫn button still shows it.
+  const muteKey = `et-chest-guide-mute:${context}:${who}`;
 
   useEffect(() => {
     if (context === 'lobby') void refreshGachaState().catch(() => {});
@@ -28,13 +31,19 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
       setOpen(false);
       return;
     }
+    if (context === 'bag' && safeLocalStorageGet(muteKey) === '1') return;
     const seen = Number(safeLocalStorageGet(key) ?? 0);
     if (total > seen) setOpen(true);
-  }, [total, key]);
+  }, [total, key, muteKey, context]);
 
   const close = () => {
     safeLocalStorageSet(key, String(total));
     setOpen(false);
+  };
+
+  const closeForGood = () => {
+    safeLocalStorageSet(muteKey, '1');
+    close();
   };
 
   const nonDismissible = context === 'lobby' && starterIncomplete;
@@ -74,9 +83,16 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
           </Link>
         </div>
       ) : (
-        <Button onClick={close} className="min-h-[44px]">
-          {starterIncomplete ? 'Mở rương ngay' : 'Đã hiểu'}
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {!starterIncomplete && (
+            <Button variant="ghost" onClick={closeForGood} className="min-h-[44px]">
+              Không nhắc lại
+            </Button>
+          )}
+          <Button onClick={close} className="min-h-[44px]">
+            {starterIncomplete ? 'Mở rương ngay' : 'Đã hiểu'}
+          </Button>
+        </div>
       )}
     >
       <div className="space-y-4">
