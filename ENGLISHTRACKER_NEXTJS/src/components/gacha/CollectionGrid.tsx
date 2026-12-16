@@ -7,7 +7,7 @@ import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { cardWork } from '@/lib/gacha/short-names';
 import { HeroArtCard } from './HeroArtCard';
-import { HeroSprite } from './HeroSprite';
+import { HeroShadow } from './HeroShadow';
 
 /**
  * 100 cells grouped by series (the anime or manhwa the hero comes from). Unowned cells are identical "?" cells with the series name; tapping one shows a
@@ -60,12 +60,10 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
                         type="button"
                         onClick={() => show(hero)}
                         aria-label={`Hero chưa mở, từ ${hero.work}`}
-                        className="flex aspect-[4/5] w-full cursor-pointer flex-col items-center justify-end gap-1 overflow-hidden rounded-xl border border-dashed border-border bg-foreground/[0.04] px-1 pb-2 text-center"
+                        className="relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-xl border border-dashed border-border bg-foreground/[0.04] text-center"
                       >
-                        <span className="flex flex-1 items-center justify-center" aria-hidden="true">
-                          <HeroSprite heroId={hero.id} form={1} scale={2} className="[&_img]:opacity-70 [&_img]:brightness-0" />
-                        </span>
-                        <span className="block w-full truncate text-[11px] leading-tight text-muted-foreground">{cardWork(hero.work)}</span>
+                        <HeroShadow heroId={hero.id} />
+                        <span className="absolute inset-x-0 bottom-0 block truncate bg-background/85 px-1 py-1.5 text-[11px] leading-tight text-muted-foreground">{cardWork(hero.work)}</span>
                       </button>
                     )}
                   </li>
