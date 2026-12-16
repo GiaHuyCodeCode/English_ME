@@ -65,31 +65,26 @@ def _interp_rows(pts):
         for y in range(p, q + 1): out[y] = pts[p] + (pts[q] - pts[p]) * (y - p) / (q - p)
     return {y: int(round(w / 2)) * 2 for y, w in out.items()}
 def body_geometry(sex='male'):
-    """Soft, joint-ready body (100px figure: head 20-49, neck 50-51, shoulders 52, hips 84, feet 119)."""
+    """Hand-built heroic male body (100px figure: head 20-49, neck 50-52, shoulders 53, hips 84, feet 119)."""
     F = sex == 'female'
-    if F: tw = {50: 8, 51: 8, 52: 12, 53: 17, 54: 21, 55: 24, 56: 25, 58: 26, 62: 26, 66: 24, 70: 21, 74: 18, 77: 16, 80: 18, 82: 21, 84: 24, 86: 24, 87: 22}
-    else: tw = {50: 10, 51: 10, 52: 14, 53: 20, 54: 27, 55: 32, 56: 35, 57: 37, 58: 38, 61: 38, 66: 35, 70: 32, 74: 28, 78: 24, 81: 23, 83: 26, 85: 28, 87: 26}
-    torso = sym62(_interp_rows(tw))
-    core = sym62(_interp_rows({53: 12, 55: 18, 70: 16, 74: 14, 82: 14, 86: 18} if F else {53: 14, 55: 22, 70: 24, 74: 22, 82: 20, 86: 24}))
-    if F:
-        pts = [(51.5, 58.0), (49.2, 63), (47.4, 68.5), (45.6, 74), (44.0, 78.5), (43.2, 82.8)]; rad = [3.4, 3.0, 2.7, 2.6, 2.3, 2.7]
-    else:
-        pts = [(46.4, 58.4), (43.6, 63.6), (42.0, 69.0), (40.8, 74.0), (39.8, 78.6), (39.2, 82.8)]; rad = [5.4, 4.8, 4.0, 4.1, 3.3, 4.3]
+    torso = sym62(_interp_rows(({50: 8, 51: 8, 52: 16, 53: 22, 54: 24, 55: 26, 61: 26, 66: 24, 70: 21, 74: 18, 77: 16, 80: 18, 83: 22, 86: 24} if F else {50: 10, 51: 10, 52: 22, 53: 30, 54: 36, 55: 38, 61: 38, 66: 35, 70: 32, 74: 28, 78: 24, 82: 24, 84: 27, 86: 28})))
+    core = sym62(_interp_rows({53: 14, 55: 18, 70: 16, 74: 14, 82: 14, 86: 18} if F else {53: 22, 55: 26, 70: 25, 74: 23, 82: 22, 86: 26}))
+    pts = [(51.0, 58.5), (47.5, 68.5), (44.5, 77.5), (43.5, 82.5)] if F else [(46.0, 58.0), (42.0, 68.5), (39.6, 77.5), (38.8, 82.5)]
+    rad = [3.0, 2.6, 2.2, 2.6] if F else [4.8, 4.2, 3.5, 4.0]
     arm = capsule(pts, rad)
-    idx = np.arange(W); ok = (125 - idx >= 0) & (125 - idx < W)
-    armR = np.zeros_like(arm); armR[:, 125 - idx[ok]] = arm[:, idx[ok]]
+    arms = arm | arm[:, ::-1][:, :]     # mirrored below
+    # mirror about x=62.5 : x' = 125 - x
+    armR = np.zeros_like(arm); armR[:, 125 - np.arange(W)[(125 - np.arange(W) >= 0) & (125 - np.arange(W) < W)]] = arm[:, np.arange(W)[(125 - np.arange(W) >= 0) & (125 - np.arange(W) < W)]]
     arms = arm | armR
-    # legs from smooth edge curves (thigh -> knee dent -> calf bulge -> ankle), then a turned-out foot
-    ys = np.arange(84, 115)
-    inner = np.interp(ys, [84, 91, 98, 104, 110, 114], [62.2, 61.2, 60.0, 59.2, 58.3, 57.6])
-    outer = np.interp(ys, [84, 89, 96, 101, 106, 110, 114], [49.0, 49.2, 50.2, 51.4, 50.9, 52.0, 53.0])
-    if F: outer = outer + np.interp(ys, [84, 96, 114], [2.0, 3.0, 2.8])
     legL = np.zeros((H, W), bool)
-    for y, o, i in zip(ys, outer, inner): legL[y, int(round(o)):int(round(i)) + 1] = True
-    foot = {115: (51, 58), 116: (49, 58), 117: (47, 58), 118: (46, 57), 119: (46, 56)}
-    for y, (x0, x1) in foot.items(): legL[y, x0 + (2 if F else 0):x1 + 1] = True
-    legR = np.zeros_like(legL); legR[:, 125 - idx[ok]] = legL[:, idx[ok]]
-    return torso, core, arm | armR, legL | legR
+    R_ = {84: (49, 62), 85: (49, 62), 86: (49, 62), 87: (49, 62), 88: (49, 62), 89: (49, 62), 90: (49, 61), 91: (50, 61), 92: (50, 61), 93: (50, 61), 94: (50, 60), 95: (50, 60), 96: (50, 60), 97: (50, 60), 98: (50, 60), 99: (50, 60),
+          100: (51, 59), 101: (51, 59), 102: (51, 59), 103: (51, 59), 104: (51, 59), 105: (51, 58), 106: (51, 58), 107: (51, 58), 108: (51, 58), 109: (51, 58), 110: (51, 57), 111: (51, 57), 112: (51, 57), 113: (51, 57), 114: (51, 57),
+          115: (50, 57), 116: (48, 57), 117: (46, 57), 118: (45, 56), 119: (45, 55)}
+    for y, (x0, x1) in R_.items(): legL[y, x0 + ((2 if y < 95 else 3 if y <= 114 else 2) if F else 0):x1 + 1] = True
+    legR = np.zeros_like(legL); legR[:, np.arange(W)[::-1][:]] = legL[:, :]   # plain mirror (x -> 127-x) then shift by -2 below
+    legR = np.roll(legR, -2, axis=1)                                          # 127-x -> 125-x
+    legs = legL | legR
+    return torso, core, arms, legs
 def capsule(pts, radii):
     S = 8; im = Image.new('L', (W * S, H * S), 0); d = ImageDraw.Draw(im)
     for (x, y), r in zip(pts, radii): d.ellipse([(x - r + .5) * S, (y - r + .5) * S, (x + r + .5) * S, (y + r + .5) * S], fill=255)
