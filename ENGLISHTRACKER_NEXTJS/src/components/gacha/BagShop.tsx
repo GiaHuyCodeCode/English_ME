@@ -61,8 +61,12 @@ function blockReason(kind: BagKind, state: GachaState, entry: ShopEntry): string
   if (state.bagsToday >= state.dailyLimit) return 'Hết lượt hôm nay';
   return null;
 }
-function isFree(kind: BagKind, state: GachaState) {
-  return (kind === 'KHAM_PHA' && state.freeKhamPha > 0) || (kind === 'THUONG' && state.freeThuong > 0);
+/** Free chests of both kinds are counted on the Rương Lữ Hành card; Thường credits go first, Khám phá credits last. */
+function freeTotal(state: GachaState) {
+  return state.freeThuong + state.freeKhamPha;
+}
+function freeKind(state: GachaState): BagKind {
+  return state.freeThuong > 0 ? 'THUONG' : 'KHAM_PHA';
 }
 
 export function BagShop({ state, busy, onOpen }: Props) {
@@ -71,9 +75,10 @@ export function BagShop({ state, busy, onOpen }: Props) {
   if (!entry) return null;
   const pity = state.pityScope === `ALL:${entry.scopeId}` ? state.pity : 0;
   // A free Khám phá credit is spent from the Rương Lữ Hành card, so the paid Khám phá chest waits until it is used.
-  const canOpen = (kind: BagKind) =>
-    blockReason(kind, state, entry) === null &&
-    (kind === 'KHAM_PHA' ? state.freeKhamPha === 0 && state.coins >= entry.prices[kind] : isFree(kind, state) || state.coins >= entry.prices[kind]);
+  const canOpen = (kind: BagKind) => {
+    if (kind === 'THUONG' && freeTotal(state) > 0) return blockReason(freeKind(state), state, entry) === null;
+    return blockReason(kind, state, entry) === null && (kind !== 'KHAM_PHA' || state.freeKhamPha === 0) && state.coins >= entry.prices[kind];
+  };
   const litKey = BAGS.map((bag) => (canOpen(bag.kind) ? '1' : '0')).join('');
 
   return (
@@ -97,11 +102,11 @@ export function BagShop({ state, busy, onOpen }: Props) {
           {BAGS.map((bag) => {
             const price = entry.prices[bag.kind];
             const base = bagPrice(bag.kind, entry.size);
-            const free = bag.kind === 'THUONG' && state.freeThuong > 0;
+            const free = bag.kind === 'THUONG' && freeTotal(state) > 0;
             const waitsForFree = bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0;
             const short = !free && !waitsForFree && state.coins < price;
             // A coin shortfall keeps the price on the button; the chest just stays dark. Other blocks name themselves.
-            const reason = blockReason(bag.kind, state, entry);
+            const reason = blockReason(free ? freeKind(state) : bag.kind, state, entry);
             const lit = canOpen(bag.kind);
             const tier = CHEST_TIER[bag.kind];
             return (
@@ -118,24 +123,14 @@ export function BagShop({ state, busy, onOpen }: Props) {
                       type="button"
                       className={styles.open}
                       disabled={busy || !lit}
-                      onClick={(e) => { if (!free) fx.current?.coin(e.currentTarget.closest('li')?.querySelector('[data-fx-kind]') ?? e.currentTarget); onOpen(entry, bag.kind); }}
+                      onClick={(e) => { if (!free) fx.current?.coin(e.currentTarget.closest('li')?.querySelector('[data-fx-kind]') ?? e.currentTarget); onOpen(entry, free ? freeKind(state) : bag.kind); }}
                     >
-                      {reason ?? (free ? <>Mở · x{state.freeThuong}</> : <>Mở · <CoinAmount value={price} /></>)}
+                      {reason ?? (free ? <>Mở · x{freeTotal(state)}</> : <>Mở · <CoinAmount value={price} /></>)}
                       {waitsForFree && !reason && <span className="sr-only"> (dùng rương Khám phá miễn phí ở Rương Lữ Hành trước)</span>}
                       {short && !reason && <span className="sr-only"> (chưa đủ coin)</span>}
                     </button>
                     {lit && !free && price !== base && <s className={styles.was}>{base}</s>}
                   </div>
-                  {bag.kind === 'THUONG' && state.freeKhamPha > 0 && (
-                    <button
-                      type="button"
-                      className={styles.freeOpen}
-                      disabled={busy || blockReason('KHAM_PHA', state, entry) !== null}
-                      onClick={() => onOpen(entry, 'KHAM_PHA')}
-                    >
-                      Khám phá miễn phí · x{state.freeKhamPha}
-                    </button>
-                  )}
                 </div>
               </li>
             );

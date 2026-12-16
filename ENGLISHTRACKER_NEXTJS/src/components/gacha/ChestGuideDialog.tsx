@@ -89,8 +89,8 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
           )}
           {(state.freeThuong > 0 || state.freeKhamPha > 0) && (
             <li>
-              Rương miễn phí nằm trong thẻ <b>Rương Lữ Hành</b>: nút ghi <b>“Mở · x{state.freeThuong || 1}”</b> (số sau chữ x là số rương còn lại), không tốn coin.
-              {state.freeKhamPha > 0 && <> Lượt Khám phá miễn phí có nút riêng ngay bên dưới.</>}
+              Rương miễn phí nằm trong thẻ <b>Rương Lữ Hành</b>: nút ghi <b>“Mở · x{state.freeThuong + state.freeKhamPha || 1}”</b> (số sau chữ x là số rương còn lại), không tốn coin.
+              {state.freeKhamPha > 0 && <> Lượt Khám phá miễn phí cũng được cộng vào số này (luôn ra hero chưa có).</>}
             </li>
           )}
           <li>Chạm vào hình rương để thử cạy khoá: rương sẽ rung và toé tia lửa.</li>
