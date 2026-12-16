@@ -34,7 +34,7 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
   return (
     <section aria-label="Sưu tập" className="space-y-5">
       <p className="text-sm text-muted-foreground" role="status">
-        Đã sưu tầm {cards.length}/{HERO_CATALOG.length} hero. Chạm vào ô "?" để xem gợi ý.
+        {cards.length}/{HERO_CATALOG.length} hero · chạm ô "?" để xem gợi ý
       </p>
       {groups.map(([work, heroes]) => {
         const have = heroes.filter((h) => owned.has(h.id)).length;

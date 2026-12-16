@@ -48,15 +48,15 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
       style={{ borderColor: form.main, boxShadow: `0 0 0 1px rgba(0,0,0,.25), 0 6px 22px color-mix(in srgb, ${form.main} 38%, transparent)` } as CSSProperties}
       aria-label={hero.name}
     >
-      <header className="relative flex items-center gap-3 overflow-hidden bg-[#0f1322] p-3 text-white">
+      <header className="relative flex flex-col items-center gap-2 overflow-hidden bg-[#0f1322] p-3 text-center text-white">
         <HeroArt hero={hero} star={card.star} />
-        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#0f1322]/95 via-[#0f1322]/75 to-[#0f1322]/35" />
-        <span className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-xl border bg-[#171c30]/90" style={{ borderColor: form.main }}>
-          <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#0f1322]/80 via-[#0f1322]/60 to-[#0f1322]/80" />
+        <span className="relative flex h-[168px] w-full shrink-0 items-center justify-center rounded-xl border bg-[#171c30]/90" style={{ borderColor: form.main }}>
+          <HeroSprite heroId={hero.id} form={card.star} scale={3} label={hero.name} />
         </span>
-        <div className="relative min-w-0 space-y-1.5">
+        <div className="relative flex min-w-0 flex-col items-center gap-1.5">
           <h3 className="truncate text-lg font-extrabold leading-tight">{hero.name}</h3>
-          <p className="truncate text-xs text-white/80">{hero.work}</p>
+          <p className="max-w-full truncate text-xs text-white/80">{hero.work}</p>
           <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
             <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
           </span>
@@ -72,9 +72,9 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs tabular-nums">
             <span className="inline-flex items-center gap-1 font-semibold text-foreground">
               <Zap size={13} strokeWidth={2} aria-hidden="true" />
-              {next ? `${card.mp}/${next.target} MP → Hình thái ${formOf(card.star + 1).roman}` : `${card.mp} MP`}
+              {next ? `${card.mp}/${next.target} MP` : `${card.mp} MP`}
             </span>
-            <span className="text-secondary-foreground">{next ? `còn ${next.remaining} MP` : 'Hình thái IV · Thẻ Quà'}</span>
+            <span className="text-secondary-foreground">{next ? `→ Hình thái ${formOf(card.star + 1).roman}` : 'Tối đa'}</span>
           </div>
           <div
             className="h-2.5 overflow-hidden rounded-full border border-border-strong bg-foreground/10"
@@ -89,7 +89,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         </div>
 
         <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-          {facts.map((fact) => (
+          {facts.filter((f) => f.kind === 'weapon' || f.kind === 'ulti').map((fact) => (
             <div key={fact.kind} className="rounded-lg border border-border bg-rail px-2.5 py-1.5">
               <dt className="flex items-center gap-1 text-secondary-foreground">
                 {(() => { const Icon = FACT_ICON[fact.kind]; return Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null; })()}

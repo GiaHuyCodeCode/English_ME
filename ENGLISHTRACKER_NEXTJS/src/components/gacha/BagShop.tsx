@@ -15,9 +15,9 @@ import styles from './BagShop.module.css';
 import { CoinAmount } from './Stars';
 
 const BAGS: { kind: BagKind; icon: LucideIcon; promise: string }[] = [
-  { kind: 'THUONG', icon: Shuffle, promise: 'Một hero bất kỳ trong 100 hero. Nếu trùng, hero đó nhận thêm 60 MP.' },
-  { kind: 'KHAM_PHA', icon: Compass, promise: 'Luôn ra một hero bạn chưa có.' },
-  { kind: 'NANG_SAO', icon: ChevronsUp, promise: 'Cộng 60 MP cho một hero bạn đã có, để lên hình thái nhanh hơn.' },
+  { kind: 'THUONG', icon: Shuffle, promise: 'Một hero bất kỳ. Trùng thì +60 MP.' },
+  { kind: 'KHAM_PHA', icon: Compass, promise: 'Luôn ra hero bạn chưa có.' },
+  { kind: 'NANG_SAO', icon: ChevronsUp, promise: 'Hero bạn đã có, +60 MP.' },
 ];
 
 interface Props {
@@ -88,7 +88,7 @@ export function BagShop({ state, busy, onOpen }: Props) {
         <div>
           <h2 className="text-lg font-bold text-[#f1c583]">Tế Đàn</h2>
           <p className="text-sm text-[#c4c9dc]">
-            Bạn đã có {entry.owned}/{entry.size} hero. Rương nào cũng rút từ cả bộ.
+            Đã có {entry.owned}/{entry.size} hero
           </p>
         </div>
         <p className="text-sm font-semibold text-[#fff3d6] tabular-nums" aria-live="polite">
@@ -142,7 +142,7 @@ export function BagShop({ state, busy, onOpen }: Props) {
             <span>Bảo hiểm</span>
             {Array.from({ length: 5 }, (_, i) => <i key={i} className={i < pity ? styles.on : ''} />)}
           </p>
-          <p className="text-sm text-[#c4c9dc]">Rương Lữ Hành thứ 5 liên tiếp chắc chắn ra hero mới.</p>
+          <p className="text-sm text-[#c4c9dc]">Rương Lữ Hành thứ 5 chắc ra hero mới.</p>
         </div>
       </div>
 
@@ -150,21 +150,17 @@ export function BagShop({ state, busy, onOpen }: Props) {
         <summary className="cursor-pointer text-sm font-semibold text-[#fff3d6]">Luật rương và tỉ lệ rơi (công khai)</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>
-            <b className="text-[#fff3d6]">Trùng hero và nâng hình thái:</b> mở trúng hero đã có cộng ngay +60 MP (100 MP → II, 400 MP → III, 1.000 MP → IV).{' '}
-            {state.config.weeklySchool
-              ? <>Nhóm Trường tuần ({state.config.weeklySchool}) được giảm 10% giá.</>
-              : 'Nhóm Trường học của tuần được giảm 10% giá.'}
+            Trùng hero: +60 MP (100 → II, 400 → III, 1.000 → IV).{' '}
+            {state.config.weeklySchool ? <>Trường tuần ({state.config.weeklySchool}) giảm 10%.</> : 'Trường của tuần giảm 10%.'}
           </li>
-          <li>Hero được xếp hạng theo lối chiến đấu. Bảy hạng thường ngang nhau: mọi hero thường có cùng tỉ lệ ra.</li>
           <li>
             <b className="text-[#fff3d6]">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].vi).join(' · ')}</b>:{' '}
-            {100 - LEGENDARY_RATE_PERCENT}% chia đều ({regular} hero, mỗi hero ~{((100 - LEGENDARY_RATE_PERCENT) / regular).toFixed(2)}%)
+            {100 - LEGENDARY_RATE_PERCENT}% chia đều ({regular} hero, ~{((100 - LEGENDARY_RATE_PERCENT) / regular).toFixed(2)}% mỗi hero).
           </li>
           <li>
-            <b className="text-[#fff3d6]">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, mỗi hero ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}%)
+            <b className="text-[#fff3d6]">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}% mỗi hero).
           </li>
-          <li>Rương Khám phá chỉ ra hero chưa có. Rương Nâng sao chỉ ra hero đã có (+60 MP).</li>
-          <li>Tối đa {state.dailyLimit} rương mỗi ngày, làm mới lúc 0h giờ Việt Nam.</li>
+          <li>Tối đa {state.dailyLimit} rương mỗi ngày, làm mới lúc 0h.</li>
         </ul>
       </details>
     </section>

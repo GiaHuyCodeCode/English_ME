@@ -41,9 +41,9 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
       <div className="flex flex-wrap items-start gap-2 rounded-lg border border-border bg-rail px-3.5 py-2.5 text-xs text-secondary-foreground">
         <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         <p className="leading-relaxed">
-          <b className="text-foreground">Mốc hình thái:</b>{' '}
-          <span className="font-mono tabular-nums">100 MP → II · 400 MP → III · 1.000 MP → IV</span>.
-          {' '}Mỗi từ luyện đúng cộng thêm MP (+1 / +0,5 / +0,25 MP, tối đa 3 lượt/từ/ngày) và mở trùng Tướng hoặc Túi Nâng Sao cộng thẳng <b>+60 MP</b>. Đạt <b>Hình thái IV</b> mở khóa gửi Thẻ quà cho bạn.
+          <b className="text-foreground">Hình thái:</b>{' '}
+          <span className="font-mono tabular-nums">100 MP → II · 400 → III · 1.000 → IV</span>
+          <br />Mỗi từ đúng cộng MP. Mở trùng hero: +60 MP. Hình thái IV mở khóa Thẻ quà.
         </p>
       </div>
 
