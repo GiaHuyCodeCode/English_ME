@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useScrollLock } from '@/lib/use-scroll-lock';
 import type { OpenResult } from '@/lib/gacha/api';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { RANKS } from '@/lib/gacha/rank';
@@ -91,6 +93,11 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const pressStart = useRef<number | null>(null);
   const startX = useRef(0);
 
+  // The scene owns the whole screen: the page behind must not scroll, and a portal keeps it clear of any transformed ancestor.
+  useScrollLock(true);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const skip = useCallback(() => { setT(end); setPhase('done'); }, [end]);
   const tear = useCallback(() => setPhase((p) => (p === 'bag' ? 'play' : p)), []);
 
   // Clock: waits for the tear, then walks the timeline. Hit-stop freezes it for a few frames.
@@ -185,7 +192,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     playBeat(step.kind, step.factIndex ?? 0, reduced.current, step.kind === 'cardSpin' ? { dur: step.dur, legendary: result.legendary } : undefined);
   }, [step, stepKey, dark, main, hot, result.heroId, fxScale]);
 
-  if (!hero) return null;
+  if (!hero || !mounted) return null;
 
   const style = { '--accent': main, '--hot': hot } as CSSProperties;
   const onDown = (e: React.PointerEvent) => { pressing.current = true; pressStart.current = performance.now(); startX.current = e.clientX; };
@@ -220,7 +227,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     </div>
   ));
 
-  return (
+  return createPortal(
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {onStage ? (
@@ -304,6 +311,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             style={{ visibility: phase === 'done' ? 'visible' : 'hidden' }}>Vào rương</button>
         )}
       </div>
-    </div>
+      {phase !== 'done' && (
+        <button type="button" className={styles.skip} onClick={skip} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua</button>
+      )}
+    </div>,
+    document.body,
   );
 }
