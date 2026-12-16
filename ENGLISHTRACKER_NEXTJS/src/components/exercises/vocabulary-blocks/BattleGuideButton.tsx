@@ -10,23 +10,15 @@ import { MODES } from './BattleModeSwitch';
 import { HERO_FORM_MILESTONES } from './combat-engine';
 
 const REPLAY_ITEMS = [
-  { title: 'Nghe lại (Ctrl)', text: 'Bấm nút "Nghe lại" hoặc phím Ctrl trên máy tính để nghe lại phát âm từ hiện tại.' },
-  { title: 'Gợi ý không trừ điểm', text: 'Nút bóng đèn hiện chữ cái đầu, nghĩa tiếng Việt và từ đồng nghĩa khi bạn cần thêm manh mối.' },
-  { title: 'Nộp đáp án & Parry (Enter)', text: 'Phím Enter để kiểm tra đáp án, kích hoạt Parry khi Boss nổi giận, bỏ qua diễn hoạt hoặc sang từ tiếp theo.' },
+  { title: 'Nghe lại (Ctrl)', text: 'Nghe lại phát âm của từ hiện tại.' },
+  { title: 'Gợi ý (không trừ điểm)', text: 'Hiện chữ cái đầu và nghĩa tiếng Việt.' },
+  { title: 'Nộp đáp án (Enter)', text: 'Kiểm tra đáp án và sang từ tiếp theo.' },
 ];
 
 const HERO_ITEMS = [
   {
-    title: 'Các mốc biến hình Hero',
-    text: `Trả lời đúng liên tiếp để hero tiến hóa qua các dạng tại mốc ${HERO_FORM_MILESTONES.join(' / ')} từ đúng liên tiếp. Trả lời sai sẽ đưa chuỗi hiện tại về 0.`,
-  },
-  {
-    title: 'Tim Hero & Nộ Boss',
-    text: 'Tim Hero và thanh Nộ Boss chỉ tạo kịch tính nhập vai — dù hết tim bạn vẫn làm tiếp bình thường, bài nộp vẫn chấm chính xác theo đáp án và giữ kỷ lục cao nhất (KEPT_BEST).',
-  },
-  {
-    title: 'Chiêu thức & Kết chặng',
-    text: 'Mỗi dạng hero có bộ chiêu riêng; khi qua chặng, hero tung một chiêu kết thúc riêng ứng với dạng hiện tại.',
+    title: 'Biến hình',
+    text: `Trả lời đúng liên tiếp để hero tiến hóa ở mốc ${HERO_FORM_MILESTONES.join(' / ')} từ. Trả lời sai thì chuỗi về 0.`,
   },
 ];
 
@@ -51,7 +43,7 @@ export function BattleGuideButton() {
         open={open}
         onClose={close}
         title="Hướng dẫn trận đấu"
-        description="Các khu vực, phím tắt và quy tắc tính điểm trên màn hình luyện từ vựng."
+        description="Các nút chính khi luyện từ vựng."
         maxWidthClass="max-w-xl"
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -86,7 +78,7 @@ export function BattleGuideButton() {
       >
         <div className="max-h-[65dvh] space-y-5 overflow-y-auto text-sm">
           <section className="space-y-2">
-            <h3 className="font-semibold text-foreground">Nghe, Gợi ý và Parry</h3>
+            <h3 className="font-semibold text-foreground">Ba nút chính</h3>
             <ul className="space-y-2">
               {REPLAY_ITEMS.map((item) => (
                 <li key={item.title} className="rounded-md border border-border bg-rail p-3">
@@ -98,7 +90,7 @@ export function BattleGuideButton() {
           </section>
 
           <section className="space-y-2">
-            <h3 className="font-semibold text-foreground">Hero, Biến hình &amp; Tim Hero</h3>
+            <h3 className="font-semibold text-foreground">Hero</h3>
             <ul className="space-y-2">
               {HERO_ITEMS.map((item) => (
                 <li key={item.title} className="rounded-md border border-border bg-rail p-3">
