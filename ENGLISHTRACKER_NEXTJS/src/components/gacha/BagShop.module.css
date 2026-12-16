@@ -13,36 +13,18 @@
   border: 2px solid var(--line);
   border-radius: 12px;
   color: var(--cream);
-  background:
-    radial-gradient(ellipse 50% 40% at 50% 0%, #f1c58326, transparent 70%),
-    repeating-linear-gradient(0deg, transparent 0 15px, #0a0d1a 15px 16px),
-    repeating-linear-gradient(90deg, transparent 0 31px, #0a0d1a 31px 32px),
-    var(--hall);
+  background: var(--night);
 }
 
 .row {
   display: grid;
   grid-template-columns: 1fr;
   gap: 4px;
-  padding: 12px 12px 20px;
+  padding: 104px 12px 20px;
 }
 @media (min-width: 768px) {
-  .row { grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 28px 24px 28px; align-items: start; }
+  .row { grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 170px 24px 28px; align-items: start; }
 }
-
-/* The table the chests sit on. */
-.table {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 44%;
-  background:
-    linear-gradient(var(--gold) 0 2px, transparent 2px),
-    repeating-linear-gradient(90deg, transparent 0 59px, #1d2340 59px 60px),
-    var(--night);
-  border-top: 2px solid var(--line);
-  pointer-events: none;
-}
-@media (max-width: 767px) { .table { display: none; } }
 
 .slot {
   position: relative;

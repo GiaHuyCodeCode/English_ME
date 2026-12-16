@@ -10,6 +10,7 @@ import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { CHEST_TIER } from './ChestArt';
 import { PixelChest } from './PixelChest';
 import { ShopFx, type ShopFxHandle } from './ShopFx';
+import { ShopScene } from './ShopScene';
 import styles from './BagShop.module.css';
 import { CoinAmount } from './Stars';
 
@@ -96,7 +97,7 @@ export function BagShop({ state, busy, onOpen }: Props) {
       </div>
 
       <div className={styles.stage}>
-        <div className={styles.table} aria-hidden="true" />
+        <ShopScene />
         <ShopFx ref={fx} litKey={litKey} />
         <ul className={styles.row}>
           {BAGS.map((bag) => {
