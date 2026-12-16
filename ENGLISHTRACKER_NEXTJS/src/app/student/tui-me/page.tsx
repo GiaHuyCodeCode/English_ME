@@ -11,9 +11,9 @@ import { HeroChest } from '@/components/gacha/HeroChest';
 import { gachaEnabled, clearLegacyDeck } from '@/lib/gacha/rollout';
 import { OpeningHost } from '@/components/gacha/OpeningHost';
 import { ChestGuideDialog } from '@/components/gacha/ChestGuideDialog';
-import { StarterPicker, STARTER_CHESTS } from '@/components/gacha/StarterPicker';
+import { STARTER_CHESTS } from '@/components/gacha/StarterPicker';
 import { HelpButton } from '@/components/onboarding/HelpButton';
-import type { BagKind, OpenResult, ShopEntry } from '@/lib/gacha/api';
+import { gachaApi, type BagKind, type OpenResult, type ShopEntry } from '@/lib/gacha/api';
 import {
   ackOpening,
   getGachaState,
@@ -123,6 +123,20 @@ export default function TuiMePage() {
     }
   };
 
+  const openStarter = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const results = await gachaApi.starter();
+      if (results?.length) { setBagKind('THUONG'); setPityBefore(0); setResult(results[0]); }
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không mở được rương khởi đầu.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const done = async () => {
     const r = result;
     setResult(null);
@@ -169,88 +183,54 @@ export default function TuiMePage() {
         ))}
       </div>
 
-      {(needHero || starterBlocked) && starterBlocked && (
-        <section
-          role="status"
-          aria-live="polite"
-          className="space-y-2.5 rounded-lg border border-amber-400 bg-amber-50 p-4 text-foreground"
-        >
+      {starterBlocked && (
+        <section role="status" aria-live="polite" className="space-y-2.5 rounded-lg border-2 border-[#f1c583]/60 bg-[#151a2e] p-4 text-[#f6efe4]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <PackageOpen className="h-5 w-5 shrink-0 text-amber-800" aria-hidden="true" />
-              <h2 className="text-sm font-bold text-foreground">
-                Mở đủ 4/4 rương khởi đầu miễn phí để vào làm bài
-              </h2>
+              <PackageOpen className="h-5 w-5 shrink-0 text-[#f1c583]" aria-hidden="true" />
+              <h2 className="text-base font-bold text-[#fff3d6]">Mở 4 rương khởi đầu để vào làm bài</h2>
             </div>
-            <span className="font-mono text-xs font-bold tabular-nums text-amber-900">
-              {starterOpened}/{STARTER_CHESTS} rương
-            </span>
+            <span className="text-sm font-bold tabular-nums text-[#f1c583]">{starterOpened}/{STARTER_CHESTS}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-amber-200/70">
-            <div
-              className="h-full rounded-full bg-amber-600 transition-[width] duration-200 motion-reduce:transition-none"
-              style={{ width: `${starterProgressPct}%` }}
-            />
+          <div className="h-2 overflow-hidden rounded-full bg-[#0d1020]">
+            <div className="h-full rounded-full bg-[#f1c583] transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${starterProgressPct}%` }} />
           </div>
-          <p className="text-sm text-secondary-foreground">
-            Bạn cần mở hết cả 4 rương khởi đầu bên dưới để nhận đội hình Hero đầu tiên trước khi bắt đầu bài tập.
-          </p>
+          <p className="text-sm text-[#c4c9dc]">Mở ở thẻ Rương Lữ Hành bên dưới. Mỗi rương một hero mới.</p>
           {tab !== 'shop' && (
-            <button
-              type="button"
-              onClick={() => setTab('shop')}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-amber-500 bg-amber-200/70 px-3.5 text-sm font-bold text-amber-950 hover:bg-amber-200"
-            >
-              Về tab Cửa hàng để mở rương
+            <button type="button" onClick={() => setTab('shop')} className="tower-cta inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border px-3.5 text-sm font-bold">
+              Về Cửa hàng để mở rương
             </button>
           )}
         </section>
       )}
 
       {starterDone && (
-        <section
-          role="status"
-          aria-live="polite"
-          className="space-y-3 rounded-lg border border-[#a5d8bc] bg-[#edf8f1] p-4 text-[#145534]"
-        >
+        <section role="status" aria-live="polite" className="space-y-3 rounded-lg border-2 border-[#f1c583]/60 bg-[#151a2e] p-4 text-[#f6efe4]">
           <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1d6843]" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#f1c583]" aria-hidden="true" />
             <div className="space-y-1">
-              <h2 className="text-base font-bold">Đã mở đủ 4/4 rương khởi đầu!</h2>
-              <p className="text-sm">
-                Đội hình Hero của bạn đã sẵn sàng. Hãy vào Sân Tập 2 từ để làm quen nút Nghe lại, Gợi ý và Parry trước khi làm bài thật.
-              </p>
+              <h2 className="text-base font-bold text-[#fff3d6]">Đã mở đủ 4 rương khởi đầu!</h2>
+              <p className="text-sm text-[#c4c9dc]">Đội hình đã sẵn sàng. Vào Sân Tập để làm quen nút bấm trước khi làm bài thật.</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             {showSandboxPrimary && (
-              <Link
-                href={sandboxHref}
-                className="tower-cta inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-bold"
-              >
+              <Link href={sandboxHref} className="tower-cta inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-bold">
                 <Swords className="h-4 w-4" aria-hidden="true" />
-                Vào Sân Tập 2 từ (Làm quen nút bấm &amp; phím tắt)
+                Vào Sân Tập
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             )}
             {hasSpecificReturn && (
               <Link
                 href={returnTo}
-                className={cn(
-                  'inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-bold',
-                  showSandboxPrimary
-                    ? 'border-[#1d6843]/40 bg-white text-[#145534] hover:bg-[#e2f5ea]'
-                    : 'tower-cta',
-                )}
+                className={cn('inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-bold', showSandboxPrimary ? 'border-[#333951] bg-[#0d1020] text-[#f6efe4] hover:bg-[#1d2340]' : 'tower-cta')}
               >
                 Quay lại bài đang chọn
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             )}
-            <Link
-              href="/"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[#1d6843]/30 bg-white px-4 text-sm font-semibold text-[#145534] hover:bg-[#e2f5ea]"
-            >
+            <Link href="/" className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[#333951] bg-[#0d1020] px-4 text-sm font-semibold text-[#f6efe4] hover:bg-[#1d2340]">
               Về Sảnh Nhiệm Vụ
             </Link>
           </div>
@@ -260,10 +240,7 @@ export default function TuiMePage() {
       {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {!loaded && <p role="status" className="text-sm text-[#c4c9dc]">Đang tải…</p>}
 
-      {loaded && state.starterLeft > 0 && tab === 'shop' && (
-        <StarterPicker left={state.starterLeft} onDone={refresh} onResult={(r) => { setBagKind('THUONG'); setPityBefore(0); setResult(r); }} />
-      )}
-      {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} />}
+      {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} onOpenStarter={openStarter} />}
       {loaded && tab === 'chest' && (
         <div><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} /></div>
       )}
