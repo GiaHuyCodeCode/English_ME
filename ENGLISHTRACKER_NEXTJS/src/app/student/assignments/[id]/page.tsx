@@ -695,6 +695,7 @@ export default function ExercisePage() {
           assignmentId={id}
           assignmentTitle={assignment.title}
           submission={result}
+          onRetry={handleReplayStage}
           isPractice={isPractice}
           refreshKey={result?.submittedAt}
         />

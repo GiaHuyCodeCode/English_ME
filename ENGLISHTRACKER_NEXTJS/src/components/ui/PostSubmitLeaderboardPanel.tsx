@@ -23,6 +23,8 @@ export interface PostSubmitLeaderboardPanelProps {
   submission?: Submission | null;
   isPractice?: boolean;
   refreshKey?: number | string;
+  /** Starts the lesson again; the board then closes. */
+  onRetry?: () => void;
 }
 
 function formatShortSec(ms?: number): string {
@@ -79,6 +81,7 @@ export function PostSubmitLeaderboardPanel({
   submission,
   isPractice = false,
   refreshKey,
+  onRetry,
 }: PostSubmitLeaderboardPanelProps) {
   const titleId = useId();
   const [data, setData] = useState<AssignmentLeaderboardResponse | null>(null);
@@ -278,12 +281,14 @@ export function PostSubmitLeaderboardPanel({
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-border bg-rail px-4 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-5">
-          <Link href="/" className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-semibold text-foreground hover:bg-surface-elevated">
+          {onRetry && (
+            <Button type="button" variant="secondary" onClick={onRetry} className="min-h-[44px] w-full sm:w-auto">
+              <RefreshCw className="h-4 w-4" aria-hidden="true" /> Làm lại
+            </Button>
+          )}
+          <Link href="/" className="tower-cta inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground sm:w-auto">
             <Home className="h-4 w-4" aria-hidden="true" /> Về sảnh
           </Link>
-          <Button type="button" onClick={onClose} className="min-h-[44px] w-full sm:w-auto">
-            Xem chi tiết bài làm
-          </Button>
         </div>
       </div>
     </div>
