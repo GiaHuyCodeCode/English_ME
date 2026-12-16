@@ -34,11 +34,9 @@ function HeroArt({ hero, star }: { hero: HeroCatalogEntry; star: number }) {
 function RankPill({ rank }: { rank: HeroCatalogEntry['rank'] }) {
   const r = RANKS[rank];
   return (
-    <span
-      className="inline-flex max-w-full items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-px text-[8px] font-bold uppercase tracking-normal text-white sm:gap-1 sm:px-2 sm:text-[9px] sm:tracking-wide"
-      style={{ background: r.hue, textShadow: '0 1px 1px rgba(0,0,0,.5)' }}
-    >
-      <span aria-hidden="true">{r.icon}</span>{r.vi}
+    <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold normal-case leading-none tracking-normal text-white sm:gap-1.5 sm:px-2 sm:uppercase sm:tracking-wide">
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.hue }} />
+      <span className="truncate">{r.vi}</span>
     </span>
   );
 }
@@ -47,7 +45,7 @@ function StarRow({ count, size }: { count: number; size: number }) {
   return (
     <span className="inline-flex gap-0.5" role="img" aria-label={`${count} sao`}>
       {Array.from({ length: 4 }, (_, i) => (
-        <Star key={i} size={size} strokeWidth={1.5} aria-hidden="true" className={i < count ? 'fill-amber-400 text-amber-400' : 'text-white/40'} />
+        <Star key={i} size={size} strokeWidth={1.5} aria-hidden="true" className={i < count ? 'fill-amber-400 text-amber-400' : 'text-white/45'} />
       ))}
     </span>
   );
@@ -69,39 +67,35 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
   const rank = RANKS[hero.rank];
   const legendary = hero.rank === 'huyen_thoai';
   const hue = rank.hue;
+  const edge = `color-mix(in srgb, ${hue} ${legendary ? 85 : 60}%, transparent)`;
   const frame: CSSProperties = variant === 'trading'
     ? {
-        padding: 4,
-        background: legendary
-          ? 'conic-gradient(from 200deg,#ffd24a,#fff6c2,#ff9d2e,#ffd24a,#fff6c2,#ffd24a)'
-          : `conic-gradient(from 200deg,${hue},rgba(255,255,255,.6),${hue},color-mix(in srgb,${hue} 55%,transparent),${hue})`,
-        boxShadow: `0 6px 18px color-mix(in srgb,${hue} 45%,transparent)`,
+        padding: 2,
+        background: `linear-gradient(150deg, ${edge}, color-mix(in srgb, ${hue} 25%, transparent) 55%, ${edge})`,
+        boxShadow: '0 4px 14px rgba(0,0,0,.28)',
       }
-    : {
-        border: `3px solid ${hue}`,
-        boxShadow: legendary ? `0 0 18px color-mix(in srgb,${hue} 66%,transparent)` : `0 2px 8px color-mix(in srgb,${hue} 33%,transparent)`,
-      };
+    : { border: `1.5px solid ${edge}`, boxShadow: '0 2px 8px rgba(0,0,0,.22)' };
   const aspect = variant === 'trading' ? 'aspect-[5/7]' : 'aspect-[4/5]';
   const inner = (
-    <span className={`relative block w-full overflow-hidden bg-black ${aspect} ${variant === 'trading' ? 'rounded-xl' : ''}`}>
+    <span className={`relative block w-full overflow-hidden bg-black ${aspect} ${variant === 'trading' ? 'rounded-[11px]' : ''}`}>
       <HeroArt hero={hero} star={star} />
       <span
         aria-hidden="true"
         className="absolute inset-0"
-        style={{ background: variant === 'trading' ? 'linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,.2) 35%,transparent 60%)' : `linear-gradient(to top,color-mix(in srgb,${hue} 87%,transparent),rgba(0,0,0,.65) 30%,transparent 62%)` }}
+        style={{ background: 'linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.45) 32%,transparent 60%)' }}
       />
       <span className="absolute left-1.5 right-1.5 top-1.5 flex items-center justify-between gap-1 sm:left-2 sm:right-2 sm:top-2">
         <RankPill rank={hero.rank} />
         {chip && <span className="rounded-full bg-black/55 px-2 py-px text-[10px] font-bold tabular-nums text-white">{chip}</span>}
       </span>
       <span className="absolute inset-x-2.5 bottom-2 block text-left text-white">
-        <span className="block truncate text-sm font-extrabold" style={{ textShadow: '0 1px 4px #000' }}>{hero.name}</span>
-        <span className="mb-0.5 block truncate text-[10px] opacity-80">{hero.work}</span>
+        <span className="block truncate text-[13px] font-bold leading-tight sm:text-sm">{hero.name}</span>
+        <span className="mb-1 block truncate text-[11px] leading-tight text-white/85">{hero.work}</span>
         <StarRow count={star} size={12} />
       </span>
     </span>
   );
-  const common = `block w-full overflow-hidden ${variant === 'trading' ? 'rounded-2xl' : 'rounded-xl'} ${className}`;
+  const common = `block w-full overflow-hidden ${variant === 'trading' ? 'rounded-[13px]' : 'rounded-xl'} ${className}`;
   return onClick ? (
     <button type="button" onClick={onClick} aria-label={`${hero.name}, ${rank.vi}, ${star} sao. Xem chi tiết`} className={`${common} cursor-pointer transition-transform hover:-translate-y-0.5`} style={frame}>
       {inner}

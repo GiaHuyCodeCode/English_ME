@@ -38,7 +38,7 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
         const have = heroes.filter((h) => owned.has(h.id)).length;
         const complete = have === heroes.length;
         return (
-          <div key={work} className={cn('rounded-lg border p-3', complete ? 'border-amber-400' : 'border-border')}>
+          <div key={work} className={cn('rounded-lg border p-3', complete ? 'border-amber-400/70' : 'border-border')}>
             <h3 className="mb-2 flex items-baseline justify-between text-sm font-bold text-foreground">
               <span>{work}</span>
               <span className="text-xs text-muted-foreground">{have}/{heroes.length}{complete ? ' · đủ bộ, nhận khung avatar' : ''}</span>
@@ -55,10 +55,10 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
                         type="button"
                         onClick={() => show(hero)}
                         aria-label={`Hero chưa mở, từ ${hero.work}`}
-                        className="flex aspect-[4/5] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-rail px-1 text-center"
+                        className="flex aspect-[4/5] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-transparent px-1 text-center"
                       >
                         <span className="text-2xl font-black text-muted-foreground">?</span>
-                        <span className="line-clamp-2 text-[10px] text-muted-foreground">{hero.work}</span>
+                        <span className="line-clamp-2 text-[11px] text-muted-foreground">{hero.work}</span>
                       </button>
                     )}
                   </li>

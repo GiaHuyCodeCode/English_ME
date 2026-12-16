@@ -40,8 +40,8 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
 
   return (
     <article
-      className={cn('space-y-3 rounded-lg border-2 bg-surface p-3', className)}
-      style={{ ...rankCardVars(hero.rank), borderColor: 'var(--rank-border)', boxShadow: 'var(--rank-glow)', backgroundImage: 'linear-gradient(to bottom, color-mix(in srgb, var(--rank) 16%, transparent), transparent 55%)' } as CSSProperties}
+      className={cn('space-y-3 rounded-lg border-[1.5px] bg-surface p-3', className)}
+      style={{ ...rankCardVars(hero.rank), borderColor: 'var(--rank-border)', boxShadow: 'var(--rank-glow)', backgroundImage: 'linear-gradient(to bottom, color-mix(in srgb, var(--rank) 10%, transparent), transparent 50%)' } as CSSProperties}
       aria-label={hero.name}
     >
       <div className="flex items-center gap-3">
@@ -49,7 +49,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         <div className="min-w-0">
           <h3 className="truncate text-base font-bold text-foreground">{hero.name}</h3>
           <p className="truncate text-xs text-muted-foreground">{hero.work}</p>
-          <span className="mb-1 mt-0.5 block w-fit rounded-full px-2 py-px text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: RANKS[hero.rank].hue, textShadow: '0 1px 1px rgba(0,0,0,.45)' }}>{RANKS[hero.rank].icon} {RANKS[hero.rank].vi}</span>
+          <span className="mb-1 mt-0.5 flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide text-foreground" style={{ borderColor: 'var(--rank-border)' }}><span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: RANKS[hero.rank].hue }} />{RANKS[hero.rank].vi}</span>
           <Stars count={card.star} of={4} />
         </div>
       </div>
