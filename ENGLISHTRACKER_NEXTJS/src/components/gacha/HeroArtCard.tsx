@@ -9,7 +9,7 @@ import { cardName, cardWork } from '@/lib/gacha/short-names';
 import { HeroSprite } from './HeroSprite';
 
 /** The hero's artwork (public/heroes/art/<id>.webp). Falls back to the pixel sprite when a hero has no file. */
-function HeroArt({ hero, star }: { hero: HeroCatalogEntry; star: number }) {
+export function HeroArt({ hero, star }: { hero: HeroCatalogEntry; star: number }) {
   const [missing, setMissing] = useState(false);
   if (missing) {
     return (
