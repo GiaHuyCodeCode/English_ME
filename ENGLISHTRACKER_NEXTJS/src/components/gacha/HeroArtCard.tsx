@@ -5,6 +5,7 @@ import type { CSSProperties } from 'react';
 import { Star } from 'lucide-react';
 import type { HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { RANKS } from '@/lib/gacha/rank';
+import { cardName, cardWork } from '@/lib/gacha/short-names';
 import { HeroSprite } from './HeroSprite';
 
 /** The hero's artwork (public/heroes/art/<id>.webp). Falls back to the pixel sprite when a hero has no file. */
@@ -86,12 +87,14 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
       />
       <span className="absolute left-1.5 right-1.5 top-1.5 flex items-center justify-between gap-1 sm:left-2 sm:right-2 sm:top-2">
         <RankPill rank={hero.rank} />
-        {chip && <span className="rounded-full bg-black/55 px-2 py-px text-[10px] font-bold tabular-nums text-white">{chip}</span>}
       </span>
       <span className="absolute inset-x-2.5 bottom-2 block text-left text-white">
-        <span className="block truncate text-[13px] font-bold leading-tight sm:text-sm">{hero.name}</span>
-        <span className="mb-1 block truncate text-[11px] leading-tight text-white/85">{hero.work}</span>
-        <StarRow count={star} size={12} />
+        <span className="block truncate text-[13px] font-bold leading-tight">{cardName(hero.name)}</span>
+        <span className="mb-1 block truncate text-[11px] leading-tight text-white/85">{cardWork(hero.work)}</span>
+        <span className="flex items-center justify-between gap-2">
+          <StarRow count={star} size={12} />
+          {chip && <span className="whitespace-nowrap text-[11px] font-semibold tabular-nums text-white/90">{chip}</span>}
+        </span>
       </span>
     </span>
   );

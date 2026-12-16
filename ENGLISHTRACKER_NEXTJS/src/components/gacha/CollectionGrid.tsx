@@ -5,7 +5,9 @@ import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { collectionTeaser, type FactMode } from '@/lib/gacha/facts';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
+import { cardWork } from '@/lib/gacha/short-names';
 import { HeroArtCard } from './HeroArtCard';
+import { HeroSprite } from './HeroSprite';
 
 /**
  * 100 cells grouped by series (the anime or manhwa the hero comes from). Unowned cells are identical "?" cells with the series name; tapping one shows a
@@ -39,11 +41,14 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
         const complete = have === heroes.length;
         return (
           <div key={work} className={cn('rounded-lg border p-3', complete ? 'border-amber-400/70' : 'border-border')}>
-            <h3 className="mb-2 flex items-baseline justify-between text-sm font-bold text-foreground">
-              <span>{work}</span>
-              <span className="text-xs text-muted-foreground">{have}/{heroes.length}{complete ? ' · đủ bộ, nhận khung avatar' : ''}</span>
+            <h3 className="mb-2 flex items-baseline justify-between gap-2 whitespace-nowrap text-sm font-bold text-foreground">
+              <span className="min-w-0 truncate"><span className="sm:hidden">{cardWork(work)}</span><span className="hidden sm:inline">{work}</span></span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {have}/{heroes.length}
+                {complete && (<><span className="sm:hidden"> · Đủ bộ</span><span className="hidden sm:inline"> · đủ bộ, nhận khung avatar</span></>)}
+              </span>
             </h3>
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
               {heroes.map((hero) => {
                 const card = owned.get(hero.id);
                 return (
@@ -55,10 +60,12 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
                         type="button"
                         onClick={() => show(hero)}
                         aria-label={`Hero chưa mở, từ ${hero.work}`}
-                        className="flex aspect-[4/5] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-transparent px-1 text-center"
+                        className="flex aspect-[4/5] w-full cursor-pointer flex-col items-center justify-end gap-1 overflow-hidden rounded-xl border border-dashed border-border bg-foreground/[0.04] px-1 pb-2 text-center"
                       >
-                        <span className="text-2xl font-black text-muted-foreground">?</span>
-                        <span className="line-clamp-2 text-[11px] text-muted-foreground">{hero.work}</span>
+                        <span className="flex flex-1 items-center justify-center" aria-hidden="true">
+                          <HeroSprite heroId={hero.id} form={1} scale={2} className="[&_img]:opacity-70 [&_img]:brightness-0" />
+                        </span>
+                        <span className="block w-full truncate text-[11px] leading-tight text-muted-foreground">{cardWork(hero.work)}</span>
                       </button>
                     )}
                   </li>
