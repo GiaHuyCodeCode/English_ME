@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spike: Luffy ghép layer trên khung chibi chung</title>
+<style>
+  :root { --ink:#f6efe4; --mut:#b9bdd2; --line:#333951; --panel:#171c30; --night:#0f1322; --gold:#f1c583; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--night); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .wrap { display:grid; grid-template-columns:minmax(300px,1fr) 320px; gap:16px; max-width:1060px; margin:0 auto; padding:16px; }
+  @media (max-width:760px){ .wrap{ grid-template-columns:1fr; } }
+  .stage { position:relative; border:1px solid var(--line); border-radius:14px; overflow:hidden; min-height:520px;
+           background:radial-gradient(120% 90% at 50% 100%, #26305a 0%, #171c30 55%, #0f1322 100%); }
+  .stage svg { display:block; width:100%; height:100%; max-height:78vh; }
+  .badge { position:absolute; left:12px; top:10px; font-size:12px; color:var(--mut); }
+  .side { display:flex; flex-direction:column; gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  h1 { font-size:17px; margin:0 0 4px; } h2 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--gold); margin:0 0 8px; }
+  p { margin:0 0 6px; color:var(--mut); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  button { background:#232a47; color:var(--ink); border:1px solid #3b4468; border-radius:8px; padding:7px 10px; font:inherit; cursor:pointer; }
+  button:hover { background:#2d3760; } button.on { background:var(--gold); color:#2a1d08; border-color:var(--gold); font-weight:600; }
+  label { display:flex; align-items:center; gap:8px; color:var(--ink); padding:2px 0; }
+  .tag { display:inline-block; font-size:11px; background:#232a47; border:1px solid #3b4468; border-radius:6px; padding:1px 6px; color:var(--mut); }
+  ol { margin:0; padding-left:18px; color:var(--mut); } ol b { color:var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <span class="badge">Spike · bản thử, không dùng cho sản phẩm</span>
+    <svg id="svg" viewBox="-100 -130 662 1150" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-label="Luffy chibi ghép layer">
+      <defs>
+        <clipPath id="clipHead"><ellipse cx="232" cy="205" rx="209" ry="206"/></clipPath>
+        <clipPath id="clipCrown"><path d="M 92,126 C 88,-28 150,-84 232,-84 C 314,-84 376,-28 372,126 Z"/></clipPath>
+      </defs>
+
+      <ellipse id="shadow" cx="232" cy="982" rx="170" ry="22" fill="#000" opacity=".35"/>
+
+      <g id="root">
+        <!-- ===== LEGS (behind the torso) ===== -->
+        <g id="legL" data-part="legL">
+          <image data-layer="body" x="{{legL.x}}" y="{{legL.y}}" width="{{legL.w}}" height="{{legL.h}}" href="{{IMG_legL}}"/>
+          <g data-layer="outfit">
+            <!-- shorts cuff -->
+            <path d="M 136,688 L 224,688 L 216,754 Q 170,764 128,754 Z" fill="#2f55a8"/>
+            <path d="M 136,688 L 128,754 Q 170,764 216,754 L 224,688" fill="none" stroke="#3a2424" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M 150,716 L 148,744 M 176,716 L 175,748" stroke="#223f86" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <!-- sandal -->
+            <path d="M 84,956 Q 92,984 142,985 Q 196,984 202,953" fill="none" stroke="#3a2424" stroke-width="22" stroke-linecap="round"/>
+            <path d="M 84,956 Q 92,984 142,985 Q 196,984 202,953" fill="none" stroke="#9b6330" stroke-width="14" stroke-linecap="round"/>
+            <path d="M 112,922 L 142,962 L 176,922" fill="none" stroke="#3a2424" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 112,922 L 142,962 L 176,922" fill="none" stroke="#b97a3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+        <g id="legR" data-part="legR">
+          <image data-layer="body" x="{{legR.x}}" y="{{legR.y}}" width="{{legR.w}}" height="{{legR.h}}" href="{{IMG_legR}}"/>
+          <g data-layer="outfit">
+            <path d="M 238,688 L 326,688 L 334,754 Q 292,764 246,754 Z" fill="#2f55a8"/>
+            <path d="M 238,688 L 246,754 Q 292,764 334,754 L 326,688" fill="none" stroke="#3a2424" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+            <path d="M 286,716 L 287,748 M 312,716 L 314,744" stroke="#223f86" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path d="M 262,953 Q 268,984 322,985 Q 372,984 392,956" fill="none" stroke="#3a2424" stroke-width="22" stroke-linecap="round"/>
+            <path d="M 262,953 Q 268,984 322,985 Q 372,984 392,956" fill="none" stroke="#9b6330" stroke-width="14" stroke-linecap="round"/>
+            <path d="M 290,922 L 322,962 L 356,922" fill="none" stroke="#3a2424" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 290,922 L 322,962 L 356,922" fill="none" stroke="#b97a3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </g>
+
+        <!-- ===== HIPS: shorts block stays with the legs ===== -->
+        <g id="hips" data-layer="outfit">
+          <!-- shorts block (waist to upper thigh) -->
+              <path d="M 143,626 L 321,626 L 326,706 L 250,712 Q 246,682 232,674 Q 218,682 214,712 L 138,706 Z" fill="#2f55a8"/>
+              <path d="M 143,640 L 138,706 M 321,640 L 326,706" fill="none" stroke="#3a2424" stroke-width="5" stroke-linecap="round"/>
+              <path d="M 232,674 Q 246,682 250,712 M 232,674 Q 218,682 214,712" fill="none" stroke="#3a2424" stroke-width="4" stroke-linecap="round"/>
+              <path d="M 168,672 L 166,700 M 296,672 L 298,700" stroke="#223f86" stroke-width="4" stroke-linecap="round"/>
+        </g>
+
+        <!-- ===== UPPER BODY ===== -->
+        <g id="upper" data-part="upper">
+          <g id="armL" data-part="armL"><path data-layer="body" d="M 160,430 A 44 44 0 1 1 162,510" fill="none" stroke="#3a2424" stroke-width="5" stroke-linecap="round"/><image data-layer="body" x="{{armL.x}}" y="{{armL.y}}" width="{{armL.w}}" height="{{armL.h}}" href="{{IMG_armL}}"/></g>
+          <g id="armR" data-part="armR"><path data-layer="body" d="M 302,430 A 44 44 0 1 0 300,510" fill="none" stroke="#3a2424" stroke-width="5" stroke-linecap="round"/><image data-layer="body" x="{{armR.x}}" y="{{armR.y}}" width="{{armR.w}}" height="{{armR.h}}" href="{{IMG_armR}}"/></g>
+
+          <g id="torso" data-part="torso">
+            <image data-layer="body" x="{{torso.x}}" y="{{torso.y}}" width="{{torso.w}}" height="{{torso.h}}" href="{{IMG_torso}}"/>
+            <g data-layer="outfit">
+              <!-- chest scar (visible between the vest panels) -->
+              <g stroke="#b8484c" stroke-width="5" stroke-linecap="round" fill="none">
+                <path d="M 213,520 L 250,566"/><path d="M 250,522 L 213,566"/>
+              </g>
+              <g stroke="#b8484c" stroke-width="3" stroke-linecap="round"><path d="M 219,527 l 7,-6 M 240,555 l 8,-5 M 244,527 l -7,-6 M 222,556 l -7,-5"/></g>
+              <!-- vest panels -->
+              <path d="M 166,430 L 203,424 Q 204,470 208,520 Q 210,580 208,644 L 146,644 Q 142,584 155,520 Q 160,470 166,430 Z" fill="#d8382f"/>
+              <path d="M 296,430 L 259,424 Q 258,470 254,520 Q 252,580 254,644 L 316,644 Q 320,584 307,520 Q 302,470 296,430 Z" fill="#d8382f"/>
+              <path d="M 196,440 Q 200,480 202,520 Q 204,580 202,644 L 208,644 Q 210,580 208,520 Q 204,470 203,424 Z" fill="#a82822"/>
+              <path d="M 266,440 Q 262,480 260,520 Q 258,580 260,644 L 254,644 Q 252,580 254,520 Q 258,470 259,424 Z" fill="#a82822"/>
+              <path d="M 166,430 L 203,424 Q 204,470 208,520 Q 210,580 208,644 M 146,644 Q 142,584 155,520 Q 160,470 166,430" fill="none" stroke="#3a2424" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+              <path d="M 296,430 L 259,424 Q 258,470 254,520 Q 252,580 254,644 M 316,644 Q 320,584 307,520 Q 302,470 296,430" fill="none" stroke="#3a2424" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+              <g fill="#f1c24a" stroke="#3a2424" stroke-width="3"><circle cx="190" cy="500" r="8"/><circle cx="188" cy="560" r="8"/><circle cx="272" cy="500" r="8"/><circle cx="274" cy="560" r="8"/></g>
+              <!-- yellow sash -->
+              <path d="M 143,616 Q 232,626 321,616 L 323,652 Q 232,662 141,652 Z" fill="#f2c84b" stroke="#3a2424" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M 150,634 Q 232,644 314,634" fill="none" stroke="#d9a62f" stroke-width="4"/>
+            </g>
+          </g>
+
+          <!-- ===== HEAD ===== -->
+          <g id="head" data-part="head">
+            <image data-layer="body" x="{{head.x}}" y="{{head.y}}" width="{{head.w}}" height="{{head.h}}" href="{{IMG_head}}"/>
+
+            <path data-layer="body" d="M 199,404 Q 232,413 265,404" fill="none" stroke="#3a2424" stroke-width="6" stroke-linecap="round"/>
+            <!-- FACE -->
+            <g data-layer="face" id="face">
+              <ellipse cx="124" cy="352" rx="26" ry="14" fill="#f08f86" opacity=".5"/>
+              <ellipse cx="340" cy="352" rx="26" ry="14" fill="#f08f86" opacity=".5"/>
+              <g id="scar" stroke="#9c3f43" stroke-width="4" stroke-linecap="round" fill="none"><path d="M 322,330 L 322,362"/><path d="M 314,339 L 330,339 M 314,352 L 330,352" stroke-width="3"/></g>
+
+              <g id="f-calm">
+                <g id="eyesOpen">
+                  <ellipse cx="158" cy="304" rx="17" ry="25" fill="#231a22"/><ellipse cx="306" cy="304" rx="17" ry="25" fill="#231a22"/>
+                  <circle cx="164" cy="294" r="6" fill="#fff"/><circle cx="312" cy="294" r="6" fill="#fff"/>
+                  <circle cx="152" cy="316" r="3" fill="#fff" opacity=".7"/><circle cx="300" cy="316" r="3" fill="#fff" opacity=".7"/>
+                </g>
+                <g id="eyesShut" style="display:none" stroke="#231a22" stroke-width="6" stroke-linecap="round" fill="none">
+                  <path d="M 140,306 Q 158,316 176,306"/><path d="M 288,306 Q 306,316 324,306"/>
+                </g>
+                <g stroke="#231a22" stroke-width="5" stroke-linecap="round" fill="none"><path d="M 138,266 Q 158,258 178,266"/><path d="M 286,266 Q 306,258 326,266"/></g>
+                <path d="M 182,342 Q 232,358 282,342 Q 268,390 232,390 Q 196,390 182,342 Z" fill="#5a1d24" stroke="#231a22" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M 187,346 Q 232,360 277,346 L 274,359 Q 232,372 190,359 Z" fill="#fff"/>
+                <ellipse cx="232" cy="381" rx="22" ry="9" fill="#ee7a84"/>
+              </g>
+
+              <g id="f-focus" style="display:none">
+                <ellipse cx="158" cy="306" rx="17" ry="22" fill="#231a22"/><ellipse cx="306" cy="306" rx="17" ry="22" fill="#231a22"/>
+                <circle cx="163" cy="298" r="5" fill="#fff"/><circle cx="311" cy="298" r="5" fill="#fff"/>
+                <g stroke="#231a22" stroke-width="7" stroke-linecap="round" fill="none"><path d="M 134,282 L 180,266"/><path d="M 330,282 L 284,266"/></g>
+                <path d="M 196,356 Q 232,372 270,350" fill="none" stroke="#231a22" stroke-width="6" stroke-linecap="round"/>
+              </g>
+
+              <g id="f-shout" style="display:none">
+                <g stroke="#231a22" stroke-width="7" stroke-linecap="round" fill="none">
+                  <path d="M 136,314 Q 158,284 180,314"/><path d="M 284,314 Q 306,284 328,314"/>
+                  <path d="M 132,270 L 182,256"/><path d="M 332,270 L 282,256"/>
+                </g>
+                <path d="M 164,330 Q 232,350 300,330 Q 288,398 232,400 Q 176,398 164,330 Z" fill="#5a1d24" stroke="#231a22" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M 170,334 Q 232,352 294,334 L 290,350 Q 232,366 174,350 Z" fill="#fff"/>
+                <ellipse cx="232" cy="388" rx="28" ry="10" fill="#ee7a84"/>
+              </g>
+
+              <g id="f-hurt" style="display:none">
+                <g stroke="#231a22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                  <path d="M 140,286 L 176,304 L 140,322"/><path d="M 324,286 L 288,304 L 324,322"/>
+                  <path d="M 138,262 Q 158,252 180,262"/><path d="M 284,262 Q 306,252 326,262"/>
+                </g>
+                <path d="M 200,372 Q 214,360 232,372 Q 250,384 264,372" fill="none" stroke="#231a22" stroke-width="6" stroke-linecap="round"/>
+                <path d="M 340,300 q 8,14 0,22 q -8,-8 0,-22 Z" fill="#9fd8ff" stroke="#3a6a9a" stroke-width="2"/>
+              </g>
+            </g>
+
+            <!-- HAIR (under the hat) -->
+            <g data-layer="hair" id="hair" clip-path="url(#clipHead)">
+              <path d="M 20,150 L 444,150 L 446,196 L 440,262 L 428,272 L 416,226 L 396,248 L 372,208 L 346,242 L 318,204 L 288,240 L 262,206 L 232,244 L 202,206 L 176,240 L 146,204 L 118,242 L 92,208 L 68,248 L 48,226 L 36,272 L 24,262 L 18,196 Z" fill="#241f2c" stroke="#15111a" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M 70,190 Q 110,170 150,186 M 300,184 Q 350,166 392,192" fill="none" stroke="#4d4660" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+            </g>
+
+            <!-- STRAW HAT -->
+            <g data-layer="hat" id="hat">
+              <ellipse cx="232" cy="120" rx="266" ry="60" fill="#e2b04a" stroke="#3a2424" stroke-width="6"/>
+              <ellipse cx="232" cy="126" rx="236" ry="48" fill="#cf9a36" opacity=".65"/>
+              <path d="M 92,126 C 88,-28 150,-84 232,-84 C 314,-84 376,-28 372,126 Z" fill="#f4d06f" stroke="#3a2424" stroke-width="6" stroke-linejoin="round"/>
+              <g clip-path="url(#clipCrown)">
+                <g stroke="#d9ae45" stroke-width="3" fill="none" opacity=".9">
+                  <path d="M 80,-40 Q 232,-70 384,-40"/><path d="M 80,-10 Q 232,-40 384,-10"/><path d="M 80,20 Q 232,-10 384,20"/>
+                  <path d="M 170,-90 Q 150,20 150,120 M 232,-90 L 232,120 M 294,-90 Q 314,20 314,120"/>
+                </g>
+                <path d="M 98,90 Q 232,122 366,90 L 370,140 Q 232,172 94,140 Z" fill="#d7302a"/>
+                <path d="M 98,90 Q 232,122 366,90" fill="none" stroke="#a31f1c" stroke-width="4"/>
+                <path d="M 94,134 Q 232,166 370,134" fill="none" stroke="#a31f1c" stroke-width="4"/>
+              </g>
+              <path d="M 92,126 C 88,-28 150,-84 232,-84 C 314,-84 376,-28 372,126" fill="none" stroke="#3a2424" stroke-width="6" stroke-linecap="round"/>
+              <path d="M 130,-14 Q 160,-56 214,-66" fill="none" stroke="#fff3c4" stroke-width="7" stroke-linecap="round" opacity=".75"/>
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h1>Luffy · khung chibi chung</h1>
+      <p>Một thân mẫu nam, tách thành 6 mảnh (đầu, thân, 2 tay, 2 chân). Mọi thứ còn lại là layer phủ lên.</p>
+      <p><span class="tag">Bản thử · không đưa vào game</span></p>
+    </div>
+    <div class="card">
+      <h2>Tư thế</h2>
+      <div class="row" id="poses"></div>
+    </div>
+    <div class="card">
+      <h2>Biểu cảm (layer Face)</h2>
+      <div class="row" id="exprs"></div>
+    </div>
+    <div class="card">
+      <h2>Bật / tắt layer</h2>
+      <label><input type="checkbox" data-toggle="body" checked> 1 · Body (6 mảnh)</label>
+      <label><input type="checkbox" data-toggle="outfit" checked> 2 · Outfit (vest, sash, quần, dép)</label>
+      <label><input type="checkbox" data-toggle="face" checked> 3 · Face (mắt, miệng, sẹo)</label>
+      <label><input type="checkbox" data-toggle="hair" checked> 4 · Hair</label>
+      <label><input type="checkbox" data-toggle="hat" checked> 5 · Accessories (mũ rơm)</label>
+      <label><input type="checkbox" id="showParts"> Hiện đường cắt giữa các mảnh</label>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const PART = {
+  root:{pivot:[232,975]}, upper:{pivot:[232,640]}, torso:{pivot:[232,640]}, head:{pivot:[232,412]},
+  armL:{pivot:[178,470], axis:143.4}, armR:{pivot:[284,470], axis:36.6},
+  legL:{pivot:[186,625]}, legR:{pivot:[276,625]},
+};
+const EL = Object.fromEntries(Object.keys(PART).map(k => [k, document.getElementById(k)]));
+const HAT = $('#hat');
+
+// Each pose: target per part. r = degrees, x/y = pixels, sy = squash, st = rubber stretch along the arm.
+const POSES = {
+  'Đứng yên': { expr:'calm', t:{} },
+  'Thủ thế': { expr:'focus', t:{
+    armL:{r:48}, armR:{r:-48}, legL:{r:5}, legR:{r:-5}, upper:{y:10, r:-2}, head:{r:-3} } },
+  'Gomu Gomu Pistol': { expr:'shout', t:{
+    armR:{r:-84, st:1.75}, armL:{r:30}, upper:{r:4, x:-5, y:8}, head:{r:7, x:6}, legL:{r:8}, legR:{r:-8}, torso:{sy:.99} } },
+  'Bị đánh': { expr:'hurt', t:{
+    upper:{r:-5, x:-7, y:6}, head:{r:-12, x:-8}, armL:{r:70}, armR:{r:-30}, legL:{r:-6}, legR:{r:-2} } },
+  'Thắng trận': { expr:'shout', t:{
+    armL:{r:108}, armR:{r:-108}, upper:{y:-14}, head:{r:6}, legL:{r:4}, legR:{r:-4}, root:{y:-10} } },
+};
+const EXPRS = { calm:'Cười', focus:'Tập trung', shout:'Hét', hurt:'Đau' };
+
+const cur = {}, tgt = {};
+const props = ['r','x','y','sy','st'];
+const base = {r:0,x:0,y:0,sy:1,st:1};
+for (const k of Object.keys(PART)) { cur[k] = {...base}; tgt[k] = {...base}; }
+
+let poseName = 'Đứng yên', expr = 'calm', blinkUntil = 0, nextBlink = 1500, paused = false;
+function setPose(name) {
+  poseName = name; const P = POSES[name];
+  for (const k of Object.keys(PART)) tgt[k] = {...base, ...(P.t[k] || {})};
+  setExpr(P.expr);
+  $$('#poses button').forEach(b => b.classList.toggle('on', b.textContent === name));
+}
+function setExpr(e) {
+  expr = e;
+  for (const k of Object.keys(EXPRS)) $('#f-' + k).style.display = k === e ? '' : 'none';
+  $$('#exprs button').forEach(b => b.classList.toggle('on', b.dataset.e === e));
+}
+for (const n of Object.keys(POSES)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => setPose(n); $('#poses').append(b); }
+for (const [k, v] of Object.entries(EXPRS)) { const b = document.createElement('button'); b.textContent = v; b.dataset.e = k; b.onclick = () => setExpr(k); $('#exprs').append(b); }
+
+function tf(id, s) {
+  const p = PART[id], [px, py] = p.pivot;
+  let t = `translate(${s.x} ${s.y}) translate(${px} ${py}) rotate(${s.r})`;
+  if (s.st !== 1 && p.axis != null) t += ` rotate(${p.axis}) scale(${s.st} 1) rotate(${-p.axis})`;
+  if (s.sy !== 1) t += ` scale(1 ${s.sy})`;
+  return t + ` translate(${-px} ${-py})`;
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const k = 1 - Math.exp(-dt * 11);
+  for (const id of Object.keys(PART)) for (const p of props) cur[id][p] += (tgt[id][p] - cur[id][p]) * k;
+  const t = now / 1000, calm = poseName === 'Đứng yên' ? 1 : .45;
+  const breath = Math.sin(t * 2.4), lag = Math.sin(t * 2.4 - .7);
+  for (const id of Object.keys(PART)) {
+    const c = {...cur[id]};
+    if (!paused) {
+      if (id === 'torso') c.sy *= 1 + breath * .012 * calm;
+      if (id === 'upper') c.y += -breath * 2.2 * calm;
+      if (id === 'head') { c.y += lag * 3 * calm; c.r += Math.sin(t * 1.3) * 1.4 * calm; }
+      if (id === 'armL') c.r += lag * 2.6 * calm + 1;
+      if (id === 'armR') c.r += -lag * 2.6 * calm - 1;
+      if (id === 'legL' || id === 'legR') c.r += 0;
+    }
+    EL[id].setAttribute('transform', tf(id, c));
+  }
+  if (!paused) HAT.setAttribute('transform', `rotate(${Math.sin(t * 1.9 - 1) * 1.6 * calm} 232 130)`);
+  $('#shadow').setAttribute('rx', 170 - cur.root.y * -1.2);
+  // blink (only on the smiling face)
+  if (now > nextBlink) { blinkUntil = now + 130; nextBlink = now + 2200 + Math.random() * 2600; }
+  const shut = expr === 'calm' && now < blinkUntil;
+  $('#eyesOpen').style.display = shut ? 'none' : ''; $('#eyesShut').style.display = shut ? '' : 'none';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setPose('Đứng yên');
+
+$$('[data-toggle]').forEach(cb => cb.onchange = () => $$(`[data-layer="${cb.dataset.toggle}"]`).forEach(e => e.style.display = cb.checked ? '' : 'none'));
+$('#showParts').onchange = e => $$('image[data-layer="body"]').forEach((im, i) => {
+  im.style.outline = ''; im.style.filter = e.target.checked ? `drop-shadow(0 0 0 #fff) hue-rotate(${i * 55}deg) saturate(${2})` : '';
+  im.style.opacity = e.target.checked ? '.85' : '';
+});
+// test hooks (screenshots)
+window.__setPose = setPose; window.__setExpr = setExpr; window.__pause = v => { paused = v; };
+window.__snap = (name) => { setPose(name); for (const id of Object.keys(PART)) cur[id] = {...tgt[id]}; };
+</script>
+</body>
+</html>
