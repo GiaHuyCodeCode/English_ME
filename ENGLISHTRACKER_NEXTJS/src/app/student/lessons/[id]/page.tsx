@@ -33,6 +33,8 @@ import { VocabCardItem } from '@/components/ui/VocabCardItem';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
+import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
+import { HelpButton } from '@/components/onboarding/HelpButton';
 
 const STUDY_MODES = [
   { id: 'flashcard', label: 'Flashcard', desc: 'Lật thẻ ghi nhớ', Icon: Layers },
@@ -44,6 +46,14 @@ const STUDY_MODES = [
 ];
 
 export default function LessonDetailPage() {
+  return (
+    <HeroGateGuard>
+      <LessonDetailPageContent />
+    </HeroGateGuard>
+  );
+}
+
+function LessonDetailPageContent() {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
@@ -187,10 +197,13 @@ export default function LessonDetailPage() {
     return (
       <div className="space-y-5 pb-10">
         <header className="tower-room-header space-y-2">
-          <Button variant="outline" size="sm" className="tower-back" onClick={() => setActiveMode(null)}>
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            Chọn cách ôn khác
-          </Button>
+          <div className="flex items-center justify-between gap-2">
+            <Button variant="outline" size="sm" className="tower-back" onClick={() => setActiveMode(null)}>
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              Chọn cách ôn khác
+            </Button>
+            <HelpButton defaultTopic="submit" variant="tower" compact enableShortcut={!result} />
+          </div>
           <p className="tower-kicker">{modeLabel}</p>
           <h1 className="tower-heading">{assignment.title}</h1>
         </header>
@@ -233,17 +246,20 @@ export default function LessonDetailPage() {
 
   return (
     <div className="space-y-6">
-      <header className="tower-room-header flex items-start gap-3">
-        <Button variant="outline" size="icon" className="tower-back shrink-0" onClick={() => router.push('/student/lessons')} aria-label="Về thư mục bài học">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        </Button>
-        <div className="min-w-0">
-          <p className="tower-kicker mb-1">Kệ từ vựng</p>
-          <h1 className="tower-heading">{assignment.title}</h1>
-          <p className="tower-info text-sm mt-1 tabular-nums">
-            Tổng cộng {vocabCards.length} từ vựng
-          </p>
+      <header className="tower-room-header flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <Button variant="outline" size="icon" className="tower-back shrink-0" onClick={() => router.push('/student/lessons')} aria-label="Về thư mục bài học">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <div className="min-w-0">
+            <p className="tower-kicker mb-1">Kệ từ vựng</p>
+            <h1 className="tower-heading">{assignment.title}</h1>
+            <p className="tower-info text-sm mt-1 tabular-nums">
+              Tổng cộng {vocabCards.length} từ vựng
+            </p>
+          </div>
         </div>
+        <HelpButton defaultTopic="submit" variant="tower" compact enableShortcut={!result} />
       </header>
 
       {/* Study Modes */}

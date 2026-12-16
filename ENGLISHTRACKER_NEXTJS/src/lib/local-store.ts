@@ -1,8 +1,9 @@
 import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
-import { applyBootstrapConfig, resetGachaState } from './gacha/store';
+import { applyBootstrapConfig, applyBootstrapHeroGate, resetGachaState } from './gacha/store';
+import { applyBootstrapOnboarding, resetLocalOnboarding } from './onboarding/store';
 import { peekMastery } from './gacha/mastery-buffer';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
-import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
+import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, updateBootstrapCacheSnapshot, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
 import { displayInitials, identityForName, mascotSkin, nextFreeIdentity, type MascotIdentity } from './mascot-identity';
 import {
@@ -37,7 +38,9 @@ import type {
   DictationSentence,
   GamificationProfile,
   GhostPaceConfig,
+  HeroGateSnapshot,
   ClassRaid,
+  OnboardingPatch,
   PeerEncouragement,
   QuizAnswerResult,
   QuizQuestion,
@@ -46,6 +49,7 @@ import type {
   SRPreviewResult,
   ShadowingResult,
   Student,
+  StudentOnboardingState,
   Submission,
   TrackCategory,
   UserRole,
@@ -69,6 +73,7 @@ export {
   isFuzzyMatch,
   parseBoolean,
   resolveSubmissionAnswers,
+  updateBootstrapCacheSnapshot,
   validateAssignmentData,
 };
 
@@ -92,7 +97,9 @@ export type {
   DictationSentence,
   GamificationProfile,
   GhostPaceConfig,
+  HeroGateSnapshot,
   ClassRaid,
+  OnboardingPatch,
   PeerEncouragement,
   QuizAnswerResult,
   QuizQuestion,
@@ -101,6 +108,7 @@ export type {
   SRPreviewResult,
   ShadowingResult,
   Student,
+  StudentOnboardingState,
   Submission,
   TrackCategory,
   UserRole,
@@ -251,6 +259,7 @@ export function loginUser(username: string, role: UserRole) {
 
 export function logoutUser() {
   setLocalSessionMirror(null);
+  resetLocalOnboarding?.();
   setTeacherAuthenticated(false);
   lastSessionFetchAt = 0;
   cachedSessionUser = null;
@@ -461,6 +470,12 @@ export function syncAllFromCloud(cloudData: any): boolean {
     setBattleTuning(memStore.ghostPace.battleTuning);
   }
   if (cloudData.gacha) applyBootstrapConfig(cloudData.gacha);
+  if (cloudData.heroGate) applyBootstrapHeroGate?.(cloudData.heroGate);
+  if (cloudData.onboarding) {
+    const activeUser = cachedSessionUser ?? getCurrentUser();
+    const sid = activeUser?.role === 'student' ? (activeUser.studentId ?? null) : null;
+    applyBootstrapOnboarding?.(sid, cloudData.onboarding);
+  }
   if (Array.isArray(cloudData.peerEncouragements)) {
     memStore.peerEncouragements = cloudData.peerEncouragements.map((p: any) => ({
       id: p.id,

@@ -44,6 +44,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GameStageShell } from '@/components/game/GameStageShell';
+import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
+import { buildHeroGateRedirect, ENABLE_RACE } from '@/lib/hero-gate';
 import { playAttackSfx } from '@/lib/game-sfx';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -71,6 +73,14 @@ interface PendingVocabularySubmission {
 }
 
 export default function ExercisePage() {
+  return (
+    <HeroGateGuard>
+      <ExercisePageContent />
+    </HeroGateGuard>
+  );
+}
+
+function ExercisePageContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -242,6 +252,11 @@ export default function ExercisePage() {
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
+      if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/assignments/${id}`;
+        router.replace(buildHeroGateRedirect(currentPath));
+        return;
+      }
       setSubmitError(err?.message || 'Không thể lưu kết quả bài làm. Vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
@@ -297,6 +312,11 @@ export default function ExercisePage() {
       });
       handleSavedSubmission(sub);
     } catch (err) {
+      if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/assignments/${id}`;
+        router.replace(buildHeroGateRedirect(currentPath));
+        return;
+      }
       if (pending.session && err instanceof BffRequestError && [404, 409].includes(err.status)) {
         setVocabularyReload(true);
         setSubmitError('Bộ từ đã thay đổi. Tải lại để mở phiên mới.');
@@ -356,6 +376,11 @@ export default function ExercisePage() {
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
+      if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/assignments/${id}`;
+        router.replace(buildHeroGateRedirect(currentPath));
+        return;
+      }
       setSubmitError(err?.message || 'Không thể nộp bài trắc nghiệm. Vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
@@ -397,6 +422,11 @@ export default function ExercisePage() {
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
+      if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/assignments/${id}`;
+        router.replace(buildHeroGateRedirect(currentPath));
+        return;
+      }
       setSubmitError(err?.message || 'Không thể nộp bài viết câu. Vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
@@ -440,6 +470,11 @@ export default function ExercisePage() {
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
+      if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/assignments/${id}`;
+        router.replace(buildHeroGateRedirect(currentPath));
+        return;
+      }
       setSubmitError(err?.message || 'Không thể lưu tiến độ đọc tài liệu.');
     } finally {
       setIsSubmitting(false);
@@ -637,7 +672,7 @@ export default function ExercisePage() {
                   assignmentId={id}
                   isPracticeOnly={isPractice}
                   enableAssignedSession={Boolean(currentStudent)}
-                  enableAssignedRace
+                  enableAssignedRace={ENABLE_RACE}
                   isSubmitting={isSubmitting}
                     onRetry={handleReplayStage}
                   result={displayResult?.vocabAnswers}

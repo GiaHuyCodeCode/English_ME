@@ -6,7 +6,7 @@ import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
 import { useChestTap } from './ChestTap';
-import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
+import { Coins, Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { ChestArt, CHEST_TIER } from './ChestArt';
 import { CoinAmount } from './Stars';
 
@@ -22,7 +22,6 @@ interface Props {
   onOpen: (entry: ShopEntry, kind: BagKind) => void;
 }
 
-/** The bag shop: three bag tiers over the whole hero roster. The student picks a tier, never a school or a series. */
 /** A chest in the shop answers a tap: it rattles, sparks fly off the lock and the lock is picked at (sound). */
 function TappableChest({ kind, dim }: { kind: BagKind; dim: boolean }) {
   const chest = useChestTap();
@@ -58,11 +57,29 @@ export function BagShop({ state, busy, onOpen }: Props) {
             Bạn đã có {entry.owned}/{entry.size} hero. Rương nào cũng rút từ cả bộ.
           </p>
         </div>
-        <p className="text-sm font-semibold text-foreground" aria-live="polite">
+        <p className="text-sm font-semibold text-foreground tabular-nums" aria-live="polite">
           Hôm nay {state.bagsToday}/{state.dailyLimit} rương
-          {state.freeKhamPha > 0 && <span className="ml-2 text-amber-600">· {state.freeKhamPha} rương Khám phá miễn phí</span>}
-          {state.freeThuong > 0 && <span className="ml-2 text-amber-600">· {state.freeThuong} rương Thường miễn phí (thưởng bảng nhiệm vụ)</span>}
+          {state.freeKhamPha > 0 && <span className="ml-2 text-amber-700">· {state.freeKhamPha} rương Khám phá miễn phí</span>}
+          {state.freeThuong > 0 && <span className="ml-2 text-amber-700">· {state.freeThuong} rương Thường miễn phí (thưởng bảng nhiệm vụ)</span>}
         </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-rail p-3.5 text-xs text-secondary-foreground md:grid-cols-2">
+        <div className="flex items-start gap-2">
+          <Coins className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <b className="text-foreground">Cách kiếm coin (xu):</b> hoàn thành bài tập (+20 coin + 1,5 coin/từ đúng + thưởng chuỗi 5/10/15/20), đạt mục tiêu 50 từ/ngày (+100 coin; chuỗi 7 ngày tặng 1 rương Khám phá), hoặc xong hết bảng nhiệm vụ (tặng 1 rương Thường).
+          </p>
+        </div>
+        <div className="flex items-start gap-2">
+          <ChevronsUp className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <b className="text-foreground">Trùng Hero &amp; Nâng sao:</b> mở trúng hero đã sở hữu cộng ngay <b>+60 MP</b> (mốc sao: 100 MP → 2★, 400 MP → 3★, 1.000 MP → 4★).{' '}
+            {state.config.weeklySchool
+              ? <>Nhóm Trường tuần (<b>{state.config.weeklySchool}</b>) được giảm 10% giá túi.</>
+              : 'Nhóm Trường học của tuần được giảm 10% giá túi.'}
+          </p>
+        </div>
       </div>
 
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -91,13 +108,13 @@ export function BagShop({ state, busy, onOpen }: Props) {
                   <p className="text-sm text-muted-foreground">{bag.promise}</p>
                 </div>
                 <div className="flex items-center gap-3 md:flex-col md:gap-2">
-                  <Button className="md:w-full" disabled={busy || reason !== null} onClick={() => onOpen(entry, bag.kind)}>
+                  <Button className="min-h-[44px] md:w-full" disabled={busy || reason !== null} onClick={() => onOpen(entry, bag.kind)}>
                     {reason ?? (free ? 'Mở miễn phí' : <>Mở · <CoinAmount value={price} /></>)}
                   </Button>
-                  {!reason && !free && price !== base && <s className="text-xs text-muted-foreground">{base}</s>}
+                  {!reason && !free && price !== base && <s className="text-xs text-muted-foreground tabular-nums">{base}</s>}
                 </div>
                 {bag.kind === 'THUONG' && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground tabular-nums">
                     Bảo hiểm: rương Thường thứ 5 liên tiếp chắc chắn ra hero mới. Hiện {pity}/5.
                   </p>
                 )}

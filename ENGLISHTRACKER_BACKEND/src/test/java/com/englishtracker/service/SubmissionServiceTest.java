@@ -11,8 +11,10 @@ import com.englishtracker.repository.DailyTrackingRepository;
 import com.englishtracker.repository.StudentRepository;
 import com.englishtracker.repository.SubmissionRepository;
 import com.englishtracker.repository.VocabularyReviewSessionRepository;
+import com.englishtracker.service.gacha.HeroGateService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.util.List;
@@ -67,6 +69,7 @@ class SubmissionServiceTest {
         when(assignments.findById("a2")).thenReturn(Optional.of(assign));
         when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
         when(submissions.findByAssignmentIdAndStudentId("a2", student.getId())).thenReturn(Optional.of(existing));
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         var lower = service.submit(mcRequest("a2", 1, "B", 5_000), student.getId(), false, null);
         assertEquals("KEPT_BEST", lower.attemptOutcome());
@@ -84,7 +87,10 @@ class SubmissionServiceTest {
 
         var equal = service.submit(mcRequest("a2", 1, "A", 20_000), student.getId(), false, null);
         assertEquals("KEPT_BEST", equal.attemptOutcome());
-        verify(submissions, never()).save(any());
+        assertEquals(100, existing.getScore());
+        assertEquals(20_000, existing.getDurationMs());
+        assertEquals(4, existing.getAttemptCount());
+        verify(submissions, times(3)).save(existing);
     }
 
     @Test
@@ -164,6 +170,61 @@ class SubmissionServiceTest {
 
         assertEquals(0, service.getAssignmentLeaderboard("h1", true, null).totalParticipants());
         assertEquals(0, service.getAssignmentLeaderboard("f1", true, null).totalParticipants());
+    }
+
+    @Test
+    void studentBlockedByHeroGateThrowsConflictAndDoesNotSaveSubmission() {
+        SubmissionService gatedService = new SubmissionService(
+                submissions, assignments, students, mock(DailyTrackingRepository.class),
+                studentService, vocabularyService, mock(VocabularySessionService.class),
+                mock(VocabularyReviewSessionRepository.class)
+        );
+        HeroGateService heroGateService = mock(HeroGateService.class);
+        ReflectionTestUtils.setField(gatedService, "heroGateService", heroGateService);
+
+        StudentEntity student = student("Locked");
+        AssignmentEntity assign = mcAssignment("g1", false, Instant.now().minusSeconds(3600));
+        when(assignments.findById("g1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        doThrow(new ApiException(HttpStatus.CONFLICT, "HERO_REQUIRED", "Cần mở hết 4 rương khởi đầu."))
+                .when(heroGateService).requireUnlocked(student.getId());
+
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> gatedService.submit(mcRequest("g1", 1, "A", 12_000), student.getId(), false, null)
+        );
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("HERO_REQUIRED", ex.getCode());
+        verify(heroGateService).requireUnlocked(student.getId());
+        verify(submissions, never()).save(any());
+    }
+
+    @Test
+    void adminBypassesHeroGateOnSubmit() {
+        SubmissionService gatedService = new SubmissionService(
+                submissions, assignments, students, mock(DailyTrackingRepository.class),
+                studentService, vocabularyService, mock(VocabularySessionService.class),
+                mock(VocabularyReviewSessionRepository.class)
+        );
+        HeroGateService heroGateService = mock(HeroGateService.class);
+        ReflectionTestUtils.setField(gatedService, "heroGateService", heroGateService);
+
+        StudentEntity student = student("Target");
+        AssignmentEntity assign = mcAssignment("g2", false, Instant.now().minusSeconds(3600));
+        when(assignments.findById("g2")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("g2", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var req = new SubmitRequest(
+                "g2", student.getId(), null, null, 10_000,
+                null, null, List.of(Map.of("questionId", 1, "studentAnswer", "A")),
+                null, null, null, null, null, null, null, null, null
+        );
+        var dto = gatedService.submit(req, null, true, null);
+        assertEquals(100, dto.score());
+        verifyNoInteractions(heroGateService);
+        verify(submissions).save(any(SubmissionEntity.class));
     }
 
     private static StudentEntity student(String name) {

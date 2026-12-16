@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Package } from 'lucide-react';
+import { Package, Zap } from 'lucide-react';
 import type { GachaCard } from '@/lib/gacha/api';
 import type { FactMode } from '@/lib/gacha/facts';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -34,6 +34,15 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
   const shown = cards.filter((c) => filter === 0 || c.star === filter).sort((a, b) => b.star - a.star || b.mp - a.mp);
   return (
     <section className="space-y-4" aria-label="Rương hero">
+      <div className="flex flex-wrap items-start gap-2 rounded-lg border border-border bg-rail px-3.5 py-2.5 text-xs text-secondary-foreground">
+        <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <p className="leading-relaxed">
+          <b className="text-foreground">Mốc nâng sao:</b>{' '}
+          <span className="font-mono tabular-nums">100 MP → 2★ · 400 MP → 3★ · 1.000 MP → 4★</span>.
+          {' '}Mỗi từ luyện đúng cộng thêm MP (+1 / +0,5 / +0,25 MP, tối đa 3 lượt/từ/ngày) và mở trùng Tướng hoặc Túi Nâng Sao cộng thẳng <b>+60 MP</b>. Đạt <b>4★</b> mở khóa gửi Thẻ quà cho bạn.
+        </p>
+      </div>
+
       <div role="radiogroup" aria-label="Lọc theo sao" className="flex flex-wrap gap-2">
         {([0, 4, 3, 2, 1] as const).map((f) => (
           <button
