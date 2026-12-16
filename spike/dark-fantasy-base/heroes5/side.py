@@ -110,6 +110,14 @@ def build_side(hero, spec, pose='stance', expr='calm'):
     head_layers.append(Image.fromarray(a))
     head_layers.append(hero['side_hair'](cx, cy, hero, skull))
     if hero.get('side_gear'): head_layers.append(hero['side_gear'](cx, cy, skull))
+    if sp.get('collar'):
+        tx = P['torso'][0][0] + hx * .5; col = sp['collar']
+        tall = sp.get('collar_tall', 0)
+        ring = ell(tx - 0.5, 53.5, 7.2, 4.2) | (ell(tx - 0.5, 50, 5.6, 4.2 + tall) & (Y >= 50 - tall))
+        ring &= (Y >= 49 - tall) & (Y <= 57)
+        if sp.get('collar_v'):                       # open V of an undershirt: leave the front throat bare
+            ring &= ~((X >= tx + 1) & (Y <= 54))
+        head_layers.append(paint(ring, col, hi_band=1, sh_band=1, strength=.5))
     near_arm_layers = []
     arm_pts = P['near_arm']
     layers_n = []
