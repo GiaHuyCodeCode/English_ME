@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, CheckCircle2, PackageOpen, Swords } from 'lucide-react';
-import { CoinAmount } from '@/components/gacha/Stars';
+import { CoinTips } from '@/components/gacha/CoinTips';
 import { BagShop } from '@/components/gacha/BagShop';
 import { ScrollTopButton } from '@/components/gacha/ScrollTopButton';
 import { CollectionGrid } from '@/components/gacha/CollectionGrid';
@@ -141,9 +141,7 @@ export default function TuiMePage() {
           <h1 className="text-xl font-bold text-foreground">Túi Mê</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <p className="inline-flex min-h-[44px] items-center rounded-md border border-amber-400/50 bg-amber-100/60 px-3 py-1.5 text-sm font-bold text-amber-900 tabular-nums" aria-live="polite">
-            <CoinAmount value={`${state.coins} coin`} size={16} />
-          </p>
+          <CoinTips coins={state.coins} />
           <HelpButton defaultTopic="heroes" variant="light" compact />
         </div>
       </header>
