@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
+import { usePixelStyle, type PixelStyle } from '@/lib/pixel-style';
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
 /** Rendered sprites are cached as data URLs so a hero is only drawn once per form. */
@@ -44,8 +45,8 @@ function centred(src: HTMLCanvasElement): HTMLCanvasElement {
   return out;
 }
 
-function render(id: string, form: number): string | null {
-  const key = `${id}:${form}`;
+function render(id: string, form: number, style: PixelStyle): string | null {
+  const key = `${style}:${id}:${form}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (typeof document === 'undefined') return null;
@@ -79,22 +80,23 @@ interface Props {
 /** A hero's idle sprite. Drawn only once it is near the screen, then cached. */
 export function HeroSprite({ heroId, form, scale = 3, className, label }: Props) {
   const host = useRef<HTMLSpanElement>(null);
-  const [src, setSrc] = useState<string | null>(() => cache.get(`${heroId}:${form}`) ?? null);
+  const style = usePixelStyle();
+  const [src, setSrc] = useState<string | null>(() => cache.get(`${style}:${heroId}:${form}`) ?? null);
 
   useEffect(() => {
-    const cached = cache.get(`${heroId}:${form}`);
+    const cached = cache.get(`${style}:${heroId}:${form}`);
     if (cached) { setSrc(cached); return; }
     const el = host.current;
-    if (!el || typeof IntersectionObserver === 'undefined') { setSrc(render(heroId, form)); return; }
+    if (!el || typeof IntersectionObserver === 'undefined') { setSrc(render(heroId, form, style)); return; }
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
-        setSrc(render(heroId, form));
+        setSrc(render(heroId, form, style));
         io.disconnect();
       }
     }, { rootMargin: '120px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [heroId, form]);
+  }, [heroId, form, style]);
 
   return (
     <span ref={host} className={className} style={{ display: 'inline-block', width: 64 * scale, height: 48 * scale }}>
