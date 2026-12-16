@@ -157,3 +157,12 @@
 @media (prefers-reduced-motion: reduce) {
   .spot, .pool, .chest { transition: none; }
 }
+
+/* A free Khám phá credit, spent from the Rương Lữ Hành card. */
+.freeOpen {
+  min-height: 44px; margin-top: 2px; padding: 0 16px;
+  font-size: 0.875rem; font-weight: 700; color: var(--gold);
+  background: transparent; border: 2px solid var(--gold); border-radius: 6px; cursor: pointer;
+}
+.freeOpen:hover:not(:disabled) { background: var(--lift); }
+.freeOpen:disabled { cursor: not-allowed; color: #7d86a8; border-color: var(--line); }

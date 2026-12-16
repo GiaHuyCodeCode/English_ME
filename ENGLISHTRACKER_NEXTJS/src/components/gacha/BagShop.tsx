@@ -70,7 +70,10 @@ export function BagShop({ state, busy, onOpen }: Props) {
   const entry = state.shop.find((e) => e.scopeType === 'ALL');
   if (!entry) return null;
   const pity = state.pityScope === `ALL:${entry.scopeId}` ? state.pity : 0;
-  const canOpen = (kind: BagKind) => blockReason(kind, state, entry) === null && (isFree(kind, state) || state.coins >= entry.prices[kind]);
+  // A free Khám phá credit is spent from the Rương Lữ Hành card, so the paid Khám phá chest waits until it is used.
+  const canOpen = (kind: BagKind) =>
+    blockReason(kind, state, entry) === null &&
+    (kind === 'KHAM_PHA' ? state.freeKhamPha === 0 && state.coins >= entry.prices[kind] : isFree(kind, state) || state.coins >= entry.prices[kind]);
   const litKey = BAGS.map((bag) => (canOpen(bag.kind) ? '1' : '0')).join('');
 
   return (
@@ -84,8 +87,6 @@ export function BagShop({ state, busy, onOpen }: Props) {
         </div>
         <p className="text-sm font-semibold text-foreground tabular-nums" aria-live="polite">
           Hôm nay {state.bagsToday}/{state.dailyLimit} rương
-          {state.freeKhamPha > 0 && <span className="ml-2 text-amber-700">· {state.freeKhamPha} rương Khám phá miễn phí</span>}
-          {state.freeThuong > 0 && <span className="ml-2 text-amber-700">· {state.freeThuong} Rương Lữ Hành miễn phí (thưởng bảng nhiệm vụ)</span>}
         </p>
       </div>
 
@@ -96,8 +97,9 @@ export function BagShop({ state, busy, onOpen }: Props) {
           {BAGS.map((bag) => {
             const price = entry.prices[bag.kind];
             const base = bagPrice(bag.kind, entry.size);
-            const free = isFree(bag.kind, state);
-            const short = !free && state.coins < price;
+            const free = bag.kind === 'THUONG' && state.freeThuong > 0;
+            const waitsForFree = bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0;
+            const short = !free && !waitsForFree && state.coins < price;
             // A coin shortfall keeps the price on the button; the chest just stays dark. Other blocks name themselves.
             const reason = blockReason(bag.kind, state, entry);
             const lit = canOpen(bag.kind);
@@ -118,11 +120,22 @@ export function BagShop({ state, busy, onOpen }: Props) {
                       disabled={busy || !lit}
                       onClick={(e) => { if (!free) fx.current?.coin(e.currentTarget.closest('li')?.querySelector('[data-fx-kind]') ?? e.currentTarget); onOpen(entry, bag.kind); }}
                     >
-                      {reason ?? (free ? 'Mở miễn phí' : <>Mở · <CoinAmount value={price} /></>)}
+                      {reason ?? (free ? <>Mở · x{state.freeThuong}</> : <>Mở · <CoinAmount value={price} /></>)}
+                      {waitsForFree && !reason && <span className="sr-only"> (dùng rương Khám phá miễn phí ở Rương Lữ Hành trước)</span>}
                       {short && !reason && <span className="sr-only"> (chưa đủ coin)</span>}
                     </button>
                     {lit && !free && price !== base && <s className={styles.was}>{base}</s>}
                   </div>
+                  {bag.kind === 'THUONG' && state.freeKhamPha > 0 && (
+                    <button
+                      type="button"
+                      className={styles.freeOpen}
+                      disabled={busy || blockReason('KHAM_PHA', state, entry) !== null}
+                      onClick={() => onOpen(entry, 'KHAM_PHA')}
+                    >
+                      Khám phá miễn phí · x{state.freeKhamPha}
+                    </button>
+                  )}
                 </div>
               </li>
             );
