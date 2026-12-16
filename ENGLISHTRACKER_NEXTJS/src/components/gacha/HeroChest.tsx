@@ -11,7 +11,6 @@ import { Dialog } from '@/components/ui/dialog';
 import { HeroCard, heroEntry } from './HeroCard';
 import { HeroArtCard } from './HeroArtCard';
 import { FormCrest } from './FormMark';
-import { PixelStyleSwitch } from './PixelStyleSwitch';
 import { formOf } from '@/lib/gacha/forms';
 
 type Filter = 0 | 1 | 2 | 3 | 4;
@@ -47,8 +46,6 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
           <br />Mỗi từ đúng cộng MP. Mở trùng hero: +60 MP. Hình thái IV mở khóa Thẻ quà.
         </p>
       </div>
-
-      <PixelStyleSwitch />
 
       <div role="radiogroup" aria-label="Lọc theo hình thái" className="flex flex-wrap gap-2">
         {([0, 4, 3, 2, 1] as const).map((f) => (

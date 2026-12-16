@@ -12,7 +12,6 @@ import { HeroSprite } from './HeroSprite';
 import { MODES } from '@/components/exercises/vocabulary-blocks/BattleModeSwitch';
 import { readBattleMode, type BattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
 import { FormCrest } from './FormMark';
-import { PixelStyleSwitch } from './PixelStyleSwitch';
 
 const NAME_BY_ID = new Map(HERO_CATALOG.map((h) => [h.id, h.name]));
 
@@ -95,11 +94,6 @@ export function BattleSetupSheet({ open, style, chest, onClose, onConfirm, confi
               title="Hero chỉ định" hint="Một hero duy nhất, sao tăng theo chuỗi đúng" />
           </div>
         )}
-
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Kiểu pixel hero</p>
-          <PixelStyleSwitch />
-        </div>
 
         {empty && mode !== 'simple' && (
           <p className="rounded-md border border-border bg-rail p-3 text-xs text-muted-foreground" role="status">
