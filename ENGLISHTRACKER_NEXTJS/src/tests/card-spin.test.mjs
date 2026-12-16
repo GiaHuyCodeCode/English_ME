@@ -11,13 +11,6 @@ test('the card lands face up: whole turns plus a half turn', () => {
   }
 });
 
-test('the artwork only shows once the card is edge-on for the last time, never while it spins back first', () => {
-  const dur = 3;
-  assert.equal(spinState(0.2, dur, false).reveal, false);
-  assert.equal(spinState(1.2, dur, false).reveal, false);
-  assert.equal(spinState(2.2, dur, false).reveal, true);
-});
-
 test('it rises from below, zooms in at the end and flashes white only in the last 0.2 s', () => {
   const dur = 3;
   assert.ok(spinState(0, dur, false).rise < 0.01);
@@ -37,9 +30,8 @@ test('ticks fall inside the spin and bunch up early, spreading as the card slows
   for (let i = 1; i < gaps.length; i++) assert.ok(gaps[i] > gaps[i - 1], 'gaps widen');
 });
 
-test('reduced motion does not spin: the face is shown at once at rest', () => {
+test('reduced motion does not spin: it sits at rest', () => {
   const s = spinState(0.6, 3, false, true);
   assert.equal(s.angle, 180);
-  assert.equal(s.reveal, true);
   assert.equal(s.scale, 1);
 });

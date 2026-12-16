@@ -30,20 +30,16 @@ export interface SpinState {
   rise: number;
   angle: number;
   scale: number;
-  /** The artwork may show: the card is edge-on for the last time, so the swap is invisible. */
-  reveal: boolean;
   /** 0..1 white flash at the very end, handing over to the stage. */
   white: number;
   /** 0..1 rank-coloured glow behind the card. */
   glow: number;
-  /** -100..100: where the light sweep sits on the face once it is revealed. */
-  shine: number;
 }
 
 export function spinState(local: number, dur: number, legendary: boolean, reducedMotion = false): SpinState {
   const L = spinLayout(dur, legendary);
   if (reducedMotion) {
-    return { rise: 1, angle: 180, scale: 1, reveal: local > 0.4, white: clamp((local - (dur - 0.2)) / 0.2), glow: 0.5, shine: 100 };
+    return { rise: 1, angle: 180, scale: 1, white: clamp((local - (dur - 0.2)) / 0.2), glow: 0.5 };
   }
   const rise = ease(clamp(local / SPIN_RISE));
   const p = clamp((local - SPIN_START) / L.spinDur);
@@ -53,10 +49,8 @@ export function spinState(local: number, dur: number, legendary: boolean, reduce
     rise,
     angle,
     scale: (0.35 + 0.65 * rise) * (1 + 6 * zoom * zoom),
-    reveal: angle >= L.total - 90,
     white: clamp((local - (dur - 0.2)) / 0.2),
     glow: 0.15 + 0.6 * ease(clamp(local / (SPIN_START + L.spinDur))),
-    shine: -100 + clamp((local - (SPIN_START + L.spinDur)) / HOLD) * 200,
   };
 }
 

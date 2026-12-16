@@ -252,7 +252,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
         </Tunnel>
       )}
       {kind === 'cardSpin' && step && (
-        <SpinCard hero={hero} star={result.starAfter} local={Math.max(0, t - step.at)} dur={step.dur} legendary={result.legendary} reducedMotion={reduced.current} />
+        <SpinCard hero={hero} local={Math.max(0, t - step.at)} dur={step.dur} legendary={result.legendary} reducedMotion={reduced.current} />
       )}
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
