@@ -5,11 +5,10 @@ import { Coins } from 'lucide-react';
 import { CoinAmount } from './Stars';
 
 const TIPS = [
-  'Làm hết bài tập: +20 coin, thêm 1,5 coin mỗi từ đúng.',
-  'Giữ chuỗi đúng 5, 10, 15, 20 để nhận thêm thưởng chuỗi.',
-  'Đủ 50 từ mỗi ngày: +100 coin.',
-  'Học 7 ngày liên tiếp: tặng 1 rương Khám phá.',
-  'Xong hết bảng nhiệm vụ: tặng 1 rương Thường.',
+  'Làm bài luyện tập mỗi ngày: xong một bài nhận +20 coin.',
+  'Trả lời đúng nhiều từ: mỗi từ đúng +1,5 coin.',
+  'Giữ chuỗi đúng liên tiếp 5, 10, 15, 20 để nhận thưởng thêm.',
+  'Đủ 50 từ mỗi ngày: +100 coin. Duy trì 7 ngày liền được tặng 1 rương Khám phá.',
 ];
 
 /** The coin chip in the Túi Mê header. Tapping it lists the quickest ways to earn more coins. */
@@ -55,7 +54,7 @@ export function CoinTips({ coins }: { coins: number }) {
         >
           <p className="mb-2 inline-flex items-center gap-1.5 font-bold">
             <Coins size={16} className="text-amber-700" aria-hidden="true" />
-            Mẹo kiếm coin
+            Luyện tập để kiếm thêm coin
           </p>
           <ul className="space-y-1.5 text-secondary-foreground">
             {TIPS.map((t) => (

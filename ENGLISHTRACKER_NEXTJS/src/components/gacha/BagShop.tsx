@@ -6,7 +6,7 @@ import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
 import { useChestTap } from './ChestTap';
-import { Coins, Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
+import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { ChestArt, CHEST_TIER } from './ChestArt';
 import { CoinAmount } from './Stars';
 
@@ -64,22 +64,14 @@ export function BagShop({ state, busy, onOpen }: Props) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-rail p-3.5 text-xs text-secondary-foreground md:grid-cols-2">
-        <div className="flex items-start gap-2">
-          <Coins className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-          <p className="leading-relaxed">
-            <b className="text-foreground">Cách kiếm coin (xu):</b> hoàn thành bài tập (+20 coin + 1,5 coin/từ đúng + thưởng chuỗi 5/10/15/20), đạt mục tiêu 50 từ/ngày (+100 coin; chuỗi 7 ngày tặng 1 rương Khám phá), hoặc xong hết bảng nhiệm vụ (tặng 1 rương Thường).
-          </p>
-        </div>
-        <div className="flex items-start gap-2">
-          <ChevronsUp className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <p className="leading-relaxed">
-            <b className="text-foreground">Trùng Hero &amp; Nâng hình thái:</b> mở trúng hero đã sở hữu cộng ngay <b>+60 MP</b> (mốc hình thái: 100 MP → II, 400 MP → III, 1.000 MP → IV).{' '}
-            {state.config.weeklySchool
-              ? <>Nhóm Trường tuần (<b>{state.config.weeklySchool}</b>) được giảm 10% giá túi.</>
-              : 'Nhóm Trường học của tuần được giảm 10% giá túi.'}
-          </p>
-        </div>
+      <div className="flex items-start gap-2 rounded-lg border border-border bg-rail p-3.5 text-xs text-secondary-foreground">
+        <ChevronsUp className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <p className="leading-relaxed">
+          <b className="text-foreground">Trùng Hero &amp; Nâng hình thái:</b> mở trúng hero đã sở hữu cộng ngay <b>+60 MP</b> (mốc hình thái: 100 MP → II, 400 MP → III, 1.000 MP → IV).{' '}
+          {state.config.weeklySchool
+            ? <>Nhóm Trường tuần (<b>{state.config.weeklySchool}</b>) được giảm 10% giá túi.</>
+            : 'Nhóm Trường học của tuần được giảm 10% giá túi.'}
+        </p>
       </div>
 
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
