@@ -36,7 +36,7 @@ export function SpinCard({ hero, star, local, dur, legendary, reducedMotion }: P
       >
         <div className={styles.spinFace}>{back}</div>
         {s.reveal ? (
-          <div className={`${styles.spinFace} ${styles.spinFront}`}>
+          <div className={`${styles.spinFace} ${styles.spinFront}`} style={{ transform: 'rotateY(180deg)' }}>
             <HeroArt hero={hero} star={star} />
             <div className={styles.spinScrim} />
             <div className={styles.spinName}>
