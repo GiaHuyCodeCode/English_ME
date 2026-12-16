@@ -1,14 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { collectionTeaser, type FactMode } from '@/lib/gacha/facts';
-import { RANKS, rankCardVars } from '@/lib/gacha/rank';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
-import { HeroSprite } from './HeroSprite';
-import { Stars } from './Stars';
+import { HeroArtCard } from './HeroArtCard';
 
 /**
  * 100 cells grouped by series (the anime or manhwa the hero comes from). Unowned cells are identical "?" cells with the series name; tapping one shows a
@@ -52,21 +49,13 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
                 return (
                   <li key={hero.id}>
                     {card ? (
-                      <div
-                        className="flex h-28 flex-col items-center justify-center rounded-md border-2 text-center"
-                        style={{ ...rankCardVars(hero.rank), borderColor: 'var(--rank-border)', background: 'var(--rank-bg)', boxShadow: 'var(--rank-glow)' } as CSSProperties}
-                      >
-                        <HeroSprite heroId={hero.id} form={card.star} scale={1} label={hero.name} />
-                        <span className="w-full truncate px-1 text-[11px] font-semibold text-foreground">{hero.name}</span>
-                        <span className="rounded-full px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white" style={{ background: RANKS[hero.rank].hue, textShadow: '0 1px 1px rgba(0,0,0,.45)' }}>{RANKS[hero.rank].vi}</span>
-                        <Stars count={card.star} size={11} />
-                      </div>
+                      <HeroArtCard hero={hero} star={card.star} variant="poster" />
                     ) : (
                       <button
                         type="button"
                         onClick={() => show(hero)}
                         aria-label={`Hero chưa mở, từ ${hero.work}`}
-                        className="flex h-28 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-rail px-1 text-center"
+                        className="flex aspect-[4/5] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-rail px-1 text-center"
                       >
                         <span className="text-2xl font-black text-muted-foreground">?</span>
                         <span className="line-clamp-2 text-[10px] text-muted-foreground">{hero.work}</span>

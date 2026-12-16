@@ -49,7 +49,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         <div className="min-w-0">
           <h3 className="truncate text-base font-bold text-foreground">{hero.name}</h3>
           <p className="truncate text-xs text-muted-foreground">{hero.work}</p>
-          <span className="mt-0.5 inline-block rounded-full px-2 py-px text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: RANKS[hero.rank].hue, textShadow: '0 1px 1px rgba(0,0,0,.45)' }}>{RANKS[hero.rank].icon} {RANKS[hero.rank].vi}</span>
+          <span className="mb-1 mt-0.5 block w-fit rounded-full px-2 py-px text-[10px] font-bold uppercase tracking-wide text-white" style={{ background: RANKS[hero.rank].hue, textShadow: '0 1px 1px rgba(0,0,0,.45)' }}>{RANKS[hero.rank].icon} {RANKS[hero.rank].vi}</span>
           <Stars count={card.star} of={4} />
         </div>
       </div>
