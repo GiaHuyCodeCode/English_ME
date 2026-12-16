@@ -360,7 +360,9 @@ export function QuestLobby() {
     [active, walkingTo, router]
   );
 
-  if (authState === 'checking') {
+  // Until the server (or the on-device copy of its last answer) has delivered the lobby data, show the ME loader
+  // instead of an empty lobby.
+  if (authState === 'checking' || (authState === 'ready' && !schedule && !scheduleError)) {
     return <ServerWakeLoader title="Đang mở Vũ trụ nhà Mê…" />;
   }
 
