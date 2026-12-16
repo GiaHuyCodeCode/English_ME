@@ -76,7 +76,7 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
           ) : null;
         })}
       </ul>
-      <Dialog open={openHero !== null} onClose={() => setOpenHero(null)} title={heroEntry(openHero ?? '')?.name ?? 'Hero'}>
+      <Dialog open={openHero !== null} onClose={() => setOpenHero(null)} title="Chi tiết hero">
         {(() => {
           const card = cards.find((c) => c.heroId === openHero);
           return card ? <HeroCard card={card} factMode={factMode} onGift={(c) => { setOpenHero(null); setGiftHero(c.heroId); }} /> : null;

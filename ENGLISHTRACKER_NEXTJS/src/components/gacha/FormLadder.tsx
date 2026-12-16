@@ -29,15 +29,16 @@ export function FormLadder({ heroId, star }: { heroId: string; star: number }) {
               disabled={open}
               onClick={() => show(form)}
               aria-label={open ? `Hình thái ${form}` : `Hình thái ${form}, chưa mở. Chạm để xem trước`}
+              style={open ? { borderColor: formOf(form).main } : undefined}
               className={cn(
-                'flex h-16 w-full items-center justify-center overflow-hidden rounded-md border text-lg font-bold',
-                open ? 'border-amber-400/60 bg-amber-50' : 'cursor-pointer border-dashed border-border text-muted-foreground',
-                preview === form && 'border-primary',
+                'flex h-16 w-full items-center justify-center overflow-hidden rounded-lg border-2 text-lg font-bold',
+                open ? 'bg-[#171c30]' : 'cursor-pointer border-dashed border-foreground/40 bg-foreground/5 text-foreground/70 hover:border-foreground/60',
+                preview === form && 'border-primary bg-[#171c30]',
               )}
             >
               {showing ? <HeroSprite heroId={heroId} form={form} scale={1} label={`Form ${form}`} /> : '?'}
             </button>
-            <span className="mt-0.5 flex justify-center text-[10px] font-bold">{formOf(form).roman}</span>
+            <span className="mt-0.5 flex justify-center text-[11px] font-bold text-foreground">{formOf(form).roman}</span>
           </li>
         );
       })}
