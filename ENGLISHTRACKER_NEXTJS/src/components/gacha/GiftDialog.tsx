@@ -13,7 +13,7 @@ interface Props {
   onSent: () => void;
 }
 
-/** Send a ★4 hero's gift card to a classmate: new owner gets ★1, an existing owner gets +60 MP. Max 3 a day. */
+/** Send a form-IV hero's gift card to a classmate: new owner gets form I, an existing owner gets +60 MP. Max 3 a day. */
 export function GiftDialog({ heroId, onClose, onSent }: Props) {
   const me = getCurrentUser()?.studentId;
   const classmates = useMemo(() => getStudents().filter((s) => s.id && s.id !== me), [me]);
@@ -28,7 +28,7 @@ export function GiftDialog({ heroId, onClose, onSent }: Props) {
     setMessage('');
     try {
       const r = await giftCard(to, heroId);
-      setMessage(r.recipientIsNew ? 'Bạn ấy nhận được hero mới (1 sao).' : 'Bạn ấy nhận được +60 MP.');
+      setMessage(r.recipientIsNew ? 'Bạn ấy nhận được hero mới (Hình thái I).' : 'Bạn ấy nhận được +60 MP.');
       onSent();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Không gửi được quà.');

@@ -13,7 +13,7 @@ import { CoinAmount } from './Stars';
 const BAGS: { kind: BagKind; icon: LucideIcon; promise: string }[] = [
   { kind: 'THUONG', icon: Shuffle, promise: 'Một hero bất kỳ trong 100 hero. Nếu trùng, hero đó nhận thêm 60 MP.' },
   { kind: 'KHAM_PHA', icon: Compass, promise: 'Luôn ra một hero bạn chưa có.' },
-  { kind: 'NANG_SAO', icon: ChevronsUp, promise: 'Cộng 60 MP cho một hero bạn đã có, để lên sao nhanh hơn.' },
+  { kind: 'NANG_SAO', icon: ChevronsUp, promise: 'Cộng 60 MP cho một hero bạn đã có, để lên hình thái nhanh hơn.' },
 ];
 
 interface Props {
@@ -74,7 +74,7 @@ export function BagShop({ state, busy, onOpen }: Props) {
         <div className="flex items-start gap-2">
           <ChevronsUp className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="leading-relaxed">
-            <b className="text-foreground">Trùng Hero &amp; Nâng sao:</b> mở trúng hero đã sở hữu cộng ngay <b>+60 MP</b> (mốc sao: 100 MP → 2★, 400 MP → 3★, 1.000 MP → 4★).{' '}
+            <b className="text-foreground">Trùng Hero &amp; Nâng hình thái:</b> mở trúng hero đã sở hữu cộng ngay <b>+60 MP</b> (mốc hình thái: 100 MP → II, 400 MP → III, 1.000 MP → IV).{' '}
             {state.config.weeklySchool
               ? <>Nhóm Trường tuần (<b>{state.config.weeklySchool}</b>) được giảm 10% giá túi.</>
               : 'Nhóm Trường học của tuần được giảm 10% giá túi.'}

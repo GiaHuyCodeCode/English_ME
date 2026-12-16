@@ -22,7 +22,6 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input, Select } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
-import { HelpButton } from '@/components/onboarding/HelpButton';
 import { cn } from '@/lib/utils';
 
 export default function VocabularyLibraryPage() {
@@ -121,7 +120,6 @@ export default function VocabularyLibraryPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {studentName && <span className="tower-info text-sm font-medium">{studentName}</span>}
-          <HelpButton defaultTopic="srs" variant="tower" compact />
           <Button type="button" onClick={() => router.push('/student/vocabulary')}>
             <Calendar className="size-4" aria-hidden="true" /> Ôn từ đến hạn
           </Button>

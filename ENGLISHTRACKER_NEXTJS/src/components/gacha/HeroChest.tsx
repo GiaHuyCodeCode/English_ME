@@ -10,7 +10,8 @@ import { GiftDialog } from './GiftDialog';
 import { Dialog } from '@/components/ui/dialog';
 import { HeroCard, heroEntry } from './HeroCard';
 import { HeroArtCard } from './HeroArtCard';
-import { Stars } from './Stars';
+import { FormCrest } from './FormMark';
+import { formOf } from '@/lib/gacha/forms';
 
 type Filter = 0 | 1 | 2 | 3 | 4;
 
@@ -40,13 +41,13 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
       <div className="flex flex-wrap items-start gap-2 rounded-lg border border-border bg-rail px-3.5 py-2.5 text-xs text-secondary-foreground">
         <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         <p className="leading-relaxed">
-          <b className="text-foreground">Mốc nâng sao:</b>{' '}
-          <span className="font-mono tabular-nums">100 MP → 2★ · 400 MP → 3★ · 1.000 MP → 4★</span>.
-          {' '}Mỗi từ luyện đúng cộng thêm MP (+1 / +0,5 / +0,25 MP, tối đa 3 lượt/từ/ngày) và mở trùng Tướng hoặc Túi Nâng Sao cộng thẳng <b>+60 MP</b>. Đạt <b>4★</b> mở khóa gửi Thẻ quà cho bạn.
+          <b className="text-foreground">Mốc hình thái:</b>{' '}
+          <span className="font-mono tabular-nums">100 MP → II · 400 MP → III · 1.000 MP → IV</span>.
+          {' '}Mỗi từ luyện đúng cộng thêm MP (+1 / +0,5 / +0,25 MP, tối đa 3 lượt/từ/ngày) và mở trùng Tướng hoặc Túi Nâng Sao cộng thẳng <b>+60 MP</b>. Đạt <b>Hình thái IV</b> mở khóa gửi Thẻ quà cho bạn.
         </p>
       </div>
 
-      <div role="radiogroup" aria-label="Lọc theo sao" className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label="Lọc theo hình thái" className="flex flex-wrap gap-2">
         {([0, 4, 3, 2, 1] as const).map((f) => (
           <button
             key={f}
@@ -60,7 +61,7 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
               filter === f ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:bg-rail',
             )}
           >
-            {f === 0 ? 'Tất cả' : <Stars count={f} size={13} />}
+            {f === 0 ? 'Tất cả' : (<><FormCrest star={f} size={20} /><span>{formOf(f).roman}</span></>)}
             <span className="tabular-nums text-xs text-muted-foreground">{counts[f]}</span>
           </button>
         ))}
@@ -75,7 +76,7 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
           ) : null;
         })}
       </ul>
-      <Dialog open={openHero !== null} onClose={() => setOpenHero(null)} title={heroEntry(openHero ?? '')?.name ?? 'Hero'}>
+      <Dialog open={openHero !== null} onClose={() => setOpenHero(null)} title="Chi tiết hero">
         {(() => {
           const card = cards.find((c) => c.heroId === openHero);
           return card ? <HeroCard card={card} factMode={factMode} onGift={(c) => { setOpenHero(null); setGiftHero(c.heroId); }} /> : null;

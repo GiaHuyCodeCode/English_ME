@@ -22,6 +22,7 @@ import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
 import { StarUpCeremony } from './StarUpCeremony';
 import { SpinCard } from './SpinCard';
+import { formLabel } from '@/lib/gacha/forms';
 import { companionFx, pityCue } from './cues';
 import { HERO_WEAPON_FORGE } from '@/lib/weapon-forge';
 import { buildTimeline, timelineEnd, TEAR_AUTO_SECONDS, type TimelineStep } from './timeline';
@@ -292,7 +293,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           <>
             {result.isNew && <span className={styles.new}>New</span>}
             <div className={styles.name}>{hero.name}</div>
-            <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
+            <div className={styles.stars} aria-label={formLabel(result.starAfter)}>{formLabel(result.starAfter)}</div>
             {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
             <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank} style={{ '--rank': rank.hue } as CSSProperties}>
               <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
