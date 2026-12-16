@@ -22,7 +22,7 @@ test('student navigations are network-first, teacher is not touched', () => {
   assert.equal(chooseStrategy(req('/teacher', 'GET', 'navigate')), 'bypass');
 });
 
-test('cache name is versioned', () => assert.equal(CACHE_NAME, 'et-offline-v1'));
+test('cache name is versioned', () => assert.equal(CACHE_NAME, 'et-offline-v2'));
 
 test('warm requests (header x-et-warm) are routed to the warm strategy', async () => {
   const { chooseStrategy: choose } = createRequire(import.meta.url)('../../public/sw.js');
@@ -36,4 +36,16 @@ test('asset urls are extracted from page html', () => {
   const html = '<script src="/_next/static/chunks/a-1.js" async></script><link href="/_next/static/css/b.css" rel="stylesheet">' +
     '<script src="/_next/static/chunks/a-1.js"></script>self.__next_f.push(["/_next/static/chunks/c.js"])';
   assert.deepEqual(extractAssetUrls(html).sort(), ['/_next/static/chunks/a-1.js', '/_next/static/chunks/c.js', '/_next/static/css/b.css']);
+});
+
+test('lazy chunks are read from the webpack runtime chunk-url function', async () => {
+  const { extractLazyChunkUrls, extractRuntimeUrl } = await import('../../public/sw.js');
+  const runtime = 'b.u=function(e){return 6666===e?"static/chunks/6666-7bf5.js":"static/chunks/"+e+"."+({871:"6f83b2e8",5173:"6360cdaf"})[e]+".js"},b.miniCssF=function(e){return"x"}';
+  assert.deepEqual(extractLazyChunkUrls(runtime), [
+    '/_next/static/chunks/6666-7bf5.js',
+    '/_next/static/chunks/871.6f83b2e8.js',
+    '/_next/static/chunks/5173.6360cdaf.js',
+  ]);
+  assert.deepEqual(extractLazyChunkUrls('nothing here'), []);
+  assert.equal(extractRuntimeUrl('<script src="/_next/static/chunks/webpack-9006ca.js" async>'), '/_next/static/chunks/webpack-9006ca.js');
 });

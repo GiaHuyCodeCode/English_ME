@@ -799,6 +799,7 @@ export default function DictationExercisePage() {
         assignmentId={assignmentId}
         assignmentTitle={assignment.title}
         submission={savedSubmission}
+        onRetry={handleRetry}
         refreshKey={savedSubmission?.submittedAt}
       />
     </GameStageShell>

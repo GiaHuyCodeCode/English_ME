@@ -1,5 +1,5 @@
 /* Offline practice: caches static assets and student pages. Never caches /api/*. */
-const CACHE_NAME = 'et-offline-v1';
+const CACHE_NAME = 'et-offline-v2';
 const NETWORK_TIMEOUT_MS = 4000;
 const STATIC_EXT = /\.(?:woff2?|png|jpe?g|webp|avif|svg|gif|ico|mp3|wav|ogg|m4a|css|js)$/i;
 const OFFLINE_HTML =
@@ -30,7 +30,32 @@ function extractAssetUrls(html) {
   return Array.from(found);
 }
 
-if (typeof module !== 'undefined') module.exports = { chooseStrategy, extractAssetUrls, CACHE_NAME };
+/**
+ * Chunks loaded on demand (next/dynamic, import()) never appear in the page HTML, so they are read from the
+ * webpack runtime's chunk-URL function. Without them a lazily loaded exercise block fails offline (ChunkLoadError).
+ */
+function extractLazyChunkUrls(runtimeJs) {
+  const found = new Set();
+  const fn = /\.u=function\(\w+\)\{([\s\S]*?)\},\w+\.miniCssF/.exec(runtimeJs);
+  if (!fn) return [];
+  const body = fn[1];
+  let m;
+  const literal = /"(static\/chunks\/[^"]+?\.js)"/g;
+  while ((m = literal.exec(body))) found.add('/_next/' + m[1]);
+  const mapped = /"static\/chunks\/"\+\w+\+"([.\-])"\+\(\{([^}]*)\}\)\[\w+\]\+"\.js"/.exec(body);
+  if (mapped) {
+    const pair = /(\d+):"([0-9a-f]+)"/g;
+    while ((m = pair.exec(mapped[2]))) found.add('/_next/static/chunks/' + m[1] + mapped[1] + m[2] + '.js');
+  }
+  return Array.from(found);
+}
+
+function extractRuntimeUrl(html) {
+  const m = /\/_next\/static\/chunks\/webpack-[^"'\\\s)<>]+?\.js/.exec(html);
+  return m ? m[0] : null;
+}
+
+if (typeof module !== 'undefined') module.exports = { chooseStrategy, extractAssetUrls, extractLazyChunkUrls, extractRuntimeUrl, CACHE_NAME };
 
 if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' && typeof window === 'undefined') {
   self.addEventListener('install', () => self.skipWaiting());
@@ -66,7 +91,11 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' &
               caches.open(CACHE_NAME).then(async (cache) => {
                 await cache.put(request.url, copy.clone());
                 const html = await copy.text();
-                await Promise.all(extractAssetUrls(html).map((u) => cache.match(u).then((hit) => hit || cache.add(u))).map((p) => p.catch(() => {})));
+                const ensure = (u) => cache.match(u).then((hit) => hit || cache.add(u)).catch(() => {});
+                await Promise.all(extractAssetUrls(html).map(ensure));
+                const runtimeUrl = extractRuntimeUrl(html);
+                const runtime = runtimeUrl && (await cache.match(runtimeUrl));
+                if (runtime) await Promise.all(extractLazyChunkUrls(await runtime.text()).map(ensure));
               }).catch(() => {}),
             );
           }

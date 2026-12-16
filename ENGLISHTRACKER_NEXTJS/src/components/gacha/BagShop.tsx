@@ -5,8 +5,7 @@ import type { BagKind, GachaState, ShopEntry } from '@/lib/gacha/api';
 import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
-import { useEffect, useRef, useState } from 'react';
-import { playLockPick } from './opening/audio';
+import { useChestTap } from './ChestTap';
 import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { ChestArt, CHEST_TIER } from './ChestArt';
 import { CoinAmount } from './Stars';
@@ -26,27 +25,16 @@ interface Props {
 /** The bag shop: three bag tiers over the whole hero roster. The student picks a tier, never a school or a series. */
 /** A chest in the shop answers a tap: it rattles, sparks fly off the lock and the lock is picked at (sound). */
 function TappableChest({ kind, dim }: { kind: BagKind; dim: boolean }) {
-  const [picking, setPicking] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const tap = () => {
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    playLockPick(Boolean(reduced));
-    setPicking(false);
-    // Restart the animation when tapped again mid-way.
-    requestAnimationFrame(() => setPicking(true));
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setPicking(false), 900);
-  };
+  const chest = useChestTap();
   return (
     <button
       type="button"
-      onClick={tap}
+      onClick={chest.tap}
       aria-label={`Thử cạy khoá ${CHEST_TIER[kind].name}`}
-      className={`chest-tap relative block w-full cursor-pointer rounded-md ${picking ? 'chest-tap--picking' : ''}`}
+      className={`${chest.className} relative block w-full cursor-pointer rounded-md`}
     >
       <ChestArt kind={kind} className={`h-24 w-[104px] md:mx-auto md:h-32 md:w-36 ${dim ? 'opacity-50 grayscale' : ''}`} />
-      {picking && [0, 1, 2, 3, 4].map((i) => <span key={i} aria-hidden="true" className={`chest-spark chest-spark--${i}`} />)}
+      {chest.sparks}
     </button>
   );
 }

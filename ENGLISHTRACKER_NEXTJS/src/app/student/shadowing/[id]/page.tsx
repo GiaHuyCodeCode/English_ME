@@ -353,6 +353,7 @@ export default function ShadowingExercisePage() {
         assignmentId={dictationId}
         assignmentTitle={assignment.title}
         submission={savedSubmission}
+        onRetry={handleRetry}
         refreshKey={savedSubmission?.submittedAt}
       />
     </GameStageShell>
