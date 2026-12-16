@@ -9,31 +9,9 @@ import { FormCrest, FormGems } from './FormMark';
 import { cardName, cardWork } from '@/lib/gacha/short-names';
 import { HeroSprite } from './HeroSprite';
 
-/** NEXT_PUBLIC_CHIBI_ART=false switches Túi Mê back to the old artwork without a code change. */
-const CHIBI_ART = !(process.env.NEXT_PUBLIC_CHIBI_ART === 'false' || process.env.NEXT_PUBLIC_CHIBI_ART === '0');
-
 /** The hero's artwork (public/heroes/art/<id>.webp). Falls back to the pixel sprite when a hero has no file. */
 export function HeroArt({ hero, star }: { hero: HeroCatalogEntry; star: number }) {
   const [missing, setMissing] = useState(false);
-  const [noChibi, setNoChibi] = useState(!CHIBI_ART);
-  if (!noChibi) {
-    // New chibi base (front view, 128px frame, hero 100px tall). Pixel-art, so it is scaled with nearest-neighbour.
-    const hue = RANKS[hero.rank].hue;
-    return (
-      <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 38%, color-mix(in srgb, ${hue} 38%, #1a1630) 0%, #0d1020 78%)` }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/heroes/chibi/${hero.id}.png`}
-          alt={hero.name}
-          loading="lazy"
-          decoding="async"
-          onError={() => setNoChibi(true)}
-          className="absolute left-1/2 top-[2%] h-[84%] w-auto -translate-x-1/2"
-          style={{ imageRendering: 'pixelated', aspectRatio: '1 / 1' }}
-        />
-      </div>
-    );
-  }
   if (missing) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
