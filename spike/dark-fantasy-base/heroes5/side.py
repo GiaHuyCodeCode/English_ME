@@ -21,7 +21,7 @@ def limb(pts, rad, foot=None):
     m = capsule(pts, rad)
     return m
 def build_side(hero, spec, pose='stance', expr='calm'):
-    P = POSES[pose]; hx, hy = P['head']
+    P = {k: ([(x, y + (3 if i == 0 else 0)) for i, (x, y) in enumerate(v)] if k in ('far_arm', 'near_arm') else v) for k, v in POSES[pose].items()}; hx, hy = P['head']
     # ----- masks
     far_arm = capsule(P['far_arm'], [4.4, 3.9, 3.5]); far_hand = ell(*P['far_arm'][-1], 4.4, 4.4)
     near_arm = capsule(P['near_arm'], [4.8, 4.2, 3.7]); near_hand = ell(*P['near_arm'][-1], 4.6, 4.6)
@@ -30,8 +30,9 @@ def build_side(hero, spec, pose='stance', expr='calm'):
         foot = capsule([(ax, ay), (ax + 7, ay + 4)] if not up else [(ax, ay), (ax + 4, ay + 5)], [3.4, 2.6]) if True else None
         return m, foot
     far_leg, far_foot = leg(P['far_leg'], False); near_leg, near_foot = leg(P['near_leg'], pose == 'kick')
-    torso = capsule(P['torso'], [8.0, 7.2, 7.4] if hero['sex'] == 'female' else [9.2, 8.8, 8.2])
-    neck = capsule([(P['torso'][0][0] + 0, 54), (P['torso'][0][0] + hx * .5, 50)], [4, 4])
+    tp = [(x, y + (3 if i == 0 else 0)) for i, (x, y) in enumerate(P['torso'])]
+    torso = capsule(tp, [6.6, 7.4, 7.4] if hero['sex'] == 'female' else [7.6, 8.8, 8.2])
+    neck = capsule([(P['torso'][0][0] + 0.5, 58), (P['torso'][0][0] + hx * .5 + 0.5, 49)], [3.6, 3.6])
     # ----- split parts by height for clothing choice
     def yband(m, y0, y1): return m & (Y >= y0) & (Y <= y1)
     layers = []
@@ -113,8 +114,8 @@ def build_side(hero, spec, pose='stance', expr='calm'):
     if sp.get('collar'):
         tx = P['torso'][0][0] + hx * .5; col = sp['collar']
         tall = sp.get('collar_tall', 0)
-        ring = ell(tx - 0.5, 53.5, 7.2, 4.2) | (ell(tx - 0.5, 50, 5.6, 4.2 + tall) & (Y >= 50 - tall))
-        ring &= (Y >= 49 - tall) & (Y <= 57)
+        ring = ell(tx, 56.5, 6.8, 3.2) | (ell(tx, 54, 5.2, 3 + tall) & (Y >= 53 - tall))
+        ring &= (Y >= 52 - tall) & (Y <= 60)
         if sp.get('collar_v'):                       # open V of an undershirt: leave the front throat bare
             ring &= ~((X >= tx + 1) & (Y <= 54))
         head_layers.append(paint(ring, col, hi_band=1, sh_band=1, strength=.5))
