@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { Coins, Crown, Home, RefreshCw, ShieldCheck, Sparkles, TrendingUp, Trophy, Users, X } from 'lucide-react';
+import { CircleCheck, CircleX, Coins, Crown, Home, RefreshCw, ShieldCheck, Sparkles, TrendingUp, Trophy, Users, X } from 'lucide-react';
 import {
   fetchAssignmentLeaderboard,
   type AssignmentLeaderboardEntry,
@@ -12,7 +12,7 @@ import {
 import { getScoreVerdict } from '@/lib/copy';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { rankGapMessage } from '@/lib/result-board';
+import { rankGapMessage, summarizeWords } from '@/lib/result-board';
 import { MascotBadge } from '@/components/ui/MascotBadge';
 
 export interface PostSubmitLeaderboardPanelProps {
@@ -137,6 +137,7 @@ export function PostSubmitLeaderboardPanel({
   const shownDuration = submission ? attemptDuration : selfEntry?.durationMs;
   const attempts = submission?.attemptCount ?? selfEntry?.attemptCount;
   const gap = rankGapMessage(entries, selfEntry);
+  const words = summarizeWords(submission);
   const coins = submission?.reward;
   const outcomeLine =
     submission?.attemptOutcome === 'IMPROVED' ? { icon: TrendingUp, text: 'Kỷ lục mới của bạn ở bài này.' }
@@ -200,6 +201,45 @@ export function PostSubmitLeaderboardPanel({
                   <outcomeLine.icon className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
                   {outcomeLine.text}
                 </p>
+              )}
+            </section>
+          )}
+
+          {words && (
+            <section aria-label="Từ của bạn" className="space-y-3">
+              {words.missed.length > 0 ? (
+                <div className="space-y-2">
+                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
+                    <CircleX className="h-4 w-4" aria-hidden="true" /> Cần ôn lại ({words.missed.length})
+                  </h3>
+                  <ul className="flex flex-wrap gap-2">
+                    {words.missed.map((m) => (
+                      <li key={m.word} className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-sm">
+                        <span className="font-bold text-foreground">{m.word}</span>
+                        {m.correct && m.correct.toLowerCase() !== m.word.toLowerCase() && <span className="text-secondary-foreground"> · {m.correct}</span>}
+                        {m.given && <span className="block text-xs text-muted-foreground line-through decoration-destructive/60">{m.given}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
+                  <CircleCheck className="h-4 w-4" aria-hidden="true" /> Không sai từ nào
+                </p>
+              )}
+              {words.firstTry.length > 0 && (
+                <div className="space-y-1.5">
+                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-success">
+                    <CircleCheck className="h-4 w-4" aria-hidden="true" /> Đúng ngay lần đầu ({words.firstTry.length})
+                  </h3>
+                  <p className="text-sm text-secondary-foreground">
+                    {words.firstTry.slice(0, 12).join(' · ')}
+                    {words.firstTry.length > 12 && <span className="text-muted-foreground"> · +{words.firstTry.length - 12} từ</span>}
+                  </p>
+                </div>
+              )}
+              {words.cleanSentences > 0 && (
+                <p className="text-sm text-secondary-foreground">{words.cleanSentences} câu đúng hoàn toàn.</p>
               )}
             </section>
           )}

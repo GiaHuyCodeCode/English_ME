@@ -17,3 +17,25 @@ test('rank gap: leader and lone student', () => {
   assert.equal(rankGapMessage(list, list[0]), 'Bạn dẫn đầu, hơn Binh 15 điểm.');
   assert.equal(rankGapMessage([list[0]], list[0]), null);
 });
+
+import { summarizeWords } from '../lib/result-board.ts';
+test('vocab: first-try right vs words to review', () => {
+  const r = summarizeWords({ vocabAnswers: [
+    { word: 'bridge', studentAnswer: 'bridge', isCorrect: true, correctAnswer: 'bridge', attempts: 1 },
+    { word: 'harbor', studentAnswer: 'harbour', isCorrect: false, correctAnswer: 'harbor', attempts: 1 },
+    { word: 'ferry', studentAnswer: 'ferry', isCorrect: true, correctAnswer: 'ferry', attempts: 2 },
+  ] });
+  assert.deepEqual(r.firstTry, ['bridge']);
+  assert.deepEqual(r.missed.map((m) => m.word), ['harbor', 'ferry']);
+  assert.equal(r.missed[0].given, 'harbour');
+  assert.equal(r.missed[1].given, undefined);
+});
+test('dictation: unique wrong words and clean sentence count', () => {
+  const r = summarizeWords({ dictationResults: [
+    { sentenceId: 1, studentText: '', accuracy: 100, errors: [], replayCount: 0 },
+    { sentenceId: 2, studentText: '', accuracy: 80, errors: ['their', 'Their'], replayCount: 1 },
+  ] });
+  assert.equal(r.cleanSentences, 1);
+  assert.deepEqual(r.missed.map((m) => m.word), ['their']);
+});
+test('no answers means no breakdown', () => assert.equal(summarizeWords({}), null));
