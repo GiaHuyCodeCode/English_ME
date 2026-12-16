@@ -53,3 +53,16 @@ test('no evolved ultimate stacks more effect work than the budget; weapons resha
     assert.ok(formLookFor(id, 4).weapon.reach > 0 && formLookFor(id, 3).weapon.ghost, `${id} weapon escalates`);
   }
 });
+
+test('every hero has all three ultimates staged by hand, each with its own effects', async () => {
+  const { CASTS_A } = await import('../components/exercises/vocabulary-blocks/hero-identity/ulti-casts-a.ts');
+  const { CASTS_B } = await import('../components/exercises/vocabulary-blocks/hero-identity/ulti-casts-b.ts');
+  const all = { ...CASTS_A, ...CASTS_B };
+  for (const { id } of HERO_CATALOG) {
+    if (id === 'solo_monarch') continue;
+    const casts = all[id];
+    assert.ok(casts?.length === 3, `${id} is not hand-staged`);
+    const key = (c) => c.slice(1).join(',');
+    assert.equal(new Set(casts.map(key)).size, 3, `${id}: two stars share one cast`);
+  }
+});
