@@ -291,15 +291,30 @@ def edit_rows(img, delete, dup):
 def lift(img, n=HEAD_UP):
     A = np.array(img); out = np.zeros_like(A); out[:H - n] = A[n:]; return Image.fromarray(out)
 
+def skin_ramp(hexc_):
+    r = make_ramp(hexc_); r['out'] = _rgb(_hls(hexc_)[0] + .03, _hls(hexc_)[1] * .62, .3); r['out_lit'] = r['out']; r['out_dark'] = _rgb(_hls(hexc_)[0] + .03, _hls(hexc_)[1] * .42, .25)
+    return r
+def recolor_skin(img, hexc_):
+    r = skin_ramp(hexc_); A = np.array(img).astype(float); out = np.array(img)
+    lum = (A[..., 0] * .3 + A[..., 1] * .59 + A[..., 2] * .11)
+    t = np.clip((lum - 140) / (248 - 140), 0, 1)
+    stops = [r['out'], r['deep'], r['shade'], r['base'], r['hi']]; xs = [0, .18, .55, .82, 1.0]
+    for ch in range(3): out[..., ch] = np.interp(t, xs, [c[ch] for c in stops]).astype(np.uint8)
+    out[..., 3] = np.array(img)[..., 3]; return Image.fromarray(out)
+
 def build_hero(hero, expr='calm', blink=False, only=None, scale_head=True):
     """(sprite, layers). Head: user's head scaled smaller and lifted 5px. Male body: hand-drawn. Female body: user's, re-proportioned."""
     body = Body(hero['sex']); A = np.array(body.img)
     skin_head = A.copy(); skin_head[NECK_Y + 1:] = 0; skin_head = Image.fromarray(skin_head)
     skin_body = body.new_img
+    if hero.get('skin'):
+        skin_body = paint(body.bm, skin_ramp(hero['skin']), hi_band=1, sh_band=2, strength=.8); skin_head = recolor_skin(skin_head, hero['skin'])
     L = {}
     L['hair_back'] = hero['hair_back'](body) if hero.get('hair_back') else None
     L['body'] = skin_body
+    L['cape'] = hero['cape'](body) if hero.get('cape') else None
     L['outfit'] = hero['outfit'](body)
+    L['bodyacc'] = hero['bodyacc'](body) if hero.get('bodyacc') else None
     L['head'] = skin_head
     L['face'] = face(hero, expr, blink)
     L['hair_front'] = hero['hair_front'](body) if hero.get('hair_front') else None
@@ -308,7 +323,7 @@ def build_hero(hero, expr='calm', blink=False, only=None, scale_head=True):
     L['accessories'] = hero['accessories'](body) if hero.get('accessories') else None
     L['fx'] = hero['fx'](body) if hero.get('fx') else None
     inc = lambda k: L[k] is not None and (only is None or k in only or (k == 'head' and 'body' in only))
-    bodyg = over(*[L[k] for k in ('body', 'outfit') if inc(k)])
+    bodyg = over(*[L[k] for k in ('cape', 'body', 'outfit', 'bodyacc') if inc(k)])
     headg = over(*[L[k] for k in ('head', 'face', 'hair_front', 'brows', 'headgear', 'accessories') if inc(k)])
     headg = lift(head_warp(headg, scale_head))
     back = lift(head_warp(L['hair_back'], scale_head)) if inc('hair_back') else None
