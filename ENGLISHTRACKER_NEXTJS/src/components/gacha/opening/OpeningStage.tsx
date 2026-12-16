@@ -19,6 +19,7 @@ import { heroEntry } from '../HeroCard';
 import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
 import { StarUpCeremony } from './StarUpCeremony';
+import { SpinCard } from './SpinCard';
 import { companionFx, pityCue } from './cues';
 import { HERO_WEAPON_FORGE } from '@/lib/weapon-forge';
 import { buildTimeline, timelineEnd, TEAR_AUTO_SECONDS, type TimelineStep } from './timeline';
@@ -130,6 +131,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     return () => { fx.current?.dispose(); fx.current = null; };
   }, [result.heroId, result.legendary]);
 
+  // The spin card's artwork is fetched while the bag is still being torn, so the card never waits on the network.
+  useEffect(() => {
+    const img = new Image();
+    img.src = `/heroes/art/${result.heroId}.webp`;
+  }, [result.heroId]);
+
   const step = phase === 'play' ? activeStep(steps, t) : null;
   const lidPopped = step?.kind === 'tear' && t - step.at > LID_POP_AT;
   useEffect(() => { if (lidPopped) playLidPop(reduced.current); }, [lidPopped]);
@@ -175,7 +182,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       const mod = (PFX as unknown as Record<string, Parameters<PixelFxClient['spawn']>[0]>)[key];
       fx.current.spawn(mod, { x: host.clientWidth / 2, y: host.clientHeight * 0.46, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 11, palette: [dark, main, hot] }, now);
     }
-    playBeat(step.kind, step.factIndex ?? 0, reduced.current);
+    playBeat(step.kind, step.factIndex ?? 0, reduced.current, step.kind === 'cardSpin' ? { dur: step.dur, legendary: result.legendary } : undefined);
   }, [step, stepKey, dark, main, hot, result.heroId, fxScale]);
 
   if (!hero) return null;
@@ -217,7 +224,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {onStage ? (
-        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} board={showBanner ? (
+        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} backdrop={<HeroBackdrop heroId={result.heroId} />} board={showBanner ? (
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
@@ -244,7 +251,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           )}
         </Tunnel>
       )}
-      <HeroBackdrop heroId={result.heroId} />
+      {kind === 'cardSpin' && step && (
+        <SpinCard hero={hero} local={Math.max(0, t - step.at)} dur={step.dur} legendary={result.legendary} reducedMotion={reduced.current} />
+      )}
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
       {pityHit && kind === 'flip' && <div className={styles.aura} />}
@@ -276,7 +285,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             <div className={styles.name}>{hero.name}</div>
             <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
             {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
-            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank}>
+            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank} style={{ '--rank': rank.hue } as CSSProperties}>
               <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
               <span className={styles.origin}>{hero.character} · {hero.work}</span>
             </div>

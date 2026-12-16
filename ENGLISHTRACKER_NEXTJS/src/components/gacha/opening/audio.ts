@@ -1,5 +1,6 @@
 import { playTone } from '@/lib/game-sfx';
 import type { BeatKind } from './timeline';
+import { spinEdgeTimes } from './card-spin';
 
 /** Synthesised with the project's own WebAudio tone helper (no sample files), so it respects the SFX mute. */
 export interface SoundSpec { freq: number; dur: number; type: OscillatorType; vol: number; to?: number }
@@ -8,6 +9,7 @@ const SOUNDS: Readonly<Record<BeatKind, SoundSpec>> = {
   tear: { freq: 220, dur: 0.6, type: 'sawtooth', vol: 0.1, to: 70 },
   leak: { freq: 330, dur: 0.9, type: 'sine', vol: 0.05, to: 660 },
   fact: { freq: 180, dur: 0.14, type: 'square', vol: 0.12, to: 90 },
+  cardSpin: { freq: 300, dur: 0.5, type: 'sawtooth', vol: 0.07, to: 900 },
   flip: { freq: 880, dur: 0.35, type: 'triangle', vol: 0.14, to: 220 },
   banner: { freq: 523, dur: 0.4, type: 'triangle', vol: 0.12 },
   mpSurge: { freq: 400, dur: 1.2, type: 'sine', vol: 0.08, to: 900 },
@@ -33,11 +35,15 @@ export function vibrationFor(kind: BeatKind): number {
   return 0;
 }
 
-export function playBeat(kind: BeatKind, factIndex = 0, reducedMotion = false): void {
+export function playBeat(kind: BeatKind, factIndex = 0, reducedMotion = false, spin?: { dur: number; legendary: boolean }): void {
   const s = soundFor(kind);
   if (s) {
     playTone(s.freq, s.dur, s.type, s.vol, 0, s.to);
     if (kind === 'fact') playTone(factPitch(factIndex), 0.22, 'triangle', 0.1);
+    if (kind === 'cardSpin' && spin && !reducedMotion) {
+      // One tick each time the card turns edge-on; they spread out as the card slows down.
+      spinEdgeTimes(spin.dur, spin.legendary).forEach((at, i) => playTone(520 + i * 24, 0.05, 'square', 0.06, at, 300));
+    }
     if (kind === 'starUp') { playTone(988, 0.5, 'triangle', 0.12, 0.12); playTone(1319, 0.6, 'triangle', 0.1, 0.26); }
   }
   const v = vibrationFor(kind);

@@ -1,6 +1,6 @@
 /** Pure schedule of the bag-opening scene. Times are seconds from the start. Nothing here can be skipped. */
 export type BeatKind =
-  | 'tear' | 'leak' | 'fact' | 'flip' | 'banner'
+  | 'tear' | 'leak' | 'fact' | 'cardSpin' | 'flip' | 'banner'
   | 'mpSurge' | 'starUp' | 'legendaryExtra' | 'finale' | 'toChest';
 
 export interface TimelineStep {
@@ -38,6 +38,8 @@ export function buildTimeline(r: OpeningFacts): TimelineStep[] {
     add('legendaryExtra', 3.5);
     add('legendaryExtra', 3.5);
   }
+  // A card spins out of the corridor, lands face up and zooms into the stage.
+  add('cardSpin', r.legendary ? 4 : 3);
   add('flip', 3.2);
   add('banner', 3);
   if (!r.isNew) {

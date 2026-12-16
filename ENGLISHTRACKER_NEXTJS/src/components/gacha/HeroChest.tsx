@@ -7,7 +7,9 @@ import type { FactMode } from '@/lib/gacha/facts';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { GiftDialog } from './GiftDialog';
-import { HeroCard } from './HeroCard';
+import { Dialog } from '@/components/ui/dialog';
+import { HeroCard, heroEntry } from './HeroCard';
+import { HeroArtCard } from './HeroArtCard';
 import { Stars } from './Stars';
 
 type Filter = 0 | 1 | 2 | 3 | 4;
@@ -15,6 +17,7 @@ type Filter = 0 | 1 | 2 | 3 | 4;
 /** The student's heroes, filtered by star level. Names and techniques stay in English. */
 export function HeroChest({ cards, factMode, onChanged }: { cards: readonly GachaCard[]; factMode: FactMode; onChanged: () => void }) {
   const [giftHero, setGiftHero] = useState<string | null>(null);
+  const [openHero, setOpenHero] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>(0);
   const counts = useMemo(() => {
     const c = [cards.length, 0, 0, 0, 0];
@@ -62,13 +65,22 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
           </button>
         ))}
       </div>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {shown.map((card) => (
-          <li key={card.heroId}>
-            <HeroCard card={card} factMode={factMode} onGift={(c) => setGiftHero(c.heroId)} />
-          </li>
-        ))}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {shown.map((card) => {
+          const hero = heroEntry(card.heroId);
+          return hero ? (
+            <li key={card.heroId}>
+              <HeroArtCard hero={hero} star={card.star} chip={`${card.mp} MP`} variant="trading" onClick={() => setOpenHero(card.heroId)} />
+            </li>
+          ) : null;
+        })}
       </ul>
+      <Dialog open={openHero !== null} onClose={() => setOpenHero(null)} title={heroEntry(openHero ?? '')?.name ?? 'Hero'}>
+        {(() => {
+          const card = cards.find((c) => c.heroId === openHero);
+          return card ? <HeroCard card={card} factMode={factMode} onGift={(c) => { setOpenHero(null); setGiftHero(c.heroId); }} /> : null;
+        })()}
+      </Dialog>
       <GiftDialog heroId={giftHero} onClose={() => setGiftHero(null)} onSent={onChanged} />
     </section>
   );
