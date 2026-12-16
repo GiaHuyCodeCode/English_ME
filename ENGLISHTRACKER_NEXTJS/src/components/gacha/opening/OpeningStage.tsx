@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useScrollLock } from '@/lib/use-scroll-lock';
 import type { OpenResult } from '@/lib/gacha/api';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { RANKS } from '@/lib/gacha/rank';
@@ -91,6 +93,11 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const pressStart = useRef<number | null>(null);
   const startX = useRef(0);
 
+  // The scene owns the whole screen: the page behind must not scroll, and a portal keeps it clear of any transformed ancestor.
+  useScrollLock(true);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const skip = useCallback(() => { setT(end); setPhase('done'); }, [end]);
   const tear = useCallback(() => setPhase((p) => (p === 'bag' ? 'play' : p)), []);
 
   // Clock: waits for the tear, then walks the timeline. Hit-stop freezes it for a few frames.
@@ -185,7 +192,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     playBeat(step.kind, step.factIndex ?? 0, reduced.current, step.kind === 'cardSpin' ? { dur: step.dur, legendary: result.legendary } : undefined);
   }, [step, stepKey, dark, main, hot, result.heroId, fxScale]);
 
-  if (!hero) return null;
+  if (!hero || !mounted) return null;
 
   const style = { '--accent': main, '--hot': hot } as CSSProperties;
   const onDown = (e: React.PointerEvent) => { pressing.current = true; pressStart.current = performance.now(); startX.current = e.clientX; };
@@ -210,7 +217,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const doorClass = kind === 'tear' ? styles.dTear : kind === 'fact' ? styles.dFact : phase === 'bag' ? styles.dIdle : '';
   const valueLen = fact?.value.en.length ?? 0;
   // The doorway is narrow on a phone, so the text there can be a good deal bigger relative to it.
-  const valueSize = (valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13) * (portrait ? 1.35 : 1);
+  // ...but never so big that its longest word has to be cut: the panel is 88cqw wide inside its padding and a bold glyph is about 0.64em.
+  const longestWord = Math.max(1, ...(fact?.value.en ?? '').split(/\s+/).map((w) => w.length));
+  const valueSize = Math.min((valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13) * (portrait ? 1.35 : 1), 88 / (0.64 * longestWord));
   const items = beats.map((b, i) => (
     <div key={b.kind} className={styles.item} style={{ '--i': i } as CSSProperties}>
       <div className={styles.itemLabel}>{b.label.en}{b.label.vi ? ` · ${b.label.vi}` : ''}</div>
@@ -220,7 +229,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     </div>
   ));
 
-  return (
+  return createPortal(
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {onStage ? (
@@ -304,6 +313,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             style={{ visibility: phase === 'done' ? 'visible' : 'hidden' }}>Vào rương</button>
         )}
       </div>
-    </div>
+      {phase !== 'done' && (
+        <button type="button" className={styles.skip} onClick={skip} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua</button>
+      )}
+    </div>,
+    document.body,
   );
 }

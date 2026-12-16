@@ -40,7 +40,7 @@ test('beats start in order and only the leaking light overlaps another beat', ()
   }
 });
 
-test('no beat can be skipped and the scene always starts with tearing', () => {
+test('the scene always starts with tearing and no timeline beat is individually skippable', () => {
   const t = buildTimeline({ ...base, legendary: true, pityHit: true });
   assert.equal(t[0].kind, 'tear');
   assert.ok(t.every((s) => s.skippable === undefined || s.skippable === false));

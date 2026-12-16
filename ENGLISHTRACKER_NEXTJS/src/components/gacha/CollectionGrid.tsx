@@ -72,7 +72,10 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
               })}
             </ul>
             {teaser && heroes.some((h) => h.id === teaser.id) && (
-              <p className="mt-2 rounded bg-rail px-2 py-1 text-xs text-foreground" role="status">{teaser.text}</p>
+              <div className="mt-2 flex items-center gap-2 rounded bg-rail py-1 pl-2 pr-1 text-xs text-foreground" role="status">
+                <p className="min-w-0 flex-1">{teaser.text}</p>
+                <button type="button" onClick={() => setTeaser(null)} className="min-h-9 shrink-0 whitespace-nowrap rounded px-3 font-semibold text-muted-foreground hover:bg-foreground/10 hover:text-foreground">Bỏ qua</button>
+              </div>
             )}
           </div>
         );
