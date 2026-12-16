@@ -421,3 +421,29 @@ export interface HonorBoard {
   subtitle: string;
   top: HonorEntry[];
 }
+
+export interface HeroGateSnapshot {
+  heroCount: number;
+  starterLeft: number;
+  gateRequired: boolean;
+}
+
+export interface StudentOnboardingState {
+  onboardingVersion: number;
+  lobbyTourCompleted: boolean;
+  lobbyTourDismissed: boolean;
+  sandboxCompleted: boolean;
+  sandboxDismissed: boolean;
+  dismissedGuides: string[];
+  updatedAt: string | null;
+}
+
+export interface OnboardingPatch {
+  onboardingVersion?: number;
+  lobbyTourCompleted?: boolean;
+  lobbyTourDismissed?: boolean;
+  sandboxCompleted?: boolean;
+  sandboxDismissed?: boolean;
+  dismissGuide?: string;
+  resetAll?: boolean;
+}

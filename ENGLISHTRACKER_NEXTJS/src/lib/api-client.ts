@@ -1,7 +1,7 @@
 import { isNetworkFailure, isOffline } from './offline';
 
 export class BffRequestError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
   }
 }
@@ -47,7 +47,8 @@ async function bffFetchInner<T>(path: string, init: RequestInit): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const errMsg = data?.message || data?.error || `HTTP ${res.status}`;
-    throw new BffRequestError(errMsg, res.status);
+    const errCode = typeof data?.code === 'string' ? data.code : undefined;
+    throw new BffRequestError(errMsg, res.status, errCode);
   }
   return data as T;
 }

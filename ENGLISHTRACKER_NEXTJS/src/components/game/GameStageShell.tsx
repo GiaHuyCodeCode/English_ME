@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, RotateCcw, Star, Volume2, VolumeX } from 'lucide-react';
+import { HelpButton } from '@/components/onboarding/HelpButton';
 import { drawLearningRoom } from '../../../public/thap-ielts/tower-art.mjs';
 import { drawChibiSprite } from '@/lib/pixel-sprites';
 import { calculateStars, getGameTemplate } from '@/lib/quest-map';
@@ -153,15 +154,23 @@ export function GameStageShell({
               {title}
             </h1>
           )}
-          <button
-            type="button"
-            onClick={toggleMute}
-            className="tower-back inline-flex"
-            aria-label={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
-            title={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
-          >
-            {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <HelpButton
+              defaultTopic="arena"
+              variant="tower"
+              compact
+              enableShortcut={!hasResult}
+            />
+            <button
+              type="button"
+              onClick={toggleMute}
+              className="tower-back inline-flex"
+              aria-label={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
+              title={muted ? 'Bật âm thanh trò chơi' : 'Tắt âm thanh trò chơi'}
+            >
+              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            </button>
+          </div>
         </div>
 
         {!compactMobileBattle && <div className="tower-stage-body">

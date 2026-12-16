@@ -32,6 +32,10 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
   const next = nextStarTarget(card.star, card.mp);
   const facts = buildBeats(hero, factMode);
 
+  const progressLabel = next
+    ? `Tiến độ nâng sao ${hero.name}: ${card.mp} trên ${next.target} MP để lên ${card.star + 1} sao`
+    : `${hero.name} đã đạt mốc tối đa 4 sao và mở khóa Thẻ Quà`;
+
   return (
     <article className={cn('space-y-3 rounded-lg border border-border bg-surface p-3', className)} aria-label={hero.name}>
       <div className="flex items-center gap-3">
@@ -43,14 +47,25 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         </div>
       </div>
 
-      <div>
-        <div className="flex justify-between text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><Zap size={12} strokeWidth={1.75} aria-hidden="true" />Mastery {card.mp} MP</span>
-          <span>{next ? `còn ${next.remaining} MP lên ${card.star + 1} sao` : 'Đã đạt 4 sao'}</span>
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+          <span className="inline-flex items-center gap-1 font-medium text-foreground">
+            <Zap size={12} strokeWidth={1.75} aria-hidden="true" />
+            {next ? `${card.mp}/${next.target} MP → ${card.star + 1}★` : `${card.mp} MP`}
+          </span>
+          <span>
+            {next ? `còn ${next.remaining} MP` : 'Đạt mốc tối đa 4★ · Thẻ Quà'}
+          </span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-rail" role="progressbar" aria-valuemin={0} aria-valuemax={100}
-          aria-valuenow={Math.round((next?.ratio ?? 1) * 100)}>
-          <div className="h-full bg-primary" style={{ width: `${(next?.ratio ?? 1) * 100}%` }} />
+        <div
+          className="h-2 overflow-hidden rounded-full bg-rail"
+          role="progressbar"
+          aria-label={progressLabel}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round((next?.ratio ?? 1) * 100)}
+        >
+          <div className="h-full bg-primary transition-[width] duration-200" style={{ width: `${(next?.ratio ?? 1) * 100}%` }} />
         </div>
       </div>
 

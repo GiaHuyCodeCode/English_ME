@@ -41,6 +41,9 @@ public class SubmissionService {
     /** Optional: absent in tests that build the service by hand. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.englishtracker.service.gacha.BoardRewardService boardRewards;
+    /** Optional: absent in tests that build the service by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.englishtracker.service.gacha.HeroGateService heroGateService;
 
     public SubmissionService(
             SubmissionRepository submissionRepository,
@@ -101,6 +104,11 @@ public class SubmissionService {
             student = studentService.resolveRequired(actorStudentId, null);
         } else {
             student = studentService.resolveRequired(req.studentId(), req.studentName());
+        }
+
+        if (!isAdmin && heroGateService != null) {
+            vocabularyService.lockStudent(student.getId());
+            heroGateService.requireUnlocked(student.getId());
         }
 
         boolean vocabulary = VocabularySessionService.isVocabulary(assignment);

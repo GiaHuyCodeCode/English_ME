@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { getCurrentUser, safeLocalStorageGet, safeLocalStorageSet } from '@/lib/local-store';
 import { getGachaState, refreshGachaState, subscribeGacha } from '@/lib/gacha/store';
-import { useSyncExternalStore } from 'react';
 
 /**
  * Tells the student they have chests and how to open them. Shown once per "new chests arrived":
@@ -16,6 +15,7 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
   const state = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
   const [open, setOpen] = useState(false);
   const total = state.starterLeft + state.freeThuong + state.freeKhamPha;
+  const starterIncomplete = state.starterLeft > 0 || state.cards.length === 0;
   const user = getCurrentUser();
   const key = `et-chest-guide:${context}:${user?.studentId || user?.username || 'anon'}`;
 
@@ -24,7 +24,10 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
   }, [context]);
 
   useEffect(() => {
-    if (total <= 0) { setOpen(false); return; }
+    if (total <= 0) {
+      setOpen(false);
+      return;
+    }
     const seen = Number(safeLocalStorageGet(key) ?? 0);
     if (total > seen) setOpen(true);
   }, [total, key]);
@@ -32,6 +35,15 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
   const close = () => {
     safeLocalStorageSet(key, String(total));
     setOpen(false);
+  };
+
+  const nonDismissible = context === 'lobby' && starterIncomplete;
+
+  const handleDialogClose = () => {
+    if (nonDismissible) {
+      return;
+    }
+    close();
   };
 
   const parts: string[] = [];
@@ -42,23 +54,56 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
   return (
     <Dialog
       open={open && total > 0}
-      onClose={close}
+      onClose={handleDialogClose}
+      hideCloseButton={nonDismissible}
       title={context === 'lobby' ? 'Bạn có rương miễn phí!' : 'Cách mở rương miễn phí'}
       description={`Đang chờ bạn: ${parts.join(', ')}.`}
       footer={context === 'lobby' ? (
-        <>
-          <Button variant="ghost" onClick={close}>Để sau</Button>
-          <Link href="/student/tui-me" onClick={close} className="inline-flex min-h-[40px] items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Đến Túi Mê</Link>
-        </>
-      ) : <Button onClick={close}>Đã hiểu</Button>}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {!starterIncomplete && (
+            <Button variant="ghost" onClick={close} className="min-h-[44px]">
+              Để sau
+            </Button>
+          )}
+          <Link
+            href={starterIncomplete ? '/student/tui-me?need=hero' : '/student/tui-me'}
+            onClick={close}
+            className="inline-flex min-h-[44px] items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground"
+          >
+            Đến Túi Mê
+          </Link>
+        </div>
+      ) : (
+        <Button onClick={close} className="min-h-[44px]">
+          {starterIncomplete ? 'Mở rương ngay' : 'Đã hiểu'}
+        </Button>
+      )}
     >
-      <ol className="list-decimal space-y-2 pl-5 text-sm text-foreground">
-        <li>Vào <b>Túi Mê</b> (nút rương ở sảnh), tab <b>Cửa hàng</b>.</li>
-        {state.starterLeft > 0 && <li><b>Rương khởi đầu</b>: chạm vào từng rương để mở. Mỗi rương cho một hero mới, không trùng nhau.</li>}
-        {(state.freeThuong > 0 || state.freeKhamPha > 0) && <li>Rương có nhãn <b>“Mở miễn phí”</b> không tốn coin. Bấm nút đó để mở.</li>}
-        <li>Chạm vào hình rương để thử cạy khoá: rương sẽ rung và toé tia lửa.</li>
-        <li>Hero nhận được nằm ở tab <b>Rương</b>, dùng để chiến đấu khi làm bài.</li>
-      </ol>
+      <div className="space-y-4">
+        <ol className="list-decimal space-y-2 pl-5 text-sm text-foreground">
+          <li>Vào <b>Túi Mê</b> (nút rương ở sảnh), tab <b>Cửa hàng</b>.</li>
+          {state.starterLeft > 0 && (
+            <li>
+              <b>Rương khởi đầu ({state.starterLeft} rương)</b>: cần mở đủ 4/4 rương miễn phí trước khi bắt đầu làm bài tập. Mỗi rương cho một hero mới, không trùng nhau.
+            </li>
+          )}
+          {(state.freeThuong > 0 || state.freeKhamPha > 0) && (
+            <li>Rương có nhãn <b>“Mở miễn phí”</b> không tốn coin. Bấm nút đó để mở.</li>
+          )}
+          <li>Chạm vào hình rương để thử cạy khoá: rương sẽ rung và toé tia lửa.</li>
+          <li>Hero nhận được nằm ở tab <b>Rương</b>, dùng để chiến đấu khi làm bài.</li>
+        </ol>
+
+        <div className="space-y-1.5 rounded-lg border border-border bg-rail p-3 text-xs text-secondary-foreground">
+          <p className="font-semibold text-foreground">Xu (coin) &amp; Mốc nâng sao Tướng</p>
+          <p>
+            <b>Cách kiếm xu:</b> làm bài được giao (+20 xu + 1,5 xu/từ đúng + thưởng chuỗi), đạt mục tiêu 50 từ/ngày (+100 xu), hoặc hoàn thành bảng nhiệm vụ (tặng 1 Túi Thường miễn phí).
+          </p>
+          <p>
+            <b>Nâng sao bằng MP:</b> trùng Tướng hoặc mở Túi Nâng Sao cộng ngay <b>+60 MP</b> (luyện từ đúng cũng tích thêm MP). Mốc sao: <b>100 MP → 2★</b>, <b>400 MP → 3★</b>, <b>1.000 MP → 4★</b>.
+          </p>
+        </div>
+      </div>
     </Dialog>
   );
 }

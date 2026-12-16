@@ -1,4 +1,7 @@
 import { BffRequestError } from '../api-client';
+import { updateBootstrapCacheSnapshot } from '../bootstrap-cache';
+import { resetLocalOnboarding } from '../onboarding/store';
+import type { HeroGateSnapshot, UserSession } from '../types';
 import {
   gachaApi,
   type BagKind,
@@ -29,6 +32,7 @@ export const EMPTY_GACHA_STATE: GachaState = {
 };
 
 let state: GachaState = EMPTY_GACHA_STATE;
+let heroGate: HeroGateSnapshot | null = null;
 let coinBaseline: number | null = null;
 let playStyle: PlayStyle | null = null;
 const listeners = new Set<() => void>();
@@ -55,6 +59,47 @@ export function getGachaState(): GachaState {
   return state;
 }
 
+export function getHeroGate(): HeroGateSnapshot | null {
+  return heroGate;
+}
+
+function deriveHeroGate(next: GachaState): HeroGateSnapshot {
+  const heroCount = Array.isArray(next.cards) ? next.cards.length : 0;
+  const starterLeft = Number(next.starterLeft ?? 0);
+  return {
+    heroCount,
+    starterLeft,
+    gateRequired: heroCount === 0 || starterLeft > 0,
+  };
+}
+
+export function applyBootstrapHeroGate(gate: HeroGateSnapshot | null | undefined): void {
+  if (!gate) return;
+  heroGate = {
+    heroCount: Number(gate.heroCount ?? 0),
+    starterLeft: Number(gate.starterLeft ?? 4),
+    gateRequired: Boolean(gate.gateRequired),
+  };
+  emit();
+}
+
+export function markStarterCompletedLocal(): void {
+  const heroCount = Math.max(heroGate?.heroCount ?? 0, Array.isArray(state.cards) ? state.cards.length : 0, 4);
+  state = { ...state, starterLeft: 0 };
+  heroGate = { heroCount, starterLeft: 0, gateRequired: false };
+  emit();
+  try {
+    const raw = globalThis.localStorage?.getItem('et_session');
+    const user = raw ? (JSON.parse(raw) as UserSession) : null;
+    if (user) {
+      void updateBootstrapCacheSnapshot(user, (prev) => ({
+        ...prev,
+        heroGate: { heroCount, starterLeft: 0, gateRequired: false },
+      }));
+    }
+  } catch {}
+}
+
 /** Remembers the wallet when a battle starts, so the end screen can show what the battle paid. */
 export function markCoinBaseline(): void {
   coinBaseline = state.coins;
@@ -67,10 +112,12 @@ export function coinsEarnedSince(): number {
 /** Forgets everything held for the previous student (on logout or when another student signs in). */
 export function resetGachaState(): void {
   state = EMPTY_GACHA_STATE;
+  heroGate = null;
   coinBaseline = null;
   playStyle = null;
   unsettledKeys.clear();
   try { globalThis.localStorage?.removeItem(PLAY_STYLE_KEY); } catch {}
+  resetLocalOnboarding();
   emit();
 }
 
@@ -82,6 +129,7 @@ export async function refreshGachaState(): Promise<GachaState> {
   const next = await gachaApi.state();
   if (next) {
     state = next;
+    heroGate = deriveHeroGate(next);
     const server = parsePlayStyle(next.playStyle);
     if (server) {
       playStyle = server;

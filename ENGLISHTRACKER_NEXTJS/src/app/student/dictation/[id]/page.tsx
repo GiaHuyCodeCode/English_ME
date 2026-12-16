@@ -50,6 +50,9 @@ import { Progress } from '@/components/ui/progress';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GameStageShell } from '@/components/game/GameStageShell';
+import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
+import { BffRequestError } from '@/lib/api-client';
+import { buildHeroGateRedirect } from '@/lib/hero-gate';
 import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
 import { playAttackSfx, playDamageSfx } from '@/lib/game-sfx';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -133,6 +136,14 @@ function ResultScreen({
 }
 
 export default function DictationExercisePage() {
+  return (
+    <HeroGateGuard>
+      <DictationExercisePageContent />
+    </HeroGateGuard>
+  );
+}
+
+function DictationExercisePageContent() {
   const router = useRouter();
   const params = useParams();
   const assignmentId = params?.id as string;
@@ -290,13 +301,18 @@ export default function DictationExercisePage() {
         .catch(() => {});
     } catch (err: any) {
       hasSubmittedRef.current = false;
+      if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/dictation/${assignmentId}`;
+        router.replace(buildHeroGateRedirect(currentPath));
+        return;
+      }
       if (isMounted.current) {
         setSubmitError(err?.message || 'Không thể lưu kết quả Dictation. Vui lòng thử lại.');
       }
     } finally {
       if (isMounted.current) setIsSubmitting(false);
     }
-  }, [assignmentId, attemptsByIdx, isSubmitting, sentences, studentName]);
+  }, [assignmentId, attemptsByIdx, isSubmitting, router, sentences, studentName]);
 
   const isAllSentencesDone = sentences.length > 0 && completedIdx.size >= sentences.length;
   const {

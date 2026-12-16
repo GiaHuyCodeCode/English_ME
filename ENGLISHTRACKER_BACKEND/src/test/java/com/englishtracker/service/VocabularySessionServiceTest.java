@@ -12,7 +12,9 @@ import com.englishtracker.entity.VocabCardEntity;
 import com.englishtracker.entity.VocabProgressEntity;
 import com.englishtracker.entity.VocabularyReviewSession;
 import com.englishtracker.repository.*;
+import com.englishtracker.service.gacha.HeroGateService;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Instant;
@@ -315,6 +317,34 @@ class VocabularySessionServiceTest {
         futureAssign.setCreatedAt(DateTimeUtils.atVnNoon(DateTimeUtils.todayVn().plusDays(1)));
         when(assignments.findById("future-vocab")).thenReturn(Optional.of(futureAssign));
         assertThrows(ApiException.class, () -> service.preview(player.getId(), "dictation", null, "future-vocab"));
+    }
+
+    @Test
+    void startThrowsHeroRequiredConflictBeforeCreatingSessionWhenBlockedByHeroGate() {
+        var vocabulary = mock(VocabularyService.class);
+        var sessions = mock(VocabularyReviewSessionRepository.class);
+        var heroGate = mock(HeroGateService.class);
+        var service = new VocabularySessionService(
+                vocabulary, sessions, mock(VocabCardRepository.class),
+                mock(VocabProgressRepository.class), mock(AssignmentRepository.class),
+                mock(SubmissionRepository.class), mock(StudentRepository.class),
+                mock(GhostPaceConfigRepository.class), mock(JdbcTemplate.class)
+        );
+        service.setHeroGateService(heroGate);
+
+        var player = student("Locked");
+        when(vocabulary.lockStudent(player.getId())).thenReturn(player);
+        doThrow(new ApiException(HttpStatus.CONFLICT, "HERO_REQUIRED", "Cần mở hết 4 rương khởi đầu."))
+                .when(heroGate).requireUnlocked(player.getId());
+
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> service.start(player.getId(), new StartVocabularySessionRequest("dictation", null, false, null, null))
+        );
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("HERO_REQUIRED", ex.getCode());
+        verify(heroGate).requireUnlocked(player.getId());
+        verify(sessions, never()).save(any());
     }
 
     private static VocabCardDto card(String word) {

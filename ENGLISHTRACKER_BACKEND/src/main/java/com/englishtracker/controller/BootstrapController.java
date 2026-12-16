@@ -23,6 +23,10 @@ public class BootstrapController {
     private final ClassRaidService classRaidService;
     private final com.englishtracker.service.gacha.GachaConfigService gachaConfig;
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BootstrapController.class);
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.englishtracker.service.gacha.HeroGateService heroGateService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StudentOnboardingService onboardingService;
 
     public BootstrapController(
             StudentService studentService,
@@ -68,6 +72,14 @@ public class BootstrapController {
             res.put("classRaid", classRaidService.current(studentId));
         } catch (RuntimeException e) {
             log.warn("Class raid unavailable: {}", e.getMessage());
+        }
+        if (!isAdmin && studentId != null) {
+            if (heroGateService != null) {
+                res.put("heroGate", heroGateService.statusFor(studentId));
+            }
+            if (onboardingService != null) {
+                res.put("onboarding", onboardingService.getForStudent(studentId));
+            }
         }
         return res;
     }

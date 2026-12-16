@@ -31,6 +31,9 @@ import { Badge } from '@/components/ui/badge';
 import { StatTile } from '@/components/ui/stat-tile';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GameStageShell } from '@/components/game/GameStageShell';
+import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
+import { BffRequestError } from '@/lib/api-client';
+import { buildHeroGateRedirect } from '@/lib/hero-gate';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function ResultScreen({
@@ -133,6 +136,14 @@ function ResultScreen({
 }
 
 export default function ShadowingExercisePage() {
+  return (
+    <HeroGateGuard>
+      <ShadowingExercisePageContent />
+    </HeroGateGuard>
+  );
+}
+
+function ShadowingExercisePageContent() {
   const router = useRouter();
   const params = useParams();
   const dictationId = params?.id as string;
@@ -257,13 +268,18 @@ export default function ShadowingExercisePage() {
           setShowLeaderboardModal(true);
           void fetchAssignmentLeaderboard(dictationId).then(setLeaderboard).catch(() => {});
         } catch (err: any) {
+          if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
+            const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/shadowing/${dictationId}`;
+            router.replace(buildHeroGateRedirect(currentPath));
+            return;
+          }
           setSubmitError(err?.message || 'Không thể lưu kết quả luyện nói.');
         }
       }
       setFinalResults(results);
       setShowDone(true);
     },
-    [dictationId, assignment, studentName]
+    [dictationId, assignment, studentName, router]
   );
 
   const handleRetry = useCallback(() => {
