@@ -217,7 +217,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const doorClass = kind === 'tear' ? styles.dTear : kind === 'fact' ? styles.dFact : phase === 'bag' ? styles.dIdle : '';
   const valueLen = fact?.value.en.length ?? 0;
   // The doorway is narrow on a phone, so the text there can be a good deal bigger relative to it.
-  const valueSize = (valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13) * (portrait ? 1.35 : 1);
+  // ...but never so big that its longest word has to be cut: the panel is 88cqw wide inside its padding and a bold glyph is about 0.64em.
+  const longestWord = Math.max(1, ...(fact?.value.en ?? '').split(/\s+/).map((w) => w.length));
+  const valueSize = Math.min((valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13) * (portrait ? 1.35 : 1), 88 / (0.64 * longestWord));
   const items = beats.map((b, i) => (
     <div key={b.kind} className={styles.item} style={{ '--i': i } as CSSProperties}>
       <div className={styles.itemLabel}>{b.label.en}{b.label.vi ? ` · ${b.label.vi}` : ''}</div>
