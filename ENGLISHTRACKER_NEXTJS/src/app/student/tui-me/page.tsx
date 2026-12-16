@@ -30,6 +30,12 @@ import { getOnboardingState, subscribeOnboarding } from '@/lib/onboarding/store'
 import { cn } from '@/lib/utils';
 
 type Tab = 'shop' | 'chest' | 'collection';
+/** Navy theme tokens scoped to this page so Rương and Sưu tập follow the shop. */
+const NAVY = {
+  '--background': '230 43% 9%', '--rail': '228 30% 14%', '--surface': '228 30% 14%', '--surface-elevated': '228 30% 18%',
+  '--muted': '228 30% 14%', '--foreground': '40 55% 94%', '--secondary-foreground': '228 20% 82%', '--muted-foreground': '228 16% 72%',
+  '--border': '228 22% 25%', '--primary': '38 77% 74%', '--primary-foreground': '230 43% 9%',
+} as React.CSSProperties;
 const TABS: { id: Tab; label: string }[] = [
   { id: 'shop', label: 'Cửa hàng' },
   { id: 'chest', label: 'Rương' },
@@ -127,7 +133,7 @@ export default function TuiMePage() {
   const sandboxHref = `/student/sandbox?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
-    <div className="-mx-3.5 -my-5 min-h-dvh bg-[#0d1020] text-[#f6efe4] shadow-[0_0_0_100vmax_#0d1020] [clip-path:inset(0_-100vmax)] md:-mx-8 md:-my-7">
+    <div style={NAVY} className="-mx-3.5 -my-5 min-h-dvh bg-[#0d1020] text-[#f6efe4] shadow-[0_0_0_100vmax_#0d1020] [clip-path:inset(0_-100vmax)] md:-mx-8 md:-my-7">
     <main className="mx-auto max-w-5xl space-y-5 p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -251,10 +257,10 @@ export default function TuiMePage() {
       )}
       {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} />}
       {loaded && tab === 'chest' && (
-        <div className="rounded-lg bg-background p-4 text-foreground"><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} /></div>
+        <div><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} /></div>
       )}
       {loaded && tab === 'collection' && (
-        <div className="rounded-lg bg-background p-4 text-foreground"><CollectionGrid cards={state.cards} factMode={state.config.factMode} /></div>
+        <div><CollectionGrid cards={state.cards} factMode={state.config.factMode} /></div>
       )}
 
       {loaded && !result && <ChestGuideDialog context="bag" />}
