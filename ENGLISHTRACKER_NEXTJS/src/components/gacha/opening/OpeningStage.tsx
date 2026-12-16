@@ -217,7 +217,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {onStage ? (
-        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} board={showBanner ? (
+        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} backdrop={<HeroBackdrop heroId={result.heroId} />} board={showBanner ? (
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
@@ -244,7 +244,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           )}
         </Tunnel>
       )}
-      <HeroBackdrop heroId={result.heroId} />
+      {!onStage && <HeroBackdrop heroId={result.heroId} />}
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
       {pityHit && kind === 'flip' && <div className={styles.aura} />}

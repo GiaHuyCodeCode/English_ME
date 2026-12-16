@@ -16,9 +16,9 @@ export function HeroBackdrop({ heroId }: { heroId: string }) {
         src={`/heroes/art/${heroId}.webp`}
         alt=""
         onError={() => setMissing(true)}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%', opacity: 0.55, filter: 'saturate(1.1)' }}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%', opacity: 0.8, filter: 'saturate(1.1)' }}
       />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(5,6,10,.25), rgba(5,6,10,.7) 70%, rgba(5,6,10,.92))' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(5,6,10,.1), rgba(5,6,10,.5) 70%, rgba(5,6,10,.85))' }} />
     </div>
   );
 }
