@@ -1,5 +1,6 @@
 /* Tế Đàn: the shop as a night-blue alchemist's table. Same palette as the lobby hall. */
 .stage {
+  isolation: isolate;
   --night: #0d1020;
   --hall: #151a2e;
   --lift: #1d2340;
@@ -58,8 +59,8 @@
 
 .chestWrap { position: relative; display: grid; place-items: center; width: 100%; }
 .chestBtn { position: relative; display: block; cursor: pointer; border-radius: 6px; }
-.chest { width: 96px; height: 66px; display: block; transition: filter .25s ease; }
-@media (min-width: 768px) { .chest { width: 160px; height: 110px; } }
+.chest { width: 96px; height: 88px; display: block; transition: filter .25s ease; }
+@media (min-width: 768px) { .chest { width: 150px; height: 138px; } }
 .dim .chest { filter: brightness(.55) saturate(.5); }
 
 /* One spotlight per chest, on only while that chest can be opened. */

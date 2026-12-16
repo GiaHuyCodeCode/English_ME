@@ -5,9 +5,11 @@ import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
 import { useChestTap } from './ChestTap';
+import { useRef } from 'react';
 import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { CHEST_TIER } from './ChestArt';
 import { PixelChest } from './PixelChest';
+import { ShopFx, type ShopFxHandle } from './ShopFx';
 import styles from './BagShop.module.css';
 import { CoinAmount } from './Stars';
 
@@ -33,7 +35,7 @@ const BEAM: Record<BagKind, string> = {
 function TappableChest({ kind, lit }: { kind: BagKind; lit: boolean }) {
   const chest = useChestTap();
   return (
-    <div className={`${styles.chestWrap} ${lit ? styles.lit : styles.dim}`} style={{ ['--beam' as string]: BEAM[kind] }}>
+    <div data-fx-kind={kind} data-fx-lit={lit ? '1' : '0'} className={`${styles.chestWrap} ${lit ? styles.lit : styles.dim}`} style={{ ['--beam' as string]: BEAM[kind] }}>
       <span className={styles.spot} aria-hidden="true" />
       <span className={styles.pool} aria-hidden="true" />
       <button
@@ -52,12 +54,24 @@ function TappableChest({ kind, lit }: { kind: BagKind; lit: boolean }) {
 const legendary = HERO_CATALOG.filter((h) => h.rank === 'huyen_thoai').length;
 const regular = HERO_CATALOG.length - legendary;
 
+/** What stops a chest from opening besides coins, if anything. */
+function blockReason(kind: BagKind, state: GachaState, entry: ShopEntry): string | null {
+  if (kind === 'KHAM_PHA' && entry.owned >= entry.size) return 'Đã đủ bộ';
+  if (kind === 'NANG_SAO' && entry.owned === 0) return 'Chưa có hero';
+  if (state.bagsToday >= state.dailyLimit) return 'Hết lượt hôm nay';
+  return null;
+}
+function isFree(kind: BagKind, state: GachaState) {
+  return (kind === 'KHAM_PHA' && state.freeKhamPha > 0) || (kind === 'THUONG' && state.freeThuong > 0);
+}
+
 export function BagShop({ state, busy, onOpen }: Props) {
+  const fx = useRef<ShopFxHandle>(null);
   const entry = state.shop.find((e) => e.scopeType === 'ALL');
   if (!entry) return null;
-  const limitReached = state.bagsToday >= state.dailyLimit;
   const pity = state.pityScope === `ALL:${entry.scopeId}` ? state.pity : 0;
-  const complete = entry.owned >= entry.size;
+  const canOpen = (kind: BagKind) => blockReason(kind, state, entry) === null && (isFree(kind, state) || state.coins >= entry.prices[kind]);
+  const litKey = BAGS.map((bag) => (canOpen(bag.kind) ? '1' : '0')).join('');
 
   return (
     <section aria-label="Cửa hàng rương" className="space-y-4">
@@ -77,19 +91,16 @@ export function BagShop({ state, busy, onOpen }: Props) {
 
       <div className={styles.stage}>
         <div className={styles.table} aria-hidden="true" />
+        <ShopFx ref={fx} litKey={litKey} />
         <ul className={styles.row}>
           {BAGS.map((bag) => {
             const price = entry.prices[bag.kind];
             const base = bagPrice(bag.kind, entry.size);
-            const free = (bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0) || (bag.kind === 'THUONG' && state.freeThuong > 0);
+            const free = isFree(bag.kind, state);
             const short = !free && state.coins < price;
             // A coin shortfall keeps the price on the button; the chest just stays dark. Other blocks name themselves.
-            const reason =
-              bag.kind === 'KHAM_PHA' && complete ? 'Đã đủ bộ'
-              : bag.kind === 'NANG_SAO' && entry.owned === 0 ? 'Chưa có hero'
-              : limitReached ? 'Hết lượt hôm nay'
-              : null;
-            const lit = reason === null && !short;
+            const reason = blockReason(bag.kind, state, entry);
+            const lit = canOpen(bag.kind);
             const tier = CHEST_TIER[bag.kind];
             return (
               <li key={bag.kind} className={`${styles.slot} ${tier.grade === 'Cao cấp' ? styles.premium : ''}`}>
@@ -101,7 +112,12 @@ export function BagShop({ state, busy, onOpen }: Props) {
                     <p>{bag.promise}</p>
                   </div>
                   <div className="mt-2 flex items-center gap-3">
-                    <button type="button" className={styles.open} disabled={busy || !lit} onClick={() => onOpen(entry, bag.kind)}>
+                    <button
+                      type="button"
+                      className={styles.open}
+                      disabled={busy || !lit}
+                      onClick={(e) => { if (!free) fx.current?.coin(e.currentTarget.closest('li')?.querySelector('[data-fx-kind]') ?? e.currentTarget); onOpen(entry, bag.kind); }}
+                    >
                       {reason ?? (free ? 'Mở miễn phí' : <>Mở · <CoinAmount value={price} /></>)}
                       {short && !reason && <span className="sr-only"> (chưa đủ coin)</span>}
                     </button>

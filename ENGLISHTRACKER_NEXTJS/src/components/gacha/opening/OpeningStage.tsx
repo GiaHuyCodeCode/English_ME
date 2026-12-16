@@ -13,7 +13,7 @@ import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
 import type { BagKind } from '@/lib/gacha/api';
-import { ChestArt } from '../ChestArt';
+import { PixelChest } from '../PixelChest';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
 import { sceneFor } from './scene';
@@ -242,12 +242,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle} doorClass={doorClass} doorStyle={doorStyle}>
           {phase === 'bag' && (
             <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`}>
-              <ChestArt kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
+              <PixelChest kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
             </div>
           )}
           {kind === 'tear' && (
             <>
-              <div className={`${styles.doorBag} ${styles.bagTear}`}><ChestArt kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
+              <div className={`${styles.doorBag} ${styles.bagTear}`}><PixelChest kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
               <div className={styles.leak} />
             </>
           )}
