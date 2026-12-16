@@ -30,9 +30,11 @@ def build(args):
     h0, t = args; h = tier_spec(h0, t)
     mv = WP.moves(h)
     PLANH = {'idle': [mv['idle']] * 2, 'dash': [mv['dash'], mv['idle']], 'windup': [mv['windup']] * 2, 'attack': mv['attack'], 'hit': [mv['hit']] * 2, 'stunned': [mv['hit'], ('hit', 'sad')], 'defeated': [mv['hit']] * 2}
-    sheet = Image.new('RGBA', (128, 48 * len(POSEROWS)), (0, 0, 0, 0)); cache = {}
-    for r, p in enumerate(POSEROWS):
-        for c, (sp, ex) in enumerate(PLANH[p]):
+    fam = WP.families(h)
+    ROWS = [(p, PLANH[p]) for p in POSEROWS] + [(f, list(fam[f])) for f in WP.FAMILIES]
+    sheet = Image.new('RGBA', (128, 48 * len(ROWS)), (0, 0, 0, 0)); cache = {}
+    for r, (p, plan) in enumerate(ROWS):
+        for c, (sp, ex) in enumerate(plan):
             k = (sp, ex)
             if k not in cache: cache[k] = side_sprite(h, sp, ex)
             sheet.alpha_composite(frame(cache[k], p == 'defeated'), (c * 64, r * 48))

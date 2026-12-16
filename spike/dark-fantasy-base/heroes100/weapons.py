@@ -16,7 +16,7 @@ TAB = {
 }
 CAST = {'ki', 'seal', 'frostfire', 'cards', 'book', 'blueprint', 'wand', 'mic', 'brush'}
 ARMED_CLS = {'blade', 'great', 'rapier', 'axe', 'twin', 'dagger', 'spear', 'staff', 'scythe', 'chain'}
-ANG = {'guard': -62, 'raise': -128, 'slash': 32, 'slash2': 118, 'thrust': -2, 'hit': 104, 'stance': -62, 'punch': -62, 'kick': -62, 'cast': -20}
+ANG = {'guard': -62, 'raise': -128, 'slash': 32, 'slash2': 118, 'thrust': -2, 'hit': 104, 'stance': -62, 'punch': -62, 'kick': -62, 'cast': -20, 'rise': -50, 'upper': -92, 'leap': 28, 'dive': 80, 'spin': -4, 'high': -70}
 EXTRA = {   # armed / cast poses (hands forward). format like side.POSES
  'guard':  dict(far_arm=[(57, 59), (60, 68), (69, 64)], near_arm=[(61, 59), (68, 66), (74, 60)], far_leg=[(58, 86), (50, 100), (43, 114)], near_leg=[(63, 86), (72, 99), (69, 114)], torso=[(60, 56), (60, 70), (60, 84)], head=(0, 0)),
  'raise':  dict(far_arm=[(57, 59), (62, 54), (66, 48)], near_arm=[(61, 59), (66, 52), (66, 44)], far_leg=[(58, 86), (50, 100), (43, 114)], near_leg=[(63, 86), (70, 99), (68, 114)], torso=[(59, 56), (59, 70), (60, 84)], head=(-1, 0)),
@@ -25,6 +25,16 @@ EXTRA = {   # armed / cast poses (hands forward). format like side.POSES
  'thrust': dict(far_arm=[(56, 59), (66, 61), (76, 61)], near_arm=[(61, 59), (72, 59), (84, 58)], far_leg=[(58, 86), (46, 100), (38, 114)], near_leg=[(64, 86), (78, 96), (80, 114)], torso=[(62, 56), (63, 70), (61, 84)], head=(2, 0)),
  'cast':   dict(far_arm=[(56, 59), (66, 62), (78, 62)], near_arm=[(61, 59), (72, 60), (84, 60)], far_leg=[(58, 86), (49, 100), (42, 114)], near_leg=[(63, 86), (73, 99), (71, 114)], torso=[(61, 56), (62, 70), (60, 84)], head=(1, 0)),
 }
+
+# ---- combo poses (move families): rise = upward cut, upper = launching uppercut, leap = airborne, dive = diving slam, spin = arms wide, high = overhead strike
+EXTRA.update({
+ 'rise':  dict(far_arm=[(56, 59), (62, 70), (72, 74)], near_arm=[(61, 59), (70, 68), (82, 60)], far_leg=[(58, 86), (46, 100), (38, 114)], near_leg=[(64, 86), (77, 97), (79, 114)], torso=[(61, 56), (62, 70), (60, 84)], head=(2, 0)),
+ 'upper': dict(far_arm=[(56, 59), (62, 66), (68, 62)], near_arm=[(61, 59), (70, 50), (74, 36)], far_leg=[(58, 86), (51, 100), (45, 114)], near_leg=[(63, 86), (72, 99), (74, 114)], torso=[(59, 56), (60, 70), (60, 84)], head=(0, -1)),
+ 'leap':  dict(far_arm=[(56, 59), (62, 66), (70, 70)], near_arm=[(61, 59), (73, 64), (86, 70)], far_leg=[(58, 86), (68, 94), (58, 102)], near_leg=[(63, 86), (76, 92), (72, 104)], torso=[(62, 56), (63, 70), (61, 84)], head=(2, 1)),
+ 'dive':  dict(far_arm=[(58, 60), (66, 70), (74, 82)], near_arm=[(63, 60), (70, 72), (78, 86)], far_leg=[(58, 86), (46, 92), (36, 98)], near_leg=[(63, 86), (52, 98), (44, 108)], torso=[(64, 57), (62, 71), (58, 85)], head=(4, 3)),
+ 'spin':  dict(far_arm=[(56, 59), (46, 59), (36, 61)], near_arm=[(61, 59), (74, 59), (88, 58)], far_leg=[(58, 86), (52, 100), (60, 114)], near_leg=[(63, 86), (70, 100), (64, 114)], torso=[(60, 56), (60, 70), (60, 84)], head=(0, 0)),
+ 'high':  dict(far_arm=[(56, 59), (60, 50), (66, 38)], near_arm=[(61, 59), (66, 48), (72, 34)], far_leg=[(58, 86), (50, 100), (43, 114)], near_leg=[(63, 86), (72, 99), (70, 114)], torso=[(59, 56), (59, 70), (59, 84)], head=(-1, -1)),
+})
 BLADE_BY_ID = {'sun_breath': '#4a4a5a', 'water_breather': '#3a8ac8', 'insect_breath': '#c8a0f0', 'mist_breath': '#a8e0d8', 'emerald_saber': '#7ab88a', 'thunder_ronin': '#f4d84a', 'love_breath': '#f08aa8', 'aurora_valkyrie': '#eceaf4', 'solo_monarch': '#a78bff', 'tower_bam': '#e0e0f0', 'solo_iron': '#c0c8d8', 'blue_exorcist': '#7ab0ff', 'cheon': '#7ae0ff'}
 def kind(h): return h.get('wkind') or KINDS[h['id']]
 def cls(h):
@@ -38,6 +48,25 @@ def moves(h):
     a = {'rapier': [('thrust', 'shout'), ('thrust', 'angry')], 'spear': [('thrust', 'shout'), ('thrust', 'angry')], 'staff': [('thrust', 'shout'), ('cast', 'angry')], 'twin': [('slash', 'shout'), ('thrust', 'angry')],
          'dagger': [('slash', 'shout'), ('thrust', 'angry')]}.get(c, [('slash', 'shout'), ('slash2', 'angry')])
     return dict(idle=('guard', 'calm'), dash=('guard', 'angry'), windup=('raise', 'focus'), attack=a, hit=('hit', 'hurt'), gallery='guard')
+FAMILIES = ['high', 'low', 'sweep', 'lunge', 'launch', 'air', 'slam', 'kick', 'beam', 'finisher']
+def families(h):
+    """Per move family: (anticipation, strike) = ((side pose, expression), (side pose, expression)). Follows the weapon class."""
+    c = cls(h)
+    if c == 'hand':
+        return dict(high=(('high', 'focus'), ('punch', 'shout')), low=(('guard', 'focus'), ('rise', 'angry')), sweep=(('spin', 'angry'), ('kick', 'shout')), lunge=(('guard', 'focus'), ('punch', 'shout')),
+                    launch=(('guard', 'focus'), ('upper', 'shout')), air=(('leap', 'angry'), ('kick', 'shout')), slam=(('high', 'focus'), ('dive', 'shout')), kick=(('stance', 'focus'), ('kick', 'shout')),
+                    beam=(('guard', 'focus'), ('cast', 'shout')), finisher=(('high', 'focus'), ('punch', 'shout')))
+    if c == 'cast':
+        return dict(high=(('high', 'focus'), ('cast', 'shout')), low=(('guard', 'focus'), ('cast', 'angry')), sweep=(('spin', 'angry'), ('cast', 'shout')), lunge=(('guard', 'focus'), ('cast', 'shout')),
+                    launch=(('guard', 'focus'), ('upper', 'shout')), air=(('leap', 'angry'), ('cast', 'shout')), slam=(('high', 'focus'), ('dive', 'shout')), kick=(('stance', 'focus'), ('kick', 'shout')),
+                    beam=(('guard', 'focus'), ('cast', 'shout')), finisher=(('high', 'focus'), ('cast', 'shout')))
+    if c in ('rapier', 'spear', 'staff'):
+        return dict(high=(('high', 'focus'), ('thrust', 'shout')), low=(('guard', 'focus'), ('rise', 'angry')), sweep=(('spin', 'angry'), ('slash', 'shout')), lunge=(('guard', 'focus'), ('thrust', 'shout')),
+                    launch=(('guard', 'focus'), ('upper', 'shout')), air=(('leap', 'angry'), ('thrust', 'shout')), slam=(('high', 'focus'), ('dive', 'shout')), kick=(('stance', 'focus'), ('kick', 'shout')),
+                    beam=(('guard', 'focus'), ('cast', 'shout')), finisher=(('raise', 'focus'), ('thrust', 'shout')))
+    return dict(high=(('high', 'focus'), ('slash', 'shout')), low=(('guard', 'focus'), ('rise', 'angry')), sweep=(('slash2', 'angry'), ('spin', 'shout')), lunge=(('guard', 'focus'), ('thrust', 'shout')),
+                launch=(('guard', 'focus'), ('upper', 'shout')), air=(('leap', 'angry'), ('slash', 'shout')), slam=(('high', 'focus'), ('dive', 'shout')), kick=(('stance', 'focus'), ('kick', 'shout')),
+                beam=(('guard', 'focus'), ('thrust', 'shout')), finisher=(('raise', 'focus'), ('slash2', 'shout')))
 def _bar(p, a, L, w0, w1=None):
     w1 = w0 if w1 is None else w1; r = math.radians(a); d = (math.cos(r), math.sin(r)); q = (p[0] + d[0] * L, p[1] + d[1] * L)
     return capsule([p, q], [w0 / 2, (w1 or w0) / 2]), q, d
@@ -107,10 +136,10 @@ def _weapon_fn(h, aura):
                 tx_, ty_ = P['torso'][0][0] + 15, P['torso'][0][1] - 22; p3, _, _ = one(tx_, ty_, a * .5 + 4); ims = ims + p3
         else: ims = parts
         # slash smear: faint arc behind the blade while it swings
-        if pose in ('slash', 'slash2') and c in ('blade', 'great', 'axe', 'chain', 'twin', 'dagger', 'scythe'):
-            arr = blank(); span = range(-6, 1) if pose == 'slash' else range(0, 7); rr = L_ * .85
+        if pose in ('slash', 'slash2', 'rise', 'dive', 'spin') and c in ('blade', 'great', 'axe', 'chain', 'twin', 'dagger', 'scythe'):
+            arr = blank(); span = range(-6, 1) if pose in ('slash', 'dive') else range(0, 7); rr = L_ * .85
             for t in span:
-                ang = math.radians(a - 80 * (abs(t) / 6.0) * (1 if pose == 'slash' else -1)); px_ = int(x + math.cos(ang) * rr); py_ = int(y + math.sin(ang) * rr)
+                ang = math.radians(a - 80 * (abs(t) / 6.0) * (1 if pose in ('slash', 'dive') else -1)); px_ = int(x + math.cos(ang) * rr); py_ = int(y + math.sin(ang) * rr)
                 for ddx, ddy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0)):
                     if 0 <= px_ + ddx < W and 0 <= py_ + ddy < H: arr[py_ + ddy, px_ + ddx] = (255, 255, 255, 200 if abs(t) < 3 else 120)
             ims = [Image.fromarray(arr)] + ims
@@ -170,11 +199,11 @@ def atk_fx(h, base):
     L = TAB[kind(h)][1] * h.get('wscale', 1) if kind(h) in TAB else 0
     def f(P, pose):
         im = base(P, pose) if base else None
-        if pose not in ('punch', 'kick', 'slash', 'slash2', 'thrust', 'cast', 'raise'): return im
+        if pose not in ('punch', 'kick', 'slash', 'slash2', 'thrust', 'cast', 'raise', 'rise', 'upper', 'leap', 'dive', 'spin', 'high'): return im
         layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
         x, y = P['near_arm'][-1]
         if pose == 'kick': x, y = P['near_leg'][-1]
-        if pose == 'raise':      # charging: sparks around the raised weapon / fist
+        if pose in ('raise', 'high'):      # charging: sparks around the raised weapon / fist
             for dx, dy in ((-9, -4), (7, -9), (11, 3), (-3, -13)):
                 d.line([(x + dx - 2, y + dy), (x + dx + 2, y + dy)], fill=_rgba(A), width=2); d.line([(x + dx, y + dy - 2), (x + dx, y + dy + 2)], fill=_rgba(A), width=2)
             return over(layer, im) if im else layer
