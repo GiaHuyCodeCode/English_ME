@@ -127,29 +127,29 @@ export default function TuiMePage() {
   const sandboxHref = `/student/sandbox?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="-mx-3.5 -my-5 min-h-dvh bg-[#0d1020] text-[#f6efe4] shadow-[0_0_0_100vmax_#0d1020] [clip-path:inset(0_-100vmax)] md:-mx-8 md:-my-7">
     <main className="mx-auto max-w-5xl space-y-5 p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             href="/"
             aria-label="Về sảnh"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-border hover:bg-rail"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#333951] bg-[#151a2e] text-[#f6efe4] hover:bg-[#1d2340]"
           >
             <ArrowLeft size={16} />
           </Link>
-          <h1 className="text-xl font-bold text-foreground">Túi Mê</h1>
+          <h1 className="text-xl font-bold text-[#fff3d6]">Túi Mê</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <CoinTips coins={state.coins} />
-          <HelpButton defaultTopic="heroes" variant="light" compact />
+          <HelpButton defaultTopic="heroes" variant="tower" compact />
         </div>
       </header>
 
-      <div role="tablist" aria-label="Túi Mê" className="flex gap-6 border-b border-border">
+      <div role="tablist" aria-label="Túi Mê" className="flex gap-2 border-b-2 border-[#333951]">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={cn('-mb-px min-h-[44px] cursor-pointer border-b-2 px-1 text-sm font-semibold', tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+            className={cn('-mb-[2px] min-h-[44px] cursor-pointer rounded-t-md border-2 border-b-0 px-4 text-sm font-bold', tab === t.id ? 'border-[#333951] bg-[#1d2340] text-[#f1c583] shadow-[inset_0_3px_0_#f1c583]' : 'border-transparent text-[#c4c9dc] hover:bg-[#151a2e] hover:text-[#fff3d6]')}>
             {t.label}
           </button>
         ))}
@@ -244,14 +244,18 @@ export default function TuiMePage() {
       )}
 
       {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-      {!loaded && <p role="status" className="text-sm text-muted-foreground">Đang tải…</p>}
+      {!loaded && <p role="status" className="text-sm text-[#c4c9dc]">Đang tải…</p>}
 
       {loaded && state.starterLeft > 0 && tab === 'shop' && (
         <StarterPicker left={state.starterLeft} onDone={refresh} onResult={(r) => { setBagKind('THUONG'); setPityBefore(0); setResult(r); }} />
       )}
       {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} />}
-      {loaded && tab === 'chest' && <HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} />}
-      {loaded && tab === 'collection' && <CollectionGrid cards={state.cards} factMode={state.config.factMode} />}
+      {loaded && tab === 'chest' && (
+        <div className="rounded-lg bg-background p-4 text-foreground"><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} /></div>
+      )}
+      {loaded && tab === 'collection' && (
+        <div className="rounded-lg bg-background p-4 text-foreground"><CollectionGrid cards={state.cards} factMode={state.config.factMode} /></div>
+      )}
 
       {loaded && !result && <ChestGuideDialog context="bag" />}
       <ScrollTopButton />

@@ -41,7 +41,7 @@ export function CoinTips({ coins }: { coins: number }) {
         aria-controls={panelId}
         aria-label={`${coins} coin. Xem cách kiếm coin`}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-amber-400/50 bg-amber-100/60 px-3 py-1.5 text-sm font-bold text-amber-900 tabular-nums hover:bg-amber-100"
+        className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-[#4b526c] bg-[#262a41] px-3 py-1.5 text-sm font-bold text-[#f1c583] tabular-nums hover:bg-[#313650]"
       >
         <CoinAmount value={`${coins} coin`} size={16} />
       </button>
@@ -50,13 +50,13 @@ export function CoinTips({ coins }: { coins: number }) {
           id={panelId}
           role="region"
           aria-label="Mẹo kiếm coin"
-          className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-3.5 text-sm text-foreground shadow-lg"
+          className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border-2 border-[#333951] bg-[#151a2e] p-3.5 text-sm text-[#f6efe4] shadow-lg"
         >
           <p className="mb-2 inline-flex items-center gap-1.5 font-bold">
-            <Coins size={16} className="text-amber-700" aria-hidden="true" />
+            <Coins size={16} className="text-[#f1c583]" aria-hidden="true" />
             Luyện tập để kiếm thêm coin
           </p>
-          <ul className="space-y-1.5 text-secondary-foreground">
+          <ul className="space-y-1.5 text-[#c4c9dc]">
             {TIPS.map((t) => (
               <li key={t} className="leading-snug">{t}</li>
             ))}

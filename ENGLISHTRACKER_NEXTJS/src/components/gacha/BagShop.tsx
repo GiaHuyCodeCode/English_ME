@@ -86,12 +86,12 @@ export function BagShop({ state, busy, onOpen }: Props) {
     <section aria-label="Cửa hàng rương" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <div>
-          <h2 className="text-lg font-bold text-foreground">Tế Đàn</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-lg font-bold text-[#f1c583]">Tế Đàn</h2>
+          <p className="text-sm text-[#c4c9dc]">
             Bạn đã có {entry.owned}/{entry.size} hero. Rương nào cũng rút từ cả bộ.
           </p>
         </div>
-        <p className="text-sm font-semibold text-foreground tabular-nums" aria-live="polite">
+        <p className="text-sm font-semibold text-[#fff3d6] tabular-nums" aria-live="polite">
           Hôm nay {state.bagsToday}/{state.dailyLimit} rương
         </p>
       </div>
@@ -146,22 +146,22 @@ export function BagShop({ state, busy, onOpen }: Props) {
         </div>
       </div>
 
-      <details className="rounded-lg border border-border bg-rail p-3 text-xs text-muted-foreground">
-        <summary className="cursor-pointer font-semibold text-foreground">Luật rương và tỉ lệ rơi (công khai)</summary>
+      <details className="rounded-lg border-2 border-[#333951] bg-[#151a2e] p-3 text-xs text-[#c4c9dc]">
+        <summary className="cursor-pointer text-sm font-semibold text-[#fff3d6]">Luật rương và tỉ lệ rơi (công khai)</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>
-            <b className="text-foreground">Trùng hero và nâng hình thái:</b> mở trúng hero đã có cộng ngay +60 MP (100 MP → II, 400 MP → III, 1.000 MP → IV).{' '}
+            <b className="text-[#fff3d6]">Trùng hero và nâng hình thái:</b> mở trúng hero đã có cộng ngay +60 MP (100 MP → II, 400 MP → III, 1.000 MP → IV).{' '}
             {state.config.weeklySchool
               ? <>Nhóm Trường tuần ({state.config.weeklySchool}) được giảm 10% giá.</>
               : 'Nhóm Trường học của tuần được giảm 10% giá.'}
           </li>
           <li>Hero được xếp hạng theo lối chiến đấu. Bảy hạng thường ngang nhau: mọi hero thường có cùng tỉ lệ ra.</li>
           <li>
-            <b className="text-foreground">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].vi).join(' · ')}</b>:{' '}
+            <b className="text-[#fff3d6]">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].vi).join(' · ')}</b>:{' '}
             {100 - LEGENDARY_RATE_PERCENT}% chia đều ({regular} hero, mỗi hero ~{((100 - LEGENDARY_RATE_PERCENT) / regular).toFixed(2)}%)
           </li>
           <li>
-            <b className="text-foreground">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, mỗi hero ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}%)
+            <b className="text-[#fff3d6]">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, mỗi hero ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}%)
           </li>
           <li>Rương Khám phá chỉ ra hero chưa có. Rương Nâng sao chỉ ra hero đã có (+60 MP).</li>
           <li>Tối đa {state.dailyLimit} rương mỗi ngày, làm mới lúc 0h giờ Việt Nam.</li>
