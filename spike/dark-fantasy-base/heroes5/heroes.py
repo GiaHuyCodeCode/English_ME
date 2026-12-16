@@ -153,3 +153,44 @@ GOKU = dict(name='Goku', sex='male', eyes=dict(style='dot', iris='#2a1e34', shad
     outfit=goku_outfit, hair_front=goku_hair_front)
 
 HEROES = [LUFFY, NARUTO, SHINOBU, JINWOO, GOKU]
+
+# ============================================================ natural-volume hair (replaces the first pass)
+from hair import strand, cap, hair_from, paint_clumps
+def _hair_luffy(b):
+    st = [strand((52, 22), (47, 29), (47, 38), 6, 1.4), strand((59, 21), (55, 29), (54, 36), 7, 1.4), strand((66, 21), (65, 28), (63, 36), 7, 1.4),
+          strand((72, 22), (73, 29), (70, 36), 6, 1.4), strand((77, 24), (80, 31), (78, 41), 5, 1.4), strand((46, 31), (44.5, 38), (46.5, 45), 4, 1.2)]
+    return hair_from(b, R('#3a3250', hi='#6a5a88'), cap(b), st)
+def _hair_naruto_back(b):
+    st = [strand((46, 34), (41, 38), (41, 45), 5, 1), strand((79, 34), (84, 38), (84, 45), 5, 1)]
+    return hair_from(b, R('#f7d447', hi='#fff2a0', outline='#7a5a10'), np.zeros((H, W), bool), st)
+def _hair_naruto(b):
+    st = [strand((50, 28), (46, 21), (42, 14), 12, 1), strand((57, 25), (55, 17), (52, 9), 13, 1), strand((64, 24), (64, 16), (64, 7), 13, 1),
+          strand((71, 25), (73, 17), (76, 10), 13, 1), strand((76, 28), (81, 22), (86, 17), 12, 1),
+          strand((47, 31), (46, 36), (49, 41), 6, 1), strand((78, 31), (79, 36), (76, 41), 6, 1), strand((45, 33), (42, 39), (42, 46), 5, 1), strand((80, 33), (83, 39), (83, 46), 5, 1)]
+    return hair_from(b, R('#f7d447', hi='#fff2a0', outline='#7a5a10'), cap(b, ymax=33), st)
+def _hair_goku(b):
+    st = [strand((50, 28), (45, 20), (40, 12), 13, 1), strand((56, 25), (52, 14), (48, 6), 13, 1), strand((63, 24), (62, 14), (63, 4), 14, 1), strand((69, 25), (72, 14), (77, 6), 13, 1),
+          strand((75, 28), (81, 21), (86, 14), 13, 1), strand((46, 34), (41, 31), (38, 34), 8, 1), strand((80, 34), (85, 31), (88, 34), 8, 1),
+          strand((55, 30), (53, 34), (54, 38), 8, 1), strand((63, 30), (63, 34), (63, 38), 9, 1), strand((71, 30), (73, 34), (71, 38), 8, 1),
+          strand((46, 35), (44, 42), (46, 47), 5, 1), strand((80, 35), (82, 42), (80, 47), 5, 1)]
+    return hair_from(b, R('#2a2438', hi='#5a5280', outline='#06040a'), cap(b), st)
+def _hair_jinwoo(b):
+    st = [strand((52, 22), (64, 22), (76, 37), 10, 1.4), strand((58, 21), (69, 23), (79, 31), 9, 1.2), strand((48, 24), (46, 31), (49, 38), 7, 1.2),
+          strand((53, 22), (59, 15), (57, 9), 8, 1), strand((60, 21), (66, 14), (72, 9), 8, 1), strand((67, 22), (74, 17), (80, 15), 7, 1),
+          strand((46, 31), (44.5, 38), (46, 44), 4, 1.2), strand((79, 31), (81, 38), (79, 44), 4, 1.2)]
+    return hair_from(b, R('#1f1b2c', hi='#4a4468', outline='#06040a'), cap(b), st)
+def _hair_shinobu_back(b):
+    m = ell(CX, 36, 19.5, 17) | poly((44, 34), (81, 34), (82, 55), (74, 58), (51, 58), (43, 55))
+    return paint(m, R('#2a2438', hi='#5a4e72', outline='#0e0a16'), hi_band=1, sh_band=1)
+def _hair_shinobu(b):
+    base = R('#2a2438', hi='#5a4e72', outline='#0e0a16'); tip = R('#8a5ab8', hi='#b98adf', outline='#2e1a4a')
+    fr = [strand((51, 21), (49, 28), (52, 36), 7, 3), strand((57, 20), (56, 28), (58, 37), 7, 3), strand((63, 20), (63, 28), (63, 37), 7, 3), strand((69, 20), (70, 28), (68, 37), 7, 3), strand((75, 22), (77, 29), (74, 36), 7, 3)]
+    sd = [strand((46, 30), (43, 43), (45, 57), 7, 3.5), strand((79, 30), (82, 43), (80, 57), 7, 3.5)]
+    main = hair_from(b, base, cap(b, ymax=33), fr + [s & (Y < 51) for s in sd])
+    low = (sd[0] | sd[1]) & (Y >= 50)
+    return over(main, paint(low, tip, hi_band=1, sh_band=1))
+LUFFY['hair_front'] = _hair_luffy
+NARUTO['hair_front'] = _hair_naruto; NARUTO['hair_back'] = _hair_naruto_back
+GOKU['hair_front'] = _hair_goku
+JINWOO['hair_front'] = _hair_jinwoo
+SHINOBU['hair_front'] = _hair_shinobu; SHINOBU['hair_back'] = _hair_shinobu_back
