@@ -41,6 +41,17 @@ def moves(h):
 def _bar(p, a, L, w0, w1=None):
     w1 = w0 if w1 is None else w1; r = math.radians(a); d = (math.cos(r), math.sin(r)); q = (p[0] + d[0] * L, p[1] + d[1] * L)
     return capsule([p, q], [w0 / 2, (w1 or w0) / 2]), q, d
+def glow(img, col, n):
+    a = np.array(img)[..., 3] > 0; g = a.copy()
+    for _ in range(n):
+        g = g | np.roll(g, 1, 0) | np.roll(g, -1, 0) | np.roll(g, 1, 1) | np.roll(g, -1, 1)
+    out = np.zeros((H, W, 4), np.uint8); out[g & ~a] = hexc(col, 150 if n < 2 else 190); return Image.fromarray(out)
+def hand_glow(h):
+    wg = h.get('wglow')
+    if not wg: return None
+    def f(P, pose):
+        x, y = P['near_arm'][-1]; r = 3 + wg[1]; return paint(ell(x + 1, y, r, r), R(wg[0], hi='#ffffff', outline=darken(wg[0], .5)), hi_band=2, sh_band=1, strength=.8)
+    return f
 def weapon_fn(h, aura):
     k = kind(h)
     if k in CAST:
@@ -49,10 +60,12 @@ def weapon_fn(h, aura):
             x, y = P['near_arm'][-1]; r = 7 if pose == 'cast' else 4; m = ell(x + 8, y, r, r) | ell(x + 8, y, r + 2.5, r + 2.5) & ~ell(x + 8, y, r + 1.2, r + 1.2)
             return paint(ell(x + 8, y, r, r), R(aura, hi='#ffffff', outline=darken(aura, .5)), hi_band=2, sh_band=1, strength=.9)
         return cf
-    if k not in TAB: return None
-    c, L, col, hilt = TAB[k]; col = h.get('blade') or BLADE_BY_ID.get(h['id']) or col; hilt = h.get('hilt') or hilt
+    if k not in TAB: return hand_glow(h)
+    c, L, col, hilt = TAB[k]; col = h.get('blade') or BLADE_BY_ID.get(h['id']) or col
+    if h.get('tier', 1) >= 2: col = lighten(h.get('blade') or col, .35 if h['tier'] == 2 else .15) if not h.get('wglow') else lighten(h['wglow'][0], .55)
+    hilt = h.get('hilt') or hilt
     def f(P, pose):
-        x, y = P['near_arm'][-1]; a = ANG.get(pose, -62); L_ = L
+        x, y = P['near_arm'][-1]; a = ANG.get(pose, -62); L_ = L * h.get('wscale', 1)
         ims = []
         def one(ox, oy, ang):
             r = math.radians(ang); d = (math.cos(r), math.sin(r)); n = (-d[1], d[0])
@@ -86,5 +99,7 @@ def weapon_fn(h, aura):
                 for ddx, ddy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0)):
                     if 0 <= px_ + ddx < W and 0 <= py_ + ddy < H: arr[py_ + ddy, px_ + ddx] = (255, 255, 255, 200 if abs(t) < 3 else 120)
             ims = [Image.fromarray(arr)] + ims
-        return over(*ims)
+        res = over(*ims)
+        if h.get('wglow'): res = over(glow(res, h['wglow'][0], h['wglow'][1]), res)
+        return res
     return f

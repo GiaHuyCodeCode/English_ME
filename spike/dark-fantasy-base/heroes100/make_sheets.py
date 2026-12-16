@@ -3,6 +3,8 @@ import sys, os
 from gen3 import *
 from data100 import HEROES
 import weapons as WP
+from tiers import tier_spec
+from multiprocessing import Pool
 S = 0.4
 POSEROWS = ['idle', 'dash', 'windup', 'attack', 'hit', 'stunned', 'defeated']
 PLAN = {  # pose -> [(side pose, expr), ...]  (2 frames)
@@ -24,9 +26,8 @@ def frame(side_img, defeated=False):
     else: f.alpha_composite(s, ((64 - n) // 2 - 2, 46 - int(119 * S)))
     return f
 os.makedirs('out/sheets_game', exist_ok=True)
-only = sys.argv[1:]
-for h in HEROES:
-    if only and h['id'] not in only: continue
+def build(args):
+    h0, t = args; h = tier_spec(h0, t)
     mv = WP.moves(h)
     PLANH = {'idle': [mv['idle']] * 2, 'dash': [mv['dash'], mv['idle']], 'windup': [mv['windup']] * 2, 'attack': mv['attack'], 'hit': [mv['hit']] * 2, 'stunned': [mv['hit'], ('hit', 'sad')], 'defeated': [mv['hit']] * 2}
     sheet = Image.new('RGBA', (128, 48 * len(POSEROWS)), (0, 0, 0, 0)); cache = {}
@@ -35,5 +36,8 @@ for h in HEROES:
             k = (sp, ex)
             if k not in cache: cache[k] = side_sprite(h, sp, ex)
             sheet.alpha_composite(frame(cache[k], p == 'defeated'), (c * 64, r * 48))
-    sheet.save(f"out/sheets_game/{h['id']}.png")
-print('done')
+    sheet.save(f"out/sheets_game/{h0['id']}{'' if t == 1 else '_t%d' % t}.png"); return h0['id'], t
+if __name__ == '__main__':
+    only = [a for a in sys.argv[1:] if not a.startswith('t=')]; tiers = [int(a[2:]) for a in sys.argv[1:] if a.startswith('t=')] or [1, 2, 3, 4]
+    jobs = [(h, t) for h in HEROES if not only or h['id'] in only for t in tiers]
+    with Pool(4) as p: print(len(list(p.imap_unordered(build, jobs, chunksize=2))), 'done')

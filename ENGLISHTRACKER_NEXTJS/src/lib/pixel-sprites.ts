@@ -1,6 +1,6 @@
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { drawWarriorChibi } from './hero-chibi';
-import { drawSpriteSheetFrame, HERO_SPRITE_SHEETS } from './sprite-sheet-loader';
+import { drawSpriteSheetFrame, heroSheetFor } from './sprite-sheet-loader';
 
 export type SpriteDirection = 'down' | 'right' | 'up' | 'left';
 
@@ -400,7 +400,7 @@ export function drawHeroCombatSprite(
     return;
   }
 
-  if (warriorId && drawSpriteSheetFrame(ctx, HERO_SPRITE_SHEETS[warriorId], pose, frame, 64, 48)) {
+  if (warriorId && drawSpriteSheetFrame(ctx, heroSheetFor(warriorId, form), pose, frame, 64, 48)) {
     return;
   }
 
