@@ -12,3 +12,7 @@
 Mũ rơm, tóc, ghi-lê hở ngực + sẹo X, đai, quần xanh, dép, 4 biểu cảm (calm/focus/shout/hurt + chớp mắt) vẽ trên khung nam.
 Mỗi bộ phận đã gồm trang phục (`luffy/parts/*.png`) nên xoay theo khớp. Tay Gomu Gomu vẽ riêng (capsule + nắm đấm) thay vì kéo dãn ảnh.
 Ảnh: `luffy-128.png`, `luffy-poses.png`, `luffy-buildup.png`, `luffy-expressions.png`, `luffy-anim.gif`.
+
+## Luffy trên khung hồng nhạt của anh — `userstyle.py`
+Dùng đúng `male_base_128.png` anh gửi (đã làm sạch alpha, viền hồng thay viền tối) làm lớp thân; quần áo/tóc/mũ/mặt vẽ chồng lên.
+Ảnh trong `userstyle/`: `luffy-userstyle-preview.png`, `-buildup.png`, `-expressions.png`, `compare-two-styles.png`.
