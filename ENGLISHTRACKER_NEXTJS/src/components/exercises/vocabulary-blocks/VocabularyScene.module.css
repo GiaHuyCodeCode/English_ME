@@ -105,8 +105,9 @@
 }
 
 .heroSprite {
-  width: 96px !important;
-  height: 72px !important;
+  /* --hero-w/--hero-h come from useCrispSprites: a whole number of device pixels per sprite pixel. */
+  width: var(--hero-w, 96px) !important;
+  height: var(--hero-h, 72px) !important;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -121,8 +122,8 @@
 
 /* The redrawn bosses: 96x72 art with its outline baked in, so no drop-shadow filter to repaint. */
 .bossSprite[data-hd] {
-  width: 144px;
-  height: 108px;
+  width: var(--boss-hd-w, 144px);
+  height: var(--boss-hd-h, 108px);
   filter: none;
 }
 
@@ -395,8 +396,8 @@
   }
 
   .heroSprite {
-    width: 96px !important;
-    height: 72px !important;
+    width: var(--hero-w, 96px) !important;
+    height: var(--hero-h, 72px) !important;
   }
 
   .bossSprite {

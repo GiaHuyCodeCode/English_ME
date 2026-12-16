@@ -1,3 +1,4 @@
+import { useCrispSprites } from './useCrispSprites';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { audioManager } from '@/lib/audio';
 import { ghostAttackIsUltimate } from './race-progress';
@@ -375,6 +376,7 @@ export default function VocabularyScene({
   const bossContainerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
+  useCrispSprites();
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
   const domainRef = useRef<HTMLCanvasElement>(null);
