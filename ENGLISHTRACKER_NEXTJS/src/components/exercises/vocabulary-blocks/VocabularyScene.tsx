@@ -1153,7 +1153,9 @@ export default function VocabularyScene({
       face.getContext('2d')?.drawImage(still, 0, 2, 48, 32, 0, 0, 48, 32);
       el.appendChild(face);
     };
-    if (freshExchange && ultiMove && !cutaway) castCutIn();
+    // Two frames after the dim and the first effects start: the cut-in (band, two bars, portrait) is four new layers.
+    const afterFrames = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
+    if (freshExchange && ultiMove && !cutaway) afterFrames(castCutIn);
     if (cutaway || (!freshExchange && exchangeStartRef.current.at === Infinity)) {
       let revealed = false;
       revealRef.current = () => {
@@ -1167,9 +1169,9 @@ export default function VocabularyScene({
         onCutawayRevealRef.current?.();
         armTitle();
         castDim();
-        castCutIn();
-        // The hero's colour washes the arena as the fight starts.
-        ultiOverlay('tint');
+        afterFrames(castCutIn);
+        // The hero's colour washes the arena as the fight starts (a few frames on, so it does not land with the cut-in's layers).
+        afterFrames(() => afterFrames(() => ultiOverlay('tint')));
       };
     }
 
