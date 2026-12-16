@@ -55,18 +55,13 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
     close();
   };
 
-  const parts: string[] = [];
-  if (state.starterLeft > 0) parts.push(`${state.starterLeft} rương khởi đầu`);
-  if (state.freeThuong > 0) parts.push(`${state.freeThuong} Rương Lữ Hành (thưởng bảng nhiệm vụ)`);
-  if (state.freeKhamPha > 0) parts.push(`${state.freeKhamPha} rương Khám phá`);
-
   return (
     <Dialog
       open={open && total > 0}
       onClose={handleDialogClose}
       hideCloseButton={nonDismissible}
       title={context === 'lobby' ? 'Bạn có rương miễn phí!' : 'Cách mở rương miễn phí'}
-      description={`Đang chờ bạn: ${parts.join(', ')}.`}
+      description={`Bạn có ${total} rương miễn phí đang chờ.`}
       footer={context === 'lobby' ? (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {!starterIncomplete && (
@@ -90,28 +85,15 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
     >
       <div className="space-y-4">
         <ol className="list-decimal space-y-2 pl-5 text-sm text-foreground">
-          <li>Vào <b>Túi Mê</b> (nút rương ở sảnh), tab <b>Cửa hàng</b>.</li>
-          {state.starterLeft > 0 && (
-            <li>
-              <b>Rương khởi đầu ({state.starterLeft} rương)</b>: cần mở đủ 4/4 rương miễn phí trước khi bắt đầu làm bài tập. Mỗi rương cho một hero mới, không trùng nhau.
-            </li>
-          )}
-          {(state.freeThuong > 0 || state.freeKhamPha > 0) && (
-            <li>
-              Rương miễn phí nằm trong thẻ <b>Rương Lữ Hành</b>: nút ghi <b>“Mở · x{state.freeThuong + state.freeKhamPha || 1}”</b> (số sau chữ x là số rương còn lại), không tốn coin.
-              {state.freeKhamPha > 0 && <> Lượt Khám phá miễn phí cũng được cộng vào số này (luôn ra hero chưa có).</>}
-            </li>
-          )}
-          <li>Chạm vào hình rương để thử cạy khoá: rương sẽ rung và toé tia lửa.</li>
-          <li>Hero nhận được nằm ở tab <b>Rương</b>, dùng để chiến đấu khi làm bài.</li>
+          <li>Vào tab <b>Cửa hàng</b>, thẻ <b>Rương Lữ Hành</b>.</li>
+          <li>Nút <b>“Mở · x{total}”</b>: số rương miễn phí còn lại, không tốn coin.</li>
+          {state.starterLeft > 0 && <li>Mở đủ <b>{state.starterLeft} rương khởi đầu</b> để vào làm bài. Mỗi rương một hero mới.</li>}
+          {state.freeKhamPha > 0 && <li>Lượt Khám phá luôn ra hero chưa có.</li>}
+          <li>Hero nằm ở tab <b>Rương</b>.</li>
         </ol>
-
-        <div className="space-y-1.5 rounded-lg border border-border bg-rail p-3 text-xs text-secondary-foreground">
-          <p className="font-semibold text-foreground">Mốc hình thái Tướng</p>
-          <p>
-            <b>Nâng hình thái bằng MP:</b> trùng Tướng hoặc mở Rương Nâng sao cộng ngay <b>+60 MP</b> (luyện từ đúng cũng tích thêm MP). Mốc: <b>100 MP → II</b>, <b>400 MP → III</b>, <b>1.000 MP → IV</b>.
-          </p>
-        </div>
+        <p className="rounded-lg border border-border bg-rail px-3 py-2 text-xs text-secondary-foreground">
+          <b className="text-foreground">Hình thái:</b> 100 MP → II · 400 → III · 1.000 → IV. Trùng hero: +60 MP.
+        </p>
       </div>
     </Dialog>
   );
