@@ -17,11 +17,12 @@ POSES = {
  'hit':    dict(far_arm=[(56, 59), (50, 70), (45, 80)], near_arm=[(58, 59), (52, 66), (46, 60)], far_leg=[(59, 86), (52, 100), (46, 113)], near_leg=[(63, 86), (70, 99), (70, 113)],
                 torso=[(56, 56), (58, 70), (61, 84)], head=(-4, 1)),
 }
+POSES_EXTRA_HOOK = None
 def limb(pts, rad, foot=None):
     m = capsule(pts, rad)
     return m
 def build_side(hero, spec, pose='stance', expr='calm'):
-    P = {k: ([(x, y + (3 if i == 0 else 0)) for i, (x, y) in enumerate(v)] if k in ('far_arm', 'near_arm') else v) for k, v in POSES[pose].items()}; hx, hy = P['head']
+    P = {k: ([(x, y + (3 if i == 0 else 0)) for i, (x, y) in enumerate(v)] if k in ('far_arm', 'near_arm') else v) for k, v in (POSES.get(pose) or hero['extra_poses'][pose]).items()}; hx, hy = P['head']
     # ----- masks
     far_arm = capsule(P['far_arm'], [4.4, 3.9, 3.5]); far_hand = ell(*P['far_arm'][-1], 4.4, 4.4)
     near_arm = capsule(P['near_arm'], [4.8, 4.2, 3.7]); near_hand = ell(*P['near_arm'][-1], 4.6, 4.6)
@@ -131,4 +132,7 @@ def build_side(hero, spec, pose='stance', expr='calm'):
     if sp.get('wrap'): pass
     # compose: (layers already ordered far arm, far leg, torso, near leg) -> head -> near arm
     front = [hero['side_front'](P, hx, hy)] if hero.get('side_front') else []
+    if hero.get('weapon'):
+        w = hero['weapon'](P, pose)
+        if w is not None: front.append(w)
     return over(*layers, *head_layers, *near_layers, *front)

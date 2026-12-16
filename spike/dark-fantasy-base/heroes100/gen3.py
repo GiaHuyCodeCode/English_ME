@@ -121,6 +121,9 @@ def side_spec(h):
         if a[0] == 'gauntlet': spec['farm'] = rr(a[1] if len(a) > 1 else '#c0c8d8'); spec['hand'] = rr(a[1] if len(a) > 1 else '#c0c8d8')
     if skin: spec['SK'] = skin
     return spec
+def ARMED_SIDE(h):
+    import weapons as WP
+    return WP.cls(h) in ('blade', 'great', 'rapier', 'twin', 'dagger', 'axe')
 def side_hooks(h):
     o = h['outfit']; kind = o.get('kind', 'shirt'); acc = h.get('acc', []); main = o['main']
     def tx(P, hx): return P['torso'][0][0] + hx * .5
@@ -131,7 +134,7 @@ def side_hooks(h):
                 c = a[1]; L.append(paint(poly((t - 3, 57), (t + 2, 57), (t - 10, 100), (t - 28, 96)) | poly((t - 3, 57), (t + 1, 57), (t - 18, 84), (t - 26, 80)), R(c, hi=lighten(c, .3)), hi_band=1, sh_band=2))
             if a[0] == 'wing_back': c = a[1] if len(a) > 1 else '#f4f0e8'; L.append(paint(poly((t - 3, 58), (t - 24, 44), (t - 28, 70), (t - 4, 74)), R(c, hi='#ffffff', outline='#8a8a9a'), hi_band=1, sh_band=1))
             if a[0] == 'tail': c = a[1] if len(a) > 1 else '#f08a2c'; L.append(paint(S_((t - 4, 86), (t - 22, 84), (t - 26, 66), 6, 3), R(c), hi_band=1, sh_band=1))
-            if a[0] == 'sword_back': L.append(paint(capsule([(t - 5, 52), (t - 10, 78)], [1.8, 1.8]), R('#c8ccd8', hi='#ffffff'), hi_band=1, sh_band=1))
+            if a[0] == 'sword_back' and not ARMED_SIDE(h): L.append(paint(capsule([(t - 5, 52), (t - 10, 78)], [1.8, 1.8]), R('#c8ccd8', hi='#ffffff'), hi_band=1, sh_band=1))
         if kind == 'coat':
             c = main; L.append(paint(poly((t - 5, 82), (t + 5, 82), (t - 8, 108), (t - 22, 106)), R(c, hi=lighten(c, .3)), hi_band=1, sh_band=2))
         return over(*L) if L else None
@@ -143,7 +146,7 @@ def side_hooks(h):
         if kind in ('robe', 'kimono'):
             c = o.get('skirt_c', main) if kind == 'kimono' else main; L.append(paint(poly((t - 8, 80), (t + 8, 80), (t + 13, 112), (t - 15, 112)), R(c, hi=lighten(c, .3)), hi_band=1, sh_band=2))
         for a in acc:
-            if a[0] == 'sword_hip':
+            if a[0] == 'sword_hip' and not ARMED_SIDE(h):
                 n = a[3] if len(a) > 3 else 1
                 for i in range(n):
                     c = a[1] if len(a) > 1 else '#2a2438'; L.append(paint(capsule([(t + 1 - i * 2, 80), (t - 16 - i * 2, 98 + i)], [1.7, 1.7]), R(c, outline=darken(c, .6)), hi_band=1, sh_band=1)); L.append(paint(ell(t + 2 - i * 2, 79, 2.6, 2), R(a[2] if len(a) > 2 else '#d0b060'), hi_band=1, sh_band=1))
@@ -177,6 +180,8 @@ def make_side(h):
         if m_ == 'blush': cs.append(dict(color='#f4a0b0', pts=[(6, 12), (7, 12), (6, 13), (7, 13)]))
         if m_ in ('beard', 'mustache'): cs.append(dict(color='#6a5040', pts=[(8, 14), (9, 14), (10, 14), (11, 14), (9, 16), (10, 16), (11, 16)]))
     hd['cheek_side'] = cs
+    import weapons as WP
+    hd['extra_poses'] = WP.EXTRA; hd['weapon'] = WP.weapon_fn(h, h.get('aura', lighten(h.get('iris', '#7a5ae0'), .2)))
     b, m, f = side_hooks(h); hd['side_back'] = b; hd['side_mid'] = m; hd['side_front'] = f
     return hd
 def side_sprite(h, pose='stance', expr='calm'):

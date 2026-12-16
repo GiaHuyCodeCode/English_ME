@@ -2,6 +2,7 @@ import sys, os, time, traceback
 from gen3 import *
 from util import *
 from data100 import HEROES
+import weapons as WP
 os.makedirs('out/front', exist_ok=True); os.makedirs('out/side', exist_ok=True); os.makedirs('out/sheets', exist_ok=True)
 POSES = [('stance', 'calm'), ('punch', 'shout'), ('kick', 'angry'), ('hit', 'hurt')]
 EXS = ['calm', 'happy', 'angry', 'special']
@@ -9,7 +10,8 @@ fails = []
 def render_one(h):
     hd = make_hero(h); out = {}
     for e in EXS: out['front_' + e] = build_hero(hd, e)[0]
-    for p, e in POSES: out['side_' + p] = side_sprite(h, p, e)
+    mv = WP.moves(h); plan = [('stance', mv['gallery'], 'calm'), ('punch', mv['attack'][0][0], mv['attack'][0][1]), ('kick', mv['attack'][1][0], mv['attack'][1][1]), ('hit', 'hit', 'hurt')]
+    for name, sp, e in plan: out['side_' + name] = side_sprite(h, sp, e)
     return out
 ALL = {}
 only = sys.argv[1:]

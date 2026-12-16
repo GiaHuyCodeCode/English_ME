@@ -2,6 +2,7 @@
 import sys, os
 from gen3 import *
 from data100 import HEROES
+import weapons as WP
 S = 0.4
 POSEROWS = ['idle', 'dash', 'windup', 'attack', 'hit', 'stunned', 'defeated']
 PLAN = {  # pose -> [(side pose, expr), ...]  (2 frames)
@@ -26,9 +27,11 @@ os.makedirs('out/sheets_game', exist_ok=True)
 only = sys.argv[1:]
 for h in HEROES:
     if only and h['id'] not in only: continue
+    mv = WP.moves(h)
+    PLANH = {'idle': [mv['idle']] * 2, 'dash': [mv['dash'], mv['idle']], 'windup': [mv['windup']] * 2, 'attack': mv['attack'], 'hit': [mv['hit']] * 2, 'stunned': [mv['hit'], ('hit', 'sad')], 'defeated': [mv['hit']] * 2}
     sheet = Image.new('RGBA', (128, 48 * len(POSEROWS)), (0, 0, 0, 0)); cache = {}
     for r, p in enumerate(POSEROWS):
-        for c, (sp, ex) in enumerate(PLAN[p]):
+        for c, (sp, ex) in enumerate(PLANH[p]):
             k = (sp, ex)
             if k not in cache: cache[k] = side_sprite(h, sp, ex)
             sheet.alpha_composite(frame(cache[k], p == 'defeated'), (c * 64, r * 48))
