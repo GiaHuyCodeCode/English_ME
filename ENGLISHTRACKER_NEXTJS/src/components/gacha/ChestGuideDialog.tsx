@@ -88,19 +88,19 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
             </li>
           )}
           {(state.freeThuong > 0 || state.freeKhamPha > 0) && (
-            <li>Rương có nhãn <b>“Mở miễn phí”</b> không tốn coin. Bấm nút đó để mở.</li>
+            <li>
+              Rương miễn phí nằm trong thẻ <b>Rương Lữ Hành</b>: nút ghi <b>“Mở · x{state.freeThuong || 1}”</b> (số sau chữ x là số rương còn lại), không tốn coin.
+              {state.freeKhamPha > 0 && <> Lượt Khám phá miễn phí có nút riêng ngay bên dưới.</>}
+            </li>
           )}
           <li>Chạm vào hình rương để thử cạy khoá: rương sẽ rung và toé tia lửa.</li>
           <li>Hero nhận được nằm ở tab <b>Rương</b>, dùng để chiến đấu khi làm bài.</li>
         </ol>
 
         <div className="space-y-1.5 rounded-lg border border-border bg-rail p-3 text-xs text-secondary-foreground">
-          <p className="font-semibold text-foreground">Xu (coin) &amp; Mốc hình thái Tướng</p>
+          <p className="font-semibold text-foreground">Mốc hình thái Tướng</p>
           <p>
-            <b>Cách kiếm xu:</b> làm bài được giao (+20 xu + 1,5 xu/từ đúng + thưởng chuỗi), đạt mục tiêu 50 từ/ngày (+100 xu), hoặc hoàn thành bảng nhiệm vụ (tặng 1 Túi Thường miễn phí).
-          </p>
-          <p>
-            <b>Nâng hình thái bằng MP:</b> trùng Tướng hoặc mở Túi Nâng Sao cộng ngay <b>+60 MP</b> (luyện từ đúng cũng tích thêm MP). Mốc: <b>100 MP → II</b>, <b>400 MP → III</b>, <b>1.000 MP → IV</b>.
+            <b>Nâng hình thái bằng MP:</b> trùng Tướng hoặc mở Rương Nâng sao cộng ngay <b>+60 MP</b> (luyện từ đúng cũng tích thêm MP). Mốc: <b>100 MP → II</b>, <b>400 MP → III</b>, <b>1.000 MP → IV</b>.
           </p>
         </div>
       </div>
