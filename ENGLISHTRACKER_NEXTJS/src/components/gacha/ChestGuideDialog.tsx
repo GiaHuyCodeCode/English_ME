@@ -48,7 +48,7 @@ export function ChestGuideDialog({ context }: { context: 'lobby' | 'bag' }) {
 
   const parts: string[] = [];
   if (state.starterLeft > 0) parts.push(`${state.starterLeft} rương khởi đầu`);
-  if (state.freeThuong > 0) parts.push(`${state.freeThuong} rương Thường (thưởng bảng nhiệm vụ)`);
+  if (state.freeThuong > 0) parts.push(`${state.freeThuong} Rương Lữ Hành (thưởng bảng nhiệm vụ)`);
   if (state.freeKhamPha > 0) parts.push(`${state.freeKhamPha} rương Khám phá`);
 
   return (

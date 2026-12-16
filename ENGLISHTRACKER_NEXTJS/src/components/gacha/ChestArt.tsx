@@ -12,10 +12,10 @@ const LOOK: Record<BagKind, Look> = {
   NANG_SAO: { body: '#b5832a', lid: '#dba536', trim: '#fff1b8', dark: '#5e4010', light: '#f6cf6b' },
 };
 
-export const CHEST_TIER: Record<BagKind, { name: string; tier: string }> = {
-  THUONG: { name: 'Rương Thường', tier: 'Cấp Đồng' },
-  KHAM_PHA: { name: 'Rương Khám phá', tier: 'Cấp Ngọc' },
-  NANG_SAO: { name: 'Rương Nâng sao', tier: 'Cấp Vàng' },
+export const CHEST_TIER: Record<BagKind, { name: string; tier: string; grade: 'Tiêu chuẩn' | 'Cao cấp' }> = {
+  THUONG: { name: 'Rương Lữ Hành', tier: 'Cấp Đồng', grade: 'Tiêu chuẩn' },
+  KHAM_PHA: { name: 'Rương Khám phá', tier: 'Cấp Ngọc', grade: 'Cao cấp' },
+  NANG_SAO: { name: 'Rương Nâng sao', tier: 'Cấp Vàng', grade: 'Cao cấp' },
 };
 
 /** One treasure chest per bag tier. Each has its own silhouette so the tier reads before the label does. */

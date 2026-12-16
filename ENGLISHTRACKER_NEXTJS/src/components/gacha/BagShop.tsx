@@ -1,13 +1,14 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
 import type { BagKind, GachaState, ShopEntry } from '@/lib/gacha/api';
 import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
 import { useChestTap } from './ChestTap';
 import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
-import { ChestArt, CHEST_TIER } from './ChestArt';
+import { CHEST_TIER } from './ChestArt';
+import { PixelChest } from './PixelChest';
+import styles from './BagShop.module.css';
 import { CoinAmount } from './Stars';
 
 const BAGS: { kind: BagKind; icon: LucideIcon; promise: string }[] = [
@@ -22,19 +23,29 @@ interface Props {
   onOpen: (entry: ShopEntry, kind: BagKind) => void;
 }
 
+const BEAM: Record<BagKind, string> = {
+  THUONG: '#f0b97055',
+  KHAM_PHA: '#7ff0d066',
+  NANG_SAO: '#ffd86a77',
+};
+
 /** A chest in the shop answers a tap: it rattles, sparks fly off the lock and the lock is picked at (sound). */
-function TappableChest({ kind, dim }: { kind: BagKind; dim: boolean }) {
+function TappableChest({ kind, lit }: { kind: BagKind; lit: boolean }) {
   const chest = useChestTap();
   return (
-    <button
-      type="button"
-      onClick={chest.tap}
-      aria-label={`Thử cạy khoá ${CHEST_TIER[kind].name}`}
-      className={`${chest.className} relative block w-full cursor-pointer rounded-md`}
-    >
-      <ChestArt kind={kind} className={`h-24 w-[104px] md:mx-auto md:h-32 md:w-36 ${dim ? 'opacity-50 grayscale' : ''}`} />
-      {chest.sparks}
-    </button>
+    <div className={`${styles.chestWrap} ${lit ? styles.lit : styles.dim}`} style={{ ['--beam' as string]: BEAM[kind] }}>
+      <span className={styles.spot} aria-hidden="true" />
+      <span className={styles.pool} aria-hidden="true" />
+      <button
+        type="button"
+        onClick={chest.tap}
+        aria-label={`Thử cạy khoá ${CHEST_TIER[kind].name}`}
+        className={`${chest.className} ${styles.chestBtn}`}
+      >
+        <PixelChest kind={kind} className={styles.chest} />
+        {chest.sparks}
+      </button>
+    </div>
   );
 }
 
@@ -49,10 +60,10 @@ export function BagShop({ state, busy, onOpen }: Props) {
   const complete = entry.owned >= entry.size;
 
   return (
-    <section aria-label="Cửa hàng rương" className="space-y-5">
+    <section aria-label="Cửa hàng rương" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <div>
-          <h2 className="text-lg font-bold text-foreground">Chọn rương</h2>
+          <h2 className="text-lg font-bold text-foreground">Tế Đàn</h2>
           <p className="text-sm text-muted-foreground">
             Bạn đã có {entry.owned}/{entry.size} hero. Rương nào cũng rút từ cả bộ.
           </p>
@@ -60,65 +71,65 @@ export function BagShop({ state, busy, onOpen }: Props) {
         <p className="text-sm font-semibold text-foreground tabular-nums" aria-live="polite">
           Hôm nay {state.bagsToday}/{state.dailyLimit} rương
           {state.freeKhamPha > 0 && <span className="ml-2 text-amber-700">· {state.freeKhamPha} rương Khám phá miễn phí</span>}
-          {state.freeThuong > 0 && <span className="ml-2 text-amber-700">· {state.freeThuong} rương Thường miễn phí (thưởng bảng nhiệm vụ)</span>}
+          {state.freeThuong > 0 && <span className="ml-2 text-amber-700">· {state.freeThuong} Rương Lữ Hành miễn phí (thưởng bảng nhiệm vụ)</span>}
         </p>
       </div>
 
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-rail p-3.5 text-xs text-secondary-foreground">
-        <ChevronsUp className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-        <p className="leading-relaxed">
-          <b className="text-foreground">Trùng Hero &amp; Nâng hình thái:</b> mở trúng hero đã sở hữu cộng ngay <b>+60 MP</b> (mốc hình thái: 100 MP → II, 400 MP → III, 1.000 MP → IV).{' '}
-          {state.config.weeklySchool
-            ? <>Nhóm Trường tuần (<b>{state.config.weeklySchool}</b>) được giảm 10% giá túi.</>
-            : 'Nhóm Trường học của tuần được giảm 10% giá túi.'}
-        </p>
+      <div className={styles.stage}>
+        <div className={styles.table} aria-hidden="true" />
+        <ul className={styles.row}>
+          {BAGS.map((bag) => {
+            const price = entry.prices[bag.kind];
+            const base = bagPrice(bag.kind, entry.size);
+            const free = (bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0) || (bag.kind === 'THUONG' && state.freeThuong > 0);
+            const short = !free && state.coins < price;
+            // A coin shortfall keeps the price on the button; the chest just stays dark. Other blocks name themselves.
+            const reason =
+              bag.kind === 'KHAM_PHA' && complete ? 'Đã đủ bộ'
+              : bag.kind === 'NANG_SAO' && entry.owned === 0 ? 'Chưa có hero'
+              : limitReached ? 'Hết lượt hôm nay'
+              : null;
+            const lit = reason === null && !short;
+            const tier = CHEST_TIER[bag.kind];
+            return (
+              <li key={bag.kind} className={`${styles.slot} ${tier.grade === 'Cao cấp' ? styles.premium : ''}`}>
+                <TappableChest kind={bag.kind} lit={lit} />
+                <div className="flex min-w-0 flex-col items-start md:items-center">
+                  <div className={styles.plate}>
+                    <span className={styles.grade}>{tier.grade}</span>
+                    <h3>{tier.name}</h3>
+                    <p>{bag.promise}</p>
+                  </div>
+                  <div className="mt-2 flex items-center gap-3">
+                    <button type="button" className={styles.open} disabled={busy || !lit} onClick={() => onOpen(entry, bag.kind)}>
+                      {reason ?? (free ? 'Mở miễn phí' : <>Mở · <CoinAmount value={price} /></>)}
+                      {short && !reason && <span className="sr-only"> (chưa đủ coin)</span>}
+                    </button>
+                    {lit && !free && price !== base && <s className={styles.was}>{base}</s>}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className={styles.pityBar}>
+          <p className={styles.pity} role="img" aria-label={`Bảo hiểm ${pity} trên 5`}>
+            <span>Bảo hiểm</span>
+            {Array.from({ length: 5 }, (_, i) => <i key={i} className={i < pity ? styles.on : ''} />)}
+          </p>
+          <p className="text-sm text-[#c4c9dc]">Rương Lữ Hành thứ 5 liên tiếp chắc chắn ra hero mới.</p>
+        </div>
       </div>
-
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {BAGS.map((bag) => {
-          const price = entry.prices[bag.kind];
-          const base = bagPrice(bag.kind, entry.size);
-          const free = (bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0) || (bag.kind === 'THUONG' && state.freeThuong > 0);
-          const reason =
-            bag.kind === 'KHAM_PHA' && complete ? 'Đã đủ bộ'
-            : bag.kind === 'NANG_SAO' && entry.owned === 0 ? 'Chưa có hero'
-            : limitReached ? 'Hết lượt hôm nay'
-            : !free && state.coins < price ? 'Chưa đủ coin'
-            : null;
-          return (
-            <li key={bag.kind} className="flex items-center gap-4 rounded-lg border border-border bg-surface p-4 md:flex-col md:items-stretch md:text-center">
-              <div className="relative shrink-0 md:rounded-md md:bg-rail md:py-4">
-                <TappableChest kind={bag.kind} dim={reason !== null} />
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-3 md:flex-none">
-                <div className="space-y-1">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                    <bag.icon size={14} strokeWidth={1.75} aria-hidden="true" />
-                    {CHEST_TIER[bag.kind].tier}
-                  </p>
-                  <h3 className="text-base font-bold text-foreground">{CHEST_TIER[bag.kind].name}</h3>
-                  <p className="text-sm text-muted-foreground">{bag.promise}</p>
-                </div>
-                <div className="flex items-center gap-3 md:flex-col md:gap-2">
-                  <Button className="min-h-[44px] md:w-full" disabled={busy || reason !== null} onClick={() => onOpen(entry, bag.kind)}>
-                    {reason ?? (free ? 'Mở miễn phí' : <>Mở · <CoinAmount value={price} /></>)}
-                  </Button>
-                  {!reason && !free && price !== base && <s className="text-xs text-muted-foreground tabular-nums">{base}</s>}
-                </div>
-                {bag.kind === 'THUONG' && (
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    Bảo hiểm: rương Thường thứ 5 liên tiếp chắc chắn ra hero mới. Hiện {pity}/5.
-                  </p>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
 
       <details className="rounded-lg border border-border bg-rail p-3 text-xs text-muted-foreground">
-        <summary className="cursor-pointer font-semibold text-foreground">Tỉ lệ rơi (công khai)</summary>
+        <summary className="cursor-pointer font-semibold text-foreground">Luật rương và tỉ lệ rơi (công khai)</summary>
         <ul className="mt-2 list-disc space-y-1 pl-4">
+          <li>
+            <b className="text-foreground">Trùng hero và nâng hình thái:</b> mở trúng hero đã có cộng ngay +60 MP (100 MP → II, 400 MP → III, 1.000 MP → IV).{' '}
+            {state.config.weeklySchool
+              ? <>Nhóm Trường tuần ({state.config.weeklySchool}) được giảm 10% giá.</>
+              : 'Nhóm Trường học của tuần được giảm 10% giá.'}
+          </li>
           <li>Hero được xếp hạng theo lối chiến đấu. Bảy hạng thường ngang nhau: mọi hero thường có cùng tỉ lệ ra.</li>
           <li>
             <b className="text-foreground">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].vi).join(' · ')}</b>:{' '}
