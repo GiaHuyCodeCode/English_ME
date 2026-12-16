@@ -13,7 +13,7 @@ import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
 import type { BagKind } from '@/lib/gacha/api';
-import { PixelChest } from '../PixelChest';
+import { PixelChest, CHEST_LOOK } from '../PixelChest';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
 import { sceneFor } from './scene';
@@ -210,7 +210,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const rank = RANKS[hero.rank];
   const form = Math.min(4, result.starAfter) as number;
   const factIndex = step?.factIndex ?? 0;
-  const neon = kind === 'fact' ? (factIndex % 2 === 0 ? hot : main) : hot;
+  // The corridor wears the chest's colours, not the hero's: the hero stays a surprise until the flip.
+  const look = CHEST_LOOK[bagKind];
+  const neon = kind === 'fact' ? (factIndex % 2 === 0 ? look.neon : look.wall) : look.neon;
   const zoomNow = 1.3 + held * 0.4;
   const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow})` } : undefined;
   const doorStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow / MAX_ZOOM})` } : undefined;
@@ -238,7 +240,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
-        <Tunnel key={kind === 'fact' ? `f${factIndex}` : kind === 'tear' ? 'tear' : 'idle'} neon={neon} wall={main}
+        <Tunnel key={kind === 'fact' ? `f${factIndex}` : kind === 'tear' ? 'tear' : 'idle'} neon={neon} wall={look.wall}
           rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle} doorClass={doorClass} doorStyle={doorStyle}>
           {phase === 'bag' && (
             <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`}>

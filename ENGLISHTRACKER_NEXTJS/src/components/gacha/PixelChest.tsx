@@ -70,3 +70,10 @@ export function PixelChest({ kind, className, lift = 0 }: { kind: BagKind; class
     </svg>
   );
 }
+
+/** The colours a chest lends to what surrounds it (the opening corridor, its light): the body tone and the bright trim. */
+export const CHEST_LOOK: Record<BagKind, { wall: string; neon: string }> = {
+  THUONG: { wall: '#a8713f', neon: '#f0b970' },
+  KHAM_PHA: { wall: '#27867f', neon: '#7ff0d0' },
+  NANG_SAO: { wall: '#dba536', neon: '#ffe066' },
+};

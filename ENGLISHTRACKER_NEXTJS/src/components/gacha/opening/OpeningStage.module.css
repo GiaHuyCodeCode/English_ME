@@ -1,4 +1,4 @@
-.stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 200; overscroll-behavior: none; overflow: hidden; background: #05060a; color: #f4f7ee; touch-action: none; user-select: none; }
+.stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 200; overscroll-behavior: none; overflow: hidden; background: #0d1020; color: #f4f7ee; touch-action: none; user-select: none; }
 .fx { position: absolute; inset: 0; pointer-events: none; }
 
 /* ---- camera moves through the corridor ---- */
