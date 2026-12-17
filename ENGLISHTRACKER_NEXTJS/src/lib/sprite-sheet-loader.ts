@@ -67,6 +67,19 @@ export function preloadHeroSheets(): void {
   for (const id of CHIBI_SHEET_IDS) for (const t of [1, 2, 3, 4]) { const u = heroSheetFor(id, t)?.url; if (u) getOrLoadImage(u); }
 }
 
+/** Where the hero's body is centred inside its 64px frame: the old chibi stands at x=22, the new sheets are centred (~30). */
+export function heroRootX(): number { return getPixelStyle() === 'new' ? 30 : 22; }
+
+/** Front-facing chibi (open / eyes-closed) for the pre-ultimate cut-in; null while loading, or in the old pixel style. */
+export function chibiFrontFor(id: string | undefined, form: number): { open: HTMLImageElement; closed: HTMLImageElement } | null {
+  if (!id || getPixelStyle() !== 'new' || !CHIBI_SHEET_IDS.includes(id)) return null;
+  const t = chibiTier(form);
+  const base = `/heroes/chibi/${id}${t === 1 ? '' : `_t${t}`}`;
+  const open = getOrLoadImage(`${base}.png`);
+  const closed = getOrLoadImage(`${base}_b.png`);
+  return open && closed ? { open, closed } : null;
+}
+
 function getOrLoadImage(url: string): HTMLImageElement | null {
   if (typeof window === 'undefined') return null;
   let img = imageCache.get(url);
