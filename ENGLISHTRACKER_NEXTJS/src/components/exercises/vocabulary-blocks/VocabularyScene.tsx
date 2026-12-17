@@ -75,7 +75,7 @@ import { ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
-import { chibiFrontFor, chibiHeadBox, heroRootX } from '../../../lib/sprite-sheet-loader';
+import { chibiFrontFor, heroRootX } from '../../../lib/sprite-sheet-loader';
 import styles from './VocabularyScene.module.css';
 
 export type VocabularyScenePhase = 'idle' | 'listening' | 'typing' | 'first-correct' | 'wrong' | 'corrected' | 'review';
@@ -1157,17 +1157,16 @@ export default function VocabularyScene({
       const face = document.createElement('canvas');
       if (front) {
         // Close-up of the head, front-facing: eyes shut as it slides in, then they open in anger.
-        face.width = 64;
-        face.height = 48;
+        // Pre-framed 2x close-up of the head with big, detailed eyes: shut as it slides in, then open in anger.
+        face.width = 128;
+        face.height = 96;
         face.dataset.front = '1';
         const g = face.getContext('2d');
         const paint = (img: HTMLImageElement) => {
           if (!g) return;
-          // Framed on the head itself (hair top to chin), whatever hair the hero has.
-          const { cx, top } = chibiHeadBox(front.open);
-          g.clearRect(0, 0, 64, 48);
+          g.clearRect(0, 0, 128, 96);
           g.imageSmoothingEnabled = false;
-          g.drawImage(img, Math.round(cx - 32), Math.round(top - 3), 64, 48, 0, 0, 64, 48);
+          g.drawImage(img, 0, 0);
         };
         paint(front.closed);
         window.setTimeout(() => paint(front.open), 220);

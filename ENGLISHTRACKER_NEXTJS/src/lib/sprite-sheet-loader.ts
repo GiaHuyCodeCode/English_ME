@@ -109,8 +109,8 @@ export function chibiFrontFor(id: string | undefined, form: number): { open: HTM
   if (!id || getPixelStyle() !== 'new' || !CHIBI_SHEET_IDS.includes(id)) return null;
   const t = chibiTier(form);
   const base = `/heroes/chibi/${id}${t === 1 ? '' : `_t${t}`}`;
-  const open = getOrLoadImage(`${base}_a.png`); // angry
-  const closed = getOrLoadImage(`${base}_b.png`);
+  const open = getOrLoadImage(`${base}_p.png`); // angry close-up, big eyes, 128x96
+  const closed = getOrLoadImage(`${base}_pc.png`);
   return open && closed ? { open, closed } : null;
 }
 

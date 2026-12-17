@@ -1,7 +1,7 @@
 // The stills a cut-away shows, drawn once into small canvases and then only moved with transform/opacity. The keys and
 // the delay are pure (tested); the drawing needs a canvas and runs in idle time before the first cut-away.
 import { getPixelStyle } from '../../../lib/pixel-style';
-import { chibiFrontFor, chibiHeadBox } from '../../../lib/sprite-sheet-loader';
+import { chibiFrontFor } from '../../../lib/sprite-sheet-loader';
 import { drawHeroCombatSprite, type HeroCombatForm } from '../../../lib/pixel-sprites';
 import { getHeroRigPoints } from '../../../lib/hero-chibi';
 import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
@@ -103,10 +103,10 @@ function drawHero(ctx: CutawayArtContext, glow: boolean): HTMLCanvasElement {
     const front = chibiFrontFor(ctx.warriorId, ctx.form);
     if (front) {
     const c = document.createElement('canvas');
-    c.width = HEAD_W * 2;
-    c.height = HEAD_H * 2;
+    c.width = 128;
+    c.height = 96;
     const g = c.getContext('2d');
-    if (g) { g.imageSmoothingEnabled = false; { const { cx, top } = chibiHeadBox(front.open); g.drawImage(glow ? front.open : front.closed, Math.round(cx - 36), Math.round(top - 4), 72, 56, 0, 0, 72, 56); } }
+    if (g) { g.imageSmoothingEnabled = false; g.drawImage(glow ? front.open : front.closed, 0, 0); }
     return c;
     }
   }
