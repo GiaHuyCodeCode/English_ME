@@ -48,6 +48,15 @@ export function buildOutfit3D(
     hemSkirt.position.set(0, -0.35, -0.01);
     chestDecor.add(hemSkirt);
 
+    if (look.feminine) {
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.24, 0.46), toonMat(look.coat));
+      skirt.position.set(0, -0.5, 0);
+      chestDecor.add(skirt);
+      const hem = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.06, 0.48), toonMat(look.coatLight));
+      hem.position.set(0, -0.64, 0);
+      chestDecor.add(hem);
+    }
+
     // Checkerboard Haori (Tanjiro)
     if (look.pattern === 'checker') {
       for (const [cx, cy] of [[-0.16, 0.12], [0.16, 0.12], [-0.16, -0.08], [0.16, -0.08]]) {
@@ -58,10 +67,16 @@ export function buildOutfit3D(
     }
 
     // Sailor bow / ODM gas canisters
-    if (look.gear === 'bow') {
+    if (look.gear === 'bow' || look.feminine) {
       const bow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.43), toonMat('#ef4444'));
       bow.position.set(0, 0.18, 0.02);
-      chestDecor.add(bow);
+      const loops = [-1, 1].map((side) => {
+        const loop = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.08), toonMat(look.gear === 'bow' ? '#ef4444' : look.coatLight));
+        loop.position.set(side * 0.15, 0.2, 0.03);
+        loop.rotation.z = side * 0.2;
+        return loop;
+      });
+      chestDecor.add(bow, ...loops);
     } else if (look.gear === 'canisters') {
       const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.44), toonMat('#f8fafc'));
       scarf.position.set(0, 0.28, 0.01);

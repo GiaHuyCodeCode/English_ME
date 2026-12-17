@@ -374,7 +374,7 @@ const FIRST_52_LOOKS: Record<string, WarriorLook> = {
     eye: '#78350f', blade: '#f59e0b', bladeLight: '#fde047', bladeCore: '#ffffff', hilt: '#14532d', guard: '#22c55e', aura: '#facc15',
   },
   esper_child: {
-    skin: '#f6d3bb', hair: '#22c55e', hairLight: '#86efac', hairStyle: 'short', headgear: 'none',
+    skin: '#f6d3bb', hair: '#22c55e', hairLight: '#86efac', hairStyle: 'ringlets', headgear: 'none',
     coat: '#111827', coatLight: '#1f2937', coatDark: '#030712', armor: '#111827', armorLight: '#4ade80',
     belt: '#111827', glove: '#f6d3bb', boots: '#111827', bootsLight: '#22c55e',
     eye: '#22c55e', blade: '#22c55e', bladeLight: '#86efac', bladeCore: '#ffffff', hilt: '#111827', guard: '#4ade80', aura: '#4ade80',
@@ -412,7 +412,12 @@ const CANON_HAIR_BY_ID: Record<string, { hair: string; hairLight?: string; style
   blast_hero: { hair: '#fde047', hairLight: '#fef9c3', style: 'spiky' },
   gravity_hero: { hair: '#78350f', hairLight: '#b45309', style: 'short' },
   spy_thorn: { hair: '#111827', hairLight: '#334155', style: 'long' },
-  esper_child: { hair: '#22c55e', hairLight: '#86efac', style: 'short' },
+  esper_child: { hair: '#22c55e', hairLight: '#86efac', style: 'ringlets' },
+  story_reader: { hair: '#cbd5e1', hairLight: '#f8fafc', style: 'long' },
+  electric_cat: { hair: '#3b1c3b', hairLight: '#8b5cf6', style: 'long' },
+  alchemy_princess: { hair: '#111827', hairLight: '#4b5563', style: 'twinTails' },
+  constellation_writer: { hair: '#111827', hairLight: '#374151', style: 'long' },
+  plum_swordsman: { hair: '#111827', hairLight: '#475569', style: 'long' },
   chainsaw_heart: { hair: '#facc15', hairLight: '#fef08a', style: 'messy' },
   bomb_devil: { hair: '#581c87', hairLight: '#9333ea', style: 'long' },
   devil_hunter: { hair: '#111827', hairLight: '#374151', style: 'short' },
@@ -489,7 +494,15 @@ const BASE_52_PATCHED: Record<string, WarriorLook> = Object.fromEntries(
   })
 );
 
+const FEMALE_HEROES = new Set([
+  'aurora_valkyrie', 'moon_sailor', 'idol_mage', 'void_reaper', 'insect_breath', 'love_breath',
+  'gravity_hero', 'spy_thorn', 'bomb_devil', 'greatest_builder', 'esper_child', 'story_reader',
+  'electric_cat', 'alchemy_princess', 'constellation_writer', 'plum_swordsman',
+]);
+
 export const ALL_100_LOOKS: Record<WarriorArchetypeId, WarriorLook> = {
-  ...BASE_52_PATCHED,
-  ...WAVE_2_LOOKS,
+  ...Object.fromEntries(Object.entries({ ...BASE_52_PATCHED, ...WAVE_2_LOOKS }).map(([id, look]) => [
+    id,
+    FEMALE_HEROES.has(id) ? { ...look, feminine: true } : look,
+  ])),
 } as Record<WarriorArchetypeId, WarriorLook>;

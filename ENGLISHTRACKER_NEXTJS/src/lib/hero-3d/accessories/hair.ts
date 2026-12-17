@@ -13,6 +13,7 @@ export type Hair3DStyle =
   | 'braid'
   | 'twinTails'
   | 'split'
+  | 'ringlets'
   | 'bald';
 
 export function buildHair3D(
@@ -33,6 +34,24 @@ export function buildHair3D(
     const rightShell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.8), hiMat);
     rightShell.position.set(0.23, 0.14, -0.05);
     g.add(leftShell, rightShell);
+    return g;
+  }
+
+  if (style === 'ringlets') {
+    const bob = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.56), mat);
+    bob.position.set(0, 0.08, -0.14);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.24, 0.82), mat);
+    crown.position.set(0, 0.42, 0);
+    g.add(bob, crown);
+    for (const sx of [-0.44, 0.44]) {
+      const lock = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const curl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), i === 1 ? hiMat : mat);
+        curl.position.set(sx * 1.1, -0.06 - i * 0.17, 0.19);
+        lock.add(curl);
+      }
+      g.add(lock);
+    }
     return g;
   }
 

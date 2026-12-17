@@ -18,7 +18,7 @@ export type ChibiCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 's
 type HairStyle =
   | 'spiky' | 'messy' | 'topknot' | 'long' | 'ponytail' | 'mane' | 'short' | 'wild' | 'braid' | 'twinTails'
   /** Two-tone hair: hair color on the face side, hairLight on the back half. */
-  | 'split';
+  | 'split' | 'ringlets';
 type Headgear =
   | 'none' | 'strawHat' | 'skullMask' | 'kasa' | 'hood' | 'wingHelm' | 'crestHelm' | 'zHelm' | 'headband'
   | 'plateBand' | 'blindfold' | 'tiara' | 'horns' | 'crown' | 'topHat';
@@ -55,6 +55,7 @@ export interface WarriorLook {
   pattern?: 'checker';
   /** Small accent drawn on the torso: gold earrings, gas canisters, sailor bow. */
   gear?: 'canisters' | 'bow' | 'earrings';
+  feminine?: boolean;
 }
 
 const DARK = '#090b12';
