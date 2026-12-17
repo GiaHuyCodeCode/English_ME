@@ -3,7 +3,11 @@
 // settings; every value is clamped here, on read, so a bad or old value can never break a battle.
 import { useSyncExternalStore } from 'react';
 
+export type HeroArtStyle = 'classic' | 'hybrid' | 'roblox3d';
+
 export interface BattleTuning {
+  /** Phong cách hiển thị Hero: Pixel Cổ Điển (64x48), Pixel HD (128x96), hoặc Hero Roblox 3D (100 Hero x 4 Level). */
+  heroArtStyle: HeroArtStyle;
   /** Hero chủ lực: one random hero fights the whole lesson and grows with the streak; false = a new hero at each streak milestone. */
   heroMain: boolean;
   normalComboStretch: number;
@@ -49,9 +53,17 @@ interface SwitchField {
   label: string;
   hint: string;
 }
-export type BattleTuningField = NumberField | SwitchField;
+interface SelectField {
+  key: BattleTuningKey;
+  kind: 'select';
+  label: string;
+  hint: string;
+  options: readonly { value: string; label: string; hint: string }[];
+}
+export type BattleTuningField = NumberField | SwitchField | SelectField;
 
 export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
+  heroArtStyle: 'roblox3d',
   heroMain: false,
   normalComboStretch: 1,
   normalUltiStretch: 1.25,
@@ -73,8 +85,19 @@ export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
 export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string; fields: readonly BattleTuningField[] }[] = [
   {
     title: 'Hero',
-    description: 'Cách hero thay đổi khi học sinh đạt chuỗi đúng 5, 10, 15, 20.',
+    description: 'Chọn phong cách hình tượng Hero (3 chế độ) và cách hero thay đổi khi đạt chuỗi đúng 5, 10, 15, 20.',
     fields: [
+      {
+        key: 'heroArtStyle',
+        kind: 'select',
+        label: 'Hình tượng Hero (3 chế độ)',
+        hint: 'Chuyển đổi giữa 2 chế độ Pixel cũ và chế độ Hero Roblox 3D mới (100 Hero × 4 Level tiến hóa, Pre-bake 60 FPS).',
+        options: [
+          { value: 'classic', label: 'Pixel Cổ Điển (64×48)', hint: 'Nhân vật pixel 2D bản gốc gọn nhẹ.' },
+          { value: 'hybrid', label: 'Pixel HD (128×96)', hint: 'Nhân vật 2D tách khớp PNG sắc nét.' },
+          { value: 'roblox3d', label: 'Hero Roblox 3D', hint: 'Khung xương 3D chung, 4 cấp tiến hóa & Ulti độc bản 60 FPS.' },
+        ],
+      },
       { key: 'heroMain', kind: 'switch', label: 'Hero chủ lực (tắt = Đổi hero)', hint: 'Bật: vào bài random 1 hero, hero mạnh dần theo chuỗi; mỗi mốc chuỗi học sinh chọn Nâng cấp hoặc Đổi hero. Tắt: mỗi mốc chuỗi tự đổi sang hero khác như trước.' },
     ],
   },
@@ -111,12 +134,18 @@ const FIELDS: readonly BattleTuningField[] = BATTLE_TUNING_GROUPS.flatMap((g) =>
 /** Any stored value (partial, old, wrong types) to a complete, in-range tuning. */
 export function normalizeBattleTuning(raw: unknown): BattleTuning {
   const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const out = { ...DEFAULT_BATTLE_TUNING } as Record<BattleTuningKey, number | boolean>;
+  const out = { ...DEFAULT_BATTLE_TUNING } as Record<BattleTuningKey, number | boolean | string>;
   for (const field of FIELDS) {
     const key = field.key;
     const v = src[key];
     if (field.kind === 'switch') {
       if (typeof v === 'boolean') out[key] = v;
+      continue;
+    }
+    if (field.kind === 'select') {
+      if (typeof v === 'string' && field.options.some((o) => o.value === v)) {
+        out[key] = v;
+      }
       continue;
     }
     const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;

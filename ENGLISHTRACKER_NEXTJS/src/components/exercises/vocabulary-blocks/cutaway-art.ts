@@ -4,7 +4,9 @@ import { getPixelStyle } from '../../../lib/pixel-style';
 import { chibiFrontFor } from '../../../lib/sprite-sheet-loader';
 import { drawHeroCombatSprite, type HeroCombatForm } from '../../../lib/pixel-sprites';
 import { getHeroRigPoints } from '../../../lib/hero-chibi';
+import { warmHero3DUltiFrames } from '../../../lib/hero-3d/registry';
 import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
+import { getBattleTuning } from './battle-tuning';
 import type { WarriorArchetypeId } from './combat-engine';
 import { drawBattleBoss } from './boss-art';
 import type { BossArchetypeId } from './boss-stages';
@@ -186,7 +188,11 @@ function drawBoss(id: string): HTMLCanvasElement {
 /** Draws what the script needs that is not cached yet. */
 export function prepareCutawayArt(script: CinematicScript, ctx: CutawayArtContext): CutawayArt {
   const art: CutawayArt = new Map();
-  const tag = `${ctx.warriorId ?? '-'}:${ctx.form}`;
+  const style = getBattleTuning().heroArtStyle;
+  if (style === 'roblox3d' && ctx.warriorId) {
+    warmHero3DUltiFrames(ctx.warriorId, ctx.form, 'finisher');
+  }
+  const tag = `${style}:${ctx.warriorId ?? '-'}:${ctx.form}`;
   for (const key of cutawayArtKeys(script)) {
     const cacheKey = `${tag}|${key}`;
     let bmp = cache.get(cacheKey);

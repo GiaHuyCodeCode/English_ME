@@ -1,5 +1,9 @@
+import { getBattleTuning } from '@/components/exercises/vocabulary-blocks/battle-tuning';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { drawWarriorChibi } from './hero-chibi';
+import { drawHero3DToCanvas } from './hero-3d/registry';
+import { drawHybridHeroRig128 } from './hero-rig/registry';
+import { isUpgradedHeroId, RIG_128_HEIGHT, RIG_128_WIDTH } from './hero-rig/skeleton';
 import { drawSpriteSheetFrame, heroSheetFor, moveFrame } from './sprite-sheet-loader';
 
 export type SpriteDirection = 'down' | 'right' | 'up' | 'left';
@@ -384,13 +388,15 @@ export function drawHeroCombatSprite(
   options: DrawHeroCombatOptions
 ): void {
   const { studentName, form, pose, warriorId, frame = 0, typing = false } = options;
+  const cw = ctx.canvas.width || 64;
+  const ch = ctx.canvas.height || 48;
   ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, 64, 48);
+  ctx.clearRect(0, 0, cw, ch);
   if (options.mirror) {
     // Mirrored about the chibi's own column, so it turns on the spot. A CSS scaleX(-1) on the canvas did this before,
     // but flipping a layer that holds a live canvas stalled Safari on iPhone for ~0.3 s.
     ctx.save();
-    ctx.translate(44, 0);
+    ctx.translate(cw >= RIG_128_WIDTH ? 96 : 44, 0);
     ctx.scale(-1, 1);
     try {
       drawHeroCombatSprite(ctx, { ...options, mirror: false });
@@ -400,26 +406,67 @@ export function drawHeroCombatSprite(
     return;
   }
 
-  // During a combo beat the sheet's move-family frames replace the single attack pose.
-  const beat = pose === 'attack' && options.move ? moveFrame(options.move, options.moveT ?? 1, frame) : null;
-  if (warriorId && drawSpriteSheetFrame(ctx, heroSheetFor(warriorId, form), pose, frame, 64, 48, beat)) {
-    return;
+  const artStyle = getBattleTuning().heroArtStyle;
+  if (artStyle !== 'classic' && isUpgradedHeroId(warriorId)) {
+    const rigOpts = {
+      warriorId,
+      form,
+      pose,
+      frame,
+      move: options.move,
+      moveT: options.moveT,
+      time: options.time,
+      glowEyes: options.glowEyes,
+    };
+    if (artStyle === 'roblox3d' && drawHero3DToCanvas(ctx, rigOpts)) {
+      void typing;
+      return;
+    }
+    let drewHybrid = false;
+    if (cw >= RIG_128_WIDTH && ch >= RIG_128_HEIGHT) {
+      drewHybrid = drawHybridHeroRig128(ctx, rigOpts);
+    } else {
+      ctx.save();
+      ctx.scale(cw / RIG_128_WIDTH, ch / RIG_128_HEIGHT);
+      drewHybrid = drawHybridHeroRig128(ctx, rigOpts);
+      ctx.restore();
+    }
+    if (drewHybrid) {
+      void typing;
+      return;
+    }
   }
 
-  const profile = getChibiProfile(studentName);
-  drawWarriorChibi(ctx, {
-    warriorId,
-    form,
-    pose,
-    move: options.move,
-    moveT: options.moveT,
-    flip: options.flip,
-    frame,
-    time: options.time,
-    glowEyes: options.glowEyes,
-    look: warriorId
-      ? undefined
-      : { hair: profile.hair, hairLight: profile.hairHighlight, skin: profile.skin, coat: profile.coat, coatLight: profile.coatLight, coatDark: profile.pants },
-  });
+  const drawClassic = () => {
+    // During a combo beat the sheet's move-family frames replace the single attack pose.
+    const beat = pose === 'attack' && options.move ? moveFrame(options.move, options.moveT ?? 1, frame) : null;
+    if (warriorId && drawSpriteSheetFrame(ctx, heroSheetFor(warriorId, form), pose, frame, 64, 48, beat)) {
+      return;
+    }
+    const profile = getChibiProfile(studentName);
+    drawWarriorChibi(ctx, {
+      warriorId,
+      form,
+      pose,
+      move: options.move,
+      moveT: options.moveT,
+      flip: options.flip,
+      frame,
+      time: options.time,
+      glowEyes: options.glowEyes,
+      look: warriorId
+        ? undefined
+        : { hair: profile.hair, hairLight: profile.hairHighlight, skin: profile.skin, coat: profile.coat, coatLight: profile.coatLight, coatDark: profile.pants },
+    });
+  };
+
+  if (cw !== 64 || ch !== 48) {
+    ctx.save();
+    ctx.scale(cw / 64, ch / 48);
+    drawClassic();
+    ctx.restore();
+  } else {
+    drawClassic();
+  }
   void typing;
 }

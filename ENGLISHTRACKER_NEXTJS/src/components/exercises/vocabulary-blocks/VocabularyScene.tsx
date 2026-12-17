@@ -69,6 +69,8 @@ import PerfProbe from './PerfProbe';
 import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
+import { getBattleTuning } from './battle-tuning';
+import { warmHero3DUltiFrames } from '@/lib/hero-3d/registry';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
 import { ultiEffectsFloor } from './ulti-tail';
@@ -839,9 +841,14 @@ export default function VocabularyScene({
   useEffect(() => {
     if (driving) stopHdBossWarm();
     if (driving || classic || isGhostMode) return;
-    const id = setTimeout(() => prewarmHdBoss(stage.id, { damage: bossLook.damage, enraged: bossLook.enraged, shadow: shadowBoss }), 400);
+    const id = setTimeout(() => {
+      prewarmHdBoss(stage.id, { damage: bossLook.damage, enraged: bossLook.enraged, shadow: shadowBoss });
+      if (getBattleTuning().heroArtStyle === 'roblox3d' && actorWarriorId) {
+        warmHero3DUltiFrames(actorWarriorId, actorForm, 'finisher');
+      }
+    }, 400);
     return () => clearTimeout(id);
-  }, [driving, classic, isGhostMode, stage.id, bossLook, shadowBoss]);
+  }, [driving, classic, isGhostMode, stage.id, bossLook, shadowBoss, actorWarriorId, actorForm]);
   const drawBossFrame = (now: number) => {
     const cur = bossDrawRef.current;
     if (cur.ghost || killed('boss')) return;

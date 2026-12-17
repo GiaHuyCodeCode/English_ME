@@ -1,0 +1,104 @@
+import * as THREE from 'three';
+import { toonMat } from '../materials';
+
+export type Hair3DStyle =
+  | 'spiky'
+  | 'messy'
+  | 'topknot'
+  | 'long'
+  | 'ponytail'
+  | 'mane'
+  | 'short'
+  | 'wild'
+  | 'braid'
+  | 'twinTails'
+  | 'split'
+  | 'bald';
+
+export function buildHair3D(
+  style: Hair3DStyle,
+  color: string,
+  highlightColor: string,
+  options?: { underHat?: boolean }
+): THREE.Group {
+  const g = new THREE.Group();
+  if (style === 'bald') return g;
+  const mat = toonMat(color);
+  const hiMat = toonMat(highlightColor);
+
+  // Split two-tone hair (e.g., Todoroki Shoto: color on left, highlight on right)
+  if (style === 'split') {
+    const leftShell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.8), mat);
+    leftShell.position.set(-0.23, 0.14, -0.05);
+    const rightShell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.8), hiMat);
+    rightShell.position.set(0.23, 0.14, -0.05);
+    g.add(leftShell, rightShell);
+    return g;
+  }
+
+  // Back & side hair shell (keeps face & eyes uncovered)
+  const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.56), mat);
+  backHair.position.set(0, 0.08, -0.14);
+  g.add(backHair);
+
+  for (const sx of [-0.41, 0.41]) {
+    const sideLock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.24), mat);
+    sideLock.position.set(sx, -0.04, 0.24);
+    g.add(sideLock);
+  }
+
+  if (!options?.underHat) {
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.24, 0.82), mat);
+    crown.position.set(0, 0.42, 0);
+    g.add(crown);
+  }
+
+  // Forehead bangs (strictly above eye level)
+  for (const [bx, bh] of [[-0.24, 0.16], [0, 0.2], [0.24, 0.16]]) {
+    const bang = new THREE.Mesh(new THREE.ConeGeometry(0.11, bh, 4), bx === 0 ? hiMat : mat);
+    bang.position.set(bx, 0.28, 0.4);
+    bang.rotation.x = Math.PI;
+    g.add(bang);
+  }
+
+  if ((style === 'spiky' || style === 'wild') && !options?.underHat) {
+    const spikes: [number, number, number, number, number][] = [
+      [-0.28, 0.62, 0.05, style === 'wild' ? 0.45 : 0.35, 0.35],
+      [0, 0.68, 0.08, style === 'wild' ? 0.52 : 0.42, 0],
+      [0.28, 0.62, 0.05, style === 'wild' ? 0.45 : 0.35, -0.35],
+      [-0.36, 0.48, -0.15, 0.32, 0.6],
+      [0.36, 0.48, -0.15, 0.32, -0.6],
+    ];
+    for (const [x, y, z, h, rz] of spikes) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.16, h, 4), x === 0 ? hiMat : mat);
+      sp.position.set(x, y, z);
+      sp.rotation.z = rz;
+      g.add(sp);
+    }
+  } else if (style === 'topknot') {
+    const bun = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.24, 8), mat);
+    bun.position.set(0, 0.62, -0.05);
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 12), hiMat);
+    tie.position.set(0, 0.53, -0.05);
+    tie.rotation.x = Math.PI / 2;
+    g.add(bun, tie);
+  } else if (style === 'long' || style === 'mane') {
+    const flow = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.68, 0.26), style === 'mane' ? hiMat : mat);
+    flow.position.set(0, -0.25, -0.3);
+    g.add(flow);
+  } else if (style === 'ponytail' || style === 'braid') {
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.06, 0.68, 6), hiMat);
+    tail.position.set(0, -0.05, -0.45);
+    tail.rotation.x = 0.25;
+    g.add(tail);
+  } else if (style === 'twinTails') {
+    for (const sx of [-0.52, 0.52]) {
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, 0.85, 6), hiMat);
+      tail.position.set(sx, -0.05, -0.15);
+      tail.rotation.z = sx < 0 ? 0.22 : -0.22;
+      g.add(tail);
+    }
+  }
+
+  return g;
+}
