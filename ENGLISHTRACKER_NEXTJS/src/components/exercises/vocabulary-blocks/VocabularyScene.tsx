@@ -70,7 +70,7 @@ import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
 import { getBattleTuning } from './battle-tuning';
-import { warmHero3DUltiFrames } from '@/lib/hero-3d/registry';
+import { drawHero3DToCanvas, warmHero3DUltiFrames } from '@/lib/hero-3d/registry';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
 import { ultiEffectsFloor } from './ulti-tail';
@@ -100,6 +100,12 @@ function hashSeed(seed: string): number {
   }
   return hash;
 }
+
+const BOSS_3D_HERO: Record<BossArchetypeId, WarriorArchetypeId> = {
+  spectral_lich: 'solo_monarch', magma_demon: 'flame_pillar', crimson_juggernaut: 'titan_heir',
+  shadow_monarch: 'solo_monarch', curse_king: 'infinity_sorcerer',
+  six_eyed_swordsman: 'soul_swordsman', ant_emperor: 'solo_iron', storm_dragon: 'storm_avenger',
+};
 
 function pickGhostWarriorId(seed: string, avoid?: WarriorArchetypeId): WarriorArchetypeId {
   const pool = WARRIOR_ROSTER.filter((w) => w.id !== avoid);
@@ -852,6 +858,23 @@ export default function VocabularyScene({
   const drawBossFrame = (now: number) => {
     const cur = bossDrawRef.current;
     if (cur.ghost || killed('boss')) return;
+    if (!cur.classic && getBattleTuning().heroArtStyle === 'roblox3d') {
+      const canvas = bossRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) return;
+      if (canvas.width !== 256 || canvas.height !== 192) {
+        canvas.width = 256;
+        canvas.height = 192;
+      }
+      const actorPose = lastBossPoseRef.current;
+      const pose = actorPose === 'hit' ? 'hit' : actorPose === 'fall' ? 'defeated' : actorPose === 'attack' || actorPose === 'charge' || actorPose === 'flex' ? 'attack' : 'idle';
+      if (drawHero3DToCanvas(ctx, {
+        warriorId: BOSS_3D_HERO[cur.stageId], form: 4, pose,
+        frame: lastStepRef.current, move: pose === 'attack' ? 'slashDown' : undefined,
+        moveT: pose !== 'idle' ? (now % 900) / 900 : undefined,
+        glowEyes: cur.enraged, bossId: cur.stageId,
+      })) return;
+    }
     (cur.classic ? drawBattleBoss : drawHdBoss)(bossRef.current, cur.stageId, lastBossPoseRef.current, lastStepRef.current, {
       poseMs: now - bossPoseSinceRef.current,
       clockMs: now,
@@ -1162,7 +1185,16 @@ export default function VocabularyScene({
       if (!el?.classList.contains(styles.cutIn)) return;
       const front = chibiFrontFor(actorWarriorId, actorForm);
       const face = document.createElement('canvas');
-      if (front) {
+      if (getBattleTuning().heroArtStyle === 'roblox3d') {
+        face.width = 128;
+        face.height = 96;
+        face.dataset.front = '1';
+        const g = face.getContext('2d');
+        if (g) {
+          g.imageSmoothingEnabled = false;
+          g.drawImage(still, 12, 0, 40, 31, 0, 0, 128, 96);
+        }
+      } else if (front) {
         // Close-up of the head, front-facing: eyes shut as it slides in, then they open in anger.
         // Pre-framed 2x close-up of the head with big, detailed eyes: shut as it slides in, then open in anger.
         face.width = 128;
@@ -1420,7 +1452,6 @@ export default function VocabularyScene({
         lastVfxFrame = {
           comboMs: ultiMove ? playMs * (1 - ULTI_CHARGE - ultiPose) : playMs,
           progress: p,
-          afterBurst: posing || holdingGetUp,
           nowMs: now,
           width,
           height,
@@ -1541,6 +1572,7 @@ export default function VocabularyScene({
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
+      data-hero-style={getBattleTuning().heroArtStyle}
       style={{ '--hero-color': warriorColor } as CSSProperties}>
       <div
         ref={arenaRef}
@@ -1657,10 +1689,9 @@ export default function VocabularyScene({
               driven={driving}
             />
             {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
-            {cleared[0] && <span className={styles.afterimage} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
-          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-charging={charging || undefined} data-cleared={!driving && isStageClear && lastClearedStageRef.current === stageIndex && !isGhostMode || undefined} className={styles.monster}>
+          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-roblox3d={!classic && getBattleTuning().heroArtStyle === 'roblox3d' || undefined} data-charging={charging || undefined} data-cleared={!driving && isStageClear && lastClearedStageRef.current === stageIndex && !isGhostMode || undefined} className={styles.monster}>
             {isGhostMode && ghostOpponent ? (
               <div className={styles.ghostActor}>
                 <HeroCombatCharacter

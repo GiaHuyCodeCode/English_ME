@@ -38,6 +38,7 @@ export interface BaseBodyColors {
   slashColor: string;
   paletteHot?: string;
   paletteDark?: string;
+  feminine?: boolean;
 }
 
 /**
@@ -99,6 +100,12 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
       brow.position.set(0, 0.13, 0.01);
       brow.rotation.z = isLeft ? -0.26 : 0.26;
       eye.add(brow);
+    }
+    if (colors.feminine) {
+      const lash = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.035), flatMat('#090b12'));
+      lash.position.set(0, -0.105, 0.02);
+      lash.rotation.z = isLeft ? -0.12 : 0.12;
+      eye.add(lash);
     }
     return eye;
   };
