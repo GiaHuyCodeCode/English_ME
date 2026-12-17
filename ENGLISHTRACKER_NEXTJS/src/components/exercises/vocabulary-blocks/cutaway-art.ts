@@ -101,7 +101,7 @@ function spriteOf(ctx: CutawayArtContext, glow: boolean): ImageData | null {
  */
 function drawHero(ctx: CutawayArtContext, glow: boolean): HTMLCanvasElement {
   // New pixel style: the hero faces the camera, eyes shut and then open in anger (the glow comes from the layer's CSS).
-  if (getPixelStyle() === 'new' && ctx.warriorId) {
+  if (getBattleTuning().heroArtStyle !== 'roblox3d' && getPixelStyle() === 'new' && ctx.warriorId) {
     const front = chibiFrontFor(ctx.warriorId, ctx.form);
     if (front) {
     const c = document.createElement('canvas');

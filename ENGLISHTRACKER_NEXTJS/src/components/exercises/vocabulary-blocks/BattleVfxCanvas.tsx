@@ -1038,8 +1038,6 @@ export interface VfxHeroInfo {
 
 export interface VfxFrame {
   progress: number;
-  /** Ultimate send-off: after the combo (progress 1) the boss blows up while the hero stands turned away. */
-  afterBurst?: boolean;
   nowMs: number;
   width: number;
   height: number;
@@ -2059,7 +2057,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     approachDust: false,
     lastHitAt: 0,
     accentStarted: false,
-    afterBurstDone: false,
     pxScale: 3,
     pxNow: 0,
     pxCharged: false,
@@ -2148,7 +2145,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       s.approachDust = false;
       s.lastHitAt = 0;
       s.accentStarted = false;
-      s.afterBurstDone = false;
       s.pxNow = 0;
       s.pxCharged = false;
       s.companionSpawned = false;
@@ -2225,23 +2221,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       s.lastNow = frame.nowMs;
       if (frame.progress >= 1) {
         setBackUlti(false);
-        if (!frame.afterBurst || frame.reducedMotion) return;
-        const [x, y] = frame.bossCenter;
-        const size = Math.max(10, Math.min(width * 0.08, height * 0.25));
-        const colors = frame.heroSkillSpec?.colors ?? (['#38bdf8', '#fbbf24', '#ffffff'] as const);
-        if (!s.afterBurstDone) {
-          s.afterBurstDone = true;
-          s.particles.push({ kind: 'ring', x, y, r0: 4, r1: size * 3.2, squash: 0.8, life: 0, max: 0.45, color: colors[0], core: colors[2], width: 6 });
-          s.particles.push({ kind: 'pillar', x, y: y + size, w: size, h: size * 3, life: 0, max: 0.4, color: colors[0], core: '#ffffff' });
-          for (let i = 0; i < 14; i++) {
-            const a = (i / 14) * Math.PI * 2;
-            s.particles.push({ kind: 'spark', x, y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, life: 0, max: 0.45, color: i % 2 ? colors[1] : colors[2], len: 8 });
-          }
-          s.flash = 0.8;
-          s.flashColor = colors[2];
-        }
-        stepParticles(ctx, s, dt, width);
-        drawFlash(ctx, s, dt, x, y, size * 2);
         return;
       }
 
