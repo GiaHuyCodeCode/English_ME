@@ -1,0 +1,365 @@
+import * as THREE from 'three';
+import { HERO_PALETTE, heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
+import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { HERO_ARCS } from '../hero-arcs';
+import type { ChibiCombatPose } from '../hero-chibi';
+import { WARRIOR_WEAPON } from '../warrior-weapons';
+import { HERO_WEAPON_FORGE } from '../weapon-forge';
+import { buildHair3D, type Hair3DStyle } from './accessories/hair';
+import {
+  buildBackEffect3D,
+  buildHeadgear3D,
+  hasHatCoverage,
+  type BackEffect3DId,
+  type Headgear3DId,
+} from './accessories/headgear';
+import { buildOutfit3D, type Outfit3DId } from './accessories/outfits';
+import { buildWeapon3D, POLEARM_WEAPON_KINDS, type Weapon3DId } from './accessories/weapons';
+import { ALL_100_LOOKS } from './base-looks-100';
+import { CANON_TIER_OVERRIDES, type EvolutionTier } from './canon-overrides';
+import { applyHero3DMoveAndPose } from './moves-3d';
+import {
+  createSharedHero3DSkeleton,
+  type FacialExpression,
+  type Hero3DSkeleton,
+} from './skeleton';
+import { getBakedFrame, PREBAKE_SLOTS, setBakedFrame, toBakeSlot } from './prebake';
+import { drawHeroPixelFxLayer, resolveHeroSignatureFx } from './ulti-fx-3d';
+
+export { drawHeroPixelFxLayer, resolveHeroSignatureFx };
+
+export function is3DHeroId(id?: string | null): id is WarriorArchetypeId {
+  return Boolean(id && id in ALL_100_LOOKS);
+}
+
+export function toEvolutionTier(form: number): EvolutionTier {
+  if (form <= 1) return 1;
+  if (form === 2) return 2;
+  if (form === 3) return 3;
+  return 4;
+}
+
+const DUAL_WEAPON_KINDS = new Set(['twin', 'triple', 'odm', 'chainsaw']);
+
+function disposeGroup(group: THREE.Object3D) {
+  group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      obj.geometry?.dispose();
+      if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+      else obj.material?.dispose();
+    }
+  });
+}
+
+/**
+ * Assembles any of the 100 heroes at Evolution Tier 1..4 on the shared 3D skeleton.
+ */
+export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3): Hero3DSkeleton {
+  const look = ALL_100_LOOKS[id] ?? ALL_100_LOOKS.azure_blade;
+  const weaponKind = (WARRIOR_WEAPON as Record<string, string>)[id] ?? 'sword';
+  const forge = HERO_WEAPON_FORGE[id];
+  const pal = heroPaletteFor(id, tier) ?? HERO_PALETTE[id];
+  const arcStage = tier >= 2 ? HERO_ARCS[id]?.stars[tier - 2] : undefined;
+  const arcLook = arcStage?.look;
+  const ov = CANON_TIER_OVERRIDES[id]?.[tier];
+
+  const skin = ov?.skin ?? arcLook?.skin ?? look.skin;
+  const eyeColor = ov?.eyeColor ?? (tier >= 4 ? (pal?.[2] ?? look.aura) : (arcLook?.eye ?? look.eye));
+  const hairStyle = (ov?.hairStyle ?? arcLook?.hairStyle ?? look.hairStyle) as Hair3DStyle;
+  const hairColor = ov?.hairColor ?? (tier >= 3 && arcLook?.hair ? arcLook.hair : look.hair);
+  const hairHighlight = ov?.hairHighlight ?? arcLook?.hairLight ?? look.hairLight;
+  const headgear = (ov?.headgear ?? arcLook?.headgear ?? look.headgear) as Headgear3DId;
+  const expression: FacialExpression =
+    ov?.expression ?? (tier === 1 ? 'normal' : tier === 4 ? 'awakened' : 'fierce');
+  const backEffect: BackEffect3DId | undefined =
+    ov?.backEffect ?? (tier >= 4 ? 'aura-ring' : undefined);
+  const slashColor = ov?.slashColor ?? pal?.[1] ?? forge?.palette?.[2] ?? look.bladeLight ?? look.aura;
+
+  const rig = createSharedHero3DSkeleton({
+    skin,
+    eyeColor,
+    sleeveColor: ov?.sleeveColor ?? arcLook?.coat ?? look.coat,
+    pantsColor: ov?.pantsColor ?? arcLook?.coatDark ?? look.coatDark,
+    bootColor: arcLook?.boots ?? look.boots,
+    scar: look.marks === 'eyeScar',
+    expression,
+    armScale: ov?.armScale,
+    slashColor,
+    paletteHot: pal?.[2],
+    paletteDark: pal?.[0],
+  });
+
+  rig.hairSocket.add(
+    buildHair3D(hairStyle, hairColor, hairHighlight, { underHat: hasHatCoverage(headgear) })
+  );
+
+  if (headgear && headgear !== 'none') {
+    rig.headgearSocket.add(buildHeadgear3D(headgear, pal?.[2] ?? look.armorLight));
+  }
+  if (backEffect) {
+    rig.backEffectSocket.add(buildBackEffect3D(backEffect, pal?.[1] ?? look.aura));
+  }
+
+  const outfitId: Outfit3DId = ov?.outfit ?? 'dynamic';
+  const outfit = buildOutfit3D(outfitId, skin, { look, tier });
+  rig.chest.add(outfit.chestDecor);
+  if (outfit.capeDecor) {
+    rig.capeSocket.add(outfit.capeDecor);
+  }
+
+  const fp = forge?.palette;
+  const dynWeapon = {
+    kind: weaponKind,
+    blade: fp?.[1] ?? look.blade,
+    edge: fp?.[2] ?? pal?.[1] ?? look.bladeLight,
+    core: fp?.[3] ?? pal?.[2] ?? look.bladeCore,
+    hilt: fp?.[0] ?? look.hilt,
+    guard: pal?.[2] ?? look.guard,
+    glowing: tier >= 3,
+  };
+
+  if (ov && 'weaponR' in ov) {
+    if (ov.weaponR) {
+      const wR = buildWeapon3D(ov.weaponR, dynWeapon);
+      if (wR) rig.weaponSocketR.add(wR);
+    }
+  } else {
+    const wR = buildWeapon3D('dynamic', dynWeapon);
+    if (wR) rig.weaponSocketR.add(wR);
+  }
+
+  if (ov && 'weaponL' in ov) {
+    if (ov.weaponL) {
+      const wL = buildWeapon3D(ov.weaponL, dynWeapon);
+      if (wL) rig.weaponSocketL.add(wL);
+    }
+  } else if (tier >= 2 && DUAL_WEAPON_KINDS.has(weaponKind)) {
+    const dyn2 = look.blade2
+      ? { ...dynWeapon, blade: look.blade2[0], edge: look.blade2[1], core: look.blade2[2] }
+      : dynWeapon;
+    const wL = buildWeapon3D('dynamic', dyn2);
+    if (wL) rig.weaponSocketL.add(wL);
+  }
+
+  return rig;
+}
+
+// ---------------------------------------------------------------------------
+// Single Shared Offscreen WebGLRenderer + LRU Cache (max 32 skeletons)
+// ---------------------------------------------------------------------------
+const MAX_CACHED_RIGS = 32;
+let sharedRenderer: THREE.WebGLRenderer | null = null;
+let sharedScene: THREE.Scene | null = null;
+let sharedCamera: THREE.PerspectiveCamera | null = null;
+let webglUnavailable = false;
+const rigCache = new Map<string, Hero3DSkeleton>();
+
+function ensureShared3DContext(): boolean {
+  if (webglUnavailable || typeof document === 'undefined') return false;
+  if (sharedRenderer && sharedScene && sharedCamera) return true;
+  try {
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(256, 192, false);
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(2.5, 4.5, 4.0);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.5);
+    rimLight.position.set(-3.0, 2.0, -2.5);
+    scene.add(ambient, keyLight, rimLight);
+
+    const camera = new THREE.PerspectiveCamera(34, 256 / 192, 0.1, 30);
+    camera.position.set(0, 1.25, 4.65);
+    camera.lookAt(0, 1.05, 0);
+
+    sharedRenderer = renderer;
+    sharedScene = scene;
+    sharedCamera = camera;
+    return true;
+  } catch {
+    webglUnavailable = true;
+    return false;
+  }
+}
+
+export interface DrawHero3DOptions {
+  warriorId?: WarriorArchetypeId | string | null;
+  form: number;
+  pose: ChibiCombatPose;
+  frame?: number;
+  move?: HeroMove | null;
+  moveT?: number;
+  time?: number;
+  glowEyes?: boolean;
+  /** When true, composites the hero's unique pixelfx (back + front) directly onto the 2D canvas. */
+  withPixelFx?: boolean;
+  /** Enables 60 FPS pre-baked frame caching for combat moves and Ulti sequences (default true). */
+  useBake?: boolean;
+}
+
+function render3DDirect(
+  ctx: CanvasRenderingContext2D,
+  opts: DrawHero3DOptions
+): boolean {
+  if (!is3DHeroId(opts.warriorId)) return false;
+  if (!ensureShared3DContext() || !sharedRenderer || !sharedScene || !sharedCamera) return false;
+
+  const tier = toEvolutionTier(opts.form);
+  const cacheKey = `${opts.warriorId}:${tier}`;
+  let rig = rigCache.get(cacheKey);
+  if (rig) {
+    rigCache.delete(cacheKey);
+    rigCache.set(cacheKey, rig);
+  } else {
+    if (rigCache.size >= MAX_CACHED_RIGS) {
+      const oldestKey = rigCache.keys().next().value;
+      if (oldestKey) {
+        const oldRig = rigCache.get(oldestKey);
+        if (oldRig) {
+          sharedScene.remove(oldRig.root);
+          disposeGroup(oldRig.root);
+        }
+        rigCache.delete(oldestKey);
+      }
+    }
+    rig = assembleHero3D(opts.warriorId, tier);
+    rigCache.set(cacheKey, rig);
+  }
+
+  rigCache.forEach((r, key) => {
+    if (key === cacheKey) {
+      if (!r.root.parent) sharedScene!.add(r.root);
+      r.root.visible = true;
+    } else {
+      r.root.visible = false;
+    }
+  });
+
+  const isIdleFront = opts.pose === 'idle' && !opts.move;
+  const isUlti = Boolean(opts.glowEyes || opts.move === 'finisher');
+  applyHero3DMoveAndPose(rig, {
+    pose: opts.pose,
+    frame: opts.frame ?? 0,
+    move: opts.move,
+    moveT: opts.moveT ?? 0,
+    time: opts.time ?? 0,
+    tier,
+    isUlti,
+  });
+
+  const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
+  const isPolearm = POLEARM_WEAPON_KINDS.has(wKind);
+  if (isIdleFront) {
+    if (isPolearm) {
+      rig.weaponSocketR.rotation.set(-0.22, 0, -0.26);
+      rig.weaponSocketL.rotation.set(-0.22, 0, 0.26);
+    } else {
+      rig.weaponSocketR.rotation.set(-2.45, 0, -0.52);
+      rig.weaponSocketL.rotation.set(-2.45, 0, 0.52);
+    }
+  } else {
+    rig.weaponSocketR.rotation.set(isPolearm ? -1.45 : 0, 0, 0);
+    rig.weaponSocketL.rotation.set(isPolearm ? -1.45 : 0, 0, 0);
+  }
+
+  const enableFx = Boolean(opts.withPixelFx || isUlti);
+  const fxInfo = enableFx ? resolveHeroSignatureFx(opts.warriorId, tier, opts.move, isUlti) : null;
+  const fxProgress = Math.max(0.15, Math.min(0.9, opts.moveT || 0.55));
+
+  if (fxInfo?.backFxName) {
+    drawHeroPixelFxLayer(ctx, fxInfo.backFxName, fxInfo.paletteRamp, fxProgress, {
+      x: 48,
+      y: 44,
+      seed: tier * 17,
+      layer: 'back',
+    });
+  }
+
+  sharedRenderer.render(sharedScene, sharedCamera);
+  const cw = ctx.canvas.width || 128;
+  const ch = ctx.canvas.height || 96;
+  ctx.drawImage(sharedRenderer.domElement, 0, 0, cw, ch);
+
+  if (fxInfo?.frontFxName) {
+    drawHeroPixelFxLayer(ctx, fxInfo.frontFxName, fxInfo.paletteRamp, fxProgress, {
+      x: 62,
+      y: 38,
+      seed: tier * 31,
+      layer: 'front',
+    });
+  }
+  return true;
+}
+
+export function drawHero3DToCanvas(
+  ctx: CanvasRenderingContext2D,
+  opts: DrawHero3DOptions
+): boolean {
+  if (!is3DHeroId(opts.warriorId)) return false;
+
+  const isCombatAnimated = Boolean(opts.move || opts.pose !== 'idle' || opts.glowEyes);
+  const useBake = opts.useBake !== false && typeof document !== 'undefined' && isCombatAnimated;
+
+  if (!useBake) {
+    return render3DDirect(ctx, opts);
+  }
+
+  const tier = toEvolutionTier(opts.form);
+  const isUlti = Boolean(opts.glowEyes || opts.move === 'finisher');
+  const slot = toBakeSlot(opts.moveT ?? (opts.pose === 'attack' ? 0.55 : 0));
+  const bakeKey = `${opts.warriorId}:${tier}:${opts.pose}:${opts.move ?? '-'}:${isUlti ? 1 : 0}:${slot}`;
+
+  let baked = getBakedFrame(bakeKey);
+  if (!baked) {
+    const off = document.createElement('canvas');
+    off.width = 256;
+    off.height = 192;
+    const octx = off.getContext('2d');
+    if (!octx) return render3DDirect(ctx, opts);
+    const snappedT = slot / Math.max(1, PREBAKE_SLOTS - 1);
+    const ok = render3DDirect(octx, { ...opts, moveT: snappedT, useBake: false });
+    if (!ok) return false;
+    setBakedFrame(bakeKey, off);
+    baked = off;
+  }
+
+  const cw = ctx.canvas.width || 128;
+  const ch = ctx.canvas.height || 96;
+  ctx.drawImage(baked, 0, 0, cw, ch);
+  return true;
+}
+
+/**
+ * Warms up pre-baked Ulti frames in browser idle time so the first Ultimate plays at locked 60 FPS.
+ */
+export function warmHero3DUltiFrames(
+  warriorId: WarriorArchetypeId | string | null | undefined,
+  form: number,
+  move: HeroMove = 'finisher'
+): void {
+  if (!is3DHeroId(warriorId) || typeof window === 'undefined') return;
+  const tier = toEvolutionTier(form);
+  let step = 0;
+  const tick = () => {
+    if (step >= PREBAKE_SLOTS) return;
+    const t = step / (PREBAKE_SLOTS - 1);
+    const key = `${warriorId}:${tier}:attack:${move}:1:${step}`;
+    if (!getBakedFrame(key)) {
+      const off = document.createElement('canvas');
+      off.width = 256;
+      off.height = 192;
+      const octx = off.getContext('2d');
+      if (octx && render3DDirect(octx, { warriorId, form, pose: 'attack', move, moveT: t, glowEyes: true, withPixelFx: true })) {
+        setBakedFrame(key, off);
+      }
+    }
+    step++;
+    if (step < PREBAKE_SLOTS) {
+      setTimeout(tick, 16);
+    }
+  };
+  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+  if (ric) ric(tick); else setTimeout(tick, 120);
+}

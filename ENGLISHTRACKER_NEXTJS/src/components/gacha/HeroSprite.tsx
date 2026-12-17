@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { getBattleTuning, useBattleTuning, type HeroArtStyle } from '@/components/exercises/vocabulary-blocks/battle-tuning';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
+import { onHeroPartsLoaded } from '@/lib/hero-rig/part-renderer';
+import { preloadAllUpgradedHeroParts } from '@/lib/hero-rig/registry';
+import { isUpgradedHeroId, RIG_128_HEIGHT, RIG_128_WIDTH } from '@/lib/hero-rig/skeleton';
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
 /** Rendered sprites are cached as data URLs so a hero is only drawn once per form. */
@@ -44,14 +48,15 @@ function centred(src: HTMLCanvasElement): HTMLCanvasElement {
   return out;
 }
 
-function render(id: string, form: number): string | null {
-  const key = `${id}:${form}`;
+function render(id: string, form: number, artStyle: HeroArtStyle): string | null {
+  const key = `${artStyle}:${id}:${form}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 48;
+  const upgraded = artStyle !== 'classic' && isUpgradedHeroId(id);
+  canvas.width = upgraded ? RIG_128_WIDTH : 64;
+  canvas.height = upgraded ? RIG_128_HEIGHT : 48;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   drawHeroCombatSprite(ctx, {
@@ -63,7 +68,7 @@ function render(id: string, form: number): string | null {
     glowEyes: form >= 4,
   });
   const url = centred(canvas).toDataURL();
-  cache.set(key, url);
+  if (artStyle !== 'hybrid') cache.set(key, url);
   return url;
 }
 
@@ -78,29 +83,65 @@ interface Props {
 
 /** A hero's idle sprite. Drawn only once it is near the screen, then cached. */
 export function HeroSprite({ heroId, form, scale = 3, className, label }: Props) {
+  const artStyle = useBattleTuning().heroArtStyle;
   const host = useRef<HTMLSpanElement>(null);
-  const [src, setSrc] = useState<string | null>(() => cache.get(`${heroId}:${form}`) ?? null);
+  const [src, setSrc] = useState<string | null>(() => cache.get(`${artStyle}:${heroId}:${form}`) ?? null);
 
   useEffect(() => {
-    const cached = cache.get(`${heroId}:${form}`);
+    const activeStyle = getBattleTuning().heroArtStyle;
+    const upgradedHybrid = activeStyle === 'hybrid' && isUpgradedHeroId(heroId);
+    if (upgradedHybrid) {
+      void preloadAllUpgradedHeroParts().then(() => {
+        cache.delete(`${activeStyle}:${heroId}:${form}`);
+        setSrc(render(heroId, form, activeStyle));
+      });
+      const unsub = onHeroPartsLoaded(() => {
+        cache.delete(`${activeStyle}:${heroId}:${form}`);
+        setSrc(render(heroId, form, activeStyle));
+      });
+      const el = host.current;
+      if (!el || typeof IntersectionObserver === 'undefined') {
+        setSrc(render(heroId, form, activeStyle));
+        return unsub;
+      }
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSrc(render(heroId, form, activeStyle));
+          io.disconnect();
+        }
+      }, { rootMargin: '120px' });
+      io.observe(el);
+      return () => {
+        io.disconnect();
+        unsub();
+      };
+    }
+
+    const cached = cache.get(`${activeStyle}:${heroId}:${form}`);
     if (cached) { setSrc(cached); return; }
     const el = host.current;
-    if (!el || typeof IntersectionObserver === 'undefined') { setSrc(render(heroId, form)); return; }
+    if (!el || typeof IntersectionObserver === 'undefined') { setSrc(render(heroId, form, activeStyle)); return; }
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
-        setSrc(render(heroId, form));
+        setSrc(render(heroId, form, activeStyle));
         io.disconnect();
       }
     }, { rootMargin: '120px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [heroId, form]);
+  }, [heroId, form, artStyle]);
 
   return (
     <span ref={host} className={className} style={{ display: 'inline-block', width: 64 * scale, height: 48 * scale }}>
       {src && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={label ?? ''} width={64 * scale} height={48 * scale} style={{ imageRendering: 'pixelated' }} />
+        <img
+          src={src}
+          alt={label ?? ''}
+          width={64 * scale}
+          height={48 * scale}
+          style={{ imageRendering: artStyle === 'roblox3d' ? 'auto' : 'pixelated' }}
+        />
       )}
     </span>
   );

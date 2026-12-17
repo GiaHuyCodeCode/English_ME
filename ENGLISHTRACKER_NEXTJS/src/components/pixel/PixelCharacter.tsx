@@ -9,6 +9,9 @@ import {
   SpriteDirection,
 } from '@/lib/pixel-sprites';
 import { drawPigSprite } from '@/lib/pig-sprites';
+import { onHeroPartsLoaded } from '@/lib/hero-rig/part-renderer';
+import { preloadAllUpgradedHeroParts } from '@/lib/hero-rig/registry';
+import { isUpgradedHeroId, RIG_128_HEIGHT, RIG_128_WIDTH } from '@/lib/hero-rig/skeleton';
 import { getStudentIdentity } from '@/lib/local-store';
 import type { MascotIdentity } from '@/lib/mascot-identity';
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
@@ -112,28 +115,37 @@ export function HeroCombatCharacter({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || driven) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    drawHeroCombatSprite(ctx, {
-      studentName,
-      form,
-      pose,
-      warriorId,
-      frame,
-      typing,
-    });
+    const draw = () => {
+      const canvas = canvasRef.current;
+      if (!canvas || driven) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      drawHeroCombatSprite(ctx, {
+        studentName,
+        form,
+        pose,
+        warriorId,
+        frame,
+        typing,
+      });
+    };
+    draw();
+    if (isUpgradedHeroId(warriorId)) {
+      void preloadAllUpgradedHeroParts().then(draw);
+      return onHeroPartsLoaded(draw);
+    }
+    return undefined;
   }, [studentName, form, pose, warriorId, frame, typing, driven]);
 
+  const upgraded = isUpgradedHeroId(warriorId);
   return (
     <canvas
       ref={(el) => {
         canvasRef.current = el;
         if (externalRef) externalRef.current = el;
       }}
-      width={64}
-      height={48}
+      width={upgraded ? RIG_128_WIDTH : 64}
+      height={upgraded ? RIG_128_HEIGHT : 48}
       aria-label={label}
       aria-hidden={label ? undefined : true}
       style={{

@@ -83,6 +83,41 @@ export default function BattleTuningCard({ refreshKey }: { refreshKey?: unknown 
             <div className="grid gap-4 sm:grid-cols-2">
               {group.fields.map((field) => {
                 const id = `battle-${field.key}`;
+                if (field.kind === 'select') {
+                  const selected = String(draft[field.key] ?? DEFAULT_BATTLE_TUNING[field.key]);
+                  return (
+                    <div key={field.key} className="space-y-2 sm:col-span-2">
+                      <span className="block text-sm font-semibold">{field.label}</span>
+                      <div
+                        role="radiogroup"
+                        aria-label={field.label}
+                        className="grid gap-2 sm:grid-cols-3"
+                      >
+                        {field.options.map((opt) => {
+                          const active = selected === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => set(field.key, opt.value)}
+                              className={`flex min-h-[44px] cursor-pointer flex-col items-start rounded-lg border px-3 py-2 text-left transition-colors ${
+                                active
+                                  ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary'
+                                  : 'border-border bg-surface text-muted-foreground hover:bg-rail hover:text-foreground'
+                              }`}
+                            >
+                              <span className="text-sm font-semibold">{opt.label}</span>
+                              <span className="mt-0.5 text-xs opacity-80">{opt.hint}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{field.hint}</p>
+                    </div>
+                  );
+                }
                 if (field.kind === 'switch') {
                   const on = Boolean(draft[field.key]);
                   return (
