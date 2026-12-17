@@ -219,5 +219,6 @@ def atk_fx(h, base):
         return over(im, layer) if im else layer
     return f
 def weapon_fn(h, aura):
-    base = _weapon_fn(h, aura)
+    import signature
+    base = signature.weapon(h, aura, TAB, CAST, ANG, kind(h), cls(h), glow) or _weapon_fn(h, aura)
     return atk_fx(h, base)
