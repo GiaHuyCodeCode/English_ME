@@ -41,6 +41,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StatTile } from '@/components/ui/stat-tile';
 import { EmptyState } from '@/components/ui/empty-state';
+import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
 
 function getDictationCount(a: Assignment): number {
   if (a.sentences && Array.isArray(a.sentences) && a.sentences.length > 0) {
@@ -66,6 +67,14 @@ function getDictationCount(a: Assignment): number {
 }
 
 export default function StudentAssignmentsPage() {
+  return (
+    <HeroGateGuard>
+      <StudentAssignmentsPageContent />
+    </HeroGateGuard>
+  );
+}
+
+function StudentAssignmentsPageContent() {
   const [studentName, setStudentName] = useState<string | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);

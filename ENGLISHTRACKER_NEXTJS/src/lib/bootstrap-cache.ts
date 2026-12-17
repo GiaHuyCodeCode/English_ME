@@ -71,6 +71,22 @@ export async function writeBootstrapCache(key: string, data: unknown): Promise<v
   await withStore('readwrite', (s) => s.put(entry, key));
 }
 
+export async function updateBootstrapCacheSnapshot(
+  user: { username?: string; role?: string } | null | undefined,
+  updater: (prev: Record<string, any>) => Record<string, any> | null,
+): Promise<void> {
+  const key = bootstrapCacheKey(user);
+  if (!key) return;
+  const existing = await readBootstrapCache(key);
+  if (!existing || typeof existing !== 'object' || Array.isArray(existing)) return;
+  const next = updater({ ...(existing as Record<string, any>) });
+  if (next === null) {
+    await withStore('readwrite', (s) => s.delete(key));
+    return;
+  }
+  await writeBootstrapCache(key, next);
+}
+
 /** Key of the class-wide lesson list kept for offline practice without a signed-in student. */
 const LIBRARY_KEY = 'library:assignments';
 

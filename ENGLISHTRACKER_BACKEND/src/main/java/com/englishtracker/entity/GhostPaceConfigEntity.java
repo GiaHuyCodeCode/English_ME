@@ -37,6 +37,10 @@ public class GhostPaceConfigEntity {
     @Column(name = "battle_tuning", columnDefinition = "TEXT")
     private String battleTuning;
 
+    /** Hero pixel art every student sees: "new" (chibi sheets) or "old" (built-in sprites). */
+    @Column(name = "pixel_style", nullable = false, length = 8)
+    private String pixelStyle = "new";
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
@@ -63,6 +67,8 @@ public class GhostPaceConfigEntity {
     public void setAutoSrSince(LocalDate autoSrSince) { this.autoSrSince = autoSrSince; }
     public String getBattleTuning() { return battleTuning; }
     public void setBattleTuning(String battleTuning) { this.battleTuning = battleTuning; }
+    public String getPixelStyle() { return pixelStyle; }
+    public void setPixelStyle(String pixelStyle) { this.pixelStyle = pixelStyle; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

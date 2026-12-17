@@ -1,3 +1,4 @@
+import { useCrispSprites } from './useCrispSprites';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { audioManager } from '@/lib/audio';
 import { ghostAttackIsUltimate } from './race-progress';
@@ -76,6 +77,7 @@ import { ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
+import { chibiFrontFor, heroRootX } from '../../../lib/sprite-sheet-loader';
 import styles from './VocabularyScene.module.css';
 
 export type VocabularyScenePhase = 'idle' | 'listening' | 'typing' | 'first-correct' | 'wrong' | 'corrected' | 'review';
@@ -192,11 +194,12 @@ const cutInStillCanvas = () => {
 const HEAVY_FREEZE_MS = 55;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
 
-/** Wind and sparks rising around the chibi while it gathers power (64x48 sprite space, root at x=22). */
+/** Wind and sparks rising around the chibi while it gathers power (64x48 sprite space, centred on the body: heroRootX). */
 function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, colors: readonly string[]) {
   ctx.save();
+  const root = heroRootX();
   for (let i = 0; i < 7; i++) {
-    const x = 13 + i * 3 + (i % 2);
+    const x = root - 9 + i * 3 + (i % 2);
     const y = 46 - ((ms * 0.09 + i * 13) % 40);
     ctx.globalAlpha = k * (0.45 + (i % 2) * 0.45);
     ctx.fillStyle = i % 2 ? colors[2] : colors[0];
@@ -204,7 +207,7 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
   }
   ctx.globalAlpha = k * 0.7;
   ctx.fillStyle = colors[0];
-  ctx.fillRect(Math.round(22 - 11 * k), 45, Math.round(22 * k), 1);
+  ctx.fillRect(Math.round(root - 11 * k), 45, Math.round(22 * k), 1);
   ctx.restore();
 }
 
@@ -377,6 +380,7 @@ export default function VocabularyScene({
   const bossContainerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
+  useCrispSprites();
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
   const domainRef = useRef<HTMLCanvasElement>(null);
@@ -478,6 +482,8 @@ export default function VocabularyScene({
   const evoNow = evolutionStage(shown.warriorId, shown.form);
   const warriorColor = heroPaletteFor(shown.warriorId, shown.form)?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
 
+  // Warm the front-facing cut-in portraits (open + shut eyes) for the hero on stage.
+  useEffect(() => { chibiFrontFor(actorWarriorId, actorForm); }, [actorWarriorId, actorForm]);
   useEffect(() => {
     if (promoting) return;
     if (shown.form !== heroForm || shown.warriorId !== warriorId) setShown({ form: heroForm, warriorId });
@@ -1154,13 +1160,33 @@ export default function VocabularyScene({
       ultiFx(styles.cutIn, undefined, undefined, ultColor);
       const el = ultiFxRef.current?.lastElementChild;
       if (!el?.classList.contains(styles.cutIn)) return;
+      const front = chibiFrontFor(actorWarriorId, actorForm);
       const face = document.createElement('canvas');
-      face.width = 48;
-      face.height = 32;
-      face.getContext('2d')?.drawImage(still, 0, 2, 48, 32, 0, 0, 48, 32);
+      if (front) {
+        // Close-up of the head, front-facing: eyes shut as it slides in, then they open in anger.
+        // Pre-framed 2x close-up of the head with big, detailed eyes: shut as it slides in, then open in anger.
+        face.width = 128;
+        face.height = 96;
+        face.dataset.front = '1';
+        const g = face.getContext('2d');
+        const paint = (img: HTMLImageElement) => {
+          if (!g) return;
+          g.clearRect(0, 0, 128, 96);
+          g.imageSmoothingEnabled = false;
+          g.drawImage(img, 0, 0);
+        };
+        paint(front.closed);
+        window.setTimeout(() => paint(front.open), 220);
+      } else {
+        face.width = 48;
+        face.height = 32;
+        face.getContext('2d')?.drawImage(still, 0, 2, 48, 32, 0, 0, 48, 32);
+      }
       el.appendChild(face);
     };
-    if (freshExchange && ultiMove && !cutaway) castCutIn();
+    // Two frames after the dim and the first effects start: the cut-in (band, two bars, portrait) is four new layers.
+    const afterFrames = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
+    if (freshExchange && ultiMove && !cutaway) afterFrames(castCutIn);
     if (cutaway || (!freshExchange && exchangeStartRef.current.at === Infinity)) {
       let revealed = false;
       revealRef.current = () => {
@@ -1174,9 +1200,9 @@ export default function VocabularyScene({
         onCutawayRevealRef.current?.();
         armTitle();
         castDim();
-        castCutIn();
-        // The hero's colour washes the arena as the fight starts.
-        ultiOverlay('tint');
+        afterFrames(castCutIn);
+        // The hero's colour washes the arena as the fight starts (a few frames on, so it does not land with the cut-in's layers).
+        afterFrames(() => afterFrames(() => ultiOverlay('tint')));
       };
     }
 

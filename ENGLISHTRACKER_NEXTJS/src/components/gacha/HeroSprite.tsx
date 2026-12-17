@@ -6,6 +6,8 @@ import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { onHeroPartsLoaded } from '@/lib/hero-rig/part-renderer';
 import { preloadAllUpgradedHeroParts } from '@/lib/hero-rig/registry';
 import { isUpgradedHeroId, RIG_128_HEIGHT, RIG_128_WIDTH } from '@/lib/hero-rig/skeleton';
+import { usePixelStyle, type PixelStyle } from '@/lib/pixel-style';
+import { chibiFrontUrl } from '@/lib/sprite-sheet-loader';
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
 /** Rendered sprites are cached as data URLs so a hero is only drawn once per form. */
@@ -48,8 +50,8 @@ function centred(src: HTMLCanvasElement): HTMLCanvasElement {
   return out;
 }
 
-function render(id: string, form: number, artStyle: HeroArtStyle): string | null {
-  const key = `${artStyle}:${id}:${form}`;
+function render(id: string, form: number, artStyle: HeroArtStyle, pixelStyle: PixelStyle): string | null {
+  const key = `${artStyle}:${pixelStyle}:${id}:${form}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (typeof document === 'undefined') return null;
@@ -84,29 +86,31 @@ interface Props {
 /** A hero's idle sprite. Drawn only once it is near the screen, then cached. */
 export function HeroSprite({ heroId, form, scale = 3, className, label }: Props) {
   const artStyle = useBattleTuning().heroArtStyle;
+  const style = usePixelStyle();
+  const front = artStyle !== 'roblox3d' ? chibiFrontUrl(heroId, form) : null;
   const host = useRef<HTMLSpanElement>(null);
-  const [src, setSrc] = useState<string | null>(() => cache.get(`${artStyle}:${heroId}:${form}`) ?? null);
+  const [src, setSrc] = useState<string | null>(() => cache.get(`${artStyle}:${style}:${heroId}:${form}`) ?? null);
 
   useEffect(() => {
     const activeStyle = getBattleTuning().heroArtStyle;
     const upgradedHybrid = activeStyle === 'hybrid' && isUpgradedHeroId(heroId);
     if (upgradedHybrid) {
       void preloadAllUpgradedHeroParts().then(() => {
-        cache.delete(`${activeStyle}:${heroId}:${form}`);
-        setSrc(render(heroId, form, activeStyle));
+        cache.delete(`${activeStyle}:${style}:${heroId}:${form}`);
+        setSrc(render(heroId, form, activeStyle, style));
       });
       const unsub = onHeroPartsLoaded(() => {
-        cache.delete(`${activeStyle}:${heroId}:${form}`);
-        setSrc(render(heroId, form, activeStyle));
+        cache.delete(`${activeStyle}:${style}:${heroId}:${form}`);
+        setSrc(render(heroId, form, activeStyle, style));
       });
       const el = host.current;
       if (!el || typeof IntersectionObserver === 'undefined') {
-        setSrc(render(heroId, form, activeStyle));
+        setSrc(render(heroId, form, activeStyle, style));
         return unsub;
       }
       const io = new IntersectionObserver((entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          setSrc(render(heroId, form, activeStyle));
+          setSrc(render(heroId, form, activeStyle, style));
           io.disconnect();
         }
       }, { rootMargin: '120px' });
@@ -117,19 +121,30 @@ export function HeroSprite({ heroId, form, scale = 3, className, label }: Props)
       };
     }
 
-    const cached = cache.get(`${activeStyle}:${heroId}:${form}`);
+    const cached = cache.get(`${activeStyle}:${style}:${heroId}:${form}`);
     if (cached) { setSrc(cached); return; }
     const el = host.current;
-    if (!el || typeof IntersectionObserver === 'undefined') { setSrc(render(heroId, form, activeStyle)); return; }
+    if (!el || typeof IntersectionObserver === 'undefined') { setSrc(render(heroId, form, activeStyle, style)); return; }
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
-        setSrc(render(heroId, form, activeStyle));
+        setSrc(render(heroId, form, activeStyle, style));
         io.disconnect();
       }
     }, { rootMargin: '120px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [heroId, form, artStyle]);
+  }, [heroId, form, artStyle, style]);
+
+  // Outside the fight the hero faces the camera (the new art's front view) when not using 3D Roblox mode.
+  if (front) {
+    const h = Math.round(50 * scale);
+    return (
+      <span ref={host} className={className} style={{ display: 'inline-flex', alignItems: 'flex-end', justifyContent: 'center', width: 64 * scale, height: 48 * scale }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={front} alt={label ?? ''} width={h} height={h} style={{ width: h, height: h, marginBottom: -Math.round(2 * scale) }} />
+      </span>
+    );
+  }
 
   return (
     <span ref={host} className={className} style={{ display: 'inline-block', width: 64 * scale, height: 48 * scale }}>

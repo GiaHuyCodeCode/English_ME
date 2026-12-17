@@ -6,7 +6,7 @@ export interface GachaFeed { events: FeedEvent[]; profiles: FeedProfile[] }
 export function feedMessage(e: FeedEvent, heroName: string): string {
   return e.kind === 'LEGENDARY'
     ? `${e.studentName} vừa mở được ${heroName} — hero Legendary!`
-    : `${e.studentName} vừa đưa ${heroName} lên ★4!`;
+    : `${e.studentName} vừa đưa ${heroName} lên Hình thái IV!`;
 }
 
 export function frameRing(frame: FeedProfile['frame']): string {

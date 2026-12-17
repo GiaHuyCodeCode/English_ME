@@ -791,9 +791,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
         if (added) added.role = w.role;
         role = was;
       }
-      for (let i = queued.length - 1; i >= 0; i--) {
-        if (queued[i].due > nowMs) continue;
-        const [q] = queued.splice(i, 1);
+      if (queued.length > 1) queued.sort((a, b) => a.due - b.due);
+      while (queued[0]?.due <= nowMs) {
+        const q = queued.shift()!;
         role = q.role;
         optional = q.optional;
         play(q.cue, q.at, nowMs, q.fit);

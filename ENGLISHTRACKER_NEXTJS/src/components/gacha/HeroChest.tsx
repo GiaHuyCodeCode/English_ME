@@ -1,20 +1,24 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Package } from 'lucide-react';
+import { Package, Zap } from 'lucide-react';
 import type { GachaCard } from '@/lib/gacha/api';
 import type { FactMode } from '@/lib/gacha/facts';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { GiftDialog } from './GiftDialog';
-import { HeroCard } from './HeroCard';
-import { Stars } from './Stars';
+import { Dialog } from '@/components/ui/dialog';
+import { HeroCard, heroEntry } from './HeroCard';
+import { HeroArtCard } from './HeroArtCard';
+import { FormCrest } from './FormMark';
+import { formOf } from '@/lib/gacha/forms';
 
 type Filter = 0 | 1 | 2 | 3 | 4;
 
 /** The student's heroes, filtered by star level. Names and techniques stay in English. */
 export function HeroChest({ cards, factMode, onChanged }: { cards: readonly GachaCard[]; factMode: FactMode; onChanged: () => void }) {
   const [giftHero, setGiftHero] = useState<string | null>(null);
+  const [openHero, setOpenHero] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>(0);
   const counts = useMemo(() => {
     const c = [cards.length, 0, 0, 0, 0];
@@ -34,7 +38,16 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
   const shown = cards.filter((c) => filter === 0 || c.star === filter).sort((a, b) => b.star - a.star || b.mp - a.mp);
   return (
     <section className="space-y-4" aria-label="Rương hero">
-      <div role="radiogroup" aria-label="Lọc theo sao" className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-start gap-2 rounded-lg border border-border bg-rail px-3.5 py-2.5 text-xs text-secondary-foreground">
+        <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <p className="leading-relaxed">
+          <b className="text-foreground">Hình thái:</b>{' '}
+          <span className="font-mono tabular-nums">100 MP → II · 400 → III · 1.000 → IV</span>
+          <br />Mỗi từ đúng cộng MP. Mở trùng hero: +60 MP. Hình thái IV mở khóa Thẻ quà.
+        </p>
+      </div>
+
+      <div role="radiogroup" aria-label="Lọc theo hình thái" className="flex flex-wrap gap-2">
         {([0, 4, 3, 2, 1] as const).map((f) => (
           <button
             key={f}
@@ -48,18 +61,27 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
               filter === f ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:bg-rail',
             )}
           >
-            {f === 0 ? 'Tất cả' : <Stars count={f} size={13} />}
+            {f === 0 ? 'Tất cả' : (<><FormCrest star={f} size={20} /><span>{formOf(f).roman}</span></>)}
             <span className="tabular-nums text-xs text-muted-foreground">{counts[f]}</span>
           </button>
         ))}
       </div>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {shown.map((card) => (
-          <li key={card.heroId}>
-            <HeroCard card={card} factMode={factMode} onGift={(c) => setGiftHero(c.heroId)} />
-          </li>
-        ))}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {shown.map((card) => {
+          const hero = heroEntry(card.heroId);
+          return hero ? (
+            <li key={card.heroId}>
+              <HeroArtCard hero={hero} star={card.star} chip={`${card.mp} MP`} variant="trading" onClick={() => setOpenHero(card.heroId)} />
+            </li>
+          ) : null;
+        })}
       </ul>
+      <Dialog open={openHero !== null} onClose={() => setOpenHero(null)} title="Chi tiết hero">
+        {(() => {
+          const card = cards.find((c) => c.heroId === openHero);
+          return card ? <HeroCard card={card} factMode={factMode} onGift={(c) => { setOpenHero(null); setGiftHero(c.heroId); }} /> : null;
+        })()}
+      </Dialog>
       <GiftDialog heroId={giftHero} onClose={() => setGiftHero(null)} onSent={onChanged} />
     </section>
   );

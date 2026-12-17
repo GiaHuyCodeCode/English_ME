@@ -3,11 +3,11 @@
 import { useMemo, useState } from 'react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { collectionTeaser, type FactMode } from '@/lib/gacha/facts';
-import { RANKS } from '@/lib/gacha/rank';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
-import { HeroSprite } from './HeroSprite';
-import { Stars } from './Stars';
+import { cardWork } from '@/lib/gacha/short-names';
+import { HeroArtCard } from './HeroArtCard';
+import { HeroShadow } from './HeroShadow';
 
 /**
  * 100 cells grouped by series (the anime or manhwa the hero comes from). Unowned cells are identical "?" cells with the series name; tapping one shows a
@@ -34,38 +34,37 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
   return (
     <section aria-label="Sưu tập" className="space-y-5">
       <p className="text-sm text-muted-foreground" role="status">
-        Đã sưu tầm {cards.length}/{HERO_CATALOG.length} hero. Chạm vào ô "?" để xem gợi ý.
+        {cards.length}/{HERO_CATALOG.length} hero · chạm ô "?" để xem gợi ý
       </p>
       {groups.map(([work, heroes]) => {
         const have = heroes.filter((h) => owned.has(h.id)).length;
         const complete = have === heroes.length;
         return (
-          <div key={work} className={cn('rounded-lg border p-3', complete ? 'border-amber-400' : 'border-border')}>
-            <h3 className="mb-2 flex items-baseline justify-between text-sm font-bold text-foreground">
-              <span>{work}</span>
-              <span className="text-xs text-muted-foreground">{have}/{heroes.length}{complete ? ' · đủ bộ, nhận khung avatar' : ''}</span>
+          <div key={work} className={cn('rounded-lg border p-3', complete ? 'border-amber-400/70' : 'border-border')}>
+            <h3 className="mb-2 flex items-baseline justify-between gap-2 whitespace-nowrap text-sm font-bold text-foreground">
+              <span className="min-w-0 truncate"><span className="sm:hidden">{cardWork(work)}</span><span className="hidden sm:inline">{work}</span></span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {have}/{heroes.length}
+                {complete && (<><span className="sm:hidden"> · Đủ bộ</span><span className="hidden sm:inline"> · đủ bộ, nhận khung avatar</span></>)}
+              </span>
             </h3>
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
               {heroes.map((hero) => {
                 const card = owned.get(hero.id);
                 return (
                   <li key={hero.id}>
                     {card ? (
-                      <div className="flex h-28 flex-col items-center justify-center rounded-md border border-amber-300/60 bg-amber-50 text-center">
-                        <HeroSprite heroId={hero.id} form={card.star} scale={1} label={hero.name} />
-                        <span className="w-full truncate px-1 text-[11px] font-semibold text-foreground">{hero.name}</span>
-                        <span className="text-[9px] font-bold uppercase tracking-wide text-amber-700">{RANKS[hero.rank].vi}</span>
-                        <Stars count={card.star} size={11} />
-                      </div>
+                      <HeroArtCard hero={hero} star={card.star} variant="poster" />
                     ) : (
                       <button
                         type="button"
                         onClick={() => show(hero)}
                         aria-label={`Hero chưa mở, từ ${hero.work}`}
-                        className="flex h-28 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-rail px-1 text-center"
+                        className="relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-xl border-2 border-foreground/35 bg-foreground/[0.07] text-center shadow-sm transition-colors hover:border-foreground/60"
                       >
-                        <span className="text-2xl font-black text-muted-foreground">?</span>
-                        <span className="line-clamp-2 text-[10px] text-muted-foreground">{hero.work}</span>
+                        <HeroShadow />
+                        <span aria-hidden="true" className="absolute left-1/2 top-[44%] flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-foreground/70 bg-background text-3xl font-black leading-none text-foreground shadow-md">?</span>
+                        <span className="absolute inset-x-0 bottom-0 block truncate bg-background px-1 py-1.5 text-[11px] leading-tight text-muted-foreground">{cardWork(hero.work)}</span>
                       </button>
                     )}
                   </li>
@@ -73,7 +72,10 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
               })}
             </ul>
             {teaser && heroes.some((h) => h.id === teaser.id) && (
-              <p className="mt-2 rounded bg-rail px-2 py-1 text-xs text-foreground" role="status">{teaser.text}</p>
+              <div className="mt-2 flex items-center gap-2 rounded bg-rail py-1 pl-2 pr-1 text-xs text-foreground" role="status">
+                <p className="min-w-0 flex-1">{teaser.text}</p>
+                <button type="button" onClick={() => setTeaser(null)} className="min-h-9 shrink-0 whitespace-nowrap rounded px-3 font-semibold text-muted-foreground hover:bg-foreground/10 hover:text-foreground">Bỏ qua</button>
+              </div>
             )}
           </div>
         );

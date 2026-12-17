@@ -47,20 +47,22 @@ export default function LessonsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="tower-room-header flex items-start gap-3">
-        <button type="button" onClick={() => selectedType ? setSelectedType(null) : router.push('/')}
-          className="tower-back inline-flex shrink-0 cursor-pointer"
-          aria-label={selectedType ? 'Về các thể loại luyện tập' : 'Về sảnh'}>
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">{selectedType ? 'Các thể loại' : 'Về sảnh'}</span>
-        </button>
-        <PixelCharacter studentName="Học viên" direction="down" scale={1.5} />
-        <div className="min-w-0">
-          <p className="tower-kicker mb-1"><span className="tower-kicker-gem" aria-hidden="true" /> Đảo Tự Luyện</p>
-          <h1 className="tower-heading">{selectedCategory?.title || 'Thư mục bài học & tài liệu'}</h1>
-          <p className="tower-info text-sm mt-1">
-            {selectedCategory?.task || 'Chọn thể loại để tự luyện, đọc tài liệu hoặc xem kho từ vựng.'}
-          </p>
+      <header className="tower-room-header flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <button type="button" onClick={() => selectedType ? setSelectedType(null) : router.push('/')}
+            className="tower-back inline-flex shrink-0 cursor-pointer"
+            aria-label={selectedType ? 'Về các thể loại luyện tập' : 'Về sảnh'}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">{selectedType ? 'Các thể loại' : 'Về sảnh'}</span>
+          </button>
+          <PixelCharacter studentName="Học viên" direction="down" scale={1.5} />
+          <div className="min-w-0">
+            <p className="tower-kicker mb-1"><span className="tower-kicker-gem" aria-hidden="true" /> Đảo Tự Luyện</p>
+            <h1 className="tower-heading">{selectedCategory?.title || 'Thư mục bài học & tài liệu'}</h1>
+            <p className="tower-info text-sm mt-1">
+              {selectedCategory?.task || 'Chọn thể loại để tự luyện, đọc tài liệu hoặc xem kho từ vựng.'}
+            </p>
+          </div>
         </div>
       </header>
 

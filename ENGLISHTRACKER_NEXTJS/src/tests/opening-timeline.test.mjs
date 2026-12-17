@@ -5,20 +5,20 @@ import { buildTimeline, timelineEnd } from '../components/gacha/opening/timeline
 const base = { legendary: false, isNew: true, starBefore: 1, starAfter: 1, pityHit: false };
 const kinds = (t) => t.map((s) => s.kind);
 
-test('a new regular hero has four fact beats, no MP surge, 22 to 27 seconds', () => {
+test('a new regular hero has four fact beats, no MP surge, 25 to 30 seconds', () => {
   const t = buildTimeline(base);
   assert.equal(kinds(t).filter((k) => k === 'fact').length, 4);
   assert.deepEqual(t.filter((s) => s.kind === 'fact').map((s) => s.factIndex), [0, 1, 2, 3]);
   assert.ok(!kinds(t).includes('mpSurge'));
   const end = timelineEnd(t);
-  assert.ok(end >= 22 && end <= 27, `end ${end}`);
+  assert.ok(end >= 25 && end <= 30, `end ${end}`);
 });
 
-test('a legendary hero gets two extra beats and runs 29 to 34 seconds', () => {
+test('a legendary hero gets two extra beats and runs 32 to 38 seconds', () => {
   const t = buildTimeline({ ...base, legendary: true });
   assert.equal(kinds(t).filter((k) => k === 'legendaryExtra').length, 2);
   const end = timelineEnd(t);
-  assert.ok(end >= 29 && end <= 34, `end ${end}`);
+  assert.ok(end >= 32 && end <= 38, `end ${end}`);
 });
 
 test('a duplicate shows the MP surge after the banner; crossing a star adds the ceremony right after', () => {
@@ -40,7 +40,7 @@ test('beats start in order and only the leaking light overlaps another beat', ()
   }
 });
 
-test('no beat can be skipped and the scene always starts with tearing', () => {
+test('the scene always starts with tearing and no timeline beat is individually skippable', () => {
   const t = buildTimeline({ ...base, legendary: true, pityHit: true });
   assert.equal(t[0].kind, 'tear');
   assert.ok(t.every((s) => s.skippable === undefined || s.skippable === false));
@@ -60,4 +60,15 @@ test('a final show plays after the banner (and after any MP surge or star-up), r
     assert.ok(k.indexOf('finale') > k.indexOf('banner'));
     assert.ok(buildTimeline(r).find((s) => s.kind === 'finale').dur >= 4);
   }
+});
+
+test('a card spins after the last fact and before the stage (a turn longer for a legendary)', () => {
+  for (const r of [base, { ...base, legendary: true }]) {
+    const t = buildTimeline(r);
+    const k = kinds(t);
+    assert.equal(k.indexOf('cardSpin'), k.indexOf('flip') - 1);
+    assert.ok(k.lastIndexOf('fact') < k.indexOf('cardSpin'));
+  }
+  const dur = (r) => buildTimeline(r).find((s) => s.kind === 'cardSpin').dur;
+  assert.ok(dur({ ...base, legendary: true }) > dur(base));
 });

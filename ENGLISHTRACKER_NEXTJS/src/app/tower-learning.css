@@ -371,6 +371,9 @@ a.tower-back {
 
 /* ── Màn chờ máy chủ: heo Chibi gõ máy tính ── */
 .wake-screen {
+  /* body is a flex row: without this the screen shrinks to the card's width. */
+  flex: 1 1 100%;
+  width: 100%;
   min-height: 100dvh;
   display: grid;
   place-items: center;

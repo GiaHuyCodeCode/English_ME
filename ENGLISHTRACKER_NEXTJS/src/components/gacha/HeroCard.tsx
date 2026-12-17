@@ -1,14 +1,20 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { Award, Film, Gift, Sword, Zap, type LucideIcon } from 'lucide-react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
+import { RANKS } from '@/lib/gacha/rank';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { nextStarTarget } from '@/lib/gacha/mastery';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
+import { HeroArt } from './HeroArtCard';
 import { FormLadder } from './FormLadder';
 import { HeroSprite } from './HeroSprite';
-import { Stars } from './Stars';
+import { usePixelStyle } from '@/lib/pixel-style';
+import { CHIBI_SHEET_IDS } from '@/lib/chibi-sheet-ids';
+import { FormCrest } from './FormMark';
+import { formLabel, formOf } from '@/lib/gacha/forms';
 
 const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, weapon: Sword, ulti: Zap };
 
@@ -25,61 +31,99 @@ interface Props {
   className?: string;
 }
 
-/** One owned hero: sprite, English name, work, stars, Mastery bar, hero facts and the four forms. */
+/** One owned hero: artwork header with the sprite, form and rank, a clear MP bar, the hero facts and the four forms. */
 export function HeroCard({ card, factMode, onGift, className }: Props) {
   const hero = heroEntry(card.heroId);
+  const style = usePixelStyle();
   if (!hero) return null;
+  const newHero = style === 'new' && CHIBI_SHEET_IDS.includes(hero.id);
   const next = nextStarTarget(card.star, card.mp);
   const facts = buildBeats(hero, factMode);
+  const form = formOf(card.star);
+  const rank = RANKS[hero.rank];
+
+  const progressLabel = next
+    ? `Tiến độ ${hero.name}: ${card.mp} trên ${next.target} MP để lên Hình thái ${formOf(card.star + 1).roman}`
+    : `${hero.name} đã đạt Hình thái IV và mở khóa Thẻ Quà`;
 
   return (
-    <article className={cn('space-y-3 rounded-lg border border-border bg-surface p-3', className)} aria-label={hero.name}>
-      <div className="flex items-center gap-3">
-        <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
-        <div className="min-w-0">
-          <h3 className="truncate text-base font-bold text-foreground">{hero.name}</h3>
-          <p className="truncate text-xs text-muted-foreground">{hero.work}</p>
-          <Stars count={card.star} of={4} />
+    <article
+      className={cn('overflow-hidden rounded-xl border-2 bg-surface', className)}
+      style={{ borderColor: form.main, boxShadow: `0 0 0 1px rgba(0,0,0,.25), 0 6px 22px color-mix(in srgb, ${form.main} 38%, transparent)` } as CSSProperties}
+      aria-label={hero.name}
+    >
+      <header className="relative flex items-center gap-3 overflow-hidden bg-[#0f1322] p-3 text-white">
+        {newHero ? null : <HeroArt hero={hero} star={card.star} />}
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#0f1322]/95 via-[#0f1322]/75 to-[#0f1322]/35" />
+        <span className="relative flex h-[112px] w-[144px] shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-[#171c30]/90" style={{ borderColor: form.main }}>
+          {newHero ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/heroes/chibi/${hero.id}${card.star > 1 ? `_t${Math.min(4, card.star)}` : ''}.png`} alt={hero.name} width={112} height={112} style={{ imageRendering: 'pixelated' }} />
+          ) : (
+            <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
+          )}
+        </span>
+        <div className="relative min-w-0 space-y-1.5">
+          <h3 className="truncate text-lg font-extrabold leading-tight">{hero.name}</h3>
+          <p className="truncate text-xs text-white/80">{hero.work}</p>
+          <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
+          </span>
+          <span className="flex items-center gap-2">
+            <FormCrest star={card.star} size={26} />
+            <span className="text-xs font-bold" style={{ color: form.hi }}>{formLabel(card.star)}</span>
+          </span>
         </div>
-      </div>
+      </header>
 
-      <div>
-        <div className="flex justify-between text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><Zap size={12} strokeWidth={1.75} aria-hidden="true" />Mastery {card.mp} MP</span>
-          <span>{next ? `còn ${next.remaining} MP lên ${card.star + 1} sao` : 'Đã đạt 4 sao'}</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-rail" role="progressbar" aria-valuemin={0} aria-valuemax={100}
-          aria-valuenow={Math.round((next?.ratio ?? 1) * 100)}>
-          <div className="h-full bg-primary" style={{ width: `${(next?.ratio ?? 1) * 100}%` }} />
-        </div>
-      </div>
-
-      <dl className="grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2">
-        {facts.map((fact) => (
-          <div key={fact.kind}>
-            <dt className="flex items-center gap-1 text-muted-foreground">
-              {(() => { const Icon = FACT_ICON[fact.kind]; return Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null; })()}
-              {fact.label.en}{factMode === 'BI' && fact.label.vi ? ` · ${fact.label.vi}` : ''}
-            </dt>
-            <dd className="font-medium text-foreground">
-              {fact.value.en}{factMode === 'BI' && fact.value.vi ? ` · ${fact.value.vi}` : ''}
-            </dd>
+      <div className="space-y-3 p-3">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs tabular-nums">
+            <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+              <Zap size={13} strokeWidth={2} aria-hidden="true" />
+              {next ? `${card.mp}/${next.target} MP` : `${card.mp} MP`}
+            </span>
+            <span className="text-secondary-foreground">{next ? `→ Hình thái ${formOf(card.star + 1).roman}` : 'Tối đa'}</span>
           </div>
-        ))}
-      </dl>
+          <div
+            className="h-2.5 overflow-hidden rounded-full border border-border-strong bg-foreground/10"
+            role="progressbar"
+            aria-label={progressLabel}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round((next?.ratio ?? 1) * 100)}
+          >
+            <div className="h-full transition-[width] duration-200" style={{ width: `${(next?.ratio ?? 1) * 100}%`, background: `linear-gradient(90deg, ${form.main}, ${form.hi})` }} />
+          </div>
+        </div>
 
-      <FormLadder heroId={hero.id} star={card.star} />
+        <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+          {facts.filter((f) => f.kind === 'weapon' || f.kind === 'ulti').map((fact) => (
+            <div key={fact.kind} className="rounded-lg border border-border bg-rail px-2.5 py-1.5">
+              <dt className="flex items-center gap-1 text-secondary-foreground">
+                {(() => { const Icon = FACT_ICON[fact.kind]; return Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null; })()}
+                {fact.label.en}{factMode === 'BI' && fact.label.vi ? ` · ${fact.label.vi}` : ''}
+              </dt>
+              <dd className="mt-0.5 font-semibold text-foreground">
+                {fact.value.en}{factMode === 'BI' && fact.value.vi ? ` · ${fact.value.vi}` : ''}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
-      {card.star >= 4 && onGift && (
-        <button
-          type="button"
-          onClick={() => onGift(card)}
-          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/15"
-        >
-          <Gift size={16} strokeWidth={1.75} aria-hidden="true" />
-          Gửi Thẻ quà cho bạn
-        </button>
-      )}
+        <FormLadder heroId={hero.id} star={card.star} />
+
+        {card.star >= 4 && onGift && (
+          <button
+            type="button"
+            onClick={() => onGift(card)}
+            className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+          >
+            <Gift size={16} strokeWidth={1.75} aria-hidden="true" />
+            Gửi Thẻ quà cho bạn
+          </button>
+        )}
+      </div>
     </article>
   );
 }

@@ -37,7 +37,7 @@ export function Tunnel({ neon, wall, rays, children, camClass, camStyle, doorCla
             <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#0c0e14" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".3" /></linearGradient>
             <linearGradient id="ce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#07080c" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".25" /></linearGradient>
           </defs>
-          <rect width="100" height="100" fill="#06070b" />
+          <rect width="100" height="100" fill="#0a0d1a" />
           <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} fill="url(#wl)" />
           <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} fill="url(#wr)" />
           <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} fill="url(#ce)" />
@@ -66,14 +66,14 @@ export function Tunnel({ neon, wall, rays, children, camClass, camStyle, doorCla
   );
 }
 
-/** The reveal stage: truss and spotlights above, a lit floor below, a curved board behind the podium. */
-export function StageSet({ accent, hot, dark, scene, board }: { accent: string; hot: string; dark: string; scene: SceneId; board?: ReactNode }) {
+/** The reveal stage: spotlights above, a lit floor below, a curved board behind the podium. */
+export function StageSet({ accent, hot, dark, scene, board, backdrop }: { accent: string; hot: string; dark: string; scene: SceneId; board?: ReactNode; backdrop?: ReactNode }) {
   const beams = scene === 'blades' || scene === 'arcane' || scene === 'grid' || scene === 'spirit';
   return (
     <div className={styles.stageSet} style={{ '--neon': hot, '--wall': accent } as CSSProperties} aria-hidden>
       <SceneBackdrop scene={scene} dark={dark} main={accent} hot={hot} />
+      {backdrop}
       {beams && <div className={styles.beams}>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>}
-      <div className={styles.truss} />
       <div className={styles.board}>{board}</div>
       <div className={styles.floor} />
       <div className={`${styles.pyro} ${styles.pyroL}`} />

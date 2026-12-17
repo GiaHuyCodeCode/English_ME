@@ -4,7 +4,7 @@ import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Coins, Crown, Dumbbell, FolderOpen, LogOut, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
+import { CheckCircle2, Coins, Crown, Dumbbell, FolderOpen, LogOut, PackageOpen, ScrollText, Trophy, X, Zap } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -13,9 +13,13 @@ import { MissionCard } from './MissionCard';
 import { PlayStyleToggle } from '@/components/gacha/PlayStyleToggle';
 import { gachaEnabled } from '@/lib/gacha/rollout';
 import { GachaFeedToast } from '@/components/gacha/GachaFeedToast';
-import { ChestArt } from '@/components/gacha/ChestArt';
+import { PixelChest } from '@/components/gacha/PixelChest';
 import { ChestGuideDialog } from '@/components/gacha/ChestGuideDialog';
-import { getGachaState, subscribeGacha } from '@/lib/gacha/store';
+import { getGachaState, getHeroGate, subscribeGacha } from '@/lib/gacha/store';
+import { HelpButton } from '@/components/onboarding/HelpButton';
+import { LobbyTour } from '@/components/onboarding/LobbyTour';
+import { buildHeroGateRedirect, isHeroGateBlocked } from '@/lib/hero-gate';
+import { getActiveOnboardingStudentId, hydrateOnboardingFromLocal } from '@/lib/onboarding/store';
 import { StationArt } from './LobbyProps';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
@@ -56,7 +60,6 @@ const stations = {
   leaderboard: { label: 'Tiến độ & xếp hạng', icon: Trophy },
   lessons: { label: 'Thư viện bài học', icon: FolderOpen },
   quickstudy: { label: 'Học nhanh', icon: Zap },
-  vocabulary: { label: 'Đấu trường', icon: Swords },
 } as const;
 
 type Station = keyof typeof stations;
@@ -150,6 +153,7 @@ export function QuestLobby() {
   const [board, setBoard] = useState<VocabularyLeaderboard>();
   const [boardError, setBoardError] = useState(false);
   const [request, setRequest] = useState(0);
+  const [gateNotice, setGateNotice] = useState<string | null>(null);
   const [auraTone, setAuraTone] = useState<'gold' | 'rose' | 'sky'>('gold');
   useEffect(() => {
     const saved = localStorage.getItem('lobby-aura');
@@ -195,6 +199,9 @@ export function QuestLobby() {
       setName(studentName);
       setStudentId(sid);
       setDraftIds(new Set(listDraftAssignmentIds(studentName)));
+      if (!isOfflineGuest(user) && getActiveOnboardingStudentId() === null && sid) {
+        hydrateOnboardingFromLocal(sid);
+      }
       setAuthState('ready');
 
       void hydrateFromBackend().then((loaded) => {
@@ -275,8 +282,29 @@ export function QuestLobby() {
     if (!active && dialog.open) dialog.close();
   }, [active]);
 
+  const currentUser = getCurrentUser();
+  const isOnlineStudent = Boolean(currentUser?.role === 'student' && !isOfflineGuest(currentUser) && online);
+  const heroGateBlocked = isOnlineStudent && gachaEnabled() && isHeroGateBlocked(getHeroGate());
+
+  const handleMissionStart = useCallback(
+    (event: React.MouseEvent<HTMLElement>, href: string) => {
+      if (!heroGateBlocked) return;
+      event.preventDefault();
+      setActive(null);
+      setGateNotice('Bạn cần mở đủ 4/4 rương khởi đầu tại Túi Mê trước khi bắt đầu làm bài.');
+      router.push(buildHeroGateRedirect(href));
+    },
+    [heroGateBlocked, router],
+  );
+
   const handleStationClick = useCallback(
     (id: Station, element: HTMLButtonElement) => {
+      if (heroGateBlocked && (id === 'missions' || id === 'quickstudy' || id === 'lessons')) {
+        setGateNotice('Bạn cần mở đủ 4/4 rương khởi đầu tại Túi Mê trước khi mở khu vực bài tập. Đang chuyển tới Túi Mê…');
+        router.push(buildHeroGateRedirect(id === 'lessons' ? '/student/lessons' : '/'));
+        return;
+      }
+
       if (active === id && !walkingTo) {
         setActive(null);
         return;
@@ -358,7 +386,7 @@ export function QuestLobby() {
 
       walkRafRef.current = requestAnimationFrame(stepWalk);
     },
-    [active, walkingTo, router]
+    [active, walkingTo, router, heroGateBlocked]
   );
 
   // Until the server (or the on-device copy of its last answer) has delivered the lobby data, show the ME loader
@@ -439,7 +467,6 @@ export function QuestLobby() {
       : 'Kết quả học & bảng vàng',
     lessons: 'Các thể loại tự luyện, tài liệu & kho từ vựng',
     quickstudy: 'Chọn bài → Flashcard → Trắc nghiệm',
-    vocabulary: 'Đấu từ vựng & thách đấu',
   };
 
   const stationCount: Record<Station, number> = {
@@ -448,7 +475,6 @@ export function QuestLobby() {
     leaderboard: 0,
     lessons: 0,
     quickstudy: 0,
-    vocabulary: 0,
   };
 
   const retry = (message: string) => (
@@ -501,12 +527,13 @@ export function QuestLobby() {
           {gachaEnabled() && <ChestGuideDialog context="lobby" />}
           {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}
           {gachaEnabled() && (
-            <Link href="/student/tui-me" className={styles.bagButton}>
-              <ChestArt kind="NANG_SAO" className={styles.bagChest} />
+            <Link href={heroGateBlocked ? buildHeroGateRedirect('/') : '/student/tui-me'} data-tour="tools-bag" className={styles.bagButton}>
+              <PixelChest kind="NANG_SAO" className={styles.bagChest} />
               Túi Mê
               {wallet.freeKhamPha + wallet.freeThuong > 0 && <span className={styles.bagBadge}>{wallet.freeKhamPha + wallet.freeThuong} miễn phí</span>}
             </Link>
           )}
+          <HelpButton defaultTopic="lobby" variant="tower" dataTour="help-button" compact />
           {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
             type="button"
             className={styles.hudButton}
@@ -527,6 +554,24 @@ export function QuestLobby() {
           </button> : null}
         </div>
       </header>
+
+      {heroGateBlocked && (
+        <section
+          role="status"
+          aria-live="polite"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[13px] border border-[#c99754] bg-[#f8f1e5] px-4 py-3 text-[#30283a]"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <PackageOpen className="h-5 w-5 shrink-0 text-[#754925]" aria-hidden="true" />
+            <p className="text-sm font-semibold">
+              {gateNotice ?? 'Bạn cần mở đủ 4/4 rương khởi đầu tại Túi Mê trước khi vào làm bài.'}
+            </p>
+          </div>
+          <Link href={buildHeroGateRedirect('/')} className="tower-cta inline-flex min-h-[44px] items-center rounded-md border px-4 text-sm font-bold">
+            Mở rương khởi đầu ngay
+          </Link>
+        </section>
+      )}
 
       {!online && (
         <section className={`tower-paper ${styles.offlinePractice}`} aria-labelledby="offline-practice-title">
@@ -606,10 +651,19 @@ export function QuestLobby() {
           {stationIds.map((id) => {
             const { icon: Icon, label } = stations[id];
             const isMovingHere = walkingTo === id;
+            const tourId =
+              id === 'missions'
+                ? 'station-missions'
+                : id === 'quickstudy'
+                  ? 'station-quickstudy'
+                  : id === 'lessons'
+                    ? 'station-lessons'
+                    : undefined;
             return (
               <button
                 key={id}
                 type="button"
+                data-tour={tourId}
                 className={`${styles.station} ${styles[id]}`}
                 aria-expanded={id === 'lessons' ? undefined : active === id}
                 aria-controls={id === 'lessons' ? undefined : 'lobby-details'}
@@ -661,7 +715,7 @@ export function QuestLobby() {
                       <CheckCircle2 size={18} aria-hidden="true" />
                       Chúc mừng! Bạn đã hoàn thành toàn bộ nhiệm vụ hiện có.
                     </p>
-                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc thách đấu ở khu Đấu trường.</p>
+                    <p>Luyện lại bài đã xong ở khu Luyện tập hoặc ôn từ tại khu Học nhanh.</p>
                   </div>
                 ) : pageMissions.map((m) =>
                   m.id === heroMission.id ? (
@@ -671,6 +725,7 @@ export function QuestLobby() {
                       hasDraft={draftIds.has(m.id)}
                       classProgress={classProgress?.progressByAssignment[m.id]}
                       totalStudents={fallbackTotalStudents}
+                      onStart={handleMissionStart}
                     />
                   ) : (
                     <MissionCard
@@ -681,6 +736,7 @@ export function QuestLobby() {
                       score={null}
                       classProgress={classProgress?.progressByAssignment[m.id]}
                       totalStudents={fallbackTotalStudents}
+                      onStart={handleMissionStart}
                     />
                   )
                 )}
@@ -708,6 +764,7 @@ export function QuestLobby() {
                   classProgress={classProgress?.progressByAssignment[schedule.done[contentPage].id]}
                   totalStudents={fallbackTotalStudents}
                   practice
+                  onStart={handleMissionStart}
                 />}
                 {pageControls(practicePageCount)}
               </>
@@ -814,14 +871,12 @@ export function QuestLobby() {
           </div>
         )}
 
-        {active === 'vocabulary' && (
-          <div className={styles.actions}>
-            <Link href="/student/vocabulary?race=1" className={`${styles.link} tower-cta`}>
-              <Swords size={16} aria-hidden="true" /> Vào đấu trường
-            </Link>
-          </div>
-        )}
       </dialog>
+
+      <LobbyTour
+        ready={authState === 'ready' && Boolean(schedule)}
+        heroGateBlocked={heroGateBlocked}
+      />
     </div>
   );
 }

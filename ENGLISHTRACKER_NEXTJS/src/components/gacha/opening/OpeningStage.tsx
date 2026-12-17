@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useScrollLock } from '@/lib/use-scroll-lock';
 import type { OpenResult } from '@/lib/gacha/api';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { RANKS } from '@/lib/gacha/rank';
@@ -11,7 +13,7 @@ import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import { HeroSprite } from '../HeroSprite';
 import type { BagKind } from '@/lib/gacha/api';
-import { ChestArt } from '../ChestArt';
+import { PixelChest, CHEST_LOOK } from '../PixelChest';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
 import { sceneFor } from './scene';
@@ -19,6 +21,8 @@ import { heroEntry } from '../HeroCard';
 import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
 import { StarUpCeremony } from './StarUpCeremony';
+import { SpinCard } from './SpinCard';
+import { formLabel } from '@/lib/gacha/forms';
 import { companionFx, pityCue } from './cues';
 import { HERO_WEAPON_FORGE } from '@/lib/weapon-forge';
 import { buildTimeline, timelineEnd, TEAR_AUTO_SECONDS, type TimelineStep } from './timeline';
@@ -90,6 +94,11 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const pressStart = useRef<number | null>(null);
   const startX = useRef(0);
 
+  // The scene owns the whole screen: the page behind must not scroll, and a portal keeps it clear of any transformed ancestor.
+  useScrollLock(true);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const skip = useCallback(() => { setT(end); setPhase('done'); }, [end]);
   const tear = useCallback(() => setPhase((p) => (p === 'bag' ? 'play' : p)), []);
 
   // Clock: waits for the tear, then walks the timeline. Hit-stop freezes it for a few frames.
@@ -129,6 +138,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     fx.current.warm(names.filter((n) => n in PFX) as Parameters<PixelFxClient['warm']>[0]);
     return () => { fx.current?.dispose(); fx.current = null; };
   }, [result.heroId, result.legendary]);
+
+  // The spin card's artwork is fetched while the bag is still being torn, so the card never waits on the network.
+  useEffect(() => {
+    const img = new Image();
+    img.src = `/heroes/art/${result.heroId}.webp`;
+  }, [result.heroId]);
 
   const step = phase === 'play' ? activeStep(steps, t) : null;
   const lidPopped = step?.kind === 'tear' && t - step.at > LID_POP_AT;
@@ -175,10 +190,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       const mod = (PFX as unknown as Record<string, Parameters<PixelFxClient['spawn']>[0]>)[key];
       fx.current.spawn(mod, { x: host.clientWidth / 2, y: host.clientHeight * 0.46, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 11, palette: [dark, main, hot] }, now);
     }
-    playBeat(step.kind, step.factIndex ?? 0, reduced.current);
+    playBeat(step.kind, step.factIndex ?? 0, reduced.current, step.kind === 'cardSpin' ? { dur: step.dur, legendary: result.legendary } : undefined);
   }, [step, stepKey, dark, main, hot, result.heroId, fxScale]);
 
-  if (!hero) return null;
+  if (!hero || !mounted) return null;
 
   const style = { '--accent': main, '--hot': hot } as CSSProperties;
   const onDown = (e: React.PointerEvent) => { pressing.current = true; pressStart.current = performance.now(); startX.current = e.clientX; };
@@ -195,7 +210,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const rank = RANKS[hero.rank];
   const form = Math.min(4, result.starAfter) as number;
   const factIndex = step?.factIndex ?? 0;
-  const neon = kind === 'fact' ? (factIndex % 2 === 0 ? hot : main) : hot;
+  // The corridor wears the chest's colours, not the hero's: the hero stays a surprise until the flip.
+  const look = CHEST_LOOK[bagKind];
+  const neon = kind === 'fact' ? (factIndex % 2 === 0 ? look.neon : look.wall) : look.neon;
   const zoomNow = 1.3 + held * 0.4;
   const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow})` } : undefined;
   const doorStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow / MAX_ZOOM})` } : undefined;
@@ -203,7 +220,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const doorClass = kind === 'tear' ? styles.dTear : kind === 'fact' ? styles.dFact : phase === 'bag' ? styles.dIdle : '';
   const valueLen = fact?.value.en.length ?? 0;
   // The doorway is narrow on a phone, so the text there can be a good deal bigger relative to it.
-  const valueSize = (valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13) * (portrait ? 1.35 : 1);
+  // ...but never so big that its longest word has to be cut: the panel is 88cqw wide inside its padding and a bold glyph is about 0.64em.
+  const longestWord = Math.max(1, ...(fact?.value.en ?? '').split(/\s+/).map((w) => w.length));
+  const valueSize = Math.min((valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13) * (portrait ? 1.35 : 1), 88 / (0.64 * longestWord));
   const items = beats.map((b, i) => (
     <div key={b.kind} className={styles.item} style={{ '--i': i } as CSSProperties}>
       <div className={styles.itemLabel}>{b.label.en}{b.label.vi ? ` · ${b.label.vi}` : ''}</div>
@@ -213,24 +232,24 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     </div>
   ));
 
-  return (
+  return createPortal(
     <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {onStage ? (
-        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} board={showBanner ? (
+        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} backdrop={<HeroBackdrop heroId={result.heroId} />} board={showBanner ? (
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
-        <Tunnel key={kind === 'fact' ? `f${factIndex}` : kind === 'tear' ? 'tear' : 'idle'} neon={neon} wall={main}
+        <Tunnel key={kind === 'fact' ? `f${factIndex}` : kind === 'tear' ? 'tear' : 'idle'} neon={neon} wall={look.wall}
           rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle} doorClass={doorClass} doorStyle={doorStyle}>
           {phase === 'bag' && (
-            <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`}>
-              <ChestArt kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
+            <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`} style={{ '--glow': look.neon } as CSSProperties}>
+              <PixelChest kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
             </div>
           )}
           {kind === 'tear' && (
             <>
-              <div className={`${styles.doorBag} ${styles.bagTear}`}><ChestArt kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
+              <div className={`${styles.doorBag} ${styles.bagTear}`}><PixelChest kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
               <div className={styles.leak} />
             </>
           )}
@@ -244,7 +263,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           )}
         </Tunnel>
       )}
-      <HeroBackdrop heroId={result.heroId} />
+      {kind === 'cardSpin' && step && (
+        <SpinCard hero={hero} local={Math.max(0, t - step.at)} dur={step.dur} legendary={result.legendary} reducedMotion={reduced.current} />
+      )}
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
       {pityHit && kind === 'flip' && <div className={styles.aura} />}
@@ -274,9 +295,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           <>
             {result.isNew && <span className={styles.new}>New</span>}
             <div className={styles.name}>{hero.name}</div>
-            <div className={styles.stars} aria-label={`${result.starAfter} sao`}>{'★'.repeat(result.starAfter)}</div>
+            <div className={styles.stars} aria-label={formLabel(result.starAfter)}>{formLabel(result.starAfter)}</div>
             {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
-            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank}>
+            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank} style={{ '--rank': rank.hue } as CSSProperties}>
               <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
               <span className={styles.origin}>{hero.character} · {hero.work}</span>
             </div>
@@ -295,6 +316,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             style={{ visibility: phase === 'done' ? 'visible' : 'hidden' }}>Vào rương</button>
         )}
       </div>
-    </div>
+      {phase !== 'done' && (
+        <button type="button" className={styles.skip} onClick={skip} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua</button>
+      )}
+    </div>,
+    document.body,
   );
 }

@@ -4,7 +4,7 @@ import { drawWarriorChibi } from './hero-chibi';
 import { drawHero3DToCanvas } from './hero-3d/registry';
 import { drawHybridHeroRig128 } from './hero-rig/registry';
 import { isUpgradedHeroId, RIG_128_HEIGHT, RIG_128_WIDTH } from './hero-rig/skeleton';
-import { drawSpriteSheetFrame, HERO_SPRITE_SHEETS } from './sprite-sheet-loader';
+import { drawSpriteSheetFrame, heroSheetFor, moveFrame } from './sprite-sheet-loader';
 
 export type SpriteDirection = 'down' | 'right' | 'up' | 'left';
 
@@ -438,7 +438,9 @@ export function drawHeroCombatSprite(
   }
 
   const drawClassic = () => {
-    if (warriorId && drawSpriteSheetFrame(ctx, HERO_SPRITE_SHEETS[warriorId], pose, frame, 64, 48)) {
+    // During a combo beat the sheet's move-family frames replace the single attack pose.
+    const beat = pose === 'attack' && options.move ? moveFrame(options.move, options.moveT ?? 1, frame) : null;
+    if (warriorId && drawSpriteSheetFrame(ctx, heroSheetFor(warriorId, form), pose, frame, 64, 48, beat)) {
       return;
     }
     const profile = getChibiProfile(studentName);

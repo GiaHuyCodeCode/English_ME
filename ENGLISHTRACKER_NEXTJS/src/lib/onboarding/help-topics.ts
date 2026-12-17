@@ -1,0 +1,175 @@
+import { HERO_FORM_MILESTONES } from '../../components/exercises/vocabulary-blocks/combat-engine';
+import { REVIEW_INTERVALS } from '../domain-utils';
+import { ENABLE_RACE } from '../hero-gate';
+import type { HelpTopic, HelpTopicId } from './types';
+
+export const HELP_TOPICS: readonly HelpTopic[] = [
+  {
+    id: 'coins',
+    title: 'Xu & Mục tiêu mỗi ngày',
+    badge: 'Kinh tế Túi Mê',
+    summary: 'Cách kiếm xu từ làm bài lần đầu, luyện lại, chuỗi đúng liên tiếp và mục tiêu 50 từ/ngày.',
+    sections: [
+      {
+        heading: 'Thưởng trận từ vựng (Quest & Practice)',
+        items: [
+          'Làm bài được giao lần đầu (Quest): nhận 20 xu cơ bản + 1,5 xu mỗi câu trả lời đúng (làm tròn), cộng thưởng chuỗi đúng liên tiếp: 5 từ (+5 xu), 10 từ (+10 xu), 15 từ (+15 xu), 20 từ (+25 xu).',
+          'Luyện lại cùng bài trong ngày (Practice): lượt 1 nhận 40%, lượt 2 nhận 25%, lượt 3 nhận 10% mức xu chuẩn; từ lượt 4 trở đi trong ngày không nhận thêm xu.',
+        ],
+      },
+      {
+        heading: 'Mục tiêu ngày & Thưởng hoàn thành bảng',
+        items: [
+          'Mục tiêu hằng ngày: trả lời đúng 50 từ để nhận thưởng +100 xu.',
+          'Chuỗi 7 ngày liên tiếp đạt mục tiêu 50 từ: tặng ngay 1 Túi Khám Phá miễn phí.',
+          'Hoàn thành toàn bộ bài tập hiện đang mở trên bảng nhiệm vụ: tặng 1 Rương Lữ Hành miễn phí.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'heroes',
+    title: 'Hero, Túi Mê & Tinh thông (MP)',
+    badge: '100 Chiến binh',
+    summary: '4 rương khởi đầu, 3 loại túi gacha, cơ chế bảo hiểm 5 túi, nâng sao và tặng thẻ.',
+    sections: [
+      {
+        heading: 'Rương khởi đầu & Giới hạn mở túi',
+        items: [
+          'Học viên mới cần mở đủ 4 rương khởi đầu miễn phí tại Túi Mê trước khi bắt đầu làm bài tập.',
+          'Mỗi ngày được mở tối đa 5 túi bằng xu hoặc túi thưởng (4 rương khởi đầu không tính vào giới hạn 5 túi/ngày).',
+        ],
+      },
+      {
+        heading: '3 loại túi & Giá theo kích thước nhóm',
+        items: [
+          'Rương Lữ Hành (400 / 440 / 500 xu): mở ngẫu nhiên trong nhóm; nếu 4 túi liên tiếp cùng phạm vi chưa ra hero mới, túi thứ 5 chắc chắn ra hero mới.',
+          'Túi Khám Phá (560 / 620 / 700 xu): luôn mở ra hero bạn chưa sở hữu trong phạm vi đã chọn.',
+          'Túi Nâng Sao (440 / 480 / 550 xu): chỉ ra hero bạn đã có để cộng điểm tinh thông (MP).',
+          'Nhóm Trường tuần (weekly school) được giảm 10% giá túi (làm tròn xuống hàng chục).',
+        ],
+      },
+      {
+        heading: 'Điểm tinh thông (MP), Nâng sao & Tặng thẻ',
+        items: [
+          'Mở trúng thẻ trùng cộng trực tiếp +60 MP cho hero đó.',
+          'Khi luyện từ vựng, mỗi từ trả lời đúng cộng cho hero đang ra trận: 1 MP ở lần 1 trong ngày, 0,5 MP ở lần 2 và 0,25 MP ở lần 3 (tối đa 3 lần/từ/hero/ngày).',
+          'Mốc lên sao theo tổng MP: Sao 2 (100 MP), Sao 3 (400 MP), Sao 4 (1.000 MP).',
+          'Bạn có thể gửi tặng thẻ hero cho bạn cùng lớp ngay trong Túi Mê.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lobby',
+    title: 'Sảnh học viên & Tra từ nhanh',
+    badge: 'Lộ trình hằng ngày',
+    summary: 'Cách theo dõi bài chưa làm, bài hẹn lịch tương lai và tra từ vựng mọi lúc.',
+    sections: [
+      {
+        heading: 'Bảng nhiệm vụ & Trạng thái bài tập',
+        items: [
+          'Bài tập được sắp xếp theo ngày giao và hiển thị rõ trạng thái: Chưa làm, Đã hoàn thành hoặc Sắp mở (bài giáo viên hẹn ngày tương lai).',
+          'Bạn có thể lọc nhanh bài chưa làm hoặc mở lại các bài đã làm để cải thiện điểm và tốc độ.',
+        ],
+      },
+      {
+        heading: 'Tra từ tức thì (DictionaryPopup)',
+        items: [
+          'Bôi đen bất kỳ từ tiếng Anh nào trên màn hình bài tập hoặc tài liệu để bật thẻ tra từ nhanh gồm phiên âm, nghĩa tiếng Việt và nút nghe phát âm.',
+          'Nhấn nút Hướng dẫn trên thanh điều hướng bất cứ lúc nào để mở lại bảng trợ giúp hoặc chạy lại tour Sảnh / trận thử.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'submit',
+    title: 'Nộp bài, Kỷ lục & Lưu ý tải lại trang',
+    badge: 'Quy tắc chấm điểm',
+    summary: 'Cơ chế giữ kỷ lục tốt nhất (KEPT_BEST), đồng bộ giáo viên và quy tắc reload.',
+    sections: [
+      {
+        heading: 'Giữ kỷ lục tốt nhất (KEPT_BEST)',
+        items: [
+          'Khi làm lại một bài tập, hệ thống chỉ cập nhật kỷ lục nếu điểm mới cao hơn, hoặc bằng điểm nhưng thời gian hoàn thành nhanh hơn.',
+          'Nếu lần làm lại có điểm thấp hơn hoặc chậm hơn, số lượt thử (attemptCount) vẫn tăng nhưng điểm kỷ lục cao nhất vẫn được giữ nguyên.',
+        ],
+      },
+      {
+        heading: 'Auto-submit 0s & Tải lại trang',
+        items: [
+          'Bản ghi giáo viên đồng bộ hộ (0 giây / Auto-submit) giúp đánh dấu bài cũ; ngay khi bạn tự làm và nộp bài thật, kết quả thật của bạn sẽ thay thế bản đồng bộ đó.',
+          'Nếu tải lại trang (Reload) khi chưa bấm nộp bài, tiến trình chưa gửi lên máy chủ sẽ phải làm lại từ đầu.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'arena',
+    title: 'Đấu trường Từ vựng & Biến hình Hero',
+    badge: 'Combo & Boss tuần',
+    summary: 'Các mốc biến hình chuỗi đúng liên tiếp, đánh Boss lớp và chế độ hiển thị.',
+    sections: [
+      {
+        heading: 'Combo & Các mốc biến hình Hero',
+        items: [
+          `Trả lời đúng liên tiếp để hero tiến hóa qua các dạng tại các mốc: ${HERO_FORM_MILESTONES.join(' / ')} từ đúng liên tiếp.`,
+          'Trả lời sai một từ sẽ reset chuỗi đúng hiện tại về 0; mỗi dạng hero có bộ chiêu thức và đòn kết thúc chặng riêng.',
+        ],
+      },
+      {
+        heading: 'Boss lớp & Chế độ Đua (Race)',
+        items: [
+          'Mỗi từ hoàn thành trong bài từ vựng đều đóng góp sát thương vào Boss chung của cả lớp trong tuần.',
+          'Bạn có thể chọn chế độ khung chiến đấu (Chuẩn / Tối giản / Điện ảnh) ở phần thiết lập trận đấu.',
+          ENABLE_RACE
+            ? 'Chế độ Đua xếp hạng đang hoạt động cho bộ từ được giáo viên phát hành.'
+            : 'Lưu ý: Chế độ Đua xếp hạng (Race) hiện đang tạm tắt; hãy tập trung làm bài nhiệm vụ và ôn tập từ đến hạn.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'srs',
+    title: 'Ôn tập ngắt quãng (SRS 5 chặng)',
+    badge: `${REVIEW_INTERVALS.join('-')} ngày`,
+    summary: 'Lịch trình nhắc lại 5 giai đoạn giúp nhớ từ vựng dài hạn.',
+    sections: [
+      {
+        heading: 'Chu kỳ 5 giai đoạn chuẩn',
+        items: [
+          `Mỗi từ vựng đi qua 5 chặng ghi nhớ với khoảng nghỉ lần lượt là ${REVIEW_INTERVALS.join(', ')} ngày (Stage 1: 1 ngày → Stage 2: 3 ngày → Stage 3: 7 ngày → Stage 4: 14 ngày → Stage 5 Master: 30 ngày).`,
+          'Các bài Ôn tập định kỳ (Repetition) sẽ tự gom đúng những từ đến hạn trong ngày để bạn củng cố trước khi quên.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'shortcuts',
+    title: 'Phím tắt thao tác nhanh',
+    badge: 'Máy tính',
+    summary: 'Tổng hợp phím tắt trên toàn bộ các dạng bài Nghe chép, Flashcard, Trắc nghiệm, Shadowing và PDF.',
+    sections: [
+      {
+        heading: 'Mẹo sử dụng phím tắt',
+        items: [
+          'Phím tắt chữ cái đơn (như R) tự động tạm khóa khi con trỏ đang nằm trong ô nhập văn bản.',
+          'Trên điện thoại, bạn chạm trực tiếp các nút phát âm, lật thẻ hoặc ghi âm ngay dưới thẻ từ.',
+        ],
+      },
+    ],
+    shortcuts: [
+      { keys: 'Ctrl', action: 'Nghe phát âm / Nghe lại từ hoặc câu hiện tại', context: 'Nghe chép, Flashcard, Từ đồng nghĩa, Shadowing' },
+      { keys: 'Enter', action: 'Nộp đáp án, bỏ qua màn giải thích, qua từ tiếp theo hoặc nộp bài', context: 'Nghe chép, Flashcard, Từ đồng nghĩa, Trắc nghiệm, PDF trang cuối' },
+      { keys: '1–4 / A–D', action: 'Chọn nhanh đáp án A, B, C, D', context: 'Bài Trắc nghiệm' },
+      { keys: 'Space', action: 'Lật thẻ / Sang trang / Bắt đầu hoặc Dừng ghi âm', context: 'Flashcard, Đọc PDF, Shadowing' },
+      { keys: '← / →', action: 'Chuyển từ, chuyển câu hoặc lùi / tiến trang', context: 'Flashcard, Shadowing, Đọc PDF' },
+      { keys: 'R', action: 'Chơi lại nhanh sau khi hoàn thành trận từ vựng', context: 'Màn hình kết quả Từ vựng' },
+      { keys: 'Esc / H', action: 'Đóng bảng hướng dẫn (Esc) hoặc mở nhanh Trợ giúp (H)', context: 'Toàn ứng dụng' },
+    ],
+  },
+] as const;
+
+export function getHelpTopic(id: HelpTopicId): HelpTopic {
+  return HELP_TOPICS.find((topic) => topic.id === id) ?? HELP_TOPICS[0];
+}

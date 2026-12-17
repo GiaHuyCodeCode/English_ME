@@ -13,6 +13,7 @@ interface DialogProps {
   children: React.ReactNode;
   maxWidthClass?: string;
   footer?: React.ReactNode;
+  hideCloseButton?: boolean;
 }
 
 export function Dialog({
@@ -23,6 +24,7 @@ export function Dialog({
   children,
   maxWidthClass = "max-w-lg",
   footer,
+  hideCloseButton = false,
 }: DialogProps) {
   const titleId = React.useId();
   useScrollLock(open);
@@ -63,14 +65,16 @@ export function Dialog({
               <p className="text-xs text-muted-foreground mt-1">{description}</p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng hộp thoại"
-            className="h-9 w-9 -mr-1 -mt-1 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {!hideCloseButton && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng hộp thoại"
+              className="h-9 w-9 -mr-1 -mt-1 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-elevated transition-colors cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <div className="p-5 max-h-[75dvh] overflow-y-auto overscroll-contain touch-pan-y">{children}</div>

@@ -59,6 +59,12 @@ public class VocabularySessionService {
     private com.englishtracker.service.gacha.RewardService rewards;
     private com.englishtracker.service.gacha.MasteryService mastery;
     private com.englishtracker.service.gacha.DailyGoalService dailyGoal;
+    private com.englishtracker.service.gacha.HeroGateService heroGateService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setHeroGateService(com.englishtracker.service.gacha.HeroGateService heroGateService) {
+        this.heroGateService = heroGateService;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setDailyGoal(com.englishtracker.service.gacha.DailyGoalService dailyGoal) { this.dailyGoal = dailyGoal; }
@@ -88,6 +94,9 @@ public class VocabularySessionService {
     public VocabularySessionStart start(UUID studentId, StartVocabularySessionRequest request) {
         vocabulary.lockCatalog();
         StudentEntity student = vocabulary.lockStudent(studentId);
+        if (heroGateService != null) {
+            heroGateService.requireUnlocked(studentId);
+        }
         String mode = validMode(request.mode());
         boolean ranked = request.ranked();
         if (ranked && request.assignmentId() != null) throw invalid("A ranked race uses the published deck.");
@@ -473,6 +482,9 @@ public class VocabularySessionService {
     public VocabularySessionResult finishReview(UUID studentId, UUID sessionId, FinishVocabularySessionRequest request) {
         vocabulary.lockCatalog();
         StudentEntity student = vocabulary.lockStudent(studentId);
+        if (heroGateService != null) {
+            heroGateService.requireUnlocked(studentId);
+        }
         VocabularyReviewSession session = ownedSession(studentId, sessionId, null);
         com.englishtracker.service.gacha.RewardService.RewardResult reward = null;
         List<com.englishtracker.service.gacha.MasteryService.StarChange> starChanges = List.of();

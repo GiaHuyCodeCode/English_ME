@@ -8,6 +8,7 @@ import {
 import type { BossArchetypeId } from '../boss-stages';
 import { HD_FLOOR, HD_H, HD_W } from './painter';
 import { paintBossPixels } from './pixels';
+import { getPixelStyle } from '../../../../lib/pixel-style';
 import { POSE_FRAMES, type HdPose } from './rig';
 
 export { HD_H, HD_W } from './painter';
@@ -44,10 +45,11 @@ function sprite(bossId: BossArchetypeId, pose: HdPose, frame: number, look: Look
     cache.set(bossId, frames);
     if (cache.size > 2) cache.delete(cache.keys().next().value as BossArchetypeId);
   }
-  const key = `${pose}|${frame}|${look.phase}|${look.damage}|${look.shadow ? 1 : 0}`;
+  const style = getPixelStyle();
+  const key = `${style}|${pose}|${frame}|${look.phase}|${look.damage}|${look.shadow ? 1 : 0}`;
   let found = frames.get(key);
   if (found) return found;
-  const px = paintBossPixels(bossId, pose, frame, look);
+  const px = paintBossPixels(bossId, pose, frame, { ...look, style });
   const canvas = document.createElement('canvas');
   canvas.width = HD_W;
   canvas.height = HD_H;
@@ -219,7 +221,7 @@ export function drawHdBoss(
   const index = frameOf(body, t, clock, enraged);
   const flames = pose === 'flex' || ((enraged || look.shadow) && !falling);
   const moving = falling || pose === 'dash' || pose === 'hit' || pose === 'stunned' || pose === 'laugh';
-  const signature = [bossId, body, index, look.phase, look.damage, look.shadow ? 1 : 0, pose,
+  const signature = [getPixelStyle(), bossId, body, index, look.phase, look.damage, look.shadow ? 1 : 0, pose,
     flames || look.damage > 0 ? Math.floor(clock / 90) : 0, moving ? Math.floor(t / 16) : 0].join('|');
   if (canvas.width === HD_W && canvas.height === HD_H && lastDrawn.get(canvas) === signature) return;
 
