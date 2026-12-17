@@ -105,7 +105,7 @@ def blade_weapon(h, s, P, pose, x, y, ang, Lbase, wbase, col, acc, hilt):
         for i in range(1, 6): body &= ~fr.poly([(2 + L * i / 6 - .7, -w), (2 + L * i / 6 + .7, -w), (2 + L * i / 6 + .7, w), (2 + L * i / 6 - .7, w)])
     # grip + pommel
     back = 7 * (BIG * .7)
-    ims.append(_p(fr.bar(-back, 3, 3.6), hilt, '#c8a060', darken(hilt, .6)))
+    if not s.get('nogrip'): ims.append(_p(fr.bar(-back, 3, 3.6), hilt, '#c8a060', darken(hilt, .6)))
     ims += charm_layer(fr, s.get('c', 'none'), acc, back)
     ims += guard_layer(fr, s.get('g', 'cross'), w, s.get('gcol') or ('#c8a040' if s['p'] not in ('crystal', 'bolt') else lighten(acc, .1)), acc)
     ims.append(_p(body, col, '#ffffff', darken(col, .62) if s['p'] != 'rapier' else '#6a6a8a'))
@@ -339,7 +339,7 @@ def weapon(h, aura, TAB, CAST, ANG, kind_, cls_, glow):
         elif cls_ == 'twin':
             ims, tip = twin_pair(h, s, P, pose, x, y, a, col, acc, hilt, row[1], 5.0)
             if kind_ == 'triple':
-                tx_, ty_ = P['torso'][0][0] + 15, P['torso'][0][1] - 22; ims3, _ = blade_weapon(h, dict(s, inl=0), P, pose, tx_, ty_, a * .5 + 4, row[1] * .9, 5.0, col, acc, hilt); ims = ims3 + ims
+                hx_, hy_ = P['head']; ims3, _ = blade_weapon(h, dict(s, inl=0, g='none', c='none', nogrip=1, size=s.get('size', 1) * .8), P, pose, 70 + hx_, 41 + hy_, -6, row[1] * .9, 5.0, col, acc, hilt); ims = ims + ims3   # clenched in the teeth, pointing forward
         else:
             Lb = row[1] if row else 22; wb = {'blade': 5.6, 'great': 8.2, 'rapier': 3.6, 'dagger': 4.6}.get(cls_, 5.6)
             ims, tip = blade_weapon(h, s, P, pose, x, y, a, Lb, wb, col, acc, hilt)
