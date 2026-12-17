@@ -28,6 +28,51 @@ export function factPitch(index: number): number {
   return 260 * Math.pow(2, (index * 3) / 12);
 }
 
+export interface FactSoundLayer {
+  freq: number;
+  dur: number;
+  type: OscillatorType;
+  vol: number;
+  delay?: number;
+  to?: number;
+}
+
+/** Four distinct WebAudio cues across rank -> weapon -> ulti (+ fakeout gold chord) -> work. */
+export function factSoundLayers(factIndex: number, opts?: { fakeoutGold?: boolean }): FactSoundLayer[] {
+  const pitch = factPitch(factIndex);
+  switch (factIndex) {
+    case 0:
+      return [
+        { freq: 110, dur: 0.18, type: 'triangle', vol: 0.13, delay: 0, to: 55 },
+        { freq: pitch, dur: 0.22, type: 'sine', vol: 0.1, delay: 0.04 },
+      ];
+    case 1:
+      return [
+        { freq: 1320, dur: 0.12, type: 'square', vol: 0.06, delay: 0, to: 680 },
+        { freq: pitch, dur: 0.22, type: 'triangle', vol: 0.11, delay: 0.03 },
+      ];
+    case 2: {
+      const base: FactSoundLayer[] = [
+        { freq: 196, dur: 0.26, type: 'sawtooth', vol: 0.08, delay: 0, to: 392 },
+        { freq: pitch, dur: 0.24, type: 'triangle', vol: 0.12, delay: 0.04 },
+      ];
+      if (opts?.fakeoutGold) {
+        base.push(
+          { freq: 784, dur: 0.34, type: 'triangle', vol: 0.11, delay: 0.07 },
+          { freq: 1046.5, dur: 0.38, type: 'sine', vol: 0.1, delay: 0.11 },
+        );
+      }
+      return base;
+    }
+    default:
+      return [
+        { freq: 587.33, dur: 0.28, type: 'sine', vol: 0.09, delay: 0, to: 880 },
+        { freq: pitch, dur: 0.26, type: 'sine', vol: 0.12, delay: 0.03 },
+        { freq: 1174.66, dur: 0.22, type: 'triangle', vol: 0.06, delay: 0.08 },
+      ];
+  }
+}
+
 /** Vibration length in ms; 0 means none. */
 export function vibrationFor(kind: BeatKind): number {
   if (kind === 'tear') return 30;
@@ -35,12 +80,20 @@ export function vibrationFor(kind: BeatKind): number {
   return 0;
 }
 
-export function playBeat(kind: BeatKind, factIndex = 0, reducedMotion = false, spin?: { dur: number; legendary: boolean }): void {
+export function playBeat(
+  kind: BeatKind,
+  factIndex = 0,
+  reducedMotion = false,
+  spin?: { dur?: number; legendary?: boolean; fakeoutGold?: boolean },
+): void {
   const s = soundFor(kind);
-  if (s) {
+  if (kind === 'fact') {
+    for (const l of factSoundLayers(factIndex, { fakeoutGold: spin?.fakeoutGold })) {
+      playTone(l.freq, l.dur, l.type, l.vol, l.delay ?? 0, l.to);
+    }
+  } else if (s) {
     playTone(s.freq, s.dur, s.type, s.vol, 0, s.to);
-    if (kind === 'fact') playTone(factPitch(factIndex), 0.22, 'triangle', 0.1);
-    if (kind === 'cardSpin' && spin && !reducedMotion) {
+    if (kind === 'cardSpin' && spin?.dur != null && spin?.legendary != null && !reducedMotion) {
       // One tick each time the card turns edge-on; they spread out as the card slows down.
       spinEdgeTimes(spin.dur, spin.legendary).forEach((at, i) => playTone(520 + i * 24, 0.05, 'square', 0.06, at, 300));
     }

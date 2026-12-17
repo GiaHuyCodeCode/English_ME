@@ -37,3 +37,33 @@ test('picking a chest lock is a run of small metallic clicks, ending on the catc
   assert.ok(clicks.every((c) => c.vol > 0 && c.vol <= 0.14 && c.dur <= 0.2), 'short and not loud');
   assert.ok(clicks.at(-1).dur > clicks[0].dur, 'the last one is the heavier catch');
 });
+
+test('factSoundLayers returns 4 distinct multi-layer riser cues with fakeoutGold boost at fact 2', async () => {
+  const { factSoundLayers } = await import('../components/gacha/opening/audio.ts');
+  const signatures = [];
+  for (let i = 0; i < 4; i++) {
+    const layers = factSoundLayers(i);
+    assert.ok(Array.isArray(layers) && layers.length >= 2, `fact ${i} has >= 2 layers`);
+    for (const l of layers) {
+      assert.ok(l.freq > 0, `fact ${i} freq > 0`);
+      assert.ok(l.dur > 0, `fact ${i} dur > 0`);
+      assert.ok(l.vol > 0 && l.vol <= 0.14, `fact ${i} vol in (0, 0.14]`);
+    }
+    const pitch = factPitch(i);
+    assert.ok(
+      layers.some((l) => Math.abs(l.freq - pitch) < 1e-6),
+      `fact ${i} includes a layer at factPitch(${i})=${pitch}`,
+    );
+    const waveforms = layers.map((l) => l.type).join(',');
+    const secondary = layers
+      .filter((l) => Math.abs(l.freq - pitch) >= 1e-6)
+      .map((l) => `${l.type}:${l.freq}`)
+      .join('|');
+    signatures.push(`${waveforms}#${secondary}`);
+  }
+  assert.equal(new Set(signatures).size, 4, 'each fact index 0..3 has a distinct timbre');
+  assert.ok(
+    factSoundLayers(2, { fakeoutGold: true }).length > factSoundLayers(2).length,
+    'fakeoutGold adds extra layer(s) on fact 2',
+  );
+});

@@ -6,7 +6,7 @@ import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { onHeroPartsLoaded } from '@/lib/hero-rig/part-renderer';
 import { preloadAllUpgradedHeroParts } from '@/lib/hero-rig/registry';
 import { isUpgradedHeroId, RIG_128_HEIGHT, RIG_128_WIDTH } from '@/lib/hero-rig/skeleton';
-import { usePixelStyle, type PixelStyle } from '@/lib/pixel-style';
+import { getPixelStyle, usePixelStyle, type PixelStyle } from '@/lib/pixel-style';
 import { chibiFrontUrl } from '@/lib/sprite-sheet-loader';
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
@@ -81,10 +81,35 @@ interface Props {
   scale?: number;
   className?: string;
   label?: string;
+  /** Skip IntersectionObserver lazy-deferral so sprites inside animated reveals show immediately. */
+  eager?: boolean;
 }
 
-/** A hero's idle sprite. Drawn only once it is near the screen, then cached. */
-export function HeroSprite({ heroId, form, scale = 3, className, label }: Props) {
+/** Pre-renders or pre-fetches a hero's idle sprite so an eager reveal never waits on IO or first draw. */
+export function preloadHeroSprite(heroId: string, form: number): void {
+  if (typeof window === 'undefined') return;
+  const activeStyle = getBattleTuning().heroArtStyle;
+  const style = getPixelStyle();
+  if (activeStyle !== 'roblox3d') {
+    const frontUrl = chibiFrontUrl(heroId, form);
+    if (frontUrl) {
+      const img = new Image();
+      img.src = frontUrl;
+      return;
+    }
+  }
+  if (activeStyle === 'hybrid' && isUpgradedHeroId(heroId)) {
+    void preloadAllUpgradedHeroParts().then(() => {
+      cache.delete(`${activeStyle}:${style}:${heroId}:${form}`);
+      render(heroId, form, activeStyle, style);
+    });
+    return;
+  }
+  render(heroId, form, activeStyle, style);
+}
+
+/** A hero's idle sprite. Drawn only once it is near the screen (unless eager), then cached. */
+export function HeroSprite({ heroId, form, scale = 3, className, label, eager = false }: Props) {
   const artStyle = useBattleTuning().heroArtStyle;
   const style = usePixelStyle();
   const front = artStyle !== 'roblox3d' ? chibiFrontUrl(heroId, form) : null;
@@ -104,7 +129,7 @@ export function HeroSprite({ heroId, form, scale = 3, className, label }: Props)
         setSrc(render(heroId, form, activeStyle, style));
       });
       const el = host.current;
-      if (!el || typeof IntersectionObserver === 'undefined') {
+      if (eager || !el || typeof IntersectionObserver === 'undefined') {
         setSrc(render(heroId, form, activeStyle, style));
         return unsub;
       }
@@ -124,7 +149,10 @@ export function HeroSprite({ heroId, form, scale = 3, className, label }: Props)
     const cached = cache.get(`${activeStyle}:${style}:${heroId}:${form}`);
     if (cached) { setSrc(cached); return; }
     const el = host.current;
-    if (!el || typeof IntersectionObserver === 'undefined') { setSrc(render(heroId, form, activeStyle, style)); return; }
+    if (eager || !el || typeof IntersectionObserver === 'undefined') {
+      setSrc(render(heroId, form, activeStyle, style));
+      return;
+    }
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
         setSrc(render(heroId, form, activeStyle, style));
@@ -133,7 +161,7 @@ export function HeroSprite({ heroId, form, scale = 3, className, label }: Props)
     }, { rootMargin: '120px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [heroId, form, artStyle, style]);
+  }, [heroId, form, artStyle, style, eager]);
 
   // Outside the fight the hero faces the camera (the new art's front view) when not using 3D Roblox mode.
   if (front) {
