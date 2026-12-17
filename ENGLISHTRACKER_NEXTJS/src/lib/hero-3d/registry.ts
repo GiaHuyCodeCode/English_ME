@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { toonMat } from './materials';
 import { HERO_PALETTE, heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { HERO_ARCS } from '../hero-arcs';
@@ -51,6 +52,72 @@ function disposeGroup(group: THREE.Object3D) {
   });
 }
 
+export type Boss3DId = 'spectral_lich' | 'magma_demon' | 'crimson_juggernaut' | 'shadow_monarch' | 'curse_king' | 'six_eyed_swordsman' | 'ant_emperor' | 'storm_dragon';
+
+function addBossSignature(rig: Hero3DSkeleton, id: Boss3DId) {
+  const head = rig.headgearSocket;
+  const chest = rig.chest;
+  const box = (size: [number, number, number], color: string, at: [number, number, number], parent = chest) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), toonMat(color));
+    mesh.position.set(...at);
+    parent.add(mesh);
+  };
+  const horn = (x: number, y: number, z: number, color: string, tilt: number) => {
+    const mesh = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 6), toonMat(color));
+    mesh.position.set(x, y, z);
+    mesh.rotation.z = tilt;
+    head.add(mesh);
+  };
+
+  if (id === 'spectral_lich') {
+    box([0.9, 0.12, 0.84], '#cbd5e1', [0, 0.47, 0.01], head);
+    for (const x of [-0.3, -0.1, 0.1, 0.3]) horn(x, 0.62, 0, '#e2e8f0', x < 0 ? -0.45 : 0.45);
+    box([0.8, 0.1, 0.42], '#38bdf8', [0, 0.18, 0.03], chest);
+  } else if (id === 'magma_demon') {
+    box([0.34, 0.25, 0.36], '#7f1d1d', [-0.45, 0.28, 0]);
+    box([0.34, 0.25, 0.36], '#7f1d1d', [0.45, 0.28, 0]);
+    box([0.1, 0.42, 0.42], '#f97316', [-0.18, 0.04, 0.23]);
+    box([0.1, 0.42, 0.42], '#f97316', [0.18, 0.04, 0.23]);
+  } else if (id === 'crimson_juggernaut') {
+    for (const x of [-0.5, 0.5]) {
+      box([0.48, 0.32, 0.46], '#94a3b8', [x, 0.27, 0]);
+      box([0.4, 0.08, 0.48], '#ef4444', [x, 0.16, 0.03]);
+    }
+    box([0.55, 0.48, 0.44], '#64748b', [0, 0.06, 0.22]);
+  } else if (id === 'shadow_monarch') {
+    for (const x of [-0.5, 0.5]) horn(x, 0.28, -0.05, '#7c3aed', x < 0 ? -0.65 : 0.65);
+    box([0.82, 0.09, 0.12], '#a855f7', [0, -0.68, -0.22], rig.capeSocket);
+  } else if (id === 'curse_king' || id === 'six_eyed_swordsman') {
+    const color = id === 'curse_king' ? '#be123c' : '#d8b4fe';
+    const positions: [number, number][] = id === 'six_eyed_swordsman'
+      ? [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.08], [0.2, 0.08]]
+      : [[-0.18, -0.16], [0.18, -0.16]];
+    for (const [x, y] of positions) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.075, 0.04), toonMat(color));
+      eye.position.set(x, y, 0.405);
+      head.add(eye);
+    }
+    if (id === 'curse_king') {
+      for (const x of [-0.24, 0.24]) box([0.035, 0.24, 0.025], '#7f1d1d', [x, -0.02, 0.41], head);
+    }
+  } else if (id === 'ant_emperor') {
+    for (const x of [-0.2, 0.2]) {
+      const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.48, 6), toonMat('#84cc16'));
+      antenna.position.set(x, 0.58, -0.04);
+      antenna.rotation.z = x < 0 ? -0.35 : 0.35;
+      head.add(antenna);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.34, 0.05), toonMat('#84cc16'));
+      wing.position.set(x < 0 ? -0.58 : 0.58, 0.04, -0.2);
+      wing.rotation.z = x < 0 ? 0.3 : -0.3;
+      rig.capeSocket.add(wing);
+    }
+  } else if (id === 'storm_dragon') {
+    for (const x of [-0.38, 0.38]) horn(x, 0.48, -0.04, '#facc15', x < 0 ? -0.65 : 0.65);
+    for (const x of [-0.52, 0.52]) box([0.25, 0.16, 0.35], '#38bdf8', [x, 0.18, 0]);
+    box([0.55, 0.12, 0.42], '#facc15', [0, -0.24, 0.04]);
+  }
+}
+
 /**
  * Assembles any of the 100 heroes at Evolution Tier 1..4 on the shared 3D skeleton.
  */
@@ -65,7 +132,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
 
   const skin = ov?.skin ?? arcLook?.skin ?? look.skin;
   const eyeColor = ov?.eyeColor ?? (tier >= 4 ? (pal?.[2] ?? look.aura) : (arcLook?.eye ?? look.eye));
-  const hairStyle = (ov?.hairStyle ?? arcLook?.hairStyle ?? look.hairStyle) as Hair3DStyle;
+  const hairStyle = (look.feminine ? look.hairStyle : ov?.hairStyle ?? arcLook?.hairStyle ?? look.hairStyle) as Hair3DStyle;
   const hairColor = ov?.hairColor ?? (tier >= 3 && arcLook?.hair ? arcLook.hair : look.hair);
   const hairHighlight = ov?.hairHighlight ?? arcLook?.hairLight ?? look.hairLight;
   const headgear = (ov?.headgear ?? arcLook?.headgear ?? look.headgear) as Headgear3DId;
@@ -80,13 +147,14 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
     eyeColor,
     sleeveColor: ov?.sleeveColor ?? arcLook?.coat ?? look.coat,
     pantsColor: ov?.pantsColor ?? arcLook?.coatDark ?? look.coatDark,
-    bootColor: arcLook?.boots ?? look.boots,
+    bootColor: look.feminine ? look.coatLight : arcLook?.boots ?? look.boots,
     scar: look.marks === 'eyeScar',
     expression,
     armScale: ov?.armScale,
     slashColor,
     paletteHot: pal?.[2],
     paletteDark: pal?.[0],
+    feminine: look.feminine,
   });
 
   rig.hairSocket.add(
@@ -100,7 +168,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
     rig.backEffectSocket.add(buildBackEffect3D(backEffect, pal?.[1] ?? look.aura));
   }
 
-  const outfitId: Outfit3DId = ov?.outfit ?? 'dynamic';
+  const outfitId: Outfit3DId = look.feminine ? 'dynamic' : ov?.outfit ?? 'dynamic';
   const outfit = buildOutfit3D(outfitId, skin, { look, tier });
   rig.chest.add(outfit.chestDecor);
   if (outfit.capeDecor) {
@@ -172,7 +240,7 @@ function ensureShared3DContext(): boolean {
 
     const camera = new THREE.PerspectiveCamera(34, 256 / 192, 0.1, 30);
     camera.position.set(0, 1.25, 4.65);
-    camera.lookAt(0, 1.05, 0);
+    camera.lookAt(0, 1.12, 0);
 
     sharedRenderer = renderer;
     sharedScene = scene;
@@ -197,6 +265,7 @@ export interface DrawHero3DOptions {
   withPixelFx?: boolean;
   /** Enables 60 FPS pre-baked frame caching for combat moves and Ulti sequences (default true). */
   useBake?: boolean;
+  bossId?: Boss3DId;
 }
 
 function render3DDirect(
@@ -207,7 +276,7 @@ function render3DDirect(
   if (!ensureShared3DContext() || !sharedRenderer || !sharedScene || !sharedCamera) return false;
 
   const tier = toEvolutionTier(opts.form);
-  const cacheKey = `${opts.warriorId}:${tier}`;
+  const cacheKey = `${opts.warriorId}:${tier}${opts.bossId ? `:boss:${opts.bossId}` : ''}`;
   let rig = rigCache.get(cacheKey);
   if (rig) {
     rigCache.delete(cacheKey);
@@ -225,6 +294,7 @@ function render3DDirect(
       }
     }
     rig = assembleHero3D(opts.warriorId, tier);
+    if (opts.bossId) addBossSignature(rig, opts.bossId);
     rigCache.set(cacheKey, rig);
   }
 
@@ -268,7 +338,7 @@ function render3DDirect(
   const fxInfo = enableFx ? resolveHeroSignatureFx(opts.warriorId, tier, opts.move, isUlti) : null;
   const fxProgress = Math.max(0.15, Math.min(0.9, opts.moveT || 0.55));
 
-  if (fxInfo?.backFxName) {
+  if (fxInfo?.backFxName && fxInfo.backFxName !== 'godRays') {
     drawHeroPixelFxLayer(ctx, fxInfo.backFxName, fxInfo.paletteRamp, fxProgress, {
       x: 48,
       y: 44,
@@ -309,7 +379,7 @@ export function drawHero3DToCanvas(
   const tier = toEvolutionTier(opts.form);
   const isUlti = Boolean(opts.glowEyes || opts.move === 'finisher');
   const slot = toBakeSlot(opts.moveT ?? (opts.pose === 'attack' ? 0.55 : 0));
-  const bakeKey = `${opts.warriorId}:${tier}:${opts.pose}:${opts.move ?? '-'}:${isUlti ? 1 : 0}:${slot}`;
+  const bakeKey = `${opts.warriorId}:${tier}:${opts.bossId ?? '-'}:${opts.pose}:${opts.move ?? '-'}:${isUlti ? 1 : 0}:${slot}`;
 
   let baked = getBakedFrame(bakeKey);
   if (!baked) {

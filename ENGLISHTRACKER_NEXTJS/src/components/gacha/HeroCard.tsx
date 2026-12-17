@@ -15,6 +15,7 @@ import { usePixelStyle } from '@/lib/pixel-style';
 import { CHIBI_SHEET_IDS } from '@/lib/chibi-sheet-ids';
 import { FormCrest } from './FormMark';
 import { formLabel, formOf } from '@/lib/gacha/forms';
+import { useBattleTuning } from '@/components/exercises/vocabulary-blocks/battle-tuning';
 
 const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, weapon: Sword, ulti: Zap };
 
@@ -35,8 +36,9 @@ interface Props {
 export function HeroCard({ card, factMode, onGift, className }: Props) {
   const hero = heroEntry(card.heroId);
   const style = usePixelStyle();
+  const artStyle = useBattleTuning().heroArtStyle;
   if (!hero) return null;
-  const newHero = style === 'new' && CHIBI_SHEET_IDS.includes(hero.id);
+  const newHero = artStyle !== 'roblox3d' && style === 'new' && CHIBI_SHEET_IDS.includes(hero.id);
   const next = nextStarTarget(card.star, card.mp);
   const facts = buildBeats(hero, factMode);
   const form = formOf(card.star);
