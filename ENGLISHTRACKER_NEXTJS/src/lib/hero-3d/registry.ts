@@ -19,7 +19,6 @@ import { buildWeapon3D, POLEARM_WEAPON_KINDS, type Weapon3DId } from './accessor
 import { ALL_100_LOOKS } from './base-looks-100';
 import { CANON_TIER_OVERRIDES, type EvolutionTier } from './canon-overrides';
 import { applyHero3DMoveAndPose } from './moves-3d';
-import { toonMat } from './materials';
 import {
   createSharedHero3DSkeleton,
   type FacialExpression,
