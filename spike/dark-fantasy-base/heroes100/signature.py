@@ -209,7 +209,7 @@ def chain_weapon(h, s, P, pose, x, y, ang, Lbase, wbase, col, acc, hilt):
 
 # ---------------- hand pieces
 def hand_weapon(h, s, P, pose, x, y, ang, col, acc):
-    big = BIG * h.get('wscale', 1) * s.get('size', 1); ims = []; k = s['p']
+    big = BIG * .68 * min(h.get('wscale', 1), 1.2) * s.get('size', 1); ims = []; k = s['p']      # hand pieces: sized to the fist, not to a blade
     px_, py_ = x + 2, y
     if pose == 'kick': px_, py_ = P['near_leg'][-1]
     r = 6.2 * big * .78
