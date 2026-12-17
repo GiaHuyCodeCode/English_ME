@@ -339,7 +339,7 @@ def weapon(h, aura, TAB, CAST, ANG, kind_, cls_, glow):
         elif cls_ == 'twin':
             ims, tip = twin_pair(h, s, P, pose, x, y, a, col, acc, hilt, row[1], 5.0)
             if kind_ == 'triple':
-                hx_, hy_ = P['head']; ims3, _ = blade_weapon(h, dict(s, inl=0, g='none', c='none', nogrip=1, size=s.get('size', 1) * .8), P, pose, 70 + hx_, 41 + hy_, -6, row[1] * .9, 5.0, col, acc, hilt); ims = ims + ims3   # clenched in the teeth, pointing forward
+                hx_, hy_ = P['head']; ims3, _ = blade_weapon(h, dict(s, inl=0, g='none', c='none', nogrip=1, size=s.get('size', 1) * .8), P, pose, 68 + hx_, 42 + hy_, -16, row[1] * .9, 5.0, col, acc, hilt); ims = ims + ims3   # clenched in the teeth, pointing forward
         else:
             Lb = row[1] if row else 22; wb = {'blade': 5.6, 'great': 8.2, 'rapier': 3.6, 'dagger': 4.6}.get(cls_, 5.6)
             ims, tip = blade_weapon(h, s, P, pose, x, y, a, Lb, wb, col, acc, hilt)
