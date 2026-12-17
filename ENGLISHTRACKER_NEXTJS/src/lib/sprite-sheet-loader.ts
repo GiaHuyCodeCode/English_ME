@@ -70,12 +70,12 @@ export function preloadHeroSheets(): void {
 /** Where the hero's body is centred inside its 64px frame: the old chibi stands at x=22, the new sheets are centred (~30). */
 export function heroRootX(): number { return getPixelStyle() === 'new' ? 30 : 22; }
 
-/** Front-facing chibi (open / eyes-closed) for the pre-ultimate cut-in; null while loading, or in the old pixel style. */
+/** Front-facing chibi (angry eyes open / eyes closed) for the pre-ultimate cut-in; null while loading, or in the old pixel style. */
 export function chibiFrontFor(id: string | undefined, form: number): { open: HTMLImageElement; closed: HTMLImageElement } | null {
   if (!id || getPixelStyle() !== 'new' || !CHIBI_SHEET_IDS.includes(id)) return null;
   const t = chibiTier(form);
   const base = `/heroes/chibi/${id}${t === 1 ? '' : `_t${t}`}`;
-  const open = getOrLoadImage(`${base}.png`);
+  const open = getOrLoadImage(`${base}_a.png`); // angry
   const closed = getOrLoadImage(`${base}_b.png`);
   return open && closed ? { open, closed } : null;
 }

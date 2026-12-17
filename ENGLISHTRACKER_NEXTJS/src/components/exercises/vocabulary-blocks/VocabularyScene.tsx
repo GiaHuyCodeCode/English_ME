@@ -1156,16 +1156,16 @@ export default function VocabularyScene({
       const front = chibiFrontFor(actorWarriorId, actorForm);
       const face = document.createElement('canvas');
       if (front) {
-        // Front-facing portrait, centred on the body (the front art is symmetric): eyes shut as it slides in, then they open.
-        face.width = 96;
-        face.height = 64;
+        // Close-up of the head, front-facing: eyes shut as it slides in, then they open in anger.
+        face.width = 60;
+        face.height = 40;
         face.dataset.front = '1';
         const g = face.getContext('2d');
         const paint = (img: HTMLImageElement) => {
           if (!g) return;
-          g.clearRect(0, 0, 96, 64);
+          g.clearRect(0, 0, 60, 40);
           g.imageSmoothingEnabled = false;
-          g.drawImage(img, 16, 6, 96, 64, 0, 0, 96, 64);
+          g.drawImage(img, 34, 5, 60, 40, 0, 0, 60, 40);
         };
         paint(front.closed);
         window.setTimeout(() => paint(front.open), 220);

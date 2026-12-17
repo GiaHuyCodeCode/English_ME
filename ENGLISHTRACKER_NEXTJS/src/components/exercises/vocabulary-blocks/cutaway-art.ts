@@ -1,5 +1,7 @@
 // The stills a cut-away shows, drawn once into small canvases and then only moved with transform/opacity. The keys and
 // the delay are pure (tested); the drawing needs a canvas and runs in idle time before the first cut-away.
+import { getPixelStyle } from '../../../lib/pixel-style';
+import { chibiFrontFor } from '../../../lib/sprite-sheet-loader';
 import { drawHeroCombatSprite, type HeroCombatForm } from '../../../lib/pixel-sprites';
 import { getHeroRigPoints } from '../../../lib/hero-chibi';
 import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
@@ -96,6 +98,18 @@ function spriteOf(ctx: CutawayArtContext, glow: boolean): ImageData | null {
  * them covers those pixels and a dark lash line sits on their lower row; open, the eyes are the glowing ones.
  */
 function drawHero(ctx: CutawayArtContext, glow: boolean): HTMLCanvasElement {
+  // New pixel style: the hero faces the camera, eyes shut and then open in anger (the glow comes from the layer's CSS).
+  if (getPixelStyle() === 'new' && ctx.warriorId) {
+    const front = chibiFrontFor(ctx.warriorId, ctx.form);
+    if (front) {
+    const c = document.createElement('canvas');
+    c.width = HEAD_W * 2;
+    c.height = HEAD_H * 2;
+    const g = c.getContext('2d');
+    if (g) { g.imageSmoothingEnabled = false; g.drawImage(glow ? front.open : front.closed, 28, 2, 72, 56, 0, 0, 72, 56); }
+    return c;
+    }
+  }
   const out = document.createElement('canvas');
   out.width = HEAD_W;
   out.height = HEAD_H;
@@ -181,7 +195,8 @@ export function prepareCutawayArt(script: CinematicScript, ctx: CutawayArtContex
       else if (key.startsWith('boss:')) bmp = drawBoss(key.slice(5));
       else if (key.startsWith('hero:')) bmp = drawHero(ctx, key === 'hero:glow');
       else bmp = drawProp(ctx);
-      cache.set(cacheKey, bmp);
+      // A side-view stand-in (front art still loading) is not kept, so the next cut-away gets the front-facing one.
+      if (!(key.startsWith('hero:') && getPixelStyle() === 'new' && ctx.warriorId && !chibiFrontFor(ctx.warriorId, ctx.form))) cache.set(cacheKey, bmp);
     }
     art.set(key, bmp);
   }
