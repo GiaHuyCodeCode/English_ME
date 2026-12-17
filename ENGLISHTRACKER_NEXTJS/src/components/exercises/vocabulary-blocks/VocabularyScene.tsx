@@ -71,6 +71,7 @@ import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
 import { getBattleTuning } from './battle-tuning';
 import { drawHero3DToCanvas, warmHero3DUltiFrames } from '@/lib/hero-3d/registry';
+import { toBakeSlot } from '@/lib/hero-3d/prebake';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
 import { ultiEffectsFloor } from './ulti-tail';
@@ -188,11 +189,15 @@ function setTransform(el: HTMLElement, value: string) {
 let scratch: HTMLCanvasElement | null = null;
 const stageScratch = () => (scratch ??= document.createElement('canvas'));
 let cutInStill: HTMLCanvasElement | null = null;
-const cutInStillCanvas = () => {
+const cutInStillCanvas = (scale = 1) => {
+  const width = 64 * scale;
+  const height = 48 * scale;
   if (!cutInStill) {
     cutInStill = document.createElement('canvas');
-    cutInStill.width = 64;
-    cutInStill.height = 48;
+  }
+  if (cutInStill.width !== width || cutInStill.height !== height) {
+    cutInStill.width = width;
+    cutInStill.height = height;
   }
   return cutInStill;
 };
@@ -386,6 +391,7 @@ export default function VocabularyScene({
   const bossContainerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
+  const boss3dDrawKeyRef = useRef('');
   useCrispSprites();
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
@@ -849,12 +855,16 @@ export default function VocabularyScene({
     if (driving || classic || isGhostMode) return;
     const id = setTimeout(() => {
       prewarmHdBoss(stage.id, { damage: bossLook.damage, enraged: bossLook.enraged, shadow: shadowBoss });
-      if (getBattleTuning().heroArtStyle === 'roblox3d' && actorWarriorId) {
-        warmHero3DUltiFrames(actorWarriorId, actorForm, 'finisher');
-      }
     }, 400);
     return () => clearTimeout(id);
-  }, [driving, classic, isGhostMode, stage.id, bossLook, shadowBoss, actorWarriorId, actorForm]);
+  }, [driving, classic, isGhostMode, stage.id, bossLook, shadowBoss]);
+  useEffect(() => {
+    if (driving || classic || isGhostMode || getBattleTuning().heroArtStyle !== 'roblox3d' || !actorWarriorId) return;
+    // Warm this warrior's whole move kit while the arena is idle. Waiting until the answer starts to know the
+    // combo is too late: the first WebGL cache misses would land on the dash and hitch the ultimate.
+    const moves = Array.from(new Set([...(getWarriorKit(actorWarriorId)?.techniques.map(({ move }) => move) ?? []), 'finisher' as const]));
+    return warmHero3DUltiFrames(actorWarriorId, actorForm, moves);
+  }, [driving, classic, isGhostMode, actorWarriorId, actorForm]);
   const drawBossFrame = (now: number) => {
     const cur = bossDrawRef.current;
     if (cur.ghost || killed('boss')) return;
@@ -865,16 +875,26 @@ export default function VocabularyScene({
       if (canvas.width !== 256 || canvas.height !== 192) {
         canvas.width = 256;
         canvas.height = 192;
+        boss3dDrawKeyRef.current = '';
       }
       const actorPose = lastBossPoseRef.current;
       const pose = actorPose === 'hit' ? 'hit' : actorPose === 'fall' ? 'defeated' : actorPose === 'attack' || actorPose === 'flex' ? 'attack' : 'idle';
+      const moveT = pose !== 'idle' ? (now % 900) / 900 : undefined;
+      const frame = pose === 'idle' && !cur.enraged ? lastStepRef.current : 0;
+      const frameSlot = pose === 'attack' ? toBakeSlot(moveT) : 0;
+      const drawKey = `${cur.stageId}:${pose}:${cur.enraged}:${frame}:${frameSlot}`;
+      if (boss3dDrawKeyRef.current === drawKey) return;
       if (drawHero3DToCanvas(ctx, {
         warriorId: BOSS_3D_HERO[cur.stageId], form: 4, pose,
-        frame: lastStepRef.current, move: pose === 'attack' ? 'slashDown' : undefined,
-        moveT: pose !== 'idle' ? (now % 900) / 900 : undefined,
+        frame, move: pose === 'attack' ? 'slashDown' : undefined,
+        moveT,
         glowEyes: cur.enraged, bossId: cur.stageId,
-      })) return;
+      })) {
+        boss3dDrawKeyRef.current = drawKey;
+        return;
+      }
     }
+    boss3dDrawKeyRef.current = '';
     (cur.classic ? drawBattleBoss : drawHdBoss)(bossRef.current, cur.stageId, lastBossPoseRef.current, lastStepRef.current, {
       poseMs: now - bossPoseSinceRef.current,
       clockMs: now,
@@ -1073,6 +1093,8 @@ export default function VocabularyScene({
     }
     const started = exchangeStartRef.current.at;
     let rafId = 0;
+    const pendingCutInFrames = new Set<number>();
+    const pendingCutInTimers = new Set<number>();
     // A resumed exchange must not replay the hits (sounds, damage numbers, hit-stop) it already played.
     let lastHitSound = freshExchange ? 0 : -1;
     let posedDrawn = false;
@@ -1136,7 +1158,7 @@ export default function VocabularyScene({
     // Ultimate overlays (dim, burst, ring, tint) only animate opacity/transform, so they stay on the GPU.
     const ultiFx = (cls: string, x?: number, y?: number, color?: string, ms?: number) => {
       const layer = ultiFxRef.current;
-      if (!layer || reducedMotion || slowMotion || killed('fx')) return;
+      if (!layer || reducedMotion || slowMotion || killed('fx')) return null;
       const el = document.createElement('span');
       el.className = cls;
       if (x !== undefined && y !== undefined) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
@@ -1144,10 +1166,20 @@ export default function VocabularyScene({
       if (ms) el.style.animationDuration = ms + 'ms';
       // Finished overlays stay (invisible, opacity 0) until the next one is added: tearing a full-arena layer down the
       // very frame the dim ends, as the hero turns away, held the whole screen for ~0.3 s on an iPhone.
-      el.addEventListener('animationend', () => { el.dataset.done = '1'; });
+      if (cls === styles.cutIn) {
+        const finish = (event: AnimationEvent) => {
+          if (event.target !== el) return;
+          el.removeEventListener('animationend', finish);
+          el.remove();
+        };
+        el.addEventListener('animationend', finish);
+      } else {
+        el.addEventListener('animationend', () => { el.dataset.done = '1'; });
+      }
       for (const spent of Array.from(layer.querySelectorAll('[data-done]'))) spent.remove();
       layer.appendChild(el);
       while (layer.childElementCount > 5) layer.firstElementChild?.remove();
+      return el;
     };
     const ultColor = wrong
       ? (bossUltimate && !isGhostMode ? ultInfoOf(bossUltimateFor(stage.id)).colors[1] : '#ef4444')
@@ -1175,24 +1207,25 @@ export default function VocabularyScene({
     // colour bars, for 0.5 s as the ultimate's name slams in. Only opacity/transform animate.
     const castCutIn = () => {
       // A clean standing frame (the live canvas may be mid-dash), cropped to the whole head (hats and ears start at row 4).
-      const still = cutInStillCanvas();
+      const roblox3d = getBattleTuning().heroArtStyle === 'roblox3d';
+      const sourceScale = roblox3d ? 4 : 1;
+      const still = cutInStillCanvas(sourceScale);
       const sctx = still.getContext('2d');
       if (!sctx) return;
       sctx.clearRect(0, 0, still.width, still.height);
       drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, glowEyes: true });
-      ultiFx(styles.cutIn, undefined, undefined, ultColor);
-      const el = ultiFxRef.current?.lastElementChild;
-      if (!el?.classList.contains(styles.cutIn)) return;
+      const el = ultiFx(styles.cutIn, undefined, undefined, ultColor);
+      if (!el) return;
       const front = chibiFrontFor(actorWarriorId, actorForm);
       const face = document.createElement('canvas');
-      if (getBattleTuning().heroArtStyle === 'roblox3d') {
+      if (roblox3d) {
         face.width = 128;
         face.height = 96;
         face.dataset.front = '1';
         const g = face.getContext('2d');
         if (g) {
-          g.imageSmoothingEnabled = false;
-          g.drawImage(still, 12, 0, 40, 31, 0, 0, 128, 96);
+          g.imageSmoothingEnabled = true;
+          g.drawImage(still, 12 * sourceScale, 0, 40 * sourceScale, 31 * sourceScale, 0, 0, 128, 96);
         }
       } else if (front) {
         // Close-up of the head, front-facing: eyes shut as it slides in, then they open in anger.
@@ -1208,7 +1241,11 @@ export default function VocabularyScene({
           g.drawImage(img, 0, 0);
         };
         paint(front.closed);
-        window.setTimeout(() => paint(front.open), 220);
+        const timer = window.setTimeout(() => {
+          pendingCutInTimers.delete(timer);
+          if (!disposed && face.isConnected) paint(front.open);
+        }, 220);
+        pendingCutInTimers.add(timer);
       } else {
         face.width = 48;
         face.height = 32;
@@ -1217,7 +1254,19 @@ export default function VocabularyScene({
       el.appendChild(face);
     };
     // Two frames after the dim and the first effects start: the cut-in (band, two bars, portrait) is four new layers.
-    const afterFrames = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
+    const afterFrames = (fn: () => void) => {
+      let second = 0;
+      const first = requestAnimationFrame(() => {
+        pendingCutInFrames.delete(first);
+        if (disposed) return;
+        second = requestAnimationFrame(() => {
+          pendingCutInFrames.delete(second);
+          if (!disposed) fn();
+        });
+        pendingCutInFrames.add(second);
+      });
+      pendingCutInFrames.add(first);
+    };
     if (freshExchange && ultiMove && !cutaway) afterFrames(castCutIn);
     if (cutaway || (!freshExchange && exchangeStartRef.current.at === Infinity)) {
       let revealed = false;
@@ -1564,6 +1613,10 @@ export default function VocabularyScene({
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      for (const frame of Array.from(pendingCutInFrames)) cancelAnimationFrame(frame);
+      pendingCutInFrames.clear();
+      for (const timer of Array.from(pendingCutInTimers)) clearTimeout(timer);
+      pendingCutInTimers.clear();
       resetTransforms();
       vfx?.clear();
       setDriving(false);

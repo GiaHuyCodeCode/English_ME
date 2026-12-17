@@ -888,8 +888,6 @@
   inset: 5% 24% 0;
 }
 .monster[data-roblox3d] .bossSprite[data-hd] {
-  width: 134px;
-  height: 100px;
   image-rendering: auto;
   filter: drop-shadow(0 0 5px var(--boss-color));
 }

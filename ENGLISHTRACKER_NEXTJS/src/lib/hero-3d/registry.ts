@@ -19,6 +19,7 @@ import { buildWeapon3D, POLEARM_WEAPON_KINDS, type Weapon3DId } from './accessor
 import { ALL_100_LOOKS } from './base-looks-100';
 import { CANON_TIER_OVERRIDES, type EvolutionTier } from './canon-overrides';
 import { applyHero3DMoveAndPose } from './moves-3d';
+import { toonMat } from './materials';
 import {
   createSharedHero3DSkeleton,
   type FacialExpression,
@@ -369,6 +370,9 @@ export function drawHero3DToCanvas(
 ): boolean {
   if (!is3DHeroId(opts.warriorId)) return false;
 
+  // Sprite canvases are redrawn in place; transparent pixels must erase the previous pose.
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
   const isCombatAnimated = Boolean(opts.move || opts.pose !== 'idle' || opts.glowEyes);
   const useBake = opts.useBake !== false && typeof document !== 'undefined' && isCombatAnimated;
 
@@ -407,29 +411,59 @@ export function drawHero3DToCanvas(
 export function warmHero3DUltiFrames(
   warriorId: WarriorArchetypeId | string | null | undefined,
   form: number,
-  move: HeroMove = 'finisher'
-): void {
-  if (!is3DHeroId(warriorId) || typeof window === 'undefined') return;
+  move: HeroMove | readonly HeroMove[] = 'finisher'
+): () => void {
+  if (!is3DHeroId(warriorId) || typeof window === 'undefined') return () => {};
   const tier = toEvolutionTier(form);
+  const browser = window as unknown as {
+    requestIdleCallback?: (cb: () => void) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
+  const moves: readonly HeroMove[] = Array.isArray(move) ? Array.from(new Set(move)) : [move as HeroMove];
   let step = 0;
+  let cancelled = false;
+  let idleId: number | null = null;
+  let timerId: number | null = null;
+  const bake = (pose: ChibiCombatPose, frameMove?: HeroMove, moveT = 0) => {
+    const slot = toBakeSlot(moveT);
+    const key = `${warriorId}:${tier}:-:${pose}:${frameMove ?? '-'}:1:${slot}`;
+    if (getBakedFrame(key)) return;
+    const off = document.createElement('canvas');
+    off.width = 256;
+    off.height = 192;
+    const octx = off.getContext('2d');
+    if (octx && render3DDirect(octx, {
+      warriorId, form, pose, move: frameMove, moveT, glowEyes: true, withPixelFx: true, useBake: false,
+    })) setBakedFrame(key, off);
+  };
   const tick = () => {
-    if (step >= PREBAKE_SLOTS) return;
-    const t = step / (PREBAKE_SLOTS - 1);
-    const key = `${warriorId}:${tier}:attack:${move}:1:${step}`;
-    if (!getBakedFrame(key)) {
-      const off = document.createElement('canvas');
-      off.width = 256;
-      off.height = 192;
-      const octx = off.getContext('2d');
-      if (octx && render3DDirect(octx, { warriorId, form, pose: 'attack', move, moveT: t, glowEyes: true, withPixelFx: true })) {
-        setBakedFrame(key, off);
-      }
+    idleId = null;
+    timerId = null;
+    if (cancelled) return;
+    if (step === 0) {
+      // The ultimate starts with a glowing idle/charge frame before the dash. Without this entry,
+      // drawHero3DToCanvas builds it synchronously on the first combat frame and hitches the scene.
+      bake('idle');
+      bake('dash');
+      step = 1;
     }
+    const moveFrame = step - 1;
+    const moveIndex = Math.floor(moveFrame / PREBAKE_SLOTS);
+    if (moveIndex >= moves.length) return;
+    const slot = moveFrame % PREBAKE_SLOTS;
+    const t = slot / (PREBAKE_SLOTS - 1);
+    bake('attack', moves[moveIndex], t);
     step++;
-    if (step < PREBAKE_SLOTS) {
-      setTimeout(tick, 16);
+    if (step <= moves.length * PREBAKE_SLOTS && !cancelled) {
+      if (browser.requestIdleCallback) idleId = browser.requestIdleCallback(tick);
+      else timerId = window.setTimeout(tick, 32);
     }
   };
-  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
-  if (ric) ric(tick); else setTimeout(tick, 120);
+  if (browser.requestIdleCallback) idleId = browser.requestIdleCallback(tick);
+  else timerId = window.setTimeout(tick, 32);
+  return () => {
+    cancelled = true;
+    if (idleId !== null) browser.cancelIdleCallback?.(idleId);
+    if (timerId !== null) window.clearTimeout(timerId);
+  };
 }
