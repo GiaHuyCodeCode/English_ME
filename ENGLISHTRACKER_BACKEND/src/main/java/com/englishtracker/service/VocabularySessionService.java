@@ -485,14 +485,17 @@ public class VocabularySessionService {
         if (heroGateService != null) {
             heroGateService.requireUnlocked(studentId);
         }
-        VocabularyReviewSession session = ownedSession(studentId, sessionId, null);
+        VocabularyReviewSession session = sessions.findByIdAndStudentId(sessionId, studentId)
+                .orElseThrow(VocabularySessionService::notFound);
         com.englishtracker.service.gacha.RewardService.RewardResult reward = null;
         List<com.englishtracker.service.gacha.MasteryService.StarChange> starChanges = List.of();
         if (session.getCompletedAt() == null) {
             complete(session, request.answers(), request.milestonesMs(), Instant.now());
-            vocabulary.recordSessionReviews(student, session);
+            if (session.getAssignmentId() == null) {
+                vocabulary.recordSessionReviews(student, session);
+            }
             Instant at = Instant.now();
-            reward = awardSession(student, session, at);
+            reward = awardPracticeSession(student, session, at);
             starChanges = recordMastery(student, session, request.wordIdsByHero(), at);
         } else if (rewards != null) {
             reward = rewards.rewardFor(studentId, sessionId);
@@ -516,6 +519,17 @@ public class VocabularySessionService {
     /** Pays a freshly completed battle: quest once per assignment, otherwise diminishing practice. */
     public com.englishtracker.service.gacha.RewardService.RewardResult awardSession(
             StudentEntity student, VocabularyReviewSession session, Instant at) {
+        return awardSession(student, session, at, session.getAssignmentId() != null);
+    }
+
+    /** Pays a finished review or lesson practice session without consuming the one-time quest reward. */
+    public com.englishtracker.service.gacha.RewardService.RewardResult awardPracticeSession(
+            StudentEntity student, VocabularyReviewSession session, Instant at) {
+        return awardSession(student, session, at, false);
+    }
+
+    private com.englishtracker.service.gacha.RewardService.RewardResult awardSession(
+            StudentEntity student, VocabularyReviewSession session, Instant at, boolean allowQuest) {
         if (rewards == null) return null;
         int correct = 0, run = 0, best = 0;
         for (SessionAnswerResult a : session.getAnswers()) {
@@ -524,11 +538,10 @@ public class VocabularySessionService {
         if (dailyGoal != null && correct > 0) {
             dailyGoal.addCorrectWords(student.getId(), correct, com.englishtracker.service.gacha.GachaDays.dayOf(at));
         }
-        boolean quest = session.getAssignmentId() != null;
-        String lesson = quest ? session.getAssignmentId() : "deck:" + session.getWordSet();
+        String lesson = session.getAssignmentId() != null ? session.getAssignmentId() : "deck:" + session.getWordSet();
         return rewards.awardSession(student.getId(), session.getId(),
-                quest ? com.englishtracker.service.gacha.RewardService.SessionKind.QUEST
-                      : com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE,
+                allowQuest ? com.englishtracker.service.gacha.RewardService.SessionKind.QUEST
+                           : com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE,
                 lesson, correct, best, at);
     }
 

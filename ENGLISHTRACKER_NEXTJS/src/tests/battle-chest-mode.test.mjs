@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  addMasteryWord, drawLineup, permanentStar, rerollLineup, resolveBattleHeroes, visualForm,
+  addMasteryWord, drawLineup, permanentStar, rerollLineup, resolveBattleHeroes, resolveMasteryWordsForSession, visualForm,
 } from '../lib/gacha/battle-heroes.ts';
 import { advanceStar, initialStarState } from '../lib/hero-progress.ts';
 import { INITIAL_HERO_TRANSFORM_STATE, LEGENDARY_WARRIORS, WARRIOR_ROSTER } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
@@ -115,4 +115,38 @@ test('on the last word or question the warrior on stage stays, whatever the stre
     assert.ok(new RegExp(`switchingWarrior = milestoneUlti && !${last}`).test(src), `${file}: no swap on the last word`);
     assert.ok(new RegExp(`${last} \\? \\{ \\.\\.\\.advancedTransform, form: transformState\\.form \\}`).test(src), `${file}: the form is held on the last word`);
   }
+});
+
+test('resolveMasteryWordsForSession maps assignment client card ids and words to canonical session card ids', () => {
+  const localCards = [
+    { id: 'client-uuid-1', word: 'Accommodate' },
+    { id: 'client-uuid-2', word: 'relieve' },
+    { id: '', word: 'Resilient' },
+  ];
+  const sessionCards = [
+    { id: 'db-uuid-1', word: 'accommodate' },
+    { id: 'db-uuid-2', word: 'RELIEVE' },
+    { id: 'db-uuid-3', word: 'resilient' },
+  ];
+  const raw = {
+    zoro: ['client-uuid-1', 'db-uuid-1', 'Resilient', 'unknown-id'],
+    luffy: ['client-uuid-2'],
+  };
+  assert.deepEqual(resolveMasteryWordsForSession(raw, localCards, sessionCards), {
+    zoro: ['db-uuid-1', 'db-uuid-3'],
+    luffy: ['db-uuid-2'],
+  });
+  assert.equal(resolveMasteryWordsForSession(undefined, localCards, sessionCards), undefined);
+  assert.deepEqual(resolveMasteryWordsForSession({ zoro: ['db-uuid-1'] }, undefined, undefined), { zoro: ['db-uuid-1'] });
+});
+
+test('HeroGateGuard refreshes gacha state before unlocking when chest cards are not loaded yet', () => {
+  const src = readFileSync(new URL('../components/onboarding/HeroGateGuard.tsx', import.meta.url), 'utf8');
+  assert.match(src, /getGachaState\(\)\.cards\.length === 0/);
+});
+
+test('lessons/[id] practice connects to finishVocabularySession so practice awards MP and coins', () => {
+  const src = readFileSync(new URL('../app/student/lessons/[id]/page.tsx', import.meta.url), 'utf8');
+  assert.match(src, /finishVocabularySession/);
+  assert.match(src, /enableAssignedSession=\{Boolean\(/);
 });

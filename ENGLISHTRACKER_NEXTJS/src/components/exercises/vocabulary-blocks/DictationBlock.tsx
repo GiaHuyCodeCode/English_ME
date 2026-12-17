@@ -340,8 +340,11 @@ export function DictationBlock({
   const [starState, setStarState] = useState(() => initialStarState(fixedStar));
   const displayForm = visualForm(heroSetup, transformState, starState, matchWarriors);
   // Before the first answer, a late-arriving chest (or a changed play style) re-draws the lineup.
+  const ownedChestRef = useRef(!heroSetup.emptyChest);
   useEffect(() => {
-    if (completedWords.current.size === 0) {
+    const chestJustArrived = !ownedChestRef.current && !heroSetup.emptyChest;
+    ownedChestRef.current = !heroSetup.emptyChest;
+    if (completedWords.current.size === 0 || chestJustArrived) {
       setMatchWarriors(drawLineup(heroSetup));
       setStarState(initialStarState(fixedStar));
     }
@@ -1192,7 +1195,8 @@ export function DictationBlock({
       setTransformState(nextTransform);
       const nextStars = advanceStar(starState, true, fixedStar);
       setStarState(nextStars);
-      if (currentCard.id) recordMasteryWord(matchWarriors[transformState.form], currentCard.id);
+      const masteryKey = currentCard.id || currentCard.word;
+      if (masteryKey) recordMasteryWord(matchWarriors[transformState.form], masteryKey);
       const newStreak = streakCount + 1;
       setStreakCount(newStreak);
       audioManager.setStreak(newStreak);

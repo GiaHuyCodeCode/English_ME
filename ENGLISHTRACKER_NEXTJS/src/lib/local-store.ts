@@ -881,6 +881,7 @@ export async function submitVocabularyAssignment(payload: {
   ghostSessionId?: string;
   sessionAnswers?: VocabularySessionAnswer[];
   sessionMilestonesMs?: number[];
+  wordIdsByHero?: Record<string, string[]>;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
@@ -894,7 +895,7 @@ export async function submitVocabularyAssignment(payload: {
       ghostSessionId: payload.ghostSessionId,
       sessionAnswers: payload.sessionAnswers,
       sessionMilestonesMs: payload.sessionMilestonesMs,
-      wordIdsByHero: peekMastery(),
+      wordIdsByHero: payload.wordIdsByHero ?? peekMastery(),
     }),
   });
   upsertSubmissionInMem(sub);

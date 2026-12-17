@@ -95,6 +95,15 @@ export function HeroGateGuard({ children }: HeroGateGuardProps) {
         return;
       }
 
+      if (getGachaState().cards.length === 0) {
+        try {
+          await refreshGachaState();
+        } catch {
+          // Network or server waking failure: fail open rather than trapping the student.
+        }
+        if (!active) return;
+      }
+
       setPhase('allowed');
     };
 

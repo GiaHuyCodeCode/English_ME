@@ -119,8 +119,11 @@ export function TestBlock({
   const [starState, setStarState] = useState(() => initialStarState(fixedStar));
   const displayForm = visualForm(heroSetup, transformState, starState, matchWarriors);
   // Before the first answer, a late-arriving chest (or a changed play style) re-draws the lineup.
+  const ownedChestRef = useRef(!heroSetup.emptyChest);
   useEffect(() => {
-    if (answeredCountRef.current === 0) {
+    const chestJustArrived = !ownedChestRef.current && !heroSetup.emptyChest;
+    ownedChestRef.current = !heroSetup.emptyChest;
+    if (answeredCountRef.current === 0 || chestJustArrived) {
       setMatchWarriors(drawLineup(heroSetup));
       setStarState(initialStarState(fixedStar));
     }
@@ -239,7 +242,8 @@ export function TestBlock({
         setTransformState(nextTransform);
         const nextStars = advanceStar(starState, true, fixedStar);
         setStarState(nextStars);
-        recordMasteryWord(matchWarriors[transformState.form], card.id);
+        const masteryKey = card.id || card.word;
+        if (masteryKey) recordMasteryWord(matchWarriors[transformState.form], masteryKey);
         const nextStreak = streak + 1;
         audioManager.setStreak(nextStreak);
         setStreak(nextStreak);
