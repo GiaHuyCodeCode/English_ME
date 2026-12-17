@@ -23,9 +23,14 @@ export async function getSingleWordIPA(token: string): Promise<string> {
   // 2. Check memory cache
   if (phoneticCache.has(word)) return phoneticCache.get(word)!;
 
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    phoneticCache.set(word, '');
+    return '';
+  }
+
   // 3. Fallback online API fetch
   try {
-    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+    const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`, { signal: AbortSignal.timeout(3000) });
     if (res.ok) {
       const data = await res.json();
       const phonetic = data[0]?.phonetic || data[0]?.phonetics?.find((p: any) => p.text)?.text;

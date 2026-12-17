@@ -198,6 +198,13 @@ export function QuestLobby() {
       const sid = user.studentId || user.id;
       setName(studentName);
       setStudentId(sid);
+      const cachedAssignments = getAssignments();
+      if (cachedAssignments.length) {
+        setSchedule(readLobbySchedule(studentName, sid));
+        setAllAssignments(cachedAssignments);
+        setAllSubmissions(getSubmissions());
+        setStudentNames(getStudentNames());
+      }
       setDraftIds(new Set(listDraftAssignmentIds(studentName)));
       if (!isOfflineGuest(user) && getActiveOnboardingStudentId() === null && sid) {
         hydrateOnboardingFromLocal(sid);

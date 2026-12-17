@@ -25,6 +25,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const isLobbyRoot = pathname === '/';
   const isTeacherArea = pathname?.startsWith('/teacher') && !isTeacherLogin;
   const isPublicAuthPage = isTeacherLogin || isStudentLogin || isLobbyRoot;
+  const isOfflinePracticeRoute = /^\/student\/(?:lessons|dictation)\/[^/]+\/?$/.test(pathname || '');
 
   useEffect(() => {
     let active = true;
@@ -120,6 +121,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       setMounted(true);
     })().catch((error: unknown) => {
       if (!active) return;
+      if (isOfflinePracticeRoute && cached?.role === 'student') {
+        setUser(cached);
+        setSessionError('');
+        setMounted(true);
+        return;
+      }
       setSessionError(error instanceof Error && error.name === 'TypeError'
         ? 'Không có kết nối mạng. Hãy kết nối mạng một lần để dùng chế độ offline.'
         : error instanceof Error && error.name !== 'TimeoutError'
@@ -130,7 +137,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [pathname, router, isTeacherArea, isTeacherLogin, isStudentLogin, isLobbyRoot, request]);
+  }, [pathname, router, isTeacherArea, isTeacherLogin, isStudentLogin, isLobbyRoot, isOfflinePracticeRoute, request]);
 
   if (sessionError && !isPublicAuthPage) return (
     <div role="alert" className="tower-paper mx-auto my-12 max-w-lg space-y-4 p-6 text-[var(--tower-ink)]">
