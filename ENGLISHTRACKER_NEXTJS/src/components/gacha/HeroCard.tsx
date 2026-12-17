@@ -11,6 +11,8 @@ import { cn } from '@/lib/utils';
 import { HeroArt } from './HeroArtCard';
 import { FormLadder } from './FormLadder';
 import { HeroSprite } from './HeroSprite';
+import { usePixelStyle } from '@/lib/pixel-style';
+import { CHIBI_SHEET_IDS } from '@/lib/chibi-sheet-ids';
 import { FormCrest } from './FormMark';
 import { formLabel, formOf } from '@/lib/gacha/forms';
 
@@ -32,7 +34,9 @@ interface Props {
 /** One owned hero: artwork header with the sprite, form and rank, a clear MP bar, the hero facts and the four forms. */
 export function HeroCard({ card, factMode, onGift, className }: Props) {
   const hero = heroEntry(card.heroId);
+  const style = usePixelStyle();
   if (!hero) return null;
+  const newHero = style === 'new' && CHIBI_SHEET_IDS.includes(hero.id);
   const next = nextStarTarget(card.star, card.mp);
   const facts = buildBeats(hero, factMode);
   const form = formOf(card.star);
@@ -49,10 +53,15 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
       aria-label={hero.name}
     >
       <header className="relative flex items-center gap-3 overflow-hidden bg-[#0f1322] p-3 text-white">
-        <HeroArt hero={hero} star={card.star} />
+        {newHero ? null : <HeroArt hero={hero} star={card.star} />}
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#0f1322]/95 via-[#0f1322]/75 to-[#0f1322]/35" />
         <span className="relative flex h-[112px] w-[144px] shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-[#171c30]/90" style={{ borderColor: form.main }}>
-          <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
+          {newHero ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/heroes/chibi/${hero.id}${card.star > 1 ? `_t${Math.min(4, card.star)}` : ''}.png`} alt={hero.name} width={112} height={112} style={{ imageRendering: 'pixelated' }} />
+          ) : (
+            <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
+          )}
         </span>
         <div className="relative min-w-0 space-y-1.5">
           <h3 className="truncate text-lg font-extrabold leading-tight">{hero.name}</h3>

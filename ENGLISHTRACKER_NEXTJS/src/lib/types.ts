@@ -273,6 +273,8 @@ export interface GhostPaceConfig {
   autoSrSince?: string | null;
   /** Teacher-tuned battle pacing and effect budgets (null: defaults). Clamped by battle-tuning.ts when read. */
   battleTuning?: Record<string, unknown> | null;
+  /** Teacher-chosen hero pixel art for every student: 'new' (chibi) or 'old' (built-in). Missing on older backends. */
+  pixelStyle?: 'new' | 'old';
 }
 
 /** This week's class raid: one boss the whole class fights with the words it completes. */

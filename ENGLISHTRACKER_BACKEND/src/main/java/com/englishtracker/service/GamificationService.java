@@ -310,6 +310,12 @@ public class GamificationService {
             cfg.setSeedModifier(new Random().nextInt(100_000));
         }
         if (req.battleTuning() != null) cfg.setBattleTuning(writeBattleTuning(req.battleTuning()));
+        if (req.pixelStyle() != null) {
+            if (!req.pixelStyle().equals("new") && !req.pixelStyle().equals("old")) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "PIXEL_STYLE_INVALID", "Kiểu pixel không hợp lệ.");
+            }
+            cfg.setPixelStyle(req.pixelStyle());
+        }
         boolean autoSrTurnedOn = false;
         if (req.autoSrEnabled() != null && req.autoSrEnabled() != cfg.isAutoSrEnabled()) {
             cfg.setAutoSrEnabled(req.autoSrEnabled());
@@ -324,7 +330,7 @@ public class GamificationService {
     private static GhostPaceConfigDto toGhostPaceDto(GhostPaceConfigEntity cfg) {
         return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier(),
                 cfg.getWrongReadMs(), cfg.getCorrectAdvanceMs(), cfg.isAutoSrEnabled(), cfg.getAutoSrSince(),
-                readBattleTuning(cfg.getBattleTuning()));
+                readBattleTuning(cfg.getBattleTuning()), cfg.getPixelStyle());
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();

@@ -105,8 +105,9 @@
 }
 
 .heroSprite {
-  width: 96px !important;
-  height: 72px !important;
+  /* --hero-w/--hero-h come from useCrispSprites: a whole number of device pixels per sprite pixel. */
+  width: var(--hero-w, 96px) !important;
+  height: var(--hero-h, 72px) !important;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -121,8 +122,8 @@
 
 /* The redrawn bosses: 96x72 art with its outline baked in, so no drop-shadow filter to repaint. */
 .bossSprite[data-hd] {
-  width: 144px;
-  height: 108px;
+  width: var(--boss-hd-w, 144px);
+  height: var(--boss-hd-h, 108px);
   filter: none;
 }
 
@@ -395,8 +396,8 @@
   }
 
   .heroSprite {
-    width: 96px !important;
-    height: 72px !important;
+    width: var(--hero-w, 96px) !important;
+    height: var(--hero-h, 72px) !important;
   }
 
   .bossSprite {
@@ -629,8 +630,8 @@
   bottom: 22%;
   width: 9rem;
   height: 9rem;
-  translate: -50% 50%;
   border-radius: 50%;
+  will-change: transform, opacity;
   background:
     repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tf-color) 75%, white) 0 6deg, transparent 6deg 18deg),
     radial-gradient(circle, #fff 0 12%, var(--tf-color) 13% 30%, transparent 62%);
@@ -650,9 +651,9 @@
 }
 
 @keyframes tfBurst {
-  0% { scale: .1; rotate: 0deg; opacity: 1; }
+  0% { transform: translate(-50%, 50%) scale(.1) rotate(0deg); opacity: 1; }
   60% { opacity: .9; }
-  100% { scale: 1.6; rotate: 90deg; opacity: 0; }
+  100% { transform: translate(-50%, 50%) scale(1.6) rotate(90deg); opacity: 0; }
 }
 
 @keyframes tfDrop {
@@ -804,7 +805,9 @@
   animation: heroAuraPulse 1.6s ease-in-out infinite alternate;
 }
 
-@keyframes heroAuraPulse { from { opacity: .6; } to { opacity: 1; scale: 1.1; } }
+@keyframes heroAuraPulse { from { opacity: .6; transform: translateZ(0) scale(1); } to { opacity: 1; transform: translateZ(0) scale(1.1); } }
+/* The aura's endless pulse waits while the transformation scene or the ultimate cut-in opens: one less animating layer in the busiest frames. */
+.hero[data-transforming] .evoAura, .hero[data-ulti] .evoAura, .arena:has(.cutIn:not([data-done])) .evoAura { animation-play-state: paused; }
 
 @media (max-width: 640px) {
   .heartsHud { top: 1.55rem; left: .45rem; font-size: .8rem; }

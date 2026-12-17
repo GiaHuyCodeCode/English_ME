@@ -1,0 +1,106 @@
+<!DOCTYPE html><html><body style="margin:0;background:transparent">
+<canvas id="c" width="512" height="512"></canvas>
+<script type="module">
+import * as THREE from './three.module.min.js';
+const W = 512;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, W, false); renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-2.8, 2.8, 2.8, -2.8, 0.1, 50);
+cam.position.set(5.4, 3.0, 4.4); cam.lookAt(0, 2.25, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-2, 5, 4); scene.add(sun);
+
+// 3-band toon ramp
+const ramp = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 185, 185, 185, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+const OUT = 0x3a2424;
+const outlineMat = (t) => new THREE.ShaderMaterial({
+  side: THREE.BackSide, uniforms: { t: { value: t } },
+  vertexShader: 'uniform float t; void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position+normal*t,1.0); }',
+  fragmentShader: 'void main(){ gl_FragColor = vec4(' + [(OUT >> 16 & 255) / 255, (OUT >> 8 & 255) / 255, (OUT & 255) / 255].join(',') + ',1.0); }',
+});
+function mk(geo, color, { out = 0.035, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1] } = {}) {
+  const m = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color, gradientMap: ramp }));
+  m.position.set(...pos); m.rotation.set(...rot); m.scale.set(...scl);
+  if (out) { const o = new THREE.Mesh(geo, outlineMat(out)); m.add(o); }
+  return m;
+}
+const grp = (pos = [0, 0, 0]) => { const g = new THREE.Group(); g.position.set(...pos); return g; };
+const C = { skin: 0xf7d6c4, red: 0xd8382f, yellow: 0xf2c84b, blue: 0x2f55a8, hat: 0xf4d06f, hatD: 0xd7a844, band: 0xd7302a, hair: 0x241f2c, sandal: 0x9b6330, dark: 0x231a22, white: 0xffffff, mouth: 0x5a1d24, tongue: 0xee7a84, scar: 0x9c3f43 };
+
+// ----- skeleton
+const root = grp(); scene.add(root);
+const hips = grp([0, 1.02, 0]); root.add(hips);
+hips.add(mk(new THREE.CylinderGeometry(0.5, 0.52, 0.34, 28), C.blue));
+const legs = {};
+for (const [side, z] of [['L', -0.24], ['R', 0.24]]) {
+  const leg = grp([0, -0.12, z]); hips.add(leg); legs[side] = leg;
+  leg.add(mk(new THREE.CapsuleGeometry(0.17, 0.5, 6, 14), C.skin, { pos: [0, -0.48, 0] }));
+  leg.add(mk(new THREE.CylinderGeometry(0.25, 0.27, 0.3, 20), C.blue, { pos: [0, -0.2, 0] }));
+  leg.add(mk(new THREE.BoxGeometry(0.52, 0.09, 0.3), C.sandal, { pos: [0.1, -0.92, 0] , out: 0.03}));
+  leg.add(mk(new THREE.BoxGeometry(0.34, 0.05, 0.07), 0xb97a3d, { pos: [0.12, -0.86, 0], out: 0.02 }));
+}
+const torso = grp([0, 0.2, 0]); hips.add(torso);
+torso.add(mk(new THREE.CylinderGeometry(0.5, 0.52, 0.82, 28), C.red, { pos: [0, 0.4, 0] }));
+torso.add(mk(new THREE.BoxGeometry(0.1, 0.66, 0.3), C.skin, { pos: [0.5, 0.44, 0], out: 0.02 }));        // open chest
+for (const r of [0.6, -0.6]) torso.add(mk(new THREE.BoxGeometry(0.02, 0.2, 0.03), C.scar, { pos: [0.56, 0.4, 0], rot: [r, 0, 0], out: 0 }));
+torso.add(mk(new THREE.TorusGeometry(0.53, 0.085, 10, 32), C.yellow, { pos: [0, 0.02, 0], rot: [Math.PI / 2, 0, 0] }));
+for (const y of [0.62, 0.34]) for (const z of [0.2, -0.2]) torso.add(mk(new THREE.SphereGeometry(0.05, 10, 8), C.yellow, { pos: [0.5, y, z * 1.0], out: 0.015 }));
+const arms = {};
+for (const [side, z] of [['L', -0.62], ['R', 0.62]]) {
+  const arm = grp([0, 0.72, z]); torso.add(arm); arms[side] = arm;
+  const seg = grp(); arm.add(seg);
+  seg.add(mk(new THREE.CapsuleGeometry(0.13, 0.5, 6, 12), C.skin, { pos: [0, -0.34, 0] }));
+  const hand = mk(new THREE.SphereGeometry(0.19, 14, 12), C.skin, { pos: [0, -0.72, 0] }); hand.name = 'hand'; seg.add(hand);
+  arm.userData.seg = seg; arm.userData.hand = hand;
+}
+const head = grp([0, 0.98, 0]); torso.add(head);
+head.add(mk(new THREE.SphereGeometry(0.98, 36, 28), C.skin, { pos: [0, 0.82, 0], scl: [1, 0.96, 1.04], out: 0.04 }));
+for (const z of [-1, 1]) head.add(mk(new THREE.SphereGeometry(0.2, 14, 12), C.skin, { pos: [0, 0.74, z * 1.0], scl: [0.6, 1, 0.6], out: 0.03 }));
+// face (looks toward +x)
+const face = grp(); head.add(face);
+const eyes = [];
+for (const z of [-0.36, 0.36]) {
+  const e = mk(new THREE.SphereGeometry(0.1, 14, 12), C.dark, { pos: [0.9, 0.84, z], scl: [0.45, 1.35, 0.95], out: 0 }); face.add(e); eyes.push(e);
+  face.add(mk(new THREE.SphereGeometry(0.035, 8, 8), C.white, { pos: [0.97, 0.9, z + 0.025], out: 0 }));
+}
+for (const z of [-0.36, 0.36]) face.add(mk(new THREE.CylinderGeometry(0.14, 0.14, 0.02, 16), 0xf08f86, { pos: [0.9, 0.56, z * 1.55], rot: [0, 0, Math.PI / 2], out: 0 }));
+const mouth = mk(new THREE.SphereGeometry(0.2, 18, 14), C.mouth, { pos: [0.88, 0.44, 0], scl: [0.35, 0.7, 1.45], out: 0 }); face.add(mouth);
+face.add(mk(new THREE.BoxGeometry(0.03, 0.05, 0.5), C.white, { pos: [0.99, 0.55, 0], out: 0 }));
+face.add(mk(new THREE.SphereGeometry(0.1, 10, 8), C.tongue, { pos: [0.93, 0.34, 0], scl: [0.35, 0.55, 1.2], out: 0 }));
+face.add(mk(new THREE.BoxGeometry(0.02, 0.2, 0.025), C.scar, { pos: [0.93, 0.62, -0.38], out: 0 }));
+// hair + hat
+head.add(mk(new THREE.SphereGeometry(1.0, 32, 20, 0, Math.PI * 2, 0, 1.28), C.hair, { pos: [0, 0.82, 0], scl: [1.0, 0.97, 1.06], out: 0.03 }));
+for (let i = 0; i < 9; i++) { const a = -1.3 + i * 0.325; head.add(mk(new THREE.ConeGeometry(0.15, 0.36, 5), C.hair, { pos: [Math.cos(a) * 0.92, 1.2 - (i % 2) * 0.06, Math.sin(a) * 0.98], rot: [0, 0, Math.PI], out: 0.02 })); }
+const hat = grp([0, 1.62, 0]); head.add(hat);
+hat.add(mk(new THREE.CylinderGeometry(1.5, 1.5, 0.09, 40), C.hatD, { out: 0.03, pos: [0, 0, 0] }));
+hat.add(mk(new THREE.CylinderGeometry(0.78, 0.84, 0.5, 32), C.hat, { pos: [0, 0.3, 0], out: 0.03 }));
+hat.add(mk(new THREE.SphereGeometry(0.78, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), C.hat, { pos: [0, 0.55, 0], scl: [1, 0.55, 1], out: 0.03 }));
+hat.add(mk(new THREE.CylinderGeometry(0.86, 0.9, 0.2, 32), C.band, { pos: [0, 0.1, 0], out: 0.02 }));
+hat.rotation.z = -0.04;
+
+// ----- poses (angles in rad; arm/leg rz swings forward(+)/back(-); rx moves sideways)
+const POSES = {
+  idle:   { hipsY: 0.98, torso: [0, 0.05, 0.0], head: [0, 0, 0.02], armR: [0.0, 0, -0.35], armL: [0.0, 0, -0.55], legR: [0, 0, 0.18], legL: [0, 0, -0.2], eyes: 1, mouth: 1, root: [0, 0, 0] },
+  attack: { hipsY: 0.86, hipsRy: -0.45, torso: [0.0, 0.55, -0.32], head: [0, -0.2, 0.18], armR: [0, 0, 1.48], armL: [0.2, 0, -1.0], legR: [0, 0, 0.78], legL: [0, 0, -0.62], eyes: 0.35, mouth: 1.6, root: [0.1, 0, 0], stretch: 2.5, fist: 1.6 },
+  hit:    { hipsY: 0.96, torso: [0, 0, 0.35], head: [0, 0.1, 0.38], armR: [0.3, 0, -1.5], armL: [-0.3, 0, -1.2], legR: [0, 0, -0.1], legL: [0, 0, -0.45], eyes: 0.12, mouth: 1.2, root: [-0.25, 0, 0] },
+};
+let t0 = 0;
+window.setPose = (name, t = 0) => {
+  const P = POSES[name]; const br = Math.sin(t * 2.4);
+  root.position.set(P.root[0], P.root[1], P.root[2]);
+  hips.position.y = P.hipsY + (name === 'idle' ? br * 0.012 : 0); hips.rotation.y = P.hipsRy || 0;
+  torso.rotation.set(P.torso[0], P.torso[1], P.torso[2]); torso.scale.y = 1 + (name === 'idle' ? br * 0.015 : 0);
+  head.rotation.set(P.head[0], P.head[1], P.head[2] + (name === 'idle' ? Math.sin(t * 2.4 - 0.7) * 0.03 : 0));
+  for (const [k, a] of [['R', P.armR], ['L', P.armL]]) {
+    arms[k].rotation.set(k === 'R' ? a[0] : -a[0], 0, a[2]); arms[k].userData.seg.scale.y = (k === 'R' && P.stretch) ? P.stretch : 1;
+    arms[k].userData.hand.scale.setScalar((k === 'R' && P.fist) ? P.fist : 1);
+  }
+  for (const [k, a] of [['R', P.legR], ['L', P.legL]]) legs[k].rotation.set(0, 0, a[2]);
+  eyes.forEach(e => e.scale.y = 1.35 * P.eyes); mouth.scale.set(0.35, 0.7 * P.mouth, 1.45 * (P.mouth > 1.3 ? 1.2 : 1));
+  hat.rotation.z = -0.04 + (name === 'hit' ? -0.12 : 0);
+  renderer.render(scene, cam);
+};
+window.ready = true; setPose('idle', 0);
+</script></body></html>
