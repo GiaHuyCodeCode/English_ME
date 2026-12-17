@@ -1,7 +1,7 @@
 // Sukuna, chibi: pink spikes, four eyes, black cursed marks, four arms and a shrine of blades rising behind him.
 import type { Ramp } from '../painter';
 import type { BossPainter } from '../parts';
-import { ctxOf, face, fist, head, legs, torso, type Chibi } from './kit';
+import { ctxOf, fist, head, legs, slits, torso, type Chibi } from './kit';
 
 const SKIN: Ramp = ['#7d4a38', '#d89a78', '#f2c0a0', '#ffe4d0'];
 const KIMONO: Ramp = ['#7a0f1c', '#c2223a', '#ee5a6a', '#ffb0b8'];
@@ -35,11 +35,17 @@ export const sukuna: BossPainter = (p, r, { phase, damage }) => {
   const hand = r.near;
   fist(p, SKIN, SKIN, U(32, 40), hand, 5, -4, 4.6);
   if (damage < 1) fist(p, SKIN, SKIN, U(34, 46), [hand[0] + 10, hand[1] + 10], 4.6, -5, 4);
-  // Head: spiked pink hair, a long jaw, four eyes, tattoo bars on the cheeks.
+  // Head: spiked pink hair swept back from a clear brow, narrow red eyes with a second pair below, cheek bars, a wide grin.
   const [hx, hy] = head(p, r, C, 13, 11.5);
-  p.layer(HAIR, (m) => { m.ellipse(hx, hy - 7, 14, 6.5); for (const k of [-12, -6, 0, 6, 12]) m.poly([[hx + k - 3, hy - 8], [hx + k, hy - 17 - (k === 0 ? 3 : 0)], [hx + k + 3, hy - 8]]); });
-  face(p, r, C, hx, hy + 1, { eyeW: 4, fang: true });
-  if (r.face !== 'blink' && r.face !== 'laugh') { p.eye('#ff2a3a', hx - 7, hy + 6, 3, 1); p.eye('#ff2a3a', hx + 4, hy + 6, 3, 1); }
-  for (const k of [-1, 1]) { p.dot('#14101c', hx + k * 10 - 1, hy + 2, 2, 1); p.dot('#14101c', hx + k * 10 - 1, hy + 5, 2, 1); }
-  p.line('#ff2a3a', [hx - 11, hy - 3], [hx + 11, hy - 3]);
+  p.layer(HAIR, (m) => { m.ellipse(hx, hy - 8, 13.5, 4.5); for (const [k, h] of [[-13, 9], [-9, 13], [-4, 15], [1, 17], [6, 15], [10, 13], [14, 9]] as const) m.poly([[hx + k - 3, hy - 8], [hx + k + (k < 0 ? -1 : 1), hy - 8 - h], [hx + k + 3, hy - 8]]); m.poly([[hx - 14, hy - 6], [hx - 17, hy + 4], [hx - 11, hy - 2]]); m.poly([[hx + 14, hy - 6], [hx + 17, hy + 4], [hx + 11, hy - 2]]); });
+  const angry = r.face === 'roar' || r.face === 'calm' || r.face === 'blink';
+  if (angry) { p.line('#06070d', [hx - 11, hy - 4], [hx - 3, hy - 1]); p.line('#06070d', [hx + 11, hy - 4], [hx + 3, hy - 1]); }
+  slits(p, r, '#ff2a3a', [[hx - 10, hy], [hx + 4, hy]], 6);
+  if (r.face !== 'blink' && r.face !== 'laugh' && r.face !== 'dazed') slits(p, r, '#ff5a6a', [[hx - 9, hy + 5], [hx + 5, hy + 5]], 4);
+  for (const k of [-1, 1]) { p.dot('#14101c', hx + k * 10.5 - 1, hy + 3, 2, 2); p.dot('#14101c', hx + k * 10.5 - 1, hy + 7, 2, 2); }
+  p.dot('#a8603e', hx - 1, hy + 4, 2, 2);                               // nose
+  const open = r.face === 'roar' || r.face === 'laugh' ? 3 : r.face === 'hurt' || r.face === 'dazed' ? 1 : 0;
+  p.dot('#14101c', hx - 7, hy + 9, 14, 2 + open);
+  for (let i = 0; i < 6; i++) p.dot('#f4f0e8', hx - 7 + i * 2.4, hy + 9, 1, 1 + (open > 1 ? 1 : 0));
+  p.line('#14101c', [hx - 9, hy + 12], [hx - 4, hy + 13]);
 };

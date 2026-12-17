@@ -1,7 +1,7 @@
 // Kokushibo, chibi: six red eyes, a long dark ponytail, a purple haori of crescents and a moon-blade as tall as he is.
 import type { Ramp } from '../painter';
 import type { BossPainter } from '../parts';
-import { ctxOf, fist, head, legs, torso, type Chibi } from './kit';
+import { ctxOf, fist, head, legs, slits, torso, type Chibi } from './kit';
 
 const SKIN: Ramp = ['#6a5a78', '#b8a8c8', '#e0d4ee', '#ffffff'];
 const HAORI: Ramp = ['#2a0f4a', '#5a2a96', '#8a52d8', '#c8a0ff'];
@@ -24,15 +24,15 @@ export const kokushibo: BossPainter = (p, r, { phase, damage }) => {
   p.layer(BLACK, (m) => m.poly([U(41, 38), U(55, 38), U(53, 58), U(43, 58)]), { bare: true });
   // Shoulder guards of curved steel.
   p.layer(BLACK, (m) => { if (damage < 1) m.poly([U(18, 46), U(22, 34), U(32, 32), U(40, 38), U(36, 46)]); if (damage < 2) m.poly([U(56, 38), U(64, 32), U(74, 34), U(78, 46), U(60, 46)]); });
-  // Head with six eyes: three pairs, stacked.
+  // Head: a pale face under a centre parting, six narrow red eyes in two stacked columns of three, a thin cold mouth.
   const [hx, hy] = head(p, r, C, 13, 11.5);
-  p.layer(HAIR, (m) => { m.ellipse(hx, hy - 7, 14, 6.5); m.poly([[hx - 14, hy - 2], [hx - 16, hy + 8], [hx - 10, hy + 3]]); m.poly([[hx + 14, hy - 2], [hx + 16, hy + 8], [hx + 10, hy + 3]]); });
-  const open = r.face !== 'blink';
-  for (const [dy, w] of [[-1, 4], [4, 3], [8, 3]] as const) for (const x of [hx - 8, hx + 4]) {
-    if (open && r.face !== 'dazed') p.eye(r.face === 'hurt' ? '#ff8a8a' : '#ff3a4a', x + (w === 4 ? 0 : 1), hy + dy, w, 2); else p.dot('#06050c', x, hy + dy + 1, w, 1);
-  }
-  p.line('#7a5ab0', [hx - 9, hy - 3], [hx - 3, hy - 1]); p.line('#7a5ab0', [hx + 9, hy - 3], [hx + 3, hy - 1]);
-  p.dot('#06050c', hx - 3, hy + 11, 6, r.face === 'roar' ? 3 : 1);
+  p.layer(HAIR, (m) => { m.ellipse(hx, hy - 8, 14, 5.5); m.poly([[hx - 14, hy - 6], [hx - 17, hy + 9], [hx - 11, hy + 4], [hx - 9, hy - 4]]); m.poly([[hx + 14, hy - 6], [hx + 17, hy + 9], [hx + 11, hy + 4], [hx + 9, hy - 4]]); m.poly([[hx, hy - 9], [hx - 3, hy - 1], [hx + 3, hy - 1]]); });
+  const cold = r.face === 'roar' || r.face === 'calm' || r.face === 'blink';
+  if (cold) { p.line('#2a2438', [hx - 11, hy - 3], [hx - 4, hy - 1]); p.line('#2a2438', [hx + 11, hy - 3], [hx + 4, hy - 1]); }
+  slits(p, r, r.face === 'hurt' ? '#ff8a8a' : '#ff3a4a', [[hx - 9, hy], [hx + 4, hy], [hx - 9, hy + 4], [hx + 4, hy + 4], [hx - 9, hy + 8], [hx + 4, hy + 8]], 5);
+  p.line('#7a5ab0', [hx - 12, hy - 1], [hx - 12, hy + 10]); p.line('#7a5ab0', [hx + 12, hy - 1], [hx + 12, hy + 10]);
+  p.dot('#6a5a78', hx - 1, hy + 5, 2, 2);
+  p.dot('#06050c', hx - 3, hy + 12, 6, r.face === 'roar' || r.face === 'laugh' ? 2 : 1);
   // The moon-blade: a long, curved katana with a crescent edge and little eyes along the spine.
   const far: [number, number] = [r.far[0] + 3, r.far[1] - 1];
   fist(p, HAORI, SKIN, U(66, 42), far, 5, 4, 4.4);

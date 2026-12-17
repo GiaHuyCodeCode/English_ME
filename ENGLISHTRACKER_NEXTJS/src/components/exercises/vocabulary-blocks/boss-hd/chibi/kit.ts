@@ -1,5 +1,5 @@
 // Shared pieces of the chibi bosses: the same big-head, short-body build as the new heroes, drawn bigger and fiercer.
-import type { Painter, Pt, Ramp } from '../painter';
+import { HD_W, type Painter, type Pt, type Ramp } from '../painter';
 import { headAt, upper, type Rig } from '../rig';
 
 export interface Chibi {
@@ -64,4 +64,20 @@ export function fist(p: Painter, ramp: Ramp, glove: Ramp, shoulder: Pt, hand: Pt
   p.layer(ramp, (m) => { m.limb(shoulder[0], shoulder[1], jx, jy, thick, thick * .9); m.limb(jx, jy, hand[0], hand[1], thick * .9, thick * .8); });
   p.layer(glove, (m) => m.ellipse(hand[0], hand[1], fistR, fistR * .9));
   return [jx, jy];
+}
+
+/** Narrow, slanted eyes (one slit each) that follow the face state; a brow slants over the first of every pair. */
+export function slits(p: Painter, r: Rig, color: string, at: readonly Pt[], w = 5) {
+  for (const [x, y] of at) {
+    const left = x < 48;
+    if (r.face === 'blink') p.dot('#06070d', x, y, w, 1);
+    else if (r.face === 'dazed') { p.line('#06070d', [x, y - 1], [x + w - 1, y + 1]); p.line('#06070d', [x + w - 1, y - 1], [x, y + 1]); }
+    else if (r.face === 'laugh') { p.line('#06070d', [x, y + 1], [x + 1, y], [x + w - 2, y], [x + w - 1, y + 1]); }
+    else {
+      p.dot('#06070d', x - 1, y - 1, w + 2, 1);                       // heavy upper lid
+      p.dot(color, x, y, w, 1);
+      p.dot('#ffffff', left ? x + w - 1 : x, y, 1, 1);
+      for (let i = 0; i < w; i++) p.eyes.add(Math.round(y) * HD_W + Math.round(x) + i);   // stays lit on the shadow form
+    }
+  }
 }
