@@ -41,11 +41,11 @@ def halo(a, cx, cy, c):
             d = ((dx / 7.5) ** 2 + (dy / 6.5) ** 2) ** .5
             if 1.0 < d < 1.9: blend(a, cx + dx, cy + dy, c, 0.7 * ((1.9 - d) / .9) ** 1.5)
 def eye_art(a, cx, cy, side, st, closed):
-    """Big eye (about 15x15 at 2x) centred on (cx, cy); side -1 = viewer's left. Lid slants down toward the nose (angry)."""
+    """Big eye (about 15x15 at 2x) centred on (cx, cy); side -1 = viewer's left. Level eye (the brows carry the anger)."""
     src = hexc(st['iris']) if max(hexc(st['iris'])[:3]) >= 70 else hexc(st.get('glow') or '#c084fc'); iris = vivid(src); shade = mix(iris, 0.45); GLOW[0] = iris
     style = st['style']; R = 7.5; hh = 6.5 if style != 'sharp' else 5.0
     nose = -side  # direction toward the nose along x
-    def slant(dx): return (dx * nose) * 0.55          # lid line drops toward the nose
+    def slant(dx): return 0.0                         # eyes stay level; only the brows slant
     if closed:
         for dx in range(-7, 8):
             t = dx / 7.0; y = cy + 2 + int(round(2.2 * (1 - t * t))) - 3 + int(round(slant(dx) * 0.3))
