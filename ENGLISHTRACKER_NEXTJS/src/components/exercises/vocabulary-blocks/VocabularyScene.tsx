@@ -867,7 +867,7 @@ export default function VocabularyScene({
         canvas.height = 192;
       }
       const actorPose = lastBossPoseRef.current;
-      const pose = actorPose === 'hit' ? 'hit' : actorPose === 'fall' ? 'defeated' : actorPose === 'attack' || actorPose === 'charge' || actorPose === 'flex' ? 'attack' : 'idle';
+      const pose = actorPose === 'hit' ? 'hit' : actorPose === 'fall' ? 'defeated' : actorPose === 'attack' || actorPose === 'flex' ? 'attack' : 'idle';
       if (drawHero3DToCanvas(ctx, {
         warriorId: BOSS_3D_HERO[cur.stageId], form: 4, pose,
         frame: lastStepRef.current, move: pose === 'attack' ? 'slashDown' : undefined,
