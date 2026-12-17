@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { usePixelStyle, type PixelStyle } from '@/lib/pixel-style';
+import { chibiFrontUrl } from '@/lib/sprite-sheet-loader';
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
 /** Rendered sprites are cached as data URLs so a hero is only drawn once per form. */
@@ -81,6 +82,7 @@ interface Props {
 export function HeroSprite({ heroId, form, scale = 3, className, label }: Props) {
   const host = useRef<HTMLSpanElement>(null);
   const style = usePixelStyle();
+  const front = chibiFrontUrl(heroId, form);
   const [src, setSrc] = useState<string | null>(() => cache.get(`${style}:${heroId}:${form}`) ?? null);
 
   useEffect(() => {
@@ -97,6 +99,17 @@ export function HeroSprite({ heroId, form, scale = 3, className, label }: Props)
     io.observe(el);
     return () => io.disconnect();
   }, [heroId, form, style]);
+
+  // Outside the fight the hero faces the camera (the new art's front view); only the battle scene turns it sideways.
+  if (front) {
+    const h = Math.round(50 * scale);
+    return (
+      <span ref={host} className={className} style={{ display: 'inline-flex', alignItems: 'flex-end', justifyContent: 'center', width: 64 * scale, height: 48 * scale }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={front} alt={label ?? ''} width={h} height={h} style={{ width: h, height: h, marginBottom: -Math.round(2 * scale) }} />
+      </span>
+    );
+  }
 
   return (
     <span ref={host} className={className} style={{ display: 'inline-block', width: 64 * scale, height: 48 * scale }}>

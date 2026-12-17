@@ -67,6 +67,53 @@ export function preloadHeroSheets(): void {
   for (const id of CHIBI_SHEET_IDS) for (const t of [1, 2, 3, 4]) { const u = heroSheetFor(id, t)?.url; if (u) getOrLoadImage(u); }
 }
 
+/** Where the hero's body is centred inside its 64px frame: the old chibi stands at x=22, the new sheets are centred (~30). */
+export function heroRootX(): number { return getPixelStyle() === 'new' ? 30 : 22; }
+
+/** URL of the front-facing chibi (calm, eyes open) for a hero form, or null when it has none / the old style is on. */
+export function chibiFrontUrl(id: string | undefined, form: number): string | null {
+  if (!id || getPixelStyle() !== 'new' || !CHIBI_SHEET_IDS.includes(id)) return null;
+  const t = chibiTier(form);
+  return `/heroes/chibi/${id}${t === 1 ? '' : `_t${t}`}.png`;
+}
+
+const headBoxes = new Map<string, { cx: number; top: number }>();
+/** Where the head sits in a front chibi: horizontal centre of the figure and the top row of its hair, so a crop can frame the face. */
+export function chibiHeadBox(img: HTMLImageElement): { cx: number; top: number } {
+  const hit = headBoxes.get(img.src);
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  let box = { cx: c.width / 2, top: 8 };
+  if (g) {
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let top = -1;
+    let lo = c.width;
+    let hi = -1;
+    for (let y = 0; y < c.height && (top < 0 || y < top + 12); y++) {
+      for (let x = 0; x < c.width; x++) {
+        if (d[(y * c.width + x) * 4 + 3] > 40) { if (top < 0) top = y; if (x < lo) lo = x; if (x > hi) hi = x; }
+      }
+    }
+    if (top >= 0) box = { cx: (lo + hi + 1) / 2, top };
+  }
+  headBoxes.set(img.src, box);
+  return box;
+}
+
+/** Front-facing chibi (angry eyes open / eyes closed) for the pre-ultimate cut-in; null while loading, or in the old pixel style. */
+export function chibiFrontFor(id: string | undefined, form: number): { open: HTMLImageElement; closed: HTMLImageElement } | null {
+  if (!id || getPixelStyle() !== 'new' || !CHIBI_SHEET_IDS.includes(id)) return null;
+  const t = chibiTier(form);
+  const base = `/heroes/chibi/${id}${t === 1 ? '' : `_t${t}`}`;
+  const open = getOrLoadImage(`${base}_p.png`); // angry close-up, big eyes, 128x96
+  const closed = getOrLoadImage(`${base}_pc.png`);
+  return open && closed ? { open, closed } : null;
+}
+
 function getOrLoadImage(url: string): HTMLImageElement | null {
   if (typeof window === 'undefined') return null;
   let img = imageCache.get(url);
