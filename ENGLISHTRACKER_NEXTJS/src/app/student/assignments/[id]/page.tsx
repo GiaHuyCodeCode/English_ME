@@ -309,6 +309,7 @@ function ExercisePageContent() {
         ghostSessionId: session?.id,
         sessionAnswers: session?.answers,
         sessionMilestonesMs: session?.milestonesMs,
+        wordIdsByHero: session?.wordIdsByHero,
       });
       handleSavedSubmission(sub);
     } catch (err) {

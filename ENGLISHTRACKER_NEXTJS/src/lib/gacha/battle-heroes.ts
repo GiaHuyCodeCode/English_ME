@@ -106,3 +106,34 @@ export function addMasteryWord(
   if (!list.includes(wordId)) list.push(wordId);
   return into;
 }
+
+/**
+ * Maps recorded mastery word keys (assignment client UUIDs or words) to canonical backend VocabCardEntity IDs
+ * from the active session, so assignment & practice battles always credit Mastery points on the server.
+ */
+export function resolveMasteryWordsForSession(
+  wordIdsByHero: Record<string, string[]> | undefined,
+  localCards?: readonly { id?: string; word: string }[],
+  sessionCards?: readonly { id: string; word: string }[],
+): Record<string, string[]> | undefined {
+  if (!wordIdsByHero) return undefined;
+  if (!sessionCards?.length) return wordIdsByHero;
+  const sessionIdSet = new Set(sessionCards.map((c) => c.id));
+  const sessionIdByWord = new Map(sessionCards.map((c) => [c.word.trim().toLowerCase(), c.id]));
+  const localWordById = new Map<string, string>();
+  for (const c of localCards ?? []) {
+    if (c.id) localWordById.set(c.id, c.word.trim().toLowerCase());
+  }
+  const resolved: Record<string, string[]> = {};
+  for (const [heroId, ids] of Object.entries(wordIdsByHero)) {
+    const list: string[] = [];
+    for (const rawId of ids ?? []) {
+      const canonical = sessionIdSet.has(rawId)
+        ? rawId
+        : sessionIdByWord.get(localWordById.get(rawId) ?? rawId.trim().toLowerCase());
+      if (canonical && !list.includes(canonical)) list.push(canonical);
+    }
+    if (list.length > 0) resolved[heroId] = list;
+  }
+  return Object.keys(resolved).length > 0 ? resolved : undefined;
+}

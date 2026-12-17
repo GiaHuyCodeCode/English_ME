@@ -1,8 +1,8 @@
 .tunnel, .stageSet { position: absolute; inset: 0; overflow: hidden; background: #05060a; }
 .cam { position: absolute; inset: 0; transform-origin: 50% 47%; }
 .hall { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.rung { fill: none; stroke: var(--neon); stroke-width: 2px; vector-effect: non-scaling-stroke; }
-.neonLines line, .neonLines rect { fill: none; stroke: var(--neon); stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.rung { fill: none; stroke: var(--neon); stroke-width: 2px; vector-effect: non-scaling-stroke; transition: stroke 320ms ease; }
+.neonLines line, .neonLines rect { fill: none; stroke: var(--neon); stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linecap: round; transition: stroke 320ms ease; }
 .neonLines { filter: drop-shadow(0 0 6px var(--neon)) drop-shadow(0 0 18px var(--neon)); }
 .rays { position: absolute; inset: 0; opacity: .5; mix-blend-mode: screen; pointer-events: none;
   background: repeating-conic-gradient(from 0deg at 50% 47%, color-mix(in srgb, var(--neon) 55%, transparent) 0 .7deg, transparent .7deg 7deg);
@@ -48,4 +48,4 @@
 @keyframes boardIn { from { transform: scaleX(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pyro { from { transform: scaleY(.72); opacity: .75; } to { transform: scaleY(1.08); opacity: 1; } }
 @media (max-aspect-ratio: 1/1) { .board { top: 11%; height: 30%; } .podium { top: 61%; } }
-@media (prefers-reduced-motion: reduce) { .rays, .beams i, .pyro, .stageSet, .board { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rays, .beams i, .pyro, .stageSet, .board { animation: none; } .rung, .neonLines line, .neonLines rect { transition: none; } }

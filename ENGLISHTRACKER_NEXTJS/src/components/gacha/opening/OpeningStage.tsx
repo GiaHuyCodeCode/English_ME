@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { FastForward } from 'lucide-react';
 import { useScrollLock } from '@/lib/use-scroll-lock';
-import type { OpenResult } from '@/lib/gacha/api';
+import type { BagKind, OpenResult } from '@/lib/gacha/api';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { RANKS } from '@/lib/gacha/rank';
 import { HERO_PALETTE } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import { heroRamp } from '@/components/exercises/vocabulary-blocks/pixel-fx-layer';
 import { createPixelFxClient, type PixelFxClient } from '@/components/exercises/vocabulary-blocks/pixel-fx-client';
 import { PFX } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
-import { HeroSprite } from '../HeroSprite';
-import type { BagKind } from '@/lib/gacha/api';
+import { HeroSprite, preloadHeroSprite } from '../HeroSprite';
 import { PixelChest, CHEST_LOOK } from '../PixelChest';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
@@ -22,13 +22,29 @@ import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
 import { StarUpCeremony } from './StarUpCeremony';
 import { SpinCard } from './SpinCard';
+import { FactStageHud } from './FactStageHud';
 import { formLabel } from '@/lib/gacha/forms';
 import { companionFx, pityCue } from './cues';
 import { HERO_WEAPON_FORGE } from '@/lib/weapon-forge';
-import { buildTimeline, timelineEnd, TEAR_AUTO_SECONDS, type TimelineStep } from './timeline';
+import {
+  buildOpeningWarmList,
+  canFastForward,
+  factStageFxPlan,
+  openingAriaLabel,
+  resolveStageTone,
+} from './fact-stage';
+import {
+  buildTimeline,
+  tearDurationFor,
+  timelineEnd,
+  TEAR_AUTO_SECONDS,
+  type BeatKind,
+  type TimelineStep,
+} from './timeline';
 import styles from './OpeningStage.module.css';
 
 const HIT_STOP_MS = 90;
+const HOLD_THRESHOLD_MS = 120;
 const FALLBACK: readonly [string, string, string] = ['#1d2a12', '#f2678e', '#ffe3ea'];
 
 export function openingPalette(heroId: string): readonly [string, string, string] {
@@ -63,6 +79,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   );
   const end = useMemo(() => timelineEnd(steps), [steps]);
   const beats = useMemo(() => (hero ? buildBeats(hero, factMode) : []), [hero, factMode]);
+  const fxPlan = useMemo(() => (hero ? factStageFxPlan(hero) : null), [hero]);
   const [dark, main, hot] = openingPalette(result.heroId);
 
   const [view, setView] = useState({ w: 1280, h: 800 });
@@ -79,12 +96,13 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     ? Math.max(3, Math.min(8, Math.floor(Math.min((view.w * 0.8) / 64, (view.h * 0.3) / 48))))
     : Math.max(4, Math.min(14, Math.floor(Math.min((view.w * 0.5) / 64, (view.h * 0.34) / 48))));
   const fxScale = Math.max(3, Math.round(Math.min(view.w / 320, view.h / 180)));
-  const viewRef = useRef(view);
-  viewRef.current = view;
 
   const [phase, setPhase] = useState<'bag' | 'play' | 'done'>('bag');
   const [held, setHeld] = useState(0); // 0..1 of the auto-tear window
   const [t, setT] = useState(0);
+  const [fastForward, setFastForward] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement>(null);
   const fxHost = useRef<HTMLDivElement>(null);
   const fx = useRef<PixelFxClient | null>(null);
   const lastBeat = useRef<string>('');
@@ -94,12 +112,48 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const pressStart = useRef<number | null>(null);
   const startX = useRef(0);
 
+  const speed = fastForward ? 2.5 : 1;
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+  const holdEligible = useRef(false);
+  const holdTimer = useRef<number | null>(null);
+  const phaseRef = useRef<'bag' | 'play' | 'done'>(phase);
+  phaseRef.current = phase;
+
   // The scene owns the whole screen: the page behind must not scroll, and a portal keeps it clear of any transformed ancestor.
   useScrollLock(true);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const skip = useCallback(() => { setT(end); setPhase('done'); }, [end]);
-  const tear = useCallback(() => setPhase((p) => (p === 'bag' ? 'play' : p)), []);
+
+  const cancelHold = useCallback(() => {
+    if (holdTimer.current != null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    holdEligible.current = false;
+    setFastForward(false);
+  }, []);
+
+  const startHold = useCallback(() => {
+    if (holdTimer.current != null) window.clearTimeout(holdTimer.current);
+    holdEligible.current = true;
+    holdTimer.current = window.setTimeout(() => {
+      holdTimer.current = null;
+      if (holdEligible.current) setFastForward(true);
+    }, HOLD_THRESHOLD_MS);
+  }, []);
+
+  const skip = useCallback(() => {
+    cancelHold();
+    setT(end);
+    setPhase('done');
+  }, [cancelHold, end]);
+
+  const tear = useCallback(() => {
+    pressing.current = false;
+    pressStart.current = null;
+    setPhase((p) => (p === 'bag' ? 'play' : p));
+  }, []);
 
   // Clock: waits for the tear, then walks the timeline. Hit-stop freezes it for a few frames.
   useEffect(() => {
@@ -111,18 +165,21 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
       const frozen = now < frozenUntil.current;
+      const activeSpeed = phaseRef.current === 'play' ? speedRef.current : 1;
       if (phase === 'bag') {
         waited += dt;
         const held01 = pressing.current && pressStart.current != null ? Math.min(1, (now - pressStart.current) / 1000 / 1) : 0;
         setHeld(Math.max(held01, Math.min(1, waited / TEAR_AUTO_SECONDS)));
         if (held01 >= 1 || waited >= TEAR_AUTO_SECONDS) tear();
       } else if (phase === 'play' && !frozen) {
-        clock += dt;
+        clock += dt * activeSpeed;
         setT(clock);
         if (clock >= end) setPhase('done');
       }
       const host = fxHost.current;
-      if (host && fx.current) fx.current.frame(host.clientWidth, host.clientHeight, fxScale, frozen ? 0 : dt, frozen, now);
+      if (host && fx.current) {
+        fx.current.frame(host.clientWidth, host.clientHeight, fxScale, frozen ? 0 : dt * activeSpeed, frozen, now);
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -130,38 +187,111 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   }, [phase, end, tear, fxScale]);
 
   useEffect(() => {
-    if (!fxHost.current) return;
+    if (!mounted || !hero || !fxHost.current) return;
     fx.current = createPixelFxClient(fxHost.current);
-    // Warm only what this one opening will use, so the Legendary scene never compiles effects mid-beat.
-    const companion = HERO_WEAPON_FORGE[result.heroId as keyof typeof HERO_WEAPON_FORGE]?.form4Companion ?? '';
-    const names = ['hitSpark', 'confetti', 'fireworkBurst', ...(result.legendary ? [companionFx(companion, new Set(Object.keys(PFX)))] : [])];
-    fx.current.warm(names.filter((n) => n in PFX) as Parameters<PixelFxClient['warm']>[0]);
+    // Warm base effects + at most 2 fact-phase PFX (BR-004), plus companion if legendary.
+    const companionRaw = HERO_WEAPON_FORGE[result.heroId as keyof typeof HERO_WEAPON_FORGE]?.form4Companion ?? '';
+    const companion = result.legendary ? companionFx(companionRaw, new Set(Object.keys(PFX))) : undefined;
+    fx.current.warm(buildOpeningWarmList(result.heroId, result.legendary, companion));
     return () => { fx.current?.dispose(); fx.current = null; };
-  }, [result.heroId, result.legendary]);
+  }, [mounted, hero, result.heroId, result.legendary]);
 
-  // The spin card's artwork is fetched while the bag is still being torn, so the card never waits on the network.
+  const form = Math.min(4, result.starAfter) as number;
+
+  // Preload both spin artwork and the eager chibi sprite so Fact 3 silhouette and flip render immediately.
   useEffect(() => {
     const img = new Image();
     img.src = `/heroes/art/${result.heroId}.webp`;
-  }, [result.heroId]);
+    preloadHeroSprite(result.heroId, form);
+  }, [result.heroId, form]);
 
   const step = phase === 'play' ? activeStep(steps, t) : null;
+  const stepKindRef = useRef<BeatKind | null>(step?.kind ?? null);
+  stepKindRef.current = step?.kind ?? null;
+
+  const fastForwardAllowed = canFastForward(phase, step?.kind ?? null);
+  useEffect(() => {
+    if (!fastForwardAllowed) cancelHold();
+  }, [fastForwardAllowed, cancelHold]);
+
+  // Global keyboard Space hold-to-2.5x + blur/visibility safety resets.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      if (e.target instanceof HTMLElement && e.target.closest('button, a, input, select, textarea')) return;
+      if (!canFastForward(phaseRef.current, stepKindRef.current)) return;
+      e.preventDefault();
+      startHold();
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') cancelHold();
+    };
+    const onVisibility = () => {
+      if (document.hidden) cancelHold();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('pointerup', cancelHold);
+    window.addEventListener('pointercancel', cancelHold);
+    window.addEventListener('blur', cancelHold);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('pointerup', cancelHold);
+      window.removeEventListener('pointercancel', cancelHold);
+      window.removeEventListener('blur', cancelHold);
+      document.removeEventListener('visibilitychange', onVisibility);
+      cancelHold();
+    };
+  }, [startHold, cancelHold]);
+
   const lidPopped = step?.kind === 'tear' && t - step.at > LID_POP_AT;
   useEffect(() => { if (lidPopped) playLidPop(reduced.current); }, [lidPopped]);
   const stepKey = step ? `${step.kind}:${step.factIndex ?? ''}` : phase;
 
-  // Each new beat: hit-stop, sparks, buzz.
+  // Keep CSS Web Animations playbackRate synced with Hold-to-2.5x across beat transitions.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof el.getAnimations !== 'function') return;
+    for (const anim of el.getAnimations({ subtree: true })) {
+      try {
+        anim.playbackRate = speed;
+      } catch {
+        // Ignore animations that disallow playbackRate adjustments
+      }
+    }
+  }, [speed, stepKey, phase]);
+
+  // Each new beat: hit-stop, sparks, fact-stage PFX, buzz.
   useEffect(() => {
     if (!step || lastBeat.current === stepKey) return;
     lastBeat.current = stepKey;
     const host = fxHost.current;
     const now = performance.now();
+    const beatTone = resolveStageTone({
+      kind: step.kind,
+      factIndex: step.factIndex,
+      legendary: result.legendary,
+      pityHit,
+    });
+    const fxPalette: [string, string, string] =
+      beatTone === 'gold' ? ['#4a3200', '#ffd24a', '#fff3b0'] : [dark, main, hot];
+
     if (step.kind === 'fact' || step.kind === 'flip') {
-      if (!reduced.current) frozenUntil.current = now + HIT_STOP_MS;
-      if (host && fx.current) {
-        const w = host.clientWidth;
-        const h = host.clientHeight;
-        fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: [dark, main, hot] }, now);
+      if (!reduced.current) {
+        frozenUntil.current = now + HIT_STOP_MS / speedRef.current;
+        if (host && fx.current) {
+          const w = host.clientWidth;
+          const h = host.clientHeight;
+          if (step.kind === 'fact' && step.factIndex === 1 && fxPlan) {
+            fx.current.spawn(PFX[fxPlan.weaponFx], { x: w / 2, y: h * 0.45, floorY: h * 0.8, scale: fxScale, seed: 11, palette: fxPalette }, now);
+          } else if (step.kind === 'fact' && step.factIndex === 2 && fxPlan) {
+            fx.current.spawn(PFX[fxPlan.ultiFx], { x: w / 2, y: h * 0.45, floorY: h * 0.8, scale: fxScale, seed: 17, palette: fxPalette }, now);
+          } else {
+            fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
+          }
+        }
       }
     }
     if ((step.kind === 'flip' || step.kind === 'banner') && host && fx.current && !reduced.current) {
@@ -185,20 +315,42 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: spread, palette: 'fire', layer: 'front' }, { ...at, seed: 5 }, now + 900, 1.6);
       fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: 0, palette: 'gold', layer: 'front' }, { ...at, seed: 13 }, now + 1700, 1.8);
     }
-    if (step.kind === 'legendaryExtra' && step.at > 0 && host && fx.current) {
+    if (step.kind === 'legendaryExtra' && step.at > 0 && host && fx.current && !reduced.current) {
       const key = companionFx(HERO_WEAPON_FORGE[result.heroId as keyof typeof HERO_WEAPON_FORGE]?.form4Companion ?? '', new Set(Object.keys(PFX)));
       const mod = (PFX as unknown as Record<string, Parameters<PixelFxClient['spawn']>[0]>)[key];
-      fx.current.spawn(mod, { x: host.clientWidth / 2, y: host.clientHeight * 0.46, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 11, palette: [dark, main, hot] }, now);
+      fx.current.spawn(mod, { x: host.clientWidth / 2, y: host.clientHeight * 0.46, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 11, palette: fxPalette }, now);
     }
-    playBeat(step.kind, step.factIndex ?? 0, reduced.current, step.kind === 'cardSpin' ? { dur: step.dur, legendary: result.legendary } : undefined);
-  }, [step, stepKey, dark, main, hot, result.heroId, fxScale]);
+    playBeat(
+      step.kind,
+      step.factIndex ?? 0,
+      reduced.current,
+      step.kind === 'cardSpin'
+        ? { dur: step.dur, legendary: result.legendary }
+        : step.kind === 'fact'
+          ? { fakeoutGold: step.factIndex === 2 && result.legendary && !pityHit }
+          : undefined,
+    );
+  }, [step, stepKey, dark, main, hot, result.heroId, result.legendary, pityHit, fxScale, fxPlan]);
 
   if (!hero || !mounted) return null;
 
-  const style = { '--accent': main, '--hot': hot } as CSSProperties;
-  const onDown = (e: React.PointerEvent) => { pressing.current = true; pressStart.current = performance.now(); startX.current = e.clientX; };
-  const onMove = (e: React.PointerEvent) => { if (pressing.current && Math.abs(e.clientX - startX.current) > 70) tear(); };
-  const onUp = () => { pressing.current = false; pressStart.current = null; };
+  const onDown = (e: React.PointerEvent) => {
+    if (phaseRef.current === 'bag') {
+      pressing.current = true;
+      pressStart.current = performance.now();
+      startX.current = e.clientX;
+    } else if (canFastForward(phaseRef.current, stepKindRef.current)) {
+      startHold();
+    }
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (phaseRef.current === 'bag' && pressing.current && Math.abs(e.clientX - startX.current) > 70) tear();
+  };
+  const onUp = () => {
+    pressing.current = false;
+    pressStart.current = null;
+    cancelHold();
+  };
 
   const fact = step?.kind === 'fact' && step.factIndex != null ? beats[step.factIndex] : null;
   const kind = step?.kind;
@@ -208,21 +360,48 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const showBanner = kind === 'banner' || kind === 'mpSurge' || kind === 'finale' || kind === 'toChest' || phase === 'done';
   const finaleOn = kind === 'finale' || kind === 'toChest' || phase === 'done';
   const rank = RANKS[hero.rank];
-  const form = Math.min(4, result.starAfter) as number;
   const factIndex = step?.factIndex ?? 0;
-  // The corridor wears the chest's colours, not the hero's: the hero stays a surprise until the flip.
+  const tone = resolveStageTone({
+    kind: kind ?? (phase === 'bag' ? 'bag' : 'finale'),
+    factIndex,
+    legendary: result.legendary,
+    pityHit,
+  });
+
+  const tearDur = tearDurationFor(result.isNew);
+  const factDur = step?.kind === 'fact' ? step.dur : 2.2;
+  const style = {
+    '--accent': main,
+    '--hot': hot,
+    '--tear-dur': `${tearDur}s`,
+    '--fact-dur': `${factDur}s`,
+  } as CSSProperties;
+
+  // The corridor wears the chest's colours until fakeout/pity gold takes over: the hero stays a surprise until the flip.
   const look = CHEST_LOOK[bagKind];
-  const neon = kind === 'fact' ? (factIndex % 2 === 0 ? look.neon : look.wall) : look.neon;
+  const neon = tone === 'gold' && phase !== 'bag'
+    ? '#ffd24a'
+    : kind === 'fact'
+      ? (factIndex % 2 === 0 ? look.neon : look.wall)
+      : look.neon;
   const zoomNow = 1.3 + held * 0.4;
   const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow})` } : undefined;
   const doorStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow / MAX_ZOOM})` } : undefined;
-  const camClass = kind === 'tear' ? styles.camTear : kind === 'fact' ? styles.camFact : phase === 'bag' ? styles.camIdle : '';
-  const doorClass = kind === 'tear' ? styles.dTear : kind === 'fact' ? styles.dFact : phase === 'bag' ? styles.dIdle : '';
-  const valueLen = fact?.value.en.length ?? 0;
-  // The doorway is narrow on a phone, so the text there can be a good deal bigger relative to it.
-  // ...but never so big that its longest word has to be cut: the panel is 88cqw wide inside its padding and a bold glyph is about 0.64em.
-  const longestWord = Math.max(1, ...(fact?.value.en ?? '').split(/\s+/).map((w) => w.length));
-  const valueSize = Math.min((valueLen > 18 ? 8.5 : valueLen > 11 ? 10.5 : 13) * (portrait ? 1.35 : 1), 88 / (0.64 * longestWord));
+  const camClass = kind === 'tear'
+    ? styles.camTear
+    : kind === 'fact'
+      ? (factIndex % 2 === 0 ? styles.camFact : styles.camFactAlt)
+      : phase === 'bag'
+        ? styles.camIdle
+        : '';
+  const doorClass = kind === 'tear'
+    ? styles.dTear
+    : kind === 'fact'
+      ? (factIndex % 2 === 0 ? styles.dFact : styles.dFactAlt)
+      : phase === 'bag'
+        ? styles.dIdle
+        : '';
+
   const items = beats.map((b, i) => (
     <div key={b.kind} className={styles.item} style={{ '--i': i } as CSSProperties}>
       <div className={styles.itemLabel}>{b.label.en}{b.label.vi ? ` · ${b.label.vi}` : ''}</div>
@@ -233,15 +412,32 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   ));
 
   return createPortal(
-    <div className={styles.stage} style={style} role="dialog" aria-modal="true" aria-label={`Mở túi: ${hero.name}`}
-      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+    <div
+      ref={stageRef}
+      className={styles.stage}
+      style={style}
+      role="dialog"
+      aria-modal="true"
+      aria-label={openingAriaLabel(hero.name, onStage)}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+    >
       {onStage ? (
         <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} backdrop={<HeroBackdrop heroId={result.heroId} />} board={showBanner ? (
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
-        <Tunnel key={kind === 'fact' ? `f${factIndex}` : kind === 'tear' ? 'tear' : 'idle'} neon={neon} wall={look.wall}
-          rays={kind === 'fact' && factIndex >= 1} camClass={camClass} camStyle={camStyle} doorClass={doorClass} doorStyle={doorStyle}>
+        <Tunnel
+          neon={neon}
+          wall={look.wall}
+          rays={kind === 'fact' && factIndex >= 1}
+          camClass={camClass}
+          camStyle={camStyle}
+          doorClass={doorClass}
+          doorStyle={doorStyle}
+        >
           {phase === 'bag' && (
             <div className={`${styles.doorBag} ${held > 0.05 && pressing.current ? styles.bagHeld : styles.bagIdle} ${cue !== 'none' ? styles.gold : ''}`} style={{ '--glow': look.neon } as CSSProperties}>
               <PixelChest kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
@@ -253,28 +449,37 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
               <div className={styles.leak} />
             </>
           )}
-          {fact && (
-            <div className={styles.panel} style={{ '--vs': `${valueSize}cqw` } as CSSProperties}>
-              <div className={styles.panelLabel}>{fact.label.en}{fact.label.vi ? ` · ${fact.label.vi}` : ''}</div>
-              <div className={styles.panelValue}>{fact.value.en}</div>
-              {fact.value.vi && <div className={styles.panelVi}>{fact.value.vi}</div>}
-              {fact.note && <div className={styles.panelNote}>{fact.note.en}{fact.note.vi ? ` · ${fact.note.vi}` : ''}</div>}
-            </div>
-          )}
         </Tunnel>
       )}
+
+      {fact && step?.kind === 'fact' && (
+        <FactStageHud
+          hero={hero}
+          fact={fact}
+          factIndex={factIndex}
+          form={form}
+          tone={tone}
+          palette={[dark, main, hot]}
+          speed={speed}
+          isNew={result.isNew}
+          reducedMotion={reduced.current}
+          beatElapsed={Math.max(0, t - step.at)}
+          portrait={portrait}
+        />
+      )}
+
       {kind === 'cardSpin' && step && (
         <SpinCard hero={hero} local={Math.max(0, t - step.at)} dur={step.dur} legendary={result.legendary} reducedMotion={reduced.current} />
       )}
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
       {pityHit && kind === 'flip' && <div className={styles.aura} />}
-      {(kind === 'tear' || kind === 'fact' || kind === 'flip' || kind === 'banner') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
+      {(kind === 'tear' || kind === 'flip') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
       {kind === 'tear' && <div className={styles.whiteEnd} />}
       {showHero && (
         <div className={styles.heroSlot}>
           <div className={kind === 'flip' ? styles.flip : ''}>
-            <HeroSprite heroId={result.heroId} form={form} scale={heroScale} className={styles.hero} label={hero.name} />
+            <HeroSprite heroId={result.heroId} form={form} scale={heroScale} className={styles.hero} label={hero.name} eager />
           </div>
         </div>
       )}
@@ -312,10 +517,25 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
         {kind === 'starUp' && <StarUpCeremony heroId={result.heroId} from={result.starBefore} to={result.starAfter} name={hero.name} />}
         {!result.isNew && (kind === 'mpSurge' || finaleOn) && <MpSurge gained={result.mpGained} />}
         {showBanner && (
-          <button type="button" className={styles.go} onClick={onDone} autoFocus={phase === 'done'} disabled={phase !== 'done'}
-            style={{ visibility: phase === 'done' ? 'visible' : 'hidden' }}>Vào rương</button>
+          <button
+            type="button"
+            className={styles.go}
+            onClick={onDone}
+            onPointerDown={(e) => e.stopPropagation()}
+            autoFocus={phase === 'done'}
+            disabled={phase !== 'done'}
+            style={{ visibility: phase === 'done' ? 'visible' : 'hidden' }}
+          >
+            Vào rương
+          </button>
         )}
       </div>
+      {fastForward && (
+        <div className={styles.speedBadge} aria-hidden="true">
+          <FastForward size={14} />
+          <span>2.5x</span>
+        </div>
+      )}
       {phase !== 'done' && (
         <button type="button" className={styles.skip} onClick={skip} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua</button>
       )}

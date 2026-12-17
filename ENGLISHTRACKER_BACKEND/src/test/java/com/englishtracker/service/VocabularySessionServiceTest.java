@@ -347,6 +347,51 @@ class VocabularySessionServiceTest {
         verify(sessions, never()).save(any());
     }
 
+    @Test
+    void finishReviewForAssignmentPracticeAwardsPracticeCoinsAndMasteryWithoutMutatingSrs() {
+        var vocabulary = mock(VocabularyService.class);
+        var repository = mock(VocabularyReviewSessionRepository.class);
+        var rewards = mock(com.englishtracker.service.gacha.RewardService.class);
+        var mastery = mock(com.englishtracker.service.gacha.MasteryService.class);
+        var service = new VocabularySessionService(vocabulary, repository, mock(VocabCardRepository.class),
+                mock(VocabProgressRepository.class), mock(AssignmentRepository.class), mock(SubmissionRepository.class),
+                mock(StudentRepository.class), mock(GhostPaceConfigRepository.class), mock(JdbcTemplate.class));
+        service.setRewards(rewards);
+        service.setMastery(mastery);
+
+        var student = student("Practice");
+        var session = new VocabularyReviewSession(student, "lesson-1", "dictation", "", List.of(FIRST, SECOND),
+                Instant.now().minusSeconds(5));
+        when(vocabulary.lockStudent(student.getId())).thenReturn(student);
+        when(repository.findByIdAndStudentId(session.getId(), student.getId())).thenReturn(Optional.of(session));
+        when(rewards.awardSession(eq(student.getId()), eq(session.getId()),
+                eq(com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE),
+                eq("lesson-1"), eq(2), eq(2), any()))
+                .thenReturn(new com.englishtracker.service.gacha.RewardService.RewardResult(11, 1, false));
+        when(mastery.recordWords(eq(student.getId()), anyMap(), any()))
+                .thenReturn(List.of(new com.englishtracker.service.gacha.MasteryService.StarChange("zoro", 1, 2, 100)));
+
+        var result = service.finishReview(student.getId(), session.getId(), new FinishVocabularySessionRequest(
+                List.of(
+                        new SessionAnswer(FIRST.id(), List.of(FIRST.word())),
+                        new SessionAnswer(SECOND.id(), List.of(SECOND.word()))
+                ),
+                null,
+                Map.of("zoro", List.of(FIRST.id().toString(), SECOND.id().toString()))
+        ));
+
+        assertEquals(100, result.score());
+        assertNotNull(result.reward());
+        assertEquals(1, result.reward().attemptNo());
+        assertEquals(1, result.starChanges().size());
+        verify(vocabulary, never()).recordSessionReviews(any(), any());
+        verify(rewards).awardSession(eq(student.getId()), eq(session.getId()),
+                eq(com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE),
+                eq("lesson-1"), eq(2), eq(2), any());
+        verify(mastery).recordWords(eq(student.getId()),
+                eq(Map.of("zoro", List.of(FIRST.id().toString(), SECOND.id().toString()))), any());
+    }
+
     private static VocabCardDto card(String word) {
         return new VocabCardDto(UUID.randomUUID(), word, null, List.of(), "", "", null, Instant.now());
     }

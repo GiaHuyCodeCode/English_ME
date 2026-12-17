@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -17,8 +17,8 @@ import {
   getAssignment,
   Assignment,
   Submission,
+  getCurrentUser,
   getStudentNames,
-  getStudentSubmission,
   getStudentVocabProgress,
   findVocabProgress,
   safeLocalStorageGet,
@@ -26,7 +26,13 @@ import {
   seedIfEmpty,
   VocabProgress,
 } from '@/lib/local-store';
-import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
+import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
+import { CoinsEarned } from '@/components/gacha/CoinsEarned';
+import { BffRequestError } from '@/lib/api-client';
+import { refreshGachaState } from '@/lib/gacha/store';
+import { buildHeroGateRedirect } from '@/lib/hero-gate';
+import { finishVocabularySession, type VocabularySessionReward } from '@/lib/vocab-review';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { audioManager } from '@/lib/audio';
 import { VocabCardItem } from '@/components/ui/VocabCardItem';
@@ -63,9 +69,19 @@ function LessonDetailPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [speakingWord, setSpeakingWord] = useState<string | null>(null);
   const [activeMode, setActiveMode] = useState<string | null>(null);
+  const [attemptKey, setAttemptKey] = useState(0);
+  const [studentName, setStudentName] = useState('');
   const [result, setResult] = useState<Submission | null>(null);
+  const [practiceReward, setPracticeReward] = useState<VocabularySessionReward | null | undefined>(undefined);
+  const [saveError, setSaveError] = useState<'retry' | 'reload' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [progressList, setProgressList] = useState<VocabProgress[]>([]);
+  const pendingSaveRef = useRef<{
+    answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[];
+    customScore?: number;
+    session?: VocabularySubmissionSession;
+  } | null>(null);
+  const online = useOnlineStatus();
 
   useEffect(() => {
     let active = true;
@@ -83,10 +99,13 @@ function LessonDetailPageContent() {
       }
       setAssignment(a);
 
-      const saved = safeLocalStorageGet('et_current_student') || '';
+      const sessionUser = getCurrentUser();
+      const saved =
+        sessionUser?.role === 'student'
+          ? sessionUser.displayName || sessionUser.username
+          : safeLocalStorageGet('et_current_student') || '';
       if (saved) {
-        const existing = getStudentSubmission(id, saved);
-        if (existing) setResult(existing);
+        setStudentName(saved);
         setProgressList(getStudentVocabProgress(saved));
       }
     };
@@ -152,13 +171,91 @@ function LessonDetailPageContent() {
   };
 
   const openMode = (mode: string) => {
+    setResult(null);
+    setPracticeReward(undefined);
+    setSaveError(null);
+    pendingSaveRef.current = null;
+    setAttemptKey((k) => k + 1);
     setActiveMode(mode);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleVocabularySubmit = (
+  const applyLocalPracticeResult = (
     answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[],
     customScore?: number
+  ) => {
+    const resolvedName = studentName || safeLocalStorageGet('et_current_student') || getStudentNames()[0] || 'Unknown';
+    const score =
+      customScore !== undefined
+        ? customScore
+        : answers.length > 0
+          ? Math.round((answers.filter((a) => a.isCorrect).length / answers.length) * 100)
+          : 0;
+
+    setResult({
+      id: 'mock-' + Date.now(),
+      assignmentId: id,
+      assignmentTitle: assignment.title,
+      studentName: resolvedName,
+      assignmentType: assignment.type,
+      score,
+      vocabAnswers: answers.map((a) => ({ ...a, correctAnswer: a.word })),
+      submittedAt: new Date().toISOString(),
+      durationMs: 0,
+    });
+  };
+
+  const finishPracticeSession = async (payload: {
+    answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[];
+    customScore?: number;
+    session?: VocabularySubmissionSession;
+  }) => {
+    const { answers, customScore, session } = payload;
+    if (!session?.id || !online) {
+      applyLocalPracticeResult(answers, customScore);
+      return;
+    }
+    setIsSubmitting(true);
+    setSaveError(null);
+    try {
+      const res = await finishVocabularySession(session.id, session.answers, session.milestonesMs, session.wordIdsByHero);
+      pendingSaveRef.current = null;
+      const resolvedName = studentName || safeLocalStorageGet('et_current_student') || getStudentNames()[0] || 'Unknown';
+      setPracticeReward(res.reward ?? null);
+      setResult({
+        id: res.id,
+        assignmentId: id,
+        assignmentTitle: assignment.title,
+        studentName: resolvedName,
+        assignmentType: assignment.type,
+        score: res.score,
+        vocabAnswers: res.answers,
+        submittedAt: new Date().toISOString(),
+        durationMs: res.durationMs,
+      });
+      void refreshGachaState().catch(() => {});
+    } catch (error) {
+      if (error instanceof BffRequestError && error.code === 'HERO_REQUIRED') {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/lessons/${id}`;
+        router.replace(buildHeroGateRedirect(currentPath));
+        return;
+      }
+      if (!online) {
+        applyLocalPracticeResult(answers, customScore);
+        return;
+      }
+      pendingSaveRef.current = payload;
+      setSaveError(error instanceof BffRequestError && [404, 409].includes(error.status) ? 'reload' : 'retry');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVocabularySubmit = (
+    answers: { word: string; studentAnswer: string; isCorrect: boolean; attempts?: number }[],
+    customScore?: number,
+    _dictationScore?: number,
+    session?: VocabularySubmissionSession
   ) => {
     // Flashcard has no score: finishing it flows straight into the multiple-choice quiz.
     if (activeMode === 'flashcard') {
@@ -166,30 +263,15 @@ function LessonDetailPageContent() {
       openMode('test');
       return;
     }
-    setIsSubmitting(true);
-    try {
-      const studentName = safeLocalStorageGet('et_current_student') || getStudentNames()[0] || 'Unknown';
-      const score =
-        customScore !== undefined
-          ? customScore
-          : answers.length > 0
-            ? Math.round((answers.filter((a) => a.isCorrect).length / answers.length) * 100)
-            : 0;
+    void finishPracticeSession({ answers, customScore, session });
+  };
 
-      setResult({
-        id: 'mock-' + Date.now(),
-        assignmentId: id,
-        assignmentTitle: assignment.title,
-        studentName,
-        assignmentType: assignment.type,
-        score,
-        vocabAnswers: answers.map((a) => ({ ...a, correctAnswer: a.word })),
-        submittedAt: new Date().toISOString(),
-        durationMs: 0,
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+  const resetPracticeAttempt = () => {
+    setResult(null);
+    setPracticeReward(undefined);
+    setSaveError(null);
+    pendingSaveRef.current = null;
+    setAttemptKey((k) => k + 1);
   };
 
   if (activeMode) {
@@ -208,11 +290,27 @@ function LessonDetailPageContent() {
           <h1 className="tower-heading">{assignment.title}</h1>
         </header>
 
-        <div className="tower-paper tower-workbench">
+        <div className="tower-paper tower-workbench space-y-4">
+          {saveError && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 border border-destructive/30 rounded-lg p-3 text-sm">
+              <span>{saveError === 'reload' ? 'Bộ từ đã thay đổi. Tải lại để mở lượt luyện mới.' : 'Chưa lưu được kết quả luyện tập. Câu trả lời vẫn được giữ.'}</span>
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => saveError === 'reload'
+                  ? resetPracticeAttempt()
+                  : pendingSaveRef.current && void finishPracticeSession(pendingSaveRef.current)}
+              >
+                {saveError === 'reload' ? 'Mở lượt mới' : 'Gửi lại'}
+              </Button>
+            </div>
+          )}
+          {result && practiceReward !== undefined && <CoinsEarned reward={practiceReward} />}
           <VocabularyExercise
-            key={activeMode}
+            key={`${activeMode}-${attemptKey}`}
             vocabCards={vocabCards}
             assignmentId={id}
+            enableAssignedSession={Boolean(studentName)}
             initialMode={activeMode as any}
             isRequirementWorkflow={false}
             hideTabs
@@ -222,10 +320,9 @@ function LessonDetailPageContent() {
             score={result?.score}
             durationMs={result?.durationMs}
             isPracticeOnly={true}
-            onRetry={() => setResult(null)}
+            onRetry={resetPracticeAttempt}
             onTabChange={(mode) => {
-              setActiveMode(mode);
-              setResult(null);
+              openMode(mode);
             }}
           />
         </div>

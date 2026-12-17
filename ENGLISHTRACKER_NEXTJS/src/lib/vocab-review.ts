@@ -113,7 +113,12 @@ export interface VocabularyStarChange {
   mpAfter: number;
 }
 
-export function finishVocabularySession(id: string, answers: VocabularySessionAnswer[], milestonesMs?: number[]) {
+export function finishVocabularySession(
+  id: string,
+  answers: VocabularySessionAnswer[],
+  milestonesMs?: number[],
+  wordIdsByHero?: Record<string, string[]>,
+) {
   return bffFetch<{
     id: string;
     mode: VocabularyReviewMode;
@@ -125,6 +130,6 @@ export function finishVocabularySession(id: string, answers: VocabularySessionAn
     starChanges?: VocabularyStarChange[];
   }>(
     `/api/vocab-progress/sessions/${encodeURIComponent(id)}`,
-    { method: 'POST', body: JSON.stringify({ answers, milestonesMs, wordIdsByHero: peekMastery() }) },
+    { method: 'POST', body: JSON.stringify({ answers, milestonesMs, wordIdsByHero: wordIdsByHero ?? peekMastery() }) },
   );
 }

@@ -21,6 +21,16 @@ export interface OpeningFacts {
 }
 
 export const TEAR_AUTO_SECONDS = 3;
+export const TEAR_DUR_NEW = 4.5;
+export const TEAR_DUR_DUP = 3.0;
+export const FACT_DURATIONS_NEW = [2.5, 1.8, 2.4, 2.1] as const;
+export const FACT_DURATIONS_DUP = [1.4, 1.1, 1.3, 1.2] as const;
+export const BANNER_DUR_NEW = 3;
+export const BANNER_DUR_DUP = 2.2;
+
+export function tearDurationFor(isNew: boolean): number {
+  return isNew ? TEAR_DUR_NEW : TEAR_DUR_DUP;
+}
 
 export function buildTimeline(r: OpeningFacts): TimelineStep[] {
   const steps: TimelineStep[] = [];
@@ -30,10 +40,14 @@ export function buildTimeline(r: OpeningFacts): TimelineStep[] {
     t += dur;
   };
 
-  add('tear', 4.5);
+  const tearDur = tearDurationFor(r.isNew);
+  add('tear', tearDur);
   // The light leaks through the tear while the bag is being ripped open.
-  steps.splice(1, 0, { kind: 'leak', at: 1.5, dur: 3, skippable: false });
-  for (let i = 0; i < 4; i++) add('fact', 2.2, { factIndex: i });
+  steps.splice(1, 0, r.isNew
+    ? { kind: 'leak', at: 1.5, dur: 3, skippable: false }
+    : { kind: 'leak', at: 1.0, dur: 2.0, skippable: false });
+  const factDurations = r.isNew ? FACT_DURATIONS_NEW : FACT_DURATIONS_DUP;
+  for (let i = 0; i < 4; i++) add('fact', factDurations[i], { factIndex: i });
   if (r.legendary) {
     add('legendaryExtra', 3.5);
     add('legendaryExtra', 3.5);
@@ -41,7 +55,7 @@ export function buildTimeline(r: OpeningFacts): TimelineStep[] {
   // A card spins out of the corridor, lands face up and zooms into the stage.
   add('cardSpin', r.legendary ? 4 : 3);
   add('flip', 3.2);
-  add('banner', 3);
+  add('banner', r.isNew ? BANNER_DUR_NEW : BANNER_DUR_DUP);
   if (!r.isNew) {
     add('mpSurge', 2.5);
     if (r.starAfter > r.starBefore) add('starUp', 3.5);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildTimeline, timelineEnd } from '../components/gacha/opening/timeline.ts';
+import { LID_POP_AT } from '../components/gacha/opening/audio.ts';
 
 const base = { legendary: false, isNew: true, starBefore: 1, starAfter: 1, pityHit: false };
 const kinds = (t) => t.map((s) => s.kind);
@@ -60,6 +61,34 @@ test('a final show plays after the banner (and after any MP surge or star-up), r
     assert.ok(k.indexOf('finale') > k.indexOf('banner'));
     assert.ok(buildTimeline(r).find((s) => s.kind === 'finale').dur >= 4);
   }
+});
+
+test('a new regular hero uses asymmetric fact beat durations [2.5, 1.8, 2.4, 2.1]', () => {
+  const facts = buildTimeline(base).filter((s) => s.kind === 'fact');
+  assert.deepEqual(
+    facts.map((s) => s.dur),
+    [2.5, 1.8, 2.4, 2.1],
+  );
+  assert.ok(facts[0].dur > facts[1].dur);
+  assert.ok(facts[2].dur > facts[1].dur);
+});
+
+test('a duplicate hero keeps 4 unskippable facts, lid pop room, >=4s finale, and runs >2s faster than a new hero', () => {
+  const dup = buildTimeline({ ...base, isNew: false });
+  const facts = dup.filter((s) => s.kind === 'fact');
+  assert.deepEqual(
+    facts.map((s) => s.factIndex),
+    [0, 1, 2, 3],
+  );
+  assert.ok(dup.every((s) => s.skippable === false));
+  const tear = dup.find((s) => s.kind === 'tear');
+  assert.ok(tear && tear.dur > LID_POP_AT, `tear.dur (${tear?.dur}) > LID_POP_AT (${LID_POP_AT})`);
+  const finale = dup.find((s) => s.kind === 'finale');
+  assert.ok(finale && finale.dur >= 4, `finale.dur (${finale?.dur}) >= 4`);
+  assert.ok(
+    timelineEnd(dup) < timelineEnd(buildTimeline(base)) - 2,
+    `dup end ${timelineEnd(dup)} < new end ${timelineEnd(buildTimeline(base))} - 2`,
+  );
 });
 
 test('a card spins after the last fact and before the stage (a turn longer for a legendary)', () => {

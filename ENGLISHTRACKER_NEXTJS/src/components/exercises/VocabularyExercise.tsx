@@ -58,6 +58,8 @@ import { Select } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 import { getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
+import { resolveMasteryWordsForSession } from '@/lib/gacha/battle-heroes';
+import { peekMastery } from '@/lib/gacha/mastery-buffer';
 
 // Heavy game modes (canvas VFX, dictation, shadowing) load only when the student opens that mode.
 const blockLoading = () => <div className="min-h-[240px] animate-pulse rounded-xl bg-muted/40" aria-busy="true" />;
@@ -70,6 +72,7 @@ export interface VocabularySubmissionSession {
   id: string;
   answers: VocabularySessionAnswer[];
   milestonesMs?: number[];
+  wordIdsByHero?: Record<string, string[]>;
 }
 
 interface Props {
@@ -280,10 +283,11 @@ export function VocabularyExercise({
     // Instant rematch: the UI is already on Boss 1; the race clock starts when this session arrives.
     const rematch = rematchPending && carried ? carried : null;
     void startVocabularySession(activeMode, assignmentId, request.signal, rematch ? { deckVersion: rematch.deckVersion } : undefined).then((next) => {
-      if (request.signal.aborted || assignedSessionLocked.current || !next.id) return;
+      if (request.signal.aborted || !next.id) return;
       const localWords = new Set(vocabCards.map((card) => normalizeWord(card.word)));
-      if (localWords.size === vocabCards.length && localWords.size === next.cards.length && next.cards.every((card) => localWords.has(normalizeWord(card.word)))) {
-        setAssignedSession(rematch && next.deckVersion === rematch.deckVersion ? { ...next, opponents: rematch.opponents } : next);
+      if (next.cards.length > 0 && next.cards.every((card) => localWords.has(normalizeWord(card.word)))) {
+        const resolved = rematch && next.deckVersion === rematch.deckVersion ? { ...next, opponents: rematch.opponents } : next;
+        setAssignedSession(assignedSessionLocked.current && resolved.deckVersion ? { ...resolved, deckVersion: null } : resolved);
       }
       setRematchPending(false);
     }).catch(() => { if (!request.signal.aborted) setRematchPending(false); });
@@ -609,8 +613,9 @@ export function VocabularyExercise({
           attempts: activeMode === 'test' ? [mcAnswers[localId]] : attemptHistory?.[localId] ?? [],
         };
       }) : undefined;
+      const wordIdsByHero = resolveMasteryWordsForSession(peekMastery(), vocabCards, session?.cards);
       onSubmit(finalAnswers, finalScore, currentDictationScore ?? undefined, session?.id && sessionAnswers
-        ? { id: session.id, answers: sessionAnswers, milestonesMs: milestones.current.length === session.cards.length ? [...milestones.current] : undefined }
+        ? { id: session.id, answers: sessionAnswers, milestonesMs: milestones.current.length === session.cards.length ? [...milestones.current] : undefined, wordIdsByHero }
         : undefined);
     },
     [
