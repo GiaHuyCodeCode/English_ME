@@ -1,4 +1,4 @@
-# Thiết kế: Bù bài và SRS cá nhân cho học viên vào giữa chừng
+# Thiết kế: SRS theo ngày nộp của từng học viên và bù bài cho học viên vào giữa chừng
 
 Ngày: 2026-12-18 · Trạng thái: chờ anh duyệt
 
@@ -17,7 +17,7 @@ Học sinh ít khi tự học lại, nên hệ thống phải **tự đưa** bà
 
 **Mục tiêu**
 - Em vào muộn nhận bài bù tự động, bài nào thể loại nào thì bù thể loại đó.
-- SRS cá nhân tính từ **ngày em hoàn thành**, không bám lịch lớp.
+- SRS của **mọi học viên, cũ lẫn mới**, tính từ **ngày em nộp thật**, không bám lịch lớp. Học viên cũ làm trễ bài ôn thì các mốc sau dịch theo.
 - Giáo viên có công tắc chế độ SRS cho lớp: **theo lớp** hoặc **theo lộ trình cá nhân**.
 
 **Không mục tiêu**
@@ -41,7 +41,7 @@ Một cài đặt cho cả lớp, lưu ở `ghost_pace_configs` (cùng chỗ v�
 | Giá trị | Ý nghĩa |
 | --- | --- |
 | `class` (mặc định, như hiện tại) | Mọi em theo lịch ôn của lớp. Không bù bài. |
-| `personal` | Học viên vào muộn được bù bài và chạy SRS cá nhân cho phần học bù. Em theo lớp từ đầu vẫn ôn theo lịch lớp cho các bài cùng ngày. |
+| `personal` | **Mọi học viên** chạy SRS theo ngày nộp thật của chính mình. Lịch ôn chung `daily-review-*` không còn phát. Học viên vào muộn còn được bù bài (3.3). |
 
 Giao diện: một thẻ trong `teacher/settings`, làm theo mẫu công tắc Auto SR đang có, kèm một dòng giải thích cho từng chế độ.
 
@@ -62,18 +62,25 @@ Lần đầu em mở danh sách bài trong ngày (giờ VN), với **từng th�
 
 Một thể loại có tối đa **một** bài bù mở tại một thời điểm. Danh sách của em = bài lớp hôm nay + các bài bù.
 
-### 3.4 SRS cá nhân
+### 3.4 SRS cá nhân (chế độ `personal`, mọi học viên)
 
-Em hoàn thành bài bù từ vựng ngày `D`:
-- Các thẻ vào `vocab_progress` của em ở stage 1 với `next_review_date = D + 1 ngày`.
-- Mỗi lần ôn xong: `next_review_date = ngày ôn xong + STAGE_INTERVALS[stage kế]`, đúng cơ chế đang có trong `VocabularyService`. Ôn trễ thì lịch dịch theo.
-- Từ em đã có tiến độ (do học ở bài khác) thì **không bị hạ stage**.
+**Mốc bắt đầu:** em nộp một bài từ vựng (bài lớp hoặc bài bù) vào ngày `D` (giờ VN). Các thẻ của bài vào `vocab_progress` của em ở stage 1, `next_review_date = D + 1 ngày`.
 
-Sửa gốc rễ: ở chế độ `personal`, `dueCards()` chỉ trả những thẻ **đã có dòng tiến độ và đến hạn**. Thẻ chưa từng được học không còn tự thành "đến hạn".
+**Mốc tiếp theo:** mỗi lần em ôn xong một thẻ, `next_review_date = ngày ôn xong + STAGE_INTERVALS[stage kế]` với `{1, 3, 7, 14, 30}`. Đây là cơ chế đang có trong `VocabularyService`, nên **ôn trễ thì lịch dịch theo**.
 
-### 3.5 Ẩn phần ôn của lớp cho phần học bù
+Ví dụ: bài nộp ngày 10, đến hạn ôn ngày 11. Học viên cũ làm trễ, ôn ngày 12 và đạt, thì lần ôn kế (cách 3 ngày) là ngày 15. Với bạn ôn đúng ngày 11 thì lần kế là ngày 14. Hai bạn có lịch khác nhau, và mỗi bạn đều đúng khoảng cách.
 
-Trong chế độ `personal`, với em vào muộn, bài `daily-review-<ngày>` của lớp chỉ giữ các thẻ thuộc **bài em theo lớp** (bài tạo từ ngày em vào). Thẻ thuộc bài em học bù bị ẩn, vì đã có lịch cá nhân. Nếu không còn thẻ nào thì ẩn cả bài ôn đó với em.
+**Học viên đã có tiến độ từ trước:** giữ nguyên `next_review_date` hiện có. Từ lần ôn kế tiếp trở đi mới tính theo ngày ôn thật. Không hạ stage của từ đã có tiến độ.
+
+**Em thấy bài ôn ở đâu:** một mục **"Ôn hôm nay"** riêng cho từng em, sinh từ các thẻ của em đã đến hạn (đúng luồng "Ôn từ đến hạn" đang có). Đây không phải một dòng `assignments`.
+
+**Sửa gốc rễ:** `dueCards()` ở chế độ `personal` chỉ trả những thẻ **đã có dòng tiến độ và đến hạn**. Thẻ chưa từng học không còn tự thành "đến hạn".
+
+**Chống ngập khi nghỉ lâu:** số thẻ ôn trễ hiện mỗi ngày bị chặn (mặc định 30), thẻ trễ lâu nhất lên trước, phần còn lại sang ngày sau. Con số 30 là quyết định của mình (xem 7).
+
+### 3.5 Bài ôn chung của lớp
+
+Ở chế độ `personal`: hệ thống **không phát** bài `daily-review-*` mới (tắt auto SR và `publishSr`), và các bài `daily-review-*` đã phát không còn hiện cho học viên. Lịch sử nộp cũ giữ nguyên. Nhờ vậy mỗi từ chỉ có một đường ôn, là đường cá nhân của em, và không có chuyện ôn hai lần.
 
 ### 3.6 Điểm và xếp hạng
 
@@ -81,8 +88,8 @@ Bài bù **không tính vào Bảng Vàng tuần và đua Ghost** (xem 7, quyế
 
 ### 3.7 Đổi công tắc
 
-- `class` sang `personal`: em vào muộn bắt đầu nhận bài bù từ ngày kế tiếp (hoặc lần mở sau). Tiến độ cũ giữ nguyên.
-- `personal` sang `class`: ngừng giao bài bù mới và ngừng hiện bài bù đang mở. Dữ liệu bù và tiến độ giữ nguyên, bật lại thì chạy tiếp.
+- `class` sang `personal`: bài `daily-review-*` ngừng phát và ngừng hiện. Mỗi em chạy lịch riêng từ `next_review_date` đang có. Học viên vào muộn bắt đầu nhận bài bù. Tiến độ cũ giữ nguyên.
+- `personal` sang `class`: auto SR phát lại như cũ, ngừng giao bài bù mới và ngừng hiện bài bù đang mở. Dữ liệu bù và tiến độ giữ nguyên, bật lại thì chạy tiếp.
 
 ## 4. Mô hình dữ liệu
 
@@ -102,13 +109,13 @@ Dùng khóa ngoại cascade để xóa bài dọn luôn các dòng bù, tránh d
 | Phần | Việc |
 | --- | --- |
 | `AssignmentService.listAssignments` (đường của học viên) | Thêm bài bù vào danh sách của em theo 3.3. Cấp bài bù bằng cách lười một lần mỗi ngày (giống auto SR). Khóa theo từng em để tránh cấp trùng. |
-| `AssignmentService` (bài ôn lớp) | Lọc thẻ `daily-review-*` theo 3.5 cho em vào muộn ở chế độ `personal`. |
+| `AssignmentService` (auto SR và `publishSr`) | Ở chế độ `personal`: không phát `daily-review-*` mới, ẩn các bài đã phát khỏi danh sách học viên (3.5). |
 | `SubmissionService` | Khi em nộp bài bù: đặt `completed_at`, loại khỏi Bảng Vàng và đua theo 3.6. |
 | `VocabularySessionService.dueCards` | Theo 3.4. |
-| `VocabularyService` | Khởi tạo tiến độ cá nhân khi em xong bài bù từ vựng. |
+| `VocabularyService` | Khởi tạo tiến độ theo ngày nộp thật khi em nộp bài từ vựng (bài lớp hoặc bù). Giới hạn số thẻ ôn trễ mỗi ngày. |
 | `ghost_pace_configs`, endpoint và `teacher/settings` | Công tắc chế độ SRS. |
-| Giao diện học viên | Nhãn **Bài bù** kèm ngày gốc ("bài ngày 12/11"), chỉ báo "Còn N bài nữa là em theo kịp lớp". |
-| Giao diện giáo viên | Đủ để thấy mỗi em còn bao nhiêu bài bù (bản tối thiểu: một cột trong danh sách học viên). |
+| Giao diện học viên | Mục **Ôn hôm nay** (3.4). Nhãn **Bài bù** kèm ngày gốc ("bài ngày 12/11"), chỉ báo "Còn N bài nữa là em theo kịp lớp". |
+| Giao diện giáo viên | Bản tối thiểu: mỗi em còn bao nhiêu bài bù và bao nhiêu thẻ ôn đang trễ. Giáo viên không còn thấy bài ôn chung của lớp trong chế độ này. |
 
 ## 6. Cách xây (Approaches)
 
@@ -120,17 +127,21 @@ Chọn **R**. (Anh chưa nói rõ chọn, nhưng đã đi tiếp từ đề xu�
 
 ## 7. Quyết định của mình, anh sửa nếu cần
 
-1. Công tắc là **một cài đặt cho cả lớp**, không đặt riêng từng em.
+1. Công tắc là **một cài đặt cho cả lớp**, không đặt riêng từng em. Chế độ `personal` áp dụng cho mọi học viên.
 2. "Thể loại" = trường `type` của bài. Không dùng `skill`.
 3. Khoảng cách SRS cố định `{1, 3, 7, 14, 30}`.
 4. Bài bù **không** vào Bảng Vàng tuần và Ghost. Phần thưởng cá nhân (XP, gacha) thì cần người xây kiểm tra `RewardService` và quyết định tiếp.
-5. Học viên vào lớp trước khi bật công tắc và chưa học hết bài cũ cũng được tính là "vào muộn" theo 3.2. Bật công tắc tức là họ bắt đầu nhận bài bù, đây là ý định của tính năng. Mình không giới hạn theo ngày bật như `auto_sr_since`.
+5. Học viên vào lớp trước khi bật công tắc, nếu chưa học hết bài cũ, cũng được tính là "vào muộn" theo 3.2. Bật công tắc tức là họ bắt đầu nhận bài bù, đây là ý định của tính năng. Mình không giới hạn theo ngày bật như `auto_sr_since`.
 6. Bài `repetition` không bù (bài ôn do hệ thống sinh).
+7. Hạn mức **30 thẻ ôn trễ mỗi ngày** là con số mình đặt để tránh ngập sau khi nghỉ lâu. Chưa có số liệu, anh có thể đổi hoặc bỏ.
+8. Bài bù chỉ áp dụng cho bài tạo **trước ngày em vào lớp**. Học viên cũ bỏ lỡ một bài sau khi đã vào lớp thì không được bù tự động.
 
 ## 8. Kiểm thử
 
 - Cấp bài bù: ngày có bài thể loại đó thì không cấp, ngày không có thì cấp bài cũ nhất, bài mở được giữ qua ngày, không cấp trùng khi hai lần đọc đồng thời.
 - Em có nhiều thể loại bù cùng lúc: mỗi thể loại một bài.
+- Chế độ `personal`: học viên cũ ôn trễ một ngày thì mốc sau dịch đúng một ngày. Hai học viên ôn khác ngày có lịch khác nhau. Không còn bài `daily-review-*` mới nào được phát.
+- Hạn mức ôn trễ: em có 100 thẻ trễ thì chỉ nhận 30, thẻ trễ lâu nhất lên trước.
 - `dueCards()` chế độ `personal`: em mới không nhận thẻ chưa học. Chế độ `class` giữ nguyên hành vi cũ.
 - Hoàn thành bài bù từ vựng: ngày ôn đầu = ngày xong + 1, ôn trễ thì dịch lịch, từ đã có tiến độ không bị hạ stage.
 - Lọc `daily-review` theo 3.5, kể cả bài ôn trộn thẻ từ bài lớp và bài bù.
