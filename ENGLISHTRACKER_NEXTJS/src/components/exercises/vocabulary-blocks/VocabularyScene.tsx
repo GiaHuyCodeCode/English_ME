@@ -36,7 +36,9 @@ import {
   LAUNCH_MOVES,
   computeHeroForm,
   getWarriorDef,
-  heroExchangeDurationMs,
+  heroExchangeTiming,
+  ultiProgressAt,
+  type HeroExchangeTiming,
   ULTI_CHARGE,
   ULTI_POSE,
   ultiPoseShare,
@@ -230,7 +232,10 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
 
 /** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
 function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isUlti: boolean, warriorId: string | null | undefined, pacing: ExchangePacing, turnAway: boolean, isStageClear: boolean, staggerMs: number, speed = 1): number {
-  return heroExchangeDurationMs({ combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear, speed, effectsFloor: ultiEffectsFloor(warriorId, staggerMs) });
+  return heroAttackTiming(combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear, staggerMs, speed).totalMs;
+}
+function heroAttackTiming(combo: ComboScript, keyboardOpen: boolean, isUlti: boolean, warriorId: string | null | undefined, pacing: ExchangePacing, turnAway: boolean, isStageClear: boolean, staggerMs: number, speed = 1): HeroExchangeTiming {
+  return heroExchangeTiming({ combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear, speed, effectsFloor: ultiEffectsFloor(warriorId, staggerMs) });
 }
 
 export default function VocabularyScene({
@@ -1071,12 +1076,16 @@ export default function VocabularyScene({
     const ranged = wrong && effectiveBossSkill ? isRangedBossSkill(effectiveBossSkill) : false;
     const script = resolveCombo({ heroSkillSpec, heroSkill, heroForm: actorForm, warriorId: actorWarriorId, isStageClear: effectiveClear });
     const timeline = wrong ? null : buildComboTimeline(script, combo);
-    const duration = wrong
-      ? bossUltimate
+    const heroTiming = wrong
+      ? null
+      : heroAttackTiming(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId, pacing, ultiTurnAway, effectiveClear, fxTuning?.staggerMaxMs ?? 0, rhythmFlow ? RHYTHM_SPEEDUP : 1);
+    const duration = heroTiming
+      ? heroTiming.totalMs
+      : bossUltimate
         ? keyboardOpen ? BOSS_ULTIMATE_KEYBOARD_MS : BOSS_ULTIMATE_MS
-        : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS
-      : heroAttackDurationMs(script, keyboardOpen, effectiveClear || promoting, heroSkillSpec?.warriorId ?? actorWarriorId, pacing, ultiTurnAway, effectiveClear, fxTuning?.staggerMaxMs ?? 0, rhythmFlow ? RHYTHM_SPEEDUP : 1);
-    const playMs = duration * (slowMotion ? SLOW_MOTION : 1);
+        : keyboardOpen ? BOSS_ATTACK_KEYBOARD_MS : BOSS_ATTACK_MS;
+    const slowK = slowMotion ? SLOW_MOTION : 1;
+    const playMs = duration * slowK;
     // Heavy blows (finishing a long word, a crit, a parry, an ultimate, a hot streak) knock the boss off its feet.
     const knockdown = !wrong && !effectiveClear && !isGhostMode && (heavyHit || promoting || Boolean(heroSkillSpec?.isUlti) || streak >= 3);
     bossAfterRef.current = null;
@@ -1215,14 +1224,18 @@ export default function VocabularyScene({
       // A clean standing frame (the live canvas may be mid-dash), cropped to the whole head (hats and ears start at row 4).
       const roblox3d = getBattleTuning().heroArtStyle === 'roblox3d';
       const sourceScale = roblox3d ? 4 : 1;
+      // The portrait is the hero who throws this ultimate, taken from the ultimate itself (the same spec that names the
+      // move), never from whatever form the props have already moved on to.
+      const cutForm: HeroForm = heroSkillSpec?.isUlti ? heroSkillSpec.paletteTier : actorForm;
+      const cutWarrior = heroSkillSpec?.isUlti && heroSkillSpec.warriorId ? heroSkillSpec.warriorId : actorWarriorId;
       const still = cutInStillCanvas(sourceScale);
       const sctx = still.getContext('2d');
       if (!sctx) return;
       sctx.clearRect(0, 0, still.width, still.height);
-      drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, glowEyes: true });
+      drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: cutForm, pose: 'idle', warriorId: cutWarrior, frame: 0, glowEyes: true });
       const el = ultiFx(styles.cutIn, undefined, undefined, ultColor);
       if (!el) return;
-      const front = chibiFrontFor(actorWarriorId, actorForm);
+      const front = chibiFrontFor(cutWarrior, cutForm);
       const face = document.createElement('canvas');
       if (roblox3d) {
         face.width = 128;
@@ -1230,7 +1243,7 @@ export default function VocabularyScene({
         face.dataset.front = '1';
         const g = face.getContext('2d');
         // A real close-up of the 3D face (eyes centred, lit, no body and no effects), not a crop of the full-body frame.
-        if (g && !drawHero3DFaceToCanvas(g, { warriorId: actorWarriorId, form: actorForm, glow: true })) {
+        if (g && !drawHero3DFaceToCanvas(g, { warriorId: cutWarrior, form: cutForm, glow: true })) {
           g.imageSmoothingEnabled = true;
           g.drawImage(still, 12 * sourceScale, 0, 40 * sourceScale, 31 * sourceScale, 0, 0, 128, 96);
         }
@@ -1322,7 +1335,10 @@ export default function VocabularyScene({
         return;
       }
       const elapsed = now - exchangeStartRef.current.at;
-      const progress = Math.min(1, elapsed / playMs);
+      // An ultimate's wind-up and closing pose keep their own pace; only the blows in between take the mode's stretch.
+      const progress = ultiMove && heroTiming
+        ? ultiProgressAt(elapsed, { totalMs: playMs, chargeMs: heroTiming.chargeMs * slowK, poseMs: heroTiming.poseMs * slowK }, ultiPose)
+        : Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ultiPose))) : progress;
       const vfxThrottled = !skipped && p >= lockFrom;
@@ -1497,7 +1513,7 @@ export default function VocabularyScene({
           ? ([bossBox.left - arenaBox.left + bossBox.width * 0.45 + bossDx, bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy] as const)
           : ([snapshot.bossX * width, height * 0.58] as const);
         lastVfxFrame = {
-          comboMs: ultiMove ? playMs * (1 - ULTI_CHARGE - ultiPose) : playMs,
+          comboMs: ultiMove && heroTiming ? playMs - (heroTiming.chargeMs + heroTiming.poseMs) * slowK : playMs,
           progress: p,
           nowMs: now,
           width,

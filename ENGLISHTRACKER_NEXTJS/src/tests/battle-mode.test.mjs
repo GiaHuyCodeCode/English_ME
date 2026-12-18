@@ -19,6 +19,7 @@ import {
   ULTI_EXCHANGE_MAX_MS,
   buildHeroSkillSpec,
   heroExchangeDurationMs,
+  heroExchangeTiming,
   heroSequenceDurationMs,
 } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
 import { ULTI_PEAK_BUDGET_MS } from '../components/exercises/vocabulary-blocks/fx-budget.ts';
@@ -188,8 +189,8 @@ test('turning away only on the last word: other ultimates skip the pose and are 
     const skip = heroExchangeDurationMs({ ...p, pacing, turnAway: false });
     assert.ok(skip < turn * 0.85, `skipping the pose saves a good share (${skip} vs ${turn})`);
     // the combo itself keeps its length: only the closing share changed
-    const combo = (ms, pose) => ms * (1 - ULTI_CHARGE - pose);
-    assert.ok(Math.abs(combo(skip, ultiPoseShare(false, false)) - combo(turn, ULTI_POSE)) < 5);
+    const mid = (p2) => { const t = heroExchangeTiming({ ...p, pacing, ...p2 }); return t.totalMs - t.chargeMs - t.poseMs; };
+    assert.ok(Math.abs(mid({ turnAway: false }) - mid({ turnAway: true })) < 5, 'the blows keep their length');
   }
   // a falling boss keeps a longer tail than a farewell ultimate
   assert.ok(ultiPoseShare(false, true) > ultiPoseShare(false, false));
@@ -201,4 +202,22 @@ test('turning away only on the last word: other ultimates skip the pose and are 
   assert.ok(exchangeHoldFor(BATTLE_PROFILES.cinematic, { ...p, turnAway: false }) < exchangeHoldFor(BATTLE_PROFILES.cinematic, p));
   assert.equal(BATTLE_PROFILES.cinematic.pacing.turnAwayOnlyLast, true);
   assert.equal(BATTLE_PROFILES.normal.pacing.turnAwayOnlyLast, false, 'normal keeps turning every time unless the teacher changes it');
+});
+
+test('an ultimate\'s stretch slows the blows only: the wind-up and the closing pose keep their normal-pacing length', async () => {
+  const { heroExchangeTiming, ultiProgressAt, ULTI_CHARGE, ultiPoseShare } = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
+  const p = { ...ultiParams(), isStageClear: false, isPromoting: true };
+  const plain = heroExchangeTiming({ ...p, pacing: { ...DEFAULT_PACING, ultiMaxMs: Infinity } });
+  const slow = heroExchangeTiming({ ...p, pacing: { ...DEFAULT_PACING, ulti: 2, ultiMaxMs: Infinity } });
+  assert.ok(Math.abs(slow.chargeMs - plain.chargeMs) < 3 && Math.abs(slow.poseMs - plain.poseMs) < 3, 'wind-up and pose unchanged');
+  const midPlain = plain.totalMs - plain.chargeMs - plain.poseMs;
+  const midSlow = slow.totalMs - slow.chargeMs - slow.poseMs;
+  assert.ok(midSlow > midPlain * 1.9 && midSlow < midPlain * 2.1, 'the blows take the stretch');
+  const q = ultiPoseShare(true, false);
+  assert.equal(ultiProgressAt(0, slow, q), 0);
+  assert.ok(Math.abs(ultiProgressAt(slow.chargeMs, slow, q) - ULTI_CHARGE) < 1e-9);
+  assert.ok(Math.abs(ultiProgressAt(slow.totalMs - slow.poseMs, slow, q) - (1 - q)) < 1e-9);
+  assert.equal(ultiProgressAt(slow.totalMs, slow, q), 1);
+  let last = -1;
+  for (let t = 0; t <= slow.totalMs; t += 20) { const v = ultiProgressAt(t, slow, q); assert.ok(v >= last); last = v; }
 });

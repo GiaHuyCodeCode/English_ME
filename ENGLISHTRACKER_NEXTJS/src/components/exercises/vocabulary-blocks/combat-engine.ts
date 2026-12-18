@@ -1284,7 +1284,7 @@ export function ultiPoseShare(turnAway: boolean, isStageClear: boolean): number 
   return turnAway ? ULTI_POSE : isStageClear ? 0.18 : 0.1;
 }
 
-export function heroExchangeDurationMs(params: {
+export interface HeroExchangeParams {
   combo: ComboScript;
   keyboardOpen: boolean;
   isUlti: boolean;
@@ -1298,22 +1298,67 @@ export function heroExchangeDurationMs(params: {
   effectsFloor?: (comboShare: number, finisherStart: number) => number;
   /** On-screen speed of the exchange (rhythm bonus < 1 shortens it); an ultimate never goes below its effects' floor. */
   speed?: number;
-}): number {
+}
+
+export interface HeroExchangeTiming {
+  totalMs: number;
+  /** An ultimate's wind-up, ms. The mode's stretch does not touch it: only the blows are slowed. */
+  chargeMs: number;
+  /** An ultimate's closing pose / tail, ms. Not stretched either. */
+  poseMs: number;
+}
+
+/**
+ * How long the hero's exchange plays and how it splits. An ultimate's stretch (Cinematic) slows the blows only: the
+ * wind-up before them and the closing pose (the hero walking back) keep the time they have at normal pacing.
+ */
+export function heroExchangeTiming(params: HeroExchangeParams): HeroExchangeTiming {
   const pacing = params.pacing ?? DEFAULT_PACING;
   const base = meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
   // The combo keeps its length: without the closing pose the exchange is the shorter by that pose's share.
   const poseCut = params.isUlti && params.turnAway === false
     ? (1 - ULTI_CHARGE - ULTI_POSE) / (1 - ULTI_CHARGE - ultiPoseShare(false, Boolean(params.isStageClear)))
     : 1;
-  const slowed = Math.round(base * heroTempo(params.warriorId) * (params.isUlti ? pacing.ulti * poseCut : pacing.combo));
+  const tempo = heroTempo(params.warriorId);
+  const slowed = Math.round(base * tempo * (params.isUlti ? pacing.ulti * poseCut : pacing.combo));
   const speed = params.speed ?? 1;
-  if (!params.isUlti) return Math.round(slowed * speed);
+  if (!params.isUlti) return { totalMs: Math.round(slowed * speed), chargeMs: 0, poseMs: 0 };
+  const poseShare = ultiPoseShare(params.turnAway !== false, !!params.isStageClear);
   // The mode's cap on an ultimate (never below the ultimate's own base length)...
   const capped = Math.min(slowed, Math.max(base, pacing.ultiMaxMs));
+  // ...with the wind-up and the closing pose kept at their length at normal pacing: only the blows take the stretch.
+  const plain = Math.round(base * tempo * poseCut);
+  const keepFixed = capped > plain;
+  const fixedShare = ULTI_CHARGE + poseShare;
+  const shaped = keepFixed ? capped - fixedShare * (capped - plain) : capped;
+  let total = Math.round(shaped * speed);
   // ...but never shorter than its effects need: the effects canvas is wiped when the exchange ends.
-  if (!params.effectsFloor) return Math.round(capped * speed);
-  const finisherStart = buildComboTimeline(params.combo).beats.at(-1)?.start ?? 0.5;
-  return Math.max(Math.round(capped * speed), params.effectsFloor(1 - ULTI_CHARGE - ultiPoseShare(params.turnAway !== false, !!params.isStageClear), finisherStart));
+  if (params.effectsFloor) {
+    const finisherStart = buildComboTimeline(params.combo).beats.at(-1)?.start ?? 0.5;
+    total = Math.max(total, params.effectsFloor(1 - ULTI_CHARGE - poseShare, finisherStart));
+  }
+  const fixedBase = keepFixed ? Math.round(plain * speed) : total;
+  return { totalMs: total, chargeMs: Math.round(ULTI_CHARGE * fixedBase), poseMs: Math.round(poseShare * fixedBase) };
+}
+
+export function heroExchangeDurationMs(params: HeroExchangeParams): number {
+  return heroExchangeTiming(params).totalMs;
+}
+
+/**
+ * Where an ultimate is (0..1, the engine's share-based progress) `elapsedMs` into an exchange of this timing: the
+ * wind-up and the closing pose run at their own pace, the blows in between take whatever time is left.
+ */
+export function ultiProgressAt(elapsedMs: number, timing: HeroExchangeTiming, poseShare: number): number {
+  const { totalMs, chargeMs, poseMs } = timing;
+  const midMs = totalMs - chargeMs - poseMs;
+  if (!(totalMs > 0)) return 1;
+  const e = Math.max(0, elapsedMs);
+  if (chargeMs <= 0 || poseMs <= 0 || midMs <= 0) return Math.min(1, e / totalMs);
+  const mid = 1 - ULTI_CHARGE - poseShare;
+  if (e < chargeMs) return (ULTI_CHARGE * e) / chargeMs;
+  if (e < chargeMs + midMs) return ULTI_CHARGE + (mid * (e - chargeMs)) / midMs;
+  return Math.min(1, 1 - poseShare + (poseShare * (e - chargeMs - midMs)) / poseMs);
 }
 
 /** Keep the current word through the boss exit and warrior reveal. */

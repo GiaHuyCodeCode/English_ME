@@ -1280,8 +1280,9 @@ export function DictationBlock({
       const ultiScript = (promotionSpec || (stageClearedNow && opponentMode !== 'ghost')) && heroSkillSpec.isUlti
         ? cinematicFor(profile, 'ulti', { warriorId: heroSkillSpec.warriorId, form: heroSkillSpec.paletteTier, keyboardOpen, reducedMotion })
         : null;
+      // The cut-in shows the hero who throws the ultimate (the form on stage), not the form it grows into after it.
       setUltiCutaway(ultiScript
-        ? { wordEvent, script: ultiScript, art: prepareCutawayArt(ultiScript, { warriorId: heroSkillSpec.warriorId, form: newForm, studentName: 'Hộ vệ' }) }
+        ? { wordEvent, script: ultiScript, art: prepareCutawayArt(ultiScript, { warriorId: heroSkillSpec.warriorId, form: heroSkillSpec.paletteTier, studentName: 'Hộ vệ' }) }
         : null);
       // The hero turns its back after an ultimate only on the last word when the mode asks for that (Cinematic): the
       // pose is a big share of an ultimate and added up over a lesson.
