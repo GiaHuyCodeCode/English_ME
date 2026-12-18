@@ -1122,7 +1122,8 @@ export default function VocabularyScene({
     // and on a phone the keyboard is open the whole time, so the close-up keeps playing and the fight waits for it.
     // The arena is never moved on Safari/iOS (see device-tier.ts) nor when the OS asks for reduced motion.
     const noShake = reducedMotion || noScreenShakeNow();
-    const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
+    // No hit-stop on Safari/iOS either: the held frame there reads as a freeze, not as weight.
+    const hitStop = !reducedMotion && !noScreenShakeNow() && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
     let slowUntil = 0;
