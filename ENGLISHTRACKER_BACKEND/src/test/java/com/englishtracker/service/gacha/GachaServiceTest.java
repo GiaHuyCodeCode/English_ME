@@ -79,29 +79,62 @@ class GachaServiceTest {
         assertThrows(Exception.class, () -> gacha.upgradeHero(student, first), "130 MP is not enough for star III");
     }
 
-    @Test
-    void fifthBagOfTheSameScopeIsGuaranteedNewAndPityResets() {
-        var heroes = pool("archmage");
-        for (int i = 0; i < 4; i++) store.saveCard(student, heroes.get(i).id(), 1, 0);
-        for (int i = 1; i <= 4; i++) {
-            OpenResult dup = gacha.open(student, bag(BagKind.THUONG, "archmage", "d" + i), NOON, FIRST);
-            assertFalse(dup.isNew());
-            assertEquals(i, dup.pityAfter());
-        }
-        OpenResult fifth = gacha.open(student, bag(BagKind.THUONG, "archmage", "d5"), NOON, FIRST);
-        assertTrue(fifth.isNew());
-        assertEquals(heroes.get(4).id(), fifth.heroId());
-        assertEquals(0, fifth.pityAfter());
+    private String schoolWithLegendary() {
+        return catalog.all().stream().filter(CatalogHero::legendary).map(CatalogHero::school).findFirst().orElseThrow();
+    }
+
+    private void setPity(int pity) {
+        var s = store.loadState(student);
+        store.saveState(student, new GachaStore.State(pity, s.pityScope(), s.bagsDay(), s.bagsToday(), s.starterLeft(), s.freeKhamPha(), s.freeThuong()));
     }
 
     @Test
-    void pityDoesNotApplyOnceTheWholePoolIsOwned() {
-        for (CatalogHero h : pool("archmage")) store.saveCard(student, h.id(), 1, 0);
-        for (int i = 1; i <= 5; i++) {
-            OpenResult r = gacha.open(student, bag(BagKind.THUONG, "archmage", "k" + i), NOON.plusSeconds(i), FIRST);
-            assertFalse(r.isNew());
-            assertEquals(0, r.pityAfter());
+    void tenthPullWithoutALegendaryIsGuaranteedOneAndPityResets() {
+        String school = schoolWithLegendary();
+        setPity(9);
+        // FIRST would pick the pool's first hero; the guarantee narrows the draw to legendaries only.
+        OpenResult r = gacha.open(student, bag(BagKind.THUONG, school, "g1"), NOON, FIRST);
+        assertTrue(r.legendary());
+        assertEquals(0, r.pityAfter());
+    }
+
+    @Test
+    void pityCountsEveryPullAndAnEarlyLegendaryResetsIt() {
+        String school = schoolWithLegendary();
+        var nonLegend = pool(school).stream().filter(h -> !h.legendary()).toList();
+        for (CatalogHero h : nonLegend) store.saveCard(student, h.id(), 1, 0);
+        // every non-legendary hero owned: FIRST keeps drawing the first pool hero, a plain duplicate, so pity climbs
+        int expected = 0;
+        for (int i = 1; i <= 3; i++) {
+            OpenResult r = gacha.open(student, bag(BagKind.THUONG, school, "c" + i), NOON, FIRST);
+            if (r.legendary()) { assertEquals(0, r.pityAfter()); expected = 0; } else { expected++; assertEquals(expected, r.pityAfter()); }
         }
+    }
+
+    @Test
+    void khamPhaCountsTowardsPityButStarUpgradeBagsDoNot() {
+        String school = schoolWithLegendary();
+        setPity(9);
+        var legendsHere = pool(school).stream().filter(CatalogHero::legendary).toList();
+        store.saveCard(student, pool(school).stream().filter(h -> !h.legendary()).findFirst().orElseThrow().id(), 1, 0);
+        OpenResult up = gacha.open(student, bag(BagKind.NANG_SAO, school, "u1"), NOON, FIRST);
+        assertEquals(9, up.pityAfter(), "an upgrade bag neither guarantees nor counts");
+        OpenResult kp = gacha.open(student, bag(BagKind.KHAM_PHA, school, "k1"), NOON.plusSeconds(1), FIRST);
+        assertTrue(kp.legendary());
+        assertTrue(legendsHere.stream().anyMatch(h -> h.id().equals(kp.heroId())));
+        assertEquals(0, kp.pityAfter());
+    }
+
+    @Test
+    void pityStaysAtItsCapWhenTheScopeHasNoLegendaryToGive() {
+        String school = catalog.schools().stream()
+                .filter(sc -> pool(sc).stream().noneMatch(CatalogHero::legendary)).findFirst().orElse(null);
+        if (school == null) return;
+        setPity(9);
+        for (CatalogHero h : pool(school)) store.saveCard(student, h.id(), 1, 0);
+        OpenResult r = gacha.open(student, bag(BagKind.THUONG, school, "n1"), NOON, FIRST);
+        assertFalse(r.legendary());
+        assertEquals(9, r.pityAfter());
     }
 
     @Test

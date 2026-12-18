@@ -518,7 +518,7 @@ test('dropping back to a lower form brings a fresh warrior, never one already in
       assert.deepEqual(next.filter((_, i) => i !== to), m.filter((_, i) => i !== to), 'other forms keep their warrior');
     }
   }
-  assert.equal(LEGENDARY_WARRIORS.length, 10);
+  assert.equal(LEGENDARY_WARRIORS.length, 30);
 });
 
 test('boss ultimate: powers up, lands four blows, then gloats', () => {

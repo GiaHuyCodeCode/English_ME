@@ -20,7 +20,7 @@ test('catalog lists every roster hero exactly once', () => {
 test('exactly the legendary roster is flagged legendary', () => {
   const flagged = HERO_CATALOG.filter((h) => h.legendary).map((h) => h.id).sort();
   assert.deepEqual(flagged, [...LEGENDARY_WARRIORS].sort());
-  assert.equal(flagged.length, 10);
+  assert.equal(flagged.length, 30);
 });
 
 test('every hero carries school, work, character, ulti and first technique', () => {

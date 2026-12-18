@@ -76,7 +76,7 @@ interface Props {
 
 export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone, queueLeft = 0, autoSkip = false, onSkipAll }: Props) {
   const hero = heroEntry(result.heroId);
-  const pityHit = result.isNew && pityBefore >= 4 && result.pityAfter === 0;
+  const pityHit = result.legendary && pityBefore >= 9 && result.pityAfter === 0;
   const cue = pityCue(pityBefore, pityHit);
   const steps = useMemo(
     () => buildTimeline({ legendary: result.legendary, isNew: result.isNew, starBefore: result.starBefore, starAfter: result.starAfter, pityHit }),

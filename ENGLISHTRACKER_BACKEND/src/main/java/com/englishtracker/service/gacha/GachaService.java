@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class GachaService {
     public static final int DAILY_BAGS = 5;
-    public static final int PITY_BAG = 5;
+    public static final int PITY_BAG = 10;
     public static final int DUPLICATE_MP = 60;
     private static final String STARTER = "STARTER";
 
@@ -77,21 +77,33 @@ public class GachaService {
         }
 
         String scopeKey = req.scopeType() + ":" + req.scopeId();
-        int pityBefore = scopeKey.equals(state.pityScope()) ? state.pity() : 0;
+        // Pity: every PITY_BAG-th hero bag without a legendary is guaranteed to be one. The counter is global (not per scope)
+        // and counts Thuong and Kham Pha bags; a pool with no legendary to give just keeps the counter at its cap.
+        int pityBefore = state.pity();
+        boolean counts = req.kind() != BagKind.NANG_SAO;
+        List<CatalogHero> legendPool = legendaryChoices(req.kind(), pool, unowned);
+        boolean guaranteed = counts && pityBefore + 1 >= PITY_BAG && !legendPool.isEmpty();
         CatalogHero hero;
         switch (req.kind()) {
-            case KHAM_PHA -> hero = pick(unowned, rng);
+            case KHAM_PHA -> hero = guaranteed ? pick(legendPool, rng) : pick(unowned, rng);
             case NANG_SAO -> hero = mine.get(rng.nextInt(mine.size()));
-            default -> hero = (pityBefore + 1 >= PITY_BAG && !unowned.isEmpty()) ? pick(unowned, rng) : pick(pool, rng);
+            default -> hero = guaranteed ? pick(legendPool, rng) : pick(pool, rng);
         }
         Applied applied = apply(student, hero.id());
 
         int pityAfter = pityBefore;
-        if (req.kind() == BagKind.THUONG) pityAfter = applied.isNew || unowned.isEmpty() ? 0 : pityBefore + 1;
+        if (counts) pityAfter = hero.legendary() ? 0 : Math.min(PITY_BAG - 1, pityBefore + 1);
         store.saveState(student, new State(pityAfter, scopeKey, day, bagsToday + 1, state.starterLeft(),
                 freeKham ? state.freeKhamPha() - 1 : state.freeKhamPha(),
                 freeThuong ? state.freeThuong() - 1 : state.freeThuong()));
         return record(student, req.idempotencyKey(), req.kind().name(), req, hero, applied, pityBefore, pityAfter);
+    }
+
+    /** The legendary heroes a bag could guarantee: unowned ones first, then any legendary in the pool (not for Kham Pha). */
+    private static List<CatalogHero> legendaryChoices(BagKind kind, List<CatalogHero> pool, List<CatalogHero> unowned) {
+        List<CatalogHero> fresh = unowned.stream().filter(CatalogHero::legendary).toList();
+        if (kind == BagKind.KHAM_PHA || !fresh.isEmpty()) return fresh;
+        return pool.stream().filter(CatalogHero::legendary).toList();
     }
 
     /** One of the four free opening bags: always a new hero while the pool has one; not counted in the daily limit. */

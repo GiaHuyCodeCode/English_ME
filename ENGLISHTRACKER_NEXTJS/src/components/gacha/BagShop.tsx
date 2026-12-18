@@ -177,17 +177,17 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
           })}
         </ul>
         <div className={styles.pityBar}>
-          <p className={styles.pity} role="img" aria-label={`Bảo hiểm: ${Math.min(pity, 4)} trên 4 rương trùng liên tiếp`}>
+          <p className={styles.pity} role="img" aria-label={`Bảo hiểm: ${Math.min(pity, 9)} trên 9 lần quay chưa ra huyền thoại`}>
             <span>Bảo hiểm</span>
-            {Array.from({ length: 4 }, (_, i) => <i key={i} className={i < pity ? styles.on : ''} />)}
-            <i className={`${styles.star} ${pity >= 4 ? styles.on : ''}`} />
+            {Array.from({ length: 9 }, (_, i) => <i key={i} className={i < pity ? styles.on : ''} />)}
+            <i className={`${styles.star} ${pity >= 9 ? styles.on : ''}`} />
           </p>
           <p className="text-sm text-[#c4c9dc]" aria-live="polite">
-            {pity >= 4
-              ? 'Rương Lữ Hành kế tiếp chắc ra hero mới.'
+            {pity >= 9
+              ? 'Rương Lữ Hành hoặc Khám Phá kế tiếp chắc ra hero Huyền Thoại.'
               : pity === 0
-                ? 'Ra trùng 4 lần liên tiếp, rương Lữ Hành kế tiếp chắc ra hero mới.'
-                : `Đã trùng ${pity}/4 lần. Còn ${4 - pity} lần nữa là rương sau chắc ra hero mới.`}
+                ? 'Cứ 10 lần quay (rương Lữ Hành, Khám Phá) chắc chắn có 1 hero Huyền Thoại.'
+                : `Đã quay ${pity}/10 lần chưa ra Huyền Thoại. Còn ${10 - pity} lần nữa là chắc chắn có.`}
           </p>
         </div>
       </div>
