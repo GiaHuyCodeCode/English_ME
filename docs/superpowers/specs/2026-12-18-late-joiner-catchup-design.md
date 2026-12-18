@@ -67,18 +67,23 @@ Lần đầu em mở danh sách bài trong ngày (giờ VN), với **từng th�
 2. Nếu thể loại đó đã có một bài bù **đang mở** (chưa nộp): giữ nguyên, không đổi.
 3. Ngược lại: giao **bài bù có ngày tạo xa nhất trong quá khứ** (cũ nhất) mà em chưa được giao.
 
-Một thể loại có tối đa **một** bài bù mở tại một thời điểm. Ngoài ra, mỗi lần cấp bài mới phải giữ hai trần của giáo viên (3.1):
+Học viên vẫn thấy mọi bài đã mở như hiện nay. Bài bù **không thay đổi quyền xem**, mà **đánh dấu** những bài cũ em cần làm ngay: chúng được đưa lên đầu danh sách việc cần làm kèm nhãn "Bài bù".
+
+Cấp bài theo hai vòng, và mỗi lần cấp phải giữ hai trần của giáo viên (3.1):
+- **Vòng 1:** mỗi thể loại chưa có bài bù mở thì lấy một bài cũ nhất của thể loại đó. Bài từ vựng đứng trước, sau đó theo ngày tạo cũ nhất.
+- **Vòng 2:** còn chỗ trống thì lấy thêm bài cũ nhất còn lại, bất kể thể loại, cho đến khi đầy trần. Nhờ vòng này, trần số từ mới thật sự có tác dụng (ví dụ nhiều bài từ vựng ngắn cùng mở).
 - Tổng số bài bù đang mở không vượt **số bài bù tối đa**.
 - Tổng số từ của các bài từ vựng bù đang mở không vượt **số từ bù tối đa**. Một bài từ vựng bù mới chỉ được cấp khi cộng thêm số từ của nó vẫn nằm trong trần. Ngoại lệ: nếu em chưa có bài từ vựng bù nào mở và bài cũ nhất có nhiều từ hơn trần, vẫn cấp bài đó một mình, nếu không bài này sẽ chặn mãi hàng đợi.
-- Khi nhiều thể loại cùng đủ điều kiện mà số bài bù tối đa không đủ chỗ cho tất cả, ưu tiên bài từ vựng trước, sau đó theo ngày tạo cũ nhất.
 
 Em nộp bài bù nào thì chỗ đó trống ra, hôm sau (hoặc lần mở kế) hệ thống cấp bài mới cho chỗ trống. Danh sách của em = bài lớp hôm nay + các bài bù.
 
 ### 3.4 SRS cá nhân (chế độ `personal`, mọi học viên)
 
-**Mốc bắt đầu:** em nộp một bài từ vựng (bài lớp hoặc bài bù) vào ngày `D` (giờ VN). Các thẻ của bài vào `vocab_progress` của em ở stage 1, `next_review_date = D + 1 ngày`.
+**Mốc bắt đầu:** em nộp một bài từ vựng (bài lớp hoặc bài bù) vào ngày `D` (giờ VN). Hiện nay hệ thống ghi một bài nộp vào **ngày tạo bài**, kể cả em làm trễ vài ngày (`creationDaySubmissionTime`). Vì vậy thêm một cột `submissions.completed_at` lưu thời điểm nộp thật. Ở chế độ `personal`, lịch SRS dùng cột này. Các thống kê khác (chuỗi ngày, tiến độ lớp) giữ nguyên cách tính cũ. Các thẻ của bài vào `vocab_progress` của em ở stage 1, `next_review_date = D + 1 ngày`.
 
 **Mốc tiếp theo:** mỗi lần em ôn xong một thẻ, `next_review_date = ngày ôn xong + STAGE_INTERVALS[stage kế]` với `{1, 3, 7, 14, 30}`. Đây là cơ chế đang có trong `VocabularyService`, nên **ôn trễ thì lịch dịch theo**.
+
+Ngày ôn luôn tính theo **ngày** giờ VN (đến hạn từ đầu ngày), không theo giờ phút.
 
 Ví dụ: bài nộp ngày 10, đến hạn ôn ngày 11. Học viên cũ làm trễ, ôn ngày 12 và đạt, thì lần ôn kế (cách 3 ngày) là ngày 15. Với bạn ôn đúng ngày 11 thì lần kế là ngày 14. Hai bạn có lịch khác nhau, và mỗi bạn đều đúng khoảng cách.
 
@@ -115,6 +120,7 @@ Migration mới (`V18`):
   - `assignment_id` (FK assignments, ON DELETE CASCADE),
   - `granted_on DATE NOT NULL`, `completed_at TIMESTAMPTZ NULL`,
   - `UNIQUE (student_id, assignment_id)`.
+- `submissions.completed_at TIMESTAMPTZ NULL`: thời điểm nộp thật, dùng cho SRS ở chế độ `personal`.
 
 Dùng khóa ngoại cascade để xóa bài dọn luôn các dòng bù, tránh dữ liệu mồ côi như báo cáo xóa bài trước đây đã nêu (`doc/BAO_CAO_SANH_NHIEM_VU_VOCABULARY.md`).
 
@@ -128,6 +134,7 @@ Dùng khóa ngoại cascade để xóa bài dọn luôn các dòng bù, tránh d
 | `VocabularySessionService.dueCards` | Theo 3.4. |
 | `VocabularyService` | Khởi tạo tiến độ theo ngày nộp thật khi em nộp bài từ vựng (bài lớp hoặc bù). Giới hạn số thẻ ôn trễ mỗi ngày. |
 | `ghost_pace_configs`, endpoint và `teacher/settings` | Công tắc chế độ SRS và hai số bài bù tối đa, từ bù tối đa. |
+| Dữ liệu học viên tải về (`/bootstrap`) | Thêm khóa `catchup` (các bài bù đang mở và số bài còn lại). Danh sách `assignments` giữ nguyên, trừ việc ẩn `daily-review-*` ở chế độ `personal`. |
 | Giao diện học viên | Mục **Ôn hôm nay** (3.4). Nhãn **Bài bù** kèm ngày gốc ("bài ngày 12/11"), chỉ báo "Còn N bài nữa là em theo kịp lớp". |
 | Giao diện giáo viên | Bản tối thiểu: mỗi em còn bao nhiêu bài bù và bao nhiêu thẻ ôn đang trễ. Giáo viên không còn thấy bài ôn chung của lớp trong chế độ này. |
 
