@@ -2,7 +2,15 @@
 import { WHITE } from "../../core/index.js";
 import { ramp, rnd, ease, fade, shockRing, PAL5 } from "./_sig.js";
 export const meta = { name: "Shadow army", desc: "A violet-edged pool spreads, three rows of helmeted soldier silhouettes with spears rise out of it eye-first, and a command ring pulses.", tags: ["signature", "shadow", "summon", "army", "one-shot"], size: [220, 150], origin: [110, 98], duration: 1.15, loop: false, fps: 30, bg: "dark", options: { palette: PAL5, seed: 217 } };
-function soldier(p, x, y, s, C, a, k) { p.rect(x - 4 * s, y - 20 * s * k - 1, 8 * s, 20 * s * k + 1, C[3], a); p.rect(x - 3 * s, y - 20 * s * k, 6 * s, 20 * s * k, C[0], a); p.disc(x, y - 22 * s * k, 4 * s, C[0], a); p.tri(x - 4 * s, y - 24 * s * k, x, y - 32 * s * k, x + 4 * s, y - 24 * s * k, C[0], a); p.beam(x + 6 * s, y, x + 6 * s, y - 34 * s * k, 1.4 * s, C[0], a); p.tri(x + 4.5 * s, y - 34 * s * k, x + 6 * s, y - 40 * s * k, x + 7.5 * s, y - 34 * s * k, C[0], a); if (k > 0.6) { p.dot(x - 1.5 * s, y - 22 * s * k, C[4], a); p.dot(x + 1.5 * s, y - 22 * s * k, C[4], a); p.glow(x, y - 22 * s * k, 5 * s, C[3], 0.5 * a); } }
+function soldier(p, x, y, s, C, a, k) {
+  const H = 22 * s * k;
+  p.glow(x, y - H * 0.6, 20 * s, C[2], 0.3 * a);
+  p.rect(x - 5 * s, y - H - 1.4, 10 * s, H + 1.4, C[4], a); p.rect(x - 3.8 * s, y - H, 7.6 * s, H, C[1], a);
+  p.disc(x, y - H - 3 * s, 5 * s, C[4], a); p.disc(x, y - H - 3 * s, 4 * s, C[1], a);
+  p.tri(x - 4.5 * s, y - H - 5 * s, x, y - H - 14 * s, x + 4.5 * s, y - H - 5 * s, C[4], a);
+  p.beam(x + 8 * s, y, x + 8 * s, y - 38 * s * k, 2 * s, C[3], a); p.tri(x + 6 * s, y - 38 * s * k, x + 8 * s, y - 46 * s * k, x + 10 * s, y - 38 * s * k, WHITE, a);
+  if (k > 0.5) { p.rect(x - 2.6 * s, y - H - 4 * s, 2 * s, 1.6, C[3], a); p.rect(x + 0.8 * s, y - H - 4 * s, 2 * s, 1.6, C[3], a); p.glow(x, y - H - 3 * s, 7 * s, C[3], 0.6 * a); }
+}
 export function draw(p, t, o) {
   const C = ramp(o), h = rnd(o.seed), u = t / meta.duration, fa = fade(u, 0.86, 1), k = ease(Math.min(1, u / 0.25));
   p.ellipse(0, 10, 40 * k, 9 * k, C[1], 0.9 * fa); shockRing(p, 0, 10, 40 * k, 9 * k, 1.6, C[3], 0.9 * fa);
