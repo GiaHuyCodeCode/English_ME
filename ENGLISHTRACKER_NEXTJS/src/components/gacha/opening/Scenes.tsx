@@ -83,22 +83,19 @@ export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, do
   );
 }
 
-/**
- * The reveal: the hero stands on a stone plinth in front of an arched window that shows its own world. The facts are
- * lettered straight on the wall either side; two torches light it. No frame boxes, no beams.
- */
+/** The reveal stage: spotlights above, a lit floor below, a curved board behind the podium. */
 export function StageSet({ accent, hot, dark, scene, board, backdrop }: { accent: string; hot: string; dark: string; scene: SceneId; board?: ReactNode; backdrop?: ReactNode }) {
+  const beams = scene === 'blades' || scene === 'arcane' || scene === 'grid' || scene === 'spirit';
   return (
     <div className={styles.stageSet} style={{ '--neon': hot, '--wall': accent } as CSSProperties} aria-hidden>
-      <div className={styles.niche}>
-        <SceneBackdrop scene={scene} dark={dark} main={accent} hot={hot} />
-        {backdrop}
-      </div>
+      <SceneBackdrop scene={scene} dark={dark} main={accent} hot={hot} />
+      {backdrop}
+      {beams && <div className={styles.beams}>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>}
       <div className={styles.board}>{board}</div>
-      <Torch side="l" />
-      <Torch side="r" />
       <div className={styles.floor} />
-      <div className={styles.plinth}><i /></div>
+      <div className={`${styles.pyro} ${styles.pyroL}`} />
+      <div className={`${styles.pyro} ${styles.pyroR}`} />
+      <div className={styles.podium} />
     </div>
   );
 }
