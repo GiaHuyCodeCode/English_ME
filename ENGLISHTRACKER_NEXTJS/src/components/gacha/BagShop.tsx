@@ -61,7 +61,6 @@ const regular = HERO_CATALOG.length - legendary;
 function blockReason(kind: BagKind, state: GachaState, entry: ShopEntry): string | null {
   if (kind === 'KHAM_PHA' && entry.owned >= entry.size) return 'Đã đủ bộ';
   if (kind === 'NANG_SAO' && entry.owned === 0) return 'Chưa có hero';
-  if (state.bagsToday >= state.dailyLimit) return 'Hết lượt hôm nay';
   return null;
 }
 /** Free chests of both kinds are counted on the Rương Lữ Hành card; Thường credits go first, Khám phá credits last. */
@@ -74,25 +73,28 @@ function freeKind(state: GachaState): BagKind {
 
 export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
   const fx = useRef<ShopFxHandle>(null);
-  const [qty, setQty] = useState<number>(1);
+  const [qtys, setQtys] = useState<Partial<Record<BagKind, number>>>({});
   const entry = state.shop.find((e) => e.scopeType === 'ALL');
   if (!entry) return null;
   const pity = state.pityScope === `ALL:${entry.scopeId}` ? state.pity : 0;
   // A free Khám phá credit is spent from the Rương Lữ Hành card, so the paid Khám phá chest waits until it is used.
   const starter = state.starterLeft > 0;
-  const dayLeft = Math.max(0, state.dailyLimit - state.bagsToday);
   /** Whether `n` chests of this kind can be opened together: enough coins (or free credits), enough of the day left. */
   const canOpen = (kind: BagKind, n = 1) => {
     if (kind === 'THUONG' && starter) return n === 1;
-    if (n > dayLeft) return false;
     if (kind === 'THUONG' && freeTotal(state) > 0) return n <= (freeKind(state) === 'THUONG' ? state.freeThuong : state.freeKhamPha) && blockReason(freeKind(state), state, entry) === null;
     if (kind === 'KHAM_PHA' && entry.size - entry.owned < n) return false;
     return blockReason(kind, state, entry) === null && (kind !== 'KHAM_PHA' || state.freeKhamPha === 0) && state.coins >= entry.prices[kind] * n;
   };
-  const QTY = [1, 3, 5, 10] as const;
-  const qtyLit = (n: number) => BAGS.some((bag) => canOpen(bag.kind, n));
-  const litNow = qtyLit(qty) ? qty : 1;
-  const litKey = BAGS.map((bag) => (canOpen(bag.kind, litNow) ? '1' : '0')).join('');
+  /** The most chests of one kind that can be opened at once (never above MAX_QTY, at least 1). */
+  const MAX_QTY = 5;
+  const maxFor = (kind: BagKind) => {
+    let m = 1;
+    for (let n = 2; n <= MAX_QTY; n++) if (canOpen(kind, n)) m = n;
+    return m;
+  };
+  const qtyFor = (kind: BagKind) => Math.min(qtys[kind] ?? 1, maxFor(kind));
+  const litKey = BAGS.map((bag) => (canOpen(bag.kind, qtyFor(bag.kind)) ? '1' : '0')).join('');
 
   return (
     <section aria-label="Cửa hàng rương" className="space-y-4">
@@ -103,32 +105,7 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
             Đã có {entry.owned}/{entry.size} hero
           </p>
         </div>
-        <p className="text-sm font-semibold text-[#fff3d6] tabular-nums" aria-live="polite">
-          Hôm nay {state.bagsToday}/{state.dailyLimit} rương
-        </p>
       </div>
-
-      {!starter && (
-        <div role="radiogroup" aria-label="Số rương mở một lần" className={styles.qty}>
-          <span>Số rương</span>
-          {QTY.map((n) => {
-            const lit = qtyLit(n);
-            return (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={qty === n}
-                disabled={!lit && n !== 1}
-                onClick={() => setQty(n)}
-                className={`${styles.qtyChip} ${qty === n ? styles.qtyOn : ''} ${lit ? '' : styles.qtyDim}`}
-              >
-                ×{n}
-              </button>
-            );
-          })}
-        </div>
-      )}
 
       <div className={styles.stage}>
         <ShopScene />
@@ -140,10 +117,12 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
             const free = bag.kind === 'THUONG' && (starter || freeTotal(state) > 0);
             const freeCount = starter ? state.starterLeft : freeTotal(state);
             const waitsForFree = bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0;
-            const short = !free && !waitsForFree && state.coins < price * litNow;
+            const n = starter && bag.kind === 'THUONG' ? 1 : qtyFor(bag.kind);
+            const maxN = maxFor(bag.kind);
+            const short = !free && !waitsForFree && state.coins < price * n;
             // A coin shortfall keeps the price on the button; the chest just stays dark. Other blocks name themselves.
             const reason = bag.kind === 'THUONG' && starter ? null : blockReason(free ? freeKind(state) : bag.kind, state, entry);
-            const lit = canOpen(bag.kind, litNow);
+            const lit = canOpen(bag.kind, n);
             const tier = CHEST_TIER[bag.kind];
             return (
               <li key={bag.kind} className={`${styles.slot} ${tier.grade === 'Cao cấp' ? styles.premium : ''}`}>
@@ -154,6 +133,14 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
                     <h3>{tier.name}</h3>
                     <p>{bag.promise}</p>
                   </div>
+                  {!(starter && bag.kind === 'THUONG') && (
+                    <div className={styles.stepper} role="group" aria-label={`Số ${tier.name} mở một lần`}>
+                      <button type="button" aria-label="Giảm một rương" disabled={n <= 1} onClick={() => setQtys((q) => ({ ...q, [bag.kind]: Math.max(1, n - 1) }))}>−</button>
+                      <output aria-live="polite">{n}</output>
+                      <button type="button" aria-label="Thêm một rương" disabled={n >= maxN} onClick={() => setQtys((q) => ({ ...q, [bag.kind]: Math.min(maxN, n + 1) }))}>+</button>
+                      <span>tối đa {MAX_QTY}</span>
+                    </div>
+                  )}
                   <div className="mt-2 flex items-center gap-3">
                     <button
                       type="button"
@@ -162,14 +149,14 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
                       onClick={(e) => {
                         if (bag.kind === 'THUONG' && starter) { onOpenStarter(); return; }
                         if (!free) fx.current?.coin(e.currentTarget.closest('li')?.querySelector('[data-fx-kind]') ?? e.currentTarget);
-                        onOpen(entry, free ? freeKind(state) : bag.kind, litNow);
+                        onOpen(entry, free ? freeKind(state) : bag.kind, n);
                       }}
                     >
-                      {reason ?? (free ? <>Mở{litNow > 1 ? ` ×${litNow}` : ''} · còn {freeCount}</> : <>Mở{litNow > 1 ? ` ×${litNow}` : ''} · <CoinAmount value={price * litNow} /></>)}
+                      {reason ?? (free ? <>Mở{n > 1 ? ` ×${n}` : ''} · còn {freeCount}</> : <>Mở{n > 1 ? ` ×${n}` : ''} · <CoinAmount value={price * n} /></>)}
                       {waitsForFree && !reason && <span className="sr-only"> (dùng rương Khám phá miễn phí ở Rương Lữ Hành trước)</span>}
                       {short && !reason && <span className="sr-only"> (chưa đủ coin)</span>}
                     </button>
-                    {lit && !free && price !== base && <s className={styles.was}>{base * litNow}</s>}
+                    {lit && !free && price !== base && <s className={styles.was}>{base * n}</s>}
                   </div>
                 </div>
               </li>
@@ -208,7 +195,7 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
           </li>
           <li>Rương Lữ Hành: hero bạn chưa có có tỉ lệ gấp đôi hero đã có, nên ra trùng khó hơn ra mới.</li>
           <li>Mỗi ngày vào Mê English lần đầu được tặng 1 rương Lữ Hành miễn phí.</li>
-          <li>Tối đa {state.dailyLimit} rương mỗi ngày, làm mới lúc 0h.</li>
+          <li>Không giới hạn số rương mở mỗi ngày; mỗi lần mở tối đa 5 rương.</li>
         </ul>
       </details>
     </section>

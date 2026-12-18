@@ -148,3 +148,9 @@
 .qtyChip.qtyDim { border-color: var(--line); color: #6b7189; background: var(--night); cursor: not-allowed; }
 .qtyChip:focus-visible { outline: 2px solid #f1c583; outline-offset: 2px; }
 .pity .star { transform: rotate(45deg); }
+
+.stepper { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .75rem; color: #c4c9dc; }
+.stepper button { width: 40px; height: 40px; border: 2px solid var(--gold); border-radius: 6px; background: var(--lift); color: var(--cream); font: 800 20px/1 system-ui; cursor: pointer; }
+.stepper button:disabled { border-color: var(--line); color: #6b7189; background: var(--night); cursor: not-allowed; }
+.stepper button:focus-visible { outline: 2px solid #f1c583; outline-offset: 2px; }
+.stepper output { min-width: 32px; text-align: center; font: 800 18px/1 system-ui; color: #fff3d6; font-variant-numeric: tabular-nums; }

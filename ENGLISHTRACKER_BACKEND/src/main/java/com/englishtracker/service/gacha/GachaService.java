@@ -56,7 +56,7 @@ public class GachaService {
         LocalDate day = GachaDays.dayOf(at);
         State state = store.loadState(student);
         int bagsToday = day.equals(state.bagsDay()) ? state.bagsToday() : 0;
-        if (bagsToday >= DAILY_BAGS) throw conflict("DAILY_LIMIT", "You have opened all of today's bags.");
+        // No daily cap: bags are paid for with coins or earned as free credits.
 
         List<CatalogHero> pool = poolFor(req.scopeType(), req.scopeId());
         Set<String> owned = ownedIds(student);

@@ -66,7 +66,7 @@ export function isHandWeapon(w: WeaponKind): boolean {
 
 export const WARRIOR_WEAPON = {
   azure_blade: 'twin',
-  crimson_moon: 'cleaver',
+  crimson_moon: 'twin',
   flame_brawler: 'fist',
   steel_vanguard: 'greatsword',
   lunar_samurai: 'katana',

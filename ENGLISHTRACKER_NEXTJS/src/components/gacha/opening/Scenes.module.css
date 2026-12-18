@@ -32,7 +32,7 @@
 .board { position: absolute; left: 6%; right: 6%; top: 14%; height: 44%; border-radius: 22px;
   border: 3px solid color-mix(in srgb, var(--wall) 82%, #fff);
   /* see-through, so the hero's own scene shows behind the facts */
-  background: linear-gradient(135deg, color-mix(in srgb, color-mix(in srgb, var(--wall) 28%, #0a0814) 62%, transparent), color-mix(in srgb, color-mix(in srgb, #000 70%, var(--wall)) 72%, transparent));
+  background: linear-gradient(135deg, color-mix(in srgb, color-mix(in srgb, var(--wall) 46%, #0a0814) 66%, transparent), color-mix(in srgb, color-mix(in srgb, #000 52%, var(--wall)) 74%, transparent));
   box-shadow: 0 0 44px color-mix(in srgb, var(--wall) 60%, transparent), inset 0 0 60px rgba(0,0,0,.55);
   animation: boardIn .9s cubic-bezier(.2,1.1,.3,1) .3s both; }
 .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%;

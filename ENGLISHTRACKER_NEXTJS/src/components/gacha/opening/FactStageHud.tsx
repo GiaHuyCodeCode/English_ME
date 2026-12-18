@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import type { HeroCatalogEntry } from '@/lib/gacha/catalog';
 import type { Fact } from '@/lib/gacha/facts';
-import { HeroSprite } from '../HeroSprite';
+import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { RANK_ORDER, RANKS } from '@/lib/gacha/rank';
 import { factAccentHue, resolveFactDisplay, shouldRevealVi, type StageTone } from './fact-stage';
 import styles from './FactStageHud.module.css';
@@ -40,6 +40,7 @@ export function FactStageHud({
   const viVisible = shouldRevealVi({ speed, isNew, reducedMotion, beatElapsed });
   const viClass = viVisible ? styles.viShown : styles.viHidden;
   const display = resolveFactDisplay(fact, hero, factIndex, tone);
+  const sameWork = HERO_CATALOG.filter((h) => h.work === hero.work);
 
   const hudStyle = {
     '--fact-hue': accentHue,
@@ -68,8 +69,11 @@ export function FactStageHud({
         <div className={styles.body}>
           {tag}
           {factIndex === 3 && (
-            <div className={`${styles.art} ${styles.silhouette}`} aria-hidden="true">
-              <HeroSprite heroId={hero.id} form={form} scale={portrait ? 3 : 4} eager label="" />
+            <div className={styles.seriesCount} aria-hidden="true">
+              <div className={styles.seriesPips}>
+                {sameWork.slice(0, 18).map((h) => <i key={h.id} data-me={h.id === hero.id || undefined} />)}
+              </div>
+              <span className={styles.seriesNote}>{sameWork.length} hero cùng bộ phim</span>
             </div>
           )}
           <div className={styles.value}>

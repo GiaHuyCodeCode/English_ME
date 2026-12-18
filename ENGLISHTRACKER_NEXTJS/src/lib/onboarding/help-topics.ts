@@ -37,7 +37,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         heading: 'Rương khởi đầu & Giới hạn mở túi',
         items: [
           'Học viên mới cần mở đủ 4 rương khởi đầu miễn phí tại Túi Mê trước khi bắt đầu làm bài tập.',
-          'Mỗi ngày được mở tối đa 5 túi bằng xu hoặc túi thưởng (4 rương khởi đầu không tính vào giới hạn 5 túi/ngày).',
+          'Không giới hạn số túi mở mỗi ngày; mỗi lần mở được chọn tối đa 5 rương.',
         ],
       },
       {
