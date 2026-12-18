@@ -38,6 +38,7 @@ import {
   getWarriorDef,
   heroExchangeTiming,
   ultiProgressAt,
+  comboSpanMs,
   type HeroExchangeTiming,
   ULTI_CHARGE,
   ULTI_POSE,
@@ -76,7 +77,7 @@ import { drawHero3DFaceToCanvas, drawHero3DToCanvas, warmHero3DUltiFrames } from
 import { toBakeSlot } from '@/lib/hero-3d/prebake';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
-import { ultiEffectsFloor } from './ulti-tail';
+import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
@@ -231,11 +232,15 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
 }
 
 /** Longer, heavier combos (launches, air raves, iaido dashes) get proportionally more screen time. */
+/** A timing with every part lengthened by `k` (slow motion); `totalMs` is the exchange's real length. */
+function scaledTiming(t: HeroExchangeTiming, k: number, totalMs: number): HeroExchangeTiming {
+  return t.segmentsMs ? { ...t, totalMs, segmentsMs: t.segmentsMs.map((ms) => ms * k) as unknown as HeroExchangeTiming['segmentsMs'] } : { ...t, totalMs };
+}
 function heroAttackDurationMs(combo: ComboScript, keyboardOpen: boolean, isUlti: boolean, warriorId: string | null | undefined, pacing: ExchangePacing, turnAway: boolean, isStageClear: boolean, staggerMs: number, speed = 1): number {
   return heroAttackTiming(combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear, staggerMs, speed).totalMs;
 }
 function heroAttackTiming(combo: ComboScript, keyboardOpen: boolean, isUlti: boolean, warriorId: string | null | undefined, pacing: ExchangePacing, turnAway: boolean, isStageClear: boolean, staggerMs: number, speed = 1): HeroExchangeTiming {
-  return heroExchangeTiming({ combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear, speed, effectsFloor: ultiEffectsFloor(warriorId, staggerMs) });
+  return heroExchangeTiming({ combo, keyboardOpen, isUlti, warriorId, pacing, turnAway, isStageClear, speed, effectsFloor: ultiEffectsFloor(warriorId, staggerMs), effectSpans: ultiEffectSpans(warriorId, staggerMs) });
 }
 
 export default function VocabularyScene({
@@ -1337,7 +1342,7 @@ export default function VocabularyScene({
       const elapsed = now - exchangeStartRef.current.at;
       // An ultimate's wind-up and closing pose keep their own pace; only the blows in between take the mode's stretch.
       const progress = ultiMove && heroTiming
-        ? ultiProgressAt(elapsed, { totalMs: playMs, chargeMs: heroTiming.chargeMs * slowK, poseMs: heroTiming.poseMs * slowK }, ultiPose)
+        ? ultiProgressAt(elapsed, scaledTiming(heroTiming, slowK, playMs))
         : Math.min(1, elapsed / playMs);
       // Ultimates open with a wind-up and close on a turned-away pose; the combo plays in between.
       const p = ultiMove ? Math.min(1, Math.max(0, (progress - ULTI_CHARGE) / (1 - ULTI_CHARGE - ultiPose))) : progress;
@@ -1513,7 +1518,7 @@ export default function VocabularyScene({
           ? ([bossBox.left - arenaBox.left + bossBox.width * 0.45 + bossDx, bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy] as const)
           : ([snapshot.bossX * width, height * 0.58] as const);
         lastVfxFrame = {
-          comboMs: ultiMove && heroTiming ? playMs - (heroTiming.chargeMs + heroTiming.poseMs) * slowK : playMs,
+          comboMs: ultiMove && heroTiming ? (heroTiming.segmentsMs ? comboSpanMs(heroTiming, 0) * slowK : playMs * (1 - ULTI_CHARGE - ultiPose)) : playMs,
           progress: p,
           nowMs: now,
           width,

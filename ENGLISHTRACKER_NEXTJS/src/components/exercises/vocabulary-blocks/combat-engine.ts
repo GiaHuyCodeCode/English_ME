@@ -1296,21 +1296,31 @@ export interface HeroExchangeParams {
   isStageClear?: boolean;
   /** Shortest ultimate that still plays all of the hero's effects (see ulti-tail.ts); never cut by the cap or the pose. */
   effectsFloor?: (comboShare: number, finisherStart: number) => number;
+  effectSpans?: (finisherStart: number) => { at: number; lenMs: number }[];
+  /** Where each phase of the ultimate starts in the combo and how long it must play (ulti-tail.ts). */
   /** On-screen speed of the exchange (rhythm bonus < 1 shortens it); an ultimate never goes below its effects' floor. */
   speed?: number;
 }
 
 export interface HeroExchangeTiming {
   totalMs: number;
-  /** An ultimate's wind-up, ms. The mode's stretch does not touch it: only the blows are slowed. */
-  chargeMs: number;
-  /** An ultimate's closing pose / tail, ms. Not stretched either. */
-  poseMs: number;
+  /**
+   * An ultimate whose stretch is applied to the blows only: the length of its five parts, ms, in order: wind-up, run in
+   * to the boss, blows, run back, closing pose. Undefined when the exchange is simply played at one pace.
+   */
+  segmentsMs?: readonly [number, number, number, number, number];
+  /** Engine progress (0..1) at the end of each of the parts above, with 0 in front: six values. */
+  knots?: readonly number[];
+}
+
+/** Real ms the combo spans (0..1 of the combo's own progress): everything between the wind-up and the closing pose. */
+export function comboSpanMs(t: HeroExchangeTiming, fallbackMs: number): number {
+  return t.segmentsMs ? t.segmentsMs[1] + t.segmentsMs[2] + t.segmentsMs[3] : fallbackMs;
 }
 
 /**
  * How long the hero's exchange plays and how it splits. An ultimate's stretch (Cinematic) slows the blows only: the
- * wind-up before them and the closing pose (the hero walking back) keep the time they have at normal pacing.
+ * wind-up, the run in to the boss, the run back and the closing pose keep the time they have at normal pacing.
  */
 export function heroExchangeTiming(params: HeroExchangeParams): HeroExchangeTiming {
   const pacing = params.pacing ?? DEFAULT_PACING;
@@ -1322,23 +1332,50 @@ export function heroExchangeTiming(params: HeroExchangeParams): HeroExchangeTimi
   const tempo = heroTempo(params.warriorId);
   const slowed = Math.round(base * tempo * (params.isUlti ? pacing.ulti * poseCut : pacing.combo));
   const speed = params.speed ?? 1;
-  if (!params.isUlti) return { totalMs: Math.round(slowed * speed), chargeMs: 0, poseMs: 0 };
+  if (!params.isUlti) return { totalMs: Math.round(slowed * speed) };
   const poseShare = ultiPoseShare(params.turnAway !== false, !!params.isStageClear);
+  const comboShare = 1 - ULTI_CHARGE - poseShare;
   // The mode's cap on an ultimate (never below the ultimate's own base length)...
   const capped = Math.min(slowed, Math.max(base, pacing.ultiMaxMs));
-  // ...with the wind-up and the closing pose kept at their length at normal pacing: only the blows take the stretch.
   const plain = Math.round(base * tempo * poseCut);
-  const keepFixed = capped > plain;
-  const fixedShare = ULTI_CHARGE + poseShare;
-  const shaped = keepFixed ? capped - fixedShare * (capped - plain) : capped;
-  let total = Math.round(shaped * speed);
-  // ...but never shorter than its effects need: the effects canvas is wiped when the exchange ends.
-  if (params.effectsFloor) {
-    const finisherStart = buildComboTimeline(params.combo).beats.at(-1)?.start ?? 0.5;
-    total = Math.max(total, params.effectsFloor(1 - ULTI_CHARGE - poseShare, finisherStart));
+  const tl = buildComboTimeline(params.combo);
+  const finisherStart = tl.beats.at(-1)?.start ?? 0.5;
+  const floorMs = params.effectsFloor ? params.effectsFloor(comboShare, finisherStart) : 0;
+  if (capped <= plain) {
+    // No stretch: one pace throughout, as before.
+    return { totalMs: Math.max(Math.round(capped * speed), floorMs) };
   }
-  const fixedBase = keepFixed ? Math.round(plain * speed) : total;
-  return { totalMs: total, chargeMs: Math.round(ULTI_CHARGE * fixedBase), poseMs: Math.round(poseShare * fixedBase) };
+  // ...with every part but the blows at its length at normal pacing: only the blows take the stretch.
+  const plainCombo = plain * comboShare;
+  const parts = {
+    charge: ULTI_CHARGE * plain * speed,
+    approach: tl.approachEnd * plainCombo * speed,
+    retreat: (1 - tl.strikeEnd) * plainCombo * speed,
+    pose: poseShare * plain * speed,
+  };
+  const fixed = parts.charge + parts.approach + parts.retreat + parts.pose;
+  // The blows get what they had in the stretched exchange.
+  let strike = (tl.strikeEnd - tl.approachEnd) * capped * comboShare * speed;
+  // ...and the exchange never ends before an effect does (the effects canvas is cleared when it ends): what the
+  // effects still need after the blows goes onto the closing pose (the hero standing), never onto the run in or back.
+  const spans = params.effectSpans?.(finisherStart);
+  if (spans) {
+    const at = (f: number) => parts.charge + (f <= tl.approachEnd
+      ? (f / tl.approachEnd) * parts.approach
+      : f <= tl.strikeEnd
+        ? parts.approach + ((f - tl.approachEnd) / (tl.strikeEnd - tl.approachEnd)) * strike
+        : parts.approach + strike + ((f - tl.strikeEnd) / (1 - tl.strikeEnd)) * parts.retreat);
+    const lastEnd = Math.max(0, ...spans.map((s) => at(s.at) + s.lenMs));
+    parts.pose += Math.max(0, lastEnd - (fixed + strike));
+  } else if (floorMs > fixed + strike) {
+    parts.pose += floorMs - (fixed + strike);
+  }
+  const knots = [0, ULTI_CHARGE, ULTI_CHARGE + tl.approachEnd * comboShare, ULTI_CHARGE + tl.strikeEnd * comboShare, 1 - poseShare, 1] as const;
+  return {
+    totalMs: Math.round(parts.charge + parts.approach + strike + parts.retreat + parts.pose),
+    segmentsMs: [parts.charge, parts.approach, strike, parts.retreat, parts.pose].map(Math.round) as unknown as [number, number, number, number, number],
+    knots,
+  };
 }
 
 export function heroExchangeDurationMs(params: HeroExchangeParams): number {
@@ -1346,19 +1383,23 @@ export function heroExchangeDurationMs(params: HeroExchangeParams): number {
 }
 
 /**
- * Where an ultimate is (0..1, the engine's share-based progress) `elapsedMs` into an exchange of this timing: the
- * wind-up and the closing pose run at their own pace, the blows in between take whatever time is left.
+ * Where an ultimate is (0..1, the engine's progress) `elapsedMs` into an exchange of this timing. With a split
+ * timing each part runs at its own pace (linear between the knots); otherwise progress is simply elapsed / total.
  */
-export function ultiProgressAt(elapsedMs: number, timing: HeroExchangeTiming, poseShare: number): number {
-  const { totalMs, chargeMs, poseMs } = timing;
-  const midMs = totalMs - chargeMs - poseMs;
+export function ultiProgressAt(elapsedMs: number, timing: HeroExchangeTiming): number {
+  const { totalMs, segmentsMs, knots } = timing;
   if (!(totalMs > 0)) return 1;
   const e = Math.max(0, elapsedMs);
-  if (chargeMs <= 0 || poseMs <= 0 || midMs <= 0) return Math.min(1, e / totalMs);
-  const mid = 1 - ULTI_CHARGE - poseShare;
-  if (e < chargeMs) return (ULTI_CHARGE * e) / chargeMs;
-  if (e < chargeMs + midMs) return ULTI_CHARGE + (mid * (e - chargeMs)) / midMs;
-  return Math.min(1, 1 - poseShare + (poseShare * (e - chargeMs - midMs)) / poseMs);
+  if (!segmentsMs || !knots) return Math.min(1, e / totalMs);
+  let from = 0;
+  for (let i = 0; i < segmentsMs.length; i++) {
+    const len = segmentsMs[i];
+    if (e < from + len || i === segmentsMs.length - 1) {
+      return len > 0 ? Math.min(1, knots[i] + ((knots[i + 1] - knots[i]) * (e - from)) / len) : knots[i + 1];
+    }
+    from += len;
+  }
+  return 1;
 }
 
 /** Keep the current word through the boss exit and warrior reveal. */
@@ -1377,6 +1418,7 @@ export function heroSequenceDurationMs(params: {
   /** See heroExchangeDurationMs: false when this ultimate skips the turned-away pose. */
   turnAway?: boolean;
   effectsFloor?: (comboShare: number, finisherStart: number) => number;
+  effectSpans?: (finisherStart: number) => { at: number; lenMs: number }[];
   /** An ultimate that leaves the boss on the floor: with `pacing.bossGetUp` the word waits until it is up again. */
   bossGetUpMs?: number;
 }): number {

@@ -189,7 +189,7 @@ test('turning away only on the last word: other ultimates skip the pose and are 
     const skip = heroExchangeDurationMs({ ...p, pacing, turnAway: false });
     assert.ok(skip < turn * 0.85, `skipping the pose saves a good share (${skip} vs ${turn})`);
     // the combo itself keeps its length: only the closing share changed
-    const mid = (p2) => { const t = heroExchangeTiming({ ...p, pacing, ...p2 }); return t.totalMs - t.chargeMs - t.poseMs; };
+    const mid = (p2) => { const t = heroExchangeTiming({ ...p, pacing, ...p2 }); return t.segmentsMs ? t.segmentsMs[1] + t.segmentsMs[2] + t.segmentsMs[3] : t.totalMs * (1 - ULTI_CHARGE - (p2.turnAway === false ? ultiPoseShare(false, false) : ULTI_POSE)); };
     assert.ok(Math.abs(mid({ turnAway: false }) - mid({ turnAway: true })) < 5, 'the blows keep their length');
   }
   // a falling boss keeps a longer tail than a farewell ultimate
@@ -204,20 +204,29 @@ test('turning away only on the last word: other ultimates skip the pose and are 
   assert.equal(BATTLE_PROFILES.normal.pacing.turnAwayOnlyLast, false, 'normal keeps turning every time unless the teacher changes it');
 });
 
-test('an ultimate\'s stretch slows the blows only: the wind-up and the closing pose keep their normal-pacing length', async () => {
-  const { heroExchangeTiming, ultiProgressAt, ULTI_CHARGE, ultiPoseShare } = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
+test('an ultimate\'s stretch slows the blows only: wind-up, run in, run back and closing pose keep their normal-pacing length', async () => {
+  const { heroExchangeTiming, ultiProgressAt, buildComboTimeline, ULTI_CHARGE, ultiPoseShare } = await import('../components/exercises/vocabulary-blocks/combat-engine.ts');
   const p = { ...ultiParams(), isStageClear: false, isPromoting: true };
+  const tl = buildComboTimeline(p.combo);
   const plain = heroExchangeTiming({ ...p, pacing: { ...DEFAULT_PACING, ultiMaxMs: Infinity } });
-  const slow = heroExchangeTiming({ ...p, pacing: { ...DEFAULT_PACING, ulti: 2, ultiMaxMs: Infinity } });
-  assert.ok(Math.abs(slow.chargeMs - plain.chargeMs) < 3 && Math.abs(slow.poseMs - plain.poseMs) < 3, 'wind-up and pose unchanged');
-  const midPlain = plain.totalMs - plain.chargeMs - plain.poseMs;
-  const midSlow = slow.totalMs - slow.chargeMs - slow.poseMs;
-  assert.ok(midSlow > midPlain * 1.9 && midSlow < midPlain * 2.1, 'the blows take the stretch');
+  assert.equal(plain.segmentsMs, undefined, 'no stretch: one pace');
   const q = ultiPoseShare(true, false);
-  assert.equal(ultiProgressAt(0, slow, q), 0);
-  assert.ok(Math.abs(ultiProgressAt(slow.chargeMs, slow, q) - ULTI_CHARGE) < 1e-9);
-  assert.ok(Math.abs(ultiProgressAt(slow.totalMs - slow.poseMs, slow, q) - (1 - q)) < 1e-9);
-  assert.equal(ultiProgressAt(slow.totalMs, slow, q), 1);
-  let last = -1;
-  for (let t = 0; t <= slow.totalMs; t += 20) { const v = ultiProgressAt(t, slow, q); assert.ok(v >= last); last = v; }
+  const comboPlain = plain.totalMs * (1 - ULTI_CHARGE - q);
+  for (const stretch of [1.6, 2.4]) {
+    const slow = heroExchangeTiming({ ...p, pacing: { ...DEFAULT_PACING, ulti: stretch, ultiMaxMs: Infinity } });
+    const [charge, approach, strike, back, pose] = slow.segmentsMs;
+    assert.ok(Math.abs(charge - plain.totalMs * ULTI_CHARGE) < 3, 'wind-up unchanged');
+    assert.ok(Math.abs(approach - tl.approachEnd * comboPlain) < 3, 'the run in keeps its speed');
+    assert.ok(Math.abs(back - (1 - tl.strikeEnd) * comboPlain) < 3, 'the run back keeps its speed');
+    assert.ok(Math.abs(pose - plain.totalMs * q) < 3, 'closing pose unchanged');
+    assert.ok(strike > (tl.strikeEnd - tl.approachEnd) * comboPlain * (stretch - 0.1), 'the blows take the stretch');
+    assert.equal(charge + approach + strike + back + pose, slow.totalMs);
+    // progress follows the parts: it reaches each knot exactly at the end of its part
+    let at = 0;
+    slow.segmentsMs.forEach((ms, i) => { at += ms; assert.ok(Math.abs(ultiProgressAt(at, slow) - slow.knots[i + 1]) < 1e-6); });
+    assert.equal(ultiProgressAt(0, slow), 0);
+    assert.equal(ultiProgressAt(slow.totalMs, slow), 1);
+    let last = -1;
+    for (let t = 0; t <= slow.totalMs; t += 20) { const v = ultiProgressAt(t, slow); assert.ok(v >= last); last = v; }
+  }
 });

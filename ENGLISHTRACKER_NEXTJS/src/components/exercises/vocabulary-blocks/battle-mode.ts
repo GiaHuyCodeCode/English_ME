@@ -2,7 +2,7 @@
 // that the dictation block and the scene read, so there is one code path with different things turned on.
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_PACING, heroSequenceDurationMs, type ExchangePacing } from './combat-engine';
-import { ultiEffectsFloor } from './ulti-tail';
+import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import { ULTI_PEAK_BUDGET_MS } from './fx-budget';
 import { DEFAULT_BATTLE_TUNING, getBattleTuning, useBattleTuning, type BattleTuning } from './battle-tuning';
 
@@ -139,7 +139,7 @@ export function exchangeHoldFor(
   if (!profile.exchangeHold) return SIMPLE_ADVANCE_MS;
   const { cutawayMs = 0, ...exchange } = params;
   const effectsFloor = ultiEffectsFloor(exchange.warriorId, profile.fx.staggerMaxMs);
-  return heroSequenceDurationMs({ ...exchange, pacing: profile.pacing, effectsFloor }) + (profile.ultiCutaway || profile.bossIntro ? cutawayMs : 0);
+  return heroSequenceDurationMs({ ...exchange, pacing: profile.pacing, effectsFloor, effectSpans: ultiEffectSpans(exchange.warriorId, profile.fx.staggerMaxMs) }) + (profile.ultiCutaway || profile.bossIntro ? cutawayMs : 0);
 }
 
 export const BATTLE_MODE_KEY = 'me_battle_mode';
