@@ -6,7 +6,7 @@
 .frame { fill: none; stroke: color-mix(in srgb, var(--neon) 85%, #fff); stroke-width: 8px; vector-effect: non-scaling-stroke; rx: 3; }
 /* The alcove is lit from inside by one flat warm fill: no halo, no glow. */
 .door { position: absolute; left: 50%; top: 47%; width: 120%; height: 165%; translate: -50% -50%; pointer-events: none; }
-.doorZoom { position: absolute; inset: 0; container-type: inline-size; display: grid; place-items: center; transform-origin: 50% 50%;
+.doorZoom { position: absolute; inset: 0; border-radius: 18.75% / 13.6%; container-type: inline-size; display: grid; place-items: center; transform-origin: 50% 50%;
   transform: scale(.1733); pointer-events: auto;
   background: color-mix(in srgb, var(--neon) 22%, #17130f); }
 

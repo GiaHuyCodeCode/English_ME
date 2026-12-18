@@ -1,9 +1,11 @@
 /* Fact reveal: the lit far end of the corridor is one flat colour field and one short, big line sits on it. It fills the
    whole doorway and nothing else (sizes are cqw, the doorway's own width), so it grows with the camera and never leaves the frame.
    The field is built from the hero's own three colours; text stays white on the darkened mix so it always reads. */
-.hud { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: grid; place-items: center;
+.hud { position: absolute; inset: 0; overflow: hidden; border-radius: 18.75% / 13.6%; pointer-events: none; display: grid; place-items: center;
   background: linear-gradient(165deg, color-mix(in srgb, var(--hero-dark) 70%, #000) 0%, color-mix(in srgb, var(--hero-main) 52%, #000) 58%, color-mix(in srgb, var(--hero-hot) 48%, #000) 100%);
   animation: plateIn 320ms cubic-bezier(.16, 1, .3, 1) both; }
+.hud::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  box-shadow: inset 0 0 0 3.4cqw color-mix(in srgb, var(--neon) 85%, #fff); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
 /* two flat diagonal colour bands sweep across the field */

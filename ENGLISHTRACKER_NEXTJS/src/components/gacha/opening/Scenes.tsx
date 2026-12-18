@@ -70,7 +70,7 @@ export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, do
             <rect key={t} x={lerp(0, x1, t)} y={lerp(0, y1, t)} width={lerp(100, x2 - x1, t)} height={lerp(100, y2 - y1, t)}
               className={styles.rib} style={{ strokeOpacity: 0.55 + t * 0.4 }} />
           ))}
-          <rect x={x1 - 1.2} y={y1 - 1.8} width={x2 - x1 + 2.4} height={y2 - y1 + 1.8} className={styles.frame} />
+          <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} className={styles.frame} />
         </svg>
         <Torch side="l" />
         <Torch side="r" />
