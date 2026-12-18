@@ -281,10 +281,17 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     if (step.kind === 'fact' || step.kind === 'flip') {
       if (!reduced.current) {
         frozenUntil.current = now + HIT_STOP_MS / speedRef.current;
-        if (host && fx.current && step.kind !== 'fact') {
+        if (host && fx.current) {
           const w = host.clientWidth;
           const h = host.clientHeight;
-          fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
+          if (step.kind === 'fact' && fxPlan) {
+            // Fire and smoke burst out of the corridor walls on either side of the doorway, between facts.
+            const burst = fxPlan.weaponFx;
+            fx.current.spawn(PFX[burst], { x: w * 0.1, y: h * 0.6, floorY: h * 0.86, scale: fxScale, seed: 21 + (step.factIndex ?? 0), palette: fxPalette }, now);
+            fx.current.spawn(PFX[burst], { x: w * 0.9, y: h * 0.6, floorY: h * 0.86, scale: fxScale, seed: 31 + (step.factIndex ?? 0), palette: fxPalette }, now);
+          } else if (step.kind === 'flip') {
+            fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
+          }
         }
       }
     }
@@ -376,8 +383,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const neon = tone === 'gold' && phase !== 'bag'
     ? '#ffd24a'
     : kind === 'fact'
-      ? (factIndex % 2 === 0 ? look.neon : look.wall)
+      ? (factIndex % 2 === 0 ? hot : main)
       : look.neon;
+  // Every hero lights its own corridor; the walls take the other colour of its pair, so each fact re-themes the hall.
+  const wallTone = kind === 'fact' ? (factIndex % 2 === 0 ? main : hot) : look.wall;
   const zoomNow = 1.3 + held * 0.4;
   const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow})` } : undefined;
   const doorStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow / MAX_ZOOM})` } : undefined;
@@ -425,7 +434,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       ) : (
         <Tunnel
           neon={neon}
-          wall={look.wall}
+          wall={tone === 'gold' && phase !== 'bag' ? '#b8860b' : wallTone}
           rays={kind === 'fact' && factIndex >= 1}
           camClass={camClass}
           camStyle={camStyle}

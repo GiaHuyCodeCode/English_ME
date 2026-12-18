@@ -45,11 +45,11 @@ export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, do
     <div className={styles.tunnel} style={{ '--neon': neon, '--wall': wall } as CSSProperties} aria-hidden>
       <div className={`${styles.cam} ${camClass ?? ''}`} style={camStyle}>
         <svg className={styles.hall} viewBox="0 0 100 100" preserveAspectRatio="none">
-          <rect width="100" height="100" fill="#14121a" />
-          <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} fill="#2a2631" />
-          <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} fill="#26222d" />
-          <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} fill="#0e0d13" />
-          <polygon points={`0,100 100,100 ${x2},${y2} ${x1},${y2}`} fill="#1d1a23" />
+          <rect width="100" height="100" style={{ fill: 'color-mix(in srgb, var(--wall) 14%, #0f0d16)' }} />
+          <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} style={{ fill: 'color-mix(in srgb, var(--wall) 34%, #1a1722)' }} />
+          <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} style={{ fill: 'color-mix(in srgb, var(--wall) 30%, #181520)' }} />
+          <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} style={{ fill: 'color-mix(in srgb, var(--wall) 10%, #0a090f)' }} />
+          <polygon points={`0,100 100,100 ${x2},${y2} ${x1},${y2}`} style={{ fill: 'color-mix(in srgb, var(--neon) 12%, #15121b)' }} />
           {/* the floor in front of the alcove is lit in flat steps */}
           <polygon points={`${lerp(0, x1, 0.55)},${lerp(100, y2, 0.55)} ${lerp(100, x2, 0.55)},${lerp(100, y2, 0.55)} ${x2},${y2} ${x1},${y2}`} fill="color-mix(in srgb, var(--neon) 16%, transparent)" />
           <polygon points={`${lerp(0, x1, 0.78)},${lerp(100, y2, 0.78)} ${lerp(100, x2, 0.78)},${lerp(100, y2, 0.78)} ${x2},${y2} ${x1},${y2}`} fill="color-mix(in srgb, var(--neon) 20%, transparent)" />

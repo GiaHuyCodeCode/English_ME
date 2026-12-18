@@ -17,7 +17,7 @@ import { FormCrest } from './FormMark';
 import { formLabel, formOf } from '@/lib/gacha/forms';
 import { useBattleTuning } from '@/components/exercises/vocabulary-blocks/battle-tuning';
 
-const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, weapon: Sword, ulti: Zap };
+const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, school: Sword, ulti: Zap };
 
 const BY_ID = new Map(HERO_CATALOG.map((h) => [h.id as string, h]));
 
@@ -100,7 +100,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         </div>
 
         <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-          {facts.filter((f) => f.kind === 'weapon' || f.kind === 'ulti').map((fact) => (
+          {facts.filter((f) => f.kind === 'school' || f.kind === 'ulti').map((fact) => (
             <div key={fact.kind} className="rounded-lg border border-border bg-rail px-2.5 py-1.5">
               <dt className="flex items-center gap-1 text-secondary-foreground">
                 {(() => { const Icon = FACT_ICON[fact.kind]; return Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null; })()}

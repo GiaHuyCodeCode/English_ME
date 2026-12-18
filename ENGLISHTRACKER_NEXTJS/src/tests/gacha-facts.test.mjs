@@ -9,16 +9,17 @@ const hasVi = (fact) => fact.label.vi !== undefined || fact.value.vi !== undefin
 
 test('buildBeats returns four beats in reveal order', () => {
   for (const h of HERO_CATALOG) {
-    assert.deepEqual(buildBeats(h, 'BI').map((f) => f.kind), ['rank', 'weapon', 'ulti', 'work'], h.id);
+    assert.deepEqual(buildBeats(h, 'BI').map((f) => f.kind), ['rank', 'school', 'ulti', 'work'], h.id);
   }
 });
 
-test('unarmed heroes show Martial Arts / Nhu thuật', () => {
-  const unarmed = HERO_CATALOG.find((h) => h.unarmed);
-  const weapon = buildBeats(unarmed, 'BI')[1];
-  assert.equal(weapon.value.en, 'Martial Arts');
-  assert.equal(weapon.value.vi, 'Nhu thuật');
-  assert.equal(buildBeats(unarmed, 'EN')[1].value.vi, undefined);
+test('the second beat is the fighting school, named in English', () => {
+  for (const h of HERO_CATALOG) {
+    const school = buildBeats(h, 'BI')[1];
+    assert.ok(school.value.en.length > 0, h.id);
+    assert.equal(school.value.vi, undefined, `${h.id} school name stays English`);
+    assert.ok(school.label.vi, `${h.id} school label`);
+  }
 });
 
 test('English-only mode carries no Vietnamese anywhere', () => {
@@ -30,7 +31,7 @@ test('English-only mode carries no Vietnamese anywhere', () => {
 
 test('bilingual mode never translates proper names', () => {
   for (const h of HERO_CATALOG) {
-    const [rank, weapon, ulti, work] = buildBeats(h, 'BI');
+    const [rank, , ulti, work] = buildBeats(h, 'BI');
     assert.equal(work.value.en, h.work);
     assert.equal(work.value.vi, undefined, `${h.id} work`);
     assert.equal(ulti.value.en, h.ultiName);
@@ -38,7 +39,6 @@ test('bilingual mode never translates proper names', () => {
     assert.ok(rank.value.vi && rank.label.vi && rank.note.vi, `${h.id} rank`);
     assert.equal(rank.value.vi, RANKS[h.rank].vi, `${h.id} shows its own rank`);
     assert.equal(rank.note.vi, RANKS[h.rank].blurb.vi);
-    assert.ok(weapon.value.vi && weapon.label.vi, `${h.id} weapon`);
   }
 });
 
@@ -46,7 +46,7 @@ test('every English value is short', () => {
   for (const h of HERO_CATALOG) {
     for (const f of buildBeats(h, 'BI')) {
       const words = f.value.en.trim().split(/\s+/).length;
-      if (f.kind === 'work' || f.kind === 'ulti') continue; // names are fixed text
+      if (f.kind === 'work' || f.kind === 'ulti' || f.kind === 'school') continue; // names are fixed text
       assert.ok(words <= 8, `${h.id} ${f.kind}: ${f.value.en}`);
     }
   }
