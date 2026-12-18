@@ -183,6 +183,13 @@ export async function openBag(req: BagRequest): Promise<OpenResult> {
   }
 }
 
+/** The student presses "Nâng cấp": the hero goes up one star, and the wallet and cards are read again. */
+export async function upgradeCard(heroId: string): Promise<{ heroId: string; star: number; mp: number }> {
+  const card = await gachaApi.upgrade(heroId);
+  await refreshGachaState().catch(() => {});
+  return card;
+}
+
 export async function ackOpening(id: number): Promise<void> {
   await gachaApi.ack(id);
 }

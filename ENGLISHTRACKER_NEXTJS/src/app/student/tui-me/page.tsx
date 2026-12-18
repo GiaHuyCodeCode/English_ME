@@ -25,6 +25,8 @@ import {
   subscribeGacha,
 } from '@/lib/gacha/store';
 import { sanitizeReturnTo } from '@/lib/hero-gate';
+import { readyToUpgrade } from '@/lib/gacha/mastery';
+import { heroEntry } from '@/components/gacha/HeroCard';
 import { hydrateFromBackend } from '@/lib/local-store';
 import { getOnboardingState, subscribeOnboarding } from '@/lib/onboarding/store';
 import { cn } from '@/lib/utils';
@@ -51,6 +53,7 @@ export default function TuiMePage() {
   /** Chests opened together wait here; the first one is on stage. Each keeps the pity counter it was opened with. */
   const [queue, setQueue] = useState<{ result: OpenResult; pityBefore: number }[]>([]);
   const [skipAll, setSkipAll] = useState(false);
+  const [focusHero, setFocusHero] = useState<string | null>(null);
   const result = queue[0]?.result ?? null;
   const setResult = (r: OpenResult | null) => setQueue(r ? [{ result: r, pityBefore: 0 }] : []);
   const [loaded, setLoaded] = useState(false);
@@ -64,6 +67,9 @@ export default function TuiMePage() {
     const params = new URLSearchParams(window.location.search);
     setNeedHero(params.get('need') === 'hero' || params.get('onboarding') === 'starter');
     setReturnTo(sanitizeReturnTo(params.get('returnTo'), '/'));
+    // A link from a result page ("hero X is ready to upgrade") lands on that hero's detail in the chest.
+    const hero = params.get('hero');
+    if (hero) { setTab('chest'); setFocusHero(hero); }
   }, []);
 
   // The layout around this page adds its own margins; paint the whole viewport navy so no strip shows.
@@ -156,6 +162,7 @@ export default function TuiMePage() {
 
   if (!gachaEnabled()) return <main className="p-6 text-sm text-muted-foreground">Túi Mê chưa mở trong môi trường này.</main>;
 
+  const readyHeroes = state.cards.filter(readyToUpgrade);
   const starterBlocked = loaded && (state.cards.length === 0 || state.starterLeft > 0);
   const starterOpened = Math.max(0, Math.min(STARTER_CHESTS, STARTER_CHESTS - state.starterLeft));
   const starterProgressPct = (starterOpened / STARTER_CHESTS) * 100;
@@ -183,6 +190,19 @@ export default function TuiMePage() {
           <HelpButton defaultTopic="heroes" variant="tower" compact />
         </div>
       </header>
+
+      {readyHeroes.length > 0 && tab !== 'chest' && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-[#f1c583] bg-[#1d2340] px-4 py-3 text-sm font-semibold text-[#fff3d6]">
+          <span>
+            {readyHeroes.length === 1
+              ? `${heroEntry(readyHeroes[0].heroId)?.name ?? 'Một hero'} đã đủ MP để nâng cấp.`
+              : `${readyHeroes.length} hero đã đủ MP để nâng cấp.`}
+          </span>
+          <button type="button" onClick={() => { setFocusHero(readyHeroes[0].heroId); setTab('chest'); }} className="tower-cta inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border px-3.5 text-sm font-bold">
+            Đến rương nâng cấp <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div role="tablist" aria-label="Túi Mê" className="flex gap-2 border-b-2 border-[#333951]">
         {TABS.map((t) => (
@@ -252,7 +272,7 @@ export default function TuiMePage() {
 
       {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} onOpenStarter={openStarter} />}
       {loaded && tab === 'chest' && (
-        <div><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} /></div>
+        <div><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} focusHero={focusHero} /></div>
       )}
       {loaded && tab === 'collection' && (
         <div><CollectionGrid cards={state.cards} factMode={state.config.factMode} /></div>

@@ -1,10 +1,13 @@
 'use client';
 
-import { Coins } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, Coins } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { coinsEarnedSince, getGachaState, refreshGachaState, subscribeGacha } from '@/lib/gacha/store';
 import { coinsBreakdown, coinsMessage, type CoinsReward } from '@/lib/gacha/coins-message';
 import { Dialog } from '@/components/ui/dialog';
+import { readyToUpgrade } from '@/lib/gacha/mastery';
+import { heroEntry } from './HeroCard';
 
 /**
  * "+N coin" for the battle that just finished. Uses what the server paid when it told us (practice, which pays less
@@ -12,7 +15,8 @@ import { Dialog } from '@/components/ui/dialog';
  */
 export function CoinsEarned({ reward, answers }: { reward?: CoinsReward | null; answers?: readonly { isCorrect: boolean }[] }) {
   const [open, setOpen] = useState(false);
-  useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
+  const gacha = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
+  const ready = gacha.cards.filter(readyToUpgrade);
   useEffect(() => {
     void refreshGachaState().catch(() => {});
   }, []);
@@ -35,6 +39,14 @@ export function CoinsEarned({ reward, answers }: { reward?: CoinsReward | null; 
           {message.detail && <span className="text-xs font-normal">{message.detail}</span>}
         </button>
       </div>
+      {ready.length > 0 && (
+        <div role="status" className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-md border border-primary/50 bg-primary/10 px-4 py-2 text-sm font-semibold">
+          <span>{ready.length === 1 ? `${heroEntry(ready[0].heroId)?.name ?? 'Một hero'} đã đủ MP để nâng cấp.` : `${ready.length} hero đã đủ MP để nâng cấp.`}</span>
+          <Link href={`/student/tui-me?hero=${encodeURIComponent(ready[0].heroId)}`} className="inline-flex min-h-[44px] items-center gap-1 font-bold underline">
+            Đến rương <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} title="Coin của bài này">
         {breakdown.exact ? (
           <table className="w-full text-sm">

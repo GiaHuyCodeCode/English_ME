@@ -51,6 +51,7 @@ export const gachaApi = {
   starter: () => bffFetch<OpenResult[]>('/api/gacha/starter', { method: 'POST', ...json({}) }),
   open: (req: OpenRequest) => bffFetch<OpenResult>('/api/gacha/open', { method: 'POST', ...json(req) }),
   pending: () => bffFetch<OpenResult[]>('/api/gacha/openings/pending'),
+  upgrade: (heroId: string) => bffFetch<GachaCard>(`/api/gacha/cards/${encodeURIComponent(heroId)}/upgrade`, { method: 'POST' }),
   ack: (id: number) => bffFetch<void>(`/api/gacha/openings/${id}/ack`, { method: 'POST' }),
   gift: (toStudentId: string, heroId: string) =>
     bffFetch<GiftResult>('/api/gacha/gift', { method: 'POST', ...json({ toStudentId, heroId }) }),
