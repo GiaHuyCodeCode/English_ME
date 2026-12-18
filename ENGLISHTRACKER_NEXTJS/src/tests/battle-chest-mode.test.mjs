@@ -150,3 +150,34 @@ test('lessons/[id] practice connects to finishVocabularySession so practice awar
   assert.match(src, /finishVocabularySession/);
   assert.match(src, /enableAssignedSession=\{Boolean\(/);
 });
+
+test('no chest: a streak milestone or a wrong answer still brings a different warrior', () => {
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, []);
+  assert.equal(setup.emptyChest, true);
+  const rng = seeded(7);
+  let line = drawLineup(setup, rng);
+  for (let round = 0; round < 40; round++) {
+    const form = 1 + (round % 4);
+    const leaving = line[form - 1];
+    const next = rerollLineup(setup, line, form, leaving, rng);
+    assert.notEqual(next, line, 'the lineup changes');
+    assert.notEqual(next[form], line[form], 'the slot gets another warrior');
+    assert.notEqual(next[form], leaving, 'never the one leaving');
+    line = next;
+  }
+  // dropping back after a wrong answer changes the slot it falls to as well
+  const dropped = rerollLineup(setup, line, 0, line[2], rng);
+  assert.notEqual(dropped[0], line[0]);
+});
+
+test('Random mode keeps legendaries for the last step when the chest has other heroes', () => {
+  const chest = cards([regular[0], 1], [regular[1], 1], [regular[2], 1], [LEGENDARY_WARRIORS[0], 3]);
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
+  const rng = seeded(3);
+  let line = drawLineup(setup, rng);
+  for (let i = 0; i < 60; i++) {
+    const form = i % 4;
+    line = rerollLineup(setup, line, form, line[form], rng);
+    assert.ok(!LEGENDARY_WARRIORS.includes(line[form]), 'no legendary before the last step');
+  }
+});

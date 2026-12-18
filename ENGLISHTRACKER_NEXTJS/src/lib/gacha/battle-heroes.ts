@@ -1,5 +1,6 @@
 import {
   LEGENDARY_WARRIORS,
+  rerollWarriorForForm,
   rollMatchWarriors,
   type HeroForm,
   type HeroTransformState,
@@ -61,10 +62,15 @@ export function rerollLineup(
   leaving?: WarriorArchetypeId,
   rng: () => number = Math.random,
 ): MatchWarriors {
-  if (setup.emptyChest || setup.hero === 'FIXED') return current;
+  if (setup.hero === 'FIXED' && !setup.emptyChest) return current;
+  // No chest (a preview, or a student with no hero yet): the whole roster is in play, and a new warrior still comes
+  // in every time, instead of the lineup keeping the order it was drawn in at the start of the match.
+  if (setup.emptyChest) return rerollWarriorForForm(current, form, rng, leaving);
   const ids = setup.chest.map((h) => h.id);
   const legends = ids.filter((id) => LEGENDARY_WARRIORS.includes(id));
-  let pool = form === 4 && legends.length ? legends : ids;
+  const regulars = ids.filter((id) => !LEGENDARY_WARRIORS.includes(id));
+  // Legendaries are the last step (streak 20); earlier steps draw from the other heroes whenever there are any.
+  let pool = form === 4 && legends.length ? legends : regulars.length ? regulars : ids;
   const fresh = pool.filter((id) => !current.includes(id) && id !== leaving);
   const other = pool.filter((id) => id !== leaving);
   pool = fresh.length ? fresh : other.length ? other : pool;
