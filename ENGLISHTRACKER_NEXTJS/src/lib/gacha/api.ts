@@ -20,7 +20,6 @@ export interface GachaState {
   pity: number;
   pityScope: string | null;
   bagsToday: number;
-  dailyLimit: number;
   starterLeft: number;
   freeKhamPha: number;
   freeThuong: number;

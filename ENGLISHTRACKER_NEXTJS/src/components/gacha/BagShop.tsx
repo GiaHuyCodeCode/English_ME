@@ -138,7 +138,6 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
                       <button type="button" aria-label="Giảm một rương" disabled={n <= 1} onClick={() => setQtys((q) => ({ ...q, [bag.kind]: Math.max(1, n - 1) }))}>−</button>
                       <output aria-live="polite">{n}</output>
                       <button type="button" aria-label="Thêm một rương" disabled={n >= maxN} onClick={() => setQtys((q) => ({ ...q, [bag.kind]: Math.min(maxN, n + 1) }))}>+</button>
-                      <span>tối đa {MAX_QTY}</span>
                     </div>
                   )}
                   <div className="mt-2 flex items-center gap-3">
@@ -195,7 +194,7 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
           </li>
           <li>Rương Lữ Hành: hero bạn chưa có có tỉ lệ gấp đôi hero đã có, nên ra trùng khó hơn ra mới.</li>
           <li>Mỗi ngày vào Mê English lần đầu được tặng 1 rương Lữ Hành miễn phí.</li>
-          <li>Không giới hạn số rương mở mỗi ngày; mỗi lần mở tối đa 5 rương.</li>
+          <li>Không giới hạn số rương mở mỗi ngày.</li>
         </ul>
       </details>
     </section>

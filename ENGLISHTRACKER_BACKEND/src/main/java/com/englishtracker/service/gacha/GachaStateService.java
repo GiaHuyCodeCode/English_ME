@@ -23,7 +23,7 @@ public class GachaStateService {
 
     public record ConfigView(String factMode, String weeklySchool, java.util.Set<String> animeEnabled) {}
 
-    public record StateView(int coins, List<Card> cards, int pity, String pityScope, int bagsToday, int dailyLimit,
+    public record StateView(int coins, List<Card> cards, int pity, String pityScope, int bagsToday,
                             int starterLeft, int freeKhamPha, int freeThuong, GoalView goal, List<ShopEntry> shop,
                             ConfigView config, String playStyle, boolean loginBag) {}
 
@@ -69,7 +69,7 @@ public class GachaStateService {
         boolean goalToday = day.equals(g.day());
         return new StateView(coins.balance(student), cards,
                 s.pity(), s.pityScope(),
-                day.equals(s.bagsDay()) ? s.bagsToday() : 0, GachaService.DAILY_BAGS,
+                day.equals(s.bagsDay()) ? s.bagsToday() : 0,
                 s.starterLeft(), s.freeKhamPha(), s.freeThuong(),
                 new GoalView(goalToday ? g.words() : 0, DailyGoalService.GOAL_WORDS, goalToday && g.claimed(), g.streak()),
                 shop, new ConfigView(cfg.factMode(), weekly, cfg.animeEnabled()), store.loadPlayStyle(student), loginBag);

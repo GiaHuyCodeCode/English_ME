@@ -21,7 +21,6 @@ export const EMPTY_GACHA_STATE: GachaState = {
   pity: 0,
   pityScope: null,
   bagsToday: 0,
-  dailyLimit: 5,
   starterLeft: 0,
   freeKhamPha: 0,
   freeThuong: 0,
