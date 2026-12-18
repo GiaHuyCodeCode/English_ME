@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { flatMat, toonMat } from '../materials';
+import {
+  buildExtraBack3D, buildExtraHeadgear3D, EXTRA_HAT_COVERAGE, isExtraBack, isExtraHeadgear,
+  type ExtraBackId, type ExtraHeadgearId,
+} from './gear-extra';
 
 export type Headgear3DId =
   | 'none'
@@ -20,7 +24,8 @@ export type Headgear3DId =
   | 'horns'
   | 'crown'
   | 'topHat'
-  | 'chainsawHelm';
+  | 'chainsawHelm'
+  | ExtraHeadgearId;
 
 export type BackEffect3DId =
   | 'nika-cloud'
@@ -31,9 +36,11 @@ export type BackEffect3DId =
   | 'sun-halo'
   | 'shadow-monarch'
   | 'hollow-purple'
-  | 'aura-ring';
+  | 'aura-ring'
+  | ExtraBackId;
 
 export function hasHatCoverage(id?: Headgear3DId): boolean {
+  if (id && EXTRA_HAT_COVERAGE.has(id)) return true;
   return Boolean(
     id &&
       [
@@ -52,7 +59,8 @@ export function hasHatCoverage(id?: Headgear3DId): boolean {
   );
 }
 
-export function buildBackEffect3D(id: BackEffect3DId, auraColor = '#38bdf8'): THREE.Group {
+export function buildBackEffect3D(id: BackEffect3DId, auraColor = '#38bdf8', accent2 = '#ffffff'): THREE.Group {
+  if (isExtraBack(id)) return buildExtraBack3D(id, auraColor, accent2);
   const g = new THREE.Group();
 
   if (id === 'nika-cloud') {
@@ -128,6 +136,7 @@ export function buildBackEffect3D(id: BackEffect3DId, auraColor = '#38bdf8'): TH
 export function buildHeadgear3D(id: Headgear3DId, accent = '#facc15'): THREE.Group {
   const g = new THREE.Group();
   if (id === 'none') return g;
+  if (isExtraHeadgear(id)) return buildExtraHeadgear3D(id, accent);
 
   if (id === 'strawHat' || id === 'cowboyHat') {
     const isCowboy = id === 'cowboyHat';

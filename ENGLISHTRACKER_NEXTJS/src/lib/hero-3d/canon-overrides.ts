@@ -4,6 +4,7 @@ import type { BackEffect3DId, Headgear3DId } from './accessories/headgear';
 import type { Outfit3DId } from './accessories/outfits';
 import type { Weapon3DId } from './accessories/weapons';
 import type { FacialExpression } from './skeleton';
+import type { OutfitKit, WeaponGear } from './accessories/gear-kit';
 
 export type EvolutionTier = 1 | 2 | 3 | 4;
 
@@ -23,6 +24,16 @@ export interface CanonTierOverride {
   weaponR?: Weapon3DId;
   weaponL?: Weapon3DId;
   slashColor?: string;
+  /** Accent colour of the headgear piece (hats take it for the band / lens / horn). */
+  gearColor?: string;
+  /** Back effect colours: main + secondary. */
+  backColor?: string;
+  backColor2?: string;
+  bootColor?: string;
+  /** Parametric outfit layer (tabard, haori, armour, shoulders, cape, bracers …). */
+  kit?: OutfitKit;
+  /** Weapon upgrade for this tier: palette, size, silhouette, elemental enchant. */
+  weapon?: WeaponGear;
 }
 
 /**

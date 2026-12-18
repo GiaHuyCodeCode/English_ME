@@ -15,9 +15,11 @@ import {
   type Headgear3DId,
 } from './accessories/headgear';
 import { buildOutfit3D, type Outfit3DId } from './accessories/outfits';
+import { applyOutfitKit, buildWeaponEnchant, type WeaponGear } from './accessories/gear-kit';
 import { buildWeapon3D, POLEARM_WEAPON_KINDS, type Weapon3DId } from './accessories/weapons';
 import { ALL_100_LOOKS } from './base-looks-100';
-import { CANON_TIER_OVERRIDES, type EvolutionTier } from './canon-overrides';
+import { type EvolutionTier } from './canon-overrides';
+import { resolveTierOverride } from './tier-gear';
 import { applyHero3DMoveAndPose } from './moves-3d';
 import {
   createSharedHero3DSkeleton,
@@ -118,6 +120,29 @@ function addBossSignature(rig: Hero3DSkeleton, id: Boss3DId) {
   }
 }
 
+/** Scales a built weapon to the tier's gear sheet and wraps it in its elemental enchant. Unarmed heroes get the enchant on the fist. */
+function finishWeapon(grp: THREE.Group | null, socket: THREE.Group, wg: WeaponGear | undefined, tier: EvolutionTier, auraColor: string) {
+  if (grp && wg && (wg.len || wg.wid)) {
+    // Keep weapons inside the 64x48 combat frame: big upgrades read through colour, edge and enchant, not sheer size.
+    const l = Math.min(wg.len ?? 1, 1.25);
+    const w = Math.min(wg.wid ?? 1, 1.3);
+    grp.scale.set(w, l, w);
+  }
+  let y0 = -0.35;
+  let y1 = 0.12;
+  if (grp) {
+    const bb = new THREE.Box3().setFromObject(grp);
+    if (Number.isFinite(bb.min.y)) { y0 = bb.min.y; y1 = bb.max.y; }
+  }
+  const enchant = wg?.enchant
+    ? buildWeaponEnchant(wg.enchant, wg.enchantColor ?? auraColor, wg.enchantColor2 ?? '#ffffff', tier, y0, y1)
+    : null;
+  if (grp) {
+    if (enchant) grp.add(enchant);
+    socket.add(grp);
+  } else if (enchant) socket.add(enchant);
+}
+
 /**
  * Assembles any of the 100 heroes at Evolution Tier 1..4 on the shared 3D skeleton.
  */
@@ -128,7 +153,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
   const pal = heroPaletteFor(id, tier) ?? HERO_PALETTE[id];
   const arcStage = tier >= 2 ? HERO_ARCS[id]?.stars[tier - 2] : undefined;
   const arcLook = arcStage?.look;
-  const ov = CANON_TIER_OVERRIDES[id]?.[tier];
+  const ov = resolveTierOverride(id, tier);
 
   const skin = ov?.skin ?? arcLook?.skin ?? look.skin;
   const eyeColor = ov?.eyeColor ?? (tier >= 4 ? (pal?.[2] ?? look.aura) : (arcLook?.eye ?? look.eye));
@@ -147,7 +172,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
     eyeColor,
     sleeveColor: ov?.sleeveColor ?? arcLook?.coat ?? look.coat,
     pantsColor: ov?.pantsColor ?? arcLook?.coatDark ?? look.coatDark,
-    bootColor: look.feminine ? look.coatLight : arcLook?.boots ?? look.boots,
+    bootColor: ov?.bootColor ?? (look.feminine ? look.coatLight : arcLook?.boots ?? look.boots),
     scar: look.marks === 'eyeScar',
     expression,
     armScale: ov?.armScale,
@@ -162,54 +187,59 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
   );
 
   if (headgear && headgear !== 'none') {
-    rig.headgearSocket.add(buildHeadgear3D(headgear, pal?.[2] ?? look.armorLight));
+    rig.headgearSocket.add(buildHeadgear3D(headgear, ov?.gearColor ?? pal?.[2] ?? look.armorLight));
   }
   if (backEffect) {
-    rig.backEffectSocket.add(buildBackEffect3D(backEffect, pal?.[1] ?? look.aura));
+    rig.backEffectSocket.add(buildBackEffect3D(backEffect, ov?.backColor ?? pal?.[1] ?? look.aura, ov?.backColor2 ?? pal?.[2] ?? '#ffffff'));
   }
 
   const outfitId: Outfit3DId = look.feminine ? 'dynamic' : ov?.outfit ?? 'dynamic';
   const outfit = buildOutfit3D(outfitId, skin, { look, tier });
   rig.chest.add(outfit.chestDecor);
-  if (outfit.capeDecor) {
+  const kitCape = ov?.kit ? applyOutfitKit(rig, ov.kit) : false;
+  if (outfit.capeDecor && !kitCape) {
     rig.capeSocket.add(outfit.capeDecor);
   }
 
-  const fp = forge?.palette;
+  const wg = ov?.weapon;
+  const fp = wg?.palette ?? forge?.palette;
   const dynWeapon = {
     kind: weaponKind,
     blade: fp?.[1] ?? look.blade,
     edge: fp?.[2] ?? pal?.[1] ?? look.bladeLight,
     core: fp?.[3] ?? pal?.[2] ?? look.bladeCore,
     hilt: fp?.[0] ?? look.hilt,
-    guard: pal?.[2] ?? look.guard,
-    glowing: tier >= 3,
+    guard: wg?.guard ?? pal?.[2] ?? look.guard,
+    glowing: wg?.glowing ?? tier >= 3,
     shape: forge
-      ? { length: forge.length, width: forge.width, guardStyle: forge.guardStyle, tipStyle: forge.tipStyle, seed: forge.motifSeed }
+      ? {
+          length: wg?.shape?.length ?? forge.length,
+          width: wg?.shape?.width ?? forge.width,
+          guardStyle: wg?.shape?.guardStyle ?? forge.guardStyle,
+          tipStyle: wg?.shape?.tipStyle ?? forge.tipStyle,
+          seed: wg?.shape?.seed ?? forge.motifSeed,
+        }
       : undefined,
   };
+  const finish = (grp: THREE.Group | null, socket: THREE.Group) => finishWeapon(grp, socket, wg, tier, pal?.[1] ?? look.aura);
 
   if (ov && 'weaponR' in ov) {
     if (ov.weaponR) {
-      const wR = buildWeapon3D(ov.weaponR, dynWeapon);
-      if (wR) rig.weaponSocketR.add(wR);
+      finish(buildWeapon3D(ov.weaponR, dynWeapon), rig.weaponSocketR);
     }
   } else {
-    const wR = buildWeapon3D('dynamic', dynWeapon);
-    if (wR) rig.weaponSocketR.add(wR);
+    finish(buildWeapon3D('dynamic', dynWeapon), rig.weaponSocketR);
   }
 
   if (ov && 'weaponL' in ov) {
     if (ov.weaponL) {
-      const wL = buildWeapon3D(ov.weaponL, dynWeapon);
-      if (wL) rig.weaponSocketL.add(wL);
+      finish(buildWeapon3D(ov.weaponL, dynWeapon), rig.weaponSocketL);
     }
   } else if ((tier >= 2 || weaponKind === 'twin') && DUAL_WEAPON_KINDS.has(weaponKind)) {
     const dyn2 = look.blade2
       ? { ...dynWeapon, blade: look.blade2[0], edge: look.blade2[1], core: look.blade2[2] }
       : dynWeapon;
-    const wL = buildWeapon3D('dynamic', dyn2);
-    if (wL) rig.weaponSocketL.add(wL);
+    finish(buildWeapon3D('dynamic', wg?.palette ? dynWeapon : dyn2), rig.weaponSocketL);
   }
 
   return rig;
