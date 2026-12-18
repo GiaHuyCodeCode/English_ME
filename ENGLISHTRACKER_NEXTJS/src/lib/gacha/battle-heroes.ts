@@ -1,14 +1,12 @@
 import {
-  LEGENDARY_WARRIORS,
-  rerollWarriorForForm,
-  rollMatchWarriors,
+  WARRIOR_ROSTER,
   type HeroForm,
   type HeroTransformState,
   type MatchWarriors,
   type WarriorArchetypeId,
 } from '../../components/exercises/vocabulary-blocks/combat-engine';
 import type { GachaCard } from './api';
-import { chestLineup, type OwnedHero } from './chest-lineup';
+import type { OwnedHero } from './chest-lineup';
 import type { PlayStyle } from './play-style';
 import type { Star, StarState } from '../hero-progress';
 
@@ -44,17 +42,37 @@ export function permanentStar(setup: BattleHeroSetup, id: WarriorArchetypeId): S
   return Math.min(4, Math.max(1, star)) as Star;
 }
 
-/** The five heroes of a new match: all the chosen hero, or a lineup from the chest. Never drawn outside the chest. */
+function shuffled<T>(items: readonly T[], rng: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Everyone a Random match may draw from: the chest, or the whole roster when there is no chest. */
+function randomPool(setup: BattleHeroSetup): WarriorArchetypeId[] {
+  return setup.emptyChest ? WARRIOR_ROSTER.map((w) => w.id) : setup.chest.map((h) => h.id);
+}
+
+/**
+ * The five heroes of a new match: all the chosen hero, or a fully random lineup (legendaries included, in any slot).
+ * Never drawn outside the chest; with fewer than five heroes the lineup repeats them.
+ */
 export function drawLineup(setup: BattleHeroSetup, rng: () => number = Math.random): MatchWarriors {
-  if (setup.emptyChest) return rollMatchWarriors(rng);
-  if (setup.hero === 'FIXED' && setup.fixedHeroId) {
+  if (setup.hero === 'FIXED' && setup.fixedHeroId && !setup.emptyChest) {
     const id = setup.fixedHeroId;
     return [id, id, id, id, id];
   }
-  return chestLineup(setup.chest, rng);
+  const order = shuffled(randomPool(setup), rng);
+  return Array.from({ length: 5 }, (_, i) => order[i % order.length]) as unknown as MatchWarriors;
 }
 
-/** Picks the hero that takes over a slot in Random mode: a chest hero not already on stage, legendary last. */
+/**
+ * Picks the hero that takes over a slot in Random mode: anyone in the pool (legendaries too, at any streak), a hero not
+ * already in the lineup first, never the one leaving. A new hero comes in at every milestone and every wrong answer.
+ */
 export function rerollLineup(
   setup: BattleHeroSetup,
   current: MatchWarriors,
@@ -63,14 +81,7 @@ export function rerollLineup(
   rng: () => number = Math.random,
 ): MatchWarriors {
   if (setup.hero === 'FIXED' && !setup.emptyChest) return current;
-  // No chest (a preview, or a student with no hero yet): the whole roster is in play, and a new warrior still comes
-  // in every time, instead of the lineup keeping the order it was drawn in at the start of the match.
-  if (setup.emptyChest) return rerollWarriorForForm(current, form, rng, leaving);
-  const ids = setup.chest.map((h) => h.id);
-  const legends = ids.filter((id) => LEGENDARY_WARRIORS.includes(id));
-  const regulars = ids.filter((id) => !LEGENDARY_WARRIORS.includes(id));
-  // Legendaries are the last step (streak 20); earlier steps draw from the other heroes whenever there are any.
-  let pool = form === 4 && legends.length ? legends : regulars.length ? regulars : ids;
+  let pool = randomPool(setup);
   const fresh = pool.filter((id) => !current.includes(id) && id !== leaving);
   const other = pool.filter((id) => id !== leaving);
   pool = fresh.length ? fresh : other.length ? other : pool;

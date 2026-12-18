@@ -170,14 +170,30 @@ test('no chest: a streak milestone or a wrong answer still brings a different wa
   assert.notEqual(dropped[0], line[0]);
 });
 
-test('Random mode keeps legendaries for the last step when the chest has other heroes', () => {
+test('Random mode is random everywhere: a legendary may come in at any streak, and every hero gets drawn', () => {
   const chest = cards([regular[0], 1], [regular[1], 1], [regular[2], 1], [LEGENDARY_WARRIORS[0], 3]);
   const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, chest);
   const rng = seeded(3);
+  const seen = Array.from({ length: 4 }, () => new Set());
   let line = drawLineup(setup, rng);
-  for (let i = 0; i < 60; i++) {
+  let legendAtSlot = new Set();
+  for (let i = 0; i < 400; i++) {
     const form = i % 4;
     line = rerollLineup(setup, line, form, line[form], rng);
-    assert.ok(!LEGENDARY_WARRIORS.includes(line[form]), 'no legendary before the last step');
+    seen[form].add(line[form]);
+    if (LEGENDARY_WARRIORS.includes(line[form])) legendAtSlot.add(form);
   }
+  assert.ok(legendAtSlot.size >= 3, 'the legendary shows up at several different streaks, not only the last');
+  for (const s of seen) assert.ok(s.size >= 3, 'each streak step draws from the whole chest');
+});
+
+test('a new match shuffles the lineup: slot order is not fixed from match to match', () => {
+  const setup = resolveBattleHeroes({ mode: 'NORMAL', hero: 'RANDOM' }, []);
+  const firsts = new Set();
+  const rng = seeded(11);
+  for (let i = 0; i < 30; i++) firsts.add(drawLineup(setup, rng).join());
+  assert.ok(firsts.size > 20);
+  const lastSlots = new Set();
+  for (let i = 0; i < 60; i++) lastSlots.add(drawLineup(setup, rng)[4]);
+  assert.ok([...lastSlots].some((id) => !LEGENDARY_WARRIORS.includes(id)), 'the last slot is not always a legendary');
 });
