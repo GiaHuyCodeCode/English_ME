@@ -50,9 +50,6 @@ export function FactStageHud({
 
   const liveAnnouncement = `${fact.label.en}: ${display.value.en}${display.note ? `. ${display.note.en}` : ''}`;
 
-  const viText = (t: { vi?: string } | undefined, cls: string) =>
-    t?.vi ? <span className={`${cls} ${viClass}`} aria-hidden={!viVisible}>{t.vi}</span> : null;
-
   const tag = (
     <div className={styles.tag}>
       <span>{fact.label.en}</span>
@@ -60,24 +57,13 @@ export function FactStageHud({
     </div>
   );
 
-  const stats = fact.stats?.length ? (
-    <dl className={styles.stats}>
-      {fact.stats.map((st) => (
-        <div key={st.label.en} className={styles.stat}>
-          <dt>{st.label.en}{viText(st.label, styles.statVi)}</dt>
-          <dd>{st.value.en}{st.value.vi && <small className={`${viClass}`} aria-hidden={!viVisible}> · {st.value.vi}</small>}</dd>
-        </div>
-      ))}
-    </dl>
-  ) : null;
-
   return (
     <div className={styles.hud} style={hudStyle} data-fact={factIndex} data-tone={tone}>
       <div className={styles.srOnly} aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
-      <i key={`et-${factIndex}`} className={styles.edgeTop} aria-hidden="true" />
-      <i key={`eb-${factIndex}`} className={styles.edgeBot} aria-hidden="true" />
+      <i className={styles.band} aria-hidden="true" />
+      <i className={`${styles.band} ${styles.bandB}`} aria-hidden="true" />
       <div key={`copy-${factIndex}`} className={styles.copy}>
         <div className={styles.body}>
           {tag}
@@ -95,13 +81,6 @@ export function FactStageHud({
               {RANK_ORDER.map((id) => <li key={id} data-on={id === display.rankId || undefined} style={id === display.rankId ? { background: RANKS[id].hue } : undefined} />)}
             </ol>
           )}
-          {display.note && (
-            <p className={styles.note}>
-              {display.note.en}
-              {display.note.vi && <span className={`${styles.noteVi} ${viClass}`} aria-hidden={!viVisible}>{display.note.vi}</span>}
-            </p>
-          )}
-          {stats}
           {factIndex === 3 && fact.clue && <div className={styles.clue} aria-hidden="true">{fact.clue}</div>}
         </div>
       </div>

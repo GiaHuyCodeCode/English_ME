@@ -3,7 +3,7 @@
 .hall { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .courses line { stroke: color-mix(in srgb, var(--wall) 18%, #07060b); stroke-width: 2px; vector-effect: non-scaling-stroke; opacity: .75; }
 .rib { fill: none; stroke: color-mix(in srgb, var(--neon) 38%, #3a3342); stroke-width: 6px; vector-effect: non-scaling-stroke; }
-.frame { fill: none; stroke: color-mix(in srgb, var(--neon) 55%, #4a4350); stroke-width: 10px; vector-effect: non-scaling-stroke; rx: 3; }
+.frame { fill: none; stroke: color-mix(in srgb, var(--neon) 85%, #fff); stroke-width: 8px; vector-effect: non-scaling-stroke; rx: 3; }
 /* The alcove is lit from inside by one flat warm fill: no halo, no glow. */
 .door { position: absolute; left: 50%; top: 47%; width: 120%; height: 165%; translate: -50% -50%; pointer-events: none; }
 .doorZoom { position: absolute; inset: 0; container-type: inline-size; display: grid; place-items: center; transform-origin: 50% 50%;

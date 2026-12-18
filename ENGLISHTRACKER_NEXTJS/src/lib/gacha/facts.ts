@@ -36,7 +36,7 @@ const TEASER_VI: Readonly<Record<TeaserWord, string>> = {
 const LABELS = {
   rank: ['Rank', 'Hạng'],
   work: ['Series', 'Bộ phim'],
-  school: ['School', 'Trường phái'],
+  school: ['Style', 'Phong cách'],
   ulti: ['Ultimate', 'Tuyệt kỹ'],
   teaser: ['Hint', 'Gợi ý'],
 } as const;
