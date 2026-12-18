@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -56,6 +57,8 @@ class BootstrapControllerTest {
 
         when(studentService.listAll()).thenReturn(List.of());
         when(assignmentService.listAssignments(anyBoolean(), any(), any(), any())).thenReturn(List.of());
+        when(assignmentService.listAssignmentsForStudent(any())).thenReturn(
+                new AssignmentService.StudentAssignmentList(List.of(), CatchupService.CatchupState.empty()));
         when(submissionService.list(any(), any(), anyBoolean())).thenReturn(List.of());
         when(dailyTrackingService.list(any(), any())).thenReturn(List.of());
         when(vocabularyService.listCards(any())).thenReturn(List.of());
@@ -118,6 +121,23 @@ class BootstrapControllerTest {
         verify(onboardingService).getForStudent(studentId);
         verify(vocabularyService).listVisibleCardsForStudent();
         verify(vocabularyService, never()).listCards(any());
+    }
+
+    @Test
+    void studentBootstrapIncludesCatchupAndAdminBootstrapDoesNot() throws Exception {
+        UUID studentId = UUID.randomUUID();
+        login(new UserPrincipal(UUID.randomUUID(), "an", "student", studentId));
+        when(assignmentService.listAssignmentsForStudent(studentId)).thenReturn(new AssignmentService.StudentAssignmentList(
+                List.of(), new CatchupService.CatchupState(List.of(), 4)));
+        mvc.perform(get("/api/v1/bootstrap"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.catchup.remaining").value(4));
+
+        login(new UserPrincipal(UUID.randomUUID(), "teacher", "admin", null));
+        mvc.perform(get("/api/v1/bootstrap"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.catchup").doesNotExist());
+        verify(assignmentService).listAssignments(eq(true), any(), any(), any());
     }
 
     @Test
