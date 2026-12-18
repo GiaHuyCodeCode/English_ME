@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 /** Opens bags: validates, charges, picks the hero, applies pity and daily limits, and stores the result before it is shown. */
 @Service
 public class GachaService {
-    public static final int DAILY_BAGS = 5;
     public static final int PITY_BAG = 10;
     public static final int DUPLICATE_MP = 60;
     private static final String STARTER = "STARTER";
