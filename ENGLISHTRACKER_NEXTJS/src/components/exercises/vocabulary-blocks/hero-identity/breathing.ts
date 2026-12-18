@@ -8,7 +8,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Tomioka Giyu' },
     techniques: [
-      t('flowingDance', 'WATER BREATHING: FLOWING DANCE!', c('waterJet', { at: 'hero', palette: 'water' })),
+      t('flowingDance', 'WATER BREATHING: FLOWING DANCE!', c('deadCalm', { at: 'hero', palette: 'water' })),
       t('slashFlat', 'WATER SURFACE SLASH!', c('swordSlash', { palette: 'water' }), c('splash', { palette: 'water' })),
       t('slashUp', 'WATER WHEEL!', c('bubbles', { palette: 'ice' }), c('splash', { palette: 'own' })),
       t('phantomDash', 'CONSTANT FLUX!', c('waveCrash', { palette: 'water' })),
@@ -22,7 +22,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Rengoku Kyojuro' },
     techniques: [
-      t('phantomDash', 'FLAME BREATHING: UNKNOWING FIRE!', c('fireBreath', { at: 'hero', palette: 'fire' })),
+      t('phantomDash', 'FLAME BREATHING: UNKNOWING FIRE!', c('flameTiger', { at: 'hero', palette: 'fire' })),
       t('slashUp', 'RISING SCORCHING SUN!', c('wisp', { layer: 'back', at: 'hero', palette: 'gold' }), c('flamePillar', { fit: 0.5, palette: 'fire' })),
       t('slashDown', 'BLAZING UNIVERSE!', c('heavyCleave', { palette: 'fire' }), c('burning', { at: 'boss', actorProxy: 'boss', palette: 'ember', fit: 0.5 })),
       t('spinSlash', 'BLOOMING FLAME UNDULATION!', c('fireRing', { palette: 'gold' })),
@@ -36,7 +36,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Agatsuma Zenitsu' },
     techniques: [
-      t('phantomDash', 'THUNDERCLAP AND FLASH!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'volt' }), c('lightningStrike', { fit: 0.4, palette: 'volt' })),
+      t('phantomDash', 'THUNDERCLAP AND FLASH!', c('thunderclapFlash', { at: 'hero', actorProxy: 'hero', palette: 'volt' }), c('lightningStrike', { fit: 0.4, palette: 'volt' })),
       t('slashFlat', 'SIXFOLD!', c('chainLightning', { at: 'hero', palette: 'electric' })),
       t('slashDown', 'EIGHTFOLD!', c('swordSlash', { palette: 'volt' }), c('zapHit', { palette: 'electric' })),
       t('spinSlash', 'RICE SPIRIT!', c('sparkArc', { palette: 'volt' })),
@@ -50,7 +50,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Shinazugawa Sanemi' },
     techniques: [
-      t('slashDown', 'WIND BREATHING: DUST WHIRLWIND CUTTER!', c('fallingLeaves', { layer: 'back', at: 'screen', palette: 'leaf', fit: 0.6 }), c('leafStorm', { fit: 0.5, palette: 'heal' })),
+      t('slashDown', 'WIND BREATHING: DUST WHIRLWIND CUTTER!', c('windScars', { layer: 'back', at: 'screen', palette: 'leaf', fit: 0.6 }), c('leafStorm', { fit: 0.5, palette: 'heal' })),
       t('slashUp', 'CLAWS-PURIFYING WIND!', c('clawSwipe', { palette: 'leaf' }), c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.5 })),
       t('spinSlash', 'BLACK WIND MOUNTAIN MIST!', c('spinSlash', { palette: 'heal' })),
       t('launcher', 'RISING DUST STORM!', c('tornado', { at: 'floor', palette: 'leaf' })),
@@ -64,7 +64,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Uzui Tengen' },
     techniques: [
-      t('slashDown', 'SOUND BREATHING: ROAR!', c('smallExplosion', { palette: 'gold', fit: 0.45 }), c('flare', { at: 'hero', palette: 'fire' })),
+      t('slashDown', 'SOUND BREATHING: ROAR!', c('soundScore', { at: 'hero', palette: 'gold', fit: 0.45 }), c('flare', { at: 'hero', palette: 'fire' })),
       t('slashFlat', 'CONSTANT RESOUNDING SLASHES!', c('spearSweep', { palette: 'gold' }), c('confetti', { layer: 'back', at: 'screen', palette: 'gold', fit: 0.5 })),
       t('spinSlash', 'STRING PERFORMANCE!', c('fireworkRocket', { at: 'hero', motion: 'arc', palette: 'fire' })),
       t('roundKick', 'FLAMBOYANT KICK!', c('bluntHit', { palette: 'gold' }), c('exclamation', { at: 'boss', actorProxy: 'boss', palette: 'gold', fit: 0.5 })),
@@ -78,7 +78,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Kokushibo' },
     techniques: [
-      t('phantomDash', 'MOON BREATHING: DARK MOON, EVENING PALACE!', c('eclipse', { layer: 'back', at: 'screen', palette: 'blood', fit: 0.6 }), c('hexSigil', { fit: 0.5, palette: 'arcane' })),
+      t('phantomDash', 'MOON BREATHING: DARK MOON, EVENING PALACE!', c('moonBlades', { layer: 'back', at: 'screen', palette: 'blood', fit: 0.6 }), c('hexSigil', { fit: 0.5, palette: 'arcane' })),
       t('slashUp', 'PEARL FLOWER MOONGAZING!', c('eyeball', { layer: 'back', at: 'mid', palette: 'blood' }), c('manaBurst', { palette: 'arcane' })),
       t('slashFlat', 'LOATHSOME MOON, CHAINS!', c('energyDisc', { at: 'hero', travel: true, palette: 'blood' })),
       t('launcher', 'MOONBOW, HALF MOON!', c('cherryBlossoms', { layer: 'back', at: 'screen', palette: 'arcane', fit: 0.5 })),
@@ -94,19 +94,19 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     techniques: [
       t('thrust', 'HINOKAMI KAGURA: CLEAR BLUE SKY!', c('meleeThrust', { palette: 'fire' })),
       t('flowingDance', 'TWISTING WHIRLPOOL!', c('waterfall', { at: 'floor', palette: 'water' })),
-      t('slashDown', 'HINOKAMI KAGURA: DANCE!', c('scytheReap', { palette: 'fire' }), c('sunburst', { fit: 0.4, palette: 'gold' })),
+      t('slashDown', 'HINOKAMI KAGURA: DANCE!', c('hinokamiDance', { palette: 'fire' })),
       t('uppercut', 'FIRE WHEEL!', c('spiritFlame', { palette: 'fire' }), c('fireRing', { palette: 'ember' })),
-      t('aerialRave', 'SUN HALO DRAGON HEAD DANCE!', c('wisp', { layer: 'back', at: 'hero', palette: 'gold' }), c('fireTornado', { palette: 'fire' })),
+      t('aerialRave', 'SUN HALO DRAGON HEAD DANCE!', c('sunHaloDragon', { at: 'hero', palette: 'fire' })),
       t('diveSlam', 'BURNING BONES, SUMMER SUN!', c('flamePillar', { palette: 'fire' })),
     ],
-    finisher: fin('SUN BREATHING: THIRTEENTH FORM!', c('burnAway', { at: 'screen', palette: 'gold', fit: 0.7 }), c('sunburst', { palette: 'fire' })),
+    finisher: fin('SUN BREATHING: THIRTEENTH FORM!', c('thirteenthForm', { palette: 'fire', fit: 1.1 })),
     ulti: ult('SUN BREATHING: THIRTEENTH FORM'),
   },
   mist_breath: {
     school: 'breathing',
     source: { work, character: 'Tokito Muichiro' },
     techniques: [
-      t('thrust', 'MIST BREATHING: LOW CLOUDS, DISTANT HAZE!', c('fog', { layer: 'back', at: 'screen', palette: 'ice', fit: 0.6 }), c('spearSweep', { palette: 'smoke' })),
+      t('thrust', 'MIST BREATHING: LOW CLOUDS, DISTANT HAZE!', c('mistMoon', { layer: 'back', at: 'screen', palette: 'ice', fit: 0.6 }), c('spearSweep', { palette: 'smoke' })),
       t('rushJab', 'EIGHT-LAYERED MIST!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'ice' }), c('doubleSlash', { palette: 'smoke' })),
       t('slashDown', 'SEA OF CLOUDS AND HAZE!', c('clouds', { layer: 'back', at: 'screen', palette: 'smoke', fit: 0.55 }), c('iceCrystal', { fit: 0.4, palette: 'ice' })),
       t('launcher', 'SCATTERING MIST SPLASH!', c('snow', { layer: 'back', at: 'screen', palette: 'ice', fit: 0.55 }), c('slowed', { at: 'boss', actorProxy: 'boss', palette: 'ice', fit: 0.5 })),
@@ -120,7 +120,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Kocho Shinobu' },
     techniques: [
-      t('thrust', 'BUTTERFLY DANCE: CAPRICE!', c('butterfly', { layer: 'back', at: 'mid', palette: 'arcane' }), c('meleeThrust', { palette: 'neon' })),
+      t('thrust', 'BUTTERFLY DANCE: CAPRICE!', c('butterflySting', { at: 'hero', layer: 'back', palette: 'arcane' }), c('meleeThrust', { palette: 'neon' })),
       t('phantomDash', 'DANCE OF THE BEE STING: TRUE FLUTTER!', c('spearSweep', { palette: 'arcane' }), c('poisoned', { at: 'boss', actorProxy: 'boss', palette: 'poison', fit: 0.5 })),
       t('slashDown', 'DRAGONFLY DANCE: COMPOUND EYE HEXAGON!', c('hexSigil', { fit: 0.6, palette: 'arcane' })),
       t('quakeStomp', 'CENTIPEDE DANCE: HUNDRED-FOOTED SERPENTINE!', c('toxicPuddle', { at: 'floor', palette: 'poison' })),
@@ -134,7 +134,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Kanroji Mitsuri' },
     techniques: [
-      t('spinSlash', 'LOVE BREATHING: SHIVERS OF FIRST LOVE!', c('whipCrack', { palette: 'neon' }), c('cherryBlossoms', { layer: 'back', at: 'screen', palette: 'neon', fit: 0.55 })),
+      t('spinSlash', 'LOVE BREATHING: SHIVERS OF FIRST LOVE!', c('loveWhip', { palette: 'neon' }), c('cherryBlossoms', { layer: 'back', at: 'screen', palette: 'neon', fit: 0.55 })),
       t('roundKick', 'LOVE PANGS!', c('charmed', { at: 'boss', actorProxy: 'boss', palette: 'candy', fit: 0.55 }), c('healingBloom', { fit: 0.5, palette: 'neon' })),
       t('slashDown', 'CATLEGGED LOVE!', c('whipCrack', { flip: false, dy: 6, palette: 'candy' })),
       t('uppercut', 'SWAYING LOVE, WILDCLAW!', c('vineWhip', { palette: 'neon' })),

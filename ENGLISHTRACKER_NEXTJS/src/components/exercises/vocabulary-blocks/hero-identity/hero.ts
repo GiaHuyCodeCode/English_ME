@@ -6,7 +6,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Midoriya Izuku' },
     techniques: [
-      t('roundKick', 'SHOOT STYLE: ST. LOUIS SMASH!', c('bluntHit', { palette: 'heal' })),
+      t('roundKick', 'SHOOT STYLE: ST. LOUIS SMASH!', c('detroitSmash', { palette: 'heal' })),
       t('phantomDash', 'FULL COWL!', c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'heal', fit: 0.55 })),
       t('slashDown', 'DELAWARE SMASH!', c('tornado', { fit: 0.5, palette: 'heal' })),
       t('uppercut', 'DETROIT SMASH!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'heal', fit: 0.5 }), c('critHit', { palette: 'heal' })),
@@ -20,7 +20,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Bakugo Katsuki' },
     techniques: [
-      t('roundKick', 'EXPLOSION!', c('smallExplosion', { fit: 0.4, palette: 'ember' })),
+      t('roundKick', 'EXPLOSION!', c('howitzerImpact', { fit: 0.4, palette: 'ember' })),
       t('drillSpin', 'HOWITZER IMPACT!', c('fireTornado', { fit: 0.6, palette: 'ember' })),
       t('slashDown', 'STUN GRENADE!', c('grenade', { fit: 0.5, palette: 'fire' })),
       t('quakeStomp', 'AP SHOT!', c('muzzleShotgun', { at: 'hero', palette: 'fire' }), c('plasmaShot', { at: 'hero', travel: true, palette: 'ember' })),
@@ -34,7 +34,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Uraraka Ochaco' },
     techniques: [
-      t('rushJab', 'ZERO GRAVITY!', c('tractorBeam', { fit: 0.55, palette: 'neon' })),
+      t('rushJab', 'ZERO GRAVITY!', c('meteorRain', { fit: 0.55, palette: 'neon' })),
       t('drillSpin', 'GUNHEAD MARTIAL ARTS!', c('parry', { palette: 'neon' })),
       t('slashDown', 'RELEASE!', c('heavyLanding', { palette: 'stone' })),
       t('uppercut', 'GRAVITY LIFT!', c('powerStar', { at: 'mid', palette: 'neon' })),
@@ -48,7 +48,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Todoroki Shoto' },
     techniques: [
-      t('glacierWall', 'HEAVING ICE WALL!', c('iceSpikes', { at: 'hero', palette: 'ice' })),
+      t('glacierWall', 'HEAVING ICE WALL!', c('halfColdHalfHot', { at: 'hero', palette: 'ice' })),
       t('thrust', 'FLASHFIRE FIST!', c('flamethrower', { at: 'hero', palette: 'fire' })),
       t('roundKick', 'ICE PATH!', c('frozen', { at: 'boss', actorProxy: 'boss', palette: 'ice', fit: 0.6 })),
       t('uppercut', 'FLASHFREEZE HEATWAVE!', c('plasmaExplosion', { fit: 0.6, palette: 'ember' })),
@@ -62,7 +62,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Saitama' },
     techniques: [
-      t('seriousPunch', 'SERIOUS PUNCH!', c('cartoonPow', { palette: 'blood' })),
+      t('seriousPunch', 'SERIOUS PUNCH!', c('seriousPunch', { palette: 'blood' })),
       t('rushJab', 'CONSECUTIVE NORMAL PUNCHES!', c('bulletImpact', { palette: 'gold' })),
       t('thrust', 'NORMAL PUNCH!', c('critHit', { palette: 'blood' })),
       t('roundKick', 'SERIOUS SIDE HOPS!', c('clouds', { layer: 'back', at: 'screen', palette: 'bone', fit: 0.5 })),
@@ -76,7 +76,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Garou' },
     techniques: [
-      t('slashFlat', 'WATER STREAM ROCK SMASHING FIST!', c('whirlpool', { fit: 0.5, palette: 'water' })),
+      t('slashFlat', 'WATER STREAM ROCK SMASHING FIST!', c('flowingWaterFist', { fit: 0.5, palette: 'water' })),
       t('roundKick', 'WHIRLWIND IRON CUTTING FIST!', c('parry', { palette: 'electric' })),
       t('phantomDash', 'HERO HUNT!', c('clawSwipe', { palette: 'blood' })),
       t('uppercut', 'COSMIC FEAR: GAMMA RAY BURST!', c('glitchWipe', { at: 'screen', palette: 'night', fit: 0.5 }), c('plasmaExplosion', { fit: 0.5, palette: 'arcane' })),
@@ -90,7 +90,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Tatsumaki' },
     techniques: [
-      t('slashFlat', 'PSYCHIC GRIP!', c('implosion', { palette: 'heal' })),
+      t('slashFlat', 'PSYCHIC GRIP!', c('psychicCrush', { palette: 'heal' })),
       t('spinSlash', 'TORNADO OF TERROR!', c('tornado', { palette: 'heal' })),
       t('slashUp', 'PSYCHIC LIFT!', c('tractorBeam', { fit: 0.6, palette: 'matrix' })),
       t('quakeStomp', 'DEBRIS STORM!', c('jellyfish', { layer: 'back', at: 'mid', palette: 'matrix' }), c('boulder', { at: 'hero', palette: 'stone' })),

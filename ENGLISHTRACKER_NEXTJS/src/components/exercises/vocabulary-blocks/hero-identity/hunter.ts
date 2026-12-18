@@ -6,7 +6,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'nen',
     source: { work: 'Hunter x Hunter', character: 'Killua Zoldyck' },
     techniques: [
-      t('godspeedBlink', 'GODSPEED: WHIRLWIND!', c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'electric', fit: 0.55 }), c('zapHit', { palette: 'cyber' })),
+      t('godspeedBlink', 'GODSPEED: WHIRLWIND!', c('godspeed', { at: 'hero', actorProxy: 'hero', palette: 'electric', fit: 0.55 }), c('zapHit', { palette: 'cyber' })),
       t('rushJab', 'RHYTHM ECHO!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'cyber' })),
       t('thrust', 'THUNDERBOLT!', c('lightningStrike', { fit: 0.4, palette: 'electric' })),
       t('uppercut', 'LIGHTNING PALM!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'cyber', fit: 0.5 }), c('ballLightning', { fit: 0.4, palette: 'electric' })),
@@ -20,7 +20,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'nen',
     source: { work: 'Hunter x Hunter', character: 'Kurapika' },
     techniques: [
-      t('chainLash', 'CHAIN JAIL!', c('whipCrack', { palette: 'metal' }), c('rootSnare', { fit: 0.5, palette: 'metal', actorProxy: 'boss' })),
+      t('chainLash', 'CHAIN JAIL!', c('chainJudgment', { palette: 'metal' }), c('rootSnare', { fit: 0.5, palette: 'metal', actorProxy: 'boss' })),
       t('thrust', 'DOWSING CHAIN!', c('meleeThrust', { palette: 'metal' })),
       t('slashFlat', 'JUDGMENT CHAIN!', c('curse', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
       t('spinSlash', 'HOLY CHAIN!', c('heal', { at: 'hero', actorProxy: 'hero', palette: 'heal', fit: 0.55 })),
@@ -34,7 +34,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'nen',
     source: { work: 'Hunter x Hunter', character: 'Hisoka Morow' },
     techniques: [
-      t('cardStorm', 'BUNGEE GUM!', c('charmed', { at: 'boss', actorProxy: 'boss', palette: 'neon', fit: 0.55 }), c('ricochet', { palette: 'neon' })),
+      t('cardStorm', 'BUNGEE GUM!', c('bungeeGum', { at: 'hero', actorProxy: 'boss', palette: 'neon', fit: 0.55 }), c('ricochet', { palette: 'neon' })),
       t('slashFlat', 'TEXTURE SURPRISE!', c('confetti', { layer: 'back', at: 'screen', palette: 'candy', fit: 0.55 })),
       t('thrust', 'CARD THROW!', c('energyDisc', { at: 'hero', motion: 'arc', fit: 0.4, palette: 'bone' })),
       t('launcher', 'BUNGEE YANK!', c('whipCrack', { palette: 'neon' })),
@@ -48,7 +48,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'nen',
     source: { work: 'Hunter x Hunter', character: 'Gon Freecss' },
     techniques: [
-      t('rushJab', 'JAJANKEN: ROCK!', c('chargeUp', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.55 }), c('bluntHit', { palette: 'ember' })),
+      t('rushJab', 'JAJANKEN: ROCK!', c('jajanken', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.55 }), c('bluntHit', { palette: 'ember' })),
       t('slashFlat', 'JAJANKEN: SCISSORS!', c('swordSlash', { palette: 'gold' })),
       t('thrust', 'JAJANKEN: PAPER!', c('plasmaShot', { at: 'hero', travel: true, palette: 'ember' })),
       t('uppercut', 'FISHING ROD SWING!', c('whipCrack', { palette: 'gold' })),
@@ -62,7 +62,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'devil',
     source: { work: 'Tokyo Ghoul', character: 'Suzuya Juuzou' },
     techniques: [
-      t('spinSlash', 'JASON SCYTHE!', c('scytheReap', { palette: 'blood' })),
+      t('spinSlash', 'JASON SCYTHE!', c('quinqueScythe', { palette: 'blood' })),
       t('rushJab', 'SCORPION KNIVES!', c('daggerFlurry', { palette: 'metal' })),
       t('slashFlat', 'QUINQUE: 13\'S JASON!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
       t('uppercut', 'STITCH BREAK!', c('arrow', { at: 'hero', travel: true, palette: 'metal' })),
@@ -76,7 +76,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'devil',
     source: { work: 'Spy x Family', character: 'Yor Forger' },
     techniques: [
-      t('thrust', 'THORN PRINCESS STILETTO!', c('meleeThrust', { palette: 'gold' })),
+      t('thrust', 'THORN PRINCESS STILETTO!', c('thornNeedles', { palette: 'gold' })),
       t('rushJab', 'NEEDLE FLURRY!', c('daggerFlurry', { palette: 'blood' })),
       t('roundKick', 'BLOODY KICK!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
       t('uppercut', 'GARDENER\'S ORDER!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'blood' })),
@@ -90,7 +90,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'devil',
     source: { work: 'Chainsaw Man', character: 'Denji' },
     techniques: [
-      t('slashDown', 'CHAINSAW RIP!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 }), c('sparkArc', { fit: 0.4, palette: 'ember' })),
+      t('slashDown', 'CHAINSAW RIP!', c('chainsawRev', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 }), c('sparkArc', { fit: 0.4, palette: 'ember' })),
       t('drillSpin', 'BRRRRRRM!', c('spinSlash', { palette: 'ember' })),
       t('rushJab', 'POCHITA STARTER!', c('ricochet', { palette: 'ember' })),
       t('launcher', 'CHAIN HOOK!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
@@ -104,7 +104,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'devil',
     source: { work: 'Chainsaw Man', character: 'Reze' },
     techniques: [
-      t('roundKick', 'BOOM!', c('smallExplosion', { fit: 0.45, palette: 'lava' })),
+      t('roundKick', 'BOOM!', c('bombKiss', { fit: 0.45, palette: 'lava' })),
       t('thrust', 'PIN PULL!', c('hitSpark', { at: 'hero', palette: 'fire' }), c('grenade', { fit: 0.5, palette: 'lava' })),
       t('phantomDash', 'TORPEDO!', c('rocket', { at: 'hero', travel: true, palette: 'fire' })),
       t('quakeStomp', 'CARPET BOMB!', c('fireworkRocket', { at: 'hero', motion: 'arc', palette: 'lava' })),

@@ -6,7 +6,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'ki',
     source: { work: 'Dragon Ball', character: 'Son Goku' },
     techniques: [
-      t('kiBeam', 'KAMEHAMEHA!', c('arcaneBeam', { at: 'hero', palette: 'electric' })),
+      t('kiBeam', 'KAMEHAMEHA!', c('kamehameha', { at: 'hero', palette: 'electric' })),
       t('slashUp', 'INSTANT TRANSMISSION!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'gold' }), c('bluntHit', { palette: 'gold' })),
       t('slashDown', 'KAIOKEN ATTACK!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.5 }), c('fireRing', { fit: 0.4, palette: 'blood' })),
       t('uppercut', 'DRAGON FIST!', c('chargeUp', { at: 'hero', actorProxy: 'hero', palette: 'gold' }), c('holyPillar', { fit: 0.4, palette: 'gold' })),
@@ -20,7 +20,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'ki',
     source: { work: 'Dragon Ball', character: 'Vegeta' },
     techniques: [
-      t('kiBeam', 'GALICK GUN!', c('arcaneBeam', { at: 'hero', palette: 'arcane' })),
+      t('kiBeam', 'GALICK GUN!', c('finalFlash', { at: 'hero', palette: 'arcane' })),
       t('rushJab', 'BIG BANG ATTACK!', c('plasmaShot', { at: 'hero', travel: true, palette: 'electric' })),
       t('roundKick', 'PRIDE KICK!', c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'volt', fit: 0.5 }), c('boulder', { palette: 'gold' })),
       t('uppercut', 'FINAL IMPACT!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'arcane', fit: 0.5 }), c('plasmaExplosion', { fit: 0.5, palette: 'volt' })),
@@ -34,7 +34,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'ki',
     source: { work: 'Saint Seiya', character: 'Pegasus Seiya' },
     techniques: [
-      t('meteorFist', 'PEGASUS METEOR FIST!', c('shootingStars', { layer: 'back', at: 'screen', palette: 'electric', fit: 0.65 }), c('starFall', { fit: 0.65, palette: 'gold' })),
+      t('meteorFist', 'PEGASUS METEOR FIST!', c('pegasusMeteor', { layer: 'back', at: 'screen', palette: 'electric', fit: 0.65 }), c('starFall', { fit: 0.65, palette: 'gold' })),
       t('rushJab', 'PEGASUS ROLLING CRUSH!', c('powerStar', { at: 'mid', palette: 'electric' })),
       t('drillSpin', 'PEGASUS COMET FIST!', c('plasmaShot', { at: 'hero', travel: true, palette: 'gold' })),
       t('uppercut', 'PEGASUS RISING!', c('bulletTracer', { at: 'hero', travel: true, palette: 'gold' })),
@@ -48,7 +48,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'ki',
     source: { work: 'Saint Seiya', character: 'Dragon Shiryu' },
     techniques: [
-      t('dragonCoil', 'ROZAN SHO RYU HA!', c('waterfall', { at: 'floor', palette: 'heal' }), c('geyser', { palette: 'heal' })),
+      t('dragonCoil', 'ROZAN SHO RYU HA!', c('rozanDragon', { at: 'floor', palette: 'heal' }), c('geyser', { palette: 'heal' })),
       t('slashDown', 'EXCALIBUR!', c('slashWipe', { at: 'screen', palette: 'gold', fit: 0.55 }), c('heavyCleave', { palette: 'gold' })),
       t('slashFlat', 'DRAGON SHIELD!', c('shieldBlock', { at: 'hero', actorProxy: 'hero', palette: 'heal' })),
       t('thrust', 'ROZAN RYU HI SHO!', c('divineShield', { at: 'hero', actorProxy: 'hero', palette: 'heal', fit: 0.55 })),
@@ -62,7 +62,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'ki',
     source: { work: 'Saint Seiya', character: 'Phoenix Ikki' },
     techniques: [
-      t('slashFlat', 'PHOENIX WING!', c('bird', { layer: 'back', at: 'mid', palette: 'fire' }), c('featherBurst', { fit: 0.6, palette: 'fire' })),
+      t('slashFlat', 'PHOENIX WING!', c('phoenixWings', { layer: 'back', at: 'mid', palette: 'fire' }), c('featherBurst', { fit: 0.6, palette: 'fire' })),
       t('launcher', 'HOYOKU TENSHO!', c('fireTornado', { palette: 'fire' })),
       t('aerialRave', 'PHOENIX FLAPPING!', c('fireball', { at: 'hero', travel: true, palette: 'ember' })),
       t('thrust', 'PHOENIX DEMON ILLUSION FIST!', c('confused', { at: 'boss', actorProxy: 'boss', palette: 'neon', fit: 0.6 })),
@@ -76,7 +76,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'stage',
     source: { work: 'Sailor Moon', character: 'Tsukino Usagi' },
     techniques: [
-      t('tiaraDisc', 'MOON TIARA ACTION!', c('energyDisc', { at: 'hero', travel: true, palette: 'gold' })),
+      t('tiaraDisc', 'MOON TIARA ACTION!', c('moonTiara', { at: 'hero', travel: true, palette: 'gold' })),
       t('thrust', 'MOON HEALING ESCALATION!', c('healAoe', { at: 'floor', fit: 0.7, palette: 'neon' })),
       t('slashUp', 'MOON SPIRAL HEART ATTACK!', c('powerStar', { at: 'mid', palette: 'holy' }), c('healingBloom', { fit: 0.5, palette: 'neon' })),
       t('uppercut', 'MOON PRINCESS HALATION!', c('halo', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.6 })),

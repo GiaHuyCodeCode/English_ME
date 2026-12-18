@@ -551,7 +551,10 @@ test('in an ultimate opening a blow cue that finds no room is shed after its wai
   const { ULTI_OPENING_BUDGET_MS } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
   const canvas = fakeCanvas();
   const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
-  const id = Object.keys(HERO_IDENTITY)[0];
+  // The hero with the heaviest first technique, so the test does not depend on which hero is listed first.
+  const { PFX_COST_MS } = await import('../components/exercises/vocabulary-blocks/pixel-fx-cost.ts');
+  const weight = (k) => HERO_IDENTITY[k].techniques[0].cues.reduce((n, c) => n + (PFX_COST_MS[c.fx] ?? 0), 0);
+  const id = Object.keys(HERO_IDENTITY).reduce((best, k) => (weight(k) > weight(best) ? k : best));
   const layer = createPixelFxLayer({ budgetMs: 40 }); // a lax mode budget: the opening limit still applies
   layer.ultimate(id, 0.1, at, 0);
   const move = HERO_IDENTITY[id].techniques[0].move;

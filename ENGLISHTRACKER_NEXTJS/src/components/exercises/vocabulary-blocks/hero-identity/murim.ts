@@ -6,7 +6,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Return of the Mount Hua Sect', character: 'Chung Myung' },
     techniques: [
-      t('plumBlossom', 'TWENTY-FOUR PLUM BLOSSOM SWORD!', c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.6, palette: 'neon' }), c('doubleSlash', { palette: 'neon' })),
+      t('plumBlossom', 'TWENTY-FOUR PLUM BLOSSOM SWORD!', c('plumBlossom', { layer: 'back', at: 'screen', fit: 0.6, palette: 'neon' }), c('doubleSlash', { palette: 'neon' })),
       t('slashDown', 'PLUM BLOSSOM DESCENDS!', c('snowflakeBurst', { palette: 'neon' })),
       t('thrust', 'SWORD QI THRUST!', c('meleeThrust', { palette: 'blood' })),
       t('launcher', 'PLUM BLOSSOM RISING!', c('swordSlash', { palette: 'neon' }), c('cherryBlossoms', { fit: 0.4, palette: 'neon' })),
@@ -20,7 +20,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Return of the Mount Hua Sect', character: 'Yu Iseol' },
     techniques: [
-      t('slashFlat', 'PLUM PETAL CUT!', c('swordSlash', { palette: 'ice' })),
+      t('slashFlat', 'PLUM PETAL CUT!', c('plumBlossom', { palette: 'ice' })),
       t('slashUp', 'SILENT BLOOM!', c('meleeUppercut', { palette: 'neon' })),
       t('spinSlash', 'SIX PLUM SWORDS!', c('spinSlash', { palette: 'ice' })),
       t('uppercut', 'WHITE PLUM RISE!', c('snow', { layer: 'back', at: 'screen', palette: 'ice', fit: 0.55 })),
@@ -34,7 +34,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Legend of the Northern Blade', character: 'Jin Mu-won' },
     techniques: [
-      t('slashDown', 'NORTHERN HEAVENLY SWORD!', c('heavyCleave', { palette: 'shadow' })),
+      t('slashDown', 'NORTHERN HEAVENLY SWORD!', c('northernFrost', { at: 'hero', palette: 'shadow' })),
       t('thrust', 'NORTH STAR THRUST!', c('starFall', { palette: 'cyber' })),
       t('slashFlat', 'BLACK SWORD QI!', c('energyDisc', { at: 'hero', travel: true, palette: 'shadow' })),
       t('quakeStomp', 'NORTHERN HEAVEN DESCENDS!', c('fog', { layer: 'back', at: 'screen', palette: 'shadow', fit: 0.55 })),
@@ -48,7 +48,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Nano Machine', character: 'Cheon Yeo-woon' },
     techniques: [
-      t('rushJab', 'HEAVENLY DEMON PALM!', c('scanner', { at: 'boss', actorProxy: 'boss', palette: 'cyber', fit: 0.55 })),
+      t('rushJab', 'HEAVENLY DEMON PALM!', c('nanoCircuit', { at: 'boss', actorProxy: 'boss', palette: 'cyber', fit: 0.55 })),
       t('thrust', 'NANO ANALYSIS STRIKE!', c('laserBolt', { at: 'hero', travel: true, palette: 'cyber' })),
       t('slashUp', 'DEMONIC SWORD QI!', c('shadowFlames', { fit: 0.5, palette: 'arcane' })),
       t('uppercut', 'BLOOD DEMON RISE!', c('glitch', { at: 'boss', actorProxy: 'boss', palette: 'cyber', fit: 0.55 })),

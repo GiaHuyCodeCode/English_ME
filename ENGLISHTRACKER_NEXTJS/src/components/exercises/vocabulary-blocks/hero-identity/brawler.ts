@@ -6,7 +6,7 @@ export const BRAWLER: Record<string, HeroIdentityData> = {
     school: 'brawler',
     source: { work: 'Hajime no Ippo', character: 'Makunouchi Ippo' },
     techniques: [
-      t('rushJab', 'GAZELLE PUNCH!', c('bluntHit', { palette: 'blood' })),
+      t('rushJab', 'GAZELLE PUNCH!', c('dempseyRoll', { palette: 'blood' })),
       t('thrust', 'LIVER BLOW!', c('parry', { dx: 6, palette: 'blood' }), c('stunned', { at: 'boss', actorProxy: 'boss', palette: 'dust', fit: 0.55 })),
       t('roundKick', 'PEEK-A-BOO WEAVE!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'dust', fit: 0.5 })),
       t('uppercut', 'SMASH!', c('meleeUppercut', { palette: 'blood' })),
@@ -20,7 +20,7 @@ export const BRAWLER: Record<string, HeroIdentityData> = {
     school: 'brawler',
     source: { work: 'Hokuto no Ken', character: 'Kenshiro' },
     techniques: [
-      t('thrust', 'HOKUTO HYAKURETSU KEN!', c('shootingStars', { layer: 'back', at: 'screen', palette: 'electric', fit: 0.55 }), c('ricochet', { palette: 'blood' })),
+      t('thrust', 'HOKUTO HYAKURETSU KEN!', c('hokutoHundred', { layer: 'back', at: 'screen', palette: 'electric', fit: 0.55 }), c('ricochet', { palette: 'blood' })),
       t('phantomDash', 'MUSO TENSEI!', c('powerStar', { at: 'mid', palette: 'electric' })),
       t('spinSlash', 'HOKUTO SHICHISEI!', c('hitFlash', { at: 'boss', actorProxy: 'boss', palette: 'blood' })),
       t('uppercut', 'HOKUTO JUHA SAN!', c('soulDrain', { palette: 'blood' })),
@@ -34,7 +34,7 @@ export const BRAWLER: Record<string, HeroIdentityData> = {
     school: 'brawler',
     source: { work: 'Hunter x Hunter', character: 'Isaac Netero' },
     techniques: [
-      t('giantPalm', 'HUNDRED-TYPE GUANYIN BODHISATTVA!', c('halo', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.6 }), c('smite', { palette: 'gold' })),
+      t('giantPalm', 'HUNDRED-TYPE GUANYIN BODHISATTVA!', c('guanyin', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.6 }), c('smite', { palette: 'gold' })),
       t('rushJab', 'FIRST HAND!', c('bluntHit', { palette: 'gold' })),
       t('roundKick', 'THREE-HUNDRED-THIRD HAND!', c('heavyLanding', { palette: 'holy' })),
       t('uppercut', 'NINETY-NINTH HAND!', c('divineShield', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.55 })),
@@ -48,7 +48,7 @@ export const BRAWLER: Record<string, HeroIdentityData> = {
     school: 'brawler',
     source: { work: 'Vinland Saga', character: 'Thorkell' },
     techniques: [
-      t('slashDown', 'TWIN AXE CLEAVE!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 }), c('spearSweep', { palette: 'wood' })),
+      t('slashDown', 'TWIN AXE CLEAVE!', c('berserkerAxe', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 }), c('spearSweep', { palette: 'wood' })),
       t('quakeStomp', 'BERSERK CHARGE!', c('quake', { palette: 'earth' })),
       t('spinSlash', 'AXE WHIRLWIND!', c('scytheReap', { palette: 'dust' })),
       t('uppercut', 'BRIDGE BREAKER!', c('hammerSmash', { palette: 'wood' })),

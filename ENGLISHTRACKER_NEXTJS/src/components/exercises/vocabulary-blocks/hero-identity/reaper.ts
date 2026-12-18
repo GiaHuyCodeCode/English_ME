@@ -6,7 +6,7 @@ export const REAPER: Record<string, HeroIdentityData> = {
     school: 'bankai',
     source: { work: 'Bleach', character: 'Kurosaki Ichigo' },
     techniques: [
-      t('slashUp', 'SHUNPO!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'shadow' })),
+      t('slashUp', 'SHUNPO!', c('getsuga', { at: 'hero', actorProxy: 'hero', palette: 'shadow' })),
       t('rushJab', 'HOLLOW MASK!', c('hexSigil', { fit: 0.5, palette: 'blood' })),
       t('slashDown', 'GETSUGA TENSHO!', c('energyDisc', { at: 'hero', travel: true, palette: 'cyber' })),
       t('quakeStomp', 'BANKAI: TENSA ZANGETSU!', c('shadowFlames', { at: 'floor', fit: 0.6, palette: 'shadow' })),
@@ -20,7 +20,7 @@ export const REAPER: Record<string, HeroIdentityData> = {
     school: 'domain',
     source: { work: 'Bleach', character: 'Aizen Sosuke' },
     techniques: [
-      t('slashDown', 'KYOKA SUIGETSU!', c('eyeball', { layer: 'back', at: 'mid', palette: 'arcane' }), c('parry', { palette: 'ice' })),
+      t('slashDown', 'KYOKA SUIGETSU!', c('mirrorShatter', { layer: 'back', at: 'mid', palette: 'arcane' }), c('parry', { palette: 'ice' })),
       t('slashUp', 'HADO #63: RAIKOHO!', c('zapHit', { palette: 'electric' })),
       t('phantomDash', 'COMPLETE HYPNOSIS!', c('confused', { at: 'boss', actorProxy: 'boss', palette: 'arcane', fit: 0.6 })),
       t('launcher', 'HADO #88: HIRYU GEKIZOKU SHINTEN RAIHO!', c('lightningStrike', { palette: 'arcane' })),
@@ -34,7 +34,7 @@ export const REAPER: Record<string, HeroIdentityData> = {
     school: 'bankai',
     source: { work: 'Bleach', character: 'Shihoin Yoruichi' },
     techniques: [
-      t('rushJab', 'SHUNKO!', c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'volt', fit: 0.55 })),
+      t('rushJab', 'SHUNKO!', c('shunko', { at: 'hero', actorProxy: 'hero', palette: 'volt', fit: 0.55 })),
       t('roundKick', 'FLASH CRY!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'arcane', fit: 0.5 }), c('zapHit', { palette: 'volt' })),
       t('spinSlash', 'RAIJIN SENKO!', c('chainLightning', { at: 'hero', palette: 'volt' })),
       t('launcher', 'RAIJU SENKOCHO!', c('ballLightning', { fit: 0.6, palette: 'arcane' })),
@@ -48,7 +48,7 @@ export const REAPER: Record<string, HeroIdentityData> = {
     school: 'bankai',
     source: { work: 'Bleach', character: 'Zaraki Kenpachi' },
     techniques: [
-      t('slashFlat', 'KENDO: KIRI!', c('heavyCleave', { palette: 'gold' })),
+      t('slashFlat', 'KENDO: KIRI!', c('zarakiCleave', { palette: 'gold' })),
       t('roundKick', 'BRUTE KICK!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 })),
       t('drillSpin', 'JAGGED BLADE GRIND!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
       t('launcher', 'BANKAI: NOZARASHI!', c('flyingSkull', { layer: 'back', at: 'mid', palette: 'gold' }), c('hammerSmash', { palette: 'blood' })),
@@ -62,7 +62,7 @@ export const REAPER: Record<string, HeroIdentityData> = {
     school: 'exorcist',
     source: { work: 'Soul Eater', character: 'Maka Albarn & Soul' },
     techniques: [
-      t('spinSlash', 'WITCH HUNTER!', c('scytheReap', { palette: 'blood' })),
+      t('spinSlash', 'WITCH HUNTER!', c('soulResonance', { palette: 'blood' })),
       t('slashUp', 'SOUL RESONANCE!', c('soulRise', { at: 'hero', actorProxy: 'hero', palette: 'bone', fit: 0.6 })),
       t('drillSpin', 'GENIE HUNTER!', c('eclipse', { layer: 'back', at: 'screen', palette: 'blood', fit: 0.6 })),
       t('launcher', 'KISHIN HUNTER!', c('shadowTendrils', { palette: 'blood' }), c('hexSigil', { fit: 0.5, palette: 'bone' })),

@@ -10,7 +10,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
       t('spinSlash', "FIRE DRAGON'S WING ATTACK!", c('fireTornado', { fit: 0.6, palette: 'fire' })),
       t('slashDown', "FIRE DRAGON'S CLAW!", c('clawSwipe', { palette: 'fire' })),
       t('launcher', "FIRE DRAGON'S SWORD HORN!", c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'volt', fit: 0.55 }), c('flamePillar', { palette: 'fire' })),
-      t('aerialRave', 'CRIMSON LOTUS: EXPLODING FLAME BLADE!', c('wisp', { layer: 'back', at: 'hero', palette: 'fire' }), c('fireworkBurst', { fit: 0.5, palette: 'volt' })),
+      t('aerialRave', 'CRIMSON LOTUS: EXPLODING FLAME BLADE!', c('fireDragonRoar', { at: 'hero', layer: 'back', palette: 'fire' }), c('fireworkBurst', { fit: 0.5, palette: 'volt' })),
       t('heelDrop', "FIRE DRAGON'S BRILLIANT FLAME!", c('fireball', { at: 'hero', travel: true, palette: 'fire' })),
     ],
     finisher: fin("FIRE DRAGON'S ROAR!", c('fireBreath', { at: 'hero', palette: 'fire' }), c('lightningStrike', { palette: 'volt' })),
@@ -20,7 +20,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'knight',
     source: { work: 'Black Clover', character: 'Asta' },
     techniques: [
-      t('spinSlash', 'DEMON SLAYER SWORD!', c('heavyCleave', { palette: 'blood' })),
+      t('spinSlash', 'DEMON SLAYER SWORD!', c('antiMagicSlash', { palette: 'blood' })),
       t('phantomDash', 'BLACK METEORITE!', c('slashWipe', { at: 'screen', palette: 'blood', fit: 0.5 })),
       t('slashDown', 'DEMON DWELLER SWORD!', c('doubleSlash', { palette: 'shadow' })),
       t('launcher', 'BLACK HURRICANE!', c('tornado', { palette: 'shadow' })),
@@ -34,7 +34,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'knight',
     source: { work: 'Black Clover', character: 'Yuno' },
     techniques: [
-      t('spinSlash', 'WIND MAGIC: TOWERING TORNADO!', c('tornado', { palette: 'heal' })),
+      t('spinSlash', 'WIND MAGIC: TOWERING TORNADO!', c('spiritDive', { palette: 'heal' })),
       t('drillSpin', 'WIND BLADE SHOWER!', c('powerStar', { at: 'mid', palette: 'gold' })),
       t('slashDown', 'WIND CREST!', c('wisp', { layer: 'back', at: 'hero', palette: 'heal' }), c('swordSlash', { palette: 'heal' })),
       t('uppercut', 'SPIRIT STORM!', c('featherBurst', { fit: 0.6, palette: 'heal' })),
@@ -48,7 +48,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'knight',
     source: { work: 'Black Clover', character: 'Yami Sukehiro' },
     techniques: [
-      t('thrust', 'DARK MAGIC: DARK CLOAKED BLADE!', c('meleeThrust', { palette: 'shadow' })),
+      t('thrust', 'DARK MAGIC: DARK CLOAKED BLADE!', c('dimensionSlash', { palette: 'shadow' })),
       t('spinSlash', 'BLACK MOON!', c('blackHole', { fit: 0.6, palette: 'shadow' })),
       t('slashUp', 'DARK CLOAKED AVIDYA SLASH!', c('slashWipe', { at: 'screen', palette: 'shadow', fit: 0.5 })),
       t('quakeStomp', 'DARK CLOAKED DIMENSION SLASH!', c('heavyCleave', { palette: 'arcane' })),
@@ -66,7 +66,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
       t('thrust', "SEA SERPENT'S BRACELET!", c('fountain', { at: 'floor', palette: 'water' })),
       t('spinSlash', "SEA DRAGON'S NEST!", c('whirlpool', { palette: 'water' })),
       t('launcher', "SEA DRAGON'S CRADLE!", c('fishSchool', { layer: 'back', at: 'mid', palette: 'water' })),
-      t('aerialRave', 'VALKYRIE ARMOR!', c('bubbles', { palette: 'electric' })),
+      t('aerialRave', 'VALKYRIE ARMOR!', c('seaDragon', { palette: 'electric' })),
       t('diveSlam', 'VALKYRIE: RANKAI!', c('waveCrash', { palette: 'electric' })),
     ],
     finisher: fin("SEA DRAGON'S ROAR: FULL TIDE!", c('whirlpool', { at: 'floor', palette: 'water', fit: 0.65 }), c('waterJet', { at: 'hero', palette: 'electric' })),
@@ -76,7 +76,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'archmage',
     source: { work: 'Mushoku Tensei', character: 'Rudeus Greyrat' },
     techniques: [
-      t('rushJab', 'WATER BALL!', c('waterOrb', { at: 'hero', travel: true, fit: 0.4, palette: 'water' })),
+      t('rushJab', 'WATER BALL!', c('triElement', { at: 'hero', travel: true, fit: 0.4, palette: 'water' })),
       t('drillSpin', 'STONE CANNON!', c('boulder', { at: 'hero', palette: 'earth' })),
       t('slashUp', 'ICE LANCE!', c('iceLance', { at: 'hero', travel: true, palette: 'ice' })),
       t('quakeStomp', 'QUAGMIRE!', c('rootSnare', { at: 'floor', palette: 'earth', actorProxy: 'boss' })),
@@ -104,7 +104,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'archmage',
     source: { work: 'Tensei Shitara Slime Datta Ken', character: 'Rimuru Tempest' },
     techniques: [
-      t('roundKick', 'PREDATOR!', c('slime', { layer: 'back', at: 'hero', palette: 'cyber' }), c('lifeSteal', { at: 'boss', actorProxy: 'boss', palette: 'shadow' })),
+      t('roundKick', 'PREDATOR!', c('predator', { layer: 'back', at: 'hero', palette: 'cyber' }), c('lifeSteal', { at: 'boss', actorProxy: 'boss', palette: 'shadow' })),
       t('rushJab', 'GREAT SAGE: ANALYSIS!', c('scanner', { at: 'boss', actorProxy: 'boss', palette: 'cyber' })),
       t('slashUp', 'BLACK FLAME!', c('shadowFlames', { fit: 0.6, palette: 'shadow' })),
       t('launcher', 'BLACK LIGHTNING!', c('lightningStrike', { palette: 'arcane' })),
@@ -118,7 +118,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'archmage',
     source: { work: 'Nanatsu no Taizai', character: 'Escanor' },
     techniques: [
-      t('thrust', 'CRUEL SUN!', c('sunburst', { fit: 0.5, palette: 'gold' })),
+      t('thrust', 'CRUEL SUN!', c('cruelSun', { fit: 0.5, palette: 'gold' })),
       t('rushJab', 'PRIDE FLARE!', c('flamethrower', { at: 'hero', palette: 'fire' })),
       t('drillSpin', 'DIVINE SWORD: ESCANOR!', c('halo', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.6 })),
       t('launcher', 'SUNSHINE!', c('holyPillar', { palette: 'gold' })),

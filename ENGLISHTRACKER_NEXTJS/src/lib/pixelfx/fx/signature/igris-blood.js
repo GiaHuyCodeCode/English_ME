@@ -1,0 +1,9 @@
+// Hand-drawn: a red knight's helm, a blood-red sword drawn from the dark and a hard downward cut with a red afterimage (Igris: Blood-Red Commander).
+import { WHITE } from "../../core/index.js";
+import { ramp, rnd, ease, fade, bladeStroke, burst, shockRing, PAL5 } from "./_sig.js";
+export const meta = { name: "Igris blood", desc: "A horned helm flares with red eyes, a long straight sword is drawn and brought down in two heavy cuts, each leaving a red ghost line.", tags: ["signature", "knight", "slash", "shadow", "one-shot"], size: [200, 150], origin: [100, 80], duration: 0.95, loop: false, fps: 30, bg: "dark", options: { palette: PAL5, seed: 219 } };
+export function draw(p, t, o) {
+  const C = ramp(o), h = rnd(o.seed), u = t / meta.duration, fa = fade(u, 0.8, 1), k = ease(Math.min(1, u / 0.25));
+  p.glow(0, -34, 30 * k, C[2], 0.3 * fa); p.poly([[-9, -22], [-11, -42], [-3, -48], [3, -48], [11, -42], [9, -22]].map(([x, y]) => [x * k, -22 + (y + 22) * k]), C[0], fa); p.tri(-9 * k, -42 * k, -16 * k, -58 * k, -3 * k, -46 * k, C[0], fa); p.tri(9 * k, -42 * k, 16 * k, -58 * k, 3 * k, -46 * k, C[0], fa); p.rect(-6 * k, -36 * k, 12 * k, 2 * k, C[4], fa * k); p.rect(-7 * k, -40 * k, 14 * k, 1.5, C[2], fa);
+  for (let c = 0; c < 2; c++) { const st = 0.28 + c * 0.22, kk = (u - st) / 0.25; if (kk < 0 || kk > 1.4) continue; const a = ease(Math.min(1, kk * 1.6)), x = c ? 18 : -18, y0 = -76; for (let g = 3; g >= 1; g--) bladeStroke(p, [x - 12, y0], [x, -30], [x + 3, 38], a, Math.max(0, kk * 0.4 - g * 0.05), 7 + g * 3, C[1], C[1], C[2], 0.25 * (1 - Math.max(0, kk - 1)) * fa); bladeStroke(p, [x - 12, y0], [x, -30], [x + 3, 38], a, Math.max(0, (kk - 0.5) * 1.2), 11, C[1], C[2], WHITE, (1 - Math.max(0, kk - 1)) * fa); if (kk > 0.6) { const e = ease((kk - 0.6) * 2.4); shockRing(p, x + 3, 38, 6 + 36 * e, 2 + 8 * e, 2.5, C[3], (1 - e) * fa); burst(p, x + 3, 36, e, C, fa * 0.6, h, 0.8); } }
+}

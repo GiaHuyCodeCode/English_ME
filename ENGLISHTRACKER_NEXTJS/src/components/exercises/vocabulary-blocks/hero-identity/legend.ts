@@ -6,7 +6,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'blades',
     source: { work: 'Sword Art Online', character: 'Kirito' },
     techniques: [
-      t('slashFlat', 'VORPAL STRIKE!', c('swordSlash', { palette: 'cyber' })),
+      t('slashFlat', 'VORPAL STRIKE!', c('starburstStream', { palette: 'cyber' })),
       t('rushJab', 'DUAL BLADES!', c('doubleSlash', { palette: 'cyber' })),
       t('drillSpin', 'SONIC LEAP!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'cyber', fit: 0.5 })),
       t('launcher', 'HORIZONTAL SQUARE!', c('crystalShard', { at: 'mid', palette: 'cyber' }), c('sparkArc', { fit: 0.4, palette: 'shadow' })),
@@ -20,7 +20,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'blades',
     source: { work: 'Sword Art Online', character: 'Asuna' },
     techniques: [
-      t('thrust', 'LINEAR!', c('meleeThrust', { palette: 'holy' })),
+      t('thrust', 'LINEAR!', c('flashingPenetrator', { at: 'hero', palette: 'holy' })),
       t('rushJab', 'FLASHING PENETRATOR!', c('crystalShard', { at: 'mid', palette: 'holy' }), c('sparkArc', { fit: 0.4, palette: 'cyber' })),
       t('slashUp', 'STAR SPLASH!', c('starFall', { fit: 0.5, palette: 'cyber' })),
       t('uppercut', 'LIGHTNING FLASH!', c('featherBurst', { fit: 0.55, palette: 'holy' })),
@@ -34,7 +34,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'berserker',
     source: { work: 'Berserk', character: 'Guts' },
     techniques: [
-      t('slashDown', 'DRAGONSLAYER!', c('heavyCleave', { palette: 'metal' })),
+      t('slashDown', 'DRAGONSLAYER!', c('dragonSlayer', { palette: 'metal' })),
       t('slashFlat', 'IRON SLAB SWEEP!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 })),
       t('rushJab', 'ARM CANNON!', c('muzzleShotgun', { at: 'hero', palette: 'fire' }), c('cannonball', { at: 'hero', palette: 'metal' })),
       t('quakeStomp', 'HUNDRED-MAN SLAYER!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
@@ -48,7 +48,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'berserker',
     source: { work: 'Attack on Titan', character: 'Levi Ackerman' },
     techniques: [
-      t('grappleSpin', 'ODM SPIN!', c('jetpack', { at: 'hero', palette: 'smoke' }), c('spinSlash', { palette: 'metal' })),
+      t('grappleSpin', 'ODM SPIN!', c('odmSpin', { at: 'hero', palette: 'smoke' }), c('spinSlash', { palette: 'metal' })),
       t('slashFlat', 'NAPE CUT!', c('slashWipe', { at: 'screen', palette: 'metal', fit: 0.5 })),
       t('thrust', 'THUNDER SPEAR!', c('rocket', { at: 'hero', travel: true, palette: 'fire' })),
       t('launcher', 'HUMANITY\'S STRONGEST!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'smoke', fit: 0.5 })),
@@ -62,7 +62,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'berserker',
     source: { work: 'Attack on Titan', character: 'Eren Yeager' },
     techniques: [
-      t('rushJab', 'TITAN SHIFT!', c('lightningStrike', { fit: 0.45, palette: 'volt' })),
+      t('rushJab', 'TITAN SHIFT!', c('titanHardening', { fit: 0.45, palette: 'volt' })),
       t('roundKick', 'ATTACK TITAN KICK!', c('bluntHit', { palette: 'ember' })),
       t('slashDown', 'HARDENING FIST!', c('iceCrystal', { palette: 'stone', fit: 0.5 })),
       t('uppercut', 'TATAKAE!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'ember', fit: 0.55 })),
@@ -76,7 +76,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'berserker',
     source: { work: 'Tate no Yuusha', character: 'Iwatani Naofumi' },
     techniques: [
-      t('slashFlat', 'AIR STRIKE SHIELD!', c('divineShield', { at: 'hero', actorProxy: 'hero', fit: 0.55, palette: 'heal' })),
+      t('slashFlat', 'AIR STRIKE SHIELD!', c('shieldPrison', { at: 'hero', actorProxy: 'hero', fit: 0.55, palette: 'heal' })),
       t('rushJab', 'SHIELD BASH!', c('shieldBlock', { at: 'hero', actorProxy: 'hero', palette: 'heal' })),
       t('thrust', 'SHIELD PRISON!', c('forceField', { fit: 0.5, palette: 'heal' })),
       t('quakeStomp', 'SECOND SHIELD!', c('curse', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
@@ -90,7 +90,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'blades',
     source: { work: 'DanMachi', character: 'Bell Cranel' },
     techniques: [
-      t('slashFlat', 'HESTIA KNIFE!', c('daggerFlurry', { palette: 'holy' })),
+      t('slashFlat', 'HESTIA KNIFE!', c('argonaut', { palette: 'holy' })),
       t('thrust', 'FIREBOLT!', c('fireball', { at: 'hero', travel: true, palette: 'fire' })),
       t('phantomDash', 'LIARIS FREESE!', c('lootBeam', { at: 'hero', palette: 'gold' })),
       t('uppercut', 'ARGONAUT!', c('chargeUp', { at: 'hero', actorProxy: 'hero', palette: 'holy', fit: 0.55 })),

@@ -1,0 +1,10 @@
+// Hand-drawn: a bearded-axe whirlwind with blood-red rage trailing, two heavy overhead chops (Thorkell's axe).
+import { WHITE } from "../../core/index.js";
+import { ramp, rnd, ease, fade, bladeStroke, burst, shockRing, PAL5 } from "./_sig.js";
+export const meta = { name: "Berserker axe", desc: "A full spinning axe whirl with a flat circular trail, then two overhead chops that drive rubble up from the ground.", tags: ["signature", "axe", "whirl", "heavy", "impact", "one-shot"], size: [220, 140], origin: [110, 80], duration: 0.95, loop: false, fps: 30, bg: "dark", options: { palette: PAL5, seed: 211 } };
+function axe(p, x, y, an, C, a) { const ex = x + Math.cos(an) * 38, ey = y + Math.sin(an) * 38; p.beam(x, y, ex, ey, 4, C[2], a); p.poly([[ex, ey], [ex + Math.cos(an - 1.1) * 20, ey + Math.sin(an - 1.1) * 20], [ex + Math.cos(an) * 5 + Math.cos(an + 1.57) * 0, ey + Math.sin(an) * 5], [ex + Math.cos(an + 1.1) * 20, ey + Math.sin(an + 1.1) * 20]], C[3], a); p.line(ex + Math.cos(an - 1.1) * 20, ey + Math.sin(an - 1.1) * 20, ex + Math.cos(an + 1.1) * 20, ey + Math.sin(an + 1.1) * 20, WHITE, a); }
+export function draw(p, t, o) {
+  const C = ramp(o), h = rnd(o.seed), u = t / meta.duration, fa = fade(u, 0.82, 1);
+  if (u < 0.45) { const an = u * 30; for (let i = 0; i < 8; i++) p.arc(0, -6, 30, 6 * (1 - i / 8), an - i * 0.3 - 1, an - i * 0.3, i % 2 ? C[1] : C[2], 0.5 * (1 - i / 8) * fa); axe(p, 0, -6, an, C, fa); p.glow(0, -6, 40, C[1], 0.3); }
+  for (let c = 0; c < 2; c++) { const st = 0.42 + c * 0.2, k = (u - st) / 0.2; if (k < 0 || k > 1.4) continue; const a = ease(Math.min(1, k * 2)), x = (c ? 22 : -22); bladeStroke(p, [x - 14, -76], [x + 4, -30], [x, 30], a, Math.max(0, (k - 0.6) * 2.4), 13, C[1], C[2], WHITE, (1 - Math.max(0, k - 1)) * fa); if (k > 0.5) { const e = ease((k - 0.5) * 2); shockRing(p, x, 30, 6 + 40 * e, 2 + 8 * e, 2.5, C[3], (1 - e) * fa); for (let i = 0; i < 7; i++) p.rect(x + (h(i + c * 7) - 0.5) * 50 * e, 30 - 40 * e * h(i + 3) + 24 * e * e, 3, 3, C[2], (1 - e) * fa); } }
+}

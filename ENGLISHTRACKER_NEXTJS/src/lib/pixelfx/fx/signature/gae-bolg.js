@@ -1,0 +1,11 @@
+// Hand-drawn: a barbed crimson spear thrown from the leg, bending toward its target by a rune of fate and passing through the heart (Gae Bolg: Soaring Spear that Strikes with Death).
+import { WHITE } from "../../core/index.js";
+import { ramp, rnd, ease, fade, burst, PAL5 } from "./_sig.js";
+export const meta = { name: "Gae Bolg", desc: "A rune flashes on the floor, a red barbed spear arcs in a curve, ghost lines of its path flickering, and pierces the target's centre with a heart-shaped burst.", tags: ["signature", "spear", "fate", "directional", "one-shot"], size: [260, 120], origin: [14, 66], duration: 0.9, loop: false, fps: 30, bg: "dark", options: { palette: PAL5, seed: 229, reach: 150 } };
+export function draw(p, t, o) {
+  const C = ramp(o), h = rnd(o.seed), u = t / meta.duration, fa = fade(u, 0.8, 1), X = o.reach - 8;
+  if (u < 0.3) { const k = u / 0.3; p.arc(0, 4, 14, 1.6, 0, 6.28 * k, C[3], 1 - k * 0.3); for (let i = 0; i < 4; i++) p.line(Math.cos(i * 1.57 + t * 8) * 4, 4 + Math.sin(i * 1.57 + t * 8) * 4, Math.cos(i * 1.57 + t * 8) * 14, 4 + Math.sin(i * 1.57 + t * 8) * 14, C[4], 1 - k * 0.3); p.glow(0, 4, 18, C[3], 0.3); }
+  const f = ease(Math.min(1, Math.max(0, (u - 0.2) / 0.35))), x = 6 + f * (X - 6), y = -34 * Math.sin(f * 3.14) * (1 - f * 0.4) + 0 * f, ang = Math.atan2((-34 * Math.cos(f * 3.14) * 3.14 / (X)), 1);
+  if (u > 0.2 && u < 0.62) { for (let i = 0; i < 8; i++) { const s = i / 8, ff = Math.max(0, f - s * 0.12), xx = 6 + ff * (X - 6), yy = -34 * Math.sin(ff * 3.14) * (1 - ff * 0.4); p.dot(xx, yy, C[3], (1 - s) * 0.7); } const c = Math.cos(ang), s2 = Math.sin(ang); p.beam(x - c * 34, y - s2 * 34, x, y, 3, C[1], fa); p.beam(x - c * 34, y - s2 * 34, x, y, 1.6, C[2], fa); p.tri(x, y - 5, x + 16 * c, y + 16 * s2, x, y + 5, C[4], fa); p.line(x, y, x + 15 * c, y + 15 * s2, WHITE, fa); for (const sd of [-1, 1]) p.tri(x - 8 * c, y - 8 * s2, x - 14 * c + sd * 5, y - 14 * s2 + sd * 5, x - 4 * c, y - 4 * s2, C[3], fa); p.glow(x, y, 14, C[3], 0.4); }
+  if (u > 0.55) { const e = ease((u - 0.55) / 0.45); p.disc(X - 4, -2, 6 * (1 - e) + 2, C[3], (1 - e) * fa); p.disc(X + 4, -2, 6 * (1 - e) + 2, C[3], (1 - e) * fa); p.tri(X - 10, 0, X + 10, 0, X, 12 * (1 - e) + 4, C[3], (1 - e) * fa); burst(p, X, 0, e, C, fa, h, 1.2); }
+}

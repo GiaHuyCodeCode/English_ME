@@ -6,21 +6,21 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     school: 'domain',
     source: { work: 'Jujutsu Kaisen', character: 'Gojo Satoru' },
     techniques: [
-      t('hollowOrb', 'HOLLOW PURPLE!', c('voidOrb', { palette: 'arcane', at: 'mid' })),
-      t('thrust', 'CURSED TECHNIQUE LAPSE: BLUE!', c('implosion', { palette: 'electric', at: 'boss' })),
+      t('hollowOrb', 'HOLLOW PURPLE!', c('hollowPurple', { palette: 'own', at: 'hero' })),
+      t('thrust', 'CURSED TECHNIQUE LAPSE: BLUE!', c('lapseBlue', { palette: 'own', at: 'boss' })),
       t('rushJab', 'INFINITY!', c('shieldBlock', { palette: 'cyber', at: 'hero', actorProxy: 'hero' })),
       t('uppercut', 'REVERSAL: RED!', c('plasmaExplosion', { palette: 'blood', fit: 0.6 })),
       t('aerialRave', 'BLACK FLASH!', c('zapHit', { palette: 'blood' }), c('critHit', { palette: 'shadow' })),
       t('heelDrop', 'SIX EYES!', c('eyeball', { palette: 'cyber', layer: 'back', at: 'hero' }), c('blinkOut', { palette: 'cyber', at: 'hero', actorProxy: 'hero' })),
     ],
-    finisher: fin('HOLLOW TECHNIQUE: PURPLE!', c('voidOrb', { palette: 'arcane', at: 'mid' }), c('arcaneBeam', { at: 'hero', palette: 'arcane' })),
+    finisher: fin('HOLLOW TECHNIQUE: PURPLE!', c('hollowPurple', { palette: 'own', at: 'hero' })),
     ulti: ult('DOMAIN EXPANSION: UNLIMITED VOID'),
   },
   abyss_king: {
     school: 'domain',
     source: { work: 'Jujutsu Kaisen', character: 'Ryomen Sukuna' },
     techniques: [
-      t('slashDown', 'DISMANTLE!', c('slashWipe', { at: 'screen', palette: 'blood', fit: 0.5 }), c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.5 })),
+      t('slashDown', 'DISMANTLE!', c('dismantle', { at: 'screen', palette: 'blood', fit: 0.5 }), c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.5 })),
       t('quakeStomp', 'MALEVOLENT SHRINE!', c('hexSigil', { at: 'floor', layer: 'back', fit: 0.6, palette: 'blood' }), c('flyingSkull', { layer: 'back', at: 'mid', palette: 'blood' })),
       t('spinSlash', 'CLEAVE!', c('cursed', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
       t('slashFlat', 'WORLD-CUTTING SLASH!', c('heavyCleave', { palette: 'blood' })),
@@ -34,7 +34,7 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     school: 'clan',
     source: { work: 'Jujutsu Kaisen', character: 'Fushiguro Megumi' },
     techniques: [
-      t('shadowRise', 'TEN SHADOWS: DIVINE DOGS!', c('summonRise', { at: 'floor', palette: 'shadow' })),
+      t('shadowRise', 'TEN SHADOWS: DIVINE DOGS!', c('divineDogs', { at: 'floor', palette: 'shadow' })),
       t('slashFlat', 'NUE!', c('bird', { layer: 'back', at: 'mid', palette: 'shadow' }), c('zapHit', { palette: 'electric' })),
       t('thrust', 'TOAD!', c('frog', { layer: 'back', at: 'floor', palette: 'shadow' }), c('whipCrack', { palette: 'shadow' })),
       t('phantomDash', 'SHADOW SWAMP!', c('shadowTendrils', { fit: 0.6, palette: 'shadow' })),
@@ -48,7 +48,7 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     school: 'exorcist',
     source: { work: 'Inuyasha', character: 'Miroku' },
     techniques: [
-      t('slashDown', 'SACRED SUTRA!', c('hexSigil', { fit: 0.6, palette: 'holy' })),
+      t('slashDown', 'SACRED SUTRA!', c('windTunnel', { fit: 0.6, palette: 'holy' })),
       t('thrust', 'SHAKUJO STRIKE!', c('curse', { at: 'boss', actorProxy: 'boss', palette: 'shadow', fit: 0.55 })),
       t('spinSlash', 'SUTRA BARRIER!', c('runeCircle', { fit: 0.6, palette: 'holy' })),
       t('uppercut', 'EXORCISM SEAL!', c('smite', { fit: 0.6, palette: 'holy' })),
@@ -62,7 +62,7 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     school: 'exorcist',
     source: { work: 'Ao no Exorcist', character: 'Okumura Rin' },
     techniques: [
-      t('thrust', 'KURIKARA DRAW!', c('wisp', { layer: 'back', at: 'hero', palette: 'cyber' }), c('spiritFlame', { fit: 0.5, palette: 'cyber' })),
+      t('thrust', 'KURIKARA DRAW!', c('blueFlames', { layer: 'back', at: 'hero', palette: 'cyber' }), c('spiritFlame', { fit: 0.5, palette: 'cyber' })),
       t('rushJab', 'BLUE FLAME BURST!', c('flamethrower', { at: 'hero', palette: 'cyber' })),
       t('slashUp', "SATAN'S FLAME SLASH!", c('burning', { at: 'boss', actorProxy: 'boss', palette: 'cyber', fit: 0.55 })),
       t('launcher', 'BLUE FLAME PILLAR!', c('flamePillar', { palette: 'electric' })),
