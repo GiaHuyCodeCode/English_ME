@@ -1385,10 +1385,7 @@ export default function VocabularyScene({
       if (bossEl) setTransform(bossEl, `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`);
       if (arenaEl) {
         // Screen shake is off everywhere: moving the whole arena stalls Safari (it re-composites every canvas in it).
-        const sx = 0;
-        setTransform(arenaEl, sx !== 0
-          ? `translate3d(${sx.toFixed(2)}px, ${(sx * 0.5).toFixed(2)}px, 0)`
-          : 'translate3d(0px, 0px, 0)');
+        setTransform(arenaEl, 'translate3d(0px, 0px, 0)');
       }
 
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
