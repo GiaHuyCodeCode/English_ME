@@ -40,7 +40,7 @@ export function toEvolutionTier(form: number): EvolutionTier {
   return 4;
 }
 
-const DUAL_WEAPON_KINDS = new Set(['twin', 'triple', 'odm', 'chainsaw']);
+const DUAL_WEAPON_KINDS = new Set(['twin', 'odm', 'chainsaw']);
 
 function disposeGroup(group: THREE.Object3D) {
   group.traverse((obj) => {
