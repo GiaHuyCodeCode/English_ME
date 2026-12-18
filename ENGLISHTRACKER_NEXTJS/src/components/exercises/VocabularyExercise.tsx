@@ -25,6 +25,7 @@ import {
   Mic,
   ArrowLeft,
   ListChecks,
+  Loader2,
 } from 'lucide-react';
 
 import { FlashcardBlock } from './vocabulary-blocks/FlashcardBlock';
@@ -639,6 +640,19 @@ export function VocabularyExercise({
     ]
   );
 
+  // The answers are on their way to the server: block the screen with a loading state (the report only shows once
+  // the save finished) and warn before the tab closes, so leaving the page can no longer drop the submission.
+  const isSavingResult = Boolean(isSubmitting) && !isSubmitted;
+  useEffect(() => {
+    if (!isSavingResult) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isSavingResult]);
+
   const autoSubmitEnabled = shouldEnableAutoSubmit({
     type: isRepetitionWorkflow ? 'repetition' : 'vocabulary',
     activeMode,
@@ -978,6 +992,19 @@ export function VocabularyExercise({
           : 'space-y-5 w-full pb-32 lg:pb-8'
       }
     >
+      {isSavingResult && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-live="assertive"
+          aria-label="Đang nộp bài"
+          className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-3 bg-background/95 px-6 text-center backdrop-blur-sm"
+        >
+          <Loader2 className="h-10 w-10 animate-spin text-primary" aria-hidden="true" />
+          <p className="text-lg font-bold text-foreground">Đang nộp bài...</p>
+          <p className="max-w-xs text-sm text-secondary-foreground">Vui lòng chờ trong giây lát, đừng thoát khỏi trang. Báo cáo kết quả sẽ hiện ngay sau khi nộp xong.</p>
+        </div>
+      )}
       {/* Result Score */}
       {showScoreBanner && verdict && (
         <Card

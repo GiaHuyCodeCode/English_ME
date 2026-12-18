@@ -1120,6 +1120,8 @@
   will-change: transform; /* own compositor layer; no filter, which would repaint every frame */
   animation: cutInFace .5s cubic-bezier(.12, .75, .25, 1) both;
 }
+/* The 3D close-up is a smooth render, not pixel art. */
+.scene[data-hero-style='roblox3d'] .cutIn canvas { image-rendering: auto; }
 @keyframes cutInBand { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cutInBar { from { transform: translateX(-24%); } to { transform: translateX(8%); } }
 @keyframes cutInFace { from { transform: translateX(-22%); } to { transform: translateX(0); } }

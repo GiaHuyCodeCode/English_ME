@@ -4,7 +4,7 @@ import { getPixelStyle } from '../../../lib/pixel-style';
 import { chibiFrontFor } from '../../../lib/sprite-sheet-loader';
 import { drawHeroCombatSprite, type HeroCombatForm } from '../../../lib/pixel-sprites';
 import { getHeroRigPoints } from '../../../lib/hero-chibi';
-import { warmHero3DUltiFrames } from '../../../lib/hero-3d/registry';
+import { drawHero3DFaceToCanvas, warmHero3DUltiFrames } from '../../../lib/hero-3d/registry';
 import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
 import { getBattleTuning } from './battle-tuning';
 import type { WarriorArchetypeId } from './combat-engine';
@@ -100,6 +100,13 @@ function spriteOf(ctx: CutawayArtContext, glow: boolean): ImageData | null {
  * them covers those pixels and a dark lash line sits on their lower row; open, the eyes are the glowing ones.
  */
 function drawHero(ctx: CutawayArtContext, glow: boolean): HTMLCanvasElement {
+  if (getBattleTuning().heroArtStyle === 'roblox3d' && ctx.warriorId) {
+    const c3 = document.createElement('canvas');
+    c3.width = 256;
+    c3.height = 192;
+    const g3 = c3.getContext('2d');
+    if (g3 && drawHero3DFaceToCanvas(g3, { warriorId: ctx.warriorId, form: ctx.form, glow })) return c3;
+  }
   // New pixel style: the hero faces the camera, eyes shut and then open in anger (the glow comes from the layer's CSS).
   if (getBattleTuning().heroArtStyle !== 'roblox3d' && getPixelStyle() === 'new' && ctx.warriorId) {
     const front = chibiFrontFor(ctx.warriorId, ctx.form);

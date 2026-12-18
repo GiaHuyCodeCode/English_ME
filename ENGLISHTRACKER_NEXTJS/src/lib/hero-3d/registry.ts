@@ -268,15 +268,9 @@ export interface DrawHero3DOptions {
   bossId?: Boss3DId;
 }
 
-function render3DDirect(
-  ctx: CanvasRenderingContext2D,
-  opts: DrawHero3DOptions
-): boolean {
-  if (!is3DHeroId(opts.warriorId)) return false;
-  if (!ensureShared3DContext() || !sharedRenderer || !sharedScene || !sharedCamera) return false;
-
-  const tier = toEvolutionTier(opts.form);
-  const cacheKey = `${opts.warriorId}:${tier}${opts.bossId ? `:boss:${opts.bossId}` : ''}`;
+function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?: Boss3DId): Hero3DSkeleton {
+  const scene = sharedScene!;
+  const cacheKey = `${warriorId}:${tier}${bossId ? `:boss:${bossId}` : ''}`;
   let rig = rigCache.get(cacheKey);
   if (rig) {
     rigCache.delete(cacheKey);
@@ -287,25 +281,36 @@ function render3DDirect(
       if (oldestKey) {
         const oldRig = rigCache.get(oldestKey);
         if (oldRig) {
-          sharedScene.remove(oldRig.root);
+          scene.remove(oldRig.root);
           disposeGroup(oldRig.root);
         }
         rigCache.delete(oldestKey);
       }
     }
-    rig = assembleHero3D(opts.warriorId, tier);
-    if (opts.bossId) addBossSignature(rig, opts.bossId);
+    rig = assembleHero3D(warriorId, tier);
+    if (bossId) addBossSignature(rig, bossId);
     rigCache.set(cacheKey, rig);
   }
-
   rigCache.forEach((r, key) => {
     if (key === cacheKey) {
-      if (!r.root.parent) sharedScene!.add(r.root);
+      if (!r.root.parent) scene.add(r.root);
       r.root.visible = true;
     } else {
       r.root.visible = false;
     }
   });
+  return rig;
+}
+
+function render3DDirect(
+  ctx: CanvasRenderingContext2D,
+  opts: DrawHero3DOptions
+): boolean {
+  if (!is3DHeroId(opts.warriorId)) return false;
+  if (!ensureShared3DContext() || !sharedRenderer || !sharedScene || !sharedCamera) return false;
+
+  const tier = toEvolutionTier(opts.form);
+  const rig = acquireRig(opts.warriorId, tier, opts.bossId);
 
   const isIdleFront = opts.pose === 'idle' && !opts.move;
   const isUlti = Boolean(opts.glowEyes || opts.move === 'finisher');
@@ -334,7 +339,9 @@ function render3DDirect(
     rig.weaponSocketL.rotation.set(isPolearm ? -1.45 : 0, 0, 0);
   }
 
-  const enableFx = Boolean(opts.withPixelFx || isUlti);
+  // The arena's own VFX layer draws the ultimate's effects. Baking them into the sprite canvas left a visible
+  // rectangle (the effect's 96x72 frame, scaled to the sprite) behind the hero and the enraged boss.
+  const enableFx = Boolean(opts.withPixelFx) && !opts.bossId;
   const fxInfo = enableFx ? resolveHeroSignatureFx(opts.warriorId, tier, opts.move, isUlti) : null;
   const fxProgress = Math.max(0.15, Math.min(0.9, opts.moveT || 0.55));
 
@@ -404,6 +411,89 @@ export function drawHero3DToCanvas(
   return true;
 }
 
+
+const faceCache = new Map<string, HTMLCanvasElement>();
+
+/**
+ * A front-facing close-up of the hero's face (head and eyes centred, no body, no effects), drawn from the real 3D
+ * rig on a transparent 128x96 canvas. `glow` lights the eyes with a bright flare for the ultimate cut-in.
+ */
+export function drawHero3DFaceToCanvas(
+  ctx: CanvasRenderingContext2D,
+  opts: { warriorId?: WarriorArchetypeId | string | null; form: number; glow?: boolean }
+): boolean {
+  if (!is3DHeroId(opts.warriorId)) return false;
+  const key = `${opts.warriorId}:${opts.form}:${opts.glow ? 1 : 0}`;
+  const cw = ctx.canvas.width || 128;
+  const ch = ctx.canvas.height || 96;
+  ctx.clearRect(0, 0, cw, ch);
+  const cached = faceCache.get(key);
+  if (cached) { ctx.drawImage(cached, 0, 0, cw, ch); return true; }
+  if (!ensureShared3DContext() || !sharedRenderer || !sharedScene || !sharedCamera) return false;
+
+  const tier = toEvolutionTier(opts.form);
+  const rig = acquireRig(opts.warriorId, tier);
+  applyHero3DMoveAndPose(rig, { pose: 'idle', frame: 0, move: null, moveT: 0, time: 0, tier, isUlti: false });
+  rig.slashArcMesh.visible = false;
+  rig.groundRingMesh.visible = false;
+  rig.ultiDomainMesh.visible = false;
+  rig.handOrbL.visible = false;
+  rig.handOrbR.visible = false;
+  rig.root.updateMatrixWorld(true);
+
+  const eyeL = rig.head.localToWorld(new THREE.Vector3(-0.19, -0.02, 0.4));
+  const eyeR = rig.head.localToWorld(new THREE.Vector3(0.19, -0.02, 0.4));
+  const mid = eyeL.clone().add(eyeR).multiplyScalar(0.5);
+
+  // Camera framed on the eyes (the face's centre of attention), not on the whole head, so hats and hair crop
+  // naturally and the eyes sit a little above the middle of the picture.
+  const cam = sharedCamera;
+  const saved = { pos: cam.position.clone(), fov: cam.fov };
+  cam.fov = 30;
+  cam.updateProjectionMatrix();
+  cam.position.set(mid.x, mid.y + 0.05, mid.z + 2.05);
+  cam.lookAt(mid.x, mid.y - 0.03, mid.z);
+  cam.updateMatrixWorld(true);
+  sharedRenderer.render(sharedScene, cam);
+
+  const out = document.createElement('canvas');
+  out.width = cw;
+  out.height = ch;
+  const g = out.getContext('2d');
+  if (g) {
+    g.imageSmoothingEnabled = true;
+    g.drawImage(sharedRenderer.domElement, 0, 0, cw, ch);
+    if (opts.glow) {
+      const pal = heroPaletteFor(opts.warriorId, tier);
+      const color = pal?.[2] ?? '#ffffff';
+      for (const eye of [eyeL, eyeR]) {
+        const p = eye.clone().project(cam);
+        const x = (p.x * 0.5 + 0.5) * cw;
+        const y = (1 - (p.y * 0.5 + 0.5)) * ch;
+        const r = cw * 0.075;
+        const grad = g.createRadialGradient(x, y, 0, x, y, r * 2.2);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.3, color);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        g.globalCompositeOperation = 'lighter';
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(x, y, r * 2.2, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+  }
+  cam.position.copy(saved.pos);
+  cam.fov = saved.fov;
+  cam.updateProjectionMatrix();
+  cam.lookAt(0, 1.12, 0);
+
+  faceCache.set(key, out);
+  ctx.drawImage(out, 0, 0, cw, ch);
+  return true;
+}
+
 /**
  * Warms up pre-baked Ulti frames in browser idle time so the first Ultimate plays at locked 60 FPS.
  */
@@ -432,7 +522,7 @@ export function warmHero3DUltiFrames(
     off.height = 192;
     const octx = off.getContext('2d');
     if (octx && render3DDirect(octx, {
-      warriorId, form, pose, move: frameMove, moveT, glowEyes: true, withPixelFx: true, useBake: false,
+      warriorId, form, pose, move: frameMove, moveT, glowEyes: true, useBake: false,
     })) setBakedFrame(key, off);
   };
   const tick = () => {
