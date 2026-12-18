@@ -96,16 +96,22 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
     eye.add(sclera, iris, pupil, shine);
 
     if (expr === 'fierce' || expr === 'awakened') {
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.03), flatMat('#090b12'));
-      brow.position.set(0, 0.13, 0.01);
-      brow.rotation.z = isLeft ? -0.26 : 0.26;
+      // Inner end lower than the outer end. Women get a thinner, higher, gentler brow clear of the lash line.
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.2, colors.feminine ? 0.028 : 0.04, 0.03), flatMat('#090b12'));
+      brow.position.set(0, colors.feminine ? 0.19 : 0.13, 0.01);
+      brow.rotation.z = (isLeft ? -1 : 1) * (colors.feminine ? 0.14 : 0.26);
       eye.add(brow);
     }
     if (colors.feminine) {
-      const lash = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.035), flatMat('#090b12'));
-      lash.position.set(0, -0.105, 0.02);
+      // The lash sits on the upper lid, flicking up at the outer corner (it used to sit under the eye, where it read as a brow).
+      const lash = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.035, 0.035), flatMat('#090b12'));
+      lash.position.set(0, 0.105, 0.02);
       lash.rotation.z = isLeft ? -0.12 : 0.12;
       eye.add(lash);
+      const flick = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.035), flatMat('#090b12'));
+      flick.position.set(isLeft ? -0.11 : 0.11, 0.125, 0.02);
+      flick.rotation.z = isLeft ? 0.5 : -0.5;
+      eye.add(flick);
     }
     return eye;
   };
