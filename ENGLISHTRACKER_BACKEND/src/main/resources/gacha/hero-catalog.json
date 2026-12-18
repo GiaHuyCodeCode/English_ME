@@ -3,7 +3,7 @@
     "id": "azure_blade",
     "school": "blades",
     "work": "Sword Art Online",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "crimson_moon",
@@ -45,13 +45,13 @@
     "id": "thunder_ronin",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": true
+    "legendary": false
   },
   {
     "id": "void_reaper",
     "school": "exorcist",
     "work": "Soul Eater",
-    "legendary": true
+    "legendary": false
   },
   {
     "id": "aurora_valkyrie",
@@ -69,7 +69,7 @@
     "id": "ki_master",
     "school": "ki",
     "work": "Dragon Ball",
-    "legendary": true
+    "legendary": false
   },
   {
     "id": "water_breather",
@@ -81,13 +81,13 @@
     "id": "three_sword",
     "school": "pirate",
     "work": "One Piece",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "sky_scout",
     "school": "berserker",
     "work": "Attack on Titan",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "infinity_sorcerer",
@@ -99,13 +99,13 @@
     "id": "steel_alchemist",
     "school": "alchemy",
     "work": "Fullmetal Alchemist",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "moon_sailor",
     "school": "stage",
     "work": "Sailor Moon",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "flame_pillar",
@@ -123,7 +123,7 @@
     "id": "storm_avenger",
     "school": "chakra",
     "work": "Naruto",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "caped_puncher",
@@ -141,7 +141,7 @@
     "id": "pegasus_knight",
     "school": "ki",
     "work": "Saint Seiya",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "shadow_summoner",
@@ -207,7 +207,7 @@
     "id": "dragon_emperor",
     "school": "ki",
     "work": "Saint Seiya",
-    "legendary": true
+    "legendary": false
   },
   {
     "id": "time_sage",
@@ -219,13 +219,13 @@
     "id": "phoenix_saint",
     "school": "ki",
     "work": "Saint Seiya",
-    "legendary": true
+    "legendary": false
   },
   {
     "id": "abyss_king",
     "school": "domain",
     "work": "Jujutsu Kaisen",
-    "legendary": true
+    "legendary": false
   },
   {
     "id": "sprout_guardian",
@@ -315,25 +315,25 @@
     "id": "nine_tails",
     "school": "chakra",
     "work": "Naruto",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "sun_saiyan",
     "school": "ki",
     "work": "Dragon Ball",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "rubber_captain",
     "school": "pirate",
     "work": "One Piece",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "soul_swordsman",
     "school": "bankai",
     "work": "Bleach",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "scarlet_sharingan",
@@ -345,13 +345,13 @@
     "id": "fire_fairy",
     "school": "archmage",
     "work": "Fairy Tail",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "titan_heir",
     "school": "berserker",
     "work": "Attack on Titan",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "hunters_chain",
@@ -363,7 +363,7 @@
     "id": "sun_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "mist_breath",
@@ -387,7 +387,7 @@
     "id": "black_clover",
     "school": "knight",
     "work": "Black Clover",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "wind_yuno",
@@ -399,7 +399,7 @@
     "id": "hero_academy",
     "school": "academy",
     "work": "My Hero Academia",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "blast_hero",
@@ -429,7 +429,7 @@
     "id": "chainsaw_heart",
     "school": "devil",
     "work": "Chainsaw Man",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "bomb_devil",
@@ -459,7 +459,7 @@
     "id": "stone_scientist",
     "school": "machina",
     "work": "Dr. Stone",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "alchemy_princess",
@@ -471,13 +471,13 @@
     "id": "slime_king",
     "school": "archmage",
     "work": "Tensei Shitara Slime Datta Ken",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "shield_hero",
     "school": "berserker",
     "work": "Tate no Yuusha",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "spear_hero",
@@ -501,13 +501,13 @@
     "id": "time_leaper",
     "school": "domain",
     "work": "Re:Zero",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "solo_monarch",
     "school": "shadow",
     "work": "Solo Leveling",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "solo_iron",
@@ -519,7 +519,7 @@
     "id": "tower_bam",
     "school": "tower",
     "work": "Tower of God",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "tower_khun",
@@ -543,7 +543,7 @@
     "id": "mount_hua",
     "school": "murim",
     "work": "Return of the Mount Hua Sect",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "nano_demon",
@@ -561,7 +561,7 @@
     "id": "reader_omniscient",
     "school": "stars",
     "work": "Omniscient Reader's Viewpoint",
-    "legendary": false
+    "legendary": true
   },
   {
     "id": "constellation_writer",
@@ -597,6 +597,6 @@
     "id": "levelling_farmer",
     "school": "nen",
     "work": "Hunter x Hunter",
-    "legendary": false
+    "legendary": true
   }
 ]

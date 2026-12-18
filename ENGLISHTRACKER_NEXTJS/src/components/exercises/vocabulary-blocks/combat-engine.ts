@@ -463,10 +463,16 @@ export const DEFAULT_MATCH_WARRIORS: MatchWarriors = [
   'steel_vanguard', 'azure_blade', 'flame_brawler', 'crimson_moon', 'thunder_ronin',
 ];
 
-/** Form 4 (streak 20) is always one of the legendary warriors. */
+/**
+ * Form 4 (streak 20) is always one of the legendary warriors: the 30 best-known lead characters of famous anime,
+ * manga and manhwa. Everyone else sits in the seven ordinary ranks.
+ */
 export const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = [
-  'thunder_ronin', 'void_reaper', 'aurora_valkyrie', 'ki_master', 'infinity_sorcerer', 'caped_puncher',
-  'dragon_emperor', 'time_sage', 'phoenix_saint', 'abyss_king',
+  'sun_saiyan', 'nine_tails', 'rubber_captain', 'soul_swordsman', 'sun_breath', 'titan_heir',
+  'hero_academy', 'levelling_farmer', 'steel_alchemist', 'fire_fairy', 'solo_monarch', 'azure_blade',
+  'caped_puncher', 'infinity_sorcerer', 'black_clover', 'chainsaw_heart', 'moon_sailor', 'pegasus_knight',
+  'slime_king', 'time_leaper', 'stone_scientist', 'reader_omniscient', 'tower_bam', 'mount_hua',
+  'three_sword', 'sky_scout', 'aurora_valkyrie', 'time_sage', 'shield_hero', 'storm_avenger',
 ];
 
 export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
@@ -2917,7 +2923,7 @@ export function computeCombatSnapshot(params: {
       const kb = knockback(k, isStageClear ? 0.09 : big ? 0.07 : 0.05, isStageClear ? 0.3 : big ? 0.2 : 0.12);
       bossX = bossBaseX + shove * (1 - t) + kb.dx;
       bossY = kb.dy;
-      bossPose = isStageClear ? 'defeated' : params.knockdown ? 'fall' : k < 0.55 ? 'hit' : 'idle';
+      bossPose = isStageClear ? 'defeated' : params.knockdown ? 'fall' : k < 0.2 ? 'hit' : 'idle';
     }
 
     return {

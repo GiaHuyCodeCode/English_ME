@@ -18,6 +18,7 @@ import {
   ackOpening,
   getGachaState,
   getHeroGate,
+  dismissLoginBag,
   markStarterCompletedLocal,
   openBag,
   pendingOpenings,
@@ -25,6 +26,8 @@ import {
   subscribeGacha,
 } from '@/lib/gacha/store';
 import { sanitizeReturnTo } from '@/lib/hero-gate';
+import { readyToUpgrade } from '@/lib/gacha/mastery';
+import { heroEntry } from '@/components/gacha/HeroCard';
 import { hydrateFromBackend } from '@/lib/local-store';
 import { getOnboardingState, subscribeOnboarding } from '@/lib/onboarding/store';
 import { cn } from '@/lib/utils';
@@ -48,9 +51,13 @@ export default function TuiMePage() {
   const [tab, setTab] = useState<Tab>('shop');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<OpenResult | null>(null);
+  /** Chests opened together wait here; the first one is on stage. Each keeps the pity counter it was opened with. */
+  const [queue, setQueue] = useState<{ result: OpenResult; pityBefore: number }[]>([]);
+  const [skipAll, setSkipAll] = useState(false);
+  const [focusHero, setFocusHero] = useState<string | null>(null);
+  const result = queue[0]?.result ?? null;
+  const setResult = (r: OpenResult | null) => setQueue(r ? [{ result: r, pityBefore: 0 }] : []);
   const [loaded, setLoaded] = useState(false);
-  const [pityBefore, setPityBefore] = useState(0);
   const [bagKind, setBagKind] = useState<BagKind>('THUONG');
   const [needHero, setNeedHero] = useState(false);
   const [returnTo, setReturnTo] = useState('/');
@@ -61,6 +68,9 @@ export default function TuiMePage() {
     const params = new URLSearchParams(window.location.search);
     setNeedHero(params.get('need') === 'hero' || params.get('onboarding') === 'starter');
     setReturnTo(sanitizeReturnTo(params.get('returnTo'), '/'));
+    // A link from a result page ("hero X is ready to upgrade") lands on that hero's detail in the chest.
+    const hero = params.get('hero');
+    if (hero) { setTab('chest'); setFocusHero(hero); }
   }, []);
 
   // The layout around this page adds its own margins; paint the whole viewport navy so no strip shows.
@@ -76,7 +86,7 @@ export default function TuiMePage() {
       await refreshGachaState();
       const pending = await pendingOpenings();
       // A scene that was left unfinished plays again until the student has seen it.
-      if (pending.length) setResult((cur) => cur ?? pending[0]);
+      if (pending.length) setQueue((cur) => (cur.length ? cur : pending.map((r) => ({ result: r, pityBefore: 0 }))));
     } catch {
       setError('Không tải được Túi Mê. Thử lại sau.');
     } finally {
@@ -108,17 +118,24 @@ export default function TuiMePage() {
     }
   }, [loaded, state.starterLeft, state.cards.length]);
 
-  const open = async (entry: ShopEntry, kind: BagKind) => {
+  const open = async (entry: ShopEntry, kind: BagKind, count = 1) => {
     setBusy(true);
     setError('');
+    const opened: { result: OpenResult; pityBefore: number }[] = [];
     try {
-      setPityBefore(state.pity);
       setBagKind(kind);
-      const r = await openBag({ kind, scopeType: entry.scopeType, scopeId: entry.scopeId });
-      setResult(r);
+      let pity = state.pity;
+      for (let i = 0; i < count; i++) {
+        const r = await openBag({ kind, scopeType: entry.scopeType, scopeId: entry.scopeId });
+        opened.push({ result: r, pityBefore: pity });
+        pity = r.pityAfter;
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không mở được rương.');
+      setError(opened.length
+        ? `Chỉ mở được ${opened.length}/${count} rương. ${e instanceof Error ? e.message : ''}`.trim()
+        : e instanceof Error ? e.message : 'Không mở được rương.');
     } finally {
+      if (opened.length) { setSkipAll(false); setQueue(opened); }
       setBusy(false);
     }
   };
@@ -128,7 +145,7 @@ export default function TuiMePage() {
     setError('');
     try {
       const results = await gachaApi.starter();
-      if (results?.length) { setBagKind('THUONG'); setPityBefore(0); setResult(results[0]); }
+      if (results?.length) { setBagKind('THUONG'); setSkipAll(false); setQueue([{ result: results[0], pityBefore: 0 }]); }
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không mở được rương khởi đầu.');
@@ -138,14 +155,15 @@ export default function TuiMePage() {
   };
 
   const done = async () => {
-    const r = result;
-    setResult(null);
+    const r = queue[0]?.result;
+    setQueue((q) => q.slice(1));
     if (r) await ackOpening(r.openingId).catch(() => {});
-    await refresh();
+    if (queue.length <= 1) { setSkipAll(false); await refresh(); }
   };
 
   if (!gachaEnabled()) return <main className="p-6 text-sm text-muted-foreground">Túi Mê chưa mở trong môi trường này.</main>;
 
+  const readyHeroes = state.cards.filter(readyToUpgrade);
   const starterBlocked = loaded && (state.cards.length === 0 || state.starterLeft > 0);
   const starterOpened = Math.max(0, Math.min(STARTER_CHESTS, STARTER_CHESTS - state.starterLeft));
   const starterProgressPct = (starterOpened / STARTER_CHESTS) * 100;
@@ -173,6 +191,25 @@ export default function TuiMePage() {
           <HelpButton defaultTopic="heroes" variant="tower" compact />
         </div>
       </header>
+
+      {state.loginBag && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-[#f1c583] bg-[#1d2340] px-4 py-3 text-sm font-semibold text-[#fff3d6]">
+          <span>Quà đăng nhập hôm nay: +1 rương Lữ Hành miễn phí. Mai quay lại để nhận tiếp.</span>
+          <button type="button" onClick={dismissLoginBag} className="tower-cta inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border px-3.5 text-sm font-bold">Đã hiểu</button>
+        </div>
+      )}
+      {readyHeroes.length > 0 && tab !== 'chest' && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-[#f1c583] bg-[#1d2340] px-4 py-3 text-sm font-semibold text-[#fff3d6]">
+          <span>
+            {readyHeroes.length === 1
+              ? `${heroEntry(readyHeroes[0].heroId)?.name ?? 'Một hero'} đã đủ MP để nâng cấp.`
+              : `${readyHeroes.length} hero đã đủ MP để nâng cấp.`}
+          </span>
+          <button type="button" onClick={() => { setFocusHero(readyHeroes[0].heroId); setTab('chest'); }} className="tower-cta inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border px-3.5 text-sm font-bold">
+            Đến rương nâng cấp <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div role="tablist" aria-label="Túi Mê" className="flex gap-2 border-b-2 border-[#333951]">
         {TABS.map((t) => (
@@ -242,7 +279,7 @@ export default function TuiMePage() {
 
       {loaded && tab === 'shop' && <BagShop state={state} busy={busy} onOpen={open} onOpenStarter={openStarter} />}
       {loaded && tab === 'chest' && (
-        <div><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} /></div>
+        <div><HeroChest cards={state.cards} factMode={state.config.factMode} onChanged={refresh} focusHero={focusHero} /></div>
       )}
       {loaded && tab === 'collection' && (
         <div><CollectionGrid cards={state.cards} factMode={state.config.factMode} /></div>
@@ -250,7 +287,7 @@ export default function TuiMePage() {
 
       {loaded && !result && <ChestGuideDialog context="bag" />}
       <ScrollTopButton />
-      <OpeningHost result={result} factMode={state.config.factMode} pityBefore={pityBefore} bagKind={bagKind} onDone={done} />
+      <OpeningHost result={result} factMode={state.config.factMode} pityBefore={queue[0]?.pityBefore ?? 0} bagKind={bagKind} onDone={done} queueLeft={Math.max(0, queue.length - 1)} autoSkip={skipAll} onSkipAll={() => setSkipAll(true)} />
     </main>
     </div>
   );

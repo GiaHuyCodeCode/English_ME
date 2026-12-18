@@ -574,6 +574,7 @@ function ExercisePageContent() {
         compactMobileBattle={!result && !isReview && (assignment.type === 'vocabulary' || assignment.type === 'repetition')}
       >
         <div className="space-y-6">
+          {result && <CoinsEarned reward={result.reward} answers={result.vocabAnswers} />}
           {submitError && vocabularyReload && (
             <Button type="button" variant="secondary" onClick={() => window.location.reload()}>Tải lại bộ từ</Button>
           )}
@@ -700,7 +701,6 @@ function ExercisePageContent() {
             </div>
           )}
 
-          {result && <CoinsEarned reward={result.reward} />}
           {(result || isReview) && assignment.type !== 'grammar' && (
             <div className="space-y-4">
               {!isPractice && (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Package, Zap } from 'lucide-react';
 import type { GachaCard } from '@/lib/gacha/api';
 import type { FactMode } from '@/lib/gacha/facts';
@@ -12,13 +12,15 @@ import { HeroCard, heroEntry } from './HeroCard';
 import { HeroArtCard } from './HeroArtCard';
 import { FormCrest } from './FormMark';
 import { formOf } from '@/lib/gacha/forms';
+import { readyToUpgrade } from '@/lib/gacha/mastery';
 
 type Filter = 0 | 1 | 2 | 3 | 4;
 
 /** The student's heroes, filtered by star level. Names and techniques stay in English. */
-export function HeroChest({ cards, factMode, onChanged }: { cards: readonly GachaCard[]; factMode: FactMode; onChanged: () => void }) {
+export function HeroChest({ cards, factMode, onChanged, focusHero }: { cards: readonly GachaCard[]; factMode: FactMode; onChanged: () => void; focusHero?: string | null }) {
   const [giftHero, setGiftHero] = useState<string | null>(null);
-  const [openHero, setOpenHero] = useState<string | null>(null);
+  const [openHero, setOpenHero] = useState<string | null>(focusHero ?? null);
+  useEffect(() => { if (focusHero) setOpenHero(focusHero); }, [focusHero]);
   const [filter, setFilter] = useState<Filter>(0);
   const counts = useMemo(() => {
     const c = [cards.length, 0, 0, 0, 0];
@@ -43,7 +45,7 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
         <p className="leading-relaxed">
           <b className="text-foreground">Hình thái:</b>{' '}
           <span className="font-mono tabular-nums">100 MP → II · 400 → III · 1.000 → IV</span>
-          <br />Mỗi từ đúng cộng MP. Mở trùng hero: +60 MP. Hình thái IV mở khóa Thẻ quà.
+          <br />Mỗi từ đúng cộng MP. Mở trùng hero: +60 MP. Đủ MP thì mở hero và bấm Nâng cấp. Hình thái IV mở khóa Thẻ quà.
         </p>
       </div>
 
@@ -71,7 +73,7 @@ export function HeroChest({ cards, factMode, onChanged }: { cards: readonly Gach
           const hero = heroEntry(card.heroId);
           return hero ? (
             <li key={card.heroId}>
-              <HeroArtCard hero={hero} star={card.star} chip={`${card.mp} MP`} variant="trading" onClick={() => setOpenHero(card.heroId)} />
+              <HeroArtCard hero={hero} star={card.star} chip={readyToUpgrade(card) ? 'Nâng cấp được' : `${card.mp} MP`} variant="trading" onClick={() => setOpenHero(card.heroId)} />
             </li>
           ) : null;
         })}

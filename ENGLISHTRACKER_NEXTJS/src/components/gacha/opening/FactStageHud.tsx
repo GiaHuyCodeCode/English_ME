@@ -4,8 +4,8 @@ import type { CSSProperties } from 'react';
 import type { HeroCatalogEntry } from '@/lib/gacha/catalog';
 import type { Fact } from '@/lib/gacha/facts';
 import { HeroSprite } from '../HeroSprite';
+import { RANK_ORDER, RANKS } from '@/lib/gacha/rank';
 import { factAccentHue, resolveFactDisplay, shouldRevealVi, type StageTone } from './fact-stage';
-import { WeaponForgeCanvas } from './WeaponForgeCanvas';
 import styles from './FactStageHud.module.css';
 
 interface Props {
@@ -50,88 +50,40 @@ export function FactStageHud({
 
   const liveAnnouncement = `${fact.label.en}: ${display.value.en}${display.note ? `. ${display.note.en}` : ''}`;
 
-  const renderLabel = () => (
-    <div className={styles.labelRow}>
+  const tag = (
+    <div className={styles.tag}>
       <span>{fact.label.en}</span>
-      {fact.label.vi && (
-        <span className={`${styles.labelVi} ${viClass}`} aria-hidden={!viVisible}>
-          · {fact.label.vi}
-        </span>
-      )}
+      {fact.label.vi && <span className={`${styles.tagVi} ${viClass}`} aria-hidden={!viVisible}>{fact.label.vi}</span>}
     </div>
   );
 
   return (
-    <div className={styles.hud} style={hudStyle}>
+    <div className={styles.hud} style={hudStyle} data-fact={factIndex} data-tone={tone}>
       <div className={styles.srOnly} aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
-      {factIndex === 0 && <div className={styles.antiGlare} aria-hidden="true" />}
-      <div key={`ef-${factIndex}`} className={styles.edgeFlash} aria-hidden="true" />
-
-      {factIndex === 0 && (
-        <div key="f0" className={`${styles.stageCard} ${tone === 'gold' ? styles.stageGold : ''}`}>
-          {renderLabel()}
-          <div className={styles.crestBox} aria-hidden="true">
-            <span className={styles.crestGlyph}>{display.rankIcon}</span>
-          </div>
-          <div className={styles.valueEn}>{display.value.en}</div>
-          {display.value.vi && (
-            <div className={`${styles.valueVi} ${viClass}`} aria-hidden={!viVisible}>
-              {display.value.vi}
+      <i className={styles.band} aria-hidden="true" />
+      <i className={`${styles.band} ${styles.bandB}`} aria-hidden="true" />
+      <div key={`copy-${factIndex}`} className={styles.copy}>
+        <div className={styles.body}>
+          {tag}
+          {factIndex === 3 && (
+            <div className={`${styles.art} ${styles.silhouette}`} aria-hidden="true">
+              <HeroSprite heroId={hero.id} form={form} scale={portrait ? 3 : 4} eager label="" />
             </div>
           )}
-          {display.note && (
-            <div className={styles.noteBlock}>
-              <div className={styles.noteEn}>{display.note.en}</div>
-              {display.note.vi && (
-                <div className={`${styles.noteVi} ${viClass}`} aria-hidden={!viVisible}>
-                  {display.note.vi}
-                </div>
-              )}
-            </div>
+          <div className={styles.value}>
+            <span className={styles.valueEn} data-long={display.value.en.length > 14 || undefined} data-xlong={display.value.en.length > 24 || undefined}>{display.value.en}</span>
+            {display.value.vi && <span className={`${styles.valueVi} ${viClass}`} aria-hidden={!viVisible}>{display.value.vi}</span>}
+          </div>
+          {factIndex === 0 && (
+            <ol className={styles.ladder} aria-hidden="true">
+              {RANK_ORDER.map((id) => <li key={id} data-on={id === display.rankId || undefined} style={id === display.rankId ? { background: RANKS[id].hue } : undefined} />)}
+            </ol>
           )}
+          {factIndex === 3 && fact.clue && <div className={styles.clue} aria-hidden="true">{fact.clue}</div>}
         </div>
-      )}
-
-      {factIndex === 1 && (
-        <div key="f1" className={`${styles.stageCard} ${tone === 'gold' ? styles.stageGold : ''}`}>
-          {renderLabel()}
-          <div className={styles.weaponStage} aria-hidden="true">
-            <div className={styles.weaponSlash} />
-            <WeaponForgeCanvas heroId={hero.id} accentHue={accentHue} className={styles.weaponCanvas} />
-          </div>
-          <div className={styles.valueEn}>{display.value.en}</div>
-          {display.value.vi && (
-            <div className={`${styles.valueVi} ${viClass}`} aria-hidden={!viVisible}>
-              {display.value.vi}
-            </div>
-          )}
-        </div>
-      )}
-
-      {factIndex === 2 && (
-        <div key="f2" className={`${styles.stageCard} ${styles.cutinCard} ${tone === 'gold' ? styles.stageGold : ''}`}>
-          <div className={styles.cutinBand}>
-            <div className={styles.cutinStripeTop} aria-hidden="true" />
-            {renderLabel()}
-            <div className={styles.ultiName}>{display.value.en}</div>
-            <div className={styles.cutinStripeBot} aria-hidden="true" />
-          </div>
-        </div>
-      )}
-
-      {factIndex === 3 && (
-        <div key="f3" className={`${styles.stageCard} ${tone === 'gold' ? styles.stageGold : ''}`}>
-          {renderLabel()}
-          <div className={styles.portalFrame}>
-            <div className={styles.silhouetteWrap} aria-hidden="true">
-              <HeroSprite heroId={hero.id} form={form} scale={portrait ? 2 : 3} eager label="" />
-            </div>
-          </div>
-          <div className={styles.valueEn}>{display.value.en}</div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

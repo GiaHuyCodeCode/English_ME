@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { flatMat, toonMat } from '../materials';
+import { buildShapedBlade, SHAPED_BLADE_KINDS, type BladeShape } from './blade-shapes';
 
 export type Weapon3DId =
   | 'steel-sword'
@@ -23,6 +24,9 @@ export interface DynamicWeaponSpec {
   hilt: string;
   guard: string;
   glowing?: boolean;
+  /** The hero's forge blueprint: lets blades of one family differ in silhouette. */
+  shape?: BladeShape;
+  core2?: string;
 }
 
 /**
@@ -198,8 +202,229 @@ export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Gr
       return g;
     }
 
+    // Blades below all extend along -Y from the hand, like the generic sword, but each family has its own silhouette.
+    const grip = (len = 0.24, wrap = dyn.hilt) => {
+      const hiltMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 8), toonMat(wrap));
+      hiltMesh.position.y = 0.04;
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), flatMat(dyn.guard));
+      pom.position.y = 0.04 + len / 2;
+      return [hiltMesh, pom];
+    };
+    /** A blade bent along its length: `bend` is the total curve in radians (positive bows the edge forward). */
+    const curvedBlade = (len: number, w: number, bend: number, col: string, edgeCol: string, glow = emissiveInt) => {
+      const segs = 5;
+      const out: THREE.Object3D[] = [];
+      let y = -0.12;
+      let x = 0;
+      for (let i = 0; i < segs; i++) {
+        const l = len / segs;
+        const a = (bend * (i + 0.5)) / segs;
+        const taper = 1 - (i / segs) * 0.35;
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(w * taper, l * 1.06, 0.05), toonMat(col, edgeCol, glow));
+        seg.position.set(x + Math.sin(a) * l * 0.5, y - Math.cos(a) * l * 0.5, 0);
+        seg.rotation.z = a;
+        const ed = new THREE.Mesh(new THREE.BoxGeometry(w * 0.28 * taper, l * 1.06, 0.056), flatMat(edgeCol));
+        ed.position.copy(seg.position);
+        ed.position.x += Math.cos(a) * w * 0.36 * taper;
+        ed.position.y += Math.sin(a) * w * 0.36 * taper;
+        ed.rotation.z = a;
+        out.push(seg, ed);
+        x += Math.sin(a) * l;
+        y -= Math.cos(a) * l;
+      }
+      const tipMesh = new THREE.Mesh(new THREE.ConeGeometry(w * 0.4, 0.2, 4), flatMat(edgeCol));
+      tipMesh.position.set(x + 0.03, y - 0.08, 0);
+      tipMesh.rotation.z = Math.PI + bend;
+      out.push(tipMesh);
+      return out;
+    };
+    const tsuba = (r: number, col: string, square = false) => {
+      const m = new THREE.Mesh(
+        square ? new THREE.BoxGeometry(r * 2, 0.035, r * 2) : new THREE.CylinderGeometry(r, r, 0.035, 12),
+        toonMat(col)
+      );
+      m.position.y = -0.1;
+      return m;
+    };
+
+    // Blade families with a forge blueprint: profile, curve, tip, guard and pommel come from the hero's own blueprint.
+    if (dyn.shape && SHAPED_BLADE_KINDS.has(k)) {
+      return buildShapedBlade(k, dyn.shape, {
+        blade: dyn.blade, edge: dyn.edge, core: dyn.core, hilt: dyn.hilt, guard: dyn.guard, glow: emissiveInt,
+      });
+    }
+
+    // Zoro's three swords: three blades fan out from one grip.
+    if (k === 'triple') {
+      const [h, pom] = grip(0.26, dyn.hilt);
+      g.add(h, pom, tsuba(0.15, dyn.guard));
+      for (const [rz, len, col] of [[0, 1.08, dyn.blade], [0.34, 0.92, dyn.edge], [-0.34, 0.92, dyn.edge]] as const) {
+        const pivot = new THREE.Group();
+        pivot.rotation.z = rz;
+        for (const m of curvedBlade(len, 0.08, 0.1, col, dyn.edge)) pivot.add(m);
+        g.add(pivot);
+      }
+      return g;
+    }
+
+    // Twin blades: a short, heavy sabre with a deep belly; the second one rides the other hand.
+    if (k === 'twin') {
+      const [h, pom] = grip(0.22, dyn.hilt);
+      g.add(h, pom, tsuba(0.1, dyn.guard));
+      for (const m of curvedBlade(0.82, 0.16, 0.5, dyn.blade, dyn.edge)) g.add(m);
+      return g;
+    }
+
+    // Straight single-edged chokuto with a square guard.
+    if (k === 'chokuto') {
+      const [h, pom] = grip(0.3, dyn.hilt);
+      g.add(h, pom, tsuba(0.1, dyn.guard, true));
+      for (const m of curvedBlade(1.12, 0.1, 0, dyn.blade, dyn.edge)) g.add(m);
+      const habaki = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.07), flatMat(dyn.guard));
+      habaki.position.y = -0.16;
+      g.add(habaki);
+      return g;
+    }
+
+    // Jian: straight double-edged blade, spine ridge down the middle and a hanging tassel.
+    if (k === 'jian') {
+      const [h, pom] = grip(0.3, '#7f1d1d');
+      g.add(h, pom, tsuba(0.12, dyn.guard));
+      const bladeLen = 1.14;
+      const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, bladeLen, 0.04), toonMat(dyn.blade, dyn.edge, emissiveInt));
+      bladeMesh.position.y = -0.12 - bladeLen / 2;
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, bladeLen, 0.07), flatMat(dyn.edge));
+      ridge.position.y = bladeMesh.position.y;
+      const tipMesh = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 4), flatMat(dyn.edge));
+      tipMesh.position.y = -0.12 - bladeLen - 0.1;
+      tipMesh.rotation.x = Math.PI;
+      const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.3, 6), flatMat('#dc2626'));
+      tassel.position.set(0.1, 0.0, 0);
+      tassel.rotation.x = Math.PI;
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), flatMat('#fbbf24'));
+      knot.position.set(0.1, 0.17, 0);
+      g.add(bladeMesh, ridge, tipMesh, tassel, knot);
+      return g;
+    }
+
+    // ODM gear grip: a short thin blade on a trigger handle with a gas canister on top.
+    if (k === 'odm') {
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.16), toonMat('#3f3f46'));
+      handle.position.y = 0.04;
+      const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 10), toonMat('#94a3b8'));
+      canister.position.set(0, 0.24, -0.1);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), flatMat(dyn.guard));
+      cap.position.set(0, 0.4, -0.1);
+      const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.05), flatMat('#ef4444'));
+      trigger.position.set(0, 0.0, 0.1);
+      g.add(handle, canister, cap, trigger);
+      for (const m of curvedBlade(0.86, 0.075, 0.12, dyn.blade, dyn.edge, 0.3)) g.add(m);
+      return g;
+    }
+
+    // Dream blade: a pale crystal blade with a floating star guard.
+    if (k === 'dreamblade') {
+      const [h, pom] = grip(0.24, dyn.hilt);
+      g.add(h, pom);
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), flatMat(dyn.guard));
+      star.position.y = -0.1;
+      star.scale.set(1.4, 0.6, 0.7);
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: dyn.edge, transparent: true, opacity: 0.78 }));
+      crystal.position.y = -0.62;
+      crystal.scale.set(0.5, 3.1, 0.3);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), flatMat(dyn.core));
+      core.position.y = -0.62;
+      core.scale.set(0.34, 3.3, 0.2);
+      g.add(star, crystal, core);
+      for (const [sx, sy] of [[0.22, -0.4], [-0.2, -0.9], [0.18, -1.15]] as const) {
+        const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), flatMat(dyn.edge));
+        spark.position.set(sx, sy, 0);
+        g.add(spark);
+      }
+      return g;
+    }
+
+    // Chain blade: a jagged blade made of linked plates.
+    if (k === 'chainblade') {
+      const [h, pom] = grip(0.24, dyn.hilt);
+      g.add(h, pom, tsuba(0.11, dyn.guard));
+      for (let i = 0; i < 7; i++) {
+        const link = new THREE.Mesh(new THREE.BoxGeometry(0.14 - i * 0.008, 0.13, 0.05), toonMat(i % 2 ? dyn.blade : dyn.edge, dyn.edge, emissiveInt));
+        link.position.set(((i % 2) - 0.5) * 0.04, -0.2 - i * 0.14, 0);
+        link.rotation.z = (i % 2 ? 1 : -1) * 0.08;
+        g.add(link);
+      }
+      const tipMesh = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 4), flatMat(dyn.edge));
+      tipMesh.position.y = -1.28;
+      tipMesh.rotation.x = Math.PI;
+      g.add(tipMesh);
+      return g;
+    }
+
+    // Z-saber: a hilt that throws a beam of light.
+    if (k === 'zsaber') {
+      const [h, pom] = grip(0.3, '#1f2937');
+      g.add(h, pom, tsuba(0.08, dyn.guard));
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.1, 8), new THREE.MeshBasicMaterial({ color: dyn.edge }));
+      beam.position.y = -0.7;
+      const beamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.12, 6), flatMat('#ffffff'));
+      beamCore.position.y = -0.7;
+      const beamTip = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: dyn.edge }));
+      beamTip.position.y = -1.25;
+      g.add(beam, beamCore, beamTip);
+      return g;
+    }
+
+    // Flame katana: a katana whose blade ends in a licking flame.
+    if (k === 'flamekatana') {
+      const [h, pom] = grip(0.26, dyn.hilt);
+      const sun = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.035, 10), toonMat(dyn.guard));
+      sun.position.y = -0.1;
+      g.add(h, pom, sun);
+      for (const m of curvedBlade(1.04, 0.1, 0.16, dyn.blade, dyn.edge, 0.6)) g.add(m);
+      for (const [fx, fy, s, rz] of [[0.1, -0.5, 1, -0.3], [-0.1, -0.78, 0.8, 0.3], [0.08, -1.0, 0.7, -0.2]] as const) {
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.07 * s, 0.26 * s, 4), flatMat(dyn.core));
+        flame.position.set(fx, fy, 0);
+        flame.rotation.z = rz + Math.PI;
+        g.add(flame);
+      }
+      return g;
+    }
+
+    // Katana and Nichirin: a bowed blade with a round guard; the Nichirin is slimmer and bows more.
+    if (k === 'katana' || k === 'nichirin') {
+      const [h, pom] = grip(0.3, dyn.hilt);
+      g.add(h, pom, tsuba(k === 'nichirin' ? 0.13 : 0.12, dyn.guard));
+      for (const m of curvedBlade(1.12, k === 'nichirin' ? 0.085 : 0.1, k === 'nichirin' ? 0.3 : 0.2, dyn.blade, dyn.edge)) g.add(m);
+      return g;
+    }
+
+    // Nodachi: a very long bowed blade.
+    if (k === 'nodachi') {
+      const [h, pom] = grip(0.4, dyn.hilt);
+      g.add(h, pom, tsuba(0.13, dyn.guard));
+      for (const m of curvedBlade(1.5, 0.11, 0.22, dyn.blade, dyn.edge)) g.add(m);
+      return g;
+    }
+
+    // Nano blade: a katana of glowing slats.
+    if (k === 'nanoblade') {
+      const [h, pom] = grip(0.26, dyn.hilt);
+      g.add(h, pom, tsuba(0.1, dyn.guard, true));
+      for (let i = 0; i < 6; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.09 - i * 0.006, 0.17, 0.05), toonMat(dyn.blade, dyn.edge, 0.7));
+        slat.position.set(Math.sin(i * 0.12) * 0.06, -0.22 - i * 0.18, 0);
+        g.add(slat);
+      }
+      const tipMesh = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 4), flatMat(dyn.edge));
+      tipMesh.position.set(0.07, -1.38, 0);
+      tipMesh.rotation.x = Math.PI;
+      g.add(tipMesh);
+      return g;
+    }
+
     // 4. Đao / Đại Đao / Katana / Nichirin / Demonblade / Nanoblade (extend along -Y, flipped in idle)
-    if (['cleaver', 'katana', 'nichirin', 'nodachi', 'flamekatana', 'demonblade', 'nanoblade'].includes(k)) {
+    if (['cleaver', 'demonblade'].includes(k)) {
       const isCleaver = k === 'cleaver' || k === 'demonblade';
       const len = k === 'nodachi' ? 1.38 : isCleaver ? 1.24 : 1.14;
       const w = isCleaver ? 0.23 : 0.1;

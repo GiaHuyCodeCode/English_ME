@@ -1,351 +1,69 @@
-.hud {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  display: grid;
-  place-items: center;
-  padding: clamp(64px, 10vh, 88px) 16px clamp(88px, 13vh, 118px);
-  pointer-events: none;
+/* Fact reveal: the lit far end of the corridor is one flat colour field and one short, big line sits on it. It fills the
+   whole doorway and nothing else (sizes are cqw, the doorway's own width), so it grows with the camera and never leaves the frame.
+   The field is built from the hero's own three colours; text stays white on the darkened mix so it always reads. */
+.hud { position: absolute; inset: 0; overflow: hidden; border-radius: 18.75% / 13.6%; pointer-events: none; display: grid; place-items: center;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--hero-dark) 70%, #000) 0%, color-mix(in srgb, var(--hero-main) 52%, #000) 58%, color-mix(in srgb, var(--hero-hot) 48%, #000) 100%);
+  animation: plateIn 320ms cubic-bezier(.16, 1, .3, 1) both; }
+.hud::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  box-shadow: inset 0 0 0 3.4cqw color-mix(in srgb, var(--neon) 85%, #fff); }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* two flat diagonal colour bands sweep across the field */
+.band { position: absolute; left: -20%; right: -20%; top: 14%; height: 16%; rotate: -14deg; background: color-mix(in srgb, var(--hero-hot) 55%, transparent);
+  animation: bandIn 520ms cubic-bezier(.16, 1, .3, 1) 60ms both; }
+.bandB { top: auto; bottom: 12%; height: 9%; background: color-mix(in srgb, var(--neon) 45%, transparent); animation-delay: 140ms; }
+
+.copy { position: relative; width: 100%; display: grid; justify-items: center; text-align: center; padding: 8cqw 6cqw; color: #fff; }
+.body { display: grid; gap: 3cqw; justify-items: center; }
+.body > * { animation: lineIn 340ms cubic-bezier(.16, 1, .3, 1) both; }
+.body > :nth-child(1) { animation-delay: 80ms; }
+.body > :nth-child(2) { animation-delay: 170ms; }
+.body > :nth-child(3) { animation-delay: 260ms; }
+.body > :nth-child(4) { animation-delay: 350ms; }
+
+.tag { display: inline-flex; align-items: baseline; gap: 1.4cqw; padding: .9cqw 3.2cqw; background: #fff; color: #17131f; border-radius: 99px;
+  font: 800 3cqw/1.2 var(--font-display, system-ui); letter-spacing: .08em; text-transform: uppercase; }
+.tagVi { font-weight: 600; opacity: .7; }
+
+.value { display: grid; gap: 1cqw; justify-items: center; }
+.valueEn { font: 900 italic 13cqw/.98 var(--font-display, system-ui); letter-spacing: -.02em; color: #fff; text-wrap: balance; overflow-wrap: anywhere; text-transform: uppercase; }
+.valueEn[data-long] { font-size: 9.5cqw; }
+.valueEn[data-xlong] { font-size: 7cqw; }
+.valueVi { font: 700 4.4cqw/1.2 var(--font-display, system-ui); color: color-mix(in srgb, #fff 82%, var(--neon)); }
+
+/* rank ladder: eight slanted ticks, the hero's rank lit */
+.ladder { display: flex; gap: 1cqw; margin: 0; padding: 0; list-style: none; }
+.ladder li { width: 5cqw; height: 1.6cqw; background: rgb(255 255 255 / .28); transform: skewX(-24deg); }
+.ladder li[data-on] { height: 3.2cqw; align-self: center; }
+
+/* last fact: the name with every letter hidden but the first of each word */
+.clue { font: 800 4.6cqw/1.35 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; color: #fff; white-space: pre-wrap; }
+
+.art { display: grid; place-items: center; animation: artIn 440ms cubic-bezier(.16, 1, .3, 1) 100ms both; }
+.silhouette img { filter: brightness(0) invert(1); opacity: .92; }
+
+@media (max-aspect-ratio: 1/1) {
+  .body { gap: 4.5cqw; }
+  .tag { font-size: 5.6cqw; padding: 1.2cqw 4.4cqw; }
+  .valueEn { font-size: 22cqw; }
+  .valueEn[data-long] { font-size: 15cqw; }
+  .valueEn[data-xlong] { font-size: 11.5cqw; }
+  .valueVi { font-size: 8cqw; }
+  .clue { font-size: 8.4cqw; }
+  .ladder { gap: 1.6cqw; }
+  .ladder li { width: 9cqw; height: 3cqw; }
+  .ladder li[data-on] { height: 6cqw; }
 }
 
-.antiGlare {
-  position: absolute;
-  inset: 0;
-  background: #0b0e1a;
-  opacity: 0;
-  pointer-events: none;
-  animation: antiGlareFade 200ms ease-out both;
-}
+@keyframes plateIn { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bandIn { from { transform: translateX(-60%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes lineIn { from { opacity: 0; transform: translateY(5cqw) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes artIn { from { opacity: 0; transform: scale(.7) rotate(-6deg); } to { opacity: 1; transform: none; } }
 
-.edgeFlash {
-  position: absolute;
-  inset: 14px;
-  border: 2px solid var(--fact-hue, #f1c583);
-  border-radius: 12px;
-  opacity: 0;
-  pointer-events: none;
-  animation: edgeFlash 420ms ease-out both;
-}
-
-.stageCard {
-  position: relative;
-  z-index: 2;
-  width: min(100%, 580px);
-  background: #171c30;
-  color: #f8f1e5;
-  border: 2px solid var(--fact-hue, #f1c583);
-  border-radius: 9px;
-  padding: clamp(18px, 3.2vw, 28px) clamp(18px, 3.5vw, 30px);
-  box-shadow: inset 0 -3px 0 #080b16, 0 16px 36px rgba(5, 6, 12, 0.72);
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 12px;
-  animation: hudEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.stageGold {
-  background: #1a1624;
-  border-color: #ffd24a;
-  box-shadow: inset 0 -3px 0 #080b16, 0 18px 40px rgba(8, 11, 22, 0.8), 0 0 24px rgba(255, 210, 74, 0.25);
-}
-
-.labelRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-  padding: 4px 12px;
-  background: #101424;
-  border: 1px solid #333951;
-  border-radius: 7px;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #f1c583;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.labelVi {
-  color: #b9bdd2;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0.02em;
-}
-
-.valueEn {
-  font-family: var(--font-display, 'IBM Plex Sans', system-ui, sans-serif);
-  font-size: clamp(24px, 5vw, 40px);
-  font-weight: 700;
-  line-height: 1.14;
-  letter-spacing: -0.02em;
-  color: #f8f1e5;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-}
-
-.valueVi {
-  font-family: var(--font-display, 'IBM Plex Sans', system-ui, sans-serif);
-  font-size: clamp(14px, 2.2vw, 18px);
-  font-weight: 600;
-  line-height: 1.35;
-  color: #f1c583;
-}
-
-.noteBlock {
-  display: grid;
-  gap: 4px;
-  max-width: 44ch;
-  padding-top: 8px;
-  border-top: 1px solid #333951;
-}
-
-.noteEn {
-  font-size: 14px;
-  line-height: 1.45;
-  color: #f8f1e5;
-}
-
-.noteVi {
-  font-size: 13px;
-  line-height: 1.4;
-  color: #b9bdd2;
-}
-
-.viHidden {
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 200ms ease-out, transform 200ms ease-out;
-}
-
-.viShown {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 220ms ease-out, transform 220ms ease-out;
-}
-
-/* ---- Fact 0: Rank Seal ---- */
-.crestBox {
-  width: 68px;
-  height: 68px;
-  display: grid;
-  place-items: center;
-  background: #101424;
-  border: 2px solid var(--fact-hue, #f1c583);
-  border-radius: 9px;
-  transform: rotate(45deg);
-  margin: 6px 0 8px;
-  animation: sealStamp 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.crestGlyph {
-  transform: rotate(-45deg);
-  font-size: 28px;
-  line-height: 1;
-  color: var(--fact-hue, #f1c583);
-}
-
-/* ---- Fact 1: Weapon Forge ---- */
-.weaponStage {
-  position: relative;
-  width: min(100%, 340px);
-  padding: 12px 16px;
-  background: #101424;
-  border: 1.5px solid #333951;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-
-.weaponSlash {
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  top: 50%;
-  height: 3px;
-  background: var(--fact-hue, #f1c583);
-  opacity: 0.45;
-  transform: translateY(-50%) rotate(-12deg) scaleX(0);
-  animation: slashDraw 260ms ease-out 60ms forwards;
-}
-
-.weaponCanvas {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 128px;
-  height: 96px;
-  image-rendering: pixelated;
-  animation: weaponDrop 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@media (min-width: 640px) {
-  .weaponCanvas {
-    width: 192px;
-    height: 144px;
-  }
-}
-
-/* ---- Fact 2: Anime Cut-in Ultimate ---- */
-.cutinCard {
-  overflow: hidden;
-  padding: 0;
-  gap: 0;
-}
-
-.cutinBand {
-  position: relative;
-  width: 100%;
-  padding: clamp(22px, 4vw, 34px) clamp(18px, 3.5vw, 28px);
-  background: var(--hero-dark, #101424);
-  border-top: 2px solid var(--fact-hue, #f1c583);
-  border-bottom: 2px solid var(--fact-hue, #f1c583);
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  animation: cutinSlide 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.cutinStripeTop,
-.cutinStripeBot {
-  position: absolute;
-  left: -8%;
-  right: -8%;
-  height: 8px;
-  background: var(--hero-main, #f1c583);
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-.cutinStripeTop {
-  top: 0;
-  transform: skewX(-24deg);
-}
-
-.cutinStripeBot {
-  bottom: 0;
-  background: var(--fact-hue, #f1c583);
-  transform: skewX(-24deg);
-}
-
-.ultiName {
-  font-family: var(--font-display, 'IBM Plex Sans', system-ui, sans-serif);
-  font-size: clamp(22px, 5.4vw, 42px);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  color: #f8f1e5;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-}
-
-.stageGold .cutinBand {
-  background: #241b09;
-  border-color: #ffd24a;
-}
-
-/* ---- Fact 3: World Gate & Silhouette ---- */
-.portalFrame {
-  position: relative;
-  padding: 16px 24px;
-  background: #101424;
-  border: 2px solid var(--fact-hue, #f1c583);
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-}
-
-.silhouetteWrap {
-  display: grid;
-  place-items: center;
-  animation: silhouetteRise 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.silhouetteWrap img {
-  filter: brightness(0) drop-shadow(0 0 12px var(--fact-hue, #f1c583));
-  image-rendering: pixelated;
-}
-
-@keyframes antiGlareFade {
-  from { opacity: 0.92; }
-  to { opacity: 0; }
-}
-
-@keyframes edgeFlash {
-  0% { opacity: 0.35; transform: scale(0.96); }
-  100% { opacity: 0; transform: scale(1.03); }
-}
-
-@keyframes hudEnter {
-  from { opacity: 0; transform: translateY(10px) scale(0.94); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes sealStamp {
-  from { opacity: 0; transform: rotate(45deg) scale(1.35); }
-  to { opacity: 1; transform: rotate(45deg) scale(1); }
-}
-
-@keyframes slashDraw {
-  from { transform: translateY(-50%) rotate(-12deg) scaleX(0); }
-  to { transform: translateY(-50%) rotate(-12deg) scaleX(1); }
-}
-
-@keyframes weaponDrop {
-  from { opacity: 0; transform: scale(0.86); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes cutinSlide {
-  from { opacity: 0; transform: translateX(-24px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes silhouetteRise {
-  from { opacity: 0; transform: translateY(10px) scale(0.92); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
+.viHidden { opacity: 0; transition: opacity 200ms ease-out; }
+.viShown { opacity: 1; transition: opacity 220ms ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  .antiGlare,
-  .edgeFlash,
-  .stageCard,
-  .crestBox,
-  .weaponSlash,
-  .weaponCanvas,
-  .cutinBand,
-  .silhouetteWrap {
-    animation: none;
-  }
-
-  .antiGlare,
-  .edgeFlash {
-    display: none;
-  }
-
-  .weaponSlash {
-    transform: translateY(-50%) rotate(-12deg) scaleX(1);
-  }
-
-  .viHidden,
-  .viShown {
-    transition: none;
-  }
+  .hud, .band, .body > *, .art { animation: none; }
+  .viHidden, .viShown { transition: none; }
 }

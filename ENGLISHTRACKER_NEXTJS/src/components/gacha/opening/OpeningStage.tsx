@@ -67,11 +67,16 @@ interface Props {
   bagKind?: BagKind;
   /** Called once the scene has played to its end and the student taps through to the chest. */
   onDone: () => void;
+  /** How many more chests wait after this one; above 0 the scene offers "Bỏ qua tất cả". */
+  queueLeft?: number;
+  /** The student chose to skip every remaining scene: this one goes straight to its stage. */
+  autoSkip?: boolean;
+  onSkipAll?: () => void;
 }
 
-export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone }: Props) {
+export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone, queueLeft = 0, autoSkip = false, onSkipAll }: Props) {
   const hero = heroEntry(result.heroId);
-  const pityHit = result.isNew && pityBefore >= 4 && result.pityAfter === 0;
+  const pityHit = result.legendary && pityBefore >= 9 && result.pityAfter === 0;
   const cue = pityCue(pityBefore, pityHit);
   const steps = useMemo(
     () => buildTimeline({ legendary: result.legendary, isNew: result.isNew, starBefore: result.starBefore, starAfter: result.starAfter, pityHit }),
@@ -148,6 +153,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     setT(end);
     setPhase('done');
   }, [cancelHold, end]);
+
+  // "Bỏ qua tất cả": every chest after the first lands directly on its stage.
+  useEffect(() => {
+    if (autoSkip) skip();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSkip]);
 
   const tear = useCallback(() => {
     pressing.current = false;
@@ -284,11 +295,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
         if (host && fx.current) {
           const w = host.clientWidth;
           const h = host.clientHeight;
-          if (step.kind === 'fact' && step.factIndex === 1 && fxPlan) {
-            fx.current.spawn(PFX[fxPlan.weaponFx], { x: w / 2, y: h * 0.45, floorY: h * 0.8, scale: fxScale, seed: 11, palette: fxPalette }, now);
-          } else if (step.kind === 'fact' && step.factIndex === 2 && fxPlan) {
-            fx.current.spawn(PFX[fxPlan.ultiFx], { x: w / 2, y: h * 0.45, floorY: h * 0.8, scale: fxScale, seed: 17, palette: fxPalette }, now);
-          } else {
+          if (step.kind === 'fact' && fxPlan) {
+            // Fire and smoke burst out of the corridor walls on either side of the doorway, between facts.
+            const burst = fxPlan.weaponFx;
+            fx.current.spawn(PFX[burst], { x: w * 0.1, y: h * 0.6, floorY: h * 0.86, scale: fxScale, seed: 21 + (step.factIndex ?? 0), palette: fxPalette }, now);
+            fx.current.spawn(PFX[burst], { x: w * 0.9, y: h * 0.6, floorY: h * 0.86, scale: fxScale, seed: 31 + (step.factIndex ?? 0), palette: fxPalette }, now);
+          } else if (step.kind === 'flip') {
             fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
           }
         }
@@ -375,6 +387,8 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     '--hot': hot,
     '--tear-dur': `${tearDur}s`,
     '--fact-dur': `${factDur}s`,
+    // Where the hero's body is centred (its feet sit on the slot line): the aura and the rays centre here.
+    '--hero-cy': `${Math.round(view.h * (portrait ? 0.61 : 0.55) - 24 * heroScale)}px`,
   } as CSSProperties;
 
   // The corridor wears the chest's colours until fakeout/pity gold takes over: the hero stays a surprise until the flip.
@@ -382,8 +396,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const neon = tone === 'gold' && phase !== 'bag'
     ? '#ffd24a'
     : kind === 'fact'
-      ? (factIndex % 2 === 0 ? look.neon : look.wall)
+      ? (factIndex % 2 === 0 ? hot : main)
       : look.neon;
+  // Every hero lights its own corridor; the walls take the other colour of its pair, so each fact re-themes the hall.
+  const wallTone = kind === 'fact' ? (factIndex % 2 === 0 ? main : hot) : look.wall;
   const zoomNow = 1.3 + held * 0.4;
   const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow})` } : undefined;
   const doorStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow / MAX_ZOOM})` } : undefined;
@@ -431,7 +447,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       ) : (
         <Tunnel
           neon={neon}
-          wall={look.wall}
+          wall={tone === 'gold' && phase !== 'bag' ? '#b8860b' : wallTone}
           rays={kind === 'fact' && factIndex >= 1}
           camClass={camClass}
           camStyle={camStyle}
@@ -443,16 +459,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
               <PixelChest kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
             </div>
           )}
-          {kind === 'tear' && (
-            <>
-              <div className={`${styles.doorBag} ${styles.bagTear}`}><PixelChest kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
-              <div className={styles.leak} />
-            </>
-          )}
-        </Tunnel>
-      )}
-
-      {fact && step?.kind === 'fact' && (
+          {fact && step?.kind === 'fact' && (
         <FactStageHud
           hero={hero}
           fact={fact}
@@ -467,6 +474,15 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           portrait={portrait}
         />
       )}
+          {kind === 'tear' && (
+            <>
+              <div className={`${styles.doorBag} ${styles.bagTear}`}><PixelChest kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
+              <div className={styles.leak} />
+            </>
+          )}
+        </Tunnel>
+      )}
+
 
       {kind === 'cardSpin' && step && (
         <SpinCard hero={hero} local={Math.max(0, t - step.at)} dur={step.dur} legendary={result.legendary} reducedMotion={reduced.current} />
@@ -474,7 +490,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
       {pityHit && kind === 'flip' && <div className={styles.aura} />}
-      {(kind === 'tear' || kind === 'flip') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
+      {(kind === 'tear' || kind === 'fact' || kind === 'flip') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
       {kind === 'tear' && <div className={styles.whiteEnd} />}
       {showHero && (
         <div className={styles.heroSlot}>
@@ -526,7 +542,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             disabled={phase !== 'done'}
             style={{ visibility: phase === 'done' ? 'visible' : 'hidden' }}
           >
-            Vào rương
+            {queueLeft > 0 ? `Hero tiếp theo (còn ${queueLeft})` : 'Vào rương'}
           </button>
         )}
       </div>
@@ -537,7 +553,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
         </div>
       )}
       {phase !== 'done' && (
-        <button type="button" className={styles.skip} onClick={skip} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua</button>
+        <div className={styles.skipRow}>
+          {queueLeft > 0 && onSkipAll && (
+            <button type="button" className={styles.skip} onClick={() => { onSkipAll(); skip(); }} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua tất cả</button>
+          )}
+          <button type="button" className={styles.skip} onClick={skip} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua</button>
+        </div>
       )}
     </div>,
     document.body,

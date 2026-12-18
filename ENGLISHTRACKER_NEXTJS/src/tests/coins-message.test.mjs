@@ -20,3 +20,23 @@ test('without a server reward the wallet change is shown', () => {
   assert.equal(coinsMessage(null, 37).title, '+37 coin');
   assert.equal(coinsMessage(undefined, 0).title, 'Coin của bài này đã được tính');
 });
+
+import { coinsBreakdown, answerRuns } from '../lib/gacha/coins-message.ts';
+
+test('coin breakdown adds up to what the server paid for a quest', () => {
+  const answers = [...Array(12).fill({ isCorrect: true }), { isCorrect: false }, ...Array(3).fill({ isCorrect: true })];
+  assert.deepEqual(answerRuns(answers), { correct: 15, streak: 12 });
+  // 20 + round(1.5 * 15) = 43, streak 12 adds 5 + 10
+  const b = coinsBreakdown({ coins: 58, attemptNo: 0 }, answers);
+  assert.equal(b.exact, true);
+  assert.equal(b.lines.reduce((s, l) => s + l.amount, 0), 58);
+});
+
+test('coin breakdown for practice applies the attempt factor and refuses numbers that do not match', () => {
+  const answers = Array(10).fill({ isCorrect: true }); // 20 + 15 + 5 + 10 = 50
+  const first = coinsBreakdown({ coins: 20, attemptNo: 1 }, answers);
+  assert.equal(first.exact, true);
+  assert.equal(first.lines.reduce((s, l) => s + l.amount, 0), 20);
+  assert.equal(coinsBreakdown({ coins: 99, attemptNo: 0 }, answers).exact, false);
+  assert.equal(coinsBreakdown({ coins: 20, attemptNo: 1 }, undefined).exact, false);
+});

@@ -13,3 +13,8 @@ export function nextStarTarget(star: number, mp: number): { target: number; rema
   const ratio = Math.min(1, Math.max(0, (mp - floor) / (target - floor)));
   return { target, remaining: Math.max(0, target - mp), ratio };
 }
+
+/** A hero whose MP already covers its next star; the star itself waits for the student to upgrade. */
+export function readyToUpgrade(card: { star: number; mp: number }): boolean {
+  return card.star < 4 && starForMp(card.mp) > card.star;
+}

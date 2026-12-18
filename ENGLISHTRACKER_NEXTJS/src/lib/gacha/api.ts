@@ -28,6 +28,8 @@ export interface GachaState {
   shop: ShopEntry[];
   config: GachaConfigView;
   playStyle: string | null;
+  /** True when this very visit paid the day's free Lữ Hành bag. */
+  loginBag?: boolean;
 }
 export interface OpenRequest { kind: BagKind; scopeType: ScopeType; scopeId: string; idempotencyKey: string }
 export interface OpenResult {
@@ -51,6 +53,7 @@ export const gachaApi = {
   starter: () => bffFetch<OpenResult[]>('/api/gacha/starter', { method: 'POST', ...json({}) }),
   open: (req: OpenRequest) => bffFetch<OpenResult>('/api/gacha/open', { method: 'POST', ...json(req) }),
   pending: () => bffFetch<OpenResult[]>('/api/gacha/openings/pending'),
+  upgrade: (heroId: string) => bffFetch<GachaCard>(`/api/gacha/cards/${encodeURIComponent(heroId)}/upgrade`, { method: 'POST' }),
   ack: (id: number) => bffFetch<void>(`/api/gacha/openings/${id}/ack`, { method: 'POST' }),
   gift: (toStudentId: string, heroId: string) =>
     bffFetch<GiftResult>('/api/gacha/gift', { method: 'POST', ...json({ toStudentId, heroId }) }),

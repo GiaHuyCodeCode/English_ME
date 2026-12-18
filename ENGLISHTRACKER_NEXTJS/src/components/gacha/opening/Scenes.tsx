@@ -45,11 +45,11 @@ export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, do
     <div className={styles.tunnel} style={{ '--neon': neon, '--wall': wall } as CSSProperties} aria-hidden>
       <div className={`${styles.cam} ${camClass ?? ''}`} style={camStyle}>
         <svg className={styles.hall} viewBox="0 0 100 100" preserveAspectRatio="none">
-          <rect width="100" height="100" fill="#14121a" />
-          <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} fill="#2a2631" />
-          <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} fill="#26222d" />
-          <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} fill="#0e0d13" />
-          <polygon points={`0,100 100,100 ${x2},${y2} ${x1},${y2}`} fill="#1d1a23" />
+          <rect width="100" height="100" style={{ fill: 'color-mix(in srgb, var(--wall) 14%, #0f0d16)' }} />
+          <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} style={{ fill: 'color-mix(in srgb, var(--wall) 34%, #1a1722)' }} />
+          <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} style={{ fill: 'color-mix(in srgb, var(--wall) 30%, #181520)' }} />
+          <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} style={{ fill: 'color-mix(in srgb, var(--wall) 10%, #0a090f)' }} />
+          <polygon points={`0,100 100,100 ${x2},${y2} ${x1},${y2}`} style={{ fill: 'color-mix(in srgb, var(--neon) 12%, #15121b)' }} />
           {/* the floor in front of the alcove is lit in flat steps */}
           <polygon points={`${lerp(0, x1, 0.55)},${lerp(100, y2, 0.55)} ${lerp(100, x2, 0.55)},${lerp(100, y2, 0.55)} ${x2},${y2} ${x1},${y2}`} fill="color-mix(in srgb, var(--neon) 16%, transparent)" />
           <polygon points={`${lerp(0, x1, 0.78)},${lerp(100, y2, 0.78)} ${lerp(100, x2, 0.78)},${lerp(100, y2, 0.78)} ${x2},${y2} ${x1},${y2}`} fill="color-mix(in srgb, var(--neon) 20%, transparent)" />
@@ -70,7 +70,11 @@ export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, do
             <rect key={t} x={lerp(0, x1, t)} y={lerp(0, y1, t)} width={lerp(100, x2 - x1, t)} height={lerp(100, y2 - y1, t)}
               className={styles.rib} style={{ strokeOpacity: 0.55 + t * 0.4 }} />
           ))}
-          <rect x={x1 - 1.2} y={y1 - 1.8} width={x2 - x1 + 2.4} height={y2 - y1 + 1.8} className={styles.frame} />
+          {/* the rounded frame leaves the corners of the doorway rectangle uncovered: paint them like the ceiling and floor beside them */}
+          <path d={`M${x1},${y1} h3 a3,3 0 0 0 -3,3 Z M${x2},${y1} h-3 a3,3 0 0 1 3,3 Z`} style={{ fill: 'color-mix(in srgb, var(--wall) 10%, #0a090f)' }} />
+          <path d={`M${x1},${y2} h3 a3,3 0 0 1 -3,-3 Z`} style={{ fill: 'color-mix(in srgb, var(--wall) 34%, #1a1722)' }} />
+          <path d={`M${x2},${y2} h-3 a3,3 0 0 0 3,-3 Z`} style={{ fill: 'color-mix(in srgb, var(--wall) 30%, #181520)' }} />
+          <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} className={styles.frame} />
         </svg>
         <Torch side="l" />
         <Torch side="r" />
@@ -83,22 +87,19 @@ export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, do
   );
 }
 
-/**
- * The reveal: the hero stands on a stone plinth in front of an arched window that shows its own world. The facts are
- * lettered straight on the wall either side; two torches light it. No frame boxes, no beams.
- */
+/** The reveal stage: spotlights above, a lit floor below, a curved board behind the podium. */
 export function StageSet({ accent, hot, dark, scene, board, backdrop }: { accent: string; hot: string; dark: string; scene: SceneId; board?: ReactNode; backdrop?: ReactNode }) {
+  const beams = scene === 'blades' || scene === 'arcane' || scene === 'grid' || scene === 'spirit';
   return (
     <div className={styles.stageSet} style={{ '--neon': hot, '--wall': accent } as CSSProperties} aria-hidden>
-      <div className={styles.niche}>
-        <SceneBackdrop scene={scene} dark={dark} main={accent} hot={hot} />
-        {backdrop}
-      </div>
+      <SceneBackdrop scene={scene} dark={dark} main={accent} hot={hot} />
+      {backdrop}
+      {beams && <div className={styles.beams}>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>}
       <div className={styles.board}>{board}</div>
-      <Torch side="l" />
-      <Torch side="r" />
       <div className={styles.floor} />
-      <div className={styles.plinth}><i /></div>
+      <div className={`${styles.pyro} ${styles.pyroL}`} />
+      <div className={`${styles.pyro} ${styles.pyroR}`} />
+      <div className={styles.podium} />
     </div>
   );
 }

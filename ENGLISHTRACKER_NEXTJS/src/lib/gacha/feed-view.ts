@@ -30,3 +30,18 @@ export function nextFeedItem(events: readonly FeedEvent[], viewer: string, from:
   }
   return null;
 }
+
+/** A classmate's pull is news for this long; after that it never shows again. */
+export const FEED_FRESH_MS = 15 * 60 * 1000;
+
+export function feedKey(e: FeedEvent): string {
+  return `${e.studentName}|${e.heroId}|${e.kind}|${e.at}`;
+}
+
+/** Events younger than 15 minutes that the viewer has not already closed or seen. */
+export function freshFeedEvents(events: readonly FeedEvent[], now: number, seen: ReadonlySet<string>): FeedEvent[] {
+  return events.filter((e) => {
+    const age = now - Date.parse(e.at);
+    return Number.isFinite(age) && age >= 0 && age <= FEED_FRESH_MS && !seen.has(feedKey(e));
+  });
+}

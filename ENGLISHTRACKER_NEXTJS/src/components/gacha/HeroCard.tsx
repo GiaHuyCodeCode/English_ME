@@ -1,11 +1,13 @@
 'use client';
 
-import type { CSSProperties } from 'react';
-import { Award, Film, Gift, Sword, Zap, type LucideIcon } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
+import { Award, ChevronsUp, Film, Gift, Sword, Zap, type LucideIcon } from 'lucide-react';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { RANKS } from '@/lib/gacha/rank';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
-import { nextStarTarget } from '@/lib/gacha/mastery';
+import { nextStarTarget, readyToUpgrade } from '@/lib/gacha/mastery';
+import { upgradeCard } from '@/lib/gacha/store';
+import { UpgradeCeremony } from './UpgradeCeremony';
 import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { HeroArt } from './HeroArtCard';
@@ -17,7 +19,7 @@ import { FormCrest } from './FormMark';
 import { formLabel, formOf } from '@/lib/gacha/forms';
 import { useBattleTuning } from '@/components/exercises/vocabulary-blocks/battle-tuning';
 
-const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, weapon: Sword, ulti: Zap };
+const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, school: Sword, ulti: Zap };
 
 const BY_ID = new Map(HERO_CATALOG.map((h) => [h.id as string, h]));
 
@@ -34,6 +36,9 @@ interface Props {
 
 /** One owned hero: artwork header with the sprite, form and rank, a clear MP bar, the hero facts and the four forms. */
 export function HeroCard({ card, factMode, onGift, className }: Props) {
+  const [upgrading, setUpgrading] = useState(false);
+  const [upgradeError, setUpgradeError] = useState('');
+  const [ceremony, setCeremony] = useState<{ from: number; to: number } | null>(null);
   const hero = heroEntry(card.heroId);
   const style = usePixelStyle();
   const artStyle = useBattleTuning().heroArtStyle;
@@ -100,7 +105,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         </div>
 
         <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-          {facts.filter((f) => f.kind === 'weapon' || f.kind === 'ulti').map((fact) => (
+          {facts.filter((f) => f.kind === 'school' || f.kind === 'ulti').map((fact) => (
             <div key={fact.kind} className="rounded-lg border border-border bg-rail px-2.5 py-1.5">
               <dt className="flex items-center gap-1 text-secondary-foreground">
                 {(() => { const Icon = FACT_ICON[fact.kind]; return Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null; })()}
@@ -114,6 +119,34 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         </dl>
 
         <FormLadder heroId={hero.id} star={card.star} />
+
+        {readyToUpgrade(card) && !ceremony && (
+          <div className="space-y-2 rounded-lg border-2 p-3" style={{ borderColor: formOf(card.star + 1).main }}>
+            <p className="text-sm font-bold text-foreground">Đủ MP để lên Hình thái {formOf(card.star + 1).roman}</p>
+            <button
+              type="button"
+              disabled={upgrading}
+              onClick={async () => {
+                setUpgrading(true);
+                setUpgradeError('');
+                try {
+                  const next = await upgradeCard(card.heroId);
+                  setCeremony({ from: card.star, to: next.star });
+                } catch (e) {
+                  setUpgradeError(e instanceof Error ? e.message : 'Chưa nâng cấp được. Thử lại sau.');
+                } finally {
+                  setUpgrading(false);
+                }
+              }}
+              className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-extrabold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            >
+              <ChevronsUp size={18} strokeWidth={2} aria-hidden="true" />
+              {upgrading ? 'Đang nâng cấp…' : `Nâng cấp lên Hình thái ${formOf(card.star + 1).roman}`}
+            </button>
+            {upgradeError && <p role="alert" className="text-xs text-destructive">{upgradeError}</p>}
+          </div>
+        )}
+        {ceremony && <UpgradeCeremony heroId={hero.id} name={hero.name} from={ceremony.from} to={ceremony.to} onClose={() => setCeremony(null)} />}
 
         {card.star >= 4 && onGift && (
           <button

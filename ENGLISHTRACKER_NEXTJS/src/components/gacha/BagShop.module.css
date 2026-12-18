@@ -140,3 +140,11 @@
   .spot, .pool, .chest { transition: none; }
 }
 
+
+/* chest count: lit while the coins cover it, dark once it goes past what the student has */
+.qty { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .8125rem; font-weight: 700; color: var(--cream); }
+.qtyChip { min-width: 52px; min-height: 40px; padding: 0 14px; border: 2px solid var(--gold); border-radius: 6px; background: var(--lift); color: var(--cream); font: 800 15px/1 system-ui; cursor: pointer; }
+.qtyChip.qtyOn { background: #dba536; border-color: #fff3d6; color: #1b1405; }
+.qtyChip.qtyDim { border-color: var(--line); color: #6b7189; background: var(--night); cursor: not-allowed; }
+.qtyChip:focus-visible { outline: 2px solid #f1c583; outline-offset: 2px; }
+.pity .star { transform: rotate(45deg); }

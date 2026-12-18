@@ -87,6 +87,12 @@ public class GachaController {
         gacha.ack(studentId(principal), id);
     }
 
+    /** The student presses "Nâng cấp" on a hero whose MP is enough for its next star. */
+    @PostMapping("/gacha/cards/{heroId}/upgrade")
+    public GachaStore.Card upgrade(@AuthenticationPrincipal UserPrincipal principal, @PathVariable String heroId) {
+        return gacha.upgradeHero(studentId(principal), heroId);
+    }
+
     @PostMapping("/gacha/gift")
     public GiftResult gift(@AuthenticationPrincipal UserPrincipal principal, @RequestBody GiftRequest body) {
         UUID from = studentId(principal);
