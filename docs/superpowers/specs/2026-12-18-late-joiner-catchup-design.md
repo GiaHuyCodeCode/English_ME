@@ -43,7 +43,14 @@ Một cài đặt cho cả lớp, lưu ở `ghost_pace_configs` (cùng chỗ v�
 | `class` (mặc định, như hiện tại) | Mọi em theo lịch ôn của lớp. Không bù bài. |
 | `personal` | **Mọi học viên** chạy SRS theo ngày nộp thật của chính mình. Lịch ôn chung `daily-review-*` không còn phát. Học viên vào muộn còn được bù bài (3.3). |
 
-Giao diện: một thẻ trong `teacher/settings`, làm theo mẫu công tắc Auto SR đang có, kèm một dòng giải thích cho từng chế độ.
+Cùng thẻ này có **hai số** giáo viên chỉnh, dùng khi chế độ là `personal`:
+
+| Cài đặt | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| Số bài bù tối đa | **3** | Số bài bù chưa nộp mà một em có cùng lúc, tính chung mọi thể loại. |
+| Số từ bù tối đa | **24** | Tổng số từ của các bài từ vựng bù chưa nộp mà em có cùng lúc. 24 từ ≈ một bài từ vựng hiện tại. |
+
+Giao diện: một thẻ trong `teacher/settings`, làm theo mẫu công tắc Auto SR đang có, kèm một dòng giải thích cho từng chế độ và hai ô nhập số. Giá trị hợp lệ: số bài từ 1 đến 10, số từ từ 1 đến 200.
 
 ### 3.2 Bài nào là "bài bù" của em
 
@@ -60,7 +67,12 @@ Lần đầu em mở danh sách bài trong ngày (giờ VN), với **từng th�
 2. Nếu thể loại đó đã có một bài bù **đang mở** (chưa nộp): giữ nguyên, không đổi.
 3. Ngược lại: giao **bài bù có ngày tạo xa nhất trong quá khứ** (cũ nhất) mà em chưa được giao.
 
-Một thể loại có tối đa **một** bài bù mở tại một thời điểm. Danh sách của em = bài lớp hôm nay + các bài bù.
+Một thể loại có tối đa **một** bài bù mở tại một thời điểm. Ngoài ra, mỗi lần cấp bài mới phải giữ hai trần của giáo viên (3.1):
+- Tổng số bài bù đang mở không vượt **số bài bù tối đa**.
+- Tổng số từ của các bài từ vựng bù đang mở không vượt **số từ bù tối đa**. Một bài từ vựng bù mới chỉ được cấp khi cộng thêm số từ của nó vẫn nằm trong trần. Ngoại lệ: nếu em chưa có bài từ vựng bù nào mở và bài cũ nhất có nhiều từ hơn trần, vẫn cấp bài đó một mình, nếu không bài này sẽ chặn mãi hàng đợi.
+- Khi nhiều thể loại cùng đủ điều kiện mà số bài bù tối đa không đủ chỗ cho tất cả, ưu tiên bài từ vựng trước, sau đó theo ngày tạo cũ nhất.
+
+Em nộp bài bù nào thì chỗ đó trống ra, hôm sau (hoặc lần mở kế) hệ thống cấp bài mới cho chỗ trống. Danh sách của em = bài lớp hôm nay + các bài bù.
 
 ### 3.4 SRS cá nhân (chế độ `personal`, mọi học viên)
 
@@ -96,6 +108,8 @@ Bài bù **không tính vào Bảng Vàng tuần và đua Ghost** (xem 7, quyế
 Migration mới (`V18`):
 
 - `ghost_pace_configs.srs_mode VARCHAR(16) NOT NULL DEFAULT 'class' CHECK (srs_mode IN ('class','personal'))`
+- `ghost_pace_configs.catchup_max_assignments INT NOT NULL DEFAULT 3 CHECK (catchup_max_assignments BETWEEN 1 AND 10)`
+- `ghost_pace_configs.catchup_max_words INT NOT NULL DEFAULT 24 CHECK (catchup_max_words BETWEEN 1 AND 200)`
 - Bảng `student_catchup`:
   - `id`, `student_id` (FK students, ON DELETE CASCADE),
   - `assignment_id` (FK assignments, ON DELETE CASCADE),
@@ -113,7 +127,7 @@ Dùng khóa ngoại cascade để xóa bài dọn luôn các dòng bù, tránh d
 | `SubmissionService` | Khi em nộp bài bù: đặt `completed_at`, loại khỏi Bảng Vàng và đua theo 3.6. |
 | `VocabularySessionService.dueCards` | Theo 3.4. |
 | `VocabularyService` | Khởi tạo tiến độ theo ngày nộp thật khi em nộp bài từ vựng (bài lớp hoặc bù). Giới hạn số thẻ ôn trễ mỗi ngày. |
-| `ghost_pace_configs`, endpoint và `teacher/settings` | Công tắc chế độ SRS. |
+| `ghost_pace_configs`, endpoint và `teacher/settings` | Công tắc chế độ SRS và hai số bài bù tối đa, từ bù tối đa. |
 | Giao diện học viên | Mục **Ôn hôm nay** (3.4). Nhãn **Bài bù** kèm ngày gốc ("bài ngày 12/11"), chỉ báo "Còn N bài nữa là em theo kịp lớp". |
 | Giao diện giáo viên | Bản tối thiểu: mỗi em còn bao nhiêu bài bù và bao nhiêu thẻ ôn đang trễ. Giáo viên không còn thấy bài ôn chung của lớp trong chế độ này. |
 
@@ -133,11 +147,13 @@ Chọn **R**. (Anh chưa nói rõ chọn, nhưng đã đi tiếp từ đề xu�
 4. Bài bù **không** vào Bảng Vàng tuần và Ghost. Phần thưởng cá nhân (XP, gacha) thì cần người xây kiểm tra `RewardService` và quyết định tiếp.
 5. Học viên vào lớp trước khi bật công tắc, nếu chưa học hết bài cũ, cũng được tính là "vào muộn" theo 3.2. Bật công tắc tức là họ bắt đầu nhận bài bù, đây là ý định của tính năng. Mình không giới hạn theo ngày bật như `auto_sr_since`.
 6. Bài `repetition` không bù (bài ôn do hệ thống sinh).
-7. Hạn mức **30 thẻ ôn trễ mỗi ngày** là con số mình đặt để tránh ngập sau khi nghỉ lâu. Chưa có số liệu, anh có thể đổi hoặc bỏ.
-8. Bài bù chỉ áp dụng cho bài tạo **trước ngày em vào lớp**. Học viên cũ bỏ lỡ một bài sau khi đã vào lớp thì không được bù tự động.
+7. Hai trần bù tính trên bài **đang mở cùng lúc** (không phải tổng mỗi ngày). Vì em nộp bài nào thì chỗ trống được cấp bù, hiệu quả gần như "tối đa mỗi ngày" nhưng không đẩy việc dồn cho em đang bận. Ưu tiên khi hết chỗ: bài từ vựng trước, rồi bài cũ nhất.
+8. Hạn mức **30 thẻ ôn trễ mỗi ngày** là con số mình đặt để tránh ngập sau khi nghỉ lâu. Chưa có số liệu, anh có thể đổi hoặc bỏ.
+9. Bài bù chỉ áp dụng cho bài tạo **trước ngày em vào lớp**. Học viên cũ bỏ lỡ một bài sau khi đã vào lớp thì không được bù tự động.
 
 ## 8. Kiểm thử
 
+- Hai trần: cấu hình 3 bài và 24 từ. Em có bài từ vựng 24 từ đang mở thì không cấp thêm bài từ vựng bù. Có đủ 3 bài mở thì không cấp thêm. Bài cũ nhất 30 từ (vượt trần) được cấp khi em chưa có bài từ vựng bù nào mở. Đổi cấu hình thì áp dụng ở lần cấp kế, không rút bài đang mở.
 - Cấp bài bù: ngày có bài thể loại đó thì không cấp, ngày không có thì cấp bài cũ nhất, bài mở được giữ qua ngày, không cấp trùng khi hai lần đọc đồng thời.
 - Em có nhiều thể loại bù cùng lúc: mỗi thể loại một bài.
 - Chế độ `personal`: học viên cũ ôn trễ một ngày thì mốc sau dịch đúng một ngày. Hai học viên ôn khác ngày có lịch khác nhau. Không còn bài `daily-review-*` mới nào được phát.
