@@ -24,11 +24,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const isStudentLogin = pathname === '/login';
   const isLobbyRoot = pathname === '/';
   const isTeacherArea = pathname?.startsWith('/teacher') && !isTeacherLogin;
-  const isPublicAuthPage = isTeacherLogin || isStudentLogin || isLobbyRoot || pathname === '/zz-preview'; // TMPPREVIEW
+  const isPublicAuthPage = isTeacherLogin || isStudentLogin || isLobbyRoot;
   const isOfflinePracticeRoute = /^\/student\/(?:lessons|dictation)\/[^/]+\/?$/.test(pathname || '');
 
   useEffect(() => {
-    if (pathname === '/zz-preview') { setMounted(true); return; } // TMPPREVIEW
     let active = true;
     setSessionError('');
     const cached = getCurrentUser();
