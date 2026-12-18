@@ -44,6 +44,10 @@ public class SubmissionService {
     /** Optional: absent in tests that build the service by hand. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.englishtracker.service.gacha.HeroGateService heroGateService;
+    private CatchupService catchup;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCatchup(CatchupService catchup) { this.catchup = catchup; }
 
     public SubmissionService(
             SubmissionRepository submissionRepository,
@@ -211,6 +215,7 @@ public class SubmissionService {
         if (vocabulary) {
             vocabularyService.recalculateForStudent(student.getId());
         }
+        if (!isAdmin && catchup != null) catchup.markCompleted(student.getId(), assignment.getId(), now);
         if (!isAdmin) payBoardIfComplete(student.getId());
         cacheIdempotency(session, idempotencyKey, student.getId(), sub.getId());
         String outcome = hadRealPrev ? "IMPROVED" : "CREATED";
@@ -260,7 +265,10 @@ public class SubmissionService {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND",
                     "Bài tập không tồn tại, đang ẩn hoặc chưa đến ngày mở.");
         }
-        List<SubmissionEntity> allSubs = submissionRepository.findByAssignmentIdWithRefsOrderByRank(assignment.getId());
+        // Students who did this lesson as catch-up (days later) stay off its leaderboard.
+        Set<UUID> catchupStudents = catchup != null ? catchup.catchupStudentIds(assignment.getId()) : Set.of();
+        List<SubmissionEntity> allSubs = submissionRepository.findByAssignmentIdWithRefsOrderByRank(assignment.getId())
+                .stream().filter(s -> !catchupStudents.contains(s.getStudent().getId())).toList();
         List<SubmissionEntity> realSubs = new ArrayList<>();
         List<SubmissionEntity> syncedSubs = new ArrayList<>();
         for (SubmissionEntity s : allSubs) {
