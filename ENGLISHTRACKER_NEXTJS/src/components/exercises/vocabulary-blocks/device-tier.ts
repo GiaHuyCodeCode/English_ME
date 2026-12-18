@@ -48,3 +48,22 @@ export function touchFirstNow(): boolean {
   });
   return cached;
 }
+
+/**
+ * Safari or any iOS browser (all of them run on WebKit). Moving the whole arena (the screen shake) there makes WebKit
+ * re-composite every live canvas inside it each frame, which stalls the frames of an ultimate's first blows.
+ */
+export function isWebKitBrowser(userAgent: string): boolean {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return true;
+  return /Safari\//.test(userAgent) && !/Chrome\/|Chromium\/|CriOS|FxiOS|Edg\/|Android/i.test(userAgent);
+}
+
+let webkit: boolean | null = null;
+/** True when the screen shake must stay off: the arena is never moved on WebKit. */
+export function noScreenShakeNow(): boolean {
+  if (webkit !== null) return webkit;
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  webkit = isWebKitBrowser(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1);
+  return webkit;
+}
