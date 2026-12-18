@@ -26,11 +26,78 @@ class GamificationServiceTest {
     private final StudentRepository students = mock(StudentRepository.class);
     private final SubmissionRepository submissions = mock(SubmissionRepository.class);
     private final AssignmentRepository assignments = mock(AssignmentRepository.class);
+    private final GhostPaceConfigRepository ghostPace = mock(GhostPaceConfigRepository.class);
+    private final org.springframework.context.ApplicationEventPublisher events =
+            mock(org.springframework.context.ApplicationEventPublisher.class);
     private final GamificationService service = new GamificationService(
             mock(BadgeRepository.class), students, submissions,
-            mock(DailyTrackingRepository.class), mock(GhostPaceConfigRepository.class),
-            mock(PeerEncouragementRepository.class), assignments,
-            mock(org.springframework.context.ApplicationEventPublisher.class));
+            mock(DailyTrackingRepository.class), ghostPace,
+            mock(PeerEncouragementRepository.class), assignments, events);
+
+    private com.englishtracker.entity.GhostPaceConfigEntity settingsRow() {
+        var cfg = new com.englishtracker.entity.GhostPaceConfigEntity();
+        cfg.setId((short) 1);
+        when(ghostPace.findById((short) 1)).thenReturn(java.util.Optional.of(cfg));
+        when(ghostPace.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        return cfg;
+    }
+
+    private static com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest srsRequest(
+            String mode, Integer maxAssignments, Integer maxWords) {
+        return new com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest(
+                null, null, null, null, null, null, null, null, mode, maxAssignments, maxWords);
+    }
+
+    @Test
+    void ghostPaceDefaultsAreClassModeThreeAssignmentsTwentyFourWords() {
+        var cfg = new com.englishtracker.entity.GhostPaceConfigEntity();
+        assertEquals("class", cfg.getSrsMode());
+        assertEquals(3, cfg.getCatchupMaxAssignments());
+        assertEquals(24, cfg.getCatchupMaxWords());
+    }
+
+    @Test
+    void updateStoresSrsModeAndCatchupLimits() {
+        var cfg = settingsRow();
+        var dto = service.updateGhostPace(srsRequest("personal", 5, 40));
+        assertEquals("personal", dto.srsMode());
+        assertEquals(5, dto.catchupMaxAssignments());
+        assertEquals(40, dto.catchupMaxWords());
+        assertEquals("personal", cfg.getSrsMode());
+    }
+
+    @Test
+    void updateRejectsUnknownSrsMode() {
+        settingsRow();
+        var ex = assertThrows(com.englishtracker.common.ApiException.class,
+                () -> service.updateGhostPace(srsRequest("weekly", null, null)));
+        assertEquals("SRS_MODE_INVALID", ex.getCode());
+    }
+
+    @Test
+    void updateRejectsOutOfRangeCatchupLimits() {
+        settingsRow();
+        for (int bad : new int[]{0, 11}) {
+            var ex = assertThrows(com.englishtracker.common.ApiException.class,
+                    () -> service.updateGhostPace(srsRequest(null, bad, null)));
+            assertEquals("CATCHUP_LIMIT_INVALID", ex.getCode());
+        }
+        for (int bad : new int[]{0, 201}) {
+            var ex = assertThrows(com.englishtracker.common.ApiException.class,
+                    () -> service.updateGhostPace(srsRequest(null, null, bad)));
+            assertEquals("CATCHUP_LIMIT_INVALID", ex.getCode());
+        }
+        verify(ghostPace, never()).save(any());
+    }
+
+    @Test
+    void leavingPersonalModeRepublishesAutoSr() {
+        var cfg = settingsRow();
+        cfg.setSrsMode("personal");
+        cfg.setAutoSrEnabled(true);
+        service.updateGhostPace(srsRequest("class", null, null));
+        verify(events).publishEvent(new GamificationService.AutoSrSettingChanged(true));
+    }
 
     @Test
     void classLeaderboardComputesRadarAverageOnlyOverStudentsWithSubmissions() {
