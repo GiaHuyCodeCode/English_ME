@@ -25,6 +25,7 @@ import type {
   AssignmentLeaderboardResponse,
   AssignmentType,
   BadgeDef,
+  CatchupSummaryRow,
   ClassAssignmentProgressResponse,
   ClassDailyBar,
   ClassLeaderboardPlayer,
@@ -1446,6 +1447,22 @@ export async function saveBattleTuning(tuning: BattleTuning | null): Promise<Bat
 }
 
 /** Turns automatic Spaced Repetition publishing on or off; rejects if the server did not store it. */
+export async function saveSrsSettings(
+  patch: Partial<Pick<GhostPaceConfig, 'srsMode' | 'catchupMaxAssignments' | 'catchupMaxWords'>>,
+): Promise<GhostPaceConfig> {
+  const saved = await bffFetch<GhostPaceConfig>('/api/gamification/ghost-pace', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+  memStore.ghostPace = { ...memStore.ghostPace, ...(saved && typeof saved === 'object' ? saved : {}) };
+  return memStore.ghostPace;
+}
+
+export async function getCatchupSummary(): Promise<CatchupSummaryRow[]> {
+  const res = await bffFetch<{ students?: CatchupSummaryRow[] }>('/api/assignments/catchup-summary');
+  return Array.isArray(res?.students) ? res.students : [];
+}
+
 export async function saveAutoSrSetting(enabled: boolean): Promise<GhostPaceConfig> {
   const saved = await bffFetch<GhostPaceConfig>('/api/gamification/ghost-pace', {
     method: 'PUT',
