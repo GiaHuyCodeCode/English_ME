@@ -10,6 +10,7 @@ import com.englishtracker.repository.GhostPaceConfigRepository;
 import com.englishtracker.repository.StudentCatchupRepository;
 import com.englishtracker.repository.StudentRepository;
 import com.englishtracker.repository.SubmissionRepository;
+import com.englishtracker.repository.VocabProgressRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,16 +35,21 @@ public class CatchupService {
     private final StudentRepository students;
     private final GhostPaceConfigRepository settings;
     private final VocabularyService vocabulary;
+    private final VocabProgressRepository progress;
+
+    public record TeacherRow(UUID studentId, String studentName, int open, int remaining, int overdueReviews) {}
 
     public CatchupService(StudentCatchupRepository grants, AssignmentRepository assignments,
                           SubmissionRepository submissions, StudentRepository students,
-                          GhostPaceConfigRepository settings, VocabularyService vocabulary) {
+                          GhostPaceConfigRepository settings, VocabularyService vocabulary,
+                          VocabProgressRepository progress) {
         this.grants = grants;
         this.assignments = assignments;
         this.submissions = submissions;
         this.students = students;
         this.settings = settings;
         this.vocabulary = vocabulary;
+        this.progress = progress;
     }
 
     private GhostPaceConfigEntity config() {
@@ -118,5 +124,29 @@ public class CatchupService {
     public Set<UUID> catchupStudentIds(String assignmentId) {
         return grants.findByAssignmentId(assignmentId).stream()
                 .map(StudentCatchupEntity::getStudentId).collect(Collectors.toSet());
+    }
+
+    /** Teacher view (personal mode): per student, open and remaining catch-up lessons and overdue reviews. */
+    @Transactional(readOnly = true)
+    public List<TeacherRow> teacherSummary() {
+        if (!isPersonal()) return List.of();
+        List<AssignmentEntity> visible = assignments.findAllByOrderByCreatedAtDesc().stream()
+                .filter(a -> !a.isHidden() && !com.englishtracker.service.AssignmentService.isFutureCreated(a)).toList();
+        Set<String> visibleIds = visible.stream().map(AssignmentEntity::getId).collect(Collectors.toSet());
+        LocalDate today = DateTimeUtils.todayVn();
+        List<TeacherRow> rows = new ArrayList<>();
+        for (StudentEntity student : students.findAll()) {
+            List<StudentCatchupEntity> mine = grants.findByStudentId(student.getId());
+            Set<String> grantedIds = mine.stream().map(StudentCatchupEntity::getAssignmentId).collect(Collectors.toSet());
+            Set<String> doneIds = submissions.findByStudentIdWithRefs(student.getId()).stream()
+                    .map(s -> s.getAssignment().getId()).collect(Collectors.toSet());
+            int open = (int) mine.stream()
+                    .filter(g -> g.getCompletedAt() == null && visibleIds.contains(g.getAssignmentId())).count();
+            int notGranted = CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds).size();
+            int overdue = VocabularySessionService.selectPersonalDue(
+                    progress.findByStudentIdWithRefs(student.getId()), today, Integer.MAX_VALUE).size();
+            rows.add(new TeacherRow(student.getId(), student.getName(), open, open + notGranted, overdue));
+        }
+        return rows;
     }
 }

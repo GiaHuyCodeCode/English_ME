@@ -21,7 +21,8 @@ class CatchupServiceTest {
     private final StudentRepository students = mock(StudentRepository.class);
     private final GhostPaceConfigRepository settings = mock(GhostPaceConfigRepository.class);
     private final VocabularyService vocabulary = mock(VocabularyService.class);
-    private final CatchupService service = new CatchupService(grants, assignments, submissions, students, settings, vocabulary);
+    private final VocabProgressRepository progress = mock(VocabProgressRepository.class);
+    private final CatchupService service = new CatchupService(grants, assignments, submissions, students, settings, vocabulary, progress);
 
     private final List<StudentCatchupEntity> saved = new ArrayList<>();
     private final GhostPaceConfigEntity cfg = new GhostPaceConfigEntity();
@@ -137,5 +138,47 @@ class CatchupServiceTest {
         sub.setAssignment(visible.get(0));
         when(submissions.findByStudentIdWithRefs(student.getId())).thenReturn(List.of(sub));
         assertEquals(2, service.stateFor(student.getId(), visible).remaining());
+    }
+
+    @Test
+    void teacherSummaryCountsOpenRemainingAndOverdueReviewsPerStudent() {
+        var visible = new ArrayList<AssignmentEntity>();
+        for (int i = 0; i < 5; i++) visible.add(lesson("d" + i, "dictation", today.minusDays(9 - i), 0));
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(visible);
+        var oldTimer = newStudent(today.minusDays(60));
+        when(students.findAll()).thenReturn(List.of(student, oldTimer));
+        when(grants.findByStudentId(student.getId())).thenReturn(List.of(
+                new StudentCatchupEntity(student.getId(), "d0", today), new StudentCatchupEntity(student.getId(), "d1", today)));
+        when(grants.findByStudentId(oldTimer.getId())).thenReturn(List.of());
+        when(submissions.findByStudentIdWithRefs(oldTimer.getId())).thenReturn(List.of());
+        var dueItems = new ArrayList<VocabProgressEntity>();
+        for (int i = 0; i < 3; i++) {
+            var word = new VocabCardEntity();
+            word.setId(UUID.randomUUID());
+            var item = new VocabProgressEntity();
+            item.setWord(word);
+            item.setStage((short) 1);
+            item.setLastReviewed(Instant.now().minusSeconds(200_000));
+            item.setNextReviewDate(DateTimeUtils.atVnNoon(today.minusDays(1)));
+            dueItems.add(item);
+        }
+        when(progress.findByStudentIdWithRefs(student.getId())).thenReturn(dueItems);
+        when(progress.findByStudentIdWithRefs(oldTimer.getId())).thenReturn(List.of());
+
+        var rows = service.teacherSummary();
+        var newcomer = rows.stream().filter(r -> r.studentId().equals(student.getId())).findFirst().orElseThrow();
+        assertEquals(2, newcomer.open());
+        assertEquals(5, newcomer.remaining());
+        assertEquals(3, newcomer.overdueReviews());
+        var veteran = rows.stream().filter(r -> r.studentId().equals(oldTimer.getId())).findFirst().orElseThrow();
+        assertEquals(0, veteran.open());
+        assertEquals(0, veteran.remaining());
+    }
+
+    @Test
+    void teacherSummaryIsEmptyInClassMode() {
+        cfg.setSrsMode("class");
+        assertEquals(List.of(), service.teacherSummary());
+        verifyNoInteractions(students);
     }
 }

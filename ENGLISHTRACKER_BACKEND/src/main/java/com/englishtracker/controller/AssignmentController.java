@@ -25,6 +25,15 @@ public class AssignmentController {
         this.submissionService = submissionService;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.englishtracker.service.CatchupService catchupService;
+
+    @GetMapping("/assignments/catchup-summary")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> catchupSummary() {
+        return Map.of("students", catchupService == null ? List.of() : catchupService.teacherSummary());
+    }
+
     @GetMapping("/assignments/class-progress")
     public ClassAssignmentProgressResponse classProgress() {
         return assignmentService.getClassProgress();
