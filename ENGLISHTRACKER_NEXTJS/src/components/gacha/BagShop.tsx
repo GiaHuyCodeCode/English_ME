@@ -5,7 +5,7 @@ import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
 import { useChestTap } from './ChestTap';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
 import { CHEST_TIER } from './ChestArt';
 import { PixelChest } from './PixelChest';
@@ -23,7 +23,7 @@ const BAGS: { kind: BagKind; icon: LucideIcon; promise: string }[] = [
 interface Props {
   state: GachaState;
   busy: boolean;
-  onOpen: (entry: ShopEntry, kind: BagKind) => void;
+  onOpen: (entry: ShopEntry, kind: BagKind, count: number) => void;
   /** Opens one of the free starter chests; they are counted on the Rương Lữ Hành card. */
   onOpenStarter: () => void;
 }
@@ -74,17 +74,25 @@ function freeKind(state: GachaState): BagKind {
 
 export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
   const fx = useRef<ShopFxHandle>(null);
+  const [qty, setQty] = useState<number>(1);
   const entry = state.shop.find((e) => e.scopeType === 'ALL');
   if (!entry) return null;
   const pity = state.pityScope === `ALL:${entry.scopeId}` ? state.pity : 0;
   // A free Khám phá credit is spent from the Rương Lữ Hành card, so the paid Khám phá chest waits until it is used.
   const starter = state.starterLeft > 0;
-  const canOpen = (kind: BagKind) => {
-    if (kind === 'THUONG' && starter) return true;
-    if (kind === 'THUONG' && freeTotal(state) > 0) return blockReason(freeKind(state), state, entry) === null;
-    return blockReason(kind, state, entry) === null && (kind !== 'KHAM_PHA' || state.freeKhamPha === 0) && state.coins >= entry.prices[kind];
+  const dayLeft = Math.max(0, state.dailyLimit - state.bagsToday);
+  /** Whether `n` chests of this kind can be opened together: enough coins (or free credits), enough of the day left. */
+  const canOpen = (kind: BagKind, n = 1) => {
+    if (kind === 'THUONG' && starter) return n === 1;
+    if (n > dayLeft) return false;
+    if (kind === 'THUONG' && freeTotal(state) > 0) return n <= (freeKind(state) === 'THUONG' ? state.freeThuong : state.freeKhamPha) && blockReason(freeKind(state), state, entry) === null;
+    if (kind === 'KHAM_PHA' && entry.size - entry.owned < n) return false;
+    return blockReason(kind, state, entry) === null && (kind !== 'KHAM_PHA' || state.freeKhamPha === 0) && state.coins >= entry.prices[kind] * n;
   };
-  const litKey = BAGS.map((bag) => (canOpen(bag.kind) ? '1' : '0')).join('');
+  const QTY = [1, 3, 5, 10] as const;
+  const qtyLit = (n: number) => BAGS.some((bag) => canOpen(bag.kind, n));
+  const litNow = qtyLit(qty) ? qty : 1;
+  const litKey = BAGS.map((bag) => (canOpen(bag.kind, litNow) ? '1' : '0')).join('');
 
   return (
     <section aria-label="Cửa hàng rương" className="space-y-4">
@@ -100,6 +108,28 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
         </p>
       </div>
 
+      {!starter && (
+        <div role="radiogroup" aria-label="Số rương mở một lần" className={styles.qty}>
+          <span>Số rương</span>
+          {QTY.map((n) => {
+            const lit = qtyLit(n);
+            return (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={qty === n}
+                disabled={!lit && n !== 1}
+                onClick={() => setQty(n)}
+                className={`${styles.qtyChip} ${qty === n ? styles.qtyOn : ''} ${lit ? '' : styles.qtyDim}`}
+              >
+                ×{n}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className={styles.stage}>
         <ShopScene />
         <ShopFx ref={fx} litKey={litKey} />
@@ -110,10 +140,10 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
             const free = bag.kind === 'THUONG' && (starter || freeTotal(state) > 0);
             const freeCount = starter ? state.starterLeft : freeTotal(state);
             const waitsForFree = bag.kind === 'KHAM_PHA' && state.freeKhamPha > 0;
-            const short = !free && !waitsForFree && state.coins < price;
+            const short = !free && !waitsForFree && state.coins < price * litNow;
             // A coin shortfall keeps the price on the button; the chest just stays dark. Other blocks name themselves.
             const reason = bag.kind === 'THUONG' && starter ? null : blockReason(free ? freeKind(state) : bag.kind, state, entry);
-            const lit = canOpen(bag.kind);
+            const lit = canOpen(bag.kind, litNow);
             const tier = CHEST_TIER[bag.kind];
             return (
               <li key={bag.kind} className={`${styles.slot} ${tier.grade === 'Cao cấp' ? styles.premium : ''}`}>
@@ -132,14 +162,14 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
                       onClick={(e) => {
                         if (bag.kind === 'THUONG' && starter) { onOpenStarter(); return; }
                         if (!free) fx.current?.coin(e.currentTarget.closest('li')?.querySelector('[data-fx-kind]') ?? e.currentTarget);
-                        onOpen(entry, free ? freeKind(state) : bag.kind);
+                        onOpen(entry, free ? freeKind(state) : bag.kind, litNow);
                       }}
                     >
-                      {reason ?? (free ? <>Mở · x{freeCount}</> : <>Mở · <CoinAmount value={price} /></>)}
+                      {reason ?? (free ? <>Mở{litNow > 1 ? ` ×${litNow}` : ''} · còn {freeCount}</> : <>Mở{litNow > 1 ? ` ×${litNow}` : ''} · <CoinAmount value={price * litNow} /></>)}
                       {waitsForFree && !reason && <span className="sr-only"> (dùng rương Khám phá miễn phí ở Rương Lữ Hành trước)</span>}
                       {short && !reason && <span className="sr-only"> (chưa đủ coin)</span>}
                     </button>
-                    {lit && !free && price !== base && <s className={styles.was}>{base}</s>}
+                    {lit && !free && price !== base && <s className={styles.was}>{base * litNow}</s>}
                   </div>
                 </div>
               </li>
@@ -147,11 +177,18 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
           })}
         </ul>
         <div className={styles.pityBar}>
-          <p className={styles.pity} role="img" aria-label={`Bảo hiểm ${pity} trên 5`}>
+          <p className={styles.pity} role="img" aria-label={`Bảo hiểm: ${Math.min(pity, 4)} trên 4 rương trùng liên tiếp`}>
             <span>Bảo hiểm</span>
-            {Array.from({ length: 5 }, (_, i) => <i key={i} className={i < pity ? styles.on : ''} />)}
+            {Array.from({ length: 4 }, (_, i) => <i key={i} className={i < pity ? styles.on : ''} />)}
+            <i className={`${styles.star} ${pity >= 4 ? styles.on : ''}`} />
           </p>
-          <p className="text-sm text-[#c4c9dc]">Rương Lữ Hành thứ 5 chắc ra hero mới.</p>
+          <p className="text-sm text-[#c4c9dc]" aria-live="polite">
+            {pity >= 4
+              ? 'Rương Lữ Hành kế tiếp chắc ra hero mới.'
+              : pity === 0
+                ? 'Ra trùng 4 lần liên tiếp, rương Lữ Hành kế tiếp chắc ra hero mới.'
+                : `Đã trùng ${pity}/4 lần. Còn ${4 - pity} lần nữa là rương sau chắc ra hero mới.`}
+          </p>
         </div>
       </div>
 

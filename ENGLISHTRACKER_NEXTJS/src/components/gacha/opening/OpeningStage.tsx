@@ -67,9 +67,14 @@ interface Props {
   bagKind?: BagKind;
   /** Called once the scene has played to its end and the student taps through to the chest. */
   onDone: () => void;
+  /** How many more chests wait after this one; above 0 the scene offers "Bỏ qua tất cả". */
+  queueLeft?: number;
+  /** The student chose to skip every remaining scene: this one goes straight to its stage. */
+  autoSkip?: boolean;
+  onSkipAll?: () => void;
 }
 
-export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone }: Props) {
+export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone, queueLeft = 0, autoSkip = false, onSkipAll }: Props) {
   const hero = heroEntry(result.heroId);
   const pityHit = result.isNew && pityBefore >= 4 && result.pityAfter === 0;
   const cue = pityCue(pityBefore, pityHit);
@@ -148,6 +153,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     setT(end);
     setPhase('done');
   }, [cancelHold, end]);
+
+  // "Bỏ qua tất cả": every chest after the first lands directly on its stage.
+  useEffect(() => {
+    if (autoSkip) skip();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSkip]);
 
   const tear = useCallback(() => {
     pressing.current = false;
@@ -529,7 +540,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             disabled={phase !== 'done'}
             style={{ visibility: phase === 'done' ? 'visible' : 'hidden' }}
           >
-            Vào rương
+            {queueLeft > 0 ? `Hero tiếp theo (còn ${queueLeft})` : 'Vào rương'}
           </button>
         )}
       </div>
@@ -540,7 +551,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
         </div>
       )}
       {phase !== 'done' && (
-        <button type="button" className={styles.skip} onClick={skip} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua</button>
+        <div className={styles.skipRow}>
+          {queueLeft > 0 && onSkipAll && (
+            <button type="button" className={styles.skip} onClick={() => { onSkipAll(); skip(); }} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua tất cả</button>
+          )}
+          <button type="button" className={styles.skip} onClick={skip} onPointerDown={(e) => e.stopPropagation()}>Bỏ qua</button>
+        </div>
       )}
     </div>,
     document.body,

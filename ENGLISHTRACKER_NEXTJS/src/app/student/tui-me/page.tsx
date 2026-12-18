@@ -48,9 +48,12 @@ export default function TuiMePage() {
   const [tab, setTab] = useState<Tab>('shop');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<OpenResult | null>(null);
+  /** Chests opened together wait here; the first one is on stage. Each keeps the pity counter it was opened with. */
+  const [queue, setQueue] = useState<{ result: OpenResult; pityBefore: number }[]>([]);
+  const [skipAll, setSkipAll] = useState(false);
+  const result = queue[0]?.result ?? null;
+  const setResult = (r: OpenResult | null) => setQueue(r ? [{ result: r, pityBefore: 0 }] : []);
   const [loaded, setLoaded] = useState(false);
-  const [pityBefore, setPityBefore] = useState(0);
   const [bagKind, setBagKind] = useState<BagKind>('THUONG');
   const [needHero, setNeedHero] = useState(false);
   const [returnTo, setReturnTo] = useState('/');
@@ -76,7 +79,7 @@ export default function TuiMePage() {
       await refreshGachaState();
       const pending = await pendingOpenings();
       // A scene that was left unfinished plays again until the student has seen it.
-      if (pending.length) setResult((cur) => cur ?? pending[0]);
+      if (pending.length) setQueue((cur) => (cur.length ? cur : pending.map((r) => ({ result: r, pityBefore: 0 }))));
     } catch {
       setError('Không tải được Túi Mê. Thử lại sau.');
     } finally {
@@ -108,17 +111,24 @@ export default function TuiMePage() {
     }
   }, [loaded, state.starterLeft, state.cards.length]);
 
-  const open = async (entry: ShopEntry, kind: BagKind) => {
+  const open = async (entry: ShopEntry, kind: BagKind, count = 1) => {
     setBusy(true);
     setError('');
+    const opened: { result: OpenResult; pityBefore: number }[] = [];
     try {
-      setPityBefore(state.pity);
       setBagKind(kind);
-      const r = await openBag({ kind, scopeType: entry.scopeType, scopeId: entry.scopeId });
-      setResult(r);
+      let pity = state.pity;
+      for (let i = 0; i < count; i++) {
+        const r = await openBag({ kind, scopeType: entry.scopeType, scopeId: entry.scopeId });
+        opened.push({ result: r, pityBefore: pity });
+        pity = r.pityAfter;
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Không mở được rương.');
+      setError(opened.length
+        ? `Chỉ mở được ${opened.length}/${count} rương. ${e instanceof Error ? e.message : ''}`.trim()
+        : e instanceof Error ? e.message : 'Không mở được rương.');
     } finally {
+      if (opened.length) { setSkipAll(false); setQueue(opened); }
       setBusy(false);
     }
   };
@@ -128,7 +138,7 @@ export default function TuiMePage() {
     setError('');
     try {
       const results = await gachaApi.starter();
-      if (results?.length) { setBagKind('THUONG'); setPityBefore(0); setResult(results[0]); }
+      if (results?.length) { setBagKind('THUONG'); setSkipAll(false); setQueue([{ result: results[0], pityBefore: 0 }]); }
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không mở được rương khởi đầu.');
@@ -138,10 +148,10 @@ export default function TuiMePage() {
   };
 
   const done = async () => {
-    const r = result;
-    setResult(null);
+    const r = queue[0]?.result;
+    setQueue((q) => q.slice(1));
     if (r) await ackOpening(r.openingId).catch(() => {});
-    await refresh();
+    if (queue.length <= 1) { setSkipAll(false); await refresh(); }
   };
 
   if (!gachaEnabled()) return <main className="p-6 text-sm text-muted-foreground">Túi Mê chưa mở trong môi trường này.</main>;
@@ -250,7 +260,7 @@ export default function TuiMePage() {
 
       {loaded && !result && <ChestGuideDialog context="bag" />}
       <ScrollTopButton />
-      <OpeningHost result={result} factMode={state.config.factMode} pityBefore={pityBefore} bagKind={bagKind} onDone={done} />
+      <OpeningHost result={result} factMode={state.config.factMode} pityBefore={queue[0]?.pityBefore ?? 0} bagKind={bagKind} onDone={done} queueLeft={Math.max(0, queue.length - 1)} autoSkip={skipAll} onSkipAll={() => setSkipAll(true)} />
     </main>
     </div>
   );

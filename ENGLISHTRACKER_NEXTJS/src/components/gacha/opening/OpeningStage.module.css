@@ -144,7 +144,8 @@
   display: grid; place-items: center; font: 900 clamp(32px, 7vmin, 64px)/1 system-ui; font-style: normal; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
 .spinWhite { position: absolute; inset: 0; background: #fff; }
 
-.skip { position: absolute; z-index: 20; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); min-height: 44px; padding: 0 18px; border: 1.5px solid rgba(248,241,229,.35); border-radius: 9px; background: rgba(16,20,36,.92); color: #f8f1e5; font: 700 14px/1 system-ui; white-space: nowrap; cursor: pointer; }
+.skipRow { position: absolute; z-index: 20; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+.skip { min-height: 44px; padding: 0 18px; border: 1.5px solid rgba(248,241,229,.35); border-radius: 9px; background: rgba(16,20,36,.92); color: #f8f1e5; font: 700 14px/1 system-ui; white-space: nowrap; cursor: pointer; }
 .skip:hover { background: #171c30; }
 .skip:active { translate: 0 1px; }
 .skip:focus-visible { outline: 2px solid #f1c583; outline-offset: 2px; }

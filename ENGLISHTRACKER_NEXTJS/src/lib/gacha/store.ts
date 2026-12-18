@@ -173,7 +173,7 @@ export async function openBag(req: BagRequest): Promise<OpenResult> {
   try {
     const result = await gachaApi.open({ ...req, idempotencyKey });
     unsettledKeys.delete(slot);
-    state = { ...state, coins: result.coinsAfter, pity: result.pityAfter };
+    state = { ...state, coins: result.coinsAfter, pity: result.pityAfter, pityScope: `${req.scopeType}:${req.scopeId}`, bagsToday: state.bagsToday + 1 };
     emit();
     return result;
   } catch (err) {
