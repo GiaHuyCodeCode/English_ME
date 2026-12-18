@@ -281,16 +281,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     if (step.kind === 'fact' || step.kind === 'flip') {
       if (!reduced.current) {
         frozenUntil.current = now + HIT_STOP_MS / speedRef.current;
-        if (host && fx.current && step.kind === 'flip') {
+        if (host && fx.current && step.kind !== 'fact') {
           const w = host.clientWidth;
           const h = host.clientHeight;
-          if (step.kind === 'fact' && step.factIndex === 1 && fxPlan) {
-            fx.current.spawn(PFX[fxPlan.weaponFx], { x: w / 2, y: h * 0.45, floorY: h * 0.8, scale: fxScale, seed: 11, palette: fxPalette }, now);
-          } else if (step.kind === 'fact' && step.factIndex === 2 && fxPlan) {
-            fx.current.spawn(PFX[fxPlan.ultiFx], { x: w / 2, y: h * 0.45, floorY: h * 0.8, scale: fxScale, seed: 17, palette: fxPalette }, now);
-          } else {
-            fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
-          }
+          fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
         }
       }
     }
