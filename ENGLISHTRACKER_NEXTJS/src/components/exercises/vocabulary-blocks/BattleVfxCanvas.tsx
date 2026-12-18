@@ -1,5 +1,6 @@
 'use client';
 
+import { touchFirstNow, tuneForDevice } from './device-tier';
 import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } from 'react';
 import {
   BOSS_ULTIMATE_HITS,
@@ -2093,7 +2094,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   }, []);
   // The battle mode's effect budget (teacher-tunable): sent to the worker whenever it changes.
   useEffect(() => {
-    if (fx) pxLayer.current?.tune(fx);
+    if (fx) pxLayer.current?.tune(tuneForDevice(fx, touchFirstNow()));
   }, [fx?.budgetMs, fx?.staggerMaxMs]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only this match's effects are drawn ahead; a new hero or the next boss adds its own.
   useEffect(() => {

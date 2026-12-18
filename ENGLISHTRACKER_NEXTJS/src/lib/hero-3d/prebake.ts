@@ -1,5 +1,5 @@
 export const PREBAKE_SLOTS = 12;
-const MAX_BAKED_FRAMES = 128;
+const MAX_BAKED_FRAMES = 192;
 
 const bakedCache = new Map<string, HTMLCanvasElement>();
 
@@ -33,4 +33,13 @@ export function getPrebakeStats(): { size: number; max: number } {
 
 export function clearPrebakeCache(): void {
   bakedCache.clear();
+}
+
+/**
+ * Whether the hero is drawn with glowing eyes (an ultimate) in a frame of this move. The bake key carries this flag,
+ * so warming a frame with the wrong value fills a cache entry the fight never asks for and leaves the real one to be
+ * rendered with WebGL in the middle of the exchange.
+ */
+export function bakeGlow(move: string | undefined, ultimateStart = false): boolean {
+  return ultimateStart || move === 'finisher';
 }

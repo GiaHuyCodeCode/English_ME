@@ -26,7 +26,7 @@ import {
   type FacialExpression,
   type Hero3DSkeleton,
 } from './skeleton';
-import { getBakedFrame, PREBAKE_SLOTS, setBakedFrame, toBakeSlot } from './prebake';
+import { bakeGlow, getBakedFrame, PREBAKE_SLOTS, setBakedFrame, toBakeSlot } from './prebake';
 import { drawHeroPixelFxLayer, resolveHeroSignatureFx } from './ulti-fx-3d';
 
 export { drawHeroPixelFxLayer, resolveHeroSignatureFx };
@@ -580,16 +580,18 @@ export function warmHero3DUltiFrames(
   let cancelled = false;
   let idleId: number | null = null;
   let timerId: number | null = null;
-  const bake = (pose: ChibiCombatPose, frameMove?: HeroMove, moveT = 0) => {
+  // `glow` is the flag the fight draws the frame with: on for the ultimate (its opening idle/dash and the finisher),
+  // off for the ordinary blows of a combo. Both are baked, because both are played.
+  const bake = (pose: ChibiCombatPose, frameMove: HeroMove | undefined, moveT: number, glow: boolean) => {
     const slot = toBakeSlot(moveT);
-    const key = `${warriorId}:${tier}:-:${pose}:${frameMove ?? '-'}:1:${slot}`;
+    const key = `${warriorId}:${tier}:-:${pose}:${frameMove ?? '-'}:${glow ? 1 : 0}:${slot}`;
     if (getBakedFrame(key)) return;
     const off = document.createElement('canvas');
     off.width = 256;
     off.height = 192;
     const octx = off.getContext('2d');
     if (octx && render3DDirect(octx, {
-      warriorId, form, pose, move: frameMove, moveT, glowEyes: true, useBake: false,
+      warriorId, form, pose, move: frameMove, moveT, glowEyes: glow, useBake: false,
     })) setBakedFrame(key, off);
   };
   const tick = () => {
@@ -599,18 +601,23 @@ export function warmHero3DUltiFrames(
     if (step === 0) {
       // The ultimate starts with a glowing idle/charge frame before the dash. Without this entry,
       // drawHero3DToCanvas builds it synchronously on the first combat frame and hitches the scene.
-      bake('idle');
-      bake('dash');
+      bake('idle', undefined, 0, true);
+      bake('dash', undefined, 0, true);
+      bake('dash', undefined, 0, false);
       step = 1;
     }
-    const moveFrame = step - 1;
-    const moveIndex = Math.floor(moveFrame / PREBAKE_SLOTS);
-    if (moveIndex >= moves.length) return;
-    const slot = moveFrame % PREBAKE_SLOTS;
+    // The ultimate plays every blow of the kit with glowing eyes, a plain combo without: ultimate frames first.
+    const jobs = [
+      ...moves.map((m) => ({ move: m, glow: true })),
+      ...moves.filter((m) => !bakeGlow(m)).map((m) => ({ move: m, glow: false })),
+    ];
+    const jobIndex = Math.floor((step - 1) / PREBAKE_SLOTS);
+    if (jobIndex >= jobs.length) return;
+    const slot = (step - 1) % PREBAKE_SLOTS;
     const t = slot / (PREBAKE_SLOTS - 1);
-    bake('attack', moves[moveIndex], t);
+    bake('attack', jobs[jobIndex].move, t, jobs[jobIndex].glow);
     step++;
-    if (step <= moves.length * PREBAKE_SLOTS && !cancelled) {
+    if (!cancelled) {
       if (browser.requestIdleCallback) idleId = browser.requestIdleCallback(tick);
       else timerId = window.setTimeout(tick, 32);
     }
