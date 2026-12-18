@@ -5,7 +5,7 @@ import { PFX_COST_MS } from '../../exercises/vocabulary-blocks/pixel-fx-cost';
 import type { PfxName } from '../../exercises/vocabulary-blocks/pixel-fx-protocol';
 import { HERO_CATALOG, type HeroCatalogEntry } from '../../../lib/gacha/catalog';
 import type { Fact, Text } from '../../../lib/gacha/facts';
-import { RANKS, rankOfSchool } from '../../../lib/gacha/rank';
+import { RANKS, rankOfSchool, type RankId } from '../../../lib/gacha/rank';
 import { isHandWeapon, type WeaponKind } from '../../../lib/warrior-weapons';
 import type { BeatKind } from './timeline';
 
@@ -211,6 +211,8 @@ export interface ResolvedFactDisplay {
   value: Text;
   note?: Text;
   rankIcon: string;
+  /** The rank the first fact lights on the ladder. */
+  rankId: RankId;
 }
 
 export function resolveFactDisplay(
@@ -225,11 +227,13 @@ export function resolveFactDisplay(
       value: { en: r.en, ...(fact.value.vi !== undefined ? { vi: r.vi } : {}) },
       note: { en: r.blurb.en, ...(fact.note?.vi !== undefined ? { vi: r.blurb.vi } : {}) },
       rankIcon: r.icon,
+      rankId: r.id,
     };
   }
   return {
     value: fact.value,
     note: fact.note,
     rankIcon: RANKS[hero.rank].icon,
+    rankId: hero.rank,
   };
 }

@@ -2,6 +2,8 @@ import type { WeaponKind } from '../warrior-weapons';
 import type { HeroCatalogEntry } from './catalog';
 import type { TeaserWord } from './teasers';
 import { RANKS } from './rank';
+import { heroesByWork } from './catalog';
+import { SCHOOLS } from '../../components/exercises/vocabulary-blocks/hero-schools';
 
 /** EN: English only. BI: English first, Vietnamese gloss for descriptive text (never for proper names). */
 export type FactMode = 'EN' | 'BI';
@@ -17,6 +19,10 @@ export interface Fact {
   value: Text;
   /** One short line under the value that explains it (bilingual in BI mode). */
   note?: Text;
+  /** Small extra readouts shown beside the value (a clue each: how it fights, its first move, its series mates). */
+  stats?: { label: Text; value: Text }[];
+  /** The hero's name with every letter hidden but the first of each word: the last fact is a guessing game. */
+  clue?: string;
 }
 
 const WEAPON_TEXT: Readonly<Record<WeaponKind, readonly [string, string]>> = {
@@ -39,6 +45,11 @@ const WEAPON_TEXT: Readonly<Record<WeaponKind, readonly [string, string]>> = {
   wraps: ['Hand Wraps', 'Băng tay'], battleaxe: ['Battle Axe', 'Rìu chiến'], nanoblade: ['Nano Blade', 'Kiếm nano'],
   throwingstar: ['Throwing Stars', 'Phi tiêu sao'], hoe: ['Hoe', 'Cuốc'],
 };
+
+/** "Rengoku Kyojuro" -> "R _ _ _ _ _ _  K _ _ _ _ _ _": first letter of each word, a dash for the rest. */
+export function nameClue(name: string): string {
+  return name.trim().split(/\s+/).map((w) => Array.from(w).map((ch, i) => (i === 0 ? ch.toUpperCase() : '_')).join(' ')).join('   ');
+}
 
 const TEASER_VI: Readonly<Record<TeaserWord, string>> = {
   Fierce: 'Dữ dội', Swift: 'Nhanh nhẹn', Mighty: 'Mạnh mẽ', Arcane: 'Huyền bí', Tricky: 'Xảo quyệt',
@@ -68,11 +79,26 @@ function label(kind: keyof typeof LABELS, mode: FactMode): Text {
 export function buildBeats(hero: HeroCatalogEntry, mode: FactMode): Fact[] {
   const [weaponEn, weaponVi] = hero.unarmed ? ['Martial Arts', 'Nhu thuật'] : WEAPON_TEXT[hero.weapon];
   const rank = RANKS[hero.rank];
+  const school = SCHOOLS[hero.school];
+  const mates = heroesByWork(hero.work).length;
   return [
-    { kind: 'rank', label: label('rank', mode), value: text(rank.en, rank.vi, mode), note: text(rank.blurb.en, rank.blurb.vi, mode) },
-    { kind: 'weapon', label: label('weapon', mode), value: text(weaponEn, weaponVi, mode) },
-    { kind: 'ulti', label: label('ulti', mode), value: { en: hero.ultiName } },
-    { kind: 'work', label: label('work', mode), value: { en: hero.work } },
+    {
+      kind: 'rank', label: label('rank', mode), value: text(rank.en, rank.vi, mode), note: text(rank.blurb.en, rank.blurb.vi, mode),
+      stats: [{ label: text('Fighting school', 'Trường phái', mode), value: { en: school.name } }],
+    },
+    {
+      kind: 'weapon', label: label('weapon', mode), value: text(weaponEn, weaponVi, mode),
+      ...(mode === 'BI' ? { stats: [{ label: { en: 'Fighting style', vi: 'Lối đánh' }, value: { en: school.mark } }] } : {}),
+    },
+    {
+      kind: 'ulti', label: label('ulti', mode), value: { en: hero.ultiName },
+      stats: [{ label: text('Opening move', 'Chiêu mở màn', mode), value: { en: hero.firstTechnique } }],
+    },
+    {
+      kind: 'work', label: label('work', mode), value: { en: hero.work },
+      stats: [{ label: text('Same series', 'Cùng bộ phim', mode), value: { en: `${mates} ${mates === 1 ? 'hero' : 'heroes'}` } }],
+      clue: nameClue(hero.name),
+    },
   ];
 }
 

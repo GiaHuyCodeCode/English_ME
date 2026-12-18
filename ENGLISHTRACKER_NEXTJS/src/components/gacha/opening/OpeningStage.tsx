@@ -281,7 +281,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     if (step.kind === 'fact' || step.kind === 'flip') {
       if (!reduced.current) {
         frozenUntil.current = now + HIT_STOP_MS / speedRef.current;
-        if (host && fx.current) {
+        if (host && fx.current && step.kind === 'flip') {
           const w = host.clientWidth;
           const h = host.clientHeight;
           if (step.kind === 'fact' && step.factIndex === 1 && fxPlan) {
@@ -443,16 +443,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
               <PixelChest kind={bagKind} lift={held * 0.25} className={styles.bagArt} />
             </div>
           )}
-          {kind === 'tear' && (
-            <>
-              <div className={`${styles.doorBag} ${styles.bagTear}`}><PixelChest kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
-              <div className={styles.leak} />
-            </>
-          )}
-        </Tunnel>
-      )}
-
-      {fact && step?.kind === 'fact' && (
+          {fact && step?.kind === 'fact' && (
         <FactStageHud
           hero={hero}
           fact={fact}
@@ -467,6 +458,15 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           portrait={portrait}
         />
       )}
+          {kind === 'tear' && (
+            <>
+              <div className={`${styles.doorBag} ${styles.bagTear}`}><PixelChest kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
+              <div className={styles.leak} />
+            </>
+          )}
+        </Tunnel>
+      )}
+
 
       {kind === 'cardSpin' && step && (
         <SpinCard hero={hero} local={Math.max(0, t - step.at)} dur={step.dur} legendary={result.legendary} reducedMotion={reduced.current} />
@@ -474,7 +474,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       <div className={styles.fx} ref={fxHost} />
       {kind === 'legendaryExtra' && <div className={styles.dark} />}
       {pityHit && kind === 'flip' && <div className={styles.aura} />}
-      {(kind === 'tear' || kind === 'flip') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
+      {(kind === 'tear' || kind === 'fact' || kind === 'flip') && <div key={`w${stepKey}`} className={`${styles.whiteout} ${kind === 'flip' ? styles.whiteSlow : ''}`} />}
       {kind === 'tear' && <div className={styles.whiteEnd} />}
       {showHero && (
         <div className={styles.heroSlot}>
