@@ -412,6 +412,40 @@ export function drawHero3DToCanvas(
 }
 
 
+/**
+ * A standing hero rendered at the canvas's own resolution (the combat renderer is 256x192 and is shrunk into
+ * 64x48 sprites; scaled back up on the reveal stage that reads as a blur). For stills shown large.
+ */
+export function drawHero3DStill(
+  ctx: CanvasRenderingContext2D,
+  opts: { warriorId?: WarriorArchetypeId | string | null; form: number; glow?: boolean }
+): boolean {
+  if (!is3DHeroId(opts.warriorId)) return false;
+  if (!ensureShared3DContext() || !sharedRenderer || !sharedScene || !sharedCamera) return false;
+  const cw = ctx.canvas.width;
+  const ch = ctx.canvas.height;
+  const tier = toEvolutionTier(opts.form);
+  const rig = acquireRig(opts.warriorId, tier);
+  applyHero3DMoveAndPose(rig, { pose: 'idle', frame: 0, move: null, moveT: 0, time: 0, tier, isUlti: false });
+  rig.slashArcMesh.visible = false;
+  rig.groundRingMesh.visible = false;
+  rig.ultiDomainMesh.visible = false;
+  rig.handOrbL.visible = false;
+  rig.handOrbR.visible = false;
+  const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
+  const polearm = POLEARM_WEAPON_KINDS.has(wKind);
+  rig.weaponSocketR.rotation.set(polearm ? -0.22 : -2.45, 0, polearm ? -0.26 : -0.52);
+  rig.weaponSocketL.rotation.set(polearm ? -0.22 : -2.45, 0, polearm ? 0.26 : 0.52);
+  sharedRenderer.setSize(cw, ch, false);
+  sharedRenderer.render(sharedScene, sharedCamera);
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(sharedRenderer.domElement, 0, 0, cw, ch);
+  sharedRenderer.setSize(256, 192, false);
+  return true;
+}
+
 const faceCache = new Map<string, HTMLCanvasElement>();
 
 /**
