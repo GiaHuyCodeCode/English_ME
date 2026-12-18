@@ -184,6 +184,9 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
     hilt: fp?.[0] ?? look.hilt,
     guard: pal?.[2] ?? look.guard,
     glowing: tier >= 3,
+    shape: forge
+      ? { length: forge.length, width: forge.width, guardStyle: forge.guardStyle, tipStyle: forge.tipStyle, seed: forge.motifSeed }
+      : undefined,
   };
 
   if (ov && 'weaponR' in ov) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { flatMat, toonMat } from '../materials';
+import { buildShapedBlade, SHAPED_BLADE_KINDS, type BladeShape } from './blade-shapes';
 
 export type Weapon3DId =
   | 'steel-sword'
@@ -23,6 +24,9 @@ export interface DynamicWeaponSpec {
   hilt: string;
   guard: string;
   glowing?: boolean;
+  /** The hero's forge blueprint: lets blades of one family differ in silhouette. */
+  shape?: BladeShape;
+  core2?: string;
 }
 
 /**
@@ -242,6 +246,13 @@ export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Gr
       m.position.y = -0.1;
       return m;
     };
+
+    // Blade families with a forge blueprint: profile, curve, tip, guard and pommel come from the hero's own blueprint.
+    if (dyn.shape && SHAPED_BLADE_KINDS.has(k)) {
+      return buildShapedBlade(k, dyn.shape, {
+        blade: dyn.blade, edge: dyn.edge, core: dyn.core, hilt: dyn.hilt, guard: dyn.guard, glow: emissiveInt,
+      });
+    }
 
     // Zoro's three swords: three blades fan out from one grip.
     if (k === 'triple') {
