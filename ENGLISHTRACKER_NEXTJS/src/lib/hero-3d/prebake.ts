@@ -1,5 +1,5 @@
 export const PREBAKE_SLOTS = 12;
-const MAX_BAKED_FRAMES = 192;
+const MAX_BAKED_FRAMES = 256;
 
 const bakedCache = new Map<string, HTMLCanvasElement>();
 

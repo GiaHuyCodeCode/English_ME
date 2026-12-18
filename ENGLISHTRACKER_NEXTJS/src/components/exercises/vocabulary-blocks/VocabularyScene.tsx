@@ -1,4 +1,3 @@
-import { noScreenShakeNow } from './device-tier';
 import { useCrispSprites } from './useCrispSprites';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { audioManager } from '@/lib/audio';
@@ -1120,10 +1119,7 @@ export default function VocabularyScene({
     }
     // The keyboard opening or closing mid cut-away (this effect re-runs) no longer cuts it: it covers the arena only,
     // and on a phone the keyboard is open the whole time, so the close-up keeps playing and the fight waits for it.
-    // The arena is never moved on Safari/iOS (see device-tier.ts) nor when the OS asks for reduced motion.
-    const noShake = reducedMotion || noScreenShakeNow();
-    // No hit-stop on Safari/iOS either: the held frame there reads as a freeze, not as weight.
-    const hitStop = !reducedMotion && !noScreenShakeNow() && !wrong && (heavyHit || effectiveClear || ultiMove);
+    const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
     let slowUntil = 0;
@@ -1320,13 +1316,6 @@ export default function VocabularyScene({
       if (slowTo > slowFrom) exchangeStartRef.current.at += (slowTo - slowFrom) * (1 - ULTI_IMPACT_SLOW_RATE);
       prevNow = now;
       if (now < freezeUntil) {
-        // The ultimate's last hit holds the frame with a short screen jolt.
-        if (ultiMove && arenaEl && freezeLen === ULTI_FREEZE_MS && !noShake) {
-          // Smooth decaying wobble: a random offset per frame read as the screen glitching.
-          const k = (freezeUntil - now) / ULTI_FREEZE_MS;
-          const j = 3 * k * Math.sin((1 - k) * Math.PI * 4);
-          setTransform(arenaEl, `translate3d(${j.toFixed(1)}px, ${(j * 0.5).toFixed(1)}px, 0)`);
-        }
         // The fighters hold, but the effects keep flowing: a whole frozen screen read as a hitch.
         if (vfx && lastVfxFrame) vfx.draw({ ...lastVfxFrame, nowMs: now });
         rafId = requestAnimationFrame(tick);
@@ -1395,10 +1384,8 @@ export default function VocabularyScene({
       }
       if (bossEl) setTransform(bossEl, `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`);
       if (arenaEl) {
-        const sx = noShake ? 0 : snapshot.shakePx;
-        setTransform(arenaEl, sx !== 0
-          ? `translate3d(${sx.toFixed(2)}px, ${(sx * 0.5).toFixed(2)}px, 0)`
-          : 'translate3d(0px, 0px, 0)');
+        // Screen shake is off everywhere: moving the whole arena stalls Safari (it re-composites every canvas in it).
+        setTransform(arenaEl, 'translate3d(0px, 0px, 0)');
       }
 
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;

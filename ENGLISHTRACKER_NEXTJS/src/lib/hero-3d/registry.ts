@@ -576,16 +576,15 @@ export function warmHero3DUltiFrames(
     cancelIdleCallback?: (id: number) => void;
   };
   const moves: readonly HeroMove[] = Array.isArray(move) ? Array.from(new Set(move)) : [move as HeroMove];
-  let step = 0;
   let cancelled = false;
   let idleId: number | null = null;
   let timerId: number | null = null;
-  // `glow` is the flag the fight draws the frame with: on for the ultimate (its opening idle/dash and the finisher),
-  // off for the ordinary blows of a combo. Both are baked, because both are played.
+  // `glow` is the flag the fight draws the frame with: on for the ultimate (its opening idle/dash and every blow of
+  // its combo), off for an ordinary combo. Both are baked, ultimate first.
   const bake = (pose: ChibiCombatPose, frameMove: HeroMove | undefined, moveT: number, glow: boolean) => {
     const slot = toBakeSlot(moveT);
     const key = `${warriorId}:${tier}:-:${pose}:${frameMove ?? '-'}:${glow ? 1 : 0}:${slot}`;
-    if (getBakedFrame(key)) return;
+    if (getBakedFrame(key)) return false;
     const off = document.createElement('canvas');
     off.width = 256;
     off.height = 192;
@@ -593,33 +592,40 @@ export function warmHero3DUltiFrames(
     if (octx && render3DDirect(octx, {
       warriorId, form, pose, move: frameMove, moveT, glowEyes: glow, useBake: false,
     })) setBakedFrame(key, off);
+    return true;
   };
+  // Every blow is drawn first in its 'windup' pose (the gather before the strike, the first slots of the move), then
+  // in 'attack'. Warming only 'attack' left each blow's windup to be rendered with WebGL on the spot: a stall at
+  // every kick.
+  const WINDUP_SLOTS = 6;
+  type Job = { pose: ChibiCombatPose; move?: HeroMove; slot: number; glow: boolean };
+  const jobs: Job[] = [
+    { pose: 'idle', slot: 0, glow: true },
+    { pose: 'dash', slot: 0, glow: true },
+    { pose: 'dash', slot: 0, glow: false },
+  ];
+  const addMoves = (glow: boolean, list: readonly HeroMove[]) => {
+    for (const m of list) {
+      for (let sl = 0; sl < WINDUP_SLOTS; sl++) jobs.push({ pose: 'windup', move: m, slot: sl, glow });
+      for (let sl = 0; sl < PREBAKE_SLOTS; sl++) jobs.push({ pose: 'attack', move: m, slot: sl, glow });
+    }
+  };
+  addMoves(true, moves);
+  addMoves(false, moves.filter((m) => !bakeGlow(m)));
+  let next = 0;
   const tick = () => {
     idleId = null;
     timerId = null;
     if (cancelled) return;
-    if (step === 0) {
-      // The ultimate starts with a glowing idle/charge frame before the dash. Without this entry,
-      // drawHero3DToCanvas builds it synchronously on the first combat frame and hitches the scene.
-      bake('idle', undefined, 0, true);
-      bake('dash', undefined, 0, true);
-      bake('dash', undefined, 0, false);
-      step = 1;
+    // Frames already baked cost nothing: skip them without yielding. Two renders per turn at most.
+    let baked = 0;
+    while (next < jobs.length && baked < 2) {
+      const j = jobs[next++];
+      if (bake(j.pose, j.move, j.slot / (PREBAKE_SLOTS - 1), j.glow)) baked++;
     }
-    // The ultimate plays every blow of the kit with glowing eyes, a plain combo without: ultimate frames first.
-    const jobs = [
-      ...moves.map((m) => ({ move: m, glow: true })),
-      ...moves.filter((m) => !bakeGlow(m)).map((m) => ({ move: m, glow: false })),
-    ];
-    const jobIndex = Math.floor((step - 1) / PREBAKE_SLOTS);
-    if (jobIndex >= jobs.length) return;
-    const slot = (step - 1) % PREBAKE_SLOTS;
-    const t = slot / (PREBAKE_SLOTS - 1);
-    bake('attack', jobs[jobIndex].move, t, jobs[jobIndex].glow);
-    step++;
-    if (!cancelled) {
+    if (next < jobs.length) {
       if (browser.requestIdleCallback) idleId = browser.requestIdleCallback(tick);
-      else timerId = window.setTimeout(tick, 32);
+      else timerId = window.setTimeout(tick, 16);
     }
   };
   if (browser.requestIdleCallback) idleId = browser.requestIdleCallback(tick);
