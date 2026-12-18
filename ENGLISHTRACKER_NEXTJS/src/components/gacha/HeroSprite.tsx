@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getBattleTuning, useBattleTuning, type HeroArtStyle } from '@/components/exercises/vocabulary-blocks/battle-tuning';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
+import { drawHero3DStill } from '@/lib/hero-3d/registry';
 import { onHeroPartsLoaded } from '@/lib/hero-rig/part-renderer';
 import { preloadAllUpgradedHeroParts } from '@/lib/hero-rig/registry';
 import { isUpgradedHeroId, RIG_128_HEIGHT, RIG_128_WIDTH } from '@/lib/hero-rig/skeleton';
@@ -61,6 +62,19 @@ function render(id: string, form: number, artStyle: HeroArtStyle, pixelStyle: Pi
   canvas.height = upgraded ? RIG_128_HEIGHT : 48;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
+  if (artStyle === 'roblox3d') {
+    // Shown large on the reveal stage and in cards: render the 3D hero at 4x the sprite grid so it stays sharp.
+    canvas.width = 512;
+    canvas.height = 384;
+    const hi = canvas.getContext('2d');
+    if (hi && drawHero3DStill(hi, { warriorId: id, form })) {
+      const url = canvas.toDataURL();
+      cache.set(key, url);
+      return url;
+    }
+    canvas.width = upgraded ? RIG_128_WIDTH : 64;
+    canvas.height = upgraded ? RIG_128_HEIGHT : 48;
+  }
   drawHeroCombatSprite(ctx, {
     studentName: 'Hộ vệ',
     form: form as 0 | 1 | 2 | 3 | 4,

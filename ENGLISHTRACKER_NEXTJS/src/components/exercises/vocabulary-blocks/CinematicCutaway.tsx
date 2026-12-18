@@ -23,7 +23,7 @@ function ArtCanvas({ art, layer, className, ...data }: { art: CutawayArt; layer:
     const g = el.getContext('2d');
     if (g) { g.imageSmoothingEnabled = false; g.clearRect(0, 0, el.width, el.height); g.drawImage(bmp, 0, 0); }
   }, [bmp]);
-  return bmp ? <canvas ref={ref} className={className} {...data} /> : null;
+  return bmp ? <canvas ref={ref} className={className} style={layer.type === 'hero' && bmp.width >= 256 ? { imageRendering: 'auto' } : undefined} {...data} /> : null;
 }
 
 function Layers({ shot, art, tint }: { shot: Shot; art: CutawayArt; tint?: string }) {

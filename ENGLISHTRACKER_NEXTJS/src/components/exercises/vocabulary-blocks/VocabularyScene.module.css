@@ -1120,6 +1120,8 @@
   will-change: transform; /* own compositor layer; no filter, which would repaint every frame */
   animation: cutInFace .5s cubic-bezier(.12, .75, .25, 1) both;
 }
+/* The 3D close-up is a smooth render, not pixel art. */
+.scene[data-hero-style='roblox3d'] .cutIn canvas { image-rendering: auto; }
 @keyframes cutInBand { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cutInBar { from { transform: translateX(-24%); } to { transform: translateX(8%); } }
 @keyframes cutInFace { from { transform: translateX(-22%); } to { transform: translateX(0); } }
@@ -1250,4 +1252,14 @@
   background: radial-gradient(ellipse at 50% 80%, var(--evo-c2) 0, transparent 55%);
   background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--evo-c2) 55%, transparent) 0, transparent 55%);
   animation: heroAuraPulse 1.1s ease-in-out infinite alternate;
+}
+
+/* 3D heroes and bosses float without a floor: a soft contact shadow under each grounds them (flat, no glow). */
+.scene[data-hero-style='roblox3d'] .hero::before,
+.monster[data-roblox3d]::before {
+  bottom: 4px;
+  width: 54%;
+  height: .55rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / .38);
 }

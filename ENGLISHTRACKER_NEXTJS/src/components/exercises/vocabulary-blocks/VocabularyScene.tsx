@@ -70,7 +70,7 @@ import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
 import { getBattleTuning } from './battle-tuning';
-import { drawHero3DToCanvas, warmHero3DUltiFrames } from '@/lib/hero-3d/registry';
+import { drawHero3DFaceToCanvas, drawHero3DToCanvas, warmHero3DUltiFrames } from '@/lib/hero-3d/registry';
 import { toBakeSlot } from '@/lib/hero-3d/prebake';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
@@ -1223,7 +1223,8 @@ export default function VocabularyScene({
         face.height = 96;
         face.dataset.front = '1';
         const g = face.getContext('2d');
-        if (g) {
+        // A real close-up of the 3D face (eyes centred, lit, no body and no effects), not a crop of the full-body frame.
+        if (g && !drawHero3DFaceToCanvas(g, { warriorId: actorWarriorId, form: actorForm, glow: true })) {
           g.imageSmoothingEnabled = true;
           g.drawImage(still, 12 * sourceScale, 0, 40 * sourceScale, 31 * sourceScale, 0, 0, 128, 96);
         }
