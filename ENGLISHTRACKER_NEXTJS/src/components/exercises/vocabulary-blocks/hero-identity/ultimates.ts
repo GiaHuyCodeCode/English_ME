@@ -10,7 +10,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   emerald_saber: ['D09_SPEED_BLITZ', { fx: 'fallingLeaves', palette: 'leaf', layer: 'back', at: 'screen' }, { fx: 'clawSwipe', palette: 'heal', actorProxy: 'boss' }, { fx: 'tornado', palette: 'leaf' }],
   crimson_moon: ['D10_THEATRICAL_FINALE', { fx: 'confetti', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'diamondWipe', palette: 'gold', at: 'screen' }, { fx: 'fireworkBurst', palette: 'fire' }],
   lunar_samurai: ['D01_DOMAIN_OVERRIDE', { fx: 'eclipse', palette: 'blood', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'arcane', at: 'screen' }, { fx: 'darkExplosion', palette: 'blood' }],
-  sun_breath: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', palette: 'water', layer: 'back', at: 'floor' }, { fx: 'burnAway', palette: 'gold', at: 'screen' }, { fx: 'fireTornado', palette: 'fire' }],
+  sun_breath: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', palette: 'water', layer: 'back', at: 'floor' }, { fx: 'burnAway', palette: 'gold', at: 'screen' }, { fx: 'hinokamiDance', palette: 'fire' }],
   mist_breath: ['D03_IAIDO_DELAYED', { fx: 'fog', palette: 'ice', layer: 'back', at: 'screen' }, { fx: 'blinds', palette: 'smoke', at: 'screen' }, { fx: 'iceShatter', palette: 'ice' }],
   insect_breath: ['D04_CRITTER_SWARM', { fx: 'butterfly', palette: 'arcane', layer: 'back', at: 'mid' }, { fx: 'poisonCloud', palette: 'neon' }, { fx: 'poisoned', palette: 'poison', actorProxy: 'boss' }],
   love_breath: ['D10_THEATRICAL_FINALE', { fx: 'cherryBlossoms', palette: 'neon', layer: 'back', at: 'screen' }, { fx: 'starIris', palette: 'candy', at: 'screen' }, { fx: 'healingBloom', palette: 'neon' }],
@@ -50,7 +50,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   solar_flux: ['D07_COLOSSAL_DROP', { fx: 'godRays', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'meteor', palette: 'gold', at: 'sky', motion: 'drop' }, { fx: 'burnAway', palette: 'fire', at: 'screen' }],
 
   // 7. Lãnh Địa & Phá Luật (domain)
-  infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'aurora', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'iris', palette: 'night', at: 'screen' }, { fx: 'voidOrb', palette: 'arcane', at: 'mid' }],
+  infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'aurora', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'iris', palette: 'night', at: 'screen' }, { fx: 'unlimitedVoid', palette: 'own' }],
   abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'fireTornado', palette: 'fire' }],
   dream_swordsman: ['D06_CHRONO_GLITCH', { fx: 'runeCircle', palette: 'arcane', layer: 'back', at: 'floor' }, { fx: 'confused', palette: 'arcane', actorProxy: 'boss' }, { fx: 'shatterWipe', palette: 'ice', at: 'screen' }],
   time_sage: ['D06_CHRONO_GLITCH', { fx: 'timeStop', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'glitchWipe', palette: 'gold', at: 'screen' }, { fx: 'heavyLanding', palette: 'gold', actorProxy: 'boss' }],
@@ -68,7 +68,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 10. Hải Tặc (pirate)
   rubber_captain: ['D07_COLOSSAL_DROP', { fx: 'clouds', palette: 'bone', layer: 'back', at: 'screen' }, { fx: 'hammerSmash', palette: 'blood', at: 'sky', motion: 'drop', actorProxy: 'boss' }, { fx: 'cartoonPow', palette: 'volt' }],
-  three_sword: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', palette: 'heal', layer: 'back', at: 'hero' }, { fx: 'slashWipe', palette: 'heal', at: 'screen' }, { fx: 'heavyCleave', palette: 'blood', actorProxy: 'boss' }],
+  three_sword: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', palette: 'heal', layer: 'back', at: 'hero' }, { fx: 'slashWipe', palette: 'heal', at: 'screen' }, { fx: 'asuraDemon', palette: 'heal' }],
   flame_brawler: ['D07_COLOSSAL_DROP', { fx: 'fireflies', palette: 'fire', layer: 'back', at: 'screen' }, { fx: 'meteor', palette: 'lava', at: 'sky', motion: 'drop' }, { fx: 'dissolveBurn', palette: 'fire', actorProxy: 'boss' }],
   dumpling_chef: ['D09_SPEED_BLITZ', { fx: 'haste', palette: 'electric', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'meleeUppercut', palette: 'cyber', actorProxy: 'boss' }, { fx: 'fireTornado', palette: 'electric' }],
 

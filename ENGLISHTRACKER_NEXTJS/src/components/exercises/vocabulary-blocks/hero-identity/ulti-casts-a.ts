@@ -11,7 +11,7 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   emerald_saber: [k('D09','wisp','slashWipe','crescentWave'), k('D02','fallingLeaves','spinSlash','tornado'), k('D07','storm','slashWipe','tornado')],
   thunder_ronin: [k('D03','chargeUp','slashWipe','lightningStrike'), k('D09','storm','chainLightning','thunderclap'), k('D05','storm','slashWipe','dragonCoil')],
   lunar_samurai: [k('D03','fog','slashWipe','crescentWave'), k('D09','eclipse','doubleSlash','crescentWave'), k('D01','eclipse','shatterWipe','crescentWave')],
-  sun_breath: [k('D09','fireRing','swordSlash','crescentWave'), k('D02','godRays','fireTornado','flamePillar'), k('D09','godRays','spinSlash','sunburst')],
+  sun_breath: [k('D09','fireRing','swordSlash','hinokamiDance'), k('D02','godRays','fireTornado','sunHaloDragon'), k('D09','godRays','spinSlash','thirteenthForm')],
   mist_breath: [k('D03', 'fog', 'slashWipe', 'swordSlash'), k('D06', 'fog', 'blinkOut', 'doubleSlash'), k('D01', 'clouds', 'iris', 'spinSlash')],
   insect_breath: [k('D09', 'butterfly', 'meleeThrust', 'poisonCloud'), k('D09', 'fireflies', 'daggerFlurry', 'toxicPuddle'), k('D01', 'butterfly', 'starIris', 'toxicPuddle')],
   love_breath: [k('D09', 'cherryBlossoms', 'whipCrack', 'sparkArc'), k('D02', 'cherryBlossoms', 'vineWhip', 'whipCrack'), k('D10', 'cherryBlossoms', 'starIris', 'fireworkBurst')],
@@ -26,14 +26,14 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   sprout_guardian: [k('D04','fallingLeaves','rootSnare','thorns'), k('D02','fallingLeaves','vineWhip','leafStorm'), k('D08','giantSpirit','rootSnare','leafStorm')],
   // Jujutsu Kaisen
   shadow_summoner: [k('D04','shadowFlames','clawSwipe','darkExplosion'), k('D08','giantSpirit','curse','heavyCleave'), k('D04','shadowLegion','clawSwipe','graspingHands')],
-  infinity_sorcerer: [k('D05','blackHole','implosion','voidOrb'), k('D02','hexSigil','voidOrb','darkExplosion'), k('D01','blackHole','starIris','domainDome')],
+  infinity_sorcerer: [k('D05','blackHole','lapseBlue','voidOrb'), k('D02','hexSigil','lapseBlue','hollowPurple'), k('D01','blackHole','starIris','unlimitedVoid')],
   abyss_king: [k('D09','shadowFlames','slashWipe','heavyCleave'), k('D09','eclipse','daggerFlurry','scytheReap'), k('D01','hexSigil','shatterWipe','domainDome')],
   // Sword Art Online
   azure_blade: [k('D09','chargeUp','doubleSlash','slashBarrage'), k('D09','eclipse','spinSlash','slashBarrage'), k('D01','scanner','glitchWipe','crescentWave')],
   aurora_valkyrie: [k('D09','shootingStars','meleeThrust','spearStreak'), k('D09','godRays','spearStreak','starFall'), k('D09','halo','spearStreak','slashBarrage')],
   // One Piece
   flame_brawler: [k('D05', 'fireRing', 'burnAway', 'flamethrower'), k('D02', 'fireRing', 'fireTornado', 'flamePillar'), k('D07', 'godRays', 'meteor', 'fireBreath')],
-  three_sword: [k('D03','chargeUp','slashWipe','slashBarrage'), k('D09','shadowFlames','doubleSlash','slashBarrage'), k('D01','eclipse','shatterWipe','slashBarrage')],
+  three_sword: [k('D03','chargeUp','slashWipe','oniGiri'), k('D09','shadowFlames','doubleSlash','poundCannon'), k('D01','eclipse','shatterWipe','asuraDemon')],
   rubber_captain: [k('D09','wisp','slashWipe','fistRush'), k('D09','clouds','groundSlam','gearFist'), k('D10','godRays','starIris','giantFist')],
   dumpling_chef: [k('D09', 'fireRing', 'clawSwipe', 'meleeUppercut'), k('D09', 'chargeUp', 'meleeUppercut', 'fireBreath'), k('D02', 'fireRing', 'fireTornado', 'bigExplosion')],
   // Berserk, Attack on Titan, Shield/Spear Hero

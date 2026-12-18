@@ -231,6 +231,15 @@ import * as slashBarrage from '../../../lib/pixelfx/fx/signature/slash-barrage.j
 import * as susanoo from '../../../lib/pixelfx/fx/signature/susanoo.js';
 import * as titan from '../../../lib/pixelfx/fx/signature/titan.js';
 import * as gearFist from '../../../lib/pixelfx/fx/signature/gear-fist.js';
+import * as oniGiri from '../../../lib/pixelfx/fx/signature/oni-giri.js';
+import * as poundCannon from '../../../lib/pixelfx/fx/signature/pound-cannon.js';
+import * as asuraDemon from '../../../lib/pixelfx/fx/signature/asura-demon.js';
+import * as hinokamiDance from '../../../lib/pixelfx/fx/signature/hinokami-dance.js';
+import * as sunHaloDragon from '../../../lib/pixelfx/fx/signature/sun-halo-dragon.js';
+import * as thirteenthForm from '../../../lib/pixelfx/fx/signature/thirteenth-form.js';
+import * as hollowPurple from '../../../lib/pixelfx/fx/signature/hollow-purple.js';
+import * as lapseBlue from '../../../lib/pixelfx/fx/signature/lapse-blue.js';
+import * as unlimitedVoid from '../../../lib/pixelfx/fx/signature/unlimited-void.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -267,6 +276,7 @@ export const PFX = {
   fireworkRocket, confetti, exclamation,
   crescentWave, kiBeam, kiSphere, dragonCoil, spiralOrb, giantSpirit, domainDome, shadowLegion, fistRush, giantFist, spearStreak, slashBarrage,
   susanoo, titan, gearFist,
+  oniGiri, poundCannon, asuraDemon, hinokamiDance, sunHaloDragon, thirteenthForm, hollowPurple, lapseBlue, unlimitedVoid,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;

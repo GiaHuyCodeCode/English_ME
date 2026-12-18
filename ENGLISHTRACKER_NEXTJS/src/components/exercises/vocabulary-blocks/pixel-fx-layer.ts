@@ -565,6 +565,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const palette = resolveCuePalette(cue.palette);
     const extra: Record<string, unknown> = { ...(cue.opts ?? {}) };
     if (at.sparks && cue.palette !== 'own' && 'sparks' in (mod.meta?.options ?? {})) extra.sparks ??= at.sparks;
+    // Signature moves that fly on their own (Hollow Purple, the pound cannon, the dragon) learn how far the target is, in art px.
+    if ('reach' in (mod.meta?.options ?? {})) extra.reach ??= Math.max(80, Math.min(210, Math.abs(at.x - hx) / s));
     spawn(mod, {
       x: isHorizTravel ? at.x : x,
       y: isHorizTravel ? at.y : y,

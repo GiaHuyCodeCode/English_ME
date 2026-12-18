@@ -6,14 +6,14 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     school: 'domain',
     source: { work: 'Jujutsu Kaisen', character: 'Gojo Satoru' },
     techniques: [
-      t('hollowOrb', 'HOLLOW PURPLE!', c('voidOrb', { palette: 'arcane', at: 'mid' })),
-      t('thrust', 'CURSED TECHNIQUE LAPSE: BLUE!', c('implosion', { palette: 'electric', at: 'boss' })),
+      t('hollowOrb', 'HOLLOW PURPLE!', c('hollowPurple', { palette: 'own', at: 'hero' })),
+      t('thrust', 'CURSED TECHNIQUE LAPSE: BLUE!', c('lapseBlue', { palette: 'own', at: 'boss' })),
       t('rushJab', 'INFINITY!', c('shieldBlock', { palette: 'cyber', at: 'hero', actorProxy: 'hero' })),
       t('uppercut', 'REVERSAL: RED!', c('plasmaExplosion', { palette: 'blood', fit: 0.6 })),
       t('aerialRave', 'BLACK FLASH!', c('zapHit', { palette: 'blood' }), c('critHit', { palette: 'shadow' })),
       t('heelDrop', 'SIX EYES!', c('eyeball', { palette: 'cyber', layer: 'back', at: 'hero' }), c('blinkOut', { palette: 'cyber', at: 'hero', actorProxy: 'hero' })),
     ],
-    finisher: fin('HOLLOW TECHNIQUE: PURPLE!', c('voidOrb', { palette: 'arcane', at: 'mid' }), c('arcaneBeam', { at: 'hero', palette: 'arcane' })),
+    finisher: fin('HOLLOW TECHNIQUE: PURPLE!', c('hollowPurple', { palette: 'own', at: 'hero' })),
     ulti: ult('DOMAIN EXPANSION: UNLIMITED VOID'),
   },
   abyss_king: {

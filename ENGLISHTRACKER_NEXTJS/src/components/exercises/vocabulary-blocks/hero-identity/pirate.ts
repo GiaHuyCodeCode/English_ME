@@ -22,14 +22,14 @@ export const PIRATE: Record<string, HeroIdentityData> = {
     school: 'pirate',
     source: { work, character: 'Roronoa Zoro' },
     techniques: [
-      t('slashFlat', 'ONI GIRI!', c('doubleSlash', { palette: 'heal' })),
-      t('thrust', 'HYAKUHACHI POUND HO!', c('energyDisc', { at: 'hero', travel: true, palette: 'heal' })),
+      t('slashFlat', 'ONI GIRI!', c('oniGiri', { palette: 'heal' })),
+      t('thrust', 'HYAKUHACHI POUND HO!', c('poundCannon', { at: 'hero', palette: 'heal' })),
       t('spinSlash', 'TORA GARI!', c('spinSlash', { palette: 'leaf' })),
       t('tripleTornado', 'TATSUMAKI!', c('tornado', { palette: 'heal' })),
       t('aerialRave', 'KING OF HELL: ENMA!', c('spiritFlame', { palette: 'shadow', at: 'hero' }), c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood' })),
-      t('diveSlam', 'RENGOKU ONI GIRI!', c('heavyLanding', { palette: 'heal' })),
+      t('diveSlam', 'RENGOKU ONI GIRI!', c('oniGiri', { palette: 'leaf' }), c('heavyLanding', { palette: 'heal', fit: 0.5 })),
     ],
-    finisher: fin('ASURA: ICHIBUGIN!', c('slashWipe', { palette: 'heal', at: 'screen', fit: 0.7 }), c('critHit', { palette: 'blood' })),
+    finisher: fin('ASURA: ICHIBUGIN!', c('asuraDemon', { palette: 'heal', fit: 0.9 }), c('critHit', { palette: 'blood' })),
     ulti: ult('KYUTORYU ASURA'),
   },
   flame_brawler: {

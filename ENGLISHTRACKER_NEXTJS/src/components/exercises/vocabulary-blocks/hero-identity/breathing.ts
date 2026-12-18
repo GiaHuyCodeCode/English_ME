@@ -94,12 +94,12 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     techniques: [
       t('thrust', 'HINOKAMI KAGURA: CLEAR BLUE SKY!', c('meleeThrust', { palette: 'fire' })),
       t('flowingDance', 'TWISTING WHIRLPOOL!', c('waterfall', { at: 'floor', palette: 'water' })),
-      t('slashDown', 'HINOKAMI KAGURA: DANCE!', c('scytheReap', { palette: 'fire' }), c('sunburst', { fit: 0.4, palette: 'gold' })),
+      t('slashDown', 'HINOKAMI KAGURA: DANCE!', c('hinokamiDance', { palette: 'fire' })),
       t('uppercut', 'FIRE WHEEL!', c('spiritFlame', { palette: 'fire' }), c('fireRing', { palette: 'ember' })),
-      t('aerialRave', 'SUN HALO DRAGON HEAD DANCE!', c('wisp', { layer: 'back', at: 'hero', palette: 'gold' }), c('fireTornado', { palette: 'fire' })),
+      t('aerialRave', 'SUN HALO DRAGON HEAD DANCE!', c('sunHaloDragon', { at: 'hero', palette: 'fire' })),
       t('diveSlam', 'BURNING BONES, SUMMER SUN!', c('flamePillar', { palette: 'fire' })),
     ],
-    finisher: fin('SUN BREATHING: THIRTEENTH FORM!', c('burnAway', { at: 'screen', palette: 'gold', fit: 0.7 }), c('sunburst', { palette: 'fire' })),
+    finisher: fin('SUN BREATHING: THIRTEENTH FORM!', c('thirteenthForm', { palette: 'fire', fit: 1.1 })),
     ulti: ult('SUN BREATHING: THIRTEENTH FORM'),
   },
   mist_breath: {
