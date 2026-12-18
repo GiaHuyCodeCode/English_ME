@@ -14,7 +14,7 @@ function loadSeen(): Set<string> {
   try { return new Set<string>(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')); } catch { return new Set(); }
 }
 function saveSeen(keys: Set<string>) {
-  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...keys].slice(-200))); } catch { /* storage full or blocked */ }
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(keys).slice(-200))); } catch { /* storage full or blocked */ }
 }
 
 /**
