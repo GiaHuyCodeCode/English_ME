@@ -68,7 +68,8 @@ function render(id: string, form: number, artStyle: HeroArtStyle, pixelStyle: Pi
     canvas.height = 384;
     const hi = canvas.getContext('2d');
     if (hi && drawHero3DStill(hi, { warriorId: id, form })) {
-      const url = canvas.toDataURL();
+      // Centre the body on the frame like the 2D sprites, so it sits on the middle of the card, rays and podium.
+      const url = centred(canvas).toDataURL();
       cache.set(key, url);
       return url;
     }

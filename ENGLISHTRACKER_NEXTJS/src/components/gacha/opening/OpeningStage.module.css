@@ -41,7 +41,7 @@
 .hero { image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)) drop-shadow(0 0 24px color-mix(in srgb, var(--hot) 55%, transparent)); display: block; }
 .flip { animation: drop 1.2s cubic-bezier(.3,1.4,.4,1) both; }
 
-@media (max-aspect-ratio: 1/1) { .heroSlot { top: 61%; } }
+@media (max-aspect-ratio: 1/1) { .heroSlot { top: 66%; } }
 
 /* ---- items revealed one by one on the board ---- */
 /* Wide screens: facts 1-2 on the left of the hero, 3-4 on the right. */
@@ -49,19 +49,21 @@
 .item:nth-child(1), .item:nth-child(2) { grid-column: 1; }
 .item:nth-child(3), .item:nth-child(4) { grid-column: 3; text-align: right; border-inline-start: 0; padding-inline-start: 0; border-inline-end: 4px solid var(--accent); padding-inline-end: 10px; }
 .item { border-inline-start: 4px solid var(--accent); padding-inline-start: 10px; animation: itemIn .65s cubic-bezier(.2,1.2,.3,1) both; animation-delay: calc(var(--i) * .5s + .35s); min-width: 0; }
-.itemLabel { font: 700 clamp(12px, 1.3vw, 16px)/1 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--hot); }
-.itemValue { color: color-mix(in srgb, var(--accent) 30%, #fff); margin-top: 6px; font: 800 clamp(18px, 2.7vw, 38px)/1.08 var(--font-display, system-ui); overflow-wrap: anywhere; text-shadow: 0 2px 14px rgba(0,0,0,.6); }
+.itemLabel { display: flex; flex-wrap: wrap; column-gap: .7em; row-gap: 3px; font: 700 clamp(12px, 1.3vw, 16px)/1.1 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--hot); }
+.itemLabel > span { white-space: nowrap; }
+.itemLabelVi { opacity: .8; }
+.itemValue { color: color-mix(in srgb, var(--accent) 30%, #fff); margin-top: 6px; font: 800 clamp(18px, 2.7vw, 38px)/1.08 var(--font-display, system-ui); overflow-wrap: break-word; text-wrap: balance; text-shadow: 0 2px 14px rgba(0,0,0,.6); }
 .itemVi { margin-top: 4px; font: 500 clamp(12px, 1.4vw, 18px)/1.25 system-ui; opacity: .72; }
 .itemNote { margin-top: 4px; font: 500 clamp(12px, 1.1vw, 14px)/1.25 system-ui; opacity: .6; }
 
-/* Tall phone screens: the four facts form a 2x2 grid across the top of the board, clear of the hero below. */
+/* Tall phone screens: the four facts are stacked one per row (label above, value and Vietnamese on one line) so no word is cut, all clear of the hero below. */
 @media (max-aspect-ratio: 1/1) {
-  .items { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; grid-auto-flow: row; align-content: center; gap: 14px 12px; padding: 0 4.5%; }
-  .item:nth-child(n) { grid-column: auto; text-align: left; }
-  .itemLabel { font-size: 12px; letter-spacing: .1em; }
-  .itemValue { margin-top: 4px; font-size: clamp(17px, 5vw, 24px); }
-  .itemVi { font-size: 13px; margin-top: 2px; }
-  .itemNote { font-size: 12px; margin-top: 3px; }
+  .items { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; grid-auto-rows: auto; align-content: center; align-items: start; gap: clamp(5px, 1.1vh, 10px); padding: 0 6%; }
+  .item:nth-child(n) { grid-column: auto; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
+  .itemLabel { flex: 0 0 100%; font-size: 11px; letter-spacing: .1em; }
+  .itemValue { margin-top: 0; font-size: clamp(16px, min(5vw, 2.7vh), 24px); }
+  .itemVi { margin-top: 0; font-size: clamp(12px, min(3.3vw, 1.7vh), 14px); }
+  .itemNote { display: none; }
 }
 
 /* ---- text under the podium ---- */

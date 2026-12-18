@@ -44,7 +44,7 @@ export function UpgradeCeremony({ heroId, name, from, to, onClose }: { heroId: s
       {phase === 'charge' && (
         <div className={styles.stage}>
           <div className={styles.card}>
-            <HeroSprite heroId={heroId} form={Math.min(4, from)} scale={5} label={name} />
+            <HeroSprite heroId={heroId} form={Math.min(4, from)} scale={4} label={name} />
             <span className={styles.chargeBar}><i /></span>
           </div>
           <p className={styles.line}>Đủ MP. Đang nén sức mạnh…</p>
@@ -64,7 +64,7 @@ export function UpgradeCeremony({ heroId, name, from, to, onClose }: { heroId: s
         <div className={styles.stage}>
           <div className={styles.born}>
             <div className={styles.rays} aria-hidden="true" />
-            <HeroSprite heroId={heroId} form={Math.min(4, to)} scale={5} label={name} />
+            <HeroSprite className={styles.sprite} heroId={heroId} form={Math.min(4, to)} scale={4} label={name} />
           </div>
           <p className={styles.formName}>
             <FormCrest star={Math.min(4, to)} size={36} />

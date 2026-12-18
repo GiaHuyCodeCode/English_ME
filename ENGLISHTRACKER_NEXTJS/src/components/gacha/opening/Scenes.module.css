@@ -52,7 +52,7 @@
 @keyframes stageIn { from { filter: brightness(2.4) saturate(.4); } to { filter: none; } }
 @keyframes boardIn { from { transform: scaleX(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pyro { from { transform: scaleY(.72); opacity: .75; } to { transform: scaleY(1.08); opacity: 1; } }
-@media (max-aspect-ratio: 1/1) { .board { top: 11%; height: 30%; } .podium { top: 61%; } }
+@media (max-aspect-ratio: 1/1) { .board { top: 9%; height: 33%; } .podium { top: 63%; } }
 @media (prefers-reduced-motion: reduce) { .rays, .beams i, .pyro, .stageSet, .board { animation: none; } .rung, .neonLines line, .neonLines rect { transition: none; } }
 
 @media (min-aspect-ratio: 1/1) and (max-height: 720px) { .board { top: 9%; height: 37%; } }
