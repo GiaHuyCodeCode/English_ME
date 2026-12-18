@@ -6,7 +6,7 @@ export const TOWER: Record<string, HeroIdentityData> = {
     school: 'tower',
     source: { work: 'Tower of God', character: 'Twenty-Fifth Bam' },
     techniques: [
-      t('thrust', 'SHINSU BAANG!', c('waterOrb', { at: 'hero', travel: true, fit: 0.4, palette: 'water' })),
+      t('thrust', 'SHINSU BAANG!', c('slayerWave', { at: 'hero', travel: true, fit: 0.4, palette: 'water' })),
       t('rushJab', 'SHINSU MYUN!', c('waterJet', { at: 'hero', palette: 'water' })),
       t('spinSlash', 'GREEN APRIL!', c('butterfly', { layer: 'back', at: 'mid', palette: 'cyber' }), c('vineWhip', { palette: 'heal' })),
       t('quakeStomp', 'SHINSU SOO!', c('whirlpool', { at: 'floor', palette: 'water' })),
@@ -20,7 +20,7 @@ export const TOWER: Record<string, HeroIdentityData> = {
     school: 'tower',
     source: { work: 'Tower of God', character: 'Khun Aguero Agnis' },
     techniques: [
-      t('thrust', 'BLUE LIGHTNING SPEAR!', c('iceLance', { at: 'hero', travel: true, palette: 'ice' })),
+      t('thrust', 'BLUE LIGHTNING SPEAR!', c('iceLanceRain', { at: 'hero', travel: true, palette: 'ice' })),
       t('slashFlat', 'FLOWER OF THUNDER!', c('jellyfish', { layer: 'back', at: 'mid', palette: 'electric' }), c('chainLightning', { at: 'hero', palette: 'electric' })),
       t('slashUp', 'BLUE ICE BLADE!', c('crystalShard', { at: 'mid', palette: 'ice' }), c('iceCrystal', { fit: 0.5, palette: 'ice' })),
       t('launcher', 'LIGHTHOUSE STRIKE!', c('hologram', { layer: 'back', at: 'boss', palette: 'cyber', fit: 0.55 }), c('laserBolt', { at: 'hero', travel: true, palette: 'ice' })),
@@ -34,7 +34,7 @@ export const TOWER: Record<string, HeroIdentityData> = {
     school: 'tower',
     source: { work: 'Tower of God', character: 'Rak Wraithraiser' },
     techniques: [
-      t('thrust', 'BLACK SPEAR!', c('meleeThrust', { palette: 'stone' })),
+      t('thrust', 'BLACK SPEAR!', c('thunderSpear', { palette: 'stone' })),
       t('slashDown', 'TURTLE SMASH!', c('hammerSmash', { palette: 'earth' })),
       t('spinSlash', 'GATOR SPEAR SPIN!', c('spearSweep', { palette: 'earth' })),
       t('uppercut', 'PREY HUNT!', c('earthSpike', { palette: 'stone' })),
@@ -48,7 +48,7 @@ export const TOWER: Record<string, HeroIdentityData> = {
     school: 'tower',
     source: { work: 'Fate/stay night', character: 'Cu Chulainn' },
     techniques: [
-      t('thrust', 'GAE BOLG!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 }), c('shadowFlames', { fit: 0.4, palette: 'blood' })),
+      t('thrust', 'GAE BOLG!', c('gaeBolg', { at: 'hero', actorProxy: 'boss', palette: 'blood', fit: 0.55 }), c('shadowFlames', { fit: 0.4, palette: 'blood' })),
       t('spinSlash', 'LANCER SWEEP!', c('spearSweep', { palette: 'blood' })),
       t('rushJab', 'RUNE STONES!', c('runeCircle', { fit: 0.5, palette: 'blood' })),
       t('launcher', 'HOUND OF CULANN!', c('clawSwipe', { palette: 'arcane' })),
@@ -62,7 +62,7 @@ export const TOWER: Record<string, HeroIdentityData> = {
     school: 'tower',
     source: { work: 'Tate no Yuusha', character: 'Kitamura Motoyasu' },
     techniques: [
-      t('thrust', 'METEOR SPEAR!', c('meleeThrust', { palette: 'gold' })),
+      t('thrust', 'METEOR SPEAR!', c('meteorSpear', { palette: 'gold' })),
       t('spinSlash', 'SPIRAL STRIKE!', c('spearSweep', { palette: 'volt' })),
       t('slashUp', 'AIR STRIKE JAVELIN!', c('arrow', { at: 'hero', travel: true, palette: 'gold' })),
       t('launcher', 'BRIONAC!', c('arcaneBeam', { at: 'hero', palette: 'gold' })),

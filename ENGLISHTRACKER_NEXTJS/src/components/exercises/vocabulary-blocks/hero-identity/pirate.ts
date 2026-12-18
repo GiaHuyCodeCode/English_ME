@@ -8,7 +8,7 @@ export const PIRATE: Record<string, HeroIdentityData> = {
     school: 'pirate',
     source: { work, character: 'Monkey D. Luffy' },
     techniques: [
-      t('slashUp', 'GOMU GOMU NO PISTOL!', c('meleeThrust', { palette: 'blood' })),
+      t('slashUp', 'GOMU GOMU NO PISTOL!', c('gomuGatling', { at: 'hero', palette: 'blood' })),
       t('roundKick', 'GOMU GOMU NO WHIP!', c('whipCrack', { palette: 'blood' })),
       t('slashDown', 'GOMU GOMU NO GATLING!', c('bulletTracer', { at: 'hero', travel: true, palette: 'ember' })),
       t('uppercut', 'GEAR SECOND: JET BAZOOKA!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.5 }), c('poof', { palette: 'smoke' })),

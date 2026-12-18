@@ -34,7 +34,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Uraraka Ochaco' },
     techniques: [
-      t('rushJab', 'ZERO GRAVITY!', c('tractorBeam', { fit: 0.55, palette: 'neon' })),
+      t('rushJab', 'ZERO GRAVITY!', c('meteorRain', { fit: 0.55, palette: 'neon' })),
       t('drillSpin', 'GUNHEAD MARTIAL ARTS!', c('parry', { palette: 'neon' })),
       t('slashDown', 'RELEASE!', c('heavyLanding', { palette: 'stone' })),
       t('uppercut', 'GRAVITY LIFT!', c('powerStar', { at: 'mid', palette: 'neon' })),
@@ -76,7 +76,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Garou' },
     techniques: [
-      t('slashFlat', 'WATER STREAM ROCK SMASHING FIST!', c('whirlpool', { fit: 0.5, palette: 'water' })),
+      t('slashFlat', 'WATER STREAM ROCK SMASHING FIST!', c('flowingWaterFist', { fit: 0.5, palette: 'water' })),
       t('roundKick', 'WHIRLWIND IRON CUTTING FIST!', c('parry', { palette: 'electric' })),
       t('phantomDash', 'HERO HUNT!', c('clawSwipe', { palette: 'blood' })),
       t('uppercut', 'COSMIC FEAR: GAMMA RAY BURST!', c('glitchWipe', { at: 'screen', palette: 'night', fit: 0.5 }), c('plasmaExplosion', { fit: 0.5, palette: 'arcane' })),
@@ -90,7 +90,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Tatsumaki' },
     techniques: [
-      t('slashFlat', 'PSYCHIC GRIP!', c('implosion', { palette: 'heal' })),
+      t('slashFlat', 'PSYCHIC GRIP!', c('psychicCrush', { palette: 'heal' })),
       t('spinSlash', 'TORNADO OF TERROR!', c('tornado', { palette: 'heal' })),
       t('slashUp', 'PSYCHIC LIFT!', c('tractorBeam', { fit: 0.6, palette: 'matrix' })),
       t('quakeStomp', 'DEBRIS STORM!', c('jellyfish', { layer: 'back', at: 'mid', palette: 'matrix' }), c('boulder', { at: 'hero', palette: 'stone' })),

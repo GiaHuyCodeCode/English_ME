@@ -34,7 +34,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Legend of the Northern Blade', character: 'Jin Mu-won' },
     techniques: [
-      t('slashDown', 'NORTHERN HEAVENLY SWORD!', c('heavyCleave', { palette: 'shadow' })),
+      t('slashDown', 'NORTHERN HEAVENLY SWORD!', c('northernFrost', { at: 'hero', palette: 'shadow' })),
       t('thrust', 'NORTH STAR THRUST!', c('starFall', { palette: 'cyber' })),
       t('slashFlat', 'BLACK SWORD QI!', c('energyDisc', { at: 'hero', travel: true, palette: 'shadow' })),
       t('quakeStomp', 'NORTHERN HEAVEN DESCENDS!', c('fog', { layer: 'back', at: 'screen', palette: 'shadow', fit: 0.55 })),
@@ -48,7 +48,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Nano Machine', character: 'Cheon Yeo-woon' },
     techniques: [
-      t('rushJab', 'HEAVENLY DEMON PALM!', c('scanner', { at: 'boss', actorProxy: 'boss', palette: 'cyber', fit: 0.55 })),
+      t('rushJab', 'HEAVENLY DEMON PALM!', c('nanoCircuit', { at: 'boss', actorProxy: 'boss', palette: 'cyber', fit: 0.55 })),
       t('thrust', 'NANO ANALYSIS STRIKE!', c('laserBolt', { at: 'hero', travel: true, palette: 'cyber' })),
       t('slashUp', 'DEMONIC SWORD QI!', c('shadowFlames', { fit: 0.5, palette: 'arcane' })),
       t('uppercut', 'BLOOD DEMON RISE!', c('glitch', { at: 'boss', actorProxy: 'boss', palette: 'cyber', fit: 0.55 })),

@@ -62,7 +62,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'devil',
     source: { work: 'Tokyo Ghoul', character: 'Suzuya Juuzou' },
     techniques: [
-      t('spinSlash', 'JASON SCYTHE!', c('scytheReap', { palette: 'blood' })),
+      t('spinSlash', 'JASON SCYTHE!', c('quinqueScythe', { palette: 'blood' })),
       t('rushJab', 'SCORPION KNIVES!', c('daggerFlurry', { palette: 'metal' })),
       t('slashFlat', 'QUINQUE: 13\'S JASON!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
       t('uppercut', 'STITCH BREAK!', c('arrow', { at: 'hero', travel: true, palette: 'metal' })),
@@ -76,7 +76,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'devil',
     source: { work: 'Spy x Family', character: 'Yor Forger' },
     techniques: [
-      t('thrust', 'THORN PRINCESS STILETTO!', c('meleeThrust', { palette: 'gold' })),
+      t('thrust', 'THORN PRINCESS STILETTO!', c('thornNeedles', { palette: 'gold' })),
       t('rushJab', 'NEEDLE FLURRY!', c('daggerFlurry', { palette: 'blood' })),
       t('roundKick', 'BLOODY KICK!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
       t('uppercut', 'GARDENER\'S ORDER!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'blood' })),
@@ -90,7 +90,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'devil',
     source: { work: 'Chainsaw Man', character: 'Denji' },
     techniques: [
-      t('slashDown', 'CHAINSAW RIP!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 }), c('sparkArc', { fit: 0.4, palette: 'ember' })),
+      t('slashDown', 'CHAINSAW RIP!', c('chainsawRev', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 }), c('sparkArc', { fit: 0.4, palette: 'ember' })),
       t('drillSpin', 'BRRRRRRM!', c('spinSlash', { palette: 'ember' })),
       t('rushJab', 'POCHITA STARTER!', c('ricochet', { palette: 'ember' })),
       t('launcher', 'CHAIN HOOK!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
@@ -104,7 +104,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     school: 'devil',
     source: { work: 'Chainsaw Man', character: 'Reze' },
     techniques: [
-      t('roundKick', 'BOOM!', c('smallExplosion', { fit: 0.45, palette: 'lava' })),
+      t('roundKick', 'BOOM!', c('bombKiss', { fit: 0.45, palette: 'lava' })),
       t('thrust', 'PIN PULL!', c('hitSpark', { at: 'hero', palette: 'fire' }), c('grenade', { fit: 0.5, palette: 'lava' })),
       t('phantomDash', 'TORPEDO!', c('rocket', { at: 'hero', travel: true, palette: 'fire' })),
       t('quakeStomp', 'CARPET BOMB!', c('fireworkRocket', { at: 'hero', motion: 'arc', palette: 'lava' })),

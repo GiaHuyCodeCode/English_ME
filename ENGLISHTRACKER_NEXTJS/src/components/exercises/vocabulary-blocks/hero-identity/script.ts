@@ -34,7 +34,7 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     school: 'stage',
     source: { work: 'Vocaloid', character: 'Hatsune Miku' },
     techniques: [
-      t('spinSlash', 'TWIN TAIL SPIN!', c('powerStar', { at: 'mid', palette: 'cyber' }), c('bubbles', { fit: 0.4, palette: 'cyber' })),
+      t('spinSlash', 'TWIN TAIL SPIN!', c('concertWave', { at: 'mid', palette: 'cyber' }), c('bubbles', { fit: 0.4, palette: 'cyber' })),
       t('rushJab', 'LEEK SWING!', c('confetti', { layer: 'back', at: 'screen', palette: 'candy', fit: 0.55 })),
       t('thrust', 'HIGH NOTE BEAM!', c('laserBolt', { at: 'hero', travel: true, palette: 'cyber' })),
       t('uppercut', 'WORLD IS MINE!', c('charmed', { at: 'boss', actorProxy: 'boss', palette: 'candy', fit: 0.55 })),
@@ -48,7 +48,7 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     school: 'stars',
     source: { work: 'unOrdinary', character: 'John Doe' },
     techniques: [
-      t('rushJab', 'ABILITY COPY!', c('glitch', { at: 'hero', actorProxy: 'hero', palette: 'shadow', fit: 0.55 })),
+      t('rushJab', 'ABILITY COPY!', c('kineticQuake', { at: 'hero', actorProxy: 'hero', palette: 'shadow', fit: 0.55 })),
       t('slashUp', 'GREEN PULSE!', c('manaBurst', { fit: 0.5, palette: 'volt' })),
       t('thrust', 'KING\'S MIMIC!', c('plasmaShot', { at: 'hero', travel: true, palette: 'shadow' })),
       t('quakeStomp', 'ABILITY NULLIFY!', c('empBlast', { fit: 0.5, palette: 'volt' })),

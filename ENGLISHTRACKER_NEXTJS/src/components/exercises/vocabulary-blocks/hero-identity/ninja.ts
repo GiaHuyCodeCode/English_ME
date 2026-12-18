@@ -22,7 +22,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'chakra',
     source: { work, character: 'Uzumaki Naruto' },
     techniques: [
-      t('cloneRush', 'SHADOW CLONE JUTSU!', c('poof', { palette: 'smoke' }), c('bulletImpact', { palette: 'gold' })),
+      t('cloneRush', 'SHADOW CLONE JUTSU!', c('rasengan', { palette: 'smoke' }), c('bulletImpact', { palette: 'gold' })),
       t('slashFlat', 'UZUMAKI BARRAGE!', c('frog', { layer: 'back', at: 'floor', palette: 'ember' }), c('bluntHit', { palette: 'gold' })),
       t('slashDown', 'KURAMA CHAKRA CLAW!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.5 }), c('clawSwipe', { palette: 'ember' })),
       t('spiralOrb', 'ODAMA RASENGAN!', c('arcaneOrb', { palette: 'electric' }), c('manaBurst', { fit: 0.5, palette: 'electric' })),
@@ -36,7 +36,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'chakra',
     source: { work, character: 'Uchiha Sasuke' },
     techniques: [
-      t('chidoriLance', 'CHIDORI!', c('chainLightning', { at: 'hero', palette: 'electric' })),
+      t('chidoriLance', 'CHIDORI!', c('kirin', { at: 'hero', palette: 'electric' })),
       t('slashFlat', 'CHIDORI SWORD!', c('eyeball', { layer: 'back', at: 'hero', palette: 'blood' }), c('zapHit', { palette: 'electric' })),
       t('slashUp', "LION'S BARRAGE!", c('snake', { layer: 'back', at: 'floor', palette: 'shadow' }), c('empBlast', { palette: 'electric' })),
       t('launcher', 'CHIDORI SHARP SPEAR!', c('lightningStrike', { fit: 0.4, palette: 'electric' })),
@@ -50,7 +50,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'chakra',
     source: { work, character: 'Hatake Kakashi' },
     techniques: [
-      t('slashUp', 'WHITE LIGHT CHAKRA SABRE!', c('swordSlash', { palette: 'electric' })),
+      t('slashUp', 'WHITE LIGHT CHAKRA SABRE!', c('kamui', { palette: 'electric' })),
       t('chidoriLance', 'RAIKIRI!', c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'electric', fit: 0.55 }), c('zapHit', { palette: 'electric' })),
       t('slashDown', 'LIGHTNING HOUND!', c('clawSwipe', { palette: 'electric' })),
       t('quakeStomp', 'EARTH STYLE: MUD WALL!', c('earthSpike', { palette: 'earth' })),
@@ -64,7 +64,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'clan',
     source: { work, character: 'Inuzuka Kiba' },
     techniques: [
-      t('rushJab', 'FANG OVER FANG!', c('clawSwipe', { palette: 'dust' })),
+      t('rushJab', 'FANG OVER FANG!', c('gatsuga', { at: 'hero', palette: 'dust' })),
       t('uppercut', 'PASSING FANG!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'ember', fit: 0.5 })),
       t('roundKick', 'DYNAMIC MARKING!', c('acidSplash', { palette: 'gold' })),
       t('slashDown', 'BEAST HUMAN CLONE!', c('smokeBomb', { palette: 'dust', fit: 0.5 }), c('clawSwipe', { palette: 'ember' })),
@@ -78,7 +78,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'clan',
     source: { work, character: 'Sai' },
     techniques: [
-      t('slashDown', 'SUPER BEAST IMITATING DRAWING!', c('snake', { layer: 'back', at: 'floor', palette: 'smoke' }), c('shadowTendrils', { fit: 0.6, palette: 'smoke' })),
+      t('slashDown', 'SUPER BEAST IMITATING DRAWING!', c('inkBeasts', { at: 'hero', layer: 'back', palette: 'smoke' }), c('shadowTendrils', { fit: 0.6, palette: 'smoke' })),
       t('slashUp', 'INK SNAKES!', c('vineWhip', { palette: 'smoke' })),
       t('launcher', 'INK LIONS!', c('clawSwipe', { palette: 'bone' })),
       t('phantomDash', 'INK MIST!', c('pixelDissolve', { at: 'screen', palette: 'smoke', fit: 0.5 })),
@@ -92,7 +92,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'clan',
     source: { work, character: 'Aburame Shino' },
     techniques: [
-      t('slashFlat', 'PARASITIC INSECTS!', c('fireflies', { layer: 'back', at: 'screen', palette: 'poison', fit: 0.6 }), c('poisonCloud', { fit: 0.5, palette: 'shadow' })),
+      t('slashFlat', 'PARASITIC INSECTS!', c('kikaichu', { layer: 'back', at: 'screen', palette: 'poison', fit: 0.6 }), c('poisonCloud', { fit: 0.5, palette: 'shadow' })),
       t('thrust', 'INSECT CLONE!', c('poof', { palette: 'shadow' }), c('lifeSteal', { at: 'boss', actorProxy: 'boss', palette: 'poison' })),
       t('drillSpin', 'BUG SWARM DRILL!', c('tornado', { fit: 0.6, palette: 'shadow' })),
       t('uppercut', 'INSECT JAR TECHNIQUE!', c('sporeBurst', { fit: 0.6, palette: 'poison' })),

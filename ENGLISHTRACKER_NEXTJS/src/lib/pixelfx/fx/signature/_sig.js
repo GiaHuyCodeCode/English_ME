@@ -65,3 +65,19 @@ export function bolt(p, x0, y0, x1, y1, k, amp, h, seed, c, core, a) {
   }
   return [px, py];
 }
+
+const W = "#ffffff";
+/** A generic hit burst at (x,y): glow, ring, rays and sparks. e = 0..1 progress, a = fade. */
+export function burst(p, x, y, e, C, a, h, size = 1) {
+  if (a <= 0.02) return;
+  p.glow(x, y, (14 + 30 * e) * size, C[3], 0.7 * a); p.disc(x, y, (8 * (1 - e) + 1) * size, W, a);
+  p.ring(x, y, (4 + 30 * e) * size, 3, C[3], a); rays(p, x, y, 8, 3 * size, (10 + 34 * e) * size, 0.2, 0.3, C[2], a);
+  for (let i = 0; i < 10; i++) { const an = h(i) * 6.28, d = (6 + 34 * e * (0.4 + h(i + 3))) * size; p.dot(x + Math.cos(an) * d, y + Math.sin(an) * d * 0.8, i % 2 ? C[4] : C[3], a); }
+}
+/** A charged horizontal energy beam from the hero: orb, growing beam of width w, hit burst at `reach`. */
+export function beamShot(p, u, reach, w, C, h, ch = 0.25, wob = 0.14) {
+  const fa = fade(u, 0.8, 1), e = ease(Math.min(1, Math.max(0, (u - ch) / 0.18)));
+  if (u < ch + 0.22) { const k = Math.min(1, u / ch), g = u < ch ? 1 : 1 - (u - ch) / 0.22; p.glow(0, 0, (6 + w * 1.5 * k) * g, C[3], 0.75); p.disc(0, 0, (2 + w * 0.55 * k) * g, C[2], 1); p.disc(0, 0, (1 + w * 0.32 * k) * g, W, 1); for (let i = 0; i < 6; i++) { const an = i * 1.047 + u * 9, d = (16 - 12 * k) * (1 - 0.3 * i / 6); p.dot(Math.cos(an) * d, Math.sin(an) * d, C[4], k); } }
+  if (e > 0) { const L = (reach - 4) * e, ww = w * (1 + wob * Math.sin(u * 90)); p.beam(0, 0, L, 0, ww * 1.8, C[2], 0.5 * fa); p.beam(0, 0, L, 0, ww * 1.15, C[3], 0.9 * fa); p.beam(0, 0, L, 0, ww * 0.5, W, fa); p.disc(L, 0, ww * 0.95, C[3], fa); for (let i = 0; i < 6; i++) { const sx = ((u * 5 + i / 6) % 1) * L; p.dot(sx, (i % 2 ? -1 : 1) * ww * 0.9, C[4], 0.8 * fa); } }
+  if (u > ch + 0.14) burst(p, reach - 4, 0, ease((u - ch - 0.14) / 0.5), C, fa, h, Math.min(1.1, w / 14 + 0.5));
+}

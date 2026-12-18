@@ -34,7 +34,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'alchemy',
     source: { work: 'Fullmetal Alchemist', character: 'Mei Chang' },
     techniques: [
-      t('spinSlash', 'ALKAHESTRY: KUNAI CIRCLE!', c('arrow', { at: 'hero', travel: true, palette: 'gold' })),
+      t('spinSlash', 'ALKAHESTRY: KUNAI CIRCLE!', c('alkahestLotus', { at: 'hero', travel: true, palette: 'gold' })),
       t('phantomDash', 'DRAGON PULSE!', c('runeCircle', { layer: 'back', at: 'floor', palette: 'gold', fit: 0.55 }), c('manaBurst', { fit: 0.5, palette: 'heal' })),
       t('slashUp', 'ALKAHESTRY HEALING!', c('healAoe', { at: 'floor', fit: 0.6, palette: 'heal' })),
       t('launcher', 'GOLDEN LANCE!', c('blessing', { at: 'hero', actorProxy: 'hero', palette: 'heal', fit: 0.55 })),
@@ -48,7 +48,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'machina',
     source: { work: 'Dr. Stone', character: 'Ishigami Senku' },
     techniques: [
-      t('spinSlash', 'SULFA DRUG BLAST!', c('potion', { at: 'hero', motion: 'arc', palette: 'matrix' })),
+      t('spinSlash', 'SULFA DRUG BLAST!', c('stoneRevival', { at: 'hero', motion: 'arc', palette: 'matrix' })),
       t('roundKick', 'GLASS FLASK THROW!', c('bulletImpact', { palette: 'matrix' })),
       t('slashUp', 'ELECTRIC TESLA SPARK!', c('teslaCoil', { fit: 0.6, palette: 'electric' })),
       t('quakeStomp', 'GUNPOWDER BLAST!', c('grenade', { fit: 0.6, palette: 'ember' })),
@@ -62,7 +62,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'machina',
     source: { work: 'The Greatest Estate Developer', character: 'Lloyd Frontera' },
     techniques: [
-      t('slashDown', 'MONEY THROW!', c('coinSpin', { at: 'hero', motion: 'arc', palette: 'gold' })),
+      t('slashDown', 'MONEY THROW!', c('blueprintBuild', { at: 'hero', motion: 'arc', palette: 'gold' })),
       t('thrust', 'CIVIL ENGINEERING!', c('hologram', { layer: 'back', at: 'mid', palette: 'cyber', fit: 0.55 }), c('boulder', { at: 'hero', palette: 'earth' })),
       t('quakeStomp', 'WATERWAY DIG!', c('waterfall', { at: 'floor', palette: 'water' })),
       t('launcher', 'SUSPENSION BRIDGE!', c('cannonball', { at: 'hero', palette: 'earth' })),
@@ -76,7 +76,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'machina',
     source: { work: 'Tengen Toppa Gurren Lagann', character: 'Simon' },
     techniques: [
-      t('rocketPunch', 'LAGANN IMPACT!', c('rocket', { at: 'hero', travel: true, palette: 'matrix' })),
+      t('rocketPunch', 'LAGANN IMPACT!', c('gigaDrill', { at: 'hero', travel: true, palette: 'matrix' })),
       t('thrust', 'DRILL THRUST!', c('jetpack', { at: 'hero', palette: 'fire' })),
       t('quakeStomp', 'LAGANN DRILL RISE!', c('earthSpike', { palette: 'gold' })),
       t('rushJab', 'GIGA DRILL MISSILES!', c('homingMissile', { at: 'hero', palette: 'matrix' })),
@@ -90,7 +90,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'machina',
     source: { work: 'Dragon Ball', character: 'Bulma' },
     techniques: [
-      t('phantomDash', 'HOI-POI CAPSULE!', c('teleporterPad', { at: 'floor', palette: 'cyber' }), c('poof', { palette: 'cyber' })),
+      t('phantomDash', 'HOI-POI CAPSULE!', c('capsulePoof', { at: 'floor', palette: 'cyber' }), c('poof', { palette: 'cyber' })),
       t('drillSpin', 'DRAGON RADAR PING!', c('scanner', { at: 'boss', actorProxy: 'boss', palette: 'matrix', fit: 0.55 })),
       t('spinSlash', 'CAPSULE MOTORBIKE!', c('muzzlePistol', { at: 'hero', palette: 'cyber' })),
       t('launcher', 'GRAVITY ROOM!', c('warpIn', { at: 'boss', actorProxy: 'boss', palette: 'cyber', fit: 0.55 })),
@@ -104,7 +104,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'machina',
     source: { work: 'Cyberpunk: Edgerunners', character: 'Lucy' },
     techniques: [
-      t('slashUp', 'MONOWIRE!', c('whipCrack', { palette: 'ember' })),
+      t('slashUp', 'MONOWIRE!', c('netrunnerHack', { palette: 'ember' })),
       t('thrust', 'NETRUNNER QUICKHACK!', c('glitch', { at: 'boss', actorProxy: 'boss', palette: 'neon', fit: 0.55 })),
       t('phantomDash', 'SANDEVISTAN DASH!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'cyber', fit: 0.55 })),
       t('launcher', 'MONOWIRE LASH!', c('hologram', { layer: 'back', at: 'mid', palette: 'cyber', fit: 0.55 }), c('sparkArc', { fit: 0.4, palette: 'neon' })),
