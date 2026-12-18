@@ -387,6 +387,8 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     '--hot': hot,
     '--tear-dur': `${tearDur}s`,
     '--fact-dur': `${factDur}s`,
+    // Where the hero's body is centred (its feet sit on the slot line): the aura and the rays centre here.
+    '--hero-cy': `${Math.round(view.h * (portrait ? 0.61 : 0.55) - 24 * heroScale)}px`,
   } as CSSProperties;
 
   // The corridor wears the chest's colours until fakeout/pity gold takes over: the hero stays a surprise until the flip.

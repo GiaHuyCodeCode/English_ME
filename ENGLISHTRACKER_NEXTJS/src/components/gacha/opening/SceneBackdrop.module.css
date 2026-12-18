@@ -11,7 +11,7 @@
   background: linear-gradient(90deg, transparent, var(--hot) 40%, #fff 50%, transparent); animation: cut 3.2s ease-out infinite; animation-delay: calc(var(--i) * .55s); }
 
 /* arcane: nested magic circles and rising runes */
-.arcane { background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--main) 38%, transparent), transparent 62%), linear-gradient(var(--dark), #05050c 85%); }
+.arcane { background: radial-gradient(circle at 50% var(--hero-cy, 42%), color-mix(in srgb, var(--main) 38%, transparent), transparent 62%), linear-gradient(var(--dark), #05050c 85%); }
 .arcane i:nth-child(1) { left: 50%; top: 42%; width: 78vmin; height: 78vmin; margin: -39vmin 0 0 -39vmin; border-radius: 50%; border: 3px dashed var(--hot); opacity: .55; animation: spin 36s linear infinite; }
 .arcane i:nth-child(2) { left: 50%; top: 42%; width: 54vmin; height: 54vmin; margin: -27vmin 0 0 -27vmin; border-radius: 50%; border: 2px solid var(--main); box-shadow: 0 0 24px var(--main); opacity: .7; animation: spin 24s linear infinite reverse; }
 .arcane i:nth-child(3) { left: 50%; top: 42%; width: 30vmin; height: 30vmin; margin: -15vmin 0 0 -15vmin; background: repeating-conic-gradient(var(--hot) 0 4deg, transparent 4deg 30deg); border-radius: 50%; opacity: .35; animation: spin 18s linear infinite; }
@@ -19,8 +19,8 @@
 
 /* aura: a burst of rays, columns of energy and cracked ground */
 .aura { background: radial-gradient(ellipse at 50% 105%, color-mix(in srgb, var(--main) 70%, transparent), transparent 62%), linear-gradient(var(--dark), #05050c 88%); }
-.aura i:nth-child(1) { left: -25%; top: -25%; width: 150%; height: 150%; background: repeating-conic-gradient(from 0deg at 50% 62%, color-mix(in srgb, var(--hot) 55%, transparent) 0 2.5deg, transparent 2.5deg 14deg);
-  -webkit-mask: radial-gradient(circle at 50% 62%, transparent 8%, #000 60%); mask: radial-gradient(circle at 50% 62%, transparent 8%, #000 60%); animation: spin 40s linear infinite; opacity: .7; }
+.aura i:nth-child(1) { left: -25%; top: -25%; width: 150%; height: 150%; background: repeating-conic-gradient(from 0deg at 50% calc(var(--hero-cy, 62%) + 25dvh), color-mix(in srgb, var(--hot) 55%, transparent) 0 2.5deg, transparent 2.5deg 14deg);
+  -webkit-mask: radial-gradient(circle at 50% calc(var(--hero-cy, 62%) + 25dvh), transparent 8%, #000 60%); mask: radial-gradient(circle at 50% calc(var(--hero-cy, 62%) + 25dvh), transparent 8%, #000 60%); animation: spin 40s linear infinite; opacity: .7; }
 .aura i:nth-child(n+2):nth-child(-n+7) { bottom: 0; left: calc(6% + var(--i) * 15%); width: 4%; height: calc(26% + (var(--i) * 7%)); background: linear-gradient(to top, var(--hot), color-mix(in srgb, var(--main) 60%, transparent) 55%, transparent); transform-origin: 50% 100%; animation: flame .5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.13s); opacity: .8; }
 
 /* shadow: mist, tendrils and watching eyes */
@@ -75,7 +75,7 @@
 
 /* Naruto: Hidden Leaf at sunset */
 .hokage { background: linear-gradient(#ff9b3d, #ff6a2b 45%, #5a1f0a 75%, #1a0a05); }
-.hokage i:nth-child(1) { left: 50%; top: 40%; width: 60vmin; height: 60vmin; margin: -30vmin 0 0 -30vmin; border-radius: 50%; background: conic-gradient(from 0deg, color-mix(in srgb, var(--hot) 55%, transparent), transparent 25%, color-mix(in srgb, var(--hot) 55%, transparent) 50%, transparent 75%); -webkit-mask: radial-gradient(circle, transparent 22%, #000 24%, #000 60%, transparent 62%); mask: radial-gradient(circle, transparent 22%, #000 24%, #000 60%, transparent 62%); animation: spin 14s linear infinite; }
+.hokage i:nth-child(1) { left: 50%; top: var(--hero-cy, 40%); width: 60vmin; height: 60vmin; margin: -30vmin 0 0 -30vmin; border-radius: 50%; background: conic-gradient(from 0deg, color-mix(in srgb, var(--hot) 55%, transparent), transparent 25%, color-mix(in srgb, var(--hot) 55%, transparent) 50%, transparent 75%); -webkit-mask: radial-gradient(circle, transparent 22%, #000 24%, #000 60%, transparent 62%); mask: radial-gradient(circle, transparent 22%, #000 24%, #000 60%, transparent 62%); animation: spin 14s linear infinite; }
 .hokage i:nth-child(2) { left: 0; right: 0; bottom: 0; height: 26%; background: #1a0a05; clip-path: polygon(0 60%, 6% 60%, 6% 30%, 12% 30%, 12% 55%, 20% 55%, 20% 20%, 28% 20%, 28% 50%, 36% 50%, 36% 35%, 46% 35%, 46% 60%, 54% 60%, 54% 25%, 62% 25%, 62% 55%, 70% 55%, 70% 30%, 80% 30%, 80% 50%, 88% 50%, 88% 20%, 94% 20%, 94% 55%, 100% 55%, 100% 100%, 0 100%); }
 .hokage i:nth-child(n+3) { top: calc(10% + var(--i) * 8%); left: -6%; width: 3.2vmin; height: 2vmin; background: #6fb34a; border-radius: 0 100% 0 100%; animation: leaf 7s linear infinite; animation-delay: calc(var(--i) * -1.2s); }
 

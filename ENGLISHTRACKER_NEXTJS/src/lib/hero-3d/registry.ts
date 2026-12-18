@@ -334,8 +334,8 @@ function render3DDirect(
       rig.weaponSocketR.rotation.set(-0.22, 0, -0.26);
       rig.weaponSocketL.rotation.set(-0.22, 0, 0.26);
     } else {
-      rig.weaponSocketR.rotation.set(-2.45, 0, -0.52);
-      rig.weaponSocketL.rotation.set(-2.45, 0, 0.52);
+      rig.weaponSocketR.rotation.set(-2.6, 0, 0.62);
+      rig.weaponSocketL.rotation.set(-2.6, 0, -0.62);
     }
   } else {
     rig.weaponSocketR.rotation.set(isPolearm ? -1.45 : 0, 0, 0);
@@ -437,8 +437,8 @@ export function drawHero3DStill(
   rig.handOrbR.visible = false;
   const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
   const polearm = POLEARM_WEAPON_KINDS.has(wKind);
-  rig.weaponSocketR.rotation.set(polearm ? -0.22 : -2.45, 0, polearm ? -0.26 : -0.52);
-  rig.weaponSocketL.rotation.set(polearm ? -0.22 : -2.45, 0, polearm ? 0.26 : 0.52);
+  rig.weaponSocketR.rotation.set(polearm ? -0.22 : -2.6, 0, polearm ? -0.26 : 0.62);
+  rig.weaponSocketL.rotation.set(polearm ? -0.22 : -2.6, 0, polearm ? 0.26 : -0.62);
   sharedRenderer.setSize(cw, ch, false);
   sharedRenderer.render(sharedScene, sharedCamera);
   ctx.clearRect(0, 0, cw, ch);
