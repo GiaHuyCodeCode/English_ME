@@ -70,6 +70,10 @@ export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, do
             <rect key={t} x={lerp(0, x1, t)} y={lerp(0, y1, t)} width={lerp(100, x2 - x1, t)} height={lerp(100, y2 - y1, t)}
               className={styles.rib} style={{ strokeOpacity: 0.55 + t * 0.4 }} />
           ))}
+          {/* the rounded frame leaves the corners of the doorway rectangle uncovered: paint them like the ceiling and floor beside them */}
+          <path d={`M${x1},${y1} h3 a3,3 0 0 0 -3,3 Z M${x2},${y1} h-3 a3,3 0 0 1 3,3 Z`} style={{ fill: 'color-mix(in srgb, var(--wall) 10%, #0a090f)' }} />
+          <path d={`M${x1},${y2} h3 a3,3 0 0 1 -3,-3 Z`} style={{ fill: 'color-mix(in srgb, var(--wall) 34%, #1a1722)' }} />
+          <path d={`M${x2},${y2} h-3 a3,3 0 0 0 3,-3 Z`} style={{ fill: 'color-mix(in srgb, var(--wall) 30%, #181520)' }} />
           <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} className={styles.frame} />
         </svg>
         <Torch side="l" />
