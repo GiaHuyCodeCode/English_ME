@@ -203,6 +203,7 @@ public class SubmissionService {
         sub.setTeacherSynced(false);
         // A submission counts on the day its assignment was created, even when the student finishes it days later.
         sub.setSubmittedAt(creationDaySubmissionTime(assignment, now));
+        sub.setCompletedAt(now);
         sub.setAttemptCount(hadRealPrev ? sub.getAttemptCount() + 1 : 1);
         copyCandidateToTarget(candidate, sub);
         sub = submissionRepository.save(sub);

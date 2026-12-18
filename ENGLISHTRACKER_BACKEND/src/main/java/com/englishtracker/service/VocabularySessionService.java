@@ -1,6 +1,7 @@
 package com.englishtracker.service;
 
 import com.englishtracker.common.ApiException;
+import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.dto.TrackingAndVocabDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.GhostPaceConfigEntity;
@@ -124,10 +125,34 @@ public class VocabularySessionService {
         return new VocabularySessionStart(session.getId(), mode, sessionCards, opponents, version, ranked);
     }
 
+    /** Most overdue cards a student sees at once in personal mode; the rest wait for the next day. */
+    static final int PERSONAL_DUE_CAP = 30;
+
+    /**
+     * Personal mode: only cards the student has actually learned (stage 1+, reviewed before) whose due
+     * day (VN) has come, longest overdue first, at most {@code cap}. Returns word ids.
+     */
+    static List<UUID> selectPersonalDue(List<VocabProgressEntity> items, java.time.LocalDate today, int cap) {
+        return items.stream()
+                .filter(item -> item.getStage() >= 1 && item.getLastReviewed() != null)
+                .filter(item -> !DateTimeUtils.toLocalDateVn(item.getNextReviewDate()).isAfter(today))
+                .sorted(Comparator.comparing(VocabProgressEntity::getNextReviewDate))
+                .limit(cap)
+                .map(item -> item.getWord().getId())
+                .toList();
+    }
+
     private List<VocabCardDto> dueCards(UUID studentId) {
         Instant now = Instant.now();
+        List<VocabProgressEntity> items = progress.findByStudentIdWithRefs(studentId);
+        if (CatchupService.PERSONAL.equals(ghostPace.findById((short) 1).orElseGet(GhostPaceConfigEntity::new).getSrsMode())) {
+            List<UUID> order = selectPersonalDue(items, DateTimeUtils.todayVn(), PERSONAL_DUE_CAP);
+            Map<UUID, VocabCardDto> visible = new HashMap<>();
+            vocabulary.listVisibleCardsForStudent().forEach(card -> visible.put(card.id(), card));
+            return order.stream().map(visible::get).filter(Objects::nonNull).toList();
+        }
         Set<UUID> future = new HashSet<>();
-        for (VocabProgressEntity item : progress.findByStudentIdWithRefs(studentId)) {
+        for (VocabProgressEntity item : items) {
             if (item.getNextReviewDate().isAfter(now)) future.add(item.getWord().getId());
         }
         return vocabulary.listVisibleCardsForStudent().stream()

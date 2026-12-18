@@ -165,4 +165,16 @@ class VocabularyServiceTest {
         card.setWord(word);
         return card;
     }
+
+    @Test
+    void reviewTimeUsesRealCompletionOnlyInPersonalMode() {
+        var sub = new SubmissionEntity();
+        Instant creationDay = Instant.parse("2026-12-10T16:59:00Z");
+        Instant real = Instant.parse("2026-12-12T03:00:00Z");
+        sub.setSubmittedAt(creationDay);
+        assertEquals(creationDay, VocabularyService.reviewTime(sub, true), "no completion time yet");
+        sub.setCompletedAt(real);
+        assertEquals(real, VocabularyService.reviewTime(sub, true));
+        assertEquals(creationDay, VocabularyService.reviewTime(sub, false));
+    }
 }

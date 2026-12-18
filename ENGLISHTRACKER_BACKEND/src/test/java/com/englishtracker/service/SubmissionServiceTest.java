@@ -38,6 +38,27 @@ class SubmissionServiceTest {
             mock(VocabularyReviewSessionRepository.class));
 
     @Test
+    void submitStoresRealCompletionTimeNotTheCreationDay() {
+        StudentEntity student = student("Muộn");
+        Instant createdThreeDaysAgo = Instant.now().minusSeconds(3 * 86_400L);
+        AssignmentEntity assign = mcAssignment("late-1", false, createdThreeDaysAgo);
+        when(assignments.findById("late-1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("late-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Instant before = Instant.now();
+        service.submit(mcRequest("late-1", 1, "A", 10_000), student.getId(), false, null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(SubmissionEntity.class);
+        verify(submissions).save(captor.capture());
+        SubmissionEntity saved = captor.getValue();
+        assertFalse(saved.getCompletedAt().isBefore(before));
+        assertTrue(saved.getCompletedAt().isBefore(Instant.now().plusSeconds(5)));
+        assertTrue(saved.getSubmittedAt().isBefore(before.minusSeconds(86_400)), "submittedAt still counts on the creation day");
+    }
+
+    @Test
     void bestAttemptOverwritesOnHigherScoreAndFasterTie() {
         StudentEntity student = student("An");
         AssignmentEntity assign = mcAssignment("a1", false, Instant.now().minusSeconds(3600));

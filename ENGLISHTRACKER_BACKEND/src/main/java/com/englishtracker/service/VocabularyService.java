@@ -6,6 +6,7 @@ import com.englishtracker.dto.TrackingAndVocabDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.entity.SubmissionEntity;
+import com.englishtracker.repository.GhostPaceConfigRepository;
 import com.englishtracker.entity.VocabCardEntity;
 import com.englishtracker.entity.VocabProgressEntity;
 import com.englishtracker.entity.VocabularyReviewSession;
@@ -42,6 +43,22 @@ public class VocabularyService {
 
     private final JdbcTemplate jdbc;
     private final EntityManager persistence;
+
+    private GhostPaceConfigRepository settings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setSettings(GhostPaceConfigRepository settings) { this.settings = settings; }
+
+    /** Personal SRS: reviews follow when each student really submitted, not the class calendar. */
+    boolean personalSrs() {
+        return settings != null && settings.findById((short) 1)
+                .map(c -> CatchupService.PERSONAL.equals(c.getSrsMode())).orElse(false);
+    }
+
+    /** The moment a submission counts as a review: the real hand-in in personal mode, else the class-day time. */
+    static Instant reviewTime(SubmissionEntity submission, boolean personal) {
+        return personal && submission.getCompletedAt() != null ? submission.getCompletedAt() : submission.getSubmittedAt();
+    }
 
     public VocabularyService(
             VocabCardRepository vocabCardRepository,
@@ -526,6 +543,7 @@ public class VocabularyService {
             cardsById.put(card.getId(), card);
         }
         List<ReviewEvent> events = new ArrayList<>();
+        boolean personal = personalSrs();
         for (SubmissionEntity submission : submissionRepository.findByStudentIdWithRefs(studentId)) {
             if (!VocabularySessionService.isVocabulary(submission.getAssignment()) || submission.getVocabAnswers() == null) continue;
             Map<String, Object> details = submission.getDetails() == null ? Map.of() : submission.getDetails();
@@ -538,7 +556,7 @@ public class VocabularyService {
                 VocabCardEntity card = cardsByWord.get(normalized);
                 if (card == null) continue;
                 if (verified && answer.get("cardId") instanceof String id && !card.getId().toString().equals(id)) continue;
-                events.add(new ReviewEvent(card, submission.getSubmittedAt(), submission.getId(),
+                events.add(new ReviewEvent(card, reviewTime(submission, personal), submission.getId(),
                         sessionRating(Boolean.TRUE.equals(answer.get("isCorrect")),
                                 verified && Boolean.TRUE.equals(answer.get("corrected"))), null));
             }

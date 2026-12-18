@@ -287,6 +287,88 @@ class VocabularySessionServiceTest {
         assertEquals(8_000, coach.durationMs());
     }
 
+    private static VocabProgressEntity learned(UUID wordId, int stage, Instant lastReviewed, Instant nextReview) {
+        var word = new VocabCardEntity();
+        word.setId(wordId);
+        var item = new VocabProgressEntity();
+        item.setWord(word);
+        item.setStage((short) stage);
+        item.setLastReviewed(lastReviewed);
+        item.setNextReviewDate(nextReview);
+        return item;
+    }
+
+    private static final java.time.LocalDate TODAY = DateTimeUtils.todayVn();
+
+    @Test
+    void selectPersonalDueExcludesStageZeroAndNeverReviewed() {
+        UUID seeded = UUID.randomUUID();
+        UUID reviewed = UUID.randomUUID();
+        var items = List.of(
+                learned(seeded, 0, null, Instant.now().minusSeconds(60)),
+                learned(reviewed, 1, Instant.now().minusSeconds(90000), DateTimeUtils.atVnNoon(TODAY.minusDays(1))));
+        assertEquals(List.of(reviewed), VocabularySessionService.selectPersonalDue(items, TODAY, 30));
+    }
+
+    @Test
+    void selectPersonalDueTreatsAnyHourOfTodayAsDueButNotTomorrow() {
+        UUID late = UUID.randomUUID();
+        UUID tomorrow = UUID.randomUUID();
+        var items = List.of(
+                learned(late, 1, Instant.now(), DateTimeUtils.atVn2359(TODAY)),
+                learned(tomorrow, 1, Instant.now(), DateTimeUtils.atVn0500(TODAY.plusDays(1))));
+        assertEquals(List.of(late), VocabularySessionService.selectPersonalDue(items, TODAY, 30));
+    }
+
+    @Test
+    void selectPersonalDueOrdersLongestOverdueFirst() {
+        UUID older = UUID.randomUUID();
+        UUID newer = UUID.randomUUID();
+        var items = List.of(
+                learned(newer, 2, Instant.now(), DateTimeUtils.atVnNoon(TODAY.minusDays(1))),
+                learned(older, 2, Instant.now(), DateTimeUtils.atVnNoon(TODAY.minusDays(5))));
+        assertEquals(List.of(older, newer), VocabularySessionService.selectPersonalDue(items, TODAY, 30));
+    }
+
+    @Test
+    void selectPersonalDueCapsAtThirtyOutOfOneHundred() {
+        var items = IntStream.range(0, 100)
+                .mapToObj(i -> learned(UUID.randomUUID(), 1, Instant.now(), DateTimeUtils.atVnNoon(TODAY.minusDays(1 + i))))
+                .toList();
+        var picked = VocabularySessionService.selectPersonalDue(items, TODAY, VocabularySessionService.PERSONAL_DUE_CAP);
+        assertEquals(30, picked.size());
+        // the 30 longest overdue are items 99..70
+        assertEquals(items.get(99).getWord().getId(), picked.get(0));
+        assertEquals(items.get(70).getWord().getId(), picked.get(29));
+    }
+
+    @Test
+    void startInPersonalModeNeverReturnsUnlearnedCards() {
+        var vocabulary = mock(VocabularyService.class);
+        var progress = mock(VocabProgressRepository.class);
+        var settings = mock(GhostPaceConfigRepository.class);
+        var cfg = new GhostPaceConfigEntity();
+        cfg.setSrsMode("personal");
+        when(settings.findById((short) 1)).thenReturn(Optional.of(cfg));
+        var service = new VocabularySessionService(vocabulary, mock(VocabularyReviewSessionRepository.class),
+                mock(VocabCardRepository.class), progress, mock(AssignmentRepository.class), mock(SubmissionRepository.class),
+                mock(StudentRepository.class), settings, mock(JdbcTemplate.class));
+        var player = student("An");
+        when(vocabulary.lockStudent(player.getId())).thenReturn(player);
+        when(vocabulary.listVisibleCardsForStudent()).thenReturn(List.of(FIRST, SECOND));
+        when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(List.of());
+
+        var started = service.start(player.getId(), new StartVocabularySessionRequest("dictation", null, false, null, null));
+        assertNull(started.id());
+        assertEquals(List.of(), started.cards());
+
+        // once FIRST was learned yesterday it is due today; SECOND (never learned) still is not
+        var firstEntity = learned(FIRST.id(), 1, Instant.now().minusSeconds(90000), DateTimeUtils.atVnNoon(TODAY.minusDays(0)));
+        when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(List.of(firstEntity));
+        assertEquals(List.of(FIRST), service.start(player.getId(),
+                new StartVocabularySessionRequest("dictation", null, false, null, null)).cards());
+    }
+
     @Test
     void dueCardsUsesVisibleStudentCardsAndBlocksFutureAssignmentPreview() {
         var vocabulary = mock(VocabularyService.class);
