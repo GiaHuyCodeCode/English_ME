@@ -34,7 +34,7 @@ export const BRAWLER: Record<string, HeroIdentityData> = {
     school: 'brawler',
     source: { work: 'Hunter x Hunter', character: 'Isaac Netero' },
     techniques: [
-      t('giantPalm', 'HUNDRED-TYPE GUANYIN BODHISATTVA!', c('halo', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.6 }), c('smite', { palette: 'gold' })),
+      t('giantPalm', 'HUNDRED-TYPE GUANYIN BODHISATTVA!', c('guanyin', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.6 }), c('smite', { palette: 'gold' })),
       t('rushJab', 'FIRST HAND!', c('bluntHit', { palette: 'gold' })),
       t('roundKick', 'THREE-HUNDRED-THIRD HAND!', c('heavyLanding', { palette: 'holy' })),
       t('uppercut', 'NINETY-NINTH HAND!', c('divineShield', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.55 })),

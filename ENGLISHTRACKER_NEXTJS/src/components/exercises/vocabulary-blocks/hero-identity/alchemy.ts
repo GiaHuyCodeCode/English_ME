@@ -6,7 +6,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'alchemy',
     source: { work: 'Fullmetal Alchemist', character: 'Edward Elric' },
     techniques: [
-      t('earthSpikes', 'TRANSMUTATION: STONE SPEARS!', c('earthSpike', { palette: 'stone' })),
+      t('earthSpikes', 'TRANSMUTATION: STONE SPEARS!', c('transmutation', { palette: 'stone' })),
       t('slashDown', 'AUTOMAIL BLADE!', c('sparkArc', { at: 'hero', palette: 'cyber' }), c('scytheReap', { palette: 'metal' })),
       t('thrust', 'ALCHEMIC LANCE!', c('spearSweep', { palette: 'cyber' })),
       t('roundKick', 'AUTOMAIL KICK!', c('heavyLanding', { palette: 'stone' })),
@@ -20,7 +20,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     school: 'alchemy',
     source: { work: 'Fullmetal Alchemist', character: 'Roy Mustang' },
     techniques: [
-      t('thrust', 'SPARK SNAP!', c('hitSpark', { palette: 'gold', at: 'hero' })),
+      t('thrust', 'SPARK SNAP!', c('snapFlame', { at: 'hero', palette: 'gold' })),
       t('drillSpin', 'FLAME ALCHEMY: OXYGEN BURN!', c('flamethrower', { at: 'hero', palette: 'fire' })),
       t('slashUp', 'IGNITION LINE!', c('fireBreath', { at: 'hero', palette: 'lava' })),
       t('launcher', 'FLAME ALCHEMY: PILLAR!', c('flamePillar', { palette: 'fire' })),

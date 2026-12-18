@@ -233,7 +233,7 @@ export function stagingOfCast(id: UltiDirectorId | StagingId): StagingId {
 }
 
 /** Signature moves that fly out of the hero themselves (they read the hero-to-target distance), whatever the staging says. */
-const FLIES_FROM_HERO: ReadonlySet<string> = new Set(['poundCannon', 'hollowPurple', 'sunHaloDragon']);
+const FLIES_FROM_HERO: ReadonlySet<string> = new Set(['poundCannon', 'hollowPurple', 'sunHaloDragon', 'fireFist', 'thunderclapFlash', 'godspeed', 'bungeeGum', 'flyingRaijin', 'moonTiara', 'snapFlame']);
 
 export function stagePhases([directorOrStaging, a, b, c]: UltiCast, heavyImpact = false): UltiPhase[] {
   const phases = isDirectorId(directorOrStaging)

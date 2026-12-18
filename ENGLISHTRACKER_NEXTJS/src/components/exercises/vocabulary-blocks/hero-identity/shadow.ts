@@ -34,7 +34,7 @@ export const SHADOW: Record<string, HeroIdentityData> = {
     school: 'shadow',
     source: { work: 'The Eminence in Shadow', character: 'Cid Kagenou' },
     techniques: [
-      t('phantomDash', 'I AM... SHADOW!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'arcane' })),
+      t('phantomDash', 'I AM... SHADOW!', c('atomic', { at: 'hero', actorProxy: 'hero', palette: 'arcane' })),
       t('slashUp', 'SLIME SWORD!', c('slime', { layer: 'back', at: 'hero', palette: 'shadow' })),
       t('thrust', 'SLIME BODYSUIT!', c('glitch', { at: 'hero', actorProxy: 'hero', palette: 'arcane', fit: 0.55 })),
       t('launcher', 'SHADOW GARDEN!', c('magicCircle', { layer: 'back', at: 'floor', palette: 'arcane', fit: 0.6 })),
@@ -62,7 +62,7 @@ export const SHADOW: Record<string, HeroIdentityData> = {
     school: 'domain',
     source: { work: "JoJo's Bizarre Adventure", character: 'DIO' },
     techniques: [
-      t('chronoSlash', 'ZA WARUDO!', c('timeStop', { palette: 'gold' }), c('glitchWipe', { at: 'screen', palette: 'gold', fit: 0.5 })),
+      t('chronoSlash', 'ZA WARUDO!', c('theWorld', { palette: 'gold' }), c('glitchWipe', { at: 'screen', palette: 'gold', fit: 0.5 })),
       t('rushJab', 'MUDA MUDA MUDA!', c('bulletImpact', { palette: 'gold' })),
       t('thrust', 'KNIFE VOLLEY!', c('arrow', { at: 'hero', travel: true, palette: 'gold' })),
       t('uppercut', 'WRYYYY!', c('meleeUppercut', { palette: 'volt' })),
@@ -76,7 +76,7 @@ export const SHADOW: Record<string, HeroIdentityData> = {
     school: 'domain',
     source: { work: 'Re:Zero', character: 'Natsuki Subaru' },
     techniques: [
-      t('rushJab', 'SHAMAK!', c('smokeBomb', { fit: 0.6, palette: 'shadow' })),
+      t('rushJab', 'SHAMAK!', c('returnByDeath', { fit: 0.6, palette: 'shadow' })),
       t('slashDown', 'RETURN BY DEATH!', c('curse', { at: 'hero', actorProxy: 'hero', palette: 'shadow', fit: 0.55 })),
       t('thrust', 'INVISIBLE PROVIDENCE!', c('graspingHands', { palette: 'shadow' })),
       t('uppercut', 'CORLEONIS!', c('resurrection', { at: 'hero', actorProxy: 'hero', palette: 'arcane', fit: 0.6 })),

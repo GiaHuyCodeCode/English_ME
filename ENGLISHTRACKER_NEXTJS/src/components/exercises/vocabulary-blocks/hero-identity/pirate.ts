@@ -36,7 +36,7 @@ export const PIRATE: Record<string, HeroIdentityData> = {
     school: 'pirate',
     source: { work, character: 'Portgas D. Ace' },
     techniques: [
-      t('rushJab', 'HIKEN: FIRE FIST!', c('fireball', { at: 'hero', travel: true, palette: 'fire' })),
+      t('rushJab', 'HIKEN: FIRE FIST!', c('fireFist', { at: 'hero', travel: true, palette: 'fire' })),
       t('thrust', 'HIGAN: FIRE GUN!', c('flare', { at: 'hero', motion: 'travel', palette: 'lava' })),
       t('roundKick', 'HIBASHIRA: FIRE PILLAR!', c('flamePillar', { fit: 0.5, palette: 'fire' })),
       t('quakeStomp', 'JUJIKA: FIRE CROSS!', c('fireRing', { at: 'floor', palette: 'lava' })),
@@ -50,7 +50,7 @@ export const PIRATE: Record<string, HeroIdentityData> = {
     school: 'pirate',
     source: { work, character: 'Vinsmoke Sanji' },
     techniques: [
-      t('slashFlat', 'COLLIER!', c('bluntHit', { palette: 'fire' })),
+      t('slashFlat', 'COLLIER!', c('diableJambe', { palette: 'fire' })),
       t('thrust', 'POITRINE!', c('fireBreath', { palette: 'fire' })),
       t('spinSlash', 'PARTY TABLE KICK COURSE!', c('fireTornado', { palette: 'fire' })),
       t('uppercut', 'ANTI-MANNER KICK COURSE!', c('flamethrower', { palette: 'ember' })),

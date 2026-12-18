@@ -104,7 +104,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'archmage',
     source: { work: 'Tensei Shitara Slime Datta Ken', character: 'Rimuru Tempest' },
     techniques: [
-      t('roundKick', 'PREDATOR!', c('slime', { layer: 'back', at: 'hero', palette: 'cyber' }), c('lifeSteal', { at: 'boss', actorProxy: 'boss', palette: 'shadow' })),
+      t('roundKick', 'PREDATOR!', c('predator', { layer: 'back', at: 'hero', palette: 'cyber' }), c('lifeSteal', { at: 'boss', actorProxy: 'boss', palette: 'shadow' })),
       t('rushJab', 'GREAT SAGE: ANALYSIS!', c('scanner', { at: 'boss', actorProxy: 'boss', palette: 'cyber' })),
       t('slashUp', 'BLACK FLAME!', c('shadowFlames', { fit: 0.6, palette: 'shadow' })),
       t('launcher', 'BLACK LIGHTNING!', c('lightningStrike', { palette: 'arcane' })),
@@ -118,7 +118,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'archmage',
     source: { work: 'Nanatsu no Taizai', character: 'Escanor' },
     techniques: [
-      t('thrust', 'CRUEL SUN!', c('sunburst', { fit: 0.5, palette: 'gold' })),
+      t('thrust', 'CRUEL SUN!', c('cruelSun', { fit: 0.5, palette: 'gold' })),
       t('rushJab', 'PRIDE FLARE!', c('flamethrower', { at: 'hero', palette: 'fire' })),
       t('drillSpin', 'DIVINE SWORD: ESCANOR!', c('halo', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.6 })),
       t('launcher', 'SUNSHINE!', c('holyPillar', { palette: 'gold' })),

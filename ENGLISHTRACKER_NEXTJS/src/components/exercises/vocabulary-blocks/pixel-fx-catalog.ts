@@ -240,6 +240,33 @@ import * as thirteenthForm from '../../../lib/pixelfx/fx/signature/thirteenth-fo
 import * as hollowPurple from '../../../lib/pixelfx/fx/signature/hollow-purple.js';
 import * as lapseBlue from '../../../lib/pixelfx/fx/signature/lapse-blue.js';
 import * as unlimitedVoid from '../../../lib/pixelfx/fx/signature/unlimited-void.js';
+import * as seriousPunch from '../../../lib/pixelfx/fx/signature/serious-punch.js';
+import * as diableJambe from '../../../lib/pixelfx/fx/signature/diable-jambe.js';
+import * as fireFist from '../../../lib/pixelfx/fx/signature/fire-fist.js';
+import * as dragonSlayer from '../../../lib/pixelfx/fx/signature/dragon-slayer.js';
+import * as moonBlades from '../../../lib/pixelfx/fx/signature/moon-blades.js';
+import * as cruelSun from '../../../lib/pixelfx/fx/signature/cruel-sun.js';
+import * as windScars from '../../../lib/pixelfx/fx/signature/wind-scars.js';
+import * as thunderclapFlash from '../../../lib/pixelfx/fx/signature/thunderclap-flash.js';
+import * as odmSpin from '../../../lib/pixelfx/fx/signature/odm-spin.js';
+import * as flyingRaijin from '../../../lib/pixelfx/fx/signature/flying-raijin.js';
+import * as theWorld from '../../../lib/pixelfx/fx/signature/the-world.js';
+import * as bungeeGum from '../../../lib/pixelfx/fx/signature/bungee-gum.js';
+import * as godspeed from '../../../lib/pixelfx/fx/signature/godspeed.js';
+import * as jajanken from '../../../lib/pixelfx/fx/signature/jajanken.js';
+import * as transmutation from '../../../lib/pixelfx/fx/signature/transmutation.js';
+import * as moonTiara from '../../../lib/pixelfx/fx/signature/moon-tiara.js';
+import * as halfColdHalfHot from '../../../lib/pixelfx/fx/signature/half-cold-half-hot.js';
+import * as detroitSmash from '../../../lib/pixelfx/fx/signature/detroit-smash.js';
+import * as howitzerImpact from '../../../lib/pixelfx/fx/signature/howitzer-impact.js';
+import * as predator from '../../../lib/pixelfx/fx/signature/predator.js';
+import * as returnByDeath from '../../../lib/pixelfx/fx/signature/return-by-death.js';
+import * as atomic from '../../../lib/pixelfx/fx/signature/atomic.js';
+import * as deepForest from '../../../lib/pixelfx/fx/signature/deep-forest.js';
+import * as plumBlossom from '../../../lib/pixelfx/fx/signature/plum-blossom.js';
+import * as chainJudgment from '../../../lib/pixelfx/fx/signature/chain-judgment.js';
+import * as snapFlame from '../../../lib/pixelfx/fx/signature/snap-flame.js';
+import * as guanyin from '../../../lib/pixelfx/fx/signature/guanyin.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -277,6 +304,7 @@ export const PFX = {
   crescentWave, kiBeam, kiSphere, dragonCoil, spiralOrb, giantSpirit, domainDome, shadowLegion, fistRush, giantFist, spearStreak, slashBarrage,
   susanoo, titan, gearFist,
   oniGiri, poundCannon, asuraDemon, hinokamiDance, sunHaloDragon, thirteenthForm, hollowPurple, lapseBlue, unlimitedVoid,
+  seriousPunch, diableJambe, fireFist, dragonSlayer, moonBlades, cruelSun, windScars, thunderclapFlash, odmSpin, flyingRaijin, theWorld, bungeeGum, godspeed, jajanken, transmutation, moonTiara, halfColdHalfHot, detroitSmash, howitzerImpact, predator, returnByDeath, atomic, deepForest, plumBlossom, chainJudgment, snapFlame, guanyin,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;

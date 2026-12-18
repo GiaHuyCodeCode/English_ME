@@ -45,3 +45,23 @@ export function oniFace(p, cx, cy, s, body, edge, eye, a) {
   p.rect(cx - s * 0.62, cy + s * 0.34, s * 1.24, s * 0.26, edge, a);
   for (let i = 0; i < 5; i++) { const x = cx - s * 0.52 + i * s * 0.26; p.tri(x, cy + s * 0.34, x + s * 0.11, cy + s * 0.62, x + s * 0.22, cy + s * 0.34, eye, a); }
 }
+
+/** An expanding flat ring (a shock on the floor or in the air): rx wide, ry tall. */
+export function shockRing(p, x, y, rx, ry, w, c, a) {
+  if (a <= 0.02) return;
+  const N = Math.max(18, Math.floor(rx * 1.4));
+  for (let i = 0; i < N; i++) { const an = (i / N) * 6.2832; p.beam(x + Math.cos(an) * rx, y + Math.sin(an) * ry, x + Math.cos(an) * rx, y + Math.sin(an) * ry, w, c, a); }
+}
+/** Rays from a centre: n tapered spikes between radii r0 and r1 (alternating long and short). */
+export function rays(p, x, y, n, r0, r1, half, rot, c, a) {
+  for (let i = 0; i < n; i++) { const an = rot + (i / n) * 6.2832, L = i % 2 ? r1 * 0.72 : r1; p.tri(x + Math.cos(an - half) * r0, y + Math.sin(an - half) * r0, x + Math.cos(an + half) * r0, y + Math.sin(an + half) * r0, x + Math.cos(an) * L, y + Math.sin(an) * L, c, a); }
+}
+/** A lightning path from (x0,y0) to (x1,y1) with a seeded zigzag; drawn up to `k` (0..1). */
+export function bolt(p, x0, y0, x1, y1, k, amp, h, seed, c, core, a) {
+  const N = 9; let px = x0, py = y0;
+  for (let i = 1; i <= N * k; i++) {
+    const s = Math.min(1, i / N), qx = x0 + (x1 - x0) * s + (i < N ? (h(seed + i) - 0.5) * amp : 0), qy = y0 + (y1 - y0) * s + (i < N ? (h(seed + i + 40) - 0.5) * amp : 0);
+    p.beam(px, py, qx, qy, 3, c, 0.7 * a); p.line(px, py, qx, qy, core, a); px = qx; py = qy;
+  }
+  return [px, py];
+}

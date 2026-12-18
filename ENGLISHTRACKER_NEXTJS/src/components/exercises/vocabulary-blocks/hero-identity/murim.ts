@@ -6,7 +6,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Return of the Mount Hua Sect', character: 'Chung Myung' },
     techniques: [
-      t('plumBlossom', 'TWENTY-FOUR PLUM BLOSSOM SWORD!', c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.6, palette: 'neon' }), c('doubleSlash', { palette: 'neon' })),
+      t('plumBlossom', 'TWENTY-FOUR PLUM BLOSSOM SWORD!', c('plumBlossom', { layer: 'back', at: 'screen', fit: 0.6, palette: 'neon' }), c('doubleSlash', { palette: 'neon' })),
       t('slashDown', 'PLUM BLOSSOM DESCENDS!', c('snowflakeBurst', { palette: 'neon' })),
       t('thrust', 'SWORD QI THRUST!', c('meleeThrust', { palette: 'blood' })),
       t('launcher', 'PLUM BLOSSOM RISING!', c('swordSlash', { palette: 'neon' }), c('cherryBlossoms', { fit: 0.4, palette: 'neon' })),
@@ -20,7 +20,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Return of the Mount Hua Sect', character: 'Yu Iseol' },
     techniques: [
-      t('slashFlat', 'PLUM PETAL CUT!', c('swordSlash', { palette: 'ice' })),
+      t('slashFlat', 'PLUM PETAL CUT!', c('plumBlossom', { palette: 'ice' })),
       t('slashUp', 'SILENT BLOOM!', c('meleeUppercut', { palette: 'neon' })),
       t('spinSlash', 'SIX PLUM SWORDS!', c('spinSlash', { palette: 'ice' })),
       t('uppercut', 'WHITE PLUM RISE!', c('snow', { layer: 'back', at: 'screen', palette: 'ice', fit: 0.55 })),

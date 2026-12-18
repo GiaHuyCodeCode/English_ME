@@ -8,7 +8,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'chakra',
     source: { work, character: 'Namikaze Minato' },
     techniques: [
-      t('phantomDash', 'FLYING THUNDER GOD!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'volt' }), c('blinkIn', { at: 'boss', actorProxy: 'hero', palette: 'volt', delay: 0.12 })),
+      t('phantomDash', 'FLYING THUNDER GOD!', c('flyingRaijin', { at: 'hero', actorProxy: 'hero', palette: 'volt' }), c('blinkIn', { at: 'boss', actorProxy: 'hero', palette: 'volt', delay: 0.12 })),
       t('rushJab', 'KUNAI BARRAGE!', c('daggerFlurry', { palette: 'volt' })),
       t('slashUp', 'FLYING RAIJIN SLASH!', c('swordSlash', { palette: 'electric' })),
       t('spiralOrb', 'RASENGAN!', c('arcaneOrb', { fit: 0.7, palette: 'electric' })),
@@ -106,7 +106,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'clan',
     source: { work, character: 'Senju Hashirama' },
     techniques: [
-      t('slashFlat', 'WOOD RELEASE: SMOTHERING BINDING!', c('vineWhip', { palette: 'wood' })),
+      t('slashFlat', 'WOOD RELEASE: SMOTHERING BINDING!', c('deepForest', { palette: 'wood' })),
       t('thrust', 'WOOD SPIKES!', c('thorns', { at: 'hero', palette: 'leaf' })),
       t('spinSlash', 'DEEP FOREST EMERGENCE!', c('rootSnare', { palette: 'wood', actorProxy: 'boss' })),
       t('launcher', 'WOOD DRAGON!', c('earthSpike', { palette: 'wood' })),

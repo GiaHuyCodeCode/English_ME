@@ -6,7 +6,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Midoriya Izuku' },
     techniques: [
-      t('roundKick', 'SHOOT STYLE: ST. LOUIS SMASH!', c('bluntHit', { palette: 'heal' })),
+      t('roundKick', 'SHOOT STYLE: ST. LOUIS SMASH!', c('detroitSmash', { palette: 'heal' })),
       t('phantomDash', 'FULL COWL!', c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'heal', fit: 0.55 })),
       t('slashDown', 'DELAWARE SMASH!', c('tornado', { fit: 0.5, palette: 'heal' })),
       t('uppercut', 'DETROIT SMASH!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'heal', fit: 0.5 }), c('critHit', { palette: 'heal' })),
@@ -20,7 +20,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Bakugo Katsuki' },
     techniques: [
-      t('roundKick', 'EXPLOSION!', c('smallExplosion', { fit: 0.4, palette: 'ember' })),
+      t('roundKick', 'EXPLOSION!', c('howitzerImpact', { fit: 0.4, palette: 'ember' })),
       t('drillSpin', 'HOWITZER IMPACT!', c('fireTornado', { fit: 0.6, palette: 'ember' })),
       t('slashDown', 'STUN GRENADE!', c('grenade', { fit: 0.5, palette: 'fire' })),
       t('quakeStomp', 'AP SHOT!', c('muzzleShotgun', { at: 'hero', palette: 'fire' }), c('plasmaShot', { at: 'hero', travel: true, palette: 'ember' })),
@@ -48,7 +48,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Todoroki Shoto' },
     techniques: [
-      t('glacierWall', 'HEAVING ICE WALL!', c('iceSpikes', { at: 'hero', palette: 'ice' })),
+      t('glacierWall', 'HEAVING ICE WALL!', c('halfColdHalfHot', { at: 'hero', palette: 'ice' })),
       t('thrust', 'FLASHFIRE FIST!', c('flamethrower', { at: 'hero', palette: 'fire' })),
       t('roundKick', 'ICE PATH!', c('frozen', { at: 'boss', actorProxy: 'boss', palette: 'ice', fit: 0.6 })),
       t('uppercut', 'FLASHFREEZE HEATWAVE!', c('plasmaExplosion', { fit: 0.6, palette: 'ember' })),
@@ -62,7 +62,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Saitama' },
     techniques: [
-      t('seriousPunch', 'SERIOUS PUNCH!', c('cartoonPow', { palette: 'blood' })),
+      t('seriousPunch', 'SERIOUS PUNCH!', c('seriousPunch', { palette: 'blood' })),
       t('rushJab', 'CONSECUTIVE NORMAL PUNCHES!', c('bulletImpact', { palette: 'gold' })),
       t('thrust', 'NORMAL PUNCH!', c('critHit', { palette: 'blood' })),
       t('roundKick', 'SERIOUS SIDE HOPS!', c('clouds', { layer: 'back', at: 'screen', palette: 'bone', fit: 0.5 })),

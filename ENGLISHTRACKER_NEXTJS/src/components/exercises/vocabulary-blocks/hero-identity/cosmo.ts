@@ -76,7 +76,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'stage',
     source: { work: 'Sailor Moon', character: 'Tsukino Usagi' },
     techniques: [
-      t('tiaraDisc', 'MOON TIARA ACTION!', c('energyDisc', { at: 'hero', travel: true, palette: 'gold' })),
+      t('tiaraDisc', 'MOON TIARA ACTION!', c('moonTiara', { at: 'hero', travel: true, palette: 'gold' })),
       t('thrust', 'MOON HEALING ESCALATION!', c('healAoe', { at: 'floor', fit: 0.7, palette: 'neon' })),
       t('slashUp', 'MOON SPIRAL HEART ATTACK!', c('powerStar', { at: 'mid', palette: 'holy' }), c('healingBloom', { fit: 0.5, palette: 'neon' })),
       t('uppercut', 'MOON PRINCESS HALATION!', c('halo', { at: 'hero', actorProxy: 'hero', palette: 'gold', fit: 0.6 })),

@@ -36,7 +36,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Agatsuma Zenitsu' },
     techniques: [
-      t('phantomDash', 'THUNDERCLAP AND FLASH!', c('blinkOut', { at: 'hero', actorProxy: 'hero', palette: 'volt' }), c('lightningStrike', { fit: 0.4, palette: 'volt' })),
+      t('phantomDash', 'THUNDERCLAP AND FLASH!', c('thunderclapFlash', { at: 'hero', actorProxy: 'hero', palette: 'volt' }), c('lightningStrike', { fit: 0.4, palette: 'volt' })),
       t('slashFlat', 'SIXFOLD!', c('chainLightning', { at: 'hero', palette: 'electric' })),
       t('slashDown', 'EIGHTFOLD!', c('swordSlash', { palette: 'volt' }), c('zapHit', { palette: 'electric' })),
       t('spinSlash', 'RICE SPIRIT!', c('sparkArc', { palette: 'volt' })),
@@ -50,7 +50,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Shinazugawa Sanemi' },
     techniques: [
-      t('slashDown', 'WIND BREATHING: DUST WHIRLWIND CUTTER!', c('fallingLeaves', { layer: 'back', at: 'screen', palette: 'leaf', fit: 0.6 }), c('leafStorm', { fit: 0.5, palette: 'heal' })),
+      t('slashDown', 'WIND BREATHING: DUST WHIRLWIND CUTTER!', c('windScars', { layer: 'back', at: 'screen', palette: 'leaf', fit: 0.6 }), c('leafStorm', { fit: 0.5, palette: 'heal' })),
       t('slashUp', 'CLAWS-PURIFYING WIND!', c('clawSwipe', { palette: 'leaf' }), c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.5 })),
       t('spinSlash', 'BLACK WIND MOUNTAIN MIST!', c('spinSlash', { palette: 'heal' })),
       t('launcher', 'RISING DUST STORM!', c('tornado', { at: 'floor', palette: 'leaf' })),
@@ -78,7 +78,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Kokushibo' },
     techniques: [
-      t('phantomDash', 'MOON BREATHING: DARK MOON, EVENING PALACE!', c('eclipse', { layer: 'back', at: 'screen', palette: 'blood', fit: 0.6 }), c('hexSigil', { fit: 0.5, palette: 'arcane' })),
+      t('phantomDash', 'MOON BREATHING: DARK MOON, EVENING PALACE!', c('moonBlades', { layer: 'back', at: 'screen', palette: 'blood', fit: 0.6 }), c('hexSigil', { fit: 0.5, palette: 'arcane' })),
       t('slashUp', 'PEARL FLOWER MOONGAZING!', c('eyeball', { layer: 'back', at: 'mid', palette: 'blood' }), c('manaBurst', { palette: 'arcane' })),
       t('slashFlat', 'LOATHSOME MOON, CHAINS!', c('energyDisc', { at: 'hero', travel: true, palette: 'blood' })),
       t('launcher', 'MOONBOW, HALF MOON!', c('cherryBlossoms', { layer: 'back', at: 'screen', palette: 'arcane', fit: 0.5 })),

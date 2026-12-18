@@ -34,7 +34,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'berserker',
     source: { work: 'Berserk', character: 'Guts' },
     techniques: [
-      t('slashDown', 'DRAGONSLAYER!', c('heavyCleave', { palette: 'metal' })),
+      t('slashDown', 'DRAGONSLAYER!', c('dragonSlayer', { palette: 'metal' })),
       t('slashFlat', 'IRON SLAB SWEEP!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'blood', fit: 0.55 })),
       t('rushJab', 'ARM CANNON!', c('muzzleShotgun', { at: 'hero', palette: 'fire' }), c('cannonball', { at: 'hero', palette: 'metal' })),
       t('quakeStomp', 'HUNDRED-MAN SLAYER!', c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55 })),
@@ -48,7 +48,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'berserker',
     source: { work: 'Attack on Titan', character: 'Levi Ackerman' },
     techniques: [
-      t('grappleSpin', 'ODM SPIN!', c('jetpack', { at: 'hero', palette: 'smoke' }), c('spinSlash', { palette: 'metal' })),
+      t('grappleSpin', 'ODM SPIN!', c('odmSpin', { at: 'hero', palette: 'smoke' }), c('spinSlash', { palette: 'metal' })),
       t('slashFlat', 'NAPE CUT!', c('slashWipe', { at: 'screen', palette: 'metal', fit: 0.5 })),
       t('thrust', 'THUNDER SPEAR!', c('rocket', { at: 'hero', travel: true, palette: 'fire' })),
       t('launcher', 'HUMANITY\'S STRONGEST!', c('haste', { at: 'hero', actorProxy: 'hero', palette: 'smoke', fit: 0.5 })),
