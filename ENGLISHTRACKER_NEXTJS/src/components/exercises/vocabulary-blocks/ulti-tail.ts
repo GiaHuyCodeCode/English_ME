@@ -44,3 +44,20 @@ export function ultiEffectsFloor(warriorId: string | null | undefined, staggerMs
     return Math.round(need);
   };
 }
+
+/**
+ * Where each phase of the hero's ultimate starts in the combo (0..1) and how long it must keep playing, ms (with the
+ * safety margin and the hit-stop credit): the exact form of the floor above, for an exchange whose parts are not all
+ * stretched alike.
+ */
+export function ultiEffectSpans(warriorId: string | null | undefined, staggerMs = 0): ((finisherStart: number) => { at: number; lenMs: number }[]) | undefined {
+  const phases = warriorId ? [1, 2, 3, 4].flatMap((f) => heroUltiAt(warriorId, f)?.phases ?? []) : undefined;
+  if (!phases?.length) return undefined;
+  return (finisherStart) => phases.map((ph) => {
+    const mod = PFX[ph.fx];
+    const fit = ph.fit ?? (ph.start < 0.5 ? 1.4 : 1.2);
+    const lenMs = (mod.meta?.loop ? fit : Math.min(fit, mod.meta?.duration ?? 1)) * 1000;
+    const delayMs = ph.shake || ph.fx === 'impactFrame' ? 0 : staggerMs;
+    return { at: comboAtUlti(ph.start, finisherStart), lenMs: lenMs + delayMs + SAFETY_MS - HITSTOP_CREDIT_MS };
+  });
+}
