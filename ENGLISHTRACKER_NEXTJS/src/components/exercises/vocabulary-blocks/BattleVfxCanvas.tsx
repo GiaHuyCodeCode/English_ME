@@ -1139,7 +1139,7 @@ function getRadialCache(
 }
 
 /** Paints the live overlays; returns those still playing. */
-function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], now: number, w: number, h: number, caches?: OverlayCaches): UltiOverlay[] {
+function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], now: number, w: number, h: number, caches?: OverlayCaches, hero?: { x: number; y: number; w: number; h: number } | null): UltiOverlay[] {
   const live: UltiOverlay[] = [];
   const cx = w * 0.66;
   const cy = h * 0.6;
@@ -1164,6 +1164,20 @@ function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], no
         g.addColorStop(1, 'rgba(0,0,0,0.78)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
+      }
+      // This canvas sits above the fighters, so the vignette used to veil the hero too (the far side of the arena is
+      // where it is darkest) and the hero looked washed out through the whole ultimate. A soft hole keeps it clear.
+      if (hero && hero.w > 0 && hero.h > 0) {
+        const hx = hero.x + hero.w / 2;
+        const hy = hero.y + hero.h / 2;
+        const r = Math.max(hero.w, hero.h) * 1.15;
+        const hole = ctx.createRadialGradient(hx, hy, r * 0.5, hx, hy, r);
+        hole.addColorStop(0, 'rgba(0,0,0,1)');
+        hole.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = hole;
+        ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
       }
     } else if (o.kind === 'burst') {
       // Manga impact frame: white, black, then the element colour fading out.
@@ -2213,7 +2227,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       // Under everything else drawn here, so sparks and slashes read out of the dark and through the impact frame.
-      if (s.overlays.length) s.overlays = drawUltiOverlays(ctx, s.overlays, frame.nowMs, width, height, s.overlayCaches);
+      if (s.overlays.length) s.overlays = drawUltiOverlays(ctx, s.overlays, frame.nowMs, width, height, s.overlayCaches, frame.hero?.rect);
       if (frame.heroOutline && frame.hero) {
         s.outline ??= document.createElement('canvas');
         drawHeroOutline(ctx, s.outline, frame.hero, frame.heroOutline);

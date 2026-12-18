@@ -1224,14 +1224,18 @@ export default function VocabularyScene({
       // A clean standing frame (the live canvas may be mid-dash), cropped to the whole head (hats and ears start at row 4).
       const roblox3d = getBattleTuning().heroArtStyle === 'roblox3d';
       const sourceScale = roblox3d ? 4 : 1;
+      // The portrait is the hero who throws this ultimate, taken from the ultimate itself (the same spec that names the
+      // move), never from whatever form the props have already moved on to.
+      const cutForm: HeroForm = heroSkillSpec?.isUlti ? heroSkillSpec.paletteTier : actorForm;
+      const cutWarrior = heroSkillSpec?.isUlti && heroSkillSpec.warriorId ? heroSkillSpec.warriorId : actorWarriorId;
       const still = cutInStillCanvas(sourceScale);
       const sctx = still.getContext('2d');
       if (!sctx) return;
       sctx.clearRect(0, 0, still.width, still.height);
-      drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, glowEyes: true });
+      drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: cutForm, pose: 'idle', warriorId: cutWarrior, frame: 0, glowEyes: true });
       const el = ultiFx(styles.cutIn, undefined, undefined, ultColor);
       if (!el) return;
-      const front = chibiFrontFor(actorWarriorId, actorForm);
+      const front = chibiFrontFor(cutWarrior, cutForm);
       const face = document.createElement('canvas');
       if (roblox3d) {
         face.width = 128;
@@ -1239,7 +1243,7 @@ export default function VocabularyScene({
         face.dataset.front = '1';
         const g = face.getContext('2d');
         // A real close-up of the 3D face (eyes centred, lit, no body and no effects), not a crop of the full-body frame.
-        if (g && !drawHero3DFaceToCanvas(g, { warriorId: actorWarriorId, form: actorForm, glow: true })) {
+        if (g && !drawHero3DFaceToCanvas(g, { warriorId: cutWarrior, form: cutForm, glow: true })) {
           g.imageSmoothingEnabled = true;
           g.drawImage(still, 12 * sourceScale, 0, 40 * sourceScale, 31 * sourceScale, 0, 0, 128, 96);
         }
