@@ -114,6 +114,15 @@ public class GachaService {
                 state.pity(), state.pity());
     }
 
+    /** Upgrades a hero by one star on the student's request, once its MP is enough. */
+    @Transactional
+    public Card upgradeHero(UUID student, String heroId) {
+        store.lockStudent(student);
+        Card card = mastery.upgrade(student, heroId);
+        if (card == null) throw conflict("NOT_READY", "This hero cannot be upgraded yet.");
+        return card;
+    }
+
     @Transactional
     public void ack(UUID student, long openingId) {
         store.ackOpening(student, openingId);

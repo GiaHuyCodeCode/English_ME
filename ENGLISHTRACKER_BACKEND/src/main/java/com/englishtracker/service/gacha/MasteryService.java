@@ -11,10 +11,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Mastery Points: a correct word earns 1 MP for its first credit of the day, then 0.5 and 0.25 when it is learned
- * again (never more than 3 credits per word, hero and day); duplicate cards add MP directly. Stars follow MP.
+ * again (never more than 3 credits per word, hero and day); duplicate cards add MP directly. MP never raises a star on
+ * its own: when a hero has enough MP the student upgrades it by hand (see {@link #upgrade}).
  */
 @Service
 public class MasteryService {
+    /** A hero that just became ready: {@code starAfter} is the star the student can upgrade it to. */
     public record StarChange(String heroId, int starBefore, int starAfter, int mpAfter) {}
 
     private final GachaStore store;
@@ -38,7 +40,11 @@ public class MasteryService {
             if (quarters == 0) continue;
             int whole = store.addMpQuarters(student, entry.getKey(), quarters);
             Card after = whole > 0 ? apply(student, card, whole) : card;
-            if (whole > 0) changes.add(new StarChange(card.heroId(), card.star(), after.star(), after.mp()));
+            int readyStar = GachaEconomy.starForMp(after.mp());
+            boolean wasReady = GachaEconomy.starForMp(card.mp()) > card.star();
+            if (whole > 0 && readyStar > card.star() && !wasReady) {
+                changes.add(new StarChange(card.heroId(), card.star(), readyStar, after.mp()));
+            }
         }
         return changes;
     }
@@ -53,8 +59,21 @@ public class MasteryService {
 
     private Card apply(UUID student, Card card, int mp) {
         int total = card.mp() + mp;
-        int star = Math.max(card.star(), GachaEconomy.starForMp(total));
-        store.saveCard(student, card.heroId(), star, total);
-        return new Card(card.heroId(), star, total);
+        store.saveCard(student, card.heroId(), card.star(), total);
+        return new Card(card.heroId(), card.star(), total);
+    }
+
+    /** Whether the hero has enough MP for its next star. */
+    public static boolean ready(Card card) {
+        return card.star() < 4 && GachaEconomy.starForMp(card.mp()) > card.star();
+    }
+
+    /** Raises an owned hero by one star once its MP allows it; {@code null} when it is not ready. */
+    @Transactional
+    public Card upgrade(UUID student, String heroId) {
+        Card card = store.findCard(student, heroId).orElse(null);
+        if (card == null || !ready(card)) return null;
+        store.saveCard(student, heroId, card.star() + 1, card.mp());
+        return new Card(heroId, card.star() + 1, card.mp());
     }
 }

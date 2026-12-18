@@ -73,8 +73,10 @@ class GachaServiceTest {
         assertEquals(first, r.heroId());
         assertEquals(60, r.mpGained());
         assertEquals(1, r.starBefore());
-        assertEquals(2, r.starAfter());
+        assertEquals(1, r.starAfter(), "the star waits for the student's upgrade");
         assertEquals(130, store.findCard(student, first).orElseThrow().mp());
+        assertEquals(2, gacha.upgradeHero(student, first).star());
+        assertThrows(Exception.class, () -> gacha.upgradeHero(student, first), "130 MP is not enough for star III");
     }
 
     @Test
