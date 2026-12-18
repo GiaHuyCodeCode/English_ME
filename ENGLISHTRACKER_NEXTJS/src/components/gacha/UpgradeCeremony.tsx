@@ -62,8 +62,8 @@ export function UpgradeCeremony({ heroId, name, from, to, onClose }: { heroId: s
       )}
       {phase === 'reveal' && (
         <div className={styles.stage}>
-          <div className={styles.rays} aria-hidden="true" />
           <div className={styles.born}>
+            <div className={styles.rays} aria-hidden="true" />
             <HeroSprite heroId={heroId} form={Math.min(4, to)} scale={5} label={name} />
           </div>
           <p className={styles.formName}>

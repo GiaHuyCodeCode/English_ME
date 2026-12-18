@@ -181,6 +181,12 @@ function stageBase(stageId: BossArchetypeId): HTMLCanvasElement {
 // used to write the arena's (and the fighters') every frame even when nothing moved, and each write is a style
 // change that WebKit re-resolves and commits to the compositor.
 const lastTransform = new WeakMap<HTMLElement, string>();
+/** Which of the five power-up styles a boss uses for this charge (stable for the charge, different between charges). */
+function chargeStyleOf(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return h % 5;
+}
 function setTransform(el: HTMLElement, value: string) {
   if (lastTransform.get(el) === value) return;
   lastTransform.set(el, value);
@@ -1745,7 +1751,7 @@ export default function VocabularyScene({
             {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
-          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-roblox3d={!classic && getBattleTuning().heroArtStyle === 'roblox3d' || undefined} data-charging={charging || undefined} data-cleared={!driving && isStageClear && lastClearedStageRef.current === stageIndex && !isGhostMode || undefined} className={styles.monster}>
+          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-roblox3d={!classic && getBattleTuning().heroArtStyle === 'roblox3d' || undefined} data-charging={charging || undefined} data-charge-style={charging && parryCharge ? chargeStyleOf(parryCharge.key + stage.id) : undefined} data-cleared={!driving && isStageClear && lastClearedStageRef.current === stageIndex && !isGhostMode || undefined} className={styles.monster}>
             {isGhostMode && ghostOpponent ? (
               <div className={styles.ghostActor}>
                 <HeroCombatCharacter
@@ -1760,6 +1766,7 @@ export default function VocabularyScene({
             ) : (
               <>
                 {rageReady && <span className={styles.rageGlow} />}
+                {charging && parryCharge && <span className={styles.chargeFx} data-style={chargeStyleOf(parryCharge.key + stage.id)} aria-hidden="true" />}
                 <canvas ref={bossRef} width={classic ? 64 : 96} height={classic ? 48 : 72} className={styles.bossSprite} data-hd={classic ? undefined : true} />
               </>
             )}

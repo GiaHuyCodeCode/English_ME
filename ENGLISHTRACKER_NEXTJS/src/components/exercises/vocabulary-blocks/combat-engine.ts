@@ -2917,7 +2917,7 @@ export function computeCombatSnapshot(params: {
       const kb = knockback(k, isStageClear ? 0.09 : big ? 0.07 : 0.05, isStageClear ? 0.3 : big ? 0.2 : 0.12);
       bossX = bossBaseX + shove * (1 - t) + kb.dx;
       bossY = kb.dy;
-      bossPose = isStageClear ? 'defeated' : params.knockdown ? 'fall' : k < 0.55 ? 'hit' : 'idle';
+      bossPose = isStageClear ? 'defeated' : params.knockdown ? 'fall' : k < 0.2 ? 'hit' : 'idle';
     }
 
     return {

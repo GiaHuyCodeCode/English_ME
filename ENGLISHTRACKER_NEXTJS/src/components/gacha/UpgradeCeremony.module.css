@@ -14,7 +14,7 @@
 .flash { position: fixed; inset: 0; background: #fff3d6; animation: flash .8s steps(5, end) both; }
 
 /* ---- reveal ---- */
-.rays { position: absolute; top: -40px; left: 50%; margin-left: -230px; width: 460px; aspect-ratio: 1; border-radius: 50%; opacity: .5;
+.rays { position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 460px; aspect-ratio: 1; z-index: 0; border-radius: 50%; opacity: .5;
   background: repeating-conic-gradient(from 0deg, var(--to) 0 7.5deg, transparent 7.5deg 15deg);
   mask: radial-gradient(circle, #000 28%, transparent 70%); animation: spin 14s linear infinite; }
 .born { position: relative; display: grid; place-items: center; width: min(78vw, 300px); animation: pop .55s cubic-bezier(.2, 1.5, .4, 1) both; filter: drop-shadow(0 6px 0 rgb(0 0 0 / .45)); }
@@ -29,7 +29,7 @@
 @keyframes charge { from { transform: scaleX(0); } }
 @keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
 @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin { to { rotate: 360deg; } }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
 @keyframes slam { from { transform: translateY(18px) scale(1.25); opacity: 0; } }
 
