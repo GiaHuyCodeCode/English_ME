@@ -1,6 +1,5 @@
 'use client';
 
-import { useId } from 'react';
 import type { BagKind } from '@/lib/gacha/api';
 
 const GRID = [
@@ -48,16 +47,15 @@ function runs(kind: BagKind, from: number, to: number) {
  * 0 shut, 1 the lid thrown back with a shaft of light coming out of the gap.
  */
 export function PixelChest({ kind, className, lift = 0 }: { kind: BagKind; className?: string; lift?: number }) {
-  const uid = useId().replace(/:/g, '');
   return (
     <svg viewBox="0 -3 16 14.667" className={className} aria-hidden="true" focusable="false" shapeRendering="crispEdges" style={{ overflow: 'visible' }}>
-      <defs>
-        <linearGradient id={`${uid}-beam`} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#fff3b0" stopOpacity=".95" />
-          <stop offset="1" stopColor="#fff3b0" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {lift > 0.8 && <path d="M1 5 L15 5 L21 -16 L-5 -16 Z" fill={`url(#${uid}-beam)`} opacity=".85" />}
+      {lift > 0.8 && (
+        <g>
+          <path d="M1 5 L15 5 L19 -3 L-3 -3 Z" fill="#fff3b0" opacity=".5" />
+          <path d="M2 5 L14 5 L16 -3 L0 -3 Z" fill="#fff3b0" opacity=".5" />
+          <path d="M4 5 L12 5 L13 -3 L3 -3 Z" fill="#fffbe6" opacity=".7" />
+        </g>
+      )}
       {lift > 0.05 && <rect x="1" y="4" width="14" height="1.4" fill="#1a1006" />}
       {runs(kind, LID_ROWS, GRID.length).map((r) => <rect key={`b${r.y}-${r.x}`} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
       <g style={{

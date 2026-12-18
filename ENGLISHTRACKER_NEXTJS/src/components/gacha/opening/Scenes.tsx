@@ -10,53 +10,70 @@ export const MAX_ZOOM = 7.5;
 export const DOOR = { x1: 42, y1: 36, x2: 58, y2: 58 } as const;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const RUNGS = [0.28, 0.5, 0.68, 0.82];
+const RUNGS = [0.2, 0.42, 0.62, 0.78];
+const COURSES = [0.12, 0.26, 0.42, 0.58, 0.74, 0.88];
 
-/** Four walls running into a lit doorway, drawn in one SVG so it scales to any screen. */
-export function Tunnel({ neon, wall, rays, children, camClass, camStyle, doorClass, doorStyle }: {
+/** A wall torch drawn in whole pixels (8 x 14). Two flame frames swap in steps, so it flickers like sprite art, not like a glow. */
+function Torch({ side }: { side: 'l' | 'r' }) {
+  return (
+    <svg className={`${styles.torch} ${side === 'l' ? styles.torchL : styles.torchR}`} viewBox="0 0 8 14" shapeRendering="crispEdges" aria-hidden>
+      <rect x="3" y="7" width="2" height="7" fill="#3b2a1c" />
+      <rect x="2" y="6" width="4" height="2" fill="#5a4330" />
+      <g className={styles.flameA}>
+        <rect x="3" y="0" width="2" height="1" fill="#ffd27a" />
+        <rect x="2" y="1" width="4" height="2" fill="#f59a3c" />
+        <rect x="2" y="3" width="4" height="3" fill="#e0602a" />
+        <rect x="3" y="2" width="2" height="3" fill="#ffe9a8" />
+      </g>
+      <g className={styles.flameB}>
+        <rect x="4" y="0" width="1" height="2" fill="#ffd27a" />
+        <rect x="2" y="2" width="4" height="1" fill="#f59a3c" />
+        <rect x="1" y="3" width="6" height="3" fill="#e0602a" />
+        <rect x="3" y="3" width="2" height="2" fill="#ffe9a8" />
+      </g>
+    </svg>
+  );
+}
+
+/** A stone vault that runs back to an arched alcove. Brick courses and ribs converge on the alcove; one warm torch tone lights it. */
+export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, doorStyle }: {
   neon: string; wall: string; rays?: boolean; children: ReactNode; camClass?: string; camStyle?: CSSProperties;
   doorClass?: string; doorStyle?: CSSProperties;
 }) {
   const { x1, y1, x2, y2 } = DOOR;
-  const screen = (side: 'l' | 'r') => {
-    const a1 = 0.16, a2 = 0.74;
-    const x = (a: number) => (side === 'l' ? lerp(0, x1, a) : lerp(100, x2, a));
-    const top = (a: number) => lerp(0, y1, a) + (lerp(100, y2, a) - lerp(0, y1, a)) * 0.14;
-    const bot = (a: number) => lerp(100, y2, a) - (lerp(100, y2, a) - lerp(0, y1, a)) * 0.14;
-    return `${x(a1)},${top(a1)} ${x(a2)},${top(a2)} ${x(a2)},${bot(a2)} ${x(a1)},${bot(a1)}`;
-  };
   return (
     <div className={styles.tunnel} style={{ '--neon': neon, '--wall': wall } as CSSProperties} aria-hidden>
       <div className={`${styles.cam} ${camClass ?? ''}`} style={camStyle}>
         <svg className={styles.hall} viewBox="0 0 100 100" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="wl" x1="0" x2="1"><stop offset="0" stopColor="var(--wall)" stopOpacity=".22" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".05" /></linearGradient>
-            <linearGradient id="wr" x1="1" x2="0"><stop offset="0" stopColor="var(--wall)" stopOpacity=".22" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".05" /></linearGradient>
-            <linearGradient id="sl" x1="0" x2="1"><stop offset="0" stopColor="var(--wall)" stopOpacity=".95" /><stop offset=".6" stopColor="var(--neon)" stopOpacity=".55" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".1" /></linearGradient>
-            <linearGradient id="sr" x1="1" x2="0"><stop offset="0" stopColor="var(--wall)" stopOpacity=".95" /><stop offset=".6" stopColor="var(--neon)" stopOpacity=".55" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".1" /></linearGradient>
-            <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#0c0e14" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".3" /></linearGradient>
-            <linearGradient id="ce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#07080c" /><stop offset="1" stopColor="var(--wall)" stopOpacity=".25" /></linearGradient>
-          </defs>
-          <rect width="100" height="100" fill="#0a0d1a" />
-          <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} fill="url(#wl)" />
-          <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} fill="url(#wr)" />
-          <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} fill="url(#ce)" />
-          <polygon points={`0,100 100,100 ${x2},${y2} ${x1},${y2}`} fill="url(#fl)" />
-          <polygon points={screen('l')} fill="url(#sl)" />
-          <polygon points={screen('r')} fill="url(#sr)" />
+          <rect width="100" height="100" fill="#14121a" />
+          <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} fill="#2a2631" />
+          <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} fill="#26222d" />
+          <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} fill="#0e0d13" />
+          <polygon points={`0,100 100,100 ${x2},${y2} ${x1},${y2}`} fill="#1d1a23" />
+          {/* the floor in front of the alcove is lit in flat steps */}
+          <polygon points={`${lerp(0, x1, 0.55)},${lerp(100, y2, 0.55)} ${lerp(100, x2, 0.55)},${lerp(100, y2, 0.55)} ${x2},${y2} ${x1},${y2}`} fill="color-mix(in srgb, var(--neon) 16%, transparent)" />
+          <polygon points={`${lerp(0, x1, 0.78)},${lerp(100, y2, 0.78)} ${lerp(100, x2, 0.78)},${lerp(100, y2, 0.78)} ${x2},${y2} ${x1},${y2}`} fill="color-mix(in srgb, var(--neon) 20%, transparent)" />
+          {/* brick courses: lines from the screen edge into the alcove */}
+          <g className={styles.courses}>
+            {COURSES.map((c) => (
+              <g key={c}>
+                <line x1="0" y1={lerp(0, 100, c)} x2={x1} y2={lerp(y1, y2, c)} />
+                <line x1="100" y1={lerp(0, 100, c)} x2={x2} y2={lerp(y1, y2, c)} />
+              </g>
+            ))}
+            {[0, 0.2, 0.4, 0.6, 0.8, 1].map((c) => (
+              <line key={`f${c}`} x1={lerp(-45, 145, c)} y1="100" x2={lerp(x1, x2, c)} y2={y2} />
+            ))}
+          </g>
+          {/* stone ribs: each arch ring is a little nearer the alcove and a little lighter */}
           {RUNGS.map((t) => (
             <rect key={t} x={lerp(0, x1, t)} y={lerp(0, y1, t)} width={lerp(100, x2 - x1, t)} height={lerp(100, y2 - y1, t)}
-              className={styles.rung} style={{ opacity: 0.25 + t * 0.7 }} />
+              className={styles.rib} style={{ strokeOpacity: 0.55 + t * 0.4 }} />
           ))}
-          <g className={styles.neonLines}>
-            <line x1="0" y1="0" x2={x1} y2={y1} />
-            <line x1="100" y1="0" x2={x2} y2={y1} />
-            <line x1="0" y1="100" x2={x1} y2={y2} />
-            <line x1="100" y1="100" x2={x2} y2={y2} />
-            <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} />
-          </g>
+          <rect x={x1 - 1.2} y={y1 - 1.8} width={x2 - x1 + 2.4} height={y2 - y1 + 1.8} className={styles.frame} />
         </svg>
-        {rays && <div className={styles.rays} />}
+        <Torch side="l" />
+        <Torch side="r" />
       </div>
       {/* The doorway is laid out at its largest size and scaled down, never up: scaling up a small layer is what blurred the text. */}
       <div className={styles.door}>
@@ -66,19 +83,22 @@ export function Tunnel({ neon, wall, rays, children, camClass, camStyle, doorCla
   );
 }
 
-/** The reveal stage: spotlights above, a lit floor below, a curved board behind the podium. */
+/**
+ * The reveal: the hero stands on a stone plinth in front of an arched window that shows its own world. The facts are
+ * lettered straight on the wall either side; two torches light it. No frame boxes, no beams.
+ */
 export function StageSet({ accent, hot, dark, scene, board, backdrop }: { accent: string; hot: string; dark: string; scene: SceneId; board?: ReactNode; backdrop?: ReactNode }) {
-  const beams = scene === 'blades' || scene === 'arcane' || scene === 'grid' || scene === 'spirit';
   return (
     <div className={styles.stageSet} style={{ '--neon': hot, '--wall': accent } as CSSProperties} aria-hidden>
-      <SceneBackdrop scene={scene} dark={dark} main={accent} hot={hot} />
-      {backdrop}
-      {beams && <div className={styles.beams}>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>}
+      <div className={styles.niche}>
+        <SceneBackdrop scene={scene} dark={dark} main={accent} hot={hot} />
+        {backdrop}
+      </div>
       <div className={styles.board}>{board}</div>
+      <Torch side="l" />
+      <Torch side="r" />
       <div className={styles.floor} />
-      <div className={`${styles.pyro} ${styles.pyroL}`} />
-      <div className={`${styles.pyro} ${styles.pyroR}`} />
-      <div className={styles.podium} />
+      <div className={styles.plinth}><i /></div>
     </div>
   );
 }
