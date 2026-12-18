@@ -160,21 +160,9 @@ class GachaServiceTest {
     }
 
     @Test
-    void sixthBagInADayIsRefusedAndStarterBagsDoNotCount() {
-        for (int i = 0; i < 4; i++) gacha.openStarter(student, ScopeType.SCHOOL, "breathing", "s" + i, NOON, new Random(i));
-        for (int i = 1; i <= 5; i++) gacha.open(student, bag(BagKind.THUONG, "breathing", "k" + i), NOON, new Random(i));
-        int before = coins.balance(student);
-        assertEquals("DAILY_LIMIT", failure(() -> gacha.open(student, bag(BagKind.THUONG, "breathing", "k6"), NOON, FIRST)).getCode());
-        assertEquals(before, coins.balance(student));
-    }
-
-    @Test
-    void limitResetsAtMidnightVietnamTime() {
-        Instant lastSecond = Instant.parse("2026-03-02T16:59:59Z"); // 23:59:59 in Vietnam
-        for (int i = 1; i <= 5; i++) gacha.open(student, bag(BagKind.THUONG, "breathing", "a" + i), lastSecond, new Random(i));
-        assertEquals("DAILY_LIMIT", failure(() -> gacha.open(student, bag(BagKind.THUONG, "breathing", "a6"), lastSecond, FIRST)).getCode());
-        Instant midnight = Instant.parse("2026-03-02T17:00:00Z"); // 00:00 next day
-        assertDoesNotThrow(() -> gacha.open(student, bag(BagKind.THUONG, "breathing", "b1"), midnight, new Random(9)));
+    void thereIsNoDailyCapOnBags() {
+        for (int i = 1; i <= 8; i++) gacha.open(student, bag(BagKind.THUONG, "breathing", "k" + i), NOON, new Random(i));
+        assertEquals(10_000 - 8 * 400, coins.balance(student));
     }
 
     @Test

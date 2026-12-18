@@ -2,7 +2,7 @@
    whole doorway and nothing else (sizes are cqw, the doorway's own width), so it grows with the camera and never leaves the frame.
    The field is built from the hero's own three colours; text stays white on the darkened mix so it always reads. */
 .hud { position: absolute; inset: 0; overflow: hidden; border-radius: 18.75% / 13.6%; pointer-events: none; display: grid; place-items: center;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--hero-dark) 70%, #000) 0%, color-mix(in srgb, var(--hero-main) 52%, #000) 58%, color-mix(in srgb, var(--hero-hot) 48%, #000) 100%);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--hero-dark) 92%, #000) 0%, color-mix(in srgb, var(--hero-main) 88%, #000) 58%, color-mix(in srgb, var(--hero-hot) 78%, #000) 100%);
   animation: plateIn 320ms cubic-bezier(.16, 1, .3, 1) both; }
 .hud::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
   box-shadow: inset 0 0 0 3.4cqw color-mix(in srgb, var(--neon) 85%, #fff); }
@@ -40,7 +40,11 @@
 .clue { font: 800 4.6cqw/1.35 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; color: #fff; white-space: pre-wrap; }
 
 .art { display: grid; place-items: center; animation: artIn 440ms cubic-bezier(.16, 1, .3, 1) 100ms both; }
-.silhouette img { filter: brightness(0) invert(1); opacity: .92; }
+.seriesCount { display: grid; gap: 1.4cqw; justify-items: center; }
+.seriesPips { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2cqw; max-width: 70cqw; }
+.seriesPips i { width: 3.4cqw; height: 3.4cqw; background: rgb(255 255 255 / .35); transform: skewX(-14deg); }
+.seriesPips i[data-me] { background: #fff; }
+.seriesNote { font: 700 3.4cqw/1.2 var(--font-display, system-ui); letter-spacing: .06em; color: rgb(255 255 255 / .9); }
 
 @media (max-aspect-ratio: 1/1) {
   .body { gap: 4.5cqw; }

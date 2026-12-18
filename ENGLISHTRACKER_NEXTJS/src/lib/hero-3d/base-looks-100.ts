@@ -1,6 +1,7 @@
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import type { WarriorLook } from '../hero-chibi';
 import { NEW_WARRIORS } from '../warrior-expansion';
+import { applyLookFix } from '../hero-look-fixes';
 
 const FIRST_52_LOOKS: Record<string, WarriorLook> = {
 
@@ -503,6 +504,6 @@ const FEMALE_HEROES = new Set([
 export const ALL_100_LOOKS: Record<WarriorArchetypeId, WarriorLook> = {
   ...Object.fromEntries(Object.entries({ ...BASE_52_PATCHED, ...WAVE_2_LOOKS }).map(([id, look]) => [
     id,
-    FEMALE_HEROES.has(id) ? { ...look, feminine: true } : look,
+    FEMALE_HEROES.has(id) ? { ...applyLookFix(id, look), feminine: true } : applyLookFix(id, look),
   ])),
 } as Record<WarriorArchetypeId, WarriorLook>;

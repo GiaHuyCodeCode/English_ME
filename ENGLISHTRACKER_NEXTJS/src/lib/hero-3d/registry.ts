@@ -204,7 +204,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
       const wL = buildWeapon3D(ov.weaponL, dynWeapon);
       if (wL) rig.weaponSocketL.add(wL);
     }
-  } else if (tier >= 2 && DUAL_WEAPON_KINDS.has(weaponKind)) {
+  } else if ((tier >= 2 || weaponKind === 'twin') && DUAL_WEAPON_KINDS.has(weaponKind)) {
     const dyn2 = look.blade2
       ? { ...dynWeapon, blade: look.blade2[0], edge: look.blade2[1], core: look.blade2[2] }
       : dynWeapon;

@@ -1,4 +1,5 @@
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { applyLookFix } from './hero-look-fixes';
 import { killed } from '../components/exercises/vocabulary-blocks/perf-flags';
 import { WARRIOR_WEAPON, isHandWeapon, type WeaponKind } from './warrior-weapons';
 import { NEW_WARRIORS } from './warrior-expansion';
@@ -2043,7 +2044,7 @@ export interface DrawWarriorOptions {
 }
 
 function resolveLook(warriorId: WarriorArchetypeId | undefined, override?: ChibiLookOverride): WarriorLook {
-  const base = warriorId ? LOOKS[warriorId] ?? DEFAULT_LOOK : DEFAULT_LOOK;
+  const base = warriorId ? applyLookFix(warriorId, LOOKS[warriorId] ?? DEFAULT_LOOK) : DEFAULT_LOOK;
   if (warriorId || !override) return base;
   return { ...base, ...Object.fromEntries(Object.entries(override).filter(([, v]) => Boolean(v))) } as WarriorLook;
 }
