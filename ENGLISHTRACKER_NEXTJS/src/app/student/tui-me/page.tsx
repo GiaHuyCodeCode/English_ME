@@ -18,6 +18,7 @@ import {
   ackOpening,
   getGachaState,
   getHeroGate,
+  dismissLoginBag,
   markStarterCompletedLocal,
   openBag,
   pendingOpenings,
@@ -191,6 +192,12 @@ export default function TuiMePage() {
         </div>
       </header>
 
+      {state.loginBag && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-[#f1c583] bg-[#1d2340] px-4 py-3 text-sm font-semibold text-[#fff3d6]">
+          <span>Quà đăng nhập hôm nay: +1 rương Lữ Hành miễn phí. Mai quay lại để nhận tiếp.</span>
+          <button type="button" onClick={dismissLoginBag} className="tower-cta inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md border px-3.5 text-sm font-bold">Đã hiểu</button>
+        </div>
+      )}
       {readyHeroes.length > 0 && tab !== 'chest' && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border-2 border-[#f1c583] bg-[#1d2340] px-4 py-3 text-sm font-semibold text-[#fff3d6]">
           <span>

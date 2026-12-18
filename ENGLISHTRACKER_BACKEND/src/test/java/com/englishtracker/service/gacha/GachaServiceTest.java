@@ -138,6 +138,28 @@ class GachaServiceTest {
     }
 
     @Test
+    void aHeroTheStudentOwnsIsHalfAsLikelyAsANewOne() {
+        var regular = pool("archmage").stream().filter(h -> !h.legendary()).toList();
+        CatalogHero owned = regular.get(0);
+        CatalogHero fresh = regular.get(1);
+        assertEquals(2 * gacha.ticket(owned, Set.of(owned.id())), gacha.ticket(fresh, Set.of(owned.id())));
+    }
+
+    @Test
+    void firstVisitOfTheDayPaysOneFreeLuuHanhBagAndOnlyOnce() {
+        var stateService = new GachaStateService(store, catalog, config, coins);
+        var day = java.time.LocalDate.of(2026, 3, 2);
+        var first = stateService.stateFor(student, day);
+        assertTrue(first.loginBag());
+        assertEquals(1, first.freeThuong());
+        var again = stateService.stateFor(student, day);
+        assertFalse(again.loginBag());
+        assertEquals(1, again.freeThuong());
+        assertTrue(stateService.stateFor(student, day.plusDays(1)).loginBag());
+        assertEquals(2, store.loadState(student).freeThuong());
+    }
+
+    @Test
     void sixthBagInADayIsRefusedAndStarterBagsDoNotCount() {
         for (int i = 0; i < 4; i++) gacha.openStarter(student, ScopeType.SCHOOL, "breathing", "s" + i, NOON, new Random(i));
         for (int i = 1; i <= 5; i++) gacha.open(student, bag(BagKind.THUONG, "breathing", "k" + i), NOON, new Random(i));

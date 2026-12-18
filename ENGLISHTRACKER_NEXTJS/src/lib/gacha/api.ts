@@ -28,6 +28,8 @@ export interface GachaState {
   shop: ShopEntry[];
   config: GachaConfigView;
   playStyle: string | null;
+  /** True when this very visit paid the day's free Lữ Hành bag. */
+  loginBag?: boolean;
 }
 export interface OpenRequest { kind: BagKind; scopeType: ScopeType; scopeId: string; idempotencyKey: string }
 export interface OpenResult {

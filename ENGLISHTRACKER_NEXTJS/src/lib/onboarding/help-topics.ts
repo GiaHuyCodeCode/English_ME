@@ -43,7 +43,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       {
         heading: '3 loại túi & Giá theo kích thước nhóm',
         items: [
-          'Rương Lữ Hành (400 / 440 / 500 xu): mở ngẫu nhiên trong nhóm. Bảo hiểm: cứ 10 lần quay (Lữ Hành hoặc Khám Phá) chắc chắn có 1 hero Huyền Thoại; ra Huyền Thoại sớm thì bộ đếm về 0.',
+          'Rương Lữ Hành (400 / 440 / 500 xu): mở ngẫu nhiên trong nhóm, hero chưa có ra dễ gấp đôi hero đã có. Mỗi ngày đăng nhập lần đầu được tặng 1 rương Lữ Hành. Bảo hiểm: cứ 10 lần quay (Lữ Hành hoặc Khám Phá) chắc chắn có 1 hero Huyền Thoại; ra Huyền Thoại sớm thì bộ đếm về 0.',
           'Túi Khám Phá (560 / 620 / 700 xu): luôn mở ra hero bạn chưa sở hữu trong phạm vi đã chọn, và cũng tính vào bảo hiểm.',
           'Túi Nâng Sao (440 / 480 / 550 xu): chỉ ra hero bạn đã có để cộng điểm tinh thông (MP).',
           'Nhóm Trường tuần (weekly school) được giảm 10% giá túi (làm tròn xuống hàng chục).',

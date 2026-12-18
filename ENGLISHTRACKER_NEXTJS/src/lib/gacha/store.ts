@@ -29,6 +29,7 @@ export const EMPTY_GACHA_STATE: GachaState = {
   shop: [],
   config: { factMode: 'BI', weeklySchool: null, animeEnabled: [] },
   playStyle: null,
+  loginBag: false,
 };
 
 let state: GachaState = EMPTY_GACHA_STATE;
@@ -125,10 +126,17 @@ export function getPlayStyle(): PlayStyle {
   return playStyle ?? readLocalPlayStyle() ?? DEFAULT_PLAY_STYLE;
 }
 
+export function dismissLoginBag(): void {
+  if (!state.loginBag) return;
+  state = { ...state, loginBag: false };
+  emit();
+}
+
 export async function refreshGachaState(): Promise<GachaState> {
   const next = await gachaApi.state();
   if (next) {
-    state = next;
+    // The server reports the daily bag once, on the visit that paid it: keep the notice until the student closes it.
+    state = { ...next, loginBag: Boolean(next.loginBag || state.loginBag) };
     heroGate = deriveHeroGate(next);
     const server = parsePlayStyle(next.playStyle);
     if (server) {

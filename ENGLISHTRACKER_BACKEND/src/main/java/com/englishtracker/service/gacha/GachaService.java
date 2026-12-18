@@ -87,7 +87,7 @@ public class GachaService {
         switch (req.kind()) {
             case KHAM_PHA -> hero = guaranteed ? pick(legendPool, rng) : pick(unowned, rng);
             case NANG_SAO -> hero = mine.get(rng.nextInt(mine.size()));
-            default -> hero = guaranteed ? pick(legendPool, rng) : pick(pool, rng);
+            default -> hero = guaranteed ? pick(legendPool, rng) : pickFavouringNew(pool, owned, rng);
         }
         Applied applied = apply(student, hero.id());
 
@@ -197,6 +197,24 @@ public class GachaService {
             if (roll < 0) return h;
         }
         return from.get(from.size() - 1);
+    }
+
+    /** Heroes the student does not own yet count double in a Luu Hanh bag, so a duplicate is the harder result. */
+    static final int NEW_HERO_BONUS = 2;
+
+    private CatalogHero pickFavouringNew(List<CatalogHero> from, Set<String> owned, RandomGenerator rng) {
+        int total = 0;
+        for (CatalogHero h : from) total += ticket(h, owned);
+        int roll = rng.nextInt(total);
+        for (CatalogHero h : from) {
+            roll -= ticket(h, owned);
+            if (roll < 0) return h;
+        }
+        return from.get(from.size() - 1);
+    }
+
+    int ticket(CatalogHero h, Set<String> owned) {
+        return catalog.weight(h) * (owned.contains(h.id()) ? 1 : NEW_HERO_BONUS);
     }
 
     private static ApiException conflict(String code, String message) {

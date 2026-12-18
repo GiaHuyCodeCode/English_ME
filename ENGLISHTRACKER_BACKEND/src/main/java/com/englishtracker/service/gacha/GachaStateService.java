@@ -25,7 +25,7 @@ public class GachaStateService {
 
     public record StateView(int coins, List<Card> cards, int pity, String pityScope, int bagsToday, int dailyLimit,
                             int starterLeft, int freeKhamPha, int freeThuong, GoalView goal, List<ShopEntry> shop,
-                            ConfigView config, String playStyle) {}
+                            ConfigView config, String playStyle, boolean loginBag) {}
 
     private final GachaStore store;
     private final GachaCatalog catalog;
@@ -39,8 +39,18 @@ public class GachaStateService {
         this.coins = coins;
     }
 
-    @Transactional(readOnly = true)
+    /** The first visit of each day pays one free Luu Hanh bag (one row per student and day, so it pays once). */
+    static final String LOGIN_KEY = "login:";
+
+    @Transactional
     public StateView stateFor(UUID student, LocalDate day) {
+        boolean loginBag = store.claimBoardReward(student, LOGIN_KEY + day);
+        if (loginBag) {
+            store.lockStudent(student);
+            State cur = store.loadState(student);
+            store.saveState(student, new State(cur.pity(), cur.pityScope(), cur.bagsDay(), cur.bagsToday(),
+                    cur.starterLeft(), cur.freeKhamPha(), cur.freeThuong() + 1));
+        }
         State s = store.loadState(student);
         Goal g = store.loadGoal(student);
         var cfg = config.get();
@@ -62,7 +72,7 @@ public class GachaStateService {
                 day.equals(s.bagsDay()) ? s.bagsToday() : 0, GachaService.DAILY_BAGS,
                 s.starterLeft(), s.freeKhamPha(), s.freeThuong(),
                 new GoalView(goalToday ? g.words() : 0, DailyGoalService.GOAL_WORDS, goalToday && g.claimed(), g.streak()),
-                shop, new ConfigView(cfg.factMode(), weekly, cfg.animeEnabled()), store.loadPlayStyle(student));
+                shop, new ConfigView(cfg.factMode(), weekly, cfg.animeEnabled()), store.loadPlayStyle(student), loginBag);
     }
 
     private ShopEntry entry(ScopeType type, String id, java.util.Set<String> ownedIds, boolean weekly) {

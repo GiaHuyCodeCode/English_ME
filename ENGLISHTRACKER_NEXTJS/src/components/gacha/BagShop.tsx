@@ -206,6 +206,8 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
           <li>
             <b className="text-[#fff3d6]">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}% mỗi hero).
           </li>
+          <li>Rương Lữ Hành: hero bạn chưa có có tỉ lệ gấp đôi hero đã có, nên ra trùng khó hơn ra mới.</li>
+          <li>Mỗi ngày vào Mê English lần đầu được tặng 1 rương Lữ Hành miễn phí.</li>
           <li>Tối đa {state.dailyLimit} rương mỗi ngày, làm mới lúc 0h.</li>
         </ul>
       </details>
