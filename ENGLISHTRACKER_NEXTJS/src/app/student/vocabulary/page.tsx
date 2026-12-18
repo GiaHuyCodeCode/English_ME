@@ -178,7 +178,7 @@ function StudentVocabularyPageContent() {
                     </Button>
                   </div>
                 )}
-                {result && <CoinsEarned reward={result.reward} />}
+                {result && <CoinsEarned reward={result.reward} answers={result.answers} />}
                 <VocabularyExercise
                   key={session.id}
                   vocabCards={session.cards}

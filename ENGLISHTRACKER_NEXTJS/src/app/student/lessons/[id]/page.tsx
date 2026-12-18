@@ -305,7 +305,7 @@ function LessonDetailPageContent() {
               </Button>
             </div>
           )}
-          {result && practiceReward !== undefined && <CoinsEarned reward={practiceReward} />}
+          {result && practiceReward !== undefined && <CoinsEarned reward={practiceReward} answers={result.vocabAnswers} />}
           <VocabularyExercise
             key={`${activeMode}-${attemptKey}`}
             vocabCards={vocabCards}
