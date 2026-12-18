@@ -1,0 +1,122 @@
+package com.englishtracker.service;
+
+import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.entity.AssignmentEntity;
+import com.englishtracker.entity.GhostPaceConfigEntity;
+import com.englishtracker.entity.StudentCatchupEntity;
+import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.repository.AssignmentRepository;
+import com.englishtracker.repository.GhostPaceConfigRepository;
+import com.englishtracker.repository.StudentCatchupRepository;
+import com.englishtracker.repository.StudentRepository;
+import com.englishtracker.repository.SubmissionRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/** Hands older lessons to late-joining students in personal SRS mode and tracks them. */
+@Service
+public class CatchupService {
+    public static final String PERSONAL = "personal";
+
+    public record OpenCatchup(String assignmentId, String type, LocalDate grantedOn, LocalDate originalDate) {}
+    public record CatchupState(List<OpenCatchup> open, int remaining) {
+        public static CatchupState empty() { return new CatchupState(List.of(), 0); }
+    }
+
+    private final StudentCatchupRepository grants;
+    private final AssignmentRepository assignments;
+    private final SubmissionRepository submissions;
+    private final StudentRepository students;
+    private final GhostPaceConfigRepository settings;
+    private final VocabularyService vocabulary;
+
+    public CatchupService(StudentCatchupRepository grants, AssignmentRepository assignments,
+                          SubmissionRepository submissions, StudentRepository students,
+                          GhostPaceConfigRepository settings, VocabularyService vocabulary) {
+        this.grants = grants;
+        this.assignments = assignments;
+        this.submissions = submissions;
+        this.students = students;
+        this.settings = settings;
+        this.vocabulary = vocabulary;
+    }
+
+    private GhostPaceConfigEntity config() {
+        return settings.findById((short) 1).orElseGet(GhostPaceConfigEntity::new);
+    }
+
+    public boolean isPersonal() {
+        return PERSONAL.equals(config().getSrsMode());
+    }
+
+    /** Tops up the student's catch-up lessons (idempotent) and returns what is open now. */
+    @Transactional
+    public CatchupState stateFor(UUID studentId, List<AssignmentEntity> visible) {
+        GhostPaceConfigEntity cfg = config();
+        if (!PERSONAL.equals(cfg.getSrsMode())) return CatchupState.empty();
+        StudentEntity student = vocabulary.lockStudent(studentId);
+
+        Map<String, AssignmentEntity> byId = visible.stream()
+                .collect(Collectors.toMap(AssignmentEntity::getId, a -> a, (a, b) -> a));
+        List<StudentCatchupEntity> mine = new ArrayList<>(grants.findByStudentId(studentId));
+        Set<String> grantedIds = mine.stream().map(StudentCatchupEntity::getAssignmentId).collect(Collectors.toSet());
+        Set<String> doneIds = submissions.findByStudentIdWithRefs(studentId).stream()
+                .map(s -> s.getAssignment().getId()).collect(Collectors.toSet());
+
+        List<CatchupPlanner.Candidate> eligible =
+                CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds);
+        List<CatchupPlanner.Open> open = mine.stream()
+                .filter(g -> g.getCompletedAt() == null && byId.containsKey(g.getAssignmentId()))
+                .map(g -> toOpen(byId.get(g.getAssignmentId())))
+                .toList();
+        LocalDate today = DateTimeUtils.todayVn();
+        Set<String> typesToday = visible.stream()
+                .filter(a -> !a.isHidden() && !"repetition".equals(a.getType())
+                        && DateTimeUtils.toLocalDateVn(a.getCreatedAt()).equals(today))
+                .map(AssignmentEntity::getType).collect(Collectors.toSet());
+
+        for (String id : CatchupPlanner.plan(eligible, open, typesToday,
+                cfg.getCatchupMaxAssignments(), cfg.getCatchupMaxWords())) {
+            mine.add(grants.save(new StudentCatchupEntity(studentId, id, today)));
+        }
+
+        List<OpenCatchup> shown = mine.stream()
+                .filter(g -> g.getCompletedAt() == null && byId.containsKey(g.getAssignmentId()))
+                .map(g -> {
+                    AssignmentEntity a = byId.get(g.getAssignmentId());
+                    return new OpenCatchup(a.getId(), a.getType(), g.getGrantedOn(),
+                            DateTimeUtils.toLocalDateVn(a.getCreatedAt()));
+                })
+                .sorted(Comparator.comparing(OpenCatchup::originalDate).thenComparing(OpenCatchup::assignmentId))
+                .toList();
+        Set<String> openIds = shown.stream().map(OpenCatchup::assignmentId).collect(Collectors.toSet());
+        int notGrantedYet = (int) eligible.stream().filter(c -> !openIds.contains(c.assignmentId())).count();
+        return new CatchupState(shown, shown.size() + notGrantedYet);
+    }
+
+    private static CatchupPlanner.Open toOpen(AssignmentEntity a) {
+        int words = "vocabulary".equals(a.getType()) && a.getVocabCards() != null ? a.getVocabCards().size() : 0;
+        return new CatchupPlanner.Open(a.getType(), words);
+    }
+
+    @Transactional
+    public void markCompleted(UUID studentId, String assignmentId, Instant at) {
+        grants.findByStudentIdAndAssignmentId(studentId, assignmentId).ifPresent(row -> {
+            if (row.getCompletedAt() == null) {
+                row.setCompletedAt(at);
+                grants.save(row);
+            }
+        });
+    }
+
+    /** Students who did this lesson as catch-up (their result stays off the lesson's leaderboard). */
+    public Set<UUID> catchupStudentIds(String assignmentId) {
+        return grants.findByAssignmentId(assignmentId).stream()
+                .map(StudentCatchupEntity::getStudentId).collect(Collectors.toSet());
+    }
+}
