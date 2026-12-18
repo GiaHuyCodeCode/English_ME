@@ -98,7 +98,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   // On a tall phone screen the four facts sit above the hero, so the hero is a little smaller there.
   const portrait = view.h > view.w;
   const heroScale = portrait
-    ? Math.max(3, Math.min(8, Math.floor(Math.min((view.w * 0.8) / 64, (view.h * 0.3) / 48))))
+    ? Math.max(3, Math.min(8, Math.floor(Math.min((view.w * 0.8) / 64, (view.h * 0.25) / 48))))
     : Math.max(4, Math.min(14, Math.floor(Math.min((view.w * 0.5) / 64, (view.h * 0.34) / 48))));
   const fxScale = Math.max(3, Math.round(Math.min(view.w / 320, view.h / 180)));
 
@@ -388,7 +388,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     '--tear-dur': `${tearDur}s`,
     '--fact-dur': `${factDur}s`,
     // Where the hero's body is centred (its feet sit on the slot line): the aura and the rays centre here.
-    '--hero-cy': `${Math.round(view.h * (portrait ? 0.61 : 0.55) - 24 * heroScale)}px`,
+    '--hero-cy': `${Math.round(view.h * (portrait ? 0.66 : 0.55) - 24 * heroScale)}px`,
   } as CSSProperties;
 
   // The corridor wears the chest's colours until fakeout/pity gold takes over: the hero stays a surprise until the flip.
@@ -420,7 +420,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
 
   const items = beats.map((b, i) => (
     <div key={b.kind} className={styles.item} style={{ '--i': i } as CSSProperties}>
-      <div className={styles.itemLabel}>{b.label.en}{b.label.vi ? ` · ${b.label.vi}` : ''}</div>
+      <div className={styles.itemLabel}><span>{b.label.en}</span>{b.label.vi && <span className={styles.itemLabelVi}>{b.label.vi}</span>}</div>
       <div className={styles.itemValue}>{b.value.en}</div>
       {b.value.vi && <div className={styles.itemVi}>{b.value.vi}</div>}
       {b.note && <div className={styles.itemNote}>{b.note.en}{b.note.vi ? ` · ${b.note.vi}` : ''}</div>}
