@@ -40,7 +40,7 @@ export default function PvpRoomPage() {
   const tracks = useMusicTracks();
   const songTitle = tracks.find((t) => t.id === room?.song?.id)?.title ?? 'Nhạc mẫu';
   const inSong = isShared && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
-  const music = useAuditionMusic(room?.song?.id, (isRacing ? state.race?.cruiseStartedAt : state.audition?.songStartedAt) ?? null, inSong && state.phase !== 'ended');
+  const music = useAuditionMusic(room?.song?.id, (isRacing ? state.race?.startedAt : state.audition?.songStartedAt) ?? null, inSong && state.phase !== 'ended');
 
   useEffect(() => { void refreshGachaState(); }, []);
 

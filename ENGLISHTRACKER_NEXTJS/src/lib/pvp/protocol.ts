@@ -90,7 +90,7 @@ export type ServerMessage =
   | { type: 'audition_wrong'; data: { questionId: string; playerId: string } }
   | { type: 'race_start'; data: { corners: number; cruiseMs: number; windowMs: number; trackLength: number; mysteryCorners: number[] } }
   | { type: 'race_cruise'; data: { corner: number; cruiseMs: number; positions: Record<string, number> } }
-  | { type: 'race_judgment'; data: { questionId: string; playerId: string; judgment: 'PERFECT' | 'GOOD' } }
+  | { type: 'race_judgment'; data: { questionId: string; playerId: string; judgment: 'PERFECT' | 'GOOD'; elapsedMs: number } }
   | { type: 'race_wrong'; data: { questionId: string; playerId: string } }
   | { type: 'race_corner'; data: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } }
   | { type: 'race_end'; data: { ranking: AuditionStanding[] } }
