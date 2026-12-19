@@ -66,3 +66,9 @@ test('the event key changes with every result and question', () => {
   const b = toArenaProps(view({ lastResult: result({ seq: 2 }) }), ME, 0).eventKey;
   assert.notEqual(a, b);
 });
+
+test('an opponent hero id that is not a known warrior is ignored instead of reaching the scene', () => {
+  const odd = { ...room, players: [players[0], { ...players[1], heroId: '<img src=x onerror=alert(1)>' }] };
+  const p = toArenaProps(view({ room: odd }), ME, 0);
+  assert.equal(p.ghostOpponent.warriorId, undefined);
+});

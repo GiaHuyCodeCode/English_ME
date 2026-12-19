@@ -2,7 +2,7 @@ import type {
   VocabularyScenePhase,
   VocabularySceneGhostOpponent,
 } from '@/components/exercises/vocabulary-blocks/VocabularyScene';
-import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { WARRIOR_ROSTER, type WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import type { PvpViewState } from './reducer';
 
 export const FIRST_CORRECT_MS = 1200;
@@ -18,6 +18,11 @@ export interface ArenaProps {
   ghostOpponent: VocabularySceneGhostOpponent;
   selfWarriorId: WarriorArchetypeId | undefined;
   ultimate: 'self' | 'opponent' | null;
+}
+
+/** The server only length-checks hero ids, so anything an opponent sends is verified before the scene sees it. */
+function knownWarrior(id: string | null | undefined): WarriorArchetypeId | undefined {
+  return WARRIOR_ROSTER.find((w) => w.id === id)?.id;
 }
 
 export function toArenaProps(view: PvpViewState, selfId: string, now: number): ArenaProps | null {
@@ -46,10 +51,10 @@ export function toArenaProps(view: PvpViewState, selfId: string, now: number): A
       completed: oppWins,
       total: ARENA_TOTAL,
       attackSeq: oppWins,
-      warriorId: (opp.heroId ?? undefined) as WarriorArchetypeId | undefined,
+      warriorId: knownWarrior(opp.heroId),
       forceAttackFx: true,
     },
-    selfWarriorId: (self.heroId ?? undefined) as WarriorArchetypeId | undefined,
+    selfWarriorId: knownWarrior(self.heroId),
     ultimate: last?.ulti ? (last.winnerId === selfId ? 'self' : 'opponent') : null,
   };
 }
