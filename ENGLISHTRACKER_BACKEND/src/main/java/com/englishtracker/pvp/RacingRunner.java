@@ -25,6 +25,7 @@ public class RacingRunner implements ModeRunner {
     private static final class Race {
         final Room room;
         final RacingEngine engine;
+        final int corners;
         final DeckDealer dealer;
         final Map<UUID, String> names = new LinkedHashMap<>();
         long start;
@@ -38,6 +39,7 @@ public class RacingRunner implements ModeRunner {
         Race(Room room, RacingEngine engine, DeckDealer dealer) {
             this.room = room;
             this.engine = engine;
+            this.corners = engine.corners();
             this.dealer = dealer;
         }
     }
@@ -84,7 +86,8 @@ public class RacingRunner implements ModeRunner {
                         "message", "Phòng này chưa đủ từ để chơi.")));
                 return;
             }
-            Race r = new Race(room, new RacingEngine(players.stream().map(RoomPlayer::studentId).toList(), rng), dealer);
+            Race r = new Race(room, new RacingEngine(players.stream().map(RoomPlayer::studentId).toList(), rng,
+                    RacingEngine.cornersFor(dealer.size())), dealer);
             for (RoomPlayer p : players) r.names.put(p.studentId(), p.name());
             races.put(room.code(), r);
             room.status(RoomStatus.COUNTDOWN);
@@ -99,11 +102,11 @@ public class RacingRunner implements ModeRunner {
         r.room.status(RoomStatus.IN_MATCH);
         roomBroadcast.accept(r.room);
         Map<String, Object> d = new LinkedHashMap<>();
-        d.put("corners", RacingEngine.CORNERS);
+        d.put("corners", r.corners);
         d.put("cruiseMs", CRUISE_MS);
         d.put("windowMs", WINDOW_MS);
         d.put("trackLength", RacingEngine.TRACK_LENGTH);
-        d.put("mysteryCorners", List.of(1, 3, 5));
+        d.put("mysteryCorners", r.engine.mysteryCorners());
         sendAll(r.room, new ServerMessage("race_start", d));
         cruise(r, 0);
     }
@@ -164,7 +167,7 @@ public class RacingRunner implements ModeRunner {
         d.put("answer", q.card().word());
         d.put("results", rows);
         sendAll(r.room, new ServerMessage("race_corner", d));
-        if (r.corner + 1 < RacingEngine.CORNERS) cruise(r, r.corner + 1);
+        if (r.corner + 1 < r.corners) cruise(r, r.corner + 1);
         else finish(r);
     }
 

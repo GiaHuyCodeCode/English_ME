@@ -112,16 +112,22 @@ export function AuditionStage({
   const q = view.question;
   const mine = a?.scores[selfId] ?? 0;
   const myCombo = a?.combos[selfId] ?? 0;
-  const myRank = 1 + players.filter((p) => (a?.scores[p.studentId] ?? 0) > mine).length;
+  const ranked = [...players].sort((x, y) => (a?.scores[y.studentId] ?? 0) - (a?.scores[x.studentId] ?? 0));
   const locked = now < view.lockUntil;
   const total = a?.rounds ?? 0;
 
   return (
     <div className="grid gap-3 text-white">
       <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
-        <p className={styles.chip} aria-label={`Điểm ${mine}, hạng ${myRank} trên ${players.length}`}>
-          {mine}{myCombo > 1 ? ` · x${myCombo}` : ''}<span className={styles.rank}> · #{myRank}</span>
-        </p>
+        <ol className={styles.chip} aria-label="Điểm từng người">
+          {ranked.map((p) => (
+            <li key={p.studentId} className={p.studentId === selfId ? styles.self : ''}>
+              <span className={styles.chipName}>{p.name}</span>
+              <b>{a?.scores[p.studentId] ?? 0}</b>
+              {p.studentId === selfId && myCombo > 1 ? <i> x{myCombo}</i> : null}
+            </li>
+          ))}
+        </ol>
         <div className={styles.curtainL} aria-hidden="true" />
         <div className={styles.curtainR} aria-hidden="true" />
         <div className={styles.truss} aria-hidden="true" />

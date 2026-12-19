@@ -24,7 +24,10 @@ public final class RacingEngine {
 
     public record RaceStanding(UUID player, int gap, int place, int perfects, int goods, int misses) {}
 
+    /** Corner count the point values below are tuned for; longer races scale every gain and loss down. */
     public static final int CORNERS = 8;
+    public static final int MIN_CORNERS = 5;
+    public static final int MAX_CORNERS = 30;
     public static final int TRACK_LENGTH = 1000;
     public static final int SEGMENT = TRACK_LENGTH / CORNERS;
     static final int PERFECT_GAIN = 40;
@@ -36,7 +39,6 @@ public final class RacingEngine {
     static final int SLOW = 30;
     /** A stumble never drops anyone further than this behind their checkpoint. */
     static final int MAX_BEHIND = 100;
-    private static final Set<Integer> BOX_CORNERS = Set.of(1, 3, 5);
 
     private final AuditionEngine judge;
     private final Random rng;
@@ -44,16 +46,38 @@ public final class RacingEngine {
     private final Map<UUID, Integer> gaps = new LinkedHashMap<>();
     private final Set<UUID> shields = new HashSet<>();
     private final Set<UUID> removed = new HashSet<>();
+    private final int corners;
+    private final int segment;
     private int corner;
 
-    public RacingEngine(List<UUID> players, Random rng) {
+    public RacingEngine(List<UUID> players, Random rng) { this(players, rng, CORNERS); }
+
+    /** One corner per word of the deck, within [MIN_CORNERS, MAX_CORNERS]. */
+    public static int cornersFor(int words) { return Math.max(MIN_CORNERS, Math.min(MAX_CORNERS, words)); }
+
+    public RacingEngine(List<UUID> players, Random rng, int corners) {
+        this.corners = corners;
+        this.segment = TRACK_LENGTH / corners;
         this.players = List.copyOf(players);
         this.judge = new AuditionEngine(players);
         this.rng = rng;
         for (UUID p : players) gaps.put(p, 0);
     }
 
-    public static boolean hasMysteryBox(int corner) { return BOX_CORNERS.contains(corner); }
+    /** Every second corner carries a mystery box, except the last one: 1, 3, 5 on the default 8 corners. */
+    public static boolean hasMysteryBox(int corner, int corners) { return corner % 2 == 1 && corner < corners - 1; }
+
+    public static boolean hasMysteryBox(int corner) { return hasMysteryBox(corner, CORNERS); }
+
+    public int corners() { return corners; }
+
+    public List<Integer> mysteryCorners() {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < corners; i++) if (hasMysteryBox(i, corners)) out.add(i);
+        return out;
+    }
+
+    private int scaled(int base) { return Math.max(1, Math.round(base * (float) CORNERS / corners)); }
 
     /** 0 road, 1 water, 2 sky: the track is split in thirds. */
     public static int terrainAt(int position) {
@@ -72,7 +96,7 @@ public final class RacingEngine {
 
     public int gap(UUID player) { return gaps.getOrDefault(player, 0); }
 
-    public int position(UUID player, int cornerIndex) { return SEGMENT * (cornerIndex + 1) + gap(player); }
+    public int position(UUID player, int cornerIndex) { return segment * (cornerIndex + 1) + gap(player); }
 
     public void remove(UUID player) {
         removed.add(player);
@@ -93,16 +117,16 @@ public final class RacingEngine {
         for (AuditionEngine.Outcome o : judged) {
             int delta;
             if (o.judgment() == Judgment.MISS) {
-                delta = shields.remove(o.player()) ? 0 : -MISS_LOSS;
+                delta = shields.remove(o.player()) ? 0 : -scaled(MISS_LOSS);
             } else {
-                delta = (o.judgment() == Judgment.PERFECT ? PERFECT_GAIN : GOOD_GAIN)
-                        + COMBO_STEP * Math.min(o.combo() - 1, COMBO_CAP);
+                delta = scaled((o.judgment() == Judgment.PERFECT ? PERFECT_GAIN : GOOD_GAIN)
+                        + COMBO_STEP * Math.min(o.combo() - 1, COMBO_CAP));
             }
             deltas.put(o.player(), delta);
             shift(o.player(), delta);
         }
         Map<UUID, Item> items = new HashMap<>();
-        if (hasMysteryBox(corner)) {
+        if (hasMysteryBox(corner, corners)) {
             for (AuditionEngine.Outcome o : judged) {
                 if (o.judgment() != Judgment.MISS) items.put(o.player(), drawItem(o.player()));
             }
@@ -119,7 +143,7 @@ public final class RacingEngine {
     private Item drawItem(UUID player) {
         Item item = Item.values()[rng.nextInt(Item.values().length)];
         switch (item) {
-            case BOOST -> shift(player, BOOST);
+            case BOOST -> shift(player, scaled(BOOST));
             case SHIELD -> shields.add(player);
             case SLOW_LEADER -> {
                 UUID leader = null;
@@ -128,10 +152,10 @@ public final class RacingEngine {
                     if (leader == null || gap(p) > gap(leader)) leader = p;
                 }
                 if (leader == null || gap(player) >= gap(leader)) {
-                    shift(player, BOOST); // already in front: the prize becomes a plain boost
+                    shift(player, scaled(BOOST)); // already in front: the prize becomes a plain boost
                     return Item.BOOST;
                 }
-                shift(leader, -SLOW);
+                shift(leader, -scaled(SLOW));
             }
         }
         return item;

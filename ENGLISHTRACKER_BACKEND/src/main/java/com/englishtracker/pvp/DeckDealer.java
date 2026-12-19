@@ -37,6 +37,9 @@ public final class DeckDealer {
         return c.word() != null && !c.word().isBlank() && !HintPlanner.plan(c, settings).isEmpty();
     }
 
+    /** How many distinct words the deck holds. */
+    public int size() { return usable.size(); }
+
     public Question next() {
         if (queue.isEmpty()) refill();
         CardData card = queue.remove(queue.size() - 1);

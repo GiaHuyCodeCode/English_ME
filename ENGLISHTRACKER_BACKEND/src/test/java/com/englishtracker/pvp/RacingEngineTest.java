@@ -169,4 +169,35 @@ class RacingEngineTest {
         race.startCorner(q("q"), 0, 0, W);
         assertEquals(1, race.closeCorner().size());
     }
+
+    @Test
+    void oneCornerPerWordWithinTheLimits() {
+        assertEquals(RacingEngine.MIN_CORNERS, RacingEngine.cornersFor(2));
+        assertEquals(17, RacingEngine.cornersFor(17));
+        assertEquals(RacingEngine.MAX_CORNERS, RacingEngine.cornersFor(400));
+    }
+
+    @Test
+    void longRacesScaleTheGainsSoTheTrackStillFits() {
+        RacingEngine long20 = new RacingEngine(List.of(a, b), new Random(1), 20);
+        int best = 0;
+        for (int i = 0; i < 20; i++) {
+            long t0 = i * 100_000L;
+            long20.startCorner(q("w" + i), i, t0, W);
+            long20.submit(a, "w" + i, t0 + 100);
+            long20.closeCorner();
+        }
+        best = long20.gap(a);
+        // 8 corners of perfect answers earn about 8*60 + items; 20 corners must stay in the same ballpark.
+        assertTrue(best < 700, "gap was " + best);
+        assertEquals(TRACKLESS_SEGMENT(20), long20.position(a, 0) - long20.gap(a));
+    }
+
+    private static int TRACKLESS_SEGMENT(int corners) { return RacingEngine.TRACK_LENGTH / corners; }
+
+    @Test
+    void mysteryBoxesSitOnEverySecondCornerExceptTheLast() {
+        assertEquals(List.of(1, 3, 5), new RacingEngine(List.of(a, b), new Random(1), 8).mysteryCorners());
+        assertEquals(List.of(1, 3, 5, 7, 9, 11, 13, 15, 17), new RacingEngine(List.of(a, b), new Random(1), 20).mysteryCorners());
+    }
 }

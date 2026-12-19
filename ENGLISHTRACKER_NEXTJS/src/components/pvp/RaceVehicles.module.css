@@ -1,0 +1,39 @@
+.rig { position: absolute; inset: 0; display: block; transform-origin: 50% 100%; }
+.body, .front { position: absolute; left: 0; bottom: 0; width: 74px; display: block; }
+.front { pointer-events: none; }
+.hero { position: absolute; width: 38px; height: 40px; display: grid; place-items: end center; overflow: hidden; }
+.pose { display: block; transform-origin: 50% 100%; }
+
+/* Seats: the hero's feet sit behind the body so only the upper body shows. */
+.kart .hero { left: 15px; bottom: 10px; }
+.boat .hero { left: 19px; bottom: 6px; }
+.plane .hero { left: 20px; bottom: 7px; }
+
+/* Driving: the car shakes along the road, the hero grips the wheel and leans into the bends. */
+.kart { animation: shake .28s steps(2) infinite; }
+.kart .pose { animation: lean 1.6s ease-in-out infinite; }
+.wheel { transform-box: fill-box; transform-origin: center; animation: steer 1.6s ease-in-out infinite; }
+/* Rowing: the hero rocks back and forth with the oar while the boat sways on the water. */
+.boat { animation: sway 1.4s ease-in-out infinite; }
+.boat .pose { animation: stroke 1.4s ease-in-out infinite; }
+.oar { transform-box: view-box; transform-origin: 36px 15px; animation: row 1.4s ease-in-out infinite; }
+/* Flying: the plane bobs and pitches, the hero leans into the wind, the propeller spins. */
+.plane { animation: bob 1.8s ease-in-out infinite; }
+.plane .pose { transform: rotate(7deg); animation: wind .9s ease-in-out infinite; }
+.yoke { transform-box: fill-box; transform-origin: 50% 100%; animation: pull 1.8s ease-in-out infinite; }
+.prop { transform-box: fill-box; transform-origin: center; animation: spin .12s linear infinite; }
+
+.sulk { animation: sulk .5s ease-in-out infinite; }
+
+@keyframes shake { 0% { transform: translateY(0); } 100% { transform: translateY(-1px); } }
+@keyframes lean { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
+@keyframes steer { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes stroke { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(-9deg); } }
+@keyframes row { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(14deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes wind { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(10deg); } }
+@keyframes pull { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@keyframes spin { 0% { transform: scaleY(1); } 50% { transform: scaleY(.45); } 100% { transform: scaleY(1); } }
+@keyframes sulk { 0%, 100% { transform: translateX(-2px) rotate(-4deg); } 50% { transform: translateX(2px) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .kart, .boat, .plane, .kart .pose, .boat .pose, .plane .pose, .wheel, .oar, .yoke, .prop, .sulk { animation: none; } }

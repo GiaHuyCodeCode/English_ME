@@ -3,11 +3,11 @@
 Room mode `RACING` (2–4 players), same lobby/room-code/public-list flow as Audition.
 
 ## Rules
-- 8 corners, track length 1000 m, one corner every 125 m. Between corners the vehicles cruise (4 s);
+- One corner per word of the deck (min 5, max 30), track length 1000 m split evenly; gains and losses scale by 8 / corners. Mystery boxes on every second corner except the last. Between corners the vehicles cruise (4 s);
   at each corner a word is asked (one random hint, 9 s window), everyone types at once.
 - Judgment per corner: PERFECT (first 40% of window) +40, GOOD +24, MISS −20; combo bonus +4×min(combo−1,5);
   a player can fall at most 100 m behind the baseline. A wrong answer locks input for 1 s (hero shakes).
-- Mystery corners 1, 3, 5: BOOST +30, SLOW_LEADER (−30 to the leader; becomes BOOST if you lead or tie), SHIELD (cancels next miss).
+- Mystery corners (1, 3, 5 on 8 corners): BOOST +30, SLOW_LEADER (−30 to the leader; becomes BOOST if you lead or tie), SHIELD (cancels next miss).
 - Terrain by thirds of the track: road (kart), water (boat), sky (plane).
 - Ranking by distance; ties share a rank.
 

@@ -27,11 +27,16 @@ class RacingRunnerTest {
     private RoomService roomService;
     private RacingRunner runner;
     private Room room;
+    private static final int DECK = 12;
+    /** Points are scaled by 8 / corners, and the track is cut into one segment per corner. */
+    private static final int SEG = RacingEngine.TRACK_LENGTH / DECK;
+    private static final int GAIN = Math.round(40 * 8f / DECK);
+    private static final int LOSS = Math.round(20 * 8f / DECK);
     private long t0;
 
     @BeforeEach
     void setUp() {
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < DECK; i++) {
             deck.add(new CardData("c" + i, "word" + i, "/p/", List.of("syn" + i), "nghia" + i,
                     "This is word" + i + " here.", "http://a/" + i + ".mp3"));
         }
@@ -70,7 +75,8 @@ class RacingRunnerTest {
         start();
         scheduler.runUntil(t0);
         Map<String, Object> st = out.last(a, "race_start").data();
-        assertEquals(RacingEngine.CORNERS, st.get("corners"));
+        assertEquals(DECK, st.get("corners")); // one corner per word
+        assertEquals(List.of(1, 3, 5, 7, 9), st.get("mysteryCorners"));
         assertEquals(CRUISE, st.get("cruiseMs"));
         assertEquals(WINDOW, st.get("windowMs"));
         Map<String, Object> cruise = out.last(a, "race_cruise").data();
@@ -106,23 +112,23 @@ class RacingRunnerTest {
         Map<String, Object> corner = out.last(b, "race_corner").data();
         @SuppressWarnings("unchecked") List<Map<String, Object>> results = (List<Map<String, Object>>) corner.get("results");
         Map<String, Object> ra = results.stream().filter(r -> r.get("playerId").equals(a.toString())).findFirst().orElseThrow();
-        assertEquals(40, ra.get("delta"));
-        assertEquals(RacingEngine.SEGMENT + 40, ra.get("position"));
+        assertEquals(GAIN, ra.get("delta"));
+        assertEquals(SEG + GAIN, ra.get("position"));
         Map<String, Object> cruise = out.last(a, "race_cruise").data();
         assertEquals(1, cruise.get("corner"));
         @SuppressWarnings("unchecked") Map<String, Object> pos = (Map<String, Object>) cruise.get("positions");
-        assertEquals(RacingEngine.SEGMENT * 2 + 40, pos.get(a.toString()));
-        assertEquals(RacingEngine.SEGMENT * 2 - 20, pos.get(b.toString()));
+        assertEquals(SEG * 2 + GAIN, pos.get(a.toString()));
+        assertEquals(SEG * 2 - LOSS, pos.get(b.toString()));
     }
 
     @Test
     void afterTheLastCornerTheRankingIsSentAndTheRoomFinishes() {
         start();
-        for (int k = 0; k < RacingEngine.CORNERS; k++) {
+        for (int k = 0; k < DECK; k++) {
             scheduler.runUntil(windowOpens(k) + 500);
             runner.onAnswer(room, a, qid(a), wordOf(qid(a)));
         }
-        scheduler.runUntil(windowOpens(RacingEngine.CORNERS - 1) + WINDOW);
+        scheduler.runUntil(windowOpens(DECK - 1) + WINDOW);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> ranking = (List<Map<String, Object>>) out.last(b, "race_end").data().get("ranking");
         assertEquals(3, ranking.size());

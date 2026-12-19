@@ -1,36 +1,78 @@
+import { HeroSprite } from '@/components/gacha/HeroSprite';
 import type { Vehicle } from '@/lib/pvp/race';
+import styles from './RaceVehicles.module.css';
 
-/** Flat side-view vehicles drawn from simple shapes; `color` is the racer's lane colour. */
-export function VehicleArt({ vehicle, color }: { vehicle: Vehicle; color: string }) {
+/** Flat side-view vehicles drawn from simple shapes; `color` is the racer's colour. `front` is the layer in front of the hero. */
+function Body({ vehicle, color }: { vehicle: Vehicle; color: string }) {
   if (vehicle === 'kart') {
     return (
-      <svg viewBox="0 0 72 34" width="100%" aria-hidden="true">
-        <rect x="6" y="14" width="60" height="12" rx="5" fill={color} />
-        <rect x="40" y="8" width="22" height="9" rx="3" fill={color} />
-        <rect x="4" y="10" width="8" height="5" rx="2" fill="#1f2433" />
-        <circle cx="19" cy="27" r="7" fill="#161a26" /><circle cx="19" cy="27" r="3" fill="#8b92a8" />
-        <circle cx="53" cy="27" r="7" fill="#161a26" /><circle cx="53" cy="27" r="3" fill="#8b92a8" />
+      <svg viewBox="0 0 72 36" width="100%" aria-hidden="true">
+        <rect x="6" y="15" width="60" height="12" rx="5" fill={color} />
+        <rect x="46" y="10" width="18" height="8" rx="3" fill={color} />
+        <rect x="14" y="11" width="9" height="6" rx="2" fill="#1f2433" opacity=".55" />
+        <rect x="3" y="12" width="9" height="5" rx="2" fill="#1f2433" />
+        <circle cx="19" cy="28" r="7" fill="#161a26" /><circle cx="19" cy="28" r="3" fill="#8b92a8" />
+        <circle cx="53" cy="28" r="7" fill="#161a26" /><circle cx="53" cy="28" r="3" fill="#8b92a8" />
       </svg>
     );
   }
   if (vehicle === 'boat') {
     return (
-      <svg viewBox="0 0 72 34" width="100%" aria-hidden="true">
-        <path d="M4 17 H68 L58 29 H14 Z" fill={color} />
-        <rect x="30" y="9" width="18" height="9" rx="3" fill="#e8ecf5" />
-        <rect x="6" y="15" width="62" height="3" fill="#161a26" opacity=".35" />
-        <path d="M2 31 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="#e8f4ff" strokeWidth="2.5" />
+      <svg viewBox="0 0 72 36" width="100%" aria-hidden="true">
+        <path d="M3 17 H69 L58 30 H14 Z" fill={color} />
+        <rect x="6" y="16" width="62" height="3" fill="#161a26" opacity=".3" />
+        <rect x="30" y="17" width="12" height="3" rx="1" fill="#e8ecf5" />
+        <path d="M2 33 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="#e8f4ff" strokeWidth="2.5" />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 72 34" width="100%" aria-hidden="true">
-      <path d="M6 18 Q8 12 24 12 H56 Q68 13 68 19 Q68 24 56 24 H18 Q6 24 6 18 Z" fill={color} />
-      <path d="M30 17 L18 5 H30 L42 17 Z" fill={color} opacity=".85" />
-      <path d="M30 20 L16 31 H28 L40 20 Z" fill={color} opacity=".85" />
-      <rect x="6" y="9" width="4" height="12" rx="1.5" fill="#161a26" />
-      <rect x="64" y="14" width="3" height="8" rx="1.5" fill="#161a26" />
-      <path d="M52 14 h8 l-3 4 h-5 z" fill="#bfe3ff" />
+    <svg viewBox="0 0 72 36" width="100%" aria-hidden="true">
+      <path d="M32 18 L20 6 H32 L44 18 Z" fill={color} opacity=".8" />
+      <path d="M6 19 Q8 13 24 13 H56 Q70 14 70 20 Q70 26 56 26 H18 Q6 26 6 19 Z" fill={color} />
+      <path d="M32 22 L18 33 H30 L42 22 Z" fill={color} opacity=".8" />
+      <rect x="4" y="9" width="4" height="13" rx="1.5" fill="#161a26" />
     </svg>
+  );
+}
+
+function Front({ vehicle }: { vehicle: Vehicle }) {
+  if (vehicle === 'kart') {
+    return (
+      <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true">
+        <line x1="45" y1="22" x2="41" y2="12" stroke="#2b3145" strokeWidth="2" strokeLinecap="round" />
+        <g className={styles.wheel}><ellipse cx="41" cy="11" rx="2.6" ry="5.5" fill="none" stroke="#161a26" strokeWidth="2" /></g>
+      </svg>
+    );
+  }
+  if (vehicle === 'boat') {
+    return (
+      <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true">
+        <g className={styles.oar}>
+          <line x1="36" y1="15" x2="60" y2="30" stroke="#8a5a2b" strokeWidth="2.4" strokeLinecap="round" />
+          <ellipse cx="61" cy="31" rx="4.5" ry="2" transform="rotate(32 61 31)" fill="#a9733a" />
+        </g>
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true">
+      <path d="M26 20 Q27 4 40 4 Q52 4 52 20 Z" fill="#bfe3ff" opacity=".4" stroke="#fff" strokeWidth="1.4" />
+      <g className={styles.yoke}><line x1="47" y1="21" x2="43" y2="13" stroke="#2b3145" strokeWidth="2" strokeLinecap="round" /></g>
+      <g className={styles.prop}><ellipse cx="70.5" cy="19" rx="1.8" ry="9" fill="#1f2433" opacity=".6" /></g>
+    </svg>
+  );
+}
+
+/** A hero seated in its vehicle: the hero sits between the body and the front layer and acts out driving, rowing or flying. */
+export function RaceRider({ vehicle, color, heroId, sulking }: { vehicle: Vehicle; color: string; heroId: string; sulking?: boolean }) {
+  return (
+    <span className={`${styles.rig} ${styles[vehicle]}`}>
+      <span className={`${styles.hero} ${sulking ? styles.sulk : ''}`}>
+        <span className={styles.pose}><HeroSprite heroId={heroId} form={1} scale={0.75} label="" /></span>
+      </span>
+      <span className={styles.body}><Body vehicle={vehicle} color={color} /></span>
+      <Front vehicle={vehicle} />
+    </span>
   );
 }

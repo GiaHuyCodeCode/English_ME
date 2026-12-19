@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { HeroSprite } from '@/components/gacha/HeroSprite';
 import { judgmentText } from '@/lib/pvp/audition';
 import { ITEM_TEXT, terrainAt, trackProgress, vehicleFor } from '@/lib/pvp/race';
 import type { PvpViewState } from '@/lib/pvp/reducer';
 import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
-import { VehicleArt } from './RaceVehicles';
+import { RaceRider } from './RaceVehicles';
 import styles from './RaceTrack.module.css';
 
 const LANE_COLORS = ['#e5484d', '#2f81f7', '#f0b429', '#3fb950'];
@@ -108,8 +107,7 @@ export function RaceTrack({
             return (
               <div key={p.studentId} className={styles.racer} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${moveMs}ms` }}>
                 {pop && <span key={pop.key} className={`${styles.pop} ${pop.tone === 'good' ? styles.popGood : pop.tone === 'item' ? styles.popItem : styles.popBad}`}>{pop.text}</span>}
-                <span className={`${styles.hero} ${wrong ? styles.sulk : ''}`}><HeroSprite heroId={p.heroId ?? ''} form={1} scale={0.75} label="" /></span>
-                <span className={styles.vehicle}><VehicleArt vehicle={vehicle} color={LANE_COLORS[i % 4]} /></span>
+                <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} sulking={wrong} />
                 <span className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</span>
               </div>
             );
