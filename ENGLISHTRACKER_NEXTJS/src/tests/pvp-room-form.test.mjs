@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, isValidRoomCode, normalizeRoomCode, pickSong, RANDOM_SONG, toggleHint } from '../lib/pvp/room-form.ts';
+import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, isValidRoomCode, normalizeRoomCode, pickSong, RANDOM_SONG, toggleHint, PACE_OPTIONS, paceSeconds } from '../lib/pvp/room-form.ts';
 
 test('normalizeRoomCode trims, uppercases and strips spaces', () => {
   assert.equal(normalizeRoomCode(' k7 qx '), 'K7QX');
@@ -49,4 +49,12 @@ test('pickSong falls back to the silent track when no song has audio, and to not
   assert.equal(pickSong([T('demo', '')], RANDOM_SONG, () => 0.5).id, 'demo');
   assert.equal(pickSong([], RANDOM_SONG, () => 0.5), undefined);
   assert.equal(pickSong([T('a')], 'gone', () => 0)?.id, 'a');
+});
+
+test('pace offers Fast, Normal and Slow with longer words for slower rooms', () => {
+  assert.deepEqual(PACE_OPTIONS.map(([k]) => k), ['FAST', 'NORMAL', 'SLOW']);
+  for (const mode of ['DUEL', 'AUDITION', 'RACING']) {
+    assert.ok(paceSeconds(mode, 'FAST') < paceSeconds(mode, 'NORMAL') && paceSeconds(mode, 'NORMAL') < paceSeconds(mode, 'SLOW'));
+  }
+  assert.equal(paceSeconds('DUEL', 'NORMAL'), 30);
 });

@@ -50,7 +50,7 @@ public class MatchRunner {
             this.room = room;
             this.a = a;
             this.b = b;
-            this.engine = new MatchEngine(a, b);
+            this.engine = new MatchEngine(a, b, room.settings().pace().duelTimeoutMs());
             this.dealer = dealer;
             latency.put(a, new LatencyTracker());
             latency.put(b, new LatencyTracker());
@@ -235,7 +235,7 @@ public class MatchRunner {
         m.questionStartedAt = now;
         m.revealed.clear();
         sendBoth(m.room, new ServerMessage("question_start", questionStart(q.id(), m.engine.questionIndex() + 1,
-                MatchRules.QUESTION_TIMEOUT_MS, q.choices())));
+                m.engine.questionTimeoutMs(), q.choices())));
         handle(m, m.engine.startQuestion(q, now));
     }
 
@@ -351,7 +351,7 @@ public class MatchRunner {
     }
 
     private void syncQuestion(Match m, UUID student) {
-        long remaining = Math.max(0, MatchRules.QUESTION_TIMEOUT_MS - (nowMs.getAsLong() - m.questionStartedAt));
+        long remaining = Math.max(0, m.engine.questionTimeoutMs() - (nowMs.getAsLong() - m.questionStartedAt));
         out.send(student, new ServerMessage("question_start", questionStart(m.current.id(), m.engine.questionIndex(), remaining, m.current.choices())));
         for (PlannedHint h : m.revealed) out.send(student, new ServerMessage("hint", hintData(m.current.id(), h)));
         Map<String, Object> state = new LinkedHashMap<>();
@@ -434,6 +434,7 @@ public class MatchRunner {
         Map<String, Object> settings = new LinkedHashMap<>();
         settings.put("hints", room.settings().hints().stream().map(Enum::name).toList());
         settings.put("choices", room.settings().choices());
+        settings.put("pace", room.settings().pace().name());
         d.put("settings", settings);
         d.put("players", players);
         return d;

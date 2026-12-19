@@ -31,6 +31,7 @@ public class RacingRunner implements ModeRunner {
         long start;
         int corner = -1;
         long windowStartedAt;
+        final long windowMs;
         Question current;
         PlannedHint shown;
         final List<Cancellable> timers = new ArrayList<>();
@@ -43,6 +44,7 @@ public class RacingRunner implements ModeRunner {
             this.engine = engine;
             this.corners = engine.corners();
             this.dealer = dealer;
+            this.windowMs = room.settings().pace().racingWindowMs();
         }
     }
 
@@ -107,14 +109,14 @@ public class RacingRunner implements ModeRunner {
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("corners", r.corners);
         d.put("cruiseMs", CRUISE_MS);
-        d.put("windowMs", WINDOW_MS);
+        d.put("windowMs", r.windowMs);
         d.put("trackLength", RacingEngine.TRACK_LENGTH);
         d.put("mysteryCorners", r.engine.mysteryCorners());
         sendAll(r.room, new ServerMessage("race_start", d));
         cruise(r, 0);
     }
 
-    private long lapStart(Race r, int corner) { return r.start + corner * (CRUISE_MS + WINDOW_MS); }
+    private long lapStart(Race r, int corner) { return r.start + corner * (CRUISE_MS + r.windowMs); }
 
     private void cruise(Race r, int corner) {
         r.corner = corner;
@@ -137,16 +139,16 @@ public class RacingRunner implements ModeRunner {
         Question q = r.dealer.next();
         r.current = q;
         r.windowStartedAt = nowMs.getAsLong();
-        r.engine.startCorner(q, r.corner, r.windowStartedAt, WINDOW_MS);
+        r.engine.startCorner(q, r.corner, r.windowStartedAt, r.windowMs);
         r.shown = q.hints().isEmpty() ? null : q.hints().get(rng.nextInt(q.hints().size()));
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("questionId", q.id());
         d.put("index", r.corner + 1);
-        d.put("timeoutMs", WINDOW_MS);
+        d.put("timeoutMs", r.windowMs);
         if (!q.choices().isEmpty()) d.put("choices", q.choices());
         sendAll(r.room, new ServerMessage("question_start", d));
         if (r.shown != null) sendAll(r.room, new ServerMessage("hint", hintData(q.id(), r.shown)));
-        at(r, r.windowStartedAt + WINDOW_MS, () -> closeWindow(r));
+        at(r, r.windowStartedAt + r.windowMs, () -> closeWindow(r));
     }
 
     private void closeWindow(Race r) {
@@ -213,7 +215,7 @@ public class RacingRunner implements ModeRunner {
             long remainingCruise = Math.max(0, lapStart(r, r.corner) + CRUISE_MS - nowMs.getAsLong());
             out.send(student, new ServerMessage("race_cruise", cruiseData(r, remainingCruise)));
             if (r.current == null) return;
-            long remaining = Math.max(0, WINDOW_MS - (nowMs.getAsLong() - r.windowStartedAt));
+            long remaining = Math.max(0, r.windowMs - (nowMs.getAsLong() - r.windowStartedAt));
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("questionId", r.current.id());
             d.put("index", r.corner + 1);

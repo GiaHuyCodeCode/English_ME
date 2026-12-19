@@ -39,7 +39,14 @@ public final class MatchEngine {
     private boolean finished;
     private UUID winner;
 
+    private final long questionTimeoutMs;
+
     public MatchEngine(UUID a, UUID b) {
+        this(a, b, MatchRules.QUESTION_TIMEOUT_MS);
+    }
+
+    public MatchEngine(UUID a, UUID b, long questionTimeoutMs) {
+        this.questionTimeoutMs = questionTimeoutMs;
         this.a = a;
         this.b = b;
         for (UUID p : List.of(a, b)) {
@@ -85,6 +92,8 @@ public final class MatchEngine {
         return List.of(new AnswerRejected(question.id(), player, AnswerRejected.Reason.WRONG, MatchRules.WRONG_LOCKOUT_MS));
     }
 
+    public long questionTimeoutMs() { return questionTimeoutMs; }
+
     public List<MatchEvent> tick(long nowMs) {
         if (finished || question == null) return List.of();
         List<MatchEvent> events = new ArrayList<>();
@@ -93,7 +102,7 @@ public final class MatchEngine {
             return events;
         }
         revealDue(nowMs, events);
-        if (nowMs >= startedAt + MatchRules.QUESTION_TIMEOUT_MS) resolveTimeout(events);
+        if (nowMs >= startedAt + questionTimeoutMs) resolveTimeout(events);
         return events;
     }
 

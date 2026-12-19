@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
+import { probeBackend, waitForBackend } from '@/lib/backend-wake';
 import {
   fetchSessionUser,
   getCurrentUser,
@@ -10,6 +11,12 @@ import {
   restoreFromBootstrapCache,
   UserSession,
 } from '@/lib/local-store';
+
+/** Away from the app for this long, the backend may have fallen asleep. */
+const RESUME_AFTER_MS = 4 * 60_000;
+
+// Runs before the first paint in the browser, so a returning student never sees the lobby flash before the loader.
+const useBeforePaint = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -19,6 +26,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [sessionError, setSessionError] = useState('');
   const [request, setRequest] = useState(0);
   const hydratedRef = useRef(false);
+  // The backend sleeps when nobody uses it. A returning student (one with a saved session) waits behind the loading
+  // screen until it answers; nothing on the lobby or in a lesson can work before that.
+  const awakeRef = useRef(false);
+  const [waking, setWaking] = useState(false);
+  const [resuming, setResuming] = useState(false);
 
   const isTeacherLogin = pathname === '/teacher/login';
   const isStudentLogin = pathname === '/login';
@@ -27,10 +39,27 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const isPublicAuthPage = isTeacherLogin || isStudentLogin || isLobbyRoot;
   const isOfflinePracticeRoute = /^\/student\/(?:lessons|dictation)\/[^/]+\/?$/.test(pathname || '');
 
+  useBeforePaint(() => {
+    if (getCurrentUser() && !awakeRef.current && pathname !== '/teacher/login' && pathname !== '/login') setWaking(true);
+    // Someone not signed in yet gets the backend warming up while they type their name.
+    else if (!getCurrentUser()) void probeBackend();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     let active = true;
     setSessionError('');
     const cached = getCurrentUser();
+    const needsWake = !!cached && !awakeRef.current && !isTeacherLogin && !isStudentLogin;
+    if (needsWake) {
+      setWaking(true);
+      void waitForBackend({ isCancelled: () => !active }).then((state) => {
+        if (!active || state === 'cancelled') return;
+        awakeRef.current = true;
+        setWaking(false);
+        setRequest((n) => n + 1);
+      });
+      return () => { active = false; };
+    }
     if (cached) {
       setUser(cached);
     }
@@ -139,6 +168,42 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     };
   }, [pathname, router, isTeacherArea, isTeacherLogin, isStudentLogin, isLobbyRoot, isOfflinePracticeRoute, request]);
 
+  // Coming back to the app after a while (the phone was locked, the tab was in the background) the backend may have
+  // gone to sleep again: check it, and cover the screen with the loader only if it does not answer quickly.
+  useEffect(() => {
+    let hiddenAt = 0;
+    let busy = false;
+    const check = async () => {
+      if (busy || !getCurrentUser() || isTeacherLogin || isStudentLogin) return;
+      busy = true;
+      const slow = setTimeout(() => setResuming(true), 1200);
+      try {
+        const state = await probeBackend();
+        if (state === 'waking') await waitForBackend();
+        void fetchSessionUser(true).catch(() => undefined);
+        void hydrateFromBackend();
+      } finally {
+        clearTimeout(slow);
+        setResuming(false);
+        busy = false;
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > RESUME_AFTER_MS) void check();
+      hiddenAt = 0;
+    };
+    const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) void check(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [isTeacherLogin, isStudentLogin]);
+
+  if (waking) return <ServerWakeLoader title="Nhà Mê đang thức dậy…" />;
+
   if (sessionError && !isPublicAuthPage) return (
     <div role="alert" className="tower-paper mx-auto my-12 max-w-lg space-y-4 p-6 text-[var(--tower-ink)]">
       <h1 className="text-lg font-bold">Chưa xác nhận được phiên đăng nhập</h1>
@@ -153,7 +218,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   if (isTeacherArea && user?.role !== 'admin') return null;
   if (!isTeacherArea && !isPublicAuthPage && user?.role !== 'student') return null;
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      {resuming && <div className="fixed inset-0 z-[200]"><ServerWakeLoader title="Nhà Mê đang thức dậy…" /></div>}
+    </>
+  );
 }
 
 /** Waiting screen that explains a slow start instead of looking frozen. */

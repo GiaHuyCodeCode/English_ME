@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { Assignment } from '@/lib/types';
-import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, pickSong, RANDOM_SONG, toggleHint } from '@/lib/pvp/room-form';
+import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, type RoomPace } from '@/lib/pvp/room-form';
 import { PVP_THEMES } from '@/lib/pvp/themes';
 import type { CreateRoomRequest } from '@/lib/pvp/api';
 import { useMusicTracks } from '@/lib/audio/useAuditionMusic';
@@ -96,7 +96,8 @@ export function CreateRoomSheet({
   const tracks = useMusicTracks();
   const [mode, setMode] = useState<'DUEL' | 'AUDITION' | 'RACING'>('DUEL');
   const [songId, setSongId] = useState(RANDOM_SONG);
-  const [themeId, setThemeId] = useState<string>(PVP_THEMES[0].id);
+  const [themeId, setThemeId] = useState<string>(RANDOM_THEME);
+  const [pace, setPace] = useState<RoomPace>('NORMAL');
   const [previewId, setPreviewId] = useState<string | null>(null);
   const preview = useRef<HTMLAudioElement | null>(null);
 
@@ -124,7 +125,7 @@ export function CreateRoomSheet({
   const toggle = (id: string) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   const buildRequest = (): CreateRoomRequest => {
-    const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId, hints, choices };
+    const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId: themeId === RANDOM_THEME ? null : themeId, hints, choices, pace };
     const song = pickSong(tracks, songId);
     if ((mode === 'AUDITION' || mode === 'RACING') && song) return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec };
     return mode === 'RACING' ? { ...base, mode } : base;
@@ -194,13 +195,27 @@ export function CreateRoomSheet({
             </section>
 
             <section>
+              <h3 className={title}>Thời gian cho mỗi từ</h3>
+              <Segmented<RoomPace> label="Thời gian cho mỗi từ" value={pace} onChange={setPace} options={PACE_OPTIONS} />
+              <p className="mt-2 text-xs opacity-75">
+                {mode === 'AUDITION' ? 'Khoảng ' : 'Tối đa '}{paceSeconds(mode, pace)} giây mỗi từ{mode === 'AUDITION' ? ', làm tròn theo nhịp bài hát' : ''}.
+              </p>
+            </section>
+
+            <section>
               <h3 className={title}>Hiển thị</h3>
               <Segmented<'PUBLIC' | 'PRIVATE'> label="Hiển thị" value={visibility} onChange={setVisibility} options={[['PUBLIC', 'Công khai'], ['PRIVATE', 'Riêng tư (chỉ mã phòng)']] as const} />
             </section>
 
             <section>
               <h3 className={title}>Sàn đấu</h3>
-              <div role="radiogroup" aria-label="Sàn đấu" className="grid grid-cols-3 gap-2">
+              <div role="radiogroup" aria-label="Sàn đấu" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <label className="relative">
+                  <input type="radio" name="theme" checked={themeId === RANDOM_THEME} onChange={() => setThemeId(RANDOM_THEME)} className="peer sr-only" />
+                  <span className={`grid min-h-[56px] cursor-pointer place-items-center rounded-lg border-2 bg-[#2a2740] px-1 text-center text-xs font-bold text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2185b] ${themeId === RANDOM_THEME ? 'border-white outline outline-2 outline-[#c2185b]' : 'border-transparent opacity-70'}`}>
+                    Ngẫu nhiên
+                  </span>
+                </label>
                 {PVP_THEMES.map((t) => (
                   <label key={t.id} className="relative">
                     <input type="radio" name="theme" checked={themeId === t.id} onChange={() => setThemeId(t.id)} className="peer sr-only" />

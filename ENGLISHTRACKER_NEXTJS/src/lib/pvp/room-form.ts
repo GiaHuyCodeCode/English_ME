@@ -45,3 +45,15 @@ export function pickSong<T extends SongChoice>(tracks: T[], songId: string, rand
   const pool = playable.length > 0 ? playable : tracks;
   return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
 }
+
+export type RoomPace = 'FAST' | 'NORMAL' | 'SLOW';
+export const PACE_OPTIONS: readonly (readonly [RoomPace, string])[] = [['FAST', 'Fast'], ['NORMAL', 'Normal'], ['SLOW', 'Slow']];
+
+/** About how long one word lasts, for the hint under the pace choice. Audition rounds up to whole bars of the song. */
+export function paceSeconds(mode: 'DUEL' | 'AUDITION' | 'RACING', pace: RoomPace): number {
+  const table = mode === 'DUEL' ? { FAST: 15, NORMAL: 30, SLOW: 45 } : { FAST: 6, NORMAL: 9, SLOW: 14 };
+  return table[pace];
+}
+
+/** The theme choice that lets the server pick the stage when the room is created. */
+export const RANDOM_THEME = 'random';

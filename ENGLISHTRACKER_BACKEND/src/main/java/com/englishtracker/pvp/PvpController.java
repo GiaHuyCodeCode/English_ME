@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 public class PvpController {
     public record CreateRoomRequest(Visibility visibility, List<String> assignmentIds, boolean all, String themeId,
                                     List<String> hints, Boolean choices,
-                                    RoomMode mode, String songId, Integer bpm, Integer durationSec) {}
+                                    RoomMode mode, String songId, Integer bpm, Integer durationSec, String pace) {}
     public record JoinRoomRequest(String code) {}
 
     private final RoomService rooms;
@@ -53,7 +53,7 @@ public class PvpController {
         Visibility visibility = req.visibility() == null ? Visibility.PRIVATE : req.visibility();
         QuestionSettings settings;
         try {
-            settings = QuestionSettings.parse(req.hints(), req.choices());
+            settings = QuestionSettings.parse(req.hints(), req.choices(), req.pace());
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SETTINGS", "Cài đặt câu hỏi không hợp lệ.");
         }

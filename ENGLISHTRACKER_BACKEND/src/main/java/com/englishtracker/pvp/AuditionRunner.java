@@ -76,8 +76,12 @@ public class AuditionRunner implements ModeRunner {
 
     /** Smallest whole number of eight-beat bars that lasts at least {@link #MIN_WINDOW_MS}. */
     static long windowMs(int bpm) {
+        return windowMs(bpm, MIN_WINDOW_MS);
+    }
+
+    static long windowMs(int bpm, long minWindowMs) {
         long bar = WINDOW_BEAT_STEP * beatMs(bpm);
-        return bar * Math.max(1, (MIN_WINDOW_MS + bar - 1) / bar);
+        return bar * Math.max(1, (minWindowMs + bar - 1) / bar);
     }
 
     @Override
@@ -104,7 +108,7 @@ public class AuditionRunner implements ModeRunner {
                 return;
             }
             AuditionSong song = room.song();
-            long window = windowMs(song.bpm());
+            long window = windowMs(song.bpm(), room.settings().pace().auditionMinWindowMs());
             long leadIn = LEAD_IN_BEATS * beatMs(song.bpm());
             int rounds = (int) Math.max(MIN_ROUNDS, (song.durationSec() * 1000L - leadIn) / window);
             Show s = new Show(room, new AuditionEngine(players.stream().map(RoomPlayer::studentId).toList()),
