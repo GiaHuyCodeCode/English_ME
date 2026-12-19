@@ -15,6 +15,7 @@ import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
 import { summarizeVocabProgress, visibleLibraryCards } from '@/lib/vocab-library';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, StudentAvatar } from '@/components/teacher/TeacherShell';
+import { StudentNameLink } from '@/components/teacher/student/StudentNameLink';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -184,7 +185,7 @@ export default function TeacherVocabularyPage() {
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         <StudentAvatar name={name} size="sm" />
-                        <span className="font-medium text-foreground">{name}</span>
+                        <StudentNameLink name={name} className="font-medium text-foreground" />
                       </div>
                     </td>
                     <td className="px-5 py-3.5 text-center font-mono tabular-nums text-foreground">

@@ -19,6 +19,7 @@ import { toLocalDateString } from '@/lib/utils';
 import { buildAttentionList, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
+import { StudentNameLink } from '@/components/teacher/student/StudentNameLink';
 import { TeacherHeader, ScoreBadge, StudentAvatar } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { StudentPerformanceChart } from '@/components/ui/StudentPerformanceChart';
@@ -267,7 +268,7 @@ function TeacherOverviewContent() {
               <li key={row.name} className="rounded-lg border border-border bg-rail/40 px-3.5 py-2.5 space-y-1.5">
                 <div className="flex items-center gap-2 min-w-0">
                   <StudentAvatar name={row.name} size="sm" />
-                  <span className="text-sm font-medium text-foreground truncate">{row.name}</span>
+                  <StudentNameLink name={row.name} className="text-sm font-medium text-foreground truncate" />
                   <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" aria-hidden="true" />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -336,7 +337,7 @@ function TeacherOverviewContent() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <StudentAvatar name={row.name} size="sm" />
-                      <span className="text-sm font-medium text-foreground truncate">{row.name}</span>
+                      <StudentNameLink name={row.name} className="text-sm font-medium text-foreground truncate" />
                     </div>
                     <span className="font-mono text-sm tabular-nums text-foreground">
                       {row.done}

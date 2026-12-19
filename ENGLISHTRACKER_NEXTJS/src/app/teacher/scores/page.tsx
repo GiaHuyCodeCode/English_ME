@@ -21,6 +21,7 @@ import {
 } from '@/lib/local-store';
 import { formatDurationCompact } from '@/lib/copy';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
+import { StudentNameLink } from '@/components/teacher/student/StudentNameLink';
 import { ScoreBadge, StudentAvatar } from '@/components/teacher/TeacherShell';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -205,6 +206,7 @@ export default function ScoreManagementPage() {
                 </option>
               ))}
             </Select>
+            <StudentNameLink name={selectedStudent} label="Xem dashboard" className="text-xs text-primary whitespace-nowrap" />
           </div>
           <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono tabular-nums">
             <span>Tổng: {allRecords.length} bản ghi</span>

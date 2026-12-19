@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { getCatchupSummary, getGhostPaceConfig, saveSrsSettings } from '@/lib/local-store';
+import { StudentNameLink } from '@/components/teacher/student/StudentNameLink';
 import type { CatchupSummaryRow } from '@/lib/types';
 import { validateCatchupLimits } from '@/lib/srs-settings';
 
@@ -125,7 +126,7 @@ export default function SrsModeCard({ refreshKey }: { refreshKey?: unknown }) {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.studentId} className="border-t border-border">
-                  <td className="py-1 pr-3">{r.studentName}</td>
+                  <td className="py-1 pr-3"><StudentNameLink name={r.studentName} id={r.studentId} /></td>
                   <td className="py-1 pr-3">{r.open}</td>
                   <td className="py-1 pr-3">{r.remaining}</td>
                   <td className="py-1">{r.overdueReviews}</td>
