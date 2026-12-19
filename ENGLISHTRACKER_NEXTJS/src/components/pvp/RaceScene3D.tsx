@@ -9,7 +9,8 @@ import { APPROACH, CRASH_BACK, DRIFT_MS, chaseCamera, racerS } from '@/lib/pvp/r
 import { driftColors } from '@/lib/pvp/race-drift';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { RaceView } from '@/lib/pvp/reducer';
-import { SEATED_FRAME_MS, paintSeatedHero } from './RaceVehicles';
+import { RaceRig3D } from './RaceRig3D';
+import { smoothSteer, steerAt } from '@/lib/pvp/race-steer';
 
 const ROAD_W = 4.5;
 /** Half-width of the painted verge: kept under a hairpin's radius (~13) so a tight bend cannot fold it over itself. */
@@ -92,66 +93,9 @@ function stripeTexture(): THREE.CanvasTexture {
   return t;
 }
 
-function VehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string }) {
-  if (vehicle === 'kart') {
-    return (
-      <group>
-        <mesh position={[0, 0.55, 0]}><boxGeometry args={[1.5, 0.5, 2.6]} /><meshStandardMaterial color={color} /></mesh>
-        {[[-0.85, 1], [0.85, 1], [-0.85, -1], [0.85, -1]].map(([x, z], i) => (
-          <mesh key={i} position={[x, 0.35, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.35, 0.35, 0.3, 12]} /><meshStandardMaterial color="#161a26" /></mesh>
-        ))}
-      </group>
-    );
-  }
-  if (vehicle === 'boat') {
-    return (
-      <group>
-        <mesh position={[0, 0.45, -0.1]}><boxGeometry args={[1.7, 0.7, 2.8]} /><meshStandardMaterial color={color} /></mesh>
-        <mesh position={[0, 0.45, 1.7]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.85, 1.2, 4]} /><meshStandardMaterial color={color} /></mesh>
-      </group>
-    );
-  }
-  return (
-    <group position={[0, 0.9, 0]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.55, 2.4, 4, 10]} /><meshStandardMaterial color={color} /></mesh>
-      <mesh position={[0, 0, 0.2]}><boxGeometry args={[4.6, 0.12, 1]} /><meshStandardMaterial color={color} /></mesh>
-      <mesh position={[0, 0.45, -1.5]}><boxGeometry args={[0.12, 0.9, 0.8]} /><meshStandardMaterial color={color} /></mesh>
-    </group>
-  );
-}
-
-/** The hero seated in the vehicle, redrawn at ~24 fps onto a texture and shown as a sprite that faces the camera. */
-function HeroSprite({ heroId, vehicle, crashed }: { heroId: string; vehicle: Vehicle; crashed: boolean }) {
-  const crashedRef = useRef(crashed);
-  crashedRef.current = crashed;
-  const { canvas, texture } = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256; canvas.height = 192;
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return { canvas, texture };
-  }, []);
-  const last = useRef(0);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime * 1000;
-    if (t - last.current < SEATED_FRAME_MS) return;
-    last.current = t;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear');
-    texture.needsUpdate = true;
-  });
-  useEffect(() => () => texture.dispose(), [texture]);
-  return (
-    <sprite position={[0, 1.9, 0]} scale={[3.4, 2.55, 1]}>
-      <spriteMaterial map={texture} transparent depthWrite={false} />
-    </sprite>
-  );
-}
-
 const PARTICLES = 14;
 
-interface RacerState { s: number; from: number; cruiseKey: number; crashAt: number; mode: 'cruise' | 'window' }
+interface RacerState { steer: number; s: number; from: number; cruiseKey: number; crashAt: number; mode: 'cruise' | 'window' }
 
 export interface RaceScene3DProps {
   map: RaceMap;
@@ -173,6 +117,8 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
   const camPos = useRef(new THREE.Vector3(0, 14, -14));
   const [kinds, setKinds] = useState<Record<string, Vehicle>>({});
   const [flash, setFlash] = useState<Record<string, boolean>>({});
+  const steerRefs = useRef<Record<string, { current: number }>>({});
+  const steerRef = (id: string) => (steerRefs.current[id] ??= { current: 0 });
   const raceRef = useRef(race);
   raceRef.current = race;
 
@@ -191,7 +137,7 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
 
     players.forEach((p, i) => {
       const id = p.studentId;
-      const st = (states.current[id] ??= { s: 0, from: 0, cruiseKey: -1, crashAt: 0, mode: 'cruise' });
+      const st = (states.current[id] ??= { steer: 0, s: 0, from: 0, cruiseKey: -1, crashAt: 0, mode: 'cruise' });
       let answered: number | null = null;
       if (open && corner) {
         const b = r.badges[id];
@@ -210,6 +156,8 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
         const k = Math.max(0, Math.min(1, (now - r.cruiseStartedAt) / Math.max(1, r.cruiseMs)));
         st.s = st.from + (target - st.from) * k;
       }
+      st.steer = smoothSteer(st.steer, steerAt(map, st.s), dt * 1000);
+      steerRef(id).current = st.steer;
       const p3 = sampleAt(map, st.s);
       if (id === selfId) selfSample = p3;
       const lane = (i - (players.length - 1) / 2) * 2.2;
@@ -282,8 +230,8 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
         return (
           <group key={p.studentId} ref={(g) => { groups.current[p.studentId] = g; }}>
             <group ref={(g) => { bodies.current[p.studentId] = g; }}>
-              <VehicleBody vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} />
-              <HeroSprite heroId={p.heroId ?? ''} vehicle={vehicle} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} />
+              <RaceRig3D vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
+                steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} />
             </group>
             <group ref={(g) => { sparks.current[p.studentId] = g; }} visible={false}>
               {Array.from({ length: PARTICLES }, (_, n) => (

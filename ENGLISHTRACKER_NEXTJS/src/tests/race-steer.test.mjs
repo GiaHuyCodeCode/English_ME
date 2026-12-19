@@ -11,11 +11,11 @@ test('on a straight the wheel is centred', () => {
   assert.equal(Math.abs(steerAt(map, map.length - 5)) < 1e-6, true);
 });
 
-test('in a corner the sign follows the way it turns and the size follows how tight it is', () => {
+test('in a corner the sign is the way it turns on screen (opposite of the dir of the map) and the size follows how tight it is', () => {
   for (const c of map.corners) {
     if (c.kind === 's-bend') continue;
     const v = steerAt(map, c.apexS);
-    assert.equal(Math.sign(v), c.dir, `${c.kind} ${c.index}`);
+    assert.equal(Math.sign(v), -c.dir, `${c.kind} ${c.index}`);
     assert.ok(Math.abs(v) <= 1);
   }
   const hp = first('hairpin');

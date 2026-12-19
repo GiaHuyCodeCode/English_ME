@@ -85,10 +85,10 @@ export const SEATED_FRAME_MS = 1000 / 24;
 const FRAME_MS = SEATED_FRAME_MS;
 
 /** Draws the unarmed Roblox hero seated for `vehicle` into a 256x192 canvas; shared by the flat and the 3D views. */
-export function paintSeatedHero(ctx: CanvasRenderingContext2D, heroId: string, vehicle: Vehicle, timeSec: number, crashed: boolean, view: SeatedView = 'side'): void {
+export function paintSeatedHero(ctx: CanvasRenderingContext2D, heroId: string, vehicle: Vehicle, timeSec: number, crashed: boolean, view: SeatedView = 'side', steer = 0): void {
   drawHero3DToCanvas(ctx, {
     warriorId: heroId, form: 1, pose: 'idle', time: timeSec, useBake: false, noWeapon: true,
-    danceJoints: seatedJoints(vehicle, timeSec, crashed, view),
+    danceJoints: seatedJoints(vehicle, timeSec, crashed, view, steer),
   });
 }
 
