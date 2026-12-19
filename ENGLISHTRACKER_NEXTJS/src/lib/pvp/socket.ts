@@ -6,6 +6,22 @@ export function pvpSocketUrl(base: string | undefined, ticket: string): string {
   return `${wsBase}/ws/pvp?ticket=${encodeURIComponent(ticket)}`;
 }
 
+/**
+ * Where the PvP socket connects. A configured address that points at a real host wins; otherwise (unset, or the
+ * old `localhost` default that only works on the server's own machine) the socket uses the page's own address,
+ * which the site forwards to the backend. Pure so it can be tested.
+ */
+export function pvpBaseUrl(configured: string | undefined, loc: { protocol: string; host: string }): string {
+  const trimmed = (configured ?? '').trim();
+  if (trimmed) {
+    try {
+      const host = new URL(trimmed.replace(/^ws/i, 'http')).hostname;
+      if (host !== 'localhost' && host !== '127.0.0.1' && host !== '::1' && host !== '[::1]') return trimmed;
+    } catch { /* fall through to the page address */ }
+  }
+  return `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}`;
+}
+
 const RECONNECT_DELAYS_MS = [500, 1000, 2000];
 
 /** attempt is 1-based; -1 means give up (the 10 s reconnect grace on the server is spent). */
