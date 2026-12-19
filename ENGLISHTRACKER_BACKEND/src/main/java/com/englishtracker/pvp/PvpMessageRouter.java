@@ -48,7 +48,9 @@ public class PvpMessageRouter {
                 if (data.hasNonNull("questionId") && data.hasNonNull("text") && data.get("text").isTextual()) {
                     String text = data.get("text").asText();
                     if (text.length() > MAX_ANSWER_CHARS) text = text.substring(0, MAX_ANSWER_CHARS);
-                    runner.onAnswer(student, data.get("questionId").asText(), text);
+                    Long elapsed = data.hasNonNull("elapsedMs") && data.get("elapsedMs").isNumber() ? data.get("elapsedMs").asLong() : null;
+                    if (elapsed == null) runner.onAnswer(student, data.get("questionId").asText(), text);
+                    else runner.onAnswer(student, data.get("questionId").asText(), text, elapsed);
                 }
             }
             case "leave" -> runner.onLeave(student);

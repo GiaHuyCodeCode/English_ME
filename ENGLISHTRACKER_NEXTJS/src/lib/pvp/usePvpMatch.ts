@@ -35,7 +35,7 @@ export function usePvpMatch(code: string) {
     if (!s.question || Date.now() < s.lockUntil) return;
     const trimmed = text.trim();
     if (!trimmed) return;
-    socketRef.current?.send({ type: 'answer', data: { questionId: s.question.questionId, text: trimmed } });
+    socketRef.current?.send({ type: 'answer', data: { questionId: s.question.questionId, text: trimmed, elapsedMs: Math.max(0, Date.now() - s.question.startedAt) } });
   }, []);
 
   const leave = useCallback(async () => {

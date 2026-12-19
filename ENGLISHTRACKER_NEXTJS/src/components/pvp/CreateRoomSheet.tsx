@@ -1,11 +1,80 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Minus, Pause, Play, Plus } from 'lucide-react';
 import type { Assignment } from '@/lib/types';
-import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, toggleHint } from '@/lib/pvp/room-form';
+import { canCreateRoom, clampSeconds, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, WORD_SECONDS_MAX, WORD_SECONDS_MIN, type RoomPace } from '@/lib/pvp/room-form';
 import { PVP_THEMES, RACING_THEMES } from '@/lib/pvp/themes';
 import type { CreateRoomRequest } from '@/lib/pvp/api';
 import { useMusicTracks } from '@/lib/audio/useAuditionMusic';
+import type { MusicTrack } from '@/lib/audio/music-manifest';
+
+/** A radio that looks like a row: the real input sits under the styled surface so keyboard and screen readers work. */
+function Choice({ name, checked, onChange, children, hint, className = '' }: {
+  name: string; checked: boolean; onChange: () => void; children: ReactNode; hint?: ReactNode; className?: string;
+}) {
+  return (
+    <label className={`relative block cursor-pointer ${className}`}>
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="peer sr-only" />
+      <span className="flex min-h-[48px] items-center gap-3 rounded-lg border border-black/15 bg-white/50 px-3 py-2 peer-checked:border-[#c2185b] peer-checked:bg-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2185b] peer-focus-visible:ring-offset-1">
+        <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${checked ? 'border-[#c2185b]' : 'border-black/40'}`}>
+          {checked && <span className="h-2.5 w-2.5 rounded-full bg-[#c2185b]" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold leading-tight">{children}</span>
+          {hint && <span className="mt-0.5 block text-xs leading-snug opacity-70">{hint}</span>}
+        </span>
+      </span>
+    </label>
+  );
+}
+
+function Check({ checked, onChange, children, disabled }: { checked: boolean; onChange: () => void; children: ReactNode; disabled?: boolean }) {
+  return (
+    <label className={`relative block ${disabled ? 'opacity-50' : 'cursor-pointer'}`}>
+      <input type="checkbox" checked={checked} onChange={onChange} disabled={disabled} className="peer sr-only" />
+      <span className="flex min-h-[44px] items-center gap-3 rounded-lg px-2 peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2185b]">
+        <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center rounded border-2 text-[13px] font-bold leading-none text-white ${checked ? 'border-[#c2185b] bg-[#c2185b]' : 'border-black/40 bg-white/60'}`}>
+          {checked ? '✓' : ''}
+        </span>
+        <span className="text-sm">{children}</span>
+      </span>
+    </label>
+  );
+}
+
+function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-black/10 p-1">
+      {options.map(([v, text]) => (
+        <label key={v} className="relative">
+          <input type="radio" name={label} checked={value === v} onChange={() => onChange(v)} className="peer sr-only" />
+          <span className="grid min-h-[40px] cursor-pointer place-items-center rounded-md px-2 text-center text-sm font-bold peer-checked:bg-white peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2185b] opacity-70 peer-checked:opacity-100">{text}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+const fmtLength = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+
+/** One song of the list; the round button previews it without choosing it. */
+function SongRow({ track, checked, onChange, playing, onPreview }: { track: MusicTrack; checked: boolean; onChange: () => void; playing: boolean; onPreview: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Choice name="song" checked={checked} onChange={onChange} className="flex-1"
+        hint={track.url ? `${track.bpm} bpm · ${fmtLength(track.durationSec)}` : 'Chỉ có nhịp để thử'}>
+        {track.title}
+      </Choice>
+      {track.url && (
+        <button type="button" onClick={onPreview} aria-pressed={playing} aria-label={`${playing ? 'Dừng' : 'Nghe thử'} ${track.title}`}
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-black/15 bg-white/50 hover:bg-white">
+          {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function CreateRoomSheet({
   lessons,
@@ -18,39 +87,54 @@ export function CreateRoomSheet({
   onCreate: (req: CreateRoomRequest) => void;
   onClose: () => void;
 }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(true);
   const [ids, setIds] = useState<string[]>([]);
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
-  const [hints, setHints] = useState<string[]>(DEFAULT_HINTS);
+  const [allKinds, setAllKinds] = useState(true);
+  const [picked, setPicked] = useState<string[]>(DEFAULT_HINTS);
   const [choices, setChoices] = useState(false);
   const tracks = useMusicTracks();
   const [mode, setMode] = useState<'DUEL' | 'AUDITION' | 'RACING'>('DUEL');
-  const [songId, setSongId] = useState('demo');
-  const [themeId, setThemeId] = useState<string>(PVP_THEMES[0].id);
-  // A race has its own stages; switching mode resets the pick to the first one that mode offers.
-  const pickMode = (m: 'DUEL' | 'AUDITION' | 'RACING') => {
-    setMode(m);
-    setThemeId(m === 'RACING' ? RACING_THEMES[0].id : PVP_THEMES[0].id);
+  const [songId, setSongId] = useState(RANDOM_SONG);
+  const [themeId, setThemeId] = useState<string>(RANDOM_THEME);
+  const [pace, setPace] = useState<RoomPace>('NORMAL');
+  const [customSeconds, setCustomSeconds] = useState<number | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const preview = useRef<HTMLAudioElement | null>(null);
+
+  const stopPreview = () => { preview.current?.pause(); preview.current = null; setPreviewId(null); };
+  useEffect(() => () => { preview.current?.pause(); }, []);
+  useEffect(() => { if (mode === 'DUEL') stopPreview(); }, [mode]);
+  // A race has its own stages; switching mode goes back to the random pick, valid for every mode.
+  useEffect(() => { setThemeId(RANDOM_THEME); }, [mode]);
+  const togglePreview = (t: MusicTrack) => {
+    if (previewId === t.id) { stopPreview(); return; }
+    preview.current?.pause();
+    const audio = new Audio(t.url);
+    audio.addEventListener('ended', () => setPreviewId((cur) => (cur === t.id ? null : cur)));
+    void audio.play().catch(() => setPreviewId(null));
+    preview.current = audio;
+    setPreviewId(t.id);
   };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  const hints = allKinds ? DEFAULT_HINTS : picked;
   const ok = canCreateRoom({ all, assignmentIds: ids, hints });
   const toggle = (id: string) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   const buildRequest = (): CreateRoomRequest => {
-    const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId, hints, choices };
-    const song = tracks.find((t) => t.id === songId);
+    const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId: themeId === RANDOM_THEME ? null : themeId, hints, choices, pace, ...(customSeconds !== null ? { wordSeconds: clampSeconds(customSeconds, paceSeconds(mode, pace)) } : {}) };
+    const song = pickSong(tracks, songId);
     if ((mode === 'AUDITION' || mode === 'RACING') && song) return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec };
     return mode === 'RACING' ? { ...base, mode } : base;
   };
 
-  const seg = (on: boolean) => `min-h-[44px] flex-1 rounded-md border px-3 text-sm font-bold ${on ? 'tower-cta' : 'opacity-70'}`;
-  const row = 'flex min-h-[44px] items-center gap-3 rounded-md px-1 md:min-h-[40px]';
-  const box = 'h-5 w-5 shrink-0 accent-[#c2185b]';
-  const title = 'mb-2 text-sm font-bold';
+  const title = 'mb-2 text-base font-bold';
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Tạo phòng" className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6">
@@ -58,75 +142,102 @@ export function CreateRoomSheet({
         <h2 className="shrink-0 border-b border-black/10 px-5 py-4 text-lg font-bold">Tạo phòng</h2>
 
         <div className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto px-5 py-4 md:grid-cols-2 md:gap-x-8">
-          <div className="grid content-start gap-5">
+          <div className="grid content-start gap-6">
             <section>
               <h3 className={title}>Chế độ</h3>
-              <div className="flex gap-2" role="group" aria-label="Chế độ">
-                {([['DUEL', 'Đấu 1v1'], ['AUDITION', 'Audition'], ['RACING', 'Đua xe']] as const).map(([m, label]) => (
-                  <button key={m} type="button" aria-pressed={mode === m} onClick={() => pickMode(m)} className={seg(mode === m)}>{label}</button>
-                ))}
-              </div>
-              {(mode === 'AUDITION' || mode === 'RACING') && (
-                <label className="mt-3 grid gap-1 text-sm font-bold">
-                  Bài hát
-                  <select value={songId} onChange={(e) => setSongId(e.target.value)} className="min-h-[44px] rounded-md border bg-white/90 px-2 font-normal text-black">
-                    {tracks.map((t) => <option key={t.id} value={t.id}>{t.title} · {t.bpm} bpm</option>)}
-                  </select>
-                </label>
-              )}
+              <Segmented<'DUEL' | 'AUDITION' | 'RACING'> label="Chế độ" value={mode} onChange={setMode} options={[['DUEL', 'Đấu 1v1'], ['AUDITION', 'Audition'], ['RACING', 'Đua xe']] as const} />
             </section>
+
+            {(mode === 'AUDITION' || mode === 'RACING') && (
+              <section>
+                <h3 className={title}>Bài hát</h3>
+                <div role="radiogroup" aria-label="Bài hát" className="grid gap-2">
+                  <Choice name="song" checked={songId === RANDOM_SONG} onChange={() => setSongId(RANDOM_SONG)} hint="Mỗi phòng một bài do hệ thống chọn">Ngẫu nhiên</Choice>
+                  {tracks.map((t) => (
+                    <SongRow key={t.id} track={t} checked={songId === t.id} onChange={() => setSongId(t.id)}
+                      playing={previewId === t.id} onPreview={() => togglePreview(t)} />
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section>
               <h3 className={title}>Từ vựng</h3>
-              <label className={`${row} font-bold`}>
-                <input type="checkbox" className={box} checked={all} onChange={(e) => setAll(e.target.checked)} /> Tất cả (toàn bộ kho từ vựng)
-              </label>
-              <fieldset disabled={all} className="mt-1 disabled:opacity-50">
-                <legend className="mb-1 text-xs opacity-75">Hoặc chọn bài học, từ được lấy ngẫu nhiên trong các bài đã chọn</legend>
-                <div className="grid max-h-56 gap-0.5 overflow-y-auto rounded-md border border-black/10 p-1">
+              <div role="radiogroup" aria-label="Nguồn từ vựng" className="grid gap-2">
+                <Choice name="vocab" checked={all} onChange={() => setAll(true)} hint="Từ lấy ngẫu nhiên trong toàn bộ kho">Tất cả bài học</Choice>
+                <Choice name="vocab" checked={!all} onChange={() => setAll(false)} hint="Từ lấy ngẫu nhiên trong các bài đã chọn">Chọn bài học</Choice>
+              </div>
+              {!all && (
+                <div className="mt-2 grid max-h-52 gap-0.5 overflow-y-auto rounded-lg border border-black/10 p-1">
                   {lessons.length === 0 && <p className="p-2 text-sm">Em chưa có bài từ vựng nào.</p>}
-                  {lessons.map((a) => (
-                    <label key={a.id} className={row}>
-                      <input type="checkbox" className={box} checked={ids.includes(a.id)} onChange={() => toggle(a.id)} /> {a.title}
-                    </label>
-                  ))}
+                  {lessons.map((a) => <Check key={a.id} checked={ids.includes(a.id)} onChange={() => toggle(a.id)}>{a.title}</Check>)}
                 </div>
-              </fieldset>
+              )}
               <p className="mt-2 text-xs opacity-75">Các bài đã chọn cần có ít nhất 5 từ dùng được.</p>
             </section>
           </div>
 
-          <div className="grid content-start gap-5">
+          <div className="grid content-start gap-6">
             <section>
-              <h3 className={title}>Gợi ý trong trận</h3>
-              <div className="grid">
-                {HINT_OPTIONS.map((o) => (
-                  <label key={o.kind} className={row}>
-                    <input type="checkbox" className={box} checked={hints.includes(o.kind)} onChange={() => setHints((cur) => toggleHint(cur, o.kind))} /> {o.label}
-                  </label>
-                ))}
-                {hints.length === 0 && <p className="text-xs text-red-700">Chọn ít nhất một loại gợi ý.</p>}
-                <label className={`${row} mt-1 border-t border-black/10 pt-1 font-bold`}>
-                  <input type="checkbox" className={box} checked={choices} onChange={(e) => setChoices(e.target.checked)} /> Chọn đáp án thay vì gõ từ
-                </label>
+              <h3 className={title}>Thể loại kiểm tra</h3>
+              <div role="radiogroup" aria-label="Thể loại kiểm tra" className="grid gap-2">
+                <Choice name="kinds" checked={allKinds} onChange={() => setAllKinds(true)} hint="Nghĩa, đồng nghĩa, phiên âm và âm thanh">Tất cả thể loại</Choice>
+                <Choice name="kinds" checked={!allKinds} onChange={() => setAllKinds(false)} hint="Chỉ dùng những loại em tick">Chọn thể loại</Choice>
+              </div>
+              {!allKinds && (
+                <div className="mt-2 grid rounded-lg border border-black/10 p-1">
+                  {HINT_OPTIONS.map((o) => (
+                    <Check key={o.kind} checked={picked.includes(o.kind)} onChange={() => setPicked((cur) => toggleHint(cur, o.kind))}>{o.label}</Check>
+                  ))}
+                </div>
+              )}
+              {hints.length === 0 && <p className="mt-2 text-xs text-red-700">Chọn ít nhất một thể loại.</p>}
+              <div className="mt-2 border-t border-black/10 pt-1">
+                <Check checked={choices} onChange={() => setChoices((c) => !c)}>Chọn đáp án thay vì gõ từ</Check>
+              </div>
+            </section>
+
+            <section>
+              <h3 className={title}>Thời gian cho mỗi từ</h3>
+              <Segmented<RoomPace> label="Thời gian cho mỗi từ" value={pace} onChange={(p) => { setPace(p); setCustomSeconds(null); }} options={PACE_OPTIONS} />
+              <p className="mt-2 text-xs opacity-75">
+                {customSeconds === null
+                  ? `${mode === 'AUDITION' ? 'Khoảng ' : 'Tối đa '}${paceSeconds(mode, pace)} giây mỗi từ${mode === 'AUDITION' ? ', làm tròn theo nhịp bài hát' : ''}.`
+                  : `Tự chọn ${customSeconds} giây mỗi từ${mode === 'AUDITION' ? ', làm tròn theo nhịp bài hát' : ''}.`}
+              </p>
+              <div className="mt-1 border-t border-black/10 pt-1">
+                <Check checked={customSeconds !== null} onChange={() => setCustomSeconds((c) => (c === null ? paceSeconds(mode, pace) : null))}>Tự chọn số giây</Check>
+                {customSeconds !== null && (
+                  <div className="mt-2 flex items-center gap-2" role="group" aria-label="Số giây cho mỗi từ">
+                    <button type="button" aria-label="Giảm 1 giây" disabled={customSeconds <= WORD_SECONDS_MIN} onClick={() => setCustomSeconds((c) => clampSeconds((c ?? 0) - 1, 9))}
+                      className="grid h-11 w-11 place-items-center rounded-lg border border-black/15 bg-white/50 hover:bg-white disabled:opacity-40"><Minus size={18} aria-hidden /></button>
+                    <label className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-black/15 bg-white/70 px-2 py-2 text-lg font-bold">
+                      <input type="number" inputMode="numeric" min={WORD_SECONDS_MIN} max={WORD_SECONDS_MAX} value={customSeconds}
+                        onChange={(e) => setCustomSeconds(e.target.value === '' ? 0 : Math.min(999, Math.round(Number(e.target.value)) || 0))}
+                        onBlur={() => setCustomSeconds((c) => clampSeconds(c ?? 0, paceSeconds(mode, pace)))}
+                        className="w-14 bg-transparent text-center tabular-nums outline-none" aria-label="Số giây" />
+                      <span className="text-sm font-semibold opacity-70">giây</span>
+                    </label>
+                    <button type="button" aria-label="Tăng 1 giây" disabled={customSeconds >= WORD_SECONDS_MAX} onClick={() => setCustomSeconds((c) => clampSeconds((c ?? 0) + 1, 9))}
+                      className="grid h-11 w-11 place-items-center rounded-lg border border-black/15 bg-white/50 hover:bg-white disabled:opacity-40"><Plus size={18} aria-hidden /></button>
+                  </div>
+                )}
               </div>
             </section>
 
             <section>
               <h3 className={title}>Hiển thị</h3>
-              <div className="flex gap-2" role="group" aria-label="Hiển thị">
-                {(['PUBLIC', 'PRIVATE'] as const).map((v) => (
-                  <button key={v} type="button" aria-pressed={visibility === v} onClick={() => setVisibility(v)} className={seg(visibility === v)}>
-                    {v === 'PUBLIC' ? 'Công khai' : 'Riêng tư (chỉ mã phòng)'}
-                  </button>
-                ))}
-              </div>
+              <Segmented<'PUBLIC' | 'PRIVATE'> label="Hiển thị" value={visibility} onChange={setVisibility} options={[['PUBLIC', 'Công khai'], ['PRIVATE', 'Riêng tư (chỉ mã phòng)']] as const} />
             </section>
 
             {mode === 'RACING' ? (
               <section>
                 <h3 className={title}>Ải</h3>
                 <div className="grid gap-2 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3" role="group" aria-label="Ải">
+                  <button type="button" aria-pressed={themeId === RANDOM_THEME} onClick={() => setThemeId(RANDOM_THEME)}
+                    className={`grid min-h-[44px] place-items-center rounded-md border-2 p-1.5 text-sm font-bold sm:col-span-3 md:col-span-1 lg:col-span-3 ${themeId === RANDOM_THEME ? 'border-[#c2185b] bg-black/5' : 'border-black/10'}`}>
+                    Ngẫu nhiên
+                  </button>
                   {RACING_THEMES.map((t) => (
                     <button key={t.id} type="button" aria-pressed={themeId === t.id} onClick={() => setThemeId(t.id)}
                       className={`flex min-h-[44px] items-center gap-3 rounded-md border-2 p-1.5 text-left sm:block ${themeId === t.id ? 'border-[#c2185b] bg-black/5' : 'border-black/10'}`}>
@@ -143,13 +254,21 @@ export function CreateRoomSheet({
             ) : (
             <section>
               <h3 className={title}>Sàn đấu</h3>
-              <div className="flex gap-2" role="group" aria-label="Sàn đấu">
+              <div role="radiogroup" aria-label="Sàn đấu" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <label className="relative">
+                  <input type="radio" name="theme" checked={themeId === RANDOM_THEME} onChange={() => setThemeId(RANDOM_THEME)} className="peer sr-only" />
+                  <span className={`grid min-h-[56px] cursor-pointer place-items-center rounded-lg border-2 bg-[#2a2740] px-1 text-center text-xs font-bold text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2185b] ${themeId === RANDOM_THEME ? 'border-white outline outline-2 outline-[#c2185b]' : 'border-transparent opacity-70'}`}>
+                    Ngẫu nhiên
+                  </span>
+                </label>
                 {PVP_THEMES.map((t) => (
-                  <button key={t.id} type="button" aria-pressed={themeId === t.id} onClick={() => setThemeId(t.id)}
-                    style={{ background: t.css }}
-                    className={`min-h-[56px] flex-1 rounded-md border-2 text-xs font-bold text-white ${themeId === t.id ? 'border-white ring-2 ring-[#c2185b]' : 'border-transparent opacity-70'}`}>
-                    {t.label}
-                  </button>
+                  <label key={t.id} className="relative">
+                    <input type="radio" name="theme" checked={themeId === t.id} onChange={() => setThemeId(t.id)} className="peer sr-only" />
+                    <span style={{ background: t.css }}
+                      className={`grid min-h-[56px] cursor-pointer place-items-center rounded-lg border-2 px-1 text-center text-xs font-bold text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2185b] ${themeId === t.id ? 'border-white outline outline-2 outline-[#c2185b]' : 'border-transparent opacity-70'}`}>
+                      {t.label}
+                    </span>
+                  </label>
                 ))}
               </div>
             </section>

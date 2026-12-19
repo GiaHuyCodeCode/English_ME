@@ -15,7 +15,6 @@ export function canCreateRoom(sel: { all: boolean; assignmentIds: string[]; hint
 }
 
 export const HINT_OPTIONS = [
-  { kind: 'EXAMPLE_BLANK', label: 'Ví dụ có chỗ trống' },
   { kind: 'SYNONYMS', label: 'Từ đồng nghĩa' },
   { kind: 'MEANING', label: 'Nghĩa tiếng Việt' },
   { kind: 'PHONETIC', label: 'Phiên âm' },
@@ -29,3 +28,42 @@ export function toggleHint(current: string[], kind: string): string[] {
   const next = current.includes(kind) ? current.filter((k) => k !== kind) : [...current, kind];
   return DEFAULT_HINTS.filter((k) => next.includes(k));
 }
+
+/** The song choice that lets the app pick one when the room is created. */
+export const RANDOM_SONG = 'random';
+
+interface SongChoice { id: string; url: string }
+
+/**
+ * The track a room will use: the chosen one, or for "random" one of the tracks that have audio (the silent demo only
+ * when nothing else exists). An id that no longer exists counts as random.
+ */
+export function pickSong<T extends SongChoice>(tracks: T[], songId: string, rand: () => number = Math.random): T | undefined {
+  const chosen = tracks.find((t) => t.id === songId);
+  if (chosen) return chosen;
+  const playable = tracks.filter((t) => t.url);
+  const pool = playable.length > 0 ? playable : tracks;
+  return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+}
+
+export type RoomPace = 'FAST' | 'NORMAL' | 'SLOW';
+export const PACE_OPTIONS: readonly (readonly [RoomPace, string])[] = [['FAST', 'Fast'], ['NORMAL', 'Normal'], ['SLOW', 'Slow']];
+
+/** About how long one word lasts, for the hint under the pace choice. Audition rounds up to whole bars of the song. */
+export function paceSeconds(mode: 'DUEL' | 'AUDITION' | 'RACING', pace: RoomPace): number {
+  const table = mode === 'DUEL' ? { FAST: 15, NORMAL: 30, SLOW: 45 } : { FAST: 6, NORMAL: 9, SLOW: 14 };
+  return table[pace];
+}
+
+/** The host may type their own seconds per word; the server accepts the same range. */
+export const WORD_SECONDS_MIN = 5;
+export const WORD_SECONDS_MAX = 90;
+
+/** Keeps a typed or stepped value inside the range; anything that is not a number falls back to `fallback`. */
+export function clampSeconds(value: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(WORD_SECONDS_MAX, Math.max(WORD_SECONDS_MIN, Math.round(value)));
+}
+
+/** The theme choice that lets the server pick the stage when the room is created. */
+export const RANDOM_THEME = 'random';

@@ -10,6 +10,11 @@ public interface ModeRunner {
 
     void onAnswer(Room room, UUID student, String questionId, String text);
 
+    /** The answer with the time the player's own clock measured since the word reached them; runners may ignore it. */
+    default void onAnswer(Room room, UUID student, String questionId, String text, Long clientElapsedMs) {
+        onAnswer(room, student, questionId, text);
+    }
+
     void syncQuestion(Room room, UUID student);
 
     void onLeave(Room room, UUID student);

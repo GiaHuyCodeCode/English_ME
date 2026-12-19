@@ -43,6 +43,11 @@ export function playPerfect(combo: number): void {
   tone(990 * lift, 0.07, 0.22, 'triangle', 0.09);
 }
 
+/** A single softer note: right word, but sent late. */
+export function playGood(): void {
+  tone(587, 0, 0.14, 'triangle', 0.08);
+}
+
 export function playMiss(): void {
   tone(160, 0, 0.22, 'sawtooth', 0.07);
   tone(120, 0.08, 0.22, 'sawtooth', 0.06);

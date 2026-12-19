@@ -4,12 +4,12 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
-import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
+import { choreoJoints, choreographyFor, travelAt } from '@/lib/hero-3d/choreography';
 import { shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
 import { formationSlots } from '@/lib/pvp/formation';
 import { rankBoard } from '@/lib/pvp/rank-board';
-import { playMiss, playPerfect } from '@/lib/pvp/answer-sfx';
+import { playGood, playMiss, playPerfect } from '@/lib/pvp/answer-sfx';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { PvpViewState } from '@/lib/pvp/reducer';
 import { PVP_THEMES } from '@/lib/pvp/themes';
@@ -21,12 +21,14 @@ import styles from './AuditionStage.module.css';
 
 const FRAME_MS = 1000 / 30;
 
-function DancerCanvas({ player, draw }: { player: PvpRoomPlayer; draw: (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => void }) {
+function DancerCanvas({ player, draw, travel }: { player: PvpRoomPlayer; draw: (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => void; travel: (el: HTMLCanvasElement, player: PvpRoomPlayer) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
   drawRef.current = draw;
   const playerRef = useRef(player);
   playerRef.current = player;
+  const travelRef = useRef(travel);
+  travelRef.current = travel;
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx || !player.heroId) return;
@@ -38,6 +40,7 @@ function DancerCanvas({ player, draw }: { player: PvpRoomPlayer; draw: (ctx: Can
       if (t - last < FRAME_MS) return;
       last = t;
       drawRef.current(ctx, playerRef.current);
+      if (ref.current) travelRef.current(ref.current, playerRef.current);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -102,7 +105,11 @@ export function AuditionStage({
   // The viewer hears their own result: a chime on PERFECT, a buzz on a MISS or a wrong word.
   useEffect(() => {
     if (!newest || newest.playerId !== selfId || muted) return;
-    if (newest.judgment === 'PERFECT') playPerfect(newest.combo); else if (newest.judgment === 'MISS') playMiss();
+    if (newest.judgment === 'PERFECT') playPerfect(newest.combo); else if (newest.judgment === 'GOOD') playGood(); else playMiss();
+  }, [newest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [mine, setMine] = useState<{ q: string | undefined; j: 'PERFECT' | 'GOOD' | 'MISS' } | null>(null);
+  useEffect(() => {
+    if (newest && newest.playerId === selfId) setMine({ q: view.question?.questionId, j: newest.judgment });
   }, [newest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   const selfWrong = a?.wrong[selfId] === true;
   useEffect(() => { if (selfWrong && !muted) playMiss(); }, [selfWrong]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,6 +126,16 @@ export function AuditionStage({
     });
   };
 
+  // The dance carries each hero across the stage; a hero who is sulking after a wrong word or a Miss stays put.
+  const travel = (el: HTMLCanvasElement, player: PvpRoomPlayer) => {
+    const still = wrongRef.current[player.studentId] || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const t = still ? { x: 0, y: 0 } : travelAt(choreo, songTimeSec(songStartedAt, Date.now()), bpm);
+    // A crowded V has less room to sweep sideways.
+    const room = players.length >= 5 ? 0.6 : players.length >= 3 ? 0.85 : 1;
+    const cell = el.parentElement;
+    if (cell) cell.style.translate = `${t.x * room}cqw ${t.y}cqw`;
+  };
+
   const q = view.question;
   const myCombo = a?.combos[selfId] ?? 0;
   const board = rankBoard(players.map((p) => ({ id: p.studentId, name: p.name })), a?.scores ?? {}, selfId);
@@ -126,7 +143,6 @@ export function AuditionStage({
   const slots = formationSlots(players.length);
   const locked = now < view.lockUntil;
   const total = a?.rounds ?? 0;
-  const zone = a?.zone ?? { from: 65, to: 75 };
 
   return (
     <div className="mx-auto grid w-full max-w-[1200px] gap-3 text-white">
@@ -153,11 +169,11 @@ export function AuditionStage({
                   {rank === 1 && <svg className={styles.crown} viewBox="0 0 24 14" aria-hidden="true"><path d="M1 13 L3 3 L8 8 L12 1 L16 8 L21 3 L23 13 Z" fill="#fbbf24" stroke="#1a1330" strokeWidth="1.2" strokeLinejoin="round" /></svg>}
                   <div className={styles.pop} aria-live="polite">
                     {pop && pop.judgment !== 'PERFECT' && (
-                      <span key={pop.key} className={`${styles.badge} ${pop.judgment === 'PERFECT' ? styles.perfect : styles.oops}`}>{pop.text}</span>
+                      <span key={pop.key} className={`${styles.badge} ${pop.judgment === 'GOOD' ? styles.good : styles.oops}`}>{pop.text}</span>
                     )}
                   </div>
                   {pop?.judgment === 'PERFECT' && self && <i key={`ring-${pop.key}`} className={styles.ring} />}
-                  <DancerCanvas player={p} draw={draw} />
+                  <DancerCanvas player={p} draw={draw} travel={travel} />
                   <p className={`${styles.name} ${self ? styles.selfName : ''}`}>{p.name}</p>
                 </div>
               </div>
@@ -166,12 +182,12 @@ export function AuditionStage({
         </div>
       </ScaledStage></div>
 
-      <div className="mx-auto grid w-full max-w-[560px] gap-2 lg:max-w-[760px]">
+      <div className="mx-auto grid w-full max-w-[560px] gap-2 lg:max-w-[640px]">
         <div className="flex items-center justify-between gap-2 text-sm">
           <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
           <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         </div>
-        <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} zone={zone} sfx={!muted} />
+        <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} result={mine && mine.q === q?.questionId ? mine.j : null} />
         {a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
       </div>
     </div>
