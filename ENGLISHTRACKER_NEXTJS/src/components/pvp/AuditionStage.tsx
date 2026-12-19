@@ -112,13 +112,16 @@ export function AuditionStage({
   const q = view.question;
   const mine = a?.scores[selfId] ?? 0;
   const myCombo = a?.combos[selfId] ?? 0;
-  const ranking = [...players].sort((x, y) => (a?.scores[y.studentId] ?? 0) - (a?.scores[x.studentId] ?? 0));
+  const myRank = 1 + players.filter((p) => (a?.scores[p.studentId] ?? 0) > mine).length;
   const locked = now < view.lockUntil;
   const total = a?.rounds ?? 0;
 
   return (
     <div className="grid gap-3 text-white">
       <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
+        <p className={styles.chip} aria-label={`Điểm ${mine}, hạng ${myRank} trên ${players.length}`}>
+          {mine}{myCombo > 1 ? ` · x${myCombo}` : ''}<span className={styles.rank}> · #{myRank}</span>
+        </p>
         <div className={styles.curtainL} aria-hidden="true" />
         <div className={styles.curtainR} aria-hidden="true" />
         <div className={styles.truss} aria-hidden="true" />
@@ -145,7 +148,6 @@ export function AuditionStage({
                 </div>
                 <DancerCanvas player={p} draw={draw} />
                 <p className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</p>
-                <p className={styles.score}>{a?.scores[p.studentId] ?? 0}</p>
               </div>
             );
           })}
@@ -154,7 +156,6 @@ export function AuditionStage({
 
       <div className="flex items-center justify-between gap-2 text-sm">
         <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
-        <p className="tabular-nums">Điểm {mine}{myCombo > 1 ? ` · Combo ${myCombo}` : ''}</p>
         <button type="button" onClick={onToggleMute} aria-pressed={muted} className="min-h-[44px] rounded-md border border-white/40 px-3 text-sm font-bold">
           {muted ? 'Bật nhạc' : 'Tắt nhạc'}
         </button>
@@ -163,15 +164,6 @@ export function AuditionStage({
       <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} />
 
       {a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
-
-      <ol className="grid gap-1" aria-label="Bảng điểm">
-        {ranking.map((p, i) => (
-          <li key={p.studentId} className="flex items-center justify-between rounded-md bg-black/30 px-3 py-2 text-sm">
-            <span className="truncate"><span className="mr-2 tabular-nums opacity-70">{i + 1}</span>{p.name}{p.studentId === selfId ? ' (em)' : ''}</span>
-            <span className="font-bold tabular-nums">{a?.scores[p.studentId] ?? 0}</span>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

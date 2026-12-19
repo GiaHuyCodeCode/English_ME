@@ -47,6 +47,8 @@ public class PvpBeans {
                 System::currentTimeMillis, rewards, new Random());
         runner.audition(new AuditionRunner(registry, cards, sessions, scheduler, System::currentTimeMillis, new Random(),
                 runner::broadcastRoom));
+        runner.racing(new RacingRunner(registry, cards, sessions, scheduler, System::currentTimeMillis, new Random(),
+                runner::broadcastRoom));
         return runner;
     }
 

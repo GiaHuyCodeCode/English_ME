@@ -1,7 +1,7 @@
 package com.englishtracker.pvp;
 
 public enum RoomMode {
-    DUEL(2), AUDITION(6);
+    DUEL(2), AUDITION(6), RACING(4);
 
     private final int capacity;
 

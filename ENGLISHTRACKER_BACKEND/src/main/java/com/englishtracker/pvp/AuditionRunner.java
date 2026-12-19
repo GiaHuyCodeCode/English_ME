@@ -17,7 +17,7 @@ import java.util.function.LongSupplier;
  * Runs Audition rooms: a countdown, a lead-in, then one shared word window after another on the song's beat grid.
  * Windows never end early so every client (and the music) stays in step with the server's clock.
  */
-public class AuditionRunner {
+public class AuditionRunner implements ModeRunner {
     static final int LEAD_IN_BEATS = 4;
     static final int WINDOW_BEAT_STEP = 8;
     static final long MIN_WINDOW_MS = 9_000;
@@ -78,12 +78,14 @@ public class AuditionRunner {
         return bar * Math.max(1, (MIN_WINDOW_MS + bar - 1) / bar);
     }
 
+    @Override
     public boolean running(Room room) {
         Show s = shows.get(room.code());
         return s != null && !s.ended;
     }
 
     /** Starts the countdown once at least two players are in and every one of them is ready. */
+    @Override
     public void maybeStart(Room room) {
         synchronized (room) {
             if (shows.containsKey(room.code()) || room.status() != RoomStatus.LOBBY) return;
@@ -168,6 +170,7 @@ public class AuditionRunner {
         else finish(s);
     }
 
+    @Override
     public void onAnswer(Room room, UUID student, String questionId, String text) {
         synchronized (room) {
             Show s = shows.get(room.code());
@@ -197,6 +200,7 @@ public class AuditionRunner {
     }
 
     /** Re-sends the open question and the hints already shown to a player who just reconnected. */
+    @Override
     public void syncQuestion(Room room, UUID student) {
         synchronized (room) {
             Show s = shows.get(room.code());
@@ -213,6 +217,7 @@ public class AuditionRunner {
     }
 
     /** A player leaves (or is gone for good) while the song runs; their score stays on the board. */
+    @Override
     public void onLeave(Room room, UUID student) {
         synchronized (room) {
             Show s = shows.get(room.code());

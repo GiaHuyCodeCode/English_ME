@@ -17,7 +17,7 @@ public final class AuditionEngine {
     public record SubmitResult(Kind kind, Outcome outcome, long lockMs) {
         public enum Kind { ACCEPTED, WRONG, LOCKED, IGNORED }
 
-        static SubmitResult of(Kind k) { return new SubmitResult(k, null, 0); }
+        public static SubmitResult of(Kind k) { return new SubmitResult(k, null, 0); }
     }
 
     public record Standing(UUID player, int score, int place, int perfects, int goods, int misses) {}
