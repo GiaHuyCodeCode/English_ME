@@ -2,6 +2,7 @@ package com.englishtracker.pvp;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,7 +43,10 @@ public class SessionRegistry implements Broadcaster {
         WebSocketSession s = sessions.get(student);
         if (s == null || !s.isOpen()) return;
         try {
-            String json = mapper.writeValueAsString(Map.of("type", message.type(), "data", message.data()));
+            Map<String, Object> frame = new LinkedHashMap<>();
+            frame.put("type", message.type());
+            frame.put("data", message.data());
+            String json = mapper.writeValueAsString(frame);
             synchronized (s) {
                 s.sendMessage(new TextMessage(json));
             }
