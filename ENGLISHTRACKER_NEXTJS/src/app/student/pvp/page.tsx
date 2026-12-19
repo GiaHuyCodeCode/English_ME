@@ -87,7 +87,7 @@ export default function PvpLobbyPage() {
   };
 
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-md content-start gap-5 p-4">
+    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-5 p-4">
       <header className="flex items-center gap-3">
         <Link href="/" aria-label="Về sảnh" className="grid h-11 w-11 place-items-center rounded-md border"><ArrowLeft size={20} /></Link>
         <h1 className="flex items-center gap-2 text-xl font-bold"><Swords size={22} aria-hidden="true" /> Đấu trường từ vựng</h1>
@@ -122,6 +122,6 @@ export default function PvpLobbyPage() {
       </section>
 
       {sheet && <CreateRoomSheet lessons={lessons} busy={busy} onCreate={create} onClose={() => setSheet(false)} />}
-    </main>
+    </div>
   );
 }

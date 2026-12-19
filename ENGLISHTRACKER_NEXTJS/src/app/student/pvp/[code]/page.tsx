@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { HeroPicker } from '@/components/pvp/HeroPicker';
+import { Check, Copy } from 'lucide-react';
+import { HeroPicker, heroName } from '@/components/pvp/HeroPicker';
 import { PvpArena } from '@/components/pvp/PvpArena';
 import { PvpResult } from '@/components/pvp/PvpResult';
 import { HeroSprite } from '@/components/gacha/HeroSprite';
@@ -21,6 +22,7 @@ export default function PvpRoomPage() {
   const { state, setHero, setReady, answer, leave } = usePvpMatch(code);
   const [copied, setCopied] = useState(false);
   const [holdDone, setHoldDone] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const me = getCurrentUser()?.studentId ?? null;
   const room = state.room;
@@ -73,12 +75,14 @@ export default function PvpRoomPage() {
   }, [state.phase, seconds]);
 
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-md content-start gap-4 p-4" style={{ background: theme.css }}>
+    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-4 rounded-lg p-4" style={{ background: theme.css }}>
       <header className="flex items-center justify-between gap-2 text-white">
         <button type="button" onClick={exit} className="min-h-[44px] rounded-md border px-3 text-sm font-bold">Rời phòng</button>
-        <button type="button" className="min-h-[44px] rounded-md border px-3 font-mono text-lg tracking-widest"
+        <button type="button" className="inline-flex min-h-[44px] items-center rounded-md border px-3 font-mono text-lg tracking-widest"
           onClick={() => { void navigator.clipboard?.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
-          {code} {copied ? '✓' : '⧉'}
+          {code}
+          {copied ? <Check size={18} aria-hidden="true" className="ml-2 inline" /> : <Copy size={18} aria-hidden="true" className="ml-2 inline" />}
+          <span className="sr-only">{copied ? 'Đã sao chép mã phòng' : 'Sao chép mã phòng'}</span>
         </button>
       </header>
 
@@ -93,14 +97,20 @@ export default function PvpRoomPage() {
             {[mine, theirs].map((p, i) => (
               <div key={i} className="flex min-w-0 flex-col items-center gap-1 rounded-md border border-white/20 bg-black/30 p-3 text-center">
                 <div className="flex h-[100px] w-full items-end justify-center overflow-hidden">
-                  {p?.heroId ? <HeroSprite heroId={p.heroId} form={1} scale={2} label={p.name} /> : null}
+                  {p?.heroId ? <HeroSprite heroId={p.heroId} form={1} scale={2} label="" /> : null}
                 </div>
                 <p className="w-full truncate text-sm font-bold">{p ? p.name : 'Đang chờ đối thủ…'}</p>
-                <p className="text-xs">{p ? (p.ready ? 'Đã sẵn sàng' : 'Chưa sẵn sàng') : ''}</p>
+                <p className="w-full truncate text-xs text-white/80">{p?.heroId ? heroName(p.heroId) : p ? 'Chưa chọn hero' : ''}</p>
+                <p className="text-xs text-white/80">{p ? (p.ready ? 'Đã sẵn sàng' : 'Chưa sẵn sàng') : ''}</p>
+                {i === 0 && (
+                  <button type="button" onClick={() => setPicking(true)} className="mt-1 min-h-[44px] w-full rounded-md border border-white/40 px-2 text-sm font-bold">
+                    {mine?.heroId ? 'Đổi hero' : 'Chọn hero'}
+                  </button>
+                )}
               </div>
             ))}
           </div>
-          <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} />
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
           <button type="button" disabled={!mine?.heroId || !theirs} onClick={() => setReady(!mine?.ready)}
             className="tower-cta min-h-[48px] rounded-md border text-base font-bold disabled:opacity-50">
             {mine?.ready ? 'Huỷ sẵn sàng' : 'Sẵn sàng'}
@@ -111,6 +121,6 @@ export default function PvpRoomPage() {
       {state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 
       {(state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Assignment } from '@/lib/types';
 import { canCreateRoom } from '@/lib/pvp/room-form';
 import { PVP_THEMES } from '@/lib/pvp/themes';
@@ -21,6 +21,11 @@ export function CreateRoomSheet({
   const [ids, setIds] = useState<string[]>([]);
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   const [themeId, setThemeId] = useState<string>(PVP_THEMES[0].id);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const ok = canCreateRoom({ all, assignmentIds: ids });
   const toggle = (id: string) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 

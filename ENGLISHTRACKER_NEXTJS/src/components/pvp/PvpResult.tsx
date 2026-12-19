@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { Trophy } from 'lucide-react';
 import { playDefeatSfx, playVictorySfx } from '@/lib/game-sfx';
 import type { PvpRoomData, PvpMatchEnd } from '@/lib/pvp/protocol';
 
@@ -9,7 +10,7 @@ export function resultHeadline(ended: PvpMatchEnd, selfId: string): string {
   if (ended.reason === 'ABANDONED') return 'Trận đấu bị huỷ vì không ai trả lời.';
   const won = ended.winnerId === selfId;
   if (ended.reason === 'FORFEIT') return won ? 'Đối thủ đã rời trận. Em thắng!' : 'Em đã rời trận nên tính là thua.';
-  return won ? 'Em thắng rồi! 🏆' : 'Em thua rồi, thử lại nhé!';
+  return won ? 'Em thắng rồi!' : 'Em thua rồi, thử lại nhé!';
 }
 
 export function PvpResult({ ended, selfId, room }: { ended: PvpMatchEnd; selfId: string; room: PvpRoomData | null }) {
@@ -24,6 +25,7 @@ export function PvpResult({ ended, selfId, room }: { ended: PvpMatchEnd; selfId:
 
   return (
     <section className="grid gap-4 rounded-xl bg-black/50 p-6 text-center text-white" aria-live="polite">
+      {won && ended.reason !== 'ABANDONED' && <Trophy size={40} aria-hidden="true" className="mx-auto text-amber-300" />}
       <h1 className="text-2xl font-black">{resultHeadline(ended, selfId)}</h1>
       {opponent && <p className="text-sm opacity-80">Đối thủ: {opponent.name}</p>}
       {reward && reward.coins > 0 && <p className="text-lg font-bold">+{reward.coins} xu</p>}

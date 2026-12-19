@@ -81,7 +81,7 @@ export function PvpHud({
       <div className={styles.hints} aria-live="polite">
         {(q?.hints ?? []).map((h) => (
           <div key={`${h.questionId}:${h.tier}`} className={styles.hint}>
-            <span className="mr-2 text-xs font-bold uppercase opacity-70">{KIND_LABEL[h.kind] ?? h.kind}</span>
+            <span className="mr-2 text-xs font-bold opacity-80">{KIND_LABEL[h.kind] ?? h.kind}</span>
             {h.text}
             {h.audioUrl && (
               <button type="button" aria-label="Phát âm" className="ml-2 inline-grid h-8 w-8 place-items-center rounded-full border"
