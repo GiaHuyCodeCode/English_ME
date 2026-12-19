@@ -35,6 +35,8 @@ public class RacingRunner implements ModeRunner {
         PlannedHint shown;
         final List<Cancellable> timers = new ArrayList<>();
         boolean ended;
+        /** A room started with one player is a solo run: it only ends when that player leaves. */
+        boolean solo;
 
         Race(Room room, RacingEngine engine, DeckDealer dealer) {
             this.room = room;
@@ -73,9 +75,9 @@ public class RacingRunner implements ModeRunner {
     @Override
     public void maybeStart(Room room) {
         synchronized (room) {
-            if (races.containsKey(room.code()) || room.status() != RoomStatus.LOBBY) return;
+            if (races.containsKey(room.code()) || (room.status() != RoomStatus.LOBBY && room.status() != RoomStatus.WAITING)) return;
             List<RoomPlayer> players = room.players();
-            if (players.size() < 2 || !players.stream().allMatch(RoomPlayer::ready)) return;
+            if (players.isEmpty() || !players.stream().allMatch(RoomPlayer::ready)) return;
             DeckDealer dealer;
             try {
                 dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings());
@@ -89,6 +91,7 @@ public class RacingRunner implements ModeRunner {
             Race r = new Race(room, new RacingEngine(players.stream().map(RoomPlayer::studentId).toList(), rng,
                     RacingEngine.cornersFor(dealer.size())), dealer);
             for (RoomPlayer p : players) r.names.put(p.studentId(), p.name());
+            r.solo = players.size() == 1;
             races.put(room.code(), r);
             room.status(RoomStatus.COUNTDOWN);
             roomBroadcast.accept(room);
@@ -231,7 +234,7 @@ public class RacingRunner implements ModeRunner {
             room.setPlayers(rest);
             if (!rest.isEmpty() && room.hostId().equals(student)) room.hostId(rest.get(0).studentId());
             roomBroadcast.accept(room);
-            if (r.engine.activePlayers() < 2) finish(r);
+            if (r.engine.activePlayers() < (r.solo ? 1 : 2)) finish(r);
         }
     }
 

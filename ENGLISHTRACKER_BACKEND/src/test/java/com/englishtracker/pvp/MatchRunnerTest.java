@@ -281,4 +281,24 @@ class MatchRunnerTest {
         assertEquals(RoomStatus.COUNTDOWN, r.status());
         assertEquals("AUDITION", MatchRunner.roomData(r).get("mode"));
     }
+
+    @Test
+    void aSoloDancerCanReadyUpInAWaitingRoomAndStartAlone() {
+        runner.audition(new AuditionRunner(registry, src -> deck, out, scheduler, now::get, new Random(9), runner::broadcastRoom));
+        UUID solo = UUID.randomUUID();
+        Room r = roomService.create(solo, "S", "x", Visibility.PRIVATE, new PvpSource(true, List.of()), "dojo",
+                QuestionSettings.DEFAULT, RoomMode.AUDITION, new AuditionSong("s", 100, 60));
+        assertEquals(RoomStatus.WAITING, r.status());
+        runner.onReady(solo, true);
+        assertEquals(RoomStatus.COUNTDOWN, r.status());
+    }
+
+    @Test
+    void aDuelStillNeedsTwoPlayersBeforeReadyCounts() {
+        UUID lonely = UUID.randomUUID();
+        Room r = roomService.create(lonely, "L", "x", Visibility.PRIVATE, new PvpSource(true, List.of()), "dojo");
+        runner.onReady(lonely, true);
+        assertEquals(RoomStatus.WAITING, r.status());
+        assertFalse(r.players().get(0).ready());
+    }
 }

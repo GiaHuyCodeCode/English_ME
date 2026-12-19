@@ -132,7 +132,9 @@ public class MatchRunner {
         Room room = roomOf(student);
         if (room == null) return;
         synchronized (room) {
-            if (room.status() != RoomStatus.LOBBY) return;
+            // Dancing and racing can be played alone, so a lone player may ready up while the room is still WAITING.
+            boolean soloAllowed = room.status() == RoomStatus.WAITING && modeRunner(room) != null;
+            if (room.status() != RoomStatus.LOBBY && !soloAllowed) return;
             room.setPlayers(room.players().stream()
                     .map(p -> p.studentId().equals(student) ? p.withReady(ready) : p).toList());
             broadcastRoom(room);

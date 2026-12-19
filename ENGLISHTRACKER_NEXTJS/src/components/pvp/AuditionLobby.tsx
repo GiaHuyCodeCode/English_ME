@@ -24,7 +24,7 @@ export function AuditionLobby({
 }) {
   const mine = room.players.find((p) => p.studentId === selfId) ?? null;
   const seats = Array.from({ length: seatCount }, (_, i) => room.players[i] ?? null);
-  const enough = room.players.length >= 2;
+  const enough = room.players.length >= 1;
   return (
     <section className="grid gap-3 text-white">
       <p className="text-center text-sm text-white/85">
@@ -49,7 +49,7 @@ export function AuditionLobby({
         className="tower-cta min-h-[48px] rounded-md border text-base font-bold disabled:opacity-50">
         {mine?.ready ? 'Huỷ sẵn sàng' : 'Sẵn sàng'}
       </button>
-      {!enough && <p className="text-center text-xs text-white/75">Cần ít nhất 2 người để bắt đầu. Chia sẻ mã phòng cho bạn nhé.</p>}
+      {room.players.length === 1 && <p className="text-center text-xs text-white/75">Bấm Sẵn sàng để chơi một mình, hoặc chia sẻ mã phòng để chờ thêm bạn.</p>}
     </section>
   );
 }

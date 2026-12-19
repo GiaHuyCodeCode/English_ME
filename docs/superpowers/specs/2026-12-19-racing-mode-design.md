@@ -29,3 +29,13 @@ Coins/mastery rewards, music for races, refined boat/plane art, walking plaza.
 - Each corner stands a striped wall with a chevron just past the leader. A wrong or missed word: the driver shakes their
   head, the vehicle drives straight into the wall, flashes red and is thrown back, then drops behind the others when
   the corner closes (server positions).
+
+## Hybrid track (approved)
+- Straights are the side view (as before); each corner is a vertical top-down bend shown while its word is open.
+  Racers queue below the bend by position. A right word drifts the vehicle round the bend (it leaves to the right);
+  a wrong or missed word drives it straight into the wall at the top, it flashes red and is thrown back.
+- Terrain changes happen in the bend: the straight into corner c is road/water/sky by thirds of the corner index
+  (`terrainForCorner`); a bend whose next straight differs turns the vehicles into the next kind as they cross a band
+  at its foot. Mystery boxes are not drawn in the bend for now.
+- Solo: Audition and Racing rooms can be started by one player (status WAITING + ready); a solo run only ends when
+  that player leaves or finishes. Duels still need two.

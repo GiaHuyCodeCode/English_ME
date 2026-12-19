@@ -212,4 +212,18 @@ class AuditionRunnerTest {
         assertEquals(before + 1, out.to(b, "question_start").size());
         assertEquals(WINDOW - 3_000, out.last(b, "question_start").data().get("timeoutMs"));
     }
+
+    @Test
+    void aSinglePlayerCanDanceAlone() {
+        UUID solo = UUID.randomUUID();
+        Room mine = roomService.create(solo, "Solo", "x", Visibility.PRIVATE, new PvpSource(true, List.of()), "dojo",
+                QuestionSettings.DEFAULT, RoomMode.AUDITION, new AuditionSong("s", BPM, 90));
+        mine.setPlayers(mine.players().stream().map(p -> p.withReady(true)).toList());
+        long start = now.get() + MatchRules.COUNTDOWN_MS;
+        runner.maybeStart(mine);
+        scheduler.runUntil(start + 100);
+        assertEquals(RoomStatus.IN_MATCH, mine.status());
+        runner.onLeave(mine, solo);
+        assertFalse(runner.running(mine), "the show ends when the only dancer leaves");
+    }
 }

@@ -157,4 +157,18 @@ class RacingRunnerTest {
         assertEquals(WINDOW - 3_000, out.last(b, "question_start").data().get("timeoutMs"));
         assertNotNull(out.last(b, "race_cruise"));
     }
+
+    @Test
+    void aSinglePlayerCanRaceAlone() {
+        UUID solo = UUID.randomUUID();
+        Room mine = roomService.create(solo, "Solo", "x", Visibility.PRIVATE, new PvpSource(true, List.of()), "dojo",
+                QuestionSettings.DEFAULT, RoomMode.RACING, null);
+        mine.setPlayers(mine.players().stream().map(p -> p.withReady(true)).toList());
+        long start = now.get() + MatchRules.COUNTDOWN_MS;
+        runner.maybeStart(mine);
+        scheduler.runUntil(start + CRUISE + 100);
+        assertEquals(DECK, out.last(solo, "race_start").data().get("corners"));
+        runner.onLeave(mine, solo);
+        assertFalse(runner.running(mine), "the race ends when the only racer leaves");
+    }
 }

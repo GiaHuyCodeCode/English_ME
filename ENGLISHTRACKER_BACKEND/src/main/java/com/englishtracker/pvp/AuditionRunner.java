@@ -39,6 +39,8 @@ public class AuditionRunner implements ModeRunner {
         final List<PlannedHint> revealed = new ArrayList<>();
         final List<Cancellable> timers = new ArrayList<>();
         boolean ended;
+        /** A room started with one player is a solo run: it only ends when that player leaves. */
+        boolean solo;
 
         Show(Room room, AuditionEngine engine, DeckDealer dealer, int rounds, long windowMs, long leadInMs) {
             this.room = room;
@@ -88,9 +90,9 @@ public class AuditionRunner implements ModeRunner {
     @Override
     public void maybeStart(Room room) {
         synchronized (room) {
-            if (shows.containsKey(room.code()) || room.status() != RoomStatus.LOBBY) return;
+            if (shows.containsKey(room.code()) || (room.status() != RoomStatus.LOBBY && room.status() != RoomStatus.WAITING)) return;
             List<RoomPlayer> players = room.players();
-            if (players.size() < 2 || !players.stream().allMatch(RoomPlayer::ready)) return;
+            if (players.isEmpty() || !players.stream().allMatch(RoomPlayer::ready)) return;
             DeckDealer dealer;
             try {
                 dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings());
@@ -108,6 +110,7 @@ public class AuditionRunner implements ModeRunner {
             Show s = new Show(room, new AuditionEngine(players.stream().map(RoomPlayer::studentId).toList()),
                     dealer, rounds, window, leadIn);
             for (RoomPlayer p : players) s.names.put(p.studentId(), p.name());
+            s.solo = players.size() == 1;
             shows.put(room.code(), s);
             room.status(RoomStatus.COUNTDOWN);
             roomBroadcast.accept(room);
@@ -227,7 +230,7 @@ public class AuditionRunner implements ModeRunner {
             room.setPlayers(rest);
             if (!rest.isEmpty() && room.hostId().equals(student)) room.hostId(rest.get(0).studentId());
             roomBroadcast.accept(room);
-            if (s.engine.activePlayers() < 2) finish(s);
+            if (s.engine.activePlayers() < (s.solo ? 1 : 2)) finish(s);
         }
     }
 

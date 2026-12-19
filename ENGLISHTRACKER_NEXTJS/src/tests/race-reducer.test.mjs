@@ -72,3 +72,10 @@ test('track progress is a 0..1 share that never leaves the track', () => {
   assert.equal(trackProgress(1200, 1000), 1);
   assert.equal(trackProgress(-40, 1000), 0);
 });
+
+test('a room still WAITING for a second player is a lobby in the shared modes, so one person can start alone', () => {
+  const room = (mode, status) => server('room', { code: 'ABCD', status, mode, players: [], hostId: 'a' });
+  assert.equal(run([room('RACING', 'WAITING')]).phase, 'lobby');
+  assert.equal(run([room('AUDITION', 'WAITING')]).phase, 'lobby');
+  assert.equal(run([room('DUEL', 'WAITING')]).phase, 'between');
+});

@@ -112,7 +112,7 @@ export default function PvpRoomPage() {
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isRacing && (
         <>
-          <AuditionLobby room={room} selfId={me} subtitle="Đua xe: 8 khúc cua, gõ đúng để vượt lên" seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
+          <AuditionLobby room={room} selfId={me} subtitle="Đua xe: mỗi từ một khúc cua, gõ đúng để drift qua" seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
           {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
         </>
       )}

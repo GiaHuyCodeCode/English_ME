@@ -97,7 +97,9 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
   switch (msg.type) {
     case 'room': {
       const sticky = state.phase === 'question' || state.phase === 'countdown' || state.phase === 'ended';
-      const phase = sticky ? state.phase : msg.data.status === 'LOBBY' ? 'lobby' : 'between';
+      const shared = msg.data.mode === 'AUDITION' || msg.data.mode === 'RACING';
+      const lobby = msg.data.status === 'LOBBY' || (shared && msg.data.status === 'WAITING');
+      const phase = sticky ? state.phase : lobby ? 'lobby' : 'between';
       return { ...state, room: msg.data, phase };
     }
     case 'countdown':
