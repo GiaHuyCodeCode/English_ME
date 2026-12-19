@@ -79,3 +79,25 @@ test('a hero drifts in its own colours and an unknown one gets the fallback', ()
   }
   assert.notDeepEqual(driftColors('water_breather'), driftColors('flame_pillar'));
 });
+
+import { DODGE, lateralAt } from '../lib/pvp/race-motion.ts';
+
+test('a racer who answered swings to the inside and back, bounded by the dodge', () => {
+  const at = (t) => lateralAt({ ...base, answeredAtMs: 1000, elapsedMs: 1000 + t });
+  assert.equal(at(0), 0);
+  assert.ok(Math.abs(at(DRIFT_MS / 2) - DODGE) < 1e-9);
+  assert.ok(Math.abs(at(DRIFT_MS)) < 1e-9);
+  for (let t = 0; t <= DRIFT_MS * 2; t += 100) assert.ok(at(t) >= 0 && at(t) <= DODGE + 1e-9);
+});
+
+test('a racer who has not answered drifts to the outside and a crashed one comes back', () => {
+  const at = (t, crashed = false) => lateralAt({ ...base, elapsedMs: t, crashed });
+  assert.ok(Math.abs(at(0)) < 1e-9);
+  assert.ok(at(W / 2) < 0 && at(W) <= at(W / 2));
+  assert.ok(Math.abs(at(W) + DODGE) < 1e-9);
+  assert.ok(Math.abs(at(W + 5000, true)) < 1e-9);
+});
+
+test('racerS is unchanged by the dodge', () => {
+  assert.equal(racerS({ ...base, elapsedMs: W }), corner.apexS - 0);
+});

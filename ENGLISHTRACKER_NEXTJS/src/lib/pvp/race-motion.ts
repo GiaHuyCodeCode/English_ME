@@ -65,3 +65,21 @@ export function chaseCamera(
     lookAt: [p.x, 0, p.z],
   };
 }
+
+/** How far a racer swings across the road to dodge an obstacle, or into it, in map units. */
+export const DODGE = 2.2;
+
+/**
+ * Sideways offset of a racer from the road's centre at a corner: positive towards the inside of the bend, where the
+ * dodge goes; negative towards the outside, where the obstacle stands. A racer who typed the right word swings in and
+ * back out over the drift; one who has not yet drifts out towards the obstacle, and a crashed one is thrown back.
+ */
+export function lateralAt(i: RacerInput): number {
+  if (i.answeredAtMs !== null) {
+    const k = clamp01((i.elapsedMs - i.answeredAtMs) / DRIFT_MS);
+    return DODGE * Math.sin(Math.PI * k);
+  }
+  const out = -DODGE * easeOut(clamp01(i.elapsedMs / i.windowMs));
+  if (!i.crashed) return out;
+  return out * (1 - easeOut(clamp01((i.elapsedMs - i.windowMs) / CRASH_MS)));
+}
