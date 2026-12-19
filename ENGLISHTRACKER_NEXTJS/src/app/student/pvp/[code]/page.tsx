@@ -9,6 +9,7 @@ import { HeroSprite } from '@/components/gacha/HeroSprite';
 import { getGachaState, refreshGachaState, subscribeGacha, getPlayStyle } from '@/lib/gacha/store';
 import { getCurrentUser } from '@/lib/local-store';
 import { pvpApi } from '@/lib/pvp/api';
+import { resultHoldMs } from '@/lib/pvp/arena-props';
 import { playCountdownSfx } from '@/lib/game-sfx';
 import { usePvpMatch } from '@/lib/pvp/usePvpMatch';
 import { PVP_THEMES } from '@/lib/pvp/themes';
@@ -19,6 +20,7 @@ export default function PvpRoomPage() {
   const gacha = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
   const { state, setHero, setReady, answer, leave } = usePvpMatch(code);
   const [copied, setCopied] = useState(false);
+  const [holdDone, setHoldDone] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const me = getCurrentUser()?.studentId ?? null;
   const room = state.room;
@@ -42,6 +44,13 @@ export default function PvpRoomPage() {
     const t = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(t);
   }, [state.phase]);
+
+  // Keep the arena up briefly after the match ends so the final blow and any ultimate close-up are seen.
+  useEffect(() => {
+    if (state.phase !== 'ended') { setHoldDone(false); return; }
+    const t = setTimeout(() => setHoldDone(true), resultHoldMs(state.lastResult));
+    return () => clearTimeout(t);
+  }, [state.phase, state.lastResult]);
 
   // The room is gone (expired, or we are not in it): go back to the lobby.
   useEffect(() => {
@@ -97,9 +106,9 @@ export default function PvpRoomPage() {
         </section>
       )}
 
-      {state.phase === 'ended' && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
+      {state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 
-      {(state.phase === 'question' || state.phase === 'between') && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
+      {(state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
     </main>
   );
 }

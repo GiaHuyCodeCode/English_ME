@@ -72,3 +72,12 @@ test('an opponent hero id that is not a known warrior is ignored instead of reac
   const p = toArenaProps(view({ room: odd }), ME, 0);
   assert.equal(p.ghostOpponent.warriorId, undefined);
 });
+
+import { resultHoldMs } from '../lib/pvp/arena-props.ts';
+
+test('the arena stays up longer after a finishing ultimate than after a normal finishing blow', () => {
+  assert.equal(resultHoldMs(null), 0);
+  assert.equal(resultHoldMs(result({ winnerId: null })), 0);
+  assert.ok(resultHoldMs(result({ ulti: true })) > resultHoldMs(result({ ulti: false })));
+  assert.ok(resultHoldMs(result({ ulti: false })) > 0);
+});

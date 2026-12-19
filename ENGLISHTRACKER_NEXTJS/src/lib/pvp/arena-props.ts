@@ -58,3 +58,9 @@ export function toArenaProps(view: PvpViewState, selfId: string, now: number): A
     ultimate: last?.ulti ? (last.winnerId === selfId ? 'self' : 'opponent') : null,
   };
 }
+
+/** How long the arena stays on screen after the match ends, so the last blow (and an ultimate close-up) is seen. */
+export function resultHoldMs(last: { winnerId: string | null; ulti: boolean } | null): number {
+  if (!last || !last.winnerId) return 0;
+  return last.ulti ? 4500 : 1500;
+}
