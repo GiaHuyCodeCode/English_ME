@@ -21,6 +21,7 @@ import { ALL_100_LOOKS } from './base-looks-100';
 import { type EvolutionTier } from './canon-overrides';
 import { resolveTierOverride } from './tier-gear';
 import { applyHero3DMoveAndPose } from './moves-3d';
+import { danceJoints } from './dances-3d';
 import {
   createSharedHero3DSkeleton,
   type FacialExpression,
@@ -299,6 +300,8 @@ export interface DrawHero3DOptions {
   /** Enables 60 FPS pre-baked frame caching for combat moves and Ulti sequences (default true). */
   useBake?: boolean;
   bossId?: Boss3DId;
+  /** Audition: draw the standing hero mid-dance (style from `danceStyleForSeat`, tempo in beats per minute). */
+  dance?: { style: number; bpm: number };
 }
 
 function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?: Boss3DId): Hero3DSkeleton {
@@ -355,6 +358,7 @@ function render3DDirect(
     time: opts.time ?? 0,
     tier,
     isUlti,
+    dance: opts.dance ? danceJoints(opts.dance.style, opts.time ?? 0, opts.dance.bpm) : undefined,
   });
 
   const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
