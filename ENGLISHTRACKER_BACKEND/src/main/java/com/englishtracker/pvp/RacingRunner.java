@@ -44,6 +44,8 @@ public class RacingRunner implements ModeRunner {
         final Map<UUID, Long> cruiseEndsAt = new ConcurrentHashMap<>();
         final List<Cancellable> timers = new ArrayList<>();
         boolean ended;
+        /** The closing standings, kept so a player who reconnects after the race still gets them. */
+        ServerMessage endMessage;
         /** A room started with one player is a solo run: it only ends when that player leaves. */
         boolean solo;
 
@@ -259,6 +261,7 @@ public class RacingRunner implements ModeRunner {
     public void syncQuestion(Room room, UUID student) {
         synchronized (room) {
             Race r = races.get(room.code());
+            if (r != null && r.ended && r.endMessage != null) { out.send(student, r.endMessage); return; }
             if (r == null || r.ended) return;
             long now = nowMs.getAsLong();
             for (RoomPlayer p : room.players()) {
@@ -315,7 +318,8 @@ public class RacingRunner implements ModeRunner {
         Room room = r.room;
         room.status(RoomStatus.FINISHED);
         room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
-        sendAll(room, new ServerMessage("race_end", Map.of("ranking", ranking)));
+        r.endMessage = new ServerMessage("race_end", Map.of("ranking", ranking));
+        sendAll(room, r.endMessage);
         roomBroadcast.accept(room);
         scheduler.after(ROOM_LINGER_MS, () -> {
             races.remove(room.code());

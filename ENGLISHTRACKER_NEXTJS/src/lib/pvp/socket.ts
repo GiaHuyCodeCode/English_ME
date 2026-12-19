@@ -66,6 +66,7 @@ export function createPvpSocket(opts: PvpSocketOptions) {
   let closedByUser = false;
   let everOpened = false;
   let lastDetail = '';
+  let lastMsgAt = now();
   const bases = opts.baseUrls && opts.baseUrls.length ? opts.baseUrls : [opts.baseUrl];
 
   const stopPing = () => {
@@ -85,7 +86,7 @@ export function createPvpSocket(opts: PvpSocketOptions) {
       return;
     }
     opts.onStatus('connecting', lastDetail);
-    retryTimer = setTimeout(connect, delay);
+    retryTimer = setTimeout(() => { retryTimer = null; void connect(); }, delay);
   };
 
   async function connect() {
@@ -107,6 +108,7 @@ export function createPvpSocket(opts: PvpSocketOptions) {
         pingTimer = setInterval(() => send({ type: 'ping', data: { t: now() } }), PING_EVERY_MS);
       };
       socket.onmessage = (ev) => {
+        lastMsgAt = now();
         let msg: ServerMessage;
         try {
           msg = JSON.parse(String(ev.data));
@@ -129,6 +131,37 @@ export function createPvpSocket(opts: PvpSocketOptions) {
     }
   }
 
+  /** Drops a socket the phone has quietly killed and opens a fresh one at once; the server then re-sends the open word or the result. */
+  const recycle = () => {
+    if (closedByUser) return;
+    if (retryTimer) clearTimeout(retryTimer);
+    const old = ws;
+    ws = null;
+    stopPing();
+    if (old) { old.onopen = null; old.onmessage = null; old.onclose = null; old.onerror = null; try { old.close(); } catch { /* already gone */ } }
+    attempt = 0;
+    opts.onStatus('connecting', lastDetail);
+    void connect();
+  };
+
+  // iPhone Safari suspends sockets while the screen is off or the tab is in the background, often without a close event.
+  // When the page comes back, a socket that does not answer a ping at once is replaced.
+  let probe: ReturnType<typeof setTimeout> | null = null;
+  const wake = () => {
+    if (closedByUser || typeof document === 'undefined' || document.visibilityState !== 'visible') return;
+    if (!ws || ws.readyState > 1) { if (!retryTimer) recycle(); return; }
+    if (ws.readyState !== 1) return;
+    const sentAt = now();
+    send({ type: 'ping', data: { t: sentAt } });
+    if (probe) clearTimeout(probe);
+    probe = setTimeout(() => { if (lastMsgAt < sentAt) recycle(); }, 1500);
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('pageshow', wake);
+    window.addEventListener('online', wake);
+  }
+
   opts.onStatus('connecting');
   void connect();
 
@@ -137,6 +170,12 @@ export function createPvpSocket(opts: PvpSocketOptions) {
     close() {
       closedByUser = true;
       stopPing();
+      if (probe) clearTimeout(probe);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', wake);
+        window.removeEventListener('pageshow', wake);
+        window.removeEventListener('online', wake);
+      }
       if (retryTimer) clearTimeout(retryTimer);
       ws?.close();
       ws = null;

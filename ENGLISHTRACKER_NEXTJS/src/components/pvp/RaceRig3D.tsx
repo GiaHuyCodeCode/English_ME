@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { Vehicle } from '@/lib/pvp/race';
 import { SEATED_FRAME_MS, paintSeatedHero } from './RaceVehicles';
+import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 
 type SteerRef = { current: number };
 
@@ -41,6 +42,9 @@ function VehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string }) {
 const RIVAL_FRAME_MS = SEATED_FRAME_MS * 2;
 const FAR_SQ = 80 * 80;
 const _at = new THREE.Vector3();
+/** A phone repaints at most one hero every PHONE_GAP_MS across all racers: each paint is a GPU read-back that stalls the page. */
+const PHONE_GAP_MS = 60;
+let lastPaintAt = 0;
 
 function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number; self: boolean }) {
   const spriteRef = useRef<THREE.Sprite>(null);
@@ -60,6 +64,11 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self }: { heroId
     if (t - last.current < (self ? SEATED_FRAME_MS : RIVAL_FRAME_MS) - 4) return;
     if (!self && spriteRef.current && camera.position.distanceToSquared(spriteRef.current.getWorldPosition(_at)) > FAR_SQ) return;
     last.current = t;
+    if (touchFirstNow()) {
+      const wall = performance.now();
+      if (wall - lastPaintAt < PHONE_GAP_MS) return;
+      lastPaintAt = wall;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current);

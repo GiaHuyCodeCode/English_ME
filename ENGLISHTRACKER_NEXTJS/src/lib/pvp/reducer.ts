@@ -120,18 +120,21 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       const sticky = state.phase === 'question' || state.phase === 'countdown' || state.phase === 'ended';
       const shared = msg.data.mode === 'AUDITION' || msg.data.mode === 'RACING';
       const lobby = msg.data.status === 'LOBBY' || (shared && msg.data.status === 'WAITING');
-      const phase = sticky ? state.phase : lobby ? 'lobby' : 'between';
+      // A song or race that finished while this phone was away: leave the stage even if the closing message was missed.
+      const phase = shared && msg.data.status === 'FINISHED' ? 'ended' : sticky ? state.phase : lobby ? 'lobby' : 'between';
       return { ...state, room: msg.data, phase };
     }
     case 'countdown':
       return { ...state, phase: 'countdown', countdownEndsAt: now + msg.data.startsInMs };
-    case 'question_start':
+    case 'question_start': {
+      // The server re-sends the open word to a player who reconnected: the same word must not restart its clock.
+      const again = state.question?.questionId === msg.data.questionId;
       return {
         ...state,
-        audition: state.audition ? { ...state.audition, wrong: {} } : null,
+        audition: state.audition && !again ? { ...state.audition, wrong: {} } : state.audition,
         phase: 'question',
         countdownEndsAt: null,
-        question: {
+        question: again && state.question ? { ...state.question, choices: msg.data.choices ?? state.question.choices } : {
           questionId: msg.data.questionId,
           index: msg.data.index,
           timeoutMs: msg.data.timeoutMs,
@@ -140,6 +143,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
           choices: msg.data.choices ?? [],
         },
       };
+    }
     case 'hint': {
       const q = state.question;
       if (!q || q.questionId !== msg.data.questionId) return state;
@@ -308,7 +312,9 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         phase: 'ended',
         question: null,
-        audition: a ? { ...a, ranking: msg.data.ranking } : null,
+        audition: a
+          ? { ...a, ranking: msg.data.ranking }
+          : { rounds: 0, windowMs: 0, leadInMs: 0, songStartedAt: now, scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: msg.data.ranking },
       };
     }
     case 'error':

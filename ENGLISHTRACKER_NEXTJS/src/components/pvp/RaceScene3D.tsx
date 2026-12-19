@@ -54,17 +54,18 @@ function ribbon(map: RaceMap, half: number, y: number, colorAt: (s: number) => T
 
 function Road({ map, stage }: { map: RaceMap; stage: StageDef }) {
   const [ground, road, dashes] = useMemo(() => [
-    ribbon(map, GROUND_W, -0.06, (s) => new THREE.Color(stage.ground[terrainAtS(map, s)])),
+    ribbon(map, GROUND_W, -0.3, (s) => new THREE.Color(stage.ground[terrainAtS(map, s)])),
     ribbon(map, ROAD_W, 0, (s) => new THREE.Color(stage.road[terrainAtS(map, s)])),
-    ribbon(map, 0.12, 0.02, (s) => new THREE.Color(Math.floor(s / 6) % 2 === 0 ? '#ffffff' : stage.road[terrainAtS(map, s)])),
+    ribbon(map, 0.12, 0.08, (s) => new THREE.Color(Math.floor(s / 6) % 2 === 0 ? '#ffffff' : stage.road[terrainAtS(map, s)])),
   ], [map, stage]);
   useEffect(() => () => { ground.dispose(); road.dispose(); dashes.dispose(); }, [ground, road, dashes]);
-  const mat = <meshStandardMaterial vertexColors side={THREE.DoubleSide} />;
+  // Layers a hair apart in height and pushed apart again in depth, so they never flicker against each other.
+  const layer = (n: number) => <meshStandardMaterial vertexColors side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-n} polygonOffsetUnits={-n} />;
   return (
     <>
-      <mesh geometry={ground}>{mat}</mesh>
-      <mesh geometry={road}>{mat}</mesh>
-      <mesh geometry={dashes}>{mat}</mesh>
+      <mesh geometry={ground}>{layer(1)}</mesh>
+      <mesh geometry={road}>{layer(2)}</mesh>
+      <mesh geometry={dashes}>{layer(4)}</mesh>
     </>
   );
 }
@@ -95,6 +96,9 @@ function Gates({ map }: { map: RaceMap }) {
 }
 
 const PARTICLES = 14;
+/** Scratch objects for the frame loop, so it allocates nothing. */
+const tmpColor = new THREE.Color();
+const tmpVec = new THREE.Vector3();
 
 /** A gradient dome from horizon to zenith that follows the camera, so the sky never moves relative to the viewer. */
 const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(function SkyDome({ top, horizon }, ref) {
@@ -241,7 +245,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     setFlash((cur) => (players.every((p) => Boolean(cur[p.studentId]) === nextFlash[p.studentId]) ? cur : nextFlash));
 
     // Far from the road the land takes the colour of the terrain the viewer is on.
-    floor.current?.color.lerp(new THREE.Color(stage.ground[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
+    floor.current?.color.lerp(tmpColor.set(stage.ground[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
     viewerS.current = selfSample.s;
     // The camera rides behind the viewer's hero: it follows the hero's own position and a smoothed heading,
     // so a hairpin swings it round gently instead of whipping it, and the road ahead (obstacles) stays in view.
@@ -255,7 +259,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     const ch = camHeading.current.v;
     const fx = Math.sin(ch);
     const fz = Math.cos(ch);
-    const want = new THREE.Vector3(hx - fx * CAM_BACK, CAM_HEIGHT, hz - fz * CAM_BACK);
+    const want = tmpVec.set(hx - fx * CAM_BACK, CAM_HEIGHT, hz - fz * CAM_BACK);
     camPos.current.lerp(want, Math.min(1, dt * 7));
     camera.position.copy(camPos.current);
     camera.lookAt(hx + fx * CAM_AHEAD, 1, hz + fz * CAM_AHEAD);
@@ -285,7 +289,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       <SkyDome ref={sky} top={stage.sky[0]} horizon={stage.sky[1]} />
       <ambientLight intensity={stage.light.ambient} />
       <directionalLight position={[20, 40, -10]} intensity={stage.night ? 0.7 : 1.1} color={stage.light.sun} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.8, 0]}>
         <planeGeometry args={[3000, 3000]} />
         <meshStandardMaterial ref={floor} color={stage.ground[0]} />
       </mesh>
@@ -330,7 +334,7 @@ function RaceScene3D(props: RaceScene3DProps) {
   const dprMax = sceneBudget(low ? 'low' : 'high').dpr;
   return (
     // Phones keep the sharper pixel ratio; the 3D view is only repainted when its own inputs change.
-    <Canvas dpr={[1, Math.max(dprMax, low ? 1.5 : 2)]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: true, powerPreference: 'high-performance' }} style={{ position: 'absolute', inset: 0 }}>
+    <Canvas dpr={[1, Math.max(dprMax, low ? 1.5 : 2)]} camera={{ fov: 55, near: 2, far: 400, position: [0, 14, -14] }} gl={{ antialias: !low, powerPreference: 'high-performance' }} style={{ position: 'absolute', inset: 0 }}>
       <Scene {...props} />
     </Canvas>
   );
