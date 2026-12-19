@@ -214,7 +214,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return {
         ...state,
         audition: {
-          rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, zone: msg.data.zone ?? { from: 60, to: 75 }, songStartedAt: now,
+          rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, zone: msg.data.zone ?? { from: 65, to: 75 }, songStartedAt: now,
           scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: null,
         },
       };

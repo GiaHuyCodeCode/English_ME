@@ -82,7 +82,7 @@ class AuditionRunnerTest {
         assertEquals(LEAD_IN, st.get("leadInMs"));
         @SuppressWarnings("unchecked")
         Map<String, Object> zone = (Map<String, Object>) st.get("zone");
-        assertEquals(60, zone.get("from"));
+        assertEquals(65, zone.get("from"));
         assertEquals(75, zone.get("to"));
         scheduler.runUntil(start - 1);
         assertNull(out.last(a, "question_start"), "no word during the lead-in");
@@ -96,7 +96,7 @@ class AuditionRunnerTest {
     @Test
     void aCorrectAnswerIsJudgedAtOnceAndShownToEveryone() {
         everyoneReadyAndStart();
-        scheduler.runUntil(firstWindowAt() + WINDOW * 65 / 100);
+        scheduler.runUntil(firstWindowAt() + WINDOW * 70 / 100);
         runner.onAnswer(room, a, qid(a), wordOf(qid(a)));
         for (UUID u : List.of(a, b, c)) {
             Map<String, Object> j = out.last(u, "audition_judgment").data();

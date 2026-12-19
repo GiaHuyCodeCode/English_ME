@@ -37,7 +37,7 @@ class AuditionEngineTest {
     @Test
     void theZoneEdgesCount() {
         engine.startRound(q("1", "cat"), 0, WINDOW);
-        assertEquals(Judgment.PERFECT, engine.submit(a, "cat", 6_000).outcome().judgment());
+        assertEquals(Judgment.PERFECT, engine.submit(a, "cat", 6_500).outcome().judgment());
         assertEquals(Judgment.PERFECT, engine.submit(b, "cat", 7_500).outcome().judgment());
     }
 
@@ -72,7 +72,7 @@ class AuditionEngineTest {
     @Test
     void everyoneCanScoreTheSameWord() {
         engine.startRound(q("1", "cat"), 0, WINDOW);
-        assertEquals(SubmitResult.Kind.ACCEPTED, engine.submit(a, "cat", 6_100).kind());
+        assertEquals(SubmitResult.Kind.ACCEPTED, engine.submit(a, "cat", 6_600).kind());
         assertEquals(SubmitResult.Kind.ACCEPTED, engine.submit(b, "cat", 7_000).kind());
         assertTrue(engine.allJudged());
     }
@@ -80,7 +80,7 @@ class AuditionEngineTest {
     @Test
     void aSecondAnswerFromTheSamePlayerIsIgnored() {
         engine.startRound(q("1", "cat"), 0, WINDOW);
-        engine.submit(a, "cat", 6_100);
+        engine.submit(a, "cat", 6_600);
         assertEquals(SubmitResult.Kind.IGNORED, engine.submit(a, "cat", 6_200).kind());
     }
 
@@ -91,7 +91,7 @@ class AuditionEngineTest {
         assertEquals(SubmitResult.Kind.WRONG, w.kind());
         assertEquals(1_000, w.lockMs());
         assertEquals(SubmitResult.Kind.LOCKED, engine.submit(a, "cat", 1_500).kind());
-        assertEquals(Judgment.PERFECT, engine.submit(a, "cat", 6_100).outcome().judgment());
+        assertEquals(Judgment.PERFECT, engine.submit(a, "cat", 6_600).outcome().judgment());
     }
 
     @Test
@@ -103,7 +103,7 @@ class AuditionEngineTest {
     @Test
     void closingTheRoundMissesEveryoneWhoDidNotAnswer() {
         engine.startRound(q("1", "cat"), 0, WINDOW);
-        engine.submit(a, "cat", 6_100);
+        engine.submit(a, "cat", 6_600);
         List<Outcome> out = engine.closeRound();
         assertEquals(2, out.size());
         assertEquals(Judgment.PERFECT, out.get(0).judgment());

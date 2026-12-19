@@ -39,7 +39,7 @@ export function RhythmBar({
 
   return (
     <div className={styles.bar} aria-hidden="true">
-      <span className={styles.zone} style={{ left: `${zone.from}%`, width: `${zone.to - zone.from}%` }}>Perfect</span>
+      <span className={styles.zone} style={{ left: `${zone.from}%`, width: `${zone.to - zone.from}%` }} />
       <span ref={marker} className={styles.marker} />
     </div>
   );

@@ -130,7 +130,7 @@ export function AuditionStage({
   const slots = formationSlots(players.length);
   const locked = now < view.lockUntil;
   const total = a?.rounds ?? 0;
-  const zone = a?.zone ?? { from: 60, to: 75 };
+  const zone = a?.zone ?? { from: 65, to: 75 };
 
   return (
     <div className="mx-auto grid w-full max-w-[1200px] gap-3 text-white">

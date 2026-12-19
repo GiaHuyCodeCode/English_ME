@@ -27,7 +27,7 @@ public final class AuditionEngine {
     static final int COMBO_CAP = 5;
     static final long WRONG_LOCK_MS = 1_000;
     /** The bright zone of the rhythm bar, in percent of the window: a correct answer entered inside it is Perfect. */
-    static final int ZONE_FROM_PERCENT = 60;
+    static final int ZONE_FROM_PERCENT = 65;
     static final int ZONE_TO_PERCENT = 75;
     /** Racing keeps the older rule: the first 40 percent of the window is Perfect, the rest of it Good. */
     static final int RACE_PERFECT_PERCENT = 40;

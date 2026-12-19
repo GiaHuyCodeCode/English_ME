@@ -85,5 +85,5 @@ test('a wrong mark for an old word is ignored', () => {
 test('audition_start keeps the server rhythm zone and falls back to 60 to 75 percent', () => {
   const withZone = run([server('audition_start', { rounds: 7, windowMs: 12000, leadInMs: 2000, zone: { from: 55, to: 70 } }, 5000)]);
   assert.deepEqual(withZone.audition.zone, { from: 55, to: 70 });
-  assert.deepEqual(run([start]).audition.zone, { from: 60, to: 75 });
+  assert.deepEqual(run([start]).audition.zone, { from: 65, to: 75 });
 });
