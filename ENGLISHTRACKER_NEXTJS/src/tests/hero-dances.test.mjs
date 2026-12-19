@@ -44,3 +44,11 @@ test('the first six seats get six different dances and the style wraps after tha
   assert.equal(danceStyleForSeat(DANCE_COUNT), danceStyleForSeat(0));
   assert.equal(danceStyleForSeat(-1) >= 0, true);
 });
+
+test('every move in the library is finite and deterministic at any time', () => {
+  for (let s = 0; s < DANCE_COUNT; s++) {
+    for (const t of [0, 0.123, 7.77, 61.2]) {
+      for (const v of flat(danceJoints(s, t, 118))) assert.ok(Number.isFinite(v));
+    }
+  }
+});

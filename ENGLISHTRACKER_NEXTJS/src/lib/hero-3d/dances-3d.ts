@@ -15,7 +15,76 @@ export interface DanceJoints {
   legR: Vec3;
 }
 
-export const DANCE_NAMES = ['Sóng tay', 'Nhún nhảy', 'Robot', 'Xoay vòng', 'Lắc hông', 'Chữ V'] as const;
+/**
+ * A table move: every joint angle is `base + amp * sin(h * p + ph)` where p is the phase of the two-beat loop and h a
+ * whole number, so each of these loops exactly like the hand-written moves above.
+ */
+type Ch = { b?: Vec3; a?: Vec3; h?: number; ph?: number };
+interface TableMove {
+  name: string;
+  hips?: { a: number; h: number; ph?: number };
+  yaw?: { a: number; h: number; ph?: number };
+  spine?: Ch; head?: Ch; armL?: Ch; armR?: Ch; legL?: Ch; legR?: Ch;
+}
+const PI = Math.PI;
+
+const TABLE_MOVES: TableMove[] = [
+  { name: 'Vỗ tay trên cao', hips: { a: 0.02, h: 2 }, head: { a: [-0.15, 0, 0], h: 2 },
+    armL: { b: [-2.6, 0, -0.35], a: [0, 0, 0.35], h: 2 }, armR: { b: [-2.6, 0, 0.35], a: [0, 0, -0.35], h: 2 } },
+  { name: 'Chèo thuyền', hips: { a: 0.02, h: 2 }, spine: { b: [0.15, 0, 0], a: [0.25, 0, 0], h: 1 },
+    armL: { b: [-1.1, 0, -0.2], a: [0.7, 0, 0], h: 1 }, armR: { b: [-1.1, 0, 0.2], a: [0.7, 0, 0], h: 1, ph: PI } },
+  { name: 'Đấm không khí', yaw: { a: 0.25, h: 2 }, spine: { a: [0, 0.3, 0], h: 2 },
+    armL: { b: [-1.3, 0, -0.1], a: [0.8, 0, 0], h: 2 }, armR: { b: [-1.3, 0, 0.1], a: [0.8, 0, 0], h: 2, ph: PI } },
+  { name: 'Sóng người', hips: { a: 0.03, h: 1 }, spine: { a: [0.35, 0, 0], h: 1 }, head: { a: [0.3, 0, 0], h: 1, ph: 1.2 },
+    armL: { b: [0, 0, -0.9], a: [0, 0, 0.5], h: 1, ph: 0.8 }, armR: { b: [0, 0, 0.9], a: [0, 0, 0.5], h: 1, ph: 0.8 } },
+  { name: 'Chỉ trời kiểu disco', hips: { a: 0.02, h: 2 }, spine: { a: [0, 0, 0.2], h: 1 },
+    armL: { b: [-0.35, 0.7, -0.75], a: [0, 0, 0.05], h: 2 }, armR: { b: [-0.2, 0, 2.35], a: [0.2, 0, 0.35], h: 2 },
+    legL: { a: [0, 0, -0.12], h: 1 }, legR: { a: [0, 0, -0.12], h: 1 } },
+  { name: 'Cưỡi ngựa', hips: { a: 0.07, h: 2 }, spine: { b: [0.1, 0, 0], a: [0.1, 0, 0], h: 2, ph: PI },
+    armL: { b: [-1.0, 0, -0.25], a: [0.15, 0, 0], h: 2 }, armR: { b: [-1.0, 0, 0.25], a: [0.15, 0, 0], h: 2 },
+    legL: { b: [0, 0, -0.35], a: [0.15, 0, 0], h: 2 }, legR: { b: [0, 0, 0.35], a: [0.15, 0, 0], h: 2 } },
+  { name: 'Lắc lư nghiêng', hips: { a: 0.03, h: 1 }, yaw: { a: 0.15, h: 1 }, head: { a: [0, 0.5, 0.25], h: 1 },
+    spine: { a: [0, 0, 0.3], h: 1, ph: PI }, armL: { b: [-0.9, 0, -0.9], a: [0.3, 0, 0.4], h: 1 }, armR: { b: [-0.2, 0, 0.3], a: [0, 0, 0.2], h: 1 },
+    legL: { a: [0, 0, 0.15], h: 1 }, legR: { a: [0, 0, 0.15], h: 1 } },
+  { name: 'Chân sáo', hips: { a: 0.05, h: 2 },
+    armL: { b: [0, 0, -0.25], a: [0.9, 0, 0], h: 1 }, armR: { b: [0, 0, 0.25], a: [0.9, 0, 0], h: 1, ph: PI },
+    legL: { a: [0.7, 0, 0], h: 1, ph: PI }, legR: { a: [0.7, 0, 0], h: 1 } },
+  { name: 'Chim cánh cụt', hips: { a: 0.05, h: 2 }, spine: { a: [0, 0, 0.15], h: 1 },
+    armL: { b: [0, 0, -0.55], a: [0, 0, 0.35], h: 2 }, armR: { b: [0, 0, 0.55], a: [0, 0, -0.35], h: 2 },
+    legL: { b: [0, 0, 0.12], a: [0.15, 0, 0], h: 2 }, legR: { b: [0, 0, -0.12], a: [-0.15, 0, 0], h: 2 } },
+  { name: 'Ôm lắc lư', yaw: { a: 0.25, h: 1 }, spine: { a: [0, 0, 0.25], h: 1 }, head: { a: [0, 0, -0.2], h: 1 },
+    armL: { b: [-1.3, 0, 0.5], a: [0, 0.2, 0], h: 1 }, armR: { b: [-1.3, 0, -0.5], a: [0, -0.2, 0], h: 1 } },
+  { name: 'Lắc tay phía trước', hips: { a: 0.03, h: 4 }, spine: { b: [0.12, 0, 0] },
+    armL: { b: [-1.25, 0, 0.1], a: [0.15, 0, 0.45], h: 4 }, armR: { b: [-1.25, 0, -0.1], a: [0.15, 0, -0.45], h: 4 } },
+  { name: 'Trượt chân', hips: { a: 0.03, h: 2 }, yaw: { a: 0.2, h: 1 },
+    legL: { a: [0.5, 0, 0], h: 1 }, legR: { a: [0.5, 0, 0], h: 1, ph: PI },
+    armL: { b: [-0.3, 0, -0.5], a: [0.5, 0, 0], h: 1, ph: PI }, armR: { b: [-0.3, 0, 0.5], a: [0.5, 0, 0], h: 1 } },
+  { name: 'Đập tay đôi', hips: { a: 0.04, h: 2 }, head: { b: [-0.2, 0, 0], a: [0.1, 0, 0], h: 2 },
+    armL: { b: [-1.9, 0, -0.15], a: [0.6, 0, 0], h: 2 }, armR: { b: [-1.9, 0, 0.15], a: [0.6, 0, 0], h: 2 } },
+  { name: 'Ai Cập', yaw: { a: 0.3, h: 2 }, head: { a: [0, 0.4, 0], h: 2 },
+    armL: { b: [-0.3, 0, -1.4], a: [0, 0, 0.1], h: 2 }, armR: { b: [-1.4, 0, 1.4], a: [0, 0, -0.1], h: 2, ph: PI } },
+  { name: 'Xoắn hông', yaw: { a: 0.7, h: 2 }, spine: { a: [0, -0.5, 0], h: 2 }, hips: { a: 0.02, h: 4 },
+    armL: { b: [0, 0, -0.8], a: [0, 0, 0.1], h: 2 }, armR: { b: [0, 0, 0.8], a: [0, 0, -0.1], h: 2 } },
+  { name: 'Cúi chào', hips: { a: 0.03, h: 1 }, spine: { b: [0.45, 0, 0], a: [0.45, 0, 0], h: 1 },
+    head: { b: [0.1, 0, 0], a: [0.2, 0, 0], h: 1 }, armL: { b: [0.5, 0, -0.2], a: [0.2, 0, 0], h: 1 }, armR: { b: [0.5, 0, 0.2], a: [0.2, 0, 0], h: 1 } },
+  { name: 'Nhảy ngôi sao', hips: { a: 0.08, h: 2, ph: PI / 2 }, head: { a: [-0.12, 0, 0], h: 2 },
+    armL: { b: [0, 0, -1.55], a: [0, 0, 0.8], h: 2, ph: PI / 2 }, armR: { b: [0, 0, 1.55], a: [0, 0, -0.8], h: 2, ph: PI / 2 },
+    legL: { b: [0, 0, -0.35], a: [0, 0, 0.3], h: 2, ph: PI / 2 }, legR: { b: [0, 0, 0.35], a: [0, 0, -0.3], h: 2, ph: PI / 2 } },
+  { name: 'Quạt tay', hips: { a: 0.02, h: 2 }, spine: { a: [0, 0.2, 0], h: 1 },
+    armL: { b: [-0.3, 0, -0.35], a: [2.2, 0, 0], h: 1 }, armR: { b: [-0.3, 0, 0.35], a: [2.2, 0, 0], h: 1, ph: PI } },
+  { name: 'Headbang', hips: { a: 0.03, h: 2 }, head: { b: [0.15, 0, 0], a: [0.55, 0, 0], h: 2 }, spine: { a: [0.3, 0, 0], h: 2 },
+    armL: { b: [-0.7, 0, -0.35], a: [0.5, 0, 0], h: 2 }, armR: { b: [-0.7, 0, 0.35], a: [0.5, 0, 0], h: 2 } },
+  { name: 'Xoay một chân', hips: { a: 0.03, h: 2 }, yaw: { a: 0.9, h: 1 },
+    legL: { b: [-0.9, 0, -0.1], a: [0.1, 0, 0], h: 2 }, armL: { b: [0, 0, -1.2], a: [0.2, 0, 0], h: 2 }, armR: { b: [0, 0, 1.2], a: [0.2, 0, 0], h: 2 } },
+  { name: 'Tay rắn', hips: { a: 0.02, h: 2 }, spine: { a: [0, 0.3, 0], h: 1 },
+    armL: { b: [-0.2, 0, -1.2], a: [0.5, 0, 0.5], h: 1 }, armR: { b: [-0.2, 0, 1.2], a: [0.5, 0, 0.5], h: 1, ph: 1.9 } },
+  { name: 'Hip-hop nhún', hips: { a: 0.07, h: 2, ph: PI / 2 }, spine: { b: [0.22, 0, 0], a: [0.08, 0, 0], h: 2 },
+    head: { a: [0.15, 0, 0], h: 2 }, armL: { b: [-0.7, 0, -0.4], a: [0.3, 0, 0], h: 2, ph: PI }, armR: { b: [-0.7, 0, 0.4], a: [0.3, 0, 0], h: 2 },
+    legL: { b: [0, 0, -0.18], a: [0.2, 0, 0], h: 2 }, legR: { b: [0, 0, 0.18], a: [0.2, 0, 0], h: 2 } },
+];
+
+const BASE_NAMES = ['Sóng tay', 'Nhún nhảy', 'Robot', 'Xoay vòng', 'Lắc hông', 'Chữ V'] as const;
+export const DANCE_NAMES: readonly string[] = [...BASE_NAMES, ...TABLE_MOVES.map((m) => m.name)];
 export const DANCE_COUNT = DANCE_NAMES.length;
 
 const REST_Y = 0.68;
@@ -113,7 +182,7 @@ export function danceJoints(style: number, timeSec: number, bpm: number): DanceJ
         legL: [0, 0, -0.1 - 0.12 * s],
         legR: [0, 0, 0.1 - 0.12 * s],
       };
-    default: // Chữ V: jump with arms thrown into a V
+    case 5: // Chữ V: jump with arms thrown into a V
       return {
         ...base,
         hipsY: REST_Y + 0.11 * Math.max(0, s2),
@@ -124,5 +193,24 @@ export function danceJoints(style: number, timeSec: number, bpm: number): DanceJ
         legL: [0.1 * c2, 0, -0.2],
         legR: [-0.1 * c2, 0, 0.2],
       };
+    default:
+      return tableMove(TABLE_MOVES[danceStyleForSeat(style) - BASE_NAMES.length], p, base);
   }
+}
+
+const add = (b: Vec3, a: Vec3, w: number): Vec3 => [b[0] + a[0] * w, b[1] + a[1] * w, b[2] + a[2] * w];
+
+function tableMove(m: TableMove, p: number, base: DanceJoints): DanceJoints {
+  const ch = (c: Ch | undefined, rest: Vec3): Vec3 =>
+    c ? add(c.b ?? rest, c.a ?? [0, 0, 0], Math.sin((c.h ?? 1) * p + (c.ph ?? 0))) : rest;
+  return {
+    rootYaw: m.yaw ? m.yaw.a * Math.sin(m.yaw.h * p + (m.yaw.ph ?? 0)) : 0,
+    hipsY: m.hips ? REST_Y + m.hips.a * Math.sin(m.hips.h * p + (m.hips.ph ?? 0)) : REST_Y,
+    spine: ch(m.spine, base.spine),
+    head: ch(m.head, base.head),
+    armL: ch(m.armL, base.armL),
+    armR: ch(m.armR, base.armR),
+    legL: ch(m.legL, base.legL),
+    legR: ch(m.legR, base.legR),
+  };
 }
