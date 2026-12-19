@@ -43,3 +43,7 @@
 @media (prefers-reduced-motion: reduce) { .rolling { animation: none; } }
 
 @media (min-width: 1024px) { .scene { height: 320px; } }
+.bannerSlot { position: absolute; left: 0; right: 0; top: 56px; z-index: 6; display: grid; justify-items: center; pointer-events: none; }
+.banner { padding: 3px 14px; border-radius: 6px; background: #10131f; color: #fff; font-size: 15px; font-weight: 800; animation: rise 1.4s ease-out 1 forwards; }
+.gap { position: absolute; top: 28px; left: 8px; z-index: 5; margin: 0; padding: 0 8px; border-radius: 999px; background: rgba(8,10,24,.72); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .banner { animation: none; } }
