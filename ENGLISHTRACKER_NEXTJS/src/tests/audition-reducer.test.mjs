@@ -88,3 +88,19 @@ test('a Miss sends the hero into the head-shaking sulk and a later result ends i
   const good = server('audition_judgment', { questionId: 'q1', playerId: 'me', judgment: 'GOOD', points: 60, combo: 1, total: 60 }, 6000);
   assert.equal(run([start, miss, good]).audition.wrong.me, undefined);
 });
+
+test('the same word re-sent after a reconnect keeps its original clock', () => {
+  const q = (now) => server('question_start', { questionId: 'q1', index: 1, timeoutMs: 8000 }, now);
+  const s = run([start, q(6000), server('hint', { questionId: 'q1', tier: 0, kind: 'MEANING', text: 'x' }, 6100), q(9000)]);
+  assert.equal(s.question.startedAt, 6000);
+  assert.equal(s.question.hints.length, 1);
+});
+
+test('a finished room moves a phone that missed the closing message off the stage, and the re-sent result shows', () => {
+  const room = { code: 'ABCD', mode: 'AUDITION', status: 'FINISHED', players: [] };
+  const left = run([start, server('question_start', { questionId: 'q1', index: 1, timeoutMs: 8000 }), server('room', room)]);
+  assert.equal(left.phase, 'ended');
+  const rejoined = run([server('room', room), server('audition_end', { ranking: [{ playerId: 'a', name: 'A', score: 1, place: 1, perfects: 0, goods: 0, misses: 0 }] })]);
+  assert.equal(rejoined.phase, 'ended');
+  assert.equal(rejoined.audition.ranking[0].playerId, 'a');
+});

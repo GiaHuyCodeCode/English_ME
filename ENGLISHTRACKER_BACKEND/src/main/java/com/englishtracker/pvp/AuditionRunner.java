@@ -39,6 +39,8 @@ public class AuditionRunner implements ModeRunner {
         final List<PlannedHint> revealed = new ArrayList<>();
         final List<Cancellable> timers = new ArrayList<>();
         boolean ended;
+        /** The closing standings, kept so a player who reconnects after the song still gets them. */
+        ServerMessage endMessage;
         /** A room started with one player is a solo run: it only ends when that player leaves. */
         boolean solo;
 
@@ -228,6 +230,7 @@ public class AuditionRunner implements ModeRunner {
     public void syncQuestion(Room room, UUID student) {
         synchronized (room) {
             Show s = shows.get(room.code());
+            if (s != null && s.ended && s.endMessage != null) { out.send(student, s.endMessage); return; }
             if (s == null || s.ended || s.current == null) return;
             long remaining = Math.max(0, s.windowMs - (nowMs.getAsLong() - s.roundStartedAt));
             Map<String, Object> d = new LinkedHashMap<>();
@@ -273,7 +276,8 @@ public class AuditionRunner implements ModeRunner {
         Room room = s.room;
         room.status(RoomStatus.FINISHED);
         room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
-        sendAll(room, new ServerMessage("audition_end", Map.of("ranking", ranking)));
+        s.endMessage = new ServerMessage("audition_end", Map.of("ranking", ranking));
+        sendAll(room, s.endMessage);
         roomBroadcast.accept(room);
         scheduler.after(ROOM_LINGER_MS, () -> {
             shows.remove(room.code());
