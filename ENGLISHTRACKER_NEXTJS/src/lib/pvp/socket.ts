@@ -22,7 +22,23 @@ export function pvpBaseUrl(configured: string | undefined, loc: { protocol: stri
   return `${loc.protocol === 'https:' ? 'wss' : 'ws'}://${loc.host}`;
 }
 
+/** Every address worth trying, in order: a configured real host, the page's own address, then the backend port on the page's host. */
+export function pvpCandidateBases(configured: string | undefined, loc: { protocol: string; host: string; hostname: string }): string[] {
+  const secure = loc.protocol === 'https:';
+  const list = [pvpBaseUrl(configured, loc)];
+  const own = `${secure ? 'wss' : 'ws'}://${loc.host}`;
+  if (!list.includes(own)) list.push(own);
+  if (!secure) list.push(`ws://${loc.hostname}:8080`);
+  return list.filter((u, i) => list.indexOf(u) === i);
+}
+
 const RECONNECT_DELAYS_MS = [500, 1000, 2000];
+const FIRST_CONNECT_DELAYS_MS = [500, 1000, 2000, 2000, 2000, 2000];
+
+/** Delay before the next try; a connection that never opened is retried longer (and over every address) before giving up. */
+export function connectDelayMs(attempt: number, everOpened: boolean): number {
+  return (everOpened ? RECONNECT_DELAYS_MS : FIRST_CONNECT_DELAYS_MS)[attempt - 1] ?? -1;
+}
 
 /** attempt is 1-based; -1 means give up (the 10 s reconnect grace on the server is spent). */
 export function reconnectDelayMs(attempt: number): number {
@@ -31,9 +47,11 @@ export function reconnectDelayMs(attempt: number): number {
 
 export interface PvpSocketOptions {
   onMessage(msg: ServerMessage): void;
-  onStatus(status: 'connecting' | 'open' | 'closed'): void;
+  onStatus(status: 'connecting' | 'open' | 'closed', detail?: string): void;
   getTicket(): Promise<string>;
-  baseUrl: string | undefined;
+  baseUrl?: string | undefined;
+  /** Addresses tried in turn; wins over baseUrl. */
+  baseUrls?: string[];
   now?: () => number;
 }
 
@@ -46,6 +64,9 @@ export function createPvpSocket(opts: PvpSocketOptions) {
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let attempt = 0;
   let closedByUser = false;
+  let everOpened = false;
+  let lastDetail = '';
+  const bases = opts.baseUrls && opts.baseUrls.length ? opts.baseUrls : [opts.baseUrl];
 
   const stopPing = () => {
     if (pingTimer) clearInterval(pingTimer);
@@ -58,24 +79,29 @@ export function createPvpSocket(opts: PvpSocketOptions) {
 
   const scheduleRetry = () => {
     attempt += 1;
-    const delay = reconnectDelayMs(attempt);
+    const delay = connectDelayMs(attempt, everOpened);
     if (delay < 0) {
-      opts.onStatus('closed');
+      opts.onStatus('closed', lastDetail);
       return;
     }
-    opts.onStatus('connecting');
+    opts.onStatus('connecting', lastDetail);
     retryTimer = setTimeout(connect, delay);
   };
 
   async function connect() {
     if (closedByUser) return;
+    let step = 'ticket';
     try {
       const ticket = await opts.getTicket();
       if (closedByUser) return;
-      const socket = new WebSocket(pvpSocketUrl(opts.baseUrl, ticket));
+      step = 'socket';
+      const base = bases[attempt % bases.length];
+      const socket = new WebSocket(pvpSocketUrl(base, ticket));
       ws = socket;
       socket.onopen = () => {
         attempt = 0;
+        everOpened = true;
+        lastDetail = '';
         opts.onStatus('open');
         stopPing();
         pingTimer = setInterval(() => send({ type: 'ping', data: { t: now() } }), PING_EVERY_MS);
@@ -91,12 +117,14 @@ export function createPvpSocket(opts: PvpSocketOptions) {
         opts.onMessage(msg);
       };
       socket.onclose = () => {
+        if (!everOpened) lastDetail = `Không mở được kết nối tới ${base.replace(/^wss?:\/\//, '')}`;
         stopPing();
         if (ws === socket) ws = null;
         if (!closedByUser) scheduleRetry();
       };
       socket.onerror = () => socket.close();
-    } catch {
+    } catch (e) {
+      lastDetail = step === 'ticket' ? `Không lấy được vé vào phòng (${e instanceof Error ? e.message : 'lỗi mạng'})` : 'Không tạo được kết nối';
       if (!closedByUser) scheduleRetry();
     }
   }

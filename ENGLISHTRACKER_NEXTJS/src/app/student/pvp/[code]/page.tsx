@@ -98,7 +98,15 @@ export default function PvpRoomPage() {
         </button>
       </header>
 
-      {state.connection !== 'open' && <p role="status" className="text-center text-sm text-white/80">Đang kết nối…</p>}
+      {state.connection === 'closed' ? (
+        <div role="alert" className="grid gap-2 rounded-md bg-red-500/20 p-3 text-center text-sm text-white">
+          <p className="font-bold">Chưa vào được phòng</p>
+          {state.connectionNote && <p className="text-white/80">{state.connectionNote}</p>}
+          <button type="button" onClick={() => window.location.reload()} className="min-h-[44px] rounded-md border px-3 font-bold">Thử lại</button>
+        </div>
+      ) : state.connection !== 'open' && (
+        <p role="status" className="text-center text-sm text-white/80">Đang kết nối…{state.connectionNote ? ` ${state.connectionNote}` : ''}</p>
+      )}
       {state.error && <p role="alert" className="rounded-md bg-red-500/20 p-2 text-sm text-white">{state.error.message}</p>}
 
       {state.phase === 'countdown' && <p role="status" className="py-10 text-center text-7xl font-black text-white">{seconds}</p>}
