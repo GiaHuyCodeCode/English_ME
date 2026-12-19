@@ -86,9 +86,12 @@ export function poseHeld(rig: Hero3DSkeleton, held: Held | null | undefined, ste
     return;
   }
   const target = held === 'wheel' ? p.wheel : p.yoke;
-  target.position.set((_l.x + _r.x) / 2, (_l.y + _r.y) / 2, (_l.z + _r.z) / 2);
+  // Seen from behind the torso hides whatever sits at the hands, so the wheel and the yoke are lifted and drawn larger:
+  // their rims and bar ends stand out past the shoulders and over the arms, which is how a viewer sees them held.
+  target.position.set((_l.x + _r.x) / 2, (_l.y + _r.y) / 2 + 0.2, (_l.z + _r.z) / 2);
+  target.scale.setScalar(held === 'wheel' ? 1.45 : 1.5);
   if (held === 'wheel') {
-    target.rotation.set(-0.6, 0, 0);
+    target.rotation.set(-0.25, 0, 0);
     p.wheelSpin.rotation.z = -steer * 1.1;
   }
 }
