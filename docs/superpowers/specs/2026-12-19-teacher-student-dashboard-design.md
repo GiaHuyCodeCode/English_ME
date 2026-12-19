@@ -36,7 +36,7 @@ Không làm:
 2. **Kết quả** (frontend): đường điểm theo ngày, điểm trung bình theo kỹ năng, số phút học mỗi tuần; so với trung bình lớp (điểm chênh, thời gian chênh %).
 3. **Ghi nhớ từ / SRS** (server): số từ đã học trên tổng kho, phân bố theo bậc 1–5, số thẻ quá hạn ôn, tỉ lệ nhớ đúng 30 ngày gần nhất.
 4. **Bù bài** (server, chỉ khi có): số bài đang bù, số bài còn lại để theo kịp, số từ đang bù trên giới hạn, lịch sử bù (bài ngày nào, cấp ngày nào, làm xong ngày nào hoặc chưa).
-5. **Cần chú ý**: vài dòng cảnh báo tự sinh, dùng lại ngưỡng của `buildAttentionList` (vắng ≥ 2 ngày, nợ bài ≥ 2) và thêm "thẻ quá hạn nhiều" và "bài bù mở quá lâu".
+5. **Cần chú ý**: vài dòng cảnh báo tự sinh, dùng lại ngưỡng của `buildAttentionList` (vắng ≥ 2 ngày, nợ bài ≥ 2) và thêm "thẻ quá hạn nhiều". Không cảnh báo "bài bù mở quá lâu": khi có nhiều bài bù, các bài bù mới nhất luôn phải chờ lâu nhất nên cảnh báo đó sẽ sai.
 
 Phác bố cục:
 
@@ -46,7 +46,7 @@ Phác bố cục:
 Kết quả  | đường điểm · TB kỹ năng · phút/tuần · so với lớp
 Ghi nhớ  | 86/240 từ · bậc 1..5 · quá hạn 7 · nhớ đúng 81%
 Bù bài   | đang bù 2 · còn 3 · 18/24 từ · lịch sử bù
-Chú ý    | • Quá hạn 7 thẻ ôn  • Bài bù ngày 03/12 mở 6 ngày
+Chú ý    | • Quá hạn 7 thẻ ôn  • Vắng 3 ngày
 ```
 
 ## 5. Quy tắc dữ liệu
@@ -81,7 +81,6 @@ Tái dùng: `VocabProgressRepository`, `VocabularySessionService.selectPersonalD
 - Định danh trong URL là `studentId`, không dùng tên (tên có thể trùng hoặc đổi). Các màn hiện có chủ yếu dùng tên, nên builder cần map tên → id qua `getStudents()`.
 - Khoảng thời gian cố định (14 ngày cho đều đặn, 30 ngày cho lưới và tỉ lệ nhớ đúng); chưa có bộ chọn khoảng.
 - Không có nút xuất báo cáo.
-- "Bài bù mở quá lâu" ngưỡng 5 ngày kể từ ngày cấp.
 - Tỉ lệ nhớ đúng lấy từ các lượt ôn từ vựng (rating khác "again" là đúng); builder xác nhận nguồn dữ liệu là `vocab_review_events` cộng bài nộp từ vựng hay chỉ một trong hai.
 
 ## 9. Kiểm thử
