@@ -55,7 +55,13 @@ public class BootstrapController {
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("students", studentService.listAll());
-        res.put("assignments", assignmentService.listAssignments(isAdmin, null, null, null));
+        if (!isAdmin && studentId != null) {
+            var list = assignmentService.listAssignmentsForStudent(studentId);
+            res.put("assignments", list.assignments());
+            res.put("catchup", list.catchup());
+        } else {
+            res.put("assignments", assignmentService.listAssignments(isAdmin, null, null, null));
+        }
         res.put("submissions", submissionService.list(studentId, null, true));
         res.put("dailyTracking", dailyTrackingService.list(studentId, null));
         res.put("vocabulary", isAdmin

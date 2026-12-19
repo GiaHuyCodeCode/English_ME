@@ -84,6 +84,33 @@ public class AssignmentService {
         this.autoSrTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
+    private CatchupService catchup;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCatchup(CatchupService catchup) { this.catchup = catchup; }
+
+    /** What a student's bootstrap carries: the lessons plus their open catch-up lessons (personal SRS mode). */
+    public record StudentAssignmentList(List<AssignmentDto> assignments, CatchupService.CatchupState catchup) {}
+
+    /**
+     * Class mode: the list as always. Personal mode: the class's generated daily reviews are hidden (each student
+     * reviews on their own schedule) and the student's catch-up lessons are topped up and returned.
+     */
+    @Transactional
+    public StudentAssignmentList listAssignmentsForStudent(UUID studentId) {
+        List<AssignmentDto> all = listAssignments(false, null, null, null);
+        if (catchup == null || !catchup.isPersonal()) {
+            return new StudentAssignmentList(all, CatchupService.CatchupState.empty());
+        }
+        List<AssignmentDto> lessons = all.stream()
+                .filter(a -> !("repetition".equals(a.type()) && a.id().matches("daily-review-\\d{4}-\\d{2}-\\d{2}")))
+                .toList();
+        List<AssignmentEntity> visible = assignmentRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(a -> !a.isHidden() && !isFutureCreated(a))
+                .toList();
+        return new StudentAssignmentList(lessons, catchup.stateFor(studentId, visible));
+    }
+
     public static boolean isFutureCreated(AssignmentEntity a) {
         return a != null && DateTimeUtils.toLocalDateVn(a.getCreatedAt()).isAfter(DateTimeUtils.todayVn());
     }
@@ -367,7 +394,7 @@ public class AssignmentService {
         try {
             Integer published = autoSrTx.execute(status -> {
                 GhostPaceConfigEntity cfg = classSettings.findById((short) 1).orElse(null);
-                if (cfg == null || !cfg.isAutoSrEnabled()) return 0;
+                if (cfg == null || !cfg.isAutoSrEnabled() || CatchupService.PERSONAL.equals(cfg.getSrsMode())) return 0;
                 vocabularyService.lockCatalog();
                 List<SrPreviewItem> due = dueForAutoPublish(previewSr().items(), today, cfg.getAutoSrSince());
                 if (due.isEmpty()) return 0;

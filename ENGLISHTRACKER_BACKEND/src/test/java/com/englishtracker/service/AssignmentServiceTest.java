@@ -25,6 +25,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class AssignmentServiceTest {
@@ -65,6 +66,57 @@ class AssignmentServiceTest {
         com.englishtracker.entity.GhostPaceConfigEntity cfg = new com.englishtracker.entity.GhostPaceConfigEntity();
         cfg.setAutoSrEnabled(false);
         when(classSettings.findById((short) 1)).thenReturn(Optional.of(cfg));
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+        service.listAssignments(false, null, null, null);
+        verify(assignments, never()).findByTypeOrderByCreatedAtDesc("vocabulary");
+    }
+
+    private final CatchupService catchup = mock(CatchupService.class);
+
+    private void srsMode(String mode, boolean autoSr) {
+        var cfg = new com.englishtracker.entity.GhostPaceConfigEntity();
+        cfg.setSrsMode(mode);
+        cfg.setAutoSrEnabled(autoSr);
+        when(classSettings.findById((short) 1)).thenReturn(Optional.of(cfg));
+        when(catchup.isPersonal()).thenReturn("personal".equals(mode));
+        service.setCatchup(catchup);
+    }
+
+    private AssignmentEntity dailyReview() {
+        AssignmentEntity r = grammar("daily-review-2026-12-10", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        r.setType("repetition");
+        return r;
+    }
+
+    @Test
+    void personalModeHidesGeneratedDailyReviewsFromStudents() {
+        srsMode("personal", false);
+        UUID studentId = UUID.randomUUID();
+        var lesson = grammar("g-1", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(dailyReview(), lesson));
+        var state = new CatchupService.CatchupState(List.of(), 2);
+        when(catchup.stateFor(eq(studentId), any())).thenReturn(state);
+
+        var result = service.listAssignmentsForStudent(studentId);
+        assertEquals(List.of("g-1"), result.assignments().stream().map(a -> a.id()).toList());
+        assertEquals(state, result.catchup());
+    }
+
+    @Test
+    void classModeKeepsDailyReviewsAndReturnsEmptyCatchup() {
+        srsMode("class", false);
+        var lesson = grammar("g-1", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(dailyReview(), lesson));
+
+        var result = service.listAssignmentsForStudent(UUID.randomUUID());
+        assertEquals(2, result.assignments().size());
+        assertEquals(CatchupService.CatchupState.empty(), result.catchup());
+        verify(catchup, never()).stateFor(any(), any());
+    }
+
+    @Test
+    void personalModeSkipsAutoSrPublishing() {
+        srsMode("personal", true);
         when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
         service.listAssignments(false, null, null, null);
         verify(assignments, never()).findByTypeOrderByCreatedAtDesc("vocabulary");

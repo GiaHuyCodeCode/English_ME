@@ -1,3 +1,4 @@
+import { EMPTY_CATCHUP, type CatchupState } from './catchup';
 import { BffRequestError, bffFetch, getLastMutationAt } from './api-client';
 import { applyBootstrapConfig, applyBootstrapHeroGate, resetGachaState } from './gacha/store';
 import { applyBootstrapOnboarding, resetLocalOnboarding } from './onboarding/store';
@@ -25,6 +26,8 @@ import type {
   AssignmentLeaderboardResponse,
   AssignmentType,
   BadgeDef,
+  CatchupSummaryRow,
+  StudentInsights,
   ClassAssignmentProgressResponse,
   ClassDailyBar,
   ClassLeaderboardPlayer,
@@ -202,6 +205,7 @@ interface MemoryStore {
   ghostPace: GhostPaceConfig;
   peerEncouragements: PeerEncouragement[];
   classRaid: ClassRaid | null;
+  catchup: CatchupState;
 }
 
 const DEFAULT_GHOST_PACE: GhostPaceConfig = {
@@ -223,6 +227,7 @@ const memStore: MemoryStore = {
   ghostPace: { ...DEFAULT_GHOST_PACE },
   peerEncouragements: [],
   classRaid: null,
+  catchup: EMPTY_CATCHUP,
 };
 
 // ─── Auth & Session (Server-backed HttpOnly Cookie + UI Session Mirror) ───────
@@ -461,6 +466,7 @@ export function syncAllFromCloud(cloudData: any): boolean {
   if (Array.isArray(cloudData.badges)) {
     memStore.badges = cloudData.badges;
   }
+  memStore.catchup = cloudData.catchup && Array.isArray(cloudData.catchup.open) ? cloudData.catchup as CatchupState : EMPTY_CATCHUP;
   if (cloudData.classRaid && typeof cloudData.classRaid === 'object') {
     memStore.classRaid = cloudData.classRaid as ClassRaid;
   }
@@ -618,6 +624,7 @@ export function purgeMockAssignments(): void {}
 
 export function clearAllLocalAssignments(): void {
   memStore.assignments = [];
+  memStore.catchup = EMPTY_CATCHUP;
   memStore.submissions = [];
   memStore.dailyTrackings = [];
   memStore.vocabulary = [];
@@ -1446,6 +1453,36 @@ export async function saveBattleTuning(tuning: BattleTuning | null): Promise<Bat
 }
 
 /** Turns automatic Spaced Repetition publishing on or off; rejects if the server did not store it. */
+export async function saveSrsSettings(
+  patch: Partial<Pick<GhostPaceConfig, 'srsMode' | 'catchupMaxAssignments' | 'catchupMaxWords'>>,
+): Promise<GhostPaceConfig> {
+  const saved = await bffFetch<GhostPaceConfig>('/api/gamification/ghost-pace', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+  memStore.ghostPace = { ...memStore.ghostPace, ...(saved && typeof saved === 'object' ? saved : {}) };
+  return memStore.ghostPace;
+}
+
+/** The student's open catch-up lessons (personal SRS mode); empty in class mode or for teachers. */
+export function getCatchup(): CatchupState {
+  return memStore.catchup;
+}
+
+export async function getCatchupSummary(): Promise<CatchupSummaryRow[]> {
+  const res = await bffFetch<{ students?: CatchupSummaryRow[] }>('/api/assignments/catchup-summary');
+  return Array.isArray(res?.students) ? res.students : [];
+}
+
+export async function getStudentInsights(studentId: string): Promise<StudentInsights | null> {
+  try {
+    const res = await bffFetch<StudentInsights>(`/api/students/${encodeURIComponent(studentId)}/insights`);
+    return res && typeof res === 'object' ? res : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function saveAutoSrSetting(enabled: boolean): Promise<GhostPaceConfig> {
   const saved = await bffFetch<GhostPaceConfig>('/api/gamification/ghost-pace', {
     method: 'PUT',

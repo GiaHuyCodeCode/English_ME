@@ -24,6 +24,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class SubmissionServiceTest {
@@ -36,6 +37,88 @@ class SubmissionServiceTest {
             submissions, assignments, students, mock(DailyTrackingRepository.class),
             studentService, vocabularyService, mock(VocabularySessionService.class),
             mock(VocabularyReviewSessionRepository.class));
+
+    @Test
+    void submitInPersonalModeStoresRealCompletionTimeNotTheCreationDay() {
+        var catchup = mock(CatchupService.class);
+        when(catchup.isPersonal()).thenReturn(true);
+        service.setCatchup(catchup);
+        StudentEntity student = student("Muộn");
+        Instant createdThreeDaysAgo = Instant.now().minusSeconds(3 * 86_400L);
+        AssignmentEntity assign = mcAssignment("late-1", false, createdThreeDaysAgo);
+        when(assignments.findById("late-1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("late-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Instant before = Instant.now();
+        service.submit(mcRequest("late-1", 1, "A", 10_000), student.getId(), false, null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(SubmissionEntity.class);
+        verify(submissions).save(captor.capture());
+        SubmissionEntity saved = captor.getValue();
+        assertFalse(saved.getCompletedAt().isBefore(before));
+        assertTrue(saved.getCompletedAt().isBefore(Instant.now().plusSeconds(5)));
+        assertTrue(saved.getSubmittedAt().isBefore(before.minusSeconds(86_400)), "submittedAt still counts on the creation day");
+    }
+
+    @Test
+    void submitInClassModeLeavesTheCompletionTimeEmptySoTheScheduleStaysOnTheClassCalendar() {
+        var catchup = mock(CatchupService.class);
+        when(catchup.isPersonal()).thenReturn(false);
+        service.setCatchup(catchup);
+        StudentEntity student = student("Lớp");
+        AssignmentEntity assign = mcAssignment("cls-1", false, Instant.now().minusSeconds(3 * 86_400L));
+        when(assignments.findById("cls-1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("cls-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.submit(mcRequest("cls-1", 1, "A", 10_000), student.getId(), false, null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(SubmissionEntity.class);
+        verify(submissions).save(captor.capture());
+        assertNull(captor.getValue().getCompletedAt());
+    }
+
+    @Test
+    void studentSubmissionMarksCatchupCompletedButAdminSubmissionDoesNot() {
+        var catchup = mock(CatchupService.class);
+        service.setCatchup(catchup);
+        StudentEntity student = student("Bù");
+        AssignmentEntity assign = mcAssignment("cu-1", false, Instant.now().minusSeconds(3 * 86_400L));
+        when(assignments.findById("cu-1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("cu-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.submit(mcRequest("cu-1", 1, "A", 10_000), student.getId(), false, null);
+        verify(catchup).markCompleted(eq(student.getId()), eq("cu-1"), any(Instant.class));
+
+        service.submit(new SubmitRequest("cu-1", student.getId(), null, null, 10_000,
+                null, null, List.of(Map.of("questionId", 1, "studentAnswer", "A")),
+                null, null, null, null, null, null, null, null, null), null, true, null);
+        verify(catchup, times(1)).markCompleted(any(), any(), any());
+    }
+
+    @Test
+    void leaderboardLeavesOutStudentsWhoDidTheLessonAsCatchup() {
+        var catchup = mock(CatchupService.class);
+        service.setCatchup(catchup);
+        StudentEntity onTime = student("Đúng hạn");
+        StudentEntity late = student("Học bù");
+        AssignmentEntity assign = mcAssignment("lb-1", false, Instant.now().minusSeconds(3600));
+        when(assignments.findById("lb-1")).thenReturn(Optional.of(assign));
+        when(submissions.findByAssignmentIdWithRefsOrderByRank("lb-1")).thenReturn(List.of(
+                realSubmission(assign, late, 100, 5_000), realSubmission(assign, onTime, 80, 9_000)));
+        when(catchup.catchupStudentIds("lb-1")).thenReturn(java.util.Set.of(late.getId()));
+
+        var lb = service.getAssignmentLeaderboard("lb-1", false, onTime.getId());
+        assertEquals(1, lb.entries().size());
+        assertEquals(onTime.getId(), lb.entries().get(0).studentId());
+        assertEquals(1, lb.entries().get(0).rank());
+        assertEquals(1, lb.totalParticipants());
+    }
 
     @Test
     void bestAttemptOverwritesOnHigherScoreAndFasterTie() {

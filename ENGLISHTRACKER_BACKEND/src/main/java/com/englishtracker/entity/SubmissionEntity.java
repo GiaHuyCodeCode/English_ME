@@ -66,6 +66,10 @@ public class SubmissionEntity {
     @Column(name = "submitted_at", nullable = false)
     private Instant submittedAt = Instant.now();
 
+    /** When the student really handed it in (submittedAt counts on the lesson's creation day). Null on older rows. */
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
@@ -111,6 +115,8 @@ public class SubmissionEntity {
     public void setTeacherSynced(boolean teacherSynced) { this.teacherSynced = teacherSynced; }
     public Instant getSubmittedAt() { return submittedAt; }
     public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
+    public Instant getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

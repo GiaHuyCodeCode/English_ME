@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   getAssignments,
+  getCatchup,
   getSubmissions,
   seedIfEmpty,
   hydrateFromBackend,
@@ -33,6 +34,7 @@ import {
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { formatDDMMYYYY, getAssignmentTypeLabel, getAssignmentBadgeStyle, toLocalDateString, cn } from '@/lib/utils';
 import { formatDurationCompact } from '@/lib/copy';
+import { catchupHeadline, catchupLabel, orderTodo } from '@/lib/catchup';
 import { getGameTemplate, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { StudentPickerScreen } from '@/components/ui/StudentPickerModal';
@@ -173,15 +175,17 @@ function StudentAssignmentsPageContent() {
       return new Date(subB.submittedAt).getTime() - new Date(subA.submittedAt).getTime();
     });
 
-  const todo = visibleAssignments
-    .filter((a) => a.type !== 'repetition' && !getSubmission(a))
-    .sort((a, b) => {
-      const dateA = a.createdAt ? toLocalDateString(a.createdAt) : '';
-      const dateB = b.createdAt ? toLocalDateString(b.createdAt) : '';
-      if (dateA === todayLocalStr && dateB !== todayLocalStr) return -1;
-      if (dateA !== todayLocalStr && dateB === todayLocalStr) return 1;
-      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-    });
+  const catchup = getCatchup();
+  const catchupById = new Map(catchup.open.map((c) => [c.assignmentId, c]));
+  const todo = orderTodo(
+    visibleAssignments
+      .filter((a) => a.type !== 'repetition' && !getSubmission(a))
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()),
+    new Set(catchupById.keys()),
+    todayLocalStr,
+    toLocalDateString,
+  );
+  const headline = catchupHeadline(catchup.remaining);
 
   const pendingRepetitions = visibleAssignments
     .filter((a) => a.type === 'repetition' && !getSubmission(a))
@@ -246,8 +250,15 @@ function StudentAssignmentsPageContent() {
               <div className="h-9 w-9 rounded-md bg-surface-elevated border border-border flex items-center justify-center text-primary shrink-0">
                 {renderTypeIcon(a.type)}
               </div>
-              <span className={cn('px-2 py-0.5 rounded-sm border text-xs font-medium', getAssignmentBadgeStyle(a.type))}>
-                {getAssignmentTypeLabel(a.type)}
+              <span className="flex flex-wrap justify-end gap-1">
+                {catchupById.has(a.id) && (
+                  <span className="px-2 py-0.5 rounded-sm border border-primary text-xs font-medium text-primary">
+                    {catchupLabel(catchupById.get(a.id)!.originalDate)}
+                  </span>
+                )}
+                <span className={cn('px-2 py-0.5 rounded-sm border text-xs font-medium', getAssignmentBadgeStyle(a.type))}>
+                  {getAssignmentTypeLabel(a.type)}
+                </span>
               </span>
             </div>
             <div>
@@ -334,6 +345,11 @@ function StudentAssignmentsPageContent() {
       </div>
 
       {/* Pending Sections */}
+      {headline && (
+        <p role="status" className="mb-3 rounded-lg border border-primary bg-surface-elevated px-3 py-2 text-sm font-semibold text-primary">
+          {headline}
+        </p>
+      )}
       {pendingTotal > 0 ? (
         <div className="space-y-6">
           {pendingRepetitions.length > 0 && (

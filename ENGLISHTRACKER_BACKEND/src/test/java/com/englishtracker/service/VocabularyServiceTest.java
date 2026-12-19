@@ -165,4 +165,24 @@ class VocabularyServiceTest {
         card.setWord(word);
         return card;
     }
+
+    @Test
+    void reviewTimeFollowsTheStoredCompletionNotTheCurrentMode() {
+        var sub = new SubmissionEntity();
+        Instant creationDay = Instant.parse("2026-12-10T16:59:00Z");
+        Instant real = Instant.parse("2026-12-12T03:00:00Z");
+        sub.setSubmittedAt(creationDay);
+        assertEquals(creationDay, VocabularyService.reviewTime(sub), "class-mode rows keep the creation-day time");
+        sub.setCompletedAt(real);
+        assertEquals(real, VocabularyService.reviewTime(sub), "rows stamped in personal mode keep their real time");
+    }
+
+    @Test
+    void aWrongAnswerOnAnOldLessonNeverLowersAWordTheStudentAlreadyLearned() {
+        assertEquals("hard", VocabularyService.guardRating("again", 3, true));
+        assertEquals("hard", VocabularyService.guardRating("again", 1, true));
+        assertEquals("again", VocabularyService.guardRating("again", 0, true), "first sight may still fail");
+        assertEquals("again", VocabularyService.guardRating("again", 3, false), "class-mode replay is unchanged");
+        assertEquals("good", VocabularyService.guardRating("good", 3, true));
+    }
 }

@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import BattleTuningCard from '@/components/teacher/BattleTuningCard';
+import SrsModeCard from '@/components/teacher/SrsModeCard';
 import PixelStyleCard from '@/components/teacher/PixelStyleCard';
 import GachaSettingsCard from '@/components/teacher/GachaSettingsCard';
 import GachaTestToolsCard from '@/components/teacher/GachaTestToolsCard';
@@ -192,6 +193,8 @@ export default function TeacherSettingsPage() {
           </p>
         )}
       </Card>
+
+      <SrsModeCard refreshKey={isRefreshing} />
 
       <PixelStyleCard />
 
