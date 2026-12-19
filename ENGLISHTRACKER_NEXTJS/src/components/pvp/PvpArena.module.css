@@ -16,9 +16,6 @@
 .hints { display: grid; gap: 6px; }
 .dock { display: grid; gap: 8px; }
 .dock input { border-width: 3px; border-color: rgba(255, 255, 255, .5); transition: border-color .12s, background-color .12s; }
-.dock[data-live='perfect'] input { border-color: #fbbf24; }
-.dock[data-live='good'] input { border-color: #4ade80; }
-.dock[data-live='miss'] input { border-color: #f87171; }
 .dock[data-result='perfect'] input { border-color: #fbbf24; background-color: #fef3c7; }
 .dock[data-result='good'] input { border-color: #4ade80; background-color: #dcfce7; }
 .dock[data-result='miss'] input { border-color: #f87171; background-color: #fee2e2; }

@@ -27,7 +27,7 @@ export function PvpAnswerPanel({
   onAnswer,
   playClip = defaultPlay,
   now,
-  zone,
+  timeBar = false,
   sfx = false,
   compact: compactProp = false,
   result = null,
@@ -38,7 +38,7 @@ export function PvpAnswerPanel({
   playClip?: PlayClip;
   now: number;
   /** When set, the panel is the compact stage version: a prompt box, the rhythm bar and a small answer box. */
-  zone?: { from: number; to: number; marker: number };
+  timeBar?: boolean;
   /** Play the Enter tick when an answer is sent. */
   sfx?: boolean;
   /** The compact look without a rhythm bar (Racing). */
@@ -73,7 +73,7 @@ export function PvpAnswerPanel({
   const elapsed = q ? now - q.startedAt : 0;
   const timeLeftPct = q ? Math.max(0, 100 - (elapsed / q.timeoutMs) * 100) : 0;
 
-  const compact = compactProp || zone !== undefined;
+  const compact = compactProp || timeBar;
   const send = () => {
     if (locked || !text.trim()) return;
     if (sfx) playEnter();
@@ -100,7 +100,7 @@ export function PvpAnswerPanel({
         ))}
       </div>
 
-      {zone && q && <RhythmBar startedAt={q.startedAt} timeoutMs={q.timeoutMs} zone={zone} active={!result} />}
+      {timeBar && q && <RhythmBar startedAt={q.startedAt} timeoutMs={q.timeoutMs} active={!result} />}
 
       {q && q.choices.length > 0 ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Chọn đáp án">

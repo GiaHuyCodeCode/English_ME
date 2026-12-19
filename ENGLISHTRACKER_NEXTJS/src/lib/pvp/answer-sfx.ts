@@ -43,7 +43,7 @@ export function playPerfect(combo: number): void {
   tone(990 * lift, 0.07, 0.22, 'triangle', 0.09);
 }
 
-/** A single softer note: right word, but the marker was not fully in the zone. */
+/** A single softer note: right word, but sent late. */
 export function playGood(): void {
   tone(587, 0, 0.14, 'triangle', 0.08);
 }

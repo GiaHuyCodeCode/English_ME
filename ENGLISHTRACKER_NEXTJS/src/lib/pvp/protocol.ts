@@ -85,7 +85,7 @@ export type ServerMessage =
   | { type: 'countdown'; data: { startsInMs: number } }
   | { type: 'question_start'; data: { questionId: string; index: number; timeoutMs: number; choices?: string[] } }
   | { type: 'hint'; data: PvpHint }
-  | { type: 'audition_start'; data: { rounds: number; windowMs: number; leadInMs: number; zone?: { from: number; to: number; marker?: number } } }
+  | { type: 'audition_start'; data: { rounds: number; windowMs: number; leadInMs: number } }
   | { type: 'audition_judgment'; data: AuditionOutcome & { questionId: string } }
   | { type: 'audition_wrong'; data: { questionId: string; playerId: string } }
   | { type: 'race_start'; data: { corners: number; cruiseMs: number; windowMs: number; trackLength: number; mysteryCorners: number[] } }

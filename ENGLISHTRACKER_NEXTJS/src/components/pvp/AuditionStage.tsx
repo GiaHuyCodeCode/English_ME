@@ -148,7 +148,6 @@ export function AuditionStage({
   const slots = formationSlots(players.length);
   const locked = now < view.lockUntil;
   const total = a?.rounds ?? 0;
-  const zone = a?.zone ?? { from: 63, to: 78, marker: 5 };
 
   return (
     <div className="mx-auto grid w-full max-w-[1200px] gap-3 text-white">
@@ -193,7 +192,7 @@ export function AuditionStage({
           <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
           <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         </div>
-        <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} zone={zone} sfx={!muted} result={mine && mine.q === q?.questionId ? mine.j : null} />
+        <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} result={mine && mine.q === q?.questionId ? mine.j : null} />
         {a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
       </div>
     </div>

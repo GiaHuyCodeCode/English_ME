@@ -80,11 +80,7 @@ class AuditionRunnerTest {
         assertEquals(7, st.get("rounds"));
         assertEquals(WINDOW, st.get("windowMs"));
         assertEquals(LEAD_IN, st.get("leadInMs"));
-        @SuppressWarnings("unchecked")
-        Map<String, Object> zone = (Map<String, Object>) st.get("zone");
-        assertEquals(63, zone.get("from"));
-        assertEquals(78, zone.get("to"));
-        assertEquals(5, zone.get("marker"));
+        assertNull(st.get("zone"), "answers are judged by how fast they come, there is no zone");
         scheduler.runUntil(start - 1);
         assertNull(out.last(a, "question_start"), "no word during the lead-in");
         scheduler.runUntil(start);
@@ -97,7 +93,7 @@ class AuditionRunnerTest {
     @Test
     void aCorrectAnswerIsJudgedAtOnceAndShownToEveryone() {
         everyoneReadyAndStart();
-        scheduler.runUntil(firstWindowAt() + WINDOW * 70 / 100);
+        scheduler.runUntil(firstWindowAt() + WINDOW * 20 / 100);
         runner.onAnswer(room, a, qid(a), wordOf(qid(a)));
         for (UUID u : List.of(a, b, c)) {
             Map<String, Object> j = out.last(u, "audition_judgment").data();
@@ -108,28 +104,29 @@ class AuditionRunnerTest {
     }
 
     @Test
-    void theMomentOnThePlayersOwnMarkerIsWhatCounts() {
+    void theTimeOnThePlayersOwnClockIsWhatCounts() {
         everyoneReadyAndStart();
-        // The server sees the answer 800 ms after the window opened to the zone's far side; the player pressed 600 ms earlier by their own clock.
-        scheduler.runUntil(firstWindowAt() + WINDOW * 80 / 100);
-        runner.onAnswer(room, a, qid(a), wordOf(qid(a)), WINDOW * 80 / 100 - 600L);
+        // The server sees the answer 800 ms after the 40 percent line; the player's own clock says it was on the line.
+        long line = WINDOW * 40 / 100;
+        scheduler.runUntil(firstWindowAt() + line + 800);
+        runner.onAnswer(room, a, qid(a), wordOf(qid(a)), line);
         assertEquals("PERFECT", out.last(a, "audition_judgment").data().get("judgment"));
     }
 
     @Test
     void aClaimedTimeCannotMoveAnAnswerMoreThanTheCompensationLimit() {
         everyoneReadyAndStart();
-        scheduler.runUntil(firstWindowAt() + WINDOW * 95 / 100);
+        scheduler.runUntil(firstWindowAt() + WINDOW * 60 / 100);
         runner.onAnswer(room, a, qid(a), wordOf(qid(a)), 0L);
-        assertEquals("MISS", out.last(a, "audition_judgment").data().get("judgment"));
+        assertEquals("GOOD", out.last(a, "audition_judgment").data().get("judgment"));
     }
 
     @Test
-    void aCorrectAnswerBeforeTheZoneIsAMiss() {
+    void aCorrectAnswerRightAwayIsPerfect() {
         everyoneReadyAndStart();
         scheduler.runUntil(firstWindowAt() + 500);
         runner.onAnswer(room, a, qid(a), wordOf(qid(a)));
-        assertEquals("MISS", out.last(a, "audition_judgment").data().get("judgment"));
+        assertEquals("PERFECT", out.last(a, "audition_judgment").data().get("judgment"));
     }
 
     @Test

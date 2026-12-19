@@ -15,7 +15,6 @@ export function canCreateRoom(sel: { all: boolean; assignmentIds: string[]; hint
 }
 
 export const HINT_OPTIONS = [
-  { kind: 'EXAMPLE_BLANK', label: 'Ví dụ có chỗ trống' },
   { kind: 'SYNONYMS', label: 'Từ đồng nghĩa' },
   { kind: 'MEANING', label: 'Nghĩa tiếng Việt' },
   { kind: 'PHONETIC', label: 'Phiên âm' },
@@ -28,4 +27,21 @@ export const DEFAULT_HINTS: string[] = HINT_OPTIONS.map((o) => o.kind);
 export function toggleHint(current: string[], kind: string): string[] {
   const next = current.includes(kind) ? current.filter((k) => k !== kind) : [...current, kind];
   return DEFAULT_HINTS.filter((k) => next.includes(k));
+}
+
+/** The song choice that lets the app pick one when the room is created. */
+export const RANDOM_SONG = 'random';
+
+interface SongChoice { id: string; url: string }
+
+/**
+ * The track a room will use: the chosen one, or for "random" one of the tracks that have audio (the silent demo only
+ * when nothing else exists). An id that no longer exists counts as random.
+ */
+export function pickSong<T extends SongChoice>(tracks: T[], songId: string, rand: () => number = Math.random): T | undefined {
+  const chosen = tracks.find((t) => t.id === songId);
+  if (chosen) return chosen;
+  const playable = tracks.filter((t) => t.url);
+  const pool = playable.length > 0 ? playable : tracks;
+  return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
 }
