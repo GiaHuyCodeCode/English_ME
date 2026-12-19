@@ -176,4 +176,19 @@ class RoomServiceTest {
         assertTrue(registry.find(waiting.code()).isEmpty());
         assertTrue(registry.find(lobby.code()).isPresent());
     }
+
+    @Test
+    void theRoomKeepsTheHostsQuestionSettings() {
+        QuestionSettings qs = QuestionSettings.parse(List.of("MEANING"), true);
+        Room room = service.create(host, "Host", "x", Visibility.PUBLIC, all, "dojo", qs);
+        assertEquals(qs, room.settings());
+        assertEquals(QuestionSettings.DEFAULT, create(guest, Visibility.PUBLIC).settings());
+    }
+
+    @Test
+    void settingsNoCardCanSatisfyRefuseTheRoom() {
+        QuestionSettings audioOnly = QuestionSettings.parse(List.of("AUDIO"), false);
+        assertApi(422, "NOT_ENOUGH_WORDS",
+                () -> service.create(host, "Host", "x", Visibility.PUBLIC, all, "dojo", audioOnly));
+    }
 }

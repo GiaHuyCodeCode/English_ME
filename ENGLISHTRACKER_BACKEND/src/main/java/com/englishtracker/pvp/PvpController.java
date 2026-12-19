@@ -18,7 +18,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/pvp")
 public class PvpController {
-    public record CreateRoomRequest(Visibility visibility, List<String> assignmentIds, boolean all, String themeId) {}
+    public record CreateRoomRequest(Visibility visibility, List<String> assignmentIds, boolean all, String themeId,
+                                    List<String> hints, Boolean choices) {}
     public record JoinRoomRequest(String code) {}
 
     private final RoomService rooms;
@@ -45,7 +46,13 @@ public class PvpController {
         StudentEntity me = student(id);
         PvpSource source = new PvpSource(req.all(), req.assignmentIds() == null ? List.of() : req.assignmentIds());
         Visibility visibility = req.visibility() == null ? Visibility.PRIVATE : req.visibility();
-        Room room = rooms.create(id, me.getName(), me.getAvatar(), visibility, source, req.themeId());
+        QuestionSettings settings;
+        try {
+            settings = QuestionSettings.parse(req.hints(), req.choices());
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SETTINGS", "Cài đặt câu hỏi không hợp lệ.");
+        }
+        Room room = rooms.create(id, me.getName(), me.getAvatar(), visibility, source, req.themeId(), settings);
         runner.broadcastRoom(room);
         return MatchRunner.roomData(room);
     }

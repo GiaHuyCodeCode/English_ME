@@ -13,23 +13,36 @@ public final class HintPlanner {
 
     /** The hints a card can give, in the order they appear. Tiers the card has no data for are left out. */
     public static List<PlannedHint> plan(CardData card) {
+        return plan(card, QuestionSettings.DEFAULT);
+    }
+
+    /** Like {@link #plan(CardData)} but only the hint kinds the room switched on. */
+    public static List<PlannedHint> plan(CardData card, QuestionSettings settings) {
+        var on = settings.hints();
         List<PlannedHint> out = new ArrayList<>();
         String word = card.word() == null ? "" : card.word().trim();
 
-        if (notBlank(card.example())) {
+        if (on.contains(HintKind.EXAMPLE_BLANK) && notBlank(card.example())) {
             out.add(next(out, HintKind.EXAMPLE_BLANK, blank(card.example(), word), null));
         }
         List<String> synonyms = card.synonyms() == null ? List.of() : card.synonyms().stream()
                 .filter(s -> s != null && !s.isBlank() && !s.trim().equalsIgnoreCase(word)).toList();
-        if (!synonyms.isEmpty()) {
+        if (on.contains(HintKind.SYNONYMS) && !synonyms.isEmpty()) {
             out.add(next(out, HintKind.SYNONYMS, String.join(", ", synonyms), null));
         }
-        if (notBlank(card.meaning())) {
+        if (on.contains(HintKind.MEANING) && notBlank(card.meaning())) {
             out.add(next(out, HintKind.MEANING, card.meaning().trim(), null));
         }
-        if (notBlank(card.phonetic()) || notBlank(card.audioUrl())) {
-            out.add(next(out, HintKind.PRONUNCIATION, notBlank(card.phonetic()) ? card.phonetic().trim() : null,
-                    notBlank(card.audioUrl()) ? card.audioUrl().trim() : null));
+        boolean phoneticOn = on.contains(HintKind.PHONETIC);
+        boolean audioOn = on.contains(HintKind.AUDIO);
+        String phonetic = notBlank(card.phonetic()) ? card.phonetic().trim() : null;
+        String audio = notBlank(card.audioUrl()) ? card.audioUrl().trim() : null;
+        if (phoneticOn && audioOn) {
+            if (phonetic != null || audio != null) out.add(next(out, HintKind.PRONUNCIATION, phonetic, audio));
+        } else if (phoneticOn && phonetic != null) {
+            out.add(next(out, HintKind.PHONETIC, phonetic, null));
+        } else if (audioOn && audio != null) {
+            out.add(next(out, HintKind.AUDIO, null, audio));
         }
         return out;
     }

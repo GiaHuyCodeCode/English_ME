@@ -240,4 +240,30 @@ class MatchRunnerTest {
         scheduler.runUntil(start + 1_500);
         assertEquals(b.toString(), out.last(a, "question_result").data().get("winnerId"));
     }
+
+    @Test
+    void choicesAreSentWithTheQuestionWhenTheRoomWantsThem() {
+        registry.remove(room.code());
+        room = roomService.create(UUID.randomUUID(), "C", "x", Visibility.PUBLIC, new PvpSource(true, List.of()), "dojo",
+                QuestionSettings.parse(null, true));
+        UUID c = room.players().get(0).studentId();
+        UUID d = UUID.randomUUID();
+        roomService.join(room.code(), d, "D", "y");
+        runner.onReady(c, true);
+        runner.onReady(d, true);
+        scheduler.runUntil(now.get() + MatchRules.COUNTDOWN_MS);
+        @SuppressWarnings("unchecked")
+        List<String> choices = (List<String>) out.last(c, "question_start").data().get("choices");
+        String id = (String) out.last(c, "question_start").data().get("questionId");
+        assertEquals(4, choices.size());
+        assertTrue(choices.contains(wordOf(id)));
+    }
+
+    @Test
+    void roomDataCarriesTheQuestionSettings() {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> s = (Map<String, Object>) MatchRunner.roomData(room).get("settings");
+        assertEquals(false, s.get("choices"));
+        assertTrue(((List<?>) s.get("hints")).contains("PHONETIC"));
+    }
 }

@@ -175,7 +175,7 @@ public class MatchRunner {
         UUID b = room.players().get(1).studentId();
         DeckDealer dealer;
         try {
-            dealer = new DeckDealer(cards.cardsFor(room.source()), rng);
+            dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings());
         } catch (IllegalArgumentException e) {
             room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
             broadcastRoom(room);
@@ -213,7 +213,7 @@ public class MatchRunner {
         m.questionStartedAt = now;
         m.revealed.clear();
         sendBoth(m.room, new ServerMessage("question_start", questionStart(q.id(), m.engine.questionIndex() + 1,
-                MatchRules.QUESTION_TIMEOUT_MS)));
+                MatchRules.QUESTION_TIMEOUT_MS, q.choices())));
         handle(m, m.engine.startQuestion(q, now));
     }
 
@@ -328,7 +328,7 @@ public class MatchRunner {
 
     private void syncQuestion(Match m, UUID student) {
         long remaining = Math.max(0, MatchRules.QUESTION_TIMEOUT_MS - (nowMs.getAsLong() - m.questionStartedAt));
-        out.send(student, new ServerMessage("question_start", questionStart(m.current.id(), m.engine.questionIndex(), remaining)));
+        out.send(student, new ServerMessage("question_start", questionStart(m.current.id(), m.engine.questionIndex(), remaining, m.current.choices())));
         for (PlannedHint h : m.revealed) out.send(student, new ServerMessage("hint", hintData(m.current.id(), h)));
         Map<String, Object> state = new LinkedHashMap<>();
         state.put("hp", idMap(m, true));
@@ -337,11 +337,12 @@ public class MatchRunner {
         out.send(student, new ServerMessage("state", state));
     }
 
-    private static Map<String, Object> questionStart(String id, int index, long timeoutMs) {
+    private static Map<String, Object> questionStart(String id, int index, long timeoutMs, List<String> choices) {
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("questionId", id);
         d.put("index", index);
         d.put("timeoutMs", timeoutMs);
+        if (choices != null && !choices.isEmpty()) d.put("choices", choices);
         return d;
     }
 
@@ -402,6 +403,10 @@ public class MatchRunner {
         d.put("visibility", room.visibility().name());
         d.put("themeId", room.themeId());
         d.put("source", source);
+        Map<String, Object> settings = new LinkedHashMap<>();
+        settings.put("hints", room.settings().hints().stream().map(Enum::name).toList());
+        settings.put("choices", room.settings().choices());
+        d.put("settings", settings);
         d.put("players", players);
         return d;
     }

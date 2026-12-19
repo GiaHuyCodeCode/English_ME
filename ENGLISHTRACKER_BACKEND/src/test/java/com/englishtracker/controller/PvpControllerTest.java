@@ -74,7 +74,7 @@ class PvpControllerTest {
     @Test
     void creatingARoomReturnsItsViewAndTellsTheRunner() throws Exception {
         Room r = room();
-        when(rooms.create(eq(me), eq("Anna"), eq("🐱"), eq(Visibility.PUBLIC), eq(new PvpSource(false, List.of("A1"))), eq("dojo")))
+        when(rooms.create(eq(me), eq("Anna"), eq("🐱"), eq(Visibility.PUBLIC), eq(new PvpSource(false, List.of("A1"))), eq("dojo"), eq(QuestionSettings.DEFAULT)))
                 .thenReturn(r);
         mvc.perform(post("/api/v1/pvp/rooms").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"visibility\":\"PUBLIC\",\"assignmentIds\":[\"A1\"],\"all\":false,\"themeId\":\"dojo\"}"))
@@ -137,5 +137,23 @@ class PvpControllerTest {
         login(new UserPrincipal(UUID.randomUUID(), "t", "admin", null));
         mvc.perform(post("/api/v1/pvp/ticket")).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/pvp/rooms")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void creatingARoomPassesTheChosenQuestionSettings() throws Exception {
+        Room r = room();
+        when(rooms.create(any(), any(), any(), any(), any(), any(), eq(QuestionSettings.parse(List.of("MEANING", "AUDIO"), true))))
+                .thenReturn(r);
+        mvc.perform(post("/api/v1/pvp/rooms").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visibility\":\"PUBLIC\",\"all\":true,\"hints\":[\"MEANING\",\"AUDIO\"],\"choices\":true}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void anUnknownHintKindIsRejected() throws Exception {
+        mvc.perform(post("/api/v1/pvp/rooms").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"all\":true,\"hints\":[\"NOPE\"]}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_SETTINGS"));
     }
 }

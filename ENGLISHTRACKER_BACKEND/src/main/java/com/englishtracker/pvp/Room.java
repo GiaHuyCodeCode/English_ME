@@ -15,8 +15,15 @@ public final class Room {
     private final long createdAtMs;
     private RoomStatus status = RoomStatus.WAITING;
     private List<RoomPlayer> players = new ArrayList<>();
+    private final QuestionSettings settings;
 
     public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs) {
+        this(code, hostId, visibility, source, themeId, createdAtMs, QuestionSettings.DEFAULT);
+    }
+
+    public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs,
+                QuestionSettings settings) {
+        this.settings = settings;
         this.code = code;
         this.hostId = hostId;
         this.visibility = visibility;
@@ -31,6 +38,7 @@ public final class Room {
     public Visibility visibility() { return visibility; }
     public PvpSource source() { return source; }
     public String themeId() { return themeId; }
+    public QuestionSettings settings() { return settings; }
     public long createdAtMs() { return createdAtMs; }
     public RoomStatus status() { return status; }
     public void status(RoomStatus s) { this.status = s; }

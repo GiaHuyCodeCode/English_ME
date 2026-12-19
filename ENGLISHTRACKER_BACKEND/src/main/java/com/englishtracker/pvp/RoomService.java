@@ -28,8 +28,12 @@ public class RoomService {
         this.rng = rng;
     }
 
+    public Room create(UUID host, String name, String avatar, Visibility visibility, PvpSource source, String themeId) {
+        return create(host, name, avatar, visibility, source, themeId, QuestionSettings.DEFAULT);
+    }
+
     public synchronized Room create(UUID host, String name, String avatar, Visibility visibility, PvpSource source,
-                                    String themeId) {
+                                    String themeId, QuestionSettings settings) {
         if (registry.findByPlayer(host).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_ROOM", "Bạn đang ở trong một phòng khác.");
         }
@@ -37,13 +41,13 @@ public class RoomService {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_THEME", "Đấu trường không hợp lệ.");
         }
         long usable = (!source.all() && source.assignmentIds().isEmpty()) ? 0
-                : cards.cardsFor(source).stream().filter(DeckDealer::usable).count();
+                : cards.cardsFor(source).stream().filter(c -> DeckDealer.usable(c, settings)).count();
         if (usable < MIN_USABLE_WORDS) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_ENOUGH_WORDS",
                     "Cần ít nhất " + MIN_USABLE_WORDS + " từ dùng được để mở phòng.");
         }
         String theme = themeId != null ? themeId : PvpThemes.IDS.get(rng.nextInt(PvpThemes.IDS.size()));
-        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong());
+        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings);
         room.setPlayers(List.of(new RoomPlayer(host, name, avatar, null, false, true)));
         registry.put(room);
         return room;
