@@ -94,24 +94,22 @@ export function RaceTrack({
           ))}
         </div>
 
-        <div className={styles.lanes}>
+        <div className={styles.track}>
+          <div className={styles.ground} aria-hidden="true">
+            <i className={styles.zoneRoad} /><i className={styles.zoneWater} /><i className={styles.zoneSky} />
+          </div>
+          <i className={styles.finish} aria-hidden="true" />
           {players.map((p, i) => {
             const pos = positionOf(p.studentId);
-            const terrain = terrainAt(pos, length);
-            const vehicle = vehicleFor(terrain);
+            const vehicle = vehicleFor(terrainAt(pos, length));
             const progress = trackProgress(pos, length);
             const pop = pops[p.studentId];
             const wrong = Boolean(race?.wrong[p.studentId]);
             return (
-              <div key={p.studentId} className={styles.lane} style={{ ['--s' as string]: String(0.86 + i * 0.05), top: 86 + i * 60 }}>
-                <div className={styles.ground} aria-hidden="true">
-                  <i className={styles.zoneRoad} /><i className={styles.zoneWater} /><i className={styles.zoneSky} />
-                </div>
-                <div className={styles.racer} style={{ left: `calc(${progress} * (100% - 74px))`, transitionDuration: `${moveMs}ms` }}>
-                  {pop && <span key={pop.key} className={`${styles.pop} ${pop.tone === 'good' ? styles.popGood : pop.tone === 'item' ? styles.popItem : styles.popBad}`}>{pop.text}</span>}
-                  <span className={`${styles.hero} ${wrong ? styles.sulk : ''}`}><HeroSprite heroId={p.heroId ?? ''} form={1} scale={0.75} label="" /></span>
-                  <span className={styles.vehicle}><VehicleArt vehicle={vehicle} color={LANE_COLORS[i % 4]} /></span>
-                </div>
+              <div key={p.studentId} className={styles.racer} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${moveMs}ms` }}>
+                {pop && <span key={pop.key} className={`${styles.pop} ${pop.tone === 'good' ? styles.popGood : pop.tone === 'item' ? styles.popItem : styles.popBad}`}>{pop.text}</span>}
+                <span className={`${styles.hero} ${wrong ? styles.sulk : ''}`}><HeroSprite heroId={p.heroId ?? ''} form={1} scale={0.75} label="" /></span>
+                <span className={styles.vehicle}><VehicleArt vehicle={vehicle} color={LANE_COLORS[i % 4]} /></span>
                 <span className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</span>
               </div>
             );
