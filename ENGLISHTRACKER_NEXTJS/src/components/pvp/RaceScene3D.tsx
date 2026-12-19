@@ -138,7 +138,7 @@ function HeroSprite({ heroId, vehicle, crashed }: { heroId: string; vehicle: Veh
     last.current = t;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current);
+    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear');
     texture.needsUpdate = true;
   });
   useEffect(() => () => texture.dispose(), [texture]);
