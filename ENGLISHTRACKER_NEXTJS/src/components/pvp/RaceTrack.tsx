@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
-import { ITEM_TEXT, terrainForCorner, trackProgress, vehicleFor, zoneFractions } from '@/lib/pvp/race';
+import { ITEM_TEXT, cornerTransition, terrainForCorner, trackProgress, vehicleFor, zoneFractions } from '@/lib/pvp/race';
 import type { PvpViewState } from '@/lib/pvp/reducer';
 import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
 import { RaceRider } from './RaceVehicles';
@@ -35,6 +35,10 @@ export function RaceTrack({
   playClip?: PlayClip;
 }) {
   const race = view.race;
+  // Corners can be watched from above (default) or from the side; the choice is remembered on this device.
+  const [angle, setAngle] = useState<'top' | 'side'>('top');
+  useEffect(() => { if (window.localStorage.getItem('race-angle') === 'side') setAngle('side'); }, []);
+  const pickAngle = (a: 'top' | 'side') => { setAngle(a); window.localStorage.setItem('race-angle', a); };
   const players = view.room?.players ?? [];
   const now = useNow(200);
   const [pops, setPops] = useState<Record<string, { text: string; tone: 'good' | 'bad' | 'item'; key: string }>>({});
@@ -96,6 +100,7 @@ export function RaceTrack({
 
   // A right word drifts the vehicle round the bend; it stays gone from the queue until the corner is over.
   const [passed, setPassed] = useState<Record<string, number>>({});
+  const [drift, setDrift] = useState<Record<string, number>>({});
   const seenSeq = useRef<Record<string, number>>({});
   useEffect(() => {
     for (const p of players) {
@@ -104,6 +109,10 @@ export function RaceTrack({
       seenSeq.current[p.studentId] = b.seq;
       const corner = race?.corner ?? -1;
       setPassed((cur) => ({ ...cur, [p.studentId]: corner }));
+      const id = p.studentId;
+      const seq = b.seq;
+      setDrift((cur) => ({ ...cur, [id]: seq }));
+      setTimeout(() => setDrift((cur) => (cur[id] === seq ? Object.fromEntries(Object.entries(cur).filter(([k]) => k !== id)) : cur)), 1700);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [badgeKey]);
@@ -111,9 +120,18 @@ export function RaceTrack({
   const cornerOpen = Boolean(q);
   const viewCorner = q ? (race?.corner ?? 0) : (race?.lastCorner?.corner ?? race?.corner ?? 0);
   const crashing = Object.keys(crash).length > 0;
-  const inCorner = cornerOpen || crashing;
+  const inCorner = angle === 'top' && (cornerOpen || crashing);
+  const sideWall = angle === 'side' && (cornerOpen || crashing);
+  // Side view: the wall stands just past the leader when the corner opens and stays put until the next cruise.
+  const wallRef = useRef({ corner: -2, pos: 0 });
+  if (race && wallRef.current.corner !== race.corner) {
+    const lead = Math.max(0, ...players.map((p) => positionOf(p.studentId)));
+    wallRef.current = { corner: race.corner, pos: Math.min(length, lead + 110) };
+  }
+  const wallProg = trackProgress(wallRef.current.pos, length);
   const zones = zoneFractions(corners);
-  const vehicle = vehicleFor(terrainForCorner(Math.max(0, race?.corner ?? 0), corners));
+  const bend = cornerTransition(viewCorner, corners);
+  const vehicle = vehicleFor(sideWall && q ? bend.to : terrainForCorner(Math.max(0, race?.corner ?? 0), corners));
   const moveMs = cornerOpen ? 500 : Math.max(500, race?.cruiseMs ?? 4000);
   const cornerNo = race && race.corner >= 0 ? race.corner + 1 : 0;
   const nextMystery = race ? race.mystery.includes(race.corner) : false;
@@ -150,13 +168,20 @@ export function RaceTrack({
               </div>
               <i className={`${styles.dashes} ${styles.rolling}`} aria-hidden="true" />
               <i className={styles.finish} aria-hidden="true" />
+              {sideWall && (
+                <i key={`wall${race?.corner}`} className={`${styles.wall} ${crashing ? styles.wallHit : ''}`} style={{ left: `calc(${wallProg} * (100% - 120px) + 52px)` }} aria-hidden="true" />
+              )}
               {players.map((p, i) => {
-                const progress = trackProgress(positionOf(p.studentId), length);
+                const home = trackProgress(positionOf(p.studentId), length);
+                const c = angle === 'side' ? crash[p.studentId] : undefined;
+                const progress = c ? (c.phase === 'hit' ? wallProg : Math.max(0, home - 0.06)) : home;
+                const ms = c ? (c.phase === 'hit' ? HIT_MS : BACK_MS) : moveMs;
                 const pop = pops[p.studentId];
+                const wrongNow = Boolean(race?.wrong[p.studentId]);
                 return (
-                  <div key={p.studentId} className={styles.racer} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${moveMs}ms` }}>
+                  <div key={p.studentId} className={`${styles.racer} ${c ? styles.crashed : ''}`} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${ms}ms`, transitionTimingFunction: c ? (c.phase === 'hit' ? 'ease-in' : 'ease-out') : 'linear' }}>
                     {pop && <span key={pop.key} className={`${styles.pop} ${pop.tone === 'good' ? styles.popGood : pop.tone === 'item' ? styles.popItem : styles.popBad}`}>{pop.text}</span>}
-                    <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} />
+                    <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} crashed={angle === 'side' && (wrongNow || Boolean(c))} drifting={angle === 'side' && drift[p.studentId] !== undefined} />
                     <span className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</span>
                   </div>
                 );
@@ -165,6 +190,15 @@ export function RaceTrack({
           )}
         </div>
         <p className={styles.terrain} aria-hidden="true">{TERRAIN_LABEL[terrainForCorner(Math.max(0, race?.corner ?? 0), corners)]}</p>
+      </div>
+
+      <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold">
+        {(['top', 'side'] as const).map((a) => (
+          <button key={a} type="button" aria-pressed={angle === a} onClick={() => pickAngle(a)}
+            className={`min-h-[36px] rounded-md border px-3 ${angle === a ? 'border-white bg-white/20' : 'border-white/30 opacity-80'}`}>
+            {a === 'top' ? 'Khúc cua nhìn từ trên' : 'Khúc cua nhìn nghiêng'}
+          </button>
+        ))}
       </div>
 
       <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} />

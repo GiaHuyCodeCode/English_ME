@@ -39,3 +39,6 @@ Coins/mastery rewards, music for races, refined boat/plane art, walking plaza.
   at its foot. Mystery boxes are not drawn in the bend for now.
 - Solo: Audition and Racing rooms can be started by one player (status WAITING + ready); a solo run only ends when
   that player leaves or finishes. Duels still need two.
+- Corner angle is a per-device choice (`race-angle` in localStorage): from above (default) or from the side. The side
+  view keeps the horizontal road and stands the wall across it just past the leader; drift and crash are the same
+  effects drawn on the side-view vehicles.
