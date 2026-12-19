@@ -7,6 +7,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
 import { buildRaceMap } from '@/lib/pvp/race-map';
 import { seedFor } from '@/lib/pvp/seed';
+import { stageFor } from '@/lib/pvp/race-stage';
+import { detectOvertakes, gapToNearest, isNearMiss } from '@/lib/pvp/race-fx';
+import { RaceBanner } from './RaceBanner';
 import { hasWebGL } from '@/lib/pvp/webgl';
 import { ITEM_TEXT, cornerTransition, terrainForCorner, trackProgress, vehicleFor, zoneFractions } from '@/lib/pvp/race';
 import type { PvpViewState } from '@/lib/pvp/reducer';
@@ -62,6 +65,7 @@ export function RaceTrack({
   const roomCode = view.room?.code ?? '';
   const mapCorners = view.race?.corners ?? 0;
   const map = useMemo(() => (mapCorners > 0 ? buildRaceMap(seedFor(roomCode), mapCorners) : null), [roomCode, mapCorners]);
+  const stage = useMemo(() => stageFor(view.room?.themeId, seedFor(roomCode)), [view.room?.themeId, roomCode]);
   const use3d = webgl && map !== null;
   const now = useNow(200);
   const [pops, setPops] = useState<Record<string, { text: string; tone: 'good' | 'bad' | 'item'; key: string }>>({});
@@ -75,6 +79,32 @@ export function RaceTrack({
   const badgeKey = useMemo(() => players.map((p) => `${p.studentId}:${race?.badges[p.studentId]?.seq ?? 0}`).join('|'), [players, race?.badges]);
   const itemKey = useMemo(() => players.map((p) => `${p.studentId}:${race?.items[p.studentId]?.seq ?? 0}`).join('|'), [players, race?.items]);
   const wrongKey = Object.keys(race?.wrong ?? {}).sort().join(',');
+
+  // Banners over the track: a right word at the last moment, and a change of order between racers.
+  const [banner, setBanner] = useState<{ text: string; key: string } | null>(null);
+  const announce = (text: string, key: string) => {
+    setBanner({ text, key });
+    setTimeout(() => setBanner((cur) => (cur?.key === key ? null : cur)), 1400);
+  };
+  const nameOf = (id: string) => players.find((p) => p.studentId === id)?.name ?? 'Đối thủ';
+  useEffect(() => {
+    const b = race?.badges[selfId];
+    if (b && race && isNearMiss(b.elapsedMs, race.windowMs)) announce('Sát nút!', `n${b.seq}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [badgeKey]);
+  const orderKey = Object.entries(race?.positions ?? {}).sort(([, a], [, b]) => b - a).map(([id]) => id).join(',');
+  const lastOrder = useRef<Record<string, number> | null>(null);
+  useEffect(() => {
+    const next = { ...(race?.positions ?? {}) };
+    const prev = lastOrder.current;
+    lastOrder.current = next;
+    if (!prev) return;
+    const { passed, passedBy } = detectOvertakes(prev, next, selfId);
+    if (passed.length) announce(`Vượt ${nameOf(passed[0])}!`, `p${orderKey}`);
+    else if (passedBy.length) announce(`${nameOf(passedBy[0])} vượt bạn`, `b${orderKey}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderKey]);
+  const gap = race ? gapToNearest(race.positions, selfId) : null;
 
   const show = (id: string, text: string, tone: 'good' | 'bad' | 'item', key: string, ms = 1300) => {
     setPops((cur) => ({ ...cur, [id]: { text, tone, key } }));
@@ -164,6 +194,8 @@ export function RaceTrack({
       <div className="mx-auto w-full lg:max-w-[max(640px,calc((100vh-420px)*2))]"><ScaledStage baseWidth={640} baseHeight={320}>
       <div className={styles.scene}>
         <p className={styles.chip}>#{myRank}<span className={styles.chipDim}> / {players.length}</span></p>
+        {gap && <p className={styles.gap}>Cách {nameOf(gap.id)} {gap.meters} m</p>}
+        <RaceBanner text={banner?.text ?? null} bannerKey={banner?.key ?? ''} />
         <div className={styles.sign} aria-live="polite">
           {cornerOpen ? <><b>Khúc cua {cornerNo}/{corners}</b>{nextMystery ? <span className={styles.box}>?</span> : null}</> : cornerNo > 0 ? `Tới khúc cua ${cornerNo}/${corners}` : 'Xuất phát'}
         </div>
@@ -180,7 +212,7 @@ export function RaceTrack({
 
         {use3d && map && race ? (
           <div className={styles.track3d}>
-            <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} />
+            <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} stage={stage} seed={seedFor(roomCode)} />
             {pops[selfId] && <span key={pops[selfId].key} className={`${styles.pop} ${styles.popSelf} ${pops[selfId].tone === 'good' ? styles.popGood : pops[selfId].tone === 'item' ? styles.popItem : styles.popBad}`}>{pops[selfId].text}</span>}
           </div>
         ) : (

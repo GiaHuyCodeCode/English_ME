@@ -82,6 +82,20 @@ class RoomServiceTest {
     }
 
     @Test
+    void racingRoomsPickAStageAndOtherModesCannot() {
+        Room coast = service.create(host, "H", "a", Visibility.PUBLIC, all, "coast", QuestionSettings.DEFAULT, RoomMode.RACING, null);
+        assertEquals("coast", coast.themeId());
+        Room random = service.create(UUID.randomUUID(), "H", "a", Visibility.PUBLIC, all, null, QuestionSettings.DEFAULT, RoomMode.RACING, null);
+        assertTrue(PvpThemes.RACING_IDS.contains(random.themeId()));
+        // An older client still sends a sàn đấu for a race: it is kept (the race screen maps it to a stage).
+        Room legacy = service.create(UUID.randomUUID(), "H", "a", Visibility.PUBLIC, all, "dojo", QuestionSettings.DEFAULT, RoomMode.RACING, null);
+        assertEquals("dojo", legacy.themeId());
+        assertApi(422, "INVALID_THEME", () -> service.create(UUID.randomUUID(), "H", "a", Visibility.PUBLIC, all, "coast", QuestionSettings.DEFAULT, RoomMode.DUEL, null));
+        Room duel = service.create(UUID.randomUUID(), "H", "a", Visibility.PUBLIC, all, null, QuestionSettings.DEFAULT, RoomMode.DUEL, null);
+        assertTrue(PvpThemes.IDS.contains(duel.themeId()));
+    }
+
+    @Test
     void creatingWhileAlreadyInARoomIsRefused() {
         create(host, Visibility.PUBLIC);
         assertApi(409, "ALREADY_IN_ROOM", () -> create(host, Visibility.PRIVATE));

@@ -30,3 +30,15 @@ test('seen from behind the hero faces along the road, away from the camera, and 
     assert.deepEqual({ ...seatedJoints(kind, 1.3, false, 'rear'), rootYaw: 0 }, { ...seatedJoints(kind, 1.3), rootYaw: 0 });
   }
 });
+
+test('steering leans the driver and the rowing pull follows the turn', () => {
+  const right = seatedJoints('kart', 0.4, false, 'rear', 1);
+  const left = seatedJoints('kart', 0.4, false, 'rear', -1);
+  assert.ok(right.spine[2] > 0 && left.spine[2] < 0);
+  const strong = (j) => Math.max(...[0, 0.35, 0.7, 1.05, 1.4].map((t) => Math.abs(seatedJoints('boat', t, false, 'rear', j).armL[0] + 0.9)));
+  const strongR = (j) => Math.max(...[0, 0.35, 0.7, 1.05, 1.4].map((t) => Math.abs(seatedJoints('boat', t, false, 'rear', j).armR[0] + 0.9)));
+  assert.ok(strong(1) > strongR(1), 'a right turn is pulled harder with the left oar');
+  assert.ok(strongR(-1) > strong(-1), 'a left turn is pulled harder with the right oar');
+  const same = seatedJoints('plane', 0.4, false, 'rear', 0);
+  assert.deepEqual(same, seatedJoints('plane', 0.4, false, 'rear'));
+});

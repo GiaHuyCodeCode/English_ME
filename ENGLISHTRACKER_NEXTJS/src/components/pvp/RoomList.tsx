@@ -1,6 +1,6 @@
 'use client';
 
-import { PVP_THEMES } from '@/lib/pvp/themes';
+import { PVP_THEMES, RACING_THEMES } from '@/lib/pvp/themes';
 import type { RoomSummary } from '@/lib/pvp/api';
 
 export function RoomList({
@@ -22,7 +22,7 @@ export function RoomList({
             <p className="truncate font-bold">{r.hostName}</p>
             <p className="text-xs opacity-75">
               {r.mode === 'AUDITION' ? `Audition ${r.players ?? 1}/${r.capacity ?? 6}` : r.mode === 'RACING' ? `Đua xe ${r.players ?? 1}/${r.capacity ?? 4}` : r.source.all ? 'Toàn bộ kho từ' : `${r.source.assignmentIds.length} bài học`} ·{' '}
-              {PVP_THEMES.find((t) => t.id === r.themeId)?.label ?? r.themeId} · <span className="font-mono">{r.code}</span>
+              {[...PVP_THEMES, ...RACING_THEMES].find((t) => t.id === r.themeId)?.label ?? r.themeId} · <span className="font-mono">{r.code}</span>
             </p>
           </div>
           <button type="button" onClick={() => onJoin(r.code)} className="tower-cta min-h-[44px] shrink-0 rounded-md border px-4 text-sm font-bold">
