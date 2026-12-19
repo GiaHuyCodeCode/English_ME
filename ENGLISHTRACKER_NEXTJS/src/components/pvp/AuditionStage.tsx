@@ -15,16 +15,11 @@ import type { PvpViewState } from '@/lib/pvp/reducer';
 import { PVP_THEMES } from '@/lib/pvp/themes';
 import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
 import { RankBoard } from './RankBoard';
+import { seedFor } from '@/lib/pvp/seed';
 import { StageDecor } from './StageDecor';
 import styles from './AuditionStage.module.css';
 
 const FRAME_MS = 1000 / 30;
-
-function seedFor(code: string): number {
-  let h = 7;
-  for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) | 0;
-  return h;
-}
 
 function DancerCanvas({ player, draw, travel }: { player: PvpRoomPlayer; draw: (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => void; travel: (el: HTMLCanvasElement, player: PvpRoomPlayer) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);

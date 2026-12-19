@@ -1,15 +1,21 @@
 'use client';
 
 import { Volume2, VolumeX } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
+import { buildRaceMap } from '@/lib/pvp/race-map';
+import { seedFor } from '@/lib/pvp/seed';
+import { hasWebGL } from '@/lib/pvp/webgl';
 import { ITEM_TEXT, cornerTransition, terrainForCorner, trackProgress, vehicleFor, zoneFractions } from '@/lib/pvp/race';
 import type { PvpViewState } from '@/lib/pvp/reducer';
 import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
 import { RaceRider } from './RaceVehicles';
 import { RaceCorner } from './RaceCorner';
 import styles from './RaceTrack.module.css';
+
+const RaceScene3D = dynamic(() => import('./RaceScene3D'), { ssr: false });
 
 const HIT_MS = 380;
 const BACK_MS = 650;
@@ -46,6 +52,17 @@ export function RaceTrack({
   useEffect(() => { if (window.localStorage.getItem('race-angle') === 'side') setAngle('side'); }, []);
   const pickAngle = (a: 'top' | 'side') => { setAngle(a); window.localStorage.setItem('race-angle', a); };
   const players = view.room?.players ?? [];
+  // The chase-cam 3D track needs WebGL; without it the flat corner views below stay in use.
+  const [webgl, setWebgl] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    setWebgl(hasWebGL());
+    setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, []);
+  const roomCode = view.room?.code ?? '';
+  const mapCorners = view.race?.corners ?? 0;
+  const map = useMemo(() => (mapCorners > 0 ? buildRaceMap(seedFor(roomCode), mapCorners) : null), [roomCode, mapCorners]);
+  const use3d = webgl && map !== null;
   const now = useNow(200);
   const [pops, setPops] = useState<Record<string, { text: string; tone: 'good' | 'bad' | 'item'; key: string }>>({});
   const q = view.question;
@@ -161,6 +178,12 @@ export function RaceTrack({
           ))}
         </div>
 
+        {use3d && map && race ? (
+          <div className={styles.track3d}>
+            <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} />
+            {pops[selfId] && <span key={pops[selfId].key} className={`${styles.pop} ${styles.popSelf} ${pops[selfId].tone === 'good' ? styles.popGood : pops[selfId].tone === 'item' ? styles.popItem : styles.popBad}`}>{pops[selfId].text}</span>}
+          </div>
+        ) : (
         <div className={styles.track}>
           {inCorner ? (
             <RaceCorner
@@ -196,12 +219,13 @@ export function RaceTrack({
             </>
           )}
         </div>
+        )}
         <p className={styles.terrain} aria-hidden="true">{TERRAIN_LABEL[terrainForCorner(Math.max(0, race?.corner ?? 0), corners)]}</p>
       </div>
       </ScaledStage></div>
 
       <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold">
-        {(['top', 'side'] as const).map((a) => (
+        {!use3d && (['top', 'side'] as const).map((a) => (
           <button key={a} type="button" aria-pressed={angle === a} onClick={() => pickAngle(a)}
             className={`min-h-[36px] rounded-md border px-3 ${angle === a ? 'border-white bg-white/20' : 'border-white/30 opacity-80'}`}>
             {a === 'top' ? 'Khúc cua nhìn từ trên' : 'Khúc cua nhìn nghiêng'}

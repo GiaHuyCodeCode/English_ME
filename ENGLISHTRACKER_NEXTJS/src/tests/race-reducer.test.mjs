@@ -79,3 +79,23 @@ test('a room still WAITING for a second player is a lobby in the shared modes, s
   assert.equal(run([room('AUDITION', 'WAITING')]).phase, 'lobby');
   assert.equal(run([room('DUEL', 'WAITING')]).phase, 'between');
 });
+
+test('the race music clock is set once at race_start and survives every cruise', () => {
+  const s = run([start, cruise(0, { a: 125 }, 6000), cruise(1, { a: 250 }, 19000)]);
+  assert.equal(s.race.startedAt, 5000);
+  assert.equal(s.race.cruiseStartedAt, 19000);
+});
+
+test('the window opening is remembered and cleared when the corner closes', () => {
+  let s = run([start, cruise(0, { a: 125 }), server('question_start', { questionId: 'q1', index: 1, timeoutMs: 9000 }, 7000)]);
+  assert.equal(s.race.windowOpenedAt, 7000);
+  s = run([server('race_corner', { corner: 0, questionId: 'q1', answer: 'cat', results: [] })], s);
+  assert.equal(s.race.windowOpenedAt, null);
+});
+
+test('a judgment keeps how long the player took', () => {
+  const s = run([start, cruise(0, { a: 125 }), server('question_start', { questionId: 'q1', index: 1, timeoutMs: 9000 }),
+    server('race_judgment', { questionId: 'q1', playerId: 'a', judgment: 'PERFECT', elapsedMs: 2300 })]);
+  assert.equal(s.race.badges.a.elapsedMs, 2300);
+  assert.equal(s.race.badges.a.corner, 0);
+});
