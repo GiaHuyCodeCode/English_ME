@@ -34,9 +34,16 @@ export function PvpAnswerPanel({
 }) {
   const [text, setText] = useState('');
   const played = useRef(new Set<string>());
+  const inputRef = useRef<HTMLInputElement>(null);
   const q = question;
 
   useEffect(() => { setText(''); }, [q?.questionId]);
+
+  // A disabled input drops focus, so after the one-second lock that follows a wrong answer (and for each new word)
+  // put the cursor back for the player.
+  useEffect(() => {
+    if (q && !locked) inputRef.current?.focus({ preventScroll: true });
+  }, [locked, q?.questionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-play each pronunciation clip once.
   useEffect(() => {
@@ -83,6 +90,7 @@ export function PvpAnswerPanel({
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); if (!locked && text.trim()) { onAnswer(text); setText(''); } }} className="flex gap-2">
           <input
+            ref={inputRef}
             value={text} onChange={(e) => setText(e.target.value)} disabled={!q || locked}
             inputMode="text" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
             aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : 'Gõ từ tiếng Anh'}
