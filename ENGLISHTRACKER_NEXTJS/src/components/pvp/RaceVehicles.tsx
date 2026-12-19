@@ -81,7 +81,16 @@ function Front({ vehicle }: { vehicle: Vehicle }) {
   );
 }
 
-const FRAME_MS = 1000 / 24;
+export const SEATED_FRAME_MS = 1000 / 24;
+const FRAME_MS = SEATED_FRAME_MS;
+
+/** Draws the unarmed Roblox hero seated for `vehicle` into a 256x192 canvas; shared by the flat and the 3D views. */
+export function paintSeatedHero(ctx: CanvasRenderingContext2D, heroId: string, vehicle: Vehicle, timeSec: number, crashed: boolean): void {
+  drawHero3DToCanvas(ctx, {
+    warriorId: heroId, form: 1, pose: 'idle', time: timeSec, useBake: false, noWeapon: true,
+    danceJoints: seatedJoints(vehicle, timeSec, crashed),
+  });
+}
 
 /** The Roblox hero drawn seated, unarmed, redrawn at ~24 fps so the driving / rowing / flying moves play. */
 function SeatedHero({ heroId, vehicle, crashed }: { heroId: string; vehicle: Vehicle; crashed: boolean }) {
@@ -97,10 +106,7 @@ function SeatedHero({ heroId, vehicle, crashed }: { heroId: string; vehicle: Veh
       raf = requestAnimationFrame(loop);
       if (t - last < FRAME_MS) return;
       last = t;
-      drawHero3DToCanvas(ctx, {
-        warriorId: heroId, form: 1, pose: 'idle', time: t / 1000, useBake: false, noWeapon: true,
-        danceJoints: seatedJoints(vehicle, t / 1000, crashedRef.current),
-      });
+      paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);

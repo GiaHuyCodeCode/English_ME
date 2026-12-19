@@ -97,4 +97,5 @@ test('a judgment keeps how long the player took', () => {
   const s = run([start, cruise(0, { a: 125 }), server('question_start', { questionId: 'q1', index: 1, timeoutMs: 9000 }),
     server('race_judgment', { questionId: 'q1', playerId: 'a', judgment: 'PERFECT', elapsedMs: 2300 })]);
   assert.equal(s.race.badges.a.elapsedMs, 2300);
+  assert.equal(s.race.badges.a.corner, 0);
 });

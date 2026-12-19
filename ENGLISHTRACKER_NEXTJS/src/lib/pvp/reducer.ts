@@ -46,7 +46,7 @@ export interface RaceView {
   /** When the open word appeared, null between corners. */
   windowOpenedAt: number | null;
   wrong: Record<string, true>;
-  badges: Record<string, { judgment: 'PERFECT' | 'GOOD'; seq: number; elapsedMs: number }>;
+  badges: Record<string, { judgment: 'PERFECT' | 'GOOD'; seq: number; elapsedMs: number; corner: number }>;
   items: Record<string, { item: NonNullable<RaceCornerResult['item']>; seq: number }>;
   lastCorner: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } | null;
   ranking: AuditionStanding[] | null;
@@ -185,7 +185,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         race: {
           ...race,
           wrong: Object.fromEntries(Object.entries(race.wrong).filter(([k]) => k !== d.playerId)) as Record<string, true>,
-          badges: { ...race.badges, [d.playerId]: { judgment: d.judgment, seq, elapsedMs: d.elapsedMs } },
+          badges: { ...race.badges, [d.playerId]: { judgment: d.judgment, seq, elapsedMs: d.elapsedMs, corner: race.corner } },
         },
       };
     }
