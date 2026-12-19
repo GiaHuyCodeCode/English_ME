@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { pvpApi } from './api';
 import { initialPvpState, pvpReducer } from './reducer';
-import { createPvpSocket } from './socket';
+import { createPvpSocket, pvpBaseUrl } from './socket';
 
 export function usePvpMatch(code: string) {
   const [state, dispatch] = useReducer(pvpReducer, initialPvpState);
@@ -14,7 +14,7 @@ export function usePvpMatch(code: string) {
   useEffect(() => {
     dispatch({ type: 'reset' });
     const socket = createPvpSocket({
-      baseUrl: process.env.NEXT_PUBLIC_PVP_WS_URL,
+      baseUrl: pvpBaseUrl(process.env.NEXT_PUBLIC_PVP_WS_URL, window.location),
       getTicket: async () => (await pvpApi.ticket()).ticket,
       onMessage: (msg) => dispatch({ type: 'server', msg, now: Date.now() }),
       onStatus: (s) =>

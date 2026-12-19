@@ -23,9 +23,13 @@ public class PvpWebSocketConfig implements WebSocketConfigurer {
         this.allowedOrigins = Arrays.stream(origins.split(",")).map(String::trim).toArray(String[]::new);
     }
 
+    /**
+     * Any origin may open the socket: it arrives through the site's own address (a phone, a tunnel, a LAN ip), which the
+     * list of CORS origins cannot predict. What protects it is the one-time ticket, which only a signed-in page can mint.
+     */
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(handler, "/ws/pvp").addInterceptors(interceptor).setAllowedOrigins(allowedOrigins);
+        registry.addHandler(handler, "/ws/pvp").addInterceptors(interceptor).setAllowedOriginPatterns("*");
     }
 
     /** A frame is a few hundred bytes; refuse anything much larger. */

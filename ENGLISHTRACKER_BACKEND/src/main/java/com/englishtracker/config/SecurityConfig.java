@@ -45,6 +45,14 @@ public class SecurityConfig {
         cfg.setAllowCredentials(true);
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // The PvP socket is opened through the site's own address (a phone, a tunnel, a LAN ip) whose origin this list
+        // cannot predict. Its credential is the one-time ticket a signed-in page mints, not the origin.
+        CorsConfiguration socket = new CorsConfiguration();
+        socket.setAllowedOriginPatterns(List.of("*"));
+        socket.setAllowedMethods(List.of("GET"));
+        socket.setAllowedHeaders(List.of("*"));
+        // The first matching pattern wins, so the socket pattern goes before the catch-all.
+        source.registerCorsConfiguration("/ws/**", socket);
         source.registerCorsConfiguration("/**", cfg);
         return source;
     }
