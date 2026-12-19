@@ -79,7 +79,7 @@ Em nộp bài bù nào thì chỗ đó trống ra, hôm sau (hoặc lần mở k
 
 ### 3.4 SRS cá nhân (chế độ `personal`, mọi học viên)
 
-**Mốc bắt đầu:** em nộp một bài từ vựng (bài lớp hoặc bài bù) vào ngày `D` (giờ VN). Hiện nay hệ thống ghi một bài nộp vào **ngày tạo bài**, kể cả em làm trễ vài ngày (`creationDaySubmissionTime`). Vì vậy thêm một cột `submissions.completed_at` lưu thời điểm nộp thật. Ở chế độ `personal`, lịch SRS dùng cột này. Các thống kê khác (chuỗi ngày, tiến độ lớp) giữ nguyên cách tính cũ. Các thẻ của bài vào `vocab_progress` của em ở stage 1, `next_review_date = D + 1 ngày`.
+**Mốc bắt đầu:** em nộp một bài từ vựng (bài lớp hoặc bài bù) vào ngày `D` (giờ VN). Hiện nay hệ thống ghi một bài nộp vào **ngày tạo bài**, kể cả em làm trễ vài ngày (`creationDaySubmissionTime`). Vì vậy thêm một cột `submissions.completed_at` lưu thời điểm nộp thật. Cột này chỉ được ghi **vào lúc nộp, khi lớp đang ở chế độ `personal`**; bài nộp ở chế độ `class` để trống và giữ giờ theo lịch lớp. Nhờ vậy việc đổi công tắc về sau không làm lệch hay đếm đôi các lần ôn đã có. Một câu sai ở bài bù không hạ stage của từ em đã học ở bài khác (tính là "khó", giữ stage). Các thống kê khác (chuỗi ngày, tiến độ lớp) giữ nguyên cách tính cũ. Các thẻ của bài vào `vocab_progress` của em ở stage 1, `next_review_date = D + 1 ngày`.
 
 **Mốc tiếp theo:** mỗi lần em ôn xong một thẻ, `next_review_date = ngày ôn xong + STAGE_INTERVALS[stage kế]` với `{1, 3, 7, 14, 30}`. Đây là cơ chế đang có trong `VocabularyService`, nên **ôn trễ thì lịch dịch theo**.
 

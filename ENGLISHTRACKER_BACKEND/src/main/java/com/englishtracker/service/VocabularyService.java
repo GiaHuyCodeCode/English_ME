@@ -6,7 +6,6 @@ import com.englishtracker.dto.TrackingAndVocabDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.StudentEntity;
 import com.englishtracker.entity.SubmissionEntity;
-import com.englishtracker.repository.GhostPaceConfigRepository;
 import com.englishtracker.entity.VocabCardEntity;
 import com.englishtracker.entity.VocabProgressEntity;
 import com.englishtracker.entity.VocabularyReviewSession;
@@ -44,20 +43,21 @@ public class VocabularyService {
     private final JdbcTemplate jdbc;
     private final EntityManager persistence;
 
-    private GhostPaceConfigRepository settings;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    void setSettings(GhostPaceConfigRepository settings) { this.settings = settings; }
-
-    /** Personal SRS: reviews follow when each student really submitted, not the class calendar. */
-    boolean personalSrs() {
-        return settings != null && settings.findById((short) 1)
-                .map(c -> CatchupService.PERSONAL.equals(c.getSrsMode())).orElse(false);
+    /**
+     * The moment a submission counts as a review. A submission made while the class was in personal SRS mode
+     * carries its real hand-in time (completedAt); any other keeps its class-calendar time. The time is fixed when
+     * the student submits, so flipping the teacher's switch later never re-times or double-counts old reviews.
+     */
+    static Instant reviewTime(SubmissionEntity submission) {
+        return submission.getCompletedAt() != null ? submission.getCompletedAt() : submission.getSubmittedAt();
     }
 
-    /** The moment a submission counts as a review: the real hand-in in personal mode, else the class-day time. */
-    static Instant reviewTime(SubmissionEntity submission, boolean personal) {
-        return personal && submission.getCompletedAt() != null ? submission.getCompletedAt() : submission.getSubmittedAt();
+    /**
+     * A wrong answer on an older lesson, replayed after the student already learned the word elsewhere, must not
+     * reset it: it counts as "hard" (same stage). Only for reviews anchored to a real hand-in time.
+     */
+    static String guardRating(String rating, int currentStage, boolean anchoredToRealTime) {
+        return anchoredToRealTime && currentStage >= 1 && "again".equals(rating) ? "hard" : rating;
     }
 
     public VocabularyService(
@@ -479,7 +479,7 @@ public class VocabularyService {
                 item.setLastReviewed(baseline.reviewedAt());
                 item.setNextReviewDate(baseline.nextReviewDate());
             } else {
-                applyRating(item, event.rating(), event.at());
+                applyRating(item, guardRating(event.rating(), item.getStage(), event.anchored()), event.at());
             }
         }
 
@@ -533,7 +533,8 @@ public class VocabularyService {
         session.setBaselines(baselines);
     }
 
-    private record ReviewEvent(VocabCardEntity card, Instant at, UUID sourceId, String rating, Baseline baseline) {}
+    private record ReviewEvent(VocabCardEntity card, Instant at, UUID sourceId, String rating, Baseline baseline,
+                               boolean anchored) {}
 
     private List<ReviewEvent> reviewHistory(UUID studentId, UUID excludedSession) {
         Map<String, VocabCardEntity> cardsByWord = new HashMap<>();
@@ -543,7 +544,6 @@ public class VocabularyService {
             cardsById.put(card.getId(), card);
         }
         List<ReviewEvent> events = new ArrayList<>();
-        boolean personal = personalSrs();
         for (SubmissionEntity submission : submissionRepository.findByStudentIdWithRefs(studentId)) {
             if (!VocabularySessionService.isVocabulary(submission.getAssignment()) || submission.getVocabAnswers() == null) continue;
             Map<String, Object> details = submission.getDetails() == null ? Map.of() : submission.getDetails();
@@ -556,9 +556,10 @@ public class VocabularyService {
                 VocabCardEntity card = cardsByWord.get(normalized);
                 if (card == null) continue;
                 if (verified && answer.get("cardId") instanceof String id && !card.getId().toString().equals(id)) continue;
-                events.add(new ReviewEvent(card, reviewTime(submission, personal), submission.getId(),
+                events.add(new ReviewEvent(card, reviewTime(submission), submission.getId(),
                         sessionRating(Boolean.TRUE.equals(answer.get("isCorrect")),
-                                verified && Boolean.TRUE.equals(answer.get("corrected"))), null));
+                                verified && Boolean.TRUE.equals(answer.get("corrected"))), null,
+                        submission.getCompletedAt() != null));
             }
         }
         for (VocabularyReviewSession session : sessionRepository.findByStudentIdAndAssignmentIdIsNullAndCompletedAtIsNotNull(studentId)) {
@@ -568,10 +569,10 @@ public class VocabularyService {
                 if (card == null) continue;
                 Baseline baseline = session.getBaselines() == null ? null : session.getBaselines().get(card.getId());
                 if (baseline != null) {
-                    events.add(new ReviewEvent(card, baseline.reviewedAt(), session.getId(), null, baseline));
+                    events.add(new ReviewEvent(card, baseline.reviewedAt(), session.getId(), null, baseline, false));
                 }
                 events.add(new ReviewEvent(card, session.getCompletedAt(), session.getId(),
-                        sessionRating(answer.isCorrect(), answer.corrected()), null));
+                        sessionRating(answer.isCorrect(), answer.corrected()), null, false));
             }
         }
         jdbc.query("SELECT * FROM vocab_review_events WHERE student_id = ?", rs -> {
@@ -581,7 +582,7 @@ public class VocabularyService {
             String rating = rs.getString("rating");
             Baseline baseline = rating != null ? null : new Baseline(rs.getInt("stage"), rs.getInt("interval_days"),
                     rs.getInt("repetitions"), at, rs.getTimestamp("next_review_date").toInstant());
-            events.add(new ReviewEvent(card, at, rs.getObject("id", UUID.class), rating, baseline));
+            events.add(new ReviewEvent(card, at, rs.getObject("id", UUID.class), rating, baseline, false));
         }, studentId);
         events.sort(Comparator.comparing(ReviewEvent::at).thenComparing(ReviewEvent::sourceId));
         return events;

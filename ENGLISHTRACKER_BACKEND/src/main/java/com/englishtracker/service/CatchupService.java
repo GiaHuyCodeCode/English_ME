@@ -73,6 +73,13 @@ public class CatchupService {
         Set<String> grantedIds = mine.stream().map(StudentCatchupEntity::getAssignmentId).collect(Collectors.toSet());
         Set<String> doneIds = submissions.findByStudentIdWithRefs(studentId).stream()
                 .map(s -> s.getAssignment().getId()).collect(Collectors.toSet());
+        // A lesson done another way (teacher sync, teacher submit) is done: close its grant so the slot frees up.
+        for (StudentCatchupEntity g : mine) {
+            if (g.getCompletedAt() == null && doneIds.contains(g.getAssignmentId())) {
+                g.setCompletedAt(Instant.now());
+                grants.save(g);
+            }
+        }
 
         List<CatchupPlanner.Candidate> eligible =
                 CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds);
@@ -141,7 +148,8 @@ public class CatchupService {
             Set<String> doneIds = submissions.findByStudentIdWithRefs(student.getId()).stream()
                     .map(s -> s.getAssignment().getId()).collect(Collectors.toSet());
             int open = (int) mine.stream()
-                    .filter(g -> g.getCompletedAt() == null && visibleIds.contains(g.getAssignmentId())).count();
+                    .filter(g -> g.getCompletedAt() == null && !doneIds.contains(g.getAssignmentId())
+                            && visibleIds.contains(g.getAssignmentId())).count();
             int notGranted = CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds).size();
             int overdue = VocabularySessionService.selectPersonalDue(
                     progress.findByStudentIdWithRefs(student.getId()), today, Integer.MAX_VALUE).size();

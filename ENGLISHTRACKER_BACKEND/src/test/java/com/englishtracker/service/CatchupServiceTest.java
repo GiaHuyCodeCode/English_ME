@@ -181,4 +181,40 @@ class CatchupServiceTest {
         assertEquals(List.of(), service.teacherSummary());
         verifyNoInteractions(students);
     }
+
+    @Test
+    void aLessonDoneByTeacherSyncFreesItsSlotAndIsNotCountedAgain() {
+        cfg.setCatchupMaxAssignments(1);
+        var d1 = lesson("d1", "dictation", today.minusDays(9), 0);
+        var d2 = lesson("d2", "dictation", today.minusDays(8), 0);
+        var visible = List.of(d1, d2);
+        service.stateFor(student.getId(), visible);
+        assertEquals(List.of("d1"), saved.stream().map(StudentCatchupEntity::getAssignmentId).toList());
+
+        // a teacher sync (not student.submit) now creates the submission for d1
+        var sub = new SubmissionEntity();
+        sub.setAssignment(d1);
+        when(submissions.findByStudentIdWithRefs(student.getId())).thenReturn(List.of(sub));
+        CatchupState st = service.stateFor(student.getId(), visible);
+
+        assertNotNull(saved.get(0).getCompletedAt(), "the finished grant is closed");
+        assertEquals(List.of("d2"), st.open().stream().map(CatchupService.OpenCatchup::assignmentId).toList());
+        assertEquals(1, st.remaining());
+    }
+
+    @Test
+    void teacherSummaryDoesNotCountGrantsTheStudentAlreadyDid() {
+        var d1 = lesson("d1", "dictation", today.minusDays(9), 0);
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(d1));
+        when(students.findAll()).thenReturn(List.of(student));
+        when(grants.findByStudentId(student.getId())).thenReturn(List.of(new StudentCatchupEntity(student.getId(), "d1", today)));
+        var sub = new SubmissionEntity();
+        sub.setAssignment(d1);
+        when(submissions.findByStudentIdWithRefs(student.getId())).thenReturn(List.of(sub));
+        when(progress.findByStudentIdWithRefs(student.getId())).thenReturn(List.of());
+
+        var row = service.teacherSummary().get(0);
+        assertEquals(0, row.open());
+        assertEquals(0, row.remaining());
+    }
 }

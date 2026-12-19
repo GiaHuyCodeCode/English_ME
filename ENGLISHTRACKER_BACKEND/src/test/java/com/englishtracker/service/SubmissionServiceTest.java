@@ -39,7 +39,10 @@ class SubmissionServiceTest {
             mock(VocabularyReviewSessionRepository.class));
 
     @Test
-    void submitStoresRealCompletionTimeNotTheCreationDay() {
+    void submitInPersonalModeStoresRealCompletionTimeNotTheCreationDay() {
+        var catchup = mock(CatchupService.class);
+        when(catchup.isPersonal()).thenReturn(true);
+        service.setCatchup(catchup);
         StudentEntity student = student("Muộn");
         Instant createdThreeDaysAgo = Instant.now().minusSeconds(3 * 86_400L);
         AssignmentEntity assign = mcAssignment("late-1", false, createdThreeDaysAgo);
@@ -57,6 +60,25 @@ class SubmissionServiceTest {
         assertFalse(saved.getCompletedAt().isBefore(before));
         assertTrue(saved.getCompletedAt().isBefore(Instant.now().plusSeconds(5)));
         assertTrue(saved.getSubmittedAt().isBefore(before.minusSeconds(86_400)), "submittedAt still counts on the creation day");
+    }
+
+    @Test
+    void submitInClassModeLeavesTheCompletionTimeEmptySoTheScheduleStaysOnTheClassCalendar() {
+        var catchup = mock(CatchupService.class);
+        when(catchup.isPersonal()).thenReturn(false);
+        service.setCatchup(catchup);
+        StudentEntity student = student("Lớp");
+        AssignmentEntity assign = mcAssignment("cls-1", false, Instant.now().minusSeconds(3 * 86_400L));
+        when(assignments.findById("cls-1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("cls-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.submit(mcRequest("cls-1", 1, "A", 10_000), student.getId(), false, null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(SubmissionEntity.class);
+        verify(submissions).save(captor.capture());
+        assertNull(captor.getValue().getCompletedAt());
     }
 
     @Test

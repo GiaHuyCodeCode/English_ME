@@ -207,7 +207,9 @@ public class SubmissionService {
         sub.setTeacherSynced(false);
         // A submission counts on the day its assignment was created, even when the student finishes it days later.
         sub.setSubmittedAt(creationDaySubmissionTime(assignment, now));
-        sub.setCompletedAt(now);
+        // Stamped only in personal SRS mode: the schedule then follows the real hand-in time. Fixed here, at submit
+        // time, so a later flip of the teacher's switch never re-times it.
+        sub.setCompletedAt(catchup != null && catchup.isPersonal() ? now : null);
         sub.setAttemptCount(hadRealPrev ? sub.getAttemptCount() + 1 : 1);
         copyCandidateToTarget(candidate, sub);
         sub = submissionRepository.save(sub);
