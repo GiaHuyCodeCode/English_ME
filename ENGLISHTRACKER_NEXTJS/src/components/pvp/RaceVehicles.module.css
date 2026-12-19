@@ -1,0 +1,56 @@
+.rig { position: absolute; inset: 0; display: block; transform-origin: 50% 100%; }
+.body, .front { position: absolute; left: 0; bottom: 0; width: 74px; display: block; }
+.front { pointer-events: none; }
+.hero { position: absolute; left: 0; top: 0; width: 74px; height: 70px; }
+.canvas { position: absolute; width: 72px; height: 54px; }
+
+/* Seats: the hero's feet sit behind the body so only the upper body shows. */
+.kart .canvas { left: -4px; top: 12px; }
+.boat .canvas { left: 0px; top: 14px; }
+.plane .canvas { left: 4px; top: 13px; }
+
+/* Driving: the car shakes along the road, the hero grips the wheel and leans into the bends. */
+.kart { animation: shake .28s steps(2) infinite; }
+.wheel { transform-box: fill-box; transform-origin: center; animation: steer 1.6s ease-in-out infinite; }
+/* Rowing: the hero rocks back and forth with the oar while the boat sways on the water. */
+.boat { animation: sway 1.4s ease-in-out infinite; }
+.oar { transform-box: view-box; transform-origin: 36px 15px; animation: row 1.4s ease-in-out infinite; }
+/* Flying: the plane bobs and pitches, the hero leans into the wind, the propeller spins. */
+.plane { animation: bob 1.8s ease-in-out infinite; }
+.yoke { transform-box: fill-box; transform-origin: 50% 100%; animation: pull 1.8s ease-in-out infinite; }
+.prop { transform-box: fill-box; transform-origin: center; animation: spin .12s linear infinite; }
+
+
+@keyframes shake { 0% { transform: translateY(0); } 100% { transform: translateY(-1px); } }
+@keyframes steer { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes row { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(14deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes pull { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@keyframes spin { 0% { transform: scaleY(1); } 50% { transform: scaleY(.45); } 100% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .kart, .boat, .plane, .wheel, .oar, .yoke, .prop { animation: none; } }
+.oarFar { transform-box: view-box; transform-origin: 40px 14px; animation: row 1.4s ease-in-out infinite; }
+.slide { position: absolute; inset: 0; display: block; transform-origin: 25% 100%; }
+
+/* Drift: the tail swings out, the body leans into the slide, smoke (or spray) trails behind and a skid mark stays on the road. */
+.drift { animation: slideOut 1.1s cubic-bezier(.3,.1,.3,1) 1; }
+@keyframes slideOut {
+  0% { transform: none; }
+  18% { transform: translateX(8px) rotate(-12deg) skewX(-24deg); }
+  55% { transform: translateX(18px) rotate(-8deg) skewX(-18deg); }
+  100% { transform: none; }
+}
+.fx { position: absolute; left: 0; bottom: 0; width: 74px; height: 40px; pointer-events: none; }
+.fx i { position: absolute; left: 6px; bottom: 2px; width: 16px; height: 16px; border-radius: 50%; background: #eef0f6; border: 1.5px solid rgba(16,19,31,.25); opacity: 0; animation: puff .9s ease-out 1 forwards; }
+.fx i:nth-child(2) { animation-delay: .12s; left: 14px; }
+.fx i:nth-child(3) { animation-delay: .24s; left: 20px; }
+.fx b { position: absolute; left: -34px; bottom: 0; width: 52px; height: 4px; border-radius: 2px; background: rgba(16,19,31,.65); animation: skid 1.6s ease-out 1 forwards; }
+.boat .fx i { background: #e8f4ff; bottom: 6px; }
+.boat .fx b { background: rgba(255,255,255,.7); bottom: 4px; }
+.plane .fx i { background: #fff; bottom: 14px; }
+.plane .fx b { background: rgba(255,255,255,.6); bottom: 16px; }
+@keyframes puff { 0% { opacity: .85; transform: translateX(0) scale(.4); } 100% { opacity: 0; transform: translateX(-34px) translateY(-6px) scale(1.7); } }
+@keyframes skid { 0% { opacity: 0; transform: scaleX(.2); transform-origin: right; } 15% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; } }
+.plane .drift { animation: bank 1.1s ease-in-out 1; }
+@keyframes bank { 0%, 100% { transform: none; } 30% { transform: rotate(-24deg) translateY(-4px); } 60% { transform: rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .drift, .plane .drift, .fx i, .fx b, .oarFar { animation: none; } }

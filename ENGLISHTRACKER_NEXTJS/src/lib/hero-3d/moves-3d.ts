@@ -1,6 +1,7 @@
 import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import type { ChibiCombatPose } from '../hero-chibi';
 import type { Hero3DSkeleton } from './skeleton';
+import type { DanceJoints } from './dances-3d';
 
 export interface Pose3DContext {
   pose: ChibiCombatPose;
@@ -10,6 +11,8 @@ export interface Pose3DContext {
   time?: number;
   tier?: 1 | 2 | 3 | 4;
   isUlti?: boolean;
+  /** Audition: joint angles of the dance to show while the hero faces the camera. */
+  dance?: DanceJoints;
 }
 
 /**
@@ -40,6 +43,17 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
     rig.legL.rotation.set(0, 0, 0);
     rig.legR.rotation.set(0, 0, 0);
     rig.capeSocket.rotation.set(0.08 + breath, 0, 0);
+    if (ctx.dance) {
+      const d = ctx.dance;
+      rig.root.rotation.set(0, d.rootYaw, 0);
+      rig.hips.position.set(0, d.hipsY, 0);
+      rig.spine.rotation.set(...d.spine);
+      rig.head.rotation.set(...d.head);
+      rig.armL.rotation.set(...d.armL);
+      rig.armR.rotation.set(...d.armR);
+      rig.legL.rotation.set(...d.legL);
+      rig.legR.rotation.set(...d.legR);
+    }
     return;
   }
 

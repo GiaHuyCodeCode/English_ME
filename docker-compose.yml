@@ -53,6 +53,8 @@ services:
     build:
       context: ./ENGLISHTRACKER_NEXTJS
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_PVP_WS_URL: ${NEXT_PUBLIC_PVP_WS_URL:-ws://localhost:8080}
     container_name: englishtracker-frontend
     restart: unless-stopped
     depends_on:

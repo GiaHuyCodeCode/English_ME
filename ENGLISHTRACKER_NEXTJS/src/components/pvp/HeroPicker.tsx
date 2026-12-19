@@ -1,0 +1,59 @@
+'use client';
+
+import { useEffect } from 'react';
+import { Check } from 'lucide-react';
+import { HeroSprite } from '@/components/gacha/HeroSprite';
+import { WARRIOR_ROSTER } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import type { GachaCard } from '@/lib/gacha/api';
+
+export const heroName = (heroId: string | null | undefined) =>
+  WARRIOR_ROSTER.find((w) => w.id === heroId)?.name ?? '';
+
+/** A sheet listing the heroes the student owns; tapping one picks it and closes the sheet. */
+export function HeroPicker({
+  cards,
+  selected,
+  onPick,
+  onClose,
+}: {
+  cards: GachaCard[];
+  selected: string | null;
+  onPick: (heroId: string) => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Chọn hero" onClick={(e) => e.stopPropagation()}
+        className="tower-paper max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-xl p-4 sm:rounded-xl">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Hero của em</h2>
+          <button type="button" onClick={onClose} className="min-h-[44px] rounded-md border px-3 text-sm font-bold">Đóng</button>
+        </div>
+        {cards.length === 0 && <p className="text-sm">Em chưa có hero nào. Mở rương để nhận hero đầu tiên.</p>}
+        <div role="radiogroup" aria-label="Hero sở hữu" className="grid grid-cols-3 gap-2">
+          {cards.map((c) => {
+            const on = selected === c.heroId;
+            return (
+              <button key={c.heroId} type="button" role="radio" aria-checked={on}
+                onClick={() => { onPick(c.heroId); onClose(); }}
+                className={`relative flex min-w-0 flex-col items-center gap-1 rounded-md border-2 p-2 ${on ? 'border-amber-300 bg-amber-300/10' : 'border-current/20'}`}>
+                <span className="flex h-[72px] w-full items-end justify-center overflow-hidden">
+                  <HeroSprite heroId={c.heroId} form={Math.min(4, Math.max(0, c.star))} scale={1} label="" />
+                </span>
+                <span className="w-full truncate text-xs font-bold">{heroName(c.heroId) || c.heroId}</span>
+                <span className="text-xs opacity-80">{c.star}★</span>
+                {on && <Check size={14} aria-hidden="true" className="absolute right-1 top-1" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

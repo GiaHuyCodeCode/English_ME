@@ -1,0 +1,137 @@
+package com.englishtracker.pvp;
+
+import com.englishtracker.common.ApiException;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Random;
+import java.util.UUID;
+import java.util.function.LongSupplier;
+import org.springframework.http.HttpStatus;
+
+/** Creating, joining, listing and leaving rooms. Methods are synchronised: rooms are few and operations are tiny. */
+public class RoomService {
+    static final String CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    static final int CODE_LENGTH = 4;
+    static final int MIN_USABLE_WORDS = 5;
+
+    private final RoomRegistry registry;
+    private final CardSource cards;
+    private final LongSupplier nowMs;
+    private final Random rng;
+
+    public RoomService(RoomRegistry registry, CardSource cards, LongSupplier nowMs, Random rng) {
+        this.registry = registry;
+        this.cards = cards;
+        this.nowMs = nowMs;
+        this.rng = rng;
+    }
+
+    public Room create(UUID host, String name, String avatar, Visibility visibility, PvpSource source, String themeId) {
+        return create(host, name, avatar, visibility, source, themeId, QuestionSettings.DEFAULT);
+    }
+
+    public Room create(UUID host, String name, String avatar, Visibility visibility, PvpSource source,
+                       String themeId, QuestionSettings settings) {
+        return create(host, name, avatar, visibility, source, themeId, settings, RoomMode.DUEL, null);
+    }
+
+    public synchronized Room create(UUID host, String name, String avatar, Visibility visibility, PvpSource source,
+                                    String themeId, QuestionSettings settings, RoomMode mode, AuditionSong song) {
+        if (mode == RoomMode.AUDITION && (song == null || !song.valid())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SONG", "Bài hát không hợp lệ.");
+        }
+        if (registry.findByPlayer(host).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_ROOM", "Bạn đang ở trong một phòng khác.");
+        }
+        if (themeId != null && !PvpThemes.IDS.contains(themeId)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_THEME", "Đấu trường không hợp lệ.");
+        }
+        long usable = (!source.all() && source.assignmentIds().isEmpty()) ? 0
+                : cards.cardsFor(source).stream().filter(c -> DeckDealer.usable(c, settings)).count();
+        if (usable < MIN_USABLE_WORDS) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_ENOUGH_WORDS",
+                    "Cần ít nhất " + MIN_USABLE_WORDS + " từ dùng được để mở phòng.");
+        }
+        String theme = themeId != null ? themeId : PvpThemes.IDS.get(rng.nextInt(PvpThemes.IDS.size()));
+        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings, mode, mode == RoomMode.AUDITION ? song : null);
+        room.setPlayers(List.of(new RoomPlayer(host, name, avatar, null, false, true)));
+        registry.put(room);
+        return room;
+    }
+
+    public synchronized Room join(String rawCode, UUID student, String name, String avatar) {
+        String code = rawCode == null ? "" : rawCode.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+        Room room = registry.find(code).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, "ROOM_NOT_FOUND", "Không tìm thấy phòng này."));
+        if (room.players().stream().anyMatch(p -> p.studentId().equals(student))) {
+            throw new ApiException(HttpStatus.CONFLICT, "CANNOT_JOIN_OWN_ROOM", "Bạn đang ở trong phòng này rồi.");
+        }
+        if (registry.findByPlayer(student).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_ROOM", "Bạn đang ở trong một phòng khác.");
+        }
+        if (room.status() != RoomStatus.WAITING && room.status() != RoomStatus.LOBBY) {
+            throw new ApiException(HttpStatus.CONFLICT, "MATCH_STARTED", "Trận đấu đã bắt đầu.");
+        }
+        if (room.players().size() >= room.capacity()) {
+            throw new ApiException(HttpStatus.CONFLICT, "ROOM_FULL", "Phòng đã đủ người.");
+        }
+        List<RoomPlayer> players = new java.util.ArrayList<>(room.players());
+        players.add(new RoomPlayer(student, name, avatar, null, false, true));
+        room.setPlayers(players);
+        room.status(RoomStatus.LOBBY);
+        return room;
+    }
+
+    public synchronized List<Room> listPublicWaiting() {
+        return registry.all().stream()
+                .filter(r -> r.visibility() == Visibility.PUBLIC
+                        && (r.status() == RoomStatus.WAITING || r.status() == RoomStatus.LOBBY)
+                        && r.players().size() < r.capacity())
+                .sorted(Comparator.comparingLong(Room::createdAtMs).reversed())
+                .toList();
+    }
+
+    public synchronized Optional<Room> current(UUID student) {
+        return registry.findByPlayer(student);
+    }
+
+    /** Leaves a room that has not started. A finished room is simply closed. */
+    public synchronized void leave(UUID student) {
+        Optional<Room> found = registry.findByPlayer(student);
+        if (found.isEmpty()) return;
+        Room room = found.get();
+        if (room.status() == RoomStatus.COUNTDOWN || room.status() == RoomStatus.IN_MATCH) {
+            throw new ApiException(HttpStatus.CONFLICT, "MATCH_STARTED", "Trận đang diễn ra, không thể rời phòng.");
+        }
+        List<RoomPlayer> rest = room.players().stream().filter(p -> !p.studentId().equals(student))
+                .map(p -> p.withReady(false)).toList();
+        if (rest.isEmpty() || room.status() == RoomStatus.FINISHED) {
+            registry.remove(room.code());
+            return;
+        }
+        room.setPlayers(rest);
+        room.hostId(rest.get(0).studentId());
+        room.status(rest.size() >= 2 ? RoomStatus.LOBBY : RoomStatus.WAITING);
+    }
+
+    public synchronized int expireStale() {
+        long now = nowMs.getAsLong();
+        List<Room> stale = registry.all().stream()
+                .filter(r -> r.status() == RoomStatus.WAITING && now - r.createdAtMs() > MatchRules.ROOM_WAIT_EXPIRY_MS)
+                .toList();
+        stale.forEach(r -> registry.remove(r.code()));
+        return stale.size();
+    }
+
+    private String freshCode() {
+        String code;
+        do {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < CODE_LENGTH; i++) sb.append(CODE_ALPHABET.charAt(rng.nextInt(CODE_ALPHABET.length())));
+            code = sb.toString();
+        } while (registry.find(code).isPresent());
+        return code;
+    }
+}

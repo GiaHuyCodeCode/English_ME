@@ -15,3 +15,17 @@ export function ghostProgress(milestonesMs: number[], elapsedTimeMs: number, tot
 }
 
 export const ghostAttackIsUltimate = (completedWords: number) => completedWords > 0 && completedWords % 6 === 0;
+
+/** Whether a ghost opponent's attack animation should play now. `force` (live PvP) skips the single-player guards. */
+export function ghostAttackShouldFire(p: {
+  seq: number;
+  prevSeq: number;
+  ghostCompleted: number;
+  handled: number;
+  finished: boolean;
+  force: boolean;
+}): boolean {
+  if (p.seq <= p.prevSeq) return false;
+  if (p.force) return true;
+  return p.ghostCompleted > p.handled && !p.finished;
+}
