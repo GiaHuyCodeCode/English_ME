@@ -1,0 +1,106 @@
+package com.englishtracker.pvp;
+
+import com.englishtracker.common.ApiException;
+import com.englishtracker.config.UserPrincipal;
+import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.repository.StudentRepository;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/pvp")
+public class PvpController {
+    public record CreateRoomRequest(Visibility visibility, List<String> assignmentIds, boolean all, String themeId) {}
+    public record JoinRoomRequest(String code) {}
+
+    private final RoomService rooms;
+    private final MatchRunner runner;
+    private final PvpTicketService tickets;
+    private final StudentRepository students;
+
+    public PvpController(RoomService rooms, MatchRunner runner, PvpTicketService tickets, StudentRepository students) {
+        this.rooms = rooms;
+        this.runner = runner;
+        this.tickets = tickets;
+        this.students = students;
+    }
+
+    @PostMapping("/ticket")
+    public Map<String, String> ticket(@AuthenticationPrincipal UserPrincipal principal) {
+        studentId(principal);
+        return Map.of("ticket", tickets.issue(principal));
+    }
+
+    @PostMapping("/rooms")
+    public Map<String, Object> create(@AuthenticationPrincipal UserPrincipal principal, @RequestBody CreateRoomRequest req) {
+        UUID id = studentId(principal);
+        StudentEntity me = student(id);
+        PvpSource source = new PvpSource(req.all(), req.assignmentIds() == null ? List.of() : req.assignmentIds());
+        Visibility visibility = req.visibility() == null ? Visibility.PRIVATE : req.visibility();
+        Room room = rooms.create(id, me.getName(), me.getAvatar(), visibility, source, req.themeId());
+        runner.broadcastRoom(room);
+        return MatchRunner.roomData(room);
+    }
+
+    @PostMapping("/rooms/join")
+    public Map<String, Object> join(@AuthenticationPrincipal UserPrincipal principal, @RequestBody JoinRoomRequest req) {
+        UUID id = studentId(principal);
+        StudentEntity me = student(id);
+        Room room = rooms.join(req.code(), id, me.getName(), me.getAvatar());
+        runner.broadcastRoom(room);
+        return MatchRunner.roomData(room);
+    }
+
+    @GetMapping("/rooms")
+    public List<Map<String, Object>> list(@AuthenticationPrincipal UserPrincipal principal) {
+        studentId(principal);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Room room : rooms.listPublicWaiting()) {
+            RoomPlayer host = room.players().get(0);
+            Map<String, Object> d = new LinkedHashMap<>();
+            d.put("code", room.code());
+            d.put("hostName", host.name());
+            d.put("hostAvatar", host.avatar());
+            d.put("hostHeroId", host.heroId());
+            d.put("source", Map.of("all", room.source().all(), "assignmentIds", room.source().assignmentIds()));
+            d.put("themeId", room.themeId());
+            d.put("createdAt", Instant.ofEpochMilli(room.createdAtMs()).toString());
+            out.add(d);
+        }
+        return out;
+    }
+
+    @GetMapping("/rooms/current")
+    public ResponseEntity<Map<String, Object>> current(@AuthenticationPrincipal UserPrincipal principal) {
+        UUID id = studentId(principal);
+        return rooms.current(id).map(r -> ResponseEntity.ok(MatchRunner.roomData(r)))
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    /** Leaving a room that has not started closes or reopens it; leaving a running match forfeits it. */
+    @DeleteMapping("/rooms/current")
+    public ResponseEntity<Void> leave(@AuthenticationPrincipal UserPrincipal principal) {
+        runner.onLeave(studentId(principal));
+        return ResponseEntity.noContent().build();
+    }
+
+    private static UUID studentId(UserPrincipal principal) {
+        if (principal == null || principal.studentId() == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "STUDENT_ONLY", "Chỉ học sinh mới chơi được chế độ này.");
+        }
+        return principal.studentId();
+    }
+
+    private StudentEntity student(UUID id) {
+        return students.findById(id).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "Không tìm thấy học sinh."));
+    }
+}

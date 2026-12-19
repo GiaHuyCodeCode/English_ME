@@ -380,7 +380,7 @@ public class MatchRunner {
         return d;
     }
 
-    static Map<String, Object> roomData(Room room) {
+    public static Map<String, Object> roomData(Room room) {
         Map<String, Object> source = new LinkedHashMap<>();
         source.put("all", room.source().all());
         source.put("assignmentIds", room.source().assignmentIds());
