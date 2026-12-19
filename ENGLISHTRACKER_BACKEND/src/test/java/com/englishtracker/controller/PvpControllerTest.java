@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class PvpControllerTest {
     private RoomService rooms;
+    private Matchmaker matchmaker;
     private MatchRunner runner;
     private PvpTicketService tickets;
     private MockMvc mvc;
@@ -39,13 +40,14 @@ class PvpControllerTest {
     void setUp() {
         rooms = mock(RoomService.class);
         runner = mock(MatchRunner.class);
+        matchmaker = mock(Matchmaker.class);
         tickets = mock(PvpTicketService.class);
         StudentRepository students = mock(StudentRepository.class);
         StudentEntity entity = new StudentEntity();
         entity.setName("Anna");
         entity.setAvatar("🐱");
         when(students.findById(me)).thenReturn(Optional.of(entity));
-        mvc = MockMvcBuilders.standaloneSetup(new PvpController(rooms, runner, tickets, students))
+        mvc = MockMvcBuilders.standaloneSetup(new PvpController(rooms, runner, tickets, students, matchmaker))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -155,5 +157,40 @@ class PvpControllerTest {
                         .content("{\"all\":true,\"hints\":[\"NOPE\"]}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("INVALID_SETTINGS"));
+    }
+
+    @Test
+    void queueingWithoutAPartnerKeepsYouWaiting() throws Exception {
+        when(matchmaker.enqueue(me, "Anna", "🐱")).thenReturn(Optional.empty());
+        mvc.perform(post("/api/v1/pvp/queue"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("WAITING"));
+    }
+
+    @Test
+    void queueingWithAPartnerReturnsTheRoomAndBroadcastsIt() throws Exception {
+        Room r = room();
+        when(matchmaker.enqueue(me, "Anna", "🐱")).thenReturn(Optional.of(r));
+        mvc.perform(post("/api/v1/pvp/queue"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("MATCHED"))
+                .andExpect(jsonPath("$.room.code").value("K7QX"));
+        verify(runner).broadcastRoom(r);
+    }
+
+    @Test
+    void pollingTheQueueReportsMatchedWaitingOrIdle() throws Exception {
+        when(rooms.current(me)).thenReturn(Optional.of(room()));
+        mvc.perform(get("/api/v1/pvp/queue")).andExpect(jsonPath("$.status").value("MATCHED"))
+                .andExpect(jsonPath("$.room.code").value("K7QX"));
+        when(rooms.current(me)).thenReturn(Optional.empty());
+        when(matchmaker.isWaiting(me)).thenReturn(true);
+        mvc.perform(get("/api/v1/pvp/queue")).andExpect(jsonPath("$.status").value("WAITING"));
+        when(matchmaker.isWaiting(me)).thenReturn(false);
+        mvc.perform(get("/api/v1/pvp/queue")).andExpect(jsonPath("$.status").value("IDLE"));
+    }
+
+    @Test
+    void leavingTheQueueIsNoContent() throws Exception {
+        mvc.perform(delete("/api/v1/pvp/queue")).andExpect(status().isNoContent());
+        verify(matchmaker).leave(me);
     }
 }

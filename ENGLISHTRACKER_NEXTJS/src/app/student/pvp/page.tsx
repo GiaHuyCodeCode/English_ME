@@ -9,6 +9,7 @@ import { RoomList } from '@/components/pvp/RoomList';
 import { BffRequestError } from '@/lib/api-client';
 import { getAssignments, hydrateFromBackend } from '@/lib/local-store';
 import { pvpApi, type CreateRoomRequest, type RoomSummary } from '@/lib/pvp/api';
+import { QUEUE_POLL_MS, queueStep } from '@/lib/pvp/queue';
 import { isValidRoomCode, normalizeRoomCode } from '@/lib/pvp/room-form';
 import { PVP_ERROR_TEXT } from '@/lib/pvp/themes';
 import type { Assignment } from '@/lib/types';
@@ -29,6 +30,7 @@ export default function PvpLobbyPage() {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
 
   const enter = useCallback((roomCode: string) => router.push(`/student/pvp/${roomCode}`), [router]);
 
@@ -61,6 +63,37 @@ export default function PvpLobbyPage() {
     const timer = setInterval(load, POLL_MS);
     return () => { alive = false; clearInterval(timer); };
   }, []);
+
+  useEffect(() => {
+    if (!searching) return;
+    let alive = true;
+    const timer = setInterval(async () => {
+      try {
+        const step = await pvpApi.queueStatus();
+        const next = queueStep(step);
+        if (!alive || next === 'wait') return;
+        if (next === 'enter' && step.status === 'MATCHED') enter(step.room.code);
+        else setSearching(false);
+      } catch { /* try again on the next tick */ }
+    }, QUEUE_POLL_MS);
+    return () => { alive = false; clearInterval(timer); };
+  }, [searching, enter]);
+
+  const findMatch = async () => {
+    setError(null);
+    try {
+      const reply = await pvpApi.joinQueue();
+      if (queueStep(reply) === 'enter' && reply.status === 'MATCHED') enter(reply.room.code);
+      else setSearching(true);
+    } catch (e) {
+      setError(messageFor(e));
+    }
+  };
+
+  const cancelSearch = async () => {
+    setSearching(false);
+    try { await pvpApi.leaveQueue(); } catch { /* the server drops stale waiters anyway */ }
+  };
 
   const join = async (target: string) => {
     setError(null);
@@ -100,6 +133,16 @@ export default function PvpLobbyPage() {
         <button type="button" onClick={() => setSheet(true)} className="tower-cta min-h-[48px] w-full rounded-md border text-base font-bold">
           Tạo phòng
         </button>
+        {searching ? (
+          <div className="mt-2 flex min-h-[48px] items-center justify-between gap-3 rounded-md border px-3" role="status">
+            <span className="text-sm font-bold">Đang tìm đối thủ…</span>
+            <button type="button" onClick={() => void cancelSearch()} className="min-h-[44px] rounded-md border px-4 text-sm font-bold">Huỷ</button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => void findMatch()} className="mt-2 min-h-[48px] w-full rounded-md border text-base font-bold">
+            Ghép ngẫu nhiên
+          </button>
+        )}
       </section>
 
       <section aria-labelledby="pvp-code" className="grid gap-2">

@@ -26,6 +26,11 @@ public class PvpBeans {
     }
 
     @Bean
+    public Matchmaker matchmaker(RoomService roomService) {
+        return new Matchmaker(roomService, System::currentTimeMillis);
+    }
+
+    @Bean
     public PvpTicketService pvpTicketService() {
         return new PvpTicketService(System::currentTimeMillis);
     }

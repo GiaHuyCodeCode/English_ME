@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,8 +27,11 @@ public class PvpController {
     private final MatchRunner runner;
     private final PvpTicketService tickets;
     private final StudentRepository students;
+    private final Matchmaker matchmaker;
 
-    public PvpController(RoomService rooms, MatchRunner runner, PvpTicketService tickets, StudentRepository students) {
+    public PvpController(RoomService rooms, MatchRunner runner, PvpTicketService tickets, StudentRepository students,
+                         Matchmaker matchmaker) {
+        this.matchmaker = matchmaker;
         this.rooms = rooms;
         this.runner = runner;
         this.tickets = tickets;
@@ -96,6 +100,30 @@ public class PvpController {
     @DeleteMapping("/rooms/current")
     public ResponseEntity<Void> leave(@AuthenticationPrincipal UserPrincipal principal) {
         runner.onLeave(studentId(principal));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/queue")
+    public Map<String, Object> queue(@AuthenticationPrincipal UserPrincipal principal) {
+        UUID id = studentId(principal);
+        StudentEntity me = student(id);
+        Optional<Room> room = matchmaker.enqueue(id, me.getName(), me.getAvatar());
+        room.ifPresent(runner::broadcastRoom);
+        return room.<Map<String, Object>>map(r -> Map.of("status", "MATCHED", "room", MatchRunner.roomData(r)))
+                .orElseGet(() -> Map.of("status", "WAITING"));
+    }
+
+    @GetMapping("/queue")
+    public Map<String, Object> queueStatus(@AuthenticationPrincipal UserPrincipal principal) {
+        UUID id = studentId(principal);
+        Optional<Room> room = rooms.current(id);
+        if (room.isPresent()) return Map.of("status", "MATCHED", "room", MatchRunner.roomData(room.get()));
+        return Map.of("status", matchmaker.isWaiting(id) ? "WAITING" : "IDLE");
+    }
+
+    @DeleteMapping("/queue")
+    public ResponseEntity<Void> leaveQueue(@AuthenticationPrincipal UserPrincipal principal) {
+        matchmaker.leave(studentId(principal));
         return ResponseEntity.noContent().build();
     }
 

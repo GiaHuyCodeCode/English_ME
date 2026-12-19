@@ -1,4 +1,5 @@
 import { bffFetch } from '../api-client';
+import type { QueueReply } from './queue';
 import type { PvpRoomData } from './protocol';
 
 export type RoomView = PvpRoomData;
@@ -35,6 +36,11 @@ export const pvpApi = {
   },
   async leaveRoom(): Promise<void> {
     await bffFetch('/api/pvp/rooms/current', { method: 'DELETE' });
+  },
+  joinQueue: () => bffFetch<QueueReply>('/api/pvp/queue', { method: 'POST', body: '{}' }),
+  queueStatus: () => bffFetch<QueueReply>('/api/pvp/queue'),
+  async leaveQueue(): Promise<void> {
+    await bffFetch('/api/pvp/queue', { method: 'DELETE' });
   },
   ticket: () => bffFetch<{ ticket: string }>('/api/pvp/ticket', { method: 'POST', body: '{}' }),
 };
