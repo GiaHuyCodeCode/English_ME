@@ -1,5 +1,6 @@
 'use client';
 
+import { Volume2, VolumeX } from 'lucide-react';
 import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
@@ -207,10 +208,7 @@ export function RaceTrack({
           </button>
         ))}
         {onToggleMute && (
-          <button type="button" onClick={onToggleMute} aria-pressed={muted}
-            className="min-h-[36px] rounded-md border border-white/30 px-3 opacity-80">
-            {muted ? 'Bật nhạc' : 'Tắt nhạc'}
-          </button>
+          <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-9 w-9 place-items-center rounded-md border border-white/30 opacity-80">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         )}
       </div>
 

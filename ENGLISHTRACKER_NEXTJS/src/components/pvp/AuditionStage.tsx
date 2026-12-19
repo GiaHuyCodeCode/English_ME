@@ -1,5 +1,6 @@
 'use client';
 
+import { Volume2, VolumeX } from 'lucide-react';
 import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
@@ -156,7 +157,7 @@ export function AuditionStage({
                 <div className={styles.cell}>
                   {rank === 1 && <svg className={styles.crown} viewBox="0 0 24 14" aria-hidden="true"><path d="M1 13 L3 3 L8 8 L12 1 L16 8 L21 3 L23 13 Z" fill="#fbbf24" stroke="#1a1330" strokeWidth="1.2" strokeLinejoin="round" /></svg>}
                   <div className={styles.pop} aria-live="polite">
-                    {pop && (
+                    {pop && pop.judgment !== 'PERFECT' && (
                       <span key={pop.key} className={`${styles.badge} ${pop.judgment === 'PERFECT' ? styles.perfect : styles.oops}`}>{pop.text}</span>
                     )}
                   </div>
@@ -173,9 +174,7 @@ export function AuditionStage({
       <div className="mx-auto grid w-full max-w-[560px] gap-2 lg:max-w-[760px]">
         <div className="flex items-center justify-between gap-2 text-sm">
           <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
-          <button type="button" onClick={onToggleMute} aria-pressed={muted} className="min-h-[44px] rounded-md border border-white/40 px-3 text-sm font-bold">
-            {muted ? 'Bật nhạc' : 'Tắt nhạc'}
-          </button>
+          <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         </div>
         <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} zone={zone} sfx={!muted} />
         {a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, LogOut } from 'lucide-react';
 import { HeroPicker, heroName } from '@/components/pvp/HeroPicker';
 import { PvpArena } from '@/components/pvp/PvpArena';
 import { PvpResult } from '@/components/pvp/PvpResult';
@@ -89,7 +89,7 @@ export default function PvpRoomPage() {
   return (
     <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-4 rounded-lg p-4 lg:max-w-[1600px] lg:gap-6 lg:rounded-2xl lg:p-8" style={{ background: theme.css }}>
       <header className="flex items-center justify-between gap-2 text-white">
-        <button type="button" onClick={exit} className="min-h-[44px] rounded-md border px-3 text-sm font-bold">Rời phòng</button>
+        <button type="button" onClick={exit} aria-label="Rời phòng" title="Rời phòng" className="inline-grid h-11 w-11 place-items-center rounded-md border"><LogOut size={20} aria-hidden="true" /></button>
         <button type="button" className="inline-flex min-h-[44px] items-center rounded-md border px-3 font-mono text-lg tracking-widest"
           onClick={() => { void navigator.clipboard?.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
           {code}
