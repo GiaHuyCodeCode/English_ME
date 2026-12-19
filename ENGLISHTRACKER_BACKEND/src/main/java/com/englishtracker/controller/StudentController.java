@@ -1,6 +1,8 @@
 package com.englishtracker.controller;
 
 import com.englishtracker.dto.StudentDtos.*;
+import com.englishtracker.dto.StudentInsightsDtos.StudentInsightsDto;
+import com.englishtracker.service.StudentInsightsService;
 import com.englishtracker.service.StudentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,9 +16,11 @@ import java.util.UUID;
 @RequestMapping("/api/v1/students")
 public class StudentController {
     private final StudentService studentService;
+    private final StudentInsightsService insightsService;
 
-    public StudentController(StudentService studentService) {
+    public StudentController(StudentService studentService, StudentInsightsService insightsService) {
         this.studentService = studentService;
+        this.insightsService = insightsService;
     }
 
     @GetMapping("/public")
@@ -27,6 +31,12 @@ public class StudentController {
     @GetMapping
     public List<StudentDto> listAll() {
         return studentService.listAll();
+    }
+
+    @GetMapping("/{id}/insights")
+    @PreAuthorize("hasRole('ADMIN')")
+    public StudentInsightsDto insights(@PathVariable UUID id) {
+        return insightsService.insights(id);
     }
 
     @PostMapping

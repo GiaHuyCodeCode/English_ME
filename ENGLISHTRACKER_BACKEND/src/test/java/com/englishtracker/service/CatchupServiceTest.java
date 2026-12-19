@@ -176,6 +176,67 @@ class CatchupServiceTest {
     }
 
     @Test
+    void detailForIsNullInClassMode() {
+        cfg.setSrsMode("class");
+        assertNull(service.detailFor(student.getId()));
+    }
+
+    @Test
+    void detailForIsNullWithoutGrants() {
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
+        when(students.findById(student.getId())).thenReturn(Optional.of(student));
+        when(grants.findByStudentId(student.getId())).thenReturn(List.of());
+        assertNull(service.detailFor(student.getId()));
+    }
+
+    private void detailFixture(List<AssignmentEntity> visible, List<StudentCatchupEntity> mine) {
+        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(visible);
+        when(students.findById(student.getId())).thenReturn(Optional.of(student));
+        when(grants.findByStudentId(student.getId())).thenReturn(mine);
+        when(progress.findByStudentIdWithRefs(student.getId())).thenReturn(List.of());
+    }
+
+    @Test
+    void detailForSkipsGrantDoneBySync() {
+        var d1 = lesson("d1", "dictation", today.minusDays(9), 0);
+        var d2 = lesson("d2", "dictation", today.minusDays(8), 0);
+        detailFixture(List.of(d1, d2), List.of(
+                new StudentCatchupEntity(student.getId(), "d1", today), new StudentCatchupEntity(student.getId(), "d2", today)));
+        var sub = new SubmissionEntity();
+        sub.setAssignment(d1);
+        when(submissions.findByStudentIdWithRefs(student.getId())).thenReturn(List.of(sub));
+        var detail = service.detailFor(student.getId());
+        assertEquals(1, detail.open());
+        assertEquals(2, detail.history().size());
+    }
+
+    @Test
+    void detailForCountsOpenWordsAndHistoryOrder() {
+        var v1 = lesson("v1", "vocabulary", today.minusDays(9), 8);
+        var d1 = lesson("d1", "dictation", today.minusDays(12), 0);
+        var done = new StudentCatchupEntity(student.getId(), "d1", today.minusDays(2));
+        done.setCompletedAt(Instant.now());
+        detailFixture(List.of(v1, d1), List.of(new StudentCatchupEntity(student.getId(), "v1", today), done));
+        cfg.setCatchupMaxWords(24);
+        var detail = service.detailFor(student.getId());
+        assertEquals(1, detail.open());
+        assertEquals(8, detail.openWords());
+        assertEquals(24, detail.maxWords());
+        assertEquals(List.of("d1", "v1"), detail.history().stream().map(h -> h.assignmentId()).toList());
+        assertNotNull(detail.history().get(0).completedAt());
+        assertNull(detail.history().get(1).completedAt());
+    }
+
+    @Test
+    void detailForDoesNotWrite() {
+        detailFixture(List.of(lesson("d1", "dictation", today.minusDays(9), 0)),
+                List.of(new StudentCatchupEntity(student.getId(), "d1", today)));
+        service.detailFor(student.getId());
+        verify(grants, never()).save(any());
+        verify(vocabulary, never()).lockStudent(any());
+    }
+
+    @Test
     void teacherSummaryIsEmptyInClassMode() {
         cfg.setSrsMode("class");
         assertEquals(List.of(), service.teacherSummary());

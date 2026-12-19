@@ -14,6 +14,8 @@ public interface VocabularyReviewSessionRepository extends JpaRepository<Vocabul
 
     List<VocabularyReviewSession> findByStudentIdAndAssignmentIdIsNullAndCompletedAtIsNotNull(UUID studentId);
 
+    List<VocabularyReviewSession> findByStudentIdAndCompletedAtGreaterThanEqual(UUID studentId, Instant from);
+
     void deleteByStudentIdAndAssignmentId(UUID studentId, String assignmentId);
 
     @Query("""

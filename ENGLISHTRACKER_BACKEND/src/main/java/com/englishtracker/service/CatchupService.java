@@ -1,6 +1,8 @@
 package com.englishtracker.service;
 
 import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.dto.StudentInsightsDtos.CatchupHistoryItem;
+import com.englishtracker.dto.StudentInsightsDtos.CatchupInsights;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.GhostPaceConfigEntity;
 import com.englishtracker.entity.StudentCatchupEntity;
@@ -137,24 +139,63 @@ public class CatchupService {
     @Transactional(readOnly = true)
     public List<TeacherRow> teacherSummary() {
         if (!isPersonal()) return List.of();
-        List<AssignmentEntity> visible = assignments.findAllByOrderByCreatedAtDesc().stream()
-                .filter(a -> !a.isHidden() && !com.englishtracker.service.AssignmentService.isFutureCreated(a)).toList();
-        Set<String> visibleIds = visible.stream().map(AssignmentEntity::getId).collect(Collectors.toSet());
+        List<AssignmentEntity> visible = visibleLessons();
         LocalDate today = DateTimeUtils.todayVn();
         List<TeacherRow> rows = new ArrayList<>();
         for (StudentEntity student : students.findAll()) {
-            List<StudentCatchupEntity> mine = grants.findByStudentId(student.getId());
-            Set<String> grantedIds = mine.stream().map(StudentCatchupEntity::getAssignmentId).collect(Collectors.toSet());
-            Set<String> doneIds = submissions.findByStudentIdWithRefs(student.getId()).stream()
-                    .map(s -> s.getAssignment().getId()).collect(Collectors.toSet());
-            int open = (int) mine.stream()
-                    .filter(g -> g.getCompletedAt() == null && !doneIds.contains(g.getAssignmentId())
-                            && visibleIds.contains(g.getAssignmentId())).count();
-            int notGranted = CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds).size();
-            int overdue = VocabularySessionService.selectPersonalDue(
-                    progress.findByStudentIdWithRefs(student.getId()), today, Integer.MAX_VALUE).size();
-            rows.add(new TeacherRow(student.getId(), student.getName(), open, open + notGranted, overdue));
+            rows.add(summaryRow(student, visible, today).row());
         }
         return rows;
+    }
+
+    /** One student's catch-up detail for the teacher dashboard; read only. Null unless personal mode and the student has grants. */
+    @Transactional(readOnly = true)
+    public CatchupInsights detailFor(UUID studentId) {
+        if (!isPersonal()) return null;
+        StudentEntity student = students.findById(studentId).orElse(null);
+        if (student == null) return null;
+        List<StudentCatchupEntity> mine = grants.findByStudentId(studentId);
+        if (mine.isEmpty()) return null;
+        List<AssignmentEntity> visible = visibleLessons();
+        Summary summary = summaryRow(student, visible, DateTimeUtils.todayVn());
+        Map<String, AssignmentEntity> byId = visible.stream()
+                .collect(Collectors.toMap(AssignmentEntity::getId, a -> a, (a, b) -> a));
+        int openWords = 0;
+        List<CatchupHistoryItem> history = new ArrayList<>();
+        for (StudentCatchupEntity g : mine) {
+            AssignmentEntity a = byId.get(g.getAssignmentId());
+            if (a == null) continue;
+            if (summary.openIds().contains(g.getAssignmentId())) openWords += toOpen(a).wordCount();
+            history.add(new CatchupHistoryItem(a.getId(), a.getTitle(), a.getType(),
+                    DateTimeUtils.toLocalDateVn(a.getCreatedAt()), g.getGrantedOn(), g.getCompletedAt()));
+        }
+        history.sort(Comparator.comparing(CatchupHistoryItem::grantedOn)
+                .thenComparing(CatchupHistoryItem::originalDate).thenComparing(CatchupHistoryItem::assignmentId));
+        return new CatchupInsights(summary.row().open(), summary.row().remaining(), openWords,
+                config().getCatchupMaxWords(), history);
+    }
+
+    private List<AssignmentEntity> visibleLessons() {
+        return assignments.findAllByOrderByCreatedAtDesc().stream()
+                .filter(a -> !a.isHidden() && !com.englishtracker.service.AssignmentService.isFutureCreated(a)).toList();
+    }
+
+    private record Summary(TeacherRow row, Set<String> openIds) {}
+
+    private Summary summaryRow(StudentEntity student, List<AssignmentEntity> visible, LocalDate today) {
+        Set<String> visibleIds = visible.stream().map(AssignmentEntity::getId).collect(Collectors.toSet());
+        List<StudentCatchupEntity> mine = grants.findByStudentId(student.getId());
+        Set<String> grantedIds = mine.stream().map(StudentCatchupEntity::getAssignmentId).collect(Collectors.toSet());
+        Set<String> doneIds = submissions.findByStudentIdWithRefs(student.getId()).stream()
+                .map(s -> s.getAssignment().getId()).collect(Collectors.toSet());
+        Set<String> openIds = mine.stream()
+                .filter(g -> g.getCompletedAt() == null && !doneIds.contains(g.getAssignmentId())
+                        && visibleIds.contains(g.getAssignmentId()))
+                .map(StudentCatchupEntity::getAssignmentId).collect(Collectors.toSet());
+        int notGranted = CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds).size();
+        int overdue = VocabularySessionService.selectPersonalDue(
+                progress.findByStudentIdWithRefs(student.getId()), today, Integer.MAX_VALUE).size();
+        return new Summary(new TeacherRow(student.getId(), student.getName(), openIds.size(),
+                openIds.size() + notGranted, overdue), openIds);
     }
 }
