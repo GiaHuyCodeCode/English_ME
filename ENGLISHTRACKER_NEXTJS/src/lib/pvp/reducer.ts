@@ -51,6 +51,7 @@ const FEED_LENGTH = 5;
 export interface PvpViewState {
   phase: PvpPhase;
   connection: PvpConnection;
+  connectionNote: string;
   room: PvpRoomData | null;
   countdownEndsAt: number | null;
   question: PvpQuestionView | null;
@@ -68,12 +69,13 @@ export interface PvpViewState {
 
 export type PvpAction =
   | { type: 'server'; msg: ServerMessage; now: number }
-  | { type: 'connection'; status: PvpConnection }
+  | { type: 'connection'; status: PvpConnection; detail?: string }
   | { type: 'reset' };
 
 export const initialPvpState: PvpViewState = {
   phase: 'idle',
   connection: 'connecting',
+  connectionNote: '',
   room: null,
   countdownEndsAt: null,
   question: null,
@@ -91,7 +93,7 @@ export const initialPvpState: PvpViewState = {
 
 export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState {
   if (action.type === 'reset') return initialPvpState;
-  if (action.type === 'connection') return { ...state, connection: action.status };
+  if (action.type === 'connection') return { ...state, connection: action.status, connectionNote: action.detail ?? '' };
 
   const { msg, now } = action;
   switch (msg.type) {
