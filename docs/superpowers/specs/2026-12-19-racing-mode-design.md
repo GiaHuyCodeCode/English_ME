@@ -45,3 +45,5 @@ Coins/mastery rewards, refined boat/plane art, walking plaza. (Music for races: 
 
 ## Chase-cam update
 The hybrid track and the `race-angle` choice below are replaced, where WebGL is available, by the long chase-cam map with slow-motion corners and Enter-moment gains: see `2026-12-19-racing-chase-cam-design.md`. The flat views stay as the fallback without WebGL.
+
+Three stages (coast / forest / snow), a driving hero rig, per-corner obstacles and extra effects are described in `2026-12-19-racing-stages-design.md`.

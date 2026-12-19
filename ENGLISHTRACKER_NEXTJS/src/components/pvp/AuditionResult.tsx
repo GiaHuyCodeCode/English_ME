@@ -4,8 +4,9 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { playVictorySfx } from '@/lib/game-sfx';
 import type { AuditionStanding } from '@/lib/pvp/protocol';
+import { RacePodium } from './RacePodium';
 
-export function AuditionResult({ ranking, selfId, unit = '' }: { ranking: AuditionStanding[]; selfId: string; unit?: string }) {
+export function AuditionResult({ ranking, selfId, unit = '', heroes }: { ranking: AuditionStanding[]; selfId: string; unit?: string; heroes?: Record<string, string | null> }) {
   const mine = ranking.find((r) => r.playerId === selfId);
   useEffect(() => { if (mine?.place === 1) playVictorySfx(); }, [mine?.place]);
   return (
@@ -13,6 +14,7 @@ export function AuditionResult({ ranking, selfId, unit = '' }: { ranking: Auditi
       <h1 className="text-center text-2xl font-black">
         {mine ? (mine.place === 1 ? 'Em đứng nhất!' : `Em về hạng ${mine.place}`) : 'Kết thúc bài hát'}
       </h1>
+      {heroes && <RacePodium ranking={ranking} heroes={heroes} selfId={selfId} />}
       <ol className="grid gap-2">
         {ranking.map((r) => (
           <li key={r.playerId} className={`grid grid-cols-[28px_1fr_auto] items-center gap-2 rounded-md px-3 py-2 ${r.playerId === selfId ? 'bg-white/20' : 'bg-white/10'}`}>

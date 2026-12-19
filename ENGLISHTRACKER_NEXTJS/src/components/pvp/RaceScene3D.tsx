@@ -1,22 +1,30 @@
 'use client';
 
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { vehicleFor, type Vehicle } from '@/lib/pvp/race';
 import { terrainAtS, sampleAt, type RaceMap } from '@/lib/pvp/race-map';
-import { APPROACH, CRASH_BACK, DRIFT_MS, chaseCamera, racerS } from '@/lib/pvp/race-motion';
+import { APPROACH, CRASH_BACK, DODGE, DRIFT_MS, chaseCamera, lateralAt, racerS } from '@/lib/pvp/race-motion';
 import { driftColors } from '@/lib/pvp/race-drift';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { RaceView } from '@/lib/pvp/reducer';
-import { SEATED_FRAME_MS, paintSeatedHero } from './RaceVehicles';
+import { RaceRig3D } from './RaceRig3D';
+import { smoothSteer, steerAt } from '@/lib/pvp/race-steer';
+import type { StageDef } from '@/lib/pvp/race-stage';
+import { buildScenery } from '@/lib/pvp/race-scenery';
+import { sceneBudget } from '@/lib/pvp/race-budget';
+import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
+import { RaceProps3D } from './RaceProps3D';
+import { ObstacleModel } from './RaceObstacle3D';
+import { Confetti, MysteryBoxes, SpeedLines, Trail, Weather } from './RaceFx3D';
+import { isNearMiss } from '@/lib/pvp/race-fx';
+import { obstacleFor, type Hit } from '@/lib/pvp/race-obstacles';
 
 const ROAD_W = 4.5;
 /** Half-width of the painted verge: kept under a hairpin's radius (~13) so a tight bend cannot fold it over itself. */
 const GROUND_W = 11;
 const COLORS = ['#e5484d', '#2f81f7', '#f0b429', '#3fb950'];
-const ROAD = ['#2a2a33', '#bfe3ff', '#ffffff'];
-const GROUND = ['#5aa05a', '#1f5fa8', '#8ec5ff'];
 const CRASH_FLASH_MS = 1200;
 
 /** A ribbon along the road: `colorAt` paints each pair of vertices, `width` is half the width on either side. */
@@ -40,12 +48,12 @@ function ribbon(map: RaceMap, half: number, y: number, colorAt: (s: number) => T
   return g;
 }
 
-function Road({ map }: { map: RaceMap }) {
+function Road({ map, stage }: { map: RaceMap; stage: StageDef }) {
   const [ground, road, dashes] = useMemo(() => [
-    ribbon(map, GROUND_W, -0.06, (s) => new THREE.Color(GROUND[terrainAtS(map, s)])),
-    ribbon(map, ROAD_W, 0, (s) => new THREE.Color(ROAD[terrainAtS(map, s)])),
-    ribbon(map, 0.12, 0.02, (s) => new THREE.Color(Math.floor(s / 6) % 2 === 0 ? '#ffffff' : ROAD[terrainAtS(map, s)])),
-  ], [map]);
+    ribbon(map, GROUND_W, -0.06, (s) => new THREE.Color(stage.ground[terrainAtS(map, s)])),
+    ribbon(map, ROAD_W, 0, (s) => new THREE.Color(stage.road[terrainAtS(map, s)])),
+    ribbon(map, 0.12, 0.02, (s) => new THREE.Color(Math.floor(s / 6) % 2 === 0 ? '#ffffff' : stage.road[terrainAtS(map, s)])),
+  ], [map, stage]);
   useEffect(() => () => { ground.dispose(); road.dispose(); dashes.dispose(); }, [ground, road, dashes]);
   const mat = <meshStandardMaterial vertexColors side={THREE.DoubleSide} />;
   return (
@@ -82,76 +90,33 @@ function Gates({ map }: { map: RaceMap }) {
   );
 }
 
-function stripeTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 16;
-  const g = c.getContext('2d')!;
-  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e5484d'; g.fillRect(i * 16, 0, 16, 16); }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-function VehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string }) {
-  if (vehicle === 'kart') {
-    return (
-      <group>
-        <mesh position={[0, 0.55, 0]}><boxGeometry args={[1.5, 0.5, 2.6]} /><meshStandardMaterial color={color} /></mesh>
-        {[[-0.85, 1], [0.85, 1], [-0.85, -1], [0.85, -1]].map(([x, z], i) => (
-          <mesh key={i} position={[x, 0.35, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.35, 0.35, 0.3, 12]} /><meshStandardMaterial color="#161a26" /></mesh>
-        ))}
-      </group>
-    );
-  }
-  if (vehicle === 'boat') {
-    return (
-      <group>
-        <mesh position={[0, 0.45, -0.1]}><boxGeometry args={[1.7, 0.7, 2.8]} /><meshStandardMaterial color={color} /></mesh>
-        <mesh position={[0, 0.45, 1.7]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.85, 1.2, 4]} /><meshStandardMaterial color={color} /></mesh>
-      </group>
-    );
-  }
-  return (
-    <group position={[0, 0.9, 0]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.55, 2.4, 4, 10]} /><meshStandardMaterial color={color} /></mesh>
-      <mesh position={[0, 0, 0.2]}><boxGeometry args={[4.6, 0.12, 1]} /><meshStandardMaterial color={color} /></mesh>
-      <mesh position={[0, 0.45, -1.5]}><boxGeometry args={[0.12, 0.9, 0.8]} /><meshStandardMaterial color={color} /></mesh>
-    </group>
-  );
-}
-
-/** The hero seated in the vehicle, redrawn at ~24 fps onto a texture and shown as a sprite that faces the camera. */
-function HeroSprite({ heroId, vehicle, crashed }: { heroId: string; vehicle: Vehicle; crashed: boolean }) {
-  const crashedRef = useRef(crashed);
-  crashedRef.current = crashed;
-  const { canvas, texture } = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256; canvas.height = 192;
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return { canvas, texture };
-  }, []);
-  const last = useRef(0);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime * 1000;
-    if (t - last.current < SEATED_FRAME_MS) return;
-    last.current = t;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear');
-    texture.needsUpdate = true;
-  });
-  useEffect(() => () => texture.dispose(), [texture]);
-  return (
-    <sprite position={[0, 1.9, 0]} scale={[3.4, 2.55, 1]}>
-      <spriteMaterial map={texture} transparent depthWrite={false} />
-    </sprite>
-  );
-}
-
 const PARTICLES = 14;
 
-interface RacerState { s: number; from: number; cruiseKey: number; crashAt: number; mode: 'cruise' | 'window' }
+/** A gradient dome from horizon to zenith that follows the camera, so the sky never moves relative to the viewer. */
+const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(function SkyDome({ top, horizon }, ref) {
+  const geo = useMemo(() => {
+    const g = new THREE.SphereGeometry(320, 16, 10);
+    const a = new THREE.Color(horizon);
+    const b = new THREE.Color(top);
+    const col: number[] = [];
+    const pos = g.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const k = Math.max(0, Math.min(1, pos.getY(i) / 320));
+      const c = a.clone().lerp(b, Math.sqrt(k));
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return g;
+  }, [top, horizon]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh ref={ref} geometry={geo} renderOrder={-1}>
+      <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} depthWrite={false} />
+    </mesh>
+  );
+});
+
+interface RacerState { lat: number; hit: Hit; steer: number; s: number; from: number; cruiseKey: number; crashAt: number; mode: 'cruise' | 'window' }
 
 export interface RaceScene3DProps {
   map: RaceMap;
@@ -160,19 +125,32 @@ export interface RaceScene3DProps {
   race: RaceView;
   /** No shaking for people who asked for less motion. */
   reducedMotion: boolean;
+  stage: StageDef;
+  /** The room's seed: the scenery is placed from it, the same for every player. */
+  seed: number;
 }
 
-function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) {
+function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceScene3DProps) {
   const states = useRef<Record<string, RacerState>>({});
   const groups = useRef<Record<string, THREE.Group | null>>({});
   const bodies = useRef<Record<string, THREE.Group | null>>({});
   const sparks = useRef<Record<string, THREE.Group | null>>({});
-  const wall = useRef<THREE.Mesh>(null);
+  const obstacle = useRef<THREE.Group>(null);
   const floor = useRef<THREE.MeshStandardMaterial>(null);
-  const stripes = useMemo(() => stripeTexture(), []);
   const camPos = useRef(new THREE.Vector3(0, 14, -14));
   const [kinds, setKinds] = useState<Record<string, Vehicle>>({});
   const [flash, setFlash] = useState<Record<string, boolean>>({});
+  const steerRefs = useRef<Record<string, { current: number }>>({});
+  const steerRef = (id: string) => (steerRefs.current[id] ??= { current: 0 });
+  const budget = useMemo(() => sceneBudget(touchFirstNow() ? 'low' : 'high'), []);
+  const scenery = useMemo(() => buildScenery(map, stage, seed, budget.maxPerKind, budget.propScale), [map, stage, seed, budget]);
+  const viewerS = useRef(0);
+  const kick = useRef(0);
+  const kickAt = useRef(0);
+  const lastSeq = useRef(0);
+  const shown = race.corner >= 0 ? Math.min(race.corner, map.corners.length - 1) : -1;
+  const obstacleKind = shown >= 0 ? obstacleFor(stage.id, terrainAtS(map, map.corners[shown].apexS), shown, seed).kind : null;
+  const sky = useRef<THREE.Mesh>(null);
   const raceRef = useRef(race);
   raceRef.current = race;
 
@@ -191,7 +169,7 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
 
     players.forEach((p, i) => {
       const id = p.studentId;
-      const st = (states.current[id] ??= { s: 0, from: 0, cruiseKey: -1, crashAt: 0, mode: 'cruise' });
+      const st = (states.current[id] ??= { lat: 0, hit: 'bump', steer: 0, s: 0, from: 0, cruiseKey: -1, crashAt: 0, mode: 'cruise' });
       let answered: number | null = null;
       if (open && corner) {
         const b = r.badges[id];
@@ -203,6 +181,8 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
           const lost = r.lastCorner?.results.find((x) => x.playerId === id)?.judgment === 'MISS';
           st.cruiseKey = r.cruiseStartedAt;
           st.crashAt = lost && st.mode === 'window' ? now : 0;
+          const prev = Math.max(0, r.corner - 1);
+          st.hit = obstacleFor(stage.id, terrainAtS(map, map.corners[prev].apexS), prev, seed).hit;
           st.from = st.s - (st.crashAt ? CRASH_BACK : 0);
           st.mode = 'cruise';
         }
@@ -210,9 +190,13 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
         const k = Math.max(0, Math.min(1, (now - r.cruiseStartedAt) / Math.max(1, r.cruiseMs)));
         st.s = st.from + (target - st.from) * k;
       }
+      const target = open && corner ? lateralAt({ corner, behindUnits: behind(id), elapsedMs: elapsed, windowMs: r.windowMs, answeredAtMs: answered, crashed: false }) : 0;
+      st.lat += (target - st.lat) * Math.min(1, dt * 6);
+      st.steer = smoothSteer(st.steer, steerAt(map, st.s), dt * 1000);
+      steerRef(id).current = st.steer;
       const p3 = sampleAt(map, st.s);
       if (id === selfId) selfSample = p3;
-      const lane = (i - (players.length - 1) / 2) * 2.2;
+      const lane = (i - (players.length - 1) / 2) * 2.2 + st.lat * (corner?.dir ?? 1);
       const g = groups.current[id];
       const drifting = answered !== null && elapsed - answered < DRIFT_MS;
       const k = drifting ? (elapsed - (answered as number)) / DRIFT_MS : 0;
@@ -223,9 +207,12 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
         g.rotation.set(0, p3.heading + yaw, 0);
         const body = bodies.current[id];
         if (body) {
-          const shake = crashing && !reducedMotion ? Math.sin(now / 25) * 0.12 : 0;
-          body.rotation.z = shake;
-          body.position.y = crashing ? Math.abs(Math.sin(((now - st.crashAt) / CRASH_FLASH_MS) * Math.PI * 3)) * 0.6 : 0;
+          // A miss plays out by what was hit; for people who asked for less motion the red flash alone remains.
+          const k = crashing ? (now - st.crashAt) / CRASH_FLASH_MS : 0;
+          const move = crashing && !reducedMotion;
+          body.rotation.z = move ? Math.sin(now / 25) * 0.12 : 0;
+          body.rotation.y = move && st.hit === 'spin' ? (1 - (1 - k) * (1 - k)) * Math.PI * 2 : 0;
+          body.position.y = !move ? 0 : st.hit === 'sink' || st.hit === 'zap' ? -0.5 * Math.sin(Math.PI * k) : Math.abs(Math.sin(k * Math.PI * 3)) * 0.6;
         }
         const sp = sparks.current[id];
         if (sp) {
@@ -245,45 +232,68 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
     setFlash((cur) => (players.every((p) => Boolean(cur[p.studentId]) === nextFlash[p.studentId]) ? cur : nextFlash));
 
     // Far from the road the land takes the colour of the terrain the viewer is on.
-    floor.current?.color.lerp(new THREE.Color(GROUND[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
+    floor.current?.color.lerp(new THREE.Color(stage.ground[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
+    viewerS.current = selfSample.s;
     const cam = chaseCamera(selfSample);
     camPos.current.lerp(new THREE.Vector3(...cam.position), Math.min(1, dt * 4));
     camera.position.copy(camPos.current);
     camera.lookAt(...cam.lookAt);
-    if (wall.current) {
-      wall.current.visible = open;
-      if (open && corner) {
+    // A right word typed at the last moment: the view widens and streaks rush past, then it settles.
+    const mine = r.badges[selfId];
+    if (mine && mine.seq !== lastSeq.current) {
+      lastSeq.current = mine.seq;
+      if (isNearMiss(mine.elapsedMs, r.windowMs)) kickAt.current = now;
+    }
+    const kt = kickAt.current ? (now - kickAt.current) / 900 : 1;
+    kick.current = !reducedMotion && kt < 1 ? Math.sin(Math.PI * kt) : 0;
+    const fov = 55 + 13 * kick.current;
+    const cam3 = camera as THREE.PerspectiveCamera;
+    if (Math.abs(cam3.fov - fov) > 0.01) { cam3.fov = fov; cam3.updateProjectionMatrix(); }
+    sky.current?.position.copy(camera.position);
+    if (obstacle.current) {
+      obstacle.current.visible = corner !== null;
+      if (corner) {
+        // It stands on the outer half of the road at the apex; the dodge goes to the inner half.
         const w = sampleAt(map, corner.apexS + 2);
-        wall.current.position.set(w.x, 1, w.z);
-        wall.current.rotation.set(0, w.heading, 0);
+        const out = -DODGE * corner.dir;
+        obstacle.current.position.set(w.x + Math.cos(w.heading) * out, 0, w.z - Math.sin(w.heading) * out);
+        obstacle.current.rotation.set(0, w.heading, 0);
       }
     }
   });
 
   return (
     <>
-      <color attach="background" args={['#bfe0ff']} />
-      <fog attach="fog" args={['#bfe0ff', 60, 190]} />
-      <ambientLight intensity={0.85} />
-      <directionalLight position={[20, 40, -10]} intensity={1.1} />
+      <color attach="background" args={[stage.sky[1]]} />
+      <fog attach="fog" args={[stage.fog, 60, 190]} />
+      <SkyDome ref={sky} top={stage.sky[0]} horizon={stage.sky[1]} />
+      <ambientLight intensity={stage.light.ambient} />
+      <directionalLight position={[20, 40, -10]} intensity={stage.night ? 0.7 : 1.1} color={stage.light.sun} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
         <planeGeometry args={[3000, 3000]} />
-        <meshStandardMaterial ref={floor} color={GROUND[0]} />
+        <meshStandardMaterial ref={floor} color={stage.ground[0]} />
       </mesh>
-      <Road map={map} />
+      <Road map={map} stage={stage} />
+      <RaceProps3D placements={scenery} viewerRef={viewerS} />
+      <MysteryBoxes map={map} race={race} />
+      {budget.weather && !reducedMotion && <Weather stage={stage} />}
+      {!reducedMotion && <SpeedLines kick={kick} />}
+      <Confetti on={Boolean(race.ranking) && !reducedMotion} />
       <Gates map={map} />
-      <mesh ref={wall} visible={false}>
-        <boxGeometry args={[ROAD_W * 2 + 1, 2, 0.8]} />
-        <meshStandardMaterial map={stripes} />
-      </mesh>
+      <group ref={obstacle} visible={false}>
+        {obstacleKind && <ObstacleModel key={`${race.corner}${obstacleKind}`} kind={obstacleKind} />}
+      </group>
+      {players.map((p) => (
+        <Trail key={`trail${p.studentId}`} target={{ get current() { return groups.current[p.studentId] ?? null; } }} vehicle={kinds[p.studentId] ?? 'kart'} />
+      ))}
       {players.map((p, i) => {
         const vehicle = kinds[p.studentId] ?? 'kart';
         const colors = driftColors(p.heroId ?? '');
         return (
           <group key={p.studentId} ref={(g) => { groups.current[p.studentId] = g; }}>
             <group ref={(g) => { bodies.current[p.studentId] = g; }}>
-              <VehicleBody vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} />
-              <HeroSprite heroId={p.heroId ?? ''} vehicle={vehicle} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} />
+              <RaceRig3D vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
+                steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} />
             </group>
             <group ref={(g) => { sparks.current[p.studentId] = g; }} visible={false}>
               {Array.from({ length: PARTICLES }, (_, n) => (
@@ -299,8 +309,9 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
 
 /** The race seen from behind and above: one long road, the vehicles slowing into each corner. */
 export default function RaceScene3D(props: RaceScene3DProps) {
+  const dprMax = sceneBudget(touchFirstNow() ? 'low' : 'high').dpr;
   return (
-    <Canvas dpr={[1, 1.5]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: true }} style={{ position: 'absolute', inset: 0 }}>
+    <Canvas dpr={[1, dprMax]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: true }} style={{ position: 'absolute', inset: 0 }}>
       <Scene {...props} />
     </Canvas>
   );

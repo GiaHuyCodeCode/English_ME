@@ -34,7 +34,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   const isTeacherLogin = pathname === '/teacher/login';
   const isStudentLogin = pathname === '/login';
-  const isLobbyRoot = pathname === '/';
+  const isLobbyRoot = pathname === '/' || pathname === '/dev-race';
   const isTeacherArea = pathname?.startsWith('/teacher') && !isTeacherLogin;
   const isPublicAuthPage = isTeacherLogin || isStudentLogin || isLobbyRoot;
   const isOfflinePracticeRoute = /^\/student\/(?:lessons|dictation)\/[^/]+\/?$/.test(pathname || '');

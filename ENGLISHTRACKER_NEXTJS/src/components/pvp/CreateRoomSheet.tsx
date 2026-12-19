@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Minus, Pause, Play, Plus } from 'lucide-react';
 import type { Assignment } from '@/lib/types';
 import { canCreateRoom, clampSeconds, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, WORD_SECONDS_MAX, WORD_SECONDS_MIN, type RoomPace } from '@/lib/pvp/room-form';
-import { PVP_THEMES } from '@/lib/pvp/themes';
+import { PVP_THEMES, RACING_THEMES } from '@/lib/pvp/themes';
 import type { CreateRoomRequest } from '@/lib/pvp/api';
 import { useMusicTracks } from '@/lib/audio/useAuditionMusic';
 import type { MusicTrack } from '@/lib/audio/music-manifest';
@@ -105,6 +105,8 @@ export function CreateRoomSheet({
   const stopPreview = () => { preview.current?.pause(); preview.current = null; setPreviewId(null); };
   useEffect(() => () => { preview.current?.pause(); }, []);
   useEffect(() => { if (mode === 'DUEL') stopPreview(); }, [mode]);
+  // A race has its own stages; switching mode goes back to the random pick, valid for every mode.
+  useEffect(() => { setThemeId(RANDOM_THEME); }, [mode]);
   const togglePreview = (t: MusicTrack) => {
     if (previewId === t.id) { stopPreview(); return; }
     preview.current?.pause();
@@ -228,6 +230,28 @@ export function CreateRoomSheet({
               <Segmented<'PUBLIC' | 'PRIVATE'> label="Hiển thị" value={visibility} onChange={setVisibility} options={[['PUBLIC', 'Công khai'], ['PRIVATE', 'Riêng tư (chỉ mã phòng)']] as const} />
             </section>
 
+            {mode === 'RACING' ? (
+              <section>
+                <h3 className={title}>Ải</h3>
+                <div className="grid gap-2 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3" role="group" aria-label="Ải">
+                  <button type="button" aria-pressed={themeId === RANDOM_THEME} onClick={() => setThemeId(RANDOM_THEME)}
+                    className={`grid min-h-[44px] place-items-center rounded-md border-2 p-1.5 text-sm font-bold sm:col-span-3 md:col-span-1 lg:col-span-3 ${themeId === RANDOM_THEME ? 'border-[#c2185b] bg-black/5' : 'border-black/10'}`}>
+                    Ngẫu nhiên
+                  </button>
+                  {RACING_THEMES.map((t) => (
+                    <button key={t.id} type="button" aria-pressed={themeId === t.id} onClick={() => setThemeId(t.id)}
+                      className={`flex min-h-[44px] items-center gap-3 rounded-md border-2 p-1.5 text-left sm:block ${themeId === t.id ? 'border-[#c2185b] bg-black/5' : 'border-black/10'}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={t.thumb} alt="" width={320} height={150} className="aspect-[320/150] w-28 shrink-0 rounded object-cover sm:w-full" />
+                      <span className="block min-w-0 sm:mt-1.5">
+                        <span className="block text-sm font-bold">{t.label}</span>
+                        <span className="block text-xs opacity-75">{t.blurb}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : (
             <section>
               <h3 className={title}>Sàn đấu</h3>
               <div role="radiogroup" aria-label="Sàn đấu" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -248,6 +272,7 @@ export function CreateRoomSheet({
                 ))}
               </div>
             </section>
+            )}
           </div>
         </div>
 
