@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { HeroPicker } from '@/components/pvp/HeroPicker';
 import { PvpArena } from '@/components/pvp/PvpArena';
+import { PvpResult } from '@/components/pvp/PvpResult';
 import { HeroSprite } from '@/components/gacha/HeroSprite';
 import { getGachaState, refreshGachaState, subscribeGacha, getPlayStyle } from '@/lib/gacha/store';
 import { getCurrentUser } from '@/lib/local-store';
@@ -95,6 +96,8 @@ export default function PvpRoomPage() {
           </button>
         </section>
       )}
+
+      {state.phase === 'ended' && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 
       {(state.phase === 'question' || state.phase === 'between') && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
     </main>
