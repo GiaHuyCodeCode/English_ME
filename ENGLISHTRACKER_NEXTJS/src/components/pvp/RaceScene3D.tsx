@@ -5,7 +5,7 @@ import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { vehicleFor, type Vehicle } from '@/lib/pvp/race';
 import { terrainAtS, sampleAt, type RaceMap } from '@/lib/pvp/race-map';
-import { APPROACH, CRASH_BACK, DRIFT_MS, chaseCamera, racerS } from '@/lib/pvp/race-motion';
+import { APPROACH, CRASH_BACK, DODGE, DRIFT_MS, chaseCamera, lateralAt, racerS } from '@/lib/pvp/race-motion';
 import { driftColors } from '@/lib/pvp/race-drift';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { RaceView } from '@/lib/pvp/reducer';
@@ -16,6 +16,8 @@ import { buildScenery } from '@/lib/pvp/race-scenery';
 import { sceneBudget } from '@/lib/pvp/race-budget';
 import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 import { RaceProps3D } from './RaceProps3D';
+import { ObstacleModel } from './RaceObstacle3D';
+import { obstacleFor, type Hit } from '@/lib/pvp/race-obstacles';
 
 const ROAD_W = 4.5;
 /** Half-width of the painted verge: kept under a hairpin's radius (~13) so a tight bend cannot fold it over itself. */
@@ -86,16 +88,6 @@ function Gates({ map }: { map: RaceMap }) {
   );
 }
 
-function stripeTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 16;
-  const g = c.getContext('2d')!;
-  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e5484d'; g.fillRect(i * 16, 0, 16, 16); }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 const PARTICLES = 14;
 
 /** A gradient dome from horizon to zenith that follows the camera, so the sky never moves relative to the viewer. */
@@ -122,7 +114,7 @@ const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(functio
   );
 });
 
-interface RacerState { steer: number; s: number; from: number; cruiseKey: number; crashAt: number; mode: 'cruise' | 'window' }
+interface RacerState { lat: number; hit: Hit; steer: number; s: number; from: number; cruiseKey: number; crashAt: number; mode: 'cruise' | 'window' }
 
 export interface RaceScene3DProps {
   map: RaceMap;
@@ -141,9 +133,8 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const groups = useRef<Record<string, THREE.Group | null>>({});
   const bodies = useRef<Record<string, THREE.Group | null>>({});
   const sparks = useRef<Record<string, THREE.Group | null>>({});
-  const wall = useRef<THREE.Mesh>(null);
+  const obstacle = useRef<THREE.Group>(null);
   const floor = useRef<THREE.MeshStandardMaterial>(null);
-  const stripes = useMemo(() => stripeTexture(), []);
   const camPos = useRef(new THREE.Vector3(0, 14, -14));
   const [kinds, setKinds] = useState<Record<string, Vehicle>>({});
   const [flash, setFlash] = useState<Record<string, boolean>>({});
@@ -152,6 +143,8 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const budget = useMemo(() => sceneBudget(touchFirstNow() ? 'low' : 'high'), []);
   const scenery = useMemo(() => buildScenery(map, stage, seed, budget.maxPerKind, budget.propScale), [map, stage, seed, budget]);
   const viewerS = useRef(0);
+  const shown = race.corner >= 0 ? Math.min(race.corner, map.corners.length - 1) : -1;
+  const obstacleKind = shown >= 0 ? obstacleFor(stage.id, terrainAtS(map, map.corners[shown].apexS), shown, seed).kind : null;
   const sky = useRef<THREE.Mesh>(null);
   const raceRef = useRef(race);
   raceRef.current = race;
@@ -171,7 +164,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
 
     players.forEach((p, i) => {
       const id = p.studentId;
-      const st = (states.current[id] ??= { steer: 0, s: 0, from: 0, cruiseKey: -1, crashAt: 0, mode: 'cruise' });
+      const st = (states.current[id] ??= { lat: 0, hit: 'bump', steer: 0, s: 0, from: 0, cruiseKey: -1, crashAt: 0, mode: 'cruise' });
       let answered: number | null = null;
       if (open && corner) {
         const b = r.badges[id];
@@ -183,6 +176,8 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           const lost = r.lastCorner?.results.find((x) => x.playerId === id)?.judgment === 'MISS';
           st.cruiseKey = r.cruiseStartedAt;
           st.crashAt = lost && st.mode === 'window' ? now : 0;
+          const prev = Math.max(0, r.corner - 1);
+          st.hit = obstacleFor(stage.id, terrainAtS(map, map.corners[prev].apexS), prev, seed).hit;
           st.from = st.s - (st.crashAt ? CRASH_BACK : 0);
           st.mode = 'cruise';
         }
@@ -190,11 +185,13 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
         const k = Math.max(0, Math.min(1, (now - r.cruiseStartedAt) / Math.max(1, r.cruiseMs)));
         st.s = st.from + (target - st.from) * k;
       }
+      const target = open && corner ? lateralAt({ corner, behindUnits: behind(id), elapsedMs: elapsed, windowMs: r.windowMs, answeredAtMs: answered, crashed: false }) : 0;
+      st.lat += (target - st.lat) * Math.min(1, dt * 6);
       st.steer = smoothSteer(st.steer, steerAt(map, st.s), dt * 1000);
       steerRef(id).current = st.steer;
       const p3 = sampleAt(map, st.s);
       if (id === selfId) selfSample = p3;
-      const lane = (i - (players.length - 1) / 2) * 2.2;
+      const lane = (i - (players.length - 1) / 2) * 2.2 + st.lat * (corner?.dir ?? 1);
       const g = groups.current[id];
       const drifting = answered !== null && elapsed - answered < DRIFT_MS;
       const k = drifting ? (elapsed - (answered as number)) / DRIFT_MS : 0;
@@ -205,9 +202,12 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
         g.rotation.set(0, p3.heading + yaw, 0);
         const body = bodies.current[id];
         if (body) {
-          const shake = crashing && !reducedMotion ? Math.sin(now / 25) * 0.12 : 0;
-          body.rotation.z = shake;
-          body.position.y = crashing ? Math.abs(Math.sin(((now - st.crashAt) / CRASH_FLASH_MS) * Math.PI * 3)) * 0.6 : 0;
+          // A miss plays out by what was hit; for people who asked for less motion the red flash alone remains.
+          const k = crashing ? (now - st.crashAt) / CRASH_FLASH_MS : 0;
+          const move = crashing && !reducedMotion;
+          body.rotation.z = move ? Math.sin(now / 25) * 0.12 : 0;
+          body.rotation.y = move && st.hit === 'spin' ? (1 - (1 - k) * (1 - k)) * Math.PI * 2 : 0;
+          body.position.y = !move ? 0 : st.hit === 'sink' || st.hit === 'zap' ? -0.5 * Math.sin(Math.PI * k) : Math.abs(Math.sin(k * Math.PI * 3)) * 0.6;
         }
         const sp = sparks.current[id];
         if (sp) {
@@ -234,12 +234,14 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     camera.position.copy(camPos.current);
     camera.lookAt(...cam.lookAt);
     sky.current?.position.copy(camera.position);
-    if (wall.current) {
-      wall.current.visible = open;
-      if (open && corner) {
+    if (obstacle.current) {
+      obstacle.current.visible = corner !== null;
+      if (corner) {
+        // It stands on the outer half of the road at the apex; the dodge goes to the inner half.
         const w = sampleAt(map, corner.apexS + 2);
-        wall.current.position.set(w.x, 1, w.z);
-        wall.current.rotation.set(0, w.heading, 0);
+        const out = -DODGE * corner.dir;
+        obstacle.current.position.set(w.x + Math.cos(w.heading) * out, 0, w.z - Math.sin(w.heading) * out);
+        obstacle.current.rotation.set(0, w.heading, 0);
       }
     }
   });
@@ -258,10 +260,9 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       <Road map={map} stage={stage} />
       <RaceProps3D placements={scenery} viewerRef={viewerS} />
       <Gates map={map} />
-      <mesh ref={wall} visible={false}>
-        <boxGeometry args={[ROAD_W * 2 + 1, 2, 0.8]} />
-        <meshStandardMaterial map={stripes} />
-      </mesh>
+      <group ref={obstacle} visible={false}>
+        {obstacleKind && <ObstacleModel key={`${race.corner}${obstacleKind}`} kind={obstacleKind} />}
+      </group>
       {players.map((p, i) => {
         const vehicle = kinds[p.studentId] ?? 'kart';
         const colors = driftColors(p.heroId ?? '');
