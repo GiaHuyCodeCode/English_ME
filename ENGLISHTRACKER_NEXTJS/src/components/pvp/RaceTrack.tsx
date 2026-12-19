@@ -1,5 +1,7 @@
 'use client';
 
+import { Volume2, VolumeX } from 'lucide-react';
+import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
 import { ITEM_TEXT, cornerTransition, terrainForCorner, trackProgress, vehicleFor, zoneFractions } from '@/lib/pvp/race';
@@ -141,8 +143,9 @@ export function RaceTrack({
   const nextMystery = race ? race.mystery.includes(race.corner) : false;
 
   return (
-    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
-      <div className={`${styles.scene} lg:row-span-4`}>
+    <div className="mx-auto grid w-full max-w-[1200px] gap-3 text-white">
+      <div className="mx-auto w-full lg:max-w-[max(640px,calc((100vh-420px)*2))]"><ScaledStage baseWidth={640} baseHeight={320}>
+      <div className={styles.scene}>
         <p className={styles.chip}>#{myRank}<span className={styles.chipDim}> / {players.length}</span></p>
         <div className={styles.sign} aria-live="polite">
           {cornerOpen ? <><b>Khúc cua {cornerNo}/{corners}</b>{nextMystery ? <span className={styles.box}>?</span> : null}</> : cornerNo > 0 ? `Tới khúc cua ${cornerNo}/${corners}` : 'Xuất phát'}
@@ -195,8 +198,9 @@ export function RaceTrack({
         </div>
         <p className={styles.terrain} aria-hidden="true">{TERRAIN_LABEL[terrainForCorner(Math.max(0, race?.corner ?? 0), corners)]}</p>
       </div>
+      </ScaledStage></div>
 
-      <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold lg:col-start-1">
+      <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold">
         {(['top', 'side'] as const).map((a) => (
           <button key={a} type="button" aria-pressed={angle === a} onClick={() => pickAngle(a)}
             className={`min-h-[36px] rounded-md border px-3 ${angle === a ? 'border-white bg-white/20' : 'border-white/30 opacity-80'}`}>
@@ -204,15 +208,12 @@ export function RaceTrack({
           </button>
         ))}
         {onToggleMute && (
-          <button type="button" onClick={onToggleMute} aria-pressed={muted}
-            className="min-h-[36px] rounded-md border border-white/30 px-3 opacity-80">
-            {muted ? 'Bật nhạc' : 'Tắt nhạc'}
-          </button>
+          <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-9 w-9 place-items-center rounded-md border border-white/30 opacity-80">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         )}
       </div>
 
-      <div className="lg:col-start-2 lg:row-start-1"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} /></div>
-      {race?.lastCorner && !q && <p className="text-center lg:col-start-2 text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
+      <div className="mx-auto grid w-full max-w-[560px] gap-2 lg:max-w-[760px]"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} compact sfx={!muted} /></div>
+      {race?.lastCorner && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
     </div>
   );
 }

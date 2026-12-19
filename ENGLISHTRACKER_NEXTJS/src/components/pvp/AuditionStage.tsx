@@ -1,14 +1,21 @@
 'use client';
 
+import { Volume2, VolumeX } from 'lucide-react';
+import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
 import { shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
+import { formationSlots } from '@/lib/pvp/formation';
+import { rankBoard } from '@/lib/pvp/rank-board';
+import { playMiss, playPerfect } from '@/lib/pvp/answer-sfx';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { PvpViewState } from '@/lib/pvp/reducer';
 import { PVP_THEMES } from '@/lib/pvp/themes';
 import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
+import { RankBoard } from './RankBoard';
+import { StageDecor } from './StageDecor';
 import styles from './AuditionStage.module.css';
 
 const FRAME_MS = 1000 / 30;
@@ -97,6 +104,14 @@ export function AuditionStage({
     return () => clearTimeout(t);
   }, [newest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The viewer hears their own result: a chime on PERFECT, a buzz on a MISS or a wrong word.
+  useEffect(() => {
+    if (!newest || newest.playerId !== selfId || muted) return;
+    if (newest.judgment === 'PERFECT') playPerfect(newest.combo); else if (newest.judgment === 'MISS') playMiss();
+  }, [newest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
+  const selfWrong = a?.wrong[selfId] === true;
+  useEffect(() => { if (selfWrong && !muted) playMiss(); }, [selfWrong]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const wrongRef = useRef<Record<string, true>>({});
   wrongRef.current = a?.wrong ?? {};
   const draw = (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => {
@@ -110,66 +125,60 @@ export function AuditionStage({
   };
 
   const q = view.question;
-  const mine = a?.scores[selfId] ?? 0;
   const myCombo = a?.combos[selfId] ?? 0;
-  const ranked = [...players].sort((x, y) => (a?.scores[y.studentId] ?? 0) - (a?.scores[x.studentId] ?? 0));
+  const board = rankBoard(players.map((p) => ({ id: p.studentId, name: p.name })), a?.scores ?? {}, selfId);
+  const rankOf = new Map(rankBoard(players.map((p) => ({ id: p.studentId, name: p.name })), a?.scores ?? {}, selfId, players.length).map((r) => [r.id, r.rank]));
+  const slots = formationSlots(players.length);
   const locked = now < view.lockUntil;
   const total = a?.rounds ?? 0;
+  const zone = a?.zone ?? { from: 65, to: 75 };
 
   return (
-    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
-      <div className={`${styles.stage} lg:row-span-3`} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
-        <ol className={styles.chip} aria-label="Điểm từng người">
-          {ranked.map((p) => (
-            <li key={p.studentId} className={p.studentId === selfId ? styles.self : ''}>
-              <span className={styles.chipName}>{p.name}</span>
-              <b>{a?.scores[p.studentId] ?? 0}</b>
-              {p.studentId === selfId && myCombo > 1 ? <i> x{myCombo}</i> : null}
-            </li>
-          ))}
-        </ol>
-        <div className={styles.curtainL} aria-hidden="true" />
-        <div className={styles.curtainR} aria-hidden="true" />
-        <div className={styles.truss} aria-hidden="true" />
-        <div className={styles.lights} aria-hidden="true">
-          {Array.from({ length: 8 }, (_, i) => <span key={i} className={styles.lamp} />)}
-        </div>
-        <div className={styles.screen} aria-hidden="true">
-          {Array.from({ length: 12 }, (_, i) => <span key={i} className={styles.eq} />)}
-        </div>
-        <div className={`${styles.speaker} ${styles.speakerL}`} aria-hidden="true"><i /><i /></div>
-        <div className={`${styles.speaker} ${styles.speakerR}`} aria-hidden="true"><i /><i /></div>
-        <div className={styles.floor} aria-hidden="true" />
-        <div className={styles.row}>
-          {players.map((p, i) => {
+    <div className="mx-auto grid w-full max-w-[1200px] gap-3 text-white">
+      <div className="mx-auto w-full lg:max-w-[max(640px,calc((100vh-420px)*1.88))]"><ScaledStage baseWidth={640} baseHeight={340}>
+        <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
+          <StageDecor theme={theme.id} />
+          <div className={styles.board}>
+            <RankBoard rows={board} />
+            {myCombo > 1 && <p className={styles.combo}>Combo x{myCombo}</p>}
+          </div>
+          {players.map((p) => {
+            const rank = rankOf.get(p.studentId) ?? players.length;
+            const slot = slots.find((x) => x.rank === rank) ?? slots[0];
             const pop = pops[p.studentId];
+            const self = p.studentId === selfId;
             return (
-              <div key={p.studentId} className={`${styles.cell} ${i % 2 === 1 ? styles.back : ''}`}>
-                <div className={styles.pop} aria-live="polite">
-                  {pop && (
-                    <span key={pop.key} className={`${styles.badge} ${pop.judgment === 'PERFECT' ? styles.perfect : pop.judgment === 'GOOD' ? styles.good : styles.oops}`}>
-                      {pop.text}
-                    </span>
-                  )}
+              <div
+                key={p.studentId}
+                className={styles.spot}
+                style={{ ['--dx' as string]: slot.dx, ['--depth' as string]: slot.depth, zIndex: 10 - slot.depth }}
+              >
+                {rank === 1 && <i className={styles.pedestal} />}
+                <div className={styles.cell}>
+                  {rank === 1 && <svg className={styles.crown} viewBox="0 0 24 14" aria-hidden="true"><path d="M1 13 L3 3 L8 8 L12 1 L16 8 L21 3 L23 13 Z" fill="#fbbf24" stroke="#1a1330" strokeWidth="1.2" strokeLinejoin="round" /></svg>}
+                  <div className={styles.pop} aria-live="polite">
+                    {pop && pop.judgment !== 'PERFECT' && (
+                      <span key={pop.key} className={`${styles.badge} ${pop.judgment === 'PERFECT' ? styles.perfect : styles.oops}`}>{pop.text}</span>
+                    )}
+                  </div>
+                  {pop?.judgment === 'PERFECT' && self && <i key={`ring-${pop.key}`} className={styles.ring} />}
+                  <DancerCanvas player={p} draw={draw} />
+                  <p className={`${styles.name} ${self ? styles.selfName : ''}`}>{p.name}</p>
                 </div>
-                <DancerCanvas player={p} draw={draw} />
-                <p className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</p>
               </div>
             );
           })}
         </div>
+      </ScaledStage></div>
+
+      <div className="mx-auto grid w-full max-w-[560px] gap-2 lg:max-w-[760px]">
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
+          <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
+        </div>
+        <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} zone={zone} sfx={!muted} />
+        {a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
       </div>
-
-      <div className="flex items-center justify-between gap-2 text-sm lg:col-start-2 lg:row-start-2">
-        <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
-        <button type="button" onClick={onToggleMute} aria-pressed={muted} className="min-h-[44px] rounded-md border border-white/40 px-3 text-sm font-bold">
-          {muted ? 'Bật nhạc' : 'Tắt nhạc'}
-        </button>
-      </div>
-
-      <div className="lg:col-start-2 lg:row-start-1"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} /></div>
-
-      {a?.lastRound && !q && <p className="text-center text-sm opacity-90 lg:col-start-2">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
     </div>
   );
 }

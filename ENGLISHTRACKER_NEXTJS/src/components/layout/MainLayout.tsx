@@ -61,9 +61,11 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // The PvP arena uses the whole screen on a computer; other student pages keep the reading width.
+  const wide = pathname?.startsWith('/student/pvp');
   return (
     <div data-portal="student" data-zone={studentZone} className="tower-learning flex-1 min-h-[100dvh] w-full">
-      <main id="main-content" className="w-full min-h-[100dvh] px-3.5 py-5 md:px-8 md:py-7 max-w-[1200px] mx-auto">
+      <main id="main-content" className={`w-full min-h-[100dvh] px-3.5 py-5 md:px-8 md:py-7 mx-auto ${wide ? 'max-w-[1760px]' : 'max-w-[1200px]'}`}>
         {children}
       </main>
     </div>
