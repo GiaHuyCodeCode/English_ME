@@ -14,11 +14,17 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
- * Runs Racing rooms: a countdown, then for each corner a cruise (no input, the karts run) followed by one shared word
- * window. The clock is the server's; clients animate positions from the cruise length they are told.
+ * Runs Racing rooms: a countdown, then every racer runs the same corners on a clock of their own: a cruise to the
+ * corner (no input), the corner's word, and straight on to the next cruise the moment the word is answered. Nobody
+ * waits for anybody else; the race ends once every racer is home. The clock is the server's; clients animate each racer
+ * from the cruise length they are told.
  */
 public class RacingRunner implements ModeRunner {
-    static final long CRUISE_MS = 4_000;
+    static final long CRUISE_MS = 3_000;
+    /** After a right word the racer swings round the bend before the next cruise starts. */
+    static final long DRIFT_MS = 1_600;
+    /** After a miss the racer is thrown back off the obstacle before the next cruise starts. */
+    static final long CRASH_MS = 900;
     static final long WINDOW_MS = 9_000;
     static final long ROOM_LINGER_MS = 60_000;
 
@@ -29,11 +35,13 @@ public class RacingRunner implements ModeRunner {
         final DeckDealer dealer;
         final Map<UUID, String> names = new LinkedHashMap<>();
         long start;
-        int corner = -1;
-        long windowStartedAt;
         final long windowMs;
-        Question current;
-        PlannedHint shown;
+        /** The words, drawn once so every racer meets the same word at the same corner. */
+        final List<Question> words = new ArrayList<>();
+        final Map<UUID, Long> windowStartedAt = new ConcurrentHashMap<>();
+        final Map<UUID, PlannedHint> shown = new ConcurrentHashMap<>();
+        /** Where each racer is in their own cycle, for a player who reconnects. */
+        final Map<UUID, Long> cruiseEndsAt = new ConcurrentHashMap<>();
         final List<Cancellable> timers = new ArrayList<>();
         boolean ended;
         /** A room started with one player is a solo run: it only ends when that player leaves. */
@@ -45,6 +53,11 @@ public class RacingRunner implements ModeRunner {
             this.corners = engine.corners();
             this.dealer = dealer;
             this.windowMs = room.settings().racingWindowMs();
+        }
+
+        Question word(int corner) {
+            while (words.size() <= corner) words.add(dealer.next());
+            return words.get(corner);
         }
     }
 
@@ -113,88 +126,122 @@ public class RacingRunner implements ModeRunner {
         d.put("trackLength", RacingEngine.TRACK_LENGTH);
         d.put("mysteryCorners", r.engine.mysteryCorners());
         sendAll(r.room, new ServerMessage("race_start", d));
-        cruise(r, 0);
+        for (RoomPlayer p : r.room.players()) cruise(r, p.studentId(), CRUISE_MS);
     }
 
-    private long lapStart(Race r, int corner) { return r.start + corner * (CRUISE_MS + r.windowMs); }
-
-    private void cruise(Race r, int corner) {
-        r.corner = corner;
-        r.current = null;
-        sendAll(r.room, new ServerMessage("race_cruise", cruiseData(r, CRUISE_MS)));
-        at(r, lapStart(r, corner) + CRUISE_MS, () -> openWindow(r));
+    /** One racer runs to their next corner (or the finish line); the word opens when the cruise is over. */
+    private void cruise(Race r, UUID who, long cruiseMs) {
+        if (r.ended || r.engine.removed(who)) return;
+        r.shown.remove(who);
+        r.cruiseEndsAt.put(who, nowMs.getAsLong() + cruiseMs);
+        sendAll(r.room, new ServerMessage("race_cruise", cruiseData(r, who, cruiseMs)));
+        if (r.engine.finished(who)) {
+            // The last racer's run to the line is still on screen: the ranking follows once it is over.
+            at(r, nowMs.getAsLong() + cruiseMs, () -> { if (r.engine.allFinished()) finish(r); });
+            return;
+        }
+        at(r, nowMs.getAsLong() + cruiseMs, () -> openWindow(r, who));
     }
 
-    private Map<String, Object> cruiseData(Race r, long cruiseMs) {
+    private Map<String, Object> cruiseData(Race r, UUID who, long cruiseMs) {
         Map<String, Object> positions = new LinkedHashMap<>();
-        for (RoomPlayer p : r.room.players()) positions.put(p.studentId().toString(), r.engine.position(p.studentId(), r.corner));
+        for (RoomPlayer p : r.room.players()) positions.put(p.studentId().toString(), r.engine.position(p.studentId()));
         Map<String, Object> d = new LinkedHashMap<>();
-        d.put("corner", r.corner);
+        d.put("playerId", who.toString());
+        d.put("corner", r.engine.corner(who));
         d.put("cruiseMs", cruiseMs);
         d.put("positions", positions);
         return d;
     }
 
-    private void openWindow(Race r) {
-        Question q = r.dealer.next();
-        r.current = q;
-        r.windowStartedAt = nowMs.getAsLong();
-        r.engine.startCorner(q, r.corner, r.windowStartedAt, r.windowMs);
-        r.shown = q.hints().isEmpty() ? null : q.hints().get(rng.nextInt(q.hints().size()));
-        Map<String, Object> d = new LinkedHashMap<>();
-        d.put("questionId", q.id());
-        d.put("index", r.corner + 1);
-        d.put("timeoutMs", r.windowMs);
-        if (!q.choices().isEmpty()) d.put("choices", q.choices());
-        sendAll(r.room, new ServerMessage("question_start", d));
-        if (r.shown != null) sendAll(r.room, new ServerMessage("hint", hintData(q.id(), r.shown)));
-        at(r, r.windowStartedAt + r.windowMs, () -> closeWindow(r));
+    private void openWindow(Race r, UUID who) {
+        if (r.engine.removed(who)) return;
+        int corner = r.engine.corner(who);
+        Question q = r.word(corner);
+        long now = nowMs.getAsLong();
+        r.windowStartedAt.put(who, now);
+        r.cruiseEndsAt.remove(who);
+        r.engine.open(who, q, now, r.windowMs);
+        PlannedHint shown = q.hints().isEmpty() ? null : q.hints().get(rng.nextInt(q.hints().size()));
+        if (shown != null) r.shown.put(who, shown); else r.shown.remove(who);
+        sendAll(r.room, new ServerMessage("race_window", windowData(r, who, r.windowMs, 0)));
+        out.send(who, new ServerMessage("question_start", questionData(q, corner, r.windowMs)));
+        if (shown != null) out.send(who, new ServerMessage("hint", hintData(q.id(), shown)));
+        at(r, now + r.windowMs, () -> closeWindow(r, who, corner));
     }
 
-    private void closeWindow(Race r) {
-        Question q = r.current;
-        List<CornerOutcome> results = r.engine.closeCorner();
-        r.current = null;
-        List<Map<String, Object>> rows = new ArrayList<>();
-        for (CornerOutcome o : results) {
-            Map<String, Object> d = new LinkedHashMap<>();
-            d.put("playerId", o.player().toString());
-            d.put("judgment", o.judgment().name());
-            d.put("delta", o.delta());
-            d.put("combo", o.combo());
-            d.put("item", o.item() == null ? null : o.item().name());
-            d.put("position", r.engine.position(o.player(), r.corner));
-            rows.add(d);
-        }
+    private Map<String, Object> windowData(Race r, UUID who, long windowMs, long elapsedMs) {
         Map<String, Object> d = new LinkedHashMap<>();
-        d.put("corner", r.corner);
+        d.put("playerId", who.toString());
+        d.put("corner", r.engine.corner(who));
+        d.put("windowMs", windowMs);
+        d.put("elapsedMs", elapsedMs);
+        return d;
+    }
+
+    private Map<String, Object> questionData(Question q, int corner, long timeoutMs) {
+        Map<String, Object> d = new LinkedHashMap<>();
         d.put("questionId", q.id());
-        d.put("answer", q.card().word());
-        d.put("results", rows);
-        sendAll(r.room, new ServerMessage("race_corner", d));
-        if (r.corner + 1 < r.corners) cruise(r, r.corner + 1);
-        else finish(r);
+        d.put("index", corner + 1);
+        d.put("timeoutMs", timeoutMs);
+        if (!q.choices().isEmpty()) d.put("choices", q.choices());
+        return d;
+    }
+
+    /** The racer's word is over (answered, or out of time): score it, tell everyone, and start their next cruise. */
+    private void closeWindow(Race r, UUID who, int corner) {
+        if (r.engine.removed(who) || !r.engine.isOpen(who) || r.engine.corner(who) != corner) return;
+        Question q = r.word(corner);
+        CornerOutcome o = r.engine.closeCorner(who);
+        r.windowStartedAt.remove(who);
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("playerId", o.player().toString());
+        row.put("judgment", o.judgment().name());
+        row.put("delta", o.delta());
+        row.put("combo", o.combo());
+        row.put("item", o.item() == null ? null : o.item().name());
+        row.put("position", r.engine.checkpoint(o.player(), corner));
+        // The word is only revealed to the racer it belongs to: the others have not reached it yet.
+        Map<String, Object> own = new LinkedHashMap<>();
+        own.put("corner", corner);
+        own.put("playerId", who.toString());
+        own.put("questionId", q.id());
+        own.put("answer", q.card().word());
+        own.put("results", List.of(row));
+        Map<String, Object> others = new LinkedHashMap<>(own);
+        others.put("questionId", null);
+        others.put("answer", null);
+        for (RoomPlayer p : r.room.players()) {
+            out.send(p.studentId(), new ServerMessage("race_corner", p.studentId().equals(who) ? own : others));
+        }
+        long pause = o.judgment() == AuditionEngine.Judgment.MISS ? CRASH_MS : DRIFT_MS;
+        at(r, nowMs.getAsLong() + pause, () -> cruise(r, who, CRUISE_MS));
     }
 
     @Override
     public void onAnswer(Room room, UUID student, String questionId, String text) {
         synchronized (room) {
             Race r = races.get(room.code());
-            if (r == null || r.ended || r.current == null || !r.current.id().equals(questionId)) return;
+            if (r == null || r.ended || r.engine.removed(student) || !r.engine.isOpen(student)) return;
+            Question q = r.word(r.engine.corner(student));
+            if (!q.id().equals(questionId)) return;
             SubmitResult res = r.engine.submit(student, text, nowMs.getAsLong());
             switch (res.kind()) {
                 case ACCEPTED -> {
                     Map<String, Object> d = new LinkedHashMap<>();
                     d.put("questionId", questionId);
                     d.put("playerId", student.toString());
+                    d.put("corner", r.engine.corner(student));
                     d.put("judgment", res.outcome().judgment().name());
-                    d.put("elapsedMs", nowMs.getAsLong() - r.windowStartedAt);
+                    d.put("elapsedMs", nowMs.getAsLong() - r.windowStartedAt.get(student));
                     sendAll(room, new ServerMessage("race_judgment", d));
+                    // A right word closes the racer's corner at once: they drift round the bend and run on.
+                    closeWindow(r, student, r.engine.corner(student));
                 }
                 case WRONG, LOCKED -> {
                     if (res.kind() == SubmitResult.Kind.WRONG) {
-                        sendAll(room, new ServerMessage("race_wrong",
-                                Map.of("questionId", questionId, "playerId", student.toString())));
+                        sendAll(room, new ServerMessage("race_wrong", Map.of("questionId", questionId,
+                                "playerId", student.toString(), "corner", r.engine.corner(student))));
                     }
                     Map<String, Object> d = new LinkedHashMap<>();
                     d.put("questionId", questionId);
@@ -212,18 +259,26 @@ public class RacingRunner implements ModeRunner {
     public void syncQuestion(Room room, UUID student) {
         synchronized (room) {
             Race r = races.get(room.code());
-            if (r == null || r.ended || r.corner < 0) return;
-            long remainingCruise = Math.max(0, lapStart(r, r.corner) + CRUISE_MS - nowMs.getAsLong());
-            out.send(student, new ServerMessage("race_cruise", cruiseData(r, remainingCruise)));
-            if (r.current == null) return;
-            long remaining = Math.max(0, r.windowMs - (nowMs.getAsLong() - r.windowStartedAt));
-            Map<String, Object> d = new LinkedHashMap<>();
-            d.put("questionId", r.current.id());
-            d.put("index", r.corner + 1);
-            d.put("timeoutMs", remaining);
-            if (!r.current.choices().isEmpty()) d.put("choices", r.current.choices());
-            out.send(student, new ServerMessage("question_start", d));
-            if (r.shown != null) out.send(student, new ServerMessage("hint", hintData(r.current.id(), r.shown)));
+            if (r == null || r.ended) return;
+            long now = nowMs.getAsLong();
+            for (RoomPlayer p : room.players()) {
+                UUID who = p.studentId();
+                if (r.engine.removed(who)) continue;
+                Long opened = r.windowStartedAt.get(who);
+                if (opened != null && r.engine.isOpen(who)) {
+                    long elapsed = Math.max(0, now - opened);
+                    out.send(student, new ServerMessage("race_window", windowData(r, who, r.windowMs, elapsed)));
+                    if (who.equals(student)) {
+                        Question q = r.word(r.engine.corner(who));
+                        out.send(student, new ServerMessage("question_start", questionData(q, r.engine.corner(who), Math.max(0, r.windowMs - elapsed))));
+                        PlannedHint shown = r.shown.get(who);
+                        if (shown != null) out.send(student, new ServerMessage("hint", hintData(q.id(), shown)));
+                    }
+                } else {
+                    long left = Math.max(0, r.cruiseEndsAt.getOrDefault(who, now) - now);
+                    out.send(student, new ServerMessage("race_cruise", cruiseData(r, who, left)));
+                }
+            }
         }
     }
 
@@ -237,11 +292,12 @@ public class RacingRunner implements ModeRunner {
             room.setPlayers(rest);
             if (!rest.isEmpty() && room.hostId().equals(student)) room.hostId(rest.get(0).studentId());
             roomBroadcast.accept(room);
-            if (r.engine.activePlayers() < (r.solo ? 1 : 2)) finish(r);
+            if (r.engine.activePlayers() < (r.solo ? 1 : 2) || r.engine.allFinished()) finish(r);
         }
     }
 
     private void finish(Race r) {
+        if (r.ended) return;
         r.ended = true;
         r.timers.forEach(Cancellable::cancel);
         List<Map<String, Object>> ranking = new ArrayList<>();

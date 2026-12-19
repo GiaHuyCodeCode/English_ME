@@ -40,43 +40,13 @@ function Body({ vehicle, color }: { vehicle: Vehicle; color: string }) {
   );
 }
 
-/** Behind the hero: the oar on the far side of the boat, so the rower pulls one on each side. */
-function Back({ vehicle }: { vehicle: Vehicle }) {
-  if (vehicle !== 'boat') return null;
-  return (
-    <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true">
-      <g className={styles.oarFar}>
-        <line x1="40" y1="14" x2="62" y2="27" stroke="#6b431f" strokeWidth="2.2" strokeLinecap="round" />
-        <ellipse cx="63" cy="28" rx="4" ry="1.8" transform="rotate(32 63 28)" fill="#8a5a2b" />
-      </g>
-    </svg>
-  );
-}
-
 function Front({ vehicle }: { vehicle: Vehicle }) {
-  if (vehicle === 'kart') {
-    return (
-      <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true">
-        <line x1="45" y1="22" x2="41" y2="12" stroke="#2b3145" strokeWidth="2" strokeLinecap="round" />
-        <g className={styles.wheel}><ellipse cx="41" cy="11" rx="2.6" ry="5.5" fill="none" stroke="#161a26" strokeWidth="2" /></g>
-      </svg>
-    );
-  }
-  if (vehicle === 'boat') {
-    return (
-      <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true">
-        <g className={styles.oar}>
-          <line x1="36" y1="15" x2="60" y2="30" stroke="#8a5a2b" strokeWidth="2.4" strokeLinecap="round" />
-          <ellipse cx="61" cy="31" rx="4.5" ry="2" transform="rotate(32 61 31)" fill="#a9733a" />
-        </g>
-      </svg>
-    );
-  }
+  // The wheel, the oars and the yoke are held by the hero itself (drawn with it), so nothing floats in front here.
+  if (vehicle !== 'plane') return null;
   return (
     <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true" style={{ overflow: "visible" }}>
       <path d="M23 21 Q22 -21 41 -21 Q60 -21 59 21 Z" fill="#bfe3ff" opacity=".35" stroke="#fff" strokeWidth="1.4" />
-      <g className={styles.yoke}><line x1="47" y1="21" x2="43" y2="13" stroke="#2b3145" strokeWidth="2" strokeLinecap="round" /></g>
-      <g className={styles.prop}><ellipse cx="70.5" cy="19" rx="1.8" ry="9" fill="#1f2433" opacity=".6" /></g>
+            <g className={styles.prop}><ellipse cx="70.5" cy="19" rx="1.8" ry="9" fill="#1f2433" opacity=".6" /></g>
     </svg>
   );
 }
@@ -89,6 +59,7 @@ export function paintSeatedHero(ctx: CanvasRenderingContext2D, heroId: string, v
   drawHero3DToCanvas(ctx, {
     warriorId: heroId, form: 1, pose: 'idle', time: timeSec, useBake: false, noWeapon: true,
     danceJoints: seatedJoints(vehicle, timeSec, crashed, view, steer),
+    held: vehicle === 'boat' ? 'oars' : vehicle === 'kart' ? 'wheel' : 'yoke', steer,
   });
 }
 
@@ -119,7 +90,6 @@ export function RaceRider({ vehicle, color, heroId, crashed, drifting }: { vehic
   return (
     <span className={`${styles.rig} ${styles[vehicle]}`}>
       <span className={`${styles.slide} ${drifting ? styles.drift : ''}`}>
-        <Back vehicle={vehicle} />
         <span className={styles.hero}><SeatedHero heroId={heroId} vehicle={vehicle} crashed={Boolean(crashed)} /></span>
         <span className={styles.body}><Body vehicle={vehicle} color={color} /></span>
         <Front vehicle={vehicle} />

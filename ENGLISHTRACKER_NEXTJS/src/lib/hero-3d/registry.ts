@@ -22,6 +22,7 @@ import { type EvolutionTier } from './canon-overrides';
 import { resolveTierOverride } from './tier-gear';
 import { applyHero3DMoveAndPose } from './moves-3d';
 import { danceJoints, type DanceJoints } from './dances-3d';
+import { poseHeld, type Held } from './held-items';
 import {
   createSharedHero3DSkeleton,
   type FacialExpression,
@@ -306,6 +307,9 @@ export interface DrawHero3DOptions {
   danceJoints?: DanceJoints;
   /** Dancing and driving heroes are unarmed: the weapon only shows in the waiting room. */
   noWeapon?: boolean;
+  /** Racing: the wheel, oars or yoke the seated hero grips, fitted to the hands; `steer` (-1..1) turns the wheel. */
+  held?: Held;
+  steer?: number;
 }
 
 function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?: Boss3DId): Hero3DSkeleton {
@@ -367,6 +371,7 @@ function render3DDirect(
 
   rig.weaponSocketR.visible = !opts.noWeapon;
   rig.weaponSocketL.visible = !opts.noWeapon;
+  poseHeld(rig, opts.held, opts.steer ?? 0);
   const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
   const isPolearm = POLEARM_WEAPON_KINDS.has(wKind);
   if (isIdleFront) {

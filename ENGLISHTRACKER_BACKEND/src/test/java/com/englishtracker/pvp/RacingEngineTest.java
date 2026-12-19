@@ -33,13 +33,17 @@ class RacingEngineTest {
         return out.stream().filter(o -> o.player().equals(who)).findFirst().orElseThrow();
     }
 
-    /** Plays corner `i` (0-based): a answers at `aAt` (or never when null), b likewise. */
+    /** Plays one corner for one racer: the word opens at `t0`, they answer `at` ms in (or never when null). */
+    private CornerOutcome run(RacingEngine r, UUID who, String word, long t0, Long at) {
+        r.open(who, q(word), t0, W);
+        if (at != null) r.submit(who, word, t0 + at);
+        return r.closeCorner(who);
+    }
+
+    /** Plays corner `i` for both racers, each on their own clock. */
     private List<CornerOutcome> corner(int i, Long aAt, Long bAt) {
         long t0 = i * 100_000L;
-        race.startCorner(q("w" + i), i, t0, W);
-        if (aAt != null) race.submit(a, "w" + i, t0 + aAt);
-        if (bAt != null) race.submit(b, "w" + i, t0 + bAt);
-        return race.closeCorner();
+        return List.of(run(race, a, "w" + i, t0, aAt), run(race, b, "w" + i, t0 + 777, bAt));
     }
 
     @Test
@@ -57,8 +61,9 @@ class RacingEngineTest {
 
     @Test
     void positionsStartOnTheCheckpointGrid() {
-        assertEquals(RacingEngine.SEGMENT, race.position(a, 0));
-        assertEquals(RacingEngine.TRACK_LENGTH, race.position(a, RacingEngine.CORNERS - 1));
+        assertEquals(RacingEngine.SEGMENT, race.position(a));
+        for (int i = 0; i < RacingEngine.CORNERS; i++) run(race, a, "w" + i, i * 100_000L, null);
+        assertEquals(RacingEngine.TRACK_LENGTH - RacingEngine.MAX_BEHIND, race.position(a), "misses stack up behind the finish, but only so far");
     }
 
     @Test
@@ -67,23 +72,23 @@ class RacingEngineTest {
         assertEquals(Judgment.PERFECT, of(out, a).judgment());
         assertEquals(gainAt(500), of(out, a).delta());
         assertEquals(gainAt(8_000), of(out, b).delta());
-        List<CornerOutcome> next = corner(2, null, 500L);
+        List<CornerOutcome> next = corner(1, null, 500L);
         assertEquals(-20, of(next, a).delta());
     }
 
     @Test
     void theGapAddsToTheCheckpointPosition() {
         corner(0, 500L, null);
-        assertEquals(RacingEngine.SEGMENT * 2 + gainAt(500), race.position(a, 1));
-        assertEquals(RacingEngine.SEGMENT * 2 - 20, race.position(b, 1));
+        assertEquals(RacingEngine.SEGMENT * 2 + gainAt(500), race.position(a));
+        assertEquals(RacingEngine.SEGMENT * 2 - 20, race.position(b));
     }
 
     @Test
     void aWrongTryDoesNotMoveYouAndAMissCannotPushYouBehindTheStart() {
-        race.startCorner(q("w0"), 0, 0, W);
+        race.open(a, q("w0"), 0, W);
         assertEquals(AuditionEngine.SubmitResult.Kind.WRONG, race.submit(a, "zzz", 100).kind());
-        race.closeCorner();
-        for (int i = 1; i < 30; i++) corner(i, null, null);
+        race.closeCorner(a);
+        for (int i = 1; i < 30; i++) run(race, a, "w" + i, i * 100_000L, null);
         assertTrue(race.gap(a) >= -RacingEngine.MAX_BEHIND);
     }
 
@@ -108,12 +113,12 @@ class RacingEngineTest {
         boolean sawBoost = false, sawShield = false;
         for (int seed = 0; seed < 60; seed++) {
             RacingEngine r = new RacingEngine(List.of(a, b), new Random(seed));
-            r.startCorner(q("x"), 1, 0, W);
-            r.submit(a, "x", 100);
-            CornerOutcome oa = r.closeCorner().stream().filter(o -> o.player().equals(a)).findFirst().orElseThrow();
-            // a leads (b missed), so a slow prize turns into a boost.
-            if (oa.item() == Item.BOOST) { sawBoost = true; assertEquals(gainAt(100) + RacingEngine.BOOST, r.gap(a)); }
-            if (oa.item() == Item.SHIELD) { sawShield = true; assertEquals(gainAt(100), r.gap(a)); }
+            run(r, a, "w", 0L, null); // corner 0: a stumbles, so b below is never ahead
+            int start = r.gap(a);
+            CornerOutcome oa = run(r, a, "x", 100_000L, 100L); // corner 1 carries a box
+            // b has not moved, so a is already in front once back on form and a slow prize turns into a boost.
+            if (oa.item() == Item.BOOST) { sawBoost = true; assertEquals(start + gainAt(100) + RacingEngine.BOOST, r.gap(a)); }
+            if (oa.item() == Item.SHIELD) { sawShield = true; assertEquals(start + gainAt(100), r.gap(a)); }
             assertNotEquals(Item.SLOW_LEADER, oa.item());
         }
         assertTrue(sawBoost && sawShield);
@@ -124,15 +129,13 @@ class RacingEngineTest {
         boolean hit = false;
         for (int seed = 0; seed < 100 && !hit; seed++) {
             RacingEngine r = new RacingEngine(List.of(a, b), new Random(seed));
-            r.startCorner(q("w"), 0, 0, W);
-            r.submit(b, "w", 100);
-            r.closeCorner(); // b +40, a -20
-            r.startCorner(q("x"), 1, 100_000, W);
-            r.submit(a, "x", 108_000);
-            CornerOutcome oa = r.closeCorner().stream().filter(o -> o.player().equals(a)).findFirst().orElseThrow();
+            run(r, b, "w", 0L, 100L); // b is quick at corner 0 (+gain), and is now heading to corner 1
+            run(r, b, "x", 50_000L, null); // and stumbles on corner 1 (-20) but still stays ahead of a's checkpoint
+            run(r, a, "w", 0L, null); // a: -20 at corner 0
+            CornerOutcome oa = run(r, a, "x", 100_000L, 8_000L); // a answers corner 1 late: a box
             if (oa.item() == Item.SLOW_LEADER) {
                 hit = true;
-                assertEquals(gainAt(100) - 20 - RacingEngine.SLOW, r.gap(b)); // b missed corner 1, then got slowed
+                assertEquals(gainAt(100) - 20 - RacingEngine.SLOW, r.gap(b));
             }
         }
         assertTrue(hit, "slow was drawn at least once");
@@ -142,20 +145,37 @@ class RacingEngineTest {
     void aShieldCancelsTheNextStumble() {
         for (int seed = 0; seed < 200; seed++) {
             RacingEngine r = new RacingEngine(List.of(a, b), new Random(seed));
-            r.startCorner(q("x"), 1, 0, W);
-            r.submit(a, "x", 100);
-            CornerOutcome oa = r.closeCorner().stream().filter(o -> o.player().equals(a)).findFirst().orElseThrow();
+            run(r, a, "w", 0L, 100L);
+            CornerOutcome oa = run(r, a, "x", 100_000L, 100L); // corner 1 carries a box
             if (oa.item() != Item.SHIELD) continue;
             int before = r.gap(a);
-            r.startCorner(q("y"), 2, 100_000, W);
-            CornerOutcome miss = r.closeCorner().stream().filter(o -> o.player().equals(a)).findFirst().orElseThrow();
+            CornerOutcome miss = run(r, a, "y", 200_000L, null);
             assertEquals(0, miss.delta());
             assertEquals(before, r.gap(a));
-            r.startCorner(q("z"), 3, 200_000, W);
-            assertEquals(-20, r.closeCorner().stream().filter(o -> o.player().equals(a)).findFirst().orElseThrow().delta());
+            assertEquals(-20, run(r, a, "z", 300_000L, null).delta());
             return;
         }
         fail("never drew a shield");
+    }
+
+    @Test
+    void racersRunOnClocksOfTheirOwn() {
+        run(race, a, "w0", 0L, 100L);
+        run(race, a, "w1", 5_000L, 100L);
+        assertEquals(2, race.corner(a));
+        assertEquals(0, race.corner(b), "b has not moved: nobody waits for anybody");
+        run(race, b, "w0", 20_000L, null);
+        assertEquals(1, race.corner(b));
+        assertFalse(race.allFinished());
+    }
+
+    @Test
+    void theRaceIsOverOnceEveryRacerStillInIsHome() {
+        for (int i = 0; i < RacingEngine.CORNERS; i++) run(race, a, "w" + i, i * 10_000L, 100L);
+        assertTrue(race.finished(a));
+        assertFalse(race.allFinished());
+        race.remove(b);
+        assertTrue(race.allFinished());
     }
 
     @Test
@@ -182,8 +202,9 @@ class RacingEngineTest {
     @Test
     void aRemovedPlayerStopsBeingTracked() {
         race.remove(b);
-        race.startCorner(q("q"), 0, 0, W);
-        assertEquals(1, race.closeCorner().size());
+        race.open(b, q("q"), 0, W);
+        assertEquals(AuditionEngine.SubmitResult.Kind.IGNORED, race.submit(b, "q", 10).kind());
+        assertEquals(1, race.activePlayers());
     }
 
     @Test
@@ -199,17 +220,13 @@ class RacingEngineTest {
         int best = 0;
         for (int i = 0; i < 20; i++) {
             long t0 = i * 100_000L;
-            long20.startCorner(q("w" + i), i, t0, W);
-            long20.submit(a, "w" + i, t0 + 100);
-            long20.closeCorner();
+            run(long20, a, "w" + i, t0, 100L);
         }
         best = long20.gap(a);
         // 8 corners of perfect answers earn about 8*60 + items; 20 corners must stay in the same ballpark.
         assertTrue(best < 700, "gap was " + best);
-        assertEquals(TRACKLESS_SEGMENT(20), long20.position(a, 0) - long20.gap(a));
+        assertEquals(RacingEngine.TRACK_LENGTH, long20.position(a) - long20.gap(a));
     }
-
-    private static int TRACKLESS_SEGMENT(int corners) { return RacingEngine.TRACK_LENGTH / corners; }
 
     @Test
     void mysteryBoxesSitOnEverySecondCornerExceptTheLast() {

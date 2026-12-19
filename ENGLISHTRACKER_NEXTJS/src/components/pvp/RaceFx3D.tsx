@@ -65,7 +65,7 @@ export function Weather({ stage }: { stage: StageDef }) {
 }
 
 /** A gold box floating on the inner half of the road before each mystery corner, until the field has gone by. */
-export function MysteryBoxes({ map, race }: { map: RaceMap; race: RaceView }) {
+export function MysteryBoxes({ map, race, selfId }: { map: RaceMap; race: RaceView; selfId: string }) {
   const refs = useRef<Array<THREE.Group | null>>([]);
   const spots = useMemo(() => race.mystery.filter((i) => i < map.corners.length).map((i) => {
     const c = map.corners[i];
@@ -77,7 +77,7 @@ export function MysteryBoxes({ map, race }: { map: RaceMap; race: RaceView }) {
     spots.forEach((sp, n) => {
       const g = refs.current[n];
       if (!g) return;
-      g.visible = sp.i >= race.corner;
+      g.visible = sp.i >= (race.racers[selfId]?.corner ?? 0);
       g.rotation.y = clock.elapsedTime * 1.6;
       g.position.y = 1.3 + Math.sin(clock.elapsedTime * 2 + n) * 0.2;
     });

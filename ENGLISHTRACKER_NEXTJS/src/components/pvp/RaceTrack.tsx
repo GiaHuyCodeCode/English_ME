@@ -16,6 +16,9 @@ import type { PvpViewState } from '@/lib/pvp/reducer';
 import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
 import { RaceRider } from './RaceVehicles';
 import { RaceCorner } from './RaceCorner';
+import { PinnedMatch } from './PinnedMatch';
+import { PVP_THEMES } from '@/lib/pvp/themes';
+import type { ReactNode } from 'react';
 import styles from './RaceTrack.module.css';
 
 const RaceScene3D = dynamic(() => import('./RaceScene3D'), { ssr: false });
@@ -41,7 +44,9 @@ export function RaceTrack({
   playClip,
   muted,
   onToggleMute,
+  header,
 }: {
+  header?: ReactNode;
   view: PvpViewState;
   selfId: string;
   onAnswer: (text: string) => void;
@@ -75,6 +80,10 @@ export function RaceTrack({
   const positionOf = (id: string) => race?.positions[id] ?? 0;
   const myRank = 1 + players.filter((p) => positionOf(p.studentId) > positionOf(selfId)).length;
   const locked = now < view.lockUntil;
+  // Nobody waits for anybody: every racer is on their own corner, and this view follows the viewer's.
+  const selfLane = race?.racers[selfId];
+  const raceCorner = selfLane ? Math.min(selfLane.corner, (race?.corners ?? 1) - 1) : -1;
+  const finished = Boolean(selfLane && race && selfLane.corner >= race.corners);
 
   const badgeKey = useMemo(() => players.map((p) => `${p.studentId}:${race?.badges[p.studentId]?.seq ?? 0}`).join('|'), [players, race?.badges]);
   const itemKey = useMemo(() => players.map((p) => `${p.studentId}:${race?.items[p.studentId]?.seq ?? 0}`).join('|'), [players, race?.items]);
@@ -133,7 +142,7 @@ export function RaceTrack({
   // A wrong word (or a missed one) sends the vehicle straight into the wall of the corner, which throws it back.
   const [crash, setCrash] = useState<Record<string, { key: number; phase: 'hit' | 'back' }>>({});
   const crashedAt = useRef<Record<string, number>>({});
-  const hurt = (id: string, corner = race?.corner ?? -1) => {
+  const hurt = (id: string, corner = race?.racers[id]?.corner ?? -1) => {
     if (crashedAt.current[id] === corner) return;
     crashedAt.current[id] = corner;
     const key = Date.now();
@@ -145,11 +154,11 @@ export function RaceTrack({
     for (const id of wrongKey ? wrongKey.split(',') : []) hurt(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wrongKey]);
-  const lastKey = race?.lastCorner ? `${race.lastCorner.corner}` : '';
+  const crashKey = players.map((p) => `${p.studentId}:${race?.racers[p.studentId]?.crashAt ?? 0}`).join('|');
   useEffect(() => {
-    for (const r of race?.lastCorner?.results ?? []) if (r.judgment === 'MISS') hurt(r.playerId, race?.lastCorner?.corner);
+    for (const p of players) if ((race?.racers[p.studentId]?.crashAt ?? 0) > 0) hurt(p.studentId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastKey]);
+  }, [crashKey]);
 
   // A right word drifts the vehicle round the bend; it stays gone from the queue until the corner is over.
   const [passed, setPassed] = useState<Record<string, number>>({});
@@ -160,7 +169,7 @@ export function RaceTrack({
       const b = race?.badges[p.studentId];
       if (!b || seenSeq.current[p.studentId] === b.seq) continue;
       seenSeq.current[p.studentId] = b.seq;
-      const corner = race?.corner ?? -1;
+      const corner = race?.racers[p.studentId]?.corner ?? -1;
       setPassed((cur) => ({ ...cur, [p.studentId]: corner }));
       const id = p.studentId;
       const seq = b.seq;
@@ -171,26 +180,26 @@ export function RaceTrack({
   }, [badgeKey]);
 
   const cornerOpen = Boolean(q);
-  const viewCorner = q ? (race?.corner ?? 0) : (race?.lastCorner?.corner ?? race?.corner ?? 0);
+  const viewCorner = Math.max(0, q ? raceCorner : (race?.lastCorner?.corner ?? raceCorner));
   const crashing = Object.keys(crash).length > 0;
   const inCorner = angle === 'top' && (cornerOpen || crashing);
   const sideWall = angle === 'side' && (cornerOpen || crashing);
   // Side view: the wall stands just past the leader when the corner opens and stays put until the next cruise.
   const wallRef = useRef({ corner: -2, pos: 0 });
-  if (race && wallRef.current.corner !== race.corner) {
+  if (race && wallRef.current.corner !== raceCorner) {
     const lead = Math.max(0, ...players.map((p) => positionOf(p.studentId)));
-    wallRef.current = { corner: race.corner, pos: Math.min(length, lead + 110) };
+    wallRef.current = { corner: raceCorner, pos: Math.min(length, lead + 110) };
   }
   const wallProg = trackProgress(wallRef.current.pos, length);
   const zones = zoneFractions(corners);
   const bend = cornerTransition(viewCorner, corners);
-  const vehicle = vehicleFor(sideWall && q ? bend.to : terrainForCorner(Math.max(0, race?.corner ?? 0), corners));
+  const vehicle = vehicleFor(sideWall && q ? bend.to : terrainForCorner(Math.max(0, raceCorner), corners));
   const moveMs = cornerOpen ? 500 : Math.max(500, race?.cruiseMs ?? 4000);
-  const cornerNo = race && race.corner >= 0 ? race.corner + 1 : 0;
-  const nextMystery = race ? race.mystery.includes(race.corner) : false;
+  const cornerNo = raceCorner >= 0 ? raceCorner + 1 : 0;
+  const nextMystery = race ? race.mystery.includes(raceCorner) : false;
 
-  return (
-    <div className="grid w-full gap-2 text-white">
+  const theme = PVP_THEMES.find((t) => t.id === view.room?.themeId) ?? PVP_THEMES[0];
+  const stageNode = (
       <div className="relative w-full overflow-hidden rounded-xl">
       {/* The 3D view sits outside the zoomed layer: inside it the canvas would be measured and scaled twice and drift to a corner. */}
       {use3d && map && race && (
@@ -199,12 +208,12 @@ export function RaceTrack({
         </div>
       )}
       <ScaledStage baseWidth={640} baseHeight={320}>
-      <div className={`${styles.scene} ${use3d && map && race ? styles.sceneClear : ''}`}>
+      <div className={`${styles.scene} ${use3d && map && race ? styles.sceneClear : ''}`} data-race-scene>
         <p className={styles.chip}>#{myRank}<span className={styles.chipDim}> / {players.length}</span></p>
         {gap && <p className={styles.gap}>Cách {nameOf(gap.id)} {gap.meters} m</p>}
         <RaceBanner text={banner?.text ?? null} bannerKey={banner?.key ?? ''} />
         <div className={styles.sign} aria-live="polite">
-          {cornerOpen ? <><b>Khúc cua {cornerNo}/{corners}</b>{nextMystery ? <span className={styles.box}>?</span> : null}</> : cornerNo > 0 ? `Tới khúc cua ${cornerNo}/${corners}` : 'Xuất phát'}
+          {finished ? 'Về đích! Chờ các hero còn lại…' : cornerOpen ? <><b>Khúc cua {cornerNo}/{corners}</b>{nextMystery ? <span className={styles.box}>?</span> : null}</> : cornerNo > 0 ? `Tới khúc cua ${cornerNo}/${corners}` : 'Xuất phát'}
         </div>
 
         <div className={styles.strip} aria-hidden="true">
@@ -235,7 +244,7 @@ export function RaceTrack({
               <i className={`${styles.dashes} ${styles.rolling}`} aria-hidden="true" />
               <i className={styles.finish} aria-hidden="true" />
               {sideWall && (
-                <i key={`wall${race?.corner}`} className={`${styles.wall} ${crashing ? styles.wallHit : ''}`} style={{ left: `calc(${wallProg} * (100% - 120px) + 52px)` }} aria-hidden="true" />
+                <i key={`wall${raceCorner}`} className={`${styles.wall} ${crashing ? styles.wallHit : ''}`} style={{ left: `calc(${wallProg} * (100% - 120px) + 52px)` }} aria-hidden="true" />
               )}
               {players.map((p, i) => {
                 const home = trackProgress(positionOf(p.studentId), length);
@@ -256,10 +265,13 @@ export function RaceTrack({
           )}
         </div>
         )}
-        <p className={styles.terrain} aria-hidden="true">{TERRAIN_LABEL[terrainForCorner(Math.max(0, race?.corner ?? 0), corners)]}</p>
+        <p className={styles.terrain} aria-hidden="true">{TERRAIN_LABEL[terrainForCorner(Math.max(0, raceCorner), corners)]}</p>
       </div>
       </ScaledStage></div>
+  );
 
+  const dockNode = (
+    <>
       <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold">
         {!use3d && (['top', 'side'] as const).map((a) => (
           <button key={a} type="button" aria-pressed={angle === a} onClick={() => pickAngle(a)}
@@ -274,6 +286,8 @@ export function RaceTrack({
 
       <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} compact sfx={!muted} /></div>
       {race?.lastCorner && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
-    </div>
+    </>
   );
+
+  return <PinnedMatch active background={theme.css} header={header} stage={stageNode} dock={dockNode} aspect={null} />;
 }

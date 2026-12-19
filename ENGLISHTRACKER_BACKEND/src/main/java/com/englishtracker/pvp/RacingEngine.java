@@ -5,17 +5,16 @@ import com.englishtracker.pvp.AuditionEngine.SubmitResult;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
 
 /**
- * Racing: everyone cruises from corner to corner at the same pace and the word typed at each corner decides how far
- * ahead or behind of the pack they end up. A player's position is the corner's checkpoint plus their running gap.
+ * Racing: every racer runs the same corners at their own pace and nobody waits for anybody. The word typed at a corner
+ * decides how far ahead or behind the corner's checkpoint a racer ends up; a racer's position is the checkpoint they are
+ * heading to plus their running gap.
  */
 public final class RacingEngine {
     public enum Item { BOOST, SLOW_LEADER, SHIELD }
@@ -41,18 +40,22 @@ public final class RacingEngine {
     /** A stumble never drops anyone further than this behind their checkpoint. */
     static final int MAX_BEHIND = 100;
 
-    private final AuditionEngine judge;
+    private static final class Lane {
+        int gap, combo, perfects, goods, misses;
+        /** Corners already closed: the index of the corner the racer is heading to or standing at. */
+        int done;
+        boolean shield, removed, open;
+        Question question;
+        long startedAt, windowMs, lockedUntil = Long.MIN_VALUE;
+        long answeredAt = -1;
+        Judgment judged;
+    }
+
     private final Random rng;
     private final List<UUID> players;
-    private final Map<UUID, Integer> gaps = new LinkedHashMap<>();
-    private final Set<UUID> shields = new HashSet<>();
-    private final Set<UUID> removed = new HashSet<>();
-    private final Map<UUID, Long> answeredAt = new HashMap<>();
-    private long windowMs;
-    private long windowStart;
+    private final Map<UUID, Lane> lanes = new LinkedHashMap<>();
     private final int corners;
     private final int segment;
-    private int corner;
 
     public RacingEngine(List<UUID> players, Random rng) { this(players, rng, CORNERS); }
 
@@ -63,9 +66,8 @@ public final class RacingEngine {
         this.corners = corners;
         this.segment = TRACK_LENGTH / corners;
         this.players = List.copyOf(players);
-        this.judge = new AuditionEngine(players);
         this.rng = rng;
-        for (UUID p : players) gaps.put(p, 0);
+        for (UUID p : players) lanes.put(p, new Lane());
     }
 
     /** Every second corner carries a mystery box, except the last one: 1, 3, 5 on the default 8 corners. */
@@ -89,82 +91,121 @@ public final class RacingEngine {
         return Math.min(2, position * 3 / TRACK_LENGTH);
     }
 
-    public void startCorner(Question q, int index, long nowMs, long windowMs) {
-        this.corner = index;
-        this.windowMs = windowMs;
-        this.windowStart = nowMs;
-        answeredAt.clear();
-        judge.startRound(q, nowMs, windowMs);
+    private Lane lane(UUID p) { return lanes.get(p); }
+
+    /** The corner this racer is heading to or answering at; equals {@link #corners()} once the race is run. */
+    public int corner(UUID player) { return lane(player).done; }
+
+    public boolean finished(UUID player) { return lane(player).done >= corners; }
+
+    /** True once every racer still in the race has run all corners. */
+    public boolean allFinished() {
+        for (Lane l : lanes.values()) if (!l.removed && l.done < corners) return false;
+        return true;
     }
+
+    /** Opens the word of the racer's current corner. */
+    public void open(UUID player, Question q, long nowMs, long windowMs) {
+        Lane l = lane(player);
+        l.question = q;
+        l.startedAt = nowMs;
+        l.windowMs = windowMs;
+        l.open = true;
+        l.answeredAt = -1;
+        l.judged = null;
+        l.lockedUntil = Long.MIN_VALUE;
+    }
+
+    public boolean isOpen(UUID player) { return lane(player).open; }
 
     public SubmitResult submit(UUID player, String text, long nowMs) {
-        if (removed.contains(player)) return SubmitResult.of(SubmitResult.Kind.IGNORED);
-        SubmitResult res = judge.submit(player, text, nowMs);
-        if (res.kind() == SubmitResult.Kind.ACCEPTED && res.outcome().judgment() != Judgment.MISS) {
-            answeredAt.put(player, nowMs - windowStart);
+        Lane l = lanes.get(player);
+        if (l == null || l.removed || !l.open || l.judged != null) return SubmitResult.of(SubmitResult.Kind.IGNORED);
+        long elapsed = nowMs - l.startedAt;
+        if (elapsed < 0 || elapsed > l.windowMs) return SubmitResult.of(SubmitResult.Kind.IGNORED);
+        if (nowMs < l.lockedUntil) return SubmitResult.of(SubmitResult.Kind.LOCKED);
+        if (!AnswerNormalizer.matches(text, l.question.card().word())) {
+            l.lockedUntil = nowMs + AuditionEngine.WRONG_LOCK_MS;
+            return new SubmitResult(SubmitResult.Kind.WRONG, null, AuditionEngine.WRONG_LOCK_MS);
         }
-        return res;
+        boolean perfect = elapsed * 100 <= l.windowMs * AuditionEngine.PERFECT_PERCENT;
+        l.judged = perfect ? Judgment.PERFECT : Judgment.GOOD;
+        l.answeredAt = elapsed;
+        l.combo++;
+        if (perfect) l.perfects++; else l.goods++;
+        AuditionEngine.Outcome o = new AuditionEngine.Outcome(player, l.judged, 0, l.combo, 0);
+        return new SubmitResult(SubmitResult.Kind.ACCEPTED, o, 0);
     }
 
-    public int gap(UUID player) { return gaps.getOrDefault(player, 0); }
+    public int gap(UUID player) { return lane(player).gap; }
 
-    public int position(UUID player, int cornerIndex) { return segment * (cornerIndex + 1) + gap(player); }
+    /** Where the racer is on the track: the checkpoint of the corner they head to, plus their gap. */
+    public int position(UUID player) {
+        Lane l = lane(player);
+        return segment * Math.min(corners, l.done + 1) + l.gap;
+    }
+
+    /** Where the racer stood at the checkpoint of `corner`, with the gap they have now. */
+    public int checkpoint(UUID player, int corner) { return segment * (corner + 1) + lane(player).gap; }
 
     public void remove(UUID player) {
-        removed.add(player);
-        judge.remove(player);
+        Lane l = lane(player);
+        l.removed = true;
+        l.open = false;
     }
 
-    public int activePlayers() { return judge.activePlayers(); }
+    public boolean removed(UUID player) { return lane(player).removed; }
+
+    public int activePlayers() {
+        int n = 0;
+        for (Lane l : lanes.values()) if (!l.removed) n++;
+        return n;
+    }
 
     private void shift(UUID p, int by) {
-        gaps.merge(p, by, Integer::sum);
-        if (gaps.get(p) < -MAX_BEHIND) gaps.put(p, -MAX_BEHIND);
+        Lane l = lane(p);
+        l.gap = Math.max(-MAX_BEHIND, l.gap + by);
     }
 
-    /** Closes the corner: moves everyone by their result, then hands out the mystery box prizes. */
-    public List<CornerOutcome> closeCorner() {
-        List<AuditionEngine.Outcome> judged = judge.closeRound();
-        Map<UUID, Integer> deltas = new LinkedHashMap<>();
-        for (AuditionEngine.Outcome o : judged) {
-            int delta;
-            if (o.judgment() == Judgment.MISS) {
-                delta = shields.remove(o.player()) ? 0 : -scaled(MISS_LOSS);
-            } else {
-                long elapsed = Math.min(windowMs, answeredAt.getOrDefault(o.player(), windowMs));
-                int speed = Math.round(SPEED_RATE * (windowMs - elapsed) / 1000f);
-                delta = scaled(BASE_GAIN + speed + COMBO_STEP * Math.min(o.combo() - 1, COMBO_CAP));
-            }
-            deltas.put(o.player(), delta);
-            shift(o.player(), delta);
+    /** Closes one racer's corner: moves them by their result, then hands out the mystery box prize. */
+    public CornerOutcome closeCorner(UUID player) {
+        Lane l = lane(player);
+        int cornerIndex = l.done;
+        Judgment j = l.judged;
+        int delta;
+        if (j == null) {
+            j = Judgment.MISS;
+            l.combo = 0;
+            l.misses++;
+            if (l.shield) { l.shield = false; delta = 0; } else delta = -scaled(MISS_LOSS);
+        } else {
+            long elapsed = Math.min(l.windowMs, l.answeredAt < 0 ? l.windowMs : l.answeredAt);
+            int speed = Math.round(SPEED_RATE * (l.windowMs - elapsed) / 1000f);
+            delta = scaled(BASE_GAIN + speed + COMBO_STEP * Math.min(l.combo - 1, COMBO_CAP));
         }
-        Map<UUID, Item> items = new HashMap<>();
-        if (hasMysteryBox(corner, corners)) {
-            for (AuditionEngine.Outcome o : judged) {
-                if (o.judgment() != Judgment.MISS) items.put(o.player(), drawItem(o.player()));
-            }
-        }
-        List<CornerOutcome> out = new ArrayList<>();
-        for (AuditionEngine.Outcome o : judged) {
-            out.add(new CornerOutcome(o.player(), o.judgment(), deltas.get(o.player()), o.combo(), items.get(o.player()),
-                    gap(o.player())));
-        }
-        // Gaps may have moved again through items; report the final ones.
-        return out.stream().map(c -> new CornerOutcome(c.player(), c.judgment(), c.delta(), c.combo(), c.item(), gap(c.player()))).toList();
+        shift(player, delta);
+        Item item = null;
+        if (j != Judgment.MISS && hasMysteryBox(cornerIndex, corners)) item = drawItem(player);
+        int combo = l.combo;
+        l.open = false;
+        l.question = null;
+        l.judged = null;
+        l.done++;
+        return new CornerOutcome(player, j, delta, combo, item, l.gap);
     }
 
     private Item drawItem(UUID player) {
         Item item = Item.values()[rng.nextInt(Item.values().length)];
         switch (item) {
             case BOOST -> shift(player, scaled(BOOST));
-            case SHIELD -> shields.add(player);
+            case SHIELD -> lane(player).shield = true;
             case SLOW_LEADER -> {
                 UUID leader = null;
                 for (UUID p : players) {
-                    if (p.equals(player) || removed.contains(p)) continue;
-                    if (leader == null || gap(p) > gap(leader)) leader = p;
+                    if (p.equals(player) || lane(p).removed || finished(p)) continue;
+                    if (leader == null || position(p) > position(leader)) leader = p;
                 }
-                if (leader == null || gap(player) >= gap(leader)) {
+                if (leader == null || position(player) >= position(leader)) {
                     shift(player, scaled(BOOST)); // already in front: the prize becomes a plain boost
                     return Item.BOOST;
                 }
@@ -175,8 +216,6 @@ public final class RacingEngine {
     }
 
     public List<RaceStanding> ranking() {
-        Map<UUID, AuditionEngine.Standing> stats = new HashMap<>();
-        for (AuditionEngine.Standing s : judge.ranking()) stats.put(s.player(), s);
         List<UUID> order = new ArrayList<>(players);
         order.sort(Comparator.comparingInt((UUID p) -> gap(p)).reversed());
         List<RaceStanding> out = new ArrayList<>();
@@ -184,9 +223,9 @@ public final class RacingEngine {
         int last = Integer.MIN_VALUE;
         for (int i = 0; i < order.size(); i++) {
             UUID p = order.get(i);
-            if (gap(p) != last) { place = i + 1; last = gap(p); }
-            AuditionEngine.Standing s = stats.get(p);
-            out.add(new RaceStanding(p, gap(p), place, s.perfects(), s.goods(), s.misses()));
+            Lane l = lane(p);
+            if (l.gap != last) { place = i + 1; last = l.gap; }
+            out.add(new RaceStanding(p, l.gap, place, l.perfects, l.goods, l.misses));
         }
         return out;
     }

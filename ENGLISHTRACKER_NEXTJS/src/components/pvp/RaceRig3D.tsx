@@ -37,7 +37,13 @@ function VehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string }) {
 }
 
 /** The hero seated in the vehicle, redrawn at ~24 fps onto a texture and shown as a sprite that faces the camera. */
-function HeroSprite({ heroId, vehicle, crashed, steerRef, lift }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number }) {
+/** A rival is repainted at half the viewer's rate, and not at all once they are too far down the road to be seen. */
+const RIVAL_FRAME_MS = SEATED_FRAME_MS * 2;
+const FAR_SQ = 80 * 80;
+const _at = new THREE.Vector3();
+
+function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number; self: boolean }) {
+  const spriteRef = useRef<THREE.Sprite>(null);
   const crashedRef = useRef(crashed);
   crashedRef.current = crashed;
   const { canvas, texture } = useMemo(() => {
@@ -48,9 +54,11 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift }: { heroId: stri
     return { canvas, texture };
   }, []);
   const last = useRef(0);
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const t = clock.elapsedTime * 1000;
-    if (t - last.current < SEATED_FRAME_MS) return;
+    // A little under the frame time so the repaint lands on every Nth screen frame, not drifting between two rates.
+    if (t - last.current < (self ? SEATED_FRAME_MS : RIVAL_FRAME_MS) - 4) return;
+    if (!self && spriteRef.current && camera.position.distanceToSquared(spriteRef.current.getWorldPosition(_at)) > FAR_SQ) return;
     last.current = t;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -59,60 +67,26 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift }: { heroId: stri
   });
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <sprite position={[0, 1.9 + lift, 0]} scale={[3.4, 2.55, 1]}>
+    <sprite ref={spriteRef} position={[0, 1.9 + lift, 0]} scale={[3.4, 2.55, 1]}>
       <spriteMaterial map={texture} transparent depthWrite={false} />
     </sprite>
   );
 }
 
-/** One oar on a gunwale: it swings about its pivot, harder when the boat is turning away from that side. */
-function Oar({ side, steerRef }: { side: -1 | 1; steerRef: SteerRef }) {
-  const pivot = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (!pivot.current) return;
-    const steer = steerRef.current;
-    // side +1 is the viewer's left (+x). A right turn (steer > 0) pulls the left oar harder.
-    const pull = side === 1 ? Math.max(0, steer) - 0.5 * Math.max(0, -steer) : Math.max(0, -steer) - 0.5 * Math.max(0, steer);
-    const amp = 0.35 * (1 + 0.9 * pull);
-    pivot.current.rotation.y = side * (0.55 + amp * Math.sin(clock.elapsedTime * Math.PI * 1.4 + (side === 1 ? 0 : Math.PI)));
-  });
-  return (
-    <group ref={pivot} position={[side * 0.95, 0.95, 0.1]}>
-      <mesh position={[side * 1.1, -0.1, 0]} rotation={[0, 0, Math.PI / 2 + side * 0.15]}>
-        <cylinderGeometry args={[0.05, 0.05, 2.2, 6]} /><meshStandardMaterial color="#6b431f" />
-      </mesh>
-      <mesh position={[side * 2.25, -0.25, 0]}><boxGeometry args={[0.5, 0.06, 0.28]} /><meshStandardMaterial color="#8a5a2b" /></mesh>
-    </group>
-  );
-}
-
-/** What the hero drives with: a wheel that turns, oars that row, a glass canopy; the whole vehicle leans into bends. */
-export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean }) {
+/** What the hero drives with: the wheel, oars and yoke are in the hero's own hands (see the sprite), plus a glass canopy; the whole vehicle leans into bends. */
+export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = false }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean }) {
   const lean = useRef<THREE.Group>(null);
-  const wheel = useRef<THREE.Group>(null);
   useFrame(() => {
     const steer = steerRef.current;
     if (lean.current) {
       // Roll about the travel axis: kart and boat lean a little, the plane banks (wings dip toward the turn).
       lean.current.rotation.z = -steer * (vehicle === 'plane' ? 0.45 : 0.16);
     }
-    if (wheel.current) wheel.current.rotation.z = -steer * 1.1;
   });
   return (
     <group ref={lean}>
       <VehicleBody vehicle={vehicle} color={color} />
-      <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={vehicle === 'plane' ? 0.3 : 0} />
-      {vehicle === 'kart' && (
-        <group position={[0, 1.1, 0.7]} rotation={[-0.9, 0, 0]}>
-          <group ref={wheel}>
-            <mesh><torusGeometry args={[0.55, 0.09, 8, 20]} /><meshStandardMaterial color="#161a26" /></mesh>
-            <mesh><boxGeometry args={[1.1, 0.08, 0.08]} /><meshStandardMaterial color="#161a26" /></mesh>
-            <mesh position={[-0.55, 0, 0]}><sphereGeometry args={[0.12, 8, 8]} /><meshStandardMaterial color="#f2c94c" /></mesh>
-            <mesh position={[0.55, 0, 0]}><sphereGeometry args={[0.12, 8, 8]} /><meshStandardMaterial color="#f2c94c" /></mesh>
-          </group>
-        </group>
-      )}
-      {vehicle === 'boat' && (<><Oar side={1} steerRef={steerRef} /><Oar side={-1} steerRef={steerRef} /></>)}
+      <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={vehicle === 'plane' ? 0.3 : 0} self={self} />
       {vehicle === 'plane' && (
         <mesh position={[0, 2.05, 0.1]} scale={[1.25, 1.35, 1.7]}>
           <sphereGeometry args={[1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />

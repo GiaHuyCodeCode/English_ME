@@ -7,7 +7,7 @@ const server = (type, data, now = 1000) => ({ type: 'server', msg: { type, data 
 const run = (actions, state = initialPvpState) => actions.reduce(pvpReducer, state);
 
 const start = server('race_start', { corners: 8, cruiseMs: 4000, windowMs: 9000, trackLength: 1000, mysteryCorners: [1, 3, 5] }, 5000);
-const cruise = (corner, positions, now = 6000) => server('race_cruise', { corner, cruiseMs: 4000, positions }, now);
+const cruise = (corner, positions, now = 6000, playerId = 'a') => server('race_cruise', { playerId, corner, cruiseMs: 3000, positions }, now);
 
 test('race_start stores the track settings and starts everyone at the line', () => {
   const s = run([start]);
@@ -17,12 +17,12 @@ test('race_start stores the track settings and starts everyone at the line', () 
   assert.deepEqual(s.race.mystery, [1, 3, 5]);
 });
 
-test('a cruise message moves everyone to the corner and remembers when it began', () => {
+test('a cruise message sets that racer off for the corner and remembers when it began', () => {
   const s = run([start, cruise(0, { a: 125, b: 105 })]);
   assert.deepEqual(s.race.positions, { a: 125, b: 105 });
-  assert.equal(s.race.corner, 0);
-  assert.equal(s.race.cruiseStartedAt, 6000);
-  assert.equal(s.race.cruiseMs, 4000);
+  assert.equal(s.race.racers.a.corner, 0);
+  assert.equal(s.race.racers.a.since, 6000);
+  assert.equal(s.race.racers.a.cruiseMs, 3000);
 });
 
 test('a judgment shows a badge; a wrong try marks the racer until they answer or the word changes', () => {
@@ -34,17 +34,16 @@ test('a judgment shows a badge; a wrong try marks the racer until they answer or
   assert.equal(s.race.badges.b.judgment, 'GOOD');
 });
 
-test('a corner result jumps the racers and reports prizes', () => {
+test('a corner result moves that racer and reports the prize', () => {
   const s = run([
     start, cruise(0, { a: 125, b: 125 }),
-    server('race_corner', { corner: 1, questionId: 'q1', answer: 'cat', results: [
+    server('question_start', { questionId: 'q1', index: 1, timeoutMs: 9000 }),
+    server('race_corner', { corner: 1, playerId: 'a', questionId: 'q1', answer: 'cat', results: [
       { playerId: 'a', judgment: 'PERFECT', delta: 40, combo: 1, item: 'BOOST', position: 295 },
-      { playerId: 'b', judgment: 'MISS', delta: -20, combo: 0, item: null, position: 230 },
     ] }),
   ]);
-  assert.deepEqual(s.race.positions, { a: 295, b: 230 });
+  assert.deepEqual(s.race.positions, { a: 295, b: 125 });
   assert.equal(s.race.items.a.item, 'BOOST');
-  assert.equal(s.race.items.b, undefined);
   assert.equal(s.race.lastCorner.answer, 'cat');
   assert.equal(s.question, null);
 });
@@ -83,14 +82,13 @@ test('a room still WAITING for a second player is a lobby in the shared modes, s
 test('the race music clock is set once at race_start and survives every cruise', () => {
   const s = run([start, cruise(0, { a: 125 }, 6000), cruise(1, { a: 250 }, 19000)]);
   assert.equal(s.race.startedAt, 5000);
-  assert.equal(s.race.cruiseStartedAt, 19000);
+  assert.equal(s.race.racers.a.since, 19000);
 });
 
-test('the window opening is remembered and cleared when the corner closes', () => {
-  let s = run([start, cruise(0, { a: 125 }), server('question_start', { questionId: 'q1', index: 1, timeoutMs: 9000 }, 7000)]);
-  assert.equal(s.race.windowOpenedAt, 7000);
-  s = run([server('race_corner', { corner: 0, questionId: 'q1', answer: 'cat', results: [] })], s);
-  assert.equal(s.race.windowOpenedAt, null);
+test('the window opening is remembered per racer', () => {
+  const s = run([start, cruise(0, { a: 125 }), server('race_window', { playerId: 'a', corner: 0, windowMs: 9000, elapsedMs: 1500 }, 7000)]);
+  assert.equal(s.race.racers.a.mode, 'window');
+  assert.equal(s.race.racers.a.since, 5500, 'a late joiner counts the time the word has already been open');
 });
 
 test('a judgment keeps how long the player took', () => {

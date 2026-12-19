@@ -1,11 +1,11 @@
 'use client';
 
 import { Canvas, useFrame } from '@react-three/fiber';
-import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { vehicleFor, type Vehicle } from '@/lib/pvp/race';
 import { terrainAtS, sampleAt, type RaceMap } from '@/lib/pvp/race-map';
-import { APPROACH, CRASH_BACK, DODGE, DRIFT_MS, lateralAt, racerS } from '@/lib/pvp/race-motion';
+import { DODGE, chaseCamera, laneMotion } from '@/lib/pvp/race-motion';
 import { driftColors } from '@/lib/pvp/race-drift';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { RaceView } from '@/lib/pvp/reducer';
@@ -120,7 +120,7 @@ const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(functio
   );
 });
 
-interface RacerState { lat: number; hit: Hit; steer: number; s: number; from: number; cruiseKey: number; crashAt: number; mode: 'cruise' | 'window' }
+interface RacerState { lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean }
 
 export interface RaceScene3DProps {
   map: RaceMap;
@@ -139,7 +139,6 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const groups = useRef<Record<string, THREE.Group | null>>({});
   const bodies = useRef<Record<string, THREE.Group | null>>({});
   const sparks = useRef<Record<string, THREE.Group | null>>({});
-  const obstacle = useRef<THREE.Group>(null);
   const floor = useRef<THREE.MeshStandardMaterial>(null);
   const camPos = useRef(new THREE.Vector3(0, 14, -14));
   const camHeading = useRef({ v: 0, init: false });
@@ -153,67 +152,72 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const kick = useRef(0);
   const kickAt = useRef(0);
   const lastSeq = useRef(0);
-  const shown = race.corner >= 0 ? Math.min(race.corner, map.corners.length - 1) : -1;
-  const obstacleKind = shown >= 0 ? obstacleFor(stage.id, terrainAtS(map, map.corners[shown].apexS), shown, seed).kind : null;
   const sky = useRef<THREE.Mesh>(null);
   const raceRef = useRef(race);
   raceRef.current = race;
+  // The obstacles of the corners any racer is at, so a rival hitting theirs is seen to hit something.
+  const [shownCorners, setShownCorners] = useState<number[]>([]);
+  const shownKey = useRef('');
+  const obstacles = useMemo(() => shownCorners.map((c) => {
+    const corner = map.corners[c];
+    const w = sampleAt(map, corner.apexS + 2);
+    const out = -DODGE * corner.dir;
+    return { c, kind: obstacleFor(stage.id, terrainAtS(map, corner.apexS), c, seed).kind, x: w.x + Math.cos(w.heading) * out, z: w.z - Math.sin(w.heading) * out, h: w.heading };
+  }), [shownCorners, map, stage.id, seed]);
 
   useFrame(({ camera }, dt) => {
     const r = raceRef.current;
     const now = Date.now();
-    const leader = Math.max(0, ...players.map((p) => r.positions[p.studentId] ?? 0));
-    const scale = map.length / r.trackLength;
-    const behind = (id: string) => (players.length <= 1 ? 0 : Math.min(30, (leader - (r.positions[id] ?? 0)) * scale * 0.4));
-    const corner = r.corner >= 0 ? map.corners[Math.min(r.corner, map.corners.length - 1)] : null;
-    const open = r.windowOpenedAt !== null && corner !== null;
-    const elapsed = open ? now - (r.windowOpenedAt as number) : 0;
     const nextKinds: Record<string, Vehicle> = {};
     const nextFlash: Record<string, boolean> = {};
     let selfSample = sampleAt(map, 0);
+    const cornersNow: number[] = [];
 
     players.forEach((p, i) => {
       const id = p.studentId;
-      const st = (states.current[id] ??= { lat: 0, hit: 'bump', steer: 0, s: 0, from: 0, cruiseKey: -1, crashAt: 0, mode: 'cruise' });
-      let answered: number | null = null;
-      if (open && corner) {
-        const b = r.badges[id];
-        answered = b && b.corner === r.corner ? b.elapsedMs : null;
-        st.s = racerS({ corner, behindUnits: behind(id), elapsedMs: elapsed, windowMs: r.windowMs, answeredAtMs: answered, crashed: false });
-        st.mode = 'window';
-      } else if (corner) {
-        if (st.cruiseKey !== r.cruiseStartedAt) {
-          const lost = r.lastCorner?.results.find((x) => x.playerId === id)?.judgment === 'MISS';
-          st.cruiseKey = r.cruiseStartedAt;
-          st.crashAt = lost && st.mode === 'window' ? now : 0;
-          const prev = Math.max(0, r.corner - 1);
-          st.hit = obstacleFor(stage.id, terrainAtS(map, map.corners[prev].apexS), prev, seed).hit;
-          st.from = st.s - (st.crashAt ? CRASH_BACK : 0);
-          st.mode = 'cruise';
+      const st = (states.current[id] ??= { lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false });
+      const lane = r.racers[id];
+      let drift = -1;
+      let crashAt = 0;
+      let cornerOf = 0;
+      if (lane) {
+        const idx = Math.min(lane.corner, map.corners.length - 1);
+        cornerOf = idx;
+        if (lane.mode === 'window' || lane.corner < map.corners.length) cornersNow.push(idx);
+        const m = laneMotion(map, {
+          corner: lane.corner, mode: lane.mode, elapsedMs: now - lane.since, cruiseMs: lane.cruiseMs, windowMs: lane.windowMs,
+          answeredAtMs: lane.answeredAtMs, entry: lane.entry, crashed: lane.crashAt > 0,
+        });
+        // The motion is continuous by itself; this only takes the edge off network jitter in when a message lands.
+        st.s = st.ready ? st.s + (m.s - st.s) * Math.min(1, dt * 12) : m.s;
+        st.ready = true;
+        drift = m.drift;
+        crashAt = lane.crashAt;
+        st.lat += (m.lat - st.lat) * Math.min(1, dt * 6);
+        if (st.hitCorner !== idx) {
+          st.hitCorner = idx;
+          st.hit = obstacleFor(stage.id, terrainAtS(map, map.corners[idx].apexS), idx, seed).hit;
         }
-        const target = corner.apexS - APPROACH - behind(id);
-        const k = Math.max(0, Math.min(1, (now - r.cruiseStartedAt) / Math.max(1, r.cruiseMs)));
-        st.s = st.from + (target - st.from) * k;
+      } else {
+        st.lat += (0 - st.lat) * Math.min(1, dt * 6);
       }
-      const target = open && corner ? lateralAt({ corner, behindUnits: behind(id), elapsedMs: elapsed, windowMs: r.windowMs, answeredAtMs: answered, crashed: false }) : 0;
-      st.lat += (target - st.lat) * Math.min(1, dt * 6);
       st.steer = smoothSteer(st.steer, steerAt(map, st.s), dt * 1000);
       steerRef(id).current = st.steer;
       const p3 = sampleAt(map, st.s);
       if (id === selfId) selfSample = p3;
-      const lane = (i - (players.length - 1) / 2) * 2.2 + st.lat * (corner?.dir ?? 1);
+      const dir = map.corners[cornerOf]?.dir ?? 1;
+      const lanePos = (i - (players.length - 1) / 2) * 2.2 + st.lat * dir;
       const g = groups.current[id];
-      const drifting = answered !== null && elapsed - answered < DRIFT_MS;
-      const k = drifting ? (elapsed - (answered as number)) / DRIFT_MS : 0;
-      const crashing = st.crashAt > 0 && now - st.crashAt < CRASH_FLASH_MS;
+      const drifting = drift >= 0;
+      const crashing = crashAt > 0 && now - crashAt < CRASH_FLASH_MS;
       if (g) {
-        g.position.set(p3.x + Math.cos(p3.heading) * lane, 0, p3.z - Math.sin(p3.heading) * lane);
-        const yaw = drifting ? (corner?.dir ?? 1) * 0.7 * Math.sin(Math.PI * k) : 0;
+        g.position.set(p3.x + Math.cos(p3.heading) * lanePos, 0, p3.z - Math.sin(p3.heading) * lanePos);
+        const yaw = drifting ? dir * 0.7 * Math.sin(Math.PI * drift) : 0;
         g.rotation.set(0, p3.heading + yaw, 0);
         const body = bodies.current[id];
         if (body) {
           // A miss plays out by what was hit; for people who asked for less motion the red flash alone remains.
-          const k = crashing ? (now - st.crashAt) / CRASH_FLASH_MS : 0;
+          const k = crashing ? (now - crashAt) / CRASH_FLASH_MS : 0;
           const move = crashing && !reducedMotion;
           body.rotation.z = move ? Math.sin(now / 25) * 0.12 : 0;
           body.rotation.y = move && st.hit === 'spin' ? (1 - (1 - k) * (1 - k)) * Math.PI * 2 : 0;
@@ -267,15 +271,10 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     const cam3 = camera as THREE.PerspectiveCamera;
     if (Math.abs(cam3.fov - fov) > 0.01) { cam3.fov = fov; cam3.updateProjectionMatrix(); }
     sky.current?.position.copy(camera.position);
-    if (obstacle.current) {
-      obstacle.current.visible = corner !== null;
-      if (corner) {
-        // It stands on the outer half of the road at the apex; the dodge goes to the inner half.
-        const w = sampleAt(map, corner.apexS + 2);
-        const out = -DODGE * corner.dir;
-        obstacle.current.position.set(w.x + Math.cos(w.heading) * out, 0, w.z - Math.sin(w.heading) * out);
-        obstacle.current.rotation.set(0, w.heading, 0);
-      }
+    const key = Array.from(new Set(cornersNow)).sort((a, b) => a - b).join(',');
+    if (key !== shownKey.current) {
+      shownKey.current = key;
+      setShownCorners(key ? key.split(',').map(Number) : []);
     }
   });
 
@@ -292,14 +291,15 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       </mesh>
       <Road map={map} stage={stage} />
       <RaceProps3D placements={scenery} viewerRef={viewerS} />
-      <MysteryBoxes map={map} race={race} />
+      <MysteryBoxes map={map} race={race} selfId={selfId} />
       {budget.weather && !reducedMotion && <Weather stage={stage} />}
       {!reducedMotion && <SpeedLines kick={kick} />}
       <Confetti on={Boolean(race.ranking) && !reducedMotion} />
       <Gates map={map} />
-      <group ref={obstacle} visible={false}>
-        {obstacleKind && <ObstacleModel key={`${race.corner}${obstacleKind}`} kind={obstacleKind} />}
-      </group>
+      {obstacles.map((o) => (
+        // It stands on the outer half of the road at the apex; the dodge goes to the inner half.
+        <group key={`${o.c}${o.kind}`} position={[o.x, 0, o.z]} rotation={[0, o.h, 0]}><ObstacleModel kind={o.kind} /></group>
+      ))}
       {players.map((p) => (
         <Trail key={`trail${p.studentId}`} target={{ get current() { return groups.current[p.studentId] ?? null; } }} vehicle={kinds[p.studentId] ?? 'kart'} />
       ))}
@@ -310,7 +310,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           <group key={p.studentId} ref={(g) => { groups.current[p.studentId] = g; }}>
             <group ref={(g) => { bodies.current[p.studentId] = g; }}>
               <RaceRig3D vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
-                steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} />
+                steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} />
             </group>
             <group ref={(g) => { sparks.current[p.studentId] = g; }} visible={false}>
               {Array.from({ length: PARTICLES }, (_, n) => (
@@ -325,11 +325,16 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
 }
 
 /** The race seen from behind and above: one long road, the vehicles slowing into each corner. */
-export default function RaceScene3D(props: RaceScene3DProps) {
-  const dprMax = sceneBudget(touchFirstNow() ? 'low' : 'high').dpr;
+function RaceScene3D(props: RaceScene3DProps) {
+  const low = touchFirstNow();
+  const dprMax = sceneBudget(low ? 'low' : 'high').dpr;
   return (
-    <Canvas dpr={[1, Math.max(dprMax, touchFirstNow() ? 1.5 : 2)]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: true }} style={{ position: 'absolute', inset: 0 }}>
+    // Phones keep the sharper pixel ratio; the 3D view is only repainted when its own inputs change.
+    <Canvas dpr={[1, Math.max(dprMax, low ? 1.5 : 2)]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: true, powerPreference: 'high-performance' }} style={{ position: 'absolute', inset: 0 }}>
       <Scene {...props} />
     </Canvas>
   );
 }
+
+// The track screen re-renders several times a second for its clocks; the 3D scene only needs to when its own inputs change.
+export default memo(RaceScene3D);

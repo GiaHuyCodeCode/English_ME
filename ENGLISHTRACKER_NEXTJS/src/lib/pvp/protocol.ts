@@ -89,10 +89,14 @@ export type ServerMessage =
   | { type: 'audition_judgment'; data: AuditionOutcome & { questionId: string } }
   | { type: 'audition_wrong'; data: { questionId: string; playerId: string } }
   | { type: 'race_start'; data: { corners: number; cruiseMs: number; windowMs: number; trackLength: number; mysteryCorners: number[] } }
-  | { type: 'race_cruise'; data: { corner: number; cruiseMs: number; positions: Record<string, number> } }
-  | { type: 'race_judgment'; data: { questionId: string; playerId: string; judgment: 'PERFECT' | 'GOOD'; elapsedMs: number } }
-  | { type: 'race_wrong'; data: { questionId: string; playerId: string } }
-  | { type: 'race_corner'; data: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } }
+  /** One racer sets off for `corner` (corners = the finish line). Every racer runs on a clock of their own. */
+  | { type: 'race_cruise'; data: { playerId: string; corner: number; cruiseMs: number; positions: Record<string, number> } }
+  /** One racer's word is open (everyone hears it; the word itself goes to its racer in `question_start`). */
+  | { type: 'race_window'; data: { playerId: string; corner: number; windowMs: number; elapsedMs: number } }
+  | { type: 'race_judgment'; data: { questionId: string; playerId: string; corner?: number; judgment: 'PERFECT' | 'GOOD'; elapsedMs: number } }
+  | { type: 'race_wrong'; data: { questionId: string; playerId: string; corner?: number } }
+  /** One racer's corner is closed. The word (`questionId`, `answer`) is only filled in for the racer it belongs to. */
+  | { type: 'race_corner'; data: { corner: number; playerId: string; questionId: string | null; answer: string | null; results: RaceCornerResult[] } }
   | { type: 'race_end'; data: { ranking: AuditionStanding[] } }
   | { type: 'audition_round'; data: { questionId: string; answer: string; results: AuditionOutcome[] } }
   | { type: 'audition_end'; data: { ranking: AuditionStanding[] } }
