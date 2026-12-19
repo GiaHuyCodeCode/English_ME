@@ -81,6 +81,8 @@ export default function PvpRoomPage() {
     router.replace('/student/pvp');
   };
 
+  // While a song or race is on, the stage takes the whole width and only a thin margin is left.
+  const onStage = isShared && (state.phase === 'question' || state.phase === 'between');
   const theme = PVP_THEMES.find((t) => t.id === room?.themeId) ?? PVP_THEMES[0];
   const seconds = state.countdownEndsAt ? Math.max(1, Math.ceil((state.countdownEndsAt - now) / 1000)) : 0;
 
@@ -89,7 +91,7 @@ export default function PvpRoomPage() {
   }, [state.phase, seconds]);
 
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-4 rounded-lg p-4 lg:max-w-[1600px] lg:gap-6 lg:rounded-2xl lg:p-8" style={{ background: theme.css }}>
+    <div className={`mx-auto grid min-h-[calc(100dvh-40px)] w-full content-start ${onStage ? 'gap-2 rounded-lg p-1.5 sm:p-2' : 'max-w-md gap-4 rounded-lg p-4 lg:max-w-[1600px] lg:gap-6 lg:rounded-2xl lg:p-8'}`} style={{ background: theme.css }}>
       <header className="flex items-center justify-between gap-2 text-white">
         <button type="button" onClick={exit} aria-label="Rời phòng" title="Rời phòng" className="inline-grid h-11 w-11 place-items-center rounded-md border"><LogOut size={20} aria-hidden="true" /></button>
         <button type="button" className="inline-flex min-h-[44px] items-center rounded-md border px-3 font-mono text-lg tracking-widest"
