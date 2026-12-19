@@ -1,5 +1,6 @@
 'use client';
 
+import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
 import { ITEM_TEXT, cornerTransition, terrainForCorner, trackProgress, vehicleFor, zoneFractions } from '@/lib/pvp/race';
@@ -141,8 +142,9 @@ export function RaceTrack({
   const nextMystery = race ? race.mystery.includes(race.corner) : false;
 
   return (
-    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
-      <div className={`${styles.scene} lg:row-span-4`}>
+    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
+      <div className="lg:row-span-4"><ScaledStage baseWidth={640} baseHeight={320}>
+      <div className={styles.scene}>
         <p className={styles.chip}>#{myRank}<span className={styles.chipDim}> / {players.length}</span></p>
         <div className={styles.sign} aria-live="polite">
           {cornerOpen ? <><b>Khúc cua {cornerNo}/{corners}</b>{nextMystery ? <span className={styles.box}>?</span> : null}</> : cornerNo > 0 ? `Tới khúc cua ${cornerNo}/${corners}` : 'Xuất phát'}
@@ -195,6 +197,7 @@ export function RaceTrack({
         </div>
         <p className={styles.terrain} aria-hidden="true">{TERRAIN_LABEL[terrainForCorner(Math.max(0, race?.corner ?? 0), corners)]}</p>
       </div>
+      </ScaledStage></div>
 
       <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold lg:col-start-1">
         {(['top', 'side'] as const).map((a) => (

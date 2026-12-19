@@ -22,6 +22,7 @@
 @media (prefers-reduced-motion: reduce) { .shake, .flash, .hint { animation: none; } }
 
 @media (min-width: 1024px) {
+  .hint { font-size: 18px; padding: 12px 14px; }
   .arena { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; column-gap: 24px; }
   .arena > :first-child { grid-column: 1; grid-row: 1 / span 6; }
   .arena > :not(:first-child) { grid-column: 2; }

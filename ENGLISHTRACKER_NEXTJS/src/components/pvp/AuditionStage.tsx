@@ -1,5 +1,6 @@
 'use client';
 
+import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
@@ -117,8 +118,9 @@ export function AuditionStage({
   const total = a?.rounds ?? 0;
 
   return (
-    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
-      <div className={`${styles.stage} lg:row-span-3`} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
+    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
+      <div className="lg:row-span-3"><ScaledStage baseWidth={640} baseHeight={340}>
+      <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
         <ol className={styles.chip} aria-label="Điểm từng người">
           {ranked.map((p) => (
             <li key={p.studentId} className={p.studentId === selfId ? styles.self : ''}>
@@ -159,6 +161,7 @@ export function AuditionStage({
           })}
         </div>
       </div>
+      </ScaledStage></div>
 
       <div className="flex items-center justify-between gap-2 text-sm lg:col-start-2 lg:row-start-2">
         <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>

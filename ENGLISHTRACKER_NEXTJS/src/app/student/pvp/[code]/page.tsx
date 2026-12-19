@@ -87,7 +87,7 @@ export default function PvpRoomPage() {
   }, [state.phase, seconds]);
 
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-4 rounded-lg p-4 lg:max-w-6xl lg:gap-6 lg:rounded-2xl lg:p-8" style={{ background: theme.css }}>
+    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-4 rounded-lg p-4 lg:max-w-[1600px] lg:gap-6 lg:rounded-2xl lg:p-8" style={{ background: theme.css }}>
       <header className="flex items-center justify-between gap-2 text-white">
         <button type="button" onClick={exit} className="min-h-[44px] rounded-md border px-3 text-sm font-bold">Rời phòng</button>
         <button type="button" className="inline-flex min-h-[44px] items-center rounded-md border px-3 font-mono text-lg tracking-widest"

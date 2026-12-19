@@ -86,9 +86,9 @@ export function PvpAnswerPanel({
             value={text} onChange={(e) => setText(e.target.value)} disabled={!q || locked}
             inputMode="text" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
             aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : 'Gõ từ tiếng Anh'}
-            className="min-h-[48px] w-full rounded-md border bg-white/90 px-3 text-lg text-black disabled:opacity-60"
+            className="min-h-[48px] w-full rounded-md border bg-white/90 px-3 text-lg text-black disabled:opacity-60 lg:min-h-[60px] lg:text-2xl"
           />
-          <button type="submit" disabled={!q || locked || !text.trim()} className="tower-cta min-h-[48px] rounded-md border px-5 font-bold disabled:opacity-50">Gửi</button>
+          <button type="submit" disabled={!q || locked || !text.trim()} className="tower-cta min-h-[48px] rounded-md border px-5 font-bold disabled:opacity-50 lg:min-h-[60px] lg:px-8 lg:text-lg">Gửi</button>
         </form>
       )}
     </>

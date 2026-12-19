@@ -50,4 +50,11 @@
 .chip i { font-style: normal; opacity: .7; }
 .chipName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 78px; }
 
-@media (min-width: 1024px) { .stage { height: 380px; } }
+@media (min-width: 1024px) { .stage { height: 340px; } }
+@media (min-width: 1024px) {
+  .cell { flex-basis: 112px; }
+  .floor { height: 130px; }
+  .curtainL, .curtainR { bottom: 106px; }
+  .speaker { bottom: 132px; }
+  .name { font-size: 13px; }
+}
