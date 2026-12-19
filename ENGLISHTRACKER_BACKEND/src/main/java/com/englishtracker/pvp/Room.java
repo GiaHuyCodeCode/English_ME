@@ -1,0 +1,39 @@
+package com.englishtracker.pvp;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+/** A duel room. Mutable: callers must hold {@link RoomService}'s lock or the match runner's per-room lock. */
+public final class Room {
+    private final String code;
+    private UUID hostId;
+    private final Visibility visibility;
+    private final PvpSource source;
+    private final String themeId;
+    private final long createdAtMs;
+    private RoomStatus status = RoomStatus.WAITING;
+    private List<RoomPlayer> players = new ArrayList<>();
+
+    public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs) {
+        this.code = code;
+        this.hostId = hostId;
+        this.visibility = visibility;
+        this.source = source;
+        this.themeId = themeId;
+        this.createdAtMs = createdAtMs;
+    }
+
+    public String code() { return code; }
+    public UUID hostId() { return hostId; }
+    public void hostId(UUID id) { this.hostId = id; }
+    public Visibility visibility() { return visibility; }
+    public PvpSource source() { return source; }
+    public String themeId() { return themeId; }
+    public long createdAtMs() { return createdAtMs; }
+    public RoomStatus status() { return status; }
+    public void status(RoomStatus s) { this.status = s; }
+    public List<RoomPlayer> players() { return Collections.unmodifiableList(players); }
+    public void setPlayers(List<RoomPlayer> p) { this.players = new ArrayList<>(p); }
+}
