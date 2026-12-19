@@ -47,7 +47,7 @@ export function PinnedMatch({ active, background, header, stage, dock, aspect }:
 }) {
   const { ref, pinned } = usePinnedViewport(active);
   if (!pinned) {
-    return <div className="mx-auto grid w-full max-w-[1200px] gap-3 text-white">{stage}{dock}</div>;
+    return <div className="grid w-full gap-2 text-white">{stage}{dock}</div>;
   }
   const keepFocus = (e: MouseEvent) => {
     const t = e.target as HTMLElement;

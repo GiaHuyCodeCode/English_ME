@@ -26,6 +26,10 @@ const ROAD_W = 4.5;
 const GROUND_W = 11;
 const COLORS = ['#e5484d', '#2f81f7', '#f0b429', '#3fb950'];
 const CRASH_FLASH_MS = 1200;
+/** Chase camera: this far behind and above the hero, looking this far ahead of it. */
+const CAM_BACK = 11;
+const CAM_HEIGHT = 8;
+const CAM_AHEAD = 9;
 
 /** A ribbon along the road: `colorAt` paints each pair of vertices, `width` is half the width on either side. */
 function ribbon(map: RaceMap, half: number, y: number, colorAt: (s: number) => THREE.Color): THREE.BufferGeometry {
@@ -137,6 +141,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const sparks = useRef<Record<string, THREE.Group | null>>({});
   const floor = useRef<THREE.MeshStandardMaterial>(null);
   const camPos = useRef(new THREE.Vector3(0, 14, -14));
+  const camHeading = useRef({ v: 0, init: false });
   const [kinds, setKinds] = useState<Record<string, Vehicle>>({});
   const [flash, setFlash] = useState<Record<string, boolean>>({});
   const steerRefs = useRef<Record<string, { current: number }>>({});
@@ -238,10 +243,22 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     // Far from the road the land takes the colour of the terrain the viewer is on.
     floor.current?.color.lerp(new THREE.Color(stage.ground[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
     viewerS.current = selfSample.s;
-    const cam = chaseCamera(selfSample);
-    camPos.current.lerp(new THREE.Vector3(...cam.position), Math.min(1, dt * 4));
+    // The camera rides behind the viewer's hero: it follows the hero's own position and a smoothed heading,
+    // so a hairpin swings it round gently instead of whipping it, and the road ahead (obstacles) stays in view.
+    const me = groups.current[selfId];
+    const hx = me ? me.position.x : selfSample.x;
+    const hz = me ? me.position.z : selfSample.z;
+    let dh = selfSample.heading - camHeading.current.v;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    camHeading.current.v = camHeading.current.init ? camHeading.current.v + dh * Math.min(1, dt * 4.5) : selfSample.heading;
+    camHeading.current.init = true;
+    const ch = camHeading.current.v;
+    const fx = Math.sin(ch);
+    const fz = Math.cos(ch);
+    const want = new THREE.Vector3(hx - fx * CAM_BACK, CAM_HEIGHT, hz - fz * CAM_BACK);
+    camPos.current.lerp(want, Math.min(1, dt * 7));
     camera.position.copy(camPos.current);
-    camera.lookAt(...cam.lookAt);
+    camera.lookAt(hx + fx * CAM_AHEAD, 1, hz + fz * CAM_AHEAD);
     // A right word typed at the last moment: the view widens and streaks rush past, then it settles.
     const mine = r.badges[selfId];
     if (mine && mine.seq !== lastSeq.current) {
@@ -312,8 +329,8 @@ function RaceScene3D(props: RaceScene3DProps) {
   const low = touchFirstNow();
   const dprMax = sceneBudget(low ? 'low' : 'high').dpr;
   return (
-    // Phones skip antialiasing (the costliest part of a frame there); the pixel ratio is already capped by the budget.
-    <Canvas dpr={[1, dprMax]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: !low, powerPreference: 'high-performance' }} style={{ position: 'absolute', inset: 0 }}>
+    // Phones keep the sharper pixel ratio; the 3D view is only repainted when its own inputs change.
+    <Canvas dpr={[1, Math.max(dprMax, low ? 1.5 : 2)]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: true, powerPreference: 'high-performance' }} style={{ position: 'absolute', inset: 0 }}>
       <Scene {...props} />
     </Canvas>
   );

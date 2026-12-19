@@ -200,8 +200,15 @@ export function RaceTrack({
 
   const theme = PVP_THEMES.find((t) => t.id === view.room?.themeId) ?? PVP_THEMES[0];
   const stageNode = (
-      <div className="mx-auto w-full lg:max-w-[max(640px,calc((100vh-420px)*2))]"><ScaledStage baseWidth={640} baseHeight={320}>
-      <div className={styles.scene} data-race-scene>
+      <div className="relative w-full overflow-hidden rounded-xl">
+      {/* The 3D view sits outside the zoomed layer: inside it the canvas would be measured and scaled twice and drift to a corner. */}
+      {use3d && map && race && (
+        <div className={styles.track3d}>
+          <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} stage={stage} seed={seedFor(roomCode)} />
+        </div>
+      )}
+      <ScaledStage baseWidth={640} baseHeight={320}>
+      <div className={`${styles.scene} ${use3d && map && race ? styles.sceneClear : ''}`} data-race-scene>
         <p className={styles.chip}>#{myRank}<span className={styles.chipDim}> / {players.length}</span></p>
         {gap && <p className={styles.gap}>Cách {nameOf(gap.id)} {gap.meters} m</p>}
         <RaceBanner text={banner?.text ?? null} bannerKey={banner?.key ?? ''} />
@@ -220,10 +227,7 @@ export function RaceTrack({
         </div>
 
         {use3d && map && race ? (
-          <div className={styles.track3d}>
-            <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} stage={stage} seed={seedFor(roomCode)} />
-            {pops[selfId] && <span key={pops[selfId].key} className={`${styles.pop} ${styles.popSelf} ${pops[selfId].tone === 'good' ? styles.popGood : pops[selfId].tone === 'item' ? styles.popItem : styles.popBad}`}>{pops[selfId].text}</span>}
-          </div>
+          pops[selfId] ? <span key={pops[selfId].key} className={`${styles.pop} ${styles.popSelf} ${pops[selfId].tone === 'good' ? styles.popGood : pops[selfId].tone === 'item' ? styles.popItem : styles.popBad}`}>{pops[selfId].text}</span> : null
         ) : (
         <div className={styles.track}>
           {inCorner ? (
@@ -280,7 +284,7 @@ export function RaceTrack({
         )}
       </div>
 
-      <div className="mx-auto grid w-full max-w-[560px] gap-2 lg:max-w-[760px]"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} compact sfx={!muted} /></div>
+      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} compact sfx={!muted} /></div>
       {race?.lastCorner && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
     </>
   );
