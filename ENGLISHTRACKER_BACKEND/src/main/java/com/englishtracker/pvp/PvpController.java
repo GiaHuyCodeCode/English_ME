@@ -59,7 +59,7 @@ public class PvpController {
         }
         Room room = rooms.create(id, me.getName(), me.getAvatar(), visibility, source, req.themeId(), settings,
                 req.mode() == null ? RoomMode.DUEL : req.mode(),
-                req.mode() == RoomMode.AUDITION && req.bpm() != null && req.durationSec() != null
+                (req.mode() == RoomMode.AUDITION || req.mode() == RoomMode.RACING) && req.bpm() != null && req.durationSec() != null
                         ? new AuditionSong(req.songId(), req.bpm(), req.durationSec()) : null);
         runner.broadcastRoom(room);
         return MatchRunner.roomData(room);

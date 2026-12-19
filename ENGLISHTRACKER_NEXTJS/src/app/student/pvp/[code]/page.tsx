@@ -39,8 +39,8 @@ export default function PvpRoomPage() {
   const isShared = isAudition || isRacing;
   const tracks = useMusicTracks();
   const songTitle = tracks.find((t) => t.id === room?.song?.id)?.title ?? 'Nhạc mẫu';
-  const inSong = isAudition && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
-  const music = useAuditionMusic(room?.song?.id, state.audition?.songStartedAt ?? null, inSong && state.phase !== 'ended');
+  const inSong = isShared && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
+  const music = useAuditionMusic(room?.song?.id, (isRacing ? state.race?.cruiseStartedAt : state.audition?.songStartedAt) ?? null, inSong && state.phase !== 'ended');
 
   useEffect(() => { void refreshGachaState(); }, []);
 
@@ -87,7 +87,7 @@ export default function PvpRoomPage() {
   }, [state.phase, seconds]);
 
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-4 rounded-lg p-4" style={{ background: theme.css }}>
+    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-4 rounded-lg p-4 lg:max-w-6xl lg:gap-6 lg:rounded-2xl lg:p-8" style={{ background: theme.css }}>
       <header className="flex items-center justify-between gap-2 text-white">
         <button type="button" onClick={exit} className="min-h-[44px] rounded-md border px-3 text-sm font-bold">Rời phòng</button>
         <button type="button" className="inline-flex min-h-[44px] items-center rounded-md border px-3 font-mono text-lg tracking-widest"
@@ -126,7 +126,7 @@ export default function PvpRoomPage() {
       )}
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && !isShared && (
-        <section className="grid gap-4 text-white">
+        <section className="mx-auto grid w-full gap-4 text-white lg:max-w-2xl">
           <div className="grid grid-cols-2 gap-3">
             {[mine, theirs].map((p, i) => (
               <div key={i} className="flex min-w-0 flex-col items-center gap-1 rounded-md border border-white/20 bg-black/30 p-3 text-center">
@@ -162,7 +162,7 @@ export default function PvpRoomPage() {
         <AuditionStage view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={() => music.setMuted(!music.muted)} />
       )}
 
-      {isRacing && (state.phase === 'question' || state.phase === 'between') && me && <RaceTrack view={state} selfId={me} onAnswer={answer} />}
+      {isRacing && (state.phase === 'question' || state.phase === 'between') && me && <RaceTrack view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={room?.song ? () => music.setMuted(!music.muted) : undefined} />}
 
       {!isShared && (state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
     </div>

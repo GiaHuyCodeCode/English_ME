@@ -26,11 +26,11 @@ export function AuditionLobby({
   const seats = Array.from({ length: seatCount }, (_, i) => room.players[i] ?? null);
   const enough = room.players.length >= 1;
   return (
-    <section className="grid gap-3 text-white">
+    <section className="mx-auto grid w-full gap-3 text-white lg:max-w-3xl">
       <p className="text-center text-sm text-white/85">
         {subtitle} · {room.players.length}/{seatCount} người
       </p>
-      <ul className={`grid gap-2 ${seatCount <= 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+      <ul className={`grid gap-2 ${seatCount <= 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3 lg:grid-cols-6'}`}>
         {seats.map((p, i) => (
           <li key={p?.studentId ?? `empty-${i}`} className="flex min-w-0 flex-col items-center gap-1 rounded-md border border-white/20 bg-black/30 p-2 text-center">
             <div className="flex h-[84px] w-full items-end justify-center overflow-hidden">

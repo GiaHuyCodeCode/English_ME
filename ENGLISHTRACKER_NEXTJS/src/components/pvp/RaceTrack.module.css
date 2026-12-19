@@ -39,3 +39,5 @@
 .rolling.still { animation: none; }
 @keyframes roll { from { background-position-x: 0; } to { background-position-x: -44px; } }
 @media (prefers-reduced-motion: reduce) { .rolling { animation: none; } }
+
+@media (min-width: 1024px) { .scene { height: 330px; } }

@@ -117,8 +117,8 @@ export function AuditionStage({
   const total = a?.rounds ?? 0;
 
   return (
-    <div className="grid gap-3 text-white">
-      <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
+    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
+      <div className={`${styles.stage} lg:row-span-3`} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
         <ol className={styles.chip} aria-label="Điểm từng người">
           {ranked.map((p) => (
             <li key={p.studentId} className={p.studentId === selfId ? styles.self : ''}>
@@ -160,16 +160,16 @@ export function AuditionStage({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-sm">
+      <div className="flex items-center justify-between gap-2 text-sm lg:col-start-2 lg:row-start-2">
         <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
         <button type="button" onClick={onToggleMute} aria-pressed={muted} className="min-h-[44px] rounded-md border border-white/40 px-3 text-sm font-bold">
           {muted ? 'Bật nhạc' : 'Tắt nhạc'}
         </button>
       </div>
 
-      <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} />
+      <div className="lg:col-start-2 lg:row-start-1"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} /></div>
 
-      {a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
+      {a?.lastRound && !q && <p className="text-center text-sm opacity-90 lg:col-start-2">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
     </div>
   );
 }

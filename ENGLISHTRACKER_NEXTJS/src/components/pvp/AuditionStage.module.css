@@ -49,3 +49,5 @@
 .chip b { font-weight: 800; }
 .chip i { font-style: normal; opacity: .7; }
 .chipName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 78px; }
+
+@media (min-width: 1024px) { .stage { height: 380px; } }
