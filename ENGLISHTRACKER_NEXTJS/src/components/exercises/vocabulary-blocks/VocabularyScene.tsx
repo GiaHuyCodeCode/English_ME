@@ -1,7 +1,7 @@
 import { useCrispSprites } from './useCrispSprites';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { audioManager } from '@/lib/audio';
-import { ghostAttackIsUltimate } from './race-progress';
+import { ghostAttackIsUltimate, ghostAttackShouldFire } from './race-progress';
 import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
 import { getHeroRigPoints } from '@/lib/hero-chibi';
@@ -95,6 +95,10 @@ export interface VocabularySceneGhostOpponent {
   total: number;
   attackSeq: number;
   isCoach?: boolean;
+  /** Live PvP: the opponent's chosen hero, used instead of the seeded pick. */
+  warriorId?: WarriorArchetypeId;
+  /** Live PvP: play the attack on every new sequence number, whatever the race progress says. */
+  forceAttackFx?: boolean;
 }
 
 function hashSeed(seed: string): number {
@@ -460,7 +464,7 @@ export default function VocabularyScene({
   // result screen) and the ghost opponent in a different warrior, stable for the rest of the match.
   const [matchSalt] = useState(() => Math.floor(Math.random() * 1e9));
   const warriorId = warriorIdProp ?? pickGhostWarriorId(`hero:${matchSalt}`);
-  const ghostWarriorId = pickGhostWarriorId(`${ghostOpponent?.studentId || ghostOpponent?.name || ''}:${matchSalt}`, warriorId);
+  const ghostWarriorId = ghostOpponent?.warriorId ?? pickGhostWarriorId(`${ghostOpponent?.studentId || ghostOpponent?.name || ''}:${matchSalt}`, warriorId);
   const ghostForm = computeHeroForm(ghostCompleted, ghostTotal);
 
   const sizes = bossStageSizes(seals.length, stageCount);
@@ -673,7 +677,7 @@ export default function VocabularyScene({
       return;
     }
     const seq = ghostOpponent.attackSeq;
-    if (seq > prevGhostAttackSeqRef.current && ghostCompleted > handled && !finished) {
+    if (ghostAttackShouldFire({ seq, prevSeq: prevGhostAttackSeqRef.current, ghostCompleted, handled, finished, force: Boolean(ghostOpponent.forceAttackFx) })) {
       prevGhostAttackSeqRef.current = seq;
       const ultimate = ghostAttackIsUltimate(seq);
       const skill = selectBossSkill('spectral_lich', seq);

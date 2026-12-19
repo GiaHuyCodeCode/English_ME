@@ -24,7 +24,7 @@ export interface PvpViewState {
   streak: Record<string, number>;
   wins: Record<string, number>;
   resultSeq: number;
-  lastResult: (PvpQuestionResult & { seq: number }) | null;
+  lastResult: (PvpQuestionResult & { seq: number; at: number }) | null;
   ended: PvpMatchEnd | null;
   error: { code: string; message: string } | null;
 }
@@ -98,7 +98,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         streak: r.streak,
         wins,
         resultSeq: seq,
-        lastResult: { ...r, seq },
+        lastResult: { ...r, seq, at: now },
       };
     }
     case 'state':

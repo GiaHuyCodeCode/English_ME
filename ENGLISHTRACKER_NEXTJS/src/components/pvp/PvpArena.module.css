@@ -1,0 +1,22 @@
+.arena { position: relative; display: grid; gap: 8px; }
+.stage { position: relative; overflow: hidden; border-radius: 10px; }
+.floor { position: absolute; inset: auto 0 0 0; height: 14%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(0,0,0,.35)); }
+.vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px rgba(0,0,0,.55); }
+.shake { animation: shake .28s linear 1; }
+.flash { position: absolute; inset: 0; pointer-events: none; background: rgba(220,38,38,.35); animation: flash .35s ease-out 1 forwards; }
+.ulti { position: absolute; inset: 0; z-index: 5; }
+.bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bar { height: 14px; border-radius: 7px; background: rgba(0,0,0,.45); overflow: hidden; border: 1px solid rgba(255,255,255,.25); }
+.fill { height: 100%; background: linear-gradient(90deg, #22c55e, #84cc16); transition: width .35s ease; }
+.fillLow { background: linear-gradient(90deg, #dc2626, #f97316); }
+.pips { display: flex; gap: 4px; margin-top: 4px; }
+.pip { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); }
+.pipOn { background: #fbbf24; border-color: #fbbf24; }
+.hints { display: grid; gap: 6px; }
+.hint { padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.4); color: #fff; font-size: 14px; animation: pop .25s ease-out 1; }
+.timer { height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); overflow: hidden; }
+.timerFill { height: 100%; background: #fbbf24; transition: width .25s linear; }
+@keyframes shake { 0%,100% { transform: translate(0); } 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(3px, -1px); } }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .shake, .flash, .hint { animation: none; } }

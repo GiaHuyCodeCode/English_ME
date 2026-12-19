@@ -112,3 +112,14 @@ export function playUnlockSfx() {
   playTone(587.33, 0.1, 'sine', 0.12, 0);
   playTone(880, 0.16, 'triangle', 0.13, 0.08);
 }
+
+/** PvP: the opponent landed a hit on you. */
+export function playPvpHitSfx() {
+  playTone(180, 0.12, 'sawtooth', 0.11, 0, 70);
+  playTone(120, 0.2, 'square', 0.08, 0.05, 60);
+}
+
+/** PvP: one beat of the 3-2-1 countdown. */
+export function playCountdownSfx(final = false) {
+  playTone(final ? 880 : 520, final ? 0.22 : 0.1, 'triangle', 0.12);
+}

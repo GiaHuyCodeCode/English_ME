@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { HeroPicker } from '@/components/pvp/HeroPicker';
+import { PvpArena } from '@/components/pvp/PvpArena';
 import { HeroSprite } from '@/components/gacha/HeroSprite';
 import { getGachaState, refreshGachaState, subscribeGacha, getPlayStyle } from '@/lib/gacha/store';
 import { getCurrentUser } from '@/lib/local-store';
 import { pvpApi } from '@/lib/pvp/api';
+import { playCountdownSfx } from '@/lib/game-sfx';
 import { usePvpMatch } from '@/lib/pvp/usePvpMatch';
 import { PVP_THEMES } from '@/lib/pvp/themes';
 
@@ -14,7 +16,7 @@ export default function PvpRoomPage() {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
   const gacha = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
-  const { state, setHero, setReady, leave } = usePvpMatch(code);
+  const { state, setHero, setReady, answer, leave } = usePvpMatch(code);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const me = getCurrentUser()?.studentId ?? null;
@@ -56,6 +58,10 @@ export default function PvpRoomPage() {
   const theme = PVP_THEMES.find((t) => t.id === room?.themeId) ?? PVP_THEMES[0];
   const seconds = state.countdownEndsAt ? Math.max(1, Math.ceil((state.countdownEndsAt - now) / 1000)) : 0;
 
+  useEffect(() => {
+    if (state.phase === 'countdown') playCountdownSfx(seconds === 1);
+  }, [state.phase, seconds]);
+
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-md content-start gap-4 p-4" style={{ background: theme.css }}>
       <header className="flex items-center justify-between gap-2 text-white">
@@ -90,7 +96,7 @@ export default function PvpRoomPage() {
         </section>
       )}
 
-      {(state.phase === 'question' || state.phase === 'between') && <p className="text-center text-white">Trận đang diễn ra…</p>}
+      {(state.phase === 'question' || state.phase === 'between') && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
     </main>
   );
 }

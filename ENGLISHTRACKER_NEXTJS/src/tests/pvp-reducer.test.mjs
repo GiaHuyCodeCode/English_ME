@@ -83,6 +83,7 @@ test('a result updates health, streak and wins and clears the question', () => {
   assert.equal(s.wins[A], 1);
   assert.equal(s.lastResult.answer, 'heavy');
   assert.equal(s.lastResult.seq, 1);
+  assert.equal(s.lastResult.at, 1000);
   assert.equal(s.resultSeq, 1);
 });
 
