@@ -30,9 +30,10 @@ public final class RacingEngine {
     public static final int MAX_CORNERS = 30;
     public static final int TRACK_LENGTH = 1000;
     public static final int SEGMENT = TRACK_LENGTH / CORNERS;
-    static final int PERFECT_GAIN = 40;
-    static final int GOOD_GAIN = 24;
     static final int MISS_LOSS = 20;
+    /** A correct word is worth BASE_GAIN plus SPEED_RATE metres for every second left in the window. */
+    static final int BASE_GAIN = 24;
+    static final int SPEED_RATE = 2;
     static final int COMBO_STEP = 4;
     static final int COMBO_CAP = 5;
     static final int BOOST = 30;
@@ -46,6 +47,9 @@ public final class RacingEngine {
     private final Map<UUID, Integer> gaps = new LinkedHashMap<>();
     private final Set<UUID> shields = new HashSet<>();
     private final Set<UUID> removed = new HashSet<>();
+    private final Map<UUID, Long> answeredAt = new HashMap<>();
+    private long windowMs;
+    private long windowStart;
     private final int corners;
     private final int segment;
     private int corner;
@@ -87,11 +91,19 @@ public final class RacingEngine {
 
     public void startCorner(Question q, int index, long nowMs, long windowMs) {
         this.corner = index;
+        this.windowMs = windowMs;
+        this.windowStart = nowMs;
+        answeredAt.clear();
         judge.startRound(q, nowMs, windowMs);
     }
 
     public SubmitResult submit(UUID player, String text, long nowMs) {
-        return removed.contains(player) ? SubmitResult.of(SubmitResult.Kind.IGNORED) : judge.submit(player, text, nowMs);
+        if (removed.contains(player)) return SubmitResult.of(SubmitResult.Kind.IGNORED);
+        SubmitResult res = judge.submit(player, text, nowMs);
+        if (res.kind() == SubmitResult.Kind.ACCEPTED && res.outcome().judgment() != Judgment.MISS) {
+            answeredAt.put(player, nowMs - windowStart);
+        }
+        return res;
     }
 
     public int gap(UUID player) { return gaps.getOrDefault(player, 0); }
@@ -119,8 +131,9 @@ public final class RacingEngine {
             if (o.judgment() == Judgment.MISS) {
                 delta = shields.remove(o.player()) ? 0 : -scaled(MISS_LOSS);
             } else {
-                delta = scaled((o.judgment() == Judgment.PERFECT ? PERFECT_GAIN : GOOD_GAIN)
-                        + COMBO_STEP * Math.min(o.combo() - 1, COMBO_CAP));
+                long elapsed = Math.min(windowMs, answeredAt.getOrDefault(o.player(), windowMs));
+                int speed = Math.round(SPEED_RATE * (windowMs - elapsed) / 1000f);
+                delta = scaled(BASE_GAIN + speed + COMBO_STEP * Math.min(o.combo() - 1, COMBO_CAP));
             }
             deltas.put(o.player(), delta);
             shift(o.player(), delta);

@@ -30,7 +30,7 @@ class RacingRunnerTest {
     private static final int DECK = 12;
     /** Points are scaled by 8 / corners, and the track is cut into one segment per corner. */
     private static final int SEG = RacingEngine.TRACK_LENGTH / DECK;
-    private static final int GAIN = Math.round(40 * 8f / DECK);
+    private static final int GAIN = Math.round((RacingEngine.BASE_GAIN + RacingEngine.SPEED_RATE * 8.5f) * 8f / DECK);
     private static final int LOSS = Math.round(20 * 8f / DECK);
     private long t0;
 
@@ -98,6 +98,7 @@ class RacingRunnerTest {
         runner.onAnswer(room, b, qid(b), "nope");
         for (UUID u : List.of(a, b, c)) {
             assertEquals("PERFECT", out.last(u, "race_judgment").data().get("judgment"));
+            assertTrue(((Number) out.last(u, "race_judgment").data().get("elapsedMs")).longValue() >= 0);
             assertEquals(b.toString(), out.last(u, "race_wrong").data().get("playerId"));
         }
         assertEquals("WRONG", out.last(b, "answer_rejected").data().get("reason"));

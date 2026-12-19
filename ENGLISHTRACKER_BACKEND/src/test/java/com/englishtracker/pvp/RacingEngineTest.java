@@ -26,6 +26,9 @@ class RacingEngineTest {
         race = new RacingEngine(List.of(a, b), new Random(1));
     }
 
+    /** Gain of a correct word typed `at` ms into the window, before combo and scaling (8 corners = scale 1). */
+    private static int gainAt(long at) { return RacingEngine.BASE_GAIN + Math.round(RacingEngine.SPEED_RATE * (W - at) / 1000f); }
+
     private CornerOutcome of(List<CornerOutcome> out, UUID who) {
         return out.stream().filter(o -> o.player().equals(who)).findFirst().orElseThrow();
     }
@@ -40,6 +43,19 @@ class RacingEngineTest {
     }
 
     @Test
+    void gainGrowsWithTheSecondsLeft() {
+        assertEquals(42, of(corner(0, 0L, null), a).delta());
+        assertEquals(33, of(corner(2, 4_500L, null), a).delta() - 4); // second correct in a row carries +4 combo
+        assertEquals(24, of(corner(4, W, null), a).delta() - 8); // third: +8 combo, an answer at the last millisecond gets the base only
+    }
+
+    @Test
+    void sameMomentSameGain() {
+        List<CornerOutcome> out = corner(0, 3_000L, 3_000L);
+        assertEquals(of(out, a).delta(), of(out, b).delta());
+    }
+
+    @Test
     void positionsStartOnTheCheckpointGrid() {
         assertEquals(RacingEngine.SEGMENT, race.position(a, 0));
         assertEquals(RacingEngine.TRACK_LENGTH, race.position(a, RacingEngine.CORNERS - 1));
@@ -49,8 +65,8 @@ class RacingEngineTest {
     void perfectGoodAndMissMoveYouForwardMoreOrBack() {
         List<CornerOutcome> out = corner(0, 500L, 8_000L);
         assertEquals(Judgment.PERFECT, of(out, a).judgment());
-        assertEquals(40, of(out, a).delta());
-        assertEquals(24, of(out, b).delta());
+        assertEquals(gainAt(500), of(out, a).delta());
+        assertEquals(gainAt(8_000), of(out, b).delta());
         List<CornerOutcome> next = corner(2, null, 500L);
         assertEquals(-20, of(next, a).delta());
     }
@@ -58,7 +74,7 @@ class RacingEngineTest {
     @Test
     void theGapAddsToTheCheckpointPosition() {
         corner(0, 500L, null);
-        assertEquals(RacingEngine.SEGMENT * 2 + 40, race.position(a, 1));
+        assertEquals(RacingEngine.SEGMENT * 2 + gainAt(500), race.position(a, 1));
         assertEquals(RacingEngine.SEGMENT * 2 - 20, race.position(b, 1));
     }
 
@@ -75,7 +91,7 @@ class RacingEngineTest {
     void comboAddsABonus() {
         corner(0, 500L, null);
         CornerOutcome second = of(corner(1, 500L, null), a);
-        assertEquals(44, second.delta());
+        assertEquals(gainAt(500) + 4, second.delta());
     }
 
     @Test
@@ -96,8 +112,8 @@ class RacingEngineTest {
             r.submit(a, "x", 100);
             CornerOutcome oa = r.closeCorner().stream().filter(o -> o.player().equals(a)).findFirst().orElseThrow();
             // a leads (b missed), so a slow prize turns into a boost.
-            if (oa.item() == Item.BOOST) { sawBoost = true; assertEquals(40 + RacingEngine.BOOST, r.gap(a)); }
-            if (oa.item() == Item.SHIELD) { sawShield = true; assertEquals(40, r.gap(a)); }
+            if (oa.item() == Item.BOOST) { sawBoost = true; assertEquals(gainAt(100) + RacingEngine.BOOST, r.gap(a)); }
+            if (oa.item() == Item.SHIELD) { sawShield = true; assertEquals(gainAt(100), r.gap(a)); }
             assertNotEquals(Item.SLOW_LEADER, oa.item());
         }
         assertTrue(sawBoost && sawShield);
@@ -116,7 +132,7 @@ class RacingEngineTest {
             CornerOutcome oa = r.closeCorner().stream().filter(o -> o.player().equals(a)).findFirst().orElseThrow();
             if (oa.item() == Item.SLOW_LEADER) {
                 hit = true;
-                assertEquals(40 - 20 - RacingEngine.SLOW, r.gap(b)); // b missed corner 1, then got slowed
+                assertEquals(gainAt(100) - 20 - RacingEngine.SLOW, r.gap(b)); // b missed corner 1, then got slowed
             }
         }
         assertTrue(hit, "slow was drawn at least once");
