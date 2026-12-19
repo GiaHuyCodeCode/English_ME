@@ -20,7 +20,7 @@ Backend: `RacingEngine` (pure), `RacingRunner` (ModeRunner), `MatchRunner` deleg
 Frontend: `race.ts`, reducer `race` view, `RaceTrack`, `RaceVehicles`, lobby/result reused from Audition.
 
 ## Out of scope
-Coins/mastery rewards, music for races, refined boat/plane art, walking plaza.
+Coins/mastery rewards, refined boat/plane art, walking plaza. (Music for races: added, see the chase-cam design.)
 
 ## Presentation
 - Roblox 3D hero drawn seated and unarmed (`seatedJoints`, `noWeapon`): only the upper body shows, the vehicle hides the legs.
@@ -42,3 +42,6 @@ Coins/mastery rewards, music for races, refined boat/plane art, walking plaza.
 - Corner angle is a per-device choice (`race-angle` in localStorage): from above (default) or from the side. The side
   view keeps the horizontal road and stands the wall across it just past the leader; drift and crash are the same
   effects drawn on the side-view vehicles.
+
+## Chase-cam update
+The hybrid track and the `race-angle` choice below are replaced, where WebGL is available, by the long chase-cam map with slow-motion corners and Enter-moment gains: see `2026-12-19-racing-chase-cam-design.md`. The flat views stay as the fallback without WebGL.
