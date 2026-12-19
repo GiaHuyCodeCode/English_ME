@@ -80,6 +80,10 @@ class AuditionRunnerTest {
         assertEquals(7, st.get("rounds"));
         assertEquals(WINDOW, st.get("windowMs"));
         assertEquals(LEAD_IN, st.get("leadInMs"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> zone = (Map<String, Object>) st.get("zone");
+        assertEquals(60, zone.get("from"));
+        assertEquals(75, zone.get("to"));
         scheduler.runUntil(start - 1);
         assertNull(out.last(a, "question_start"), "no word during the lead-in");
         scheduler.runUntil(start);
@@ -92,7 +96,7 @@ class AuditionRunnerTest {
     @Test
     void aCorrectAnswerIsJudgedAtOnceAndShownToEveryone() {
         everyoneReadyAndStart();
-        scheduler.runUntil(firstWindowAt() + 500);
+        scheduler.runUntil(firstWindowAt() + WINDOW * 65 / 100);
         runner.onAnswer(room, a, qid(a), wordOf(qid(a)));
         for (UUID u : List.of(a, b, c)) {
             Map<String, Object> j = out.last(u, "audition_judgment").data();
@@ -100,6 +104,14 @@ class AuditionRunnerTest {
             assertEquals("PERFECT", j.get("judgment"));
             assertEquals(100, j.get("points"));
         }
+    }
+
+    @Test
+    void aCorrectAnswerBeforeTheZoneIsAMiss() {
+        everyoneReadyAndStart();
+        scheduler.runUntil(firstWindowAt() + 500);
+        runner.onAnswer(room, a, qid(a), wordOf(qid(a)));
+        assertEquals("MISS", out.last(a, "audition_judgment").data().get("judgment"));
     }
 
     @Test

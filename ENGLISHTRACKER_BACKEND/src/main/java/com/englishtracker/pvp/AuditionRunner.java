@@ -127,6 +127,7 @@ public class AuditionRunner implements ModeRunner {
         d.put("rounds", s.rounds);
         d.put("windowMs", s.windowMs);
         d.put("leadInMs", s.leadInMs);
+        d.put("zone", Map.of("from", AuditionEngine.ZONE_FROM_PERCENT, "to", AuditionEngine.ZONE_TO_PERCENT));
         sendAll(s.room, new ServerMessage("audition_start", d));
         at(s, s.firstWindowAt, () -> startRound(s, 0));
     }
