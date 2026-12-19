@@ -145,8 +145,8 @@ export function AuditionStage({
   const total = a?.rounds ?? 0;
 
   return (
-    <div className="mx-auto grid w-full max-w-[1200px] gap-3 text-white">
-      <div className="mx-auto w-full lg:max-w-[max(640px,calc((100vh-420px)*1.88))]"><ScaledStage baseWidth={640} baseHeight={340}>
+    <div className="grid w-full gap-2 text-white">
+      <div className="w-full"><ScaledStage baseWidth={640} baseHeight={340}>
         <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
           <StageDecor theme={theme.id} />
           <div className={styles.board}>
@@ -182,7 +182,7 @@ export function AuditionStage({
         </div>
       </ScaledStage></div>
 
-      <div className="mx-auto grid w-full max-w-[560px] gap-2 lg:max-w-[640px]">
+      <div className="mx-auto grid w-full max-w-[720px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur">
         <div className="flex items-center justify-between gap-2 text-sm">
           <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
           <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
