@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { Vehicle } from '@/lib/pvp/race';
 import { SEATED_FRAME_MS, paintSeatedHero } from './RaceVehicles';
+import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 
 type SteerRef = { current: number };
 
@@ -36,6 +37,21 @@ function VehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string }) {
   );
 }
 
+/**
+ * Each seated hero is painted by a second WebGL renderer and copied back through a 2D canvas, a read-back that makes the
+ * GPU and the page wait for each other. A phone cannot do that for every racer at 24 fps, so the paints are shared out:
+ * at most one every `gap` ms across all racers, and each racer no more often than every `each` ms.
+ */
+const PAINT = { gap: 14, each: SEATED_FRAME_MS };
+const PHONE_PAINT = { gap: 60, each: 120 };
+let lastPaintAt = 0;
+function mayPaint(own: number, now: number): boolean {
+  const budget = touchFirstNow() ? PHONE_PAINT : PAINT;
+  if (now - own < budget.each || now - lastPaintAt < budget.gap) return false;
+  lastPaintAt = now;
+  return true;
+}
+
 /** The hero seated in the vehicle, redrawn at ~24 fps onto a texture and shown as a sprite that faces the camera. */
 function HeroSprite({ heroId, vehicle, crashed, steerRef, lift }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number }) {
   const crashedRef = useRef(crashed);
@@ -50,8 +66,9 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift }: { heroId: stri
   const last = useRef(0);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime * 1000;
-    if (t - last.current < SEATED_FRAME_MS) return;
-    last.current = t;
+    const wall = performance.now();
+    if (!mayPaint(last.current, wall)) return;
+    last.current = wall;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current);

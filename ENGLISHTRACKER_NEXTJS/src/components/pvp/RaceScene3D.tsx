@@ -1,7 +1,7 @@
 'use client';
 
 import { Canvas, useFrame } from '@react-three/fiber';
-import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { vehicleFor, type Vehicle } from '@/lib/pvp/race';
 import { terrainAtS, sampleAt, type RaceMap } from '@/lib/pvp/race-map';
@@ -96,6 +96,9 @@ function Gates({ map }: { map: RaceMap }) {
 }
 
 const PARTICLES = 14;
+/** Scratch objects for the frame loop, so it allocates nothing. */
+const tmpColor = new THREE.Color();
+const tmpVec = new THREE.Vector3();
 
 /** A gradient dome from horizon to zenith that follows the camera, so the sky never moves relative to the viewer. */
 const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(function SkyDome({ top, horizon }, ref) {
@@ -238,7 +241,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     setFlash((cur) => (players.every((p) => Boolean(cur[p.studentId]) === nextFlash[p.studentId]) ? cur : nextFlash));
 
     // Far from the road the land takes the colour of the terrain the viewer is on.
-    floor.current?.color.lerp(new THREE.Color(stage.ground[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
+    floor.current?.color.lerp(tmpColor.set(stage.ground[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
     viewerS.current = selfSample.s;
     // The camera rides behind the viewer's hero: it follows the hero's own position and a smoothed heading,
     // so a hairpin swings it round gently instead of whipping it, and the road ahead (obstacles) stays in view.
@@ -252,7 +255,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     const ch = camHeading.current.v;
     const fx = Math.sin(ch);
     const fz = Math.cos(ch);
-    const want = new THREE.Vector3(hx - fx * CAM_BACK, CAM_HEIGHT, hz - fz * CAM_BACK);
+    const want = tmpVec.set(hx - fx * CAM_BACK, CAM_HEIGHT, hz - fz * CAM_BACK);
     camPos.current.lerp(want, Math.min(1, dt * 7));
     camera.position.copy(camPos.current);
     camera.lookAt(hx + fx * CAM_AHEAD, 1, hz + fz * CAM_AHEAD);
@@ -326,11 +329,14 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
 }
 
 /** The race seen from behind and above: one long road, the vehicles slowing into each corner. */
-export default function RaceScene3D(props: RaceScene3DProps) {
+function RaceScene3D(props: RaceScene3DProps) {
   const dprMax = sceneBudget(touchFirstNow() ? 'low' : 'high').dpr;
   return (
-    <Canvas dpr={[1, Math.max(dprMax, touchFirstNow() ? 1.5 : 2)]} camera={{ fov: 55, near: 2, far: 400, position: [0, 14, -14] }} gl={{ antialias: true }} style={{ position: 'absolute', inset: 0 }}>
+    <Canvas dpr={[1, Math.max(dprMax, touchFirstNow() ? 1.5 : 2)]} camera={{ fov: 55, near: 2, far: 400, position: [0, 14, -14] }} gl={{ antialias: !touchFirstNow(), powerPreference: 'high-performance' }} style={{ position: 'absolute', inset: 0 }}>
       <Scene {...props} />
     </Canvas>
   );
 }
+
+// The page around the track re-renders several times a second; the scene only needs to follow its own props.
+export default memo(RaceScene3D);

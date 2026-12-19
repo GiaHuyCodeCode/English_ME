@@ -75,6 +75,15 @@ export function RaceTrack({
   const positionOf = (id: string) => race?.positions[id] ?? 0;
   const myRank = 1 + players.filter((p) => positionOf(p.studentId) > positionOf(selfId)).length;
   const locked = now < view.lockUntil;
+  // The answer box says plainly what became of the word: sent, then judged (a phone's keyboard hides the 3D feedback).
+  const [sentFor, setSentFor] = useState<string | null>(null);
+  const submit = (text: string) => { if (q) setSentFor(q.questionId); onAnswer(text); };
+  const mineBadge = race?.badges[selfId];
+  const judged = Boolean(q && mineBadge && race && mineBadge.corner === race.corner);
+  const status = !q ? null
+    : judged && mineBadge ? `${judgmentText(mineBadge.judgment)}!`
+      : race?.wrong[selfId] ? 'Sai rồi'
+        : sentFor === q.questionId ? 'Đã gửi, chờ kết quả…' : null;
 
   const badgeKey = useMemo(() => players.map((p) => `${p.studentId}:${race?.badges[p.studentId]?.seq ?? 0}`).join('|'), [players, race?.badges]);
   const itemKey = useMemo(() => players.map((p) => `${p.studentId}:${race?.items[p.studentId]?.seq ?? 0}`).join('|'), [players, race?.items]);
@@ -272,7 +281,7 @@ export function RaceTrack({
         )}
       </div>
 
-      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} compact sfx={!muted} /></div>
+      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel question={q} locked={locked} onAnswer={submit} playClip={playClip} now={now} compact sfx={!muted} result={judged && mineBadge ? mineBadge.judgment : null} />{status && <p role="status" className="text-center text-sm font-bold">{status}</p>}</div>
       {race?.lastCorner && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
     </div>
   );
