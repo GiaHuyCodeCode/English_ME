@@ -143,7 +143,7 @@ export function AuditionStage({
 
   const stageNode = (
       <div className="mx-auto w-full lg:max-w-[max(640px,calc((100vh-420px)*1.88))]"><ScaledStage baseWidth={640} baseHeight={340}>
-        <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
+        <div data-stage className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
           <StageDecor theme={theme.id} />
           <div className={styles.board}>
             <RankBoard rows={board} />
@@ -190,5 +190,5 @@ export function AuditionStage({
       </div>
   );
 
-  return <PinnedMatch active background={theme.css} header={header} stage={stageNode} dock={dockNode} aspect={640 / 520} />;
+  return <PinnedMatch active background={theme.css} header={header} stage={stageNode} dock={dockNode} aspect={[640 / 520, 640 / 340]} />;
 }

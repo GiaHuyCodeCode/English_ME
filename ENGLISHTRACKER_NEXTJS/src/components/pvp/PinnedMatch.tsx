@@ -5,7 +5,7 @@ import { usePinnedViewport } from '@/lib/pvp/usePinnedViewport';
 import styles from './PinnedMatch.module.css';
 
 /** The stage drawn at the largest size that fits the room it is given (width / height = `aspect`; no aspect fills it). */
-function FitStage({ aspect, children }: { aspect: number | null; children: ReactNode }) {
+function FitStage({ aspect, children }: { aspect: number | [number, number] | null; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {
@@ -14,14 +14,17 @@ function FitStage({ aspect, children }: { aspect: number | null; children: React
     const measure = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
-      const next = aspect === null ? { w, h } : { w: Math.floor(Math.min(w, h * aspect)), h: Math.floor(Math.min(h, w / aspect)) };
+      // A range lets the stage take the whole room, only as tall or as wide as its art allows: with the keyboard
+      // open it stays full width and just gets shorter, instead of shrinking to a small picture.
+      const a = aspect === null || h <= 0 ? null : typeof aspect === 'number' ? aspect : Math.max(aspect[0], Math.min(aspect[1], w / h));
+      const next = a === null ? { w, h } : { w: Math.floor(Math.min(w, h * a)), h: Math.floor(Math.min(h, w / a)) };
       setBox((cur) => (cur && cur.w === next.w && cur.h === next.h ? cur : next));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [aspect]);
+  }, [Array.isArray(aspect) ? aspect.join() : aspect]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={ref} className={styles.region}>
       {box && box.w > 0 && box.h > 0 && <div style={{ width: box.w, height: box.h, position: 'relative' }}>{children}</div>}
@@ -40,7 +43,7 @@ export function PinnedMatch({ active, background, header, stage, dock, aspect }:
   header: ReactNode;
   stage: ReactNode;
   dock: ReactNode;
-  aspect: number | null;
+  aspect: number | [number, number] | null;
 }) {
   const { ref, pinned } = usePinnedViewport(active);
   if (!pinned) {

@@ -4,3 +4,4 @@
 .dock { flex: none; width: 100%; max-width: 560px; margin: 0 auto; display: grid; gap: 6px; }
 .region > div > div, .region > div > div > div { height: 100%; }
 .region [data-race-scene] { height: 100%; }
+.region [data-stage] { aspect-ratio: auto !important; height: 100%; }
