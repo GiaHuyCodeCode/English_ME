@@ -29,6 +29,8 @@ export interface CreateRoomRequest {
   bpm?: number;
   durationSec?: number;
   pace?: 'FAST' | 'NORMAL' | 'SLOW';
+  /** Own seconds per word; replaces what the pace gives. */
+  wordSeconds?: number;
 }
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });

@@ -108,7 +108,7 @@ public class AuditionRunner implements ModeRunner {
                 return;
             }
             AuditionSong song = room.song();
-            long window = windowMs(song.bpm(), room.settings().pace().auditionMinWindowMs());
+            long window = windowMs(song.bpm(), room.settings().auditionMinWindowMs());
             long leadIn = LEAD_IN_BEATS * beatMs(song.bpm());
             int rounds = (int) Math.max(MIN_ROUNDS, (song.durationSec() * 1000L - leadIn) / window);
             Show s = new Show(room, new AuditionEngine(players.stream().map(RoomPlayer::studentId).toList()),

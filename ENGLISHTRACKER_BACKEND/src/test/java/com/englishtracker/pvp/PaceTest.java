@@ -51,4 +51,21 @@ class PaceTest {
         assertEquals(Pace.FAST.duelTimeoutMs(), new MatchEngine(a, b, Pace.FAST.duelTimeoutMs()).questionTimeoutMs());
         assertEquals(MatchRules.QUESTION_TIMEOUT_MS, new MatchEngine(a, b).questionTimeoutMs());
     }
+
+    @Test
+    void aCustomSecondsPerWordOverridesThePaceInEveryMode() {
+        QuestionSettings s = QuestionSettings.parse(null, null, "SLOW", 20);
+        assertEquals(20_000, s.duelTimeoutMs());
+        assertEquals(20_000, s.auditionMinWindowMs());
+        assertEquals(20_000, s.racingWindowMs());
+        assertEquals(Pace.SLOW.duelTimeoutMs(), QuestionSettings.parse(null, null, "SLOW").duelTimeoutMs());
+    }
+
+    @Test
+    void customSecondsOutsideTheRangeAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> QuestionSettings.parse(null, null, null, 4));
+        assertThrows(IllegalArgumentException.class, () -> QuestionSettings.parse(null, null, null, 91));
+        assertEquals(5_000, QuestionSettings.parse(null, null, null, 5).racingWindowMs());
+        assertEquals(90_000, QuestionSettings.parse(null, null, null, 90).racingWindowMs());
+    }
 }

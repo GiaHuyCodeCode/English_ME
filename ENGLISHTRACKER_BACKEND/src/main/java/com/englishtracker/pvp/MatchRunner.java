@@ -50,7 +50,7 @@ public class MatchRunner {
             this.room = room;
             this.a = a;
             this.b = b;
-            this.engine = new MatchEngine(a, b, room.settings().pace().duelTimeoutMs());
+            this.engine = new MatchEngine(a, b, room.settings().duelTimeoutMs());
             this.dealer = dealer;
             latency.put(a, new LatencyTracker());
             latency.put(b, new LatencyTracker());
@@ -435,6 +435,7 @@ public class MatchRunner {
         settings.put("hints", room.settings().hints().stream().map(Enum::name).toList());
         settings.put("choices", room.settings().choices());
         settings.put("pace", room.settings().pace().name());
+        if (room.settings().wordSeconds() != null) settings.put("wordSeconds", room.settings().wordSeconds());
         d.put("settings", settings);
         d.put("players", players);
         return d;

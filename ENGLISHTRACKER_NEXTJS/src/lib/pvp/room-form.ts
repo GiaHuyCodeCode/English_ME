@@ -55,5 +55,15 @@ export function paceSeconds(mode: 'DUEL' | 'AUDITION' | 'RACING', pace: RoomPace
   return table[pace];
 }
 
+/** The host may type their own seconds per word; the server accepts the same range. */
+export const WORD_SECONDS_MIN = 5;
+export const WORD_SECONDS_MAX = 90;
+
+/** Keeps a typed or stepped value inside the range; anything that is not a number falls back to `fallback`. */
+export function clampSeconds(value: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(WORD_SECONDS_MAX, Math.max(WORD_SECONDS_MIN, Math.round(value)));
+}
+
 /** The theme choice that lets the server pick the stage when the room is created. */
 export const RANDOM_THEME = 'random';

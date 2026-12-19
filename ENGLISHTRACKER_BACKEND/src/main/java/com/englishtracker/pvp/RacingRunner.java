@@ -44,7 +44,7 @@ public class RacingRunner implements ModeRunner {
             this.engine = engine;
             this.corners = engine.corners();
             this.dealer = dealer;
-            this.windowMs = room.settings().pace().racingWindowMs();
+            this.windowMs = room.settings().racingWindowMs();
         }
     }
 

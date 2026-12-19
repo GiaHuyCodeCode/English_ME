@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Minus, Pause, Play, Plus } from 'lucide-react';
 import type { Assignment } from '@/lib/types';
-import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, type RoomPace } from '@/lib/pvp/room-form';
+import { canCreateRoom, clampSeconds, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, WORD_SECONDS_MAX, WORD_SECONDS_MIN, type RoomPace } from '@/lib/pvp/room-form';
 import { PVP_THEMES } from '@/lib/pvp/themes';
 import type { CreateRoomRequest } from '@/lib/pvp/api';
 import { useMusicTracks } from '@/lib/audio/useAuditionMusic';
@@ -98,6 +98,7 @@ export function CreateRoomSheet({
   const [songId, setSongId] = useState(RANDOM_SONG);
   const [themeId, setThemeId] = useState<string>(RANDOM_THEME);
   const [pace, setPace] = useState<RoomPace>('NORMAL');
+  const [customSeconds, setCustomSeconds] = useState<number | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const preview = useRef<HTMLAudioElement | null>(null);
 
@@ -125,7 +126,7 @@ export function CreateRoomSheet({
   const toggle = (id: string) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   const buildRequest = (): CreateRoomRequest => {
-    const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId: themeId === RANDOM_THEME ? null : themeId, hints, choices, pace };
+    const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId: themeId === RANDOM_THEME ? null : themeId, hints, choices, pace, ...(customSeconds !== null ? { wordSeconds: clampSeconds(customSeconds, paceSeconds(mode, pace)) } : {}) };
     const song = pickSong(tracks, songId);
     if ((mode === 'AUDITION' || mode === 'RACING') && song) return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec };
     return mode === 'RACING' ? { ...base, mode } : base;
@@ -196,10 +197,30 @@ export function CreateRoomSheet({
 
             <section>
               <h3 className={title}>Thời gian cho mỗi từ</h3>
-              <Segmented<RoomPace> label="Thời gian cho mỗi từ" value={pace} onChange={setPace} options={PACE_OPTIONS} />
+              <Segmented<RoomPace> label="Thời gian cho mỗi từ" value={pace} onChange={(p) => { setPace(p); setCustomSeconds(null); }} options={PACE_OPTIONS} />
               <p className="mt-2 text-xs opacity-75">
-                {mode === 'AUDITION' ? 'Khoảng ' : 'Tối đa '}{paceSeconds(mode, pace)} giây mỗi từ{mode === 'AUDITION' ? ', làm tròn theo nhịp bài hát' : ''}.
+                {customSeconds === null
+                  ? `${mode === 'AUDITION' ? 'Khoảng ' : 'Tối đa '}${paceSeconds(mode, pace)} giây mỗi từ${mode === 'AUDITION' ? ', làm tròn theo nhịp bài hát' : ''}.`
+                  : `Tự chọn ${customSeconds} giây mỗi từ${mode === 'AUDITION' ? ', làm tròn theo nhịp bài hát' : ''}.`}
               </p>
+              <div className="mt-1 border-t border-black/10 pt-1">
+                <Check checked={customSeconds !== null} onChange={() => setCustomSeconds((c) => (c === null ? paceSeconds(mode, pace) : null))}>Tự chọn số giây</Check>
+                {customSeconds !== null && (
+                  <div className="mt-2 flex items-center gap-2" role="group" aria-label="Số giây cho mỗi từ">
+                    <button type="button" aria-label="Giảm 1 giây" disabled={customSeconds <= WORD_SECONDS_MIN} onClick={() => setCustomSeconds((c) => clampSeconds((c ?? 0) - 1, 9))}
+                      className="grid h-11 w-11 place-items-center rounded-lg border border-black/15 bg-white/50 hover:bg-white disabled:opacity-40"><Minus size={18} aria-hidden /></button>
+                    <label className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-black/15 bg-white/70 px-2 py-2 text-lg font-bold">
+                      <input type="number" inputMode="numeric" min={WORD_SECONDS_MIN} max={WORD_SECONDS_MAX} value={customSeconds}
+                        onChange={(e) => setCustomSeconds(e.target.value === '' ? 0 : Math.min(999, Math.round(Number(e.target.value)) || 0))}
+                        onBlur={() => setCustomSeconds((c) => clampSeconds(c ?? 0, paceSeconds(mode, pace)))}
+                        className="w-14 bg-transparent text-center tabular-nums outline-none" aria-label="Số giây" />
+                      <span className="text-sm font-semibold opacity-70">giây</span>
+                    </label>
+                    <button type="button" aria-label="Tăng 1 giây" disabled={customSeconds >= WORD_SECONDS_MAX} onClick={() => setCustomSeconds((c) => clampSeconds((c ?? 0) + 1, 9))}
+                      className="grid h-11 w-11 place-items-center rounded-lg border border-black/15 bg-white/50 hover:bg-white disabled:opacity-40"><Plus size={18} aria-hidden /></button>
+                  </div>
+                )}
+              </div>
             </section>
 
             <section>

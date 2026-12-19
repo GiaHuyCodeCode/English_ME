@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, isValidRoomCode, normalizeRoomCode, pickSong, RANDOM_SONG, toggleHint, PACE_OPTIONS, paceSeconds } from '../lib/pvp/room-form.ts';
+import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, isValidRoomCode, normalizeRoomCode, pickSong, RANDOM_SONG, toggleHint, PACE_OPTIONS, paceSeconds, clampSeconds } from '../lib/pvp/room-form.ts';
 
 test('normalizeRoomCode trims, uppercases and strips spaces', () => {
   assert.equal(normalizeRoomCode(' k7 qx '), 'K7QX');
@@ -57,4 +57,11 @@ test('pace offers Fast, Normal and Slow with longer words for slower rooms', () 
     assert.ok(paceSeconds(mode, 'FAST') < paceSeconds(mode, 'NORMAL') && paceSeconds(mode, 'NORMAL') < paceSeconds(mode, 'SLOW'));
   }
   assert.equal(paceSeconds('DUEL', 'NORMAL'), 30);
+});
+
+test('typed seconds per word stay inside what the server accepts', () => {
+  assert.equal(clampSeconds(2, 9), 5);
+  assert.equal(clampSeconds(500, 9), 90);
+  assert.equal(clampSeconds(12.4, 9), 12);
+  assert.equal(clampSeconds(NaN, 9), 9);
 });
