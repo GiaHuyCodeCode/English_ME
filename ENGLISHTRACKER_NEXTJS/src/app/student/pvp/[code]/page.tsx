@@ -6,6 +6,10 @@ import { Check, Copy } from 'lucide-react';
 import { HeroPicker, heroName } from '@/components/pvp/HeroPicker';
 import { PvpArena } from '@/components/pvp/PvpArena';
 import { PvpResult } from '@/components/pvp/PvpResult';
+import { AuditionLobby } from '@/components/pvp/AuditionLobby';
+import { AuditionResult } from '@/components/pvp/AuditionResult';
+import { AuditionStage } from '@/components/pvp/AuditionStage';
+import { useAuditionMusic, useMusicTracks } from '@/lib/audio/useAuditionMusic';
 import { HeroSprite } from '@/components/gacha/HeroSprite';
 import { getGachaState, refreshGachaState, subscribeGacha, getPlayStyle } from '@/lib/gacha/store';
 import { getCurrentUser } from '@/lib/local-store';
@@ -29,6 +33,11 @@ export default function PvpRoomPage() {
   const mine = room?.players.find((p) => p.studentId === me) ?? null;
   const theirs = room?.players.find((p) => p.studentId !== me) ?? null;
   const cards = gacha.cards;
+  const isAudition = room?.mode === 'AUDITION';
+  const tracks = useMusicTracks();
+  const songTitle = tracks.find((t) => t.id === room?.song?.id)?.title ?? 'Nhạc mẫu';
+  const inSong = isAudition && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
+  const music = useAuditionMusic(room?.song?.id, state.audition?.songStartedAt ?? null, inSong && state.phase !== 'ended');
 
   useEffect(() => { void refreshGachaState(); }, []);
 
@@ -62,7 +71,7 @@ export default function PvpRoomPage() {
   }, [state.error, state.connection, code, router]);
 
   const exit = async () => {
-    if (state.phase !== 'lobby' && state.phase !== 'ended' && !window.confirm('Rời trận bây giờ sẽ tính là thua. Em chắc chứ?')) return;
+    if (state.phase !== 'lobby' && state.phase !== 'ended' && !window.confirm(isAudition ? 'Rời bài hát bây giờ em sẽ mất điểm còn lại. Em chắc chứ?' : 'Rời trận bây giờ sẽ tính là thua. Em chắc chứ?')) return;
     await leave();
     router.replace('/student/pvp');
   };
@@ -91,7 +100,14 @@ export default function PvpRoomPage() {
 
       {state.phase === 'countdown' && <p role="status" className="py-10 text-center text-7xl font-black text-white">{seconds}</p>}
 
-      {(state.phase === 'idle' || state.phase === 'lobby') && room && (
+      {(state.phase === 'idle' || state.phase === 'lobby') && room && isAudition && (
+        <>
+          <AuditionLobby room={room} selfId={me} songTitle={songTitle} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
+        </>
+      )}
+
+      {(state.phase === 'idle' || state.phase === 'lobby') && room && !isAudition && (
         <section className="grid gap-4 text-white">
           <div className="grid grid-cols-2 gap-3">
             {[mine, theirs].map((p, i) => (
@@ -118,9 +134,15 @@ export default function PvpRoomPage() {
         </section>
       )}
 
-      {state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
+      {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} />}
 
-      {(state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
+      {!isAudition && state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
+
+      {isAudition && (state.phase === 'question' || state.phase === 'between') && me && (
+        <AuditionStage view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={() => music.setMuted(!music.muted)} />
+      )}
+
+      {!isAudition && (state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
     </div>
   );
 }

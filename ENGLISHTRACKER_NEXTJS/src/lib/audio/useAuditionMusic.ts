@@ -1,0 +1,68 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createMusicDirector, playVoiceClip, type MusicDirector } from './music-duck';
+import { parseMusicManifest, withDemoTrack, type MusicTrack } from './music-manifest';
+
+/** Loads the song list: everything in public/music/manifest.json plus the silent demo track. */
+export function useMusicTracks(): MusicTrack[] {
+  const [tracks, setTracks] = useState<MusicTrack[]>(() => withDemoTrack([]));
+  useEffect(() => {
+    let alive = true;
+    fetch('/music/manifest.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw) => { if (alive) setTracks(withDemoTrack(parseMusicManifest(raw))); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  return tracks;
+}
+
+/**
+ * Plays the room's song from `startedAt` (a Date.now() moment) and quietens it while a spoken clip plays.
+ * A song with no audio file (the demo track, or a missing file) simply stays silent.
+ */
+export function useAuditionMusic(songId: string | undefined, startedAt: number | null, active: boolean) {
+  const tracks = useMusicTracks();
+  const director = useRef<MusicDirector | null>(null);
+  const [muted, setMutedState] = useState(false);
+  const mutedRef = useRef(false);
+
+  useEffect(() => {
+    const track = tracks.find((t) => t.id === songId);
+    if (!active || startedAt === null || !track || !track.url) return;
+    const audio = new Audio(track.url);
+    audio.preload = 'auto';
+    const d = createMusicDirector(audio, { base: 0.55, ducked: 0 });
+    d.setMuted(mutedRef.current);
+    director.current = d;
+    const offset = Math.max(0, (Date.now() - startedAt) / 1000);
+    audio.currentTime = offset;
+    void audio.play().catch(() => undefined);
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const t = performance.now();
+      d.tick(t - last);
+      last = t;
+    }, 50);
+    return () => {
+      clearInterval(timer);
+      audio.pause();
+      director.current = null;
+    };
+  }, [tracks, songId, startedAt, active]);
+
+  const playClip = useCallback((url: string, id: string) => {
+    const d = director.current;
+    if (d) void playVoiceClip(d, id, url);
+    else void new Audio(url).play().catch(() => undefined);
+  }, []);
+
+  const setMuted = useCallback((m: boolean) => {
+    mutedRef.current = m;
+    setMutedState(m);
+    director.current?.setMuted(m);
+  }, []);
+
+  return { playClip, muted, setMuted };
+}

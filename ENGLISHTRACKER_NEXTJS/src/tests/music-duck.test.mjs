@@ -84,3 +84,11 @@ test('the manifest keeps valid tracks and drops malformed ones', () => {
   assert.equal(tracks[0].url, '/music/a.mp3');
   assert.deepEqual(parseMusicManifest(null), []);
 });
+
+test('the demo track is always offered last and has no audio file', async () => {
+  const { withDemoTrack, DEMO_TRACK } = await import('../lib/audio/music-manifest.ts');
+  const all = withDemoTrack([{ id: 'a', title: 'A', file: 'a.mp3', url: '/music/a.mp3', bpm: 100, durationSec: 90, credit: '' }]);
+  assert.equal(all[all.length - 1], DEMO_TRACK);
+  assert.equal(DEMO_TRACK.url, '');
+  assert.ok(DEMO_TRACK.bpm >= 60 && DEMO_TRACK.durationSec >= 30);
+});

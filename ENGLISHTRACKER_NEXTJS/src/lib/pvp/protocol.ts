@@ -16,9 +16,29 @@ export interface PvpRoomData {
   hostId: string;
   visibility: 'PUBLIC' | 'PRIVATE' | string;
   themeId: string;
+  mode?: 'DUEL' | 'AUDITION';
+  song?: { id: string; bpm: number; durationSec: number };
   source: { all: boolean; assignmentIds: string[] };
   settings?: { hints: string[]; choices: boolean };
   players: PvpRoomPlayer[];
+}
+
+export interface AuditionOutcome {
+  playerId: string;
+  judgment: 'PERFECT' | 'GOOD' | 'MISS';
+  points: number;
+  combo: number;
+  total: number;
+}
+
+export interface AuditionStanding {
+  playerId: string;
+  name: string;
+  score: number;
+  place: number;
+  perfects: number;
+  goods: number;
+  misses: number;
 }
 
 export interface PvpHint {
@@ -56,6 +76,10 @@ export type ServerMessage =
   | { type: 'countdown'; data: { startsInMs: number } }
   | { type: 'question_start'; data: { questionId: string; index: number; timeoutMs: number; choices?: string[] } }
   | { type: 'hint'; data: PvpHint }
+  | { type: 'audition_start'; data: { rounds: number; windowMs: number; leadInMs: number } }
+  | { type: 'audition_judgment'; data: AuditionOutcome & { questionId: string } }
+  | { type: 'audition_round'; data: { questionId: string; answer: string; results: AuditionOutcome[] } }
+  | { type: 'audition_end'; data: { ranking: AuditionStanding[] } }
   | { type: 'answer_rejected'; data: { questionId: string; playerId: string; reason: 'WRONG' | 'LOCKED' | 'NO_QUESTION' | string; lockMs: number } }
   | { type: 'question_result'; data: PvpQuestionResult }
   | { type: 'state'; data: { hp: Record<string, number>; streak: Record<string, number>; questionIndex: number } }

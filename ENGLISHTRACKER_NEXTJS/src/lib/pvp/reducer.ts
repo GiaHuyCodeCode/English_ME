@@ -1,5 +1,5 @@
 import type {
-  PvpHint, PvpMatchEnd, PvpQuestionResult, PvpRoomData, ServerMessage,
+  AuditionOutcome, AuditionStanding, PvpHint, PvpMatchEnd, PvpQuestionResult, PvpRoomData, ServerMessage,
 } from './protocol';
 
 export type PvpPhase = 'idle' | 'lobby' | 'countdown' | 'question' | 'between' | 'ended';
@@ -14,6 +14,21 @@ export interface PvpQuestionView {
   choices: string[];
 }
 
+export interface AuditionView {
+  rounds: number;
+  windowMs: number;
+  leadInMs: number;
+  songStartedAt: number;
+  scores: Record<string, number>;
+  combos: Record<string, number>;
+  /** Newest first; only the last few are kept. */
+  feed: Array<AuditionOutcome & { seq: number }>;
+  lastRound: { questionId: string; answer: string; results: AuditionOutcome[] } | null;
+  ranking: AuditionStanding[] | null;
+}
+
+const FEED_LENGTH = 5;
+
 export interface PvpViewState {
   phase: PvpPhase;
   connection: PvpConnection;
@@ -27,6 +42,7 @@ export interface PvpViewState {
   resultSeq: number;
   lastResult: (PvpQuestionResult & { seq: number; at: number }) | null;
   ended: PvpMatchEnd | null;
+  audition: AuditionView | null;
   error: { code: string; message: string } | null;
 }
 
@@ -48,6 +64,7 @@ export const initialPvpState: PvpViewState = {
   resultSeq: 0,
   lastResult: null,
   ended: null,
+  audition: null,
   error: null,
 };
 
@@ -107,6 +124,51 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return { ...state, hp: msg.data.hp, streak: msg.data.streak };
     case 'match_end':
       return { ...state, phase: 'ended', question: null, ended: msg.data };
+    case 'audition_start':
+      return {
+        ...state,
+        audition: {
+          rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, songStartedAt: now,
+          scores: {}, combos: {}, feed: [], lastRound: null, ranking: null,
+        },
+      };
+    case 'audition_judgment': {
+      const a = state.audition;
+      if (!a) return state;
+      const d = msg.data;
+      const seq = (a.feed[0]?.seq ?? 0) + 1;
+      return {
+        ...state,
+        audition: {
+          ...a,
+          scores: { ...a.scores, [d.playerId]: d.total },
+          combos: { ...a.combos, [d.playerId]: d.combo },
+          feed: [{ ...d, seq }, ...a.feed].slice(0, FEED_LENGTH),
+        },
+      };
+    }
+    case 'audition_round': {
+      const a = state.audition;
+      if (!a) return state;
+      const scores = { ...a.scores };
+      const combos = { ...a.combos };
+      for (const r of msg.data.results) { scores[r.playerId] = r.total; combos[r.playerId] = r.combo; }
+      return {
+        ...state,
+        phase: state.phase === 'ended' ? 'ended' : 'between',
+        question: null,
+        audition: { ...a, scores, combos, lastRound: msg.data },
+      };
+    }
+    case 'audition_end': {
+      const a = state.audition;
+      return {
+        ...state,
+        phase: 'ended',
+        question: null,
+        audition: a ? { ...a, ranking: msg.data.ranking } : null,
+      };
+    }
     case 'error':
       return { ...state, error: msg.data };
     default:

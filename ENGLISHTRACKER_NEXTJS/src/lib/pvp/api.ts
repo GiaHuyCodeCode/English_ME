@@ -11,6 +11,9 @@ export interface RoomSummary {
   hostHeroId: string | null;
   source: { all: boolean; assignmentIds: string[] };
   themeId: string;
+  mode?: 'DUEL' | 'AUDITION';
+  players?: number;
+  capacity?: number;
   createdAt: string;
 }
 
@@ -21,6 +24,10 @@ export interface CreateRoomRequest {
   themeId: string | null;
   hints?: string[];
   choices?: boolean;
+  mode?: 'DUEL' | 'AUDITION';
+  songId?: string;
+  bpm?: number;
+  durationSec?: number;
 }
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });

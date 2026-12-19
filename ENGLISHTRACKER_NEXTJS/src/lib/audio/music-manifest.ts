@@ -29,3 +29,12 @@ export function parseMusicManifest(raw: unknown): MusicTrack[] {
   }
   return out;
 }
+
+/** The song every install has: no audio file, just a tempo and a length, so Audition works before any music is added. */
+export const DEMO_TRACK: MusicTrack = {
+  id: 'demo', title: 'Nhạc mẫu (không có tiếng)', file: '', url: '', bpm: 100, durationSec: 90, credit: '',
+};
+
+export function withDemoTrack(tracks: MusicTrack[]): MusicTrack[] {
+  return [...tracks, DEMO_TRACK];
+}
