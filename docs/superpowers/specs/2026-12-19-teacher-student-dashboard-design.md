@@ -32,7 +32,7 @@ Không làm:
 
 Đầu trang: avatar, tên, ngày vào lớp, nhãn "Học viên bù · còn N bài" nếu có bài bù đang mở, nút quay lại.
 
-1. **Đều đặn** (frontend): số ngày có học trong 14 ngày gần nhất, chuỗi ngày liên tiếp, lần học cuối, tỉ lệ hoàn thành bài được giao kể từ ngày vào lớp, lưới 30 ngày (ngày có học được tô màu).
+1. **Đều đặn** (frontend tính từ `activeDays` do server trả): số ngày có học trong 14 ngày gần nhất, chuỗi ngày liên tiếp, lần học cuối, tỉ lệ hoàn thành bài được giao kể từ ngày vào lớp, lưới 30 ngày (ngày có học được tô màu).
 2. **Kết quả** (frontend): đường điểm theo ngày, điểm trung bình theo kỹ năng, số phút học mỗi tuần; so với trung bình lớp (điểm chênh, thời gian chênh %).
 3. **Ghi nhớ từ / SRS** (server): số từ đã học trên tổng kho, phân bố theo bậc 1–5, số thẻ quá hạn ôn, tỉ lệ nhớ đúng 30 ngày gần nhất.
 4. **Bù bài** (server, chỉ khi có): số bài đang bù, số bài còn lại để theo kịp, số từ đang bù trên giới hạn, lịch sử bù (bài ngày nào, cấp ngày nào, làm xong ngày nào hoặc chưa).
@@ -63,6 +63,7 @@ Endpoint mới: `GET /api/v1/students/{id}/insights`, chỉ admin (`@PreAuthoriz
 
 Trả về (dự kiến, builder được chỉnh tên trường):
 - `joinedAt`, `srsMode`
+- `activeDays[]`: các ngày (giờ Việt Nam, 30 ngày gần nhất) học viên có làm bài thật hoặc ôn từ; server tính theo `completed_at` nếu có, nếu không thì `submitted_at`. Lý do: trình duyệt không nhận được `completed_at`.
 - `srs`: `learned`, `stageCounts[1..5]`, `overdue`, `reviewAccuracy30d` (null nếu chưa có lượt ôn)
 - `catchup` (null nếu chưa từng có): `open[]`, `remaining`, `openWords`, `maxWords`, `history[]` gồm `assignmentId`, `title`, `originalDate`, `grantedOn`, `completedAt`
 
@@ -81,7 +82,8 @@ Tái dùng: `VocabProgressRepository`, `VocabularySessionService.selectPersonalD
 - Định danh trong URL là `studentId`, không dùng tên (tên có thể trùng hoặc đổi). Các màn hiện có chủ yếu dùng tên, nên builder cần map tên → id qua `getStudents()`.
 - Khoảng thời gian cố định (14 ngày cho đều đặn, 30 ngày cho lưới và tỉ lệ nhớ đúng); chưa có bộ chọn khoảng.
 - Không có nút xuất báo cáo.
-- Tỉ lệ nhớ đúng lấy từ các lượt ôn từ vựng (rating khác "again" là đúng); builder xác nhận nguồn dữ liệu là `vocab_review_events` cộng bài nộp từ vựng hay chỉ một trong hai.
+- Tỉ lệ nhớ đúng gộp hai nguồn: các dòng `vocab_review_events` có rating (khác "again" là đúng) và các câu trả lời trong phiên ôn (`isCorrect`), trong 30 ngày.
+- "Quá hạn ôn" dùng cùng quy tắc ở cả hai chế độ SRS (thẻ đã học, đến hạn theo ngày Việt Nam); ngưỡng cảnh báo "thẻ quá hạn nhiều" là 10 thẻ.
 
 ## 9. Kiểm thử
 
