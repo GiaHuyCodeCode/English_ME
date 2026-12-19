@@ -1,0 +1,96 @@
+'use client';
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { HeroPicker } from '@/components/pvp/HeroPicker';
+import { HeroSprite } from '@/components/gacha/HeroSprite';
+import { getGachaState, refreshGachaState, subscribeGacha, getPlayStyle } from '@/lib/gacha/store';
+import { getCurrentUser } from '@/lib/local-store';
+import { pvpApi } from '@/lib/pvp/api';
+import { usePvpMatch } from '@/lib/pvp/usePvpMatch';
+import { PVP_THEMES } from '@/lib/pvp/themes';
+
+export default function PvpRoomPage() {
+  const { code } = useParams<{ code: string }>();
+  const router = useRouter();
+  const gacha = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
+  const { state, setHero, setReady, leave } = usePvpMatch(code);
+  const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const me = getCurrentUser()?.studentId ?? null;
+  const room = state.room;
+  const mine = room?.players.find((p) => p.studentId === me) ?? null;
+  const theirs = room?.players.find((p) => p.studentId !== me) ?? null;
+  const cards = gacha.cards;
+
+  useEffect(() => { void refreshGachaState(); }, []);
+
+  // Preselect the play-style fixed hero, else the first owned one.
+  const defaultHero = useMemo(() => {
+    const fixed = getPlayStyle().fixedHeroId;
+    return cards.find((c) => c.heroId === fixed)?.heroId ?? cards[0]?.heroId ?? null;
+  }, [cards]);
+  useEffect(() => {
+    if (state.connection === 'open' && mine && !mine.heroId && defaultHero) setHero(defaultHero);
+  }, [state.connection, mine, defaultHero, setHero]);
+
+  useEffect(() => {
+    if (state.phase !== 'countdown') return;
+    const t = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(t);
+  }, [state.phase]);
+
+  // The room is gone (expired, or we are not in it): go back to the lobby.
+  useEffect(() => {
+    if (state.error?.code === 'ROOM_NOT_FOUND' || state.connection === 'closed') {
+      void pvpApi.currentRoom().then((r) => { if (!r || r.code !== code) router.replace('/student/pvp'); }).catch(() => router.replace('/student/pvp'));
+    }
+  }, [state.error, state.connection, code, router]);
+
+  const exit = async () => {
+    if (state.phase !== 'lobby' && state.phase !== 'ended' && !window.confirm('Rời trận bây giờ sẽ tính là thua. Em chắc chứ?')) return;
+    await leave();
+    router.replace('/student/pvp');
+  };
+
+  const theme = PVP_THEMES.find((t) => t.id === room?.themeId) ?? PVP_THEMES[0];
+  const seconds = state.countdownEndsAt ? Math.max(1, Math.ceil((state.countdownEndsAt - now) / 1000)) : 0;
+
+  return (
+    <main className="mx-auto grid min-h-dvh w-full max-w-md content-start gap-4 p-4" style={{ background: theme.css }}>
+      <header className="flex items-center justify-between gap-2 text-white">
+        <button type="button" onClick={exit} className="min-h-[44px] rounded-md border px-3 text-sm font-bold">Rời phòng</button>
+        <button type="button" className="min-h-[44px] rounded-md border px-3 font-mono text-lg tracking-widest"
+          onClick={() => { void navigator.clipboard?.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+          {code} {copied ? '✓' : '⧉'}
+        </button>
+      </header>
+
+      {state.connection !== 'open' && <p role="status" className="text-center text-sm text-white/80">Đang kết nối…</p>}
+      {state.error && <p role="alert" className="rounded-md bg-red-500/20 p-2 text-sm text-white">{state.error.message}</p>}
+
+      {state.phase === 'countdown' && <p role="status" className="py-10 text-center text-7xl font-black text-white">{seconds}</p>}
+
+      {(state.phase === 'idle' || state.phase === 'lobby') && room && (
+        <section className="grid gap-4 text-white">
+          <div className="grid grid-cols-2 gap-3">
+            {[mine, theirs].map((p, i) => (
+              <div key={i} className="grid place-items-center gap-1 rounded-md border border-white/20 bg-black/30 p-3">
+                {p?.heroId ? <HeroSprite heroId={p.heroId} form={1} scale={3} label={p.name} /> : <div className="h-20" />}
+                <p className="text-sm font-bold">{p ? p.name : 'Đang chờ đối thủ…'}</p>
+                <p className="text-xs">{p ? (p.ready ? 'Đã sẵn sàng' : 'Chưa sẵn sàng') : ''}</p>
+              </div>
+            ))}
+          </div>
+          <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} />
+          <button type="button" disabled={!mine?.heroId || !theirs} onClick={() => setReady(!mine?.ready)}
+            className="tower-cta min-h-[48px] rounded-md border text-base font-bold disabled:opacity-50">
+            {mine?.ready ? 'Huỷ sẵn sàng' : 'Sẵn sàng'}
+          </button>
+        </section>
+      )}
+
+      {(state.phase === 'question' || state.phase === 'between') && <p className="text-center text-white">Trận đang diễn ra…</p>}
+    </main>
+  );
+}
