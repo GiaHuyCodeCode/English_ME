@@ -11,7 +11,7 @@ export interface RoomSummary {
   hostHeroId: string | null;
   source: { all: boolean; assignmentIds: string[] };
   themeId: string;
-  mode?: 'DUEL' | 'AUDITION';
+  mode?: 'DUEL' | 'AUDITION' | 'RACING';
   players?: number;
   capacity?: number;
   createdAt: string;
@@ -24,7 +24,7 @@ export interface CreateRoomRequest {
   themeId: string | null;
   hints?: string[];
   choices?: boolean;
-  mode?: 'DUEL' | 'AUDITION';
+  mode?: 'DUEL' | 'AUDITION' | 'RACING';
   songId?: string;
   bpm?: number;
   durationSec?: number;

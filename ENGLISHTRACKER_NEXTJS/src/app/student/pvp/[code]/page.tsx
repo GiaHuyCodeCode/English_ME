@@ -8,6 +8,7 @@ import { PvpArena } from '@/components/pvp/PvpArena';
 import { PvpResult } from '@/components/pvp/PvpResult';
 import { AuditionLobby } from '@/components/pvp/AuditionLobby';
 import { AuditionResult } from '@/components/pvp/AuditionResult';
+import { RaceTrack } from '@/components/pvp/RaceTrack';
 import { AuditionStage } from '@/components/pvp/AuditionStage';
 import { useAuditionMusic, useMusicTracks } from '@/lib/audio/useAuditionMusic';
 import { HeroSprite } from '@/components/gacha/HeroSprite';
@@ -34,6 +35,8 @@ export default function PvpRoomPage() {
   const theirs = room?.players.find((p) => p.studentId !== me) ?? null;
   const cards = gacha.cards;
   const isAudition = room?.mode === 'AUDITION';
+  const isRacing = room?.mode === 'RACING';
+  const isShared = isAudition || isRacing;
   const tracks = useMusicTracks();
   const songTitle = tracks.find((t) => t.id === room?.song?.id)?.title ?? 'Nhạc mẫu';
   const inSong = isAudition && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
@@ -71,7 +74,7 @@ export default function PvpRoomPage() {
   }, [state.error, state.connection, code, router]);
 
   const exit = async () => {
-    if (state.phase !== 'lobby' && state.phase !== 'ended' && !window.confirm(isAudition ? 'Rời bài hát bây giờ em sẽ mất điểm còn lại. Em chắc chứ?' : 'Rời trận bây giờ sẽ tính là thua. Em chắc chứ?')) return;
+    if (state.phase !== 'lobby' && state.phase !== 'ended' && !window.confirm(isRacing ? 'Rời cuộc đua bây giờ em sẽ bị loại khỏi đường đua. Em chắc chứ?' : isAudition ? 'Rời bài hát bây giờ em sẽ mất điểm còn lại. Em chắc chứ?' : 'Rời trận bây giờ sẽ tính là thua. Em chắc chứ?')) return;
     await leave();
     router.replace('/student/pvp');
   };
@@ -102,12 +105,19 @@ export default function PvpRoomPage() {
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isAudition && (
         <>
-          <AuditionLobby room={room} selfId={me} songTitle={songTitle} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
+          <AuditionLobby room={room} selfId={me} subtitle={`Bài hát: ${songTitle}`} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
           {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
         </>
       )}
 
-      {(state.phase === 'idle' || state.phase === 'lobby') && room && !isAudition && (
+      {(state.phase === 'idle' || state.phase === 'lobby') && room && isRacing && (
+        <>
+          <AuditionLobby room={room} selfId={me} subtitle="Đua xe: 8 khúc cua, gõ đúng để vượt lên" seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
+        </>
+      )}
+
+      {(state.phase === 'idle' || state.phase === 'lobby') && room && !isShared && (
         <section className="grid gap-4 text-white">
           <div className="grid grid-cols-2 gap-3">
             {[mine, theirs].map((p, i) => (
@@ -136,13 +146,17 @@ export default function PvpRoomPage() {
 
       {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} />}
 
-      {!isAudition && state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
+      {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} unit=" m" />}
+
+      {!isShared && state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 
       {isAudition && (state.phase === 'question' || state.phase === 'between') && me && (
         <AuditionStage view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={() => music.setMuted(!music.muted)} />
       )}
 
-      {!isAudition && (state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
+      {isRacing && (state.phase === 'question' || state.phase === 'between') && me && <RaceTrack view={state} selfId={me} onAnswer={answer} />}
+
+      {!isShared && (state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
     </div>
   );
 }

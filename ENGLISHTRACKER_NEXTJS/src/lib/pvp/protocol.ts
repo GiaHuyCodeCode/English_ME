@@ -16,7 +16,7 @@ export interface PvpRoomData {
   hostId: string;
   visibility: 'PUBLIC' | 'PRIVATE' | string;
   themeId: string;
-  mode?: 'DUEL' | 'AUDITION';
+  mode?: 'DUEL' | 'AUDITION' | 'RACING';
   song?: { id: string; bpm: number; durationSec: number };
   source: { all: boolean; assignmentIds: string[] };
   settings?: { hints: string[]; choices: boolean };
@@ -39,6 +39,15 @@ export interface AuditionStanding {
   perfects: number;
   goods: number;
   misses: number;
+}
+
+export interface RaceCornerResult {
+  playerId: string;
+  judgment: 'PERFECT' | 'GOOD' | 'MISS';
+  delta: number;
+  combo: number;
+  item: 'BOOST' | 'SLOW_LEADER' | 'SHIELD' | null;
+  position: number;
 }
 
 export interface PvpHint {
@@ -79,6 +88,12 @@ export type ServerMessage =
   | { type: 'audition_start'; data: { rounds: number; windowMs: number; leadInMs: number } }
   | { type: 'audition_judgment'; data: AuditionOutcome & { questionId: string } }
   | { type: 'audition_wrong'; data: { questionId: string; playerId: string } }
+  | { type: 'race_start'; data: { corners: number; cruiseMs: number; windowMs: number; trackLength: number; mysteryCorners: number[] } }
+  | { type: 'race_cruise'; data: { corner: number; cruiseMs: number; positions: Record<string, number> } }
+  | { type: 'race_judgment'; data: { questionId: string; playerId: string; judgment: 'PERFECT' | 'GOOD' } }
+  | { type: 'race_wrong'; data: { questionId: string; playerId: string } }
+  | { type: 'race_corner'; data: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } }
+  | { type: 'race_end'; data: { ranking: AuditionStanding[] } }
   | { type: 'audition_round'; data: { questionId: string; answer: string; results: AuditionOutcome[] } }
   | { type: 'audition_end'; data: { ranking: AuditionStanding[] } }
   | { type: 'answer_rejected'; data: { questionId: string; playerId: string; reason: 'WRONG' | 'LOCKED' | 'NO_QUESTION' | string; lockMs: number } }

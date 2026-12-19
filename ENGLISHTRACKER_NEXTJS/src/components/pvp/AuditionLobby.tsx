@@ -5,29 +5,32 @@ import type { PvpRoomData } from '@/lib/pvp/protocol';
 import { heroName } from './HeroPicker';
 
 export const AUDITION_SEATS = 6;
+export const RACING_SEATS = 4;
 
 export function AuditionLobby({
   room,
   selfId,
   onPickHero,
   onToggleReady,
-  songTitle,
+  subtitle,
+  seatCount = AUDITION_SEATS,
 }: {
   room: PvpRoomData;
   selfId: string | null;
   onPickHero: () => void;
   onToggleReady: () => void;
-  songTitle: string;
+  subtitle: string;
+  seatCount?: number;
 }) {
   const mine = room.players.find((p) => p.studentId === selfId) ?? null;
-  const seats = Array.from({ length: AUDITION_SEATS }, (_, i) => room.players[i] ?? null);
+  const seats = Array.from({ length: seatCount }, (_, i) => room.players[i] ?? null);
   const enough = room.players.length >= 2;
   return (
     <section className="grid gap-3 text-white">
       <p className="text-center text-sm text-white/85">
-        Bài hát: <b>{songTitle}</b> · {room.players.length}/{AUDITION_SEATS} người
+        {subtitle} · {room.players.length}/{seatCount} người
       </p>
-      <ul className="grid grid-cols-3 gap-2">
+      <ul className={`grid gap-2 ${seatCount <= 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {seats.map((p, i) => (
           <li key={p?.studentId ?? `empty-${i}`} className="flex min-w-0 flex-col items-center gap-1 rounded-md border border-white/20 bg-black/30 p-2 text-center">
             <div className="flex h-[84px] w-full items-end justify-center overflow-hidden">

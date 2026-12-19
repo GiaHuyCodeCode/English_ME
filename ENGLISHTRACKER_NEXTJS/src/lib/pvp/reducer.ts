@@ -1,5 +1,5 @@
 import type {
-  AuditionOutcome, AuditionStanding, PvpHint, PvpMatchEnd, PvpQuestionResult, PvpRoomData, ServerMessage,
+  AuditionOutcome, AuditionStanding, PvpHint, RaceCornerResult, PvpMatchEnd, PvpQuestionResult, PvpRoomData, ServerMessage,
 } from './protocol';
 
 export type PvpPhase = 'idle' | 'lobby' | 'countdown' | 'question' | 'between' | 'ended';
@@ -29,6 +29,23 @@ export interface AuditionView {
   ranking: AuditionStanding[] | null;
 }
 
+export interface RaceView {
+  corners: number;
+  cruiseMs: number;
+  windowMs: number;
+  trackLength: number;
+  mystery: number[];
+  /** Where each racer is (or is heading to) on the track. */
+  positions: Record<string, number>;
+  corner: number;
+  cruiseStartedAt: number;
+  wrong: Record<string, true>;
+  badges: Record<string, { judgment: 'PERFECT' | 'GOOD'; seq: number }>;
+  items: Record<string, { item: NonNullable<RaceCornerResult['item']>; seq: number }>;
+  lastCorner: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } | null;
+  ranking: AuditionStanding[] | null;
+}
+
 const FEED_LENGTH = 5;
 
 export interface PvpViewState {
@@ -45,6 +62,7 @@ export interface PvpViewState {
   lastResult: (PvpQuestionResult & { seq: number; at: number }) | null;
   ended: PvpMatchEnd | null;
   audition: AuditionView | null;
+  race: RaceView | null;
   error: { code: string; message: string } | null;
 }
 
@@ -67,6 +85,7 @@ export const initialPvpState: PvpViewState = {
   lastResult: null,
   ended: null,
   audition: null,
+  race: null,
   error: null,
 };
 
@@ -87,6 +106,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return {
         ...state,
         audition: state.audition ? { ...state.audition, wrong: {} } : null,
+        race: state.race ? { ...state.race, wrong: {} } : null,
         phase: 'question',
         countdownEndsAt: null,
         question: {
@@ -127,6 +147,63 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return { ...state, hp: msg.data.hp, streak: msg.data.streak };
     case 'match_end':
       return { ...state, phase: 'ended', question: null, ended: msg.data };
+    case 'race_start':
+      return {
+        ...state,
+        race: {
+          corners: msg.data.corners, cruiseMs: msg.data.cruiseMs, windowMs: msg.data.windowMs,
+          trackLength: msg.data.trackLength, mystery: msg.data.mysteryCorners, positions: {}, corner: -1,
+          cruiseStartedAt: now, wrong: {}, badges: {}, items: {}, lastCorner: null, ranking: null,
+        },
+      };
+    case 'race_cruise': {
+      const race = state.race;
+      if (!race) return state;
+      return {
+        ...state,
+        phase: state.phase === 'ended' ? 'ended' : 'between',
+        race: { ...race, positions: msg.data.positions, corner: msg.data.corner, cruiseStartedAt: now, cruiseMs: msg.data.cruiseMs },
+      };
+    }
+    case 'race_judgment': {
+      const race = state.race;
+      if (!race) return state;
+      const d = msg.data;
+      const seq = (race.badges[d.playerId]?.seq ?? 0) + 1;
+      return {
+        ...state,
+        race: {
+          ...race,
+          wrong: Object.fromEntries(Object.entries(race.wrong).filter(([k]) => k !== d.playerId)) as Record<string, true>,
+          badges: { ...race.badges, [d.playerId]: { judgment: d.judgment, seq } },
+        },
+      };
+    }
+    case 'race_wrong': {
+      const race = state.race;
+      if (!race || state.question?.questionId !== msg.data.questionId) return state;
+      return { ...state, race: { ...race, wrong: { ...race.wrong, [msg.data.playerId]: true } } };
+    }
+    case 'race_corner': {
+      const race = state.race;
+      if (!race) return state;
+      const positions = { ...race.positions };
+      const items = { ...race.items };
+      for (const r of msg.data.results) {
+        positions[r.playerId] = r.position;
+        if (r.item) items[r.playerId] = { item: r.item, seq: (items[r.playerId]?.seq ?? 0) + 1 };
+      }
+      return {
+        ...state,
+        phase: state.phase === 'ended' ? 'ended' : 'between',
+        question: null,
+        race: { ...race, positions, items, wrong: {}, lastCorner: msg.data },
+      };
+    }
+    case 'race_end': {
+      const race = state.race;
+      return { ...state, phase: 'ended', question: null, race: race ? { ...race, ranking: msg.data.ranking } : null };
+    }
     case 'audition_start':
       return {
         ...state,

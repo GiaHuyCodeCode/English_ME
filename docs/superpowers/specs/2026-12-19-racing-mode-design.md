@@ -1,0 +1,23 @@
+# Racing (Đua xe) — design
+
+Room mode `RACING` (2–4 players), same lobby/room-code/public-list flow as Audition.
+
+## Rules
+- 8 corners, track length 1000 m, one corner every 125 m. Between corners the vehicles cruise (4 s);
+  at each corner a word is asked (one random hint, 9 s window), everyone types at once.
+- Judgment per corner: PERFECT (first 40% of window) +40, GOOD +24, MISS −20; combo bonus +4×min(combo−1,5);
+  a player can fall at most 100 m behind the baseline. A wrong answer locks input for 1 s (hero shakes).
+- Mystery corners 1, 3, 5: BOOST +30, SLOW_LEADER (−30 to the leader; becomes BOOST if you lead or tie), SHIELD (cancels next miss).
+- Terrain by thirds of the track: road (kart), water (boat), sky (plane).
+- Ranking by distance; ties share a rank.
+
+## Protocol (server → client)
+`race_start`, `race_cruise`, `race_judgment`, `race_wrong`, `race_corner`, `race_end`; reuses
+`question_start`, `hint`, `answer_rejected`.
+
+## Code
+Backend: `RacingEngine` (pure), `RacingRunner` (ModeRunner), `MatchRunner` delegates by `RoomMode`.
+Frontend: `race.ts`, reducer `race` view, `RaceTrack`, `RaceVehicles`, lobby/result reused from Audition.
+
+## Out of scope
+Coins/mastery rewards, music for races, refined boat/plane art, walking plaza.

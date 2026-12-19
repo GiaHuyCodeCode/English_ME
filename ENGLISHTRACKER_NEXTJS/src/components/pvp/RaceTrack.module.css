@@ -1,0 +1,33 @@
+.scene { position: relative; height: 340px; overflow: hidden; border-radius: 12px; background: linear-gradient(180deg, #8fc7ff 0%, #cfe8ff 52%, #e9f3e6 100%); color: #10131f; }
+.chip { position: absolute; top: 8px; left: 8px; z-index: 5; margin: 0; padding: 1px 8px; border-radius: 999px; background: rgba(8,10,24,.72); color: #fff; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.chipDim { opacity: .65; font-weight: 700; }
+.sign { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px; background: #f0b429; font-size: 12px; font-weight: 700; color: #10131f; }
+.box { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: #10131f; color: #f0b429; font-weight: 900; font-size: 12px; }
+.strip { position: absolute; top: 40px; left: 12px; right: 12px; height: 12px; border-radius: 6px; overflow: visible; display: flex; z-index: 4; }
+.strip > i { flex: 1; height: 100%; }
+.strip > i:first-child { border-radius: 6px 0 0 6px; }
+.strip > i:nth-child(3) { border-radius: 0 6px 6px 0; }
+.zoneRoad { background: #5b6072; }
+.zoneWater { background: #3b8fd6; }
+.zoneSky { background: #eaf3ff; border: 1px solid #b9c8dc; }
+.tick { position: absolute; top: -3px; width: 2px; height: 18px; background: #10131f; opacity: .55; }
+.tickBox { position: absolute; top: -4px; width: 8px; height: 20px; margin-left: -3px; background: #f0b429; border: 2px solid #10131f; border-radius: 2px; }
+.dot { position: absolute; top: -2px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 2px solid #fff; transition-property: left; transition-timing-function: linear; text-decoration: none; }
+.lanes { position: absolute; inset: 0; }
+.lane { position: absolute; left: 0; right: 0; height: 56px; }
+.ground { position: absolute; left: 0; right: 0; bottom: 0; height: 24px; display: flex; border-top: 2px solid rgba(16,19,31,.25); }
+.ground > i { flex: 1; }
+.racer { position: absolute; bottom: 4px; width: 74px; height: 70px; transform: scale(var(--s)); transform-origin: bottom left; transition-property: left; transition-timing-function: linear; }
+.hero { position: absolute; left: 20px; bottom: 9px; width: 38px; height: 40px; display: grid; place-items: end center; overflow: hidden; }
+.sulk { animation: sulk .5s ease-in-out infinite; }
+@keyframes sulk { 0%, 100% { transform: translateX(-2px) rotate(-4deg); } 50% { transform: translateX(2px) rotate(4deg); } }
+.vehicle { position: absolute; left: 0; bottom: 0; width: 74px; }
+.name { position: absolute; right: 6px; bottom: 5px; max-width: 34%; padding: 0 6px; border-radius: 999px; background: rgba(16,19,31,.78); font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.self { text-decoration: underline; text-underline-offset: 2px; }
+.pop { position: absolute; left: 100%; top: 14px; margin-left: 4px; z-index: 6; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; color: #10131f; animation: rise 1.3s ease-out 1 forwards; }
+.popGood { background: #f0b429; }
+.popBad { background: #ff9b9b; }
+.popItem { background: #10131f; color: #fff; }
+.terrain { position: absolute; left: 12px; top: 62px; margin: 0; font-size: 11px; font-weight: 700; opacity: .75; }
+@keyframes rise { 0% { transform: translateY(8px); opacity: 0; } 15% { transform: translateY(0); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pop, .sulk { animation: none; } .racer, .dot { transition: none; } }

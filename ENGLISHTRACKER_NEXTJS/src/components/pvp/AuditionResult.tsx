@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { playVictorySfx } from '@/lib/game-sfx';
 import type { AuditionStanding } from '@/lib/pvp/protocol';
 
-export function AuditionResult({ ranking, selfId }: { ranking: AuditionStanding[]; selfId: string }) {
+export function AuditionResult({ ranking, selfId, unit = '' }: { ranking: AuditionStanding[]; selfId: string; unit?: string }) {
   const mine = ranking.find((r) => r.playerId === selfId);
   useEffect(() => { if (mine?.place === 1) playVictorySfx(); }, [mine?.place]);
   return (
@@ -21,7 +21,7 @@ export function AuditionResult({ ranking, selfId }: { ranking: AuditionStanding[
               <span className="block truncate font-bold">{r.name}</span>
               <span className="block text-xs opacity-80">Chuẩn {r.perfects} · Tốt {r.goods} · Trượt {r.misses}</span>
             </span>
-            <span className="text-lg font-black tabular-nums">{r.score}</span>
+            <span className="text-lg font-black tabular-nums">{r.score}{unit}</span>
           </li>
         ))}
       </ol>

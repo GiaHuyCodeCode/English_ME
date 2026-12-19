@@ -24,7 +24,7 @@ export function CreateRoomSheet({
   const [hints, setHints] = useState<string[]>(DEFAULT_HINTS);
   const [choices, setChoices] = useState(false);
   const tracks = useMusicTracks();
-  const [mode, setMode] = useState<'DUEL' | 'AUDITION'>('DUEL');
+  const [mode, setMode] = useState<'DUEL' | 'AUDITION' | 'RACING'>('DUEL');
   const [songId, setSongId] = useState('demo');
   const [themeId, setThemeId] = useState<string>(PVP_THEMES[0].id);
   useEffect(() => {
@@ -38,7 +38,8 @@ export function CreateRoomSheet({
   const buildRequest = (): CreateRoomRequest => {
     const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId, hints, choices };
     const song = tracks.find((t) => t.id === songId);
-    return mode === 'AUDITION' && song ? { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec } : base;
+    if (mode === 'AUDITION' && song) return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec };
+    return mode === 'RACING' ? { ...base, mode } : base;
   };
 
   return (
@@ -47,7 +48,7 @@ export function CreateRoomSheet({
         <h2 className="mb-3 text-lg font-bold">Tạo phòng</h2>
 
         <div className="mb-3 flex gap-2" role="group" aria-label="Chế độ">
-          {([['DUEL', 'Đấu 1v1'], ['AUDITION', 'Audition (2–6 người)']] as const).map(([m, label]) => (
+          {([['DUEL', 'Đấu 1v1'], ['AUDITION', 'Audition'], ['RACING', 'Đua xe']] as const).map(([m, label]) => (
             <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}
               className={`min-h-[44px] flex-1 rounded-md border text-sm font-bold ${mode === m ? 'tower-cta' : 'opacity-70'}`}>
               {label}

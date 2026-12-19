@@ -21,7 +21,7 @@ export function RoomList({
           <div className="min-w-0">
             <p className="truncate font-bold">{r.hostName}</p>
             <p className="text-xs opacity-75">
-              {r.mode === 'AUDITION' ? `Audition ${r.players ?? 1}/${r.capacity ?? 6}` : r.source.all ? 'Toàn bộ kho từ' : `${r.source.assignmentIds.length} bài học`} ·{' '}
+              {r.mode === 'AUDITION' ? `Audition ${r.players ?? 1}/${r.capacity ?? 6}` : r.mode === 'RACING' ? `Đua xe ${r.players ?? 1}/${r.capacity ?? 4}` : r.source.all ? 'Toàn bộ kho từ' : `${r.source.assignmentIds.length} bài học`} ·{' '}
               {PVP_THEMES.find((t) => t.id === r.themeId)?.label ?? r.themeId} · <span className="font-mono">{r.code}</span>
             </p>
           </div>
