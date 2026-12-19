@@ -186,6 +186,7 @@ public class RacingRunner implements ModeRunner {
                     d.put("questionId", questionId);
                     d.put("playerId", student.toString());
                     d.put("judgment", res.outcome().judgment().name());
+                    d.put("elapsedMs", nowMs.getAsLong() - r.windowStartedAt);
                     sendAll(room, new ServerMessage("race_judgment", d));
                 }
                 case WRONG, LOCKED -> {

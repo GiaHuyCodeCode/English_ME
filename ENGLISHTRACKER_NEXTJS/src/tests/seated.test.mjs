@@ -22,3 +22,11 @@ test('a crashed driver shakes the head from side to side and looks down', () => 
   assert.ok(seatedJoints('kart', 0, true).head[0] > 0.3);
   assert.equal(seatedJoints('kart', 0.1, false).head[0], 0);
 });
+
+test('seen from behind the hero faces along the road, away from the camera, and the side view is unchanged', () => {
+  for (const kind of ['kart', 'boat', 'plane']) {
+    assert.equal(seatedJoints(kind, 0, false, 'rear').rootYaw, Math.PI);
+    assert.equal(seatedJoints(kind, 0).rootYaw, 1.2);
+    assert.deepEqual({ ...seatedJoints(kind, 1.3, false, 'rear'), rootYaw: 0 }, { ...seatedJoints(kind, 1.3), rootYaw: 0 });
+  }
+});

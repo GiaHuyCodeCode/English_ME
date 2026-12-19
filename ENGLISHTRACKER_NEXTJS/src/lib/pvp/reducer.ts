@@ -41,8 +41,12 @@ export interface RaceView {
   positions: Record<string, number>;
   corner: number;
   cruiseStartedAt: number;
+  /** When the race began: the one clock the song plays from, never reset by a cruise. */
+  startedAt: number;
+  /** When the open word appeared, null between corners. */
+  windowOpenedAt: number | null;
   wrong: Record<string, true>;
-  badges: Record<string, { judgment: 'PERFECT' | 'GOOD'; seq: number }>;
+  badges: Record<string, { judgment: 'PERFECT' | 'GOOD'; seq: number; elapsedMs: number; corner: number }>;
   items: Record<string, { item: NonNullable<RaceCornerResult['item']>; seq: number }>;
   lastCorner: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } | null;
   ranking: AuditionStanding[] | null;
@@ -112,7 +116,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return {
         ...state,
         audition: state.audition ? { ...state.audition, wrong: {} } : null,
-        race: state.race ? { ...state.race, wrong: {} } : null,
+        race: state.race ? { ...state.race, wrong: {}, windowOpenedAt: now } : null,
         phase: 'question',
         countdownEndsAt: null,
         question: {
@@ -159,7 +163,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         race: {
           corners: msg.data.corners, cruiseMs: msg.data.cruiseMs, windowMs: msg.data.windowMs,
           trackLength: msg.data.trackLength, mystery: msg.data.mysteryCorners, positions: {}, corner: -1,
-          cruiseStartedAt: now, wrong: {}, badges: {}, items: {}, lastCorner: null, ranking: null,
+          cruiseStartedAt: now, startedAt: now, windowOpenedAt: null, wrong: {}, badges: {}, items: {}, lastCorner: null, ranking: null,
         },
       };
     case 'race_cruise': {
@@ -181,7 +185,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         race: {
           ...race,
           wrong: Object.fromEntries(Object.entries(race.wrong).filter(([k]) => k !== d.playerId)) as Record<string, true>,
-          badges: { ...race.badges, [d.playerId]: { judgment: d.judgment, seq } },
+          badges: { ...race.badges, [d.playerId]: { judgment: d.judgment, seq, elapsedMs: d.elapsedMs, corner: race.corner } },
         },
       };
     }
@@ -203,7 +207,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         phase: state.phase === 'ended' ? 'ended' : 'between',
         question: null,
-        race: { ...race, positions, items, wrong: {}, lastCorner: msg.data },
+        race: { ...race, positions, items, wrong: {}, windowOpenedAt: null, lastCorner: msg.data },
       };
     }
     case 'race_end': {

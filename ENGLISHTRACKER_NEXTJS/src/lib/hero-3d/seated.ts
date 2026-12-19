@@ -10,10 +10,13 @@ const SIT: [number, number, number] = [-1.5, 0, 0];
  * Racing: a Roblox hero seated in a vehicle, seen from the side. Pure function of time so it can be tested.
  * `crashed` is the head-shake of a driver who just typed a wrong word.
  */
-export function seatedJoints(kind: SeatedKind, timeSec: number, crashed = false): DanceJoints {
+export type SeatedView = 'side' | 'rear';
+
+export function seatedJoints(kind: SeatedKind, timeSec: number, crashed = false, view: SeatedView = 'side'): DanceJoints {
   const s = (hz: number, ph = 0) => Math.sin(timeSec * Math.PI * 2 * hz + ph);
   const base: DanceJoints = {
-    rootYaw: 1.2,
+    // Side view: turned to the vehicle's front. Rear view (chase camera): back to the camera, looking down the road.
+    rootYaw: view === 'rear' ? Math.PI : 1.2,
     hipsY: SEAT_Y,
     spine: [0.06, 0, 0],
     head: [0, 0, 0],
