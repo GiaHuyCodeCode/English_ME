@@ -82,8 +82,9 @@ test('a wrong mark for an old word is ignored', () => {
   assert.deepEqual(s.audition.wrong, {});
 });
 
-test('audition_start keeps the server rhythm zone and falls back to 60 to 75 percent', () => {
-  const withZone = run([server('audition_start', { rounds: 7, windowMs: 12000, leadInMs: 2000, zone: { from: 55, to: 70 } }, 5000)]);
-  assert.deepEqual(withZone.audition.zone, { from: 55, to: 70 });
-  assert.deepEqual(run([start]).audition.zone, { from: 65, to: 75 });
+test('a Miss sends the hero into the head-shaking sulk and a later result ends it', () => {
+  const miss = server('audition_judgment', { questionId: 'q1', playerId: 'me', judgment: 'MISS', points: 0, combo: 0, total: 0 }, 6000);
+  assert.equal(run([start, miss]).audition.wrong.me, true);
+  const good = server('audition_judgment', { questionId: 'q1', playerId: 'me', judgment: 'GOOD', points: 60, combo: 1, total: 60 }, 6000);
+  assert.equal(run([start, miss, good]).audition.wrong.me, undefined);
 });

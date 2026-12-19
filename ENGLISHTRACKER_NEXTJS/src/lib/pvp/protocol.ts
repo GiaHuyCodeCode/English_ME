@@ -19,7 +19,7 @@ export interface PvpRoomData {
   mode?: 'DUEL' | 'AUDITION' | 'RACING';
   song?: { id: string; bpm: number; durationSec: number };
   source: { all: boolean; assignmentIds: string[] };
-  settings?: { hints: string[]; choices: boolean };
+  settings?: { hints: string[]; choices: boolean; pace?: string };
   players: PvpRoomPlayer[];
 }
 
@@ -85,7 +85,7 @@ export type ServerMessage =
   | { type: 'countdown'; data: { startsInMs: number } }
   | { type: 'question_start'; data: { questionId: string; index: number; timeoutMs: number; choices?: string[] } }
   | { type: 'hint'; data: PvpHint }
-  | { type: 'audition_start'; data: { rounds: number; windowMs: number; leadInMs: number; zone?: { from: number; to: number } } }
+  | { type: 'audition_start'; data: { rounds: number; windowMs: number; leadInMs: number } }
   | { type: 'audition_judgment'; data: AuditionOutcome & { questionId: string } }
   | { type: 'audition_wrong'; data: { questionId: string; playerId: string } }
   | { type: 'race_start'; data: { corners: number; cruiseMs: number; windowMs: number; trackLength: number; mysteryCorners: number[] } }
@@ -108,5 +108,5 @@ export type ClientMessage =
   | { type: 'rtt'; data: { ms: number } }
   | { type: 'hero'; data: { heroId: string } }
   | { type: 'ready'; data: { ready: boolean } }
-  | { type: 'answer'; data: { questionId: string; text: string } }
+  | { type: 'answer'; data: { questionId: string; text: string; elapsedMs?: number } }
   | { type: 'leave'; data: Record<string, never> };

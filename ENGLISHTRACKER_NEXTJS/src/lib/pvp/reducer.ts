@@ -18,8 +18,6 @@ export interface AuditionView {
   rounds: number;
   windowMs: number;
   leadInMs: number;
-  /** The bright zone of the rhythm bar, in percent of the window. */
-  zone: { from: number; to: number };
   songStartedAt: number;
   scores: Record<string, number>;
   combos: Record<string, number>;
@@ -218,7 +216,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return {
         ...state,
         audition: {
-          rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, zone: msg.data.zone ?? { from: 65, to: 75 }, songStartedAt: now,
+          rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, songStartedAt: now,
           scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: null,
         },
       };
@@ -231,7 +229,10 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         audition: {
           ...a,
-          wrong: Object.fromEntries(Object.entries(a.wrong).filter(([k]) => k !== d.playerId)) as Record<string, true>,
+          // A Miss sends the hero into the same head-shaking sulk as a wrong word; any other result ends it.
+          wrong: d.judgment === 'MISS'
+            ? { ...a.wrong, [d.playerId]: true as const }
+            : Object.fromEntries(Object.entries(a.wrong).filter(([k]) => k !== d.playerId)) as Record<string, true>,
           scores: { ...a.scores, [d.playerId]: d.total },
           combos: { ...a.combos, [d.playerId]: d.combo },
           feed: [{ ...d, seq }, ...a.feed].slice(0, FEED_LENGTH),

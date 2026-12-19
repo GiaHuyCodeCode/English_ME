@@ -81,9 +81,42 @@ const TABLE_MOVES: TableMove[] = [
   { name: 'Hip-hop nhún', hips: { a: 0.07, h: 2, ph: PI / 2 }, spine: { b: [0.22, 0, 0], a: [0.08, 0, 0], h: 2 },
     head: { a: [0.15, 0, 0], h: 2 }, armL: { b: [-0.7, 0, -0.4], a: [0.3, 0, 0], h: 2, ph: PI }, armR: { b: [-0.7, 0, 0.4], a: [0.3, 0, 0], h: 2 },
     legL: { b: [0, 0, -0.18], a: [0.2, 0, 0], h: 2 }, legR: { b: [0, 0, 0.18], a: [0.2, 0, 0], h: 2 } },
+  // KPop-style moves: bigger swings of arms and legs, kicks, step-touches and body rolls.
+  { name: 'Bước chạm KPop', hips: { a: 0.05, h: 2 }, spine: { a: [0, 0, 0.15], h: 1 },
+    legL: { b: [0, 0, -0.25], a: [0.1, 0, 0.3], h: 1 }, legR: { b: [0, 0, 0.25], a: [0.1, 0, -0.3], h: 1, ph: PI },
+    armL: { b: [-0.7, 0, -0.8], a: [0.6, 0, 0.3], h: 1 }, armR: { b: [-0.7, 0, 0.8], a: [0.6, 0, -0.3], h: 1, ph: PI } },
+  { name: 'Đá chân cao', hips: { a: 0.04, h: 2 }, spine: { b: [-0.1, 0, 0], a: [-0.1, 0, 0], h: 2 },
+    legL: { a: [1.0, 0, 0], h: 1 }, legR: { a: [1.0, 0, 0], h: 1, ph: PI },
+    armL: { b: [-0.5, 0, -0.9], a: [0.8, 0, 0], h: 1, ph: PI }, armR: { b: [-0.5, 0, 0.9], a: [0.8, 0, 0], h: 1 } },
+  { name: 'Chỉ tay chéo', yaw: { a: 0.3, h: 1 }, hips: { a: 0.04, h: 2 }, head: { a: [0, 0.3, 0], h: 1 },
+    armR: { b: [-2.3, 0, 0.9], a: [0.3, 0, 0.5], h: 2 }, armL: { b: [-0.5, 0, -0.3], a: [0.2, 0, 0], h: 2 },
+    legL: { a: [0.2, 0, 0], h: 1 }, legR: { a: [0.2, 0, 0], h: 1, ph: PI } },
+  { name: 'Uốn sóng người', hips: { a: 0.06, h: 2 }, spine: { a: [0.5, 0, 0], h: 2 }, head: { a: [-0.4, 0, 0], h: 2, ph: 0.8 },
+    armL: { b: [-0.3, 0, -0.9], a: [0.6, 0, 0.2], h: 2, ph: 0.6 }, armR: { b: [-0.3, 0, 0.9], a: [0.6, 0, -0.2], h: 2, ph: 0.6 },
+    legL: { b: [0, 0, -0.15], a: [0.3, 0, 0], h: 2 }, legR: { b: [0, 0, 0.15], a: [0.3, 0, 0], h: 2 } },
+  { name: 'Lướt sàn', yaw: { a: 0.5, h: 1 }, hips: { a: 0.03, h: 2 },
+    legL: { a: [0.45, 0, -0.15], h: 1 }, legR: { a: [0.45, 0, 0.15], h: 1, ph: PI },
+    armL: { b: [-1.0, 0, -0.5], a: [0.4, 0, 0.2], h: 1 }, armR: { b: [-1.0, 0, 0.5], a: [0.4, 0, -0.2], h: 1, ph: PI } },
+  { name: 'Hất tóc', head: { a: [0.5, 0.7, 0], h: 2 }, spine: { a: [0.2, 0, 0.25], h: 2 }, hips: { a: 0.04, h: 2 },
+    armL: { b: [-2.2, 0, -0.5], a: [0.25, 0, 0.1], h: 2 }, armR: { b: [-2.2, 0, 0.5], a: [0.25, 0, -0.1], h: 2, ph: PI },
+    legL: { b: [0, 0, -0.2], a: [0.1, 0, 0], h: 2 }, legR: { b: [0, 0, 0.2], a: [0.1, 0, 0], h: 2 } },
+  { name: 'Tay chéo chữ X', hips: { a: 0.05, h: 2 },
+    armL: { b: [-1.4, 0, 0.6], a: [0.3, 0, 0.3], h: 2 }, armR: { b: [-1.4, 0, -0.6], a: [0.3, 0, -0.3], h: 2, ph: PI },
+    legL: { b: [0, 0, -0.3], a: [0.15, 0, 0.1], h: 2 }, legR: { b: [0, 0, 0.3], a: [0.15, 0, -0.1], h: 2 } },
+  { name: 'Bật tách chân', hips: { a: 0.11, h: 2, ph: PI / 2 }, spine: { a: [0.1, 0, 0], h: 2 }, head: { a: [-0.15, 0, 0], h: 2 },
+    armL: { b: [-0.2, 0, -2.0], a: [0, 0, 0.45], h: 2, ph: PI / 2 }, armR: { b: [-0.2, 0, 2.0], a: [0, 0, -0.45], h: 2, ph: PI / 2 },
+    legL: { b: [0, 0, -0.5], a: [0, 0, 0.25], h: 2, ph: PI / 2 }, legR: { b: [0, 0, 0.5], a: [0, 0, -0.25], h: 2, ph: PI / 2 } },
+  { name: 'Xoay nửa vòng', yaw: { a: 1.2, h: 1 }, hips: { a: 0.04, h: 2 },
+    armL: { b: [-0.3, 0, -1.2], a: [0.3, 0, 0.2], h: 2 }, armR: { b: [-0.3, 0, 1.2], a: [0.3, 0, -0.2], h: 2 },
+    legL: { a: [0.25, 0, 0], h: 2 }, legR: { a: [-0.25, 0, 0], h: 2 } },
+  { name: 'Vẫy tay nối sóng', hips: { a: 0.03, h: 2 }, head: { a: [0, 0, 0.2], h: 1 }, spine: { a: [0, 0.2, 0], h: 1 },
+    armL: { b: [-0.3, 0, -1.2], a: [1.2, 0, 0.3], h: 1 }, armR: { b: [-0.3, 0, 1.2], a: [1.2, 0, -0.3], h: 1, ph: 1.3 },
+    legL: { b: [0, 0, -0.15], h: 1 }, legR: { b: [0, 0, 0.15], h: 1 } },
 ];
 
 const BASE_NAMES = ['Sóng tay', 'Nhún nhảy', 'Robot', 'Xoay vòng', 'Lắc hông', 'Chữ V'] as const;
+/** Names of the KPop-style moves; the routine builds its choruses from these first. */
+export const KPOP_NAMES: readonly string[] = TABLE_MOVES.slice(-10).map((m) => m.name);
 export const DANCE_NAMES: readonly string[] = [...BASE_NAMES, ...TABLE_MOVES.map((m) => m.name)];
 export const DANCE_COUNT = DANCE_NAMES.length;
 

@@ -63,7 +63,7 @@ public final class RacingEngine {
         this.corners = corners;
         this.segment = TRACK_LENGTH / corners;
         this.players = List.copyOf(players);
-        this.judge = AuditionEngine.byAnswerSpeed(players);
+        this.judge = new AuditionEngine(players);
         this.rng = rng;
         for (UUID p : players) gaps.put(p, 0);
     }

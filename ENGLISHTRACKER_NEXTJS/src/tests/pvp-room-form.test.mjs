@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, isValidRoomCode, normalizeRoomCode, toggleHint } from '../lib/pvp/room-form.ts';
+import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, isValidRoomCode, normalizeRoomCode, pickSong, RANDOM_SONG, toggleHint, PACE_OPTIONS, paceSeconds, clampSeconds } from '../lib/pvp/room-form.ts';
 
 test('normalizeRoomCode trims, uppercases and strips spaces', () => {
   assert.equal(normalizeRoomCode(' k7 qx '), 'K7QX');
@@ -30,10 +30,38 @@ test('canCreateRoom needs at least one hint type once hints are chosen', () => {
   assert.equal(canCreateRoom({ all: true, assignmentIds: [], hints: ['MEANING'] }), true);
 });
 test('toggleHint adds and removes a kind while keeping the menu order', () => {
-  assert.deepEqual(toggleHint(['MEANING'], 'EXAMPLE_BLANK'), ['EXAMPLE_BLANK', 'MEANING']);
-  assert.deepEqual(toggleHint(['EXAMPLE_BLANK', 'MEANING'], 'MEANING'), ['EXAMPLE_BLANK']);
+  assert.deepEqual(toggleHint(['MEANING'], 'SYNONYMS'), ['SYNONYMS', 'MEANING']);
+  assert.deepEqual(toggleHint(['SYNONYMS', 'MEANING'], 'MEANING'), ['SYNONYMS']);
 });
 test('the menu offers every selectable hint kind exactly once', () => {
-  assert.deepEqual(HINT_OPTIONS.map((o) => o.kind), ['EXAMPLE_BLANK', 'SYNONYMS', 'MEANING', 'PHONETIC', 'AUDIO']);
+  assert.deepEqual(HINT_OPTIONS.map((o) => o.kind), ['SYNONYMS', 'MEANING', 'PHONETIC', 'AUDIO']);
   assert.deepEqual(DEFAULT_HINTS, HINT_OPTIONS.map((o) => o.kind));
+});
+
+const T = (id, url = `/music/${id}.mp3`) => ({ id, title: id, file: '', url, bpm: 100, durationSec: 90, credit: '' });
+test('pickSong takes the chosen track, or a random playable one for "random"', () => {
+  const tracks = [T('a'), T('b'), T('demo', '')];
+  assert.equal(pickSong(tracks, 'b', () => 0).id, 'b');
+  assert.equal(pickSong(tracks, RANDOM_SONG, () => 0).id, 'a');
+  assert.equal(pickSong(tracks, RANDOM_SONG, () => 0.99).id, 'b');
+});
+test('pickSong falls back to the silent track when no song has audio, and to nothing when there are no tracks', () => {
+  assert.equal(pickSong([T('demo', '')], RANDOM_SONG, () => 0.5).id, 'demo');
+  assert.equal(pickSong([], RANDOM_SONG, () => 0.5), undefined);
+  assert.equal(pickSong([T('a')], 'gone', () => 0)?.id, 'a');
+});
+
+test('pace offers Fast, Normal and Slow with longer words for slower rooms', () => {
+  assert.deepEqual(PACE_OPTIONS.map(([k]) => k), ['FAST', 'NORMAL', 'SLOW']);
+  for (const mode of ['DUEL', 'AUDITION', 'RACING']) {
+    assert.ok(paceSeconds(mode, 'FAST') < paceSeconds(mode, 'NORMAL') && paceSeconds(mode, 'NORMAL') < paceSeconds(mode, 'SLOW'));
+  }
+  assert.equal(paceSeconds('DUEL', 'NORMAL'), 30);
+});
+
+test('typed seconds per word stay inside what the server accepts', () => {
+  assert.equal(clampSeconds(2, 9), 5);
+  assert.equal(clampSeconds(500, 9), 90);
+  assert.equal(clampSeconds(12.4, 9), 12);
+  assert.equal(clampSeconds(NaN, 9), 9);
 });
