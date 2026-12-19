@@ -1,7 +1,7 @@
 'use client';
 
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { vehicleFor, type Vehicle } from '@/lib/pvp/race';
 import { terrainAtS, sampleAt, type RaceMap } from '@/lib/pvp/race-map';
@@ -11,13 +11,16 @@ import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { RaceView } from '@/lib/pvp/reducer';
 import { RaceRig3D } from './RaceRig3D';
 import { smoothSteer, steerAt } from '@/lib/pvp/race-steer';
+import type { StageDef } from '@/lib/pvp/race-stage';
+import { buildScenery } from '@/lib/pvp/race-scenery';
+import { sceneBudget } from '@/lib/pvp/race-budget';
+import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
+import { RaceProps3D } from './RaceProps3D';
 
 const ROAD_W = 4.5;
 /** Half-width of the painted verge: kept under a hairpin's radius (~13) so a tight bend cannot fold it over itself. */
 const GROUND_W = 11;
 const COLORS = ['#e5484d', '#2f81f7', '#f0b429', '#3fb950'];
-const ROAD = ['#2a2a33', '#bfe3ff', '#ffffff'];
-const GROUND = ['#5aa05a', '#1f5fa8', '#8ec5ff'];
 const CRASH_FLASH_MS = 1200;
 
 /** A ribbon along the road: `colorAt` paints each pair of vertices, `width` is half the width on either side. */
@@ -41,12 +44,12 @@ function ribbon(map: RaceMap, half: number, y: number, colorAt: (s: number) => T
   return g;
 }
 
-function Road({ map }: { map: RaceMap }) {
+function Road({ map, stage }: { map: RaceMap; stage: StageDef }) {
   const [ground, road, dashes] = useMemo(() => [
-    ribbon(map, GROUND_W, -0.06, (s) => new THREE.Color(GROUND[terrainAtS(map, s)])),
-    ribbon(map, ROAD_W, 0, (s) => new THREE.Color(ROAD[terrainAtS(map, s)])),
-    ribbon(map, 0.12, 0.02, (s) => new THREE.Color(Math.floor(s / 6) % 2 === 0 ? '#ffffff' : ROAD[terrainAtS(map, s)])),
-  ], [map]);
+    ribbon(map, GROUND_W, -0.06, (s) => new THREE.Color(stage.ground[terrainAtS(map, s)])),
+    ribbon(map, ROAD_W, 0, (s) => new THREE.Color(stage.road[terrainAtS(map, s)])),
+    ribbon(map, 0.12, 0.02, (s) => new THREE.Color(Math.floor(s / 6) % 2 === 0 ? '#ffffff' : stage.road[terrainAtS(map, s)])),
+  ], [map, stage]);
   useEffect(() => () => { ground.dispose(); road.dispose(); dashes.dispose(); }, [ground, road, dashes]);
   const mat = <meshStandardMaterial vertexColors side={THREE.DoubleSide} />;
   return (
@@ -95,6 +98,30 @@ function stripeTexture(): THREE.CanvasTexture {
 
 const PARTICLES = 14;
 
+/** A gradient dome from horizon to zenith that follows the camera, so the sky never moves relative to the viewer. */
+const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(function SkyDome({ top, horizon }, ref) {
+  const geo = useMemo(() => {
+    const g = new THREE.SphereGeometry(320, 16, 10);
+    const a = new THREE.Color(horizon);
+    const b = new THREE.Color(top);
+    const col: number[] = [];
+    const pos = g.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const k = Math.max(0, Math.min(1, pos.getY(i) / 320));
+      const c = a.clone().lerp(b, Math.sqrt(k));
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return g;
+  }, [top, horizon]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh ref={ref} geometry={geo} renderOrder={-1}>
+      <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} depthWrite={false} />
+    </mesh>
+  );
+});
+
 interface RacerState { steer: number; s: number; from: number; cruiseKey: number; crashAt: number; mode: 'cruise' | 'window' }
 
 export interface RaceScene3DProps {
@@ -104,9 +131,12 @@ export interface RaceScene3DProps {
   race: RaceView;
   /** No shaking for people who asked for less motion. */
   reducedMotion: boolean;
+  stage: StageDef;
+  /** The room's seed: the scenery is placed from it, the same for every player. */
+  seed: number;
 }
 
-function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) {
+function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceScene3DProps) {
   const states = useRef<Record<string, RacerState>>({});
   const groups = useRef<Record<string, THREE.Group | null>>({});
   const bodies = useRef<Record<string, THREE.Group | null>>({});
@@ -119,6 +149,10 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
   const [flash, setFlash] = useState<Record<string, boolean>>({});
   const steerRefs = useRef<Record<string, { current: number }>>({});
   const steerRef = (id: string) => (steerRefs.current[id] ??= { current: 0 });
+  const budget = useMemo(() => sceneBudget(touchFirstNow() ? 'low' : 'high'), []);
+  const scenery = useMemo(() => buildScenery(map, stage, seed, budget.maxPerKind, budget.propScale), [map, stage, seed, budget]);
+  const viewerS = useRef(0);
+  const sky = useRef<THREE.Mesh>(null);
   const raceRef = useRef(race);
   raceRef.current = race;
 
@@ -193,11 +227,13 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
     setFlash((cur) => (players.every((p) => Boolean(cur[p.studentId]) === nextFlash[p.studentId]) ? cur : nextFlash));
 
     // Far from the road the land takes the colour of the terrain the viewer is on.
-    floor.current?.color.lerp(new THREE.Color(GROUND[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
+    floor.current?.color.lerp(new THREE.Color(stage.ground[terrainAtS(map, selfSample.s)]), Math.min(1, dt * 3));
+    viewerS.current = selfSample.s;
     const cam = chaseCamera(selfSample);
     camPos.current.lerp(new THREE.Vector3(...cam.position), Math.min(1, dt * 4));
     camera.position.copy(camPos.current);
     camera.lookAt(...cam.lookAt);
+    sky.current?.position.copy(camera.position);
     if (wall.current) {
       wall.current.visible = open;
       if (open && corner) {
@@ -210,15 +246,17 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
 
   return (
     <>
-      <color attach="background" args={['#bfe0ff']} />
-      <fog attach="fog" args={['#bfe0ff', 60, 190]} />
-      <ambientLight intensity={0.85} />
-      <directionalLight position={[20, 40, -10]} intensity={1.1} />
+      <color attach="background" args={[stage.sky[1]]} />
+      <fog attach="fog" args={[stage.fog, 60, 190]} />
+      <SkyDome ref={sky} top={stage.sky[0]} horizon={stage.sky[1]} />
+      <ambientLight intensity={stage.light.ambient} />
+      <directionalLight position={[20, 40, -10]} intensity={stage.night ? 0.7 : 1.1} color={stage.light.sun} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
         <planeGeometry args={[3000, 3000]} />
-        <meshStandardMaterial ref={floor} color={GROUND[0]} />
+        <meshStandardMaterial ref={floor} color={stage.ground[0]} />
       </mesh>
-      <Road map={map} />
+      <Road map={map} stage={stage} />
+      <RaceProps3D placements={scenery} viewerRef={viewerS} />
       <Gates map={map} />
       <mesh ref={wall} visible={false}>
         <boxGeometry args={[ROAD_W * 2 + 1, 2, 0.8]} />
@@ -247,8 +285,9 @@ function Scene({ map, players, selfId, race, reducedMotion }: RaceScene3DProps) 
 
 /** The race seen from behind and above: one long road, the vehicles slowing into each corner. */
 export default function RaceScene3D(props: RaceScene3DProps) {
+  const dprMax = sceneBudget(touchFirstNow() ? 'low' : 'high').dpr;
   return (
-    <Canvas dpr={[1, 1.5]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: true }} style={{ position: 'absolute', inset: 0 }}>
+    <Canvas dpr={[1, dprMax]} camera={{ fov: 55, near: 0.5, far: 400, position: [0, 14, -14] }} gl={{ antialias: true }} style={{ position: 'absolute', inset: 0 }}>
       <Scene {...props} />
     </Canvas>
   );

@@ -29,9 +29,9 @@ const SPOT: Record<PropKind, { lat: [number, number]; y: [number, number]; scale
   iceberg: { lat: [8, 28], y: [0, 0], scale: [0.8, 2.2] },
   arch: { lat: [0, 0], y: [0, 0], scale: [1, 1] },
   tent: { lat: [9, 16], y: [0, 0], scale: [0.9, 1.2] },
-  cloud: { lat: [12, 45], y: [5, 14], scale: [1, 2.4] },
+  cloud: { lat: [10, 45], y: [-5, 10], scale: [1, 2.4] },
   balloon: { lat: [9, 26], y: [5, 10], scale: [0.9, 1.3] },
-  island: { lat: [18, 45], y: [3, 8], scale: [1, 2] },
+  island: { lat: [18, 45], y: [-3, 5], scale: [1, 2] },
   ring: { lat: [0, 0], y: [2.6, 2.6], scale: [1, 1] },
   bird: { lat: [8, 30], y: [5, 9], scale: [0.8, 1.2] },
 };
@@ -39,6 +39,8 @@ const SPOT: Record<PropKind, { lat: [number, number]; y: [number, number]; scale
 /** Keep ground-level pieces at least this far from any stretch of road, even another loop of it. */
 const LANE_CLEAR = 6;
 const STEP = 4;
+/** Stage densities are written per 100 units for one side of the road; the game wants a livelier verge than that. */
+const DENSITY = 3;
 
 function roadGrid(map: RaceMap): (x: number, z: number) => number {
   const cell = 8;
@@ -64,7 +66,7 @@ function roadGrid(map: RaceMap): (x: number, z: number) => number {
  * Scenery beside the road: the same for everyone in a room, drawn from the stage's rules for the terrain at each
  * stretch. `maxPerKind` thins a crowded kind evenly along the whole road instead of cutting its tail.
  */
-export function buildScenery(map: RaceMap, stage: StageDef, seed: number, maxPerKind = 400): Placement[] {
+export function buildScenery(map: RaceMap, stage: StageDef, seed: number, maxPerKind = 400, propScale = 1): Placement[] {
   const rnd = mulberry32(seed ^ 0x5eed);
   const farFromRoad = roadGrid(map);
   const carry = new Map<PropKind, number>();
@@ -73,7 +75,7 @@ export function buildScenery(map: RaceMap, stage: StageDef, seed: number, maxPer
     const terrain = terrainAtS(map, s);
     const c = sampleAt(map, s);
     for (const rule of stage.props[terrain]) {
-      let owed = (carry.get(rule.kind) ?? 0) + (rule.density * STEP) / 100;
+      let owed = (carry.get(rule.kind) ?? 0) + (rule.density * DENSITY * propScale * STEP) / 100;
       while (owed >= 1) {
         owed -= 1;
         const spot = SPOT[rule.kind];

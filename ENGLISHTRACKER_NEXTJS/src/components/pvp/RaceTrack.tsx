@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
 import { buildRaceMap } from '@/lib/pvp/race-map';
 import { seedFor } from '@/lib/pvp/seed';
+import { stageFor } from '@/lib/pvp/race-stage';
 import { hasWebGL } from '@/lib/pvp/webgl';
 import { ITEM_TEXT, cornerTransition, terrainForCorner, trackProgress, vehicleFor, zoneFractions } from '@/lib/pvp/race';
 import type { PvpViewState } from '@/lib/pvp/reducer';
@@ -62,6 +63,7 @@ export function RaceTrack({
   const roomCode = view.room?.code ?? '';
   const mapCorners = view.race?.corners ?? 0;
   const map = useMemo(() => (mapCorners > 0 ? buildRaceMap(seedFor(roomCode), mapCorners) : null), [roomCode, mapCorners]);
+  const stage = useMemo(() => stageFor(view.room?.themeId, seedFor(roomCode)), [view.room?.themeId, roomCode]);
   const use3d = webgl && map !== null;
   const now = useNow(200);
   const [pops, setPops] = useState<Record<string, { text: string; tone: 'good' | 'bad' | 'item'; key: string }>>({});
@@ -180,7 +182,7 @@ export function RaceTrack({
 
         {use3d && map && race ? (
           <div className={styles.track3d}>
-            <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} />
+            <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} stage={stage} seed={seedFor(roomCode)} />
             {pops[selfId] && <span key={pops[selfId].key} className={`${styles.pop} ${styles.popSelf} ${pops[selfId].tone === 'good' ? styles.popGood : pops[selfId].tone === 'item' ? styles.popItem : styles.popBad}`}>{pops[selfId].text}</span>}
           </div>
         ) : (
