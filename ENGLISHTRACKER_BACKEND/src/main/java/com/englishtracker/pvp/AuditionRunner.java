@@ -140,10 +140,10 @@ public class AuditionRunner {
         d.put("timeoutMs", s.windowMs);
         if (!q.choices().isEmpty()) d.put("choices", q.choices());
         sendAll(s.room, new ServerMessage("question_start", d));
-        for (PlannedHint h : q.hints()) {
-            long reveal = s.windowMs * Math.min(h.tier(), 3) / 4;
-            if (reveal == 0) reveal(s, h);
-            else at(s, start + reveal, () -> reveal(s, h));
+        // One hint per word, drawn at random from the kinds the room allows, shown for the whole window.
+        if (!q.hints().isEmpty()) {
+            PlannedHint pick = q.hints().get(rng.nextInt(q.hints().size()));
+            reveal(s, new PlannedHint(0, 0, pick.kind(), pick.text(), pick.audioUrl()));
         }
         at(s, start + s.windowMs, () -> closeRound(s));
     }
@@ -180,6 +180,10 @@ public class AuditionRunner {
                     sendAll(room, new ServerMessage("audition_judgment", d));
                 }
                 case WRONG, LOCKED -> {
+                    if (r.kind() == SubmitResult.Kind.WRONG) {
+                        sendAll(room, new ServerMessage("audition_wrong",
+                                Map.of("questionId", questionId, "playerId", student.toString())));
+                    }
                     Map<String, Object> d = new LinkedHashMap<>();
                     d.put("questionId", questionId);
                     d.put("playerId", student.toString());

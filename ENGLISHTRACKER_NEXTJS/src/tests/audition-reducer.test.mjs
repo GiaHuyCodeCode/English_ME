@@ -65,3 +65,19 @@ test('judgments have Vietnamese labels', () => {
   assert.equal(judgmentText('GOOD'), 'Tốt');
   assert.equal(judgmentText('MISS'), 'Trượt');
 });
+
+test('a wrong answer marks that hero until they get it right or the next word comes', () => {
+  const wrong = server('audition_wrong', { questionId: 'q1', playerId: 'b' });
+  let s = run([start, server('question_start', { questionId: 'q1', index: 1, timeoutMs: 12000 }), wrong]);
+  assert.deepEqual(s.audition.wrong, { b: true });
+  s = run([judgment('b', 'GOOD', 60, 1, 60)], s);
+  assert.deepEqual(s.audition.wrong, {});
+  s = run([wrong, server('question_start', { questionId: 'q2', index: 2, timeoutMs: 12000 })], s);
+  assert.deepEqual(s.audition.wrong, {});
+});
+
+test('a wrong mark for an old word is ignored', () => {
+  const s = run([start, server('question_start', { questionId: 'q2', index: 2, timeoutMs: 12000 }),
+    server('audition_wrong', { questionId: 'q1', playerId: 'b' })]);
+  assert.deepEqual(s.audition.wrong, {});
+});

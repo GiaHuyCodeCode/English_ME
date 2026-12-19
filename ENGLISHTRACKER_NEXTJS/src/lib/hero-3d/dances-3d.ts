@@ -214,3 +214,21 @@ function tableMove(m: TableMove, p: number, base: DanceJoints): DanceJoints {
     legR: ch(m.legR, base.legR),
   };
 }
+
+/**
+ * Audition: the pose of a hero who just typed a wrong word. They drop out of the shared dance, put their hands on
+ * their hips, look at the floor and shake their head. Independent of the song tempo.
+ */
+export function shameJoints(timeSec: number): DanceJoints {
+  const shake = Math.sin(timeSec * Math.PI * 2 * 2.2);
+  return {
+    rootYaw: 0,
+    hipsY: REST_Y - 0.03,
+    spine: [0.16, 0, 0],
+    head: [0.5, 0.55 * shake, 0],
+    armL: [-0.35, 0.7, -0.75],
+    armR: [-0.35, -0.7, 0.75],
+    legL: [0, 0, -0.06],
+    legR: [0, 0, 0.06],
+  };
+}

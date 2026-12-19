@@ -52,3 +52,18 @@ test('every move in the library is finite and deterministic at any time', () => 
     }
   }
 });
+
+test('the shame pose looks down, shakes the head and puts hands on hips', async () => {
+  const { shameJoints } = await import('../lib/hero-3d/dances-3d.ts');
+  const yaws = [];
+  for (let t = 0; t < 2; t += 0.05) {
+    const j = shameJoints(t);
+    assert.ok(j.head[0] >= 0.3, 'head tilted down');
+    assert.ok(j.armL[1] > 0.4 && j.armR[1] < -0.4, 'hands on hips');
+    assert.ok(j.hipsY < 0.68, 'slumped');
+    for (const v of flat(j)) assert.ok(Number.isFinite(v) && Math.abs(v) <= 3.2);
+    yaws.push(j.head[1]);
+  }
+  assert.ok(Math.max(...yaws) > 0.3 && Math.min(...yaws) < -0.3, 'head shakes both ways');
+  assert.ok(dist(flat(shameJoints(0.3)), flat(danceJoints(0, 0.3, BPM))) > 0.5, 'differs from the dance');
+});

@@ -129,15 +129,38 @@ class AuditionRunnerTest {
     }
 
     @Test
-    void hintsAppearOnAQuarterGrid() {
+    void eachWordShowsExactlyOneHintFromTheStart() {
         everyoneReadyAndStart();
         long first = firstWindowAt();
-        scheduler.runUntil(first);
-        assertEquals(1, out.to(a, "hint").size());
-        scheduler.runUntil(first + WINDOW / 4 - 1);
-        assertEquals(1, out.to(a, "hint").size());
-        scheduler.runUntil(first + WINDOW / 4);
-        assertEquals(2, out.to(a, "hint").size());
+        for (int r = 0; r < 3; r++) {
+            int before = out.to(a, "hint").size();
+            scheduler.runUntil(first + r * WINDOW + WINDOW - 1);
+            assertEquals(1, out.to(a, "hint").size() - before, "round " + r);
+        }
+    }
+
+    @Test
+    void everyoneSeesTheSameSingleHint() {
+        everyoneReadyAndStart();
+        scheduler.runUntil(firstWindowAt());
+        var ha = out.last(a, "hint").data();
+        assertEquals(ha, out.last(b, "hint").data());
+        assertEquals(0, ha.get("tier"));
+    }
+
+    @Test
+    void aWrongAnswerIsShownToEveryoneWithoutTheTypedText() {
+        everyoneReadyAndStart();
+        scheduler.runUntil(firstWindowAt() + 500);
+        runner.onAnswer(room, b, qid(b), "nonsense");
+        for (UUID u : List.of(a, b, c)) {
+            Map<String, Object> w = out.last(u, "audition_wrong").data();
+            assertEquals(b.toString(), w.get("playerId"));
+            assertEquals(qid(a), w.get("questionId"));
+            assertFalse(w.containsValue("nonsense"));
+        }
+        runner.onAnswer(room, b, qid(b), "nonsense"); // locked: no second broadcast
+        assertEquals(1, out.to(a, "audition_wrong").size());
     }
 
     @Test

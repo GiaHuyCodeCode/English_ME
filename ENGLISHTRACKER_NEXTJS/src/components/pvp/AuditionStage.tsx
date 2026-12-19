@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
+import { shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { PvpViewState } from '@/lib/pvp/reducer';
@@ -18,10 +19,12 @@ function seedFor(code: string): number {
   return h;
 }
 
-function DancerCanvas({ player, draw }: { player: PvpRoomPlayer; draw: (ctx: CanvasRenderingContext2D, heroId: string) => void }) {
+function DancerCanvas({ player, draw }: { player: PvpRoomPlayer; draw: (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
   drawRef.current = draw;
+  const playerRef = useRef(player);
+  playerRef.current = player;
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx || !player.heroId) return;
@@ -32,7 +35,7 @@ function DancerCanvas({ player, draw }: { player: PvpRoomPlayer; draw: (ctx: Can
       raf = requestAnimationFrame(loop);
       if (t - last < FRAME_MS) return;
       last = t;
-      drawRef.current(ctx, id);
+      drawRef.current(ctx, playerRef.current);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -73,6 +76,17 @@ export function AuditionStage({
     return () => clearInterval(t);
   }, []);
 
+  const wrongKey = Object.keys(a?.wrong ?? {}).sort().join(',');
+  useEffect(() => {
+    const ids = wrongKey ? wrongKey.split(',') : [];
+    if (ids.length === 0) return;
+    setPops((cur) => {
+      const next = { ...cur };
+      for (const id of ids) if (!next[id] || next[id].judgment !== 'WRONG') next[id] = { text: 'Sai rồi', judgment: 'WRONG', key: -Date.now() };
+      return next;
+    });
+  }, [wrongKey]);
+
   const newest = a?.feed[0];
   useEffect(() => {
     if (!newest) return;
@@ -83,12 +97,15 @@ export function AuditionStage({
     return () => clearTimeout(t);
   }, [newest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const draw = (ctx: CanvasRenderingContext2D, heroId: string) => {
+  const wrongRef = useRef<Record<string, true>>({});
+  wrongRef.current = a?.wrong ?? {};
+  const draw = (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => {
+    const heroId = player.heroId;
     if (!is3DHeroId(heroId)) return;
     const t = songTimeSec(songStartedAt, Date.now());
     drawHero3DToCanvas(ctx, {
       warriorId: heroId, form: 1, pose: 'idle', time: t, useBake: false,
-      danceJoints: choreoJoints(choreo, t, bpm),
+      danceJoints: wrongRef.current[player.studentId] ? shameJoints(t) : choreoJoints(choreo, t, bpm),
     });
   };
 
@@ -101,24 +118,38 @@ export function AuditionStage({
 
   return (
     <div className="grid gap-3 text-white">
-      <div className={styles.stage} style={{ background: theme.css }}>
-        <div className={styles.row}>
-          {players.map((p) => (
-            <div key={p.studentId} className={styles.cell}>
-              <div className={styles.pop} aria-live="polite">
-                {pops[p.studentId] && (
-                  <span key={pops[p.studentId].key} className={`${styles.badge} ${pops[p.studentId].judgment === 'PERFECT' ? styles.perfect : styles.good}`}>
-                    {pops[p.studentId].text}
-                  </span>
-                )}
-              </div>
-              <DancerCanvas player={p} draw={draw} />
-              <p className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</p>
-              <p className={styles.score}>{a?.scores[p.studentId] ?? 0}</p>
-            </div>
-          ))}
+      <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
+        <div className={styles.curtainL} aria-hidden="true" />
+        <div className={styles.curtainR} aria-hidden="true" />
+        <div className={styles.truss} aria-hidden="true" />
+        <div className={styles.lights} aria-hidden="true">
+          {Array.from({ length: 8 }, (_, i) => <span key={i} className={styles.lamp} />)}
         </div>
+        <div className={styles.screen} aria-hidden="true">
+          {Array.from({ length: 12 }, (_, i) => <span key={i} className={styles.eq} />)}
+        </div>
+        <div className={`${styles.speaker} ${styles.speakerL}`} aria-hidden="true"><i /><i /></div>
+        <div className={`${styles.speaker} ${styles.speakerR}`} aria-hidden="true"><i /><i /></div>
         <div className={styles.floor} aria-hidden="true" />
+        <div className={styles.row}>
+          {players.map((p, i) => {
+            const pop = pops[p.studentId];
+            return (
+              <div key={p.studentId} className={`${styles.cell} ${i % 2 === 1 ? styles.back : ''}`}>
+                <div className={styles.pop} aria-live="polite">
+                  {pop && (
+                    <span key={pop.key} className={`${styles.badge} ${pop.judgment === 'PERFECT' ? styles.perfect : pop.judgment === 'GOOD' ? styles.good : styles.oops}`}>
+                      {pop.text}
+                    </span>
+                  )}
+                </div>
+                <DancerCanvas player={p} draw={draw} />
+                <p className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</p>
+                <p className={styles.score}>{a?.scores[p.studentId] ?? 0}</p>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2 text-sm">

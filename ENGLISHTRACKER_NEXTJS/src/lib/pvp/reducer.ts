@@ -23,6 +23,8 @@ export interface AuditionView {
   combos: Record<string, number>;
   /** Newest first; only the last few are kept. */
   feed: Array<AuditionOutcome & { seq: number }>;
+  /** Heroes whose latest try on the open word was wrong; they sulk instead of dancing. */
+  wrong: Record<string, true>;
   lastRound: { questionId: string; answer: string; results: AuditionOutcome[] } | null;
   ranking: AuditionStanding[] | null;
 }
@@ -84,6 +86,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
     case 'question_start':
       return {
         ...state,
+        audition: state.audition ? { ...state.audition, wrong: {} } : null,
         phase: 'question',
         countdownEndsAt: null,
         question: {
@@ -129,7 +132,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         audition: {
           rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, songStartedAt: now,
-          scores: {}, combos: {}, feed: [], lastRound: null, ranking: null,
+          scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: null,
         },
       };
     case 'audition_judgment': {
@@ -141,11 +144,17 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         audition: {
           ...a,
+          wrong: Object.fromEntries(Object.entries(a.wrong).filter(([k]) => k !== d.playerId)) as Record<string, true>,
           scores: { ...a.scores, [d.playerId]: d.total },
           combos: { ...a.combos, [d.playerId]: d.combo },
           feed: [{ ...d, seq }, ...a.feed].slice(0, FEED_LENGTH),
         },
       };
+    }
+    case 'audition_wrong': {
+      const a = state.audition;
+      if (!a || state.question?.questionId !== msg.data.questionId) return state;
+      return { ...state, audition: { ...a, wrong: { ...a.wrong, [msg.data.playerId]: true } } };
     }
     case 'audition_round': {
       const a = state.audition;
@@ -157,7 +166,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         phase: state.phase === 'ended' ? 'ended' : 'between',
         question: null,
-        audition: { ...a, scores, combos, lastRound: msg.data },
+        audition: { ...a, scores, combos, wrong: {}, lastRound: msg.data },
       };
     }
     case 'audition_end': {

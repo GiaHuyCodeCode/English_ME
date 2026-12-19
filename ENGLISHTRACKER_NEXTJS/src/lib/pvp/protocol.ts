@@ -78,6 +78,7 @@ export type ServerMessage =
   | { type: 'hint'; data: PvpHint }
   | { type: 'audition_start'; data: { rounds: number; windowMs: number; leadInMs: number } }
   | { type: 'audition_judgment'; data: AuditionOutcome & { questionId: string } }
+  | { type: 'audition_wrong'; data: { questionId: string; playerId: string } }
   | { type: 'audition_round'; data: { questionId: string; answer: string; results: AuditionOutcome[] } }
   | { type: 'audition_end'; data: { ranking: AuditionStanding[] } }
   | { type: 'answer_rejected'; data: { questionId: string; playerId: string; reason: 'WRONG' | 'LOCKED' | 'NO_QUESTION' | string; lockMs: number } }
