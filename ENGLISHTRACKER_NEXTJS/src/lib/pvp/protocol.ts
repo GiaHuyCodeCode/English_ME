@@ -1,0 +1,71 @@
+export type RoomStatus = 'LOBBY' | 'IN_MATCH' | 'FINISHED';
+export type HintKind = 'MEANING' | 'EXAMPLE' | 'SYNONYM' | 'PHONETIC' | string;
+
+export interface PvpRoomPlayer {
+  studentId: string;
+  name: string;
+  avatar: string | null;
+  heroId: string | null;
+  ready: boolean;
+  connected: boolean;
+}
+
+export interface PvpRoomData {
+  code: string;
+  status: RoomStatus | string;
+  hostId: string;
+  visibility: 'PUBLIC' | 'PRIVATE' | string;
+  themeId: string;
+  source: { all: boolean; assignmentIds: string[] };
+  players: PvpRoomPlayer[];
+}
+
+export interface PvpHint {
+  questionId: string;
+  tier: number;
+  kind: HintKind;
+  text: string;
+  audioUrl: string | null;
+}
+
+export interface PvpQuestionResult {
+  questionId: string;
+  winnerId: string | null;
+  tier: number;
+  damage: number;
+  ulti: boolean;
+  answer: string;
+  hp: Record<string, number>;
+  streak: Record<string, number>;
+}
+
+export interface PvpReward {
+  coins: number;
+  cappedToday: boolean;
+}
+
+export interface PvpMatchEnd {
+  winnerId: string | null;
+  reason: 'HP' | 'FORFEIT' | 'ABANDONED' | string;
+  rewards: Record<string, PvpReward>;
+}
+
+export type ServerMessage =
+  | { type: 'room'; data: PvpRoomData }
+  | { type: 'countdown'; data: { startsInMs: number } }
+  | { type: 'question_start'; data: { questionId: string; index: number; timeoutMs: number } }
+  | { type: 'hint'; data: PvpHint }
+  | { type: 'answer_rejected'; data: { questionId: string; playerId: string; reason: 'WRONG' | 'LOCKED' | 'NO_QUESTION' | string; lockMs: number } }
+  | { type: 'question_result'; data: PvpQuestionResult }
+  | { type: 'state'; data: { hp: Record<string, number>; streak: Record<string, number>; questionIndex: number } }
+  | { type: 'match_end'; data: PvpMatchEnd }
+  | { type: 'pong'; data: { t: number } }
+  | { type: 'error'; data: { code: string; message: string } };
+
+export type ClientMessage =
+  | { type: 'ping'; data: { t: number } }
+  | { type: 'rtt'; data: { ms: number } }
+  | { type: 'hero'; data: { heroId: string } }
+  | { type: 'ready'; data: { ready: boolean } }
+  | { type: 'answer'; data: { questionId: string; text: string } }
+  | { type: 'leave'; data: Record<string, never> };
