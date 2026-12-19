@@ -40,6 +40,19 @@ function Body({ vehicle, color }: { vehicle: Vehicle; color: string }) {
   );
 }
 
+/** Behind the hero: the oar on the far side of the boat, so the rower pulls one on each side. */
+function Back({ vehicle }: { vehicle: Vehicle }) {
+  if (vehicle !== 'boat') return null;
+  return (
+    <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true">
+      <g className={styles.oarFar}>
+        <line x1="40" y1="14" x2="62" y2="27" stroke="#6b431f" strokeWidth="2.2" strokeLinecap="round" />
+        <ellipse cx="63" cy="28" rx="4" ry="1.8" transform="rotate(32 63 28)" fill="#8a5a2b" />
+      </g>
+    </svg>
+  );
+}
+
 function Front({ vehicle }: { vehicle: Vehicle }) {
   if (vehicle === 'kart') {
     return (
@@ -60,8 +73,8 @@ function Front({ vehicle }: { vehicle: Vehicle }) {
     );
   }
   return (
-    <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true">
-      <path d="M26 20 Q27 4 40 4 Q52 4 52 20 Z" fill="#bfe3ff" opacity=".4" stroke="#fff" strokeWidth="1.4" />
+    <svg viewBox="0 0 72 36" width="100%" className={styles.front} aria-hidden="true" style={{ overflow: "visible" }}>
+      <path d="M23 21 Q22 -21 41 -21 Q60 -21 59 21 Z" fill="#bfe3ff" opacity=".35" stroke="#fff" strokeWidth="1.4" />
       <g className={styles.yoke}><line x1="47" y1="21" x2="43" y2="13" stroke="#2b3145" strokeWidth="2" strokeLinecap="round" /></g>
       <g className={styles.prop}><ellipse cx="70.5" cy="19" rx="1.8" ry="9" fill="#1f2433" opacity=".6" /></g>
     </svg>
@@ -96,12 +109,16 @@ function SeatedHero({ heroId, vehicle, crashed }: { heroId: string; vehicle: Veh
 }
 
 /** A hero seated in its vehicle: the hero sits between the body and the front layer, so the body hides the legs. */
-export function RaceRider({ vehicle, color, heroId, crashed }: { vehicle: Vehicle; color: string; heroId: string; crashed?: boolean }) {
+export function RaceRider({ vehicle, color, heroId, crashed, drifting }: { vehicle: Vehicle; color: string; heroId: string; crashed?: boolean; drifting?: boolean }) {
   return (
     <span className={`${styles.rig} ${styles[vehicle]}`}>
-      <span className={styles.hero}><SeatedHero heroId={heroId} vehicle={vehicle} crashed={Boolean(crashed)} /></span>
-      <span className={styles.body}><Body vehicle={vehicle} color={color} /></span>
-      <Front vehicle={vehicle} />
+      <span className={`${styles.slide} ${drifting ? styles.drift : ''}`}>
+        <Back vehicle={vehicle} />
+        <span className={styles.hero}><SeatedHero heroId={heroId} vehicle={vehicle} crashed={Boolean(crashed)} /></span>
+        <span className={styles.body}><Body vehicle={vehicle} color={color} /></span>
+        <Front vehicle={vehicle} />
+        {drifting && <span className={styles.fx} aria-hidden="true"><i /><i /><i /><b /></span>}
+      </span>
     </span>
   );
 }

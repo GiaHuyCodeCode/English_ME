@@ -94,6 +94,18 @@ export function RaceTrack({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastKey]);
 
+  // A right word makes the vehicle drift through the corner.
+  const [drift, setDrift] = useState<Record<string, number>>({});
+  useEffect(() => {
+    for (const p of players) {
+      const b = race?.badges[p.studentId];
+      if (!b) continue;
+      setDrift((cur) => ({ ...cur, [p.studentId]: b.seq }));
+      setTimeout(() => setDrift((cur) => (cur[p.studentId] === b.seq ? Object.fromEntries(Object.entries(cur).filter(([k]) => k !== p.studentId)) : cur)), 1700);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [badgeKey]);
+
   const cornerOpen = Boolean(q);
   const crashing = Object.keys(crash).length > 0;
   // The wall stands just past the leader when the corner opens and stays put until the next cruise.
@@ -146,7 +158,7 @@ export function RaceTrack({
             return (
               <div key={p.studentId} className={`${styles.racer} ${c ? styles.crashed : ''}`} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${ms}ms`, transitionTimingFunction: c ? (c.phase === 'hit' ? 'ease-in' : 'ease-out') : 'linear' }}>
                 {pop && <span key={pop.key} className={`${styles.pop} ${pop.tone === 'good' ? styles.popGood : pop.tone === 'item' ? styles.popItem : styles.popBad}`}>{pop.text}</span>}
-                <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} crashed={wrong || Boolean(c)} />
+                <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} crashed={wrong || Boolean(c)} drifting={drift[p.studentId] !== undefined} />
                 <span className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</span>
               </div>
             );
