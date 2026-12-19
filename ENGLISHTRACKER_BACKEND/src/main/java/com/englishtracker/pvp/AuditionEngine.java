@@ -23,12 +23,15 @@ public final class AuditionEngine {
     public record Standing(UUID player, int score, int place, int perfects, int goods, int misses) {}
 
     static final int PERFECT_POINTS = 100;
-    static final int GOOD_POINTS = 60;
     static final int COMBO_STEP = 10;
     static final int COMBO_CAP = 5;
     static final long WRONG_LOCK_MS = 1_000;
-    /** Share of the window, in percent, in which a correct answer counts as Perfect. */
-    static final int PERFECT_PERCENT = 40;
+    /** The bright zone of the rhythm bar, in percent of the window: a correct answer entered inside it is Perfect. */
+    static final int ZONE_FROM_PERCENT = 65;
+    static final int ZONE_TO_PERCENT = 75;
+    /** Racing keeps the older rule: the first 40 percent of the window is Perfect, the rest of it Good. */
+    static final int RACE_PERFECT_PERCENT = 40;
+    static final int GOOD_POINTS = 60;
 
     private static final class Tally {
         int score, combo, perfects, goods, misses;
@@ -43,8 +46,20 @@ public final class AuditionEngine {
     private boolean open;
     private final java.util.Set<UUID> removed = new java.util.HashSet<>();
 
+    private final boolean zoneJudging;
+
     public AuditionEngine(List<UUID> players) {
+        this(players, true);
+    }
+
+    private AuditionEngine(List<UUID> players, boolean zoneJudging) {
+        this.zoneJudging = zoneJudging;
         for (UUID p : players) tally.put(p, new Tally());
+    }
+
+    /** Judging used by Racing: speed decides Perfect or Good, there is no rhythm zone. */
+    public static AuditionEngine byAnswerSpeed(List<UUID> players) {
+        return new AuditionEngine(players, false);
     }
 
     public void startRound(Question q, long nowMs, long windowMs) {
@@ -69,7 +84,27 @@ public final class AuditionEngine {
             lockedUntil.put(player, nowMs + WRONG_LOCK_MS);
             return new SubmitResult(SubmitResult.Kind.WRONG, null, WRONG_LOCK_MS);
         }
-        boolean perfect = elapsed * 100 <= windowMs * PERFECT_PERCENT;
+        if (!zoneJudging) return judgeBySpeed(player, t, elapsed);
+        boolean inZone = elapsed * 100 >= windowMs * ZONE_FROM_PERCENT && elapsed * 100 <= windowMs * ZONE_TO_PERCENT;
+        if (!inZone) {
+            // Right word at the wrong moment: the round is spent for this player.
+            t.combo = 0;
+            t.misses++;
+            Outcome miss = new Outcome(player, Judgment.MISS, 0, 0, t.score);
+            judged.put(player, miss);
+            return new SubmitResult(SubmitResult.Kind.ACCEPTED, miss, 0);
+        }
+        t.combo++;
+        int points = PERFECT_POINTS + COMBO_STEP * Math.min(t.combo - 1, COMBO_CAP);
+        t.score += points;
+        t.perfects++;
+        Outcome o = new Outcome(player, Judgment.PERFECT, points, t.combo, t.score);
+        judged.put(player, o);
+        return new SubmitResult(SubmitResult.Kind.ACCEPTED, o, 0);
+    }
+
+    private SubmitResult judgeBySpeed(UUID player, Tally t, long elapsed) {
+        boolean perfect = elapsed * 100 <= windowMs * RACE_PERFECT_PERCENT;
         t.combo++;
         int points = (perfect ? PERFECT_POINTS : GOOD_POINTS) + COMBO_STEP * Math.min(t.combo - 1, COMBO_CAP);
         t.score += points;

@@ -18,6 +18,8 @@ export interface AuditionView {
   rounds: number;
   windowMs: number;
   leadInMs: number;
+  /** The bright zone of the rhythm bar, in percent of the window. */
+  zone: { from: number; to: number };
   songStartedAt: number;
   scores: Record<string, number>;
   combos: Record<string, number>;
@@ -212,7 +214,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return {
         ...state,
         audition: {
-          rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, songStartedAt: now,
+          rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, zone: msg.data.zone ?? { from: 65, to: 75 }, songStartedAt: now,
           scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: null,
         },
       };

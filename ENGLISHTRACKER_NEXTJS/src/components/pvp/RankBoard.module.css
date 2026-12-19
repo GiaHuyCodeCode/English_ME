@@ -1,0 +1,8 @@
+.board { position: relative; margin: 0; padding: 0; list-style: none; width: 15em; font-size: max(8.5px, 1.9cqw); transition: height .4s ease; }
+.row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: .6em; padding: 0 .8em; box-sizing: border-box; border-radius: .6em; background: rgba(8, 10, 24, .78); color: #fff; font-size: 1em; transition: top .45s cubic-bezier(.3, 1.2, .5, 1), height .45s ease, font-size .45s ease; }
+.leader { background: #fbbf24; color: #1a1330; font-size: 1.15em; }
+.self:not(.leader) { background: rgba(251, 191, 36, .22); border: 1px solid #fbbf24; }
+.rank { flex: none; min-width: 1.2em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.score { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .board, .row { transition: none; } }
