@@ -120,15 +120,15 @@ export default function PvpLobbyPage() {
   };
 
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-5 p-4">
-      <header className="flex items-center gap-3">
+    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-5 p-4 lg:max-w-5xl lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-10 lg:p-8">
+      <header className="flex items-center gap-3 lg:col-span-2">
         <Link href="/" aria-label="Về sảnh" className="grid h-11 w-11 place-items-center rounded-md border"><ArrowLeft size={20} /></Link>
         <h1 className="flex items-center gap-2 text-xl font-bold"><Swords size={22} aria-hidden="true" /> Đấu trường từ vựng</h1>
       </header>
 
-      {error && <p role="alert" className="rounded-md border border-red-400/60 bg-red-500/10 p-3 text-sm">{error}</p>}
+      {error && <p role="alert" className="rounded-md border border-red-400/60 bg-red-500/10 p-3 text-sm lg:col-span-2">{error}</p>}
 
-      <section aria-labelledby="pvp-create">
+      <section aria-labelledby="pvp-create" className="lg:col-start-1">
         <h2 id="pvp-create" className="sr-only">Tạo phòng</h2>
         <button type="button" onClick={() => setSheet(true)} className="tower-cta min-h-[48px] w-full rounded-md border text-base font-bold">
           Tạo phòng
@@ -145,7 +145,7 @@ export default function PvpLobbyPage() {
         )}
       </section>
 
-      <section aria-labelledby="pvp-code" className="grid gap-2">
+      <section aria-labelledby="pvp-code" className="grid gap-2 lg:col-start-1">
         <h2 id="pvp-code" className="font-bold">Nhập mã phòng</h2>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (isValidRoomCode(code)) void join(code); }}>
           <input
@@ -159,7 +159,7 @@ export default function PvpLobbyPage() {
         </form>
       </section>
 
-      <section aria-labelledby="pvp-list" className="grid gap-2">
+      <section aria-labelledby="pvp-list" className="grid content-start gap-2 lg:col-start-2 lg:row-span-2 lg:row-start-2">
         <h2 id="pvp-list" className="font-bold">Phòng công khai</h2>
         <RoomList rooms={rooms} loading={loading} onJoin={(c) => void join(c)} />
       </section>

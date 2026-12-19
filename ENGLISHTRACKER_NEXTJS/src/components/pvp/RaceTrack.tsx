@@ -137,8 +137,8 @@ export function RaceTrack({
   const nextMystery = race ? race.mystery.includes(race.corner) : false;
 
   return (
-    <div className="grid gap-3 text-white">
-      <div className={styles.scene}>
+    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
+      <div className={`${styles.scene} lg:row-span-4`}>
         <p className={styles.chip}>#{myRank}<span className={styles.chipDim}> / {players.length}</span></p>
         <div className={styles.sign} aria-live="polite">
           {cornerOpen ? <><b>Khúc cua {cornerNo}/{corners}</b>{nextMystery ? <span className={styles.box}>?</span> : null}</> : cornerNo > 0 ? `Tới khúc cua ${cornerNo}/${corners}` : 'Xuất phát'}
@@ -192,7 +192,7 @@ export function RaceTrack({
         <p className={styles.terrain} aria-hidden="true">{TERRAIN_LABEL[terrainForCorner(Math.max(0, race?.corner ?? 0), corners)]}</p>
       </div>
 
-      <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold">
+      <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold lg:col-start-1">
         {(['top', 'side'] as const).map((a) => (
           <button key={a} type="button" aria-pressed={angle === a} onClick={() => pickAngle(a)}
             className={`min-h-[36px] rounded-md border px-3 ${angle === a ? 'border-white bg-white/20' : 'border-white/30 opacity-80'}`}>
@@ -201,8 +201,8 @@ export function RaceTrack({
         ))}
       </div>
 
-      <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} />
-      {race?.lastCorner && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
+      <div className="lg:col-start-2 lg:row-start-1"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} /></div>
+      {race?.lastCorner && !q && <p className="text-center lg:col-start-2 text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
     </div>
   );
 }
