@@ -19,6 +19,8 @@ import { resultHoldMs } from '@/lib/pvp/arena-props';
 import { playCountdownSfx } from '@/lib/game-sfx';
 import { usePvpMatch } from '@/lib/pvp/usePvpMatch';
 import { PVP_THEMES } from '@/lib/pvp/themes';
+import { stageFor } from '@/lib/pvp/race-stage';
+import { seedFor } from '@/lib/pvp/seed';
 
 export default function PvpRoomPage() {
   const { code } = useParams<{ code: string }>();
@@ -120,7 +122,7 @@ export default function PvpRoomPage() {
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isRacing && (
         <>
-          <AuditionLobby room={room} selfId={me} subtitle="Đua xe: mỗi từ một khúc cua, gõ đúng để drift qua" seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
+          <AuditionLobby room={room} selfId={me} subtitle={`Ải: ${stageFor(room?.themeId, seedFor(room?.code ?? '')).label} · mỗi từ một khúc cua, gõ đúng để drift qua`} seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
           {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
         </>
       )}
