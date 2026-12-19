@@ -4,7 +4,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
-import { choreoJoints, choreographyFor, travelAt } from '@/lib/hero-3d/choreography';
+import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
 import { shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
 import { formationSlots } from '@/lib/pvp/formation';
@@ -17,18 +17,22 @@ import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
 import { RankBoard } from './RankBoard';
 import { seedFor } from '@/lib/pvp/seed';
 import { StageDecor } from './StageDecor';
+import { PinnedMatch } from './PinnedMatch';
+import type { ReactNode } from 'react';
 import styles from './AuditionStage.module.css';
 
 const FRAME_MS = 1000 / 30;
 
-function DancerCanvas({ player, draw, travel }: { player: PvpRoomPlayer; draw: (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => void; travel: (el: HTMLCanvasElement, player: PvpRoomPlayer) => void }) {
+/**
+ * One hero, redrawn at a steady 30 frames a second. The hero stays where it stands in the V and only dances: sliding
+ * it across the stage on top of the redraw made every hero smear and tremble, so the stage no longer moves heroes.
+ */
+function DancerCanvas({ player, draw }: { player: PvpRoomPlayer; draw: (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
   drawRef.current = draw;
   const playerRef = useRef(player);
   playerRef.current = player;
-  const travelRef = useRef(travel);
-  travelRef.current = travel;
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx || !player.heroId) return;
@@ -37,10 +41,11 @@ function DancerCanvas({ player, draw, travel }: { player: PvpRoomPlayer; draw: (
     let last = 0;
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
-      if (t - last < FRAME_MS) return;
+      // A little under the frame time, so the redraw lands on every 2nd frame of a 60 Hz screen (every 4th of a
+      // 120 Hz one) instead of drifting between every 2nd and every 3rd, which shows as judder.
+      if (t - last < FRAME_MS - 4 || document.hidden) return;
       last = t;
       drawRef.current(ctx, playerRef.current);
-      if (ref.current) travelRef.current(ref.current, playerRef.current);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -55,7 +60,9 @@ export function AuditionStage({
   playClip,
   muted,
   onToggleMute,
+  header,
 }: {
+  header?: ReactNode;
   view: PvpViewState;
   selfId: string;
   onAnswer: (text: string) => void;
@@ -126,16 +133,6 @@ export function AuditionStage({
     });
   };
 
-  // The dance carries each hero across the stage; a hero who is sulking after a wrong word or a Miss stays put.
-  const travel = (el: HTMLCanvasElement, player: PvpRoomPlayer) => {
-    const still = wrongRef.current[player.studentId] || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    const t = still ? { x: 0, y: 0 } : travelAt(choreo, songTimeSec(songStartedAt, Date.now()), bpm);
-    // A crowded V has less room to sweep sideways.
-    const room = players.length >= 5 ? 0.6 : players.length >= 3 ? 0.85 : 1;
-    const cell = el.parentElement;
-    if (cell) cell.style.translate = `${t.x * room}cqw ${t.y}cqw`;
-  };
-
   const q = view.question;
   const myCombo = a?.combos[selfId] ?? 0;
   const board = rankBoard(players.map((p) => ({ id: p.studentId, name: p.name })), a?.scores ?? {}, selfId);
@@ -144,10 +141,9 @@ export function AuditionStage({
   const locked = now < view.lockUntil;
   const total = a?.rounds ?? 0;
 
-  return (
-    <div className="grid w-full gap-2 text-white">
+  const stageNode = (
       <div className="w-full"><ScaledStage baseWidth={640} baseHeight={340}>
-        <div className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
+        <div data-stage className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
           <StageDecor theme={theme.id} />
           <div className={styles.board}>
             <RankBoard rows={board} />
@@ -168,12 +164,12 @@ export function AuditionStage({
                 <div className={styles.cell}>
                   {rank === 1 && <svg className={styles.crown} viewBox="0 0 24 14" aria-hidden="true"><path d="M1 13 L3 3 L8 8 L12 1 L16 8 L21 3 L23 13 Z" fill="#fbbf24" stroke="#1a1330" strokeWidth="1.2" strokeLinejoin="round" /></svg>}
                   <div className={styles.pop} aria-live="polite">
-                    {pop && pop.judgment !== 'PERFECT' && (
-                      <span key={pop.key} className={`${styles.badge} ${pop.judgment === 'GOOD' ? styles.good : styles.oops}`}>{pop.text}</span>
+                    {pop && (
+                      <span key={pop.key} className={`${styles.badge} ${pop.judgment === 'PERFECT' ? styles.perfect : pop.judgment === 'GOOD' ? styles.good : styles.oops}`}>{pop.text}</span>
                     )}
                   </div>
                   {pop?.judgment === 'PERFECT' && self && <i key={`ring-${pop.key}`} className={styles.ring} />}
-                  <DancerCanvas player={p} draw={draw} travel={travel} />
+                  <DancerCanvas player={p} draw={draw} />
                   <p className={`${styles.name} ${self ? styles.selfName : ''}`}>{p.name}</p>
                 </div>
               </div>
@@ -181,7 +177,9 @@ export function AuditionStage({
           })}
         </div>
       </ScaledStage></div>
+  );
 
+  const dockNode = (
       <div className="mx-auto grid w-full max-w-[720px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur">
         <div className="flex items-center justify-between gap-2 text-sm">
           <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
@@ -190,6 +188,7 @@ export function AuditionStage({
         <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} result={mine && mine.q === q?.questionId ? mine.j : null} />
         {a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
       </div>
-    </div>
   );
+
+  return <PinnedMatch active background={theme.css} header={header} stage={stageNode} dock={dockNode} aspect={[640 / 520, 640 / 340]} />;
 }

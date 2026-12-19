@@ -1,0 +1,7 @@
+.pin { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; overflow: hidden; height: var(--vv-h, 100dvh); transform: translate3d(0, var(--vv-top, 0px), 0); will-change: transform; padding: max(8px, env(safe-area-inset-top, 0px)) 12px max(8px, env(safe-area-inset-bottom, 0px)); overscroll-behavior: none; touch-action: manipulation; }
+.head { flex: none; }
+.region { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.dock { flex: none; width: 100%; max-width: 560px; margin: 0 auto; display: grid; gap: 6px; }
+.region > div > div, .region > div > div > div { height: 100%; }
+.region [data-race-scene] { height: 100%; }
+.region [data-stage] { aspect-ratio: auto !important; height: 100%; }

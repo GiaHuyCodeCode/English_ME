@@ -104,3 +104,14 @@ test('a finished room moves a phone that missed the closing message off the stag
   assert.equal(rejoined.phase, 'ended');
   assert.equal(rejoined.audition.ranking[0].playerId, 'a');
 });
+
+test('a hero who missed the word keeps shaking their head after the round closes, the others stop', () => {
+  const s = run([start, server('question_start', { questionId: 'q1', index: 1, timeoutMs: 12000 }),
+    server('audition_round', { questionId: 'q1', answer: 'cat', results: [
+      { playerId: 'a', judgment: 'PERFECT', points: 100, combo: 1, total: 100 },
+      { playerId: 'b', judgment: 'MISS', points: 0, combo: 0, total: 0 },
+    ] })]);
+  assert.deepEqual(s.audition.wrong, { b: true });
+  const next = run([server('question_start', { questionId: 'q2', index: 2, timeoutMs: 12000 })], s);
+  assert.deepEqual(next.audition.wrong, {}, 'the next word ends the sulk');
+});

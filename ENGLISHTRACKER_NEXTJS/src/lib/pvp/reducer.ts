@@ -29,6 +29,23 @@ export interface AuditionView {
   ranking: AuditionStanding[] | null;
 }
 
+/** Where one racer is in their own run: nobody waits for anybody, so every racer has a clock of their own. */
+export interface RacerLane {
+  /** The corner the racer is heading to or answering at; equals `corners` once they run for the finish line. */
+  corner: number;
+  mode: 'cruise' | 'window';
+  /** When the cruise began, or when the word opened (client clock). */
+  since: number;
+  cruiseMs: number;
+  windowMs: number;
+  /** How long into the window the right word was typed; null while it has not been. */
+  answeredAtMs: number | null;
+  /** How the racer left the previous corner: it decides where the next cruise starts from. */
+  entry: 'start' | 'ok' | 'crash';
+  /** When the last miss happened (client clock), 0 when none. */
+  crashAt: number;
+}
+
 export interface RaceView {
   corners: number;
   cruiseMs: number;
@@ -37,15 +54,13 @@ export interface RaceView {
   mystery: number[];
   /** Where each racer is (or is heading to) on the track. */
   positions: Record<string, number>;
-  corner: number;
-  cruiseStartedAt: number;
+  racers: Record<string, RacerLane>;
   /** When the race began: the one clock the song plays from, never reset by a cruise. */
   startedAt: number;
-  /** When the open word appeared, null between corners. */
-  windowOpenedAt: number | null;
   wrong: Record<string, true>;
   badges: Record<string, { judgment: 'PERFECT' | 'GOOD'; seq: number; elapsedMs: number; corner: number }>;
   items: Record<string, { item: NonNullable<RaceCornerResult['item']>; seq: number }>;
+  /** The newest corner anyone closed with its word shown, i.e. the viewer's own. */
   lastCorner: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } | null;
   ranking: AuditionStanding[] | null;
 }
@@ -117,7 +132,6 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return {
         ...state,
         audition: state.audition && !again ? { ...state.audition, wrong: {} } : state.audition,
-        race: state.race ? { ...state.race, wrong: again ? state.race.wrong : {}, windowOpenedAt: again ? (state.race.windowOpenedAt ?? now) : now } : null,
         phase: 'question',
         countdownEndsAt: null,
         question: again && state.question ? { ...state.question, choices: msg.data.choices ?? state.question.choices } : {
@@ -164,36 +178,55 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         race: {
           corners: msg.data.corners, cruiseMs: msg.data.cruiseMs, windowMs: msg.data.windowMs,
-          trackLength: msg.data.trackLength, mystery: msg.data.mysteryCorners, positions: {}, corner: -1,
-          cruiseStartedAt: now, startedAt: now, windowOpenedAt: null, wrong: {}, badges: {}, items: {}, lastCorner: null, ranking: null,
+          trackLength: msg.data.trackLength, mystery: msg.data.mysteryCorners, positions: {}, racers: {},
+          startedAt: now, wrong: {}, badges: {}, items: {}, lastCorner: null, ranking: null,
         },
       };
     case 'race_cruise': {
       const race = state.race;
       if (!race) return state;
+      const d = msg.data;
+      const prev = race.racers[d.playerId];
+      const entry: RacerLane['entry'] = !prev || d.corner === 0 ? 'start' : prev.crashAt > 0 && prev.corner === d.corner - 1 ? 'crash' : 'ok';
+      const lane: RacerLane = { corner: d.corner, mode: 'cruise', since: now, cruiseMs: d.cruiseMs, windowMs: race.windowMs, answeredAtMs: null, entry, crashAt: 0 };
       return {
         ...state,
-        phase: state.phase === 'ended' ? 'ended' : 'between',
-        race: { ...race, positions: msg.data.positions, corner: msg.data.corner, cruiseStartedAt: now, cruiseMs: msg.data.cruiseMs },
+        // Another racer setting off must not pull the viewer out of their own open word.
+        phase: state.phase === 'ended' ? 'ended' : state.question ? state.phase : 'between',
+        race: { ...race, positions: { ...race.positions, ...d.positions }, racers: { ...race.racers, [d.playerId]: lane } },
       };
+    }
+    case 'race_window': {
+      const race = state.race;
+      if (!race) return state;
+      const d = msg.data;
+      const prev = race.racers[d.playerId];
+      const lane: RacerLane = {
+        corner: d.corner, mode: 'window', since: now - d.elapsedMs, cruiseMs: prev?.cruiseMs ?? race.cruiseMs, windowMs: d.windowMs,
+        answeredAtMs: null, entry: prev?.entry ?? 'start', crashAt: 0,
+      };
+      return { ...state, race: { ...race, racers: { ...race.racers, [d.playerId]: lane } } };
     }
     case 'race_judgment': {
       const race = state.race;
       if (!race) return state;
       const d = msg.data;
       const seq = (race.badges[d.playerId]?.seq ?? 0) + 1;
+      const lane = race.racers[d.playerId];
+      const corner = d.corner ?? lane?.corner ?? 0;
       return {
         ...state,
         race: {
           ...race,
           wrong: Object.fromEntries(Object.entries(race.wrong).filter(([k]) => k !== d.playerId)) as Record<string, true>,
-          badges: { ...race.badges, [d.playerId]: { judgment: d.judgment, seq, elapsedMs: d.elapsedMs, corner: race.corner } },
+          badges: { ...race.badges, [d.playerId]: { judgment: d.judgment, seq, elapsedMs: d.elapsedMs, corner } },
+          racers: lane ? { ...race.racers, [d.playerId]: { ...lane, answeredAtMs: d.elapsedMs } } : race.racers,
         },
       };
     }
     case 'race_wrong': {
       const race = state.race;
-      if (!race || state.question?.questionId !== msg.data.questionId) return state;
+      if (!race) return state;
       return { ...state, race: { ...race, wrong: { ...race.wrong, [msg.data.playerId]: true } } };
     }
     case 'race_corner': {
@@ -201,15 +234,23 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       if (!race) return state;
       const positions = { ...race.positions };
       const items = { ...race.items };
+      const racers = { ...race.racers };
       for (const r of msg.data.results) {
         positions[r.playerId] = r.position;
         if (r.item) items[r.playerId] = { item: r.item, seq: (items[r.playerId]?.seq ?? 0) + 1 };
+        const lane = racers[r.playerId];
+        if (lane) racers[r.playerId] = { ...lane, crashAt: r.judgment === 'MISS' ? now : 0 };
       }
+      const own = msg.data.questionId !== null && state.question?.questionId === msg.data.questionId;
       return {
         ...state,
-        phase: state.phase === 'ended' ? 'ended' : 'between',
-        question: null,
-        race: { ...race, positions, items, wrong: {}, windowOpenedAt: null, lastCorner: msg.data },
+        phase: state.phase === 'ended' ? 'ended' : own ? 'between' : state.phase,
+        question: own ? null : state.question,
+        race: {
+          ...race, positions, items, racers,
+          wrong: Object.fromEntries(Object.entries(race.wrong).filter(([k]) => k !== msg.data.playerId)) as Record<string, true>,
+          lastCorner: msg.data.answer !== null && msg.data.questionId !== null ? { corner: msg.data.corner, questionId: msg.data.questionId, answer: msg.data.answer, results: msg.data.results } : race.lastCorner,
+        },
       };
     }
     case 'race_end': {
@@ -258,7 +299,11 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         phase: state.phase === 'ended' ? 'ended' : 'between',
         question: null,
-        audition: { ...a, scores, combos, wrong: {}, lastRound: msg.data },
+        // The heroes who missed the word keep shaking their heads until the next word opens.
+        audition: {
+          ...a, scores, combos, lastRound: msg.data,
+          wrong: Object.fromEntries(msg.data.results.filter((r) => r.judgment === 'MISS').map((r) => [r.playerId, true])) as Record<string, true>,
+        },
       };
     }
     case 'audition_end': {
