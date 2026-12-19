@@ -20,7 +20,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/pvp")
 public class PvpController {
     public record CreateRoomRequest(Visibility visibility, List<String> assignmentIds, boolean all, String themeId,
-                                    List<String> hints, Boolean choices) {}
+                                    List<String> hints, Boolean choices,
+                                    RoomMode mode, String songId, Integer bpm, Integer durationSec) {}
     public record JoinRoomRequest(String code) {}
 
     private final RoomService rooms;
@@ -56,7 +57,10 @@ public class PvpController {
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SETTINGS", "Cài đặt câu hỏi không hợp lệ.");
         }
-        Room room = rooms.create(id, me.getName(), me.getAvatar(), visibility, source, req.themeId(), settings);
+        Room room = rooms.create(id, me.getName(), me.getAvatar(), visibility, source, req.themeId(), settings,
+                req.mode() == null ? RoomMode.DUEL : req.mode(),
+                req.mode() == RoomMode.AUDITION && req.bpm() != null && req.durationSec() != null
+                        ? new AuditionSong(req.songId(), req.bpm(), req.durationSec()) : null);
         runner.broadcastRoom(room);
         return MatchRunner.roomData(room);
     }
@@ -83,6 +87,9 @@ public class PvpController {
             d.put("hostHeroId", host.heroId());
             d.put("source", Map.of("all", room.source().all(), "assignmentIds", room.source().assignmentIds()));
             d.put("themeId", room.themeId());
+            d.put("mode", room.mode().name());
+            d.put("players", room.players().size());
+            d.put("capacity", room.capacity());
             d.put("createdAt", Instant.ofEpochMilli(room.createdAtMs()).toString());
             out.add(d);
         }

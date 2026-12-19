@@ -65,6 +65,7 @@ public class MatchRunner {
     private final LongSupplier nowMs;
     private final PvpRewardService rewards;
     private final Random rng;
+    private AuditionRunner audition;
     private final Map<String, Match> matches = new ConcurrentHashMap<>();
     private final Map<UUID, Cancellable> graceTimers = new ConcurrentHashMap<>();
 
@@ -80,6 +81,11 @@ public class MatchRunner {
         this.rng = rng;
     }
 
+    /** Audition rooms are run by their own runner; duel rooms never touch it. */
+    public void audition(AuditionRunner runner) { this.audition = runner; }
+
+    private boolean isAudition(Room room) { return audition != null && room.mode() == RoomMode.AUDITION; }
+
     // ---- entry points -------------------------------------------------------------------------------------
 
     public void onConnected(UUID student) {
@@ -90,6 +96,7 @@ public class MatchRunner {
             if (timer != null) timer.cancel();
             setConnected(room, student, true);
             broadcastRoom(room);
+            if (isAudition(room)) { audition.syncQuestion(room, student); return; }
             Match m = matches.get(room.code());
             if (m != null && !m.ended && m.engine.questionOpen()) syncQuestion(m, student);
         }
@@ -126,6 +133,7 @@ public class MatchRunner {
             room.setPlayers(room.players().stream()
                     .map(p -> p.studentId().equals(student) ? p.withReady(ready) : p).toList());
             broadcastRoom(room);
+            if (isAudition(room)) { audition.maybeStart(room); return; }
             if (room.players().size() == 2 && room.players().stream().allMatch(RoomPlayer::ready)) startMatch(room);
         }
     }
@@ -134,6 +142,7 @@ public class MatchRunner {
         Room room = roomOf(student);
         if (room == null) return;
         synchronized (room) {
+            if (isAudition(room)) { audition.onAnswer(room, student, questionId, text); return; }
             Match m = matches.get(room.code());
             if (m == null || m.ended || m.current == null || !m.current.id().equals(questionId)) return;
             long latency = m.latency.get(student).oneWayMs();
@@ -154,6 +163,7 @@ public class MatchRunner {
         Room room = roomOf(student);
         if (room == null) return;
         synchronized (room) {
+            if (isAudition(room) && audition.running(room)) { audition.onLeave(room, student); return; }
             Match m = matches.get(room.code());
             if (m != null && !m.ended && (room.status() == RoomStatus.COUNTDOWN || room.status() == RoomStatus.IN_MATCH)) {
                 handle(m, m.engine.forfeit(student));
@@ -292,6 +302,7 @@ public class MatchRunner {
             boolean stillAway = room.players().stream()
                     .anyMatch(p -> p.studentId().equals(student) && !p.connected());
             if (!stillAway) return;
+            if (isAudition(room) && audition.running(room)) { audition.onLeave(room, student); return; }
             Match m = matches.get(room.code());
             if (m != null && !m.ended && (room.status() == RoomStatus.COUNTDOWN || room.status() == RoomStatus.IN_MATCH)) {
                 handle(m, m.engine.forfeit(student));
@@ -402,6 +413,10 @@ public class MatchRunner {
         d.put("hostId", room.hostId().toString());
         d.put("visibility", room.visibility().name());
         d.put("themeId", room.themeId());
+        d.put("mode", room.mode().name());
+        if (room.song() != null) {
+            d.put("song", Map.of("id", room.song().id(), "bpm", room.song().bpm(), "durationSec", room.song().durationSec()));
+        }
         d.put("source", source);
         Map<String, Object> settings = new LinkedHashMap<>();
         settings.put("hints", room.settings().hints().stream().map(Enum::name).toList());

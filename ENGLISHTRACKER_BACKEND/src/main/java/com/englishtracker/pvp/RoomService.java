@@ -32,8 +32,16 @@ public class RoomService {
         return create(host, name, avatar, visibility, source, themeId, QuestionSettings.DEFAULT);
     }
 
+    public Room create(UUID host, String name, String avatar, Visibility visibility, PvpSource source,
+                       String themeId, QuestionSettings settings) {
+        return create(host, name, avatar, visibility, source, themeId, settings, RoomMode.DUEL, null);
+    }
+
     public synchronized Room create(UUID host, String name, String avatar, Visibility visibility, PvpSource source,
-                                    String themeId, QuestionSettings settings) {
+                                    String themeId, QuestionSettings settings, RoomMode mode, AuditionSong song) {
+        if (mode == RoomMode.AUDITION && (song == null || !song.valid())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SONG", "Bài hát không hợp lệ.");
+        }
         if (registry.findByPlayer(host).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_ROOM", "Bạn đang ở trong một phòng khác.");
         }
@@ -47,7 +55,7 @@ public class RoomService {
                     "Cần ít nhất " + MIN_USABLE_WORDS + " từ dùng được để mở phòng.");
         }
         String theme = themeId != null ? themeId : PvpThemes.IDS.get(rng.nextInt(PvpThemes.IDS.size()));
-        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings);
+        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings, mode, mode == RoomMode.AUDITION ? song : null);
         room.setPlayers(List.of(new RoomPlayer(host, name, avatar, null, false, true)));
         registry.put(room);
         return room;
@@ -66,7 +74,7 @@ public class RoomService {
         if (room.status() != RoomStatus.WAITING && room.status() != RoomStatus.LOBBY) {
             throw new ApiException(HttpStatus.CONFLICT, "MATCH_STARTED", "Trận đấu đã bắt đầu.");
         }
-        if (room.players().size() >= 2) {
+        if (room.players().size() >= room.capacity()) {
             throw new ApiException(HttpStatus.CONFLICT, "ROOM_FULL", "Phòng đã đủ người.");
         }
         List<RoomPlayer> players = new java.util.ArrayList<>(room.players());
@@ -78,8 +86,9 @@ public class RoomService {
 
     public synchronized List<Room> listPublicWaiting() {
         return registry.all().stream()
-                .filter(r -> r.visibility() == Visibility.PUBLIC && r.status() == RoomStatus.WAITING
-                        && r.players().size() == 1)
+                .filter(r -> r.visibility() == Visibility.PUBLIC
+                        && (r.status() == RoomStatus.WAITING || r.status() == RoomStatus.LOBBY)
+                        && r.players().size() < r.capacity())
                 .sorted(Comparator.comparingLong(Room::createdAtMs).reversed())
                 .toList();
     }
@@ -104,7 +113,7 @@ public class RoomService {
         }
         room.setPlayers(rest);
         room.hostId(rest.get(0).studentId());
-        room.status(RoomStatus.WAITING);
+        room.status(rest.size() >= 2 ? RoomStatus.LOBBY : RoomStatus.WAITING);
     }
 
     public synchronized int expireStale() {

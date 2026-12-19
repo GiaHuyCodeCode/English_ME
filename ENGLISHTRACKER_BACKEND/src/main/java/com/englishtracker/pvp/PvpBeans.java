@@ -43,8 +43,11 @@ public class PvpBeans {
     @Bean
     public MatchRunner matchRunner(RoomRegistry registry, RoomService roomService, CardSource cards,
                                    SessionRegistry sessions, ExecutorMatchScheduler scheduler, PvpRewardService rewards) {
-        return new MatchRunner(registry, roomService, cards, sessions, scheduler, System::currentTimeMillis, rewards,
-                new Random());
+        MatchRunner runner = new MatchRunner(registry, roomService, cards, sessions, scheduler,
+                System::currentTimeMillis, rewards, new Random());
+        runner.audition(new AuditionRunner(registry, cards, sessions, scheduler, System::currentTimeMillis, new Random(),
+                runner::broadcastRoom));
+        return runner;
     }
 
     @Bean

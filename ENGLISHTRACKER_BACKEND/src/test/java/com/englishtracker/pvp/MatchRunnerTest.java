@@ -266,4 +266,19 @@ class MatchRunnerTest {
         assertEquals(false, s.get("choices"));
         assertTrue(((List<?>) s.get("hints")).contains("PHONETIC"));
     }
+
+    @Test
+    void auditionRoomsAreHandedToTheAuditionRunner() {
+        runner.audition(new AuditionRunner(registry, src -> deck, out, scheduler, now::get, new Random(9), runner::broadcastRoom));
+        UUID host = UUID.randomUUID();
+        UUID friend = UUID.randomUUID();
+        Room r = roomService.create(host, "H", "x", Visibility.PUBLIC, new PvpSource(true, List.of()), "dojo",
+                QuestionSettings.DEFAULT, RoomMode.AUDITION, new AuditionSong("s", 100, 60));
+        roomService.join(r.code(), friend, "F", "y");
+        runner.onReady(host, true);
+        runner.onReady(friend, true);
+        assertEquals(1, out.to(host, "countdown").size());
+        assertEquals(RoomStatus.COUNTDOWN, r.status());
+        assertEquals("AUDITION", MatchRunner.roomData(r).get("mode"));
+    }
 }

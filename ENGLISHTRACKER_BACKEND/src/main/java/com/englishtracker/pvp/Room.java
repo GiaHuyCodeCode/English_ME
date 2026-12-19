@@ -16,6 +16,8 @@ public final class Room {
     private RoomStatus status = RoomStatus.WAITING;
     private List<RoomPlayer> players = new ArrayList<>();
     private final QuestionSettings settings;
+    private final RoomMode mode;
+    private final AuditionSong song;
 
     public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs) {
         this(code, hostId, visibility, source, themeId, createdAtMs, QuestionSettings.DEFAULT);
@@ -23,6 +25,13 @@ public final class Room {
 
     public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs,
                 QuestionSettings settings) {
+        this(code, hostId, visibility, source, themeId, createdAtMs, settings, RoomMode.DUEL, null);
+    }
+
+    public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs,
+                QuestionSettings settings, RoomMode mode, AuditionSong song) {
+        this.mode = mode;
+        this.song = song;
         this.settings = settings;
         this.code = code;
         this.hostId = hostId;
@@ -39,6 +48,9 @@ public final class Room {
     public PvpSource source() { return source; }
     public String themeId() { return themeId; }
     public QuestionSettings settings() { return settings; }
+    public RoomMode mode() { return mode; }
+    public AuditionSong song() { return song; }
+    public int capacity() { return mode.capacity(); }
     public long createdAtMs() { return createdAtMs; }
     public RoomStatus status() { return status; }
     public void status(RoomStatus s) { this.status = s; }

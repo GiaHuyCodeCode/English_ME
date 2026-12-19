@@ -76,7 +76,7 @@ class PvpControllerTest {
     @Test
     void creatingARoomReturnsItsViewAndTellsTheRunner() throws Exception {
         Room r = room();
-        when(rooms.create(eq(me), eq("Anna"), eq("🐱"), eq(Visibility.PUBLIC), eq(new PvpSource(false, List.of("A1"))), eq("dojo"), eq(QuestionSettings.DEFAULT)))
+        when(rooms.create(eq(me), eq("Anna"), eq("🐱"), eq(Visibility.PUBLIC), eq(new PvpSource(false, List.of("A1"))), eq("dojo"), eq(QuestionSettings.DEFAULT), eq(RoomMode.DUEL), isNull()))
                 .thenReturn(r);
         mvc.perform(post("/api/v1/pvp/rooms").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"visibility\":\"PUBLIC\",\"assignmentIds\":[\"A1\"],\"all\":false,\"themeId\":\"dojo\"}"))
@@ -144,7 +144,7 @@ class PvpControllerTest {
     @Test
     void creatingARoomPassesTheChosenQuestionSettings() throws Exception {
         Room r = room();
-        when(rooms.create(any(), any(), any(), any(), any(), any(), eq(QuestionSettings.parse(List.of("MEANING", "AUDIO"), true))))
+        when(rooms.create(any(), any(), any(), any(), any(), any(), eq(QuestionSettings.parse(List.of("MEANING", "AUDIO"), true)), eq(RoomMode.DUEL), isNull()))
                 .thenReturn(r);
         mvc.perform(post("/api/v1/pvp/rooms").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"visibility\":\"PUBLIC\",\"all\":true,\"hints\":[\"MEANING\",\"AUDIO\"],\"choices\":true}"))
@@ -192,5 +192,24 @@ class PvpControllerTest {
     void leavingTheQueueIsNoContent() throws Exception {
         mvc.perform(delete("/api/v1/pvp/queue")).andExpect(status().isNoContent());
         verify(matchmaker).leave(me);
+    }
+
+    @Test
+    void creatingAnAuditionRoomPassesTheSong() throws Exception {
+        Room r = room();
+        when(rooms.create(any(), any(), any(), any(), any(), any(), any(), eq(RoomMode.AUDITION), eq(new AuditionSong("s1", 100, 90))))
+                .thenReturn(r);
+        mvc.perform(post("/api/v1/pvp/rooms").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"all\":true,\"mode\":\"AUDITION\",\"songId\":\"s1\",\"bpm\":100,\"durationSec\":90}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.mode").value("DUEL"));
+    }
+
+    @Test
+    void theListTellsHowFullEachRoomIs() throws Exception {
+        when(rooms.listPublicWaiting()).thenReturn(List.of(room()));
+        mvc.perform(get("/api/v1/pvp/rooms"))
+                .andExpect(jsonPath("$[0].mode").value("DUEL"))
+                .andExpect(jsonPath("$[0].players").value(1))
+                .andExpect(jsonPath("$[0].capacity").value(2));
     }
 }

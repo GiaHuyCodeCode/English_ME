@@ -191,4 +191,48 @@ class RoomServiceTest {
         assertApi(422, "NOT_ENOUGH_WORDS",
                 () -> service.create(host, "Host", "x", Visibility.PUBLIC, all, "dojo", audioOnly));
     }
+
+    private Room audition(UUID who) {
+        return service.create(who, "H", "x", Visibility.PUBLIC, all, "dojo", QuestionSettings.DEFAULT,
+                RoomMode.AUDITION, new AuditionSong("s1", 100, 90));
+    }
+
+    @Test
+    void anAuditionRoomTakesSixPlayersAndStaysListedUntilFull() {
+        Room room = audition(host);
+        assertEquals(RoomMode.AUDITION, room.mode());
+        assertEquals(6, room.capacity());
+        for (int i = 0; i < 5; i++) {
+            service.join(room.code(), UUID.randomUUID(), "P" + i, "x");
+            assertEquals(i < 4, service.listPublicWaiting().contains(room), "after " + (i + 2) + " players");
+        }
+        assertApi(409, "ROOM_FULL", () -> service.join(room.code(), UUID.randomUUID(), "late", "x"));
+    }
+
+    @Test
+    void anAuditionRoomNeedsAValidSong() {
+        assertApi(422, "INVALID_SONG", () -> service.create(host, "H", "x", Visibility.PUBLIC, all, "dojo",
+                QuestionSettings.DEFAULT, RoomMode.AUDITION, null));
+        assertApi(422, "INVALID_SONG", () -> service.create(host, "H", "x", Visibility.PUBLIC, all, "dojo",
+                QuestionSettings.DEFAULT, RoomMode.AUDITION, new AuditionSong("s", 400, 90)));
+    }
+
+    @Test
+    void aDuelRoomStillTakesOnlyTwo() {
+        Room room = create(host, Visibility.PUBLIC);
+        service.join(room.code(), guest, "G", "x");
+        assertApi(409, "ROOM_FULL", () -> service.join(room.code(), third, "T", "x"));
+        assertNull(room.song());
+    }
+
+    @Test
+    void whenAnAuditionPlayerLeavesTheRoomStaysALobbyWhileTwoRemain() {
+        Room room = audition(host);
+        service.join(room.code(), guest, "G", "x");
+        service.join(room.code(), third, "T", "x");
+        service.leave(third);
+        assertEquals(RoomStatus.LOBBY, room.status());
+        service.leave(guest);
+        assertEquals(RoomStatus.WAITING, room.status());
+    }
 }
