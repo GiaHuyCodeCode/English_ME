@@ -33,7 +33,7 @@ export function EngagementCard({ activeIn14, streak, lastActive, grid, completio
       </div>
       <div className="mt-4">
         <p className="text-xs text-muted-foreground mb-2">30 ngày gần nhất (ô tô màu là ngày có học)</p>
-        <div className="flex flex-wrap gap-1" role="img" aria-label="Lưới 30 ngày học">
+        <div className="flex flex-wrap gap-1" role="img" aria-label={`${grid.filter((g) => g.active).length}/30 ngày có học`}>
           {grid.map((g) => (
             <span
               key={g.day}

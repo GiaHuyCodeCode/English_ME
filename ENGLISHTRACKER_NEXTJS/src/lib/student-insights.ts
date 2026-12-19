@@ -1,4 +1,5 @@
 import type { Assignment, Submission } from './types';
+import { ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from './teacher-insights';
 
 /** Show "quá hạn ôn" as an alert from this many overdue cards. */
 export const OVERDUE_ALERT_THRESHOLD = 10;
@@ -42,6 +43,27 @@ export function engagement(activeDays: Day[], today: Day) {
   return { activeIn14, streak, lastActive, grid };
 }
 
+const isCountable = (a: Assignment) => !a.isHidden && !a.isScheduled && a.type !== 'repetition';
+
+/** Lessons the student is expected to do on their own: given since the join day, up to today. */
+function ownLessons(assignments: Assignment[], joinedAt: string | null, today: Day, toDay: ToDay): Assignment[] {
+  const joinDay = joinedAt ? dayNumber(toDay(joinedAt)) : -Infinity;
+  const todayN = dayNumber(today);
+  return assignments.filter((a) => {
+    if (!isCountable(a) || !a.createdAt) return false;
+    const created = dayNumber(toDay(a.createdAt));
+    return created >= joinDay && created <= todayN;
+  });
+}
+
+/** "Done" follows the student's own page: matched by id or title. */
+function doneMatcher(submissions: Submission[], who: StudentRef) {
+  const mine = studentSubmissions(submissions, who);
+  const doneIds = new Set(mine.map((s) => String(s.assignmentId || '').trim()));
+  const doneTitles = new Set(mine.map((s) => String(s.assignmentTitle || '').trim().toLowerCase()).filter(Boolean));
+  return (a: Assignment) => doneIds.has(String(a.id).trim()) || doneTitles.has(String(a.title || '').trim().toLowerCase());
+}
+
 export function completionRate(input: {
   assignments: Assignment[];
   submissions: Submission[];
@@ -52,23 +74,50 @@ export function completionRate(input: {
   toDay: ToDay;
 }): { done: number; given: number; rate: number | null } {
   const { assignments, submissions, who, joinedAt, grantedIds, today, toDay } = input;
-  const joinDay = joinedAt ? dayNumber(toDay(joinedAt)) : -Infinity;
-  const todayN = dayNumber(today);
   const granted = new Set(grantedIds);
-  const given = assignments.filter((a) => {
-    if (a.isHidden || a.isScheduled || a.type === 'repetition') return false;
-    if (granted.has(a.id)) return true;
-    if (!a.createdAt) return false;
-    const created = dayNumber(toDay(a.createdAt));
-    return created >= joinDay && created <= todayN;
-  });
-  const mine = studentSubmissions(submissions, who);
-  const doneIds = new Set(mine.map((s) => String(s.assignmentId || '').trim()));
-  const doneTitles = new Set(mine.map((s) => String(s.assignmentTitle || '').trim().toLowerCase()).filter(Boolean));
-  const done = given.filter(
-    (a) => doneIds.has(String(a.id).trim()) || doneTitles.has(String(a.title || '').trim().toLowerCase())
-  ).length;
+  const own = new Set(ownLessons(assignments, joinedAt, today, toDay).map((a) => a.id));
+  const given = assignments.filter((a) => isCountable(a) && (own.has(a.id) || granted.has(a.id)));
+  const isDone = doneMatcher(submissions, who);
+  const done = given.filter(isDone).length;
   return { done, given: given.length, rate: given.length ? done / given.length : null };
+}
+
+/**
+ * Why this student needs attention. Absence comes from the real active days (late work counts on the day it was done),
+ * debt only from lessons given since the join day: catch-up lessons waiting their turn are not debt.
+ */
+export function studentReasons(input: {
+  activeDays: Day[];
+  assignments: Assignment[];
+  submissions: Submission[];
+  who: StudentRef;
+  joinedAt: string | null;
+  today: Day;
+  toDay: ToDay;
+  grantedIds: string[];
+}): string[] {
+  const { activeDays, assignments, submissions, who, joinedAt, today, toDay, grantedIds } = input;
+  const todayN = dayNumber(today);
+  const own = ownLessons(assignments, joinedAt, today, toDay).filter((a) => !grantedIds.includes(a.id));
+  const reasons: string[] = [];
+
+  const longEnoughHere = !joinedAt || todayN - dayNumber(toDay(joinedAt)) >= ABSENT_DAYS_THRESHOLD;
+  if (longEnoughHere) {
+    const last = activeDays.length ? [...activeDays].sort().at(-1)! : null;
+    if (last === null) reasons.push('Chưa học trong 30 ngày qua');
+    else if (todayN - dayNumber(last) >= ABSENT_DAYS_THRESHOLD) reasons.push(`Vắng ${todayN - dayNumber(last)} ngày`);
+  }
+
+  const isDone = doneMatcher(submissions, who);
+  const debts = own.filter((a) => {
+    if (isDone(a)) return false;
+    const created = dayNumber(toDay(a.createdAt));
+    if (todayN - created > DEBT_WINDOW_DAYS) return false;
+    const due = a.dueDate ? dayNumber(toDay(a.dueDate)) : created;
+    return due < todayN;
+  });
+  if (debts.length >= DEBT_THRESHOLD) reasons.push(`Nợ ${debts.length} bài`);
+  return reasons;
 }
 
 export function scoreByDay(subs: Submission[], days: Day[], toDay: ToDay): { day: Day; score: number | null }[] {

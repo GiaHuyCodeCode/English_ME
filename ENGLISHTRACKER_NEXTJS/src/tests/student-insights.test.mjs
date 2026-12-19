@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   engagement, studentSubmissions, completionRate, scoreByDay, skillAverages, minutesPerWeek,
-  vsClass, buildStudentAlerts, studentHref,
+  vsClass, buildStudentAlerts, studentHref, studentReasons,
 } from '../lib/student-insights.ts';
 
 const toDay = (iso) => iso.slice(0, 10);
@@ -91,4 +91,31 @@ test('buildStudentAlerts adds overdue only at threshold', () => {
 test('studentHref is null for unknown names', () => {
   assert.equal(studentHref('An', [who]), '/teacher/students/s1');
   assert.equal(studentHref('Zed', [who]), null);
+});
+
+const reasonsBase = { who, today: '2026-12-19', toDay, submissions: [], grantedIds: [] };
+
+test('a catch-up student who finished old lessons today is not flagged absent or in debt', () => {
+  const assignments = [lesson('old1', '2026-12-09'), lesson('old2', '2026-12-09')];
+  const r = studentReasons({ ...reasonsBase, assignments, joinedAt: at('2026-12-16'), activeDays: ['2026-12-19'], grantedIds: ['old1', 'old2'] });
+  assert.deepEqual(r, []);
+});
+
+test('studentReasons flags absence from the real active days', () => {
+  const r = studentReasons({ ...reasonsBase, assignments: [], joinedAt: at('2026-12-01'), activeDays: ['2026-12-16'] });
+  assert.deepEqual(r, ['Vắng 3 ngày']);
+});
+
+test('studentReasons counts only own unfinished lessons since the join day as debt', () => {
+  const assignments = [lesson('before', '2026-12-05'), lesson('a', '2026-12-12'), lesson('b', '2026-12-13'), lesson('c', '2026-12-14')];
+  const r = studentReasons({ ...reasonsBase, assignments, joinedAt: at('2026-12-10'), activeDays: ['2026-12-19'],
+    submissions: [sub({ assignmentId: 'c' })] });
+  assert.deepEqual(r, ['Nợ 2 bài']);
+});
+
+test('studentReasons flags a student with no activity in the window, but not one who just joined', () => {
+  const assignments = [lesson('a', '2026-12-12')];
+  assert.deepEqual(studentReasons({ ...reasonsBase, assignments, joinedAt: at('2026-12-01'), activeDays: [] }),
+    ['Chưa học trong 30 ngày qua']);
+  assert.deepEqual(studentReasons({ ...reasonsBase, assignments, joinedAt: at('2026-12-19'), activeDays: [] }), []);
 });

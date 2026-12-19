@@ -61,16 +61,19 @@ public class StudentInsightsService {
             times.add(s.getCompletedAt() != null ? s.getCompletedAt() : s.getSubmittedAt());
         }
         recentSessions.stream().map(VocabularyReviewSession::getCompletedAt).filter(Objects::nonNull).forEach(times::add);
+        List<ReviewRow> reviews = recentReviews(studentId, since);
+        reviews.stream().map(ReviewRow::at).filter(Objects::nonNull).forEach(times::add);
 
         List<VocabProgressEntity> items = progress.findByStudentIdWithRefs(studentId);
         int correct = 0;
         int total = 0;
-        for (String rating : recentRatings(studentId, since)) {
+        for (ReviewRow review : reviews) {
             total++;
-            if (!"again".equalsIgnoreCase(rating)) correct++;
+            if (!"again".equalsIgnoreCase(review.rating())) correct++;
         }
         for (VocabularyReviewSession session : recentSessions) {
-            if (session.getAnswers() == null) continue;
+            // Lesson practice (assignment-bound) never feeds the SRS, so it says nothing about retention.
+            if (session.getAssignmentId() != null || session.getAnswers() == null) continue;
             for (SessionAnswerResult answer : session.getAnswers()) {
                 total++;
                 if (answer.isCorrect()) correct++;
@@ -87,12 +90,15 @@ public class StudentInsightsService {
                 catchup.detailFor(studentId));
     }
 
-    /** Ratings of word reviews recorded as events since the given time (null ratings are checkpoints, not reviews). */
-    List<String> recentRatings(UUID studentId, Instant since) {
-        return jdbc.queryForList("""
-                SELECT rating FROM vocab_review_events
+    record ReviewRow(String rating, Instant at) {}
+
+    /** Word reviews recorded as events since the given time (null ratings are checkpoints, not reviews). */
+    List<ReviewRow> recentReviews(UUID studentId, Instant since) {
+        return jdbc.query("""
+                SELECT rating, reviewed_at FROM vocab_review_events
                 WHERE student_id = ? AND rating IS NOT NULL AND reviewed_at >= ?
-                """, String.class, studentId, Timestamp.from(since));
+                """, (rs, i) -> new ReviewRow(rs.getString("rating"), rs.getTimestamp("reviewed_at").toInstant()),
+                studentId, Timestamp.from(since));
     }
 
     static int[] stageCounts(List<VocabProgressEntity> items) {

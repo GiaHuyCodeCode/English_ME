@@ -4,6 +4,7 @@ import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.controller.StudentController;
 import com.englishtracker.dto.StudentInsightsDtos.StudentInsightsDto;
+import com.englishtracker.dto.TrackingAndVocabDtos.SessionAnswerResult;
 import com.englishtracker.entity.*;
 import com.englishtracker.repository.*;
 import org.junit.jupiter.api.Test;
@@ -54,7 +55,7 @@ class StudentInsightsServiceTest {
         when(submissions.findByStudentIdWithRefs(st.getId())).thenReturn(List.of());
         when(sessions.findByStudentIdAndCompletedAtGreaterThanEqual(eq(st.getId()), any())).thenReturn(List.of());
         when(settings.findById((short) 1)).thenReturn(Optional.empty());
-        doReturn(List.of()).when(service).recentRatings(any(), any());
+        doReturn(List.of()).when(service).recentReviews(any(), any());
         return st;
     }
 
@@ -111,6 +112,48 @@ class StudentInsightsServiceTest {
         assertNull(dto.srs().reviewAccuracy30d());
         assertNull(dto.catchup());
         assertEquals(List.of(), dto.activeDays());
+    }
+
+    private static VocabularyReviewSession session(String assignmentId, Instant completedAt, boolean... correct) {
+        var session = mock(VocabularyReviewSession.class);
+        when(session.getAssignmentId()).thenReturn(assignmentId);
+        when(session.getCompletedAt()).thenReturn(completedAt);
+        List<SessionAnswerResult> answers = new ArrayList<>();
+        for (boolean c : correct) answers.add(new SessionAnswerResult(UUID.randomUUID(), "w", "a", c, false, 1, "a"));
+        when(session.getAnswers()).thenReturn(answers);
+        return session;
+    }
+
+    @Test
+    void accuracyMergesRatingsWithReviewSessionAnswersButNotLessonPractice() {
+        var st = knownStudent();
+        doReturn(List.of(new StudentInsightsService.ReviewRow("good", Instant.now()),
+                new StudentInsightsService.ReviewRow("again", Instant.now()),
+                new StudentInsightsService.ReviewRow("easy", Instant.now()))).when(service).recentReviews(any(), any());
+        var review = session(null, Instant.now(), true, false);
+        var practice = session("lesson-1", Instant.now(), false, false, false, false, false);
+        when(sessions.findByStudentIdAndCompletedAtGreaterThanEqual(eq(st.getId()), any())).thenReturn(List.of(review, practice));
+        assertEquals(0.6, service.insights(st.getId()).srs().reviewAccuracy30d(), 1e-9); // 3 correct of 5
+    }
+
+    @Test
+    void sessionWithNoAnswersIsTolerated() {
+        var st = knownStudent();
+        var session = mock(VocabularyReviewSession.class);
+        when(session.getAnswers()).thenReturn(null);
+        when(sessions.findByStudentIdAndCompletedAtGreaterThanEqual(eq(st.getId()), any())).thenReturn(List.of(session));
+        assertNull(service.insights(st.getId()).srs().reviewAccuracy30d());
+    }
+
+    @Test
+    void lessonSessionsAndFlashcardReviewsMarkDaysActive() {
+        var st = knownStudent();
+        var practice = session("lesson-1", DateTimeUtils.atVnNoon(today.minusDays(2)), true);
+        when(sessions.findByStudentIdAndCompletedAtGreaterThanEqual(eq(st.getId()), any())).thenReturn(List.of(practice));
+        doReturn(List.of(new StudentInsightsService.ReviewRow("good", DateTimeUtils.atVnNoon(today.minusDays(4)))))
+                .when(service).recentReviews(any(), any());
+        assertEquals(List.of(today.minusDays(4).toString(), today.minusDays(2).toString()),
+                service.insights(st.getId()).activeDays());
     }
 
     @Test

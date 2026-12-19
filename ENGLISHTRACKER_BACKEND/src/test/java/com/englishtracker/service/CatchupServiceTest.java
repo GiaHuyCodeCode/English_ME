@@ -178,6 +178,9 @@ class CatchupServiceTest {
     @Test
     void detailForIsNullInClassMode() {
         cfg.setSrsMode("class");
+        when(students.findById(student.getId())).thenReturn(Optional.of(student));
+        when(grants.findByStudentId(student.getId())).thenReturn(
+                List.of(new StudentCatchupEntity(student.getId(), "d1", today)));
         assertNull(service.detailFor(student.getId()));
     }
 
@@ -233,6 +236,8 @@ class CatchupServiceTest {
                 List.of(new StudentCatchupEntity(student.getId(), "d1", today)));
         service.detailFor(student.getId());
         verify(grants, never()).save(any());
+        verify(grants, never()).saveAll(any());
+        verify(grants, never()).delete(any());
         verify(vocabulary, never()).lockStudent(any());
     }
 

@@ -7,10 +7,9 @@ import { ChevronLeft } from 'lucide-react';
 import { getStudents, getStudentInsights, getVocabularyCards } from '@/lib/local-store';
 import type { StudentInsights } from '@/lib/types';
 import { toLocalDateString } from '@/lib/utils';
-import { buildAttentionList } from '@/lib/teacher-insights';
 import { visibleLibraryCards } from '@/lib/vocab-library';
 import {
-  buildStudentAlerts, completionRate, engagement, minutesPerWeek, scoreByDay, skillAverages, studentSubmissions, vsClass,
+  buildStudentAlerts, completionRate, engagement, minutesPerWeek, scoreByDay, skillAverages, studentReasons, studentSubmissions, vsClass,
 } from '@/lib/student-insights';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, StudentAvatar } from '@/components/teacher/TeacherShell';
@@ -63,7 +62,17 @@ export default function TeacherStudentPage() {
     />
   );
 
-  const who = getStudents().find((s) => s.id === id);
+  const allStudents = getStudents();
+  const who = allStudents.find((s) => s.id === id);
+  if (!who && allStudents.length === 0) {
+    // The class list fills in after the first sync, so a reload on this URL starts out empty.
+    return (
+      <div className="space-y-6">
+        {header('Học viên', 'Dashboard học viên')}
+        <p className="text-sm text-muted-foreground">Đang tải danh sách học viên… Nếu quá lâu, bấm đồng bộ dữ liệu ở góc trên.</p>
+      </div>
+    );
+  }
   if (!who) {
     return (
       <div className="space-y-6">
@@ -86,10 +95,16 @@ export default function TeacherStudentPage() {
     const monday = shiftDay(today, dow === 0 ? -6 : 1 - dow);
     return Array.from({ length: 6 }, (_, i) => shiftDay(monday, (i - 5) * 7));
   })();
-  const attention = buildAttentionList({
-    studentNames: [who.name], assignments, submissions, day: today, toDay: toLocalDateString,
-  })[0];
-  const alerts = buildStudentAlerts({ reasons: attention?.reasons ?? [], overdue: insights?.srs.overdue ?? 0 });
+  const grantedIds = insights?.catchup?.history.map((h) => h.assignmentId) ?? [];
+  const alerts = insights
+    ? buildStudentAlerts({
+        reasons: studentReasons({
+          activeDays: insights.activeDays, assignments, submissions, who, joinedAt: insights.joinedAt,
+          today, toDay: toLocalDateString, grantedIds,
+        }),
+        overdue: insights.srs.overdue,
+      })
+    : [];
   const libraryTotal = visibleLibraryCards(getVocabularyCards(), assignments).length;
   const joinedLabel = insights?.joinedAt ? `Vào lớp ${toLocalDateString(insights.joinedAt).split('-').reverse().join('/')}` : 'Dashboard học viên';
 
@@ -117,7 +132,7 @@ export default function TeacherStudentPage() {
             {...engagement(insights.activeDays, today)}
             completion={completionRate({
               assignments, submissions, who, joinedAt: insights.joinedAt, today, toDay: toLocalDateString,
-              grantedIds: insights.catchup?.history.map((h) => h.assignmentId) ?? [],
+              grantedIds,
             })}
           />
           <ResultsCard
