@@ -156,7 +156,7 @@ export default function PvpRoomPage() {
 
       {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} />}
 
-      {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} unit=" m" />}
+      {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} unit=" m" heroes={Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId]))} />}
 
       {!isShared && state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 

@@ -17,7 +17,7 @@ import { sceneBudget } from '@/lib/pvp/race-budget';
 import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 import { RaceProps3D } from './RaceProps3D';
 import { ObstacleModel } from './RaceObstacle3D';
-import { Confetti, MysteryBoxes, SpeedLines, Weather } from './RaceFx3D';
+import { Confetti, MysteryBoxes, SpeedLines, Trail, Weather } from './RaceFx3D';
 import { isNearMiss } from '@/lib/pvp/race-fx';
 import { obstacleFor, type Hit } from '@/lib/pvp/race-obstacles';
 
@@ -283,6 +283,9 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       <group ref={obstacle} visible={false}>
         {obstacleKind && <ObstacleModel key={`${race.corner}${obstacleKind}`} kind={obstacleKind} />}
       </group>
+      {players.map((p) => (
+        <Trail key={`trail${p.studentId}`} target={{ get current() { return groups.current[p.studentId] ?? null; } }} vehicle={kinds[p.studentId] ?? 'kart'} />
+      ))}
       {players.map((p, i) => {
         const vehicle = kinds[p.studentId] ?? 'kart';
         const colors = driftColors(p.heroId ?? '');

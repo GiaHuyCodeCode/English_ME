@@ -30,7 +30,19 @@ export function Weather({ stage }: { stage: StageDef }) {
     g.setAttribute('position', new THREE.BufferAttribute(a, 3));
     return g;
   }, [cfg.count]);
-  useEffect(() => () => geo.dispose(), [geo]);
+  // Round soft dots instead of the default square points.
+  const dot = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 32, 32);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  useEffect(() => () => { geo.dispose(); dot.dispose(); }, [geo, dot]);
   useFrame(({ camera }, dt) => {
     group.current?.position.set(camera.position.x, 0, camera.position.z);
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
@@ -46,7 +58,7 @@ export function Weather({ stage }: { stage: StageDef }) {
   return (
     <group ref={group}>
       <points geometry={geo} frustumCulled={false}>
-        <pointsMaterial color={cfg.color} size={cfg.size} transparent opacity={cfg.opacity} depthWrite={false} sizeAttenuation />
+        <pointsMaterial color={cfg.color} map={dot} alphaTest={0.01} size={cfg.size} transparent opacity={cfg.opacity} depthWrite={false} sizeAttenuation />
       </points>
     </group>
   );
@@ -143,6 +155,69 @@ export function Confetti({ on }: { on: boolean }) {
     <instancedMesh ref={mesh} args={[undefined, undefined, PIECES]} frustumCulled={false} visible={false}>
       <boxGeometry args={[1, 1, 1]} />
       <meshBasicMaterial />
+    </instancedMesh>
+  );
+}
+
+const MARKS = 36;
+const MARK_EVERY = 0.9;
+const MARK_LIFE = 3.2;
+/** Where each kind of vehicle leaves its marks: sideways offsets, size and colour. A plane leaves none. */
+const TRAIL = {
+  kart: { offsets: [-0.75, 0.75], size: [0.28, 1.1] as [number, number], color: '#15151a', opacity: 0.55 },
+  boat: { offsets: [-0.45, 0.45], size: [0.5, 1.6] as [number, number], color: '#ffffff', opacity: 0.5 },
+} as const;
+
+/**
+ * Tyre marks behind a kart, wake behind a boat: flat strips dropped as the vehicle moves, shrinking away over a few
+ * seconds. One instanced mesh per racer, a fixed ring of slots, nothing allocated while racing.
+ */
+export function Trail({ target, vehicle }: { target: { current: THREE.Group | null }; vehicle: 'kart' | 'boat' | 'plane' }) {
+  const cfg = vehicle === 'plane' ? null : TRAIL[vehicle];
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const marks = useRef(Array.from({ length: MARKS }, () => ({ x: 0, z: 0, yaw: 0, at: -1e9 })));
+  const head = useRef(0);
+  const last = useRef<{ x: number; z: number } | null>(null);
+  const m = useMemo(() => new THREE.Matrix4(), []);
+  const q = useMemo(() => new THREE.Quaternion(), []);
+  const e = useMemo(() => new THREE.Euler(), []);
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const sc = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ clock }) => {
+    const im = mesh.current;
+    const g = target.current;
+    if (!im || !g || !cfg) return;
+    const t = clock.elapsedTime;
+    const { x, z } = g.position;
+    const l = last.current;
+    const moved = l ? Math.hypot(x - l.x, z - l.z) : 0;
+    if (!l || moved > 6) last.current = { x, z };
+    else if (moved >= MARK_EVERY) {
+      last.current = { x, z };
+      const cs = Math.cos(g.rotation.y);
+      const sn = Math.sin(g.rotation.y);
+      for (const off of cfg.offsets) {
+        const slot = marks.current[head.current];
+        head.current = (head.current + 1) % MARKS;
+        slot.x = x + cs * off;
+        slot.z = z - sn * off;
+        slot.yaw = g.rotation.y;
+        slot.at = t;
+      }
+    }
+    marks.current.forEach((s, i) => {
+      const k = Math.max(0, 1 - (t - s.at) / MARK_LIFE);
+      e.set(-Math.PI / 2, 0, -s.yaw);
+      m.compose(v.set(s.x, 0.04, s.z), q.setFromEuler(e), sc.set(cfg.size[0] * k, cfg.size[1], 1));
+      im.setMatrixAt(i, m);
+    });
+    im.instanceMatrix.needsUpdate = true;
+  });
+  if (!cfg) return null;
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, MARKS]} frustumCulled={false}>
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial color={cfg.color} transparent opacity={cfg.opacity} depthWrite={false} side={THREE.DoubleSide} />
     </instancedMesh>
   );
 }
