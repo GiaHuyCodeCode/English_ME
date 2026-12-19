@@ -17,6 +17,8 @@ import { sceneBudget } from '@/lib/pvp/race-budget';
 import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 import { RaceProps3D } from './RaceProps3D';
 import { ObstacleModel } from './RaceObstacle3D';
+import { Confetti, MysteryBoxes, SpeedLines, Weather } from './RaceFx3D';
+import { isNearMiss } from '@/lib/pvp/race-fx';
 import { obstacleFor, type Hit } from '@/lib/pvp/race-obstacles';
 
 const ROAD_W = 4.5;
@@ -143,6 +145,9 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const budget = useMemo(() => sceneBudget(touchFirstNow() ? 'low' : 'high'), []);
   const scenery = useMemo(() => buildScenery(map, stage, seed, budget.maxPerKind, budget.propScale), [map, stage, seed, budget]);
   const viewerS = useRef(0);
+  const kick = useRef(0);
+  const kickAt = useRef(0);
+  const lastSeq = useRef(0);
   const shown = race.corner >= 0 ? Math.min(race.corner, map.corners.length - 1) : -1;
   const obstacleKind = shown >= 0 ? obstacleFor(stage.id, terrainAtS(map, map.corners[shown].apexS), shown, seed).kind : null;
   const sky = useRef<THREE.Mesh>(null);
@@ -233,6 +238,17 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     camPos.current.lerp(new THREE.Vector3(...cam.position), Math.min(1, dt * 4));
     camera.position.copy(camPos.current);
     camera.lookAt(...cam.lookAt);
+    // A right word typed at the last moment: the view widens and streaks rush past, then it settles.
+    const mine = r.badges[selfId];
+    if (mine && mine.seq !== lastSeq.current) {
+      lastSeq.current = mine.seq;
+      if (isNearMiss(mine.elapsedMs, r.windowMs)) kickAt.current = now;
+    }
+    const kt = kickAt.current ? (now - kickAt.current) / 900 : 1;
+    kick.current = !reducedMotion && kt < 1 ? Math.sin(Math.PI * kt) : 0;
+    const fov = 55 + 13 * kick.current;
+    const cam3 = camera as THREE.PerspectiveCamera;
+    if (Math.abs(cam3.fov - fov) > 0.01) { cam3.fov = fov; cam3.updateProjectionMatrix(); }
     sky.current?.position.copy(camera.position);
     if (obstacle.current) {
       obstacle.current.visible = corner !== null;
@@ -259,6 +275,10 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       </mesh>
       <Road map={map} stage={stage} />
       <RaceProps3D placements={scenery} viewerRef={viewerS} />
+      <MysteryBoxes map={map} race={race} />
+      {budget.weather && !reducedMotion && <Weather stage={stage} />}
+      {!reducedMotion && <SpeedLines kick={kick} />}
+      <Confetti on={Boolean(race.ranking) && !reducedMotion} />
       <Gates map={map} />
       <group ref={obstacle} visible={false}>
         {obstacleKind && <ObstacleModel key={`${race.corner}${obstacleKind}`} kind={obstacleKind} />}

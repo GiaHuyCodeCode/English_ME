@@ -56,7 +56,7 @@ export const STAGES: Record<StageId, StageDef> = {
   snow: {
     id: 'snow', label: 'Núi tuyết đêm', blurb: 'Tối và lạnh, cực quang phía trên.',
     sky: ['#0c1730', '#1c3254'], fog: '#16284a', light: { ambient: 0.9, sun: '#9fc4ff' },
-    road: ['#cfd9e6', '#bfe3ff', '#dff0ff'], ground: ['#dfeaf5', '#1f5280', '#3b5a8c'],
+    road: ['#8c9bb3', '#bfe3ff', '#dff0ff'], ground: ['#dfeaf5', '#1f5280', '#3b5a8c'],
     props: {
       0: [{ kind: 'snowPine', density: 7 }, { kind: 'tent', density: 1.2 }, { kind: 'lamp', density: 3 }, { kind: 'rock', density: 2 }],
       1: [{ kind: 'iceberg', density: 3 }, { kind: 'buoy', density: 2 }, { kind: 'rock', density: 1.5 }],
