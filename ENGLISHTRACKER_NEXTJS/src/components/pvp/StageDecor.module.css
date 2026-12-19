@@ -1,0 +1,41 @@
+.decor { position: absolute; inset: 0; overflow: hidden; --wall: #2b1d3a; --floor: #3a2a52; --line: #4d3a6b; background: var(--wall); }
+.dojo { --wall: #3a2530; --floor: #6b3f2a; --line: #8a5a3c; }
+.rooftop { --wall: #123456; --floor: #24324a; --line: #3b4d6b; }
+.temple { --wall: #22382b; --floor: #5b5a35; --line: #7d7a4a; }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 26cqw; background: var(--floor); border-top: .5cqw solid var(--line); }
+.floor::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 .3cqw, transparent .3cqw 8cqw); }
+
+.rig { position: absolute; left: 0; right: 0; top: 0; height: 6cqw; }
+.truss { position: absolute; left: 4%; right: 4%; top: 1.4cqw; height: 1cqw; border-radius: .5cqw; background: #4a4f78; }
+.lamp { position: absolute; top: .4cqw; width: 2.4cqw; height: 2.4cqw; margin-left: -1.2cqw; border-radius: 50%; background: #fbbf24; animation: blink var(--beat, 600ms) steps(1, end) infinite; animation-delay: calc(var(--n) * -90ms); }
+.lamp:nth-of-type(3n+2) { background: #f472b6; }
+.lamp:nth-of-type(3n) { background: #38bdf8; }
+@keyframes blink { 0% { opacity: 1; } 50% { opacity: .4; } }
+
+.banner { position: absolute; left: 36%; width: 28%; top: 8cqw; height: 11cqw; background: #7f1d1d; border: .5cqw solid #fbbf24; box-sizing: border-box; }
+.lantern { position: absolute; top: 3cqw; width: 6cqw; margin-left: -3cqw; display: flex; flex-direction: column; align-items: center; animation: sway calc(var(--beat, 600ms) * 4) ease-in-out infinite alternate; animation-delay: calc(var(--n) * -400ms); transform-origin: top center; }
+.lantern i { width: .35cqw; height: 4cqw; background: #1c1417; }
+.lantern b { width: 6cqw; height: 7cqw; border-radius: 3cqw; background: #dc2626; border-top: 1cqw solid #1c1417; border-bottom: 1cqw solid #1c1417; box-sizing: border-box; }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.shoji { position: absolute; left: 0; right: 0; bottom: 26cqw; height: 6cqw; background: repeating-linear-gradient(90deg, #2a1a22 0 .5cqw, #4a3340 .5cqw 9cqw); }
+
+.building { position: absolute; bottom: 26cqw; background: #0b2038; background-image: radial-gradient(#fde68a .45cqw, transparent .5cqw); background-size: 3cqw 3.4cqw; background-position: 1cqw 1cqw; }
+.wire { position: absolute; left: -2%; right: -2%; top: 9cqw; height: 0; border-top: .3cqw solid #1c1417; border-radius: 50%; transform: scaleY(.6); }
+.bulb { position: absolute; top: 9.4cqw; width: 1.8cqw; height: 1.8cqw; margin-left: -.9cqw; border-radius: 50%; background: #fde68a; animation: blink calc(var(--beat, 600ms) * 2) steps(1, end) infinite; animation-delay: calc(var(--n) * -120ms); }
+.rail { position: absolute; left: 0; right: 0; bottom: 26cqw; height: 3cqw; border-top: .6cqw solid #94a3b8; background: repeating-linear-gradient(90deg, #94a3b8 0 .6cqw, transparent .6cqw 5cqw); }
+
+.pillar { position: absolute; top: 6cqw; bottom: 26cqw; width: 7cqw; background: #cbbf94; }
+.pillar::before, .pillar::after { content: ''; position: absolute; left: -1cqw; right: -1cqw; height: 2cqw; background: #a89c70; }
+.pillar::before { top: 0; }
+.pillar::after { bottom: 0; }
+.pillar i { position: absolute; inset: 2cqw 1.6cqw; background: repeating-linear-gradient(90deg, #b3a77c 0 .6cqw, transparent .6cqw 1.6cqw); }
+.pillarL { left: 3%; }
+.pillarR { right: 3%; }
+.arch { position: absolute; left: 30%; right: 30%; top: 8cqw; height: 22cqw; border: 1.2cqw solid #a89c70; border-bottom: none; border-radius: 12cqw 12cqw 0 0; box-sizing: border-box; }
+.brazier { position: absolute; bottom: 26cqw; width: 6cqw; height: 9cqw; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.brazier i { width: 6cqw; height: 3cqw; border-radius: 0 0 3cqw 3cqw; background: #3b3a2a; }
+.brazier b { width: 3cqw; height: 5cqw; background: #f97316; clip-path: polygon(50% 0, 100% 100%, 0 100%); animation: flicker calc(var(--beat, 600ms) / 2) ease-in-out infinite alternate; transform-origin: bottom; }
+.brazierL { left: 14%; }
+.brazierR { right: 14%; }
+@keyframes flicker { from { transform: scale(1, .8); } to { transform: scale(.85, 1.1); } }
+@media (prefers-reduced-motion: reduce) { .lamp, .lantern, .bulb, .brazier b { animation: none; } }

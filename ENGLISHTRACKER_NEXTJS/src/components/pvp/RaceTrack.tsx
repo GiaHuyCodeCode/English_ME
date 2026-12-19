@@ -142,8 +142,8 @@ export function RaceTrack({
   const nextMystery = race ? race.mystery.includes(race.corner) : false;
 
   return (
-    <div className="grid gap-3 text-white lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
-      <div className="lg:row-span-4"><ScaledStage baseWidth={640} baseHeight={320}>
+    <div className="mx-auto grid w-full max-w-[1200px] gap-3 text-white">
+      <div className="mx-auto w-full lg:max-w-[max(640px,calc((100vh-420px)*2))]"><ScaledStage baseWidth={640} baseHeight={320}>
       <div className={styles.scene}>
         <p className={styles.chip}>#{myRank}<span className={styles.chipDim}> / {players.length}</span></p>
         <div className={styles.sign} aria-live="polite">
@@ -199,7 +199,7 @@ export function RaceTrack({
       </div>
       </ScaledStage></div>
 
-      <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold lg:col-start-1">
+      <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold">
         {(['top', 'side'] as const).map((a) => (
           <button key={a} type="button" aria-pressed={angle === a} onClick={() => pickAngle(a)}
             className={`min-h-[36px] rounded-md border px-3 ${angle === a ? 'border-white bg-white/20' : 'border-white/30 opacity-80'}`}>
@@ -214,8 +214,8 @@ export function RaceTrack({
         )}
       </div>
 
-      <div className="lg:col-start-2 lg:row-start-1"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} /></div>
-      {race?.lastCorner && !q && <p className="text-center lg:col-start-2 text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
+      <div className="mx-auto grid w-full max-w-[560px] gap-2 lg:max-w-[760px]"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} compact sfx={!muted} /></div>
+      {race?.lastCorner && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
     </div>
   );
 }

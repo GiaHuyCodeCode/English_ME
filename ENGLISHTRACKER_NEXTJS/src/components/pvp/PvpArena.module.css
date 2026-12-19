@@ -12,7 +12,12 @@
 .pips { display: flex; gap: 4px; margin-top: 4px; }
 .pip { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); }
 .pipOn { background: #fbbf24; border-color: #fbbf24; }
+.panel { display: contents; }
 .hints { display: grid; gap: 6px; }
+.dock { display: grid; gap: 8px; }
+.prompt { display: grid; gap: 4px; min-height: 52px; align-content: center; padding: 8px 12px; border-radius: 10px; background: #1a1330; border: 2px solid #fbbf24; color: #fff; }
+.promptLine { font-size: 16px; line-height: 1.35; animation: pop .25s ease-out 1; }
+.promptLabel { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: #fbbf24; color: #1a1330; font-size: 12px; font-weight: 800; }
 .hint { padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.4); color: #fff; font-size: 14px; animation: pop .25s ease-out 1; }
 .timer { height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); overflow: hidden; }
 .timerFill { height: 100%; background: #fbbf24; transition: width .25s linear; }
@@ -22,6 +27,7 @@
 @media (prefers-reduced-motion: reduce) { .shake, .flash, .hint { animation: none; } }
 
 @media (min-width: 1024px) {
+  .promptLine { font-size: 19px; }
   .hint { font-size: 18px; padding: 12px 14px; }
   .arena { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; column-gap: 24px; }
   .arena > :first-child { grid-column: 1; grid-row: 1 / span 6; }

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import type { PvpQuestionView } from '@/lib/pvp/reducer';
+import { playEnter } from '@/lib/pvp/answer-sfx';
+import { RhythmBar } from './RhythmBar';
 import styles from './PvpArena.module.css';
 
 export const KIND_LABEL: Record<string, string> = {
@@ -25,12 +27,21 @@ export function PvpAnswerPanel({
   onAnswer,
   playClip = defaultPlay,
   now,
+  zone,
+  sfx = false,
+  compact: compactProp = false,
 }: {
   question: PvpQuestionView | null;
   locked: boolean;
   onAnswer: (text: string) => void;
   playClip?: PlayClip;
   now: number;
+  /** When set, the panel is the compact stage version: a prompt box, the rhythm bar and a small answer box. */
+  zone?: { from: number; to: number };
+  /** Play the Enter tick when an answer is sent. */
+  sfx?: boolean;
+  /** The compact look without a rhythm bar (Racing). */
+  compact?: boolean;
 }) {
   const [text, setText] = useState('');
   const played = useRef(new Set<string>());
@@ -59,14 +70,22 @@ export function PvpAnswerPanel({
   const elapsed = q ? now - q.startedAt : 0;
   const timeLeftPct = q ? Math.max(0, 100 - (elapsed / q.timeoutMs) * 100) : 0;
 
-  return (
-    <>
-      {q && <div className={styles.timer} aria-hidden="true"><div className={styles.timerFill} style={{ width: `${timeLeftPct}%` }} /></div>}
+  const compact = compactProp || zone !== undefined;
+  const send = () => {
+    if (locked || !text.trim()) return;
+    if (sfx) playEnter();
+    onAnswer(text);
+    setText('');
+  };
 
-      <div className={styles.hints} aria-live="polite">
+  return (
+    <div className={compact ? styles.dock : styles.panel}>
+      {q && !compact && <div className={styles.timer} aria-hidden="true"><div className={styles.timerFill} style={{ width: `${timeLeftPct}%` }} /></div>}
+
+      <div className={compact ? styles.prompt : styles.hints} aria-live="polite">
         {(q?.hints ?? []).map((h) => (
-          <div key={`${h.questionId}:${h.tier}`} className={styles.hint}>
-            <span className="mr-2 text-xs font-bold opacity-80">{KIND_LABEL[h.kind] ?? h.kind}</span>
+          <div key={`${h.questionId}:${h.tier}`} className={compact ? styles.promptLine : styles.hint}>
+            <span className={compact ? styles.promptLabel : 'mr-2 text-xs font-bold opacity-80'}>{KIND_LABEL[h.kind] ?? h.kind}</span>
             {h.text}
             {h.audioUrl && (
               <button type="button" aria-label="Phát âm" className="ml-2 inline-grid h-8 w-8 place-items-center rounded-full border"
@@ -78,6 +97,8 @@ export function PvpAnswerPanel({
         ))}
       </div>
 
+      {zone && q && <RhythmBar startedAt={q.startedAt} timeoutMs={q.timeoutMs} zone={zone} />}
+
       {q && q.choices.length > 0 ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Chọn đáp án">
           {q.choices.map((c) => (
@@ -88,17 +109,17 @@ export function PvpAnswerPanel({
           ))}
         </div>
       ) : (
-        <form onSubmit={(e) => { e.preventDefault(); if (!locked && text.trim()) { onAnswer(text); setText(''); } }} className="flex gap-2">
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2">
           <input
             ref={inputRef}
             value={text} onChange={(e) => setText(e.target.value)} disabled={!q || locked}
             inputMode="text" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
             aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : 'Gõ từ tiếng Anh'}
-            className="min-h-[48px] w-full rounded-md border bg-white/90 px-3 text-lg text-black disabled:opacity-60 lg:min-h-[60px] lg:text-2xl"
+            className={`${compact ? 'min-h-[44px] text-lg lg:min-h-[48px] lg:text-xl' : 'min-h-[48px] text-lg lg:min-h-[60px] lg:text-2xl'} w-full rounded-md border bg-white/90 px-3 text-black disabled:opacity-60`}
           />
-          <button type="submit" disabled={!q || locked || !text.trim()} className="tower-cta min-h-[48px] rounded-md border px-5 font-bold disabled:opacity-50 lg:min-h-[60px] lg:px-8 lg:text-lg">Gửi</button>
+          <button type="submit" disabled={!q || locked || !text.trim()} className={`tower-cta rounded-md border px-5 font-bold disabled:opacity-50 ${compact ? 'min-h-[44px] lg:min-h-[48px]' : 'min-h-[48px] lg:min-h-[60px] lg:px-8 lg:text-lg'}`}>Gửi</button>
         </form>
       )}
-    </>
+    </div>
   );
 }
