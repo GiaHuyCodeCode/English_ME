@@ -16,8 +16,8 @@ export function HeroPicker({
     <div role="listbox" aria-label="Chọn hero" className="flex gap-2 overflow-x-auto pb-2">
       {cards.map((c) => (
         <button key={c.heroId} type="button" role="option" aria-selected={selected === c.heroId} onClick={() => onPick(c.heroId)}
-          className={`grid min-h-[64px] min-w-[64px] place-items-center rounded-md border-2 p-1 ${selected === c.heroId ? 'border-amber-300' : 'border-white/20 opacity-80'}`}>
-          <HeroSprite heroId={c.heroId} form={Math.min(4, Math.max(0, c.star))} scale={2} label={c.heroId} />
+          className={`flex h-[72px] w-[72px] shrink-0 items-end justify-center overflow-hidden rounded-md border-2 p-1 ${selected === c.heroId ? 'border-amber-300' : 'border-white/20 opacity-80'}`}>
+          <HeroSprite heroId={c.heroId} form={Math.min(4, Math.max(0, c.star))} scale={1} label={c.heroId} />
         </button>
       ))}
     </div>

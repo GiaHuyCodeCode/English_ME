@@ -91,9 +91,11 @@ export default function PvpRoomPage() {
         <section className="grid gap-4 text-white">
           <div className="grid grid-cols-2 gap-3">
             {[mine, theirs].map((p, i) => (
-              <div key={i} className="grid place-items-center gap-1 rounded-md border border-white/20 bg-black/30 p-3">
-                {p?.heroId ? <HeroSprite heroId={p.heroId} form={1} scale={3} label={p.name} /> : <div className="h-20" />}
-                <p className="text-sm font-bold">{p ? p.name : 'Đang chờ đối thủ…'}</p>
+              <div key={i} className="flex min-w-0 flex-col items-center gap-1 rounded-md border border-white/20 bg-black/30 p-3 text-center">
+                <div className="flex h-[100px] w-full items-end justify-center overflow-hidden">
+                  {p?.heroId ? <HeroSprite heroId={p.heroId} form={1} scale={2} label={p.name} /> : null}
+                </div>
+                <p className="w-full truncate text-sm font-bold">{p ? p.name : 'Đang chờ đối thủ…'}</p>
                 <p className="text-xs">{p ? (p.ready ? 'Đã sẵn sàng' : 'Chưa sẵn sàng') : ''}</p>
               </div>
             ))}
