@@ -53,11 +53,13 @@ export function PvpAnswerPanel({
 
   useEffect(() => { setText(''); }, [q?.questionId]);
 
-  // A disabled input drops focus, so after the one-second lock that follows a wrong answer (and for each new word)
-  // put the cursor back for the player.
+  // The box is never disabled: a disabled input drops focus, and on a phone that closes the keyboard, so the player
+  // would have to tap it again after every word. It stays focused through the lock after a wrong answer, the corner
+  // between two words and the next word; a try sent while there is nothing to answer is simply not sent.
   useEffect(() => {
-    if (q && !locked) inputRef.current?.focus({ preventScroll: true });
-  }, [locked, q?.questionId]); // eslint-disable-line react-hooks/exhaustive-deps
+    const el = inputRef.current;
+    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+  }, [locked, q?.questionId]);
 
   // Auto-play each pronunciation clip once.
   useEffect(() => {
@@ -75,7 +77,7 @@ export function PvpAnswerPanel({
 
   const compact = compactProp || timeBar;
   const send = () => {
-    if (locked || !text.trim()) return;
+    if (!q || locked || !text.trim()) return;
     if (sfx) playEnter();
     onAnswer(text);
     setText('');
@@ -115,12 +117,12 @@ export function PvpAnswerPanel({
         <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2">
           <input
             ref={inputRef}
-            value={text} onChange={(e) => setText(e.target.value)} disabled={!q || locked}
-            inputMode="text" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
-            aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : 'Gõ từ tiếng Anh'}
-            className={`${compact ? 'min-h-[44px] text-lg lg:min-h-[48px] lg:text-xl' : 'min-h-[48px] text-lg lg:min-h-[60px] lg:text-2xl'} w-full rounded-md border bg-white/90 px-3 text-black disabled:opacity-60`}
+            value={text} onChange={(e) => setText(e.target.value)} aria-disabled={!q || locked}
+            inputMode="text" enterKeyHint="send" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
+            aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : q ? 'Gõ từ tiếng Anh' : 'Chuẩn bị khúc tiếp theo…'}
+            className={`${compact ? 'min-h-[44px] text-lg lg:min-h-[48px] lg:text-xl' : 'min-h-[48px] text-lg lg:min-h-[60px] lg:text-2xl'} w-full rounded-md border bg-white/90 px-3 text-black ${!q || locked ? 'opacity-70' : ''}`}
           />
-          <button type="submit" disabled={!q || locked || !text.trim()} className={`tower-cta rounded-md border px-5 font-bold disabled:opacity-50 ${compact ? 'min-h-[44px] lg:min-h-[48px]' : 'min-h-[48px] lg:min-h-[60px] lg:px-8 lg:text-lg'}`}>Gửi</button>
+          <button type="submit" disabled={!q || locked || !text.trim()} onMouseDown={(e) => e.preventDefault()} className={`tower-cta rounded-md border px-5 font-bold disabled:opacity-50 ${compact ? 'min-h-[44px] lg:min-h-[48px]' : 'min-h-[48px] lg:min-h-[60px] lg:px-8 lg:text-lg'}`}>Gửi</button>
         </form>
       )}
     </div>

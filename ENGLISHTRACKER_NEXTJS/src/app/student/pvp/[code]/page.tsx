@@ -88,17 +88,21 @@ export default function PvpRoomPage() {
     if (state.phase === 'countdown') playCountdownSfx(seconds === 1);
   }, [state.phase, seconds]);
 
+  const headerEl = (
+  <header className="flex items-center justify-between gap-2 text-white">
+      <button type="button" onClick={exit} aria-label="Rời phòng" title="Rời phòng" className="inline-grid h-11 w-11 place-items-center rounded-md border"><LogOut size={20} aria-hidden="true" /></button>
+      <button type="button" className="inline-flex min-h-[44px] items-center rounded-md border px-3 font-mono text-lg tracking-widest"
+        onClick={() => { void navigator.clipboard?.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+        {code}
+        {copied ? <Check size={18} aria-hidden="true" className="ml-2 inline" /> : <Copy size={18} aria-hidden="true" className="ml-2 inline" />}
+        <span className="sr-only">{copied ? 'Đã sao chép mã phòng' : 'Sao chép mã phòng'}</span>
+      </button>
+    </header>
+  );
+
   return (
     <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-4 rounded-lg p-4 lg:max-w-[1600px] lg:gap-6 lg:rounded-2xl lg:p-8" style={{ background: theme.css }}>
-      <header className="flex items-center justify-between gap-2 text-white">
-        <button type="button" onClick={exit} aria-label="Rời phòng" title="Rời phòng" className="inline-grid h-11 w-11 place-items-center rounded-md border"><LogOut size={20} aria-hidden="true" /></button>
-        <button type="button" className="inline-flex min-h-[44px] items-center rounded-md border px-3 font-mono text-lg tracking-widest"
-          onClick={() => { void navigator.clipboard?.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
-          {code}
-          {copied ? <Check size={18} aria-hidden="true" className="ml-2 inline" /> : <Copy size={18} aria-hidden="true" className="ml-2 inline" />}
-          <span className="sr-only">{copied ? 'Đã sao chép mã phòng' : 'Sao chép mã phòng'}</span>
-        </button>
-      </header>
+      {headerEl}
 
       {state.connection === 'closed' ? (
         <div role="alert" className="grid gap-2 rounded-md bg-red-500/20 p-3 text-center text-sm text-white">
@@ -154,17 +158,17 @@ export default function PvpRoomPage() {
         </section>
       )}
 
-      {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} />}
+      {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} heroes={Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId]))} />}
 
       {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} unit=" m" heroes={Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId]))} />}
 
       {!isShared && state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 
       {isAudition && (state.phase === 'question' || state.phase === 'between') && me && (
-        <AuditionStage view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={() => music.setMuted(!music.muted)} />
+        <AuditionStage header={headerEl} view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={() => music.setMuted(!music.muted)} />
       )}
 
-      {isRacing && (state.phase === 'question' || state.phase === 'between') && me && <RaceTrack view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={room?.song ? () => music.setMuted(!music.muted) : undefined} />}
+      {isRacing && (state.phase === 'question' || state.phase === 'between') && me && <RaceTrack header={headerEl} view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={room?.song ? () => music.setMuted(!music.muted) : undefined} />}
 
       {!isShared && (state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
     </div>

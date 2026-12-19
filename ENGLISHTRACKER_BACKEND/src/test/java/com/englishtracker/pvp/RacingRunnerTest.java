@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 class RacingRunnerTest {
     private static final long CRUISE = RacingRunner.CRUISE_MS;
     private static final long WINDOW = RacingRunner.WINDOW_MS;
-    private static final long LAP = CRUISE + WINDOW;
+    private static final long DRIFT = RacingRunner.DRIFT_MS;
+    private static final long CRASH = RacingRunner.CRASH_MS;
 
     private final AtomicLong now = new AtomicLong(1_000_000);
     private final ManualScheduler scheduler = new ManualScheduler(now);
@@ -57,7 +58,12 @@ class RacingRunnerTest {
         runner.maybeStart(room);
     }
 
-    private long windowOpens(int corner) { return t0 + corner * LAP + CRUISE; }
+    /** When a racer who runs straight on (never answers) meets corner `corner`: miss, crash, cruise, repeat. */
+    private long windowOpens(int corner) { return t0 + CRUISE + corner * (WINDOW + CRASH + CRUISE); }
+
+    private long ownCruises(UUID who) {
+        return out.to(who, "race_cruise").stream().filter(m -> who.toString().equals(m.data().get("playerId"))).count();
+    }
 
     private String qid(UUID who) { return (String) out.last(who, "question_start").data().get("questionId"); }
 
@@ -71,7 +77,7 @@ class RacingRunnerTest {
     }
 
     @Test
-    void theRaceStartsWithACruiseThenTheCornerWord() {
+    void theRaceStartsWithACruiseThenEachRacersOwnCornerWord() {
         start();
         scheduler.runUntil(t0);
         Map<String, Object> st = out.last(a, "race_start").data();
@@ -79,15 +85,18 @@ class RacingRunnerTest {
         assertEquals(List.of(1, 3, 5, 7, 9), st.get("mysteryCorners"));
         assertEquals(CRUISE, st.get("cruiseMs"));
         assertEquals(WINDOW, st.get("windowMs"));
-        Map<String, Object> cruise = out.last(a, "race_cruise").data();
-        assertEquals(0, cruise.get("corner"));
-        assertEquals(CRUISE, cruise.get("cruiseMs"));
+        for (UUID u : List.of(a, b, c)) {
+            Map<String, Object> cruise = out.last(u, "race_cruise").data();
+            assertEquals(0, cruise.get("corner"));
+            assertEquals(CRUISE, cruise.get("cruiseMs"));
+        }
         scheduler.runUntil(windowOpens(0) - 1);
         assertNull(out.last(a, "question_start"), "no word while cruising");
         scheduler.runUntil(windowOpens(0));
         assertEquals(qid(a), qid(c));
         assertEquals(WINDOW, out.last(a, "question_start").data().get("timeoutMs"));
         assertEquals(1, out.to(a, "hint").size());
+        assertTrue(out.to(c, "race_window").stream().anyMatch(m -> a.toString().equals(m.data().get("playerId"))), "everyone is told a racer's word is open");
     }
 
     @Test
@@ -105,31 +114,55 @@ class RacingRunnerTest {
     }
 
     @Test
-    void closingACornerMovesEveryoneAndTheNextCruiseStartsAtOnce() {
+    void aRightWordClosesOnlyThatRacersCornerAtOnceAndTheRacerRunsOnWithoutWaiting() {
         start();
         scheduler.runUntil(windowOpens(0) + 500);
         runner.onAnswer(room, a, qid(a), wordOf(qid(a)));
-        scheduler.runUntil(windowOpens(0) + WINDOW);
         Map<String, Object> corner = out.last(b, "race_corner").data();
+        assertEquals(a.toString(), corner.get("playerId"));
         @SuppressWarnings("unchecked") List<Map<String, Object>> results = (List<Map<String, Object>>) corner.get("results");
-        Map<String, Object> ra = results.stream().filter(r -> r.get("playerId").equals(a.toString())).findFirst().orElseThrow();
-        assertEquals(GAIN, ra.get("delta"));
-        assertEquals(SEG + GAIN, ra.get("position"));
-        Map<String, Object> cruise = out.last(a, "race_cruise").data();
+        assertEquals(1, results.size());
+        assertEquals(GAIN, results.get(0).get("delta"));
+        assertEquals(SEG + GAIN, results.get(0).get("position"));
+        assertNull(corner.get("answer"), "others have not met this word yet");
+        assertEquals(wordOf(qid(a)), out.last(a, "race_corner").data().get("answer"), "the racer it belongs to sees it");
+        // a runs on after the drift; b and c are still on their own word.
+        scheduler.runUntil(windowOpens(0) + 500 + DRIFT);
+        Map<String, Object> cruise = out.last(c, "race_cruise").data();
+        assertEquals(a.toString(), cruise.get("playerId"));
         assertEquals(1, cruise.get("corner"));
         @SuppressWarnings("unchecked") Map<String, Object> pos = (Map<String, Object>) cruise.get("positions");
         assertEquals(SEG * 2 + GAIN, pos.get(a.toString()));
-        assertEquals(SEG * 2 - LOSS, pos.get(b.toString()));
+        scheduler.runUntil(windowOpens(0) + 500 + DRIFT + CRUISE);
+        assertEquals(2, out.to(a, "question_start").size(), "a's second word opens although b and c never answered the first");
+        assertEquals(1, out.to(b, "question_start").size());
     }
 
     @Test
-    void afterTheLastCornerTheRankingIsSentAndTheRoomFinishes() {
+    void aMissIsScoredWhenTheRacersOwnWindowRunsOutAndTheyCrashBeforeRunningOn() {
         start();
+        scheduler.runUntil(windowOpens(0) + WINDOW);
+        Map<String, Object> corner = out.last(a, "race_corner").data();
+        @SuppressWarnings("unchecked") List<Map<String, Object>> results = (List<Map<String, Object>>) corner.get("results");
+        assertEquals("MISS", results.get(0).get("judgment"));
+        assertEquals(-LOSS, results.get(0).get("delta"));
+        assertEquals(SEG - LOSS, results.get(0).get("position"));
+        assertEquals(1, ownCruises(a), "the racer is still down after the crash");
+        scheduler.runUntil(windowOpens(0) + WINDOW + CRASH);
+        assertEquals(2, ownCruises(a));
+    }
+
+    @Test
+    void afterTheLastCornerOfEveryoneTheRankingIsSentAndTheRoomFinishes() {
+        start();
+        // a answers every word at once; b and c just run into every obstacle.
         for (int k = 0; k < DECK; k++) {
-            scheduler.runUntil(windowOpens(k) + 500);
+            long open = t0 + CRUISE + k * (DRIFT + CRUISE);
+            scheduler.runUntil(open + 500);
             runner.onAnswer(room, a, qid(a), wordOf(qid(a)));
         }
-        scheduler.runUntil(windowOpens(DECK - 1) + WINDOW);
+        assertNull(out.last(b, "race_end"), "b and c are not home yet");
+        scheduler.runUntil(t0 + CRUISE + DECK * (WINDOW + CRASH + CRUISE) + CRUISE + 1);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> ranking = (List<Map<String, Object>>) out.last(b, "race_end").data().get("ranking");
         assertEquals(3, ranking.size());
@@ -151,12 +184,12 @@ class RacingRunnerTest {
     }
 
     @Test
-    void aReconnectingPlayerGetsTheOpenWordAndTheCurrentPositions() {
+    void aReconnectingPlayerGetsTheirOpenWordAndEveryRacersState() {
         start();
         scheduler.runUntil(windowOpens(0) + 3_000);
         runner.syncQuestion(room, b);
         assertEquals(WINDOW - 3_000, out.last(b, "question_start").data().get("timeoutMs"));
-        assertNotNull(out.last(b, "race_cruise"));
+        assertEquals(3_000L, ((Number) out.last(b, "race_window").data().get("elapsedMs")).longValue());
     }
 
     @Test
