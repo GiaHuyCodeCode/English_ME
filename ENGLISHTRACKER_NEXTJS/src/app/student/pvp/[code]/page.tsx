@@ -39,8 +39,8 @@ export default function PvpRoomPage() {
   const isShared = isAudition || isRacing;
   const tracks = useMusicTracks();
   const songTitle = tracks.find((t) => t.id === room?.song?.id)?.title ?? 'Nhạc mẫu';
-  const inSong = isAudition && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
-  const music = useAuditionMusic(room?.song?.id, state.audition?.songStartedAt ?? null, inSong && state.phase !== 'ended');
+  const inSong = isShared && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
+  const music = useAuditionMusic(room?.song?.id, (isRacing ? state.race?.cruiseStartedAt : state.audition?.songStartedAt) ?? null, inSong && state.phase !== 'ended');
 
   useEffect(() => { void refreshGachaState(); }, []);
 
@@ -162,7 +162,7 @@ export default function PvpRoomPage() {
         <AuditionStage view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={() => music.setMuted(!music.muted)} />
       )}
 
-      {isRacing && (state.phase === 'question' || state.phase === 'between') && me && <RaceTrack view={state} selfId={me} onAnswer={answer} />}
+      {isRacing && (state.phase === 'question' || state.phase === 'between') && me && <RaceTrack view={state} selfId={me} onAnswer={answer} playClip={music.playClip} muted={music.muted} onToggleMute={room?.song ? () => music.setMuted(!music.muted) : undefined} />}
 
       {!isShared && (state.phase === 'question' || state.phase === 'between' || (state.phase === 'ended' && !holdDone)) && me && <PvpArena view={state} selfId={me} onAnswer={answer} />}
     </div>

@@ -1,3 +1,12 @@
 {
-  "tracks": []
+  "tracks": [
+    {
+      "id": "love-option",
+      "title": "Love Option",
+      "file": "love-option.mp3",
+      "bpm": 123,
+      "durationSec": 195,
+      "credit": "Nhạc do chủ ứng dụng cung cấp để thử nghiệm"
+    }
+  ]
 }

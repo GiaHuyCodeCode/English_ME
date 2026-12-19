@@ -38,7 +38,7 @@ export function CreateRoomSheet({
   const buildRequest = (): CreateRoomRequest => {
     const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId, hints, choices };
     const song = tracks.find((t) => t.id === songId);
-    if (mode === 'AUDITION' && song) return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec };
+    if ((mode === 'AUDITION' || mode === 'RACING') && song) return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec };
     return mode === 'RACING' ? { ...base, mode } : base;
   };
 
@@ -55,7 +55,7 @@ export function CreateRoomSheet({
             </button>
           ))}
         </div>
-        {mode === 'AUDITION' && (
+        {(mode === 'AUDITION' || mode === 'RACING') && (
           <label className="mb-3 grid gap-1 text-sm font-bold">
             Bài hát
             <select value={songId} onChange={(e) => setSongId(e.target.value)} className="min-h-[44px] rounded-md border bg-white/90 px-2 font-normal text-black">

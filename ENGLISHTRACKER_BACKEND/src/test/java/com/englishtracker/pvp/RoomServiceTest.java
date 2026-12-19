@@ -198,6 +198,19 @@ class RoomServiceTest {
     }
 
     @Test
+    void aRacingRoomKeepsItsSongAndRunsWithoutOne() {
+        Room withSong = service.create(host, "H", "x", Visibility.PUBLIC, all, "dojo", QuestionSettings.DEFAULT,
+                RoomMode.RACING, new AuditionSong("s1", 123, 195));
+        assertEquals("s1", withSong.song().id());
+        Room silent = service.create(UUID.randomUUID(), "H", "x", Visibility.PUBLIC, all, "dojo", QuestionSettings.DEFAULT,
+                RoomMode.RACING, null);
+        assertNull(silent.song());
+        Room bad = service.create(UUID.randomUUID(), "H", "x", Visibility.PUBLIC, all, "dojo", QuestionSettings.DEFAULT,
+                RoomMode.RACING, new AuditionSong("s1", 400, 195));
+        assertNull(bad.song());
+    }
+
+    @Test
     void anAuditionRoomTakesSixPlayersAndStaysListedUntilFull() {
         Room room = audition(host);
         assertEquals(RoomMode.AUDITION, room.mode());

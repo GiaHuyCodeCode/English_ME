@@ -28,11 +28,15 @@ export function RaceTrack({
   selfId,
   onAnswer,
   playClip,
+  muted,
+  onToggleMute,
 }: {
   view: PvpViewState;
   selfId: string;
   onAnswer: (text: string) => void;
   playClip?: PlayClip;
+  muted?: boolean;
+  onToggleMute?: () => void;
 }) {
   const race = view.race;
   // Corners can be watched from above (default) or from the side; the choice is remembered on this device.
@@ -199,6 +203,12 @@ export function RaceTrack({
             {a === 'top' ? 'Khúc cua nhìn từ trên' : 'Khúc cua nhìn nghiêng'}
           </button>
         ))}
+        {onToggleMute && (
+          <button type="button" onClick={onToggleMute} aria-pressed={muted}
+            className="min-h-[36px] rounded-md border border-white/30 px-3 opacity-80">
+            {muted ? 'Bật nhạc' : 'Tắt nhạc'}
+          </button>
+        )}
       </div>
 
       <div className="lg:col-start-2 lg:row-start-1"><PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} /></div>

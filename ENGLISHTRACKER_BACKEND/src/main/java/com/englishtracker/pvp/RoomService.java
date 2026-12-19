@@ -55,7 +55,8 @@ public class RoomService {
                     "Cần ít nhất " + MIN_USABLE_WORDS + " từ dùng được để mở phòng.");
         }
         String theme = themeId != null ? themeId : PvpThemes.IDS.get(rng.nextInt(PvpThemes.IDS.size()));
-        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings, mode, mode == RoomMode.AUDITION ? song : null);
+        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings, mode,
+                mode == RoomMode.AUDITION || (mode == RoomMode.RACING && song != null && song.valid()) ? song : null);
         room.setPlayers(List.of(new RoomPlayer(host, name, avatar, null, false, true)));
         registry.put(room);
         return room;
