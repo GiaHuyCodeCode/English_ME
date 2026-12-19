@@ -1,4 +1,4 @@
-import { DANCE_COUNT, danceJoints, type DanceJoints, type Vec3 } from './dances-3d';
+import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, danceJoints, type DanceJoints, type Vec3 } from './dances-3d';
 
 /**
  * Turns the move library into a routine for a whole song. Everyone on stage follows the same routine, so it is a
@@ -30,11 +30,17 @@ function rng(seed: number): () => number {
 
 export function choreographyFor(seed: number, durationSec: number, bpm: number): Choreography {
   const next = rng(seed);
-  const pool = Array.from({ length: DANCE_COUNT }, (_, i) => i);
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(next() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
+  const shuffle = (xs: number[]) => {
+    for (let i = xs.length - 1; i > 0; i--) {
+      const j = Math.floor(next() * (i + 1));
+      [xs[i], xs[j]] = [xs[j], xs[i]];
+    }
+    return xs;
+  };
+  const all = Array.from({ length: DANCE_COUNT }, (_, i) => i);
+  const isKpop = (i: number) => KPOP_NAMES.includes(DANCE_NAMES[i]);
+  // Every KPop move first, then the best of the rest, so the choruses are mostly KPop.
+  const pool = [...shuffle(all.filter(isKpop)), ...shuffle(all.filter((i) => !isKpop(i)))];
   // Sixteen different moves, so no motif ends on the move the next one opens with.
   const motifs = Array.from({ length: MOTIFS }, (_, m) => pool.slice(m * MOTIF_LENGTH, (m + 1) * MOTIF_LENGTH));
   const phraseSec = (PHRASE_BEATS * 60) / bpm;
@@ -93,4 +99,34 @@ export function choreoJoints(c: Choreography, timeSec: number, bpm: number): Dan
     legL: mixV(old.legL, now.legL, w),
     legR: mixV(old.legR, now.legR, w),
   };
+}
+
+
+/** How a hero moves across the stage, in percent of the stage width (x, right is positive) and a little in depth (y, towards the audience is positive). */
+export interface Travel { x: number; y: number }
+
+const TRAVEL_X = 7.5;
+const TRAVEL_PATTERNS: Array<(beat: number) => Travel> = [
+  (b) => ({ x: TRAVEL_X * Math.sin((Math.PI * b) / 4), y: 0 }), // long side step, left to right and back
+  (b) => ({ x: 0.7 * TRAVEL_X * Math.sin((Math.PI * b) / 2), y: -1 + 1.8 * Math.sin((Math.PI * b) / 4) }), // quick shuffle with a step in and out
+  (b) => ({ x: 0.85 * TRAVEL_X * Math.cos((Math.PI * b) / 4), y: -1 + 2 * Math.sin((Math.PI * b) / 4) }), // a loop around the spot
+  (b) => ({ x: 0.5 * TRAVEL_X * Math.sin((Math.PI * b) / 2), y: -1 - 1.8 * Math.cos((Math.PI * b) / 2) }), // step forward and back on the beat
+  (b) => ({ x: TRAVEL_X * Math.sin((Math.PI * b) / 8), y: -1 + 1.5 * Math.sin((Math.PI * b) / 2) }), // slow sweep across with a bounce
+];
+
+function patternAt(phrase: number, beat: number): Travel {
+  const n = TRAVEL_PATTERNS.length;
+  const p = TRAVEL_PATTERNS[(((Math.trunc(phrase) % n) + n) % n)](beat);
+  return { x: p.x, y: Math.min(1, Math.max(-3, p.y)) };
+}
+
+/** Where a hero's dance has carried them from their spot. Like the moves, the same for everyone and continuous in time. */
+export function travelAt(c: Choreography, timeSec: number, bpm: number): Travel {
+  const beat = (Math.max(0, timeSec) * bpm) / 60;
+  const at = moveAt(c, timeSec, bpm);
+  const now = patternAt(at.phrase + c.seed, beat);
+  if (at.from === null) return now;
+  const old = patternAt(at.phrase - 1 + c.seed, beat);
+  const w = smooth(at.blend);
+  return { x: mix(old.x, now.x, w), y: mix(old.y, now.y, w) };
 }

@@ -127,7 +127,7 @@ public class AuditionRunner implements ModeRunner {
         d.put("rounds", s.rounds);
         d.put("windowMs", s.windowMs);
         d.put("leadInMs", s.leadInMs);
-        d.put("zone", Map.of("from", AuditionEngine.ZONE_FROM_PERCENT, "to", AuditionEngine.ZONE_TO_PERCENT));
+        d.put("zone", Map.of("from", AuditionEngine.ZONE_FROM_PERCENT, "to", AuditionEngine.ZONE_TO_PERCENT, "marker", AuditionEngine.MARKER_PERCENT));
         sendAll(s.room, new ServerMessage("audition_start", d));
         at(s, s.firstWindowAt, () -> startRound(s, 0));
     }
@@ -174,12 +174,29 @@ public class AuditionRunner implements ModeRunner {
         else finish(s);
     }
 
+    /** The most a player's own clock may move an answer earlier, to make up for the trip of the word and of the answer. */
+    static final long MAX_LATENCY_COMPENSATION_MS = 1_200;
+
     @Override
     public void onAnswer(Room room, UUID student, String questionId, String text) {
+        onAnswer(room, student, questionId, text, null);
+    }
+
+    /**
+     * The player judges the moment on the marker they saw, which started when the word reached them. Their own
+     * elapsed time is trusted down to {@link #MAX_LATENCY_COMPENSATION_MS} earlier than what the server measured.
+     */
+    @Override
+    public void onAnswer(Room room, UUID student, String questionId, String text, Long clientElapsedMs) {
         synchronized (room) {
             Show s = shows.get(room.code());
             if (s == null || s.ended || s.current == null || !s.current.id().equals(questionId)) return;
-            SubmitResult r = s.engine.submit(student, text, nowMs.getAsLong());
+            long now = nowMs.getAsLong();
+            long compensation = 0;
+            if (clientElapsedMs != null && clientElapsedMs >= 0) {
+                compensation = Math.min(MAX_LATENCY_COMPENSATION_MS, Math.max(0, now - s.roundStartedAt - clientElapsedMs));
+            }
+            SubmitResult r = s.engine.submit(student, text, now - compensation);
             switch (r.kind()) {
                 case ACCEPTED -> {
                     Map<String, Object> d = outcomeData(r.outcome());

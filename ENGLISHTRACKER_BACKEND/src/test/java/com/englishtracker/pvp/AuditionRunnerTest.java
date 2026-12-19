@@ -82,8 +82,9 @@ class AuditionRunnerTest {
         assertEquals(LEAD_IN, st.get("leadInMs"));
         @SuppressWarnings("unchecked")
         Map<String, Object> zone = (Map<String, Object>) st.get("zone");
-        assertEquals(65, zone.get("from"));
-        assertEquals(75, zone.get("to"));
+        assertEquals(63, zone.get("from"));
+        assertEquals(78, zone.get("to"));
+        assertEquals(5, zone.get("marker"));
         scheduler.runUntil(start - 1);
         assertNull(out.last(a, "question_start"), "no word during the lead-in");
         scheduler.runUntil(start);
@@ -104,6 +105,23 @@ class AuditionRunnerTest {
             assertEquals("PERFECT", j.get("judgment"));
             assertEquals(100, j.get("points"));
         }
+    }
+
+    @Test
+    void theMomentOnThePlayersOwnMarkerIsWhatCounts() {
+        everyoneReadyAndStart();
+        // The server sees the answer 800 ms after the window opened to the zone's far side; the player pressed 600 ms earlier by their own clock.
+        scheduler.runUntil(firstWindowAt() + WINDOW * 80 / 100);
+        runner.onAnswer(room, a, qid(a), wordOf(qid(a)), WINDOW * 80 / 100 - 600L);
+        assertEquals("PERFECT", out.last(a, "audition_judgment").data().get("judgment"));
+    }
+
+    @Test
+    void aClaimedTimeCannotMoveAnAnswerMoreThanTheCompensationLimit() {
+        everyoneReadyAndStart();
+        scheduler.runUntil(firstWindowAt() + WINDOW * 95 / 100);
+        runner.onAnswer(room, a, qid(a), wordOf(qid(a)), 0L);
+        assertEquals("MISS", out.last(a, "audition_judgment").data().get("judgment"));
     }
 
     @Test

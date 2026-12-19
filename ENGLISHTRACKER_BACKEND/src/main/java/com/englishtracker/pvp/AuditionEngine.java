@@ -26,9 +26,19 @@ public final class AuditionEngine {
     static final int COMBO_STEP = 10;
     static final int COMBO_CAP = 5;
     static final long WRONG_LOCK_MS = 1_000;
-    /** The bright zone of the rhythm bar, in percent of the window: a correct answer entered inside it is Perfect. */
-    static final int ZONE_FROM_PERCENT = 65;
-    static final int ZONE_TO_PERCENT = 75;
+    /**
+     * The bright zone of the rhythm bar, in percent of the window, and the width of the marker, which is a third of the
+     * zone. A correct answer with the whole marker inside the zone is Perfect, one with the marker only partly over
+     * it is Good, and one with the marker clear of the zone is a Miss.
+     */
+    static final int ZONE_FROM_PERCENT = 63;
+    static final int ZONE_TO_PERCENT = 78;
+    static final int MARKER_PERCENT = 5;
+    /** The same limits in tenths of a percent, for the marker's centre. */
+    static final int PERFECT_FROM_TENTHS = ZONE_FROM_PERCENT * 10 + MARKER_PERCENT * 5;
+    static final int PERFECT_TO_TENTHS = ZONE_TO_PERCENT * 10 - MARKER_PERCENT * 5;
+    static final int GOOD_FROM_TENTHS = ZONE_FROM_PERCENT * 10 - MARKER_PERCENT * 5;
+    static final int GOOD_TO_TENTHS = ZONE_TO_PERCENT * 10 + MARKER_PERCENT * 5;
     /** Racing keeps the older rule: the first 40 percent of the window is Perfect, the rest of it Good. */
     static final int RACE_PERFECT_PERCENT = 40;
     static final int GOOD_POINTS = 60;
@@ -85,9 +95,11 @@ public final class AuditionEngine {
             return new SubmitResult(SubmitResult.Kind.WRONG, null, WRONG_LOCK_MS);
         }
         if (!zoneJudging) return judgeBySpeed(player, t, elapsed);
-        boolean inZone = elapsed * 100 >= windowMs * ZONE_FROM_PERCENT && elapsed * 100 <= windowMs * ZONE_TO_PERCENT;
-        if (!inZone) {
-            // Right word at the wrong moment: the round is spent for this player.
+        long centre = elapsed * 1000;
+        boolean perfect = centre >= windowMs * PERFECT_FROM_TENTHS && centre <= windowMs * PERFECT_TO_TENTHS;
+        boolean good = !perfect && centre >= windowMs * GOOD_FROM_TENTHS && centre <= windowMs * GOOD_TO_TENTHS;
+        if (!perfect && !good) {
+            // Right word with the marker clear of the zone: the round is spent for this player.
             t.combo = 0;
             t.misses++;
             Outcome miss = new Outcome(player, Judgment.MISS, 0, 0, t.score);
@@ -95,10 +107,10 @@ public final class AuditionEngine {
             return new SubmitResult(SubmitResult.Kind.ACCEPTED, miss, 0);
         }
         t.combo++;
-        int points = PERFECT_POINTS + COMBO_STEP * Math.min(t.combo - 1, COMBO_CAP);
+        int points = (perfect ? PERFECT_POINTS : GOOD_POINTS) + COMBO_STEP * Math.min(t.combo - 1, COMBO_CAP);
         t.score += points;
-        t.perfects++;
-        Outcome o = new Outcome(player, Judgment.PERFECT, points, t.combo, t.score);
+        if (perfect) t.perfects++; else t.goods++;
+        Outcome o = new Outcome(player, perfect ? Judgment.PERFECT : Judgment.GOOD, points, t.combo, t.score);
         judged.put(player, o);
         return new SubmitResult(SubmitResult.Kind.ACCEPTED, o, 0);
     }

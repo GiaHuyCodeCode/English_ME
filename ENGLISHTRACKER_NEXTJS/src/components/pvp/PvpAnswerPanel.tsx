@@ -30,6 +30,7 @@ export function PvpAnswerPanel({
   zone,
   sfx = false,
   compact: compactProp = false,
+  result = null,
 }: {
   question: PvpQuestionView | null;
   locked: boolean;
@@ -37,11 +38,13 @@ export function PvpAnswerPanel({
   playClip?: PlayClip;
   now: number;
   /** When set, the panel is the compact stage version: a prompt box, the rhythm bar and a small answer box. */
-  zone?: { from: number; to: number };
+  zone?: { from: number; to: number; marker: number };
   /** Play the Enter tick when an answer is sent. */
   sfx?: boolean;
   /** The compact look without a rhythm bar (Racing). */
   compact?: boolean;
+  /** How this player's answer to the open word was judged, once it was. */
+  result?: 'PERFECT' | 'GOOD' | 'MISS' | null;
 }) {
   const [text, setText] = useState('');
   const played = useRef(new Set<string>());
@@ -79,7 +82,7 @@ export function PvpAnswerPanel({
   };
 
   return (
-    <div className={compact ? styles.dock : styles.panel}>
+    <div className={compact ? styles.dock : styles.panel} data-dock={compact ? '' : undefined} data-result={compact ? (result ?? (locked && q ? 'MISS' : undefined))?.toLowerCase() : undefined}>
       {q && !compact && <div className={styles.timer} aria-hidden="true"><div className={styles.timerFill} style={{ width: `${timeLeftPct}%` }} /></div>}
 
       <div className={compact ? styles.prompt : styles.hints} aria-live="polite">
@@ -97,7 +100,7 @@ export function PvpAnswerPanel({
         ))}
       </div>
 
-      {zone && q && <RhythmBar startedAt={q.startedAt} timeoutMs={q.timeoutMs} zone={zone} />}
+      {zone && q && <RhythmBar startedAt={q.startedAt} timeoutMs={q.timeoutMs} zone={zone} active={!result} />}
 
       {q && q.choices.length > 0 ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Chọn đáp án">

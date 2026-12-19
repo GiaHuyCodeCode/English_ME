@@ -145,11 +145,15 @@ public class MatchRunner {
     }
 
     public void onAnswer(UUID student, String questionId, String text) {
+        onAnswer(student, questionId, text, null);
+    }
+
+    public void onAnswer(UUID student, String questionId, String text, Long clientElapsedMs) {
         Room room = roomOf(student);
         if (room == null) return;
         synchronized (room) {
             ModeRunner mr = modeRunner(room);
-            if (mr != null) { mr.onAnswer(room, student, questionId, text); return; }
+            if (mr != null) { mr.onAnswer(room, student, questionId, text, clientElapsedMs); return; }
             Match m = matches.get(room.code());
             if (m == null || m.ended || m.current == null || !m.current.id().equals(questionId)) return;
             long latency = m.latency.get(student).oneWayMs();
