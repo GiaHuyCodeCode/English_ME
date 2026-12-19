@@ -1,0 +1,75 @@
+'use client';
+
+import { useState } from 'react';
+import type { Assignment } from '@/lib/types';
+import { canCreateRoom } from '@/lib/pvp/room-form';
+import { PVP_THEMES } from '@/lib/pvp/themes';
+import type { CreateRoomRequest } from '@/lib/pvp/api';
+
+export function CreateRoomSheet({
+  lessons,
+  busy,
+  onCreate,
+  onClose,
+}: {
+  lessons: Assignment[];
+  busy: boolean;
+  onCreate: (req: CreateRoomRequest) => void;
+  onClose: () => void;
+}) {
+  const [all, setAll] = useState(false);
+  const [ids, setIds] = useState<string[]>([]);
+  const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const [themeId, setThemeId] = useState<string>(PVP_THEMES[0].id);
+  const ok = canCreateRoom({ all, assignmentIds: ids });
+  const toggle = (id: string) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Tạo phòng" className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center">
+      <div className="tower-paper max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-xl p-4 sm:rounded-xl">
+        <h2 className="mb-3 text-lg font-bold">Tạo phòng</h2>
+
+        <label className="mb-2 flex min-h-[44px] items-center gap-2 font-bold">
+          <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Tất cả (toàn bộ kho từ vựng)
+        </label>
+        <fieldset disabled={all} className="mb-3 grid max-h-48 gap-1 overflow-y-auto disabled:opacity-50">
+          <legend className="mb-1 text-sm opacity-80">Hoặc chọn bài học (từ được lấy ngẫu nhiên trong các bài đã chọn)</legend>
+          {lessons.length === 0 && <p className="text-sm">Em chưa có bài từ vựng nào.</p>}
+          {lessons.map((a) => (
+            <label key={a.id} className="flex min-h-[44px] items-center gap-2">
+              <input type="checkbox" checked={ids.includes(a.id)} onChange={() => toggle(a.id)} /> {a.title}
+            </label>
+          ))}
+        </fieldset>
+        <p className="mb-3 text-xs opacity-75">Các bài đã chọn cần có ít nhất 5 từ dùng được.</p>
+
+        <div className="mb-3 flex gap-2" role="group" aria-label="Hiển thị">
+          {(['PUBLIC', 'PRIVATE'] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={visibility === v} onClick={() => setVisibility(v)}
+              className={`min-h-[44px] flex-1 rounded-md border text-sm font-bold ${visibility === v ? 'tower-cta' : 'opacity-70'}`}>
+              {v === 'PUBLIC' ? 'Công khai' : 'Riêng tư (chỉ mã phòng)'}
+            </button>
+          ))}
+        </div>
+
+        <div className="mb-4 flex gap-2" role="group" aria-label="Sàn đấu">
+          {PVP_THEMES.map((t) => (
+            <button key={t.id} type="button" aria-pressed={themeId === t.id} onClick={() => setThemeId(t.id)}
+              style={{ background: t.css }}
+              className={`min-h-[56px] flex-1 rounded-md border-2 text-xs font-bold text-white ${themeId === t.id ? 'border-white' : 'border-transparent opacity-70'}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex gap-2">
+          <button type="button" onClick={onClose} className="min-h-[44px] flex-1 rounded-md border text-sm font-bold">Huỷ</button>
+          <button type="button" disabled={!ok || busy} onClick={() => onCreate({ visibility, assignmentIds: all ? [] : ids, all, themeId })}
+            className="tower-cta min-h-[44px] flex-1 rounded-md border text-sm font-bold disabled:opacity-50">
+            {busy ? 'Đang tạo…' : 'Tạo phòng'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

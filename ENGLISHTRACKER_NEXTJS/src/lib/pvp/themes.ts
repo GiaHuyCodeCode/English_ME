@@ -1,0 +1,15 @@
+export const PVP_THEMES: { id: 'dojo' | 'rooftop' | 'temple'; label: string; css: string }[] = [
+  { id: 'dojo', label: 'Võ đường', css: 'linear-gradient(180deg,#2b1d3a 0%,#6b3f2a 100%)' },
+  { id: 'rooftop', label: 'Sân thượng', css: 'linear-gradient(180deg,#0f2a4a 0%,#3b6ea5 100%)' },
+  { id: 'temple', label: 'Đền cổ', css: 'linear-gradient(180deg,#1f3a2b 0%,#8a7a3a 100%)' },
+];
+
+export const PVP_ERROR_TEXT: Record<string, string> = {
+  ROOM_FULL: 'Phòng đã đủ người.',
+  ROOM_NOT_FOUND: 'Không tìm thấy phòng với mã này.',
+  MATCH_STARTED: 'Trận đấu đã bắt đầu.',
+  NOT_ENOUGH_WORDS: 'Các bài đã chọn cần có ít nhất 5 từ dùng được.',
+  ALREADY_IN_ROOM: 'Em đang ở trong một phòng khác.',
+  CANNOT_JOIN_OWN_ROOM: 'Đây là phòng của em.',
+  STUDENT_ONLY: 'Chỉ học sinh mới vào được đấu trường.',
+};

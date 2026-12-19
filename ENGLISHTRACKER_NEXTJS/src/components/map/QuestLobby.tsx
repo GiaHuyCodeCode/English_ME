@@ -4,7 +4,7 @@ import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Coins, Crown, Dumbbell, FolderOpen, LogOut, PackageOpen, ScrollText, Trophy, X, Zap } from 'lucide-react';
+import { CheckCircle2, Coins, Crown, Dumbbell, FolderOpen, LogOut, PackageOpen, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
@@ -538,6 +538,12 @@ export function QuestLobby() {
               <PixelChest kind="NANG_SAO" className={styles.bagChest} />
               Túi Mê
               {wallet.freeKhamPha + wallet.freeThuong > 0 && <span className={styles.bagBadge}>{wallet.freeKhamPha + wallet.freeThuong} miễn phí</span>}
+            </Link>
+          )}
+          {isOnlineStudent && (
+            <Link href="/student/pvp" className={styles.bagButton}>
+              <Swords size={16} aria-hidden="true" />
+              Đấu PvP
             </Link>
           )}
           <HelpButton defaultTopic="lobby" variant="tower" dataTour="help-button" compact />
