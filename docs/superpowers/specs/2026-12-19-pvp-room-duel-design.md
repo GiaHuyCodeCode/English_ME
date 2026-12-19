@@ -12,7 +12,7 @@ Thước đo thành công: học sinh luyện thêm từ vì muốn thắng bạ
 
 **Mục tiêu (bản đầu)**
 - Hai học sinh đấu trực tiếp trong một phòng, vào bằng **mã phòng** hoặc chọn từ **danh sách phòng** đang chờ.
-- Góc nhìn thứ nhất: thấy vũ khí của mình ở phía dưới, hero đối thủ chọn đứng phía trước.
+- Góc nhìn **toàn cảnh** làm mặc định: thấy cả hai hero và hai thanh máu. Khi ra đòn mạnh hoặc ulti thì máy quay **phóng cận cảnh** (như màn cắt cảnh hiện có). Hero đối thủ chọn hiển thị cho bên kia thấy.
 - Thắng thua bằng **thanh máu**. Câu đúng trước sẽ trừ máu đối thủ.
 - Câu hỏi giống nhau cho cả hai, gợi ý **lộ dần theo tầng**.
 - Thắng và thua đều nhận điểm kinh nghiệm và vật phẩm từ hệ thống hiện có (người thua nhận ít hơn).
@@ -92,9 +92,12 @@ Học sinh gõ **từ tiếng Anh** ứng với gợi ý. Thứ tự gợi ý (�
 - Hết máu là thua. Các con số (máu, sát thương mỗi tầng, ngưỡng ulti) là đề xuất, cần cân bằng khi chơi thử.
 
 ### 5.5 Giao diện và hình ảnh
-- Góc nhìn thứ nhất: vũ khí của mình ở dưới, hero đối thủ ở phía trước, hai thanh máu và thanh ulti.
-- Tái dùng hiệu ứng đòn đánh và ulti hiện có. Điểm khác chính là đòn của mình đến từ đáp án của mình, và đòn của đối thủ đến từ tin nhắn server.
-- Vẫn tôn trọng chế độ hiệu năng thiết bị (`battle-mode`, `device-tier`) để máy yếu chạy được.
+- **Toàn cảnh là mặc định** (anh đã chốt): pixel art 2D nhìn ngang, hai hero đứng đối diện trên một sàn, hai thanh máu, thanh ulti, ô gõ ở nửa dưới màn hình. Vì sao: bàn phím ảo trên điện thoại che nửa dưới nên vũ khí góc nhìn thứ nhất sẽ bị che, học sinh muốn thấy hero của mình, và toàn cảnh tái dùng gần hết engine và hình hiện có.
+- **Ulti và đòn mạnh phóng cận cảnh** vài giây (tái dùng cơ chế `CinematicCutaway`). Cảm giác "đòn của mình trúng đối thủ" nằm ở đây. Cảnh này không được cản việc gõ câu kế tiếp, nên đồng hồ trận phải được xử lý (đề xuất: đồng hồ câu hỏi tiếp tục chạy ở cả hai bên, cảnh cận cảnh chỉ là lớp hiển thị).
+- Bị đánh trúng thì màn hình rung nhẹ và nháy đỏ.
+- **Đấu trường có chủ đề** (võ đài, mái nhà đêm, sân đền, nền tối kiểu sàn caro phát sáng): người tạo phòng chọn hoặc để ngẫu nhiên. Chỉ là lớp nền và ánh sáng.
+- **Âm thanh:** cần một hệ thống tiếng động dùng chung, hiện chưa có. Mỗi đòn đánh, ulti, trúng, trượt, thắng, thua có tiếng riêng, dựng sẵn thành một tệp gộp (không tạo lúc chơi). Mẫu lấy từ nguồn bên ngoài phải kiểm tra giấy phép.
+- Tôn trọng chế độ hiệu năng theo thiết bị (`battle-mode`, `device-tier`) để máy yếu chạy được.
 
 ### 5.6 Mất kết nối
 - Rớt mạng dưới ~10 giây: giữ chỗ, nối lại là chơi tiếp.
