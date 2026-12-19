@@ -292,6 +292,42 @@ export interface CatchupSummaryRow {
   overdueReviews: number;
 }
 
+export interface CatchupHistoryItem {
+  assignmentId: string;
+  title: string;
+  type: string;
+  originalDate: string;
+  grantedOn: string;
+  completedAt: string | null;
+}
+
+export interface CatchupInsights {
+  open: number;
+  remaining: number;
+  openWords: number;
+  maxWords: number;
+  history: CatchupHistoryItem[];
+}
+
+export interface SrsInsights {
+  learned: number;
+  /** Words at stage 1..5. */
+  stageCounts: number[];
+  overdue: number;
+  /** 0..1, null when the student has no reviews yet. */
+  reviewAccuracy30d: number | null;
+}
+
+/** What only the server knows about one student (teacher dashboard). */
+export interface StudentInsights {
+  studentId: string;
+  joinedAt: string | null;
+  srsMode: string;
+  activeDays: string[];
+  srs: SrsInsights;
+  catchup: CatchupInsights | null;
+}
+
 /** This week's class raid: one boss the whole class fights with the words it completes. */
 export interface ClassRaid {
   weekStart: string;

@@ -27,6 +27,7 @@ import type {
   AssignmentType,
   BadgeDef,
   CatchupSummaryRow,
+  StudentInsights,
   ClassAssignmentProgressResponse,
   ClassDailyBar,
   ClassLeaderboardPlayer,
@@ -1471,6 +1472,15 @@ export function getCatchup(): CatchupState {
 export async function getCatchupSummary(): Promise<CatchupSummaryRow[]> {
   const res = await bffFetch<{ students?: CatchupSummaryRow[] }>('/api/assignments/catchup-summary');
   return Array.isArray(res?.students) ? res.students : [];
+}
+
+export async function getStudentInsights(studentId: string): Promise<StudentInsights | null> {
+  try {
+    const res = await bffFetch<StudentInsights>(`/api/students/${encodeURIComponent(studentId)}/insights`);
+    return res && typeof res === 'object' ? res : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveAutoSrSetting(enabled: boolean): Promise<GhostPaceConfig> {
