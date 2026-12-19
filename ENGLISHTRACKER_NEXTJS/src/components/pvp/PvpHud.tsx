@@ -11,6 +11,8 @@ const KIND_LABEL: Record<string, string> = {
   SYNONYMS: 'Đồng nghĩa',
   MEANING: 'Nghĩa',
   PRONUNCIATION: 'Phiên âm',
+  PHONETIC: 'Phiên âm',
+  AUDIO: 'Nghe',
 };
 
 function HealthBar({ name, hp, align }: { name: string; hp: number; align: 'left' | 'right' }) {
@@ -93,6 +95,17 @@ export function PvpHud({
         ))}
       </div>
 
+      {q && q.choices.length > 0 ? (
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Chọn đáp án">
+          {q.choices.map((c) => (
+            <button key={c} type="button" disabled={locked}
+              onClick={() => onAnswer(c)}
+              className="tower-cta min-h-[52px] rounded-md border px-3 text-base font-bold disabled:opacity-50">
+              {c}
+            </button>
+          ))}
+        </div>
+      ) : (
       <form onSubmit={(e) => { e.preventDefault(); if (!locked && text.trim()) { onAnswer(text); setText(''); } }} className="flex gap-2">
         <input
           value={text} onChange={(e) => setText(e.target.value)} disabled={!q || locked}
@@ -102,6 +115,7 @@ export function PvpHud({
         />
         <button type="submit" disabled={!q || locked || !text.trim()} className="tower-cta min-h-[48px] rounded-md border px-5 font-bold disabled:opacity-50">Gửi</button>
       </form>
+      )}
     </div>
   );
 }

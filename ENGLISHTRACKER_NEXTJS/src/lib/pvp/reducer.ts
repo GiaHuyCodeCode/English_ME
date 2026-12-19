@@ -11,6 +11,7 @@ export interface PvpQuestionView {
   timeoutMs: number;
   startedAt: number;
   hints: PvpHint[];
+  choices: string[];
 }
 
 export interface PvpViewState {
@@ -74,6 +75,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
           timeoutMs: msg.data.timeoutMs,
           startedAt: now,
           hints: [],
+          choices: msg.data.choices ?? [],
         },
       };
     case 'hint': {

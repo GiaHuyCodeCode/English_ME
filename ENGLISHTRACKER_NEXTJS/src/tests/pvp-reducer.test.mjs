@@ -137,3 +137,10 @@ test('pong messages change nothing', () => {
   const s = run([server('pong', { t: 5 })]);
   assert.deepEqual(s, initialPvpState);
 });
+
+test('multiple-choice answers ride along with the question', () => {
+  const s = run([server('question_start', { questionId: 'q1', index: 0, timeoutMs: 30000, choices: ['a', 'b', 'c', 'd'] })]);
+  assert.deepEqual(s.question.choices, ['a', 'b', 'c', 'd']);
+  const t = run([server('question_start', { questionId: 'q1', index: 0, timeoutMs: 30000 })]);
+  assert.deepEqual(t.question.choices, []);
+});

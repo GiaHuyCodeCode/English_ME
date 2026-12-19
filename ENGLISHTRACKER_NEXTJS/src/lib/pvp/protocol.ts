@@ -1,5 +1,5 @@
 export type RoomStatus = 'LOBBY' | 'IN_MATCH' | 'FINISHED';
-export type HintKind = 'MEANING' | 'EXAMPLE' | 'SYNONYM' | 'PHONETIC' | string;
+export type HintKind = 'EXAMPLE_BLANK' | 'SYNONYMS' | 'MEANING' | 'PRONUNCIATION' | 'PHONETIC' | 'AUDIO' | string;
 
 export interface PvpRoomPlayer {
   studentId: string;
@@ -17,6 +17,7 @@ export interface PvpRoomData {
   visibility: 'PUBLIC' | 'PRIVATE' | string;
   themeId: string;
   source: { all: boolean; assignmentIds: string[] };
+  settings?: { hints: string[]; choices: boolean };
   players: PvpRoomPlayer[];
 }
 
@@ -53,7 +54,7 @@ export interface PvpMatchEnd {
 export type ServerMessage =
   | { type: 'room'; data: PvpRoomData }
   | { type: 'countdown'; data: { startsInMs: number } }
-  | { type: 'question_start'; data: { questionId: string; index: number; timeoutMs: number } }
+  | { type: 'question_start'; data: { questionId: string; index: number; timeoutMs: number; choices?: string[] } }
   | { type: 'hint'; data: PvpHint }
   | { type: 'answer_rejected'; data: { questionId: string; playerId: string; reason: 'WRONG' | 'LOCKED' | 'NO_QUESTION' | string; lockMs: number } }
   | { type: 'question_result'; data: PvpQuestionResult }

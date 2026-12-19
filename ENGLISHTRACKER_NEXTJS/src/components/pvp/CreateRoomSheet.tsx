@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Assignment } from '@/lib/types';
-import { canCreateRoom } from '@/lib/pvp/room-form';
+import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, toggleHint } from '@/lib/pvp/room-form';
 import { PVP_THEMES } from '@/lib/pvp/themes';
 import type { CreateRoomRequest } from '@/lib/pvp/api';
 
@@ -20,13 +20,15 @@ export function CreateRoomSheet({
   const [all, setAll] = useState(false);
   const [ids, setIds] = useState<string[]>([]);
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const [hints, setHints] = useState<string[]>(DEFAULT_HINTS);
+  const [choices, setChoices] = useState(false);
   const [themeId, setThemeId] = useState<string>(PVP_THEMES[0].id);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  const ok = canCreateRoom({ all, assignmentIds: ids });
+  const ok = canCreateRoom({ all, assignmentIds: ids, hints });
   const toggle = (id: string) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   return (
@@ -47,6 +49,19 @@ export function CreateRoomSheet({
           ))}
         </fieldset>
         <p className="mb-3 text-xs opacity-75">Các bài đã chọn cần có ít nhất 5 từ dùng được.</p>
+
+        <fieldset className="mb-3 grid gap-1">
+          <legend className="mb-1 text-sm font-bold">Gợi ý trong trận</legend>
+          {HINT_OPTIONS.map((o) => (
+            <label key={o.kind} className="flex min-h-[44px] items-center gap-2">
+              <input type="checkbox" checked={hints.includes(o.kind)} onChange={() => setHints((cur) => toggleHint(cur, o.kind))} /> {o.label}
+            </label>
+          ))}
+          {hints.length === 0 && <p className="text-xs text-red-700">Chọn ít nhất một loại gợi ý.</p>}
+          <label className="mt-1 flex min-h-[44px] items-center gap-2 font-bold">
+            <input type="checkbox" checked={choices} onChange={(e) => setChoices(e.target.checked)} /> Chọn đáp án thay vì gõ từ
+          </label>
+        </fieldset>
 
         <div className="mb-3 flex gap-2" role="group" aria-label="Hiển thị">
           {(['PUBLIC', 'PRIVATE'] as const).map((v) => (
@@ -69,7 +84,7 @@ export function CreateRoomSheet({
 
         <div className="flex gap-2">
           <button type="button" onClick={onClose} className="min-h-[44px] flex-1 rounded-md border text-sm font-bold">Huỷ</button>
-          <button type="button" disabled={!ok || busy} onClick={() => onCreate({ visibility, assignmentIds: all ? [] : ids, all, themeId })}
+          <button type="button" disabled={!ok || busy} onClick={() => onCreate({ visibility, assignmentIds: all ? [] : ids, all, themeId, hints, choices })}
             className="tower-cta min-h-[44px] flex-1 rounded-md border text-sm font-bold disabled:opacity-50">
             {busy ? 'Đang tạo…' : 'Tạo phòng'}
           </button>

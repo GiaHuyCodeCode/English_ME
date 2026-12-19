@@ -18,6 +18,8 @@ export interface CreateRoomRequest {
   assignmentIds: string[];
   all: boolean;
   themeId: string | null;
+  hints?: string[];
+  choices?: boolean;
 }
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
