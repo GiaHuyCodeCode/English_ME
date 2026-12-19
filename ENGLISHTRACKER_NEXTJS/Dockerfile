@@ -3,6 +3,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG NEXT_PUBLIC_PVP_WS_URL=ws://localhost:8080
+ENV NEXT_PUBLIC_PVP_WS_URL=$NEXT_PUBLIC_PVP_WS_URL
 RUN npm run build
 
 FROM node:20-alpine AS runner

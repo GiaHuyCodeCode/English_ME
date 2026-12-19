@@ -1,0 +1,38 @@
+import { bffFetch } from '../api-client';
+import type { PvpRoomData } from './protocol';
+
+export type RoomView = PvpRoomData;
+
+export interface RoomSummary {
+  code: string;
+  hostName: string;
+  hostAvatar: string | null;
+  hostHeroId: string | null;
+  source: { all: boolean; assignmentIds: string[] };
+  themeId: string;
+  createdAt: string;
+}
+
+export interface CreateRoomRequest {
+  visibility: 'PUBLIC' | 'PRIVATE';
+  assignmentIds: string[];
+  all: boolean;
+  themeId: string | null;
+}
+
+const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
+
+export const pvpApi = {
+  createRoom: (req: CreateRoomRequest) => bffFetch<RoomView>('/api/pvp/rooms', json(req)),
+  joinRoom: (code: string) => bffFetch<RoomView>('/api/pvp/rooms/join', json({ code })),
+  listRooms: () => bffFetch<RoomSummary[]>('/api/pvp/rooms'),
+  async currentRoom(): Promise<RoomView | null> {
+    const room = await bffFetch<Partial<RoomView>>('/api/pvp/rooms/current');
+    // The backend answers 204 (no body) when there is no room; bffFetch turns that into {}.
+    return room && room.code ? (room as RoomView) : null;
+  },
+  async leaveRoom(): Promise<void> {
+    await bffFetch('/api/pvp/rooms/current', { method: 'DELETE' });
+  },
+  ticket: () => bffFetch<{ ticket: string }>('/api/pvp/ticket', { method: 'POST', body: '{}' }),
+};
