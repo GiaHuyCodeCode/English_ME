@@ -104,7 +104,7 @@ export function AuditionStage({
     if (!is3DHeroId(heroId)) return;
     const t = songTimeSec(songStartedAt, Date.now());
     drawHero3DToCanvas(ctx, {
-      warriorId: heroId, form: 1, pose: 'idle', time: t, useBake: false,
+      warriorId: heroId, form: 1, pose: 'idle', time: t, useBake: false, noWeapon: true,
       danceJoints: wrongRef.current[player.studentId] ? shameJoints(t) : choreoJoints(choreo, t, bpm),
     });
   };

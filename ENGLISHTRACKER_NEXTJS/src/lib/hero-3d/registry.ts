@@ -304,6 +304,8 @@ export interface DrawHero3DOptions {
   dance?: { style: number; bpm: number };
   /** Audition: joint angles already worked out (e.g. a crossfade between two moves); wins over `dance`. */
   danceJoints?: DanceJoints;
+  /** Dancing and driving heroes are unarmed: the weapon only shows in the waiting room. */
+  noWeapon?: boolean;
 }
 
 function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?: Boss3DId): Hero3DSkeleton {
@@ -363,6 +365,8 @@ function render3DDirect(
     dance: opts.danceJoints ?? (opts.dance ? danceJoints(opts.dance.style, opts.time ?? 0, opts.dance.bpm) : undefined),
   });
 
+  rig.weaponSocketR.visible = !opts.noWeapon;
+  rig.weaponSocketL.visible = !opts.noWeapon;
   const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
   const isPolearm = POLEARM_WEAPON_KINDS.has(wKind);
   if (isIdleFront) {

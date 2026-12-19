@@ -1,4 +1,8 @@
-import { HeroSprite } from '@/components/gacha/HeroSprite';
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
+import { seatedJoints } from '@/lib/hero-3d/seated';
 import type { Vehicle } from '@/lib/pvp/race';
 import styles from './RaceVehicles.module.css';
 
@@ -64,13 +68,38 @@ function Front({ vehicle }: { vehicle: Vehicle }) {
   );
 }
 
-/** A hero seated in its vehicle: the hero sits between the body and the front layer and acts out driving, rowing or flying. */
-export function RaceRider({ vehicle, color, heroId, sulking }: { vehicle: Vehicle; color: string; heroId: string; sulking?: boolean }) {
+const FRAME_MS = 1000 / 24;
+
+/** The Roblox hero drawn seated, unarmed, redrawn at ~24 fps so the driving / rowing / flying moves play. */
+function SeatedHero({ heroId, vehicle, crashed }: { heroId: string; vehicle: Vehicle; crashed: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const crashedRef = useRef(crashed);
+  crashedRef.current = crashed;
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx || !is3DHeroId(heroId)) return;
+    let raf = 0;
+    let last = 0;
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop);
+      if (t - last < FRAME_MS) return;
+      last = t;
+      drawHero3DToCanvas(ctx, {
+        warriorId: heroId, form: 1, pose: 'idle', time: t / 1000, useBake: false, noWeapon: true,
+        danceJoints: seatedJoints(vehicle, t / 1000, crashedRef.current),
+      });
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [heroId, vehicle]);
+  return <canvas ref={ref} width={256} height={192} className={styles.canvas} aria-hidden="true" />;
+}
+
+/** A hero seated in its vehicle: the hero sits between the body and the front layer, so the body hides the legs. */
+export function RaceRider({ vehicle, color, heroId, crashed }: { vehicle: Vehicle; color: string; heroId: string; crashed?: boolean }) {
   return (
     <span className={`${styles.rig} ${styles[vehicle]}`}>
-      <span className={`${styles.hero} ${sulking ? styles.sulk : ''}`}>
-        <span className={styles.pose}><HeroSprite heroId={heroId} form={1} scale={0.75} label="" /></span>
-      </span>
+      <span className={styles.hero}><SeatedHero heroId={heroId} vehicle={vehicle} crashed={Boolean(crashed)} /></span>
       <span className={styles.body}><Body vehicle={vehicle} color={color} /></span>
       <Front vehicle={vehicle} />
     </span>

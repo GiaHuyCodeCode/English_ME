@@ -21,3 +21,11 @@ Frontend: `race.ts`, reducer `race` view, `RaceTrack`, `RaceVehicles`, lobby/res
 
 ## Out of scope
 Coins/mastery rewards, music for races, refined boat/plane art, walking plaza.
+
+## Presentation
+- Roblox 3D hero drawn seated and unarmed (`seatedJoints`, `noWeapon`): only the upper body shows, the vehicle hides the legs.
+  Driving turns the wheel, rowing pulls the oars in turn, flying leans on the yoke. Weapons only show in the waiting room.
+- The road frame stays horizontal; only the road inside scrolls (dashes) while cruising and stops at a corner.
+- Each corner stands a striped wall with a chevron just past the leader. A wrong or missed word: the driver shakes their
+  head, the vehicle drives straight into the wall, flashes red and is thrown back, then drops behind the others when
+  the corner closes (server positions).

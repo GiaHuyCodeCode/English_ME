@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
 import { ITEM_TEXT, terrainAt, trackProgress, vehicleFor } from '@/lib/pvp/race';
 import type { PvpViewState } from '@/lib/pvp/reducer';
@@ -8,6 +8,8 @@ import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
 import { RaceRider } from './RaceVehicles';
 import styles from './RaceTrack.module.css';
 
+const HIT_MS = 380;
+const BACK_MS = 650;
 const LANE_COLORS = ['#e5484d', '#2f81f7', '#f0b429', '#3fb950'];
 const TERRAIN_LABEL = ['Đường nhựa', 'Mặt hồ', 'Trên mây'];
 
@@ -70,7 +72,37 @@ export function RaceTrack({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wrongKey]);
 
+  // A wrong word (or a missed one) sends the vehicle straight into the wall of the corner, which throws it back.
+  const [crash, setCrash] = useState<Record<string, { key: number; phase: 'hit' | 'back' }>>({});
+  const crashedAt = useRef<Record<string, number>>({});
+  const hurt = (id: string) => {
+    const corner = race?.corner ?? -1;
+    if (crashedAt.current[id] === corner) return;
+    crashedAt.current[id] = corner;
+    const key = Date.now();
+    setCrash((cur) => ({ ...cur, [id]: { key, phase: 'hit' } }));
+    setTimeout(() => setCrash((cur) => (cur[id]?.key === key ? { ...cur, [id]: { key, phase: 'back' } } : cur)), HIT_MS);
+    setTimeout(() => setCrash((cur) => (cur[id]?.key === key ? Object.fromEntries(Object.entries(cur).filter(([k]) => k !== id)) : cur)), HIT_MS + BACK_MS + 900);
+  };
+  useEffect(() => {
+    for (const id of wrongKey ? wrongKey.split(',') : []) hurt(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wrongKey]);
+  const lastKey = race?.lastCorner ? `${race.lastCorner.corner}` : '';
+  useEffect(() => {
+    for (const r of race?.lastCorner?.results ?? []) if (r.judgment === 'MISS') hurt(r.playerId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastKey]);
+
   const cornerOpen = Boolean(q);
+  const crashing = Object.keys(crash).length > 0;
+  // The wall stands just past the leader when the corner opens and stays put until the next cruise.
+  const wallRef = useRef({ corner: -2, pos: 0 });
+  if (race && wallRef.current.corner !== race.corner) {
+    const lead = Math.max(0, ...players.map((p) => positionOf(p.studentId)));
+    wallRef.current = { corner: race.corner, pos: Math.min(length, lead + 110) };
+  }
+  const wallProg = trackProgress(wallRef.current.pos, length);
   const moveMs = cornerOpen ? 500 : Math.max(500, race?.cruiseMs ?? 4000);
   const cornerNo = race && race.corner >= 0 ? race.corner + 1 : 0;
   const nextMystery = race ? race.mystery.includes(race.corner) : false;
@@ -97,17 +129,24 @@ export function RaceTrack({
           <div className={styles.ground} aria-hidden="true">
             <i className={styles.zoneRoad} /><i className={styles.zoneWater} /><i className={styles.zoneSky} />
           </div>
+          <i className={`${styles.dashes} ${cornerOpen ? '' : styles.rolling}`} aria-hidden="true" />
           <i className={styles.finish} aria-hidden="true" />
+          {(cornerOpen || crashing) && (
+            <i key={`wall${race?.corner}`} className={`${styles.wall} ${crashing ? styles.wallHit : ''}`} style={{ left: `calc(${wallProg} * (100% - 120px) + 52px)` }} aria-hidden="true" />
+          )}
           {players.map((p, i) => {
             const pos = positionOf(p.studentId);
             const vehicle = vehicleFor(terrainAt(pos, length));
-            const progress = trackProgress(pos, length);
+            const home = trackProgress(pos, length);
+            const c = crash[p.studentId];
+            const progress = c ? (c.phase === 'hit' ? wallProg : Math.max(0, home - 0.06)) : home;
+            const ms = c ? (c.phase === 'hit' ? HIT_MS : BACK_MS) : moveMs;
             const pop = pops[p.studentId];
             const wrong = Boolean(race?.wrong[p.studentId]);
             return (
-              <div key={p.studentId} className={styles.racer} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${moveMs}ms` }}>
+              <div key={p.studentId} className={`${styles.racer} ${c ? styles.crashed : ''}`} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${ms}ms`, transitionTimingFunction: c ? (c.phase === 'hit' ? 'ease-in' : 'ease-out') : 'linear' }}>
                 {pop && <span key={pop.key} className={`${styles.pop} ${pop.tone === 'good' ? styles.popGood : pop.tone === 'item' ? styles.popItem : styles.popBad}`}>{pop.text}</span>}
-                <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} sulking={wrong} />
+                <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} crashed={wrong || Boolean(c)} />
                 <span className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</span>
               </div>
             );
