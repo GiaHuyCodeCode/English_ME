@@ -23,6 +23,12 @@ public class AuditionRunner implements ModeRunner {
     static final long MIN_WINDOW_MS = 9_000;
     static final int MIN_ROUNDS = 3;
     static final long ROOM_LINGER_MS = 60_000;
+    /** The rest between the two halves: sixteen beats in which everyone dances without a word to type. */
+    static final int BREAK_BEATS = 16;
+    /** After the last word the whole stage dances on for this long before the standings. */
+    static final long OUTRO_MS = 5_000;
+    /** A show shorter than this has no break. */
+    static final int MIN_ROUNDS_FOR_BREAK = 4;
 
     private static final class Show {
         final Room room;
@@ -32,6 +38,9 @@ public class AuditionRunner implements ModeRunner {
         final int rounds;
         final long windowMs;
         final long leadInMs;
+        /** Rounds played before the break, 0 when there is none. */
+        int breakAfter;
+        long breakMs;
         long firstWindowAt;
         int round = -1;
         long roundStartedAt;
@@ -112,11 +121,16 @@ public class AuditionRunner implements ModeRunner {
             AuditionSong song = room.song();
             long window = windowMs(song.bpm(), room.settings().auditionMinWindowMs());
             long leadIn = LEAD_IN_BEATS * beatMs(song.bpm());
-            int rounds = (int) Math.max(MIN_ROUNDS, (song.durationSec() * 1000L - leadIn) / window);
+            // As many words as the host asked for (or the whole deck); a song shorter than that simply plays again.
+            int rounds = Math.max(MIN_ROUNDS, room.settings().questionsFor(dealer.size()));
             Show s = new Show(room, new AuditionEngine(players.stream().map(RoomPlayer::studentId).toList()),
                     dealer, rounds, window, leadIn);
             for (RoomPlayer p : players) s.names.put(p.studentId(), p.name());
             s.solo = players.size() == 1;
+            if (rounds >= MIN_ROUNDS_FOR_BREAK) {
+                s.breakAfter = rounds / 2;
+                s.breakMs = BREAK_BEATS * beatMs(song.bpm());
+            }
             shows.put(room.code(), s);
             room.status(RoomStatus.COUNTDOWN);
             roomBroadcast.accept(room);
@@ -133,13 +147,21 @@ public class AuditionRunner implements ModeRunner {
         d.put("rounds", s.rounds);
         d.put("windowMs", s.windowMs);
         d.put("leadInMs", s.leadInMs);
+        d.put("breakAfter", s.breakAfter);
+        d.put("breakMs", s.breakMs);
+        d.put("outroMs", OUTRO_MS);
         sendAll(s.room, new ServerMessage("audition_start", d));
         at(s, s.firstWindowAt, () -> startRound(s, 0));
     }
 
+    /** When a round's window opens: back to back, with the break after the first half. */
+    private static long roundStart(Show s, int round) {
+        return s.firstWindowAt + round * s.windowMs + (s.breakAfter > 0 && round >= s.breakAfter ? s.breakMs : 0);
+    }
+
     private void startRound(Show s, int round) {
         s.round = round;
-        long start = s.firstWindowAt + round * s.windowMs;
+        long start = roundStart(s, round);
         Question q = s.dealer.next();
         s.current = q;
         s.revealed.clear();
@@ -175,8 +197,17 @@ public class AuditionRunner implements ModeRunner {
         d.put("answer", q.card().word());
         d.put("results", outcomes.stream().map(AuditionRunner::outcomeData).toList());
         sendAll(s.room, new ServerMessage("audition_round", d));
-        if (s.round + 1 < s.rounds) startRound(s, s.round + 1);
-        else finish(s);
+        int next = s.round + 1;
+        if (next >= s.rounds) {
+            // The last word is in: the stage dances on for a few seconds before the standings.
+            sendAll(s.room, new ServerMessage("audition_outro", Map.of("durationMs", OUTRO_MS)));
+            at(s, nowMs.getAsLong() + OUTRO_MS, () -> finish(s));
+        } else if (next == s.breakAfter && s.breakMs > 0) {
+            sendAll(s.room, new ServerMessage("audition_break", Map.of("durationMs", s.breakMs)));
+            at(s, roundStart(s, next), () -> startRound(s, next));
+        } else {
+            startRound(s, next);
+        }
     }
 
     /** The most a player's own clock may move an answer earlier, to make up for the trip of the word and of the answer. */

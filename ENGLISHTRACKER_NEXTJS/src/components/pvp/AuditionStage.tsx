@@ -17,6 +17,7 @@ import { PvpAnswerPanel, type PlayClip } from './PvpAnswerPanel';
 import { RankBoard } from './RankBoard';
 import { seedFor } from '@/lib/pvp/seed';
 import { StageDecor } from './StageDecor';
+import { StageFireworks } from './StageFireworks';
 import { PinnedMatch } from './PinnedMatch';
 import type { ReactNode } from 'react';
 import styles from './AuditionStage.module.css';
@@ -77,9 +78,12 @@ export function AuditionStage({
   const [now, setNow] = useState(() => Date.now());
   const [pops, setPops] = useState<Record<string, { text: string; judgment: string; key: number }>>({});
   const theme = PVP_THEMES.find((t) => t.id === room?.themeId) ?? PVP_THEMES[0];
+  // The routine covers the whole show (words, the half-way rest and the closing dance), not just one play of the song:
+  // a show longer than the song plays the song again, and the moves keep coming without repeating.
+  const showSec = a ? Math.max(room?.song?.durationSec ?? 90, (a.leadInMs + a.rounds * a.windowMs + a.breakMs + a.outroMs) / 1000) : (room?.song?.durationSec ?? 90);
   const choreo = useMemo(
-    () => choreographyFor(seedFor(room?.code ?? ''), room?.song?.durationSec ?? 90, bpm),
-    [room?.code, room?.song?.durationSec, bpm],
+    () => choreographyFor(seedFor(room?.code ?? ''), showSec, bpm),
+    [room?.code, showSec, bpm],
   );
   const songStartedAt = a?.songStartedAt ?? null;
 
@@ -140,11 +144,18 @@ export function AuditionStage({
   const slots = formationSlots(players.length);
   const locked = now < view.lockUntil;
   const total = a?.rounds ?? 0;
+  const resting = Boolean(a?.breakUntil && now < a.breakUntil && !q);
+  const restLeft = resting && a?.breakUntil ? Math.max(0, Math.ceil((a.breakUntil - now) / 1000)) : 0;
+  const finale = Boolean(a?.outroUntil && now < a.outroUntil && !q);
 
   const stageNode = (
       <div className="w-full"><ScaledStage baseWidth={640} baseHeight={340}>
         <div data-stage className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
           <StageDecor theme={theme.id} />
+          <i className={styles.dim} aria-hidden="true" />
+          <StageFireworks seq={a?.fireworks ?? 0} />
+          {resting && <p key="rest" className={styles.banner} role="status">Nghỉ giữa hiệp · nhảy cùng cả nhóm{restLeft > 0 ? ` · ${restLeft}s` : ''}</p>}
+          {finale && <p key="finale" className={`${styles.banner} ${styles.bannerGold}`} role="status">Xong rồi! Cả nhóm ăn mừng…</p>}
           <div className={styles.board}>
             <RankBoard rows={board} />
             {myCombo > 1 && <p className={styles.combo}>Combo x{myCombo}</p>}
@@ -160,7 +171,7 @@ export function AuditionStage({
                 className={styles.spot}
                 style={{ ['--dx' as string]: slot.dx, ['--depth' as string]: slot.depth, zIndex: 10 - slot.depth }}
               >
-                {rank === 1 && <i className={styles.pedestal} />}
+                {rank === 1 && <><i className={styles.spotlight} aria-hidden="true" /><i className={styles.pedestal} /></>}
                 <div className={styles.cell}>
                   {rank === 1 && <svg className={styles.crown} viewBox="0 0 24 14" aria-hidden="true"><path d="M1 13 L3 3 L8 8 L12 1 L16 8 L21 3 L23 13 Z" fill="#fbbf24" stroke="#1a1330" strokeWidth="1.2" strokeLinejoin="round" /></svg>}
                   <div className={styles.pop} aria-live="polite">
@@ -182,7 +193,7 @@ export function AuditionStage({
   const dockNode = (
       <div className="mx-auto grid w-full max-w-[720px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur">
         <div className="flex items-center justify-between gap-2 text-sm">
-          <p className="font-bold">{q ? `Từ ${q.index}/${total}` : 'Chuẩn bị…'}</p>
+          <p className="font-bold">{q ? `Từ ${q.index}/${total}` : resting ? 'Nghỉ giữa hiệp' : finale ? 'Về đích!' : 'Chuẩn bị…'}</p>
           <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         </div>
         <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} result={mine && mine.q === q?.questionId ? mine.j : null} />

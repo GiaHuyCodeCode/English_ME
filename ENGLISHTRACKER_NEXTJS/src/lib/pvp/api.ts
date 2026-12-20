@@ -31,6 +31,8 @@ export interface CreateRoomRequest {
   pace?: 'FAST' | 'NORMAL' | 'SLOW';
   /** Own seconds per word; replaces what the pace gives. */
   wordSeconds?: number;
+  /** How many words an Audition or Race asks; left out for every word of the chosen lessons ("all in"). */
+  questionCount?: number;
 }
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });

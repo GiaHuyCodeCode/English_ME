@@ -8,7 +8,7 @@ import java.util.Set;
  * What a room asks and shows: which hint kinds are dealt, and whether players pick the word from four choices
  * instead of typing it. Chosen by the host when the room is created.
  */
-public record QuestionSettings(Set<HintKind> hints, boolean choices, Pace pace, Integer wordSeconds) {
+public record QuestionSettings(Set<HintKind> hints, boolean choices, Pace pace, Integer wordSeconds, Integer questionCount) {
     public static final int MIN_WORD_SECONDS = 5;
     public static final int MAX_WORD_SECONDS = 90;
 
@@ -17,6 +17,17 @@ public record QuestionSettings(Set<HintKind> hints, boolean choices, Pace pace, 
             EnumSet.of(HintKind.EXAMPLE_BLANK, HintKind.SYNONYMS, HintKind.MEANING, HintKind.PHONETIC, HintKind.AUDIO);
 
     public static final QuestionSettings DEFAULT = new QuestionSettings(SELECTABLE, false, Pace.NORMAL);
+
+    public static final int MAX_QUESTIONS = 500;
+
+    /** How many words a shared (Audition, Racing) room asks: the host's number, or null for every word of the deck ("all in"). */
+    public int questionsFor(int deckSize) {
+        return questionCount == null ? deckSize : Math.max(1, Math.min(questionCount, deckSize));
+    }
+
+    public QuestionSettings(Set<HintKind> hints, boolean choices, Pace pace, Integer wordSeconds) {
+        this(hints, choices, pace, wordSeconds, null);
+    }
 
     public QuestionSettings(Set<HintKind> hints, boolean choices) {
         this(hints, choices, Pace.NORMAL, null);
@@ -37,6 +48,8 @@ public record QuestionSettings(Set<HintKind> hints, boolean choices, Pace pace, 
         pace = pace == null ? Pace.NORMAL : pace;
         if (wordSeconds != null && (wordSeconds < MIN_WORD_SECONDS || wordSeconds > MAX_WORD_SECONDS))
             throw new IllegalArgumentException("wordSeconds out of range: " + wordSeconds);
+        if (questionCount != null && (questionCount < 1 || questionCount > MAX_QUESTIONS))
+            throw new IllegalArgumentException("questionCount out of range: " + questionCount);
         hints = hints.isEmpty() ? EnumSet.noneOf(HintKind.class) : EnumSet.copyOf(hints);
     }
 
@@ -50,9 +63,13 @@ public record QuestionSettings(Set<HintKind> hints, boolean choices, Pace pace, 
     }
 
     public static QuestionSettings parse(List<String> names, Boolean choices, String paceName, Integer wordSeconds) {
+        return parse(names, choices, paceName, wordSeconds, null);
+    }
+
+    public static QuestionSettings parse(List<String> names, Boolean choices, String paceName, Integer wordSeconds, Integer questionCount) {
         boolean pick = choices != null && choices;
         Pace pace = Pace.parse(paceName);
-        if (names == null) return new QuestionSettings(SELECTABLE, pick, pace, wordSeconds);
+        if (names == null) return new QuestionSettings(SELECTABLE, pick, pace, wordSeconds, questionCount);
         EnumSet<HintKind> kinds = EnumSet.noneOf(HintKind.class);
         for (String n : names) {
             HintKind k;
@@ -65,6 +82,6 @@ public record QuestionSettings(Set<HintKind> hints, boolean choices, Pace pace, 
             kinds.add(k);
         }
         if (kinds.isEmpty()) throw new IllegalArgumentException("at least one hint kind is required");
-        return new QuestionSettings(kinds, pick, pace, wordSeconds);
+        return new QuestionSettings(kinds, pick, pace, wordSeconds, questionCount);
     }
 }

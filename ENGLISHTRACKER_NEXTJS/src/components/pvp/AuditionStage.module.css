@@ -20,3 +20,20 @@
 @keyframes rise { 0% { transform: translateY(12px); opacity: 0; } 15% { transform: translateY(0); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
 @keyframes ring { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .badge, .ring { animation: none; } .ring { display: none; } .spot { transition: none; } }
+
+/* The rank-one spotlight: a cone of light from the rig above onto the leader's spot. */
+.spotlight { position: absolute; left: 50%; bottom: 2cqw; width: 46cqw; height: 60cqw; margin-left: -23cqw; pointer-events: none; z-index: 0; clip-path: polygon(41% 0, 59% 0, 100% 100%, 0 100%); background: linear-gradient(to bottom, rgba(255, 247, 205, .62), rgba(255, 247, 205, .08) 85%); mix-blend-mode: screen; transform-origin: 50% 0; animation: sway 3.2s ease-in-out infinite; }
+.spotPool { position: absolute; left: -22%; right: -22%; bottom: 2.4cqw; height: 5cqw; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 247, 205, .75), rgba(255, 247, 205, 0)); pointer-events: none; }
+@keyframes sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+.dim { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 70%, rgba(0, 0, 0, 0) 20%, rgba(4, 2, 16, .45) 100%); }
+
+/* Fireworks at the half-way rest. */
+.fireworks { position: absolute; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; }
+.burst { position: absolute; width: 0; height: 0; }
+.spark { position: absolute; left: 0; top: 0; width: 1.7cqw; height: 1.7cqw; margin: -.85cqw 0 0 -.85cqw; border-radius: 50%; opacity: 0; animation: spark 1.5s ease-out 1 both; box-shadow: 0 0 1.4cqw currentColor; }
+@keyframes spark { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 8% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 3cqw)) scale(1); opacity: 0; } }
+
+.banner { position: absolute; right: 2cqw; top: 3cqw; transform: none; z-index: 26; max-width: 80%; padding: .6cqw 3cqw; border-radius: 999px; background: rgba(8, 10, 24, .78); color: #fff; font-size: max(10px, 2.2cqw); font-weight: 800; text-align: center; white-space: nowrap; pointer-events: none; animation: bannerIn .4s ease-out 1; }
+.bannerGold { background: #fbbf24; color: #1a1330; }
+@keyframes bannerIn { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .spotlight { animation: none; } .fireworks { display: none; } .banner { animation: none; } }

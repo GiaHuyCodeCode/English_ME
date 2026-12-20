@@ -52,20 +52,36 @@ function ribbon(map: RaceMap, half: number, y: number, colorAt: (s: number) => T
   return g;
 }
 
-function Road({ map, stage }: { map: RaceMap; stage: StageDef }) {
+/** Road kept drawn behind and ahead of the viewer; the rest of the track is not drawn, so stretches that run close together cannot flicker against each other. */
+const ROAD_BEHIND = 30;
+const ROAD_AHEAD = 170;
+
+function Road({ map, stage, viewerRef }: { map: RaceMap; stage: StageDef; viewerRef: { current: number } }) {
   const [ground, road, dashes] = useMemo(() => [
     ribbon(map, GROUND_W, -0.3, (s) => new THREE.Color(stage.ground[terrainAtS(map, s)])),
     ribbon(map, ROAD_W, 0, (s) => new THREE.Color(stage.road[terrainAtS(map, s)])),
     ribbon(map, 0.12, 0.08, (s) => new THREE.Color(Math.floor(s / 6) % 2 === 0 ? '#ffffff' : stage.road[terrainAtS(map, s)])),
   ], [map, stage]);
   useEffect(() => () => { ground.dispose(); road.dispose(); dashes.dispose(); }, [ground, road, dashes]);
+  const shownFrom = useRef(-1);
+  useFrame(() => {
+    const step = map.samples[1].s - map.samples[0].s;
+    const last = map.samples.length - 1;
+    const from = Math.max(0, Math.floor((viewerRef.current - ROAD_BEHIND) / step));
+    const to = Math.min(last, Math.ceil((viewerRef.current + ROAD_AHEAD) / step));
+    const key = from * 100000 + to;
+    if (key === shownFrom.current) return;
+    shownFrom.current = key;
+    // Each sample is a pair of vertices and each gap between samples is 6 indices.
+    for (const g of [ground, road, dashes]) g.setDrawRange(from * 6, Math.max(0, to - from) * 6);
+  });
   // Layers a hair apart in height and pushed apart again in depth, so they never flicker against each other.
   const layer = (n: number) => <meshStandardMaterial vertexColors side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-n} polygonOffsetUnits={-n} />;
   return (
     <>
-      <mesh geometry={ground}>{layer(1)}</mesh>
-      <mesh geometry={road}>{layer(2)}</mesh>
-      <mesh geometry={dashes}>{layer(4)}</mesh>
+      <mesh geometry={ground} frustumCulled={false}>{layer(1)}</mesh>
+      <mesh geometry={road} frustumCulled={false}>{layer(2)}</mesh>
+      <mesh geometry={dashes} frustumCulled={false}>{layer(4)}</mesh>
     </>
   );
 }
@@ -293,7 +309,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
         <planeGeometry args={[3000, 3000]} />
         <meshStandardMaterial ref={floor} color={stage.ground[0]} />
       </mesh>
-      <Road map={map} stage={stage} />
+      <Road map={map} stage={stage} viewerRef={viewerS} />
       <RaceProps3D placements={scenery} viewerRef={viewerS} />
       <MysteryBoxes map={map} race={race} selfId={selfId} />
       {budget.weather && !reducedMotion && <Weather stage={stage} />}

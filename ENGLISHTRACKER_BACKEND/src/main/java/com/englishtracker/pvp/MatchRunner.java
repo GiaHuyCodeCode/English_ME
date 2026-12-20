@@ -436,6 +436,7 @@ public class MatchRunner {
         settings.put("choices", room.settings().choices());
         settings.put("pace", room.settings().pace().name());
         if (room.settings().wordSeconds() != null) settings.put("wordSeconds", room.settings().wordSeconds());
+        if (room.settings().questionCount() != null) settings.put("questionCount", room.settings().questionCount());
         d.put("settings", settings);
         d.put("players", players);
         return d;

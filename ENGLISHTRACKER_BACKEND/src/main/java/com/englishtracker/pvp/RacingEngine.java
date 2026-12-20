@@ -26,7 +26,7 @@ public final class RacingEngine {
     /** Corner count the point values below are tuned for; longer races scale every gain and loss down. */
     public static final int CORNERS = 8;
     public static final int MIN_CORNERS = 5;
-    public static final int MAX_CORNERS = 30;
+    public static final int MAX_CORNERS = 60;
     public static final int TRACK_LENGTH = 1000;
     public static final int SEGMENT = TRACK_LENGTH / CORNERS;
     static final int MISS_LOSS = 20;

@@ -78,6 +78,7 @@ export function volumeTarget(el: HTMLAudioElement): { volume: number } {
 
 /** Sets the song and starts it where a song that began at `startedAt` (Date.now() time) has got to, once the file knows its length (Safari ignores an earlier seek). */
 export function startSong(el: HTMLAudioElement, url: string, startedAt: number): Promise<void> {
+  el.loop = true;
   el.src = url;
   el.load();
   return new Promise((resolve) => {
@@ -85,7 +86,10 @@ export function startSong(el: HTMLAudioElement, url: string, startedAt: number):
     const go = () => {
       if (done) return;
       done = true;
-      try { el.currentTime = Math.max(0, (Date.now() - startedAt) / 1000); } catch { /* not seekable yet */ }
+      // The song loops while the room is still going, so a late joiner lands where the loop has got to.
+      const into = Math.max(0, (Date.now() - startedAt) / 1000);
+      const at = Number.isFinite(el.duration) && el.duration > 0 ? into % el.duration : into;
+      try { el.currentTime = at; } catch { /* not seekable yet */ }
       void el.play().catch(() => {
         // Blocked: try again at the next tap.
         const retry = () => { void el.play().catch(() => undefined); window.removeEventListener('pointerdown', retry); window.removeEventListener('touchend', retry); window.removeEventListener('keydown', retry); };
