@@ -1122,6 +1122,8 @@ export default function VocabularyScene({
     // A resumed exchange must not replay the hits (sounds, damage numbers, hit-stop) it already played.
     let lastHitSound = freshExchange ? 0 : -1;
     let posedDrawn = false;
+    // The last frame painted mid-exchange was not the standing pose (dash / back-flip / hit): it must be replaced once the exchange ends.
+    let heroDirty = false;
     // Share of the exchange after the last blow: the full closing pose, or a short tail when the hero does not turn.
     const ultiPose = ultiPoseShare(ultiTurnAway, effectiveClear);
     let disposed = false;
@@ -1442,13 +1444,15 @@ export default function VocabularyScene({
       if (posing) posedDrawn = true;
       if (heroCtx && progress < 1 && !heroHeld && !killed('hero')) {
         drawHeroCombatSprite(heroCtx, spriteOpts);
+        heroDirty = true;
         if (snapshot.heroPose === 'hit' || snapshot.heroPose === 'stunned') paintHurtFlash(heroCtx, now);
         if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
       }
-      else if (heroCtx && progress >= 1 && posedDrawn && !killed('hero')) {
+      else if (heroCtx && progress >= 1 && (posedDrawn || heroDirty) && !killed('hero')) {
         // Exchange over: turn the held sprite back in the same frame the transforms reset.
         posedDrawn = false;
-        drawHeroCombatSprite(heroCtx, { ...spriteOpts, mirror: false });
+        heroDirty = false;
+        drawHeroCombatSprite(heroCtx, { ...spriteOpts, pose: 'idle', move: null, moveT: 0, flip: 0, glowEyes: false, mirror: false });
       }
 
       if (lastHitSound < 0) lastHitSound = snapshot.hitIndex;
