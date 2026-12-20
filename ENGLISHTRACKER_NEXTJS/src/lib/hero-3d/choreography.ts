@@ -7,10 +7,6 @@ import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, danceJoints, type DanceJoints, ty
  */
 export const PHRASE_BEATS = 8;
 const CROSSFADE_BEATS = 1;
-const MOTIF_LENGTH = 4;
-const MOTIFS = 4;
-/** Which motif each four-phrase section plays; B is the chorus that keeps coming back. */
-const SECTIONS = [0, 1, 0, 1, 2, 1, 3, 1];
 
 export interface Choreography {
   seed: number;
@@ -39,18 +35,19 @@ export function choreographyFor(seed: number, durationSec: number, bpm: number):
   };
   const all = Array.from({ length: DANCE_COUNT }, (_, i) => i);
   const isKpop = (i: number) => KPOP_NAMES.includes(DANCE_NAMES[i]);
-  // Every KPop move first, then the best of the rest, so the choruses are mostly KPop.
-  const pool = [...shuffle(all.filter(isKpop)), ...shuffle(all.filter((i) => !isKpop(i)))];
-  // Sixteen different moves, so no motif ends on the move the next one opens with.
-  const motifs = Array.from({ length: MOTIFS }, (_, m) => pool.slice(m * MOTIF_LENGTH, (m + 1) * MOTIF_LENGTH));
   const phraseSec = (PHRASE_BEATS * 60) / bpm;
   const count = Math.max(1, Math.ceil(durationSec / phraseSec));
+  // Every move is used once before any is used again, KPop first, so a lesson never repeats a move
+  // (a show longer than the whole library starts a fresh shuffle, never opening with the move it just ended on).
   const phrases: number[] = [];
-  for (let i = 0; i < count; i++) {
-    const section = SECTIONS[Math.floor(i / MOTIF_LENGTH) % SECTIONS.length];
-    phrases.push(motifs[section][i % MOTIF_LENGTH]);
+  let first = true;
+  while (phrases.length < count) {
+    const round = [...shuffle(all.filter(isKpop)), ...shuffle(all.filter((i) => !isKpop(i)))];
+    if (!first && round[0] === phrases[phrases.length - 1]) round.push(round.shift() as number);
+    first = false;
+    phrases.push(...round);
   }
-  return { seed, phrases };
+  return { seed, phrases: phrases.slice(0, count) };
 }
 
 export interface MoveAt {

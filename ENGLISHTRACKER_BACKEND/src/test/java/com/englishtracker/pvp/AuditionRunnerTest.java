@@ -37,9 +37,9 @@ class AuditionRunnerTest {
         CardSource cards = src -> deck;
         roomService = new RoomService(registry, cards, now::get, new Random(3));
         runner = new AuditionRunner(registry, cards, out, scheduler, now::get, new Random(5), r -> { });
-        // 12 s windows: 90 s song => (90 000 - 2 000) / 12 000 = 7 rounds
+        // 12 s windows, seven words asked: the song is shorter than the show and simply plays again
         room = roomService.create(a, "Anna", "x", Visibility.PUBLIC, new PvpSource(true, List.of()), "dojo",
-                QuestionSettings.DEFAULT, RoomMode.AUDITION, new AuditionSong("s", BPM, 90));
+                new QuestionSettings(QuestionSettings.SELECTABLE, false, Pace.NORMAL, null, 7), RoomMode.AUDITION, new AuditionSong("s", BPM, 90));
         roomService.join(room.code(), b, "Bao", "y");
         roomService.join(room.code(), c, "Chi", "z");
     }
@@ -52,6 +52,8 @@ class AuditionRunnerTest {
         for (UUID u : List.of(a, b, c)) ready(u);
         runner.maybeStart(room);
     }
+
+    private static final long BREAK = AuditionRunner.BREAK_BEATS * AuditionRunner.beatMs(BPM);
 
     private long firstWindowAt() { return now.get() + MatchRules.COUNTDOWN_MS + LEAD_IN; }
 
@@ -195,11 +197,14 @@ class AuditionRunnerTest {
         everyoneReadyAndStart();
         long first = firstWindowAt();
         for (int r = 0; r < 7; r++) {
-            scheduler.runUntil(first + r * WINDOW + 500);
+            scheduler.runUntil(first + r * WINDOW + (r >= 3 ? BREAK : 0) + 500);
             String id = qid(a);
             runner.onAnswer(room, a, id, wordOf(id));
         }
-        scheduler.runUntil(first + 7 * WINDOW);
+        scheduler.runUntil(first + 7 * WINDOW + BREAK);
+        assertNull(out.last(b, "audition_end"), "the stage dances on for a few seconds after the last word");
+        assertEquals(1, out.to(b, "audition_outro").size());
+        scheduler.runUntil(first + 7 * WINDOW + BREAK + AuditionRunner.OUTRO_MS);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> ranking = (List<Map<String, Object>>) out.last(b, "audition_end").data().get("ranking");
         assertEquals(3, ranking.size());
@@ -244,7 +249,7 @@ class AuditionRunnerTest {
     void aSinglePlayerCanDanceAlone() {
         UUID solo = UUID.randomUUID();
         Room mine = roomService.create(solo, "Solo", "x", Visibility.PRIVATE, new PvpSource(true, List.of()), "dojo",
-                QuestionSettings.DEFAULT, RoomMode.AUDITION, new AuditionSong("s", BPM, 90));
+                new QuestionSettings(QuestionSettings.SELECTABLE, false, Pace.NORMAL, null, 7), RoomMode.AUDITION, new AuditionSong("s", BPM, 90));
         mine.setPlayers(mine.players().stream().map(p -> p.withReady(true)).toList());
         long start = now.get() + MatchRules.COUNTDOWN_MS;
         runner.maybeStart(mine);
@@ -252,5 +257,26 @@ class AuditionRunnerTest {
         assertEquals(RoomStatus.IN_MATCH, mine.status());
         runner.onLeave(mine, solo);
         assertFalse(runner.running(mine), "the show ends when the only dancer leaves");
+    }
+
+    @Test
+    void halfwayThereIsABreakWithNoWordAndTheSecondHalfStartsAfterIt() {
+        everyoneReadyAndStart();
+        long first = firstWindowAt();
+        scheduler.runUntil(first);
+        assertEquals(3, ((Number) out.last(a, "audition_start").data().get("breakAfter")).intValue());
+        assertEquals(BREAK, ((Number) out.last(a, "audition_start").data().get("breakMs")).longValue());
+        scheduler.runUntil(first + 3 * WINDOW + 1);
+        assertEquals(1, out.to(a, "audition_break").size());
+        assertEquals(3, out.to(a, "question_start").size(), "no word during the break");
+        scheduler.runUntil(first + 3 * WINDOW + BREAK);
+        assertEquals(4, out.to(a, "question_start").size());
+    }
+
+    @Test
+    void askingForAllTheWordsPlaysEveryWordOfTheDeck() {
+        assertEquals(12, QuestionSettings.DEFAULT.questionsFor(12));
+        assertEquals(5, new QuestionSettings(QuestionSettings.SELECTABLE, false, Pace.NORMAL, null, 5).questionsFor(12));
+        assertEquals(12, new QuestionSettings(QuestionSettings.SELECTABLE, false, Pace.NORMAL, null, 99).questionsFor(12));
     }
 }

@@ -112,11 +112,50 @@ const TABLE_MOVES: TableMove[] = [
   { name: 'Vẫy tay nối sóng', hips: { a: 0.03, h: 2 }, head: { a: [0, 0, 0.2], h: 1 }, spine: { a: [0, 0.2, 0], h: 1 },
     armL: { b: [-0.3, 0, -1.2], a: [1.2, 0, 0.3], h: 1 }, armR: { b: [-0.3, 0, 1.2], a: [1.2, 0, -0.3], h: 1, ph: 1.3 },
     legL: { b: [0, 0, -0.15], h: 1 }, legR: { b: [0, 0, 0.15], h: 1 } },
+  // More KPop: point choreography, hearts, shoulder pops, full-body rolls, crossing steps.
+  { name: 'Bắn tim', hips: { a: 0.05, h: 2 }, head: { a: [0.1, 0, 0.45], h: 1 }, spine: { b: [-0.15, 0, 0], a: [0, 0, 0.28], h: 1 },
+    armL: { b: [-1.9, 0.9, -0.3], a: [0.15, 0, 0.1], h: 2 }, armR: { b: [-1.9, -0.9, 0.3], a: [0.15, 0, -0.1], h: 2 },
+    legL: { b: [0, 0, -0.12], a: [0.55, 0, 0], h: 1 }, legR: { b: [0, 0, 0.12], a: [0, 0, 0.1], h: 1 } },
+  { name: 'Giật vai', hips: { a: 0.05, h: 4 }, spine: { a: [0, 0.35, 0.2], h: 4 }, head: { a: [0, 0.25, 0], h: 4, ph: 0.5 },
+    armL: { b: [-0.5, 0, -0.5], a: [0.2, 0, 0.2], h: 4 }, armR: { b: [-0.5, 0, 0.5], a: [0.2, 0, -0.2], h: 4, ph: PI } },
+  { name: 'Chân bắt chéo', hips: { a: 0.05, h: 2 }, yaw: { a: 0.2, h: 1 },
+    legL: { b: [0, 0, 0.05], a: [0.3, 0, 0.35], h: 1 }, legR: { b: [0, 0, -0.05], a: [0.3, 0, -0.35], h: 1, ph: PI },
+    armL: { b: [-0.9, 0, -0.6], a: [0.5, 0, 0.2], h: 1, ph: PI }, armR: { b: [-0.9, 0, 0.6], a: [0.5, 0, -0.2], h: 1 } },
+  { name: 'Chạy tại chỗ', hips: { a: 0.05, h: 4 }, spine: { b: [0.12, 0, 0] },
+    legL: { a: [0.9, 0, 0], h: 2 }, legR: { a: [0.9, 0, 0], h: 2, ph: PI },
+    armL: { b: [-0.9, 0, -0.2], a: [0.8, 0, 0], h: 2, ph: PI }, armR: { b: [-0.9, 0, 0.2], a: [0.8, 0, 0], h: 2 } },
+  { name: 'Cổ động', hips: { a: 0.1, h: 2, ph: PI / 2 }, spine: { a: [0, 0, 0.3], h: 1 }, head: { a: [-0.3, 0.4, 0], h: 1 },
+    armL: { b: [-1.6, 0, -1.0], a: [1.0, 0, 0.3], h: 1 }, armR: { b: [-1.6, 0, 1.0], a: [1.0, 0, -0.3], h: 1, ph: PI },
+    legL: { b: [0, 0, -0.5], a: [0.35, 0, 0], h: 2 }, legR: { b: [0, 0, 0.5], a: [0.35, 0, 0], h: 2, ph: PI } },
+  { name: 'Gió thổi', yaw: { a: 0.35, h: 1 }, hips: { a: 0.03, h: 2 }, spine: { a: [0, 0.3, 0.3], h: 1 },
+    armL: { b: [-0.4, 0, -1.3], a: [0.9, 0, 0.7], h: 1 }, armR: { b: [-0.4, 0, 1.3], a: [0.9, 0, -0.7], h: 1, ph: PI },
+    legL: { b: [0, 0, -0.2], h: 1 }, legR: { b: [0, 0, 0.2], h: 1 } },
+  { name: 'Khuỵu gối nhấn nhá', hips: { a: 0.09, h: 4, ph: PI / 2 }, spine: { b: [0.2, 0, 0], a: [0.12, 0, 0], h: 4 }, head: { a: [0.15, 0, 0], h: 4 },
+    legL: { b: [0.3, 0, -0.3], a: [0.15, 0, 0], h: 4 }, legR: { b: [0.3, 0, 0.3], a: [0.15, 0, 0], h: 4 },
+    armL: { b: [-1.2, 0, -0.5], a: [0.4, 0, 0], h: 4 }, armR: { b: [-1.2, 0, 0.5], a: [0.4, 0, 0], h: 4, ph: PI } },
+  { name: 'Quét tay xoay người', yaw: { a: 0.8, h: 1 }, hips: { a: 0.05, h: 2 },
+    armL: { b: [-1.5, 0, -1.0], a: [0.2, 0, 0.5], h: 1 }, armR: { b: [-1.5, 0, 1.0], a: [0.2, 0, -0.5], h: 1, ph: PI },
+    legL: { a: [0.3, 0, 0], h: 1 }, legR: { a: [-0.3, 0, 0], h: 1 } },
+  { name: 'Đập tay lên xuống', hips: { a: 0.06, h: 2 }, spine: { a: [0.25, 0, 0], h: 2 },
+    armL: { b: [-1.4, 0, -0.9], a: [1.0, 0, 0], h: 2 }, armR: { b: [-1.4, 0, 0.9], a: [1.0, 0, 0], h: 2, ph: PI },
+    legL: { b: [0, 0, -0.25], h: 1 }, legR: { b: [0, 0, 0.25], h: 1 } },
+  { name: 'Nghiêng người chỉ chéo', yaw: { a: 0.25, h: 1 }, spine: { a: [0, 0, 0.35], h: 1 }, head: { a: [0, 0.3, -0.3], h: 1 }, hips: { a: 0.04, h: 2 },
+    armL: { b: [-2.4, 0, -0.6], a: [0.25, 0, 0.3], h: 2 }, armR: { b: [0, 0, 0.5], a: [0.3, 0, 0.3], h: 2, ph: PI },
+    legL: { a: [0.2, 0, -0.15], h: 1 }, legR: { a: [0.2, 0, 0.15], h: 1, ph: PI } },
+  { name: 'Lắc hông sang hai bên', hips: { a: 0.04, h: 2 }, yaw: { a: 0.45, h: 2 }, spine: { a: [0, -0.35, 0.18], h: 2 },
+    armL: { b: [-0.4, 0.5, -0.7], a: [0.3, 0, 0], h: 2 }, armR: { b: [-0.4, -0.5, 0.7], a: [0.3, 0, 0], h: 2, ph: PI },
+    legL: { b: [0, 0, -0.2], a: [0.2, 0, 0.1], h: 2 }, legR: { b: [0, 0, 0.2], a: [0.2, 0, -0.1], h: 2, ph: PI } },
+  { name: 'Nhảy sóng đội hình', hips: { a: 0.09, h: 2, ph: PI / 2 }, spine: { a: [0.3, 0, 0], h: 2, ph: 0.5 }, head: { a: [-0.3, 0, 0], h: 2, ph: 1 },
+    armL: { b: [-0.2, 0, -1.7], a: [0.5, 0, 0.5], h: 2, ph: 0.4 }, armR: { b: [-0.2, 0, 1.7], a: [0.5, 0, -0.5], h: 2, ph: 1.0 },
+    legL: { b: [0, 0, -0.3], a: [0, 0, 0.2], h: 2, ph: PI / 2 }, legR: { b: [0, 0, 0.3], a: [0, 0, -0.2], h: 2, ph: PI / 2 } },
+  { name: 'Hạ thấp xoay hông', hips: { a: 0.03, h: 2 }, yaw: { a: 0.6, h: 1 }, spine: { b: [0.3, 0, 0], a: [0, 0.3, 0], h: 1 },
+    legL: { b: [0.45, 0, -0.35], a: [0.1, 0, 0], h: 2 }, legR: { b: [0.45, 0, 0.35], a: [0.1, 0, 0], h: 2 },
+    armL: { b: [-0.6, 0, -0.5], a: [0.5, 0, 0.3], h: 1 }, armR: { b: [-0.6, 0, 0.5], a: [0.5, 0, -0.3], h: 1, ph: PI } },
 ];
 
 const BASE_NAMES = ['Sóng tay', 'Nhún nhảy', 'Robot', 'Xoay vòng', 'Lắc hông', 'Chữ V'] as const;
 /** Names of the KPop-style moves; the routine builds its choruses from these first. */
-export const KPOP_NAMES: readonly string[] = TABLE_MOVES.slice(-10).map((m) => m.name);
+export const KPOP_NAMES: readonly string[] = TABLE_MOVES.slice(-24).map((m) => m.name);
 export const DANCE_NAMES: readonly string[] = [...BASE_NAMES, ...TABLE_MOVES.map((m) => m.name)];
 export const DANCE_COUNT = DANCE_NAMES.length;
 

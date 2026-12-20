@@ -19,6 +19,15 @@ export interface AuditionView {
   windowMs: number;
   leadInMs: number;
   songStartedAt: number;
+  /** Words played before the half-way rest (0: no rest), its length, and the length of the closing dance. */
+  breakAfter: number;
+  breakMs: number;
+  outroMs: number;
+  /** Until when the rest / the closing dance last, null outside them. */
+  breakUntil: number | null;
+  outroUntil: number | null;
+  /** Rises by one each time fireworks should go off. */
+  fireworks: number;
   scores: Record<string, number>;
   combos: Record<string, number>;
   /** Newest first; only the last few are kept. */
@@ -262,6 +271,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         audition: {
           rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, songStartedAt: now,
+          breakAfter: msg.data.breakAfter ?? 0, breakMs: msg.data.breakMs ?? 0, outroMs: msg.data.outroMs ?? 0, breakUntil: null, outroUntil: null, fireworks: 0,
           scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: null,
         },
       };
@@ -306,6 +316,16 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         },
       };
     }
+    case 'audition_break': {
+      const a = state.audition;
+      if (!a) return state;
+      return { ...state, audition: { ...a, breakUntil: now + msg.data.durationMs, fireworks: a.fireworks + 1 } };
+    }
+    case 'audition_outro': {
+      const a = state.audition;
+      if (!a) return state;
+      return { ...state, audition: { ...a, outroUntil: now + msg.data.durationMs } };
+    }
     case 'audition_end': {
       const a = state.audition;
       return {
@@ -314,7 +334,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         question: null,
         audition: a
           ? { ...a, ranking: msg.data.ranking }
-          : { rounds: 0, windowMs: 0, leadInMs: 0, songStartedAt: now, scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: msg.data.ranking },
+          : { rounds: 0, windowMs: 0, leadInMs: 0, songStartedAt: now, breakAfter: 0, breakMs: 0, outroMs: 0, breakUntil: null, outroUntil: null, fireworks: 0, scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: msg.data.ranking },
       };
     }
     case 'error':

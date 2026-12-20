@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Minus, Pause, Play, Plus } from 'lucide-react';
 import type { Assignment } from '@/lib/types';
-import { canCreateRoom, clampSeconds, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, WORD_SECONDS_MAX, WORD_SECONDS_MIN, type RoomPace } from '@/lib/pvp/room-form';
+import { canCreateRoom, clampQuestionCount, clampSeconds, QUESTION_COUNT_MIN, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, WORD_SECONDS_MAX, WORD_SECONDS_MIN, type RoomPace } from '@/lib/pvp/room-form';
 import { PVP_THEMES, RACING_THEMES } from '@/lib/pvp/themes';
 import type { CreateRoomRequest } from '@/lib/pvp/api';
 import { useMusicTracks } from '@/lib/audio/useAuditionMusic';
@@ -99,6 +99,7 @@ export function CreateRoomSheet({
   const [themeId, setThemeId] = useState<string>(RANDOM_THEME);
   const [pace, setPace] = useState<RoomPace>('NORMAL');
   const [customSeconds, setCustomSeconds] = useState<number | null>(null);
+  const [customCount, setCustomCount] = useState<number | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const preview = useRef<HTMLAudioElement | null>(null);
 
@@ -127,8 +128,13 @@ export function CreateRoomSheet({
   const ok = canCreateRoom({ all, assignmentIds: ids, hints });
   const toggle = (id: string) => setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
+  // Words the chosen lessons hold; the server holds the real number and clamps again.
+  const totalWords = (all ? lessons : lessons.filter((l) => ids.includes(l.id))).reduce((n, l) => n + (l.vocabCards?.length ?? 0), 0);
+  const maxCount = Math.max(QUESTION_COUNT_MIN, totalWords || 500);
+  const sharedMode = mode === 'AUDITION' || mode === 'RACING';
+
   const buildRequest = (): CreateRoomRequest => {
-    const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId: themeId === RANDOM_THEME ? null : themeId, hints, choices, pace, ...(customSeconds !== null ? { wordSeconds: clampSeconds(customSeconds, paceSeconds(mode, pace)) } : {}) };
+    const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId: themeId === RANDOM_THEME ? null : themeId, hints, choices, pace, ...(sharedMode && customCount !== null ? { questionCount: clampQuestionCount(customCount, maxCount) } : {}), ...(customSeconds !== null ? { wordSeconds: clampSeconds(customSeconds, paceSeconds(mode, pace)) } : {}) };
     const song = pickSong(tracks, songId);
     if ((mode === 'AUDITION' || mode === 'RACING') && song) return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec };
     return mode === 'RACING' ? { ...base, mode } : base;
@@ -224,6 +230,33 @@ export function CreateRoomSheet({
                 )}
               </div>
             </section>
+
+            {sharedMode && (
+              <section>
+                <h3 className={title}>Số câu hỏi</h3>
+                <div role="radiogroup" aria-label="Số câu hỏi" className="grid gap-2">
+                  <Choice name="count" checked={customCount === null} onChange={() => setCustomCount(null)}
+                    hint={totalWords > 0 ? `Tất cả ${totalWords} từ của bài đã chọn` : 'Mọi từ của bài đã chọn'}>All in</Choice>
+                  <Choice name="count" checked={customCount !== null} onChange={() => setCustomCount((c) => c ?? Math.min(maxCount, 16))}
+                    hint={`Tự nhập, từ ${QUESTION_COUNT_MIN} đến ${totalWords > 0 ? totalWords : 'tổng số từ'}`}>Optional</Choice>
+                </div>
+                {customCount !== null && (
+                  <div className="mt-2 flex items-center gap-2" role="group" aria-label="Số câu hỏi">
+                    <button type="button" aria-label="Giảm 1 câu" disabled={customCount <= QUESTION_COUNT_MIN} onClick={() => setCustomCount((c) => clampQuestionCount((c ?? 0) - 1, maxCount))}
+                      className="grid h-11 w-11 place-items-center rounded-lg border border-black/15 bg-white/50 hover:bg-white disabled:opacity-40"><Minus size={18} aria-hidden /></button>
+                    <label className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-black/15 bg-white/70 px-2 py-2 text-lg font-bold">
+                      <input type="number" inputMode="numeric" min={QUESTION_COUNT_MIN} max={maxCount} value={customCount}
+                        onChange={(e) => setCustomCount(e.target.value === '' ? 0 : Math.min(9999, Math.round(Number(e.target.value)) || 0))}
+                        onBlur={() => setCustomCount((c) => clampQuestionCount(c ?? 0, maxCount))}
+                        className="w-16 bg-transparent text-center tabular-nums outline-none" aria-label="Số câu hỏi" />
+                      <span className="text-sm font-semibold opacity-70">câu</span>
+                    </label>
+                    <button type="button" aria-label="Tăng 1 câu" disabled={customCount >= maxCount} onClick={() => setCustomCount((c) => clampQuestionCount((c ?? 0) + 1, maxCount))}
+                      className="grid h-11 w-11 place-items-center rounded-lg border border-black/15 bg-white/50 hover:bg-white disabled:opacity-40"><Plus size={18} aria-hidden /></button>
+                  </div>
+                )}
+              </section>
+            )}
 
             <section>
               <h3 className={title}>Hiển thị</h3>

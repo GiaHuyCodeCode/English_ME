@@ -106,7 +106,7 @@ public class RacingRunner implements ModeRunner {
                 return;
             }
             Race r = new Race(room, new RacingEngine(players.stream().map(RoomPlayer::studentId).toList(), rng,
-                    RacingEngine.cornersFor(dealer.size())), dealer);
+                    RacingEngine.cornersFor(room.settings().questionsFor(dealer.size()))), dealer);
             for (RoomPlayer p : players) r.names.put(p.studentId(), p.name());
             r.solo = players.size() == 1;
             races.put(room.code(), r);

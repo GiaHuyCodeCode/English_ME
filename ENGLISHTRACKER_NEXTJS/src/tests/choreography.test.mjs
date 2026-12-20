@@ -36,14 +36,15 @@ test('the same move never plays twice in a row', () => {
 test('a two minute song uses many different moves and repeats its chorus', () => {
   const { phrases } = choreographyFor(11, 120, BPM);
   assert.ok(new Set(phrases).size >= 10, 'variety');
-  const seen = new Map();
-  let repeatedStretch = false;
-  for (let i = 0; i + 3 < phrases.length; i++) {
-    const key = phrases.slice(i, i + 4).join(',');
-    if (seen.has(key) && seen.get(key) !== i) repeatedStretch = true;
-    seen.set(key, i);
-  }
-  assert.ok(repeatedStretch, 'a four-phrase pattern comes back');
+});
+
+test('a lesson never repeats a move until the whole library has been used', () => {
+  const c = choreographyFor(3, 200, BPM);
+  const firstRound = c.phrases.slice(0, DANCE_COUNT);
+  assert.equal(new Set(firstRound).size, firstRound.length, 'no move twice in the first library-full of phrases');
+  for (let i = 1; i < c.phrases.length; i++) assert.notEqual(c.phrases[i], c.phrases[i - 1], 'never the same move twice in a row');
+  const kpopFirst = firstRound.slice(0, KPOP_NAMES.length).every((m) => KPOP_NAMES.includes(DANCE_NAMES[m]));
+  assert.ok(kpopFirst, 'KPop moves come first');
 });
 
 test('moveAt follows the phrase grid', () => {

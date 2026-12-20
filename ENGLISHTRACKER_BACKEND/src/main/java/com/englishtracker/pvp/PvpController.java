@@ -22,7 +22,7 @@ public class PvpController {
     public record CreateRoomRequest(Visibility visibility, List<String> assignmentIds, boolean all, String themeId,
                                     List<String> hints, Boolean choices,
                                     RoomMode mode, String songId, Integer bpm, Integer durationSec, String pace,
-                                    Integer wordSeconds) {}
+                                    Integer wordSeconds, Integer questionCount) {}
     public record JoinRoomRequest(String code) {}
 
     private final RoomService rooms;
@@ -54,7 +54,7 @@ public class PvpController {
         Visibility visibility = req.visibility() == null ? Visibility.PRIVATE : req.visibility();
         QuestionSettings settings;
         try {
-            settings = QuestionSettings.parse(req.hints(), req.choices(), req.pace(), req.wordSeconds());
+            settings = QuestionSettings.parse(req.hints(), req.choices(), req.pace(), req.wordSeconds(), req.questionCount());
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SETTINGS", "Cài đặt câu hỏi không hợp lệ.");
         }

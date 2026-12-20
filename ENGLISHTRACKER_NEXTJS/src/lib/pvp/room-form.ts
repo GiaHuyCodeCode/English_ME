@@ -67,3 +67,13 @@ export function clampSeconds(value: number, fallback: number): number {
 
 /** The theme choice that lets the server pick the stage when the room is created. */
 export const RANDOM_THEME = 'random';
+
+/** Fewest words an Audition or Race can be set to. */
+export const QUESTION_COUNT_MIN = 5;
+
+/** Keeps a typed number of questions between the minimum and the words available; anything else becomes the maximum. */
+export function clampQuestionCount(value: number, total: number): number {
+  const max = Math.max(QUESTION_COUNT_MIN, total);
+  if (!Number.isFinite(value)) return max;
+  return Math.min(max, Math.max(QUESTION_COUNT_MIN, Math.round(value)));
+}
