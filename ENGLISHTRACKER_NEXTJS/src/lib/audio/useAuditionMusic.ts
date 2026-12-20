@@ -51,6 +51,7 @@ export function useAuditionMusic(songId: string | undefined, startedAt: number |
     return () => {
       clearInterval(timer);
       audio.pause();
+      audio.loop = false;
       director.current = null;
     };
   }, [tracks, songId, startedAt, active]);
