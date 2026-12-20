@@ -1,4 +1,4 @@
-import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, danceJoints, type DanceJoints, type Vec3 } from './dances-3d';
+import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, naturalJoints, type DanceJoints, type Vec3 } from './dances-3d';
 
 /**
  * Turns the move library into a routine for a whole song. Everyone on stage follows the same routine, so it is a
@@ -82,9 +82,9 @@ function mixYaw(a: number, b: number, w: number): number {
 
 export function choreoJoints(c: Choreography, timeSec: number, bpm: number): DanceJoints {
   const at = moveAt(c, timeSec, bpm);
-  const now = danceJoints(at.move, timeSec, bpm);
+  const now = naturalJoints(at.move, timeSec, bpm);
   if (at.from === null) return now;
-  const old = danceJoints(at.from, timeSec, bpm);
+  const old = naturalJoints(at.from, timeSec, bpm);
   const w = smooth(at.blend);
   return {
     rootYaw: mixYaw(old.rootYaw, now.rootYaw, w),

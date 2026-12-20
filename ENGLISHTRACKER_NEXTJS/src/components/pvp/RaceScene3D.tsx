@@ -3,6 +3,7 @@
 import { Canvas, useFrame } from '@react-three/fiber';
 import { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { DANCE_COUNT, danceStyleForSeat } from '@/lib/hero-3d/dances-3d';
 import { vehicleFor, type Vehicle } from '@/lib/pvp/race';
 import { terrainAtS, sampleAt, type RaceMap } from '@/lib/pvp/race-map';
 import { DODGE, chaseCamera, laneMotion } from '@/lib/pvp/race-motion';
@@ -23,13 +24,17 @@ import { obstacleFor, type Hit } from '@/lib/pvp/race-obstacles';
 
 const ROAD_W = 4.5;
 /** Half-width of the painted verge: kept under a hairpin's radius (~13) so a tight bend cannot fold it over itself. */
-const GROUND_W = 11;
+// Narrower than the tightest bend radius (~8 m): a wider verge folds over itself on the inside of a hairpin, and the folded triangles flickered.
+const GROUND_W = 6.5;
 const COLORS = ['#e5484d', '#2f81f7', '#f0b429', '#3fb950'];
 const CRASH_FLASH_MS = 1200;
 /** Chase camera: this far behind and above the hero, looking this far ahead of it. */
 const CAM_BACK = 11;
 const CAM_HEIGHT = 8;
 const CAM_AHEAD = 9;
+/** How high a plane cruises above the road, and how quickly it climbs after take-off (1/s of the remaining height). */
+const FLY_ALT = 4.2;
+const CLIMB_RATE = 1.1;
 
 /** A ribbon along the road: `colorAt` paints each pair of vertices, `width` is half the width on either side. */
 function ribbon(map: RaceMap, half: number, y: number, colorAt: (s: number) => THREE.Color): THREE.BufferGeometry {
@@ -140,7 +145,7 @@ const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(functio
   );
 });
 
-interface RacerState { lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean }
+interface RacerState { lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean; alt: number }
 
 export interface RaceScene3DProps {
   map: RaceMap;
@@ -163,6 +168,8 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const camPos = useRef(new THREE.Vector3(0, 14, -14));
   const camHeading = useRef({ v: 0, init: false });
   const [kinds, setKinds] = useState<Record<string, Vehicle>>({});
+  // Racers that have crossed the line: they step out and dance (value = which dance) while the others finish.
+  const [dancing, setDancing] = useState<Record<string, number>>({});
   const [flash, setFlash] = useState<Record<string, boolean>>({});
   const steerRefs = useRef<Record<string, { current: number }>>({});
   const steerRef = (id: string) => (steerRefs.current[id] ??= { current: 0 });
@@ -190,12 +197,13 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     const now = Date.now();
     const nextKinds: Record<string, Vehicle> = {};
     const nextFlash: Record<string, boolean> = {};
+    const nextDance: Record<string, number> = {};
     let selfSample = sampleAt(map, 0);
     const cornersNow: number[] = [];
 
     players.forEach((p, i) => {
       const id = p.studentId;
-      const st = (states.current[id] ??= { lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false });
+      const st = (states.current[id] ??= { lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false, alt: 0 });
       const lane = r.racers[id];
       let drift = -1;
       let crashAt = 0;
@@ -225,13 +233,18 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       steerRef(id).current = st.steer;
       const p3 = sampleAt(map, st.s);
       if (id === selfId) selfSample = p3;
+      // Take-off: on the plane stretch the hero climbs away from the road, nose up, then levels out at cruising height.
+      const wantAlt = terrainAtS(map, st.s) === 2 && !(r.racers[id] && r.racers[id].corner >= map.corners.length) ? FLY_ALT : 0;
+      const climb = (wantAlt - st.alt) * Math.min(1, dt * CLIMB_RATE);
+      st.alt = reducedMotion ? wantAlt : st.alt + climb;
+      const pitch = reducedMotion ? 0 : Math.max(-0.12, Math.min(0.5, climb / Math.max(dt, 1e-3) * 0.22));
       const dir = map.corners[cornerOf]?.dir ?? 1;
       const lanePos = (i - (players.length - 1) / 2) * 2.2 + st.lat * dir;
       const g = groups.current[id];
       const drifting = drift >= 0;
       const crashing = crashAt > 0 && now - crashAt < CRASH_FLASH_MS;
       if (g) {
-        g.position.set(p3.x + Math.cos(p3.heading) * lanePos, 0, p3.z - Math.sin(p3.heading) * lanePos);
+        g.position.set(p3.x + Math.cos(p3.heading) * lanePos, st.alt, p3.z - Math.sin(p3.heading) * lanePos);
         const yaw = drifting ? dir * 0.7 * Math.sin(Math.PI * drift) : 0;
         g.rotation.set(0, p3.heading + yaw, 0);
         const body = bodies.current[id];
@@ -239,6 +252,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           // A miss plays out by what was hit; for people who asked for less motion the red flash alone remains.
           const k = crashing ? (now - crashAt) / CRASH_FLASH_MS : 0;
           const move = crashing && !reducedMotion;
+          body.rotation.x = -pitch;
           body.rotation.z = move ? Math.sin(now / 25) * 0.12 : 0;
           body.rotation.y = move && st.hit === 'spin' ? (1 - (1 - k) * (1 - k)) * Math.PI * 2 : 0;
           body.position.y = !move ? 0 : st.hit === 'sink' || st.hit === 'zap' ? -0.5 * Math.sin(Math.PI * k) : Math.abs(Math.sin(k * Math.PI * 3)) * 0.6;
@@ -253,11 +267,13 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           });
         }
       }
+      if (lane && lane.corner >= map.corners.length && now - lane.since >= lane.cruiseMs) nextDance[id] = i;
       nextKinds[id] = vehicleFor(terrainAtS(map, st.s));
       nextFlash[id] = crashing;
     });
 
     setKinds((cur) => (players.every((p) => cur[p.studentId] === nextKinds[p.studentId]) ? cur : nextKinds));
+    setDancing((cur) => (players.every((p) => cur[p.studentId] === nextDance[p.studentId]) ? cur : nextDance));
     setFlash((cur) => (players.every((p) => Boolean(cur[p.studentId]) === nextFlash[p.studentId]) ? cur : nextFlash));
 
     // Far from the road the land takes the colour of the terrain the viewer is on.
@@ -275,10 +291,11 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     const ch = camHeading.current.v;
     const fx = Math.sin(ch);
     const fz = Math.cos(ch);
-    const want = tmpVec.set(hx - fx * CAM_BACK, CAM_HEIGHT, hz - fz * CAM_BACK);
+    const selfAlt = states.current[selfId]?.alt ?? 0;
+    const want = tmpVec.set(hx - fx * CAM_BACK, CAM_HEIGHT + selfAlt * 0.75, hz - fz * CAM_BACK);
     camPos.current.lerp(want, Math.min(1, dt * 7));
     camera.position.copy(camPos.current);
-    camera.lookAt(hx + fx * CAM_AHEAD, 1, hz + fz * CAM_AHEAD);
+    camera.lookAt(hx + fx * CAM_AHEAD, 1 + selfAlt * 0.6, hz + fz * CAM_AHEAD);
     // A right word typed at the last moment: the view widens and streaks rush past, then it settles.
     const mine = r.badges[selfId];
     if (mine && mine.seq !== lastSeq.current) {
@@ -330,7 +347,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           <group key={p.studentId} ref={(g) => { groups.current[p.studentId] = g; }}>
             <group ref={(g) => { bodies.current[p.studentId] = g; }}>
               <RaceRig3D vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
-                steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} />
+                dance={dancing[p.studentId] !== undefined ? danceStyleForSeat(DANCE_COUNT - 24 + (dancing[p.studentId] * 5) % 24) : null} steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} />
             </group>
             <group ref={(g) => { sparks.current[p.studentId] = g; }} visible={false}>
               {Array.from({ length: PARTICLES }, (_, n) => (

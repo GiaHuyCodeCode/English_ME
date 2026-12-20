@@ -74,7 +74,22 @@ export function createPvpSocket(opts: PvpSocketOptions) {
     pingTimer = null;
   };
 
+  // An answer typed while the phone's socket is dead (or dies as it is sent) is kept and sent as soon as a socket is open
+  // again: the server ignores one for a word that is already over, so replaying is safe.
+  let pendingAnswer: ClientMessage | null = null;
   const send = (msg: ClientMessage) => {
+    if (msg.type === 'answer') {
+      pendingAnswer = msg;
+      if (ws && ws.readyState === 1) {
+        try { ws.send(JSON.stringify(msg)); } catch { return; }
+        // No sign of life from the server shortly after: the socket is a zombie. Replace it; the answer is replayed.
+        const sentAt = now();
+        setTimeout(() => {
+          if (pendingAnswer === msg && lastMsgAt < sentAt) { send({ type: 'ping', data: { t: sentAt } }); setTimeout(() => { if (pendingAnswer === msg && lastMsgAt < sentAt) recycle(); }, 1200); }
+        }, 1500);
+      }
+      return;
+    }
     if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
   };
 
@@ -104,6 +119,7 @@ export function createPvpSocket(opts: PvpSocketOptions) {
         everOpened = true;
         lastDetail = '';
         opts.onStatus('open');
+        if (pendingAnswer) { const m = pendingAnswer; pendingAnswer = null; try { socket.send(JSON.stringify(m)); } catch { /* retried on the next open */ pendingAnswer = m; } }
         stopPing();
         pingTimer = setInterval(() => send({ type: 'ping', data: { t: now() } }), PING_EVERY_MS);
       };
@@ -115,6 +131,7 @@ export function createPvpSocket(opts: PvpSocketOptions) {
         } catch {
           return;
         }
+        if (msg.type === 'race_judgment' || msg.type === 'race_wrong' || msg.type === 'answer_rejected' || msg.type === 'race_corner' || msg.type === 'question_result' || msg.type === 'audition_judgment' || msg.type === 'question_start') pendingAnswer = null;
         if (msg.type === 'pong') send({ type: 'rtt', data: { ms: Math.max(0, now() - msg.data.t) } });
         opts.onMessage(msg);
       };
