@@ -19,7 +19,7 @@ export interface DanceJoints {
  * A table move: every joint angle is `base + amp * sin(h * p + ph)` where p is the phase of the two-beat loop and h a
  * whole number, so each of these loops exactly like the hand-written moves above.
  */
-type Ch = { b?: Vec3; a?: Vec3; h?: number; ph?: number };
+type Ch = { b?: Vec3; a?: Vec3; h?: number; ph?: number; a2?: Vec3; h2?: number; ph2?: number };
 interface TableMove {
   name: string;
   hips?: { a: number; h: number; ph?: number };
@@ -151,6 +151,37 @@ const TABLE_MOVES: TableMove[] = [
   { name: 'Hạ thấp xoay hông', hips: { a: 0.03, h: 2 }, yaw: { a: 0.6, h: 1 }, spine: { b: [0.3, 0, 0], a: [0, 0.3, 0], h: 1 },
     legL: { b: [0.45, 0, -0.35], a: [0.1, 0, 0], h: 2 }, legR: { b: [0.45, 0, 0.35], a: [0.1, 0, 0], h: 2 },
     armL: { b: [-0.6, 0, -0.5], a: [0.5, 0, 0.3], h: 1 }, armR: { b: [-0.6, 0, 0.5], a: [0.5, 0, -0.3], h: 1, ph: PI } },
+  // Looser, layered moves: each joint swings on its own beat plus a smaller second swing, so limbs overlap like a real body.
+  { name: 'Groove nhún vai', hips: { a: 0.045, h: 2 }, spine: { b: [0.12, 0, 0], a: [0.05, 0.25, 0.14], h: 1, a2: [0.06, 0, 0], h2: 2 }, head: { a: [0.1, 0.2, 0.1], h: 1, ph: 0.7 },
+    armL: { b: [-0.5, 0, -0.35], a: [0.5, 0, 0.12], h: 1, a2: [0.25, 0, 0], h2: 2, ph2: 0.6 }, armR: { b: [-0.5, 0, 0.35], a: [0.5, 0, -0.12], h: 1, ph: PI, a2: [0.25, 0, 0], h2: 2, ph2: 0.6 },
+    legL: { b: [0, 0, -0.1], a: [0.15, 0, 0], h: 2 }, legR: { b: [0, 0, 0.1], a: [0.15, 0, 0], h: 2, ph: PI } },
+  { name: 'Lasso xoay tay', yaw: { a: 0.25, h: 1 }, hips: { a: 0.04, h: 2 }, spine: { a: [0.08, 0.2, 0], h: 1 },
+    armR: { b: [-2.5, 0, 0.5], a: [0.25, 0, 0.5], h: 1, ph: PI / 2, a2: [0.12, 0, 0], h2: 2 }, armL: { b: [-0.3, 0, -0.4], a: [0.25, 0, 0.1], h: 2 },
+    legL: { b: [0, 0, -0.2], a: [0.2, 0, 0], h: 2 }, legR: { b: [0, 0, 0.2], a: [0.2, 0, 0], h: 2, ph: PI } },
+  { name: 'Bước sang ngang', yaw: { a: 0.18, h: 1 }, hips: { a: 0.05, h: 2 }, spine: { a: [0, 0, 0.2], h: 1 }, head: { a: [0, 0.2, 0.12], h: 1, ph: 0.5 },
+    legL: { b: [0, 0, -0.18], a: [0.35, 0, -0.2], h: 1 }, legR: { b: [0, 0, 0.18], a: [0.35, 0, 0.2], h: 1, ph: PI },
+    armL: { b: [-0.8, 0, -0.5], a: [0.4, 0, 0.25], h: 1, ph: PI / 2 }, armR: { b: [-0.8, 0, 0.5], a: [0.4, 0, -0.25], h: 1, ph: PI / 2 + PI } },
+  { name: 'Búng ngón tay', hips: { a: 0.04, h: 4 }, spine: { b: [0.08, 0, 0], a: [0, 0.15, 0.1], h: 2 }, head: { a: [0.12, 0.25, 0], h: 2 },
+    armL: { b: [-1.2, 0, -0.3], a: [0.3, 0, 0.1], h: 2, a2: [0.15, 0, 0], h2: 4 }, armR: { b: [-1.2, 0, 0.3], a: [0.3, 0, -0.1], h: 2, ph: PI, a2: [0.15, 0, 0], h2: 4 },
+    legL: { b: [0.1, 0, -0.1], a: [0.1, 0, 0], h: 2 }, legR: { b: [0.1, 0, 0.1], a: [0.1, 0, 0], h: 2, ph: PI } },
+  { name: 'Lướt trượt chân', yaw: { a: 0.35, h: 1, ph: 0.4 }, hips: { a: 0.03, h: 2 }, spine: { b: [0.1, 0, 0], a: [0, 0.2, 0.1], h: 1 },
+    legL: { a: [0.5, 0, 0.1], h: 1, a2: [0.1, 0, 0], h2: 2 }, legR: { a: [0.5, 0, -0.1], h: 1, ph: PI, a2: [0.1, 0, 0], h2: 2 },
+    armL: { b: [-0.4, 0, -0.9], a: [0.2, 0, 0.3], h: 1, ph: 0.8 }, armR: { b: [-0.4, 0, 0.9], a: [0.2, 0, -0.3], h: 1, ph: 0.8 + PI } },
+  { name: 'Vẫy chào khán giả', hips: { a: 0.04, h: 2 }, spine: { a: [0, 0.12, 0.1], h: 1 }, head: { a: [0, 0.3, 0.15], h: 1 },
+    armR: { b: [-2.0, 0, 0.6], a: [0.1, 0, 0.45], h: 4 }, armL: { b: [-0.3, 0, -0.3], a: [0.2, 0, 0.1], h: 2 },
+    legL: { b: [0, 0, -0.12], a: [0.1, 0, 0], h: 2 }, legR: { b: [0, 0, 0.12], a: [0.1, 0, 0], h: 2, ph: PI } },
+  { name: 'Đẩy ngực cuộn người', hips: { a: 0.06, h: 2, ph: 0.5 }, spine: { a: [0.35, 0, 0], h: 2, ph: 0.3, a2: [0, 0.15, 0], h2: 1 }, head: { a: [-0.25, 0, 0], h: 2, ph: 0.9 },
+    armL: { b: [-0.4, 0, -0.5], a: [0.35, 0, 0.2], h: 2, ph: 0.9 }, armR: { b: [-0.4, 0, 0.5], a: [0.35, 0, -0.2], h: 2, ph: 0.9 },
+    legL: { b: [0.2, 0, -0.15], a: [0.2, 0, 0], h: 2, ph: 0.3 }, legR: { b: [0.2, 0, 0.15], a: [0.2, 0, 0], h: 2, ph: 0.3 } },
+  { name: 'Chỉ tay lên xuống', hips: { a: 0.07, h: 2, ph: 1 }, spine: { b: [0.05, 0, 0], a: [0.2, 0, 0.3], h: 1 }, head: { a: [0.2, 0, -0.2], h: 1, ph: 0.6 },
+    armL: { b: [-0.6, 0, -0.2], a: [1.4, 0, 0], h: 1, ph: 0.2, a2: [0.2, 0, 0], h2: 2 }, armR: { b: [-0.6, 0, 0.2], a: [1.4, 0, 0], h: 1, ph: 0.2 + PI, a2: [0.2, 0, 0], h2: 2 },
+    legL: { b: [0.25, 0, -0.3], a: [0.3, 0, 0], h: 2, ph: PI }, legR: { b: [0.25, 0, 0.3], a: [0.3, 0, 0], h: 2 } },
+  { name: 'Nhún nhảy tung tăng', hips: { a: 0.09, h: 4, ph: PI / 2 }, spine: { b: [0.1, 0, 0], a: [0.06, 0, 0.1], h: 2 }, head: { a: [0.1, 0, 0.12], h: 2, ph: 0.4 },
+    armL: { b: [-0.9, 0, -0.5], a: [0.6, 0, 0.1], h: 2, ph: PI, a2: [0.15, 0, 0], h2: 4 }, armR: { b: [-0.9, 0, 0.5], a: [0.6, 0, -0.1], h: 2, a2: [0.15, 0, 0], h2: 4 },
+    legL: { b: [0.1, 0, -0.12], a: [0.45, 0, 0], h: 2, ph: PI }, legR: { b: [0.1, 0, 0.12], a: [0.45, 0, 0], h: 2 } },
+  { name: 'Tay uốn lượn', hips: { a: 0.04, h: 2 }, spine: { a: [0.12, 0.18, 0], h: 1 }, head: { a: [0.08, 0.2, 0.1], h: 1, ph: 0.9 },
+    armL: { b: [-0.9, 0, -1.0], a: [0.7, 0, 0.35], h: 1, ph: 0, a2: [0.2, 0, 0.12], h2: 2, ph2: 1.1 }, armR: { b: [-0.9, 0, 1.0], a: [0.7, 0, -0.35], h: 1, ph: 1.4, a2: [0.2, 0, -0.12], h2: 2, ph2: 2.5 },
+    legL: { b: [0, 0, -0.12], a: [0.12, 0, 0], h: 1 }, legR: { b: [0, 0, 0.12], a: [0.12, 0, 0], h: 1, ph: PI } },
 ];
 
 const BASE_NAMES = ['Sóng tay', 'Nhún nhảy', 'Robot', 'Xoay vòng', 'Lắc hông', 'Chữ V'] as const;
@@ -274,7 +305,8 @@ const add = (b: Vec3, a: Vec3, w: number): Vec3 => [b[0] + a[0] * w, b[1] + a[1]
 
 function tableMove(m: TableMove, p: number, base: DanceJoints): DanceJoints {
   const ch = (c: Ch | undefined, rest: Vec3): Vec3 =>
-    c ? add(c.b ?? rest, c.a ?? [0, 0, 0], Math.sin((c.h ?? 1) * p + (c.ph ?? 0))) : rest;
+    c ? (c.a2 ? add(add(c.b ?? rest, c.a ?? [0, 0, 0], Math.sin((c.h ?? 1) * p + (c.ph ?? 0))), c.a2, Math.sin((c.h2 ?? 2) * p + (c.ph2 ?? 0)))
+      : add(c.b ?? rest, c.a ?? [0, 0, 0], Math.sin((c.h ?? 1) * p + (c.ph ?? 0)))) : rest;
   return {
     rootYaw: m.yaw ? m.yaw.a * Math.sin(m.yaw.h * p + (m.yaw.ph ?? 0)) : 0,
     hipsY: m.hips ? REST_Y + m.hips.a * Math.sin(m.hips.h * p + (m.hips.ph ?? 0)) : REST_Y,
