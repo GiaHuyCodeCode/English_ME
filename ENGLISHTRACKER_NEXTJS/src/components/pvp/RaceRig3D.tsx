@@ -46,7 +46,9 @@ const _at = new THREE.Vector3();
 const PHONE_GAP_MS = 60;
 let lastPaintAt = 0;
 
-function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number; self: boolean }) {
+function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number; self: boolean; dance: number | null }) {
+  const danceRef = useRef(dance);
+  danceRef.current = dance;
   const spriteRef = useRef<THREE.Sprite>(null);
   const crashedRef = useRef(crashed);
   crashedRef.current = crashed;
@@ -71,7 +73,7 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self }: { heroId
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current);
+    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current, danceRef.current);
     texture.needsUpdate = true;
   });
   useEffect(() => () => texture.dispose(), [texture]);
@@ -83,20 +85,20 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self }: { heroId
 }
 
 /** What the hero drives with: the wheel, oars and yoke are in the hero's own hands (see the sprite), plus a glass canopy; the whole vehicle leans into bends. */
-export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = false }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean }) {
+export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = false, dance = null }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean; dance?: number | null }) {
   const lean = useRef<THREE.Group>(null);
   useFrame(() => {
     const steer = steerRef.current;
     if (lean.current) {
       // Roll about the travel axis: kart and boat lean a little, the plane banks (wings dip toward the turn).
-      lean.current.rotation.z = -steer * (vehicle === 'plane' ? 0.45 : 0.16);
+      lean.current.rotation.z = dance !== null ? 0 : -steer * (vehicle === 'plane' ? 0.45 : 0.16);
     }
   });
   return (
     <group ref={lean}>
-      <VehicleBody vehicle={vehicle} color={color} />
-      <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={vehicle === 'plane' ? 0.3 : 0} self={self} />
-      {vehicle === 'plane' && (
+      {dance === null && <VehicleBody vehicle={vehicle} color={color} />}
+      <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={dance !== null ? 0 : vehicle === 'plane' ? 0.3 : 0} self={self} dance={dance} />
+      {vehicle === 'plane' && dance === null && (
         <mesh position={[0, 2.05, 0.1]} scale={[1.25, 1.35, 1.7]}>
           <sphereGeometry args={[1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
           <meshStandardMaterial color="#d6ecff" transparent opacity={0.22} depthWrite={false} side={THREE.DoubleSide} />

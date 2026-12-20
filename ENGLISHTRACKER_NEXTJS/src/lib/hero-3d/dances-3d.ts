@@ -304,3 +304,42 @@ export function shameJoints(timeSec: number): DanceJoints {
     legR: [0, 0, 0.06],
   };
 }
+
+/** How hard each beat is leaned into: the motion rushes at the beat and holds a moment, instead of a metronome sine. */
+const ACCENT = 0.55;
+/** The head, trunk and arms trail the body by a few milliseconds, the way a loose limb follows through. */
+const FOLLOW_THROUGH_SEC = 0.09;
+const SNAPPY_STYLE = 2; // the robot is meant to be stiff
+
+const mixVec = (a: Vec3, b: Vec3, w: number): Vec3 => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+
+/**
+ * `danceJoints` made to read as a person dancing rather than a loop playing: accents on the beat (time is eased inside
+ * each beat), head / spine / arms that follow through a moment late, a knee dip on the downbeat and a slow shift of
+ * weight from side to side across four beats. Still a pure function of time and tempo, so everyone stays in step.
+ */
+export function naturalJoints(style: number, timeSec: number, bpm: number): DanceJoints {
+  const id = danceStyleForSeat(style);
+  if (id === SNAPPY_STYLE) return danceJoints(style, timeSec, bpm);
+  const warp = (t: number): number => {
+    const b = (t * bpm) / 60;
+    const whole = Math.floor(b);
+    const f = b - whole;
+    return ((whole + f - (ACCENT * Math.sin(TAU * f)) / TAU) * 60) / bpm;
+  };
+  const j = danceJoints(style, warp(timeSec), bpm);
+  const lag = danceJoints(style, warp(timeSec - FOLLOW_THROUGH_SEC), bpm);
+  const beat = (timeSec * bpm) / 60;
+  const dip = 0.5 + 0.5 * Math.cos(TAU * beat); // 1 on the beat, 0 half-way
+  const shift = Math.sin((Math.PI * beat) / 2); // one slow sway per four beats
+  return {
+    rootYaw: j.rootYaw + 0.07 * shift,
+    hipsY: j.hipsY - 0.022 * dip * dip,
+    spine: add(mixVec(j.spine, lag.spine, 0.4), [0, 0, 0.05], shift),
+    head: mixVec(j.head, lag.head, 0.65),
+    armL: mixVec(j.armL, lag.armL, 0.3),
+    armR: mixVec(j.armR, lag.armR, 0.3),
+    legL: j.legL,
+    legR: j.legR,
+  };
+}
