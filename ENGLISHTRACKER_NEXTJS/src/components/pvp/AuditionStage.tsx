@@ -125,6 +125,18 @@ export function AuditionStage({
   const selfWrong = a?.wrong[selfId] === true;
   useEffect(() => { if (selfWrong && !muted) playMiss(); }, [selfWrong]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // When a word ends, its answer is shown to everyone for a few seconds, even over the next word; a player who typed
+  // nothing (or too late) gets it spelled out, as in the race.
+  const [reveal, setReveal] = useState<{ key: string; answer: string; missed: boolean } | null>(null);
+  const lastRound = a?.lastRound ?? null;
+  useEffect(() => {
+    if (!lastRound) return;
+    const mineResult = lastRound.results.find((r) => r.playerId === selfId);
+    setReveal({ key: lastRound.questionId, answer: lastRound.answer, missed: !mineResult || mineResult.judgment === 'MISS' });
+    const t = setTimeout(() => setReveal(null), 3500);
+    return () => clearTimeout(t);
+  }, [lastRound?.questionId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const wrongRef = useRef<Record<string, true>>({});
   wrongRef.current = a?.wrong ?? {};
   const draw = (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => {
@@ -197,7 +209,9 @@ export function AuditionStage({
           <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         </div>
         <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} result={mine && mine.q === q?.questionId ? mine.j : null} />
-        {a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
+        {reveal
+          ? <p role="status" className={`rounded-md px-3 py-1.5 text-center text-sm ${reveal.missed ? 'bg-amber-400 font-bold text-[#1a1330]' : 'bg-black/40'}`}>{reveal.missed ? 'Hết giờ — đáp án: ' : 'Đáp án: '}<b className="text-base">{reveal.answer}</b></p>
+          : a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
       </div>
   );
 

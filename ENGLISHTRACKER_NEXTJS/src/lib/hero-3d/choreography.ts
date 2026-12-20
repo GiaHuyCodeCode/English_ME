@@ -6,12 +6,14 @@ import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, naturalJoints, type DanceJoints, 
  * like a chorus, and one move never plays twice in a row.
  */
 export const PHRASE_BEATS = 8;
-const CROSSFADE_BEATS = 1;
+const CROSSFADE_BEATS = 2;
 
 export interface Choreography {
   seed: number;
   /** Move index for each phrase of the song. */
   phrases: number[];
+  /** Whether each phrase is danced as a mirror image (left and right swapped), so a move returns looking different. */
+  mirrored: boolean[];
 }
 
 function rng(seed: number): () => number {
@@ -47,7 +49,8 @@ export function choreographyFor(seed: number, durationSec: number, bpm: number):
     first = false;
     phrases.push(...round);
   }
-  return { seed, phrases: phrases.slice(0, count) };
+  const mirrored = Array.from({ length: count }, () => next() < 0.5);
+  return { seed, phrases: phrases.slice(0, count), mirrored };
 }
 
 export interface MoveAt {
@@ -80,11 +83,21 @@ function mixYaw(a: number, b: number, w: number): number {
   return a + d * w;
 }
 
+const flip = (v: Vec3): Vec3 => [v[0], -v[1], -v[2]];
+/** The same move as a mirror image: left and right swap and every sideways or twisting angle reverses. */
+function mirror(j: DanceJoints): DanceJoints {
+  return { rootYaw: -j.rootYaw, hipsY: j.hipsY, spine: flip(j.spine), head: flip(j.head), armL: flip(j.armR), armR: flip(j.armL), legL: flip(j.legR), legR: flip(j.legL) };
+}
+const danced = (c: Choreography, phrase: number, move: number, t: number, bpm: number): DanceJoints => {
+  const j = naturalJoints(move, t, bpm);
+  return c.mirrored?.[phrase] ? mirror(j) : j;
+};
+
 export function choreoJoints(c: Choreography, timeSec: number, bpm: number): DanceJoints {
   const at = moveAt(c, timeSec, bpm);
-  const now = naturalJoints(at.move, timeSec, bpm);
+  const now = danced(c, at.phrase, at.move, timeSec, bpm);
   if (at.from === null) return now;
-  const old = naturalJoints(at.from, timeSec, bpm);
+  const old = danced(c, at.phrase - 1, at.from, timeSec, bpm);
   const w = smooth(at.blend);
   return {
     rootYaw: mixYaw(old.rootYaw, now.rootYaw, w),
