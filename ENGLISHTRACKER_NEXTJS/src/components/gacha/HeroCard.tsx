@@ -54,11 +54,12 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
     if (!canvas || !ctx) return;
     const fxInfo = resolveHeroSignatureFx(hero.id, card.star, 'finisher', true);
     const heroOff = document.createElement('canvas');
-    heroOff.width = 320;
-    heroOff.height = 240;
+    heroOff.width = 256;
+    heroOff.height = 192;
     const heroCtx = heroOff.getContext('2d');
     if (!heroCtx) return;
 
+    const sx0 = canvas.width / 160;
     let raf = 0;
     const start = performance.now();
     const dur = 2000;
@@ -70,6 +71,10 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
       const moveT = pose === 'windup' ? t / 0.25 : pose === 'attack' ? (t - 0.25) / 0.57 : (t - 0.82) / 0.18;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.beginPath();
+      ctx.ellipse(46 * sx0, 64 * sx0 + canvas.width * 0.12, canvas.width * 0.13, canvas.width * 0.03, 0, 0, Math.PI * 2);
+      ctx.fill();
       if (fxInfo.phases.length) {
         drawHeroUltiTimeline(ctx, fxInfo.phases, t, 'back', card.star * 17);
       }
@@ -86,9 +91,13 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         withPixelFx: false,
         useBake: false,
       });
-      // Position the 3D hero on the left third of the 480x270 16:9 stage so Ulti effects shine unobstructed.
-      const lungeX = pose === 'attack' ? Math.round(Math.sin(moveT * Math.PI) * 34) : 0;
-      ctx.drawImage(heroOff, 8 + lungeX, 24, 300, 225);
+      // The Ulti FX grid is 160x112 (hero anchor ~(46,64), target ~(108,58)) scaled uniformly to the canvas, so the
+      // hero is sized like in the arena (~40% of stage width) and centred on that anchor to line up with the effects.
+      const sx = canvas.width / 160;
+      const heroW = Math.round(canvas.width * 0.42);
+      const heroH = Math.round(heroW * 0.75);
+      const lungeX = pose === 'attack' ? Math.round(Math.sin(moveT * Math.PI) * 5 * sx) : 0;
+      ctx.drawImage(heroOff, Math.round(46 * sx - heroW / 2) + lungeX, Math.round(64 * sx - heroH * 0.55), heroW, heroH);
 
       if (fxInfo.phases.length) {
         drawHeroUltiTimeline(ctx, fxInfo.phases, t, 'front', card.star * 31);
@@ -132,7 +141,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         </div>
         {previewUlti && (
           <div className="relative w-full overflow-hidden rounded-lg border border-white/15 bg-gradient-to-br from-[#0d111d] via-[#13192b] to-[#090b12]">
-            <canvas ref={previewCanvasRef} width={480} height={270} className="block aspect-video w-full" aria-label={`Xem thử Ulti của ${hero.name}`} />
+            <canvas ref={previewCanvasRef} width={480} height={336} className="block w-full [image-rendering:pixelated]" style={{ aspectRatio: '160 / 112' }} aria-label={`Xem thử Ulti của ${hero.name}`} />
           </div>
         )}
       </header>
