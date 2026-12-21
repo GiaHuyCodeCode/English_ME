@@ -70,7 +70,8 @@ export function PvpAnswerPanel({
     const h = promptRef.current?.offsetHeight ?? 0;
     if (h > promptMin) setPromptMin(h);
   });
-  const solved = Boolean(learn && q && learn.questionId === q.questionId);
+  // The card stays up after the word closes (the racer's corner ends at once), until the next word clears it.
+  const solved = Boolean(learn && (!q || learn.questionId === q.questionId));
   // A wrong try is answered in the prompt box too: for the second the box is locked it shows what was typed, struck out.
   const wrongNow = Boolean((compactProp || timeBar) && q && locked && !solved);
   const shownKind = q?.hints[0]?.kind ?? null;
@@ -140,7 +141,10 @@ export function PvpAnswerPanel({
 
       {compact ? <div className={styles.group}>{head}{promptEl}{cover}</div> : promptEl}
 
-      {timeBar && q && <RhythmBar startedAt={q.startedAt} timeoutMs={q.timeoutMs} active={!result} />}
+      {/* Kept (hidden) between words so the dock never changes height. */}
+      {timeBar && (q
+        ? <RhythmBar startedAt={q.startedAt} timeoutMs={q.timeoutMs} active={!result} />
+        : <div className="invisible" aria-hidden="true"><RhythmBar startedAt={0} timeoutMs={1} active={false} /></div>)}
 
       {q && q.choices.length > 0 ? (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Chọn đáp án">

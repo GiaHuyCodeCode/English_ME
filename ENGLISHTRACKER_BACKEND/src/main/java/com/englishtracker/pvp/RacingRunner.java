@@ -193,6 +193,18 @@ public class RacingRunner implements ModeRunner {
     }
 
     /** The racer's word is over (answered, or out of time): score it, tell everyone, and start their next cruise. */
+    private static Map<String, Object> learnData(String questionId, CardData c) {
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("questionId", questionId);
+        d.put("word", c.word() == null ? "" : c.word().trim());
+        d.put("phonetic", c.phonetic());
+        d.put("synonyms", c.synonyms() == null ? List.of() : c.synonyms());
+        d.put("example", c.example());
+        d.put("meaning", c.meaning());
+        d.put("audioUrl", c.audioUrl());
+        return d;
+    }
+
     private void closeWindow(Race r, UUID who, int corner) {
         if (r.engine.removed(who) || !r.engine.isOpen(who) || r.engine.corner(who) != corner) return;
         Question q = r.word(corner);
@@ -240,6 +252,8 @@ public class RacingRunner implements ModeRunner {
                     d.put("elapsedMs", nowMs.getAsLong() - r.windowStartedAt.get(student));
                     sendAll(room, new ServerMessage("race_judgment", d));
                     // A right word closes the racer's corner at once: they drift round the bend and run on.
+                    Question done = r.word(r.engine.corner(student));
+                    out.send(student, new ServerMessage("audition_learn", learnData(questionId, done.card())));
                     closeWindow(r, student, r.engine.corner(student));
                 }
                 case WRONG, LOCKED -> {

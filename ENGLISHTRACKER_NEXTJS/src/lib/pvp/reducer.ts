@@ -73,6 +73,8 @@ export interface RaceView {
   items: Record<string, { item: NonNullable<RaceCornerResult['item']>; seq: number }>;
   /** The newest corner anyone closed with its word shown, i.e. the viewer's own. */
   lastCorner: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } | null;
+  /** The rest of the word card, sent to the viewer once their own answer is right. */
+  learn: AuditionLearn | null;
   ranking: AuditionStanding[] | null;
 }
 
@@ -143,6 +145,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       return {
         ...state,
         audition: state.audition && !again ? { ...state.audition, wrong: {}, learn: null } : state.audition,
+        race: state.race && !again ? { ...state.race, learn: null } : state.race,
         phase: 'question',
         countdownEndsAt: null,
         question: again && state.question ? { ...state.question, choices: msg.data.choices ?? state.question.choices } : {
@@ -190,7 +193,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         race: {
           corners: msg.data.corners, cruiseMs: msg.data.cruiseMs, windowMs: msg.data.windowMs,
           trackLength: msg.data.trackLength, mystery: msg.data.mysteryCorners, positions: {}, racers: {},
-          startedAt: now, wrong: {}, badges: {}, items: {}, lastCorner: null, ranking: null,
+          startedAt: now, wrong: {}, badges: {}, items: {}, lastCorner: null, learn: null, ranking: null,
         },
       };
     case 'race_cruise': {
@@ -278,6 +281,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         },
       };
     case 'audition_learn': {
+      if (state.race) return { ...state, race: { ...state.race, learn: msg.data } };
       if (!state.audition) return state;
       return { ...state, audition: { ...state.audition, learn: msg.data } };
     }

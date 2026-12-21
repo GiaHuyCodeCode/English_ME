@@ -347,7 +347,7 @@ export function RaceTrack({
 
   const dockNode = (
     <>
-      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel head={headRow} question={q} locked={locked} onAnswer={submit} playClip={playClip} now={now} compact sfx={!muted} reveal={race?.lastCorner ? { answer: race.lastCorner.answer, missed: race.lastCorner.results.find((r) => r.playerId === selfId)?.judgment === 'MISS' } : null} result={judged && mineBadge ? mineBadge.judgment : null} />{status && <p role="status" className="text-center text-sm font-bold">{status}</p>}</div>
+      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel head={headRow} question={q} locked={locked} onAnswer={submit} playClip={playClip} now={now} compact sfx={!muted} learn={race?.learn ?? null} reveal={race?.lastCorner ? { answer: race.lastCorner.answer, missed: race.lastCorner.results.find((r) => r.playerId === selfId)?.judgment === 'MISS' } : null} result={judged && mineBadge ? mineBadge.judgment : null} />{/* Read out only: a visible line here would resize the dock; the answer box itself shows wrong/right. */}<p role="status" className="sr-only">{status}</p></div>
     </>
   );
 
