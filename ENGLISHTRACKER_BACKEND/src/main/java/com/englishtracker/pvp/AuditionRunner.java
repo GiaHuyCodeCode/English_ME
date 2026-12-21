@@ -23,6 +23,11 @@ public class AuditionRunner implements ModeRunner {
     static final long MIN_WINDOW_MS = 9_000;
     static final int MIN_ROUNDS = 3;
     static final long ROOM_LINGER_MS = 60_000;
+    /**
+     * The end of every word's slot is kept free of typing: the word closes this long before the next one opens, so its
+     * answer is on screen while it is still that word's turn and never appears over the next word.
+     */
+    static final long REVEAL_MS = 2_500;
     /** The rest between the two halves: sixteen beats in which everyone dances without a word to type. */
     static final int BREAK_BEATS = 16;
     /** After the last word the whole stage dances on for this long before the standings. */
@@ -159,6 +164,9 @@ public class AuditionRunner implements ModeRunner {
         return s.firstWindowAt + round * s.windowMs + (s.breakAfter > 0 && round >= s.breakAfter ? s.breakMs : 0);
     }
 
+    /** How much of a word's slot is open for typing; the rest shows the answer. */
+    private static long typingMs(Show s) { return Math.max(1_000, s.windowMs - REVEAL_MS); }
+
     private void startRound(Show s, int round) {
         s.round = round;
         long start = roundStart(s, round);
@@ -166,11 +174,11 @@ public class AuditionRunner implements ModeRunner {
         s.current = q;
         s.revealed.clear();
         s.roundStartedAt = nowMs.getAsLong();
-        s.engine.startRound(q, s.roundStartedAt, s.windowMs);
+        s.engine.startRound(q, s.roundStartedAt, typingMs(s));
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("questionId", q.id());
         d.put("index", round + 1);
-        d.put("timeoutMs", s.windowMs);
+        d.put("timeoutMs", typingMs(s));
         if (!q.choices().isEmpty()) d.put("choices", q.choices());
         sendAll(s.room, new ServerMessage("question_start", d));
         // One hint per word, drawn at random from the kinds the room allows, shown for the whole window.
@@ -178,7 +186,7 @@ public class AuditionRunner implements ModeRunner {
             PlannedHint pick = q.hints().get(rng.nextInt(q.hints().size()));
             reveal(s, new PlannedHint(0, 0, pick.kind(), pick.text(), pick.audioUrl()));
         }
-        at(s, start + s.windowMs, () -> closeRound(s));
+        at(s, start + typingMs(s), () -> closeRound(s));
     }
 
     private void reveal(Show s, PlannedHint h) {
@@ -203,10 +211,12 @@ public class AuditionRunner implements ModeRunner {
             sendAll(s.room, new ServerMessage("audition_outro", Map.of("durationMs", OUTRO_MS)));
             at(s, nowMs.getAsLong() + OUTRO_MS, () -> finish(s));
         } else if (next == s.breakAfter && s.breakMs > 0) {
-            sendAll(s.room, new ServerMessage("audition_break", Map.of("durationMs", s.breakMs)));
+            // The rest runs from now to the next word's slot, so it includes the moment the answer stays up.
+            sendAll(s.room, new ServerMessage("audition_break", Map.of("durationMs", Math.max(s.breakMs, roundStart(s, next) - nowMs.getAsLong()))));
             at(s, roundStart(s, next), () -> startRound(s, next));
         } else {
-            startRound(s, next);
+            // The answer stays up until the next word's slot opens, on the song's beat grid.
+            at(s, roundStart(s, next), () -> startRound(s, next));
         }
     }
 
@@ -263,7 +273,7 @@ public class AuditionRunner implements ModeRunner {
             Show s = shows.get(room.code());
             if (s != null && s.ended && s.endMessage != null) { out.send(student, s.endMessage); return; }
             if (s == null || s.ended || s.current == null) return;
-            long remaining = Math.max(0, s.windowMs - (nowMs.getAsLong() - s.roundStartedAt));
+            long remaining = Math.max(0, typingMs(s) - (nowMs.getAsLong() - s.roundStartedAt));
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("questionId", s.current.id());
             d.put("index", s.round + 1);

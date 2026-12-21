@@ -144,6 +144,12 @@ export function AuditionStage({
     return () => clearTimeout(t);
   }, [lastRound?.questionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A new word opening ends the old word's answer at once, so it is never seen over the next word.
+  useEffect(() => { if (view.question) setReveal(null); }, [view.question?.questionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // While the answer is up, the label still names the word that just ended.
+  const lastIndex = useRef(0);
+  if (view.question) lastIndex.current = view.question.index;
+
   const wrongRef = useRef<Record<string, true>>({});
   wrongRef.current = a?.wrong ?? {};
   const draw = (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => {
@@ -212,7 +218,7 @@ export function AuditionStage({
   const dockNode = (
       <div className="mx-auto grid w-full max-w-[720px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur">
         <div className="flex items-center justify-between gap-2 text-sm">
-          <p className="shrink-0 font-bold">{q ? `Từ ${q.index}/${total}` : resting ? 'Nghỉ giữa hiệp' : finale ? 'Về đích!' : 'Chuẩn bị…'}</p>
+          <p className="shrink-0 font-bold">{q ? `Từ ${q.index}/${total}` : reveal && lastIndex.current > 0 && !resting ? `Từ ${lastIndex.current}/${total}` : resting ? 'Nghỉ giữa hiệp' : finale ? 'Về đích!' : 'Chuẩn bị…'}</p>
           {/* The word that just ended: only its answer, in the header, so it is not mistaken for the open word's. */}
           {(reveal || (a?.lastRound && !q)) && (
             <p role="status" aria-label="Đáp án từ trước" className={`min-w-0 flex-1 truncate rounded-md px-3 py-1 text-center text-base font-extrabold ${reveal?.missed ? 'bg-amber-400 text-[#1a1330]' : 'bg-black/40'}`}>{reveal ? reveal.answer : a?.lastRound?.answer}</p>

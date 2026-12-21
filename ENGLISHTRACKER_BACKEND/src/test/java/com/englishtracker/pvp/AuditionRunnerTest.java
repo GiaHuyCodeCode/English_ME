@@ -88,7 +88,7 @@ class AuditionRunnerTest {
         scheduler.runUntil(start);
         assertEquals(qid(a), qid(b));
         assertEquals(qid(a), qid(c));
-        assertEquals(WINDOW, out.last(a, "question_start").data().get("timeoutMs"));
+        assertEquals(WINDOW - AuditionRunner.REVEAL_MS, out.last(a, "question_start").data().get("timeoutMs"));
         assertEquals(RoomStatus.IN_MATCH, room.status());
     }
 
@@ -109,7 +109,7 @@ class AuditionRunnerTest {
     void theTimeOnThePlayersOwnClockIsWhatCounts() {
         everyoneReadyAndStart();
         // The server sees the answer 800 ms after the 40 percent line; the player's own clock says it was on the line.
-        long line = WINDOW * 40 / 100;
+        long line = (WINDOW - AuditionRunner.REVEAL_MS) * 40 / 100;
         scheduler.runUntil(firstWindowAt() + line + 800);
         runner.onAnswer(room, a, qid(a), wordOf(qid(a)), line);
         assertEquals("PERFECT", out.last(a, "audition_judgment").data().get("judgment"));
@@ -236,13 +236,28 @@ class AuditionRunnerTest {
     }
 
     @Test
+    void theAnswerIsShownBeforeTheNextWordOpens() {
+        everyoneReadyAndStart();
+        long open = firstWindowAt();
+        scheduler.runUntil(open + WINDOW - AuditionRunner.REVEAL_MS - 1);
+        assertNull(out.last(a, "audition_round"), "the word is still open");
+        scheduler.runUntil(open + WINDOW - AuditionRunner.REVEAL_MS);
+        assertEquals(qid(a), out.last(a, "audition_round").data().get("questionId"));
+        String first = qid(a);
+        scheduler.runUntil(open + WINDOW - 1);
+        assertEquals(first, qid(a), "the next word waits for its own slot");
+        scheduler.runUntil(open + WINDOW);
+        assertNotEquals(first, qid(a));
+    }
+
+    @Test
     void aPlayerWhoReconnectsMidWindowGetsTheOpenQuestionBack() {
         everyoneReadyAndStart();
         scheduler.runUntil(firstWindowAt() + 3_000);
         int before = out.to(b, "question_start").size();
         runner.syncQuestion(room, b);
         assertEquals(before + 1, out.to(b, "question_start").size());
-        assertEquals(WINDOW - 3_000, out.last(b, "question_start").data().get("timeoutMs"));
+        assertEquals(WINDOW - AuditionRunner.REVEAL_MS - 3_000, out.last(b, "question_start").data().get("timeoutMs"));
     }
 
     @Test
