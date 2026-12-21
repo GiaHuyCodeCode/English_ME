@@ -331,9 +331,8 @@ export function RaceTrack({
       </ScaledStage></div>
   );
 
-  const dockNode = (
-    <>
-      <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold">
+  const headRow = (
+    <div role="group" aria-label="Góc nhìn khúc cua" className="flex justify-center gap-2 text-xs font-bold">
         {!use3d && (['top', 'side'] as const).map((a) => (
           <button key={a} type="button" aria-pressed={angle === a} onClick={() => pickAngle(a)}
             className={`min-h-[36px] rounded-md border px-3 ${angle === a ? 'border-white bg-white/20' : 'border-white/30 opacity-80'}`}>
@@ -343,10 +342,12 @@ export function RaceTrack({
         {onToggleMute && (
           <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-9 w-9 place-items-center rounded-md border border-white/30 opacity-80">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         )}
-      </div>
+    </div>
+  );
 
-      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel question={q} locked={locked} onAnswer={submit} playClip={playClip} now={now} compact sfx={!muted} result={judged && mineBadge ? mineBadge.judgment : null} />{status && <p role="status" className="text-center text-sm font-bold">{status}</p>}</div>
-      {race?.lastCorner && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{race.lastCorner.answer}</b></p>}
+  const dockNode = (
+    <>
+      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel head={headRow} question={q} locked={locked} onAnswer={submit} playClip={playClip} now={now} compact sfx={!muted} learn={race?.learn ?? null} reveal={race?.lastCorner ? { answer: race.lastCorner.answer, missed: race.lastCorner.results.find((r) => r.playerId === selfId)?.judgment === 'MISS' } : null} result={judged && mineBadge ? mineBadge.judgment : null} />{/* Read out only: a visible line here would resize the dock; the answer box itself shows wrong/right. */}<p role="status" className="sr-only">{status}</p></div>
     </>
   );
 

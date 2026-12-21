@@ -100,6 +100,17 @@ class RacingRunnerTest {
     }
 
     @Test
+    void aRightAnswerSendsTheRacerTheRestOfTheWordCard() {
+        start();
+        scheduler.runUntil(windowOpens(0) + 500);
+        String id = qid(a);
+        runner.onAnswer(room, a, id, wordOf(id));
+        assertEquals(id, out.last(a, "audition_learn").data().get("questionId"));
+        assertEquals(wordOf(id), out.last(a, "audition_learn").data().get("word"));
+        assertTrue(out.to(b, "audition_learn").isEmpty(), "other racers get no card");
+    }
+
+    @Test
     void aCorrectAnswerIsBroadcastAtOnceAndAWrongOneOnlyAsAMarker() {
         start();
         scheduler.runUntil(windowOpens(0) + 500);

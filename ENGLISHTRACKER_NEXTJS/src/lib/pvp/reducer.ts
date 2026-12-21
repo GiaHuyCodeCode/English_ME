@@ -1,5 +1,5 @@
 import type {
-  AuditionOutcome, AuditionStanding, PvpHint, RaceCornerResult, PvpMatchEnd, PvpQuestionResult, PvpRoomData, ServerMessage,
+  AuditionLearn, AuditionOutcome, AuditionStanding, PvpHint, RaceCornerResult, PvpMatchEnd, PvpQuestionResult, PvpRoomData, ServerMessage,
 } from './protocol';
 
 export type PvpPhase = 'idle' | 'lobby' | 'countdown' | 'question' | 'between' | 'ended';
@@ -35,6 +35,8 @@ export interface AuditionView {
   /** Heroes whose latest try on the open word was wrong; they sulk instead of dancing. */
   wrong: Record<string, true>;
   lastRound: { questionId: string; answer: string; results: AuditionOutcome[] } | null;
+  /** What the viewer learnt by typing the open word right: the rest of its card, shown above the locked answer box. */
+  learn: AuditionLearn | null;
   ranking: AuditionStanding[] | null;
 }
 
@@ -71,6 +73,8 @@ export interface RaceView {
   items: Record<string, { item: NonNullable<RaceCornerResult['item']>; seq: number }>;
   /** The newest corner anyone closed with its word shown, i.e. the viewer's own. */
   lastCorner: { corner: number; questionId: string; answer: string; results: RaceCornerResult[] } | null;
+  /** The rest of the word card, sent to the viewer once their own answer is right. */
+  learn: AuditionLearn | null;
   ranking: AuditionStanding[] | null;
 }
 
@@ -140,7 +144,8 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       const again = state.question?.questionId === msg.data.questionId;
       return {
         ...state,
-        audition: state.audition && !again ? { ...state.audition, wrong: {} } : state.audition,
+        audition: state.audition && !again ? { ...state.audition, wrong: {}, learn: null } : state.audition,
+        race: state.race && !again ? { ...state.race, learn: null } : state.race,
         phase: 'question',
         countdownEndsAt: null,
         question: again && state.question ? { ...state.question, choices: msg.data.choices ?? state.question.choices } : {
@@ -188,7 +193,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         race: {
           corners: msg.data.corners, cruiseMs: msg.data.cruiseMs, windowMs: msg.data.windowMs,
           trackLength: msg.data.trackLength, mystery: msg.data.mysteryCorners, positions: {}, racers: {},
-          startedAt: now, wrong: {}, badges: {}, items: {}, lastCorner: null, ranking: null,
+          startedAt: now, wrong: {}, badges: {}, items: {}, lastCorner: null, learn: null, ranking: null,
         },
       };
     case 'race_cruise': {
@@ -272,9 +277,14 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         audition: {
           rounds: msg.data.rounds, windowMs: msg.data.windowMs, leadInMs: msg.data.leadInMs, songStartedAt: now,
           breakAfter: msg.data.breakAfter ?? 0, breakMs: msg.data.breakMs ?? 0, outroMs: msg.data.outroMs ?? 0, breakUntil: null, outroUntil: null, fireworks: 0,
-          scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: null,
+          scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, learn: null, ranking: null,
         },
       };
+    case 'audition_learn': {
+      if (state.race) return { ...state, race: { ...state.race, learn: msg.data } };
+      if (!state.audition) return state;
+      return { ...state, audition: { ...state.audition, learn: msg.data } };
+    }
     case 'audition_judgment': {
       const a = state.audition;
       if (!a) return state;
@@ -334,7 +344,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         question: null,
         audition: a
           ? { ...a, ranking: msg.data.ranking }
-          : { rounds: 0, windowMs: 0, leadInMs: 0, songStartedAt: now, breakAfter: 0, breakMs: 0, outroMs: 0, breakUntil: null, outroUntil: null, fireworks: 0, scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, ranking: msg.data.ranking },
+          : { rounds: 0, windowMs: 0, leadInMs: 0, songStartedAt: now, breakAfter: 0, breakMs: 0, outroMs: 0, breakUntil: null, outroUntil: null, fireworks: 0, scores: {}, combos: {}, feed: [], wrong: {}, lastRound: null, learn: null, ranking: msg.data.ranking },
       };
     }
     case 'error':
