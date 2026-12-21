@@ -63,6 +63,15 @@ export function RaceTrack({
   // The chase-cam 3D track needs WebGL; without it the flat corner views below stay in use.
   const [webgl, setWebgl] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  // On a wide screen the track keeps its 2:1 shape and is fitted to the height left over, so nothing needs scrolling.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
   useEffect(() => {
     setWebgl(hasWebGL());
     setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -222,7 +231,18 @@ export function RaceTrack({
         {gap && <p className={styles.gap}>Cách {nameOf(gap.id)} {gap.meters} m</p>}
         <RaceBanner text={banner?.text ?? null} bannerKey={banner?.key ?? ''} />
         <div className={styles.sign} aria-live="polite">
-          {finished ? 'Về đích! Chờ các hero còn lại…' : cornerOpen ? <><b>Khúc cua {cornerNo}/{corners}</b>{nextMystery ? <span className={styles.box}>?</span> : null}</> : cornerNo > 0 ? `Tới khúc cua ${cornerNo}/${corners}` : 'Xuất phát'}
+          {finished ? 'Về đích! Chờ các hero còn lại…' : cornerNo > 0 ? <>
+            <span className={styles.wordLabel}>{cornerOpen ? 'Từ' : 'Tới từ'}</span>
+            <span className={styles.roller} aria-hidden="true">
+              <span className={styles.reel} style={{ transform: `translateY(${-(cornerNo - 1) * 1.4}em)` }}>
+                {Array.from({ length: corners }, (_, i) => <span key={i} className={styles.reelNo}>{i + 1}</span>)}
+              </span>
+            </span>
+            <span className={styles.wordTotal}>/{corners}</span>
+            <span className="sr-only">{cornerOpen ? `Từ ${cornerNo} trên ${corners}` : `Sắp tới từ ${cornerNo} trên ${corners}`}</span>
+            {nextMystery ? <span className={styles.box}>?</span> : null}
+            {cornerOpen && cornerNo > 1 ? <i key={`new${cornerNo}`} className={styles.newWord} aria-hidden="true">Từ mới!</i> : null}
+          </> : 'Xuất phát'}
         </div>
 
         <div className={styles.strip} aria-hidden="true">
@@ -298,5 +318,5 @@ export function RaceTrack({
     </>
   );
 
-  return <PinnedMatch active background={theme.css} header={header} stage={stageNode} dock={dockNode} aspect={null} />;
+  return <PinnedMatch active background={theme.css} header={header} stage={stageNode} dock={dockNode} aspect={wide ? 2 : null} />;
 }

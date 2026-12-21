@@ -48,3 +48,13 @@
 .banner { padding: 3px 14px; border-radius: 6px; background: #10131f; color: #fff; font-size: 15px; font-weight: 800; animation: rise 1.4s ease-out 1 forwards; }
 .gap { position: absolute; top: 28px; left: 8px; z-index: 5; margin: 0; padding: 0 8px; border-radius: 999px; background: rgba(8,10,24,.72); color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .banner { animation: none; } }
+
+/* The word counter: a reel whose numbers roll up to the next word, so a new word is noticed even when eyes are on the track. */
+.wordLabel { font-weight: 800; }
+.roller { display: inline-block; height: 1.4em; line-height: 1.4em; overflow: hidden; min-width: 1.4em; text-align: center; border-radius: 4px; background: #10131f; color: #f0b429; font-weight: 900; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.reel { display: flex; flex-direction: column; transition: transform .55s cubic-bezier(.3, 1.4, .5, 1); }
+.reelNo { height: 1.4em; flex: none; padding: 0 .3em; }
+.wordTotal { font-weight: 800; opacity: .75; }
+.newWord { position: absolute; right: 0; top: 100%; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #10131f; color: #f0b429; font-size: 11px; font-style: normal; font-weight: 900; white-space: nowrap; pointer-events: none; animation: newWord 1.4s ease-out 1 forwards; }
+@keyframes newWord { 0% { transform: translateY(-6px) scale(.8); opacity: 0; } 15% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(4px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .reel { transition: none; } .newWord { animation: none; display: none; } }

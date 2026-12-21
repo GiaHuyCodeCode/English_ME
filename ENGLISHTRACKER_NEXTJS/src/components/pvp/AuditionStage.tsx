@@ -1,7 +1,6 @@
 'use client';
 
 import { Volume2, VolumeX } from 'lucide-react';
-import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
@@ -161,7 +160,7 @@ export function AuditionStage({
   const finale = Boolean(a?.outroUntil && now < a.outroUntil && !q);
 
   const stageNode = (
-      <div className="w-full"><ScaledStage baseWidth={640} baseHeight={340}>
+      <div className="w-full">
         <div data-stage className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
           <StageDecor theme={theme.id} />
           <i className={styles.dim} aria-hidden="true" />
@@ -199,7 +198,7 @@ export function AuditionStage({
             );
           })}
         </div>
-      </ScaledStage></div>
+      </div>
   );
 
   const dockNode = (
