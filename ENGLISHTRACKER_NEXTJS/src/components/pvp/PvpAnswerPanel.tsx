@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import type { PvpQuestionView } from '@/lib/pvp/reducer';
 import { playEnter } from '@/lib/pvp/answer-sfx';
@@ -34,6 +34,7 @@ export function PvpAnswerPanel({
   compact: compactProp = false,
   result = null,
   learn = null,
+  reveal = null,
 }: {
   question: PvpQuestionView | null;
   locked: boolean;
@@ -50,15 +51,27 @@ export function PvpAnswerPanel({
   result?: 'PERFECT' | 'GOOD' | 'MISS' | null;
   /** The rest of the word's card once it was typed right: the box locks and slides about the word appear above it. */
   learn?: AuditionLearn | null;
+  /** The word that just ended: its answer is written in the prompt box itself, where the hints were, so nothing resizes. */
+  reveal?: { answer: string; missed: boolean } | null;
 }) {
   const [text, setText] = useState('');
   const played = useRef(new Set<string>());
   const inputRef = useRef<HTMLInputElement>(null);
   const q = question;
+  // The prompt box never gets shorter than it has been, so the hints, the slides and the answer swap inside it
+  // without the stage above having to resize.
+  const promptRef = useRef<HTMLDivElement>(null);
+  const [promptMin, setPromptMin] = useState(0);
+  useLayoutEffect(() => {
+    const h = promptRef.current?.offsetHeight ?? 0;
+    if (h > promptMin) setPromptMin(h);
+  });
   const solved = Boolean(learn && q && learn.questionId === q.questionId);
   const shownKind = q?.hints[0]?.kind ?? null;
 
+  // A word left half typed when the time ran out is thrown away with it.
   useEffect(() => { setText(''); }, [q?.questionId]);
+  useEffect(() => { if (!q) setText(''); }, [q]);
 
   // The box is never disabled: a disabled input drops focus, and on a phone that closes the keyboard, so the player
   // would have to tap it again after every word. It stays focused through the lock after a wrong answer, the corner
@@ -94,7 +107,8 @@ export function PvpAnswerPanel({
     <div className={compact ? styles.dock : styles.panel} data-dock={compact ? '' : undefined} data-result={compact ? (result ?? (locked && q ? 'MISS' : undefined))?.toLowerCase() : undefined}>
       {q && !compact && <div className={styles.timer} aria-hidden="true"><div className={styles.timerFill} style={{ width: `${timeLeftPct}%` }} /></div>}
 
-      <div className={`${compact ? styles.prompt : styles.hints} ${solved ? 'relative' : ''}`} aria-live="polite">
+      <div ref={promptRef} style={compact && promptMin > 0 ? { minHeight: promptMin } : undefined} data-missed={compact && !q && reveal?.missed ? '' : undefined} className={`${compact ? styles.prompt : styles.hints} ${solved ? 'relative' : ''}`} aria-live="polite">
+        {compact && !q && reveal && <div role="status" className={styles.revealLine}>{reveal.answer}</div>}
         {solved && learn && <div className="absolute inset-0 flex items-center px-3 py-2"><LearnSlides learn={learn} skip={shownKind} play={(url) => playClip(url, `${learn.questionId}:learn`)} /></div>}
         <div className={`grid gap-1 ${solved ? 'invisible' : ''}`}>
         {(q?.hints ?? []).map((h) => (
@@ -129,7 +143,7 @@ export function PvpAnswerPanel({
             ref={inputRef}
             value={solved && learn ? learn.word : text} onChange={(e) => { if (!solved) setText(e.target.value); }} readOnly={solved} aria-disabled={!q || locked || solved}
             inputMode="text" enterKeyHint="send" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
-            aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : q ? 'Gõ từ tiếng Anh' : 'Chuẩn bị khúc tiếp theo…'}
+            aria-label="Gõ từ" placeholder={locked ? 'Sai rồi — chờ 1 giây…' : q ? 'Gõ từ tiếng Anh' : reveal?.missed ? 'Hết giờ rồi' : 'Chuẩn bị khúc tiếp theo…'}
             className={`${compact ? 'min-h-[44px] text-lg lg:min-h-[48px] lg:text-xl' : 'min-h-[48px] text-lg lg:min-h-[60px] lg:text-2xl'} w-full rounded-md border bg-white/90 px-3 text-black ${(!q || locked) && !solved ? 'opacity-70' : ''} ${solved ? styles.solved : ''}`}
           />
           <button type="submit" disabled={!q || locked || solved || !text.trim()} onMouseDown={(e) => e.preventDefault()} className={`tower-cta rounded-md border px-5 font-bold disabled:opacity-50 ${compact ? 'min-h-[44px] lg:min-h-[48px]' : 'min-h-[48px] lg:min-h-[60px] lg:px-8 lg:text-lg'}`}>{solved ? '✓' : 'Gửi'}</button>

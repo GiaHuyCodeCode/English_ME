@@ -340,16 +340,12 @@ export function RaceTrack({
             {a === 'top' ? 'Khúc cua nhìn từ trên' : 'Khúc cua nhìn nghiêng'}
           </button>
         ))}
-        {/* The word that just ended: only its answer, here beside the controls, and gone the moment the next word opens. */}
-        {race?.lastCorner && !q && (
-          <p role="status" aria-label="Đáp án từ trước" className={`min-w-0 max-w-[60%] truncate rounded-md px-3 py-1 text-base font-extrabold ${race.lastCorner.results.find((r) => r.playerId === selfId)?.judgment === 'MISS' ? 'bg-amber-400 text-[#1a1330]' : 'bg-black/40 text-white'}`}>{race.lastCorner.answer}</p>
-        )}
         {onToggleMute && (
           <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-9 w-9 place-items-center rounded-md border border-white/30 opacity-80">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         )}
       </div>
 
-      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel question={q} locked={locked} onAnswer={submit} playClip={playClip} now={now} compact sfx={!muted} result={judged && mineBadge ? mineBadge.judgment : null} />{status && <p role="status" className="text-center text-sm font-bold">{status}</p>}</div>
+      <div className="mx-auto grid w-full max-w-[760px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur"><PvpAnswerPanel question={q} locked={locked} onAnswer={submit} playClip={playClip} now={now} compact sfx={!muted} reveal={race?.lastCorner ? { answer: race.lastCorner.answer, missed: race.lastCorner.results.find((r) => r.playerId === selfId)?.judgment === 'MISS' } : null} result={judged && mineBadge ? mineBadge.judgment : null} />{status && <p role="status" className="text-center text-sm font-bold">{status}</p>}</div>
     </>
   );
 

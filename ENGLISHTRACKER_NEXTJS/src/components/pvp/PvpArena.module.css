@@ -50,3 +50,8 @@
 @keyframes slideIn { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .slide { animation: none; } }
 @media (min-width: 1024px) { .slideBig { font-size: 24px; } .slideText { font-size: 19px; } }
+
+/* The answer of the word that just ended, in the prompt box; amber when the player missed it. */
+.revealLine { font-size: 22px; font-weight: 900; text-align: center; letter-spacing: .01em; animation: pop .25s ease-out 1; }
+.prompt[data-missed] { background: #f59e0b; border-color: #1a1330; color: #1a1330; }
+@media (min-width: 1024px) { .revealLine { font-size: 28px; } }
