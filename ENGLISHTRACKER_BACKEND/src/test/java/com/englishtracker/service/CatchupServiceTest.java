@@ -76,8 +76,9 @@ class CatchupServiceTest {
                 lesson("v2", "vocabulary", today.minusDays(8), 8),
                 lesson("d1", "dictation", today.minusDays(7), 0));
         CatchupState st = service.stateFor(student.getId(), visible);
-        assertEquals(Set.of("v1", "d1", "v2"), st.open().stream().map(CatchupService.OpenCatchup::assignmentId).collect(java.util.stream.Collectors.toSet()));
-        assertEquals(3, st.remaining());
+        // one lesson per type: the second vocabulary lesson (v2) is never handed out
+        assertEquals(Set.of("v1", "d1"), st.open().stream().map(CatchupService.OpenCatchup::assignmentId).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(2, st.remaining());
     }
 
     @Test
@@ -143,12 +144,14 @@ class CatchupServiceTest {
     @Test
     void teacherSummaryCountsOpenRemainingAndOverdueReviewsPerStudent() {
         var visible = new ArrayList<AssignmentEntity>();
-        for (int i = 0; i < 5; i++) visible.add(lesson("d" + i, "dictation", today.minusDays(9 - i), 0));
+        visible.add(lesson("d0", "dictation", today.minusDays(9), 0));
+        visible.add(lesson("g1", "grammar", today.minusDays(8), 0));
+        visible.add(lesson("v2", "vocabulary", today.minusDays(7), 8));
         when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(visible);
         var oldTimer = newStudent(today.minusDays(60));
         when(students.findAll()).thenReturn(List.of(student, oldTimer));
         when(grants.findByStudentId(student.getId())).thenReturn(List.of(
-                new StudentCatchupEntity(student.getId(), "d0", today), new StudentCatchupEntity(student.getId(), "d1", today)));
+                new StudentCatchupEntity(student.getId(), "d0", today)));
         when(grants.findByStudentId(oldTimer.getId())).thenReturn(List.of());
         when(submissions.findByStudentIdWithRefs(oldTimer.getId())).thenReturn(List.of());
         var dueItems = new ArrayList<VocabProgressEntity>();
@@ -167,8 +170,8 @@ class CatchupServiceTest {
 
         var rows = service.teacherSummary();
         var newcomer = rows.stream().filter(r -> r.studentId().equals(student.getId())).findFirst().orElseThrow();
-        assertEquals(2, newcomer.open());
-        assertEquals(5, newcomer.remaining());
+        assertEquals(1, newcomer.open());
+        assertEquals(3, newcomer.remaining());
         assertEquals(3, newcomer.overdueReviews());
         var veteran = rows.stream().filter(r -> r.studentId().equals(oldTimer.getId())).findFirst().orElseThrow();
         assertEquals(0, veteran.open());
@@ -249,7 +252,7 @@ class CatchupServiceTest {
     }
 
     @Test
-    void aLessonDoneByTeacherSyncFreesItsSlotAndIsNotCountedAgain() {
+    void aLessonDoneByTeacherSyncIsClosedAndDoesNotHandOutAnotherOfTheSameType() {
         cfg.setCatchupMaxAssignments(1);
         var d1 = lesson("d1", "dictation", today.minusDays(9), 0);
         var d2 = lesson("d2", "dictation", today.minusDays(8), 0);
@@ -264,8 +267,10 @@ class CatchupServiceTest {
         CatchupState st = service.stateFor(student.getId(), visible);
 
         assertNotNull(saved.get(0).getCompletedAt(), "the finished grant is closed");
-        assertEquals(List.of("d2"), st.open().stream().map(CatchupService.OpenCatchup::assignmentId).toList());
-        assertEquals(1, st.remaining());
+        // the dictation catch-up is used up: finishing d1 must not hand out d2 (one lesson per type)
+        assertEquals(List.of(), st.open());
+        assertEquals(0, st.remaining());
+        assertEquals(List.of("d1"), saved.stream().map(StudentCatchupEntity::getAssignmentId).distinct().toList());
     }
 
     @Test

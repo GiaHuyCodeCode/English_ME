@@ -84,7 +84,7 @@ public class CatchupService {
         }
 
         List<CatchupPlanner.Candidate> eligible =
-                CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds);
+                CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds, grantedTypes(grantedIds, visible));
         List<CatchupPlanner.Open> open = mine.stream()
                 .filter(g -> g.getCompletedAt() == null && byId.containsKey(g.getAssignmentId()))
                 .map(g -> toOpen(byId.get(g.getAssignmentId())))
@@ -110,8 +110,24 @@ public class CatchupService {
                 .sorted(Comparator.comparing(OpenCatchup::originalDate).thenComparing(OpenCatchup::assignmentId))
                 .toList();
         Set<String> openIds = shown.stream().map(OpenCatchup::assignmentId).collect(Collectors.toSet());
-        int notGrantedYet = (int) eligible.stream().filter(c -> !openIds.contains(c.assignmentId())).count();
+        // One lesson per type: what is left to do is the types not handed out yet.
+        Set<String> shownTypes = shown.stream().map(o -> byId.get(o.assignmentId()).getType()).collect(Collectors.toSet());
+        int notGrantedYet = CatchupPlanner.remainingTypes(
+                eligible.stream().filter(c -> !shownTypes.contains(c.type())).toList());
         return new CatchupState(shown, shown.size() + notGrantedYet);
+    }
+
+    /** Types of every lesson ever handed to the student (open or finished): each type is handed out only once. */
+    private Set<String> grantedTypes(Set<String> grantedIds, List<AssignmentEntity> visible) {
+        if (grantedIds.isEmpty()) return Set.of();
+        Set<String> types = new java.util.HashSet<>();
+        Set<String> missing = new java.util.HashSet<>(grantedIds);
+        for (AssignmentEntity a : visible) {
+            if (missing.remove(a.getId())) types.add(a.getType());
+        }
+        // A granted lesson that is hidden now still used up its type.
+        if (!missing.isEmpty()) assignments.findAllById(missing).forEach(a -> types.add(a.getType()));
+        return types;
     }
 
     private static CatchupPlanner.Open toOpen(AssignmentEntity a) {
@@ -192,7 +208,8 @@ public class CatchupService {
                 .filter(g -> g.getCompletedAt() == null && !doneIds.contains(g.getAssignmentId())
                         && visibleIds.contains(g.getAssignmentId()))
                 .map(StudentCatchupEntity::getAssignmentId).collect(Collectors.toSet());
-        int notGranted = CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds).size();
+        int notGranted = CatchupPlanner.remainingTypes(
+                CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds, grantedTypes(grantedIds, visible)));
         int overdue = VocabularySessionService.selectPersonalDue(
                 progress.findByStudentIdWithRefs(student.getId()), today, Integer.MAX_VALUE).size();
         return new Summary(new TeacherRow(student.getId(), student.getName(), openIds.size(),
