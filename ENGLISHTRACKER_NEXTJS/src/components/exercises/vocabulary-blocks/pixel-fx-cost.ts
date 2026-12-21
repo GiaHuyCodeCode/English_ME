@@ -339,4 +339,12 @@ export const PFX_COST_MS: Readonly<Record<keyof typeof PFX, number>> = {
   fourthWallShatter: 1.0,
   shinsuThornBeam: 0.9,
   timeStopRoller: 1.1,
+  fugaArrow: 1.2,
+  malevolentShrine: 2.2,
+  iAmAtomic: 2.1,
+  blueFlameCross: 1.1,
+  snapInferno: 1.2,
+  phoenixRebirth: 1.3,
+  blackFlameInk: 1.1,
+  circleInversion: 1.1,
 };

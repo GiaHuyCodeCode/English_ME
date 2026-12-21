@@ -339,6 +339,14 @@ import * as plumVortexQi from '../../../lib/pixelfx/fx/signature/plum-vortex-qi.
 import * as fourthWallShatter from '../../../lib/pixelfx/fx/signature/fourth-wall-shatter.js';
 import * as shinsuThornBeam from '../../../lib/pixelfx/fx/signature/shinsu-thorn-beam.js';
 import * as timeStopRoller from '../../../lib/pixelfx/fx/signature/time-stop-roller.js';
+import * as fugaArrow from '../../../lib/pixelfx/fx/signature/fuga-arrow.js';
+import * as malevolentShrine from '../../../lib/pixelfx/fx/signature/malevolent-shrine.js';
+import * as iAmAtomic from '../../../lib/pixelfx/fx/signature/i-am-atomic.js';
+import * as blueFlameCross from '../../../lib/pixelfx/fx/signature/blue-flame-cross.js';
+import * as snapInferno from '../../../lib/pixelfx/fx/signature/snap-inferno.js';
+import * as phoenixRebirth from '../../../lib/pixelfx/fx/signature/phoenix-rebirth.js';
+import * as blackFlameInk from '../../../lib/pixelfx/fx/signature/black-flame-ink.js';
+import * as circleInversion from '../../../lib/pixelfx/fx/signature/circle-inversion.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -379,6 +387,7 @@ export const PFX = {
   seriousPunch, diableJambe, fireFist, dragonSlayer, moonBlades, cruelSun, windScars, thunderclapFlash, odmSpin, flyingRaijin, theWorld, bungeeGum, godspeed, jajanken, transmutation, moonTiara, halfColdHalfHot, detroitSmash, howitzerImpact, predator, returnByDeath, atomic, deepForest, plumBlossom, chainJudgment, snapFlame, guanyin,
   kamehameha, finalFlash, pegasusMeteor, rozanDragon, phoenixWings, gomuGatling, getsuga, mirrorShatter, shunko, zarakiCleave, soulResonance, rasengan, kirin, kamui, gatsuga, inkBeasts, kikaichu, deadCalm, flameTiger, soundScore, mistMoon, butterflySting, loveWhip, meteorRain, flowingWaterFist, psychicCrush, quinqueScythe, thornNeedles, chainsawRev, bombKiss, dismantle, divineDogs, windTunnel, blueFlames, starburstStream, flashingPenetrator, titanHardening, shieldPrison, argonaut, fireDragonRoar, antiMagicSlash, spiritDive, dimensionSlash, seaDragon, triElement, northernFrost, nanoCircuit, gigaDrill, alkahestLotus, stoneRevival, blueprintBuild, capsulePoof, netrunnerHack, dempseyRoll, hokutoHundred, berserkerAxe, concertWave, kineticQuake, shadowArmy, igrisBlood, batFrenzy, slayerWave, iceLanceRain, thunderSpear, gaeBolg, meteorSpear,
   domainShrineCut, shadowLegionRise, plumVortexQi, fourthWallShatter, shinsuThornBeam, timeStopRoller,
+  fugaArrow, malevolentShrine, iAmAtomic, blueFlameCross, snapInferno, phoenixRebirth, blackFlameInk, circleInversion,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;

@@ -26,13 +26,13 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   sprout_guardian: [k('D04','fallingLeaves','rootSnare','thorns'), k('D02','fallingLeaves','vineWhip','leafStorm'), k('D08','giantSpirit','rootSnare','deepForest')],
   // Jujutsu Kaisen
   shadow_summoner: [k('D04','shadowFlames','clawSwipe','darkExplosion'), k('D08','giantSpirit','curse','heavyCleave'), k('D04','shadowLegion','clawSwipe','divineDogs')],
-  infinity_sorcerer: [k('D05','blackHole','lapseBlue','voidOrb'), k('D02','hexSigil','lapseBlue','hollowPurple'), k('D01','blackHole','domainShrineCut','unlimitedVoid')],
-  abyss_king: [k('D09','shadowFlames','slashWipe','heavyCleave'), k('D09','eclipse','daggerFlurry','scytheReap'), k('D01','hexSigil','domainShrineCut','dismantle')],
+  infinity_sorcerer: [k('D05','blackHole','lapseBlue','voidOrb'), k('D02','hexSigil',{ fx: 'lapseBlue', palette: 'own', at: 'boss' },{ fx: 'hollowPurple', palette: 'own', at: 'hero' }), k('D01','blackHole','domainShrineCut',{ fx: 'unlimitedVoid', palette: 'own', at: 'screen' })],
+  abyss_king: [k('D09','shadowFlames','slashWipe',{ fx: 'dismantle', palette: 'own' }), k('D05','fireRing','slashWipe',{ fx: 'fugaArrow', palette: 'own', at: 'hero' }), k('D01','hexSigil','domainShrineCut',{ fx: 'malevolentShrine', palette: 'own', at: 'boss' })],
   // Sword Art Online
   azure_blade: [k('D09','chargeUp','doubleSlash','slashBarrage'), k('D09','eclipse','spinSlash','slashBarrage'), k('D01','scanner','glitchWipe','starburstStream')],
   aurora_valkyrie: [k('D09','shootingStars','meleeThrust','spearStreak'), k('D09','godRays','spearStreak','starFall'), k('D09','halo','spearStreak','flashingPenetrator')],
   // One Piece
-  flame_brawler: [k('D05', 'fireRing', 'burnAway', 'flamethrower'), k('D02', 'fireRing', 'fireTornado', 'flamePillar'), k('D07', 'godRays', 'meteor', 'fireFist')],
+  flame_brawler: [k('D05', 'fireRing', 'burnAway', 'flamethrower'), k('D02', 'fireRing', 'meteor', 'fireFist'), k('D07', 'godRays', 'meteor', 'fireFist')],
   three_sword: [k('D03','chargeUp','slashWipe','oniGiri'), k('D09','shadowFlames','doubleSlash','poundCannon'), k('D01','eclipse','shatterWipe','asuraDemon')],
   rubber_captain: [k('D09','wisp','slashWipe','fistRush'), k('D09','clouds','groundSlam','gearFist'), k('D10','godRays','starIris','gomuGatling')],
   dumpling_chef: [k('D09', 'fireRing', 'clawSwipe', 'meleeUppercut'), k('D09', 'chargeUp', 'meleeUppercut', 'fireBreath'), k('D02', 'fireRing', 'fireTornado', 'diableJambe')],
@@ -41,13 +41,13 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   sky_scout: [k('D09', 'wisp', 'spinSlash', 'swordSlash'), k('D07', 'clouds', 'rocket', 'bigExplosion'), k('D09', 'godRays', 'spinSlash', 'odmSpin')],
   titan_heir: [k('D08','chargeUp','boulder','giantFist'), k('D08','titan','quake','heavyLanding'), k('D08','titan','boulder','titanHardening')],
   shield_hero: [k('D08', 'halo', 'forceField', 'shieldBlock'), k('D08', 'shadowFlames', 'forceField', 'darkExplosion'), k('D01', 'godRays', 'starIris', 'shieldPrison')],
-  spear_hero: [k('D05','chargeUp','slashWipe','spearStreak'), k('D02','fireRing','spearStreak','bigExplosion'), k('D10','godRays','starIris','meteorSpear')],
+  spear_hero: [k('D05','featherBurst','slashWipe','spearStreak'), k('D02','fireRing','spearStreak','bigExplosion'), k('D10','godRays','starIris','meteorSpear')],
   // Dragon Ball, Saint Seiya
   sun_saiyan: [k('D05','chargeUp','slashWipe','kiBeam'), k('D05','storm','slashWipe','dragonCoil'), k('D07','godRays','kiSphere','kamehameha')],
   ki_master: [k('D05','chargeUp','slashWipe','kiBeam'), k('D05','storm','starIris','kiBeam'), k('D01','eclipse','shatterWipe','finalFlash')],
   pegasus_knight: [k('D09','shootingStars','blinkIn','fistRush'), k('D09','shootingStars','fistRush','meteor'), k('D07','godRays','starFall','pegasusMeteor')],
   dragon_emperor: [k('D05','storm','slashWipe','dragonCoil'), k('D02','storm','dragonCoil','waveCrash'), k('D10','godRays','iris','rozanDragon')],
-  phoenix_saint: [k('D04', 'featherBurst', 'spiritFlame', 'fireball'), k('D02', 'fireRing', 'fireTornado', 'flamePillar'), k('D01', 'godRays', 'iris', 'phoenixWings')],
+  phoenix_saint: [k('D04', 'featherBurst', 'spiritFlame', 'fireball'), k('D04', 'featherBurst', 'resurrection', { fx: 'phoenixRebirth', palette: 'own', at: 'hero' }), k('D01', 'godRays', 'iris', 'phoenixWings')],
   // My Hero Academia, Bleach-adjacent
   hero_academy: [k('D09','chargeUp','slashWipe','giantFist'), k('D09','storm','meleeUppercut','giantFist'), k('D01','clouds','starIris','detroitSmash')],
   blast_hero: [k('D05', 'chargeUp', 'burnAway', 'grenade'), k('D09', 'fireRing', 'rocket', 'bigExplosion'), k('D07', 'storm', 'cannonball', 'howitzerImpact')],

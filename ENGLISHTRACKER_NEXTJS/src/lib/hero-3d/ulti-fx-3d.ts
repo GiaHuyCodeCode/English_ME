@@ -1,4 +1,4 @@
-import { createFrame, clearFrame, createFx, composite, PAL } from '../pixelfx/core/index.js';
+import { createFrame, clearFrame, createFx, composite, PAL, chibiSilhouetteProxy } from '../pixelfx/core/index.js';
 import { HERO_IDENTITY } from '@/components/exercises/vocabulary-blocks/hero-identity/index';
 import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
 import type { UltiPhase } from '@/components/exercises/vocabulary-blocks/hero-identity/types';
@@ -33,7 +33,8 @@ export interface ResolvedUltiCue {
   layer: 'back' | 'front' | 'both';
   at: 'hero' | 'boss' | 'floor' | 'screen' | 'mid' | 'sky';
   motion?: 'static' | 'travel' | 'arc' | 'drop' | 'homing';
-  paletteRamp: [string, string, string, string];
+  paletteRamp?: [string, string, string, string];
+  actorProxy?: 'hero' | 'boss';
   shake?: number;
 }
 
@@ -48,8 +49,9 @@ export interface HeroFxInfo {
 function resolvePhasePalette(
   paletteId: UltiPhase['palette'] | undefined,
   fallback: [string, string, string, string]
-): [string, string, string, string] {
-  if (!paletteId || paletteId === 'hero' || paletteId === 'spark' || paletteId === 'own') {
+): [string, string, string, string] | undefined {
+  if (paletteId === 'own') return undefined;
+  if (!paletteId || paletteId === 'hero' || paletteId === 'spark') {
     return fallback;
   }
   const pal = (PAL as Record<string, readonly string[] | undefined>)[paletteId];
@@ -119,6 +121,7 @@ export function resolveHeroSignatureFx(
         at: ph.at ?? (layer === 'back' ? 'screen' : 'boss'),
         motion: ph.motion,
         paletteRamp: resolvePhasePalette(ph.palette, paletteRamp),
+        actorProxy: ph.actorProxy,
         shake: ph.shake,
       });
     }
@@ -139,6 +142,7 @@ export function resolveHeroSignatureFx(
         at: cue.at ?? (cue.travel ? 'hero' : 'boss'),
         motion: cue.motion ?? (cue.travel ? 'travel' : 'static'),
         paletteRamp: resolvePhasePalette(cue.palette, paletteRamp),
+        actorProxy: cue.actorProxy,
       });
     }
   }
@@ -157,7 +161,7 @@ export function getUltiRimLightColor(
   for (const ph of info.phases) {
     if (ph.fx !== 'impactFrame' && t >= ph.start) active = ph;
   }
-  return active ? active.paletteRamp[2] : info.paletteRamp[2];
+  return active ? (active.paletteRamp?.[2] ?? info.paletteRamp[2]) : info.paletteRamp[2];
 }
 
 /**
@@ -167,21 +171,25 @@ export function getUltiRimLightColor(
 export function drawHeroPixelFxLayer(
   targetCtx: CanvasRenderingContext2D,
   fxName: PixelFxId | undefined,
-  paletteRamp: readonly string[],
+  paletteRamp: readonly string[] | undefined,
   t: number,
-  options?: { seed?: number; x?: number; y?: number; layer?: 'back' | 'front' }
+  options?: { seed?: number; x?: number; y?: number; layer?: 'back' | 'front'; actorProxy?: 'hero' | 'boss' }
 ): void {
   if (!fxName || !PFX[fxName] || !ensureFxSurface() || !fxCanvas || !fxCtx || !fxImgData || !fxFrame) {
     return;
   }
 
-  const mod = PFX[fxName] as Parameters<typeof createFx>[0];
-  const inst = createFx(mod, {
+  const mod = PFX[fxName] as Parameters<typeof createFx>[0] & { meta?: { actor?: unknown } };
+  const opts: Record<string, unknown> = {
     x: options?.x ?? 96,
     y: options?.y ?? 58,
     seed: options?.seed ?? 7,
-    palette: [...paletteRamp],
-  });
+  };
+  if (paletteRamp) opts.palette = [...paletteRamp];
+  if (mod.meta?.actor) {
+    opts.actor = chibiSilhouetteProxy(options?.actorProxy === 'boss' ? 'boss' : 'hero');
+  }
+  const inst = createFx(mod, opts);
 
   const dur = Math.max(0.25, inst.meta?.duration ?? 0.8);
   const simTime = Math.max(0.04, Math.min(0.95, t)) * dur;
@@ -228,6 +236,7 @@ export function drawHeroUltiTimeline(
       y: pos.y,
       seed: seedBase + i * 13,
       layer,
+      actorProxy: ph.actorProxy,
     });
   }
 }

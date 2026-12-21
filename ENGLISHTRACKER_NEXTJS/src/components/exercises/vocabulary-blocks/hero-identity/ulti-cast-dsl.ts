@@ -1,6 +1,5 @@
 // Compact notation for hand-staged ultimates: k('D05', back, middle, payoff) is a cast of the director D05 (Beam Overdrive).
-import type { PixelFxId } from '../pixel-fx-catalog';
-import type { UltiCast, UltiDirectorId } from './stagings';
+import type { Part, UltiCast, UltiDirectorId } from './stagings';
 
 const DIRECTORS = {
   D01: 'D01_DOMAIN_OVERRIDE', D02: 'D02_DUAL_ELEMENT', D03: 'D03_IAIDO_DELAYED', D04: 'D04_CRITTER_SWARM', D05: 'D05_BEAM_OVERDRIVE',
@@ -11,4 +10,4 @@ export type DirectorCode = keyof typeof DIRECTORS;
 /** A hero's three casts: ★2, ★3, ★4. */
 export type StarCasts = readonly [UltiCast, UltiCast, UltiCast];
 
-export const k = (d: DirectorCode, a: PixelFxId, b: PixelFxId, c: PixelFxId): UltiCast => [DIRECTORS[d], a, b, c];
+export const k = (d: DirectorCode, a: Part, b: Part, c: Part): UltiCast => [DIRECTORS[d], a, b, c];

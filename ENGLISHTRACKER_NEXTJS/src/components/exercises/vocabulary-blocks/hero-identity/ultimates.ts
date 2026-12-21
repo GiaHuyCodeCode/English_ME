@@ -51,7 +51,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 7. Lãnh Địa & Phá Luật (domain)
   infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'aurora', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'domainShrineCut', palette: 'arcane', at: 'screen' }, { fx: 'unlimitedVoid', palette: 'own' }],
-  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'domainShrineCut', palette: 'blood', at: 'screen' }, { fx: 'dismantle', palette: 'fire' }],
+  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'domainShrineCut', palette: 'blood', at: 'screen' }, { fx: 'dismantle', palette: 'own' }],
   dream_swordsman: ['D06_CHRONO_GLITCH', { fx: 'runeCircle', palette: 'arcane', layer: 'back', at: 'floor' }, { fx: 'confused', palette: 'arcane', actorProxy: 'boss' }, { fx: 'mirrorShatter', palette: 'ice', at: 'screen' }],
   time_sage: ['D06_CHRONO_GLITCH', { fx: 'timeStop', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'timeStopRoller', palette: 'gold', at: 'sky', motion: 'drop' }, { fx: 'theWorld', palette: 'gold', actorProxy: 'boss' }],
   time_leaper: ['D06_CHRONO_GLITCH', { fx: 'curse', palette: 'shadow', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'resurrection', palette: 'arcane', at: 'hero', actorProxy: 'hero' }, { fx: 'returnByDeath', palette: 'shadow', at: 'floor' }],

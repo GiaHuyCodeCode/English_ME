@@ -91,7 +91,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     source: { work: "A Returner's Magic Should Be Special", character: 'Desir Arman' },
     techniques: [
       t('rushJab', 'MAGIC ANALYZE!', c('scanner', { at: 'boss', actorProxy: 'boss', palette: 'cyber' })),
-      t('phantomDash', 'REVERSE CIRCLE!', c('magicCircle', { layer: 'back', at: 'floor', fit: 0.6, palette: 'cyber' })),
+      t('phantomDash', 'REVERSE CIRCLE!', c('circleInversion', { at: 'boss', palette: 'own', fit: 0.6 })),
       t('spinSlash', 'MANA BLADE!', c('manaBurst', { palette: 'cyber' })),
       t('uppercut', 'PATTERN BREAK!', c('shieldBlock', { at: 'hero', actorProxy: 'hero', palette: 'cyber' })),
       t('aerialRave', 'ARCANE MISSILE STORM!', c('arcaneMissiles', { at: 'hero', palette: 'arcane' })),

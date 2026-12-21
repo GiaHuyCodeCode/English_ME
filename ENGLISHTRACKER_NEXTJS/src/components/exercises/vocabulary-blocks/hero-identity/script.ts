@@ -8,7 +8,7 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashFlat', 'UNBREAKABLE FAITH!', c('swordSlash', { palette: 'cyber' }), c('starFall', { fit: 0.4, palette: 'holy' })),
       t('thrust', 'OMNISCIENT READER\'S VIEWPOINT!', c('hologram', { layer: 'back', at: 'screen', palette: 'cyber', fit: 0.55 })),
-      t('rushJab', 'FOURTH WALL!', c('shieldBlock', { at: 'hero', actorProxy: 'hero', fit: 0.55, palette: 'cyber' })),
+      t('rushJab', 'FOURTH WALL!', c('fourthWallShatter', { at: 'screen', palette: 'cyber', fit: 0.55 })),
       t('launcher', 'STORY: KING OF A KINGLESS WORLD!', c('lootBeam', { at: 'hero', palette: 'gold' }), c('holyPillar', { fit: 0.4, palette: 'holy' })),
       t('aerialRave', 'WAY OF THE WIND!', c('tornado', { fit: 0.5, palette: 'cyber' })),
       t('diveSlam', 'DEMON KING OF SALVATION!', c('featherBurst', { palette: 'bone' })),
@@ -22,7 +22,7 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashDown', 'PLAGIARISM!', c('blinds', { at: 'screen', palette: 'arcane', fit: 0.55 })),
       t('rushJab', 'AVATAR!', c('poof', { palette: 'shadow' })),
-      t('thrust', 'BLACK FLAME DRAGON!', c('spiritFlame', { fit: 0.5, palette: 'shadow' })),
+      t('thrust', 'BLACK FLAME DRAGON!', c('blackFlameInk', { at: 'hero', palette: 'own', fit: 0.55 })),
       t('uppercut', 'WRITER\'S AUTHORITY!', c('soulDrain', { palette: 'arcane' }), c('runeCircle', { fit: 0.4, palette: 'arcane' })),
       t('aerialRave', 'CONSTELLATION STROKE!', c('shootingStars', { layer: 'back', at: 'screen', palette: 'arcane', fit: 0.55 })),
       t('heelDrop', 'FINAL CHAPTER!', c('smite', { palette: 'gold' })),

@@ -66,3 +66,27 @@ test("Sukuna (abyss_king) and Group A/B canon traits are wired across tiers", ()
   assert.equal(resolveTierOverride("storm_avenger", 4)?.eyeColorR, "#a855f7");
   assert.equal(resolveTierOverride("black_clover", 2)?.marks, "devilHalfMark");
 });
+
+test("only feminine heroes have eyelids; male heroes use eyebrows only", () => {
+  const collectNamed = (root, name) => {
+    const out = [];
+    root.traverse((obj) => {
+      if (obj.name === name) out.push(obj);
+    });
+    return out;
+  };
+
+  for (const expression of ["normal", "fierce", "smirk", "menace", "grin", "awakened"]) {
+    const maleHead = new THREE.Group();
+    buildFace3D(maleHead, { eyeColor: "#dc2626", expression, feminine: false });
+    assert.equal(collectNamed(maleHead, "eyelid").length, 0, `male ${expression} should not have eyelids`);
+    assert.equal(collectNamed(maleHead, "eyelidFlick").length, 0, `male ${expression} should not have eyelidFlick`);
+    assert.equal(collectNamed(maleHead, "eyebrow").length, 2, `male ${expression} should have 2 eyebrows`);
+
+    const femaleHead = new THREE.Group();
+    buildFace3D(femaleHead, { eyeColor: "#ec4899", expression, feminine: true });
+    assert.equal(collectNamed(femaleHead, "eyelid").length, 2, `female ${expression} should have 2 eyelids`);
+    assert.equal(collectNamed(femaleHead, "eyelidFlick").length, 2, `female ${expression} should have 2 eyelidFlicks`);
+    assert.equal(collectNamed(femaleHead, "eyebrow").length, 2, `female ${expression} should have 2 eyebrows`);
+  }
+});
