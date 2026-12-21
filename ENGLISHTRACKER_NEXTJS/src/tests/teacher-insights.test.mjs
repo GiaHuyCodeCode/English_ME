@@ -48,3 +48,15 @@ test('assignments marked done (teacher-synced, zero duration, or matched by titl
   });
   assert.deepEqual(rows, []);
 });
+
+test('a student who just joined is not flagged for lessons given before joining or for not having submitted yet', () => {
+  const assignments = [a('1', '2026-12-10T08:00:00'), a('2', '2026-12-11T08:00:00'), a('3', '2026-12-14T08:00:00')];
+  const run = (day, joinedAt) => buildAttentionList({
+    day, toDay, studentNames: ['Moi'], assignments, submissions: [], personalMode: true, joinedAt: { Moi: joinedAt },
+  });
+  // Joined today: nothing owed from before, no time to be absent.
+  assert.deepEqual(run('2026-12-14', '2026-12-14T07:00:00'), []);
+  // Joined 3 days ago, never submitted, owes the lesson given after joining (due passed): flagged only for that.
+  const rows = run('2026-12-17', '2026-12-14T07:00:00');
+  assert.deepEqual(rows.map((r) => [r.name, r.debtCount, r.reasons]), [['Moi', 1, ['Chưa nộp bài nào']]]);
+});

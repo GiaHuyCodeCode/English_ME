@@ -14,7 +14,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { deleteStudent, getGhostPaceConfig, getStudentNames, getStudents } from '@/lib/local-store';
+import { deleteStudent, getStudentNames, getStudents } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
 import { isLessonOwed } from '@/lib/catchup';
 import { buildAttentionList, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
@@ -139,8 +139,8 @@ function TeacherOverviewContent() {
   getStudentNames().forEach((name) => {
     if (!doneByStudent.has(name)) doneByStudent.set(name, new Set());
   });
-  // Personal SRS mode: a student who joined after a lesson was given does not owe it, so their target is smaller.
-  const personalMode = getGhostPaceConfig().srsMode === 'personal';
+  // A student who joined after a lesson was given does not owe it (same rule as the student's own page), so their target is smaller.
+  const personalMode = true;
   const joinedAt: Record<string, string | undefined> = {};
   getStudents().forEach((st) => { joinedAt[st.name] = st.createdAt; });
   const dailyProgress = Array.from(doneByStudent.entries())

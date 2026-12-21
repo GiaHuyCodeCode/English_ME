@@ -22,7 +22,7 @@ interface Input {
   /** Viewed day, YYYY-MM-DD. */
   day: string;
   toDay: (iso: string) => string;
-  /** Personal SRS mode: lessons given before a student joined are not owed by them. */
+  /** Lessons given before a student joined are not owed by them when true. */
   personalMode?: boolean;
   /** Student name -> join time (ISO). */
   joinedAt?: Record<string, string | undefined>;
@@ -70,8 +70,11 @@ export function buildAttentionList({ studentNames, assignments, submissions, day
     });
 
     const reasons: string[] = [];
-    if (daysAbsent === null && marked.length === 0 && owed.length > 0) reasons.push('Chưa nộp bài nào');
-    else if (daysAbsent !== null && daysAbsent >= ABSENT_DAYS_THRESHOLD) reasons.push(`Vắng ${daysAbsent} ngày`);
+    // A student who just joined has had no time to be absent (same grace as the student's own page).
+    const joined = joinedAt[name];
+    const longEnoughHere = !joined || today - dayNumber(toDay(joined)) >= ABSENT_DAYS_THRESHOLD;
+    if (longEnoughHere && daysAbsent === null && marked.length === 0 && owed.length > 0) reasons.push('Chưa nộp bài nào');
+    else if (longEnoughHere && daysAbsent !== null && daysAbsent >= ABSENT_DAYS_THRESHOLD) reasons.push(`Vắng ${daysAbsent} ngày`);
     if (debts.length >= DEBT_THRESHOLD) reasons.push(`Nợ ${debts.length} bài`);
     if (reasons.length === 0) continue;
 
