@@ -14,8 +14,9 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { deleteStudent, getStudentNames, getStudents } from '@/lib/local-store';
+import { deleteStudent, getGhostPaceConfig, getStudentNames, getStudents } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
+import { isLessonOwed } from '@/lib/catchup';
 import { buildAttentionList, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
@@ -138,8 +139,16 @@ function TeacherOverviewContent() {
   getStudentNames().forEach((name) => {
     if (!doneByStudent.has(name)) doneByStudent.set(name, new Set());
   });
+  // Personal SRS mode: a student who joined after a lesson was given does not owe it, so their target is smaller.
+  const personalMode = getGhostPaceConfig().srsMode === 'personal';
+  const joinedAt: Record<string, string | undefined> = {};
+  getStudents().forEach((st) => { joinedAt[st.name] = st.createdAt; });
   const dailyProgress = Array.from(doneByStudent.entries())
-    .map(([name, set]) => ({ name, done: set.size }))
+    .map(([name, set]) => ({
+      name,
+      done: set.size,
+      target: assignmentsOfDay.filter((a) => isLessonOwed(a, { personal: personalMode, joinedAt: joinedAt[name] }, toLocalDateString)).length,
+    }))
     .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
   const totalDoneToday = dailyProgress.reduce((sum, row) => sum + row.done, 0);
   const dailyTarget = assignmentsOfDay.length;
@@ -150,6 +159,8 @@ function TeacherOverviewContent() {
     submissions,
     day: selectedDate,
     toDay: toLocalDateString,
+    personalMode,
+    joinedAt,
   });
 
   const recentActivities = [
@@ -347,7 +358,7 @@ function TeacherOverviewContent() {
         ) : (
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 px-5 pb-5">
             {dailyProgress.map((row) => {
-              const pct = dailyTarget > 0 ? Math.min(100, Math.round((row.done / dailyTarget) * 100)) : 0;
+              const pct = row.target > 0 ? Math.min(100, Math.round((row.done / row.target) * 100)) : 0;
               return (
                 <li key={row.name} className="rounded-lg border border-border bg-rail/40 px-3.5 py-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -358,7 +369,7 @@ function TeacherOverviewContent() {
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="font-mono text-sm tabular-nums text-foreground">
                         {row.done}
-                        {dailyTarget > 0 && <span className="text-muted-foreground">/{dailyTarget}</span>}
+                        {row.target > 0 && <span className="text-muted-foreground">/{row.target}</span>}
                       </span>
                       <button
                         type="button"
@@ -372,7 +383,7 @@ function TeacherOverviewContent() {
                       </button>
                     </div>
                   </div>
-                  {dailyTarget > 0 && (
+                  {row.target > 0 && (
                     <div className="h-1.5 rounded-full bg-border overflow-hidden" role="presentation">
                       <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
                     </div>

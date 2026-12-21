@@ -24,3 +24,15 @@ test('the headline is hidden at zero and names the count otherwise', () => {
 test('the badge names the original lesson day as DD/MM', () => {
   assert.equal(catchupLabel('2026-11-05'), 'Bài bù · bài ngày 05/11');
 });
+
+test('isLessonOwed: personal mode skips lessons given before the student joined, unless handed as catch-up', async () => {
+  const { isLessonOwed } = await import('../lib/catchup.ts');
+  const day = (iso) => iso.slice(0, 10);
+  const joinedAt = '2026-12-20T08:00:00Z';
+  const old = { id: 'a', createdAt: '2026-12-10T08:00:00Z' };
+  const fresh = { id: 'b', createdAt: '2026-12-20T09:00:00Z' };
+  assert.equal(isLessonOwed(old, { personal: true, joinedAt }, day), false);
+  assert.equal(isLessonOwed(fresh, { personal: true, joinedAt }, day), true);
+  assert.equal(isLessonOwed(old, { personal: true, joinedAt, catchupIds: new Set(['a']) }, day), true);
+  assert.equal(isLessonOwed(old, { personal: false, joinedAt }, day), true);
+});

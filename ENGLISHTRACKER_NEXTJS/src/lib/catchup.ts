@@ -38,3 +38,17 @@ export function catchupLabel(originalDate: string): string {
   const [, month, day] = originalDate.split('-');
   return `Bài bù · bài ngày ${day}/${month}`;
 }
+
+/**
+ * Personal SRS mode: a lesson created before the student joined is not owed (no "chưa làm", no debt) unless it was
+ * handed to them as an open catch-up lesson. Class mode: every given lesson is owed, as before.
+ */
+export function isLessonOwed(
+  lesson: { id: string; createdAt?: string },
+  opts: { personal: boolean; joinedAt?: string; catchupIds?: ReadonlySet<string> },
+  toLocalDate: (iso: string) => string,
+): boolean {
+  if (!opts.personal || !opts.joinedAt || !lesson.createdAt) return true;
+  if (opts.catchupIds?.has(lesson.id)) return true;
+  return toLocalDate(lesson.createdAt) >= toLocalDate(opts.joinedAt);
+}
