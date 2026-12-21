@@ -1,12 +1,100 @@
 {
   "tracks": [
     {
-      "id": "love-option",
-      "title": "Love Option",
-      "file": "love-option.mp3",
+      "id": "the-ting-tings-that-s-not-my-name-lyrics",
+      "title": "That's Not My Name",
+      "file": "the-ting-tings-that-s-not-my-name-lyrics.mp3",
+      "bpm": 145,
+      "durationSec": 306,
+      "credit": "7clouds - https://www.youtube.com/watch?v=RA6IevqiW88 - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "mariah-carey-all-i-want-for-christmas-is-you-make-my-wish-co",
+      "title": "AIWFCIY",
+      "file": "mariah-carey-all-i-want-for-christmas-is-you-make-my-wish-co.mp3",
+      "bpm": 150,
+      "durationSec": 243,
+      "credit": "Mariah Carey - https://www.youtube.com/watch?v=aAkMkVFwAoo - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "gucci-mane-bruno-mars-kodak-black-wake-up-in-the-sky-officia",
+      "title": "Wake Up in The Sky",
+      "file": "gucci-mane-bruno-mars-kodak-black-wake-up-in-the-sky-officia.mp3",
+      "bpm": 144,
+      "durationSec": 207,
+      "credit": "Gucci Mane - https://www.youtube.com/watch?v=U68MJz9DrI4 - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "boy-with-luv-bts-ft-halsey-lyrics-video",
+      "title": "BTS",
+      "file": "boy-with-luv-bts-ft-halsey-lyrics-video.mp3",
+      "bpm": 120,
+      "durationSec": 232,
+      "credit": "Planet Lyrics - https://www.youtube.com/watch?v=i4ywHpSXThs - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "justin-bieber-baby-lyrics-ft-ludacris",
+      "title": "Baby",
+      "file": "justin-bieber-baby-lyrics-ft-ludacris.mp3",
+      "bpm": 130,
+      "durationSec": 212,
+      "credit": "Cakes & Eclairs - https://www.youtube.com/watch?v=VNrfehBJhps - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "justin-bieber-despacito-lyrics-letra-ft-luis-fonsi-daddy-yan",
+      "title": "Despacito",
+      "file": "justin-bieber-despacito-lyrics-letra-ft-luis-fonsi-daddy-yan.mp3",
+      "bpm": 89,
+      "durationSec": 231,
+      "credit": "LyricLandia - https://www.youtube.com/watch?v=bVu_Bh9cKl8 - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "modern-talking-cheri-cheri-lady-lyrics",
+      "title": "Cheri Cheri Lady",
+      "file": "modern-talking-cheri-cheri-lady-lyrics.mp3",
+      "bpm": 114,
+      "durationSec": 224,
+      "credit": "7clouds - https://www.youtube.com/watch?v=lrIKt5uDWZo - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "waka-waka-lyrics-shakira-this-time-for-africa",
+      "title": "Shakira",
+      "file": "waka-waka-lyrics-shakira-this-time-for-africa.mp3",
+      "bpm": 127,
+      "durationSec": 397,
+      "credit": "Hit Lyrics - https://www.youtube.com/watch?v=0bSI9QL2-n4 - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "bigbang-bang-bang-bang-color-coded-lyrics",
+      "title": "BBBB",
+      "file": "bigbang-bang-bang-bang-color-coded-lyrics.mp3",
+      "bpm": 135,
+      "durationSec": 218,
+      "credit": "CINDYONCE - https://www.youtube.com/watch?v=CdmY0Oq0pCk - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "ateez-bad-color-coded-lyrics-han-rom-eng",
+      "title": "ATEEZ 'BAD'",
+      "file": "ateez-bad-color-coded-lyrics-han-rom-eng.mp3",
+      "bpm": 124,
+      "durationSec": 156,
+      "credit": "Naescine - https://www.youtube.com/watch?v=6JCG5DCiAcc - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "jennie-like-jennie-lyrics-jennie-newsong-lyrics",
+      "title": "like JENNIE",
+      "file": "jennie-like-jennie-lyrics-jennie-newsong-lyrics.mp3",
+      "bpm": 130,
+      "durationSec": 141,
+      "credit": "purple you - https://www.youtube.com/watch?v=Ph1CLSCHDb8 - giấy phép: CHƯA XÁC MINH"
+    },
+    {
+      "id": "love-options",
+      "title": "Love Options",
+      "file": "love-options.mp3",
       "bpm": 123,
       "durationSec": 195,
-      "credit": "Nhạc do chủ ứng dụng cung cấp để thử nghiệm"
+      "credit": "lovelyeonwoo - https://www.youtube.com/watch?v=Jg6YZYOJd2A - giấy phép: CHƯA XÁC MINH"
     }
   ]
 }
