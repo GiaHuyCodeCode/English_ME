@@ -4,6 +4,8 @@ import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.entity.AssignmentEntity;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -84,5 +86,29 @@ final class CatchupPlanner {
     /** Lessons still to do to be level with the class: one per type not yet handed out. */
     static int remainingTypes(List<Candidate> eligible) {
         return (int) eligible.stream().map(Candidate::type).distinct().count();
+    }
+
+    /** A catch-up grant with what the repair needs to rank it. */
+    record Grant(UUID grantId, String assignmentId, String type, LocalDate grantedOn, Instant completedAt, Instant lessonCreatedAt) {}
+
+    /**
+     * Grants that break "one catch-up lesson per type": for each type the one to keep is the first finished one
+     * (a student's real effort stays), else the earliest granted; every other grant of that type is returned.
+     */
+    static List<Grant> surplusGrants(List<Grant> grants) {
+        Comparator<Grant> keepFirst = Comparator
+                .comparing((Grant g) -> g.completedAt() == null)
+                .thenComparing(Grant::completedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Grant::grantedOn)
+                .thenComparing(Grant::lessonCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Grant::assignmentId);
+        java.util.Map<String, List<Grant>> byType = new java.util.TreeMap<>();
+        for (Grant g : grants) byType.computeIfAbsent(g.type(), t -> new ArrayList<>()).add(g);
+        List<Grant> surplus = new ArrayList<>();
+        for (List<Grant> same : byType.values()) {
+            same.sort(keepFirst);
+            surplus.addAll(same.subList(1, same.size()));
+        }
+        return surplus;
     }
 }
