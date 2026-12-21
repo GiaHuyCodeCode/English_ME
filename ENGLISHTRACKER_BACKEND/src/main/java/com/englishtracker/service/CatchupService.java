@@ -215,4 +215,39 @@ public class CatchupService {
         return new Summary(new TeacherRow(student.getId(), student.getName(), openIds.size(),
                 openIds.size() + notGranted, overdue), openIds);
     }
+
+    /** A grant that breaks "one catch-up lesson per type", and the student's submission for it (if any). */
+    public record SurplusGrant(UUID grantId, UUID studentId, String studentName, String assignmentId, String assignmentTitle,
+                               String type, LocalDate grantedOn, Instant completedAt, UUID submissionId,
+                               boolean teacherSynced) {}
+
+    /** Every student's surplus catch-up grants (read only): what the repair would revert. */
+    @Transactional(readOnly = true)
+    public List<SurplusGrant> surplusGrants() {
+        List<SurplusGrant> out = new ArrayList<>();
+        for (StudentEntity student : students.findAll()) {
+            List<StudentCatchupEntity> mine = grants.findByStudentId(student.getId());
+            if (mine.size() < 2) continue;
+            Map<String, AssignmentEntity> byId = assignments.findAllById(
+                    mine.stream().map(StudentCatchupEntity::getAssignmentId).toList())
+                    .stream().collect(Collectors.toMap(AssignmentEntity::getId, a -> a));
+            Map<UUID, StudentCatchupEntity> byGrant = mine.stream().collect(Collectors.toMap(StudentCatchupEntity::getId, g -> g));
+            List<CatchupPlanner.Grant> all = mine.stream().filter(g -> byId.containsKey(g.getAssignmentId()))
+                    .map(g -> new CatchupPlanner.Grant(g.getId(), g.getAssignmentId(), byId.get(g.getAssignmentId()).getType(),
+                            g.getGrantedOn(), g.getCompletedAt(), byId.get(g.getAssignmentId()).getCreatedAt()))
+                    .toList();
+            for (CatchupPlanner.Grant g : CatchupPlanner.surplusGrants(all)) {
+                var sub = submissions.findByAssignmentIdAndStudentId(g.assignmentId(), student.getId());
+                out.add(new SurplusGrant(g.grantId(), student.getId(), student.getName(), g.assignmentId(),
+                        byId.get(g.assignmentId()).getTitle(), g.type(), g.grantedOn(), g.completedAt(),
+                        sub.map(SubmissionEntity::getId).orElse(null), sub.map(SubmissionEntity::isTeacherSynced).orElse(false)));
+            }
+        }
+        return out;
+    }
+
+    @Transactional
+    public void dropGrant(UUID grantId) {
+        grants.deleteById(grantId);
+    }
 }

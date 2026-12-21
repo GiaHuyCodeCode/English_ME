@@ -28,6 +28,7 @@ public class AdminIntegrityService {
     private final SubmissionService submissionService;
     private final VocabularyService vocabularyService;
     private final VocabularyReviewSessionRepository vocabularySessionRepository;
+    private final CatchupService catchupService;
 
     public AdminIntegrityService(
             AuthService authService,
@@ -44,7 +45,8 @@ public class AdminIntegrityService {
             AssignmentService assignmentService,
             SubmissionService submissionService,
             VocabularyService vocabularyService,
-            VocabularyReviewSessionRepository vocabularySessionRepository
+            VocabularyReviewSessionRepository vocabularySessionRepository,
+            CatchupService catchupService
     ) {
         this.authService = authService;
         this.assignmentRepository = assignmentRepository;
@@ -61,6 +63,7 @@ public class AdminIntegrityService {
         this.submissionService = submissionService;
         this.vocabularyService = vocabularyService;
         this.vocabularySessionRepository = vocabularySessionRepository;
+        this.catchupService = catchupService;
     }
 
     @Transactional
@@ -94,6 +97,39 @@ public class AdminIntegrityService {
         report.put("removedFakeSubmissions", removedFakes);
         report.put("recalculatedStudents", recalculatedStudents);
         return Map.of("status", "success", "report", report);
+    }
+
+    /** What the catch-up repair would revert: second (and later) catch-up lessons of a type, per student. Changes nothing. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> previewCatchupRepair() {
+        return Map.of("surplus", catchupService.surplusGrants());
+    }
+
+    /**
+     * Reverts catch-up lessons that broke "one catch-up lesson per type": the student's submission for the surplus
+     * lesson is deleted (SRS progress is rebuilt from what remains) and the surplus grant is dropped. The first finished
+     * (else earliest granted) lesson of each type is kept. Teacher-synced submissions are left in place.
+     */
+    @Transactional
+    public Map<String, Object> repairCatchupDuplicates(String teacherPassword) {
+        if (!authService.verifyTeacherPassword(teacherPassword)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "REAUTH_FAILED", "Teacher password is incorrect.");
+        }
+        List<CatchupService.SurplusGrant> surplus = catchupService.surplusGrants();
+        int revertedSubmissions = 0;
+        int keptTeacherSynced = 0;
+        for (CatchupService.SurplusGrant g : surplus) {
+            if (g.submissionId() != null) {
+                if (g.teacherSynced()) keptTeacherSynced++;
+                else {
+                    submissionService.delete(g.submissionId());
+                    revertedSubmissions++;
+                }
+            }
+            catchupService.dropGrant(g.grantId());
+        }
+        return Map.of("status", "success", "droppedGrants", surplus.size(),
+                "revertedSubmissions", revertedSubmissions, "keptTeacherSynced", keptTeacherSynced);
     }
 
     @Transactional(readOnly = true)

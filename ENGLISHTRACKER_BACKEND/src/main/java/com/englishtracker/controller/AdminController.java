@@ -36,6 +36,19 @@ public class AdminController {
         return adminIntegrityService.cleanLegacyVocabulary(request.cardIds(), request.teacherPassword());
     }
 
+    public record CatchupRepairRequest(String teacherPassword) {}
+
+    /** Dry run: lists the surplus catch-up lessons (second of a type onward) the repair would revert. */
+    @PostMapping("/catchup-repair/preview")
+    public Map<String, Object> previewCatchupRepair() {
+        return adminIntegrityService.previewCatchupRepair();
+    }
+
+    @PostMapping("/catchup-repair/apply")
+    public Map<String, Object> applyCatchupRepair(@RequestBody CatchupRepairRequest request) {
+        return adminIntegrityService.repairCatchupDuplicates(request != null ? request.teacherPassword() : null);
+    }
+
     @PostMapping("/clear-all-data")
     public Map<String, Object> clearAllData(@RequestBody ClearAllDataRequest request) {
         adminIntegrityService.clearAllData(request != null ? request.teacherPassword() : null);
