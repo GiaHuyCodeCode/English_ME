@@ -4,12 +4,53 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { Vehicle } from '@/lib/pvp/race';
+import { flameFor, trimFor } from '@/lib/pvp/vehicle-form';
 import { SEATED_FRAME_MS, paintSeatedHero } from './RaceVehicles';
 import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 
 type SteerRef = { current: number };
 
-function VehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string }) {
+/** What each hero form adds to the vehicle: 2 a stripe, 3 a fin and a neon underglow, 4 gold plating, a halo and long exhaust flames. */
+function VehicleDecor({ vehicle, form }: { vehicle: Vehicle; form: number }) {
+  if (form < 2) return null;
+  const trim = trimFor(form);
+  const flame = flameFor(form);
+  const glow = <meshStandardMaterial color={trim} emissive={trim} emissiveIntensity={form >= 3 ? 1.1 : 0.35} />;
+  // Where the stripe, the fin and the exhaust sit for each vehicle: top-of-body height, body length, tail z.
+  const k = vehicle === 'kart' ? { y: 0.82, len: 2.4, w: 0.5, tail: -1.4, fin: 0.55 } : vehicle === 'boat' ? { y: 0.82, len: 2.6, w: 0.45, tail: -1.55, fin: 0.7 } : { y: 0.56, len: 2.9, w: 0.3, tail: -1.9, fin: 0.9 };
+  const flameLen = form >= 4 ? 1.7 : 0.9;
+  return (
+    <group position={[0, vehicle === 'plane' ? 0.9 : 0, 0]}>
+      <mesh position={[0, k.y, 0]}><boxGeometry args={[k.w, 0.05, k.len]} />{glow}</mesh>
+      {form >= 3 && (
+        <>
+          <mesh position={[0, k.y + k.fin / 2, k.tail + 0.25]}><boxGeometry args={[vehicle === 'plane' ? 0.1 : 1.3, k.fin, 0.12]} />{glow}</mesh>
+          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[vehicle === 'plane' ? 2.2 : 1.9, 20]} /><meshBasicMaterial color={trim} transparent opacity={0.28} depthWrite={false} /></mesh>
+          {[-0.4, 0.4].map((x) => (
+            <mesh key={x} position={[x, k.y - 0.25, k.tail - flameLen / 2]} rotation={[-Math.PI / 2, 0, 0]}><coneGeometry args={[0.2, flameLen, 8]} /><meshBasicMaterial color={flame} /></mesh>
+          ))}
+        </>
+      )}
+      {form >= 4 && (
+        <>
+          <mesh position={[0, k.y - 0.1, 0]}><boxGeometry args={[vehicle === 'plane' ? 1.2 : 1.8, 0.06, k.len + 0.3]} /><meshStandardMaterial color="#fbbf24" emissive="#fbbf24" emissiveIntensity={0.5} metalness={0.6} roughness={0.3} /></mesh>
+          <mesh position={[0, 1.2, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[2.2, 0.05, 6, 28]} /><meshBasicMaterial color="#fde68a" transparent opacity={0.6} depthWrite={false} /></mesh>
+        </>
+      )}
+    </group>
+  );
+}
+
+function VehicleBody({ vehicle, color, form = 1 }: { vehicle: Vehicle; color: string; form?: number }) {
+  return (
+    <group>
+      <PlainVehicleBody vehicle={vehicle} color={color} />
+      <VehicleDecor vehicle={vehicle} form={form} />
+    </group>
+  );
+}
+
+function PlainVehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string }) {
   if (vehicle === 'kart') {
     return (
       <group>
@@ -98,7 +139,7 @@ export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = fa
   });
   return (
     <group ref={lean}>
-      {dance === null && <VehicleBody vehicle={vehicle} color={color} />}
+      {dance === null && <VehicleBody vehicle={vehicle} color={color} form={form} />}
       <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={dance !== null ? 0 : vehicle === 'plane' ? 0.3 : 0} self={self} dance={dance} form={form} />
       {vehicle === 'plane' && dance === null && (
         <mesh position={[0, 2.05, 0.1]} scale={[1.25, 1.35, 1.7]}>
