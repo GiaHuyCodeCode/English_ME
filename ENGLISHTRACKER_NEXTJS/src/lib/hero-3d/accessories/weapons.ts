@@ -30,22 +30,10 @@ export interface DynamicWeaponSpec {
 }
 
 /**
- * All unarmed / martial-arts / ki / hand-seal heroes fight bare-handed without holding objects.
+ * Only pure martial-arts 'fist' and 'ki' fight completely bare-handed;
+ * gloves, wraps, seals, automail, frostfire and claws now render distinct 3D hand gear!
  */
-export const UNARMED_WEAPON_KINDS = new Set([
-  'fist',
-  'ki',
-  'seal',
-  'claw',
-  'glove',
-  'frostfire',
-  'starfist',
-  'beastclaw',
-  'paw',
-  'wraps',
-  'automail',
-  'pincer',
-]);
+export const UNARMED_WEAPON_KINDS = new Set(['fist', 'ki']);
 
 /** Polearm / long-shaft weapons held upright (do NOT flip upside-down by -2.45 rad in idle). */
 export const POLEARM_WEAPON_KINDS = new Set([
@@ -173,21 +161,87 @@ export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Gr
       return g;
     }
 
+    if (k === 'automail') {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.24), toonMat('#cbd5e1', '#e2e8f0', 0.25));
+      brace.position.set(0, 0.12, 0);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.12), toonMat('#94a3b8', dyn.edge, emissiveInt));
+      blade.position.set(0, -0.34, 0.04);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 4), flatMat(dyn.edge));
+      tip.position.set(0, -0.78, 0.04);
+      tip.rotation.x = Math.PI;
+      g.add(brace, blade, tip);
+      return g;
+    }
+
+    if (k === 'claw' || k === 'beastclaw' || k === 'paw' || k === 'pincer') {
+      const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.22), toonMat(dyn.hilt));
+      knuckle.position.set(0, 0.02, 0);
+      g.add(knuckle);
+      for (const cz of [-0.07, 0, 0.07]) {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.36, 4), flatMat(dyn.edge));
+        claw.position.set(0, -0.2, cz);
+        claw.rotation.x = Math.PI;
+        g.add(claw);
+      }
+      return g;
+    }
+
+    if (k === 'frostfire') {
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), flatMat('#38bdf8'));
+      crystal.position.set(-0.06, -0.1, 0.05);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 5), flatMat('#f97316'));
+      flame.position.set(0.07, -0.06, 0.05);
+      g.add(crystal, flame);
+      return g;
+    }
+
+    if (k === 'seal') {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.025, 6, 16), flatMat(dyn.edge));
+      ring.position.set(0, -0.06, 0.08);
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), flatMat(dyn.core));
+      core.position.set(0, -0.06, 0.08);
+      g.add(ring, core);
+      return g;
+    }
+
+    if (k === 'glove' || k === 'wraps' || k === 'starfist') {
+      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), toonMat(dyn.blade, dyn.edge, 0.2));
+      cuff.position.set(0, 0.02, 0);
+      const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), flatMat(dyn.edge));
+      emblem.position.set(0, 0.02, 0.13);
+      g.add(cuff, emblem);
+      return g;
+    }
+
     // 3. Thương / Trượng / Đũa Phép / Rìu Chiến (upright polearms)
     if (k === 'wand' || k === 'staff' || k === 'spear' || k === 'brush') {
       const len = k === 'wand' ? 0.95 : 1.48;
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len, 8), toonMat(dyn.hilt));
       shaft.position.y = len / 2 - 0.35;
-      const head =
-        k === 'spear'
-          ? new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.38, 4), toonMat(dyn.edge, dyn.core, emissiveInt))
-          : k === 'wand'
-            ? new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.04, 6, 14, Math.PI * 1.4), flatMat(dyn.guard))
-            : k === 'brush'
-              ? new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), flatMat('#090b12'))
-              : new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), flatMat(dyn.edge));
-      head.position.y = len - 0.25;
-      g.add(shaft, head);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.1, 8), toonMat(dyn.guard));
+      collar.position.y = len - 0.42;
+      g.add(shaft, collar);
+      if (k === 'spear') {
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 4), toonMat(dyn.edge, dyn.core, emissiveInt));
+        head.position.y = len - 0.22;
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.05), flatMat(dyn.guard));
+        fin.position.y = len - 0.38;
+        g.add(head, fin);
+      } else if (k === 'wand') {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 14, Math.PI * 1.4), flatMat(dyn.guard));
+        ring.position.y = len - 0.25;
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), flatMat(dyn.edge));
+        gem.position.y = len - 0.25;
+        g.add(ring, gem);
+      } else if (k === 'brush') {
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), flatMat('#090b12'));
+        head.position.y = len - 0.25;
+        g.add(head);
+      } else {
+        const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), flatMat(dyn.edge));
+        head.position.y = len - 0.25;
+        g.add(head);
+      }
       return g;
     }
 
@@ -196,9 +250,12 @@ export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Gr
       shaft.position.y = 0.28;
       const axeBody = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.44, 0.08), toonMat(dyn.blade));
       axeBody.position.set(0.18, 0.78, 0);
-      const axeEdge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.5, 0.09), flatMat(dyn.edge));
+      const axeEdge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.52, 0.09), flatMat(dyn.edge));
       axeEdge.position.set(0.46, 0.78, 0);
-      g.add(shaft, axeBody, axeEdge);
+      const backSpike = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 4), flatMat(dyn.guard));
+      backSpike.position.set(-0.16, 0.78, 0);
+      backSpike.rotation.z = Math.PI / 2;
+      g.add(shaft, axeBody, axeEdge, backSpike);
       return g;
     }
 

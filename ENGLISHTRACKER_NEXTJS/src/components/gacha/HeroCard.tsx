@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Award, ChevronsUp, Film, Gift, Play, Square, Sword, Zap, type LucideIcon } from 'lucide-react';
 import { drawHero3DToCanvas } from '@/lib/hero-3d/registry';
+import { drawHeroUltiTimeline, resolveHeroSignatureFx } from '@/lib/hero-3d/ulti-fx-3d';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { RANKS } from '@/lib/gacha/rank';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
@@ -51,22 +52,47 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
     const canvas = previewCanvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
+    const fxInfo = resolveHeroSignatureFx(hero.id, card.star, 'finisher', true);
+    const heroOff = document.createElement('canvas');
+    heroOff.width = 256;
+    heroOff.height = 192;
+    const heroCtx = heroOff.getContext('2d');
+    if (!heroCtx) return;
+
     let raf = 0;
     const start = performance.now();
-    const dur = 1600;
+    const dur = 2000;
     const tick = (now: number) => {
-      const moveT = ((now - start) % dur) / dur;
-      drawHero3DToCanvas(ctx, {
+      const elapsed = now - start;
+      const t = (elapsed % dur) / dur;
+      const frame = Math.floor(elapsed / 90);
+      const pose = t < 0.25 ? 'windup' : t < 0.82 ? 'attack' : 'idle';
+      const moveT = pose === 'windup' ? t / 0.25 : pose === 'attack' ? (t - 0.25) / 0.57 : (t - 0.82) / 0.18;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (fxInfo.phases.length) {
+        drawHeroUltiTimeline(ctx, fxInfo.phases, t, 'back', card.star * 17);
+      }
+
+      drawHero3DToCanvas(heroCtx, {
         warriorId: hero.id,
         form: card.star,
-        pose: 'attack',
-        move: 'finisher',
+        pose,
+        frame,
+        move: pose === 'idle' ? null : 'finisher',
         moveT,
         time: now,
         glowEyes: true,
-        withPixelFx: true,
+        withPixelFx: false,
         useBake: false,
       });
+      // Position the 3D hero on the left side of the wide preview stage so Ulti effects shine unobstructed.
+      const lungeX = pose === 'attack' ? Math.round(Math.sin(moveT * Math.PI) * 26) : 0;
+      ctx.drawImage(heroOff, -16 + lungeX, 0, 224, 168);
+
+      if (fxInfo.phases.length) {
+        drawHeroUltiTimeline(ctx, fxInfo.phases, t, 'front', card.star * 31);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -83,29 +109,32 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
       style={{ borderColor: form.main } as CSSProperties}
       aria-label={hero.name}
     >
-      <header className="relative flex items-center gap-3 overflow-hidden bg-[#0f1322] p-3.5 text-white">
+      <header className="relative flex flex-col gap-3 overflow-hidden bg-[#0f1322] p-3.5 text-white">
         <span className="absolute inset-0 opacity-45">
           <HeroArt hero={hero} star={card.star} />
         </span>
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#090b12]/95 via-[#090b12]/72 to-[#090b12]/40" />
-        <span className="relative flex h-[112px] w-[144px] shrink-0 items-center justify-center overflow-hidden">
-          {previewUlti ? (
-            <canvas ref={previewCanvasRef} width={256} height={192} className="h-full w-full object-contain" aria-label={`Xem thử Ulti của ${hero.name}`} />
-          ) : (
+        <div className="relative flex items-center gap-3">
+          <span className="relative flex h-[112px] w-[144px] shrink-0 items-center justify-center overflow-hidden">
             <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
-          )}
-        </span>
-        <div className="relative min-w-0 space-y-1.5">
-          <h3 className="truncate text-lg font-extrabold leading-tight">{hero.name}</h3>
-          <p className="truncate text-xs text-white/80">{hero.work}</p>
-          <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
           </span>
-          <span className="flex items-center gap-2">
-            <FormCrest star={card.star} size={26} />
-            <span className="text-xs font-bold" style={{ color: form.hi }}>{formLabel(card.star)}</span>
-          </span>
+          <div className="relative min-w-0 space-y-1.5">
+            <h3 className="truncate text-lg font-extrabold leading-tight">{hero.name}</h3>
+            <p className="truncate text-xs text-white/80">{hero.work}</p>
+            <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
+            </span>
+            <span className="flex items-center gap-2">
+              <FormCrest star={card.star} size={26} />
+              <span className="text-xs font-bold" style={{ color: form.hi }}>{formLabel(card.star)}</span>
+            </span>
+          </div>
         </div>
+        {previewUlti && (
+          <div className="relative overflow-hidden rounded-lg border border-white/15 bg-[#090b12]/90">
+            <canvas ref={previewCanvasRef} width={320} height={168} className="block h-[168px] w-full object-contain" aria-label={`Xem thử Ulti của ${hero.name}`} />
+          </div>
+        )}
       </header>
 
       <div className="space-y-3 p-3">

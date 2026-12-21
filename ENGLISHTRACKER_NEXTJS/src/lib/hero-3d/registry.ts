@@ -176,6 +176,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
     pantsColor: ov?.pantsColor ?? arcLook?.coatDark ?? look.coatDark,
     bootColor: ov?.bootColor ?? arcLook?.boots ?? look.boots,
     scar: look.marks === 'eyeScar',
+    marks: look.marks,
     expression,
     armScale: ov?.armScale,
     slashColor,

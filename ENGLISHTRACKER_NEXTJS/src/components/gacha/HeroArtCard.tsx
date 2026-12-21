@@ -71,17 +71,14 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
   const aspect = variant === 'trading' ? 'aspect-[5/7]' : 'aspect-[4/5]';
   const inner = (
     <span className={`group relative block w-full overflow-hidden bg-[#0f1322] ${aspect} ${variant === 'trading' ? 'rounded-[11px]' : ''}`}>
-      <span className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.03] opacity-55">
+      <span className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.03]">
         <HeroArt hero={hero} star={star} />
       </span>
       <span
         aria-hidden="true"
         className="absolute inset-0"
-        style={{ background: 'linear-gradient(to top,rgba(9,11,18,.94) 12%,rgba(9,11,18,.5) 48%,rgba(9,11,18,.28))' }}
+        style={{ background: 'linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.45) 32%,transparent 60%)' }}
       />
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center pb-5">
-        <HeroSprite heroId={hero.id} form={star} scale={2} label="" />
-      </span>
       <span className="absolute left-1.5 right-1.5 top-1.5 flex items-start justify-between gap-1 sm:left-2 sm:right-2 sm:top-2">
         <RankPill rank={hero.rank} />
         <FormCrest star={star} size={30} />

@@ -27,12 +27,18 @@ export function buildHair3D(
   const mat = toonMat(color);
   const hiMat = toonMat(highlightColor);
 
-  // Split two-tone hair (e.g., Todoroki Shoto: color on left, highlight on right)
+  // Split two-tone hair (e.g., Todoroki Shoto: color on left, highlight on right) with bangs
   if (style === 'split') {
     const leftShell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.8), mat);
     leftShell.position.set(-0.23, 0.14, -0.05);
     const rightShell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.8), hiMat);
     rightShell.position.set(0.23, 0.14, -0.05);
+    for (const [bx, isRight] of [[-0.22, false], [-0.07, false], [0.07, true], [0.22, true]] as const) {
+      const bang = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 4), isRight ? hiMat : mat);
+      bang.position.set(bx, 0.28, 0.4);
+      bang.rotation.x = Math.PI;
+      g.add(bang);
+    }
     g.add(leftShell, rightShell);
     return g;
   }
@@ -72,11 +78,12 @@ export function buildHair3D(
     g.add(crown);
   }
 
-  // Forehead bangs (strictly above eye level)
-  for (const [bx, bh] of [[-0.24, 0.16], [0, 0.2], [0.24, 0.16]]) {
-    const bang = new THREE.Mesh(new THREE.ConeGeometry(0.11, bh, 4), bx === 0 ? hiMat : mat);
+  // Forehead bangs (layered 5-strand silhouette strictly above eye level)
+  for (const [bx, bh, rz] of [[-0.3, 0.16, 0.14], [-0.15, 0.21, 0.05], [0, 0.23, 0], [0.15, 0.2, -0.06], [0.3, 0.16, -0.14]] as const) {
+    const bang = new THREE.Mesh(new THREE.ConeGeometry(0.085, bh, 4), bx === 0 ? hiMat : mat);
     bang.position.set(bx, 0.28, 0.4);
     bang.rotation.x = Math.PI;
+    bang.rotation.z = rz;
     g.add(bang);
   }
 
@@ -102,9 +109,22 @@ export function buildHair3D(
     tie.rotation.x = Math.PI / 2;
     g.add(bun, tie);
   } else if (style === 'long' || style === 'mane') {
-    const flow = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.68, 0.26), style === 'mane' ? hiMat : mat);
-    flow.position.set(0, -0.25, -0.3);
+    const flow = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.66, 0.22), style === 'mane' ? hiMat : mat);
+    flow.position.set(0, -0.24, -0.3);
     g.add(flow);
+    for (const sx of [-0.42, 0.42]) {
+      const shoulderLock = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.52, 4), hiMat);
+      shoulderLock.position.set(sx, -0.14, 0.24);
+      shoulderLock.rotation.x = Math.PI;
+      shoulderLock.rotation.z = sx < 0 ? -0.08 : 0.08;
+      g.add(shoulderLock);
+    }
+    for (const sx of [-0.28, 0, 0.28]) {
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 4), sx === 0 ? hiMat : mat);
+      tip.position.set(sx, -0.66, -0.3);
+      tip.rotation.x = Math.PI;
+      g.add(tip);
+    }
   } else if (style === 'ponytail' || style === 'braid') {
     const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.06, 0.68, 6), hiMat);
     tail.position.set(0, -0.05, -0.45);

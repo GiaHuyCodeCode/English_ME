@@ -211,19 +211,33 @@ export function buildHeadgear3D(id: Headgear3DId, accent = '#facc15'): THREE.Gro
     const band = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.15, 0.8), toonMat('#1e293b'));
     band.position.set(0, 0.26, 0);
     g.add(band);
+    for (const sx of [-0.14, 0.14]) {
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.04), toonMat('#1e293b'));
+      tail.position.set(sx, 0.14, -0.44);
+      tail.rotation.z = sx < 0 ? 0.22 : -0.22;
+      tail.rotation.x = 0.25;
+      g.add(tail);
+    }
     if (id === 'plateBand') {
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.13, 0.05), toonMat('#cbd5e1'));
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.05), toonMat('#cbd5e1'));
       plate.position.set(0, 0.26, 0.41);
-      g.add(plate);
+      const groove = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.06), flatMat('#475569'));
+      groove.position.set(0, 0.26, 0.415);
+      g.add(plate, groove);
     }
   } else if (id === 'blindfold') {
     const fold = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.26, 0.82), flatMat('#090b12'));
     fold.position.set(0, 0.02, 0.01);
-    g.add(fold);
+    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.89, 0.03, 0.83), flatMat('#1e293b'));
+    crease.position.set(0, 0.04, 0.015);
+    g.add(fold, crease);
   } else if (id === 'kasa') {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.88, 0.34, 16), toonMat('#d97706'));
     cone.position.set(0, 0.48, 0);
-    g.add(cone);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.025, 6, 20), toonMat('#78350f'));
+    rim.position.set(0, 0.32, 0);
+    rim.rotation.x = Math.PI / 2;
+    g.add(cone, rim);
   } else if (id === 'tiara') {
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 16, Math.PI), toonMat('#facc15'));
     band.position.set(0, 0.25, 0.36);
@@ -237,10 +251,40 @@ export function buildHeadgear3D(id: Headgear3DId, accent = '#facc15'): THREE.Gro
       horn.rotation.z = sx < 0 ? 0.35 : -0.35;
       g.add(horn);
     }
-  } else if (id === 'crown' || id === 'wingHelm' || id === 'crestHelm' || id === 'zHelm') {
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.4, 0.24, 8), toonMat(accent));
-    crown.position.set(0, 0.48, 0);
-    g.add(crown);
+  } else if (id === 'wingHelm') {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.18, 12), toonMat('#e2e8f0'));
+    band.position.set(0, 0.38, 0);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), flatMat('#38bdf8'));
+    gem.position.set(0, 0.4, 0.45);
+    g.add(band, gem);
+    for (const sx of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.38, 0.22), toonMat('#ffffff'));
+      wing.position.set(sx * 0.49, 0.46, 0.02);
+      wing.rotation.z = sx * -0.32;
+      g.add(wing);
+    }
+  } else if (id === 'crestHelm' || id === 'zHelm') {
+    const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.46, 0.24, 10), toonMat(accent));
+    dome.position.set(0, 0.44, 0);
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 4), flatMat('#fde047'));
+    fin.position.set(0, 0.64, 0.15);
+    fin.rotation.x = 0.2;
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.08), flatMat('#22d3ee'));
+    visor.position.set(0, 0.35, 0.43);
+    g.add(dome, fin, visor);
+  } else if (id === 'crown') {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.41, 0.16, 10), toonMat(accent));
+    ring.position.set(0, 0.46, 0);
+    g.add(ring);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.2, 4), toonMat(accent));
+      spike.position.set(Math.sin(a) * 0.38, 0.6, Math.cos(a) * 0.38);
+      g.add(spike);
+    }
+    const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), flatMat('#ef4444'));
+    jewel.position.set(0, 0.47, 0.43);
+    g.add(jewel);
   } else if (id === 'topHat') {
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.06, 16), toonMat('#18181b'));
     brim.position.set(0, 0.42, 0);

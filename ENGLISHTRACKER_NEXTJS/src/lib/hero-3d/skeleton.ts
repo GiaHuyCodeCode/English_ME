@@ -33,6 +33,7 @@ export interface BaseBodyColors {
   pantsColor: string;
   bootColor: string;
   scar?: boolean;
+  marks?: string;
   expression?: FacialExpression;
   armScale?: number;
   slashColor: string;
@@ -87,43 +88,70 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
     eye.position.set(x, -0.02, 0.385);
     const scleraColor = expr === 'awakened' ? colors.eyeColor : '#ffffff';
     const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.02), flatMat(scleraColor));
-    const iris = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.025), flatMat(colors.eyeColor));
+    const iris = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.165, 0.025), flatMat(colors.eyeColor));
     iris.position.set(0, -0.01, 0.005);
-    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.03), flatMat('#090b12'));
-    pupil.position.set(0, -0.02, 0.01);
-    const shine = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.035), flatMat('#ffffff'));
-    shine.position.set(-0.03, 0.04, 0.015);
-    eye.add(sclera, iris, pupil, shine);
+    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.095, 0.03), flatMat('#090b12'));
+    pupil.position.set(0, -0.015, 0.01);
+    const shine = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.052, 0.035), flatMat('#ffffff'));
+    shine.position.set(-0.034, 0.042, 0.015);
+    const shine2 = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.026, 0.035), flatMat('#ffffff'));
+    shine2.position.set(0.032, -0.045, 0.015);
+    eye.add(sclera, iris, pupil, shine, shine2);
 
-    if (expr === 'fierce' || expr === 'awakened') {
-      // Inner end lower than the outer end. Women get a thinner, higher, gentler brow clear of the lash line.
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.2, colors.feminine ? 0.028 : 0.04, 0.03), flatMat('#090b12'));
-      brow.position.set(0, colors.feminine ? 0.19 : 0.13, 0.01);
-      brow.rotation.z = (isLeft ? -1 : 1) * (colors.feminine ? 0.14 : 0.26);
-      eye.add(brow);
-    }
+    // Upper eyelid frame gives every hero sharp, soulful anime/manhwa eyes even in 'normal' pose.
+    const upperLid = new THREE.Mesh(
+      new THREE.BoxGeometry(0.205, colors.feminine ? 0.032 : 0.036, 0.034),
+      flatMat('#090b12')
+    );
+    upperLid.position.set(0, 0.095, 0.02);
+    upperLid.rotation.z = isLeft ? (colors.feminine ? -0.09 : -0.05) : (colors.feminine ? 0.09 : 0.05);
+    eye.add(upperLid);
+
     if (colors.feminine) {
-      // The lash sits on the upper lid, flicking up at the outer corner (it used to sit under the eye, where it read as a brow).
-      const lash = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.035, 0.035), flatMat('#090b12'));
-      lash.position.set(0, 0.105, 0.02);
-      lash.rotation.z = isLeft ? -0.12 : 0.12;
-      eye.add(lash);
-      const flick = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.035), flatMat('#090b12'));
-      flick.position.set(isLeft ? -0.11 : 0.11, 0.125, 0.02);
+      const flick = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.028, 0.035), flatMat('#090b12'));
+      flick.position.set(isLeft ? -0.11 : 0.11, 0.12, 0.02);
       flick.rotation.z = isLeft ? 0.5 : -0.5;
       eye.add(flick);
     }
+
+    // Eyebrows are always drawn (calm/confident in normal, angled sharply in fierce/awakened).
+    const isFierce = expr === 'fierce' || expr === 'awakened';
+    const brow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, colors.feminine ? 0.026 : 0.038, 0.03),
+      flatMat('#090b12')
+    );
+    brow.position.set(0, colors.feminine ? (isFierce ? 0.18 : 0.195) : (isFierce ? 0.135 : 0.155), 0.012);
+    brow.rotation.z = (isLeft ? -1 : 1) * (isFierce ? (colors.feminine ? 0.15 : 0.27) : (colors.feminine ? 0.04 : 0.08));
+    eye.add(brow);
     return eye;
   };
   head.add(buildEye(-0.19, true), buildEye(0.19, false));
 
-  if (colors.scar) {
+  if (colors.scar || colors.marks === 'eyeScar') {
     const scarMat = flatMat('#991b1b');
     const scarH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.02), scarMat);
     scarH.position.set(-0.19, -0.16, 0.39);
-    const scarV = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.07, 0.02), scarMat);
-    scarV.position.set(-0.19, -0.19, 0.39);
+    const scarV = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.18, 0.02), scarMat);
+    scarV.position.set(-0.19, -0.04, 0.39);
     head.add(scarH, scarV);
+  } else if (colors.marks === 'foreheadScar') {
+    const scar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.02), flatMat('#9f1239'));
+    scar.position.set(-0.22, 0.2, 0.388);
+    scar.rotation.z = 0.2;
+    head.add(scar);
+  } else if (colors.marks === 'whiskers') {
+    const wMat = flatMat('#7c2d12');
+    for (const sx of [-0.3, 0.3]) {
+      for (const dy of [-0.14, -0.09, -0.04]) {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.018, 0.02), wMat);
+        w.position.set(sx, dy, 0.388);
+        head.add(w);
+      }
+    }
+  } else if (colors.marks === 'burnScar') {
+    const burn = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.02), flatMat('#b91c1c'));
+    burn.position.set(0.22, 0.02, 0.383);
+    head.add(burn);
   }
 
   const hairSocket = new THREE.Group();
