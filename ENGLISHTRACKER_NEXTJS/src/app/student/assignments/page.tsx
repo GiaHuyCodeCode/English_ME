@@ -20,6 +20,8 @@ import {
 import {
   getAssignments,
   getCatchup,
+  getGhostPaceConfig,
+  getStudents,
   getSubmissions,
   seedIfEmpty,
   hydrateFromBackend,
@@ -34,7 +36,7 @@ import {
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 import { formatDDMMYYYY, getAssignmentTypeLabel, getAssignmentBadgeStyle, toLocalDateString, cn } from '@/lib/utils';
 import { formatDurationCompact } from '@/lib/copy';
-import { catchupHeadline, catchupLabel, orderTodo } from '@/lib/catchup';
+import { catchupHeadline, catchupLabel, isLessonOwed, orderTodo } from '@/lib/catchup';
 import { getGameTemplate, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { StudentPickerScreen } from '@/components/ui/StudentPickerModal';
@@ -177,9 +179,14 @@ function StudentAssignmentsPageContent() {
 
   const catchup = getCatchup();
   const catchupById = new Map(catchup.open.map((c) => [c.assignmentId, c]));
+  const owedOpts = {
+    personal: getGhostPaceConfig().srsMode === 'personal',
+    joinedAt: getStudents().find((s) => s.name === studentName)?.createdAt,
+    catchupIds: new Set(catchupById.keys()),
+  };
   const todo = orderTodo(
     visibleAssignments
-      .filter((a) => a.type !== 'repetition' && !getSubmission(a))
+      .filter((a) => a.type !== 'repetition' && !getSubmission(a) && isLessonOwed(a, owedOpts, toLocalDateString))
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()),
     new Set(catchupById.keys()),
     todayLocalStr,
