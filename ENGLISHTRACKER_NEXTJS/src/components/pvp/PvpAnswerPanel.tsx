@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import type { PvpQuestionView } from '@/lib/pvp/reducer';
 import { playEnter } from '@/lib/pvp/answer-sfx';
@@ -35,6 +35,7 @@ export function PvpAnswerPanel({
   result = null,
   learn = null,
   reveal = null,
+  head = null,
 }: {
   question: PvpQuestionView | null;
   locked: boolean;
@@ -53,6 +54,8 @@ export function PvpAnswerPanel({
   learn?: AuditionLearn | null;
   /** The word that just ended: its answer is written in the prompt box itself, where the hints were, so nothing resizes. */
   reveal?: { answer: string; missed: boolean } | null;
+  /** A row shown above the prompt box (the word counter and the sound button): the cover below spreads over it too. */
+  head?: ReactNode;
 }) {
   const [text, setText] = useState('');
   const [lastTry, setLastTry] = useState('');
@@ -107,15 +110,8 @@ export function PvpAnswerPanel({
     setText('');
   };
 
-  return (
-    <div className={compact ? styles.dock : styles.panel} data-dock={compact ? '' : undefined} data-result={compact ? (result ?? (locked && q ? 'MISS' : undefined))?.toLowerCase() : undefined}>
-      {q && !compact && <div className={styles.timer} aria-hidden="true"><div className={styles.timerFill} style={{ width: `${timeLeftPct}%` }} /></div>}
-
-      <div ref={promptRef} style={compact && promptMin > 0 ? { minHeight: promptMin } : undefined} data-missed={compact && !q && reveal?.missed ? '' : undefined} data-wrong={wrongNow ? '' : undefined} className={`${compact ? styles.prompt : styles.hints} ${solved || wrongNow ? 'relative' : ''}`} aria-live="polite">
-        {compact && !q && reveal && <div role="status" className={styles.revealLine}>{reveal.answer}</div>}
-        {solved && learn && <div className="absolute inset-0 flex items-center px-3 py-2"><LearnSlides learn={learn} skip={shownKind} play={(url) => playClip(url, `${learn.questionId}:learn`)} /></div>}
-        {wrongNow && <div role="status" className="absolute inset-0 flex items-center justify-center gap-3 px-3"><span className={styles.wrongMark} aria-hidden="true">✗</span>{lastTry && <s className={styles.wrongTry}>{lastTry}</s>}<span className={styles.wrongText}>Sai rồi</span></div>}
-        <div className={`grid gap-1 ${solved || wrongNow ? 'invisible' : ''}`}>
+  const promptEl = (
+      <div ref={promptRef} style={compact && promptMin > 0 ? { minHeight: promptMin } : undefined} className={compact ? styles.prompt : styles.hints} aria-live="polite">
         {(q?.hints ?? []).map((h) => (
           <div key={`${h.questionId}:${h.tier}`} className={compact ? styles.promptLine : styles.hint}>
             <span className={compact ? styles.promptLabel : 'mr-2 text-xs font-bold opacity-80'}>{KIND_LABEL[h.kind] ?? h.kind}</span>
@@ -128,8 +124,21 @@ export function PvpAnswerPanel({
             )}
           </div>
         ))}
-        </div>
       </div>
+  );
+  // The answer, a wrong try or the slides about the word cover the whole head of the panel, the counter row included,
+  // so showing them adds no block above or below and nothing on the page resizes.
+  const cover = !compact ? null
+    : solved && learn ? <div className={styles.cover} data-tone="slides"><LearnSlides learn={learn} skip={shownKind} play={(url) => playClip(url, `${learn.questionId}:learn`)} /></div>
+    : wrongNow ? <div role="status" className={styles.cover} data-tone="wrong"><span className={styles.wrongMark} aria-hidden="true">✗</span>{lastTry && <s className={styles.wrongTry}>{lastTry}</s>}<span className={styles.wrongText}>Sai rồi</span></div>
+    : !q && reveal ? <div role="status" className={styles.cover} data-tone={reveal.missed ? 'missed' : 'answer'}><span className={styles.revealLine}>{reveal.answer}</span></div>
+    : null;
+
+  return (
+    <div className={compact ? styles.dock : styles.panel} data-dock={compact ? '' : undefined} data-result={compact ? (result ?? (locked && q ? 'MISS' : undefined))?.toLowerCase() : undefined}>
+      {q && !compact && <div className={styles.timer} aria-hidden="true"><div className={styles.timerFill} style={{ width: `${timeLeftPct}%` }} /></div>}
+
+      {compact ? <div className={styles.group}>{head}{promptEl}{cover}</div> : promptEl}
 
       {timeBar && q && <RhythmBar startedAt={q.startedAt} timeoutMs={q.timeoutMs} active={!result} />}
 
