@@ -8,6 +8,7 @@ import { vehicleFor, type Vehicle } from '@/lib/pvp/race';
 import { terrainAtS, sampleAt, type RaceMap } from '@/lib/pvp/race-map';
 import { DODGE, chaseCamera, laneMotion } from '@/lib/pvp/race-motion';
 import { driftColors } from '@/lib/pvp/race-drift';
+import { formForStreak } from '@/lib/pvp/hero-level';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { RaceView } from '@/lib/pvp/reducer';
 import { RaceRig3D } from './RaceRig3D';
@@ -360,7 +361,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           <group key={p.studentId} ref={(g) => { groups.current[p.studentId] = g; }}>
             <group ref={(g) => { bodies.current[p.studentId] = g; }}>
               <RaceRig3D vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
-                dance={dancing[p.studentId] !== undefined ? danceStyleForSeat(DANCE_COUNT - 24 + (dancing[p.studentId] * 5) % 24) : null} steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} />
+                dance={dancing[p.studentId] !== undefined ? danceStyleForSeat(DANCE_COUNT - 24 + (dancing[p.studentId] * 5) % 24) : null} steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} form={formForStreak(race.streaks[p.studentId] ?? 0)} calm={reducedMotion} />
             </group>
             <group ref={(g) => { sparks.current[p.studentId] = g; }} visible={false}>
               {Array.from({ length: PARTICLES }, (_, n) => (

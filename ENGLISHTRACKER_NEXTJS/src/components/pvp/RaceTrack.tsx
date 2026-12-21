@@ -20,6 +20,8 @@ import { RaceRider } from './RaceVehicles';
 import { RaceCorner } from './RaceCorner';
 import { PinnedMatch } from './PinnedMatch';
 import { PVP_THEMES } from '@/lib/pvp/themes';
+import { formForStreak } from '@/lib/pvp/hero-level';
+import { FormBurst, useFormChanges } from './HeroLevelFx';
 import type { ReactNode } from 'react';
 import styles from './RaceTrack.module.css';
 
@@ -236,6 +238,7 @@ export function RaceTrack({
   const cornerNo = raceCorner >= 0 ? raceCorner + 1 : 0;
   const nextMystery = race ? race.mystery.includes(raceCorner) : false;
 
+  const formChanges = useFormChanges(race?.streaks);
   const theme = PVP_THEMES.find((t) => t.id === view.room?.themeId) ?? PVP_THEMES[0];
   const stageNode = (
       <div className="relative w-full overflow-hidden rounded-xl">
@@ -250,6 +253,7 @@ export function RaceTrack({
         <p className={styles.chip}>#{myRank}<span className={styles.chipDim}> / {players.length}</span></p>
         {gap && <p className={styles.gap}>Cách {nameOf(gap.id)} {gap.meters} m</p>}
         <RaceBanner text={banner?.text ?? null} bannerKey={banner?.key ?? ''} />
+        {use3d && map && race && <div style={{ position: 'absolute', left: '50%', top: '62%', zIndex: 6 }}><FormBurst change={formChanges[selfId]} /></div>}
         {finished && (
           <ol className={styles.live} aria-label="Bảng xếp hạng tạm thời">
             <li className={styles.liveTitle}>Bảng xếp hạng · {standings.filter((r) => r.done).length}/{standings.length} đã về đích</li>
@@ -316,8 +320,9 @@ export function RaceTrack({
                 const wrongNow = Boolean(race?.wrong[p.studentId]);
                 return (
                   <div key={p.studentId} className={`${styles.racer} ${c ? styles.crashed : ''}`} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${ms}ms`, transitionTimingFunction: c ? (c.phase === 'hit' ? 'ease-in' : 'ease-out') : 'linear' }}>
+                    <FormBurst change={formChanges[p.studentId]} />
                     {pop && <span key={pop.key} className={`${styles.pop} ${pop.tone === 'good' ? styles.popGood : pop.tone === 'item' ? styles.popItem : styles.popBad}`}>{pop.text}</span>}
-                    <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} crashed={angle === 'side' && (wrongNow || Boolean(c))} drifting={angle === 'side' && drift[p.studentId] !== undefined} />
+                    <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} form={formForStreak(race?.streaks[p.studentId] ?? 0)} crashed={angle === 'side' && (wrongNow || Boolean(c))} drifting={angle === 'side' && drift[p.studentId] !== undefined} />
                     <span className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</span>
                   </div>
                 );
