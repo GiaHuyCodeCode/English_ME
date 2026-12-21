@@ -7,6 +7,7 @@ import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
 import { cheerJoints, shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
 import { formationSlots } from '@/lib/pvp/formation';
+import { formForStreak } from '@/lib/pvp/hero-level';
 import { rankBoard } from '@/lib/pvp/rank-board';
 import { playGood, playMiss, playPerfect } from '@/lib/pvp/answer-sfx';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
@@ -157,12 +158,14 @@ export function AuditionStage({
 
   const wrongRef = useRef<Record<string, true>>({});
   wrongRef.current = a?.wrong ?? {};
+  const streakRef = useRef<Record<string, number>>({});
+  streakRef.current = a?.streaks ?? {};
   const draw = (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => {
     const heroId = player.heroId;
     if (!is3DHeroId(heroId)) return;
     const t = songTimeSec(songStartedAt, Date.now());
     drawHero3DToCanvas(ctx, {
-      warriorId: heroId, form: 1, pose: 'idle', time: t, useBake: false, noWeapon: true,
+      warriorId: heroId, form: formForStreak(streakRef.current[player.studentId] ?? 0), pose: 'idle', time: t, useBake: false, noWeapon: true,
       danceJoints: ((): ReturnType<typeof choreoJoints> => {
         if (wrongRef.current[player.studentId]) return shameJoints(t);
         const base = choreoJoints(choreo, t, bpm);

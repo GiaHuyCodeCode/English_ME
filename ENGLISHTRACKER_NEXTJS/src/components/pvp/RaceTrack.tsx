@@ -20,6 +20,7 @@ import { RaceRider } from './RaceVehicles';
 import { RaceCorner } from './RaceCorner';
 import { PinnedMatch } from './PinnedMatch';
 import { PVP_THEMES } from '@/lib/pvp/themes';
+import { formForStreak } from '@/lib/pvp/hero-level';
 import type { ReactNode } from 'react';
 import styles from './RaceTrack.module.css';
 
@@ -317,7 +318,7 @@ export function RaceTrack({
                 return (
                   <div key={p.studentId} className={`${styles.racer} ${c ? styles.crashed : ''}`} style={{ left: `calc(${progress} * (100% - 120px))`, top: 18 + i * 36, zIndex: 10 + i, transitionDuration: `${ms}ms`, transitionTimingFunction: c ? (c.phase === 'hit' ? 'ease-in' : 'ease-out') : 'linear' }}>
                     {pop && <span key={pop.key} className={`${styles.pop} ${pop.tone === 'good' ? styles.popGood : pop.tone === 'item' ? styles.popItem : styles.popBad}`}>{pop.text}</span>}
-                    <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} crashed={angle === 'side' && (wrongNow || Boolean(c))} drifting={angle === 'side' && drift[p.studentId] !== undefined} />
+                    <RaceRider vehicle={vehicle} color={LANE_COLORS[i % 4]} heroId={p.heroId ?? ''} form={formForStreak(race?.streaks[p.studentId] ?? 0)} crashed={angle === 'side' && (wrongNow || Boolean(c))} drifting={angle === 'side' && drift[p.studentId] !== undefined} />
                     <span className={`${styles.name} ${p.studentId === selfId ? styles.self : ''}`}>{p.name}</span>
                   </div>
                 );

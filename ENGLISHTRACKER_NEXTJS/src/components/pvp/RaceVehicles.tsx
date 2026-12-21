@@ -56,24 +56,26 @@ export const SEATED_FRAME_MS = 1000 / 24;
 const FRAME_MS = SEATED_FRAME_MS;
 
 /** Draws the unarmed Roblox hero seated for `vehicle` into a 256x192 canvas; shared by the flat and the 3D views. */
-export function paintSeatedHero(ctx: CanvasRenderingContext2D, heroId: string, vehicle: Vehicle, timeSec: number, crashed: boolean, view: SeatedView = 'side', steer = 0, dance: number | null = null): void {
+export function paintSeatedHero(ctx: CanvasRenderingContext2D, heroId: string, vehicle: Vehicle, timeSec: number, crashed: boolean, view: SeatedView = 'side', steer = 0, dance: number | null = null, form = 1): void {
   if (dance !== null) {
     // Over the line: the hero is out of the vehicle and dances while the others finish.
-    drawHero3DToCanvas(ctx, { warriorId: heroId, form: 1, pose: 'idle', time: timeSec, useBake: false, noWeapon: true, danceJoints: naturalJoints(dance, timeSec, 118) });
+    drawHero3DToCanvas(ctx, { warriorId: heroId, form, pose: 'idle', time: timeSec, useBake: false, noWeapon: true, danceJoints: naturalJoints(dance, timeSec, 118) });
     return;
   }
   drawHero3DToCanvas(ctx, {
-    warriorId: heroId, form: 1, pose: 'idle', time: timeSec, useBake: false, noWeapon: true,
+    warriorId: heroId, form, pose: 'idle', time: timeSec, useBake: false, noWeapon: true,
     danceJoints: seatedJoints(vehicle, timeSec, crashed, view, steer),
     held: vehicle === 'boat' ? 'oars' : vehicle === 'kart' ? 'wheel' : 'yoke', steer,
   });
 }
 
 /** The Roblox hero drawn seated, unarmed, redrawn at ~24 fps so the driving / rowing / flying moves play. */
-function SeatedHero({ heroId, vehicle, crashed }: { heroId: string; vehicle: Vehicle; crashed: boolean }) {
+function SeatedHero({ heroId, vehicle, crashed, form }: { heroId: string; vehicle: Vehicle; crashed: boolean; form: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const crashedRef = useRef(crashed);
   crashedRef.current = crashed;
+  const formRef = useRef(form);
+  formRef.current = form;
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx || !is3DHeroId(heroId)) return;
@@ -83,7 +85,7 @@ function SeatedHero({ heroId, vehicle, crashed }: { heroId: string; vehicle: Veh
       raf = requestAnimationFrame(loop);
       if (t - last < FRAME_MS) return;
       last = t;
-      paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current);
+      paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'side', 0, null, formRef.current);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -92,11 +94,11 @@ function SeatedHero({ heroId, vehicle, crashed }: { heroId: string; vehicle: Veh
 }
 
 /** A hero seated in its vehicle: the hero sits between the body and the front layer, so the body hides the legs. */
-export function RaceRider({ vehicle, color, heroId, crashed, drifting }: { vehicle: Vehicle; color: string; heroId: string; crashed?: boolean; drifting?: boolean }) {
+export function RaceRider({ vehicle, color, heroId, crashed, drifting, form = 1 }: { vehicle: Vehicle; color: string; heroId: string; crashed?: boolean; drifting?: boolean; form?: number }) {
   return (
     <span className={`${styles.rig} ${styles[vehicle]}`}>
       <span className={`${styles.slide} ${drifting ? styles.drift : ''}`}>
-        <span className={styles.hero}><SeatedHero heroId={heroId} vehicle={vehicle} crashed={Boolean(crashed)} /></span>
+        <span className={styles.hero}><SeatedHero heroId={heroId} vehicle={vehicle} crashed={Boolean(crashed)} form={form} /></span>
         <span className={styles.body}><Body vehicle={vehicle} color={color} /></span>
         <Front vehicle={vehicle} />
         {drifting && <span className={styles.fx} aria-hidden="true"><i /><i /><i /><b /></span>}

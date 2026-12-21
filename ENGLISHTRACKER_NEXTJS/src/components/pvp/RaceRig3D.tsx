@@ -46,7 +46,9 @@ const _at = new THREE.Vector3();
 const PHONE_GAP_MS = 60;
 let lastPaintAt = 0;
 
-function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number; self: boolean; dance: number | null }) {
+function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, form }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number; self: boolean; dance: number | null; form: number }) {
+  const formRef = useRef(form);
+  formRef.current = form;
   const danceRef = useRef(dance);
   danceRef.current = dance;
   const spriteRef = useRef<THREE.Sprite>(null);
@@ -73,7 +75,7 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance }: {
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current, danceRef.current);
+    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current, danceRef.current, formRef.current);
     texture.needsUpdate = true;
   });
   useEffect(() => () => texture.dispose(), [texture]);
@@ -85,7 +87,7 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance }: {
 }
 
 /** What the hero drives with: the wheel, oars and yoke are in the hero's own hands (see the sprite), plus a glass canopy; the whole vehicle leans into bends. */
-export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = false, dance = null }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean; dance?: number | null }) {
+export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = false, dance = null, form = 1 }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean; dance?: number | null; form?: number }) {
   const lean = useRef<THREE.Group>(null);
   useFrame(() => {
     const steer = steerRef.current;
@@ -97,7 +99,7 @@ export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = fa
   return (
     <group ref={lean}>
       {dance === null && <VehicleBody vehicle={vehicle} color={color} />}
-      <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={dance !== null ? 0 : vehicle === 'plane' ? 0.3 : 0} self={self} dance={dance} />
+      <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={dance !== null ? 0 : vehicle === 'plane' ? 0.3 : 0} self={self} dance={dance} form={form} />
       {vehicle === 'plane' && dance === null && (
         <mesh position={[0, 2.05, 0.1]} scale={[1.25, 1.35, 1.7]}>
           <sphereGeometry args={[1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
