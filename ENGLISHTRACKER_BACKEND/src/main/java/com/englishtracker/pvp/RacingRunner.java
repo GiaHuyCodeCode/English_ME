@@ -40,6 +40,8 @@ public class RacingRunner implements ModeRunner {
         final List<Question> words = new ArrayList<>();
         final Map<UUID, Long> windowStartedAt = new ConcurrentHashMap<>();
         final Map<UUID, PlannedHint> shown = new ConcurrentHashMap<>();
+        /** The kind each racer was last tested with, so the next word is tested another way. */
+        final Map<UUID, HintKind> lastKind = new ConcurrentHashMap<>();
         /** Where each racer is in their own cycle, for a player who reconnects. */
         final Map<UUID, Long> cruiseEndsAt = new ConcurrentHashMap<>();
         final List<Cancellable> timers = new ArrayList<>();
@@ -164,8 +166,8 @@ public class RacingRunner implements ModeRunner {
         r.windowStartedAt.put(who, now);
         r.cruiseEndsAt.remove(who);
         r.engine.open(who, q, now, r.windowMs);
-        PlannedHint shown = q.hints().isEmpty() ? null : q.hints().get(rng.nextInt(q.hints().size()));
-        if (shown != null) r.shown.put(who, shown); else r.shown.remove(who);
+        PlannedHint shown = HintPlanner.choose(q.hints(), r.lastKind.get(who), rng);
+        if (shown != null) { r.shown.put(who, shown); r.lastKind.put(who, shown.kind()); } else r.shown.remove(who);
         sendAll(r.room, new ServerMessage("race_window", windowData(r, who, r.windowMs, 0)));
         out.send(who, new ServerMessage("question_start", questionData(q, corner, r.windowMs)));
         if (shown != null) out.send(who, new ServerMessage("hint", hintData(q.id(), shown)));

@@ -50,6 +50,7 @@ public class AuditionRunner implements ModeRunner {
         int round = -1;
         long roundStartedAt;
         Question current;
+        HintKind lastKind;
         final List<PlannedHint> revealed = new ArrayList<>();
         final List<Cancellable> timers = new ArrayList<>();
         boolean ended;
@@ -183,7 +184,8 @@ public class AuditionRunner implements ModeRunner {
         sendAll(s.room, new ServerMessage("question_start", d));
         // One hint per word, drawn at random from the kinds the room allows, shown for the whole window.
         if (!q.hints().isEmpty()) {
-            PlannedHint pick = q.hints().get(rng.nextInt(q.hints().size()));
+            PlannedHint pick = HintPlanner.choose(q.hints(), s.lastKind, rng);
+            s.lastKind = pick.kind();
             reveal(s, new PlannedHint(0, 0, pick.kind(), pick.text(), pick.audioUrl()));
         }
         at(s, start + typingMs(s), () -> closeRound(s));
@@ -248,6 +250,8 @@ public class AuditionRunner implements ModeRunner {
                     Map<String, Object> d = outcomeData(r.outcome());
                     d.put("questionId", questionId);
                     sendAll(room, new ServerMessage("audition_judgment", d));
+                    // What the player has just learnt: the rest of the word's card, for them alone, to read while the others type.
+                    out.send(student, new ServerMessage("audition_learn", learnData(questionId, s.current.card())));
                 }
                 case WRONG, LOCKED -> {
                     if (r.kind() == SubmitResult.Kind.WRONG) {
@@ -346,6 +350,18 @@ public class AuditionRunner implements ModeRunner {
         d.put("points", o.points());
         d.put("combo", o.combo());
         d.put("total", o.total());
+        return d;
+    }
+
+    private static Map<String, Object> learnData(String questionId, CardData c) {
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("questionId", questionId);
+        d.put("word", c.word() == null ? "" : c.word().trim());
+        d.put("phonetic", c.phonetic());
+        d.put("synonyms", c.synonyms() == null ? List.of() : c.synonyms());
+        d.put("example", c.example());
+        d.put("meaning", c.meaning());
+        d.put("audioUrl", c.audioUrl());
         return d;
     }
 

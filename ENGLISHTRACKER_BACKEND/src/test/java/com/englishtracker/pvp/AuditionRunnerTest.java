@@ -236,6 +236,17 @@ class AuditionRunnerTest {
     }
 
     @Test
+    void aRightAnswerSendsThePlayerTheRestOfTheWordCard() {
+        everyoneReadyAndStart();
+        scheduler.runUntil(firstWindowAt() + 500);
+        runner.onAnswer(room, a, qid(a), wordOf(qid(a)), 500L);
+        Map<String, Object> learn = out.last(a, "audition_learn").data();
+        assertEquals(qid(a), learn.get("questionId"));
+        assertEquals(wordOf(qid(a)), learn.get("word"));
+        assertNull(out.last(b, "audition_learn"), "only the player who answered gets it");
+    }
+
+    @Test
     void theAnswerIsShownBeforeTheNextWordOpens() {
         everyoneReadyAndStart();
         long open = firstWindowAt();

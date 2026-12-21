@@ -47,6 +47,17 @@ public final class HintPlanner {
         return out;
     }
 
+    /**
+     * The hint to test a word with: drawn at random from every kind the card can give (and the room allows), but never
+     * the same kind as the previous word when another is available, so over a show every kind comes up.
+     */
+    public static PlannedHint choose(List<PlannedHint> hints, HintKind previous, java.util.Random rng) {
+        if (hints.isEmpty()) return null;
+        List<PlannedHint> fresh = hints.stream().filter(h -> h.kind() != previous).toList();
+        List<PlannedHint> from = fresh.isEmpty() ? hints : fresh;
+        return from.get(rng.nextInt(from.size()));
+    }
+
     private static PlannedHint next(List<PlannedHint> soFar, HintKind kind, String text, String audio) {
         int tier = soFar.size();
         return new PlannedHint(tier, MatchRules.HINT_REVEAL_MS[Math.min(tier, MatchRules.HINT_REVEAL_MS.length - 1)],

@@ -23,6 +23,17 @@ export interface PvpRoomData {
   players: PvpRoomPlayer[];
 }
 
+/** The rest of a word's card, sent to a player who has just typed it right. */
+export interface AuditionLearn {
+  questionId: string;
+  word: string;
+  phonetic: string | null;
+  synonyms: string[];
+  example: string | null;
+  meaning: string | null;
+  audioUrl: string | null;
+}
+
 export interface AuditionOutcome {
   playerId: string;
   judgment: 'PERFECT' | 'GOOD' | 'MISS';
@@ -91,6 +102,7 @@ export type ServerMessage =
   /** The last word is in; the stage dances on until the standings. */
   | { type: 'audition_outro'; data: { durationMs: number } }
   | { type: 'audition_judgment'; data: AuditionOutcome & { questionId: string } }
+  | { type: 'audition_learn'; data: AuditionLearn }
   | { type: 'audition_wrong'; data: { questionId: string; playerId: string } }
   | { type: 'race_start'; data: { corners: number; cruiseMs: number; windowMs: number; trackLength: number; mysteryCorners: number[] } }
   /** One racer sets off for `corner` (corners = the finish line). Every racer runs on a clock of their own. */

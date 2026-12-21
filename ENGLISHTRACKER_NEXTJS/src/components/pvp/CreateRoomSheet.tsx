@@ -187,7 +187,7 @@ export function CreateRoomSheet({
             <section>
               <h3 className={title}>Thể loại kiểm tra</h3>
               <div role="radiogroup" aria-label="Thể loại kiểm tra" className="grid gap-2">
-                <Choice name="kinds" checked={allKinds} onChange={() => setAllKinds(true)} hint="Nghĩa, đồng nghĩa, phiên âm và âm thanh">Tất cả thể loại</Choice>
+                <Choice name="kinds" checked={allKinds} onChange={() => setAllKinds(true)} hint="Mỗi từ ngẫu nhiên một kiểu: ví dụ, đồng nghĩa, nghĩa, phiên âm, âm thanh">Tất cả thể loại</Choice>
                 <Choice name="kinds" checked={!allKinds} onChange={() => { if (allKinds) setPicked([]); setAllKinds(false); }} hint="Chỉ dùng những loại em tick">Chọn thể loại</Choice>
               </div>
               {!allKinds && (

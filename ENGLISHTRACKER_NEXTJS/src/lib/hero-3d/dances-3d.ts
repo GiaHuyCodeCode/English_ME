@@ -453,3 +453,50 @@ export function naturalJoints(style: number, timeSec: number, bpm: number): Danc
     legR: lerpVec(legs.a.legR, legs.b.legR, legs.w),
   };
 }
+
+/** How long a hero celebrates a right word: a spin and two jumps for a PERFECT, a fist pump and a hop for a GOOD. */
+export const CHEER_SEC = { perfect: 1.5, good: 0.95 } as const;
+
+/**
+ * A hero's own celebration of the word they just typed right, laid over whatever the group is dancing: they throw their
+ * arms up, jump (a PERFECT also spins once round) and land back into the dance. `since` is seconds since the judgment.
+ */
+export function cheerJoints(base: DanceJoints, since: number, perfect: boolean): DanceJoints {
+  const length = perfect ? CHEER_SEC.perfect : CHEER_SEC.good;
+  if (since < 0 || since >= length) return base;
+  const k = since / length;
+  // Up fast, held, then eased back into the dance over the last fifth.
+  const w = Math.min(1, k / 0.1) * (k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1);
+  const hop = (n: number) => Math.abs(Math.sin(Math.PI * k * n));
+  const pose: DanceJoints = perfect
+    ? {
+        rootYaw: TAU * (k < 0.7 ? 0.5 - 0.5 * Math.cos(Math.PI * (k / 0.7)) : 1),
+        hipsY: REST_Y + 0.15 * hop(2),
+        spine: [-0.12, 0, 0],
+        head: [-0.25, 0, 0],
+        armL: [-0.3, 0, -2.55 + 0.25 * Math.sin(k * TAU * 3)],
+        armR: [-0.3, 0, 2.55 - 0.25 * Math.sin(k * TAU * 3)],
+        legL: [0.15, 0, -0.25],
+        legR: [-0.15, 0, 0.25],
+      }
+    : {
+        rootYaw: 0,
+        hipsY: REST_Y + 0.08 * hop(1),
+        spine: [-0.05, 0, 0.08],
+        head: [-0.12, 0, 0],
+        armL: base.armL,
+        armR: [-2.7 + 0.2 * Math.sin(k * TAU * 2), 0, 0.35],
+        legL: base.legL,
+        legR: base.legR,
+      };
+  return {
+    rootYaw: lerpYaw(base.rootYaw, pose.rootYaw, w),
+    hipsY: lerpN(base.hipsY, pose.hipsY, w),
+    spine: lerpVec(base.spine, pose.spine, w),
+    head: lerpVec(base.head, pose.head, w),
+    armL: lerpVec(base.armL, pose.armL, w),
+    armR: lerpVec(base.armR, pose.armR, w),
+    legL: lerpVec(base.legL, pose.legL, w),
+    legR: lerpVec(base.legR, pose.legR, w),
+  };
+}

@@ -4,7 +4,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
-import { shameJoints } from '@/lib/hero-3d/dances-3d';
+import { cheerJoints, shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
 import { formationSlots } from '@/lib/pvp/formation';
 import { rankBoard } from '@/lib/pvp/rank-board';
@@ -111,6 +111,11 @@ export function AuditionStage({
   }, [wrongKey]);
 
   const newest = a?.feed[0];
+  // A hero who just typed the word right celebrates on their own, whatever the group is dancing.
+  const cheerRef = useRef<Record<string, { at: number; perfect: boolean }>>({});
+  useEffect(() => {
+    if (newest && newest.judgment !== 'MISS') cheerRef.current[newest.playerId] = { at: Date.now(), perfect: newest.judgment === 'PERFECT' };
+  }, [newest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!newest) return;
     setPops((cur) => ({ ...cur, [newest.playerId]: { text: judgmentText(newest.judgment), judgment: newest.judgment, key: newest.seq } }));
@@ -158,7 +163,12 @@ export function AuditionStage({
     const t = songTimeSec(songStartedAt, Date.now());
     drawHero3DToCanvas(ctx, {
       warriorId: heroId, form: 1, pose: 'idle', time: t, useBake: false, noWeapon: true,
-      danceJoints: wrongRef.current[player.studentId] ? shameJoints(t) : choreoJoints(choreo, t, bpm),
+      danceJoints: ((): ReturnType<typeof choreoJoints> => {
+        if (wrongRef.current[player.studentId]) return shameJoints(t);
+        const base = choreoJoints(choreo, t, bpm);
+        const cheer = cheerRef.current[player.studentId];
+        return cheer ? cheerJoints(base, (Date.now() - cheer.at) / 1000, cheer.perfect) : base;
+      })(),
     });
   };
 
@@ -225,7 +235,7 @@ export function AuditionStage({
           )}
           <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
         </div>
-        <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} result={mine && mine.q === q?.questionId ? mine.j : null} />
+        <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} learn={a?.learn ?? null} result={mine && mine.q === q?.questionId ? mine.j : null} />
       </div>
   );
 

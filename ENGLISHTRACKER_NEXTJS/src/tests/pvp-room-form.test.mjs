@@ -34,7 +34,7 @@ test('toggleHint adds and removes a kind while keeping the menu order', () => {
   assert.deepEqual(toggleHint(['SYNONYMS', 'MEANING'], 'MEANING'), ['SYNONYMS']);
 });
 test('the menu offers every selectable hint kind exactly once', () => {
-  assert.deepEqual(HINT_OPTIONS.map((o) => o.kind), ['SYNONYMS', 'MEANING', 'PHONETIC', 'AUDIO']);
+  assert.deepEqual(HINT_OPTIONS.map((o) => o.kind), ['EXAMPLE_BLANK', 'SYNONYMS', 'MEANING', 'PHONETIC', 'AUDIO']);
   assert.deepEqual(DEFAULT_HINTS, HINT_OPTIONS.map((o) => o.kind));
 });
 
