@@ -65,6 +65,7 @@ import {
 } from './combat-engine';
 import { elementOf } from './pixel-fx-catalog';
 import { HERO_IDENTITY } from './hero-identity/index';
+import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 import PerfProbe from './PerfProbe';
@@ -1344,6 +1345,8 @@ export default function VocabularyScene({
       // Closing pose: the ultimate's name shatters behind the hero's back.
       if (posing && arenaEl && !arenaEl.dataset.ultiPose) arenaEl.dataset.ultiPose = '1';
       const { width, height } = arenaSizeRef.current;
+      const ultiDir = heroSkillSpec?.warriorId ? heroUltiAt(heroSkillSpec.warriorId, heroSkillSpec.paletteTier)?.director : undefined;
+      const beamFinisher = ultiDir === 'D05_BEAM_OVERDRIVE' || heroSkillSpec?.warriorId === 'sun_saiyan' || heroSkillSpec?.warriorId === 'infinity_sorcerer';
       const snapshot = computeCombatSnapshot({
         progress: p,
         attacker: wrong ? 'boss' : 'hero',
@@ -1361,6 +1364,7 @@ export default function VocabularyScene({
         contactGap: width > 0 ? (bossDrawRef.current.classic ? 54 : bossWidthPx * 0.47) / width : 0.11,
         bossUltimate,
         knockdown,
+        beamFinisher,
       });
       // The turned-away pose comes after the combo (p = 1), where the snapshot stands the boss up at once: a floored
       // boss popped up mid-fall. It stays down and plays its own fall and get-up (boss-art FALL) instead.

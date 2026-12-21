@@ -2609,6 +2609,8 @@ function heroBeatOffset(
   vt: number,
   profile: HeroMotionProfile,
   gap = 0.11,
+  backSpan = -0.44,
+  beamFinisher = false,
 ): { dx: number; y: number } {
   const h = beat.localHits[0];
   const h2 = beat.localHits[beat.localHits.length - 1];
@@ -2664,9 +2666,12 @@ function heroBeatOffset(
       if (vt < h2) return { dx: -0.03 * Math.sin(Math.PI * seg(vt, 0, h - 0.05)) + 0.03 * seg(vt, h - 0.1, h), y: 0 };
       return { dx: 0.03, y: HERO_AIR_Y * easeOutCubic(seg(vt, h2, 1)) };
     case 'kiBeam': {
-      // Hop back to charge, fire from range, close the distance again.
-      const away = vt < 0.85 ? easeOutCubic(seg(vt, 0, 0.3)) : 1 - easeInOutQuad(seg(vt, 0.85, 1));
-      return { dx: -0.07 * away, y: 0 };
+      // Back-dash all the way to home position (heroBaseX) to fire a full-arena horizontal beam, then close back in.
+      const back = seg(vt, 0, 0.26);
+      const close = seg(vt, 0.86, 1);
+      const away = vt < 0.86 ? easeOutCubic(back) : 1 - easeInOutQuad(close);
+      const hop = vt < 0.26 ? -0.14 * Math.sin(back * Math.PI) : vt > 0.86 ? -0.1 * Math.sin(close * Math.PI) : 0;
+      return { dx: backSpan * away, y: hop };
     }
     case 'flowingDance':
       // Water flows: a gentle sine glide in and out of reach.
@@ -2679,9 +2684,14 @@ function heroBeatOffset(
     case 'grappleSpin':
       // Hook on, swing in an arc over the boss's head, land back on the contact line.
       return { dx: 0.05 * Math.sin(Math.PI * vt), y: base - 0.14 * Math.sin(Math.PI * vt) };
-    case 'hollowOrb':
-      // Plant the feet; a small recoil when the sphere fires.
-      return { dx: -0.04 * Math.sin(Math.PI * seg(vt, 0, 0.5)) - 0.02 * Math.sin(Math.PI * seg(vt, h, 1)), y: 0 };
+    case 'hollowOrb': {
+      // Back-dash to home range so Red + Blue merge into Hollow Purple across the full arena.
+      const back = seg(vt, 0, 0.24);
+      const close = seg(vt, 0.88, 1);
+      const away = vt < 0.88 ? easeOutCubic(back) : 1 - easeInOutQuad(close);
+      const hop = vt < 0.24 ? -0.12 * Math.sin(back * Math.PI) : 0;
+      return { dx: backSpan * 0.9 * away, y: hop };
+    }
     case 'earthSpikes':
       // Clap, slap the floor, then leap after the speared boss.
       if (vt < h2) return { dx: -0.015 * Math.sin(Math.PI * seg(vt, 0, h)), y: 0 };
@@ -2768,10 +2778,11 @@ function heroBeatOffset(
       return { dx: 0.02 * (1 - seg(vt, h, 1)), y: 0 };
     }
     case 'finisher': {
-      if (profile === 'buster') {
-        // Back-step out of the scrum, charge, fire the buster point blank.
-        const back = -0.12 * easeOutCubic(seg(vt, 0, h - 0.2));
-        return { dx: back + 0.02 * seg(vt, h, h + 0.1), y: lerp(base, 0, easeOutCubic(seg(vt, 0, h - 0.2))) };
+      if (profile === 'buster' || beamFinisher) {
+        // Back-dash all the way to home position (heroBaseX), charge, and fire the beam across the whole arena!
+        const back = seg(vt, 0, Math.max(0.22, h - 0.16));
+        const hop = -0.14 * Math.sin(back * Math.PI);
+        return { dx: backSpan * easeOutCubic(back), y: lerp(base, 0, easeOutCubic(back)) + hop };
       }
       if (profile === 'ground') {
         // Crouch, then a dash-through strike.
@@ -2843,6 +2854,8 @@ export function computeCombatSnapshot(params: {
   bossSkill?: BossSkillId;
   /** Hero turn only: a heavy blow that knocks the boss off its feet at the end of the combo. */
   knockdown?: boolean;
+  /** Hero turn only: finisher is a horizontal beam/projectile that retreats to home before firing. */
+  beamFinisher?: boolean;
 }): CombatSnapshot {
   const {
     progress,
@@ -2978,10 +2991,15 @@ export function computeCombatSnapshot(params: {
       hitPulse = stop.pulse;
       heroMove = cur.move;
       heroMoveT = stop.vt;
-      const off = heroBeatOffset(cur, stop.vt, profile, gap);
+      const backSpan = heroBaseX - contactX;
+      const isBeamFin = Boolean(params.beamFinisher);
+      const off = heroBeatOffset(cur, stop.vt, profile, gap, backSpan, isBeamFin);
       heroX = contactX + off.dx;
       heroY = off.y;
-      heroPose = stop.vt < cur.localHits[0] - 0.1 ? 'windup' : 'attack';
+      const isBeamRetreating =
+        (cur.move === 'kiBeam' || cur.move === 'hollowOrb' || (cur.move === 'finisher' && (profile === 'buster' || isBeamFin))) &&
+        stop.vt < 0.24;
+      heroPose = isBeamRetreating ? 'dash' : stop.vt < cur.localHits[0] - 0.1 ? 'windup' : 'attack';
       bossY = bossBeatY(cur, stop.vt);
       bossX = bossBaseX + shove + hitPulse * (cur.move === 'drillSpin' || cur.move === 'kiBeam' || cur.move === 'meteorFist' ? 0.024 : cur.move === 'seriousPunch' ? 0.04 : 0.014);
       if (hitPulse > 0.1 || bossY < -0.03) bossPose = 'hit';
@@ -2997,7 +3015,8 @@ export function computeCombatSnapshot(params: {
       beat = 'retreat';
       const k = (p - tl.strikeEnd) / (1 - tl.strikeEnd);
       const last = tl.beats[tl.beats.length - 1];
-      const end = heroBeatOffset(last, 1, profile, gap);
+      const backSpan = heroBaseX - contactX;
+      const end = heroBeatOffset(last, 1, profile, gap, backSpan, Boolean(params.beamFinisher));
       // An ultimate's retreat is only ~0.3 s: the cubic ease-out threw the hero a tenth of the arena in its very first
       // frame, which read as a teleport. A sine ease-in-out leaves from rest and lands softly instead.
       const t = params.isUlti ? 0.5 - 0.5 * Math.cos(Math.PI * k) : easeOutCubic(k);

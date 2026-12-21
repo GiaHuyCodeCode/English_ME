@@ -4,7 +4,7 @@ import { createFrame, createFx } from "../lib/pixelfx/core/index.js";
 import { PFX } from "../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts";
 import { HERO_IDENTITY } from "../components/exercises/vocabulary-blocks/hero-identity/index.ts";
 import { heroUltiAt } from "../components/exercises/vocabulary-blocks/hero-identity/ulti-evolution.ts";
-import { WARRIOR_ROSTER } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
+import { WARRIOR_ROSTER, buildComboTimeline, computeCombatSnapshot } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
 import { applyHero3DMoveAndPose } from "../lib/hero-3d/moves-3d.ts";
 import { createSharedHero3DSkeleton } from "../lib/hero-3d/skeleton.ts";
 
@@ -81,4 +81,36 @@ test("applyHero3DMoveAndPose animates exclusive moves without falling back to st
     applyHero3DMoveAndPose(rig, { pose: "attack", move, moveT: 0.5, tier: 3 });
     assert.ok(Number.isFinite(rig.hips.position.y), `finite pose for ${move}`);
   }
+});
+
+test("horizontal beam moves (kiBeam, hollowOrb) and beamFinishers retreat to heroBaseX before firing", () => {
+  const combo = {
+    beats: [
+      { move: "kiBeam", hits: 3, air: false },
+      { move: "finisher", hits: 1, air: false },
+    ],
+    totalHits: 4,
+  };
+  const tl = buildComboTimeline(combo, false);
+  const b0 = tl.beats[0];
+  const midBeam = computeCombatSnapshot({
+    progress: b0.start + (b0.end - b0.start) * 0.55,
+    attacker: "hero",
+    isStageClear: false,
+    combo,
+    contactGap: 0.11,
+  });
+  assert.ok(midBeam.heroX < 0.3, `expected kiBeam to retreat near heroBaseX (0.22), got ${midBeam.heroX}`);
+
+  const b1 = tl.beats[1];
+  const midFin = computeCombatSnapshot({
+    progress: b1.start + (b1.end - b1.start) * 0.55,
+    attacker: "hero",
+    isStageClear: true,
+    isUlti: true,
+    beamFinisher: true,
+    combo,
+    contactGap: 0.11,
+  });
+  assert.ok(midFin.heroX < 0.3, `expected beamFinisher to retreat near heroBaseX (0.22), got ${midFin.heroX}`);
 });
