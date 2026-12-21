@@ -40,17 +40,28 @@ class CatchupPlannerTest {
     }
 
     @Test
-    void typeAlreadyOpenIsSkippedInPassOneButPassTwoMayFillFreeSlots() {
+    void typeAlreadyOpenGetsNoSecondLesson() {
         var eligible = List.of(c("t3", "dictation", 3, 0), c("t5", "dictation", 5, 0), c("g4", "grammar", 4, 0));
-        // open dictation: pass one grants only grammar; pass two then adds the oldest remaining (dictation t3)
-        assertEquals(List.of("g4", "t3"), plan(eligible, List.of(new Open("dictation", 0)), Set.of(), 3, 24));
+        assertEquals(List.of("g4"), plan(eligible, List.of(new Open("dictation", 0)), Set.of(), 3, 24));
     }
 
     @Test
-    void passTwoFillsFreeSlotsWithOldestOverallUpToWordCap() {
+    void neverMoreThanOneLessonPerTypeEvenWithFreeSlots() {
         var eligible = List.of(c("v1", "vocabulary", 1, 8), c("v2", "vocabulary", 2, 8),
                 c("v3", "vocabulary", 3, 8), c("v4", "vocabulary", 4, 8));
-        assertEquals(List.of("v1", "v2", "v3"), plan(eligible, List.of(), Set.of(), 3, 24));
+        assertEquals(List.of("v1"), plan(eligible, List.of(), Set.of(), 3, 24));
+    }
+
+    @Test
+    void typeAlreadyGrantedBeforeIsNotEligibleAgain() {
+        Instant joined = DateTimeUtils.atVnNoon(D0.plusDays(10));
+        var v1 = lesson("v1", "vocabulary", D0.plusDays(1), false);
+        var v2 = lesson("v2", "vocabulary", D0.plusDays(2), false);
+        var t3 = lesson("t3", "dictation", D0.plusDays(3), false);
+        var got = CatchupPlanner.eligible(List.of(v1, v2, t3), joined, Set.of("v1"), Set.of("v1"), Set.of("vocabulary"));
+        assertEquals(List.of("t3"), got.stream().map(Candidate::assignmentId).toList());
+        assertEquals(1, CatchupPlanner.remainingTypes(
+                CatchupPlanner.eligible(List.of(v1, v2, t3), joined, Set.of(), Set.of(), Set.of("vocabulary"))));
     }
 
     @Test
@@ -93,7 +104,7 @@ class CatchupPlannerTest {
         var vocab = lesson("vocab", "vocabulary", D0.plusDays(6), false);
         vocab.setVocabCards(new ArrayList<>(List.of(Map.of("word", "a"), Map.of("word", "b"))));
         var got = CatchupPlanner.eligible(List.of(ok, sameDay, rep, daily, hidden, future, done, granted, vocab),
-                joined, Set.of("done"), Set.of("granted"));
+                joined, Set.of("done"), Set.of("granted"), Set.of());
         assertEquals(List.of("ok", "vocab"), got.stream().map(Candidate::assignmentId).sorted().toList());
         assertEquals(2, got.stream().filter(x -> x.assignmentId().equals("vocab")).findFirst().orElseThrow().wordCount());
     }
