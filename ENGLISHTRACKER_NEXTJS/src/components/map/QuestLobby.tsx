@@ -44,7 +44,7 @@ import {
 import type { SpriteDirection } from '@/lib/pixel-sprites';
 import { getPracticeHref, getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { isNetworkFailure, isOffline, isOfflineGuest, NEEDS_NETWORK_LABEL, requiresNetwork } from '@/lib/offline';
+import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, NEEDS_NETWORK_LABEL, requiresNetwork } from '@/lib/offline';
 import { warmOfflinePractice } from '@/lib/offline-warm';
 import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from '@/lib/utils';
 import {
@@ -168,6 +168,7 @@ export function QuestLobby() {
     let mounted = true;
     const controller = new AbortController();
     const { signal } = controller;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     const init = async () => {
       let user = getCurrentUser();
@@ -178,9 +179,18 @@ export function QuestLobby() {
           fetched = await fetchSessionUser();
         } catch (error) {
           // No network and no signed-in student: practice the lessons already on this device, no student pick.
-          const guest = isNetworkFailure(error) || isOffline() ? await enterOfflineGuest() : null;
+          const unreachable = isNetworkFailure(error) || isServerWaking(error) || isOffline();
+          const guest = unreachable ? await enterOfflineGuest() : null;
           if (!mounted) return;
           if (!guest) {
+            // Server still starting (or briefly unreachable) while the device is online: keep the loader up and
+            // quietly try again instead of showing an error page.
+            if (unreachable && !isOffline()) {
+              retryTimer = setTimeout(() => {
+                if (mounted) setRequest((attempt) => attempt + 1);
+              }, 3000);
+              return;
+            }
             setAuthState('error');
             return;
           }
@@ -254,6 +264,7 @@ export function QuestLobby() {
     void init();
     return () => {
       mounted = false;
+      if (retryTimer) clearTimeout(retryTimer);
       controller.abort();
     };
   }, [request]);
