@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Users, BookOpen, Trophy, CheckCircle2, Clock, ArrowRight, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Users, Trash2, BookOpen, Trophy, CheckCircle2, Clock, ArrowRight, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -14,7 +14,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { getStudentNames } from '@/lib/local-store';
+import { deleteStudent, getStudentNames, getStudents } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
 import { buildAttentionList, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
@@ -59,6 +59,22 @@ function TeacherOverviewContent() {
     else if (tabParam === 'vocabulary') router.replace('/teacher/vocabulary');
     else if (tabParam === 'arena') router.replace('/teacher/arena');
   }, [tabParam, router]);
+
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const handleDeleteStudent = async (name: string) => {
+    const student = getStudents().find((s) => s.name === name);
+    if (!student?.id || deletingId) return;
+    if (!window.confirm(`Xóa học viên "${name}"?\nTài khoản và toàn bộ tiến độ học của em sẽ bị xóa, không khôi phục được.`)) return;
+    setDeletingId(student.id);
+    try {
+      await deleteStudent(student.id);
+      await refreshData();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Không xóa được học viên. Vui lòng thử lại.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   if (!isUnlocked) {
     return <TeacherLockScreen onUnlock={() => setIsUnlocked(true)} />;
@@ -339,10 +355,22 @@ function TeacherOverviewContent() {
                       <StudentAvatar name={row.name} size="sm" />
                       <StudentNameLink name={row.name} className="text-sm font-medium text-foreground truncate" />
                     </div>
-                    <span className="font-mono text-sm tabular-nums text-foreground">
-                      {row.done}
-                      {dailyTarget > 0 && <span className="text-muted-foreground">/{dailyTarget}</span>}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="font-mono text-sm tabular-nums text-foreground">
+                        {row.done}
+                        {dailyTarget > 0 && <span className="text-muted-foreground">/{dailyTarget}</span>}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteStudent(row.name)}
+                        disabled={deletingId !== null}
+                        aria-label={`Xóa học viên ${row.name}`}
+                        title="Xóa học viên"
+                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                   {dailyTarget > 0 && (
                     <div className="h-1.5 rounded-full bg-border overflow-hidden" role="presentation">
