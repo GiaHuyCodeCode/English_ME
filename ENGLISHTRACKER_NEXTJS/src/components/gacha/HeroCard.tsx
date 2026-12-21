@@ -54,8 +54,8 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
     if (!canvas || !ctx) return;
     const fxInfo = resolveHeroSignatureFx(hero.id, card.star, 'finisher', true);
     const heroOff = document.createElement('canvas');
-    heroOff.width = 256;
-    heroOff.height = 192;
+    heroOff.width = 320;
+    heroOff.height = 240;
     const heroCtx = heroOff.getContext('2d');
     if (!heroCtx) return;
 
@@ -86,9 +86,9 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         withPixelFx: false,
         useBake: false,
       });
-      // Position the 3D hero on the left side of the wide preview stage so Ulti effects shine unobstructed.
-      const lungeX = pose === 'attack' ? Math.round(Math.sin(moveT * Math.PI) * 26) : 0;
-      ctx.drawImage(heroOff, -16 + lungeX, 0, 224, 168);
+      // Position the 3D hero on the left third of the 480x270 16:9 stage so Ulti effects shine unobstructed.
+      const lungeX = pose === 'attack' ? Math.round(Math.sin(moveT * Math.PI) * 34) : 0;
+      ctx.drawImage(heroOff, 8 + lungeX, 24, 300, 225);
 
       if (fxInfo.phases.length) {
         drawHeroUltiTimeline(ctx, fxInfo.phases, t, 'front', card.star * 31);
@@ -114,12 +114,12 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
           <HeroArt hero={hero} star={card.star} />
         </span>
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#090b12]/95 via-[#090b12]/72 to-[#090b12]/40" />
-        <div className="relative flex items-center gap-3">
-          <span className="relative flex h-[112px] w-[144px] shrink-0 items-center justify-center overflow-hidden">
+        <div className="relative flex items-center gap-3 pr-8">
+          <span className="relative flex h-[96px] w-[124px] shrink-0 items-center justify-center overflow-hidden sm:h-[112px] sm:w-[144px]">
             <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
           </span>
           <div className="relative min-w-0 space-y-1.5">
-            <h3 className="truncate text-lg font-extrabold leading-tight">{hero.name}</h3>
+            <h3 className="truncate text-base font-extrabold leading-tight sm:text-lg">{hero.name}</h3>
             <p className="truncate text-xs text-white/80">{hero.work}</p>
             <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
               <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
@@ -131,8 +131,8 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
           </div>
         </div>
         {previewUlti && (
-          <div className="relative overflow-hidden rounded-lg border border-white/15 bg-[#090b12]/90">
-            <canvas ref={previewCanvasRef} width={320} height={168} className="block h-[168px] w-full object-contain" aria-label={`Xem thử Ulti của ${hero.name}`} />
+          <div className="relative w-full overflow-hidden rounded-lg border border-white/15 bg-gradient-to-br from-[#0d111d] via-[#13192b] to-[#090b12]">
+            <canvas ref={previewCanvasRef} width={480} height={270} className="block aspect-video w-full" aria-label={`Xem thử Ulti của ${hero.name}`} />
           </div>
         )}
       </header>

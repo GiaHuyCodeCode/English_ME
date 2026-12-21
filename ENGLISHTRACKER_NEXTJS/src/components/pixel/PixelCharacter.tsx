@@ -136,12 +136,12 @@ export function HeroCombatCharacter({
         canvasRef.current = el;
         if (externalRef) externalRef.current = el;
       }}
-      width={64}
-      height={48}
+      width={256}
+      height={192}
       aria-label={label}
       aria-hidden={label ? undefined : true}
       style={{
-        imageRendering: 'pixelated',
+        imageRendering: 'auto',
         ...(scale !== undefined ? { width: `${64 * scale}px`, height: `${48 * scale}px` } : {}),
       }}
       className={cn('block shrink-0 select-none', scale === undefined && 'w-32 h-24', className)}

@@ -6,8 +6,8 @@ import { heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-pa
 import { PFX, type PixelFxId } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
-const FX_W = 96;
-const FX_H = 72;
+const FX_W = 160;
+const FX_H = 112;
 
 let fxCanvas: HTMLCanvasElement | null = null;
 let fxCtx: CanvasRenderingContext2D | null = null;
@@ -64,23 +64,23 @@ function coordsForCue(
 ): { x: number; y: number } {
   const base = (() => {
     switch (at) {
-      case 'hero': return { x: 30, y: 40 };
-      case 'mid': return { x: 48, y: 36 };
-      case 'sky': return { x: 60, y: 12 };
-      case 'floor': return { x: 54, y: 56 };
-      case 'screen': return { x: 48, y: 36 };
+      case 'hero': return { x: 46, y: 64 };
+      case 'mid': return { x: 88, y: 56 };
+      case 'sky': return { x: 106, y: 20 };
+      case 'floor': return { x: 98, y: 84 };
+      case 'screen': return { x: 80, y: 56 };
       case 'boss':
-      default: return { x: 64, y: 38 };
+      default: return { x: 108, y: 58 };
     }
   })();
 
   if (motion === 'drop') {
     const k = Math.min(1, Math.max(0, localT * 1.4));
-    return { x: base.x, y: Math.round(8 + k * 34) };
+    return { x: base.x, y: Math.round(16 + k * 52) };
   }
   if (motion === 'travel' || motion === 'homing') {
     const k = Math.min(1, Math.max(0, localT));
-    return { x: Math.round(28 + k * 38), y: base.y };
+    return { x: Math.round(46 + k * 64), y: base.y };
   }
   return base;
 }
@@ -177,8 +177,8 @@ export function drawHeroPixelFxLayer(
 
   const mod = PFX[fxName] as Parameters<typeof createFx>[0];
   const inst = createFx(mod, {
-    x: options?.x ?? 56,
-    y: options?.y ?? 42,
+    x: options?.x ?? 96,
+    y: options?.y ?? 58,
     seed: options?.seed ?? 7,
     palette: [...paletteRamp],
   });

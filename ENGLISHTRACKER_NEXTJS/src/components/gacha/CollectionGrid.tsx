@@ -139,14 +139,14 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
             role="dialog"
             aria-modal="true"
             aria-label="Chi tiết Hero 3D"
-            className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-background p-3 sm:rounded-2xl"
+            className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-background p-2.5 sm:rounded-2xl sm:p-3"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setInspectCard(null)}
               aria-label="Đóng chi tiết hero"
-              className="absolute right-4 top-4 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+              className="absolute right-3.5 top-3.5 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/70 text-white hover:bg-black/90"
             >
               <X size={16} aria-hidden="true" />
             </button>

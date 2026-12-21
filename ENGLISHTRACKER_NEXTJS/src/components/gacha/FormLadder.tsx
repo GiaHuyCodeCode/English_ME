@@ -19,7 +19,7 @@ export function FormLadder({ heroId, star }: { heroId: string; star: number }) {
   };
 
   return (
-    <ol className="grid grid-cols-4 gap-1.5" aria-label="Bốn hình thái">
+    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-1.5" aria-label="Bốn hình thái">
       {[1, 2, 3, 4].map((form) => {
         const open = form <= star;
         const showing = open || preview === form;

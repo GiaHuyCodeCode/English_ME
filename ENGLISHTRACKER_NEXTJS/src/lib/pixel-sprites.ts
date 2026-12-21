@@ -385,13 +385,13 @@ export function drawHeroCombatSprite(
   const { studentName, form, pose, warriorId, frame = 0, typing = false } = options;
   const cw = ctx.canvas.width || 64;
   const ch = ctx.canvas.height || 48;
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.clearRect(0, 0, cw, ch);
   if (options.mirror) {
-    // Mirrored about the chibi's own column, so it turns on the spot. A CSS scaleX(-1) on the canvas did this before,
-    // but flipping a layer that holds a live canvas stalled Safari on iPhone for ~0.3 s.
+    // Mirrored about the canvas center so the 3D Roblox hero turns on the spot.
     ctx.save();
-    ctx.translate(cw >= 128 ? 96 : 44, 0);
+    ctx.translate(cw, 0);
     ctx.scale(-1, 1);
     try {
       drawHeroCombatSprite(ctx, { ...options, mirror: false });
