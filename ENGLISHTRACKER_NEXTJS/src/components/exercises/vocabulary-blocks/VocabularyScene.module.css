@@ -134,10 +134,7 @@
   background: #0a131ed1;
 }
 
-.scene[data-keyboard-open] .bossSprite[data-hd] {
-  width: clamp(112px, 30vw, 144px);
-  height: clamp(84px, 22.5vw, 108px);
-}
+/* The boss keeps its size when the keyboard opens (it used to shrink on its own while the hero stayed put). */
 
 .arena[data-stage='open'] .monster {
   opacity: .55;
@@ -484,6 +481,65 @@
     display: none;
   }
 
+}
+
+/* Phone held sideways (short screen): the keyboard covers about half of it, so the cockpit goes side by side -
+   the fight on the left, the input on the right - and both stay in view above the keyboard. Hero and boss share one
+   scale (--land-k), so they always keep the same proportion. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .scene { --land-k: .9; }
+  .arena { height: clamp(8rem, 62vh, 14rem); }
+  .heroSprite {
+    width: calc(var(--hero-w, 96px) * var(--land-k)) !important;
+    height: calc(var(--hero-h, 72px) * var(--land-k)) !important;
+  }
+  .bossSprite { width: calc(96px * var(--land-k)); height: calc(72px * var(--land-k)); }
+  .bossSprite[data-hd] {
+    width: calc(var(--boss-hd-w, 144px) * var(--land-k));
+    height: calc(var(--boss-hd-h, 108px) * var(--land-k));
+  }
+  .progress { left: .45rem; top: .3rem; max-width: 40%; transform: none; font-size: .7rem; padding: .12rem .35rem; }
+  .bossHud { top: .3rem; right: .45rem; max-width: min(12rem, 42%); }
+  .bossHud > span { font-size: .75rem; }
+  .bossHud small { font-size: .65rem; }
+  .bossHpTrack { width: 6.5rem; height: 8px; }
+
+  .scene[data-keyboard-open] {
+    --land-k: .75;
+    position: fixed;
+    z-index: 60;
+    top: 0;
+    transform: translate3d(0, var(--vv-top, 0px), 0);
+    will-change: transform;
+    right: 0;
+    left: 0;
+    display: flex;
+    flex-direction: row;
+    height: var(--vv-h, 100dvh);
+    margin: 0;
+    padding-top: 0;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    border-radius: 0;
+  }
+  .scene[data-keyboard-open] .arena {
+    flex: 1 1 56%;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    border-bottom: 0;
+    border-right: 2px solid var(--boss-color);
+  }
+  .scene[data-keyboard-open] .controls {
+    flex: 1 1 44%;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .4rem;
+  }
+  .scene[data-keyboard-open] .track,
+  .scene[data-keyboard-open] :global(.vocab-context) { display: none; }
 }
 
 /* Reduced motion: keep the combat itself (it is the game), only calm the ambient background loops. */
@@ -933,10 +989,6 @@
   inset: 8% 16% 12%;
   pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23fca5a5' stroke-width='3'%3E%3Cpath d='m36 18 8 19-10 10 12 9-6 24M59 16 54 34l13 8-9 13 8 24M25 47l14 4m24 0 15-6'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.scene[data-keyboard-open] .monster[data-roblox3d] .bossSprite[data-hd] {
-  width: clamp(112px, 30vw, 144px);
-  height: clamp(84px, 22.5vw, 108px);
 }
 .hero[data-flow='2']::after { opacity: .5; box-shadow: 0 0 0 2px color-mix(in srgb, var(--hero-color) 35%, transparent); }
 .hero[data-flow='3']::after { opacity: .7; box-shadow: 0 0 0 3px color-mix(in srgb, var(--hero-color) 45%, transparent); }
