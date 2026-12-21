@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class HintPlannerTest {
     private static CardData card(String example, List<String> synonyms, String meaning, String phonetic, String audio) {
@@ -67,5 +68,18 @@ class HintPlannerTest {
     @Test
     void aCardWithNothingUsableHasNoHints() {
         assertTrue(HintPlanner.plan(card(null, null, null, null, null)).isEmpty());
+    }
+
+    @Test
+    void chooseNeverRepeatsTheLastKindWhileAnotherExists() {
+        var hints = java.util.List.of(
+                new PlannedHint(0, 0, HintKind.MEANING, "m", null),
+                new PlannedHint(1, 0, HintKind.SYNONYMS, "s", null),
+                new PlannedHint(2, 0, HintKind.EXAMPLE_BLANK, "e", null));
+        var rng = new java.util.Random(1);
+        for (int i = 0; i < 50; i++) assertNotEquals(HintKind.MEANING, HintPlanner.choose(hints, HintKind.MEANING, rng).kind());
+        var only = java.util.List.of(hints.get(0));
+        assertEquals(HintKind.MEANING, HintPlanner.choose(only, HintKind.MEANING, rng).kind());
+        assertNull(HintPlanner.choose(java.util.List.of(), null, rng));
     }
 }

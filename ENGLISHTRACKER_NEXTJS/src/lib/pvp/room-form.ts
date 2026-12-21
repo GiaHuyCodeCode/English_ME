@@ -15,6 +15,7 @@ export function canCreateRoom(sel: { all: boolean; assignmentIds: string[]; hint
 }
 
 export const HINT_OPTIONS = [
+  { kind: 'EXAMPLE_BLANK', label: 'Câu ví dụ (điền từ)' },
   { kind: 'SYNONYMS', label: 'Từ đồng nghĩa' },
   { kind: 'MEANING', label: 'Nghĩa tiếng Việt' },
   { kind: 'PHONETIC', label: 'Phiên âm' },

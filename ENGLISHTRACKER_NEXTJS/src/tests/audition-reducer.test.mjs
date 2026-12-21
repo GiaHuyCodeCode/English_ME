@@ -61,9 +61,9 @@ test('song time counts seconds since the song started and never goes negative', 
 });
 
 test('judgments have Vietnamese labels', () => {
-  assert.equal(judgmentText('PERFECT'), 'Chuẩn');
-  assert.equal(judgmentText('GOOD'), 'Tốt');
-  assert.equal(judgmentText('MISS'), 'Trượt');
+  assert.equal(judgmentText('PERFECT'), 'Perfect');
+  assert.equal(judgmentText('GOOD'), 'Good');
+  assert.equal(judgmentText('MISS'), 'Miss');
 });
 
 test('a wrong answer marks that hero until they get it right or the next word comes', () => {

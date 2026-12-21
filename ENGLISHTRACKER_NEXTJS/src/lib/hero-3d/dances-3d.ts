@@ -337,41 +337,166 @@ export function shameJoints(timeSec: number): DanceJoints {
   };
 }
 
-/** How hard each beat is leaned into: the motion rushes at the beat and holds a moment, instead of a metronome sine. */
-const ACCENT = 0.55;
-/** The head, trunk and arms trail the body by a few milliseconds, the way a loose limb follows through. */
-const FOLLOW_THROUGH_SEC = 0.09;
-const SNAPPY_STYLE = 2; // the robot is meant to be stiff
+// ---------------------------------------------------------------------------------------------------------------
+// Natural dancing: held poses with quick, beat-landing moves between them.
+//
+// The moves above are smooth sine loops, and a body that never stops moving reads as a shiver. A dancer instead hits a
+// pose ON the beat, holds it a moment, and snaps on to the next. So every move is reduced to its key poses (found
+// automatically from the move itself, so the whole library gets this treatment) and the body travels between them with
+// a fast, decisive ease: the legs and hips go first, the arms land on the beat, the head settles a touch later.
+// Still a pure function of (style, time, tempo), so everyone on stage stays in step.
+// ---------------------------------------------------------------------------------------------------------------
 
-const mixVec = (a: Vec3, b: Vec3, w: number): Vec3 => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+/** Poses per two-beat loop: one every half beat, or one every quarter beat for the quick shakes and pops. */
+const POSES_SLOW = 4;
+const POSES_FAST = 8;
+/** Share of a pose's time spent travelling to the next one; the rest is the hold. */
+const TRAVEL = 0.7;
+const SNAPPY_STYLE = 2; // the robot is already a set of held poses
+
+/** When each part of the body lands, in poses (negative = before the beat, positive = after it), and how far it overshoots. */
+const LAYERS = {
+  rootYaw: { lag: -0.1, back: 0.35 },
+  hips: { lag: -0.14, back: 0 },
+  legs: { lag: -0.12, back: 0 },
+  spine: { lag: -0.02, back: 0.5 },
+  arms: { lag: 0, back: 0.9 },
+  head: { lag: 0.1, back: 0.6 },
+} as const;
+
+const clampA = (v: number) => Math.max(-3.1, Math.min(3.1, v));
+const lerpN = (a: number, b: number, w: number) => a + (b - a) * w;
+const lerpVec = (a: Vec3, b: Vec3, w: number): Vec3 => [clampA(lerpN(a[0], b[0], w)), clampA(lerpN(a[1], b[1], w)), clampA(lerpN(a[2], b[2], w))];
+function lerpYaw(a: number, b: number, w: number): number {
+  let d = (b - a) % TAU;
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return a + d * w;
+}
+/** 0 -> 1 with a hard start, a firm stop and, for `back` above 0, a slight overshoot that settles. */
+function land(x: number, back: number): number {
+  const k = Math.max(0, Math.min(1, x));
+  const base = 1 - (1 - k) * (1 - k);
+  return k > 0.5 ? base + back * 0.12 * Math.sin((k - 0.5) * TAU) : base;
+}
+
+const keyCache = new Map<number, DanceJoints[]>();
 
 /**
- * `danceJoints` made to read as a person dancing rather than a loop playing: accents on the beat (time is eased inside
- * each beat), head / spine / arms that follow through a moment late, a knee dip on the downbeat and a slow shift of
- * weight from side to side across four beats. Still a pure function of time and tempo, so everyone stays in step.
+ * The key poses of a move: samples of its loop on a half-beat grid, shifted to the spot where they differ most from each
+ * other. A move whose swing is too quick for that grid (a shake, a shoulder pop) gets a quarter-beat grid instead.
  */
+function keyPoses(style: number): DanceJoints[] {
+  const id = danceStyleForSeat(style);
+  const hit = keyCache.get(id);
+  if (hit) return hit;
+  const at = (phase: number) => danceJoints(id, (phase / TAU) * 2, 60); // 60 bpm: one beat is one second
+  const flatten = (j: DanceJoints) => [j.rootYaw, j.hipsY * 4, ...j.spine, ...j.head, ...j.armL, ...j.armR, ...j.legL, ...j.legR];
+  const spread = (rows: number[][]) => {
+    let total = 0;
+    for (let c = 0; c < rows[0].length; c++) {
+      const mean = rows.reduce((sum, r) => sum + r[c], 0) / rows.length;
+      total += rows.reduce((sum, r) => sum + (r[c] - mean) ** 2, 0) / rows.length;
+    }
+    return total;
+  };
+  const pick = (n: number) => {
+    let best: DanceJoints[] = [];
+    let bestScore = -1;
+    for (let step = 0; step < 8; step++) {
+      const offset = (step / 8) * (TAU / n);
+      const poses = Array.from({ length: n }, (_, k) => at(offset + (k * TAU) / n));
+      const score = spread(poses.map(flatten));
+      if (score > bestScore + 1e-9) { bestScore = score; best = poses; }
+    }
+    return { poses: best, score: bestScore };
+  };
+  const full = spread(Array.from({ length: 32 }, (_, k) => flatten(at((k * TAU) / 32))));
+  const slow = pick(POSES_SLOW);
+  const poses = full > 0 && slow.score < full * 0.4 ? pick(POSES_FAST).poses : slow.poses;
+  keyCache.set(id, poses);
+  return poses;
+}
+
+/** `style` danced with held poses (the robot keeps its own). Same signature and loop as `danceJoints`. */
 export function naturalJoints(style: number, timeSec: number, bpm: number): DanceJoints {
   const id = danceStyleForSeat(style);
   if (id === SNAPPY_STYLE) return danceJoints(style, timeSec, bpm);
-  const warp = (t: number): number => {
-    const b = (t * bpm) / 60;
-    const whole = Math.floor(b);
-    const f = b - whole;
-    return ((whole + f - (ACCENT * Math.sin(TAU * f)) / TAU) * 60) / bpm;
-  };
-  const j = danceJoints(style, warp(timeSec), bpm);
-  const lag = danceJoints(style, warp(timeSec - FOLLOW_THROUGH_SEC), bpm);
+  const poses = keyPoses(id);
   const beat = (timeSec * bpm) / 60;
-  const dip = 0.5 + 0.5 * Math.cos(TAU * beat); // 1 on the beat, 0 half-way
-  const shift = Math.sin((Math.PI * beat) / 2); // one slow sway per four beats
+  const count = poses.length;
+  const cells = beat * (count / 2); // time in poses
+  const at = (lag: number, back: number) => {
+    const t = cells - lag;
+    const c = Math.floor(t);
+    const x = t - c;
+    const i = ((c % count) + count) % count;
+    return { a: poses[i], b: poses[(i + 1) % count], w: land((x - (1 - TRAVEL)) / TRAVEL, back) };
+  };
+  const yaw = at(LAYERS.rootYaw.lag, LAYERS.rootYaw.back);
+  const hips = at(LAYERS.hips.lag, LAYERS.hips.back);
+  const legs = at(LAYERS.legs.lag, LAYERS.legs.back);
+  const spine = at(LAYERS.spine.lag, LAYERS.spine.back);
+  const arms = at(LAYERS.arms.lag, LAYERS.arms.back);
+  const head = at(LAYERS.head.lag, LAYERS.head.back);
+  // A held pose still breathes: a slow sway across four beats and a soft knee dip on each beat, never a shake.
+  const sway = Math.sin((Math.PI * beat) / 2);
+  const dip = 0.5 + 0.5 * Math.cos(TAU * beat);
   return {
-    rootYaw: j.rootYaw + 0.07 * shift,
-    hipsY: j.hipsY - 0.022 * dip * dip,
-    spine: add(mixVec(j.spine, lag.spine, 0.4), [0, 0, 0.05], shift),
-    head: mixVec(j.head, lag.head, 0.65),
-    armL: mixVec(j.armL, lag.armL, 0.3),
-    armR: mixVec(j.armR, lag.armR, 0.3),
-    legL: j.legL,
-    legR: j.legR,
+    rootYaw: lerpYaw(0, lerpYaw(yaw.a.rootYaw, yaw.b.rootYaw, yaw.w) + 0.03 * sway, 1), // kept within half a turn either way
+    hipsY: lerpN(hips.a.hipsY, hips.b.hipsY, hips.w) - 0.014 * dip * dip,
+    spine: add(lerpVec(spine.a.spine, spine.b.spine, spine.w), [0, 0, 0.03], sway),
+    head: lerpVec(head.a.head, head.b.head, head.w),
+    armL: lerpVec(arms.a.armL, arms.b.armL, arms.w),
+    armR: lerpVec(arms.a.armR, arms.b.armR, arms.w),
+    legL: lerpVec(legs.a.legL, legs.b.legL, legs.w),
+    legR: lerpVec(legs.a.legR, legs.b.legR, legs.w),
+  };
+}
+
+/** How long a hero celebrates a right word: a spin and two jumps for a PERFECT, a fist pump and a hop for a GOOD. */
+export const CHEER_SEC = { perfect: 1.5, good: 0.95 } as const;
+
+/**
+ * A hero's own celebration of the word they just typed right, laid over whatever the group is dancing: they throw their
+ * arms up, jump (a PERFECT also spins once round) and land back into the dance. `since` is seconds since the judgment.
+ */
+export function cheerJoints(base: DanceJoints, since: number, perfect: boolean): DanceJoints {
+  const length = perfect ? CHEER_SEC.perfect : CHEER_SEC.good;
+  if (since < 0 || since >= length) return base;
+  const k = since / length;
+  // Up fast, held, then eased back into the dance over the last fifth.
+  const w = Math.min(1, k / 0.1) * (k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1);
+  const hop = (n: number) => Math.abs(Math.sin(Math.PI * k * n));
+  const pose: DanceJoints = perfect
+    ? {
+        rootYaw: TAU * (k < 0.7 ? 0.5 - 0.5 * Math.cos(Math.PI * (k / 0.7)) : 1),
+        hipsY: REST_Y + 0.15 * hop(2),
+        spine: [-0.12, 0, 0],
+        head: [-0.25, 0, 0],
+        armL: [-0.3, 0, -2.55 + 0.25 * Math.sin(k * TAU * 3)],
+        armR: [-0.3, 0, 2.55 - 0.25 * Math.sin(k * TAU * 3)],
+        legL: [0.15, 0, -0.25],
+        legR: [-0.15, 0, 0.25],
+      }
+    : {
+        rootYaw: 0,
+        hipsY: REST_Y + 0.08 * hop(1),
+        spine: [-0.05, 0, 0.08],
+        head: [-0.12, 0, 0],
+        armL: base.armL,
+        armR: [-2.7 + 0.2 * Math.sin(k * TAU * 2), 0, 0.35],
+        legL: base.legL,
+        legR: base.legR,
+      };
+  return {
+    rootYaw: lerpYaw(base.rootYaw, pose.rootYaw, w),
+    hipsY: lerpN(base.hipsY, pose.hipsY, w),
+    spine: lerpVec(base.spine, pose.spine, w),
+    head: lerpVec(base.head, pose.head, w),
+    armL: lerpVec(base.armL, pose.armL, w),
+    armR: lerpVec(base.armR, pose.armR, w),
+    legL: lerpVec(base.legL, pose.legL, w),
+    legR: lerpVec(base.legR, pose.legR, w),
   };
 }

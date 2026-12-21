@@ -1,5 +1,4 @@
 .stage { --beat: 600ms; container-type: inline-size; position: relative; overflow: hidden; border-radius: 12px; width: 100%; aspect-ratio: 640 / 520; }
-@media (min-width: 1024px) { .stage { aspect-ratio: 640 / 340; } }
 .board { position: absolute; top: 3cqw; left: 2cqw; z-index: 20; font-size: max(8.5px, 1.9cqw); }
 .combo { margin: .5em 0 0; display: inline-block; padding: .15em .7em; border-radius: 999px; background: #fb7185; color: #1a1330; font-size: 1em; font-weight: 800; }
 

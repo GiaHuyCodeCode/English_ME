@@ -159,10 +159,13 @@ export function CreateRoomSheet({
                 <h3 className={title}>Bài hát</h3>
                 <div role="radiogroup" aria-label="Bài hát" className="grid gap-2">
                   <Choice name="song" checked={songId === RANDOM_SONG} onChange={() => setSongId(RANDOM_SONG)} hint="Mỗi phòng một bài do hệ thống chọn">Ngẫu nhiên</Choice>
-                  {tracks.map((t) => (
-                    <SongRow key={t.id} track={t} checked={songId === t.id} onChange={() => setSongId(t.id)}
-                      playing={previewId === t.id} onPreview={() => togglePreview(t)} />
-                  ))}
+                  {/* Three songs show at once; any more scroll inside the list. */}
+                  <div className="grid max-h-[11.75rem] gap-2 overflow-y-auto overscroll-contain p-0.5 -m-0.5" aria-label="Danh sách bài hát">
+                    {tracks.filter((t) => t.url).map((t) => (
+                      <SongRow key={t.id} track={t} checked={songId === t.id} onChange={() => setSongId(t.id)}
+                        playing={previewId === t.id} onPreview={() => togglePreview(t)} />
+                    ))}
+                  </div>
                 </div>
               </section>
             )}
@@ -187,7 +190,7 @@ export function CreateRoomSheet({
             <section>
               <h3 className={title}>Thể loại kiểm tra</h3>
               <div role="radiogroup" aria-label="Thể loại kiểm tra" className="grid gap-2">
-                <Choice name="kinds" checked={allKinds} onChange={() => setAllKinds(true)} hint="Nghĩa, đồng nghĩa, phiên âm và âm thanh">Tất cả thể loại</Choice>
+                <Choice name="kinds" checked={allKinds} onChange={() => setAllKinds(true)} hint="Mỗi từ ngẫu nhiên một kiểu: ví dụ, đồng nghĩa, nghĩa, phiên âm, âm thanh">Tất cả thể loại</Choice>
                 <Choice name="kinds" checked={!allKinds} onChange={() => { if (allKinds) setPicked([]); setAllKinds(false); }} hint="Chỉ dùng những loại em tick">Chọn thể loại</Choice>
               </div>
               {!allKinds && (

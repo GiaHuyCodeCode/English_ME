@@ -400,6 +400,17 @@ export async function createStudent(name: string, pin?: string): Promise<Student
   return created;
 }
 
+/** Teacher only: removes the student account and, with it, their progress on the server. */
+export async function deleteStudent(id: string): Promise<void> {
+  await bffFetch(`/api/students/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const removed = memStore.students.find(s => s.id === id);
+  memStore.students = memStore.students.filter(s => s.id !== id);
+  if (removed) {
+    memStore.submissions = memStore.submissions.filter(s => s.studentId !== id && s.studentName !== removed.name);
+    memStore.dailyTrackings = memStore.dailyTrackings.filter(t => t.studentName !== removed.name);
+  }
+}
+
 export function getStudentIdentity(name?: string | null): MascotIdentity {
   return identityForName(memStore.students, name);
 }

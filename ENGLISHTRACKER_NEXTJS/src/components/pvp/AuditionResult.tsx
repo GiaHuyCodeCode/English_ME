@@ -21,7 +21,7 @@ export function AuditionResult({ ranking, selfId, unit = '', heroes }: { ranking
             <span className="text-lg font-black tabular-nums">{r.place}</span>
             <span className="min-w-0">
               <span className="block truncate font-bold">{r.name}</span>
-              <span className="block text-xs opacity-80">Chuẩn {r.perfects} · Tốt {r.goods} · Trượt {r.misses}</span>
+              <span className="block text-xs opacity-80">Perfect {r.perfects} · Good {r.goods} · Miss {r.misses}</span>
             </span>
             <span className="text-lg font-black tabular-nums">{r.score}{unit}</span>
           </li>

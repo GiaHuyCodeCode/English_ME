@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Users, BookOpen, Trophy, CheckCircle2, Clock, ArrowRight, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Users, Trash2, BookOpen, Trophy, CheckCircle2, Clock, ArrowRight, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -14,8 +14,9 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { getStudentNames } from '@/lib/local-store';
+import { deleteStudent, getStudentNames, getStudents } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
+import { isLessonOwed } from '@/lib/catchup';
 import { buildAttentionList, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
@@ -59,6 +60,22 @@ function TeacherOverviewContent() {
     else if (tabParam === 'vocabulary') router.replace('/teacher/vocabulary');
     else if (tabParam === 'arena') router.replace('/teacher/arena');
   }, [tabParam, router]);
+
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const handleDeleteStudent = async (name: string) => {
+    const student = getStudents().find((s) => s.name === name);
+    if (!student?.id || deletingId) return;
+    if (!window.confirm(`Xóa học viên "${name}"?\nTài khoản và toàn bộ tiến độ học của em sẽ bị xóa, không khôi phục được.`)) return;
+    setDeletingId(student.id);
+    try {
+      await deleteStudent(student.id);
+      await refreshData();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Không xóa được học viên. Vui lòng thử lại.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   if (!isUnlocked) {
     return <TeacherLockScreen onUnlock={() => setIsUnlocked(true)} />;
@@ -122,8 +139,16 @@ function TeacherOverviewContent() {
   getStudentNames().forEach((name) => {
     if (!doneByStudent.has(name)) doneByStudent.set(name, new Set());
   });
+  // A student who joined after a lesson was given does not owe it (same rule as the student's own page), so their target is smaller.
+  const personalMode = true;
+  const joinedAt: Record<string, string | undefined> = {};
+  getStudents().forEach((st) => { joinedAt[st.name] = st.createdAt; });
   const dailyProgress = Array.from(doneByStudent.entries())
-    .map(([name, set]) => ({ name, done: set.size }))
+    .map(([name, set]) => ({
+      name,
+      done: set.size,
+      target: assignmentsOfDay.filter((a) => isLessonOwed(a, { personal: personalMode, joinedAt: joinedAt[name] }, toLocalDateString)).length,
+    }))
     .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
   const totalDoneToday = dailyProgress.reduce((sum, row) => sum + row.done, 0);
   const dailyTarget = assignmentsOfDay.length;
@@ -134,6 +159,8 @@ function TeacherOverviewContent() {
     submissions,
     day: selectedDate,
     toDay: toLocalDateString,
+    personalMode,
+    joinedAt,
   });
 
   const recentActivities = [
@@ -331,7 +358,7 @@ function TeacherOverviewContent() {
         ) : (
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 px-5 pb-5">
             {dailyProgress.map((row) => {
-              const pct = dailyTarget > 0 ? Math.min(100, Math.round((row.done / dailyTarget) * 100)) : 0;
+              const pct = row.target > 0 ? Math.min(100, Math.round((row.done / row.target) * 100)) : 0;
               return (
                 <li key={row.name} className="rounded-lg border border-border bg-rail/40 px-3.5 py-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -339,12 +366,24 @@ function TeacherOverviewContent() {
                       <StudentAvatar name={row.name} size="sm" />
                       <StudentNameLink name={row.name} className="text-sm font-medium text-foreground truncate" />
                     </div>
-                    <span className="font-mono text-sm tabular-nums text-foreground">
-                      {row.done}
-                      {dailyTarget > 0 && <span className="text-muted-foreground">/{dailyTarget}</span>}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="font-mono text-sm tabular-nums text-foreground">
+                        {row.done}
+                        {row.target > 0 && <span className="text-muted-foreground">/{row.target}</span>}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteStudent(row.name)}
+                        disabled={deletingId !== null}
+                        aria-label={`Xóa học viên ${row.name}`}
+                        title="Xóa học viên"
+                        className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                  {dailyTarget > 0 && (
+                  {row.target > 0 && (
                     <div className="h-1.5 rounded-full bg-border overflow-hidden" role="presentation">
                       <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
                     </div>

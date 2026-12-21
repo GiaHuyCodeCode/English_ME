@@ -22,6 +22,7 @@ import { buildHeroGateRedirect, isHeroGateBlocked } from '@/lib/hero-gate';
 import { getActiveOnboardingStudentId, hydrateOnboardingFromLocal } from '@/lib/onboarding/store';
 import { StationArt } from './LobbyProps';
 import { NextMissionHeroCard } from './NextMissionHeroCard';
+import { isLessonOwed } from '@/lib/catchup';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
 import {
@@ -31,6 +32,9 @@ import {
   getAssignmentNextReviewDate,
   getAssignments,
   getCurrentUser,
+  getCatchup,
+  getGhostPaceConfig,
+  getStudents,
   enterOfflineGuest,
   getStudentNames,
   getSubmissions,
@@ -44,7 +48,7 @@ import {
 import type { SpriteDirection } from '@/lib/pixel-sprites';
 import { getPracticeHref, getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { isNetworkFailure, isOffline, isOfflineGuest, NEEDS_NETWORK_LABEL, requiresNetwork } from '@/lib/offline';
+import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, NEEDS_NETWORK_LABEL, requiresNetwork } from '@/lib/offline';
 import { warmOfflinePractice } from '@/lib/offline-warm';
 import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from '@/lib/utils';
 import {
@@ -71,6 +75,12 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     .filter(isAssignmentVisibleToStudent)
     .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime());
   const normName = studentName.trim().toLowerCase();
+  const owedOpts = {
+    personal: getGhostPaceConfig().srsMode === 'personal',
+    joinedAt: studentId ? getStudents().find((s) => s.id === studentId)?.createdAt : undefined,
+    catchupIds: new Set(getCatchup().open.map((c) => c.assignmentId)),
+  };
+  const owed = (a: Assignment) => isLessonOwed(a, owedOpts, toLocalDateString);
   const submitted = new Set<string>();
   const bestScoreById: Record<string, number> = {};
   getSubmissions().forEach((submission) => {
@@ -97,11 +107,11 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     visible,
     submittedIds: submitted,
     bestScoreById,
-    pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id)),
+    pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id) && owed(a)),
     // SR (repetition) only appears when due (by calendar day); Practice lists original lessons only.
     pendingAll: visible.filter((a) => {
       if (submitted.has(a.id)) return false;
-      if (a.type !== 'repetition') return true;
+      if (a.type !== 'repetition') return owed(a);
       const next = getAssignmentNextReviewDate(a.id, studentName);
       return !next || toLocalDateString(next) <= toLocalDateString();
     }),
@@ -168,6 +178,7 @@ export function QuestLobby() {
     let mounted = true;
     const controller = new AbortController();
     const { signal } = controller;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     const init = async () => {
       let user = getCurrentUser();
@@ -178,9 +189,18 @@ export function QuestLobby() {
           fetched = await fetchSessionUser();
         } catch (error) {
           // No network and no signed-in student: practice the lessons already on this device, no student pick.
-          const guest = isNetworkFailure(error) || isOffline() ? await enterOfflineGuest() : null;
+          const unreachable = isNetworkFailure(error) || isServerWaking(error) || isOffline();
+          const guest = unreachable ? await enterOfflineGuest() : null;
           if (!mounted) return;
           if (!guest) {
+            // Server still starting (or briefly unreachable) while the device is online: keep the loader up and
+            // quietly try again instead of showing an error page.
+            if (unreachable && !isOffline()) {
+              retryTimer = setTimeout(() => {
+                if (mounted) setRequest((attempt) => attempt + 1);
+              }, 3000);
+              return;
+            }
             setAuthState('error');
             return;
           }
@@ -254,6 +274,7 @@ export function QuestLobby() {
     void init();
     return () => {
       mounted = false;
+      if (retryTimer) clearTimeout(retryTimer);
       controller.abort();
     };
   }, [request]);

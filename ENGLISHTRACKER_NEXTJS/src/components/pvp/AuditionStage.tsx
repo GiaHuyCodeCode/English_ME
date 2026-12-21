@@ -1,11 +1,10 @@
 'use client';
 
 import { Volume2, VolumeX } from 'lucide-react';
-import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
-import { shameJoints } from '@/lib/hero-3d/dances-3d';
+import { cheerJoints, shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
 import { formationSlots } from '@/lib/pvp/formation';
 import { rankBoard } from '@/lib/pvp/rank-board';
@@ -22,7 +21,11 @@ import { PinnedMatch } from './PinnedMatch';
 import type { ReactNode } from 'react';
 import styles from './AuditionStage.module.css';
 
-const FRAME_MS = 1000 / 30;
+/** Held poses and quick snaps need more than 30 frames a second to read as crisp, so the hero is redrawn at 60 when the device keeps up. */
+const FAST_MS = 1000 / 60;
+const SLOW_MS = 1000 / 30;
+/** A redraw costing more than this (averaged) drops the hero to the slower rate. */
+const SLOW_DOWN_AT_MS = 7;
 
 /**
  * One hero, redrawn at a steady 30 frames a second. The hero stays where it stands in the V and only dances: sliding
@@ -40,13 +43,17 @@ function DancerCanvas({ player, draw }: { player: PvpRoomPlayer; draw: (ctx: Can
     const id = player.heroId;
     let raf = 0;
     let last = 0;
+    let cost = 0; // moving average of what one redraw takes, ms
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
-      // A little under the frame time, so the redraw lands on every 2nd frame of a 60 Hz screen (every 4th of a
-      // 120 Hz one) instead of drifting between every 2nd and every 3rd, which shows as judder.
-      if (t - last < FRAME_MS - 4 || document.hidden) return;
+      // A little under the frame time, so the redraw lands on a whole number of screen frames instead of drifting
+      // between two rates, which shows as judder.
+      const frame = cost > SLOW_DOWN_AT_MS ? SLOW_MS : FAST_MS;
+      if (t - last < frame - 4 || document.hidden) return;
       last = t;
+      const t0 = performance.now();
       drawRef.current(ctx, playerRef.current);
+      cost = cost * 0.9 + (performance.now() - t0) * 0.1;
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -104,6 +111,11 @@ export function AuditionStage({
   }, [wrongKey]);
 
   const newest = a?.feed[0];
+  // A hero who just typed the word right celebrates on their own, whatever the group is dancing.
+  const cheerRef = useRef<Record<string, { at: number; perfect: boolean }>>({});
+  useEffect(() => {
+    if (newest && newest.judgment !== 'MISS') cheerRef.current[newest.playerId] = { at: Date.now(), perfect: newest.judgment === 'PERFECT' };
+  }, [newest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!newest) return;
     setPops((cur) => ({ ...cur, [newest.playerId]: { text: judgmentText(newest.judgment), judgment: newest.judgment, key: newest.seq } }));
@@ -137,6 +149,12 @@ export function AuditionStage({
     return () => clearTimeout(t);
   }, [lastRound?.questionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A new word opening ends the old word's answer at once, so it is never seen over the next word.
+  useEffect(() => { if (view.question) setReveal(null); }, [view.question?.questionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // While the answer is up, the label still names the word that just ended.
+  const lastIndex = useRef(0);
+  if (view.question) lastIndex.current = view.question.index;
+
   const wrongRef = useRef<Record<string, true>>({});
   wrongRef.current = a?.wrong ?? {};
   const draw = (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => {
@@ -145,7 +163,12 @@ export function AuditionStage({
     const t = songTimeSec(songStartedAt, Date.now());
     drawHero3DToCanvas(ctx, {
       warriorId: heroId, form: 1, pose: 'idle', time: t, useBake: false, noWeapon: true,
-      danceJoints: wrongRef.current[player.studentId] ? shameJoints(t) : choreoJoints(choreo, t, bpm),
+      danceJoints: ((): ReturnType<typeof choreoJoints> => {
+        if (wrongRef.current[player.studentId]) return shameJoints(t);
+        const base = choreoJoints(choreo, t, bpm);
+        const cheer = cheerRef.current[player.studentId];
+        return cheer ? cheerJoints(base, (Date.now() - cheer.at) / 1000, cheer.perfect) : base;
+      })(),
     });
   };
 
@@ -161,7 +184,7 @@ export function AuditionStage({
   const finale = Boolean(a?.outroUntil && now < a.outroUntil && !q);
 
   const stageNode = (
-      <div className="w-full"><ScaledStage baseWidth={640} baseHeight={340}>
+      <div className="w-full">
         <div data-stage className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
           <StageDecor theme={theme.id} />
           <i className={styles.dim} aria-hidden="true" />
@@ -199,19 +222,19 @@ export function AuditionStage({
             );
           })}
         </div>
-      </ScaledStage></div>
+      </div>
+  );
+
+  const headRow = (
+    <div className="flex items-center justify-between gap-2 text-sm">
+      <p className="shrink-0 font-bold">{q ? `Từ ${q.index}/${total}` : reveal && lastIndex.current > 0 && !resting ? `Từ ${lastIndex.current}/${total}` : resting ? 'Nghỉ giữa hiệp' : finale ? 'Về đích!' : 'Chuẩn bị…'}</p>
+      <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
+    </div>
   );
 
   const dockNode = (
       <div className="mx-auto grid w-full max-w-[720px] gap-2 rounded-lg px-1 pb-1 lg:sticky lg:bottom-1 lg:z-30 lg:bg-black/45 lg:p-2 lg:backdrop-blur">
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <p className="font-bold">{q ? `Từ ${q.index}/${total}` : resting ? 'Nghỉ giữa hiệp' : finale ? 'Về đích!' : 'Chuẩn bị…'}</p>
-          <button type="button" onClick={onToggleMute} aria-pressed={muted} aria-label={muted ? 'Bật nhạc' : 'Tắt nhạc'} title={muted ? 'Bật nhạc' : 'Tắt nhạc'} className="inline-grid h-11 w-11 place-items-center rounded-md border border-white/40">{muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}</button>
-        </div>
-        <PvpAnswerPanel question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} result={mine && mine.q === q?.questionId ? mine.j : null} />
-        {reveal
-          ? <p role="status" className={`rounded-md px-3 py-1.5 text-center text-sm ${reveal.missed ? 'bg-amber-400 font-bold text-[#1a1330]' : 'bg-black/40'}`}>{reveal.missed ? 'Hết giờ — đáp án: ' : 'Đáp án: '}<b className="text-base">{reveal.answer}</b></p>
-          : a?.lastRound && !q && <p className="text-center text-sm opacity-90">Đáp án vừa rồi: <b>{a.lastRound.answer}</b></p>}
+        <PvpAnswerPanel head={headRow} question={q} locked={locked} onAnswer={onAnswer} playClip={playClip} now={now} timeBar sfx={!muted} learn={a?.learn ?? null} reveal={q ? null : reveal ?? (a?.lastRound ? { answer: a.lastRound.answer, missed: Boolean(a.wrong[selfId]) } : null)} result={mine && mine.q === q?.questionId ? mine.j : !q && (reveal?.missed || selfWrong) ? 'MISS' : null} />
       </div>
   );
 
