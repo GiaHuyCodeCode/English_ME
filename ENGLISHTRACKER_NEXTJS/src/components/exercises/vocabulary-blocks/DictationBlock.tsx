@@ -482,7 +482,7 @@ export function DictationBlock({
     const input = inputRef.current;
     const cockpit = controlsRef.current?.closest('[data-vocab-cockpit]');
     if (!viewport || !input || !cockpit || document.activeElement !== input) return;
-    if (window.matchMedia('(max-width: 640px)').matches) return;
+    if (window.matchMedia('(max-width: 640px), (orientation: landscape) and (max-height: 520px)').matches) return;
     const margin = 4;
     const visibleTop = viewport.offsetTop;
     const visibleBottom = visibleTop + viewport.height;
