@@ -161,7 +161,7 @@ export function CreateRoomSheet({
                   <Choice name="song" checked={songId === RANDOM_SONG} onChange={() => setSongId(RANDOM_SONG)} hint="Mỗi phòng một bài do hệ thống chọn">Ngẫu nhiên</Choice>
                   {/* Three songs show at once; any more scroll inside the list. */}
                   <div className="grid max-h-[11.75rem] gap-2 overflow-y-auto overscroll-contain p-0.5 -m-0.5" aria-label="Danh sách bài hát">
-                    {tracks.map((t) => (
+                    {tracks.filter((t) => t.url).map((t) => (
                       <SongRow key={t.id} track={t} checked={songId === t.id} onChange={() => setSongId(t.id)}
                         playing={previewId === t.id} onPreview={() => togglePreview(t)} />
                     ))}
