@@ -148,7 +148,7 @@ const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(functio
   );
 });
 
-interface RacerState { off: number; lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean; alt: number }
+interface RacerState { off: number; lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean; alt: number; yaw: number }
 
 export interface RaceScene3DProps {
   map: RaceMap;
@@ -210,7 +210,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
 
     players.forEach((p, i) => {
       const id = p.studentId;
-      const st = (states.current[id] ??= { off: 0, lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false, alt: 0 });
+      const st = (states.current[id] ??= { off: 0, lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false, alt: 0, yaw: 0 });
       const lane = r.racers[id];
       let drift = -1;
       let crashAt = 0;
@@ -256,8 +256,10 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       const crashing = crashAt > 0 && now - crashAt < CRASH_FLASH_MS;
       if (g) {
         g.position.set(p3.x + Math.cos(p3.heading) * lanePos, st.alt, p3.z - Math.sin(p3.heading) * lanePos);
-        const yaw = drifting ? dir * 0.7 * Math.sin(Math.PI * drift) : 0;
-        g.rotation.set(0, p3.heading + yaw, 0);
+        // The nose swings out as the bend is entered and back as it is left; eased so it never snaps.
+        const wantYaw = drifting ? dir * 0.7 * Math.sin(Math.PI * drift) : 0;
+        st.yaw += (wantYaw - st.yaw) * Math.min(1, dt * 9);
+        g.rotation.set(0, p3.heading + st.yaw, 0);
         const body = bodies.current[id];
         if (body) {
           // A miss plays out by what was hit; for people who asked for less motion the red flash alone remains.
