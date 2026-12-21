@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { WarriorLook } from '../../hero-chibi';
+import type { WarriorLook } from '../../form-looks';
 import { toonMat } from '../materials';
 
 export type Outfit3DId =
@@ -48,14 +48,7 @@ export function buildOutfit3D(
     hemSkirt.position.set(0, -0.35, -0.01);
     chestDecor.add(hemSkirt);
 
-    if (look.feminine) {
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.24, 0.46), toonMat(look.coat));
-      skirt.position.set(0, -0.5, 0);
-      chestDecor.add(skirt);
-      const hem = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.06, 0.48), toonMat(look.coatLight));
-      hem.position.set(0, -0.64, 0);
-      chestDecor.add(hem);
-    }
+    // Skirts are controlled per-hero via kit.skirt in tier-gear-*.ts, never forced on all feminine heroes.
 
     // Checkerboard Haori (Tanjiro)
     if (look.pattern === 'checker') {
@@ -66,12 +59,12 @@ export function buildOutfit3D(
       }
     }
 
-    // Sailor bow / ODM gas canisters
-    if (look.gear === 'bow' || look.feminine) {
+    // Sailor bow (only for characters with explicit gear === 'bow', never forced on all feminine heroes) / ODM gas canisters
+    if (look.gear === 'bow') {
       const bow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.43), toonMat('#ef4444'));
       bow.position.set(0, 0.18, 0.02);
       const loops = [-1, 1].map((side) => {
-        const loop = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.08), toonMat(look.gear === 'bow' ? '#ef4444' : look.coatLight));
+        const loop = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.08), toonMat('#ef4444'));
         loop.position.set(side * 0.15, 0.2, 0.03);
         loop.rotation.z = side * 0.2;
         return loop;

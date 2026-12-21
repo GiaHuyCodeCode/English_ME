@@ -3,7 +3,7 @@ import { toonMat } from './materials';
 import { HERO_PALETTE, heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { HERO_ARCS } from '../hero-arcs';
-import type { ChibiCombatPose } from '../hero-chibi';
+export type ChibiCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
 import { WARRIOR_WEAPON } from '../warrior-weapons';
 import { HERO_WEAPON_FORGE } from '../weapon-forge';
 import { buildHair3D, type Hair3DStyle } from './accessories/hair';
@@ -29,9 +29,9 @@ import {
   type Hero3DSkeleton,
 } from './skeleton';
 import { bakeGlow, getBakedFrame, PREBAKE_SLOTS, setBakedFrame, toBakeSlot } from './prebake';
-import { drawHeroPixelFxLayer, resolveHeroSignatureFx } from './ulti-fx-3d';
+import { drawHeroPixelFxLayer, drawHeroUltiTimeline, getUltiRimLightColor, resolveHeroSignatureFx } from './ulti-fx-3d';
 
-export { drawHeroPixelFxLayer, resolveHeroSignatureFx };
+export { drawHeroPixelFxLayer, drawHeroUltiTimeline, getUltiRimLightColor, resolveHeroSignatureFx };
 
 export function is3DHeroId(id?: string | null): id is WarriorArchetypeId {
   return Boolean(id && id in ALL_100_LOOKS);
@@ -159,7 +159,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
 
   const skin = ov?.skin ?? arcLook?.skin ?? look.skin;
   const eyeColor = ov?.eyeColor ?? (tier >= 4 ? (pal?.[2] ?? look.aura) : (arcLook?.eye ?? look.eye));
-  const hairStyle = (look.feminine ? look.hairStyle : ov?.hairStyle ?? arcLook?.hairStyle ?? look.hairStyle) as Hair3DStyle;
+  const hairStyle = (ov?.hairStyle ?? arcLook?.hairStyle ?? look.hairStyle) as Hair3DStyle;
   const hairColor = ov?.hairColor ?? (tier >= 3 && arcLook?.hair ? arcLook.hair : look.hair);
   const hairHighlight = ov?.hairHighlight ?? arcLook?.hairLight ?? look.hairLight;
   const headgear = (ov?.headgear ?? arcLook?.headgear ?? look.headgear) as Headgear3DId;
@@ -174,7 +174,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
     eyeColor,
     sleeveColor: ov?.sleeveColor ?? arcLook?.coat ?? look.coat,
     pantsColor: ov?.pantsColor ?? arcLook?.coatDark ?? look.coatDark,
-    bootColor: ov?.bootColor ?? (look.feminine ? look.coatLight : arcLook?.boots ?? look.boots),
+    bootColor: ov?.bootColor ?? arcLook?.boots ?? look.boots,
     scar: look.marks === 'eyeScar',
     expression,
     armScale: ov?.armScale,
@@ -195,7 +195,7 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
     rig.backEffectSocket.add(buildBackEffect3D(backEffect, ov?.backColor ?? pal?.[1] ?? look.aura, ov?.backColor2 ?? pal?.[2] ?? '#ffffff'));
   }
 
-  const outfitId: Outfit3DId = look.feminine ? 'dynamic' : ov?.outfit ?? 'dynamic';
+  const outfitId: Outfit3DId = ov?.outfit ?? 'dynamic';
   const outfit = buildOutfit3D(outfitId, skin, { look, tier });
   rig.chest.add(outfit.chestDecor);
   const kitCape = ov?.kit ? applyOutfitKit(rig, ov.kit) : false;
@@ -254,6 +254,7 @@ const MAX_CACHED_RIGS = 32;
 let sharedRenderer: THREE.WebGLRenderer | null = null;
 let sharedScene: THREE.Scene | null = null;
 let sharedCamera: THREE.PerspectiveCamera | null = null;
+let sharedRimLight: THREE.DirectionalLight | null = null;
 let webglUnavailable = false;
 const rigCache = new Map<string, Hero3DSkeleton>();
 
@@ -280,6 +281,7 @@ function ensureShared3DContext(): boolean {
     sharedRenderer = renderer;
     sharedScene = scene;
     sharedCamera = camera;
+    sharedRimLight = rimLight;
     return true;
   } catch {
     webglUnavailable = true;
@@ -391,15 +393,21 @@ function render3DDirect(
   // rectangle (the effect's 96x72 frame, scaled to the sprite) behind the hero and the enraged boss.
   const enableFx = Boolean(opts.withPixelFx) && !opts.bossId;
   const fxInfo = enableFx ? resolveHeroSignatureFx(opts.warriorId, tier, opts.move, isUlti) : null;
-  const fxProgress = Math.max(0.15, Math.min(0.9, opts.moveT || 0.55));
+  const fxProgress = Math.max(0.05, Math.min(0.95, opts.moveT || 0.55));
 
-  if (fxInfo?.backFxName && fxInfo.backFxName !== 'godRays') {
-    drawHeroPixelFxLayer(ctx, fxInfo.backFxName, fxInfo.paletteRamp, fxProgress, {
-      x: 48,
-      y: 44,
-      seed: tier * 17,
-      layer: 'back',
-    });
+  if (sharedRimLight) {
+    if (isUlti) {
+      const rimHex = getUltiRimLightColor(opts.warriorId, tier, fxProgress);
+      sharedRimLight.color.set(rimHex ?? '#93c5fd');
+      sharedRimLight.intensity = 1.35;
+    } else {
+      sharedRimLight.color.setHex(0x93c5fd);
+      sharedRimLight.intensity = 0.5;
+    }
+  }
+
+  if (fxInfo?.phases.length) {
+    drawHeroUltiTimeline(ctx, fxInfo.phases, fxProgress, 'back', tier * 17);
   }
 
   sharedRenderer.render(sharedScene, sharedCamera);
@@ -407,13 +415,8 @@ function render3DDirect(
   const ch = ctx.canvas.height || 96;
   ctx.drawImage(sharedRenderer.domElement, 0, 0, cw, ch);
 
-  if (fxInfo?.frontFxName) {
-    drawHeroPixelFxLayer(ctx, fxInfo.frontFxName, fxInfo.paletteRamp, fxProgress, {
-      x: 62,
-      y: 38,
-      seed: tier * 31,
-      layer: 'front',
-    });
+  if (fxInfo?.phases.length) {
+    drawHeroUltiTimeline(ctx, fxInfo.phases, fxProgress, 'front', tier * 31);
   }
   return true;
 }

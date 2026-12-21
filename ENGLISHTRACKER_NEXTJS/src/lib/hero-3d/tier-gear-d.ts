@@ -85,7 +85,7 @@ export const TIER_GEAR_D: TierSheet = {
     { kit: { collar: { style: 'open', color: '#be185d' }, tabard: ['#1c1917', '#be185d'], sash: '#be185d' } },
     { headgear: 'hairpin', gearColor: '#f472b6', kit: { cape: { style: 'haori', color: '#1c1917', trim: '#f472b6', len: 1 }, sash: '#f472b6' } },
     { headgear: 'hairpin', gearColor: '#fbcfe8', kit: { cape: { style: 'haori', color: '#f8fafc', trim: '#f472b6', len: 1.1 }, pattern: { kind: 'dots', a: '#f8fafc', b: '#f9a8d4', on: 'cape' }, shoulders: { style: 'flower', color: '#f9a8d4', trim: '#fde047' } }, backEffect: 'petals', backColor: '#f9a8d4', backColor2: '#ffffff' },
-    { headgear: 'flowerCrown', gearColor: '#fbcfe8', kit: { cape: { style: 'haori', color: '#ffffff', trim: '#ec4899', len: 1.3 }, pattern: { kind: 'dots', a: '#ffffff', b: '#f9a8d4', on: 'cape' }, shoulders: { style: 'flower', color: '#fbcfe8', trim: '#fde047' }, emblem: { shape: 'star', color: '#ec4899' }, glow: 0.7 }, backEffect: 'petals', backColor: '#f9a8d4', backColor2: '#ffffff' }),
+    { headgear: 'hairpin', gearColor: '#fbcfe8', kit: { cape: { style: 'haori', color: '#ffffff', trim: '#ec4899', len: 1.3 }, pattern: { kind: 'dots', a: '#ffffff', b: '#f9a8d4', on: 'cape' }, shoulders: { style: 'flower', color: '#fbcfe8', trim: '#fde047' }, emblem: { shape: 'star', color: '#ec4899' }, glow: 0.7 }, backEffect: 'petals', backColor: '#f9a8d4', backColor2: '#ffffff' }),
 
   // Hisoka: jester magician → card sorcerer → Texture Surprise clown → Magician Show
   card_magician: G({ style: 'mage', main: '#7e22ce', trim: '#facc15', accent: '#fb7185', el: 'orbit' },

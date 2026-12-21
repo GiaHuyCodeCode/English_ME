@@ -19,7 +19,7 @@ export const CASTS_B: Readonly<Record<string, StarCasts>> = {
   // Gurren Lagann, Vocaloid, JoJo, Fairy Tail
   mecha_pilot: [k('D05','chargeUp','slashWipe','spiralOrb'), k('D05','storm','starIris','spiralOrb'), k('D07','shootingStars','starFall','gigaDrill')],
   idol_mage: [k('D05','shootingStars','starIris','kiBeam'), k('D10','aurora','diamondWipe','fireworkBurst'), k('D05','godRays','starIris','concertWave')],
-  time_sage: [k('D08','giantSpirit','blinkIn','bluntHit'), k('D06','timeStop','blinkOut','meleeThrust'), k('D07','eclipse','heavyLanding','theWorld')],
+  time_sage: [k('D08','giantSpirit','blinkIn','bluntHit'), k('D06','timeStop','blinkOut','meleeThrust'), k('D06','timeStop','timeStopRoller','theWorld')],
   solar_flux: [k('D05', 'godRays', 'burnAway', 'sunburst'), k('D07', 'godRays', 'meteor', 'fireBreath'), k('D07', 'eclipse', 'meteor', 'cruelSun')],
   fire_fairy: [k('D05','fireRing','burnAway','fireBreath'), k('D02','storm','dragonCoil','lightningStrike'), k('D01','fireRing','shatterWipe','fireDragonRoar')],
   // Black Clover, Fire Force, Blue Exorcist, Fullmetal Alchemist
@@ -52,17 +52,17 @@ export const CASTS_B: Readonly<Record<string, StarCasts>> = {
   shadow_atomic: [k('D03','shadowFlames','slashWipe','swordSlash'), k('D04','shadowLegion','clawSwipe','darkExplosion'), k('D01','blackHole','shatterWipe','atomic')],
   time_leaper: [k('D06', 'shadowFlames', 'blinkOut', 'graspingHands'), k('D06', 'ghost', 'blinkOut', 'soulDrain'), k('D06', 'timeStop', 'blinkOut', 'returnByDeath')],
   // Manhwa and murim
-  solo_iron: [k('D03','shadowFlames','slashWipe','swordSlash'), k('D04','shadowLegion','clawSwipe','darkExplosion'), k('D01','eclipse','shatterWipe','igrisBlood')],
-  tower_bam: [k('D05', 'aurora', 'slashWipe', 'arcaneBeam'), k('D02', 'aurora', 'spearSweep', 'arcaneBeam'), k('D01', 'aurora', 'shatterWipe', 'slayerWave')],
+  solo_iron: [k('D03','shadowFlames','slashWipe','swordSlash'), k('D04','shadowLegionRise','clawSwipe','darkExplosion'), k('D01','eclipse','shatterWipe','igrisBlood')],
+  tower_bam: [k('D05', 'aurora', 'slashWipe', 'arcaneBeam'), k('D02', 'aurora', 'shinsuThornBeam', 'arcaneBeam'), k('D05', 'aurora', 'shinsuThornBeam', 'slayerWave')],
   tower_khun: [k('D02', 'snow', 'tornado', 'iceLance'), k('D08', 'blizzard', 'forceField', 'iceShatter'), k('D01', 'aurora', 'shatterWipe', 'iceLanceRain')],
   tower_rak: [k('D09','wisp','spearStreak','spearSweep'), k('D09','chargeUp','spearStreak','heavyCleave'), k('D04','wisp','spearSweep','thunderSpear')],
   murim_reborn: [k('D03','wisp','slashWipe','swordSlash'), k('D02','snow','dragonCoil','iceShatter'), k('D01','eclipse','shatterWipe','northernFrost')],
-  mount_hua: [k('D09', 'cherryBlossoms', 'slashWipe', 'doubleSlash'), k('D09', 'cherryBlossoms', 'doubleSlash', 'starFall'), k('D07', 'cherryBlossoms', 'starIris', 'plumBlossom')],
-  plum_swordsman: [k('D03', 'cherryBlossoms', 'slashWipe', 'swordSlash'), k('D02', 'snow', 'fallingLeaves', 'iceShatter'), k('D01', 'snow', 'shatterWipe', 'plumBlossom')],
+  mount_hua: [k('D09', 'cherryBlossoms', 'slashWipe', 'doubleSlash'), k('D09', 'cherryBlossoms', 'plumVortexQi', 'starFall'), k('D07', 'cherryBlossoms', 'plumVortexQi', 'plumBlossom')],
+  plum_swordsman: [k('D03', 'cherryBlossoms', 'slashWipe', 'swordSlash'), k('D02', 'snow', 'plumVortexQi', 'iceShatter'), k('D01', 'snow', 'plumVortexQi', 'plumBlossom')],
   nano_demon: [k('D05', 'scanner', 'slashWipe', 'laserBolt'), k('D06', 'scanner', 'glitchWipe', 'empBlast'), k('D01', 'glitch', 'crtOff', 'nanoCircuit')],
   murim_log: [k('D09','chargeUp','blinkIn','fistRush'), k('D09','shootingStars','meleeThrust','bleeding'), k('D01','shootingStars','shatterWipe','hokutoHundred')],
-  reader_omniscient: [k('D01', 'runeCircle', 'iris', 'darkExplosion'), k('D01', 'shootingStars', 'starIris', 'darkExplosion'), k('D01', 'godRays', 'diamondWipe', 'eclipse')],
-  constellation_writer: [k('D03', 'runeCircle', 'slashWipe', 'swordSlash'), k('D01', 'shadowFlames', 'iris', 'darkExplosion'), k('D01', 'shootingStars', 'glitchWipe', 'nuke')],
+  reader_omniscient: [k('D01', 'runeCircle', 'fourthWallShatter', 'starFall'), k('D01', 'shootingStars', 'fourthWallShatter', 'holyPillar'), k('D01', 'godRays', 'fourthWallShatter', 'eclipse')],
+  constellation_writer: [k('D03', 'runeCircle', 'slashWipe', 'swordSlash'), k('D01', 'shadowFlames', 'fourthWallShatter', 'darkExplosion'), k('D01', 'shootingStars', 'fourthWallShatter', 'nuke')],
   noble_vampire: [k('D05', 'chargeUp', 'slashWipe', 'bleeding'), k('D09', 'bat', 'spearSweep', 'soulDrain'), k('D01', 'eclipse', 'shatterWipe', 'batFrenzy')],
   unordinary_ace: [k('D09','wisp','blinkIn','bluntHit'), k('D09','chargeUp','meleeUppercut','giantFist'), k('D01','shootingStars','starIris','kineticQuake')],
 };

@@ -5,7 +5,7 @@ import { k, type StarCasts } from './ulti-cast-dsl';
 
 export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   // Kimetsu no Yaiba
-  water_breather: [k('D09','rain','waterJet','waveCrash'), k('D01','fog','iris','waterfall'), k('D05','whirlpool','slashWipe','deadCalm')],
+  water_breather: [k('D09','rain','waterJet','waveCrash'), k('D01','fog','iris','waterfall'), k('D08','whirlpool','ripples','deadCalm')],
   crimson_moon: [k('D10', 'fireflies', 'starIris', 'fireworkBurst'), k('D09', 'chargeUp', 'doubleSlash', 'fireworkBurst'), k('D10', 'shootingStars', 'diamondWipe', 'soundScore')],
   flame_pillar: [k('D09', 'fireRing', 'clawSwipe', 'fireball'), k('D02', 'fireRing', 'fireTornado', 'flamePillar'), k('D07', 'godRays', 'meteor', 'flameTiger')],
   emerald_saber: [k('D09','wisp','slashWipe','crescentWave'), k('D02','fallingLeaves','spinSlash','tornado'), k('D07','storm','slashWipe','windScars')],
@@ -26,8 +26,8 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   sprout_guardian: [k('D04','fallingLeaves','rootSnare','thorns'), k('D02','fallingLeaves','vineWhip','leafStorm'), k('D08','giantSpirit','rootSnare','deepForest')],
   // Jujutsu Kaisen
   shadow_summoner: [k('D04','shadowFlames','clawSwipe','darkExplosion'), k('D08','giantSpirit','curse','heavyCleave'), k('D04','shadowLegion','clawSwipe','divineDogs')],
-  infinity_sorcerer: [k('D05','blackHole','lapseBlue','voidOrb'), k('D02','hexSigil','lapseBlue','hollowPurple'), k('D01','blackHole','starIris','unlimitedVoid')],
-  abyss_king: [k('D09','shadowFlames','slashWipe','heavyCleave'), k('D09','eclipse','daggerFlurry','scytheReap'), k('D01','hexSigil','shatterWipe','dismantle')],
+  infinity_sorcerer: [k('D05','blackHole','lapseBlue','voidOrb'), k('D02','hexSigil','lapseBlue','hollowPurple'), k('D01','blackHole','domainShrineCut','unlimitedVoid')],
+  abyss_king: [k('D09','shadowFlames','slashWipe','heavyCleave'), k('D09','eclipse','daggerFlurry','scytheReap'), k('D01','hexSigil','domainShrineCut','dismantle')],
   // Sword Art Online
   azure_blade: [k('D09','chargeUp','doubleSlash','slashBarrage'), k('D09','eclipse','spinSlash','slashBarrage'), k('D01','scanner','glitchWipe','starburstStream')],
   aurora_valkyrie: [k('D09','shootingStars','meleeThrust','spearStreak'), k('D09','godRays','spearStreak','starFall'), k('D09','halo','spearStreak','flashingPenetrator')],

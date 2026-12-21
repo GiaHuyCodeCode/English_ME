@@ -52,12 +52,12 @@ export const TIER_GEAR_E: TierSheet = {
     { headgear: 'beastEars', gearColor: '#3b1c3b', kit: { armor: { kind: 'plate', color: '#3b1c3b', trim: '#facc15' }, shoulders: { style: 'spike', color: '#facc15', trim: '#ffffff' }, gauntlets: '#facc15', legguards: '#facc15', glow: 0.7 }, backEffect: 'bolts', backColor: '#facc15', backColor2: '#ffffff' },
     { headgear: 'beastEars', gearColor: '#facc15', kit: { armor: { kind: 'full', color: '#facc15', trim: '#7e22ce' }, shoulders: { style: 'spike', color: '#fde047', trim: '#ffffff' }, gauntlets: '#fde047', legguards: '#fde047', cape: { style: 'twin', color: '#fb923c', trim: '#facc15', len: 1.1 }, glow: 1 }, backEffect: 'bolts', backColor: '#fde047', backColor2: '#ffffff' }),
 
-  // Lloyd: young lord's tunic → builder's goggles → architect's mantle → grand estate crest
+  // Lloyd: young lord's tunic → noble architect coat & blueprints → grand estate crest
   estate_engineer: G({ style: 'casual', main: '#0e7490', trim: '#fbbf24', accent: '#22d3ee', el: 'gear' },
     { kit: { collar: { style: 'open', color: '#fbbf24' }, tabard: ['#0e7490', '#fbbf24'], belt: '#78350f', bracers: '#78350f' } },
-    { headgear: 'goggles', gearColor: '#22d3ee', kit: { collar: { style: 'open', color: '#fbbf24' }, tabard: ['#0e7490', '#fbbf24'], belt: '#78350f', armor: { kind: 'light', color: '#78350f', trim: '#fbbf24' }, bracers: '#78350f' } },
-    { headgear: 'goggles', gearColor: '#67e8f9', kit: { cape: { style: 'mantle', color: '#0e7490', trim: '#fbbf24' }, shoulders: { style: 'gear', color: '#0e7490', trim: '#fbbf24' }, armor: { kind: 'plate', color: '#78350f', trim: '#fbbf24' } }, backEffect: 'gears', backColor: '#22d3ee', backColor2: '#fbbf24' },
-    { headgear: 'circlet', gearColor: '#fbbf24', kit: { cape: { style: 'cloak', color: '#155e75', trim: '#fbbf24', len: 1.25 }, shoulders: { style: 'gear', color: '#fbbf24', trim: '#155e75' }, armor: { kind: 'full', color: '#92400e', trim: '#fde68a' }, emblem: { shape: 'crest', color: '#fbbf24' }, glow: 0.8 }, backEffect: 'gears', backColor: '#fbbf24', backColor2: '#67e8f9' }),
+    { headgear: 'none', gearColor: '#fbbf24', kit: { collar: { style: 'open', color: '#fbbf24' }, tabard: ['#0e7490', '#fbbf24'], belt: '#78350f', armor: { kind: 'light', color: '#78350f', trim: '#fbbf24' }, bracers: '#78350f' }, backEffect: 'scrolls', backColor: '#f8fafc', backColor2: '#fbbf24' },
+    { headgear: 'none', gearColor: '#fbbf24', kit: { cape: { style: 'mantle', color: '#0e7490', trim: '#fbbf24' }, shoulders: { style: 'epaulette', color: '#fbbf24', trim: '#0e7490' }, armor: { kind: 'plate', color: '#78350f', trim: '#fbbf24' } }, backEffect: 'books', backColor: '#22d3ee', backColor2: '#fbbf24' },
+    { headgear: 'circlet', gearColor: '#fbbf24', kit: { cape: { style: 'cloak', color: '#155e75', trim: '#fbbf24', len: 1.25 }, shoulders: { style: 'epaulette', color: '#fbbf24', trim: '#155e75' }, armor: { kind: 'full', color: '#92400e', trim: '#fde68a' }, emblem: { shape: 'crest', color: '#fbbf24' }, glow: 0.8 }, backEffect: 'scrolls', backColor: '#fbbf24', backColor2: '#67e8f9' }),
 
   // Shino: hooded coat & dark shades → insect swarm → insect sphere → black-sky swarm
   insect_shifter: G({ style: 'ninja', main: '#365314', trim: '#a3e635', accent: '#d9f99d', el: 'poison' },

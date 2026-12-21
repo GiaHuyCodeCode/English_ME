@@ -58,33 +58,30 @@ interface Props {
 export function HeroArtCard({ hero, star, chip, variant, onClick, className = '' }: Props) {
   const rank = RANKS[hero.rank];
   const form = formOf(star);
-  // The frame carries the form (platinum, gold, rose gold, diamond) and glows more as the form grows; the rank stays on the pill.
-  const glow = [0, 0.3, 0.45, 0.7][form.n - 1];
+  const glow = [0, 0.12, 0.2, 0.32][form.n - 1];
   const edge = form.main;
-  const shadow = `0 3px 12px rgba(0,0,0,.3)${glow ? `, 0 0 ${10 + form.n * 5}px color-mix(in srgb, ${form.main} ${Math.round(glow * 100)}%, transparent)` : ''}`;
+  const shadow = `0 2px 10px rgba(0,0,0,.22)${glow ? `, 0 0 0 1px color-mix(in srgb, ${form.main} ${Math.round(glow * 100)}%, transparent)` : ''}`;
   const frame: CSSProperties = variant === 'trading'
     ? {
-        padding: 2,
-        background: `linear-gradient(150deg, ${form.hi}, ${edge} 45%, ${form.hi})`,
+        padding: 1.5,
+        background: `linear-gradient(150deg, ${form.hi}, ${edge} 48%, ${form.hi})`,
         boxShadow: shadow,
       }
-    : { border: `2px solid ${edge}`, boxShadow: shadow };
+    : { border: `1.5px solid ${edge}`, boxShadow: shadow };
   const aspect = variant === 'trading' ? 'aspect-[5/7]' : 'aspect-[4/5]';
   const inner = (
-    <span className={`relative block w-full overflow-hidden bg-black ${aspect} ${variant === 'trading' ? 'rounded-[11px]' : ''}`}>
-      <HeroArt hero={hero} star={star} />
+    <span className={`group relative block w-full overflow-hidden bg-[#0f1322] ${aspect} ${variant === 'trading' ? 'rounded-[11px]' : ''}`}>
+      <span className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.03] opacity-55">
+        <HeroArt hero={hero} star={star} />
+      </span>
       <span
         aria-hidden="true"
         className="absolute inset-0"
-        style={{ background: 'linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.45) 32%,transparent 60%)' }}
+        style={{ background: 'linear-gradient(to top,rgba(9,11,18,.94) 12%,rgba(9,11,18,.5) 48%,rgba(9,11,18,.28))' }}
       />
-      {form.n === 4 && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 mix-blend-screen"
-          style={{ background: 'linear-gradient(115deg,transparent 35%,rgba(255,255,255,.16) 47%,rgba(124,243,255,.12) 53%,rgba(255,150,210,.12) 60%,transparent 72%)' }}
-        />
-      )}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center pb-5">
+        <HeroSprite heroId={hero.id} form={star} scale={2} label="" />
+      </span>
       <span className="absolute left-1.5 right-1.5 top-1.5 flex items-start justify-between gap-1 sm:left-2 sm:right-2 sm:top-2">
         <RankPill rank={hero.rank} />
         <FormCrest star={star} size={30} />

@@ -333,4 +333,10 @@ export const PFX_COST_MS: Readonly<Record<keyof typeof PFX, number>> = {
   thunderSpear: 0.8,
   gaeBolg: 0.5,
   meteorSpear: 0.5,
+  domainShrineCut: 1.1,
+  shadowLegionRise: 1.0,
+  plumVortexQi: 0.9,
+  fourthWallShatter: 1.0,
+  shinsuThornBeam: 0.9,
+  timeStopRoller: 1.1,
 };

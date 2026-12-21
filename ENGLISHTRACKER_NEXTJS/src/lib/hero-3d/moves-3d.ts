@@ -1,5 +1,5 @@
 import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
-import type { ChibiCombatPose } from '../hero-chibi';
+import type { ChibiCombatPose } from './registry';
 import type { Hero3DSkeleton } from './skeleton';
 import type { DanceJoints } from './dances-3d';
 

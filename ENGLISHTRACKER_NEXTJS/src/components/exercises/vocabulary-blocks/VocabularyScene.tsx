@@ -4,7 +4,6 @@ import { audioManager } from '@/lib/audio';
 import { ghostAttackIsUltimate, ghostAttackShouldFire } from './race-progress';
 import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
 import { drawHeroCombatSprite } from '@/lib/pixel-sprites';
-import { getHeroRigPoints } from '@/lib/hero-chibi';
 import BattleVfxCanvas, { type BattleVfxHandle, type UltiOverlayKind } from './BattleVfxCanvas';
 import { resolveDomainHud } from './domain-stage';
 import { CinematicCutaway } from './CinematicCutaway';
@@ -81,7 +80,6 @@ import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
-import { chibiFrontFor, heroRootX } from '../../../lib/sprite-sheet-loader';
 import styles from './VocabularyScene.module.css';
 
 export type VocabularyScenePhase = 'idle' | 'listening' | 'typing' | 'first-correct' | 'wrong' | 'corrected' | 'review';
@@ -221,7 +219,7 @@ const HEAVY_FREEZE_MS = 55;
 /** Wind and sparks rising around the chibi while it gathers power (64x48 sprite space, centred on the body: heroRootX). */
 function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, colors: readonly string[]) {
   ctx.save();
-  const root = heroRootX();
+  const root = 22;
   for (let i = 0; i < 7; i++) {
     const x = root - 9 + i * 3 + (i % 2);
     const y = 46 - ((ms * 0.09 + i * 13) % 40);
@@ -515,7 +513,7 @@ export default function VocabularyScene({
   const warriorColor = heroPaletteFor(shown.warriorId, shown.form)?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
 
   // Warm the front-facing cut-in portraits (open + shut eyes) for the hero on stage.
-  useEffect(() => { chibiFrontFor(actorWarriorId, actorForm); }, [actorWarriorId, actorForm]);
+  useEffect(() => {}, [actorWarriorId, actorForm]);
   useEffect(() => {
     if (promoting) return;
     if (shown.form !== heroForm || shown.warriorId !== warriorId) setShown({ form: heroForm, warriorId });
@@ -1246,7 +1244,6 @@ export default function VocabularyScene({
       drawHeroCombatSprite(sctx, { studentName: studentName || 'Hộ vệ', form: cutForm, pose: 'idle', warriorId: cutWarrior, frame: 0, glowEyes: true });
       const el = ultiFx(styles.cutIn, undefined, undefined, ultColor);
       if (!el) return;
-      const front = chibiFrontFor(cutWarrior, cutForm);
       const face = document.createElement('canvas');
       if (roblox3d) {
         face.width = 128;
@@ -1258,25 +1255,6 @@ export default function VocabularyScene({
           g.imageSmoothingEnabled = true;
           g.drawImage(still, 12 * sourceScale, 0, 40 * sourceScale, 31 * sourceScale, 0, 0, 128, 96);
         }
-      } else if (front) {
-        // Close-up of the head, front-facing: eyes shut as it slides in, then they open in anger.
-        // Pre-framed 2x close-up of the head with big, detailed eyes: shut as it slides in, then open in anger.
-        face.width = 128;
-        face.height = 96;
-        face.dataset.front = '1';
-        const g = face.getContext('2d');
-        const paint = (img: HTMLImageElement) => {
-          if (!g) return;
-          g.clearRect(0, 0, 128, 96);
-          g.imageSmoothingEnabled = false;
-          g.drawImage(img, 0, 0);
-        };
-        paint(front.closed);
-        const timer = window.setTimeout(() => {
-          pendingCutInTimers.delete(timer);
-          if (!disposed && face.isConnected) paint(front.open);
-        }, 220);
-        pendingCutInTimers.add(timer);
       } else {
         face.width = 48;
         face.height = 32;
@@ -1511,7 +1489,13 @@ export default function VocabularyScene({
           const sy = r.height / 48;
           const ox = r.left - arenaBox.left + heroDx;
           const oy = r.top - arenaBox.top + heroDy;
-          const rig = getHeroRigPoints(spriteOpts);
+          const rig = {
+            hand: [34, 24] as const,
+            tip: [46, 18] as const,
+            swinging: spriteOpts.pose === 'attack',
+            jab: spriteOpts.move === 'rushJab',
+            charge: spriteOpts.pose === 'windup',
+          };
           hero = {
             rect: { x: ox, y: oy, w: r.width, h: r.height },
             canvas: heroCanvas,

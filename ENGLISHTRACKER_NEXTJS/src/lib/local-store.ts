@@ -64,7 +64,6 @@ import type {
   VocabProgress,
 } from './types';
 import { generateUUID, parseCustomDate, toLocalDateString } from './utils';
-import { applyPixelStyle } from './pixel-style';
 import { normalizeBattleTuning, setBattleTuning, type BattleTuning } from '../components/exercises/vocabulary-blocks/battle-tuning';
 
 export {
@@ -475,7 +474,6 @@ export function syncAllFromCloud(cloudData: any): boolean {
     memStore.ghostPace = { ...DEFAULT_GHOST_PACE, ...cloudData.ghostPace };
     // The battle reads the teacher's tuning from here (clamped; missing on older backends: defaults).
     setBattleTuning(memStore.ghostPace.battleTuning);
-    if (cloudData.ghostPace.pixelStyle) applyPixelStyle(cloudData.ghostPace.pixelStyle);
   }
   if (cloudData.gacha) applyBootstrapConfig(cloudData.gacha);
   if (cloudData.heroGate) applyBootstrapHeroGate?.(cloudData.heroGate);
@@ -1496,7 +1494,6 @@ export async function saveAutoSrSetting(enabled: boolean): Promise<GhostPaceConf
 export async function savePixelStyle(style: 'new' | 'old'): Promise<void> {
   await bffFetch('/api/gamification/ghost-pace', { method: 'PUT', body: JSON.stringify({ pixelStyle: style }) });
   memStore.ghostPace = { ...memStore.ghostPace, pixelStyle: style };
-  applyPixelStyle(style);
 }
 
 /** This week's class raid as of the last bootstrap (null on older backends or before data loads). */

@@ -1,6 +1,35 @@
 // Per-star looks (pilot): at ★2/★3/★4 a hero changes hair, outfit, aura, weapon colours and gets extra drawn parts, like
 // the power-up arcs of its story. A hero or star with no entry draws exactly as before. Form n is star n.
-import type { WarriorLook } from './hero-chibi';
+export interface WarriorLook {
+  skin: string;
+  hair: string;
+  hairLight: string;
+  hairStyle: string;
+  headgear: string;
+  coat: string;
+  coatLight: string;
+  coatDark: string;
+  armor: string;
+  armorLight: string;
+  belt: string;
+  glove: string;
+  boots: string;
+  bootsLight: string;
+  cape?: string;
+  capeLight?: string;
+  eye: string;
+  blade: string;
+  bladeLight: string;
+  bladeCore: string;
+  hilt: string;
+  guard: string;
+  blade2?: readonly [string, string, string];
+  aura: string;
+  marks?: string;
+  pattern?: string;
+  gear?: string;
+  feminine?: boolean;
+}
 import { HERO_ARCS } from './hero-arcs';
 import { defaultWeaponMod, type WeaponMod } from './weapon-evolution';
 import { HERO_WEAPON_FORGE, type WeaponArchetype } from './weapon-forge';

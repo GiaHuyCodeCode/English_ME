@@ -1,6 +1,7 @@
-import { createFrame, clearFrame, createFx, composite } from '../pixelfx/core/index.js';
+import { createFrame, clearFrame, createFx, composite, PAL } from '../pixelfx/core/index.js';
 import { HERO_IDENTITY } from '@/components/exercises/vocabulary-blocks/hero-identity/index';
 import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
+import type { UltiPhase } from '@/components/exercises/vocabulary-blocks/hero-identity/types';
 import { heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import { PFX, type PixelFxId } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
@@ -26,16 +27,67 @@ function ensureFxSurface(): boolean {
   return true;
 }
 
+export interface ResolvedUltiCue {
+  fx: PixelFxId;
+  start: number;
+  layer: 'back' | 'front' | 'both';
+  at: 'hero' | 'boss' | 'floor' | 'screen' | 'mid' | 'sky';
+  motion?: 'static' | 'travel' | 'arc' | 'drop' | 'homing';
+  paletteRamp: [string, string, string, string];
+  shake?: number;
+}
+
 export interface HeroFxInfo {
   ultiName: string;
   paletteRamp: [string, string, string, string];
   backFxName?: PixelFxId;
   frontFxName: PixelFxId;
+  phases: ResolvedUltiCue[];
+}
+
+function resolvePhasePalette(
+  paletteId: UltiPhase['palette'] | undefined,
+  fallback: [string, string, string, string]
+): [string, string, string, string] {
+  if (!paletteId || paletteId === 'hero' || paletteId === 'spark' || paletteId === 'own') {
+    return fallback;
+  }
+  const pal = (PAL as Record<string, readonly string[] | undefined>)[paletteId];
+  if (!pal || pal.length < 3) return fallback;
+  return [pal[0], pal[Math.min(2, pal.length - 1)], pal[pal.length - 1], '#ffffff'];
+}
+
+function coordsForCue(
+  at: ResolvedUltiCue['at'],
+  motion: ResolvedUltiCue['motion'],
+  localT: number
+): { x: number; y: number } {
+  const base = (() => {
+    switch (at) {
+      case 'hero': return { x: 30, y: 40 };
+      case 'mid': return { x: 48, y: 36 };
+      case 'sky': return { x: 60, y: 12 };
+      case 'floor': return { x: 54, y: 56 };
+      case 'screen': return { x: 48, y: 36 };
+      case 'boss':
+      default: return { x: 64, y: 38 };
+    }
+  })();
+
+  if (motion === 'drop') {
+    const k = Math.min(1, Math.max(0, localT * 1.4));
+    return { x: base.x, y: Math.round(8 + k * 34) };
+  }
+  if (motion === 'travel' || motion === 'homing') {
+    const k = Math.min(1, Math.max(0, localT));
+    return { x: Math.round(28 + k * 38), y: base.y };
+  }
+  return base;
 }
 
 /**
- * Resolves the unique Ulti name, 4-stop color ramp (from heroPaletteFor),
- * and signature pixelfx modules for any of the 100 heroes at Evolution Level 1..4.
+ * Resolves the unique Ulti name, 4-stop color ramp, and full Multi-Phase Director timeline
+ * for any of the 100 3D Roblox heroes at Evolution Level 1..4.
  */
 export function resolveHeroSignatureFx(
   warriorId: WarriorArchetypeId | string,
@@ -52,14 +104,23 @@ export function resolveHeroSignatureFx(
 
   let backFxName: PixelFxId | undefined;
   let frontFxName: PixelFxId = 'swordSlash';
+  const phases: ResolvedUltiCue[] = [];
 
   if (isUlti && ulti?.phases?.length) {
     for (const ph of ulti.phases) {
-      if (ph.layer === 'back' && !backFxName && PFX[ph.fx]) {
-        backFxName = ph.fx;
-      } else if (ph.layer !== 'back' && PFX[ph.fx]) {
-        frontFxName = ph.fx;
-      }
+      if (!PFX[ph.fx]) continue;
+      const layer = ph.layer ?? 'front';
+      if (layer === 'back' && !backFxName) backFxName = ph.fx;
+      if (layer !== 'back') frontFxName = ph.fx;
+      phases.push({
+        fx: ph.fx,
+        start: ph.start,
+        layer,
+        at: ph.at ?? (layer === 'back' ? 'screen' : 'boss'),
+        motion: ph.motion,
+        paletteRamp: resolvePhasePalette(ph.palette, paletteRamp),
+        shake: ph.shake,
+      });
     }
   } else if (ident?.techniques?.length) {
     const match = move
@@ -67,20 +128,41 @@ export function resolveHeroSignatureFx(
       : ident.techniques[(Math.max(1, form) - 1) % ident.techniques.length];
     const picked = match ?? ident.techniques[0];
     for (const cue of picked.cues) {
-      if (cue.layer === 'back' && !backFxName && PFX[cue.fx]) {
-        backFxName = cue.fx;
-      } else if (PFX[cue.fx]) {
-        frontFxName = cue.fx;
-      }
+      if (!PFX[cue.fx]) continue;
+      const layer = cue.layer ?? 'front';
+      if (layer === 'back' && !backFxName) backFxName = cue.fx;
+      if (layer !== 'back') frontFxName = cue.fx;
+      phases.push({
+        fx: cue.fx,
+        start: 0,
+        layer,
+        at: cue.at ?? (cue.travel ? 'hero' : 'boss'),
+        motion: cue.motion ?? (cue.travel ? 'travel' : 'static'),
+        paletteRamp: resolvePhasePalette(cue.palette, paletteRamp),
+      });
     }
   }
 
-  return { ultiName, paletteRamp, backFxName, frontFxName };
+  return { ultiName, paletteRamp, backFxName, frontFxName, phases };
+}
+
+/** Returns the active rim-light color for 3D Roblox meshes when an Ulti payoff is firing. */
+export function getUltiRimLightColor(
+  warriorId: WarriorArchetypeId | string,
+  form: number,
+  t: number
+): string | null {
+  const info = resolveHeroSignatureFx(warriorId, form, 'finisher', true);
+  let active: ResolvedUltiCue | null = null;
+  for (const ph of info.phases) {
+    if (ph.fx !== 'impactFrame' && t >= ph.start) active = ph;
+  }
+  return active ? active.paletteRamp[2] : info.paletteRamp[2];
 }
 
 /**
- * Renders a hero's unique pixelfx module at normalized progress `t` (0..1)
- * tinted with the hero's exact level palette onto the target 2D canvas.
+ * Renders a hero's pixelfx module at normalized progress `t` (0..1)
+ * tinted with the resolved phase palette onto the target 2D canvas.
  */
 export function drawHeroPixelFxLayer(
   targetCtx: CanvasRenderingContext2D,
@@ -120,4 +202,32 @@ export function drawHeroPixelFxLayer(
   targetCtx.imageSmoothingEnabled = false;
   targetCtx.drawImage(fxCanvas, 0, 0, cw, ch);
   targetCtx.restore();
+}
+
+/**
+ * Renders all active phases of a Multi-Phase Ulti Director (`back` or `front`) at normalized progress `t` (0..1).
+ */
+export function drawHeroUltiTimeline(
+  targetCtx: CanvasRenderingContext2D,
+  phases: readonly ResolvedUltiCue[],
+  t: number,
+  layer: 'back' | 'front',
+  seedBase = 11
+): void {
+  for (let i = 0; i < phases.length; i++) {
+    const ph = phases[i];
+    if (ph.layer !== 'both' && ph.layer !== layer) continue;
+    if (ph.fx === 'impactFrame') continue;
+    if (t < ph.start) continue;
+    const span = Math.max(0.22, 1 - ph.start);
+    const localT = Math.min(1, (t - ph.start) / span);
+    if (localT >= 0.98) continue;
+    const pos = coordsForCue(ph.at, ph.motion, localT);
+    drawHeroPixelFxLayer(targetCtx, ph.fx, ph.paletteRamp, localT, {
+      x: pos.x,
+      y: pos.y,
+      seed: seedBase + i * 13,
+      layer,
+    });
+  }
 }

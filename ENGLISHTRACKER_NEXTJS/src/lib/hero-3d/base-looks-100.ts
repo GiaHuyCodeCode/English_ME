@@ -1,7 +1,33 @@
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
-import type { WarriorLook } from '../hero-chibi';
+import type { WarriorLook } from '../form-looks';
 import { NEW_WARRIORS } from '../warrior-expansion';
-import { applyLookFix } from '../hero-look-fixes';
+
+const LOOK_FIXES: Record<string, Partial<WarriorLook>> = {
+  crimson_moon: { hair: '#f1f5f9', hairLight: '#ffffff', eye: '#e11d48', headgear: 'headband' },
+  emerald_saber: { hair: '#f1f5f9', hairLight: '#ffffff', headgear: 'none', hairStyle: 'spiky' },
+  sprout_guardian: { hair: '#1c1917', hairLight: '#44403c' },
+  dream_swordsman: { hair: '#5b3a29', hairLight: '#8b5e3c', eye: '#78350f' },
+  saw_berserker: { hair: '#111827', hairLight: '#374151' },
+  abyss_king: { hair: '#f9a8d4', hairLight: '#fbcfe8', headgear: 'none' },
+  card_magician: { hair: '#fb7185', hairLight: '#fda4af', headgear: 'none' },
+  time_sage: { hair: '#facc15', hairLight: '#fde68a', headgear: 'none' },
+  phoenix_saint: { hair: '#1e3a8a', hairLight: '#3b82f6' },
+  tower_climber: { hair: '#1d4ed8', hairLight: '#60a5fa', eye: '#dc2626' },
+  shield_hero: { hair: '#111827', hairLight: '#374151' },
+  spear_hero: { hair: '#facc15', hairLight: '#fde68a' },
+  reincarnated_mage: { hair: '#7c2d12', hairLight: '#b45309' },
+  time_leaper: { hair: '#111827', hairLight: '#374151' },
+  murim_log: { hair: '#111827', hairLight: '#374151' },
+  noble_vampire: { hair: '#111827', hairLight: '#374151', eye: '#dc2626' },
+  unordinary_ace: { hair: '#111827', hairLight: '#374151' },
+  dungeon_farmer: { hair: '#f8fafc', hairLight: '#ffffff', eye: '#dc2626' },
+  hero_hunter: { hair: '#1c1917', hairLight: '#44403c', eye: '#facc15' },
+};
+
+function applyLookFix<T extends object>(id: string, look: T): T {
+  const fix = LOOK_FIXES[id];
+  return fix ? ({ ...look, ...fix } as T) : look;
+}
 
 const FIRST_52_LOOKS: Record<string, WarriorLook> = {
 
@@ -90,11 +116,11 @@ const FIRST_52_LOOKS: Record<string, WarriorLook> = {
     aura: '#fde047',
   },
   water_breather: {
-    skin: '#f2c6a0', hair: '#7f1d1d', hairLight: '#b91c1c', hairStyle: 'messy', headgear: 'none',
-    coat: '#15803d', coatLight: '#111827', coatDark: '#111827', armor: '#111827', armorLight: '#334155',
+    skin: '#f2c6a0', hair: '#111827', hairLight: '#1e293b', hairStyle: 'messy', headgear: 'none',
+    coat: '#1e293b', coatLight: '#7f1d1d', coatDark: '#0f172a', armor: '#111827', armorLight: '#334155',
     belt: '#f8fafc', glove: '#111827', boots: '#111827', bootsLight: '#f8fafc',
-    eye: '#b91c1c', blade: '#111827', bladeLight: '#3b82f6', bladeCore: '#bfdbfe', hilt: '#111827', guard: '#ca8a04',
-    aura: '#60a5fa', marks: 'foreheadScar', pattern: 'checker', gear: 'earrings',
+    eye: '#1d4ed8', blade: '#111827', bladeLight: '#3b82f6', bladeCore: '#bfdbfe', hilt: '#111827', guard: '#ca8a04',
+    aura: '#60a5fa',
   },
   three_sword: {
     skin: '#e0b088', hair: '#22c55e', hairLight: '#86efac', hairStyle: 'short', headgear: 'none',
@@ -198,7 +224,7 @@ const FIRST_52_LOOKS: Record<string, WarriorLook> = {
     aura: '#facc15', gear: 'earrings',
   },
   plum_swordsman: {
-    skin: '#f5d0b5', hair: '#1f2937', hairLight: '#4b5563', hairStyle: 'topknot', headgear: 'none',
+    skin: '#f5d0b5', hair: '#111827', hairLight: '#475569', hairStyle: 'long', headgear: 'none',
     coat: '#f8fafc', coatLight: '#ffffff', coatDark: '#cbd5e1', armor: '#be185d', armorLight: '#f472b6',
     belt: '#be185d', glove: '#f8fafc', boots: '#1f2937', bootsLight: '#4b5563', cape: '#fbcfe8', capeLight: '#f472b6',
     eye: '#be185d', blade: '#e2e8f0', bladeLight: '#fbcfe8', bladeCore: '#ffffff', hilt: '#831843', guard: '#f472b6',
@@ -209,7 +235,7 @@ const FIRST_52_LOOKS: Record<string, WarriorLook> = {
     coat: '#111827', coatLight: '#374151', coatDark: '#030712', armor: '#dc2626', armorLight: '#f87171',
     belt: '#facc15', glove: '#f8fafc', boots: '#111827', bootsLight: '#374151', cape: '#111827', capeLight: '#dc2626',
     eye: '#dc2626', blade: '#f8fafc', bladeLight: '#ffffff', bladeCore: '#dc2626', hilt: '#111827', guard: '#facc15',
-    aura: '#ef4444', gear: 'bow',
+    aura: '#ef4444',
   },
   chain_hunter: {
     skin: '#ecc8a6', hair: '#cbd5e1', hairLight: '#f8fafc', hairStyle: 'long', headgear: 'none',
@@ -439,6 +465,7 @@ const CANON_HAIR_BY_ID: Record<string, { hair: string; hairLight?: string; style
   sky_scout: { hair: '#111827', hairLight: '#334155', style: 'short' },
   storm_avenger: { hair: '#0f172a', hairLight: '#312e81', style: 'spiky' },
   flame_pillar: { hair: '#facc15', hairLight: '#ef4444', style: 'spiky' },
+  murim_log: { hair: '#111827', hairLight: '#374151', style: 'short' },
   water_breather: { hair: '#111827', hairLight: '#1e293b', style: 'messy' },
   thunder_ronin: { hair: '#facc15', hairLight: '#f97316', style: 'spiky' },
 };
@@ -473,7 +500,7 @@ const WAVE_2_LOOKS: Record<string, WarriorLook> = Object.fromEntries(
         guard: secondary,
         aura: primary,
         pattern: id === 'sun_breath' ? 'checker' : undefined,
-        gear: id === 'sun_breath' || id === 'insect_breath' ? 'earrings' : id === 'gravity_hero' ? 'bow' : undefined,
+        gear: id === 'sun_breath' || id === 'insect_breath' ? 'earrings' : undefined,
       } satisfies WarriorLook,
     ];
   })
@@ -498,7 +525,7 @@ const BASE_52_PATCHED: Record<string, WarriorLook> = Object.fromEntries(
 const FEMALE_HEROES = new Set([
   'aurora_valkyrie', 'moon_sailor', 'idol_mage', 'void_reaper', 'insect_breath', 'love_breath',
   'gravity_hero', 'spy_thorn', 'bomb_devil', 'greatest_builder', 'esper_child', 'story_reader',
-  'electric_cat', 'alchemy_princess', 'constellation_writer', 'plum_swordsman',
+  'electric_cat', 'alchemy_princess', 'constellation_writer', 'plum_swordsman', 'nano_murim',
 ]);
 
 export const ALL_100_LOOKS: Record<WarriorArchetypeId, WarriorLook> = {

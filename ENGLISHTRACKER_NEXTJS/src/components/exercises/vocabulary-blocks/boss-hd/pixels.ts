@@ -12,7 +12,6 @@ import { kokushibo } from './kokushibo';
 import { beru } from './beru';
 import { kaido } from './kaido';
 import { CHIBI_BOSSES } from './chibi/index';
-import { getPixelStyle } from '../../../../lib/pixel-style';
 
 export const HD_BOSSES: Record<BossArchetypeId, BossPainter> = {
   spectral_lich: ainz,
@@ -34,7 +33,7 @@ export interface HdLook extends BossLook {
 
 export function paintBossPixels(bossId: BossArchetypeId, pose: HdPose, frame: number, look: HdLook): Uint32Array {
   const painter = new Painter();
-  const style = look.style ?? getPixelStyle();
+  const style = look.style ?? 'new';
   (style === 'new' ? CHIBI_BOSSES[bossId] ?? HD_BOSSES[bossId] : HD_BOSSES[bossId])(painter, rigFor(pose, frame), look);
   if (look.shadow) painter.shadowForm();
   return painter.px;

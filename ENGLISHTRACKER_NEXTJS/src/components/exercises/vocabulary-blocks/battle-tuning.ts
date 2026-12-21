@@ -3,7 +3,7 @@
 // settings; every value is clamped here, on read, so a bad or old value can never break a battle.
 import { useSyncExternalStore } from 'react';
 
-export type HeroArtStyle = 'classic' | 'hybrid' | 'roblox3d';
+export type HeroArtStyle = 'roblox3d';
 
 export interface BattleTuning {
   /** Phong cách hiển thị Hero: Pixel Cổ Điển (64x48), Pixel HD (128x96), hoặc Hero Roblox 3D (100 Hero x 4 Level). */
@@ -90,11 +90,9 @@ export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string
       {
         key: 'heroArtStyle',
         kind: 'select',
-        label: 'Hình tượng Hero (3 chế độ)',
-        hint: 'Chuyển đổi giữa 2 chế độ Pixel cũ và chế độ Hero Roblox 3D mới (100 Hero × 4 Level tiến hóa, Pre-bake 60 FPS).',
+        label: 'Hình tượng Hero',
+        hint: 'Sử dụng duy nhất hệ thống Hero Roblox 3D (100 Hero × 4 Level tiến hóa, Pre-bake 60 FPS).',
         options: [
-          { value: 'classic', label: 'Pixel Cổ Điển (64×48)', hint: 'Nhân vật pixel 2D bản gốc gọn nhẹ.' },
-          { value: 'hybrid', label: 'Pixel HD (128×96)', hint: 'Nhân vật 2D tách khớp PNG sắc nét.' },
           { value: 'roblox3d', label: 'Hero Roblox 3D', hint: 'Khung xương 3D chung, 4 cấp tiến hóa & Ulti độc bản 60 FPS.' },
         ],
       },

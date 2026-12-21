@@ -1,5 +1,4 @@
 import { type BossArchetypeId, DEFAULT_BOSS_ORDER } from './boss-stages';
-import { BOSS_SPRITE_SHEETS, drawSpriteSheetFrame } from '@/lib/sprite-sheet-loader';
 import type { BossActorPose, CombatActorPose } from './combat-engine';
 
 export const BACKDROP_PALETTES: Record<BossArchetypeId, readonly [string, string, string, string, string, string]> = {
@@ -1306,9 +1305,6 @@ function drawBattleBossBody(
 
   const bossId = resolveBossId(boss);
   const spritePose: CombatActorPose = pose === 'flex' ? 'windup' : pose === 'laugh' ? 'idle' : pose === 'fall' ? 'hit' : pose;
-  if (drawSpriteSheetFrame(ctx, BOSS_SPRITE_SHEETS[bossId], spritePose, frame, W, H)) {
-    return;
-  }
 
   const f = Number.isFinite(frame) ? Math.abs(Math.trunc(frame)) : 0;
   const t = Math.max(0, Number.isFinite(opts.poseMs) ? opts.poseMs as number : f * 90);

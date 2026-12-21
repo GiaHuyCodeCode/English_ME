@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
-import { Award, ChevronsUp, Film, Gift, Sword, Zap, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Award, ChevronsUp, Film, Gift, Play, Square, Sword, Zap, type LucideIcon } from 'lucide-react';
+import { drawHero3DToCanvas } from '@/lib/hero-3d/registry';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { RANKS } from '@/lib/gacha/rank';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
@@ -13,11 +14,8 @@ import { cn } from '@/lib/utils';
 import { HeroArt } from './HeroArtCard';
 import { FormLadder } from './FormLadder';
 import { HeroSprite } from './HeroSprite';
-import { usePixelStyle } from '@/lib/pixel-style';
-import { CHIBI_SHEET_IDS } from '@/lib/chibi-sheet-ids';
 import { FormCrest } from './FormMark';
 import { formLabel, formOf } from '@/lib/gacha/forms';
-import { useBattleTuning } from '@/components/exercises/vocabulary-blocks/battle-tuning';
 
 const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, school: Sword, ulti: Zap };
 
@@ -39,15 +37,41 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeError, setUpgradeError] = useState('');
   const [ceremony, setCeremony] = useState<{ from: number; to: number } | null>(null);
+  const [previewUlti, setPreviewUlti] = useState(false);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const hero = heroEntry(card.heroId);
-  const style = usePixelStyle();
-  const artStyle = useBattleTuning().heroArtStyle;
   if (!hero) return null;
-  const newHero = artStyle !== 'roblox3d' && style === 'new' && CHIBI_SHEET_IDS.includes(hero.id);
   const next = nextStarTarget(card.star, card.mp);
   const facts = buildBeats(hero, factMode);
   const form = formOf(card.star);
   const rank = RANKS[hero.rank];
+
+  useEffect(() => {
+    if (!previewUlti) return;
+    const canvas = previewCanvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    let raf = 0;
+    const start = performance.now();
+    const dur = 1600;
+    const tick = (now: number) => {
+      const moveT = ((now - start) % dur) / dur;
+      drawHero3DToCanvas(ctx, {
+        warriorId: hero.id,
+        form: card.star,
+        pose: 'attack',
+        move: 'finisher',
+        moveT,
+        time: now,
+        glowEyes: true,
+        withPixelFx: true,
+        useBake: false,
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [previewUlti, hero.id, card.star]);
 
   const progressLabel = next
     ? `Tiến độ ${hero.name}: ${card.mp} trên ${next.target} MP để lên Hình thái ${formOf(card.star + 1).roman}`
@@ -55,17 +79,18 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
 
   return (
     <article
-      className={cn('overflow-hidden rounded-xl border-2 bg-surface', className)}
-      style={{ borderColor: form.main, boxShadow: `0 0 0 1px rgba(0,0,0,.25), 0 6px 22px color-mix(in srgb, ${form.main} 38%, transparent)` } as CSSProperties}
+      className={cn('overflow-hidden rounded-xl border bg-surface shadow-sm', className)}
+      style={{ borderColor: form.main } as CSSProperties}
       aria-label={hero.name}
     >
-      <header className="relative flex items-center gap-3 overflow-hidden bg-[#0f1322] p-3 text-white">
-        {newHero ? null : <HeroArt hero={hero} star={card.star} />}
-        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#0f1322]/95 via-[#0f1322]/75 to-[#0f1322]/35" />
-        <span className="relative flex h-[112px] w-[144px] shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-[#171c30]/90" style={{ borderColor: form.main }}>
-          {newHero ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/heroes/chibi/${hero.id}${card.star > 1 ? `_t${Math.min(4, card.star)}` : ''}.png`} alt={hero.name} width={112} height={112} style={{ imageRendering: 'pixelated' }} />
+      <header className="relative flex items-center gap-3 overflow-hidden bg-[#0f1322] p-3.5 text-white">
+        <span className="absolute inset-0 opacity-45">
+          <HeroArt hero={hero} star={card.star} />
+        </span>
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#090b12]/95 via-[#090b12]/72 to-[#090b12]/40" />
+        <span className="relative flex h-[112px] w-[144px] shrink-0 items-center justify-center overflow-hidden">
+          {previewUlti ? (
+            <canvas ref={previewCanvasRef} width={256} height={192} className="h-full w-full object-contain" aria-label={`Xem thử Ulti của ${hero.name}`} />
           ) : (
             <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
           )}
@@ -119,6 +144,15 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
         </dl>
 
         <FormLadder heroId={hero.id} star={card.star} />
+
+        <button
+          type="button"
+          onClick={() => setPreviewUlti((v) => !v)}
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-rail px-3 text-xs font-bold text-foreground transition-colors hover:bg-foreground/10"
+        >
+          {previewUlti ? <Square size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+          {previewUlti ? 'Dừng xem thử Ulti 3D' : 'Xem thử Ulti 3D + PixelFX'}
+        </button>
 
         {readyToUpgrade(card) && !ceremony && (
           <div className="space-y-2 rounded-lg border-2 p-3" style={{ borderColor: formOf(card.star + 1).main }}>

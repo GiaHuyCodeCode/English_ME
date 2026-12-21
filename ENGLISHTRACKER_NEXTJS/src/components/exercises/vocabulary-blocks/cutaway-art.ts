@@ -1,12 +1,8 @@
 // The stills a cut-away shows, drawn once into small canvases and then only moved with transform/opacity. The keys and
 // the delay are pure (tested); the drawing needs a canvas and runs in idle time before the first cut-away.
-import { getPixelStyle } from '../../../lib/pixel-style';
-import { chibiFrontFor } from '../../../lib/sprite-sheet-loader';
 import { drawHeroCombatSprite, type HeroCombatForm } from '../../../lib/pixel-sprites';
-import { getHeroRigPoints } from '../../../lib/hero-chibi';
 import { drawHero3DFaceToCanvas, warmHero3DUltiFrames } from '../../../lib/hero-3d/registry';
 import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
-import { getBattleTuning } from './battle-tuning';
 import type { WarriorArchetypeId } from './combat-engine';
 import { drawBattleBoss } from './boss-art';
 import type { BossArchetypeId } from './boss-stages';
@@ -100,25 +96,14 @@ function spriteOf(ctx: CutawayArtContext, glow: boolean): ImageData | null {
  * them covers those pixels and a dark lash line sits on their lower row; open, the eyes are the glowing ones.
  */
 function drawHero(ctx: CutawayArtContext, glow: boolean): HTMLCanvasElement {
-  if (getBattleTuning().heroArtStyle === 'roblox3d' && ctx.warriorId) {
+  if (ctx.warriorId) {
     const c3 = document.createElement('canvas');
     c3.width = 256;
     c3.height = 192;
     const g3 = c3.getContext('2d');
     if (g3 && drawHero3DFaceToCanvas(g3, { warriorId: ctx.warriorId, form: ctx.form, glow })) return c3;
   }
-  // New pixel style: the hero faces the camera, eyes shut and then open in anger (the glow comes from the layer's CSS).
-  if (getBattleTuning().heroArtStyle !== 'roblox3d' && getPixelStyle() === 'new' && ctx.warriorId) {
-    const front = chibiFrontFor(ctx.warriorId, ctx.form);
-    if (front) {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 96;
-    const g = c.getContext('2d');
-    if (g) { g.imageSmoothingEnabled = false; g.drawImage(glow ? front.open : front.closed, 0, 0); }
-    return c;
-    }
-  }
+  // Render the 3D Roblox hero face directly.
   const out = document.createElement('canvas');
   out.width = HEAD_W;
   out.height = HEAD_H;
@@ -176,9 +161,8 @@ function drawProp(ctx: CutawayArtContext): HTMLCanvasElement {
   if (!g || !og) return out;
   const opts = { studentName: ctx.studentName, form: ctx.form, pose: 'attack' as const, warriorId: ctx.warriorId ?? undefined, frame: 0 };
   drawHeroCombatSprite(g, opts);
-  const pts = getHeroRigPoints({ ...opts, studentName: undefined } as never);
-  const cx = Math.round((pts.hand[0] + pts.tip[0]) / 2);
-  const cy = Math.round((pts.hand[1] + pts.tip[1]) / 2);
+  const cx = 36;
+  const cy = 22;
   og.imageSmoothingEnabled = false;
   og.drawImage(full, Math.max(0, Math.min(32, cx - 16)), Math.max(0, Math.min(16, cy - 16)), 32, 32, 0, 0, 32, 32);
   return out;
@@ -195,11 +179,10 @@ function drawBoss(id: string): HTMLCanvasElement {
 /** Draws what the script needs that is not cached yet. */
 export function prepareCutawayArt(script: CinematicScript, ctx: CutawayArtContext): CutawayArt {
   const art: CutawayArt = new Map();
-  const style = getBattleTuning().heroArtStyle;
-  if (style === 'roblox3d' && ctx.warriorId) {
+  if (ctx.warriorId) {
     warmHero3DUltiFrames(ctx.warriorId, ctx.form, 'finisher');
   }
-  const tag = `${style}:${ctx.warriorId ?? '-'}:${ctx.form}`;
+  const tag = `roblox3d:${ctx.warriorId ?? '-'}:${ctx.form}`;
   for (const key of cutawayArtKeys(script)) {
     const cacheKey = `${tag}|${key}`;
     let bmp = cache.get(cacheKey);
@@ -208,8 +191,7 @@ export function prepareCutawayArt(script: CinematicScript, ctx: CutawayArtContex
       else if (key.startsWith('boss:')) bmp = drawBoss(key.slice(5));
       else if (key.startsWith('hero:')) bmp = drawHero(ctx, key === 'hero:glow');
       else bmp = drawProp(ctx);
-      // A side-view stand-in (front art still loading) is not kept, so the next cut-away gets the front-facing one.
-      if (!(key.startsWith('hero:') && getPixelStyle() === 'new' && ctx.warriorId && !chibiFrontFor(ctx.warriorId, ctx.form))) cache.set(cacheKey, bmp);
+      cache.set(cacheKey, bmp);
     }
     art.set(key, bmp);
   }

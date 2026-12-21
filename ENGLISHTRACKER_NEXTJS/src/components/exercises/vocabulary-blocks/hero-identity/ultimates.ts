@@ -4,7 +4,7 @@ import type { UltiCast } from './stagings';
 
 export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   // 1. Hơi Thở Diệt Quỷ (breathing)
-  water_breather: ['D01_DOMAIN_OVERRIDE', { fx: 'rain', palette: 'water', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'ice', at: 'screen' }, { fx: 'deadCalm', palette: 'water' }],
+  water_breather: ['D08_FORTRESS_COUNTER', { fx: 'rain', palette: 'water', layer: 'back', at: 'screen' }, { fx: 'ripples', palette: 'ice', at: 'floor' }, { fx: 'deadCalm', palette: 'water' }],
   flame_pillar: ['D05_BEAM_OVERDRIVE', { fx: 'fireRing', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'burnAway', palette: 'ember', at: 'screen' }, { fx: 'flameTiger', palette: 'fire', at: 'hero' }],
   thunder_ronin: ['D03_IAIDO_DELAYED', { fx: 'chargeUp', palette: 'volt', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'slashWipe', palette: 'volt', at: 'screen' }, { fx: 'thunderclapFlash', palette: 'electric', actorProxy: 'boss' }],
   emerald_saber: ['D09_SPEED_BLITZ', { fx: 'fallingLeaves', palette: 'leaf', layer: 'back', at: 'screen' }, { fx: 'clawSwipe', palette: 'heal', actorProxy: 'boss' }, { fx: 'windScars', palette: 'leaf' }],
@@ -50,10 +50,10 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   solar_flux: ['D07_COLOSSAL_DROP', { fx: 'godRays', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'meteor', palette: 'gold', at: 'sky', motion: 'drop' }, { fx: 'cruelSun', palette: 'fire', at: 'screen' }],
 
   // 7. Lãnh Địa & Phá Luật (domain)
-  infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'aurora', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'iris', palette: 'night', at: 'screen' }, { fx: 'unlimitedVoid', palette: 'own' }],
-  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'dismantle', palette: 'fire' }],
+  infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'aurora', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'domainShrineCut', palette: 'arcane', at: 'screen' }, { fx: 'unlimitedVoid', palette: 'own' }],
+  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'domainShrineCut', palette: 'blood', at: 'screen' }, { fx: 'dismantle', palette: 'fire' }],
   dream_swordsman: ['D06_CHRONO_GLITCH', { fx: 'runeCircle', palette: 'arcane', layer: 'back', at: 'floor' }, { fx: 'confused', palette: 'arcane', actorProxy: 'boss' }, { fx: 'mirrorShatter', palette: 'ice', at: 'screen' }],
-  time_sage: ['D06_CHRONO_GLITCH', { fx: 'timeStop', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'glitchWipe', palette: 'gold', at: 'screen' }, { fx: 'theWorld', palette: 'gold', actorProxy: 'boss' }],
+  time_sage: ['D06_CHRONO_GLITCH', { fx: 'timeStop', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'timeStopRoller', palette: 'gold', at: 'sky', motion: 'drop' }, { fx: 'theWorld', palette: 'gold', actorProxy: 'boss' }],
   time_leaper: ['D06_CHRONO_GLITCH', { fx: 'curse', palette: 'shadow', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'resurrection', palette: 'arcane', at: 'hero', actorProxy: 'hero' }, { fx: 'returnByDeath', palette: 'shadow', at: 'floor' }],
 
   // 8. Trừ Tà & Hỏa Ngục (exorcist)
@@ -83,7 +83,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   nano_murim: ['D06_CHRONO_GLITCH', { fx: 'hologram', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'glitchWipe', palette: 'neon', at: 'screen' }, { fx: 'netrunnerHack', palette: 'cyber' }],
 
   // 12. Anh Hùng & Siêu Năng (academy + onepunch)
-  hero_academy: ['D09_SPEED_BLITZ', { fx: 'electrified', palette: 'heal', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'vineWhip', palette: 'shadow' }, { fx: 'detroitSmash', palette: 'heal', at: 'floor' }],
+  hero_academy: ['D09_SPEED_BLITZ', { fx: 'electrified', palette: 'heal', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'shadowTendrils', palette: 'shadow' }, { fx: 'detroitSmash', palette: 'heal', at: 'floor' }],
   blast_hero: ['D07_COLOSSAL_DROP', { fx: 'jetpack', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'fireTornado', palette: 'ember', at: 'sky', motion: 'drop' }, { fx: 'howitzerImpact', palette: 'fire' }],
   gravity_hero: ['D07_COLOSSAL_DROP', { fx: 'tractorBeam', palette: 'neon', layer: 'back', at: 'floor' }, { fx: 'boulder', palette: 'stone', at: 'sky', motion: 'drop' }, { fx: 'meteorRain', palette: 'neon' }],
   frost_flame: ['D02_DUAL_ELEMENT', { fx: 'blizzardVortex', palette: 'ice', layer: 'back', at: 'floor' }, { fx: 'shatterWipe', palette: 'ice', at: 'screen' }, { fx: 'halfColdHalfHot', palette: 'ember' }],
@@ -108,13 +108,13 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   bomb_devil: ['D07_COLOSSAL_DROP', { fx: 'fireworkRocket', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'burnAway', palette: 'lava', at: 'screen' }, { fx: 'bombKiss', palette: 'lava' }],
 
   // 15. Quân Đoàn Bóng Đêm (shadow)
-  solo_monarch: ['D04_CRITTER_SWARM', { fx: 'ghost', palette: 'shadow', layer: 'back', at: 'floor' }, { fx: 'soulRise', palette: 'arcane', actorProxy: 'boss' }, { fx: 'shadowArmy', palette: 'shadow' }],
-  solo_iron: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', palette: 'blood', layer: 'back', at: 'hero' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'igrisBlood', palette: 'arcane' }],
+  solo_monarch: ['D04_CRITTER_SWARM', { fx: 'shadowLegionRise', palette: 'shadow', layer: 'back', at: 'floor' }, { fx: 'soulRise', palette: 'arcane', actorProxy: 'boss' }, { fx: 'shadowArmy', palette: 'shadow' }],
+  solo_iron: ['D03_IAIDO_DELAYED', { fx: 'shadowLegionRise', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'igrisBlood', palette: 'arcane' }],
   shadow_atomic: ['D05_BEAM_OVERDRIVE', { fx: 'magicCircle', palette: 'arcane', layer: 'back', at: 'floor' }, { fx: 'pixelDissolve', palette: 'arcane', at: 'screen' }, { fx: 'atomic', palette: 'arcane' }],
   noble_vampire: ['D01_DOMAIN_OVERRIDE', { fx: 'bat', palette: 'blood', layer: 'back', at: 'mid' }, { fx: 'eclipse', palette: 'blood', at: 'screen' }, { fx: 'batFrenzy', palette: 'blood', actorProxy: 'boss' }],
 
   // 16. Tháp Thần & Thương (tower)
-  tower_bam: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', palette: 'water', layer: 'back', at: 'floor' }, { fx: 'butterfly', palette: 'cyber', at: 'mid' }, { fx: 'slayerWave', palette: 'water', at: 'hero' }],
+  tower_bam: ['D05_BEAM_OVERDRIVE', { fx: 'whirlpool', palette: 'water', layer: 'back', at: 'floor' }, { fx: 'shinsuThornBeam', palette: 'water', at: 'hero' }, { fx: 'slayerWave', palette: 'water', at: 'hero' }],
   tower_khun: ['D08_FORTRESS_COUNTER', { fx: 'laserGrid', palette: 'ice', layer: 'back', at: 'floor' }, { fx: 'hologram', palette: 'cyber', at: 'boss' }, { fx: 'iceLanceRain', palette: 'ice' }],
   tower_rak: ['D07_COLOSSAL_DROP', { fx: 'dirtExplosion', palette: 'earth', layer: 'back', at: 'hero' }, { fx: 'boulder', palette: 'stone', at: 'sky', motion: 'drop' }, { fx: 'thunderSpear', palette: 'earth', at: 'floor' }],
   tower_climber: ['D03_IAIDO_DELAYED', { fx: 'runeCircle', palette: 'blood', layer: 'back', at: 'floor' }, { fx: 'slashWipe', palette: 'blood', at: 'screen' }, { fx: 'gaeBolg', palette: 'blood', motion: 'travel' }],
