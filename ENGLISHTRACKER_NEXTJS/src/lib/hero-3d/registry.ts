@@ -25,6 +25,7 @@ import { danceJoints, type DanceJoints } from './dances-3d';
 import { poseHeld, type Held } from './held-items';
 import {
   createSharedHero3DSkeleton,
+  type EyeStyle,
   type FacialExpression,
   type Hero3DSkeleton,
 } from './skeleton';
@@ -146,6 +147,60 @@ function finishWeapon(grp: THREE.Group | null, socket: THREE.Group, wg: WeaponGe
 }
 
 /**
+ * Personality-matched default face expressions & eye styles for the 100-hero roster
+ * when a tier override does not explicitly specify one.
+ */
+const CANON_FACE_DEFAULTS: Partial<Record<WarriorArchetypeId, { expr?: FacialExpression; eye?: EyeStyle }>> = {
+  // Smirk / Cool / Boss / Anti-hero
+  azure_blade: { expr: 'smirk', eye: 'sharp' },
+  infinity_sorcerer: { expr: 'smirk', eye: 'sharp' },
+  solo_monarch: { expr: 'smirk', eye: 'sharp' },
+  solo_iron: { expr: 'fierce', eye: 'sharp' },
+  tower_khun: { expr: 'smirk', eye: 'sharp' },
+  noble_vampire: { expr: 'smirk', eye: 'sharp' },
+  shadow_atomic: { expr: 'smirk', eye: 'sharp' },
+  alchemist_flame: { expr: 'smirk', eye: 'sharp' },
+  dragon_emperor: { expr: 'fierce', eye: 'sharp' },
+  devil_hunter: { expr: 'smirk', eye: 'sharp' },
+  sky_scout: { expr: 'fierce', eye: 'sharp' },
+  water_breather: { expr: 'normal', eye: 'sharp' },
+  three_sword: { expr: 'smirk', eye: 'sharp' },
+  thunder_ronin: { expr: 'fierce', eye: 'sharp' },
+  murim_reborn: { expr: 'fierce', eye: 'sharp' },
+  nano_demon: { expr: 'menace', eye: 'sharp' },
+  unordinary_ace: { expr: 'smirk', eye: 'sharp' },
+  godspeed_kid: { expr: 'smirk', eye: 'sharp' },
+  shadow_summoner: { expr: 'smirk', eye: 'sharp' },
+  hunters_chain: { expr: 'fierce', eye: 'sharp' },
+  solar_flux: { expr: 'smirk', eye: 'sharp' },
+  blast_hero: { expr: 'menace', eye: 'sharp' },
+  estate_engineer: { expr: 'smirk', eye: 'sharp' },
+  constellation_writer: { expr: 'smirk', eye: 'sharp' },
+  reader_omniscient: { expr: 'smirk', eye: 'sharp' },
+  spy_thorn: { expr: 'fierce', eye: 'sharp' },
+  // Grin / Energetic / Shonen protagonists
+  nine_tails: { expr: 'grin', eye: 'standard' },
+  sun_saiyan: { expr: 'grin', eye: 'sharp' },
+  fire_fairy: { expr: 'grin', eye: 'sharp' },
+  chainsaw_heart: { expr: 'grin', eye: 'sharp' },
+  levelling_farmer: { expr: 'grin', eye: 'standard' },
+  flame_pillar: { expr: 'grin', eye: 'sharp' },
+  love_breath: { expr: 'grin', eye: 'standard' },
+  mount_hua: { expr: 'grin', eye: 'sharp' },
+  tower_rak: { expr: 'grin', eye: 'sharp' },
+  boxer_ghost: { expr: 'fierce', eye: 'sharp' },
+  barbarian_survivor: { expr: 'grin', eye: 'sharp' },
+  blue_exorcist: { expr: 'grin', eye: 'sharp' },
+  ki_master: { expr: 'fierce', eye: 'sharp' },
+  titan_heir: { expr: 'fierce', eye: 'sharp' },
+  soul_swordsman: { expr: 'fierce', eye: 'sharp' },
+  // Blank / Deadpan
+  esper_child: { expr: 'smirk', eye: 'sharp' },
+  mist_breath: { expr: 'blank', eye: 'standard' },
+  insect_shifter: { expr: 'normal', eye: 'sharp' },
+};
+
+/**
  * Assembles any of the 100 heroes at Evolution Tier 1..4 on the shared 3D skeleton.
  */
 export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3): Hero3DSkeleton {
@@ -163,8 +218,10 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
   const hairColor = ov?.hairColor ?? (tier >= 3 && arcLook?.hair ? arcLook.hair : look.hair);
   const hairHighlight = ov?.hairHighlight ?? arcLook?.hairLight ?? look.hairLight;
   const headgear = (ov?.headgear ?? arcLook?.headgear ?? look.headgear) as Headgear3DId;
+  const faceDef = CANON_FACE_DEFAULTS[id];
   const expression: FacialExpression =
-    ov?.expression ?? (tier === 1 ? 'normal' : tier === 4 ? 'awakened' : 'fierce');
+    ov?.expression ?? (tier === 4 ? (faceDef?.expr === 'menace' ? 'menace' : 'awakened') : tier >= 2 ? (faceDef?.expr ?? 'fierce') : (faceDef?.expr ?? 'normal'));
+  const eyeStyle: EyeStyle = ov?.eyeStyle ?? faceDef?.eye ?? (tier >= 3 ? 'sharp' : 'standard');
   const backEffect: BackEffect3DId | undefined =
     ov?.backEffect ?? (tier >= 4 ? 'aura-ring' : undefined);
   const slashColor = ov?.slashColor ?? pal?.[1] ?? forge?.palette?.[2] ?? look.bladeLight ?? look.aura;
@@ -172,11 +229,14 @@ export function assembleHero3D(id: WarriorArchetypeId, tier: EvolutionTier = 3):
   const rig = createSharedHero3DSkeleton({
     skin,
     eyeColor,
+    eyeColorL: ov?.eyeColorL,
+    eyeColorR: ov?.eyeColorR,
+    eyeStyle,
     sleeveColor: ov?.sleeveColor ?? arcLook?.coat ?? look.coat,
     pantsColor: ov?.pantsColor ?? arcLook?.coatDark ?? look.coatDark,
     bootColor: ov?.bootColor ?? arcLook?.boots ?? look.boots,
-    scar: look.marks === 'eyeScar',
-    marks: look.marks,
+    scar: (ov?.marks ?? look.marks) === 'eyeScar',
+    marks: ov?.marks ?? look.marks,
     expression,
     armScale: ov?.armScale,
     slashColor,

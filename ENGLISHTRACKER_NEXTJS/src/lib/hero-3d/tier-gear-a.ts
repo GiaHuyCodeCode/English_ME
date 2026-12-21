@@ -5,7 +5,7 @@ export const TIER_GEAR_A: TierSheet = {
   // → Hinokami Kagura (flame blade, scar of the sun) → Demon Slayer Mark → Sun Breathing (red-gold blade, sun halo)
   sun_breath: {
     1: {
-      hairColor: '#7f1d1d', hairHighlight: '#991b1b', eyeColor: '#b91c1c', headgear: 'hanafuda', gearColor: '#ef4444',
+      hairColor: '#7f1d1d', hairHighlight: '#991b1b', eyeColor: '#b91c1c', expression: 'normal', marks: 'foreheadScar', headgear: 'hanafuda', gearColor: '#ef4444',
       sleeveColor: '#15803d', pantsColor: '#111827', bootColor: '#e2e8f0',
       kit: {
         pattern: { kind: 'checker', a: '#15803d', b: '#111827', on: 'both' },
@@ -15,7 +15,7 @@ export const TIER_GEAR_A: TierSheet = {
       weapon: { palette: ['#111827', '#0b1f3a', '#38bdf8', '#bae6fd'], guard: '#ca8a04', enchant: 'water', enchantColor: '#38bdf8', enchantColor2: '#e0f2fe' },
     },
     2: {
-      hairColor: '#7f1d1d', eyeColor: '#dc2626', headgear: 'hanafuda', gearColor: '#ef4444',
+      hairColor: '#7f1d1d', eyeColor: '#dc2626', expression: 'fierce', marks: 'foreheadScar', headgear: 'hanafuda', gearColor: '#ef4444',
       sleeveColor: '#166534', pantsColor: '#111827', bootColor: '#e2e8f0',
       kit: {
         pattern: { kind: 'checker', a: '#166534', b: '#0f172a', on: 'both' },
@@ -27,7 +27,7 @@ export const TIER_GEAR_A: TierSheet = {
       backEffect: 'flames', backColor: '#ef4444', backColor2: '#fde047',
     },
     3: {
-      hairColor: '#7f1d1d', eyeColor: '#ef4444', headgear: 'hanafuda', gearColor: '#fb923c',
+      hairColor: '#7f1d1d', eyeColor: '#ef4444', expression: 'fierce', marks: 'demonSlayerMark', headgear: 'hanafuda', gearColor: '#fb923c',
       sleeveColor: '#9a3412', pantsColor: '#0f172a', bootColor: '#e2e8f0',
       kit: {
         pattern: { kind: 'flames', a: '#166534', b: '#f97316', on: 'both' },
@@ -40,7 +40,7 @@ export const TIER_GEAR_A: TierSheet = {
       backEffect: 'flames', backColor: '#f97316', backColor2: '#fde047',
     },
     4: {
-      hairColor: '#7f1d1d', hairHighlight: '#f97316', eyeColor: '#ef4444', headgear: 'hanafuda', gearColor: '#fde047',
+      hairColor: '#7f1d1d', hairHighlight: '#f97316', eyeColor: '#ef4444', expression: 'awakened', marks: 'demonSlayerMark', headgear: 'hanafuda', gearColor: '#fde047',
       sleeveColor: '#b45309', pantsColor: '#0f172a', bootColor: '#e2e8f0',
       kit: {
         pattern: { kind: 'flames', a: '#166534', b: '#fb923c', on: 'both' },

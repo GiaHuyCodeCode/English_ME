@@ -46,15 +46,15 @@ export const TIER_GEAR_C: TierSheet = {
 
   // Minato: jonin flak jacket → Yellow Flash Hokage haori → Flying Thunder God sage cloak → Reaper-Death-Seal shinigami
   spiral_ninja: S({ hairColor: '#facc15' }, {
-    headgear: 'plateBand', gearColor: '#94a3b8',
+    headgear: 'plateBand', gearColor: '#94a3b8', expression: 'normal',
     kit: { armor: { kind: 'light', color: '#3f6212', trim: '#a3e635' }, collar: { style: 'high', color: '#1e3a8a' }, belt: '#1e3a8a', bracers: '#e2e8f0' },
     weapon: wp(['#1e293b', '#475569', '#cbd5e1', '#ffffff']),
   }, {
-    headgear: 'plateBand',
+    headgear: 'plateBand', expression: 'smirk',
     kit: { armor: { kind: 'plate', color: '#3f6212', trim: '#a3e635' }, collar: { style: 'high', color: '#1e3a8a' }, cape: { style: 'haori', color: '#f8fafc', trim: '#ef4444', len: 1.1 }, pattern: { kind: 'flames', a: '#f8fafc', b: '#ef4444', on: 'cape' }, bracers: '#e2e8f0' },
     weapon: wp(['#1e293b', '#475569', '#e2e8f0', '#ffffff'], { enchant: 'bolt', enchantColor: '#facc15', len: 1.05 }),
   }, {
-    headgear: 'none',
+    headgear: 'none', expression: 'smirk',
     kit: { armor: { kind: 'plate', color: '#3f6212', trim: '#facc15' }, cape: { style: 'haori', color: '#ffffff', trim: '#ef4444', len: 1.2 }, pattern: { kind: 'flames', a: '#ffffff', b: '#ef4444', on: 'cape' }, emblem: { shape: 'spiral', color: '#facc15' }, gauntlets: '#e2e8f0', glow: 0.3 },
     weapon: wp(['#1e293b', '#60a5fa', '#e0f2fe', '#ffffff'], { enchant: 'bolt', enchantColor: '#facc15', enchantColor2: '#ffffff', len: 1.1 }),
     backEffect: 'orbs', backColor: '#facc15', backColor2: '#60a5fa',

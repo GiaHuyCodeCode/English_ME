@@ -3,7 +3,7 @@ import type { Hair3DStyle } from './accessories/hair';
 import type { BackEffect3DId, Headgear3DId } from './accessories/headgear';
 import type { Outfit3DId } from './accessories/outfits';
 import type { Weapon3DId } from './accessories/weapons';
-import type { FacialExpression } from './skeleton';
+import type { EyeStyle, FacialExpression } from './skeleton';
 import type { OutfitKit, WeaponGear } from './accessories/gear-kit';
 
 export type EvolutionTier = 1 | 2 | 3 | 4;
@@ -14,6 +14,10 @@ export interface CanonTierOverride {
   hairColor?: string;
   hairHighlight?: string;
   eyeColor?: string;
+  eyeColorL?: string;
+  eyeColorR?: string;
+  eyeStyle?: EyeStyle;
+  marks?: string;
   expression?: FacialExpression;
   armScale?: number;
   sleeveColor?: string;
@@ -45,10 +49,11 @@ export const CANON_TIER_OVERRIDES: Partial<
 > = {
   // #55 Monkey D. Luffy (One Piece): Base -> Gear 2 -> Gear 4 Boundman -> Gear 5 Nika
   rubber_captain: {
-    1: { expression: 'normal', headgear: 'strawHat', outfit: 'open-vest', weaponR: undefined, weaponL: undefined },
-    2: { skin: '#fbcfe8', expression: 'fierce', headgear: 'strawHat', outfit: 'open-vest', weaponR: 'flame-fist', weaponL: 'flame-fist' },
+    1: { expression: 'grin', marks: 'luffyScar', headgear: 'strawHat', outfit: 'open-vest', weaponR: undefined, weaponL: undefined },
+    2: { skin: '#fbcfe8', expression: 'grin', marks: 'luffyScar', headgear: 'strawHat', outfit: 'open-vest', weaponR: 'flame-fist', weaponL: 'flame-fist' },
     3: {
       expression: 'fierce',
+      marks: 'luffyScar',
       armScale: 1.24,
       sleeveColor: '#1e1b4b',
       eyeColor: '#facc15',
@@ -65,6 +70,7 @@ export const CANON_TIER_OVERRIDES: Partial<
       hairHighlight: '#e0f2fe',
       eyeColor: '#ef4444',
       expression: 'grin',
+      marks: 'luffyScar',
       armScale: 1.18,
       sleeveColor: '#f8fafc',
       pantsColor: '#f8fafc',
@@ -109,17 +115,17 @@ export const CANON_TIER_OVERRIDES: Partial<
   },
   // #3 Portgas D. Ace (One Piece): Cowboy Hat + Flame Fist -> Entei Sun Halo
   flame_brawler: {
-    1: { headgear: 'cowboyHat', outfit: 'open-vest', expression: 'normal', weaponR: 'flame-fist' },
-    2: { headgear: 'cowboyHat', outfit: 'open-vest', expression: 'fierce', weaponR: 'flame-fist', weaponL: 'flame-fist' },
-    3: { headgear: 'cowboyHat', outfit: 'open-vest', expression: 'fierce', weaponR: 'flame-fist', weaponL: 'flame-fist', armScale: 1.12 },
-    4: { headgear: 'cowboyHat', outfit: 'open-vest', expression: 'awakened', eyeColor: '#fb923c', backEffect: 'sun-halo', weaponR: 'flame-fist', weaponL: 'flame-fist' },
+    1: { headgear: 'cowboyHat', outfit: 'open-vest', expression: 'smirk', marks: 'freckles', weaponR: 'flame-fist' },
+    2: { headgear: 'cowboyHat', outfit: 'open-vest', expression: 'smirk', marks: 'freckles', weaponR: 'flame-fist', weaponL: 'flame-fist' },
+    3: { headgear: 'cowboyHat', outfit: 'open-vest', expression: 'fierce', marks: 'freckles', weaponR: 'flame-fist', weaponL: 'flame-fist', armScale: 1.12 },
+    4: { headgear: 'cowboyHat', outfit: 'open-vest', expression: 'awakened', marks: 'freckles', eyeColor: '#fb923c', backEffect: 'sun-halo', weaponR: 'flame-fist', weaponL: 'flame-fist' },
   },
   // #4 Guts (Berserk): Black Swordsman -> Dragonslayer -> Berserker Armor Wolf Helm
   steel_vanguard: {
-    1: { expression: 'normal', headgear: 'none' },
-    2: { expression: 'fierce', headgear: 'headband' },
-    3: { expression: 'fierce', outfit: 'knight-armor', headgear: 'headband' },
-    4: { expression: 'awakened', outfit: 'knight-armor', headgear: 'berserkerHelm', backEffect: 'vasto-ring', slashColor: '#ef4444' },
+    1: { expression: 'fierce', eyeStyle: 'sharp', marks: 'noseScar', headgear: 'none' },
+    2: { expression: 'fierce', eyeStyle: 'sharp', marks: 'noseScar', headgear: 'headband' },
+    3: { expression: 'fierce', eyeStyle: 'sharp', marks: 'noseScar', outfit: 'knight-armor', headgear: 'headband' },
+    4: { expression: 'menace', eyeStyle: 'sharp', marks: 'noseScar', outfit: 'knight-armor', headgear: 'berserkerHelm', backEffect: 'vasto-ring', slashColor: '#ef4444' },
   },
   // #53 Uzumaki Naruto: Genin -> Rasengan -> Sage Mode -> Kurama Nine-Tails Chakra
   nine_tails: {
@@ -146,10 +152,10 @@ export const CANON_TIER_OVERRIDES: Partial<
   },
   // #22 Saitama (One Punch Man): Bald head + White Cape Lv1 + Bare-handed (red gloves)
   caped_puncher: {
-    1: { hairStyle: 'bald', expression: 'normal', weaponR: undefined, weaponL: undefined },
-    2: { hairStyle: 'bald', expression: 'fierce', weaponR: undefined, weaponL: undefined },
-    3: { hairStyle: 'bald', expression: 'fierce', weaponR: undefined, weaponL: undefined },
-    4: { hairStyle: 'bald', expression: 'awakened', backEffect: 'aura-ring', weaponR: undefined, weaponL: undefined, slashColor: '#fde047' },
+    1: { hairStyle: 'bald', eyeStyle: 'blank', expression: 'blank', weaponR: undefined, weaponL: undefined },
+    2: { hairStyle: 'bald', eyeStyle: 'blank', expression: 'blank', weaponR: undefined, weaponL: undefined },
+    3: { hairStyle: 'bald', eyeStyle: 'sharp', expression: 'fierce', weaponR: undefined, weaponL: undefined },
+    4: { hairStyle: 'bald', eyeStyle: 'sharp', expression: 'awakened', backEffect: 'aura-ring', weaponR: undefined, weaponL: undefined, slashColor: '#fde047' },
   },
   // #72 Denji (Chainsaw Man): Blonde messy hair + Chainsaw -> Chainsaw Man Form (Helm + Dual Saws)
   chainsaw_heart: {

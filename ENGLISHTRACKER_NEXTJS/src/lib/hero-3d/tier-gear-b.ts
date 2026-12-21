@@ -22,7 +22,7 @@ export const TIER_GEAR_B: TierSheet = {
   }),
 
   // Uzui Tengen: shinobi peacock (headband, jewels) → Sound Hashira flashy gems → Marks, full jewel armour
-  crimson_moon: S({ headgear: 'headband', gearColor: '#fde047' }, {
+  crimson_moon: S({ headgear: 'headband', gearColor: '#fde047', marks: 'tengenPaint', expression: 'smirk', eyeStyle: 'sharp' }, {
     kit: { collar: { style: 'high', color: '#e2e8f0' }, armor: { kind: 'light', color: '#1f2937', trim: '#e2e8f0' }, bracers: '#e2e8f0', belt: '#fde047' },
     weapon: wp(['#475569', '#64748b', '#cbd5e1', '#ffffff']),
   }, {
@@ -74,20 +74,21 @@ export const TIER_GEAR_B: TierSheet = {
   }),
 
   // Kokushibo: samurai of the Moon → six-eyed Upper Moon One → crescent moon blade → demon-king moon
-  lunar_samurai: S({}, {
+  lunar_samurai: S({ marks: 'kokushiboMarks' }, {
+    eyeStyle: 'sharp', expression: 'fierce',
     kit: { armor: { kind: 'light', color: '#334155', trim: '#cbd5e1' }, sash: '#475569', belt: '#22d3ee', bracers: '#1e293b' },
     weapon: wp(['#1e1b4b', '#cbd5e1', '#e2e8f0', '#ffffff']),
   }, {
-    headgear: 'none', eyeColor: '#a78bfa',
+    headgear: 'none', eyeColor: '#facc15', eyeStyle: 'sixEyes', expression: 'menace',
     kit: { armor: { kind: 'plate', color: '#312e81', trim: '#c4b5fd' }, cape: { style: 'twin', color: '#1e1b4b', trim: '#8b5cf6', len: 1.1 }, shoulders: { style: 'plate', color: '#4338ca', trim: '#c4b5fd' }, pattern: { kind: 'clouds', a: '#312e81', b: '#8b5cf6', on: 'cape' }, bracers: '#312e81' },
     weapon: wp(['#1e1b4b', '#4c1d95', '#a78bfa', '#ede9fe'], { enchant: 'void', enchantColor: '#a78bfa', enchantColor2: '#e9d5ff', len: 1.1 }),
   }, {
-    hairColor: '#1e1b4b', eyeColor: '#e9d5ff',
+    hairColor: '#1e1b4b', eyeColor: '#facc15', eyeStyle: 'sixEyes', expression: 'menace',
     kit: { armor: { kind: 'plate', color: '#312e81', trim: '#e9d5ff' }, cape: { style: 'tattered', color: '#1e1b4b', trim: '#a78bfa', len: 1.25 }, shoulders: { style: 'spike', color: '#4338ca', trim: '#e9d5ff' }, emblem: { shape: 'moon', color: '#e9d5ff' }, gauntlets: '#312e81', glow: 0.4 },
     weapon: wp(['#1e1b4b', '#4338ca', '#c4b5fd', '#ffffff'], { enchant: 'void', enchantColor: '#c4b5fd', enchantColor2: '#ffffff', len: 1.25, wid: 1.4 }),
     backEffect: 'moon-disc', backColor: '#c4b5fd', backColor2: '#ffffff',
   }, {
-    hairColor: '#0f0a1e', eyeColor: '#fef08a', headgear: 'dragonHorns', gearColor: '#c4b5fd',
+    hairColor: '#0f0a1e', eyeColor: '#ef4444', eyeStyle: 'sixEyes', expression: 'menace', headgear: 'dragonHorns', gearColor: '#c4b5fd',
     kit: { armor: { kind: 'full', color: '#1e1b4b', trim: '#fef08a' }, cape: { style: 'tattered', color: '#0f0a1e', trim: '#8b5cf6', len: 1.35 }, shoulders: { style: 'spike', color: '#312e81', trim: '#fef08a' }, emblem: { shape: 'moon', color: '#fef08a' }, gauntlets: '#1e1b4b', legguards: '#1e1b4b', glow: 0.7 },
     weapon: wp(['#0f0a1e', '#312e81', '#e9d5ff', '#fef08a'], { enchant: 'void', enchantColor: '#e9d5ff', enchantColor2: '#fef08a', len: 1.4, wid: 1.6, glowing: true }),
     backEffect: 'moon-disc', backColor: '#fef08a', backColor2: '#c4b5fd',
@@ -115,19 +116,22 @@ export const TIER_GEAR_B: TierSheet = {
   }),
 
   // Sanemi: scarred wind pillar (open uniform, no sleeves) → Wind breath mark → Transparent World gale
-  emerald_saber: S({ hairColor: '#f1f5f9' }, {
+  emerald_saber: S({ hairColor: '#f1f5f9', marks: 'multiScars', eyeStyle: 'sharp' }, {
+    expression: 'smirk',
     kit: { cape: { style: 'haori', color: '#f8fafc', trim: '#059669', len: 0.9 }, pattern: { kind: 'stripes', a: '#f8fafc', b: '#059669', on: 'cape' }, collar: { style: 'open', color: '#111827' }, belt: '#f8fafc', legguards: '#e2e8f0' },
     weapon: wp(['#052e16', '#059669', '#6ee7b7', '#ffffff'], { enchant: 'wind', enchantColor: '#34d399' }),
   }, {
+    expression: 'smirk',
     kit: { cape: { style: 'haori', color: '#f8fafc', trim: '#047857', len: 1 }, pattern: { kind: 'clouds', a: '#f8fafc', b: '#10b981', on: 'cape' }, armor: { kind: 'light', color: '#064e3b', trim: '#6ee7b7' }, collar: { style: 'open', color: '#111827' }, bracers: '#064e3b', belt: '#f8fafc' },
     weapon: wp(['#052e16', '#047857', '#a7f3d0', '#ffffff'], { enchant: 'wind', enchantColor: '#6ee7b7', len: 1.1 }),
     backEffect: 'wind-ring', backColor: '#6ee7b7', backColor2: '#ffffff',
   }, {
+    expression: 'menace',
     kit: { cape: { style: 'haori', color: '#ecfdf5', trim: '#10b981', len: 1.1 }, pattern: { kind: 'clouds', a: '#ecfdf5', b: '#34d399', on: 'cape' }, armor: { kind: 'plate', color: '#065f46', trim: '#a7f3d0' }, shoulders: { style: 'plate', color: '#34d399', trim: '#ecfdf5' }, collar: { style: 'open', color: '#111827' }, gauntlets: '#065f46', glow: 0.4 },
     weapon: wp(['#052e16', '#059669', '#d1fae5', '#ffffff'], { enchant: 'wind', enchantColor: '#a7f3d0', enchantColor2: '#ffffff', len: 1.2, wid: 1.2 }),
     backEffect: 'wind-ring', backColor: '#a7f3d0', backColor2: '#ffffff',
   }, {
-    hairColor: '#ffffff', eyeColor: '#d1fae5',
+    hairColor: '#ffffff', eyeColor: '#d1fae5', expression: 'menace',
     kit: { cape: { style: 'haori', color: '#ffffff', trim: '#34d399', len: 1.2 }, pattern: { kind: 'clouds', a: '#ffffff', b: '#a7f3d0', on: 'cape' }, armor: { kind: 'full', color: '#d1fae5', trim: '#10b981' }, shoulders: { style: 'plate', color: '#a7f3d0', trim: '#ffffff' }, emblem: { shape: 'cross', color: '#10b981' }, gauntlets: '#d1fae5', legguards: '#d1fae5', glow: 0.8 },
     weapon: wp(['#064e3b', '#a7f3d0', '#ffffff', '#ffffff'], { enchant: 'wind', enchantColor: '#ffffff', enchantColor2: '#6ee7b7', len: 1.35, wid: 1.4, glowing: true }),
     backEffect: 'wind-ring', backColor: '#ffffff', backColor2: '#6ee7b7',

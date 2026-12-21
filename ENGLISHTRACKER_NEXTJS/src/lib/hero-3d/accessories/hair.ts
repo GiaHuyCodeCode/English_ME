@@ -14,6 +14,8 @@ export type Hair3DStyle =
   | 'twinTails'
   | 'split'
   | 'ringlets'
+  | 'slicked'
+  | 'eyeCover'
   | 'bald';
 
 export function buildHair3D(
@@ -40,6 +42,58 @@ export function buildHair3D(
       g.add(bang);
     }
     g.add(leftShell, rightShell);
+    return g;
+  }
+
+  if (style === 'slicked') {
+    // Swept-back spiky hair (Sukuna, Aizen ★2+, Hisoka, DIO, Gojo) leaving forehead & marks clearly visible
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.74, 0.56), mat);
+    back.position.set(0, 0.1, -0.15);
+    g.add(back);
+    if (!options?.underHat) {
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 0.72), mat);
+      crown.position.set(0, 0.42, -0.05);
+      g.add(crown);
+      const spikes: [number, number, number, number, number, number][] = [
+        [-0.28, 0.58, -0.06, 0.36, 0.38, -0.35],
+        [-0.1, 0.66, -0.02, 0.44, 0.12, -0.38],
+        [0.1, 0.66, -0.02, 0.44, -0.12, -0.38],
+        [0.28, 0.58, -0.06, 0.36, -0.38, -0.35],
+        [0, 0.58, -0.22, 0.46, 0, -0.6],
+        [-0.36, 0.44, -0.18, 0.32, 0.58, -0.3],
+        [0.36, 0.44, -0.18, 0.32, -0.58, -0.3],
+      ];
+      for (const [x, y, z, h, rz, rx] of spikes) {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.15, h, 4), Math.abs(x) < 0.15 ? hiMat : mat);
+        sp.position.set(x, y, z);
+        sp.rotation.set(rx, 0, rz);
+        g.add(sp);
+      }
+    }
+    return g;
+  }
+
+  if (style === 'eyeCover') {
+    // Asymmetric bangs sweeping over one eye (Sanji, Kakashi)
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.56), mat);
+    back.position.set(0, 0.08, -0.14);
+    g.add(back);
+    if (!options?.underHat) {
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.24, 0.82), mat);
+      crown.position.set(0, 0.42, 0);
+      g.add(crown);
+    }
+    for (const [bx, bh, rz] of [[-0.28, 0.18, 0.14], [-0.14, 0.24, 0.06], [0.02, 0.22, -0.05]] as const) {
+      const bang = new THREE.Mesh(new THREE.ConeGeometry(0.09, bh, 4), bx === -0.14 ? hiMat : mat);
+      bang.position.set(bx, 0.28, 0.4);
+      bang.rotation.set(Math.PI, 0, rz);
+      g.add(bang);
+    }
+    // Long sweeping lock covering the left eye (viewer's right, x = +0.19)
+    const sweep = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.38, 0.08), hiMat);
+    sweep.position.set(0.19, 0.06, 0.395);
+    sweep.rotation.z = -0.14;
+    g.add(sweep);
     return g;
   }
 
