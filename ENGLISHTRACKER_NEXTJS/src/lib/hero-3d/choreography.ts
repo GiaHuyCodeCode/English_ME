@@ -6,7 +6,8 @@ import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, naturalJoints, type DanceJoints, 
  * like a chorus, and one move never plays twice in a row.
  */
 export const PHRASE_BEATS = 8;
-const CROSSFADE_BEATS = 2;
+// A change of move is a quick, decisive switch landing on the downbeat, not a two-beat dissolve between two bodies.
+const CROSSFADE_BEATS = 0.5;
 
 export interface Choreography {
   seed: number;
@@ -98,7 +99,7 @@ export function choreoJoints(c: Choreography, timeSec: number, bpm: number): Dan
   const now = danced(c, at.phrase, at.move, timeSec, bpm);
   if (at.from === null) return now;
   const old = danced(c, at.phrase - 1, at.from, timeSec, bpm);
-  const w = smooth(at.blend);
+  const w = 1 - (1 - at.blend) ** 3;
   return {
     rootYaw: mixYaw(old.rootYaw, now.rootYaw, w),
     hipsY: mix(old.hipsY, now.hipsY, w),

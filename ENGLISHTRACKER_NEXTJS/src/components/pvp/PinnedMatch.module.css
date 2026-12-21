@@ -5,3 +5,4 @@
 .region > div > div, .region > div > div > div { height: 100%; }
 .region [data-race-scene] { height: 100%; }
 .region [data-stage] { aspect-ratio: auto !important; height: 100%; }
+@media (min-width: 1024px) { .pin { gap: 12px; padding-left: 24px; padding-right: 24px; } .dock { max-width: 760px; } }

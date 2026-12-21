@@ -1,9 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-
-/** Phones and tablets held upright; from this width up the match uses the roomy desktop layout instead. */
-const NARROW_QUERY = '(max-width: 1023px)';
+import { useEffect, useRef } from 'react';
 
 /**
  * Pins a match to the part of the screen that is actually visible, the way the battle cockpit does: with the
@@ -13,17 +10,9 @@ const NARROW_QUERY = '(max-width: 1023px)';
  */
 export function usePinnedViewport(enabled: boolean) {
   const ref = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia(NARROW_QUERY);
-    const update = () => setNarrow(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-
-  const pinned = enabled && narrow;
+  // Pinned on every screen size, desktop and fullscreen included: the whole match (ranking, stage, answer box) must
+  // fit one screen without scrolling, so the stage is fitted to the height left over rather than to the width.
+  const pinned = enabled;
 
   useEffect(() => {
     if (!pinned) return;

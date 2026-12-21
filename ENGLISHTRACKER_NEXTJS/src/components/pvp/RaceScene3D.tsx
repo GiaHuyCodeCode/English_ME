@@ -21,6 +21,8 @@ import { ObstacleModel } from './RaceObstacle3D';
 import { Confetti, MysteryBoxes, SpeedLines, Trail, Weather } from './RaceFx3D';
 import { isNearMiss } from '@/lib/pvp/race-fx';
 import { obstacleFor, type Hit } from '@/lib/pvp/race-obstacles';
+import { crossedLine, offsetUnits, visualS } from '@/lib/pvp/race-visual';
+import { FinishGate } from './RaceFinish3D';
 
 const ROAD_W = 4.5;
 /** Half-width of the painted verge: kept under a hairpin's radius (~13) so a tight bend cannot fold it over itself. */
@@ -145,7 +147,7 @@ const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(functio
   );
 });
 
-interface RacerState { lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean; alt: number }
+interface RacerState { off: number; lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean; alt: number }
 
 export interface RaceScene3DProps {
   map: RaceMap;
@@ -170,6 +172,8 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const [kinds, setKinds] = useState<Record<string, Vehicle>>({});
   // Racers that have crossed the line: they step out and dance (value = which dance) while the others finish.
   const [dancing, setDancing] = useState<Record<string, number>>({});
+  const [crossings, setCrossings] = useState(0);
+  const [selfCrossed, setSelfCrossed] = useState(false);
   const [flash, setFlash] = useState<Record<string, boolean>>({});
   const steerRefs = useRef<Record<string, { current: number }>>({});
   const steerRef = (id: string) => (steerRefs.current[id] ??= { current: 0 });
@@ -198,12 +202,14 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
     const nextKinds: Record<string, Vehicle> = {};
     const nextFlash: Record<string, boolean> = {};
     const nextDance: Record<string, number> = {};
+    let crossed = 0;
+    let selfDone = false;
     let selfSample = sampleAt(map, 0);
     const cornersNow: number[] = [];
 
     players.forEach((p, i) => {
       const id = p.studentId;
-      const st = (states.current[id] ??= { lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false, alt: 0 });
+      const st = (states.current[id] ??= { off: 0, lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false, alt: 0 });
       const lane = r.racers[id];
       let drift = -1;
       let crashAt = 0;
@@ -217,7 +223,11 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           answeredAtMs: lane.answeredAtMs, entry: lane.entry, crashed: lane.crashAt > 0,
         });
         // The motion is continuous by itself; this only takes the edge off network jitter in when a message lands.
-        st.s = st.ready ? st.s + (m.s - st.s) * Math.min(1, dt * 12) : m.s;
+        // The gap the server keeps for the racer pushes them ahead of or behind their own clock, so the order drawn is the ranking.
+        const off = offsetUnits(map, r, id, lane, now);
+        st.off = st.ready ? st.off + (off - st.off) * Math.min(1, dt * 3) : off;
+        const target = visualS(map, m.s, lane, st.off);
+        st.s = st.ready ? st.s + (target - st.s) * Math.min(1, dt * 12) : target;
         st.ready = true;
         drift = m.drift;
         crashAt = lane.crashAt;
@@ -267,11 +277,13 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           });
         }
       }
-      if (lane && lane.corner >= map.corners.length && now - lane.since >= lane.cruiseMs) nextDance[id] = i;
+      if (lane && crossedLine(map, lane, now)) { nextDance[id] = i; crossed++; if (id === selfId) selfDone = true; }
       nextKinds[id] = vehicleFor(terrainAtS(map, st.s));
       nextFlash[id] = crashing;
     });
 
+    setSelfCrossed((cur) => (cur === selfDone ? cur : selfDone));
+    setCrossings((cur) => (cur === crossed ? cur : crossed));
     setKinds((cur) => (players.every((p) => cur[p.studentId] === nextKinds[p.studentId]) ? cur : nextKinds));
     setDancing((cur) => (players.every((p) => cur[p.studentId] === nextDance[p.studentId]) ? cur : nextDance));
     setFlash((cur) => (players.every((p) => Boolean(cur[p.studentId]) === nextFlash[p.studentId]) ? cur : nextFlash));
@@ -331,8 +343,9 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       <MysteryBoxes map={map} race={race} selfId={selfId} />
       {budget.weather && !reducedMotion && <Weather stage={stage} />}
       {!reducedMotion && <SpeedLines kick={kick} />}
-      <Confetti on={Boolean(race.ranking) && !reducedMotion} />
+      <Confetti on={(Boolean(race.ranking) || selfCrossed) && !reducedMotion} />
       <Gates map={map} />
+      <FinishGate map={map} crossings={crossings} reducedMotion={reducedMotion} />
       {obstacles.map((o) => (
         // It stands on the outer half of the road at the apex; the dodge goes to the inner half.
         <group key={`${o.c}${o.kind}`} position={[o.x, 0, o.z]} rotation={[0, o.h, 0]}><ObstacleModel kind={o.kind} /></group>

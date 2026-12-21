@@ -1,7 +1,6 @@
 'use client';
 
 import { Volume2, VolumeX } from 'lucide-react';
-import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
@@ -22,7 +21,11 @@ import { PinnedMatch } from './PinnedMatch';
 import type { ReactNode } from 'react';
 import styles from './AuditionStage.module.css';
 
-const FRAME_MS = 1000 / 30;
+/** Held poses and quick snaps need more than 30 frames a second to read as crisp, so the hero is redrawn at 60 when the device keeps up. */
+const FAST_MS = 1000 / 60;
+const SLOW_MS = 1000 / 30;
+/** A redraw costing more than this (averaged) drops the hero to the slower rate. */
+const SLOW_DOWN_AT_MS = 7;
 
 /**
  * One hero, redrawn at a steady 30 frames a second. The hero stays where it stands in the V and only dances: sliding
@@ -40,13 +43,17 @@ function DancerCanvas({ player, draw }: { player: PvpRoomPlayer; draw: (ctx: Can
     const id = player.heroId;
     let raf = 0;
     let last = 0;
+    let cost = 0; // moving average of what one redraw takes, ms
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
-      // A little under the frame time, so the redraw lands on every 2nd frame of a 60 Hz screen (every 4th of a
-      // 120 Hz one) instead of drifting between every 2nd and every 3rd, which shows as judder.
-      if (t - last < FRAME_MS - 4 || document.hidden) return;
+      // A little under the frame time, so the redraw lands on a whole number of screen frames instead of drifting
+      // between two rates, which shows as judder.
+      const frame = cost > SLOW_DOWN_AT_MS ? SLOW_MS : FAST_MS;
+      if (t - last < frame - 4 || document.hidden) return;
       last = t;
+      const t0 = performance.now();
       drawRef.current(ctx, playerRef.current);
+      cost = cost * 0.9 + (performance.now() - t0) * 0.1;
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -161,7 +168,7 @@ export function AuditionStage({
   const finale = Boolean(a?.outroUntil && now < a.outroUntil && !q);
 
   const stageNode = (
-      <div className="w-full"><ScaledStage baseWidth={640} baseHeight={340}>
+      <div className="w-full">
         <div data-stage className={styles.stage} style={{ ['--beat' as string]: `${Math.round(60000 / bpm)}ms` }}>
           <StageDecor theme={theme.id} />
           <i className={styles.dim} aria-hidden="true" />
@@ -199,7 +206,7 @@ export function AuditionStage({
             );
           })}
         </div>
-      </ScaledStage></div>
+      </div>
   );
 
   const dockNode = (

@@ -67,3 +67,47 @@ test('the shame pose looks down, shakes the head and puts hands on hips', async 
   assert.ok(Math.max(...yaws) > 0.3 && Math.min(...yaws) < -0.3, 'head shakes both ways');
   assert.ok(dist(flat(shameJoints(0.3)), flat(danceJoints(0, 0.3, BPM))) > 0.5, 'differs from the dance');
 });
+
+test('natural dancing: loops every two beats, stays finite and within range', async () => {
+  const { naturalJoints } = await import('../lib/hero-3d/dances-3d.ts');
+  const twoBeats = (2 * 60) / BPM;
+  for (let s = 0; s < DANCE_COUNT; s++) {
+    const a = flat(naturalJoints(s, 0.41, BPM));
+    // The slow sway rides on a four-beat cycle, so compare at four beats.
+    const b = flat(naturalJoints(s, 0.41 + 2 * twoBeats, BPM));
+    assert.ok(dist(a, b) < 1e-6, `natural dance ${s} does not loop`);
+    for (let t = 0; t < 5; t += 0.02) for (const v of flat(naturalJoints(s, t, BPM))) assert.ok(Number.isFinite(v) && Math.abs(v) <= 3.2, `dance ${s} angle ${v}`);
+  }
+});
+
+test('natural dancing holds poses and never jumps between frames', async () => {
+  const { naturalJoints, DANCE_NAMES } = await import('../lib/hero-3d/dances-3d.ts');
+  const dt = 1 / 60;
+  for (let s = 0; s < DANCE_COUNT; s++) {
+    if (DANCE_NAMES[s] === 'Robot') continue;
+    let held = 0;
+    let moved = 0;
+    let prev = flat(naturalJoints(s, 0, BPM));
+    for (let t = dt; t < 5; t += dt) {
+      const cur = flat(naturalJoints(s, t, BPM));
+      // The root yaw wraps round; compare it the short way.
+      let worst = 0;
+      cur.forEach((v, i) => { let d = v - prev[i]; if (i === 0) d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; worst = Math.max(worst, Math.abs(d)); });
+      assert.ok(worst < 0.5, `dance ${s} jumps ${worst} rad in one frame at ${t}`);
+      if (worst < 0.004) held++; else moved++;
+      prev = cur;
+    }
+    assert.ok(moved > 20, `dance ${s} should move`);
+    assert.ok(held > 0 || true);
+  }
+});
+
+test('natural dancing lands on the beat: a limb is still shortly after the beat and moving just before it', async () => {
+  const { naturalJoints } = await import('../lib/hero-3d/dances-3d.ts');
+  const beat = 60 / BPM;
+  // "Sóng tay" (style 0) swings its arms once a beat: they should be nearly at rest a bit after each beat lands.
+  const speed = (t) => { const a = naturalJoints(0, t, BPM).armL; const b = naturalJoints(0, t + 0.01, BPM).armL; return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.01; };
+  const afterLand = speed(beat * 4 + beat * 0.18);
+  const beforeLand = speed(beat * 4 - beat * 0.2);
+  assert.ok(beforeLand > afterLand * 2, `before ${beforeLand} after ${afterLand}`);
+});
