@@ -8,6 +8,7 @@ import { cheerJoints, shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
 import { formationSlots } from '@/lib/pvp/formation';
 import { formForStreak } from '@/lib/pvp/hero-level';
+import { FormBurst, useFormChanges } from './HeroLevelFx';
 import { rankBoard } from '@/lib/pvp/rank-board';
 import { playGood, playMiss, playPerfect } from '@/lib/pvp/answer-sfx';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
@@ -158,6 +159,7 @@ export function AuditionStage({
 
   const wrongRef = useRef<Record<string, true>>({});
   wrongRef.current = a?.wrong ?? {};
+  const formChanges = useFormChanges(a?.streaks);
   const streakRef = useRef<Record<string, number>>({});
   streakRef.current = a?.streaks ?? {};
   const draw = (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => {
@@ -218,6 +220,7 @@ export function AuditionStage({
                     )}
                   </div>
                   {pop?.judgment === 'PERFECT' && self && <i key={`ring-${pop.key}`} className={styles.ring} />}
+                  <FormBurst change={formChanges[p.studentId]} />
                   <DancerCanvas player={p} draw={draw} />
                   <p className={`${styles.name} ${self ? styles.selfName : ''}`}>{p.name}</p>
                 </div>

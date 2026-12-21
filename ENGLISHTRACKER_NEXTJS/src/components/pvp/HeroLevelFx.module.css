@@ -1,0 +1,16 @@
+.fx { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.ring { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border-radius: 50%; border: 4px solid currentColor; opacity: 0; animation: ring .9s ease-out 1 forwards; }
+.label { position: absolute; left: 0; top: -62px; transform: translateX(-50%); display: grid; justify-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; letter-spacing: .04em; white-space: nowrap; color: #111; animation: pop 1.5s ease-out 1 forwards; }
+.label em { font-style: normal; font-size: 10px; font-weight: 700; opacity: .8; }
+.up { color: #fbbf24; }
+.up .label { background: linear-gradient(#fde68a, #fbbf24); box-shadow: 0 0 14px #fbbf24; }
+.down { color: #94a3b8; }
+.down .label { background: #cbd5e1; animation-name: sink; }
+.down .ring { border-style: dashed; animation-name: ringIn; }
+.spark { position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 50%; background: #fde68a; box-shadow: 0 0 8px #fbbf24; opacity: 0; animation: spark 1s ease-out 1 forwards; }
+@keyframes ring { from { transform: scale(.5); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes ringIn { from { transform: scale(2.2); opacity: .9; } to { transform: scale(.4); opacity: 0; } }
+@keyframes pop { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; } 15% { transform: translate(-50%, 0) scale(1.15); opacity: 1; } 30% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -14px); opacity: 0; } }
+@keyframes sink { 0% { transform: translate(-50%, -10px); opacity: 0; } 15% { transform: translate(-50%, 0); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(-50%, 14px); opacity: 0; } }
+@keyframes spark { 0% { transform: translate(var(--a), 10px) scale(.4); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--a), -60px) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ring, .spark { display: none; } .label { animation: none; } }
