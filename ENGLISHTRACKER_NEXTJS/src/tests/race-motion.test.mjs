@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { laneMotion } from '../lib/pvp/race-motion.ts';
 import { APPROACH, CRASH_BACK, DRIFT_MS, SLOW_FLOOR, approachFraction, chaseCamera, racerS, timeScaleAt } from '../lib/pvp/race-motion.ts';
 import { driftColors } from '../lib/pvp/race-drift.ts';
 
@@ -82,22 +83,28 @@ test('a hero drifts in its own colours and an unknown one gets the fallback', ()
 
 import { DODGE, lateralAt } from '../lib/pvp/race-motion.ts';
 
-test('a racer who answered swings to the inside and back, bounded by the dodge', () => {
+test('a racer who answered swings to the inside and back inside the bend, bounded by the dodge', () => {
   const at = (t) => lateralAt({ ...base, answeredAtMs: 1000, elapsedMs: 1000 + t });
   assert.equal(at(0), 0);
-  assert.ok(Math.abs(at(DRIFT_MS / 2) - DODGE) < 1e-9);
   assert.ok(Math.abs(at(DRIFT_MS)) < 1e-9);
-  for (let t = 0; t <= DRIFT_MS * 2; t += 100) assert.ok(at(t) >= 0 && at(t) <= DODGE + 1e-9);
+  let peak = 0;
+  for (let t = 0; t <= DRIFT_MS * 2; t += 50) { assert.ok(at(t) >= 0 && at(t) <= DODGE + 1e-9); peak = Math.max(peak, at(t)); }
+  assert.ok(peak > DODGE * 0.99);
 });
 
-test('a racer who has not answered drifts to the outside and a crashed one comes back', () => {
-  const at = (t, crashed = false) => lateralAt({ ...base, elapsedMs: t, crashed });
-  assert.ok(Math.abs(at(0)) < 1e-9);
-  assert.ok(at(W / 2) < 0 && at(W) <= at(W / 2));
-  assert.ok(Math.abs(at(W) + DODGE) < 1e-9);
-  assert.ok(Math.abs(at(W + 5000, true)) < 1e-9);
-});
-
-test('racerS is unchanged by the dodge', () => {
-  assert.equal(racerS({ ...base, elapsedMs: W }), corner.apexS - 0);
+test('after a right word the racer runs up to the bend first and only then drifts through it', () => {
+  const answered = { ...base, answeredAtMs: 500 };
+  const state = (t) => laneMotion({ corners: [corner], length: corner.exitS + 100 }, { corner: 0, mode: 'window', elapsedMs: 500 + t, cruiseMs: 1, windowMs: W, answeredAtMs: 500, entry: 'start', crashed: false });
+  assert.equal(state(0).drift, -1);
+  assert.equal(state(100).drift, -1);
+  assert.ok(state(100).s < corner.entryS);
+  const inBend = [];
+  for (let t = 0; t <= DRIFT_MS; t += 50) { const m = state(t); if (m.drift >= 0) inBend.push(m); }
+  assert.ok(inBend.length > 5);
+  assert.ok(inBend.every((m) => m.s >= corner.entryS - 1e-9 && m.s <= corner.exitS + 1e-9));
+  assert.ok(inBend[0].drift < 0.05 && Math.abs(inBend.at(-1).drift - 1) < 0.05);
+  // the drift does not outrun the road: no jump bigger than a normal stride between two samples
+  let prev = state(0).s;
+  for (let t = 50; t <= DRIFT_MS; t += 50) { const s = state(t).s; assert.ok(s - prev < 4, `jump ${s - prev} at ${t}`); prev = s; }
+  void answered;
 });

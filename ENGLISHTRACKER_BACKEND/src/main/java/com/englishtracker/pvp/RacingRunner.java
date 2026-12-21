@@ -20,9 +20,9 @@ import java.util.function.LongSupplier;
  * from the cruise length they are told.
  */
 public class RacingRunner implements ModeRunner {
-    static final long CRUISE_MS = 3_000;
+    static final long CRUISE_MS = 4_500;
     /** After a right word the racer swings round the bend before the next cruise starts. */
-    static final long DRIFT_MS = 1_600;
+    static final long DRIFT_MS = 2_400;
     /** After a miss the racer is thrown back off the obstacle before the next cruise starts. */
     static final long CRASH_MS = 900;
     static final long WINDOW_MS = 9_000;

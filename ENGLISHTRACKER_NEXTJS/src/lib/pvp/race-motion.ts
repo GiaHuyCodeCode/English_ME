@@ -4,8 +4,13 @@ import type { MapCorner } from './race-map';
 export const SLOW_FLOOR = 0.3;
 /** Distance before the apex where a racer is when the word opens. */
 export const APPROACH = 40;
-/** How long the drift round a corner plays, in slow motion. */
-export const DRIFT_MS = 1600;
+/**
+ * How long a right word's run lasts: from the moment it is typed, the racer runs on to the bend, drifts round it and
+ * comes out on its far side. The server waits as long before it starts the next cruise (see RacingRunner.DRIFT_MS).
+ */
+export const DRIFT_MS = 2400;
+/** Time the drift takes per map unit compared with the run to the bend: the drift is slower so it can be seen. */
+const DRIFT_SLOWNESS = 1.7;
 /** How far a crash throws the racer back from the wall. */
 export const CRASH_BACK = 12;
 const CRASH_MS = 650;
@@ -42,13 +47,28 @@ function approachS(i: RacerInput, atMs: number): number {
   return i.corner.apexS - APPROACH * (1 - approachFraction(atMs, i.windowMs)) - i.behindUnits;
 }
 
+/**
+ * The run after a right word: straight on to where the bend begins, then a drift through it. `drift` is how far round
+ * the bend the racer is (0 at its entry, 1 at its exit), -1 while still running up to it.
+ */
+function answeredRun(i: RacerInput): { s: number; drift: number } {
+  const from = approachS(i, i.answeredAtMs ?? 0);
+  const { entryS, exitS } = i.corner;
+  const k = clamp01((i.elapsedMs - (i.answeredAtMs ?? 0)) / DRIFT_MS);
+  const start = Math.max(from, entryS);
+  const run = start - from;
+  const bend = Math.max(1, exitS - entryS);
+  const left = Math.max(1e-6, exitS - start);
+  const split = run / (run + DRIFT_SLOWNESS * left);
+  if (k < split) return { s: from + run * (k / split), drift: -1 };
+  const p0 = (start - entryS) / bend;
+  const t = (k - split) / Math.max(1e-6, 1 - split);
+  return { s: start + left * t, drift: p0 + (1 - p0) * t };
+}
+
 /** Where along the road a racer is while a corner's word is open. */
 export function racerS(i: RacerInput): number {
-  if (i.answeredAtMs !== null) {
-    const from = approachS(i, i.answeredAtMs);
-    const k = clamp01((i.elapsedMs - i.answeredAtMs) / DRIFT_MS);
-    return from + (i.corner.exitS - from) * easeOut(k);
-  }
+  if (i.answeredAtMs !== null) return answeredRun(i).s;
   const s = approachS(i, i.elapsedMs);
   if (!i.crashed) return s;
   return s - CRASH_BACK * easeOut(clamp01((i.elapsedMs - i.windowMs) / CRASH_MS));
@@ -76,8 +96,9 @@ export const DODGE = 2.2;
  */
 export function lateralAt(i: RacerInput): number {
   if (i.answeredAtMs !== null) {
-    const k = clamp01((i.elapsedMs - i.answeredAtMs) / DRIFT_MS);
-    return DODGE * Math.sin(Math.PI * k);
+    // The swing across the road happens in the bend itself, where the obstacle stands.
+    const d = answeredRun(i).drift;
+    return d < 0 ? 0 : DODGE * Math.sin(Math.PI * d);
   }
   const out = -DODGE * easeOut(clamp01(i.elapsedMs / i.windowMs));
   if (!i.crashed) return out;
@@ -128,7 +149,7 @@ export function laneMotion(map: { corners: MapCorner[]; length: number }, lane: 
     corner: map.corners[idx], behindUnits: 0, elapsedMs: lane.elapsedMs, windowMs: lane.windowMs,
     answeredAtMs: lane.answeredAtMs, crashed: lane.crashed,
   };
-  const drift = lane.answeredAtMs !== null && lane.elapsedMs - lane.answeredAtMs < DRIFT_MS
-    ? clamp01((lane.elapsedMs - lane.answeredAtMs) / DRIFT_MS) : -1;
-  return { s: racerS(input), lat: lateralAt(input), drift };
+  const run = lane.answeredAtMs !== null ? answeredRun(input) : null;
+  const drift = run && run.drift >= 0 && lane.elapsedMs - (lane.answeredAtMs ?? 0) < DRIFT_MS ? run.drift : -1;
+  return { s: run ? run.s : racerS(input), lat: lateralAt(input), drift };
 }

@@ -8,7 +8,8 @@ export interface MapCorner { index: number; kind: CornerKind; dir: 1 | -1; entry
 export interface RaceMap { length: number; corners: MapCorner[]; samples: MapSample[] }
 
 const STEP = 2;
-const STRAIGHT = 50;
+/** The road between two bends: long enough for a real run before the next word. */
+const STRAIGHT = 80;
 const KINDS: CornerKind[] = ['right-angle', 's-bend', 'hairpin'];
 /** Arc length and the heading change of each kind (the S-bend swings out and back, so its net change is 0). */
 const ARC: Record<CornerKind, { len: number; net: number; peak: number }> = {
