@@ -361,7 +361,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           <group key={p.studentId} ref={(g) => { groups.current[p.studentId] = g; }}>
             <group ref={(g) => { bodies.current[p.studentId] = g; }}>
               <RaceRig3D vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
-                dance={dancing[p.studentId] !== undefined ? danceStyleForSeat(DANCE_COUNT - 24 + (dancing[p.studentId] * 5) % 24) : null} steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} form={formForStreak(race.streaks[p.studentId] ?? 0)} />
+                dance={dancing[p.studentId] !== undefined ? danceStyleForSeat(DANCE_COUNT - 24 + (dancing[p.studentId] * 5) % 24) : null} steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} form={formForStreak(race.streaks[p.studentId] ?? 0)} calm={reducedMotion} />
             </group>
             <group ref={(g) => { sparks.current[p.studentId] = g; }} visible={false}>
               {Array.from({ length: PARTICLES }, (_, n) => (

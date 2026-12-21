@@ -146,9 +146,80 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, for
 }
 
 /** What the hero drives with: the wheel, oars and yoke are in the hero's own hands (see the sprite), plus a glass canopy; the whole vehicle leans into bends. */
-export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = false, dance = null, form = 1 }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean; dance?: number | null; form?: number }) {
+const BURST_S = 1.3;
+const SPARKS = 10;
+
+/**
+ * The 3D level-up / level-down effect on one vehicle. Up: a gold ring spreads over the road, a pillar of light rises
+ * and sparks fly up while the vehicle pops bigger. Down: a grey ring closes in, dust sinks and the vehicle squashes.
+ * `t0` is when the change happened (clock seconds), -1 for none; it is set by the parent in its frame loop.
+ */
+function FormBurst3D({ burst }: { burst: { current: { t0: number; dir: 1 | -1 } } }) {
+  const root = useRef<THREE.Group>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  const pillar = useRef<THREE.Mesh>(null);
+  const sparks = useRef<Array<THREE.Mesh | null>>([]);
+  useFrame(({ clock }) => {
+    const g = root.current;
+    if (!g) return;
+    const b = burst.current;
+    const k = b.t0 < 0 ? 2 : (clock.elapsedTime - b.t0) / BURST_S;
+    g.visible = k >= 0 && k < 1;
+    if (!g.visible) return;
+    const up = b.dir > 0;
+    const fade = 1 - k;
+    const col = up ? '#fbbf24' : '#94a3b8';
+    if (ring.current) {
+      const r = up ? 1 + 3.2 * k : 4.2 - 3.4 * k;
+      ring.current.scale.set(r, r, 1);
+      const m = ring.current.material as THREE.MeshBasicMaterial;
+      m.opacity = fade * 0.9; m.color.set(col);
+    }
+    if (pillar.current) {
+      pillar.current.visible = up;
+      pillar.current.scale.set(1 + k * 0.4, 0.2 + k * 1.6, 1 + k * 0.4);
+      (pillar.current.material as THREE.MeshBasicMaterial).opacity = fade * 0.35;
+    }
+    sparks.current.forEach((m, i) => {
+      if (!m) return;
+      const a = (i / SPARKS) * Math.PI * 2;
+      const rad = up ? 0.8 + k * 1.2 : 1.6 - k * 0.6;
+      m.position.set(Math.cos(a) * rad, up ? 0.3 + k * 3.4 : 2.6 - k * 2.4, Math.sin(a) * rad);
+      m.scale.setScalar(up ? 0.16 * fade + 0.03 : 0.22 * fade + 0.03);
+      (m.material as THREE.MeshBasicMaterial).color.set(up ? (i % 2 ? '#fde68a' : '#fbbf24') : '#94a3b8');
+    });
+  });
+  return (
+    <group ref={root} visible={false}>
+      <mesh ref={ring} position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.85, 1, 40]} /><meshBasicMaterial transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
+      <mesh ref={pillar} position={[0, 1.8, 0]}><cylinderGeometry args={[1.3, 1.3, 3.6, 24, 1, true]} /><meshBasicMaterial color="#fde68a" transparent depthWrite={false} side={THREE.DoubleSide} /></mesh>
+      {Array.from({ length: SPARKS }, (_, i) => (
+        <mesh key={i} ref={(m) => { sparks.current[i] = m; }}><sphereGeometry args={[1, 6, 6]} /><meshBasicMaterial transparent depthWrite={false} /></mesh>
+      ))}
+    </group>
+  );
+}
+
+export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = false, dance = null, form = 1, calm = false }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean; dance?: number | null; form?: number; calm?: boolean }) {
   const lean = useRef<THREE.Group>(null);
-  useFrame(() => {
+  const burst = useRef<{ t0: number; dir: 1 | -1 }>({ t0: -1, dir: 1 });
+  const seen = useRef(form);
+  const pending = useRef<1 | -1 | 0>(0);
+  if (form !== seen.current) {
+    pending.current = form > seen.current ? 1 : -1;
+    seen.current = form;
+  }
+  useFrame(({ clock }) => {
+    if (pending.current !== 0) {
+      if (!calm) burst.current = { t0: clock.elapsedTime, dir: pending.current };
+      pending.current = 0;
+    }
+    if (lean.current) {
+      // The vehicle pops bigger on a level-up and squashes on a level-down, then settles.
+      const k = burst.current.t0 < 0 ? 2 : (clock.elapsedTime - burst.current.t0) / 0.6;
+      const e = k >= 1 ? 0 : Math.sin(k * Math.PI);
+      lean.current.scale.set(1 + e * 0.14 * burst.current.dir, 1 + e * (burst.current.dir > 0 ? 0.14 : -0.12), 1 + e * 0.14 * burst.current.dir);
+    }
     const steer = steerRef.current;
     if (lean.current) {
       // Roll about the travel axis: kart and boat lean a little, the plane banks (wings dip toward the turn).
@@ -157,6 +228,7 @@ export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = fa
   });
   return (
     <group ref={lean}>
+      {!calm && <FormBurst3D burst={burst} />}
       {dance === null && <VehicleBody vehicle={vehicle} color={color} form={form} />}
       <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={dance !== null ? 0 : vehicle === 'plane' ? 0.3 : 0} self={self} dance={dance} form={form} />
       {vehicle === 'plane' && dance === null && (
