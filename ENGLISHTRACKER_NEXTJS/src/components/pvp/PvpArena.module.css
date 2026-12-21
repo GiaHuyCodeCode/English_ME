@@ -55,3 +55,11 @@
 .revealLine { font-size: 22px; font-weight: 900; text-align: center; letter-spacing: .01em; animation: pop .25s ease-out 1; }
 .prompt[data-missed] { background: #f59e0b; border-color: #1a1330; color: #1a1330; }
 @media (min-width: 1024px) { .revealLine { font-size: 28px; } }
+
+/* A wrong try, answered inside the prompt box: the box turns red and shows what was typed, struck out. */
+.prompt[data-wrong] { background: #7f1d1d; border-color: #f87171; animation: wrongShake .3s ease-out 1; }
+.wrongMark { font-size: 24px; font-weight: 900; color: #fca5a5; }
+.wrongTry { font-size: 20px; font-weight: 800; color: #fecaca; text-decoration-thickness: 2px; }
+.wrongText { font-size: 16px; font-weight: 800; color: #fff; }
+@keyframes wrongShake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .prompt[data-wrong] { animation: none; } }

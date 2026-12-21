@@ -55,6 +55,7 @@ export function PvpAnswerPanel({
   reveal?: { answer: string; missed: boolean } | null;
 }) {
   const [text, setText] = useState('');
+  const [lastTry, setLastTry] = useState('');
   const played = useRef(new Set<string>());
   const inputRef = useRef<HTMLInputElement>(null);
   const q = question;
@@ -67,6 +68,8 @@ export function PvpAnswerPanel({
     if (h > promptMin) setPromptMin(h);
   });
   const solved = Boolean(learn && q && learn.questionId === q.questionId);
+  // A wrong try is answered in the prompt box too: for the second the box is locked it shows what was typed, struck out.
+  const wrongNow = Boolean((compactProp || timeBar) && q && locked && !solved);
   const shownKind = q?.hints[0]?.kind ?? null;
 
   // A word left half typed when the time ran out is thrown away with it.
@@ -99,6 +102,7 @@ export function PvpAnswerPanel({
   const send = () => {
     if (!q || locked || solved || !text.trim()) return;
     if (sfx) playEnter();
+    setLastTry(text.trim());
     onAnswer(text);
     setText('');
   };
@@ -107,10 +111,11 @@ export function PvpAnswerPanel({
     <div className={compact ? styles.dock : styles.panel} data-dock={compact ? '' : undefined} data-result={compact ? (result ?? (locked && q ? 'MISS' : undefined))?.toLowerCase() : undefined}>
       {q && !compact && <div className={styles.timer} aria-hidden="true"><div className={styles.timerFill} style={{ width: `${timeLeftPct}%` }} /></div>}
 
-      <div ref={promptRef} style={compact && promptMin > 0 ? { minHeight: promptMin } : undefined} data-missed={compact && !q && reveal?.missed ? '' : undefined} className={`${compact ? styles.prompt : styles.hints} ${solved ? 'relative' : ''}`} aria-live="polite">
+      <div ref={promptRef} style={compact && promptMin > 0 ? { minHeight: promptMin } : undefined} data-missed={compact && !q && reveal?.missed ? '' : undefined} data-wrong={wrongNow ? '' : undefined} className={`${compact ? styles.prompt : styles.hints} ${solved || wrongNow ? 'relative' : ''}`} aria-live="polite">
         {compact && !q && reveal && <div role="status" className={styles.revealLine}>{reveal.answer}</div>}
         {solved && learn && <div className="absolute inset-0 flex items-center px-3 py-2"><LearnSlides learn={learn} skip={shownKind} play={(url) => playClip(url, `${learn.questionId}:learn`)} /></div>}
-        <div className={`grid gap-1 ${solved ? 'invisible' : ''}`}>
+        {wrongNow && <div role="status" className="absolute inset-0 flex items-center justify-center gap-3 px-3"><span className={styles.wrongMark} aria-hidden="true">✗</span>{lastTry && <s className={styles.wrongTry}>{lastTry}</s>}<span className={styles.wrongText}>Sai rồi</span></div>}
+        <div className={`grid gap-1 ${solved || wrongNow ? 'invisible' : ''}`}>
         {(q?.hints ?? []).map((h) => (
           <div key={`${h.questionId}:${h.tier}`} className={compact ? styles.promptLine : styles.hint}>
             <span className={compact ? styles.promptLabel : 'mr-2 text-xs font-bold opacity-80'}>{KIND_LABEL[h.kind] ?? h.kind}</span>
