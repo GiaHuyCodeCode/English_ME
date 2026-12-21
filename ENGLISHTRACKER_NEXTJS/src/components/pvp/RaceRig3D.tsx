@@ -10,31 +10,49 @@ import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-t
 
 type SteerRef = { current: number };
 
-/** What each hero form adds to the vehicle: 2 a stripe, 3 a fin and a neon underglow, 4 gold plating, a halo and long exhaust flames. */
+/**
+ * What each hero form adds to the vehicle, dressed for the chase camera that looks at it from behind and above:
+ * 2 twin stripes and a tail-light bar, 3 a rear wing, twin exhaust flames and a neon underglow,
+ * 4 a gold double wing, side lights, a halo framing the hero and long flames.
+ */
 function VehicleDecor({ vehicle, form }: { vehicle: Vehicle; form: number }) {
   if (form < 2) return null;
   const trim = trimFor(form);
   const flame = flameFor(form);
-  const glow = <meshStandardMaterial color={trim} emissive={trim} emissiveIntensity={form >= 3 ? 1.1 : 0.35} />;
-  // Where the stripe, the fin and the exhaust sit for each vehicle: top-of-body height, body length, tail z.
-  const k = vehicle === 'kart' ? { y: 0.82, len: 2.4, w: 0.5, tail: -1.4, fin: 0.55 } : vehicle === 'boat' ? { y: 0.82, len: 2.6, w: 0.45, tail: -1.55, fin: 0.7 } : { y: 0.56, len: 2.9, w: 0.3, tail: -1.9, fin: 0.9 };
-  const flameLen = form >= 4 ? 1.7 : 0.9;
+  const plane = vehicle === 'plane';
+  // tail: z of the back end; top: height of the back's upper edge; half: half the width of the back.
+  const m = vehicle === 'kart' ? { tail: -1.3, top: 0.85, half: 0.75, len: 2.4 } : vehicle === 'boat' ? { tail: -1.5, top: 0.8, half: 0.85, len: 2.6 } : { tail: -1.6, top: 0.35, half: 0.55, len: 2.8 };
+  const wingW = plane ? 2.6 : 2.0;
+  const glow = (i = 1) => <meshStandardMaterial color={trim} emissive={trim} emissiveIntensity={i} />;
+  const flameLen = form >= 4 ? 1.8 : 1.0;
   return (
-    <group position={[0, vehicle === 'plane' ? 0.9 : 0, 0]}>
-      <mesh position={[0, k.y, 0]}><boxGeometry args={[k.w, 0.05, k.len]} />{glow}</mesh>
+    <group position={[0, plane ? 0.9 : 0, 0]}>
+      {/* Twin stripes along the top, seen from above, and a tail-light bar across the back, seen from behind. */}
+      {[-0.22, 0.22].map((x) => <mesh key={x} position={[x, m.top, 0]}><boxGeometry args={[0.1, 0.04, m.len]} />{glow(form >= 3 ? 1.2 : 0.4)}</mesh>)}
+      <mesh position={[0, m.top - 0.15, m.tail - 0.02]}><boxGeometry args={[m.half * 2 + 0.1, 0.12, 0.06]} /><meshStandardMaterial color="#ff2a2a" emissive="#ff2a2a" emissiveIntensity={1.4} /></mesh>
       {form >= 3 && (
         <>
-          <mesh position={[0, k.y + k.fin / 2, k.tail + 0.25]}><boxGeometry args={[vehicle === 'plane' ? 0.1 : 1.3, k.fin, 0.12]} />{glow}</mesh>
-          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[vehicle === 'plane' ? 2.2 : 1.9, 20]} /><meshBasicMaterial color={trim} transparent opacity={0.28} depthWrite={false} /></mesh>
+          {/* Rear wing: a plate across the back on two posts, with end plates. */}
+          {[-m.half + 0.1, m.half - 0.1].map((x) => <mesh key={`p${x}`} position={[x, m.top + 0.3, m.tail + 0.1]}><boxGeometry args={[0.08, 0.6, 0.08]} /><meshStandardMaterial color="#1f2433" /></mesh>)}
+          <mesh position={[0, m.top + 0.62, m.tail + 0.1]}><boxGeometry args={[wingW, 0.08, 0.5]} />{glow(1.1)}</mesh>
+          {[-wingW / 2, wingW / 2].map((x) => <mesh key={`e${x}`} position={[x, m.top + 0.55, m.tail + 0.1]}><boxGeometry args={[0.06, 0.28, 0.55]} />{glow(1.1)}</mesh>)}
+          {/* Twin exhaust: a glowing disc at the pipe (what the camera sees) and a flame trailing back. */}
           {[-0.4, 0.4].map((x) => (
-            <mesh key={x} position={[x, k.y - 0.25, k.tail - flameLen / 2]} rotation={[-Math.PI / 2, 0, 0]}><coneGeometry args={[0.2, flameLen, 8]} /><meshBasicMaterial color={flame} /></mesh>
+            <group key={`x${x}`} position={[x, m.top - 0.45, m.tail]}>
+              <mesh><sphereGeometry args={[0.2, 10, 8]} /><meshBasicMaterial color={flame} /></mesh>
+              <mesh position={[0, 0, -flameLen / 2]} rotation={[-Math.PI / 2, 0, 0]}><coneGeometry args={[0.16, flameLen, 8]} /><meshBasicMaterial color={flame} transparent opacity={0.85} /></mesh>
+            </group>
           ))}
+          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[plane ? 2.2 : 1.9, 20]} /><meshBasicMaterial color={trim} transparent opacity={0.3} depthWrite={false} /></mesh>
         </>
       )}
       {form >= 4 && (
         <>
-          <mesh position={[0, k.y - 0.1, 0]}><boxGeometry args={[vehicle === 'plane' ? 1.2 : 1.8, 0.06, k.len + 0.3]} /><meshStandardMaterial color="#fbbf24" emissive="#fbbf24" emissiveIntensity={0.5} metalness={0.6} roughness={0.3} /></mesh>
-          <mesh position={[0, 1.2, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[2.2, 0.05, 6, 28]} /><meshBasicMaterial color="#fde68a" transparent opacity={0.6} depthWrite={false} /></mesh>
+          {/* A second, gold blade above the wing, and lights down both sides. */}
+          <mesh position={[0, m.top + 0.95, m.tail + 0.25]}><boxGeometry args={[wingW * 0.8, 0.07, 0.4]} /><meshStandardMaterial color="#fbbf24" emissive="#fbbf24" emissiveIntensity={1.3} metalness={0.6} roughness={0.3} /></mesh>
+          {[-1, 1].map((d) => <mesh key={d} position={[d * (m.half + 0.15), m.top - 0.25, 0]}><boxGeometry args={[0.07, 0.07, m.len]} />{glow(1.6)}</mesh>)}
+          {/* A halo standing behind the hero so it frames it from the camera. */}
+          <mesh position={[0, plane ? 1.0 : 1.9, 0.5]}><torusGeometry args={[1.5, 0.05, 6, 32]} /><meshBasicMaterial color="#fde68a" transparent opacity={0.65} depthWrite={false} /></mesh>
         </>
       )}
     </group>
