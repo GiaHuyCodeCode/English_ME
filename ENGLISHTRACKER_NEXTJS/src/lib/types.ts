@@ -12,6 +12,12 @@ export interface QuizQuestion {
   knowledgeArea?: string;
   hint?: string;
   translation?: string;
+  /** Listening comprehension: pick an option (`choice`, default) or type one word or number (`gap`). */
+  kind?: 'choice' | 'gap';
+  /** Other correct answers for a `gap` question, such as `15` for `fifteen`. */
+  accept?: string[];
+  /** Times a learner may hear the passage before the questions: 1, 2, or 0 for no limit. Same on every question of a lesson. */
+  plays?: number;
 }
 
 export interface DictationSentence {

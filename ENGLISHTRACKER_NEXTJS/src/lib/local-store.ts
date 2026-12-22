@@ -997,6 +997,7 @@ export async function submitDictation(payload: {
   results: DictationResult[];
   durationMs?: number;
   details?: Record<string, unknown>;
+  quizAnswers?: { questionId: number; studentAnswer: string }[];
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
@@ -1005,6 +1006,7 @@ export async function submitDictation(payload: {
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
       dictationResults: payload.results,
+      quizAnswers: payload.quizAnswers,
       durationMs: payload.durationMs || 0,
       details: payload.details,
     }),

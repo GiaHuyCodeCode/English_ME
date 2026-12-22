@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { isStoredAudio } from '@/lib/lesson-audio';
+import { ComprehensionEditor } from '@/components/forms/ComprehensionEditor';
+import { usableQuestions } from '@/lib/listening-questions';
 import { dropStaleClips } from '@/lib/tts/script';
 import { LessonVoicePanel } from '@/components/forms/LessonVoicePanel';
 import { generateUUID } from '@/lib/utils';
@@ -670,6 +672,7 @@ export function DictationForm({
   };
 
   const [sentences, setSentences] = useState<DictationSentence[]>(initSentences());
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() => (Array.isArray(initialData?.questions) ? initialData.questions : []));
   const [error, setError] = useState('');
   const [isMakingVoice, setIsMakingVoice] = useState(false);
   const [createShadowing, setCreateShadowing] = useState(false);
@@ -720,9 +723,19 @@ export function DictationForm({
       return;
     }
     if (!confirmSaveWhileMaking(isMakingVoice)) return;
+    const comprehension = usableQuestions(questions);
+    if (comprehension.length < questions.length) {
+      setError('Có câu hỏi nghe hiểu chưa đủ nội dung (thiếu câu hỏi, đáp án hoặc lựa chọn). Hãy hoàn thiện hoặc xóa.');
+      return;
+    }
+    if (comprehension.length > 0 && !validSentences.every((s) => isStoredAudio(s.audioUrl))) {
+      setError('Câu hỏi nghe hiểu cần giọng đọc AI cho cả bài. Hãy bấm Tạo giọng đọc cho mọi câu.');
+      return;
+    }
     setError('');
     onSave({
       title,
+      questions: comprehension,
       sentences: validSentences,
       passage: JSON.stringify(validSentences),
       createShadowing,
@@ -758,6 +771,8 @@ export function DictationForm({
       </Field>
 
       <LessonVoicePanel sentences={sentences} onChange={setSentences} onBusyChange={setIsMakingVoice} />
+
+      <ComprehensionEditor questions={questions} onChange={setQuestions} />
 
       <Field label="Dán JSON vào đây" hint="Tự động điền danh sách câu bên dưới">
         <Textarea

@@ -42,6 +42,8 @@ import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { alignDictation, buildDictationHint, describeErrors } from '@/lib/dictation-scoring';
 import { parseSentences, wholeClip } from '@/lib/lesson-audio';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
+import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
+import { lessonPlays, savedComprehension, usableQuestions } from '@/lib/listening-questions';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
 import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
@@ -72,6 +74,7 @@ function ResultScreen({
   sentences,
   results,
   totalScore,
+  comprehension,
   submissions,
   leaderboard,
   currentStudentName,
@@ -82,6 +85,7 @@ function ResultScreen({
   sentences: DictationSentence[];
   results: DictationResult[];
   totalScore: number;
+  comprehension?: { correct: number; total: number } | null;
   submissions: Submission[];
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
@@ -102,6 +106,11 @@ function ResultScreen({
         <div>
           <Badge variant={verdict.tone}>{verdict.label}</Badge>
         </div>
+        {comprehension && (
+          <p className="text-sm text-muted-foreground">
+            Nghe hiểu: <span className="font-semibold text-foreground">{comprehension.correct}/{comprehension.total}</span> câu đúng
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
           {onOpenLeaderboard && (
             <Button variant="secondary" size="sm" onClick={onOpenLeaderboard} className="min-h-[44px]">
@@ -155,6 +164,7 @@ function DictationExercisePageContent() {
   const [completedIdx, setCompletedIdx] = useState<Set<number>>(new Set());
   const [feedback, setFeedback] = useState<'wrong' | 'correct' | null>(null);
   const [showDone, setShowDone] = useState(false);
+  const [compAnswers, setCompAnswers] = useState<Record<number, string> | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [savedSubmission, setSavedSubmission] = useState<Submission | null>(null);
   const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
@@ -213,6 +223,10 @@ function DictationExercisePageContent() {
     };
   }, [assignmentId]);
 
+  // Lessons with comprehension questions start with a whole-passage listen; it needs the lesson's own audio file.
+  const questions = useMemo(() => usableQuestions(assignment?.questions), [assignment]);
+  const needsComp = questions.length > 0 && compAnswers === null && !showDone && wholeClip(sentences) !== null;
+
   const speakCurrent = useCallback(() => {
     if (sentences[currentIdx]) play(sentences[currentIdx], speed);
   }, [sentences, currentIdx, speed, play]);
@@ -231,15 +245,15 @@ function DictationExercisePageContent() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Control' && !e.repeat && !showDone) replayCurrent();
+      if (e.key === 'Control' && !e.repeat && !showDone && !needsComp) replayCurrent();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showDone, replayCurrent]);
+  }, [showDone, needsComp, replayCurrent]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout | undefined;
-    if (sentences.length > 0 && !showDone) {
+    if (sentences.length > 0 && !showDone && !needsComp) {
       timer = setTimeout(() => {
         if (isMounted.current) speakCurrent();
       }, 400);
@@ -250,7 +264,7 @@ function DictationExercisePageContent() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [currentIdx, sentences.length, showDone, speakCurrent]);
+  }, [currentIdx, sentences.length, showDone, needsComp, speakCurrent]);
 
   const results = useMemo<DictationResult[]>(
     () =>
@@ -276,6 +290,7 @@ function DictationExercisePageContent() {
         results,
         durationMs: Date.now() - startTimeRef.current,
         details: { scoringVersion: 2 },
+        quizAnswers: compAnswers ? questions.map((q) => ({ questionId: q.id, studentAnswer: compAnswers[q.id] ?? '' })) : undefined,
       });
       if (!isMounted.current) return;
       if (studentName) {
@@ -301,7 +316,7 @@ function DictationExercisePageContent() {
     } finally {
       if (isMounted.current) setIsSubmitting(false);
     }
-  }, [assignmentId, isSubmitting, results, router, sentences.length, studentName]);
+  }, [assignmentId, compAnswers, isSubmitting, questions, results, router, sentences.length, studentName]);
 
   const isAllSentencesDone = sentences.length > 0 && completedIdx.size >= sentences.length;
   const {
@@ -383,6 +398,7 @@ function DictationExercisePageContent() {
     setCompletedIdx(new Set());
     setFeedback(null);
     setShowDone(false);
+    setCompAnswers(null);
     setSavedSubmission(null);
     setShowLeaderboardModal(false);
     setSubmitError(null);
@@ -455,7 +471,7 @@ function DictationExercisePageContent() {
       backHref="/"
     >
       <div className="space-y-5">
-        {!showDone && (
+        {!showDone && !needsComp && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="tabular-nums">
               Câu {currentIdx + 1} / {sentences.length} · Đã xong {completedIdx.size}/{sentences.length}
@@ -469,6 +485,7 @@ function DictationExercisePageContent() {
             sentences={sentences}
             results={results}
             totalScore={computedTotalScore}
+            comprehension={savedComprehension(savedSubmission?.details)}
             submissions={getSubmissions().filter((s) => s.assignmentId === assignmentId)}
             leaderboard={leaderboard}
             currentStudentName={studentName}
@@ -476,6 +493,8 @@ function DictationExercisePageContent() {
             onRestart={handleRestart}
             onBack={() => router.push('/')}
           />
+      ) : needsComp ? (
+        <ComprehensionStage sentences={sentences} questions={questions} plays={lessonPlays(assignment.questions)} onFinish={setCompAnswers} />
       ) : sentences.length === 0 ? (
         <EmptyState
           icon={<Headphones className="h-5 w-5" />}
