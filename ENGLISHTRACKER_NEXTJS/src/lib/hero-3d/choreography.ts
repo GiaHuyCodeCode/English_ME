@@ -1,4 +1,4 @@
-import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, naturalJoints, type DanceJoints, type Vec3 } from './dances-3d';
+import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, mixJoints, naturalJoints, type DanceJoints, type Vec3 } from './dances-3d';
 
 /**
  * Turns the move library into a routine for a whole song. Everyone on stage follows the same routine, so it is a
@@ -74,20 +74,15 @@ export function moveAt(c: Choreography, timeSec: number, bpm: number): MoveAt {
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, w: number) => a + (b - a) * w;
-const mixV = (a: Vec3, b: Vec3, w: number): Vec3 => [mix(a[0], b[0], w), mix(a[1], b[1], w), mix(a[2], b[2], w)];
-
-/** Shortest-way blend of two yaw angles so a spin fades into a standing move without unwinding. */
-function mixYaw(a: number, b: number, w: number): number {
-  let d = (b - a) % (Math.PI * 2);
-  if (d > Math.PI) d -= Math.PI * 2;
-  if (d < -Math.PI) d += Math.PI * 2;
-  return a + d * w;
-}
 
 const flip = (v: Vec3): Vec3 => [v[0], -v[1], -v[2]];
 /** The same move as a mirror image: left and right swap and every sideways or twisting angle reverses. */
 function mirror(j: DanceJoints): DanceJoints {
-  return { rootYaw: -j.rootYaw, hipsY: j.hipsY, spine: flip(j.spine), head: flip(j.head), armL: flip(j.armR), armR: flip(j.armL), legL: flip(j.legR), legR: flip(j.legL) };
+  return {
+    rootYaw: -j.rootYaw, hipsY: j.hipsY, hips: j.hips && flip(j.hips), shift: j.shift && [-j.shift[0], j.shift[1]],
+    elbowL: j.elbowR, elbowR: j.elbowL, kneeL: j.kneeR, kneeR: j.kneeL,
+    spine: flip(j.spine), head: flip(j.head), armL: flip(j.armR), armR: flip(j.armL), legL: flip(j.legR), legR: flip(j.legL),
+  };
 }
 const danced = (c: Choreography, phrase: number, move: number, t: number, bpm: number): DanceJoints => {
   const j = naturalJoints(move, t, bpm);
@@ -99,19 +94,8 @@ export function choreoJoints(c: Choreography, timeSec: number, bpm: number): Dan
   const now = danced(c, at.phrase, at.move, timeSec, bpm);
   if (at.from === null) return now;
   const old = danced(c, at.phrase - 1, at.from, timeSec, bpm);
-  const w = 1 - (1 - at.blend) ** 3;
-  return {
-    rootYaw: mixYaw(old.rootYaw, now.rootYaw, w),
-    hipsY: mix(old.hipsY, now.hipsY, w),
-    spine: mixV(old.spine, now.spine, w),
-    head: mixV(old.head, now.head, w),
-    armL: mixV(old.armL, now.armL, w),
-    armR: mixV(old.armR, now.armR, w),
-    legL: mixV(old.legL, now.legL, w),
-    legR: mixV(old.legR, now.legR, w),
-  };
+  return mixJoints(old, now, 1 - (1 - at.blend) ** 3);
 }
-
 
 /** How a hero moves across the stage, in percent of the stage width (x, right is positive) and a little in depth (y, towards the audience is positive). */
 export interface Travel { x: number; y: number }

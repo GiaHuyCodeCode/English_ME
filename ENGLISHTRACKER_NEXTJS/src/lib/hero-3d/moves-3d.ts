@@ -141,13 +141,21 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
     if (ctx.dance) {
       const d = ctx.dance;
       rig.root.rotation.set(0, d.rootYaw, 0);
-      rig.hips.position.set(0, d.hipsY, 0);
+      const [x, z] = d.shift ?? [0, 0];
+      const cos = Math.cos(d.rootYaw), sin = Math.sin(d.rootYaw);
+      // The shift is measured on the stage; the hips hang inside the turned body.
+      rig.hips.position.set(x * cos - z * sin, d.hipsY, x * sin + z * cos);
+      rig.hips.rotation.set(...(d.hips ?? [0, 0, 0]));
       rig.spine.rotation.set(...d.spine);
       rig.head.rotation.set(...d.head);
       rig.armL.rotation.set(...d.armL);
       rig.armR.rotation.set(...d.armR);
       rig.legL.rotation.set(...d.legL);
       rig.legR.rotation.set(...d.legR);
+      rig.elbowL.rotation.x = d.elbowL ?? 0;
+      rig.elbowR.rotation.x = d.elbowR ?? 0;
+      rig.kneeL.rotation.x = d.kneeL ?? 0;
+      rig.kneeR.rotation.x = d.kneeR ?? 0;
     } else if (ctx.livingJoints) {
       const j = ctx.livingJoints;
       rig.root.rotation.set(0, j.rootYaw, 0);

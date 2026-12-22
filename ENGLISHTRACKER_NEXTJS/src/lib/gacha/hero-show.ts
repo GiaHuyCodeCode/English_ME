@@ -3,12 +3,6 @@ import type { ChibiCombatPose } from '../hero-3d/registry';
 /** Tempo of the dance on the hero's detail card. */
 export const SHOW_BPM = 116;
 
-/** Height of the hero's jump (0..1): six beats of dancing, then two jumps to close every bar of eight. */
-export function hopAt(sec: number): number {
-  const beat = ((sec * SHOW_BPM) / 60) % 8;
-  return beat < 6 ? 0 : Math.abs(Math.sin(Math.PI * beat));
-}
-
 const ULTI_SEC = 2.8;
 /** Long enough for the last effect to burn out before the next round. */
 const REST_SEC = 1.2;

@@ -3,7 +3,7 @@
 import { Canvas, useFrame } from '@react-three/fiber';
 import { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { DANCE_COUNT, danceStyleForSeat } from '@/lib/hero-3d/dances-3d';
+import { danceStyleForSeat, KPOP_NAMES } from '@/lib/hero-3d/dances-3d';
 import { vehicleFor, type Vehicle } from '@/lib/pvp/race';
 import { terrainAtS, sampleAt, type RaceMap } from '@/lib/pvp/race-map';
 import { DODGE, chaseCamera, laneMotion } from '@/lib/pvp/race-motion';
@@ -399,7 +399,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           <group key={p.studentId} ref={(g) => { groups.current[p.studentId] = g; }}>
             <group ref={(g) => { bodies.current[p.studentId] = g; }}>
               <RaceRig3D motion={linkOf(p.studentId).motion} vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
-                dance={dancing[p.studentId] !== undefined ? danceStyleForSeat(DANCE_COUNT - 24 + (dancing[p.studentId] * 5) % 24) : null} steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} form={formForStreak(race.streaks[p.studentId] ?? 0)} calm={reducedMotion} />
+                dance={dancing[p.studentId] !== undefined ? danceStyleForSeat((dancing[p.studentId] * 5) % KPOP_NAMES.length) : null} steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} form={formForStreak(race.streaks[p.studentId] ?? 0)} calm={reducedMotion} />
             </group>
             <mesh ref={(m) => { shadows.current[p.studentId] = m; }} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
               <circleGeometry args={[1, 18]} /><meshBasicMaterial color="#000000" transparent opacity={0.28} depthWrite={false} />

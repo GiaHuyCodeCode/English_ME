@@ -25,7 +25,7 @@ import { bossWarmFrames, type BossFrame } from './boss-poses-3d';
 import { gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
 import { hurtStill, hurtStyleOf, hurtWarmFrames, type HurtFrame } from './hero-hurt-3d';
 import { familyOf } from './combat-keys-3d';
-import { danceJoints, type DanceJoints } from './dances-3d';
+import type { DanceJoints } from './dances-3d';
 import { poseHeld, type Held } from './held-items';
 import {
   createSharedHero3DSkeleton,
@@ -394,9 +394,7 @@ export interface DrawHero3DOptions {
   hurtFrame?: HurtFrame | null;
   /** The hero gathering power before its ultimate; wins over `pose`. */
   gatherFrame?: GatherFrame | null;
-  /** Audition: draw the standing hero mid-dance (style from `danceStyleForSeat`, tempo in beats per minute). */
-  dance?: { style: number; bpm: number };
-  /** Audition: joint angles already worked out (e.g. a crossfade between two moves); wins over `dance`. */
+  /** Audition: joint angles of the standing hero mid-dance. */
   danceJoints?: DanceJoints;
   /** Hero Living Rhythm: idle/groove joint angles. */
   livingJoints?: LivingJoints;
@@ -470,7 +468,7 @@ function render3DDirect(
     time: opts.time ?? 0,
     tier,
     isUlti,
-    dance: opts.danceJoints ?? (opts.dance ? danceJoints(opts.dance.style, opts.time ?? 0, opts.dance.bpm) : undefined),
+    dance: opts.danceJoints,
     livingJoints: opts.livingJoints,
     blink: opts.blink,
     alt: opts.alt,
