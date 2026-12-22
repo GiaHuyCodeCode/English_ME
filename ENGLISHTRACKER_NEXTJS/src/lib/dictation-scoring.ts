@@ -303,7 +303,7 @@ export function describeErrors(ops: DictationOp[]): string[] {
   );
 }
 
-const LETTER = /[\p{L}\p{N}]/u;
+const LETTER = /[A-Za-z0-9\u00C0-\u024F]/;
 const mask = (word: string, showFirst: boolean) => {
   let shown = !showFirst;
   return Array.from(word, (ch) => {

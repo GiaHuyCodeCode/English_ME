@@ -18,6 +18,8 @@ test('the whole passage needs every sentence in the same file', () => {
   assert.equal(wholeClip([s(), s({ audioUrl: '/api/media/b' })]), null);
   assert.equal(wholeClip([s(), s({ audioUrl: '' })]), null);
   assert.equal(wholeClip([]), null);
+  assert.equal(wholeClip([s(), s({ startTime: 8, endTime: 9 })]), null, 'a sentence was removed in between');
+  assert.equal(wholeClip([s({ startTime: 4, endTime: 5 }), s()]), null, 'reordered');
 });
 
 test('sentences are read from an array, JSON and doubly encoded JSON', () => {

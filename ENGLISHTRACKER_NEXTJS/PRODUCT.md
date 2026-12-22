@@ -17,7 +17,7 @@ web
 
 ## Positioning
 
-Khác với ứng dụng học đại trà kiểu game-hóa nặng tính giải trí, Mê English kết nối trực tiếp lịch học do giáo viên thiết kế với dữ liệu luyện tập thực tế của từng học viên trong lớp: chấm điểm fuzzy-match 80%, đồng bộ 5 mốc lặp lại ngắt quãng, và theo dõi từng câu nghe chép / phát âm trên cùng một nguồn dữ liệu PostgreSQL.
+Khác với ứng dụng học đại trà kiểu game-hóa nặng tính giải trí, Mê English kết nối trực tiếp lịch học do giáo viên thiết kế với dữ liệu luyện tập thực tế của từng học viên trong lớp: chấm điểm fuzzy-match 80% (riêng nghe chép chấm đúng chính tả từng từ), đồng bộ 5 mốc lặp lại ngắt quãng, và theo dõi từng câu nghe chép / phát âm trên cùng một nguồn dữ liệu PostgreSQL.
 
 ## Operating Context
 
@@ -27,7 +27,7 @@ Khác với ứng dụng học đại trà kiểu game-hóa nặng tính giải 
 
 ## Capabilities and Constraints
 
-- **8 dạng bài tập & logic bất biến:** `vocabulary`, `multiple_choice`, `vocab_context`, `rewrite_vocab`, `dictation`, `shadowing`, `grammar` (PDF), `repetition` (SR 5 stage). Thuật toán fuzzy match 80%, `useSpeechRecognition` session guard, API routes `/api/*`, và `src/lib/local-store.ts` phải giữ nguyên hành vi.
+- **8 dạng bài tập & logic bất biến:** `vocabulary`, `multiple_choice`, `vocab_context`, `rewrite_vocab`, `dictation`, `shadowing`, `grammar` (PDF), `repetition` (SR 5 stage). Thuật toán fuzzy match 80% (trừ `dictation`: căn từ, đúng chính tả), `useSpeechRecognition` session guard, API routes `/api/*`, và `src/lib/local-store.ts` phải giữ nguyên hành vi.
 - **Kiến trúc route:** Tách khu vực Giáo viên khỏi query-param `/?tab=` thành các route riêng rõ ràng (`/teacher/*`), giữ `/` điều hướng phù hợp cho Admin.
 - **Gamification chức năng:** Giữ các tính năng động lực (streak, XP, leaderboard lớp, ghost pace, cổ vũ bạn học) nhưng thể hiện tiết chế ở UI bên ngoài (khung chiến đấu được phép phong phú hơn), rõ số liệu, không emoji thay icon và không hiệu ứng nhấp nháy gây nhiễu.
 - **Tài khoản & bảo mật:** Đăng nhập theo vai trò (`admin` mật khẩu / `student` chọn tên + PIN), khóa màn hình giáo viên (`TeacherLockScreen`), không lộ mật khẩu mặc định hoặc chi tiết hạ tầng (như "PostgreSQL Backend") lên UI người dùng.

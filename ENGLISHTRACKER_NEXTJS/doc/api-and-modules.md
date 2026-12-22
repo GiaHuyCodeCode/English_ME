@@ -17,9 +17,9 @@ Tài liệu tham chiếu các file thực tế trong `d:\English\ENGLISHTRACKER_
 | `/api/daily-trackings`, `/[id]` | `src/app/api/daily-trackings/**` | Lưu & quản lý điểm Daily Tracking gắn ảnh minh chứng. |
 | `/api/vocabulary`, `/vocabulary/sync`, `/api/vocab-progress/*` | `src/app/api/vocab*/**` | Thư viện từ vựng, review 5-stage (`1,3,7,14,30`), import ngoài, recalculate SRS. |
 | `/api/gamification/{badges,profiles,stats,ghost-pace,encouragements}` | `src/app/api/gamification/*/route.ts` | Huy hiệu, streak, Ghost Pace, leaderboard & cổ vũ bạn học. |
-| `/api/media/upload`, `/api/media/[fileId]` | `src/app/api/media/**` | Upload multipart & stream PDF/ảnh từ Docker Volume backend Java. |
+| `/api/media/upload`, `/api/media/[fileId]` | `src/app/api/media/**` | Upload multipart & stream PDF/ảnh/MP3 từ Docker Volume backend Java. |
 | `/api/admin/{integrity-check,clear-all-data}` | `src/app/api/admin/*/route.ts` | Kiểm tra toàn vẹn DB & xóa sạch dữ liệu (yêu cầu xác thực lại mật khẩu Giáo viên). |
-| `/api/ai-feedback`, `/api/fetch-dictation`, `/api/transcribe`, `/api/proxy-pdf` | `src/app/api/*/route.ts` | API phụ trợ giữ tại Next.js (Gemini feedback, scraper, speech mock, fallback proxy PDF chống SSRF). |
+| `/api/fetch-dictation`, `/api/transcribe`, `/api/proxy-pdf` | `src/app/api/*/route.ts` | API phụ trợ giữ tại Next.js (scraper, speech mock, fallback proxy PDF chống SSRF). |
 
 ---
 

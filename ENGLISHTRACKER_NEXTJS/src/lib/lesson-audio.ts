@@ -33,7 +33,12 @@ export function sentenceClip(s?: DictationSentence): Clip | null {
 export function wholeClip(sentences: DictationSentence[]): Clip | null {
   const clips = sentences.map(sentenceClip);
   const first = clips[0];
-  if (!first || clips.some((c) => !c || c.url !== first.url)) return null;
+  // A removed or reordered sentence leaves a hole, and playing straight through would no longer match the text.
+  const continuous = clips.every((c, i) => {
+    const prev = clips[i - 1];
+    return c && c.url === first?.url && (!prev || (c.start >= prev.end - 0.01 && c.start - prev.end < 1));
+  });
+  if (!first || !continuous) return null;
   return { url: first.url, start: first.start, end: (clips[clips.length - 1] as Clip).end };
 }
 

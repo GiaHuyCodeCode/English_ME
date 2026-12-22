@@ -17,7 +17,7 @@ flowchart LR
 
     subgraph BFF["Next.js 14 BFF Proxy (d:/English/ENGLISHTRACKER_NEXTJS :3000)"]
         Proxy["/api/auth/*, /api/bootstrap, /api/assignments/*, /api/submissions/*, /api/sr/*, /api/students/*, /api/daily-trackings/*, /api/vocabulary/*, /api/vocab-progress/*, /api/gamification/*, /api/media/*, /api/admin/*"]
-        Aux["API Phụ trợ: /api/ai-feedback (Gemini), /api/fetch-dictation, /api/transcribe, /api/proxy-pdf (Drive Fallback)"]
+        Aux["API Phụ trợ: /api/fetch-dictation, /api/transcribe, /api/proxy-pdf (Drive Fallback)"]
     end
 
     subgraph Backend["Spring Boot 3 Backend (d:/English/ENGLISHTRACKER_BACKEND :8080)"]
@@ -54,6 +54,6 @@ flowchart LR
 
 ## 3. Lưu trữ Tệp & Tích hợp Phụ trợ
 
-- **Media Upload & Stream (`/api/media/upload`, `/api/media/[fileId]`):** PDF bài Grammar (`<= 15MB`) và ảnh minh chứng `DailyTracking` (`<= 10MB`) được kiểm tra magic bytes và lưu vào Docker Volume `/app/storage`.
+- **Media Upload & Stream (`/api/media/upload`, `/api/media/[fileId]`):** PDF bài Grammar (`<= 15MB`) ảnh minh chứng `DailyTracking` (`<= 10MB`) và audio bài nghe (MP3 `<= 4MB`, chỉ giáo viên tải lên) được kiểm tra magic bytes và lưu vào Docker Volume `/app/storage`.
 - **Fallback Google Drive (`/api/proxy-pdf`):** Giữ lại tại Next.js (đã bổ sung chặn SSRF) để đọc các URL PDF bên ngoài/Drive cũ nếu có.
-- **AI & Speech:** Giữ `/api/ai-feedback` (Gemini + fallback), `/api/fetch-dictation`, `/api/transcribe` tại Next.js Server.
+- **AI & Speech:** Giữ `/api/fetch-dictation`, `/api/transcribe` tại Next.js Server.
