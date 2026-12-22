@@ -61,6 +61,29 @@ class SubmissionServiceTest {
     }
 
     @Test
+    void aCatchupLessonIsFiledOnTheDayTheStudentReallyDidItNotOnItsCreationDay() {
+        var catchup = mock(CatchupService.class);
+        when(catchup.isPersonal()).thenReturn(true);
+        service.setCatchup(catchup);
+        StudentEntity student = student("Mới");
+        AssignmentEntity assign = mcAssignment("old-1", false, Instant.now().minusSeconds(10 * 86_400L));
+        when(catchup.isCatchupLesson(student.getId(), "old-1")).thenReturn(true);
+        when(assignments.findById("old-1")).thenReturn(Optional.of(assign));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("old-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Instant before = Instant.now();
+        service.submit(mcRequest("old-1", 1, "A", 10_000), student.getId(), false, null);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(SubmissionEntity.class);
+        verify(submissions).save(captor.capture());
+        SubmissionEntity saved = captor.getValue();
+        assertFalse(saved.getSubmittedAt().isBefore(before), "submitted today, not at 23:59 of the creation day");
+        assertEquals(saved.getSubmittedAt(), saved.getCompletedAt());
+    }
+
+    @Test
     void submitInPersonalModeStoresRealCompletionTimeNotTheCreationDay() {
         var catchup = mock(CatchupService.class);
         when(catchup.isPersonal()).thenReturn(true);

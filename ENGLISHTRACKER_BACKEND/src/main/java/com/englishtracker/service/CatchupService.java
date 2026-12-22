@@ -146,6 +146,11 @@ public class CatchupService {
         });
     }
 
+    /** True when this lesson was handed to the student as a catch-up lesson (open or finished). */
+    public boolean isCatchupLesson(UUID studentId, String assignmentId) {
+        return grants.findByStudentIdAndAssignmentId(studentId, assignmentId).isPresent();
+    }
+
     /** Students who did this lesson as catch-up (their result stays off the lesson's leaderboard). */
     public Set<UUID> catchupStudentIds(String assignmentId) {
         return grants.findByAssignmentId(assignmentId).stream()

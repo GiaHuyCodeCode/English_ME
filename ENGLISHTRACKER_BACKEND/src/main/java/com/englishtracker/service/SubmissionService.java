@@ -206,7 +206,11 @@ public class SubmissionService {
         sub.setStudent(student);
         sub.setTeacherSynced(false);
         // A submission counts on the day its assignment was created, even when the student finishes it days later.
-        sub.setSubmittedAt(creationDaySubmissionTime(assignment, now));
+        // Exception: a catch-up lesson is old by design, so it counts on the day the student really did it
+        // (otherwise a lesson done on 21/12 would be filed at 23:59 of its creation day, long before the student joined).
+        boolean catchupLesson = !isAdmin && catchup != null && catchup.isPersonal()
+                && catchup.isCatchupLesson(student.getId(), assignment.getId());
+        sub.setSubmittedAt(catchupLesson ? now : creationDaySubmissionTime(assignment, now));
         // Stamped only in personal SRS mode: the schedule then follows the real hand-in time. Fixed here, at submit
         // time, so a later flip of the teacher's switch never re-times it.
         sub.setCompletedAt(catchup != null && catchup.isPersonal() ? now : null);
