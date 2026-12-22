@@ -142,3 +142,9 @@ test('openingAriaLabel hides heroName before reveal and includes it once reveale
   assert.ok(!openingAriaLabel('Gojo Satoru', false).includes('Gojo Satoru'));
   assert.ok(openingAriaLabel('Gojo Satoru', true).includes('Gojo Satoru'));
 });
+
+test('text on the hero accent always reads (large text, 3:1 or better)', async () => {
+  const { onAccent } = await import('../components/gacha/opening/fact-stage.ts');
+  assert.equal(onAccent('#38bdf8'), '#101808');
+  assert.equal(onAccent('#6b21a8'), '#ffffff');
+});

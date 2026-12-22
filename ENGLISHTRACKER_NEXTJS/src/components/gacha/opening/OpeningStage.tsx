@@ -17,8 +17,7 @@ import { PixelChest, CHEST_LOOK } from '../PixelChest';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
 import { sceneFor } from './scene';
-import { heroPlacement } from './hero-placement';
-import { FactionTag } from '../FactionCrest';
+import { FEET, heroPlacement } from './hero-placement';
 import { heroEntry } from '../HeroCard';
 import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
@@ -32,6 +31,7 @@ import {
   buildOpeningWarmList,
   canFastForward,
   factStageFxPlan,
+  onAccent,
   openingAriaLabel,
   resolveStageTone,
 } from './fact-stage';
@@ -97,10 +97,8 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     return () => window.removeEventListener('resize', read);
   }, []);
   const portrait = view.h > view.w;
-  // Stand beside the artwork so its face stays visible; a hero without artwork keeps the middle.
-  const [hasArt, setHasArt] = useState(true);
-  const place = heroPlacement(view.w, view.h, hasArt);
-  const heroY = (view.h * place.foot) / 100 - 24 * place.scale;
+  const place = heroPlacement(view.w, view.h);
+  const heroY = (view.h * place.foot) / 100 - 24 * FEET * place.scale;
   const fxScale = Math.max(3, Math.round(Math.min(view.w / 320, view.h / 180)));
 
   const [phase, setPhase] = useState<'bag' | 'play' | 'done'>('bag');
@@ -213,7 +211,6 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   // Preload both spin artwork and the eager chibi sprite so Fact 3 silhouette and flip render immediately.
   useEffect(() => {
     const img = new Image();
-    img.onerror = () => setHasArt(false);
     img.src = `/heroes/art/${result.heroId}.webp`;
     preloadHeroSprite(result.heroId, form);
   }, [result.heroId, form]);
@@ -303,7 +300,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             fx.current.spawn(PFX[burst], { x: w * 0.1, y: h * 0.6, floorY: h * 0.86, scale: fxScale, seed: 21 + (step.factIndex ?? 0), palette: fxPalette }, now);
             fx.current.spawn(PFX[burst], { x: w * 0.9, y: h * 0.6, floorY: h * 0.86, scale: fxScale, seed: 31 + (step.factIndex ?? 0), palette: fxPalette }, now);
           } else if (step.kind === 'flip') {
-            fx.current.spawn(PFX.hitSpark, { x: (w * place.x) / 100, y: heroY, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
+            fx.current.spawn(PFX.hitSpark, { x: w / 2, y: heroY, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
           }
         }
       }
@@ -344,7 +341,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           ? { fakeoutGold: step.factIndex === 2 && result.legendary && !pityHit }
           : undefined,
     );
-  }, [step, stepKey, dark, main, hot, result.heroId, result.legendary, pityHit, fxScale, fxPlan, place.x, heroY]);
+  }, [step, stepKey, dark, main, hot, result.heroId, result.legendary, pityHit, fxScale, fxPlan, heroY]);
 
   if (!hero || !mounted) return null;
 
@@ -386,10 +383,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const factDur = step?.kind === 'fact' ? step.dur : 2.2;
   const style = {
     '--accent': main,
+    '--on-accent': onAccent(main),
     '--hot': hot,
     '--tear-dur': `${tearDur}s`,
     '--fact-dur': `${factDur}s`,
-    '--hero-x': `${place.x}%`,
     '--hero-foot': `${place.foot}%`,
     // Where the hero's body is centred (its feet sit on the slot line): the aura and the shockwave centre here.
     '--hero-cy': `${Math.round(heroY)}px`,
@@ -434,7 +431,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   return createPortal(
     <div
       ref={stageRef}
-      className={`${styles.stage} ${place.side ? styles.side : ''}`}
+      className={`${styles.stage} ${place.split ? styles.split : ''}`}
       style={style}
       role="dialog"
       aria-modal="true"
@@ -445,7 +442,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       onPointerCancel={onUp}
     >
       {onStage ? (
-        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} backdrop={<HeroBackdrop heroId={result.heroId} onMissing={() => setHasArt(false)} />} board={showBanner ? (
+        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} backdrop={<HeroBackdrop heroId={result.heroId} />} board={showBanner ? (
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
@@ -503,8 +500,9 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           </div>
         </div>
       )}
+      {kind === 'starUp' && <StarUpCeremony heroId={result.heroId} from={result.starBefore} to={result.starAfter} name={hero.name} scale={place.scale} />}
       {kind === 'flip' && <div className={styles.shock} />}
-      <div className={styles.lower} aria-live="polite">
+      <div className={`${styles.lower} ${showBanner || kind === 'starUp' ? styles.reveal : ''}`} aria-live="polite">
         {phase === 'bag' && (
           <>
             <div className={styles.ring} style={{ '--p': `${Math.round(held * 100)}%` } as CSSProperties}><i /></div>
@@ -518,14 +516,17 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
         )}
         {showBanner && (
           <>
-            {result.isNew && <span className={styles.new}>New</span>}
-            <div className={styles.name}>{hero.name}</div>
-            <div className={styles.stars} aria-label={formLabel(result.starAfter)}>{formLabel(result.starAfter)}</div>
-            {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
-            <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank} style={{ '--rank': rank.hue } as CSSProperties}>
-              <FactionTag school={hero.school} />
-              <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
-              <span className={styles.origin}>{hero.character} · {hero.work}</span>
+            <div className={styles.title}>
+              {result.isNew && <span className={styles.new}>New</span>}
+              <div className={styles.name}>{hero.name}</div>
+              <div className={styles.stars} aria-label={formLabel(result.starAfter)}>{formLabel(result.starAfter)}</div>
+              {/* Rank, style and series are already on the board; only Huyền Thoại earns a second mention. Laid out before the finale so nothing jumps. */}
+              {hero.rank === 'huyen_thoai' && (
+                <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank}>
+                  <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
+                </div>
+              )}
+              {!result.isNew && (kind === 'mpSurge' || finaleOn) && <MpSurge gained={result.mpGained} />}
             </div>
           </>
         )}
@@ -535,8 +536,13 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             <div className={styles.legend}>Legendary</div>
           </>
         )}
-        {kind === 'starUp' && <StarUpCeremony heroId={result.heroId} from={result.starBefore} to={result.starAfter} name={hero.name} />}
-        {!result.isNew && (kind === 'mpSurge' || finaleOn) && <MpSurge gained={result.mpGained} />}
+        {kind === 'starUp' && (
+          <div className={styles.title}>
+            <div className={styles.name}>{hero.name}</div>
+            <div className={styles.stars} aria-label={`Lên ${formLabel(result.starAfter)}`}>{formLabel(result.starAfter)}</div>
+            <div className={styles.hint}>Lên hình thái mới</div>
+          </div>
+        )}
         {showBanner && (
           <button
             type="button"
