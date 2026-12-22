@@ -1,7 +1,21 @@
 {
-  "status": "LOCKED",
+  "status": "APPROVED",
   "skill": "risk-management",
   "version": "4.0",
-  "revoked_at": "2026-12-22T04:13:33.452804+00:00",
-  "reason": "Task completed"
+  "entity": "Assignment|Submission|Audio|UI",
+  "mode": "mode3",
+  "approved_scopes": [
+    "ENGLISHTRACKER_NEXTJS/**",
+    "ENGLISHTRACKER_BACKEND/src/**"
+  ],
+  "checks": {
+    "fmea": true,
+    "premortem": true,
+    "invariants": true,
+    "seven_axis": true
+  },
+  "report_path": "",
+  "summary": "Listening step 1: exact-word dictation scoring (fuzzy 80% kept elsewhere), sentence audio player with device-voice fallback, in-browser TTS, admin-only MP3 storage. Legacy sentences (numeric id, passage JSON, no endTime) stay supported; old scores untouched; stale clips detached on text edit; autoplay block handled; double submit guard kept.",
+  "approved_at": "2026-12-22T05:43:57.714510+00:00",
+  "expires_at": "2026-12-22T06:43:57.714510+00:00"
 }

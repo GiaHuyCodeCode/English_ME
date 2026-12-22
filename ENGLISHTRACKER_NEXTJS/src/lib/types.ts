@@ -22,6 +22,14 @@ export interface DictationSentence {
   startTime: number;
   endTime?: number;
   audioUrl?: string;
+  /** Who says the sentence in a generated conversation. */
+  speaker?: string;
+  /** Kokoro voice id the clip was made with. */
+  voice?: string;
+  /** What the voice reads when it must differ from the text, e.g. a spelled-out name. */
+  sayAs?: string;
+  /** What the clip was made from; when it no longer matches, the clip is out of date. */
+  clipKey?: string;
 }
 
 export interface DictationResult {
