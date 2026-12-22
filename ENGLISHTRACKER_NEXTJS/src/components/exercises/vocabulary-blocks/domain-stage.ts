@@ -43,6 +43,9 @@ export function mix(a: string, b: string, t: number): string {
 }
 
 const SKY_BANDS = 8;
+/** The domain replaces the boss's backdrop, and stays dark enough for the fighters to stand out against it. */
+const SKY_ALPHA = 0.92;
+const SKY_TINT = 0.27;
 
 function paintSky(ctx: CanvasRenderingContext2D, v: UltiStageView, reveal: number, alpha: number) {
   const horizon = v.floorY;
@@ -51,7 +54,7 @@ function paintSky(ctx: CanvasRenderingContext2D, v: UltiStageView, reveal: numbe
     // The sky falls from the top: a band appears when the reveal reaches it.
     if (i / SKY_BANDS > reveal) break;
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = mix(v.dark, v.main, (i / (SKY_BANDS - 1)) * 0.38);
+    ctx.fillStyle = mix(v.dark, v.main, (i / (SKY_BANDS - 1)) * SKY_TINT);
     ctx.fillRect(0, i * bandH, v.width, bandH + 1);
   }
   ctx.globalAlpha = alpha * 0.92;
@@ -263,10 +266,11 @@ export function resolveDomainHud<T extends DomainHudWarrior>(
 
 export function drawDomain(ctx: CanvasRenderingContext2D, motif: DomainMotif, u: number, v: UltiStageView) {
   if (u <= DOMAIN_FROM || u >= DOMAIN_TO) return;
-  const alpha = 0.62 * band(u, DOMAIN_FROM, DOMAIN_TO, 0.1);
+  const up = band(u, DOMAIN_FROM, DOMAIN_TO, 0.1);
+  const alpha = 0.62 * up;
   if (alpha <= 0.01) return;
   ctx.save();
-  sky(ctx, v, Math.min(1, (u - DOMAIN_FROM) / 0.12), alpha);
+  sky(ctx, v, Math.min(1, (u - DOMAIN_FROM) / 0.12), SKY_ALPHA * up);
   MOTIF[motif](ctx, v, u, alpha);
   ctx.restore();
 }

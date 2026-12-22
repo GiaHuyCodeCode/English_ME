@@ -81,6 +81,8 @@ export interface PixelSpawn {
   zoom?: number;
   /** A repeat tile of a full-screen effect: dropped first when frames run slow. */
   extraTile?: boolean;
+  /** Part of the stage (sky, screen cover): drawn first and softened. */
+  scenery?: boolean;
   /** When true, suppresses full-screen transitions/* cues inside technique() (used on normal attacks & ulti combo beats). */
   suppressTransitions?: boolean;
 }
@@ -108,6 +110,21 @@ const isTransitionMod = (fxName: string, mod?: FxModule) =>
 
 /** Up to this much wider than its drawing, an arena gets one enlarged weather tile instead of two. */
 const MAX_ZOOM = 1.35;
+/** Weather and screen covers are the stage, not the blow: always behind the fighters, and this much of their strength. */
+const SCENERY_ALPHA = 0.45;
+/** Weather drawn as a whole sky (a 320 px box), not a single cloud. */
+const isSky = (mod: FxModule) => Boolean(mod.meta?.tags?.includes('weather') && (mod.meta.size?.[0] ?? 0) >= 320);
+const isCover = (mod: FxModule) => Boolean(mod.meta?.tags?.includes('transition'));
+/** Thins everything drawn so far in a frame (real alpha: a dithered fade would break rain into dots). */
+function soften(f: ReturnType<typeof createFrame>, k: number) {
+  const { color, light } = f;
+  for (let i = 0; i < color.length; i++) {
+    const c = color[i];
+    if (c) color[i] = ((Math.round((c >>> 24) * k) << 24) | (c & 0xffffff)) >>> 0;
+    const l = light[i];
+    if (l) light[i] = ((l & 0xff000000) | (Math.round(((l >>> 16) & 255) * k) << 16) | (Math.round(((l >>> 8) & 255) * k) << 8) | Math.round((l & 255) * k)) >>> 0;
+  }
+}
 const MAX_LIVE_BACK = 8;
 const MAX_LIVE_FRONT = 12;
 /**
@@ -383,6 +400,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     stopAt: number;
     age: number;
     extraTile?: boolean;
+    scenery?: boolean;
     travel?: { kind: 'travel' | 'arc' | 'drop'; x0: number; x1: number; y0: number; y1: number; arcH: number; dur: number };
     layer?: 'back' | 'front';
     cost: number;
@@ -524,7 +542,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     if (at.still) fx.update(Math.min(0.12, duration * 0.3)); // a held frame just after the white core
     const layer = at.layer === 'back' || at.layer === 'front' ? at.layer : undefined;
     fresh = true;
-    live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, travel, layer, cost, role });
+    live.push({ fx, still: !!at.still, born: nowMs, speed, stopAt: loop ? (at.fit ?? duration) : Infinity, age: 0, extraTile: at.extraTile, scenery: at.scenery, travel, layer, cost, role });
     spawned++;
     if (layer === 'back') {
       let backCount = 0;
@@ -566,8 +584,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const hy = at.hy ?? at.y;
     // A screen cover is a 320x180 box drawn from its top-left corner: anchored on a fighter it hid the corner next to
     // it under a dark block, so it always covers the whole arena.
-    const where = mod.meta?.tags?.includes('transition') ? 'screen' : (cue.at ?? 'boss');
-    const motion = cue.motion ?? (cue.travel ? 'travel' : undefined);
+    // A sky does the same: hung on the hero, it stopped short of the far side of the arena.
+    const where = isCover(mod) || isSky(mod) ? 'screen' : (cue.at ?? 'boss');
+    let motion = cue.motion ?? (cue.travel ? 'travel' : undefined);
     const isHorizTravel = motion === 'travel' || motion === 'arc';
     const isDrop = motion === 'drop';
     const resolveCuePalette = (pal: FxCue['palette']): string[] | undefined => {
@@ -593,7 +612,12 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     } else if (where === 'sky') {
       const skyY = Math.max(8, at.floorY / s - 82) * s;
       sky = true;
-      if (isDrop) {
+      if (isDrop && standsOnFloor(mod) && !mod.meta?.tags?.includes('weather') && !CONTACT_OF.get(mod)?.forward) {
+        // A meteor or a tornado comes down by itself onto its own ground: dropped as a whole, that ground hung in the air.
+        sky = false;
+        y = at.floorY;
+        motion = undefined;
+      } else if (isDrop) {
         dropFromY = skyY;
         y = at.y;
       } else {
@@ -625,8 +649,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
           dx,
           dy: 0,
           still,
-          // Full-screen transition wipes belong on the back layer behind fighters & front ulti payoffs unless explicitly set.
-          layer: cue.layer ?? at.layer ?? 'back',
+          layer: 'back',
+          scenery: true,
           actorProxy,
         }, nowMs, { ...(cue.opts ?? {}) });
         return;
@@ -654,7 +678,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
               dx,
               dy: 0,
               still,
-              layer: cue.layer ?? at.layer,
+              layer: 'back',
+              scenery: true,
               actorProxy,
               extraTile: i + j > 0,
             }, nowMs, { ...(cue.opts ?? {}) });
@@ -1006,7 +1031,14 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
             }
           }
           clearFrame(backFrame);
+          let sceneryUp = false;
+          for (const e of live) if (e.scenery) {
+            e.fx.draw(backFrame, undefined);
+            sceneryUp = true;
+          }
+          if (sceneryUp) soften(backFrame, SCENERY_ALPHA);
           for (const e of live) {
+            if (e.scenery) continue;
             if (e.layer === 'back') e.fx.draw(backFrame, undefined);
             else if (e.layer === undefined && e.fx.hasBack) e.fx.draw(backFrame, 'back');
           }

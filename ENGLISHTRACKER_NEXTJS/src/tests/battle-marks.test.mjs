@@ -140,12 +140,57 @@ test('screen covers reach every edge of a wide arena, and none is pinned to a fi
       layer.render(front, W, H, 1, 1 / 30, false, k * 33, back);
       for (const c of [front, back]) {
         let n = 0;
-        for (let i = 3; c.last && i < c.last.length; i += 4) if (c.last[i] > 200) n++;
+        for (let i = 3; c.last && i < c.last.length; i += 4) if (c.last[i] > 90) n++; // softened: the stage darkens, it is never blacked out
         solid = Math.max(solid, n);
       }
     }
     assert.ok(solid > W * H * 0.97, `${fx} covers the whole arena (${Math.round((solid / (W * H)) * 100)}%)`);
   }
+});
+
+test('the sky of an ultimate spans the whole arena, stays behind the fighters and never hides the stage', async () => {
+  const { createPixelFxLayer } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
+  const { probeCanvas } = await import('./contact-probe.mjs');
+  const W = 373, H = 117;
+  // However a cue asks for it: hung on the hero, on the floor, or with no layer at all.
+  for (const cue of [{ fx: 'storm', at: 'hero', layer: 'back' }, { fx: 'rain', at: 'floor' }, { fx: 'blizzard', at: 'screen', layer: 'front' }, { fx: 'slashWipe' }]) {
+    const layer = createPixelFxLayer();
+    const front = probeCanvas(), back = probeCanvas();
+    layer.render(front, W, H, 1, 0, false, 0, back);
+    layer.cue(cue, { x: 310, y: 70, floorY: 105, scale: 1, seed: 7, hx: 70, hy: 80 }, 0, 2);
+    let left = 0, right = 0, strongest = 0;
+    for (let k = 1; k <= 24; k++) {
+      layer.render(front, W, H, 1, 1 / 30, false, k * 33, back);
+      assert.ok(!front.last || !front.last.some((v) => v), `${cue.fx} paints nothing over the fighters`);
+      for (let i = 3; i < back.last.length; i += 4) if (back.last[i]) {
+        const x = ((i - 3) / 4) % W;
+        if (x < 20) left++;
+        if (x >= W - 20) right++;
+        strongest = Math.max(strongest, back.last[i]);
+      }
+    }
+    assert.ok(left > 50 && right > 50, `${cue.fx} reaches both sides (${left}, ${right})`);
+    assert.ok(strongest < 200, `${cue.fx} lets the stage show through (${strongest})`);
+  }
+});
+
+test('what falls onto its own ground keeps that ground on the arena floor', async () => {
+  const { createPixelFxLayer } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
+  const { probeCanvas } = await import('./contact-probe.mjs');
+  const W = 240, H = 117;
+  // Dropped from the sky or simply standing on the floor: the same picture, frame for frame.
+  const shots = [{ fx: 'meteor', at: 'sky', motion: 'drop' }, { fx: 'meteor', at: 'floor' }].map((cue) => {
+    const layer = createPixelFxLayer();
+    const front = probeCanvas(), back = probeCanvas();
+    layer.render(front, W, H, 1, 0, false, 0, back);
+    layer.cue(cue, { x: 170, y: 70, floorY: 105, scale: 1, seed: 7 }, 0, 0.75);
+    return Array.from({ length: 20 }, (_, k) => {
+      layer.render(front, W, H, 1, 1 / 30, false, (k + 1) * 33, back);
+      return front.last ? Buffer.from(front.last).toString('base64') : '';
+    });
+  });
+  assert.ok(shots[0].some(Boolean), 'the meteor shows');
+  assert.ok(shots[0].every((s, i) => s === shots[1][i]), 'its crater never hangs in the air');
 });
 
 test('every hero colour reads on a dark boss once it is mark ink', () => {

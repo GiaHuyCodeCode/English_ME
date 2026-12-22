@@ -2464,19 +2464,20 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         ctx.restore();
       }
 
-      // 1. Finisher charge: the arena darkens and a pixel implosion gathers at the hero.
+      // 1. Finisher charge: the arena darkens (behind the fighters, see 6) and a pixel implosion gathers at the hero.
+      let chargeDim = 0;
       if (inFinisher && hero) {
         const charge = hero.charge;
         const dim = (big ? 0.42 : 0.28) * Math.min(1, charge * 1.4) * (snap.heroMoveT < 0.7 ? 1 : 1 - (snap.heroMoveT - 0.7) / 0.3);
         if (dim > 0.01) {
-          ctx.fillStyle = `rgba(5, 6, 12, ${dim.toFixed(3)})`;
-          ctx.fillRect(0, 0, width, height);
+          chargeDim = dim;
           if (!s.pxCharged) {
             s.pxCharged = true;
             pxLayer.current?.spawn(PFX.implosion, {
               x: hero.rect.x + hero.rect.w * 0.35, y: hero.rect.y + hero.rect.h * 0.55,
               floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed, palette: heroRamp(colors, frame.heroSkillSpec?.warriorId), fit: big ? 0.6 : 0.4,
-            }, frame.nowMs);
+              // over the hero like every blow, but without the dark sphere that swallowed both fighters
+            }, frame.nowMs, { hollow: true });
           }
         }
       }
@@ -2573,7 +2574,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       for (const a of s.after) {
-        ctx.globalAlpha = (big ? 0.55 : 0.42) * (1 - (frame.nowMs - a.t) / afterMs);
+        // An echo shows only where the hero no longer stands: piled on the spot they washed the hero out.
+        const away = hero ? Math.min(1, Math.hypot(a.x - hero.rect.x, a.y - hero.rect.y) / (hero.rect.w * 0.6)) : 1;
+        ctx.globalAlpha = (big ? 0.55 : 0.42) * away * (1 - (frame.nowMs - a.t) / afterMs);
         ctx.drawImage(a.img, a.x, a.y, a.w, a.h);
       }
       ctx.restore();
@@ -2852,6 +2855,14 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           if (dctx) s.domainOn = true;
         }
         drawUltiStage(dctx ?? ctx, heroUltiAt(spec!.warriorId!, spec!.paletteTier)!.staging, ultiU, stageView);
+        if (dctx) s.domainOn = true;
+      }
+
+      if (chargeDim > 0) {
+        const under = dctx ?? ctx;
+        under.globalAlpha = 1;
+        under.fillStyle = `rgba(5, 6, 12, ${chargeDim.toFixed(3)})`;
+        under.fillRect(0, 0, width, height);
         if (dctx) s.domainOn = true;
       }
 
