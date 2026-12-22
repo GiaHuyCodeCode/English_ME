@@ -3,7 +3,7 @@ import { toonMat } from './materials';
 import { HERO_PALETTE, heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { HERO_ARCS } from '../hero-arcs';
-export type ChibiCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
+export type ChibiCombatPose = 'idle' | 'dash' | 'flip' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
 import { WARRIOR_WEAPON } from '../warrior-weapons';
 import { HERO_WEAPON_FORGE } from '../weapon-forge';
 import { buildHair3D, type Hair3DStyle } from './accessories/hair';
@@ -387,6 +387,8 @@ export interface DrawHero3DOptions {
   livingJoints?: LivingJoints;
   /** Hero Living Rhythm: closes eyes during blink frames. */
   blink?: boolean;
+  /** Every other hit of a flurry: punch with the other hand. */
+  alt?: boolean;
   /** Dancing and driving heroes are unarmed: the weapon only shows in the waiting room. */
   noWeapon?: boolean;
   /** Racing: the wheel, oars or yoke the seated hero grips, fitted to the hands; `steer` (-1..1) turns the wheel. */
@@ -452,6 +454,7 @@ function render3DDirect(
     dance: opts.danceJoints ?? (opts.dance ? danceJoints(opts.dance.style, opts.time ?? 0, opts.dance.bpm) : undefined),
     livingJoints: opts.livingJoints,
     blink: opts.blink,
+    alt: opts.alt,
   });
 
   rig.weaponSocketR.visible = !opts.noWeapon;
@@ -468,7 +471,7 @@ function render3DDirect(
       rig.weaponSocketL.rotation.set(-2.6, 0, -0.62);
     }
   } else {
-    rig.weaponSocketR.rotation.set(isPolearm ? -1.45 : 0, 0, 0);
+    rig.weaponSocketR.rotation.set((isPolearm ? -1.45 : 0) + (rig.weaponSocketR.userData.wrist ?? 0), 0, 0);
     rig.weaponSocketL.rotation.set(isPolearm ? -1.45 : 0, 0, 0);
   }
 
