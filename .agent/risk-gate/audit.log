@@ -677,3 +677,4 @@
 {"timestamp": "2026-12-22T06:06:00.460327+00:00", "event": "revoke", "reason": "Task completed"}
 {"timestamp": "2026-12-22T06:27:41.313090+00:00", "event": "approve", "entity": "Assignment|UI", "mode": "mode3", "scopes": ["ENGLISHTRACKER_NEXTJS/**"], "summary": "Remove hand-typed audio link/start-time fields and unused scraper/mock routes; stale/unplayable links stripped at save; lesson data stays readable."}
 {"timestamp": "2026-12-22T06:28:51.482948+00:00", "event": "revoke", "reason": "Task completed"}
+{"timestamp": "2026-12-22T06:45:00.270633+00:00", "event": "approve", "entity": "Assignment|Submission|Audio|UI", "mode": "mode1", "scopes": ["ENGLISHTRACKER_NEXTJS/**", "ENGLISHTRACKER_BACKEND/src/**"], "summary": "Listening 2-4: error log derived from saved dictation results, comprehension questions graded server-side without touching submission score, YouTube IFrame timestamps. Legacy lessons without questions/video unchanged; best-score rule kept."}

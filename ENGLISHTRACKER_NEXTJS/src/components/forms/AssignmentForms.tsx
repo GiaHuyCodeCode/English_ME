@@ -23,6 +23,7 @@ import {
   Check,
 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
+import { isStoredAudio } from '@/lib/lesson-audio';
 import { dropStaleClips } from '@/lib/tts/script';
 import { LessonVoicePanel } from '@/components/forms/LessonVoicePanel';
 import { generateUUID } from '@/lib/utils';
@@ -43,6 +44,20 @@ function FormError({ message }: { message: string }) {
     </div>
   );
 }
+
+// Pasted JSON keeps the AI voice already made for each sentence; hand-typed links are not kept.
+const voiceFields = (s: Partial<DictationSentence>): Partial<DictationSentence> =>
+  isStoredAudio(s.audioUrl)
+    ? {
+        audioUrl: s.audioUrl,
+        startTime: s.startTime ?? 0,
+        ...(s.endTime ? { endTime: s.endTime } : {}),
+        ...(s.speaker ? { speaker: s.speaker } : {}),
+        ...(s.voice ? { voice: s.voice } : {}),
+        ...(s.sayAs ? { sayAs: s.sayAs } : {}),
+        ...(s.clipKey ? { clipKey: s.clipKey } : {}),
+      }
+    : { ...(s.speaker ? { speaker: s.speaker } : {}), ...(s.voice ? { voice: s.voice } : {}), ...(s.sayAs ? { sayAs: s.sayAs } : {}) };
 
 const confirmSaveWhileMaking = (busy: boolean) =>
   !busy || window.confirm('Giọng đọc chưa tạo xong. Lưu bây giờ thì các câu chưa có giọng đọc sẽ dùng giọng máy. Vẫn lưu?');
@@ -677,6 +692,7 @@ export function DictationForm({
         text: s.text || '',
         phonetic: s.phonetic || '',
         startTime: 0,
+        ...voiceFields(s),
       }));
       setSentences(parsed);
       if (json.title) setTitle(json.title);
@@ -1174,6 +1190,7 @@ export function ShadowingForm({
         text: s.text || '',
         phonetic: s.phonetic || '',
         startTime: 0,
+        ...voiceFields(s),
       }));
       setSentences(parsed);
       if (json.title && !title) setTitle(json.title);

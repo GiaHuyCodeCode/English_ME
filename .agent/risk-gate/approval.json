@@ -1,7 +1,21 @@
 {
-  "status": "LOCKED",
+  "status": "APPROVED",
   "skill": "risk-management",
   "version": "4.0",
-  "revoked_at": "2026-12-22T06:28:51.482433+00:00",
-  "reason": "Task completed"
+  "entity": "Assignment|Submission|Audio|UI",
+  "mode": "mode1",
+  "approved_scopes": [
+    "ENGLISHTRACKER_NEXTJS/**",
+    "ENGLISHTRACKER_BACKEND/src/**"
+  ],
+  "checks": {
+    "fmea": true,
+    "premortem": true,
+    "invariants": true,
+    "seven_axis": true
+  },
+  "report_path": "",
+  "summary": "Listening 2-4: error log derived from saved dictation results, comprehension questions graded server-side without touching submission score, YouTube IFrame timestamps. Legacy lessons without questions/video unchanged; best-score rule kept.",
+  "approved_at": "2026-12-22T06:45:00.269992+00:00",
+  "expires_at": "2026-12-22T07:45:00.269992+00:00"
 }
