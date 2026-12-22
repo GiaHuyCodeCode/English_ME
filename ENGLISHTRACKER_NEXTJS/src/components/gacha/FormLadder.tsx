@@ -1,51 +1,57 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { HeroSprite } from './HeroSprite';
 import { formOf } from '@/lib/gacha/forms';
-import { heroFormInfo } from '@/lib/gacha/hero-forms';
 
-/** The four forms of a hero: unlocked ones show the sprite, locked ones are "?" that preview for two seconds on tap. */
-export function FormLadder({ heroId, star }: { heroId: string; star: number }) {
+interface Props {
+  heroId: string;
+  star: number;
+  /** The form shown on the stage above. */
+  selected: number;
+  onSelect: (form: number) => void;
+}
+
+/** The four forms of a hero: an unlocked one goes up on the stage when tapped, a locked one shows itself for two seconds. */
+export function FormLadder({ heroId, star, selected, onSelect }: Props) {
   const [preview, setPreview] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const show = (form: number) => {
+  const peek = (form: number) => {
     setPreview(form);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setPreview(null), 2000);
   };
 
   return (
-    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-1.5" aria-label="Bốn hình thái">
+    <ol className="grid grid-cols-4 gap-2" aria-label="Bốn hình thái">
       {[1, 2, 3, 4].map((form) => {
         const open = form <= star;
-        const showing = open || preview === form;
+        const on = open && form === selected;
+        const look = formOf(form);
         return (
           <li key={form}>
             <button
               type="button"
-              disabled={open}
-              onClick={() => show(form)}
-              aria-label={open ? `Hình thái ${form}` : `Hình thái ${form}, chưa mở. Chạm để xem trước`}
-              style={open ? { borderColor: formOf(form).main } : undefined}
+              aria-pressed={open ? on : undefined}
+              onClick={() => (open ? onSelect(form) : peek(form))}
+              aria-label={open ? `Xem hình thái ${look.roman}` : `Hình thái ${look.roman}, chưa mở. Chạm để xem trước`}
+              style={on ? { borderColor: look.main } : undefined}
               className={cn(
-                'flex h-16 w-full items-center justify-center overflow-hidden rounded-lg border-2 text-lg font-bold',
-                open ? 'bg-[#171c30]' : 'cursor-pointer border-dashed border-foreground/40 bg-foreground/5 text-foreground/70 hover:border-foreground/60',
-                preview === form && 'border-primary bg-[#171c30]',
+                'flex w-full cursor-pointer flex-col items-center overflow-hidden rounded-lg border-2 pb-1.5 text-white transition-colors',
+                open ? 'border-white/10 bg-white/10 hover:bg-white/15' : 'border-dashed border-white/25 bg-transparent hover:border-white/45',
               )}
             >
-              {showing ? <HeroSprite heroId={heroId} form={form} scale={1} label={`Form ${form}`} /> : '?'}
-            </button>
-            <span className="mt-0.5 flex justify-center text-[11px] font-bold text-foreground">{formOf(form).roman}</span>
-            {open && heroFormInfo(heroId, form) && (
-              <span className="flex flex-col items-center text-center leading-tight" title={heroFormInfo(heroId, form)!.move}>
-                <span className="text-[9px] font-semibold text-foreground/80">{heroFormInfo(heroId, form)!.name}</span>
-                <span className="text-[8px] text-foreground/60">{heroFormInfo(heroId, form)!.move}</span>
+              <span className="flex h-14 items-center justify-center">
+                {open || preview === form
+                  ? <HeroSprite heroId={heroId} form={form} scale={1.1} className="max-w-none shrink-0" />
+                  : <Lock size={18} className="text-white/60" aria-hidden="true" />}
               </span>
-            )}
+              <span className="text-xs font-bold" style={{ color: open ? look.hi : 'rgba(255,255,255,.7)' }}>{look.roman}</span>
+            </button>
           </li>
         );
       })}
