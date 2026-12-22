@@ -191,6 +191,13 @@ test("the hero's domain is painted behind the fighters, not on the effects canva
   assert.match(scene, /domainCanvas=\{domainRef\}/);
   const canvas = readFileSync(new URL('BattleVfxCanvas.tsx', dir), 'utf8');
   assert.match(canvas, /drawDomain\(dctx \?\? ctx,/);
+  assert.match(canvas, /drawUltiStage\(dctx \?\? ctx,/, 'ulti stage veil & pillars also paint on domainCanvas behind fighters and ulti FX');
+  assert.match(canvas, /drawUltiOverlays\(ctx,\s*s\.overlays,\s*frame\.nowMs,\s*width,\s*height,\s*s\.overlayCaches,\s*frame\.hero\?\.rect,\s*dctx/, 'dim vignette routes to domainCanvas');
+
+  const { PFX } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
+  for (const domainFx of ['unlimitedVoid', 'domainDome', 'malevolentShrine', 'domainShrineCut']) {
+    assert.equal(typeof PFX[domainFx].drawBack, 'function', `${domainFx} separates domain backdrop into drawBack behind hero & ulti`);
+  }
 });
 
 test('VocabularyScene replaces bossHud with domainHud and restores bossHud on settle (including HP 0/8 stage clear & replay)', async () => {

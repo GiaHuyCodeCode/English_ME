@@ -1138,8 +1138,18 @@ function getRadialCache(
   return { slot: next, canvas: c };
 }
 
-/** Paints the live overlays; returns those still playing. */
-function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], now: number, w: number, h: number, caches?: OverlayCaches, hero?: { x: number; y: number; w: number; h: number } | null): UltiOverlay[] {
+/** Paints the live overlays; `dim` paints onto `backCtx` (domainCanvas behind fighters & ulti FX) when available. */
+function drawUltiOverlays(
+  ctx: CanvasRenderingContext2D,
+  list: UltiOverlay[],
+  now: number,
+  w: number,
+  h: number,
+  caches?: OverlayCaches,
+  hero?: { x: number; y: number; w: number; h: number } | null,
+  backCtx?: CanvasRenderingContext2D | null,
+  onDomainPaint?: () => void,
+): UltiOverlay[] {
   const live: UltiOverlay[] = [];
   const cx = w * 0.66;
   const cy = h * 0.6;
@@ -1149,37 +1159,40 @@ function drawUltiOverlays(ctx: CanvasRenderingContext2D, list: UltiOverlay[], no
     if (t >= 1) continue;
     live.push(o);
     if (t < 0) continue;
-    ctx.save();
     if (o.kind === 'dim') {
-      // Vignette that deepens through the wind-up and combo; the boss's side stays clear.
-      ctx.globalAlpha = track(t, [[0, 0], [0.15, 0.35], [0.88, 0.75], [1, 0]]);
+      const target = backCtx ?? ctx;
+      if (backCtx) onDomainPaint?.();
+      target.save();
+      target.globalAlpha = track(t, [[0, 0], [0.15, 0.35], [0.88, 0.75], [1, 0]]);
       const r = farthestCorner(cx, cy, w, h);
       const cached = caches ? getRadialCache(caches.dim, w, h, cx, cy, r, [0.28, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.78)']) : null;
       if (cached && caches) {
         caches.dim = cached.slot;
-        ctx.drawImage(cached.canvas, 0, 0);
+        target.drawImage(cached.canvas, 0, 0);
       } else {
-        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        const g = target.createRadialGradient(cx, cy, 0, cx, cy, r);
         g.addColorStop(0.28, 'rgba(0,0,0,0)');
         g.addColorStop(1, 'rgba(0,0,0,0.78)');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, w, h);
+        target.fillStyle = g;
+        target.fillRect(0, 0, w, h);
       }
-      // This canvas sits above the fighters, so the vignette used to veil the hero too (the far side of the arena is
-      // where it is darkest) and the hero looked washed out through the whole ultimate. A soft hole keeps it clear.
-      if (hero && hero.w > 0 && hero.h > 0) {
+      if (!backCtx && hero && hero.w > 0 && hero.h > 0) {
         const hx = hero.x + hero.w / 2;
         const hy = hero.y + hero.h / 2;
-        const r = Math.max(hero.w, hero.h) * 1.15;
-        const hole = ctx.createRadialGradient(hx, hy, r * 0.5, hx, hy, r);
+        const hr = Math.max(hero.w, hero.h) * 1.15;
+        const hole = target.createRadialGradient(hx, hy, hr * 0.5, hx, hy, hr);
         hole.addColorStop(0, 'rgba(0,0,0,1)');
         hole.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.fillStyle = hole;
-        ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+        target.globalAlpha = 1;
+        target.globalCompositeOperation = 'destination-out';
+        target.fillStyle = hole;
+        target.fillRect(hx - hr, hy - hr, hr * 2, hr * 2);
       }
-    } else if (o.kind === 'burst') {
+      target.restore();
+      continue;
+    }
+    ctx.save();
+    if (o.kind === 'burst') {
       // Manga impact frame: white, black, then the element colour fading out.
       if (t < 0.14) {
         ctx.fillStyle = '#fff';
@@ -2093,7 +2106,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   const setBackUlti = (active: boolean) => {
     const el = backHostRef.current;
     if (!el?.style) return;
-    const next = active ? '0.75' : '0.5';
+    const next = active ? '0.9' : '0.5';
     if (el.style.opacity !== next) el.style.opacity = next;
   };
   // The pixel effects get their own canvases (back + front) and, where supported, their own worker thread per mount.
@@ -2226,8 +2239,12 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         s.domainOn = false;
         dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      // Under everything else drawn here, so sparks and slashes read out of the dark and through the impact frame.
-      if (s.overlays.length) s.overlays = drawUltiOverlays(ctx, s.overlays, frame.nowMs, width, height, s.overlayCaches, frame.hero?.rect);
+      // Dim vignette paints on dctx (domainCanvas behind fighters & ulti FX); burst/ring/tint flashes stay on front ctx.
+      if (s.overlays.length) {
+        s.overlays = drawUltiOverlays(ctx, s.overlays, frame.nowMs, width, height, s.overlayCaches, frame.hero?.rect, dctx, () => {
+          s.domainOn = true;
+        });
+      }
       if (frame.heroOutline && frame.hero) {
         s.outline ??= document.createElement('canvas');
         drawHeroOutline(ctx, s.outline, frame.hero, frame.heroOutline);
@@ -2780,14 +2797,15 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           main: colors[0],
           seed: s.seed,
         };
-        // The hero's domain takes the boss's ground for the length of the ultimate, then its own staging draws on top.
+        // Both the hero's domain motif and the ultimate's stage veil/pillars/cracks sit on domainCanvas (the backmost
+        // layer above the backdrop), keeping the hero, boss, and all ulti effects completely unobstructed.
         const school = schoolOf(spec!.warriorId);
         if (school) {
-          // Behind the fighters when there is a canvas for it; otherwise (never in the scene) over everything as before.
           drawDomain(dctx ?? ctx, SCHOOL_MOTIF[school], ultiU, stageView);
           if (dctx) s.domainOn = true;
         }
-        drawUltiStage(ctx, heroUltiAt(spec!.warriorId!, spec!.paletteTier)!.staging, ultiU, stageView);
+        drawUltiStage(dctx ?? ctx, heroUltiAt(spec!.warriorId!, spec!.paletteTier)!.staging, ultiU, stageView);
+        if (dctx) s.domainOn = true;
       }
 
       // Finisher signature (the skill's own look) for warriors without a staged ultimate.

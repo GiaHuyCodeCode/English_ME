@@ -1,10 +1,12 @@
-// Procedural: Domain Expansion Shrine/Void cuts — dark dome veil + multi-angle razor slashes across the screen.
+// Procedural dual-layer Domain (Domain Shrine Cut):
+// drawBack: dark domain glow & expanding ring behind the fighters.
+// draw: 9 multi-angle razor slashes carving crisply across the target in front.
 import { WHITE } from "../../core/index.js";
 import { ramp, rnd, ease, fade, bladeStroke, shockRing, PAL5 } from "./_sig.js";
 
 export const meta = {
   name: "Domain shrine cut",
-  desc: "A dark domain veil opens while relentless multi-angle razor slashes carve across the target.",
+  desc: "A dark domain ring opens behind the fighters while relentless multi-angle razor slashes carve across the target.",
   tags: ["signature", "domain", "slash", "jujutsu", "one-shot"],
   size: [260, 160],
   origin: [130, 84],
@@ -15,18 +17,16 @@ export const meta = {
   options: { palette: PAL5, seed: 311 },
 };
 
-export function draw(p, t, o) {
-  const C = ramp(o);
-  const h = rnd(o.seed);
-  const u = t / meta.duration;
-  const fa = fade(u, 0.82, 1);
+export function drawBack(p, t, o) {
+  const C = ramp(o), u = t / meta.duration, fa = fade(u, 0.82, 1);
   const R = 14 + 92 * ease(Math.min(1, u / 0.25));
-
   p.glow(0, 0, R * 0.9, C[1], 0.35 * fa);
   shockRing(p, 0, 0, R, R * 0.72, 1.8, C[3], 0.75 * fa);
+}
 
-  const count = 9;
-  for (let i = 0; i < count; i++) {
+export function draw(p, t, o) {
+  const C = ramp(o), h = rnd(o.seed), u = t / meta.duration, fa = fade(u, 0.82, 1);
+  for (let i = 0; i < 9; i++) {
     const start = 0.08 + i * 0.075;
     const local = Math.max(0, Math.min(1, (u - start) / 0.26));
     if (local <= 0) continue;

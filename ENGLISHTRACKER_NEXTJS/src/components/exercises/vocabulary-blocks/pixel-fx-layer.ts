@@ -87,7 +87,7 @@ const TRANSITION_FX_NAMES: ReadonlySet<string> = new Set([
 const isTransitionMod = (fxName: string, mod?: FxModule) =>
   TRANSITION_FX_NAMES.has(fxName) || Boolean(mod?.meta?.tags?.includes('transition'));
 
-const MAX_LIVE_BACK = 6;
+const MAX_LIVE_BACK = 8;
 const MAX_LIVE_FRONT = 12;
 /**
  * Most all live effects may cost at once (ms on the measuring PC, pixel-fx-cost.ts) when an ultimate's combo adds
@@ -535,7 +535,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
           dx,
           dy: 0,
           still,
-          layer: cue.layer ?? at.layer,
+          // Full-screen transition wipes belong on the back layer behind fighters & front ulti payoffs unless explicitly set.
+          layer: cue.layer ?? at.layer ?? 'back',
           actorProxy,
         }, nowMs, { ...(cue.opts ?? {}) });
         return;
@@ -933,7 +934,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
           }
         }
         clearFrame(frame);
-        for (const e of live) e.fx.draw(frame, e.layer);
+        // Single-canvas fallback (no backCanvas): draw both back and front layers onto the single frame.
+        for (const e of live) e.fx.draw(frame, e.layer === 'front' ? 'front' : undefined);
         composite(frame, img!.data, null, 1);
         ctx.putImageData(img!, 0, 0);
         paintedFront = true;
