@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
   Volume2,
@@ -21,7 +21,6 @@ import {
   AssignmentLeaderboardResponse,
   DictationResult,
   DictationSentence,
-  isFuzzyMatch,
   Submission,
   Assignment,
   getCurrentUser,
@@ -40,7 +39,14 @@ import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBa
 import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
-import { audioManager } from '@/lib/audio';
+import { alignDictation, buildDictationHint, describeErrors } from '@/lib/dictation-scoring';
+import { parseSentences, wholeClip } from '@/lib/lesson-audio';
+import { useSentenceAudio } from '@/hooks/useSentenceAudio';
+import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
+import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
+import { lessonPlays, savedComprehension, usableQuestions } from '@/lib/listening-questions';
+import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
+import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -57,29 +63,19 @@ import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
 import { playAttackSfx, playDamageSfx } from '@/lib/game-sfx';
 import { Skeleton } from '@/components/ui/skeleton';
 
-function normalizeText(t: string) {
-  return t.trim().toLowerCase().replace(/[^a-z0-9\s']/g, '').replace(/\s+/g, ' ');
-}
+/** The first check of a sentence decides its score; later tries only finish the sentence. */
+type FirstTry = { text: string; accuracy: number; errors: string[] };
 
-function computeAccuracy(student: string, correct: string): number {
-  const sw = normalizeText(student).split(' ').filter(Boolean);
-  const cw = normalizeText(correct).split(' ').filter(Boolean);
-  if (!cw.length) return 0;
-  let hits = 0;
-  cw.forEach((w, i) => {
-    if (i < sw.length && isFuzzyMatch(sw[i], w, 0.85)) hits++;
-  });
-  return Math.round((hits / cw.length) * 100);
-}
-
-function calcSentenceScore(baseScore: number, wrongAttempts: number): number {
-  const penalty = baseScore * 0.2 * wrongAttempts;
-  return Math.max(0, Math.round(baseScore - penalty));
+function averageScore(firstTries: (FirstTry | undefined)[], count: number): number {
+  if (!count) return 0;
+  return Math.round(firstTries.reduce((sum, t) => sum + (t?.accuracy ?? 0), 0) / count);
 }
 
 function ResultScreen({
   sentences,
-  attemptsByIdx,
+  results,
+  totalScore,
+  comprehension,
   submissions,
   leaderboard,
   currentStudentName,
@@ -88,7 +84,9 @@ function ResultScreen({
   onBack,
 }: {
   sentences: DictationSentence[];
-  attemptsByIdx: number[];
+  results: DictationResult[];
+  totalScore: number;
+  comprehension?: { correct: number; total: number } | null;
   submissions: Submission[];
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
@@ -96,11 +94,6 @@ function ResultScreen({
   onRestart: () => void;
   onBack: () => void;
 }) {
-  const safeLen = sentences.length > 0 ? sentences.length : 1;
-  const baseScore = 100 / safeLen;
-  const totalScore = sentences.length
-    ? Math.round(sentences.reduce((sum, _, i) => sum + calcSentenceScore(baseScore, attemptsByIdx[i] || 0), 0))
-    : 0;
   const verdict = getScoreVerdict(totalScore);
 
   return (
@@ -114,6 +107,11 @@ function ResultScreen({
         <div>
           <Badge variant={verdict.tone}>{verdict.label}</Badge>
         </div>
+        {comprehension && (
+          <p className="text-sm text-muted-foreground">
+            Nghe hiểu: <span className="font-semibold text-foreground">{comprehension.correct}/{comprehension.total}</span> câu đúng
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
           {onOpenLeaderboard && (
             <Button variant="secondary" size="sm" onClick={onOpenLeaderboard} className="min-h-[44px]">
@@ -128,6 +126,11 @@ function ResultScreen({
             Về sảnh
           </Button>
         </div>
+      </Card>
+
+      <Card padding="none">
+        <h2 className="border-b border-border px-5 py-4 text-base font-semibold text-foreground">Từng câu của bạn</h2>
+        <DictationSentenceReview sentences={sentences} results={results} />
       </Card>
 
       <RaceTrackLeaderboard submissions={submissions} leaderboard={leaderboard} currentStudentName={currentStudentName} />
@@ -157,14 +160,17 @@ function DictationExercisePageContent() {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [input, setInput] = useState('');
   const [attemptsByIdx, setAttemptsByIdx] = useState<number[]>([]);
+  const [firstTries, setFirstTries] = useState<(FirstTry | undefined)[]>([]);
+  const [replaysByIdx, setReplaysByIdx] = useState<number[]>([]);
   const [completedIdx, setCompletedIdx] = useState<Set<number>>(new Set());
   const [feedback, setFeedback] = useState<'wrong' | 'correct' | null>(null);
   const [showDone, setShowDone] = useState(false);
+  const [compAnswers, setCompAnswers] = useState<Record<number, string> | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [savedSubmission, setSavedSubmission] = useState<Submission | null>(null);
   const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const { play, playWhole, stop: stopAudio, isPlaying: isSpeaking, source: audioSource, blocked: audioBlocked } = useSentenceAudio();
   const [speed, setSpeed] = useState(1.0);
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
 
@@ -205,24 +211,10 @@ function DictationExercisePageContent() {
       }
       setAssignment(a);
 
-      let parsedSentences: unknown = a.sentences || a.passage;
-      if (typeof parsedSentences === 'string') {
-        try {
-          parsedSentences = JSON.parse(parsedSentences);
-        } catch {
-          parsedSentences = [];
-        }
-        if (typeof parsedSentences === 'string') {
-          try {
-            parsedSentences = JSON.parse(parsedSentences);
-          } catch {
-            parsedSentences = [];
-          }
-        }
-      }
-      if (Array.isArray(parsedSentences) && parsedSentences.length > 0) {
-        setSentences(parsedSentences as DictationSentence[]);
-        setAttemptsByIdx(Array(parsedSentences.length).fill(0));
+      const parsed = parseSentences(a.sentences?.length ? a.sentences : a.passage);
+      if (parsed.length > 0) {
+        setSentences(parsed);
+        setAttemptsByIdx(Array(parsed.length).fill(0));
       }
     };
 
@@ -232,30 +224,37 @@ function DictationExercisePageContent() {
     };
   }, [assignmentId]);
 
+  // Lessons with comprehension questions start with a whole-passage listen; it needs the lesson's own audio file.
+  const questions = useMemo(() => usableQuestions(assignment?.questions), [assignment]);
+  const needsComp = questions.length > 0 && compAnswers === null && !showDone && wholeClip(sentences) !== null;
+
   const speakCurrent = useCallback(() => {
-    const currentSentence = sentences[currentIdx];
-    if (!currentSentence) return;
-    if (isMounted.current) setIsSpeaking(true);
+    if (sentences[currentIdx]) play(sentences[currentIdx], speed);
+  }, [sentences, currentIdx, speed, play]);
 
-    const nextSentence = sentences[currentIdx + 1];
-    audioManager.speak(currentSentence.text, speed, currentSentence.audioUrl, currentSentence.startTime, nextSentence?.startTime);
-
-    setTimeout(() => {
-      if (isMounted.current) setIsSpeaking(false);
-    }, 3000);
-  }, [sentences, currentIdx, speed]);
+  const replayCurrent = useCallback(() => {
+    // Replays after the first check no longer say anything about the first try.
+    if (!firstTries[currentIdx]) {
+      setReplaysByIdx((prev) => {
+        const next = [...prev];
+        next[currentIdx] = (next[currentIdx] || 0) + 1;
+        return next;
+      });
+    }
+    speakCurrent();
+  }, [currentIdx, firstTries, speakCurrent]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Control' && !showDone) speakCurrent();
+      if (e.key === 'Control' && !e.repeat && !showDone && !needsComp) replayCurrent();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showDone, speakCurrent]);
+  }, [showDone, needsComp, replayCurrent]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout | undefined;
-    if (sentences.length > 0 && !showDone) {
+    if (sentences.length > 0 && !showDone && !needsComp) {
       timer = setTimeout(() => {
         if (isMounted.current) speakCurrent();
       }, 400);
@@ -266,27 +265,33 @@ function DictationExercisePageContent() {
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [currentIdx, sentences.length, showDone, speakCurrent]);
+  }, [currentIdx, sentences.length, showDone, needsComp, speakCurrent]);
+
+  const results = useMemo<DictationResult[]>(
+    () =>
+      sentences.map((s, i) => ({
+        sentenceId: typeof s.id === 'number' || !Number.isNaN(Number(s.id)) ? Number(s.id) : String(s.id),
+        studentText: firstTries[i]?.text ?? '',
+        accuracy: firstTries[i]?.accuracy ?? 0,
+        errors: firstTries[i]?.errors ?? [],
+        replayCount: replaysByIdx[i] || 0,
+      })),
+    [sentences, firstTries, replaysByIdx],
+  );
 
   const handleSubmitAll = useCallback(async () => {
     if (hasSubmittedRef.current || isSubmitting || sentences.length === 0) return;
     hasSubmittedRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
-    const results: DictationResult[] = sentences.map((s, i) => ({
-      sentenceId:
-        typeof s.id === 'number' || !Number.isNaN(Number(s.id)) ? Number(s.id) : String(s.id),
-      studentText: '',
-      accuracy: Math.max(0, 100 - (attemptsByIdx[i] || 0) * 20),
-      errors: [],
-      replayCount: 0,
-    }));
     try {
       const sub = await submitDictation({
         assignmentId,
         studentName,
         results,
         durationMs: Date.now() - startTimeRef.current,
+        details: { scoringVersion: 2 },
+        quizAnswers: compAnswers ? questions.map((q) => ({ questionId: q.id, studentAnswer: compAnswers[q.id] ?? '' })) : undefined,
       });
       if (!isMounted.current) return;
       if (studentName) {
@@ -312,7 +317,7 @@ function DictationExercisePageContent() {
     } finally {
       if (isMounted.current) setIsSubmitting(false);
     }
-  }, [assignmentId, attemptsByIdx, isSubmitting, router, sentences, studentName]);
+  }, [assignmentId, compAnswers, isSubmitting, questions, results, router, sentences.length, studentName]);
 
   const isAllSentencesDone = sentences.length > 0 && completedIdx.size >= sentences.length;
   const {
@@ -334,10 +339,16 @@ function DictationExercisePageContent() {
     const sentence = sentences[currentIdx];
     if (!sentence || !input.trim()) return;
 
-    const acc = computeAccuracy(input, sentence.text);
-    const is100 = normalizeText(sentence.text) === normalizeText(input) || acc === 100;
+    const check = alignDictation(sentence.text, input);
+    setFirstTries((prev) => {
+      if (prev[currentIdx]) return prev;
+      const next = [...prev];
+      next[currentIdx] = { text: input.trim(), accuracy: check.accuracy, errors: describeErrors(check.ops) };
+      return next;
+    });
 
-    if (is100) {
+    if (check.perfect) {
+      stopAudio();
       playAttackSfx();
       setFeedback('correct');
       const newCompleted = new Set(completedIdx);
@@ -383,9 +394,12 @@ function DictationExercisePageContent() {
     setCurrentIdx(0);
     setInput('');
     setAttemptsByIdx(Array(sentences.length).fill(0));
+    setFirstTries([]);
+    setReplaysByIdx([]);
     setCompletedIdx(new Set());
     setFeedback(null);
     setShowDone(false);
+    setCompAnswers(null);
     setSavedSubmission(null);
     setShowLeaderboardModal(false);
     setSubmitError(null);
@@ -405,44 +419,11 @@ function DictationExercisePageContent() {
   const progress = sentences.length > 0 ? Math.round((completedIdx.size / sentences.length) * 100) : 0;
   const currentSentence = sentences[currentIdx];
 
-  const getHint = () => {
-    const attempts = attemptsByIdx[currentIdx] || 0;
-    if (attempts === 0 || !currentSentence?.text) return null;
-    if (attempts >= 6) return currentSentence.text;
-
-    const targetWords = currentSentence.text.split(' ').filter(Boolean);
-    const studentWords = (input || '').trim().split(' ').filter(Boolean);
-    let firstWrongFound = false;
-
-    return targetWords
-      .map((word, idx) => {
-        const cleanTarget = word.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const cleanStudent = (studentWords[idx] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const isFullMatch = cleanStudent.length > 0 && cleanStudent === cleanTarget;
-        const isFirstMatch = cleanStudent.length > 0 && cleanTarget.length > 0 && cleanStudent[0] === cleanTarget[0];
-
-        if ((isFullMatch || isFirstMatch) && !firstWrongFound) return word;
-        if (!firstWrongFound) {
-          firstWrongFound = true;
-          let shown = false;
-          return word
-            .split('')
-            .map((ch) => {
-              if (/[a-zA-Z0-9]/.test(ch)) {
-                if (!shown) {
-                  shown = true;
-                  return ch;
-                }
-                return '*';
-              }
-              return ch;
-            })
-            .join('');
-        }
-        return word.split('').map((ch) => (/[a-zA-Z0-9]/.test(ch) ? '*' : ch)).join('');
-      })
-      .join(' ');
-  };
+  const hint =
+    feedback === 'wrong' && currentSentence
+      ? buildDictationHint(currentSentence.text, input, attemptsByIdx[currentIdx] || 0)
+      : null;
+  const hasWholeAudio = wholeClip(sentences) !== null;
 
   const failedPeers = getSubmissions()
     .filter((s) => s.assignmentId === assignmentId)
@@ -477,15 +458,7 @@ function DictationExercisePageContent() {
     );
   }
 
-  const computedTotalScore =
-    sentences.length > 0
-      ? Math.round(
-          sentences.reduce(
-            (sum, _, i) => sum + calcSentenceScore(100 / sentences.length, attemptsByIdx[i] || 0),
-            0
-          )
-        )
-      : 0;
+  const computedTotalScore = averageScore(firstTries, sentences.length);
 
   return (
     <GameStageShell
@@ -499,7 +472,8 @@ function DictationExercisePageContent() {
       backHref="/"
     >
       <div className="space-y-5">
-        {!showDone && (
+        {!showDone && sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
+        {!showDone && !needsComp && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="tabular-nums">
               Câu {currentIdx + 1} / {sentences.length} · Đã xong {completedIdx.size}/{sentences.length}
@@ -511,7 +485,9 @@ function DictationExercisePageContent() {
         {showDone ? (
           <ResultScreen
             sentences={sentences}
-            attemptsByIdx={attemptsByIdx}
+            results={results}
+            totalScore={computedTotalScore}
+            comprehension={savedComprehension(savedSubmission?.details)}
             submissions={getSubmissions().filter((s) => s.assignmentId === assignmentId)}
             leaderboard={leaderboard}
             currentStudentName={studentName}
@@ -519,6 +495,8 @@ function DictationExercisePageContent() {
             onRestart={handleRestart}
             onBack={() => router.push('/')}
           />
+      ) : needsComp ? (
+        <ComprehensionStage sentences={sentences} questions={questions} plays={lessonPlays(assignment.questions)} onFinish={setCompAnswers} />
       ) : sentences.length === 0 ? (
         <EmptyState
           icon={<Headphones className="h-5 w-5" />}
@@ -571,7 +549,7 @@ function DictationExercisePageContent() {
               <div className="grid min-h-32 items-center gap-3 rounded-lg border border-[var(--tower-line)] bg-[var(--tower-panel)] p-4 text-[color:var(--tower-text)] sm:grid-cols-[auto_1fr] sm:gap-5">
                 <button
                   type="button"
-                  onClick={speakCurrent}
+                  onClick={replayCurrent}
                   disabled={isSpeaking}
                   aria-label="Nghe câu hiện tại"
                   className={cn(
@@ -584,16 +562,30 @@ function DictationExercisePageContent() {
                   <Volume2 className="h-7 w-7" />
                 </button>
                 <div className="grid justify-items-center gap-1 text-center sm:justify-items-start sm:text-left">
-                  <span className="text-sm font-semibold" role="status">{isSpeaking ? 'Đang phát câu mẫu' : 'Nghe câu mẫu'}</span>
+                  <span className="text-sm font-semibold" role="status">{isSpeaking ? 'Đang phát' : 'Nghe câu mẫu'}</span>
                   <TowerAudioMeter active={isSpeaking} />
-                  <button
-                    type="button"
-                    onClick={speakCurrent}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[color:var(--tower-gold)] hover:underline cursor-pointer"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    Nghe lại
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-x-4 sm:justify-start">
+                    <button
+                      type="button"
+                      onClick={replayCurrent}
+                      className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[color:var(--tower-gold)] hover:underline cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Nghe lại
+                    </button>
+                    {hasWholeAudio && (
+                      <button
+                        type="button"
+                        onClick={() => playWhole(sentences, speed)}
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[color:var(--tower-gold)] hover:underline cursor-pointer"
+                      >
+                        <Headphones className="h-3 w-3" />
+                        Nghe cả đoạn
+                      </button>
+                    )}
+                  </div>
+                  {audioSource === 'device' && <DeviceVoiceNotice />}
+                  {audioBlocked && <p role="status" className="text-xs font-medium text-warning">Trình duyệt chưa tự phát video. Bấm nút phát trên video, hoặc bấm Nghe lại.</p>}
                 </div>
               </div>
 
@@ -659,10 +651,10 @@ function DictationExercisePageContent() {
                       <AlertCircle className="h-4 w-4 shrink-0" />
                       <span>Chưa khớp hoàn toàn, hãy nghe lại và kiểm tra từng từ.</span>
                     </div>
-                    {getHint() && (
+                    {hint && (
                       <div className="flex items-start gap-2 text-xs text-warning bg-warning/10 border border-warning/25 rounded-md px-3 py-2">
                         <Lightbulb className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                        <span className="font-mono tracking-wide">{getHint()}</span>
+                        <span className="font-mono tracking-wide">{hint}</span>
                       </div>
                     )}
                   </div>

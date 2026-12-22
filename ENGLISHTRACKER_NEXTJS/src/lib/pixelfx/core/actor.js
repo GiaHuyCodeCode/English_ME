@@ -1,4 +1,4 @@
-import { hex } from "./color.js";
+import { hex, rgb } from "./color.js";
 // A stock character to try effects on: status effects wrap its silhouette, hits land on it, auras sit
 // behind it. Previews and the gallery draw it; effects only read its mask through o.actor.
 
@@ -237,6 +237,24 @@ export function chibiSilhouetteProxy(role = "hero") {
         : buildSilhouetteProxy("hero", CHIBI_HERO_SILHOUETTE, [[9, 7], [14, 7]]);
   }
   return CHIBI_PROXIES[key];
+}
+
+/**
+ * A character already on stage, as an actor for effects that dress a body (burning, frozen, turned to stone...):
+ * its RGBA pixels, cropped to what is solid, with its feet at the bottom.
+ */
+export function actorFromPixels(rgba, w, h) {
+  const data = new Uint8Array(w * h), pixels = new Uint32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (rgba[i * 4 + 3] < 128) continue;
+    data[i] = 1;
+    pixels[i] = rgb(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
+  }
+  const eyeY = Math.round(h * 0.3);
+  return {
+    role: "boss", mask: { w, h, data }, pixels, x: -Math.floor(w / 2), y: -h, w, h, k: 2, head: [0, -h], chest: [0, -Math.round(h * 0.5)],
+    eyes: [[Math.round(w * 0.42), eyeY], [Math.round(w * 0.58), eyeY]], silhouetteMode: true,
+  };
 }
 
 export { HERO, HERO2, HERO_PAL, DUMMY_PAL, CHIBI_HERO_SILHOUETTE, BOSS_SILHOUETTE };

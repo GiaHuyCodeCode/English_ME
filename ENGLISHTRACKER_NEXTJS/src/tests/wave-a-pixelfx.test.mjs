@@ -233,6 +233,7 @@ test("cue.at === 'sky' with cue.motion === 'drop' starts overhead and descends t
 test("cue.motion === 'arc' travels along a parabolic arc from hx to at.x", () => {
   const layer = createPixelFxLayer();
   const canvas = fakeCanvas();
+  // It flies for the first 55% of its play time, then spends the rest on the target.
   // Both hy and at.y are 110 CSS px (55 art px), so straight line has constant y = 55.
   const at = { x: 300, y: 110, floorY: 150, scale: 2, seed: 4, hx: 60, hy: 110 };
 
@@ -240,12 +241,12 @@ test("cue.motion === 'arc' travels along a parabolic arc from hx to at.x", () =>
   layer.render(canvas, 360, 200, 2, 1 / 60, false, 16);
   const start = centroid(canvas.shots.at(-1), canvas.width);
 
-  for (let i = 1; i <= 17; i++) {
+  for (let i = 1; i <= 9; i++) {
     layer.render(canvas, 360, 200, 2, 1 / 60, false, 16 + i * 16);
   }
   const mid = centroid(canvas.shots.at(-1), canvas.width);
 
-  for (let i = 18; i <= 34; i++) {
+  for (let i = 10; i <= 24; i++) {
     layer.render(canvas, 360, 200, 2, 1 / 60, false, 16 + i * 16);
   }
   const end = centroid(canvas.shots.at(-1), canvas.width);

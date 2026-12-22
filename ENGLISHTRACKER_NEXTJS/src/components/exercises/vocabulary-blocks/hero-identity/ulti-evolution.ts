@@ -8,6 +8,7 @@ import { CASTS_A } from './ulti-casts-a';
 import { CASTS_B } from './ulti-casts-b';
 import { HEAVY_IMPACT_HEROES, directorOfCast, stagePhases, stagingOfCast, type UltiCast } from './stagings';
 import type { FxCue, HeroIdentity } from './types';
+import { withAftershock } from './ulti-aftershock';
 
 /** The pilot heroes' themes (everyone else takes theirs from their arc). */
 const PILOT_THEME: Readonly<Record<string, UltiTheme>> = { rubber_captain: 'cosmic', solo_monarch: 'dark', nine_tails: 'light' };
@@ -32,9 +33,9 @@ const HAND_STAGED: Readonly<Record<string, Partial<Record<2 | 3 | 4, UltiCast>>>
   ...Object.fromEntries(Object.entries({ ...CASTS_A, ...CASTS_B }).map(([id, casts]) => [id, { 2: casts[0], 3: casts[1], 4: casts[2] }])),
   // Jinwoo: Shadow Exchange → Shadow Army → Monarch's Domain
   solo_monarch: {
-    2: ['D09_SPEED_BLITZ', back('shadowFlames', 'hero'), on('slashWipe', { at: 'screen' }), on('darkExplosion')],
-    3: ['D04_CRITTER_SWARM', back('shadowLegion', 'floor'), on('clawSwipe'), on('darkExplosion')],
-    4: ['D01_DOMAIN_OVERRIDE', back('eclipse'), on('shatterWipe', { at: 'screen' }), on('domainDome')],
+    2: ['D09_SPEED_BLITZ', back('shadowFlames', 'hero'), on('slashWipe', { at: 'screen' }), on('slashBarrage')],
+    3: ['D04_CRITTER_SWARM', back('shadowLegion', 'floor'), on('clawSwipe'), on('igrisBlood')],
+    4: ['D01_DOMAIN_OVERRIDE', back('eclipse'), on('domainDome', { at: 'boss', layer: 'back' }), on('shadowArmy')],
   },
 };
 
@@ -59,7 +60,7 @@ export function heroUltiAt(id: string, form: number): HeroIdentity['ulti'] | und
     name,
     staging: stagingOfCast(cast[0]),
     director: directorOfCast(cast[0]),
-    phases: stagePhases(cast, HEAVY_IMPACT_HEROES.has(id)),
+    phases: withAftershock(id, tier, stagePhases(cast, HEAVY_IMPACT_HEROES.has(id))),
   };
   cache.set(key, ulti);
   return ulti;

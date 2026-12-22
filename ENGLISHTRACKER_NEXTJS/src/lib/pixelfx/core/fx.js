@@ -26,6 +26,31 @@ export function painterFor(frame) {
   return p.reset();
 }
 
+const smalls = new WeakMap();
+/** A cleared frame z times smaller than `frame`, for effects drawn larger than life (one per frame, reused). */
+function smallerThan(frame, z) {
+  const w = Math.ceil(frame.w / z) + 1, h = Math.ceil(frame.h / z) + 1;
+  let s = smalls.get(frame);
+  if (!s || s.w !== w || s.h !== h) smalls.set(frame, (s = createFrame(w, h)));
+  return clearFrame(s);
+}
+/** Lay the small frame over the real one, each pixel z times its size. */
+function enlarge(small, frame, z) {
+  const p = painterFor(frame);
+  for (let y = 0; y < frame.h; y++) {
+    const row = Math.floor((y + 0.5) / z) * small.w;
+    for (let x = 0; x < frame.w; x++) {
+      const i = row + Math.floor((x + 0.5) / z), c = small.color[i], l = small.light[i];
+      if (c) {
+        const a = c >>> 24;
+        if (a === 255) frame.color[y * frame.w + x] = c;
+        else p.blendPx(x + p.ox, y + p.oy, c, a / 255);
+      }
+      if (l) p.add(x + p.ox, y + p.oy, l, 1);
+    }
+  }
+}
+
 const FADE = 0.3;
 
 const isRamp = (v) => Array.isArray(v) && v.length > 0 && v.every((c) => typeof c === "number" || /^#[0-9a-f]{3,8}$/i.test(c));
@@ -46,6 +71,8 @@ export function resolveOptions(meta, o = {}) {
 /**
  * A live instance of an effect module: { update(dt), draw(frame, layer), stop(), done() }.
  * o: { x, y, flip, angle, seed, palette, light (glow strength), actor, ...the effect's own options }.
+ * fitScale, shorten: [strike, dist] and stopAt: [x, dir] fit it to an arena and a target (see Painter).
+ * zoom (> 1) draws it that many times its size: a 320 x 180 screen cover on a wider arena.
  * draw(frame, "back") draws what goes behind a character, "front" what goes in front, nothing both.
  */
 export function createFx(mod, o = {}) {
@@ -68,11 +95,15 @@ export function createFx(mod, o = {}) {
       const n = Math.min(12, Math.max(1, Math.ceil(dt * 120 - 1e-9)));
       for (let i = 0; i < n; i++) impl.update(dt / n, opts);
     },
-    draw(frame, layer) {
+    draw(target, layer) {
+      const z = opts.zoom > 1 ? opts.zoom : 1, frame = z > 1 ? smallerThan(target, z) : target;
       const p = painterFor(frame);
-      p.place(opts.x ?? 0, opts.y ?? 0, !!opts.flip, opts.angle ?? 0);
+      p.place((opts.x ?? 0) / z, (opts.y ?? 0) / z, !!opts.flip, opts.angle ?? 0);
       p.fade = stopAt === Infinity ? 1 : clamp(1 - (t - stopAt) / FADE);
       p.lightK = opts.light ?? 1;
+      if (opts.fitScale) p.scale(opts.fitScale);
+      if (opts.shorten) p.shorten(opts.shorten[0], opts.shorten[1]);
+      if (opts.stopAt) p.stopAt(opts.stopAt[0], opts.stopAt[1]);
       const tt = meta.loop ? t % D : Math.min(t, D);
       if (layer !== "front" && impl.drawBack) {
         p.layer = "back";
@@ -82,6 +113,7 @@ export function createFx(mod, o = {}) {
         p.layer = "front";
         impl.draw(p, tt, opts);
       }
+      if (z > 1) enlarge(frame, target, z);
     },
     /** Let it end: loops fade out, one-shots cut short. */
     stop() {

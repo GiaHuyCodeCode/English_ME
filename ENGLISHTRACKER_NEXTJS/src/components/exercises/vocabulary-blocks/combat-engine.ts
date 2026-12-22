@@ -3048,7 +3048,9 @@ export function computeCombatSnapshot(params: {
       // The standing frame only once the hero is actually home: a fixed k cut-off showed it while an ultimate's slower
       // retreat still had ~5% of the arena to cover, so the hero slid back already standing.
       heroPose = t < 0.999 ? 'dash' : 'idle';
-      const kb = knockback(k, isStageClear ? 0.09 : big ? 0.07 : 0.05, isStageClear ? 0.3 : big ? 0.2 : 0.12);
+      // An ultimate's payload is still landing here: the boss stays under it. Thrown into the air, it hung above the
+      // blast and the greatest blow of the fight burst on an empty floor.
+      const kb = isUlti ? knockback(k, 0.015, 0.03) : knockback(k, isStageClear ? 0.09 : 0.05, isStageClear ? 0.3 : 0.12);
       bossX = bossBaseX + shove * (1 - t) + kb.dx;
       bossY = kb.dy;
       bossPose = isStageClear ? 'defeated' : params.knockdown ? 'fall' : k < 0.2 ? 'hit' : 'idle';

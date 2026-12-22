@@ -638,6 +638,7 @@ public class SubmissionService {
                 }
                 sub.setScore(clampScore(score));
                 sub.setDictationResults(results);
+                gradeComprehension(sub, a, req.quizAnswers());
                 if (req.feedback() != null) sub.setFeedback(req.feedback());
             }
             case "shadowing" -> {
@@ -660,6 +661,48 @@ public class SubmissionService {
 
     private int clampScore(int s) {
         return Math.max(0, Math.min(100, s));
+    }
+
+    /** Listening comprehension questions on a dictation lesson: graded here from the lesson, never from a score the client sends. */
+    static void gradeComprehension(SubmissionEntity sub, AssignmentEntity a, List<Map<String, Object>> incoming) {
+        List<Map<String, Object>> questions = a.getQuestions() != null ? a.getQuestions() : List.of();
+        if (questions.isEmpty() || incoming == null) return;
+        List<Map<String, Object>> graded = new ArrayList<>();
+        int correct = 0;
+        for (Map<String, Object> q : questions) {
+            String qId = String.valueOf(q.getOrDefault("id", ""));
+            String studentAns = incoming.stream()
+                    .filter(i -> qId.equals(String.valueOf(i.getOrDefault("questionId", i.getOrDefault("id", "")))))
+                    .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
+                    .findFirst().orElse("");
+            boolean ok = comprehensionAnswerMatches(q, studentAns);
+            if (ok) correct++;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("questionId", q.get("id"));
+            item.put("studentAnswer", studentAns);
+            item.put("isCorrect", ok);
+            item.put("correctAnswer", String.valueOf(q.getOrDefault("answer", "")));
+            item.put("explanation", String.valueOf(q.getOrDefault("explanation", "")));
+            graded.add(item);
+        }
+        Map<String, Object> details = new LinkedHashMap<>(sub.getDetails() != null ? sub.getDetails() : Map.of());
+        details.put("comprehension", Map.of("correct", correct, "total", questions.size(), "answers", graded));
+        sub.setDetails(details);
+    }
+
+    static boolean comprehensionAnswerMatches(Map<String, Object> question, String studentAnswer) {
+        String typed = normalizeAnswer(studentAnswer);
+        if (typed.isEmpty()) return false;
+        if (typed.equals(normalizeAnswer(String.valueOf(question.getOrDefault("answer", ""))))) return true;
+        if ("gap".equals(question.get("kind")) && question.get("accept") instanceof List<?> accepted) {
+            return accepted.stream().anyMatch(x -> typed.equals(normalizeAnswer(String.valueOf(x))));
+        }
+        return false;
+    }
+
+    /** Same rule as `normalizeAnswer` in the web app: lower case, letters and digits only, single spaces. */
+    static String normalizeAnswer(String s) {
+        return s == null ? "" : s.toLowerCase().replaceAll("[^\\p{L}\\p{N}\\s]", "").replaceAll("\\s+", " ").trim();
     }
 
     private double toDouble(Object v) {

@@ -51,6 +51,16 @@ test('ramps brighten and stay visible on the night arena', () => {
   }
 });
 
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const luminance = (hex) => channels(hex).reduce((sum, v, i) => sum + v ** 2.2 * [0.2126, 0.7152, 0.0722][i], 0);
+const hue = (hex) => {
+  const [r, g, b] = channels(hex);
+  const max = Math.max(r, g, b);
+  const span = max - Math.min(r, g, b) || 1;
+  const h = max === r ? (g - b) / span : max === g ? 2 + (b - r) / span : 4 + (r - g) / span;
+  return (h * 60 + 360) % 360;
+};
+
 test('battle colours come from the palette; sparks keep the secondary colour', () => {
   for (const id of ids) {
     const [dark, main, hot] = HERO_PALETTE[id];
@@ -58,7 +68,14 @@ test('battle colours come from the palette; sparks keep the secondary colour', (
     assert.deepEqual(spec.colors, [main, getWarriorDef(id).secondaryColor, hot], id);
     const ramp = heroRamp(spec.colors, id);
     assert.equal(ramp.length, 5, id);
-    assert.deepEqual([ramp[0], ramp[2], ramp[3], ramp[4]], [dark, main, hot, '#ffffff'], id);
+    assert.deepEqual([ramp[0], ramp[3], ramp[4]], [dark, hot, '#ffffff'], id);
+    // The main colour is worn as it is, unless it is too dark to be seen in the arena: then it is the same hue, lit up.
+    if (ramp[2] !== main) {
+      assert.ok(luminance(main) < 0.12, `${id}: ${main} was bright enough`);
+      assert.ok(luminance(ramp[2]) >= 0.1, `${id}: ${ramp[2]} still sinks into the night`);
+      const turn = Math.abs(hue(main) - hue(ramp[2]));
+      assert.ok(Math.min(turn, 360 - turn) < 12, `${id}: ${ramp[2]} is another colour`);
+    }
   }
 });
 
