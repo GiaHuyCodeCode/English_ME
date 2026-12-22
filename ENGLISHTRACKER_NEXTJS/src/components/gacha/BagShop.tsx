@@ -1,6 +1,7 @@
 'use client';
 
 import type { BagKind, GachaState, ShopEntry } from '@/lib/gacha/api';
+import { SCHOOLS, type SchoolId } from '@/components/exercises/vocabulary-blocks/hero-schools';
 import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
@@ -183,7 +184,7 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
         <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>
             Trùng hero: +60 MP (100 → II, 400 → III, 1.000 → IV).{' '}
-            {state.config.weeklySchool ? <>Trường tuần ({state.config.weeklySchool}) giảm 10%.</> : 'Trường của tuần giảm 10%.'}
+            {state.config.weeklySchool ? <>Phe tuần ({SCHOOLS[state.config.weeklySchool as SchoolId]?.name ?? state.config.weeklySchool}) giảm 10%.</> : 'Trường của tuần giảm 10%.'}
           </li>
           <li>
             <b className="text-[#fff3d6]">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].vi).join(' · ')}</b>:{' '}

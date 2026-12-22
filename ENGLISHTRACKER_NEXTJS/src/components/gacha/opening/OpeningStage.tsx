@@ -17,6 +17,7 @@ import { PixelChest, CHEST_LOOK } from '../PixelChest';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
 import { sceneFor } from './scene';
+import { FactionTag } from '../FactionCrest';
 import { heroEntry } from '../HeroCard';
 import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
@@ -519,6 +520,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             <div className={styles.stars} aria-label={formLabel(result.starAfter)}>{formLabel(result.starAfter)}</div>
             {/* Always laid out (just invisible before the finale) so nothing below the name jumps when it appears. */}
             <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank} style={{ '--rank': rank.hue } as CSSProperties}>
+              <FactionTag school={hero.school} />
               <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
               <span className={styles.origin}>{hero.character} · {hero.work}</span>
             </div>

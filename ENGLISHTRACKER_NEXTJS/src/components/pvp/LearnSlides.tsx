@@ -10,13 +10,13 @@ export const SLIDE_MS = 2200;
 
 interface Slide { key: string; label: string; body: ReactNode }
 
-/** The example with the word itself picked out, bigger and bold, wherever it occurs (whole words only, any case). */
+/** The example with the word itself picked out, bigger and bold: where it occurs (whole words only, any case) and in any `___` blank the card was saved with. */
 export function highlightWord(example: string, word: string): ReactNode[] {
   const w = word.trim();
   if (!w) return [example];
   const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const parts = example.split(new RegExp(`(?<![\\p{L}\\p{N}-])(${escaped})(?![\\p{L}\\p{N}-])`, 'giu'));
-  return parts.map((part, i) => (i % 2 === 1 ? <strong key={i} className={styles.keyword}>{part}</strong> : part));
+  const parts = example.split(new RegExp(`(_{2,}|(?<![\\p{L}\\p{N}-])${escaped}(?![\\p{L}\\p{N}-]))`, 'giu'));
+  return parts.map((part, i) => (i % 2 === 1 ? <strong key={i} className={styles.keyword}>{part.startsWith('__') ? w : part}</strong> : part));
 }
 
 /** Which slides a card can give, in the order they appear. `skip` leaves out the kind the word was tested with. */

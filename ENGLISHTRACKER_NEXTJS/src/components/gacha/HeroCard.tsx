@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Award, ChevronsUp, Film, Gift, Play, Square, Sword, Zap, type LucideIcon } from 'lucide-react';
+import { Award, ChevronsUp, Film, Gift, Play, Square, Zap, type LucideIcon } from 'lucide-react';
 import { drawHero3DToCanvas } from '@/lib/hero-3d/registry';
 import { drawHeroUltiTimeline, resolveHeroSignatureFx } from '@/lib/hero-3d/ulti-fx-3d';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
@@ -15,10 +15,12 @@ import { cn } from '@/lib/utils';
 import { HeroArt } from './HeroArtCard';
 import { FormLadder } from './FormLadder';
 import { HeroSprite } from './HeroSprite';
+import { FACTION_ICON, FactionTag } from './FactionCrest';
+import { FACTION_COLORS, frameColors } from '@/lib/gacha/factions';
 import { FormCrest } from './FormMark';
 import { formLabel, formOf } from '@/lib/gacha/forms';
 
-const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, school: Sword, ulti: Zap };
+const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, ulti: Zap };
 
 const BY_ID = new Map(HERO_CATALOG.map((h) => [h.id as string, h]));
 
@@ -46,6 +48,9 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
   const facts = buildBeats(hero, factMode);
   const form = formOf(card.star);
   const rank = RANKS[hero.rank];
+  const [main, sub] = FACTION_COLORS[hero.school];
+  const [edgeMain, edgeSub] = frameColors(hero.school, hero.legendary);
+  const Emblem = FACTION_ICON[hero.school];
 
   useEffect(() => {
     if (!previewUlti) return;
@@ -114,8 +119,12 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
 
   return (
     <article
-      className={cn('overflow-hidden rounded-xl border bg-surface shadow-sm', className)}
-      style={{ borderColor: form.main } as CSSProperties}
+      className={cn('overflow-hidden rounded-xl border-[3px] border-transparent shadow-sm', className)}
+      style={{
+        background: `linear-gradient(var(--card-fill), var(--card-fill)) padding-box, linear-gradient(150deg, ${edgeMain}, ${edgeSub} 50%, ${edgeMain}) border-box`,
+        '--card-fill': 'hsl(var(--surface, 0 0% 100%))',
+        boxShadow: hero.legendary ? `0 0 16px color-mix(in srgb, ${edgeMain} 55%, transparent)` : '0 4px 14px rgba(0,0,0,.18)',
+      } as CSSProperties}
       aria-label={hero.name}
     >
       <header className="relative flex flex-col gap-3 overflow-hidden bg-[#0f1322] p-3.5 text-white">
@@ -123,6 +132,8 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
           <HeroArt hero={hero} star={card.star} />
         </span>
         <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#090b12]/95 via-[#090b12]/72 to-[#090b12]/40" />
+        <span aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(115deg, color-mix(in srgb, ${main} 55%, transparent), color-mix(in srgb, ${sub} 25%, transparent) 55%, transparent)` }} />
+        <Emblem aria-hidden="true" size={132} strokeWidth={1} className="pointer-events-none absolute -right-5 top-1 text-white opacity-[.14]" />
         <div className="relative flex items-center gap-3 pr-8">
           <span className="relative flex h-[96px] w-[124px] shrink-0 items-center justify-center overflow-hidden sm:h-[112px] sm:w-[144px]">
             <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
@@ -130,6 +141,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
           <div className="relative min-w-0 space-y-1.5">
             <h3 className="truncate text-base font-extrabold leading-tight sm:text-lg">{hero.name}</h3>
             <p className="truncate text-xs text-white/80">{hero.work}</p>
+            <FactionTag school={hero.school} />
             <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
               <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
             </span>
@@ -167,8 +179,8 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
           </div>
         </div>
 
-        <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-          {facts.filter((f) => f.kind === 'school' || f.kind === 'ulti').map((fact) => (
+        <dl className="text-xs">
+          {facts.filter((f) => f.kind === 'ulti').map((fact) => (
             <div key={fact.kind} className="rounded-lg border border-border bg-rail px-2.5 py-1.5">
               <dt className="flex items-center gap-1 text-secondary-foreground">
                 {(() => { const Icon = FACT_ICON[fact.kind]; return Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null; })()}
