@@ -207,11 +207,14 @@ class MatchRunnerTest {
     }
 
     @Test
-    void choosingAHeroInTheLobbyUnreadiesBothAndIsBroadcast() {
+    void choosingAHeroUnreadiesOnlyThePickerAndKeepsTheOthersHero() {
+        runner.onHero(a, "luffy");
         runner.onReady(a, true);
         runner.onHero(b, "zoro");
+        assertEquals("luffy", room.players().get(0).heroId());
+        assertTrue(room.players().get(0).ready());
         assertEquals("zoro", room.players().stream().filter(p -> p.studentId().equals(b)).findFirst().orElseThrow().heroId());
-        assertTrue(room.players().stream().noneMatch(RoomPlayer::ready));
+        assertFalse(room.players().get(1).ready());
         assertEquals(RoomStatus.LOBBY, room.status());
         assertNotNull(out.last(a, "room"));
     }

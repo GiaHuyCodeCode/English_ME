@@ -200,10 +200,9 @@ class RoomServiceTest {
     }
 
     @Test
-    void settingsNoCardCanSatisfyRefuseTheRoom() {
+    void audioOnlyNeedsNoRecordedFileBecauseTheWordIsSpoken() {
         QuestionSettings audioOnly = QuestionSettings.parse(List.of("AUDIO"), false);
-        assertApi(422, "NOT_ENOUGH_WORDS",
-                () -> service.create(host, "Host", "x", Visibility.PUBLIC, all, "dojo", audioOnly));
+        assertNotNull(service.create(host, "Host", "x", Visibility.PUBLIC, all, "dojo", audioOnly));
     }
 
     private Room audition(UUID who) {

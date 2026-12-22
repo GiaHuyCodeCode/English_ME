@@ -123,7 +123,8 @@ public class MatchRunner {
         synchronized (room) {
             if (room.status() != RoomStatus.WAITING && room.status() != RoomStatus.LOBBY) return;
             room.setPlayers(room.players().stream()
-                    .map(p -> (p.studentId().equals(student) ? p.withHero(heroId) : p).withReady(false)).toList());
+                    .map(p -> p.studentId().equals(student) && !heroId.equals(p.heroId()) ? p.withHero(heroId).withReady(false) : p)
+                    .toList());
             broadcastRoom(room);
         }
     }

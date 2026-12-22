@@ -42,12 +42,10 @@ class DeckDealerTest {
     void skipsCardsThatCannotBeAsked() {
         List<CardData> all = new ArrayList<>(cards(3));
         all.add(new CardData("blank", " ", null, List.of(), "nghĩa", "", null));
-        all.add(new CardData("empty", "word", null, List.of(), "", "", null));
         DeckDealer dealer = new DeckDealer(all, new Random(2));
         for (int i = 0; i < 12; i++) {
             String id = dealer.next().id();
             assertNotEquals("blank", id);
-            assertNotEquals("empty", id);
         }
     }
 

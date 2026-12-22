@@ -190,6 +190,17 @@ class RacingEngineTest {
     }
 
     @Test
+    void whoeverCrossesTheLineFirstWinsWhateverTheirPoints() {
+        corner(0, 500L, null); // a is far ahead on points
+        race.arrive(b, 1_000);
+        race.arrive(a, 2_000);
+        var r = race.ranking();
+        assertEquals(b, r.get(0).player());
+        assertEquals(1, r.get(0).place());
+        assertEquals(2, r.get(1).place());
+    }
+
+    @Test
     void terrainFollowsTheThirdsOfTheTrack() {
         assertEquals(0, RacingEngine.terrainAt(0));
         assertEquals(0, RacingEngine.terrainAt(RacingEngine.TRACK_LENGTH / 3 - 1));

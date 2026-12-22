@@ -53,7 +53,7 @@ class HintPlannerTest {
     @Test
     void synonymsEqualToTheWordAreDroppedAndAnEmptyListSkipsTheTier() {
         List<PlannedHint> hints = HintPlanner.plan(card("It is heavy.", List.of("Heavy", "HEAVY"), "nặng", null, null));
-        assertEquals(List.of(HintKind.EXAMPLE_BLANK, HintKind.MEANING), hints.stream().map(PlannedHint::kind).toList());
+        assertEquals(List.of(HintKind.EXAMPLE_BLANK, HintKind.MEANING, HintKind.PRONUNCIATION), hints.stream().map(PlannedHint::kind).toList());
     }
 
     @Test
@@ -62,12 +62,13 @@ class HintPlannerTest {
         assertEquals(1, hints.size());
         assertEquals(HintKind.PRONUNCIATION, hints.get(0).kind());
         assertNull(hints.get(0).text());
-        assertEquals("http://a/b.mp3", hints.get(0).audioUrl());
+        assertEquals("tts:heavy", hints.get(0).audioUrl());
     }
 
     @Test
     void aCardWithNothingUsableHasNoHints() {
-        assertTrue(HintPlanner.plan(card(null, null, null, null, null)).isEmpty());
+        assertEquals(List.of(HintKind.PRONUNCIATION),
+                HintPlanner.plan(card(null, null, null, null, null)).stream().map(PlannedHint::kind).toList());
     }
 
     @Test

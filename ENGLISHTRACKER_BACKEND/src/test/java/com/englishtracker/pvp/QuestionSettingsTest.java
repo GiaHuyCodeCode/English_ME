@@ -53,17 +53,18 @@ class QuestionSettingsTest {
         PlannedHint au = HintPlanner.plan(full("1", "river"), only(HintKind.AUDIO)).get(0);
         assertEquals(HintKind.AUDIO, au.kind());
         assertNull(au.text());
-        assertEquals("http://a/1.mp3", au.audioUrl());
+        assertEquals("tts:river", au.audioUrl());
         PlannedHint both = HintPlanner.plan(full("1", "river"), only(HintKind.PHONETIC, HintKind.AUDIO)).get(0);
         assertEquals(HintKind.PRONUNCIATION, both.kind());
         assertEquals("/river/", both.text());
-        assertEquals("http://a/1.mp3", both.audioUrl());
+        assertEquals("tts:river", both.audioUrl());
     }
 
     @Test
     void aCardWithNothingForTheChosenKindsIsNotUsable() {
         CardData noAudio = new CardData("1", "river", "/r/", List.of(), "sông", "A river.", null);
-        assertFalse(DeckDealer.usable(noAudio, only(HintKind.AUDIO)));
+        assertTrue(DeckDealer.usable(noAudio, only(HintKind.AUDIO)));
+        assertFalse(DeckDealer.usable(noAudio, only(HintKind.SYNONYMS)));
         assertTrue(DeckDealer.usable(noAudio, only(HintKind.MEANING)));
     }
 

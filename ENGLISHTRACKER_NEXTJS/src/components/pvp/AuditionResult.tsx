@@ -6,7 +6,8 @@ import { playVictorySfx } from '@/lib/game-sfx';
 import type { AuditionStanding } from '@/lib/pvp/protocol';
 import { RacePodium } from './RacePodium';
 
-export function AuditionResult({ ranking, selfId, unit = '', heroes }: { ranking: AuditionStanding[]; selfId: string; unit?: string; heroes?: Record<string, string | null> }) {
+/** `showScore` is off for a race: it is ranked by who got home first, so points beside the places would only confuse. */
+export function AuditionResult({ ranking, selfId, showScore = true, heroes }: { ranking: AuditionStanding[]; selfId: string; showScore?: boolean; heroes?: Record<string, string | null> }) {
   const mine = ranking.find((r) => r.playerId === selfId);
   useEffect(() => { if (mine?.place === 1) playVictorySfx(); }, [mine?.place]);
   return (
@@ -23,7 +24,7 @@ export function AuditionResult({ ranking, selfId, unit = '', heroes }: { ranking
               <span className="block truncate font-bold">{r.name}</span>
               <span className="block text-xs opacity-80">Perfect {r.perfects} · Good {r.goods} · Miss {r.misses}</span>
             </span>
-            <span className="text-lg font-black tabular-nums">{r.score}{unit}</span>
+            {showScore && <span className="text-lg font-black tabular-nums">{r.score}</span>}
           </li>
         ))}
       </ol>

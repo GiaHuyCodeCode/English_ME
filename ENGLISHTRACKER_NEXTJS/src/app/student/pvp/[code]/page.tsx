@@ -22,6 +22,8 @@ import { PVP_THEMES } from '@/lib/pvp/themes';
 import { stageFor } from '@/lib/pvp/race-stage';
 import { seedFor } from '@/lib/pvp/seed';
 
+const LAST_HERO_KEY = 'et-pvp-hero';
+
 export default function PvpRoomPage() {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
@@ -46,11 +48,16 @@ export default function PvpRoomPage() {
 
   useEffect(() => { void refreshGachaState(); }, []);
 
-  // Preselect the play-style fixed hero, else the first owned one.
+  // Preselect the hero last picked in a room, else the play-style fixed hero, else the first owned one.
   const defaultHero = useMemo(() => {
-    const fixed = getPlayStyle().fixedHeroId;
-    return cards.find((c) => c.heroId === fixed)?.heroId ?? cards[0]?.heroId ?? null;
+    const owned = (id: string | null | undefined) => cards.find((c) => c.heroId === id)?.heroId;
+    const last = typeof window === 'undefined' ? null : window.localStorage.getItem(LAST_HERO_KEY);
+    return owned(last) ?? owned(getPlayStyle().fixedHeroId) ?? cards[0]?.heroId ?? null;
   }, [cards]);
+  const pickHero = (heroId: string) => {
+    window.localStorage.setItem(LAST_HERO_KEY, heroId);
+    setHero(heroId);
+  };
   useEffect(() => {
     if (state.connection === 'open' && mine && !mine.heroId && defaultHero) setHero(defaultHero);
   }, [state.connection, mine, defaultHero, setHero]);
@@ -122,14 +129,14 @@ export default function PvpRoomPage() {
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isAudition && (
         <>
           <AuditionLobby room={room} selfId={me} subtitle={`Bài hát: ${songTitle}`} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
-          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={pickHero} onClose={() => setPicking(false)} />}
         </>
       )}
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isRacing && (
         <>
           <AuditionLobby room={room} selfId={me} subtitle={`Ải: ${stageFor(room?.themeId, seedFor(room?.code ?? '')).label} · mỗi từ một khúc cua, gõ đúng để drift qua`} seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
-          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={pickHero} onClose={() => setPicking(false)} />}
         </>
       )}
 
@@ -152,7 +159,7 @@ export default function PvpRoomPage() {
               </div>
             ))}
           </div>
-          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={setHero} onClose={() => setPicking(false)} />}
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={pickHero} onClose={() => setPicking(false)} />}
           <button type="button" disabled={!mine?.heroId || !theirs} onClick={() => setReady(!mine?.ready)}
             className="tower-cta min-h-[48px] rounded-md border text-base font-bold disabled:opacity-50">
             {mine?.ready ? 'Huỷ sẵn sàng' : 'Sẵn sàng'}
@@ -162,7 +169,7 @@ export default function PvpRoomPage() {
 
       {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} heroes={Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId]))} />}
 
-      {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} unit=" m" heroes={Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId]))} />}
+      {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} showScore={false} heroes={Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId]))} />}
 
       {!isShared && state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 

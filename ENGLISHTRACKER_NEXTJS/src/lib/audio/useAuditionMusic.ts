@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { speakClip } from '@/lib/pvp/speak-clip';
 import { createMusicDirector, playVoiceClip, type MusicDirector } from './music-duck';
 import { SharedClip, armMusicUnlock, musicElement, startSong, volumeTarget } from './music-player';
 import { parseMusicManifest, withDemoTrack, type MusicTrack } from './music-manifest';
@@ -58,6 +59,9 @@ export function useAuditionMusic(songId: string | undefined, startedAt: number |
 
   const playClip = useCallback((url: string, id: string) => {
     const d = director.current;
+    d?.beginVoice(id);
+    if (speakClip(url, () => d?.endVoice(id))) return;
+    d?.endVoice(id);
     if (d) void playVoiceClip(d, id, url, SharedClip as unknown as new (u: string) => HTMLAudioElement);
     else void SharedClip(url).play().catch(() => undefined);
   }, []);
