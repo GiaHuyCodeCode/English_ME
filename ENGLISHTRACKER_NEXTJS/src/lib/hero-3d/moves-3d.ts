@@ -148,11 +148,10 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
     rig.handOrbR.scale.setScalar(0.8 + tier * 0.2);
   }
 
-  if (pose === 'windup') {
-    if (isUlti && tier >= 3) {
-      rig.groundRingMesh.visible = true;
-      rig.groundRingMesh.scale.setScalar(0.9 + tier * 0.18);
-    }
+  // By the swing's own clock, not the pose name: windup and attack share baked frames.
+  if (isUlti && tier >= 3 && swingT < 0.4) {
+    rig.groundRingMesh.visible = true;
+    rig.groundRingMesh.scale.setScalar(0.9 + tier * 0.18);
   }
 
   // ---- 4-LEVEL ULTIMATE ESCALATION (clean, non-cluttered) ----

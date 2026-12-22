@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { createSharedHero3DSkeleton, bindLimbGear } from "../lib/hero-3d/skeleton.ts";
-import { strikePhase } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
+import { strikePhase, WARRIOR_KITS } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
+import { MAX_BAKED_FRAMES, PREBAKE_SLOTS, bakeSlotFor, ultiWarmJobs } from "../lib/hero-3d/prebake.ts";
 import { applyHero3DMoveAndPose } from "../lib/hero-3d/moves-3d.ts";
 
 const colors = { skin: "#fca", eyeColor: "#000", sleeveColor: "#111", pantsColor: "#222", bootColor: "#333", slashColor: "#fff" };
@@ -65,4 +66,13 @@ test("idle after a flip or a strike carries no bend or turn over", () => {
   assert.ok(Math.abs(rig.hips.rotation.x) > 3);
   posed(rig, { pose: "attack", move: "roundKick", moveT: 0.5 });
   assert.deepEqual(idle(), clean);
+});
+
+test("a warrior's warm set fits in the baked cache, so it never evicts itself", () => {
+  for (const [id, kit] of Object.entries(WARRIOR_KITS)) {
+    const moves = [...new Set([...kit.techniques.map((t) => t.move), "finisher"])];
+    const jobs = ultiWarmJobs(moves);
+    assert.ok(jobs.length <= MAX_BAKED_FRAMES, `${id}: ${jobs.length}`);
+    for (const j of jobs) assert.equal(bakeSlotFor(j.pose, j.slot / (PREBAKE_SLOTS - 1)), j.slot);
+  }
 });

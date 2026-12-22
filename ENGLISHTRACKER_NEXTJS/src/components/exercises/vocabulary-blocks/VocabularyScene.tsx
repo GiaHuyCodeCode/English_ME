@@ -1576,11 +1576,13 @@ export default function VocabularyScene({
       const spriteOpts = {
         studentName: studentName || 'Hộ vệ',
         form: actorForm,
-        pose: snapshot.heroPose,
+        // Flying home the hero turns over; the engine says how far.
+        pose: snapshot.heroPose === 'dash' && snapshot.heroFlip > 0 ? ('flip' as const) : snapshot.heroPose,
         warriorId: actorWarriorId,
         frame: nextStep,
         move: snapshot.heroMove,
-        moveT: snapshot.heroMoveT,
+        moveT: snapshot.heroPoseT,
+        alt: snapshot.heroAlt,
         flip: snapshot.heroFlip,
         time: elapsed,
         glowEyes: ultiMove,

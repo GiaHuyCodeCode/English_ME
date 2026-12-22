@@ -353,7 +353,7 @@ export function drawChibiSprite(
 }
 
 export type HeroCombatForm = 0 | 1 | 2 | 3 | 4;
-export type HeroCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
+export type HeroCombatPose = 'flip' | 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
 
 export interface DrawHeroCombatOptions {
   studentName?: string | null;
@@ -373,6 +373,8 @@ export interface DrawHeroCombatOptions {
   glowEyes?: boolean;
   /** Turned to face left, kept on the same spot (the chibi stands at x=22 of 64): drawn flipped inside the canvas. */
   mirror?: boolean;
+  /** Every other hit of a flurry: punch with the other hand. */
+  alt?: boolean;
 }
 
 /**
@@ -411,6 +413,7 @@ export function drawHeroCombatSprite(
       moveT: options.moveT,
       time: options.time,
       glowEyes: options.glowEyes,
+      alt: options.alt,
     });
   }
   void studentName;
