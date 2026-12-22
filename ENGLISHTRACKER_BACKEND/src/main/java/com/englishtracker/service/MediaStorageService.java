@@ -37,6 +37,8 @@ import java.util.UUID;
 public class MediaStorageService {
     private static final long MAX_PDF_BYTES = 15L * 1024 * 1024;
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
+    private static final long MAX_AUDIO_BYTES = 4L * 1024 * 1024;
+    private static final String[] FOLDERS = {"pdfs", "images", "audio"};
 
     private final Path storageRoot;
     private final MediaFileRepository mediaFileRepository;
@@ -80,6 +82,10 @@ public class MediaStorageService {
         if (isPdf && !isAdmin) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ Giáo viên mới được tải lên tài liệu PDF.");
         }
+        boolean isSentenceAudio = "SENTENCE_AUDIO".equals(normalizedCategory);
+        if (isSentenceAudio && !isAdmin) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ Giáo viên mới được tải lên audio bài nghe.");
+        }
 
         byte[] bytes;
         try {
@@ -104,6 +110,17 @@ public class MediaStorageService {
             subFolder = "pdfs";
             ext = ".pdf";
             detectedMime = "application/pdf";
+        } else if (isSentenceAudio) {
+            if (bytes.length > MAX_AUDIO_BYTES) {
+                throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", "Audio bài nghe vượt quá giới hạn 4MB.");
+            }
+            if (!isMp3Magic(bytes)) {
+                throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "File không đúng định dạng MP3 hợp lệ.");
+            }
+            mediaType = "sentence_audio";
+            subFolder = "audio";
+            ext = ".mp3";
+            detectedMime = "audio/mpeg";
         } else {
             if (bytes.length > MAX_IMAGE_BYTES) {
                 throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", "Ảnh minh chứng vượt quá giới hạn 10MB.");
@@ -180,7 +197,7 @@ public class MediaStorageService {
     }
 
     public void deleteAllFiles() {
-        for (String sub : new String[]{"pdfs", "images"}) {
+        for (String sub : FOLDERS) {
             Path dir = storageRoot.resolve(sub).normalize();
             if (!dir.startsWith(storageRoot) || !Files.exists(dir)) continue;
             try (var stream = Files.walk(dir)) {
@@ -288,7 +305,7 @@ public class MediaStorageService {
 
     private void deleteAllFromSupabase() {
         List<String> keys = new ArrayList<>();
-        for (String prefix : new String[]{"pdfs", "images"}) {
+        for (String prefix : FOLDERS) {
             try {
                 String listBody = objectMapper.writeValueAsString(Map.of("prefix", prefix, "limit", 1000, "offset", 0));
                 HttpRequest listReq = HttpRequest.newBuilder()
@@ -326,6 +343,13 @@ public class MediaStorageService {
                     .build();
             httpClient.send(delReq, HttpResponse.BodyHandlers.discarding());
         } catch (Exception ignored) {}
+    }
+
+    /** An ID3 tag, or the sync bits of an MPEG audio frame with layer III. */
+    private static boolean isMp3Magic(byte[] b) {
+        if (b.length < 4) return false;
+        if (b[0] == 'I' && b[1] == 'D' && b[2] == '3') return true;
+        return (b[0] & 0xFF) == 0xFF && (b[1] & 0xE0) == 0xE0 && (b[1] & 0x06) == 0x02;
     }
 
     private boolean isPdfMagic(byte[] bytes) {

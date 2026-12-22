@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
+import { ArrowLeft, AlertCircle, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
 import { getAssignments, hydrateFromBackend, seedIfEmpty, type Assignment } from '@/lib/local-store';
 import type { AssignmentType } from '@/lib/types';
 import { getPracticeHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -100,6 +100,16 @@ export default function LessonsPage() {
               </div>
               <Button variant="secondary" size="sm" className="w-full justify-between" onClick={(e) => { e.stopPropagation(); router.push('/student/library'); }}>
                 <span>Xem kho từ</span><ChevronRight className="h-4 w-4" />
+              </Button>
+            </Card>
+            <Card variant="interactive" className="flex cursor-pointer flex-col justify-between gap-4" onClick={() => router.push('/student/listening-errors')}>
+              <div className="space-y-3">
+                <AlertCircle className="h-6 w-6 text-primary" aria-hidden="true" />
+                <div><h2 className="text-base font-semibold text-foreground">Sổ lỗi nghe</h2>
+                  <p className="text-xs text-muted-foreground mt-1">Xem mình hay nghe sai kiểu nào và luyện lại các câu đó.</p></div>
+              </div>
+              <Button variant="secondary" size="sm" className="w-full justify-between" onClick={(e) => { e.stopPropagation(); router.push('/student/listening-errors'); }}>
+                <span>Mở sổ lỗi</span><ChevronRight className="h-4 w-4" />
               </Button>
             </Card>
             {categories.map(({ type, title, task, Icon }) => (

@@ -17,6 +17,12 @@ import { VocabContextExercise } from '@/components/exercises/VocabContextExercis
 import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExercise';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
 import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
+import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
+import { useSentenceAudio } from '@/hooks/useSentenceAudio';
+import { parseSentences } from '@/lib/lesson-audio';
+import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
+import { savedComprehension } from '@/lib/listening-questions';
+import type { DictationSentence } from '@/lib/types';
 import { GrammarPdfExercise } from '@/components/exercises/GrammarPdfExercise';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { formatDDMMYYYYHHMM, cn } from '@/lib/utils';
@@ -45,6 +51,7 @@ export default function StudentReviewPage() {
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
+  const { play: playSentence } = useSentenceAudio();
 
   useEffect(() => {
     seedIfEmpty();
@@ -185,20 +192,9 @@ export default function StudentReviewPage() {
     return [];
   };
 
-  let dictationSentences: any[] = [];
+  let dictationSentences: DictationSentence[] = [];
   if (assignment.type === 'dictation' || assignment.type === 'shadowing') {
-    let parsed = assignment.sentences || assignment.passage;
-    if (typeof parsed === 'string') {
-      try {
-        parsed = JSON.parse(parsed);
-      } catch {}
-      if (typeof parsed === 'string') {
-        try {
-          parsed = JSON.parse(parsed);
-        } catch {}
-      }
-    }
-    if (Array.isArray(parsed)) dictationSentences = parsed;
+    dictationSentences = parseSentences(assignment.sentences?.length ? assignment.sentences : assignment.passage);
   }
 
   const questionMap = getQuestionMap();
@@ -368,24 +364,13 @@ export default function StudentReviewPage() {
                 <Headphones className="w-4 h-4 text-primary" />
                 <h2 className="text-base font-semibold text-foreground">Nội dung bài nghe</h2>
               </div>
-              <div className="divide-y divide-border">
-                {dictationSentences.map((s: any, idx: number) => (
-                  <div key={s.id || idx} className="p-4 flex items-center gap-3.5">
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      onClick={() => new Audio(s.audioUrl).play()}
-                      aria-label={`Nghe câu ${idx + 1}`}
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </Button>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground">{s.text}</p>
-                      {s.translation && <p className="text-xs text-muted-foreground mt-0.5">{s.translation}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              {dictationSentences[0]?.videoId && <YoutubeEmbed videoId={dictationSentences[0].videoId} className="border-b border-border p-4" />}
+              {savedComprehension(submission.details) && (
+                <p className="border-b border-border px-5 py-3 text-sm text-muted-foreground">
+                  Nghe hiểu: <span className="font-semibold text-foreground">{savedComprehension(submission.details)!.correct}/{savedComprehension(submission.details)!.total}</span> câu đúng
+                </p>
+              )}
+              <DictationSentenceReview sentences={dictationSentences} results={submission.dictationResults} />
             </Card>
           )}
 
@@ -396,7 +381,7 @@ export default function StudentReviewPage() {
                 <h2 className="text-base font-semibold text-foreground">Chi tiết Shadowing</h2>
               </div>
               <div className="divide-y divide-border">
-                {dictationSentences.map((s: any, i: number) => {
+                {dictationSentences.map((s, i) => {
                   const rawResults = submission.shadowingResults;
                   const resultsArray = (
                     Array.isArray(rawResults)
@@ -415,7 +400,7 @@ export default function StudentReviewPage() {
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            onClick={() => new Audio(s.audioUrl).play()}
+                            onClick={() => playSentence(s)}
                             aria-label={`Nghe mẫu câu ${i + 1}`}
                           >
                             <Volume2 className="w-3.5 h-3.5" />

@@ -364,6 +364,42 @@ class SubmissionServiceTest {
         return st;
     }
 
+    @Test
+    void comprehensionAnswersOfADictationLessonAreGradedFromTheLessonNotFromTheClient() {
+        AssignmentEntity a = new AssignmentEntity();
+        a.setType("dictation");
+        a.setQuestions(List.of(
+                Map.of("id", 1, "kind", "choice", "answer", "B"),
+                Map.of("id", 2, "kind", "gap", "answer", "fifteen", "accept", List.of("15")),
+                Map.of("id", 3, "kind", "gap", "answer", "Whitfield")));
+        SubmissionEntity sub = new SubmissionEntity();
+        sub.setDetails(Map.of("scoringVersion", 2, "comprehension", Map.of("correct", 3, "total", 3)));
+
+        SubmissionService.gradeComprehension(sub, a, List.of(
+                Map.of("questionId", 1, "studentAnswer", "b"),
+                Map.of("questionId", 2, "studentAnswer", " 15 "),
+                Map.of("questionId", 3, "studentAnswer", "Whitfeld")));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> c = (Map<String, Object>) sub.getDetails().get("comprehension");
+        assertEquals(2, c.get("correct"));
+        assertEquals(3, c.get("total"));
+        assertEquals(2, sub.getDetails().get("scoringVersion"));
+    }
+
+    @Test
+    void aLessonWithoutQuestionsOrWithoutAnswersLeavesDetailsAlone() {
+        AssignmentEntity a = new AssignmentEntity();
+        a.setType("dictation");
+        SubmissionEntity sub = new SubmissionEntity();
+        SubmissionService.gradeComprehension(sub, a, List.of(Map.of("questionId", 1, "studentAnswer", "x")));
+        assertNull(sub.getDetails());
+        a.setQuestions(List.of(Map.of("id", 1, "answer", "A")));
+        SubmissionService.gradeComprehension(sub, a, null);
+        assertNull(sub.getDetails());
+        assertFalse(SubmissionService.comprehensionAnswerMatches(Map.of("id", 1, "answer", "A"), ""));
+    }
+
     private static AssignmentEntity mcAssignment(String id, boolean hidden, Instant createdAt) {
         AssignmentEntity a = new AssignmentEntity();
         a.setId(id);
