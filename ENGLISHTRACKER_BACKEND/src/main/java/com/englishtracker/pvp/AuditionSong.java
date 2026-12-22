@@ -5,7 +5,7 @@ public record AuditionSong(String id, int bpm, int durationSec) {
     public static final int MIN_BPM = 60;
     public static final int MAX_BPM = 200;
     public static final int MIN_SECONDS = 30;
-    public static final int MAX_SECONDS = 240;
+    public static final int MAX_SECONDS = 600;
 
     public boolean valid() {
         return id != null && !id.isBlank() && id.length() <= 64

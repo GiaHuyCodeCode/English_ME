@@ -50,18 +50,8 @@ public class PvpController {
     public Map<String, Object> create(@AuthenticationPrincipal UserPrincipal principal, @RequestBody CreateRoomRequest req) {
         UUID id = studentId(principal);
         StudentEntity me = student(id);
-        PvpSource source = new PvpSource(req.all(), req.assignmentIds() == null ? List.of() : req.assignmentIds());
-        Visibility visibility = req.visibility() == null ? Visibility.PRIVATE : req.visibility();
-        QuestionSettings settings;
-        try {
-            settings = QuestionSettings.parse(req.hints(), req.choices(), req.pace(), req.wordSeconds(), req.questionCount());
-        } catch (IllegalArgumentException e) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SETTINGS", "Cài đặt câu hỏi không hợp lệ.");
-        }
-        Room room = rooms.create(id, me.getName(), me.getAvatar(), visibility, source, req.themeId(), settings,
-                req.mode() == null ? RoomMode.DUEL : req.mode(),
-                (req.mode() == RoomMode.AUDITION || req.mode() == RoomMode.RACING) && req.bpm() != null && req.durationSec() != null
-                        ? new AuditionSong(req.songId(), req.bpm(), req.durationSec()) : null);
+        Room room = rooms.create(id, me.getName(), me.getAvatar(), visibilityOf(req), sourceOf(req), req.themeId(),
+                settingsOf(req), modeOf(req), songOf(req));
         runner.broadcastRoom(room);
         return MatchRunner.roomData(room);
     }
@@ -104,6 +94,19 @@ public class PvpController {
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
+    /** The host changes the waiting room without closing it. */
+    @PutMapping("/rooms/current")
+    public Map<String, Object> configure(@AuthenticationPrincipal UserPrincipal principal, @RequestBody CreateRoomRequest req) {
+        return MatchRunner.roomData(runner.configure(studentId(principal), visibilityOf(req), sourceOf(req), req.themeId(),
+                settingsOf(req), modeOf(req), songOf(req)));
+    }
+
+    /** From the ranking back to the waiting room, with the same code and players. */
+    @PostMapping("/rooms/current/return")
+    public Map<String, Object> returnToRoom(@AuthenticationPrincipal UserPrincipal principal) {
+        return MatchRunner.roomData(runner.returnToRoom(studentId(principal)));
+    }
+
     /** Leaving a room that has not started closes or reopens it; leaving a running match forfeits it. */
     @DeleteMapping("/rooms/current")
     public ResponseEntity<Void> leave(@AuthenticationPrincipal UserPrincipal principal) {
@@ -133,6 +136,29 @@ public class PvpController {
     public ResponseEntity<Void> leaveQueue(@AuthenticationPrincipal UserPrincipal principal) {
         matchmaker.leave(studentId(principal));
         return ResponseEntity.noContent().build();
+    }
+
+    private static Visibility visibilityOf(CreateRoomRequest req) {
+        return req.visibility() == null ? Visibility.PRIVATE : req.visibility();
+    }
+
+    private static PvpSource sourceOf(CreateRoomRequest req) {
+        return new PvpSource(req.all(), req.assignmentIds() == null ? List.of() : req.assignmentIds());
+    }
+
+    private static RoomMode modeOf(CreateRoomRequest req) { return req.mode() == null ? RoomMode.DUEL : req.mode(); }
+
+    private static AuditionSong songOf(CreateRoomRequest req) {
+        return modeOf(req) != RoomMode.DUEL && req.bpm() != null && req.durationSec() != null
+                ? new AuditionSong(req.songId(), req.bpm(), req.durationSec()) : null;
+    }
+
+    private static QuestionSettings settingsOf(CreateRoomRequest req) {
+        try {
+            return QuestionSettings.parse(req.hints(), req.choices(), req.pace(), req.wordSeconds(), req.questionCount());
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SETTINGS", "Cài đặt câu hỏi không hợp lệ.");
+        }
     }
 
     private static UUID studentId(UserPrincipal principal) {

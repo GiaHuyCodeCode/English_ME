@@ -162,38 +162,58 @@ export function Confetti({ on }: { on: boolean }) {
 const MARKS = 36;
 const MARK_EVERY = 0.9;
 const MARK_LIFE = 3.2;
-/** Where each kind of vehicle leaves its marks: sideways offsets, size and colour. A plane leaves none. */
+/** Where each kind of vehicle leaves its marks: sideways offsets, size and colour. A plane leaves smoke from its wing tips, only during a stunt. */
 const TRAIL = {
   kart: { offsets: [-0.75, 0.75], size: [0.28, 1.1] as [number, number], color: '#15151a', opacity: 0.55 },
   boat: { offsets: [-0.45, 0.45], size: [0.5, 1.6] as [number, number], color: '#ffffff', opacity: 0.5 },
+  plane: { offsets: [-2.2, 2.2], size: [0.34, 0.34] as [number, number], color: '#ffffff', opacity: 0.7 },
 } as const;
+const SMOKE_EVERY_S = 0.045;
+const SMOKE_LIFE = 0.75;
 
 /**
  * Tyre marks behind a kart, wake behind a boat: flat strips dropped as the vehicle moves, shrinking away over a few
  * seconds. One instanced mesh per racer, a fixed ring of slots, nothing allocated while racing.
  */
-export function Trail({ target, vehicle }: { target: { current: THREE.Group | null }; vehicle: 'kart' | 'boat' | 'plane' }) {
-  const cfg = vehicle === 'plane' ? null : TRAIL[vehicle];
+export function Trail({ target, body, stunting, vehicle }: { target: { current: THREE.Group | null }; body: { current: THREE.Group | null }; stunting: { current: boolean }; vehicle: 'kart' | 'boat' | 'plane' }) {
+  const cfg = TRAIL[vehicle];
+  const plane = vehicle === 'plane';
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const marks = useRef(Array.from({ length: MARKS }, () => ({ x: 0, z: 0, yaw: 0, at: -1e9 })));
+  const marks = useRef(Array.from({ length: MARKS }, () => ({ x: 0, y: 0, z: 0, yaw: 0, at: -1e9, flat: true })));
   const head = useRef(0);
   const last = useRef<{ x: number; z: number } | null>(null);
+  /** When the newest mark was dropped: once they have all faded the trail costs nothing. */
+  const lastDrop = useRef(-1e9);
   const m = useMemo(() => new THREE.Matrix4(), []);
   const q = useMemo(() => new THREE.Quaternion(), []);
   const e = useMemo(() => new THREE.Euler(), []);
   const v = useMemo(() => new THREE.Vector3(), []);
   const sc = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const im = mesh.current;
     const g = target.current;
-    if (!im || !g || !cfg) return;
+    if (!im || !g) return;
     const t = clock.elapsedTime;
+    if (plane) {
+      const b = body.current;
+      if (b && stunting.current && t - lastDrop.current >= SMOKE_EVERY_S) {
+        lastDrop.current = t;
+        for (const off of cfg.offsets) {
+          const slot = marks.current[head.current];
+          head.current = (head.current + 1) % MARKS;
+          b.localToWorld(v.set(off, 0.9, 0));
+          slot.x = v.x; slot.y = v.y; slot.z = v.z; slot.at = t; slot.flat = false;
+        }
+      }
+      last.current = null;
+    }
     const { x, z } = g.position;
     const l = last.current;
     const moved = l ? Math.hypot(x - l.x, z - l.z) : 0;
-    if (!l || moved > 6) last.current = { x, z };
+    if (plane) { /* smoke was dropped above */ } else if (!l || moved > 6) last.current = { x, z };
     else if (moved >= MARK_EVERY) {
       last.current = { x, z };
+      lastDrop.current = t;
       const cs = Math.cos(g.rotation.y);
       const sn = Math.sin(g.rotation.y);
       for (const off of cfg.offsets) {
@@ -201,23 +221,92 @@ export function Trail({ target, vehicle }: { target: { current: THREE.Group | nu
         head.current = (head.current + 1) % MARKS;
         slot.x = x + cs * off;
         slot.z = z - sn * off;
+        slot.y = 0.04;
         slot.yaw = g.rotation.y;
         slot.at = t;
+        slot.flat = true;
       }
     }
+    im.visible = t - lastDrop.current < MARK_LIFE;
+    if (!im.visible) return;
     marks.current.forEach((s, i) => {
-      const k = Math.max(0, 1 - (t - s.at) / MARK_LIFE);
-      e.set(-Math.PI / 2, 0, -s.yaw);
-      m.compose(v.set(s.x, 0.04, s.z), q.setFromEuler(e), sc.set(cfg.size[0] * k, cfg.size[1], 1));
+      const k = Math.max(0, 1 - (t - s.at) / (s.flat ? MARK_LIFE : SMOKE_LIFE));
+      if (s.flat) q.setFromEuler(e.set(-Math.PI / 2, 0, -s.yaw)); else q.copy(camera.quaternion);
+      // Marks lie on the road and narrow away; smoke faces the camera and shrinks to nothing.
+      m.compose(v.set(s.x, s.y, s.z), q, sc.set(cfg.size[0] * k, s.flat ? cfg.size[1] : cfg.size[1] * k, 1));
       im.setMatrixAt(i, m);
     });
     im.instanceMatrix.needsUpdate = true;
   });
-  if (!cfg) return null;
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, MARKS]} frustumCulled={false}>
-      <planeGeometry args={[1, 1]} />
+      {plane ? <circleGeometry args={[0.6, 10]} /> : <planeGeometry args={[1, 1]} />}
       <meshBasicMaterial color={cfg.color} transparent opacity={cfg.opacity} depthWrite={false} side={THREE.DoubleSide} />
     </instancedMesh>
+  );
+}
+
+const SPARKS = 14;
+const _m = new THREE.Matrix4();
+
+/** One racer's drift effects, told each frame whether to show. */
+export interface DriftState { sparks: boolean; spray: boolean }
+
+/**
+ * The sparks thrown out of a drift, plus tyre smoke behind a kart or spray behind a boat. Each is one instanced mesh,
+ * so a racer's whole effect is at most two draw calls, and none while it is hidden.
+ */
+export function DriftFx({ state, colors, vehicle, puffs }: { state: DriftState; colors: string[]; vehicle: 'kart' | 'boat' | 'plane'; puffs: number }) {
+  const sparks = useRef<THREE.InstancedMesh>(null);
+  const spray = useRef<THREE.InstancedMesh>(null);
+  const palette = colors.join();
+  useEffect(() => {
+    const im = sparks.current;
+    if (!im) return;
+    const c = new THREE.Color();
+    const list = palette.split(',');
+    for (let n = 0; n < SPARKS; n++) im.setColorAt(n, c.set(list[n % list.length]));
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  }, [palette]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const a = sparks.current;
+    if (a) {
+      a.visible = state.sparks;
+      if (a.visible) {
+        for (let n = 0; n < SPARKS; n++) {
+          const age = (t * 2 + n / SPARKS) % 1;
+          const r = 0.25 * (1 - age);
+          a.setMatrixAt(n, _m.makeScale(r, r, r).setPosition(((n % 5) - 2) * 0.35 * (1 + age), 0.3 + age * 1.2, -1.4 - age * 2.2));
+        }
+        a.instanceMatrix.needsUpdate = true;
+      }
+    }
+    const b = spray.current;
+    if (b) {
+      b.visible = state.spray;
+      if (b.visible) {
+        const boat = vehicle === 'boat';
+        for (let n = 0; n < puffs; n++) {
+          const age = (t * (boat ? 1.8 : 1.3) + n / puffs) % 1;
+          const side = n % 2 ? 1 : -1;
+          // Smoke swells as it rises, spray arcs up and falls back; both shrink away at the end.
+          const r = Math.sin(Math.PI * Math.min(1, age * 0.9 + 0.1)) * (boat ? 0.2 : 0.42);
+          const y = boat ? 0.2 + 3.2 * age * (1 - age) : 0.2 + age * 0.9;
+          b.setMatrixAt(n, _m.makeScale(r, r, r).setPosition(side * ((boat ? 0.8 : 0.75) + age * (boat ? 1.5 : 0.6)), y, -1.2 - age * 2.6));
+        }
+        b.instanceMatrix.needsUpdate = true;
+      }
+    }
+  });
+  return (
+    <>
+      <instancedMesh ref={sparks} args={[undefined, undefined, SPARKS]} frustumCulled={false} visible={false}>
+        <sphereGeometry args={[1, 6, 6]} /><meshBasicMaterial />
+      </instancedMesh>
+      <instancedMesh ref={spray} args={[undefined, undefined, puffs]} frustumCulled={false} visible={false}>
+        <sphereGeometry args={[1, 7, 5]} /><meshBasicMaterial color={vehicle === 'boat' ? '#ffffff' : '#e8e6ea'} transparent opacity={vehicle === 'boat' ? 0.8 : 0.45} depthWrite={false} />
+      </instancedMesh>
+    </>
   );
 }

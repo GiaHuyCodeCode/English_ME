@@ -5,10 +5,63 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { Vehicle } from '@/lib/pvp/race';
 import { flameFor, trimFor } from '@/lib/pvp/vehicle-form';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { flatPitch } from '@/lib/pvp/race-stunt';
 import { SEATED_FRAME_MS, paintSeatedHero } from './RaceVehicles';
 import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 
 type SteerRef = { current: number };
+
+/** What the scene's frame loop tells one vehicle about its own motion; written in place, read every frame. */
+export interface RigMotion { pitch: number; roll: number; yaw: number; wheel: number; steer: number }
+
+const WHEEL_R = 0.35;
+/** One wheel, tyre and hub spokes in a single shape, shared by every kart so a wheel is one draw call. */
+let wheelGeo: THREE.BufferGeometry | null = null;
+function wheelGeometry(): THREE.BufferGeometry {
+  if (wheelGeo) return wheelGeo;
+  const paint = (g: THREE.BufferGeometry, color: string) => {
+    const c = new THREE.Color(color);
+    const n = g.getAttribute('position').count;
+    const a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    return g;
+  };
+  const parts = [
+    paint(new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.3, 12).rotateZ(Math.PI / 2), '#161a26'),
+    // Spokes wider than the tyre and a stripe across the tread, so the turning shows from the side and from behind.
+    paint(new THREE.BoxGeometry(0.34, 0.1, WHEEL_R * 1.5), '#d7dce8'),
+    paint(new THREE.BoxGeometry(0.34, WHEEL_R * 1.5, 0.1), '#d7dce8'),
+    paint(new THREE.BoxGeometry(0.2, 0.08, WHEEL_R * 2.06), '#6b7285'),
+  ];
+  wheelGeo = mergeGeometries(parts);
+  parts.forEach((g) => g.dispose());
+  return wheelGeo;
+}
+const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true });
+
+/** Wheels that turn with the road under them, the front pair also with the steering. */
+function Wheels({ motion }: { motion: RigMotion }) {
+  const refs = useRef<Array<THREE.Mesh | null>>([]);
+  useFrame(() => {
+    refs.current.forEach((m, i) => m?.rotation.set(motion.wheel, i < 2 ? -motion.steer * 0.5 : 0, 0, 'YXZ'));
+  });
+  return (
+    <group dispose={null}>
+      {[[-0.85, 1], [0.85, 1], [-0.85, -1], [0.85, -1]].map(([x, z], i) => (
+        <mesh key={i} ref={(m) => { refs.current[i] = m; }} position={[x, 0.35, z]} geometry={wheelGeometry()} material={wheelMat} />
+      ))}
+    </group>
+  );
+}
+
+/** Turns with the distance flown, so it stands still for people who asked for less motion, like the wheels. */
+function Propeller({ motion }: { motion: RigMotion }) {
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(() => { if (ref.current) ref.current.rotation.z = motion.wheel; });
+  return <mesh ref={ref} position={[0, 0, 1.85]}><boxGeometry args={[1.7, 0.16, 0.06]} /><meshStandardMaterial color="#1f2433" /></mesh>;
+}
 
 /**
  * What each hero form adds to the vehicle, dressed for the chase camera that looks at it from behind and above:
@@ -59,23 +112,21 @@ function VehicleDecor({ vehicle, form }: { vehicle: Vehicle; form: number }) {
   );
 }
 
-function VehicleBody({ vehicle, color, form = 1 }: { vehicle: Vehicle; color: string; form?: number }) {
+function VehicleBody({ vehicle, color, form = 1, motion }: { vehicle: Vehicle; color: string; form?: number; motion: RigMotion }) {
   return (
     <group>
-      <PlainVehicleBody vehicle={vehicle} color={color} />
+      <PlainVehicleBody vehicle={vehicle} color={color} motion={motion} />
       <VehicleDecor vehicle={vehicle} form={form} />
     </group>
   );
 }
 
-function PlainVehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string }) {
+function PlainVehicleBody({ vehicle, color, motion }: { vehicle: Vehicle; color: string; motion: RigMotion }) {
   if (vehicle === 'kart') {
     return (
       <group>
         <mesh position={[0, 0.55, 0]}><boxGeometry args={[1.5, 0.5, 2.6]} /><meshStandardMaterial color={color} /></mesh>
-        {[[-0.85, 1], [0.85, 1], [-0.85, -1], [0.85, -1]].map(([x, z], i) => (
-          <mesh key={i} position={[x, 0.35, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.35, 0.35, 0.3, 12]} /><meshStandardMaterial color="#161a26" /></mesh>
-        ))}
+        <Wheels motion={motion} />
       </group>
     );
   }
@@ -92,6 +143,7 @@ function PlainVehicleBody({ vehicle, color }: { vehicle: Vehicle; color: string 
       <mesh rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.55, 2.4, 4, 10]} /><meshStandardMaterial color={color} /></mesh>
       <mesh position={[0, 0, 0.2]}><boxGeometry args={[4.6, 0.12, 1]} /><meshStandardMaterial color={color} /></mesh>
       <mesh position={[0, 0.45, -1.5]}><boxGeometry args={[0.12, 0.9, 0.8]} /><meshStandardMaterial color={color} /></mesh>
+      <Propeller motion={motion} />
     </group>
   );
 }
@@ -105,7 +157,7 @@ const _at = new THREE.Vector3();
 const PHONE_GAP_MS = 60;
 let lastPaintAt = 0;
 
-function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, form }: { heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number; self: boolean; dance: number | null; form: number }) {
+function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, form, motion, lean }: { motion: RigMotion; lean: { current: THREE.Group | null }; heroId: string; vehicle: Vehicle; crashed: boolean; steerRef: SteerRef; lift: number; self: boolean; dance: number | null; form: number }) {
   const formRef = useRef(form);
   formRef.current = form;
   const danceRef = useRef(dance);
@@ -122,6 +174,15 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, for
   }, []);
   const last = useRef(0);
   useFrame(({ clock, camera }) => {
+    const sprite = spriteRef.current;
+    if (sprite) {
+      // The picture always faces the camera, so it is turned by hand to stay seated while the vehicle rolls or loops.
+      const seated = danceRef.current === null;
+      const { height, upsideDown } = flatPitch(seated ? motion.pitch : 0);
+      const roll = seated ? motion.roll + (lean.current?.rotation.z ?? 0) : 0;
+      (sprite.material as THREE.SpriteMaterial).rotation = -roll + (upsideDown ? Math.PI : 0);
+      sprite.scale.y = 2.55 * height;
+    }
     const t = clock.elapsedTime * 1000;
     // A little under the frame time so the repaint lands on every Nth screen frame, not drifting between two rates.
     if (t - last.current < (self ? SEATED_FRAME_MS : RIVAL_FRAME_MS) - 4) return;
@@ -134,7 +195,7 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, for
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current, danceRef.current, formRef.current);
+    paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current, danceRef.current, formRef.current, motion.yaw);
     texture.needsUpdate = true;
   });
   useEffect(() => () => texture.dispose(), [texture]);
@@ -200,7 +261,10 @@ function FormBurst3D({ burst }: { burst: { current: { t0: number; dir: 1 | -1 } 
   );
 }
 
-export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = false, dance = null, form = 1, calm = false }: { vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean; dance?: number | null; form?: number; calm?: boolean }) {
+/** How far each vehicle leans at full lock, in radians. */
+const LEAN: Record<Vehicle, number> = { kart: 0.26, boat: 0.32, plane: 0.75 };
+
+export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, motion, self = false, dance = null, form = 1, calm = false }: { motion: RigMotion; vehicle: Vehicle; color: string; heroId: string; steerRef: SteerRef; crashed: boolean; self?: boolean; dance?: number | null; form?: number; calm?: boolean }) {
   const lean = useRef<THREE.Group>(null);
   const burst = useRef<{ t0: number; dir: 1 | -1 }>({ t0: -1, dir: 1 });
   const seen = useRef(form);
@@ -223,14 +287,14 @@ export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, self = fa
     const steer = steerRef.current;
     if (lean.current) {
       // Roll about the travel axis: kart and boat lean a little, the plane banks (wings dip toward the turn).
-      lean.current.rotation.z = dance !== null ? 0 : -steer * (vehicle === 'plane' ? 0.45 : 0.16);
+      lean.current.rotation.z = dance !== null ? 0 : -steer * (calm ? (vehicle === 'plane' ? 0.45 : 0.16) : LEAN[vehicle]);
     }
   });
   return (
     <group ref={lean}>
       {!calm && <FormBurst3D burst={burst} />}
-      {dance === null && <VehicleBody vehicle={vehicle} color={color} form={form} />}
-      <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={dance !== null ? 0 : vehicle === 'plane' ? 0.3 : 0} self={self} dance={dance} form={form} />
+      {dance === null && <VehicleBody vehicle={vehicle} color={color} form={form} motion={motion} />}
+      <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={dance !== null ? 0 : vehicle === 'plane' ? 0.3 : 0} self={self} dance={dance} form={form} motion={motion} lean={lean} />
       {vehicle === 'plane' && dance === null && (
         <mesh position={[0, 2.05, 0.1]} scale={[1.25, 1.35, 1.7]}>
           <sphereGeometry args={[1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />

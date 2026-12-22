@@ -261,4 +261,83 @@ class RoomServiceTest {
         service.leave(guest);
         assertEquals(RoomStatus.WAITING, room.status());
     }
+
+    private void configure(Room room, UUID who, RoomMode mode, AuditionSong song) {
+        service.configure(room, who, Visibility.PRIVATE, all, null, QuestionSettings.parse(List.of("MEANING"), true), mode, song);
+    }
+
+    @Test
+    void theHostChangesTheGameWithoutANewRoomAndEveryoneReadiesAgain() {
+        Room room = audition(host);
+        service.join(room.code(), guest, "G", "x");
+        room.setPlayers(room.players().stream().map(p -> p.withHero("zoro").withReady(true)).toList());
+        String code = room.code();
+        configure(room, host, RoomMode.RACING, null);
+        assertEquals(code, room.code());
+        assertEquals(RoomMode.RACING, room.mode());
+        assertNull(room.song());
+        assertTrue(PvpThemes.RACING_IDS.contains(room.themeId()));
+        assertEquals(Visibility.PRIVATE, room.visibility());
+        assertTrue(room.settings().choices());
+        assertEquals(2, room.players().size());
+        assertTrue(room.players().stream().noneMatch(RoomPlayer::ready));
+        assertTrue(room.players().stream().allMatch(p -> "zoro".equals(p.heroId())));
+    }
+
+    @Test
+    void settingsAreRefusedForGuestsRunningGamesDuelsBadSongsAndTooManyPlayers() {
+        Room room = audition(host);
+        service.join(room.code(), guest, "G", "x");
+        assertApi(403, "HOST_ONLY", () -> configure(room, guest, RoomMode.RACING, null));
+        assertApi(422, "INVALID_MODE", () -> configure(room, host, RoomMode.DUEL, null));
+        assertApi(422, "INVALID_SONG", () -> configure(room, host, RoomMode.AUDITION, null));
+        for (int i = 0; i < 3; i++) service.join(room.code(), UUID.randomUUID(), "P" + i, "x");
+        assertApi(409, "TOO_MANY_PLAYERS", () -> configure(room, host, RoomMode.RACING, null));
+        room.status(RoomStatus.IN_MATCH);
+        assertApi(409, "MATCH_STARTED", () -> configure(room, host, RoomMode.AUDITION, new AuditionSong("s", 100, 90)));
+        assertEquals(RoomMode.AUDITION, room.mode());
+        assertEquals("s1", room.song().id());
+    }
+
+    @Test
+    void leavingAFinishedAuditionKeepsTheRoomForTheOthers() {
+        Room room = audition(host);
+        service.join(room.code(), guest, "G", "x");
+        room.status(RoomStatus.FINISHED);
+        service.leave(host);
+        assertTrue(registry.find(room.code()).isPresent());
+        assertEquals(guest, room.hostId());
+        assertEquals(RoomStatus.FINISHED, room.status());
+        service.leave(guest);
+        assertTrue(registry.find(room.code()).isEmpty());
+    }
+
+    @Test
+    void aGuestLeavingDoesNotTakeTheRoomFromItsHost() {
+        Room room = audition(host);
+        service.join(room.code(), guest, "G", "x");
+        service.join(room.code(), third, "T", "x");
+        service.leave(host);
+        assertEquals(guest, room.hostId());
+        service.join(room.code(), host, "H", "x");
+        service.leave(host);
+        assertEquals(guest, room.hostId());
+    }
+
+    @Test
+    void aReopenedRoomIsNotExpiredForItsAge() {
+        Room room = audition(host);
+        now.addAndGet(MatchRules.ROOM_WAIT_EXPIRY_MS + 1);
+        room.status(RoomStatus.FINISHED);
+        service.reopen(room);
+        assertEquals(RoomStatus.WAITING, room.status());
+        assertEquals(0, service.expireStale());
+        now.addAndGet(MatchRules.ROOM_WAIT_EXPIRY_MS + 1);
+        assertEquals(1, service.expireStale());
+    }
+
+    @Test
+    void everySongLengthTheLibraryHoldsIsAccepted() {
+        assertTrue(new AuditionSong("waka", 127, 397).valid());
+    }
 }

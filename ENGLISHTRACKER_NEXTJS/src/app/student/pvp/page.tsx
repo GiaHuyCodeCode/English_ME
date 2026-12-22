@@ -6,20 +6,14 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Swords } from 'lucide-react';
 import { CreateRoomSheet } from '@/components/pvp/CreateRoomSheet';
 import { RoomList } from '@/components/pvp/RoomList';
-import { BffRequestError } from '@/lib/api-client';
 import { getAssignments, hydrateFromBackend } from '@/lib/local-store';
 import { pvpApi, type CreateRoomRequest, type RoomSummary } from '@/lib/pvp/api';
 import { QUEUE_POLL_MS, queueStep } from '@/lib/pvp/queue';
 import { isValidRoomCode, normalizeRoomCode } from '@/lib/pvp/room-form';
-import { PVP_ERROR_TEXT } from '@/lib/pvp/themes';
+import { messageFor } from '@/lib/pvp/error-text';
 import type { Assignment } from '@/lib/types';
 
 const POLL_MS = 3000;
-
-function messageFor(err: unknown): string {
-  if (err instanceof BffRequestError) return (err.code && PVP_ERROR_TEXT[err.code]) || err.message;
-  return 'Không kết nối được. Em thử lại nhé.';
-}
 
 export default function PvpLobbyPage() {
   const router = useRouter();

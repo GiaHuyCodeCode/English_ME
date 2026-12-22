@@ -11,7 +11,8 @@ import { driftColors } from '@/lib/pvp/race-drift';
 import { formForStreak } from '@/lib/pvp/hero-level';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { RaceView } from '@/lib/pvp/reducer';
-import { RaceRig3D } from './RaceRig3D';
+import { addFeel, addStunt, restPose, stuntFor, stuntProgress, type BodyPose } from '@/lib/pvp/race-stunt';
+import { RaceRig3D, type RigMotion } from './RaceRig3D';
 import { smoothSteer, steerAt } from '@/lib/pvp/race-steer';
 import type { StageDef } from '@/lib/pvp/race-stage';
 import { buildScenery } from '@/lib/pvp/race-scenery';
@@ -19,7 +20,7 @@ import { sceneBudget } from '@/lib/pvp/race-budget';
 import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 import { RaceProps3D } from './RaceProps3D';
 import { ObstacleModel } from './RaceObstacle3D';
-import { Confetti, MysteryBoxes, SpeedLines, Trail, Weather } from './RaceFx3D';
+import { Confetti, DriftFx, type DriftState, MysteryBoxes, SpeedLines, Trail, Weather } from './RaceFx3D';
 import { isNearMiss } from '@/lib/pvp/race-fx';
 import { obstacleFor, type Hit } from '@/lib/pvp/race-obstacles';
 import { crossedLine } from '@/lib/pvp/race-visual';
@@ -119,10 +120,15 @@ function Gates({ map }: { map: RaceMap }) {
   );
 }
 
-const PARTICLES = 14;
+/** Height each vehicle turns about when it rolls or loops, about its own middle. */
+const PIVOT = { kart: 0.6, boat: 0.6, plane: 1.3 } as const;
+/** A jump of the clock or a respawn is not real speed. */
+const MAX_SPEED = 40;
 /** Scratch objects for the frame loop, so it allocates nothing. */
 const tmpColor = new THREE.Color();
 const tmpVec = new THREE.Vector3();
+const tmpPivot = new THREE.Vector3();
+const pose: BodyPose = restPose();
 
 /** A gradient dome from horizon to zenith that follows the camera, so the sky never moves relative to the viewer. */
 const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(function SkyDome({ top, horizon }, ref) {
@@ -148,7 +154,10 @@ const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(functio
   );
 });
 
-interface RacerState { lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean; alt: number; yaw: number }
+interface RacerState { lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean; alt: number; yaw: number; speed: number; accel: number }
+
+/** What the frame loop hands to one racer's own components; written in place so racing never re-renders them. */
+interface RacerLink { motion: RigMotion; drift: DriftState; stunting: { current: boolean } }
 
 export interface RaceScene3DProps {
   map: RaceMap;
@@ -166,7 +175,9 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
   const states = useRef<Record<string, RacerState>>({});
   const groups = useRef<Record<string, THREE.Group | null>>({});
   const bodies = useRef<Record<string, THREE.Group | null>>({});
-  const sparks = useRef<Record<string, THREE.Group | null>>({});
+  const shadows = useRef<Record<string, THREE.Mesh | null>>({});
+  const links = useRef<Record<string, RacerLink>>({});
+  const linkOf = (id: string) => (links.current[id] ??= { motion: { pitch: 0, roll: 0, yaw: 0, wheel: 0, steer: 0 }, drift: { sparks: false, spray: false }, stunting: { current: false } });
   const floor = useRef<THREE.MeshStandardMaterial>(null);
   const camPos = useRef(new THREE.Vector3(0, 14, -14));
   const camHeading = useRef({ v: 0, init: false });
@@ -210,7 +221,10 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
 
     players.forEach((p, i) => {
       const id = p.studentId;
-      const st = (states.current[id] ??= { lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false, alt: 0, yaw: 0 });
+      const st = (states.current[id] ??= { lat: 0, hit: 'bump', hitCorner: -1, steer: 0, s: 0, ready: false, alt: 0, yaw: 0, speed: 0, accel: 0 });
+      const link = linkOf(id);
+      const sBefore = st.s;
+      const wasReady = st.ready;
       const lane = r.racers[id];
       let drift = -1;
       let crashAt = 0;
@@ -238,6 +252,18 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       }
       st.steer = smoothSteer(st.steer, steerAt(map, st.s), dt * 1000);
       steerRef(id).current = st.steer;
+      const vehicle = vehicleFor(terrainAtS(map, st.s));
+      const moved = wasReady ? st.s - sBefore : 0;
+      const speed = Math.max(0, Math.min(MAX_SPEED, moved / Math.max(dt, 1e-3)));
+      const speedWas = st.speed;
+      st.speed += (speed - st.speed) * Math.min(1, dt * 6);
+      st.accel += ((st.speed - speedWas) / Math.max(dt, 1e-3) - st.accel) * Math.min(1, dt * 5);
+      link.motion.steer = st.steer;
+      if (!reducedMotion) link.motion.wheel = (link.motion.wheel + moved / 0.35) % (Math.PI * 2);
+      // Three or more right words in a row: the vehicle shows off during the drift that follows.
+      const stunt = lane && lane.mode === 'window' && lane.answeredAtMs !== null && !reducedMotion ? stuntFor(vehicle, r.runs?.[id] ?? 0) : null;
+      const stuntK = stunt && lane ? stuntProgress(now - lane.since - (lane.answeredAtMs ?? 0)) : -1;
+      link.stunting.current = stuntK >= 0;
       const p3 = sampleAt(map, st.s);
       if (id === selfId) selfSample = p3;
       // Take-off: on the plane stretch the hero climbs away from the road, nose up, then levels out at cruising height.
@@ -261,20 +287,34 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
           // A miss plays out by what was hit; for people who asked for less motion the red flash alone remains.
           const k = crashing ? (now - crashAt) / CRASH_FLASH_MS : 0;
           const move = crashing && !reducedMotion;
-          body.rotation.x = -pitch;
-          body.rotation.z = move ? Math.sin(now / 25) * 0.12 : 0;
-          body.rotation.y = move && st.hit === 'spin' ? (1 - (1 - k) * (1 - k)) * Math.PI * 2 : 0;
-          body.position.y = !move ? 0 : st.hit === 'sink' || st.hit === 'zap' ? -0.5 * Math.sin(Math.PI * k) : Math.abs(Math.sin(k * Math.PI * 3)) * 0.6;
+          pose.pitch = pitch;
+          pose.roll = move ? Math.sin(now / 25) * 0.12 : 0;
+          pose.yaw = move && st.hit === 'spin' ? (1 - (1 - k) * (1 - k)) * Math.PI * 2 : 0;
+          pose.ahead = 0;
+          pose.lift = !move ? 0 : st.hit === 'sink' || st.hit === 'zap' ? -0.5 * Math.sin(Math.PI * k) : Math.abs(Math.sin(k * Math.PI * 3)) * 0.6;
+          const over = Boolean(lane && crossedLine(map, lane, now));
+          if (!reducedMotion && !crashing && !over) addFeel(pose, vehicle, st.s, st.speed, st.accel, (now % 3_600_000) / 1000 + i);
+          if (stunt && stuntK >= 0) addStunt(pose, stunt, stuntK);
+          body.rotation.set(-pose.pitch, pose.yaw, pose.roll);
+          // Turn about the vehicle's middle, not the road under it.
+          const h = PIVOT[vehicle];
+          tmpPivot.set(0, h, 0).applyEuler(body.rotation);
+          body.position.set(-tmpPivot.x, h - tmpPivot.y + pose.lift, pose.ahead - tmpPivot.z);
+          link.motion.pitch = pose.pitch;
+          link.motion.roll = pose.roll;
+          link.motion.yaw = pose.yaw;
+          const shadow = shadows.current[id];
+          if (shadow) {
+            const high = st.alt + pose.lift;
+            shadow.visible = high > 0.4 && !over;
+            shadow.position.y = 0.1 - st.alt;
+            shadow.scale.setScalar(Math.max(0.5, 1.15 - high * 0.1));
+          }
         }
-        const sp = sparks.current[id];
-        if (sp) {
-          sp.visible = drifting;
-          if (drifting) sp.children.forEach((c, n) => {
-            const age = ((now / 500 + n / PARTICLES) % 1);
-            c.position.set(((n % 5) - 2) * 0.35 * (1 + age), 0.3 + age * 1.2, -1.4 - age * 2.2);
-            c.scale.setScalar(0.25 * (1 - age));
-          });
-        }
+        link.drift.sparks = drifting;
+        // Smoke and spray need the road or the water: none in the air.
+        const down = stuntK < 0 || stuntK > 0.92;
+        link.drift.spray = !reducedMotion && down && (vehicle === 'kart' ? drifting : vehicle === 'boat' && st.speed > 3);
       }
       if (lane && crossedLine(map, lane, now)) { nextDance[id] = i; crossed++; if (id === selfId) selfDone = true; }
       nextKinds[id] = vehicleFor(terrainAtS(map, st.s));
@@ -350,7 +390,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
         <group key={`${o.c}${o.kind}`} position={[o.x, 0, o.z]} rotation={[0, o.h, 0]}><ObstacleModel kind={o.kind} /></group>
       ))}
       {players.map((p) => (
-        <Trail key={`trail${p.studentId}`} target={{ get current() { return groups.current[p.studentId] ?? null; } }} vehicle={kinds[p.studentId] ?? 'kart'} />
+        <Trail key={`trail${p.studentId}`} target={{ get current() { return groups.current[p.studentId] ?? null; } }} body={{ get current() { return bodies.current[p.studentId] ?? null; } }} stunting={linkOf(p.studentId).stunting} vehicle={kinds[p.studentId] ?? 'kart'} />
       ))}
       {players.map((p, i) => {
         const vehicle = kinds[p.studentId] ?? 'kart';
@@ -358,14 +398,13 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
         return (
           <group key={p.studentId} ref={(g) => { groups.current[p.studentId] = g; }}>
             <group ref={(g) => { bodies.current[p.studentId] = g; }}>
-              <RaceRig3D vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
+              <RaceRig3D motion={linkOf(p.studentId).motion} vehicle={vehicle} color={flash[p.studentId] ? '#ff2a2a' : COLORS[i % 4]} heroId={p.heroId ?? ''}
                 dance={dancing[p.studentId] !== undefined ? danceStyleForSeat(DANCE_COUNT - 24 + (dancing[p.studentId] * 5) % 24) : null} steerRef={steerRef(p.studentId)} crashed={Boolean(flash[p.studentId]) || Boolean(race.wrong[p.studentId])} self={p.studentId === selfId} form={formForStreak(race.streaks[p.studentId] ?? 0)} calm={reducedMotion} />
             </group>
-            <group ref={(g) => { sparks.current[p.studentId] = g; }} visible={false}>
-              {Array.from({ length: PARTICLES }, (_, n) => (
-                <mesh key={n}><sphereGeometry args={[1, 6, 6]} /><meshBasicMaterial color={colors[n % 4]} /></mesh>
-              ))}
-            </group>
+            <mesh ref={(m) => { shadows.current[p.studentId] = m; }} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+              <circleGeometry args={[1, 18]} /><meshBasicMaterial color="#000000" transparent opacity={0.28} depthWrite={false} />
+            </mesh>
+            <DriftFx state={linkOf(p.studentId).drift} colors={colors} vehicle={vehicle} puffs={budget.puffs} />
           </group>
         );
       })}
