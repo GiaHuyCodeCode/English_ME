@@ -59,15 +59,16 @@ Trên code hiện tại, 37/100 hero có ít nhất một ulti mà từ 25% đi�
 
 Người chơi lên tới ★4 mà vẫn thấy cái kết cũ. Đưa `malevolentShrine` hay `thirteenthForm` xuống ★1 là đúng nguyên tác, nhưng làm chuyện này rõ hơn. Cần luật chung (mục 3).
 
-### 1.5. Bộ test đang có 3 test đỏ
+### 1.5. Bộ test đang có 4 test đỏ
 
-"24/24 PASS" ở bản 1 là đúng, nhưng chỉ tính nhóm test đã chọn. Chạy cả bộ thì có 3 test đỏ từ trước:
+"24/24 PASS" ở bản 1 là đúng, nhưng chỉ tính nhóm test đã chọn. Chạy cả bộ thì có 4 test đỏ từ trước:
 
 | Test | Nguyên nhân |
 |---|---|
 | Không FX nào dùng quá 12 đòn thường | Lỗi thật: `sparkArc` đang ở 14 đòn |
 | Weather chỉ sinh 1 ô khi ulti | Test cũ: kiểm tra ở mốc 0.05, trong khi phase bắt đầu ở 0.06 |
 | Tick không đọc `offsetWidth` | Test cũ: file có hai `const tick`, nên test cắt trúng đoạn rỗng |
+| `speech-cancel.test.mjs` | File test gọi `require` trong module `.mjs`, nên không chạy được |
 
 ### 1.6. Các điểm cần sửa trong bản 1
 
@@ -82,7 +83,7 @@ Người chơi lên tới ★4 mà vẫn thấy cái kết cũ. Đưa `malevolen
 ## 2. Wave 4: đúng nguyên tác
 
 ### 4.0. Dọn nền
-1. Đưa 3 test đỏ về xanh: bỏ `sparkArc` ở ít nhất 2 đòn, sửa 2 test cũ.
+1. Đưa 4 test đỏ về xanh: bỏ `sparkArc` ở ít nhất 2 đòn, sửa 3 file test.
 2. Thêm test **tên khớp hình**: bảng "tên chiêu → FX được phép" cho 16 hero × 4 sao.
 3. Thêm test **không có cue chết**: mỗi đòn thường phải còn ít nhất một cue sau khi bỏ FX chuyển cảnh.
 4. Thêm test **vừa khung**: đo phần bị cắt ở sân 360×160, có danh sách miễn cho cột sáng và tia sét.
@@ -112,7 +113,7 @@ Ngoài bảng ở mục 1.1:
 
 Không đưa `impactFrame` vào Black Flash: đó là chớp đen trắng toàn màn hình, đang dành riêng cho 18–22 ulti nặng ký (có test giữ).
 
-**Đã chạy thử** gần như toàn bộ bảng trên một bản sao: 151/153 test nhóm hero/FX/ulti xanh. Hai test đỏ là hai test có sẵn ở mục 1.5. Chưa thử: finisher của Ace, đổi tên Sukuna ★3 và các chỗ chờ FX mới. Ulti nặng nhất trong 16 hero là 5,0 ms, trần là 16 ms.
+**Đã chạy thử** gần như toàn bộ bảng trên một bản sao: 151/153 test nhóm hero/FX/ulti xanh. Hai test đỏ là hai dòng đầu ở bảng mục 1.5. Chưa thử: finisher của Ace, đổi tên Sukuna ★3 và các chỗ chờ FX mới. Ulti nặng nhất trong 16 hero là 5,0 ms, trần là 16 ms.
 
 ### 4B. Sửa khung và vẽ 4 FX mới
 
