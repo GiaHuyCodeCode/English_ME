@@ -8,6 +8,9 @@ import { formLabel, formOf } from '@/lib/gacha/forms';
 import { FormCrest, FormGems } from './FormMark';
 import { cardName, cardWork } from '@/lib/gacha/short-names';
 import { HeroSprite } from './HeroSprite';
+import { FACTION_ICON, FactionTag } from './FactionCrest';
+import { FACTION_COLORS, frameColors } from '@/lib/gacha/factions';
+import { SCHOOLS } from '@/components/exercises/vocabulary-blocks/hero-schools';
 
 /** The hero's artwork (public/heroes/art/<id>.webp). Falls back to the pixel sprite when a hero has no file. */
 export function HeroArt({ hero, star }: { hero: HeroCatalogEntry; star: number }) {
@@ -54,20 +57,19 @@ interface Props {
   className?: string;
 }
 
-/** A hero card made from the hero's artwork, framed in the colour of its form (the rank is on the pill). */
+/** A hero card made from the hero's artwork, framed in its faction's colours (gold for legendary); the form is on the crest and gems. */
 export function HeroArtCard({ hero, star, chip, variant, onClick, className = '' }: Props) {
   const rank = RANKS[hero.rank];
   const form = formOf(star);
-  const glow = [0, 0.12, 0.2, 0.32][form.n - 1];
-  const edge = form.main;
-  const shadow = `0 2px 10px rgba(0,0,0,.22)${glow ? `, 0 0 0 1px color-mix(in srgb, ${form.main} ${Math.round(glow * 100)}%, transparent)` : ''}`;
-  const frame: CSSProperties = variant === 'trading'
-    ? {
-        padding: 1.5,
-        background: `linear-gradient(150deg, ${form.hi}, ${edge} 48%, ${form.hi})`,
-        boxShadow: shadow,
-      }
-    : { border: `1.5px solid ${edge}`, boxShadow: shadow };
+  const [main, sub] = frameColors(hero.school, hero.legendary);
+  const Emblem = FACTION_ICON[hero.school];
+  // Only legendary cards glow (wider with each form); the rest cast an ordinary shadow.
+  const shadow = hero.legendary ? `0 0 ${4 + form.n * 3}px color-mix(in srgb, ${main} 65%, transparent)` : '0 3px 10px rgba(0,0,0,.28)';
+  const frame: CSSProperties = {
+    padding: variant === 'trading' || hero.legendary ? 3 : 2,
+    background: `linear-gradient(150deg, ${main}, ${sub} 50%, ${main})`,
+    boxShadow: shadow,
+  };
   const aspect = variant === 'trading' ? 'aspect-[5/7]' : 'aspect-[4/5]';
   const inner = (
     <span className={`group relative block w-full overflow-hidden bg-[#0f1322] ${aspect} ${variant === 'trading' ? 'rounded-[11px]' : ''}`}>
@@ -77,13 +79,15 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
       <span
         aria-hidden="true"
         className="absolute inset-0"
-        style={{ background: 'linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.45) 32%,transparent 60%)' }}
+        style={{ background: `linear-gradient(to top,rgba(0,0,0,.92),color-mix(in srgb, ${FACTION_COLORS[hero.school][0]} 45%, transparent) 30%,transparent 60%)` }}
       />
+      <Emblem aria-hidden="true" size={76} strokeWidth={1.25} className="pointer-events-none absolute -bottom-2 -right-3 text-white opacity-[.16]" />
       <span className="absolute left-1.5 right-1.5 top-1.5 flex items-start justify-between gap-1 sm:left-2 sm:right-2 sm:top-2">
         <RankPill rank={hero.rank} />
         <FormCrest star={star} size={30} />
       </span>
       <span className="absolute inset-x-2.5 bottom-2 block text-left text-white">
+        <FactionTag school={hero.school} className="mb-1" />
         <span className="block truncate text-[13px] font-bold leading-tight">{cardName(hero.name)}</span>
         <span className="mb-1 block truncate text-[11px] leading-tight text-white/85">{cardWork(hero.work)}</span>
         <span className="flex items-center justify-between gap-2">
@@ -95,10 +99,10 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
   );
   const common = `block w-full overflow-hidden ${variant === 'trading' ? 'rounded-[13px]' : 'rounded-xl'} ${className}`;
   return onClick ? (
-    <button type="button" onClick={onClick} aria-label={`${hero.name}, ${rank.vi}, ${formLabel(star)}. Xem chi tiết`} className={`${common} cursor-pointer transition-transform hover:-translate-y-0.5`} style={frame}>
+    <button type="button" onClick={onClick} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${rank.vi}, ${formLabel(star)}. Xem chi tiết`} className={`${common} cursor-pointer transition-transform hover:-translate-y-0.5`} style={frame}>
       {inner}
     </button>
   ) : (
-    <div className={common} style={frame} aria-label={`${hero.name}, ${rank.vi}, ${formLabel(star)}`}>{inner}</div>
+    <div className={common} style={frame} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${rank.vi}, ${formLabel(star)}`}>{inner}</div>
   );
 }
