@@ -5,7 +5,6 @@ import { Award, ChevronsUp, Film, Gift, Play, Square, Zap, type LucideIcon } fro
 import { drawHero3DToCanvas } from '@/lib/hero-3d/registry';
 import { drawHeroUltiTimeline, resolveHeroSignatureFx } from '@/lib/hero-3d/ulti-fx-3d';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
-import { RANKS } from '@/lib/gacha/rank';
 import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { nextStarTarget, readyToUpgrade } from '@/lib/gacha/mastery';
 import { upgradeCard } from '@/lib/gacha/store';
@@ -47,7 +46,6 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
   const next = nextStarTarget(card.star, card.mp);
   const facts = buildBeats(hero, factMode);
   const form = formOf(card.star);
-  const rank = RANKS[hero.rank];
   const [main, sub] = FACTION_COLORS[hero.school];
   const [edgeMain, edgeSub] = frameColors(hero.school, hero.legendary);
   const Emblem = FACTION_ICON[hero.school];
@@ -142,9 +140,6 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
             <h3 className="truncate text-base font-extrabold leading-tight sm:text-lg">{hero.name}</h3>
             <p className="truncate text-xs text-white/80">{hero.work}</p>
             <FactionTag school={hero.school} />
-            <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.en}
-            </span>
             <span className="flex items-center gap-2">
               <FormCrest star={card.star} size={26} />
               <span className="text-xs font-bold" style={{ color: form.hi }}>{formLabel(card.star)}</span>

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { HeroCatalogEntry } from '@/lib/gacha/catalog';
-import { RANKS } from '@/lib/gacha/rank';
 import { formLabel, formOf } from '@/lib/gacha/forms';
 import { FormCrest, FormGems } from './FormMark';
 import { cardName, cardWork } from '@/lib/gacha/short-names';
@@ -49,7 +48,6 @@ interface Props {
 
 /** A hero card made from the hero's artwork, framed in its faction's colours (gold for legendary); the form is on the crest and gems. */
 export function HeroArtCard({ hero, star, chip, variant, onClick, className = '' }: Props) {
-  const rank = RANKS[hero.rank];
   const form = formOf(star);
   const [main, sub] = frameColors(hero.school, hero.legendary);
   const Emblem = FACTION_ICON[hero.school];
@@ -69,14 +67,14 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
       <span
         aria-hidden="true"
         className="absolute inset-0"
-        style={{ background: `linear-gradient(to top,rgba(0,0,0,.92),color-mix(in srgb, ${FACTION_COLORS[hero.school][0]} 45%, transparent) 30%,transparent 60%)` }}
+        style={{ background: `linear-gradient(to top,rgba(0,0,0,.92),color-mix(in srgb, ${FACTION_COLORS[hero.school][0]} 45%, transparent) 30%,transparent 60%), linear-gradient(to bottom,rgba(0,0,0,.78),transparent 30%)` }}
       />
       <Emblem aria-hidden="true" size={76} strokeWidth={1.25} className="pointer-events-none absolute -bottom-2 -right-3 text-white opacity-[.16]" />
-      <span className="absolute left-1.5 right-1.5 top-1.5 flex justify-end sm:left-2 sm:right-2 sm:top-2">
-        <FormCrest star={star} size={30} />
+      <span className="absolute left-1.5 right-1.5 top-1.5 flex items-start justify-between gap-1 sm:left-2 sm:right-2 sm:top-2">
+        <FactionTag school={hero.school} className="min-h-[30px] min-w-0 max-sm:gap-1 max-sm:text-[11px]" />
+        <span className="shrink-0"><FormCrest star={star} size={30} /></span>
       </span>
       <span className="absolute inset-x-2.5 bottom-2 block text-left text-white">
-        <FactionTag school={hero.school} className="mb-1" />
         <span className="block truncate text-[13px] font-bold leading-tight">{cardName(hero.name)}</span>
         <span className="mb-1 block truncate text-[11px] leading-tight text-white/85">{cardWork(hero.work)}</span>
         <span className="flex items-center justify-between gap-2">
@@ -88,10 +86,10 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
   );
   const common = `block w-full overflow-hidden ${variant === 'trading' ? 'rounded-[13px]' : 'rounded-xl'} ${className}`;
   return onClick ? (
-    <button type="button" onClick={onClick} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${rank.en}, ${formLabel(star)}. Xem chi tiết`} className={`${common} cursor-pointer transition-transform hover:-translate-y-0.5`} style={frame}>
+    <button type="button" onClick={onClick} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${formLabel(star)}. Xem chi tiết`} className={`${common} cursor-pointer transition-transform hover:-translate-y-0.5`} style={frame}>
       {inner}
     </button>
   ) : (
-    <div className={common} style={frame} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${rank.en}, ${formLabel(star)}`}>{inner}</div>
+    <div className={common} style={frame} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${formLabel(star)}`}>{inner}</div>
   );
 }
