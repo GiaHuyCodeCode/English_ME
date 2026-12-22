@@ -288,4 +288,124 @@ class CatchupServiceTest {
         assertEquals(0, row.open());
         assertEquals(0, row.remaining());
     }
+
+    // ---- one catch-up lesson per type, ever (new-student business rule) ----
+
+    private void studentSubmitted(AssignmentEntity... done) {
+        var subs = new ArrayList<SubmissionEntity>();
+        for (var a : done) {
+            var sub = new SubmissionEntity();
+            sub.setAssignment(a);
+            subs.add(sub);
+            saved.stream().filter(g -> g.getAssignmentId().equals(a.getId())).forEach(g -> g.setCompletedAt(Instant.now()));
+        }
+        when(submissions.findByStudentIdWithRefs(student.getId())).thenReturn(subs);
+    }
+
+    @Test
+    void finishingTheVocabularyCatchupNeverBringsAnotherVocabularyLesson() {
+        var v1 = lesson("v1", "vocabulary", today.minusDays(9), 8);
+        var v2 = lesson("v2", "vocabulary", today.minusDays(8), 8);
+        var v3 = lesson("v3", "vocabulary", today.minusDays(7), 8);
+        var visible = List.of(v1, v2, v3);
+        assertEquals(List.of("v1"), service.stateFor(student.getId(), visible).open().stream().map(CatchupService.OpenCatchup::assignmentId).toList());
+
+        studentSubmitted(v1);
+        CatchupState after = service.stateFor(student.getId(), visible);
+        assertEquals(List.of(), after.open());
+        assertEquals(0, after.remaining());
+        // and still nothing the next day
+        assertEquals(List.of(), service.stateFor(student.getId(), visible).open());
+        assertEquals(List.of("v1"), saved.stream().map(StudentCatchupEntity::getAssignmentId).distinct().toList());
+    }
+
+    @Test
+    void everyTypeGetsExactlyOneLessonAcrossTheWholeCatchup() {
+        var v1 = lesson("v1", "vocabulary", today.minusDays(9), 8);
+        var v2 = lesson("v2", "vocabulary", today.minusDays(8), 8);
+        var d1 = lesson("d1", "dictation", today.minusDays(7), 0);
+        var d2 = lesson("d2", "dictation", today.minusDays(6), 0);
+        var g1 = lesson("g1", "grammar", today.minusDays(5), 0);
+        var visible = List.of(v1, v2, d1, d2, g1);
+        service.stateFor(student.getId(), visible);
+        studentSubmitted(v1, d1, g1);
+        service.stateFor(student.getId(), visible);
+        service.stateFor(student.getId(), visible);
+        var ids = saved.stream().map(StudentCatchupEntity::getAssignmentId).distinct().sorted().toList();
+        assertEquals(List.of("d1", "g1", "v1"), ids);
+    }
+
+    @Test
+    void aHiddenGrantedLessonStillUsesUpItsType() {
+        var v1 = lesson("v1", "vocabulary", today.minusDays(9), 8);
+        var v2 = lesson("v2", "vocabulary", today.minusDays(8), 8);
+        service.stateFor(student.getId(), List.of(v1, v2));
+        when(assignments.findAllById(any())).thenAnswer(inv -> List.of(v1));
+        // v1 is hidden from now on: only v2 is visible, but vocabulary is already used up
+        CatchupState st = service.stateFor(student.getId(), List.of(v2));
+        assertEquals(List.of(), st.open());
+        assertEquals(0, st.remaining());
+    }
+
+    @Test
+    void aClassLessonOfTheTypeTodayStillBlocksThatTypeAfterTheOtherCatchupIsDone() {
+        var d1 = lesson("d1", "dictation", today.minusDays(7), 0);
+        var vToday = lesson("vToday", "vocabulary", today, 8);
+        var v1 = lesson("v1", "vocabulary", today.minusDays(9), 8);
+        var visible = List.of(d1, vToday, v1);
+        assertEquals(List.of("d1"), service.stateFor(student.getId(), visible).open().stream().map(CatchupService.OpenCatchup::assignmentId).toList());
+        studentSubmitted(d1);
+        assertEquals(List.of(), service.stateFor(student.getId(), visible).open());
+    }
+
+    @Test
+    void anOversizeVocabularyLessonIsStillHandedOutAloneAsTheOnlyOneOfItsType() {
+        var big = lesson("big", "vocabulary", today.minusDays(9), 40);
+        var small = lesson("small", "vocabulary", today.minusDays(8), 5);
+        CatchupState st = service.stateFor(student.getId(), List.of(big, small));
+        assertEquals(List.of("big"), st.open().stream().map(CatchupService.OpenCatchup::assignmentId).toList());
+    }
+
+    @Test
+    void aStudentWhoJoinedBeforeTheLessonOwesNoCatchup() {
+        var sameDay = lesson("sameDay", "vocabulary", today.minusDays(1), 8); // student joined yesterday
+        assertEquals(CatchupState.empty(), service.stateFor(student.getId(), List.of(sameDay)));
+    }
+
+    // ---- repair of surplus grants ----
+
+    @Test
+    void surplusGrantsListsTheSecondVocabularyCatchupAndItsSubmission() {
+        var v1 = lesson("v1", "vocabulary", today.minusDays(9), 8);
+        var v2 = lesson("v2", "vocabulary", today.minusDays(8), 8);
+        var g1 = new StudentCatchupEntity(student.getId(), "v1", today);
+        g1.setCompletedAt(Instant.parse("2026-12-20T05:00:00Z"));
+        var g2 = new StudentCatchupEntity(student.getId(), "v2", today);
+        g2.setCompletedAt(Instant.parse("2026-12-20T06:00:00Z"));
+        when(students.findAll()).thenReturn(List.of(student));
+        when(grants.findByStudentId(student.getId())).thenReturn(List.of(g1, g2));
+        when(assignments.findAllById(any())).thenReturn(List.of(v1, v2));
+        var sub = new SubmissionEntity();
+        sub.setId(UUID.randomUUID());
+        sub.setAssignment(v2);
+        when(submissions.findByAssignmentIdAndStudentId("v2", student.getId())).thenReturn(Optional.of(sub));
+        when(submissions.findByAssignmentIdAndStudentId("v1", student.getId())).thenReturn(Optional.empty());
+
+        var surplus = service.surplusGrants();
+        assertEquals(1, surplus.size());
+        assertEquals("v2", surplus.get(0).assignmentId());
+        assertEquals(sub.getId(), surplus.get(0).submissionId());
+        assertFalse(surplus.get(0).teacherSynced());
+    }
+
+    @Test
+    void surplusGrantsIsEmptyWhenEveryTypeHasOneLesson() {
+        var v1 = lesson("v1", "vocabulary", today.minusDays(9), 8);
+        var d1 = lesson("d1", "dictation", today.minusDays(8), 0);
+        when(students.findAll()).thenReturn(List.of(student));
+        when(grants.findByStudentId(student.getId())).thenReturn(List.of(
+                new StudentCatchupEntity(student.getId(), "v1", today), new StudentCatchupEntity(student.getId(), "d1", today)));
+        when(assignments.findAllById(any())).thenReturn(List.of(v1, d1));
+        assertEquals(List.of(), service.surplusGrants());
+    }
 }

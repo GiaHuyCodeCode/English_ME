@@ -36,3 +36,13 @@ test('isLessonOwed: personal mode skips lessons given before the student joined,
   assert.equal(isLessonOwed(old, { personal: true, joinedAt, catchupIds: new Set(['a']) }, day), true);
   assert.equal(isLessonOwed(old, { personal: false, joinedAt }, day), true);
 });
+
+test('isLessonOwed: class mode, missing dates and same-day lessons are always owed', async () => {
+  const { isLessonOwed } = await import('../lib/catchup.ts');
+  const day = (iso) => iso.slice(0, 10);
+  const lesson = { id: 'x', createdAt: '2026-12-20T01:00:00Z' };
+  assert.equal(isLessonOwed(lesson, { personal: true, joinedAt: '2026-12-20T20:00:00Z' }, day), true, 'same day as joining');
+  assert.equal(isLessonOwed({ id: 'y' }, { personal: true, joinedAt: '2026-12-20T00:00:00Z' }, day), true, 'no creation date');
+  assert.equal(isLessonOwed(lesson, { personal: true }, day), true, 'no join date');
+  assert.equal(isLessonOwed(lesson, { personal: false, joinedAt: '2026-12-25T00:00:00Z' }, day), true, 'class mode');
+});

@@ -232,7 +232,6 @@ public class CatchupService {
             Map<String, AssignmentEntity> byId = assignments.findAllById(
                     mine.stream().map(StudentCatchupEntity::getAssignmentId).toList())
                     .stream().collect(Collectors.toMap(AssignmentEntity::getId, a -> a));
-            Map<UUID, StudentCatchupEntity> byGrant = mine.stream().collect(Collectors.toMap(StudentCatchupEntity::getId, g -> g));
             List<CatchupPlanner.Grant> all = mine.stream().filter(g -> byId.containsKey(g.getAssignmentId()))
                     .map(g -> new CatchupPlanner.Grant(g.getId(), g.getAssignmentId(), byId.get(g.getAssignmentId()).getType(),
                             g.getGrantedOn(), g.getCompletedAt(), byId.get(g.getAssignmentId()).getCreatedAt()))
