@@ -301,7 +301,7 @@ const FIRST_52_LOOKS: Record<string, WarriorLook> = {
     aura: '#dc2626', marks: 'sukunaMarks',
   },
   sprout_guardian: {
-    skin: '#bbf7d0', hair: '#166534', hairLight: '#4ade80', hairStyle: 'wild', headgear: 'none',
+    skin: '#f2c6a0', hair: '#166534', hairLight: '#4ade80', hairStyle: 'wild', headgear: 'none',
     coat: '#15803d', coatLight: '#86efac', coatDark: '#14532d', armor: '#f9a8d4', armorLight: '#fce7f3',
     belt: '#854d0e', glove: '#166534', boots: '#854d0e', bootsLight: '#a16207', cape: '#166534', capeLight: '#4ade80',
     eye: '#052e16', blade: '#15803d', bladeLight: '#86efac', bladeCore: '#f9a8d4', hilt: '#854d0e', guard: '#f9a8d4', aura: '#4ade80',
@@ -325,7 +325,7 @@ const FIRST_52_LOOKS: Record<string, WarriorLook> = {
     eye: '#3b82f6', blade: '#eab308', bladeLight: '#fef08a', bladeCore: '#ffffff', hilt: '#78350f', guard: '#eab308', aura: '#a855f7',
   },
   electric_cat: {
-    skin: '#fef3c7', hair: '#1e3a8a', hairLight: '#60a5fa', hairStyle: 'messy', headgear: 'none',
+    skin: '#c68e66', hair: '#1e3a8a', hairLight: '#60a5fa', hairStyle: 'messy', headgear: 'none',
     coat: '#facc15', coatLight: '#60a5fa', coatDark: '#1e3a8a', armor: '#60a5fa', armorLight: '#fef9c3',
     belt: '#1e3a8a', glove: '#1e3a8a', boots: '#1e3a8a', bootsLight: '#60a5fa', cape: '#1e3a8a', capeLight: '#facc15',
     eye: '#1e3a8a', blade: '#facc15', bladeLight: '#60a5fa', bladeCore: '#ffffff', hilt: '#1e3a8a', guard: '#60a5fa', aura: '#facc15',

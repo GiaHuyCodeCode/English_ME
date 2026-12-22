@@ -55,7 +55,7 @@ type Arc = Partial<Record<2 | 3 | 4, FormLook>>;
 const PILOT_LOOKS: Readonly<Record<string, Arc>> = {
   // Luffy: Gear Second (flushed, steaming) → Gear Fourth (black Haki, inflated) → Gear Fifth (white, smiling, clouds)
   rubber_captain: {
-    2: { skin: '#fda4af', coat: '#dc2626', coatLight: '#fecdd3', hair: '#450a0a', hairLight: '#fb7185', eye: '#7f1d1d', aura: '#fb7185', glove: '#dc2626',
+    2: { skin: '#f4c0a4', coat: '#dc2626', coatLight: '#fecdd3', hair: '#450a0a', hairLight: '#fb7185', eye: '#7f1d1d', aura: '#fb7185', glove: '#dc2626',
       weaponPalette: ['#7f1d1d', '#ef4444', '#fecdd3', '#ffffff'], parts: ['steam'] },
     3: { hairStyle: 'wild', hair: '#0a0a0f', hairLight: '#ef4444', coat: '#111827', coatLight: '#ef4444', coatDark: '#030712',
       armor: '#111827', armorLight: '#ef4444', glove: '#0a0a0f', boots: '#0a0a0f', eye: '#ef4444', aura: '#ef4444',
