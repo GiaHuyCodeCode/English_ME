@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { ServerWakeLoader } from '@/components/brand/ServerWakeLoader';
 import { probeBackend, waitForBackend } from '@/lib/backend-wake';
+import { isServerWaking } from '@/lib/offline';
 import {
   fetchSessionUser,
   getCurrentUser,
@@ -50,7 +51,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     setSessionError('');
     const cached = getCurrentUser();
     const needsWake = !!cached && !awakeRef.current && !isTeacherLogin && !isStudentLogin;
-    if (needsWake) {
+    const waitThenRetry = () => {
       setWaking(true);
       void waitForBackend({ isCancelled: () => !active }).then((state) => {
         if (!active || state === 'cancelled') return;
@@ -58,8 +59,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         setWaking(false);
         setRequest((n) => n + 1);
       });
+    };
+    if (needsWake) {
+      waitThenRetry();
       return () => { active = false; };
     }
+    setWaking(false);
     if (cached) {
       setUser(cached);
     }
@@ -156,6 +161,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         setMounted(true);
         return;
       }
+      // The server is only busy or starting: wait and reconnect by itself instead of asking the user to press retry.
+      if (isServerWaking(error) && !isPublicAuthPage) {
+        waitThenRetry();
+        return;
+      }
       setSessionError(error instanceof Error && error.name === 'TypeError'
         ? 'Không có kết nối mạng. Hãy kết nối mạng một lần để dùng chế độ offline.'
         : error instanceof Error && error.name !== 'TimeoutError'
@@ -166,7 +176,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [pathname, router, isTeacherArea, isTeacherLogin, isStudentLogin, isLobbyRoot, isOfflinePracticeRoute, request]);
+  }, [pathname, router, isTeacherArea, isTeacherLogin, isStudentLogin, isLobbyRoot, isPublicAuthPage, isOfflinePracticeRoute, request]);
 
   // Coming back to the app after a while (the phone was locked, the tab was in the background) the backend may have
   // gone to sleep again: check it, and cover the screen with the loader only if it does not answer quickly.
@@ -179,7 +189,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       const slow = setTimeout(() => setResuming(true), 1200);
       try {
         const state = await probeBackend();
-        if (state === 'waking') await waitForBackend();
+        if (state !== 'up') await waitForBackend();
         void fetchSessionUser(true).catch(() => undefined);
         void hydrateFromBackend();
       } finally {

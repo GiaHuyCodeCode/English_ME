@@ -56,3 +56,12 @@ test('network failure keeps the local session and returns it so practice works o
   assert.equal((await store.fetchSessionUser()).username, 'An');
   assert.equal(store.getCurrentUser().username, 'An');
 });
+
+test('a rate-limited host (429) never locks a signed-in student out', async () => {
+  let calls = 0;
+  const store = sessionStore(async () => { calls++; return new Response('Too Many Requests', { status: 429 }); });
+  store.setLocalSessionMirror({ username: 'An', role: 'student' });
+  assert.equal((await store.fetchSessionUser()).username, 'An');
+  assert.equal(store.getCurrentUser().username, 'An');
+  assert.equal(calls, 3);
+});

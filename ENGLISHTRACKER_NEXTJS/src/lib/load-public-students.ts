@@ -22,7 +22,7 @@ export async function loadPublicStudents(
       const response = await fetch('/api/students?public=true', {
         cache: 'no-store', signal: controller.signal,
       });
-      retryable = [502, 503, 504].includes(response.status);
+      retryable = [429, 502, 503, 504].includes(response.status);
       if (!response.ok) {
         const data = await response.json().catch(() => null);
         throw new Error(`HTTP ${response.status}: ${data?.message || 'Máy chủ chưa tải được danh sách.'}`);

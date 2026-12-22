@@ -24,10 +24,13 @@ export function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-/** The backend is cold-starting (502/503/504): treat like no network so cached practice keeps working. */
+/**
+ * The backend cannot answer for now: cold-starting (502/503/504) or the host is limiting requests (429).
+ * Treat like no network so the signed-in student and cached practice keep working.
+ */
 export function isServerWaking(err: unknown): boolean {
   const status = (err as { status?: unknown } | null)?.status;
-  return status === 502 || status === 503 || status === 504;
+  return status === 429 || status === 502 || status === 503 || status === 504;
 }
 
 /** Local-only student used to practice with no network and no signed-in student. Never valid on the server. */
