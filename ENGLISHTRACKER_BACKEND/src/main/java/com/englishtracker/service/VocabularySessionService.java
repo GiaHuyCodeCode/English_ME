@@ -145,7 +145,7 @@ public class VocabularySessionService {
     private List<VocabCardDto> dueCards(UUID studentId) {
         Instant now = Instant.now();
         List<VocabProgressEntity> items = progress.findByStudentIdWithRefs(studentId);
-        if (CatchupService.PERSONAL.equals(ghostPace.findById((short) 1).orElseGet(GhostPaceConfigEntity::new).getSrsMode())) {
+        if (students.findById(studentId).map(StudentEntity::isPersonalSrs).orElse(false)) {
             List<UUID> order = selectPersonalDue(items, DateTimeUtils.todayVn(), PERSONAL_DUE_CAP);
             Map<UUID, VocabCardDto> visible = new HashMap<>();
             vocabulary.listVisibleCardsForStudent().forEach(card -> visible.put(card.id(), card));

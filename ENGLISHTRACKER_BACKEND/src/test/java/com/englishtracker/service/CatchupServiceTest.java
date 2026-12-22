@@ -30,7 +30,6 @@ class CatchupServiceTest {
     private final StudentEntity student = newStudent(today.minusDays(1));
 
     CatchupServiceTest() {
-        cfg.setSrsMode("personal");
         when(settings.findById((short) 1)).thenReturn(Optional.of(cfg));
         when(vocabulary.lockStudent(student.getId())).thenReturn(student);
         when(grants.save(any())).thenAnswer(inv -> { saved.add(inv.getArgument(0)); return inv.getArgument(0); });
@@ -42,6 +41,7 @@ class CatchupServiceTest {
         StudentEntity s = new StudentEntity();
         s.setId(UUID.randomUUID());
         s.setName("Mới");
+        s.setSrsMode("personal");
         s.setCreatedAt(DateTimeUtils.atVnNoon(joined));
         return s;
     }
@@ -111,10 +111,20 @@ class CatchupServiceTest {
     }
 
     @Test
+    void srsModeIsPerStudentAClassStudentGetsNothingWhileAPersonalOneDoesInTheSameClass() {
+        var classmate = newStudent(today.minusDays(1));
+        classmate.setSrsMode("class");
+        when(vocabulary.lockStudent(classmate.getId())).thenReturn(classmate);
+        var d1 = lesson("d1", "dictation", today.minusDays(7), 0);
+        assertEquals(CatchupState.empty(), service.stateFor(classmate.getId(), List.of(d1)));
+        assertEquals(List.of("d1"), ids(service.stateFor(student.getId(), List.of(d1))));
+    }
+
+    @Test
     void classModeReturnsEmptyStateWithoutTouchingRepositories() {
-        cfg.setSrsMode("class");
+        student.setSrsMode("class");
         assertEquals(CatchupState.empty(), service.stateFor(student.getId(), List.of(lesson("d1", "dictation", today.minusDays(7), 0))));
-        verifyNoInteractions(grants, submissions, vocabulary);
+        verifyNoInteractions(grants, submissions);
     }
 
     @Test
@@ -180,7 +190,7 @@ class CatchupServiceTest {
 
     @Test
     void detailForIsNullInClassMode() {
-        cfg.setSrsMode("class");
+        student.setSrsMode("class");
         when(students.findById(student.getId())).thenReturn(Optional.of(student));
         when(grants.findByStudentId(student.getId())).thenReturn(
                 List.of(new StudentCatchupEntity(student.getId(), "d1", today)));
@@ -246,9 +256,9 @@ class CatchupServiceTest {
 
     @Test
     void teacherSummaryIsEmptyInClassMode() {
-        cfg.setSrsMode("class");
+        student.setSrsMode("class");
+        when(students.findAll()).thenReturn(List.of(student));
         assertEquals(List.of(), service.teacherSummary());
-        verifyNoInteractions(students);
     }
 
     @Test

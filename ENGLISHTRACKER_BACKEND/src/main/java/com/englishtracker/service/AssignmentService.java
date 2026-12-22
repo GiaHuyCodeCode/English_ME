@@ -99,7 +99,7 @@ public class AssignmentService {
     @Transactional
     public StudentAssignmentList listAssignmentsForStudent(UUID studentId) {
         List<AssignmentDto> all = listAssignments(false, null, null, null);
-        if (catchup == null || !catchup.isPersonal()) {
+        if (catchup == null || !catchup.isPersonal(studentId)) {
             return new StudentAssignmentList(all, CatchupService.CatchupState.empty());
         }
         List<AssignmentDto> lessons = all.stream()
@@ -394,7 +394,7 @@ public class AssignmentService {
         try {
             Integer published = autoSrTx.execute(status -> {
                 GhostPaceConfigEntity cfg = classSettings.findById((short) 1).orElse(null);
-                if (cfg == null || !cfg.isAutoSrEnabled() || CatchupService.PERSONAL.equals(cfg.getSrsMode())) return 0;
+                if (cfg == null || !cfg.isAutoSrEnabled()) return 0;
                 vocabularyService.lockCatalog();
                 List<SrPreviewItem> due = dueForAutoPublish(previewSr().items(), today, cfg.getAutoSrSince());
                 if (due.isEmpty()) return 0;
@@ -527,10 +527,6 @@ public class AssignmentService {
 
     @Transactional
     public SrPublishResponse publishSr(List<String> selectedIds) {
-        if (catchup != null && catchup.isPersonal()) {
-            throw new ApiException(HttpStatus.CONFLICT, "SRS_PERSONAL_MODE",
-                    "Lớp đang ở chế độ lộ trình cá nhân: mỗi em tự ôn theo lịch riêng nên không phát bài ôn chung. Đổi sang chế độ \"Theo lớp\" để phát.");
-        }
         if (selectedIds == null || selectedIds.isEmpty()) {
             return new SrPublishResponse(0, List.of());
         }

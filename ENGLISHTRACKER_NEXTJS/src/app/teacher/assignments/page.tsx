@@ -435,8 +435,8 @@ export default function TeacherAssignmentsPage() {
           variant="secondary"
           size="sm"
           loading={srPreviewLoading}
-          disabled={isSyncing || getGhostPaceConfig().srsMode === 'personal'}
-          title={getGhostPaceConfig().srsMode === 'personal' ? 'Lớp đang ở chế độ lộ trình cá nhân: mỗi em tự ôn theo lịch riêng, không phát bài ôn chung. Đổi sang "Theo lớp" trong Cài đặt để dùng.' : undefined}
+          disabled={isSyncing}
+          title="Bài ôn chung chỉ dành cho học viên theo lớp; học viên lộ trình cá nhân tự ôn theo lịch riêng."
           onClick={handleOpenSRPreview}
         >
           <Sparkles className="h-3.5 w-3.5 text-primary" />

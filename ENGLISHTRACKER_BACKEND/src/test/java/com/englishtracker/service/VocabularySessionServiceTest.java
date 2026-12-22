@@ -347,13 +347,13 @@ class VocabularySessionServiceTest {
         var vocabulary = mock(VocabularyService.class);
         var progress = mock(VocabProgressRepository.class);
         var settings = mock(GhostPaceConfigRepository.class);
-        var cfg = new GhostPaceConfigEntity();
-        cfg.setSrsMode("personal");
-        when(settings.findById((short) 1)).thenReturn(Optional.of(cfg));
+        var studentRepo = mock(StudentRepository.class);
         var service = new VocabularySessionService(vocabulary, mock(VocabularyReviewSessionRepository.class),
                 mock(VocabCardRepository.class), progress, mock(AssignmentRepository.class), mock(SubmissionRepository.class),
-                mock(StudentRepository.class), settings, mock(JdbcTemplate.class));
+                studentRepo, settings, mock(JdbcTemplate.class));
         var player = student("An");
+        player.setSrsMode("personal");
+        when(studentRepo.findById(player.getId())).thenReturn(Optional.of(player));
         when(vocabulary.lockStudent(player.getId())).thenReturn(player);
         when(vocabulary.listVisibleCardsForStudent()).thenReturn(List.of(FIRST, SECOND));
         when(progress.findByStudentIdWithRefs(player.getId())).thenReturn(List.of());

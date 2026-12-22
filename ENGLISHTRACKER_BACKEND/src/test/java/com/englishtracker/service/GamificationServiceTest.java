@@ -43,35 +43,24 @@ class GamificationServiceTest {
     }
 
     private static com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest srsRequest(
-            String mode, Integer maxAssignments, Integer maxWords) {
+            Integer maxAssignments, Integer maxWords) {
         return new com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest(
-                null, null, null, null, null, null, null, null, mode, maxAssignments, maxWords);
+                null, null, null, null, null, null, null, null, maxAssignments, maxWords);
     }
 
     @Test
-    void ghostPaceDefaultsAreClassModeThreeAssignmentsTwentyFourWords() {
+    void ghostPaceDefaultsAreThreeAssignmentsTwentyFourWords() {
         var cfg = new com.englishtracker.entity.GhostPaceConfigEntity();
-        assertEquals("class", cfg.getSrsMode());
         assertEquals(3, cfg.getCatchupMaxAssignments());
         assertEquals(24, cfg.getCatchupMaxWords());
     }
 
     @Test
-    void updateStoresSrsModeAndCatchupLimits() {
+    void updateStoresCatchupLimits() {
         var cfg = settingsRow();
-        var dto = service.updateGhostPace(srsRequest("personal", 5, 40));
-        assertEquals("personal", dto.srsMode());
+        var dto = service.updateGhostPace(srsRequest(5, 40));
         assertEquals(5, dto.catchupMaxAssignments());
         assertEquals(40, dto.catchupMaxWords());
-        assertEquals("personal", cfg.getSrsMode());
-    }
-
-    @Test
-    void updateRejectsUnknownSrsMode() {
-        settingsRow();
-        var ex = assertThrows(com.englishtracker.common.ApiException.class,
-                () -> service.updateGhostPace(srsRequest("weekly", null, null)));
-        assertEquals("SRS_MODE_INVALID", ex.getCode());
     }
 
     @Test
@@ -79,24 +68,15 @@ class GamificationServiceTest {
         settingsRow();
         for (int bad : new int[]{0, 11}) {
             var ex = assertThrows(com.englishtracker.common.ApiException.class,
-                    () -> service.updateGhostPace(srsRequest(null, bad, null)));
+                    () -> service.updateGhostPace(srsRequest(bad, null)));
             assertEquals("CATCHUP_LIMIT_INVALID", ex.getCode());
         }
         for (int bad : new int[]{0, 201}) {
             var ex = assertThrows(com.englishtracker.common.ApiException.class,
-                    () -> service.updateGhostPace(srsRequest(null, null, bad)));
+                    () -> service.updateGhostPace(srsRequest(null, bad)));
             assertEquals("CATCHUP_LIMIT_INVALID", ex.getCode());
         }
         verify(ghostPace, never()).save(any());
-    }
-
-    @Test
-    void leavingPersonalModeRepublishesAutoSr() {
-        var cfg = settingsRow();
-        cfg.setSrsMode("personal");
-        cfg.setAutoSrEnabled(true);
-        service.updateGhostPace(srsRequest("class", null, null));
-        verify(events).publishEvent(new GamificationService.AutoSrSettingChanged(true));
     }
 
     @Test
