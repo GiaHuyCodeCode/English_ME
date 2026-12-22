@@ -39,7 +39,7 @@
   background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 2px, transparent 2px 80px),
     linear-gradient(to bottom, rgba(7,8,16,.35) 0, color-mix(in srgb, color-mix(in srgb, var(--wall) 38%, #07080f) 70%, transparent) 100%);
   -webkit-mask: linear-gradient(to bottom, transparent, #000 20%); mask: linear-gradient(to bottom, transparent, #000 20%); }
-.podium { position: absolute; left: 50%; top: 55%; width: min(46vw, 560px); height: 7%; translate: -50% -30%; border-radius: 50%;
+.podium { position: absolute; left: var(--hero-x, 50%); top: var(--hero-foot, 55%); width: var(--podium-w, min(46vw, 560px)); height: 7%; translate: -50% -30%; border-radius: 50%;
   background: radial-gradient(ellipse, color-mix(in srgb, var(--neon) 55%, #fff) 0, color-mix(in srgb, var(--neon) 45%, transparent) 40%, transparent 70%);
   box-shadow: 0 0 50px color-mix(in srgb, var(--neon) 50%, transparent); }
 .pyro { position: absolute; bottom: 24%; width: 3.4%; height: 46%; transform-origin: 50% 100%; filter: blur(1.5px);
@@ -52,7 +52,7 @@
 @keyframes stageIn { from { filter: brightness(2.4) saturate(.4); } to { filter: none; } }
 @keyframes boardIn { from { transform: scaleX(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pyro { from { transform: scaleY(.72); opacity: .75; } to { transform: scaleY(1.08); opacity: 1; } }
-@media (max-aspect-ratio: 1/1) { .board { top: 9%; height: 33%; } .podium { top: 63%; } }
+@media (max-aspect-ratio: 1/1) { .board { top: 9%; height: 33%; } }
 @media (prefers-reduced-motion: reduce) { .rays, .beams i, .pyro, .stageSet, .board { animation: none; } .rung, .neonLines line, .neonLines rect { transition: none; } }
 
 @media (min-aspect-ratio: 1/1) and (max-height: 720px) { .board { top: 9%; height: 37%; } }

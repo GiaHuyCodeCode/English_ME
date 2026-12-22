@@ -17,6 +17,7 @@ import { PixelChest, CHEST_LOOK } from '../PixelChest';
 import { MAX_ZOOM, StageSet, Tunnel } from './Scenes';
 import { HeroBackdrop } from './HeroBackdrop';
 import { sceneFor } from './scene';
+import { heroPlacement } from './hero-placement';
 import { FactionTag } from '../FactionCrest';
 import { heroEntry } from '../HeroCard';
 import { LID_POP_AT, playBeat, playLidPop } from './audio';
@@ -95,12 +96,11 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     window.addEventListener('resize', read);
     return () => window.removeEventListener('resize', read);
   }, []);
-  // The hero fills about half the stage height; the bag a little more.
-  // On a tall phone screen the four facts sit above the hero, so the hero is a little smaller there.
   const portrait = view.h > view.w;
-  const heroScale = portrait
-    ? Math.max(3, Math.min(8, Math.floor(Math.min((view.w * 0.8) / 64, (view.h * 0.25) / 48))))
-    : Math.max(4, Math.min(14, Math.floor(Math.min((view.w * 0.5) / 64, (view.h * 0.34) / 48))));
+  // Stand beside the artwork so its face stays visible; a hero without artwork keeps the middle.
+  const [hasArt, setHasArt] = useState(true);
+  const place = heroPlacement(view.w, view.h, hasArt);
+  const heroY = (view.h * place.foot) / 100 - 24 * place.scale;
   const fxScale = Math.max(3, Math.round(Math.min(view.w / 320, view.h / 180)));
 
   const [phase, setPhase] = useState<'bag' | 'play' | 'done'>('bag');
@@ -213,6 +213,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   // Preload both spin artwork and the eager chibi sprite so Fact 3 silhouette and flip render immediately.
   useEffect(() => {
     const img = new Image();
+    img.onerror = () => setHasArt(false);
     img.src = `/heroes/art/${result.heroId}.webp`;
     preloadHeroSprite(result.heroId, form);
   }, [result.heroId, form]);
@@ -302,7 +303,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             fx.current.spawn(PFX[burst], { x: w * 0.1, y: h * 0.6, floorY: h * 0.86, scale: fxScale, seed: 21 + (step.factIndex ?? 0), palette: fxPalette }, now);
             fx.current.spawn(PFX[burst], { x: w * 0.9, y: h * 0.6, floorY: h * 0.86, scale: fxScale, seed: 31 + (step.factIndex ?? 0), palette: fxPalette }, now);
           } else if (step.kind === 'flip') {
-            fx.current.spawn(PFX.hitSpark, { x: w / 2, y: h * 0.47, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
+            fx.current.spawn(PFX.hitSpark, { x: (w * place.x) / 100, y: heroY, floorY: h * 0.8, scale: fxScale, seed: (step.factIndex ?? 0) + 7, palette: fxPalette }, now);
           }
         }
       }
@@ -343,7 +344,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           ? { fakeoutGold: step.factIndex === 2 && result.legendary && !pityHit }
           : undefined,
     );
-  }, [step, stepKey, dark, main, hot, result.heroId, result.legendary, pityHit, fxScale, fxPlan]);
+  }, [step, stepKey, dark, main, hot, result.heroId, result.legendary, pityHit, fxScale, fxPlan, place.x, heroY]);
 
   if (!hero || !mounted) return null;
 
@@ -388,8 +389,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     '--hot': hot,
     '--tear-dur': `${tearDur}s`,
     '--fact-dur': `${factDur}s`,
-    // Where the hero's body is centred (its feet sit on the slot line): the aura and the rays centre here.
-    '--hero-cy': `${Math.round(view.h * (portrait ? 0.66 : 0.55) - 24 * heroScale)}px`,
+    '--hero-x': `${place.x}%`,
+    '--hero-foot': `${place.foot}%`,
+    // Where the hero's body is centred (its feet sit on the slot line): the aura and the shockwave centre here.
+    '--hero-cy': `${Math.round(heroY)}px`,
   } as CSSProperties;
 
   // The corridor wears the chest's colours until fakeout/pity gold takes over: the hero stays a surprise until the flip.
@@ -431,7 +434,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   return createPortal(
     <div
       ref={stageRef}
-      className={styles.stage}
+      className={`${styles.stage} ${place.side ? styles.side : ''}`}
       style={style}
       role="dialog"
       aria-modal="true"
@@ -442,7 +445,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       onPointerCancel={onUp}
     >
       {onStage ? (
-        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} backdrop={<HeroBackdrop heroId={result.heroId} />} board={showBanner ? (
+        <StageSet accent={main} hot={hot} dark={dark} scene={sceneFor(result.heroId, hero.school)} backdrop={<HeroBackdrop heroId={result.heroId} onMissing={() => setHasArt(false)} />} board={showBanner ? (
           <div className={styles.items}>{items}</div>
         ) : undefined} />
       ) : (
@@ -496,7 +499,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       {showHero && (
         <div className={styles.heroSlot}>
           <div className={kind === 'flip' ? styles.flip : ''}>
-            <HeroSprite heroId={result.heroId} form={form} scale={heroScale} className={styles.hero} label={hero.name} eager />
+            <HeroSprite heroId={result.heroId} form={form} scale={place.scale} className={styles.hero} label={hero.name} eager />
           </div>
         </div>
       )}
