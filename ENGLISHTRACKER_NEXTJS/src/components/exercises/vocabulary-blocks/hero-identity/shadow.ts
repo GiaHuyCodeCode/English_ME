@@ -65,7 +65,7 @@ export const SHADOW: Record<string, HeroIdentityData> = {
       t('chronoSlash', 'ZA WARUDO!', c('theWorld', { palette: 'gold' }), c('glitchWipe', { at: 'screen', palette: 'gold', fit: 0.5 })),
       t('rushJab', 'MUDA MUDA MUDA!', c('bulletImpact', { palette: 'gold' })),
       t('thrust', 'KNIFE VOLLEY!', c('arrow', { at: 'hero', travel: true, palette: 'gold' })),
-      t('uppercut', 'WRYYYY!', c('meleeUppercut', { palette: 'volt' })),
+      t('uppercut', 'WRYYYY!', c('meleeUppercut', { palette: 'matrix' })),
       t('slashUp', 'VAPORIZATION FREEZE!', c('freeze', { at: 'boss', actorProxy: 'boss', palette: 'ice', fit: 0.55 })),
       t('heelDrop', 'ROAD ROLLER DA!', c('heavyLanding', { at: 'boss', actorProxy: 'boss', palette: 'gold' })),
     ],

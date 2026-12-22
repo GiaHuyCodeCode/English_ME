@@ -8,7 +8,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   flame_pillar: ['D05_BEAM_OVERDRIVE', { fx: 'fireRing', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'burnAway', palette: 'ember', at: 'screen' }, { fx: 'flameTiger', palette: 'fire', at: 'hero' }],
   thunder_ronin: ['D03_IAIDO_DELAYED', { fx: 'chargeUp', palette: 'volt', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'slashWipe', palette: 'volt', at: 'screen' }, { fx: 'thunderclapFlash', palette: 'electric', actorProxy: 'boss' }],
   emerald_saber: ['D09_SPEED_BLITZ', { fx: 'fallingLeaves', palette: 'leaf', layer: 'back', at: 'screen' }, { fx: 'clawSwipe', palette: 'heal', actorProxy: 'boss' }, { fx: 'windScars', palette: 'leaf' }],
-  crimson_moon: ['D10_THEATRICAL_FINALE', { fx: 'confetti', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'diamondWipe', palette: 'gold', at: 'screen' }, { fx: 'soundScore', palette: 'fire' }],
+  crimson_moon: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', palette: 'own', layer: 'back', at: 'screen' }, { fx: 'diamondWipe', palette: 'own', at: 'screen' }, { fx: 'soundScore', palette: 'own' }],
   lunar_samurai: ['D01_DOMAIN_OVERRIDE', { fx: 'eclipse', palette: 'blood', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'arcane', at: 'screen' }, { fx: 'moonBlades', palette: 'blood' }],
   sun_breath: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', palette: 'water', layer: 'back', at: 'floor' }, { fx: 'burnAway', palette: 'gold', at: 'screen' }, { fx: 'hinokamiDance', palette: 'fire' }],
   mist_breath: ['D03_IAIDO_DELAYED', { fx: 'fog', palette: 'ice', layer: 'back', at: 'screen' }, { fx: 'blinds', palette: 'smoke', at: 'screen' }, { fx: 'mistMoon', palette: 'ice' }],
@@ -16,7 +16,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   love_breath: ['D10_THEATRICAL_FINALE', { fx: 'cherryBlossoms', palette: 'neon', layer: 'back', at: 'screen' }, { fx: 'starIris', palette: 'candy', at: 'screen' }, { fx: 'loveWhip', palette: 'neon' }],
 
   // 2. Nhãn Thuật & Chakra (chakra)
-  spiral_ninja: ['D03_IAIDO_DELAYED', { fx: 'teleporterPad', palette: 'volt', layer: 'back', at: 'floor' }, { fx: 'blinkOut', palette: 'volt', at: 'hero', actorProxy: 'hero' }, { fx: 'flyingRaijin', palette: 'electric' }],
+  spiral_ninja: ['D03_IAIDO_DELAYED', { fx: 'teleporterPad', palette: 'electric', layer: 'back', at: 'floor' }, { fx: 'blinkOut', palette: 'electric', at: 'hero', actorProxy: 'hero' }, { fx: 'flyingRaijin', palette: 'gold' }],
   nine_tails: ['D02_DUAL_ELEMENT', { fx: 'chargeUp', palette: 'gold', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'energyDisc', palette: 'electric', motion: 'travel' }, { fx: 'rasengan', palette: 'gold' }],
   storm_avenger: ['D07_COLOSSAL_DROP', { fx: 'storm', palette: 'electric', layer: 'back', at: 'screen' }, { fx: 'stormCloud', palette: 'shadow', at: 'sky', motion: 'drop' }, { fx: 'kirin', palette: 'electric' }],
   scarlet_sharingan: ['D06_CHRONO_GLITCH', { fx: 'eyeball', palette: 'blood', layer: 'back', at: 'mid' }, { fx: 'portal', palette: 'arcane', at: 'boss' }, { fx: 'kamui', palette: 'electric', actorProxy: 'boss' }],
@@ -30,7 +30,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 4. Khí Công & Tiểu Vũ Trụ (ki + stage)
   sun_saiyan: ['D07_COLOSSAL_DROP', { fx: 'godRays', palette: 'electric', layer: 'back', at: 'screen' }, { fx: 'plasmaBall', palette: 'electric', at: 'sky', motion: 'drop' }, { fx: 'kamehameha', palette: 'gold' }],
-  ki_master: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', palette: 'volt', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'diamondWipe', palette: 'volt', at: 'screen' }, { fx: 'finalFlash', palette: 'volt', at: 'hero', actorProxy: 'hero' }],
+  ki_master: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', palette: 'arcane', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'diamondWipe', palette: 'arcane', at: 'screen' }, { fx: 'finalFlash', palette: 'gold', at: 'hero', actorProxy: 'hero' }],
   pegasus_knight: ['D09_SPEED_BLITZ', { fx: 'shootingStars', palette: 'electric', layer: 'back', at: 'screen' }, { fx: 'starFall', palette: 'gold' }, { fx: 'pegasusMeteor', palette: 'gold' }],
   dragon_emperor: ['D08_FORTRESS_COUNTER', { fx: 'divineShield', palette: 'heal', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'waterfall', palette: 'heal', at: 'boss' }, { fx: 'rozanDragon', palette: 'heal', at: 'floor' }],
   phoenix_saint: ['D04_CRITTER_SWARM', { fx: 'bird', palette: 'fire', layer: 'back', at: 'mid' }, { fx: 'resurrection', palette: 'fire', at: 'hero', actorProxy: 'hero' }, { fx: 'phoenixWings', palette: 'neon' }],
@@ -63,7 +63,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 9. Giải Phóng Bankai (bankai)
   soul_swordsman: ['D03_IAIDO_DELAYED', { fx: 'rain', palette: 'shadow', layer: 'back', at: 'screen' }, { fx: 'slashWipe', palette: 'shadow', at: 'screen' }, { fx: 'getsuga', palette: 'blood', at: 'hero', actorProxy: 'hero' }],
-  electric_cat: ['D09_SPEED_BLITZ', { fx: 'electrified', palette: 'volt', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'chainLightning', palette: 'volt', at: 'hero', actorProxy: 'hero' }, { fx: 'shunko', palette: 'arcane' }],
+  electric_cat: ['D09_SPEED_BLITZ', { fx: 'electrified', palette: 'arcane', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'chainLightning', palette: 'ember', at: 'hero', actorProxy: 'hero' }, { fx: 'shunko', palette: 'own' }],
   saw_berserker: ['D07_COLOSSAL_DROP', { fx: 'flyingSkull', palette: 'gold', layer: 'back', at: 'mid' }, { fx: 'heavyCleave', palette: 'blood', at: 'sky', motion: 'drop', actorProxy: 'boss' }, { fx: 'zarakiCleave', palette: 'blood', at: 'floor' }],
 
   // 10. Hải Tặc (pirate)

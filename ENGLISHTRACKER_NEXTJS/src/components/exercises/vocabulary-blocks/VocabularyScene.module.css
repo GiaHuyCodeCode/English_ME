@@ -1350,3 +1350,99 @@
   border-radius: 50%;
   background: rgb(0 0 0 / .38);
 }
+
+/* ---------- School Ground Aura Sigil (instant 0.2s silhouette distinction under the hero's feet) ---------- */
+.groundSigil {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 78%;
+  height: 12px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: -1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--hero-color) 55%, transparent);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--hero-color) 28%, transparent) 0%, transparent 72%);
+  opacity: .72;
+  transition: opacity .22s ease;
+}
+.groundSigil[data-school='breathing'],
+.groundSigil[data-school='blades'],
+.groundSigil[data-school='murim'] {
+  border-style: solid;
+  border-width: 1px 2px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hero-color) 35%, transparent);
+}
+.groundSigil[data-school='chakra'],
+.groundSigil[data-school='alchemy'],
+.groundSigil[data-school='archmage'],
+.groundSigil[data-school='knight'] {
+  border-style: dashed;
+  border-width: 1.5px;
+}
+.groundSigil[data-school='shadow'],
+.groundSigil[data-school='domain'],
+.groundSigil[data-school='exorcist'],
+.groundSigil[data-school='devil'] {
+  border-style: double;
+  border-width: 2px;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--hero-color) 40%, #05050b) 0%, transparent 75%);
+}
+.groundSigil[data-school='ki'],
+.groundSigil[data-school='onepunch'],
+.groundSigil[data-school='academy'],
+.groundSigil[data-school='brawler'] {
+  width: 86%;
+  height: 14px;
+  border-width: 1.5px;
+  opacity: .8;
+}
+
+/* ---------- Hero Battle Nameplate (name-only, 2.5s auto-hide on entry / form change) ---------- */
+.heroNameplate {
+  position: absolute;
+  left: .7rem;
+  bottom: .55rem;
+  z-index: 12;
+  pointer-events: none;
+  padding: .24rem .62rem;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--hero-color) 52%, rgb(255 255 255 / .18));
+  background: rgb(15 20 36 / .86);
+  color: #f8fafc;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .35);
+  animation: heroNameplateInOut 2.5s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+:global(.light) .heroNameplate {
+  background: rgb(255 251 247 / .94);
+  color: #1e1b2e;
+  border-color: color-mix(in srgb, var(--hero-color) 60%, rgb(30 27 46 / .2));
+  box-shadow: 0 4px 12px rgb(30 27 46 / .14);
+}
+@media (max-width: 639px) {
+  .heroNameplate {
+    left: .45rem;
+    bottom: .4rem;
+    padding: .18rem .48rem;
+    font-size: .68rem;
+  }
+}
+@keyframes heroNameplateInOut {
+  0% { opacity: 0; transform: translate3d(-10px, 0, 0); }
+  10% { opacity: 1; transform: translate3d(0, 0, 0); }
+  84% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(-6px, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heroNameplate {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

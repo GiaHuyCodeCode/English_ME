@@ -278,12 +278,13 @@ function standsOnFloor(mod: FxModule) {
 
 /**
  * Effects drawn from the attacker forward (slashes, thrusts, beams) have their origin at the left of their box.
- * Placed on the contact they would reach past the boss: they start this many art px before it instead.
+ * Placed on the contact they would reach past the boss: cap the pull-back so the arc cuts across the boss instead
+ * of landing behind the hero or off-screen.
  */
 function reachOf(mod: FxModule) {
   const m = mod.meta;
   if (!m?.origin || !m?.size || m.origin[0] / m.size[0] >= 0.35) return 0;
-  return (m.size[0] - m.origin[0]) * 0.5;
+  return Math.min(28, (m.size[0] - m.origin[0]) * 0.25);
 }
 
 export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: number } & PixelFxTuning = {}) {
@@ -390,9 +391,16 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const floor = at.floorY / s;
     const hasHeight = 'height' in (mod.meta?.options ?? {});
     const onFloor = !at.sky && at.dropFromY === undefined && (hasHeight || standsOnFloor(mod));
-    const x1 = at.x / s + (at.dx ?? 0);
+    const isFullScreen = Boolean(mod.meta?.tags?.includes('weather') || mod.meta?.tags?.includes('transition'));
+    let x1 = at.x / s + (at.dx ?? 0);
+    if (!isFullScreen && !at.travelFrom && arenaW > 24) {
+      x1 = Math.max(12, Math.min(arenaW - 12, x1));
+    }
     const x0 = at.travelFrom !== undefined ? at.travelFrom / s + (at.dx ?? 0) : x1;
-    const y1 = (onFloor ? floor : at.y / s) + (at.dy ?? 0);
+    let y1 = (onFloor ? floor : at.y / s) + (at.dy ?? 0);
+    if (!isFullScreen && !at.sky && arenaH > 24) {
+      y1 = Math.max(14, Math.min(arenaH - 4, y1));
+    }
     const y0 =
       at.dropFromY !== undefined && !at.still
         ? at.dropFromY / s + (at.dy ?? 0)
@@ -466,6 +474,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const s = Math.max(1, at.scale);
     // A boss attacks leftwards (at.flip): its hand is on the right, and forward-facing effects mirror.
     const dir = at.flip ? -1 : 1;
+    const effectiveFlip = Boolean(at.flip) !== Boolean(cue.flip);
+    const effDir = effectiveFlip ? -1 : 1;
     const hx = at.hx ?? at.x - dir * HAND_GAP * s;
     const hy = at.hy ?? at.y;
     const where = cue.at ?? 'boss';
@@ -559,14 +569,14 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
         return;
       }
     } else {
-      // Never start a forward cut behind the attacker.
-      dx -= dir * Math.min(reachOf(mod), Math.max(0, (dir * (at.x - hx)) / s));
+      // Pull back along the effective facing direction so flipped slashes still cut across the boss, not behind the hero.
+      dx -= effDir * Math.min(reachOf(mod), Math.max(0, (dir * (at.x - hx)) / s));
     }
     const palette = resolveCuePalette(cue.palette);
     const extra: Record<string, unknown> = { ...(cue.opts ?? {}) };
     if (at.sparks && cue.palette !== 'own' && 'sparks' in (mod.meta?.options ?? {})) extra.sparks ??= at.sparks;
-    // Signature moves that fly on their own (Hollow Purple, the pound cannon, the dragon) learn how far the target is, in art px.
-    if ('reach' in (mod.meta?.options ?? {})) extra.reach ??= Math.max(80, Math.min(210, Math.abs(at.x - hx) / s));
+    // Signature moves that fly on their own learn how far the boss is, in art px, without overshooting off-screen.
+    if ('reach' in (mod.meta?.options ?? {})) extra.reach ??= Math.max(48, Math.min(210, Math.abs(at.x - hx) / s + 12));
     spawn(mod, {
       x: isHorizTravel ? at.x : x,
       y: isHorizTravel ? at.y : y,
@@ -574,7 +584,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       scale: at.scale,
       seed: at.seed,
       palette,
-      flip: Boolean(at.flip) !== Boolean(cue.flip),
+      flip: effectiveFlip,
       fit,
       dx,
       // The arena is only ~70 art px tall above the floor: a big lift would carry the effect off screen.

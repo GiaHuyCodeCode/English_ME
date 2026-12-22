@@ -22,12 +22,12 @@ export const COSMO: Record<string, HeroIdentityData> = {
     techniques: [
       t('kiBeam', 'GALICK GUN!', c('finalFlash', { at: 'hero', palette: 'arcane' })),
       t('rushJab', 'BIG BANG ATTACK!', c('plasmaShot', { at: 'hero', travel: true, palette: 'electric' })),
-      t('roundKick', 'PRIDE KICK!', c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'volt', fit: 0.5 }), c('boulder', { palette: 'gold' })),
-      t('uppercut', 'FINAL IMPACT!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'arcane', fit: 0.5 }), c('plasmaExplosion', { fit: 0.5, palette: 'volt' })),
-      t('aerialRave', 'CONSECUTIVE ENERGY BLAST!', c('arcaneMissiles', { at: 'hero', palette: 'volt' })),
-      t('diveSlam', 'FINAL EXPLOSION!', c('chargeUp', { at: 'hero', actorProxy: 'hero', palette: 'volt' }), c('smallExplosion', { fit: 0.5, palette: 'gold' })),
+      t('roundKick', 'PRIDE KICK!', c('electrified', { at: 'hero', actorProxy: 'hero', palette: 'arcane', fit: 0.5 }), c('boulder', { palette: 'gold' })),
+      t('uppercut', 'FINAL IMPACT!', c('rage', { at: 'hero', actorProxy: 'hero', palette: 'arcane', fit: 0.5 }), c('plasmaExplosion', { fit: 0.5, palette: 'gold' })),
+      t('aerialRave', 'CONSECUTIVE ENERGY BLAST!', c('arcaneMissiles', { at: 'hero', palette: 'arcane' })),
+      t('diveSlam', 'FINAL EXPLOSION!', c('chargeUp', { at: 'hero', actorProxy: 'hero', palette: 'gold' }), c('smallExplosion', { fit: 0.5, palette: 'gold' })),
     ],
-    finisher: fin('FINAL FLASH!', c('diamondWipe', { at: 'screen', palette: 'volt', fit: 0.65 }), c('arcaneBeam', { at: 'hero', palette: 'volt' })),
+    finisher: fin('FINAL FLASH!', c('diamondWipe', { at: 'screen', palette: 'arcane', fit: 0.65 }), c('arcaneBeam', { at: 'hero', palette: 'gold' })),
     ulti: ult('FINAL FLASH'),
   },
   pegasus_knight: {

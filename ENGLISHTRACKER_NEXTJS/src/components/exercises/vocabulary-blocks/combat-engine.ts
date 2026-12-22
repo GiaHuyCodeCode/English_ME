@@ -431,7 +431,7 @@ export const WARRIOR_ROSTER: readonly WarriorDef[] = [
     id: 'spirit_medium', name: 'Miroku', title: 'Bách Quỷ Phong Ấn',
     primaryColor: '#fb7185', secondaryColor: '#67e8f9', accentColor: '#831843', glowColor: '#ffe4e6',
   },
-  { id: 'electric_cat', name: 'Shihoin Yoruichi', title: 'Thiên Lôi Miêu Ảnh', primaryColor: '#facc15', secondaryColor: '#60a5fa', accentColor: '#1e3a8a', glowColor: '#fef9c3' },
+  { id: 'electric_cat', name: 'Shihoin Yoruichi', title: 'Thiên Lôi Miêu Ảnh', primaryColor: '#a855f7', secondaryColor: '#ff9f1c', accentColor: '#3b0764', glowColor: '#fde047' },
   { id: 'estate_engineer', name: 'Lloyd Frontera', title: 'Pháo Đài Một Nét', primaryColor: '#38bdf8', secondaryColor: '#fbbf24', accentColor: '#164e63', glowColor: '#e0f2fe' },
   { id: 'insect_shifter', name: 'Aburame Shino', title: 'Thiên Dực Biến Hình', primaryColor: '#84cc16', secondaryColor: '#a855f7', accentColor: '#365314', glowColor: '#ecfccb' },
   { id: 'dream_swordsman', name: 'Aizen Sosuke', title: 'Nhất Kiếm Tỉnh Mộng', primaryColor: '#c4b5fd', secondaryColor: '#f8fafc', accentColor: '#312e81', glowColor: '#f5f3ff' },

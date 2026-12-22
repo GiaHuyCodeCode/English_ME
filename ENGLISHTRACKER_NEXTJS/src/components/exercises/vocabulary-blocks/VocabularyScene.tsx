@@ -64,7 +64,7 @@ import {
   getWarriorKit,
 } from './combat-engine';
 import { elementOf } from './pixel-fx-catalog';
-import { HERO_IDENTITY } from './hero-identity/index';
+import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
@@ -512,6 +512,21 @@ export default function VocabularyScene({
   // The evolved form on stage right now: tints the hero's lingering aura and renames its ultimate.
   const evoNow = evolutionStage(shown.warriorId, shown.form);
   const warriorColor = heroPaletteFor(shown.warriorId, shown.form)?.[1] ?? getWarriorDef(shown.warriorId).primaryColor;
+  const displayWarriorId = replay ? actorWarriorId : shown.warriorId;
+  const displayForm = replay ? actorForm : shown.form;
+  const displaySchool = schoolOf(displayWarriorId);
+
+  // Brief 2.5s nameplate showing only the hero's name whenever a hero enters or changes form.
+  const [heroNameplate, setHeroNameplate] = useState<{ key: string; name: string } | null>(null);
+  useEffect(() => {
+    if (!displayWarriorId) return;
+    const key = `${displayWarriorId}:${displayForm}`;
+    setHeroNameplate({ key, name: getWarriorDef(displayWarriorId).name });
+    const id = window.setTimeout(() => {
+      setHeroNameplate((cur) => (cur?.key === key ? null : cur));
+    }, 2500);
+    return () => window.clearTimeout(id);
+  }, [displayWarriorId, displayForm]);
 
   // Warm the front-facing cut-in portraits (open + shut eyes) for the hero on stage.
   useEffect(() => {}, [actorWarriorId, actorForm]);
@@ -1756,6 +1771,7 @@ export default function VocabularyScene({
               canvasRef={heroCanvasRef}
               driven={driving}
             />
+            {displaySchool && <span className={styles.groundSigil} data-school={displaySchool} aria-hidden="true" />}
             {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
@@ -1780,6 +1796,12 @@ export default function VocabularyScene({
             )}
           </div>
         </div>
+
+        {heroNameplate && (
+          <div key={heroNameplate.key} className={styles.heroNameplate} aria-hidden="true">
+            {heroNameplate.name}
+          </div>
+        )}
 
         {(rageReady || finalBlow) && <span className={styles.dangerAura} data-kind={rageReady ? 'rage' : 'final'} aria-hidden="true" />}
         {stageFx && !stageFx.cleared && <span key={stageFx.id} className={styles.entrancePulse} aria-hidden="true" />}

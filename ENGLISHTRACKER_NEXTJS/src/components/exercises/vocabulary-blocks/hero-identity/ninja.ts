@@ -8,14 +8,14 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'chakra',
     source: { work, character: 'Namikaze Minato' },
     techniques: [
-      t('phantomDash', 'FLYING THUNDER GOD!', c('flyingRaijin', { at: 'hero', actorProxy: 'hero', palette: 'volt' }), c('blinkIn', { at: 'boss', actorProxy: 'hero', palette: 'volt', delay: 0.12 })),
-      t('rushJab', 'KUNAI BARRAGE!', c('daggerFlurry', { palette: 'volt' })),
+      t('phantomDash', 'FLYING THUNDER GOD!', c('flyingRaijin', { at: 'hero', actorProxy: 'hero', palette: 'gold' }), c('blinkIn', { at: 'boss', actorProxy: 'hero', palette: 'electric', delay: 0.12 })),
+      t('rushJab', 'KUNAI BARRAGE!', c('daggerFlurry', { palette: 'gold' })),
       t('slashUp', 'FLYING RAIJIN SLASH!', c('swordSlash', { palette: 'electric' })),
       t('spiralOrb', 'RASENGAN!', c('arcaneOrb', { fit: 0.7, palette: 'electric' })),
-      t('aerialRave', 'TELEPORT BARRAGE!', c('teleporterPad', { at: 'floor', palette: 'volt' })),
+      t('aerialRave', 'TELEPORT BARRAGE!', c('teleporterPad', { at: 'floor', palette: 'electric' })),
       t('heelDrop', 'SPACE-TIME BARRIER!', c('portal', { at: 'floor', fit: 0.6, palette: 'electric' })),
     ],
-    finisher: fin('FLYING THUNDER GOD: SECOND STEP!', c('slashWipe', { at: 'screen', palette: 'volt', fit: 0.65 }), c('ballLightning', { palette: 'electric' })),
+    finisher: fin('FLYING THUNDER GOD: SECOND STEP!', c('slashWipe', { at: 'screen', palette: 'electric', fit: 0.65 }), c('ballLightning', { palette: 'gold' })),
     ulti: ult('FLYING THUNDER GOD: RASENGAN'),
   },
   nine_tails: {

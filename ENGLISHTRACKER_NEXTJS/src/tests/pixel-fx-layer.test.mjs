@@ -572,3 +572,28 @@ test('in an ultimate opening a blow cue that finds no room is shed after its wai
   assert.equal(layer.waitingCount, 0, 'nothing is left waiting');
   assert.ok(layer.droppedCount > 0, 'cues that never found room were shed, not stacked');
 });
+
+test('flipped slashes and heavy cleaves land near the boss inside the arena, never behind the hero', () => {
+  const layer = createPixelFxLayer();
+  const canvas = fakeCanvas();
+  // Arena 360x160 at scale 2 => 180x80 art px. Hero at x=40 (hx=80px), Boss at x=145 (at.x=290px).
+  const at = { x: 290, y: 92, floorY: 140, scale: 2, seed: 7, hx: 80, hy: 92 };
+  layer.render(canvas, 360, 160, 2, 1 / 60, false, 0);
+  layer.cue({ fx: 'heavyCleave', flip: true, palette: 'own' }, at, 16, 0.6);
+  layer.render(canvas, 360, 160, 2, 0.18, false, 200);
+  const d = canvas.shots.at(-1);
+  let minX = Infinity, maxX = -Infinity, sumX = 0, n = 0;
+  for (let i = 3; i < d.length; i += 4) {
+    if (d[i] > 0) {
+      const px = ((i - 3) / 4) % canvas.width;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      sumX += px;
+      n++;
+    }
+  }
+  const avgX = sumX / n;
+  assert.ok(n > 20, 'flipped heavyCleave draws visible pixels');
+  assert.ok(avgX >= 100 && avgX <= 175, `flipped slash centroid (${avgX.toFixed(1)}) stays near boss (145), not behind hero (40)`);
+  assert.ok(maxX >= 120, `flipped slash reaches boss hitbox (maxX=${maxX})`);
+});

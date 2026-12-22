@@ -6,7 +6,7 @@ import { k, type StarCasts } from './ulti-cast-dsl';
 export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   // Kimetsu no Yaiba
   water_breather: [k('D09','rain','waterJet','waveCrash'), k('D01','fog','iris','waterfall'), k('D08','whirlpool','ripples','deadCalm')],
-  crimson_moon: [k('D10', 'fireflies', 'starIris', 'fireworkBurst'), k('D09', 'chargeUp', 'doubleSlash', 'fireworkBurst'), k('D10', 'shootingStars', 'diamondWipe', 'soundScore')],
+  crimson_moon: [k('D10', 'shootingStars', 'starIris', 'plasmaExplosion'), k('D09', 'chargeUp', 'doubleSlash', 'bigExplosion'), k('D10', 'godRays', 'diamondWipe', 'soundScore')],
   flame_pillar: [k('D09', 'fireRing', 'clawSwipe', 'fireball'), k('D02', 'fireRing', 'fireTornado', 'flamePillar'), k('D07', 'godRays', 'meteor', 'flameTiger')],
   emerald_saber: [k('D09','wisp','slashWipe','crescentWave'), k('D02','fallingLeaves','spinSlash','tornado'), k('D07','storm','slashWipe','windScars')],
   thunder_ronin: [k('D03','chargeUp','slashWipe','lightningStrike'), k('D09','storm','chainLightning','thunderclap'), k('D05','storm','slashWipe','thunderclapFlash')],

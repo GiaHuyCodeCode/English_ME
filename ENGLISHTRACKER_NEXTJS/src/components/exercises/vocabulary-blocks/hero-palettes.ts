@@ -19,7 +19,7 @@ export const HERO_PALETTE: Readonly<Record<string, HeroPalette>> = {
   love_breath: ['#5e0a3c', '#ff4fa3', '#d9ff8a'],
   lunar_samurai: ['#1b0036', '#5a3fd9', '#ffb3f0'],
   // Nhãn Thuật & Chakra
-  spiral_ninja: ['#4a2a00', '#ffb703', '#8ee9ff'],
+  spiral_ninja: ['#082f49', '#0ea5e9', '#fde047'],
   nine_tails: ['#6b3b00', '#ff9500', '#ffd84d'],
   storm_avenger: ['#0d0b45', '#4c4cff', '#c7e6ff'],
   scarlet_sharingan: ['#2a0014', '#b5003c', '#9fb4ff'],
@@ -61,7 +61,7 @@ export const HERO_PALETTE: Readonly<Record<string, HeroPalette>> = {
   void_reaper: ['#1a0526', '#7a1fa2', '#ff6b6b'],
   // Giải Phóng Bankai
   soul_swordsman: ['#07070c', '#c1121f', '#3a86ff'],
-  electric_cat: ['#2e1a00', '#ff9f1c', '#fff275'],
+  electric_cat: ['#2e0b45', '#a855f7', '#ff9f1c'],
   saw_berserker: ['#2b0a00', '#d9480f', '#ffe8cc'],
   // Hải Tặc
   rubber_captain: ['#6e0b14', '#ff2a2a', '#ffffff'],
