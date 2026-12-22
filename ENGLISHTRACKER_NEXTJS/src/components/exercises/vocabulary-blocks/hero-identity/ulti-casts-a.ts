@@ -12,9 +12,9 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   thunder_ronin: [k('D03','chargeUp','slashWipe','lightningStrike'), k('D09','storm','chainLightning','thunderclap'), k('D05','storm','slashWipe','thunderclapFlash')],
   lunar_samurai: [k('D03','fog','slashWipe','crescentWave'), k('D09','eclipse','doubleSlash','crescentWave'), k('D01','eclipse','shatterWipe','moonBlades')],
   sun_breath: [k('D09','fireRing','swordSlash','hinokamiDance'), k('D02','godRays','fireTornado','sunHaloDragon'), k('D09','godRays','spinSlash','thirteenthForm')],
-  mist_breath: [k('D03', 'fog', 'slashWipe', 'swordSlash'), k('D06', 'fog', 'blinkOut', 'doubleSlash'), k('D01', 'clouds', 'iris', 'mistMoon')],
+  mist_breath: [k('D03', 'fog', 'slashWipe', 'iceShatter'), k('D06', 'fog', 'blinkOut', 'blizzardVortex'), k('D01', 'clouds', 'iris', 'mistMoon')],
   insect_breath: [k('D09', 'butterfly', 'meleeThrust', 'poisonCloud'), k('D09', 'fireflies', 'daggerFlurry', 'toxicPuddle'), k('D01', 'butterfly', 'starIris', 'butterflySting')],
-  love_breath: [k('D09', 'cherryBlossoms', 'whipCrack', 'sparkArc'), k('D02', 'cherryBlossoms', 'vineWhip', 'whipCrack'), k('D10', 'cherryBlossoms', 'starIris', 'loveWhip')],
+  love_breath: [k('D09', 'cherryBlossoms', 'whipCrack', 'sunburst'), k('D02', 'cherryBlossoms', 'vineWhip', 'healingBloom'), k('D10', 'cherryBlossoms', 'starIris', 'loveWhip')],
   // Naruto
   nine_tails: [k('D07','fireRing','kiSphere','bigExplosion'), k('D02','halo','spiralOrb','plasmaBall'), k('D07','godRays','shatterWipe','rasengan')],
   spiral_ninja: [k('D09','chargeUp','blinkIn','zapHit'), k('D05','chargeUp','blinkIn','spiralOrb'), k('D01','hexSigil','iris','flyingRaijin')],
@@ -39,7 +39,7 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   // Berserk, Attack on Titan, Shield/Spear Hero
   steel_vanguard: [k('D07','fog','heavyCleave','bigExplosion'), k('D03','shadowFlames','slashWipe','heavyCleave'), k('D03','giantSpirit','slashWipe','dragonSlayer')],
   sky_scout: [k('D09', 'wisp', 'spinSlash', 'swordSlash'), k('D07', 'clouds', 'rocket', 'bigExplosion'), k('D09', 'godRays', 'spinSlash', 'odmSpin')],
-  titan_heir: [k('D08','chargeUp','boulder','giantFist'), k('D08','titan','quake','heavyLanding'), k('D08','titan','boulder','titanHardening')],
+  titan_heir: [k('D08','chargeUp','boulder','giantFist'), k('D08','titan','quake','bigExplosion'), k('D08','titan','boulder','titanHardening')],
   shield_hero: [k('D08', 'halo', 'forceField', 'shieldBlock'), k('D08', 'shadowFlames', 'forceField', 'darkExplosion'), k('D01', 'godRays', 'starIris', 'shieldPrison')],
   spear_hero: [k('D05','featherBurst','slashWipe','spearStreak'), k('D02','fireRing','spearStreak','bigExplosion'), k('D10','godRays','starIris','meteorSpear')],
   // Dragon Ball, Saint Seiya
@@ -51,7 +51,7 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   // My Hero Academia, Bleach-adjacent
   hero_academy: [k('D09','chargeUp','slashWipe','giantFist'), k('D09','storm','meleeUppercut','giantFist'), k('D01','clouds','starIris','detroitSmash')],
   blast_hero: [k('D05', 'chargeUp', 'burnAway', 'grenade'), k('D09', 'fireRing', 'rocket', 'bigExplosion'), k('D07', 'storm', 'cannonball', 'howitzerImpact')],
-  gravity_hero: [k('D09', 'shootingStars', 'blinkIn', 'heavyLanding'), k('D07', 'clouds', 'meteor', 'bigExplosion'), k('D01', 'blackHole', 'iris', 'meteorRain')],
+  gravity_hero: [k('D09', 'shootingStars', 'blinkIn', 'meteor'), k('D07', 'clouds', 'meteor', 'bigExplosion'), k('D01', 'blackHole', 'iris', 'meteorRain')],
   frost_flame: [k('D02', 'snow', 'frostBreath', 'flamethrower'), k('D02', 'fireRing', 'frostBreath', 'fireBreath'), k('D01', 'aurora', 'shatterWipe', 'halfColdHalfHot')],
   moon_sailor: [k('D10', 'shootingStars', 'starIris', 'halo'), k('D10', 'cherryBlossoms', 'diamondWipe', 'sunburst'), k('D01', 'godRays', 'starIris', 'moonTiara')],
   caped_puncher: [k('D09','chargeUp','blinkIn','fistRush'), k('D07','clouds','groundSlam','quake'), k('D01','shootingStars','shatterWipe','seriousPunch')],

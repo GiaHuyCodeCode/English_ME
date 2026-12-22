@@ -45,7 +45,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   // 6. Đại Pháp Sư Nguyên Tố (archmage)
   fire_fairy: ['D02_DUAL_ELEMENT', { fx: 'fireRing', palette: 'fire', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'lightningStrike', palette: 'volt', at: 'mid' }, { fx: 'fireDragonRoar', palette: 'fire', at: 'hero' }],
   reincarnated_mage: ['D07_COLOSSAL_DROP', { fx: 'clouds', palette: 'water', layer: 'back', at: 'screen' }, { fx: 'stormCloud', palette: 'electric', at: 'sky', motion: 'drop' }, { fx: 'triElement', palette: 'water', at: 'floor' }],
-  returner_magic: ['D08_FORTRESS_COUNTER', { fx: 'magicCircle', palette: 'cyber', layer: 'back', at: 'floor' }, { fx: 'scanner', palette: 'cyber', at: 'boss', actorProxy: 'boss' }, { fx: 'manaBurst', palette: 'arcane' }],
+  returner_magic: ['D08_FORTRESS_COUNTER', { fx: 'magicCircle', palette: 'cyber', layer: 'back', at: 'floor' }, { fx: 'scanner', palette: 'cyber', at: 'boss', actorProxy: 'boss' }, { fx: 'circleInversion', palette: 'own', at: 'boss' }],
   slime_king: ['D01_DOMAIN_OVERRIDE', { fx: 'slime', palette: 'cyber', layer: 'back', at: 'hero' }, { fx: 'pixelDissolve', palette: 'holy', at: 'screen' }, { fx: 'predator', palette: 'holy', actorProxy: 'boss' }],
   solar_flux: ['D07_COLOSSAL_DROP', { fx: 'godRays', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'meteor', palette: 'gold', at: 'sky', motion: 'drop' }, { fx: 'cruelSun', palette: 'fire', at: 'screen' }],
 
@@ -137,7 +137,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 19. Chòm Sao & Kịch Bản (stars)
   reader_omniscient: ['D01_DOMAIN_OVERRIDE', { fx: 'hologram', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'pixelDissolve', palette: 'cyber', at: 'screen' }, { fx: 'holyPillar', palette: 'holy' }],
-  constellation_writer: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', palette: 'arcane', layer: 'back', at: 'screen' }, { fx: 'blinds', palette: 'arcane', at: 'screen' }, { fx: 'starFall', palette: 'gold' }],
+  constellation_writer: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', palette: 'arcane', layer: 'back', at: 'screen' }, { fx: 'fourthWallShatter', palette: 'arcane', at: 'screen' }, { fx: 'blackFlameInk', palette: 'own', at: 'hero' }],
   idol_mage: ['D05_BEAM_OVERDRIVE', { fx: 'confetti', palette: 'candy', layer: 'back', at: 'screen' }, { fx: 'hologram', palette: 'cyber', at: 'screen' }, { fx: 'concertWave', palette: 'cyber', at: 'hero', actorProxy: 'hero' }],
   unordinary_ace: ['D06_CHRONO_GLITCH', { fx: 'glitch', palette: 'shadow', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'glitchWipe', palette: 'volt', at: 'screen' }, { fx: 'kineticQuake', palette: 'shadow' }],
 };

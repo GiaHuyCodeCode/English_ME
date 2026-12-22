@@ -113,7 +113,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
       t('aerialRave', 'LINGERING MIST!', c('blinds', { at: 'screen', palette: 'ice', fit: 0.5 })),
       t('heelDrop', 'SHIFTING FLOW SLASH!', c('parry', { palette: 'ice' })),
     ],
-    finisher: fin('SEVENTH FORM: OBSCURING CLOUDS!', c('blinds', { at: 'screen', palette: 'ice', fit: 0.65 }), c('iceShatter', { palette: 'ice' })),
+    finisher: fin('SEVENTH FORM: OBSCURING CLOUDS!', c('blinds', { at: 'screen', palette: 'ice', fit: 0.65 }), c('mistMoon', { palette: 'ice', fit: 0.75 })),
     ulti: ult('SEVENTH FORM: OBSCURING CLOUDS'),
   },
   insect_breath: {
@@ -136,12 +136,12 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     techniques: [
       t('spinSlash', 'LOVE BREATHING: SHIVERS OF FIRST LOVE!', c('loveWhip', { palette: 'neon' }), c('cherryBlossoms', { layer: 'back', at: 'screen', palette: 'neon', fit: 0.55 })),
       t('roundKick', 'LOVE PANGS!', c('charmed', { at: 'boss', actorProxy: 'boss', palette: 'candy', fit: 0.55 }), c('healingBloom', { fit: 0.5, palette: 'neon' })),
-      t('slashDown', 'CATLEGGED LOVE!', c('whipCrack', { flip: false, dy: 6, palette: 'candy' })),
-      t('uppercut', 'SWAYING LOVE, WILDCLAW!', c('vineWhip', { palette: 'neon' })),
-      t('aerialRave', 'CAT-LEGGED WINDS OF LOVE!', c('fireflies', { layer: 'back', at: 'screen', palette: 'candy', fit: 0.55 })),
-      t('diveSlam', 'FLOURISH OF LOVE!', c('confetti', { layer: 'back', at: 'screen', palette: 'neon', fit: 0.6 })),
+      t('slashDown', 'CATLEGGED LOVE!', c('whipCrack', { flip: false, dy: 6, palette: 'candy' }), c('sparkArc', { palette: 'neon' })),
+      t('uppercut', 'SWAYING LOVE, WILDCLAW!', c('vineWhip', { palette: 'neon' }), c('healingBloom', { fit: 0.45, palette: 'candy' })),
+      t('aerialRave', 'CAT-LEGGED WINDS OF LOVE!', c('loveWhip', { palette: 'candy', fit: 0.55 }), c('starFall', { fit: 0.45, palette: 'neon' })),
+      t('diveSlam', 'FLOURISH OF LOVE!', c('starIris', { at: 'screen', palette: 'neon', fit: 0.5 }), c('sunburst', { fit: 0.5, palette: 'candy' })),
     ],
-    finisher: fin('SIXTH FORM: CAT-LEGGED WINDS!', c('starIris', { at: 'screen', palette: 'neon', fit: 0.65 }), c('healingBloom', { palette: 'candy' })),
+    finisher: fin('SIXTH FORM: CAT-LEGGED WINDS!', c('starIris', { at: 'screen', palette: 'neon', fit: 0.65 }), c('loveWhip', { palette: 'candy', fit: 0.75 })),
     ulti: ult('LOVE BREATHING: SWAYING LOVE'),
   },
 };

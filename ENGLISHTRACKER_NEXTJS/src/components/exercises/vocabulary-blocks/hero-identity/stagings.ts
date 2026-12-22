@@ -57,6 +57,7 @@ export const HEAVY_IMPACT_HEROES: ReadonlySet<string> = new Set([
   'sun_breath',
   'black_clover',
   'crimson_moon',
+  'azure_blade',
   'steel_vanguard',
   'saw_berserker',
 ]);
