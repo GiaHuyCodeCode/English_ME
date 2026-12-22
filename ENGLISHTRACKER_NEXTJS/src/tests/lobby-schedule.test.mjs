@@ -42,7 +42,7 @@ test('new student: a review deck of words they never learned stays off the board
   const open = [];
   assert.deepEqual(load({ assignments: lessons, catchupOpen: open }).all, ['today']);
   const learned = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(1), nextReviewDate: at(0) }];
-  assert.deepEqual(load({ assignments: lessons, catchupOpen: open, vocabProgress: learned }).all, ['rep-old', 'today']);
+  assert.deepEqual(load({ assignments: lessons, catchupOpen: open, vocabProgress: learned }).all, ['personal-sr:other', 'rep-old', 'today']);
 });
 
 test('teacher moves a vocabulary lesson to yesterday: the new student still sees only today\'s lessons and the one catch-up', () => {
@@ -92,4 +92,39 @@ test('a review deck whose word is only at stage 0 (never learned) stays off the 
 test('a learned word that is not due until tomorrow keeps its review deck off today\'s board', () => {
   const later = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(0), nextReviewDate: at(-1) }];
   assert.deepEqual(load({ assignments: lessons, vocabProgress: later }).all, ['today']);
+});
+
+test('personal mode: the class daily-review decks never show, even when the student learned and is due on their words (no 3x the same review)', () => {
+  const decks = [
+    lesson('daily-review-2026-12-07', 'repetition', 15, { vocabCards: [{ id: 'c1', word: 'apple' }] }),
+    lesson('daily-review-2026-12-09', 'repetition', 13, { vocabCards: [{ id: 'c1', word: 'apple' }] }),
+    lesson('daily-review-2026-12-16', 'repetition', 6, { vocabCards: [{ id: 'c1', word: 'apple' }] }),
+  ];
+  const learned = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(1), nextReviewDate: at(0) }];
+  assert.deepEqual(load({ srsMode: 'personal', assignments: decks, vocabProgress: learned }).all, ['personal-sr:other'], 'only the student\'s own single review, not three class decks');
+  assert.equal(load({ srsMode: 'class', assignments: decks, vocabProgress: learned }).all.length, 3);
+});
+
+test('22/12 scenario: the student did V27-28 yesterday; today the board has one new vocabulary catch-up and one "SR lần 1 · V27-28"', () => {
+  const v2728 = lesson('v27-28', 'vocabulary', 15, { title: 'V27-28', vocabCards: [{ id: 'c27', word: 'alpha' }, { id: 'c28', word: 'beta' }] });
+  const decks = ['07', '09', '16'].map((d) => lesson(`daily-review-2026-12-${d}`, 'repetition', 6, { vocabCards: [{ id: 'c27', word: 'alpha' }] }));
+  const progress = ['c27:alpha', 'c28:beta'].map((x) => {
+    const [wordId, word] = x.split(':');
+    return { studentName: 'Mới', wordId, word, stage: 1, interval: 1, repetitions: 1, lastReviewed: at(1), nextReviewDate: at(0) };
+  });
+  const open = [{ assignmentId: 'v-next', type: 'vocabulary', grantedOn: '', originalDate: '' }];
+  const got = load({
+    srsMode: 'personal', joinedDaysAgo: 3, catchupOpen: open, vocabProgress: progress,
+    assignments: [v2728, lesson('v-next', 'vocabulary', 14, { title: 'V29-30' }), ...decks],
+  });
+  assert.deepEqual(got.all, ['personal-sr:v27-28', 'v-next']);
+});
+
+test('the personal review card opens the student\'s own due-words review and is titled by stage', async () => {
+  const { personalReviewMissions } = await import('../lib/lobby-schedule.ts');
+  const { getQuestHref } = await import('../lib/quest-map.ts');
+  const [card] = personalReviewMissions('Mới');
+  assert.equal(card.title, 'SR lần 1 · V27-28');
+  assert.equal(getQuestHref(card), '/student/vocabulary');
+  assert.equal(card.vocabCards.length, 2);
 });

@@ -120,7 +120,11 @@ export function getGameTemplate(type: AssignmentType): { template: GameTemplate;
   return GAME_ROOMS[type] ?? GAME_ROOMS.rewrite_vocab;
 }
 
+/** Id prefix of the mission card for a student's own spaced-repetition review (personal SRS mode). */
+export const PERSONAL_SR_PREFIX = 'personal-sr:';
+
 export function getQuestHref(assignment: Assignment): string {
+  if (assignment.id.startsWith(PERSONAL_SR_PREFIX)) return '/student/vocabulary';
   if (assignment.type === 'dictation') return `/student/dictation/${assignment.id}`;
   if (assignment.type === 'shadowing') return `/student/shadowing/${assignment.id}`;
   return `/student/assignments/${assignment.id}`;
