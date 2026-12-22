@@ -77,7 +77,6 @@ import { MARK_CANVAS, MARKS_MAX, NO_MARKS, drawMarks, markGlyph, marksAt, markIn
 import { DEFEAT_MS, DEFEAT_REST_MS, playBossDefeat } from './boss-defeat';
 import { HEAVY_IMPACT_HEROES } from './hero-identity/stagings';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
-import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 import PerfProbe from './PerfProbe';
@@ -460,6 +459,7 @@ export default function VocabularyScene({
   const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
   const heroContainerRef = useRef<HTMLDivElement>(null);
+  const heroGroundRef = useRef<HTMLSpanElement | null>(null);
   const bossContainerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
@@ -1346,12 +1346,18 @@ export default function VocabularyScene({
     const bossEl = bossContainerRef.current;
     const arenaEl = arenaRef.current;
 
+    // The shadow and the sigil stay on the floor under a hero in the air, smaller the higher it is.
+    const groundHero = (dy: number, height: number) => {
+      const el = heroGroundRef.current;
+      if (el) setTransform(el, `translate3d(0px, ${(-dy).toFixed(2)}px, 0) scale(${(1 + Math.max(-0.45, dy / height)).toFixed(3)})`);
+    };
     const resetTransforms = () => {
       if (heroEl) {
         const hurt = heroHurtRef.current;
         const away = hurt.downAt === null ? 0 : hurtHomeward(hurt, performance.now(), knockedDown);
         setTransform(heroEl, `translate3d(${away.toFixed(2)}px, 0px, 0)`);
         heroEl.style.removeProperty('filter');
+        groundHero(0, 1);
       }
       if (bossEl) {
         setTransform(bossEl, 'translate3d(0px, 0px, 0)');
@@ -1480,6 +1486,10 @@ export default function VocabularyScene({
     const ultiPose = ultiPoseShare(ultiTurnAway, effectiveClear);
     let disposed = false;
     let accentSoundPlayed = false;
+    // How long the combo itself lasts on screen, without an ultimate's wind-up and closing pose.
+    const comboMs = !wrong && heroSkillSpec?.isUlti && heroTiming
+      ? heroTiming.segmentsMs ? comboSpanMs(heroTiming, 0) * slowK : playMs * (1 - ULTI_CHARGE - ultiPose)
+      : playMs;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
     const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
     // Cinematic: a fresh ultimate waits behind its cut-away. The fight's clock starts at infinity until it is revealed.
@@ -1722,8 +1732,6 @@ export default function VocabularyScene({
       // Closing pose: the ultimate's name shatters behind the hero's back.
       if (posing && arenaEl && !arenaEl.dataset.ultiPose) arenaEl.dataset.ultiPose = '1';
       const { width, height } = arenaSizeRef.current;
-      const ultiDir = heroSkillSpec?.warriorId ? heroUltiAt(heroSkillSpec.warriorId, heroSkillSpec.paletteTier)?.director : undefined;
-      const beamFinisher = ultiDir === 'D05_BEAM_OVERDRIVE' || heroSkillSpec?.warriorId === 'sun_saiyan' || heroSkillSpec?.warriorId === 'infinity_sorcerer';
       const snapshot = computeCombatSnapshot({
         progress: p,
         attacker: wrong ? 'boss' : 'hero',
@@ -1741,7 +1749,7 @@ export default function VocabularyScene({
         contactGap: width > 0 ? (bossDrawRef.current.classic ? 54 : bossWidthPx * 0.47) / width : 0.11,
         bossUltimate,
         knockdown,
-        beamFinisher,
+        comboMs,
       });
       // The turned-away pose comes after the combo (p = 1), where the snapshot stands the boss up at once: a floored
       // boss popped up mid-fall. It stays down and plays its own fall and get-up (boss-art FALL) instead.
@@ -1796,6 +1804,7 @@ export default function VocabularyScene({
           // Back to the boss: the sprite itself is drawn mirrored (spriteOpts.mirror), no CSS flip.
         }
         setTransform(heroEl, `translate3d(${dx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)${pose}`);
+        groundHero(heroDy, height);
       }
       const bossAt = (kick: number) => {
         if (bossEl) setTransform(bossEl, `translate3d(${(bossDx + kick).toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`);
@@ -1824,15 +1833,16 @@ export default function VocabularyScene({
         studentName: studentName || 'Hộ vệ',
         form: actorForm,
         // Flying home the hero turns over; the engine says how far.
-        pose: snapshot.heroPose === 'dash' && snapshot.heroFlip > 0 ? ('flip' as const) : snapshot.heroPose,
+        pose: snapshot.heroTravel ?? snapshot.heroPose,
         warriorId: actorWarriorId,
         frame: nextStep,
-        move: snapshot.heroMove,
+        move: snapshot.heroBodyMove ?? snapshot.heroMove,
+        air: snapshot.heroAir,
         moveT: snapshot.heroPoseT,
         alt: snapshot.heroAlt,
         flip: snapshot.heroFlip,
         time: elapsed,
-        glowEyes: ultiMove,
+        glowEyes: ultiMove || snapshot.heroMove === 'finisher',
         // Turned away only when the ultimate ends on the full closing pose.
         mirror: posing && ultiTurnAway,
         hurtFrame,
@@ -1945,7 +1955,7 @@ export default function VocabularyScene({
         lastVfxFrame = {
           // A word typed in rhythm cuts as cleanly as the third answer of a streak.
           heat: rhythmFlow ? Math.max(3, marksAt(streak)) : marksAt(streak),
-          comboMs: ultiMove && heroTiming ? (heroTiming.segmentsMs ? comboSpanMs(heroTiming, 0) * slowK : playMs * (1 - ULTI_CHARGE - ultiPose)) : playMs,
+          comboMs,
           progress: p,
           nowMs: now,
           width,
@@ -2205,7 +2215,9 @@ export default function VocabularyScene({
                 <i />
               </span>
             )}
-            {displaySchool && <span className={styles.groundSigil} data-school={displaySchool} aria-hidden="true" />}
+            <span ref={heroGroundRef} className={styles.heroGround} aria-hidden="true">
+              {displaySchool && <span className={styles.groundSigil} data-school={displaySchool} />}
+            </span>
             {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>

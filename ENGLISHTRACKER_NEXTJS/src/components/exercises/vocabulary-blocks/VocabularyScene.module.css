@@ -97,7 +97,17 @@
   left: 80%;
 }
 
-.hero::before,
+/* Holds the hero's shadow and sigil: the scene moves it back down to the floor when the hero leaves it. */
+.heroGround {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 14px;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.heroGround::before,
 .monster::before {
   position: absolute;
   content: '';
@@ -1413,7 +1423,7 @@
 }
 
 /* 3D heroes and bosses float without a floor: a soft contact shadow under each grounds them (flat, no glow). */
-.scene[data-hero-style='roblox3d'] .hero::before,
+.scene[data-hero-style='roblox3d'] .heroGround::before,
 .monster[data-roblox3d]::before {
   bottom: 4px;
   width: 54%;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { createSharedHero3DSkeleton, bindLimbGear } from "../lib/hero-3d/skeleton.ts";
-import { strikePhase, WARRIOR_KITS } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
+import { LANDING_MOVES, LAUNCH_MOVES, strikePhase, WARRIOR_KITS } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
 import { MAX_BAKED_FRAMES, PREBAKE_SLOTS, bakeSlotFor, ultiWarmJobs } from "../lib/hero-3d/prebake.ts";
 import { applyHero3DMoveAndPose } from "../lib/hero-3d/moves-3d.ts";
 
@@ -53,7 +53,8 @@ test("every move: the swing loops cleanly and the windup differs from the contac
   assert.ok(moves.length >= 39);
   for (const move of moves) {
     const at = (moveT) => posed(rig, { pose: "attack", move, moveT });
-    assert.ok(near(at(0), at(1)), `${move} pops at the wrap`);
+    // A launch starts on the floor and a landing starts in the air: played once, never looped (see combat-engine).
+    if (!LAUNCH_MOVES.has(move) && !LANDING_MOVES.has(move)) assert.ok(near(at(0), at(1)), `${move} pops at the wrap`);
     assert.ok(!near(at(0.28), at(0.5)), `${move} shows no swing`);
   }
 });
@@ -74,6 +75,6 @@ test("a warrior's warm set fits in the baked cache, so it never evicts itself", 
     const jobs = ultiWarmJobs(moves);
     // 24 spare: the hero's own hurt frames. The boss keeps its frames in a cache of its own.
     assert.ok(jobs.length + 24 <= MAX_BAKED_FRAMES, `${id}: ${jobs.length}`);
-    for (const j of jobs) assert.equal(bakeSlotFor(j.pose, j.slot / (PREBAKE_SLOTS - 1)), j.slot);
+    for (const j of jobs) assert.equal(bakeSlotFor(j.pose, j.slot / (PREBAKE_SLOTS - 1), j.move, j.air), j.slot);
   }
 });

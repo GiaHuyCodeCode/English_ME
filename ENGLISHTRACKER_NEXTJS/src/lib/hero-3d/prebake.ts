@@ -1,10 +1,10 @@
 import { familyOf } from './combat-keys-3d';
-import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { AIR_MOVES, type HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
-// Odd, so one slot lands exactly on the contact (0.5). The largest kit warms 254 frames.
+// Odd, so one slot lands exactly on the contact (0.5). The largest kit warms 317 frames.
 export const PREBAKE_SLOTS = 13;
 // One warrior's warm set and a little spare (about 0.2 MB each).
-export const MAX_BAKED_FRAMES = 280;
+export const MAX_BAKED_FRAMES = 344;
 /**
  * Every act of the boss on stage and the hero's hurt and gathering frames. Kept apart, so a long hero kit never pushes them out
  * mid-fight.
@@ -95,12 +95,19 @@ export function clearPrebakeCache(): void {
   bodyCache.clear();
 }
 
-export function bakeSlotFor(pose: string, t = 0): number {
-  if (pose !== 'dash' && pose !== 'flip') return toBakeSlot(t);
+/** Two slots a step, still on the contact: enough for a flurry's quick jabs and for the short airborne swings. */
+const coarse = (move: HeroMove | null | undefined, air: boolean): boolean => air || Boolean(move && familyOf(move) === 'flurry');
+const everyOther = (slot: number) => Math.round(slot / 2) * 2;
+
+const isTravel = (pose: string): boolean => pose === 'dash' || pose === 'flip' || pose === 'backdash' || pose === 'land';
+
+export function bakeSlotFor(pose: string, t = 0, move?: HeroMove | null, air = false): number {
+  if (pose === 'land') return Math.round(Math.max(0, Math.min(1, t)) * 4) * 3;
+  if (!isTravel(pose)) return coarse(move, air) ? everyOther(toBakeSlot(t)) : toBakeSlot(t);
   return toBakeSlot(Math.round(Math.max(0, Math.min(1, t)) * (TRAVEL_FRAMES - 1)) / (TRAVEL_FRAMES - 1));
 }
 
-export interface WarmJob { pose: 'idle' | 'dash' | 'flip' | 'attack'; move?: HeroMove; slot: number; glow: boolean; alt: boolean }
+export interface WarmJob { pose: 'idle' | 'dash' | 'flip' | 'backdash' | 'land' | 'attack'; move?: HeroMove; slot: number; glow: boolean; alt: boolean; air?: boolean }
 
 /**
  * Every frame an exchange can ask for, ultimate (glowing) ones first. A windup is drawn from the same frames as its
@@ -109,14 +116,21 @@ export interface WarmJob { pose: 'idle' | 'dash' | 'flip' | 'attack'; move?: Her
 export function ultiWarmJobs(moves: readonly HeroMove[]): WarmJob[] {
   const jobs: WarmJob[] = [{ pose: 'idle', slot: 0, glow: true, alt: false }];
   const travel = Array.from({ length: TRAVEL_FRAMES }, (_, i) => toBakeSlot(i / (TRAVEL_FRAMES - 1)));
+  const steps = (move: HeroMove, air: boolean) => Array.from({ length: PREBAKE_SLOTS }, (_, i) => i).filter((i) => !coarse(move, air) || i % 2 === 0);
   for (const glow of [true, false]) {
-    for (const pose of ['dash', 'flip'] as const) for (const slot of travel) jobs.push({ pose, slot, glow, alt: false });
+    for (const pose of ['dash', 'flip', 'backdash'] as const) for (const slot of travel) jobs.push({ pose, slot, glow, alt: false });
+    for (let slot = 0; slot < PREBAKE_SLOTS; slot += 3) jobs.push({ pose: 'land', slot, glow, alt: false });
     for (const move of moves) {
       // The finisher is only ever drawn glowing.
       if (!glow && bakeGlow(move)) continue;
       for (const alt of familyOf(move) === 'flurry' ? [false, true] : [false]) {
-        for (let slot = 0; slot < PREBAKE_SLOTS; slot++) jobs.push({ pose: 'attack', move, slot, glow, alt });
+        for (const slot of steps(move, false)) jobs.push({ pose: 'attack', move, slot, glow, alt });
+        if (AIR_MOVES.has(move) && move !== 'aerialRave') for (const slot of steps(move, true)) jobs.push({ pose: 'attack', move, slot, glow, alt, air: true });
       }
+      if (move !== 'finisher') continue;
+      // It leaps before it cleaves, and lands on the blow; fired as a beam, it is the palms of a kiBeam, glowing.
+      for (const slot of steps(move, true)) if (slot <= (PREBAKE_SLOTS - 1) / 2) jobs.push({ pose: 'attack', move, slot, glow, alt: false, air: true });
+      if (!moves.includes('kiBeam')) for (const slot of steps('kiBeam', false)) jobs.push({ pose: 'attack', move: 'kiBeam', slot, glow, alt: false });
     }
   }
   return jobs;
