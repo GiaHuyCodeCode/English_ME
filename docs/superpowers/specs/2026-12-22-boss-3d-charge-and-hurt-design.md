@@ -21,8 +21,15 @@ A boss should read as a heavy body gathering power and taking blows.
   Hit: three blows in turn mixed with the boss's own flinch, then a stagger, then a recovery. Fall: thrown, lands, lies,
   sits up, kneels, stands, on the timing of `FALL` in `boss-art.ts`.
 - Trunk moves first; head, arms and cloth arrive late. The lowest point of the body is always put on the floor.
-- Frames are baked into a cache of their own (`MAX_BOSS_FRAMES`) and warmed while the arena is idle.
+- Frames are baked into a cache of their own (`MAX_BODY_FRAMES`) and warmed while the arena is idle.
 - Removed: the boss intro and the phase-two cut-away. The hero's ultimate cut-away stays.
 
 ## Non-goals
 Damage, exchange timing, attack effects, the classic pixel boss, the boss's laugh.
+
+## Heroes (asked for on 2026-12-22, after the bosses)
+The heroes take blows on the same body motion (`body-motion-3d.ts`). `hero-hurt-3d.ts` sorts the 100 heroes by the weapon
+they hold into six ways of being hurt: blade, brawler, mage, agile, heavy, polearm.
+- Each blow snaps the body (three kinds in turn); between blows it hangs in the air where the engine throws it.
+- An ordinary attack ends in a skidding landing, an ultimate on its back; it gets up after the exchange, without holding
+  back the next word. Out of hearts, it stays on one knee, breathing, until it is revived.

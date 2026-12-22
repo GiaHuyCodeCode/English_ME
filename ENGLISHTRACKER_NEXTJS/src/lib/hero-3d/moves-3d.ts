@@ -3,7 +3,9 @@ import type { Boss3DId, ChibiCombatPose } from './registry';
 import type { Hero3DSkeleton } from './skeleton';
 import type { DanceJoints } from './dances-3d';
 import type { LivingJoints } from '@/components/exercises/vocabulary-blocks/hero-living-rhythm';
-import { applyBossKey, bossKey, bossSlotAt, type BossFrame } from './boss-poses-3d';
+import { applyBodyKey } from './body-motion-3d';
+import { bossKey, bossSlotAt, type BossFrame } from './boss-poses-3d';
+import { hurtKey, hurtSlotAt, type HurtFrame, type HurtStyle } from './hero-hurt-3d';
 import { DASH_KEYS, GUARD, TUCK, blendKeys, familyOf, mirrorKey, strikeKey, type CombatKey } from './combat-keys-3d';
 
 export interface Pose3DContext {
@@ -24,6 +26,8 @@ export interface Pose3DContext {
   alt?: boolean;
   /** A boss acting: its own body for this frame, instead of the hero poses. */
   boss?: { id: Boss3DId; frame: BossFrame };
+  /** A hero taking a blow, landing or getting up, the way its weapon makes it. */
+  hurt?: { style: HurtStyle; frame: HurtFrame };
 }
 
 /** Height of the body's middle above the hips: the back flip turns about it. */
@@ -75,7 +79,13 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
 
   if (ctx.boss) {
     const { id, frame: f } = ctx.boss;
-    applyBossKey(rig, bossKey(id, f.act, bossSlotAt(f.act, f.slot), f.kind));
+    applyBodyKey(rig, bossKey(id, f.act, bossSlotAt(f.act, f.slot), f.kind));
+    return;
+  }
+
+  if (ctx.hurt) {
+    const { style, frame: f } = ctx.hurt;
+    applyBodyKey(rig, hurtKey(style, f.act, hurtSlotAt(f), f.kind));
     return;
   }
 
@@ -131,19 +141,6 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
     rig.hips.rotation.x = turn;
     rig.hips.position.y += FLIP_PIVOT * (1 - Math.cos(turn));
     rig.hips.position.z = -FLIP_PIVOT * Math.sin(turn);
-    return;
-  }
-
-  if (pose === 'hit' || pose === 'stunned' || pose === 'defeated') {
-    const down = pose === 'defeated';
-    applyKey(rig, blendKeys(GUARD, GUARD, 0));
-    rig.hips.position.y = down ? 0.45 : 0.62;
-    rig.spine.rotation.set(down ? -0.7 : -0.32, 0, 0);
-    rig.head.rotation.set(-0.14, 0.08, 0);
-    rig.armL.rotation.set(0.5, 0, -0.4);
-    rig.armR.rotation.set(0.5, 0, 0.4);
-    rig.kneeL.rotation.x = down ? 1.5 : 0.8;
-    rig.kneeR.rotation.x = down ? 1.2 : 0.6;
     return;
   }
 

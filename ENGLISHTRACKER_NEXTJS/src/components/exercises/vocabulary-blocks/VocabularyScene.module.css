@@ -746,6 +746,11 @@
 
 @keyframes knockedBlink { 50% { opacity: .55; } }
 
+/* On the floor the body moves by itself: bobbing would lift it off. */
+.hero[data-hurt] .heroSprite {
+  animation: none;
+}
+
 .hero[data-knocked] .heroSprite {
   filter: grayscale(.85) brightness(.7);
 }

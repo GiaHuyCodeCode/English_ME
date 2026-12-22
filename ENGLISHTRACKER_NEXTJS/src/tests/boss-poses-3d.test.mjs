@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSharedHero3DSkeleton } from "../lib/hero-3d/skeleton.ts";
-import { MAX_BOSS_FRAMES } from "../lib/hero-3d/prebake.ts";
-import { BOSS_ACT_FRAMES, applyBossKey, bossFrameAt, bossKey, bossSlotAt, bossSpans, bossWarmFrames, lowestPoint } from "../lib/hero-3d/boss-poses-3d.ts";
+import { MAX_BODY_FRAMES } from "../lib/hero-3d/prebake.ts";
+import { BOSS_ACT_FRAMES, bossFrameAt, bossKey, bossSlotAt, bossSpans, bossWarmFrames } from "../lib/hero-3d/boss-poses-3d.ts";
+import { applyBodyKey, lowestPoint } from "../lib/hero-3d/body-motion-3d.ts";
 import { BOSS_ARCHETYPES } from "../components/exercises/vocabulary-blocks/boss-stages.ts";
 
 const IDS = Object.keys(BOSS_ARCHETYPES);
@@ -40,7 +41,7 @@ test("the body always touches the floor unless it is lifted off it", () => {
   const rig = createSharedHero3DSkeleton(colors);
   for (const id of IDS) for (const { act, slot, kind } of bossWarmFrames()) {
     const k = bossKey(id, act, bossSlotAt(act, slot), kind);
-    applyBossKey(rig, k);
+    applyBodyKey(rig, k);
     assert.ok(flat(k).every(Number.isFinite));
     assert.ok(Math.abs(lowestPoint(rig) - 0.07 - k.lift) < 1e-6, `${id} ${act} ${slot}`);
   }
@@ -66,5 +67,5 @@ test("the frame follows the clock: blows restart the reel, then it staggers, rec
 });
 
 test("a boss's acts fit its own frame cache with the idle frames", () => {
-  assert.ok(bossWarmFrames().length + 2 <= MAX_BOSS_FRAMES, String(bossWarmFrames().length));
+  assert.ok(bossWarmFrames().length + 2 <= MAX_BODY_FRAMES, String(bossWarmFrames().length));
 });
