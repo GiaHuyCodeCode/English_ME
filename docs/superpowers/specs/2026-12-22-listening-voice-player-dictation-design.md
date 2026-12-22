@@ -1,6 +1,6 @@
 # Listening bước 1: Giọng đọc AI, trình phát mới, chấm nghe chép — Thiết kế
 
-Ngày: 2026-12-22 · Trạng thái: chờ duyệt
+Ngày: 2026-12-22 · Trạng thái: đã duyệt, đã làm (xem mục 14)
 
 ## 1. Mục đích
 
@@ -141,8 +141,15 @@ Bước 2 độc lập, giao được ngay cả khi bước 1 phải đổi hư�
 
 ## 12. Lưu ý giấy phép
 
-Kokoro là Apache 2.0. Phần đổi chữ thành âm của bản trình duyệt dựa trên eSpeak NG (GPL 3.0). Dùng trong lớp thì không vướng gì đáng kể; nếu sau này bán hoặc phân phối app, cần xem lại điểm này.
+Kokoro là Apache 2.0. Phần đổi chữ thành âm của bản trình duyệt dựa trên eSpeak NG (GPL 3.0). Bộ mã hóa MP3 `@breezystack/lamejs` là LGPL 3.0, dùng nguyên bản. Dùng trong lớp thì không vướng gì đáng kể; nếu sau này bán hoặc phân phối app, cần xem lại điểm này.
 
 ## 13. Để người làm quyết
 
 Bộ mã hóa MP3, cách lưu tạm các câu đã tạo, tên trường JSON phụ, bố cục chi tiết theo bộ giao diện hiện có.
+
+## 14. Khác với bản duyệt
+
+- Nút `↻` thay bằng ô **Cách đọc**: Kokoro luôn đọc cùng một câu ra cùng một kết quả nên tạo lại không đổi gì. Ô này để sửa câu máy đọc sai mà không đổi chữ học viên phải gõ.
+- Tạo hai câu song song trên máy từ 4 nhân: đo được khoảng 1 giây cho mỗi giây audio, bài 3 phút khoảng 3 phút.
+- "Nghe cả đoạn" chỉ hiện khi cả bài có giọng đọc AI.
+- Mỗi dòng kịch bản là một câu riêng nếu xuống dòng; câu ngắn chỉ ghép trong cùng một dòng.

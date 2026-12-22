@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AudioLines, Loader2, Merge, Square, Volume2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,6 +38,7 @@ export function LessonVoicePanel({
   onChange: (update: (prev: DictationSentence[]) => DictationSentence[]) => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const id = useId();
   const [script, setScript] = useState('');
   const [picked, setPicked] = useState<Record<string, string | undefined>>(() =>
     Object.fromEntries(sentences.filter((s) => s.voice).map((s) => [speakerOf(s), s.voice])),
@@ -243,8 +244,9 @@ export function LessonVoicePanel({
         </p>
       </div>
 
-      <Field label="Kịch bản">
+      <Field label="Kịch bản" htmlFor={`${id}-script`}>
         <Textarea
+          id={`${id}-script`}
           value={script}
           onChange={(e) => setScript(e.target.value)}
           rows={5}
@@ -259,9 +261,10 @@ export function LessonVoicePanel({
       {written.length > 0 && (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {speakers.map((name) => (
-              <Field key={name} label={`Giọng của ${name}`}>
+            {speakers.map((name, i) => (
+              <Field key={name} label={`Giọng của ${name}`} htmlFor={`${id}-voice-${i}`}>
                 <Select
+                  id={`${id}-voice-${i}`}
                   value={voices[name]}
                   disabled={busy}
                   onChange={(e) => setPicked((prev) => ({ ...prev, ...voices, [name]: e.target.value }))}
@@ -275,8 +278,8 @@ export function LessonVoicePanel({
                 </Select>
               </Field>
             ))}
-            <Field label="Tốc độ đọc">
-              <Select value={speed} disabled={busy} onChange={(e) => setSpeed(Number(e.target.value))} className="min-h-11">
+            <Field label="Tốc độ đọc" htmlFor={`${id}-speed`}>
+              <Select id={`${id}-speed`} value={speed} disabled={busy} onChange={(e) => setSpeed(Number(e.target.value))} className="min-h-11">
                 {VOICE_SPEEDS.map((v) => (
                   <option key={v.value} value={v.value}>
                     {v.label}

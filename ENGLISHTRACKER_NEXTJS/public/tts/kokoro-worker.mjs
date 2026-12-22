@@ -22,7 +22,9 @@ async function download(path, onProgress) {
   const cache = await caches.open(CACHE).catch(() => null);
   const hit = await cache?.match(url).catch(() => null);
   if (hit) return hit.arrayBuffer();
-  const res = await fetch(url);
+  const res = await fetch(url).catch(() => {
+    throw new Error('Không tải được bộ giọng. Kiểm tra kết nối mạng rồi thử lại.');
+  });
   if (!res.ok || !res.body) throw new Error(`Không tải được bộ giọng (${res.status}).`);
   const total = Number(res.headers.get('content-length')) || 0;
   const parts = [];
