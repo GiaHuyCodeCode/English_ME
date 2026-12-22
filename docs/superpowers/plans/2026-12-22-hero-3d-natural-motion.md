@@ -43,7 +43,7 @@ Keys at t = 0 guard, 0.28 windup, 0.5 contact, 0.66 follow-through, 1 guard. `wi
 ### Task 4: Baking and arena wiring
 **Files:** `lib/hero-3d/prebake.ts`, `lib/hero-3d/registry.ts`, `lib/pixel-sprites.ts`,
 `components/exercises/vocabulary-blocks/VocabularyScene.tsx`, same test
-**Produces:** `PREBAKE_SLOTS = 16`; `ultiWarmJobs(moves): {pose, move?, slot, glow, alt}[]`;
+**Produces:** `PREBAKE_SLOTS = 13` (16 overflowed the 256-frame cache); `ultiWarmJobs(moves): {pose, move?, slot, glow, alt}[]`;
 `bakeSlotFor(pose, t): number` (dash/flip use 8 levels).
 - [ ] Test: every warrior kit's job count <= 256. Implement, wire `heroPoseT`/`heroAlt`, test, typecheck, commit.
 
