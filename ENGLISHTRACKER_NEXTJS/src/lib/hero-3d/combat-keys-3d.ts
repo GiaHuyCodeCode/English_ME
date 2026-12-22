@@ -41,8 +41,8 @@ const STRIKES = {
   // Overhead cut: the elbow cocks behind the head, then shoulder, elbow and blade unroll in turn.
   slash: strike(
     { y: 0.03, spine: [-0.22, -0.4, 0], armR: [-2.7, 0, 0.35], elbowR: -1.7, wrist: -0.9, armL: [-1.2, 0, -0.35], kneeL: 0.25, cape: 0.2 },
-    { y: -0.07, spine: [0.34, 0.35, 0], armR: [-1.35, 0.1, 0.1], elbowR: -0.1, wrist: 0.7, armL: [0.35, 0, -0.45], legL: [-0.7, 0, -0.06], kneeL: 0.85, legR: [0.6, 0, 0.06], cape: 0.8 },
-    { y: -0.1, spine: [0.45, 0.55, 0], armR: [-0.35, 0.2, -0.15], elbowR: -0.35, wrist: 1.1 },
+    { y: -0.07, spine: [0.34, 0.35, 0], armR: [-1.35, 0.1, 0.1], elbowR: -0.1, wrist: 0.1, armL: [0.35, 0, -0.45], legL: [-0.7, 0, -0.06], kneeL: 0.85, legR: [0.6, 0, 0.06], cape: 0.8 },
+    { y: -0.1, spine: [0.45, 0.55, 0], armR: [-0.35, 0.2, -0.15], elbowR: -0.35, wrist: -0.45 },
   ),
   // Rising cut: crouch with the blade low behind, then drive up off the legs.
   rise: strike(
@@ -65,15 +65,15 @@ const STRIKES = {
     { y: -0.08, spine: [0.3, 0.5, 0], armR: [-1.65, 0, 0], elbowR: 0, armL: [-0.1, 0, -0.4], elbowL: -1.9, legL: [-0.8, 0, -0.06], kneeL: 0.9, legR: [0.7, 0, 0.06], kneeR: 0.15, cape: 0.85 },
     { spine: [0.36, 0.65, 0] },
   ),
-  // Knee comes up first, then the shin snaps out.
+  // Knee comes up first, then the shin snaps out. The near (left) leg kicks, or the body hides it.
   kick: strike(
-    { y: 0.04, spine: [0.1, 0.3, 0.05], legR: [-1.0, 0.1, 0.1], kneeR: 2.0, legL: [0.05, 0, -0.06], kneeL: 0.25, armR: [-0.3, 0, 0.6], armL: [-0.9, 0, -0.4] },
-    { y: 0.1, spine: [-0.28, -0.45, -0.22], legR: [-1.75, 0.3, 0.42], kneeR: 0.05, legL: [0.15, 0, -0.1], kneeL: 0.15, armR: [0.5, 0, 0.8], elbowR: -0.3, armL: [-0.8, 0, -0.6], cape: 0.8 },
-    { spine: [-0.2, -0.65, -0.18], legR: [-1.4, 0.7, 0.5], kneeR: 0.5 },
+    { y: 0.04, spine: [0.1, -0.3, -0.05], legL: [-1.0, -0.1, -0.1], kneeL: 2.0, legR: [0.05, 0, 0.06], kneeR: 0.25, armR: [-0.9, 0, 0.4], armL: [-0.3, 0, -0.6] },
+    { y: 0.1, spine: [-0.42, 0.25, 0.15], legL: [-2.0, -0.2, -0.35], kneeL: 0.05, legR: [0.15, 0, 0.1], kneeR: 0.15, armR: [-0.8, 0, 0.6], armL: [0.6, 0, -0.8], elbowL: -0.3, cape: 0.8 },
+    { spine: [-0.34, 0.45, 0.12], legL: [-1.45, -0.6, -0.45], kneeL: 0.5 },
   ),
   // Leap with knees tucked, then land heavy.
   slam: strike(
-    { y: 0.55, spine: [-0.3, 0, 0], armR: [-2.9, 0, 0.3], elbowR: -0.9, armL: [-2.5, 0, -0.3], wrist: -0.7, legL: [-1.0, 0, -0.1], kneeL: 1.8, legR: [-0.3, 0, 0.1], kneeR: 1.7, cape: 1.1 },
+    { y: 0.32, spine: [-0.3, 0, 0], armR: [-2.9, 0, 0.3], elbowR: -0.9, armL: [-2.5, 0, -0.3], wrist: -0.7, legL: [-1.0, 0, -0.1], kneeL: 1.8, legR: [-0.3, 0, 0.1], kneeR: 1.7, cape: 1.1 },
     { y: -0.17, spine: [0.55, 0.12, 0], armR: [-0.9, 0, 0.2], elbowR: -0.15, armL: [-0.8, 0, -0.25], elbowL: -0.4, wrist: 0.9, legL: [-1.15, 0, -0.18], kneeL: 1.65, legR: [0.35, 0, 0.18], kneeR: 1.4, cape: 1.2 },
     { y: -0.19, spine: [0.62, 0.12, 0] },
   ),

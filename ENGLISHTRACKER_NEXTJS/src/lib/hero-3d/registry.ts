@@ -476,7 +476,7 @@ function render3DDirect(
     }
   } else {
     rig.weaponSocketR.rotation.set((isPolearm ? -1.45 : 0) + (rig.weaponSocketR.userData.wrist ?? 0), 0, 0);
-    rig.weaponSocketL.rotation.set(isPolearm ? -1.45 : 0, 0, 0);
+    rig.weaponSocketL.rotation.set((isPolearm ? -1.45 : 0) + (rig.weaponSocketL.userData.wrist ?? 0), 0, 0);
   }
 
   // The arena's own VFX layer draws the ultimate's effects. Baking them into the sprite canvas left a visible

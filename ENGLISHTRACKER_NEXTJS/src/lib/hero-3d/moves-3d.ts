@@ -41,6 +41,8 @@ function applyKey(rig: Hero3DSkeleton, k: CombatKey): void {
   rig.capeSocket.rotation.set(k.cape, 0, 0);
   // The renderer sets the weapon's own angle after posing; it adds this on top.
   rig.weaponSocketR.userData.wrist = k.wrist;
+  // A trailing off-hand blade stays inside the sprite's frame instead of pointing through the floor.
+  rig.weaponSocketL.userData.wrist = -Math.max(0, k.spine[0] + k.armL[0] + k.elbowL + 0.8);
 }
 
 /**
@@ -64,6 +66,7 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   rig.hips.rotation.set(0, 0, 0);
   for (const joint of [rig.elbowL, rig.elbowR, rig.kneeL, rig.kneeR]) joint.rotation.set(0, 0, 0);
   rig.weaponSocketR.userData.wrist = 0;
+  rig.weaponSocketL.userData.wrist = 0;
 
   if (isIdleFront) {
     const breath = time > 0 ? Math.sin(time * 4) * 0.03 : frame % 2 === 1 ? 0.025 : 0;
@@ -143,6 +146,8 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   applyKey(rig, k);
   // A full turn per hit: 0 and 1 are the same angle, so consecutive spins join without a jump.
   if (family === 'spin') rig.root.rotation.y = 0.85 + swingT * swingT * (3 - 2 * swingT) * Math.PI * 2;
+  // Side-on, or the kicking leg points at the camera and disappears.
+  if (family === 'kick') rig.root.rotation.y = 0.85 + 0.6 * Math.sin(swingT * Math.PI);
   if (family === 'cast') {
     rig.handOrbR.visible = true;
     rig.handOrbR.scale.setScalar(0.8 + tier * 0.2);
