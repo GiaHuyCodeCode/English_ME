@@ -527,6 +527,10 @@ public class AssignmentService {
 
     @Transactional
     public SrPublishResponse publishSr(List<String> selectedIds) {
+        if (catchup != null && catchup.isPersonal()) {
+            throw new ApiException(HttpStatus.CONFLICT, "SRS_PERSONAL_MODE",
+                    "Lớp đang ở chế độ lộ trình cá nhân: mỗi em tự ôn theo lịch riêng nên không phát bài ôn chung. Đổi sang chế độ \"Theo lớp\" để phát.");
+        }
         if (selectedIds == null || selectedIds.isEmpty()) {
             return new SrPublishResponse(0, List.of());
         }
