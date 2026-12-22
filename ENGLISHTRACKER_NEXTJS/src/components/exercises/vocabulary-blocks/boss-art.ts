@@ -1279,12 +1279,12 @@ export function paintHurtFlash(ctx: CanvasRenderingContext2D, clockMs: number): 
  * Red-gray impact strobe painted directly on the boss silhouette (`source-atop`) when hit,
  * bypassing CSS filter overrides so HD and 3D bosses visibly flash on every blow.
  */
-export function paintBossHurtFlash(ctx: CanvasRenderingContext2D, clockMs: number): void {
+export function paintBossHurtFlash(ctx: CanvasRenderingContext2D, clockMs: number, strength = 1): void {
   const red = Math.floor(clockMs / 65) % 2 === 0;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-atop';
-  ctx.globalAlpha = red ? 0.68 : 0.58;
+  ctx.globalAlpha = (red ? 0.68 : 0.58) * strength;
   ctx.fillStyle = red ? '#ef4444' : '#9ca3af';
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();

@@ -65,8 +65,7 @@ export function normalLessonMs(lesson: LessonShape): number {
 }
 
 /**
- * What Cinematic adds to a lesson, ms. Only the ultimate cut-aways hold the next word back. A boss intro and the
- * phase-two cut-away play over a word the student can already type, with the race clock held, so they add none.
+ * What Cinematic adds to a lesson, ms. Only the ultimate cut-aways hold the next word back.
  */
 export function cinematicAddedMs(lesson: LessonShape): number {
   return (lesson.promotions + lesson.finishers) * ULTI_CUTAWAY_MS;

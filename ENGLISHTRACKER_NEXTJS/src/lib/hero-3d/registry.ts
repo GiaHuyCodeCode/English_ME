@@ -21,6 +21,9 @@ import { ALL_100_LOOKS } from './base-looks-100';
 import { type EvolutionTier } from './canon-overrides';
 import { resolveTierOverride } from './tier-gear';
 import { applyHero3DMoveAndPose } from './moves-3d';
+import { bossWarmFrames, type BossFrame } from './boss-poses-3d';
+import { gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
+import { hurtStill, hurtStyleOf, hurtWarmFrames, type HurtFrame } from './hero-hurt-3d';
 import { familyOf } from './combat-keys-3d';
 import { danceJoints, type DanceJoints } from './dances-3d';
 import { poseHeld, type Held } from './held-items';
@@ -34,6 +37,8 @@ import {
 import {
   bakeGlow,
   getBakedFrame,
+  getBodyFrame,
+  setBodyFrame,
   getLivingFrame,
   PREBAKE_SLOTS,
   bakeSlotFor,
@@ -383,6 +388,12 @@ export interface DrawHero3DOptions {
   /** Enables 60 FPS pre-baked frame caching for combat moves and Ulti sequences (default true). */
   useBake?: boolean;
   bossId?: Boss3DId;
+  /** The boss's own act (charge, reel, fall...); left out while it stands idle. */
+  bossFrame?: BossFrame | null;
+  /** The hero being hit, thrown, landing or getting up; wins over `pose`. */
+  hurtFrame?: HurtFrame | null;
+  /** The hero gathering power before its ultimate; wins over `pose`. */
+  gatherFrame?: GatherFrame | null;
   /** Audition: draw the standing hero mid-dance (style from `danceStyleForSeat`, tempo in beats per minute). */
   dance?: { style: number; bpm: number };
   /** Audition: joint angles already worked out (e.g. a crossfade between two moves); wins over `dance`. */
@@ -447,7 +458,7 @@ function render3DDirect(
   const tier = toEvolutionTier(opts.form);
   const rig = acquireRig(opts.warriorId, tier, opts.bossId);
 
-  const isIdleFront = opts.pose === 'idle' && !opts.move;
+  const isIdleFront = opts.pose === 'idle' && !opts.move && !opts.bossFrame && !opts.hurtFrame && !opts.gatherFrame;
   const isUlti = Boolean(opts.glowEyes || opts.move === 'finisher');
   applyHero3DMoveAndPose(rig, {
     pose: opts.pose,
@@ -461,6 +472,9 @@ function render3DDirect(
     livingJoints: opts.livingJoints,
     blink: opts.blink,
     alt: opts.alt,
+    hurt: opts.hurtFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.hurtFrame } : undefined,
+    gather: opts.gatherFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.gatherFrame } : undefined,
+    boss: opts.bossId && opts.bossFrame ? { id: opts.bossId, frame: opts.bossFrame } : undefined,
   });
 
   rig.weaponSocketR.visible = !opts.noWeapon;
@@ -468,17 +482,16 @@ function render3DDirect(
   poseHeld(rig, opts.held, opts.steer ?? 0);
   const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
   const isPolearm = POLEARM_WEAPON_KINDS.has(wKind);
-  if (isIdleFront) {
-    if (isPolearm) {
-      rig.weaponSocketR.rotation.set(-0.22, 0, -0.26);
-      rig.weaponSocketL.rotation.set(-0.22, 0, 0.26);
-    } else {
-      rig.weaponSocketR.rotation.set(-2.6, 0, 0.62);
-      rig.weaponSocketL.rotation.set(-2.6, 0, -0.62);
-    }
-  } else {
-    rig.weaponSocketR.rotation.set((isPolearm ? -1.45 : 0) + (rig.weaponSocketR.userData.wrist ?? 0), 0, 0);
-    rig.weaponSocketL.rotation.set((isPolearm ? -1.45 : 0) + (rig.weaponSocketL.userData.wrist ?? 0), 0, 0);
+  const restX = isPolearm ? -0.22 : -2.6;
+  const restZ = isPolearm ? 0.26 : -0.62;
+  for (const [socket, side] of [[rig.weaponSocketR, -1], [rig.weaponSocketL, 1]] as const) {
+    // A boss draws its weapon as it leaves the idle stance, so its grip can be part-way.
+    const grip = isIdleFront ? 0 : (socket.userData.grip as number | undefined) ?? 1;
+    const held = (isPolearm ? -1.45 : 0) + ((socket.userData.wrist as number | undefined) ?? 0);
+    const twirl = socket.userData.twirl as Twirl | undefined;
+    // Y first: a propeller turn goes round the forearm whatever the weapon's own pitch.
+    socket.rotation.set(restX + (held - restX) * grip + (twirl?.x ?? 0), twirl?.y ?? 0, side * restZ * (1 - grip), 'YXZ');
+    socket.scale.setScalar(twirl?.reach ?? 1);
   }
 
   // The arena's own VFX layer draws the ultimate's effects. Baking them into the sprite canvas left a visible
@@ -524,6 +537,68 @@ function bakeKeyFor(warriorId: string, tier: EvolutionTier, bossId: Boss3DId | u
   return `${warriorId}:${tier}:${bossId ?? '-'}:${p}:${m ?? '-'}:${isUlti ? 1 : 0}:${slot}${hand}`;
 }
 
+/** One frame of a fighter's own acting (a boss, or a hero being hurt), from the cache or painted now. */
+function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; fresh: boolean } | null {
+  const { bossId } = opts;
+  const f = bossId ? opts.bossFrame : opts.hurtFrame ? opts.hurtFrame : opts.gatherFrame ? { ...opts.gatherFrame, kind: 0 } : null;
+  const who = bossId ?? `${opts.warriorId}:${toEvolutionTier(opts.form)}`;
+  const glow = Boolean(bossId && opts.glowEyes);
+  const key = `${who}:${glow ? 1 : 0}:${f ? `${f.act}:${f.kind}:${f.slot}` : `idle:${(opts.frame ?? 0) % 2}`}`;
+  const baked = getBodyFrame(key);
+  if (baked) return { canvas: baked, fresh: false };
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 192;
+  const octx = canvas.getContext('2d');
+  if (!octx) return null;
+  if (bossId) {
+    // The rigs are built facing right; the boss stands on the right and fights to the left.
+    octx.translate(256, 0);
+    octx.scale(-1, 1);
+  }
+  if (!render3DDirect(octx, { ...opts, glowEyes: glow, pose: 'idle', move: undefined, useBake: false })) return null;
+  setBodyFrame(key, canvas);
+  return { canvas, fresh: true };
+}
+
+function drawBodyFrame(ctx: CanvasRenderingContext2D, opts: DrawHero3DOptions): boolean {
+  const found = bodyFrameCanvas(opts);
+  if (!found) return false;
+  ctx.drawImage(found.canvas, 0, 0, ctx.canvas.width || 128, ctx.canvas.height || 96);
+  return true;
+}
+
+/** Paints a list of acting frames one per idle slice, so the first charge or the first blow never waits for WebGL. */
+function warmBodyFrames(jobs: readonly DrawHero3DOptions[], delayMs: number): () => void {
+  if (typeof window === 'undefined') return () => {};
+  let next = 0;
+  let timer = 0;
+  const tick = () => {
+    while (next < jobs.length) {
+      const found = bodyFrameCanvas(jobs[next++]);
+      if (!found) return;
+      if (found.fresh) break;
+    }
+    if (next < jobs.length) timer = window.setTimeout(tick, 24);
+  };
+  timer = window.setTimeout(tick, delayMs);
+  return () => window.clearTimeout(timer);
+}
+
+export function warmBoss3DFrames(warriorId: WarriorArchetypeId, bossId: Boss3DId, enraged: boolean): () => void {
+  return warmBodyFrames(bossWarmFrames().map((bossFrame) => ({ warriorId, form: 4, pose: 'idle', bossId, bossFrame, glowEyes: enraged })), 300);
+}
+
+export function warmHero3DHurtFrames(warriorId: WarriorArchetypeId | string | null | undefined, form: number): () => void {
+  if (!is3DHeroId(warriorId)) return () => {};
+  return warmBodyFrames(hurtWarmFrames().map((hurtFrame) => ({ warriorId, form, pose: 'idle', hurtFrame })), 600);
+}
+
+export function warmHero3DGatherFrames(warriorId: WarriorArchetypeId | string | null | undefined, form: number): () => void {
+  if (!is3DHeroId(warriorId)) return () => {};
+  return warmBodyFrames(gatherWarmFrames().map((gatherFrame) => ({ warriorId, form, pose: 'idle', gatherFrame })), 500);
+}
+
 export function drawHero3DToCanvas(
   ctx: CanvasRenderingContext2D,
   opts: DrawHero3DOptions
@@ -532,6 +607,21 @@ export function drawHero3DToCanvas(
 
   // Sprite canvases are redrawn in place; transparent pixels must erase the previous pose.
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
+  const hurtFrame = opts.hurtFrame ?? (opts.bossId ? null : hurtStill(opts.pose));
+  if (!opts.bossId && !hurtFrame && opts.gatherFrame) {
+    // The two frames before it, faint: the body hardly moves, so only the turning weapon leaves a trail.
+    const { act, slot } = opts.gatherFrame;
+    if (act === 'spin') for (const back of [2, 1]) {
+      if (slot < back) continue;
+      ctx.save();
+      ctx.globalAlpha = back === 1 ? 0.4 : 0.2;
+      drawBodyFrame(ctx, { ...opts, gatherFrame: { act, slot: slot - back } });
+      ctx.restore();
+    }
+    return drawBodyFrame(ctx, opts);
+  }
+  if (opts.bossId || hurtFrame) return drawBodyFrame(ctx, { ...opts, hurtFrame });
 
   const isCombatAnimated = Boolean(opts.move || opts.pose !== 'idle' || opts.glowEyes);
   const useBake = opts.useBake !== false && typeof document !== 'undefined' && isCombatAnimated;

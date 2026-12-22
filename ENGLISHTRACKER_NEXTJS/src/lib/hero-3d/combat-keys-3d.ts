@@ -163,6 +163,9 @@ export function strikeKey(family: StrikeFamily, t: number): CombatKey {
   return blendKeys(s.follow, GUARD, smooth((u - 0.66) / 0.34));
 }
 
+/** One key of a family's swing, for bodies that time the swing themselves (the bosses). */
+export const strikePose = (family: StrikeFamily, at: keyof Strike): CombatKey => STRIKES[family][at];
+
 /** The same swing with the other hand. */
 export function mirrorKey(k: CombatKey): CombatKey {
   const flip = (v: V): V => [v[0], -v[1], -v[2]];

@@ -72,8 +72,8 @@ test("a warrior's warm set fits in the baked cache, so it never evicts itself", 
   for (const [id, kit] of Object.entries(WARRIOR_KITS)) {
     const moves = [...new Set([...kit.techniques.map((t) => t.move), "finisher"])];
     const jobs = ultiWarmJobs(moves);
-    // 64 spare: boss (13 attack, hit, defeated, enraged) and hurt frames share the cache during the same fight.
-    assert.ok(jobs.length + 64 <= MAX_BAKED_FRAMES, `${id}: ${jobs.length}`);
+    // 24 spare: the hero's own hurt frames. The boss keeps its frames in a cache of its own.
+    assert.ok(jobs.length + 24 <= MAX_BAKED_FRAMES, `${id}: ${jobs.length}`);
     for (const j of jobs) assert.equal(bakeSlotFor(j.pose, j.slot / (PREBAKE_SLOTS - 1)), j.slot);
   }
 });

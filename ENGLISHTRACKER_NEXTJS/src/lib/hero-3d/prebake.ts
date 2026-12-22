@@ -3,14 +3,37 @@ import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-e
 
 // Odd, so one slot lands exactly on the contact (0.5). The largest kit warms 254 frames.
 export const PREBAKE_SLOTS = 13;
-// One warrior's warm set plus room for the boss and hurt frames of the same fight (about 0.2 MB each).
-export const MAX_BAKED_FRAMES = 320;
+// One warrior's warm set and a little spare (about 0.2 MB each).
+export const MAX_BAKED_FRAMES = 280;
+/**
+ * Every act of the boss on stage and the hero's hurt and gathering frames. Kept apart, so a long hero kit never pushes them out
+ * mid-fight.
+ */
+export const MAX_BODY_FRAMES = 186;
 /** The rush and the back flip are short and share the cache with every swing: fewer frames are enough. */
 const TRAVEL_FRAMES = 8;
 export const MAX_LIVING_FRAMES = 96;
 
 const bakedCache = new Map<string, HTMLCanvasElement>();
 const livingCache = new Map<string, HTMLCanvasElement>();
+const bodyCache = new Map<string, HTMLCanvasElement>();
+
+export function getBodyFrame(key: string): HTMLCanvasElement | undefined {
+  const hit = bodyCache.get(key);
+  if (hit) {
+    bodyCache.delete(key);
+    bodyCache.set(key, hit);
+  }
+  return hit;
+}
+
+export function setBodyFrame(key: string, canvas: HTMLCanvasElement): void {
+  if (!bodyCache.has(key) && bodyCache.size >= MAX_BODY_FRAMES) {
+    const oldest = bodyCache.keys().next().value;
+    if (oldest) bodyCache.delete(oldest);
+  }
+  bodyCache.set(key, canvas);
+}
 
 export function toBakeSlot(moveT = 0): number {
   const t = Math.max(0, Math.min(1, moveT));
@@ -69,6 +92,7 @@ export function getPrebakeStats(): { size: number; max: number } {
 
 export function clearPrebakeCache(): void {
   bakedCache.clear();
+  bodyCache.clear();
 }
 
 export function bakeSlotFor(pose: string, t = 0): number {
