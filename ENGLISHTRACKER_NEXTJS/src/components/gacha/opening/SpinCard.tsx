@@ -2,7 +2,8 @@
 
 import type { CSSProperties } from 'react';
 import type { HeroCatalogEntry } from '@/lib/gacha/catalog';
-import { RANKS } from '@/lib/gacha/rank';
+import { FACTION_ICON } from '../FactionCrest';
+import { frameColors } from '@/lib/gacha/factions';
 import { spinState } from './card-spin';
 import styles from './OpeningStage.module.css';
 
@@ -16,15 +17,16 @@ interface Props {
 }
 
 /**
- * The card that spins out of the corridor before the stage appears. Both faces carry the rank colour only: the hero
+ * The card that spins out of the corridor before the stage appears. Both faces carry the faction's colours and emblem only: the hero
  * stays hidden the whole time and first shows on the stage, once the card has zoomed to fill the screen and a white
  * flash hands over.
  */
 export function SpinCard({ hero, local, dur, legendary, reducedMotion }: Props) {
   const s = spinState(local, dur, legendary, reducedMotion);
-  const rank = RANKS[hero.rank];
-  const vars = { '--rk': rank.hue } as CSSProperties;
-  const back = <div className={styles.spinBack}><i aria-hidden="true">★</i></div>;
+  const [main, sub] = frameColors(hero.school, hero.legendary);
+  const Emblem = FACTION_ICON[hero.school];
+  const vars = { '--rk': main, '--rk2': sub } as CSSProperties;
+  const back = <div className={styles.spinBack}><i aria-hidden="true"><Emblem size="62%" strokeWidth={2} /></i></div>;
   return (
     <div className={styles.spinWrap} style={vars} aria-hidden="true">
       <div className={styles.spinGlow} style={{ opacity: s.glow, width: `${60 + s.glow * 90}vmin`, height: `${60 + s.glow * 90}vmin` }} />

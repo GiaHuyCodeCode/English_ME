@@ -6,6 +6,7 @@ import type { Fact } from '@/lib/gacha/facts';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { RANK_ORDER, RANKS } from '@/lib/gacha/rank';
 import { factAccentHue, resolveFactDisplay, shouldRevealVi, type StageTone } from './fact-stage';
+import { FactionCrest } from '../FactionCrest';
 import styles from './FactStageHud.module.css';
 
 interface Props {
@@ -68,6 +69,7 @@ export function FactStageHud({
       <div key={`copy-${factIndex}`} className={styles.copy}>
         <div className={styles.body}>
           {tag}
+          {factIndex === 1 && <FactionCrest school={hero.school} size={72} />}
           {factIndex === 3 && (
             <div className={styles.seriesCount} aria-hidden="true">
               <div className={styles.seriesPips}>
