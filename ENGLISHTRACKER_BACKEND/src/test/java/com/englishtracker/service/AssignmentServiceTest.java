@@ -82,6 +82,13 @@ class AssignmentServiceTest {
         service.setCatchup(catchup);
     }
 
+    @Test
+    void publishSrIsRefusedWhileTheClassIsInPersonalMode() {
+        srsMode("personal", false);
+        var ex = org.junit.jupiter.api.Assertions.assertThrows(ApiException.class, () -> service.publishSr(List.of("daily-review-2026-12-10")));
+        org.junit.jupiter.api.Assertions.assertEquals("SRS_PERSONAL_MODE", ex.getCode());
+    }
+
     private AssignmentEntity dailyReview() {
         AssignmentEntity r = grammar("daily-review-2026-12-10", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
         r.setType("repetition");

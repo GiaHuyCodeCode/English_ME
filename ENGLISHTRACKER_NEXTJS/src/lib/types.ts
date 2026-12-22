@@ -115,6 +115,8 @@ export interface Submission {
   durationMs?: number;
   isTeacherSynced?: boolean;
   submittedAt: string;
+  /** The day the student really did it (personal SRS mode). submittedAt is the lesson's creation day. */
+  completedAt?: string | null;
   details?: string | Record<string, any>;
   attemptOutcome?: 'CREATED' | 'IMPROVED' | 'KEPT_BEST';
   /** What the finished battle paid (coins, practice attempt n of the day); only on the response to a battle submission. */

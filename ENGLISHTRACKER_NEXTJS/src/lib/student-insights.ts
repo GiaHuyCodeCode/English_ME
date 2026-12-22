@@ -19,6 +19,8 @@ const dayNumber = (ymd: Day): number => {
 const addDays = (ymd: Day, delta: number): Day => new Date((dayNumber(ymd) + delta) * 86_400_000).toISOString().slice(0, 10);
 const mean = (xs: number[]): number | null => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 /** Real work only: not teacher-synced, with a duration. */
+/** The day the student really did the work: the real hand-in time when known, else the lesson's day. */
+const studiedAt = (s: Pick<Submission, 'submittedAt' | 'completedAt'>) => s.completedAt || s.submittedAt;
 const isReal = (s: Pick<Submission, 'isTeacherSynced' | 'durationMs'>) => !s.isTeacherSynced && Number(s.durationMs) > 0;
 
 /** Rows of this student: by studentId when the row has one, by name otherwise. */
@@ -123,7 +125,7 @@ export function studentReasons(input: {
 export function scoreByDay(subs: Submission[], days: Day[], toDay: ToDay): { day: Day; score: number | null }[] {
   const real = subs.filter(isReal);
   return days.map((day) => {
-    const avg = mean(real.filter((s) => toDay(s.submittedAt) === day).map((s) => s.score));
+    const avg = mean(real.filter((s) => toDay(studiedAt(s)) === day).map((s) => s.score));
     return { day, score: avg === null ? null : Math.round(avg) };
   });
 }
@@ -144,7 +146,7 @@ export function minutesPerWeek(subs: Submission[], weekStarts: Day[], toDay: ToD
     const from = dayNumber(week);
     const ms = real
       .filter((s) => {
-        const n = dayNumber(toDay(s.submittedAt));
+        const n = dayNumber(toDay(studiedAt(s)));
         return n >= from && n < from + 7;
       })
       .reduce((sum, s) => sum + Number(s.durationMs), 0);

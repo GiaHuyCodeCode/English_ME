@@ -119,3 +119,13 @@ test('studentReasons flags a student with no activity in the window, but not one
     ['Chưa học trong 30 ngày qua']);
   assert.deepEqual(studentReasons({ ...reasonsBase, assignments, joinedAt: at('2026-12-19'), activeDays: [] }), []);
 });
+
+test('scoreByDay and minutesPerWeek follow the day the student really did the work (completedAt), not the lesson day', async () => {
+  const { scoreByDay, minutesPerWeek } = await import('../lib/student-insights.ts');
+  const toDay = (iso) => iso.slice(0, 10);
+  const sub = { score: 80, durationMs: 120000, isTeacherSynced: false, submittedAt: '2026-12-10T16:59:00Z', completedAt: '2026-12-21T03:00:00Z' };
+  const byDay = scoreByDay([sub], ['2026-12-10', '2026-12-21'], toDay);
+  assert.deepEqual(byDay.map((d) => d.score), [null, 80]);
+  assert.equal(minutesPerWeek([sub], ['2026-12-21'], toDay)[0].minutes, 2);
+  assert.equal(minutesPerWeek([sub], ['2026-12-07'], toDay)[0].minutes, 0);
+});

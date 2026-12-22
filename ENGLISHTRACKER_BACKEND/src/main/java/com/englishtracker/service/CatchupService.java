@@ -7,6 +7,7 @@ import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.GhostPaceConfigEntity;
 import com.englishtracker.entity.StudentCatchupEntity;
 import com.englishtracker.entity.StudentEntity;
+import com.englishtracker.entity.SubmissionEntity;
 import com.englishtracker.repository.AssignmentRepository;
 import com.englishtracker.repository.GhostPaceConfigRepository;
 import com.englishtracker.repository.StudentCatchupRepository;
