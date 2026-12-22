@@ -140,6 +140,7 @@ public class RacingRunner implements ModeRunner {
         r.cruiseEndsAt.put(who, nowMs.getAsLong() + cruiseMs);
         sendAll(r.room, new ServerMessage("race_cruise", cruiseData(r, who, cruiseMs)));
         if (r.engine.finished(who)) {
+            r.engine.arrive(who, nowMs.getAsLong() + cruiseMs);
             // The last racer's run to the line is still on screen: the ranking follows once it is over.
             at(r, nowMs.getAsLong() + cruiseMs, () -> { if (r.engine.allFinished()) finish(r); });
             return;
@@ -231,7 +232,8 @@ public class RacingRunner implements ModeRunner {
             out.send(p.studentId(), new ServerMessage("race_corner", p.studentId().equals(who) ? own : others));
         }
         long pause = o.judgment() == AuditionEngine.Judgment.MISS ? CRASH_MS : DRIFT_MS;
-        at(r, nowMs.getAsLong() + pause, () -> cruise(r, who, CRUISE_MS));
+        // The box's time change is read when the cruise starts, so a slow prize drawn during the drift still counts.
+        at(r, nowMs.getAsLong() + pause, () -> cruise(r, who, CRUISE_MS + r.engine.takeCruiseShift(who)));
     }
 
     @Override

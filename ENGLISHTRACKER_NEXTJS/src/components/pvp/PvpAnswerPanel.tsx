@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Volume2 } from 'lucide-react';
 import type { PvpQuestionView } from '@/lib/pvp/reducer';
 import { playEnter } from '@/lib/pvp/answer-sfx';
+import { speakClip } from '@/lib/pvp/speak-clip';
 import { RhythmBar } from './RhythmBar';
 import { LearnSlides } from './LearnSlides';
 import type { AuditionLearn } from '@/lib/pvp/protocol';
@@ -20,7 +21,7 @@ export const KIND_LABEL: Record<string, string> = {
 
 export type PlayClip = (url: string, id: string) => void;
 
-const defaultPlay: PlayClip = (url) => { void new Audio(url).play().catch(() => undefined); };
+const defaultPlay: PlayClip = (url) => { if (!speakClip(url)) void new Audio(url).play().catch(() => undefined); };
 
 /** Timer bar, revealed hints and the answer box (or the choice buttons) for the current word. */
 export function PvpAnswerPanel({

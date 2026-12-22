@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import type { AuditionLearn } from '@/lib/pvp/protocol';
+import { TTS_PREFIX } from '@/lib/pvp/speak-clip';
 import styles from './PvpArena.module.css';
 
 /** How long each slide stays before the next one slides in. */
@@ -22,13 +23,12 @@ export function highlightWord(example: string, word: string): ReactNode[] {
 /** Which slides a card can give, in the order they appear. `skip` leaves out the kind the word was tested with. */
 export function slidesFor(learn: AuditionLearn, skip: string | null, play: (url: string) => void): Slide[] {
   const out: Slide[] = [];
-  const hasAudio = Boolean(learn.audioUrl);
-  if ((learn.phonetic || hasAudio) && skip !== 'PHONETIC' && skip !== 'PRONUNCIATION' && skip !== 'AUDIO') {
+  if ((learn.phonetic || learn.word) && skip !== 'PHONETIC' && skip !== 'PRONUNCIATION' && skip !== 'AUDIO') {
     out.push({
       key: 'phonetic', label: 'Phiên âm',
       body: <>
         <span className={styles.slideBig}>{learn.phonetic ?? learn.word}</span>
-        {hasAudio && <button type="button" aria-label="Nghe phát âm" className="ml-2 inline-grid h-8 w-8 place-items-center rounded-full border border-white/60 align-middle" onClick={() => play(learn.audioUrl as string)}><Volume2 size={15} aria-hidden="true" /></button>}
+        {learn.word && <button type="button" aria-label="Nghe phát âm" className="ml-2 inline-grid h-8 w-8 place-items-center rounded-full border border-white/60 align-middle" onClick={() => play(`${TTS_PREFIX}${learn.word}`)}><Volume2 size={15} aria-hidden="true" /></button>}
       </>,
     });
   }

@@ -36,7 +36,8 @@ public final class HintPlanner {
         boolean phoneticOn = on.contains(HintKind.PHONETIC);
         boolean audioOn = on.contains(HintKind.AUDIO);
         String phonetic = notBlank(card.phonetic()) ? card.phonetic().trim() : null;
-        String audio = notBlank(card.audioUrl()) ? card.audioUrl().trim() : null;
+        // Spoken by the client's text-to-speech, like the rest of the app: most cards have no recorded file.
+        String audio = word.isEmpty() ? null : "tts:" + word;
         if (phoneticOn && audioOn) {
             if (phonetic != null || audio != null) out.add(next(out, HintKind.PRONUNCIATION, phonetic, audio));
         } else if (phoneticOn && phonetic != null) {

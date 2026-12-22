@@ -10,7 +10,7 @@ import { seedFor } from '@/lib/pvp/seed';
 import { stageFor } from '@/lib/pvp/race-stage';
 import { detectOvertakes, gapToNearest, isNearMiss } from '@/lib/pvp/race-fx';
 import { RaceBanner } from './RaceBanner';
-import { crossedLine, unitsPerMeter, visualProgress } from '@/lib/pvp/race-visual';
+import { crossedLine, rankKey, unitsPerMeter, visualProgress } from '@/lib/pvp/race-visual';
 import { FINISH_RUN } from '@/lib/pvp/race-motion';
 import { hasWebGL } from '@/lib/pvp/webgl';
 import { ITEM_TEXT, terrainForCorner, trackProgress } from '@/lib/pvp/race';
@@ -82,15 +82,17 @@ export function RaceTrack({
   const q = view.question;
   const length = race?.trackLength ?? 1000;
   const corners = race?.corners ?? 8;
-  // What the track shows is what ranks: with the 3D road, every racer's place comes from where they are drawn, not from
-  // the server's checkpoint count alone (which can disagree with the picture for a moment).
+  // What the track shows is what ranks: with the 3D road, a racer still on it is placed by where they are drawn, and
+  // one who has set off on the final run by when they cross the line.
   const finishS = map ? map.corners[map.corners.length - 1].exitS + FINISH_RUN : 1;
   const vis = use3d && map && race ? visualProgress(map, race, players.map((p) => p.studentId), now) : null;
   const perMeter = map && race ? unitsPerMeter(map, race.trackLength) : 1;
   const positionOf = (id: string) => (vis ? (vis[id] ?? 0) / perMeter : race?.positions[id] ?? 0);
   const progressOf = (id: string) => (vis ? Math.max(0, Math.min(1, (vis[id] ?? 0) / finishS)) : trackProgress(positionOf(id), length));
   const posMap = Object.fromEntries(players.map((p) => [p.studentId, positionOf(p.studentId)]));
-  const myRank = 1 + players.filter((p) => positionOf(p.studentId) > positionOf(selfId)).length;
+  const rankOf = (id: string) => (vis && map ? rankKey(map, race?.racers[id], vis[id] ?? 0) : positionOf(id));
+  const rankMap = Object.fromEntries(players.map((p) => [p.studentId, rankOf(p.studentId)]));
+  const myRank = 1 + players.filter((p) => rankOf(p.studentId) > rankOf(selfId)).length;
   const locked = now < view.lockUntil;
   // Nobody waits for anybody: every racer is on their own corner, and this view follows the viewer's.
   const selfLane = race?.racers[selfId];
@@ -122,10 +124,10 @@ export function RaceTrack({
     if (b && race && isNearMiss(b.elapsedMs, race.windowMs)) announce('Sát nút!', `n${b.seq}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [badgeKey]);
-  const orderKey = Object.entries(posMap).sort(([, a], [, b]) => b - a).map(([id]) => id).join(',');
+  const orderKey = Object.entries(rankMap).sort(([, a], [, b]) => b - a).map(([id]) => id).join(',');
   const lastOrder = useRef<Record<string, number> | null>(null);
   useEffect(() => {
-    const next = { ...posMap };
+    const next = { ...rankMap };
     const prev = lastOrder.current;
     lastOrder.current = next;
     if (!prev) return;
@@ -143,9 +145,9 @@ export function RaceTrack({
     .map((p) => {
       const lane = race?.racers[p.studentId];
       const done = Boolean(lane && race && lane.corner >= race.corners);
-      return { id: p.studentId, name: p.name, pos: positionOf(p.studentId), done, corner: lane ? Math.min(lane.corner + 1, corners) : 0, pct: Math.round(progressOf(p.studentId) * 100) };
+      return { id: p.studentId, name: p.name, rank: rankOf(p.studentId), done, corner: lane ? Math.min(lane.corner + 1, corners) : 0, pct: Math.round(progressOf(p.studentId) * 100) };
     })
-    .sort((a, b) => b.pos - a.pos);
+    .sort((a, b) => b.rank - a.rank);
 
   const show = (id: string, text: string, tone: 'good' | 'bad' | 'item', key: string, ms = 1300) => {
     setPops((cur) => ({ ...cur, [id]: { text, tone, key } }));

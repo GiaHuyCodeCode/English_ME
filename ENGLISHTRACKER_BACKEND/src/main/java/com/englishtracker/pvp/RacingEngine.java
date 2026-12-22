@@ -37,6 +37,10 @@ public final class RacingEngine {
     static final int COMBO_CAP = 5;
     static final int BOOST = 30;
     static final int SLOW = 30;
+    /** What a boost takes off, and a slow prize adds to, the racer's next cruise. */
+    static final long ITEM_MS = 1_500;
+    /** What a shield saves on a stumble: the time of the crash itself. */
+    static final long SHIELD_MS = 900;
     /** A stumble never drops anyone further than this behind their checkpoint. */
     static final int MAX_BEHIND = 100;
 
@@ -49,6 +53,10 @@ public final class RacingEngine {
         long startedAt, windowMs, lockedUntil = Long.MIN_VALUE;
         long answeredAt = -1;
         Judgment judged;
+        /** When this racer crosses the line; unset while they have not set off on the final run. */
+        long arrivesAt = Long.MAX_VALUE;
+        /** Change to the next cruise's length from mystery boxes and shields (negative is faster). */
+        long cruiseShift;
     }
 
     private final Random rng;
@@ -177,7 +185,7 @@ public final class RacingEngine {
             j = Judgment.MISS;
             l.combo = 0;
             l.misses++;
-            if (l.shield) { l.shield = false; delta = 0; } else delta = -scaled(MISS_LOSS);
+            if (l.shield) { l.shield = false; delta = 0; l.cruiseShift -= SHIELD_MS; } else delta = -scaled(MISS_LOSS);
         } else {
             long elapsed = Math.min(l.windowMs, l.answeredAt < 0 ? l.windowMs : l.answeredAt);
             int speed = Math.round(SPEED_RATE * (l.windowMs - elapsed) / 1000f);
@@ -197,34 +205,61 @@ public final class RacingEngine {
     private Item drawItem(UUID player) {
         Item item = Item.values()[rng.nextInt(Item.values().length)];
         switch (item) {
-            case BOOST -> shift(player, scaled(BOOST));
+            case BOOST -> boost(player);
             case SHIELD -> lane(player).shield = true;
             case SLOW_LEADER -> {
                 UUID leader = null;
                 for (UUID p : players) {
                     if (p.equals(player) || lane(p).removed || finished(p)) continue;
-                    if (leader == null || position(p) > position(leader)) leader = p;
+                    if (leader == null || ahead(p, leader)) leader = p;
                 }
-                if (leader == null || position(player) >= position(leader)) {
-                    shift(player, scaled(BOOST)); // already in front: the prize becomes a plain boost
+                if (leader == null || !ahead(leader, player)) {
+                    boost(player); // already in front: the prize becomes a plain boost
                     return Item.BOOST;
                 }
                 shift(leader, -scaled(SLOW));
+                lane(leader).cruiseShift += ITEM_MS;
             }
         }
         return item;
     }
 
+    private void boost(UUID p) {
+        shift(p, scaled(BOOST));
+        lane(p).cruiseShift -= ITEM_MS;
+    }
+
+    /** Further down the road: more corners run, then the bigger gap. */
+    private boolean ahead(UUID p, UUID other) {
+        Lane a = lane(p), b = lane(other);
+        return a.done != b.done ? a.done > b.done : a.gap > b.gap;
+    }
+
+    /** The mystery-box time change for this racer's next cruise, used once. */
+    public long takeCruiseShift(UUID player) {
+        Lane l = lane(player);
+        long shift = l.cruiseShift;
+        l.cruiseShift = 0;
+        return shift;
+    }
+
+    /** The racer has set off on the final run and will cross the line at {@code atMs}. */
+    public void arrive(UUID player, long atMs) { lane(player).arrivesAt = atMs; }
+
+    /** Finishing order: who crossed the line first; those not home by corners run, then gap; leavers last. */
     public List<RaceStanding> ranking() {
+        Comparator<UUID> byFinish = Comparator.<UUID, Boolean>comparing(p -> lane(p).removed)
+                .thenComparingLong(p -> lane(p).arrivesAt)
+                .thenComparingInt(p -> -lane(p).done)
+                .thenComparingInt(p -> -lane(p).gap);
         List<UUID> order = new ArrayList<>(players);
-        order.sort(Comparator.comparingInt((UUID p) -> gap(p)).reversed());
+        order.sort(byFinish);
         List<RaceStanding> out = new ArrayList<>();
         int place = 0;
-        int last = Integer.MIN_VALUE;
         for (int i = 0; i < order.size(); i++) {
             UUID p = order.get(i);
             Lane l = lane(p);
-            if (l.gap != last) { place = i + 1; last = l.gap; }
+            if (i == 0 || byFinish.compare(order.get(i - 1), p) != 0) place = i + 1;
             out.add(new RaceStanding(p, l.gap, place, l.perfects, l.goods, l.misses));
         }
         return out;
