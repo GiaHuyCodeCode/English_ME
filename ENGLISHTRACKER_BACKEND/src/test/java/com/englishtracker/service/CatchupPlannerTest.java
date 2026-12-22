@@ -53,15 +53,10 @@ class CatchupPlannerTest {
     }
 
     @Test
-    void typeAlreadyGrantedBeforeIsNotEligibleAgain() {
-        Instant joined = DateTimeUtils.atVnNoon(D0.plusDays(10));
-        var v1 = lesson("v1", "vocabulary", D0.plusDays(1), false);
-        var v2 = lesson("v2", "vocabulary", D0.plusDays(2), false);
-        var t3 = lesson("t3", "dictation", D0.plusDays(3), false);
-        var got = CatchupPlanner.eligible(List.of(v1, v2, t3), joined, Set.of("v1"), Set.of("v1"), Set.of("vocabulary"));
-        assertEquals(List.of("t3"), got.stream().map(Candidate::assignmentId).toList());
-        assertEquals(1, CatchupPlanner.remainingTypes(
-                CatchupPlanner.eligible(List.of(v1, v2, t3), joined, Set.of(), Set.of(), Set.of("vocabulary"))));
+    void blockedTypesGetNothingEvenWithFreeSlots() {
+        var eligible = List.of(c("v1", "vocabulary", 1, 8), c("t3", "dictation", 3, 0));
+        // vocabulary already had its catch-up lesson today (or the class has one): only dictation is handed out
+        assertEquals(List.of("t3"), plan(eligible, List.of(), Set.of("vocabulary"), 3, 24));
     }
 
     @Test
@@ -104,7 +99,7 @@ class CatchupPlannerTest {
         var vocab = lesson("vocab", "vocabulary", D0.plusDays(6), false);
         vocab.setVocabCards(new ArrayList<>(List.of(Map.of("word", "a"), Map.of("word", "b"))));
         var got = CatchupPlanner.eligible(List.of(ok, sameDay, rep, daily, hidden, future, done, granted, vocab),
-                joined, Set.of("done"), Set.of("granted"), Set.of());
+                joined, Set.of("done"), Set.of("granted"));
         assertEquals(List.of("ok", "vocab"), got.stream().map(Candidate::assignmentId).sorted().toList());
         assertEquals(2, got.stream().filter(x -> x.assignmentId().equals("vocab")).findFirst().orElseThrow().wordCount());
     }
@@ -116,5 +111,24 @@ class CatchupPlannerTest {
         a.setHidden(hidden);
         a.setCreatedAt(DateTimeUtils.atVnNoon(created));
         return a;
+    }
+
+    @Test
+    void surplusGrantsKeepsFirstFinishedLessonPerTypeAndDayAndReturnsTheRest() {
+        var t = DateTimeUtils.atVnNoon(D0);
+        var open1 = new CatchupPlanner.Grant(java.util.UUID.randomUUID(), "v1", "vocabulary", D0, null, t);
+        var done2 = new CatchupPlanner.Grant(java.util.UUID.randomUUID(), "v2", "vocabulary", D0, t.plusSeconds(60), t);
+        var done3 = new CatchupPlanner.Grant(java.util.UUID.randomUUID(), "v3", "vocabulary", D0, t.plusSeconds(120), t);
+        var dict = new CatchupPlanner.Grant(java.util.UUID.randomUUID(), "d1", "dictation", D0, null, t);
+        var got = CatchupPlanner.surplusGrants(List.of(open1, done3, dict, done2));
+        assertEquals(List.of("v1", "v3"), got.stream().map(CatchupPlanner.Grant::assignmentId).sorted().toList());
+    }
+
+    @Test
+    void sameTypeDoneOnDifferentDaysIsNotSurplus() {
+        var t = DateTimeUtils.atVnNoon(D0);
+        var a = new CatchupPlanner.Grant(java.util.UUID.randomUUID(), "v1", "vocabulary", D0, t, t);
+        var b = new CatchupPlanner.Grant(java.util.UUID.randomUUID(), "v2", "vocabulary", D0.plusDays(1), t.plusSeconds(86_400), t);
+        assertEquals(List.of(), CatchupPlanner.surplusGrants(List.of(a, b)));
     }
 }

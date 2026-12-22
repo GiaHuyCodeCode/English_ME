@@ -22,6 +22,9 @@ export function readLobbySchedule(studentName: string, studentId?: string) {
     joinedAt: studentId ? getStudents().find((s) => s.id === studentId)?.createdAt : undefined,
     catchupIds: new Set(getCatchup().open.map((c) => c.assignmentId)),
   };
+  // Personal mode: every student reviews on their own schedule, so the class's generated daily-review decks never
+  // show (the server hides them too; this keeps an old cached list or an older server from showing them as "not done").
+  const isClassReviewDeck = (a: Assignment) => a.type === 'repetition' && /^daily-review-\d{4}-\d{2}-\d{2}$/.test(a.id);
   const owed = (a: Assignment) => isLessonOwed(a, owedOpts, toLocalDateString);
   const submitted = new Set<string>();
   const bestScoreById: Record<string, number> = {};
@@ -53,6 +56,7 @@ export function readLobbySchedule(studentName: string, studentId?: string) {
     // SR (repetition) only appears when due (by calendar day); Practice lists original lessons only.
     pendingAll: visible.filter((a) => {
       if (submitted.has(a.id)) return false;
+      if (owedOpts.personal && isClassReviewDeck(a)) return false;
       if (a.type !== 'repetition') return owed(a);
       return isRepetitionDueForStudent(a.id, studentName);
     }),

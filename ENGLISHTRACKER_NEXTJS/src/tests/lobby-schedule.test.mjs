@@ -93,3 +93,14 @@ test('a learned word that is not due until tomorrow keeps its review deck off to
   const later = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(0), nextReviewDate: at(-1) }];
   assert.deepEqual(load({ assignments: lessons, vocabProgress: later }).all, ['today']);
 });
+
+test('personal mode: the class daily-review decks never show, even when the student learned and is due on their words (no 3x the same review)', () => {
+  const decks = [
+    lesson('daily-review-2026-12-07', 'repetition', 15, { vocabCards: [{ id: 'c1', word: 'apple' }] }),
+    lesson('daily-review-2026-12-09', 'repetition', 13, { vocabCards: [{ id: 'c1', word: 'apple' }] }),
+    lesson('daily-review-2026-12-16', 'repetition', 6, { vocabCards: [{ id: 'c1', word: 'apple' }] }),
+  ];
+  const learned = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(1), nextReviewDate: at(0) }];
+  assert.deepEqual(load({ srsMode: 'personal', assignments: decks, vocabProgress: learned }).all, []);
+  assert.equal(load({ srsMode: 'class', assignments: decks, vocabProgress: learned }).all.length, 3);
+});
