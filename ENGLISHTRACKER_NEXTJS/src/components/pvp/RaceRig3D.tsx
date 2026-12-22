@@ -7,6 +7,7 @@ import type { Vehicle } from '@/lib/pvp/race';
 import { flameFor, trimFor } from '@/lib/pvp/vehicle-form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flatPitch } from '@/lib/pvp/race-stunt';
+import { FrameCache, seatedFrame } from '@/lib/pvp/race-hero-frames';
 import { SEATED_FRAME_MS, paintSeatedHero } from './RaceVehicles';
 import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 
@@ -154,6 +155,10 @@ const RIVAL_FRAME_MS = SEATED_FRAME_MS * 2;
 const FAR_SQ = 80 * 80;
 const _at = new THREE.Vector3();
 /** A phone repaints at most one hero every PHONE_GAP_MS across all racers: each paint is a GPU read-back that stalls the page. */
+/** Seated poses a phone keeps per racer, and their size: ample for the ~120 px the hero takes on its screen. */
+const PHONE_FRAMES = 48;
+const PHONE_W = 192;
+const PHONE_H = 144;
 const PHONE_GAP_MS = 60;
 let lastPaintAt = 0;
 
@@ -173,6 +178,20 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, for
     return { canvas, texture };
   }, []);
   const last = useRef(0);
+  // Phones: the seated poses already painted, shown again without repainting.
+  const frames = useMemo(() => new FrameCache<THREE.CanvasTexture>(PHONE_FRAMES, (t) => t.dispose()), []);
+  useEffect(() => () => frames.clear(), [frames]);
+  const show = (map: THREE.CanvasTexture) => {
+    const material = spriteRef.current?.material as THREE.SpriteMaterial | undefined;
+    if (material && material.map !== map) material.map = map;
+  };
+  /** A wall-clock turn at painting, shared by all racers on a phone. */
+  const mayPaint = () => {
+    const wall = performance.now();
+    if (wall - lastPaintAt < PHONE_GAP_MS) return false;
+    lastPaintAt = wall;
+    return true;
+  };
   useFrame(({ clock, camera }) => {
     const sprite = spriteRef.current;
     if (sprite) {
@@ -184,19 +203,35 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, for
       sprite.scale.y = 2.55 * height;
     }
     const t = clock.elapsedTime * 1000;
+    const phone = touchFirstNow();
+    // Dancing over the line never repeats soon enough to be kept, so it alone is painted live on a phone.
+    if (phone && danceRef.current === null) {
+      const f = seatedFrame(vehicle, t / 1000, crashedRef.current, steerRef.current, motion.yaw);
+      const key = `${heroId}:${formRef.current}:${f.key}`;
+      const kept = frames.get(key);
+      if (kept) { show(kept); return; }
+      if (!mayPaint()) return;
+      const pose = document.createElement('canvas');
+      pose.width = PHONE_W; pose.height = PHONE_H;
+      const pctx = pose.getContext('2d');
+      if (!pctx) return;
+      paintSeatedHero(pctx, heroId, vehicle, f.time, crashedRef.current, 'rear', f.steer, null, formRef.current, f.turn);
+      const painted = new THREE.CanvasTexture(pose);
+      painted.colorSpace = THREE.SRGBColorSpace;
+      frames.set(key, painted);
+      show(painted);
+      return;
+    }
     // A little under the frame time so the repaint lands on every Nth screen frame, not drifting between two rates.
     if (t - last.current < (self ? SEATED_FRAME_MS : RIVAL_FRAME_MS) - 4) return;
     if (!self && spriteRef.current && camera.position.distanceToSquared(spriteRef.current.getWorldPosition(_at)) > FAR_SQ) return;
     last.current = t;
-    if (touchFirstNow()) {
-      const wall = performance.now();
-      if (wall - lastPaintAt < PHONE_GAP_MS) return;
-      lastPaintAt = wall;
-    }
+    if (phone && !mayPaint()) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current, danceRef.current, formRef.current, motion.yaw);
     texture.needsUpdate = true;
+    show(texture);
   });
   useEffect(() => () => texture.dispose(), [texture]);
   return (
