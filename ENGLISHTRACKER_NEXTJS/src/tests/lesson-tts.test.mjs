@@ -59,7 +59,7 @@ test('audio is taken off a sentence whose text changed', () => {
   assert.equal(edited.audioUrl, '');
   assert.equal(edited.endTime, undefined);
   assert.equal(respoken.audioUrl, '');
-  assert.equal(link.audioUrl, 'https://youtu.be/abcdefghijk');
+  assert.equal(link.audioUrl, '', 'a hand-typed link is dropped');
 });
 
 test('joined clips keep every sentence inside its own time range', () => {

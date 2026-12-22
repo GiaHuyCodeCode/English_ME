@@ -19,7 +19,7 @@ Tài liệu tham chiếu các file thực tế trong `d:\English\ENGLISHTRACKER_
 | `/api/gamification/{badges,profiles,stats,ghost-pace,encouragements}` | `src/app/api/gamification/*/route.ts` | Huy hiệu, streak, Ghost Pace, leaderboard & cổ vũ bạn học. |
 | `/api/media/upload`, `/api/media/[fileId]` | `src/app/api/media/**` | Upload multipart & stream PDF/ảnh/MP3 từ Docker Volume backend Java. |
 | `/api/admin/{integrity-check,clear-all-data}` | `src/app/api/admin/*/route.ts` | Kiểm tra toàn vẹn DB & xóa sạch dữ liệu (yêu cầu xác thực lại mật khẩu Giáo viên). |
-| `/api/fetch-dictation`, `/api/transcribe`, `/api/proxy-pdf` | `src/app/api/*/route.ts` | API phụ trợ giữ tại Next.js (scraper, speech mock, fallback proxy PDF chống SSRF). |
+| `/api/proxy-pdf` | `src/app/api/*/route.ts` | API phụ trợ giữ tại Next.js (fallback proxy PDF chống SSRF). |
 
 ---
 
