@@ -27,7 +27,7 @@ export function FactionCrest({ school, size = 22 }: { school: SchoolId; size?: n
   );
 }
 
-/** Crest and name, for dark surfaces. No pill of its own: the rank already has one. */
+/** Crest and name, for dark surfaces. Callers add a backing when it sits on artwork. */
 export function FactionTag({ school, className = '' }: { school: SchoolId; className?: string }) {
   return (
     <span className={`inline-flex max-w-full items-center gap-1.5 text-left text-xs font-bold leading-[1.1] text-white [text-shadow:0_1px_3px_#000] ${className}`}>

@@ -398,6 +398,8 @@ export interface DrawHero3DOptions {
   /** Racing: the wheel, oars or yoke the seated hero grips, fitted to the hands; `steer` (-1..1) turns the wheel. */
   held?: Held;
   steer?: number;
+  /** Render at 512x384 instead of 256x192, for a hero shown large. Not for baked combat frames. */
+  hiRes?: boolean;
 }
 
 function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?: Boss3DId): Hero3DSkeleton {
@@ -500,6 +502,9 @@ function render3DDirect(
     drawHeroUltiTimeline(ctx, fxInfo.phases, fxProgress, 'back', tier * 17);
   }
 
+  // Resizing clears the drawing buffer, so only do it when the size really changes.
+  const renderW = opts.hiRes ? 512 : 256;
+  if (sharedRenderer.domElement.width !== renderW) sharedRenderer.setSize(renderW, renderW * 0.75, false);
   sharedRenderer.render(sharedScene, sharedCamera);
   const cw = ctx.canvas.width || 128;
   const ch = ctx.canvas.height || 96;
@@ -638,6 +643,7 @@ export function drawHero3DFaceToCanvas(
   cam.position.set(mid.x, mid.y + 0.05, mid.z + 2.05);
   cam.lookAt(mid.x, mid.y - 0.03, mid.z);
   cam.updateMatrixWorld(true);
+  if (sharedRenderer.domElement.width !== 256) sharedRenderer.setSize(256, 192, false);
   sharedRenderer.render(sharedScene, cam);
 
   const out = document.createElement('canvas');

@@ -23,6 +23,7 @@ import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
 import { StarUpCeremony } from './StarUpCeremony';
 import { SpinCard } from './SpinCard';
+import { FACTION_ICON } from '../FactionCrest';
 import { FactStageHud } from './FactStageHud';
 import { formLabel } from '@/lib/gacha/forms';
 import { companionFx, pityCue } from './cues';
@@ -31,9 +32,11 @@ import {
   buildOpeningWarmList,
   canFastForward,
   factStageFxPlan,
+  factTheme,
   onAccent,
   openingAriaLabel,
   resolveStageTone,
+  seriesPosters,
 } from './fact-stage';
 import {
   buildTimeline,
@@ -74,9 +77,13 @@ interface Props {
   /** The student chose to skip every remaining scene: this one goes straight to its stage. */
   autoSkip?: boolean;
   onSkipAll?: () => void;
+  /** Heroes the student already owns and has seen; the series room shows no other. */
+  ownedIds?: ReadonlySet<string>;
 }
 
-export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone, queueLeft = 0, autoSkip = false, onSkipAll }: Props) {
+const NONE_OWNED: ReadonlySet<string> = new Set();
+
+export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone, queueLeft = 0, autoSkip = false, onSkipAll, ownedIds = NONE_OWNED }: Props) {
   const hero = heroEntry(result.heroId);
   const pityHit = result.legendary && pityBefore >= 9 && result.pityAfter === 0;
   const cue = pityCue(pityBefore, pityHit);
@@ -96,10 +103,13 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     window.addEventListener('resize', read);
     return () => window.removeEventListener('resize', read);
   }, []);
-  const portrait = view.h > view.w;
   const place = heroPlacement(view.w, view.h);
-  const heroY = (view.h * place.foot) / 100 - 24 * FEET * place.scale;
+  const footY = (view.h * place.foot) / 100;
+  const heroY = footY - 24 * FEET * place.scale;
   const fxScale = Math.max(3, Math.round(Math.min(view.w / 320, view.h / 180)));
+  // Confetti settles on the hero's own floor. Fireworks hang 82 art pixels above the floor they are given (pixel-fx-layer),
+  // so theirs is chosen to put them a quarter of the way down the screen, above the hero.
+  const skyFloorY = view.h * 0.25 + 82 * fxScale;
 
   const [phase, setPhase] = useState<'bag' | 'play' | 'done'>('bag');
   const [held, setHeld] = useState(0); // 0..1 of the auto-tear window
@@ -213,7 +223,11 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     const img = new Image();
     img.src = `/heroes/art/${result.heroId}.webp`;
     preloadHeroSprite(result.heroId, form);
-  }, [result.heroId, form]);
+    // The last room hangs the series mates on its wall: draw them one at a time while the chest is still closed.
+    const mates = hero ? seriesPosters(hero, ownedIds).owned : [];
+    const timers = mates.map((h, i) => window.setTimeout(() => preloadHeroSprite(h.id, 1), 400 + i * 250));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [result.heroId, form, hero, ownedIds]);
 
   const step = phase === 'play' ? activeStep(steps, t) : null;
   const stepKindRef = useRef<BeatKind | null>(step?.kind ?? null);
@@ -285,8 +299,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       legendary: result.legendary,
       pityHit,
     });
-    const fxPalette: [string, string, string] =
-      beatTone === 'gold' ? ['#4a3200', '#ffd24a', '#fff3b0'] : [dark, main, hot];
+    const room = step.kind === 'fact' && hero ? factTheme(hero, step.factIndex ?? 0, beatTone, [dark, main, hot]) : null;
+    const fxPalette: [string, string, string] = room
+      ? [room.plate, room.frame, '#ffffff']
+      : beatTone === 'gold' ? ['#4a3200', '#ffd24a', '#fff3b0'] : [dark, main, hot];
 
     if (step.kind === 'fact' || step.kind === 'flip') {
       if (!reduced.current) {
@@ -308,23 +324,23 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     if ((step.kind === 'flip' || step.kind === 'banner') && host && fx.current && !reduced.current) {
       // hx/hy pin the "screen" and "hero" anchors to the middle; left unset they sit a hand's width to the left.
       const midX = host.clientWidth / 2;
-      const at = { x: midX, y: host.clientHeight * 0.5, hx: midX, hy: host.clientHeight * 0.5, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 3, palette: heroRamp([main, hot, hot], result.heroId) };
+      const at = { x: midX, y: heroY, hx: midX, hy: heroY, floorY: footY, scale: fxScale, seed: 3, palette: heroRamp([main, hot, hot], result.heroId) };
       // The two bursts stand a fifth of the screen width either side of the middle (offsets are in art pixels).
       const spread = Math.round((host.clientWidth / fxScale) * 0.2);
       if (step.kind === 'flip') fx.current.cue({ fx: 'confetti', at: 'screen', palette: 'gold', layer: 'front' }, at, now, 3);
       else {
-        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: -spread, palette: 'fire', layer: 'front' }, at, now, 1.6);
-        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: spread, palette: 'gold', layer: 'front' }, { ...at, seed: 9 }, now + 400, 1.6);
+        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: -spread, palette: 'fire', layer: 'front' }, { ...at, floorY: skyFloorY }, now, 1.6);
+        fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: spread, palette: 'gold', layer: 'front' }, { ...at, floorY: skyFloorY, seed: 9 }, now + 400, 1.6);
       }
     }
     if (step.kind === 'finale' && host && fx.current && !reduced.current) {
       const midX = host.clientWidth / 2;
-      const at = { x: midX, y: host.clientHeight * 0.5, hx: midX, hy: host.clientHeight * 0.5, floorY: host.clientHeight * 0.8, scale: fxScale, seed: 21, palette: heroRamp([main, hot, hot], result.heroId) };
+      const at = { x: midX, y: heroY, hx: midX, hy: heroY, floorY: footY, scale: fxScale, seed: 21, palette: heroRamp([main, hot, hot], result.heroId) };
       const spread = Math.round((host.clientWidth / fxScale) * 0.22);
       fx.current.cue({ fx: 'confetti', at: 'screen', palette: 'gold', layer: 'front' }, at, now, 3);
-      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: -spread, palette: 'gold', layer: 'front' }, at, now + 200, 1.6);
-      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: spread, palette: 'fire', layer: 'front' }, { ...at, seed: 5 }, now + 900, 1.6);
-      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: 0, palette: 'gold', layer: 'front' }, { ...at, seed: 13 }, now + 1700, 1.8);
+      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: -spread, palette: 'gold', layer: 'front' }, { ...at, floorY: skyFloorY }, now + 200, 1.6);
+      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: spread, palette: 'fire', layer: 'front' }, { ...at, floorY: skyFloorY, seed: 5 }, now + 900, 1.6);
+      fx.current.cue({ fx: 'fireworkBurst', at: 'sky', dx: 0, palette: 'gold', layer: 'front' }, { ...at, floorY: skyFloorY, seed: 13 }, now + 1700, 1.8);
     }
     if (step.kind === 'legendaryExtra' && step.at > 0 && host && fx.current && !reduced.current) {
       const key = companionFx(HERO_WEAPON_FORGE[result.heroId as keyof typeof HERO_WEAPON_FORGE]?.form4Companion ?? '', new Set(Object.keys(PFX)));
@@ -341,7 +357,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
           ? { fakeoutGold: step.factIndex === 2 && result.legendary && !pityHit }
           : undefined,
     );
-  }, [step, stepKey, dark, main, hot, result.heroId, result.legendary, pityHit, fxScale, fxPlan, heroY]);
+  }, [step, stepKey, dark, main, hot, result.heroId, result.legendary, pityHit, fxScale, fxPlan, heroY, footY, skyFloorY]);
 
   if (!hero || !mounted) return null;
 
@@ -371,6 +387,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const showBanner = kind === 'banner' || kind === 'mpSurge' || kind === 'finale' || kind === 'toChest' || phase === 'done';
   const finaleOn = kind === 'finale' || kind === 'toChest' || phase === 'done';
   const rank = RANKS[hero.rank];
+  const Emblem = FACTION_ICON[hero.school];
   const factIndex = step?.factIndex ?? 0;
   const tone = resolveStageTone({
     kind: kind ?? (phase === 'bag' ? 'bag' : 'finale'),
@@ -394,13 +411,12 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
 
   // The corridor wears the chest's colours until fakeout/pity gold takes over: the hero stays a surprise until the flip.
   const look = CHEST_LOOK[bagKind];
-  const neon = tone === 'gold' && phase !== 'bag'
-    ? '#ffd24a'
-    : kind === 'fact'
-      ? (factIndex % 2 === 0 ? hot : main)
-      : look.neon;
-  // Every hero lights its own corridor; the walls take the other colour of its pair, so each fact re-themes the hall.
-  const wallTone = kind === 'fact' ? (factIndex % 2 === 0 ? main : hot) : look.wall;
+  // Each fact is a room with its own colours, and the corridor in front of it takes them on.
+  const room = kind === 'fact' ? factTheme(hero, factIndex, tone, [dark, main, hot]) : null;
+  const gold = tone === 'gold' && phase !== 'bag';
+  const neon = room?.frame ?? (gold ? '#ffd24a' : look.neon);
+  // The last room is dark, so its walls take the hero's warm colour instead of the plate's.
+  const wallTone = room ? (factIndex === 3 ? (gold ? '#b8860b' : hot) : room.plate) : gold ? '#b8860b' : look.wall;
   const zoomNow = 1.3 + held * 0.4;
   const camStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow})` } : undefined;
   const doorStyle: CSSProperties | undefined = phase === 'bag' ? { transform: `scale(${zoomNow / MAX_ZOOM})` } : undefined;
@@ -448,7 +464,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
       ) : (
         <Tunnel
           neon={neon}
-          wall={tone === 'gold' && phase !== 'bag' ? '#b8860b' : wallTone}
+          wall={wallTone}
           rays={kind === 'fact' && factIndex >= 1}
           camClass={camClass}
           camStyle={camStyle}
@@ -461,20 +477,20 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
             </div>
           )}
           {fact && step?.kind === 'fact' && (
-        <FactStageHud
-          hero={hero}
-          fact={fact}
-          factIndex={factIndex}
-          form={form}
-          tone={tone}
-          palette={[dark, main, hot]}
-          speed={speed}
-          isNew={result.isNew}
-          reducedMotion={reduced.current}
-          beatElapsed={Math.max(0, t - step.at)}
-          portrait={portrait}
-        />
-      )}
+            <FactStageHud
+              hero={hero}
+              fact={fact}
+              factIndex={factIndex}
+              tone={tone}
+              theme={room!}
+              palette={[dark, main, hot]}
+              speed={speed}
+              isNew={result.isNew}
+              reducedMotion={reduced.current}
+              beatElapsed={Math.max(0, t - step.at)}
+              ownedIds={ownedIds}
+            />
+          )}
           {kind === 'tear' && (
             <>
               <div className={`${styles.doorBag} ${styles.bagTear}`}><PixelChest kind={bagKind} lift={step && t - step.at > LID_POP_AT ? 1 : 0.25} className={styles.bagArt} /></div>
@@ -523,7 +539,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
               {/* Rank, style and series are already on the board; only Huyền Thoại earns a second mention. Laid out before the finale so nothing jumps. */}
               {hero.rank === 'huyen_thoai' && (
                 <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank}>
-                  <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
+                  <span className={styles.tierBadge}><Emblem aria-hidden="true" size="1.2em" strokeWidth={2.5} /> {rank.en}</span>
                 </div>
               )}
               {!result.isNew && (kind === 'mpSurge' || finaleOn) && <MpSurge gained={result.mpGained} />}

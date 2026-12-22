@@ -187,11 +187,11 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
             {state.config.weeklySchool ? <>Phe tuần ({SCHOOLS[state.config.weeklySchool as SchoolId]?.name ?? state.config.weeklySchool}) giảm 10%.</> : 'Trường của tuần giảm 10%.'}
           </li>
           <li>
-            <b className="text-[#fff3d6]">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].vi).join(' · ')}</b>:{' '}
+            <b className="text-[#fff3d6]">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].en).join(' · ')}</b>:{' '}
             {100 - LEGENDARY_RATE_PERCENT}% chia đều ({regular} hero, ~{((100 - LEGENDARY_RATE_PERCENT) / regular).toFixed(2)}% mỗi hero).
           </li>
           <li>
-            <b className="text-[#fff3d6]">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}% mỗi hero).
+            <b className="text-[#fff3d6]">{RANKS.huyen_thoai.en}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}% mỗi hero).
           </li>
           <li>Rương Lữ Hành: hero bạn chưa có có tỉ lệ gấp đôi hero đã có, nên ra trùng khó hơn ra mới.</li>
           <li>Mỗi ngày vào Mê English lần đầu được tặng 1 rương Lữ Hành miễn phí.</li>
