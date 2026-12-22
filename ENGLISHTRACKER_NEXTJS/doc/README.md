@@ -22,10 +22,9 @@ Tài liệu tri thức tổng hợp cho dự án **EnglishTracker (`ENGLISHTRACK
 - **Biểu đồ:** `recharts` `^3.8.1`
 - **Lưu trữ & Backend:** Google Apps Script Web App (`NEXT_GAS_WEB_APP_URL`) qua Next.js API Routes + cache/optimistic sync ở `localStorage` (`src/lib/local-store.ts`)
 - **AI / Audio / PDF:**
-  - Gemini REST API (`gemini-1.5-flash` -> `gemini-1.5-pro` -> `gemini-1.0-pro` + rule-based fallback) cho nhận xét Dictation (`/api/ai-feedback`)
-  - Web Speech API (`SpeechSynthesis` & `SpeechRecognition`) + mock server scoring (`/api/transcribe`)
+  - Giọng đọc bài nghe: Kokoro-82M chạy trong trình duyệt của giáo viên (`onnxruntime-web` + `phonemizer`, `public/tts/`), ghép thành một MP3 mỗi bài
+  - Web Speech API (`SpeechSynthesis` & `SpeechRecognition`)
   - Google Drive PDF Upload (`/api/upload-pdf-to-drive`) & PDF Proxy + RAM cache (`/api/proxy-pdf`)
-  - Tự động lấy transcript Dictation (`/api/fetch-dictation`)
 - **Kiểm thử hiện có:** Node ESM tests trong `src/tests/` (`shadowing-logic.test.mjs`, `speech-recognition-session.test.mjs`)
 
 ---
@@ -39,7 +38,7 @@ ENGLISHTRACKER_NEXTJS/
 ├── public/                      # Tài nguyên tĩnh (hình nền Floral Dusk, assets)
 └── src/
     ├── app/
-    │   ├── api/                 # 7 Route Handlers (assignments, sync-to-sheet, ai-feedback, ...)
+    │   ├── api/                 # Route Handlers (assignments, sync-to-sheet, ...)
     │   ├── login/               # Đăng nhập Student / Admin
     │   ├── student/             # Dashboard học viên & 8 trang làm bài/ôn tập/theo dõi
     │   ├── teacher/             # Tạo/sửa bài tập & quản lý điểm

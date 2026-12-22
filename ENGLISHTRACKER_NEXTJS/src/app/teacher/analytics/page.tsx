@@ -23,6 +23,7 @@ import { toLocalDateString } from '@/lib/utils';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
+import { ClassListeningErrors } from '@/components/teacher/ClassListeningErrors';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
 export default function TeacherAnalyticsPage() {
@@ -341,6 +342,8 @@ export default function TeacherAnalyticsPage() {
           </div>
         </Card>
       </div>
+
+      <ClassListeningErrors assignments={assignments} submissions={submissions} />
     </div>
   );
 }

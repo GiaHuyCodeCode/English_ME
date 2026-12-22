@@ -12,6 +12,12 @@ export interface QuizQuestion {
   knowledgeArea?: string;
   hint?: string;
   translation?: string;
+  /** Listening comprehension: pick an option (`choice`, default) or type one word or number (`gap`). */
+  kind?: 'choice' | 'gap';
+  /** Other correct answers for a `gap` question, such as `15` for `fifteen`. */
+  accept?: string[];
+  /** Times a learner may hear the passage before the questions: 1, 2, or 0 for no limit. Same on every question of a lesson. */
+  plays?: number;
 }
 
 export interface DictationSentence {
@@ -22,6 +28,16 @@ export interface DictationSentence {
   startTime: number;
   endTime?: number;
   audioUrl?: string;
+  /** YouTube video the sentence is cut from (startTime and endTime are seconds in that video). The video is only embedded, never downloaded. */
+  videoId?: string;
+  /** Who says the sentence in a generated conversation. */
+  speaker?: string;
+  /** Kokoro voice id the clip was made with. */
+  voice?: string;
+  /** What the voice reads when it must differ from the text, e.g. a spelled-out name. */
+  sayAs?: string;
+  /** What the clip was made from; when it no longer matches, the clip is out of date. */
+  clipKey?: string;
 }
 
 export interface DictationResult {

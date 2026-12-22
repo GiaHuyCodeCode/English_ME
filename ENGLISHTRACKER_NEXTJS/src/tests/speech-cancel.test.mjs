@@ -18,7 +18,7 @@ const code = ts.transpileModule(readFileSync(new URL('../lib/audio.ts', import.m
 }).outputText;
 const module = { exports: {} };
 runInNewContext(code, {
-  module, exports: module.exports, setTimeout, clearTimeout, setInterval, clearInterval,
+  module, exports: module.exports, require: () => ({ killed: () => false }), setTimeout, clearTimeout, setInterval, clearInterval,
   window: { speechSynthesis: synth },
   navigator: { userAgent: 'Macintosh Safari' },
   SpeechSynthesisUtterance: class {},

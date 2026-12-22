@@ -24,7 +24,41 @@ export class Painter {
     this.w = f.w; this.h = f.h; this.ox = f.ox | 0; this.oy = f.oy | 0; this.C = f.color; this.L = f.light;
     this.tx = 0; this.ty = 0; this.fx = 1; this.cs = 1; this.sn = 0;
     this.fade = 1; this.lightK = 1; this.layer = "front";
+    this.k = 1; this.wa = this.wb = this.cut = 0; this.lo = -Infinity; this.hi = Infinity;
     return this;
+  }
+
+  /** Draw everything k times its size (k <= 1) around the origin: whole pixels, so a tall effect fits a low arena. */
+  scale(k) {
+    this.k = k;
+    return this;
+  }
+  /**
+   * Shorten an effect drawn for a target `strike` px away so it reaches one only `dist` px away: the muzzle (first
+   * 14 px) and the hit (from 20 px before the strike) keep their size, the shaft between them is squeezed.
+   */
+  shorten(strike, dist) {
+    this.wa = 14; this.wb = strike - 20; this.cut = Math.min(strike - dist, this.wb - this.wa - 8);
+    if (this.cut <= 0) this.cut = 0;
+    return this;
+  }
+  /** Nothing is drawn past screen column x in the direction dir (1 right, -1 left): it breaks up over 6 px. */
+  stopAt(x, dir = 1) {
+    if (dir > 0) this.hi = x; else this.lo = x;
+    return this;
+  }
+  warp(x) {
+    if (x <= this.wa) return x;
+    return x >= this.wb ? x - this.cut : this.wa + ((x - this.wa) * (this.wb - this.wa - this.cut)) / (this.wb - this.wa);
+  }
+  unwarp(x) {
+    if (x <= this.wa) return x;
+    return x >= this.wb - this.cut ? x + this.cut : this.wa + ((x - this.wa) * (this.wb - this.wa)) / (this.wb - this.wa - this.cut);
+  }
+  /** Whether a column past the stop is still drawn: a dithered edge of 6 px. */
+  past(sx, sy) {
+    const over = sx > this.hi ? sx - this.hi : this.lo - sx;
+    return over > 6 || over / 7 > BAYER[((sy & 3) << 2) | (sx & 3)];
   }
 
   /** Put the effect's origin at (x, y) in frame space, mirrored if flip, rotated by angle (radians). */
@@ -34,10 +68,10 @@ export class Painter {
   }
 
   // ---- transforms: local (effect) space <-> screen (frame) space
-  toX(x, y) { return this.tx + x * this.fx * this.cs - y * this.sn; }
-  toY(x, y) { return this.ty + x * this.fx * this.sn + y * this.cs; }
-  fromX(sx, sy) { const dx = sx - this.tx, dy = sy - this.ty; return (dx * this.cs + dy * this.sn) * this.fx; }
-  fromY(sx, sy) { const dx = sx - this.tx, dy = sy - this.ty; return -dx * this.sn + dy * this.cs; }
+  toX(x, y) { if (this.cut) x = this.warp(x); if (this.k !== 1) { x *= this.k; y *= this.k; } return this.tx + x * this.fx * this.cs - y * this.sn; }
+  toY(x, y) { if (this.cut) x = this.warp(x); if (this.k !== 1) { x *= this.k; y *= this.k; } return this.ty + x * this.fx * this.sn + y * this.cs; }
+  fromX(sx, sy) { const dx = sx - this.tx, dy = sy - this.ty; const x = ((dx * this.cs + dy * this.sn) * this.fx) / this.k; return this.cut ? this.unwarp(x) : x; }
+  fromY(sx, sy) { const dx = sx - this.tx, dy = sy - this.ty; return (-dx * this.sn + dy * this.cs) / this.k; }
   // the screen pixel of the local pixel cell holding (x, y): mirrors and rotations land on whole cells
   cellX(x, y) { return Math.floor(this.toX(Math.floor(x) + 0.5, Math.floor(y) + 0.5)); }
   cellY(x, y) { return Math.floor(this.toY(Math.floor(x) + 0.5, Math.floor(y) + 0.5)); }
@@ -45,6 +79,7 @@ export class Painter {
   // ---- raw writes, screen space, whole pixels. Color 0 means "nothing": it never erases what's there.
   put(sx, sy, c, a = 1) {
     if (!c) return;
+    if ((sx > this.hi || sx < this.lo) && this.past(sx, sy)) return;
     a *= this.fade;
     if (a < 1 && a <= BAYER[((sy & 3) << 2) | (sx & 3)]) return;
     const x = sx - this.ox, y = sy - this.oy;
@@ -54,6 +89,7 @@ export class Painter {
   add(sx, sy, c, k = 1) {
     k *= this.fade * this.lightK;
     if (k <= 0.004) return;
+    if ((sx > this.hi || sx < this.lo) && this.past(sx, sy)) return;
     const x = sx - this.ox, y = sy - this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = y * this.w + x, d = this.L[i];
@@ -69,6 +105,7 @@ export class Painter {
   blendPx(sx, sy, c, a) {
     a *= this.fade;
     if (!c || a <= 0.004) return;
+    if ((sx > this.hi || sx < this.lo) && this.past(sx, sy)) return;
     const x = sx - this.ox, y = sy - this.oy;
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = y * this.w + x, d = this.C[i], da = (d >>> 24) / 255, oa = a + da * (1 - a), k = a / oa;
@@ -253,6 +290,7 @@ export class Painter {
   // ---- light
   /** Radial glow into the light buffer: k at the center, falling to 0 at radius r. */
   glow(x, y, r, c, k = 0.5) {
+    r *= this.k;
     if (r < 1 || k <= 0.004) return;
     const cx = this.toX(x, y), cy = this.toY(x, y);
     const x0 = Math.floor(cx - r), x1 = Math.ceil(cx + r), y0 = Math.floor(cy - r), y1 = Math.ceil(cy + r);
@@ -268,6 +306,7 @@ export class Painter {
   }
   /** Glow around a segment (a soft beam of light). */
   glowLine(x0, y0, x1, y1, r, c, k = 0.5) {
+    r *= this.k;
     if (r < 1 || k <= 0.004) return;
     const ax = this.toX(x0, y0), ay = this.toY(x0, y0), bx = this.toX(x1, y1), by = this.toY(x1, y1);
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
@@ -284,6 +323,7 @@ export class Painter {
   }
   /** Glow hugging a circle of radius R (a shockwave's light), falling off over width r. */
   glowRing(x, y, R, r, c, k = 0.5) {
+    R *= this.k; r *= this.k;
     if (r < 1 || k <= 0.004) return;
     const cx = this.toX(x, y), cy = this.toY(x, y), E = R + r;
     for (let sy = Math.floor(cy - E); sy <= Math.ceil(cy + E); sy++)

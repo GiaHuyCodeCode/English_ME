@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-tts-assets.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-tts-assets.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -11,6 +13,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
+    "@breezystack/lamejs": "^1.2.7",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "autoprefixer": "^10.5.0",
@@ -20,6 +23,8 @@
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.17.0",
     "next": "^14.2.14",
+    "onnxruntime-web": "^1.31.1",
+    "phonemizer": "^1.2.1",
     "postcss": "^8.5.15",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
