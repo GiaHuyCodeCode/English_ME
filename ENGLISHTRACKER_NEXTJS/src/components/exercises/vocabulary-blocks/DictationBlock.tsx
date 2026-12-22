@@ -5,7 +5,8 @@ import { cinematicFor } from './cinematic-scripts';
 import { prepareCutawayArt, type CutawayArt } from './cutaway-art';
 import { scriptMs, type CinematicScript } from './cinematic-director';
 import { markBossIntro, shouldPlayBossIntro } from './boss-intro-seen';
-import { BattleModeNotice, BattleModeSwitch } from './BattleModeSwitch';
+import { BattleModeNotice } from './BattleModeSwitch';
+import { DictationTopHud, type DictationHudStats } from './DictationTopHud';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
@@ -160,6 +161,11 @@ interface DictationBlockProps {
   handleSpeak: (text: string, rate?: number, audioUrl?: string, onEnd?: () => void) => void;
   isSubmitted: boolean;
   isRequirementWorkflow?: boolean;
+  isRepetitionWorkflow?: boolean;
+  hudStats?: DictationHudStats | null;
+  isTimerPaused?: boolean;
+  onSpeakModeChange?: (mode: 'before' | 'after') => void;
+  onBackToAssignments?: () => void;
   onFinishDictation?: (
     score: number, answers: Record<string, string>, attempts: Record<string, number>,
     firstAnswers: Record<string, string>, attemptHistory: Record<string, string[]>
@@ -204,6 +210,12 @@ export function DictationBlock({
   onAnswerChange,
   handleSpeak,
   isSubmitted,
+  isRequirementWorkflow = false,
+  isRepetitionWorkflow = false,
+  hudStats,
+  isTimerPaused = false,
+  onSpeakModeChange,
+  onBackToAssignments,
   onFinishDictation,
   useCardIds = false,
   ordered = false,
@@ -395,6 +407,7 @@ export function DictationBlock({
   const exchangeSkipped = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
+  const keystrokePulseRef = useRef<(() => void) | null>(null);
   const hasSubmittedRef = useRef<boolean>(false);
   const wasSubmittingRef = useRef<boolean>(false);
 
@@ -1951,8 +1964,8 @@ export function DictationBlock({
           </div>
         </div>
 
-        {/* Middle Section */}
-        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(14rem,1fr)] lg:items-start lg:gap-5">
+        {/* Audition-style Centered Typing Deck */}
+        <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col items-stretch gap-2.5">
           <div ref={controlsRef} className="w-full min-w-0 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -2015,11 +2028,21 @@ export function DictationBlock({
                       const value = event.target.value;
                       const typedAt = performance.now();
                       if (keyTimes.current.event !== wordEvent || value.length <= 1) keyTimes.current = { event: wordEvent, times: [] };
-                      if (value.length > (answers[currentKey] || '').length) keyTimes.current.times.push(typedAt);
-                      // Let a released charge attack finish playing before typing resets the scene.
-                      setSceneEvent((prev) => prev?.release && prev.wordEvent === wordEvent && performance.now() - (prev.at ?? 0) < 1000
-                        ? prev
-                        : { wordEvent, phase: 'typing' });
+                      if (value.length > (answers[currentKey] || '').length) {
+                        keyTimes.current.times.push(typedAt);
+                        keystrokePulseRef.current?.();
+                      }
+                      // Let a released charge attack finish playing before typing resets the scene;
+                      // avoid allocating a new state object when already in the same typing phase.
+                      setSceneEvent((prev) => {
+                        if (prev?.release && prev.wordEvent === wordEvent && performance.now() - (prev.at ?? 0) < 1000) {
+                          return prev;
+                        }
+                        if (prev?.phase === 'typing' && prev.wordEvent === wordEvent) {
+                          return prev;
+                        }
+                        return { wordEvent, phase: 'typing' };
+                      });
                       onAnswerChange(currentKey, event.target.value);
                     }}
                     onFocus={updateKeyboardOpen}
@@ -2151,17 +2174,34 @@ export function DictationBlock({
   );
 
   return (
-    <div className={`mx-auto w-full max-w-5xl space-y-2 sm:space-y-3 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
-      <div className="flex flex-col items-end gap-1.5">
-        <div className="flex items-center gap-2">
-          <BattleModeSwitch mode={battleMode} onChange={setBattleMode} />
-        </div>
-        {battleNotice && <BattleModeNotice notice={battleNotice} onSimple={() => setBattleMode('simple')} onDismiss={dismissNotice} />}
+    <div className={`mx-auto w-full max-w-7xl space-y-2 sm:space-y-2.5 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
+      <div className="space-y-1.5">
+        <DictationTopHud
+          hudStats={hudStats}
+          totalWords={vocabCards.length}
+          ordered={ordered}
+          isSubmitted={isSubmitted}
+          isTimerPaused={isTimerPaused}
+          isRequirementWorkflow={isRequirementWorkflow}
+          isRepetitionWorkflow={isRepetitionWorkflow}
+          speakMode={speakMode}
+          onSpeakModeChange={onSpeakModeChange}
+          battleMode={battleMode}
+          onBattleModeChange={setBattleMode}
+          onBackToAssignments={onBackToAssignments}
+        />
+        {battleNotice && (
+          <div className="flex justify-end">
+            <BattleModeNotice notice={battleNotice} onSimple={() => setBattleMode('simple')} onDismiss={dismissNotice} />
+          </div>
+        )}
       </div>
       {profile.arena ? (
       <VocabularyScene
         eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
         phase={phase}
+        battleMode={battleMode}
+        keystrokePulseRef={keystrokePulseRef}
         completed={roundBattleCompleted.size}
         total={battleCards.length}
         seals={seals}

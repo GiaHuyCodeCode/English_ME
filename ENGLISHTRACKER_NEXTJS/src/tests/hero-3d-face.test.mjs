@@ -18,19 +18,23 @@ const MARKS = [
 test("buildFace3D builds all expressions, eye styles, heterochromia, and marks", () => {
   for (const expression of EXPRESSIONS) {
     const head = new THREE.Group();
-    buildFace3D(head, { eyeColor: "#dc2626", expression });
-    assert.ok(head.children.length >= 4, `expected face parts for ${expression}`);
+    const eyesGroup = buildFace3D(head, { eyeColor: "#dc2626", expression });
+    assert.equal(eyesGroup.name, "eyesGroup", `expected eyesGroup for ${expression}`);
+    assert.equal(eyesGroup.children.length, 2, `expected 2 eyes for ${expression}`);
+    assert.ok(head.children.length >= 3, `expected face parts for ${expression}`);
   }
   for (const eyeStyle of EYE_STYLES) {
     const head = new THREE.Group();
-    buildFace3D(head, { eyeColor: "#facc15", eyeStyle, expression: "smirk" });
+    const eyesGroup = buildFace3D(head, { eyeColor: "#facc15", eyeStyle, expression: "smirk" });
     const expectedEyes = eyeStyle === "sixEyes" ? 6 : eyeStyle === "fourEyes" ? 4 : 2;
-    assert.ok(head.children.length >= expectedEyes + 2, `expected ${expectedEyes} eyes for ${eyeStyle}`);
+    assert.equal(eyesGroup.children.length, expectedEyes, `expected ${expectedEyes} eyes for ${eyeStyle}`);
+    assert.ok(head.children.length >= 3, `expected face groups for ${eyeStyle}`);
   }
   for (const marks of MARKS) {
     const head = new THREE.Group();
-    buildFace3D(head, { eyeColor: "#38bdf8", eyeColorL: "#334155", eyeColorR: "#38bdf8", marks });
-    assert.ok(head.children.length >= 4, `expected marks group for ${marks}`);
+    const eyesGroup = buildFace3D(head, { eyeColor: "#38bdf8", eyeColorL: "#334155", eyeColorR: "#38bdf8", marks });
+    assert.equal(eyesGroup.children.length, 2, `expected 2 eyes for ${marks}`);
+    assert.ok(head.children.length >= 3, `expected marks group for ${marks}`);
   }
 });
 

@@ -1,5 +1,12 @@
 import { useCrispSprites } from './useCrispSprites';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react';
+import {
+  isBlinkFrame,
+  LIVING_PERIOD_MS,
+  resolveHeroLivingState,
+  shouldRunLivingLoop,
+  toLivingPhaseSlot,
+} from './hero-living-rhythm';
 import { audioManager } from '@/lib/audio';
 import { ghostAttackIsUltimate, ghostAttackShouldFire } from './race-progress';
 import { HeroCombatCharacter } from '@/components/pixel/PixelCharacter';
@@ -73,7 +80,13 @@ import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
 import { drawHdBoss, prewarmHdBoss, stopHdBossWarm } from './boss-hd';
 import { getBattleTuning } from './battle-tuning';
-import { drawHero3DFaceToCanvas, drawHero3DToCanvas, warmHero3DUltiFrames } from '@/lib/hero-3d/registry';
+import {
+  drawHero3DFaceToCanvas,
+  drawHero3DLivingFrame,
+  drawHero3DToCanvas,
+  warmHero3DLivingFrames,
+  warmHero3DUltiFrames,
+} from '@/lib/hero-3d/registry';
 import { toBakeSlot } from '@/lib/hero-3d/prebake';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
@@ -295,6 +308,8 @@ export default function VocabularyScene({
   bossIntro,
   onBossIntroDone,
   phaseTwoCutaway,
+  battleMode = 'normal',
+  keystrokePulseRef,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -370,8 +385,16 @@ export default function VocabularyScene({
   onBossIntroDone?: () => void;
   /** Cinematic only: the 0.8 s cut-away when the boss turns on the player (phase two). */
   phaseTwoCutaway?: { bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null;
+  /** Battle mode (used to halt Hero Living Rhythm in 'simple' mode). */
+  battleMode?: 'simple' | 'normal' | 'cinematic';
+  /** Imperative handle for 0-re-render keystroke micro-pulse on the hero canvas. */
+  keystrokePulseRef?: MutableRefObject<(() => void) | null>;
 }) {
   const [driving, setDriving] = useState(false);
+  const drivingRef = useRef(false);
+  drivingRef.current = driving;
+  const [victoryGroove, setVictoryGroove] = useState(false);
+  const victoryGrooveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The frame guard's verdict on the last exchange, reported once the scene is at rest. */
   const pendingVerdictRef = useRef<'ok' | 'demote' | null>(null);
   // The keyboard state the scene lays itself out for. It follows the page except while an exchange plays: on a phone
@@ -411,7 +434,7 @@ export default function VocabularyScene({
   const stageRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
   const boss3dDrawKeyRef = useRef('');
-  useCrispSprites();
+  useCrispSprites(arenaRef, { isKeyboardOpen: keyboardOpen, drivingRef });
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
   const domainRef = useRef<HTMLCanvasElement>(null);
@@ -797,8 +820,6 @@ export default function VocabularyScene({
   useEffect(() => () => audioManager.setMusicMood({ lowHp: false, hype: false }), []);
 
   // Phase two gets one visual entrance after the blow that broke half the armor.
-  const drivingRef = useRef(false);
-  drivingRef.current = driving;
   const [phaseFx, setPhaseFx] = useState<string | null>(null);
   const phaseShownRef = useRef('');
   const phaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -892,6 +913,158 @@ export default function VocabularyScene({
     }, 400);
     return () => clearTimeout(id);
   }, [driving, classic, isGhostMode, stage.id, bossLook, shadowBoss]);
+  useEffect(() => () => {
+    if (victoryGrooveTimer.current) clearTimeout(victoryGrooveTimer.current);
+  }, []);
+
+  // Imperative WAAPI micro-pulse when typing (70ms throttle, 0 React re-render).
+  useEffect(() => {
+    if (!keystrokePulseRef) return;
+    let lastPulseAt = 0;
+    keystrokePulseRef.current = () => {
+      if (drivingRef.current || reducedMotion || battleMode === 'simple') return;
+      const el = heroCanvasRef.current;
+      if (!el || typeof el.animate !== 'function') return;
+      const now = performance.now();
+      if (now - lastPulseAt < 70) return;
+      lastPulseAt = now;
+      el.animate(
+        [
+          { transform: 'translateY(0px) scale(1, 1)' },
+          { transform: 'translateY(-3px) scale(1.03, 0.97)' },
+          { transform: 'translateY(0px) scale(1, 1)' },
+        ],
+        { duration: 110, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+    };
+    return () => {
+      keystrokePulseRef.current = null;
+    };
+  }, [keystrokePulseRef, reducedMotion, battleMode]);
+
+  // Pre-bake Hero Living Rhythm frames during browser idle time (max 1 frame/idle slice).
+  const livingWarriorSeed = hashSeed(displayWarriorId ?? 'hero');
+  useEffect(() => {
+    if (driving || classic || isGhostMode || battleMode === 'simple' || getBattleTuning().heroArtStyle !== 'roblox3d' || !displayWarriorId) {
+      return;
+    }
+    return warmHero3DLivingFrames(displayWarriorId, displayForm, undefined, livingWarriorSeed);
+  }, [driving, classic, isGhostMode, battleMode, displayWarriorId, displayForm, livingWarriorSeed]);
+
+  // Hero Living Rhythm loop (~13 fps throttled rAF, 0 WebGL realtime in rAF).
+  const livingInputsRef = useRef({
+    charging: false,
+    listening: false,
+    lowHearts: false,
+    knockedDown: false,
+    finalBlow: false,
+    flourishActive: false,
+    victoryGroove: false,
+    streak: 0,
+  });
+  livingInputsRef.current = {
+    charging,
+    listening: effectivePhase === 'listening',
+    lowHearts,
+    knockedDown,
+    finalBlow,
+    flourishActive: Boolean(transformFx),
+    victoryGroove,
+    streak,
+  };
+  useEffect(() => {
+    if (isGhostMode || classic || getBattleTuning().heroArtStyle !== 'roblox3d' || !displayWarriorId) return;
+    if (!shouldRunLivingLoop({ driving, reducedMotion, hidden: typeof document !== 'undefined' && document.hidden, battleMode })) {
+      return;
+    }
+
+    let rafId = 0;
+    let lastTickAt = 0;
+    let lastDrawKey = '';
+    const startedAt = performance.now();
+    const STEP_MS = 76; // ~13 fps
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+      if (
+        !shouldRunLivingLoop({
+          driving: drivingRef.current,
+          reducedMotion,
+          hidden: document.hidden,
+          battleMode,
+        })
+      ) {
+        return;
+      }
+
+      if (now - lastTickAt >= STEP_MS) {
+        lastTickAt = now;
+        const inputs = livingInputsRef.current;
+        const mode = resolveHeroLivingState({
+          driving: drivingRef.current,
+          reducedMotion,
+          hidden: document.hidden,
+          battleMode,
+          victoryGroove: inputs.victoryGroove,
+          charging: inputs.charging,
+          bossLaughing: lastBossPoseRef.current === 'laugh',
+          listening: inputs.listening,
+          lowHearts: inputs.lowHearts,
+          knockedDown: inputs.knockedDown,
+          finalBlow: inputs.finalBlow,
+          flourishActive: inputs.flourishActive,
+          streak: inputs.streak,
+        });
+        if (mode !== 'static') {
+          const elapsed = now - startedAt;
+          const period = LIVING_PERIOD_MS[mode];
+          const phaseSlot = toLivingPhaseSlot((elapsed % period) / period);
+          const blink = isBlinkFrame(elapsed, livingWarriorSeed);
+          const drawKey = `${displayWarriorId}:${displayForm}:${mode}:${phaseSlot}:${blink ? 1 : 0}`;
+          if (drawKey !== lastDrawKey) {
+            const ctx = heroCanvasRef.current?.getContext('2d');
+            if (
+              ctx &&
+              drawHero3DLivingFrame(ctx, {
+                warriorId: displayWarriorId,
+                form: displayForm,
+                mode,
+                phaseSlot,
+                blink,
+              })
+            ) {
+              lastDrawKey = drawKey;
+            }
+          }
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (!rafId && shouldRunLivingLoop({ driving: drivingRef.current, reducedMotion, hidden: false, battleMode })) {
+        lastTickAt = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      stopLoop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [driving, reducedMotion, battleMode, isGhostMode, classic, displayWarriorId, displayForm, livingWarriorSeed]);
+
   useEffect(() => {
     if (driving || classic || isGhostMode || getBattleTuning().heroArtStyle !== 'roblox3d' || !actorWarriorId) return;
     // Warm this warrior's whole move kit while the arena is idle. Waiting until the answer starts to know the
@@ -1604,6 +1777,14 @@ export default function VocabularyScene({
           setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
           setSettledExchangeKey(exchangeKey);
           setDriving(false);
+          if (effectiveClear && !reducedMotion) {
+            setVictoryGroove(true);
+            if (victoryGrooveTimer.current) clearTimeout(victoryGrooveTimer.current);
+            victoryGrooveTimer.current = setTimeout(() => {
+              victoryGrooveTimer.current = null;
+              setVictoryGroove(false);
+            }, 420);
+          }
         };
         // The hero's mirror flip back (resetTransforms above) is the only work in this frame. Re-rendering the scene,
         // repainting the hero, re-arming the boss's drop-shadow filter and restarting the idle bob all used to land in
@@ -1771,6 +1952,13 @@ export default function VocabularyScene({
               canvasRef={heroCanvasRef}
               driven={driving}
             />
+            {effectivePhase === 'listening' && !driving && !reducedMotion && (
+              <span className={styles.listenWave} aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
             {displaySchool && <span className={styles.groundSigil} data-school={displaySchool} aria-hidden="true" />}
             {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
             {cleared[1] && <span className={styles.energyShield} />}

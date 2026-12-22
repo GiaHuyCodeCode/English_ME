@@ -265,6 +265,7 @@ export function VocabularyExercise({
   }, [assignmentId, vocabCards?.length]);
 
   const isSubmitted = !!result;
+  const isAuditionDictation = activeMode === 'dictation' && !isSubmitted;
 
   useEffect(() => {
     if (isSubmitted || !enableAssignedSession || !assignmentId || (activeMode !== 'dictation' && activeMode !== 'test')) return;
@@ -1111,7 +1112,7 @@ export function VocabularyExercise({
       )}
 
       {/* Sticky Mobile Status Bar */}
-      {!isSubmitted && !ordered && isTrackingAvailable && progressStats && (
+      {!isSubmitted && !isAuditionDictation && !ordered && isTrackingAvailable && progressStats && (
         isBattleMode ? (
           <div className="lg:hidden bg-rail border border-border rounded-lg py-1 px-2 flex items-center justify-between gap-2 shrink-0">
             <Button
@@ -1161,7 +1162,7 @@ export function VocabularyExercise({
       {/* Main Workspace */}
       <div className={`grid grid-cols-1 ${isSubmitted ? '' : 'lg:grid-cols-4'} gap-6 items-stretch lg:items-start ${isBattleMode && !isSubmitted ? 'max-sm:flex max-sm:flex-col max-sm:flex-1 max-sm:min-h-0 max-sm:gap-1.5' : ''}`}>
         {/* Desktop Sidebar */}
-        {!isSubmitted && (
+        {!isSubmitted && !isAuditionDictation && (
           <aside className="hidden lg:block lg:col-span-1 space-y-4">
             {isTrackingAvailable ? (
               <Card className="space-y-5 lg:sticky lg:top-6">
@@ -1267,7 +1268,7 @@ export function VocabularyExercise({
             id={exercisePanelId}
             role={showModeTabs ? 'tabpanel' : undefined}
             aria-labelledby={showModeTabs ? `${exercisePanelId}-${activeMode}` : undefined}
-            className={`${isSubmitted ? 'lg:col-span-4' : 'lg:col-span-3'} w-full order-first min-w-0 space-y-4 lg:order-last ${isBattleMode && !isSubmitted ? 'max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:space-y-2' : ''}`}
+            className={`${isSubmitted || isAuditionDictation ? 'lg:col-span-4' : 'lg:col-span-3'} w-full order-first min-w-0 space-y-4 lg:order-last ${isBattleMode && !isSubmitted ? 'max-sm:flex-1 max-sm:min-h-0 max-sm:overflow-y-auto max-sm:space-y-2' : ''}`}
           >
             {!isSubmitted && mode && !isBattleMode && (
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-rail p-3">
@@ -1332,6 +1333,11 @@ export function VocabularyExercise({
                     isSubmitted={isSubmitted}
                     isSubmitting={isSubmitting}
                     isRequirementWorkflow={isRequirementWorkflow}
+                    isRepetitionWorkflow={isRepetitionWorkflow}
+                    hudStats={progressStats}
+                    isTimerPaused={isStageClearPaused}
+                    onSpeakModeChange={setSpeakMode}
+                    onBackToAssignments={() => router.push('/student/assignments')}
                     onFinishDictation={handleDictationFinished}
                     onFinishedStateChange={handleDictationFinishedStateChange}
                     onProgressUpdate={handleProgressUpdate}

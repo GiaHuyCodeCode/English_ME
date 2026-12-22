@@ -2,6 +2,7 @@ import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-e
 import type { ChibiCombatPose } from './registry';
 import type { Hero3DSkeleton } from './skeleton';
 import type { DanceJoints } from './dances-3d';
+import type { LivingJoints } from '@/components/exercises/vocabulary-blocks/hero-living-rhythm';
 
 export interface Pose3DContext {
   pose: ChibiCombatPose;
@@ -13,6 +14,10 @@ export interface Pose3DContext {
   isUlti?: boolean;
   /** Audition: joint angles of the dance to show while the hero faces the camera. */
   dance?: DanceJoints;
+  /** Hero Living Rhythm: procedural idle/groove joint angles. */
+  livingJoints?: LivingJoints;
+  /** Hero Living Rhythm: shuts eyes briefly during blink frames. */
+  blink?: boolean;
 }
 
 /**
@@ -48,6 +53,7 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   const isIdleFront = pose === 'idle' && !move;
 
   // Reset combat VFX visibility (keep 3D primitives minimal so PixelFX stays crisp)
+  rig.eyesGroup.scale.y = ctx.blink ? 0.08 : 1;
   rig.slashArcMesh.visible = false;
   rig.groundRingMesh.visible = false;
   rig.ultiDomainMesh.visible = false;
@@ -77,6 +83,17 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
       rig.armR.rotation.set(...d.armR);
       rig.legL.rotation.set(...d.legL);
       rig.legR.rotation.set(...d.legR);
+    } else if (ctx.livingJoints) {
+      const j = ctx.livingJoints;
+      rig.root.rotation.set(0, j.rootYaw, 0);
+      rig.hips.position.set(0, j.hipsY, 0);
+      rig.spine.rotation.set(...j.spine);
+      rig.head.rotation.set(...j.head);
+      rig.armL.rotation.set(...j.armL);
+      rig.armR.rotation.set(...j.armR);
+      rig.legL.rotation.set(...j.legL);
+      rig.legR.rotation.set(...j.legR);
+      rig.capeSocket.rotation.set(...j.cape);
     }
     return;
   }

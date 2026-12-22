@@ -318,25 +318,29 @@ function buildMarks(marks: string | undefined, scar: boolean | undefined): THREE
 
 /**
  * Builds the complete facial assembly (eyes, multi-eyes, brows, mouth, and canon marks) and attaches it to `head`.
+ * Returns `eyesGroup` so idle/living loops can blink via `eyesGroup.scale.y = blink ? 0.08 : 1`.
  */
-export function buildFace3D(head: THREE.Group, spec: FaceSpec): void {
+export function buildFace3D(head: THREE.Group, spec: FaceSpec): THREE.Group {
   const expr: FacialExpression = spec.expression ?? 'normal';
   const style: EyeStyle = spec.eyeStyle ?? 'standard';
   const feminine = Boolean(spec.feminine);
   const colL = spec.eyeColorL ?? spec.eyeColor;
   const colR = spec.eyeColorR ?? spec.eyeColor;
 
+  const eyesGroup = new THREE.Group();
+  eyesGroup.name = 'eyesGroup';
+
   if (style === 'sixEyes') {
     // Kokushibo: 3 pairs of eyes stacked cleanly
-    head.add(buildSingleEye(-0.2, 0.13, true, colL, expr, 'sharp', false, 0.72));
-    head.add(buildSingleEye(0.2, 0.13, false, colR, expr, 'sharp', false, 0.72));
-    head.add(buildSingleEye(-0.19, -0.01, true, colL, expr, 'sharp', false, 0.92));
-    head.add(buildSingleEye(0.19, -0.01, false, colR, expr, 'sharp', false, 0.92));
-    head.add(buildSingleEye(-0.2, -0.15, true, colL, expr, 'slit', false, 0.72));
-    head.add(buildSingleEye(0.2, -0.15, false, colR, expr, 'slit', false, 0.72));
+    eyesGroup.add(buildSingleEye(-0.2, 0.13, true, colL, expr, 'sharp', false, 0.72));
+    eyesGroup.add(buildSingleEye(0.2, 0.13, false, colR, expr, 'sharp', false, 0.72));
+    eyesGroup.add(buildSingleEye(-0.19, -0.01, true, colL, expr, 'sharp', false, 0.92));
+    eyesGroup.add(buildSingleEye(0.19, -0.01, false, colR, expr, 'sharp', false, 0.92));
+    eyesGroup.add(buildSingleEye(-0.2, -0.15, true, colL, expr, 'slit', false, 0.72));
+    eyesGroup.add(buildSingleEye(0.2, -0.15, false, colR, expr, 'slit', false, 0.72));
   } else {
-    head.add(buildSingleEye(-0.19, -0.01, true, colL, expr, style, feminine));
-    head.add(buildSingleEye(0.19, -0.01, false, colR, expr, style, feminine));
+    eyesGroup.add(buildSingleEye(-0.19, -0.01, true, colL, expr, style, feminine));
+    eyesGroup.add(buildSingleEye(0.19, -0.01, false, colR, expr, style, feminine));
 
     if (style === 'fourEyes') {
       // Sukuna: second pair of sleek, sharp crimson slit eyes directly beneath the main pair
@@ -349,10 +353,12 @@ export function buildFace3D(head: THREE.Group, spec: FaceSpec): void {
         g.add(box(0.022, 0.034, 0.028, DARK, 0, 0, 0.008));
         return g;
       };
-      head.add(subEye(-0.2, true), subEye(0.2, false));
+      eyesGroup.add(subEye(-0.2, true), subEye(0.2, false));
     }
   }
 
+  head.add(eyesGroup);
   head.add(buildMouth(expr));
   head.add(buildMarks(spec.marks, spec.scar));
+  return eyesGroup;
 }

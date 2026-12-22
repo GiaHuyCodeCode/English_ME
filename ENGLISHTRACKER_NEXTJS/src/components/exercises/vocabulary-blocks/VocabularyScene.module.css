@@ -12,6 +12,10 @@
 .arena {
   --boss-color: #38bdf8;
   --boss-dark: #1b2442;
+  --hero-w: 96px;
+  --hero-h: calc(var(--hero-w) * 0.75);
+  --boss-w: calc(var(--hero-w) * 1.5);
+  --boss-h: calc(var(--hero-h) * 1.5);
   position: relative;
   width: 100%;
   min-width: 0;
@@ -105,7 +109,7 @@
 }
 
 .heroSprite {
-  /* --hero-w/--hero-h come from useCrispSprites: a whole number of device pixels per sprite pixel. */
+  /* --hero-w comes from useCrispSprites; --hero-h / --boss-w / --boss-h derive strictly from it (Boss = 1.5x Hero). */
   width: var(--hero-w, 96px) !important;
   height: var(--hero-h, 72px) !important;
   image-rendering: pixelated;
@@ -113,8 +117,8 @@
 }
 
 .bossSprite {
-  width: 96px;
-  height: 72px;
+  width: var(--boss-w, 144px);
+  height: var(--boss-h, 108px);
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   filter: drop-shadow(2px 2px 0 var(--boss-color)) drop-shadow(-2px -2px 0 var(--boss-color));
@@ -122,8 +126,8 @@
 
 /* The redrawn bosses: 96x72 art with its outline baked in, so no drop-shadow filter to repaint. */
 .bossSprite[data-hd] {
-  width: var(--boss-hd-w, 144px);
-  height: var(--boss-hd-h, 108px);
+  width: var(--boss-w, 144px);
+  height: var(--boss-h, 108px);
   filter: none;
 }
 
@@ -332,7 +336,6 @@
 }
 
 /* Only while the combat loop drives the hero: once the exchange ends it breathes again right away. */
-.actors[data-phase='typing'] .heroSprite,
 .actors[data-driving] .heroSprite,
 .actors[data-driving] .bossSprite {
   animation: none;
@@ -357,10 +360,7 @@
 
 @media (min-width: 900px) {
   .scene { grid-template-columns: minmax(0, 1fr); }
-  .arena { height: clamp(17rem, 26vw, 22rem); min-height: 0; }
-  .heroSprite { width: 192px !important; height: 144px !important; }
-  .bossSprite { width: 192px; height: 144px; }
-  .bossSprite[data-hd] { width: 288px; height: 216px; }
+  .arena { --hero-w: 192px; height: clamp(17rem, 26vw, 22rem); min-height: 0; }
   .progress, .bossHud, .bossHud > span, .bossHud small, .domainTitle { font-size: 1rem; }
   .domainHud { max-width: min(16rem, 36%); }
   .domainHero { font-size: .82rem; }
@@ -372,16 +372,6 @@
 @media (max-width: 640px) {
   .arena {
     height: clamp(9.5rem, 26vh, 12rem);
-  }
-
-  .heroSprite {
-    width: var(--hero-w, 96px) !important;
-    height: var(--hero-h, 72px) !important;
-  }
-
-  .bossSprite {
-    width: 96px;
-    height: 72px;
   }
 
   /* Phones: the stage label moves to the top-left so the boss HUD gets the whole right side. */
@@ -487,17 +477,7 @@
    the fight on the left, the input on the right - and both stay in view above the keyboard. Hero and boss share one
    scale (--land-k), so they always keep the same proportion. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .scene { --land-k: .9; }
   .arena { height: clamp(8rem, 62vh, 14rem); }
-  .heroSprite {
-    width: calc(var(--hero-w, 96px) * var(--land-k)) !important;
-    height: calc(var(--hero-h, 72px) * var(--land-k)) !important;
-  }
-  .bossSprite { width: calc(96px * var(--land-k)); height: calc(72px * var(--land-k)); }
-  .bossSprite[data-hd] {
-    width: calc(var(--boss-hd-w, 144px) * var(--land-k));
-    height: calc(var(--boss-hd-h, 108px) * var(--land-k));
-  }
   .progress { left: .45rem; top: .3rem; max-width: 40%; transform: none; font-size: .7rem; padding: .12rem .35rem; }
   .bossHud { top: .3rem; right: .45rem; max-width: min(12rem, 42%); }
   .bossHud > span { font-size: .75rem; }
@@ -505,7 +485,6 @@
   .bossHpTrack { width: 6.5rem; height: 8px; }
 
   .scene[data-keyboard-open] {
-    --land-k: .75;
     position: fixed;
     z-index: 60;
     top: 0;
@@ -1445,4 +1424,35 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* ---------- Hero Listening Wave (subtle sound pulse beside Hero while word audio plays) ---------- */
+.listenWave {
+  position: absolute;
+  top: 18%;
+  left: 74%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  pointer-events: none;
+}
+.listenWave > i {
+  display: block;
+  width: 2.5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hero-color, #38bdf8) 85%, #ffffff);
+  opacity: .85;
+  animation: listenBar .65s ease-in-out infinite alternate;
+}
+.listenWave > i:nth-child(1) { height: 7px; animation-delay: 0s; }
+.listenWave > i:nth-child(2) { height: 14px; animation-delay: .14s; }
+.listenWave > i:nth-child(3) { height: 9px; animation-delay: .28s; }
+@keyframes listenBar {
+  from { transform: scaleY(.45); opacity: .45; }
+  to { transform: scaleY(1.15); opacity: .95; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listenWave { display: none; }
 }

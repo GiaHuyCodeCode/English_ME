@@ -29,7 +29,21 @@ import {
   type FacialExpression,
   type Hero3DSkeleton,
 } from './skeleton';
-import { bakeGlow, getBakedFrame, PREBAKE_SLOTS, setBakedFrame, toBakeSlot } from './prebake';
+import {
+  bakeGlow,
+  getBakedFrame,
+  getLivingFrame,
+  PREBAKE_SLOTS,
+  setBakedFrame,
+  setLivingFrame,
+  toBakeSlot,
+} from './prebake';
+import {
+  computeLivingJoints,
+  LIVING_PHASE_SLOTS,
+  type HeroLivingMode,
+  type LivingJoints,
+} from '@/components/exercises/vocabulary-blocks/hero-living-rhythm';
 import { drawHeroPixelFxLayer, drawHeroUltiTimeline, getUltiRimLightColor, resolveHeroSignatureFx } from './ulti-fx-3d';
 
 export { drawHeroPixelFxLayer, drawHeroUltiTimeline, getUltiRimLightColor, resolveHeroSignatureFx };
@@ -368,6 +382,10 @@ export interface DrawHero3DOptions {
   dance?: { style: number; bpm: number };
   /** Audition: joint angles already worked out (e.g. a crossfade between two moves); wins over `dance`. */
   danceJoints?: DanceJoints;
+  /** Hero Living Rhythm: idle/groove joint angles. */
+  livingJoints?: LivingJoints;
+  /** Hero Living Rhythm: closes eyes during blink frames. */
+  blink?: boolean;
   /** Dancing and driving heroes are unarmed: the weapon only shows in the waiting room. */
   noWeapon?: boolean;
   /** Racing: the wheel, oars or yoke the seated hero grips, fitted to the hands; `steer` (-1..1) turns the wheel. */
@@ -430,6 +448,8 @@ function render3DDirect(
     tier,
     isUlti,
     dance: opts.danceJoints ?? (opts.dance ? danceJoints(opts.dance.style, opts.time ?? 0, opts.dance.bpm) : undefined),
+    livingJoints: opts.livingJoints,
+    blink: opts.blink,
   });
 
   rig.weaponSocketR.visible = !opts.noWeapon;
@@ -709,6 +729,149 @@ export function warmHero3DUltiFrames(
   };
   if (browser.requestIdleCallback) idleId = browser.requestIdleCallback(tick);
   else timerId = window.setTimeout(tick, 32);
+  return () => {
+    cancelled = true;
+    if (idleId !== null) browser.cancelIdleCallback?.(idleId);
+    if (timerId !== null) window.clearTimeout(timerId);
+  };
+}
+
+function livingFrameKey(
+  warriorId: WarriorArchetypeId,
+  tier: EvolutionTier,
+  mode: HeroLivingMode,
+  slot: number,
+  blink: boolean,
+): string {
+  return `living:${warriorId}:${tier}:${mode}:${slot}:${blink ? 1 : 0}`;
+}
+
+/**
+ * Draws a pre-baked Hero Living Rhythm frame from `livingCache` onto `ctx`.
+ * STRICT 0 WebGL realtime in rAF: returns false if the frame has not been warmed yet.
+ */
+export function drawHero3DLivingFrame(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    warriorId?: WarriorArchetypeId | string | null;
+    form: number;
+    mode: HeroLivingMode;
+    phaseSlot: number;
+    blink: boolean;
+  },
+): boolean {
+  if (!is3DHeroId(opts.warriorId)) return false;
+  const tier = toEvolutionTier(opts.form);
+  const slot = Math.max(0, Math.min(LIVING_PHASE_SLOTS - 1, Math.floor(opts.phaseSlot)));
+
+  const cached =
+    getLivingFrame(livingFrameKey(opts.warriorId, tier, opts.mode, slot, opts.blink)) ??
+    (opts.blink ? getLivingFrame(livingFrameKey(opts.warriorId, tier, opts.mode, slot, false)) : undefined) ??
+    getLivingFrame(livingFrameKey(opts.warriorId, tier, 'idle-breathe', slot, false));
+
+  if (!cached) return false;
+  const cw = ctx.canvas.width || 256;
+  const ch = ctx.canvas.height || 192;
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.drawImage(cached, 0, 0, cw, ch);
+  return true;
+}
+
+const DEFAULT_LIVING_MODES: readonly HeroLivingMode[] = [
+  'idle-breathe',
+  'listening',
+  'streak-groove',
+  'streak-hype',
+  'parry-guard',
+  'boss-laugh',
+  'victory-groove',
+  'low-hearts',
+  'final-blow',
+  'flourish',
+];
+
+/**
+ * Pre-bakes Hero Living Rhythm frames in browser idle time (max 1 frame per idle slice, 0 WebGL in rAF).
+ */
+export function warmHero3DLivingFrames(
+  warriorId: WarriorArchetypeId | string | null | undefined,
+  form: number,
+  modes: readonly HeroLivingMode[] = DEFAULT_LIVING_MODES,
+  warriorSeed = 0,
+): () => void {
+  if (!is3DHeroId(warriorId) || typeof window === 'undefined') return () => {};
+  const tier = toEvolutionTier(form);
+  const browser = window as unknown as {
+    requestIdleCallback?: (cb: () => void) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
+
+  let cancelled = false;
+  let idleId: number | null = null;
+  let timerId: number | null = null;
+
+  type LivingJob = { mode: HeroLivingMode; slot: number; blink: boolean };
+  const jobs: LivingJob[] = [];
+  const uniqueModes = Array.from(new Set(modes));
+  for (const mode of uniqueModes) {
+    if (mode === 'static') continue;
+    for (let slot = 0; slot < LIVING_PHASE_SLOTS; slot++) {
+      jobs.push({ mode, slot, blink: false });
+    }
+    // Warm representative blink frames for the most common resting modes while staying within MAX_LIVING_FRAMES.
+    if (mode === 'idle-breathe' || mode === 'listening' || mode === 'streak-groove' || mode === 'streak-hype') {
+      jobs.push({ mode, slot: 0, blink: true });
+      jobs.push({ mode, slot: 4, blink: true });
+    }
+  }
+
+  let next = 0;
+  const tick = () => {
+    idleId = null;
+    timerId = null;
+    if (cancelled) return;
+
+    // Max 1 WebGL render per idle slice so typing / UI never hitches.
+    while (next < jobs.length) {
+      const job = jobs[next++];
+      const key = livingFrameKey(warriorId, tier, job.mode, job.slot, job.blink);
+      if (getLivingFrame(key)) continue;
+
+      const off = document.createElement('canvas');
+      off.width = 256;
+      off.height = 192;
+      const octx = off.getContext('2d');
+      if (octx) {
+        const phase01 = job.slot / LIVING_PHASE_SLOTS;
+        const livingJoints = computeLivingJoints(job.mode, phase01, warriorSeed);
+        if (
+          render3DDirect(octx, {
+            warriorId,
+            form,
+            pose: 'idle',
+            frame: 0,
+            move: null,
+            moveT: 0,
+            useBake: false,
+            livingJoints,
+            blink: job.blink,
+          })
+        ) {
+          setLivingFrame(key, off);
+        }
+      }
+      break;
+    }
+
+    if (next < jobs.length) {
+      if (browser.requestIdleCallback) idleId = browser.requestIdleCallback(tick);
+      else timerId = window.setTimeout(tick, 24);
+    }
+  };
+
+  if (browser.requestIdleCallback) idleId = browser.requestIdleCallback(tick);
+  else timerId = window.setTimeout(tick, 48);
+
   return () => {
     cancelled = true;
     if (idleId !== null) browser.cancelIdleCallback?.(idleId);

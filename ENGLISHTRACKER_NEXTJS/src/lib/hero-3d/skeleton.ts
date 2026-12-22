@@ -10,6 +10,7 @@ export interface Hero3DSkeleton {
   spine: THREE.Group;
   chest: THREE.Group;
   head: THREE.Group;
+  eyesGroup: THREE.Group;
   hairSocket: THREE.Group;
   headgearSocket: THREE.Group;
   capeSocket: THREE.Group;
@@ -86,7 +87,7 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
   const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.76, 0.76), skinMat);
   head.add(headMesh);
 
-  buildFace3D(head, {
+  const eyesGroup = buildFace3D(head, {
     eyeColor: colors.eyeColor,
     eyeColorL: colors.eyeColorL,
     eyeColorR: colors.eyeColorR,
@@ -180,6 +181,7 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
     spine,
     chest,
     head,
+    eyesGroup,
     hairSocket,
     headgearSocket,
     capeSocket,
