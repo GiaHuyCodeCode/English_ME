@@ -28,6 +28,7 @@ import {
   type EyeStyle,
   type FacialExpression,
   type Hero3DSkeleton,
+  bindLimbGear,
 } from './skeleton';
 import {
   bakeGlow,
@@ -414,6 +415,7 @@ function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?:
     }
     rig = assembleHero3D(warriorId, tier);
     if (bossId) addBossSignature(rig, bossId);
+    bindLimbGear(rig);
     rigCache.set(cacheKey, rig);
   }
   rigCache.forEach((r, key) => {
