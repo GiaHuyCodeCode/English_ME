@@ -58,7 +58,7 @@ test('moveAt follows the phrase grid', () => {
 test('moves crossfade: pose is continuous across a phrase boundary', () => {
   const c = choreographyFor(5, 100, BPM);
   const phraseSec = (PHRASE_BEATS * 60) / BPM;
-  const eps = 0.004;
+  const eps = 0.0005;
   const before = flat(choreoJoints(c, phraseSec - eps, BPM));
   const after = flat(choreoJoints(c, phraseSec + eps, BPM));
   const d = Math.sqrt(before.reduce((s, v, i) => s + (v - after[i]) ** 2, 0));

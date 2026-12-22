@@ -1,56 +1,58 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DANCE_COUNT, DANCE_NAMES, danceJoints, danceStyleForSeat } from '../lib/hero-3d/dances-3d.ts';
+import { applyHero3DMoveAndPose } from '../lib/hero-3d/moves-3d.ts';
+import { lowestPoint } from '../lib/hero-3d/body-motion-3d.ts';
+import { createSharedHero3DSkeleton } from '../lib/hero-3d/skeleton.ts';
+import { cheerJoints, CHEER_SEC, DANCE_COUNT, DANCE_NAMES, danceStyleForSeat, KPOP_NAMES, mixJoints, naturalJoints } from '../lib/hero-3d/dances-3d.ts';
 
 const BPM = 96;
-const flat = (j) => [j.rootYaw, j.hipsY, ...j.spine, ...j.head, ...j.armL, ...j.armR, ...j.legL, ...j.legR];
-const sig = (style) => [0, 0.2, 0.45, 0.7, 1.1, 1.4].flatMap((t) => flat(danceJoints(style, t, BPM)));
+const LOOP = (8 * 60) / BPM;
+const TURNS = ['hips', 'spine', 'head', 'armL', 'armR', 'legL', 'legR'];
+const HINGES = ['elbowL', 'elbowR', 'kneeL', 'kneeR'];
+const flat = (j) => [j.rootYaw, j.hipsY, ...(j.shift ?? [0, 0]), ...HINGES.map((h) => j[h] ?? 0), ...TURNS.flatMap((k) => j[k] ?? [0, 0, 0])];
 const dist = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0));
+const styles = Array.from({ length: DANCE_COUNT }, (_, i) => i);
 
-test('there are at least six dances and each has a name', () => {
-  assert.ok(DANCE_COUNT >= 6);
-  assert.equal(DANCE_NAMES.length, DANCE_COUNT);
+const rig = createSharedHero3DSkeleton({ skin: '#fff', eyeColor: '#000', sleeveColor: '#fff', pantsColor: '#fff', bootColor: '#fff', slashColor: '#fff' });
+/** Where the body really ends up: hands, head, knees and boots in stage units. */
+function points(joints) {
+  applyHero3DMoveAndPose(rig, { pose: 'idle', dance: joints });
+  rig.root.updateMatrixWorld(true);
+  const at = (o, y) => { const e = o.matrixWorld.elements; return [e[4] * y + e[12], e[5] * y + e[13], e[6] * y + e[14]]; };
+  return { handL: at(rig.elbowL, -0.24), handR: at(rig.elbowR, -0.24), head: at(rig.head, 0), footL: at(rig.kneeL, -0.34), footR: at(rig.kneeR, -0.34) };
+}
+const gap = (a, b) => Math.max(...Object.keys(a).map((k) => dist(a[k], b[k])));
+
+test('there are plenty of dances, each with its own name, KPop styles included', () => {
+  assert.ok(DANCE_COUNT >= 40);
+  assert.equal(new Set(DANCE_NAMES).size, DANCE_COUNT);
+  assert.ok(KPOP_NAMES.length >= 24);
 });
 
 test('every pair of dances moves the body differently', () => {
-  for (let a = 0; a < DANCE_COUNT; a++) {
-    for (let b = a + 1; b < DANCE_COUNT; b++) {
-      assert.ok(dist(sig(a), sig(b)) > 1.5, `dance ${a} and ${b} are too alike`);
-    }
+  const sigs = styles.map((s) => [0, 0.7, 1.3, 2.1, 3.2, 4.4].flatMap((t) => flat(naturalJoints(s, t, BPM))));
+  for (const a of styles) for (let b = a + 1; b < DANCE_COUNT; b++) assert.ok(dist(sigs[a], sigs[b]) > 1.5, `${DANCE_NAMES[a]} and ${DANCE_NAMES[b]} are too alike`);
+});
+
+test('a dance repeats every eight beats and is deterministic, also before the song starts', () => {
+  for (const s of styles) {
+    for (const t of [0.37, -1.2]) assert.ok(dist(flat(naturalJoints(s, t, BPM)), flat(naturalJoints(s, t + LOOP, BPM))) < 1e-6, DANCE_NAMES[s]);
+    assert.deepEqual(naturalJoints(s, 0.37, BPM), naturalJoints(s, 0.37, BPM));
   }
 });
 
-test('a dance repeats every two beats and is deterministic', () => {
-  const twoBeats = (2 * 60) / BPM;
-  for (let s = 0; s < DANCE_COUNT; s++) {
-    const a = flat(danceJoints(s, 0.37, BPM));
-    const b = flat(danceJoints(s, 0.37 + twoBeats, BPM));
-    assert.ok(dist(a, b) < 1e-6, `dance ${s} does not loop`);
-    assert.deepEqual(flat(danceJoints(s, 0.37, BPM)), a);
-  }
-});
-
-test('joint angles stay within a safe range', () => {
-  for (let s = 0; s < DANCE_COUNT; s++) {
-    for (let t = 0; t < 4; t += 0.05) {
-      for (const v of flat(danceJoints(s, t, BPM))) assert.ok(Math.abs(v) <= 3.2, `dance ${s} angle ${v}`);
-    }
+test('joint angles are finite and stay within half a turn; elbows and knees only fold the way they can', () => {
+  for (const s of styles) for (let t = 0; t < LOOP; t += 0.05) {
+    const j = naturalJoints(s, t, BPM);
+    for (const v of flat(j)) assert.ok(Number.isFinite(v) && Math.abs(v) <= 3.2, `${DANCE_NAMES[s]} angle ${v}`);
+    assert.ok(j.elbowL < 0.15 && j.elbowR < 0.15 && j.kneeL > -0.15 && j.kneeR > -0.15, `${DANCE_NAMES[s]} bends a joint backwards at ${t}`);
   }
 });
 
 test('the first six seats get six different dances and the style wraps after that', () => {
-  const styles = [0, 1, 2, 3, 4, 5].map(danceStyleForSeat);
-  assert.equal(new Set(styles).size, 6);
+  assert.equal(new Set([0, 1, 2, 3, 4, 5].map(danceStyleForSeat)).size, 6);
   assert.equal(danceStyleForSeat(DANCE_COUNT), danceStyleForSeat(0));
-  assert.equal(danceStyleForSeat(-1) >= 0, true);
-});
-
-test('every move in the library is finite and deterministic at any time', () => {
-  for (let s = 0; s < DANCE_COUNT; s++) {
-    for (const t of [0, 0.123, 7.77, 61.2]) {
-      for (const v of flat(danceJoints(s, t, 118))) assert.ok(Number.isFinite(v));
-    }
-  }
+  assert.ok(danceStyleForSeat(-1) >= 0);
 });
 
 test('the shame pose looks down, shakes the head and puts hands on hips', async () => {
@@ -65,49 +67,68 @@ test('the shame pose looks down, shakes the head and puts hands on hips', async 
     yaws.push(j.head[1]);
   }
   assert.ok(Math.max(...yaws) > 0.3 && Math.min(...yaws) < -0.3, 'head shakes both ways');
-  assert.ok(dist(flat(shameJoints(0.3)), flat(danceJoints(0, 0.3, BPM))) > 0.5, 'differs from the dance');
+  assert.ok(dist(flat(shameJoints(0.3)), flat(naturalJoints(0, 0.3, BPM))) > 0.5, 'differs from the dance');
 });
 
-test('natural dancing: loops every two beats, stays finite and within range', async () => {
-  const { naturalJoints } = await import('../lib/hero-3d/dances-3d.ts');
-  const twoBeats = (2 * 60) / BPM;
-  for (let s = 0; s < DANCE_COUNT; s++) {
-    const a = flat(naturalJoints(s, 0.41, BPM));
-    // The slow sway rides on a four-beat cycle, so compare at four beats.
-    const b = flat(naturalJoints(s, 0.41 + 2 * twoBeats, BPM));
-    assert.ok(dist(a, b) < 1e-6, `natural dance ${s} does not loop`);
-    for (let t = 0; t < 5; t += 0.02) for (const v of flat(naturalJoints(s, t, BPM))) assert.ok(Number.isFinite(v) && Math.abs(v) <= 3.2, `dance ${s} angle ${v}`);
-  }
-});
-
-test('natural dancing holds poses and never jumps between frames', async () => {
-  const { naturalJoints, DANCE_NAMES } = await import('../lib/hero-3d/dances-3d.ts');
+test('no dance jumps between two frames, the join of the loop included', () => {
   const dt = 1 / 60;
-  for (let s = 0; s < DANCE_COUNT; s++) {
-    if (DANCE_NAMES[s] === 'Robot') continue;
-    let held = 0;
-    let moved = 0;
-    let prev = flat(naturalJoints(s, 0, BPM));
-    for (let t = dt; t < 5; t += dt) {
-      const cur = flat(naturalJoints(s, t, BPM));
-      // The root yaw wraps round; compare it the short way.
-      let worst = 0;
-      cur.forEach((v, i) => { let d = v - prev[i]; if (i === 0) d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; worst = Math.max(worst, Math.abs(d)); });
-      assert.ok(worst < 0.5, `dance ${s} jumps ${worst} rad in one frame at ${t}`);
-      if (worst < 0.004) held++; else moved++;
+  for (const s of styles) {
+    let prev = points(naturalJoints(s, 0, BPM));
+    for (let t = dt; t < LOOP + 0.1; t += dt) {
+      const cur = points(naturalJoints(s, t, BPM));
+      assert.ok(gap(prev, cur) < 0.25, `${DANCE_NAMES[s]} jumps ${gap(prev, cur)} at ${t}`);
       prev = cur;
     }
-    assert.ok(moved > 20, `dance ${s} should move`);
-    assert.ok(held > 0 || true);
   }
 });
 
-test('natural dancing lands on the beat: a limb is still shortly after the beat and moving just before it', async () => {
-  const { naturalJoints } = await import('../lib/hero-3d/dances-3d.ts');
+test('dancing hits the beat: the body brakes on the counts and rushes between them', () => {
   const beat = 60 / BPM;
-  // "Sóng tay" (style 0) swings its arms once a beat: they should be nearly at rest a bit after each beat lands.
-  const speed = (t) => { const a = naturalJoints(0, t, BPM).armL; const b = naturalJoints(0, t + 0.01, BPM).armL; return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 0.01; };
-  const afterLand = speed(beat * 4 + beat * 0.18);
-  const beforeLand = speed(beat * 4 - beat * 0.2);
-  assert.ok(beforeLand > afterLand * 2, `before ${beforeLand} after ${afterLand}`);
+  const speed = (s, t) => gap(points(naturalJoints(s, t - 0.01, BPM)), points(naturalJoints(s, t + 0.01, BPM)));
+  for (const s of styles) {
+    let on = 0, between = 0;
+    for (let k = 0; k < 16; k++) { on += speed(s, k * beat / 2); between += speed(s, (k + 0.5) * beat / 2); }
+    assert.ok(between > on * 1.6, `${DANCE_NAMES[s]}: ${between} between, ${on} on the count`);
+  }
+});
+
+test('dancers stand on the floor: boots never sink and are only off it for a jump', () => {
+  for (const s of styles) {
+    let off = 0, n = 0;
+    for (let t = 0; t < LOOP; t += 0.04) {
+      applyHero3DMoveAndPose(rig, { pose: 'idle', dance: naturalJoints(s, t, BPM) });
+      const low = lowestPoint(rig);
+      assert.ok(low > 0.05, `${DANCE_NAMES[s]} sinks to ${low} at ${t}`);
+      n++;
+      if (low > 0.18) off++;
+    }
+    assert.ok(off / n < 0.35, `${DANCE_NAMES[s]} floats ${off}/${n}`);
+  }
+});
+
+test('dancers stay on their spot', () => {
+  for (const s of styles) for (let t = 0; t < LOOP; t += 0.05) {
+    const [x, z] = naturalJoints(s, t, BPM).shift;
+    assert.ok(Math.abs(x) <= 0.36 && Math.abs(z) <= 0.36);
+  }
+});
+
+test('mixing two poses starts at one, ends at the other and takes a raised arm the short way', () => {
+  const a = naturalJoints(3, 1, BPM), b = naturalJoints(20, 2, BPM);
+  assert.deepEqual(mixJoints(a, b, 0), a);
+  assert.deepEqual(mixJoints(a, b, 1), b);
+  assert.ok(gap(points(a), points(mixJoints(a, b, 0.001))) < 0.01);
+  assert.ok(gap(points(b), points(mixJoints(a, b, 0.999))) < 0.01);
+});
+
+test('a cheer leaves the dance and lands back in it without a jump', () => {
+  for (const perfect of [true, false]) {
+    const end = perfect ? CHEER_SEC.perfect : CHEER_SEC.good;
+    let prev = points(naturalJoints(5, 0, BPM));
+    for (let t = 1 / 60; t < end + 0.1; t += 1 / 60) {
+      const cur = points(cheerJoints(naturalJoints(5, t, BPM), t, perfect));
+      assert.ok(gap(prev, cur) < 0.35, `jump ${gap(prev, cur)} at ${t}`);
+      prev = cur;
+    }
+  }
 });

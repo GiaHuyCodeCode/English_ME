@@ -7,7 +7,7 @@ import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identi
 import { heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import { createPixelFxLayer, heroRamp, sparkRamp, type PixelSpawn } from '@/components/exercises/vocabulary-blocks/pixel-fx-layer';
 import { seedFor } from '@/lib/pvp/seed';
-import { hopAt, SHOW_BPM, strikeAt, ultiPhaseAt } from '@/lib/gacha/hero-show';
+import { SHOW_BPM, strikeAt, ultiPhaseAt } from '@/lib/gacha/hero-show';
 
 /** The stage in art pixels, the unit of the battle's effects: wide enough to see a whole move around both figures. */
 const GRID_W = 240;
@@ -110,15 +110,14 @@ export function HeroStage3D({ heroId, form, mode, label, floor, className }: Pro
     const drawHero = (x: number, floorY: number, h: number) => ctx.drawImage(off, x - (h * 2) / 3, floorY - h * FEET, (h * 4) / 3, h);
 
     const dance = (sec: number) => {
-      const hop = calm ? 0 : hopAt(sec);
       drawHero3DToCanvas(heroCtx, {
         warriorId: heroId, form, pose: 'idle', time: sec, useBake: false, hiRes: true, noWeapon: !calm,
         danceJoints: calm ? undefined : choreoJoints(choreo, sec % SONG_SEC, SHOW_BPM),
       });
       disc(120, 69, floor, 0.55);
       disc(120, 60, floor, 0.9);
-      disc(120, 25 - hop * 9, '#000000', 0.45);
-      drawHero(120, FLOOR - hop * 14, DANCE_H);
+      disc(120, 25, '#000000', 0.45);
+      drawHero(120, FLOOR, DANCE_H);
     };
 
     const ulti = (sec: number) => {
