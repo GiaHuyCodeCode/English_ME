@@ -1,9 +1,10 @@
 import { familyOf } from './combat-keys-3d';
 import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
 
-// Odd, so one slot lands exactly on the contact (0.5). The largest kit warms 254 of the 256 cached frames.
+// Odd, so one slot lands exactly on the contact (0.5). The largest kit warms 254 frames.
 export const PREBAKE_SLOTS = 13;
-export const MAX_BAKED_FRAMES = 256;
+// One warrior's warm set plus room for the boss and hurt frames of the same fight (about 0.2 MB each).
+export const MAX_BAKED_FRAMES = 320;
 /** The rush and the back flip are short and share the cache with every swing: fewer frames are enough. */
 const TRAVEL_FRAMES = 8;
 export const MAX_LIVING_FRAMES = 96;
