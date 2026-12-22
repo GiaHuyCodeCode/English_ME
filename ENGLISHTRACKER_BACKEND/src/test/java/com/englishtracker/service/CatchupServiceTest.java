@@ -30,7 +30,6 @@ class CatchupServiceTest {
     private final StudentEntity student = newStudent(today.minusDays(1));
 
     CatchupServiceTest() {
-        cfg.setSrsMode("personal");
         when(settings.findById((short) 1)).thenReturn(Optional.of(cfg));
         when(vocabulary.lockStudent(student.getId())).thenReturn(student);
         when(grants.save(any())).thenAnswer(inv -> { saved.add(inv.getArgument(0)); return inv.getArgument(0); });

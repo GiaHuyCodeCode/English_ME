@@ -279,8 +279,6 @@ export interface GhostPaceConfig {
   battleTuning?: Record<string, unknown> | null;
   /** Teacher-chosen hero pixel art for every student: 'new' (chibi) or 'old' (built-in). Missing on older backends. */
   pixelStyle?: 'new' | 'old';
-  /** 'class': SRS follows the class calendar. 'personal': each student's own submissions drive it (+ catch-up lessons). */
-  srsMode?: 'class' | 'personal';
   /** Most catch-up lessons a student has open at once (1-10). */
   catchupMaxAssignments?: number;
   /** Most vocabulary words across a student's open catch-up lessons (1-200). */

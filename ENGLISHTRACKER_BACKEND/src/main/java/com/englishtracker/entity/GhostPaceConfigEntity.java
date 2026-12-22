@@ -41,10 +41,6 @@ public class GhostPaceConfigEntity {
     @Column(name = "pixel_style", nullable = false, length = 8)
     private String pixelStyle = "new";
 
-    /** "class": SRS follows the class calendar. "personal": each student's own submissions drive it. */
-    @Column(name = "srs_mode", nullable = false, length = 16)
-    private String srsMode = "class";
-
     /** Most catch-up lessons a student can have open at once (personal mode). */
     @Column(name = "catchup_max_assignments", nullable = false)
     private int catchupMaxAssignments = 3;
@@ -81,8 +77,6 @@ public class GhostPaceConfigEntity {
     public void setBattleTuning(String battleTuning) { this.battleTuning = battleTuning; }
     public String getPixelStyle() { return pixelStyle; }
     public void setPixelStyle(String pixelStyle) { this.pixelStyle = pixelStyle; }
-    public String getSrsMode() { return srsMode; }
-    public void setSrsMode(String srsMode) { this.srsMode = srsMode; }
     public int getCatchupMaxAssignments() { return catchupMaxAssignments; }
     public void setCatchupMaxAssignments(int v) { this.catchupMaxAssignments = v; }
     public int getCatchupMaxWords() { return catchupMaxWords; }

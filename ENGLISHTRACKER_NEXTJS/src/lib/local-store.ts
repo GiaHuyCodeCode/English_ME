@@ -1498,7 +1498,7 @@ export async function saveBattleTuning(tuning: BattleTuning | null): Promise<Bat
 
 /** Turns automatic Spaced Repetition publishing on or off; rejects if the server did not store it. */
 export async function saveSrsSettings(
-  patch: Partial<Pick<GhostPaceConfig, 'srsMode' | 'catchupMaxAssignments' | 'catchupMaxWords'>>,
+  patch: Partial<Pick<GhostPaceConfig, 'catchupMaxAssignments' | 'catchupMaxWords'>>,
 ): Promise<GhostPaceConfig> {
   const saved = await bffFetch<GhostPaceConfig>('/api/gamification/ghost-pace', {
     method: 'PUT',

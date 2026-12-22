@@ -18,7 +18,7 @@ function load({ srsMode = 'personal', joinedDaysAgo = 0, assignments, catchupOpe
     vocabulary: [],
     vocabProgress,
     badges: [],
-    ghostPace: { srsMode, catchupMaxAssignments: 3, catchupMaxWords: 24 },
+    ghostPace: { catchupMaxAssignments: 3, catchupMaxWords: 24 },
     catchup: { open: catchupOpen, remaining: catchupOpen.length },
   });
   const s = readLobbySchedule('Mới', 'S1');
@@ -77,7 +77,7 @@ test('an old lesson the new student already finished is not "pending" and stays 
     assignments: [lesson('old', 'dictation', 9), lesson('today', 'dictation', 0)],
     submissions: [{ id: 'sub1', assignmentId: 'old', assignmentTitle: 'old', assignmentType: 'dictation', studentId: 'S1', studentName: 'Mới', score: 90, durationMs: 60000, submittedAt: at(9) }],
     dailyTracking: [], vocabulary: [], vocabProgress: [], badges: [],
-    ghostPace: { srsMode: 'personal' }, catchup: { open: [{ assignmentId: 'old', type: 'dictation', grantedOn: '', originalDate: '' }], remaining: 0 },
+    ghostPace: {}, catchup: { open: [{ assignmentId: 'old', type: 'dictation', grantedOn: '', originalDate: '' }], remaining: 0 },
   });
   const s = readLobbySchedule('Mới', 'S1');
   assert.deepEqual(s.pendingAll.map((a) => a.id), ['today']);
@@ -140,7 +140,7 @@ test('OLD student, personal mode: ten lessons all finished long ago must not com
     assignments: vocabLessons,
     submissions: vocabLessons.map((l, i) => ({ id: `s${i}`, assignmentId: l.id, assignmentTitle: l.title, assignmentType: 'vocabulary', studentId: 'S1', studentName: 'Mới', score: 90, durationMs: 60000, submittedAt: l.createdAt })),
     dailyTracking: [], vocabulary: [], vocabProgress: progress, badges: [],
-    ghostPace: { srsMode: 'personal' }, catchup: { open: [], remaining: 0 },
+    ghostPace: {}, catchup: { open: [], remaining: 0 },
   });
   const s = readLobbySchedule('Mới', 'S1');
   assert.equal(s.pendingAll.length, 1);
@@ -157,7 +157,7 @@ test('OLD student (class mode, chosen per student): keeps the class daily-review
     ],
     assignments: [lesson('old-dictation', 'dictation', 40), lesson('today', 'dictation', 0), ...decks],
     submissions: [], dailyTracking: [], vocabulary: [], vocabProgress: learned, badges: [],
-    ghostPace: { srsMode: 'personal' }, catchup: { open: [], remaining: 0 },
+    ghostPace: {}, catchup: { open: [], remaining: 0 },
   });
   const old = readLobbySchedule('Cũ', 'OLD');
   assert.deepEqual(old.pendingAll.map((a) => a.id).sort(), ['daily-review-2026-12-07', 'daily-review-2026-12-09', 'old-dictation', 'today']);

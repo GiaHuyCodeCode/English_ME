@@ -75,7 +75,6 @@ class AssignmentServiceTest {
 
     private void srsMode(String mode, boolean autoSr) {
         var cfg = new com.englishtracker.entity.GhostPaceConfigEntity();
-        cfg.setSrsMode(mode);
         cfg.setAutoSrEnabled(autoSr);
         when(classSettings.findById((short) 1)).thenReturn(Optional.of(cfg));
         when(catchup.isPersonal(any())).thenReturn("personal".equals(mode));

@@ -316,12 +316,6 @@ public class GamificationService {
             }
             cfg.setPixelStyle(req.pixelStyle());
         }
-        // The class-wide srsMode is only a stored default now: each student carries their own mode.
-        if (req.srsMode() != null) {
-            if (!req.srsMode().equals("class") && !req.srsMode().equals("personal")) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "SRS_MODE_INVALID", "Chế độ SRS không hợp lệ.");
-            }
-        }
         if (req.catchupMaxAssignments() != null
                 && (req.catchupMaxAssignments() < 1 || req.catchupMaxAssignments() > 10)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "CATCHUP_LIMIT_INVALID", "Số bài bù tối đa phải từ 1 đến 10.");
@@ -329,7 +323,6 @@ public class GamificationService {
         if (req.catchupMaxWords() != null && (req.catchupMaxWords() < 1 || req.catchupMaxWords() > 200)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "CATCHUP_LIMIT_INVALID", "Số từ bù tối đa phải từ 1 đến 200.");
         }
-        if (req.srsMode() != null) cfg.setSrsMode(req.srsMode());
         if (req.catchupMaxAssignments() != null) cfg.setCatchupMaxAssignments(req.catchupMaxAssignments());
         if (req.catchupMaxWords() != null) cfg.setCatchupMaxWords(req.catchupMaxWords());
         boolean autoSrTurnedOn = false;
@@ -347,7 +340,7 @@ public class GamificationService {
         return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier(),
                 cfg.getWrongReadMs(), cfg.getCorrectAdvanceMs(), cfg.isAutoSrEnabled(), cfg.getAutoSrSince(),
                 readBattleTuning(cfg.getBattleTuning()), cfg.getPixelStyle(),
-                cfg.getSrsMode(), cfg.getCatchupMaxAssignments(), cfg.getCatchupMaxWords());
+                cfg.getCatchupMaxAssignments(), cfg.getCatchupMaxWords());
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();
