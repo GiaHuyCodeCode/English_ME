@@ -34,6 +34,9 @@ Mỗi `Assignment.type` bắt buộc phải thỏa mãn `ASSIGNMENT_VALIDATION_R
 | `repetition` | Spaced Repetition | `vocabCards` không rỗng **hoặc** `keywords` không rỗng **hoặc** có `passage` |
 
 **Lưu ý tương thích legacy:**
+- Bài Nghe chép có thể kèm câu hỏi nghe hiểu ở `Assignment.questions` (`kind` `choice` hoặc `gap`, `accept[]`, `plays`). Điểm bài nộp vẫn là điểm nghe chép; điểm nghe hiểu do server chấm lại và lưu ở `details.comprehension`, không lấy từ client.
+- Câu Nghe chép có thể cắt từ video YouTube (`videoId`, `startTime`/`endTime` tính bằng giây trong video). Video chỉ được nhúng bằng trình phát chính thức, không tải về.
+- Sổ lỗi nghe không có bảng riêng: tính lại từ `dictationResults` đã lưu (`src/lib/listening-errors.ts`); tiến độ "đã sửa" lưu ở trình duyệt học viên.
 - `DictationSentence.id` hỗ trợ `string | number` (`string` UUID cho Shadowing, `number` cho Dictation legacy).
 - Khi đồng bộ lên Google Sheets, `dictation` & `shadowing` dùng `passage` để lưu JSON của `sentences[]`; `grammar` đóng gói `{ pdfUrl, linkedAssignmentId }` vào `passage`.
 
