@@ -168,3 +168,16 @@ test('every fact room has readable text and never hints at a legend before the g
     assert.notEqual(factTheme(hero, 0, 'normal', HERO_PALETTE[hero.id]).plate, RANKS.huyen_thoai.hue);
   }
 });
+
+test('the series room never shows a hero the student does not own', async () => {
+  const { revealedHeroIds, seriesPosters } = await import('../components/gacha/opening/fact-stage.ts');
+  for (const hero of HERO_CATALOG) {
+    const mates = HERO_CATALOG.filter((h) => h.work === hero.work && h.id !== hero.id);
+    assert.deepEqual(seriesPosters(hero, new Set()), { owned: [], locked: Math.min(4, mates.length) });
+    const one = mates.at(-1);
+    if (one) assert.deepEqual(seriesPosters(hero, new Set([one.id, hero.id])).owned.map((h) => h.id), [one.id]);
+  }
+  // A new hero still waiting in the queue is not revealed early; a duplicate is already known.
+  const seen = revealedHeroIds([{ heroId: 'a' }, { heroId: 'b' }, { heroId: 'c' }], [{ heroId: 'b', isNew: true }, { heroId: 'c', isNew: false }]);
+  assert.deepEqual([...seen], ['a', 'c']);
+});

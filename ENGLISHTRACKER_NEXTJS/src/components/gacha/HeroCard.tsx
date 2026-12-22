@@ -143,7 +143,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
             <p className="truncate text-xs text-white/80">{hero.work}</p>
             <FactionTag school={hero.school} />
             <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
+              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.en}
             </span>
             <span className="flex items-center gap-2">
               <FormCrest star={card.star} size={26} />

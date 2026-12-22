@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, CheckCircle2, PackageOpen, Swords } from 'lucide-react';
 import { CoinTips } from '@/components/gacha/CoinTips';
@@ -10,6 +10,7 @@ import { CollectionGrid } from '@/components/gacha/CollectionGrid';
 import { HeroChest } from '@/components/gacha/HeroChest';
 import { gachaEnabled, clearLegacyDeck } from '@/lib/gacha/rollout';
 import { OpeningHost } from '@/components/gacha/OpeningHost';
+import { revealedHeroIds } from '@/components/gacha/opening/fact-stage';
 import { ChestGuideDialog } from '@/components/gacha/ChestGuideDialog';
 import { STARTER_CHESTS } from '@/components/gacha/StarterPicker';
 import { HelpButton } from '@/components/onboarding/HelpButton';
@@ -154,6 +155,9 @@ export default function TuiMePage() {
     }
   };
 
+  // Heroes won in this batch but not revealed yet must not show up in an earlier scene.
+  const ownedIds = useMemo(() => revealedHeroIds(state.cards, queue.map((q) => q.result)), [state.cards, queue]);
+
   const done = async () => {
     const r = queue[0]?.result;
     setQueue((q) => q.slice(1));
@@ -287,7 +291,7 @@ export default function TuiMePage() {
 
       {loaded && !result && <ChestGuideDialog context="bag" />}
       <ScrollTopButton />
-      <OpeningHost result={result} factMode={state.config.factMode} pityBefore={queue[0]?.pityBefore ?? 0} bagKind={bagKind} onDone={done} queueLeft={Math.max(0, queue.length - 1)} autoSkip={skipAll} onSkipAll={() => setSkipAll(true)} />
+      <OpeningHost result={result} ownedIds={ownedIds} factMode={state.config.factMode} pityBefore={queue[0]?.pityBefore ?? 0} bagKind={bagKind} onDone={done} queueLeft={Math.max(0, queue.length - 1)} autoSkip={skipAll} onSkipAll={() => setSkipAll(true)} />
     </main>
     </div>
   );

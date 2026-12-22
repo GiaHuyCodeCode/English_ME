@@ -3,7 +3,7 @@ import { SCHOOLS } from '../../exercises/vocabulary-blocks/hero-schools';
 import { PFX } from '../../exercises/vocabulary-blocks/pixel-fx-catalog';
 import { PFX_COST_MS } from '../../exercises/vocabulary-blocks/pixel-fx-cost';
 import type { PfxName } from '../../exercises/vocabulary-blocks/pixel-fx-protocol';
-import { HERO_CATALOG, type HeroCatalogEntry } from '../../../lib/gacha/catalog';
+import { HERO_CATALOG, heroesByWork, type HeroCatalogEntry } from '../../../lib/gacha/catalog';
 import type { Fact, Text } from '../../../lib/gacha/facts';
 import { FACTION_COLORS } from '../../../lib/gacha/factions';
 import { RANKS, rankOfSchool, type RankId } from '../../../lib/gacha/rank';
@@ -295,4 +295,27 @@ export function factTheme(
     frame = gold ? GOLD : main;
   }
   return { plate, frame, ink: onAccent(plate), frameInk: onAccent(frame) };
+}
+
+/**
+ * The posters of the series room, at most four. Only heroes the student already owns are shown; the others are
+ * counted as locked cards and never named, so the room gives nothing away.
+ */
+export function seriesPosters(
+  hero: Pick<HeroCatalogEntry, 'id' | 'work'>,
+  ownedIds: ReadonlySet<string>,
+): { owned: HeroCatalogEntry[]; locked: number } {
+  const mates = heroesByWork(hero.work).filter((h) => h.id !== hero.id);
+  const owned = mates.filter((h) => ownedIds.has(h.id)).slice(0, 4);
+  return { owned, locked: Math.min(4, mates.length) - owned.length };
+}
+
+/** Heroes the student has already seen: the chest, minus the new ones still waiting in this batch of openings. */
+export function revealedHeroIds(
+  cards: readonly { heroId: string }[],
+  waiting: readonly { heroId: string; isNew: boolean }[],
+): Set<string> {
+  const ids = new Set(cards.map((c) => c.heroId));
+  for (const r of waiting) if (r.isNew) ids.delete(r.heroId);
+  return ids;
 }

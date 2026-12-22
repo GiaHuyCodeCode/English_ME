@@ -23,7 +23,8 @@ import { LID_POP_AT, playBeat, playLidPop } from './audio';
 import { MpSurge } from './MpSurge';
 import { StarUpCeremony } from './StarUpCeremony';
 import { SpinCard } from './SpinCard';
-import { FactStageHud, seriesMates } from './FactStageHud';
+import { FACTION_ICON } from '../FactionCrest';
+import { FactStageHud } from './FactStageHud';
 import { formLabel } from '@/lib/gacha/forms';
 import { companionFx, pityCue } from './cues';
 import { HERO_WEAPON_FORGE } from '@/lib/weapon-forge';
@@ -35,6 +36,7 @@ import {
   onAccent,
   openingAriaLabel,
   resolveStageTone,
+  seriesPosters,
 } from './fact-stage';
 import {
   buildTimeline,
@@ -75,9 +77,13 @@ interface Props {
   /** The student chose to skip every remaining scene: this one goes straight to its stage. */
   autoSkip?: boolean;
   onSkipAll?: () => void;
+  /** Heroes the student already owns and has seen; the series room shows no other. */
+  ownedIds?: ReadonlySet<string>;
 }
 
-export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone, queueLeft = 0, autoSkip = false, onSkipAll }: Props) {
+const NONE_OWNED: ReadonlySet<string> = new Set();
+
+export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUONG', onDone, queueLeft = 0, autoSkip = false, onSkipAll, ownedIds = NONE_OWNED }: Props) {
   const hero = heroEntry(result.heroId);
   const pityHit = result.legendary && pityBefore >= 9 && result.pityAfter === 0;
   const cue = pityCue(pityBefore, pityHit);
@@ -218,10 +224,10 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
     img.src = `/heroes/art/${result.heroId}.webp`;
     preloadHeroSprite(result.heroId, form);
     // The last room hangs the series mates on its wall: draw them one at a time while the chest is still closed.
-    const mates = hero ? seriesMates(hero) : [];
+    const mates = hero ? seriesPosters(hero, ownedIds).owned : [];
     const timers = mates.map((h, i) => window.setTimeout(() => preloadHeroSprite(h.id, 1), 400 + i * 250));
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [result.heroId, form, hero]);
+  }, [result.heroId, form, hero, ownedIds]);
 
   const step = phase === 'play' ? activeStep(steps, t) : null;
   const stepKindRef = useRef<BeatKind | null>(step?.kind ?? null);
@@ -381,6 +387,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   const showBanner = kind === 'banner' || kind === 'mpSurge' || kind === 'finale' || kind === 'toChest' || phase === 'done';
   const finaleOn = kind === 'finale' || kind === 'toChest' || phase === 'done';
   const rank = RANKS[hero.rank];
+  const Emblem = FACTION_ICON[hero.school];
   const factIndex = step?.factIndex ?? 0;
   const tone = resolveStageTone({
     kind: kind ?? (phase === 'bag' ? 'bag' : 'finale'),
@@ -481,6 +488,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
               isNew={result.isNew}
               reducedMotion={reduced.current}
               beatElapsed={Math.max(0, t - step.at)}
+              ownedIds={ownedIds}
             />
           )}
           {kind === 'tear' && (
@@ -531,7 +539,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
               {/* Rank, style and series are already on the board; only Huyền Thoại earns a second mention. Laid out before the finale so nothing jumps. */}
               {hero.rank === 'huyen_thoai' && (
                 <div className={`${styles.finale} ${finaleOn ? styles.finaleOn : ''}`} data-rank={hero.rank}>
-                  <span className={styles.tierBadge}>{rank.icon} {rank.vi}</span>
+                  <span className={styles.tierBadge}><Emblem aria-hidden="true" size="1.2em" strokeWidth={2.5} /> {rank.en}</span>
                 </div>
               )}
               {!result.isNew && (kind === 'mpSurge' || finaleOn) && <MpSurge gained={result.mpGained} />}

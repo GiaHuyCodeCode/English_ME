@@ -1,12 +1,12 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { Crown, Flag, Ghost, HandFist, Lightbulb, Moon, Star, Swords, type LucideIcon } from 'lucide-react';
+import { Crown, Flag, Ghost, HandFist, Lightbulb, Lock, Moon, Star, Swords, type LucideIcon } from 'lucide-react';
 import { HERO_PALETTE } from '@/components/exercises/vocabulary-blocks/hero-palettes';
-import { heroesByWork, type HeroCatalogEntry } from '@/lib/gacha/catalog';
+import type { HeroCatalogEntry } from '@/lib/gacha/catalog';
 import type { Fact, Text } from '@/lib/gacha/facts';
 import { RANK_ORDER, RANKS, type RankId } from '@/lib/gacha/rank';
-import { onAccent, resolveFactDisplay, shouldRevealVi, type FactTheme, type StageTone } from './fact-stage';
+import { onAccent, resolveFactDisplay, seriesPosters, shouldRevealVi, type FactTheme, type StageTone } from './fact-stage';
 import { FACTION_ICON } from '../FactionCrest';
 import { HeroSprite } from '../HeroSprite';
 import styles from './FactStageHud.module.css';
@@ -15,11 +15,6 @@ const RANK_ICON: Readonly<Record<RankId, LucideIcon>> = {
   cong_pha: HandFist, dai_ma_vuong: Moon, chua_te: Crown, kiem_thanh: Swords,
   linh_vuong: Ghost, hien_gia: Lightbulb, hiep_si_doan: Flag, huyen_thoai: Star,
 };
-
-/** Posters on the wall of the last room: up to four heroes of the same series, never the one in the chest. */
-export function seriesMates(hero: Pick<HeroCatalogEntry, 'id' | 'work'>): HeroCatalogEntry[] {
-  return heroesByWork(hero.work).filter((h) => h.id !== hero.id).slice(0, 4);
-}
 
 interface Props {
   hero: HeroCatalogEntry;
@@ -32,10 +27,12 @@ interface Props {
   isNew: boolean;
   reducedMotion: boolean;
   beatElapsed: number;
+  /** Heroes the student already owns; any other hero of the series stays a locked card. */
+  ownedIds: ReadonlySet<string>;
 }
 
 /** The lit room at the end of the corridor. Each fact has its own colours and its own picture, over a dark shelf with one supporting detail. */
-export function FactStageHud({ hero, fact, factIndex, tone, theme, palette, speed, isNew, reducedMotion, beatElapsed }: Props) {
+export function FactStageHud({ hero, fact, factIndex, tone, theme, palette, speed, isNew, reducedMotion, beatElapsed, ownedIds }: Props) {
   const [dark, main, hot] = palette;
   const viVisible = shouldRevealVi({ speed, isNew, reducedMotion, beatElapsed });
   const viClass = viVisible ? styles.viShown : styles.viHidden;
@@ -105,9 +102,9 @@ export function FactStageHud({ hero, fact, factIndex, tone, theme, palette, spee
       </p>
     );
   } else {
-    const mates = seriesMates(hero);
-    const cards: (HeroCatalogEntry | null)[] = [...mates];
-    cards.splice(Math.ceil(mates.length / 2), 0, null);
+    const { owned, locked } = seriesPosters(hero, ownedIds);
+    const cards: (HeroCatalogEntry | 'locked' | 'mystery')[] = [...owned, ...Array<'locked'>(locked).fill('locked')];
+    cards.splice(Math.ceil(cards.length / 2), 0, 'mystery');
     const words = (fact.clue ?? '').split('   ').filter(Boolean).map((w) => w.split(' '));
     const letters = words.reduce((n, w) => n + w.length, 0) + (words.length - 1) * 0.6;
     picture = (
@@ -115,10 +112,12 @@ export function FactStageHud({ hero, fact, factIndex, tone, theme, palette, spee
         <div className={styles.posters} aria-hidden="true" style={{ '--cards': cards.length } as CSSProperties}>
           {cards.map((h, i) => {
             const at = i - (cards.length - 1) / 2;
-            const hue = h ? (HERO_PALETTE[h.id]?.[1] ?? main) : theme.frame;
+            const known = typeof h === 'object' ? h : null;
+            const hue = known ? (HERO_PALETTE[known.id]?.[1] ?? main) : theme.frame;
+            const look = h === 'mystery' ? styles.mystery : h === 'locked' ? styles.locked : '';
             return (
-              <span key={h?.id ?? 'mystery'} className={`${styles.poster} ${h ? '' : styles.mystery}`} style={{ '--at': at, '--i': i, '--hue': hue, '--hue-ink': onAccent(hue) } as CSSProperties}>
-                {h ? <HeroSprite heroId={h.id} form={1} scale={6} eager /> : '?'}
+              <span key={i} className={`${styles.poster} ${look}`} style={{ '--at': at, '--i': i, '--hue': hue, '--hue-ink': onAccent(hue) } as CSSProperties}>
+                {known ? <HeroSprite heroId={known.id} form={1} scale={6} eager /> : h === 'locked' ? <Lock strokeWidth={2.25} /> : '?'}
               </span>
             );
           })}

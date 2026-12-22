@@ -36,16 +36,6 @@ export function HeroArt({ hero, star }: { hero: HeroCatalogEntry; star: number }
   );
 }
 
-function RankPill({ rank }: { rank: HeroCatalogEntry['rank'] }) {
-  const r = RANKS[rank];
-  return (
-    <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold normal-case leading-none tracking-normal text-white sm:gap-1.5 sm:px-2 sm:uppercase sm:tracking-wide">
-      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.hue }} />
-      <span className="truncate">{r.vi}</span>
-    </span>
-  );
-}
-
 interface Props {
   hero: HeroCatalogEntry;
   star: number;
@@ -82,8 +72,7 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
         style={{ background: `linear-gradient(to top,rgba(0,0,0,.92),color-mix(in srgb, ${FACTION_COLORS[hero.school][0]} 45%, transparent) 30%,transparent 60%)` }}
       />
       <Emblem aria-hidden="true" size={76} strokeWidth={1.25} className="pointer-events-none absolute -bottom-2 -right-3 text-white opacity-[.16]" />
-      <span className="absolute left-1.5 right-1.5 top-1.5 flex items-start justify-between gap-1 sm:left-2 sm:right-2 sm:top-2">
-        <RankPill rank={hero.rank} />
+      <span className="absolute left-1.5 right-1.5 top-1.5 flex justify-end sm:left-2 sm:right-2 sm:top-2">
         <FormCrest star={star} size={30} />
       </span>
       <span className="absolute inset-x-2.5 bottom-2 block text-left text-white">
@@ -99,10 +88,10 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
   );
   const common = `block w-full overflow-hidden ${variant === 'trading' ? 'rounded-[13px]' : 'rounded-xl'} ${className}`;
   return onClick ? (
-    <button type="button" onClick={onClick} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${rank.vi}, ${formLabel(star)}. Xem chi tiết`} className={`${common} cursor-pointer transition-transform hover:-translate-y-0.5`} style={frame}>
+    <button type="button" onClick={onClick} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${rank.en}, ${formLabel(star)}. Xem chi tiết`} className={`${common} cursor-pointer transition-transform hover:-translate-y-0.5`} style={frame}>
       {inner}
     </button>
   ) : (
-    <div className={common} style={frame} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${rank.vi}, ${formLabel(star)}`}>{inner}</div>
+    <div className={common} style={frame} aria-label={`${hero.name}, ${SCHOOLS[hero.school].name}, ${rank.en}, ${formLabel(star)}`}>{inner}</div>
   );
 }
