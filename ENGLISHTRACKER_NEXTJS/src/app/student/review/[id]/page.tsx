@@ -20,6 +20,7 @@ import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { parseSentences } from '@/lib/lesson-audio';
+import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { savedComprehension } from '@/lib/listening-questions';
 import type { DictationSentence } from '@/lib/types';
 import { GrammarPdfExercise } from '@/components/exercises/GrammarPdfExercise';
@@ -363,6 +364,7 @@ export default function StudentReviewPage() {
                 <Headphones className="w-4 h-4 text-primary" />
                 <h2 className="text-base font-semibold text-foreground">Nội dung bài nghe</h2>
               </div>
+              {dictationSentences[0]?.videoId && <YoutubeEmbed videoId={dictationSentences[0].videoId} className="border-b border-border p-4" />}
               {savedComprehension(submission.details) && (
                 <p className="border-b border-border px-5 py-3 text-sm text-muted-foreground">
                   Nghe hiểu: <span className="font-semibold text-foreground">{savedComprehension(submission.details)!.correct}/{savedComprehension(submission.details)!.total}</span> câu đúng

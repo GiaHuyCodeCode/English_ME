@@ -28,6 +28,8 @@ export interface DictationSentence {
   startTime: number;
   endTime?: number;
   audioUrl?: string;
+  /** YouTube video the sentence is cut from (startTime and endTime are seconds in that video). The video is only embedded, never downloaded. */
+  videoId?: string;
   /** Who says the sentence in a generated conversation. */
   speaker?: string;
   /** Kokoro voice id the clip was made with. */

@@ -42,6 +42,7 @@ import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { alignDictation, buildDictationHint, describeErrors } from '@/lib/dictation-scoring';
 import { parseSentences, wholeClip } from '@/lib/lesson-audio';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
+import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
 import { lessonPlays, savedComprehension, usableQuestions } from '@/lib/listening-questions';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
@@ -169,7 +170,7 @@ function DictationExercisePageContent() {
   const [savedSubmission, setSavedSubmission] = useState<Submission | null>(null);
   const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
-  const { play, playWhole, stop: stopAudio, isPlaying: isSpeaking, source: audioSource } = useSentenceAudio();
+  const { play, playWhole, stop: stopAudio, isPlaying: isSpeaking, source: audioSource, blocked: audioBlocked } = useSentenceAudio();
   const [speed, setSpeed] = useState(1.0);
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
 
@@ -471,6 +472,7 @@ function DictationExercisePageContent() {
       backHref="/"
     >
       <div className="space-y-5">
+        {!showDone && sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
         {!showDone && !needsComp && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="tabular-nums">
@@ -583,6 +585,7 @@ function DictationExercisePageContent() {
                     )}
                   </div>
                   {audioSource === 'device' && <DeviceVoiceNotice />}
+                  {audioBlocked && <p role="status" className="text-xs font-medium text-warning">Trình duyệt chưa tự phát video. Bấm nút phát trên video, hoặc bấm Nghe lại.</p>}
                 </div>
               </div>
 

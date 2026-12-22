@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { isStoredAudio } from '@/lib/lesson-audio';
+import { YoutubeLessonPanel } from '@/components/forms/YoutubeLessonPanel';
 import { ComprehensionEditor } from '@/components/forms/ComprehensionEditor';
 import { usableQuestions } from '@/lib/listening-questions';
 import { dropStaleClips } from '@/lib/tts/script';
@@ -673,6 +674,7 @@ export function DictationForm({
 
   const [sentences, setSentences] = useState<DictationSentence[]>(initSentences());
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => (Array.isArray(initialData?.questions) ? initialData.questions : []));
+  const [source, setSource] = useState<'ai' | 'youtube'>(() => (initSentences().some((s: DictationSentence) => s.videoId) ? 'youtube' : 'ai'));
   const [error, setError] = useState('');
   const [isMakingVoice, setIsMakingVoice] = useState(false);
   const [createShadowing, setCreateShadowing] = useState(false);
@@ -728,7 +730,14 @@ export function DictationForm({
       setError('Có câu hỏi nghe hiểu chưa đủ nội dung (thiếu câu hỏi, đáp án hoặc lựa chọn). Hãy hoàn thiện hoặc xóa.');
       return;
     }
-    if (comprehension.length > 0 && !validSentences.every((s) => isStoredAudio(s.audioUrl))) {
+    if (source === 'youtube') {
+      const bad = validSentences.findIndex((s) => !s.videoId || !(s.endTime && s.endTime > s.startTime));
+      if (bad >= 0) {
+        setError(`Câu ${bad + 1} chưa có mốc video hợp lệ. Hãy tạo câu từ phụ đề và kiểm tra mốc bắt đầu, kết thúc.`);
+        return;
+      }
+    }
+    if (comprehension.length > 0 && source === 'ai' && !validSentences.every((s) => isStoredAudio(s.audioUrl))) {
       setError('Câu hỏi nghe hiểu cần giọng đọc AI cho cả bài. Hãy bấm Tạo giọng đọc cho mọi câu.');
       return;
     }
@@ -738,7 +747,7 @@ export function DictationForm({
       questions: comprehension,
       sentences: validSentences,
       passage: JSON.stringify(validSentences),
-      createShadowing,
+      createShadowing: source === 'ai' && createShadowing,
     });
   };
 
@@ -770,7 +779,23 @@ export function DictationForm({
         />
       </Field>
 
-      <LessonVoicePanel sentences={sentences} onChange={setSentences} onBusyChange={setIsMakingVoice} />
+      <div role="group" aria-label="Nguồn âm thanh" className="flex flex-wrap gap-2">
+        {([['ai', 'Giọng đọc AI từ kịch bản'], ['youtube', 'Video YouTube']] as const).map(([value, label]) => (
+          <Button key={value} variant={source === value ? 'primary' : 'outline'} size="sm" aria-pressed={source === value} className="min-h-11" onClick={() => {
+            if (value === source) return;
+            if (value === 'ai') setSentences((prev) => prev.map((x) => ({ ...x, videoId: undefined, startTime: 0, endTime: undefined })));
+            setSource(value);
+          }}>
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      {source === 'ai' ? (
+        <LessonVoicePanel sentences={sentences} onChange={setSentences} onBusyChange={setIsMakingVoice} />
+      ) : (
+        <YoutubeLessonPanel sentences={sentences} onChange={setSentences} />
+      )}
 
       <ComprehensionEditor questions={questions} onChange={setQuestions} />
 
@@ -850,14 +875,15 @@ export function DictationForm({
           <input
             type="checkbox"
             id="createShadowing"
-            checked={createShadowing}
+            checked={source === 'ai' && createShadowing}
+            disabled={source === 'youtube'}
             onChange={(e) => setCreateShadowing(e.target.checked)}
             className="mt-0.5 w-4 h-4 accent-primary"
           />
           <span className="text-xs space-y-0.5">
             <span className="font-semibold text-foreground block">Tạo kèm bài Shadowing</span>
             <span className="text-muted-foreground block">
-              Tự động tạo thêm một bài luyện nói dùng chung danh sách câu này.
+              {source === 'youtube' ? 'Chưa dùng được với bài từ video YouTube.' : 'Tự động tạo thêm một bài luyện nói dùng chung danh sách câu này.'}
             </span>
           </span>
         </label>

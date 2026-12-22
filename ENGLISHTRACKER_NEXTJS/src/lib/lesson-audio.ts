@@ -1,6 +1,6 @@
 import type { DictationSentence } from './types';
 
-export type Clip = { url: string; start: number; end: number };
+export type Clip = { url: string; start: number; end: number; videoId?: string };
 /** blocked: the browser wants a tap first. failed: the file cannot be loaded or decoded. */
 export type ClipEnd = 'ended' | 'stopped' | 'blocked' | 'failed';
 export type ClipEvents = { onStart?: () => void; onEnd?: (reason: ClipEnd) => void };
@@ -24,9 +24,11 @@ export function isStoredAudio(url?: string): boolean {
 
 /** The part of the lesson file that holds this sentence, or null when the device voice has to read it. */
 export function sentenceClip(s?: DictationSentence): Clip | null {
-  if (!s || !isStoredAudio(s.audioUrl)) return null;
+  if (!s) return null;
   const start = Number(s.startTime) || 0;
   const end = Number(s.endTime);
+  if (s.videoId && /^[\w-]{11}$/.test(s.videoId)) return end > start ? { url: `youtube:${s.videoId}`, start, end, videoId: s.videoId } : null;
+  if (!isStoredAudio(s.audioUrl)) return null;
   return end > start ? { url: s.audioUrl as string, start, end } : null;
 }
 
@@ -39,7 +41,7 @@ export function wholeClip(sentences: DictationSentence[]): Clip | null {
     return c && c.url === first?.url && (!prev || (c.start >= prev.end - 0.01 && c.start - prev.end < 1));
   });
   if (!first || !continuous) return null;
-  return { url: first.url, start: first.start, end: (clips[clips.length - 1] as Clip).end };
+  return { url: first.url, start: first.start, end: (clips[clips.length - 1] as Clip).end, ...(first.videoId ? { videoId: first.videoId } : {}) };
 }
 
 type MediaElement = Pick<HTMLAudioElement, 'play' | 'pause' | 'src' | 'currentTime' | 'playbackRate'>;

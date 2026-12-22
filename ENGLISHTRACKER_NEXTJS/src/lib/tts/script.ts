@@ -82,6 +82,7 @@ export function isClipCurrent(s: DictationSentence): boolean {
 /** Takes the audio off edited sentences and unplayable links, so learners never hear something else than the text they must type. */
 export function dropStaleClips(sentences: DictationSentence[]): DictationSentence[] {
   return sentences.map((s) => {
+    if (s.videoId) return s.endTime && s.endTime > s.startTime ? s : { ...s, videoId: undefined, startTime: 0, endTime: undefined };
     if (isStoredAudio(s.audioUrl) && isClipCurrent(s)) return s;
     // A link typed by hand (YouTube, .mp3) is never played; the lesson reads with the device voice until a voice is made.
     return { ...s, audioUrl: '', startTime: 0, endTime: undefined, clipKey: undefined };
