@@ -1,6 +1,6 @@
 # Kế hoạch chiêu thức PixelFX, bản 3
 
-Bản này thay cho bản 2. **Đã duyệt** theo thứ tự ở mục 6.
+Bản này thay cho bản 2. **Đã duyệt** và **đã làm xong đợt 0–5** cho cả 100 hero. Phần làm khác kế hoạch nằm ở mục 10.
 
 **Mục tiêu:** đòn nào cũng trúng boss, có sức nặng, và nhìn màu là biết hero nào đang đánh.
 
@@ -315,3 +315,28 @@ Hai người độc lập, không tham gia viết code và không xem nhận xé
 1. Kế hoạch và thứ tự ở mục 6 đã được duyệt.
 2. Enter giữ nguyên là bỏ qua.
 3. Đợt 1 gồm cả các đòn hụt phía trước boss.
+4. Không quay video duyệt ở đợt 3; làm thẳng toàn bộ kế hoạch.
+
+---
+
+## 10. Đã làm
+
+| Phần | Kết quả | Nơi sửa |
+|---|---|---|
+| **Dấu ấn** | Mỗi câu đúng để lại một dấu 7×7 px trên thân boss, đủ bốn dấu thì đập nhịp, ulti làm chúng nổ dây chuyền | `battle-marks.ts` |
+| **Leo thang** | Từ câu 3 dư ảnh dày hơn, câu 4 vũ khí rực màu. Gõ đều tay được dư ảnh dày ngay | `BattleVfxCanvas.tsx` |
+| **Ulti ★1–★4** | Đổi 126 vị trí hiệu ứng để khớp tên chiêu, vẽ mới 11 FX | `ulti-casts-a.ts`, `ulti-casts-b.ts`, `fx/signature/` |
+| **Dư chấn** | Nhịp cuối riêng cho từng hero ở ★2–★4 | `ulti-aftershock.ts` |
+| **Trạng thái trên boss** | Cháy, đóng băng, hóa đá... phủ đúng hình boss, không vẽ một hình người thay thế | `pixel-fx-layer.ts` |
+| **Hạ boss** | Boss gục xuống rồi tan theo hệ, bằng chính hình của nó | `boss-defeat.ts` |
+| **Âm thanh** | Đòn kết có tiếng theo hệ, nhạc lặng 130 ms trước cú chốt của hero nặng ký | `audio.ts` |
+| **Màn rộng** | Hiệu ứng toàn màn phủ kín khung ở 1440 px | `core/fx.js`, `impact-frame.js` |
+
+**Khác kế hoạch**
+- ★4 dùng lại hình đòn chốt của ★1 ở cùng cỡ với nhiều hero; khác biệt nằm ở nền, màu theo sao và dư chấn.
+- Boss lùi tối đa 8 px ở ulti, 3–5 px ở đòn thường.
+- ★3 của Sukuna đổi tên từ "CLEAVE" sang "FUGA" cho khớp mũi tên lửa.
+
+**Duyệt:** chuyên viên UI đạt ở lượt 2. Chuyên viên PixelFX nêu lỗi ở ba lượt, đều đã sửa; điều kiện đạt cuối cùng (mặt trời ★4 của Escanor to bằng ★3) đã có ảnh đối chiếu.
+
+**Chưa kiểm được:** độ mượt trên iPhone thật.

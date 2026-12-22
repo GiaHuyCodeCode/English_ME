@@ -220,4 +220,5 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   phoenixRebirth: at(111, true, 145),
   blackFlameInk: at(110, true, 140),
   circleInversion: at(0, false, 0, 39),
+  mugetsu: at(0, false, 0, 40),
 };

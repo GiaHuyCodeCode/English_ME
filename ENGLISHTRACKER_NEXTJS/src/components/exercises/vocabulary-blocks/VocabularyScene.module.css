@@ -147,7 +147,26 @@
   opacity: .55;
 }
 
-.arena .monster[data-cleared] { opacity: 0; }
+/* Hidden once its own pixels have come apart (boss-defeat.ts). */
+.arena .monster[data-cleared] { opacity: 0; transition: opacity 0s .8s; }
+@media (prefers-reduced-motion: reduce) { .arena .monster[data-cleared] { transition: none; } }
+
+/* The brands the hero leaves on the boss (battle-marks.ts): same box as the boss sprite, moving with it. */
+.bossMarks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+/* Four brands: the next right answer is the ultimate. */
+.bossMarks[data-full] { animation: marksReady .9s steps(3, end) infinite alternate; }
+@keyframes marksReady { to { opacity: .55; } }
+.arena[data-driving] .bossMarks { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bossMarks[data-full] { animation: none; } }
 
 .energyShield {
   display: none;

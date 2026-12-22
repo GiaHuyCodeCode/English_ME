@@ -1,6 +1,6 @@
 // Pixel-art effects from the vendored pixelfx library (src/lib/pixelfx, MIT), drawn on a low-res frame
 // whose pixels match the 64x48 sprites, then scaled up with nearest-neighbour filtering.
-import { createFrame, clearFrame, createFx, composite, chibiSilhouetteProxy, PAL } from '../../../lib/pixelfx/core/index.js';
+import { createFrame, clearFrame, createFx, composite, chibiSilhouetteProxy, actorFromPixels, PAL } from '../../../lib/pixelfx/core/index.js';
 import { PFX } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import { PFX_CONTACT, type FxContact } from './pixel-fx-contact';
@@ -75,11 +75,29 @@ export interface PixelSpawn {
   layer?: FxRenderLayer;
   /** Which silhouette proxy to attach if mod.meta.actor is truthy. */
   actorProxy?: 'hero' | 'boss';
+  /** Placed to the pixel (an effect worn by the boss's own body): no snapping to the floor, no fitting. */
+  exact?: boolean;
+  /** Draw it this many times its size (a screen cover on an arena wider than its drawing). */
+  zoom?: number;
   /** A repeat tile of a full-screen effect: dropped first when frames run slow. */
   extraTile?: boolean;
   /** When true, suppresses full-screen transitions/* cues inside technique() (used on normal attacks & ulti combo beats). */
   suppressTransitions?: boolean;
 }
+
+/** The boss as it stands on stage, in art px: its solid pixels, and where its feet are from the point blows aim at. */
+export interface BossBody {
+  w: number;
+  h: number;
+  rgba: Uint8ClampedArray;
+  dx: number;
+  dy: number;
+}
+
+/** Effects worn by a body: with the real one at hand they dress it, instead of drawing a stand-in over it. */
+const WORN = new Set<unknown>(
+  Object.values(PFX).filter((m) => m.meta?.actor && m.meta.tags?.some((tag: string) => tag === 'status' || tag === 'spawn')),
+);
 
 const TRANSITION_FX_NAMES: ReadonlySet<string> = new Set([
   'blinds', 'burnAway', 'crtOff', 'diamondWipe', 'glitchWipe',
@@ -88,6 +106,8 @@ const TRANSITION_FX_NAMES: ReadonlySet<string> = new Set([
 const isTransitionMod = (fxName: string, mod?: FxModule) =>
   TRANSITION_FX_NAMES.has(fxName) || Boolean(mod?.meta?.tags?.includes('transition'));
 
+/** Up to this much wider than its drawing, an arena gets one enlarged weather tile instead of two. */
+const MAX_ZOOM = 1.35;
 const MAX_LIVE_BACK = 8;
 const MAX_LIVE_FRONT = 12;
 /**
@@ -409,6 +429,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
   // Time owed to effects while painting is skipped on half-rate frames, and a spawn that must show at once.
   let carry = 0;
   let fresh = false;
+  let body: { actor: unknown; dx: number; dy: number } | null = null;
   /** Plays (if `play` and it fits) or drops the blow's waiting school slash. */
   const flushSlash = (playIt: boolean) => {
     const p = pendingSlash;
@@ -449,19 +470,19 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const onFloor = !at.sky && at.dropFromY === undefined && (hasHeight || standsOnFloor(mod));
     const isFullScreen = Boolean(mod.meta?.tags?.includes('weather') || mod.meta?.tags?.includes('transition'));
     let x1 = at.x / s + (at.dx ?? 0);
-    if (!isFullScreen && !at.travelFrom && arenaW > 24) {
+    if (!at.exact && !isFullScreen && !at.travelFrom && arenaW > 24) {
       x1 = Math.max(12, Math.min(arenaW - 12, x1));
     }
-    let y1 = (onFloor ? floor : at.y / s) + (at.dy ?? 0);
-    if (!isFullScreen && !at.sky && arenaH > 24) {
+    let y1 = (onFloor && !at.exact ? floor : at.y / s) + (at.dy ?? 0);
+    if (!at.exact && !isFullScreen && !at.sky && arenaH > 24) {
       y1 = Math.max(14, Math.min(arenaH - 4, y1));
     }
     // A tall effect is drawn small enough to stand under the top of the arena instead of losing its head.
     const contact = CONTACT_OF.get(mod);
     const rise = contact?.forward ? undefined : contact?.rise;
-    const fitScale = rise && arenaH > 24 && !at.sky && y1 - 2 < rise ? Math.max(MIN_FIT, (y1 - 2) / rise) : undefined;
+    const fitScale = !at.exact && rise && arenaH > 24 && !at.sky && y1 - 2 < rise ? Math.max(MIN_FIT, (y1 - 2) / rise) : undefined;
     const heart = HEART_OF.get(mod);
-    if (heart && !at.sky) y1 = at.y / s + heart * (fitScale ?? 1);
+    if (heart && !at.sky && !at.exact) y1 = at.y / s + heart * (fitScale ?? 1);
     if (fitScale && contact?.strike) x1 += (at.flip ? -1 : 1) * contact.strike * (1 - fitScale);
     const x0 = at.travelFrom !== undefined ? at.travelFrom / s + (at.dx ?? 0) : x1;
     const y0 =
@@ -498,6 +519,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       ...(at.actorProxy ? { actorProxy: at.actorProxy } : {}),
       ...extra,
       ...(fitScale ? { fitScale } : {}),
+      ...(at.zoom && at.zoom > 1 ? { zoom: at.zoom } : {}),
     });
     if (at.still) fx.update(Math.min(0.12, duration * 0.3)); // a held frame just after the white core
     const layer = at.layer === 'back' || at.layer === 'front' ? at.layer : undefined;
@@ -542,7 +564,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const effDir = effectiveFlip ? -1 : 1;
     const hx = at.hx ?? at.x - dir * HAND_GAP * s;
     const hy = at.hy ?? at.y;
-    const where = cue.at ?? 'boss';
+    // A screen cover is a 320x180 box drawn from its top-left corner: anchored on a fighter it hid the corner next to
+    // it under a dark block, so it always covers the whole arena.
+    const where = mod.meta?.tags?.includes('transition') ? 'screen' : (cue.at ?? 'boss');
     const motion = cue.motion ?? (cue.travel ? 'travel' : undefined);
     const isHorizTravel = motion === 'travel' || motion === 'arc';
     const isDrop = motion === 'drop';
@@ -586,9 +610,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       // action it painted a dark block from there to the arena's bottom-right corner. It is centred on the arena.
       if (m?.tags?.includes('transition') && m.size && m.origin && arenaW > 0 && arenaH > 0) {
         const [W, H] = m.size;
-        const cy = (arenaH / 2 - H / 2 + m.origin[1]) * s;
+        const zoom = Math.max(1, arenaW / W, arenaH / H);
+        const cy = (arenaH / 2 - (H / 2 - m.origin[1]) * zoom) * s;
         spawn(mod, {
-          x: (arenaW / 2 - W / 2 + m.origin[0]) * s,
+          x: (arenaW / 2 - (W / 2 - m.origin[0]) * zoom) * s,
+          zoom,
           y: cy,
           floorY: cy,
           scale: at.scale,
@@ -607,15 +633,18 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       }
       if (m?.tags?.includes('weather') && m.size && m.origin && arenaW > 0 && arenaH > 0) {
         const [W, H] = m.size;
-        const single = ultiActive || paintMs > SLOW_MS;
+        const single = ultiActive || paintMs > SLOW_MS || arenaW <= W * MAX_ZOOM;
         const nx = single ? 1 : Math.min(2, Math.ceil(arenaW / W)), ny = single ? 1 : Math.min(2, Math.ceil(arenaH / H));
+        // One tile alone is drawn large enough to reach both sides, instead of ending in a hard edge.
+        const zoom = single ? Math.max(1, arenaW / W) : 1;
         const palette = resolveCuePalette(cue.palette);
         for (let i = 0; i < nx; i++) {
           for (let j = 0; j < ny; j++) {
             spawn(mod, {
               x: (arenaW / 2 + (i - (nx - 1) / 2) * W) * s,
               y: at.y,
-              floorY: (arenaH - j * H - (H - m.origin[1])) * s,
+              floorY: (arenaH - j * H - (H - m.origin[1]) * zoom) * s,
+              zoom,
               scale: at.scale,
               // Fixed per tile, not per battle: fog, storm & co bake noise per seed (up to 240 ms), once.
               seed: weatherTileSeed(mod, i, j),
@@ -633,6 +662,13 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
         }
         return;
       }
+    }
+    if (body && !at.flip && actorProxy === 'boss' && (where === 'boss' || where === 'floor') && !isHorizTravel && WORN.has(mod)) {
+      spawn(mod, {
+        x: at.x + body.dx * s, y: at.y + body.dy * s, floorY: at.floorY, scale: at.scale, seed: at.seed, palette: resolveCuePalette(cue.palette),
+        fit, still, layer: cue.layer ?? at.layer, exact: true,
+      }, nowMs, { ...(cue.opts ?? {}), actor: body.actor });
+      return;
     }
     const contact = CONTACT_OF.get(mod);
     const extra: Record<string, unknown> = { ...(cue.opts ?? {}) };
@@ -704,6 +740,10 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       optional = false;
     },
     spawn,
+    /** The boss on stage, for the effects it wears (null: a stand-in is drawn). */
+    boss(b: BossBody | null) {
+      body = b && { actor: actorFromPixels(b.rgba, b.w, b.h), dx: b.dx, dy: b.dy };
+    },
     /** Applies the battle mode's tuning (from the next spawn on). */
     tune(t: PixelFxTuning) {
       if (t.budgetMs !== undefined && Number.isFinite(t.budgetMs) && t.budgetMs > 0) comboBudgetMs = t.budgetMs;

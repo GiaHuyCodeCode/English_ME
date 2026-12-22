@@ -88,8 +88,11 @@ export function* heroMoves() {
     yield [id, 'finisher', hero.finisher.name, hero.finisher.cues, (layer, at) => layer.technique(id, 'finisher', undefined, at, 0, true)];
     for (const star of [1, 2, 3, 4]) {
       const ulti = heroUltiAt(id, star);
-      const payoff = ulti.phases.at(-1);
+      // The strike, then what it leaves behind: both belong on the boss.
+      const last = ulti.phases.at(-1);
+      const payoff = last.aftershock ? ulti.phases.at(-2) : last;
       yield [id, `ulti ★${star}`, ulti.name, [payoff], (layer, at) => layer.cue(payoff, at, 0, 1.2)];
+      if (star === 4 && last.aftershock) yield [id, 'ulti ★4 aftershock', ulti.name, [last], (layer, at) => layer.cue(last, at, 0, 1.2)];
     }
   }
 }

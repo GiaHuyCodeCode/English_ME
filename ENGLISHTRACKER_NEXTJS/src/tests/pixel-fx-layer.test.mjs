@@ -209,7 +209,7 @@ test('every boss has its own effects and every move keeps three blows inside the
   const { DEFAULT_BOSS_ORDER } = await import('../components/exercises/vocabulary-blocks/boss-stages.ts');
   for (const id of DEFAULT_BOSS_ORDER) {
     const fx = BOSS_FX[id];
-    assert.ok(fx.charge?.meta && fx.hit?.meta && fx.ulti?.meta && fx.death?.meta, id);
+    assert.ok(fx.charge?.meta && fx.hit?.meta && fx.ulti?.meta, id);
     for (const k of [0, 1, 2]) {
       const hits = combat.bossAttackHits(combat.selectBossSkill(id, k));
       assert.equal(hits.length, 3);

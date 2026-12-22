@@ -16,7 +16,7 @@ const HALF = 22;
 const FIGURES = new Set(['giantSpirit', 'susanoo', 'titan']);
 const RINGS = new Set(['fireRing', 'frostNova', 'thunderclap', 'blackHole', 'graspingHands', 'chargeUp', 'spellCharge', 'shieldBlock', 'sleep']);
 /** Bolts and columns of light come from above the frame: being cut by its top is how they look. */
-const FROM_THE_SKY = new Set(['holyPillar', 'lightningStrike', 'smite', 'flamePillar', 'lootBeam', 'godRays', 'waterfall']);
+const FROM_THE_SKY = new Set(['bajrangGun', 'rumbling', 'thousandHands', 'holyPillar', 'lightningStrike', 'smite', 'flamePillar', 'lootBeam', 'godRays', 'waterfall']);
 /** Centres the average misreads (a long tail, a drain that flows back), set by eye. */
 const BY_EYE = { zarakiCleave: 22, iceShatter: 10, lifeSteal: 20, thirteenthForm: 8, dragonSlayer: 18, meteorRain: 12, scytheReap: 12, spinSlash: 14, titanHardening: 24 };
 const frame = createFrame(W, H);
