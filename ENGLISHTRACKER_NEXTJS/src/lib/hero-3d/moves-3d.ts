@@ -1,8 +1,9 @@
 import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
-import type { ChibiCombatPose } from './registry';
+import type { Boss3DId, ChibiCombatPose } from './registry';
 import type { Hero3DSkeleton } from './skeleton';
 import type { DanceJoints } from './dances-3d';
 import type { LivingJoints } from '@/components/exercises/vocabulary-blocks/hero-living-rhythm';
+import { applyBossKey, bossKey, bossSlotAt, type BossFrame } from './boss-poses-3d';
 import { DASH_KEYS, GUARD, TUCK, blendKeys, familyOf, mirrorKey, strikeKey, type CombatKey } from './combat-keys-3d';
 
 export interface Pose3DContext {
@@ -21,6 +22,8 @@ export interface Pose3DContext {
   blink?: boolean;
   /** Every other hit of a flurry: punch with the other hand. */
   alt?: boolean;
+  /** A boss acting: its own body for this frame, instead of the hero poses. */
+  boss?: { id: Boss3DId; frame: BossFrame };
 }
 
 /** Height of the body's middle above the hips: the back flip turns about it. */
@@ -67,6 +70,14 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   for (const joint of [rig.elbowL, rig.elbowR, rig.kneeL, rig.kneeR]) joint.rotation.set(0, 0, 0);
   rig.weaponSocketR.userData.wrist = 0;
   rig.weaponSocketL.userData.wrist = 0;
+  rig.weaponSocketR.userData.grip = 1;
+  rig.weaponSocketL.userData.grip = 1;
+
+  if (ctx.boss) {
+    const { id, frame: f } = ctx.boss;
+    applyBossKey(rig, bossKey(id, f.act, bossSlotAt(f.act, f.slot), f.kind));
+    return;
+  }
 
   if (isIdleFront) {
     const breath = time > 0 ? Math.sin(time * 4) * 0.03 : frame % 2 === 1 ? 0.025 : 0;

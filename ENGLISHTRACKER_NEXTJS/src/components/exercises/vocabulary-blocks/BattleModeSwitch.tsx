@@ -8,7 +8,7 @@ import type { BattleMode } from './battle-mode';
 export const MODES: { id: BattleMode; label: string; hint: string; Icon: LucideIcon }[] = [
   { id: 'simple', label: 'Simple', hint: 'Chỉ làm bài, không có khung chiến đấu', Icon: ListChecks },
   { id: 'normal', label: 'Normal', hint: 'Khung chiến đấu như thường lệ', Icon: Swords },
-  { id: 'cinematic', label: 'Cinematic', hint: 'Chiến đấu điện ảnh: giới thiệu boss và đại chiêu', Icon: Clapperboard },
+  { id: 'cinematic', label: 'Cinematic', hint: 'Chiến đấu điện ảnh: cận cảnh đại chiêu của Hero', Icon: Clapperboard },
 ];
 
 interface BattleModeSwitchProps {

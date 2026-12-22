@@ -55,6 +55,8 @@ Hero thuộc kiểu dàn dựng K2 (domain) **không** dùng bánh xe ở nhịp
 
 ## 3. Boss
 
+> **Đã gỡ (22/12/2026):** intro boss (3.1) và cut-away giai đoạn hai không còn trong game. Cut-in tuyệt kỹ của hero giữ nguyên. Phần dưới chỉ để tham khảo.
+
 ### 3.1 Intro boss — tối đa 2 400 ms, lần đầu mỗi ngày
 
 `bossIntroScript(bossId)` cho cả 8 boss. Mỗi boss dùng màu riêng của nó.

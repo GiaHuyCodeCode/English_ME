@@ -870,6 +870,12 @@
   animation: chargeFloorPulse 1.1s ease-out infinite;
 }
 
+/* The 3D boss has a charging stance of its own: the energy glows behind it instead of covering it. */
+.monster[data-roblox3d] .chargeFx { z-index: -1; }
+.monster[data-roblox3d] .chargeOrb, .monster[data-roblox3d] .chargeRing { left: 50%; }
+.monster[data-roblox3d] .chargeOrb { width: 46%; }
+.monster[data-roblox3d] .chargeRing { width: 64%; }
+
 /* Per-boss silhouette tweak for extra character identity during charge. */
 .arena[data-boss='shadow_monarch'] .chargeOrb {
   background: radial-gradient(circle, #090412 0%, #312e81 36%, #9333ea 68%, transparent 100%);

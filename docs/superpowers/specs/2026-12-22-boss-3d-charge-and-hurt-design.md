@@ -1,0 +1,28 @@
+# Boss 3D: charging and being hit
+
+Approved by the user 2026-12-22, with two changes to the first proposal: every boss gets its own body language
+(not three groups), and the boss cut-ins go away.
+
+## Intent
+A boss should read as a heavy body gathering power and taking blows.
+
+## Why it looked stiff
+- Charging borrowed the overhead slash, looping every 0.9 s. Winding up and dashing showed the idle stance.
+- Being hit was one frozen pose; between blows the boss snapped back to idle. A knockdown only bent its knees.
+- The 3D boss was drawn facing away from the hero.
+
+## Approaches
+- Shake and tilt the sprite: cheap, the body stays stiff. Rejected.
+- Three shared styles: less work, less character. Rejected by the user.
+- **Eight bodies on one timeline (chosen):** per-boss keys for charge, flinch and stagger; shared fall and get-up.
+
+## Design
+- `lib/hero-3d/boss-poses-3d.ts` holds the keys and the clock. Charge: coil, press (trembling), release, hold (breathing).
+  Hit: three blows in turn mixed with the boss's own flinch, then a stagger, then a recovery. Fall: thrown, lands, lies,
+  sits up, kneels, stands, on the timing of `FALL` in `boss-art.ts`.
+- Trunk moves first; head, arms and cloth arrive late. The lowest point of the body is always put on the floor.
+- Frames are baked into a cache of their own (`MAX_BOSS_FRAMES`) and warmed while the arena is idle.
+- Removed: the boss intro and the phase-two cut-away. The hero's ultimate cut-away stays.
+
+## Non-goals
+Damage, exchange timing, attack effects, the classic pixel boss, the boss's laugh.
