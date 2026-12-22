@@ -12,39 +12,44 @@ import {
 import { isAssignmentVisibleToStudent, PERSONAL_SR_PREFIX } from './quest-map';
 import { parseCustomDate, toLocalDateString } from './utils';
 
+/** Most due words one review session holds (same cap as the server's personal due list). */
+export const PERSONAL_DUE_CAP = 30;
+
 /**
- * Personal SRS mode: the words this student already learned and that are due today, grouped by the lesson they came
- * from, as one mission card per lesson ("SR lần 1 · V27-28"). The card opens the student's own due-words review.
+ * Personal SRS mode: ONE mission card for the words this student already learned and that are due today (most
+ * overdue first, at most the session cap, as the server picks them). Titled by the lesson when they all come from one
+ * ("SR lần 1 · V27-28"), else by the count. It opens the student's own due-words review, which is one session whatever
+ * lesson the words came from, so a student with many old lessons gets one card, never one per old lesson.
  */
 export function personalReviewMissions(studentName: string, today: string = toLocalDateString()): Assignment[] {
-  const due = getStudentVocabProgress(studentName).filter(
-    (p) => p.stage >= 1 && p.lastReviewed && p.nextReviewDate && toLocalDateString(p.nextReviewDate) <= today,
-  );
+  const due = getStudentVocabProgress(studentName)
+    .filter((p) => p.stage >= 1 && p.lastReviewed && p.nextReviewDate && toLocalDateString(p.nextReviewDate) <= today)
+    .sort((a, b) => a.nextReviewDate.localeCompare(b.nextReviewDate))
+    .slice(0, PERSONAL_DUE_CAP);
   if (due.length === 0) return [];
   const lessons = getAssignments()
     .filter((a) => a.type === 'vocabulary' && a.vocabCards?.length)
     .sort((a, b) => parseCustomDate(a.createdAt).getTime() - parseCustomDate(b.createdAt).getTime());
-  const groups = new Map<string, { lesson?: Assignment; stage: number; cards: NonNullable<Assignment['vocabCards']> }>();
+  const sources = new Set<string>();
+  const cards: NonNullable<Assignment['vocabCards']> = [];
   for (const p of due) {
     const key = (p.word || '').trim().toLowerCase();
-    const lesson = lessons.find((l) => l.vocabCards!.some((c) => c.id === p.wordId || c.word.trim().toLowerCase() === key));
-    const card = lesson?.vocabCards!.find((c) => c.id === p.wordId || c.word.trim().toLowerCase() === key);
-    const groupId = lesson?.id ?? 'other';
-    const group = groups.get(groupId) ?? { lesson, stage: p.stage, cards: [] };
-    group.stage = Math.min(group.stage, p.stage);
-    group.cards.push(card ?? { id: p.wordId, word: p.word ?? '', synonyms: [], meaning: '', example: '' });
-    groups.set(groupId, group);
+    const matches = (c: { id: string; word: string }) => c.id === p.wordId || c.word.trim().toLowerCase() === key;
+    const lesson = lessons.find((l) => l.vocabCards!.some(matches));
+    sources.add(lesson?.id ?? 'other');
+    cards.push(lesson?.vocabCards!.find(matches) ?? { id: p.wordId, word: p.word ?? '', synonyms: [], meaning: '', example: '' });
   }
-  const now = new Date().toISOString();
-  return Array.from(groups.entries()).map(([groupId, g]) => ({
-    id: `${PERSONAL_SR_PREFIX}${groupId}`,
-    title: `SR lần ${g.stage} · ${g.lesson?.title ?? 'Từ cần ôn'}`,
+  const stage = Math.min(...due.map((p) => p.stage));
+  const onlyLesson = sources.size === 1 ? lessons.find((l) => l.id === Array.from(sources)[0]) : undefined;
+  return [{
+    id: `${PERSONAL_SR_PREFIX}${onlyLesson?.id ?? 'today'}`,
+    title: onlyLesson ? `SR lần ${stage} · ${onlyLesson.title}` : `SR lần ${stage} · ${cards.length} từ cần ôn`,
     type: 'repetition' as const,
     skill: 'Repetition' as const,
-    createdAt: now,
+    createdAt: new Date().toISOString(),
     isHidden: false,
-    vocabCards: g.cards,
-  }));
+    vocabCards: cards,
+  }];
 }
 
 /** What a student's mission board is made of: lessons they owe, lessons done, and spaced-repetition decks due today. */

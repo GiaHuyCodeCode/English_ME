@@ -42,7 +42,7 @@ test('new student: a review deck of words they never learned stays off the board
   const open = [];
   assert.deepEqual(load({ assignments: lessons, catchupOpen: open }).all, ['today']);
   const learned = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(1), nextReviewDate: at(0) }];
-  assert.deepEqual(load({ assignments: lessons, catchupOpen: open, vocabProgress: learned }).all, ['personal-sr:other', 'rep-old', 'today']);
+  assert.deepEqual(load({ assignments: lessons, catchupOpen: open, vocabProgress: learned }).all, ['personal-sr:today', 'rep-old', 'today']);
 });
 
 test('teacher moves a vocabulary lesson to yesterday: the new student still sees only today\'s lessons and the one catch-up', () => {
@@ -101,7 +101,7 @@ test('personal mode: the class daily-review decks never show, even when the stud
     lesson('daily-review-2026-12-16', 'repetition', 6, { vocabCards: [{ id: 'c1', word: 'apple' }] }),
   ];
   const learned = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(1), nextReviewDate: at(0) }];
-  assert.deepEqual(load({ srsMode: 'personal', assignments: decks, vocabProgress: learned }).all, ['personal-sr:other'], 'only the student\'s own single review, not three class decks');
+  assert.deepEqual(load({ srsMode: 'personal', assignments: decks, vocabProgress: learned }).all, ['personal-sr:today'], 'only the student\'s own single review, not three class decks');
   assert.equal(load({ srsMode: 'class', assignments: decks, vocabProgress: learned }).all.length, 3);
 });
 
@@ -127,4 +127,22 @@ test('the personal review card opens the student\'s own due-words review and is 
   assert.equal(card.title, 'SR lần 1 · V27-28');
   assert.equal(getQuestHref(card), '/student/vocabulary');
   assert.equal(card.vocabCards.length, 2);
+});
+
+test('OLD student, personal mode: ten lessons all finished long ago must not come back as ten review cards', () => {
+  const vocabLessons = Array.from({ length: 10 }, (_, i) =>
+    lesson(`V${i}`, 'vocabulary', 60 - i * 5, { title: `V${i}`, vocabCards: [{ id: `c${i}`, word: `w${i}` }] }));
+  const progress = vocabLessons.map((l, i) => ({
+    studentName: 'Mới', wordId: `c${i}`, word: `w${i}`, stage: 3, interval: 7, repetitions: 3, lastReviewed: at(20), nextReviewDate: at(10 - i),
+  }));
+  syncAllFromCloud({
+    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(90) }],
+    assignments: vocabLessons,
+    submissions: vocabLessons.map((l, i) => ({ id: `s${i}`, assignmentId: l.id, assignmentTitle: l.title, assignmentType: 'vocabulary', studentId: 'S1', studentName: 'Mới', score: 90, durationMs: 60000, submittedAt: l.createdAt })),
+    dailyTracking: [], vocabulary: [], vocabProgress: progress, badges: [],
+    ghostPace: { srsMode: 'personal' }, catchup: { open: [], remaining: 0 },
+  });
+  const s = readLobbySchedule('Mới', 'S1');
+  assert.equal(s.pendingAll.length, 1);
+  assert.match(s.pendingAll[0].title, /10 từ cần ôn/);
 });
