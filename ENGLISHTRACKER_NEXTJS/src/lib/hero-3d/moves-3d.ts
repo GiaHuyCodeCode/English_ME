@@ -6,6 +6,7 @@ import type { LivingJoints } from '@/components/exercises/vocabulary-blocks/hero
 import { applyBodyKey } from './body-motion-3d';
 import { bossKey, bossSlotAt, type BossFrame } from './boss-poses-3d';
 import { hurtKey, hurtSlotAt, type HurtFrame, type HurtStyle } from './hero-hurt-3d';
+import { gatherKey, gatherSlotAt, type GatherFrame } from './hero-gather-3d';
 import { DASH_KEYS, GUARD, TUCK, blendKeys, familyOf, mirrorKey, strikeKey, type CombatKey } from './combat-keys-3d';
 
 export interface Pose3DContext {
@@ -28,6 +29,8 @@ export interface Pose3DContext {
   boss?: { id: Boss3DId; frame: BossFrame };
   /** A hero taking a blow, landing or getting up, the way its weapon makes it. */
   hurt?: { style: HurtStyle; frame: HurtFrame };
+  /** A hero one answer from its ultimate: spinning its weapon, then gathering power. */
+  gather?: { style: HurtStyle; frame: GatherFrame };
 }
 
 /** Height of the body's middle above the hips: the back flip turns about it. */
@@ -76,6 +79,8 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   rig.weaponSocketL.userData.wrist = 0;
   rig.weaponSocketR.userData.grip = 1;
   rig.weaponSocketL.userData.grip = 1;
+  rig.weaponSocketR.userData.twirl = undefined;
+  rig.weaponSocketL.userData.twirl = undefined;
 
   if (ctx.boss) {
     const { id, frame: f } = ctx.boss;
@@ -86,6 +91,18 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   if (ctx.hurt) {
     const { style, frame: f } = ctx.hurt;
     applyBodyKey(rig, hurtKey(style, f.act, hurtSlotAt(f), f.kind));
+    return;
+  }
+
+  if (ctx.gather) {
+    const k = gatherKey(ctx.gather.style, ctx.gather.frame.act, gatherSlotAt(ctx.gather.frame));
+    applyBodyKey(rig, k.body);
+    rig.weaponSocketR.userData.twirl = k.right;
+    rig.weaponSocketL.userData.twirl = k.left;
+    for (const orb of [rig.handOrbL, rig.handOrbR]) {
+      orb.visible = k.orbs > 0;
+      if (k.orbs > 0) orb.scale.setScalar(k.orbs);
+    }
     return;
   }
 

@@ -1,5 +1,6 @@
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { drawHero3DToCanvas, type ChibiCombatPose } from './hero-3d/registry';
+import type { GatherFrame } from './hero-3d/hero-gather-3d';
 import type { HurtFrame } from './hero-3d/hero-hurt-3d';
 
 export type SpriteDirection = 'down' | 'right' | 'up' | 'left';
@@ -378,6 +379,8 @@ export interface DrawHeroCombatOptions {
   alt?: boolean;
   /** The hero being hit, thrown or getting up; wins over `pose`. */
   hurtFrame?: HurtFrame | null;
+  /** The hero gathering power for its ultimate; wins over `pose`. */
+  gatherFrame?: GatherFrame | null;
 }
 
 /**
@@ -418,6 +421,7 @@ export function drawHeroCombatSprite(
       glowEyes: options.glowEyes,
       alt: options.alt,
       hurtFrame: options.hurtFrame,
+      gatherFrame: options.gatherFrame,
     });
   }
   void studentName;

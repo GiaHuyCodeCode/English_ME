@@ -746,8 +746,9 @@
 
 @keyframes knockedBlink { 50% { opacity: .55; } }
 
-/* On the floor the body moves by itself: bobbing would lift it off. */
-.hero[data-hurt] .heroSprite {
+/* Down, or gathering power, the body moves by itself: bobbing would lift its feet off the floor. */
+.hero[data-hurt] .heroSprite,
+.hero[data-gather] .heroSprite {
   animation: none;
 }
 

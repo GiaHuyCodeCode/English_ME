@@ -544,11 +544,15 @@ class AudioManager {
   }
 
   /** Short accents share the mute, speech ducking and AudioContext used by ordinary hits. */
-  public playBattleCue(kind: 'parry' | 'revive' | 'mastered' | 'overtake' | 'finish') {
+  public playBattleCue(kind: 'parry' | 'revive' | 'mastered' | 'overtake' | 'finish' | 'gather') {
     this.playBattleEffect((ctx, duck) => {
       if (kind === 'finish') {
         this.battleNoise(ctx, 2200, 160, 0.28, 0.075, 0, duck);
         this.battleTone(ctx, 120, 45, 0, 0.24, 'triangle', 0.045, duck);
+      } else if (kind === 'gather') {
+        // Three swishes of the turning weapon under a rising hum.
+        for (const at of [0.3, 0.62, 0.9]) this.battleNoise(ctx, 900, 2600, 0.16, 0.03, at, duck);
+        this.battleTone(ctx, 110, 330, 0.2, 1.1, 'triangle', 0.03, duck);
       } else if (kind === 'parry') {
         this.battleNoise(ctx, 4200, 1800, 0.1, 0.05, 0, duck);
         this.battleTone(ctx, 1568, 784, 0, 0.16, 'triangle', 0.04, duck);

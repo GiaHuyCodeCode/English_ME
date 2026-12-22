@@ -92,9 +92,11 @@ import {
   warmHero3DLivingFrames,
   warmHero3DUltiFrames,
   warmBoss3DFrames,
+  warmHero3DGatherFrames,
   warmHero3DHurtFrames,
 } from '@/lib/hero-3d/registry';
 import { bossFrameAt, bossSpans, type BossSpans } from '@/lib/hero-3d/boss-poses-3d';
+import { gatherFrameAt, isGatherStreak, SPIN_MS } from '@/lib/hero-3d/hero-gather-3d';
 import { HERO_BRACED, HERO_STANDING, hurtFrameInAir, hurtFrameOnFloor, hurtHomeward, hurtTouchesDown, kneelFrame, type HurtFrame } from '@/lib/hero-3d/hero-hurt-3d';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
@@ -262,6 +264,31 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
   ctx.globalAlpha = k * 0.7;
   ctx.fillStyle = colors[0];
   ctx.fillRect(Math.round(root - 11 * k), 45, Math.round(22 * k), 1);
+  ctx.restore();
+}
+
+/** Energy drawn in from the floor behind a gathering hero (256x192 sprite canvas), in the hero's own colour. */
+function drawStreakGather(ctx: CanvasRenderingContext2D, ms: number, k: number, color: string) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-over';
+  const x = 128, floor = 170;
+  for (let i = 0; i < 14; i++) {
+    // Each mote rises from the rim of the circle and closes in on the chest.
+    const t = (ms / 1100 + i * 0.381) % 1;
+    const side = (i % 2 ? 1 : -1) * (44 + ((i * 17) % 40));
+    ctx.globalAlpha = k * Math.min(1, Math.sin(t * Math.PI) * 1.4);
+    ctx.fillStyle = i % 4 === 0 ? '#ffffff' : color;
+    ctx.fillRect(Math.round(x + side * (1 - t * 0.55)), Math.round(floor - t * 110), 4, 8 + (i % 3) * 5);
+  }
+  ctx.strokeStyle = color;
+  for (const phase of [0, 0.5]) {
+    const t = (ms / 1400 + phase) % 1;
+    ctx.globalAlpha = k * t * 0.8;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x, floor, 66 * (1 - t) + 14, 11 * (1 - t) + 3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -971,6 +998,36 @@ export default function VocabularyScene({
     return () => clearInterval(id);
   }, [heroDown, knockedDown, reducedMotion, displayWarriorId, displayForm]);
 
+  const gatherColor = useRef(warriorColor);
+  gatherColor.current = warriorColor;
+  // One right answer from the ultimate: spin the weapon, then hold a gathering stance until the next word is in.
+  const exchangePending = combatPhase && settledExchangeKey !== currentExchangeKey;
+  const powering = !driving && !exchangePending && !heroHurting && !knockedDown && !finished && !replay && !victoryGroove && !transformFx
+    && battleMode !== 'simple' && isGatherStreak(streak);
+  /** The answer that fires that ultimate: its wind-up goes on from the stance. */
+  const fromGather = !replay && battleMode !== 'simple' && isGatherStreak(streak - 1);
+  useEffect(() => {
+    if (driving || battleMode === 'simple' || streak % 5 < 3) return;
+    return warmHero3DGatherFrames(displayWarriorId, displayForm);
+  }, [driving, battleMode, streak, displayWarriorId, displayForm]);
+  useEffect(() => {
+    if (!powering) return;
+    const from = performance.now();
+    if (!reducedMotion) audioManager.playBattleCue('gather');
+    const draw = () => {
+      const ms = performance.now() - from;
+      const ctx = heroCanvasRef.current?.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      drawHero3DToCanvas(ctx, { warriorId: displayWarriorId ?? '', form: displayForm, pose: 'idle', gatherFrame: gatherFrameAt(ms, reducedMotion) });
+      drawStreakGather(ctx, reducedMotion ? 0 : ms, reducedMotion ? 1 : Math.min(1, ms / SPIN_MS), gatherColor.current);
+    };
+    draw();
+    if (reducedMotion) return;
+    const id = setInterval(draw, 40);
+    return () => clearInterval(id);
+  }, [powering, reducedMotion, displayWarriorId, displayForm]);
+
   // Hero Living Rhythm loop (~13 fps throttled rAF, 0 WebGL realtime in rAF).
   const livingInputsRef = useRef({
     charging: false,
@@ -986,7 +1043,7 @@ export default function VocabularyScene({
     charging,
     listening: effectivePhase === 'listening',
     lowHearts,
-    knockedDown: heroDown,
+    knockedDown: heroDown || powering,
     finalBlow,
     flourishActive: Boolean(transformFx),
     victoryGroove,
@@ -1779,6 +1836,7 @@ export default function VocabularyScene({
         // Turned away only when the ultimate ends on the full closing pose.
         mirror: posing && ultiTurnAway,
         hurtFrame,
+        gatherFrame: gathering && fromGather ? gatherFrameAt(SPIN_MS + elapsed) : null,
       };
       const heroCtx = heroCanvas?.getContext('2d');
       // Turned away the hero holds still (only the CSS mirror applies): one repaint on entering the pose, none after,
@@ -1790,7 +1848,8 @@ export default function VocabularyScene({
         heroDirty = true;
         // One short flash as the blow lands, then the body does the telling (same as the boss).
         if (hurtFrame?.act === 'reel' && now - heroHurtRef.current.at < HURT_FLASH_MS) paintBossHurtFlash(heroCtx, 0, 0.55);
-        if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
+        if (gathering && fromGather) drawStreakGather(heroCtx, elapsed, 1, gatherColor.current);
+        else if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
       }
       else if (heroCtx && progress >= 1 && (posedDrawn || heroDirty) && !hurtFrame && !killed('hero')) {
         // Exchange over: turn the held sprite back in the same frame the transforms reset.
@@ -2127,7 +2186,7 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-hurt={heroDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-hurt={heroDown || undefined} data-gather={powering || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={replay ? actorForm : shown.form}
@@ -2137,7 +2196,7 @@ export default function VocabularyScene({
               typing={phase === 'typing'}
               className={styles.heroSprite}
               canvasRef={heroCanvasRef}
-              driven={driving || heroHurting || knockedDown}
+              driven={driving || heroHurting || knockedDown || powering || (exchangePending && fromGather)}
             />
             {effectivePhase === 'listening' && !driving && !reducedMotion && (
               <span className={styles.listenWave} aria-hidden="true">

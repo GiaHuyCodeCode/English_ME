@@ -33,3 +33,12 @@ they hold into six ways of being hurt: blade, brawler, mage, agile, heavy, polea
 - Each blow snaps the body (three kinds in turn); between blows it hangs in the air where the engine throws it.
 - An ordinary attack ends in a skidding landing, an ultimate on its back; it gets up after the exchange, without holding
   back the next word. Out of hearts, it stays on one knee, breathing, until it is revived.
+
+## Gathering at streak 4 (asked for on 2026-12-22)
+The fifth right answer in a row always fires the ultimate, so at streak 4 (and 9, 14, 19...) the hero shows it coming.
+- When the exchange ends it spins its weapon (1.5 s), settles into its style's gathering stance and holds it; it whirls again
+  every few seconds until the next word is in. The fifth answer's wind-up goes on from the stance.
+- `hero-gather-3d.ts`: blade, brawler, mage, agile, heavy, polearm. Bare hands sweep the arms and gather energy instead.
+- It never delays input. Off in the simple battle mode; a still stance with reduced motion.
+- Approaches: (a) spin during the fourth attack itself, which would lengthen the exchange and hide behind its effects;
+  (b) gather while waiting for the fifth word: chosen, since the hero is otherwise idle then and the player can watch it.
