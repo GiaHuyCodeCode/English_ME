@@ -29,14 +29,14 @@
   transform-origin: 66% 100%;
 }
 
-.arena[data-boss='spectral_lich'] { --boss-color: #38bdf8; --boss-dark: #1b2442; }
-.arena[data-boss='magma_demon'] { --boss-color: #f97316; --boss-dark: #3b1918; }
-.arena[data-boss='crimson_juggernaut'] { --boss-color: #ef4444; --boss-dark: #3a1420; }
-.arena[data-boss='shadow_monarch'] { --boss-color: #a855f7; --boss-dark: #25133f; }
-.arena[data-boss='curse_king'] { --boss-color: #f43f5e; --boss-dark: #421527; }
-.arena[data-boss='six_eyed_swordsman'] { --boss-color: #c084fc; --boss-dark: #321a49; }
-.arena[data-boss='ant_emperor'] { --boss-color: #84cc16; --boss-dark: #1c3425; }
-.arena[data-boss='storm_dragon'] { --boss-color: #38bdf8; --boss-dark: #173952; }
+.arena[data-boss='spectral_lich'] { --boss-color: #38bdf8; --boss-dark: #1b2442; --charge-c1: #38bdf8; --charge-c2: #a855f7; --charge-core: #e0f2fe; }
+.arena[data-boss='magma_demon'] { --boss-color: #f97316; --boss-dark: #3b1918; --charge-c1: #f97316; --charge-c2: #ef4444; --charge-core: #fef08a; }
+.arena[data-boss='crimson_juggernaut'] { --boss-color: #ef4444; --boss-dark: #3a1420; --charge-c1: #ef4444; --charge-c2: #fb923c; --charge-core: #fee2e2; }
+.arena[data-boss='shadow_monarch'] { --boss-color: #a855f7; --boss-dark: #25133f; --charge-c1: #9333ea; --charge-c2: #312e81; --charge-core: #f3e8ff; }
+.arena[data-boss='curse_king'] { --boss-color: #f43f5e; --boss-dark: #421527; --charge-c1: #f43f5e; --charge-c2: #be123c; --charge-core: #ffe4e6; }
+.arena[data-boss='six_eyed_swordsman'] { --boss-color: #c084fc; --boss-dark: #321a49; --charge-c1: #c084fc; --charge-c2: #ec4899; --charge-core: #faf5ff; }
+.arena[data-boss='ant_emperor'] { --boss-color: #84cc16; --boss-dark: #1c3425; --charge-c1: #84cc16; --charge-c2: #10b981; --charge-core: #ecfccb; }
+.arena[data-boss='storm_dragon'] { --boss-color: #38bdf8; --boss-dark: #173952; --charge-c1: #38bdf8; --charge-c2: #facc15; --charge-core: #f0f9ff; }
 
 .backdrop,
 .actors {
@@ -110,6 +110,9 @@
 
 .heroSprite {
   /* --hero-w comes from useCrispSprites; --hero-h / --boss-w / --boss-h derive strictly from it (Boss = 1.5x Hero). */
+  /* Offset down ~10.5% to cancel the transparent bottom margin inside the 3D camera frame so feet sit on the floor shadow. */
+  position: relative;
+  top: calc(var(--hero-h, 72px) * 0.105);
   width: var(--hero-w, 96px) !important;
   height: var(--hero-h, 72px) !important;
   image-rendering: pixelated;
@@ -789,47 +792,104 @@
 
 @keyframes parryCountdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-/* Static outline + transform-only motion: animating filter re-ran style recalc on every frame. */
+/* Smooth power-up aura (no jerky steps/jitter when typing). */
 .monster[data-charging] .bossSprite {
-  filter: drop-shadow(2px 0 0 #facc15) brightness(1.15);
-  animation: bossCharge .45s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 8px var(--charge-c1, var(--boss-color)));
+  animation: bossCharge 1.1s ease-in-out infinite alternate;
 }
 
-@keyframes bossCharge { to { transform: scale(1.04); } }
+@keyframes bossCharge { from { transform: scale(1); } to { transform: scale(1.035) translateY(-2px); } }
 
-/* Five ways a boss powers up, picked per charge (data-charge-style): each its own motion, outline colour and floor effect. */
-.monster[data-charging][data-charge-style='1'] .bossSprite { filter: drop-shadow(2px 0 0 #fb923c) brightness(1.1); animation: bossTremor .24s steps(2) infinite; }
-.monster[data-charging][data-charge-style='2'] .bossSprite { filter: drop-shadow(2px 0 0 #22d3ee) brightness(1.1); animation: bossSpring 1s steps(5) infinite; transform-origin: center bottom; }
-.monster[data-charging][data-charge-style='3'] .bossSprite { filter: drop-shadow(2px 0 0 #c084fc) brightness(1.12); animation: bossHover 1.2s steps(6) infinite alternate; }
-.monster[data-charging][data-charge-style='4'] .bossSprite { filter: drop-shadow(2px 0 0 #f87171) brightness(1.1); animation: bossReel .7s steps(4) infinite alternate; transform-origin: center bottom; }
-@keyframes bossTremor { 0% { transform: translateX(-2px); } 100% { transform: translateX(2px) scale(1.02); } }
-@keyframes bossSpring { 0%, 55% { transform: scale(1.08, .86); } 75% { transform: scale(.94, 1.12); } 100% { transform: scale(1.02, 1.04); } }
-@keyframes bossHover { from { transform: translateY(0); } to { transform: translateY(-7px) scale(1.03); } }
-@keyframes bossReel { from { transform: rotate(0) translateX(0); } to { transform: rotate(7deg) translateX(7px); } }
+/* Signature per-boss charge FX: gathering energy orb, rotating rune/slash ring, and pulsing floor aura. */
+.chargeFx {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 125%;
+  height: 108%;
+  translate: -50% 0;
+  pointer-events: none;
+  z-index: 4;
+}
 
-.chargeFx { position: absolute; left: 50%; bottom: -2px; width: 120%; height: 100%; translate: -50% 0; pointer-events: none; z-index: 2; }
-.chargeFx::before, .chargeFx::after { content: ''; position: absolute; left: 50%; bottom: 0; translate: -50% 0; }
-/* 0 · rings widening on the floor */
-.chargeFx[data-style='0']::before { width: 40%; height: 6px; border: 2px solid #facc15; border-radius: 50%; animation: fxRing .8s steps(5) infinite; }
-.chargeFx[data-style='0']::after { width: 40%; height: 6px; border: 2px solid #fde68a; border-radius: 50%; animation: fxRing .8s .4s steps(5) infinite; }
-@keyframes fxRing { from { scale: .3; opacity: 1; } to { scale: 1.8; opacity: 0; } }
-/* 1 · embers thrown up either side */
-.chargeFx[data-style='1']::before, .chargeFx[data-style='1']::after { width: 4px; height: 4px; background: #fb923c; box-shadow: -26px 0 #fdba74, 24px -8px #fb923c, -14px -10px #fde047, 34px 0 #fdba74; animation: fxEmber .7s steps(6) infinite; }
-.chargeFx[data-style='1']::after { animation-delay: .35s; background: #fde047; }
-@keyframes fxEmber { from { translate: -50% 0; opacity: 1; } to { translate: -50% -70px; opacity: 0; } }
-/* 2 · sparks pulled in toward the body */
-.chargeFx[data-style='2']::before, .chargeFx[data-style='2']::after { bottom: 40%; width: 4px; height: 4px; background: #67e8f9; box-shadow: -48px -22px #22d3ee, 48px -18px #22d3ee, -40px 22px #a5f3fc, 44px 24px #a5f3fc; animation: fxPull .6s steps(5) infinite; }
-.chargeFx[data-style='2']::after { animation-delay: .3s; }
-@keyframes fxPull { from { scale: 1.6; opacity: 0; } 30% { opacity: 1; } to { scale: .1; opacity: 1; } }
-/* 3 · energy pillars rising from the floor */
-.chargeFx[data-style='3']::before, .chargeFx[data-style='3']::after { width: 5px; height: 46%; background: #c084fc; box-shadow: -34px 0 #a855f7, 34px 0 #a855f7, -17px 8px #e9d5ff, 17px 8px #e9d5ff; transform-origin: bottom; animation: fxPillar .9s steps(5) infinite; }
-.chargeFx[data-style='3']::after { animation-delay: .45s; height: 32%; opacity: .8; }
-@keyframes fxPillar { from { scale: 1 0; } 60% { scale: 1 1; opacity: 1; } to { scale: 1 1; opacity: 0; } }
-/* 4 · red cracks forking out of the floor */
-.chargeFx[data-style='4']::before { width: 90%; height: 3px; background: repeating-linear-gradient(90deg, #f87171 0 6px, transparent 6px 10px, #fecaca 10px 12px, transparent 12px 20px); animation: fxCrack .5s steps(3) infinite alternate; }
-.chargeFx[data-style='4']::after { width: 2px; height: 30%; background: #fecaca; box-shadow: -22px 0 #f87171, 22px 4px #f87171; animation: fxCrack .5s .25s steps(3) infinite alternate; }
-@keyframes fxCrack { from { opacity: .3; scale: .6 1; } to { opacity: 1; scale: 1 1; } }
-@media (prefers-reduced-motion: reduce) { .chargeFx::before, .chargeFx::after { animation: none !important; } }
+.chargeOrb {
+  position: absolute;
+  left: 42%;
+  top: 44%;
+  width: 28%;
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--charge-core, #fff) 0%, var(--charge-c1, #38bdf8) 42%, color-mix(in srgb, var(--charge-c2, #a855f7) 65%, transparent) 72%, transparent 100%);
+  box-shadow: 0 0 14px 4px var(--charge-c1, #38bdf8), 0 0 28px 8px color-mix(in srgb, var(--charge-c2, #a855f7) 65%, transparent);
+  animation: chargeOrbGather 1.05s cubic-bezier(.35, .1, .25, 1) infinite alternate;
+}
+
+.chargeRing {
+  position: absolute;
+  left: 42%;
+  top: 44%;
+  width: 52%;
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--charge-core, #fff) 75%, var(--charge-c1, #38bdf8));
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--charge-c1, #38bdf8) 65%, transparent), 0 0 12px color-mix(in srgb, var(--charge-c2, #a855f7) 55%, transparent);
+  animation: chargeRingSpin 1.3s linear infinite;
+}
+
+.chargeFloor {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 78%;
+  height: 16%;
+  translate: -50% 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--charge-c1, #38bdf8) 85%, transparent);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--charge-c1, #38bdf8) 38%, transparent) 0%, transparent 72%);
+  animation: chargeFloorPulse 1.1s ease-out infinite;
+}
+
+/* Per-boss silhouette tweak for extra character identity during charge. */
+.arena[data-boss='shadow_monarch'] .chargeOrb {
+  background: radial-gradient(circle, #090412 0%, #312e81 36%, #9333ea 68%, transparent 100%);
+  box-shadow: 0 0 14px 3px #9333ea, 0 0 28px 8px #4c1d95;
+}
+.arena[data-boss='six_eyed_swordsman'] .chargeRing {
+  border-style: solid;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  animation-duration: .85s;
+}
+.arena[data-boss='storm_dragon'] .chargeRing {
+  width: 58%;
+  border-width: 2.5px;
+  border-color: #facc15 transparent #38bdf8 transparent;
+  animation-duration: .7s;
+}
+.arena[data-boss='curse_king'] .chargeRing {
+  border-style: double;
+  border-width: 4px;
+  animation-direction: reverse;
+}
+
+@keyframes chargeOrbGather {
+  0% { transform: scale(.62); opacity: .78; }
+  100% { transform: scale(1.18); opacity: 1; }
+}
+@keyframes chargeRingSpin {
+  from { transform: rotate(0deg) scale(.92); }
+  to { transform: rotate(360deg) scale(1.06); }
+}
+@keyframes chargeFloorPulse {
+  0% { transform: scale(.65); opacity: .95; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chargeOrb, .chargeRing, .chargeFloor { animation: none !important; }
+}
 
 /* ---------- Bonus chips (parry, weak point, class trap, revive) ---------- */
 
@@ -958,6 +1018,8 @@
   inset: 5% 24% 0;
 }
 .monster[data-roblox3d] .bossSprite[data-hd] {
+  position: relative;
+  top: calc(var(--boss-h, 108px) * 0.105);
   image-rendering: auto;
   filter: drop-shadow(0 0 5px var(--boss-color));
 }

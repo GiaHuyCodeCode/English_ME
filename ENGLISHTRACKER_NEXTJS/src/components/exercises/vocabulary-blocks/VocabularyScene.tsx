@@ -21,7 +21,7 @@ import type { CinematicScript } from './cinematic-director';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
 import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
-import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintHurtFlash, type BossDamage } from './boss-art';
+import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintBossHurtFlash, paintHurtFlash, type BossDamage } from './boss-art';
 import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
 import {
   bossStageSizes,
@@ -309,7 +309,6 @@ export default function VocabularyScene({
   onBossIntroDone,
   phaseTwoCutaway,
   battleMode = 'normal',
-  keystrokePulseRef,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -387,8 +386,6 @@ export default function VocabularyScene({
   phaseTwoCutaway?: { bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null;
   /** Battle mode (used to halt Hero Living Rhythm in 'simple' mode). */
   battleMode?: 'simple' | 'normal' | 'cinematic';
-  /** Imperative handle for 0-re-render keystroke micro-pulse on the hero canvas. */
-  keystrokePulseRef?: MutableRefObject<(() => void) | null>;
 }) {
   const [driving, setDriving] = useState(false);
   const drivingRef = useRef(false);
@@ -917,31 +914,6 @@ export default function VocabularyScene({
     if (victoryGrooveTimer.current) clearTimeout(victoryGrooveTimer.current);
   }, []);
 
-  // Imperative WAAPI micro-pulse when typing (70ms throttle, 0 React re-render).
-  useEffect(() => {
-    if (!keystrokePulseRef) return;
-    let lastPulseAt = 0;
-    keystrokePulseRef.current = () => {
-      if (drivingRef.current || reducedMotion || battleMode === 'simple') return;
-      const el = heroCanvasRef.current;
-      if (!el || typeof el.animate !== 'function') return;
-      const now = performance.now();
-      if (now - lastPulseAt < 70) return;
-      lastPulseAt = now;
-      el.animate(
-        [
-          { transform: 'translateY(0px) scale(1, 1)' },
-          { transform: 'translateY(-3px) scale(1.03, 0.97)' },
-          { transform: 'translateY(0px) scale(1, 1)' },
-        ],
-        { duration: 110, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-      );
-    };
-    return () => {
-      keystrokePulseRef.current = null;
-    };
-  }, [keystrokePulseRef, reducedMotion, battleMode]);
-
   // Pre-bake Hero Living Rhythm frames during browser idle time (max 1 frame/idle slice).
   const livingWarriorSeed = hashSeed(displayWarriorId ?? 'hero');
   useEffect(() => {
@@ -1089,7 +1061,8 @@ export default function VocabularyScene({
       const moveT = pose !== 'idle' ? (now % 900) / 900 : undefined;
       const frame = pose === 'idle' && !cur.enraged ? lastStepRef.current : 0;
       const frameSlot = pose === 'attack' ? toBakeSlot(moveT) : 0;
-      const drawKey = `${cur.stageId}:${pose}:${cur.enraged}:${frame}:${frameSlot}`;
+      const hitPhase = pose === 'hit' ? Math.floor(now / 65) % 2 : 0;
+      const drawKey = `${cur.stageId}:${pose}:${cur.enraged}:${frame}:${frameSlot}:${hitPhase}`;
       if (boss3dDrawKeyRef.current === drawKey) return;
       if (drawHero3DToCanvas(ctx, {
         warriorId: BOSS_3D_HERO[cur.stageId], form: 4, pose,
@@ -1097,6 +1070,7 @@ export default function VocabularyScene({
         moveT,
         glowEyes: cur.enraged, bossId: cur.stageId,
       })) {
+        if (pose === 'hit') paintBossHurtFlash(ctx, now);
         boss3dDrawKeyRef.current = drawKey;
         return;
       }
@@ -1112,9 +1086,11 @@ export default function VocabularyScene({
   };
 
   useEffect(() => {
-    // While an exchange plays, its tick already draws the boss every frame.
+    // Only redraw immediately when boss visual inputs change; the 50ms interval animates idle/charge smoothly
+    // without jumping on every unrelated keystroke re-render.
     if (!drivingRef.current) drawBossFrame(performance.now());
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage.id, classic, bossHpState, isGhostMode, charging, bossPose]);
 
   useEffect(() => {
     if (isGhostMode || driving) return;
@@ -1251,6 +1227,10 @@ export default function VocabularyScene({
       exchangeStartRef.current = { key: '', at: 0 };
       revealRef.current = null;
       setCutawayRun(null);
+      // Avoid twitching/resetting hero & boss when the user starts typing while the boss is already charging.
+      if (charging && !drivingRef.current && lastBossPoseRef.current === 'flex') {
+        return;
+      }
       resetTransforms();
       vfxRef.current?.clear();
       setPoseState('idle', restingPose(), 0);
@@ -1978,7 +1958,13 @@ export default function VocabularyScene({
             ) : (
               <>
                 {rageReady && <span className={styles.rageGlow} />}
-                {charging && parryCharge && <span className={styles.chargeFx} data-style={chargeStyleOf(parryCharge.key + stage.id)} aria-hidden="true" />}
+                {charging && parryCharge && (
+                  <span className={styles.chargeFx} data-style={chargeStyleOf(parryCharge.key + stage.id)} aria-hidden="true">
+                    <i className={styles.chargeFloor} />
+                    <i className={styles.chargeRing} />
+                    <i className={styles.chargeOrb} />
+                  </span>
+                )}
                 <canvas ref={bossRef} width={classic ? 64 : 96} height={classic ? 48 : 72} className={styles.bossSprite} data-hd={classic ? undefined : true} />
               </>
             )}

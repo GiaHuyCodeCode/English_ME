@@ -407,7 +407,6 @@ export function DictationBlock({
   const exchangeSkipped = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
-  const keystrokePulseRef = useRef<(() => void) | null>(null);
   const hasSubmittedRef = useRef<boolean>(false);
   const wasSubmittingRef = useRef<boolean>(false);
 
@@ -2030,7 +2029,6 @@ export function DictationBlock({
                       if (keyTimes.current.event !== wordEvent || value.length <= 1) keyTimes.current = { event: wordEvent, times: [] };
                       if (value.length > (answers[currentKey] || '').length) {
                         keyTimes.current.times.push(typedAt);
-                        keystrokePulseRef.current?.();
                       }
                       // Let a released charge attack finish playing before typing resets the scene;
                       // avoid allocating a new state object when already in the same typing phase.
@@ -2201,7 +2199,6 @@ export function DictationBlock({
         eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
         phase={phase}
         battleMode={battleMode}
-        keystrokePulseRef={keystrokePulseRef}
         completed={roundBattleCompleted.size}
         total={battleCards.length}
         seals={seals}
