@@ -2,6 +2,7 @@
 // rhythm (when backdrop, transitions, and payoffs land); a hero's cast in ultimates.ts supplies the themed cues.
 import { u, type FxCue, type UltiPhase } from './types';
 import type { PixelFxId } from '../pixel-fx-catalog';
+import { PFX_CONTACT } from '../pixel-fx-contact';
 
 export type StagingId = 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' | 'K9' | 'K10' | 'K11' | 'K12';
 
@@ -237,9 +238,14 @@ export function stagingOfCast(id: UltiDirectorId | StagingId): StagingId {
 /** Signature moves that fly out of the hero themselves (they read the hero-to-target distance), whatever the staging says. */
 const FLIES_FROM_HERO: ReadonlySet<string> = new Set(['poundCannon', 'hollowPurple', 'sunHaloDragon', 'bungeeGum', 'butterflySting', 'finalFlash', 'fireDragonRoar', 'fireFist', 'flameTiger', 'flashingPenetrator', 'flyingRaijin', 'gaeBolg', 'gatsuga', 'getsuga', 'gigaDrill', 'godspeed', 'gomuGatling', 'inkBeasts', 'kamehameha', 'moonTiara', 'northernFrost', 'shunko', 'snapFlame', 'soundScore', 'thunderclapFlash']);
 
+/** The payoff is the blow: only a beam or a thrown thing leaves the hero's hand, anything else opens on the boss. */
+const landed = (p: UltiPhase): UltiPhase =>
+  (p.at === 'hero' || p.at === 'screen' || p.at === 'mid') && !p.travel && !p.motion && !PFX_CONTACT[p.fx]?.forward ? { ...p, at: 'boss' } : p;
+
 export function stagePhases([directorOrStaging, a, b, c]: UltiCast, heavyImpact = false): UltiPhase[] {
   const phases = isDirectorId(directorOrStaging)
     ? DIRECTOR_BUILDERS[directorOrStaging](a, b, c, heavyImpact)
     : STAGINGS[directorOrStaging](a, b, c, heavyImpact);
-  return phases.map((p) => (FLIES_FROM_HERO.has(p.fx) ? { ...p, at: 'hero' as const, dx: 0, dy: 0, travel: false, motion: 'static' as const, layer: 'front' as const } : p));
+  const last = phases.length - 1;
+  return phases.map((p, i) => (FLIES_FROM_HERO.has(p.fx) ? { ...p, at: 'hero' as const, dx: 0, dy: 0, travel: false, motion: 'static' as const, layer: 'front' as const } : i === last ? landed(p) : p));
 }

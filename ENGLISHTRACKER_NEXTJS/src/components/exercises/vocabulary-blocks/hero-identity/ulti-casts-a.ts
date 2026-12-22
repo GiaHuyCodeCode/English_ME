@@ -27,7 +27,7 @@ export const CASTS_A: Readonly<Record<string, StarCasts>> = {
   // Jujutsu Kaisen
   shadow_summoner: [k('D04','shadowFlames','clawSwipe','darkExplosion'), k('D08','giantSpirit','curse','heavyCleave'), k('D04','shadowLegion','clawSwipe','divineDogs')],
   infinity_sorcerer: [k('D05','blackHole','lapseBlue','voidOrb'), k('D02','hexSigil',{ fx: 'lapseBlue', palette: 'own', at: 'boss' },{ fx: 'hollowPurple', palette: 'own', at: 'hero' }), k('D01','blackHole','domainShrineCut',{ fx: 'unlimitedVoid', palette: 'own', at: 'screen' })],
-  abyss_king: [k('D09','shadowFlames','slashWipe',{ fx: 'dismantle', palette: 'own' }), k('D05','fireRing','slashWipe',{ fx: 'fugaArrow', palette: 'own', at: 'hero' }), k('D01','hexSigil','domainShrineCut',{ fx: 'malevolentShrine', palette: 'own', at: 'boss' })],
+  abyss_king: [k('D09','shadowFlames','slashWipe','dismantle'), k('D05','fireRing','slashWipe',{ fx: 'fugaArrow', palette: 'own', at: 'hero' }), k('D01','hexSigil','domainShrineCut',{ fx: 'malevolentShrine', palette: 'own', at: 'boss' })],
   // Sword Art Online
   azure_blade: [k('D09','chargeUp','doubleSlash','slashBarrage'), k('D09','eclipse','spinSlash','slashBarrage'), k('D01','scanner','glitchWipe','starburstStream')],
   aurora_valkyrie: [k('D09','shootingStars','meleeThrust','spearStreak'), k('D09','godRays','spearStreak','starFall'), k('D09','halo','spearStreak','flashingPenetrator')],

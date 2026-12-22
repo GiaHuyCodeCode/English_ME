@@ -1,6 +1,6 @@
 # Kế hoạch chiêu thức PixelFX, bản 3
 
-Bản này thay cho bản 2. Mới là kế hoạch, chưa sửa code game.
+Bản này thay cho bản 2. **Đã duyệt** theo thứ tự ở mục 6.
 
 **Mục tiêu:** đòn nào cũng trúng boss, có sức nặng, và nhìn màu là biết hero nào đang đánh.
 
@@ -42,9 +42,10 @@ Chỉ dịch vị trí thì cứu được khoảng 42% chiêu lệch. Phần c�
 Áp cho mọi chiêu, có test tự động giữ:
 
 1. **Có điểm chạm.** Mỗi FX khai báo điểm trúng của nó: đầu mũi giáo, tâm nổ, mép kiếm. Game đặt điểm đó vào thân boss, không đặt theo gốc hình như hiện nay.
-2. **Dừng tại thân boss.** Tia, lửa và sóng tới thân boss thì tan thành hạt và **dội ngược về phía hero**. Đây cũng là thứ tạo cảm giác đòn đập vào vật nặng.
-3. **Nằm trong khung.** FX biết chiều cao sân để tự hạ điểm bắt đầu. Không thu nhỏ hình, vì pixel sẽ vỡ. Cột sáng và tia sét được phép chạm mép trên.
-4. **Phần nền không che boss.** Lãnh địa và thời tiết nằm sau; chỉ đòn chốt nằm trước.
+2. **Không hụt phía trước.** Đòn dừng giữa hero và boss mà không tới thân boss cũng tính là trượt; chỉ đuôi và vệt bay được nằm trước boss.
+3. **Dừng tại thân boss.** Tia, lửa và sóng tới thân boss thì tan thành hạt và **dội ngược về phía hero**. Đây cũng là thứ tạo cảm giác đòn đập vào vật nặng.
+4. **Nằm trong khung.** FX biết chiều cao sân để tự hạ điểm bắt đầu. FX cao quá khung được **vẽ lại ở cỡ vừa khung** (tối thiểu một nửa), vẫn từng pixel nguyên, không phóng hay co ảnh. Cột sáng và tia sét được phép chạm mép trên.
+5. **Phần nền không che boss.** Lãnh địa và thời tiết nằm sau; chỉ đòn chốt nằm trước.
 
 **Ngưỡng test** ở điện thoại, máy tính và lúc mở bàn phím:
 - Điểm chạm nằm trong thân boss ở khung hình trúng đòn.
@@ -94,7 +95,7 @@ Không dùng phần thưởng ngẫu nhiên. Chớp sáng tối đa 3 lần mỗ
 
 Hiện tại, bấm Enter là nhảy tới cuối lượt nên **mất luôn cú đánh trúng**.
 
-**Đề xuất:** Enter nhảy thẳng tới **khoảnh khắc trúng boss**, cho xem nhịp Chạm, Khựng, Dội rồi sang câu, tổng tối đa 0,6 giây. Không ai lỡ cú đánh, mà người học nhanh cũng không bị giữ lại. Khóa hẳn Enter thì hero nào cũng bắt chờ hết 3,55 giây mỗi năm câu, dễ thành khó chịu khi ôn nhiều từ.
+**Đã chốt:** Enter vẫn bỏ qua như hiện nay, tôn trọng quyết định của người học. Sức hút phải đến từ chính cú đánh, không đến từ việc chặn phím.
 
 ---
 
@@ -105,7 +106,7 @@ Hiện tại, bấm Enter là nhảy tới cuối lượt nên **mất luôn cú
 - **Chất liệu không mất chất khi đổi màu.** Lửa vẫn phải có khói, đất đá vẫn có mảnh vụn trung tính; chỉ phần năng lượng mang màu hero.
 - **★2–★4** giữ cách đổi màu theo dạng tiến hóa hiện có.
 - Hero gần màu nhau trong cùng một hệ (ví dụ Ace, Mustang, Rengoku) phải khác nhau ở **hình nét** chứ không chỉ màu.
-- Test cũ bắt mỗi hero dùng ít nhất một màu dùng chung sẽ được đổi thành: mỗi hero dùng màu riêng ở ít nhất 80% cue.
+- Test cũ bắt mỗi hero dùng ít nhất một màu dùng chung sẽ được đổi thành: mỗi hero dùng màu riêng ở ít nhất 70% cue; đất đá, bụi, khói và máu giữ màu thật.
 
 ---
 
@@ -278,9 +279,9 @@ Sửa 19 chỗ tên và hình không khớp đã tìm ra ở bản 2 nằm luôn
 | Đợt | Làm gì | Xong khi |
 |---|---|---|
 | **0. Nền** | Đưa 4 test đang đỏ về xanh; thêm test chạm boss, trong khung, màu riêng | Test mới bắt được đúng các chiêu lệch ở mục 1 |
-| **1. Trúng boss** | Điểm chạm, dừng tại boss, sửa khung, bù 39 đòn không chạm | Cả 100 hero đạt ngưỡng ở mục 2 |
+| **1. Trúng boss** | Điểm chạm, dừng tại boss, kéo các đòn **hụt phía trước** vào thân boss, sửa khung, bù 39 đòn không chạm | Cả 100 hero đạt ngưỡng ở mục 2 |
 | **2. Màu riêng** | Chuyển đòn thường, đòn kết và ★1 sang màu hero | Che hình hero vẫn đoán được qua màu và nét |
-| **3. Hero mẫu** | Làm trọn vẹn 5 hero: **Luffy, Sukuna, Zenitsu, Goku, Kokushibo**, gồm năm nhịp, Dấu ấn, ulti ★1–★4 và Enter mới | **Anh xem video và duyệt cảm giác** |
+| **3. Hero mẫu** | Làm trọn vẹn 5 hero: **Luffy, Sukuna, Zenitsu, Goku, Kokushibo**, gồm năm nhịp, Dấu ấn, ulti ★1–★4 | **Anh xem video và duyệt cảm giác** |
 | **4. Nhân rộng** | 95 hero còn lại, theo từng nhóm ở mục 5 | Mỗi nhóm qua hai chuyên viên |
 | **5. Kết trận** | Hạ boss theo hệ, âm thanh chất liệu, tinh chỉnh | Chạy mượt trên iPhone thật |
 
@@ -309,7 +310,8 @@ Hai người độc lập, không tham gia viết code và không xem nhận xé
 - **Dấu ấn bị xóa cuối lượt** vì canvas đang được dọn sạch. Cần lớp riêng gắn với boss.
 - **Màu hero quá tối**, ví dụ Yami hoặc Jin Mu-won, sẽ chìm vào nền đêm. Luôn có viền sáng 1 px.
 
-## 9. Cần anh chốt
+## 9. Đã chốt
 
-1. Duyệt kế hoạch và thứ tự ở mục 6?
-2. Enter nhảy tới khoảnh khắc trúng boss (đề xuất), hay khóa hẳn trong lúc ulti?
+1. Kế hoạch và thứ tự ở mục 6 đã được duyệt.
+2. Enter giữ nguyên là bỏ qua.
+3. Đợt 1 gồm cả các đòn hụt phía trước boss.

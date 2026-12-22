@@ -3,6 +3,7 @@
 import { createFrame, clearFrame, createFx, composite, chibiSilhouetteProxy, PAL } from '../../../lib/pixelfx/core/index.js';
 import { PFX } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
+import { PFX_CONTACT, type FxContact } from './pixel-fx-contact';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
 import { HERO_IDENTITY, schoolOf, type FxCue } from './hero-identity/index';
 import { heroUltiAt } from './hero-identity/ulti-evolution';
@@ -238,6 +239,20 @@ export function createFxGuarded(
   return createFx(mod, opts);
 }
 
+/** Light a colour needs to read against the night sky of the arena (3:1). */
+const MIN_LIGHT = 0.12;
+const lightOf = (hex: string) =>
+  [0.2126, 0.7152, 0.0722].reduce(
+    (sum, k, i) => sum + k * (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255) ** 2.2,
+    0,
+  );
+/** The same hue, bright enough to be seen: blood red, deep purple and navy sink into the backdrop. */
+function visible(hex: string): string {
+  let out = hex;
+  for (let k = 1.1; lightOf(out) < MIN_LIGHT && k < 2.6; k += 0.1) out = shade(hex, k);
+  return out;
+}
+
 /**
  * Dark-to-bright ramp from a main color into its glow color, white at the hottest step. A known hero brings its
  * own dark tone (hero-palettes); otherwise the dark steps are hue-shifted shadows of the main color.
@@ -246,7 +261,7 @@ export function heroRamp([primary, , glow]: Colors, warriorId?: string): string[
   if (!isHex6(primary) || !isHex6(glow)) return undefined;
   const dark = warriorId ? HERO_PALETTE[warriorId]?.[0] : undefined;
   return dark
-    ? [dark, mix(dark, primary), primary, glow, '#ffffff']
+    ? [dark, mix(dark, primary), visible(primary), glow, '#ffffff']
     : [hueShiftShadow(primary, 0.32, 18), hueShiftShadow(primary, 0.6, 9), primary, glow, '#ffffff'];
 }
 
@@ -276,15 +291,56 @@ function standsOnFloor(mod: FxModule) {
   return !!m?.origin && !!m?.size && m.origin[1] / m.size[1] >= 0.7;
 }
 
+const CONTACT_OF = new Map<FxModule, FxContact>(
+  Object.entries(PFX_CONTACT).map(([name, contact]) => [PFX[name as keyof typeof PFX], contact as FxContact]),
+);
+/** Half a fighter's body, in art px: a forward effect breaks up just past it instead of running on behind the target. */
+const BODY_HALF = 22;
+/** Closest a forward effect starts from its target: at arm's length a beam still needs room for its muzzle and its hit. */
+const MIN_THROW = 48;
+/** Smallest a tall effect is drawn to fit under the top of a low arena. */
+const MIN_FIT = 0.5;
+/** Breaths widen as they go: close up the body stands in the cone, squeezing it would leave a puff. */
+/** Hangs in the air above its origin: its heart, art px up, belongs on the body. */
+const HEART_OF: ReadonlyMap<FxModule, number> = new Map([[PFX.blackHole, 84]]);
+const CONE_MODS: ReadonlySet<FxModule> = new Set([PFX.fireBreath, PFX.frostBreath]);
+/** Share of its play time a thrown effect flies for; the rest is spent on the target. */
+const FLIGHT_SHARE = 0.55;
+
+/** Effects that dress a fighter or the stage without hitting anything: a technique made only of these gets its school's blow. */
+const PASSIVE_FX: ReadonlySet<string> = new Set([
+  'halo', 'blessing', 'haste', 'rage', 'heal', 'healAoe', 'slowed', 'bleeding', 'poisoned', 'sleep', 'magicCircle', 'runeCircle', 'hexSigil',
+  'fishSchool', 'xpOrb', 'flyingSkull', 'slime', 'butterfly', 'wisp', 'eyeball', 'cherryBlossoms', 'fireflies', 'confetti', 'shootingStars', 'divineShield',
+  'forceField', 'shieldBlock', 'resurrection', 'soulRise', 'jetpack', 'blinkIn', 'blinkOut', 'poof', 'glitch', 'electrified', 'chargeUp', 'spellCharge',
+  'muzzlePistol', 'lootBeam', 'hologram', 'eclipse', 'godRays', 'spiritFlame', 'powerStar', 'fireworkRocket',
+]);
+
+/** Whether a cue lands a blow on the target. */
+export function cueStrikes(cue: FxCue): boolean {
+  const mod = PFX[cue.fx];
+  if (!mod || cue.layer === 'back' || PASSIVE_FX.has(cue.fx) || mod.meta?.tags?.includes('weather') || isTransitionMod(cue.fx, mod)) return false;
+  if (cue.motion === 'travel' || cue.motion === 'arc' || cue.travel || CONTACT_OF.get(mod)?.forward) return true;
+  return cue.at !== 'hero' && cue.at !== 'screen';
+}
+
 /**
- * Effects drawn from the attacker forward (slashes, thrusts, beams) have their origin at the left of their box.
- * Placed on the contact they would reach past the boss: cap the pull-back so the arc cuts across the boss instead
- * of landing behind the hero or off-screen.
+ * Lines the point where an effect strikes up with its target. x: where its origin goes, art px. A forward effect longer
+ * than the throw is shortened; one that is told the distance gets it; both stop at the target's body.
  */
-function reachOf(mod: FxModule) {
-  const m = mod.meta;
-  if (!m?.origin || !m?.size || m.origin[0] / m.size[0] >= 0.35) return 0;
-  return Math.min(28, (m.size[0] - m.origin[0]) * 0.25);
+export function aimAt(mod: FxModule, hand: number, target: number, dir: number): { x: number; extra: Record<string, unknown> } {
+  const c = CONTACT_OF.get(mod);
+  if (!c) return { x: target, extra: {} };
+  if (!c.forward) return { x: target - dir * c.strike, extra: {} };
+  const extra: Record<string, unknown> = { stopAt: [Math.round(target + dir * BODY_HALF), dir] };
+  const dist = Math.max(MIN_THROW, dir * (target - hand));
+  if (c.reach) {
+    extra.reach = Math.max(MIN_THROW, Math.min(210, dist + c.reach - c.strike));
+    return { x: target - dir * dist, extra };
+  }
+  if (dist >= c.strike) return { x: target - dir * c.strike, extra };
+  if (CONE_MODS.has(mod)) return { x: target - dir * dist, extra };
+  extra.shorten = [c.strike, dist];
+  return { x: target - dir * dist, extra };
 }
 
 export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: number } & PixelFxTuning = {}) {
@@ -396,11 +452,18 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     if (!isFullScreen && !at.travelFrom && arenaW > 24) {
       x1 = Math.max(12, Math.min(arenaW - 12, x1));
     }
-    const x0 = at.travelFrom !== undefined ? at.travelFrom / s + (at.dx ?? 0) : x1;
     let y1 = (onFloor ? floor : at.y / s) + (at.dy ?? 0);
     if (!isFullScreen && !at.sky && arenaH > 24) {
       y1 = Math.max(14, Math.min(arenaH - 4, y1));
     }
+    // A tall effect is drawn small enough to stand under the top of the arena instead of losing its head.
+    const contact = CONTACT_OF.get(mod);
+    const rise = contact?.forward ? undefined : contact?.rise;
+    const fitScale = rise && arenaH > 24 && !at.sky && y1 - 2 < rise ? Math.max(MIN_FIT, (y1 - 2) / rise) : undefined;
+    const heart = HEART_OF.get(mod);
+    if (heart && !at.sky) y1 = at.y / s + heart * (fitScale ?? 1);
+    if (fitScale && contact?.strike) x1 += (at.flip ? -1 : 1) * contact.strike * (1 - fitScale);
+    const x0 = at.travelFrom !== undefined ? at.travelFrom / s + (at.dx ?? 0) : x1;
     const y0 =
       at.dropFromY !== undefined && !at.still
         ? at.dropFromY / s + (at.dy ?? 0)
@@ -412,7 +475,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     const duration = mod.meta?.duration ?? 1;
     const loop = !!mod.meta?.loop;
     const speed = at.fit && !loop ? Math.max(1, duration / at.fit) : 1;
-    const dur = Math.max(0.1, at.fit ?? duration);
+    const dur = Math.max(0.1, (at.fit ?? duration) * FLIGHT_SHARE);
     let travel: { kind: 'travel' | 'arc' | 'drop'; x0: number; x1: number; y0: number; y1: number; arcH: number; dur: number } | undefined;
     if (!at.still) {
       if (at.motion === 'arc' && (x0 !== x1 || y0 !== y1)) {
@@ -434,6 +497,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       ...(hasHeight ? { height: Math.max(4, (at.floorY - at.y) / s) } : {}),
       ...(at.actorProxy ? { actorProxy: at.actorProxy } : {}),
       ...extra,
+      ...(fitScale ? { fitScale } : {}),
     });
     if (at.still) fx.update(Math.min(0.12, duration * 0.3)); // a held frame just after the white core
     const layer = at.layer === 'back' || at.layer === 'front' ? at.layer : undefined;
@@ -569,17 +633,30 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
         }
         return;
       }
-    } else {
-      // Pull back along the effective facing direction so flipped slashes still cut across the boss, not behind the hero.
-      dx -= effDir * Math.min(reachOf(mod), Math.max(0, (dir * (at.x - hx)) / s));
+    }
+    const contact = CONTACT_OF.get(mod);
+    const extra: Record<string, unknown> = { ...(cue.opts ?? {}) };
+    let targetX = at.x;
+    let handX = hx;
+    // Whatever strikes is aimed at the target, wherever the cue anchors it; auras, summons and weather stay put.
+    if (where !== 'screen' && (where !== 'sky' || contact?.forward) && cue.layer !== 'back' && (where === 'boss' || where === 'floor' || isHorizTravel || contact?.forward)) {
+      const aim = aimAt(mod, hx / s, at.x / s, effDir);
+      targetX = aim.x * s;
+      Object.assign(extra, { ...aim.extra, ...extra });
+      if (!isHorizTravel) {
+        x = targetX;
+        if (contact?.forward) {
+          dx = 0;
+          if (sky) [sky, y, dropFromY] = [false, at.y, undefined]; // it brings its own flight
+        }
+      } else if (dir * (targetX - hx) <= 0) handX = targetX; // too close to fly: it goes off where it stands
     }
     const palette = resolveCuePalette(cue.palette);
-    const extra: Record<string, unknown> = { ...(cue.opts ?? {}) };
     if (at.sparks && cue.palette !== 'own' && 'sparks' in (mod.meta?.options ?? {})) extra.sparks ??= at.sparks;
     // Signature moves that fly on their own learn how far the boss is, in art px, without overshooting off-screen.
-    if ('reach' in (mod.meta?.options ?? {})) extra.reach ??= Math.max(48, Math.min(210, Math.abs(at.x - hx) / s + 12));
+    if ('reach' in (mod.meta?.options ?? {})) extra.reach ??= Math.max(MIN_THROW, Math.min(210, Math.abs(at.x - hx) / s + 12));
     spawn(mod, {
-      x: isHorizTravel ? at.x : x,
+      x: isHorizTravel ? targetX : x,
       y: isHorizTravel ? at.y : y,
       floorY: at.floorY,
       scale: at.scale,
@@ -591,7 +668,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       // The arena is only ~70 art px tall above the floor: a big lift would carry the effect off screen.
       dy: Math.max(-20, Math.min(48, cue.dy ?? 0)),
       still,
-      travelFrom: isHorizTravel && !still ? hx : undefined,
+      travelFrom: isHorizTravel && !still ? handX : undefined,
       travelFromY: isHorizTravel && !still ? hy : undefined,
       dropFromY: !still ? dropFromY : undefined,
       motion,
@@ -685,11 +762,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
           if (activeCues.length > 0) {
             const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
             for (const cue of activeCues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));
-            return;
           }
-          if (finisher && !ultiActive && fallback) {
-            const first = HERO_TECHNIQUE_FX[fallback]?.[0];
-            if (first) spawn(first, { ...at, fit: fitWithin(0.72, span) }, nowMs);
+          // An aura, a charge or a change of sky is not a blow: the school's own lands with it.
+          if (!activeCues.some(cueStrikes)) {
+            const school = schoolOf(warriorId);
+            if (school) play({ fx: SCHOOLS[school].strikeFx }, at, nowMs, fitWithin(finisher ? FINISHER_MAX_S : 0.55, span));
           }
           return;
         }
@@ -748,16 +825,18 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       role = 'combo';
       try {
         // The impact is the blow landing: always shown (older blows' effects make way for it).
-        spawn(impact, { ...at, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { aim: ((h.seed % 7) - 3) * 0.05 });
+        const impactAim = aimAt(impact, h.x / h.scale - MIN_THROW, h.x / h.scale, 1);
+        spawn(impact, { ...at, x: impactAim.x * h.scale, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { ...impactAim.extra, aim: ((h.seed % 7) - 3) * 0.05 });
         if (still || h.finisher || !h.firstOfBeat || h.form < 1) return;
         const slash = def ? (def.slash ? PFX[def.slash] : null) : h.form >= 3 ? PFX.spinSlash : h.form === 2 ? PFX.doubleSlash : PFX.swordSlash;
         if (!slash) return;
         // Forward cuts sit at the attacker's feet with the arc reaching forward to the contact. In an ultimate the
         // school's slash is dropped when it does not fit: the technique's own cue already shows the cut.
         optional = true;
-        const slashAt = { ...at, dx: -reachOf(slash), fit: fitWithin(0.42, h.span) };
-        if (ultiActive) pendingSlash = { mod: slash, at: slashAt, extra: { sparks: sparkRamp(h.colors) }, nowMs };
-        else spawn(slash, slashAt, nowMs, { sparks: sparkRamp(h.colors) });
+        const aim = aimAt(slash, (h.x / h.scale) - MIN_THROW, h.x / h.scale, 1);
+        const slashAt = { ...at, x: aim.x * h.scale, fit: fitWithin(0.42, h.span) };
+        if (ultiActive) pendingSlash = { mod: slash, at: slashAt, extra: { ...aim.extra, sparks: sparkRamp(h.colors) }, nowMs };
+        else spawn(slash, slashAt, nowMs, { ...aim.extra, sparks: sparkRamp(h.colors) });
       } finally {
         role = 'other';
         optional = false;

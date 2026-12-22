@@ -475,10 +475,10 @@ test('suppressTransitions blocks full-screen transitions in technique() while ke
   const canvas = fakeCanvas();
   const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90, suppressTransitions: true };
 
-  // Normal attack beat with only slashWipe (saw_berserker aerialRave): outside ulti, spawns 0 (hit() already draws school slash).
+  // Normal attack beat with only slashWipe (saw_berserker aerialRave): the wipe is suppressed and the school's own blow lands instead.
   const normalBeat = createPixelFxLayer();
   normalBeat.technique('saw_berserker', 'aerialRave', undefined, at, 0, false, 0.5);
-  assert.equal(normalBeat.spawnedCount, 0, 'normal beat suppresses slashWipe without leaking a full-screen wipe');
+  assert.equal(normalBeat.spawnedCount, 1, 'normal beat suppresses slashWipe and lands the school blow');
 
   // Normal finisher (soul_swordsman: slashWipe + darkExplosion): slashWipe is skipped, darkExplosion still plays.
   const normalFin = createPixelFxLayer();
@@ -522,7 +522,7 @@ test('during an ultimate, screen-anchored weather spawns at most 1 tile even on 
   const layer = createPixelFxLayer();
   const canvas = fakeCanvas();
   layer.render(canvas, 480, 180, 1, 0, false, 0); // 480 > 320 -> previously spawned 2 tiles
-  layer.ultimate('water_breather', 0.05, { x: 360, y: 100, floorY: 150, scale: 1, seed: 5, hx: 80, hy: 100 }, 0);
+  layer.ultimate('water_breather', 0.07, { x: 360, y: 100, floorY: 150, scale: 1, seed: 5, hx: 80, hy: 100 }, 0);
   assert.equal(layer.spawnedCount, 1, 'rain spawns 1 centered tile instead of tiling 2x during an ultimate');
 });
 

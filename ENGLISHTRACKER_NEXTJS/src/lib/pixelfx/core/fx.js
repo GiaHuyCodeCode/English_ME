@@ -46,6 +46,7 @@ export function resolveOptions(meta, o = {}) {
 /**
  * A live instance of an effect module: { update(dt), draw(frame, layer), stop(), done() }.
  * o: { x, y, flip, angle, seed, palette, light (glow strength), actor, ...the effect's own options }.
+ * fitScale, shorten: [strike, dist] and stopAt: [x, dir] fit it to an arena and a target (see Painter).
  * draw(frame, "back") draws what goes behind a character, "front" what goes in front, nothing both.
  */
 export function createFx(mod, o = {}) {
@@ -73,6 +74,9 @@ export function createFx(mod, o = {}) {
       p.place(opts.x ?? 0, opts.y ?? 0, !!opts.flip, opts.angle ?? 0);
       p.fade = stopAt === Infinity ? 1 : clamp(1 - (t - stopAt) / FADE);
       p.lightK = opts.light ?? 1;
+      if (opts.fitScale) p.scale(opts.fitScale);
+      if (opts.shorten) p.shorten(opts.shorten[0], opts.shorten[1]);
+      if (opts.stopAt) p.stopAt(opts.stopAt[0], opts.stopAt[1]);
       const tt = meta.loop ? t % D : Math.min(t, D);
       if (layer !== "front" && impl.drawBack) {
         p.layer = "back";
