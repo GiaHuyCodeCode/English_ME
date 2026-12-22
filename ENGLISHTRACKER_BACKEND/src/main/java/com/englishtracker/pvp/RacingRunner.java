@@ -26,7 +26,8 @@ public class RacingRunner implements ModeRunner {
     /** After a miss the racer is thrown back off the obstacle before the next cruise starts. */
     static final long CRASH_MS = 900;
     static final long WINDOW_MS = 9_000;
-    static final long ROOM_LINGER_MS = 60_000;
+    /** How long the ranking keeps the room open for anyone who wants to go back to the waiting room. */
+    static final long ROOM_LINGER_MS = 300_000;
 
     private static final class Race {
         final Room room;
@@ -317,6 +318,14 @@ public class RacingRunner implements ModeRunner {
         }
     }
 
+    @Override
+    public void forget(Room room) {
+        synchronized (room) {
+            Race r = races.get(room.code());
+            if (r != null && r.ended) races.remove(room.code());
+        }
+    }
+
     private void finish(Race r) {
         if (r.ended) return;
         r.ended = true;
@@ -340,8 +349,10 @@ public class RacingRunner implements ModeRunner {
         sendAll(room, r.endMessage);
         roomBroadcast.accept(room);
         scheduler.after(ROOM_LINGER_MS, () -> {
-            races.remove(room.code());
-            rooms.remove(room.code());
+            synchronized (room) {
+                // Nobody went back to the waiting room: close it. Had someone, this game would have been forgotten already.
+                if (races.remove(room.code(), r)) rooms.remove(room.code());
+            }
         });
     }
 

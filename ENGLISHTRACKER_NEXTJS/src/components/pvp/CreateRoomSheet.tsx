@@ -6,6 +6,7 @@ import type { Assignment } from '@/lib/types';
 import { canCreateRoom, clampQuestionCount, clampSeconds, QUESTION_COUNT_MIN, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, WORD_SECONDS_MAX, WORD_SECONDS_MIN, type RoomPace } from '@/lib/pvp/room-form';
 import { PVP_THEMES, RACING_THEMES } from '@/lib/pvp/themes';
 import type { CreateRoomRequest } from '@/lib/pvp/api';
+import type { PvpRoomData } from '@/lib/pvp/protocol';
 import { useMusicTracks } from '@/lib/audio/useAuditionMusic';
 import type { MusicTrack } from '@/lib/audio/music-manifest';
 
@@ -56,6 +57,20 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   );
 }
 
+/** Any list of options longer than three rows scrolls inside its own box; half a row stays in view to show there is more. */
+function ScrollList({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="mt-2 grid max-h-[10.25rem] auto-rows-max gap-0.5 overflow-y-auto overscroll-contain rounded-lg border border-black/10 p-1">
+      {children}
+    </div>
+  );
+}
+
+type Mode = 'DUEL' | 'AUDITION' | 'RACING';
+const MODES: readonly (readonly [Mode, string])[] = [['DUEL', 'Đấu 1v1'], ['AUDITION', 'Audition'], ['RACING', 'Đua xe']];
+/** Most players a race takes; a fuller Audition room cannot switch to one. */
+const RACING_CAPACITY = 4;
+
 const fmtLength = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
 /** One song of the list; the round button previews it without choosing it. */
@@ -81,33 +96,50 @@ export function CreateRoomSheet({
   busy,
   onCreate,
   onClose,
+  room,
+  error,
 }: {
+  /** An open waiting room to change; left out when creating a new one. */
+  room?: PvpRoomData;
+  error?: string | null;
   lessons: Assignment[];
   busy: boolean;
   onCreate: (req: CreateRoomRequest) => void;
   onClose: () => void;
 }) {
-  const [all, setAll] = useState(true);
-  const [ids, setIds] = useState<string[]>([]);
-  const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
-  const [allKinds, setAllKinds] = useState(true);
-  const [picked, setPicked] = useState<string[]>(DEFAULT_HINTS);
-  const [choices, setChoices] = useState(false);
+  const [all, setAll] = useState(room?.source.all ?? true);
+  const [ids, setIds] = useState<string[]>(room?.source.assignmentIds ?? []);
+  const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>(room?.visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC');
+  const roomHints = room?.settings ? DEFAULT_HINTS.filter((k) => room.settings?.hints.includes(k)) : DEFAULT_HINTS;
+  const [allKinds, setAllKinds] = useState(roomHints.length === DEFAULT_HINTS.length);
+  const [picked, setPicked] = useState<string[]>(roomHints);
+  const [choices, setChoices] = useState(room?.settings?.choices ?? false);
   const tracks = useMusicTracks();
-  const [mode, setMode] = useState<'DUEL' | 'AUDITION' | 'RACING'>('DUEL');
-  const [songId, setSongId] = useState(RANDOM_SONG);
-  const [themeId, setThemeId] = useState<string>(RANDOM_THEME);
-  const [pace, setPace] = useState<RoomPace>('NORMAL');
-  const [customSeconds, setCustomSeconds] = useState<number | null>(null);
-  const [customCount, setCustomCount] = useState<number | null>(null);
+  const [mode, setMode] = useState<Mode>(room?.mode ?? 'DUEL');
+  const [songId, setSongId] = useState(room?.song?.id ?? RANDOM_SONG);
+  const [themeId, setThemeId] = useState<string>(room?.themeId ?? RANDOM_THEME);
+  const [pace, setPace] = useState<RoomPace>((room?.settings?.pace as RoomPace | undefined) ?? 'NORMAL');
+  const [customSeconds, setCustomSeconds] = useState<number | null>(room?.settings?.wordSeconds ?? null);
+  const [customCount, setCustomCount] = useState<number | null>(room?.settings?.questionCount ?? null);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const preview = useRef<HTMLAudioElement | null>(null);
+  const songList = useRef<HTMLDivElement>(null);
+  // The song already chosen may sit far down the list: bring it into view when the list appears.
+  useEffect(() => {
+    const list = songList.current;
+    const row = list?.querySelector('input:checked')?.closest('label');
+    if (list && row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  }, [mode, tracks]);
 
   const stopPreview = () => { preview.current?.pause(); preview.current = null; setPreviewId(null); };
   useEffect(() => () => { preview.current?.pause(); }, []);
   useEffect(() => { if (mode === 'DUEL') stopPreview(); }, [mode]);
   // A race has its own stages; switching mode goes back to the random pick, valid for every mode.
-  useEffect(() => { setThemeId(RANDOM_THEME); }, [mode]);
+  const changeMode = (m: Mode) => { if (m !== mode) { setMode(m); setThemeId(RANDOM_THEME); } };
+  const raceTooSmall = (room?.players.length ?? 0) > RACING_CAPACITY;
+  // A waiting room switches between the two group games; a duel is a room of its own.
+  const modes = room ? MODES.filter(([m]) => m !== 'DUEL' && !(m === 'RACING' && raceTooSmall)) : MODES;
+  const heading = room ? 'Cài đặt phòng' : 'Tạo phòng';
   const togglePreview = (t: MusicTrack) => {
     if (previewId === t.id) { stopPreview(); return; }
     preview.current?.pause();
@@ -143,15 +175,16 @@ export function CreateRoomSheet({
   const title = 'mb-2 text-base font-bold';
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Tạo phòng" className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6">
+    <div role="dialog" aria-modal="true" aria-label={heading} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6">
       <div className="tower-paper flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-xl md:max-w-4xl sm:rounded-xl">
-        <h2 className="shrink-0 border-b border-black/10 px-5 py-4 text-lg font-bold">Tạo phòng</h2>
+        <h2 className="shrink-0 border-b border-black/10 px-5 py-4 text-lg font-bold">{heading}</h2>
 
         <div className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto px-5 py-4 md:grid-cols-2 md:gap-x-8">
           <div className="grid content-start gap-6">
             <section>
               <h3 className={title}>Chế độ</h3>
-              <Segmented<'DUEL' | 'AUDITION' | 'RACING'> label="Chế độ" value={mode} onChange={setMode} options={[['DUEL', 'Đấu 1v1'], ['AUDITION', 'Audition'], ['RACING', 'Đua xe']] as const} />
+              <Segmented<Mode> label="Chế độ" value={mode} onChange={changeMode} options={modes} />
+              {raceTooSmall && <p className="mt-2 text-xs opacity-75">Đua xe chỉ dành cho tối đa {RACING_CAPACITY} người, phòng đang có {room?.players.length}.</p>}
             </section>
 
             {(mode === 'AUDITION' || mode === 'RACING') && (
@@ -160,7 +193,7 @@ export function CreateRoomSheet({
                 <div role="radiogroup" aria-label="Bài hát" className="grid gap-2">
                   <Choice name="song" checked={songId === RANDOM_SONG} onChange={() => setSongId(RANDOM_SONG)} hint="Mỗi phòng một bài do hệ thống chọn">Ngẫu nhiên</Choice>
                   {/* Three songs show at once; any more scroll inside the list. */}
-                  <div className="grid max-h-[11.75rem] gap-2 overflow-y-auto overscroll-contain p-0.5 -m-0.5" aria-label="Danh sách bài hát">
+                  <div ref={songList} className="grid max-h-[11.75rem] gap-2 overflow-y-auto overscroll-contain p-0.5 -m-0.5" aria-label="Danh sách bài hát">
                     {tracks.filter((t) => t.url).map((t) => (
                       <SongRow key={t.id} track={t} checked={songId === t.id} onChange={() => setSongId(t.id)}
                         playing={previewId === t.id} onPreview={() => togglePreview(t)} />
@@ -177,10 +210,10 @@ export function CreateRoomSheet({
                 <Choice name="vocab" checked={!all} onChange={() => setAll(false)} hint="Từ lấy ngẫu nhiên trong các bài đã chọn">Chọn bài học</Choice>
               </div>
               {!all && (
-                <div className="mt-2 grid max-h-52 gap-0.5 overflow-y-auto rounded-lg border border-black/10 p-1">
+                <ScrollList label="Danh sách bài học">
                   {lessons.length === 0 && <p className="p-2 text-sm">Em chưa có bài từ vựng nào.</p>}
                   {lessons.map((a) => <Check key={a.id} checked={ids.includes(a.id)} onChange={() => toggle(a.id)}>{a.title}</Check>)}
-                </div>
+                </ScrollList>
               )}
               <p className="mt-2 text-xs opacity-75">Các bài đã chọn cần có ít nhất 5 từ dùng được.</p>
             </section>
@@ -194,11 +227,11 @@ export function CreateRoomSheet({
                 <Choice name="kinds" checked={!allKinds} onChange={() => { if (allKinds) setPicked([]); setAllKinds(false); }} hint="Chỉ dùng những loại em tick">Chọn thể loại</Choice>
               </div>
               {!allKinds && (
-                <div className="mt-2 grid rounded-lg border border-black/10 p-1">
+                <ScrollList label="Danh sách thể loại">
                   {HINT_OPTIONS.map((o) => (
                     <Check key={o.kind} checked={picked.includes(o.kind)} onChange={() => setPicked((cur) => toggleHint(cur, o.kind))}>{o.label}</Check>
                   ))}
-                </div>
+                </ScrollList>
               )}
               {hints.length === 0 && <p className="mt-2 text-xs text-red-700">Chọn ít nhất một thể loại.</p>}
               <div className="mt-2 border-t border-black/10 pt-1">
@@ -312,11 +345,12 @@ export function CreateRoomSheet({
           </div>
         </div>
 
+        {error && <p role="alert" className="shrink-0 border-t border-black/10 px-5 pt-3 text-sm text-red-700">{error}</p>}
         <div className="flex shrink-0 gap-2 border-t border-black/10 px-5 py-3 md:justify-end">
           <button type="button" onClick={onClose} className="min-h-[44px] flex-1 rounded-md border text-sm font-bold md:w-32 md:flex-none">Huỷ</button>
           <button type="button" disabled={!ok || busy} onClick={() => onCreate(buildRequest())}
             className="tower-cta min-h-[44px] flex-1 rounded-md border text-sm font-bold disabled:opacity-50 md:w-44 md:flex-none">
-            {busy ? 'Đang tạo…' : 'Tạo phòng'}
+            {room ? (busy ? 'Đang lưu…' : 'Lưu cài đặt') : busy ? 'Đang tạo…' : 'Tạo phòng'}
           </button>
         </div>
       </div>

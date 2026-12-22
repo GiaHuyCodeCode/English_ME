@@ -19,7 +19,7 @@ export interface PvpRoomData {
   mode?: 'DUEL' | 'AUDITION' | 'RACING';
   song?: { id: string; bpm: number; durationSec: number };
   source: { all: boolean; assignmentIds: string[] };
-  settings?: { hints: string[]; choices: boolean; pace?: string };
+  settings?: { hints: string[]; choices: boolean; pace?: string; wordSeconds?: number; questionCount?: number };
   players: PvpRoomPlayer[];
 }
 

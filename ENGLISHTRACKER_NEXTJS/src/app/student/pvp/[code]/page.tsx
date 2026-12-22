@@ -6,6 +6,7 @@ import { Check, Copy, LogOut } from 'lucide-react';
 import { HeroPicker, heroName } from '@/components/pvp/HeroPicker';
 import { PvpArena } from '@/components/pvp/PvpArena';
 import { PvpResult } from '@/components/pvp/PvpResult';
+import { CreateRoomSheet } from '@/components/pvp/CreateRoomSheet';
 import { AuditionLobby } from '@/components/pvp/AuditionLobby';
 import { AuditionResult } from '@/components/pvp/AuditionResult';
 import { RaceTrack } from '@/components/pvp/RaceTrack';
@@ -13,8 +14,11 @@ import { AuditionStage } from '@/components/pvp/AuditionStage';
 import { useAuditionMusic, useMusicTracks } from '@/lib/audio/useAuditionMusic';
 import { HeroSprite } from '@/components/gacha/HeroSprite';
 import { getGachaState, refreshGachaState, subscribeGacha, getPlayStyle } from '@/lib/gacha/store';
-import { getCurrentUser } from '@/lib/local-store';
-import { pvpApi } from '@/lib/pvp/api';
+import { BffRequestError } from '@/lib/api-client';
+import { getAssignments, getCurrentUser, hydrateFromBackend } from '@/lib/local-store';
+import { pvpApi, type CreateRoomRequest } from '@/lib/pvp/api';
+import { messageFor } from '@/lib/pvp/error-text';
+import type { Assignment } from '@/lib/types';
 import { resultHoldMs } from '@/lib/pvp/arena-props';
 import { playCountdownSfx } from '@/lib/game-sfx';
 import { usePvpMatch } from '@/lib/pvp/usePvpMatch';
@@ -28,24 +32,32 @@ export default function PvpRoomPage() {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
   const gacha = useSyncExternalStore(subscribeGacha, getGachaState, getGachaState);
-  const { state, setHero, setReady, answer, leave } = usePvpMatch(code);
+  const { state, setHero, setReady, answer, leave, returnToRoom } = usePvpMatch(code);
   const [copied, setCopied] = useState(false);
   const [holdDone, setHoldDone] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [lessons, setLessons] = useState<Assignment[]>([]);
+  const [returning, setReturning] = useState(false);
+  const [returnError, setReturnError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const me = getCurrentUser()?.studentId ?? null;
   const room = state.room;
   const mine = room?.players.find((p) => p.studentId === me) ?? null;
   const theirs = room?.players.find((p) => p.studentId !== me) ?? null;
   const cards = gacha.cards;
-  const isAudition = room?.mode === 'AUDITION';
-  const isRacing = room?.mode === 'RACING';
+  // On the ranking the game just played counts, not what the host may have set up since.
+  const played = state.phase === 'ended' && state.closing ? state.closing : room;
+  const isAudition = played?.mode === 'AUDITION';
+  const isRacing = played?.mode === 'RACING';
   const isShared = isAudition || isRacing;
   const tracks = useMusicTracks();
-  const songTitle = tracks.find((t) => t.id === room?.song?.id)?.title ?? 'Nhạc mẫu';
+  const songTitle = tracks.find((t) => t.id === played?.song?.id)?.title ?? 'Nhạc mẫu';
   // The song plays on through the ranking; it only stops when the player leaves the room page.
   const inSong = isShared && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
-  const music = useAuditionMusic(room?.song?.id, (isRacing ? state.race?.startedAt : state.audition?.songStartedAt) ?? null, inSong);
+  const music = useAuditionMusic(played?.song?.id, (isRacing ? state.race?.startedAt : state.audition?.songStartedAt) ?? null, inSong);
 
   useEffect(() => { void refreshGachaState(); }, []);
 
@@ -89,17 +101,51 @@ export default function PvpRoomPage() {
     router.replace('/student/pvp');
   };
 
+  const backToRoom = async () => {
+    setReturning(true);
+    setReturnError(null);
+    try {
+      await returnToRoom();
+    } catch (e) {
+      setReturnError(e instanceof BffRequestError && e.code === 'ROOM_NOT_FOUND' ? 'Phòng đã đóng. Em về sảnh để vào phòng khác nhé.' : messageFor(e));
+    } finally {
+      setReturning(false);
+    }
+  };
+
+  const openSettings = async () => {
+    setSaveError(null);
+    try { await hydrateFromBackend(); } catch { /* the lessons on this device are used */ }
+    setLessons(getAssignments().filter((a) => a.type === 'vocabulary'));
+    setSettingsOpen(true);
+  };
+  const saveSettings = async (req: CreateRoomRequest) => {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await pvpApi.updateRoom(req); // the server sends the new room to everyone, this player included
+      setSettingsOpen(false);
+    } catch (e) {
+      setSaveError(messageFor(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const inLobby = state.phase === 'idle' || state.phase === 'lobby';
+  useEffect(() => { if (!inLobby) setSettingsOpen(false); }, [inLobby]);
+
   // While a song or race is on, the stage takes the whole width and only a thin margin is left.
   const onStage = isShared && (state.phase === 'question' || state.phase === 'between');
   // The heroes on the ranking keep dancing to the same song the match was played to.
   const resultShow = {
-    heroes: Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId])),
+    heroes: state.closing?.heroes ?? {},
     seed: seedFor(room?.code ?? ''),
-    bpm: room?.song?.bpm ?? 100,
-    durationSec: room?.song?.durationSec ?? 90,
+    bpm: played?.song?.bpm ?? 100,
+    durationSec: played?.song?.durationSec ?? 90,
     muted: music.muted,
-    onToggleMute: room?.song ? () => music.setMuted(!music.muted) : undefined,
+    onToggleMute: played?.song ? () => music.setMuted(!music.muted) : undefined,
   };
+  const ranking = state.audition?.ranking ?? state.race?.ranking;
   const theme = PVP_THEMES.find((t) => t.id === room?.themeId) ?? PVP_THEMES[0];
   const seconds = state.countdownEndsAt ? Math.max(1, Math.ceil((state.countdownEndsAt - now) / 1000)) : 0;
 
@@ -138,16 +184,20 @@ export default function PvpRoomPage() {
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isAudition && (
         <>
-          <AuditionLobby room={room} selfId={me} subtitle={`Bài hát: ${songTitle}`} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
+          <AuditionLobby room={room} selfId={me} subtitle={`Bài hát: ${songTitle}`} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} onSettings={() => void openSettings()} />
           {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={pickHero} onClose={() => setPicking(false)} />}
         </>
       )}
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isRacing && (
         <>
-          <AuditionLobby room={room} selfId={me} subtitle={`Ải: ${stageFor(room?.themeId, seedFor(room?.code ?? '')).label} · mỗi từ một khúc cua, gõ đúng để drift qua`} seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} />
+          <AuditionLobby room={room} selfId={me} subtitle={`Ải: ${stageFor(room?.themeId, seedFor(room?.code ?? '')).label} · mỗi từ một khúc cua, gõ đúng để drift qua`} seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} onSettings={() => void openSettings()} />
           {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={pickHero} onClose={() => setPicking(false)} />}
         </>
+      )}
+
+      {inLobby && settingsOpen && room && isShared && room.hostId === me && (
+        <CreateRoomSheet room={room} lessons={lessons} busy={saving} error={saveError} onCreate={(req) => void saveSettings(req)} onClose={() => setSettingsOpen(false)} />
       )}
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && !isShared && (
@@ -177,9 +227,10 @@ export default function PvpRoomPage() {
         </section>
       )}
 
-      {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} startedAt={state.audition.songStartedAt} {...resultShow} />}
-
-      {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} showScore={false} startedAt={state.race.startedAt} {...resultShow} />}
+      {state.phase === 'ended' && me && ranking && (
+        <AuditionResult ranking={ranking} selfId={me} showScore={Boolean(state.audition)} startedAt={state.audition?.songStartedAt ?? state.race?.startedAt ?? 0} {...resultShow}
+          onLobby={() => void exit()} onRoom={() => void backToRoom()} returning={returning} error={returnError} />
+      )}
 
       {!isShared && state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 

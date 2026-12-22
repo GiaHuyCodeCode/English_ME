@@ -103,13 +103,17 @@ export interface PvpViewState {
   ended: PvpMatchEnd | null;
   audition: AuditionView | null;
   race: RaceView | null;
+  /** The game the ranking on screen belongs to. The room may already be set up for the next one, by a host who went back first. */
+  closing: { mode: PvpRoomData['mode']; song: PvpRoomData['song']; heroes: Record<string, string | null> } | null;
   error: { code: string; message: string } | null;
 }
 
 export type PvpAction =
   | { type: 'server'; msg: ServerMessage; now: number }
   | { type: 'connection'; status: PvpConnection; detail?: string }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  /** The viewer goes from the ranking back to the waiting room; `room` is what the server answered. */
+  | { type: 'return'; room: PvpRoomData };
 
 export const initialPvpState: PvpViewState = {
   phase: 'idle',
@@ -127,11 +131,21 @@ export const initialPvpState: PvpViewState = {
   ended: null,
   audition: null,
   race: null,
+  closing: null,
   error: null,
 };
 
+const closingOf = (room: PvpRoomData | null): PvpViewState['closing'] =>
+  room && { mode: room.mode, song: room.song, heroes: Object.fromEntries(room.players.map((p) => [p.studentId, p.heroId])) };
+
 export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState {
   if (action.type === 'reset') return initialPvpState;
+  if (action.type === 'return') {
+    // A broadcast may have brought a newer room than the answer to the request did.
+    const reopened = state.room?.status === 'WAITING' || state.room?.status === 'LOBBY';
+    const room = reopened && state.room ? state.room : action.room;
+    return { ...initialPvpState, connection: state.connection, connectionNote: state.connectionNote, room, phase: 'lobby' };
+  }
   if (action.type === 'connection') return { ...state, connection: action.status, connectionNote: action.detail ?? '' };
 
   const { msg, now } = action;
@@ -280,7 +294,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
     }
     case 'race_end': {
       const race = state.race;
-      return { ...state, phase: 'ended', question: null, race: race ? { ...race, ranking: msg.data.ranking } : null };
+      return { ...state, phase: 'ended', question: null, closing: state.closing ?? closingOf(state.room), race: race ? { ...race, ranking: msg.data.ranking } : null };
     }
     case 'audition_start':
       return {
@@ -359,6 +373,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         phase: 'ended',
         question: null,
+        closing: state.closing ?? closingOf(state.room),
         audition: a
           ? { ...a, ranking: msg.data.ranking }
           : { rounds: 0, windowMs: 0, leadInMs: 0, songStartedAt: now, breakAfter: 0, breakMs: 0, outroMs: 0, breakUntil: null, outroUntil: null, fireworks: 0, scores: {}, combos: {}, streaks: {}, feed: [], wrong: {}, lastRound: null, learn: null, ranking: msg.data.ranking },

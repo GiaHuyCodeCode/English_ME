@@ -39,30 +39,80 @@ public class RoomService {
 
     public synchronized Room create(UUID host, String name, String avatar, Visibility visibility, PvpSource source,
                                     String themeId, QuestionSettings settings, RoomMode mode, AuditionSong song) {
-        if (mode == RoomMode.AUDITION && (song == null || !song.valid())) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SONG", "Bài hát không hợp lệ.");
-        }
+        requireSong(mode, song);
         if (registry.findByPlayer(host).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_IN_ROOM", "Bạn đang ở trong một phòng khác.");
         }
+        String theme = resolveTheme(mode, themeId);
+        requireWords(source, settings);
+        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings, mode, songFor(mode, song));
+        room.setPlayers(List.of(new RoomPlayer(host, name, avatar, null, false, true)));
+        registry.put(room);
+        return room;
+    }
+
+    /**
+     * The host changes what a waiting Audition or Racing room plays, the game itself included. Everyone has to ready up
+     * again, because they agreed to the old settings. The caller holds the room's monitor.
+     */
+    public synchronized void configure(Room room, UUID student, Visibility visibility, PvpSource source, String themeId,
+                                       QuestionSettings settings, RoomMode mode, AuditionSong song) {
+        if (!room.hostId().equals(student)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "HOST_ONLY", "Chỉ chủ phòng mới đổi được cài đặt.");
+        }
+        if (room.status() != RoomStatus.WAITING && room.status() != RoomStatus.LOBBY) {
+            throw new ApiException(HttpStatus.CONFLICT, "MATCH_STARTED", "Trận đấu đã bắt đầu.");
+        }
+        if (mode == RoomMode.DUEL || room.mode() == RoomMode.DUEL) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_MODE", "Phòng này chỉ đổi được giữa Audition và Đua xe.");
+        }
+        if (room.players().size() > mode.capacity()) {
+            throw new ApiException(HttpStatus.CONFLICT, "TOO_MANY_PLAYERS",
+                    "Chế độ này chỉ dành cho tối đa " + mode.capacity() + " người.");
+        }
+        requireSong(mode, song);
+        String theme = resolveTheme(mode, themeId);
+        requireWords(source, settings);
+        room.configure(visibility, source, theme, settings, mode, songFor(mode, song));
+        room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
+        room.idleSinceMs(nowMs.getAsLong());
+    }
+
+    /** Turns a finished room back into a waiting room with the same players. The caller holds the room's monitor. */
+    public synchronized void reopen(Room room) {
+        if (room.status() != RoomStatus.FINISHED) return;
+        room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
+        room.status(room.players().size() >= 2 ? RoomStatus.LOBBY : RoomStatus.WAITING);
+        room.idleSinceMs(nowMs.getAsLong());
+    }
+
+    private static void requireSong(RoomMode mode, AuditionSong song) {
+        if (mode == RoomMode.AUDITION && (song == null || !song.valid())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SONG", "Bài hát không hợp lệ.");
+        }
+    }
+
+    private static AuditionSong songFor(RoomMode mode, AuditionSong song) {
+        return mode == RoomMode.AUDITION || (mode == RoomMode.RACING && song != null && song.valid()) ? song : null;
+    }
+
+    private String resolveTheme(RoomMode mode, String themeId) {
         boolean racing = mode == RoomMode.RACING;
         // Racing also keeps the older sàn đấu ids so a stale client can still open a race; the race screen maps them to a stage.
         if (themeId != null && !PvpThemes.IDS.contains(themeId) && !(racing && PvpThemes.RACING_IDS.contains(themeId))) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_THEME", "Đấu trường không hợp lệ.");
         }
+        List<String> pool = racing ? PvpThemes.RACING_IDS : PvpThemes.IDS;
+        return themeId != null ? themeId : pool.get(rng.nextInt(pool.size()));
+    }
+
+    private void requireWords(PvpSource source, QuestionSettings settings) {
         long usable = (!source.all() && source.assignmentIds().isEmpty()) ? 0
                 : cards.cardsFor(source).stream().filter(c -> DeckDealer.usable(c, settings)).count();
         if (usable < MIN_USABLE_WORDS) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NOT_ENOUGH_WORDS",
                     "Cần ít nhất " + MIN_USABLE_WORDS + " từ dùng được để mở phòng.");
         }
-        java.util.List<String> pool = racing ? PvpThemes.RACING_IDS : PvpThemes.IDS;
-        String theme = themeId != null ? themeId : pool.get(rng.nextInt(pool.size()));
-        Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings, mode,
-                mode == RoomMode.AUDITION || (mode == RoomMode.RACING && song != null && song.valid()) ? song : null);
-        room.setPlayers(List.of(new RoomPlayer(host, name, avatar, null, false, true)));
-        registry.put(room);
-        return room;
     }
 
     public synchronized Room join(String rawCode, UUID student, String name, String avatar) {
@@ -101,7 +151,7 @@ public class RoomService {
         return registry.findByPlayer(student);
     }
 
-    /** Leaves a room that has not started. A finished room is simply closed. */
+    /** Leaves a room that has not started. A finished duel is closed; a finished Audition or race stays for those who want another go. */
     public synchronized void leave(UUID student) {
         Optional<Room> found = registry.findByPlayer(student);
         if (found.isEmpty()) return;
@@ -111,19 +161,21 @@ public class RoomService {
         }
         List<RoomPlayer> rest = room.players().stream().filter(p -> !p.studentId().equals(student))
                 .map(p -> p.withReady(false)).toList();
-        if (rest.isEmpty() || room.status() == RoomStatus.FINISHED) {
+        if (rest.isEmpty() || (room.status() == RoomStatus.FINISHED && room.mode() == RoomMode.DUEL)) {
             registry.remove(room.code());
             return;
         }
         room.setPlayers(rest);
-        room.hostId(rest.get(0).studentId());
+        room.hostId(rest.stream().anyMatch(p -> p.studentId().equals(room.hostId())) ? room.hostId() : rest.get(0).studentId());
+        if (room.status() == RoomStatus.FINISHED) return;
+        room.idleSinceMs(nowMs.getAsLong());
         room.status(rest.size() >= 2 ? RoomStatus.LOBBY : RoomStatus.WAITING);
     }
 
     public synchronized int expireStale() {
         long now = nowMs.getAsLong();
         List<Room> stale = registry.all().stream()
-                .filter(r -> r.status() == RoomStatus.WAITING && now - r.createdAtMs() > MatchRules.ROOM_WAIT_EXPIRY_MS)
+                .filter(r -> r.status() == RoomStatus.WAITING && now - r.idleSinceMs() > MatchRules.ROOM_WAIT_EXPIRY_MS)
                 .toList();
         stale.forEach(r -> registry.remove(r.code()));
         return stale.size();
