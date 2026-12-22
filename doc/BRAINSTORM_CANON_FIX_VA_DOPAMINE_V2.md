@@ -1,5 +1,7 @@
 # Sửa nguyên tác chiêu hero & tăng độ đã tay (bản 2)
 
+> **Đã được thay bằng [bản 3](KE_HOACH_CHIEU_THUC_PIXELFX_V3.md).** Giữ lại để tra bảng 19 chỗ tên và hình không khớp.
+
 Ngày 22/12/2026. Thay cho `canon_fix_and_dopamine_plan.md` (bản 1). **Trạng thái: chờ duyệt, chưa sửa code game.**
 
 Bản 1 đúng hướng, nhưng nếu làm nguyên văn thì vẫn sót nhiều chiêu, làm Sasuke mất chiêu đặc trưng, và vài ulti mới gần như không thấy được trên điện thoại. Bản 2 đã đối chiếu với code, chạy thử trên một bản sao của repo và render ra ảnh.
