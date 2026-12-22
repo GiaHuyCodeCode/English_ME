@@ -43,8 +43,9 @@ export default function PvpRoomPage() {
   const isShared = isAudition || isRacing;
   const tracks = useMusicTracks();
   const songTitle = tracks.find((t) => t.id === room?.song?.id)?.title ?? 'Nhạc mẫu';
+  // The song plays on through the ranking; it only stops when the player leaves the room page.
   const inSong = isShared && (state.phase === 'question' || state.phase === 'between' || state.phase === 'ended');
-  const music = useAuditionMusic(room?.song?.id, (isRacing ? state.race?.startedAt : state.audition?.songStartedAt) ?? null, inSong && state.phase !== 'ended');
+  const music = useAuditionMusic(room?.song?.id, (isRacing ? state.race?.startedAt : state.audition?.songStartedAt) ?? null, inSong);
 
   useEffect(() => { void refreshGachaState(); }, []);
 
@@ -90,6 +91,15 @@ export default function PvpRoomPage() {
 
   // While a song or race is on, the stage takes the whole width and only a thin margin is left.
   const onStage = isShared && (state.phase === 'question' || state.phase === 'between');
+  // The heroes on the ranking keep dancing to the same song the match was played to.
+  const resultShow = {
+    heroes: Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId])),
+    seed: seedFor(room?.code ?? ''),
+    bpm: room?.song?.bpm ?? 100,
+    durationSec: room?.song?.durationSec ?? 90,
+    muted: music.muted,
+    onToggleMute: room?.song ? () => music.setMuted(!music.muted) : undefined,
+  };
   const theme = PVP_THEMES.find((t) => t.id === room?.themeId) ?? PVP_THEMES[0];
   const seconds = state.countdownEndsAt ? Math.max(1, Math.ceil((state.countdownEndsAt - now) / 1000)) : 0;
 
@@ -167,9 +177,9 @@ export default function PvpRoomPage() {
         </section>
       )}
 
-      {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} heroes={Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId]))} />}
+      {isAudition && state.phase === 'ended' && state.audition?.ranking && me && <AuditionResult ranking={state.audition.ranking} selfId={me} startedAt={state.audition.songStartedAt} {...resultShow} />}
 
-      {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} showScore={false} heroes={Object.fromEntries((room?.players ?? []).map((p) => [p.studentId, p.heroId]))} />}
+      {isRacing && state.phase === 'ended' && state.race?.ranking && me && <AuditionResult ranking={state.race.ranking} selfId={me} showScore={false} startedAt={state.race.startedAt} {...resultShow} />}
 
       {!isShared && state.phase === 'ended' && holdDone && state.ended && me && <PvpResult ended={state.ended} selfId={me} room={room} />}
 
