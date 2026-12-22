@@ -1,6 +1,6 @@
 # Phần 1: Chấm đúng và Sổ lỗi — Thiết kế
 
-Ngày: 2026-12-22 · Trạng thái: chờ duyệt
+Ngày: 2026-12-22 · Trạng thái: tạm dừng, chưa duyệt. Anh chọn làm từng kỹ năng, Listening trước. Phần chấm Nghe chép chuyển sang `2026-12-22-listening-voice-player-dictation-design.md`; Sổ lỗi, ghi âm và phiên âm sẽ thiết kế lại theo từng kỹ năng.
 
 ## 1. Mục đích
 
