@@ -333,8 +333,23 @@ public class SubmissionService {
             }
             sub.setScore(req.score());
         }
+        boolean moved = false;
         if (req.submittedAt() != null && !req.submittedAt().isBlank()) {
-            sub.setSubmittedAt(DateTimeUtils.parseCustomDate(req.submittedAt()));
+            Instant newDay = DateTimeUtils.parseCustomDate(req.submittedAt());
+            sub.setSubmittedAt(newDay);
+            // The review schedule reads completedAt when the class was in personal SRS mode: the teacher's new
+            // day must move it too, otherwise the spaced-repetition due date would not change at all.
+            if (sub.getCompletedAt() != null) sub.setCompletedAt(newDay);
+            moved = true;
+        }
+        if (moved && VocabularySessionService.isVocabulary(sub.getAssignment())) {
+            vocabularyService.lockCatalog();
+            UUID studentId = sub.getStudent().getId();
+            vocabularyService.lockStudent(studentId);
+            sub = submissionRepository.save(sub);
+            submissionRepository.flush();
+            vocabularyService.recalculateForStudent(studentId);
+            return toDto(sub);
         }
         sub = submissionRepository.save(sub);
         return toDto(sub);
