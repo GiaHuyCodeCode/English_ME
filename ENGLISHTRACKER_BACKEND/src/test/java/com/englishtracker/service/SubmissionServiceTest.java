@@ -39,6 +39,28 @@ class SubmissionServiceTest {
             mock(VocabularyReviewSessionRepository.class));
 
     @Test
+    void teacherMovingTheDayOfAVocabularySubmissionMovesItsReviewTimeAndRebuildsProgress() {
+        StudentEntity student = student("Mới");
+        AssignmentEntity vocab = mcAssignment("v-1", false, Instant.now().minusSeconds(3 * 86_400L));
+        vocab.setType("vocabulary");
+        SubmissionEntity sub = new SubmissionEntity();
+        sub.setAssignment(vocab);
+        sub.setStudent(student);
+        sub.setSubmittedAt(Instant.now());
+        sub.setCompletedAt(Instant.now());
+        UUID id = UUID.randomUUID();
+        when(submissions.findById(id)).thenReturn(Optional.of(sub));
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateScoreOrDate(id, new com.englishtracker.dto.SubmissionDtos.UpdateSubmissionRequest(null, "2026-12-21T12:00:00+07:00"));
+
+        Instant yesterday = Instant.parse("2026-12-21T05:00:00Z");
+        assertEquals(yesterday, sub.getSubmittedAt());
+        assertEquals(yesterday, sub.getCompletedAt(), "personal-mode review time follows the teacher's day");
+        verify(vocabularyService).recalculateForStudent(student.getId());
+    }
+
+    @Test
     void submitInPersonalModeStoresRealCompletionTimeNotTheCreationDay() {
         var catchup = mock(CatchupService.class);
         when(catchup.isPersonal()).thenReturn(true);
