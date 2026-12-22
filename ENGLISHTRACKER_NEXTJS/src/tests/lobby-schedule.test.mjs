@@ -60,3 +60,36 @@ test('class mode keeps every given lesson on the board', () => {
   assert.deepEqual(load({ srsMode: 'class', assignments: lessons }).all,
     ['d-old', 'g-old', 'today', 'v-old1', 'v-old2']);
 });
+
+test('a lesson without a creation date, or a student without a join date, is never hidden by the join rule', () => {
+  const noDate = [{ id: 'nodate', title: 'x', type: 'dictation', isHidden: false, vocabCards: [] }];
+  assert.deepEqual(load({ assignments: noDate }).all, ['nodate']);
+});
+
+test('a future-dated or hidden lesson never reaches the board', () => {
+  const list = [lesson('future', 'dictation', -2), lesson('hid', 'dictation', 0, { isHidden: true }), lesson('ok', 'dictation', 0)];
+  assert.deepEqual(load({ assignments: list }).all, ['ok']);
+});
+
+test('an old lesson the new student already finished is not "pending" and stays in the done list', () => {
+  syncAllFromCloud({
+    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(0) }],
+    assignments: [lesson('old', 'dictation', 9), lesson('today', 'dictation', 0)],
+    submissions: [{ id: 'sub1', assignmentId: 'old', assignmentTitle: 'old', assignmentType: 'dictation', studentId: 'S1', studentName: 'Mới', score: 90, durationMs: 60000, submittedAt: at(9) }],
+    dailyTracking: [], vocabulary: [], vocabProgress: [], badges: [],
+    ghostPace: { srsMode: 'personal' }, catchup: { open: [{ assignmentId: 'old', type: 'dictation', grantedOn: '', originalDate: '' }], remaining: 0 },
+  });
+  const s = readLobbySchedule('Mới', 'S1');
+  assert.deepEqual(s.pendingAll.map((a) => a.id), ['today']);
+  assert.deepEqual(s.done.map((a) => a.id), ['old']);
+});
+
+test('a review deck whose word is only at stage 0 (never learned) stays off the board even when its date is due', () => {
+  const stage0 = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 0, interval: 0, repetitions: 0, lastReviewed: '', nextReviewDate: at(0) }];
+  assert.deepEqual(load({ assignments: lessons, vocabProgress: stage0 }).all, ['today']);
+});
+
+test('a learned word that is not due until tomorrow keeps its review deck off today\'s board', () => {
+  const later = [{ studentName: 'Mới', wordId: 'c1', word: 'apple', stage: 1, interval: 1, repetitions: 1, lastReviewed: at(0), nextReviewDate: at(-1) }];
+  assert.deepEqual(load({ assignments: lessons, vocabProgress: later }).all, ['today']);
+});

@@ -146,6 +146,11 @@ public class CatchupService {
         });
     }
 
+    /** True when this lesson was handed to the student as a catch-up lesson (open or finished). */
+    public boolean isCatchupLesson(UUID studentId, String assignmentId) {
+        return grants.findByStudentIdAndAssignmentId(studentId, assignmentId).isPresent();
+    }
+
     /** Students who did this lesson as catch-up (their result stays off the lesson's leaderboard). */
     public Set<UUID> catchupStudentIds(String assignmentId) {
         return grants.findByAssignmentId(assignmentId).stream()
@@ -232,7 +237,6 @@ public class CatchupService {
             Map<String, AssignmentEntity> byId = assignments.findAllById(
                     mine.stream().map(StudentCatchupEntity::getAssignmentId).toList())
                     .stream().collect(Collectors.toMap(AssignmentEntity::getId, a -> a));
-            Map<UUID, StudentCatchupEntity> byGrant = mine.stream().collect(Collectors.toMap(StudentCatchupEntity::getId, g -> g));
             List<CatchupPlanner.Grant> all = mine.stream().filter(g -> byId.containsKey(g.getAssignmentId()))
                     .map(g -> new CatchupPlanner.Grant(g.getId(), g.getAssignmentId(), byId.get(g.getAssignmentId()).getType(),
                             g.getGrantedOn(), g.getCompletedAt(), byId.get(g.getAssignmentId()).getCreatedAt()))
