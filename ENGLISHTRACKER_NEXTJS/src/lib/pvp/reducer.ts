@@ -74,6 +74,8 @@ export interface RaceView {
   wrong: Record<string, true>;
   /** Right corners in a row per racer; the hero's form follows it (see hero-level). */
   streaks: Record<string, number>;
+  /** Right corners since the racer's last miss. Unlike `streaks`, a miss sends it straight back to 0; stunts follow it. */
+  runs: Record<string, number>;
   badges: Record<string, { judgment: 'PERFECT' | 'GOOD'; seq: number; elapsedMs: number; corner: number }>;
   items: Record<string, { item: NonNullable<RaceCornerResult['item']>; seq: number }>;
   /** The newest corner anyone closed with its word shown, i.e. the viewer's own. */
@@ -198,7 +200,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         race: {
           corners: msg.data.corners, cruiseMs: msg.data.cruiseMs, windowMs: msg.data.windowMs,
           trackLength: msg.data.trackLength, mystery: msg.data.mysteryCorners, positions: {}, racers: {},
-          startedAt: now, wrong: {}, streaks: {}, badges: {}, items: {}, lastCorner: null, learn: null, ranking: null,
+          startedAt: now, wrong: {}, streaks: {}, runs: {}, badges: {}, items: {}, lastCorner: null, learn: null, ranking: null,
         },
       };
     case 'race_cruise': {
@@ -255,9 +257,11 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       const items = { ...race.items };
       const racers = { ...race.racers };
       const streaks = { ...(race.streaks ?? {}) };
+      const runs = { ...(race.runs ?? {}) };
       for (const r of msg.data.results) {
         positions[r.playerId] = r.position;
         streaks[r.playerId] = r.judgment === 'MISS' ? streakAfterMiss(streaks[r.playerId] ?? 0) : streakAfterHit(streaks[r.playerId] ?? 0);
+        runs[r.playerId] = r.judgment === 'MISS' ? 0 : (runs[r.playerId] ?? 0) + 1;
         if (r.item) items[r.playerId] = { item: r.item, seq: (items[r.playerId]?.seq ?? 0) + 1 };
         const lane = racers[r.playerId];
         if (lane) racers[r.playerId] = { ...lane, crashAt: r.judgment === 'MISS' ? now : 0 };
@@ -268,7 +272,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         phase: state.phase === 'ended' ? 'ended' : own ? 'between' : state.phase,
         question: own ? null : state.question,
         race: {
-          ...race, positions, items, racers, streaks,
+          ...race, positions, items, racers, streaks, runs,
           wrong: Object.fromEntries(Object.entries(race.wrong).filter(([k]) => k !== msg.data.playerId)) as Record<string, true>,
           lastCorner: msg.data.answer !== null && msg.data.questionId !== null ? { corner: msg.data.corner, questionId: msg.data.questionId, answer: msg.data.answer, results: msg.data.results } : race.lastCorner,
         },
