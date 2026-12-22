@@ -1,4 +1,4 @@
-import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
+import { LANDING_MOVES, LAUNCH_MOVES, type HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import type { Boss3DId, ChibiCombatPose } from './registry';
 import type { Hero3DSkeleton } from './skeleton';
 import type { DanceJoints } from './dances-3d';
@@ -7,7 +7,7 @@ import { applyBodyKey } from './body-motion-3d';
 import { bossKey, bossSlotAt, type BossFrame } from './boss-poses-3d';
 import { hurtKey, hurtSlotAt, type HurtFrame, type HurtStyle } from './hero-hurt-3d';
 import { gatherKey, gatherSlotAt, type GatherFrame } from './hero-gather-3d';
-import { DASH_KEYS, GUARD, TUCK, blendKeys, familyOf, mirrorKey, strikeKey, type CombatKey } from './combat-keys-3d';
+import { BACKDASH_KEYS, DASH_KEYS, GUARD, LANDING, TUCK, airborne, blendKeys, familyOf, mirrorKey, strikeKey, type CombatKey } from './combat-keys-3d';
 
 export interface Pose3DContext {
   pose: ChibiCombatPose;
@@ -25,6 +25,8 @@ export interface Pose3DContext {
   blink?: boolean;
   /** Every other hit of a flurry: punch with the other hand. */
   alt?: boolean;
+  /** Off the floor for this swing: the legs hang instead of standing. */
+  air?: boolean;
   /** A boss acting: its own body for this frame, instead of the hero poses. */
   boss?: { id: Boss3DId; frame: BossFrame };
   /** A hero taking a blow, landing or getting up, the way its weapon makes it. */
@@ -53,6 +55,25 @@ function applyKey(rig: Hero3DSkeleton, k: CombatKey): void {
   rig.weaponSocketR.userData.wrist = k.wrist;
   // A trailing off-hand blade stays inside the sprite's frame instead of pointing through the floor.
   rig.weaponSocketL.userData.wrist = -Math.max(0, k.spine[0] + k.armL[0] + k.elbowL + 0.8);
+}
+
+/**
+ * Blends what is posed now into the standing, front-facing hero (w = 1: exactly the idle frame), so the hero turns out of
+ * its stance and into it instead of switching between two pictures.
+ */
+function towardsIdle(rig: Hero3DSkeleton, amount: number): void {
+  const w = Math.max(0, Math.min(1, amount));
+  if (w === 0) return;
+  const to = (o: { rotation: { x: number; y: number; z: number; set(x: number, y: number, z: number): unknown } }, x: number, y: number, z: number) => {
+    const r = o.rotation;
+    r.set(r.x + (x - r.x) * w, r.y + (y - r.y) * w, r.z + (z - r.z) * w);
+  };
+  for (const o of [rig.root, rig.spine, rig.head, rig.legL, rig.legR, rig.elbowL, rig.elbowR, rig.kneeL, rig.kneeR]) to(o, 0, 0, 0);
+  to(rig.armL, 0.1, 0, -0.18);
+  to(rig.armR, 0.1, 0, 0.18);
+  to(rig.capeSocket, 0.08, 0, 0);
+  rig.hips.position.y += (0.68 - rig.hips.position.y) * w;
+  for (const socket of [rig.weaponSocketR, rig.weaponSocketL]) socket.userData.grip = 1 - w;
 }
 
 /**
@@ -148,13 +169,26 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   if (pose === 'dash') {
     const [push, fly, brake] = DASH_KEYS;
     applyKey(rig, t < 0.5 ? blendKeys(push, fly, t * 2) : blendKeys(fly, brake, t * 2 - 1));
+    towardsIdle(rig, 1 - t / 0.3);
+    return;
+  }
+
+  if (pose === 'backdash') {
+    const [push, fly, land] = BACKDASH_KEYS;
+    applyKey(rig, t < 0.2 ? blendKeys(GUARD, push, t / 0.2) : t < 0.5 ? blendKeys(push, fly, (t - 0.2) / 0.3) : t < 0.85 ? blendKeys(fly, land, ((t - 0.5) / 0.35) ** 2) : blendKeys(land, GUARD, (t - 0.85) / 0.15));
+    return;
+  }
+
+  if (pose === 'land') {
+    applyKey(rig, t < 0.4 ? blendKeys(GUARD, LANDING, Math.sin((t / 0.4) * Math.PI * 0.5)) : blendKeys(LANDING, GUARD, (t - 0.4) / 0.6));
+    towardsIdle(rig, (t - 0.45) / 0.55);
     return;
   }
 
   if (pose === 'flip') {
     const tuck = Math.sin(t * Math.PI);
     applyKey(rig, blendKeys(GUARD, TUCK, tuck));
-    const turn = -t * Math.PI * 2;
+    const turn = -(t * t * (3 - 2 * t)) * Math.PI * 2;
     rig.hips.rotation.x = turn;
     rig.hips.position.y += FLIP_PIVOT * (1 - Math.cos(turn));
     rig.hips.position.z = -FLIP_PIVOT * Math.sin(turn);
@@ -167,6 +201,11 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   let k = strikeKey(family, swingT);
   if (family === 'flurry' && alt) k = mirrorKey(k);
   if (move === 'aerialRave') k = { ...k, y: k.y + 0.3 };
+  // A blow that throws the boss up takes the hero with it; one that comes down starts from the air.
+  const lifted = ctx.air || move === 'aerialRave' ? 1
+    : move && LAUNCH_MOVES.has(move) ? Math.max(0, (swingT - 0.5) / 0.5)
+      : move && LANDING_MOVES.has(move) ? Math.max(0, 1 - swingT / 0.42) : 0;
+  if (lifted > 0) k = airborne(k, family === 'kick' ? lifted * 0.4 : lifted);
   if (move === 'glacierWall') k = { ...k, y: Math.min(k.y, 0.22) };
   applyKey(rig, k);
   // A full turn per hit: 0 and 1 are the same angle, so consecutive spins join without a jump.

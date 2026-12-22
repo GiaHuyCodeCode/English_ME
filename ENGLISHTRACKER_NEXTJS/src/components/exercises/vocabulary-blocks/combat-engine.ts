@@ -1,6 +1,7 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
 import { HERO_IDENTITY, heroTempo } from './hero-identity/index';
+import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
@@ -745,6 +746,8 @@ export interface ComboBeat {
   hits: number;
   /** Hero (and the juggled boss) start this beat airborne. */
   air: boolean;
+  /** Fired from the hero's own side of the arena: it back-dashes there first (always so for kiBeam and hollowOrb). */
+  beam?: boolean;
 }
 
 export interface ComboScript {
@@ -860,6 +863,12 @@ export interface CombatSnapshot {
   heroAlt: boolean;
   /** Backflip back to the start line after the combo, 0..1 (0 when not flipping). */
   heroFlip: number;
+  /** What the body does while it travels, when it is not the rush in ('dash' pose): see moves-3d. */
+  heroTravel: 'backdash' | 'flip' | 'land' | null;
+  /** The swing the body plays, when it is not the move's own (a beam finisher pushes both palms out). */
+  heroBodyMove: HeroMove | null;
+  /** Off the floor: the legs hang and tuck instead of standing. */
+  heroAir: boolean;
   /** Index of the beat in the combo, -1 outside the strike window. */
   beatIndex: number;
   /** Hits landed so far in this exchange. */
@@ -1328,7 +1337,8 @@ export function comboSpanMs(t: HeroExchangeTiming, fallbackMs: number): number {
  */
 export function heroExchangeTiming(params: HeroExchangeParams): HeroExchangeTiming {
   const pacing = params.pacing ?? DEFAULT_PACING;
-  const base = meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) });
+  const beamTrips = params.combo.beats.filter((_, i, beats) => travelsToBeam(beats, i)).length;
+  const base = meleeDurationMs({ isUlti: params.isUlti, keyboardOpen: params.keyboardOpen, beats: Math.round(comboWeight(params.combo)) }) + beamTrips * BEAM_TRAVEL_MS;
   // The combo keeps its length: without the closing pose the exchange is the shorter by that pose's share.
   const poseCut = params.isUlti && params.turnAway === false
     ? (1 - ULTI_CHARGE - ULTI_POSE) / (1 - ULTI_CHARGE - ultiPoseShare(false, Boolean(params.isStageClear)))
@@ -2186,7 +2196,7 @@ function warriorMovePool(warriorId?: WarriorArchetypeId): readonly HeroMove[] {
   return kit ? kit.techniques.map((t) => t.move) : DEFAULT_MOVES;
 }
 
-const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
+export const AIR_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>([
   'slashDown', 'slashUp', 'slashFlat', 'spinSlash', 'rushJab', 'thrust', 'aerialRave', 'flowingDance', 'grappleSpin', 'tiaraDisc',
   'godspeedBlink', 'meteorFist',
   'plumBlossom', 'cardStorm', 'chronoSlash',
@@ -2308,6 +2318,20 @@ export function moveWeight(move: HeroMove): number {
   }
 }
 
+/** Warriors whose finishing blow is a beam across the arena, whatever the skill. */
+function firesBeamFinisher(warriorId: WarriorArchetypeId | undefined, form: HeroForm): boolean {
+  if (!warriorId) return false;
+  return warriorId === 'sun_saiyan' || warriorId === 'infinity_sorcerer' || heroUltiAt(warriorId, form)?.director === 'D05_BEAM_OVERDRIVE';
+}
+
+const isBeamBeat = (b: ComboBeat | undefined): boolean => b !== undefined && (b.move === 'kiBeam' || b.move === 'hollowOrb' || Boolean(b.beam));
+
+/** Extra weight of a beam beat for the way back to the hero's side; none when the hero is already standing there. */
+const BEAM_TRAVEL_WEIGHT = 1.6;
+/** What that way adds to the exchange, ms, so the other beats keep their time. */
+const BEAM_TRAVEL_MS = 260;
+const travelsToBeam = (beats: readonly ComboBeat[], i: number): boolean => isBeamBeat(beats[i]) && !isBeamBeat(beats[i - 1]);
+
 /** Sum of beat weights: drives how long the whole exchange lasts. */
 export function comboWeight(combo: ComboScript): number {
   return combo.beats.reduce((sum, b) => sum + moveWeight(b.move), 0);
@@ -2401,7 +2425,8 @@ export function buildComboScript(params: {
   }
 
   const finisherHits = 2 + (form >= 3 ? 1 : 0) + (isStageClear ? 1 : 0);
-  beats.push({ move: 'finisher', hits: finisherHits, air });
+  const beam = heroMotionProfile(HERO_SKILL_MOTION[skillId]) === 'buster' || firesBeamFinisher(warriorId, form);
+  beats.push({ move: 'finisher', hits: finisherHits, air, ...(beam ? { beam } : {}) });
   return { beats, totalHits: beats.reduce((sum, b) => sum + b.hits, 0) };
 }
 
@@ -2432,11 +2457,11 @@ const HIT_WINDOWS: Partial<Record<HeroMove, readonly [number, number]>> = {
   drillSpin: [0.24, 0.84],
   cloneRush: [0.2, 0.86],
   spiralOrb: [0.4, 0.62],
-  kiBeam: [0.42, 0.84],
+  kiBeam: [0.42, 0.72],
   flowingDance: [0.22, 0.82],
   tripleTornado: [0.32, 0.6],
   grappleSpin: [0.26, 0.84],
-  hollowOrb: [0.56, 0.74],
+  hollowOrb: [0.56, 0.72],
   earthSpikes: [0.42, 0.58],
   tiaraDisc: [0.36, 0.72],
   flameTiger: [0.34, 0.6],
@@ -2478,7 +2503,7 @@ const HEAVY_HOLD: Partial<Record<HeroMove, number>> = {
 export function buildComboTimeline(combo: ComboScript, counter = false): ComboTimeline {
   const approachEnd = counter ? 0.2 : 0.14;
   const strikeEnd = 0.84;
-  const weights = combo.beats.map((b) => moveWeight(b.move));
+  const weights = combo.beats.map((b, i) => moveWeight(b.move) + (travelsToBeam(combo.beats, i) ? BEAM_TRAVEL_WEIGHT : 0));
   const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
   let cursor = approachEnd;
   const hitAt: number[] = [];
@@ -2508,6 +2533,35 @@ export function buildComboTimeline(combo: ComboScript, counter = false): ComboTi
 /** Impact without stopping time: boss flinch and a light shake fade over a sliver of the beat. */
 const FLINCH = 0.08;
 const flinch = (since: number) => (since >= 0 && since < FLINCH ? 1 - since / FLINCH : 0);
+
+/** Shortest swing the eye can follow, ms (about seven frames): blows closer than this share one. */
+export const MIN_SWING_MS = 110;
+/** Moves held out through all their blows: a beam or a held seal is pushed once, not pumped once per hit. */
+const HELD_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['kiBeam', 'hollowOrb', 'spiralOrb', 'cloneRush', 'shadowRise']);
+
+/**
+ * The blows the body swings for, out of a beat's evenly spaced ones. A swing per blow at 40 ms apart showed three frames
+ * of each: the arms flickered. The first blow always has its swing, and so has the last when there is more than one.
+ */
+export function swingHits(hits: readonly number[], beatMs: number): readonly number[] {
+  const last = hits.length - 1;
+  if (last < 1 || !(beatMs > 0)) return hits;
+  const gap = ((hits[last] - hits[0]) / last) * beatMs;
+  for (let step = 1; step <= last; step++) {
+    if (last % step === 0 && gap * step >= MIN_SWING_MS) return hits.filter((_, i) => i % step === 0);
+  }
+  return [hits[0]];
+}
+
+/** One long push: contact on the first blow, braced until the last, then back to guard. */
+export function heldPhase(vt: number, hits: readonly number[]): number {
+  const from = hits[0];
+  const to = hits[hits.length - 1];
+  if (vt < from) return clamp01((0.5 * vt) / from);
+  if (vt < to) return 0.5 + (0.16 * (vt - from)) / (to - from);
+  const rest = to > from ? 0.66 : 0.5;
+  return clamp01(rest + ((1 - rest) * (vt - to)) / (1 - to));
+}
 
 /** Splits a beat into one swing per hit: ready (0) → contact (0.5, exactly on the hit) → ready again (1). */
 export function strikePhase(vt: number, hits: readonly number[]): { t: number; hit: number } {
@@ -2591,7 +2645,7 @@ function shake(p: number, amp: number): number {
   return sign * amp * (1 - t * 0.5);
 }
 
-const NO_COMBO_FIELDS = { heroMove: null, heroMoveT: 0, heroPoseT: 0, heroAlt: false, heroFlip: 0, beatIndex: -1, hitIndex: 0, hitPulse: 0 } as const;
+const NO_COMBO_FIELDS = { heroMove: null, heroMoveT: 0, heroPoseT: 0, heroAlt: false, heroFlip: 0, heroTravel: null, heroBodyMove: null, heroAir: false, beatIndex: -1, hitIndex: 0, hitPulse: 0 } as const;
 
 const DEFAULT_SKILL_FOR_MOTION: Record<MotionArchetype, HeroSkillId> = {
   slash: 'slash',
@@ -2615,8 +2669,28 @@ function easeInOutQuad(t: number): number {
   return c < 0.5 ? 2 * c * c : 1 - (-2 * c + 2) ** 2 / 2;
 }
 
+/** Higher than this (share of the arena) the hero has left the floor: hops of a step or a cut stay below it. */
+const AIRBORNE_Y = -0.12;
+/** Share of a beat over which a gap between it and the one before is closed. */
+const SEAM = 0.22;
+/** Share of the run home spent in the air; the rest is the landing, where the hero sinks, rises and faces the front. */
+const FLIGHT = 0.74;
 const HERO_AIR_Y = -0.28;
 const BOSS_AIR_Y = -0.24;
+
+/** Whether the hero already stands on its own side when a beam beat starts, and stays there when it ends. */
+interface BeamRange { from: boolean; to: boolean }
+const BEAM_BACK_END = 0.36;
+const BEAM_CLOSE_FROM = 0.76;
+const easeInOutSine = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(t));
+
+/** Back-dash to the hero's own side, fire across the whole arena, then run back in (unless the next beat fires too). */
+function beamOffset(vt: number, backSpan: number, base: number, range: BeamRange): { dx: number; y: number } {
+  const back = range.from ? 1 : seg(vt, 0, BEAM_BACK_END);
+  const close = range.to ? 0 : seg(vt, BEAM_CLOSE_FROM, 1);
+  const hop = -0.12 * Math.sin(back * Math.PI) - 0.05 * Math.sin(close * Math.PI);
+  return { dx: backSpan * (easeInOutSine(back) - easeInOutSine(close)), y: lerp(base, 0, easeInOutSine(back)) + hop };
+}
 
 /** Hero offset inside one beat, relative to the contact point. Every beat starts/ends on its air height. */
 function heroBeatOffset(
@@ -2626,6 +2700,7 @@ function heroBeatOffset(
   gap = 0.11,
   backSpan = -0.44,
   beamFinisher = false,
+  range: BeamRange = { from: false, to: false },
 ): { dx: number; y: number } {
   const h = beat.localHits[0];
   const h2 = beat.localHits[beat.localHits.length - 1];
@@ -2680,14 +2755,9 @@ function heroBeatOffset(
       // Pull back to grow the orb, then grind it into the boss and follow the launch up.
       if (vt < h2) return { dx: -0.03 * Math.sin(Math.PI * seg(vt, 0, h - 0.05)) + 0.03 * seg(vt, h - 0.1, h), y: 0 };
       return { dx: 0.03, y: HERO_AIR_Y * easeOutCubic(seg(vt, h2, 1)) };
-    case 'kiBeam': {
-      // Back-dash all the way to home position (heroBaseX) to fire a full-arena horizontal beam, then close back in.
-      const back = seg(vt, 0, 0.26);
-      const close = seg(vt, 0.86, 1);
-      const away = vt < 0.86 ? easeOutCubic(back) : 1 - easeInOutQuad(close);
-      const hop = vt < 0.26 ? -0.14 * Math.sin(back * Math.PI) : vt > 0.86 ? -0.1 * Math.sin(close * Math.PI) : 0;
-      return { dx: backSpan * away, y: hop };
-    }
+    case 'kiBeam':
+    case 'hollowOrb':
+      return beamOffset(vt, backSpan, base, range);
     case 'flowingDance':
       // Water flows: a gentle sine glide in and out of reach.
       return { dx: 0.03 * Math.sin(vt * Math.PI * 2), y: base - 0.05 * Math.sin(vt * Math.PI * 3) * Math.sin(Math.PI * vt) };
@@ -2699,14 +2769,6 @@ function heroBeatOffset(
     case 'grappleSpin':
       // Hook on, swing in an arc over the boss's head, land back on the contact line.
       return { dx: 0.05 * Math.sin(Math.PI * vt), y: base - 0.14 * Math.sin(Math.PI * vt) };
-    case 'hollowOrb': {
-      // Back-dash to home range so Red + Blue merge into Hollow Purple across the full arena.
-      const back = seg(vt, 0, 0.24);
-      const close = seg(vt, 0.88, 1);
-      const away = vt < 0.88 ? easeOutCubic(back) : 1 - easeInOutQuad(close);
-      const hop = vt < 0.24 ? -0.12 * Math.sin(back * Math.PI) : 0;
-      return { dx: backSpan * 0.9 * away, y: hop };
-    }
     case 'earthSpikes':
       // Clap, slap the floor, then leap after the speared boss.
       if (vt < h2) return { dx: -0.015 * Math.sin(Math.PI * seg(vt, 0, h)), y: 0 };
@@ -2793,12 +2855,8 @@ function heroBeatOffset(
       return { dx: 0.02 * (1 - seg(vt, h, 1)), y: 0 };
     }
     case 'finisher': {
-      if (profile === 'buster' || beamFinisher) {
-        // Back-dash all the way to home position (heroBaseX), charge, and fire the beam across the whole arena!
-        const back = seg(vt, 0, Math.max(0.22, h - 0.16));
-        const hop = -0.14 * Math.sin(back * Math.PI);
-        return { dx: backSpan * easeOutCubic(back), y: lerp(base, 0, easeOutCubic(back)) + hop };
-      }
+      // The last beat: whatever comes next, the hero is where it belongs.
+      if (profile === 'buster' || beamFinisher) return beamOffset(vt, backSpan, base, { from: range.from, to: true });
       if (profile === 'ground') {
         // Crouch, then a dash-through strike.
         const dx = vt < h ? -0.025 * easeOutCubic(seg(vt, 0, h - 0.1)) : lerp(-0.025, 0.05, easeOutCubic(seg(vt, h, h + 0.15)));
@@ -2869,8 +2927,10 @@ export function computeCombatSnapshot(params: {
   bossSkill?: BossSkillId;
   /** Hero turn only: a heavy blow that knocks the boss off its feet at the end of the combo. */
   knockdown?: boolean;
-  /** Hero turn only: finisher is a horizontal beam/projectile that retreats to home before firing. */
+  /** Hero turn only: forces a beam finisher (a script built by buildComboScript already says so itself). */
   beamFinisher?: boolean;
+  /** Hero turn only: how long the combo lasts on screen; blows too close together to follow then share a swing. */
+  comboMs?: number;
 }): CombatSnapshot {
   const {
     progress,
@@ -2947,13 +3007,15 @@ export function computeCombatSnapshot(params: {
   const lift = keyboardOpen ? 0.4 : 1;
 
   if (attacker === 'hero') {
-    const script = params.combo ?? buildComboScript({
+    const given = params.combo ?? buildComboScript({
       form: 0,
       skillId: DEFAULT_SKILL_FOR_MOTION[heroMotion ?? 'slash'],
       isStageClear,
     });
-    const tl = buildComboTimeline(script, counter);
     const profile = heroMotionProfile(heroMotion);
+    const forceBeam = (Boolean(params.beamFinisher) || profile === 'buster') && !given.beats[given.beats.length - 1]?.beam;
+    const script = forceBeam ? { ...given, beats: given.beats.map((b, i) => (i === given.beats.length - 1 ? { ...b, beam: true } : b)) } : given;
+    const tl = buildComboTimeline(script, counter);
     const gap = Math.min(0.22, Math.max(0.07, params.contactGap ?? 0.11));
     const big = isStageClear || isUlti;
     // Every landed hit shoves the boss a little; the hero keeps pressing forward with it.
@@ -2972,6 +3034,9 @@ export function computeCombatSnapshot(params: {
     let heroPoseT = 0;
     let heroAlt = false;
     let heroFlip = 0;
+    let heroTravel: CombatSnapshot['heroTravel'] = null;
+    let heroBodyMove: HeroMove | null = null;
+    let heroAir = false;
     let beatIndex = -1;
     let hitPulse = 0;
     let beat: MeleeBeat;
@@ -3009,18 +3074,46 @@ export function computeCombatSnapshot(params: {
       hitPulse = stop.pulse;
       heroMove = cur.move;
       heroMoveT = stop.vt;
-      const swing = strikePhase(stop.vt, cur.localHits);
-      heroPoseT = swing.t;
-      heroAlt = swing.hit % 2 === 1;
+      const beam = isBeamBeat(cur);
+      if (beam && cur.move === 'finisher') heroBodyMove = 'kiBeam';
+      const body = heroBodyMove ?? cur.move;
+      if (HELD_MOVES.has(body)) {
+        heroPoseT = heldPhase(stop.vt, cur.localHits);
+      } else {
+        const beatMs = (params.comboMs ?? 0) * (cur.end - cur.start) * (1 - cur.freezes.reduce((a, b) => a + b, 0));
+        // A launch or a landing is one motion of the whole body, however many blows it counts for.
+        const once = LAUNCH_MOVES.has(cur.move) || LANDING_MOVES.has(cur.move);
+        const swing = strikePhase(stop.vt, once ? [cur.localHits[0]] : swingHits(cur.localHits, beatMs));
+        heroPoseT = swing.t;
+        heroAlt = swing.hit % 2 === 1;
+      }
       const backSpan = heroBaseX - contactX;
-      const isBeamFin = Boolean(params.beamFinisher);
-      const off = heroBeatOffset(cur, stop.vt, profile, gap, backSpan, isBeamFin);
+      const offsetAt = (i: number, vt: number) => heroBeatOffset(tl.beats[i], vt, profile, gap, backSpan, Boolean(tl.beats[i].beam), {
+        from: isBeamBeat(tl.beats[i - 1]), to: isBeamBeat(tl.beats[i + 1]),
+      });
+      const off = offsetAt(beatIndex, stop.vt);
+      if (beatIndex > 0 && stop.vt < SEAM) {
+        // A beat rarely ends exactly where the next one starts: carry the difference over instead of jumping it.
+        const was = offsetAt(beatIndex - 1, 1);
+        const starts = offsetAt(beatIndex, 0);
+        const left = 1 - easeInOutSine(stop.vt / SEAM);
+        off.dx += (was.dx - starts.dx) * left;
+        off.y += (was.y - starts.y) * left;
+      }
       heroX = contactX + off.dx;
       heroY = off.y;
-      const isBeamRetreating =
-        (cur.move === 'kiBeam' || cur.move === 'hollowOrb' || (cur.move === 'finisher' && (profile === 'buster' || isBeamFin))) &&
-        stop.vt < 0.24;
-      heroPose = isBeamRetreating ? 'dash' : stop.vt < cur.localHits[0] - 0.1 ? 'windup' : 'attack';
+      heroPose = stop.vt < cur.localHits[0] - 0.1 ? 'windup' : 'attack';
+      if (beam && !isBeamBeat(tl.beats[beatIndex - 1]) && stop.vt < BEAM_BACK_END) {
+        heroPose = 'dash';
+        heroTravel = 'backdash';
+        heroPoseT = stop.vt / BEAM_BACK_END;
+      } else if (beam && cur.move !== 'finisher' && !isBeamBeat(tl.beats[beatIndex + 1]) && stop.vt > BEAM_CLOSE_FROM) {
+        heroPose = 'dash';
+        // The middle of the rush: its first frames turn the standing hero side-on, which it already is.
+        heroPoseT = 0.3 + 0.7 * seg(stop.vt, BEAM_CLOSE_FROM, 1);
+      }
+      // The launches, the landings and the air rave leave and meet the floor inside their own swing.
+      heroAir = heroY < AIRBORNE_Y && !beam && (cur.move === 'finisher' ? heroPoseT < 0.5 : AIR_MOVES.has(cur.move) && cur.move !== 'aerialRave');
       bossY = bossBeatY(cur, stop.vt);
       bossX = bossBaseX + shove + hitPulse * (cur.move === 'drillSpin' || cur.move === 'kiBeam' || cur.move === 'meteorFist' ? 0.024 : cur.move === 'seriousPunch' ? 0.04 : 0.014);
       if (hitPulse > 0.1 || bossY < -0.03) bossPose = 'hit';
@@ -3037,17 +3130,25 @@ export function computeCombatSnapshot(params: {
       const k = (p - tl.strikeEnd) / (1 - tl.strikeEnd);
       const last = tl.beats[tl.beats.length - 1];
       const backSpan = heroBaseX - contactX;
-      const end = heroBeatOffset(last, 1, profile, gap, backSpan, Boolean(params.beamFinisher));
-      // An ultimate's retreat is only ~0.3 s: the cubic ease-out threw the hero a tenth of the arena in its very first
-      // frame, which read as a teleport. A sine ease-in-out leaves from rest and lands softly instead.
-      const t = params.isUlti ? 0.5 - 0.5 * Math.cos(Math.PI * k) : easeOutCubic(k);
-      heroX = lerp(contactX + end.dx, heroBaseX, t);
-      heroY = lerp(end.y, 0, t) - 0.2 * Math.sin(t * Math.PI);
-      heroFlip = clamp01(k * (params.isUlti ? 1.08 : 1.25));
-      heroPoseT = heroFlip;
-      // The standing frame only once the hero is actually home: a fixed k cut-off showed it while an ultimate's slower
-      // retreat still had ~5% of the arena to cover, so the hero slid back already standing.
-      heroPose = t < 0.999 ? 'dash' : 'idle';
+      const end = heroBeatOffset(last, 1, profile, gap, backSpan, Boolean(last.beam));
+      const startX = contactX + end.dx;
+      const far = Math.abs(startX - heroBaseX) > 0.05;
+      // Thrown back at one speed, turning as it rises and falls, feet down exactly as it arrives; a short slide after.
+      const air = far ? clamp01(k / FLIGHT) : 1;
+      const ground = far ? seg(k, FLIGHT, 1) : k;
+      const t = far ? 0.97 * air + 0.03 * easeOutCubic(ground) : easeInOutSine(k);
+      heroX = lerp(startX, heroBaseX, t);
+      heroY = far ? lerp(end.y, 0, air) - 0.2 * 4 * air * (1 - air) : lerp(end.y, 0, t);
+      heroPose = 'dash';
+      if (far && air < 1) {
+        heroFlip = air;
+        heroTravel = 'flip';
+        heroPoseT = air;
+      } else {
+        // A beam was fired from home already: no somersault on the spot, the hero lets its weight down and turns to the front.
+        heroTravel = 'land';
+        heroPoseT = ground;
+      }
       // An ultimate's payload is still landing here: the boss stays under it. Thrown into the air, it hung above the
       // blast and the greatest blow of the fight burst on an empty floor.
       const kb = isUlti ? knockback(k, 0.015, 0.03) : knockback(k, isStageClear ? 0.09 : 0.05, isStageClear ? 0.3 : 0.12);
@@ -3070,6 +3171,9 @@ export function computeCombatSnapshot(params: {
       heroPoseT,
       heroAlt,
       heroFlip,
+      heroTravel,
+      heroBodyMove,
+      heroAir,
       beatIndex,
       hitIndex,
       hitPulse,

@@ -3,7 +3,7 @@ import { toonMat } from './materials';
 import { HERO_PALETTE, heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { HERO_ARCS } from '../hero-arcs';
-export type ChibiCombatPose = 'idle' | 'dash' | 'flip' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
+export type ChibiCombatPose = 'idle' | 'dash' | 'flip' | 'backdash' | 'land' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
 import { WARRIOR_WEAPON } from '../warrior-weapons';
 import { HERO_WEAPON_FORGE } from '../weapon-forge';
 import { buildHair3D, type Hair3DStyle } from './accessories/hair';
@@ -403,6 +403,8 @@ export interface DrawHero3DOptions {
   /** Hero Living Rhythm: closes eyes during blink frames. */
   blink?: boolean;
   /** Every other hit of a flurry: punch with the other hand. */
+  /** Off the floor for this swing. */
+  air?: boolean;
   alt?: boolean;
   /** Dancing and driving heroes are unarmed: the weapon only shows in the waiting room. */
   noWeapon?: boolean;
@@ -464,7 +466,7 @@ function render3DDirect(
     pose: opts.pose,
     frame: opts.frame ?? 0,
     move: opts.move,
-    moveT: opts.moveT ?? (opts.pose === 'attack' ? 0.5 : 0),
+    moveT: opts.moveT ?? (opts.pose === 'attack' || opts.pose === 'dash' ? 0.5 : 0),
     time: opts.time ?? 0,
     tier,
     isUlti,
@@ -472,6 +474,7 @@ function render3DDirect(
     livingJoints: opts.livingJoints,
     blink: opts.blink,
     alt: opts.alt,
+    air: opts.air,
     hurt: opts.hurtFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.hurtFrame } : undefined,
     gather: opts.gatherFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.gatherFrame } : undefined,
     boss: opts.bossId && opts.bossFrame ? { id: opts.bossId, frame: opts.bossFrame } : undefined,
@@ -530,11 +533,11 @@ function render3DDirect(
 }
 
 /** A windup is the first part of the attack's swing, and the rush and the flip look the same whatever move is next. */
-function bakeKeyFor(warriorId: string, tier: EvolutionTier, bossId: Boss3DId | undefined, pose: ChibiCombatPose, move: HeroMove | null | undefined, isUlti: boolean, slot: number, alt = false): string {
+function bakeKeyFor(warriorId: string, tier: EvolutionTier, bossId: Boss3DId | undefined, pose: ChibiCombatPose, move: HeroMove | null | undefined, isUlti: boolean, slot: number, alt = false, air = false): string {
   const p = pose === 'windup' && move ? 'attack' : pose;
-  const m = p === 'dash' || p === 'flip' ? undefined : move;
+  const m = p === 'dash' || p === 'flip' || p === 'backdash' || p === 'land' ? undefined : move;
   const hand = alt && m && familyOf(m) === 'flurry' ? ':alt' : '';
-  return `${warriorId}:${tier}:${bossId ?? '-'}:${p}:${m ?? '-'}:${isUlti ? 1 : 0}:${slot}${hand}`;
+  return `${warriorId}:${tier}:${bossId ?? '-'}:${p}:${m ?? '-'}:${isUlti ? 1 : 0}:${slot}${hand}${air && m ? ':air' : ''}`;
 }
 
 /** One frame of a fighter's own acting (a boss, or a hero being hurt), from the cache or painted now. */
@@ -632,8 +635,8 @@ export function drawHero3DToCanvas(
 
   const tier = toEvolutionTier(opts.form);
   const isUlti = Boolean(opts.glowEyes || opts.move === 'finisher');
-  const slot = bakeSlotFor(opts.pose, opts.moveT ?? (opts.pose === 'attack' ? 0.5 : 0));
-  const bakeKey = bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, isUlti, slot, opts.alt);
+  const slot = bakeSlotFor(opts.pose, opts.moveT ?? (opts.pose === 'attack' || opts.pose === 'dash' ? 0.5 : 0), opts.move, opts.air);
+  const bakeKey = bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, isUlti, slot, opts.alt, opts.air);
 
   let baked = getBakedFrame(bakeKey);
   if (!baked) {
@@ -794,15 +797,15 @@ export function warmHero3DUltiFrames(
   let timerId: number | null = null;
   // `glow` is the flag the fight draws the frame with: on for the ultimate (its opening idle/dash and every blow of
   // its combo), off for an ordinary combo. Both are baked, ultimate first.
-  const bake = ({ pose, move: frameMove, slot, glow, alt }: WarmJob) => {
-    const key = bakeKeyFor(warriorId, tier, undefined, pose, frameMove, glow, slot, alt);
+  const bake = ({ pose, move: frameMove, slot, glow, alt, air }: WarmJob) => {
+    const key = bakeKeyFor(warriorId, tier, undefined, pose, frameMove, glow, slot, alt, air);
     if (getBakedFrame(key)) return false;
     const off = document.createElement('canvas');
     off.width = 256;
     off.height = 192;
     const octx = off.getContext('2d');
     if (octx && render3DDirect(octx, {
-      warriorId, form, pose, move: frameMove, moveT: slot / (PREBAKE_SLOTS - 1), glowEyes: glow, alt, useBake: false,
+      warriorId, form, pose, move: frameMove, moveT: slot / (PREBAKE_SLOTS - 1), glowEyes: glow, alt, air, useBake: false,
     })) setBakedFrame(key, off);
     return true;
   };

@@ -85,6 +85,8 @@ const STRIKES = {
   cast: strike(
     { y: -0.08, spine: [0.05, -0.55, 0], armR: [0.1, -0.3, 0.1], elbowR: -1.6, armL: [-0.6, 0.6, 0.3], elbowL: -1.6, kneeL: 0.8, kneeR: 0.8 },
     { y: -0.1, spine: [0.2, 0.15, 0], armR: [-1.55, -0.22, -0.15], elbowR: -0.05, armL: [-1.55, 0.22, 0.15], elbowL: -0.05, legL: [-0.75, 0, -0.1], kneeL: 0.9, legR: [0.6, 0, 0.1], cape: 0.9 },
+    // Braced against its own beam: the body rocks back over the rear leg, the palms stay out.
+    { y: -0.15, spine: [0.02, 0.15, 0], head: [0.04, 0.06, 0], armR: [-1.42, -0.22, -0.15], elbowR: -0.25, armL: [-1.42, 0.22, 0.15], elbowL: -0.25, legR: [0.75, 0, 0.1], cape: 1.15 },
   ),
   seal: strike(
     { y: -0.08, armR: [-0.6, -0.3, -0.1], armL: [-0.6, 0.3, 0.1], elbowR: -1.8, elbowL: -1.8, kneeL: 0.8, kneeR: 0.8 },
@@ -132,6 +134,28 @@ export const DASH_KEYS: readonly [CombatKey, CombatKey, CombatKey] = [
   key({ y: 0.08, spine: [0.62, 0, 0], head: [-0.45, 0, 0], armL: [0.9, 0, -0.35], elbowL: -0.3, armR: [1.05, 0, 0.35], elbowR: -0.35, legL: [-0.55, 0, -0.06], kneeL: 1.5, legR: [0.95, 0, 0.06], kneeR: 0.5, cape: 1.25 }),
   key({ y: -0.1, spine: [-0.12, -0.2, 0], armL: [-1.3, 0, -0.4], armR: [-0.2, 0, 0.5], legL: [-0.85, 0, -0.06], kneeL: 0.35, legR: [0.25, 0, 0.06], kneeR: 1.3, cape: 0.9 }),
 ];
+
+/** The leap back from the boss: kick off the front foot, fly with the chest open and the feet leading, sink into the landing. */
+export const BACKDASH_KEYS: readonly [CombatKey, CombatKey, CombatKey] = [
+  key({ y: -0.13, spine: [0.3, 0.1, 0], armL: [-1.3, 0, -0.3], armR: [-1.1, 0, 0.3], legL: [-1.0, 0, -0.06], kneeL: 1.3, legR: [0.1, 0, 0.06], kneeR: 1.0, cape: 0.2 }),
+  key({ y: 0.06, spine: [-0.34, 0.1, 0], head: [0.2, 0, 0], armL: [-1.5, 0, -0.45], elbowL: -0.35, armR: [-1.25, 0, 0.5], elbowR: -0.4, legL: [-1.15, 0, -0.08], kneeL: 0.5, legR: [-0.15, 0, 0.08], kneeR: 1.1, cape: -0.15 }),
+  key({ y: -0.2, spine: [0.32, 0.1, 0], armL: [-0.8, 0, -0.5], armR: [-0.35, 0, 0.45], legL: [-0.95, 0, -0.1], kneeL: 1.25, legR: [0.35, 0, 0.1], kneeR: 1.25, cape: 0.7 }),
+];
+
+/** Feet down after the flip: knees and trunk take the weight. */
+export const LANDING: CombatKey = key({
+  y: -0.24, spine: [0.45, 0, 0], head: [-0.25, 0, 0], armL: [-0.5, 0, -0.65], armR: [-0.3, 0, 0.6], elbowL: -0.5, elbowR: -0.5,
+  legL: [-1.05, 0, -0.14], kneeL: 1.6, legR: [-0.1, 0, 0.14], kneeR: 1.35, cape: 1.0,
+});
+
+/** Off the floor nothing carries the legs: one knee drawn up, the other shin trailing. */
+const AIR_LEGS = { legL: [-0.95, 0, -0.1] as V, kneeL: 1.45, legR: [0.2, 0, 0.1] as V, kneeR: 1.05 };
+
+/** The same body in the air. `w` is how far it has left the floor. */
+export function airborne(k: CombatKey, w = 1): CombatKey {
+  const m = 0.85 * w;
+  return { ...k, legL: mixV(k.legL, AIR_LEGS.legL, m), legR: mixV(k.legR, AIR_LEGS.legR, m), kneeL: mix(k.kneeL, AIR_LEGS.kneeL, m), kneeR: mix(k.kneeR, AIR_LEGS.kneeR, m), cape: mix(k.cape, 1.1, 0.4 * w) };
+}
 
 /** The back flip home: tight tuck at the top of the turn. */
 export const TUCK: CombatKey = key({

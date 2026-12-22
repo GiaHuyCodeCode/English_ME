@@ -355,7 +355,7 @@ export function drawChibiSprite(
 }
 
 export type HeroCombatForm = 0 | 1 | 2 | 3 | 4;
-export type HeroCombatPose = 'flip' | 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
+export type HeroCombatPose = 'flip' | 'backdash' | 'land' | 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
 
 export interface DrawHeroCombatOptions {
   studentName?: string | null;
@@ -377,6 +377,8 @@ export interface DrawHeroCombatOptions {
   mirror?: boolean;
   /** Every other hit of a flurry: punch with the other hand. */
   alt?: boolean;
+  /** Off the floor for this swing: the legs hang. */
+  air?: boolean;
   /** The hero being hit, thrown or getting up; wins over `pose`. */
   hurtFrame?: HurtFrame | null;
   /** The hero gathering power for its ultimate; wins over `pose`. */
@@ -420,6 +422,7 @@ export function drawHeroCombatSprite(
       time: options.time,
       glowEyes: options.glowEyes,
       alt: options.alt,
+      air: options.air,
       hurtFrame: options.hurtFrame,
       gatherFrame: options.gatherFrame,
     });

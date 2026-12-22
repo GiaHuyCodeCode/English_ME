@@ -37,3 +37,14 @@ New moves, new effects, changes to combat timing or damage, dance choreography.
 
 ## Left to the builder
 Exact angles, slot counts, joint heights.
+
+## Attack motion pass (asked for on 2026-12-22)
+Fixed once on the shared rig and the combat engine, so all 100 heroes get it.
+- **Beams** (`kiBeam`, `hollowOrb`, and finishers marked `beam` by `buildComboScript`): a `backdash` pose facing the boss, both
+  palms held out once through every blow, no run back in between two beams, no flip on the spot. The trip adds 260 ms to the
+  exchange, in `heroExchangeTiming`, so the scene and the word timer agree.
+- **Air:** `airborne()` bends the legs of any swing played off the floor; the shadow and sigil (`.heroGround`) stay on it.
+- **Run home:** one arc, the turn over when the feet touch, then a `land` pose that turns into the standing hero. The rush in
+  turns out of it the same way.
+- **Readable swings:** blows closer than `MIN_SWING_MS` share a swing. Damage, sound and effects still land on every blow.
+- **Seams:** a beat starts where the last one ended. Cost: up to 63 more baked frames per hero (about 12 MB).
