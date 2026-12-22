@@ -42,10 +42,20 @@ function extractLazyChunkUrls(runtimeJs) {
   let m;
   const literal = /"(static\/chunks\/[^"]+?\.js)"/g;
   while ((m = literal.exec(body))) found.add('/_next/' + m[1]);
-  const mapped = /"static\/chunks\/"\+\w+\+"([.\-])"\+\(\{([^}]*)\}\)\[\w+\]\+"\.js"/.exec(body);
+  // Hashed chunks: "static/chunks/"+(({id:"name"})[e]||e)+"-"+({id:"hash"})[e]+".js" (the name table is optional).
+  const mapped = /"static\/chunks\/"\+(?:\(\(\{([^}]*)\}\)\[\w+\]\|\|\w+\)|\w+)\+"([.\-])"\+\(\{([^}]*)\}\)\[\w+\]\+"\.js"/.exec(body);
   if (mapped) {
+    const names = new Map();
+    const named = /(\d+):"([\w-]+)"/g;
+    while ((m = named.exec(mapped[1] || ''))) names.set(m[1], m[2]);
     const pair = /(\d+):"([0-9a-f]+)"/g;
-    while ((m = pair.exec(mapped[2]))) found.add('/_next/static/chunks/' + m[1] + mapped[1] + m[2] + '.js');
+    while ((m = pair.exec(mapped[3]))) found.add('/_next/static/chunks/' + (names.get(m[1]) || m[1]) + mapped[2] + m[2] + '.js');
+  }
+  // Lazy blocks have their own stylesheets; a missing one fails the whole import.
+  const css = /\.miniCssF=function\(\w+\)\{return"static\/css\/"\+\(\{([^}]*)\}\)/.exec(runtimeJs);
+  if (css) {
+    const hash = /:"([0-9a-f]+)"/g;
+    while ((m = hash.exec(css[1]))) found.add('/_next/static/css/' + m[1] + '.css');
   }
   return Array.from(found);
 }
