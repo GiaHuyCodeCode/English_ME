@@ -88,7 +88,7 @@ const FIRST_52_LOOKS: Record<string, WarriorLook> = {
     aura: '#facc15',
   },
   void_reaper: {
-    skin: '#d8b4fe', hair: '#0f0a1e', hairLight: '#3b0764', hairStyle: 'short', headgear: 'hood',
+    skin: '#f6d2b8', hair: '#0f0a1e', hairLight: '#3b0764', hairStyle: 'short', headgear: 'hood',
     coat: '#1e1033', coatLight: '#3b0764', coatDark: '#0a0514', armor: '#581c87', armorLight: '#c084fc',
     belt: '#a855f7', glove: '#0f0a1e', boots: '#0f0a1e', bootsLight: '#3b0764', cape: '#0f0a1e', capeLight: '#a855f7',
     eye: '#e879f9', blade: '#a855f7', bladeLight: '#e9d5ff', bladeCore: '#ffffff', hilt: '#475569', guard: '#a855f7',
