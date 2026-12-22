@@ -866,6 +866,20 @@ export function getAssignmentNextReviewDate(assignmentId: string, studentName: s
   return earliest;
 }
 
+/**
+ * A spaced-repetition deck is the student's today only if they already learned at least one of its words
+ * (stage 1+, reviewed before) and that word is due. A student who never met the words (a new joiner) gets
+ * no recall of them: the deck stays off their board instead of showing up as "not done".
+ */
+export function isRepetitionDueForStudent(assignmentId: string, studentName: string, today: string = toLocalDateString()): boolean {
+  const assignment = getAssignment(assignmentId);
+  if (!assignment?.vocabCards?.length) return false;
+  return assignment.vocabCards.some((card) => {
+    const prog = memStore.vocabProgress.find((p) => p.studentName === studentName && (p.wordId === card.id || p.word === card.word));
+    return Boolean(prog && prog.stage >= 1 && prog.lastReviewed && prog.nextReviewDate && toLocalDateString(prog.nextReviewDate) <= today);
+  });
+}
+
 export async function submitVocab(payload: {
   assignmentId: string;
   studentName: string;

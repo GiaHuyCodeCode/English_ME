@@ -695,7 +695,8 @@ public class SubmissionService {
                 lastAttemptScore,
                 lastAttemptDurationMs,
                 e.isTeacherSynced() ? 0 : e.getAttemptCount(),
-                null
+                null,
+                e.getCompletedAt()
         );
     }
 }

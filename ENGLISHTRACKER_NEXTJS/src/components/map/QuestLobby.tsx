@@ -29,7 +29,7 @@ import {
   fetchClassAssignmentProgress,
   fetchClassLeaderboard,
   fetchSessionUser,
-  getAssignmentNextReviewDate,
+  isRepetitionDueForStudent,
   getAssignments,
   getCurrentUser,
   getCatchup,
@@ -112,8 +112,7 @@ function readLobbySchedule(studentName: string, studentId?: string) {
     pendingAll: visible.filter((a) => {
       if (submitted.has(a.id)) return false;
       if (a.type !== 'repetition') return owed(a);
-      const next = getAssignmentNextReviewDate(a.id, studentName);
-      return !next || toLocalDateString(next) <= toLocalDateString();
+      return isRepetitionDueForStudent(a.id, studentName);
     }),
     done: visible.filter((a) => submitted.has(a.id) && a.type !== 'repetition'),
   };

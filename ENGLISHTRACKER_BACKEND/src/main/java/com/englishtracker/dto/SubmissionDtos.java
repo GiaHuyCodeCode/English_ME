@@ -32,13 +32,15 @@ public class SubmissionDtos {
             @JsonInclude(JsonInclude.Include.NON_NULL) Integer lastAttemptDurationMs,
             int attemptCount,
             /** What the finished battle paid (coins, practice attempt n of the day); only on the response to a battle submission. */
-            @JsonInclude(JsonInclude.Include.NON_NULL) com.englishtracker.service.gacha.RewardService.RewardResult reward
+            @JsonInclude(JsonInclude.Include.NON_NULL) com.englishtracker.service.gacha.RewardService.RewardResult reward,
+            /** When the student really handed it in (personal SRS mode); submittedAt stays the lesson's creation day. */
+            @JsonInclude(JsonInclude.Include.NON_NULL) Instant completedAt
     ) {
         public SubmissionDto withReward(com.englishtracker.service.gacha.RewardService.RewardResult paid) {
             return new SubmissionDto(id, assignmentId, assignmentTitle, assignmentType, studentId, studentName, score,
                     vocabAnswers, quizAnswers, rewriteAnswers, dictationResults, shadowingResults, details, feedback,
                     durationMs, isTeacherSynced, submittedAt, attemptOutcome, lastAttemptScore, lastAttemptDurationMs,
-                    attemptCount, paid);
+                    attemptCount, paid, completedAt);
         }
 
         public SubmissionDto(
@@ -51,7 +53,7 @@ public class SubmissionDtos {
         ) {
             this(id, assignmentId, assignmentTitle, assignmentType, studentId, studentName, score,
                     vocabAnswers, quizAnswers, rewriteAnswers, dictationResults, shadowingResults,
-                    details, feedback, durationMs, isTeacherSynced, submittedAt, null, null, null, 1, null);
+                    details, feedback, durationMs, isTeacherSynced, submittedAt, null, null, null, 1, null, null);
         }
     }
 

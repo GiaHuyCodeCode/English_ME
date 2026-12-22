@@ -20,6 +20,7 @@ import {
 import {
   getAssignments,
   getCatchup,
+  isRepetitionDueForStudent,
   getGhostPaceConfig,
   getStudents,
   getSubmissions,
@@ -195,7 +196,7 @@ function StudentAssignmentsPageContent() {
   const headline = catchupHeadline(catchup.remaining);
 
   const pendingRepetitions = visibleAssignments
-    .filter((a) => a.type === 'repetition' && !getSubmission(a))
+    .filter((a) => a.type === 'repetition' && !getSubmission(a) && isRepetitionDueForStudent(a.id, studentName))
     .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
   const todoVocab = todo.filter((a) => a.type === 'vocabulary' || a.type === 'vocab_context');
