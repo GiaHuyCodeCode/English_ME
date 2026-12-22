@@ -124,11 +124,13 @@ export function CreateRoomSheet({
   const [previewId, setPreviewId] = useState<string | null>(null);
   const preview = useRef<HTMLAudioElement | null>(null);
   const songList = useRef<HTMLDivElement>(null);
-  // The song already chosen may sit far down the list: bring it into view when the list appears.
+  const stageList = useRef<HTMLDivElement>(null);
+  // What is already chosen may sit far down its list: bring it into view when the list appears.
   useEffect(() => {
-    const list = songList.current;
-    const row = list?.querySelector('input:checked')?.closest('label');
-    if (list && row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    for (const list of [songList.current, stageList.current]) {
+      const row = list?.querySelector('input:checked')?.closest('label');
+      if (list && row) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    }
   }, [mode, tracks]);
 
   const stopPreview = () => { preview.current?.pause(); preview.current = null; setPreviewId(null); };
@@ -323,7 +325,7 @@ export function CreateRoomSheet({
             ) : (
             <section>
               <h3 className={title}>Sàn đấu</h3>
-              <div role="radiogroup" aria-label="Sàn đấu" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div ref={stageList} role="radiogroup" aria-label="Sàn đấu" className="-m-1 grid max-h-[6.5rem] grid-cols-2 gap-2 overflow-y-auto overscroll-contain p-1">
                 <label className="relative">
                   <input type="radio" name="theme" checked={themeId === RANDOM_THEME} onChange={() => setThemeId(RANDOM_THEME)} className="peer sr-only" />
                   <span className={`grid min-h-[56px] cursor-pointer place-items-center rounded-lg border-2 bg-[#2a2740] px-1 text-center text-xs font-bold text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#c2185b] ${themeId === RANDOM_THEME ? 'border-white outline outline-2 outline-[#c2185b]' : 'border-transparent opacity-70'}`}>
