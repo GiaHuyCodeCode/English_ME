@@ -38,16 +38,16 @@ export default function Page() {
   const kind = shot.kind as string | undefined;
   const boss = (shot.boss as string | undefined) ?? 'spectral_lich';
   const spec = kind === 'combo' || kind === 'ulti'
-    ? buildHeroSkillSpec({ form, skillId: 'slash', streak: 6, warriorId: hero as never, isStageClear: kind === 'ulti', seed: 7 })
+    ? buildHeroSkillSpec({ form, skillId: 'slash', streak: (shot.streak as number | undefined) ?? 6, warriorId: hero as never, isStageClear: (shot.clear as boolean | undefined) ?? kind === 'ulti', seed: (shot.seed as number | undefined) ?? 7 })
     : undefined;
   const cut = shot.cutaway ? { script: TEST_SCRIPT, art: prepareCutawayArt(TEST_SCRIPT, { warriorId: hero as never, form: 3, studentName: 'An' }) } : null;
   return (
     <div className="tower-learning" data-portal="student" style={{ padding: 8, background: '#101424', width: '100%' }}>
-      <VocabularyScene eventKey={'p' + shot.n} completed={shot.hurt ? 2 : 1} total={9} streak={6} hearts={4}
+      <VocabularyScene eventKey={'p' + shot.n} completed={shot.hurt ? 2 : 1} total={9} streak={(shot.streak as number | undefined) ?? 6} hearts={4}
         phase={spec ? 'first-correct' : kind?.startsWith('boss') ? 'wrong' : 'typing'}
-        rage={kind === 'bossUlt' ? 3 : 1} rageUltimate={kind === 'bossUlt'} isStageClear={kind === 'ulti'}
+        rage={kind === 'bossUlt' ? 3 : 1} rageUltimate={kind === 'bossUlt'} isStageClear={(shot.clear as boolean | undefined) ?? kind === 'ulti'}
         seals={SEALS.map((s, i) => (shot.hurt && i === 1 ? 'broken' : s))} studentName="An" warriorId={hero as never} heroForm={form} heroSkillSpec={spec}
-        bossOrder={[boss as never]} ultiCutaway={cut}>
+        bossOrder={[boss as never]} keyboardOpen={Boolean(shot.keyboard)} ultiCutaway={cut}>
         <input aria-label="answer" style={{ width: '100%', minHeight: 44 }} placeholder="Gõ từ..." />
       </VocabularyScene>
     </div>

@@ -121,6 +121,9 @@ self.onmessage = (e: MessageEvent<PixelFxCommand>) => {
     case 'tune':
       layer.tune(m.tuning);
       return;
+    case 'boss':
+      layer.boss(m.body);
+      return;
     case 'reset':
       layer.reset();
       // An empty layer wipes what it painted last.

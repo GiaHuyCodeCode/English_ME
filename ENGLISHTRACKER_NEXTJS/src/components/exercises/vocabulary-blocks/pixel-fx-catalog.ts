@@ -347,6 +347,17 @@ import * as snapInferno from '../../../lib/pixelfx/fx/signature/snap-inferno.js'
 import * as phoenixRebirth from '../../../lib/pixelfx/fx/signature/phoenix-rebirth.js';
 import * as blackFlameInk from '../../../lib/pixelfx/fx/signature/black-flame-ink.js';
 import * as circleInversion from '../../../lib/pixelfx/fx/signature/circle-inversion.js';
+import * as rasenshuriken from '../../../lib/pixelfx/fx/signature/rasenshuriken.js';
+import * as indraArrow from '../../../lib/pixelfx/fx/signature/indra-arrow.js';
+import * as thousandHands from '../../../lib/pixelfx/fx/signature/thousand-hands.js';
+import * as mahoraga from '../../../lib/pixelfx/fx/signature/mahoraga.js';
+import * as silverCrystal from '../../../lib/pixelfx/fx/signature/silver-crystal.js';
+import * as mugetsu from '../../../lib/pixelfx/fx/signature/mugetsu.js';
+import * as bajrangGun from '../../../lib/pixelfx/fx/signature/bajrang-gun.js';
+import * as entei from '../../../lib/pixelfx/fx/signature/entei.js';
+import * as snowPlum from '../../../lib/pixelfx/fx/signature/snow-plum.js';
+import * as mothersRosario from '../../../lib/pixelfx/fx/signature/mothers-rosario.js';
+import * as rumbling from '../../../lib/pixelfx/fx/signature/rumbling.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -388,6 +399,7 @@ export const PFX = {
   kamehameha, finalFlash, pegasusMeteor, rozanDragon, phoenixWings, gomuGatling, getsuga, mirrorShatter, shunko, zarakiCleave, soulResonance, rasengan, kirin, kamui, gatsuga, inkBeasts, kikaichu, deadCalm, flameTiger, soundScore, mistMoon, butterflySting, loveWhip, meteorRain, flowingWaterFist, psychicCrush, quinqueScythe, thornNeedles, chainsawRev, bombKiss, dismantle, divineDogs, windTunnel, blueFlames, starburstStream, flashingPenetrator, titanHardening, shieldPrison, argonaut, fireDragonRoar, antiMagicSlash, spiritDive, dimensionSlash, seaDragon, triElement, northernFrost, nanoCircuit, gigaDrill, alkahestLotus, stoneRevival, blueprintBuild, capsulePoof, netrunnerHack, dempseyRoll, hokutoHundred, berserkerAxe, concertWave, kineticQuake, shadowArmy, igrisBlood, batFrenzy, slayerWave, iceLanceRain, thunderSpear, gaeBolg, meteorSpear,
   domainShrineCut, shadowLegionRise, plumVortexQi, fourthWallShatter, shinsuThornBeam, timeStopRoller,
   fugaArrow, malevolentShrine, iAmAtomic, blueFlameCross, snapInferno, phoenixRebirth, blackFlameInk, circleInversion,
+  rasenshuriken, indraArrow, thousandHands, mahoraga, silverCrystal, mugetsu, bajrangGun, entei, snowPlum, mothersRosario, rumbling,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;
@@ -442,14 +454,14 @@ export const SKILL_SLASH: Partial<Record<HeroSkillId, Mod>> = {
   xCrossFinish: doubleSlash,
 };
 
-/** Each boss's own gather, blow, ultimate and defeat. */
-export const BOSS_FX: Record<BossArchetypeId, { charge: Mod; hit: Mod; ulti: Mod; death: Mod }> = {
-  spectral_lich: { charge: implosion, hit: hitSpark, ulti: graspingHands, death: poof },
-  magma_demon: { charge: implosion, hit: bluntHit, ulti: meteor, death: smallExplosion },
-  crimson_juggernaut: { charge: quake, hit: bluntHit, ulti: groundSlam, death: dirtExplosion },
-  shadow_monarch: { charge: shadowTendrils, hit: hitSpark, ulti: darkExplosion, death: poof },
-  curse_king: { charge: hexSigil, hit: hitSpark, ulti: graspingHands, death: darkExplosion },
-  six_eyed_swordsman: { charge: implosion, hit: hitSpark, ulti: iceShatter, death: snowflakeBurst },
-  ant_emperor: { charge: quake, hit: bluntHit, ulti: acidSplash, death: sporeBurst },
-  storm_dragon: { charge: implosion, hit: zapHit, ulti: lightningStrike, death: plasmaExplosion },
+/** Each boss's own gather, blow and ultimate. */
+export const BOSS_FX: Record<BossArchetypeId, { charge: Mod; hit: Mod; ulti: Mod }> = {
+  spectral_lich: { charge: implosion, hit: hitSpark, ulti: graspingHands },
+  magma_demon: { charge: implosion, hit: bluntHit, ulti: meteor },
+  crimson_juggernaut: { charge: quake, hit: bluntHit, ulti: groundSlam },
+  shadow_monarch: { charge: shadowTendrils, hit: hitSpark, ulti: darkExplosion },
+  curse_king: { charge: hexSigil, hit: hitSpark, ulti: graspingHands },
+  six_eyed_swordsman: { charge: implosion, hit: hitSpark, ulti: iceShatter },
+  ant_emperor: { charge: quake, hit: bluntHit, ulti: acidSplash },
+  storm_dragon: { charge: implosion, hit: zapHit, ulti: lightningStrike },
 };

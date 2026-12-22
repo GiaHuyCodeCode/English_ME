@@ -1,7 +1,7 @@
 // The battle's handle on the pixel effects: same calls as the layer, but the effects run in a worker
 // (pixel-fx.worker.ts) whenever the browser can hand it the canvas. Without OffscreenCanvas, or if the
 // worker fails, the layer runs here on the main thread as before.
-import { createPixelFxLayer, type PixelFxTuning, type PixelHit, type PixelSpawn } from './pixel-fx-layer';
+import { createPixelFxLayer, type BossBody, type PixelFxTuning, type PixelHit, type PixelSpawn } from './pixel-fx-layer';
 import { PFX, type PixelFxModule } from './pixel-fx-catalog';
 import { perfSignals } from './perf-stats';
 import { killed } from './perf-flags';
@@ -24,6 +24,8 @@ export interface PixelFxClient {
   reset(): void;
   /** The battle mode's effect budget and staggering (kept across a fall-back to the main thread). */
   tune(tuning: PixelFxTuning): void;
+  /** The boss on stage, so burning, frost or stone take its real shape. */
+  boss(body: BossBody | null): void;
   /** Prepares the effects a match will use (worker only: on the main thread warming would be the hitch itself). */
   warm(names: PfxName[]): void;
   /** One animation frame: advances by dt (nothing while frozen by hit-stop) and paints. */
@@ -98,6 +100,7 @@ export function createPixelFxClient(host: HTMLElement, backHost?: HTMLElement): 
     hidden = false;
     revealAt = 0;
     local = createPixelFxLayer(tuning ?? {});
+    local.boss(bossBody);
   };
 
   // A hung worker: stop it and leave the effects off for this battle. Moving their painting onto the main thread
@@ -105,6 +108,7 @@ export function createPixelFxClient(host: HTMLElement, backHost?: HTMLElement): 
   // fighters, and a phone stuttered through each of them.
   let off = false;
   let tuning: PixelFxTuning | null = null;
+  let bossBody: BossBody | null = null;
   const retire = () => {
     worker?.terminate();
     worker = null;
@@ -204,6 +208,11 @@ export function createPixelFxClient(host: HTMLElement, backHost?: HTMLElement): 
       tuning = { ...tuning, ...next };
       if (local) local.tune(next);
       else send({ t: 'tune', tuning: next });
+    },
+    boss(body) {
+      bossBody = body;
+      if (local) local.boss(body);
+      else send({ t: 'boss', body });
     },
     warm(names) {
       send({ t: 'warm', names });
