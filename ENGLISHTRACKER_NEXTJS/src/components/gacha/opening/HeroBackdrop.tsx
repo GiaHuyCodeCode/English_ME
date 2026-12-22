@@ -15,6 +15,7 @@ export function HeroBackdrop({ heroId }: { heroId: string }) {
       <img
         src={`/heroes/art/${heroId}.webp`}
         alt=""
+        data-hero-art
         onError={() => setMissing(true)}
         style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%', opacity: 0.8, filter: 'saturate(1.1)' }}
       />

@@ -42,6 +42,8 @@
 .flip { animation: drop 1.2s cubic-bezier(.3,1.4,.4,1) both; }
 
 @media (max-aspect-ratio: 1/1) { .heroSlot { top: 66%; } }
+/* Wide screens with hero art: the art's face sits where the chibi stands, so the chibi steps down and shrinks. */
+@media (min-aspect-ratio: 1/1) { .stage:has([data-hero-art]) .heroSlot { top: 63%; scale: .55; transform-origin: 50% 100%; } }
 
 /* ---- items revealed one by one on the board ---- */
 /* Wide screens: facts 1-2 on the left of the hero, 3-4 on the right. */

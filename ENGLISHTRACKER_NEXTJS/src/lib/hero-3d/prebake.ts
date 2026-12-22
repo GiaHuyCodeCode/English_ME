@@ -1,5 +1,11 @@
-export const PREBAKE_SLOTS = 12;
-const MAX_BAKED_FRAMES = 256;
+import { familyOf } from './combat-keys-3d';
+import type { HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
+
+// Odd, so one slot lands exactly on the contact (0.5). The largest kit warms 254 of the 256 cached frames.
+export const PREBAKE_SLOTS = 13;
+export const MAX_BAKED_FRAMES = 256;
+/** The rush and the back flip are short and share the cache with every swing: fewer frames are enough. */
+const TRAVEL_FRAMES = 8;
 export const MAX_LIVING_FRAMES = 96;
 
 const bakedCache = new Map<string, HTMLCanvasElement>();
@@ -62,6 +68,33 @@ export function getPrebakeStats(): { size: number; max: number } {
 
 export function clearPrebakeCache(): void {
   bakedCache.clear();
+}
+
+export function bakeSlotFor(pose: string, t = 0): number {
+  if (pose !== 'dash' && pose !== 'flip') return toBakeSlot(t);
+  return toBakeSlot(Math.round(Math.max(0, Math.min(1, t)) * (TRAVEL_FRAMES - 1)) / (TRAVEL_FRAMES - 1));
+}
+
+export interface WarmJob { pose: 'idle' | 'dash' | 'flip' | 'attack'; move?: HeroMove; slot: number; glow: boolean; alt: boolean }
+
+/**
+ * Every frame an exchange can ask for, ultimate (glowing) ones first. A windup is drawn from the same frames as its
+ * attack, and only a flurry has a second hand.
+ */
+export function ultiWarmJobs(moves: readonly HeroMove[]): WarmJob[] {
+  const jobs: WarmJob[] = [{ pose: 'idle', slot: 0, glow: true, alt: false }];
+  const travel = Array.from({ length: TRAVEL_FRAMES }, (_, i) => toBakeSlot(i / (TRAVEL_FRAMES - 1)));
+  for (const glow of [true, false]) {
+    for (const pose of ['dash', 'flip'] as const) for (const slot of travel) jobs.push({ pose, slot, glow, alt: false });
+    for (const move of moves) {
+      // The finisher is only ever drawn glowing.
+      if (!glow && bakeGlow(move)) continue;
+      for (const alt of familyOf(move) === 'flurry' ? [false, true] : [false]) {
+        for (let slot = 0; slot < PREBAKE_SLOTS; slot++) jobs.push({ pose: 'attack', move, slot, glow, alt });
+      }
+    }
+  }
+  return jobs;
 }
 
 /**

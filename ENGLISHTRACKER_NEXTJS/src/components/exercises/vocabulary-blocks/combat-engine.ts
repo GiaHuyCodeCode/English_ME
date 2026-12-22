@@ -854,6 +854,10 @@ export interface CombatSnapshot {
   heroMove: HeroMove | null;
   /** 0..1 inside the current beat, with hit-stop freezes already applied. */
   heroMoveT: number;
+  /** Where the 3D pose is: 0..1 through the rush in, through one swing (contact at 0.5), or through the back flip. */
+  heroPoseT: number;
+  /** Every other hit of a beat, so a flurry swaps fists. */
+  heroAlt: boolean;
   /** Backflip back to the start line after the combo, 0..1 (0 when not flipping). */
   heroFlip: number;
   /** Index of the beat in the combo, -1 outside the strike window. */
@@ -2505,6 +2509,17 @@ export function buildComboTimeline(combo: ComboScript, counter = false): ComboTi
 const FLINCH = 0.08;
 const flinch = (since: number) => (since >= 0 && since < FLINCH ? 1 - since / FLINCH : 0);
 
+/** Splits a beat into one swing per hit: ready (0) → contact (0.5, exactly on the hit) → ready again (1). */
+export function strikePhase(vt: number, hits: readonly number[]): { t: number; hit: number } {
+  let k = 0;
+  while (k < hits.length - 1 && vt >= (hits[k] + hits[k + 1]) / 2) k++;
+  const from = k === 0 ? 0 : (hits[k - 1] + hits[k]) / 2;
+  const to = k === hits.length - 1 ? 1 : (hits[k] + hits[k + 1]) / 2;
+  const h = hits[k];
+  const t = vt < h ? (0.5 * (vt - from)) / (h - from) : 0.5 + (0.5 * (vt - h)) / (to - h);
+  return { t: clamp01(t), hit: k };
+}
+
 /** Maps real beat time to visual time with a freeze-frame after every hit (fighting-game hit-stop). */
 function hitStopTime(t: number, beat: ComboTimelineBeat): { vt: number; pulse: number; landed: number } {
   const n = beat.localHits.length;
@@ -2576,7 +2591,7 @@ function shake(p: number, amp: number): number {
   return sign * amp * (1 - t * 0.5);
 }
 
-const NO_COMBO_FIELDS = { heroMove: null, heroMoveT: 0, heroFlip: 0, beatIndex: -1, hitIndex: 0, hitPulse: 0 } as const;
+const NO_COMBO_FIELDS = { heroMove: null, heroMoveT: 0, heroPoseT: 0, heroAlt: false, heroFlip: 0, beatIndex: -1, hitIndex: 0, hitPulse: 0 } as const;
 
 const DEFAULT_SKILL_FOR_MOTION: Record<MotionArchetype, HeroSkillId> = {
   slash: 'slash',
@@ -2954,6 +2969,8 @@ export function computeCombatSnapshot(params: {
     let shakePx = 0;
     let heroMove: HeroMove | null = null;
     let heroMoveT = 0;
+    let heroPoseT = 0;
+    let heroAlt = false;
     let heroFlip = 0;
     let beatIndex = -1;
     let hitPulse = 0;
@@ -2964,6 +2981,7 @@ export function computeCombatSnapshot(params: {
       beat = 'approach';
       const a = p / tl.approachEnd;
       heroPose = 'dash';
+      heroPoseT = a;
       if (counter) {
         // Boss lunges first; hero back-flips clear, then air-dashes in (Mega Man X dodge).
         const lunge = Math.sin(clamp01(a / 0.7) * Math.PI);
@@ -2991,6 +3009,9 @@ export function computeCombatSnapshot(params: {
       hitPulse = stop.pulse;
       heroMove = cur.move;
       heroMoveT = stop.vt;
+      const swing = strikePhase(stop.vt, cur.localHits);
+      heroPoseT = swing.t;
+      heroAlt = swing.hit % 2 === 1;
       const backSpan = heroBaseX - contactX;
       const isBeamFin = Boolean(params.beamFinisher);
       const off = heroBeatOffset(cur, stop.vt, profile, gap, backSpan, isBeamFin);
@@ -3023,6 +3044,7 @@ export function computeCombatSnapshot(params: {
       heroX = lerp(contactX + end.dx, heroBaseX, t);
       heroY = lerp(end.y, 0, t) - 0.2 * Math.sin(t * Math.PI);
       heroFlip = clamp01(k * (params.isUlti ? 1.08 : 1.25));
+      heroPoseT = heroFlip;
       // The standing frame only once the hero is actually home: a fixed k cut-off showed it while an ultimate's slower
       // retreat still had ~5% of the arena to cover, so the hero slid back already standing.
       heroPose = t < 0.999 ? 'dash' : 'idle';
@@ -3045,6 +3067,8 @@ export function computeCombatSnapshot(params: {
       shakePx,
       heroMove,
       heroMoveT,
+      heroPoseT,
+      heroAlt,
       heroFlip,
       beatIndex,
       hitIndex,
