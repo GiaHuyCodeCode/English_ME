@@ -91,12 +91,12 @@ class GamificationServiceTest {
     }
 
     @Test
-    void leavingPersonalModeRepublishesAutoSr() {
+    void theStoredDefaultSrsModeNoLongerRepublishesAutoSr() {
         var cfg = settingsRow();
         cfg.setSrsMode("personal");
         cfg.setAutoSrEnabled(true);
         service.updateGhostPace(srsRequest("class", null, null));
-        verify(events).publishEvent(new GamificationService.AutoSrSettingChanged(true));
+        verify(events, org.mockito.Mockito.never()).publishEvent(any(Object.class));
     }
 
     @Test

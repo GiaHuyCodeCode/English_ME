@@ -77,9 +77,17 @@ public class StudentService {
         st.setAvatar(req.avatar() != null && isMascotAvatar(req.avatar().trim())
                 ? req.avatar().trim()
                 : computeAvatar(cleanName));
+        st.setSrsMode(resolveSrsMode(req.srsMode()));
         st = studentRepository.save(st);
 
         return toDto(st, true);
+    }
+
+    /** "personal" or "class" (also the default when nothing is chosen). */
+    private static String resolveSrsMode(String requested) {
+        if (requested == null || requested.isBlank() || "class".equals(requested.trim())) return "class";
+        if ("personal".equals(requested.trim())) return "personal";
+        throw new ApiException(HttpStatus.BAD_REQUEST, "SRS_MODE_INVALID", "Chế độ SRS không hợp lệ.");
     }
 
     @Transactional
@@ -103,6 +111,8 @@ public class StudentService {
             String a = req.avatar().trim();
             st.setAvatar(isMascotAvatar(a) ? a : a.toUpperCase());
         }
+
+        if (req.srsMode() != null && !req.srsMode().isBlank()) st.setSrsMode(resolveSrsMode(req.srsMode()));
 
         userRepository.save(st.getUser());
         st = studentRepository.save(st);
@@ -157,6 +167,6 @@ public class StudentService {
     }
 
     private StudentDto toDto(StudentEntity st, boolean active) {
-        return new StudentDto(st.getId(), st.getName(), st.getColor(), st.getAvatar(), st.getCreatedAt(), active);
+        return new StudentDto(st.getId(), st.getName(), st.getColor(), st.getAvatar(), st.getCreatedAt(), active, st.getSrsMode());
     }
 }

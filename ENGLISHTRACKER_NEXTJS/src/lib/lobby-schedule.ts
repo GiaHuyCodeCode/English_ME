@@ -2,8 +2,8 @@ import { isLessonOwed } from './catchup';
 import {
   getAssignments,
   getCatchup,
-  getGhostPaceConfig,
-  getStudents,
+  findStudent,
+  isPersonalStudent,
   getStudentVocabProgress,
   getSubmissions,
   isRepetitionDueForStudent,
@@ -58,9 +58,12 @@ export function readLobbySchedule(studentName: string, studentId?: string) {
     .filter(isAssignmentVisibleToStudent)
     .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime());
   const normName = studentName.trim().toLowerCase();
+  // SRS mode is chosen per student: old students keep the class schedule (class daily reviews, every lesson owed).
+  const me = findStudent(studentId, studentName);
+  const personal = isPersonalStudent(me);
   const owedOpts = {
-    personal: getGhostPaceConfig().srsMode === 'personal',
-    joinedAt: studentId ? getStudents().find((s) => s.id === studentId)?.createdAt : undefined,
+    personal,
+    joinedAt: me?.createdAt,
     catchupIds: new Set(getCatchup().open.map((c) => c.assignmentId)),
   };
   // Personal mode: every student reviews on their own schedule, so the class's generated daily-review decks never

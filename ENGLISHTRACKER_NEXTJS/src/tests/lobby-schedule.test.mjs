@@ -11,7 +11,7 @@ const lesson = (id, type, daysAgo, extra = {}) => ({
 
 function load({ srsMode = 'personal', joinedDaysAgo = 0, assignments, catchupOpen = [], vocabProgress = [] }) {
   syncAllFromCloud({
-    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(joinedDaysAgo) }],
+    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(joinedDaysAgo), srsMode }],
     assignments,
     submissions: [],
     dailyTracking: [],
@@ -73,7 +73,7 @@ test('a future-dated or hidden lesson never reaches the board', () => {
 
 test('an old lesson the new student already finished is not "pending" and stays in the done list', () => {
   syncAllFromCloud({
-    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(0) }],
+    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(0), srsMode: 'personal' }],
     assignments: [lesson('old', 'dictation', 9), lesson('today', 'dictation', 0)],
     submissions: [{ id: 'sub1', assignmentId: 'old', assignmentTitle: 'old', assignmentType: 'dictation', studentId: 'S1', studentName: 'Mới', score: 90, durationMs: 60000, submittedAt: at(9) }],
     dailyTracking: [], vocabulary: [], vocabProgress: [], badges: [],
@@ -136,7 +136,7 @@ test('OLD student, personal mode: ten lessons all finished long ago must not com
     studentName: 'Mới', wordId: `c${i}`, word: `w${i}`, stage: 3, interval: 7, repetitions: 3, lastReviewed: at(20), nextReviewDate: at(10 - i),
   }));
   syncAllFromCloud({
-    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(90) }],
+    students: [{ id: 'S1', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(90), srsMode: 'personal' }],
     assignments: vocabLessons,
     submissions: vocabLessons.map((l, i) => ({ id: `s${i}`, assignmentId: l.id, assignmentTitle: l.title, assignmentType: 'vocabulary', studentId: 'S1', studentName: 'Mới', score: 90, durationMs: 60000, submittedAt: l.createdAt })),
     dailyTracking: [], vocabulary: [], vocabProgress: progress, badges: [],
@@ -145,4 +145,22 @@ test('OLD student, personal mode: ten lessons all finished long ago must not com
   const s = readLobbySchedule('Mới', 'S1');
   assert.equal(s.pendingAll.length, 1);
   assert.match(s.pendingAll[0].title, /10 từ cần ôn/);
+});
+
+test('OLD student (class mode, chosen per student): keeps the class daily-review decks and every lesson, no personal card, even though the class has a personal student', () => {
+  const decks = ['07', '09'].map((d) => lesson(`daily-review-2026-12-${d}`, 'repetition', 6, { vocabCards: [{ id: 'c1', word: 'apple' }] }));
+  const learned = [{ studentName: 'Cũ', wordId: 'c1', word: 'apple', stage: 2, interval: 3, repetitions: 2, lastReviewed: at(3), nextReviewDate: at(0) }];
+  syncAllFromCloud({
+    students: [
+      { id: 'OLD', name: 'Cũ', color: '#fff', avatar: 'C', createdAt: at(120), srsMode: 'class' },
+      { id: 'NEW', name: 'Mới', color: '#fff', avatar: 'M', createdAt: at(1), srsMode: 'personal' },
+    ],
+    assignments: [lesson('old-dictation', 'dictation', 40), lesson('today', 'dictation', 0), ...decks],
+    submissions: [], dailyTracking: [], vocabulary: [], vocabProgress: learned, badges: [],
+    ghostPace: { srsMode: 'personal' }, catchup: { open: [], remaining: 0 },
+  });
+  const old = readLobbySchedule('Cũ', 'OLD');
+  assert.deepEqual(old.pendingAll.map((a) => a.id).sort(), ['daily-review-2026-12-07', 'daily-review-2026-12-09', 'old-dictation', 'today']);
+  const fresh = readLobbySchedule('Mới', 'NEW');
+  assert.ok(!fresh.pendingAll.some((a) => a.id.startsWith('daily-review-') || a.id === 'old-dictation'));
 });

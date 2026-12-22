@@ -316,12 +316,11 @@ public class GamificationService {
             }
             cfg.setPixelStyle(req.pixelStyle());
         }
-        boolean leftPersonalMode = false;
+        // The class-wide srsMode is only a stored default now: each student carries their own mode.
         if (req.srsMode() != null) {
             if (!req.srsMode().equals("class") && !req.srsMode().equals("personal")) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "SRS_MODE_INVALID", "Chế độ SRS không hợp lệ.");
             }
-            leftPersonalMode = cfg.getSrsMode().equals("personal") && req.srsMode().equals("class");
         }
         if (req.catchupMaxAssignments() != null
                 && (req.catchupMaxAssignments() < 1 || req.catchupMaxAssignments() > 10)) {
@@ -340,7 +339,7 @@ public class GamificationService {
             autoSrTurnedOn = req.autoSrEnabled();
         }
         cfg = ghostPaceConfigRepository.save(cfg);
-        if (autoSrTurnedOn || (leftPersonalMode && cfg.isAutoSrEnabled())) events.publishEvent(new AutoSrSettingChanged(true));
+        if (autoSrTurnedOn) events.publishEvent(new AutoSrSettingChanged(true));
         return toGhostPaceDto(cfg);
     }
 

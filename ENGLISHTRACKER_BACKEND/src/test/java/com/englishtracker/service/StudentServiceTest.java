@@ -48,37 +48,50 @@ class StudentServiceTest {
 
     @Test
     void create_withMascotAvatar_storesIt() {
-        assertEquals("pig:astro", service.create(new CreateStudentRequest("Minh Uyên", "#FDB9BF", null, "pig:astro")).avatar());
+        assertEquals("pig:astro", service.create(new CreateStudentRequest("Minh Uyên", "#FDB9BF", null, "pig:astro", null)).avatar());
     }
 
     @Test
     void create_withInvalidAvatar_fallsBackToInitials() {
-        assertEquals("MU", service.create(new CreateStudentRequest("Minh Uyên", "#FDB9BF", null, "hack;drop")).avatar());
+        assertEquals("MU", service.create(new CreateStudentRequest("Minh Uyên", "#FDB9BF", null, "hack;drop", null)).avatar());
     }
 
     @Test
     void create_withoutAvatar_keepsInitials() {
-        assertEquals("MU", service.create(new CreateStudentRequest("Minh Uyên", "#FDB9BF", null, null)).avatar());
+        assertEquals("MU", service.create(new CreateStudentRequest("Minh Uyên", "#FDB9BF", null, null, null)).avatar());
     }
 
     @Test
     void update_rename_keepsMascotAvatar() {
         UUID id = UUID.randomUUID();
         when(students.findByIdWithUser(id)).thenReturn(Optional.of(existing("An", "pig:astro")));
-        assertEquals("pig:astro", service.update(id, new UpdateStudentRequest("Bình Minh", null, null)).avatar());
+        assertEquals("pig:astro", service.update(id, new UpdateStudentRequest("Bình Minh", null, null, null)).avatar());
     }
 
     @Test
     void update_rename_withLegacyAvatar_stillRecomputesInitials() {
         UUID id = UUID.randomUUID();
         when(students.findByIdWithUser(id)).thenReturn(Optional.of(existing("An", "AN")));
-        assertEquals("BM", service.update(id, new UpdateStudentRequest("Bình Minh", null, null)).avatar());
+        assertEquals("BM", service.update(id, new UpdateStudentRequest("Bình Minh", null, null, null)).avatar());
     }
 
     @Test
     void update_withMascotAvatar_preservesCase() {
         UUID id = UUID.randomUUID();
         when(students.findByIdWithUser(id)).thenReturn(Optional.of(existing("An", "AN")));
-        assertEquals("pig:crown", service.update(id, new UpdateStudentRequest(null, null, "pig:crown")).avatar());
+        assertEquals("pig:crown", service.update(id, new UpdateStudentRequest(null, null, "pig:crown", null)).avatar());
+    }
+
+    @Test
+    void create_withPersonalOption_storesPersonalMode_andDefaultsToClass() {
+        assertEquals("personal", service.create(new CreateStudentRequest("An Mới", "#FDB9BF", null, null, "personal")).srsMode());
+        assertEquals("class", service.create(new CreateStudentRequest("Bình Cũ", "#FDB9BF", null, null, null)).srsMode());
+    }
+
+    @Test
+    void create_withUnknownSrsMode_isRejected() {
+        var ex = org.junit.jupiter.api.Assertions.assertThrows(com.englishtracker.common.ApiException.class,
+                () -> service.create(new CreateStudentRequest("Chi", "#FDB9BF", null, null, "weird")));
+        assertEquals("SRS_MODE_INVALID", ex.getCode());
     }
 }

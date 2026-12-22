@@ -63,7 +63,7 @@ class SubmissionServiceTest {
     @Test
     void aCatchupLessonIsFiledOnTheDayTheStudentReallyDidItNotOnItsCreationDay() {
         var catchup = mock(CatchupService.class);
-        when(catchup.isPersonal()).thenReturn(true);
+        when(catchup.isPersonal(any())).thenReturn(true);
         service.setCatchup(catchup);
         StudentEntity student = student("Mới");
         AssignmentEntity assign = mcAssignment("old-1", false, Instant.now().minusSeconds(10 * 86_400L));
@@ -86,7 +86,7 @@ class SubmissionServiceTest {
     @Test
     void submitInPersonalModeStoresRealCompletionTimeNotTheCreationDay() {
         var catchup = mock(CatchupService.class);
-        when(catchup.isPersonal()).thenReturn(true);
+        when(catchup.isPersonal(any())).thenReturn(true);
         service.setCatchup(catchup);
         StudentEntity student = student("Muộn");
         Instant createdThreeDaysAgo = Instant.now().minusSeconds(3 * 86_400L);
@@ -110,7 +110,7 @@ class SubmissionServiceTest {
     @Test
     void submitInClassModeLeavesTheCompletionTimeEmptySoTheScheduleStaysOnTheClassCalendar() {
         var catchup = mock(CatchupService.class);
-        when(catchup.isPersonal()).thenReturn(false);
+        when(catchup.isPersonal(any())).thenReturn(false);
         service.setCatchup(catchup);
         StudentEntity student = student("Lớp");
         AssignmentEntity assign = mcAssignment("cls-1", false, Instant.now().minusSeconds(3 * 86_400L));

@@ -182,6 +182,8 @@ export interface Student {
   color: string;
   avatar: string;
   createdAt?: string;
+  /** "class": the class's shared review schedule (default). "personal": this student's own schedule from their join day. */
+  srsMode?: 'class' | 'personal';
 }
 
 export interface GamificationProfile {

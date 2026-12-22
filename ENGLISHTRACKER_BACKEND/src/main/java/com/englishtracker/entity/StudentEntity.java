@@ -27,6 +27,10 @@ public class StudentEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    /** "class": the class's shared review schedule. "personal": this student's own schedule from their join day. */
+    @Column(name = "srs_mode", nullable = false, length = 16)
+    private String srsMode = "class";
+
     @PrePersist
     void onCreate() {
         if (createdAt == null) createdAt = Instant.now();
@@ -42,6 +46,9 @@ public class StudentEntity {
     public void setColor(String color) { this.color = color; }
     public String getAvatar() { return avatar; }
     public void setAvatar(String avatar) { this.avatar = avatar; }
+    public String getSrsMode() { return srsMode; }
+    public void setSrsMode(String srsMode) { this.srsMode = srsMode; }
+    public boolean isPersonalSrs() { return "personal".equals(srsMode); }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

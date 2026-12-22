@@ -59,16 +59,17 @@ public class CatchupService {
         return settings.findById((short) 1).orElseGet(GhostPaceConfigEntity::new);
     }
 
-    public boolean isPersonal() {
-        return PERSONAL.equals(config().getSrsMode());
+    /** SRS mode belongs to the student: only personal students get catch-up lessons and their own review schedule. */
+    public boolean isPersonal(UUID studentId) {
+        return studentId != null && students.findById(studentId).map(StudentEntity::isPersonalSrs).orElse(false);
     }
 
     /** Tops up the student's catch-up lessons (idempotent) and returns what is open now. */
     @Transactional
     public CatchupState stateFor(UUID studentId, List<AssignmentEntity> visible) {
         GhostPaceConfigEntity cfg = config();
-        if (!PERSONAL.equals(cfg.getSrsMode())) return CatchupState.empty();
         StudentEntity student = vocabulary.lockStudent(studentId);
+        if (!student.isPersonalSrs()) return CatchupState.empty();
 
         Map<String, AssignmentEntity> byId = visible.stream()
                 .collect(Collectors.toMap(AssignmentEntity::getId, a -> a, (a, b) -> a));
@@ -166,11 +167,11 @@ public class CatchupService {
     /** Teacher view (personal mode): per student, open and remaining catch-up lessons and overdue reviews. */
     @Transactional(readOnly = true)
     public List<TeacherRow> teacherSummary() {
-        if (!isPersonal()) return List.of();
         List<AssignmentEntity> visible = visibleLessons();
         LocalDate today = DateTimeUtils.todayVn();
         List<TeacherRow> rows = new ArrayList<>();
         for (StudentEntity student : students.findAll()) {
+            if (!student.isPersonalSrs()) continue;
             rows.add(summaryRow(student, visible, today).row());
         }
         return rows;
@@ -179,9 +180,8 @@ public class CatchupService {
     /** One student's catch-up detail for the teacher dashboard; read only. Null unless personal mode and the student has grants. */
     @Transactional(readOnly = true)
     public CatchupInsights detailFor(UUID studentId) {
-        if (!isPersonal()) return null;
         StudentEntity student = students.findById(studentId).orElse(null);
-        if (student == null) return null;
+        if (student == null || !student.isPersonalSrs()) return null;
         List<StudentCatchupEntity> mine = grants.findByStudentId(studentId);
         if (mine.isEmpty()) return null;
         List<AssignmentEntity> visible = visibleLessons();

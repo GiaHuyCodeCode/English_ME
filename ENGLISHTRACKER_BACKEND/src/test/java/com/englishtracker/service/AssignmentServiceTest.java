@@ -78,15 +78,14 @@ class AssignmentServiceTest {
         cfg.setSrsMode(mode);
         cfg.setAutoSrEnabled(autoSr);
         when(classSettings.findById((short) 1)).thenReturn(Optional.of(cfg));
-        when(catchup.isPersonal()).thenReturn("personal".equals(mode));
+        when(catchup.isPersonal(any())).thenReturn("personal".equals(mode));
         service.setCatchup(catchup);
     }
 
     @Test
-    void publishSrIsRefusedWhileTheClassIsInPersonalMode() {
+    void publishSrIsNotBlockedBecauseSomeStudentsArePersonal() {
         srsMode("personal", false);
-        var ex = org.junit.jupiter.api.Assertions.assertThrows(ApiException.class, () -> service.publishSr(List.of("daily-review-2026-12-10")));
-        org.junit.jupiter.api.Assertions.assertEquals("SRS_PERSONAL_MODE", ex.getCode());
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.publishSr(List.of()));
     }
 
     private AssignmentEntity dailyReview() {
@@ -119,14 +118,6 @@ class AssignmentServiceTest {
         assertEquals(2, result.assignments().size());
         assertEquals(CatchupService.CatchupState.empty(), result.catchup());
         verify(catchup, never()).stateFor(any(), any());
-    }
-
-    @Test
-    void personalModeSkipsAutoSrPublishing() {
-        srsMode("personal", true);
-        when(assignments.findAllByOrderByCreatedAtDesc()).thenReturn(List.of());
-        service.listAssignments(false, null, null, null);
-        verify(assignments, never()).findByTypeOrderByCreatedAtDesc("vocabulary");
     }
 
     @Test

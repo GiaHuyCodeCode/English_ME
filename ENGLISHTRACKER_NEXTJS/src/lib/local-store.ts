@@ -388,14 +388,33 @@ export function getStudentNames(): string[] {
     .filter((name): name is string => Boolean(name && typeof name === 'string' && name.trim() !== ''));
 }
 
-export async function createStudent(name: string, pin?: string): Promise<Student> {
+/** True when this student follows their own SRS schedule (chosen per student, not for the whole class). */
+export function isPersonalStudent(student?: Pick<Student, 'srsMode'> | null): boolean {
+  return student?.srsMode === 'personal';
+}
+
+export function findStudent(studentId?: string, studentName?: string): Student | undefined {
+  return memStore.students.find((s) => (studentId ? s.id === studentId : s.name === studentName));
+}
+
+/** Teacher only: switches one student between the class schedule and their own personal schedule. */
+export async function setStudentSrsMode(id: string, srsMode: 'class' | 'personal'): Promise<Student> {
+  const saved = await bffFetch<Student>(`/api/students/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ srsMode }),
+  });
+  memStore.students = memStore.students.map((s) => (s.id === id ? { ...s, ...saved, srsMode: saved?.srsMode ?? srsMode } : s));
+  return memStore.students.find((s) => s.id === id)!;
+}
+
+export async function createStudent(name: string, pin?: string, srsMode: 'class' | 'personal' = 'class'): Promise<Student> {
   const cleanName = name.trim();
   if (memStore.students.some(s => s.name.toLowerCase() === cleanName.toLowerCase())) {
     throw new Error('Học viên đã tồn tại!');
   }
   const created = await bffFetch<Student>('/api/students', {
     method: 'POST',
-    body: JSON.stringify({ name: cleanName, pin, ...nextFreeIdentity(memStore.students) }),
+    body: JSON.stringify({ name: cleanName, pin, srsMode, ...nextFreeIdentity(memStore.students) }),
   });
   memStore.students = [...memStore.students, created];
   return created;

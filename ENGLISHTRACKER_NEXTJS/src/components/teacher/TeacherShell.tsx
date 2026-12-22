@@ -72,6 +72,7 @@ export function TeacherHeader({
   const [passMsg, setPassMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
   const [studentName, setStudentName] = useState('');
+  const [studentSrsMode, setStudentSrsMode] = useState<'class' | 'personal'>('class');
 
   const handleChangePass = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,9 +110,10 @@ export function TeacherHeader({
       return;
     }
     try {
-      await createStudent(studentName.trim());
+      await createStudent(studentName.trim(), undefined, studentSrsMode);
       setAddStudentOpen(false);
       setStudentName('');
+      setStudentSrsMode('class');
       await refreshData();
     } catch (err: any) {
       alert(err?.message || 'Không thể thêm học viên.');
@@ -349,6 +351,21 @@ export function TeacherHeader({
               autoFocus
             />
           </Field>
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-sm font-medium">Cách ôn tập SRS</legend>
+            {([
+              ['class', 'Theo lớp', 'Ôn theo lịch chung của lớp (bài ôn hằng ngày do giáo viên phát hành).'],
+              ['personal', 'Lộ trình cá nhân (học viên mới)', 'Chỉ nhận bài từ ngày vào lớp, bài cũ giao dần dạng bài bù; bài ôn SR theo ngày em thật sự học.'],
+            ] as const).map(([value, label, hint]) => (
+              <label key={value} className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-border p-3">
+                <input type="radio" name="new-student-srs" className="mt-1" checked={studentSrsMode === value} onChange={() => setStudentSrsMode(value)} />
+                <span>
+                  <span className="block text-sm font-semibold">{label}</span>
+                  <span className="block text-xs text-muted-foreground">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" size="sm" onClick={() => setAddStudentOpen(false)}>
               Hủy

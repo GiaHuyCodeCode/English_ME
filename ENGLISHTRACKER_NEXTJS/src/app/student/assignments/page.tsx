@@ -21,7 +21,8 @@ import {
   getAssignments,
   getCatchup,
   isRepetitionDueForStudent,
-  getGhostPaceConfig,
+  findStudent,
+  isPersonalStudent,
   getStudents,
   getSubmissions,
   seedIfEmpty,
@@ -181,8 +182,8 @@ function StudentAssignmentsPageContent() {
   const catchup = getCatchup();
   const catchupById = new Map(catchup.open.map((c) => [c.assignmentId, c]));
   const owedOpts = {
-    personal: getGhostPaceConfig().srsMode === 'personal',
-    joinedAt: getStudents().find((s) => s.name === studentName)?.createdAt,
+    personal: isPersonalStudent(findStudent(undefined, studentName)),
+    joinedAt: findStudent(undefined, studentName)?.createdAt,
     catchupIds: new Set(catchupById.keys()),
   };
   const todo = orderTodo(
