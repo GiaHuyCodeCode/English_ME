@@ -6,10 +6,10 @@ export const PREBAKE_SLOTS = 13;
 // One warrior's warm set and a little spare (about 0.2 MB each).
 export const MAX_BAKED_FRAMES = 344;
 /**
- * Every act of the boss on stage and the hero's hurt and gathering frames. Kept apart, so a long hero kit never pushes them out
+ * Every act of the boss on stage, its and the hero's gathering frames, and the hero's hurt ones. Kept apart, so a long hero kit never pushes them out
  * mid-fight.
  */
-export const MAX_BODY_FRAMES = 186;
+export const MAX_BODY_FRAMES = 225;
 /** The rush and the back flip are short and share the cache with every swing: fewer frames are enough. */
 const TRAVEL_FRAMES = 8;
 export const MAX_LIVING_FRAMES = 96;
