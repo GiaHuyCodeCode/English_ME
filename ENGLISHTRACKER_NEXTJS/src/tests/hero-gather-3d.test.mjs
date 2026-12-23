@@ -5,7 +5,7 @@ import { MAX_BODY_FRAMES } from "../lib/hero-3d/prebake.ts";
 import { applyBodyKey, lowestPoint } from "../lib/hero-3d/body-motion-3d.ts";
 import { bossWarmFrames } from "../lib/hero-3d/boss-poses-3d.ts";
 import { hurtWarmFrames } from "../lib/hero-3d/hero-hurt-3d.ts";
-import { GATHER_FRAMES, REST_MS, SPIN_MS, gatherFrameAt, gatherKey, gatherSlotAt, gatherWarmFrames, isGatherStreak } from "../lib/hero-3d/hero-gather-3d.ts";
+import { GATHER_FRAMES, REST_MS, SPIN_MS, gatherFrameAt, gatherKey, gatherSlotAt, gatherWarmFrames, isGatherStreak, bodyFrameKey } from "../lib/hero-3d/hero-gather-3d.ts";
 import { isWarriorMilestone } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
 
 const STYLES = ["blade", "brawler", "mage", "agile", "heavy", "polearm"];
@@ -67,5 +67,13 @@ test("spin, hold, then spin again for as long as the word takes, without skippin
 });
 
 test("boss, hurt and gathering frames fit in memory together", () => {
-  assert.ok(bossWarmFrames().length + 2 + hurtWarmFrames().length + gatherWarmFrames().length <= MAX_BODY_FRAMES);
+  // The boss gathers while it charges a blow, so its own gathering set is in the cache too.
+  assert.ok(bossWarmFrames().length + 2 + hurtWarmFrames().length + 2 * gatherWarmFrames().length <= MAX_BODY_FRAMES);
+});
+
+test("a charging boss gets gathering frames of its own, never one of its acting frames", () => {
+  const boss = new Set(bossWarmFrames().map((bossFrame) => bodyFrameKey("boss", false, { bossFrame })));
+  const gather = gatherWarmFrames().map((gatherFrame) => bodyFrameKey("boss", false, { gatherFrame }));
+  assert.equal(new Set(gather).size, gather.length);
+  assert.ok(gather.every((key) => !boss.has(key)));
 });

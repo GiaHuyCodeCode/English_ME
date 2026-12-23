@@ -22,7 +22,7 @@ import { type EvolutionTier } from './canon-overrides';
 import { resolveTierOverride } from './tier-gear';
 import { applyHero3DMoveAndPose } from './moves-3d';
 import { bossWarmFrames, type BossFrame } from './boss-poses-3d';
-import { gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
+import { bodyFrameKey, gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
 import { hurtStill, hurtStyleOf, hurtWarmFrames, type HurtFrame } from './hero-hurt-3d';
 import { familyOf } from './combat-keys-3d';
 import type { DanceJoints } from './dances-3d';
@@ -541,10 +541,12 @@ function bakeKeyFor(warriorId: string, tier: EvolutionTier, bossId: Boss3DId | u
 /** One frame of a fighter's own acting (a boss, or a hero being hurt), from the cache or painted now. */
 function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; fresh: boolean } | null {
   const { bossId } = opts;
-  const f = bossId ? opts.bossFrame : opts.hurtFrame ? opts.hurtFrame : opts.gatherFrame ? { ...opts.gatherFrame, kind: 0 } : null;
   const who = bossId ?? `${opts.warriorId}:${toEvolutionTier(opts.form)}`;
   const glow = Boolean(bossId && opts.glowEyes);
-  const key = `${who}:${glow ? 1 : 0}:${f ? `${f.act}:${f.kind}:${f.slot}` : `idle:${(opts.frame ?? 0) % 2}`}`;
+  const key = bodyFrameKey(who, glow, {
+    bossFrame: bossId ? opts.bossFrame : null, hurtFrame: bossId ? null : opts.hurtFrame,
+    gatherFrame: opts.gatherFrame, idle: opts.frame,
+  });
   const baked = getBodyFrame(key);
   if (baked) return { canvas: baked, fresh: false };
   const canvas = document.createElement('canvas');
@@ -587,7 +589,11 @@ function warmBodyFrames(jobs: readonly DrawHero3DOptions[], delayMs: number): ()
 }
 
 export function warmBoss3DFrames(warriorId: WarriorArchetypeId, bossId: Boss3DId, enraged: boolean): () => void {
-  return warmBodyFrames(bossWarmFrames().map((bossFrame) => ({ warriorId, form: 4, pose: 'idle', bossId, bossFrame, glowEyes: enraged })), 300);
+  const boss = { warriorId, form: 4, pose: 'idle' as const, bossId, glowEyes: enraged };
+  return warmBodyFrames([
+    ...bossWarmFrames().map((bossFrame) => ({ ...boss, bossFrame })),
+    ...gatherWarmFrames().map((gatherFrame) => ({ ...boss, gatherFrame })),
+  ], 300);
 }
 
 export function warmHero3DHurtFrames(warriorId: WarriorArchetypeId | string | null | undefined, form: number): () => void {
@@ -610,7 +616,7 @@ export function drawHero3DToCanvas(
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
   const hurtFrame = opts.hurtFrame ?? (opts.bossId ? null : hurtStill(opts.pose));
-  if (!opts.bossId && !hurtFrame && opts.gatherFrame) {
+  if (!opts.bossFrame && !hurtFrame && opts.gatherFrame) {
     // The two frames before it, faint: the body hardly moves, so only the turning weapon leaves a trail.
     const { act, slot } = opts.gatherFrame;
     if (act === 'spin') for (const back of [2, 1]) {

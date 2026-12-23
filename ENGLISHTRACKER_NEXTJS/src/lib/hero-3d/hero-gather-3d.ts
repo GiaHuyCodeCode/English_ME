@@ -130,3 +130,16 @@ export function gatherFrameAt(ms: number, stillOnly = false): GatherFrame {
 export function gatherWarmFrames(): GatherFrame[] {
   return (['spin', 'hold'] as const).flatMap((act) => Array.from({ length: GATHER_FRAMES[act] }, (_, slot) => ({ act, slot })));
 }
+
+interface ActFrame { act: string; slot: number; kind?: number }
+/**
+ * Cache key of one acting frame. A boss's own act wins over the gathering one; gathering frames are marked, since
+ * a boss also has a "hold" act and would otherwise share its pictures.
+ */
+export function bodyFrameKey(who: string, glow: boolean, { bossFrame, hurtFrame, gatherFrame, idle = 0 }: {
+  bossFrame?: ActFrame | null; hurtFrame?: ActFrame | null; gatherFrame?: ActFrame | null; idle?: number;
+}): string {
+  const own = bossFrame ?? hurtFrame;
+  const act = own ? `${own.act}:${own.kind}:${own.slot}` : gatherFrame ? `gather:${gatherFrame.act}:${gatherFrame.slot}` : `idle:${idle % 2}`;
+  return `${who}:${glow ? 1 : 0}:${act}`;
+}

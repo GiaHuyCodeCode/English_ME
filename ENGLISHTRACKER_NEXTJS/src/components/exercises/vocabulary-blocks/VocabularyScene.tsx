@@ -933,8 +933,8 @@ export default function VocabularyScene({
     if (driving && !newBoss) return;
     setBossLook((cur) => (cur.damage === bossDamage && cur.enraged === phaseTwo ? cur : { damage: bossDamage, enraged: phaseTwo }));
   }, [driving, stage.id, bossDamage, phaseTwo]);
-  const bossDrawRef = useRef({ stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic });
-  bossDrawRef.current = { stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic };
+  const bossDrawRef = useRef({ stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic, charging, reducedMotion });
+  bossDrawRef.current = { stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic, charging, reducedMotion };
   // Every pose of the boss on stage is painted while idle, before the fight asks for it. A hit changes
   // the boss's damage mid-exchange; repainting every pose on the main thread then lands on the hero's
   // retreat (a Safari hitch), so the warm-up waits until the exchange has finished playing.
@@ -1233,18 +1233,21 @@ export default function VocabularyScene({
       }
       const reel = bossReelRef.current;
       const sinceHitMs = now - reel.at;
-      const acting = bossFrameAt({
+      // Charging a parry-able blow, the boss does what a hero one answer from its ultimate does: spins and gathers.
+      const gather = cur.charging && lastBossPoseRef.current === 'flex'
+        ? gatherFrameAt(now - bossPoseSinceRef.current, cur.reducedMotion) : null;
+      const acting = gather ? null : bossFrameAt({
         pose: lastBossPoseRef.current, poseMs: now - bossPoseSinceRef.current,
         sinceHitMs, hitIndex: reel.index, struck: reel.struck, spans: reel.spans, fallMs: BOSS_FALL_MS,
       });
-      const frame = acting || cur.enraged ? 0 : lastStepRef.current % 2;
+      const frame = gather || acting || cur.enraged ? 0 : lastStepRef.current % 2;
       // One short flash as the blow lands, then the body itself does the telling.
       const flash = acting?.act === 'hit' && sinceHitMs < HURT_FLASH_MS;
-      const drawKey = `${cur.stageId}:${cur.enraged}:${acting ? `${acting.act}:${acting.kind}:${acting.slot}` : `idle:${frame}`}:${flash}`;
+      const drawKey = `${cur.stageId}:${cur.enraged}:${gather ? `gather:${gather.act}:${gather.slot}` : acting ? `${acting.act}:${acting.kind}:${acting.slot}` : `idle:${frame}`}:${flash}`;
       if (boss3dDrawKeyRef.current === drawKey) return;
       if (drawHero3DToCanvas(ctx, {
         warriorId: BOSS_3D_HERO[cur.stageId], form: 4, pose: 'idle',
-        frame, bossFrame: acting, glowEyes: cur.enraged, bossId: cur.stageId,
+        frame, bossFrame: acting, gatherFrame: gather, glowEyes: cur.enraged, bossId: cur.stageId,
       })) {
         if (flash) paintBossHurtFlash(ctx, 0, 0.55);
         boss3dDrawKeyRef.current = drawKey;
