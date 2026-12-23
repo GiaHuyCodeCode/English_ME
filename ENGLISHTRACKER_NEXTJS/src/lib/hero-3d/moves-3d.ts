@@ -7,6 +7,7 @@ import { applyBodyKey } from './body-motion-3d';
 import { bossKey, bossSlotAt, type BossFrame } from './boss-poses-3d';
 import { hurtKey, hurtSlotAt, type HurtFrame, type HurtStyle } from './hero-hurt-3d';
 import { gatherKey, gatherSlotAt, type GatherFrame } from './hero-gather-3d';
+import { cheerKey, cheerSlotAt, type CheerFace, type CheerFrame, type LaughKind } from './hero-cheer-3d';
 import { bossDuelKey, duelOrbs, duelSlotAt, heroDuelKey, type BossDuelAct, type DuelFrame, type HeroDuelAct } from './duel-3d';
 import { BACKDASH_KEYS, DASH_KEYS, GUARD, LANDING, TUCK, airborne, blendKeys, familyOf, mirrorKey, strikeKey, type CombatKey } from './combat-keys-3d';
 
@@ -34,8 +35,20 @@ export interface Pose3DContext {
   hurt?: { style: HurtStyle; frame: HurtFrame };
   /** A hero one answer from its ultimate: spinning its weapon, then gathering power. */
   gather?: { style: HurtStyle; frame: GatherFrame };
+  /** The hero after a win: weapon play, a pose and its own laugh. */
+  cheer?: { style: HurtStyle; laugh: LaughKind; shaft: boolean; frame: CheerFrame };
   /** Fighting on between two answers: a hero by its weapon's style, a boss by its own body as well. */
   duel?: { style: HurtStyle; bossId?: Boss3DId; frame: DuelFrame };
+}
+
+function applyFace(rig: Hero3DSkeleton, { mouth, eyes, wide }: CheerFace): void {
+  const open = mouth > 0.05;
+  rig.mouth.visible = !open;
+  rig.laughMouth.visible = open;
+  if (open) rig.laughMouth.scale.set(wide, 0.25 + 0.75 * mouth, 1);
+  rig.laughEyes.visible = eyes === 'happy';
+  rig.eyesGroup.visible = eyes !== 'happy';
+  if (eyes === 'narrow') rig.eyesGroup.scale.y = 0.55;
 }
 
 /** Height of the body's middle above the hips: the back flip turns about it. */
@@ -89,6 +102,10 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
 
   // Reset combat VFX visibility (keep 3D primitives minimal so PixelFX stays crisp)
   rig.eyesGroup.scale.y = ctx.blink ? 0.08 : 1;
+  rig.eyesGroup.visible = true;
+  rig.mouth.visible = true;
+  rig.laughMouth.visible = false;
+  rig.laughEyes.visible = false;
   rig.slashArcMesh.visible = false;
   rig.groundRingMesh.visible = false;
   rig.ultiDomainMesh.visible = false;
@@ -115,6 +132,18 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   if (ctx.hurt) {
     const { style, frame: f } = ctx.hurt;
     applyBodyKey(rig, hurtKey(style, f.act, hurtSlotAt(f), f.kind));
+    return;
+  }
+
+  if (ctx.cheer) {
+    const { style, laugh, shaft, frame: f } = ctx.cheer;
+    const k = cheerKey(style, laugh, f.act, cheerSlotAt(f), shaft);
+    applyBodyKey(rig, k.body);
+    applyFace(rig, k.face);
+    rig.weaponSocketR.userData.twirl = k.right;
+    rig.weaponSocketL.userData.twirl = k.left;
+    rig.handOrbL.visible = k.orbs > 0;
+    if (k.orbs > 0) rig.handOrbL.scale.setScalar(k.orbs);
     return;
   }
 

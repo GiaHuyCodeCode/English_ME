@@ -7,7 +7,7 @@ export type FightStyle = HurtStyle;
 export type GatherAct = 'spin' | 'hold';
 export interface GatherFrame { act: GatherAct; slot: number }
 /** Turn of a held weapon about the hand: `x` wheels it beside the arm, `y` turns it round the forearm like a propeller. */
-export interface Twirl { x: number; y: number; /** Drawn length while it turns: a long blade would leave the sprite's frame. */ reach: number }
+export interface Twirl { x: number; y: number; /** Drawn length while it turns: a long blade would leave the sprite's frame. */ reach: number; /** Out of the hand: how far from it, in the world. */ fly?: readonly [number, number, number] }
 export interface GatherKey { body: BodyKey; right: Twirl; left: Twirl; /** Size of the energy in the hands, 0 for none. */ orbs: number }
 
 export const GATHER_FRAMES: Record<GatherAct, number> = { spin: 33, hold: 6 };
@@ -136,11 +136,12 @@ interface ActFrame { act: string; slot: number; kind?: number }
  * Cache key of one acting frame. A boss's own act wins over the gathering one; gathering frames are marked, since
  * a boss also has a "hold" act and would otherwise share its pictures.
  */
-export function bodyFrameKey(who: string, glow: boolean, { bossFrame, hurtFrame, gatherFrame, duelFrame, idle = 0 }: {
-  bossFrame?: ActFrame | null; hurtFrame?: ActFrame | null; gatherFrame?: ActFrame | null; duelFrame?: ActFrame | null; idle?: number;
+export function bodyFrameKey(who: string, glow: boolean, { bossFrame, hurtFrame, gatherFrame, duelFrame, cheerFrame, idle = 0 }: {
+  bossFrame?: ActFrame | null; hurtFrame?: ActFrame | null; gatherFrame?: ActFrame | null; duelFrame?: ActFrame | null; cheerFrame?: ActFrame | null; idle?: number;
 }): string {
   const own = bossFrame ?? hurtFrame;
   const act = own ? `${own.act}:${own.kind}:${own.slot}` : gatherFrame ? `gather:${gatherFrame.act}:${gatherFrame.slot}`
+    : cheerFrame ? `cheer:${cheerFrame.act}:${cheerFrame.slot}`
     : duelFrame ? `duel:${duelFrame.act}:${duelFrame.slot}` : `idle:${idle % 2}`;
   return `${who}:${glow ? 1 : 0}:${act}`;
 }

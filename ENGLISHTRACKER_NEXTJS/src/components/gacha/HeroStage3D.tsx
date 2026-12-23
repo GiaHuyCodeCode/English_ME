@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { drawHero3DToCanvas } from '@/lib/hero-3d/registry';
+import { CHEER_SHOW_MS, cheerMomentAt } from '@/lib/hero-3d/hero-cheer-3d';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
 import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
 import { heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
@@ -61,15 +62,15 @@ function drawTarget(ctx: CanvasRenderingContext2D, jolt: number, t: number) {
 interface Props {
   heroId: string;
   form: number;
-  /** "dance": the hero dances to a beat. "ulti": it plays its ultimate on a target, over and over. */
-  mode: 'dance' | 'ulti';
+  /** "dance": the hero dances to a beat. "ulti": it plays its ultimate on a target, over and over. "cheer": weapon play, a pose, its laugh. */
+  mode: 'dance' | 'ulti' | 'cheer';
   label: string;
   /** Colour of the disc the hero stands on. */
   floor: string;
   className?: string;
 }
 
-/** The live 3D hero of the detail card. With reduced motion the dance is a still pose; the ultimate still plays because it is asked for. */
+/** The live 3D hero of the detail card. With reduced motion the dance and the cheer are a still pose; the ultimate still plays because it is asked for. */
 export function HeroStage3D({ heroId, form, mode, label, floor, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -120,6 +121,16 @@ export function HeroStage3D({ heroId, form, mode, label, floor, className }: Pro
       drawHero(120, FLOOR, DANCE_H);
     };
 
+    const cheer = (sec: number) => {
+      // Reduced motion: the pose itself, held.
+      const ms = calm ? CHEER_SHOW_MS * 0.4 : (sec * 1000) % CHEER_SHOW_MS;
+      drawHero3DToCanvas(heroCtx, { warriorId: heroId, form, pose: 'idle', cheerFrame: cheerMomentAt(ms, CHEER_SHOW_MS), useBake: false, hiRes: true });
+      disc(120, 69, floor, 0.55);
+      disc(120, 60, floor, 0.9);
+      disc(120, 25, '#000000', 0.45);
+      drawHero(120, FLOOR, DANCE_H);
+    };
+
     const ulti = (sec: number) => {
       if (!layer) return;
       const { loop, t, pose, moveT } = ultiPhaseAt(sec);
@@ -158,7 +169,7 @@ export function HeroStage3D({ heroId, form, mode, label, floor, className }: Pro
       ctx.setTransform(PX, 0, 0, PX, 0, 0);
       ctx.clearRect(0, 0, GRID_W, GRID_H);
       ctx.imageSmoothingQuality = 'high';
-      if (mode === 'ulti') ulti(sec); else dance(sec);
+      if (mode === 'ulti') ulti(sec); else if (mode === 'cheer') cheer(sec); else dance(sec);
     };
 
     let raf = 0;
@@ -166,7 +177,7 @@ export function HeroStage3D({ heroId, form, mode, label, floor, className }: Pro
     let cost = 0;
     const start = performance.now();
     paint(0);
-    if (calm && mode === 'dance') return;
+    if (calm && mode !== 'ulti') return;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       // Full speed while a redraw is cheap, 30 frames a second on slower phones.

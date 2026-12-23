@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronsUp, Gift, Play, Square, Zap } from 'lucide-react';
+import { ChevronsUp, Gift, Laugh, Play, Square, Zap } from 'lucide-react';
 import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
 import { nextStarTarget, readyToUpgrade } from '@/lib/gacha/mastery';
@@ -38,7 +38,9 @@ export function HeroCard({ card, onGift, className }: Props) {
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeError, setUpgradeError] = useState('');
   const [ceremony, setCeremony] = useState<{ from: number; to: number } | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [mode, setMode] = useState<'dance' | 'ulti' | 'cheer'>('dance');
+  const playing = mode === 'ulti';
+  const posing = mode === 'cheer';
   const top = formOf(card.star).n;
   const [shown, setShown] = useState<number>(top);
   // After an upgrade the new form takes the stage.
@@ -75,9 +77,9 @@ export function HeroCard({ card, onGift, className }: Props) {
         <HeroStage3D
           heroId={hero.id}
           form={shown}
-          mode={playing ? 'ulti' : 'dance'}
+          mode={mode}
           floor={sub}
-          label={playing ? `${hero.name} tung ${ultiName}` : `${hero.name} đang nhảy`}
+          label={playing ? `${hero.name} tung ${ultiName}` : posing ? `${hero.name} xoay vũ khí, tạo dáng và cười` : `${hero.name} đang nhảy`}
           className="absolute inset-0 h-full w-full"
         />
         <FactionTag school={hero.school} className="absolute left-3 top-3 max-w-[60%]" />
@@ -103,7 +105,7 @@ export function HeroCard({ card, onGift, className }: Props) {
         <button
           type="button"
           aria-pressed={playing}
-          onClick={() => setPlaying((v) => !v)}
+          onClick={() => setMode(playing ? 'dance' : 'ulti')}
           className="flex min-h-[56px] w-full cursor-pointer items-center gap-3 rounded-lg border border-white/25 px-3.5 py-2 text-left transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           style={{ background: main, color: onAccent(main) }}
         >
@@ -112,6 +114,16 @@ export function HeroCard({ card, onGift, className }: Props) {
             <span className="block text-xs font-semibold">{playing ? 'Dừng, cho hero nhảy tiếp' : 'Xem Ulti 3D'}</span>
             <span className="block text-[15px] font-extrabold uppercase leading-tight">{ultiName}</span>
           </span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={posing}
+          onClick={() => setMode(posing ? 'dance' : 'cheer')}
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-sm font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          {posing ? <Square size={16} fill="currentColor" aria-hidden="true" /> : <Laugh size={18} strokeWidth={2} aria-hidden="true" />}
+          {posing ? 'Dừng, cho hero nhảy tiếp' : 'Tạo dáng'}
         </button>
 
         <FormLadder heroId={hero.id} star={card.star} selected={shown} onSelect={setShown} />

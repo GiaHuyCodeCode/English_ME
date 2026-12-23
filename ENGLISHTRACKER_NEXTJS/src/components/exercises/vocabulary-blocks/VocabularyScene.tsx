@@ -94,6 +94,7 @@ import {
   warmHero3DGatherFrames,
   warmHero3DHurtFrames,
   warmDuelFrames,
+  warmHero3DCheerFrames,
 } from '@/lib/hero-3d/registry';
 import { bossFrameAt, bossSpans, type BossSpans } from '@/lib/hero-3d/boss-poses-3d';
 import { gatherFrameAt, isGatherStreak, SPIN_MS } from '@/lib/hero-3d/hero-gather-3d';
@@ -105,6 +106,7 @@ import { PRELUDE_FREEZE_MS, PRELUDE_MS, preludeAt, preludeOf, type DuelMoment, t
 import { DUEL_FX, type DuelFxKind } from './duel-fx';
 import { useDuelSetting } from './duel-setting';
 import { duelFrame, type DuelFrame } from '@/lib/hero-3d/duel-3d';
+import { CHEER_FULL_MS, CHEER_SHORT_MS, cheerFrameAt } from '@/lib/hero-3d/hero-cheer-3d';
 import { hurtStyleOf } from '@/lib/hero-3d/hero-hurt-3d';
 import { WARRIOR_WEAPON } from '@/lib/warrior-weapons';
 import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
@@ -453,6 +455,8 @@ export default function VocabularyScene({
   const drivingRef = useRef(false);
   drivingRef.current = driving;
   const [victoryGroove, setVictoryGroove] = useState(false);
+  /** Length of the weapon play, pose and laugh after a beaten boss, ms; 0: only the short bounce. */
+  const [cheerMs, setCheerMs] = useState(0);
   const victoryGrooveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The frame guard's verdict on the last exchange, reported once the scene is at rest. */
   const pendingVerdictRef = useRef<'ok' | 'demote' | null>(null);
@@ -1063,9 +1067,34 @@ export default function VocabularyScene({
 
   // The duel between two answers (see duel-director): the fighters go on fighting while the student listens and types.
   const duelSetting = useDuelSetting();
-  const duelReady = duelSetting.playing && !isGhostMode && !classic && !reducedMotion && !replay && battleMode !== 'simple'
-    && !slowMotion && !killed('duel') && getBattleTuning().heroArtStyle === 'roblox3d';
+  const actsReady = duelSetting.playing && !isGhostMode && !classic && !reducedMotion && battleMode !== 'simple'
+    && !killed('duel') && getBattleTuning().heroArtStyle === 'roblox3d';
+  const duelReady = actsReady && !replay && !slowMotion;
   const duelling = duelReady && !driving && !exchangePending && !heroHurting && !knockedDown && !finished && !victoryGroove && !transformFx;
+  const cheering = actsReady && victoryGroove && cheerMs > 0 && !driving && !knockedDown && !transformFx;
+  // The short show is painted while the word that beats this boss is being typed, the full one on the result screen
+  // before its replay.
+  const curtain = finished && opened && !isStageClear;
+  const cheerSoon = actsReady && !driving && !victoryGroove && (curtain || (!finished && hp === 1));
+  useEffect(() => {
+    if (!cheerSoon) return;
+    return warmHero3DCheerFrames(displayWarriorId, displayForm, curtain);
+  }, [cheerSoon, curtain, displayWarriorId, displayForm]);
+  useEffect(() => {
+    if (!cheering) return;
+    const from = performance.now();
+    let drawn = '';
+    const draw = () => {
+      const frame = cheerFrameAt(performance.now() - from, cheerMs);
+      const ctx = heroCanvasRef.current?.getContext('2d');
+      if (!frame || !ctx) return;
+      const key = `${frame.act}:${frame.slot}`;
+      if (key !== drawn && drawHero3DToCanvas(ctx, { warriorId: displayWarriorId ?? '', form: displayForm, pose: 'idle', cheerFrame: frame })) drawn = key;
+    };
+    draw();
+    const id = setInterval(draw, 24);
+    return () => clearInterval(id);
+  }, [cheering, cheerMs, displayWarriorId, displayForm]);
   const fightStyle = hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[displayWarriorId ?? '']);
   /** The last word was parried: a right answer to this one is a counter. */
   const [counterArmed, setCounterArmed] = useState(false);
@@ -1154,7 +1183,7 @@ export default function VocabularyScene({
     charging,
     listening: effectivePhase === 'listening',
     lowHearts,
-    knockedDown: heroDown || powering || duelling,
+    knockedDown: heroDown || powering || duelling || cheering,
     finalBlow,
     flourishActive: Boolean(transformFx),
     victoryGroove,
@@ -2236,13 +2265,18 @@ export default function VocabularyScene({
           setSettledExchangeKey(exchangeKey);
           setHeroHurting(heroHurtRef.current.downAt !== null);
           setDriving(false);
-          if (effectiveClear && !reducedMotion) {
+          // The result screen's replay is over: nothing waits any more, so the hero takes its full bow.
+          const bow = actsReady && slowMotion && finished && opened;
+          if ((effectiveClear || bow) && !reducedMotion) {
+            // Between two bosses it stays inside the pause the lesson makes there anyway.
+            const show = !actsReady ? 0 : bow ? CHEER_FULL_MS : CHEER_SHORT_MS;
+            setCheerMs(show);
             setVictoryGroove(true);
             if (victoryGrooveTimer.current) clearTimeout(victoryGrooveTimer.current);
             victoryGrooveTimer.current = setTimeout(() => {
               victoryGrooveTimer.current = null;
               setVictoryGroove(false);
-            }, 420);
+            }, show || 420);
           }
         };
         // The hero's mirror flip back (resetTransforms above) is the only work in this frame. Re-rendering the scene,
@@ -2402,7 +2436,7 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-hurt={heroDown || undefined} data-gather={powering || duelling || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-hurt={heroDown || undefined} data-gather={powering || duelling || cheering || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={replay ? actorForm : shown.form}
@@ -2412,7 +2446,7 @@ export default function VocabularyScene({
               typing={phase === 'typing'}
               className={styles.heroSprite}
               canvasRef={heroCanvasRef}
-              driven={driving || heroHurting || knockedDown || powering || duelling || (exchangePending && fromGather)}
+              driven={driving || heroHurting || knockedDown || powering || duelling || cheering || (exchangePending && fromGather)}
             />
             {effectivePhase === 'listening' && !driving && !reducedMotion && (
               <span className={styles.listenWave} aria-hidden="true">

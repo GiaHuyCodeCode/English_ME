@@ -11,6 +11,10 @@ export interface Hero3DSkeleton {
   chest: THREE.Group;
   head: THREE.Group;
   eyesGroup: THREE.Group;
+  /** The hero's own mouth, and the open one and shut eyes that stand in while it laughs. */
+  mouth: THREE.Object3D;
+  laughMouth: THREE.Object3D;
+  laughEyes: THREE.Object3D;
   hairSocket: THREE.Group;
   headgearSocket: THREE.Group;
   capeSocket: THREE.Group;
@@ -224,6 +228,9 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
     chest,
     head,
     eyesGroup,
+    mouth: head.getObjectByName('mouth')!,
+    laughMouth: head.getObjectByName('laughMouth')!,
+    laughEyes: head.getObjectByName('laughEyes')!,
     hairSocket,
     headgearSocket,
     capeSocket,
