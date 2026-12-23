@@ -26,6 +26,7 @@ import { readLobbySchedule } from '@/lib/lobby-schedule';
 import { listDraftAssignmentIds } from '@/lib/draft-store';
 import { playStepSfx } from '@/lib/game-sfx';
 import {
+  DATA_HYDRATED_EVENT,
   fetchClassAssignmentProgress,
   fetchClassLeaderboard,
   fetchSessionUser,
@@ -195,6 +196,20 @@ export function QuestLobby() {
       controller.abort();
     };
   }, [request]);
+
+  // Fresh data can land after the board was read (coming back right after an SR review, whose refresh is still on its
+  // way): read the board again, or the finished review stays on it.
+  useEffect(() => {
+    if (!name) return;
+    const refreshSchedule = () => {
+      const user = getCurrentUser();
+      if (user?.role !== 'student') return;
+      setSchedule(readLobbySchedule(name, user.studentId || user.id));
+      setStudentNames(getStudentNames());
+    };
+    window.addEventListener(DATA_HYDRATED_EVENT, refreshSchedule);
+    return () => window.removeEventListener(DATA_HYDRATED_EVENT, refreshSchedule);
+  }, [name]);
 
   useEffect(() => {
     // Went offline (or logged out offline) on the student picker: skip it and offer practice instead.
