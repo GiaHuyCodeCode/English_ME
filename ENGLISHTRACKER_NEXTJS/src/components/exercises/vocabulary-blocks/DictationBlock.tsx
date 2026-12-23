@@ -99,6 +99,7 @@ import {
 import { speechWaitMs, watchSpeechEnd } from './speech-wait';
 import { MascotBadge } from '@/components/ui/MascotBadge';
 
+const HINT_KEY = 'ArrowUp';
 const WRONG_MIN_READ_MS = 1500;
 
 /** The per-word answers of a vocabulary submission, whatever shape it was stored in. */
@@ -482,6 +483,24 @@ export function DictationBlock({
   }, []);
 
   const [showHint, setShowHint] = useState(false);
+
+  // Bring the correction (and the input under it) into the part of the screen the keyboard leaves free.
+  const wrongPanelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = wrongPanelRef.current;
+    if (!wrongTimerActive || !panel) return;
+    panel.scrollIntoView({ block: 'nearest', behavior: 'instant' as ScrollBehavior });
+    inputRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' as ScrollBehavior });
+    const viewport = window.visualViewport;
+    // A pinned cockpit already fills the free area.
+    const cockpit = panel.closest('[data-vocab-cockpit]');
+    if (!viewport || (cockpit && getComputedStyle(cockpit).position === 'fixed')) return;
+    const margin = 8;
+    const top = panel.getBoundingClientRect().top - viewport.offsetTop - margin;
+    const bottom = (inputRef.current ?? panel).getBoundingClientRect().bottom - (viewport.offsetTop + viewport.height) + margin;
+    const delta = top < 0 ? top : bottom > 0 ? Math.min(bottom, top) : 0;
+    if (Math.abs(delta) > 2) window.scrollBy({ top: delta, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [wrongTimerActive]);
 
   useEffect(() => {
     if (!keyboardOpen) return;
@@ -944,10 +963,16 @@ export function DictationBlock({
       if (e.key === 'Control' && !e.repeat && !checking.current) {
         replayWord();
       }
+      // Up does nothing useful in a one-line input and is never part of a word, so it is free for the hint.
+      if (e.key === HINT_KEY && !e.repeat && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey
+          && (e.target === inputRef.current || e.target === document.body)) {
+        e.preventDefault();
+        toggleHint();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentCard, isSubmitted, isFinished, playWord, wordEvent, showEndScreen]);
+  }, [currentCard, isSubmitted, isFinished, playWord, wordEvent, showEndScreen, showHint]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFinishAndProceed = (finalAttempts = attempts, finalScore = calculatedScore) => {
     if (hasSubmittedRef.current) return;
@@ -1759,10 +1784,12 @@ export function DictationBlock({
                 size="sm"
                 className="min-h-11 max-sm:hidden"
                 aria-pressed={showHint}
+                aria-keyshortcuts={HINT_KEY}
                 {...keepKeyboardTap(toggleHint)}
               >
                 <Lightbulb className="w-3.5 h-3.5 text-warning" />
                 Gợi ý
+                <kbd className="ml-0.5 rounded border border-border px-1 font-mono text-xs" aria-hidden="true">↑</kbd>
               </Button>
             )}
           </div>
@@ -1771,6 +1798,39 @@ export function DictationBlock({
         {/* Audition-style Centered Typing Deck */}
         <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col items-stretch gap-2.5">
           <div ref={controlsRef} className="w-full min-w-0 space-y-2">
+            {/* A wrong answer: the correction takes the place of the meaning row (its buttons are off meanwhile), right above
+                the input, so it is read without scrolling and the input barely moves. */}
+            {wrongTimerActive && inlineDiff ? (
+              <div ref={wrongPanelRef} id="vocab-spelling-correction" role="alert" key={'wrong-' + (attempts[currentKey] || 0)} className={styles.wrongPanel}>
+                <span className={styles.wrongLabel}>Đáp án đúng · {currentCard.meaning}</span>
+                <div className={styles.answerRow}>
+                  <strong className={styles.answerWord}>{currentCard.word}</strong>
+                  <div className={styles.diffRow}>
+                    {inlineDiff.tokens.map((token, idx) => {
+                      if (token.isMatch) return <span className="text-success" key={idx}>{token.targetChar}</span>;
+                      if (inlineDiff.phase === 'red-strikethrough') {
+                        return (
+                          <span key={idx} className="rounded-sm bg-destructive/15 px-1 text-destructive line-through"
+                            aria-label={token.studentChar ? undefined : 'Thiếu ký tự'}>
+                            {token.studentChar || '_'}
+                          </span>
+                        );
+                      }
+                      return (
+                        <span key={idx} className="rounded-sm bg-warning/15 px-1 text-warning underline underline-offset-4"
+                          aria-label={token.targetChar ? undefined : 'Ký tự thừa'}>
+                          {token.targetChar || '−'}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+                <p className={styles.wrongNote}>
+                  {wrongLocked ? 'Đọc kỹ đáp án…' : 'Gõ để nhập lại từ đầu, hoặc nhấn Enter để xoá.'}
+                </p>
+                <span className={styles.countdown} style={{ animationDuration: wrongDurationMs + 'ms' }} aria-hidden="true" />
+              </div>
+            ) : (
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -1808,6 +1868,7 @@ export function DictationBlock({
                 </button>
               </div>
             </div>
+            )}
 
             <div className="w-full min-w-0 space-y-2.5">
               <form className="flex w-full min-w-0 flex-nowrap items-stretch gap-1.5 sm:gap-2" onSubmit={(event) => {
@@ -1894,38 +1955,9 @@ export function DictationBlock({
                 </div>
               )}
 
-              {wrongTimerActive && inlineDiff && (
-                <div id="vocab-spelling-correction" role="alert" key={'wrong-' + (attempts[currentKey] || 0)} className={styles.wrongPanel}>
-                  <span className={styles.wrongLabel}>CHƯA CHÍNH XÁC · ĐÁP ÁN ĐÚNG</span>
-                  <strong className={styles.answerWord}>{currentCard.word}</strong>
-                  <div className={`${styles.diffRow} ${keyboardOpen ? 'max-h-20 overflow-y-auto' : ''}`}>
-                    {inlineDiff.tokens.map((token, idx) => {
-                      if (token.isMatch) return <span className="text-success" key={idx}>{token.targetChar}</span>;
-                      if (inlineDiff.phase === 'red-strikethrough') {
-                        return (
-                          <span key={idx} className="rounded-sm bg-destructive/15 px-1 text-destructive line-through"
-                            aria-label={token.studentChar ? undefined : 'Thiếu ký tự'}>
-                            {token.studentChar || '_'}
-                          </span>
-                        );
-                      }
-                      return (
-                        <span key={idx} className="rounded-sm bg-warning/15 px-1 text-warning underline underline-offset-4"
-                          aria-label={token.targetChar ? undefined : 'Ký tự thừa'}>
-                          {token.targetChar || '−'}
-                        </span>
-                      );
-                    })}
-                  </div>
-                  <p className={styles.wrongNote}>
-                    {wrongLocked ? 'Đọc kỹ đáp án…' : 'Gõ để nhập lại từ đầu, hoặc nhấn Enter để xoá.'}
-                  </p>
-                  {(showHint || (attempts[currentKey] || 0) >= 3) && (
-                    <div className="rounded-md border border-warning/40 bg-[hsl(var(--surface))] p-2 text-sm text-foreground">
-                      {renderTieredHint(currentCard.word, answers[currentKey] || '', attempts[currentKey] || 1)}
-                    </div>
-                  )}
-                  <span className={styles.countdown} style={{ animationDuration: wrongDurationMs + 'ms' }} aria-hidden="true" />
+              {wrongTimerActive && (showHint || (attempts[currentKey] || 0) >= 3) && (
+                <div className="rounded-md border border-warning/40 bg-[hsl(var(--surface))] p-2 text-sm text-foreground">
+                  {renderTieredHint(currentCard.word, answers[currentKey] || '', attempts[currentKey] || 1)}
                 </div>
               )}
 
@@ -2063,6 +2095,7 @@ export function DictationBlock({
           <KeyboardShortcutGuide
             shortcuts={[
               { key: 'Ctrl', label: 'Nghe phát âm' },
+              { key: '↑', label: 'Bật / tắt gợi ý' },
               { key: 'Enter', label: 'Nộp / Bỏ qua trận / Qua từ' },
             ]}
           />

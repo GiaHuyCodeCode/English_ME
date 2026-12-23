@@ -59,3 +59,25 @@ test('offline guest is only entered when the device holds a lesson library', asy
   assert.equal(await ls.enterOfflineGuest(), null);
   assert.equal(ls.getCurrentUser(), null);
 });
+
+test('changing student drops the last one\'s lessons, and a load started for them never lands', async () => {
+  const boot = (id) => ({ students: [], assignments: [{ id: 'L', title: 'L', type: 'dictation' }], submissions: [{ id: `sub-${id}`, assignmentId: 'L', studentId: id }] });
+  const json = (data) => new Response(JSON.stringify(data), { status: 200 });
+  ls.setLocalSessionMirror({ username: 'an', role: 'student', studentId: 'A' });
+  globalThis.fetch = async () => json(boot('A'));
+  assert.equal(await ls.hydrateFromBackend(true), true);
+  assert.deepEqual(ls.getSubmissions().map((s) => s.id), ['sub-A']);
+
+  let answerLate;
+  globalThis.fetch = () => new Promise((resolve) => { answerLate = () => resolve(json(boot('A'))); });
+  ls.setLocalSessionMirror({ username: 'an', role: 'student', studentId: 'A' });
+  assert.equal(ls.getAssignments().length, 1, 'the same student keeps their data');
+  ls.setLocalSessionMirror({ username: 'binh', role: 'student', studentId: 'B' });
+  assert.deepEqual([ls.getAssignments().length, ls.getSubmissions().length], [0, 0]);
+  const forB = ls.hydrateFromBackend();
+  ls.setLocalSessionMirror({ username: 'chi', role: 'student', studentId: 'C' });
+  globalThis.fetch = async () => json(boot('C'));
+  answerLate();
+  assert.equal(await forB, true);
+  assert.deepEqual(ls.getSubmissions().map((s) => s.id), ['sub-C']);
+});

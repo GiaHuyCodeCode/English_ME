@@ -9,6 +9,7 @@ import {
   fetchSessionUser,
   getCurrentUser,
   hydrateFromBackend,
+  getAssignments,
   restoreFromBootstrapCache,
   UserSession,
 } from '@/lib/local-store';
@@ -97,7 +98,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
           router.push('/teacher/login');
           return;
         }
-        if (!hydratedRef.current) {
+        if (!hydratedRef.current || getAssignments(true).length === 0) {
           hydratedRef.current = true;
           await hydrateFromBackend();
         } else {
@@ -126,7 +127,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
       if (isLobbyRoot) {
         if (session?.role === 'student') {
-          if (!hydratedRef.current) {
+          if (!hydratedRef.current || getAssignments(true).length === 0) {
             hydratedRef.current = true;
             await hydrateFromBackend();
           } else {
@@ -145,7 +146,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      if (!hydratedRef.current) {
+      if (!hydratedRef.current || getAssignments(true).length === 0) {
         hydratedRef.current = true;
         await hydrateFromBackend();
       } else {
