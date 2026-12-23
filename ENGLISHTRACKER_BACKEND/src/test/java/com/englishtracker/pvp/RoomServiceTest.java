@@ -337,6 +337,44 @@ class RoomServiceTest {
     }
 
     @Test
+    void aRandomSongAndStageStayRandomAndAreDrawnAgainForTheNextGame() {
+        Room room = audition(host);
+        List<AuditionSong> pool = List.of(new AuditionSong("a", 100, 90), new AuditionSong("b", 120, 90), new AuditionSong("bad", 1, 1));
+        configure(room, host, RoomMode.AUDITION, new AuditionSong("a", 100, 90, pool));
+        for (String expected : List.of("b", "a", "b")) {
+            room.status(RoomStatus.FINISHED);
+            service.reopen(room);
+            assertEquals(expected, room.song().id());
+            assertTrue(room.song().random());
+            assertTrue(room.randomTheme());
+            assertTrue(PvpThemes.IDS.contains(room.themeId()));
+        }
+        assertEquals(120, room.song().bpm());
+        assertEquals(true, MatchRunner.roomData(room).get("randomSong"));
+        assertEquals(true, MatchRunner.roomData(room).get("randomTheme"));
+    }
+
+    @Test
+    void aSongAndStagePickedByHandStayTheSameForTheNextGame() {
+        Room room = audition(host);
+        service.configure(room, host, Visibility.PRIVATE, all, "temple", QuestionSettings.DEFAULT, RoomMode.AUDITION, new AuditionSong("s", 100, 90));
+        room.status(RoomStatus.FINISHED);
+        service.reopen(room);
+        assertEquals("s", room.song().id());
+        assertEquals("temple", room.themeId());
+        assertEquals(false, MatchRunner.roomData(room).get("randomSong"));
+        assertEquals(false, MatchRunner.roomData(room).get("randomTheme"));
+    }
+
+    @Test
+    void theSongsToDrawFromAreReadFromTheRequest() throws Exception {
+        var req = new com.fasterxml.jackson.databind.ObjectMapper().readValue(
+                "{\"all\":true,\"songId\":\"a\",\"songPool\":[{\"id\":\"a\",\"bpm\":100,\"durationSec\":90}]}",
+                PvpController.CreateRoomRequest.class);
+        assertEquals(List.of(new AuditionSong("a", 100, 90)), req.songPool());
+    }
+
+    @Test
     void everySongLengthTheLibraryHoldsIsAccepted() {
         assertTrue(new AuditionSong("waka", 127, 397).valid());
     }

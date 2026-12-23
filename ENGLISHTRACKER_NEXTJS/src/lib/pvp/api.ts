@@ -28,6 +28,8 @@ export interface CreateRoomRequest {
   songId?: string;
   bpm?: number;
   durationSec?: number;
+  /** Sent when the song is left to chance: the server draws from these again for every new game in the room. */
+  songPool?: { id: string; bpm: number; durationSec: number }[];
   pace?: 'FAST' | 'NORMAL' | 'SLOW';
   /** Own seconds per word; replaces what the pace gives. */
   wordSeconds?: number;

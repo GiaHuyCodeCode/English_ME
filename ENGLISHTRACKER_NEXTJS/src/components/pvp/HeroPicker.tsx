@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import { Check, Dices, Search } from 'lucide-react';
 import { HeroSprite } from '@/components/gacha/HeroSprite';
 import { WARRIOR_ROSTER } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import type { GachaCard } from '@/lib/gacha/api';
@@ -13,12 +13,17 @@ export const heroName = (heroId: string | null | undefined) =>
 export function HeroPicker({
   cards,
   selected,
+  random,
   onPick,
+  onRandom,
   onClose,
 }: {
   cards: GachaCard[];
   selected: string | null;
+  /** The hero is left to chance: another one is drawn for every game. */
+  random: boolean;
   onPick: (heroId: string) => void;
+  onRandom: () => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
@@ -57,8 +62,18 @@ export function HeroPicker({
         )}
         {cards.length === 0 && <p className="text-sm">Em chưa có hero nào. Mở rương để nhận hero đầu tiên.</p>}
         <div role="radiogroup" aria-label="Hero sở hữu" className="grid grid-cols-3 gap-2">
+          {cards.length > 1 && !query.trim() && (
+            <button type="button" role="radio" aria-checked={random}
+              onClick={() => { onRandom(); onClose(); }}
+              className={`relative flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-md border-2 p-2 transition-colors ${random ? 'border-amber-300 bg-amber-300/10' : 'border-current/20 hover:border-current/45'}`}>
+              <span className="flex h-[72px] w-full items-center justify-center"><Dices size={40} aria-hidden="true" /></span>
+              <span className="w-full truncate text-xs font-bold">Ngẫu nhiên</span>
+              <span className="text-xs opacity-80">Mỗi lượt một hero</span>
+              {random && <Check size={14} aria-hidden="true" className="absolute right-1 top-1" />}
+            </button>
+          )}
           {filtered.map((c) => {
-            const on = selected === c.heroId;
+            const on = !random && selected === c.heroId;
             return (
               <button key={c.heroId} type="button" role="radio" aria-checked={on}
                 onClick={() => { onPick(c.heroId); onClose(); }}

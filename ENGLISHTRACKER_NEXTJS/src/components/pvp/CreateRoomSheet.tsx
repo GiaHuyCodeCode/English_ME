@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Minus, Pause, Play, Plus } from 'lucide-react';
 import type { Assignment } from '@/lib/types';
-import { canCreateRoom, clampQuestionCount, clampSeconds, QUESTION_COUNT_MIN, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, RANDOM_SONG, RANDOM_THEME, toggleHint, WORD_SECONDS_MAX, WORD_SECONDS_MIN, type RoomPace } from '@/lib/pvp/room-form';
+import { canCreateRoom, clampQuestionCount, clampSeconds, QUESTION_COUNT_MIN, DEFAULT_HINTS, HINT_OPTIONS, PACE_OPTIONS, paceSeconds, pickSong, randomSongPool, RANDOM_SONG, RANDOM_THEME, toggleHint, WORD_SECONDS_MAX, WORD_SECONDS_MIN, type RoomPace } from '@/lib/pvp/room-form';
 import { PVP_THEMES, RACING_THEMES } from '@/lib/pvp/themes';
 import type { CreateRoomRequest } from '@/lib/pvp/api';
 import type { PvpRoomData } from '@/lib/pvp/protocol';
@@ -116,8 +116,8 @@ export function CreateRoomSheet({
   const [choices, setChoices] = useState(room?.settings?.choices ?? false);
   const tracks = useMusicTracks();
   const [mode, setMode] = useState<Mode>(room?.mode ?? 'DUEL');
-  const [songId, setSongId] = useState(room?.song?.id ?? RANDOM_SONG);
-  const [themeId, setThemeId] = useState<string>(room?.themeId ?? RANDOM_THEME);
+  const [songId, setSongId] = useState(room?.randomSong ? RANDOM_SONG : room?.song?.id ?? RANDOM_SONG);
+  const [themeId, setThemeId] = useState<string>(room?.randomTheme ? RANDOM_THEME : room?.themeId ?? RANDOM_THEME);
   const [pace, setPace] = useState<RoomPace>((room?.settings?.pace as RoomPace | undefined) ?? 'NORMAL');
   const [customSeconds, setCustomSeconds] = useState<number | null>(room?.settings?.wordSeconds ?? null);
   const [customCount, setCustomCount] = useState<number | null>(room?.settings?.questionCount ?? null);
@@ -170,7 +170,10 @@ export function CreateRoomSheet({
   const buildRequest = (): CreateRoomRequest => {
     const base: CreateRoomRequest = { visibility, assignmentIds: all ? [] : ids, all, themeId: themeId === RANDOM_THEME ? null : themeId, hints, choices, pace, ...(sharedMode && customCount !== null ? { questionCount: clampQuestionCount(customCount, maxCount) } : {}), ...(customSeconds !== null ? { wordSeconds: clampSeconds(customSeconds, paceSeconds(mode, pace)) } : {}) };
     const song = pickSong(tracks, songId);
-    if ((mode === 'AUDITION' || mode === 'RACING') && song) return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec };
+    if ((mode === 'AUDITION' || mode === 'RACING') && song) {
+      const songPool = songId === RANDOM_SONG ? randomSongPool(tracks).map(({ id, bpm, durationSec }) => ({ id, bpm, durationSec })) : undefined;
+      return { ...base, mode, songId: song.id, bpm: song.bpm, durationSec: song.durationSec, songPool };
+    }
     return mode === 'RACING' ? { ...base, mode } : base;
   };
 
@@ -193,7 +196,7 @@ export function CreateRoomSheet({
               <section>
                 <h3 className={title}>Bài hát</h3>
                 <div role="radiogroup" aria-label="Bài hát" className="grid gap-2">
-                  <Choice name="song" checked={songId === RANDOM_SONG} onChange={() => setSongId(RANDOM_SONG)} hint="Mỗi phòng một bài do hệ thống chọn">Ngẫu nhiên</Choice>
+                  <Choice name="song" checked={songId === RANDOM_SONG} onChange={() => setSongId(RANDOM_SONG)} hint="Mỗi lượt chơi một bài do hệ thống chọn">Ngẫu nhiên</Choice>
                   {/* Three songs show at once; any more scroll inside the list. */}
                   <div ref={songList} className="grid max-h-[11.75rem] gap-2 overflow-y-auto overscroll-contain p-0.5 -m-0.5" aria-label="Danh sách bài hát">
                     {tracks.filter((t) => t.url).map((t) => (

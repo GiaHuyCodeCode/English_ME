@@ -104,7 +104,7 @@ export interface PvpViewState {
   audition: AuditionView | null;
   race: RaceView | null;
   /** The game the ranking on screen belongs to. The room may already be set up for the next one, by a host who went back first. */
-  closing: { mode: PvpRoomData['mode']; song: PvpRoomData['song']; heroes: Record<string, string | null> } | null;
+  closing: { mode: PvpRoomData['mode']; themeId: string; song: PvpRoomData['song']; heroes: Record<string, string | null> } | null;
   error: { code: string; message: string } | null;
 }
 
@@ -136,7 +136,7 @@ export const initialPvpState: PvpViewState = {
 };
 
 const closingOf = (room: PvpRoomData | null): PvpViewState['closing'] =>
-  room && { mode: room.mode, song: room.song, heroes: Object.fromEntries(room.players.map((p) => [p.studentId, p.heroId])) };
+  room && { mode: room.mode, themeId: room.themeId, song: room.song, heroes: Object.fromEntries(room.players.map((p) => [p.studentId, p.heroId])) };
 
 export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState {
   if (action.type === 'reset') return initialPvpState;

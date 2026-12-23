@@ -22,7 +22,9 @@ public class PvpController {
     public record CreateRoomRequest(Visibility visibility, List<String> assignmentIds, boolean all, String themeId,
                                     List<String> hints, Boolean choices,
                                     RoomMode mode, String songId, Integer bpm, Integer durationSec, String pace,
-                                    Integer wordSeconds, Integer questionCount) {}
+                                    Integer wordSeconds, Integer questionCount,
+                                    /* The tracks to draw from, sent only when the song is left to chance. */
+                                    List<AuditionSong> songPool) {}
     public record JoinRoomRequest(String code) {}
 
     private final RoomService rooms;
@@ -150,7 +152,7 @@ public class PvpController {
 
     private static AuditionSong songOf(CreateRoomRequest req) {
         return modeOf(req) != RoomMode.DUEL && req.bpm() != null && req.durationSec() != null
-                ? new AuditionSong(req.songId(), req.bpm(), req.durationSec()) : null;
+                ? new AuditionSong(req.songId(), req.bpm(), req.durationSec(), req.songPool()) : null;
     }
 
     private static QuestionSettings settingsOf(CreateRoomRequest req) {

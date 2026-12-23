@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, isValidRoomCode, normalizeRoomCode, pickSong, RANDOM_SONG, toggleHint, PACE_OPTIONS, paceSeconds, clampSeconds } from '../lib/pvp/room-form.ts';
+import { canCreateRoom, DEFAULT_HINTS, HINT_OPTIONS, isValidRoomCode, normalizeRoomCode, pickSong, pickRandomHero, randomSongPool, RANDOM_SONG, toggleHint, PACE_OPTIONS, paceSeconds, clampSeconds } from '../lib/pvp/room-form.ts';
 
 test('normalizeRoomCode trims, uppercases and strips spaces', () => {
   assert.equal(normalizeRoomCode(' k7 qx '), 'K7QX');
@@ -64,4 +64,15 @@ test('typed seconds per word stay inside what the server accepts', () => {
   assert.equal(clampSeconds(500, 9), 90);
   assert.equal(clampSeconds(12.4, 9), 12);
   assert.equal(clampSeconds(NaN, 9), 9);
+});
+
+test('a random hero is an owned one, and another than the last when there is a choice', () => {
+  for (const r of [0, 0.5, 0.99]) assert.notEqual(pickRandomHero(['a', 'b', 'c'], 'b', () => r), 'b');
+  assert.equal(pickRandomHero(['a'], 'a', () => 0.5), 'a');
+  assert.equal(pickRandomHero([], null, () => 0.5), null);
+});
+
+test('random songs are drawn from the tracks that have audio', () => {
+  assert.deepEqual(randomSongPool([{ id: 'demo', url: '' }, { id: 'a', url: '/a.mp3' }]).map((t) => t.id), ['a']);
+  assert.deepEqual(randomSongPool([{ id: 'demo', url: '' }]).map((t) => t.id), ['demo']);
 });
