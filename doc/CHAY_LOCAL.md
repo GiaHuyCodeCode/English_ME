@@ -1,5 +1,7 @@
 # Chạy EnglishTracker trên Windows
 
+Lần đầu, sao chép `.env.example` thành `.env` ở thư mục gốc và đặt `APP_SEED_ADMIN_PASSWORD` (bắt buộc, không có giá trị mặc định). Các biến Compose còn lại có thể để trống khi chạy local.
+
 Cần cài **Docker Desktop** và bật Docker Engine. Mở PowerShell, copy-paste nguyên khối sau để chạy PostgreSQL, backend Spring Boot và frontend Next.js:
 
 ```powershell
@@ -67,6 +69,7 @@ mvn.cmd -version
 $env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://127.0.0.1:5432/englishtracker'
 $env:SPRING_DATASOURCE_USERNAME = 'englishtracker'
 $env:SPRING_DATASOURCE_PASSWORD = 'mat-khau-postgresql-local'
+$env:APP_SEED_ADMIN_PASSWORD = 'mat-khau-admin-tu-dat'
 $env:STORAGE_ROOT = Join-Path $env:TEMP 'englishtracker-storage'
 mvn.cmd spring-boot:run '-Dspring-boot.run.arguments=--server.address=127.0.0.1 --server.port=8080'
 ```
