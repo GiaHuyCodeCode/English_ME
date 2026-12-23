@@ -25,11 +25,21 @@ moments that matter (a parry, a counter, the boss's weak point, the ultimate) ea
   fighter's guard, except the three driven by a number: `lock` (who is pushing), `brace` and `loom` (how close).
 - `lib/hero-3d/duel-contact.ts`: where two weapons cross. Each baked frame remembers its weapon as a line; the distance
   between the fighters is solved from the two lines, so any pair of 100 heroes and 8 bosses touches blades.
-- `vocabulary-blocks/duel-director.ts`: one clock. Snippets (never the same twice running) while listening, blade lock while
-  typing, slow motion in decision moments. Slow motion is the clock's rate, nothing else.
+- `vocabulary-blocks/duel-director.ts`: one clock. Snippets (never the same twice running) and clashes take turns (see "The
+  clash"), slow motion in decision moments. Slow motion is the clock's rate, nothing else.
 - `vocabulary-blocks/duel-fx.ts`: sparks, shards, dust and the school passives on one small canvas.
 - `VocabularyScene`: one rest loop that owns both fighters while no exchange plays, and a short prelude (under half a
   second, pushed into the exchange clock as hit-stop already is) for parry, counter, break and last-stand blows.
+
+## The clash (approved 2026-12-23, option B)
+The two used to slide together and stay locked for as long as the student typed. A clash is now a phrase:
+draw back, rush in (the other answers late), a blink of hold and a bounce, a lock of 0.7 to 1.4 s of real time that one
+side wins, then the loser is thrown off and skids. They take turns to attack.
+- Typing never speeds anything up. It drops the rest of the snippet; between clashes the two stand with blades nearly
+  touching for 1.5 to 2.5 s, and at most 35% of the time is spent locked.
+- `heroIn` and `bossIn` say how far each has come in, so they need not mirror each other. Feet step by distance covered.
+- Acts `rush`, `recoil`, `shove`, `shoved` are built from each style's own keys. Heavy weapons lock shorter, shove harder.
+- Who wins never depends on the letters typed.
 
 ## Decision moments
 | Moment | When | Waiting | Right answer |
@@ -37,7 +47,7 @@ moments that matter (a parry, a counter, the boss's weak point, the ultimate) ea
 | Parry, blue | the boss's charged turn (every 4th) | the boss spins, then its weapon closes on the hero's face; the distance is the clock | thrown wide open |
 | Counter, green | the word after a parry | the boss is still reeling | the hero slips past its shoulder and cuts back |
 | Break, orange | the weak-point word | its core glows, the hero takes aim | thrust into the core, the boss folds |
-| Ultimate, gold | streak words 3, 4, 5 of each five | an ember, then the boss pinned in the lock, then the gathering spin | the ultimate, unchanged |
+| Ultimate, gold | streak words 3, 4, 5 of each five | an ember, then the hero winning every lock, then the gathering spin | the ultimate, unchanged |
 
 Tempo: 100% clashes, 50% while the word is read, 20% in a moment.
 
@@ -47,5 +57,5 @@ pushed down; a right answer springs it up. Taunts and cheers per style. The boss
 
 ## Budget
 Frames are 256x192 (about 0.2 MB). 76 for the hero and 68 for the boss are added, warmed one per idle slice;
-`MAX_BODY_FRAMES` goes from 225 to 370. The loop moves two elements per frame and repaints a pose at most 20 times a second.
+`MAX_BODY_FRAMES` goes from 225 to 370 (440 with the celebration and the clash's 32). The loop moves two elements per frame and repaints a pose at most 20 times a second.
 Goal: 95% of frames under 33 ms; the loop measures itself and turns itself off when a device misses it.

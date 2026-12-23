@@ -8,7 +8,7 @@ import { bodyFrameKey, gatherWarmFrames } from '../lib/hero-3d/hero-gather-3d.ts
 import { bossWarmFrames } from '../lib/hero-3d/boss-poses-3d.ts';
 import { hurtWarmFrames } from '../lib/hero-3d/hero-hurt-3d.ts';
 import { MAX_BODY_FRAMES } from '../lib/hero-3d/prebake.ts';
-import { DUEL_PAIRS, PRELUDE_MS, SNIPPETS, createDuel, preludeAt, preludeOf } from '../components/exercises/vocabulary-blocks/duel-director.ts';
+import { DUEL_PAIRS, LOCK_MS, PRELUDE_MS, SNIPPETS, createDuel, preludeAt, preludeOf } from '../components/exercises/vocabulary-blocks/duel-director.ts';
 
 const STYLES = ['blade', 'brawler', 'mage', 'agile', 'heavy', 'polearm'];
 const BOSSES = ['spectral_lich', 'magma_demon', 'crimson_juggernaut', 'shadow_monarch', 'curse_king', 'six_eyed_swordsman', 'ant_emperor', 'storm_dragon'];
@@ -35,8 +35,8 @@ test('every duel pose is a real body: finite, and elbows and knees only fold the
 test('moves start and end on the guard, so any of them can follow any other', () => {
   for (const s of STYLES) {
     const guard = heroDuelKey(s, 'guard', 0);
-    for (const act of ['swing', 'dodge', 'taunt', 'block', 'lockIn', 'thrust']) assert.ok(far(heroDuelKey(s, act, 0), guard) < 0.12, `${s} ${act} starts`);
-    for (const act of ['swing', 'dodge', 'taunt', 'deflect', 'ready', 'rise', 'ember']) assert.ok(far(heroDuelKey(s, act, 1), guard) < 0.12, `${s} ${act} ends`);
+    for (const act of ['swing', 'dodge', 'taunt', 'block', 'lockIn', 'thrust', 'rush']) assert.ok(far(heroDuelKey(s, act, 0), guard) < 0.12, `${s} ${act} starts`);
+    for (const act of ['swing', 'dodge', 'taunt', 'deflect', 'ready', 'rise', 'ember', 'shoved']) assert.ok(far(heroDuelKey(s, act, 1), guard) < 0.12, `${s} ${act} ends`);
   }
   for (const b of BOSSES) {
     const guard = bossDuelKey(b, 'blade', 'guard', 0);
@@ -97,28 +97,71 @@ test('no snippet plays twice running, and each lasts two to four seconds', () =>
   assert.ok(new Set(seen).size > 0 && seen.length > 2);
 });
 
-test('typing leads into the blade lock and holds it, and every key does the same', () => {
-  const states = [];
-  const duel = createDuel(() => 0.3);
+/** Runs of the same act: [act, ms]. */
+const lasting = (shots, act) => { const out = []; let n = 0; for (const s of [...shots, null]) { if (s?.hero.act === act) n += 16; else if (n) { out.push(n); n = 0; } } return out; };
+const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const typed = (t) => ({ listening: t < 1200, keys: t < 1500 ? 0 : 1 + Math.floor((t - 1500) / 400) });
+
+test('no blade lock outlasts 1.4 s, typing or not, and typing keeps them mostly apart', () => {
+  for (const at of [typed, () => ({}), () => ({ listening: true }), () => ({ lastStand: true })]) {
+    const shots = [];
+    run(createDuel(dice(7)), 60000, at, (s) => shots.push(s));
+    const locks = lasting(shots, 'lock');
+    assert.ok(locks.length >= 6, String(locks.length));
+    assert.ok(Math.max(...locks) <= LOCK_MS.max + 32, String(Math.max(...locks)));
+    if (at === typed) assert.ok(locks.reduce((a, b) => a + b, 0) / 58500 <= 0.35);
+  }
+});
+
+test('every key makes the same tap, whenever it lands', () => {
   let keyCues = 0;
-  run(duel, 9000, (t) => ({ listening: t < 1200, keys: t < 1500 ? 0 : 1 + Math.floor((t - 1500) / 400) }), (s, t) => {
-    if (s.cues.includes('key')) keyCues++;
-    if (t > 3200) states.push(s);
-  });
-  assert.ok(states.every((s) => s.hero.act === 'lock' && s.boss.act === 'lock' && s.gap === 0));
-  assert.ok(new Set(states.map((s) => s.hero.slot)).size >= 3, 'the lock sways');
+  run(createDuel(() => 0.3), 9000, typed, (s) => { keyCues += s.cues.filter((c) => c === 'key').length; });
   assert.equal(keyCues, 1 + Math.floor((9000 - 1500) / 400));
 });
 
-test('left alone in the lock the boss leans in, and in time they break apart and fight on', () => {
-  const duel = createDuel(() => 0.5);
+test('a clash: one rushes in after drawing back, the other answers late, and someone is thrown off', () => {
+  const shots = [];
+  run(createDuel(dice(3)), 60000, () => ({}), (s) => shots.push(s));
+  const rushers = new Set(), losers = new Set();
+  for (let i = 1; i < shots.length; i++) {
+    const [was, s] = [shots[i - 1], shots[i]];
+    const rusher = s.hero.act === 'rush' ? 'heroIn' : s.boss.act === 'rush' ? 'bossIn' : null;
+    if (rusher && was.hero.act !== 'rush' && was.boss.act !== 'rush') {
+      const other = rusher === 'heroIn' ? 'bossIn' : 'heroIn';
+      rushers.add(rusher);
+      const beat = shots.slice(i, i + 23);
+      assert.ok(Math.min(...beat.map((b) => b[rusher])) < beat[0][rusher] - 0.08, 'draws back');
+      const sets = (k) => beat.findIndex((b, n) => n > 0 && b[k] - beat[n - 1][k] > 0.0005);
+      assert.ok(sets(other) - sets(rusher) >= 3, `${sets(rusher)} then ${sets(other)}`);
+    }
+    for (const side of ['hero', 'boss']) if (s[side].act === 'shoved') losers.add(side);
+  }
+  assert.equal(rushers.size, 2, 'they take turns');
+  assert.equal(losers.size, 2, 'either can lose');
+});
+
+test('nobody slides: a body that travels changes its pose at least every 350 ms', () => {
+  for (const at of [typed, () => ({})]) {
+    const held = { hero: 0, boss: 0 }, gone = { hero: 0, boss: 0 };
+    let was = null;
+    run(createDuel(dice(11)), 60000, at, (s) => {
+      for (const side of ['hero', 'boss']) {
+        const place = (x) => (side === 'hero' ? 1 : -1) * x[`${side}In`] + 0.35 * x.push;
+        if (was && was[side].act === s[side].act && was[side].slot === s[side].slot) {
+          held[side] += 16;
+          gone[side] += place(s) - place(was);
+          assert.ok(held[side] <= 350 || Math.abs(gone[side]) < 0.12, `${side} ${s[side].act}:${s[side].slot} ${held[side]} ms ${gone[side].toFixed(2)}`);
+        } else held[side] = gone[side] = 0;
+      }
+      was = s;
+    });
+  }
+});
+
+test('one side wins a lock before it throws the other off', () => {
   const pushes = [];
-  let broke = false, locked = false;
-  run(duel, 20000, () => ({}), (s) => {
-    if (s.hero.act === 'lock') { locked = true; pushes.push(s.push); } else if (locked && s.hero.act !== 'lockIn') broke = true;
-  });
-  assert.ok(Math.min(...pushes) < -0.4);
-  assert.ok(broke);
+  run(createDuel(dice(5)), 60000, () => ({}), (s) => { if (s.hero.act === 'lock') pushes.push(s.push); });
+  assert.ok(Math.min(...pushes) < -0.4 && Math.max(...pushes) > 0.4);
 });
 
 test('tempo: full speed in a clash, half while the word is read, a fifth in a decision', () => {
@@ -140,11 +183,10 @@ test('the parry: the weapon comes closer as the time runs out, and never backs o
   assert.ok(gap < 0.01);
 });
 
-test('a decision, feedback or a key never waits for a snippet to finish', () => {
+test('a decision or feedback never waits for a snippet to finish', () => {
   for (const [input, done] of [
     [{ moment: 'break' }, (s) => s.boss.act === 'expose'],
     [{ apart: true }, (s) => s.gap === 1],
-    [{ keys: 1 }, (s) => s.hero.act === 'lockIn' || s.hero.act === 'lock'],
   ]) {
     for (let cut = 200; cut < 2600; cut += 300) {
       let took = -1;
@@ -173,7 +215,7 @@ test('the roar waits for the boss to be back on its feet', () => {
 });
 
 test('one heart left: the hero is held down and time drags', () => {
-  const mean = (lastStand) => { const p = []; run(createDuel(() => 0.4), 9000, (t) => ({ lastStand, keys: 1 + Math.floor(t / 500) }), (s) => { if (s.hero.act === 'lock') p.push(s.push); }); return p.reduce((a, b) => a + b, 0) / p.length; };
+  const mean = (lastStand) => { const p = []; run(createDuel(() => 0.4), 30000, (t) => ({ lastStand, keys: 1 + Math.floor(t / 500) }), (s) => { if (s.hero.act === 'lock') p.push(s.push); }); return p.reduce((a, b) => a + b, 0) / p.length; };
   assert.ok(mean(true) < mean(false) - 0.3);
 });
 

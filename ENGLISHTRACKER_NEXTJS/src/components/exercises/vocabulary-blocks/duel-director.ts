@@ -1,6 +1,6 @@
 // Who does what, how far apart and how fast, for the fight that goes on while the student listens and types. Pure: a clock
 // and a few facts in, one picture out. It never knows whether the letters typed so far are right, so it cannot give it away.
-import { duelFrame, type DuelAct, type DuelFrame } from '@/lib/hero-3d/duel-3d';
+import { DUEL_FRAMES, duelFrame, type DuelAct, type DuelFrame } from '@/lib/hero-3d/duel-3d';
 
 export type DuelMoment = 'parry' | 'counter' | 'break' | 'notch1' | 'notch2';
 /** Which two acts the fighters are at when their weapons meet: their distance at gap 0 is solved for them. */
@@ -12,7 +12,7 @@ export const DUEL_PAIRS: Record<DuelPair, readonly [DuelFrame, DuelFrame]> = {
   loom: [duelFrame('brace', 1), duelFrame('loom', 1)],
   aim: [duelFrame('thrust', 1), duelFrame('expose', 0)],
 };
-export type DuelCue = 'clash' | 'lock' | 'slam' | 'key';
+export type DuelCue = 'clash' | 'lock' | 'shove' | 'slam' | 'key';
 
 export interface DuelInput {
   /** The word is being read out. */
@@ -31,13 +31,20 @@ export interface DuelInput {
   /** Second half of the boss's health. */
   enraged: boolean;
   lastStand: boolean;
+  /** The hero swings a heavy weapon: shorter locks, harder shoves. */
+  heavy?: boolean;
 }
 
 export interface DuelShot {
   hero: DuelFrame;
   boss: DuelFrame;
+  /** How far each has come in from its own spot. Weapons touch when the two add up to 2, whoever did the walking. */
+  heroIn: number;
+  bossIn: number;
   /** 1: both at their own spot, 0: weapons touching. */
   gap: number;
+  /** How fast the bodies follow, ms: a scripted beat has its own easing, a sudden change of plan needs softening. */
+  settle: number;
   pair: DuelPair;
   /** -1: the hero is being driven back, 1: the boss is. */
   push: number;
@@ -46,51 +53,109 @@ export interface DuelShot {
   cues: DuelCue[];
 }
 
+type Side = 'hero' | 'boss';
+
 interface Beat {
   ms: number;
   hero: DuelAct;
   boss: DuelAct;
-  gap: number;
+  /** Where each ends up (see DuelShot.heroIn). */
+  to: readonly [number, number];
   pair?: DuelPair;
-  /** Weapons meet at this share of the beat. */
+  /** Weapons meet at this share of the beat; the bodies are there by then. */
   hit?: number;
   cue?: DuelCue;
+  /** Who gathers itself first and then throws its weight in; the other only sees it coming late. */
+  rush?: Side;
+  /** Who throws the other off; that one is late too, and slides to a halt. */
+  shove?: Side;
+  /** The blade lock: who is winning it. Runs on real time, so a slow clock cannot stretch it. */
+  lock?: Side;
 }
 
-const beat = (ms: number, hero: DuelAct, boss: DuelAct, gap: number, more: Partial<Beat> = {}): Beat => ({ ms, hero, boss, gap, ...more });
-const heroCut = (ms = 520): Beat => beat(ms, 'swing', 'block', 0, { pair: 'heroCut', hit: 0.6 });
-const bossCut = (ms = 560): Beat => beat(ms, 'block', 'swing', 0, { pair: 'bossCut', hit: 0.62 });
+const beat = (ms: number, hero: DuelAct, boss: DuelAct, to: readonly [number, number], more: Partial<Beat> = {}): Beat => ({ ms, hero, boss, to, ...more });
+/** Keeping an eye on each other: the feet step only when the body really goes somewhere. */
+const move = (ms: number, hero: number, boss: number): Beat => beat(ms, 'step', 'step', [hero, boss]);
+const heroCut = (ms = 520): Beat => beat(ms, 'swing', 'block', [1.2, 0.8], { pair: 'heroCut', hit: 0.6 });
+const bossCut = (ms = 560): Beat => beat(ms, 'block', 'swing', [0.8, 1.2], { pair: 'bossCut', hit: 0.62 });
 
 /** Two to four seconds each. */
 export const SNIPPETS: Readonly<Record<string, readonly Beat[]>> = {
-  probe: [beat(520, 'step', 'step', 0.35), beat(420, 'guard', 'step', 0.28), beat(520, 'step', 'guard', 0.55), beat(620, 'step', 'step', 0.3)],
-  cut: [beat(420, 'step', 'step', 0.2), heroCut(), beat(460, 'step', 'step', 0.45), beat(700, 'guard', 'guard', 0.5)],
-  answer: [beat(420, 'step', 'step', 0.2), bossCut(), beat(300, 'guard', 'step', 0.18), heroCut(480), beat(560, 'step', 'step', 0.5)],
-  lean: [beat(420, 'step', 'step', 0.18), beat(640, 'dodge', 'swing', 0.12), beat(420, 'guard', 'step', 0.3), beat(560, 'step', 'guard', 0.5)],
-  miss: [beat(420, 'step', 'step', 0.18), beat(640, 'swing', 'dodge', 0.14), beat(420, 'step', 'guard', 0.32), beat(560, 'guard', 'step', 0.5)],
-  storm: [beat(360, 'step', 'step', 0.15), bossCut(480), bossCut(440), beat(300, 'dodge', 'swing', 0.12), beat(620, 'step', 'step', 0.5)],
-  circle: [beat(900, 'step', 'step', 0.7), beat(700, 'guard', 'guard', 0.6), beat(800, 'step', 'step', 0.45)],
-  dare: [beat(500, 'step', 'step', 0.75), beat(1300, 'guard', 'taunt', 0.7), beat(500, 'step', 'step', 0.4)],
-  beckon: [beat(500, 'step', 'step', 0.75), beat(1300, 'taunt', 'guard', 0.7), beat(500, 'step', 'step', 0.4)],
+  probe: [move(560, 0.85, 0.5), move(420, 0.72, 0.5), move(560, 0.45, 0.72), move(560, 0.6, 0.72)],
+  cut: [move(460, 0.75, 0.75), heroCut(), move(520, 0.55, 0.45), move(640, 0.5, 0.62)],
+  answer: [move(420, 0.75, 0.75), bossCut(), move(300, 0.9, 0.7), heroCut(480), move(560, 0.6, 0.35)],
+  lean: [move(420, 0.8, 0.75), beat(640, 'dodge', 'swing', [0.55, 1.15]), move(460, 0.7, 0.75), move(560, 0.55, 0.45)],
+  miss: [move(420, 0.75, 0.8), beat(640, 'swing', 'dodge', [1.15, 0.55]), move(460, 0.75, 0.7), move(560, 0.45, 0.55)],
+  storm: [move(360, 0.8, 0.85), bossCut(480), bossCut(440), beat(420, 'dodge', 'swing', [0.5, 1.2]), move(620, 0.5, 0.6)],
+  circle: [move(900, 0.2, 0.45), move(700, 0.45, 0.3), move(800, 0.6, 0.55)],
+  dare: [move(500, 0.25, 0.25), beat(1300, 'guard', 'taunt', [0.3, 0.25]), move(500, 0.7, 0.5)],
+  beckon: [move(500, 0.25, 0.25), beat(1300, 'taunt', 'guard', [0.25, 0.3]), move(500, 0.5, 0.7)],
 };
 const CALM = ['probe', 'cut', 'answer', 'lean', 'miss', 'circle', 'dare', 'beckon'];
 const FIERCE = ['storm', 'answer', 'storm', 'lean', 'cut', 'dare', 'probe'];
 
-const ENTER_LOCK: Beat = beat(300, 'lockIn', 'lockIn', 0, { pair: 'lock', hit: 0.9, cue: 'lock' });
-const EMBER: Beat = beat(1300, 'ember', 'guard', 0.8);
-const ROAR: Beat = beat(1200, 'guard', 'roar', 0.85, { hit: 0.74, cue: 'slam' });
+/** Longest and shortest blade lock, in real time. While the student types it stays at the short end. */
+export const LOCK_MS = { min: 700, max: 1400, typing: 950 } as const;
+/** The picture holds for a blink when a rush lands. */
+const IMPACT_HOLD_MS = 60;
+/** Share of a rush spent gathering, and of a shove spent loading the shoulder. */
+const COIL = 0.44;
+const LOAD = 0.3;
 
-/** Locked with nothing typed: the boss leans in from here, and they break apart after this long. */
-export const PRESS_AFTER_MS = 2600;
-export const BREAK_AFTER_MS = 6500;
+/** One clash from start to end: rush in, bounce, strain, and somebody is thrown off. */
+const clashOf = (attacker: Side, winner: Side, lockMs: number, heavy: boolean): Beat[] => {
+  const met: readonly [number, number] = attacker === 'hero' ? [1.25, 0.75] : [0.75, 1.25];
+  const thrown = met[winner === 'hero' ? 1 : 0] - (heavy ? 0.9 : 0.7);
+  const after: readonly [number, number] = winner === 'hero' ? [met[0] + 0.08, Math.max(0.1, thrown)] : [Math.max(0.1, thrown), met[1] + 0.08];
+  return [
+    beat(380, attacker === 'hero' ? 'rush' : 'lockIn', attacker === 'boss' ? 'rush' : 'lockIn', met, { hit: 0.97, cue: 'lock', rush: attacker }),
+    beat(170, 'recoil', 'recoil', met),
+    beat(lockMs, 'lock', 'lock', met, { lock: winner }),
+    beat(420, winner === 'hero' ? 'shove' : 'shoved', winner === 'boss' ? 'shove' : 'shoved', after, { hit: LOAD, cue: 'shove', shove: winner }),
+  ];
+};
+/** While the student types: blades nearly touching, a step here and there, so the eye stays on the word. */
+const watch = (a: number, b: number): Beat[] => a < 0.5
+  ? [move(560, 0.8, 0.8), move(450 + 500 * b, 0.8, 0.8), move(480, 0.92, 0.7), move(260 + 500 * a, 0.92, 0.7)]
+  : [move(560, 0.78, 0.82), move(450 + 500 * b, 0.78, 0.82), move(480, 0.68, 0.92), move(260 + 500 * (a - 0.5), 0.68, 0.92)];
+
+const EMBER: Beat = beat(1300, 'ember', 'guard', [0.2, 0.2]);
+const ROAR: Beat = beat(1200, 'guard', 'roar', [0.15, 0.15], { hit: 0.74, cue: 'slam' });
+
 /** A key pressed this recently means the student is typing. */
 const TYPING_MS = 2500;
-/** A move that is no longer wanted ends this much faster, so the guard is never more than a blink away. */
+/** A move that is in the way of a decision or of feedback ends this much faster, so the guard is never more than a blink away. */
 const HURRY = 3;
 const RATE_READING = 0.5;
 const RATE_MOMENT = 0.2;
 
+/** Bodies follow a scripted beat closely, and a change of plan softly, ms. */
+const SETTLE_BEAT = 34;
+const SETTLE_LOOSE = 95;
+/** How far one round of steps carries a fighter, and the slowest walk that still lifts the feet (per ms). */
+const STRIDE = 0.42;
+const WALK_MIN = 0.00018;
+/** Unseen this long, the fighters start again from their own spots. */
+const FRESH_MS = 400;
+
 const clamp = (n: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
+const smooth = (k: number) => k * k * (3 - 2 * k);
+const easeOut = (k: number) => 1 - (1 - k) ** 3;
+
+/** Where a fighter is on its way from `a` to `b`, `u` through the beat. */
+function travel(b: Beat, side: Side, from: number, to: number, u: number): number {
+  if (b.rush) {
+    // Drawing back first, then faster and faster; the other steps up to meet it once it sees it come.
+    if (b.rush !== side) return from + (to - from) * easeOut(clamp((u - 0.62) / 0.35));
+    const back = from - 0.13;
+    return u < COIL ? from + (back - from) * easeOut(u / COIL) : back + (to - back) * clamp((u - COIL) / (0.97 - COIL)) ** 2;
+  }
+  if (b.shove) {
+    if (b.shove === side) return u < LOAD ? from - 0.06 * smooth(u / LOAD) : from - 0.06 + (to - from + 0.06) * easeOut((u - LOAD) / (1 - LOAD));
+    return from + (to - from) * easeOut(clamp((u - LOAD) / (1 - LOAD)));
+  }
+  return from + (to - from) * (b.hit ? clamp(u / b.hit) ** 2 : smooth(u));
+}
 
 export interface DuelDirector {
   tick: (now: number, input: DuelInput) => DuelShot;
@@ -105,15 +170,20 @@ export function createDuel(random: () => number = Math.random): DuelDirector {
   let queue: Beat[] = [];
   let at = 0;
   let hitDone = false;
-  let locked = false;
-  let lockedAt = 0;
+  /** Where each stands, where the beat found it, and how far through its steps it is. */
+  const pos = { hero: 0, boss: 0 };
+  let from = { hero: 0, boss: 0 };
+  const feet = { hero: 0, boss: 0 };
   let keys = 0;
   let keyAt = -Infinity;
   let lean = 0.5;
   let kick = 0;
+  /** The bounce of a blow, and what is left of the held picture. */
+  let bounce = 0;
+  let hold = 0;
   let previous = '';
-  let started = false;
-  let snippets = 0;
+  let attacker: Side = 'boss';
+  let clashNext = false;
   let cheered = false;
   let wantRoar = false;
   let embered = false;
@@ -122,20 +192,30 @@ export function createDuel(random: () => number = Math.random): DuelDirector {
     queue = [...beats];
     at = 0;
     hitDone = false;
-    locked = false;
+    from = { ...pos };
   };
   const pick = (enraged: boolean) => {
     const pool = (enraged ? FIERCE : CALM).filter((name) => name !== previous);
     previous = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
-    snippets++;
     return SNIPPETS[previous];
+  };
+  const clash = (input: DuelInput, typing: boolean) => {
+    attacker = attacker === 'hero' ? 'boss' : 'hero';
+    const heroWins = input.lastStand ? false : input.moment === 'notch2' ? true : random() < (input.enraged ? 0.3 : 0.5);
+    const longest = typing ? LOCK_MS.typing : LOCK_MS.max;
+    const heavy = input.heavy ?? false;
+    const ms = (LOCK_MS.min + (longest - LOCK_MS.min) * random()) * (heavy ? 0.8 : 1);
+    return clashOf(attacker, heroWins ? 'hero' : 'boss', ms, heavy);
   };
 
   return {
     roar: () => { wantRoar = true; },
     tick(now, input) {
-      const dt = last === 0 ? 0 : clamp(now - last, 0, 100);
+      const away = last === 0 ? 0 : now - last;
+      const dt = clamp(away, 0, 100);
       last = now;
+      // An exchange has been and gone: whatever was going on before it is over.
+      if (away > FRESH_MS) { queue = []; pos.hero = pos.boss = 0; bounce = hold = 0; }
       const cues: DuelCue[] = [];
       if (input.keys !== keys) {
         // A new word starts the count again; that is not a key.
@@ -144,100 +224,119 @@ export function createDuel(random: () => number = Math.random): DuelDirector {
           kick = 1;
           cues.push('key');
         }
-        if (input.keys === 0) snippets = 0;
         keys = input.keys;
       }
       kick = Math.max(0, kick - dt / 260);
+      bounce = Math.max(0, bounce - dt / 150);
       const typing = now - keyAt < TYPING_MS;
       const { moment } = input;
       const slow = moment === 'parry' || moment === 'counter' || moment === 'break';
-      // Someone typing, a decision to make or feedback to read: the snippet that is playing hurries to its end.
-      const unwanted = queue.length > 0 && queue[0].cue !== 'lock' && queue[0] !== ROAR && (slow || input.apart || typing);
+      // A decision to make or feedback to read: what is playing hurries to its end. Typing alone hurries nothing.
+      const unwanted = queue.length > 0 && queue[0] !== ROAR && (slow || input.apart);
       const rate = unwanted ? HURRY : slow ? RATE_MOMENT : input.listening && !input.apart ? RATE_READING : input.lastStand ? 0.75 : 1;
-      const step = dt * rate;
+      const held = Math.min(hold, dt);
+      hold -= held;
+      const step = (dt - held) * rate;
       clock += step;
 
       const loop = (act: DuelAct, ms: number) => duelFrame(act, clock / ms);
       const calm = { hero: loop('guard', 1700), boss: loop('guard', 2100) };
+      /** The shot with both fighters at `h` and `b`; the next beat starts from there. */
+      const shot = (hero: DuelFrame, boss: DuelFrame, h: number, b: number, more: Partial<DuelShot> = {}): DuelShot => {
+        pos.hero = h;
+        pos.boss = b;
+        return { hero, boss, heroIn: h, bossIn: b, gap: 1 - (h + b) / 2, settle: SETTLE_LOOSE, pair: 'lock', push: 0, rate, cues, ...more };
+      };
 
       if (queue.length > 0) {
         const b = queue[0];
-        at += step;
+        at += b.lock ? (unwanted ? b.ms : dt - held) : step;
         const u = clamp(at / b.ms);
         if (b.hit !== undefined && !hitDone && u >= b.hit) {
           hitDone = true;
           cues.push(b.cue ?? 'clash');
+          if (b.cue !== 'shove' && b.cue !== 'slam') bounce = 1;
+          if (b.cue === 'lock') hold = IMPACT_HOLD_MS;
         }
-        const of = (act: DuelAct, walk: number) => act === 'step' ? loop('step', walk) : act === 'guard' ? loop('guard', walk * 3) : duelFrame(act, u);
-        const shot: DuelShot = { hero: of(b.hero, 520), boss: of(b.boss, 600), gap: b.gap, pair: b.pair ?? 'lock', push: 0, rate, cues };
+        const was = { ...pos };
+        const h = travel(b, 'hero', from.hero, b.to[0], u);
+        const o = travel(b, 'boss', from.boss, b.to[1], u);
+        const frameOf = (act: DuelAct, side: Side, gone: number): DuelFrame => {
+          if (act === 'step' || act === 'guard') {
+            // The feet go as far as the body does, and stand when it stands.
+            feet[side] += gone / STRIDE;
+            return step > 0 && Math.abs(gone) / step > WALK_MIN ? duelFrame('step', feet[side]) : calm[side];
+          }
+          if (b.rush && b.rush !== side) return duelFrame(act, (u - 0.62) / 0.35);
+          if (b.shove && b.shove !== side) return duelFrame(act, (u - LOAD * 0.8) / (1 - LOAD * 0.8));
+          return duelFrame(act, u);
+        };
+        let hero = frameOf(b.hero, 'hero', h - was.hero);
+        let boss = frameOf(b.boss, 'boss', o - was.boss);
+        let push = 0;
+        if (b.lock) {
+          // It goes back and forth while one side slowly gets the better of it.
+          if (at <= dt) lean = 0.5;
+          const won = b.lock === 'hero' ? 1 : -1;
+          const goal = clamp(0.5 + won * 0.4 * smooth(u) + 0.13 * Math.sin(at / 95) + 0.14 * kick);
+          lean += (goal - lean) * clamp(dt / 90);
+          hero = duelFrame('lock', lean);
+          boss = duelFrame('lock', 1 - lean);
+          // Ground is won a step at a time: the bodies shift when the legs do.
+          push = (hero.slot / (DUEL_FRAMES.lock - 1) - 0.5) * 2;
+        }
+        const tap = b.lock ? 0 : 0.05 * kick;
+        const recoil = 0.1 * bounce;
+        const out = shot(hero, boss, h, o, { settle: unwanted ? SETTLE_LOOSE : SETTLE_BEAT, pair: b.pair ?? 'lock', push });
+        out.heroIn += tap - recoil;
+        out.bossIn += tap - recoil;
+        out.gap = 1 - (out.heroIn + out.bossIn) / 2;
         if (at >= b.ms) {
-          queue = unwanted ? [] : queue.slice(1);
+          // The student has started to type: the rest of a show nobody is watching is left out.
+          const drop = unwanted || (typing && SNIPPETS[previous]?.includes(b));
+          queue = drop ? [] : queue.slice(1);
           at = 0;
           hitDone = false;
-          if (queue.length === 0 && b.cue === 'lock') {
-            locked = true;
-            lockedAt = clock;
-            lean = 0.5;
-          }
+          from = { ...pos };
         }
-        return shot;
+        return out;
       }
 
       if (wantRoar && !slow && !input.bossDown && !input.bossBusy) {
         wantRoar = false;
         start([ROAR]);
-        return { ...calm, gap: 0.85, pair: 'lock', push: 0, rate, cues };
+        return shot(calm.hero, calm.boss, pos.hero, pos.boss);
       }
       if (!input.bossDown) cheered = false;
       if (moment !== 'notch1') embered = false;
       if (input.apart) {
-        locked = false;
         if (input.bossDown && !cheered) {
           cheered = true;
-          start([beat(1400, 'taunt', 'guard', 1)]);
+          start([beat(1400, 'taunt', 'guard', [0, 0])]);
         }
-        return { ...calm, gap: 1, pair: 'lock', push: 0, rate, cues };
+        return shot(calm.hero, calm.boss, 0, 0);
       }
       if (moment === 'parry') {
-        locked = false;
         const s = clamp(input.spent);
         // The distance left is the time left. Every key shakes the two weapons the same way.
-        return { hero: duelFrame('brace', s), boss: duelFrame('loom', s), gap: 0.62 * (1 - s) ** 1.3, pair: 'loom', push: -0.4 * s, rate, cues };
+        const near = 1 - 0.62 * (1 - s) ** 1.3;
+        return shot(duelFrame('brace', s), duelFrame('loom', s), near, near, { pair: 'loom', push: -0.4 * s });
       }
-      if (moment === 'counter') {
-        locked = false;
-        return { hero: loop('guard', 1700), boss: duelFrame('open', 1), gap: 0.3, pair: 'heroCut', push: 0.3, rate, cues };
-      }
-      if (moment === 'break') {
-        locked = false;
-        return { hero: duelFrame('thrust', 0.5), boss: loop('expose', 700), gap: 0.4, pair: 'aim', push: 0, rate, cues };
-      }
+      if (moment === 'counter') return shot(loop('guard', 1700), duelFrame('open', 1), 0.7, 0.7, { pair: 'heroCut', push: 0.3 });
+      if (moment === 'break') return shot(duelFrame('thrust', 0.5), loop('expose', 700), 0.6, 0.6, { pair: 'aim' });
 
-      if (!locked) {
-        // One exchange of blows as the word is read, then into the lock and wait for the letters.
-        if (moment === 'notch1' && !typing && !embered) {
-          embered = true;
-          start([EMBER]);
-        } else if (!started || (!typing && (input.listening ? snippets < 2 : snippets < 1))) {
-          started = true;
-          start(pick(input.enraged));
-        } else start([ENTER_LOCK]);
-        return { ...calm, gap: 0.5, pair: 'lock', push: 0, rate, cues };
+      // A few steps or a trade of blows, then a clash, and round again.
+      if (moment === 'notch1' && !typing && !embered) {
+        embered = true;
+        start([EMBER]);
+      } else if (clashNext) {
+        clashNext = false;
+        start(clash(input, typing));
+      } else {
+        clashNext = true;
+        start(typing ? watch(random(), random()) : pick(input.enraged));
       }
-
-      const held = now - Math.max(keyAt, 0);
-      const waited = clock - lockedAt;
-      if (!typing && moment !== 'notch2' && waited > (input.enraged ? BREAK_AFTER_MS * 0.7 : BREAK_AFTER_MS)) {
-        start([...pick(input.enraged), ENTER_LOCK]);
-        return { ...calm, gap: 0.3, pair: 'lock', push: 0, rate, cues };
-      }
-      // Back and forth, never still: two slow waves that do not line up, and whoever has the upper hand.
-      const wave = 0.17 * Math.sin(clock / 610) + 0.09 * Math.sin(clock / 233);
-      const pressed = !typing && held > PRESS_AFTER_MS ? clamp((waited - PRESS_AFTER_MS) / 3000) * 0.28 : 0;
-      const goal = clamp(0.5 + wave - pressed + 0.22 * kick + (moment === 'notch2' ? 0.3 : moment === 'notch1' ? 0.1 : 0)
-        - (input.enraged ? 0.08 : 0) - (input.lastStand ? 0.25 : 0));
-      lean += (goal - lean) * clamp(step / 130);
-      return { hero: duelFrame('lock', lean), boss: duelFrame('lock', 1 - lean), gap: 0, pair: 'lock', push: (lean - 0.5) * 2, rate, cues };
+      return shot(calm.hero, calm.boss, pos.hero, pos.boss, { settle: SETTLE_BEAT });
     },
   };
 }

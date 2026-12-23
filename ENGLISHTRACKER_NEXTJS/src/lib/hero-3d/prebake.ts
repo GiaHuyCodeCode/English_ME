@@ -9,7 +9,7 @@ export const MAX_BAKED_FRAMES = 344;
  * Every act of the boss on stage, its and the hero's gathering and duelling frames, and the hero's hurt and celebrating ones. Kept apart, so a
  * long hero kit never pushes them out mid-fight.
  */
-export const MAX_BODY_FRAMES = 408;
+export const MAX_BODY_FRAMES = 440;
 /** The rush and the back flip are short and share the cache with every swing: fewer frames are enough. */
 const TRAVEL_FRAMES = 8;
 export const MAX_LIVING_FRAMES = 96;
