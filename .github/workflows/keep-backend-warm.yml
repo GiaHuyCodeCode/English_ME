@@ -1,6 +1,10 @@
 # Free hosting tiers put the Spring Boot backend to sleep after ~15 minutes without traffic, and
 # waking it takes a minute or more — that is when the app "loads forever" or fails to load lists.
-# This pings the public health endpoint every 10 minutes during the day (Vietnam time) to keep it awake.
+# This pings the public health endpoint during the day (Vietnam time) to keep it awake.
+#
+# BACKUP ONLY: GitHub delays and drops scheduled runs. This "every 10 minutes" schedule was measured at about 5 runs a
+# day, which cannot keep the backend awake. The main pinger must be an uptime monitor (UptimeRobot, cron-job.org...)
+# calling the same URL every 5 to 10 minutes.
 #
 # Setup: GitHub repo → Settings → Secrets and variables → Actions → New repository secret
 #   Name:  BACKEND_HEALTH_URL
@@ -24,8 +28,9 @@ jobs:
           BACKEND_HEALTH_URL: ${{ secrets.BACKEND_HEALTH_URL }}
         run: |
           if [ -z "$BACKEND_HEALTH_URL" ]; then
-            echo "BACKEND_HEALTH_URL secret is not set; skipping."
-            exit 0
+            # Fail on purpose: a green run here once hid for days that nothing was being pinged.
+            echo "::error::BACKEND_HEALTH_URL secret is not set, so the backend is NOT being kept awake."
+            exit 1
           fi
           # Allow up to 3 minutes for a cold start; never fail the workflow on a slow wake-up.
           curl -fsS --max-time 180 --retry 2 --retry-delay 10 "$BACKEND_HEALTH_URL" || echo "Ping failed (backend may still be waking up)."
