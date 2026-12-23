@@ -1024,8 +1024,7 @@
   pointer-events: none;
   font-family: var(--font-mono), ui-monospace, monospace;
 }
-.momentLabel,
-.chargeCue {
+.momentLabel {
   max-width: 95%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1034,8 +1033,7 @@
   font-size: .65rem;
   line-height: 1.2;
 }
-.chargeCue { position: relative; padding-bottom: 4px; color: #bae6fd; }
-.chargeCue .parryTimer { position: absolute; bottom: 0; left: 0; width: 100%; height: 2px; }
+.chargeCue { width: 38%; }
 
 /* Danger, comeback and momentum use silhouettes and light, leaving the fighters readable. */
 .arena[data-low-hearts]::after {
@@ -1127,7 +1125,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ultiTitle,
   .domainHud,
-  .bossTaunt,
   .hero[data-transforming] .heroSprite,
   .transformFx,
   .transformBurst,
@@ -1171,7 +1168,7 @@
 }
 @keyframes quietFade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
-/* ---------- Ultimate name and boss taunt ---------- */
+/* ---------- Ultimate name ---------- */
 /* The ultimate's name lands top-centre, between the fighters, while the arena goes cinematic. */
 /* Dim by opacity over the dark arena floor: a CSS filter on the scrolling backdrops was re-run by the GPU on
    every frame of the ultimate (the heaviest single cost measured), opacity is free on the compositor. */
@@ -1222,40 +1219,6 @@
   100% { opacity: 0; transform: translateX(-50%) translateY(-6px); }
 }
 @keyframes ultiSlash { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-
-/* Short boss taunt in a speech bubble over the boss on a wrong answer. */
-.bossTaunt {
-  position: absolute;
-  z-index: 9;
-  bottom: 58%;
-  right: 3%;
-  max-width: 46%;
-  padding: .2rem .45rem;
-  border: 1px solid var(--boss-color, #f87171);
-  border-radius: 6px;
-  background: #0b1020e6;
-  color: #f8fafc;
-  font-size: clamp(.6rem, 1.8vw, .78rem);
-  font-weight: 700;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  pointer-events: none;
-  animation: tauntPop 2.2s ease-out both;
-}
-@keyframes tauntPop {
-  0% { opacity: 0; transform: translateY(6px) scale(.8); }
-  10% { opacity: 1; transform: none; }
-  14% { transform: rotate(-2deg); }
-  18% { transform: rotate(2deg); }
-  22% { transform: none; }
-  85% { opacity: 1; }
-  100% { opacity: 0; }
-}
-/* A boss reaction lands with the blow, not before it. */
-.bossTaunt[data-hurt] { border-color: #f8fafc; animation-delay: .35s; }
 
 /* Boss ultimate title: heavier, shakes as it lands. */
 .ultiTitle[data-boss] { animation-name: ultiSlam, bossTitleShake; animation-duration: 1.6s, .3s; animation-delay: 0s, .2s; }
@@ -1375,7 +1338,6 @@
   animation: auraPulse .6s ease-in-out infinite alternate;
 }
 .finalTag { color: #f87171; font-style: normal; font-weight: 900; }
-.bossTaunt[data-mood='menace'] { border-color: #ef4444; background: #2a0a0ae6; color: #fecaca; font-weight: 900; }
 .screenCrack {
   position: absolute;
   left: 3%;

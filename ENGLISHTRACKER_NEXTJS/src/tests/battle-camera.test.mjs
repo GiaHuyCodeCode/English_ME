@@ -50,3 +50,10 @@ test('positions are measured with the camera out of the way, and the HUD stays o
   for (const hud of ['className={styles.bossHud}', 'className={styles.heartsHud}', 'className={styles.progress}']) assert.ok(at(hud) > 0 && at(hud) < at('ref={worldRef}'));
   for (const inside of ['className={styles.backdrop}', 'className={styles.momentVeil}', 'className={styles.actors}']) assert.ok(at('ref={worldRef}') < at(inside));
 });
+
+test('no spoken line or hint is drawn over the fight; screen readers still get the hints', () => {
+  const scene = readFileSync(new URL('../components/exercises/vocabulary-blocks/VocabularyScene.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(scene, /bossLine\??\.line/);
+  assert.match(scene, /className="sr-only">Gõ đúng để phản đòn</);
+  assert.match(scene, /className="sr-only">\{MOMENT_CUE\[moment\]\}</);
+});

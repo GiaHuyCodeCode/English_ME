@@ -2443,7 +2443,7 @@ export default function VocabularyScene({
           <div className={styles.heartsHud} data-low={lowHearts || undefined} data-knocked={knockedDown || undefined}
             aria-label={knockedDown ? 'Gục ngã: gõ đúng một từ để hồi sinh' : 'Máu: ' + hearts + ' trên ' + maxHearts}>
             {knockedDown
-              ? <span className={styles.knockedLabel}>GỤC! Gõ đúng để hồi sinh</span>
+              ? <span className={styles.knockedLabel}>GỤC!</span>
               : Array.from({ length: maxHearts }, (_, i) => (
                 <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true">♥</span>
               ))}
@@ -2570,18 +2570,16 @@ export default function VocabularyScene({
             {castTitle.name}
           </span>
         )}
-        {combatPhase && bossLine?.line && !slowMotion && (
-          <span key={'line' + effectiveEventKey + effectivePhase} className={styles.bossTaunt}
-            data-hurt={effectivePhase !== 'wrong' || undefined} data-mood={bossLine.mood} aria-hidden="true">{bossLine.line}</span>
-        )}
+        {/* No spoken lines or hints are drawn over the fight: poses, colours and the parry's time bar tell it. Screen readers
+            still get the words. */}
         <div className={styles.feedbackRail} role="status" aria-live="polite" aria-atomic="true">
           {charging && parryCharge ? (
             <span key={parryCharge.key} className={styles.chargeCue}>
-              Gõ đúng để phản đòn
+              <span className="sr-only">Gõ đúng để phản đòn</span>
               <i className={styles.parryTimer} style={{ animationDuration: parryCharge.windowMs + 'ms' }} />
             </span>
-          ) : duelling && moment && MOMENT_CUE[moment] ? <span key={moment} className={styles.chargeCue} style={{ color: MOMENT_COLOR[moment] }}>{MOMENT_CUE[moment]}</span>
-            : raceLine ? <span key={raceLine.id} className={styles.momentLabel}>{raceLine.text}</span>
+          ) : duelling && moment && MOMENT_CUE[moment] ? <span key={moment} className="sr-only">{MOMENT_CUE[moment]}</span>
+            : raceLine ? <span key={raceLine.id} className="sr-only">{raceLine.text}</span>
             : slowMotion && highlightCaption ? <span className={styles.momentLabel}>{highlightCaption}</span>
             : null}
         </div>
