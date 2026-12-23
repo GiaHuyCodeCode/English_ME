@@ -11,6 +11,7 @@ import {
 } from './local-store';
 import { isAssignmentVisibleToStudent, PERSONAL_SR_PREFIX } from './quest-map';
 import { isWordDue } from './memory-stages';
+import { OFFLINE_GUEST_USERNAME } from './offline';
 import { parseCustomDate, toLocalDateString } from './utils';
 
 /** Most due words one review session holds (same cap as the server's personal due list). */
@@ -55,6 +56,8 @@ export function personalReviewMissions(studentName: string, today: string = toLo
 
 /** What a student's mission board is made of: lessons they owe, lessons done, and spaced-repetition decks due today. */
 export function readLobbySchedule(studentName: string, studentId?: string) {
+  // The offline guest has lessons but no submissions, so nothing can be called undone.
+  const guest = studentId === OFFLINE_GUEST_USERNAME;
   const visible = getAssignments()
     .filter(isAssignmentVisibleToStudent)
     .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime());
@@ -98,9 +101,9 @@ export function readLobbySchedule(studentName: string, studentId?: string) {
     visible,
     submittedIds: submitted,
     bestScoreById,
-    pending: visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id) && owed(a)),
+    pending: guest ? [] : visible.filter((a) => a.type !== 'repetition' && !submitted.has(a.id) && owed(a)),
     // SR (repetition) only appears when due (by calendar day); Practice lists original lessons only.
-    pendingAll: [...visible.filter((a) => {
+    pendingAll: guest ? [] : [...visible.filter((a) => {
       if (submitted.has(a.id)) return false;
       if (owedOpts.personal && isClassReviewDeck(a)) return false;
       if (a.type !== 'repetition') return owed(a);

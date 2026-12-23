@@ -246,7 +246,14 @@ const sessionOwner = (u: UserSession | null): string => (u ? `${u.role}:${u.stud
 export function setLocalSessionMirror(user: UserSession | null) {
   if (typeof window === 'undefined') return;
   // Heroes, coins and play style belong to one student: never let the next person on this device see the last one's.
-  if (sessionOwner(getCurrentUser()) !== sessionOwner(user)) resetGachaState();
+  // The same goes for submissions: another student's (or none at all) would make every finished lesson look undone.
+  if (sessionOwner(getCurrentUser()) !== sessionOwner(user)) {
+    resetGachaState();
+    clearAllLocalAssignments();
+    storeEpoch += 1;
+    lastHydratedAt = 0;
+    inFlightHydration = null;
+  }
   if (!user) {
     safeLocalStorageRemove(KEYS.session);
     safeLocalStorageRemove(KEYS.currentStudent);
@@ -527,6 +534,8 @@ export function syncAllFromCloud(cloudData: any): boolean {
 }
 
 let lastHydratedAt = 0;
+/** Goes up when the person on this device changes: a load started for the previous one must not land in the store. */
+let storeEpoch = 0;
 let lastHydrationStartedAt = 0;
 // A forced refresh right after a load that already saw every write (e.g. AuthGuard then the page) is redundant.
 const FORCED_REFRESH_DEDUPE_MS = 5_000;
@@ -569,9 +578,10 @@ async function fetchWithTransientRetry<T>(request: () => Promise<T>): Promise<T>
 export async function restoreFromBootstrapCache(user: UserSession | null): Promise<boolean> {
   const key = bootstrapCacheKey(user);
   if (!key || lastHydratedAt > 0) return lastHydratedAt > 0;
+  const epoch = storeEpoch;
   const data = isOfflineGuest(user) ? await readOfflineLibrary() : await readBootstrapCache(key);
   // Network data may have landed while IndexedDB was reading: never overwrite it with older data.
-  if (!data || lastHydratedAt > 0) return lastHydratedAt > 0;
+  if (!data || lastHydratedAt > 0 || epoch !== storeEpoch) return lastHydratedAt > 0;
   const ok = syncAllFromCloud(data);
   if (ok) notifyHydrated('cache');
   return ok;
@@ -614,9 +624,11 @@ export async function hydrateFromBackend(force: boolean = false): Promise<boolea
 
   inFlightStartedAt = Date.now();
   const startedAt = inFlightStartedAt;
+  const epoch = storeEpoch;
   const request = (async () => {
     try {
       const data = await fetchWithTransientRetry(() => bffFetch('/api/bootstrap'));
+      if (epoch !== storeEpoch) return getCurrentUser() ? hydrateFromBackend() : false;
       const ok = syncAllFromCloud(data);
       if (ok) {
         lastHydratedAt = Date.now();

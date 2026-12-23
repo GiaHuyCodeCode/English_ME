@@ -125,7 +125,10 @@ export function QuestLobby() {
         } catch (error) {
           // No network and no signed-in student: practice the lessons already on this device, no student pick.
           const unreachable = isNetworkFailure(error) || isServerWaking(error) || isOffline();
-          const guest = unreachable ? await enterOfflineGuest() : null;
+          // A server that is only waking up is not "no network": the guest has no submissions, so its board would list
+          // every lesson as undone. Keep the loader until the server answers.
+          const waking = isServerWaking(error) && !isOffline();
+          const guest = unreachable && !waking ? await enterOfflineGuest() : null;
           if (!mounted) return;
           if (!guest) {
             // Server still starting (or briefly unreachable) while the device is online: keep the loader up and
@@ -508,6 +511,7 @@ export function QuestLobby() {
               }
               logoutUser();
               setName('');
+              setSchedule(undefined);
               setActive(null);
               setWalkingTo(null);
               setAuthState('needs_student');
@@ -672,7 +676,9 @@ export function QuestLobby() {
               <p role="status">Đang tải nhiệm vụ…</p>
             ) : (
               <>
-                {!heroMission ? (
+                {isOfflineGuest(getCurrentUser()) ? (
+                  <p role="status">Đang offline nên chưa biết bạn đã làm bài nào. Chọn bài trong mục Luyện tập offline để luyện trước.</p>
+                ) : !heroMission ? (
                   <div className={styles.missionCongrats} role="status">
                     <p className={styles.missionCongratsTitle}>
                       <CheckCircle2 size={18} aria-hidden="true" />

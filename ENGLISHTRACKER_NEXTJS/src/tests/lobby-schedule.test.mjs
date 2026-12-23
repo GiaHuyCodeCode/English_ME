@@ -164,3 +164,10 @@ test('OLD student (class mode, chosen per student): keeps the class daily-review
   const fresh = readLobbySchedule('Mới', 'NEW');
   assert.ok(!fresh.pendingAll.some((a) => a.id.startsWith('daily-review-') || a.id === 'old-dictation'));
 });
+
+test('the offline guest has no submissions, so no lesson is called undone', () => {
+  load({ srsMode: 'class', assignments: lessons });
+  const s = readLobbySchedule('Học viên offline', 'offline-guest');
+  assert.deepEqual([s.pendingAll.length, s.pending.length], [0, 0]);
+  assert.ok(s.visible.length > 0, 'the lessons are still there to practise');
+});
