@@ -227,7 +227,10 @@ export function RaceTrack({
             <b key={i} className={race?.mystery.includes(i) ? styles.tickBox : styles.tick} style={{ left: `${((i + 1) / corners) * 100}%` }} />
           ))}
           {players.map((p, i) => (
-            <u key={p.studentId} className={styles.dot} style={{ left: `${progressOf(p.studentId) * 100}%`, background: LANE_COLORS[i % 4], transitionDuration: `${moveMs}ms` }} />
+            // The dot slides by moving a full-width rail: a transform costs Safari no layout or repaint, `left` would every frame.
+            <span key={p.studentId} className={styles.rail} style={{ transform: `translateX(${progressOf(p.studentId) * 100}%)`, transitionDuration: `${moveMs}ms` }}>
+              <u className={styles.dot} style={{ background: LANE_COLORS[i % 4] }} />
+            </span>
           ))}
         </div>
 
