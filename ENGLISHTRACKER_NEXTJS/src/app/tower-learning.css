@@ -314,7 +314,8 @@ a.tower-back {
   border-color: hsl(var(--border-strong));
 }
 
-.tower-stage-compact-title {
+.tower-stage-compact-title,
+.tower-stage-bar-title {
   display: none;
 }
 
@@ -340,6 +341,52 @@ a.tower-back {
 
   .tower-stage-scene {
     width: min(100%, 285px);
+  }
+
+  /* A lesson in progress on a phone: one bar (back, title, help, sound) and a thin progress line. */
+  .tower-stage[data-working] {
+    padding: 8px;
+  }
+
+  .tower-stage[data-working] .tower-stage-nav {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .tower-stage[data-working] .tower-stage-bar-title {
+    display: -webkit-box;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .tower-stage[data-working] :is(.tower-back-label, .tower-stage-scene, .tower-kicker, .tower-stage-body .tower-info, .tower-stage-progress label) {
+    display: none;
+  }
+
+  .tower-stage[data-working] .tower-stage-body .tower-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tower-stage[data-working] .tower-stage-body,
+  .tower-stage[data-working] .tower-stage-body > div {
+    margin: 0;
+  }
+
+  .tower-stage[data-working] .tower-stage-progress {
+    grid-template-columns: minmax(36px, 1fr) auto;
+    max-width: none;
+    margin: 8px 4px 0;
   }
 
   /* Phones: the score board drops the room picture, and retry / lobby stay under the thumb on a long result page. */

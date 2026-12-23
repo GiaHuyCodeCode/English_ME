@@ -8,7 +8,7 @@ export const ASSIGNMENT_TYPE_LABELS: Record<AssignmentType, string> = {
   dictation: "Nghe chép (Dictation)",
   shadowing: "Luyện nói (Shadowing)",
   grammar: "Tài liệu ngữ pháp",
-  repetition: "Ôn tập Spaced Repetition",
+  repetition: "Ôn từ đến hạn",
 };
 
 export function getTypeLabel(type: AssignmentType | string): string {

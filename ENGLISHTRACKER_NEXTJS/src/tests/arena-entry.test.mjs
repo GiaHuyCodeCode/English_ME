@@ -142,20 +142,18 @@ test('?race=1 on /student/vocabulary shows disabled-race notice without fetching
   const renderedText = textContent(tree);
   assert.match(renderedText, /Đấu trường tốc độ tạm tắt/);
 
-  const srsBtn = elements(tree, 'Button').find((b) => textContent(b).includes('Sang Ôn từ đến hạn (SRS)'));
+  const srsBtn = elements(tree, 'Button').find((b) => textContent(b).includes('Ôn từ đến hạn'));
   assert.ok(srsBtn, 'Expected button redirecting to normal SRS review');
   srsBtn.props.onClick();
   assert.deepEqual(page.pushes, ['/student/vocabulary']);
 });
 
-test('due-word SRS review on /student/vocabulary continues to start an unranked dictation session', async () => {
+test('opening the due-word review on /student/vocabulary starts an unranked dictation session', async () => {
   const page = mount({});
-  const tree = page.render();
-  const startBtn = elements(tree, 'Button').find((button) => textContent(button).includes('Bắt đầu ôn tập'));
-  assert.ok(startBtn, 'Expected Bắt đầu ôn tập button');
-  startBtn.props.onClick();
+  page.render();
   await flush();
 
+  assert.equal(page.starts.length, 1, 'opening the page starts exactly one review');
   assert.equal(page.starts[0][0], 'dictation');
   assert.equal(page.starts[0][3], undefined);
 

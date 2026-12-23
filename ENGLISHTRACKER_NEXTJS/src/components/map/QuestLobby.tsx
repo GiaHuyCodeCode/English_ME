@@ -445,7 +445,7 @@ export function QuestLobby() {
           {king && (
             <p className={styles.kingLine}>
               <Crown size={14} aria-hidden="true" />
-              Dẫn đầu tuần này: <strong>{king.studentName}</strong> ({king.weeklyScore} điểm)
+              <span>Dẫn đầu tuần này: <strong>{king.studentName}</strong> ({king.weeklyScore} điểm)</span>
             </p>
           )}
           {honorChampions.length > 0 && (
@@ -481,10 +481,11 @@ export function QuestLobby() {
               Đấu PvP
             </Link>
           )}
-          <HelpButton defaultTopic="lobby" variant="tower" dataTour="help-button" compact />
+          <HelpButton defaultTopic="lobby" variant="tower" dataTour="help-button" compact className={styles.cornerTool} />
           {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
             type="button"
-            className={styles.hudButton}
+            className={`${styles.hudButton} ${styles.cornerTool}`}
+            aria-label="Đổi học viên"
             onClick={() => {
               if (walkRafRef.current) {
                 cancelAnimationFrame(walkRafRef.current);
@@ -497,7 +498,7 @@ export function QuestLobby() {
               setAuthState('needs_student');
             }}
           >
-            <LogOut size={16} aria-hidden="true" /> Đổi học viên
+            <LogOut size={16} aria-hidden="true" /> <span className={styles.toolText}>Đổi học viên</span>
           </button> : null}
         </div>
       </header>

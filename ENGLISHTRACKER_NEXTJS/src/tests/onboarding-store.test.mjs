@@ -141,8 +141,10 @@ test('HELP_TOPICS exposes all 7 topics aligned with game constants and rules', (
 
   const submit = getHelpTopic('submit');
   const submitText = [submit.summary, ...submit.sections.flatMap((s) => [s.heading, ...s.items])].join(' ');
-  assert.match(submitText, /KEPT_BEST/);
-  assert.match(submitText, /0 giây \/ Auto-submit/);
+  assert.match(submitText, /giữ điểm cao nhất/);
+  assert.match(submitText, /Giáo viên có thể đánh dấu xong/);
+  const allText = JSON.stringify(HELP_TOPICS);
+  assert.doesNotMatch(allText, /KEPT_BEST|Auto-submit|attemptCount|Stage \d/, 'students must not read internal names');
 
   const arena = getHelpTopic('arena');
   const arenaText = arena.sections.flatMap((s) => s.items).join(' ');

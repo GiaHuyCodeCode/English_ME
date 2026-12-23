@@ -83,7 +83,7 @@ export default function TeacherSettingsPage() {
       />
 
       <Card>
-        <CardHeader>
+        <CardHeader><div>
           <CardTitle className="flex items-center gap-2">
             <Timer className="h-4 w-4" aria-hidden="true" />
             Tự động chuyển câu
@@ -91,7 +91,7 @@ export default function TeacherSettingsPage() {
           <CardDescription>
             Học viên không cần bấm “Tiếp”. Khi trả lời đúng ở chế độ có chiến đấu, câu mới hiện ra ngay sau khi chibi đánh xong.
           </CardDescription>
-        </CardHeader>
+        </div></CardHeader>
 
         <form
           className="grid gap-4 sm:grid-cols-2"
@@ -149,7 +149,7 @@ export default function TeacherSettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader><div>
           <CardTitle className="flex items-center gap-2">
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
             Tự động xuất bài Spaced Repetition
@@ -158,7 +158,7 @@ export default function TeacherSettingsPage() {
             Khi bật, bài ôn SR tự xuất hiện cho học viên đúng ngày trong kế hoạch, không cần bạn bấm duyệt ở trang Bài tập.
             Khi tắt, bài SR chỉ xuất hiện sau khi bạn duyệt như hiện nay.
           </CardDescription>
-        </CardHeader>
+        </div></CardHeader>
 
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-3">

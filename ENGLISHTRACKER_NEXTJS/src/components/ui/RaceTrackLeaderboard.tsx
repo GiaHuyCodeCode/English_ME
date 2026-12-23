@@ -24,12 +24,15 @@ export function RaceTrackLeaderboard({
   leaderboard,
   currentStudentName,
   action,
+  compact = false,
 }: {
   submissions?: Submission[];
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
   /** A control shown beside the title, e.g. the button that opens the full class board. */
   action?: ReactNode;
+  /** Narrow column: the time stays under the score at every screen width. */
+  compact?: boolean;
 }) {
   const rankedRows: TrackRow[] = leaderboard
     ? leaderboard.entries.map((e) => ({
@@ -103,9 +106,9 @@ export function RaceTrackLeaderboard({
                   <p className="text-xs tabular-nums text-muted-foreground">Đã làm {row.attemptCount} lượt</p>
                 )}
               </div>
-              <span className="shrink-0 text-right text-sm tabular-nums sm:flex sm:items-baseline sm:gap-6">
+              <span className={`shrink-0 text-right text-sm tabular-nums ${compact ? '' : 'sm:flex sm:items-baseline sm:gap-6'}`}>
                 <strong className="block text-base">{row.score} điểm</strong>
-                <span className="block text-secondary-foreground sm:min-w-[7.5rem]">{formatDurationCompact(row.durationMs)}</span>
+                <span className={`block text-secondary-foreground ${compact ? '' : 'sm:min-w-[7.5rem]'}`}>{formatDurationCompact(row.durationMs)}</span>
               </span>
             </li>
           ))}

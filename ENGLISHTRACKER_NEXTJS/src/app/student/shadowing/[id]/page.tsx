@@ -21,14 +21,13 @@ import {
 } from '@/lib/local-store';
 import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
-import { getScoreVerdict } from '@/lib/copy';
 import { SentenceShadowingBlock, SentenceShadowingResult } from '@/components/exercises/vocabulary-blocks/SentenceShadowingBlock';
 import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
+import { ReviewSplit } from '@/components/review/ReviewSplit';
+import { ShadowingReview } from '@/components/review/ShadowingReview';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { StatTile } from '@/components/ui/stat-tile';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GameStageShell } from '@/components/game/GameStageShell';
 import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
@@ -43,8 +42,6 @@ function ResultScreen({
   leaderboard,
   currentStudentName,
   onOpenLeaderboard,
-  onRetry,
-  onBack,
 }: {
   results: SentenceShadowingResult[];
   sentences: DictationSentence[];
@@ -52,86 +49,33 @@ function ResultScreen({
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
   onOpenLeaderboard?: () => void;
-  onRetry: () => void;
-  onBack: () => void;
 }) {
   const overallScore =
     results.length > 0 ? Math.round(results.reduce((sum, r) => sum + r.accuracy, 0) / results.length) : 0;
-  const displayScore = bestScore !== undefined ? bestScore : overallScore;
   const masteredCount = results.filter((r) => r.accuracy >= 80).length;
-  const verdict = getScoreVerdict(displayScore);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      <Card padding="lg" className="border-border-strong bg-rail text-center space-y-2.5">
-        <h2 className="text-lg font-bold text-foreground">Bản ghi trong Buồng Vọng Âm</h2>
-        <p className="text-4xl font-semibold font-mono tabular-nums text-foreground">
-          {displayScore}
-          <span className="text-lg font-normal text-muted-foreground"> / 100</span>
+    <ReviewSplit
+      aside={
+        <RaceTrackLeaderboard
+          compact
+          leaderboard={leaderboard}
+          currentStudentName={currentStudentName}
+          action={onOpenLeaderboard && (
+            <Button variant="secondary" onClick={onOpenLeaderboard} className="min-h-[44px]">Xem hạng cả lớp</Button>
+          )}
+        />
+      }
+    >
+      <div>
+        <h2 className="text-xl font-bold tabular-nums text-foreground">Đọc đạt {masteredCount}/{sentences.length} câu</h2>
+        <p className="mt-1 text-sm tabular-nums text-secondary-foreground">
+          Một câu đạt khi khớp từ 80% trở lên.
+          {bestScore !== undefined && bestScore > overallScore && ` Lần này ${overallScore} điểm, điểm cao nhất ${bestScore} vẫn được giữ.`}
         </p>
-        <div>
-          <Badge variant={verdict.tone}>{verdict.label}</Badge>
-        </div>
-        {bestScore !== undefined && bestScore > overallScore && (
-          <p className="text-xs text-muted-foreground">
-            Điểm cao nhất đã lưu ({bestScore}đ) vẫn được giữ nguyên.
-          </p>
-        )}
-      </Card>
-
-      <div className="grid grid-cols-2 gap-3.5">
-        <StatTile label="Đạt chuẩn (≥80%)" value={`${masteredCount}/${sentences.length}`} tone="success" />
-        <StatTile label="Tổng số câu" value={sentences.length} />
       </div>
-
-      <Card padding="none">
-        <div className="px-5 py-3.5 border-b border-border">
-          <h2 className="text-sm font-semibold text-foreground">Chi tiết từng câu</h2>
-        </div>
-        <div className="divide-y divide-border max-h-80 overflow-y-auto">
-          {sentences.map((s, i) => {
-            const r = results.find((res) => String(res.sentenceId) === String(s.id));
-            const acc = r?.accuracy ?? 0;
-            const variant = acc >= 80 ? 'success' : acc >= 50 ? 'warning' : 'danger';
-            return (
-              <div key={s.id} className="p-4 flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-muted-foreground">Câu {i + 1}</span>
-                  </div>
-                  <p className="text-sm text-foreground">{s.text}</p>
-                  {r?.recognized && (
-                    <p className="text-xs text-muted-foreground">Bạn nói: &ldquo;{r.recognized}&rdquo;</p>
-                  )}
-                  {r?.userAudioUrl && (
-                    <audio controls src={r.userAudioUrl} className="h-8 w-full max-w-[240px] mt-1.5" />
-                  )}
-                </div>
-                <Badge variant={variant}>{acc}%</Badge>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
-
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        {onOpenLeaderboard && (
-          <Button variant="secondary" onClick={onOpenLeaderboard} className="min-h-[44px]">
-            Xem bảng xếp hạng
-          </Button>
-        )}
-        <Button variant="secondary" onClick={onRetry} className="min-h-[44px]">
-          <RotateCcw className="w-4 h-4" />
-          Luyện lại
-        </Button>
-        <Button variant="outline" onClick={onBack} className="min-h-[44px]">
-          <ArrowLeft className="w-4 h-4" />
-          Về sảnh
-        </Button>
-      </div>
-
-      <RaceTrackLeaderboard leaderboard={leaderboard} currentStudentName={currentStudentName} />
-    </div>
+      <ShadowingReview sentences={sentences} resultFor={(s) => results.find((r) => String(r.sentenceId) === String(s.id))} />
+    </ReviewSplit>
   );
 }
 
@@ -330,7 +274,7 @@ function ShadowingExercisePageContent() {
       onRetry={handleRetry}
       backHref="/"
     >
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className={showDone ? undefined : 'max-w-4xl mx-auto space-y-6'}>
         {showDone ? (
           <ResultScreen
             results={finalResults}
@@ -339,8 +283,6 @@ function ShadowingExercisePageContent() {
             leaderboard={leaderboard}
             currentStudentName={studentName}
             onOpenLeaderboard={() => setShowLeaderboardModal(true)}
-            onRetry={handleRetry}
-            onBack={() => router.push('/')}
           />
         ) : sentences.length > 0 ? (
           <SentenceShadowingBlock

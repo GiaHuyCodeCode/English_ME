@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Swords } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { CreateRoomSheet } from '@/components/pvp/CreateRoomSheet';
 import { RoomList } from '@/components/pvp/RoomList';
+import { VersusStage } from '@/components/pvp/VersusStage';
 import { getAssignments, hydrateFromBackend } from '@/lib/local-store';
 import { pvpApi, type CreateRoomRequest, type RoomSummary } from '@/lib/pvp/api';
 import { QUEUE_POLL_MS, queueStep } from '@/lib/pvp/queue';
@@ -114,49 +115,52 @@ export default function PvpLobbyPage() {
   };
 
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-40px)] w-full max-w-md content-start gap-5 p-4 lg:max-w-5xl lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-10 lg:p-8">
-      <header className="flex items-center gap-3 lg:col-span-2">
-        <Link href="/" aria-label="Về sảnh" className="grid h-11 w-11 place-items-center rounded-md border"><ArrowLeft size={20} /></Link>
-        <h1 className="flex items-center gap-2 text-xl font-bold"><Swords size={22} aria-hidden="true" /> Đấu trường từ vựng</h1>
+    <div className="mx-auto w-full max-w-[1100px] space-y-5">
+      <header className="flex items-center gap-3">
+        <Link href="/" aria-label="Về sảnh" className="tower-back shrink-0"><ArrowLeft size={18} aria-hidden="true" /></Link>
+        <h1 className="tower-heading">Đấu trường từ vựng</h1>
       </header>
 
-      {error && <p role="alert" className="rounded-md border border-red-400/60 bg-red-500/10 p-3 text-sm lg:col-span-2">{error}</p>}
+      {error && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-[9px] border border-[#c9923f] bg-[#2b2233] px-4 py-2.5 text-sm">
+          <span>{error}</span>
+          <button type="button" className="tower-back shrink-0" onClick={() => setError(null)}>Đã hiểu</button>
+        </div>
+      )}
 
-      <section aria-labelledby="pvp-create" className="lg:col-start-1">
-        <h2 id="pvp-create" className="sr-only">Tạo phòng</h2>
-        <button type="button" onClick={() => setSheet(true)} className="tower-cta min-h-[48px] w-full rounded-md border text-base font-bold">
-          Tạo phòng
-        </button>
-        {searching ? (
-          <div className="mt-2 flex min-h-[48px] items-center justify-between gap-3 rounded-md border px-3" role="status">
-            <span className="text-sm font-bold">Đang tìm đối thủ…</span>
-            <button type="button" onClick={() => void cancelSearch()} className="min-h-[44px] rounded-md border px-4 text-sm font-bold">Huỷ</button>
-          </div>
-        ) : (
-          <button type="button" onClick={() => void findMatch()} className="mt-2 min-h-[48px] w-full rounded-md border text-base font-bold">
-            Ghép ngẫu nhiên
-          </button>
-        )}
-      </section>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-8">
+        <section aria-labelledby="pvp-start" className="space-y-4">
+          <h2 id="pvp-start" className="sr-only">Vào trận</h2>
+          <VersusStage searching={searching} />
+          {searching ? (
+            <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-[9px] border border-[#4b526c] bg-[#171c30] px-4" role="status">
+              <span className="font-bold">Đang tìm đối thủ…</span>
+              <button type="button" onClick={() => void cancelSearch()} className="tower-back">Huỷ</button>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button type="button" onClick={() => void findMatch()} className="tower-back tower-cta !min-h-[52px] !text-base">Ghép ngẫu nhiên</button>
+              <button type="button" onClick={() => setSheet(true)} className="tower-back !min-h-[52px] !text-base">Tạo phòng</button>
+            </div>
+          )}
+          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (isValidRoomCode(code)) void join(code); }}>
+            <label htmlFor="pvp-code" className="mr-1 text-sm text-[#b9bdd2]">Có mã phòng?</label>
+            <input
+              id="pvp-code"
+              value={code}
+              onChange={(e) => setCode(normalizeRoomCode(e.target.value))}
+              inputMode="text" autoCapitalize="characters" autoComplete="off" maxLength={4} placeholder="K7QX"
+              className="min-h-[44px] w-28 rounded-[7px] border border-[#4b526c] bg-[#0d1020] px-3 text-center font-mono text-lg tracking-widest placeholder:text-[#7e86a6]"
+            />
+            <button type="submit" disabled={!isValidRoomCode(code)} className="tower-back disabled:opacity-50">Vào phòng</button>
+          </form>
+        </section>
 
-      <section aria-labelledby="pvp-code" className="grid gap-2 lg:col-start-1">
-        <h2 id="pvp-code" className="font-bold">Nhập mã phòng</h2>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (isValidRoomCode(code)) void join(code); }}>
-          <input
-            value={code}
-            onChange={(e) => setCode(normalizeRoomCode(e.target.value))}
-            inputMode="text" autoCapitalize="characters" autoComplete="off" maxLength={4} placeholder="K7QX"
-            aria-label="Mã phòng"
-            className="min-h-[44px] w-full rounded-md border bg-transparent px-3 text-center font-mono text-lg tracking-widest"
-          />
-          <button type="submit" disabled={!isValidRoomCode(code)} className="tower-cta min-h-[44px] rounded-md border px-5 font-bold disabled:opacity-50">Vào</button>
-        </form>
-      </section>
-
-      <section aria-labelledby="pvp-list" className="grid content-start gap-2 lg:col-start-2 lg:row-span-2 lg:row-start-2">
-        <h2 id="pvp-list" className="font-bold">Phòng công khai</h2>
-        <RoomList rooms={rooms} loading={loading} onJoin={(c) => void join(c)} />
-      </section>
+        <section aria-labelledby="pvp-list" className="space-y-3">
+          <h2 id="pvp-list" className="text-lg font-bold">Phòng đang chờ{rooms.length > 0 && ` (${rooms.length})`}</h2>
+          <RoomList rooms={rooms} loading={loading} onJoin={(c) => void join(c)} />
+        </section>
+      </div>
 
       {sheet && <CreateRoomSheet lessons={lessons} busy={busy} onCreate={create} onClose={() => setSheet(false)} />}
     </div>

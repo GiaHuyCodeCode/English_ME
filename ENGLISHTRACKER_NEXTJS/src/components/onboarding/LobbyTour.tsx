@@ -27,12 +27,12 @@ const TOUR_STEPS: readonly TourStep[] = [
   {
     selector: '[data-tour="station-missions"]',
     title: 'Bảng nhiệm vụ & Nộp bài',
-    body: 'Xem các bài giáo viên giao theo hạn nộp. Làm lại vẫn giữ kỷ lục cao nhất (KEPT_BEST); bản ghi giáo viên đồng bộ hộ (0s) sẽ được thay thế ngay khi bạn tự nộp bài thật. Hoàn thành xong có thể bấm R để làm lại.',
+    body: 'Xem các bài giáo viên giao theo hạn nộp. Làm lại bao nhiêu lần cũng được, hệ thống luôn giữ điểm cao nhất. Bài giáo viên đã đánh dấu xong giúp bạn sẽ đổi thành điểm thật khi bạn tự làm.',
   },
   {
     selector: '[data-tour="station-quickstudy"]',
-    title: 'Học nhanh & Ôn tập SRS',
-    body: 'Vào nhanh quy trình Flashcard rồi Trắc nghiệm cho từng bộ từ, kết hợp lịch ôn tập ngắt quãng 5 chặng (1 / 3 / 7 / 14 / 30 ngày) để nhớ từ lâu dài.',
+    title: 'Học nhanh & Ôn từ',
+    body: 'Vào nhanh quy trình Flashcard rồi Trắc nghiệm cho từng bộ từ, kết hợp lịch ôn 5 chặng (1 / 3 / 7 / 14 / 30 ngày) để nhớ từ lâu dài.',
   },
   {
     selector: '[data-tour="station-lessons"]',

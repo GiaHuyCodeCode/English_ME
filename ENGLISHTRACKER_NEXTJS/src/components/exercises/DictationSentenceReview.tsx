@@ -47,7 +47,7 @@ export function DictationSentenceReview({
   return (
     <div>
       {(answered || source === 'device') && (
-        <div className="space-y-2 border-b border-border px-5 py-3">
+        <div className="space-y-2 border-b border-border pb-3">
           {answered && (
             <p className="text-xs text-muted-foreground">
               Lần gõ đầu tiên của từng câu. <s className="text-destructive">từ gõ sai</s> → <span className="text-success">từ đúng</span> ·{' '}
@@ -63,7 +63,7 @@ export function DictationSentenceReview({
           // Lessons done before word-by-word scoring kept no typed text, so only the sentence is shown.
           const typed = r?.studentText;
           return (
-            <li key={`${s.id}-${i}`} className="flex items-start gap-3 p-4 text-left">
+            <li key={`${s.id}-${i}`} className="flex items-start gap-3 py-3.5 text-left">
               <Button variant="secondary" size="icon" onClick={() => play(s)} aria-label={`Nghe câu ${i + 1}`} className="min-h-11 min-w-11 shrink-0">
                 <Volume2 className="h-4 w-4" />
               </Button>

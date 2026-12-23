@@ -11,6 +11,8 @@ Chưa kiểm tra: trận PvP và phòng PvP thật, cửa hàng Túi Mê có hà
 
 ## 2. Màn hình chưa đạt
 
+**Trạng thái: cả 16 mục dưới đây đã làm xong (23/12/2026).**
+
 ### Mức A: ảnh hưởng trực tiếp tới việc học hoặc hiểu sai số liệu
 
 | # | Màn hình | Vấn đề |

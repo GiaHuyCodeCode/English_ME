@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ArrowLeft, RotateCcw, Star, Volume2, VolumeX } from 'lucide-react';
+import { AlertCircle, ArrowLeft, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { HelpButton } from '@/components/onboarding/HelpButton';
 import { drawLearningRoom } from '../../../public/thap-ielts/tower-art.mjs';
 import { drawChibiSprite } from '@/lib/pixel-sprites';
-import { calculateStars, getGameTemplate, nextStarScore } from '@/lib/quest-map';
+import { getGameTemplate } from '@/lib/quest-map';
+import { StageScore } from './StageScore';
 import type { AssignmentType } from '@/lib/types';
 import {
   isSfxMuted,
@@ -68,8 +69,6 @@ export function GameStageShell({
   const passed = score !== null && score >= passThreshold;
   // Word battles show the beaten boss right below the score board, so the room picture would be a second scene.
   const hasArena = assignmentType === 'vocabulary' || assignmentType === 'repetition';
-  const stars = calculateStars(score, passThreshold);
-  const nextStar = score === null ? null : nextStarScore(score, passThreshold);
   const progress = liveProgress !== undefined && Number.isFinite(liveProgress)
     ? Math.max(0, Math.min(100, liveProgress))
     : undefined;
@@ -153,6 +152,7 @@ export function GameStageShell({
         data-arena={hasArena || undefined}
         data-own-bar={assignmentType === 'grammar' || undefined}
         data-compact-battle={compactMobileBattle ? 'true' : undefined}
+        data-working={!hasResult && !compactMobileBattle ? 'true' : undefined}
       >
         <div className="tower-stage-nav">
           {/* A finished run has its own "Về sảnh" beside "Thử lại", so the title takes this place. */}
@@ -160,8 +160,12 @@ export function GameStageShell({
             <h1 className="tower-heading min-w-0 flex-1">{title}</h1>
           ) : (
             <button type="button" onClick={goBack} className="tower-back inline-flex">
-              <ArrowLeft size={16} /> Về sảnh
+              <ArrowLeft size={16} aria-hidden="true" /> <span className={compactMobileBattle ? undefined : 'tower-back-label'}>Về sảnh</span>
             </button>
+          )}
+          {/* Phones: the title moves into the bar and the room picture goes, so the first question is on the first screen. */}
+          {!hasResult && !compactMobileBattle && (
+            <p className="tower-stage-bar-title" aria-hidden="true">{title}</p>
           )}
           {compactMobileBattle && (
             <h1 className="tower-stage-compact-title truncate text-xs font-bold sm:text-base">
@@ -204,41 +208,23 @@ export function GameStageShell({
                 <p className="tower-info text-sm">
                   {[label, studentName, isPractice && 'Tự luyện, không tính vào bảng điểm chính thức'].filter(Boolean).join(' · ')}
                 </p>
-                <section aria-label="Kết quả thử thách" className="tower-result">
-                  <div role="status" className="tower-result-verdict">
-                    <p className="tower-result-score">{score}<span>/100</span></p>
-                    <div>
-                      <h2 className="text-lg font-bold">{passed ? 'Đạt mốc qua ải' : 'Chưa đạt mốc qua ải'}</h2>
-                      <div className="tower-result-stars" aria-label={stars + ' trên 3 sao'} role="img">
-                        {[1, 2, 3].map((star) => (
-                          <Star key={star} size={20} data-lit={stars >= star || undefined} aria-hidden="true" />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <p className="tower-info text-sm tabular-nums">
-                    {passed
-                      ? `Mốc qua ải ${passThreshold} điểm.${nextStar !== null ? ` Đạt ${nextStar} điểm để có ${stars + 1} sao.` : ''}`
-                      : `Cần thêm ${passThreshold - score} điểm để qua ải.`}
-                  </p>
-                  <div className="tower-result-actions">
-                    {onRetry && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playClickSfx();
-                          onRetry();
-                        }}
-                        className={passed ? 'tower-back' : 'tower-back tower-cta'}
-                      >
-                        <RotateCcw size={16} aria-hidden="true" /> Thử lại <kbd>R</kbd>
-                      </button>
-                    )}
-                    <button type="button" onClick={goBack} className={passed || !onRetry ? 'tower-back tower-cta' : 'tower-back'}>
-                      Về sảnh <kbd>Esc</kbd>
+                <StageScore score={score} passThreshold={passThreshold}>
+                  {onRetry && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClickSfx();
+                        onRetry();
+                      }}
+                      className={passed ? 'tower-back' : 'tower-back tower-cta'}
+                    >
+                      <RotateCcw size={16} aria-hidden="true" /> Thử lại <kbd>R</kbd>
                     </button>
-                  </div>
-                </section>
+                  )}
+                  <button type="button" onClick={goBack} className={passed || !onRetry ? 'tower-back tower-cta' : 'tower-back'}>
+                    Về sảnh <kbd>Esc</kbd>
+                  </button>
+                </StageScore>
               </>
             )}
             {score === null && progress !== undefined && (

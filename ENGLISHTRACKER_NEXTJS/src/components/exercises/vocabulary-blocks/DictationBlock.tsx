@@ -1741,7 +1741,7 @@ export function DictationBlock({
         <div className={`vocab-context flex items-center justify-between w-full gap-2 flex-wrap ${wrongTimerActive ? 'max-sm:hidden' : ''}`}>
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant={stageVariantMap[stage] || 'neutral'}>
-              {stage >= 6 ? 'Master' : `Stage ${stage}`}
+              {stage >= 6 ? 'Đã thuộc' : `Chặng ${stage}`}
             </Badge>
 
             {streakCount >= 2 && (

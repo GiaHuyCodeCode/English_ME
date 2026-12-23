@@ -631,7 +631,6 @@ function ExercisePageContent() {
                   onSubmit={handleQuizSubmit}
                   isSubmitting={isSubmitting}
                   result={displayResult?.quizAnswers}
-                  score={displayResult?.score}
                   durationMs={displayResult?.durationMs}
                   allowHints={assignment.allowHints}
                   feedback={displayResult?.feedback}
@@ -653,7 +652,6 @@ function ExercisePageContent() {
                   onSubmit={handleRewriteSubmit}
                   isSubmitting={isSubmitting}
                   result={displayResult?.rewriteAnswers}
-                  score={displayResult?.score}
                   durationMs={displayResult?.durationMs}
                 />
               )}

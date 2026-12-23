@@ -60,12 +60,12 @@ export default function GachaTestToolsCard({ refreshKey }: { refreshKey?: unknow
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader><div>
         <CardTitle className="flex items-center gap-2"><FlaskConical className="h-4 w-4" aria-hidden="true" /> Công cụ test Gacha</CardTitle>
         <CardDescription>
           Cho coin hoặc xoá hết nhân vật của một học viên để quay thử lại từ đầu. Số âm sẽ trừ coin.
         </CardDescription>
-      </CardHeader>
+      </div></CardHeader>
 
       <div className="space-y-4">
         <fieldset className="space-y-2">

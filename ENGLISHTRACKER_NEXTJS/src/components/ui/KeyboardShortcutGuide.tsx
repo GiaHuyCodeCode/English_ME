@@ -17,7 +17,7 @@ export function KeyboardShortcutGuide({ shortcuts, className = '' }: KeyboardSho
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground bg-rail border border-border rounded-md px-3.5 py-2 select-none',
+        'flex max-sm:hidden flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground bg-rail border border-border rounded-md px-3.5 py-2 select-none',
         className
       )}
     >

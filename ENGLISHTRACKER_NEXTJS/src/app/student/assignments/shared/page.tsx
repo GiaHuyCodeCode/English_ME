@@ -44,7 +44,7 @@ function SharedAssignmentHandler() {
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
           <Button onClick={() => router.push('/')} className="w-full">
-            Quay lại bản đồ Tháp
+            Về sảnh
           </Button>
         </Card>
       </div>

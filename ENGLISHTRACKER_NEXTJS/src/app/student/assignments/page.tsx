@@ -8,14 +8,12 @@ import {
   ListChecks,
   ChevronRight,
   CheckCircle2,
-  Clock,
   LogOut,
   PenTool,
   RefreshCw,
   Headphones,
   FileJson,
   Mic,
-  Brain,
 } from 'lucide-react';
 import {
   getAssignments,
@@ -35,19 +33,20 @@ import {
   safeLocalStorageRemove,
   getCurrentUser,
 } from '@/lib/local-store';
-import { PixelCharacter } from '@/components/pixel/PixelCharacter';
-import { formatDDMMYYYY, getAssignmentTypeLabel, getAssignmentBadgeStyle, toLocalDateString, cn } from '@/lib/utils';
+import { formatDDMMYYYY, getAssignmentTypeLabel, toLocalDateString, cn } from '@/lib/utils';
 import { formatDurationCompact } from '@/lib/copy';
 import { catchupHeadline, catchupLabel, isLessonOwed, orderTodo } from '@/lib/catchup';
-import { getGameTemplate, isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { countAssignmentItems, getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { hasAssignmentDraft, listDraftAssignmentIds } from '@/lib/draft-store';
+import { dueText, groupMissions, nextMission } from '@/lib/mission-groups';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { StudentPickerScreen } from '@/components/ui/StudentPickerModal';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { StatTile } from '@/components/ui/stat-tile';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HeroGateGuard } from '@/components/onboarding/HeroGateGuard';
+
+const ROW = 'flex min-h-[64px] items-center gap-3 px-1 py-3 transition-colors hover:bg-surface-elevated/70';
+const DONE_SHOWN = 5;
 
 function getDictationCount(a: Assignment): number {
   if (a.sentences && Array.isArray(a.sentences) && a.sentences.length > 0) {
@@ -86,6 +85,7 @@ function StudentAssignmentsPageContent() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [mounted, setMounted] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [showAllDone, setShowAllDone] = useState(false);
   const user = mounted ? getCurrentUser() : null;
 
   const loadSubmissionsState = (targetName?: string | null) => {
@@ -200,123 +200,87 @@ function StudentAssignmentsPageContent() {
     .filter((a) => a.type === 'repetition' && !getSubmission(a) && !(owedOpts.personal && /^daily-review-\d{4}-\d{2}-\d{2}$/.test(a.id)) && isRepetitionDueForStudent(a.id, studentName))
     .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
-  const todoVocab = todo.filter((a) => a.type === 'vocabulary' || a.type === 'vocab_context');
-  const todoAudio = todo.filter((a) => a.type === 'dictation' || a.type === 'shadowing');
-  const todoQuizGrammar = todo.filter(
-    (a) => a.type !== 'vocabulary' && a.type !== 'vocab_context' && a.type !== 'dictation' && a.type !== 'shadowing'
-  );
+  const pendingAll = [...pendingRepetitions, ...todo];
+  const next = nextMission(pendingAll, new Set(listDraftAssignmentIds(studentName)), new Set(catchupById.keys()));
+  const groups = groupMissions(pendingAll.filter((a) => a.id !== next?.id));
+  const isStarted = Boolean(next && hasAssignmentDraft(next.id, studentName));
 
   const renderTypeIcon = (type: Assignment['type']) => {
     switch (type) {
       case 'vocab_context':
-        return <BookOpen className="h-4 w-4" />;
+        return <BookOpen className="h-5 w-5" />;
       case 'multiple_choice':
-        return <ListChecks className="h-4 w-4" />;
+        return <ListChecks className="h-5 w-5" />;
       case 'dictation':
-        return <Headphones className="h-4 w-4" />;
+        return <Headphones className="h-5 w-5" />;
       case 'vocabulary':
       case 'repetition':
-        return <FileJson className="h-4 w-4" />;
+        return <FileJson className="h-5 w-5" />;
       case 'shadowing':
-        return <Mic className="h-4 w-4" />;
+        return <Mic className="h-5 w-5" />;
       case 'grammar':
-        return <FilePdf className="h-4 w-4" />;
+        return <FilePdf className="h-5 w-5" />;
       default:
-        return <PenTool className="h-4 w-4" />;
+        return <PenTool className="h-5 w-5" />;
     }
   };
 
-  const renderCard = (a: Assignment) => {
-    const href =
-      a.type === 'shadowing'
-        ? `/student/shadowing/${a.id}`
-        : a.type === 'dictation'
-          ? `/student/dictation/${a.id}`
-          : `/student/assignments/${a.id}`;
+  const itemCount = (a: Assignment) => {
+    if (a.type === 'grammar') return a.linkedAssignmentId ? 'tài liệu và câu hỏi' : 'tài liệu';
+    const count = a.type === 'dictation' || a.type === 'shadowing' ? getDictationCount(a) : 0;
+    return count ? `${count} câu` : countAssignmentItems(a).label;
+  };
+  const metaOf = (a: Assignment) => [
+    getAssignmentTypeLabel(a.type),
+    itemCount(a),
+    catchupById.has(a.id) ? catchupLabel(catchupById.get(a.id)!.originalDate) : '',
+  ].filter(Boolean).join(' · ');
 
-    const meta =
-      a.type === 'vocab_context'
-        ? `${a.keywords?.length || 0} từ khóa`
-        : a.type === 'multiple_choice'
-          ? `${a.questions?.length || 0} câu hỏi`
-          : a.type === 'dictation'
-            ? `${getDictationCount(a)} câu nghe chép`
-            : a.type === 'vocabulary' || a.type === 'repetition'
-              ? `${a.vocabCards?.length || 0} từ vựng`
-              : a.type === 'shadowing'
-                ? `${getDictationCount(a)} câu luyện nói`
-                : a.type === 'grammar'
-                  ? a.linkedAssignmentId
-                    ? 'Tài liệu PDF + Quiz'
-                    : 'Tài liệu PDF'
-                  : `${a.keywords?.length || 0} từ khóa`;
-
+  const renderRow = (a: Assignment) => {
+    const due = dueText(a);
     return (
-      <Link key={a.id} href={href} className="block group">
-        <Card variant="interactive" className="h-full flex flex-col justify-between gap-4">
-          <div className="space-y-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="h-9 w-9 rounded-md bg-surface-elevated border border-border flex items-center justify-center text-primary shrink-0">
-                {renderTypeIcon(a.type)}
-              </div>
-              <span className="flex flex-wrap justify-end gap-1">
-                {catchupById.has(a.id) && (
-                  <span className="px-2 py-0.5 rounded-sm border border-primary text-xs font-medium text-primary">
-                    {catchupLabel(catchupById.get(a.id)!.originalDate)}
-                  </span>
-                )}
-                <span className={cn('px-2 py-0.5 rounded-sm border text-xs font-medium', getAssignmentBadgeStyle(a.type))}>
-                  {getAssignmentTypeLabel(a.type)}
-                </span>
-              </span>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
-                {a.title}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 tabular-nums">
-                {meta}
-                {a.createdAt && ` · Giao ngày ${formatDDMMYYYY(a.createdAt)}`}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-border text-sm font-semibold text-primary">
-            <span>{getGameTemplate(a.type).label}</span>
-            <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-        </Card>
-      </Link>
+      <li key={a.id} className="border-b border-border">
+        <Link href={getQuestHref(a)} className={ROW}>
+          <span className="shrink-0 text-primary" aria-hidden="true">{renderTypeIcon(a.type)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-base font-semibold">{a.title}</span>
+            <span className="block text-sm tabular-nums text-secondary-foreground">{metaOf(a)}</span>
+          </span>
+          {due && <span className={cn('shrink-0 text-sm tabular-nums', due.late ? 'font-semibold text-destructive' : 'text-secondary-foreground')}>{due.text}</span>}
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
+      </li>
     );
   };
 
-  const pendingTotal = todo.length + pendingRepetitions.length;
+  const nextDue = next ? dueText(next) : null;
+  const shownDone = showAllDone ? done : done.slice(0, DONE_SHOWN);
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <header className="tower-room-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <header className="tower-room-header flex items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
           <Link href="/" className="tower-back inline-flex shrink-0" aria-label="Về sảnh">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <div className="h-12 w-10 rounded-[7px] bg-[radial-gradient(#f2d2a5,#ddaf81)] border border-[#d4b896] flex items-center justify-center shrink-0 overflow-hidden">
-            <PixelCharacter studentName={studentName} direction="down" scale={1.5} />
-          </div>
           <div className="min-w-0">
-            <p className="tower-kicker mb-0.5">
-              <span className="tower-kicker-gem" aria-hidden="true" /> Bảng nhiệm vụ
-            </p>
-            <h1 className="tower-heading">Bài tập của {studentName}</h1>
-            <p className="tower-info text-sm mt-0.5">
-              {pendingTotal > 0 ? `${pendingTotal} bài tập đang chờ hoàn thành` : 'Bạn đã hoàn thành tất cả bài tập.'}
+            <h1 className="tower-heading">Bảng nhiệm vụ</h1>
+            <p className="tower-info text-sm tabular-nums">
+              {[
+                studentName,
+                pendingAll.length > 0 ? `${pendingAll.length} bài đang chờ` : 'không còn bài chờ',
+                `đã xong ${done.length}`,
+                myAvgScore !== null ? `trung bình ${myAvgScore} điểm` : '',
+              ].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button type="button" onClick={refreshData} disabled={isSyncing} className="tower-back inline-flex cursor-pointer">
             <RefreshCw className={cn('h-3.5 w-3.5', isSyncing && 'animate-spin')} />
-            {isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ'}
+            <span className="max-sm:sr-only">{isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ'}</span>
           </button>
           {user?.role !== 'student' && (
             <button
@@ -328,7 +292,7 @@ function StudentAssignmentsPageContent() {
               className="tower-back inline-flex cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Đổi học viên
+              <span className="max-sm:sr-only">Đổi học viên</span>
             </button>
           )}
         </div>
@@ -336,146 +300,65 @@ function StudentAssignmentsPageContent() {
 
       <div className="tower-paper tower-workbench space-y-6">
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <StatTile label="Đã hoàn thành" value={done.length} tone="success" icon={<CheckCircle2 className="h-4 w-4" />} />
-        <StatTile
-          label="Điểm trung bình"
-          value={myAvgScore !== null ? `${myAvgScore}đ` : '—'}
-          tone="accent"
-          icon={<BookOpen className="h-4 w-4" />}
-        />
-        <StatTile
-          label="Đang chờ làm"
-          value={pendingTotal}
-          tone={pendingTotal > 0 ? 'warning' : 'default'}
-          icon={<Clock className="h-4 w-4" />}
-        />
-      </div>
+      {headline && <p role="status" className="text-sm font-semibold text-primary">{headline}</p>}
 
-      {/* Pending Sections */}
-      {headline && (
-        <p role="status" className="mb-3 rounded-lg border border-primary bg-surface-elevated px-3 py-2 text-sm font-semibold text-primary">
-          {headline}
-        </p>
-      )}
-      {pendingTotal > 0 ? (
-        <div className="space-y-6">
-          {pendingRepetitions.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Brain className="h-4 w-4 text-primary" />
-                <h2 className="text-base font-semibold text-foreground">Ôn tập Spaced Repetition</h2>
-                <Badge variant="accent">{pendingRepetitions.length}</Badge>
-              </div>
-              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {pendingRepetitions.map(renderCard)}
-              </div>
-            </section>
-          )}
-
-          {todoVocab.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-4 w-4 text-primary" />
-                <h2 className="text-base font-semibold text-foreground">Từ vựng & Ngữ cảnh</h2>
-                <Badge variant="neutral">{todoVocab.length}</Badge>
-              </div>
-              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">{todoVocab.map(renderCard)}</div>
-            </section>
-          )}
-
-          {todoAudio.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Headphones className="h-4 w-4 text-primary" />
-                <h2 className="text-base font-semibold text-foreground">Nghe chép & Luyện nói</h2>
-                <Badge variant="neutral">{todoAudio.length}</Badge>
-              </div>
-              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">{todoAudio.map(renderCard)}</div>
-            </section>
-          )}
-
-          {todoQuizGrammar.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center gap-2">
-                <ListChecks className="h-4 w-4 text-primary" />
-                <h2 className="text-base font-semibold text-foreground">Trắc nghiệm, Viết & Tài liệu</h2>
-                <Badge variant="neutral">{todoQuizGrammar.length}</Badge>
-              </div>
-              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">{todoQuizGrammar.map(renderCard)}</div>
-            </section>
-          )}
-        </div>
+      {next ? (
+        <section aria-labelledby="mission-next" className="flex flex-col gap-4 rounded-lg border-2 border-[#c99754] bg-[#fdf3df] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#754925]">
+              {isStarted ? 'Bạn đang làm dở' : 'Nên làm trước'}
+              {nextDue && <span className={nextDue.late ? 'text-destructive' : undefined}>{` · ${nextDue.text.toLowerCase()}`}</span>}
+            </p>
+            <h2 id="mission-next" className="mt-0.5 break-words text-xl font-bold">{next.title}</h2>
+            <p className="mt-0.5 text-sm tabular-nums text-secondary-foreground">{metaOf(next)}</p>
+          </div>
+          <Link href={getQuestHref(next)} className="tower-back tower-cta shrink-0 !px-5 !text-base">{isStarted ? 'Làm tiếp' : 'Vào bài'}</Link>
+        </section>
       ) : (
         <EmptyState
           icon={<CheckCircle2 className="h-5 w-5 text-success" />}
-          title="Không còn bài tập chờ làm"
-          description="Bạn đã hoàn thành toàn bộ bài tập hiện có. Có thể vào Thư mục bài học để tự ôn tập thêm."
-          action={
-            <Link href="/student/lessons">
-              <Button variant="outline" size="sm">
-                Mở thư mục bài học
-              </Button>
-            </Link>
-          }
+          title="Không còn bài nào đang chờ"
+          description="Bạn đã làm hết bài được giao. Muốn luyện thêm thì mở thư viện bài học."
+          action={<Link href="/student/lessons" className="tower-back tower-cta">Mở thư viện bài học</Link>}
         />
       )}
 
-      {/* Completed List */}
+      {groups.map((group) => (
+        <section key={group.id} aria-labelledby={`mission-${group.id}`}>
+          <h2 id={`mission-${group.id}`} className={cn('text-lg font-bold', group.id === 'overdue' && 'text-destructive')}>{group.title}</h2>
+          <ul className="mt-2 border-t border-border">{group.items.map(renderRow)}</ul>
+        </section>
+      ))}
+
       {done.length > 0 && (
-        <Card padding="none">
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-            <h2 className="text-base font-semibold text-foreground">Bài tập đã hoàn thành</h2>
-            <Badge variant="success">{done.length} bài</Badge>
-          </div>
-          <div className="divide-y divide-border">
-            {done.map((a) => {
+        <section aria-labelledby="mission-done">
+          <h2 id="mission-done" className="text-lg font-bold">Đã hoàn thành</h2>
+          <ul className="mt-2 border-t border-border">
+            {shownDone.map((a) => {
               const sub = getSubmission(a)!;
-              const href =
-                a.type === 'shadowing'
-                  ? `/student/shadowing/${a.id}`
-                  : sub
-                    ? `/student/review/${sub.id}`
-                    : `/student/assignments/${a.id}`;
               return (
-                <Link
-                  key={a.id}
-                  href={href}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-surface-elevated/40 transition-colors group"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-9 w-9 rounded-md bg-surface-elevated border border-border flex items-center justify-center text-secondary-foreground shrink-0">
-                      {renderTypeIcon(a.type)}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
-                        {a.title}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-0.5 font-mono tabular-nums">
-                        {getAssignmentTypeLabel(a.type)} ·{' '}
-                        {new Date(sub.submittedAt).toLocaleString('vi-VN', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                        })}
-                        {sub.durationMs ? ` · ${formatDurationCompact(sub.durationMs)}` : ''}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <Badge variant={sub.score >= 80 ? 'success' : sub.score >= 50 ? 'warning' : 'danger'}>
-                      {sub.score}/100
-                    </Badge>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
-                  </div>
-                </Link>
+                <li key={a.id} className="border-b border-border">
+                  <Link href={a.type === 'shadowing' ? getQuestHref(a) : `/student/review/${sub.id}`} className={ROW}>
+                    <span className="shrink-0 text-muted-foreground" aria-hidden="true">{renderTypeIcon(a.type)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-base font-medium">{a.title}</span>
+                      <span className="block text-sm tabular-nums text-secondary-foreground">
+                        {formatDDMMYYYY(sub.submittedAt)}{sub.durationMs ? ` · ${formatDurationCompact(sub.durationMs)}` : ''}
+                      </span>
+                    </span>
+                    <span className={cn('shrink-0 text-base font-bold tabular-nums', sub.score >= 80 ? 'text-success' : sub.score >= 50 ? 'text-warning' : 'text-destructive')}>{sub.score} điểm</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                </li>
               );
             })}
-          </div>
-        </Card>
+          </ul>
+          {done.length > DONE_SHOWN && (
+            <Button variant="outline" className="mt-4 min-h-[44px] w-full" aria-expanded={showAllDone} onClick={() => setShowAllDone((v) => !v)}>
+              {showAllDone ? 'Thu gọn' : `Xem cả ${done.length} bài đã làm`}
+            </Button>
+          )}
+        </section>
       )}
       </div>
     </div>

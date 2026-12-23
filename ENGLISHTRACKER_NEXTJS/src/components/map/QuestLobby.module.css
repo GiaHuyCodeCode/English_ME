@@ -275,9 +275,19 @@
 
 @media (max-width: 680px) {
   .lobby { padding: 16px 12px 32px; }
-  .tools { width: 100%; }
-  .map { --info-x: 25%; --missions-x: 75%; --king-x: 50%; --lessons-x: 25%; --quickstudy-x: 75%; --station-y: 20%; --vocabulary-y: 47%; --prop: 92px; }
-  .leaderboard { --row-y: 74%; }
+  /* Title with help and sign-out beside it, then one row of tools: the map starts in the first quarter of the screen. */
+  .header { gap: 8px; margin-bottom: 12px; }
+  .tools { display: contents; }
+  .titleBlock { flex: 1 1 calc(100% - 112px); }
+  .titleBlock .intro, .toolText, .hudButton :global([data-tool-text]) { display: none; }
+  .header .cornerTool { order: 1; width: 44px; padding: 0; justify-content: center; }
+  .tools > * { order: 2; }
+  .coinPill, .bagButton { padding-inline: 10px; }
+  .kingLine svg { flex: none; }
+  .kingLine span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avatar span { max-width: 44vw; }
+  .map { --info-x: 25%; --missions-x: 75%; --king-x: 50%; --lessons-x: 25%; --quickstudy-x: 75%; --station-y: 19%; --vocabulary-y: 43%; --prop: 92px; }
+  .leaderboard { --row-y: 66%; }
   .room { height: 640px; }
   .wall { height: 12%; }
   .rug { inset: 12% 30% 0; }
@@ -647,3 +657,10 @@
 }
 @keyframes auraPulse { 50% { filter: drop-shadow(0 0 9px var(--aura)) drop-shadow(0 0 22px var(--aura)); } }
 
+
+@media (max-width: 389px) {
+  .header { gap: 6px; }
+  .header h1 { font-size: 1.2rem; }
+  .coinPill, .bagButton, .hudButton { padding-inline: 8px; font-size: .8125rem; }
+  .bagButton svg { max-width: 24px; }
+}
