@@ -104,6 +104,7 @@ import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
+import { lockPageScroll } from '@/lib/keyboard-scroll-lock';
 
 export type VocabularyScenePhase = 'idle' | 'listening' | 'typing' | 'first-correct' | 'wrong' | 'corrected' | 'review';
 export type VocabularySeal = 'pending' | 'broken' | 'restored' | 'missed';
@@ -741,6 +742,12 @@ export default function VocabularyScene({
     // `driving`: the arena height catches up once the exchange is over.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyboardOpen, driving]);
+
+  // Pinned cockpit (same screens as the fixed layout in the stylesheet): nothing behind it may scroll into view.
+  useEffect(() => {
+    if (!keyboardOpen || !window.matchMedia('(max-width: 640px), (orientation: landscape) and (max-height: 520px)').matches) return;
+    return lockPageScroll(document, () => sceneRef.current?.querySelector(`.${styles.controls}`) ?? null);
+  }, [keyboardOpen]);
 
   useEffect(() => {
     if (!isGhostMode || !ghostOpponent) {

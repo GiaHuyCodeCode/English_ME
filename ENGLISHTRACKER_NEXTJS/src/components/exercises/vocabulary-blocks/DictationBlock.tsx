@@ -431,6 +431,8 @@ export function DictationBlock({
   }, [updateKeyboardOpen]);
 
   const [streakCount, setStreakCount] = useState(0);
+  // The synonyms of the last word answered right: kept under the input past the hand-over, so they can be read.
+  const [lastCorrect, setLastCorrect] = useState<{ key: string; word: string; synonyms: string[] } | null>(null);
   const [inlineDiff, setInlineDiff] = useState<{
     phase: 'red-strikethrough' | 'yellow-correction';
     tokens: { studentChar: string; targetChar: string; isMatch: boolean }[];
@@ -1379,6 +1381,7 @@ export function DictationBlock({
           setShowEndScreen(true);
         }
       };
+      setLastCorrect({ key: currentKey, word: currentCard.word, synonyms: currentCard.synonyms ?? [] });
       const startedAt = performance.now();
       exchangeEndsAt.current = startedAt + (profile.arena ? Math.max(850, exchangeHoldMs) : exchangeHoldMs);
       exchangeSkipped.current = false;
@@ -2043,6 +2046,12 @@ export function DictationBlock({
               <div aria-live="polite" aria-atomic="true" className="min-h-5 text-sm font-semibold">
                 {correctFeedback && <p className="text-success">{phase === 'first-correct' ? 'Đúng ngay lần đầu' : 'Đã sửa đúng'} <WordIpa word={currentCard.word} phonetic={currentCard.phonetic} /></p>}
                 {phase === 'review' && <p>Vòng ôn lại · {roundWords.length} từ</p>}
+                {lastCorrect && lastCorrect.synonyms.length > 0 && !wrongTimerActive && (correctFeedback || lastCorrect.key !== currentKey) && (
+                  <p className="font-normal text-muted-foreground">
+                    Đồng nghĩa{correctFeedback ? '' : <> của <span lang="en" className="font-semibold text-foreground">{lastCorrect.word}</span></>}:{' '}
+                    <span lang="en" className="font-semibold text-foreground">{lastCorrect.synonyms.join(', ')}</span>
+                  </p>
+                )}
               </div>
 
               {/* Lives with the input (not in the side column) so it still shows while the phone keyboard is open. */}
@@ -2101,7 +2110,7 @@ export function DictationBlock({
             <div className="w-full rounded-md border border-border bg-rail overflow-hidden">
               {((currentCard.synonyms && currentCard.synonyms.length > 0) || uniqueFailedPeers.length > 0) && (
                 <div className="w-full px-3.5 py-2 bg-surface-elevated/60 border-b border-border flex items-center justify-between sm:justify-center gap-2 flex-wrap">
-                  {currentCard.synonyms && currentCard.synonyms.length > 0 && (
+                  {!correctFeedback && currentCard.synonyms && currentCard.synonyms.length > 0 && (
                     <div className="flex items-center flex-wrap gap-1.5">
                       <span className="text-xs text-muted-foreground">Đồng nghĩa:</span>
                       {currentCard.synonyms.map((s, i) => (

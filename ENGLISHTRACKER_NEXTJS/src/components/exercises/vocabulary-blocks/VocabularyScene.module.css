@@ -470,6 +470,8 @@
     flex-direction: column;
     height: var(--vv-h, 100dvh);
     margin: 0;
+    /* Backdrop: covers the page in any strip iOS leaves uncovered while it pans the visible area. */
+    box-shadow: 0 0 0 100vmax #0b0b10;
     padding-top: env(safe-area-inset-top, 0px);
     border-radius: 0;
   }
@@ -528,6 +530,8 @@
     flex-direction: row;
     height: var(--vv-h, 100dvh);
     margin: 0;
+    /* Backdrop: covers the page in any strip iOS leaves uncovered while it pans the visible area. */
+    box-shadow: 0 0 0 100vmax #0b0b10;
     padding-top: 0;
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
