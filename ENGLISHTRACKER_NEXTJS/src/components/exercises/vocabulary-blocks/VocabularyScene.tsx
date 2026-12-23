@@ -109,7 +109,7 @@ import { hurtStyleOf } from '@/lib/hero-3d/hero-hurt-3d';
 import { WARRIOR_WEAPON } from '@/lib/warrior-weapons';
 import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
-import { cameraTrial, classicBattle } from './battle-flags';
+import { cameraAllowed, classicBattle } from './battle-flags';
 import { SHAKE, cameraTransform, easeCamera, newCamera, shakeCamera, shotFor, type ShotKind } from './battle-camera';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
@@ -444,7 +444,7 @@ export default function VocabularyScene({
   ultiCutaway?: { script: CinematicScript; art: CutawayArt } | null;
   /** The cut-away has uncovered the fight (it ended or was skipped): the Enter that skipped it is spent. */
   onCutawayReveal?: () => void;
-  /** Battle mode (used to halt Hero Living Rhythm in 'simple' mode). */
+  /** The mode really playing: 'simple' halts Hero Living Rhythm, 'cinematic' moves the camera. */
   battleMode?: 'simple' | 'normal' | 'cinematic';
   /** Letters in the answer box. Only that the number changed is used: it never tells right from wrong. */
   keysTyped?: number;
@@ -978,8 +978,8 @@ export default function VocabularyScene({
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
   useEffect(() => setClassic(classicBattle()), []);
-  const [camTrial, setCamTrial] = useState(false);
-  useEffect(() => setCamTrial(cameraTrial()), []);
+  const [camAllowed, setCamAllowed] = useState(false);
+  useEffect(() => setCamAllowed(cameraAllowed()), []);
   // The boss's painted look (cracks, rage) is held while an exchange plays: a hit that crosses a damage
   // threshold would otherwise need every pose of the new look painted on the main thread mid-fight. The
   // new look lands once the exchange is over, and the warm-up below then paints it while idle.
@@ -1094,8 +1094,8 @@ export default function VocabularyScene({
     && !slowMotion && !killed('duel') && getBattleTuning().heroArtStyle === 'roblox3d';
   const duelling = duelReady && !driving && !exchangePending && !heroHurting && !knockedDown && !finished && !victoryGroove && !transformFx;
   const fightStyle = hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[displayWarriorId ?? '']);
-  // ?cam=1 trial: the camera moves only where the duel plays, so whatever turns that off keeps the old fixed view.
-  const cameraOn = camTrial && duelReady;
+  // The camera zooms, pans and shakes in cinematic only, and only where the duel plays; normal keeps a fixed view.
+  const cameraOn = camAllowed && duelReady && battleMode === 'cinematic';
   /** The last word was parried: a right answer to this one is a counter. */
   const [counterArmed, setCounterArmed] = useState(false);
   const answering = !combatPhase && effectivePhase !== 'review' && !finished;
@@ -2071,7 +2071,7 @@ export default function VocabularyScene({
       bossAt(now < recoilAt + RECOIL_MS ? recoilPx * (1 - Math.max(0, now - recoilAt) / RECOIL_MS) ** 2 : 0);
       if (arenaEl) {
         // The arena itself never moves: that stalled Safari (it re-composites every canvas in it). Screen shake is the
-        // camera's (?cam=1 trial): it moves the world layer inside the arena.
+        // camera's (cinematic mode): it moves the world layer inside the arena.
         setTransform(arenaEl, 'translate3d(0px, 0px, 0)');
       }
 
@@ -2456,7 +2456,7 @@ export default function VocabularyScene({
             <span style={{ transform: `scaleX(${ultiCharge})` }} />
           </div>
         )}
-        {/* What the camera moves. Without the ?cam=1 trial this box is not there for layout (display: contents). */}
+        {/* What the camera moves. Outside cinematic mode this box is not there for layout (display: contents). */}
         <div ref={worldRef} className={styles.world} data-camera={cameraOn || undefined}>
         <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
         {/* A hero's domain during its ultimate: above the backdrop, below the fighters. */}

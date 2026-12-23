@@ -58,7 +58,7 @@
   pointer-events: none;
 }
 
-/* The camera's layer (battle-camera.ts, ?cam=1 trial). Off, the box is not there for layout or stacking. */
+/* The camera's layer (battle-camera.ts, cinematic mode). Off, the box is not there for layout or stacking. */
 .world { display: contents; }
 .world[data-camera] { display: block; position: absolute; z-index: 1; inset: 0; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 

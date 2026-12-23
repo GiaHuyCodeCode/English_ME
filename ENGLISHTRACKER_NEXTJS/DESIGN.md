@@ -228,13 +228,13 @@ Vocabulary practice is a turn-based pixel battle: hero on the left, boss on the 
 
 - **Content:** 100 heroes grouped into 16 fighting schools (`hero-schools.ts`, `hero-identity/`), 8 bosses (`boss-stages.ts`). A school sets tempo, hit effect, slash and entry.
 - **Art:** chibi heroes posed on a 64×48 canvas (`lib/hero-chibi.ts`); effects from the vendored MIT `lib/pixelfx` library, painted in a Web Worker with nearest-neighbour upscaling.
-- **Beats:** dash in, combo, flip back. Heavy blows add hit-stop, screen shake, a small camera zoom and knockdowns.
+- **Beats:** dash in, combo, flip back. Heavy blows add hit-stop and knockdowns; in Cinematic mode also screen shake and camera zoom.
 - **Ultimate:** arena dim, a hero cut-in on the hero's side with the technique name, multi-phase attack, final freeze with white outline, burst, ring and tint.
 - **Sound:** game SFX with a mute toggle (`lib/game-sfx.ts`).
 
 ### Performance rules
 - Keep the VFX canvas at one resolution (1×) for every move; never reallocate it mid-battle.
-- No arena zoom or letterbox during ultimates.
+- Camera zoom, pan and shake in Cinematic mode only; Normal keeps a fixed view. The camera moves one layer (`.world`), never the arena or the HUD. No letterbox during ultimates.
 - Overlay effects animate only `opacity` and `transform`.
 - Pre-warm pixel effects in the worker, and spread end-of-exchange state work over several frames.
 
