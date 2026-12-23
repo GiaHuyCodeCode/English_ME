@@ -40,6 +40,8 @@ export interface DuelLoopOptions {
   drawBoss: (now: number) => void;
   bossFrameRef: MutableRefObject<DuelFrame | null>;
   move: (el: HTMLElement, transform: string) => void;
+  /** Runs a reading of the arena with the camera out of the way. */
+  still?: <T>(read: () => T) => T;
   cue: (cue: DuelCue) => void;
   arenaRef: RefObject<HTMLElement>;
   heroRef: RefObject<HTMLElement>;
@@ -81,7 +83,8 @@ export function useDuelLoop(options: DuelLoopOptions) {
     const contacts = new Map<DuelPair, Contact>();
     let box: { width: number; home: number; hero: number; heroBox: { w: number; h: number; top: number }; bossBox: { w: number; h: number; top: number } } | null = null;
     /** Sizes only change with the arena's: read then, never inside the loop. */
-    const measure = () => {
+    const measure = () => (ref.current.still ?? ((read: () => void) => read()))(readBoxes);
+    const readBoxes = () => {
       const a = arena.getBoundingClientRect();
       const h = ref.current.heroCanvasRef.current?.getBoundingClientRect();
       const b = ref.current.bossCanvasRef.current?.getBoundingClientRect();

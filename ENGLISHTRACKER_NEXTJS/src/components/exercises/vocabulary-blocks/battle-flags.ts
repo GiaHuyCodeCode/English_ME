@@ -11,3 +11,15 @@ export function classicBattle(): boolean {
     return false;
   }
 }
+
+/** `?cam=1` tries the moving camera and the screen shake of real blows; `?cam=0` goes back to the fixed one. */
+export function cameraTrial(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const asked = new URLSearchParams(window.location.search).get('cam');
+    if (asked === '1' || asked === '0') window.sessionStorage.setItem('battle-cam', asked);
+    return window.sessionStorage.getItem('battle-cam') === '1';
+  } catch {
+    return false;
+  }
+}

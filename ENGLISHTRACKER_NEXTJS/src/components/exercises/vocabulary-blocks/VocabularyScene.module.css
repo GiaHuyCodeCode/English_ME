@@ -58,6 +58,10 @@
   pointer-events: none;
 }
 
+/* The camera's layer (battle-camera.ts, ?cam=1 trial). Off, the box is not there for layout or stacking. */
+.world { display: contents; }
+.world[data-camera] { display: block; position: absolute; z-index: 1; inset: 0; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+
 /* One painted stage: cover keeps its pixels square. */
 .backdrop {
   z-index: 0;
@@ -1573,6 +1577,10 @@
 .arena[data-moment='counter'] { --moment: #7ee0a1; }
 .arena[data-moment='break'] { --moment: #ff9b73; }
 .arena:is([data-moment='parry'], [data-moment='counter'], [data-moment='break']) .momentVeil { opacity: .62; }
+/* Zoomed in, the veil's edge is out of the picture: the screen keeps its own. */
+.world[data-camera] .momentVeil { box-shadow: none; }
+.momentEdge { position: absolute; z-index: 2; inset: 0; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--moment, transparent), inset 0 0 34px var(--moment, transparent); transition: opacity .28s ease-out; }
+.arena:is([data-moment='parry'], [data-moment='counter'], [data-moment='break']) .momentEdge { opacity: .62; }
 /* The weak point: its core, laid open. */
 .weakCore { position: absolute; z-index: 1; left: 48%; top: 66%; width: 15%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0 18%, #ffd0a8 34%, #ff7a3d 62%, transparent 72%); animation: weakCore .7s ease-in-out infinite alternate; }
 @keyframes weakCore { from { transform: scale(.8); opacity: .75; } to { transform: scale(1.2); opacity: 1; } }

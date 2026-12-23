@@ -109,7 +109,8 @@ import { hurtStyleOf } from '@/lib/hero-3d/hero-hurt-3d';
 import { WARRIOR_WEAPON } from '@/lib/warrior-weapons';
 import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
-import { classicBattle } from './battle-flags';
+import { cameraTrial, classicBattle } from './battle-flags';
+import { SHAKE, cameraTransform, easeCamera, newCamera, shakeCamera, shotFor, type ShotKind } from './battle-camera';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
 import { lockPageScroll } from '@/lib/keyboard-scroll-lock';
@@ -485,6 +486,23 @@ export default function VocabularyScene({
   const frameGuardRef = useRef(createFrameGuard());
   const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
+  /** Everything the camera moves (stage, fighters, effects); the HUD is outside it. */
+  const worldRef = useRef<HTMLDivElement>(null);
+  const camRef = useRef(newCamera());
+  /** What the running exchange wants the camera to show. */
+  const camFightRef = useRef<{ kind: ShotKind; heroX: number; bossX: number; hits: number }>({ kind: 'rest', heroX: 0.22, bossX: 0.78, hits: 0 });
+  /** Positions are measured in the arena's own space: the camera steps aside for the reading. */
+  const cameraStill = useRef(<T,>(read: () => T): T => {
+    const world = worldRef.current;
+    const was = world?.style.transform ?? '';
+    if (!world || !was || was === 'none') return read();
+    world.style.transform = 'none';
+    try {
+      return read();
+    } finally {
+      world.style.transform = was;
+    }
+  }).current;
   const heroContainerRef = useRef<HTMLDivElement>(null);
   const heroGroundRef = useRef<HTMLSpanElement | null>(null);
   const bossContainerRef = useRef<HTMLDivElement>(null);
@@ -960,6 +978,8 @@ export default function VocabularyScene({
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
   useEffect(() => setClassic(classicBattle()), []);
+  const [camTrial, setCamTrial] = useState(false);
+  useEffect(() => setCamTrial(cameraTrial()), []);
   // The boss's painted look (cracks, rage) is held while an exchange plays: a hit that crosses a damage
   // threshold would otherwise need every pose of the new look painted on the main thread mid-fight. The
   // new look lands once the exchange is over, and the warm-up below then paints it while idle.
@@ -1074,6 +1094,8 @@ export default function VocabularyScene({
     && !slowMotion && !killed('duel') && getBattleTuning().heroArtStyle === 'roblox3d';
   const duelling = duelReady && !driving && !exchangePending && !heroHurting && !knockedDown && !finished && !victoryGroove && !transformFx;
   const fightStyle = hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[displayWarriorId ?? '']);
+  // ?cam=1 trial: the camera moves only where the duel plays, so whatever turns that off keeps the old fixed view.
+  const cameraOn = camTrial && duelReady;
   /** The last word was parried: a right answer to this one is a counter. */
   const [counterArmed, setCounterArmed] = useState(false);
   const answering = !combatPhase && effectivePhase !== 'review' && !finished;
@@ -1119,8 +1141,12 @@ export default function VocabularyScene({
     drawBoss: (now) => drawBossRef.current(now),
     bossFrameRef: duelBossRef,
     move: setTransform,
+    still: cameraStill,
     // The word being read always comes first.
-    cue: (cue) => { if (cue !== 'key' && !duelFactsRef.current.listening) audioManager.playBattleCue(cue); },
+    cue: (cue) => {
+      if (cue === 'slam' && cameraOn) shakeCamera(camRef.current, SHAKE.slam, performance.now());
+      if (cue !== 'key' && !duelFactsRef.current.listening) audioManager.playBattleCue(cue);
+    },
     arenaRef, heroRef: heroContainerRef, bossRef: bossContainerRef, heroCanvasRef, bossCanvasRef: bossRef, fxCanvasRef: duelFxRef,
   });
   duelRoarRef.current = () => { if (duelReady) duel.director.current?.roar(); };
@@ -1145,6 +1171,34 @@ export default function VocabularyScene({
     placeFx({ fxCanvasRef: duelFxRef, move: setTransform }, x, y);
     duel.fx.current?.add(kind, performance.now(), color);
   };
+
+  // The camera has its own loop: it keeps easing and shaking through a hit-stop and after an exchange ends.
+  useEffect(() => {
+    const world = worldRef.current;
+    if (!cameraOn || !world) return;
+    const cam = camRef.current;
+    let rafId = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const dt = last ? now - last : 16;
+      last = now;
+      const { moment: held, answering: open, keys } = duelFactsRef.current;
+      const fight = camFightRef.current;
+      const kind: ShotKind = drivingRef.current ? fight.kind
+        : held === 'parry' || held === 'counter' || held === 'break' ? held
+          : open && keys === 0 ? 'duel' : 'rest';
+      easeCamera(cam, shotFor(kind, fight.heroX, fight.bossX, fight.hits), dt);
+      const { width, height } = arenaSizeRef.current;
+      setTransform(world, cameraTransform(cam, width, height, now));
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      Object.assign(cam, newCamera());
+      setTransform(world, 'none');
+    };
+  }, [cameraOn]);
 
   // Hero Living Rhythm loop (~13 fps throttled rAF, 0 WebGL realtime in rAF).
   const livingInputsRef = useRef({
@@ -1594,9 +1648,7 @@ export default function VocabularyScene({
       setHeroHurting(false);
     }
     resetTransforms();
-    const arenaBox = arenaEl?.getBoundingClientRect();
-    const heroBox = heroCanvasRef.current?.getBoundingClientRect();
-    const bossBox = (bossRef.current ?? bossEl)?.getBoundingClientRect();
+    const [arenaBox, heroBox, bossBox] = cameraStill(() => [arenaEl, heroCanvasRef.current, bossRef.current ?? bossEl].map((el) => el?.getBoundingClientRect()));
     // A re-run mid-exchange (e.g. the keyboard closing) resumes the combo instead of replaying it from the start.
     const freshExchange = exchangeStartRef.current.key !== exchangeKey;
     // Cleared only on a new exchange: dropping it earlier would restart the shattered title's animation.
@@ -1861,12 +1913,14 @@ export default function VocabularyScene({
         if (bossEl) setTransform(bossEl, `translate3d(${(duelFrom.bossDx + act.thrown * bossWidthPx).toFixed(2)}px, 0px, 0)`);
         duelBossRef.current = act.boss;
         drawBossFrame(now);
+        camFightRef.current = { kind: 'strike', heroX: heroBaseX + heroX / width, bossX: bossBaseX + duelFrom.bossDx / width, hits: 0 };
         const ctx = heroCanvasRef.current?.getContext('2d');
         if (ctx) drawHeroCombatSprite(ctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, duelFrame: act.hero, mirror: act.turned });
         heroDirty = true;
         const share = (ms - PRELUDE_FREEZE_MS) / (PRELUDE_MS[prelude] - PRELUDE_FREEZE_MS);
         if (!duelFromRef.current.cued && (look.fxAt === 0 || share >= look.fxAt)) {
           duelFromRef.current.cued = true;
+          if (cameraOn) shakeCamera(camRef.current, SHAKE.finisher, now);
           const onBoss = prelude === 'counter' || prelude === 'break';
           spentFx(look.fx, onBoss ? heroBaseX * width + middle : duelFrom.contactX, duelFrom.contactY, look.color);
         }
@@ -1988,6 +2042,11 @@ export default function VocabularyScene({
       }
       const bossDx = (snapshot.bossX - bossBaseX) * width + (start.from ? start.from.bossDx * carry * carry : 0);
       const bossDy = snapshot.bossYOffset * height;
+      const landed = posing || (Boolean(timeline) && snapshot.hitIndex >= (timeline?.hitAt.length ?? 0));
+      camFightRef.current = {
+        kind: wrong ? 'hurt' : progress >= 1 ? 'rest' : ultiMove ? (gathering ? 'gather' : landed ? 'blast' : 'ulti') : landed ? 'rest' : 'combo',
+        heroX: snapshot.heroX, bossX: snapshot.bossX, hits: snapshot.hitIndex,
+      };
 
       if (heroEl) {
         let pose = '';
@@ -2011,7 +2070,8 @@ export default function VocabularyScene({
       };
       bossAt(now < recoilAt + RECOIL_MS ? recoilPx * (1 - Math.max(0, now - recoilAt) / RECOIL_MS) ** 2 : 0);
       if (arenaEl) {
-        // Screen shake is off everywhere: moving the whole arena stalls Safari (it re-composites every canvas in it).
+        // The arena itself never moves: that stalled Safari (it re-composites every canvas in it). Screen shake is the
+        // camera's (?cam=1 trial): it moves the world layer inside the arena.
         setTransform(arenaEl, 'translate3d(0px, 0px, 0)');
       }
 
@@ -2114,6 +2174,10 @@ export default function VocabularyScene({
         }
         const lastBlow = wrong || snapshot.hitIndex === timeline?.hitAt.length;
         if (lastBlow) strikeMarks(now);
+        if (cameraOn && !skipped) {
+          const px = wrong ? (bossUltimate ? SHAKE.bossUlti : SHAKE.hurt) : !lastBlow ? SHAKE.hit : ultiMove ? SHAKE.ulti : SHAKE.finisher;
+          shakeCamera(camRef.current, px, now);
+        }
         if (arenaBox && bossBox && !skipped) {
           const at = { x: bossBox.left - arenaBox.left + bossBox.width * 0.42 + bossDx, y: bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy };
           if (start.blocks && snapshot.hitIndex === 1) spentFx('clash', at.x, at.y, warriorColor);
@@ -2299,7 +2363,7 @@ export default function VocabularyScene({
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway, fxTuning?.staggerMaxMs]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway, fxTuning?.staggerMaxMs, cameraOn]);
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
@@ -2325,11 +2389,6 @@ export default function VocabularyScene({
         data-phase-entry={phaseFx ? true : undefined}
         data-overtake={raceLine ? true : undefined}
       >
-        <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
-        {/* A hero's domain during its ultimate: above the backdrop, below the fighters. */}
-        <canvas ref={domainRef} className={styles.domain} aria-hidden="true" />
-        <span className={styles.momentVeil} aria-hidden="true" />
-
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
         </p>
@@ -2397,6 +2456,12 @@ export default function VocabularyScene({
             <span style={{ transform: `scaleX(${ultiCharge})` }} />
           </div>
         )}
+        {/* What the camera moves. Without the ?cam=1 trial this box is not there for layout (display: contents). */}
+        <div ref={worldRef} className={styles.world} data-camera={cameraOn || undefined}>
+        <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
+        {/* A hero's domain during its ultimate: above the backdrop, below the fighters. */}
+        <canvas ref={domainRef} className={styles.domain} aria-hidden="true" />
+        <span className={styles.momentVeil} aria-hidden="true" />
         <div
           data-phase={effectivePhase}
           data-driving={driving || undefined}
@@ -2485,6 +2550,8 @@ export default function VocabularyScene({
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} domainCanvas={domainRef} />
         <canvas ref={duelFxRef} width={DUEL_FX.w} height={DUEL_FX.h} className={styles.duelFx} aria-hidden="true" />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
+        </div>
+        {cameraOn && <span className={styles.momentEdge} aria-hidden="true" />}
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
         {overlay}
         {cutawayRun && (
