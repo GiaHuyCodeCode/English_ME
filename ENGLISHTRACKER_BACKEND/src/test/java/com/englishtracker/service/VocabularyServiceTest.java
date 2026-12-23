@@ -185,4 +185,42 @@ class VocabularyServiceTest {
         assertEquals("again", VocabularyService.guardRating("again", 3, false), "class-mode replay is unchanged");
         assertEquals("good", VocabularyService.guardRating("good", 3, true));
     }
+
+    @Test
+    void anOldStudentReviewingLateMovesTheNextReviewsFromTheDayTheyReallyReviewed() {
+        StudentEntity student = new StudentEntity();
+        student.setId(UUID.randomUUID());
+        student.setSrsMode("personal");
+        VocabCardEntity word = card("apple");
+        // Learned under the class calendar, first review due 02/12, but only reviewed on 20/12.
+        VocabProgressEntity item = new VocabProgressEntity();
+        item.setStudent(student);
+        item.setWord(word);
+        item.setStage((short) 1);
+        item.setIntervalDays(1);
+        item.setRepetitions(1);
+        item.setLastReviewed(Instant.parse("2026-12-01T10:00:00Z"));
+        item.setNextReviewDate(Instant.parse("2026-12-02T10:00:00Z"));
+        when(cards.findAllById(any())).thenReturn(List.of(word));
+        when(progress.findByStudentIdWithRefs(student.getId())).thenReturn(List.of(item));
+
+        reviewOn(student, word, "2026-12-20T03:00:00Z");
+        assertEquals(2, item.getStage());
+        assertEquals(Instant.parse("2026-12-23T03:00:00Z"), item.getNextReviewDate(), "3 days after the late review");
+
+        reviewOn(student, word, "2026-12-25T03:00:00Z"); // late again: due on 23/12
+        assertEquals(3, item.getStage());
+        assertEquals(Instant.parse("2027-01-01T03:00:00Z"), item.getNextReviewDate(), "7 days after the second late review");
+    }
+
+    private void reviewOn(StudentEntity student, VocabCardEntity word, String at) {
+        var session = mock(com.englishtracker.entity.VocabularyReviewSession.class);
+        var answer = mock(com.englishtracker.dto.TrackingAndVocabDtos.SessionAnswerResult.class);
+        when(answer.cardId()).thenReturn(word.getId());
+        when(answer.isCorrect()).thenReturn(true);
+        when(session.getId()).thenReturn(UUID.randomUUID());
+        when(session.getAnswers()).thenReturn(List.of(answer));
+        when(session.getCompletedAt()).thenReturn(Instant.parse(at));
+        vocabulary.recordSessionReviews(student, session);
+    }
 }

@@ -16,8 +16,7 @@ import {
 } from 'recharts';
 import { deleteStudent, getStudentNames, getStudents, isPersonalStudent } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
-import { isLessonOwed } from '@/lib/catchup';
-import { buildAttentionList, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
+import { buildAttentionList, buildDailyProgress, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { StudentNameLink } from '@/components/teacher/student/StudentNameLink';
@@ -127,30 +126,19 @@ function TeacherOverviewContent() {
   };
   const dailyLabel = dailyDate.split('-').reverse().join('/');
   const assignmentsOfDay = assignments.filter((a) => a.createdAt && toLocalDateString(a.createdAt) === dailyDate);
-  const assignmentIdsOfDay = new Set(assignmentsOfDay.map((a) => a.id));
-  const doneByStudent = new Map<string, Set<string>>();
-  submissions.forEach((s) => {
-    if (s.isTeacherSynced || !s.id || Number(s.durationMs) <= 0) return;
-    // A submission counts on the day its assignment was given (not the day it was handed in).
-    if (!assignmentIdsOfDay.has(s.assignmentId)) return;
-    if (!doneByStudent.has(s.studentName)) doneByStudent.set(s.studentName, new Set());
-    doneByStudent.get(s.studentName)!.add(s.assignmentId);
-  });
-  getStudentNames().forEach((name) => {
-    if (!doneByStudent.has(name)) doneByStudent.set(name, new Set());
-  });
   // A student who joined after a lesson was given does not owe it (same rule as the student's own page), so their target is smaller.
   // Only students on their own (personal) path are judged from their join day; the others owe every lesson as before.
   const personalMode = true;
   const joinedAt: Record<string, string | undefined> = {};
   getStudents().forEach((st) => { if (isPersonalStudent(st)) joinedAt[st.name] = st.createdAt; });
-  const dailyProgress = Array.from(doneByStudent.entries())
-    .map(([name, set]) => ({
-      name,
-      done: set.size,
-      target: assignmentsOfDay.filter((a) => isLessonOwed(a, { personal: personalMode, joinedAt: joinedAt[name] }, toLocalDateString)).length,
-    }))
-    .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
+  const dailyProgress = buildDailyProgress({
+    studentNames: getStudentNames(),
+    assignments,
+    submissions: submissions.filter((s) => s.id),
+    day: dailyDate,
+    toDay: toLocalDateString,
+    joinedAt,
+  });
   const totalDoneToday = dailyProgress.reduce((sum, row) => sum + row.done, 0);
   const dailyTarget = assignmentsOfDay.length;
 
@@ -322,7 +310,7 @@ function TeacherOverviewContent() {
             <CardTitle>Bài tập đã làm trong ngày</CardTitle>
             <CardDescription>
               {dailyTarget > 0
-                ? `${dailyTarget} bài tập được giao ngày ${dailyLabel}. Bài nộp tính vào ngày bài được giao.`
+                ? `${dailyTarget} bài tập được giao ngày ${dailyLabel}. Bài nộp tính vào ngày bài được giao, bài bù tính vào ngày học viên làm.`
                 : 'Không có bài tập nào được tạo trong ngày này.'}
             </CardDescription>
           </div>
@@ -368,6 +356,7 @@ function TeacherOverviewContent() {
                       <StudentNameLink name={row.name} className="text-sm font-medium text-foreground truncate" />
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {row.catchup > 0 && <Badge variant="success">{row.catchup} bài bù</Badge>}
                       <span className="font-mono text-sm tabular-nums text-foreground">
                         {row.done}
                         {row.target > 0 && <span className="text-muted-foreground">/{row.target}</span>}
