@@ -13,6 +13,8 @@ Chưa kiểm tra: trận PvP và phòng PvP thật, cửa hàng Túi Mê có hà
 
 **Trạng thái: cả 16 mục dưới đây đã làm xong (23/12/2026).**
 
+Cập nhật sau góp ý: A2 bỏ hẳn tranh căn phòng và khung lớn. Đầu trang làm bài là một thanh trên mọi màn hình, hero của học viên đứng trên vạch tiến độ.
+
 ### Mức A: ảnh hưởng trực tiếp tới việc học hoặc hiểu sai số liệu
 
 | # | Màn hình | Vấn đề |
