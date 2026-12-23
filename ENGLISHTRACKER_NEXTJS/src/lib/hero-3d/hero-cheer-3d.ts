@@ -45,7 +45,7 @@ const TAU = Math.PI * 2;
 const still: Twirl = { x: 0, y: 0, reach: 1 };
 
 /** Turns the wrist so the weapon points the same way in the world however the arm is bent: 0 straight down, -1.57 level ahead. */
-const aimShaft = (k: BodyKey, pitch: number): BodyKey => aim(k, pitch + 1.45);
+const aim = (k: BodyKey, pitch: number): BodyKey => ({ ...k, wrist: pitch - k.spine[0] - k.armR[0] - k.elbowR });
 /** A shaft stood beside the hero: a loose grip leans its head outwards, clear of the hero's own (see the renderer's rest angles). */
 const stand = (k: BodyKey): BodyKey => {
   const grip = 0.25;
