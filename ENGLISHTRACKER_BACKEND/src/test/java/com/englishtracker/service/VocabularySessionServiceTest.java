@@ -474,6 +474,27 @@ class VocabularySessionServiceTest {
                 eq(Map.of("zoro", List.of(FIRST.id().toString(), SECOND.id().toString()))), any());
     }
 
+    @Test
+    void personalReviewIsPaidUnderALessonIdThatFitsTheDatabaseColumn() {
+        var rewards = mock(com.englishtracker.service.gacha.RewardService.class);
+        var service = new VocabularySessionService(mock(VocabularyService.class), mock(VocabularyReviewSessionRepository.class),
+                mock(VocabCardRepository.class), mock(VocabProgressRepository.class), mock(AssignmentRepository.class),
+                mock(SubmissionRepository.class), mock(StudentRepository.class), mock(GhostPaceConfigRepository.class),
+                mock(JdbcTemplate.class));
+        service.setRewards(rewards);
+        var student = student("Personal");
+        var session = new VocabularyReviewSession(student, null, "dictation",
+                VocabularySessionService.wordSet(List.of(FIRST.word())), List.of(FIRST), Instant.now().minusSeconds(5));
+        VocabularySessionService.complete(session, List.of(new SessionAnswer(FIRST.id(), List.of(FIRST.word()))), null, Instant.now());
+
+        service.awardPracticeSession(student, session, Instant.now());
+
+        var lesson = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(rewards).awardSession(any(), any(), any(), lesson.capture(), anyInt(), anyInt(), any());
+        // practice_attempts.lesson_id is VARCHAR(64): a longer id rolls the whole submission back.
+        assertTrue(lesson.getValue().length() <= 64, "lesson id has " + lesson.getValue().length() + " characters");
+    }
+
     private static VocabCardDto card(String word) {
         return new VocabCardDto(UUID.randomUUID(), word, null, List.of(), "", "", null, Instant.now());
     }

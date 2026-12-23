@@ -563,7 +563,9 @@ public class VocabularySessionService {
         if (dailyGoal != null && correct > 0) {
             dailyGoal.addCorrectWords(student.getId(), correct, com.englishtracker.service.gacha.GachaDays.dayOf(at));
         }
-        String lesson = session.getAssignmentId() != null ? session.getAssignmentId() : "deck:" + session.getWordSet();
+        // The word-set hash already fills practice_attempts.lesson_id (64 characters): any prefix makes the insert fail
+        // and rolls back the student's whole submission.
+        String lesson = session.getAssignmentId() != null ? session.getAssignmentId() : session.getWordSet();
         return rewards.awardSession(student.getId(), session.getId(),
                 allowQuest ? com.englishtracker.service.gacha.RewardService.SessionKind.QUEST
                            : com.englishtracker.service.gacha.RewardService.SessionKind.PRACTICE,
