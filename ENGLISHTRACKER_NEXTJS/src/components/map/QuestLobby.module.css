@@ -275,16 +275,26 @@
 
 @media (max-width: 680px) {
   .lobby { padding: 16px 12px 32px; }
-  .tools { width: 100%; }
-  .map { --info-x: 25%; --missions-x: 75%; --king-x: 50%; --lessons-x: 25%; --quickstudy-x: 75%; --station-y: 20%; --vocabulary-y: 47%; --prop: 92px; }
-  .leaderboard { --row-y: 74%; }
+  /* Title with help and sign-out beside it, then one row of tools: the map starts in the first quarter of the screen. */
+  .header { gap: 8px; margin-bottom: 12px; }
+  .tools { display: contents; }
+  .titleBlock { flex: 1 1 calc(100% - 112px); }
+  .titleBlock .intro, .toolText, .hudButton :global([data-tool-text]) { display: none; }
+  .header .cornerTool { order: 1; width: 44px; padding: 0; justify-content: center; }
+  .tools > * { order: 2; }
+  .coinPill, .bagButton { padding-inline: 10px; }
+  .kingLine svg { flex: none; }
+  .kingLine span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avatar span { max-width: 44vw; }
+  .map { --info-x: 25%; --missions-x: 75%; --king-x: 50%; --lessons-x: 25%; --quickstudy-x: 75%; --station-y: 19%; --vocabulary-y: 43%; --prop: 92px; }
+  .leaderboard { --row-y: 66%; }
   .room { height: 640px; }
   .wall { height: 12%; }
   .rug { inset: 12% 30% 0; }
   .avatar canvas { max-width: 40px; max-height: 56px; }
   .station { width: 46%; min-width: 0; }
   .stationLabel { font-size: 0.8125rem; padding-inline: 10px; }
-  .panel { inset: auto 0 0; transform: none; width: 100%; max-width: none; max-height: 78dvh; border-radius: 14px 14px 0 0; }
+  .titleBlock .honorStrip { display: none; } /* the ranking panel lists them; on phones the map needs the room */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -306,6 +316,16 @@
   margin: 0;
   padding: clamp(16px, 3vw, 24px);
 }
+
+/* A sheet from the bottom edge on phones. It must follow the base rule above or that one wins. */
+@media (max-width: 680px) {
+  .panel { inset: auto 0 0; transform: none; width: 100%; max-width: none; max-height: 88dvh; border-radius: 14px 14px 0 0; }
+}
+@media (min-width: 681px) { .panel.nightPanel { width: min(calc(100vw - 32px), 880px); max-height: min(90dvh, 860px); border-radius: 13px; } }
+/* The ranking is a scene inside the hall, so its panel stays in the night palette */
+.nightPanel { color: #f8f1e5; background: #171c30; border: 1px solid #454c6b; }
+.nightPanel .closeButton:hover { background: #20263f; }
+.nightPanel :is(a, button):focus-visible { outline-color: #f1c583; }
 
 .panelHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .closeButton { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 6px; }
@@ -337,27 +357,6 @@
 .link:hover { background: #eedbc1; }
 .panel :is(a, button):focus-visible { outline: 2px solid #754925; outline-offset: 2px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.king { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.king svg { color: #89531f; }
-.challenge { padding: 12px; border: 1px solid #d4b692; background: #f3e5cd; }
-.challenge .link { margin-top: 6px; }
-
-.ranks { padding: 0; margin-block: 12px 0; }
-
-.ranks li {
-  display: grid;
-  grid-template-columns: 3ch auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  padding-inline: 8px;
-  border-top: 1px solid #ded0bb;
-  overflow-wrap: anywhere;
-}
-
-.rankNumber { color: #754925; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ownRank { background: #eee0cb; }
-
-
 .missionBoard {
   display: flex;
   flex-direction: column;
@@ -632,10 +631,9 @@
 
 
 .honorStrip { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.honorStrip li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid #8a6a3c; border-radius: 999px; background: rgba(241, 197, 131, 0.14); color: #f1c583; font-size: 0.72rem; }
+.honorStrip li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid #8a6a3c; border-radius: 999px; background: rgba(241, 197, 131, 0.14); color: #f1c583; font-size: 0.75rem; }
 .honorStrip strong { color: #ffe4a9; }
 .walkerCrown { display: inline; margin-right: 3px; color: #f1c583; }
-.honorBanner { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid #c79a4a; background: #f6dfaa; color: #5b3a1c; font-size: 0.8rem; }
 
 .aura_gold { --aura: #f1c583; }
 .aura_rose { --aura: #ff8fb8; }
@@ -646,10 +644,11 @@
 :is(.aura_gold, .aura_rose, .aura_sky, .aura_silver, .aura_bronze) img {
   filter: drop-shadow(0 0 6px var(--aura)) drop-shadow(0 0 14px var(--aura));
 }
-.avatar .walkerTitle { display: block; margin-top: 2px; padding: 1px 6px; border: 1px solid var(--aura, #f1c583); border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: var(--aura, #f1c583); font-size: 0.62rem; font-weight: 700; white-space: nowrap; }
-.auraPicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border: 1px dashed #c79a4a; font-size: 0.78rem; color: #5b3a1c; }
-.auraSwatch { padding: 2px 10px; border: 2px solid transparent; border-radius: 999px; font-size: 0.75rem; font-weight: 700; cursor: pointer; color: #2b1b0c; }
-.auraSwatch[aria-pressed='true'] { border-color: #2b1b0c; }
+.avatar .walkerTitle { display: block; margin-top: 2px; padding: 1px 6px; border: 1px solid var(--aura, #f1c583); border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: var(--aura, #f1c583); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.auraPicker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 8px 0; border-top: 1px solid #333951; font-size: 0.8125rem; color: #c3c0d3; }
+.auraPicker > span { flex-basis: 100%; }
+.auraSwatch { min-height: 44px; padding: 0 16px; border: 2px solid #171c30; border-radius: 8px; font-size: 0.8125rem; font-weight: 700; cursor: pointer; color: #2b1b0c; }
+.auraSwatch[aria-pressed='true'] { outline: 2px solid #f8f1e5; }
 .swatch_gold { background: #f1c583; }
 .swatch_rose { background: #ff8fb8; }
 .swatch_sky { background: #7cc7ff; }
@@ -658,3 +657,10 @@
 }
 @keyframes auraPulse { 50% { filter: drop-shadow(0 0 9px var(--aura)) drop-shadow(0 0 22px var(--aura)); } }
 
+
+@media (max-width: 389px) {
+  .header { gap: 6px; }
+  .header h1 { font-size: 1.2rem; }
+  .coinPill, .bagButton, .hudButton { padding-inline: 8px; font-size: .8125rem; }
+  .bagButton svg { max-width: 24px; }
+}

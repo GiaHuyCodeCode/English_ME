@@ -9,15 +9,17 @@ import java.util.UUID;
 public final class Room {
     private final String code;
     private UUID hostId;
-    private final Visibility visibility;
-    private final PvpSource source;
-    private final String themeId;
+    private Visibility visibility;
+    private PvpSource source;
+    private String themeId;
     private final long createdAtMs;
+    /** Since when nothing has happened in the waiting room; an idle one is closed after a while. */
+    private long idleSinceMs;
     private RoomStatus status = RoomStatus.WAITING;
     private List<RoomPlayer> players = new ArrayList<>();
-    private final QuestionSettings settings;
-    private final RoomMode mode;
-    private final AuditionSong song;
+    private QuestionSettings settings;
+    private RoomMode mode;
+    private AuditionSong song;
 
     public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs) {
         this(code, hostId, visibility, source, themeId, createdAtMs, QuestionSettings.DEFAULT);
@@ -39,6 +41,17 @@ public final class Room {
         this.source = source;
         this.themeId = themeId;
         this.createdAtMs = createdAtMs;
+        this.idleSinceMs = createdAtMs;
+    }
+
+    /** The host changes what the room plays; the code, the host and the players stay. */
+    void configure(Visibility visibility, PvpSource source, String themeId, QuestionSettings settings, RoomMode mode, AuditionSong song) {
+        this.visibility = visibility;
+        this.source = source;
+        this.themeId = themeId;
+        this.settings = settings;
+        this.mode = mode;
+        this.song = song;
     }
 
     public String code() { return code; }
@@ -52,6 +65,8 @@ public final class Room {
     public AuditionSong song() { return song; }
     public int capacity() { return mode.capacity(); }
     public long createdAtMs() { return createdAtMs; }
+    public long idleSinceMs() { return idleSinceMs; }
+    public void idleSinceMs(long at) { this.idleSinceMs = at; }
     public RoomStatus status() { return status; }
     public void status(RoomStatus s) { this.status = s; }
     public List<RoomPlayer> players() { return Collections.unmodifiableList(players); }

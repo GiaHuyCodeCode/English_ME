@@ -4,8 +4,6 @@ import { drawHeroCombatSprite, type HeroCombatForm } from '../../../lib/pixel-sp
 import { drawHero3DFaceToCanvas, warmHero3DUltiFrames } from '../../../lib/hero-3d/registry';
 import { WARRIOR_WEAPON } from '../../../lib/warrior-weapons';
 import type { WarriorArchetypeId } from './combat-engine';
-import { drawBattleBoss } from './boss-art';
-import type { BossArchetypeId } from './boss-stages';
 import { scriptMs, type CinematicScript, type CutawayLayer } from './cinematic-director';
 
 /** A hidden tab stops rAF; the cut-away still has to end, so a timer this far past the script closes it. */
@@ -19,7 +17,6 @@ export function cutawayArtKey(layer: CutawayLayer): string | null {
     case 'sunwheel': return `sunwheel:${layer.color}`;
     case 'prop': return `prop:${layer.weapon}`;
     case 'hero': return `hero:${layer.eyes}`;
-    case 'boss': return layer.id ? `boss:${layer.id}` : null;
     default: return null;
   }
 }
@@ -168,14 +165,6 @@ function drawProp(ctx: CutawayArtContext): HTMLCanvasElement {
   return out;
 }
 
-function drawBoss(id: string): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 48;
-  drawBattleBoss(c, id as BossArchetypeId, 'idle', 0);
-  return c;
-}
-
 /** Draws what the script needs that is not cached yet. */
 export function prepareCutawayArt(script: CinematicScript, ctx: CutawayArtContext): CutawayArt {
   const art: CutawayArt = new Map();
@@ -188,7 +177,6 @@ export function prepareCutawayArt(script: CinematicScript, ctx: CutawayArtContex
     let bmp = cache.get(cacheKey);
     if (!bmp) {
       if (key.startsWith('sunwheel:')) bmp = drawSunwheel(key.slice(9));
-      else if (key.startsWith('boss:')) bmp = drawBoss(key.slice(5));
       else if (key.startsWith('hero:')) bmp = drawHero(ctx, key === 'hero:glow');
       else bmp = drawProp(ctx);
       cache.set(cacheKey, bmp);

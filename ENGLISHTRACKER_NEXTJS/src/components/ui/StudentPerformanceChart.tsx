@@ -4,7 +4,7 @@ import { useMemo, useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Submission, getStudentNames, getStudentColors } from '@/lib/local-store';
-import { toLocalDateString } from '@/lib/utils';
+import { buildDailyScores, hasDailyScores } from '@/lib/daily-scores';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -92,30 +92,11 @@ export function StudentPerformanceChart({ submissions, referenceDate }: Props) {
       }
     }
 
-    return dateObjs.map((targetDate) => {
-      const targetDateString = toLocalDateString(targetDate);
-      const dayName = targetDate.toLocaleDateString('vi-VN', { weekday: 'short' });
-      const shortDate = `${targetDate.getDate()}/${targetDate.getMonth() + 1}`;
-      const record: Record<string, string | number> = {
-        date: shortDate,
-        fullDate: `${dayName} (${shortDate})`,
-      };
-      students.forEach((s) => {
-        record[s] = 0;
-      });
-      submissions.forEach((sub) => {
-        if (!sub.submittedAt) return;
-        const subDateString = toLocalDateString(sub.submittedAt);
-        const subStName = String(sub.studentName || (sub as unknown as { student?: string }).student || '')
-          .trim()
-          .toLowerCase();
-        const matchedStudent = students.find((s) => s.trim().toLowerCase() === subStName);
-        if (subDateString === targetDateString && matchedStudent) {
-          record[matchedStudent] = Number(record[matchedStudent]) + (sub.score || 0);
-        }
-      });
-      return record;
-    });
+    return buildDailyScores(
+      dateObjs,
+      students,
+      submissions.map((sub) => ({ ...sub, studentName: sub.studentName || (sub as unknown as { student?: string }).student })),
+    );
   }, [submissions, students, currentRefDate, timeRange]);
 
   if (!isMounted) return <Skeleton className="h-80 w-full" />;
@@ -166,7 +147,9 @@ export function StudentPerformanceChart({ submissions, referenceDate }: Props) {
         />
       </div>
 
-      {submissions && submissions.length > 0 ? (
+      {hasDailyScores(data, students) ? (
+        <>
+        <p className="text-xs text-muted-foreground">Điểm trung bình mỗi ngày. Ngày không nộp bài để trống, không tính là 0 điểm.</p>
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 12, right: 16, left: 0, bottom: 4 }}>
@@ -186,6 +169,8 @@ export function StudentPerformanceChart({ submissions, referenceDate }: Props) {
               />
               <YAxis
                 width={44}
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
                 stroke="#7A8599"
                 fontSize={12}
                 tickLine={false}
@@ -209,7 +194,8 @@ export function StudentPerformanceChart({ submissions, referenceDate }: Props) {
               {students.map((studentName) => (
                 <Line
                   key={studentName}
-                  type="monotone"
+                  type="linear"
+                  connectNulls
                   dataKey={studentName}
                   name={studentName}
                   stroke={colorMap[studentName]}
@@ -221,6 +207,7 @@ export function StudentPerformanceChart({ submissions, referenceDate }: Props) {
             </LineChart>
           </ResponsiveContainer>
         </div>
+        </>
       ) : (
         <div className="h-56 flex items-center justify-center text-sm text-muted-foreground border border-dashed border-border rounded-md">
           Chưa có dữ liệu điểm trong khoảng thời gian này.

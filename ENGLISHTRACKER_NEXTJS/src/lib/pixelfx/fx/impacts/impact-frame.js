@@ -13,6 +13,7 @@ export const meta = {
   options: { palette: ["#000000", "#ffffff"], lines: 64, seed: 19 },
 };
 
+const WIDE = 480; // how far from the hit the burst is still drawn (the frame clips it)
 const FRAME = 1 / 30; // the beats are whole frames: 2 white, 2 inverted, 4 pulling out
 
 // burst lines: wedges aimed at the hit from past the edges, each its own width and reach, in angle order
@@ -77,9 +78,10 @@ export function create(o) {
       if (f >= 8) return;
       // two frames of ink on paper, two inverted, then paper lines pulling out over the scene
       const m = masks[f], inv = f === 2 || f === 3, ink = inv ? PAPER : INK, paper = inv ? INK : PAPER;
-      p.shade(x0, y0, x0 + W, y0 + H, (x, y) => {
-        const i = Math.floor(x - x0), j = Math.floor(y - y0);
-        if (i < 0 || j < 0 || i >= W || j >= H) return;
+      // an arena wider than the drawing: past its edge the lines run on straight out from the hit
+      p.shade(-WIDE, -WIDE, WIDE, WIDE, (x, y) => {
+        const out = Math.max(1, Math.abs(x) / (OX - 1), Math.abs(y) / (OY - 1));
+        const i = Math.floor(x / out - x0), j = Math.floor(y / out - y0);
         const v = m[j * W + i];
         return v === 1 ? ink : v === 2 ? (f < 4 ? paper : PAPER) : 0;
       });

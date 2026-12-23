@@ -703,7 +703,7 @@
     "id": "frost_demon_maid",
     "school": "devil",
     "work": "Re:Zero",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -752,7 +752,7 @@
     "id": "stone_empress",
     "school": "pirate",
     "work": "One Piece",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -766,7 +766,7 @@
     "id": "quantum_bunny",
     "school": "stars",
     "work": "Bunny Girl Senpai",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -780,7 +780,7 @@
     "id": "clock_spirit",
     "school": "domain",
     "work": "Date A Live",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -801,7 +801,7 @@
     "id": "storm_navigator",
     "school": "pirate",
     "work": "One Piece",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -843,7 +843,7 @@
     "id": "darling_pilot",
     "school": "machina",
     "work": "Darling in the FranXX",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -885,7 +885,7 @@
     "id": "cosplay_queen",
     "school": "stage",
     "work": "My Dress-Up Darling",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -920,7 +920,7 @@
     "id": "crimson_magus",
     "school": "archmage",
     "work": "Fate/stay night",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -948,7 +948,7 @@
     "id": "byakugan_princess",
     "school": "chakra",
     "work": "Naruto",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -962,14 +962,14 @@
     "id": "crimson_explosion",
     "school": "archmage",
     "work": "KonoSuba",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
     "id": "titania_knight",
     "school": "blades",
     "work": "Fairy Tail",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -997,7 +997,7 @@
     "id": "railgun_ace",
     "school": "academy",
     "work": "Certain Scientific Railgun",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {

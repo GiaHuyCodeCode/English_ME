@@ -11,7 +11,8 @@ import {
   Send,
   Loader2,
 } from 'lucide-react';
-import { audioManager } from '@/lib/audio';
+import { useSentenceAudio } from '@/hooks/useSentenceAudio';
+import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { usePhonetic } from '@/lib/usePhonetic';
 import { InterlinearPhoneticSentence } from '@/components/ui/InterlinearPhoneticSentence';
@@ -190,16 +191,8 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
 
   const { phonetic: displayPhonetic, loading: phoneticLoading } = usePhonetic(currentSentence?.text);
 
-  const handleSpeak = useCallback(
-    (text: string, audioUrl?: string, customStart?: number) => {
-      const start = customStart ?? currentSentence.startTime;
-      const nextSentence = sentences[currentIdxRef.current + 1];
-      const endTime = nextSentence?.startTime;
-
-      audioManager.speak(text, speed, audioUrl, start, endTime);
-    },
-    [speed, sentences, currentSentence]
-  );
+  const { play, stop: stopSample, source: audioSource } = useSentenceAudio();
+  const handleSpeak = useCallback((sentence: DictationSentence) => play(sentence, speed), [play, speed]);
 
   const releaseMicStream = useCallback(() => {
     if (micStreamRef.current) {
@@ -254,6 +247,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
 
   const handleRecordStart = async () => {
     if (!currentSentenceRef.current || phaseRef.current === 'recording' || !isSupported) return;
+    stopSample(); // the microphone must not hear the sample
 
     const ctx = getGlobalAudioContext();
     if (ctx && ctx.state === 'suspended') {
@@ -408,7 +402,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
     if (phase === 'recording') return;
     if (currentIdx < sentences.length - 1) {
       setCurrentIdx((prev) => prev + 1);
-      handleSpeak(sentences[currentIdx + 1].text, sentences[currentIdx + 1].audioUrl);
+      handleSpeak(sentences[currentIdx + 1]);
     } else {
       setIsFinished(true);
     }
@@ -417,7 +411,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
   const goToPrev = useCallback(() => {
     if (phase === 'recording' || currentIdx === 0) return;
     setCurrentIdx((prev) => prev - 1);
-    handleSpeak(sentences[currentIdx - 1].text, sentences[currentIdx - 1].audioUrl);
+    handleSpeak(sentences[currentIdx - 1]);
   }, [currentIdx, phase, handleSpeak, sentences]);
 
   useEffect(() => {
@@ -433,7 +427,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
       } else if (e.key === 'ArrowLeft') {
         goToPrev();
       } else if (e.key === 'Control') {
-        handleSpeak(currentSentence.text, currentSentence.audioUrl);
+        handleSpeak(currentSentence);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -571,7 +565,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[var(--tower-line)] pt-3 sm:justify-start">
             <button
               type="button"
-              onClick={() => handleSpeak(currentSentence.text, currentSentence.audioUrl)}
+              onClick={() => handleSpeak(currentSentence)}
               disabled={isRecording || phase === 'recording'}
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#836442] bg-[#322b39] px-3 text-sm font-semibold text-[color:var(--tower-gold)] hover:border-[var(--tower-gold)] disabled:opacity-45"
             >
@@ -579,6 +573,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
               Nghe câu mẫu
             </button>
             <TowerAudioMeter />
+            {audioSource === 'device' && <DeviceVoiceNotice />}
           </div>
         </div>
 

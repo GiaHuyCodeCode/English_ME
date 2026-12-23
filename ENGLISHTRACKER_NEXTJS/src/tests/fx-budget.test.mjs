@@ -26,10 +26,8 @@ test('effects that play together add up; effects that do not overlap do not', ()
 });
 
 test('no cinematic shot asks the effects worker for more than the ultimate budget', async () => {
-  const { BOSS_ARCHETYPES } = await import('../components/exercises/vocabulary-blocks/boss-stages.ts');
-  const { bossIntroScript, bossPhaseTwoScript, ultiCutawayScript } = await import('../components/exercises/vocabulary-blocks/cinematic-scripts.ts');
+  const { ultiCutawayScript } = await import('../components/exercises/vocabulary-blocks/cinematic-scripts.ts');
   const scripts = [
-    ...Object.keys(BOSS_ARCHETYPES).flatMap((id) => [bossIntroScript(id), bossPhaseTwoScript(id)]),
     ...Object.keys(HERO_IDENTITY).map((id) => ultiCutawayScript(id)),
   ];
   for (const script of scripts) for (const shot of script.shots) assert.ok(shot.costMs <= ULTI_PEAK_BUDGET_MS, `${script.id} ${shot.costMs}`);

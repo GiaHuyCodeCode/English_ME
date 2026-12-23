@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import type { AuditionLearn } from '@/lib/pvp/protocol';
+import { TTS_PREFIX } from '@/lib/pvp/speak-clip';
 import styles from './PvpArena.module.css';
 
 /** How long each slide stays before the next one slides in. */
@@ -10,25 +11,24 @@ export const SLIDE_MS = 2200;
 
 interface Slide { key: string; label: string; body: ReactNode }
 
-/** The example with the word itself picked out, bigger and bold, wherever it occurs (whole words only, any case). */
+/** The example with the word itself picked out, bigger and bold: where it occurs (whole words only, any case) and in any `___` blank the card was saved with. */
 export function highlightWord(example: string, word: string): ReactNode[] {
   const w = word.trim();
   if (!w) return [example];
   const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const parts = example.split(new RegExp(`(?<![\\p{L}\\p{N}-])(${escaped})(?![\\p{L}\\p{N}-])`, 'giu'));
-  return parts.map((part, i) => (i % 2 === 1 ? <strong key={i} className={styles.keyword}>{part}</strong> : part));
+  const parts = example.split(new RegExp(`(_{2,}|(?<![\\p{L}\\p{N}-])${escaped}(?![\\p{L}\\p{N}-]))`, 'giu'));
+  return parts.map((part, i) => (i % 2 === 1 ? <strong key={i} className={styles.keyword}>{part.startsWith('__') ? w : part}</strong> : part));
 }
 
 /** Which slides a card can give, in the order they appear. `skip` leaves out the kind the word was tested with. */
 export function slidesFor(learn: AuditionLearn, skip: string | null, play: (url: string) => void): Slide[] {
   const out: Slide[] = [];
-  const hasAudio = Boolean(learn.audioUrl);
-  if ((learn.phonetic || hasAudio) && skip !== 'PHONETIC' && skip !== 'PRONUNCIATION' && skip !== 'AUDIO') {
+  if ((learn.phonetic || learn.word) && skip !== 'PHONETIC' && skip !== 'PRONUNCIATION' && skip !== 'AUDIO') {
     out.push({
       key: 'phonetic', label: 'Phiên âm',
       body: <>
         <span className={styles.slideBig}>{learn.phonetic ?? learn.word}</span>
-        {hasAudio && <button type="button" aria-label="Nghe phát âm" className="ml-2 inline-grid h-8 w-8 place-items-center rounded-full border border-white/60 align-middle" onClick={() => play(learn.audioUrl as string)}><Volume2 size={15} aria-hidden="true" /></button>}
+        {learn.word && <button type="button" aria-label="Nghe phát âm" className="ml-2 inline-grid h-8 w-8 place-items-center rounded-full border border-white/60 align-middle" onClick={() => play(`${TTS_PREFIX}${learn.word}`)}><Volume2 size={15} aria-hidden="true" /></button>}
       </>,
     });
   }

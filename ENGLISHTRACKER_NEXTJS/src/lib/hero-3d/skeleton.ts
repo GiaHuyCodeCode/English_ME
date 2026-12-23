@@ -11,6 +11,10 @@ export interface Hero3DSkeleton {
   chest: THREE.Group;
   head: THREE.Group;
   eyesGroup: THREE.Group;
+  /** The hero's own mouth, and the open one and shut eyes that stand in while it laughs. */
+  mouth: THREE.Object3D;
+  laughMouth: THREE.Object3D;
+  laughEyes: THREE.Object3D;
   hairSocket: THREE.Group;
   headgearSocket: THREE.Group;
   capeSocket: THREE.Group;
@@ -23,6 +27,11 @@ export interface Hero3DSkeleton {
   handOrbR: THREE.Mesh;
   legL: THREE.Group;
   legR: THREE.Group;
+  /** Children of the arms and legs: bending them folds the forearm (with hand and weapon) or the shin and boot. */
+  elbowL: THREE.Group;
+  elbowR: THREE.Group;
+  kneeL: THREE.Group;
+  kneeR: THREE.Group;
   slashArcMesh: THREE.Mesh;
   groundRingMesh: THREE.Mesh;
   ultiDomainMesh: THREE.Mesh;
@@ -45,6 +54,30 @@ export interface BaseBodyColors {
   paletteHot?: string;
   paletteDark?: string;
   feminine?: boolean;
+}
+
+/** Joint height inside the arm or leg group. */
+const ELBOW_Y = -0.18;
+const KNEE_Y = -0.22;
+
+/**
+ * Gear is authored against a straight limb. Anything at or below the joint moves to the joint's group, keeping its
+ * place, so it follows the bend without any per-hero edits. Call once, after all gear is on.
+ */
+export function bindLimbGear(rig: Hero3DSkeleton): void {
+  const limbs = [
+    [rig.armL, rig.elbowL],
+    [rig.armR, rig.elbowR],
+    [rig.legL, rig.kneeL],
+    [rig.legR, rig.kneeR],
+  ] as const;
+  for (const [limb, joint] of limbs) {
+    for (const child of [...limb.children]) {
+      if (child === joint || child.userData.upperLimb || child.position.y > joint.position.y) continue;
+      child.position.y -= joint.position.y;
+      joint.add(child);
+    }
+  }
 }
 
 /**
@@ -107,23 +140,30 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
   const buildArm = (x: number) => {
     const arm = new THREE.Group();
     arm.position.set(x, 0.22, 0);
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.38, 0.22), sleeveMat);
-    upper.position.set(0, -0.16, 0);
+    const elbow = new THREE.Group();
+    elbow.position.set(0, ELBOW_Y, 0);
+    // The two halves overlap a little so a bent elbow shows no gap; the forearm is a hair thinner to avoid z-fighting.
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.22), sleeveMat);
+    upper.position.set(0, -0.09, 0);
+    upper.userData.upperLimb = true;
+    const fore = new THREE.Mesh(new THREE.BoxGeometry(0.214, 0.2, 0.214), sleeveMat);
+    fore.position.set(0, -0.07, 0);
     const hand = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), skinMat);
-    hand.position.set(0, -0.4, 0);
+    hand.position.set(0, -0.4 - ELBOW_Y, 0);
     const weaponSocket = new THREE.Group();
-    weaponSocket.position.set(0, -0.42, 0.06);
+    weaponSocket.position.set(0, -0.42 - ELBOW_Y, 0.06);
     const handOrb = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.22, 1),
       new THREE.MeshBasicMaterial({ color: hotCol, transparent: true, opacity: 0.85 })
     );
-    handOrb.position.set(0, -0.45, 0.08);
+    handOrb.position.set(0, -0.45 - ELBOW_Y, 0.08);
     handOrb.visible = false;
-    arm.add(upper, hand, weaponSocket, handOrb);
+    elbow.add(fore, hand, weaponSocket, handOrb);
+    arm.add(upper, elbow);
     if (colors.armScale && colors.armScale !== 1) {
       arm.scale.setScalar(colors.armScale);
     }
-    return { arm, weaponSocket, handOrb };
+    return { arm, elbow, weaponSocket, handOrb };
   };
   const left = buildArm(-0.44);
   const right = buildArm(0.44);
@@ -132,15 +172,21 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
   const buildLeg = (x: number) => {
     const leg = new THREE.Group();
     leg.position.set(x, -0.02, 0);
-    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.26), pantsMat);
-    thigh.position.set(0, -0.18, 0);
+    const knee = new THREE.Group();
+    knee.position.set(0, KNEE_Y, 0);
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.26), pantsMat);
+    thigh.position.set(0, -0.13, 0);
+    thigh.userData.upperLimb = true;
+    const shin = new THREE.Mesh(new THREE.BoxGeometry(0.232, 0.18, 0.25), pantsMat);
+    shin.position.set(0, -0.06, 0);
     const boot = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.24, 0.32), bootMat);
-    boot.position.set(0, -0.44, 0.03);
-    leg.add(thigh, boot);
-    return leg;
+    boot.position.set(0, -0.44 - KNEE_Y, 0.03);
+    knee.add(shin, boot);
+    leg.add(thigh, knee);
+    return { leg, knee };
   };
-  const legL = buildLeg(-0.17);
-  const legR = buildLeg(0.17);
+  const { leg: legL, knee: kneeL } = buildLeg(-0.17);
+  const { leg: legR, knee: kneeR } = buildLeg(0.17);
   hips.add(legL, legR);
 
   // 1. Slash Arc FX
@@ -182,6 +228,9 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
     chest,
     head,
     eyesGroup,
+    mouth: head.getObjectByName('mouth')!,
+    laughMouth: head.getObjectByName('laughMouth')!,
+    laughEyes: head.getObjectByName('laughEyes')!,
     hairSocket,
     headgearSocket,
     capeSocket,
@@ -194,6 +243,10 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
     handOrbR: right.handOrb,
     legL,
     legR,
+    elbowL: left.elbow,
+    elbowR: right.elbow,
+    kneeL,
+    kneeR,
     slashArcMesh,
     groundRingMesh,
     ultiDomainMesh,

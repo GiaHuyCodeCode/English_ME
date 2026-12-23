@@ -16,12 +16,8 @@ export interface BattleProfile {
   /** Pause the lesson clock for the boss stage-clear ultimate. */
   stageClearPause: boolean;
   battleMusic: boolean;
-  /** Cut-away that introduces a boss. */
-  bossIntro: boolean;
   /** Cut-away before a milestone or finishing ultimate. */
   ultiCutaway: boolean;
-  /** Letterbox, palette shift, parallax, phase-two cut-away, stingers. */
-  stagingExtras: boolean;
   /** Most the effects worker may be asked for at once in an ultimate, ms. */
   fxBudgetMs: number;
   /** How long the hero's combos and ultimates are given to play (the scene and the word hold both read it). */
@@ -58,9 +54,7 @@ const NORMAL: BattleProfile = {
   exchangeHold: true,
   stageClearPause: true,
   battleMusic: true,
-  bossIntro: false,
   ultiCutaway: false,
-  stagingExtras: false,
   fxBudgetMs: ULTI_PEAK_BUDGET_MS,
   pacing: NORMAL_PACING,
   waitForScene: false,
@@ -73,9 +67,7 @@ export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
     exchangeHold: false,
     stageClearPause: false,
     battleMusic: false,
-    bossIntro: false,
     ultiCutaway: false,
-    stagingExtras: false,
     fxBudgetMs: 0,
     pacing: DEFAULT_PACING,
     waitForScene: false,
@@ -83,7 +75,7 @@ export const BATTLE_PROFILES: Record<BattleMode, BattleProfile> = {
   },
   normal: NORMAL,
   cinematic: {
-    ...NORMAL, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true,
+    ...NORMAL, ultiCutaway: true, pacing: CINEMATIC_PACING, waitForScene: true,
     fx: {
       budgetMs: DEFAULT_BATTLE_TUNING.cinematicFxBudgetMs,
       staggerMaxMs: DEFAULT_BATTLE_TUNING.cinematicFxStaggerMaxMs,
@@ -139,7 +131,7 @@ export function exchangeHoldFor(
   if (!profile.exchangeHold) return SIMPLE_ADVANCE_MS;
   const { cutawayMs = 0, ...exchange } = params;
   const effectsFloor = ultiEffectsFloor(exchange.warriorId, profile.fx.staggerMaxMs);
-  return heroSequenceDurationMs({ ...exchange, pacing: profile.pacing, effectsFloor, effectSpans: ultiEffectSpans(exchange.warriorId, profile.fx.staggerMaxMs) }) + (profile.ultiCutaway || profile.bossIntro ? cutawayMs : 0);
+  return heroSequenceDurationMs({ ...exchange, pacing: profile.pacing, effectsFloor, effectSpans: ultiEffectSpans(exchange.warriorId, profile.fx.staggerMaxMs) }) + (profile.ultiCutaway ? cutawayMs : 0);
 }
 
 export const BATTLE_MODE_KEY = 'me_battle_mode';

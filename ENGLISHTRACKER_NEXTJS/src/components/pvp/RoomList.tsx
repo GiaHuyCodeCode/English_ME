@@ -13,14 +13,14 @@ export function RoomList({
   onJoin: (code: string) => void;
 }) {
   if (loading && rooms.length === 0) return <p role="status" className="text-sm opacity-80">Đang tìm phòng…</p>;
-  if (rooms.length === 0) return <p role="status" className="text-sm opacity-80">Chưa có phòng công khai nào. Hãy tạo phòng đầu tiên!</p>;
+  if (rooms.length === 0) return <p role="status" className="rounded-[9px] border border-dashed border-[#4b526c] px-4 py-6 text-center text-sm text-[#b9bdd2]">Chưa có phòng nào đang chờ. Tạo một phòng rồi gửi mã cho bạn cùng lớp.</p>;
   return (
     <ul className="grid gap-2">
       {rooms.map((r) => (
-        <li key={r.code} className="flex items-center justify-between gap-3 rounded-md border border-white/15 bg-white/5 p-3">
+        <li key={r.code} className="flex items-center justify-between gap-3 rounded-[9px] border border-[#333951] bg-[#171c30] p-3">
           <div className="min-w-0">
             <p className="truncate font-bold">{r.hostName}</p>
-            <p className="text-xs opacity-75">
+            <p className="text-xs text-[#b9bdd2]">
               {r.mode === 'AUDITION' ? `Audition ${r.players ?? 1}/${r.capacity ?? 6}` : r.mode === 'RACING' ? `Đua xe ${r.players ?? 1}/${r.capacity ?? 4}` : r.source.all ? 'Toàn bộ kho từ' : `${r.source.assignmentIds.length} bài học`} ·{' '}
               {[...PVP_THEMES, ...RACING_THEMES].find((t) => t.id === r.themeId)?.label ?? r.themeId} · <span className="font-mono">{r.code}</span>
             </p>

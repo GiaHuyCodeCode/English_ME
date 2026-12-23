@@ -1,73 +1,114 @@
-/* Fact reveal: the lit far end of the corridor is one flat colour field and one short, big line sits on it. It fills the
-   whole doorway and nothing else (sizes are cqw, the doorway's own width), so it grows with the camera and never leaves the frame.
-   The field is built from the hero's own three colours; text stays white on the darkened mix so it always reads. */
-.hud { position: absolute; inset: 0; overflow: hidden; border-radius: 18.75% / 13.6%; pointer-events: none; display: grid; place-items: center;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--hero-dark) 92%, #000) 0%, color-mix(in srgb, var(--hero-main) 88%, #000) 58%, color-mix(in srgb, var(--hero-hot) 78%, #000) 100%);
-  animation: plateIn 320ms cubic-bezier(.16, 1, .3, 1) both; }
-.hud::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
-  box-shadow: inset 0 0 0 3.4cqw color-mix(in srgb, var(--neon) 85%, #fff); }
+/* Fact reveal: the lit room at the far end of the corridor. A picture in the room's own colour stands on a dark shelf.
+   Everything is sized in cqw (the doorway's own width), so it grows with the camera and never leaves the frame.
+   Room colours come from factTheme(); text on the plate is ink or white, whichever reads better. */
+.hud { position: absolute; inset: 0; overflow: hidden; border-radius: 18.75% / 13.6%; pointer-events: none; background: var(--plate); }
+.hud::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 3; box-shadow: inset 0 0 0 3.4cqw var(--frame); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.room { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto; --shade: color-mix(in oklab, var(--plate) 80%, #000); --most: 12.5cqw; --room-w: 47cqw; --lines: 2.4; }
+.picture { position: relative; overflow: hidden; display: grid; align-items: center; min-height: 0; padding: 12cqw 9cqw 3cqw; color: var(--ink); }
+.shelf { position: relative; display: grid; place-items: center; min-height: 15cqw; padding: 2.4cqw 9cqw 5.6cqw; background: #12101c; color: #fff; border-top: 1cqw solid var(--frame); }
 
-/* two flat diagonal colour bands sweep across the field */
-.band { position: absolute; left: -20%; right: -20%; top: 14%; height: 16%; rotate: -14deg; background: color-mix(in srgb, var(--hero-hot) 55%, transparent);
-  animation: bandIn 520ms cubic-bezier(.16, 1, .3, 1) 60ms both; }
-.bandB { top: auto; bottom: 12%; height: 9%; background: color-mix(in srgb, var(--neon) 45%, transparent); animation-delay: 140ms; }
+/* the sign over the door */
+.sign { position: absolute; z-index: 4; top: 2.6cqw; left: 50%; translate: -50% 0; display: flex; align-items: baseline; gap: 1.6cqw; padding: 1.3cqw 5cqw 1.7cqw;
+  background: var(--frame); color: var(--frame-ink); border-radius: 0 0 2.4cqw 2.4cqw; font: 800 4cqw/1.15 var(--font-display, system-ui); white-space: nowrap; }
+.sign span { font-weight: 600; font-size: .82em; }
 
-.copy { position: relative; width: 100%; display: grid; justify-items: center; text-align: center; padding: 8cqw 6cqw; color: #fff; }
-.body { display: grid; gap: 3cqw; justify-items: center; }
-.body > * { animation: lineIn 340ms cubic-bezier(.16, 1, .3, 1) both; }
-.body > :nth-child(1) { animation-delay: 80ms; }
-.body > :nth-child(2) { animation-delay: 170ms; }
-.body > :nth-child(3) { animation-delay: 260ms; }
-.body > :nth-child(4) { animation-delay: 350ms; }
+/* ---- rank and style: emblem beside the word ---- */
+.shadowEmblem { position: absolute; right: -9cqw; top: 50%; translate: 0 -50%; rotate: -12deg; width: 58cqw; height: 58cqw; color: var(--shade); opacity: .5; }
+.split { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4.4cqw; }
+.emblem { width: 23cqw; height: 23cqw; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--plate); box-shadow: 0 0 0 1.4cqw var(--plate), 0 0 0 2.4cqw var(--ink);
+  margin: 2.4cqw; animation: stamp 420ms cubic-bezier(.16, 1, .3, 1) 60ms both; }
+.emblem svg { width: 60%; height: 60%; }
+.value { display: grid; gap: 1.4cqw; min-width: 0; animation: slideIn 420ms cubic-bezier(.16, 1, .3, 1) 150ms both; }
+.valueEn { --em: .72; /* widest letter of this face, in em */
+  /* As big as the longest word and the number of lines allow, so no word is ever cut. */
+  font: 900 italic min(var(--most), var(--room-w) / (var(--long) * var(--em)), var(--room-w) * var(--lines) / (var(--len) * var(--em)))/.98 var(--font-display, system-ui); letter-spacing: -.025em; text-wrap: balance; overflow-wrap: break-word; text-transform: uppercase; }
+.valueVi { font: 700 4.8cqw/1.2 var(--font-display, system-ui); }
 
-.tag { display: inline-flex; align-items: baseline; gap: 1.4cqw; padding: .9cqw 3.2cqw; background: #fff; color: #17131f; border-radius: 99px;
-  font: 800 3cqw/1.2 var(--font-display, system-ui); letter-spacing: .08em; text-transform: uppercase; }
-.tagVi { font-weight: 600; opacity: .7; }
+/* the eight ranks on the shelf, this one lifted out of the row */
+.ranks { display: flex; align-items: center; gap: 1.7cqw; margin: 0; padding: 0; list-style: none; }
+.ranks li { width: 5.8cqw; height: 5.8cqw; display: grid; place-items: center; border-radius: 50%; background: color-mix(in oklab, var(--hue) 34%, #12101c); color: var(--hue);
+  animation: rise 260ms cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i) * 35ms + 180ms); }
+.ranks li[data-on] { width: 9.4cqw; height: 9.4cqw; background: var(--hue); color: #12101c; box-shadow: 0 0 0 .8cqw #fff; animation: stamp 380ms cubic-bezier(.16, 1, .3, 1) 520ms both; }
+.ranks svg { width: 58%; height: 58%; }
+.line { margin: 0; display: grid; gap: .6cqw; justify-items: center; text-align: center; text-wrap: balance; font: 600 3.5cqw/1.3 var(--font-display, system-ui); animation: rise 320ms cubic-bezier(.16, 1, .3, 1) 300ms both; }
+.line b { font-weight: 800; color: color-mix(in oklab, var(--hero-hot) 70%, #fff); }
+.lineLabel { font-size: 2.8cqw; color: rgb(255 255 255 / .78); }
 
-.value { display: grid; gap: 1cqw; justify-items: center; }
-.valueEn { font: 900 italic 13cqw/.98 var(--font-display, system-ui); letter-spacing: -.02em; color: #fff; text-wrap: balance; overflow-wrap: anywhere; text-transform: uppercase; }
-.valueEn[data-long] { font-size: 9.5cqw; }
-.valueEn[data-xlong] { font-size: 7cqw; }
-.valueVi { font: 700 4.4cqw/1.2 var(--font-display, system-ui); color: color-mix(in srgb, #fff 82%, var(--neon)); }
+/* ---- ultimate: three cuts, the name on the widest one ---- */
+.slash { position: absolute; left: -15%; right: -15%; rotate: -9deg; animation: cut 380ms cubic-bezier(.16, 1, .3, 1) both; }
+.slashA { top: 6%; height: 15%; background: #fff; }
+.slashB { bottom: 4%; height: 12%; background: var(--frame); animation-delay: 90ms; }
+.slashC { top: 25%; bottom: 20%; background: #12101c; animation-delay: 160ms; }
+.slab { --most: 12cqw; --room-w: 76cqw; --lines: 2; position: relative; rotate: -9deg; color: #fff; text-align: center; }
+.slab .value { justify-items: center; animation: slam 420ms cubic-bezier(.16, 1, .3, 1) 260ms both; }
 
-/* rank ladder: eight slanted ticks, the hero's rank lit */
-.ladder { display: flex; gap: 1cqw; margin: 0; padding: 0; list-style: none; }
-.ladder li { width: 5cqw; height: 1.6cqw; background: rgb(255 255 255 / .28); transform: skewX(-24deg); }
-.ladder li[data-on] { height: 3.2cqw; align-self: center; }
+/* ---- series: a dark screening room, lit by its posters ---- */
+.cinema { --most: 8.6cqw; --room-w: 76cqw; --lines: 1.7; display: grid; justify-items: center; gap: 2.6cqw; text-align: center; }
+.cinema .value { justify-items: center; }
+.posters { display: flex; justify-content: center; }
+.poster { --w: 15cqw; position: relative; width: var(--w); aspect-ratio: 3 / 4; margin-inline: -.3cqw; overflow: hidden; display: grid; place-items: end center; border-radius: 1.4cqw; border: .7cqw solid #fff;
+  background: linear-gradient(to top, color-mix(in oklab, var(--hue) 62%, #000) 26%, var(--hue) 26%); rotate: calc(var(--at) * 5deg); translate: 0 calc(var(--at) * var(--at) * .7cqw);
+  animation: deal 420ms cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i) * 70ms + 80ms); }
+.poster > span { width: 205% !important; height: auto !important; margin-bottom: -10%; }
+.poster img { display: block; width: 100%; height: auto; }
+/* a hero of this series the student does not own yet: no colour, no shape, no name */
+.locked { place-items: center; background: #2a2738; border-color: #6d6885; color: #a9a4c0; }
+.locked svg { width: 38%; height: auto; }
+.mystery { --w: 18cqw; z-index: 1; place-items: center; background: var(--hue); color: var(--hue-ink); font: 900 13cqw/1 var(--font-display, system-ui); }
 
-/* last fact: the name with every letter hidden but the first of each word */
-.clue { font: 800 4.6cqw/1.35 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; color: #fff; white-space: pre-wrap; }
+/* the hero's name as letter tiles: only the first letter of each word is turned over */
+.tiles { --s: min(5.4cqw, 72cqw / var(--n)); display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqw calc(var(--s) * .6); animation: rise 320ms cubic-bezier(.16, 1, .3, 1) 380ms both; }
+.tiles span { display: flex; gap: calc(var(--s) * .12); }
+.tiles i { width: calc(var(--s) * .88); height: calc(var(--s) * 1.12); display: grid; place-items: center; border-radius: calc(var(--s) * .14); background: rgb(255 255 255 / .2); color: #fff; font: 800 calc(var(--s) * .76)/1 var(--font-display, system-ui); }
+.tiles i[data-open] { background: var(--frame); color: var(--frame-ink); }
 
-.art { display: grid; place-items: center; animation: artIn 440ms cubic-bezier(.16, 1, .3, 1) 100ms both; }
-.seriesCount { display: grid; gap: 1.4cqw; justify-items: center; }
-.seriesPips { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2cqw; max-width: 70cqw; }
-.seriesPips i { width: 3.4cqw; height: 3.4cqw; background: rgb(255 255 255 / .35); transform: skewX(-14deg); }
-.seriesPips i[data-me] { background: #fff; }
-.seriesNote { font: 700 3.4cqw/1.2 var(--font-display, system-ui); letter-spacing: .06em; color: rgb(255 255 255 / .9); }
-
-@media (max-aspect-ratio: 1/1) {
-  .body { gap: 4.5cqw; }
-  .tag { font-size: 5.6cqw; padding: 1.2cqw 4.4cqw; }
-  .valueEn { font-size: 22cqw; }
-  .valueEn[data-long] { font-size: 15cqw; }
-  .valueEn[data-xlong] { font-size: 11.5cqw; }
-  .valueVi { font-size: 8cqw; }
-  .clue { font-size: 8.4cqw; }
-  .ladder { gap: 1.6cqw; }
-  .ladder li { width: 9cqw; height: 3cqw; }
-  .ladder li[data-on] { height: 6cqw; }
+/* Very wide windows: the doorway is low, so everything is a size smaller. */
+@media (min-aspect-ratio: 2/1) {
+  .room { --most: 10.5cqw; }
+  .picture { padding: 9.6cqw 9cqw 2cqw; }
+  .shelf { min-height: 13cqw; padding: 1.8cqw 9cqw 4.8cqw; }
+  .emblem { width: 19cqw; height: 19cqw; }
+  .slab { --most: 9.6cqw; --lines: 1.8; }
+  .cinema { --most: 6.4cqw; --lines: 1.35; gap: 1.6cqw; }
+  .poster { --w: 11.5cqw; }
+  .mystery { --w: 13.5cqw; font-size: 10cqw; }
 }
 
-@keyframes plateIn { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes bandIn { from { transform: translateX(-60%); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes lineIn { from { opacity: 0; transform: translateY(5cqw) scale(.94); } to { opacity: 1; transform: none; } }
-@keyframes artIn { from { opacity: 0; transform: scale(.7) rotate(-6deg); } to { opacity: 1; transform: none; } }
+/* Tall phone screens: the doorway is tall and narrow, so emblem and word stack. */
+@media (max-aspect-ratio: 1/1) {
+  .room { --most: 19cqw; --room-w: 78cqw; --lines: 3; }
+  .slab { --most: 17cqw; --room-w: 67cqw; --lines: 5; }
+  .cinema { --most: 15cqw; --room-w: 78cqw; --lines: 4; }
+  .picture { padding: 24cqw 9cqw 8cqw; }
+  .shelf { min-height: 34cqw; padding: 6cqw 9cqw 12cqw; }
+  .sign { font-size: 7.6cqw; padding: 2cqw 7cqw 2.6cqw; }
+  .shadowEmblem { width: 110cqw; height: 110cqw; right: -34cqw; }
+  .split { grid-template-columns: 1fr; justify-items: center; gap: 9cqw; text-align: center; }
+  .emblem { width: 48cqw; height: 48cqw; }
+  .valueVi { font-size: 8cqw; }
+  .ranks { flex-wrap: wrap; justify-content: center; gap: 3.4cqw; max-width: 72cqw; }
+  .ranks li { width: 12cqw; height: 12cqw; }
+  .ranks li[data-on] { width: 15cqw; height: 15cqw; }
+  .line { font-size: 6.4cqw; }
+  .lineLabel { font-size: 5.6cqw; }
+  .cinema { gap: 9cqw; }
+  .poster { --w: min(26cqw, 74cqw / var(--cards)); }
+  .mystery { --w: min(32cqw, 88cqw / var(--cards)); font-size: calc(var(--w) * .8); }
+  .tiles { --s: min(10cqw, 76cqw / var(--longest)); row-gap: 3cqw; }
+}
+
+@keyframes stamp { from { transform: scale(1.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slideIn { from { transform: translateX(9cqw); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rise { from { transform: translateY(4cqw); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cut { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes slam { from { transform: scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes deal { from { transform: translateY(26cqw) rotate(24deg); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .viHidden { opacity: 0; transition: opacity 200ms ease-out; }
 .viShown { opacity: 1; transition: opacity 220ms ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud, .band, .body > *, .art { animation: none; }
+  .emblem, .value, .slab .value, .ranks li, .ranks li[data-on], .line, .slash, .poster, .tiles { animation: none; }
   .viHidden, .viShown { transition: none; }
 }

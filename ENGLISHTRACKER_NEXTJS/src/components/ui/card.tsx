@@ -36,7 +36,7 @@ export function Card({
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex items-start justify-between gap-3 mb-4", className)} {...props} />;
+  return <div className={cn("flex flex-wrap items-start justify-between gap-3 mb-4 [&>div:first-child]:min-w-[min(100%,14rem)] [&>div:first-child]:flex-1", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {

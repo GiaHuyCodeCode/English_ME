@@ -32,7 +32,7 @@ const TOPIC_META: Record<HelpTopicId, { shortLabel: string; Icon: LucideIcon }> 
   lobby: { shortLabel: 'Sảnh & Tra từ', Icon: MapIcon },
   submit: { shortLabel: 'Nộp bài & Kỷ lục', Icon: Send },
   arena: { shortLabel: 'Đấu trường', Icon: Swords },
-  srs: { shortLabel: 'Ôn tập SRS', Icon: BookOpenCheck },
+  srs: { shortLabel: 'Lịch ôn từ', Icon: BookOpenCheck },
   shortcuts: { shortLabel: 'Phím tắt', Icon: Keyboard },
 };
 

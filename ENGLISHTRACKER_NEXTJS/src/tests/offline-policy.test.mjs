@@ -45,7 +45,7 @@ test('practice availability and copy', () => {
 });
 
 test('a waking backend (502/503/504) is recognised, other statuses are not', () => {
-  for (const status of [502, 503, 504]) assert.equal(isServerWaking(new BffRequestError('x', status)), true);
+  for (const status of [429, 502, 503, 504]) assert.equal(isServerWaking(new BffRequestError('x', status)), true);
   for (const status of [400, 401, 404, 500]) assert.equal(isServerWaking(new BffRequestError('x', status)), false);
   assert.equal(isServerWaking(new TypeError('x')), false);
 });

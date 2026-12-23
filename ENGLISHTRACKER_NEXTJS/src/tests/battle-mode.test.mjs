@@ -77,13 +77,13 @@ test('simple turns every flag off', () => {
 test('normal keeps today\'s battle and none of the cinematic extras', () => {
   const p = BATTLE_PROFILES.normal;
   for (const k of ['arena', 'exchangeHold', 'stageClearPause', 'battleMusic']) assert.equal(p[k], true, k);
-  for (const k of ['bossIntro', 'ultiCutaway', 'stagingExtras']) assert.equal(p[k], false, k);
+  for (const k of ['ultiCutaway']) assert.equal(p[k], false, k);
   assert.equal(p.fxBudgetMs, ULTI_PEAK_BUDGET_MS);
 });
 
-test('cinematic is normal plus the three cinematic flags', () => {
+test('cinematic is normal plus the cinematic flags', () => {
   assert.deepEqual(BATTLE_PROFILES.cinematic, {
-    ...BATTLE_PROFILES.normal, bossIntro: true, ultiCutaway: true, stagingExtras: true, pacing: CINEMATIC_PACING, waitForScene: true,
+    ...BATTLE_PROFILES.normal, ultiCutaway: true, pacing: CINEMATIC_PACING, waitForScene: true,
     fx: { budgetMs: 8, staggerMaxMs: 600 },
   });
   assert.ok(BATTLE_PROFILES.cinematic.fx.budgetMs <= BATTLE_PROFILES.normal.fx.budgetMs, 'cinematic keeps effects at most as heavy as normal');

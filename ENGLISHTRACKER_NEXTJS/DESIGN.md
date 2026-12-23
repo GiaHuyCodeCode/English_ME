@@ -128,7 +128,7 @@ Two portals share one set of primitives, one font pairing and one set of semanti
 | | Student portal | Teacher portal |
 |---|---|---|
 | Routes | `/`, `/login`, `/student/*` | `/teacher/*` |
-| Zones | `data-zone="outer"`: `/`, `/login`, `/student`, `/student/lessons`, `/student/library`, `/student/assignments` (Pink Guava). `data-zone="game"`: everything else, previous palette | one zone, Pink Guava |
+| Zones | `data-zone="outer"`: `/`, `/login`, `/student` (Pink Guava; the lobby paints its own navy ground). `data-zone="game"`: every other student page, navy and gold | one zone, Pink Guava |
 | Character | Galaxy lobby with six planets, cream paper panels, word battles | Calm tabular workbench on green-black |
 | Tokens | `tower-learning.css` | `globals.css` (`:root`, `[data-portal="teacher"]`) |
 | Navigation | Lobby planets and "Về sảnh" back buttons (no sidebar) | Sidebar (desktop), top bar + bottom nav (mobile) |
@@ -189,12 +189,17 @@ Learning Tower palette: night `#101424`, panel `#171c30`, line `#333951`, gold `
 ## Layout
 
 ### Student
-- **Lobby (`/`)** (`QuestLobby`): the Sảnh Triệu Hồi, a night guild hall in the game palette (navy `#0d1020`/`#151a2e`, gold `#f1c583`, cream text), the same family as Túi Mê and the chest opening. Six stations are drawn objects (`LobbyProps.tsx`, same dark-outlined style as `ChestArt`): training dummy (Luyện tập), quest board (Bảng nhiệm vụ, with a count of unfinished quests), podium with the weekly king (Tiến độ & xếp hạng), bookshelf (Thư viện bài học), flash crystal (Học nhanh), arena gate (Đấu trường). The student's pig avatar still walks to the chosen station, then a paper panel opens. A top bar shows coins, play style, a gold Túi Mê button (free bags badge) and "Đổi học viên". The lobby paints its own ground, so the `outer` Pink Guava ground does not show; pink stays on the mascot only. Labels stay plain Vietnamese. Max width `1240px`; on phones the room is `640px` tall with a 2-column layout.
+- **Lobby (`/`)** (`QuestLobby`): the Sảnh Triệu Hồi, a night guild hall in the game palette (navy `#0d1020`/`#151a2e`, gold `#f1c583`, cream text), the same family as Túi Mê and the chest opening. Six stations are drawn objects (`LobbyProps.tsx`, same dark-outlined style as `ChestArt`): training dummy (Luyện tập), quest board (Bảng nhiệm vụ, with a count of unfinished quests), podium with the weekly king (Tiến độ & xếp hạng), bookshelf (Thư viện bài học), flash crystal (Học nhanh), arena gate (Đấu trường). The student's pig avatar still walks to the chosen station, then a paper panel opens. A top bar shows coins, play style, a gold Túi Mê button (free bags badge) and "Đổi học viên". The lobby paints its own ground, so the `outer` Pink Guava ground does not show; pink stays on the mascot only. Labels stay plain Vietnamese. Max width `1240px`; on phones the room is `640px` tall with a 2-column layout, and the header is two rows: title with help and sign-out icons, then coins, play style, Túi Mê and PvP.
 - **Login:** `.cosmos-sky` ground, the mascot, "Mê English", one line of copy, then a paper card of student characters. No kicker.
 - **Student avatars (heo Mê)**: every student is a pig with one skin colour (10, `MASCOT_SKINS`) and one accessory (12, `MASCOT_ACCESSORIES`), never repeated in a class (120 combinations; `lib/mascot-identity.ts`). Stored on the existing record: `color` = skin hex, `avatar` = `pig:<accessory>` (VARCHAR(16), the backend may upper-case it, parse case-insensitively). Students without it get a stable fallback by list order. Drawn by `lib/pig-sprites.ts` (20x28 pixel, 4 directions, same anchor as the chibi); `MascotBadge` is the head-only crop for small round avatars. Battle heroes stay chibi humans. The teacher portal still shows initials.
 - **Wait screen** (`ServerWakeLoader`, used by `AuthGuard` and the lobby while the server wakes): full-screen sky, the pig typing behind a laptop (SVG + CSS), a moving progress bar, seconds waited, and after 8 s an explanation that start-up takes 30 to 90 s. Reduced motion stops the animation.
 - **Inner pages:** a night background, a `.tower-room-header`, then a `.tower-paper.tower-workbench`. Container max `1200px`.
-- **Exercise shell** (`GameStageShell`, used by assignment, dictation and shadowing pages): back button, sound toggle, kicker, title, one-line instruction, progress and a pixel room canvas; a result strip with 1–3 stars (shortcuts `R` retry, `Esc` lobby).
+- **Exercise shell** (`GameStageShell`, used by assignment, dictation and shadowing pages): one bar without a panel on every screen size: back, the student's own hero (`PlayerHero`), title with a one-line instruction (hidden on phones), percent, help, sound. The hero stands on a 4px line that fills in gold with progress. No room picture. When a run is finished the header becomes the score board: title, one score, 1–3 stars and two actions (`R` retry, `Esc` lobby). The gold action is "Về sảnh" after a pass and "Thử lại" after a fail; on phones both sit in a fixed bottom bar.
+- **Reviewing a lesson** (`components/review`): the header holds the only score; below it the student's own work on the left and the class ranking on the right (ranking last on phones). Question types with a question map show the ranking under the content.
+- **Lists** (missions, lesson folders, words): hairline rows of at least 52px, never a grid of equal cards. Missions are grouped by deadline (`lib/mission-groups.ts`) under one "next lesson" block. A word is a `WordRow`: word, meaning, five stage pips, tap to open the example and review dates. Stage names come only from `lib/memory-stages.ts` (Chưa học, Chặng 1–4, Đã thuộc).
+- **PvP lobby**: `VersusStage` (the student's hero against an unknown one), two main buttons, room code, then waiting rooms. Request failures go through `messageFor`; never show a status code.
+- **Class ranking** (`components/ranking`): opened from the lobby podium, in the night palette. Order: period switch, podium, the student's own place with the points to the next one and a button to earn them, the class from 4th place, four titles, comparison with one classmate. Data is the class board (submitted work); students with no work are not listed. `RankPodium` (2-1-3 steps of fixed height, mascots, pixel crown) and `RankPlate` (gold, silver, bronze square with the number) are the only way to draw a rank anywhere; no emoji medals.
+- **Battle result** (`BattleResult`): words to study again first (with audio), then rank, titles, chest and boss cards, then coins and the class ranking. Open sections split by hairlines, no cards inside cards.
 - **Compact battle:** during vocabulary battles the header collapses to one row so the arena gets the space, with extra tightening under `640px`.
 
 ### Teacher
@@ -228,13 +233,13 @@ Vocabulary practice is a turn-based pixel battle: hero on the left, boss on the 
 
 - **Content:** 100 heroes grouped into 16 fighting schools (`hero-schools.ts`, `hero-identity/`), 8 bosses (`boss-stages.ts`). A school sets tempo, hit effect, slash and entry.
 - **Art:** chibi heroes posed on a 64×48 canvas (`lib/hero-chibi.ts`); effects from the vendored MIT `lib/pixelfx` library, painted in a Web Worker with nearest-neighbour upscaling.
-- **Beats:** dash in, combo, flip back. Heavy blows add hit-stop, screen shake, a small camera zoom and knockdowns.
+- **Beats:** dash in, combo, flip back. Heavy blows add hit-stop and knockdowns; in Cinematic mode also screen shake and camera zoom.
 - **Ultimate:** arena dim, a hero cut-in on the hero's side with the technique name, multi-phase attack, final freeze with white outline, burst, ring and tint.
 - **Sound:** game SFX with a mute toggle (`lib/game-sfx.ts`).
 
 ### Performance rules
 - Keep the VFX canvas at one resolution (1×) for every move; never reallocate it mid-battle.
-- No arena zoom or letterbox during ultimates.
+- Camera zoom, pan and shake in Cinematic mode only; Normal keeps a fixed view. The camera moves one layer (`.world`), never the arena or the HUD. No letterbox during ultimates.
 - Overlay effects animate only `opacity` and `transform`.
 - Pre-warm pixel effects in the worker, and spread end-of-exchange state work over several frames.
 
@@ -262,9 +267,9 @@ Vocabulary practice is a turn-based pixel battle: hero on the left, boss on the 
 
 Places where the code does not yet follow the rules above, or leftovers:
 
-- `10–11px` text in `DictationBlock`, `PlayerScoreRadar`, `PostSubmitLeaderboardPanel` and `StudentLeaderboardSection`.
-- Emoji medals in `GhostRunnerTrack` and a crown in `PlayerScoreRadar`; `PlayerScoreRadar` also uses gradient fills.
-- `ThemeToggle` is not rendered anywhere; there is no user-selectable light/dark mode.
+- `11px` text in the battle toolbar (`DictationBlock`).
+- Screens still to be reworked are listed in `../doc/RA_SOAT_GIAO_DIEN_2026-12-23.md`.
+- There is no user-selectable light/dark mode.
 - The superseded student block in `globals.css` can be removed after checking nothing depends on it.
 - `.impeccable/design.json` (sidecar) still describes the old Tower and Cobalt palette; regenerate it with `impeccable document`.
 - `manifest.ts` and the PWA icons live in PR #52 and still carry the old name.

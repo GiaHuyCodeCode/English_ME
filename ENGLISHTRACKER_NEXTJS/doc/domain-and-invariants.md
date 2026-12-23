@@ -34,6 +34,9 @@ Mỗi `Assignment.type` bắt buộc phải thỏa mãn `ASSIGNMENT_VALIDATION_R
 | `repetition` | Spaced Repetition | `vocabCards` không rỗng **hoặc** `keywords` không rỗng **hoặc** có `passage` |
 
 **Lưu ý tương thích legacy:**
+- Bài Nghe chép có thể kèm câu hỏi nghe hiểu ở `Assignment.questions` (`kind` `choice` hoặc `gap`, `accept[]`, `plays`). Điểm bài nộp vẫn là điểm nghe chép; điểm nghe hiểu do server chấm lại và lưu ở `details.comprehension`, không lấy từ client.
+- Câu Nghe chép có thể cắt từ video YouTube (`videoId`, `startTime`/`endTime` tính bằng giây trong video). Video chỉ được nhúng bằng trình phát chính thức, không tải về.
+- Sổ lỗi nghe không có bảng riêng: tính lại từ `dictationResults` đã lưu (`src/lib/listening-errors.ts`); tiến độ "đã sửa" lưu ở trình duyệt học viên.
 - `DictationSentence.id` hỗ trợ `string | number` (`string` UUID cho Shadowing, `number` cho Dictation legacy).
 - Khi đồng bộ lên Google Sheets, `dictation` & `shadowing` dùng `passage` để lưu JSON của `sentences[]`; `grammar` đóng gói `{ pdfUrl, linkedAssignmentId }` vào `passage`.
 
@@ -63,9 +66,10 @@ Mỗi `Assignment.type` bắt buộc phải thỏa mãn `ASSIGNMENT_VALIDATION_R
 
 ## 4. Thuật toán Fuzzy Match & Chấm điểm Speech
 
-- Hàm `isFuzzyMatch(student, correct, threshold = 0.8)` trong `src/lib/local-store.ts` (và `fuzzyOk` trong `src/app/api/transcribe/route.ts`, `src/tests/shadowing-logic.test.mjs`) chuẩn hóa chữ thường, loại bỏ ký tự đặc biệt ngoài `[a-z0-9\s']`, và tính khoảng cách **Levenshtein**.
+- Hàm `isFuzzyMatch(student, correct, threshold = 0.8)` trong `src/lib/local-store.ts` (và `fuzzyOk` trong `src/tests/shadowing-logic.test.mjs`) chuẩn hóa chữ thường, loại bỏ ký tự đặc biệt ngoài `[a-z0-9\s']`, và tính khoảng cách **Levenshtein**.
 - Từ được coi là đạt khi:
   $$1 - \frac{\text{levenshtein}(a, b)}{\max(|a|, |b|)} \ge 0.8$$
+- **Nghe chép không dùng fuzzy match.** `alignDictation` (`src/lib/dictation-scoring.ts`) căn hai câu theo từ, mỗi từ phải đúng chính tả; các cách viết tương đương (rút gọn, số, tiền, chính tả Anh–Mỹ) được chấp nhận. Điểm câu = từ đúng ÷ (từ câu gốc + từ thừa) của **lần kiểm tra đầu tiên**. Bài nộp theo quy tắc này có `details.scoringVersion = 2`; bài cũ không tính lại.
 - Session nhận diện giọng nói (`useSpeechRecognition.ts` & test `speech-recognition-session.test.mjs`) sử dụng **`sessionId` đơn điệu tăng** để chặn sự kiện `onend` / `onerror` cũ (stale session trên mobile iOS/Android) cùng bộ đếm `failsafeTimer`.
 
 ---
@@ -86,6 +90,4 @@ Mỗi `Assignment.type` bắt buộc phải thỏa mãn `ASSIGNMENT_VALIDATION_R
 - **`TeacherLockScreen` (`src/components/TeacherLockScreen.tsx` + `local-store.ts`):**
   - Bảo vệ khu vực quản trị Giáo viên bằng mật khẩu (mặc định `DEFAULT_TEACHER_PASSWORD` trong `local-store.ts`, xác thực qua `verifyTeacherPassword` và lưu trạng thái phiên ở `sessionStorage`).
 - **Bảo mật API:**
-  - `/api/ai-feedback`: giữ `GEMINI_API_KEY` phía server, có rate limit in-memory **1 request / 60 giây / `studentName`** (nếu vượt giới hạn sẽ trả `buildFallbackFeedback` với `source: 'cached'`).
   - `/api/proxy-pdf`: chỉ chấp nhận `data:` hoặc `http*` URL, tự rewrite link Google Drive (`file/d/...`, `open?id=...`) sang direct download kèm fallback, cache RAM server TTL 1 giờ.
-  - `/api/fetch-dictation`: có timeout 8 giây (`AbortSignal.timeout(8000)`).

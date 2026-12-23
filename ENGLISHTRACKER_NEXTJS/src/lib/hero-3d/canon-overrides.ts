@@ -50,7 +50,7 @@ export const CANON_TIER_OVERRIDES: Partial<
   // #55 Monkey D. Luffy (One Piece): Base -> Gear 2 -> Gear 4 Boundman -> Gear 5 Nika
   rubber_captain: {
     1: { expression: 'grin', marks: 'luffyScar', headgear: 'strawHat', outfit: 'open-vest', weaponR: undefined, weaponL: undefined },
-    2: { skin: '#fbcfe8', expression: 'grin', marks: 'luffyScar', headgear: 'strawHat', outfit: 'open-vest', weaponR: 'flame-fist', weaponL: 'flame-fist' },
+    2: { skin: '#f4c0a4', expression: 'grin', marks: 'luffyScar', headgear: 'strawHat', outfit: 'open-vest', weaponR: 'flame-fist', weaponL: 'flame-fist' },
     3: {
       expression: 'fierce',
       marks: 'luffyScar',
@@ -64,7 +64,7 @@ export const CANON_TIER_OVERRIDES: Partial<
       slashColor: '#ef4444',
     },
     4: {
-      skin: '#fde68a',
+      skin: '#f2c6a0',
       hairStyle: 'spiky',
       hairColor: '#f8fafc',
       hairHighlight: '#e0f2fe',

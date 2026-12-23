@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Clock, CheckCircle2, HelpCircle, Grid, Volume2, Headphones, Mic } from 'lucide-react';
+import { Grid, HelpCircle, RotateCcw } from 'lucide-react';
 import {
   getAssignment,
   getSubmissions,
@@ -12,17 +12,25 @@ import {
   Submission,
   resolveSubmissionAnswers,
 } from '@/lib/local-store';
-import { getScoreVerdict, formatDurationCompact } from '@/lib/copy';
+import { formatDurationCompact } from '@/lib/copy';
 import { VocabContextExercise } from '@/components/exercises/VocabContextExercise';
 import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExercise';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
-import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
+import { StageScore } from '@/components/game/StageScore';
+import { ReviewSplit } from '@/components/review/ReviewSplit';
+import { ShadowingReview } from '@/components/review/ShadowingReview';
+import { VocabReview } from '@/components/review/VocabReview';
+import { getPracticeHref } from '@/lib/quest-map';
+import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
+import { parseSentences } from '@/lib/lesson-audio';
+import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
+import { savedComprehension } from '@/lib/listening-questions';
+import type { DictationSentence } from '@/lib/types';
 import { GrammarPdfExercise } from '@/components/exercises/GrammarPdfExercise';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { formatDDMMYYYYHHMM, cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Dialog } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -185,74 +193,55 @@ export default function StudentReviewPage() {
     return [];
   };
 
-  let dictationSentences: any[] = [];
+  let dictationSentences: DictationSentence[] = [];
   if (assignment.type === 'dictation' || assignment.type === 'shadowing') {
-    let parsed = assignment.sentences || assignment.passage;
-    if (typeof parsed === 'string') {
-      try {
-        parsed = JSON.parse(parsed);
-      } catch {}
-      if (typeof parsed === 'string') {
-        try {
-          parsed = JSON.parse(parsed);
-        } catch {}
-      }
-    }
-    if (Array.isArray(parsed)) dictationSentences = parsed;
+    dictationSentences = parseSentences(assignment.sentences?.length ? assignment.sentences : assignment.passage);
   }
 
   const questionMap = getQuestionMap();
   const correctCount = questionMap.filter((q) => q.isCorrect).length;
   const totalCount = questionMap.length;
-  const verdict = getScoreVerdict(submission.score);
-  const showSidebarMap = questionMap.length > 0 && assignment.type !== 'vocabulary' && assignment.type !== 'repetition';
+  const isVocab = assignment.type === 'vocabulary' || assignment.type === 'repetition';
+  const showSidebarMap = questionMap.length > 0 && !isVocab;
+  const comprehension = savedComprehension(submission.details);
+  const rawSpoken = submission.shadowingResults as unknown;
+  const spoken = (Array.isArray(rawSpoken) ? rawSpoken : rawSpoken && typeof rawSpoken === 'object' ? Object.values(rawSpoken) : []) as any[];
+  const classWork = getSubmissions().filter((s) => s.assignmentId === assignment.id);
+  const ranking = classWork.length > 0
+    ? <RaceTrackLeaderboard compact={!showSidebarMap} submissions={classWork} currentStudentName={submission.studentName} />
+    : undefined;
 
   return (
     <div className="space-y-6">
-      <header className="tower-room-header flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <Link href="/" className="tower-back shrink-0" aria-label="Về sảnh">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <div className="min-w-0">
-            <p className="tower-kicker mb-1">Xem lại bài nộp</p>
-            <h1 className="tower-heading">{assignment.title}</h1>
-          </div>
+      <header className="tower-room-header tower-stage" data-result="true" data-arena data-own-bar>
+        <div className="tower-stage-nav">
+          <h1 className="tower-heading min-w-0 flex-1">{assignment.title}</h1>
+          {showSidebarMap && (
+            <button type="button" className="tower-back inline-flex shrink-0 lg:hidden" onClick={() => setIsMobileMapOpen(true)}>
+              <Grid className="h-4 w-4" aria-hidden="true" />
+              Sơ đồ câu
+            </button>
+          )}
         </div>
-        {showSidebarMap && (
-          <Button variant="outline" size="sm" className="tower-back lg:hidden" onClick={() => setIsMobileMapOpen(true)}>
-            <Grid className="h-4 w-4" />
-            Sơ đồ câu
-          </Button>
-        )}
-      </header>
-
-      {/* Score Summary */}
-      <Card padding="md" className="tower-paper flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="h-14 w-16 rounded-md bg-rail border border-border flex flex-col items-center justify-center shrink-0">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-foreground">{submission.score}</span>
-            <span className="text-xs text-muted-foreground">/ 100</span>
-          </div>
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">
-              {submission.studentName} · <span className="text-muted-foreground font-mono text-xs">{formatDDMMYYYYHHMM(submission.submittedAt)}</span>
+        <div className="tower-stage-body">
+          <div className="min-w-0 space-y-2">
+            <p className="tower-info text-sm tabular-nums">
+              {[
+                'Xem lại bài nộp',
+                submission.studentName,
+                formatDDMMYYYYHHMM(submission.submittedAt),
+                submission.durationMs ? formatDurationCompact(submission.durationMs) : '',
+              ].filter(Boolean).join(' · ')}
             </p>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground tabular-nums">
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" /> {formatDurationCompact(submission.durationMs)}
-              </span>
-              {totalCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-success">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> {correctCount}/{totalCount} câu đúng
-                </span>
-              )}
-            </div>
+            <StageScore score={Math.round(submission.score)}>
+              <Link href={getPracticeHref(assignment)} className="tower-back">
+                <RotateCcw size={16} aria-hidden="true" /> Luyện lại
+              </Link>
+              <Link href="/" className="tower-back tower-cta">Về sảnh</Link>
+            </StageScore>
           </div>
         </div>
-
-        <Badge variant={verdict.tone}>{verdict.label}</Badge>
-      </Card>
+      </header>
 
       <div className="tower-paper tower-workbench grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {showSidebarMap && (
@@ -314,7 +303,6 @@ export default function StudentReviewPage() {
               onSubmit={() => {}}
               isSubmitting={false}
               result={submission.quizAnswers}
-              score={submission.score}
               durationMs={submission.durationMs}
               hideSidebar={true}
               hideStudentAnswer={!submission.durationMs || Number(submission.durationMs) === 0}
@@ -329,27 +317,14 @@ export default function StudentReviewPage() {
                 onSubmit={() => {}}
                 isSubmitting={false}
                 result={submission.rewriteAnswers}
-                score={submission.score}
                 durationMs={submission.durationMs}
                 hideStudentAnswer={!submission.durationMs || Number(submission.durationMs) === 0}
               />
             </Card>
           )}
 
-          {(assignment.type === 'vocabulary' || assignment.type === 'repetition') && assignment.vocabCards && (
-            <VocabularyExercise
-              vocabCards={assignment.vocabCards}
-              assignmentId={id}
-              onSubmit={() => {}}
-              isSubmitting={false}
-              result={submission.vocabAnswers}
-              score={submission.score}
-              durationMs={submission.durationMs}
-              initialMode="dictation"
-              isRequirementWorkflow={assignment.type === 'vocabulary' || assignment.type === 'repetition'}
-              isRepetitionWorkflow={false}
-              hideStudentAnswer={!submission.durationMs || Number(submission.durationMs) === 0}
-            />
+          {isVocab && assignment.vocabCards && (
+            <ReviewSplit aside={ranking}><VocabReview cards={assignment.vocabCards} answers={submission.vocabAnswers} /></ReviewSplit>
           )}
 
           {assignment.type === 'grammar' && (
@@ -363,80 +338,26 @@ export default function StudentReviewPage() {
           )}
 
           {assignment.type === 'dictation' && dictationSentences.length > 0 && (
-            <Card padding="none">
-              <div className="px-5 py-4 border-b border-border flex items-center gap-2">
-                <Headphones className="w-4 h-4 text-primary" />
-                <h2 className="text-base font-semibold text-foreground">Nội dung bài nghe</h2>
+            <ReviewSplit aside={ranking}>
+              <div>
+                <h2 className="text-lg font-bold text-foreground">Từng câu đã nghe chép</h2>
+                {comprehension && (
+                  <p className="mt-1 text-sm text-secondary-foreground">Nghe hiểu đúng {comprehension.correct}/{comprehension.total} câu.</p>
+                )}
               </div>
-              <div className="divide-y divide-border">
-                {dictationSentences.map((s: any, idx: number) => (
-                  <div key={s.id || idx} className="p-4 flex items-center gap-3.5">
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      onClick={() => new Audio(s.audioUrl).play()}
-                      aria-label={`Nghe câu ${idx + 1}`}
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </Button>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground">{s.text}</p>
-                      {s.translation && <p className="text-xs text-muted-foreground mt-0.5">{s.translation}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
+              {dictationSentences[0]?.videoId && <YoutubeEmbed videoId={dictationSentences[0].videoId} />}
+              <DictationSentenceReview sentences={dictationSentences} results={submission.dictationResults} />
+            </ReviewSplit>
           )}
 
           {assignment.type === 'shadowing' && dictationSentences.length > 0 && (
-            <Card padding="none">
-              <div className="px-5 py-4 border-b border-border flex items-center gap-2">
-                <Mic className="w-4 h-4 text-success" />
-                <h2 className="text-base font-semibold text-foreground">Chi tiết Shadowing</h2>
-              </div>
-              <div className="divide-y divide-border">
-                {dictationSentences.map((s: any, i: number) => {
-                  const rawResults = submission.shadowingResults;
-                  const resultsArray = (
-                    Array.isArray(rawResults)
-                      ? rawResults
-                      : rawResults && typeof rawResults === 'object'
-                        ? Object.values(rawResults)
-                        : []
-                  ) as any[];
-                  const r = resultsArray.find((res: any) => String(res.word || res.sentenceId) === String(s.id));
-                  const acc = r?.accuracy ?? 0;
-                  const variant = acc >= 80 ? 'success' : acc >= 50 ? 'warning' : 'danger';
-                  return (
-                    <div key={s.id || i} className="p-4 flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => new Audio(s.audioUrl).play()}
-                            aria-label={`Nghe mẫu câu ${i + 1}`}
-                          >
-                            <Volume2 className="w-3.5 h-3.5" />
-                          </Button>
-                          <p className="text-sm font-medium text-foreground">{s.text}</p>
-                        </div>
-                        {r?.recognized && (
-                          <p className="text-xs text-muted-foreground pl-10">Bạn đọc: &ldquo;{r.recognized}&rdquo;</p>
-                        )}
-                      </div>
-                      <Badge variant={variant}>{acc}%</Badge>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
+            <ReviewSplit aside={ranking}>
+              <h2 className="text-lg font-bold text-foreground">Từng câu đã đọc</h2>
+              <ShadowingReview sentences={dictationSentences} resultFor={(s) => spoken.find((r) => String(r.word || r.sentenceId) === String(s.id))} />
+            </ReviewSplit>
           )}
 
-          {assignment.type !== 'grammar' && (
-            <RaceTrackLeaderboard submissions={getSubmissions().filter((s) => s.assignmentId === assignment.id)} />
-          )}
+          {showSidebarMap && ranking}
         </div>
       </div>
 

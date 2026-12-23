@@ -74,6 +74,8 @@ export interface RaceView {
   wrong: Record<string, true>;
   /** Right corners in a row per racer; the hero's form follows it (see hero-level). */
   streaks: Record<string, number>;
+  /** Right corners since the racer's last miss. Unlike `streaks`, a miss sends it straight back to 0; stunts follow it. */
+  runs: Record<string, number>;
   badges: Record<string, { judgment: 'PERFECT' | 'GOOD'; seq: number; elapsedMs: number; corner: number }>;
   items: Record<string, { item: NonNullable<RaceCornerResult['item']>; seq: number }>;
   /** The newest corner anyone closed with its word shown, i.e. the viewer's own. */
@@ -101,13 +103,17 @@ export interface PvpViewState {
   ended: PvpMatchEnd | null;
   audition: AuditionView | null;
   race: RaceView | null;
+  /** The game the ranking on screen belongs to. The room may already be set up for the next one, by a host who went back first. */
+  closing: { mode: PvpRoomData['mode']; song: PvpRoomData['song']; heroes: Record<string, string | null> } | null;
   error: { code: string; message: string } | null;
 }
 
 export type PvpAction =
   | { type: 'server'; msg: ServerMessage; now: number }
   | { type: 'connection'; status: PvpConnection; detail?: string }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  /** The viewer goes from the ranking back to the waiting room; `room` is what the server answered. */
+  | { type: 'return'; room: PvpRoomData };
 
 export const initialPvpState: PvpViewState = {
   phase: 'idle',
@@ -125,11 +131,21 @@ export const initialPvpState: PvpViewState = {
   ended: null,
   audition: null,
   race: null,
+  closing: null,
   error: null,
 };
 
+const closingOf = (room: PvpRoomData | null): PvpViewState['closing'] =>
+  room && { mode: room.mode, song: room.song, heroes: Object.fromEntries(room.players.map((p) => [p.studentId, p.heroId])) };
+
 export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState {
   if (action.type === 'reset') return initialPvpState;
+  if (action.type === 'return') {
+    // A broadcast may have brought a newer room than the answer to the request did.
+    const reopened = state.room?.status === 'WAITING' || state.room?.status === 'LOBBY';
+    const room = reopened && state.room ? state.room : action.room;
+    return { ...initialPvpState, connection: state.connection, connectionNote: state.connectionNote, room, phase: 'lobby' };
+  }
   if (action.type === 'connection') return { ...state, connection: action.status, connectionNote: action.detail ?? '' };
 
   const { msg, now } = action;
@@ -198,7 +214,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         race: {
           corners: msg.data.corners, cruiseMs: msg.data.cruiseMs, windowMs: msg.data.windowMs,
           trackLength: msg.data.trackLength, mystery: msg.data.mysteryCorners, positions: {}, racers: {},
-          startedAt: now, wrong: {}, streaks: {}, badges: {}, items: {}, lastCorner: null, learn: null, ranking: null,
+          startedAt: now, wrong: {}, streaks: {}, runs: {}, badges: {}, items: {}, lastCorner: null, learn: null, ranking: null,
         },
       };
     case 'race_cruise': {
@@ -255,9 +271,11 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
       const items = { ...race.items };
       const racers = { ...race.racers };
       const streaks = { ...(race.streaks ?? {}) };
+      const runs = { ...(race.runs ?? {}) };
       for (const r of msg.data.results) {
         positions[r.playerId] = r.position;
         streaks[r.playerId] = r.judgment === 'MISS' ? streakAfterMiss(streaks[r.playerId] ?? 0) : streakAfterHit(streaks[r.playerId] ?? 0);
+        runs[r.playerId] = r.judgment === 'MISS' ? 0 : (runs[r.playerId] ?? 0) + 1;
         if (r.item) items[r.playerId] = { item: r.item, seq: (items[r.playerId]?.seq ?? 0) + 1 };
         const lane = racers[r.playerId];
         if (lane) racers[r.playerId] = { ...lane, crashAt: r.judgment === 'MISS' ? now : 0 };
@@ -268,7 +286,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         phase: state.phase === 'ended' ? 'ended' : own ? 'between' : state.phase,
         question: own ? null : state.question,
         race: {
-          ...race, positions, items, racers, streaks,
+          ...race, positions, items, racers, streaks, runs,
           wrong: Object.fromEntries(Object.entries(race.wrong).filter(([k]) => k !== msg.data.playerId)) as Record<string, true>,
           lastCorner: msg.data.answer !== null && msg.data.questionId !== null ? { corner: msg.data.corner, questionId: msg.data.questionId, answer: msg.data.answer, results: msg.data.results } : race.lastCorner,
         },
@@ -276,7 +294,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
     }
     case 'race_end': {
       const race = state.race;
-      return { ...state, phase: 'ended', question: null, race: race ? { ...race, ranking: msg.data.ranking } : null };
+      return { ...state, phase: 'ended', question: null, closing: state.closing ?? closingOf(state.room), race: race ? { ...race, ranking: msg.data.ranking } : null };
     }
     case 'audition_start':
       return {
@@ -355,6 +373,7 @@ export function pvpReducer(state: PvpViewState, action: PvpAction): PvpViewState
         ...state,
         phase: 'ended',
         question: null,
+        closing: state.closing ?? closingOf(state.room),
         audition: a
           ? { ...a, ranking: msg.data.ranking }
           : { rounds: 0, windowMs: 0, leadInMs: 0, songStartedAt: now, breakAfter: 0, breakMs: 0, outroMs: 0, breakUntil: null, outroUntil: null, fireworks: 0, scores: {}, combos: {}, streaks: {}, feed: [], wrong: {}, lastRound: null, learn: null, ranking: msg.data.ranking },

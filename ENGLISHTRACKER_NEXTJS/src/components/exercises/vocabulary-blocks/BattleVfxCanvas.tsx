@@ -22,7 +22,7 @@ import { BOSS_MOVES, drawBossAttack } from './boss-attack-vfx';
 import { killed } from './perf-flags';
 import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { drawBossStage, drawTelegraph } from './boss-stage';
-import { heroRamp, sparkRamp, ultiProgress, type PixelFxTuning } from './pixel-fx-layer';
+import { heroRamp, sparkRamp, ultiProgress, type BossBody, type PixelFxTuning } from './pixel-fx-layer';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
 import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { SCHOOLS } from './hero-schools';
@@ -1063,6 +1063,8 @@ export interface VfxFrame {
   bossId: BossArchetypeId;
   accent: ReturnType<typeof battleAccent>;
   reducedMotion: boolean;
+  /** Right answers since the last ultimate (0-4): the third leaves denser afterimages, the fourth lights the weapon. */
+  heat?: number;
   /** Real milliseconds that progress 0..1 spans, so effects can be fitted to their beat. */
   comboMs?: number;
   /** Outline drawn around the hero sprite (ultimate rim light, impact frame), or none. */
@@ -1273,10 +1275,35 @@ function drawHeroOutline(ctx: CanvasRenderingContext2D, scratch: HTMLCanvasEleme
   ctx.restore();
 }
 
+/** The boss's solid pixels on the effects' grid, and where its feet are from the point blows aim at (45% / 55% of its box). */
+function bossBodyOf(sprite: HTMLCanvasElement, cssW: number, cssH: number, scale: number): BossBody | null {
+  const W = Math.max(1, Math.round(cssW / scale));
+  const H = Math.max(1, Math.round(cssH / scale));
+  const small = document.createElement('canvas');
+  small.width = W;
+  small.height = H;
+  const ctx = small.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sprite, 0, 0, W, H);
+  const px = ctx.getImageData(0, 0, W, H).data;
+  let x0 = W, x1 = -1, y0 = H, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] >= 128) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  if (x1 - x0 < 8 || y1 - y0 < 8) return null;
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const rgba = ctx.getImageData(x0, y0, w, h).data;
+  return { w, h, rgba, dx: x0 + Math.floor(w / 2) - W * 0.45, dy: y1 + 1 - H * 0.55 };
+}
+
 export interface BattleVfxHandle {
   begin: () => void;
   draw: (frame: VfxFrame) => void;
   clear: () => void;
+  /** Shows the effects the boss's real body: its sprite canvas, drawn cssW x cssH px. */
+  boss: (sprite: HTMLCanvasElement | null, cssW: number, cssH: number, scale: number) => void;
   /** Adds a full-arena ultimate overlay, painted on the next draws until it has played. */
   overlay: (kind: UltiOverlayKind, color: string, ms?: number, x?: number, y?: number) => void;
 }
@@ -2192,6 +2219,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       clear();
     },
     clear,
+    boss(sprite, cssW, cssH, scale) {
+      pxLayer.current?.boss(sprite && cssW > 0 && cssH > 0 ? bossBodyOf(sprite, cssW, cssH, scale) : null);
+    },
     draw(frame) {
       try {
         drawVector(frame);
@@ -2390,6 +2420,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       const finBeat = tl ? tl.beats[tl.beats.length - 1] : null;
       const curBeat = tl && snap.beatIndex >= 0 ? tl.beats[snap.beatIndex] : null;
       const inFinisher = curBeat?.move === 'finisher';
+      const heat = big ? 0 : frame.heat ?? 0;
       // One art pixel of the 64-px-wide hero sprite; the boss turn reuses the last measured value.
       if (hero) s.pxScale = Math.max(1, Math.round(hero.rect.w / 64));
 
@@ -2433,19 +2464,20 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
         ctx.restore();
       }
 
-      // 1. Finisher charge: the arena darkens and a pixel implosion gathers at the hero.
+      // 1. Finisher charge: the arena darkens (behind the fighters, see 6) and a pixel implosion gathers at the hero.
+      let chargeDim = 0;
       if (inFinisher && hero) {
         const charge = hero.charge;
         const dim = (big ? 0.42 : 0.28) * Math.min(1, charge * 1.4) * (snap.heroMoveT < 0.7 ? 1 : 1 - (snap.heroMoveT - 0.7) / 0.3);
         if (dim > 0.01) {
-          ctx.fillStyle = `rgba(5, 6, 12, ${dim.toFixed(3)})`;
-          ctx.fillRect(0, 0, width, height);
+          chargeDim = dim;
           if (!s.pxCharged) {
             s.pxCharged = true;
             pxLayer.current?.spawn(PFX.implosion, {
               x: hero.rect.x + hero.rect.w * 0.35, y: hero.rect.y + hero.rect.h * 0.55,
               floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed, palette: heroRamp(colors, frame.heroSkillSpec?.warriorId), fit: big ? 0.6 : 0.4,
-            }, frame.nowMs);
+              // over the hero like every blow, but without the dark sphere that swallowed both fighters
+            }, frame.nowMs, { hollow: true });
           }
         }
       }
@@ -2513,7 +2545,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           || snap.heroMove === 'spinSlash' || snap.heroMove === 'drillSpin' || snap.heroMove === 'aerialRave' || snap.heroMove === 'phantomDash'
           || snap.heroMove === 'grappleSpin' || snap.heroMove === 'tripleTornado' || snap.heroMove === 'flowingDance';
         s.lastHeroX = hero.rect.x;
-        if (moving && frame.nowMs - s.lastAfterAt > (big ? 40 : 38)) {
+        if (moving && frame.nowMs - s.lastAfterAt > (big ? 40 : heat >= 3 ? 30 : 38)) {
           s.lastAfterAt = frame.nowMs;
           const img = s.pool.pop() ?? document.createElement('canvas');
           // Resizing a canvas reallocates it even at the same size; pooled ones already match.
@@ -2533,7 +2565,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           s.after.push({ img, ...hero.rect, t: frame.nowMs });
         }
       }
-      const afterMs = big ? 320 : 200;
+      const afterMs = big ? 320 : heat >= 3 ? 280 : 200;
       s.after = s.after.filter((a) => {
         if (frame.nowMs - a.t < afterMs) return true;
         s.pool.push(a.img);
@@ -2542,7 +2574,9 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       for (const a of s.after) {
-        ctx.globalAlpha = (big ? 0.55 : 0.42) * (1 - (frame.nowMs - a.t) / afterMs);
+        // An echo shows only where the hero no longer stands: piled on the spot they washed the hero out.
+        const away = hero ? Math.min(1, Math.hypot(a.x - hero.rect.x, a.y - hero.rect.y) / (hero.rect.w * 0.6)) : 1;
+        ctx.globalAlpha = (big ? 0.55 : 0.42) * away * (1 - (frame.nowMs - a.t) / afterMs);
         ctx.drawImage(a.img, a.x, a.y, a.w, a.h);
       }
       ctx.restore();
@@ -2551,6 +2585,26 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       const floorY = height * (frame.keyboardOpen ? 0.9 : 0.87);
       if (hero && curBeat && snap.heroMove) {
         drawExclusiveMove(ctx, snap.heroMove, snap.heroMoveT, hero, bx, by, size, colors, frame.nowMs, floorY);
+      }
+
+      // One answer before the ultimate the weapon burns in the hero's colour through the whole exchange.
+      if (hero && heat >= 4) {
+        const steps = 5;
+        ctx.save();
+        for (let i = 0; i < steps; i++) {
+          const k = 0.35 + (0.65 * i) / (steps - 1);
+          const flick = rand(Math.floor(frame.nowMs / 60) * 7 + i);
+          const u = s.pxScale * (i === steps - 1 ? 3 : 2);
+          const gx = hero.hand[0] + (hero.tip[0] - hero.hand[0]) * k;
+          const gy = hero.hand[1] + (hero.tip[1] - hero.hand[1]) * k - flick * s.pxScale * 2;
+          ctx.globalAlpha = 0.4 + flick * 0.35;
+          ctx.fillStyle = colors[0];
+          ctx.fillRect(Math.round(gx - u), Math.round(gy - u), u * 2, u * 2);
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = colors[2];
+          ctx.fillRect(Math.round(gx - s.pxScale / 2), Math.round(gy - s.pxScale / 2), s.pxScale, s.pxScale);
+        }
+        ctx.restore();
       }
 
       // 4. Weapon trail ribbon that follows the real blade.
@@ -2638,10 +2692,6 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           if (h === 0 && frame.accent === 'mastered') {
             s.particles.push({ kind: 'glyph', x: bx, y: by, r: size * 0.8, rot: Math.PI / 4, sides: 4, life: 0, max: 0.3, color: '#fbbf24' });
             for (const angle of [-0.6, 0.6]) s.particles.push({ kind: 'slash', x: bx, y: by, angle, len: size * 2, life: 0, max: 0.25, color: '#fbbf24', core: '#fff', width: 3 });
-          }
-          if (frame.isStageClear && h === tl.hitAt.length - 1) {
-            const death = (BOSS_FX[frame.bossId] ?? BOSS_FX.spectral_lich).death;
-            pxLayer.current?.spawn(death, { x: bx, y: by, floorY: height * (frame.keyboardOpen ? 0.9 : 0.87), scale: s.pxScale, seed: s.seed + 99, fit: 1.2 }, frame.nowMs);
           }
 
           // Move signatures.
@@ -2805,6 +2855,14 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           if (dctx) s.domainOn = true;
         }
         drawUltiStage(dctx ?? ctx, heroUltiAt(spec!.warriorId!, spec!.paletteTier)!.staging, ultiU, stageView);
+        if (dctx) s.domainOn = true;
+      }
+
+      if (chargeDim > 0) {
+        const under = dctx ?? ctx;
+        under.globalAlpha = 1;
+        under.fillStyle = `rgba(5, 6, 12, ${chargeDim.toFixed(3)})`;
+        under.fillRect(0, 0, width, height);
         if (dctx) s.domainOn = true;
       }
 

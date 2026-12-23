@@ -1,17 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
+import { ArrowLeft, AlertCircle, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
 import { getAssignments, hydrateFromBackend, seedIfEmpty, type Assignment } from '@/lib/local-store';
 import type { AssignmentType } from '@/lib/types';
-import { getPracticeHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
-import { parseCustomDate } from '@/lib/utils';
+import { countAssignmentItems, getPracticeHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PixelCharacter } from '@/components/pixel/PixelCharacter';
 
 const categories = [
   { type: 'vocabulary', title: 'Luyện từ vựng', task: 'Học từ qua thẻ, nghe chép, nối từ và phát âm.', Icon: BookOpen },
@@ -45,79 +44,99 @@ export default function LessonsPage() {
   const selectedCategory = categories.find((category) => category.type === selectedType);
   const selectedLessons = lessons.filter((lesson) => lesson.type === selectedType);
 
+  const available = categories
+    .map((category) => ({ ...category, count: lessons.filter((lesson) => lesson.type === category.type).length }))
+    .filter((category) => category.count > 0);
+
   return (
-    <div className="space-y-6">
-      <header className="tower-room-header flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <button type="button" onClick={() => selectedType ? setSelectedType(null) : router.push('/')}
-            className="tower-back inline-flex shrink-0 cursor-pointer"
-            aria-label={selectedType ? 'Về các thể loại luyện tập' : 'Về sảnh'}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{selectedType ? 'Các thể loại' : 'Về sảnh'}</span>
-          </button>
-          <PixelCharacter studentName="Học viên" direction="down" scale={1.5} />
-          <div className="min-w-0">
-            <p className="tower-kicker mb-1"><span className="tower-kicker-gem" aria-hidden="true" /> Đảo Tự Luyện</p>
-            <h1 className="tower-heading">{selectedCategory?.title || 'Thư mục bài học & tài liệu'}</h1>
-            <p className="tower-info text-sm mt-1">
-              {selectedCategory?.task || 'Chọn thể loại để tự luyện, đọc tài liệu hoặc xem kho từ vựng.'}
-            </p>
-          </div>
+    <div className="space-y-5">
+      <header className="tower-room-header flex items-center gap-3">
+        <button type="button" onClick={() => selectedType ? setSelectedType(null) : router.push('/')}
+          className="tower-back inline-flex shrink-0 cursor-pointer"
+          aria-label={selectedType ? 'Về các thể loại luyện tập' : 'Về sảnh'}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <div className="min-w-0">
+          <h1 className="tower-heading">{selectedCategory?.title || 'Thư viện bài học'}</h1>
+          <p className="tower-info text-sm">{selectedCategory?.task || 'Tự luyện không giới hạn, không ảnh hưởng điểm chính thức.'}</p>
         </div>
       </header>
 
-      <div className="tower-paper tower-workbench">
+      <div className="tower-paper tower-workbench space-y-8">
         {selectedType ? (
           selectedLessons.length === 0 ? (
             <EmptyState icon={<FileText className="h-5 w-5" />} title="Chưa có nội dung cho thể loại này"
               description="Khi giáo viên thêm nội dung, bạn có thể luyện tập tại đây."
               action={<Button variant="secondary" onClick={() => setSelectedType(null)}>Xem các thể loại</Button>} />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <ul className="border-t border-border">
               {selectedLessons.map((lesson) => (
-                <Card key={lesson.id} variant="interactive" className="flex cursor-pointer flex-col justify-between gap-4"
-                  onClick={() => router.push(getPracticeHref(lesson))}>
-                  <div>
-                    <h2 className="text-base font-semibold text-foreground">{lesson.title}</h2>
-                    <p className="text-xs text-muted-foreground mt-1">{selectedCategory?.task}</p>
-                  </div>
-                  <Button variant="secondary" size="sm" className="w-full justify-between"
-                    onClick={(e) => { e.stopPropagation(); router.push(getPracticeHref(lesson)); }}>
-                    <span>{lesson.type === 'grammar' ? 'Đọc tài liệu' : 'Bắt đầu tự luyện'}</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </Card>
+                <li key={lesson.id} className="border-b border-border">
+                  <Link href={getPracticeHref(lesson)} className={ROW}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-base font-semibold">{lesson.title}</span>
+                      <span className="block text-sm tabular-nums text-secondary-foreground">
+                        {[lesson.type === 'grammar' ? '' : countAssignmentItems(lesson).label, lesson.createdAt && `giao ${formatDDMMYYYY(lesson.createdAt)}`].filter(Boolean).join(', ')}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Card variant="interactive" className="flex cursor-pointer flex-col justify-between gap-4" onClick={() => router.push('/student/library')}>
-              <div className="space-y-3">
-                <Layers className="h-6 w-6 text-primary" aria-hidden="true" />
-                <div><h2 className="text-base font-semibold text-foreground">Kho từ vựng</h2>
-                  <p className="text-xs text-muted-foreground mt-1">Tra cứu từ đã học và theo dõi mức độ ghi nhớ.</p></div>
-              </div>
-              <Button variant="secondary" size="sm" className="w-full justify-between" onClick={(e) => { e.stopPropagation(); router.push('/student/library'); }}>
-                <span>Xem kho từ</span><ChevronRight className="h-4 w-4" />
-              </Button>
-            </Card>
-            {categories.map(({ type, title, task, Icon }) => (
-              <Card key={type} variant="interactive" className="flex cursor-pointer flex-col justify-between gap-4" onClick={() => setSelectedType(type)}>
-                <div className="space-y-3">
-                  <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
-                  <div><h2 className="text-base font-semibold text-foreground">{title}</h2>
-                    <p className="text-xs text-muted-foreground mt-1">{task}</p></div>
-                </div>
-                <Button variant="secondary" size="sm" className="w-full justify-between" onClick={(e) => { e.stopPropagation(); setSelectedType(type); }}>
-                  <span>Xem nội dung ({lessons.filter((lesson) => lesson.type === type).length})</span>
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </Card>
-            ))}
-          </div>
+          <>
+            <section aria-labelledby="lessons-review">
+              <h2 id="lessons-review" className="text-lg font-bold">Xem lại những gì đã học</h2>
+              <ul className="mt-3 grid border-t border-border lg:grid-cols-2 lg:gap-x-10">
+                <FolderRow href="/student/library" Icon={Layers} title="Kho từ vựng" task="Tra từ đã học, xem từ nào đến hạn ôn." />
+                <FolderRow href="/student/listening-errors" Icon={AlertCircle} title="Sổ lỗi nghe" task="Bạn hay nghe sai kiểu nào, luyện lại các câu đó." />
+              </ul>
+            </section>
+            <section aria-labelledby="lessons-practice">
+              <h2 id="lessons-practice" className="text-lg font-bold">Tự luyện theo dạng bài</h2>
+              {available.length === 0 ? (
+                <p className="mt-2 text-sm text-secondary-foreground">Chưa có bài nào. Bài giáo viên thêm sẽ hiện ở đây.</p>
+              ) : (
+                <ul className="mt-3 grid border-t border-border lg:grid-cols-2 lg:gap-x-10">
+                  {available.map(({ type, title, task, Icon, count }) => (
+                    <FolderRow key={type} onOpen={() => setSelectedType(type)} Icon={Icon} title={title} task={task} count={count} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
         )}
       </div>
     </div>
+  );
+}
+
+const ROW = 'flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-surface-elevated/70';
+
+function FolderRow({ href, onOpen, Icon, title, task, count }: {
+  href?: string;
+  onOpen?: () => void;
+  Icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  task: string;
+  count?: number;
+}) {
+  const body = (
+    <>
+      <Icon className="h-5 w-5 shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold">{title}</span>
+        <span className="block text-sm text-secondary-foreground">{task}</span>
+      </span>
+      {count !== undefined && <span className="shrink-0 text-sm tabular-nums text-secondary-foreground">{count} bài</span>}
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+    </>
+  );
+  return (
+    <li className="border-b border-border">
+      {href ? <Link href={href} className={ROW}>{body}</Link> : <button type="button" onClick={onOpen} className={ROW}>{body}</button>}
+    </li>
   );
 }

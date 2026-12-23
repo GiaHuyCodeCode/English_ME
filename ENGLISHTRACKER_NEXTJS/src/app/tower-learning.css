@@ -70,8 +70,7 @@
   padding: clamp(0.875rem, 2.25vw, 1.375rem);
 }
 
-.tower-heading,
-.tower-directory h1 {
+.tower-heading {
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   font-weight: 700;
   font-size: clamp(1.375rem, 3vw, 2.25rem);
@@ -154,8 +153,7 @@ a.tower-back {
   min-height: 44px;
 }
 
-.tower-stage-nav,
-.tower-stage-result {
+.tower-stage-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -181,40 +179,168 @@ a.tower-back {
   vertical-align: 2px;
 }
 
-.tower-stage-scene {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid #695949;
-  border-radius: 7px;
-  background: var(--tower-panel);
-  image-rendering: pixelated;
+/* Finished run: the student's hero beside the score. */
+.tower-stage-result-hero {
+  display: flex;
+  justify-content: center;
 }
 
-.tower-stage-progress {
-  display: grid;
-  grid-template-columns: auto minmax(36px, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  max-width: 420px;
+/* Lesson in progress: no panel, one bar on the night ground. The hero stands on the line below it. */
+.tower-stage[data-working] {
+  position: relative;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--tower-line), var(--tower-line)) bottom / 100% 4px no-repeat;
+}
+
+.tower-stage[data-working] .tower-stage-nav {
+  min-height: 72px;
+  flex-wrap: nowrap;
+}
+
+.tower-stage-hero {
+  position: relative;
+  align-self: flex-end;
+  flex: none;
+  width: 92px;
+  height: 72px;
+}
+
+.tower-stage-hero > span {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tower-stage-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.tower-stage-title h1 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tower-stage-title p {
+  margin-top: 2px;
+  color: var(--tower-muted);
   font-size: 0.875rem;
 }
 
-.tower-stage-progress progress {
+.tower-stage-percent {
+  color: var(--tower-gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tower-stage-line {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
   width: 100%;
-  height: 8px;
+  height: 4px;
   appearance: none;
   border: 0;
   background: var(--tower-line);
   color: var(--tower-gold);
 }
 
-.tower-stage-progress progress::-webkit-progress-bar { background: var(--tower-line); }
-.tower-stage-progress progress::-webkit-progress-value { background: var(--tower-gold); }
-.tower-stage-progress progress::-moz-progress-bar { background: var(--tower-gold); }
+.tower-stage-line::-webkit-progress-bar { background: var(--tower-line); }
+.tower-stage-line::-webkit-progress-value { background: var(--tower-gold); }
+.tower-stage-line::-moz-progress-bar { background: var(--tower-gold); }
 
-.tower-stage-result {
-  padding: 13px 16px;
+/* Finished run: the room header becomes the score board. */
+.tower-result {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.tower-stage[data-result="true"] .tower-stage-nav {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.tower-stage[data-result="true"] .tower-stage-body {
+  margin-top: 4px;
+}
+
+.tower-stage[data-result="true"][data-arena] .tower-stage-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 641px) {
+  .tower-stage[data-arena] .tower-result {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .tower-stage[data-arena] .tower-result-actions {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+.tower-result-verdict {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.tower-result-score {
+  color: var(--tower-gold);
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tower-result-score span {
+  margin-left: 2px;
+  color: var(--tower-muted);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.tower-result-stars {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  color: #777d9b;
+}
+
+.tower-result-stars [data-lit] {
+  color: var(--tower-gold);
+  fill: currentColor;
+}
+
+.tower-result-actions {
+  display: flex;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.tower-result-actions .tower-back {
+  display: inline-flex;
+  min-width: 9rem;
+}
+
+.tower-result-actions kbd {
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  opacity: 0.8;
 }
 
 .tower-stage-action {
@@ -258,12 +384,60 @@ a.tower-back {
     gap: 10px;
   }
 
-  .tower-stage-scene {
-    width: min(100%, 285px);
+  .tower-stage[data-working] .tower-stage-nav {
+    min-height: 60px;
+    gap: 6px;
+  }
+
+  .tower-stage[data-working] :is(.tower-back-label, .tower-stage-title p) {
+    display: none;
+  }
+
+  .tower-stage-hero {
+    width: 66px;
+    height: 60px;
+  }
+
+  .tower-stage-hero > span {
+    zoom: 0.78;
+  }
+
+  .tower-stage-title h1 {
+    font-size: 1rem;
+  }
+
+  /* Phones: the score board drops the hero, and retry / lobby stay under the thumb on a long result page. */
+  .tower-stage-result-hero,
+  .tower-result-actions kbd {
+    display: none;
+  }
+
+  .tower-stage:not([data-own-bar]) .tower-result-actions {
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--tower-night);
+    border-top: 1px solid var(--tower-line);
+  }
+
+  .tower-result-actions .tower-back {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* One frame less around the sheet, so its width does not shrink when the result is saved. */
+  .tower-has-result {
+    margin-inline: -8px;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
 
   /* Set on <html> by GameStageShell, not matched with :has(): a :has() over the whole page re-ran style for every element
      the battle added or removed (each damage number, each ultimate overlay), about 50 elements each time. */
+  .tower-has-result .tower-workbench {
+    padding: 6px;
+  }
+
   html[data-compact-battle="true"] .tower-learning #main-content {
     padding: 0 4px !important;
     min-height: 0;

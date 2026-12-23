@@ -402,7 +402,7 @@ function TeacherOverviewContent() {
           <CardHeader>
             <div>
               <CardTitle>Biểu đồ điểm theo học viên</CardTitle>
-              <CardDescription>Tổng hợp điểm nộp bài theo từng ngày trong tuần hoặc tháng.</CardDescription>
+              <CardDescription>Điểm trung bình các bài nộp trong ngày, theo tuần hoặc tháng.</CardDescription>
             </div>
             <Link href="/teacher/analytics">
               <Button variant="ghost" size="sm">

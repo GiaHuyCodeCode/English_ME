@@ -2,11 +2,18 @@
  * The backend runs on a host that falls asleep when nobody uses it. Until it answers, anything the app asks of it
  * fails, so the app waits for it behind the loading screen instead of showing screens that cannot work.
  */
-export type ProbeState = 'up' | 'waking';
+export type ProbeState = 'up' | 'waking' | 'limited';
 
-/** A reply below 500 (even 401 or 404) shows a live backend; 5xx gateway answers and failed requests mean it is still starting. */
+/** Longest pause between probes while the host is limiting requests. */
+const MAX_LIMITED_DELAY_MS = 15_000;
+
+/**
+ * A reply below 500 (even 401 or 404) shows a live backend; 5xx gateway answers and failed requests mean it is still
+ * starting. 429 comes from the host in front of the backend, so it says nothing about the backend being ready.
+ */
 export function classifyProbe(result: { status?: number; error?: unknown }): ProbeState {
   if (result.error !== undefined || result.status === undefined) return 'waking';
+  if (result.status === 429) return 'limited';
   return result.status >= 500 ? 'waking' : 'up';
 }
 
@@ -34,11 +41,15 @@ export async function waitForBackend(opts: WaitOptions = {}): Promise<'up' | 'ca
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const offline = opts.isOffline ?? (() => typeof navigator !== 'undefined' && navigator.onLine === false);
   if (offline()) return 'offline';
+  const baseDelay = opts.delayMs ?? 2000;
+  let limitedDelay = baseDelay;
   for (;;) {
     const state = await probe();
     if (opts.isCancelled?.()) return 'cancelled';
     if (state === 'up') return 'up';
-    await sleep(opts.delayMs ?? 2000);
+    // Back off while limited: probing at full speed would keep the limit in place.
+    limitedDelay = state === 'limited' ? Math.min(limitedDelay * 2, MAX_LIMITED_DELAY_MS) : baseDelay;
+    await sleep(limitedDelay);
     if (opts.isCancelled?.()) return 'cancelled';
   }
 }

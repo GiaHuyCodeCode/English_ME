@@ -49,3 +49,17 @@ test('lazy chunks are read from the webpack runtime chunk-url function', async (
   assert.deepEqual(extractLazyChunkUrls('nothing here'), []);
   assert.equal(extractRuntimeUrl('<script src="/_next/static/chunks/webpack-9006ca.js" async>'), '/_next/static/chunks/webpack-9006ca.js');
 });
+
+// Next.js output: some chunk ids have a name instead of their number, and lazy blocks also have their own CSS.
+test('lazy chunks cover named chunks and lazy CSS', async () => {
+  const { extractLazyChunkUrls } = await import('../../public/sw.js');
+  const runtime = 'p.u=function(e){return 4702===e?"static/chunks/4702.e9e4.js":"static/chunks/"+(({5870:"bd904a5c"})[e]||e)+"-"+({3019:"a5f3",5870:"ab64"})[e]+".js"},' +
+    'p.miniCssF=function(e){return"static/css/"+({1947:"3de8",4702:"ee28"})[e]+".css"},p.g=1';
+  assert.deepEqual(extractLazyChunkUrls(runtime).sort(), [
+    '/_next/static/chunks/3019-a5f3.js',
+    '/_next/static/chunks/4702.e9e4.js',
+    '/_next/static/chunks/bd904a5c-ab64.js',
+    '/_next/static/css/3de8.css',
+    '/_next/static/css/ee28.css',
+  ]);
+});

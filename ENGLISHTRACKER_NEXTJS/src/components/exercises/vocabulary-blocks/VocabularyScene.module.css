@@ -58,6 +58,10 @@
   pointer-events: none;
 }
 
+/* The camera's layer (battle-camera.ts, cinematic mode). Off, the box is not there for layout or stacking. */
+.world { display: contents; }
+.world[data-camera] { display: block; position: absolute; z-index: 1; inset: 0; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+
 /* One painted stage: cover keeps its pixels square. */
 .backdrop {
   z-index: 0;
@@ -97,7 +101,17 @@
   left: 80%;
 }
 
-.hero::before,
+/* Holds the hero's shadow and sigil: the scene moves it back down to the floor when the hero leaves it. */
+.heroGround {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 14px;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+.heroGround::before,
 .monster::before {
   position: absolute;
   content: '';
@@ -147,7 +161,26 @@
   opacity: .55;
 }
 
-.arena .monster[data-cleared] { opacity: 0; }
+/* Hidden once its own pixels have come apart (boss-defeat.ts). */
+.arena .monster[data-cleared] { opacity: 0; transition: opacity 0s .8s; }
+@media (prefers-reduced-motion: reduce) { .arena .monster[data-cleared] { transition: none; } }
+
+/* The brands the hero leaves on the boss (battle-marks.ts): same box as the boss sprite, moving with it. */
+.bossMarks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+/* Four brands: the next right answer is the ultimate. */
+.bossMarks[data-full] { animation: marksReady .9s steps(3, end) infinite alternate; }
+@keyframes marksReady { to { opacity: .55; } }
+.arena[data-driving] .bossMarks { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bossMarks[data-full] { animation: none; } }
 
 .energyShield {
   display: none;
@@ -441,6 +474,8 @@
     flex-direction: column;
     height: var(--vv-h, 100dvh);
     margin: 0;
+    /* Backdrop: covers the page in any strip iOS leaves uncovered while it pans the visible area. */
+    box-shadow: 0 0 0 100vmax #0b0b10;
     padding-top: env(safe-area-inset-top, 0px);
     border-radius: 0;
   }
@@ -499,6 +534,8 @@
     flex-direction: row;
     height: var(--vv-h, 100dvh);
     margin: 0;
+    /* Backdrop: covers the page in any strip iOS leaves uncovered while it pans the visible area. */
+    box-shadow: 0 0 0 100vmax #0b0b10;
     padding-top: 0;
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
@@ -727,6 +764,12 @@
 
 @keyframes knockedBlink { 50% { opacity: .55; } }
 
+/* Down, or gathering power, the body moves by itself: bobbing would lift its feet off the floor. */
+.hero[data-hurt] .heroSprite,
+.hero[data-gather] .heroSprite {
+  animation: none;
+}
+
 .hero[data-knocked] .heroSprite {
   filter: grayscale(.85) brightness(.7);
 }
@@ -851,6 +894,12 @@
   animation: chargeFloorPulse 1.1s ease-out infinite;
 }
 
+/* The 3D boss has a charging stance of its own: the energy glows behind it instead of covering it. */
+.monster[data-roblox3d] .chargeFx { z-index: -1; }
+.monster[data-roblox3d] .chargeOrb, .monster[data-roblox3d] .chargeRing { left: 50%; }
+.monster[data-roblox3d] .chargeOrb { width: 46%; }
+.monster[data-roblox3d] .chargeRing { width: 64%; }
+
 /* Per-boss silhouette tweak for extra character identity during charge. */
 .arena[data-boss='shadow_monarch'] .chargeOrb {
   background: radial-gradient(circle, #090412 0%, #312e81 36%, #9333ea 68%, transparent 100%);
@@ -948,8 +997,8 @@
   100% { transform: none; }
 }
 
-.arena[data-replay]::before,
-.arena[data-ulti-cast]::before {
+/* Replay only: around an ultimate this dark rim covered the effects and looked like a scene that stops short. */
+.arena[data-replay]::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -957,7 +1006,6 @@
   pointer-events: none;
   box-shadow: inset 0 0 0 6px rgba(0, 0, 0, .6), inset 0 0 0 12px rgba(0, 0, 0, .3);
 }
-/* Letterbox bars only for the replay: popping in on an ultimate they read as the frame shrinking. */
 .arena[data-replay]::before { border-block: 10px solid #000; }
 .arena[data-replay] .backdrop { filter: sepia(.25) contrast(1.1); }
 
@@ -976,8 +1024,7 @@
   pointer-events: none;
   font-family: var(--font-mono), ui-monospace, monospace;
 }
-.momentLabel,
-.chargeCue {
+.momentLabel {
   max-width: 95%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -986,8 +1033,7 @@
   font-size: .65rem;
   line-height: 1.2;
 }
-.chargeCue { position: relative; padding-bottom: 4px; color: #bae6fd; }
-.chargeCue .parryTimer { position: absolute; bottom: 0; left: 0; width: 100%; height: 2px; }
+.chargeCue { width: 38%; }
 
 /* Danger, comeback and momentum use silhouettes and light, leaving the fighters readable. */
 .arena[data-low-hearts]::after {
@@ -1079,7 +1125,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ultiTitle,
   .domainHud,
-  .bossTaunt,
   .hero[data-transforming] .heroSprite,
   .transformFx,
   .transformBurst,
@@ -1123,7 +1168,7 @@
 }
 @keyframes quietFade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
-/* ---------- Ultimate name and boss taunt ---------- */
+/* ---------- Ultimate name ---------- */
 /* The ultimate's name lands top-centre, between the fighters, while the arena goes cinematic. */
 /* Dim by opacity over the dark arena floor: a CSS filter on the scrolling backdrops was re-run by the GPU on
    every frame of the ultimate (the heaviest single cost measured), opacity is free on the compositor. */
@@ -1174,40 +1219,6 @@
   100% { opacity: 0; transform: translateX(-50%) translateY(-6px); }
 }
 @keyframes ultiSlash { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-
-/* Short boss taunt in a speech bubble over the boss on a wrong answer. */
-.bossTaunt {
-  position: absolute;
-  z-index: 9;
-  bottom: 58%;
-  right: 3%;
-  max-width: 46%;
-  padding: .2rem .45rem;
-  border: 1px solid var(--boss-color, #f87171);
-  border-radius: 6px;
-  background: #0b1020e6;
-  color: #f8fafc;
-  font-size: clamp(.6rem, 1.8vw, .78rem);
-  font-weight: 700;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  pointer-events: none;
-  animation: tauntPop 2.2s ease-out both;
-}
-@keyframes tauntPop {
-  0% { opacity: 0; transform: translateY(6px) scale(.8); }
-  10% { opacity: 1; transform: none; }
-  14% { transform: rotate(-2deg); }
-  18% { transform: rotate(2deg); }
-  22% { transform: none; }
-  85% { opacity: 1; }
-  100% { opacity: 0; }
-}
-/* A boss reaction lands with the blow, not before it. */
-.bossTaunt[data-hurt] { border-color: #f8fafc; animation-delay: .35s; }
 
 /* Boss ultimate title: heavier, shakes as it lands. */
 .ultiTitle[data-boss] { animation-name: ultiSlam, bossTitleShake; animation-duration: 1.6s, .3s; animation-delay: 0s, .2s; }
@@ -1327,7 +1338,6 @@
   animation: auraPulse .6s ease-in-out infinite alternate;
 }
 .finalTag { color: #f87171; font-style: normal; font-weight: 900; }
-.bossTaunt[data-mood='menace'] { border-color: #ef4444; background: #2a0a0ae6; color: #fecaca; font-weight: 900; }
 .screenCrack {
   position: absolute;
   left: 3%;
@@ -1383,7 +1393,7 @@
 }
 
 /* 3D heroes and bosses float without a floor: a soft contact shadow under each grounds them (flat, no glow). */
-.scene[data-hero-style='roblox3d'] .hero::before,
+.scene[data-hero-style='roblox3d'] .heroGround::before,
 .monster[data-roblox3d]::before {
   bottom: 4px;
   width: 54%;
@@ -1518,3 +1528,25 @@
 @media (prefers-reduced-motion: reduce) {
   .listenWave { display: none; }
 }
+
+/* ---------- The duel between two answers ---------- */
+.duelFx { position: absolute; z-index: 5; top: 0; left: 0; width: 240px; height: 180px; image-rendering: pixelated; pointer-events: none; will-change: transform; }
+/* The duel paints its own bodies and moves the fighters itself. */
+.monster[data-duel] .bossSprite { animation: none; }
+/* A decision: the stage goes dark behind the fighters and the edge takes the moment's colour. */
+.momentVeil { position: absolute; z-index: 2; inset: 0; opacity: 0; pointer-events: none; background: #060a14; box-shadow: inset 0 0 0 3px var(--moment, transparent), inset 0 0 34px var(--moment, transparent); transition: opacity .28s ease-out; }
+.arena[data-moment='parry'] { --moment: #5ab9fc; }
+.arena[data-moment='counter'] { --moment: #7ee0a1; }
+.arena[data-moment='break'] { --moment: #ff9b73; }
+.arena:is([data-moment='parry'], [data-moment='counter'], [data-moment='break']) .momentVeil { opacity: .62; }
+/* Zoomed in, the veil's edge is out of the picture: the screen keeps its own. */
+.world[data-camera] .momentVeil { box-shadow: none; }
+.momentEdge { position: absolute; z-index: 2; inset: 0; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 3px var(--moment, transparent), inset 0 0 34px var(--moment, transparent); transition: opacity .28s ease-out; }
+.arena:is([data-moment='parry'], [data-moment='counter'], [data-moment='break']) .momentEdge { opacity: .62; }
+/* The weak point: its core, laid open. */
+.weakCore { position: absolute; z-index: 1; left: 48%; top: 66%; width: 15%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0 18%, #ffd0a8 34%, #ff7a3d 62%, transparent 72%); animation: weakCore .7s ease-in-out infinite alternate; }
+@keyframes weakCore { from { transform: scale(.8); opacity: .75; } to { transform: scale(1.2); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .weakCore { animation: none; } .momentVeil { transition: none; } }
+/* Its power gathered, the boss comes at the hero: the orb would hide the weapon that is on its way. */
+.monster[data-duel] .chargeFx { animation: chargeSpent .3s 1.5s ease-out forwards; }
+@keyframes chargeSpent { to { opacity: 0; } }

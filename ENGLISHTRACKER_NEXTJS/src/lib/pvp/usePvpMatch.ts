@@ -48,5 +48,10 @@ export function usePvpMatch(code: string) {
     } catch { /* the server already dropped the room */ }
   }, []);
 
-  return { state, setHero, setReady, answer, leave };
+  const returnToRoom = useCallback(async () => {
+    const room = await pvpApi.returnToRoom();
+    dispatch({ type: 'return', room });
+  }, []);
+
+  return { state, setHero, setReady, answer, leave, returnToRoom };
 }

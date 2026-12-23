@@ -150,7 +150,7 @@ export function CollectionGrid({ cards, factMode }: { cards: readonly GachaCard[
             >
               <X size={16} aria-hidden="true" />
             </button>
-            <HeroCard card={inspectCard} factMode={factMode} />
+            <HeroCard card={inspectCard} />
           </div>
         </div>
       )}

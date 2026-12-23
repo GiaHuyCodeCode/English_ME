@@ -574,7 +574,6 @@ function ExercisePageContent() {
         compactMobileBattle={!result && !isReview && (assignment.type === 'vocabulary' || assignment.type === 'repetition')}
       >
         <div className="space-y-6">
-          {result && <CoinsEarned reward={result.reward} answers={result.vocabAnswers} />}
           {submitError && vocabularyReload && (
             <Button type="button" variant="secondary" onClick={() => window.location.reload()}>Tải lại bộ từ</Button>
           )}
@@ -589,18 +588,11 @@ function ExercisePageContent() {
             </div>
           )}
 
-          {isPractice && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs font-semibold text-amber-950">
-              <div className="flex items-center gap-2">
-                <Info className="h-4 w-4 text-amber-600 shrink-0" />
-                <span>Chế độ luyện tập tự do: kết quả hiển thị ngay nhưng không ghi vào bảng điểm chính thức.</span>
-              </div>
-              {result && (
-                <Button variant="outline" size="sm" onClick={handleReplayStage}>
-                  Làm lại bài
-                </Button>
-              )}
-            </div>
+          {isPractice && !result && (
+            <p className="flex items-start gap-2 text-sm text-secondary-foreground">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              Chế độ luyện tập tự do: kết quả hiển thị ngay nhưng không ghi vào bảng điểm chính thức.
+            </p>
           )}
 
           {!hasValidContent ? (
@@ -639,7 +631,6 @@ function ExercisePageContent() {
                   onSubmit={handleQuizSubmit}
                   isSubmitting={isSubmitting}
                   result={displayResult?.quizAnswers}
-                  score={displayResult?.score}
                   durationMs={displayResult?.durationMs}
                   allowHints={assignment.allowHints}
                   feedback={displayResult?.feedback}
@@ -661,7 +652,6 @@ function ExercisePageContent() {
                   onSubmit={handleRewriteSubmit}
                   isSubmitting={isSubmitting}
                   result={displayResult?.rewriteAnswers}
-                  score={displayResult?.score}
                   durationMs={displayResult?.durationMs}
                 />
               )}
@@ -701,27 +691,20 @@ function ExercisePageContent() {
             </div>
           )}
 
+          {result && <CoinsEarned reward={result.reward} answers={result.vocabAnswers} />}
+
           {(result || isReview) && assignment.type !== 'grammar' && (
-            <div className="space-y-4">
-              {!isPractice && (
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setShowLeaderboardModal(true)}
-                    className="min-h-[44px]"
-                  >
-                    <Trophy className="h-4 w-4 text-warning" aria-hidden="true" />
-                    Xem bảng xếp hạng lớp
-                  </Button>
-                </div>
+            <RaceTrackLeaderboard
+              submissions={getSubmissions().filter((s) => s.assignmentId === id)}
+              leaderboard={leaderboard}
+              currentStudentName={currentStudent || undefined}
+              action={!isPractice && (
+                <Button type="button" variant="secondary" onClick={() => setShowLeaderboardModal(true)} className="min-h-[44px]">
+                  <Trophy className="h-4 w-4 text-warning" aria-hidden="true" />
+                  Xem bảng xếp hạng lớp
+                </Button>
               )}
-              <RaceTrackLeaderboard
-                submissions={getSubmissions().filter((s) => s.assignmentId === id)}
-                leaderboard={leaderboard}
-                currentStudentName={currentStudent || undefined}
-              />
-            </div>
+            />
           )}
         </div>
 

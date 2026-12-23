@@ -212,4 +212,21 @@ class PvpControllerTest {
                 .andExpect(jsonPath("$[0].players").value(1))
                 .andExpect(jsonPath("$[0].capacity").value(2));
     }
+
+    @Test
+    void theHostUpdatesTheRoomThroughTheRunner() throws Exception {
+        Room r = room();
+        when(runner.configure(eq(me), eq(Visibility.PUBLIC), eq(new PvpSource(true, List.of())), isNull(), any(), eq(RoomMode.AUDITION),
+                eq(new AuditionSong("s1", 120, 200)))).thenReturn(r);
+        mvc.perform(put("/api/v1/pvp/rooms/current").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visibility\":\"PUBLIC\",\"all\":true,\"mode\":\"AUDITION\",\"songId\":\"s1\",\"bpm\":120,\"durationSec\":200}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("K7QX"));
+    }
+
+    @Test
+    void returningToTheRoomGivesItsView() throws Exception {
+        Room r = room();
+        when(runner.returnToRoom(me)).thenReturn(r);
+        mvc.perform(post("/api/v1/pvp/rooms/current/return")).andExpect(status().isOk()).andExpect(jsonPath("$.code").value("K7QX"));
+    }
 }

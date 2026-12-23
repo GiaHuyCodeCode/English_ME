@@ -26,7 +26,8 @@ public class RacingRunner implements ModeRunner {
     /** After a miss the racer is thrown back off the obstacle before the next cruise starts. */
     static final long CRASH_MS = 900;
     static final long WINDOW_MS = 9_000;
-    static final long ROOM_LINGER_MS = 60_000;
+    /** How long the ranking keeps the room open for anyone who wants to go back to the waiting room. */
+    static final long ROOM_LINGER_MS = 300_000;
 
     private static final class Race {
         final Room room;
@@ -140,6 +141,7 @@ public class RacingRunner implements ModeRunner {
         r.cruiseEndsAt.put(who, nowMs.getAsLong() + cruiseMs);
         sendAll(r.room, new ServerMessage("race_cruise", cruiseData(r, who, cruiseMs)));
         if (r.engine.finished(who)) {
+            r.engine.arrive(who, nowMs.getAsLong() + cruiseMs);
             // The last racer's run to the line is still on screen: the ranking follows once it is over.
             at(r, nowMs.getAsLong() + cruiseMs, () -> { if (r.engine.allFinished()) finish(r); });
             return;
@@ -231,7 +233,8 @@ public class RacingRunner implements ModeRunner {
             out.send(p.studentId(), new ServerMessage("race_corner", p.studentId().equals(who) ? own : others));
         }
         long pause = o.judgment() == AuditionEngine.Judgment.MISS ? CRASH_MS : DRIFT_MS;
-        at(r, nowMs.getAsLong() + pause, () -> cruise(r, who, CRUISE_MS));
+        // The box's time change is read when the cruise starts, so a slow prize drawn during the drift still counts.
+        at(r, nowMs.getAsLong() + pause, () -> cruise(r, who, CRUISE_MS + r.engine.takeCruiseShift(who)));
     }
 
     @Override
@@ -315,6 +318,14 @@ public class RacingRunner implements ModeRunner {
         }
     }
 
+    @Override
+    public void forget(Room room) {
+        synchronized (room) {
+            Race r = races.get(room.code());
+            if (r != null && r.ended) races.remove(room.code());
+        }
+    }
+
     private void finish(Race r) {
         if (r.ended) return;
         r.ended = true;
@@ -338,8 +349,10 @@ public class RacingRunner implements ModeRunner {
         sendAll(room, r.endMessage);
         roomBroadcast.accept(room);
         scheduler.after(ROOM_LINGER_MS, () -> {
-            races.remove(room.code());
-            rooms.remove(room.code());
+            synchronized (room) {
+                // Nobody went back to the waiting room: close it. Had someone, this game would have been forgotten already.
+                if (races.remove(room.code(), r)) rooms.remove(room.code());
+            }
         });
     }
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
-import { createFxGuarded, createPixelFxLayer } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
+import { createFxGuarded, createPixelFxLayer, heroRamp } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 import { PAL } from '../lib/pixelfx/core/color.js';
 
 globalThis.ImageData ??= class {
@@ -69,8 +69,10 @@ const STATUS_FX = new Set([
 
 const BASE_AT = { x: 240, y: 100, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 100 };
 const heroes = Object.entries(HERO_IDENTITY);
+// No blend of these greens is magenta, so any magenta seen with them is a stock colour showing through.
+const GREEN = heroRamp(['#1f8f3a', '#1f8f3a', '#c8ffd0'], 'leak_check');
 
-test('100/100 heroes use at least one of the 27 PAL.* ramps in techniques, finisher, or ulti.phases', () => {
+test('100/100 heroes wear their own colours: at least 70% of their cues use the hero ramp (stone, dust and blood keep theirs)', () => {
   assert.equal(PAL_KEYS.size, 27);
   assert.equal(heroes.length, 150);
 
@@ -86,10 +88,12 @@ test('100/100 heroes use at least one of the 27 PAL.* ramps in techniques, finis
         assert.ok(PAL_KEYS.has(cue.palette), `${id} references unknown palette '${cue.palette}'`);
       }
     }
-    const palCues = allCues.filter((c) => c.palette && PAL_KEYS.has(c.palette));
-    if (palCues.length === 0) missing.push(id);
+    // Todoroki is two colours at once, Gojo's Blue, Red and Purple are the move itself.
+    if (id === 'frost_flame' || id === 'infinity_sorcerer') continue;
+    const own = allCues.filter((c) => c.palette === undefined || c.palette === 'hero' || c.palette === 'spark').length;
+    if (own / allCues.length < 0.7) missing.push(`${id} ${own}/${allCues.length}`);
   }
-  assert.deepEqual(missing, [], `heroes without any PAL.* cue: ${missing.join(', ')}`);
+  assert.deepEqual(missing, [], `heroes in borrowed colours: ${missing.join(', ')}`);
 });
 
 test("100/100 heroes have >= 1 ulti phase targeting back layer or Wave D effects (transitions/*, critters/*, status/*, meta.actor)", () => {
@@ -159,7 +163,7 @@ test('simulating ultimate() + dual-layer render() across all 100 heroes produces
     for (let step = 0; step <= 20; step++) {
       const progress = step / 20;
       const nowMs = step * 100;
-      layer.ultimate(id, progress, BASE_AT, nowMs, false);
+      layer.ultimate(id, progress, { ...BASE_AT, palette: GREEN }, nowMs, false);
       layer.render(frontCanvas, 360, 160, 2, 1 / 60, false, nowMs + 16, backCanvas);
     }
     for (let extra = 1; extra <= 10; extra++) {
@@ -173,7 +177,7 @@ test('simulating ultimate() + dual-layer render() across all 100 heroes produces
       (p) =>
         p.palette === 'neon' ||
         p.palette === 'candy' ||
-        (p.palette === 'own' && PFX[p.fx]?.meta?.options?.palette?.includes?.('#f53cd1')),
+        JSON.stringify(PFX[p.fx]?.meta?.options ?? {}).includes('#f53cd1'), // its own petals or sparks
     );
 
     let totalLit = 0;

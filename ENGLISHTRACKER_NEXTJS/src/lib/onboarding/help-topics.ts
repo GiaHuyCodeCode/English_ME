@@ -45,7 +45,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         items: [
           'Rương Lữ Hành (400 / 440 / 500 xu): mở ngẫu nhiên trong nhóm, hero chưa có ra dễ gấp đôi hero đã có. Mỗi ngày đăng nhập lần đầu được tặng 1 rương Lữ Hành. Bảo hiểm: cứ 10 lần quay (Lữ Hành, Khám Phá hoặc Waifu) chắc chắn có 1 hero Huyền Thoại; ra Huyền Thoại sớm thì bộ đếm về 0.',
           'Túi Khám Phá (560 / 620 / 700 xu): luôn mở ra hero bạn chưa sở hữu trong phạm vi đã chọn, và cũng tính vào bảo hiểm.',
-          'Rương Waifu (440 / 480 / 550 xu): mở ngẫu nhiên đều 67 hero nữ (10 Huyền Thoại nữ và 57 hero nữ khác), trùng cộng +60 MP và tính chung bảo hiểm 10 lần.',
+          'Rương Waifu (440 / 480 / 550 xu): mở ngẫu nhiên đều 67 hero nữ (22 Huyền Thoại nữ và 45 hero nữ khác), trùng cộng +60 MP và tính chung bảo hiểm 10 lần.',
           'Nhóm Trường tuần (weekly school) được giảm 10% giá túi (làm tròn xuống hàng chục).',
         ],
       },
@@ -74,7 +74,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         ],
       },
       {
-        heading: 'Tra từ tức thì (DictionaryPopup)',
+        heading: 'Tra từ nhanh',
         items: [
           'Bôi đen bất kỳ từ tiếng Anh nào trên màn hình bài tập hoặc tài liệu để bật thẻ tra từ nhanh gồm phiên âm, nghĩa tiếng Việt và nút nghe phát âm.',
           'Nhấn nút Hướng dẫn trên thanh điều hướng bất cứ lúc nào để mở lại bảng trợ giúp hoặc chạy lại tour Sảnh / trận thử.',
@@ -86,20 +86,20 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'submit',
     title: 'Nộp bài, Kỷ lục & Lưu ý tải lại trang',
     badge: 'Quy tắc chấm điểm',
-    summary: 'Cơ chế giữ kỷ lục tốt nhất (KEPT_BEST), đồng bộ giáo viên và quy tắc reload.',
+    summary: 'Vì sao điểm cao nhất luôn được giữ, và điều gì xảy ra khi tải lại trang.',
     sections: [
       {
-        heading: 'Giữ kỷ lục tốt nhất (KEPT_BEST)',
+        heading: 'Luôn giữ điểm cao nhất',
         items: [
           'Khi làm lại một bài tập, hệ thống chỉ cập nhật kỷ lục nếu điểm mới cao hơn, hoặc bằng điểm nhưng thời gian hoàn thành nhanh hơn.',
-          'Nếu lần làm lại có điểm thấp hơn hoặc chậm hơn, số lượt thử (attemptCount) vẫn tăng nhưng điểm kỷ lục cao nhất vẫn được giữ nguyên.',
+          'Nếu lần làm lại có điểm thấp hơn hoặc chậm hơn, số lượt làm vẫn tăng nhưng điểm cao nhất được giữ nguyên.',
         ],
       },
       {
-        heading: 'Auto-submit 0s & Tải lại trang',
+        heading: 'Bài giáo viên đánh dấu & Tải lại trang',
         items: [
-          'Bản ghi giáo viên đồng bộ hộ (0 giây / Auto-submit) giúp đánh dấu bài cũ; ngay khi bạn tự làm và nộp bài thật, kết quả thật của bạn sẽ thay thế bản đồng bộ đó.',
-          'Nếu tải lại trang (Reload) khi chưa bấm nộp bài, tiến trình chưa gửi lên máy chủ sẽ phải làm lại từ đầu.',
+          'Giáo viên có thể đánh dấu xong giúp bạn các bài cũ. Khi bạn tự làm và nộp, điểm thật của bạn sẽ thay cho dấu đó.',
+          'Nếu tải lại trang khi chưa nộp bài, bạn phải làm lại từ đầu.',
         ],
       },
     ],
@@ -131,15 +131,15 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   },
   {
     id: 'srs',
-    title: 'Ôn tập ngắt quãng (SRS 5 chặng)',
+    title: 'Lịch ôn từ 5 chặng',
     badge: `${REVIEW_INTERVALS.join('-')} ngày`,
     summary: 'Lịch trình nhắc lại 5 giai đoạn giúp nhớ từ vựng dài hạn.',
     sections: [
       {
         heading: 'Chu kỳ 5 giai đoạn chuẩn',
         items: [
-          `Mỗi từ vựng đi qua 5 chặng ghi nhớ với khoảng nghỉ lần lượt là ${REVIEW_INTERVALS.join(', ')} ngày (Stage 1: 1 ngày → Stage 2: 3 ngày → Stage 3: 7 ngày → Stage 4: 14 ngày → Stage 5 Master: 30 ngày).`,
-          'Các bài Ôn tập định kỳ (Repetition) sẽ tự gom đúng những từ đến hạn trong ngày để bạn củng cố trước khi quên.',
+          `Mỗi từ vựng đi qua 5 chặng ghi nhớ với khoảng nghỉ lần lượt là ${REVIEW_INTERVALS.join(', ')} ngày (chặng 5 là đã thuộc).`,
+          'Các bài ôn từ đến hạn sẽ tự gom đúng những từ đến hạn trong ngày để bạn củng cố trước khi quên.',
         ],
       },
     ],

@@ -1,41 +1,7 @@
 {
-  "status": "APPROVED",
+  "status": "LOCKED",
   "skill": "risk-management",
   "version": "4.0",
-  "entity": "GachaWaifuChest",
-  "mode": "mode3",
-  "approved_scopes": [
-    "ENGLISHTRACKER_BACKEND/src/main/resources/gacha/hero-catalog.json",
-    "ENGLISHTRACKER_BACKEND/src/main/java/com/englishtracker/service/gacha/GachaCatalog.java",
-    "ENGLISHTRACKER_BACKEND/src/main/java/com/englishtracker/service/gacha/GachaEconomy.java",
-    "ENGLISHTRACKER_BACKEND/src/main/java/com/englishtracker/service/gacha/GachaService.java",
-    "ENGLISHTRACKER_BACKEND/src/test/java/com/englishtracker/service/gacha/GachaEconomyTest.java",
-    "ENGLISHTRACKER_BACKEND/src/test/java/com/englishtracker/service/gacha/GachaServiceTest.java",
-    "ENGLISHTRACKER_BACKEND/src/test/java/com/englishtracker/service/gacha/GachaCatalogTest.java",
-    "ENGLISHTRACKER_NEXTJS/src/components/exercises/vocabulary-blocks/combat-engine.ts",
-    "ENGLISHTRACKER_NEXTJS/src/lib/gacha/catalog.ts",
-    "ENGLISHTRACKER_NEXTJS/src/lib/gacha/api.ts",
-    "ENGLISHTRACKER_NEXTJS/src/lib/gacha/prices.ts",
-    "ENGLISHTRACKER_NEXTJS/src/components/gacha/PixelChest.tsx",
-    "ENGLISHTRACKER_NEXTJS/src/components/gacha/ChestArt.tsx",
-    "ENGLISHTRACKER_NEXTJS/src/components/gacha/ShopFx.tsx",
-    "ENGLISHTRACKER_NEXTJS/src/components/gacha/BagShop.tsx",
-    "ENGLISHTRACKER_NEXTJS/src/components/gacha/BagShop.module.css",
-    "ENGLISHTRACKER_NEXTJS/src/components/gacha/opening/OpeningStage.tsx",
-    "ENGLISHTRACKER_NEXTJS/src/components/map/QuestLobby.tsx",
-    "ENGLISHTRACKER_NEXTJS/src/lib/onboarding/help-topics.ts",
-    "ENGLISHTRACKER_NEXTJS/src/tests/gacha-catalog.test.mjs",
-    "ENGLISHTRACKER_NEXTJS/src/tests/combat-engine.test.mjs",
-    "ENGLISHTRACKER_NEXTJS/src/tests/gacha-prices.test.mjs"
-  ],
-  "checks": {
-    "fmea": true,
-    "premortem": true,
-    "invariants": true,
-    "seven_axis": true
-  },
-  "report_path": "",
-  "summary": "Replace NANG_SAO chest with WAIFU female-only chest (67 female heroes, 10 female Legendaries, uniform draw, shared Pity 10, 440 coins, Sakura Lacquer & Rose-Gold UI)",
-  "approved_at": "2026-12-23T04:24:08.214102+00:00",
-  "expires_at": "2026-12-23T05:24:08.214102+00:00"
+  "revoked_at": "2026-12-23T05:00:12.558605+00:00",
+  "reason": "Task completed"
 }

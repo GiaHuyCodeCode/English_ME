@@ -1,18 +1,16 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import { QuizQuestion, QuizAnswerResult, Submission, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
 import { markAssignmentDraft } from '@/lib/draft-store';
-import { CheckCircle2, XCircle, Send, ArrowLeft, Lightbulb, BookOpenCheck, Clock, KeyRound, ListChecks } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, Lightbulb, BookOpenCheck, KeyRound, ListChecks } from 'lucide-react';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Dialog } from '@/components/ui/dialog';
-import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
+import { formatDurationCompact } from '@/lib/copy';
 import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
 import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
 import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBanner';
@@ -26,7 +24,6 @@ interface Props {
   onSubmit: (answers: { questionId: number; studentAnswer: string }[]) => void;
   isSubmitting?: boolean;
   result?: QuizAnswerResult[];
-  score?: number;
   durationMs?: number;
   allowHints?: boolean;
   feedback?: string;
@@ -45,7 +42,6 @@ export function MultipleChoiceExercise({
   onSubmit,
   isSubmitting,
   result,
-  score,
   durationMs,
   feedback,
   allSubmissions,
@@ -53,7 +49,6 @@ export function MultipleChoiceExercise({
   hideSidebar,
   hideStudentAnswer,
 }: Props) {
-  const router = useRouter();
   const [selected, setSelected] = useState<Record<number, string>>({});
   const [revealedHints, setRevealedHints] = useState<Set<number>>(new Set());
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
@@ -181,7 +176,6 @@ export function MultipleChoiceExercise({
   };
 
   const correctCount = safeResultArray.filter((r) => r && r.isCorrect).length;
-  const verdict = score !== undefined ? getScoreVerdict(score) : null;
 
   const scrollToQuestion = (idx: number, offset = 24) => {
     const el = document.getElementById(`mc-question-${idx}`);
@@ -239,15 +233,6 @@ export function MultipleChoiceExercise({
       {/* Sticky Mobile Status Bar */}
       {!hideSidebar && (
         <div className="sticky top-14 z-30 lg:hidden mb-4 bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-3">
-          <Button
-            variant="secondary"
-            size="icon-sm"
-            onClick={() => router.push('/student/assignments')}
-            aria-label="Quay lại danh sách bài tập"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-
           <div className="flex flex-col min-w-0 flex-1 gap-1.5">
             <div className="flex items-center justify-between text-xs tabular-nums">
               <span className="font-semibold text-foreground">
@@ -263,6 +248,7 @@ export function MultipleChoiceExercise({
           <Button
             variant="secondary"
             size="sm"
+            className="min-h-[44px]"
             onClick={() => setIsMobileMapOpen(true)}
           >
             <ListChecks className="h-3.5 w-3.5" />
@@ -317,72 +303,27 @@ export function MultipleChoiceExercise({
 
         {/* Right Content */}
         <div className={hideSidebar ? 'space-y-4' : 'lg:col-span-3 space-y-4 w-full order-first lg:order-last'}>
-          <section className="flex items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3">
+          <section className={`items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 ${isSubmitted ? 'flex' : 'hidden sm:flex'}`}>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
               <KeyRound className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-foreground">Tủ chìa khóa trắc nghiệm</h2>
+              <h2 className="text-base font-semibold tabular-nums text-foreground">
+                {isSubmitted ? `Đúng ${correctCount}/${safeResultArray.length || questions.length} câu` : 'Tủ chìa khóa trắc nghiệm'}
+              </h2>
               <p className="mt-0.5 text-sm leading-relaxed text-secondary-foreground">
-                {isSubmitted ? 'Xem lại đáp án và lời giải của từng câu.' : 'Mỗi đáp án là một chìa khóa. Chọn một chìa để mở lời giải của câu hỏi.'}
+                {isSubmitted ? `${durationMs ? `Làm trong ${formatDurationCompact(durationMs)}. ` : ''}Xem lại đáp án và lời giải của từng câu.` : 'Mỗi đáp án là một chìa khóa. Chọn một chìa để mở lời giải của câu hỏi.'}
               </p>
             </div>
           </section>
-          {/* Score Banner */}
-          {isSubmitted && score !== undefined && verdict && (
-            <Card
-              className={
-                verdict.tone === 'success'
-                  ? 'border-success/40 bg-success/5'
-                  : verdict.tone === 'warning'
-                    ? 'border-warning/40 bg-warning/5'
-                    : verdict.tone === 'danger'
-                      ? 'border-destructive/40 bg-destructive/5'
-                      : 'border-primary/40 bg-primary/5'
-              }
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant={
-                        verdict.tone === 'accent'
-                          ? 'accent'
-                          : verdict.tone === 'danger'
-                            ? 'danger'
-                            : verdict.tone
-                      }
-                    >
-                      {verdict.label}
-                    </Badge>
-                    {durationMs ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-mono tabular-nums">
-                        <Clock className="h-3.5 w-3.5" />
-                        {formatDurationCompact(durationMs)}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-sm text-secondary-foreground tabular-nums">
-                    Trả lời đúng {correctCount}/{safeResultArray.length || questions.length} câu
-                  </p>
-                </div>
-
-                <div className="text-3xl font-bold font-mono tabular-nums text-foreground">
-                  {score}
-                  <span className="text-base font-normal text-muted-foreground">/100</span>
-                </div>
-              </div>
-
-              {feedback && (
-                <div className="mt-4 pt-3 border-t border-border text-sm space-y-1">
-                  {feedback.split('\n').map((line, i) => (
-                    <p key={i} className={i === 0 ? 'font-semibold text-foreground' : 'text-secondary-foreground'}>
-                      {line}
-                    </p>
-                  ))}
-                </div>
-              )}
-            </Card>
+          {isSubmitted && feedback && (
+            <div className="space-y-1 rounded-lg border border-border bg-rail px-4 py-3 text-sm">
+              {feedback.split('\n').map((line, i) => (
+                <p key={i} className={i === 0 ? 'font-semibold text-foreground' : 'text-secondary-foreground'}>
+                  {line}
+                </p>
+              ))}
+            </div>
           )}
 
           {/* Questions */}

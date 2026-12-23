@@ -10,7 +10,8 @@ test('no page-wide :has() selector: it re-ran style for ~50 elements on every da
 
 test('the battle tick does not read layout (offsetWidth) every frame', () => {
   const scene = read('../components/exercises/vocabulary-blocks/VocabularyScene.tsx');
-  const tick = scene.slice(scene.indexOf('const tickBody = (now: number) => {'), scene.indexOf('const tick = (now: number) => {'));
+  const from = scene.indexOf('const tickBody = (now: number) => {');
+  const tick = scene.slice(from, scene.indexOf('const tick = (now: number) => {', from));
   assert.ok(tick.length > 1000);
   assert.doesNotMatch(tick, /offsetWidth|offsetHeight|getBoundingClientRect|clientWidth/);
 });

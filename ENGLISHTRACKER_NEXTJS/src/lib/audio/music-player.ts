@@ -69,7 +69,10 @@ export function volumeTarget(el: HTMLAudioElement): { volume: number } {
   return {
     get volume() { return level; },
     set volume(v: number) {
-      level = Math.min(1, Math.max(0, v));
+      const next = Math.min(1, Math.max(0, v));
+      // The fade timer writes 20 times a second: leave the media element alone while nothing changes.
+      if (next === level && el.muted === next <= 0.001) return;
+      level = next;
       el.muted = level <= 0.001;
       try { el.volume = level; } catch { /* read-only on iPhone */ }
     },

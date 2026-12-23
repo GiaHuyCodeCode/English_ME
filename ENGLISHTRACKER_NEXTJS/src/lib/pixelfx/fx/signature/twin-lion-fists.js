@@ -8,10 +8,10 @@ export function draw(p, t, o) {
   shockRing(p, -34, 24, 52 * k, 18 * k, 7, C[0], fa);
   shockRing(p, -34, 24, 50 * k, 16 * k, 4, C[1], fa);
   const e = ease(Math.min(1, u * 1.4));
-  bladeStroke(p, [-78, -28], [-6, -44], [78, -10], e, Math.max(0, u - 0.4), 22, C[0], C[1], C[2], fa);
-  bladeStroke(p, [-78, 28], [-6, 44], [78, 10], e, Math.max(0, u - 0.4), 22, C[0], C[1], WHITE, fa);
-  const lx = -40 + 110 * e;
+  bladeStroke(p, [-84, -28], [-20, -44], [46, -10], e, Math.max(0, u - 0.4), 22, C[0], C[1], C[2], fa);
+  bladeStroke(p, [-84, 28], [-20, 44], [46, 10], e, Math.max(0, u - 0.4), 22, C[0], C[1], WHITE, fa);
+  const lx = -58 + 82 * e;
   p.disc(lx, -14, 15, C[1], fa); p.disc(lx + 4, -14, 8, C[2], fa);
   p.disc(lx, 14, 15, C[1], fa); p.disc(lx + 4, 14, 8, WHITE, fa);
-  if (u > 0.34) burst(p, 52, 0, (u - 0.34) / 0.66, C, fa, h, 1.3);
+  if (u > 0.34) burst(p, 14, 0, (u - 0.34) / 0.66, C, fa, h, 1.3);
 }

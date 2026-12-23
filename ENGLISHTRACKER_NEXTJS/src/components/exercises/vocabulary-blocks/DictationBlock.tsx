@@ -4,16 +4,14 @@ import { BOSS_FALL_MS } from './boss-art';
 import { cinematicFor } from './cinematic-scripts';
 import { prepareCutawayArt, type CutawayArt } from './cutaway-art';
 import { scriptMs, type CinematicScript } from './cinematic-director';
-import { markBossIntro, shouldPlayBossIntro } from './boss-intro-seen';
 import { BattleModeNotice } from './BattleModeSwitch';
 import { DictationTopHud, type DictationHudStats } from './DictationTopHud';
 import { SimpleFrame } from './SimpleFrame';
-import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type CSSProperties, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { VocabCard, Submission, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
 import {
   Volume2,
   CheckCircle2,
-  XCircle,
   ArrowRight,
   RotateCcw,
   Lightbulb,
@@ -32,13 +30,12 @@ import VocabularyScene, {
   type VocabularyScenePhase,
 } from './VocabularyScene';
 import { spellingDiff } from './spelling-diff';
-import { BOSS_ARCHETYPES, bossStageSizes, currentBossIndex, DEFAULT_BOSS_ORDER, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
+import { bossStageSizes, currentBossIndex, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
   advanceHeroTransform,
   isWarriorMilestone,
   buildHeroSkillSpec,
   buildPromotionUltiSpec,
-  heroSequenceDurationMs,
   INITIAL_HERO_TRANSFORM_STATE,
   isBossClearedAtStep,
   selectBossSkill,
@@ -57,14 +54,13 @@ import { activeWarrior, drawLineup, permanentStar, rerollLineup, visualForm } fr
 import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
 import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
 import { advanceStar, initialStarState } from '@/lib/hero-progress';
+import { BattleResult, ClassErrorWords, type BattleOutcome } from './BattleResult';
 import styles from './DictationBlock.module.css';
 import {
-  AURA_ITEMS,
   bonusMultiplier,
   computeBattleGrade,
   earnBattleTitles,
   getAura,
-  GRADE_VERDICT,
   HERO_MAX_HEARTS,
   heartsAfterHit,
   isParryTurn,
@@ -77,14 +73,10 @@ import {
   pickWeakPointWords,
   rageAfterCorrect,
   rageAfterWrong,
-  RARITY_LABEL,
   REVIVE_HEARTS,
   rollLoot,
   saveLootState,
-  type AuraItem,
-  type BattleGrade,
   type BattleStats,
-  type BattleTitle,
   type BonusTag,
   type BossLine,
   type LootState,
@@ -176,8 +168,6 @@ interface DictationBlockProps {
   /** A new word is on screen: the race clock starts counting again. */
   onWordShown?: () => void;
   renderGhostTrack?: (completed: number, total: number) => ReactNode;
-  renderGhostResults?: ReactNode;
-  hideStudentAnswer?: boolean;
   onProgressUpdate?: (stats: {
     completed: number;
     incorrect: number;
@@ -222,11 +212,9 @@ export function DictationBlock({
   onWordComplete,
   onWordShown,
   renderGhostTrack,
-  renderGhostResults,
   onProgressUpdate,
   allSubmissions,
   speakMode = 'after',
-  hideStudentAnswer = false,
   onTriggerStageClear,
   opponentMode = 'boss',
   ghostOpponent,
@@ -237,7 +225,7 @@ export function DictationBlock({
   const [currentIdx, setCurrentIdx] = useState(0);
   const answerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const { mode: battleMode, setMode: setBattleMode, profile, notice: battleNotice, dismissNotice } = useBattleMode();
+  const { mode: battleMode, effectiveMode, setMode: setBattleMode, profile, notice: battleNotice, dismissNotice } = useBattleMode();
   const [sceneEvent, setSceneEvent] = useState<{
     phase: VocabularyScenePhase;
     wordEvent: string;
@@ -277,24 +265,11 @@ export function DictationBlock({
   const memoryRef = useRef<BattleMemory>(emptyMemory());
   const [hiddenBoss, setHiddenBoss] = useState(false);
   const [ultiCutaway, setUltiCutaway] = useState<{ wordEvent: string; script: CinematicScript; art: CutawayArt } | null>(null);
-  const [bossIntro, setBossIntro] = useState<{ bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null>(null);
-  const endBossIntro = useCallback(() => {
-    setBossIntro(null);
-  }, []);
   const [greeting, setGreeting] = useState<{ key: string; line: BossLine } | null>(null);
   const greetedRef = useRef('');
   const greetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loot, setLoot] = useState<LootState>({ owned: [], equipped: null, titles: [] });
-  const [battleResult, setBattleResult] = useState<{
-    grade: BattleGrade;
-    points: number;
-    titles: (BattleTitle & { isNew: boolean })[];
-    drop: AuraItem;
-    dropIsNew: boolean;
-    cardsAdded: BossArchetypeId[];
-    cardsOwned: BossArchetypeId[];
-    hiddenUnlocked: boolean;
-  } | null>(null);
+  const [battleResult, setBattleResult] = useState<BattleOutcome | null>(null);
   const [highlight, setHighlight] = useState(0);
 
   useEffect(() => {
@@ -436,6 +411,8 @@ export function DictationBlock({
   }, [updateKeyboardOpen]);
 
   const [streakCount, setStreakCount] = useState(0);
+  // The synonyms of the last word answered right: kept under the input past the hand-over, so they can be read.
+  const [lastCorrect, setLastCorrect] = useState<{ key: string; word: string; synonyms: string[] } | null>(null);
   const [inlineDiff, setInlineDiff] = useState<{
     phase: 'red-strikethrough' | 'yellow-correction';
     tokens: { studentChar: string; targetChar: string; isMatch: boolean }[];
@@ -754,18 +731,6 @@ export function DictationBlock({
   // A boss stepping in greets the player it remembers: a word they keep missing, an old defeat, a rematch.
   const greetLayout = !currentCard || isSubmitted || opponentMode === 'ghost' ? null : battleLayout();
   const greetBossId = greetLayout?.bossId ?? '';
-  const greetBossIndex = greetLayout?.bossIndex ?? -1;
-  // Retire an intro as soon as its boss leaves the stage or the player starts typing.
-  useEffect(() => {
-    if (bossIntro && (!profile.bossIntro || keyboardOpen || bossIntro.bossId !== greetBossId || greetBossIndex > 0)) endBossIntro();
-  }, [bossIntro, profile.bossIntro, keyboardOpen, greetBossId, greetBossIndex, endBossIntro]);
-  const phaseTwoCutaway = useMemo(() => {
-    if (!profile.stagingExtras || !greetBossId || greetBossIndex > 0) return null;
-    const reduced = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    const script = cinematicFor(profile, 'phaseTwo', { bossId: greetBossId, keyboardOpen, reducedMotion: reduced });
-    return script ? { bossId: greetBossId as BossArchetypeId, script, art: prepareCutawayArt(script, { warriorId: null, form: 0, studentName: 'Hộ vệ' }) } : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.stagingExtras, greetBossId, greetBossIndex, keyboardOpen]);
   useEffect(() => {
     if (!greetBossId || isFinished || showEndScreen) return;
     const key = currentRound + ':' + greetBossId;
@@ -775,24 +740,12 @@ export function DictationBlock({
     const bossId = greetBossId as BossArchetypeId;
     const pick = pickGreeting(memory, bossId, battleLayout().cards.map((card) => card.word));
     rememberMemory(recordEncounter(memory, bossId));
-    if (profile.bossIntro && greetBossIndex === 0 && !(sceneEvent?.wordEvent === wordEvent && sceneEvent.isStageClear)) {
-      const today = new Date().toLocaleDateString('sv-SE');
-      const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const script = shouldPlayBossIntro(bossId, today)
-        ? cinematicFor(profile, 'bossIntro', { bossId, keyboardOpen, reducedMotion: Boolean(reduced) })
-        : null;
-      if (script) {
-        markBossIntro(bossId, today);
-        const form = displayForm;
-        setBossIntro({ bossId, script, art: prepareCutawayArt(script, { warriorId: activeWarrior(matchWarriors, transformState), form, studentName: 'Hộ vệ' }) });
-      }
-    }
     if (!pick) return;
     setGreeting({ key, line: pickBossLine(pick.kind, bossId, key, pick.word) });
     if (greetTimer.current) clearTimeout(greetTimer.current);
     greetTimer.current = setTimeout(() => setGreeting((g) => (g?.key === key ? null : g)), 4200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [greetBossId, greetBossIndex, currentRound, isFinished, showEndScreen, sceneEvent?.wordEvent, sceneEvent?.isStageClear, wordEvent]);
+  }, [greetBossId, currentRound, isFinished, showEndScreen]);
 
   // Each new word is a "turn": every few turns the boss charges a big hit that a fast correct answer parries.
   useEffect(() => {
@@ -1407,6 +1360,7 @@ export function DictationBlock({
           setShowEndScreen(true);
         }
       };
+      setLastCorrect({ key: currentKey, word: currentCard.word, synonyms: currentCard.synonyms ?? [] });
       const startedAt = performance.now();
       exchangeEndsAt.current = startedAt + (profile.arena ? Math.max(850, exchangeHoldMs) : exchangeHoldMs);
       exchangeSkipped.current = false;
@@ -1598,27 +1552,7 @@ export function DictationBlock({
   if (isSubmitted && !isFinished) {
     return (
       <div className="space-y-4 w-full">
-        {classErrorStats.length > 0 && (
-          <Card className="border-destructive/30 bg-destructive/5 space-y-3">
-            <h3 className="text-sm font-semibold text-destructive flex items-center gap-2">
-              <XCircle className="w-4 h-4" />
-              Thống kê từ sai nhiều trong lớp
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {classErrorStats.map((stat) => (
-                <div
-                  key={stat.word}
-                  className="px-3 py-1.5 rounded-md bg-rail border border-border flex items-center gap-2 text-xs"
-                >
-                  <span className="font-semibold text-foreground">{stat.word}</span>
-                  <Badge variant="danger">{stat.classErrors} lỗi</Badge>
-                </div>
-              ))}
-            </div>
-          </Card>
-        )}
-
-
+        <ClassErrorWords stats={classErrorStats} />
       </div>
     );
   }
@@ -1642,166 +1576,37 @@ export function DictationBlock({
 
   // Finished Screen (also after saving: one view for result, loot and class stats)
   if (isFinished) {
-    const N = vocabCards.length;
     let totalAttempts = 0;
     vocabCards.forEach((c) => {
       totalAttempts += attempts[answerKey(c)] || 1;
     });
-    const reviewCards = vocabCards.filter((card) => (attempts[answerKey(card)] || 0) > 1);
+    const reviewWords = vocabCards
+      .map((card) => ({ card, tries: attempts[answerKey(card)] || 1 }))
+      .filter((item) => item.tries > 1);
     const best = bestExchange.current;
-    const gradeColor: Record<BattleGrade, string> = {
-      S: 'text-warning border-warning/60 bg-warning/10',
-      A: 'text-success border-success/60 bg-success/10',
-      B: 'text-primary border-primary/50 bg-primary/10',
-      C: 'text-muted-foreground border-border bg-rail',
-    };
     const finishBody = (
-      <>
-      <Card padding="lg" className="w-full min-w-0 border-success/40 bg-success/5 text-center max-w-xl mx-auto space-y-5">
-        <div className="w-14 h-14 bg-success/15 text-success rounded-full flex items-center justify-center mx-auto border border-success/30">
-          <CheckCircle2 className="w-7 h-7" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="text-xl font-bold text-foreground">Hoàn thành phần nghe chép</h3>
-          <p className="text-sm text-secondary-foreground">
-            Đúng ngay {N - reviewCards.length}/{N} từ vựng.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 bg-rail p-4 rounded-md border border-border tabular-nums">
-          <div>
-            <span className="text-xs text-muted-foreground block">Điểm nghe chép</span>
-            <span className="text-2xl font-bold font-mono text-primary">{calculatedScore}đ</span>
-          </div>
-          <div>
-            <span className="text-xs text-muted-foreground block">Tổng số lần gõ</span>
-            <span className="text-2xl font-bold font-mono text-foreground">{totalAttempts}</span>
-          </div>
-        </div>
-
-        {battleResult && (
-          <div className="space-y-3 rounded-md border border-border bg-rail p-3 text-left">
-            <div className="flex items-center gap-3">
-              <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-md border-2 font-mono text-4xl font-black ${gradeColor[battleResult.grade]}`}
-                aria-label={'Hạng ' + battleResult.grade}>
-                {battleResult.grade}
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-foreground">Hạng trận đấu · {battleResult.points}/100</p>
-                <p className="text-xs text-secondary-foreground">{GRADE_VERDICT[battleResult.grade]}</p>
-              </div>
-            </div>
-
-
-            {battleResult.titles.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-muted-foreground">Danh hiệu đạt được</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {battleResult.titles.map((title) => (
-                    <span key={title.id} title={title.why} className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-foreground">
-                      {title.name}
-                      {title.isNew && <span className="text-[10px] font-black text-warning">MỚI</span>}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-1.5 rounded-md border border-border bg-[hsl(var(--surface))] p-2 text-xs">
-              <p className="font-semibold text-foreground">
-                Bộ thẻ boss {battleResult.cardsOwned.length}/{DEFAULT_BOSS_ORDER.length}
-                {battleResult.cardsAdded.length > 0
-                  ? <span className="ml-1 font-black text-warning">+{battleResult.cardsAdded.length} thẻ mới</span>
-                  : <span className="ml-1 font-normal text-muted-foreground">· hạng S nhận thẻ mọi boss trong trận, hạng A nhận thẻ boss cuối</span>}
-              </p>
-              <div className="flex flex-wrap gap-1" role="list" aria-label="Bộ thẻ boss">
-                {DEFAULT_BOSS_ORDER.map((id) => {
-                  const owned = battleResult.cardsOwned.includes(id);
-                  const isNew = battleResult.cardsAdded.includes(id);
-                  return (
-                    <span key={id} role="listitem" className={styles.bossCard} data-owned={owned || undefined} data-new={isNew || undefined}
-                      style={{ '--card-color': BOSS_ARCHETYPES[id].color } as CSSProperties}
-                      title={owned ? BOSS_ARCHETYPES[id].name : 'Chưa có thẻ'}>
-                      {owned ? BOSS_ARCHETYPES[id].name.split('·')[0].trim() : '?'}
-                    </span>
-                  );
-                })}
-              </div>
-              {battleResult.hiddenUnlocked && (
-                <p className="font-black text-destructive">Đủ 8 thẻ! Boss ẩn đã thức tỉnh: từ trận sau, boss cuối hiện về dạng Ảo Ảnh Hắc Ám.</p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-[hsl(var(--surface))] p-2">
-              <span className="h-6 w-6 shrink-0 rounded-full" style={{ background: `radial-gradient(circle, #fff 0 15%, ${battleResult.drop.color} 40%, transparent 72%)` }} aria-hidden="true" />
-              <div className="min-w-0 flex-1 text-xs">
-                <p className="font-semibold text-foreground">
-                  Rương rơi ra: {battleResult.drop.name}
-                  {battleResult.dropIsNew && <span className="ml-1 font-black text-warning">MỚI</span>}
-                </p>
-                <p className="text-muted-foreground">
-                  {RARITY_LABEL[battleResult.drop.rarity]} · Bộ sưu tập {loot.owned.length}/{AURA_ITEMS.length} hào quang
-                </p>
-              </div>
-              <Button size="sm" variant={loot.equipped === battleResult.drop.id ? 'secondary' : 'outline'}
-                disabled={loot.equipped === battleResult.drop.id}
-                onClick={() => equipAura(battleResult.drop.id)}>
-                {loot.equipped === battleResult.drop.id ? 'Đang dùng' : 'Trang bị'}
-              </Button>
-            </div>
-
-
-            {classRaid?.hardBossDay && classRaid.hardWords.length > 0 && (
-              <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs">
-                <p className="font-semibold text-foreground">Boss từ khó cuối tuần: cả lớp hay sai những từ này</p>
-                <ul className="flex flex-wrap gap-1.5">
-                  {classRaid.hardWords.map((item) => (
-                    <li key={item.word} className="rounded-full border border-border bg-[hsl(var(--surface))] px-2 py-0.5"
-                      title={`${item.wrongStudents} bạn từng gõ sai`}>
-                      <strong>{item.word}</strong>{item.meaning ? ` · ${item.meaning}` : ''}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {best && profile.arena && (
-              <Button variant="outline" size="sm" className="w-full" onClick={() => setHighlight((n) => n + 1)}>
-                Xem lại khoảnh khắc đẹp nhất trận
-              </Button>
-            )}
+      <BattleResult
+        totalWords={vocabCards.length}
+        totalAttempts={totalAttempts}
+        dictationScore={calculatedScore}
+        reviewWords={reviewWords}
+        classErrors={classErrorStats}
+        hardWords={classRaid?.hardBossDay ? classRaid.hardWords : undefined}
+        outcome={battleResult}
+        ownedAuraCount={loot.owned.length}
+        equippedAura={loot.equipped}
+        onEquip={equipAura}
+        onSpeak={(card) => handleSpeak(card.word, 1, card.audioUrl)}
+        onReplay={best && profile.arena ? () => setHighlight((n) => n + 1) : undefined}
+        pendingSave={!ordered && !isSubmitted && (
+          <div className="space-y-3">
+            {autoSubmitBanner}
+            <Button size="lg" loading={isSubmitting} onClick={() => handleFinishAndProceed()} className="w-full sm:w-auto">
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Lưu kết quả
+            </Button>
           </div>
         )}
-
-        {reviewCards.length > 0 && (
-          <div className="rounded-md border border-border bg-rail p-3 text-left text-sm">
-            <p className="font-semibold">Từ cần ôn lại</p>
-            <ul className="mt-1 space-y-1">
-              {reviewCards.map((card) => <li key={card.id}>{card.word} · {card.meaning}</li>)}
-            </ul>
-          </div>
-        )}
-        {classErrorStats.length > 0 && (
-          <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">
-            <p className="mb-1.5 flex items-center gap-1.5 font-semibold text-destructive"><XCircle className="h-3.5 w-3.5" />Từ cả lớp hay sai</p>
-            <div className="flex flex-wrap gap-1.5">
-              {classErrorStats.map((stat) => (
-                <span key={stat.word} className="rounded-full border border-border bg-rail px-2 py-0.5">
-                  <strong className="text-foreground">{stat.word}</strong> · {stat.classErrors} lỗi
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-        {renderGhostResults}
-        {!ordered && !isSubmitted && autoSubmitBanner}
-        {!ordered && !isSubmitted && <Button variant="success" size="lg" disabled={isSubmitting} onClick={() => handleFinishAndProceed()} className="w-full h-auto py-3 flex-col gap-0.5">
-          <span className="flex items-center gap-2 font-semibold">
-            Hoàn thành &amp; Lưu điểm <CheckCircle2 className="w-4 h-4" />
-          </span>
-        </Button>}
-      </Card>
-      </>
+      />
     );
     if (!profile.arena) {
       return (
@@ -1936,7 +1741,7 @@ export function DictationBlock({
         <div className={`vocab-context flex items-center justify-between w-full gap-2 flex-wrap ${wrongTimerActive ? 'max-sm:hidden' : ''}`}>
           <div className="flex items-center gap-2 flex-wrap">
             <Badge variant={stageVariantMap[stage] || 'neutral'}>
-              {stage >= 6 ? 'Master' : `Stage ${stage}`}
+              {stage >= 6 ? 'Đã thuộc' : `Chặng ${stage}`}
             </Badge>
 
             {streakCount >= 2 && (
@@ -2071,6 +1876,12 @@ export function DictationBlock({
               <div aria-live="polite" aria-atomic="true" className="min-h-5 text-sm font-semibold">
                 {correctFeedback && <p className="text-success">{phase === 'first-correct' ? 'Đúng ngay lần đầu' : 'Đã sửa đúng'} <WordIpa word={currentCard.word} phonetic={currentCard.phonetic} /></p>}
                 {phase === 'review' && <p>Vòng ôn lại · {roundWords.length} từ</p>}
+                {lastCorrect && lastCorrect.synonyms.length > 0 && !wrongTimerActive && (correctFeedback || lastCorrect.key !== currentKey) && (
+                  <p className="font-normal text-muted-foreground">
+                    Đồng nghĩa{correctFeedback ? '' : <> của <span lang="en" className="font-semibold text-foreground">{lastCorrect.word}</span></>}:{' '}
+                    <span lang="en" className="font-semibold text-foreground">{lastCorrect.synonyms.join(', ')}</span>
+                  </p>
+                )}
               </div>
 
               {/* Lives with the input (not in the side column) so it still shows while the phone keyboard is open. */}
@@ -2129,7 +1940,7 @@ export function DictationBlock({
             <div className="w-full rounded-md border border-border bg-rail overflow-hidden">
               {((currentCard.synonyms && currentCard.synonyms.length > 0) || uniqueFailedPeers.length > 0) && (
                 <div className="w-full px-3.5 py-2 bg-surface-elevated/60 border-b border-border flex items-center justify-between sm:justify-center gap-2 flex-wrap">
-                  {currentCard.synonyms && currentCard.synonyms.length > 0 && (
+                  {!correctFeedback && currentCard.synonyms && currentCard.synonyms.length > 0 && (
                     <div className="flex items-center flex-wrap gap-1.5">
                       <span className="text-xs text-muted-foreground">Đồng nghĩa:</span>
                       {currentCard.synonyms.map((s, i) => (
@@ -2198,7 +2009,9 @@ export function DictationBlock({
       <VocabularyScene
         eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
         phase={phase}
-        battleMode={battleMode}
+        battleMode={effectiveMode}
+        keysTyped={(answers[currentKey] || '').length}
+        weakPoint={isWeakPoint && !hasCorrectedLocally[currentKey]}
         completed={roundBattleCompleted.size}
         total={battleCards.length}
         seals={seals}
@@ -2234,12 +2047,8 @@ export function DictationBlock({
         pacing={profile.pacing}
         ultiTurnAway={sceneEvent?.wordEvent === wordEvent ? sceneEvent.turnAway !== false : true}
         fxTuning={profile.fx}
-        bossIntro={bossIntro && bossIntro.bossId === greetBossId && greetBossIndex === 0
-          && !(sceneEvent?.wordEvent === wordEvent && sceneEvent.isStageClear) ? bossIntro : null}
-        phaseTwoCutaway={phaseTwoCutaway}
         ultiCutaway={ultiCutaway && ultiCutaway.wordEvent === wordEvent ? ultiCutaway : null}
         onCutawayReveal={() => { exchangeSkipped.current = false; }}
-        onBossIntroDone={endBossIntro}
       >
         {exerciseBody}
       </VocabularyScene>

@@ -53,7 +53,7 @@ async function bffFetchInner<T>(path: string, init: RequestInit): Promise<T> {
   return data as T;
 }
 
-export async function uploadMediaFile(file: File | Blob, category: 'GRAMMAR_PDF' | 'TRACKING_IMAGE', filename?: string) {
+export async function uploadMediaFile(file: File | Blob, category: 'GRAMMAR_PDF' | 'TRACKING_IMAGE' | 'SENTENCE_AUDIO', filename?: string) {
   const formData = new FormData();
   formData.append('file', file, filename || (file instanceof File ? file.name : 'upload.bin'));
   formData.append('category', category);
@@ -67,7 +67,9 @@ export async function uploadMediaFile(file: File | Blob, category: 'GRAMMAR_PDF'
     throw new Error(
       category === 'GRAMMAR_PDF'
         ? 'File PDF vượt quá giới hạn 4.5MB khi tải qua Vercel. Vui lòng nén nhỏ PDF hoặc dán link Google Drive.'
-        : 'Ảnh vượt quá giới hạn dung lượng cho phép.'
+        : category === 'SENTENCE_AUDIO'
+          ? 'Audio quá dài. Hãy rút ngắn kịch bản hoặc tách thành hai bài.'
+          : 'Ảnh vượt quá giới hạn dung lượng cho phép.'
     );
   }
   const data = await res.json().catch(() => ({}));

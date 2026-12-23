@@ -18,5 +18,7 @@ export const PVP_ERROR_TEXT: Record<string, string> = {
   NOT_ENOUGH_WORDS: 'Các bài đã chọn cần có ít nhất 5 từ dùng được.',
   ALREADY_IN_ROOM: 'Em đang ở trong một phòng khác.',
   CANNOT_JOIN_OWN_ROOM: 'Đây là phòng của em.',
+  HOST_ONLY: 'Chỉ chủ phòng mới đổi được cài đặt.',
+  TOO_MANY_PLAYERS: 'Phòng đang có nhiều người hơn chế độ này cho phép.',
   STUDENT_ONLY: 'Chỉ học sinh mới vào được đấu trường.',
 };

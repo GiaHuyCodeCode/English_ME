@@ -1,12 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Award, ChevronsUp, Film, Gift, Play, Square, Sword, Zap, type LucideIcon } from 'lucide-react';
-import { drawHero3DToCanvas } from '@/lib/hero-3d/registry';
-import { drawHeroUltiTimeline, resolveHeroSignatureFx } from '@/lib/hero-3d/ulti-fx-3d';
+import { useEffect, useState } from 'react';
+import { ChevronsUp, Gift, Laugh, Play, Square, Zap } from 'lucide-react';
+import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
 import { HERO_CATALOG, type HeroCatalogEntry } from '@/lib/gacha/catalog';
-import { RANKS } from '@/lib/gacha/rank';
-import { buildBeats, type FactMode } from '@/lib/gacha/facts';
 import { nextStarTarget, readyToUpgrade } from '@/lib/gacha/mastery';
 import { upgradeCard } from '@/lib/gacha/store';
 import { UpgradeCeremony } from './UpgradeCeremony';
@@ -14,11 +11,12 @@ import type { GachaCard } from '@/lib/gacha/api';
 import { cn } from '@/lib/utils';
 import { HeroArt } from './HeroArtCard';
 import { FormLadder } from './FormLadder';
-import { HeroSprite } from './HeroSprite';
+import { HeroStage3D } from './HeroStage3D';
+import { onAccent } from './opening/fact-stage';
+import { FactionTag } from './FactionCrest';
+import { FACTION_COLORS, frameColors } from '@/lib/gacha/factions';
 import { FormCrest } from './FormMark';
-import { formLabel, formOf } from '@/lib/gacha/forms';
-
-const FACT_ICON: Record<string, LucideIcon> = { rank: Award, work: Film, school: Sword, ulti: Zap };
+import { formOf } from '@/lib/gacha/forms';
 
 const BY_ID = new Map(HERO_CATALOG.map((h) => [h.id as string, h]));
 
@@ -28,85 +26,32 @@ export function heroEntry(id: string): HeroCatalogEntry | undefined {
 
 interface Props {
   card: GachaCard;
-  factMode: FactMode;
   onGift?: (card: GachaCard) => void;
   className?: string;
 }
 
-/** One owned hero: artwork header with the sprite, form and rank, a clear MP bar, the hero facts and the four forms. */
-export function HeroCard({ card, factMode, onGift, className }: Props) {
+/**
+ * One owned hero. The hero dances on a stage in front of its artwork; the same stage plays the ultimate on request, for
+ * whichever unlocked form is picked below it.
+ */
+export function HeroCard({ card, onGift, className }: Props) {
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeError, setUpgradeError] = useState('');
   const [ceremony, setCeremony] = useState<{ from: number; to: number } | null>(null);
-  const [previewUlti, setPreviewUlti] = useState(false);
-  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [mode, setMode] = useState<'dance' | 'ulti' | 'cheer'>('dance');
+  const playing = mode === 'ulti';
+  const posing = mode === 'cheer';
+  const top = formOf(card.star).n;
+  const [shown, setShown] = useState<number>(top);
+  // After an upgrade the new form takes the stage.
+  useEffect(() => { setShown(top); }, [card.heroId, top]);
   const hero = heroEntry(card.heroId);
   if (!hero) return null;
   const next = nextStarTarget(card.star, card.mp);
-  const facts = buildBeats(hero, factMode);
-  const form = formOf(card.star);
-  const rank = RANKS[hero.rank];
-
-  useEffect(() => {
-    if (!previewUlti) return;
-    const canvas = previewCanvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    const fxInfo = resolveHeroSignatureFx(hero.id, card.star, 'finisher', true);
-    const heroOff = document.createElement('canvas');
-    heroOff.width = 256;
-    heroOff.height = 192;
-    const heroCtx = heroOff.getContext('2d');
-    if (!heroCtx) return;
-
-    const sx0 = canvas.width / 160;
-    let raf = 0;
-    const start = performance.now();
-    const dur = 2000;
-    const tick = (now: number) => {
-      const elapsed = now - start;
-      const t = (elapsed % dur) / dur;
-      const frame = Math.floor(elapsed / 90);
-      const pose = t < 0.25 ? 'windup' : t < 0.82 ? 'attack' : 'idle';
-      const moveT = pose === 'windup' ? t / 0.25 : pose === 'attack' ? (t - 0.25) / 0.57 : (t - 0.82) / 0.18;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
-      ctx.beginPath();
-      ctx.ellipse(46 * sx0, 64 * sx0 + canvas.width * 0.12, canvas.width * 0.13, canvas.width * 0.03, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (fxInfo.phases.length) {
-        drawHeroUltiTimeline(ctx, fxInfo.phases, t, 'back', card.star * 17);
-      }
-
-      drawHero3DToCanvas(heroCtx, {
-        warriorId: hero.id,
-        form: card.star,
-        pose,
-        frame,
-        move: pose === 'idle' ? null : 'finisher',
-        moveT,
-        time: now,
-        glowEyes: true,
-        withPixelFx: false,
-        useBake: false,
-      });
-      // The Ulti FX grid is 160x112 (hero anchor ~(46,64), target ~(108,58)) scaled uniformly to the canvas, so the
-      // hero is sized like in the arena (~40% of stage width) and centred on that anchor to line up with the effects.
-      const sx = canvas.width / 160;
-      const heroW = Math.round(canvas.width * 0.42);
-      const heroH = Math.round(heroW * 0.75);
-      const lungeX = pose === 'attack' ? Math.round(Math.sin(moveT * Math.PI) * 5 * sx) : 0;
-      ctx.drawImage(heroOff, Math.round(46 * sx - heroW / 2) + lungeX, Math.round(64 * sx - heroH * 0.55), heroW, heroH);
-
-      if (fxInfo.phases.length) {
-        drawHeroUltiTimeline(ctx, fxInfo.phases, t, 'front', card.star * 31);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [previewUlti, hero.id, card.star]);
+  const form = formOf(shown);
+  const [main, sub] = FACTION_COLORS[hero.school];
+  const [edgeMain, edgeSub] = frameColors(hero.school, hero.legendary);
+  const ultiName = heroUltiAt(hero.id, shown)?.name ?? hero.name;
 
   const progressLabel = next
     ? `Tiến độ ${hero.name}: ${card.mp} trên ${next.target} MP để lên Hình thái ${formOf(card.star + 1).roman}`
@@ -114,87 +59,98 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
 
   return (
     <article
-      className={cn('overflow-hidden rounded-xl border bg-surface shadow-sm', className)}
-      style={{ borderColor: form.main } as CSSProperties}
+      className={cn('overflow-hidden rounded-xl border-[3px] border-transparent text-white shadow-sm', className)}
+      style={{
+        background: `linear-gradient(#12162a, #12162a) padding-box, linear-gradient(150deg, ${edgeMain}, ${edgeSub} 50%, ${edgeMain}) border-box`,
+      }}
       aria-label={hero.name}
     >
-      <header className="relative flex flex-col gap-3 overflow-hidden bg-[#0f1322] p-3.5 text-white">
-        <span className="absolute inset-0 opacity-45">
-          <HeroArt hero={hero} star={card.star} />
+      <div className="relative aspect-[10/7] w-full overflow-hidden" style={{ background: `color-mix(in oklab, ${main} 45%, #0b0e1c)` }}>
+        <span className={cn('absolute inset-0 transition-opacity duration-300', playing ? 'opacity-20' : 'opacity-60')}>
+          <HeroArt hero={hero} star={shown} />
         </span>
-        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#090b12]/95 via-[#090b12]/72 to-[#090b12]/40" />
-        <div className="relative flex items-center gap-3 pr-8">
-          <span className="relative flex h-[96px] w-[124px] shrink-0 items-center justify-center overflow-hidden sm:h-[112px] sm:w-[144px]">
-            <HeroSprite heroId={hero.id} form={card.star} scale={2} label={hero.name} />
-          </span>
-          <div className="relative min-w-0 space-y-1.5">
-            <h3 className="truncate text-base font-extrabold leading-tight sm:text-lg">{hero.name}</h3>
-            <p className="truncate text-xs text-white/80">{hero.work}</p>
-            <span className="flex w-fit items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold uppercase leading-none tracking-wide">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: rank.hue }} />{rank.vi}
-            </span>
-            <span className="flex items-center gap-2">
-              <FormCrest star={card.star} size={26} />
-              <span className="text-xs font-bold" style={{ color: form.hi }}>{formLabel(card.star)}</span>
-            </span>
-          </div>
-        </div>
-        {previewUlti && (
-          <div className="relative w-full overflow-hidden rounded-lg border border-white/15 bg-gradient-to-br from-[#0d111d] via-[#13192b] to-[#090b12]">
-            <canvas ref={previewCanvasRef} width={480} height={336} className="block w-full [image-rendering:pixelated]" style={{ aspectRatio: '160 / 112' }} aria-label={`Xem thử Ulti của ${hero.name}`} />
-          </div>
+        <span
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{ background: `linear-gradient(to bottom, rgba(8,10,20,.72), transparent 28%, color-mix(in srgb, ${main} 30%, transparent) 60%, #12162a 100%)` }}
+        />
+        <HeroStage3D
+          heroId={hero.id}
+          form={shown}
+          mode={mode}
+          floor={sub}
+          label={playing ? `${hero.name} tung ${ultiName}` : posing ? `${hero.name} xoay vũ khí, tạo dáng và cười` : `${hero.name} đang nhảy`}
+          className="absolute inset-0 h-full w-full"
+        />
+        <FactionTag school={hero.school} className="absolute left-3 top-3 max-w-[60%]" />
+        {playing && (
+          <p className="absolute inset-x-0 bottom-2 px-3 text-center text-[clamp(15px,4.6vw,22px)] font-black uppercase italic leading-[1.05] text-white [text-wrap:balance] [text-shadow:0_2px_0_#000,0_0_6px_#000]">
+            {ultiName}
+          </p>
         )}
-      </header>
+      </div>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-3.5 p-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-xl font-extrabold leading-tight [text-wrap:balance]">{hero.name}</h3>
+            <p className="mt-0.5 text-sm text-white/75">{hero.work}</p>
+          </div>
+          <span className="flex shrink-0 items-center gap-2 pt-0.5">
+            <span className="text-right text-xs font-bold leading-tight" style={{ color: form.hi }}>Hình thái {form.roman}<br />{form.name}</span>
+            <FormCrest star={shown} size={34} />
+          </span>
+        </div>
+
+        <button
+          type="button"
+          aria-pressed={playing}
+          onClick={() => setMode(playing ? 'dance' : 'ulti')}
+          className="flex min-h-[56px] w-full cursor-pointer items-center gap-3 rounded-lg border border-white/25 px-3.5 py-2 text-left transition-[filter] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          style={{ background: main, color: onAccent(main) }}
+        >
+          {playing ? <Square size={20} fill="currentColor" className="shrink-0" aria-hidden="true" /> : <Play size={22} fill="currentColor" className="shrink-0" aria-hidden="true" />}
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold">{playing ? 'Dừng, cho hero nhảy tiếp' : 'Xem Ulti 3D'}</span>
+            <span className="block text-[15px] font-extrabold uppercase leading-tight">{ultiName}</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={posing}
+          onClick={() => setMode(posing ? 'dance' : 'cheer')}
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-sm font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          {posing ? <Square size={16} fill="currentColor" aria-hidden="true" /> : <Laugh size={18} strokeWidth={2} aria-hidden="true" />}
+          {posing ? 'Dừng, cho hero nhảy tiếp' : 'Tạo dáng'}
+        </button>
+
+        <FormLadder heroId={hero.id} star={card.star} selected={shown} onSelect={setShown} />
+
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs tabular-nums">
-            <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+            <span className="inline-flex items-center gap-1 font-semibold">
               <Zap size={13} strokeWidth={2} aria-hidden="true" />
               {next ? `${card.mp}/${next.target} MP` : `${card.mp} MP`}
             </span>
-            <span className="text-secondary-foreground">{next ? `→ Hình thái ${formOf(card.star + 1).roman}` : 'Tối đa'}</span>
+            <span className="text-white/75">{next ? card.mp >= next.target ? 'Đủ MP' : `Còn ${next.target - card.mp} MP để lên Hình thái ${formOf(card.star + 1).roman}` : 'Tối đa'}</span>
           </div>
           <div
-            className="h-2.5 overflow-hidden rounded-full border border-border-strong bg-foreground/10"
+            className="h-2.5 overflow-hidden rounded-full bg-white/15"
             role="progressbar"
             aria-label={progressLabel}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round((next?.ratio ?? 1) * 100)}
           >
-            <div className="h-full transition-[width] duration-200" style={{ width: `${(next?.ratio ?? 1) * 100}%`, background: `linear-gradient(90deg, ${form.main}, ${form.hi})` }} />
+            <div className="h-full transition-[width] duration-200" style={{ width: `${(next?.ratio ?? 1) * 100}%`, background: formOf(card.star).main }} />
           </div>
         </div>
 
-        <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-          {facts.filter((f) => f.kind === 'school' || f.kind === 'ulti').map((fact) => (
-            <div key={fact.kind} className="rounded-lg border border-border bg-rail px-2.5 py-1.5">
-              <dt className="flex items-center gap-1 text-secondary-foreground">
-                {(() => { const Icon = FACT_ICON[fact.kind]; return Icon ? <Icon size={12} strokeWidth={1.75} aria-hidden="true" /> : null; })()}
-                {fact.label.en}{factMode === 'BI' && fact.label.vi ? ` · ${fact.label.vi}` : ''}
-              </dt>
-              <dd className="mt-0.5 font-semibold text-foreground">
-                {fact.value.en}{factMode === 'BI' && fact.value.vi ? ` · ${fact.value.vi}` : ''}
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        <FormLadder heroId={hero.id} star={card.star} />
-
-        <button
-          type="button"
-          onClick={() => setPreviewUlti((v) => !v)}
-          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-rail px-3 text-xs font-bold text-foreground transition-colors hover:bg-foreground/10"
-        >
-          {previewUlti ? <Square size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-          {previewUlti ? 'Dừng xem thử Ulti 3D' : 'Xem thử Ulti 3D + PixelFX'}
-        </button>
-
         {readyToUpgrade(card) && !ceremony && (
           <div className="space-y-2 rounded-lg border-2 p-3" style={{ borderColor: formOf(card.star + 1).main }}>
-            <p className="text-sm font-bold text-foreground">Đủ MP để lên Hình thái {formOf(card.star + 1).roman}</p>
+            <p className="text-sm font-bold">Đủ MP để lên Hình thái {formOf(card.star + 1).roman}</p>
             <button
               type="button"
               disabled={upgrading}
@@ -215,7 +171,7 @@ export function HeroCard({ card, factMode, onGift, className }: Props) {
               <ChevronsUp size={18} strokeWidth={2} aria-hidden="true" />
               {upgrading ? 'Đang nâng cấp…' : `Nâng cấp lên Hình thái ${formOf(card.star + 1).roman}`}
             </button>
-            {upgradeError && <p role="alert" className="text-xs text-destructive">{upgradeError}</p>}
+            {upgradeError && <p role="alert" className="text-xs text-[#ffb4ab]">{upgradeError}</p>}
           </div>
         )}
         {ceremony && <UpgradeCeremony heroId={hero.id} name={hero.name} from={ceremony.from} to={ceremony.to} onClose={() => setCeremony(null)} />}

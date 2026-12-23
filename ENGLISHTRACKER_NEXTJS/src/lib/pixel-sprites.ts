@@ -1,5 +1,8 @@
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { drawHero3DToCanvas, type ChibiCombatPose } from './hero-3d/registry';
+import type { GatherFrame } from './hero-3d/hero-gather-3d';
+import type { DuelFrame } from './hero-3d/duel-3d';
+import type { HurtFrame } from './hero-3d/hero-hurt-3d';
 
 export type SpriteDirection = 'down' | 'right' | 'up' | 'left';
 
@@ -353,7 +356,7 @@ export function drawChibiSprite(
 }
 
 export type HeroCombatForm = 0 | 1 | 2 | 3 | 4;
-export type HeroCombatPose = 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
+export type HeroCombatPose = 'flip' | 'backdash' | 'land' | 'idle' | 'dash' | 'windup' | 'attack' | 'hit' | 'stunned' | 'defeated';
 
 export interface DrawHeroCombatOptions {
   studentName?: string | null;
@@ -373,6 +376,16 @@ export interface DrawHeroCombatOptions {
   glowEyes?: boolean;
   /** Turned to face left, kept on the same spot (the chibi stands at x=22 of 64): drawn flipped inside the canvas. */
   mirror?: boolean;
+  /** Every other hit of a flurry: punch with the other hand. */
+  alt?: boolean;
+  /** Off the floor for this swing: the legs hang. */
+  air?: boolean;
+  /** The hero being hit, thrown or getting up; wins over `pose`. */
+  hurtFrame?: HurtFrame | null;
+  /** The hero gathering power for its ultimate; wins over `pose`. */
+  gatherFrame?: GatherFrame | null;
+  /** The hero in the duel between two answers, or in the short moment before its blow. */
+  duelFrame?: DuelFrame | null;
 }
 
 /**
@@ -411,6 +424,11 @@ export function drawHeroCombatSprite(
       moveT: options.moveT,
       time: options.time,
       glowEyes: options.glowEyes,
+      alt: options.alt,
+      air: options.air,
+      hurtFrame: options.hurtFrame,
+      gatherFrame: options.gatherFrame,
+      duelFrame: options.duelFrame,
     });
   }
   void studentName;

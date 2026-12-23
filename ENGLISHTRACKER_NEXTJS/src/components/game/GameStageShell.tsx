@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ArrowLeft, RotateCcw, Star, Volume2, VolumeX } from 'lucide-react';
+import { AlertCircle, ArrowLeft, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { HelpButton } from '@/components/onboarding/HelpButton';
-import { drawLearningRoom } from '../../../public/thap-ielts/tower-art.mjs';
-import { drawChibiSprite } from '@/lib/pixel-sprites';
-import { calculateStars, getGameTemplate } from '@/lib/quest-map';
+import { PlayerHero } from '@/components/gacha/PlayerHero';
+import { getGameTemplate } from '@/lib/quest-map';
+import { StageScore } from './StageScore';
 import type { AssignmentType } from '@/lib/types';
 import {
   isSfxMuted,
@@ -59,13 +59,15 @@ export function GameStageShell({
   const router = useRouter();
   const [muted, setMuted] = useState(false);
   const playedResultRef = useRef<number | null>(null);
-  const roomCanvas = useRef<HTMLCanvasElement>(null);
   const { label } = getGameTemplate(assignmentType);
   const score = resultScore != null && Number.isFinite(resultScore)
     ? Math.max(0, Math.min(100, Math.round(resultScore)))
     : null;
+  const hasResult = score !== null;
   const passed = score !== null && score >= passThreshold;
-  const stars = calculateStars(score, passThreshold);
+  // Word battles show the beaten boss right below the score board, so a second hero there would be one too many.
+  const hasArena = assignmentType === 'vocabulary' || assignmentType === 'repetition';
+  const working = !hasResult && !compactMobileBattle;
   const progress = liveProgress !== undefined && Number.isFinite(liveProgress)
     ? Math.max(0, Math.min(100, liveProgress))
     : undefined;
@@ -73,22 +75,6 @@ export function GameStageShell({
   useEffect(() => {
     setMuted(isSfxMuted());
   }, []);
-
-  useEffect(() => {
-    if (!roomCanvas.current) return; // absent while the compact battle header is shown
-    drawLearningRoom(
-      roomCanvas.current,
-      assignmentType,
-      passed,
-      (ctx: CanvasRenderingContext2D, x: number, y: number) => {
-        drawChibiSprite(ctx, x, y, {
-          studentName,
-          direction: passed ? 'down' : 'up',
-          typing: !passed,
-        });
-      }
-    );
-  }, [assignmentType, passed, studentName, compactMobileBattle]);
 
   useEffect(() => {
     if (playedResultRef.current === score) return;
@@ -113,18 +99,20 @@ export function GameStageShell({
   }, [compactMobileBattle]);
 
   // Finished run: R = retry, Esc / H = back to the lobby.
-  const hasResult = score !== null;
   useEffect(() => {
     if (!hasResult) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      // An open dialog owns Escape: closing it must not also leave the page.
+      if (document.querySelector('[role="dialog"]')) return;
       const k = e.key.toLowerCase();
       if (k === 'r' && onRetry) { e.preventDefault(); playClickSfx(); onRetry(); }
       else if (k === 'escape' || k === 'h') { e.preventDefault(); playClickSfx(); router.push(backHref); }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Capture: runs before a dialog's own listener closes it, whichever of the two was registered first.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [hasResult, onRetry, router, backHref]);
 
   const toggleMute = () => {
@@ -140,15 +128,35 @@ export function GameStageShell({
   };
 
   return (
-    <div className={compactMobileBattle ? 'space-y-1 sm:space-y-4' : 'space-y-4'}>
+    <div className={compactMobileBattle ? 'space-y-1 sm:space-y-4' : hasResult ? 'tower-has-result space-y-4' : 'space-y-4'}>
       <header
         className="tower-room-header tower-stage"
+        data-result={hasResult ? 'true' : undefined}
+        data-arena={hasArena || undefined}
+        data-own-bar={assignmentType === 'grammar' || undefined}
         data-compact-battle={compactMobileBattle ? 'true' : undefined}
+        data-working={working ? 'true' : undefined}
       >
         <div className="tower-stage-nav">
-          <button type="button" onClick={goBack} className="tower-back inline-flex">
-            <ArrowLeft size={16} /> Về sảnh
-          </button>
+          {/* A finished run has its own "Về sảnh" beside "Thử lại", so the title takes this place. */}
+          {hasResult && !compactMobileBattle ? (
+            <h1 className="tower-heading min-w-0 flex-1">{title}</h1>
+          ) : (
+            <button type="button" onClick={goBack} className="tower-back inline-flex">
+              <ArrowLeft size={16} aria-hidden="true" /> <span className={compactMobileBattle ? undefined : 'tower-back-label'}>Về sảnh</span>
+            </button>
+          )}
+          {/* While working: one bar on every screen size. The student's hero stands on the progress line under it. */}
+          {working && (
+            <>
+              <PlayerHero scale={1.6} className="tower-stage-hero" />
+              <div className="tower-stage-title">
+                <h1>{title}</h1>
+                <p>{instructions[assignmentType]}{isPractice && ' Tự luyện, không tính điểm.'}</p>
+              </div>
+              {progress !== undefined && <span className="tower-stage-percent" aria-hidden="true">{Math.round(progress)}%</span>}
+            </>
+          )}
           {compactMobileBattle && (
             <h1 className="tower-stage-compact-title truncate text-xs font-bold sm:text-base">
               {title}
@@ -173,26 +181,37 @@ export function GameStageShell({
           </div>
         </div>
 
-        {!compactMobileBattle && <div className="tower-stage-body">
-          <div className="min-w-0 space-y-2">
-            <p className="tower-kicker">
-              <span className="tower-kicker-gem" aria-hidden="true" /> {label}
-              {isPractice && ' · Tự luyện'}
-            </p>
-            <h1 className="tower-heading">{title}</h1>
-            <p className="tower-info text-sm sm:text-base">{instructions[assignmentType]}</p>
-            {studentName && <p className="tower-info text-sm">{studentName}</p>}
-            {score === null && progress !== undefined && (
-              <div className="tower-stage-progress">
-                <label htmlFor="tower-stage-progress">Tiến độ làm bài</label>
-                <progress id="tower-stage-progress" max={100} value={progress} />
-                <span className="tabular-nums">{Math.round(progress)}%</span>
-              </div>
-            )}
-          </div>
+        {progress !== undefined && working && (
+          <progress className="tower-stage-line" aria-label="Tiến độ làm bài" max={100} value={progress} />
+        )}
 
-          <canvas className="tower-stage-scene" ref={roomCanvas} width={196} height={76} aria-hidden="true" />
-        </div>}
+        {score !== null && !compactMobileBattle && (
+          <div className="tower-stage-body">
+            <div className="min-w-0 space-y-2">
+            <p className="tower-info text-sm">
+              {[label, studentName, isPractice && 'Tự luyện, không tính vào bảng điểm chính thức'].filter(Boolean).join(' · ')}
+            </p>
+            <StageScore score={score} passThreshold={passThreshold}>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSfx();
+                    onRetry();
+                  }}
+                  className={passed ? 'tower-back' : 'tower-back tower-cta'}
+                >
+                  <RotateCcw size={16} aria-hidden="true" /> Thử lại <kbd>R</kbd>
+                </button>
+              )}
+              <button type="button" onClick={goBack} className={passed || !onRetry ? 'tower-back tower-cta' : 'tower-back'}>
+                Về sảnh <kbd>Esc</kbd>
+              </button>
+            </StageScore>
+            </div>
+            {!hasArena && <PlayerHero scale={3.2} className="tower-stage-result-hero" />}
+          </div>
+        )}
       </header>
 
       {errorMessage && (
@@ -200,37 +219,6 @@ export function GameStageShell({
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
           <span>{errorMessage}</span>
         </div>
-      )}
-
-      {score !== null && (
-        <section aria-label="Kết quả thử thách" className="tower-paper tower-stage-result">
-          <div className="flex items-center gap-3">
-            <div className="flex gap-1 text-primary" aria-label={stars + ' trên 3 sao'} role="img">
-              {[1, 2, 3].map((star) => (
-                <Star key={star} size={19} className={stars >= star ? 'fill-current' : 'opacity-40'} aria-hidden="true" />
-              ))}
-            </div>
-            <div role="status">
-              <h2 className="font-bold text-base">{passed ? 'Đạt mốc qua ải' : 'Chưa đạt mốc qua ải'}</h2>
-              <p className="text-sm text-muted-foreground tabular-nums">Điểm {score}/100 · Mốc {passThreshold}%</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {onRetry && (
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSfx();
-                  onRetry();
-                }}
-                className="tower-stage-action"
-              >
-                <RotateCcw size={16} /> Thử lại <kbd className="ml-1 rounded border border-border px-1 text-xs">R</kbd>
-              </button>
-            )}
-            <button type="button" onClick={goBack} className="tower-stage-action tower-cta">Về sảnh <kbd className="ml-1 rounded border border-border px-1 text-xs">Esc</kbd></button>
-          </div>
-        </section>
       )}
 
       <div className="tower-paper tower-workbench">{children}</div>

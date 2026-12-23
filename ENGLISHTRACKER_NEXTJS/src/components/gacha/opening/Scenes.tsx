@@ -12,6 +12,20 @@ export const DOOR = { x1: 42, y1: 36, x2: 58, y2: 58 } as const;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const RUNGS = [0.2, 0.42, 0.62, 0.78];
 const COURSES = [0.12, 0.26, 0.42, 0.58, 0.74, 0.88];
+const DEPTHS = [0, ...RUNGS, 1];
+const ROWS = [0, ...COURSES, 1];
+
+/** Coloured glass set into the walls: the cells between the ribs and the brick courses, a fixed pattern in two colours. */
+const PANES = DEPTHS.slice(0, -1).flatMap((_, i) => ROWS.slice(0, -1).flatMap((__, j) => {
+  const pick = (i * 3 + j * 2) % 7;
+  if (pick === 1 || pick === 4 || pick === 6) return [];
+  const at = (side: 'l' | 'r', d: number, r: number) => {
+    const x = side === 'l' ? lerp(0, DOOR.x1, d) : lerp(100, DOOR.x2, d);
+    return `${x.toFixed(2)},${lerp(100 * r, lerp(DOOR.y1, DOOR.y2, r), d).toFixed(2)}`;
+  };
+  const quad = (side: 'l' | 'r') => [at(side, DEPTHS[i], ROWS[j]), at(side, DEPTHS[i + 1], ROWS[j]), at(side, DEPTHS[i + 1], ROWS[j + 1]), at(side, DEPTHS[i], ROWS[j + 1])].join(' ');
+  return [{ key: `${i}-${j}`, l: quad('l'), r: quad('r'), tone: pick === 3 ? 'frame' : pick === 5 ? 'light' : 'wall' }];
+}));
 
 /** A wall torch drawn in whole pixels (8 x 14). Two flame frames swap in steps, so it flickers like sprite art, not like a glow. */
 function Torch({ side }: { side: 'l' | 'r' }) {
@@ -46,13 +60,16 @@ export function Tunnel({ neon, wall, children, camClass, camStyle, doorClass, do
       <div className={`${styles.cam} ${camClass ?? ''}`} style={camStyle}>
         <svg className={styles.hall} viewBox="0 0 100 100" preserveAspectRatio="none">
           <rect width="100" height="100" style={{ fill: 'color-mix(in srgb, var(--wall) 14%, #0f0d16)' }} />
-          <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} style={{ fill: 'color-mix(in srgb, var(--wall) 34%, #1a1722)' }} />
-          <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} style={{ fill: 'color-mix(in srgb, var(--wall) 30%, #181520)' }} />
+          <polygon points={`0,0 ${x1},${y1} ${x1},${y2} 0,100`} style={{ fill: 'color-mix(in oklab, var(--wall) 24%, #17122b)' }} />
+          <polygon points={`100,0 ${x2},${y1} ${x2},${y2} 100,100`} style={{ fill: 'color-mix(in oklab, var(--wall) 20%, #15112a)' }} />
+          {PANES.map((p) => (
+            <g key={p.key} className={styles.pane} data-tone={p.tone}><polygon points={p.l} /><polygon points={p.r} /></g>
+          ))}
           <polygon points={`0,0 100,0 ${x2},${y1} ${x1},${y1}`} style={{ fill: 'color-mix(in srgb, var(--wall) 10%, #0a090f)' }} />
-          <polygon points={`0,100 100,100 ${x2},${y2} ${x1},${y2}`} style={{ fill: 'color-mix(in srgb, var(--neon) 12%, #15121b)' }} />
-          {/* the floor in front of the alcove is lit in flat steps */}
-          <polygon points={`${lerp(0, x1, 0.55)},${lerp(100, y2, 0.55)} ${lerp(100, x2, 0.55)},${lerp(100, y2, 0.55)} ${x2},${y2} ${x1},${y2}`} fill="color-mix(in srgb, var(--neon) 16%, transparent)" />
-          <polygon points={`${lerp(0, x1, 0.78)},${lerp(100, y2, 0.78)} ${lerp(100, x2, 0.78)},${lerp(100, y2, 0.78)} ${x2},${y2} ${x1},${y2}`} fill="color-mix(in srgb, var(--neon) 20%, transparent)" />
+          <polygon points={`0,100 100,100 ${x2},${y2} ${x1},${y2}`} style={{ fill: 'color-mix(in oklab, var(--wall) 14%, #120f1f)' }} />
+          {/* the carpet, in the colour of the door frame */}
+          <polygon points={`22,100 78,100 ${lerp(x1, x2, 0.72)},${y2} ${lerp(x1, x2, 0.28)},${y2}`} style={{ fill: 'color-mix(in oklab, var(--neon) 72%, #17122b)' }} />
+          <polygon points={`30,100 70,100 ${lerp(x1, x2, 0.66)},${y2} ${lerp(x1, x2, 0.34)},${y2}`} style={{ fill: 'color-mix(in oklab, var(--wall) 78%, #17122b)' }} />
           {/* brick courses: lines from the screen edge into the alcove */}
           <g className={styles.courses}>
             {COURSES.map((c) => (

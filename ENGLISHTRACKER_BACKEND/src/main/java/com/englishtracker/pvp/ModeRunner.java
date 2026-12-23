@@ -18,4 +18,7 @@ public interface ModeRunner {
     void syncQuestion(Room room, UUID student);
 
     void onLeave(Room room, UUID student);
+
+    /** Drops a finished game so the same room can play again; a running one is left alone. */
+    void forget(Room room);
 }

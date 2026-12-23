@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Tabs } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { MascotBadge } from '@/components/ui/MascotBadge';
+import { RankPlate } from '@/components/ranking/RankPodium';
 
 interface LeaderboardStudent {
   studentName: string;
@@ -92,12 +93,7 @@ export function VocabLeaderboardModal({
                     }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`w-7 text-center font-mono font-bold text-xs tabular-nums ${index === 0 ? 'text-warning' : index <= 2 ? 'text-primary' : 'text-muted-foreground'
-                        }`}
-                    >
-                      #{index + 1}
-                    </span>
+                    <RankPlate rank={index + 1} className="text-secondary-foreground" />
 
                     <div
                       className={`w-9 h-9 rounded-full flex items-center justify-center border font-bold text-xs shrink-0 ${colors.bg} ${colors.text} ${colors.border} ${prof ? frameRing(prof.frame) : ''}`}

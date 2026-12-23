@@ -23,23 +23,17 @@ import {
   Check,
 } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
+import { isStoredAudio } from '@/lib/lesson-audio';
+import { YoutubeLessonPanel } from '@/components/forms/YoutubeLessonPanel';
+import { ComprehensionEditor } from '@/components/forms/ComprehensionEditor';
+import { usableQuestions } from '@/lib/listening-questions';
+import { dropStaleClips } from '@/lib/tts/script';
+import { LessonVoicePanel } from '@/components/forms/LessonVoicePanel';
 import { generateUUID } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input, Textarea, Select, Field } from '@/components/ui/input';
-
-export function extractYoutubeId(url: string): string | null {
-  const regExps = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
-    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
-  ];
-  for (const re of regExps) {
-    const m = url.match(re);
-    if (m) return m[1];
-  }
-  return null;
-}
 
 function FormError({ message }: { message: string }) {
   if (!message) return null;
@@ -53,6 +47,23 @@ function FormError({ message }: { message: string }) {
     </div>
   );
 }
+
+// Pasted JSON keeps the AI voice already made for each sentence; hand-typed links are not kept.
+const voiceFields = (s: Partial<DictationSentence>): Partial<DictationSentence> =>
+  isStoredAudio(s.audioUrl)
+    ? {
+        audioUrl: s.audioUrl,
+        startTime: s.startTime ?? 0,
+        ...(s.endTime ? { endTime: s.endTime } : {}),
+        ...(s.speaker ? { speaker: s.speaker } : {}),
+        ...(s.voice ? { voice: s.voice } : {}),
+        ...(s.sayAs ? { sayAs: s.sayAs } : {}),
+        ...(s.clipKey ? { clipKey: s.clipKey } : {}),
+      }
+    : { ...(s.speaker ? { speaker: s.speaker } : {}), ...(s.voice ? { voice: s.voice } : {}), ...(s.sayAs ? { sayAs: s.sayAs } : {}) };
+
+const confirmSaveWhileMaking = (busy: boolean) =>
+  !busy || window.confirm('Giọng đọc chưa tạo xong. Lưu bây giờ thì các câu chưa có giọng đọc sẽ dùng giọng máy. Vẫn lưu?');
 
 // ── Vocab Context Form ──────────────────────────────────────────────────────
 export function VocabForm({
@@ -662,17 +673,11 @@ export function DictationForm({
   };
 
   const [sentences, setSentences] = useState<DictationSentence[]>(initSentences());
-  const [sharedAudioUrl, setSharedAudioUrl] = useState(() => {
-    const sents = initSentences();
-    if (sents.length > 0) {
-      const firstUrl = sents[0].audioUrl;
-      if (firstUrl && sents.every((s: { audioUrl?: string }) => s.audioUrl === firstUrl)) return firstUrl;
-    }
-    return '';
-  });
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() => (Array.isArray(initialData?.questions) ? initialData.questions : []));
+  const [source, setSource] = useState<'ai' | 'youtube'>(() => (initSentences().some((s: DictationSentence) => s.videoId) ? 'youtube' : 'ai'));
   const [error, setError] = useState('');
+  const [isMakingVoice, setIsMakingVoice] = useState(false);
   const [createShadowing, setCreateShadowing] = useState(false);
-  const [fallbackTTS, setFallbackTTS] = useState(true);
   const [jsonText, setJsonText] = useState(() => {
     if (initialData?.sentences || initialData?.passage)
       return JSON.stringify({ title: initialData.title, sentences: initSentences() }, null, 2);
@@ -691,8 +696,8 @@ export function DictationForm({
         id: s.id ?? i + 1,
         text: s.text || '',
         phonetic: s.phonetic || '',
-        startTime: s.startTime ?? 0,
-        audioUrl: s.audioUrl || '',
+        startTime: 0,
+        ...voiceFields(s),
       }));
       setSentences(parsed);
       if (json.title) setTitle(json.title);
@@ -714,31 +719,43 @@ export function DictationForm({
       setError('Vui lòng nhập tiêu đề bài tập.');
       return;
     }
-    const validSentences = sentences
-      .filter((s) => s.text.trim())
-      .map((s) => {
-        const finalAudioUrl =
-          fallbackTTS && (!s.startTime || s.startTime <= 0) ? '' : s.audioUrl || sharedAudioUrl;
-        return { ...s, audioUrl: finalAudioUrl };
-      });
+    const validSentences = dropStaleClips(sentences.filter((s) => s.text.trim()));
     if (validSentences.length === 0) {
       setError('Vui lòng nhập ít nhất 1 câu.');
+      return;
+    }
+    if (!confirmSaveWhileMaking(isMakingVoice)) return;
+    const comprehension = usableQuestions(questions);
+    if (comprehension.length < questions.length) {
+      setError('Có câu hỏi nghe hiểu chưa đủ nội dung (thiếu câu hỏi, đáp án hoặc lựa chọn). Hãy hoàn thiện hoặc xóa.');
+      return;
+    }
+    if (source === 'youtube') {
+      const bad = validSentences.findIndex((s) => !s.videoId || !(s.endTime && s.endTime > s.startTime));
+      if (bad >= 0) {
+        setError(`Câu ${bad + 1} chưa có mốc video hợp lệ. Hãy tạo câu từ phụ đề và kiểm tra mốc bắt đầu, kết thúc.`);
+        return;
+      }
+    }
+    if (comprehension.length > 0 && source === 'ai' && !validSentences.every((s) => isStoredAudio(s.audioUrl))) {
+      setError('Câu hỏi nghe hiểu cần giọng đọc AI cho cả bài. Hãy bấm Tạo giọng đọc cho mọi câu.');
       return;
     }
     setError('');
     onSave({
       title,
+      questions: comprehension,
       sentences: validSentences,
       passage: JSON.stringify(validSentences),
-      createShadowing,
+      createShadowing: source === 'ai' && createShadowing,
     });
   };
 
   const jsonSample = `{
   "title": "D1 - Daily Routines",
   "sentences": [
-    { "id": 1, "text": "The weather today is really nice.", "phonetic": "/ðə ˈweðər/", "startTime": 0 },
-    { "id": 2, "text": "I usually wake up early.", "phonetic": "/aɪ ˈjuːʒəli/", "startTime": 3.5 }
+    { "id": 1, "text": "The weather today is really nice.", "phonetic": "/ðə ˈweðər/" },
+    { "id": 2, "text": "I usually wake up early.", "phonetic": "/aɪ ˈjuːʒəli/" }
   ]
 }`;
 
@@ -762,20 +779,25 @@ export function DictationForm({
         />
       </Field>
 
-      <Field
-        label="URL Audio / Video chung (tùy chọn)"
-        hint="Áp dụng cho mọi câu không có audio riêng"
-      >
-        <div className="relative">
-          <Volume2 className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={sharedAudioUrl}
-            onChange={(e) => setSharedAudioUrl(e.target.value)}
-            className="pl-9"
-            placeholder="Link YouTube hoặc file .mp3..."
-          />
-        </div>
-      </Field>
+      <div role="group" aria-label="Nguồn âm thanh" className="flex flex-wrap gap-2">
+        {([['ai', 'Giọng đọc AI từ kịch bản'], ['youtube', 'Video YouTube']] as const).map(([value, label]) => (
+          <Button key={value} variant={source === value ? 'primary' : 'outline'} size="sm" aria-pressed={source === value} className="min-h-11" onClick={() => {
+            if (value === source) return;
+            if (value === 'ai') setSentences((prev) => prev.map((x) => ({ ...x, videoId: undefined, startTime: 0, endTime: undefined })));
+            setSource(value);
+          }}>
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      {source === 'ai' ? (
+        <LessonVoicePanel sentences={sentences} onChange={setSentences} onBusyChange={setIsMakingVoice} />
+      ) : (
+        <YoutubeLessonPanel sentences={sentences} onChange={setSentences} />
+      )}
+
+      <ComprehensionEditor questions={questions} onChange={setQuestions} />
 
       <Field label="Dán JSON vào đây" hint="Tự động điền danh sách câu bên dưới">
         <Textarea
@@ -819,7 +841,7 @@ export function DictationForm({
                 placeholder={`Nội dung câu ${idx + 1}...`}
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5">
                 <Field label="Phiên âm">
                   <Input
                     value={s.phonetic || ''}
@@ -832,37 +854,8 @@ export function DictationForm({
                     placeholder="/ˈevri ˈmɔːrnɪŋ/"
                   />
                 </Field>
-                <Field label="Giây bắt đầu (s)">
-                  <Input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    value={s.startTime || 0}
-                    onChange={(e) =>
-                      setSentences((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, startTime: parseFloat(e.target.value) || 0 } : item
-                        )
-                      )
-                    }
-                    className="h-9 text-xs font-mono"
-                    placeholder="0"
-                  />
-                </Field>
               </div>
 
-              <Field label="Audio riêng (tùy chọn)">
-                <Input
-                  value={s.audioUrl || ''}
-                  onChange={(e) =>
-                    setSentences((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, audioUrl: e.target.value } : item))
-                    )
-                  }
-                  className="h-9 text-xs"
-                  placeholder={sharedAudioUrl ? 'Đang dùng URL chung' : 'URL audio cho câu này...'}
-                />
-              </Field>
             </Card>
           ))}
         </div>
@@ -876,41 +869,21 @@ export function DictationForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <label
-          htmlFor="fallbackTTS"
-          className="flex items-start gap-3 p-3.5 rounded-md bg-rail border border-border cursor-pointer select-none"
-        >
-          <input
-            type="checkbox"
-            id="fallbackTTS"
-            checked={fallbackTTS}
-            onChange={(e) => setFallbackTTS(e.target.checked)}
-            className="mt-0.5 w-4 h-4 accent-primary"
-          />
-          <span className="text-xs space-y-0.5">
-            <span className="font-semibold text-foreground block">
-              Dùng TTS nếu thiếu giây bắt đầu
-            </span>
-            <span className="text-muted-foreground block">
-              Các câu có startTime = 0 sẽ tự động dùng giọng đọc chuẩn thay vì phát toàn file chung.
-            </span>
-          </span>
-        </label>
-
-        <label
           htmlFor="createShadowing"
           className="flex items-start gap-3 p-3.5 rounded-md bg-rail border border-border cursor-pointer select-none"
         >
           <input
             type="checkbox"
             id="createShadowing"
-            checked={createShadowing}
+            checked={source === 'ai' && createShadowing}
+            disabled={source === 'youtube'}
             onChange={(e) => setCreateShadowing(e.target.checked)}
             className="mt-0.5 w-4 h-4 accent-primary"
           />
           <span className="text-xs space-y-0.5">
             <span className="font-semibold text-foreground block">Tạo kèm bài Shadowing</span>
             <span className="text-muted-foreground block">
-              Tự động tạo thêm một bài luyện nói dùng chung danh sách câu này.
+              {source === 'youtube' ? 'Chưa dùng được với bài từ video YouTube.' : 'Tự động tạo thêm một bài luyện nói dùng chung danh sách câu này.'}
             </span>
           </span>
         </label>
@@ -1221,6 +1194,7 @@ export function ShadowingForm({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   initialData?: any;
 }) {
+  const [isMakingVoice, setIsMakingVoice] = useState(false);
   const [title, setTitle] = useState(initialData?.title || '');
 
   const initSentences = () => {
@@ -1256,8 +1230,8 @@ export function ShadowingForm({
         id: s.id && typeof s.id === 'string' && s.id.includes('-') ? s.id : generateUUID(),
         text: s.text || '',
         phonetic: s.phonetic || '',
-        audioUrl: s.audioUrl || '',
-        startTime: s.startTime ?? 0,
+        startTime: 0,
+        ...voiceFields(s),
       }));
       setSentences(parsed);
       if (json.title && !title) setTitle(json.title);
@@ -1277,11 +1251,12 @@ export function ShadowingForm({
       setError('Vui lòng nhập tiêu đề bài tập.');
       return;
     }
-    const valid = sentences.filter((s) => s.text.trim());
+    const valid = dropStaleClips(sentences.filter((s) => s.text.trim()));
     if (valid.length === 0) {
       setError('Vui lòng nhập ít nhất 1 câu.');
       return;
     }
+    if (!confirmSaveWhileMaking(isMakingVoice)) return;
     setError('');
     onSave({ title, sentences: valid });
   };
@@ -1314,6 +1289,8 @@ export function ShadowingForm({
         />
       </Field>
 
+      <LessonVoicePanel sentences={sentences} onChange={setSentences} onBusyChange={setIsMakingVoice} />
+
       <Field label="Dán JSON vào đây" hint="Tự động điền danh sách câu bên dưới">
         <Textarea
           value={jsonText}
@@ -1337,16 +1314,6 @@ export function ShadowingForm({
               <div className="flex items-center justify-between">
                 <Badge variant="success">Câu {idx + 1}</Badge>
                 <div className="flex items-center gap-1">
-                  {s.text.trim() && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => audioManager.speak(s.text, 0.85)}
-                      aria-label="Nghe thử"
-                    >
-                      <Volume2 className="h-3.5 w-3.5 text-primary" />
-                    </Button>
-                  )}
                   {sentences.length > 1 && (
                     <Button
                       variant="ghost"
@@ -1372,7 +1339,7 @@ export function ShadowingForm({
                 placeholder={`Nội dung câu ${idx + 1}...`}
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5">
                 <Field label="Phiên âm">
                   <Input
                     value={s.phonetic || ''}
@@ -1383,18 +1350,6 @@ export function ShadowingForm({
                     }
                     className="h-9 text-xs font-mono"
                     placeholder="/ˈevri ˈmɔːrnɪŋ/"
-                  />
-                </Field>
-                <Field label="URL Audio (tùy chọn)">
-                  <Input
-                    value={s.audioUrl || ''}
-                    onChange={(e) =>
-                      setSentences((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, audioUrl: e.target.value } : item))
-                      )
-                    }
-                    className="h-9 text-xs"
-                    placeholder="Link audio giọng tự nhiên..."
                   />
                 </Field>
               </div>

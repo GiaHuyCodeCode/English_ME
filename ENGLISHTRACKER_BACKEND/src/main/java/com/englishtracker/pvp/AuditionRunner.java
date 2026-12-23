@@ -22,7 +22,8 @@ public class AuditionRunner implements ModeRunner {
     static final int WINDOW_BEAT_STEP = 8;
     static final long MIN_WINDOW_MS = 9_000;
     static final int MIN_ROUNDS = 3;
-    static final long ROOM_LINGER_MS = 60_000;
+    /** How long the ranking keeps the room open for anyone who wants to go back to the waiting room. */
+    static final long ROOM_LINGER_MS = 300_000;
     /**
      * The end of every word's slot is kept free of typing: the word closes this long before the next one opens, so its
      * answer is on screen while it is still that word's turn and never appears over the next word.
@@ -303,6 +304,14 @@ public class AuditionRunner implements ModeRunner {
         }
     }
 
+    @Override
+    public void forget(Room room) {
+        synchronized (room) {
+            Show s = shows.get(room.code());
+            if (s != null && s.ended) shows.remove(room.code());
+        }
+    }
+
     private void finish(Show s) {
         s.ended = true;
         s.timers.forEach(Cancellable::cancel);
@@ -325,8 +334,10 @@ public class AuditionRunner implements ModeRunner {
         sendAll(room, s.endMessage);
         roomBroadcast.accept(room);
         scheduler.after(ROOM_LINGER_MS, () -> {
-            shows.remove(room.code());
-            rooms.remove(room.code());
+            synchronized (room) {
+                // Nobody went back to the waiting room: close it. Had someone, this game would have been forgotten already.
+                if (shows.remove(room.code(), s)) rooms.remove(room.code());
+            }
         });
     }
 

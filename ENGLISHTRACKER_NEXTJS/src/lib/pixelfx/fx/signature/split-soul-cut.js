@@ -6,11 +6,11 @@ export function draw(p, t, o) {
   const C = ramp(o), h = rnd(o.seed), u = t / meta.duration, fa = fade(u, 0.76, 1);
   const e = ease(Math.min(1, u * 1.5));
   shockRing(p, -52, 22, 28 * e, 10 * e, 5, C[1], fa);
-  bladeStroke(p, [-98, 46], [-8, -10], [98, -46], e, Math.max(0, u - 0.42), 28, C[0], C[1], C[2], fa);
-  p.beam(-96, 44, 96, -44, 7 * (1 - e * 0.25), WHITE, fa);
+  bladeStroke(p, [-98, 46], [-16, -8], [64, -34], e, Math.max(0, u - 0.42), 28, C[0], C[1], C[2], fa);
+  p.beam(-96, 44, 62, -33, 7 * (1 - e * 0.25), WHITE, fa);
   if (u > 0.3) {
     const b = ease((u - 0.3) / 0.7);
-    shockRing(p, 0, 0, 18 + 64 * b, 14 + 44 * b, 6, C[1], fa);
-    burst(p, 0, 0, b, C, fa, h, 1.35);
+    shockRing(p, 0, 0, 16 + 40 * b, 14 + 34 * b, 6, C[1], fa);
+    burst(p, 0, 0, b, C, fa, h, 1.1);
   }
 }

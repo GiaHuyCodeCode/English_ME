@@ -36,3 +36,13 @@ test('waitForBackend does not wait at all when the device is offline', async () 
   const result = await waitForBackend({ probe: async () => { throw new Error('should not probe'); }, sleep: async () => undefined, isOffline: () => true });
   assert.equal(result, 'offline');
 });
+
+test('429 from the host is not an awake backend, and probing slows down instead of feeding the limit', async () => {
+  assert.equal(classifyProbe({ status: 429 }), 'limited');
+  const answers = ['limited', 'limited', 'limited', 'limited', 'waking', 'up'];
+  const slept = [];
+  let calls = 0;
+  const result = await waitForBackend({ probe: async () => answers[calls++], sleep: async (ms) => { slept.push(ms); }, delayMs: 2000 });
+  assert.equal(result, 'up');
+  assert.deepEqual(slept, [4000, 8000, 15000, 15000, 2000]);
+});

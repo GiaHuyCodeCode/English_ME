@@ -142,3 +142,42 @@ test('openingAriaLabel hides heroName before reveal and includes it once reveale
   assert.ok(!openingAriaLabel('Gojo Satoru', false).includes('Gojo Satoru'));
   assert.ok(openingAriaLabel('Gojo Satoru', true).includes('Gojo Satoru'));
 });
+
+test('text on the hero accent always reads (large text, 3:1 or better)', async () => {
+  const { onAccent } = await import('../components/gacha/opening/fact-stage.ts');
+  assert.equal(onAccent('#38bdf8'), '#101808');
+  assert.equal(onAccent('#6b21a8'), '#ffffff');
+});
+
+test('every fact room has readable text and never hints at a legend before the gold', async () => {
+  const { factTheme } = await import('../components/gacha/opening/fact-stage.ts');
+  const { HERO_PALETTE } = await import('../components/exercises/vocabulary-blocks/hero-palettes.ts');
+  const lum = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  for (const hero of HERO_CATALOG) {
+    for (const tone of ['normal', 'gold']) {
+      for (let i = 0; i < 4; i++) {
+        const t = factTheme(hero, i, tone, HERO_PALETTE[hero.id]);
+        assert.ok(ratio(t.plate, t.ink) >= 4, `${hero.id} fact ${i} ${tone}: text on ${t.plate}`);
+        assert.ok(ratio(t.frame, t.frameInk) >= 4, `${hero.id} fact ${i} ${tone}: sign on ${t.frame}`);
+      }
+    }
+    assert.notEqual(factTheme(hero, 0, 'normal', HERO_PALETTE[hero.id]).plate, RANKS.huyen_thoai.hue);
+  }
+});
+
+test('the series room never shows a hero the student does not own', async () => {
+  const { revealedHeroIds, seriesPosters } = await import('../components/gacha/opening/fact-stage.ts');
+  for (const hero of HERO_CATALOG) {
+    const mates = HERO_CATALOG.filter((h) => h.work === hero.work && h.id !== hero.id);
+    assert.deepEqual(seriesPosters(hero, new Set()), { owned: [], locked: Math.min(4, mates.length) });
+    const one = mates.at(-1);
+    if (one) assert.deepEqual(seriesPosters(hero, new Set([one.id, hero.id])).owned.map((h) => h.id), [one.id]);
+  }
+  // A new hero still waiting in the queue is not revealed early; a duplicate is already known.
+  const seen = revealedHeroIds([{ heroId: 'a' }, { heroId: 'b' }, { heroId: 'c' }], [{ heroId: 'b', isNew: true }, { heroId: 'c', isNew: false }]);
+  assert.deepEqual([...seen], ['a', 'c']);
+});

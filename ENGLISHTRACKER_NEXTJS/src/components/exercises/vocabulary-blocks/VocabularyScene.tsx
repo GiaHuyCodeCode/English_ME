@@ -21,7 +21,7 @@ import type { CinematicScript } from './cinematic-director';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
 import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
 import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
-import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintBossHurtFlash, paintHurtFlash, type BossDamage } from './boss-art';
+import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintBossHurtFlash, type BossDamage } from './boss-art';
 import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
 import {
   bossStageSizes,
@@ -36,6 +36,7 @@ import {
   BOSS_ULTIMATE_MS,
   bossUltimateFor,
   BOSS_ULTIMATE_HITS,
+  bossAttackHits,
   buildComboScript,
   buildComboTimeline,
   computeCombatSnapshot,
@@ -71,8 +72,11 @@ import {
   getWarriorKit,
 } from './combat-engine';
 import { elementOf } from './pixel-fx-catalog';
+import { heroRamp } from './pixel-fx-layer';
+import { MARK_CANVAS, MARKS_MAX, NO_MARKS, drawMarks, markGlyph, marksAt, markInk, marksMoving, type MarkState } from './battle-marks';
+import { DEFEAT_MS, DEFEAT_REST_MS, playBossDefeat } from './boss-defeat';
+import { HEAVY_IMPACT_HEROES } from './hero-identity/stagings';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
-import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { formatOpponentName } from './opponent-display';
 import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 import PerfProbe from './PerfProbe';
@@ -86,15 +90,32 @@ import {
   drawHero3DToCanvas,
   warmHero3DLivingFrames,
   warmHero3DUltiFrames,
+  warmBoss3DFrames,
+  warmHero3DGatherFrames,
+  warmHero3DHurtFrames,
+  warmDuelFrames,
+  warmHero3DCheerFrames,
 } from '@/lib/hero-3d/registry';
-import { toBakeSlot } from '@/lib/hero-3d/prebake';
+import { bossFrameAt, bossSpans, type BossSpans } from '@/lib/hero-3d/boss-poses-3d';
+import { gatherFrameAt, isGatherStreak, SPIN_MS } from '@/lib/hero-3d/hero-gather-3d';
+import { HERO_BRACED, HERO_STANDING, hurtFrameInAir, hurtFrameOnFloor, hurtHomeward, hurtTouchesDown, kneelFrame, type HurtFrame } from '@/lib/hero-3d/hero-hurt-3d';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
+import { useDuelLoop, placeFx } from './useDuelLoop';
+import { PRELUDE_FREEZE_MS, PRELUDE_MS, preludeAt, preludeOf, type DuelMoment, type PreludeKind } from './duel-director';
+import { DUEL_FX, type DuelFxKind } from './duel-fx';
+import { useDuelSetting } from './duel-setting';
+import { duelFrame, type DuelFrame } from '@/lib/hero-3d/duel-3d';
+import { CHEER_FULL_MS, CHEER_SHORT_MS, cheerFrameAt } from '@/lib/hero-3d/hero-cheer-3d';
+import { hurtStyleOf } from '@/lib/hero-3d/hero-hurt-3d';
+import { WARRIOR_WEAPON } from '@/lib/warrior-weapons';
 import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
-import { classicBattle } from './battle-flags';
+import { cameraAllowed, classicBattle } from './battle-flags';
+import { SHAKE, cameraTransform, easeCamera, newCamera, shakeCamera, shotFor, type ShotKind } from './battle-camera';
 import { RAGE_MAX, type BonusTag, type BossLine } from './battle-flavor';
 import styles from './VocabularyScene.module.css';
+import { lockPageScroll } from '@/lib/keyboard-scroll-lock';
 
 export type VocabularyScenePhase = 'idle' | 'listening' | 'typing' | 'first-correct' | 'wrong' | 'corrected' | 'review';
 export type VocabularySeal = 'pending' | 'broken' | 'restored' | 'missed';
@@ -127,6 +148,18 @@ const BOSS_3D_HERO: Record<BossArchetypeId, WarriorArchetypeId> = {
   six_eyed_swordsman: 'soul_swordsman', ant_emperor: 'solo_iron', storm_dragon: 'storm_avenger',
 };
 
+/** Each decision moment has a colour of its own, on the screen's edge, in the sparks and in the cue line. */
+const MOMENT_COLOR: Record<DuelMoment, string> = { parry: '#5ab9fc', counter: '#7ee0a1', break: '#ff9b73', notch1: '#f1c583', notch2: '#f1c583' };
+const MOMENT_CUE: Partial<Record<DuelMoment, string>> = { counter: 'Boss đang choáng: gõ đúng để phản công', break: 'Lõi boss lộ ra: gõ đúng để phá chiêu', notch2: 'Ghìm chặt boss: còn 2 từ là tuyệt kỹ' };
+const PRELUDE_LOOK: Record<PreludeKind, { color: string; fx: DuelFxKind; fxAt: number }> = {
+  parry: { color: MOMENT_COLOR.parry, fx: 'ring', fxAt: 0 },
+  counter: { color: MOMENT_COLOR.counter, fx: 'arc', fxAt: 0.68 },
+  break: { color: MOMENT_COLOR.break, fx: 'shards', fxAt: 0.42 },
+  rise: { color: '#fca5a5', fx: 'rise', fxAt: 0.3 },
+};
+/** An ordinary combo in three opens on the boss's guard. */
+const BOSS_BLOCK_MS = 170;
+
 function pickGhostWarriorId(seed: string, avoid?: WarriorArchetypeId): WarriorArchetypeId {
   const pool = WARRIOR_ROSTER.filter((w) => w.id !== avoid);
   return pool[hashSeed(seed) % pool.length].id;
@@ -135,6 +168,9 @@ function pickGhostWarriorId(seed: string, avoid?: WarriorArchetypeId): WarriorAr
 /** Boss counter-attacks keep the snappy pre-combo timing. */
 /** After landing a blow the boss keeps laughing at the hero for a moment. */
 const BOSS_GLOAT_MS = 1700;
+
+/** How long the boss flashes when a blow lands. */
+const HURT_FLASH_MS = 70;
 
 /** The replay on the result screen plays this many times slower. */
 const SLOW_MOTION = 2.4;
@@ -228,6 +264,13 @@ const cutInStillCanvas = (scale = 1) => {
 };
 /** Hold on the finishing blow of a heavy (non-ultimate) exchange. */
 const HEAVY_FREEZE_MS = 55;
+/** The heaviest ultimates hold their last blow longer (inside the hit-stop credit of ulti-tail). */
+const TITAN_FREEZE_MS = 110;
+/** How far a blow throws the boss back, px, and how long it takes to settle. */
+const RECOIL_PX = { hit: 3, finisher: 5, ulti: 8 } as const;
+const RECOIL_MS = 180;
+/** Music and room go quiet this long before the last blow of the heaviest ultimates. */
+const HUSH_MS = 130;
 /** One-beat white outline on the chibi while the ultimate's last hit freezes the frame. */
 
 /** Wind and sparks rising around the chibi while it gathers power (64x48 sprite space, centred on the body: heroRootX). */
@@ -244,6 +287,31 @@ function drawUltiGather(ctx: CanvasRenderingContext2D, k: number, ms: number, co
   ctx.globalAlpha = k * 0.7;
   ctx.fillStyle = colors[0];
   ctx.fillRect(Math.round(root - 11 * k), 45, Math.round(22 * k), 1);
+  ctx.restore();
+}
+
+/** Energy drawn in from the floor behind a gathering hero (256x192 sprite canvas), in the hero's own colour. */
+function drawStreakGather(ctx: CanvasRenderingContext2D, ms: number, k: number, color: string) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-over';
+  const x = 128, floor = 170;
+  for (let i = 0; i < 14; i++) {
+    // Each mote rises from the rim of the circle and closes in on the chest.
+    const t = (ms / 1100 + i * 0.381) % 1;
+    const side = (i % 2 ? 1 : -1) * (44 + ((i * 17) % 40));
+    ctx.globalAlpha = k * Math.min(1, Math.sin(t * Math.PI) * 1.4);
+    ctx.fillStyle = i % 4 === 0 ? '#ffffff' : color;
+    ctx.fillRect(Math.round(x + side * (1 - t * 0.55)), Math.round(floor - t * 110), 4, 8 + (i % 3) * 5);
+  }
+  ctx.strokeStyle = color;
+  for (const phase of [0, 0.5]) {
+    const t = (ms / 1400 + phase) % 1;
+    ctx.globalAlpha = k * t * 0.8;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x, floor, 66 * (1 - t) + 14, 11 * (1 - t) + 3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -305,10 +373,9 @@ export default function VocabularyScene({
   fxTuning,
   ultiCutaway,
   onCutawayReveal,
-  bossIntro,
-  onBossIntroDone,
-  phaseTwoCutaway,
   battleMode = 'normal',
+  keysTyped = 0,
+  weakPoint = false,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -379,18 +446,19 @@ export default function VocabularyScene({
   ultiCutaway?: { script: CinematicScript; art: CutawayArt } | null;
   /** The cut-away has uncovered the fight (it ended or was skipped): the Enter that skipped it is spent. */
   onCutawayReveal?: () => void;
-  /** Cinematic only: the boss's entrance, shown over the arena while the player may already type. */
-  bossIntro?: { bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null;
-  onBossIntroDone?: () => void;
-  /** Cinematic only: the 0.8 s cut-away when the boss turns on the player (phase two). */
-  phaseTwoCutaway?: { bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null;
-  /** Battle mode (used to halt Hero Living Rhythm in 'simple' mode). */
+  /** The mode really playing: 'simple' halts Hero Living Rhythm, 'cinematic' moves the camera. */
   battleMode?: 'simple' | 'normal' | 'cinematic';
+  /** Letters in the answer box. Only that the number changed is used: it never tells right from wrong. */
+  keysTyped?: number;
+  /** This word is the boss's weak point: its core lies open while the answer is typed. */
+  weakPoint?: boolean;
 }) {
   const [driving, setDriving] = useState(false);
   const drivingRef = useRef(false);
   drivingRef.current = driving;
   const [victoryGroove, setVictoryGroove] = useState(false);
+  /** Length of the weapon play, pose and laugh after a beaten boss, ms; 0: only the short bounce. */
+  const [cheerMs, setCheerMs] = useState(0);
   const victoryGrooveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The frame guard's verdict on the last exchange, reported once the scene is at rest. */
   const pendingVerdictRef = useRef<'ok' | 'demote' | null>(null);
@@ -405,10 +473,6 @@ export default function VocabularyScene({
   }, [keyboardOpenProp, driving]);
   const keyboardOpenRef = useRef(keyboardOpen);
   keyboardOpenRef.current = keyboardOpen;
-  const [phaseRun, setPhaseRun] = useState<{ bossId: BossArchetypeId; script: CinematicScript; art: CutawayArt } | null>(null);
-  const phaseCutawayRef = useRef(phaseTwoCutaway);
-  phaseCutawayRef.current = phaseTwoCutaway;
-  const [introSkip, setIntroSkip] = useState(0);
   const onHeroExchangeEndRef = useRef(onHeroExchangeEnd);
   onHeroExchangeEndRef.current = onHeroExchangeEnd;
   // Read by the running exchange each frame, so a skip needs no re-render of the battle effect.
@@ -426,7 +490,25 @@ export default function VocabularyScene({
   const frameGuardRef = useRef(createFrameGuard());
   const sceneRef = useRef<HTMLElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
+  /** Everything the camera moves (stage, fighters, effects); the HUD is outside it. */
+  const worldRef = useRef<HTMLDivElement>(null);
+  const camRef = useRef(newCamera());
+  /** What the running exchange wants the camera to show. */
+  const camFightRef = useRef<{ kind: ShotKind; heroX: number; bossX: number; hits: number }>({ kind: 'rest', heroX: 0.22, bossX: 0.78, hits: 0 });
+  /** Positions are measured in the arena's own space: the camera steps aside for the reading. */
+  const cameraStill = useRef(<T,>(read: () => T): T => {
+    const world = worldRef.current;
+    const was = world?.style.transform ?? '';
+    if (!world || !was || was === 'none') return read();
+    world.style.transform = 'none';
+    try {
+      return read();
+    } finally {
+      world.style.transform = was;
+    }
+  }).current;
   const heroContainerRef = useRef<HTMLDivElement>(null);
+  const heroGroundRef = useRef<HTMLSpanElement | null>(null);
   const bossContainerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLCanvasElement>(null);
   const bossRef = useRef<HTMLCanvasElement>(null);
@@ -435,12 +517,15 @@ export default function VocabularyScene({
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
   const domainRef = useRef<HTMLCanvasElement>(null);
+  const duelFxRef = useRef<HTMLCanvasElement>(null);
   const damageRef = useRef<HTMLDivElement>(null);
   const ultiFxRef = useRef<HTMLDivElement>(null);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm; evo?: { stage: EvoStage; tier: EvoTier } } | null>(null);
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
   const finishedExchangeRef = useRef('');
   const exchangeStartRef = useRef({ key: '', at: 0 });
+  /** What the duel hands to the running exchange. */
+  const duelFromRef = useRef<{ from: { heroDx: number; bossDx: number; contactX: number; contactY: number; lungeDx: number } | null; prelude: PreludeKind | null; cued: boolean; passed: boolean; blocks: boolean }>({ from: null, prelude: null, cued: false, passed: false, blocks: false });
   const transformTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const warriorSwapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -468,6 +553,15 @@ export default function VocabularyScene({
   const lastBossPoseRef = useRef<BossActorPose>('idle');
   /** When the boss entered its current pose: the 2D acting (laugh, power-up, knockdown) is timed from it. */
   const bossPoseSinceRef = useRef(0);
+  /** The 3D boss's body clock: when the last blow landed and which one, and how long its own moves are given. */
+  const bossReelRef = useRef<{ at: number; index: number; struck: boolean; spans?: BossSpans }>({ at: -Infinity, index: 0, struck: false });
+  /**
+   * The hero's own body clock while it is hurt: the last blow, when it came down (null: not down), on its back or not,
+   * and how far (px) from its spot it lies. It outlives the exchange, so getting up never holds the next word back.
+   */
+  const heroHurtRef = useRef(HERO_STANDING);
+  /** The hero is still on the floor after the exchange: its canvas belongs to the get-up loop. */
+  const [heroHurting, setHeroHurting] = useState(false);
   const heroPoseShownRef = useRef<CombatActorPose>('idle');
   const bossPoseShownRef = useRef<BossActorPose>('idle');
   /** Pose the boss keeps acting out after an exchange ends (laughing at the hero, getting back up). */
@@ -501,10 +595,6 @@ export default function VocabularyScene({
   const canHoldStageClear = !isGhostMode && isStageClear && ['first-correct', 'corrected'].includes(effectivePhase) && rawStageIndex > settledStageIndex;
   const stageIndex = canHoldStageClear ? settledStageIndex : rawStageIndex;
   const stage = getBossStageByOrder(bossOrder, stageIndex);
-  const showBossIntro = Boolean(bossIntro && stageIndex === 0 && !isStageClear && !cutawayRun
-    && bossIntro.bossId === stage.id && bossIntro.script.id === `bossIntro:${stage.id}`);
-  const showPhaseRun = Boolean(phaseRun && stageIndex === 0 && !cutawayRun
-    && phaseRun.bossId === stage.id && phaseRun.script.id === `phase2:${stage.id}`);
   const start = sizes.slice(0, stageIndex).reduce((sum, size) => sum + size, 0);
   const currentSeals = seals.slice(start, start + (sizes[stageIndex] ?? 0));
   const hp = canHoldStageClear ? 0 : currentSeals.filter((seal) => seal === 'pending' || seal === 'missed').length;
@@ -704,6 +794,12 @@ export default function VocabularyScene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyboardOpen, driving]);
 
+  // Pinned cockpit (same screens as the fixed layout in the stylesheet): nothing behind it may scroll into view.
+  useEffect(() => {
+    if (!keyboardOpen || !window.matchMedia('(max-width: 640px), (orientation: landscape) and (max-height: 520px)').matches) return;
+    return lockPageScroll(document, () => sceneRef.current?.querySelector(`.${styles.controls}`) ?? null);
+  }, [keyboardOpen]);
+
   useEffect(() => {
     if (!isGhostMode || !ghostOpponent) {
       prevGhostAttackSeqRef.current = ghostOpponent?.attackSeq ?? 0;
@@ -819,6 +915,7 @@ export default function VocabularyScene({
   // Phase two gets one visual entrance after the blow that broke half the armor.
   const [phaseFx, setPhaseFx] = useState<string | null>(null);
   const phaseShownRef = useRef('');
+  const duelRoarRef = useRef(() => {});
   const phaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const key = stage.id + ':' + stageIndex;
@@ -827,8 +924,8 @@ export default function VocabularyScene({
     const wait = setTimeout(() => {
       if (drivingRef.current || phaseShownRef.current === key) return;
       phaseShownRef.current = key;
-      const cut = phaseCutawayRef.current;
-      if (cut && !keyboardOpenRef.current) setPhaseRun(cut); else audioManager.playBossWarning();
+      audioManager.playBossWarning();
+      duelRoarRef.current();
       setPhaseFx(key);
       if (phaseTimer.current) clearTimeout(phaseTimer.current);
       phaseTimer.current = setTimeout(() => setPhaseFx(null), 800);
@@ -837,7 +934,6 @@ export default function VocabularyScene({
   }, [phaseTwo, driving, stage.id, stageIndex]);
   useEffect(() => {
     setPhaseFx(null);
-    setPhaseRun(null);
     if (phaseTimer.current) clearTimeout(phaseTimer.current);
   }, [effectiveEventKey, stage.id, stageIndex]);
   useEffect(() => () => {
@@ -886,6 +982,8 @@ export default function VocabularyScene({
   // The boss canvas is redrawn every frame while an exchange plays (from the tick below) and at ~20 fps in
   // between, so it keeps breathing, laughing, powering up, getting back up and leaking energy from its cracks.
   useEffect(() => setClassic(classicBattle()), []);
+  const [camAllowed, setCamAllowed] = useState(false);
+  useEffect(() => setCamAllowed(cameraAllowed()), []);
   // The boss's painted look (cracks, rage) is held while an exchange plays: a hit that crosses a damage
   // threshold would otherwise need every pose of the new look painted on the main thread mid-fight. The
   // new look lands once the exchange is over, and the warm-up below then paints it while idle.
@@ -897,14 +995,17 @@ export default function VocabularyScene({
     if (driving && !newBoss) return;
     setBossLook((cur) => (cur.damage === bossDamage && cur.enraged === phaseTwo ? cur : { damage: bossDamage, enraged: phaseTwo }));
   }, [driving, stage.id, bossDamage, phaseTwo]);
-  const bossDrawRef = useRef({ stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic });
-  bossDrawRef.current = { stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic };
+  /** The boss's body in the duel between two answers, or in the short act before a blow; null: its usual acting. */
+  const duelBossRef = useRef<DuelFrame | null>(null);
+  const bossDrawRef = useRef({ stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic, charging, reducedMotion });
+  bossDrawRef.current = { stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic, charging, reducedMotion };
   // Every pose of the boss on stage is painted while idle, before the fight asks for it. A hit changes
   // the boss's damage mid-exchange; repainting every pose on the main thread then lands on the hero's
   // retreat (a Safari hitch), so the warm-up waits until the exchange has finished playing.
   useEffect(() => {
     if (driving) stopHdBossWarm();
     if (driving || classic || isGhostMode) return;
+    if (getBattleTuning().heroArtStyle === 'roblox3d') return warmBoss3DFrames(BOSS_3D_HERO[stage.id], stage.id, bossLook.enraged);
     const id = setTimeout(() => {
       prewarmHdBoss(stage.id, { damage: bossLook.damage, enraged: bossLook.enraged, shadow: shadowBoss });
     }, 400);
@@ -923,6 +1024,212 @@ export default function VocabularyScene({
     return warmHero3DLivingFrames(displayWarriorId, displayForm, undefined, livingWarriorSeed);
   }, [driving, classic, isGhostMode, battleMode, displayWarriorId, displayForm, livingWarriorSeed]);
 
+  // The hero's own flinches, falls and get-ups, painted before the first blow asks for them.
+  useEffect(() => {
+    if (driving) return;
+    return warmHero3DHurtFrames(displayWarriorId, displayForm);
+  }, [driving, displayWarriorId, displayForm]);
+
+  // Down after the exchange: get back up, or stay on one knee until a right answer revives the hero.
+  // Not while an exchange is about to start: the blow that takes the last heart has not landed yet.
+  const heroDown = !driving && (!combatPhase || settledExchangeKey === currentExchangeKey) && (heroHurting || knockedDown);
+  useEffect(() => {
+    if (!heroDown) return;
+    let drawn = '';
+    const draw = () => {
+      const now = performance.now();
+      const hurt = heroHurtRef.current;
+      const down = hurt.downAt !== null;
+      const frame = down
+        ? hurtFrameOnFloor({ ms: now - hurt.downAt!, floored: hurt.floored, beaten: knockedDown, still: reducedMotion })
+        : knockedDown ? kneelFrame(reducedMotion ? 0 : now) : null;
+      const heroEl = heroContainerRef.current;
+      if (!frame) {
+        heroHurtRef.current = HERO_STANDING;
+        if (heroEl) heroEl.style.transform = 'translate3d(0px, 0px, 0)';
+        setHeroHurting(false);
+        return;
+      }
+      if (down && heroEl) heroEl.style.transform = `translate3d(${hurtHomeward(hurt, now, knockedDown).toFixed(2)}px, 0px, 0)`;
+      const key = `${frame.act}:${frame.slot}`;
+      const ctx = heroCanvasRef.current?.getContext('2d');
+      if (key === drawn || !ctx) return;
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      if (drawHero3DToCanvas(ctx, { warriorId: displayWarriorId ?? '', form: displayForm, pose: 'idle', hurtFrame: frame })) drawn = key;
+    };
+    draw();
+    const id = setInterval(draw, 40);
+    return () => clearInterval(id);
+  }, [heroDown, knockedDown, reducedMotion, displayWarriorId, displayForm]);
+
+  const gatherColor = useRef(warriorColor);
+  gatherColor.current = warriorColor;
+  // One right answer from the ultimate: spin the weapon, then hold a gathering stance until the next word is in.
+  const exchangePending = combatPhase && settledExchangeKey !== currentExchangeKey;
+  const powering = !driving && !exchangePending && !heroHurting && !knockedDown && !finished && !replay && !victoryGroove && !transformFx
+    && battleMode !== 'simple' && isGatherStreak(streak);
+  /** The answer that fires that ultimate: its wind-up goes on from the stance. */
+  const fromGather = !replay && battleMode !== 'simple' && isGatherStreak(streak - 1);
+  useEffect(() => {
+    if (driving || battleMode === 'simple' || streak % 5 < 3) return;
+    return warmHero3DGatherFrames(displayWarriorId, displayForm);
+  }, [driving, battleMode, streak, displayWarriorId, displayForm]);
+  useEffect(() => {
+    if (!powering) return;
+    const from = performance.now();
+    if (!reducedMotion) audioManager.playBattleCue('gather');
+    const draw = () => {
+      const ms = performance.now() - from;
+      const ctx = heroCanvasRef.current?.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      drawHero3DToCanvas(ctx, { warriorId: displayWarriorId ?? '', form: displayForm, pose: 'idle', gatherFrame: gatherFrameAt(ms, reducedMotion) });
+      drawStreakGather(ctx, reducedMotion ? 0 : ms, reducedMotion ? 1 : Math.min(1, ms / SPIN_MS), gatherColor.current);
+    };
+    draw();
+    if (reducedMotion) return;
+    const id = setInterval(draw, 40);
+    return () => clearInterval(id);
+  }, [powering, reducedMotion, displayWarriorId, displayForm]);
+
+  // The duel between two answers (see duel-director): the fighters go on fighting while the student listens and types.
+  const duelSetting = useDuelSetting();
+  const actsReady = duelSetting.playing && !isGhostMode && !classic && !reducedMotion && battleMode !== 'simple'
+    && !killed('duel') && getBattleTuning().heroArtStyle === 'roblox3d';
+  const duelReady = actsReady && !replay && !slowMotion;
+  const duelling = duelReady && !driving && !exchangePending && !heroHurting && !knockedDown && !finished && !victoryGroove && !transformFx;
+  const cheering = actsReady && victoryGroove && cheerMs > 0 && !driving && !knockedDown && !transformFx;
+  // The short show is painted while the word that beats this boss is being typed, the full one on the result screen
+  // before its replay.
+  const curtain = finished && opened && !isStageClear;
+  const cheerSoon = actsReady && !driving && !victoryGroove && (curtain || (!finished && hp === 1));
+  useEffect(() => {
+    if (!cheerSoon) return;
+    return warmHero3DCheerFrames(displayWarriorId, displayForm, curtain);
+  }, [cheerSoon, curtain, displayWarriorId, displayForm]);
+  useEffect(() => {
+    if (!cheering) return;
+    const from = performance.now();
+    let drawn = '';
+    const draw = () => {
+      const frame = cheerFrameAt(performance.now() - from, cheerMs);
+      const ctx = heroCanvasRef.current?.getContext('2d');
+      if (!frame || !ctx) return;
+      const key = `${frame.act}:${frame.slot}`;
+      if (key !== drawn && drawHero3DToCanvas(ctx, { warriorId: displayWarriorId ?? '', form: displayForm, pose: 'idle', cheerFrame: frame })) drawn = key;
+    };
+    draw();
+    const id = setInterval(draw, 24);
+    return () => clearInterval(id);
+  }, [cheering, cheerMs, displayWarriorId, displayForm]);
+  const fightStyle = hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[displayWarriorId ?? '']);
+  // The camera zooms, pans and shakes in cinematic only, and only where the duel plays; normal keeps a fixed view.
+  const cameraOn = camAllowed && duelReady && battleMode === 'cinematic';
+  /** The last word was parried: a right answer to this one is a counter. */
+  const [counterArmed, setCounterArmed] = useState(false);
+  const answering = !combatPhase && effectivePhase !== 'review' && !finished;
+  const moment: DuelMoment | null = !duelReady || !answering ? null
+    : charging ? 'parry' : powering ? null : counterArmed ? 'counter' : weakPoint ? 'break'
+      : streak % 5 === 2 ? 'notch1' : streak % 5 === 3 ? 'notch2' : null;
+  const chargeSinceRef = useRef(0);
+  useEffect(() => { if (charging) chargeSinceRef.current = performance.now(); }, [charging, parryCharge?.key]);
+  const duelFactsRef = useRef({ listening: false, answering: false, keys: 0, moment: null as DuelMoment | null, windowMs: 1, enraged: false, lastStand: false, streak: 0 });
+  duelFactsRef.current = { listening: effectivePhase === 'listening', answering, keys: keysTyped, moment, windowMs: parryCharge?.windowMs ?? 1, enraged: phaseTwo, lastStand: lowHearts, streak };
+  const drawBossRef = useRef<(now: number) => void>(() => {});
+  const duelHeroKeyRef = useRef('');
+  const duel = useDuelLoop({
+    active: duelling,
+    heroBusy: powering,
+    hero: { warriorId: displayWarriorId, form: displayForm },
+    boss: { warriorId: BOSS_3D_HERO[stage.id], bossId: stage.id, glowEyes: bossLook.enraged },
+    keyboardOpen,
+    color: moment ? MOMENT_COLOR[moment] : warriorColor,
+    mage: fightStyle === 'mage',
+    input: (now) => {
+      const f = duelFactsRef.current;
+      const spun = now - chargeSinceRef.current - SPIN_MS;
+      return {
+        listening: f.listening, apart: !f.answering, keys: f.keys, moment: f.moment, enraged: f.enraged, lastStand: f.lastStand, heavy: fightStyle === 'heavy',
+        bossDown: lastBossPoseRef.current === 'fall',
+        spent: spun / Math.max(1, f.windowMs - SPIN_MS),
+      };
+    },
+    // Charging, it first spins its weapon and gathers like a hero before an ultimate; then it comes (unless the hero
+    // is gathering too: then the two face each other).
+    bossBusy: () => bossAfterRef.current !== null || (duelFactsRef.current.moment === 'parry' && (powering || performance.now() - chargeSinceRef.current < SPIN_MS)),
+    drawHero: (frame, now) => {
+      const notch = duelFactsRef.current.moment === 'notch1' ? 0.4 : duelFactsRef.current.moment === 'notch2' ? 0.75 : 0;
+      const key = `${displayWarriorId}:${displayForm}:${frame.act}:${frame.slot}`;
+      const ctx = heroCanvasRef.current?.getContext('2d');
+      if (!ctx || (!notch && key === duelHeroKeyRef.current)) return;
+      if (!drawHero3DToCanvas(ctx, { warriorId: displayWarriorId ?? '', form: displayForm, pose: 'idle', duelFrame: frame })) return;
+      // Burning embers change every frame, so the still pose under them is painted again once they are out.
+      duelHeroKeyRef.current = notch ? '' : key;
+      if (notch) drawStreakGather(ctx, now, notch, gatherColor.current);
+    },
+    drawBoss: (now) => drawBossRef.current(now),
+    bossFrameRef: duelBossRef,
+    move: setTransform,
+    still: cameraStill,
+    // The word being read always comes first.
+    cue: (cue) => {
+      if (cue === 'slam' && cameraOn) shakeCamera(camRef.current, SHAKE.slam, performance.now());
+      // Throwing the other off is seen, not heard: it comes every few seconds while the student types.
+      if (cue !== 'key' && cue !== 'shove' && !duelFactsRef.current.listening) audioManager.playBattleCue(cue);
+    },
+    arenaRef, heroRef: heroContainerRef, bossRef: bossContainerRef, heroCanvasRef, bossCanvasRef: bossRef, fxCanvasRef: duelFxRef,
+  });
+  duelRoarRef.current = () => { if (duelReady) duel.director.current?.roar(); };
+  useEffect(() => { duelHeroKeyRef.current = ''; }, [duelling]);
+  useEffect(() => {
+    if (!duelling) return;
+    const stopHero = powering ? () => {} : warmDuelFrames({ warriorId: displayWarriorId, form: displayForm });
+    const stopBoss = warmDuelFrames({ warriorId: BOSS_3D_HERO[stage.id], form: 4, bossId: stage.id, glowEyes: bossLook.enraged });
+    return () => { stopHero(); stopBoss(); };
+  }, [duelling, powering, displayWarriorId, displayForm, stage.id, bossLook.enraged]);
+  // Each moment is announced once, by its own sound, as soon as the word has been read.
+  const momentKey = moment && duelling && effectivePhase !== 'listening' ? `${moment}:${eventKey.split(':')[0]}` : '';
+  const momentHeardRef = useRef('');
+  useEffect(() => {
+    if (!momentKey || momentHeardRef.current === momentKey) return;
+    momentHeardRef.current = momentKey;
+    const kind = momentKey.split(':')[0] as DuelMoment;
+    if (kind !== 'parry') audioManager.playBattleCue(kind);
+  }, [momentKey]);
+  const spentFx = (kind: DuelFxKind, x: number, y: number, color: string) => {
+    if (!duelReady) return;
+    placeFx({ fxCanvasRef: duelFxRef, move: setTransform }, x, y);
+    duel.fx.current?.add(kind, performance.now(), color);
+  };
+
+  // The camera has its own loop: it keeps easing and shaking through a hit-stop and after an exchange ends.
+  useEffect(() => {
+    const world = worldRef.current;
+    if (!cameraOn || !world) return;
+    const cam = camRef.current;
+    let rafId = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const dt = last ? now - last : 16;
+      last = now;
+      const { moment: held, answering: open, keys } = duelFactsRef.current;
+      const fight = camFightRef.current;
+      const kind: ShotKind = drivingRef.current ? fight.kind
+        : held === 'parry' || held === 'counter' || held === 'break' ? held
+          : open && keys === 0 ? 'duel' : 'rest';
+      easeCamera(cam, shotFor(kind, fight.heroX, fight.bossX, fight.hits), dt);
+      const { width, height } = arenaSizeRef.current;
+      setTransform(world, cameraTransform(cam, width, height, now));
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      Object.assign(cam, newCamera());
+      setTransform(world, 'none');
+    };
+  }, [cameraOn]);
+
   // Hero Living Rhythm loop (~13 fps throttled rAF, 0 WebGL realtime in rAF).
   const livingInputsRef = useRef({
     charging: false,
@@ -938,7 +1245,7 @@ export default function VocabularyScene({
     charging,
     listening: effectivePhase === 'listening',
     lowHearts,
-    knockedDown,
+    knockedDown: heroDown || powering || duelling || cheering,
     finalBlow,
     flourishActive: Boolean(transformFx),
     victoryGroove,
@@ -1044,7 +1351,86 @@ export default function VocabularyScene({
     const moves = Array.from(new Set([...(getWarriorKit(actorWarriorId)?.techniques.map(({ move }) => move) ?? []), 'finisher' as const]));
     return warmHero3DUltiFrames(actorWarriorId, actorForm, moves);
   }, [driving, classic, isGhostMode, actorWarriorId, actorForm]);
+  // The cleared boss whose sprite has come apart: nothing redraws it until the next boss (or a new exchange).
+  const defeatRef = useRef<{ stop: () => void } | null>(null);
+  const endDefeat = () => {
+    defeatRef.current?.stop();
+    defeatRef.current = null;
+    boss3dDrawKeyRef.current = '';
+  };
+  useEffect(() => endDefeat, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!isStageClear) endDefeat();
+  }, [stage.id, stageIndex, isStageClear]); // eslint-disable-line react-hooks/exhaustive-deps
+  const marksRef = useRef<HTMLCanvasElement>(null);
+  const marksState = useRef<MarkState>({ ...NO_MARKS, count: marksAt(streak) });
+  const marksDrawn = useRef('');
+  const markColors = heroRamp(heroPaletteFor(shown.warriorId, shown.form) ?? [warriorColor, warriorColor, '#ffffff'], shown.warriorId);
+  const markId = markGlyph(elementOf(getWarriorKit(shown.warriorId)?.finisherFx), schoolOf(shown.warriorId));
+  const marksLook = useRef({ id: markId, colors: markColors });
+  marksLook.current = { id: markId, colors: markColors };
+  /** Repaints the brands on the boss only when something about them changed or is still playing. */
+  const paintMarks = (now: number) => {
+    const canvas = marksRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const m = marksState.current;
+    const { id, colors } = marksLook.current;
+    const moving = marksMoving(m, now);
+    // On its back the boss hides them (they would float over it); a fresh stamp or the ultimate's chain still plays.
+    const down = !moving && ['fall', 'defeated'].includes(lastBossPoseRef.current);
+    const gone = down || Boolean(defeatRef.current) || m.count === 0 || (!moving && Boolean(m.burstAt || m.fadeAt));
+    const key = moving ? '' : gone ? 'none' : `${id}:${m.count}:${colors?.join()}`;
+    if (key && key === marksDrawn.current) return;
+    marksDrawn.current = key;
+    const full = !gone && !moving && m.count === MARKS_MAX;
+    if (full !== (canvas.dataset.full !== undefined)) {
+      if (full) canvas.dataset.full = '1';
+      else delete canvas.dataset.full;
+    }
+    if (gone || !colors) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    else drawMarks(ctx, id, [colors[0], markInk(colors[2]), colors[4]], m, now, reducedMotion);
+  };
+  useEffect(() => {
+    // At rest the brands simply match the streak (a new match, a resumed one, a skipped exchange); an answer whose
+    // exchange has not finished yet is branded by its last blow, not before.
+    if (combatPhase && settledExchangeKey !== currentExchangeKey) return;
+    marksState.current = { ...NO_MARKS, count: marksAt(streak) };
+    paintMarks(performance.now());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [combatPhase, settledExchangeKey, currentExchangeKey, streak, markId, markColors?.join(), stage.id, reducedMotion]);
+
+  // The effects get the boss's real shape while the arena is at rest (reading a canvas back mid-fight would be a hitch).
+  // A new boss drops the old one's shape at once; a boss busy in another pose is read when it stands idle again.
+  useEffect(() => vfxRef.current?.boss(null, 0, 0, 1), [stage.id, classic]);
+  useEffect(() => {
+    if (driving || isGhostMode || isStageClear) return;
+    let id = 0;
+    const read = () => {
+      const canvas = bossRef.current;
+      const hero = heroCanvasRef.current;
+      if (!canvas || !hero || lastBossPoseRef.current !== 'idle') {
+        id = window.setTimeout(read, 450);
+        return;
+      }
+      // Mid-duel its body is anywhere: the effects are given the standing one.
+      let shape = canvas;
+      if (duelBossRef.current) {
+        const still = document.createElement('canvas');
+        still.width = canvas.width;
+        still.height = canvas.height;
+        const g = still.getContext('2d');
+        if (g && drawHero3DToCanvas(g, { warriorId: BOSS_3D_HERO[stage.id], form: 4, pose: 'idle', frame: 0, bossId: stage.id, glowEyes: bossDrawRef.current.enraged })) shape = still;
+      }
+      vfxRef.current?.boss(shape, canvas.offsetWidth, canvas.offsetHeight, Math.max(1, Math.round(hero.offsetWidth / 64)));
+    };
+    id = window.setTimeout(read, 450);
+    return () => window.clearTimeout(id);
+  }, [driving, isGhostMode, isStageClear, stage.id, classic, keyboardOpen]);
+
   const drawBossFrame = (now: number) => {
+    paintMarks(now);
+    if (defeatRef.current) return;
     const cur = bossDrawRef.current;
     if (cur.ghost || killed('boss')) return;
     if (!cur.classic && getBattleTuning().heroArtStyle === 'roblox3d') {
@@ -1056,21 +1442,26 @@ export default function VocabularyScene({
         canvas.height = 192;
         boss3dDrawKeyRef.current = '';
       }
-      const actorPose = lastBossPoseRef.current;
-      const pose = actorPose === 'hit' ? 'hit' : actorPose === 'fall' ? 'defeated' : actorPose === 'attack' || actorPose === 'flex' ? 'attack' : 'idle';
-      const moveT = pose !== 'idle' ? (now % 900) / 900 : undefined;
-      const frame = pose === 'idle' && !cur.enraged ? lastStepRef.current : 0;
-      const frameSlot = pose === 'attack' ? toBakeSlot(moveT) : 0;
-      const hitPhase = pose === 'hit' ? Math.floor(now / 65) % 2 : 0;
-      const drawKey = `${cur.stageId}:${pose}:${cur.enraged}:${frame}:${frameSlot}:${hitPhase}`;
+      const reel = bossReelRef.current;
+      const sinceHitMs = now - reel.at;
+      // Charging a parry-able blow, the boss does what a hero one answer from its ultimate does: spins and gathers.
+      const duel = duelBossRef.current;
+      const gather = !duel && cur.charging && lastBossPoseRef.current === 'flex'
+        ? gatherFrameAt(now - bossPoseSinceRef.current, cur.reducedMotion) : null;
+      const acting = gather || duel ? null : bossFrameAt({
+        pose: lastBossPoseRef.current, poseMs: now - bossPoseSinceRef.current,
+        sinceHitMs, hitIndex: reel.index, struck: reel.struck, spans: reel.spans, fallMs: BOSS_FALL_MS,
+      });
+      const frame = gather || acting || duel || cur.enraged ? 0 : lastStepRef.current % 2;
+      // One short flash as the blow lands, then the body itself does the telling.
+      const flash = acting?.act === 'hit' && sinceHitMs < HURT_FLASH_MS;
+      const drawKey = `${cur.stageId}:${cur.enraged}:${duel ? `duel:${duel.act}:${duel.slot}` : gather ? `gather:${gather.act}:${gather.slot}` : acting ? `${acting.act}:${acting.kind}:${acting.slot}` : `idle:${frame}`}:${flash}`;
       if (boss3dDrawKeyRef.current === drawKey) return;
       if (drawHero3DToCanvas(ctx, {
-        warriorId: BOSS_3D_HERO[cur.stageId], form: 4, pose,
-        frame, move: pose === 'attack' ? 'slashDown' : undefined,
-        moveT,
-        glowEyes: cur.enraged, bossId: cur.stageId,
+        warriorId: BOSS_3D_HERO[cur.stageId], form: 4, pose: 'idle',
+        frame, bossFrame: acting, gatherFrame: gather, duelFrame: duel, glowEyes: cur.enraged, bossId: cur.stageId,
       })) {
-        if (pose === 'hit') paintBossHurtFlash(ctx, now);
+        if (flash) paintBossHurtFlash(ctx, 0, 0.55);
         boss3dDrawKeyRef.current = drawKey;
         return;
       }
@@ -1084,6 +1475,8 @@ export default function VocabularyScene({
       shadow: cur.shadow,
     });
   };
+
+  drawBossRef.current = drawBossFrame;
 
   useEffect(() => {
     // Only redraw immediately when boss visual inputs change; the 50ms interval animates idle/charge smoothly
@@ -1170,10 +1563,18 @@ export default function VocabularyScene({
     const bossEl = bossContainerRef.current;
     const arenaEl = arenaRef.current;
 
+    // The shadow and the sigil stay on the floor under a hero in the air, smaller the higher it is.
+    const groundHero = (dy: number, height: number) => {
+      const el = heroGroundRef.current;
+      if (el) setTransform(el, `translate3d(0px, ${(-dy).toFixed(2)}px, 0) scale(${(1 + Math.max(-0.45, dy / height)).toFixed(3)})`);
+    };
     const resetTransforms = () => {
       if (heroEl) {
-        setTransform(heroEl, 'translate3d(0px, 0px, 0)');
+        const hurt = heroHurtRef.current;
+        const away = hurt.downAt === null ? 0 : hurtHomeward(hurt, performance.now(), knockedDown);
+        setTransform(heroEl, `translate3d(${away.toFixed(2)}px, 0px, 0)`);
         heroEl.style.removeProperty('filter');
+        groundHero(0, 1);
       }
       if (bossEl) {
         setTransform(bossEl, 'translate3d(0px, 0px, 0)');
@@ -1225,6 +1626,7 @@ export default function VocabularyScene({
       pendingVerdictRef.current = null;
       if (verdict) reportFrameVerdict(verdict);
       exchangeStartRef.current = { key: '', at: 0 };
+      bossReelRef.current.spans = undefined;
       revealRef.current = null;
       setCutawayRun(null);
       // Avoid twitching/resetting hero & boss when the user starts typing while the boss is already charging.
@@ -1270,16 +1672,36 @@ export default function VocabularyScene({
     const resolvedBossSkill: BossSkillId = effectiveBossSkill ?? selectBossSkill(isGhostMode ? 'spectral_lich' : stage.id, 0);
     const heroBaseX = keyboardOpen ? 0.20 : 0.22;
     const bossBaseX = keyboardOpen ? 0.80 : 0.78;
+    // A right answer has the hero on its feet at once; struck again while down, it takes the blow from there.
+    if (!wrong) {
+      heroHurtRef.current = HERO_STANDING;
+      setHeroHurting(false);
+    }
     resetTransforms();
-    const arenaBox = arenaEl?.getBoundingClientRect();
-    const heroBox = heroCanvasRef.current?.getBoundingClientRect();
-    const bossBox = (bossRef.current ?? bossEl)?.getBoundingClientRect();
+    const [arenaBox, heroBox, bossBox] = cameraStill(() => [arenaEl, heroCanvasRef.current, bossRef.current ?? bossEl].map((el) => el?.getBoundingClientRect()));
     // A re-run mid-exchange (e.g. the keyboard closing) resumes the combo instead of replaying it from the start.
     const freshExchange = exchangeStartRef.current.key !== exchangeKey;
     // Cleared only on a new exchange: dropping it earlier would restart the shattered title's animation.
     if (freshExchange && arenaEl) delete arenaEl.dataset.ultiPose;
     if (freshExchange) {
-      exchangeStartRef.current = { key: exchangeKey, at: performance.now() };
+      // Straight out of the duel: the fighters start from where it left them, and a moment ends in an act of its own.
+      const left = duel.handoff.current;
+      duel.handoff.current = null;
+      const from = left && performance.now() - left.at < 250 ? left : null;
+      const tags = bonusTags ?? [];
+      const act = from && !wrong && !heroSkillSpec?.isUlti && !effectiveClear && !finished && !fromGather
+        ? preludeOf({ parried: tags.includes('parry'), countering: counterArmed, weakPoint: tags.includes('weakPoint'), revived: tags.includes('revive'), lastStand: lowHearts })
+        : null;
+      duelFromRef.current = {
+        from, prelude: act, cued: false, passed: false,
+        // One plain combo in three opens on the boss's guard.
+        blocks: Boolean(from) && !wrong && !act && !heroSkillSpec?.isUlti && !effectiveClear && hashSeed(exchangeKey) % 3 === 0 && (timeline?.hitAt.length ?? 0) > 2,
+      };
+      duel.fx.current?.clear();
+      setCounterArmed(!wrong && tags.includes('parry') && !effectiveClear);
+      if (act) audioManager.playBattleCue(act);
+      exchangeStartRef.current = { key: exchangeKey, at: performance.now() + (act ? PRELUDE_MS[act] : 0) };
+      bossReelRef.current = { at: -Infinity, index: 0, struck: false, spans: bossSpans(playMs, bossUltimate, wrong) };
       setSettledExchangeKey((cur) => (cur === exchangeKey ? null : cur));
     }
     const started = exchangeStartRef.current.at;
@@ -1295,13 +1717,16 @@ export default function VocabularyScene({
     const ultiPose = ultiPoseShare(ultiTurnAway, effectiveClear);
     let disposed = false;
     let accentSoundPlayed = false;
+    // How long the combo itself lasts on screen, without an ultimate's wind-up and closing pose.
+    const comboMs = !wrong && heroSkillSpec?.isUlti && heroTiming
+      ? heroTiming.segmentsMs ? comboSpanMs(heroTiming, 0) * slowK : playMs * (1 - ULTI_CHARGE - ultiPose)
+      : playMs;
     // Hit-stop: the frame freezes for an instant when the finishing blow of a heavy exchange lands.
     const ultiMove = !wrong && Boolean(heroSkillSpec?.isUlti);
     // Cinematic: a fresh ultimate waits behind its cut-away. The fight's clock starts at infinity until it is revealed.
     const cutaway = freshExchange && ultiMove ? ultiCutawayRef.current : null;
     if (cutaway) {
       exchangeStartRef.current.at = Infinity;
-      setPhaseRun(null);
       setCutawayRun(cutaway);
     }
     // The keyboard opening or closing mid cut-away (this effect re-runs) no longer cuts it: it covers the arena only,
@@ -1309,7 +1734,23 @@ export default function VocabularyScene({
     const hitStop = !reducedMotion && !wrong && (heavyHit || effectiveClear || ultiMove);
     let freezeUntil = 0;
     let freezeLen = ULTI_FREEZE_MS;
+    const titan = ultiMove && HEAVY_IMPACT_HEROES.has(heroSkillSpec?.warriorId ?? '');
+    let hushed = false;
+    // Every blow throws the boss back a few pixels and lets it settle; the effects keep aiming at its true place.
+    let recoilAt = 0;
+    let recoilPx = 0;
+    const markAfter = marksAt(streak);
+    const strikeMarks = (now: number) => {
+      const count = marksState.current.count;
+      if (wrong) {
+        // A parry released too late costs hearts, not the streak: its marks stay.
+        if (markAfter === 0 && count > 0 && !marksState.current.fadeAt) marksState.current = { ...marksState.current, fadeAt: now };
+      } else if (ultiMove) marksState.current = { ...NO_MARKS, count, burstAt: now };
+      else if (markAfter !== count) marksState.current = { ...NO_MARKS, count: markAfter, stampedAt: now };
+      paintMarks(now);
+    };
     let slowUntil = 0;
+    let lastPrelude: { heroX: number; bossX: number } | null = null;
     let prevNow = started;
     // From the ultimate's last blow on, the effects (authored at 30 Hz, and the heaviest frames of the fight) are sent
     // on 30 Hz steps only. The hero and boss keep moving every frame: locking them to 30 Hz too made the hero's run
@@ -1327,7 +1768,10 @@ export default function VocabularyScene({
     let lastVfxFrame: Parameters<BattleVfxHandle['draw']>[0] | null = null;
     const vfx = vfxRef.current;
     // Resuming keeps the particles and hit count: begin() would respawn every past hit's burst in one frame.
-    if (freshExchange) vfx?.begin();
+    if (freshExchange) {
+      vfx?.begin();
+      endDefeat();
+    }
     // Spent ultimate overlays (invisible, but each still an arena-sized compositor layer) go at the start of the next
     // exchange, before anything moves: left until the next ultimate they were composited on every frame of every
     // fight in between.
@@ -1465,6 +1909,12 @@ export default function VocabularyScene({
       };
     }
 
+    const fallApart = () => {
+      if (!effectiveClear || reducedMotion || defeatRef.current || !bossRef.current || bossDrawRef.current.ghost) return;
+      const [dark, , main, light] = marksLook.current.colors ?? ['#101827', '', '#fbbf24', '#ffffff'];
+      defeatRef.current = { stop: playBossDefeat(bossRef.current, hitElement, [dark, main, light]) };
+    };
+
     const tickBody = (now: number) => {
       // Behind the cut-away the fight waits; frames only keep the loop alive.
       if (exchangeStartRef.current.at === Infinity) {
@@ -1477,8 +1927,47 @@ export default function VocabularyScene({
         freezeUntil = 0;
         slowUntil = 0;
         lastHitSound = -1;
+        duelFromRef.current.prelude = null;
         exchangeStartRef.current.at = now - playMs;
       }
+      const { from: duelFrom, prelude } = duelFromRef.current;
+      const fxCtx = duelReady ? duelFxRef.current?.getContext('2d') : null;
+      if (prelude && duelFrom && now < exchangeStartRef.current.at) {
+        const ms = PRELUDE_MS[prelude] - (exchangeStartRef.current.at - now);
+        const look = PRELUDE_LOOK[prelude];
+        const act = preludeAt(prelude, ms);
+        const { width } = arenaSizeRef.current;
+        const front = duelFrom.heroDx, middle = (bossBaseX - heroBaseX) * width + duelFrom.bossDx;
+        const heroX = act.past > 0 ? front + (middle - front) * act.past : front + (duelFrom.lungeDx - front) * act.lunge;
+        if (heroEl) setTransform(heroEl, `translate3d(${heroX.toFixed(2)}px, 0px, 0)`);
+        if (bossEl) setTransform(bossEl, `translate3d(${(duelFrom.bossDx + act.thrown * bossWidthPx).toFixed(2)}px, 0px, 0)`);
+        duelBossRef.current = act.boss;
+        drawBossFrame(now);
+        camFightRef.current = { kind: 'strike', heroX: heroBaseX + heroX / width, bossX: bossBaseX + duelFrom.bossDx / width, hits: 0 };
+        const ctx = heroCanvasRef.current?.getContext('2d');
+        if (ctx) drawHeroCombatSprite(ctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, duelFrame: act.hero, mirror: act.turned });
+        heroDirty = true;
+        const share = (ms - PRELUDE_FREEZE_MS) / (PRELUDE_MS[prelude] - PRELUDE_FREEZE_MS);
+        if (!duelFromRef.current.cued && (look.fxAt === 0 || share >= look.fxAt)) {
+          duelFromRef.current.cued = true;
+          if (cameraOn) shakeCamera(camRef.current, SHAKE.finisher, now);
+          const onBoss = prelude === 'counter' || prelude === 'break';
+          spentFx(look.fx, onBoss ? heroBaseX * width + middle : duelFrom.contactX, duelFrom.contactY, look.color);
+        }
+        if (fxCtx) duel.fx.current?.draw(fxCtx, now);
+        prevNow = now;
+        rafId = requestAnimationFrame(tick);
+        // What follows starts from where this ends.
+        lastPrelude = { heroX, bossX: duelFrom.bossDx + act.thrown * bossWidthPx };
+        return;
+      }
+      if (lastPrelude && duelFrom) {
+        duelFromRef.current.from = { ...duelFrom, heroDx: lastPrelude.heroX, bossDx: lastPrelude.bossX };
+        duelFromRef.current.passed = prelude === 'counter';
+        lastPrelude = null;
+      }
+      duelBossRef.current = null;
+      if (fxCtx) duel.fx.current?.draw(fxCtx, now);
       // Hit-stop and the short ultimate impact slow-down are pushed into the stored start, so the exchange clock
       // resumes smoothly instead of jumping ahead while the fighters hold or move in slow motion.
       if (prevNow < freezeUntil) exchangeStartRef.current.at += Math.min(now, freezeUntil) - prevNow;
@@ -1487,6 +1976,7 @@ export default function VocabularyScene({
       if (slowTo > slowFrom) exchangeStartRef.current.at += (slowTo - slowFrom) * (1 - ULTI_IMPACT_SLOW_RATE);
       prevNow = now;
       if (now < freezeUntil) {
+        paintMarks(now);
         // The fighters hold, but the effects keep flowing: a whole frozen screen read as a hitch.
         if (vfx && lastVfxFrame) vfx.draw({ ...lastVfxFrame, nowMs: now });
         rafId = requestAnimationFrame(tick);
@@ -1513,8 +2003,6 @@ export default function VocabularyScene({
       // Closing pose: the ultimate's name shatters behind the hero's back.
       if (posing && arenaEl && !arenaEl.dataset.ultiPose) arenaEl.dataset.ultiPose = '1';
       const { width, height } = arenaSizeRef.current;
-      const ultiDir = heroSkillSpec?.warriorId ? heroUltiAt(heroSkillSpec.warriorId, heroSkillSpec.paletteTier)?.director : undefined;
-      const beamFinisher = ultiDir === 'D05_BEAM_OVERDRIVE' || heroSkillSpec?.warriorId === 'sun_saiyan' || heroSkillSpec?.warriorId === 'infinity_sorcerer';
       const snapshot = computeCombatSnapshot({
         progress: p,
         attacker: wrong ? 'boss' : 'hero',
@@ -1532,16 +2020,63 @@ export default function VocabularyScene({
         contactGap: width > 0 ? (bossDrawRef.current.classic ? 54 : bossWidthPx * 0.47) / width : 0.11,
         bossUltimate,
         knockdown,
-        beamFinisher,
+        comboMs,
       });
       // The turned-away pose comes after the combo (p = 1), where the snapshot stands the boss up at once: a floored
       // boss popped up mid-fall. It stays down and plays its own fall and get-up (boss-art FALL) instead.
       if (posing && knockdown && lastBossPoseRef.current === 'fall') snapshot.bossPose = 'fall';
 
-      const heroDx = (snapshot.heroX - heroBaseX) * width;
-      const heroDy = snapshot.heroYOffset * height;
-      const bossDx = (snapshot.bossX - bossBaseX) * width;
+      const reel = bossReelRef.current;
+      if (wrong) reel.struck = snapshot.hitIndex > 0;
+      else if (snapshot.hitIndex > reel.index) {
+        reel.at = now;
+        reel.index = snapshot.hitIndex;
+      }
+
+      let heroDx = (snapshot.heroX - heroBaseX) * width;
+      let heroDy = snapshot.heroYOffset * height;
+      let hurtFrame: HurtFrame | null = null;
+      let duelHero: DuelFrame | null = null;
+      const start = duelFromRef.current;
+      // Out of the duel into the exchange: whoever stood in the middle stays there until the exchange catches up.
+      const carry = start.from && progress < 1 ? Math.min(1, Math.max(0, 1 - (elapsed - 160) / 220)) : 0;
+      if (start.from && carry > 0) {
+        if (!wrong && !ultiMove && !start.passed && heroDx < start.from.heroDx) heroDx = Math.max(heroDx, start.from.heroDx * carry);
+        else if (!wrong && !ultiMove && !start.passed) start.passed = true;
+        else if (wrong || ultiMove || prelude === 'counter') heroDx += (start.from.heroDx - (prelude === 'counter' ? heroDx : 0)) * carry * carry;
+      }
+      if (wrong) {
+        let hurt = heroHurtRef.current;
+        const blows = snapshot.hitIndex;
+        if (blows > 0 && (hurt.exchange !== exchangeKey || blows > hurt.index)) {
+          hurt = { exchange: exchangeKey, at: now, index: blows, downAt: null, floored: bossUltimate, dx: 0 };
+        }
+        const hits = bossUltimate ? BOSS_ULTIMATE_HITS : bossAttackHits(resolvedBossSkill);
+        const c = { sinceHitMs: now - hurt.at, hitIndex: blows - 1, blowsLeft: hits.length - blows, flight: (p - hits[0]) / (1 - hits[0]), floored: hurt.floored };
+        if (blows > 0 && hurt.downAt === null && (progress >= 1 || hurtTouchesDown(c))) {
+          hurt = { ...hurt, downAt: now, dx: progress >= 1 ? 0 : heroDx };
+        }
+        heroHurtRef.current = hurt;
+        if (hurt.downAt !== null) {
+          hurtFrame = hurtFrameOnFloor({ ms: now - hurt.downAt, floored: hurt.floored, beaten: knockedDown, still: reducedMotion });
+          // It skids where it came down and walks home as it gets up, instead of sliding forward on its back.
+          heroDx = hurtHomeward(hurt, now, knockedDown);
+          heroDy = 0;
+        } else if (blows > 0) {
+          hurtFrame = hurtFrameInAir(c);
+        } else if (snapshot.heroPose === 'stunned') {
+          // Out of the duel its guard is knocked aside first.
+          if (start.from) duelHero = duelFrame('broken', elapsed / 420);
+          else hurtFrame = HERO_BRACED;
+        }
+      }
+      const bossDx = (snapshot.bossX - bossBaseX) * width + (start.from ? start.from.bossDx * carry * carry : 0);
       const bossDy = snapshot.bossYOffset * height;
+      const landed = posing || (Boolean(timeline) && snapshot.hitIndex >= (timeline?.hitAt.length ?? 0));
+      camFightRef.current = {
+        kind: wrong ? 'hurt' : progress >= 1 ? 'rest' : ultiMove ? (gathering ? 'gather' : landed ? 'blast' : 'ulti') : landed ? 'rest' : 'combo',
+        heroX: snapshot.heroX, bossX: snapshot.bossX, hits: snapshot.hitIndex,
+      };
 
       if (heroEl) {
         let pose = '';
@@ -1558,16 +2093,28 @@ export default function VocabularyScene({
           // Back to the boss: the sprite itself is drawn mirrored (spriteOpts.mirror), no CSS flip.
         }
         setTransform(heroEl, `translate3d(${dx.toFixed(2)}px, ${heroDy.toFixed(2)}px, 0)${pose}`);
+        groundHero(heroDy, height);
       }
-      if (bossEl) setTransform(bossEl, `translate3d(${bossDx.toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`);
+      const bossAt = (kick: number) => {
+        if (bossEl) setTransform(bossEl, `translate3d(${(bossDx + kick).toFixed(2)}px, ${bossDy.toFixed(2)}px, 0)`);
+      };
+      bossAt(now < recoilAt + RECOIL_MS ? recoilPx * (1 - Math.max(0, now - recoilAt) / RECOIL_MS) ** 2 : 0);
       if (arenaEl) {
-        // Screen shake is off everywhere: moving the whole arena stalls Safari (it re-composites every canvas in it).
+        // The arena itself never moves: that stalled Safari (it re-composites every canvas in it). Screen shake is the
+        // camera's (cinematic mode): it moves the world layer inside the arena.
         setTransform(arenaEl, 'translate3d(0px, 0px, 0)');
+      }
+
+      // The boss comes apart as the ultimate's effects die down, and is gone when the exchange ends.
+      if (posing && playMs - elapsed <= DEFEAT_MS + DEFEAT_REST_MS) {
+        if (reducedMotion && effectiveClear) snapshot.bossPose = 'defeated';
+        else fallApart();
       }
 
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
       if (progress < 1) {
         setPoseState(snapshot.heroPose, snapshot.bossPose, nextStep, true);
+        if (start.blocks && reel.index === 1 && now - reel.at < BOSS_BLOCK_MS) duelBossRef.current = duelFrame('block', 1);
         drawBossFrame(now);
       }
 
@@ -1576,16 +2123,22 @@ export default function VocabularyScene({
       const spriteOpts = {
         studentName: studentName || 'Hộ vệ',
         form: actorForm,
-        pose: snapshot.heroPose,
+        // Flying home the hero turns over; the engine says how far.
+        pose: snapshot.heroTravel ?? snapshot.heroPose,
         warriorId: actorWarriorId,
         frame: nextStep,
-        move: snapshot.heroMove,
-        moveT: snapshot.heroMoveT,
+        move: snapshot.heroBodyMove ?? snapshot.heroMove,
+        air: snapshot.heroAir,
+        moveT: snapshot.heroPoseT,
+        alt: snapshot.heroAlt,
         flip: snapshot.heroFlip,
         time: elapsed,
-        glowEyes: ultiMove,
+        glowEyes: ultiMove || snapshot.heroMove === 'finisher',
         // Turned away only when the ultimate ends on the full closing pose.
         mirror: posing && ultiTurnAway,
+        hurtFrame,
+        duelFrame: duelHero,
+        gatherFrame: gathering && fromGather ? gatherFrameAt(SPIN_MS + elapsed) : null,
       };
       const heroCtx = heroCanvas?.getContext('2d');
       // Turned away the hero holds still (only the CSS mirror applies): one repaint on entering the pose, none after,
@@ -1595,10 +2148,12 @@ export default function VocabularyScene({
       if (heroCtx && progress < 1 && !heroHeld && !killed('hero')) {
         drawHeroCombatSprite(heroCtx, spriteOpts);
         heroDirty = true;
-        if (snapshot.heroPose === 'hit' || snapshot.heroPose === 'stunned') paintHurtFlash(heroCtx, now);
-        if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
+        // One short flash as the blow lands, then the body does the telling (same as the boss).
+        if (hurtFrame?.act === 'reel' && now - heroHurtRef.current.at < HURT_FLASH_MS) paintBossHurtFlash(heroCtx, 0, 0.55);
+        if (gathering && fromGather) drawStreakGather(heroCtx, elapsed, 1, gatherColor.current);
+        else if (gathering && heroSkillSpec) drawUltiGather(heroCtx, progress / ULTI_CHARGE, elapsed, heroSkillSpec.colors);
       }
-      else if (heroCtx && progress >= 1 && (posedDrawn || heroDirty) && !killed('hero')) {
+      else if (heroCtx && progress >= 1 && (posedDrawn || heroDirty) && !hurtFrame && !killed('hero')) {
         // Exchange over: turn the held sprite back in the same frame the transforms reset.
         posedDrawn = false;
         heroDirty = false;
@@ -1630,12 +2185,12 @@ export default function VocabularyScene({
           layer.appendChild(label);
           while (layer.childElementCount > 6) layer.firstElementChild?.remove();
         }
-        if (!wrong && !accentSoundPlayed && (accent === 'parry' || accent === 'mastered' || (accent === 'finish' && snapshot.hitIndex === timeline?.hitAt.length))) {
+        if (!wrong && !accentSoundPlayed && ((accent === 'parry' && prelude !== 'parry') || accent === 'mastered' || (accent === 'finish' && snapshot.hitIndex === timeline?.hitAt.length))) {
           audioManager.playBattleCue(accent);
           accentSoundPlayed = true;
         }
         if (hitStop && !skipped && snapshot.hitIndex === timeline?.hitAt.length) {
-          freezeLen = ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS;
+          freezeLen = titan ? TITAN_FREEZE_MS : ultiMove ? ULTI_FREEZE_MS : HEAVY_FREEZE_MS;
           freezeUntil = now + freezeLen;
           if (ultiMove) slowUntil = freezeUntil + ULTI_IMPACT_SLOW_MS;
           if (ultiMove && arenaBox && bossBox) {
@@ -1646,6 +2201,24 @@ export default function VocabularyScene({
             ultiOverlay('ring', undefined, bx, by);
             ultiOverlay('tint');
           }
+        }
+        const lastBlow = wrong || snapshot.hitIndex === timeline?.hitAt.length;
+        if (lastBlow) strikeMarks(now);
+        if (cameraOn && !skipped) {
+          const px = wrong ? (bossUltimate ? SHAKE.bossUlti : SHAKE.hurt) : !lastBlow ? SHAKE.hit : ultiMove ? SHAKE.ulti : SHAKE.finisher;
+          shakeCamera(camRef.current, px, now);
+        }
+        if (arenaBox && bossBox && !skipped) {
+          const at = { x: bossBox.left - arenaBox.left + bossBox.width * 0.42 + bossDx, y: bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy };
+          if (start.blocks && snapshot.hitIndex === 1) spentFx('clash', at.x, at.y, warriorColor);
+          // On a streak, or typed in rhythm, the style leaves its own mark a beat after the last blow.
+          else if (lastBlow && !wrong && !ultiMove && (rhythmFlow || streak >= 3)) spentFx(`echo-${fightStyle}`, at.x, at.y, warriorColor);
+        }
+        if (!wrong && !reducedMotion && !skipped) {
+          recoilPx = lastBlow ? (ultiMove ? RECOIL_PX.ulti : RECOIL_PX.finisher) : RECOIL_PX.hit;
+          // Thrown back in the very frame the blow lands; it holds there through the hit-stop, then settles.
+          recoilAt = Math.max(now, freezeUntil);
+          bossAt(recoilPx);
         }
         if (wrong && bossUltimate && snapshot.hitIndex === BOSS_ULTIMATE_HITS.length && arenaBox && heroBox) {
           // Boss ultimate's last blow: the pixel impact frame comes from the VFX canvas; the screen cracks.
@@ -1682,7 +2255,9 @@ export default function VocabularyScene({
           ? ([bossBox.left - arenaBox.left + bossBox.width * 0.45 + bossDx, bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy] as const)
           : ([snapshot.bossX * width, height * 0.58] as const);
         lastVfxFrame = {
-          comboMs: ultiMove && heroTiming ? (heroTiming.segmentsMs ? comboSpanMs(heroTiming, 0) * slowK : playMs * (1 - ULTI_CHARGE - ultiPose)) : playMs,
+          // A word typed in rhythm cuts as cleanly as the third answer of a streak.
+          heat: rhythmFlow ? Math.max(3, marksAt(streak)) : marksAt(streak),
+          comboMs,
           progress: p,
           nowMs: now,
           width,
@@ -1714,8 +2289,9 @@ export default function VocabularyScene({
       }
 
       const lastImpact = timeline?.hitAt[timeline.hitAt.length - 1] ?? 1;
-      if (bossEl && effectiveClear && !ultiMove && p >= lastImpact) {
-        bossEl.style.opacity = String(Math.max(0, 1 - (p - lastImpact) / Math.max(0.01, 1 - lastImpact)));
+      if (titan && !hushed && !skipped && lastVfxFrame && p < lastImpact && (lastImpact - p) * (lastVfxFrame.comboMs ?? 0) <= HUSH_MS) {
+        hushed = true;
+        audioManager.hush(HUSH_MS);
       }
       if (holdingGetUp) {
         drawBossFrame(now);
@@ -1732,6 +2308,9 @@ export default function VocabularyScene({
         pendingVerdictRef.current = skipped ? 'ok' : frameGuardRef.current.endExchange();
         resetTransforms();
         vfx?.clear();
+        if (duelReady) duel.fx.current?.clear();
+        if (fxCtx) duel.fx.current?.draw(fxCtx, now);
+        fallApart();
         // The CSS flip back to idle (driving off) and the re-render for wear / the next word would otherwise all land
         // in this one frame: after a long ultimate that read as a final hitch. State work moves one frame later.
         const wear = !isGhostMode && (knockdown || bossUltimate) && !slowMotion;
@@ -1756,14 +2335,20 @@ export default function VocabularyScene({
           if (disposed) return;
           setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
           setSettledExchangeKey(exchangeKey);
+          setHeroHurting(heroHurtRef.current.downAt !== null);
           setDriving(false);
-          if (effectiveClear && !reducedMotion) {
+          // The result screen's replay is over: nothing waits any more, so the hero takes its full bow.
+          const bow = actsReady && slowMotion && finished && opened;
+          if ((effectiveClear || bow) && !reducedMotion) {
+            // Between two bosses it stays inside the pause the lesson makes there anyway.
+            const show = !actsReady ? 0 : bow ? CHEER_FULL_MS : CHEER_SHORT_MS;
+            setCheerMs(show);
             setVictoryGroove(true);
             if (victoryGrooveTimer.current) clearTimeout(victoryGrooveTimer.current);
             victoryGrooveTimer.current = setTimeout(() => {
               victoryGrooveTimer.current = null;
               setVictoryGroove(false);
-            }, 420);
+            }, show || 420);
           }
         };
         // The hero's mirror flip back (resetTransforms above) is the only work in this frame. Re-rendering the scene,
@@ -1809,10 +2394,11 @@ export default function VocabularyScene({
       for (const timer of Array.from(pendingCutInTimers)) clearTimeout(timer);
       pendingCutInTimers.clear();
       resetTransforms();
+      duelBossRef.current = null;
       vfx?.clear();
       setDriving(false);
     };
-  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway, fxTuning?.staggerMaxMs]);
+  }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway, fxTuning?.staggerMaxMs, cameraOn]);
 
   return (
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
@@ -1832,15 +2418,12 @@ export default function VocabularyScene({
         data-phase2={phaseTwo || undefined}
         data-shadow={shadowBoss || undefined}
         data-replay={slowMotion || undefined}
-        data-dodge={dodgeFx ? true : undefined}
+        data-dodge={dodgeFx && !duelReady ? true : undefined}
+        data-moment={duelling && moment ? moment : undefined}
         data-low-hearts={lowHearts || undefined}
         data-phase-entry={phaseFx ? true : undefined}
         data-overtake={raceLine ? true : undefined}
       >
-        <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
-        {/* A hero's domain during its ultimate: above the backdrop, below the fighters. */}
-        <canvas ref={domainRef} className={styles.domain} aria-hidden="true" />
-
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
         </p>
@@ -1895,7 +2478,7 @@ export default function VocabularyScene({
           <div className={styles.heartsHud} data-low={lowHearts || undefined} data-knocked={knockedDown || undefined}
             aria-label={knockedDown ? 'Gục ngã: gõ đúng một từ để hồi sinh' : 'Máu: ' + hearts + ' trên ' + maxHearts}>
             {knockedDown
-              ? <span className={styles.knockedLabel}>GỤC! Gõ đúng để hồi sinh</span>
+              ? <span className={styles.knockedLabel}>GỤC!</span>
               : Array.from({ length: maxHearts }, (_, i) => (
                 <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true">♥</span>
               ))}
@@ -1908,6 +2491,12 @@ export default function VocabularyScene({
             <span style={{ transform: `scaleX(${ultiCharge})` }} />
           </div>
         )}
+        {/* What the camera moves. Outside cinematic mode this box is not there for layout (display: contents). */}
+        <div ref={worldRef} className={styles.world} data-camera={cameraOn || undefined}>
+        <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
+        {/* A hero's domain during its ultimate: above the backdrop, below the fighters. */}
+        <canvas ref={domainRef} className={styles.domain} aria-hidden="true" />
+        <span className={styles.momentVeil} aria-hidden="true" />
         <div
           data-phase={effectivePhase}
           data-driving={driving || undefined}
@@ -1920,7 +2509,7 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-hurt={heroDown || undefined} data-gather={powering || duelling || cheering || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={replay ? actorForm : shown.form}
@@ -1930,7 +2519,7 @@ export default function VocabularyScene({
               typing={phase === 'typing'}
               className={styles.heroSprite}
               canvasRef={heroCanvasRef}
-              driven={driving}
+              driven={driving || heroHurting || knockedDown || powering || duelling || cheering || (exchangePending && fromGather)}
             />
             {effectivePhase === 'listening' && !driving && !reducedMotion && (
               <span className={styles.listenWave} aria-hidden="true">
@@ -1939,11 +2528,13 @@ export default function VocabularyScene({
                 <i />
               </span>
             )}
-            {displaySchool && <span className={styles.groundSigil} data-school={displaySchool} aria-hidden="true" />}
+            <span ref={heroGroundRef} className={styles.heroGround} aria-hidden="true">
+              {displaySchool && <span className={styles.groundSigil} data-school={displaySchool} />}
+            </span>
             {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
-          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-roblox3d={!classic && getBattleTuning().heroArtStyle === 'roblox3d' || undefined} data-charging={charging || undefined} data-charge-style={charging && parryCharge ? chargeStyleOf(parryCharge.key + stage.id) : undefined} data-cleared={!driving && isStageClear && lastClearedStageRef.current === stageIndex && !isGhostMode || undefined} className={styles.monster}>
+          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-roblox3d={!classic && getBattleTuning().heroArtStyle === 'roblox3d' || undefined} data-duel={duelling || undefined} data-charging={charging || undefined} data-charge-style={charging && parryCharge ? chargeStyleOf(parryCharge.key + stage.id) : undefined} data-cleared={!driving && isStageClear && lastClearedStageRef.current === stageIndex && !isGhostMode || undefined} className={styles.monster}>
             {isGhostMode && ghostOpponent ? (
               <div className={styles.ghostActor}>
                 <HeroCombatCharacter
@@ -1966,6 +2557,8 @@ export default function VocabularyScene({
                   </span>
                 )}
                 <canvas ref={bossRef} width={classic ? 64 : 96} height={classic ? 48 : 72} className={styles.bossSprite} data-hd={classic ? undefined : true} />
+                {duelling && moment === 'break' && <span className={styles.weakCore} />}
+                <canvas ref={marksRef} width={MARK_CANVAS.w} height={MARK_CANVAS.h} className={styles.bossMarks} aria-hidden="true" />
               </>
             )}
           </div>
@@ -1990,17 +2583,12 @@ export default function VocabularyScene({
         )}
 
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} domainCanvas={domainRef} />
+        <canvas ref={duelFxRef} width={DUEL_FX.w} height={DUEL_FX.h} className={styles.duelFx} aria-hidden="true" />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
+        </div>
+        {cameraOn && <span className={styles.momentEdge} aria-hidden="true" />}
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
         {overlay}
-        {showBossIntro && bossIntro && (
-          <CinematicCutaway key={bossIntro.script.id} script={bossIntro.script} art={bossIntro.art} skipKey={introSkip}
-            onReveal={() => undefined} onDone={() => onBossIntroDone?.()} onTap={() => setIntroSkip((k) => k + 1)} />
-        )}
-        {showPhaseRun && phaseRun && (
-          <CinematicCutaway key={phaseRun.script.id} script={phaseRun.script} art={phaseRun.art}
-            onReveal={() => undefined} onDone={() => setPhaseRun(null)} />
-        )}
         {cutawayRun && (
           <CinematicCutaway script={cutawayRun.script} art={cutawayRun.art} skipKey={skipKey}
             onReveal={() => revealRef.current?.()} onDone={() => setCutawayRun(null)} />
@@ -2009,24 +2597,24 @@ export default function VocabularyScene({
           <span key={'bm' + effectiveEventKey} className={styles.bossMoveName} aria-hidden="true"
             style={{ '--move-color': bossMoveInfo.colors[1] } as CSSProperties}>{bossMoveInfo.name}</span>
         )}
-        {castTitle && !domainHud && !(cutawayRun && ultiDef && !transformFx) && (
+        {/* The evolution banner holds the same spot: the move's name waits for it to leave. */}
+        {castTitle && !domainHud && !transformFx?.evo && !(cutawayRun && ultiDef && !transformFx) && (
           <span key={castTitle.key} className={styles.ultiTitle} data-boss={bossUltInfo && !ultiDef && !transformFx ? true : undefined}
             data-hero={ultiDef && !transformFx ? true : undefined}
             aria-hidden="true" style={{ '--ulti-color': castTitle.color } as CSSProperties}>
             {castTitle.name}
           </span>
         )}
-        {combatPhase && bossLine?.line && !slowMotion && (
-          <span key={'line' + effectiveEventKey + effectivePhase} className={styles.bossTaunt}
-            data-hurt={effectivePhase !== 'wrong' || undefined} data-mood={bossLine.mood} aria-hidden="true">{bossLine.line}</span>
-        )}
+        {/* No spoken lines or hints are drawn over the fight: poses, colours and the parry's time bar tell it. Screen readers
+            still get the words. */}
         <div className={styles.feedbackRail} role="status" aria-live="polite" aria-atomic="true">
           {charging && parryCharge ? (
             <span key={parryCharge.key} className={styles.chargeCue}>
-              Gõ đúng để phản đòn
+              <span className="sr-only">Gõ đúng để phản đòn</span>
               <i className={styles.parryTimer} style={{ animationDuration: parryCharge.windowMs + 'ms' }} />
             </span>
-          ) : raceLine ? <span key={raceLine.id} className={styles.momentLabel}>{raceLine.text}</span>
+          ) : duelling && moment && MOMENT_CUE[moment] ? <span key={moment} className="sr-only">{MOMENT_CUE[moment]}</span>
+            : raceLine ? <span key={raceLine.id} className="sr-only">{raceLine.text}</span>
             : slowMotion && highlightCaption ? <span className={styles.momentLabel}>{highlightCaption}</span>
             : null}
         </div>

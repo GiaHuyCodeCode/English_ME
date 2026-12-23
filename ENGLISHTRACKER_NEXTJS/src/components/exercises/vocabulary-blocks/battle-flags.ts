@@ -11,3 +11,15 @@ export function classicBattle(): boolean {
     return false;
   }
 }
+
+/** Cinematic mode's camera, for measuring: `?cam=0` holds it still for this tab, `?cam=1` lets it move again. */
+export function cameraAllowed(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const asked = new URLSearchParams(window.location.search).get('cam');
+    if (asked === '1' || asked === '0') window.sessionStorage.setItem('battle-cam', asked);
+    return window.sessionStorage.getItem('battle-cam') !== '0';
+  } catch {
+    return true;
+  }
+}

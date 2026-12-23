@@ -81,7 +81,7 @@ export function HeroChest({ cards, factMode, onChanged, focusHero }: { cards: re
       <Dialog open={openHero !== null} onClose={() => setOpenHero(null)} title="Chi tiết hero">
         {(() => {
           const card = cards.find((c) => c.heroId === openHero);
-          return card ? <HeroCard card={card} factMode={factMode} onGift={(c) => { setOpenHero(null); setGiftHero(c.heroId); }} /> : null;
+          return card ? <HeroCard card={card} onGift={(c) => { setOpenHero(null); setGiftHero(c.heroId); }} /> : null;
         })()}
       </Dialog>
       <GiftDialog heroId={giftHero} onClose={() => setGiftHero(null)} onSent={onChanged} />

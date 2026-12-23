@@ -1,6 +1,7 @@
 'use client';
 
 import type { BagKind, GachaState, ShopEntry } from '@/lib/gacha/api';
+import { SCHOOLS, type SchoolId } from '@/components/exercises/vocabulary-blocks/hero-schools';
 import { bagPrice } from '@/lib/gacha/prices';
 import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
@@ -17,7 +18,7 @@ import { CoinAmount } from './Stars';
 const BAGS: { kind: BagKind; icon: LucideIcon; promise: string }[] = [
   { kind: 'THUONG', icon: Shuffle, promise: 'Một hero bất kỳ. Trùng thì +60 MP.' },
   { kind: 'KHAM_PHA', icon: Compass, promise: 'Luôn ra hero bạn chưa có.' },
-  { kind: 'WAIFU', icon: Flower2, promise: 'Ngẫu nhiên đều 67 hero nữ. Trùng +60 MP.' },
+  { kind: 'WAIFU', icon: Flower2, promise: 'Chỉ ra hero nữ. Trùng thì +60 MP.' },
 ];
 
 interface Props {
@@ -129,7 +130,7 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
             return (
               <li key={bag.kind} className={`${styles.slot} ${tier.grade === 'Cao cấp' ? styles.premium : ''} ${bag.kind === 'WAIFU' ? styles.waifu : ''}`}>
                 <TappableChest kind={bag.kind} lit={lit} />
-                <div className="flex min-w-0 flex-col items-start md:items-center">
+                <div className={`${styles.info} flex min-w-0 flex-col items-start md:items-center`}>
                   <div className={styles.plate}>
                     <span className={styles.grade}>{tier.grade}</span>
                     <h3>{tier.name}</h3>
@@ -180,19 +181,19 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
         </div>
       </div>
 
-      <details className="rounded-lg border-2 border-[#333951] bg-[#151a2e] p-3 text-xs text-[#c4c9dc]">
-        <summary className="cursor-pointer text-sm font-semibold text-[#fff3d6]">Luật rương và tỉ lệ rơi (công khai)</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-4">
+      <details className="rounded-lg border-2 border-[#333951] bg-[#151a2e] px-3 text-xs text-[#c4c9dc]">
+        <summary className="cursor-pointer py-3 text-sm font-semibold text-[#fff3d6]">Luật rương và tỉ lệ rơi (công khai)</summary>
+        <ul className="list-disc space-y-1 pb-3 pl-4">
           <li>
             Trùng hero: +60 MP (100 → II, 400 → III, 1.000 → IV).{' '}
-            {state.config.weeklySchool ? <>Trường tuần ({state.config.weeklySchool}) giảm 10%.</> : 'Trường của tuần giảm 10%.'}
+            {state.config.weeklySchool ? <>Phe tuần ({SCHOOLS[state.config.weeklySchool as SchoolId]?.name ?? state.config.weeklySchool}) giảm 10%.</> : 'Trường của tuần giảm 10%.'}
           </li>
           <li>
-            <b className="text-[#fff3d6]">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].vi).join(' · ')}</b>:{' '}
+            <b className="text-[#fff3d6]">{RANK_ORDER.filter((r) => r !== 'huyen_thoai').map((r) => RANKS[r].en).join(' · ')}</b>:{' '}
             {100 - LEGENDARY_RATE_PERCENT}% chia đều ({regular} hero, ~{((100 - LEGENDARY_RATE_PERCENT) / regular).toFixed(2)}% mỗi hero).
           </li>
           <li>
-            <b className="text-[#fff3d6]">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}% mỗi hero).
+            <b className="text-[#fff3d6]">{RANKS.huyen_thoai.en}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}% mỗi hero).
           </li>
           <li>Rương Lữ Hành: hero bạn chưa có có tỉ lệ gấp đôi hero đã có, nên ra trùng khó hơn ra mới.</li>
           <li>

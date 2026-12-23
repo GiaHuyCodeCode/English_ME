@@ -1,0 +1,3 @@
+Dance motion: AIST++ annotations, (c) Google LLC, licensed under CC BY 4.0
+https://google.github.io/aistplusplus_dataset/  |  https://creativecommons.org/licenses/by/4.0/
+Changes: cut to eight-beat phrases, re-timed and refitted to the game's hero rig (scripts/bake-dances.py).

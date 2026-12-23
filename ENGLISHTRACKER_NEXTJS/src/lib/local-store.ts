@@ -543,11 +543,11 @@ function notifyHydrated(source: 'network' | 'cache') {
   } catch {}
 }
 
-// Backend may be cold-starting (502/503/504 from the proxy, or a dropped connection): retry with backoff.
+// Backend may be cold-starting or rate limited (429/502/503/504, or a dropped connection): retry with backoff.
 const TRANSIENT_RETRY_DELAYS_MS = [1500, 4000];
 
 function isTransientError(err: unknown): boolean {
-  if (err instanceof BffRequestError) return err.status === 502 || err.status === 503 || err.status === 504;
+  if (err instanceof BffRequestError) return isServerWaking(err);
   return true; // network failure / aborted connection
 }
 
@@ -1015,6 +1015,8 @@ export async function submitDictation(payload: {
   studentName: string;
   results: DictationResult[];
   durationMs?: number;
+  details?: Record<string, unknown>;
+  quizAnswers?: { questionId: number; studentAnswer: string }[];
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
@@ -1023,7 +1025,9 @@ export async function submitDictation(payload: {
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
       dictationResults: payload.results,
+      quizAnswers: payload.quizAnswers,
       durationMs: payload.durationMs || 0,
+      details: payload.details,
     }),
   });
   upsertSubmissionInMem(sub);

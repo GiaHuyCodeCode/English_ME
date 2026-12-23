@@ -11,6 +11,32 @@ const ELEMENT_HIT_TINT: Partial<Record<Element, { noise: number; wave: Oscillato
   lightning: { noise: 5200, wave: 'square', ping: 2093 },
 };
 
+type Ring = readonly [from: number, to: number, at: number, dur: number, wave: OscillatorType, gain: number];
+/** What a finishing blow sounds like in each element: its noise sweep (from, to, seconds) and the notes that ring on. */
+const FINISHER_MATERIAL: Record<Element, readonly [noise: readonly [number, number, number], ring: readonly Ring[]]> = {
+  // A whoosh that keeps burning.
+  fire: [[900, 2600, 0.32], [[130, 65, 0.05, 0.3, 'sawtooth', 0.035]]],
+  // A heavy slap, then drops.
+  water: [[2400, 260, 0.3], [[520, 1040, 0.08, 0.07, 'sine', 0.04], [700, 1400, 0.17, 0.06, 'sine', 0.03]]],
+  // Air torn open.
+  wind: [[700, 4200, 0.28], [[880, 1760, 0.02, 0.12, 'triangle', 0.025]]],
+  // Hollow, falling away.
+  shadow: [[700, 90, 0.34], [[98, 41, 0.04, 0.34, 'square', 0.03]]],
+  arcane: [[1800, 160, 0.24], [[1046.5, 1567.98, 0.02, 0.12, 'triangle', 0.035]]],
+  // Stone on stone, twice.
+  earth: [[420, 80, 0.3], [[82, 36, 0, 0.32, 'square', 0.05], [70, 34, 0.12, 0.2, 'square', 0.03]]],
+  // Glass breaking.
+  ice: [[5200, 2600, 0.16], [[2637, 2489, 0.02, 0.22, 'triangle', 0.035], [3520, 3322, 0.07, 0.18, 'triangle', 0.025]]],
+  // Metal.
+  tech: [[3200, 900, 0.14], [[740, 730, 0, 0.26, 'square', 0.022], [1108, 1100, 0, 0.2, 'square', 0.016]]],
+  // A bell.
+  holy: [[3000, 1200, 0.14], [[1318.5, 1318.5, 0.02, 0.34, 'triangle', 0.04], [1975.5, 1975.5, 0.02, 0.26, 'triangle', 0.02]]],
+  // Wood and leaves.
+  nature: [[1500, 3400, 0.2], [[330, 247, 0, 0.09, 'triangle', 0.05], [392, 294, 0.07, 0.09, 'triangle', 0.035]]],
+  // A crack, then a buzz.
+  lightning: [[6800, 900, 0.18], [[2093, 120, 0, 0.09, 'square', 0.035], [120, 118, 0.06, 0.16, 'sawtooth', 0.03]]],
+};
+
 class AudioManager {
   private currentTimer: NodeJS.Timeout | null = null;
   private utterance: SpeechSynthesisUtterance | null = null;
@@ -18,9 +44,31 @@ class AudioManager {
   private sharedCtx: AudioContext | null = null;
   private music: { ctx: AudioContext; timer: ReturnType<typeof setInterval>; next: number; beat: number; bpm: number } | null = null;
 
+  private musicBus: GainNode | null = null;
   private musicMood = { lowHp: false, hype: false, final: false };
 
   public static readonly BATTLE_BPM = [104, 120, 136];
+
+  /** Silence before a great blow: the battle music drops out for a moment and comes back with the hit. */
+  public hush(ms: number) {
+    const bus = this.musicBus;
+    if (!bus) return;
+    try {
+      const now = bus.context.currentTime;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(0.0001, now, 0.012);
+      bus.gain.setTargetAtTime(1, now + ms / 1000, 0.03);
+    } catch { }
+  }
+
+  /** The battle music's own volume, so it can be hushed without touching the blows. */
+  private getMusicBus(ctx: AudioContext): AudioNode {
+    if (this.musicBus?.context !== ctx) {
+      this.musicBus = ctx.createGain();
+      this.musicBus.connect(ctx.destination);
+    }
+    return this.musicBus;
+  }
 
   /** Battle music follows the fight: faster at low HP, slower on the final word, an extra melody on a hot streak. */
   public setMusicMood(mood: { lowHp: boolean; hype: boolean; final?: boolean }) {
@@ -131,7 +179,7 @@ class AudioManager {
     gain.gain.setValueAtTime(volume, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getMusicBus(ctx));
     osc.start(start);
     osc.stop(start + dur);
   }
@@ -374,17 +422,11 @@ class AudioManager {
     });
   }
 
-  /** A short sting under a cinematic cut-away: rising for the boss's entrance and an ultimate, a low double hit for phase two. */
-  public playCinematicStinger(kind: 'intro' | 'ulti' | 'phase2') {
+  /** A short rising sting under an ultimate's cut-away. */
+  public playCinematicStinger() {
     this.playBattleEffect((ctx, duck) => {
-      if (kind === 'phase2') {
-        this.battleTone(ctx, 110, 55, 0, 0.3, 'sawtooth', 0.05, duck);
-        this.battleTone(ctx, 98, 49, 0.16, 0.34, 'sawtooth', 0.05, duck);
-        return;
-      }
-      const base = kind === 'intro' ? 196 : 262;
-      this.battleTone(ctx, base, base * 2, 0, 0.5, 'triangle', 0.045, duck);
-      this.battleTone(ctx, base * 1.5, base * 3, 0.12, 0.45, 'square', 0.025, duck);
+      this.battleTone(ctx, 262, 524, 0, 0.5, 'triangle', 0.045, duck);
+      this.battleTone(ctx, 393, 786, 0.12, 0.45, 'square', 0.025, duck);
       this.battleNoise(ctx, 1200, 3200, 0.5, 0.05, 0, duck);
     });
   }
@@ -486,9 +528,11 @@ class AudioManager {
   public playComboHit(index: number, finisher = false, element?: Element) {
     this.playBattleEffect((ctx, duck) => {
       if (finisher) {
+        // The weight is the same for everyone; what it is made of (steel, stone, water...) is the hero's.
         this.battleTone(ctx, 220, 55, 0, 0.26, 'sawtooth', 0.06, duck);
-        this.battleNoise(ctx, 1800, 160, 0.24, 0.12, 0, duck);
-        this.battleTone(ctx, 1046.5, 1567.98, 0.02, 0.12, 'triangle', 0.035, duck);
+        const [noise, ring] = FINISHER_MATERIAL[element ?? 'arcane'];
+        this.battleNoise(ctx, noise[0], noise[1], noise[2], 0.12, 0, duck);
+        for (const [from, to, at, dur, wave, gain] of ring) this.battleTone(ctx, from, to, at, dur, wave, gain, duck);
         return;
       }
       const step = Math.min(12, Math.max(0, index) + Math.min(3, this.pitchSteps / 4));
@@ -500,14 +544,42 @@ class AudioManager {
   }
 
   /** Short accents share the mute, speech ducking and AudioContext used by ordinary hits. */
-  public playBattleCue(kind: 'parry' | 'revive' | 'mastered' | 'overtake' | 'finish') {
+  public playBattleCue(kind: 'parry' | 'revive' | 'mastered' | 'overtake' | 'finish' | 'gather' | 'clash' | 'lock' | 'slam' | 'counter' | 'break' | 'rise' | 'notch1' | 'notch2') {
     this.playBattleEffect((ctx, duck) => {
       if (kind === 'finish') {
         this.battleNoise(ctx, 2200, 160, 0.28, 0.075, 0, duck);
         this.battleTone(ctx, 120, 45, 0, 0.24, 'triangle', 0.045, duck);
+      } else if (kind === 'gather') {
+        // Three swishes of the turning weapon under a rising hum.
+        for (const at of [0.3, 0.62, 0.9]) this.battleNoise(ctx, 900, 2600, 0.16, 0.03, at, duck);
+        this.battleTone(ctx, 110, 330, 0.2, 1.1, 'triangle', 0.03, duck);
       } else if (kind === 'parry') {
         this.battleNoise(ctx, 4200, 1800, 0.1, 0.05, 0, duck);
         this.battleTone(ctx, 1568, 784, 0, 0.16, 'triangle', 0.04, duck);
+      } else if (kind === 'clash') {
+        // The background fight stays well under the real blows.
+        this.battleNoise(ctx, 3600, 1500, 0.06, 0.02, 0, duck);
+        this.battleTone(ctx, 1180, 890, 0, 0.07, 'triangle', 0.014, duck);
+      } else if (kind === 'lock') {
+        this.battleNoise(ctx, 2600, 900, 0.16, 0.018, 0, duck);
+      } else if (kind === 'slam') {
+        this.battleNoise(ctx, 700, 90, 0.35, 0.09, 0, duck);
+        this.battleTone(ctx, 90, 38, 0, 0.32, 'triangle', 0.06, duck);
+      } else if (kind === 'counter') {
+        // Light and quick, going up.
+        this.battleTone(ctx, 587, 880, 0, 0.09, 'sine', 0.03, duck);
+        this.battleNoise(ctx, 1400, 4200, 0.14, 0.035, 0.05, duck);
+      } else if (kind === 'break') {
+        // Something thick that cracks.
+        this.battleTone(ctx, 196, 131, 0, 0.18, 'square', 0.022, duck);
+        this.battleNoise(ctx, 5200, 900, 0.16, 0.045, 0.06, duck);
+      } else if (kind === 'rise') {
+        this.battleTone(ctx, 262, 784, 0, 0.26, 'triangle', 0.035, duck);
+      } else if (kind === 'notch1' || kind === 'notch2') {
+        // Two steps of one rising chord; the third is the gathering spin.
+        const base = kind === 'notch1' ? 392 : 494;
+        this.battleTone(ctx, base, base, 0, 0.14, 'triangle', 0.024, duck);
+        this.battleTone(ctx, base * 1.5, base * 1.5, 0.06, 0.16, 'sine', 0.018, duck);
       } else {
         const base = kind === 'revive' ? 392 : kind === 'mastered' ? 659 : 880;
         this.battleTone(ctx, base, base * 1.5, 0, 0.12, 'triangle', 0.035, duck);

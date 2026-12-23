@@ -49,6 +49,8 @@ export interface UltiPhase extends FxCue {
   start: number;
   /** Screen jolt in px when the phase lands. */
   shake?: number;
+  /** What the blow leaves behind (see ulti-aftershock): it follows the payoff, which stays the ultimate's strike. */
+  aftershock?: boolean;
 }
 
 export interface TechniqueSpec {

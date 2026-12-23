@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 
 /**
  * Runs duels: turns player actions into engine calls and engine events into messages. Every entry point takes the
@@ -123,7 +124,8 @@ public class MatchRunner {
         synchronized (room) {
             if (room.status() != RoomStatus.WAITING && room.status() != RoomStatus.LOBBY) return;
             room.setPlayers(room.players().stream()
-                    .map(p -> (p.studentId().equals(student) ? p.withHero(heroId) : p).withReady(false)).toList());
+                    .map(p -> p.studentId().equals(student) && !heroId.equals(p.heroId()) ? p.withHero(heroId).withReady(false) : p)
+                    .toList());
             broadcastRoom(room);
         }
     }
@@ -183,6 +185,43 @@ public class MatchRunner {
             }
             leaveRoom(room, student);
         }
+    }
+
+    /**
+     * A player goes back from the ranking to the waiting room. The first one reopens the room; the others keep looking
+     * at the ranking until they follow or leave.
+     */
+    public Room returnToRoom(UUID student) {
+        Room room = roomOf(student);
+        if (room == null) throw roomGone();
+        synchronized (room) {
+            if (rooms.find(room.code()).isEmpty()) throw roomGone();
+            if (room.status() == RoomStatus.FINISHED) {
+                if (modeRunner(room) == null) {
+                    throw new ApiException(HttpStatus.CONFLICT, "MATCH_ENDED", "Trận đấu này đã kết thúc.");
+                }
+                modeRunner(room).forget(room);
+                roomService.reopen(room);
+                broadcastRoom(room);
+            }
+            return room;
+        }
+    }
+
+    /** The host changes the waiting room's settings, the game included. */
+    public Room configure(UUID student, Visibility visibility, PvpSource source, String themeId, QuestionSettings settings,
+                          RoomMode mode, AuditionSong song) {
+        Room room = roomOf(student);
+        if (room == null) throw roomGone();
+        synchronized (room) {
+            roomService.configure(room, student, visibility, source, themeId, settings, mode, song);
+            broadcastRoom(room);
+            return room;
+        }
+    }
+
+    private static ApiException roomGone() {
+        return new ApiException(HttpStatus.NOT_FOUND, "ROOM_NOT_FOUND", "Phòng này đã đóng.");
     }
 
     public void broadcastRoom(Room room) {

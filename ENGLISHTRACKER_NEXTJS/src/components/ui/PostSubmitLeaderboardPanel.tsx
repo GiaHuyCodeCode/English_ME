@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { CircleCheck, CircleX, Coins, Crown, Home, RefreshCw, ShieldCheck, Sparkles, TrendingUp, Trophy, Users, X } from 'lucide-react';
+import { CircleCheck, CircleX, Coins, Home, RefreshCw, ShieldCheck, Sparkles, TrendingUp, Trophy, Users, X } from 'lucide-react';
 import {
   fetchAssignmentLeaderboard,
-  type AssignmentLeaderboardEntry,
   type AssignmentLeaderboardResponse,
   type Submission,
 } from '@/lib/local-store';
@@ -14,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { rankGapMessage, summarizeWords } from '@/lib/result-board';
 import { MascotBadge } from '@/components/ui/MascotBadge';
+import { RankPlate, RankPodium } from '@/components/ranking/RankPodium';
 
 export interface PostSubmitLeaderboardPanelProps {
   open: boolean;
@@ -42,36 +42,6 @@ const VERDICT_TEXT: Record<string, string> = {
   warning: 'text-warning',
   danger: 'text-destructive',
 };
-
-/** Podium: the winner stands on the tallest step, so rank reads from shape before it reads from text. */
-function PodiumStep({ entry, place }: { entry: AssignmentLeaderboardEntry; place: 1 | 2 | 3 }) {
-  const height = place === 1 ? 'h-24' : place === 2 ? 'h-16' : 'h-12';
-  return (
-    <li className="flex min-w-0 flex-1 flex-col items-center justify-end">
-      <div className="relative mb-1.5">
-        {place === 1 && <Crown className="absolute -top-4 left-1/2 h-4 w-4 -translate-x-1/2 text-warning" aria-hidden="true" />}
-        <MascotBadge name={entry.studentName} size={place === 1 ? 44 : 36} />
-      </div>
-      <p className={cn('max-w-full truncate text-sm font-semibold', entry.isSelf ? 'text-primary' : 'text-foreground')}>
-        {entry.studentName}{entry.isSelf ? ' (bạn)' : ''}
-      </p>
-      <p className="mb-1.5 font-mono text-xs tabular-nums text-secondary-foreground">
-        {entry.score}đ · {formatShortSec(entry.durationMs)}
-      </p>
-      <div
-        className={cn(
-          'result-step flex w-full items-start justify-center rounded-t-md border border-b-0 pt-2 font-mono text-lg font-bold tabular-nums',
-          height,
-          place === 1 ? 'border-warning/60 bg-warning/15 text-warning' : 'border-border bg-rail text-secondary-foreground',
-          entry.isSelf && 'border-primary/60'
-        )}
-        style={{ animationDelay: `${place === 1 ? 120 : place === 2 ? 0 : 60}ms` }}
-      >
-        {place}
-      </div>
-    </li>
-  );
-}
 
 export function PostSubmitLeaderboardPanel({
   open,
@@ -125,7 +95,6 @@ export function PostSubmitLeaderboardPanel({
   const selfSynced = syncedEntries.find((e) => e.isSelf);
   const totalCount = data?.totalParticipants || entries.length;
   const top3 = entries.slice(0, 3);
-  const podiumOrder = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
   const keptBest = submission?.attemptOutcome === 'KEPT_BEST';
   const attemptScore = submission?.lastAttemptScore ?? submission?.score ?? 0;
   const attemptDuration = submission?.lastAttemptDurationMs ?? submission?.durationMs ?? 0;
@@ -258,32 +227,35 @@ export function PostSubmitLeaderboardPanel({
                 )}
               </section>
 
-              {podiumOrder.length > 0 && (
+              {top3.length > 0 && (
                 <section aria-label="Top 3 của lớp" className="space-y-2">
                   <h3 className="text-sm font-semibold">Top 3 của lớp</h3>
-                  <ol className="flex items-end gap-2 border-b border-border sm:gap-3">
-                    {podiumOrder.map((entry) => (
-                      <PodiumStep key={entry.studentId || entry.studentName} entry={entry} place={entry.rank as 1 | 2 | 3} />
-                    ))}
-                  </ol>
+                  <RankPodium
+                    label="Ba bạn dẫn đầu bài này"
+                    entries={top3.map((e) => ({
+                      id: e.studentId || e.studentName, name: e.studentName, rank: e.rank, isSelf: e.isSelf,
+                      value: `${e.score} điểm`, detail: formatShortSec(e.durationMs),
+                    }))}
+                  />
                 </section>
               )}
 
               {entries.length > 3 && (
                 <section aria-label="Cả lớp" className="space-y-2">
                   <h3 className="text-sm font-semibold">Cả lớp</h3>
-                  <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
-                    {entries.map((entry) => (
+                  <ul className="divide-y divide-border border-y border-border">
+                    {entries.slice(3).map((entry) => (
                       <li
                         key={`${entry.rank}-${entry.studentId || entry.studentName}`}
-                        className={cn('flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm', entry.isSelf ? 'bg-primary/15 font-semibold' : 'bg-surface')}
+                        className={cn('flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm', entry.isSelf && 'bg-warning/10 font-semibold')}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="w-6 font-mono text-xs tabular-nums text-muted-foreground">{entry.rank}</span>
+                          <RankPlate rank={entry.rank} className="text-secondary-foreground" />
+                          <MascotBadge name={entry.studentName} size={28} />
                           <span className="truncate">{entry.studentName}{entry.isSelf ? ' (bạn)' : ''}</span>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2.5 font-mono text-xs tabular-nums">
-                          <span className="font-semibold">{entry.score}đ</span>
+                        <div className="flex shrink-0 items-center gap-3 text-sm tabular-nums">
+                          <span className="font-semibold">{entry.score} điểm</span>
                           <span className="text-muted-foreground">{formatShortSec(entry.durationMs)}</span>
                         </div>
                       </li>

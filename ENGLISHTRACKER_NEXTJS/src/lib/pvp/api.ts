@@ -46,6 +46,10 @@ export const pvpApi = {
     // The backend answers 204 (no body) when there is no room; bffFetch turns that into {}.
     return room && room.code ? (room as RoomView) : null;
   },
+  /** The host changes the waiting room; the code and the players stay. */
+  updateRoom: (req: CreateRoomRequest) => bffFetch<RoomView>('/api/pvp/rooms/current', { ...json(req), method: 'PUT' }),
+  /** From the ranking back to the waiting room. */
+  returnToRoom: () => bffFetch<RoomView>('/api/pvp/rooms/current/return', json({})),
   async leaveRoom(): Promise<void> {
     await bffFetch('/api/pvp/rooms/current', { method: 'DELETE' });
   },

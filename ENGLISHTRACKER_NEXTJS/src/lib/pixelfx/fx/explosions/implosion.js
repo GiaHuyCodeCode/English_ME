@@ -13,7 +13,7 @@ export const meta = {
   loop: false,
   fps: 30,
   bg: "dark",
-  options: { palette: ["#0a0614", "#1c1236", "#3a2470", "#6a44c0", "#a080f0", "#d8c8ff", "#ffffff"], seed: 2 },
+  options: { palette: ["#0a0614", "#1c1236", "#3a2470", "#6a44c0", "#a080f0", "#d8c8ff", "#ffffff"], seed: 2, hollow: false },
 };
 
 const SUCK = 0.8, STILL = 1.02, VOID = hex("#05040a");
@@ -64,7 +64,7 @@ export function create(o) {
         // the void: a dark sphere edged with light, collapsing onto the core
         const vr = 64 * (1 - ease.inCubic(k)) + 3;
         if (k < 1) {
-          p.disc(0, 0, vr, VOID, 0.35 + 0.35 * k);
+          if (!o.hollow) p.disc(0, 0, vr, VOID, 0.35 + 0.35 * k);
           p.ring(0, 0, vr + 1, 1, k < 0.5 ? C[3] : C[4], 0.5 + 0.5 * k);
           p.glowRing(0, 0, vr, 5, C[4], 0.18 + 0.3 * k);
         }

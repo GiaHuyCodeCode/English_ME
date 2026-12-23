@@ -157,20 +157,20 @@ export default function TeacherVocabularyPage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="xl:overflow-x-auto">
           <table className="w-full text-sm">
-            <thead>
+            <thead className="max-xl:sr-only">
               <tr className="border-b border-border text-xs text-muted-foreground bg-rail/60">
                 <th className="px-5 py-2.5 text-left font-medium">Học viên</th>
-                <th className="px-5 py-2.5 text-center font-medium">Đã học</th>
-                <th className="px-5 py-2.5 text-center font-medium">Đã thuộc (Stage 5)</th>
-                <th className="px-5 py-2.5 text-center font-medium">Phân bổ Stage 1–5</th>
-                <th className="px-5 py-2.5 text-center font-medium">Cần ôn hôm nay</th>
-                <th className="px-5 py-2.5 text-center font-medium">Ôn gần nhất</th>
-                <th className="px-5 py-2.5 text-center font-medium">Chuỗi ngày</th>
+                <th className="px-5 py-2.5 whitespace-nowrap text-center font-medium">Đã học</th>
+                <th className="px-5 py-2.5 whitespace-nowrap text-center font-medium">Đã thuộc</th>
+                <th className="px-5 py-2.5 whitespace-nowrap text-center font-medium">Phân bổ chặng 1–5</th>
+                <th className="px-5 py-2.5 whitespace-nowrap text-center font-medium">Cần ôn hôm nay</th>
+                <th className="px-5 py-2.5 whitespace-nowrap text-center font-medium">Ôn gần nhất</th>
+                <th className="px-5 py-2.5 whitespace-nowrap text-center font-medium">Chuỗi ngày</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="max-xl:block divide-y divide-border">
               {getStudentNames().map((name) => {
                 const summary = summarizeVocabProgress(
                   libraryCards,
@@ -181,33 +181,33 @@ export default function TeacherVocabularyPage() {
                 const profile = profiles.find((p) => p.studentName === name);
 
                 return (
-                  <tr key={name} className="hover:bg-surface-elevated/40 transition-colors">
-                    <td className="px-5 py-3.5 whitespace-nowrap">
+                  <tr key={name} className="transition-colors hover:bg-surface-elevated/40 max-xl:grid max-xl:grid-cols-2 max-xl:gap-x-4 max-xl:gap-y-2 max-xl:px-3 xl:first:pl-5 max-xl:py-4 sm:max-xl:grid-cols-5">
+                    <td className="whitespace-nowrap max-xl:col-span-full xl:px-3 xl:first:pl-5 xl:py-3.5">
                       <div className="flex items-center gap-2.5">
                         <StudentAvatar name={name} size="sm" />
                         <StudentNameLink name={name} className="font-medium text-foreground" />
                       </div>
                     </td>
-                    <td className="px-5 py-3.5 text-center font-mono tabular-nums text-foreground">
+                    <td className="whitespace-nowrap max-xl:flex max-xl:flex-col max-xl:items-start max-xl:gap-1 xl:px-3 xl:first:pl-5 xl:py-3.5 xl:text-center font-mono tabular-nums text-foreground"><span className="font-sans text-xs font-normal text-muted-foreground xl:hidden">Đã học</span>
                       {summary.learned} / {libraryCards.length}
                     </td>
-                    <td className="px-5 py-3.5 text-center font-mono tabular-nums text-success font-medium">
+                    <td className="whitespace-nowrap max-xl:flex max-xl:flex-col max-xl:items-start max-xl:gap-1 xl:px-3 xl:first:pl-5 xl:py-3.5 xl:text-center font-mono tabular-nums text-success font-medium"><span className="font-sans text-xs font-normal text-muted-foreground xl:hidden">Đã thuộc</span>
                       {summary.mastered}
                     </td>
-                    <td className="px-5 py-3.5 text-center text-xs font-mono tabular-nums text-secondary-foreground whitespace-nowrap">
+                    <td className="whitespace-nowrap max-xl:flex max-xl:flex-col max-xl:items-start max-xl:gap-1 xl:px-3 xl:first:pl-5 xl:py-3.5 xl:text-center text-xs font-mono tabular-nums text-secondary-foreground whitespace-nowrap max-xl:col-span-full"><span className="font-sans text-xs font-normal text-muted-foreground xl:hidden">Chặng 1–5</span>
                       {summary.stageCounts.slice(1).map((count, i) => `S${i + 1}: ${count}`).join(' · ')}
                     </td>
-                    <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                    <td className="whitespace-nowrap max-xl:flex max-xl:flex-col max-xl:items-start max-xl:gap-1 xl:px-3 xl:first:pl-5 xl:py-3.5 xl:text-center whitespace-nowrap"><span className="font-sans text-xs font-normal text-muted-foreground xl:hidden">Cần ôn hôm nay</span>
                       {summary.learned === 0 ? (
                         <Badge variant="neutral">Chưa bắt đầu</Badge>
                       ) : (
                         <Badge variant={summary.due > 0 ? 'warning' : 'success'}>{summary.due} từ</Badge>
                       )}
                     </td>
-                    <td className="px-5 py-3.5 text-center font-mono tabular-nums text-secondary-foreground whitespace-nowrap">
+                    <td className="whitespace-nowrap max-xl:flex max-xl:flex-col max-xl:items-start max-xl:gap-1 xl:px-3 xl:first:pl-5 xl:py-3.5 xl:text-center font-mono tabular-nums text-secondary-foreground whitespace-nowrap"><span className="font-sans text-xs font-normal text-muted-foreground xl:hidden">Ôn gần nhất</span>
                       {summary.lastReviewed ? formatDDMMYYYY(summary.lastReviewed) : '—'}
                     </td>
-                    <td className="px-5 py-3.5 text-center font-mono tabular-nums text-secondary-foreground">
+                    <td className="whitespace-nowrap max-xl:flex max-xl:flex-col max-xl:items-start max-xl:gap-1 xl:px-3 xl:first:pl-5 xl:py-3.5 xl:text-center font-mono tabular-nums text-secondary-foreground"><span className="font-sans text-xs font-normal text-muted-foreground xl:hidden">Chuỗi ngày</span>
                       {profile?.streakCount || 0} ngày
                     </td>
                   </tr>

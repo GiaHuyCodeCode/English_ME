@@ -199,6 +199,30 @@ function buildMouth(expr: FacialExpression): THREE.Group {
   return g;
 }
 
+const MOUTH_TOP = -0.165;
+/** A laughing mouth, hidden until a pose opens it. It hangs from its top edge, so scaling it in y drops the jaw. */
+function buildLaughMouth(fangs: boolean): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'laughMouth';
+  g.visible = false;
+  g.position.set(0, MOUTH_TOP, 0.39);
+  g.add(box(0.27, 0.19, 0.022, DARK, 0, -0.095, 0));
+  g.add(box(0.232, 0.155, 0.026, '#7f1d1d', 0, -0.093, 0.002));
+  g.add(box(0.14, 0.05, 0.03, '#f87171', 0, -0.145, 0.003));
+  g.add(box(0.232, 0.045, 0.03, '#f8fafc', 0, -0.036, 0.004));
+  if (fangs) for (const x of [-0.09, 0.09]) g.add(box(0.03, 0.035, 0.032, '#f8fafc', x, -0.072, 0.004));
+  return g;
+}
+
+/** Eyes squeezed shut with laughter: ^ ^. Hidden until a pose asks for them. */
+function buildLaughEyes(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'laughEyes';
+  g.visible = false;
+  for (const x of [-0.19, 0.19]) for (const side of [-1, 1]) g.add(box(0.125, 0.032, 0.03, DARK, x + side * 0.047, 0.005, 0.39, side * -0.62));
+  return g;
+}
+
 /**
  * Builds canon facial markings (scars, cursed tattoos, Demon Slayer marks, whiskers, etc.).
  */
@@ -358,7 +382,9 @@ export function buildFace3D(head: THREE.Group, spec: FaceSpec): THREE.Group {
   }
 
   head.add(eyesGroup);
-  head.add(buildMouth(expr));
+  const mouth = buildMouth(expr);
+  mouth.name = 'mouth';
+  head.add(mouth, buildLaughMouth(expr === 'menace'), buildLaughEyes());
   head.add(buildMarks(spec.marks, spec.scar));
   return eyesGroup;
 }

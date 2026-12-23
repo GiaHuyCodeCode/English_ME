@@ -1,5 +1,6 @@
 'use client';
 
+import * as THREE from 'three';
 import type { ObstacleKind } from '@/lib/pvp/race-obstacles';
 
 type Shape = 'cone' | 'cyl' | 'box' | 'sph' | 'ico' | 'tor';
@@ -150,24 +151,30 @@ const MODELS: Record<ObstacleKind, Part[]> = {
   ],
 };
 
-function Geo({ g }: { g: Shape }) {
+/** Each shape is built once and shared, so a new corner uploads nothing to the graphics chip. */
+const shapes = new Map<Shape, THREE.BufferGeometry>();
+function geometryFor(g: Shape): THREE.BufferGeometry {
+  let geo = shapes.get(g);
+  if (!geo) shapes.set(g, (geo = makeGeometry(g)));
+  return geo;
+}
+function makeGeometry(g: Shape): THREE.BufferGeometry {
   switch (g) {
-    case 'cone': return <coneGeometry args={[0.5, 1, 7]} />;
-    case 'cyl': return <cylinderGeometry args={[0.5, 0.5, 1, 8]} />;
-    case 'box': return <boxGeometry args={[1, 1, 1]} />;
-    case 'sph': return <sphereGeometry args={[0.5, 10, 8]} />;
-    case 'ico': return <icosahedronGeometry args={[0.5, 0]} />;
-    case 'tor': return <torusGeometry args={[0.5, 0.06, 6, 20]} />;
+    case 'cone': return new THREE.ConeGeometry(0.5, 1, 7);
+    case 'cyl': return new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+    case 'box': return new THREE.BoxGeometry(1, 1, 1);
+    case 'sph': return new THREE.SphereGeometry(0.5, 10, 8);
+    case 'ico': return new THREE.IcosahedronGeometry(0.5, 0);
+    case 'tor': return new THREE.TorusGeometry(0.5, 0.06, 6, 20);
   }
 }
 
-/** One corner's obstacle: a handful of primitives, rebuilt (and its shapes freed) only when the corner changes. */
+/** One corner's obstacle: a handful of primitives. */
 export function ObstacleModel({ kind }: { kind: ObstacleKind }) {
   return (
     <>
       {MODELS[kind].map((pt, i) => (
-        <mesh key={i} position={pt.p} scale={pt.s} rotation={pt.r ?? [0, 0, 0]}>
-          <Geo g={pt.g} />
+        <mesh key={i} position={pt.p} scale={pt.s} rotation={pt.r ?? [0, 0, 0]} geometry={geometryFor(pt.g)} dispose={null}>
           {pt.lit ? <meshBasicMaterial color={pt.c} transparent={pt.lit < 1} opacity={pt.lit} /> : <meshStandardMaterial color={pt.c} flatShading />}
         </mesh>
       ))}

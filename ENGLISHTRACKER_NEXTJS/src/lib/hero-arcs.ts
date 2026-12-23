@@ -220,7 +220,7 @@ export const HERO_ARCS: Readonly<Record<string, HeroArc>> = {
     A('LÃNH ĐỊA VÔ BIÊN', 'Mở mắt Lục Nhãn không che', 'DOMAIN EXPANSION: UNLIMITED VOID', '#ffffff', '#ffffff', '#38bdf8', { parts: ['halo', 'orbs'] })),
   abyss_king: H('blood',
     A('VUA CỦA LỜI NGUYỀN', 'Hai cặp tay, một nụ cười', 'DISMANTLE', '#fda4af', '#7f1d1d', '#ef4444'),
-    A('MƯỜI NGÓN THÚ', 'Nuốt đủ hai mươi ngón', 'CLEAVE', '#fb7185', '#450a0a', '#f43f5e', { parts: ['steam'] }),
+    A('MƯỜI NGÓN THÚ', 'Nuốt đủ hai mươi ngón', 'FUGA', '#fb7185', '#450a0a', '#f43f5e', { parts: ['steam'] }),
     A('ĐỀN MA THỊNH', 'Tà ngôi đền mở giữa đời', 'DOMAIN EXPANSION: MALEVOLENT SHRINE', '#fff1f2', '#1c0a0a', '#dc2626', { parts: ['shadowArmy'] })),
   soul_swordsman: H('light',
     A('SHIKAI: ZANGETSU', 'Thanh trảm hồn đen', 'GETSUGA TENSHO', '#f97316', '#111827', '#38bdf8'),
