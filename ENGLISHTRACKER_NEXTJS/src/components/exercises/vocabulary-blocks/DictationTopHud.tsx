@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Headphones, ListChecks, X } from 'lucide-react';
+import { ArrowLeft, Headphones, ListChecks, X, Zap } from 'lucide-react';
 import type { VocabCard } from '@/lib/local-store';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { BattleModeSwitch } from './BattleModeSwitch';
+import { setDuelOn, useDuelSetting } from './duel-setting';
 import type { BattleMode } from './battle-mode';
 
 export interface DictationHudStats {
@@ -50,6 +51,7 @@ export function DictationTopHud({
   onBackToAssignments,
 }: DictationTopHudProps) {
   const [mapOpen, setMapOpen] = useState(false);
+  const duel = useDuelSetting();
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -241,6 +243,20 @@ export function DictationTopHud({
               </div>
             )}
           </div>
+        )}
+
+        {battleMode !== 'simple' && (
+          <button
+            type="button"
+            aria-pressed={duel.on}
+            aria-label="Trận động: hero và boss đánh nhau trong lúc nghe và gõ"
+            title={duel.on ? 'Đang bật: bấm để giảm hiệu ứng' : 'Đang tắt: bấm để hero và boss luôn đánh nhau'}
+            onClick={() => setDuelOn(!duel.on)}
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-colors ${duel.on ? 'border-border-strong bg-surface-elevated text-foreground' : 'border-border bg-rail text-muted-foreground hover:text-foreground'}`}
+          >
+            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Trận động</span>
+          </button>
         )}
 
         {/* BattleModeSwitch (Simple / Normal / Cinematic) */}

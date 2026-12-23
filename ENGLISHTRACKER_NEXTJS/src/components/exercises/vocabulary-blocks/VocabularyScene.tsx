@@ -93,12 +93,20 @@ import {
   warmBoss3DFrames,
   warmHero3DGatherFrames,
   warmHero3DHurtFrames,
+  warmDuelFrames,
 } from '@/lib/hero-3d/registry';
 import { bossFrameAt, bossSpans, type BossSpans } from '@/lib/hero-3d/boss-poses-3d';
 import { gatherFrameAt, isGatherStreak, SPIN_MS } from '@/lib/hero-3d/hero-gather-3d';
 import { HERO_BRACED, HERO_STANDING, hurtFrameInAir, hurtFrameOnFloor, hurtHomeward, hurtTouchesDown, kneelFrame, type HurtFrame } from '@/lib/hero-3d/hero-hurt-3d';
 import { createFrameGuard } from './frame-guard';
 import { reportFrameVerdict } from './battle-mode';
+import { useDuelLoop, placeFx } from './useDuelLoop';
+import { PRELUDE_FREEZE_MS, PRELUDE_MS, preludeAt, preludeOf, type DuelMoment, type PreludeKind } from './duel-director';
+import { DUEL_FX, type DuelFxKind } from './duel-fx';
+import { useDuelSetting } from './duel-setting';
+import { duelFrame, type DuelFrame } from '@/lib/hero-3d/duel-3d';
+import { hurtStyleOf } from '@/lib/hero-3d/hero-hurt-3d';
+import { WARRIOR_WEAPON } from '@/lib/warrior-weapons';
 import { ultiEffectSpans, ultiEffectsFloor } from './ulti-tail';
 import type { PixelFxTuning } from './pixel-fx-layer';
 import { classicBattle } from './battle-flags';
@@ -136,6 +144,18 @@ const BOSS_3D_HERO: Record<BossArchetypeId, WarriorArchetypeId> = {
   shadow_monarch: 'solo_monarch', curse_king: 'infinity_sorcerer',
   six_eyed_swordsman: 'soul_swordsman', ant_emperor: 'solo_iron', storm_dragon: 'storm_avenger',
 };
+
+/** Each decision moment has a colour of its own, on the screen's edge, in the sparks and in the cue line. */
+const MOMENT_COLOR: Record<DuelMoment, string> = { parry: '#5ab9fc', counter: '#7ee0a1', break: '#ff9b73', notch1: '#f1c583', notch2: '#f1c583' };
+const MOMENT_CUE: Partial<Record<DuelMoment, string>> = { counter: 'Boss đang choáng: gõ đúng để phản công', break: 'Lõi boss lộ ra: gõ đúng để phá chiêu', notch2: 'Ghìm chặt boss: còn 2 từ là tuyệt kỹ' };
+const PRELUDE_LOOK: Record<PreludeKind, { color: string; fx: DuelFxKind; fxAt: number }> = {
+  parry: { color: MOMENT_COLOR.parry, fx: 'ring', fxAt: 0 },
+  counter: { color: MOMENT_COLOR.counter, fx: 'arc', fxAt: 0.68 },
+  break: { color: MOMENT_COLOR.break, fx: 'shards', fxAt: 0.42 },
+  rise: { color: '#fca5a5', fx: 'rise', fxAt: 0.3 },
+};
+/** An ordinary combo in three opens on the boss's guard. */
+const BOSS_BLOCK_MS = 170;
 
 function pickGhostWarriorId(seed: string, avoid?: WarriorArchetypeId): WarriorArchetypeId {
   const pool = WARRIOR_ROSTER.filter((w) => w.id !== avoid);
@@ -351,6 +371,8 @@ export default function VocabularyScene({
   ultiCutaway,
   onCutawayReveal,
   battleMode = 'normal',
+  keysTyped = 0,
+  weakPoint = false,
 }: {
   phase?: VocabularyScenePhase;
   eventKey: string;
@@ -423,6 +445,10 @@ export default function VocabularyScene({
   onCutawayReveal?: () => void;
   /** Battle mode (used to halt Hero Living Rhythm in 'simple' mode). */
   battleMode?: 'simple' | 'normal' | 'cinematic';
+  /** Letters in the answer box. Only that the number changed is used: it never tells right from wrong. */
+  keysTyped?: number;
+  /** This word is the boss's weak point: its core lies open while the answer is typed. */
+  weakPoint?: boolean;
 }) {
   const [driving, setDriving] = useState(false);
   const drivingRef = useRef(false);
@@ -469,12 +495,15 @@ export default function VocabularyScene({
   const heroCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const vfxRef = useRef<BattleVfxHandle>(null);
   const domainRef = useRef<HTMLCanvasElement>(null);
+  const duelFxRef = useRef<HTMLCanvasElement>(null);
   const damageRef = useRef<HTMLDivElement>(null);
   const ultiFxRef = useRef<HTMLDivElement>(null);
   const [transformFx, setTransformFx] = useState<{ id: number; name: string; title: string; color: string; form: HeroForm; evo?: { stage: EvoStage; tier: EvoTier } } | null>(null);
   /** Exchange (event key + phase) that already played to the end: never replay it on a later re-render. */
   const finishedExchangeRef = useRef('');
   const exchangeStartRef = useRef({ key: '', at: 0 });
+  /** What the duel hands to the running exchange. */
+  const duelFromRef = useRef<{ from: { heroDx: number; bossDx: number; contactX: number; contactY: number; lungeDx: number } | null; prelude: PreludeKind | null; cued: boolean; passed: boolean; blocks: boolean }>({ from: null, prelude: null, cued: false, passed: false, blocks: false });
   const transformTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const warriorSwapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -864,6 +893,7 @@ export default function VocabularyScene({
   // Phase two gets one visual entrance after the blow that broke half the armor.
   const [phaseFx, setPhaseFx] = useState<string | null>(null);
   const phaseShownRef = useRef('');
+  const duelRoarRef = useRef(() => {});
   const phaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const key = stage.id + ':' + stageIndex;
@@ -873,6 +903,7 @@ export default function VocabularyScene({
       if (drivingRef.current || phaseShownRef.current === key) return;
       phaseShownRef.current = key;
       audioManager.playBossWarning();
+      duelRoarRef.current();
       setPhaseFx(key);
       if (phaseTimer.current) clearTimeout(phaseTimer.current);
       phaseTimer.current = setTimeout(() => setPhaseFx(null), 800);
@@ -940,6 +971,8 @@ export default function VocabularyScene({
     if (driving && !newBoss) return;
     setBossLook((cur) => (cur.damage === bossDamage && cur.enraged === phaseTwo ? cur : { damage: bossDamage, enraged: phaseTwo }));
   }, [driving, stage.id, bossDamage, phaseTwo]);
+  /** The boss's body in the duel between two answers, or in the short act before a blow; null: its usual acting. */
+  const duelBossRef = useRef<DuelFrame | null>(null);
   const bossDrawRef = useRef({ stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic, charging, reducedMotion });
   bossDrawRef.current = { stageId: stage.id, damage: bossLook.damage, ghost: isGhostMode, enraged: bossLook.enraged, shadow: shadowBoss, classic, charging, reducedMotion };
   // Every pose of the boss on stage is painted while idle, before the fight asks for it. A hit changes
@@ -1035,6 +1068,84 @@ export default function VocabularyScene({
     return () => clearInterval(id);
   }, [powering, reducedMotion, displayWarriorId, displayForm]);
 
+  // The duel between two answers (see duel-director): the fighters go on fighting while the student listens and types.
+  const duelSetting = useDuelSetting();
+  const duelReady = duelSetting.playing && !isGhostMode && !classic && !reducedMotion && !replay && battleMode !== 'simple'
+    && !slowMotion && !killed('duel') && getBattleTuning().heroArtStyle === 'roblox3d';
+  const duelling = duelReady && !driving && !exchangePending && !heroHurting && !knockedDown && !finished && !victoryGroove && !transformFx;
+  const fightStyle = hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[displayWarriorId ?? '']);
+  /** The last word was parried: a right answer to this one is a counter. */
+  const [counterArmed, setCounterArmed] = useState(false);
+  const answering = !combatPhase && effectivePhase !== 'review' && !finished;
+  const moment: DuelMoment | null = !duelReady || !answering ? null
+    : charging ? 'parry' : powering ? null : counterArmed ? 'counter' : weakPoint ? 'break'
+      : streak % 5 === 2 ? 'notch1' : streak % 5 === 3 ? 'notch2' : null;
+  const chargeSinceRef = useRef(0);
+  useEffect(() => { if (charging) chargeSinceRef.current = performance.now(); }, [charging, parryCharge?.key]);
+  const duelFactsRef = useRef({ listening: false, answering: false, keys: 0, moment: null as DuelMoment | null, windowMs: 1, enraged: false, lastStand: false, streak: 0 });
+  duelFactsRef.current = { listening: effectivePhase === 'listening', answering, keys: keysTyped, moment, windowMs: parryCharge?.windowMs ?? 1, enraged: phaseTwo, lastStand: lowHearts, streak };
+  const drawBossRef = useRef<(now: number) => void>(() => {});
+  const duelHeroKeyRef = useRef('');
+  const duel = useDuelLoop({
+    active: duelling,
+    heroBusy: powering,
+    hero: { warriorId: displayWarriorId, form: displayForm },
+    boss: { warriorId: BOSS_3D_HERO[stage.id], bossId: stage.id, glowEyes: bossLook.enraged },
+    keyboardOpen,
+    color: moment ? MOMENT_COLOR[moment] : warriorColor,
+    mage: fightStyle === 'mage',
+    input: (now) => {
+      const f = duelFactsRef.current;
+      const spun = now - chargeSinceRef.current - SPIN_MS;
+      return {
+        listening: f.listening, apart: !f.answering, keys: f.keys, moment: f.moment, enraged: f.enraged, lastStand: f.lastStand,
+        bossDown: lastBossPoseRef.current === 'fall',
+        spent: spun / Math.max(1, f.windowMs - SPIN_MS),
+      };
+    },
+    // Charging, it first spins its weapon and gathers like a hero before an ultimate; then it comes (unless the hero
+    // is gathering too: then the two face each other).
+    bossBusy: () => bossAfterRef.current !== null || (duelFactsRef.current.moment === 'parry' && (powering || performance.now() - chargeSinceRef.current < SPIN_MS)),
+    drawHero: (frame, now) => {
+      const notch = duelFactsRef.current.moment === 'notch1' ? 0.4 : duelFactsRef.current.moment === 'notch2' ? 0.75 : 0;
+      const key = `${displayWarriorId}:${displayForm}:${frame.act}:${frame.slot}`;
+      const ctx = heroCanvasRef.current?.getContext('2d');
+      if (!ctx || (!notch && key === duelHeroKeyRef.current)) return;
+      if (!drawHero3DToCanvas(ctx, { warriorId: displayWarriorId ?? '', form: displayForm, pose: 'idle', duelFrame: frame })) return;
+      // Burning embers change every frame, so the still pose under them is painted again once they are out.
+      duelHeroKeyRef.current = notch ? '' : key;
+      if (notch) drawStreakGather(ctx, now, notch, gatherColor.current);
+    },
+    drawBoss: (now) => drawBossRef.current(now),
+    bossFrameRef: duelBossRef,
+    move: setTransform,
+    // The word being read always comes first.
+    cue: (cue) => { if (cue !== 'key' && !duelFactsRef.current.listening) audioManager.playBattleCue(cue); },
+    arenaRef, heroRef: heroContainerRef, bossRef: bossContainerRef, heroCanvasRef, bossCanvasRef: bossRef, fxCanvasRef: duelFxRef,
+  });
+  duelRoarRef.current = () => { if (duelReady) duel.director.current?.roar(); };
+  useEffect(() => { duelHeroKeyRef.current = ''; }, [duelling]);
+  useEffect(() => {
+    if (!duelling) return;
+    const stopHero = powering ? () => {} : warmDuelFrames({ warriorId: displayWarriorId, form: displayForm });
+    const stopBoss = warmDuelFrames({ warriorId: BOSS_3D_HERO[stage.id], form: 4, bossId: stage.id, glowEyes: bossLook.enraged });
+    return () => { stopHero(); stopBoss(); };
+  }, [duelling, powering, displayWarriorId, displayForm, stage.id, bossLook.enraged]);
+  // Each moment is announced once, by its own sound, as soon as the word has been read.
+  const momentKey = moment && duelling && effectivePhase !== 'listening' ? `${moment}:${eventKey.split(':')[0]}` : '';
+  const momentHeardRef = useRef('');
+  useEffect(() => {
+    if (!momentKey || momentHeardRef.current === momentKey) return;
+    momentHeardRef.current = momentKey;
+    const kind = momentKey.split(':')[0] as DuelMoment;
+    if (kind !== 'parry') audioManager.playBattleCue(kind);
+  }, [momentKey]);
+  const spentFx = (kind: DuelFxKind, x: number, y: number, color: string) => {
+    if (!duelReady) return;
+    placeFx({ fxCanvasRef: duelFxRef, move: setTransform }, x, y);
+    duel.fx.current?.add(kind, performance.now(), color);
+  };
+
   // Hero Living Rhythm loop (~13 fps throttled rAF, 0 WebGL realtime in rAF).
   const livingInputsRef = useRef({
     charging: false,
@@ -1050,7 +1161,7 @@ export default function VocabularyScene({
     charging,
     listening: effectivePhase === 'listening',
     lowHearts,
-    knockedDown: heroDown || powering,
+    knockedDown: heroDown || powering || duelling,
     finalBlow,
     flourishActive: Boolean(transformFx),
     victoryGroove,
@@ -1218,7 +1329,16 @@ export default function VocabularyScene({
         id = window.setTimeout(read, 450);
         return;
       }
-      vfxRef.current?.boss(canvas, canvas.offsetWidth, canvas.offsetHeight, Math.max(1, Math.round(hero.offsetWidth / 64)));
+      // Mid-duel its body is anywhere: the effects are given the standing one.
+      let shape = canvas;
+      if (duelBossRef.current) {
+        const still = document.createElement('canvas');
+        still.width = canvas.width;
+        still.height = canvas.height;
+        const g = still.getContext('2d');
+        if (g && drawHero3DToCanvas(g, { warriorId: BOSS_3D_HERO[stage.id], form: 4, pose: 'idle', frame: 0, bossId: stage.id, glowEyes: bossDrawRef.current.enraged })) shape = still;
+      }
+      vfxRef.current?.boss(shape, canvas.offsetWidth, canvas.offsetHeight, Math.max(1, Math.round(hero.offsetWidth / 64)));
     };
     id = window.setTimeout(read, 450);
     return () => window.clearTimeout(id);
@@ -1241,20 +1361,21 @@ export default function VocabularyScene({
       const reel = bossReelRef.current;
       const sinceHitMs = now - reel.at;
       // Charging a parry-able blow, the boss does what a hero one answer from its ultimate does: spins and gathers.
-      const gather = cur.charging && lastBossPoseRef.current === 'flex'
+      const duel = duelBossRef.current;
+      const gather = !duel && cur.charging && lastBossPoseRef.current === 'flex'
         ? gatherFrameAt(now - bossPoseSinceRef.current, cur.reducedMotion) : null;
-      const acting = gather ? null : bossFrameAt({
+      const acting = gather || duel ? null : bossFrameAt({
         pose: lastBossPoseRef.current, poseMs: now - bossPoseSinceRef.current,
         sinceHitMs, hitIndex: reel.index, struck: reel.struck, spans: reel.spans, fallMs: BOSS_FALL_MS,
       });
-      const frame = gather || acting || cur.enraged ? 0 : lastStepRef.current % 2;
+      const frame = gather || acting || duel || cur.enraged ? 0 : lastStepRef.current % 2;
       // One short flash as the blow lands, then the body itself does the telling.
       const flash = acting?.act === 'hit' && sinceHitMs < HURT_FLASH_MS;
-      const drawKey = `${cur.stageId}:${cur.enraged}:${gather ? `gather:${gather.act}:${gather.slot}` : acting ? `${acting.act}:${acting.kind}:${acting.slot}` : `idle:${frame}`}:${flash}`;
+      const drawKey = `${cur.stageId}:${cur.enraged}:${duel ? `duel:${duel.act}:${duel.slot}` : gather ? `gather:${gather.act}:${gather.slot}` : acting ? `${acting.act}:${acting.kind}:${acting.slot}` : `idle:${frame}`}:${flash}`;
       if (boss3dDrawKeyRef.current === drawKey) return;
       if (drawHero3DToCanvas(ctx, {
         warriorId: BOSS_3D_HERO[cur.stageId], form: 4, pose: 'idle',
-        frame, bossFrame: acting, gatherFrame: gather, glowEyes: cur.enraged, bossId: cur.stageId,
+        frame, bossFrame: acting, gatherFrame: gather, duelFrame: duel, glowEyes: cur.enraged, bossId: cur.stageId,
       })) {
         if (flash) paintBossHurtFlash(ctx, 0, 0.55);
         boss3dDrawKeyRef.current = drawKey;
@@ -1270,6 +1391,8 @@ export default function VocabularyScene({
       shadow: cur.shadow,
     });
   };
+
+  drawBossRef.current = drawBossFrame;
 
   useEffect(() => {
     // Only redraw immediately when boss visual inputs change; the 50ms interval animates idle/charge smoothly
@@ -1479,7 +1602,23 @@ export default function VocabularyScene({
     // Cleared only on a new exchange: dropping it earlier would restart the shattered title's animation.
     if (freshExchange && arenaEl) delete arenaEl.dataset.ultiPose;
     if (freshExchange) {
-      exchangeStartRef.current = { key: exchangeKey, at: performance.now() };
+      // Straight out of the duel: the fighters start from where it left them, and a moment ends in an act of its own.
+      const left = duel.handoff.current;
+      duel.handoff.current = null;
+      const from = left && performance.now() - left.at < 250 ? left : null;
+      const tags = bonusTags ?? [];
+      const act = from && !wrong && !heroSkillSpec?.isUlti && !effectiveClear && !finished && !fromGather
+        ? preludeOf({ parried: tags.includes('parry'), countering: counterArmed, weakPoint: tags.includes('weakPoint'), revived: tags.includes('revive'), lastStand: lowHearts })
+        : null;
+      duelFromRef.current = {
+        from, prelude: act, cued: false, passed: false,
+        // One plain combo in three opens on the boss's guard.
+        blocks: Boolean(from) && !wrong && !act && !heroSkillSpec?.isUlti && !effectiveClear && hashSeed(exchangeKey) % 3 === 0 && (timeline?.hitAt.length ?? 0) > 2,
+      };
+      duel.fx.current?.clear();
+      setCounterArmed(!wrong && tags.includes('parry') && !effectiveClear);
+      if (act) audioManager.playBattleCue(act);
+      exchangeStartRef.current = { key: exchangeKey, at: performance.now() + (act ? PRELUDE_MS[act] : 0) };
       bossReelRef.current = { at: -Infinity, index: 0, struck: false, spans: bossSpans(playMs, bossUltimate, wrong) };
       setSettledExchangeKey((cur) => (cur === exchangeKey ? null : cur));
     }
@@ -1529,6 +1668,7 @@ export default function VocabularyScene({
       paintMarks(now);
     };
     let slowUntil = 0;
+    let lastPrelude: { heroX: number; bossX: number } | null = null;
     let prevNow = started;
     // From the ultimate's last blow on, the effects (authored at 30 Hz, and the heaviest frames of the fight) are sent
     // on 30 Hz steps only. The hero and boss keep moving every frame: locking them to 30 Hz too made the hero's run
@@ -1705,8 +1845,45 @@ export default function VocabularyScene({
         freezeUntil = 0;
         slowUntil = 0;
         lastHitSound = -1;
+        duelFromRef.current.prelude = null;
         exchangeStartRef.current.at = now - playMs;
       }
+      const { from: duelFrom, prelude } = duelFromRef.current;
+      const fxCtx = duelReady ? duelFxRef.current?.getContext('2d') : null;
+      if (prelude && duelFrom && now < exchangeStartRef.current.at) {
+        const ms = PRELUDE_MS[prelude] - (exchangeStartRef.current.at - now);
+        const look = PRELUDE_LOOK[prelude];
+        const act = preludeAt(prelude, ms);
+        const { width } = arenaSizeRef.current;
+        const front = duelFrom.heroDx, middle = (bossBaseX - heroBaseX) * width + duelFrom.bossDx;
+        const heroX = act.past > 0 ? front + (middle - front) * act.past : front + (duelFrom.lungeDx - front) * act.lunge;
+        if (heroEl) setTransform(heroEl, `translate3d(${heroX.toFixed(2)}px, 0px, 0)`);
+        if (bossEl) setTransform(bossEl, `translate3d(${(duelFrom.bossDx + act.thrown * bossWidthPx).toFixed(2)}px, 0px, 0)`);
+        duelBossRef.current = act.boss;
+        drawBossFrame(now);
+        const ctx = heroCanvasRef.current?.getContext('2d');
+        if (ctx) drawHeroCombatSprite(ctx, { studentName: studentName || 'Hộ vệ', form: actorForm, pose: 'idle', warriorId: actorWarriorId, frame: 0, duelFrame: act.hero, mirror: act.turned });
+        heroDirty = true;
+        const share = (ms - PRELUDE_FREEZE_MS) / (PRELUDE_MS[prelude] - PRELUDE_FREEZE_MS);
+        if (!duelFromRef.current.cued && (look.fxAt === 0 || share >= look.fxAt)) {
+          duelFromRef.current.cued = true;
+          const onBoss = prelude === 'counter' || prelude === 'break';
+          spentFx(look.fx, onBoss ? heroBaseX * width + middle : duelFrom.contactX, duelFrom.contactY, look.color);
+        }
+        if (fxCtx) duel.fx.current?.draw(fxCtx, now);
+        prevNow = now;
+        rafId = requestAnimationFrame(tick);
+        // What follows starts from where this ends.
+        lastPrelude = { heroX, bossX: duelFrom.bossDx + act.thrown * bossWidthPx };
+        return;
+      }
+      if (lastPrelude && duelFrom) {
+        duelFromRef.current.from = { ...duelFrom, heroDx: lastPrelude.heroX, bossDx: lastPrelude.bossX };
+        duelFromRef.current.passed = prelude === 'counter';
+        lastPrelude = null;
+      }
+      duelBossRef.current = null;
+      if (fxCtx) duel.fx.current?.draw(fxCtx, now);
       // Hit-stop and the short ultimate impact slow-down are pushed into the stored start, so the exchange clock
       // resumes smoothly instead of jumping ahead while the fighters hold or move in slow motion.
       if (prevNow < freezeUntil) exchangeStartRef.current.at += Math.min(now, freezeUntil) - prevNow;
@@ -1775,6 +1952,15 @@ export default function VocabularyScene({
       let heroDx = (snapshot.heroX - heroBaseX) * width;
       let heroDy = snapshot.heroYOffset * height;
       let hurtFrame: HurtFrame | null = null;
+      let duelHero: DuelFrame | null = null;
+      const start = duelFromRef.current;
+      // Out of the duel into the exchange: whoever stood in the middle stays there until the exchange catches up.
+      const carry = start.from && progress < 1 ? Math.min(1, Math.max(0, 1 - (elapsed - 160) / 220)) : 0;
+      if (start.from && carry > 0) {
+        if (!wrong && !ultiMove && !start.passed && heroDx < start.from.heroDx) heroDx = Math.max(heroDx, start.from.heroDx * carry);
+        else if (!wrong && !ultiMove && !start.passed) start.passed = true;
+        else if (wrong || ultiMove || prelude === 'counter') heroDx += (start.from.heroDx - (prelude === 'counter' ? heroDx : 0)) * carry * carry;
+      }
       if (wrong) {
         let hurt = heroHurtRef.current;
         const blows = snapshot.hitIndex;
@@ -1794,9 +1980,13 @@ export default function VocabularyScene({
           heroDy = 0;
         } else if (blows > 0) {
           hurtFrame = hurtFrameInAir(c);
-        } else if (snapshot.heroPose === 'stunned') hurtFrame = HERO_BRACED;
+        } else if (snapshot.heroPose === 'stunned') {
+          // Out of the duel its guard is knocked aside first.
+          if (start.from) duelHero = duelFrame('broken', elapsed / 420);
+          else hurtFrame = HERO_BRACED;
+        }
       }
-      const bossDx = (snapshot.bossX - bossBaseX) * width;
+      const bossDx = (snapshot.bossX - bossBaseX) * width + (start.from ? start.from.bossDx * carry * carry : 0);
       const bossDy = snapshot.bossYOffset * height;
 
       if (heroEl) {
@@ -1834,6 +2024,7 @@ export default function VocabularyScene({
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
       if (progress < 1) {
         setPoseState(snapshot.heroPose, snapshot.bossPose, nextStep, true);
+        if (start.blocks && reel.index === 1 && now - reel.at < BOSS_BLOCK_MS) duelBossRef.current = duelFrame('block', 1);
         drawBossFrame(now);
       }
 
@@ -1856,6 +2047,7 @@ export default function VocabularyScene({
         // Turned away only when the ultimate ends on the full closing pose.
         mirror: posing && ultiTurnAway,
         hurtFrame,
+        duelFrame: duelHero,
         gatherFrame: gathering && fromGather ? gatherFrameAt(SPIN_MS + elapsed) : null,
       };
       const heroCtx = heroCanvas?.getContext('2d');
@@ -1903,7 +2095,7 @@ export default function VocabularyScene({
           layer.appendChild(label);
           while (layer.childElementCount > 6) layer.firstElementChild?.remove();
         }
-        if (!wrong && !accentSoundPlayed && (accent === 'parry' || accent === 'mastered' || (accent === 'finish' && snapshot.hitIndex === timeline?.hitAt.length))) {
+        if (!wrong && !accentSoundPlayed && ((accent === 'parry' && prelude !== 'parry') || accent === 'mastered' || (accent === 'finish' && snapshot.hitIndex === timeline?.hitAt.length))) {
           audioManager.playBattleCue(accent);
           accentSoundPlayed = true;
         }
@@ -1922,6 +2114,12 @@ export default function VocabularyScene({
         }
         const lastBlow = wrong || snapshot.hitIndex === timeline?.hitAt.length;
         if (lastBlow) strikeMarks(now);
+        if (arenaBox && bossBox && !skipped) {
+          const at = { x: bossBox.left - arenaBox.left + bossBox.width * 0.42 + bossDx, y: bossBox.top - arenaBox.top + bossBox.height * 0.55 + bossDy };
+          if (start.blocks && snapshot.hitIndex === 1) spentFx('clash', at.x, at.y, warriorColor);
+          // On a streak, or typed in rhythm, the style leaves its own mark a beat after the last blow.
+          else if (lastBlow && !wrong && !ultiMove && (rhythmFlow || streak >= 3)) spentFx(`echo-${fightStyle}`, at.x, at.y, warriorColor);
+        }
         if (!wrong && !reducedMotion && !skipped) {
           recoilPx = lastBlow ? (ultiMove ? RECOIL_PX.ulti : RECOIL_PX.finisher) : RECOIL_PX.hit;
           // Thrown back in the very frame the blow lands; it holds there through the hit-stop, then settles.
@@ -2016,6 +2214,8 @@ export default function VocabularyScene({
         pendingVerdictRef.current = skipped ? 'ok' : frameGuardRef.current.endExchange();
         resetTransforms();
         vfx?.clear();
+        if (duelReady) duel.fx.current?.clear();
+        if (fxCtx) duel.fx.current?.draw(fxCtx, now);
         fallApart();
         // The CSS flip back to idle (driving off) and the re-render for wear / the next word would otherwise all land
         // in this one frame: after a long ultimate that read as a final hitch. State work moves one frame later.
@@ -2095,6 +2295,7 @@ export default function VocabularyScene({
       for (const timer of Array.from(pendingCutInTimers)) clearTimeout(timer);
       pendingCutInTimers.clear();
       resetTransforms();
+      duelBossRef.current = null;
       vfx?.clear();
       setDriving(false);
     };
@@ -2118,7 +2319,8 @@ export default function VocabularyScene({
         data-phase2={phaseTwo || undefined}
         data-shadow={shadowBoss || undefined}
         data-replay={slowMotion || undefined}
-        data-dodge={dodgeFx ? true : undefined}
+        data-dodge={dodgeFx && !duelReady ? true : undefined}
+        data-moment={duelling && moment ? moment : undefined}
         data-low-hearts={lowHearts || undefined}
         data-phase-entry={phaseFx ? true : undefined}
         data-overtake={raceLine ? true : undefined}
@@ -2126,6 +2328,7 @@ export default function VocabularyScene({
         <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
         {/* A hero's domain during its ultimate: above the backdrop, below the fighters. */}
         <canvas ref={domainRef} className={styles.domain} aria-hidden="true" />
+        <span className={styles.momentVeil} aria-hidden="true" />
 
         <p className={styles.progress}>
           {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
@@ -2206,7 +2409,7 @@ export default function VocabularyScene({
           className={styles.actors}
           aria-hidden="true"
         >
-          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-hurt={heroDown || undefined} data-gather={powering || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
+          <div ref={heroContainerRef} data-battle-hero data-pose={heroPose} data-form={replay ? actorForm : shown.form} data-evo={evoNow ? shown.form : undefined} data-aura={auraColor ? true : undefined} data-knocked={knockedDown || undefined} data-hurt={heroDown || undefined} data-gather={powering || duelling || undefined} data-ulti={promoting || undefined} data-transforming={transformFx ? true : undefined} data-flow={streak >= 3 ? Math.min(3, Math.floor(streak / 5) + 1) : undefined} className={styles.hero}>
             <HeroCombatCharacter
               studentName={studentName || 'Hộ vệ'}
               form={replay ? actorForm : shown.form}
@@ -2216,7 +2419,7 @@ export default function VocabularyScene({
               typing={phase === 'typing'}
               className={styles.heroSprite}
               canvasRef={heroCanvasRef}
-              driven={driving || heroHurting || knockedDown || powering || (exchangePending && fromGather)}
+              driven={driving || heroHurting || knockedDown || powering || duelling || (exchangePending && fromGather)}
             />
             {effectivePhase === 'listening' && !driving && !reducedMotion && (
               <span className={styles.listenWave} aria-hidden="true">
@@ -2231,7 +2434,7 @@ export default function VocabularyScene({
             {evoNow && <span className={styles.evoAura} data-tier={awakened && shown.form >= 4 ? 5 : shown.form} style={{ '--evo-c1': evoNow.c1, '--evo-c2': evoNow.c2 } as CSSProperties} />}
             {cleared[1] && <span className={styles.energyShield} />}
           </div>
-          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-roblox3d={!classic && getBattleTuning().heroArtStyle === 'roblox3d' || undefined} data-charging={charging || undefined} data-charge-style={charging && parryCharge ? chargeStyleOf(parryCharge.key + stage.id) : undefined} data-cleared={!driving && isStageClear && lastClearedStageRef.current === stageIndex && !isGhostMode || undefined} className={styles.monster}>
+          <div ref={bossContainerRef} data-battle-boss data-pose={bossPose} data-hp={bossHpState} data-roblox3d={!classic && getBattleTuning().heroArtStyle === 'roblox3d' || undefined} data-duel={duelling || undefined} data-charging={charging || undefined} data-charge-style={charging && parryCharge ? chargeStyleOf(parryCharge.key + stage.id) : undefined} data-cleared={!driving && isStageClear && lastClearedStageRef.current === stageIndex && !isGhostMode || undefined} className={styles.monster}>
             {isGhostMode && ghostOpponent ? (
               <div className={styles.ghostActor}>
                 <HeroCombatCharacter
@@ -2254,6 +2457,7 @@ export default function VocabularyScene({
                   </span>
                 )}
                 <canvas ref={bossRef} width={classic ? 64 : 96} height={classic ? 48 : 72} className={styles.bossSprite} data-hd={classic ? undefined : true} />
+                {duelling && moment === 'break' && <span className={styles.weakCore} />}
                 <canvas ref={marksRef} width={MARK_CANVAS.w} height={MARK_CANVAS.h} className={styles.bossMarks} aria-hidden="true" />
               </>
             )}
@@ -2279,6 +2483,7 @@ export default function VocabularyScene({
         )}
 
         <BattleVfxCanvas ref={vfxRef} warriorId={actorWarriorId} bossId={stage.id} fx={fxTuning} domainCanvas={domainRef} />
+        <canvas ref={duelFxRef} width={DUEL_FX.w} height={DUEL_FX.h} className={styles.duelFx} aria-hidden="true" />
         <div ref={damageRef} className={styles.damageLayer} aria-hidden="true" />
         <div ref={ultiFxRef} className={styles.ultiFx} aria-hidden="true" />
         {overlay}
@@ -2308,7 +2513,8 @@ export default function VocabularyScene({
               Gõ đúng để phản đòn
               <i className={styles.parryTimer} style={{ animationDuration: parryCharge.windowMs + 'ms' }} />
             </span>
-          ) : raceLine ? <span key={raceLine.id} className={styles.momentLabel}>{raceLine.text}</span>
+          ) : duelling && moment && MOMENT_CUE[moment] ? <span key={moment} className={styles.chargeCue} style={{ color: MOMENT_COLOR[moment] }}>{MOMENT_CUE[moment]}</span>
+            : raceLine ? <span key={raceLine.id} className={styles.momentLabel}>{raceLine.text}</span>
             : slowMotion && highlightCaption ? <span className={styles.momentLabel}>{highlightCaption}</span>
             : null}
         </div>

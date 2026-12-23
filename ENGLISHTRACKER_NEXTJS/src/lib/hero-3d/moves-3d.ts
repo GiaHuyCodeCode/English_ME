@@ -7,6 +7,7 @@ import { applyBodyKey } from './body-motion-3d';
 import { bossKey, bossSlotAt, type BossFrame } from './boss-poses-3d';
 import { hurtKey, hurtSlotAt, type HurtFrame, type HurtStyle } from './hero-hurt-3d';
 import { gatherKey, gatherSlotAt, type GatherFrame } from './hero-gather-3d';
+import { bossDuelKey, duelOrbs, duelSlotAt, heroDuelKey, type BossDuelAct, type DuelFrame, type HeroDuelAct } from './duel-3d';
 import { BACKDASH_KEYS, DASH_KEYS, GUARD, LANDING, TUCK, airborne, blendKeys, familyOf, mirrorKey, strikeKey, type CombatKey } from './combat-keys-3d';
 
 export interface Pose3DContext {
@@ -33,6 +34,8 @@ export interface Pose3DContext {
   hurt?: { style: HurtStyle; frame: HurtFrame };
   /** A hero one answer from its ultimate: spinning its weapon, then gathering power. */
   gather?: { style: HurtStyle; frame: GatherFrame };
+  /** Fighting on between two answers: a hero by its weapon's style, a boss by its own body as well. */
+  duel?: { style: HurtStyle; bossId?: Boss3DId; frame: DuelFrame };
 }
 
 /** Height of the body's middle above the hips: the back flip turns about it. */
@@ -123,6 +126,18 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
     for (const orb of [rig.handOrbL, rig.handOrbR]) {
       orb.visible = k.orbs > 0;
       if (k.orbs > 0) orb.scale.setScalar(k.orbs);
+    }
+    return;
+  }
+
+  if (ctx.duel) {
+    const { style, bossId, frame: f } = ctx.duel;
+    const u = duelSlotAt(f);
+    applyBodyKey(rig, bossId ? bossDuelKey(bossId, style, f.act as BossDuelAct, u) : heroDuelKey(style, f.act as HeroDuelAct, u));
+    const orbs = duelOrbs(style, f.act);
+    for (const orb of [rig.handOrbL, rig.handOrbR]) {
+      orb.visible = orbs > 0;
+      if (orbs > 0) orb.scale.setScalar(orbs);
     }
     return;
   }

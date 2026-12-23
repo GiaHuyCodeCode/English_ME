@@ -2180,6 +2180,8 @@ export function DictationBlock({
         eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
         phase={phase}
         battleMode={battleMode}
+        keysTyped={(answers[currentKey] || '').length}
+        weakPoint={isWeakPoint && !hasCorrectedLocally[currentKey]}
         completed={roundBattleCompleted.size}
         total={battleCards.length}
         seals={seals}

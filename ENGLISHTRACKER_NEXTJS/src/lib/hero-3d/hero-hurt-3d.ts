@@ -31,7 +31,7 @@ interface HurtBody {
   kneel: BodyKey;
 }
 
-const BODIES: Record<HurtStyle, HurtBody> = {
+export const HURT_BODIES: Record<HurtStyle, HurtBody> = {
   // Catches itself on the sword.
   blade: {
     give: 1,
@@ -85,7 +85,7 @@ const FLOORED_AT = 0.215;
 
 /** The body of a hero at `u` (0..1) of an act. `kind`: which blow of a reel; in the air, 1 falls on its back. */
 export function hurtKey(style: HurtStyle, act: HurtAct, u: number, kind = 0): BodyKey {
-  const b = BODIES[style];
+  const b = HURT_BODIES[style];
   const t = clamp(u);
   switch (act) {
     case 'reel': {

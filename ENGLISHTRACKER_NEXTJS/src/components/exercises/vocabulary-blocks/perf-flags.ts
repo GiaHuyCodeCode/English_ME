@@ -1,8 +1,8 @@
-// Diagnostic switches for finding what stalls a phone: `?kill=px` (or fx, vec, boss, hero) turns that part of the
+// Diagnostic switches for finding what stalls a phone: `?kill=px` (or fx, vec, boss, hero, duel) turns that part of the
 // battle off for this tab, `?kill=0` turns them all back on. Several can be listed: `?kill=px,fx`. Never set by the app.
 let cached: Set<string> | null = null;
 
-export function killed(part: 'px' | 'fx' | 'vec' | 'boss' | 'hero' | 'glow' | 'flip' | 'tts' | 'music' | 'sfx'): boolean {
+export function killed(part: 'px' | 'fx' | 'vec' | 'boss' | 'hero' | 'glow' | 'flip' | 'tts' | 'music' | 'sfx' | 'duel'): boolean {
   if (typeof window === 'undefined') return false;
   if (!cached) {
     let raw = new URLSearchParams(window.location.search).get('kill');
