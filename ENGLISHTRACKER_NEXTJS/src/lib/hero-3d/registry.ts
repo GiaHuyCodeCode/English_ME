@@ -25,6 +25,7 @@ import { bossWarmFrames, type BossFrame } from './boss-poses-3d';
 import { bodyFrameKey, gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
 import { BOSS_DUEL_ACTS, HERO_DUEL_ACTS, duelWarmFrames, type DuelFrame } from './duel-3d';
 import { clipLine, type WeaponLine } from './duel-contact';
+import { cheerWarmFrames, laughOf, type CheerFrame } from './hero-cheer-3d';
 import { hurtStill, hurtStyleOf, hurtWarmFrames, type HurtFrame } from './hero-hurt-3d';
 import { familyOf } from './combat-keys-3d';
 import type { DanceJoints } from './dances-3d';
@@ -398,6 +399,8 @@ export interface DrawHero3DOptions {
   gatherFrame?: GatherFrame | null;
   /** Either fighter in the duel that goes on between answers; wins over `pose`. */
   duelFrame?: DuelFrame | null;
+  /** The hero celebrating a win; wins over `pose`. With `useBake: false` the slot may lie between two frames. */
+  cheerFrame?: CheerFrame | null;
   /** Audition: joint angles of the standing hero mid-dance. */
   danceJoints?: DanceJoints;
   /** Hero Living Rhythm: idle/groove joint angles. */
@@ -462,7 +465,7 @@ function render3DDirect(
   const tier = toEvolutionTier(opts.form);
   const rig = acquireRig(opts.warriorId, tier, opts.bossId);
 
-  const isIdleFront = opts.pose === 'idle' && !opts.move && !opts.bossFrame && !opts.hurtFrame && !opts.gatherFrame && !opts.duelFrame;
+  const isIdleFront = opts.pose === 'idle' && !opts.move && !opts.bossFrame && !opts.hurtFrame && !opts.gatherFrame && !opts.duelFrame && !opts.cheerFrame;
   const isUlti = Boolean(opts.glowEyes || opts.move === 'finisher');
   applyHero3DMoveAndPose(rig, {
     pose: opts.pose,
@@ -479,6 +482,7 @@ function render3DDirect(
     air: opts.air,
     hurt: opts.hurtFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.hurtFrame } : undefined,
     gather: opts.gatherFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.gatherFrame } : undefined,
+    cheer: opts.cheerFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), laugh: laughOf(opts.warriorId), shaft: POLEARM_WEAPON_KINDS.has((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.cheerFrame } : undefined,
     boss: opts.bossId && opts.bossFrame ? { id: opts.bossId, frame: opts.bossFrame } : undefined,
     duel: opts.duelFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), bossId: opts.bossId, frame: opts.duelFrame } : undefined,
   });
@@ -498,6 +502,14 @@ function render3DDirect(
     // Y first: a propeller turn goes round the forearm whatever the weapon's own pitch.
     socket.rotation.set(restX + (held - restX) * grip + (twirl?.x ?? 0), twirl?.y ?? 0, side * restZ * (1 - grip), 'YXZ');
     socket.scale.setScalar(twirl?.reach ?? 1);
+    // Tossed or circling: moved in the world, whichever way the arm points; back in the hand for every other pose.
+    const hand = (socket.userData.hand ??= socket.position.clone()) as THREE.Vector3;
+    socket.position.copy(hand);
+    if (twirl?.fly) {
+      rig.root.updateMatrixWorld(true);
+      const [x, y, z] = twirl.fly;
+      socket.position.copy(socket.parent!.worldToLocal(socket.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(x, y, z))));
+    }
   }
 
   // The arena's own VFX layer draws the ultimate's effects. Baking them into the sprite canvas left a visible
@@ -595,7 +607,7 @@ function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; 
   const glow = Boolean(bossId && opts.glowEyes);
   const key = bodyFrameKey(who, glow, {
     bossFrame: bossId ? opts.bossFrame : null, hurtFrame: bossId ? null : opts.hurtFrame,
-    gatherFrame: opts.gatherFrame, duelFrame: opts.duelFrame, idle: opts.frame,
+    gatherFrame: opts.gatherFrame, duelFrame: opts.duelFrame, cheerFrame: opts.cheerFrame, idle: opts.frame,
   });
   const baked = getBodyFrame(key);
   if (baked) return { canvas: baked, fresh: false };
@@ -663,6 +675,12 @@ export function warmDuelFrames(opts: Pick<DrawHero3DOptions, 'warriorId' | 'form
   return warmBodyFrames(duelWarmFrames(opts.bossId ? BOSS_DUEL_ACTS : HERO_DUEL_ACTS).map((duelFrame) => ({ ...opts, pose: 'idle' as const, duelFrame })), 120);
 }
 
+/** The celebration, painted while the last word of a boss is being typed. */
+export function warmHero3DCheerFrames(warriorId: WarriorArchetypeId | string | null | undefined, form: number, full: boolean): () => void {
+  if (!is3DHeroId(warriorId)) return () => {};
+  return warmBodyFrames(cheerWarmFrames(full).map((cheerFrame) => ({ warriorId, form, pose: 'idle' as const, cheerFrame })), 250);
+}
+
 export function drawHero3DToCanvas(
   ctx: CanvasRenderingContext2D,
   opts: DrawHero3DOptions
@@ -672,6 +690,7 @@ export function drawHero3DToCanvas(
   // Sprite canvases are redrawn in place; transparent pixels must erase the previous pose.
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
+  if (opts.cheerFrame) return opts.useBake === false ? render3DDirect(ctx, opts) : drawBodyFrame(ctx, { ...opts, hurtFrame: null, gatherFrame: null, duelFrame: null });
   if (opts.duelFrame && !opts.bossFrame && !opts.hurtFrame) return drawBodyFrame(ctx, { ...opts, gatherFrame: null });
   const hurtFrame = opts.hurtFrame ?? (opts.bossId ? null : hurtStill(opts.pose));
   if (!opts.bossFrame && !hurtFrame && opts.gatherFrame) {
