@@ -179,37 +179,83 @@ a.tower-back {
   vertical-align: 2px;
 }
 
-.tower-stage-scene {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid #695949;
-  border-radius: 7px;
-  background: var(--tower-panel);
-  image-rendering: pixelated;
+/* Finished run: the student's hero beside the score. */
+.tower-stage-result-hero {
+  display: flex;
+  justify-content: center;
 }
 
-.tower-stage-progress {
-  display: grid;
-  grid-template-columns: auto minmax(36px, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  max-width: 420px;
+/* Lesson in progress: no panel, one bar on the night ground. The hero stands on the line below it. */
+.tower-stage[data-working] {
+  position: relative;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(var(--tower-line), var(--tower-line)) bottom / 100% 4px no-repeat;
+}
+
+.tower-stage[data-working] .tower-stage-nav {
+  min-height: 72px;
+  flex-wrap: nowrap;
+}
+
+.tower-stage-hero {
+  position: relative;
+  align-self: flex-end;
+  flex: none;
+  width: 92px;
+  height: 72px;
+}
+
+.tower-stage-hero > span {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tower-stage-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.tower-stage-title h1 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tower-stage-title p {
+  margin-top: 2px;
+  color: var(--tower-muted);
   font-size: 0.875rem;
 }
 
-.tower-stage-progress progress {
+.tower-stage-percent {
+  color: var(--tower-gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tower-stage-line {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
   width: 100%;
-  height: 8px;
+  height: 4px;
   appearance: none;
   border: 0;
   background: var(--tower-line);
   color: var(--tower-gold);
 }
 
-.tower-stage-progress progress::-webkit-progress-bar { background: var(--tower-line); }
-.tower-stage-progress progress::-webkit-progress-value { background: var(--tower-gold); }
-.tower-stage-progress progress::-moz-progress-bar { background: var(--tower-gold); }
+.tower-stage-line::-webkit-progress-bar { background: var(--tower-line); }
+.tower-stage-line::-webkit-progress-value { background: var(--tower-gold); }
+.tower-stage-line::-moz-progress-bar { background: var(--tower-gold); }
 
 /* Finished run: the room header becomes the score board. */
 .tower-result {
@@ -314,8 +360,7 @@ a.tower-back {
   border-color: hsl(var(--border-strong));
 }
 
-.tower-stage-compact-title,
-.tower-stage-bar-title {
+.tower-stage-compact-title {
   display: none;
 }
 
@@ -339,58 +384,30 @@ a.tower-back {
     gap: 10px;
   }
 
-  .tower-stage-scene {
-    width: min(100%, 285px);
-  }
-
-  /* A lesson in progress on a phone: one bar (back, title, help, sound) and a thin progress line. */
-  .tower-stage[data-working] {
-    padding: 8px;
-  }
-
   .tower-stage[data-working] .tower-stage-nav {
-    flex-wrap: nowrap;
-    gap: 8px;
+    min-height: 60px;
+    gap: 6px;
   }
 
-  .tower-stage[data-working] .tower-stage-bar-title {
-    display: -webkit-box;
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.25;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  .tower-stage[data-working] :is(.tower-back-label, .tower-stage-scene, .tower-kicker, .tower-stage-body .tower-info, .tower-stage-progress label) {
+  .tower-stage[data-working] :is(.tower-back-label, .tower-stage-title p) {
     display: none;
   }
 
-  .tower-stage[data-working] .tower-stage-body .tower-heading {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .tower-stage-hero {
+    width: 66px;
+    height: 60px;
   }
 
-  .tower-stage[data-working] .tower-stage-body,
-  .tower-stage[data-working] .tower-stage-body > div {
-    margin: 0;
+  .tower-stage-hero > span {
+    zoom: 0.78;
   }
 
-  .tower-stage[data-working] .tower-stage-progress {
-    grid-template-columns: minmax(36px, 1fr) auto;
-    max-width: none;
-    margin: 8px 4px 0;
+  .tower-stage-title h1 {
+    font-size: 1rem;
   }
 
-  /* Phones: the score board drops the room picture, and retry / lobby stay under the thumb on a long result page. */
-  .tower-stage[data-result="true"] .tower-stage-scene,
+  /* Phones: the score board drops the hero, and retry / lobby stay under the thumb on a long result page. */
+  .tower-stage-result-hero,
   .tower-result-actions kbd {
     display: none;
   }
