@@ -4,7 +4,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
-import { cheerJoints, shameJoints } from '@/lib/hero-3d/dances-3d';
+import { CHEER_SEC, cheerJoints, LEVEL_UP_SWAP_SEC, shameJoints } from '@/lib/hero-3d/dances-3d';
 import { judgmentText, songTimeSec } from '@/lib/pvp/audition';
 import { formationSlots } from '@/lib/pvp/formation';
 import { formForStreak } from '@/lib/pvp/hero-level';
@@ -74,10 +74,10 @@ export function AuditionStage({
   }, [wrongKey]);
 
   const newest = a?.feed[0];
-  // A hero who just typed the word right celebrates on their own, whatever the group is dancing.
-  const cheerRef = useRef<Record<string, { at: number; perfect: boolean }>>({});
+  // A hero who typed a GOOD word pumps a fist on their own; a PERFECT only gets the ring behind the hero.
+  const goodAtRef = useRef<Record<string, number>>({});
   useEffect(() => {
-    if (newest && newest.judgment !== 'MISS') cheerRef.current[newest.playerId] = { at: Date.now(), perfect: newest.judgment === 'PERFECT' };
+    if (newest?.judgment === 'GOOD') goodAtRef.current[newest.playerId] = Date.now();
   }, [newest?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!newest) return;
@@ -123,17 +123,28 @@ export function AuditionStage({
   const formChanges = useFormChanges(a?.streaks);
   const streakRef = useRef<Record<string, number>>({});
   streakRef.current = a?.streaks ?? {};
+  // The form each hero was last drawn in, and when it last levelled up: only a level-up makes a hero spin.
+  const levelRef = useRef<Record<string, { form: number; before: number; upAt: number }>>({});
   const draw = (ctx: CanvasRenderingContext2D, player: PvpRoomPlayer) => {
     const heroId = player.heroId;
     if (!is3DHeroId(heroId)) return;
     const t = songTimeSec(songStartedAt, Date.now());
+    const id = player.studentId;
+    const form = formForStreak(streakRef.current[id] ?? 0);
+    const level = (levelRef.current[id] ??= { form, before: form, upAt: 0 });
+    if (form > level.form) { level.before = level.form; level.upAt = Date.now(); }
+    if (form < level.form) level.upAt = 0;
+    level.form = form;
+    const sinceUp = (Date.now() - level.upAt) / 1000;
+    const wrong = wrongRef.current[id];
     drawHero3DToCanvas(ctx, {
-      warriorId: heroId, form: formForStreak(streakRef.current[player.studentId] ?? 0), pose: 'idle', time: t, useBake: false, noWeapon: true,
+      // The new look appears while the spinning hero has its back to the audience.
+      warriorId: heroId, form: !wrong && sinceUp < LEVEL_UP_SWAP_SEC ? level.before : form, pose: 'idle', time: t, useBake: false, noWeapon: true,
       danceJoints: ((): ReturnType<typeof choreoJoints> => {
-        if (wrongRef.current[player.studentId]) return shameJoints(t);
+        if (wrong) return shameJoints(t);
         const base = choreoJoints(choreo, t, bpm);
-        const cheer = cheerRef.current[player.studentId];
-        return cheer ? cheerJoints(base, (Date.now() - cheer.at) / 1000, cheer.perfect) : base;
+        if (sinceUp < CHEER_SEC.levelUp) return cheerJoints(base, sinceUp, 'levelUp');
+        return cheerJoints(base, (Date.now() - (goodAtRef.current[id] ?? 0)) / 1000, 'good');
       })(),
     });
   };

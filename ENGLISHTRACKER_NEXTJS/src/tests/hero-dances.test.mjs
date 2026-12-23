@@ -3,7 +3,7 @@ import test from 'node:test';
 import { applyHero3DMoveAndPose } from '../lib/hero-3d/moves-3d.ts';
 import { lowestPoint } from '../lib/hero-3d/body-motion-3d.ts';
 import { createSharedHero3DSkeleton } from '../lib/hero-3d/skeleton.ts';
-import { cheerJoints, CHEER_SEC, DANCE_COUNT, DANCE_NAMES, danceStyleForSeat, KPOP_NAMES, mixJoints, naturalJoints } from '../lib/hero-3d/dances-3d.ts';
+import { cheerJoints, CHEER_SEC, LEVEL_UP_SWAP_SEC, DANCE_COUNT, DANCE_NAMES, danceStyleForSeat, KPOP_NAMES, mixJoints, naturalJoints } from '../lib/hero-3d/dances-3d.ts';
 
 const BPM = 96;
 const LOOP = (8 * 60) / BPM;
@@ -60,7 +60,12 @@ test('the shame pose looks down, shakes the head and puts hands on hips', async 
   const yaws = [];
   for (let t = 0; t < 2; t += 0.05) {
     const j = shameJoints(t);
-    assert.ok(j.head[0] >= 0.3, 'head tilted down');
+    assert.ok(j.spine[0] + j.head[0] >= 0.4, 'face turned to the floor');
+    // The chin (bottom front edge of the head) seen from the chest, whose front is at 0.19 before any gear.
+    applyHero3DMoveAndPose(rig, { pose: 'idle', dance: j });
+    rig.root.updateMatrixWorld(true);
+    const chin = rig.chest.worldToLocal(rig.head.localToWorld(rig.head.position.clone().set(0, -0.38, 0.38)));
+    assert.ok(chin.z > 0.25, `chin sinks into the chest: ${chin.z}`);
     assert.ok(j.armL[1] > 0.4 && j.armR[1] < -0.4, 'hands on hips');
     assert.ok(j.hipsY < 0.68, 'slumped');
     for (const v of flat(j)) assert.ok(Number.isFinite(v) && Math.abs(v) <= 3.2);
@@ -122,13 +127,18 @@ test('mixing two poses starts at one, ends at the other and takes a raised arm t
 });
 
 test('a cheer leaves the dance and lands back in it without a jump', () => {
-  for (const perfect of [true, false]) {
-    const end = perfect ? CHEER_SEC.perfect : CHEER_SEC.good;
+  for (const kind of ['levelUp', 'good']) {
+    const end = CHEER_SEC[kind];
     let prev = points(naturalJoints(5, 0, BPM));
     for (let t = 1 / 60; t < end + 0.1; t += 1 / 60) {
-      const cur = points(cheerJoints(naturalJoints(5, t, BPM), t, perfect));
+      const cur = points(cheerJoints(naturalJoints(5, t, BPM), t, kind));
       assert.ok(gap(prev, cur) < 0.35, `jump ${gap(prev, cur)} at ${t}`);
       prev = cur;
     }
   }
+});
+
+test('a level-up changes the form while the hero has its back to the audience', () => {
+  const { rootYaw } = cheerJoints(naturalJoints(5, 0, BPM), LEVEL_UP_SWAP_SEC, 'levelUp');
+  assert.ok(Math.abs(Math.abs(rootYaw) - Math.PI) < 0.01, `faces ${rootYaw}`);
 });

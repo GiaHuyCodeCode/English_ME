@@ -162,15 +162,16 @@ export function naturalJoints(style: number, timeSec: number, bpm: number): Danc
 
 /**
  * Audition: the pose of a hero who just typed a wrong word. They drop out of the shared dance, put their hands on
- * their hips, look at the floor and shake their head. Independent of the song tempo.
+ * their hips, look at the floor and shake their head. Independent of the song tempo. The bow comes from the trunk: the
+ * head turns about its own middle, so nodding it far down sinks the chin into the chest.
  */
 export function shameJoints(timeSec: number): DanceJoints {
   const shake = Math.sin(timeSec * Math.PI * 2 * 2.2);
   return {
     rootYaw: 0,
     hipsY: REST_Y - 0.03,
-    spine: [0.16, 0, 0],
-    head: [0.5, 0.55 * shake, 0],
+    spine: [0.4, 0, 0],
+    head: [0.12, 0.55 * shake, 0],
     armL: [-0.35, 0.7, -0.75],
     armR: [-0.35, -0.7, 0.75],
     legL: [0, 0, -0.06],
@@ -180,23 +181,27 @@ export function shameJoints(timeSec: number): DanceJoints {
   };
 }
 
-/** How long a hero celebrates a right word: a spin and two jumps for a PERFECT, a fist pump and a hop for a GOOD. */
-export const CHEER_SEC = { perfect: 1.5, good: 0.95 } as const;
+/** How long a hero celebrates: a spin and two jumps for a level-up, a fist pump and a hop for a GOOD. */
+export const CHEER_SEC = { levelUp: 1.5, good: 0.95 } as const;
+/** The part of the level-up celebration the spin takes. */
+const SPIN_SHARE = 0.7;
+/** Seconds into the level-up spin when the hero's back faces the audience: the moment to change its form. */
+export const LEVEL_UP_SWAP_SEC = (CHEER_SEC.levelUp * SPIN_SHARE) / 2;
 
 /**
- * A hero's own celebration of the word they just typed right, laid over whatever the group is dancing: they throw their
- * arms up, jump (a PERFECT also spins once round) and land back into the dance. `since` is seconds since the judgment.
+ * A hero's own celebration, laid over whatever the group is dancing: they throw their arms up, jump (a level-up also
+ * spins once round) and land back into the dance. `since` is seconds since it began.
  */
-export function cheerJoints(base: DanceJoints, since: number, perfect: boolean): DanceJoints {
-  const length = perfect ? CHEER_SEC.perfect : CHEER_SEC.good;
+export function cheerJoints(base: DanceJoints, since: number, kind: keyof typeof CHEER_SEC): DanceJoints {
+  const length = CHEER_SEC[kind];
   if (since < 0 || since >= length) return base;
   const k = since / length;
   // Up fast, held, then eased back into the dance over the last fifth.
   const w = Math.min(1, k / 0.1) * (k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1);
   const hop = (n: number) => Math.abs(Math.sin(Math.PI * k * n));
-  const pose: DanceJoints = perfect
+  const pose: DanceJoints = kind === 'levelUp'
     ? {
-        rootYaw: TAU * (k < 0.7 ? 0.5 - 0.5 * Math.cos(Math.PI * (k / 0.7)) : 1),
+        rootYaw: TAU * (k < SPIN_SHARE ? 0.5 - 0.5 * Math.cos(Math.PI * (k / SPIN_SHARE)) : 1),
         hipsY: REST_Y + 0.15 * hop(2),
         spine: [-0.12, 0, 0],
         head: [-0.25, 0, 0],
