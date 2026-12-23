@@ -53,7 +53,7 @@ export interface DuelLoopOptions {
 
 /** Poses change at most this often: 20 a second reads as hand-drawn, and spares a phone. */
 const POSE_MS = 48;
-/** How fast the fighters settle into a new distance. */
+/** How fast the reach settles when other weapons are about to meet, and the ground won in a lock. */
 const GLIDE_MS = 95;
 /** Closest the two middles may come, as a share of the boss's width. */
 const BODY_GAP = 0.4;
@@ -115,7 +115,10 @@ export function useDuelLoop(options: DuelLoopOptions) {
     let raf = 0;
     let last = 0;
     let since = 0;
-    let sep = -1;
+    /** How far in from its own spot a fighter stands when the weapons touch half way, px. */
+    let reach = -1;
+    let heroX = 0;
+    let bossX = 0;
     let push = 0;
     let jolt = 0;
     let posedAt = 0;
@@ -143,16 +146,19 @@ export function useDuelLoop(options: DuelLoopOptions) {
       const shot = director.current!.tick(now, { ...input, bossBusy, apart: input.apart || bossBusy || o.heroBusy });
       const met = contact(shot.pair);
       if (!met) return;
-      const goal = met.sep + (box.home - met.sep) * shot.gap;
-      if (sep < 0) sep = box.home;
       const glide = 1 - Math.exp(-dt / GLIDE_MS);
-      sep += (goal - sep) * glide;
+      const settle = 1 - Math.exp(-dt / shot.settle);
+      const goal = (box.home - met.sep) / 2;
+      reach = reach < 0 ? goal : reach + (goal - reach) * glide;
+      heroX += (shot.heroIn * reach - heroX) * settle;
+      bossX += (shot.bossIn * reach - bossX) * settle;
       push += (shot.push * PUSH_SHARE * box.width - push) * glide;
       jolt = Math.max(0, jolt - dt / 110);
-      const shake = jolt * 1.6 * Math.sin(now / 9);
-      const inward = (box.home - sep) / 2;
-      const heroDx = o.heroBusy ? 0 : inward + push;
-      const bossDx = -inward + push;
+      // Arms straining against each other never keep quite still.
+      const strain = shot.hero.act === 'lock' ? 0.7 * Math.sin(now / 17) : 0;
+      const shake = jolt * 1.6 * Math.sin(now / 9) + strain;
+      const heroDx = o.heroBusy ? 0 : heroX + push;
+      const bossDx = push - bossX;
       if (!o.heroBusy) o.move(heroEl, `translate3d(${(heroDx + shake).toFixed(2)}px, 0px, 0)`);
       o.move(bossEl, `translate3d(${(bossDx - shake).toFixed(2)}px, 0px, 0)`);
       from = { heroDx, bossDx, contactX: box.hero + heroDx + met.x, contactY: met.y, lungeDx: Math.max(heroDx, box.home + bossDx - (contact('aim') ?? met).sep) };
@@ -169,10 +175,12 @@ export function useDuelLoop(options: DuelLoopOptions) {
       for (const cue of shot.cues) {
         if (cue === 'key' && shot.gap > 0.25) continue;
         jolt = 1;
-        const at = cue === 'slam' ? { x: bossEl.offsetLeft + bossDx - box.bossBox.w * 0.15, y: box.bossBox.top + box.bossBox.h * 0.9 } : { x: from.contactX, y: from.contactY };
+        // Whoever is thrown off kicks up the floor.
+        const thrown = shot.hero.act === 'shoved' ? { x: box.hero + heroDx, y: box.heroBox.top + box.heroBox.h * 0.92 } : { x: bossEl.offsetLeft + bossDx, y: box.bossBox.top + box.bossBox.h * 0.92 };
+        const at = cue === 'shove' ? thrown : cue === 'slam' ? { x: bossEl.offsetLeft + bossDx - box.bossBox.w * 0.15, y: box.bossBox.top + box.bossBox.h * 0.9 } : { x: from.contactX, y: from.contactY };
         placeFx(o, at.x, at.y);
-        fx.current!.add(cue === 'slam' ? 'dust' : cue, now, o.color);
-        if (o.mage && cue !== 'slam' && cue !== 'key') fx.current!.add('shield', now, o.color);
+        fx.current!.add(cue === 'slam' ? 'dust' : cue === 'shove' ? 'skid' : cue, now, o.color);
+        if (o.mage && cue !== 'slam' && cue !== 'shove' && cue !== 'key') fx.current!.add('shield', now, o.color);
         o.cue(cue);
       }
       const ctx = o.fxCanvasRef.current?.getContext('2d');

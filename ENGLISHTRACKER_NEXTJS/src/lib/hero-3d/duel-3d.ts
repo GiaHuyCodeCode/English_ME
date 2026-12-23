@@ -7,7 +7,7 @@ import { BOSS_BODIES } from './boss-poses-3d';
 import { HURT_BODIES, type HurtStyle } from './hero-hurt-3d';
 import { gatherKey } from './hero-gather-3d';
 
-export type SharedAct = 'ready' | 'guard' | 'step' | 'lockIn' | 'lock' | 'swing' | 'block' | 'dodge' | 'taunt';
+export type SharedAct = 'ready' | 'guard' | 'step' | 'lockIn' | 'lock' | 'swing' | 'block' | 'dodge' | 'taunt' | 'rush' | 'recoil' | 'shove' | 'shoved';
 export type HeroDuelAct = SharedAct | 'brace' | 'deflect' | 'slip' | 'thrust' | 'broken' | 'rise' | 'ember';
 export type BossDuelAct = SharedAct | 'loom' | 'open' | 'expose' | 'fold' | 'roar';
 export type DuelAct = HeroDuelAct | BossDuelAct;
@@ -15,14 +15,14 @@ export interface DuelFrame { act: DuelAct; slot: number }
 
 /** Baked frames per act. */
 export const DUEL_FRAMES: Record<DuelAct, number> = {
-  ready: 3, guard: 4, step: 4, lockIn: 3, lock: 6, swing: 6, block: 4, dodge: 5, taunt: 6,
+  ready: 3, guard: 4, step: 4, lockIn: 3, lock: 6, swing: 6, block: 4, dodge: 5, taunt: 6, rush: 4, recoil: 3, shove: 4, shoved: 5,
   brace: 4, deflect: 5, slip: 6, thrust: 5, broken: 5, rise: 6, ember: 4,
   loom: 6, open: 5, expose: 4, fold: 4, roar: 8,
 };
 /** Acts that go round and round: their last frame leads back to the first. */
 const LOOPS: ReadonlySet<DuelAct> = new Set<DuelAct>(['guard', 'step', 'expose']);
 
-const SHARED: readonly SharedAct[] = ['guard', 'lockIn', 'lock', 'step', 'ready', 'swing', 'block', 'dodge', 'taunt'];
+const SHARED: readonly SharedAct[] = ['guard', 'lockIn', 'lock', 'rush', 'recoil', 'shove', 'shoved', 'step', 'ready', 'swing', 'block', 'dodge', 'taunt'];
 export const HERO_DUEL_ACTS: readonly HeroDuelAct[] = [...SHARED, 'brace', 'deflect', 'broken', 'slip', 'thrust', 'rise', 'ember'];
 export const BOSS_DUEL_ACTS: readonly BossDuelAct[] = [...SHARED, 'loom', 'open', 'expose', 'fold', 'roar'];
 
@@ -136,13 +136,13 @@ const aimed = (k: BodyKey, pitch: number): BodyKey => ({ ...k, wrist: pitch - k.
 interface Aim { guard: number; pressed: number; pushing: number; block: number; dodge: number; contact: number }
 const HERO_AIM: Aim = { guard: -1.85, pressed: -2.35, pushing: -2.0, block: -2.6, dodge: -1.9, contact: -1.85 };
 const BOSS_AIM: Aim = { guard: -1.75, pressed: -1.75, pushing: -1.2, block: -2.1, dodge: -1.7, contact: -1.2 };
-const withAim = (b: DuelBody, a: Aim): AimedBody => ({
-  ...b, aim: a, guard: aimed(b.guard, a.guard), pressed: aimed(b.pressed, a.pressed), pushing: aimed(b.pushing, a.pushing),
+const withAim = (b: DuelBody, a: Aim, flinch: BodyKey): AimedBody => ({
+  ...b, aim: a, flinch, guard: aimed(b.guard, a.guard), pressed: aimed(b.pressed, a.pressed), pushing: aimed(b.pushing, a.pushing),
   block: aimed(b.block, a.block), dodge: aimed(b.dodge, a.dodge),
 });
-interface AimedBody extends DuelBody { aim: Aim }
+interface AimedBody extends DuelBody { aim: Aim; flinch: BodyKey }
 
-const HERO_BODIES = Object.fromEntries(Object.entries(STYLES).map(([style, b]) => [style, withAim(b, HERO_AIM)])) as Record<HurtStyle, AimedBody>;
+const HERO_BODIES = Object.fromEntries(Object.entries(STYLES).map(([style, b]) => [style, withAim(b, HERO_AIM, HURT_BODIES[style as HurtStyle].flinch)])) as Record<HurtStyle, AimedBody>;
 
 /** A shaft lies the other way round in the hand than a blade does: turned over, its head goes where a blade's tip would. */
 const SHAFT_TURN = Math.PI + 1.45;
@@ -171,6 +171,29 @@ const shuffle = (k: BodyKey, u: number): BodyKey => {
 
 const strikeAt = (f: StrikeFamily, at: 'windup' | 'contact' | 'follow') => pose({ ...strikePose(f, at) });
 
+/** Low and drawn back over the rear leg, the weapon kept close: about to spring. */
+const coiled = (b: AimedBody): BodyKey => aimed(pose({
+  ...b.guard, lift: 0, spine: [b.guard.spine[0] + 0.12, b.guard.spine[1] - 0.35, 0], head: [b.guard.head[0] - 0.12, b.guard.head[1] + 0.25, 0],
+  armR: [b.guard.armR[0] + 0.55, b.guard.armR[1], b.guard.armR[2] + 0.2], elbowR: b.guard.elbowR - 0.35,
+  legL: [-0.95, 0, b.guard.legL[2]], kneeL: 1.3, legR: [0.15, 0, b.guard.legR[2]], kneeR: 1.35, cape: 0.1,
+}), b.aim.guard);
+/** One long stride with the whole body behind the weapon. */
+const lunging = (b: AimedBody): BodyKey => aimed(pose({
+  ...b.pushing, spine: [b.pushing.spine[0] + 0.14, b.pushing.spine[1], 0], legL: [-1.25, 0, b.pushing.legL[2]], kneeL: 0.85, legR: [1.1, 0, b.pushing.legR[2]], kneeR: 0.3, cape: 1.3,
+}), b.aim.pressed);
+/** Arms shot out straight, shoulder through. */
+const shoving = (b: AimedBody): BodyKey => aimed(pose({
+  ...b.pushing, spine: [b.pushing.spine[0] + 0.2, b.pushing.spine[1] - 0.3, 0], armR: [-1.6, b.pushing.armR[1], 0], elbowR: -0.1, armL: [-1.6, b.pushing.armL[1], b.pushing.armL[2]], elbowL: -0.1, legL: [-1.15, 0, b.pushing.legL[2]], cape: 1.1,
+}), b.aim.pushing);
+/** Thrown back on its heels, arms out for balance, in its own way of being hurt. */
+const thrownOff = (b: AimedBody): BodyKey => ({
+  ...pose({ ...blend(pose({ spine: [-0.5, 0.2, 0.05], head: [0.35, 0.1, 0], armR: [-1.35, 0, 0.75], elbowR: -0.5, armL: [-1.1, 0, -0.9], elbowL: -0.4, legL: [-0.95, 0, -0.18], kneeL: 0.35, legR: [0.2, 0, 0.2], kneeR: 1.0, cape: 1.2 }), b.flinch, 0.25), lift: 0 }), grip: 1,
+});
+/** Sliding to a halt, weight low and forward, eyes already up. */
+const skidding = (b: AimedBody): BodyKey => aimed(pose({
+  ...b.guard, lift: 0, spine: [0.5, b.guard.spine[1], 0], head: [-0.4, b.guard.head[1], 0], armL: [-0.3, 0, -0.95], elbowL: -0.35, legL: [-0.85, 0, -0.26], kneeL: 1.35, legR: [0.7, 0, 0.26], kneeR: 1.05, cape: 0.9,
+}), b.aim.guard);
+
 /** What both sides do the same way, from their own keys. */
 function sharedKey(b: AimedBody, act: SharedAct, u: number): BodyKey {
   switch (act) {
@@ -180,6 +203,20 @@ function sharedKey(b: AimedBody, act: SharedAct, u: number): BodyKey {
     case 'lockIn': return flow(b.guard, blend(b.pressed, b.pushing, 0.5), u, easeOut, 0.15);
     // Muscles against muscles: the more one-sided, the more it trembles.
     case 'lock': return shake(blend(b.pressed, b.pushing, u), 0.012 + 0.02 * Math.abs(u - 0.5), Math.round(u * 5) * 2.3);
+    case 'rush': return u < 0.4 ? flow(b.guard, coiled(b), u / 0.34, easeOut, 0.1) : flow(coiled(b), lunging(b), (u - 0.34) / 0.6, easeIn, 0);
+    // The blow runs back up the arms, then the weight goes in again.
+    case 'recoil': {
+      const mid = blend(b.pressed, b.pushing, 0.5);
+      const back = pose({ ...b.pressed, spine: [b.pressed.spine[0] - 0.12, b.pressed.spine[1], 0], head: [b.pressed.head[0] + 0.15, 0, 0] });
+      return u < 0.5 ? blend(blend(mid, b.pushing, 0.6), back, u / 0.5) : blend(back, mid, (u - 0.5) / 0.5);
+    }
+    case 'shove': {
+      const load = blend(b.pressed, coiled(b), 0.45);
+      return u < 0.33 ? flow(b.pushing, load, u / 0.33, smooth, 0) : u < 0.67 ? flow(load, shoving(b), (u - 0.33) / 0.33, easeOut, 0) : flow(shoving(b), b.guard, (u - 0.67) / 0.33 * 0.6, smooth, 0);
+    }
+    case 'shoved':
+      if (u < 0.25) return flow(b.pressed, thrownOff(b), u / 0.25, easeOut, 0);
+      return u < 0.6 ? flow(thrownOff(b), skidding(b), (u - 0.25) / 0.35, smooth, 0.1) : flow(skidding(b), b.guard, (u - 0.6) / 0.4, smooth, 0.1);
     // A light cut: only as deep as a feint. Contact at 0.6.
     case 'swing':
       if (u < 0.35) return flow(b.guard, blend(b.guard, strikeAt(b.strike, 'windup'), 0.8), u / 0.35, easeOut, 0.15);
@@ -252,7 +289,7 @@ function bossBody(id: Boss3DId, style: HurtStyle): AimedBody {
     guard: { ...blend(s.guard, own, 0.4), grip: 1 },
     strike: b.strike,
     taunt: [{ ...b.release, grip: 1 }, { ...blend(b.release, b.coil, 0.55), grip: 1 }],
-  }, BOSS_AIM);
+  }, BOSS_AIM, b.flinch);
 }
 
 export function bossDuelKey(id: Boss3DId, style: HurtStyle, act: BossDuelAct, u: number): BodyKey {
@@ -282,5 +319,5 @@ export function bossDuelKey(id: Boss3DId, style: HurtStyle, act: BossDuelAct, u:
 
 /** Light in the hands of those who fight without steel. */
 export const duelOrbs = (style: HurtStyle, act: DuelAct): number =>
-  style === 'mage' && ['lock', 'block', 'brace', 'deflect', 'thrust'].includes(act) ? 0.75 : 0;
+  style === 'mage' && ['lock', 'recoil', 'shove', 'block', 'brace', 'deflect', 'thrust'].includes(act) ? 0.75 : 0;
 

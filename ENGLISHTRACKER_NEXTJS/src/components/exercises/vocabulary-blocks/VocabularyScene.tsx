@@ -1149,7 +1149,7 @@ export default function VocabularyScene({
       const f = duelFactsRef.current;
       const spun = now - chargeSinceRef.current - SPIN_MS;
       return {
-        listening: f.listening, apart: !f.answering, keys: f.keys, moment: f.moment, enraged: f.enraged, lastStand: f.lastStand,
+        listening: f.listening, apart: !f.answering, keys: f.keys, moment: f.moment, enraged: f.enraged, lastStand: f.lastStand, heavy: fightStyle === 'heavy',
         bossDown: lastBossPoseRef.current === 'fall',
         spent: spun / Math.max(1, f.windowMs - SPIN_MS),
       };
@@ -1174,7 +1174,8 @@ export default function VocabularyScene({
     // The word being read always comes first.
     cue: (cue) => {
       if (cue === 'slam' && cameraOn) shakeCamera(camRef.current, SHAKE.slam, performance.now());
-      if (cue !== 'key' && !duelFactsRef.current.listening) audioManager.playBattleCue(cue);
+      // Throwing the other off is seen, not heard: it comes every few seconds while the student types.
+      if (cue !== 'key' && cue !== 'shove' && !duelFactsRef.current.listening) audioManager.playBattleCue(cue);
     },
     arenaRef, heroRef: heroContainerRef, bossRef: bossContainerRef, heroCanvasRef, bossCanvasRef: bossRef, fxCanvasRef: duelFxRef,
   });

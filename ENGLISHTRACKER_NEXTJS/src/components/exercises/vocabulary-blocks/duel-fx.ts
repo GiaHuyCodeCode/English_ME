@@ -3,11 +3,11 @@
 import type { HurtStyle } from '@/lib/hero-3d/hero-hurt-3d';
 
 export const DUEL_FX = { w: 240, h: 180 } as const;
-export type DuelFxKind = 'key' | 'clash' | 'lock' | 'ring' | 'arc' | 'shards' | 'rise' | 'dust' | 'shield' | `echo-${HurtStyle}`;
+export type DuelFxKind = 'key' | 'clash' | 'lock' | 'ring' | 'arc' | 'shards' | 'rise' | 'dust' | 'skid' | 'shield' | `echo-${HurtStyle}`;
 
 /** How long each lasts, ms. The echoes are the weapon styles' own mark after a last blow: under half a second. */
 export const DUEL_FX_MS: Record<DuelFxKind, number> = {
-  key: 200, clash: 320, lock: 260, ring: 460, arc: 420, shards: 560, rise: 460, dust: 700, shield: 340,
+  key: 200, clash: 320, lock: 260, ring: 460, arc: 420, shards: 560, rise: 460, dust: 700, skid: 420, shield: 340,
   'echo-blade': 340, 'echo-brawler': 300, 'echo-mage': 440, 'echo-agile': 320, 'echo-heavy': 460, 'echo-polearm': 400,
 };
 const MAX_LIVE = 6;
@@ -127,6 +127,13 @@ function paint(ctx: CanvasRenderingContext2D, f: Live, u: number) {
       ctx.fillStyle = i % 3 ? '#a8a29e' : f.color;
       const s = 4 + 6 * scatter(f.seed, i) * (1 - u);
       ctx.fillRect(CX + side * (10 + 95 * scatter(f.seed, i + 20) * (1 - (1 - u) ** 2)), CY - 26 * scatter(f.seed, i + 5) * Math.sin(u * Math.PI), s, s);
+    } break;
+    // Heels dragged over the floor: a few low puffs, no wave.
+    case 'skid': for (let i = 0; i < 8; i++) {
+      ctx.globalAlpha = 0.7 * (1 - u);
+      ctx.fillStyle = i % 3 ? '#a8a29e' : '#e7e5e4';
+      const s = 2 + 4 * scatter(f.seed, i) * (1 - u * 0.5);
+      ctx.fillRect(CX + 60 * (scatter(f.seed, i + 20) - 0.5) * (0.5 + u), CY - 14 * u * scatter(f.seed, i + 5), s, s);
     } break;
     case 'shield':
       ctx.globalAlpha = 0.75 * (1 - u);
