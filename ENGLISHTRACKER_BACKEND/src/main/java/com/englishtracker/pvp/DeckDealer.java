@@ -2,19 +2,24 @@ package com.englishtracker.pvp;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 
-/** Deals questions in random order without repeats until every usable card has been used, then reshuffles. */
+/**
+ * Deals questions in random order without repeats until every usable card has been used, then reshuffles. Words the room
+ * asked longest ago (or never) come first, so a new game in the same room does not repeat the last one while others are left.
+ */
 public final class DeckDealer {
     private static final int CHOICE_COUNT = 4;
 
     private final List<CardData> usable = new ArrayList<>();
     private final Random rng;
     private final QuestionSettings settings;
+    private final WordHistory history;
     private final List<CardData> queue = new ArrayList<>();
     private String lastId;
 
@@ -23,10 +28,17 @@ public final class DeckDealer {
     }
 
     public DeckDealer(List<CardData> cards, Random rng, QuestionSettings settings) {
+        this(cards, rng, settings, new WordHistory());
+    }
+
+    /** A deck for the next game of the room `history` belongs to. */
+    public DeckDealer(List<CardData> cards, Random rng, QuestionSettings settings, WordHistory history) {
+        this.history = history;
         this.settings = settings;
         for (CardData c : cards) if (usable(c, settings)) usable.add(c);
         if (usable.isEmpty()) throw new IllegalArgumentException("no usable cards");
         this.rng = rng;
+        history.startGame();
     }
 
     public static boolean usable(CardData c) {
@@ -44,6 +56,7 @@ public final class DeckDealer {
         if (queue.isEmpty()) refill();
         CardData card = queue.remove(queue.size() - 1);
         lastId = card.id();
+        history.asked(lastId);
         return Question.of(card, settings, settings.choices() ? choicesFor(card) : List.of());
     }
 
@@ -67,6 +80,8 @@ public final class DeckDealer {
     private void refill() {
         queue.addAll(usable);
         Collections.shuffle(queue, rng);
+        // Dealt from the end, and the sort keeps the shuffled order among words of the same game.
+        queue.sort(Comparator.comparingInt((CardData c) -> history.lastGame(c.id())).reversed());
         int top = queue.size() - 1;
         if (queue.size() > 1 && queue.get(top).id().equals(lastId)) Collections.swap(queue, top, 0);
     }

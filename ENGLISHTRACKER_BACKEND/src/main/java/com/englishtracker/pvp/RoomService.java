@@ -46,6 +46,7 @@ public class RoomService {
         String theme = resolveTheme(mode, themeId);
         requireWords(source, settings);
         Room room = new Room(freshCode(), host, visibility, source, theme, nowMs.getAsLong(), settings, mode, songFor(mode, song));
+        room.randomTheme(themeId == null);
         room.setPlayers(List.of(new RoomPlayer(host, name, avatar, null, false, true)));
         registry.put(room);
         return room;
@@ -74,13 +75,19 @@ public class RoomService {
         String theme = resolveTheme(mode, themeId);
         requireWords(source, settings);
         room.configure(visibility, source, theme, settings, mode, songFor(mode, song));
+        room.randomTheme(themeId == null);
         room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
         room.idleSinceMs(nowMs.getAsLong());
     }
 
-    /** Turns a finished room back into a waiting room with the same players. The caller holds the room's monitor. */
+    /**
+     * Turns a finished room back into a waiting room with the same players and settings. What the host left to chance
+     * (song, stage) stays on chance and is drawn again for the next game. The caller holds the room's monitor.
+     */
     public synchronized void reopen(Room room) {
         if (room.status() != RoomStatus.FINISHED) return;
+        room.redraw(room.randomTheme() ? resolveTheme(room.mode(), null) : room.themeId(),
+                room.song() == null ? null : room.song().next(rng));
         room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
         room.status(room.players().size() >= 2 ? RoomStatus.LOBBY : RoomStatus.WAITING);
         room.idleSinceMs(nowMs.getAsLong());

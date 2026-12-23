@@ -236,7 +236,7 @@ public class MatchRunner {
         UUID b = room.players().get(1).studentId();
         DeckDealer dealer;
         try {
-            dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings());
+            dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings(), room.wordHistory());
         } catch (IllegalArgumentException e) {
             room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
             broadcastRoom(room);
@@ -465,9 +465,11 @@ public class MatchRunner {
         d.put("hostId", room.hostId().toString());
         d.put("visibility", room.visibility().name());
         d.put("themeId", room.themeId());
+        d.put("randomTheme", room.randomTheme());
         d.put("mode", room.mode().name());
         if (room.song() != null) {
             d.put("song", Map.of("id", room.song().id(), "bpm", room.song().bpm(), "durationSec", room.song().durationSec()));
+            d.put("randomSong", room.song().random());
         }
         d.put("source", source);
         Map<String, Object> settings = new LinkedHashMap<>();

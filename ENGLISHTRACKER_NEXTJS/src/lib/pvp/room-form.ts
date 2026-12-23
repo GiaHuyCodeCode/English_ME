@@ -42,9 +42,26 @@ interface SongChoice { id: string; url: string }
 export function pickSong<T extends SongChoice>(tracks: T[], songId: string, rand: () => number = Math.random): T | undefined {
   const chosen = tracks.find((t) => t.id === songId);
   if (chosen) return chosen;
+  return draw(randomSongPool(tracks), rand);
+}
+
+/** The tracks a random song is drawn from. */
+export function randomSongPool<T extends SongChoice>(tracks: T[]): T[] {
   const playable = tracks.filter((t) => t.url);
-  const pool = playable.length > 0 ? playable : tracks;
+  return playable.length > 0 ? playable : tracks;
+}
+
+function draw<T>(pool: T[], rand: () => number): T | undefined {
   return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+}
+
+/** The hero choice that gives the player another of their heroes for every game. */
+export const RANDOM_HERO = 'random';
+
+/** One of the owned heroes, and not the one just played when there is another. */
+export function pickRandomHero(owned: string[], current: string | null = null, rand: () => number = Math.random): string | null {
+  const others = owned.filter((id) => id !== current);
+  return draw(others.length > 0 ? others : owned, rand) ?? null;
 }
 
 export type RoomPace = 'FAST' | 'NORMAL' | 'SLOW';

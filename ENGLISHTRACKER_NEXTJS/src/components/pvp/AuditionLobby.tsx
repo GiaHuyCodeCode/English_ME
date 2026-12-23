@@ -11,6 +11,7 @@ export const RACING_SEATS = 4;
 export function AuditionLobby({
   room,
   selfId,
+  randomHero,
   onPickHero,
   onToggleReady,
   onSettings,
@@ -19,6 +20,8 @@ export function AuditionLobby({
 }: {
   room: PvpRoomData;
   selfId: string | null;
+  /** The viewer's hero is drawn again for every game. */
+  randomHero: boolean;
   onPickHero: () => void;
   onToggleReady: () => void;
   /** Opens the room's settings; only the host gets the button. */
@@ -57,7 +60,7 @@ export function AuditionLobby({
         ))}
       </ul>
       <button type="button" onClick={onPickHero} className="min-h-[44px] rounded-md border border-white/40 text-sm font-bold">
-        {mine?.heroId ? 'Đổi hero' : 'Chọn hero'}
+        {mine?.heroId ? `Đổi hero${randomHero ? ' (đang ngẫu nhiên)' : ''}` : 'Chọn hero'}
       </button>
       <button type="button" disabled={!mine?.heroId || !enough} onClick={onToggleReady}
         className="tower-cta min-h-[48px] rounded-md border text-base font-bold disabled:opacity-50">

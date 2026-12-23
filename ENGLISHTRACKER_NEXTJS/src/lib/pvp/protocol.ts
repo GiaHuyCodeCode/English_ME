@@ -16,6 +16,9 @@ export interface PvpRoomData {
   hostId: string;
   visibility: 'PUBLIC' | 'PRIVATE' | string;
   themeId: string;
+  /** The host left the stage / the song to chance: `themeId` and `song` are what was drawn for the coming game. */
+  randomTheme?: boolean;
+  randomSong?: boolean;
   mode?: 'DUEL' | 'AUDITION' | 'RACING';
   song?: { id: string; bpm: number; durationSec: number };
   source: { all: boolean; assignmentIds: string[] };

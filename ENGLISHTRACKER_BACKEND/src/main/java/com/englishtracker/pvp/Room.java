@@ -12,6 +12,8 @@ public final class Room {
     private Visibility visibility;
     private PvpSource source;
     private String themeId;
+    /** The host left the stage to chance: every game gets a freshly drawn one. */
+    private boolean randomTheme;
     private final long createdAtMs;
     /** Since when nothing has happened in the waiting room; an idle one is closed after a while. */
     private long idleSinceMs;
@@ -20,6 +22,7 @@ public final class Room {
     private QuestionSettings settings;
     private RoomMode mode;
     private AuditionSong song;
+    private final WordHistory wordHistory = new WordHistory();
 
     public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs) {
         this(code, hostId, visibility, source, themeId, createdAtMs, QuestionSettings.DEFAULT);
@@ -54,15 +57,24 @@ public final class Room {
         this.song = song;
     }
 
+    /** The stage and song drawn for the next game; the host's settings stay as they are. */
+    void redraw(String themeId, AuditionSong song) {
+        this.themeId = themeId;
+        this.song = song;
+    }
+
     public String code() { return code; }
     public UUID hostId() { return hostId; }
     public void hostId(UUID id) { this.hostId = id; }
     public Visibility visibility() { return visibility; }
     public PvpSource source() { return source; }
     public String themeId() { return themeId; }
+    public boolean randomTheme() { return randomTheme; }
+    public void randomTheme(boolean random) { this.randomTheme = random; }
     public QuestionSettings settings() { return settings; }
     public RoomMode mode() { return mode; }
     public AuditionSong song() { return song; }
+    WordHistory wordHistory() { return wordHistory; }
     public int capacity() { return mode.capacity(); }
     public long createdAtMs() { return createdAtMs; }
     public long idleSinceMs() { return idleSinceMs; }

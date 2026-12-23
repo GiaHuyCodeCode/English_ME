@@ -22,6 +22,7 @@ import type { Assignment } from '@/lib/types';
 import { resultHoldMs } from '@/lib/pvp/arena-props';
 import { playCountdownSfx } from '@/lib/game-sfx';
 import { usePvpMatch } from '@/lib/pvp/usePvpMatch';
+import { pickRandomHero, RANDOM_HERO } from '@/lib/pvp/room-form';
 import { PVP_THEMES } from '@/lib/pvp/themes';
 import { stageFor } from '@/lib/pvp/race-stage';
 import { seedFor } from '@/lib/pvp/seed';
@@ -36,6 +37,8 @@ export default function PvpRoomPage() {
   const [copied, setCopied] = useState(false);
   const [holdDone, setHoldDone] = useState(false);
   const [picking, setPicking] = useState(false);
+  // Kept on this device, so it survives going back to the waiting room and joining another one.
+  const [randomHero, setRandomHero] = useState(() => typeof window !== 'undefined' && window.localStorage.getItem(LAST_HERO_KEY) === RANDOM_HERO);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -65,11 +68,22 @@ export default function PvpRoomPage() {
   const defaultHero = useMemo(() => {
     const owned = (id: string | null | undefined) => cards.find((c) => c.heroId === id)?.heroId;
     const last = typeof window === 'undefined' ? null : window.localStorage.getItem(LAST_HERO_KEY);
+    if (last === RANDOM_HERO) return pickRandomHero(cards.map((c) => c.heroId));
     return owned(last) ?? owned(getPlayStyle().fixedHeroId) ?? cards[0]?.heroId ?? null;
   }, [cards]);
   const pickHero = (heroId: string) => {
     window.localStorage.setItem(LAST_HERO_KEY, heroId);
+    setRandomHero(false);
     setHero(heroId);
+  };
+  const drawHero = () => {
+    const heroId = pickRandomHero(cards.map((c) => c.heroId), mine?.heroId ?? null);
+    if (heroId) setHero(heroId);
+  };
+  const pickRandom = () => {
+    window.localStorage.setItem(LAST_HERO_KEY, RANDOM_HERO);
+    setRandomHero(true);
+    drawHero();
   };
   useEffect(() => {
     if (state.connection === 'open' && mine && !mine.heroId && defaultHero) setHero(defaultHero);
@@ -106,6 +120,7 @@ export default function PvpRoomPage() {
     setReturnError(null);
     try {
       await returnToRoom();
+      if (randomHero) drawHero();
     } catch (e) {
       setReturnError(e instanceof BffRequestError && e.code === 'ROOM_NOT_FOUND' ? 'Phòng đã đóng. Em về sảnh để vào phòng khác nhé.' : messageFor(e));
     } finally {
@@ -146,7 +161,7 @@ export default function PvpRoomPage() {
     onToggleMute: played?.song ? () => music.setMuted(!music.muted) : undefined,
   };
   const ranking = state.audition?.ranking ?? state.race?.ranking;
-  const theme = PVP_THEMES.find((t) => t.id === room?.themeId) ?? PVP_THEMES[0];
+  const theme = PVP_THEMES.find((t) => t.id === played?.themeId) ?? PVP_THEMES[0];
   const seconds = state.countdownEndsAt ? Math.max(1, Math.ceil((state.countdownEndsAt - now) / 1000)) : 0;
 
   useEffect(() => {
@@ -184,15 +199,15 @@ export default function PvpRoomPage() {
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isAudition && (
         <>
-          <AuditionLobby room={room} selfId={me} subtitle={`Bài hát: ${songTitle}`} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} onSettings={() => void openSettings()} />
-          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={pickHero} onClose={() => setPicking(false)} />}
+          <AuditionLobby room={room} selfId={me} randomHero={randomHero} subtitle={`Bài hát: ${room.randomSong ? 'Ngẫu nhiên · ' : ''}${songTitle}`} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} onSettings={() => void openSettings()} />
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} random={randomHero} onPick={pickHero} onRandom={pickRandom} onClose={() => setPicking(false)} />}
         </>
       )}
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isRacing && (
         <>
-          <AuditionLobby room={room} selfId={me} subtitle={`Ải: ${stageFor(room?.themeId, seedFor(room?.code ?? '')).label} · mỗi từ một khúc cua, gõ đúng để drift qua`} seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} onSettings={() => void openSettings()} />
-          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={pickHero} onClose={() => setPicking(false)} />}
+          <AuditionLobby room={room} selfId={me} randomHero={randomHero} subtitle={`Ải: ${room.randomTheme ? 'Ngẫu nhiên · ' : ''}${stageFor(room?.themeId, seedFor(room?.code ?? '')).label} · mỗi từ một khúc cua, gõ đúng để drift qua`} seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} onSettings={() => void openSettings()} />
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} random={randomHero} onPick={pickHero} onRandom={pickRandom} onClose={() => setPicking(false)} />}
         </>
       )}
 
@@ -213,13 +228,13 @@ export default function PvpRoomPage() {
                 <p className="text-xs text-white/80">{p ? (p.ready ? 'Đã sẵn sàng' : 'Chưa sẵn sàng') : ''}</p>
                 {i === 0 && (
                   <button type="button" onClick={() => setPicking(true)} className="mt-1 min-h-[44px] w-full rounded-md border border-white/40 px-2 text-sm font-bold">
-                    {mine?.heroId ? 'Đổi hero' : 'Chọn hero'}
+                    {mine?.heroId ? `Đổi hero${randomHero ? ' (ngẫu nhiên)' : ''}` : 'Chọn hero'}
                   </button>
                 )}
               </div>
             ))}
           </div>
-          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} onPick={pickHero} onClose={() => setPicking(false)} />}
+          {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} random={randomHero} onPick={pickHero} onRandom={pickRandom} onClose={() => setPicking(false)} />}
           <button type="button" disabled={!mine?.heroId || !theirs} onClick={() => setReady(!mine?.ready)}
             className="tower-cta min-h-[48px] rounded-md border text-base font-bold disabled:opacity-50">
             {mine?.ready ? 'Huỷ sẵn sàng' : 'Sẵn sàng'}
