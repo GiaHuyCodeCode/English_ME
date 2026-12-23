@@ -1,7 +1,7 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
 import { HERO_IDENTITY, heroTempo } from './hero-identity/index';
-import { heroUltiAt } from './hero-identity/ulti-evolution';
+import { firesFromAfar } from './hero-identity/long-range';
 import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 
 export type HeroForm = 0 | 1 | 2 | 3 | 4;
@@ -2323,12 +2323,6 @@ export function moveWeight(move: HeroMove): number {
   }
 }
 
-/** Warriors whose finishing blow is a beam across the arena, whatever the skill. */
-function firesBeamFinisher(warriorId: WarriorArchetypeId | undefined, form: HeroForm): boolean {
-  if (!warriorId) return false;
-  return warriorId === 'sun_saiyan' || warriorId === 'infinity_sorcerer' || heroUltiAt(warriorId, form)?.director === 'D05_BEAM_OVERDRIVE';
-}
-
 const isBeamBeat = (b: ComboBeat | undefined): boolean => b !== undefined && (b.move === 'kiBeam' || b.move === 'hollowOrb' || Boolean(b.beam));
 
 /** Extra weight of a beam beat for the way back to the hero's side; none when the hero is already standing there. */
@@ -2430,7 +2424,8 @@ export function buildComboScript(params: {
   }
 
   const finisherHits = 2 + (form >= 3 ? 1 : 0) + (isStageClear ? 1 : 0);
-  const beam = heroMotionProfile(HERO_SKILL_MOTION[skillId]) === 'buster' || firesBeamFinisher(warriorId, form);
+  // A hero fires from afar only when its own technique does; without a hero, the skill is all there is to draw.
+  const beam = warriorId ? firesFromAfar(warriorId, form, isStageClear) : heroMotionProfile(HERO_SKILL_MOTION[skillId]) === 'buster';
   beats.push({ move: 'finisher', hits: finisherHits, air, ...(beam ? { beam } : {}) });
   return { beats, totalHits: beats.reduce((sum, b) => sum + b.hits, 0) };
 }
@@ -2626,7 +2621,7 @@ export function isRangedBossSkill(skill: BossSkillId): boolean {
   return RANGED_BOSS_SKILLS.has(skill);
 }
 
-/** How the hero moves for a skill: Mega Man X style jump-slash, slam, buster shot or ground dash. */
+/** How the hero moves for a skill: Mega Man X style jump-slash, slam, buster barrage or ground dash. Whether it is fired from afar is the script's to say (`beam`). */
 export type HeroMotionProfile = 'ground' | 'jump' | 'slam' | 'buster';
 
 export function heroMotionProfile(motion?: MotionArchetype): HeroMotionProfile {
@@ -2861,8 +2856,8 @@ function heroBeatOffset(
     }
     case 'finisher': {
       // The last beat: whatever comes next, the hero is where it belongs.
-      if (profile === 'buster' || beamFinisher) return beamOffset(vt, backSpan, base, { from: range.from, to: true });
-      if (profile === 'ground') {
+      if (beamFinisher) return beamOffset(vt, backSpan, base, { from: range.from, to: true });
+      if (profile === 'ground' || profile === 'buster') {
         // Crouch, then a dash-through strike.
         const dx = vt < h ? -0.025 * easeOutCubic(seg(vt, 0, h - 0.1)) : lerp(-0.025, 0.05, easeOutCubic(seg(vt, h, h + 0.15)));
         return { dx, y: vt < h ? lerp(base, 0, seg(vt, 0, h - 0.2)) : 0 };
@@ -2916,7 +2911,7 @@ export function computeCombatSnapshot(params: {
   isRangedBossSkill?: boolean;
   keyboardOpen?: boolean;
   reducedMotion?: boolean;
-  /** Hero skill motion; decides the finisher: jump cleave / slam / buster / dash-through. */
+  /** Hero skill motion; decides a close finisher: jump cleave / slam / dash-through. */
   heroMotion?: MotionArchetype;
   /** Combo counter: the boss swings first, the hero dodges up and air-dashes in. */
   counter?: boolean;
@@ -3018,7 +3013,7 @@ export function computeCombatSnapshot(params: {
       isStageClear,
     });
     const profile = heroMotionProfile(heroMotion);
-    const forceBeam = (Boolean(params.beamFinisher) || profile === 'buster') && !given.beats[given.beats.length - 1]?.beam;
+    const forceBeam = Boolean(params.beamFinisher) && !given.beats[given.beats.length - 1]?.beam;
     const script = forceBeam ? { ...given, beats: given.beats.map((b, i) => (i === given.beats.length - 1 ? { ...b, beam: true } : b)) } : given;
     const tl = buildComboTimeline(script, counter);
     const gap = Math.min(0.22, Math.max(0.07, params.contactGap ?? 0.11));
