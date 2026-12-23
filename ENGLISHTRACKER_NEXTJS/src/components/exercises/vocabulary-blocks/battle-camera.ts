@@ -1,4 +1,4 @@
-// The battle camera (?cam=1 trial): where it looks, how it eases there, and the shake of real blows. Pure maths;
+// The battle camera (cinematic mode): where it looks, how it eases there, and the shake of real blows. Pure maths;
 // VocabularyScene writes the result as one transform on the arena's world layer (the HUD is outside it).
 
 export type ShotKind = 'rest' | 'duel' | 'parry' | 'counter' | 'break' | 'strike' | 'combo' | 'gather' | 'ulti' | 'blast' | 'hurt';

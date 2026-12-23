@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MAX_ZOOM, SHAKE, cameraTransform, easeCamera, newCamera, shakeCamera, shotFor } from '../components/exercises/vocabulary-blocks/battle-camera.ts';
-import { cameraTrial } from '../components/exercises/vocabulary-blocks/battle-flags.ts';
+import { cameraAllowed } from '../components/exercises/vocabulary-blocks/battle-flags.ts';
 
 const parse = (s) => (s === 'none' ? [0, 0, 1] : s.match(/^translate3d\((.+)px, (.+)px, 0\) scale\((.+)\)$/).slice(1).map(Number));
 
@@ -32,8 +32,12 @@ test('a light blow does not cut a heavy shake short', () => {
   assert.equal(cam.shakePx, SHAKE.ulti);
 });
 
-test('the trial is off unless the page asks for it', () => {
-  assert.equal(cameraTrial(), false);
+test('the camera moves in cinematic only, and stops when a slow device is dropped to normal', () => {
+  assert.equal(cameraAllowed(), true);
+  const read = (f) => readFileSync(new URL('../components/exercises/vocabulary-blocks/' + f, import.meta.url), 'utf8');
+  assert.match(read('VocabularyScene.tsx'), /const cameraOn = camAllowed && duelReady && battleMode === 'cinematic'/);
+  // The scene gets the mode really playing, not the one the student picked.
+  assert.match(read('DictationBlock.tsx'), /battleMode=\{effectiveMode\}\s+keysTyped/);
 });
 
 test('a decision is framed once and held: its shot does not follow the fighters', () => {

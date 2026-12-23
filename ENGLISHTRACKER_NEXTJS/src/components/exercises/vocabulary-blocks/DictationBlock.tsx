@@ -236,7 +236,7 @@ export function DictationBlock({
   const [currentIdx, setCurrentIdx] = useState(0);
   const answerKey = useCallback((card: VocabCard) => useCardIds ? card.id : card.word, [useCardIds]);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const { mode: battleMode, setMode: setBattleMode, profile, notice: battleNotice, dismissNotice } = useBattleMode();
+  const { mode: battleMode, effectiveMode, setMode: setBattleMode, profile, notice: battleNotice, dismissNotice } = useBattleMode();
   const [sceneEvent, setSceneEvent] = useState<{
     phase: VocabularyScenePhase;
     wordEvent: string;
@@ -2179,7 +2179,7 @@ export function DictationBlock({
       <VocabularyScene
         eventKey={[wordEvent, attempts[currentKey] || 0].join(':')}
         phase={phase}
-        battleMode={battleMode}
+        battleMode={effectiveMode}
         keysTyped={(answers[currentKey] || '').length}
         weakPoint={isWeakPoint && !hasCorrectedLocally[currentKey]}
         completed={roundBattleCompleted.size}
