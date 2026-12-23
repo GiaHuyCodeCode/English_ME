@@ -3,10 +3,10 @@ import {
   type Submission,
 } from '@/lib/local-store';
 import type { ReactNode } from 'react';
-import { Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDurationCompact } from '@/lib/copy';
 import { MascotBadge } from '@/components/ui/MascotBadge';
+import { RankPlate } from '@/components/ranking/RankPodium';
 
 interface TrackRow {
   key: string;
@@ -24,12 +24,15 @@ export function RaceTrackLeaderboard({
   leaderboard,
   currentStudentName,
   action,
+  compact = false,
 }: {
   submissions?: Submission[];
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
   /** A control shown beside the title, e.g. the button that opens the full class board. */
   action?: ReactNode;
+  /** Narrow column: the time stays under the score at every screen width. */
+  compact?: boolean;
 }) {
   const rankedRows: TrackRow[] = leaderboard
     ? leaderboard.entries.map((e) => ({
@@ -95,9 +98,7 @@ export function RaceTrackLeaderboard({
               key={row.key}
               className={`flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-0 sm:px-4 ${row.isSelf ? 'bg-warning/10' : ''}`}
             >
-              <span className="flex w-6 shrink-0 justify-center text-sm font-semibold tabular-nums text-secondary-foreground">
-                {row.rank === 1 ? <Trophy size={18} className="text-warning" role="img" aria-label="Hạng 1" /> : <><span className="sr-only">Hạng </span>{row.rank}</>}
-              </span>
+              <RankPlate rank={row.rank} className="text-secondary-foreground" />
               <MascotBadge name={row.studentName} size={32} />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-semibold text-foreground">{row.studentName}{row.isSelf && ' (bạn)'}</p>
@@ -105,9 +106,9 @@ export function RaceTrackLeaderboard({
                   <p className="text-xs tabular-nums text-muted-foreground">Đã làm {row.attemptCount} lượt</p>
                 )}
               </div>
-              <span className="shrink-0 text-right text-sm tabular-nums sm:flex sm:items-baseline sm:gap-6">
+              <span className={`shrink-0 text-right text-sm tabular-nums ${compact ? '' : 'sm:flex sm:items-baseline sm:gap-6'}`}>
                 <strong className="block text-base">{row.score} điểm</strong>
-                <span className="block text-secondary-foreground sm:min-w-[7.5rem]">{formatDurationCompact(row.durationMs)}</span>
+                <span className={`block text-secondary-foreground ${compact ? '' : 'sm:min-w-[7.5rem]'}`}>{formatDurationCompact(row.durationMs)}</span>
               </span>
             </li>
           ))}

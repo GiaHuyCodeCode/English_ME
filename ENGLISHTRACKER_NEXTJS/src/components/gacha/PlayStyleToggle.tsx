@@ -39,7 +39,7 @@ export function PlayStyleToggle({ className }: { className?: string }) {
       >
         {fixed
           ? <HeroSprite heroId={fixed.heroId} form={fixed.star} scale={0.5} label={fixedName} />
-          : <SlidersHorizontal size={14} aria-hidden="true" />} {mode}{hero}
+          : <SlidersHorizontal size={16} aria-hidden="true" />} <span data-tool-text>{mode}{hero}</span>
       </button>
       <BattleSetupSheet open={open} style={style} chest={state.cards} onClose={() => setOpen(false)} onConfirm={confirm} />
     </>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Search, BookOpen, Calendar } from 'lucide-react';
+import { ArrowLeft, Search, BookOpen } from 'lucide-react';
 import {
   getAssignments,
   getVocabularyCards,
@@ -16,11 +16,11 @@ import {
 } from '@/lib/local-store';
 import { visibleLibraryCards } from '@/lib/vocab-library';
 import { audioManager } from '@/lib/audio';
-import { VocabCardItem, LIBRARY_STAGE_CONFIG } from '@/components/ui/VocabCardItem';
+import { WordRow } from '@/components/ui/WordRow';
+import { MEMORY_STAGES, isWordDue, reviewMinutes } from '@/lib/memory-stages';
+import { PERSONAL_DUE_CAP } from '@/lib/lobby-schedule';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Input, Select } from '@/components/ui/input';
+import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 
@@ -78,165 +78,94 @@ export default function VocabularyLibraryPage() {
     );
   };
 
-  const filteredCards = cards.filter((card) => {
-    const matchesSearch =
-      card.word.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      card.meaning.toLowerCase().includes(searchQuery.toLowerCase());
-    const progress = findVocabProgress(progressList, card);
-    const cardStage = progress ? progress.stage : 0;
-    if (stageFilter === 'all') return matchesSearch;
-    return matchesSearch && cardStage === stageFilter;
-  });
-
-  const stageCounts = Array.from({ length: 6 }, (_, i) => {
-    return cards.filter((c) => {
-      const prog = findVocabProgress(progressList, c);
-      return (prog ? prog.stage : 0) === i;
-    }).length;
-  });
+  const query = searchQuery.trim().toLowerCase();
+  const stageOf = (card: VocabCard) => Math.max(0, Math.min(5, Math.trunc(findVocabProgress(progressList, card)?.stage ?? 0)));
+  const filteredCards = cards.filter((card) =>
+    (card.word.toLowerCase().includes(query) || card.meaning.toLowerCase().includes(query))
+    && (stageFilter === 'all' || stageOf(card) === stageFilter));
+  const stageCounts = MEMORY_STAGES.map((_, stage) => cards.filter((card) => stageOf(card) === stage).length);
+  const due = progressList.filter((p) => isWordDue(p)).length;
+  const dueNow = Math.min(due, PERSONAL_DUE_CAP);
 
   return (
-    <div className="space-y-6">
-      <header className="tower-room-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => router.push('/student/lessons')}
-            className="tower-back inline-flex shrink-0 cursor-pointer"
-            aria-label="Về thư mục bài học"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Về thư mục</span>
-          </button>
-          <div className="min-w-0">
-            <p className="tower-kicker mb-1">
-              <span className="tower-kicker-gem" aria-hidden="true" /> Thư Viện Phép
-            </p>
-            <h1 className="tower-heading">Kho từ vựng</h1>
-            <p className="tower-info text-sm mt-1">
-              Tổng cộng <span className="font-mono">{cards.length}</span> từ vựng theo lịch Spaced Repetition.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {studentName && <span className="tower-info text-sm font-medium">{studentName}</span>}
-          <Button type="button" onClick={() => router.push('/student/vocabulary')}>
-            <Calendar className="size-4" aria-hidden="true" /> Ôn từ đến hạn
-          </Button>
+    <div className="space-y-5">
+      <header className="tower-room-header flex items-center gap-3">
+        <button type="button" onClick={() => router.push('/student/lessons')} className="tower-back inline-flex shrink-0 cursor-pointer" aria-label="Về thư mục bài học">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <div className="min-w-0">
+          <h1 className="tower-heading">Kho từ vựng</h1>
+          <p className="tower-info text-sm tabular-nums">{cards.length} từ, đã thuộc {stageCounts[5]}</p>
         </div>
       </header>
 
       <div className="tower-paper tower-workbench space-y-5">
+        {cards.length === 0 ? (
+          <EmptyState
+            icon={<BookOpen className="h-5 w-5" />}
+            title="Kho từ vựng đang trống"
+            description="Hoàn thành một bài từ vựng, các từ trong bài sẽ xuất hiện ở đây."
+          />
+        ) : (
+          <>
+            <section aria-label="Ôn từ đến hạn" className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold tabular-nums">{dueNow > 0 ? `Hôm nay ôn ${dueNow} từ, khoảng ${reviewMinutes(dueNow)} phút` : 'Hôm nay không có từ đến hạn'}</h2>
+                <p className="mt-0.5 text-sm text-secondary-foreground">
+                  {due > dueNow ? `Còn ${due - dueNow} từ nữa để lượt sau.` : dueNow > 0 ? 'Nghe từ rồi gõ lại, từ nào nhớ sẽ lên chặng.' : 'Từ bạn đã học sẽ tự quay lại khi tới ngày ôn.'}
+                </p>
+              </div>
+              {dueNow > 0 && (
+                <Button type="button" className="min-h-[44px] max-sm:w-full" onClick={() => router.push('/student/vocabulary')}>Bắt đầu ôn</Button>
+              )}
+            </section>
 
-      {/* Stage Distribution */}
-      {cards.length > 0 && (
-        <Card padding="md" className="space-y-3">
-          <p className="text-xs font-medium text-muted-foreground">Phân bổ theo cấp độ ghi nhớ</p>
-          <div className="flex h-2.5 rounded-full overflow-hidden gap-0.5 bg-rail">
-            {LIBRARY_STAGE_CONFIG.map((s, i) => {
-              const pct = cards.length > 0 ? (stageCounts[i] / cards.length) * 100 : 0;
-              if (pct === 0) return null;
-              return (
-                <div
-                  key={i}
-                  className={cn(s.bar, 'h-full')}
-                  style={{ width: `${pct}%` }}
-                  title={`${s.label}: ${stageCounts[i]} từ`}
-                />
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {LIBRARY_STAGE_CONFIG.map((s, i) => {
-              const active = stageFilter === i;
-              return (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-label="Lọc theo chặng ghi nhớ">
+              {MEMORY_STAGES.map((stage, i) => (
                 <button
-                  key={i}
+                  key={stage.label}
                   type="button"
-                  onClick={() => setStageFilter(active ? 'all' : i)}
+                  aria-pressed={stageFilter === i}
+                  onClick={() => setStageFilter(stageFilter === i ? 'all' : i)}
                   className={cn(
-                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition-colors cursor-pointer',
-                    active
-                      ? 'border-primary bg-primary/10 text-foreground'
-                      : 'border-border bg-rail text-secondary-foreground hover:text-foreground'
+                    'min-h-[60px] cursor-pointer rounded-md border px-2.5 py-2 text-left transition-colors',
+                    stageFilter === i ? 'border-primary bg-primary/10' : 'border-border hover:border-border-strong',
                   )}
                 >
-                  <span className={cn('w-2 h-2 rounded-full', s.bar)} />
-                  <span>{s.label}</span>
-                  <span className="font-mono tabular-nums text-muted-foreground">{stageCounts[i]}</span>
+                  <span className="block text-lg font-bold leading-tight tabular-nums">{stageCounts[i]}</span>
+                  <span className="block text-xs text-secondary-foreground">{stage.label}</span>
                 </button>
-              );
-            })}
-          </div>
-        </Card>
-      )}
+              ))}
+            </div>
 
-      {/* Search & Stage Filter */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-          <Input
-            type="text"
-            placeholder="Tìm từ vựng hoặc nghĩa tiếng Việt..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-            aria-label="Tìm kiếm từ vựng"
-          />
-        </div>
-        <Select
-          aria-label="Lọc theo cấp độ"
-          value={stageFilter}
-          onChange={(e) => setStageFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-          className="sm:w-64"
-        >
-          <option value="all">Tất cả Stage ({cards.length} từ)</option>
-          {LIBRARY_STAGE_CONFIG.map((s, i) => (
-            <option key={i} value={i}>
-              {s.label} ({s.interval}) — {stageCounts[i]} từ
-            </option>
-          ))}
-        </Select>
-      </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                type="text"
+                placeholder="Tìm từ hoặc nghĩa tiếng Việt"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-11 pl-9"
+                aria-label="Tìm kiếm từ vựng"
+              />
+            </div>
 
-      {/* Cards Grid */}
-      {cards.length === 0 ? (
-        <EmptyState
-          icon={<BookOpen className="h-5 w-5" />}
-          title="Thư viện từ vựng đang trống"
-          description="Hãy hoàn thành một bài học từ vựng để hệ thống bắt đầu ghi nhận các thẻ từ."
-        />
-      ) : filteredCards.length === 0 ? (
-        <EmptyState
-          icon={<Search className="h-5 w-5" />}
-          title="Không tìm thấy từ vựng phù hợp"
-          description="Thử từ khóa khác hoặc đặt lại bộ lọc Stage."
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSearchQuery('');
-                setStageFilter('all');
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {filteredCards.map((c) => (
-            <VocabCardItem
-              key={c.id}
-              card={c}
-              progress={findVocabProgress(progressList, c)}
-              speakingWord={speakingWord}
-              onSpeak={handleSpeak}
-            />
-          ))}
-        </div>
-      )}
+            {filteredCards.length === 0 ? (
+              <EmptyState
+                icon={<Search className="h-5 w-5" />}
+                title="Không có từ nào khớp"
+                description="Thử từ khóa khác hoặc bỏ lọc chặng."
+                action={<Button variant="outline" className="min-h-[44px]" onClick={() => { setSearchQuery(''); setStageFilter('all'); }}>Xem tất cả</Button>}
+              />
+            ) : (
+              <ul className="border-t border-border">
+                {filteredCards.map((c) => (
+                  <WordRow key={c.id} card={c} progress={findVocabProgress(progressList, c)} speaking={speakingWord === c.word} onSpeak={handleSpeak} />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

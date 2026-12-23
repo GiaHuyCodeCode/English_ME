@@ -7,8 +7,8 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle2, Coins, Crown, Dumbbell, FolderOpen, LogOut, PackageOpen, ScrollText, Swords, Trophy, X, Zap } from 'lucide-react';
 import { StudentCharacterPicker } from '@/components/auth/StudentCharacterPicker';
 import { PixelCharacter } from '@/components/pixel/PixelCharacter';
-import { PlayerScoreRadar } from '@/components/ui/PlayerScoreRadar';
-import { HonorBoards, myHonorTitles, myBestHonor, honorMedalsById } from '@/components/ui/HonorBoards';
+import { ClassRanking } from '@/components/ranking/ClassRanking';
+import { myBestHonor, myHonorTitles } from '@/lib/class-ranking';
 import { MissionCard } from './MissionCard';
 import { PlayStyleToggle } from '@/components/gacha/PlayStyleToggle';
 import { gachaEnabled } from '@/lib/gacha/rollout';
@@ -29,32 +29,20 @@ import {
   fetchClassAssignmentProgress,
   fetchClassLeaderboard,
   fetchSessionUser,
-  isRepetitionDueForStudent,
   getAssignments,
   getCurrentUser,
-  getCatchup,
-  getGhostPaceConfig,
-  getStudents,
   enterOfflineGuest,
   getStudentNames,
-  getSubmissions,
   hydrateFromBackend,
   logoutUser,
-  type Assignment,
   type ClassAssignmentProgressResponse,
   type ClassLeaderboardResponse,
-  type Submission,
 } from '@/lib/local-store';
 import type { SpriteDirection } from '@/lib/pixel-sprites';
-import { getPracticeHref, getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { getPracticeHref, getQuestHref } from '@/lib/quest-map';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, NEEDS_NETWORK_LABEL, requiresNetwork } from '@/lib/offline';
 import { warmOfflinePractice } from '@/lib/offline-warm';
-import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from '@/lib/utils';
-import {
-  getVocabularyLeaderboard,
-  type VocabularyLeaderboard,
-} from '@/lib/vocab-review';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import styles from './QuestLobby.module.css';
 
@@ -92,10 +80,7 @@ export function QuestLobby() {
   const mapRef = useRef<HTMLDivElement>(null);
 
   const [name, setName] = useState('');
-  const [studentId, setStudentId] = useState<string>();
   const [schedule, setSchedule] = useState<ReturnType<typeof readLobbySchedule>>();
-  const [allAssignments, setAllAssignments] = useState<Assignment[]>([]);
-  const [allSubmissions, setAllSubmissions] = useState<Submission[]>([]);
   const [studentNames, setStudentNames] = useState<string[]>([]);
   const [scheduleError, setScheduleError] = useState(false);
   useEffect(() => {
@@ -111,8 +96,6 @@ export function QuestLobby() {
   const [classProgress, setClassProgress] = useState<ClassAssignmentProgressResponse | null>(null);
   const [classBoard, setClassBoard] = useState<ClassLeaderboardResponse | null>(null);
   const [draftIds, setDraftIds] = useState<Set<string>>(() => new Set());
-  const [board, setBoard] = useState<VocabularyLeaderboard>();
-  const [boardError, setBoardError] = useState(false);
   const [request, setRequest] = useState(0);
   const [gateNotice, setGateNotice] = useState<string | null>(null);
   const [auraTone, setAuraTone] = useState<'gold' | 'rose' | 'sky'>('gold');
@@ -168,12 +151,9 @@ export function QuestLobby() {
       const studentName = user.displayName || user.username;
       const sid = user.studentId || user.id;
       setName(studentName);
-      setStudentId(sid);
       const cachedAssignments = getAssignments();
       if (cachedAssignments.length) {
         setSchedule(readLobbySchedule(studentName, sid));
-        setAllAssignments(cachedAssignments);
-        setAllSubmissions(getSubmissions());
         setStudentNames(getStudentNames());
       }
       setDraftIds(new Set(listDraftAssignmentIds(studentName)));
@@ -187,8 +167,6 @@ export function QuestLobby() {
         setScheduleError(!loaded);
         if (loaded) {
           setSchedule(readLobbySchedule(studentName, sid));
-          setAllAssignments(getAssignments());
-          setAllSubmissions(getSubmissions());
           setStudentNames(getStudentNames());
         }
       });
@@ -208,18 +186,6 @@ export function QuestLobby() {
         .catch(() => {
           if (!signal.aborted && mounted) setClassBoard(null);
         });
-
-      getVocabularyLeaderboard(signal)
-        .then((result) => {
-          if (!signal.aborted && mounted) {
-            setBoard(result);
-            setBoardError(false);
-          }
-        })
-        .catch(() => {
-          if (!signal.aborted && mounted) setBoardError(true);
-        });
-
     };
 
     void init();
@@ -392,7 +358,6 @@ export function QuestLobby() {
       <StudentCharacterPicker
         onAuthenticated={(user) => {
           setName(user.displayName || user.username);
-          setStudentId(user.studentId || user.id);
           setActive(null);
           setWalkingTo(null);
           setWalkerPos({ x: LOBBY_SPAWN.x, y: LOBBY_SPAWN.y });
@@ -405,13 +370,12 @@ export function QuestLobby() {
     );
   }
 
-  const myIndex = board?.entries.findIndex((entry) => entry.studentId === studentId) ?? -1;
-  const myEntry = board?.entries[myIndex];
-  const king = board?.entries[0];
+  // Ranked by the work students hand in, the same board the ranking panel shows.
+  const king = classBoard?.king ?? null;
+  const me = classBoard?.currentPlayer;
   const honors = classBoard?.honors;
   const myHonors = myHonorTitles(honors);
   const bestHonor = myBestHonor(honors);
-  const medalsById = honorMedalsById(honors);
   // Perk: the aura around the walker follows the best place (gold, silver, bronze); champions pick its colour.
   const auraClass = bestHonor
     ? bestHonor.rank === 1
@@ -433,7 +397,6 @@ export function QuestLobby() {
   const offlineLessons = (schedule?.visible ?? []).filter((a) => a.type !== 'repetition');
   const quickPageCount = Math.ceil(quickLessons.length / 3);
   const practicePageCount = schedule?.done.length ?? 0;
-  const rankPageCount = Math.ceil((board?.entries.length ?? 0) / 3);
   const fallbackTotalStudents = classProgress?.totalStudents ?? studentNames.length;
 
   const summary = {
@@ -442,7 +405,7 @@ export function QuestLobby() {
       ? `${schedule.pendingAll.length} bài chưa làm${heroMission ? ` · ${heroMission.title}` : ''}`
       : 'Bài được giao',
     leaderboard: king
-      ? `${king.name} · ${king.score}đ${myEntry ? ` · Hạng ${myEntry.rank}` : ''}`
+      ? `${king.studentName} dẫn đầu${me && me.submissionCount > 0 ? `, bạn hạng ${me.rank}` : ''}`
       : 'Kết quả học & bảng vàng',
     lessons: 'Các thể loại tự luyện, tài liệu & kho từ vựng',
     quickstudy: 'Chọn bài → Flashcard → Trắc nghiệm',
@@ -482,7 +445,7 @@ export function QuestLobby() {
           {king && (
             <p className={styles.kingLine}>
               <Crown size={14} aria-hidden="true" />
-              King tuần này: <strong>{king.name}</strong> ({king.score} điểm)
+              <span>Dẫn đầu tuần này: <strong>{king.studentName}</strong> ({king.weeklyScore} điểm)</span>
             </p>
           )}
           {honorChampions.length > 0 && (
@@ -518,10 +481,11 @@ export function QuestLobby() {
               Đấu PvP
             </Link>
           )}
-          <HelpButton defaultTopic="lobby" variant="tower" dataTour="help-button" compact />
+          <HelpButton defaultTopic="lobby" variant="tower" dataTour="help-button" compact className={styles.cornerTool} />
           {!isOffline() || !isOfflineGuest(getCurrentUser()) ? <button
             type="button"
-            className={styles.hudButton}
+            className={`${styles.hudButton} ${styles.cornerTool}`}
+            aria-label="Đổi học viên"
             onClick={() => {
               if (walkRafRef.current) {
                 cancelAnimationFrame(walkRafRef.current);
@@ -529,13 +493,12 @@ export function QuestLobby() {
               }
               logoutUser();
               setName('');
-              setStudentId(undefined);
               setActive(null);
               setWalkingTo(null);
               setAuthState('needs_student');
             }}
           >
-            <LogOut size={16} aria-hidden="true" /> Đổi học viên
+            <LogOut size={16} aria-hidden="true" /> <span className={styles.toolText}>Đổi học viên</span>
           </button> : null}
         </div>
       </header>
@@ -598,7 +561,7 @@ export function QuestLobby() {
                 {id === 'leaderboard' && king && (
                   <span className={styles.propKing}>
                     <Crown className={styles.crown} size={20} />
-                    <PixelCharacter studentName={king.name} scale={2} />
+                    <PixelCharacter studentName={king.studentName} scale={2} />
                   </span>
                 )}
               </div>
@@ -673,7 +636,7 @@ export function QuestLobby() {
       <dialog
         ref={detailsRef}
         id="lobby-details"
-        className={`tower-paper ${styles.panel}`}
+        className={`${active === 'leaderboard' ? styles.nightPanel : 'tower-paper'} ${styles.panel}`}
         aria-labelledby="lobby-detail-title"
         onClose={() => setActive(null)}
       >
@@ -757,82 +720,31 @@ export function QuestLobby() {
           </div>
         )}
 
-        {active === 'leaderboard' &&
-          (boardError && !classBoard ? (
-            retry('Không tải được Bảng Vàng.')
-          ) : !board && !classBoard ? (
-            <p role="status">Đang tải Bảng Vàng &amp; Radar…</p>
-          ) : (
-            <div className="space-y-4">
-              {board && <p className="text-xs font-semibold text-[#655b67]">
-                Tuần bắt đầu ngày {formatDDMMYYYY(board.weekStart)}
-              </p>}
-
-              {myHonors.length > 0 && (
-                <p className={styles.honorBanner}>
-                  <Crown size={14} aria-hidden="true" /> Bạn đang trong Top 3: <strong>{myHonors.join(', ')}</strong>
-                </p>
-              )}
-              {bestHonor?.rank === 1 && (
-                <div className={styles.auraPicker} role="group" aria-label="Màu hào quang quán quân">
-                  <span>Quán quân được chọn màu hào quang:</span>
-                  {([['gold', 'Vàng'], ['rose', 'Hồng'], ['sky', 'Xanh']] as const).map(([tone, label]) => (
-                    <button
-                      key={tone}
-                      type="button"
-                      aria-pressed={auraTone === tone}
-                      className={`${styles.auraSwatch} ${styles[`swatch_${tone}`]}`}
-                      onClick={() => chooseAura(tone)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <HonorBoards honors={honors} />
-
-              {king ? (
-                <>
-                  <ol className={styles.ranks} aria-label="Xếp hạng tuần">
-                    {board.entries.slice(contentPage * 3, contentPage * 3 + 3).map((entry) => (
-                      <li
-                        key={entry.studentId}
-                        className={entry.studentId === studentId ? styles.ownRank : undefined}
-                      >
-                        <span className={styles.rankNumber}>#{entry.rank}</span>
-                        <PixelCharacter studentName={entry.name} scale={1.5} />
-                        <span>
-                          {entry.name}
-                          {entry.rank === 1 && <Crown size={14} aria-label="Dẫn đầu" className="inline ml-1" />}
-                          {medalsById[entry.studentId] && <span aria-label="Huy chương vinh danh"> {medalsById[entry.studentId]}</span>}
-                          {entry.studentId === studentId && ' (bạn)'}
-                        </span>
-                        <strong>{entry.score} điểm</strong>
-                      </li>
-                    ))}
-                  </ol>
-                  {pageControls(rankPageCount)}
-                </>
-              ) : (
-                <>
-                  <p>Tuần này chưa có thành tích xếp hạng.</p>
-                </>
-              )}
-              <details>
-                <summary className={styles.detailToggle}>Xem radar học tập</summary>
-                <PlayerScoreRadar
-                  classBoard={classBoard}
-                  leaderboard={board}
-                  submissions={allSubmissions}
-                  assignments={allAssignments}
-                  studentNames={studentNames}
-                  currentStudentName={name}
-                  currentStudentId={studentId}
-                  tone="parchment"
-                />
-              </details>
-            </div>
-          ))}
+        {active === 'leaderboard' && (
+          <ClassRanking
+            weekBoard={classBoard}
+            onGoMissions={() => {
+              setContentPage(0);
+              setActive('missions');
+            }}
+            auraPicker={bestHonor?.rank === 1 && (
+              <div className={styles.auraPicker} role="group" aria-label="Màu hào quang quán quân">
+                <span>Quà quán quân: chọn màu hào quang ở sảnh</span>
+                {([['gold', 'Vàng'], ['rose', 'Hồng'], ['sky', 'Xanh']] as const).map(([tone, label]) => (
+                  <button
+                    key={tone}
+                    type="button"
+                    aria-pressed={auraTone === tone}
+                    className={`${styles.auraSwatch} ${styles[`swatch_${tone}`]}`}
+                    onClick={() => chooseAura(tone)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          />
+        )}
 
         {active === 'quickstudy' && (
           <div className={styles.missionBoard}>

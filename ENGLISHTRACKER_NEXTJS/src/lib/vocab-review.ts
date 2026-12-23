@@ -39,19 +39,6 @@ export interface VocabularyRacePreview {
   opponents: VocabularyRaceOpponent[];
 }
 
-export interface VocabularyLeaderboard {
-  weekStart: string;
-  entries: { studentId: string; name: string; avatar: string; score: number; rank: number }[];
-  challenge: {
-    studentId: string;
-    name: string;
-    pointsNeeded: number;
-    deckVersion: string;
-    title: string;
-    mode: VocabularyReviewMode;
-  } | null;
-}
-
 export function getVocabularyRacePreview(
   mode: VocabularyReviewMode, opponentId?: string, signal?: AbortSignal, assignmentId?: string,
 ) {
@@ -59,10 +46,6 @@ export function getVocabularyRacePreview(
   if (opponentId) params.set('opponentId', opponentId);
   if (assignmentId) params.set('assignmentId', assignmentId);
   return bffFetch<VocabularyRacePreview>(`/api/vocab-progress/race-preview?${params}`, { signal });
-}
-
-export function getVocabularyLeaderboard(signal?: AbortSignal) {
-  return bffFetch<VocabularyLeaderboard>('/api/vocab-progress/leaderboard', { signal });
 }
 
 export function getVocabularyRaceSettings(signal?: AbortSignal) {

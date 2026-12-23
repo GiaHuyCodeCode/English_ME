@@ -1,4 +1,5 @@
 import type { Assignment, VocabCard, VocabProgress } from './types';
+import { isWordDue } from './memory-stages';
 import { isAssignmentVisibleToStudent } from './quest-map';
 import { parseCustomDate, toLocalDateString } from './utils';
 
@@ -36,7 +37,7 @@ export function summarizeVocabProgress(
     const item = find(progress, card);
     const stage = Math.max(0, Math.min(5, Math.trunc(item?.stage ?? 0)));
     stageCounts[stage]++;
-    if (stage > 0 && item?.nextReviewDate && new Date(item.nextReviewDate) <= now) due++;
+    if (isWordDue(item, toLocalDateString(now))) due++;
     if (item?.lastReviewed && (!lastReviewed || new Date(item.lastReviewed) > new Date(lastReviewed))) {
       lastReviewed = item.lastReviewed;
     }

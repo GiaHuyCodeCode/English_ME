@@ -156,7 +156,7 @@ export function generateUUID(): string {
 export function getAssignmentTypeLabel(type?: string): string {
   switch (type?.toLowerCase()) {
     case 'repetition':
-      return 'Spaced Repetition';
+      return 'Ôn từ đến hạn';
     case 'vocabulary':
       return 'Học Từ Vựng';
     case 'vocab_context':

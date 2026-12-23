@@ -46,12 +46,12 @@ export default function GachaSettingsCard({ refreshKey }: { refreshKey?: unknown
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader><div>
         <CardTitle className="flex items-center gap-2"><Gift className="h-4 w-4" aria-hidden="true" /> Túi Mê (Gacha)</CardTitle>
         <CardDescription>
           Học viên chọn loại túi (thường, Khám phá, Nâng sao), mỗi túi rút từ cả 100 hero.
         </CardDescription>
-      </CardHeader>
+      </div></CardHeader>
 
       <div className="space-y-6">
         <fieldset className="space-y-2">

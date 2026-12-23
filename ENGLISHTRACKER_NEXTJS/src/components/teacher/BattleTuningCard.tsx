@@ -58,7 +58,7 @@ export default function BattleTuningCard({ refreshKey }: { refreshKey?: unknown 
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader><div>
         <CardTitle className="flex items-center gap-2">
           <Swords className="h-4 w-4" aria-hidden="true" />
           Trận đấu
@@ -67,7 +67,7 @@ export default function BattleTuningCard({ refreshKey }: { refreshKey?: unknown 
           Nhịp chiêu thức và giới hạn effect của chế độ Normal và Cinematic. Ngân sách effect thấp hơn giúp máy yếu
           (iPhone, Safari) mượt hơn; ở Cinematic, effect chưa có chỗ sẽ được giãn ra theo thời gian thay vì chồng lên nhau.
         </CardDescription>
-      </CardHeader>
+      </div></CardHeader>
 
       <form
         className="space-y-6"

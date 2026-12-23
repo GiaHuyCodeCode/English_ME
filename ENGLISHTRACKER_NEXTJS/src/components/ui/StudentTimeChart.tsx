@@ -102,6 +102,9 @@ export function StudentTimeChart({ submissions, referenceDate }: Props) {
         fullDate: `${dayName} (${shortDate})`,
       };
 
+      // A day that has not come yet has no line; a past day without work is a real 0 minutes.
+      if (targetDateString > toLocalDateString(new Date())) return record;
+
       students.forEach((s) => {
         record[s] = 0;
       });
@@ -219,7 +222,7 @@ export function StudentTimeChart({ submissions, referenceDate }: Props) {
               {students.map((studentName) => (
                 <Line
                   key={studentName}
-                  type="monotone"
+                  type="linear"
                   dataKey={studentName}
                   name={studentName}
                   stroke={colorMap[studentName]}

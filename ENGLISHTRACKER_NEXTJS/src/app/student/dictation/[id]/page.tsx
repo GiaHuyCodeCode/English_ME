@@ -17,7 +17,6 @@ import {
   submitDictation,
   getSubmissions,
   fetchAssignmentLeaderboard,
-  getStudentAvatar,
   AssignmentLeaderboardResponse,
   DictationResult,
   DictationSentence,
@@ -31,7 +30,6 @@ import {
 } from '@/lib/local-store';
 import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
-import { getScoreVerdict } from '@/lib/copy';
 import { cn } from '@/lib/utils';
 import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
 import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
@@ -45,14 +43,13 @@ import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
 import { lessonPlays, savedComprehension, usableQuestions } from '@/lib/listening-questions';
+import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
 import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Progress } from '@/components/ui/progress';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GameStageShell } from '@/components/game/GameStageShell';
@@ -74,67 +71,45 @@ function averageScore(firstTries: (FirstTry | undefined)[], count: number): numb
 function ResultScreen({
   sentences,
   results,
-  totalScore,
   comprehension,
   submissions,
   leaderboard,
   currentStudentName,
   onOpenLeaderboard,
-  onRestart,
-  onBack,
 }: {
   sentences: DictationSentence[];
   results: DictationResult[];
-  totalScore: number;
   comprehension?: { correct: number; total: number } | null;
   submissions: Submission[];
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
   onOpenLeaderboard?: () => void;
-  onRestart: () => void;
-  onBack: () => void;
 }) {
-  const verdict = getScoreVerdict(totalScore);
+  const perfect = sentences.filter((s) => (results.find((r) => String(r.sentenceId) === String(s.id))?.accuracy ?? 0) >= 100).length;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <Card padding="lg" className="border-border-strong bg-rail text-center space-y-3">
-        <h2 className="text-lg font-bold text-foreground">Bản ghi trong Phòng Vọng Âm</h2>
-        <p className="text-4xl font-semibold font-mono tabular-nums text-foreground">
-          {totalScore}
-          <span className="text-lg font-normal text-muted-foreground"> / 100</span>
-        </p>
-        <div>
-          <Badge variant={verdict.tone}>{verdict.label}</Badge>
-        </div>
-        {comprehension && (
-          <p className="text-sm text-muted-foreground">
-            Nghe hiểu: <span className="font-semibold text-foreground">{comprehension.correct}/{comprehension.total}</span> câu đúng
-          </p>
-        )}
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
-          {onOpenLeaderboard && (
-            <Button variant="secondary" size="sm" onClick={onOpenLeaderboard} className="min-h-[44px]">
-              Xem bảng xếp hạng
-            </Button>
+    <ReviewSplit
+      aside={
+        <RaceTrackLeaderboard
+          compact
+          submissions={submissions}
+          leaderboard={leaderboard}
+          currentStudentName={currentStudentName}
+          action={onOpenLeaderboard && (
+            <Button variant="secondary" onClick={onOpenLeaderboard} className="min-h-[44px]">Xem hạng cả lớp</Button>
           )}
-          <Button variant="outline" size="sm" onClick={onRestart} className="min-h-[44px]">
-            <RotateCcw className="h-4 w-4" />
-            Luyện lại
-          </Button>
-          <Button size="sm" onClick={onBack} className="min-h-[44px]">
-            Về sảnh
-          </Button>
-        </div>
-      </Card>
-
-      <Card padding="none">
-        <h2 className="border-b border-border px-5 py-4 text-base font-semibold text-foreground">Từng câu của bạn</h2>
-        <DictationSentenceReview sentences={sentences} results={results} />
-      </Card>
-
-      <RaceTrackLeaderboard submissions={submissions} leaderboard={leaderboard} currentStudentName={currentStudentName} />
-    </div>
+        />
+      }
+    >
+      <div>
+        <h2 className="text-xl font-bold tabular-nums text-foreground">Đúng ngay {perfect}/{sentences.length} câu</h2>
+        <p className="mt-1 text-sm tabular-nums text-secondary-foreground">
+          Điểm tính theo lần gõ đầu tiên của từng câu.
+          {comprehension && ` Nghe hiểu đúng ${comprehension.correct}/${comprehension.total} câu.`}
+        </p>
+      </div>
+      <DictationSentenceReview sentences={sentences} results={results} />
+    </ReviewSplit>
   );
 }
 
@@ -425,14 +400,13 @@ function DictationExercisePageContent() {
       : null;
   const hasWholeAudio = wholeClip(sentences) !== null;
 
-  const failedPeers = getSubmissions()
-    .filter((s) => s.assignmentId === assignmentId)
-    .filter((sub) => {
-      const r = sub.dictationResults?.find((res) => res.sentenceId === currentSentence?.id);
-      return r && r.accuracy < 100;
-    })
-    .map((sub) => sub.studentName);
-  const uniqueFailedPeers = Array.from(new Set(failedPeers));
+  // Only how many missed it: a classmate's mistakes are not for the class to read by name.
+  const missedBy = new Set(
+    getSubmissions()
+      .filter((s) => s.assignmentId === assignmentId && s.studentName !== studentName
+        && (s.dictationResults?.find((r) => r.sentenceId === currentSentence?.id)?.accuracy ?? 100) < 100)
+      .map((s) => s.studentName),
+  ).size;
 
   if (notFound) {
     return (
@@ -478,7 +452,15 @@ function DictationExercisePageContent() {
             <span className="tabular-nums">
               Câu {currentIdx + 1} / {sentences.length} · Đã xong {completedIdx.size}/{sentences.length}
             </span>
-            <ExerciseTimer isRunning />
+            <span className="flex items-center gap-2">
+              <ExerciseTimer isRunning />
+              {sentences.length > 0 && (
+                <Button variant="outline" size="sm" className="min-h-[44px] lg:hidden" onClick={() => setIsMobileMapOpen(true)}>
+                  <Grid className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sơ đồ
+                </Button>
+              )}
+            </span>
           </div>
         )}
 
@@ -486,14 +468,11 @@ function DictationExercisePageContent() {
           <ResultScreen
             sentences={sentences}
             results={results}
-            totalScore={computedTotalScore}
             comprehension={savedComprehension(savedSubmission?.details)}
             submissions={getSubmissions().filter((s) => s.assignmentId === assignmentId)}
             leaderboard={leaderboard}
             currentStudentName={studentName}
             onOpenLeaderboard={() => setShowLeaderboardModal(true)}
-            onRestart={handleRestart}
-            onBack={() => router.push('/')}
           />
       ) : needsComp ? (
         <ComprehensionStage sentences={sentences} questions={questions} plays={lessonPlays(assignment.questions)} onFinish={setCompAnswers} />
@@ -505,23 +484,6 @@ function DictationExercisePageContent() {
         />
       ) : (
         <>
-          {/* Mobile Progress Strip */}
-          <div className="lg:hidden flex items-center justify-between gap-3 p-3 rounded-lg bg-surface border border-border">
-            <div className="flex-1 space-y-1.5">
-              <div className="flex items-center justify-between text-xs tabular-nums">
-                <span className="text-muted-foreground">Tiến độ</span>
-                <span className="font-mono font-medium text-foreground">
-                  {completedIdx.size}/{sentences.length} ({progress}%)
-                </span>
-              </div>
-              <Progress value={progress} />
-            </div>
-            <Button variant="outline" size="sm" onClick={() => setIsMobileMapOpen(true)}>
-              <Grid className="h-3.5 w-3.5" />
-              Sơ đồ
-            </Button>
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Main Bench */}
             <Card padding="lg" className="lg:col-span-9 space-y-6">
@@ -624,15 +586,8 @@ function DictationExercisePageContent() {
                   )}
                 />
 
-                {uniqueFailedPeers.length > 0 && (
-                  <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground pt-1">
-                    <span>Bạn từng gặp lỗi ở câu này:</span>
-                    {uniqueFailedPeers.map((peer) => (
-                      <Badge key={peer} variant="danger" title={`${peer} từng làm sai câu này`}>
-                        {getStudentAvatar(peer)}
-                      </Badge>
-                    ))}
-                  </div>
+                {missedBy > 0 && (
+                  <p className="text-sm text-secondary-foreground">Câu khó: {missedBy} bạn trong lớp từng gõ sai câu này.</p>
                 )}
               </div>
 
@@ -728,19 +683,7 @@ function DictationExercisePageContent() {
 
             {/* Desktop Sentence Rail */}
             <Card className="hidden lg:block lg:col-span-3 lg:sticky lg:top-6 space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-foreground">Tiến độ bài</span>
-                  <span className="font-mono text-primary tabular-nums">{progress}%</span>
-                </div>
-                <Progress value={progress} />
-                <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
-                  <span>Đã xong: {completedIdx.size}</span>
-                  <span>Còn lại: {sentences.length - completedIdx.size}</span>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-border space-y-2.5">
+              <div className="space-y-2.5">
                 <p className="text-xs font-medium text-muted-foreground">Danh sách câu</p>
                 <div className="grid grid-cols-5 gap-1.5">
                   {sentences.map((_, i) => (

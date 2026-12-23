@@ -3,7 +3,7 @@
 import { CoinsEarned } from '@/components/gacha/CoinsEarned';
 import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, BookOpen, Check, Headphones, ShieldOff } from 'lucide-react';
+import { ArrowLeft, Check, Headphones, ShieldOff } from 'lucide-react';
 import { getCurrentUser, hydrateFromBackend, safeLocalStorageGet, seedIfEmpty } from '@/lib/local-store';
 import { VocabularyExercise } from '@/components/exercises/VocabularyExercise';
 import { VocabularyRacePreview } from '@/components/exercises/vocabulary-blocks/VocabularyRacePreview';
@@ -26,6 +26,7 @@ function StudentVocabularyPageContent() {
   const raceDisabledNotice = raceRequested && !raceEnabled;
   const opponentId = searchParams?.get('opponentId') || undefined;
   const savingRef = useRef(false);
+  const startingRef = useRef(false);
   const answersRef = useRef<{ answers: VocabularySessionAnswer[]; milestonesMs?: number[] } | null>(null);
   const [studentName, setStudentName] = useState('');
   const [session, setSession] = useState<VocabularyReviewSession | null>(null);
@@ -64,7 +65,8 @@ function StudentVocabularyPageContent() {
 
   const start = async () => {
     const race = showRaceUi ? racePreview : null;
-    if (starting || (showRaceUi && !race?.deckVersion)) return;
+    if (startingRef.current || (showRaceUi && !race?.deckVersion)) return;
+    startingRef.current = true;
     setStarting(true);
     setStartError(false);
     try {
@@ -82,9 +84,17 @@ function StudentVocabularyPageContent() {
       setStartError(true);
       if (showRaceUi) setPreviewRevision((revision) => revision + 1);
     } finally {
+      startingRef.current = false;
       setStarting(false);
     }
   };
+
+  // Both ways in (the library strip and the lobby mission) already say "start", so there is no second start button here.
+  const wantsReview = !assignIdParam && !raceRequested && !session && !startError;
+  useEffect(() => {
+    if (wantsReview) void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsReview]);
 
   const save = async (answers?: VocabularySessionAnswer[], milestonesMs?: number[]) => {
     if (!session?.id || savingRef.current) return;
@@ -111,27 +121,20 @@ function StudentVocabularyPageContent() {
 
   return (
     <div className="space-y-6">
-      <header className="tower-room-header flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <button type="button" className="tower-back inline-flex shrink-0 cursor-pointer"
-            onClick={() => router.push('/')} aria-label="Về sảnh">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Về sảnh</span>
-          </button>
-          <div className="min-w-0">
-            <p className="tower-kicker mb-1"><span className="tower-kicker-gem" aria-hidden="true" /> {showRaceUi ? 'Đấu trường' : 'Ôn từ đến hạn'}</p>
-            <h1 className="tower-heading">{showRaceUi ? 'Đấu từ vựng' : 'Spaced Repetition · Nghe–Chép'}</h1>
-            <p className="tower-info text-sm mt-1">
-              {showRaceUi
-                ? 'Thi đấu trên bộ từ được công bố và so tài cùng đối thủ.'
-                : 'Nghe và viết lại các từ cần ôn theo lịch ghi nhớ 5 chặng.'}
-            </p>
-          </div>
+      <header className="tower-room-header flex items-center gap-3">
+        <button type="button" className="tower-back inline-flex shrink-0 cursor-pointer"
+          onClick={() => router.push('/')} aria-label="Về sảnh">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="tower-heading">{showRaceUi ? 'Đấu từ vựng' : 'Ôn từ đến hạn'}</h1>
+          <p className="tower-info text-sm tabular-nums">
+            {showRaceUi
+              ? 'Thi đấu trên bộ từ được công bố và so tài cùng đối thủ.'
+              : session?.id ? `${session.cards.length} từ, nghe rồi gõ lại` : 'Nghe rồi gõ lại các từ tới ngày ôn.'}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          {studentName && <span className="tower-info text-sm font-medium">{studentName}</span>}
-          <HelpButton defaultTopic="srs" variant="tower" compact enableShortcut={!result} />
-        </div>
+        <HelpButton defaultTopic="srs" variant="tower" compact enableShortcut={!result} />
       </header>
 
       <div className="tower-paper tower-workbench space-y-5">
@@ -144,14 +147,14 @@ function StudentVocabularyPageContent() {
               <div className="space-y-1">
                 <h2 className="text-base font-bold text-foreground">Đấu trường tốc độ tạm tắt</h2>
                 <p className="text-sm text-secondary-foreground">
-                  Đấu trường tốc độ tạm tắt — hãy dùng Ôn từ đến hạn (SRS) để ghi nhớ sâu và tích MP nâng cấp Tướng.
+                  Trong lúc chờ, bạn có thể ôn các từ đến hạn để nhớ lâu và tích MP nâng cấp Tướng.
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
               <Button type="button" onClick={() => router.push('/student/vocabulary')} className="min-h-[44px]">
                 <Headphones className="h-4 w-4" aria-hidden="true" />
-                Sang Ôn từ đến hạn (SRS)
+                Ôn từ đến hạn
               </Button>
               <Button type="button" variant="outline" onClick={() => router.push('/')} className="min-h-[44px]">
                 Về sảnh
@@ -160,16 +163,9 @@ function StudentVocabularyPageContent() {
           </Card>
         ) : (
           <>
-            {!showRaceUi && !session?.id && (
-              <Button variant="secondary" onClick={() => router.push('/student/library')}>
-                <BookOpen className="h-4 w-4" aria-hidden="true" /> Xem kho từ vựng trước khi ôn
-              </Button>
-            )}
             {session?.id ? (
               <>
-                <div className="rounded-lg border border-border bg-surface px-4 py-3 text-sm font-medium">
-                  {session.ranked ? racePreview?.title || 'Đấu từ vựng' : 'Nghe–Chép'} · {session.cards.length} từ
-                </div>
+                {session.ranked && <p className="text-sm font-medium">{racePreview?.title || 'Đấu từ vựng'} · {session.cards.length} từ</p>}
                 {saveError && (
                   <div role="alert" className="flex flex-wrap items-center gap-3 border border-destructive/30 rounded-lg p-3 text-sm">
                     <span>{saveError === 'reload' ? 'Bộ từ đã thay đổi. Tải lại để mở phiên mới.' : 'Chưa lưu được kết quả. Câu trả lời vẫn được giữ.'}</span>
@@ -212,15 +208,15 @@ function StudentVocabularyPageContent() {
             ) : session ? (
               <EmptyState icon={<Check className="h-5 w-5 text-success" />}
                 title="Đã ôn xong từ đến hạn hôm nay"
-                description="Bạn có thể xem lại từ đã học trong kho từ vựng." />
+                description="Từ bạn đã học sẽ quay lại khi tới ngày ôn tiếp theo."
+                action={<Button type="button" onClick={() => router.push('/student/library')}>Về kho từ vựng</Button>} />
+            ) : startError ? (
+              <EmptyState icon={<ShieldOff className="h-5 w-5" />}
+                title="Chưa tải được từ đến hạn"
+                description="Kiểm tra mạng rồi thử lại."
+                action={<Button type="button" loading={starting} disabled={starting} onClick={() => void start()}>Thử lại</Button>} />
             ) : (
-              <Card className="space-y-4">
-                <div className="flex items-center gap-2 text-sm font-semibold"><Headphones className="h-4 w-4" /> Nghe–Chép từ đến hạn</div>
-                {startError && <p role="alert" className="text-sm text-destructive">Chưa tải được từ đến hạn. Hãy thử lại.</p>}
-                <Button type="button" loading={starting} disabled={starting} onClick={() => void start()}>
-                  {starting ? 'Đang tải từ đến hạn…' : 'Bắt đầu ôn tập'}
-                </Button>
-              </Card>
+              <p role="status" className="py-8 text-center text-sm text-secondary-foreground">Đang lấy từ đến hạn…</p>
             )}
           </>
         )}

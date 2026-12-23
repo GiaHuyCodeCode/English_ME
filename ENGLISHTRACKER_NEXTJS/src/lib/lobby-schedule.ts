@@ -10,6 +10,7 @@ import {
   type Assignment,
 } from './local-store';
 import { isAssignmentVisibleToStudent, PERSONAL_SR_PREFIX } from './quest-map';
+import { isWordDue } from './memory-stages';
 import { parseCustomDate, toLocalDateString } from './utils';
 
 /** Most due words one review session holds (same cap as the server's personal due list). */
@@ -23,7 +24,7 @@ export const PERSONAL_DUE_CAP = 30;
  */
 export function personalReviewMissions(studentName: string, today: string = toLocalDateString()): Assignment[] {
   const due = getStudentVocabProgress(studentName)
-    .filter((p) => p.stage >= 1 && p.lastReviewed && p.nextReviewDate && toLocalDateString(p.nextReviewDate) <= today)
+    .filter((p) => isWordDue(p, today))
     .sort((a, b) => a.nextReviewDate.localeCompare(b.nextReviewDate))
     .slice(0, PERSONAL_DUE_CAP);
   if (due.length === 0) return [];

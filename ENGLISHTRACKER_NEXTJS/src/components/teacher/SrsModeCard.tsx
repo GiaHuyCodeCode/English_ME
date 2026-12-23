@@ -65,10 +65,10 @@ export default function SrsModeCard({ refreshKey }: { refreshKey?: unknown }) {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader><div>
         <CardTitle className="flex items-center gap-2"><Route className="h-4 w-4" aria-hidden="true" /> Chế độ ôn tập SRS</CardTitle>
         <CardDescription>Chọn cách ôn từ vựng cho từng học viên. Đổi chế độ không làm mất tiến độ đã có của học viên.</CardDescription>
-      </CardHeader>
+      </div></CardHeader>
 
       <ul className="space-y-2">
         {students.map((st) => {

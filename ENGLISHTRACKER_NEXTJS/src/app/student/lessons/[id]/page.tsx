@@ -35,7 +35,7 @@ import { finishVocabularySession, type VocabularySessionReward } from '@/lib/voc
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { audioManager } from '@/lib/audio';
-import { VocabCardItem } from '@/components/ui/VocabCardItem';
+import { WordRow } from '@/components/ui/WordRow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -343,16 +343,15 @@ function LessonDetailPageContent() {
 
   return (
     <div className="space-y-6">
-      <header className="tower-room-header flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
+      <header className="tower-room-header flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <Button variant="outline" size="icon" className="tower-back shrink-0" onClick={() => router.push('/student/lessons')} aria-label="Về thư mục bài học">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div className="min-w-0">
-            <p className="tower-kicker mb-1">Kệ từ vựng</p>
             <h1 className="tower-heading">{assignment.title}</h1>
             <p className="tower-info text-sm mt-1 tabular-nums">
-              Tổng cộng {vocabCards.length} từ vựng
+              {vocabCards.length} từ
             </p>
           </div>
         </div>
@@ -410,17 +409,11 @@ function LessonDetailPageContent() {
             description="Thử tìm với từ khóa khác."
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <ul className="border-t border-border">
             {filteredCards.map((c) => (
-              <VocabCardItem
-                key={c.id}
-                card={c}
-                progress={findVocabProgress(progressList, c)}
-                speakingWord={speakingWord}
-                onSpeak={handleSpeak}
-              />
+              <WordRow key={c.id} card={c} progress={findVocabProgress(progressList, c)} speaking={speakingWord === c.word} onSpeak={handleSpeak} />
             ))}
-          </div>
+          </ul>
         )}
       </section>
     </div>

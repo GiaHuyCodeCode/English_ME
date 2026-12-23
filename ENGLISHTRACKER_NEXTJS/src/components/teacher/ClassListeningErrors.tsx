@@ -18,10 +18,10 @@ export function ClassListeningErrors({ assignments, submissions }: { assignments
 
   return (
     <Card padding="md" className="space-y-4">
-      <CardHeader>
+      <CardHeader><div>
         <CardTitle>Lỗi nghe chép cả lớp</CardTitle>
         <CardDescription>{DAYS} ngày gần nhất. Chỉ tính các bài làm sau khi có chấm từng từ.</CardDescription>
-      </CardHeader>
+      </div></CardHeader>
       {events.length === 0 ? (
         <p className="text-sm text-muted-foreground">Chưa có dữ liệu lỗi nghe chép.</p>
       ) : (

@@ -142,8 +142,8 @@ function listeningStand(p, x, y, lit) {
   p(lit ? "#f3c78a" : "#af9da7", x + 26, y - 6, 3, 7);
 }
 
-function room(p, y, lit, variant) {
-  const wall = lit ? ["#493b42", "#5a464a", "#614b4b", "#51424b"] : ["#262c43", "#323950", "#363e55", "#30364f"];
+function room(p, y, lit, variant, look) {
+  const wall = look ? look.wall : lit ? ["#493b42", "#5a464a", "#614b4b", "#51424b"] : ["#262c43", "#323950", "#363e55", "#30364f"];
   const floor = lit ? ["#523f3f", "#675044", "#6e5142", "#5e4941"] : ["#27283c", "#34364c", "#393b51", "#30344b"];
   stone(p, 78, y + 2, 174, 43, wall);
   stone(p, 77, y + 44, 176, 26, floor);
@@ -169,10 +169,11 @@ function room(p, y, lit, variant) {
   arch(p, 103, y + 7, lit);
   arch(p, 185, y + 7, lit);
   shelf(p, 83, y + 22, 17, lit, variant + 1);
-  shelf(p, 129, y + 13, 46, lit, variant + 9);
+  if (look) look.feature(p, y);
+  else shelf(p, 129, y + 13, 46, lit, variant + 9);
   shelf(p, 205, y + 19, 19, lit, variant + 22);
 
-  const carpet = lit ? "#9a5945" : "#554158";
+  const carpet = look ? look.carpet : lit ? "#9a5945" : "#554158";
   p(lit ? "#4f3538" : "#2b293d", 115, y + 49, 88, 16);
   p(carpet, 117, y + 50, 84, 13);
   const stitching = lit ? "#c28a58" : "#72576d";
@@ -334,6 +335,88 @@ function learningProp(p, type) {
   }
 }
 
+/** What hangs on the middle wall (46 wide, from y + 11), so each kind of lesson has its own room. */
+const LOOKS = {
+  multiple_choice: {
+    wall: ["#3a3550", "#474061", "#4f476a", "#403a58"],
+    carpet: "#5a4f8c",
+    feature(p, y) {
+      p("#2a1d22", 128, y + 9, 48, 25);
+      p("#8a5a3a", 129, y + 10, 46, 23);
+      p("#5c3a2a", 131, y + 12, 42, 19);
+      p("#8a5a3a", 131, y + 21, 42);
+      for (let row = 0; row < 2; row++) {
+        for (let i = 0; i < 6; i++) {
+          const x = 133 + i * 7;
+          const top = y + 13 + row * 10;
+          const color = ["#f1c583", "#8db1a4", "#d79a98"][(i + row) % 3];
+          p(color, x, top, 4, 3);
+          p("#5c3a2a", x + 1, top + 1, 2);
+          p(color, x + 1, top + 3, 1, 4);
+          p(color, x + 2, top + 5, 2);
+        }
+      }
+    },
+  },
+  vocab_context: {
+    wall: ["#493b42", "#5a464a", "#614b4b", "#51424b"],
+    carpet: "#9a5945",
+    feature(p, y) { shelf(p, 129, y + 13, 46, true, 10); },
+  },
+  rewrite_vocab: {
+    wall: ["#2f4348", "#3a5156", "#41595d", "#354a50"],
+    carpet: "#37706c",
+    feature(p, y) {
+      p("#6b4a35", 128, y + 9, 48, 25);
+      p("#b98a5c", 130, y + 11, 44, 21);
+      for (const [x, top, w, h] of [[132, 13, 11, 14], [146, 12, 12, 9], [147, 23, 10, 7], [161, 14, 11, 15]]) {
+        p("#8c6643", x + 1, y + top + 1, w, h);
+        p("#f3e6c8", x, y + top, w, h);
+        for (let line = 3; line < h - 1; line += 3) p("#a58a6b", x + 2, y + top + line, w - 4 - (line % 2) * 2);
+        p("#d9534f", x + Math.floor(w / 2), y + top, 2, 2);
+      }
+    },
+  },
+  dictation: {
+    wall: ["#2c3b58", "#36486a", "#3d5075", "#314261"],
+    carpet: "#2f5a96",
+    feature(p, y) {
+      p("#151a2e", 128, y + 9, 48, 25);
+      p("#4b526c", 129, y + 10, 46, 23);
+      p("#1b2238", 130, y + 11, 44, 21);
+      [4, 8, 14, 9, 17, 12, 6, 15, 10, 5, 8].forEach((h, i) => {
+        p(i % 2 ? "#8fc1ea" : "#f1c583", 132 + i * 4, y + 22 - Math.floor(h / 2), 2, h);
+      });
+    },
+  },
+  shadowing: {
+    wall: ["#40304a", "#4e3a58", "#564061", "#463450"],
+    carpet: "#8c3f5c",
+    feature(p, y) {
+      p("#2a1a2c", 127, y + 8, 50, 28);
+      p("#e9b575", 126, y + 7, 52, 3);
+      for (let i = 0; i < 12; i++) {
+        const side = i < 6 ? 128 + i * 2 : 153 + i * 2;
+        p(i % 2 ? "#b8415a" : "#8a2b43", side, y + 10, 2, 26);
+      }
+      p("#f6d9a0", 143, y + 12, 18, 2);
+      p("#5b4163", 141, y + 14, 22, 21);
+    },
+  },
+  grammar: {
+    wall: ["#4b4236", "#5b5040", "#645845", "#52483b"],
+    carpet: "#6d7b45",
+    feature(p, y) {
+      p("#8a5a3a", 128, y + 9, 48, 25);
+      p("#24483f", 130, y + 11, 44, 20);
+      for (const [x, top, w] of [[133, 14, 12], [148, 14, 7], [133, 18, 20], [133, 22, 9], [145, 22, 16], [133, 26, 14]]) p("#dfe9dd", x, y + top, w);
+      p("#f1c583", 160, y + 14, 9);
+      p("#f1c583", 163, y + 18, 1, 5);
+      p("#e8d1a6", 134, y + 31, 6);
+    },
+  },
+};
+
 export function drawLearningRoom(canvas, type, passed = false, customDrawSprite = null) {
   const context = canvas.getContext("2d");
   if (!context) return;
@@ -342,7 +425,7 @@ export function drawLearningRoom(canvas, type, passed = false, customDrawSprite 
   context.translate(-68, 0);
   const p = painter(context);
   p("#22253a", 68, 0, 196, 76);
-  room(p, 2, true, type === "dictation" ? 2 : 1);
+  room(p, 2, true, type === "dictation" ? 2 : 1, LOOKS[type]);
   learningProp(p, type);
   if (typeof customDrawSprite === "function") {
     customDrawSprite(context, passed ? 194 : 170, 37);

@@ -3,13 +3,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { VocabKeyword, RewriteAnswerResult, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
 import { markAssignmentDraft } from '@/lib/draft-store';
-import { CheckCircle2, XCircle, Send, PenTool, Clock } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, PenTool } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
-import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
+import { formatDurationCompact } from '@/lib/copy';
 
 interface Props {
   assignmentId?: string;
@@ -20,7 +19,6 @@ interface Props {
   onSubmit: (studentText: string) => void;
   isSubmitting?: boolean;
   result?: RewriteAnswerResult;
-  score?: number;
   durationMs?: number;
   hideStudentAnswer?: boolean;
 }
@@ -34,7 +32,6 @@ export function RewriteVocabExercise({
   onSubmit,
   isSubmitting,
   result,
-  score,
   durationMs,
   hideStudentAnswer,
 }: Props) {
@@ -86,7 +83,6 @@ export function RewriteVocabExercise({
       : (result?.foundKeywords || []).length
     : usedKeywords.size;
 
-  const verdict = score !== undefined ? getScoreVerdict(score) : null;
 
   return (
     <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:items-start">
@@ -158,7 +154,10 @@ export function RewriteVocabExercise({
       <Card padding="none" className="min-w-0 overflow-hidden">
         <div className="border-b border-border bg-surface-elevated/65 px-4 py-3 sm:px-5">
           {isSubmitted ? (
-            <h3 className="text-sm font-semibold text-foreground">Bài làm của bạn</h3>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-sm font-semibold text-foreground">Bài làm của bạn</h3>
+              {durationMs ? <span className="text-xs tabular-nums text-secondary-foreground">Làm trong {formatDurationCompact(durationMs)}</span> : null}
+            </div>
           ) : (
             <label htmlFor="rewrite-vocab-input" className="text-sm font-semibold text-foreground">Bản thảo</label>
           )}
@@ -192,53 +191,6 @@ export function RewriteVocabExercise({
           )}
         </CardContent>
       </Card>
-
-      {/* Score Summary */}
-      {isSubmitted && score !== undefined && verdict && (
-        <Card
-          className={`lg:col-span-2 ${
-            verdict.tone === 'success'
-              ? 'border-success/40 bg-success/5'
-              : verdict.tone === 'warning'
-                ? 'border-warning/40 bg-warning/5'
-                : verdict.tone === 'danger'
-                  ? 'border-destructive/40 bg-destructive/5'
-                  : 'border-primary/40 bg-primary/5'
-          }`}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant={
-                    verdict.tone === 'accent'
-                      ? 'accent'
-                      : verdict.tone === 'danger'
-                        ? 'danger'
-                        : verdict.tone
-                  }
-                >
-                  {verdict.label}
-                </Badge>
-                {durationMs ? (
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-mono tabular-nums">
-                    <Clock className="h-3.5 w-3.5" />
-                    {formatDurationCompact(durationMs)}
-                  </span>
-                ) : null}
-              </div>
-              <p className="text-sm text-secondary-foreground">
-                Đã sử dụng {hideStudentAnswer ? kwList.length : result?.foundKeywords?.length || 0}/{kwList.length} từ khóa yêu cầu.
-              </p>
-            </div>
-
-            <div className="text-3xl font-bold font-mono tabular-nums text-foreground">
-              {score}
-              <span className="text-base font-normal text-muted-foreground">/100</span>
-            </div>
-          </div>
-        </Card>
-      )}
 
       {/* Submit */}
       {!isSubmitted && (

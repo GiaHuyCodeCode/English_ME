@@ -15,14 +15,11 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
     pathname === '/login' ||
     isTeacherLogin;
 
-  // Pink Guava applies to the outer student pages only; the battle/exercise pages keep their own palette.
+  // Pink Guava is the sign-in palette. Every page behind it shares the lobby's navy and gold, so moving between them never changes the ground.
   const isOuterStudentZone =
     pathname === '/' ||
     pathname === '/login' ||
-    pathname === '/student' ||
-    pathname === '/student/lessons' ||
-    pathname === '/student/library' ||
-    pathname === '/student/assignments';
+    pathname === '/student';
   const studentZone = isOuterStudentZone ? 'outer' : 'game';
 
   if (isTeacherLogin) {

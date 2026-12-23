@@ -284,14 +284,15 @@ export function SandboxBattleTrainer({ heroCard, returnTo }: SandboxBattleTraine
             <div className="flex flex-col items-center gap-2 text-center">
               <div
                 className={cn(
-                  'flex h-28 w-28 items-center justify-center rounded-xl border border-[#333951] bg-[#171c30] transition-transform duration-200 motion-reduce:transition-none',
+                  'flex h-28 w-28 items-center justify-center overflow-hidden rounded-xl border border-[#333951] bg-[#171c30] transition-transform duration-200 motion-reduce:transition-none',
                   heroMotion === 'hit' && 'translate-x-3',
                 )}
               >
                 <HeroSprite
                   heroId={resolvedHero.entry.id}
                   form={resolvedHero.star}
-                  scale={3}
+                  scale={2.2}
+                  className="shrink-0"
                   label={resolvedHero.entry.name}
                 />
               </div>
