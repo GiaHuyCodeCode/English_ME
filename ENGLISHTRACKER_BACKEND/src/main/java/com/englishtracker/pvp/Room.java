@@ -22,6 +22,7 @@ public final class Room {
     private QuestionSettings settings;
     private RoomMode mode;
     private AuditionSong song;
+    private final WordHistory wordHistory = new WordHistory();
 
     public Room(String code, UUID hostId, Visibility visibility, PvpSource source, String themeId, long createdAtMs) {
         this(code, hostId, visibility, source, themeId, createdAtMs, QuestionSettings.DEFAULT);
@@ -73,6 +74,7 @@ public final class Room {
     public QuestionSettings settings() { return settings; }
     public RoomMode mode() { return mode; }
     public AuditionSong song() { return song; }
+    WordHistory wordHistory() { return wordHistory; }
     public int capacity() { return mode.capacity(); }
     public long createdAtMs() { return createdAtMs; }
     public long idleSinceMs() { return idleSinceMs; }

@@ -68,4 +68,41 @@ class DeckDealerTest {
         assertEquals("c0", dealer.next().id());
         assertEquals("c0", dealer.next().id());
     }
+
+    private static Set<String> game(int deck, int words, long seed, WordHistory history) {
+        DeckDealer dealer = new DeckDealer(cards(deck), new Random(seed), QuestionSettings.DEFAULT, history);
+        Set<String> out = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < words; i++) assertTrue(out.add(dealer.next().id()), "a word came up twice in one game");
+        return out;
+    }
+
+    @Test
+    void theNextGameAsksOtherWordsWhileTheDeckHasThem() {
+        for (long seed = 0; seed < 50; seed++) {
+            WordHistory history = new WordHistory();
+            Set<String> last = Set.of();
+            Set<String> all = new HashSet<>();
+            for (int g = 0; g < 6; g++) {
+                Set<String> now = game(40, 16, seed * 10 + g, history);
+                assertTrue(java.util.Collections.disjoint(last, now), "seed " + seed + " game " + g);
+                last = now;
+                all.addAll(now);
+                if (g == 2) assertEquals(40, all.size(), "every word comes up before any is left out for long");
+            }
+        }
+    }
+
+    @Test
+    void playingTheWholeDeckAgainComesInAnotherOrder() {
+        WordHistory history = new WordHistory();
+        assertNotEquals(List.copyOf(game(20, 20, 1, history)), List.copyOf(game(20, 20, 2, history)));
+    }
+
+    @Test
+    void everyWordIsAsLikelyToOpenAGame() {
+        int[] first = new int[10];
+        Random rng = new Random(7);
+        for (int i = 0; i < 20_000; i++) first[Integer.parseInt(new DeckDealer(cards(10), rng).next().id().substring(1))]++;
+        for (int n : first) assertEquals(2_000, n, 250);
+    }
 }

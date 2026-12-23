@@ -236,7 +236,7 @@ public class MatchRunner {
         UUID b = room.players().get(1).studentId();
         DeckDealer dealer;
         try {
-            dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings());
+            dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings(), room.wordHistory());
         } catch (IllegalArgumentException e) {
             room.setPlayers(room.players().stream().map(p -> p.withReady(false)).toList());
             broadcastRoom(room);

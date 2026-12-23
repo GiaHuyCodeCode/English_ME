@@ -100,7 +100,7 @@ public class RacingRunner implements ModeRunner {
             if (players.isEmpty() || !players.stream().allMatch(RoomPlayer::ready)) return;
             DeckDealer dealer;
             try {
-                dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings());
+                dealer = new DeckDealer(cards.cardsFor(room.source()), rng, room.settings(), room.wordHistory());
             } catch (IllegalArgumentException e) {
                 room.setPlayers(players.stream().map(p -> p.withReady(false)).toList());
                 roomBroadcast.accept(room);

@@ -92,4 +92,21 @@ class RoomReplayTest {
         runner.onReady(a, true);
         assertEquals(RoomStatus.LOBBY, room.status());
     }
+
+    @Test
+    void theSecondGameOpensWithTheWordsTheFirstDidNotAsk() {
+        play();
+        List<String> first = asked();
+        assertEquals(5, first.size());
+        runner.returnToRoom(a);
+        runner.returnToRoom(b);
+        play();
+        List<String> second = asked().subList(5, 10);
+        // Eight words, five a game: the three left over come first.
+        assertTrue(java.util.Collections.disjoint(first, second.subList(0, 3)), first + " then " + second);
+    }
+
+    private List<String> asked() {
+        return out.to(a, "question_start").stream().map(m -> (String) m.data().get("questionId")).toList();
+    }
 }
