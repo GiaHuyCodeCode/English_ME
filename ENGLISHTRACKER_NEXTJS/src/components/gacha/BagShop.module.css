@@ -100,6 +100,48 @@
 }
 .premium .grade { border-color: var(--gold); color: var(--gold); }
 
+/* Sakura Lacquer & Rose-Gold accent for the Waifu chest — restrained against the #0d1020 alchemist's table. */
+.waifu .plate {
+  border-color: #6b2948;
+  background: linear-gradient(180deg, #170d1b 0%, var(--night) 100%);
+}
+.waifu .plate h3 { color: #ffe5ef; }
+.waifu .grade {
+  border-color: #f5a3c7;
+  color: #ffc2dc;
+  background: rgba(143, 36, 76, 0.24);
+}
+.waifu .stepper button:not(:disabled) {
+  border-color: #f5a3c7;
+}
+.waifu .stepper button:focus-visible {
+  outline: 2px solid #ff9ec6;
+  outline-offset: 2px;
+}
+.waifu .open {
+  color: #1a0912;
+  background: #f4b0c9;
+  box-shadow: 0 0 0 2px #f4b0c9, 3px 3px 0 2px #070914;
+  transition: background-color .16s ease, transform .16s ease;
+}
+.waifu .open:hover:not(:disabled) {
+  background: #ffc8dc;
+  transform: translateY(-1px);
+}
+.waifu .open:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.waifu .open:focus-visible {
+  outline: 2px solid #ff9ec6;
+  outline-offset: 4px;
+}
+.waifu .open:disabled {
+  color: #9aa2c0;
+  background: var(--lift);
+  box-shadow: 0 0 0 2px var(--line);
+  transform: none;
+}
+
 .open {
   min-height: 44px;
   padding: 0 22px;
@@ -137,7 +179,7 @@
 .pityBar .pity { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .spot, .pool, .chest { transition: none; }
+  .spot, .pool, .chest, .waifu .open { transition: none; transform: none; }
 }
 
 

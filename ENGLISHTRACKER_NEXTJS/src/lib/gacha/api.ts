@@ -1,7 +1,7 @@
 import { bffFetch } from '../api-client';
 import type { GachaFeed } from './feed-view';
 
-export type BagKind = 'THUONG' | 'KHAM_PHA' | 'NANG_SAO';
+export type BagKind = 'THUONG' | 'KHAM_PHA' | 'WAIFU';
 export type ScopeType = 'SCHOOL' | 'ANIME' | 'ALL';
 
 export interface GachaCard { heroId: string; star: number; mp: number }

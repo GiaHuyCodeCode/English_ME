@@ -392,7 +392,7 @@ export function OpeningStage({ result, factMode, pityBefore = 0, bagKind = 'THUO
   } as CSSProperties;
 
   // The corridor wears the chest's colours until fakeout/pity gold takes over: the hero stays a surprise until the flip.
-  const look = CHEST_LOOK[bagKind];
+  const look = CHEST_LOOK[bagKind] ?? CHEST_LOOK.THUONG;
   const neon = tone === 'gold' && phase !== 'bag'
     ? '#ffd24a'
     : kind === 'fact'

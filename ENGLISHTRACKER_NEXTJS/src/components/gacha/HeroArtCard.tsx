@@ -11,8 +11,8 @@ import { HeroSprite } from './HeroSprite';
 
 /** The hero's artwork (public/heroes/art/<id>.webp). Falls back to the pixel sprite when a hero has no file. */
 export function HeroArt({ hero, star }: { hero: HeroCatalogEntry; star: number }) {
-  const [missing, setMissing] = useState(false);
-  if (missing) {
+  const [missingId, setMissingId] = useState<string | null>(null);
+  if (missingId === hero.id) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
         <HeroSprite heroId={hero.id} form={star} scale={3} label={hero.name} />
@@ -22,11 +22,12 @@ export function HeroArt({ hero, star }: { hero: HeroCatalogEntry; star: number }
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      key={hero.id}
       src={`/heroes/art/${hero.id}.webp`}
       alt={hero.name}
       loading="lazy"
       decoding="async"
-      onError={() => setMissing(true)}
+      onError={() => setMissingId(hero.id)}
       className="absolute inset-0 h-full w-full object-cover"
       style={{ objectPosition: '50% 22%' }}
     />

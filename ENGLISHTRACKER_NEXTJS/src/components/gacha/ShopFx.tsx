@@ -13,7 +13,7 @@ const SCALE = 2;
 const AURA: Record<string, string[]> = {
   THUONG: ['#1a0f08', '#3d2514', '#6e4524', '#a8713f', '#d39a5c', '#f1c583', '#ffe3b0', '#ffffff'],
   KHAM_PHA: ['#06201e', '#0d3532', '#1d6b66', '#27867f', '#4fb5a8', '#7ff0d0', '#c4fbe9', '#ffffff'],
-  NANG_SAO: ['#1e1206', '#4a2c08', '#86520c', '#c48412', '#f0b424', '#ffe066', '#fff6c4', '#ffffff'],
+  WAIFU: ['#1f0814', '#4d132c', '#8a224d', '#c73a71', '#f06ba1', '#ffa3c8', '#ffd9ea', '#ffffff'],
 };
 
 /**
@@ -72,7 +72,7 @@ export const ShopFx = forwardRef<ShopFxHandle, { litKey: string }>(function Shop
         const x = r.left + r.width / 2 - h.left;
         const y = r.bottom - h.top - 22;
         // A looping effect stops after one cycle unless `fit` says how long to run: keep it going while the page is open.
-        c.spawn(PFX.runeCircle, { x, y, floorY: y, scale: SCALE, seed: 8 + i, palette: AURA[el.dataset.fxKind ?? 'THUONG'], fit: 3600 } as never, now);
+        c.spawn(PFX.runeCircle, { x, y, floorY: y, scale: SCALE, seed: 8 + i, palette: AURA[el.dataset.fxKind ?? 'THUONG'] ?? AURA.THUONG, fit: 3600 } as never, now);
       });
     };
     place();

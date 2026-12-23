@@ -94,10 +94,10 @@ test('advanceHeroTransform marks every fifth answer and drops exactly 1 form on 
 });
 
 test('WARRIOR_ROSTER has 100 distinct warriors and rollMatchWarriors picks 5 unique, legendary last', () => {
-  assert.equal(WARRIOR_ROSTER.length, 100);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 100);
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 100, 'every warrior has its own name');
-  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 100, 'every warrior has its own title');
+  assert.equal(WARRIOR_ROSTER.length, 150);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.id)).size, 150);
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.name)).size, 150, 'every warrior has its own name');
+  assert.equal(new Set(WARRIOR_ROSTER.map((w) => w.title)).size, 150, 'every warrior has its own title');
 
   for (const r of [0, 0.37, 0.99]) {
     const rolled = rollMatchWarriors(() => r);

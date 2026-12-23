@@ -464,7 +464,7 @@ export const DEFAULT_MATCH_WARRIORS: MatchWarriors = [
 ];
 
 /**
- * Form 4 (streak 20) is always one of the legendary warriors: the 30 best-known lead characters of famous anime,
+ * Form 4 (streak 20) is always one of the legendary warriors: the 38 best-known lead characters of famous anime,
  * manga and manhwa. Everyone else sits in the seven ordinary ranks.
  */
 export const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = [
@@ -473,6 +473,8 @@ export const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = [
   'caped_puncher', 'infinity_sorcerer', 'black_clover', 'chainsaw_heart', 'moon_sailor', 'pegasus_knight',
   'slime_king', 'time_leaper', 'stone_scientist', 'reader_omniscient', 'tower_bam', 'mount_hua',
   'three_sword', 'sky_scout', 'aurora_valkyrie', 'time_sage', 'shield_hero', 'storm_avenger',
+  'eternal_elf', 'king_of_knights', 'electro_archon', 'yorha_blade',
+  'card_captor', 'scarf_sentinel', 'bamboo_demon', 'control_devil',
 ];
 
 export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {

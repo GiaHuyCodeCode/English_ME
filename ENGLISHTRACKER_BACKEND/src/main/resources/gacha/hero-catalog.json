@@ -3,600 +3,1050 @@
     "id": "azure_blade",
     "school": "blades",
     "work": "Sword Art Online",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "crimson_moon",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "flame_brawler",
     "school": "pirate",
     "work": "One Piece",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "steel_vanguard",
     "school": "berserker",
     "work": "Berserk",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "lunar_samurai",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "solar_flux",
     "school": "archmage",
     "work": "Nanatsu no Taizai",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "emerald_saber",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "thunder_ronin",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "void_reaper",
     "school": "exorcist",
     "work": "Soul Eater",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "aurora_valkyrie",
     "school": "blades",
     "work": "Sword Art Online",
-    "legendary": true
+    "legendary": true,
+    "female": true
   },
   {
     "id": "spiral_ninja",
     "school": "chakra",
     "work": "Naruto",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "ki_master",
     "school": "ki",
     "work": "Dragon Ball",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "water_breather",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "three_sword",
     "school": "pirate",
     "work": "One Piece",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "sky_scout",
     "school": "berserker",
     "work": "Attack on Titan",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "infinity_sorcerer",
     "school": "domain",
     "work": "Jujutsu Kaisen",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "steel_alchemist",
     "school": "alchemy",
     "work": "Fullmetal Alchemist",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "moon_sailor",
     "school": "stage",
     "work": "Sailor Moon",
-    "legendary": true
+    "legendary": true,
+    "female": true
   },
   {
     "id": "flame_pillar",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "godspeed_kid",
     "school": "nen",
     "work": "Hunter x Hunter",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "storm_avenger",
     "school": "chakra",
     "work": "Naruto",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "caped_puncher",
     "school": "onepunch",
     "work": "One Punch Man",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "frost_flame",
     "school": "academy",
     "work": "My Hero Academia",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "pegasus_knight",
     "school": "ki",
     "work": "Saint Seiya",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "shadow_summoner",
     "school": "clan",
     "work": "Jujutsu Kaisen",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "tower_climber",
     "school": "tower",
     "work": "Fate/stay night",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "iron_monk",
     "school": "brawler",
     "work": "Hunter x Hunter",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "plum_swordsman",
     "school": "murim",
     "work": "Return of the Mount Hua Sect",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "card_magician",
     "school": "nen",
     "work": "Hunter x Hunter",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "chain_hunter",
     "school": "devil",
     "work": "Tokyo Ghoul",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "beast_tamer",
     "school": "clan",
     "work": "Naruto",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "mecha_pilot",
     "school": "machina",
     "work": "Tengen Toppa Gurren Lagann",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "idol_mage",
     "school": "stage",
     "work": "Vocaloid",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "ink_painter",
     "school": "clan",
     "work": "Naruto",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "dragon_emperor",
     "school": "ki",
     "work": "Saint Seiya",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "time_sage",
     "school": "domain",
     "work": "JoJo's Bizarre Adventure",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "phoenix_saint",
     "school": "ki",
     "work": "Saint Seiya",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "abyss_king",
     "school": "domain",
     "work": "Jujutsu Kaisen",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "sprout_guardian",
     "school": "clan",
     "work": "Naruto",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "dumpling_chef",
     "school": "pirate",
     "work": "One Piece",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "story_reader",
     "school": "knight",
     "work": "Black Clover",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "spirit_medium",
     "school": "exorcist",
     "work": "Inuyasha",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "electric_cat",
     "school": "bankai",
     "work": "Bleach",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "estate_engineer",
     "school": "machina",
     "work": "The Greatest Estate Developer",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "insect_shifter",
     "school": "clan",
     "work": "Naruto",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "dream_swordsman",
     "school": "domain",
     "work": "Bleach",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "saw_berserker",
     "school": "bankai",
     "work": "Bleach",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "boxer_ghost",
     "school": "brawler",
     "work": "Hajime no Ippo",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "barbarian_survivor",
     "school": "brawler",
     "work": "Vinland Saga",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "nano_murim",
     "school": "machina",
     "work": "Cyberpunk: Edgerunners",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "hero_hunter",
     "school": "onepunch",
     "work": "One Punch Man",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "dungeon_farmer",
     "school": "blades",
     "work": "DanMachi",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "nine_tails",
     "school": "chakra",
     "work": "Naruto",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "sun_saiyan",
     "school": "ki",
     "work": "Dragon Ball",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "rubber_captain",
     "school": "pirate",
     "work": "One Piece",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "soul_swordsman",
     "school": "bankai",
     "work": "Bleach",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "scarlet_sharingan",
     "school": "chakra",
     "work": "Naruto",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "fire_fairy",
     "school": "archmage",
     "work": "Fairy Tail",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "titan_heir",
     "school": "berserker",
     "work": "Attack on Titan",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "hunters_chain",
     "school": "nen",
     "work": "Hunter x Hunter",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "sun_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "mist_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "insect_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "love_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "black_clover",
     "school": "knight",
     "work": "Black Clover",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "wind_yuno",
     "school": "knight",
     "work": "Black Clover",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "hero_academy",
     "school": "academy",
     "work": "My Hero Academia",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "blast_hero",
     "school": "academy",
     "work": "My Hero Academia",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "gravity_hero",
     "school": "academy",
     "work": "My Hero Academia",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "spy_thorn",
     "school": "devil",
     "work": "Spy x Family",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "esper_child",
     "school": "onepunch",
     "work": "One Punch Man",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "chainsaw_heart",
     "school": "devil",
     "work": "Chainsaw Man",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "bomb_devil",
     "school": "devil",
     "work": "Chainsaw Man",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "devil_hunter",
     "school": "knight",
     "work": "Black Clover",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "blue_exorcist",
     "school": "exorcist",
     "work": "Ao no Exorcist",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "alchemist_flame",
     "school": "alchemy",
     "work": "Fullmetal Alchemist",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "stone_scientist",
     "school": "machina",
     "work": "Dr. Stone",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "alchemy_princess",
     "school": "alchemy",
     "work": "Fullmetal Alchemist",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "slime_king",
     "school": "archmage",
     "work": "Tensei Shitara Slime Datta Ken",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "shield_hero",
     "school": "berserker",
     "work": "Tate no Yuusha",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "spear_hero",
     "school": "tower",
     "work": "Tate no Yuusha",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "reincarnated_mage",
     "school": "archmage",
     "work": "Mushoku Tensei",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "shadow_atomic",
     "school": "shadow",
     "work": "The Eminence in Shadow",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "time_leaper",
     "school": "domain",
     "work": "Re:Zero",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "solo_monarch",
     "school": "shadow",
     "work": "Solo Leveling",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "solo_iron",
     "school": "shadow",
     "work": "Solo Leveling",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "tower_bam",
     "school": "tower",
     "work": "Tower of God",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "tower_khun",
     "school": "tower",
     "work": "Tower of God",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "tower_rak",
     "school": "tower",
     "work": "Tower of God",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "murim_reborn",
     "school": "murim",
     "work": "Legend of the Northern Blade",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "mount_hua",
     "school": "murim",
     "work": "Return of the Mount Hua Sect",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "nano_demon",
     "school": "murim",
     "work": "Nano Machine",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "murim_log",
     "school": "brawler",
     "work": "Hokuto no Ken",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "reader_omniscient",
     "school": "stars",
     "work": "Omniscient Reader's Viewpoint",
-    "legendary": true
+    "legendary": true,
+    "female": false
   },
   {
     "id": "constellation_writer",
     "school": "stars",
     "work": "Omniscient Reader's Viewpoint",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "returner_magic",
     "school": "archmage",
     "work": "A Returner's Magic Should Be Special",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "greatest_builder",
     "school": "machina",
     "work": "Dragon Ball",
-    "legendary": false
+    "legendary": false,
+    "female": true
   },
   {
     "id": "noble_vampire",
     "school": "shadow",
     "work": "Noblesse",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "unordinary_ace",
     "school": "stars",
     "work": "unOrdinary",
-    "legendary": false
+    "legendary": false,
+    "female": false
   },
   {
     "id": "levelling_farmer",
     "school": "nen",
     "work": "Hunter x Hunter",
-    "legendary": true
+    "legendary": true,
+    "female": false
+  },
+  {
+    "id": "frost_demon_maid",
+    "school": "devil",
+    "work": "Re:Zero",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "frost_spirit",
+    "school": "archmage",
+    "work": "Re:Zero",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "ice_general",
+    "school": "blades",
+    "work": "Akame ga Kill!",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "snow_dancer",
+    "school": "bankai",
+    "work": "Bleach",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "oni_princess",
+    "school": "pirate",
+    "work": "One Piece",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "giant_maiden",
+    "school": "knight",
+    "work": "Seven Deadly Sins",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "slug_hokage",
+    "school": "chakra",
+    "work": "Naruto",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "stone_empress",
+    "school": "pirate",
+    "work": "One Piece",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "obsidian_guardian",
+    "school": "devil",
+    "work": "Overlord",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "quantum_bunny",
+    "school": "stars",
+    "work": "Bunny Girl Senpai",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "time_rebel",
+    "school": "stars",
+    "work": "Madoka Magica",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "clock_spirit",
+    "school": "domain",
+    "work": "Date A Live",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "goddess_hope",
+    "school": "stars",
+    "work": "Madoka Magica",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "hydro_actress",
+    "school": "stage",
+    "work": "Genshin Impact",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "storm_navigator",
+    "school": "pirate",
+    "work": "One Piece",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "water_goddess",
+    "school": "archmage",
+    "work": "KonoSuba",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "water_king_mage",
+    "school": "archmage",
+    "work": "Mushoku Tensei",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "auto_memory_doll",
+    "school": "blades",
+    "work": "Violet Evergarden",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "yorha_blade",
+    "school": "machina",
+    "work": "NieR:Automata",
+    "legendary": true,
+    "female": true
+  },
+  {
+    "id": "cyborg_eighteen",
+    "school": "ki",
+    "work": "Dragon Ball",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "darling_pilot",
+    "school": "machina",
+    "work": "Darling in the FranXX",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "phantom_sniper",
+    "school": "machina",
+    "work": "Sword Art Online",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "imperial_apothecary",
+    "school": "alchemy",
+    "work": "Apothecary Diaries",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "bloom_scholar",
+    "school": "pirate",
+    "work": "One Piece",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "blossom_medic",
+    "school": "chakra",
+    "work": "Naruto",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "flower_breather",
+    "school": "breathing",
+    "work": "Kimetsu no Yaiba",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "cosplay_queen",
+    "school": "stage",
+    "work": "My Dress-Up Darling",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "eternal_elf",
+    "school": "archmage",
+    "work": "Sousou no Frieren",
+    "legendary": true,
+    "female": true
+  },
+  {
+    "id": "purple_mage",
+    "school": "archmage",
+    "work": "Sousou no Frieren",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "card_captor",
+    "school": "stars",
+    "work": "Cardcaptor Sakura",
+    "legendary": true,
+    "female": true
+  },
+  {
+    "id": "star_dress_mage",
+    "school": "archmage",
+    "work": "Fairy Tail",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "crimson_magus",
+    "school": "archmage",
+    "work": "Fate/stay night",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "psychic_gyaru",
+    "school": "exorcist",
+    "work": "Dandadan",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "king_of_knights",
+    "school": "knight",
+    "work": "Fate/stay night",
+    "legendary": true,
+    "female": true
+  },
+  {
+    "id": "dancer_hunter",
+    "school": "shadow",
+    "work": "Solo Leveling",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "byakugan_princess",
+    "school": "chakra",
+    "work": "Naruto",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "red_diva",
+    "school": "stage",
+    "work": "One Piece Film: Red",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "crimson_explosion",
+    "school": "archmage",
+    "work": "KonoSuba",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "titania_knight",
+    "school": "blades",
+    "work": "Fairy Tail",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "lycoris_ace",
+    "school": "academy",
+    "work": "Lycoris Recoil",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "electro_archon",
+    "school": "blades",
+    "work": "Genshin Impact",
+    "legendary": true,
+    "female": true
+  },
+  {
+    "id": "jade_lightning",
+    "school": "blades",
+    "work": "Genshin Impact",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "railgun_ace",
+    "school": "academy",
+    "work": "Certain Scientific Railgun",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "crimson_archer",
+    "school": "academy",
+    "work": "Kaguya-sama: Love is War",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "scarf_sentinel",
+    "school": "blades",
+    "work": "Attack on Titan",
+    "legendary": true,
+    "female": true
+  },
+  {
+    "id": "zenin_blade",
+    "school": "blades",
+    "work": "Jujutsu Kaisen",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "bamboo_demon",
+    "school": "devil",
+    "work": "Kimetsu no Yaiba",
+    "legendary": true,
+    "female": true
+  },
+  {
+    "id": "blood_fiend",
+    "school": "devil",
+    "work": "Chainsaw Man",
+    "legendary": false,
+    "female": true
+  },
+  {
+    "id": "control_devil",
+    "school": "domain",
+    "work": "Chainsaw Man",
+    "legendary": true,
+    "female": true
+  },
+  {
+    "id": "starlight_idol",
+    "school": "stage",
+    "work": "Oshi no Ko",
+    "legendary": false,
+    "female": true
   }
 ]

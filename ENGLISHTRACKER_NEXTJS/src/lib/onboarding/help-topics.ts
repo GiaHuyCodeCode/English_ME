@@ -30,7 +30,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     id: 'heroes',
     title: 'Hero, Túi Mê & Tinh thông (MP)',
-    badge: '100 Chiến binh',
+    badge: '150 Chiến binh',
     summary: '4 rương khởi đầu, 3 loại túi gacha, bảo hiểm 10 lần quay ra huyền thoại, nâng sao và tặng thẻ.',
     sections: [
       {
@@ -43,9 +43,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       {
         heading: '3 loại túi & Giá theo kích thước nhóm',
         items: [
-          'Rương Lữ Hành (400 / 440 / 500 xu): mở ngẫu nhiên trong nhóm, hero chưa có ra dễ gấp đôi hero đã có. Mỗi ngày đăng nhập lần đầu được tặng 1 rương Lữ Hành. Bảo hiểm: cứ 10 lần quay (Lữ Hành hoặc Khám Phá) chắc chắn có 1 hero Huyền Thoại; ra Huyền Thoại sớm thì bộ đếm về 0.',
+          'Rương Lữ Hành (400 / 440 / 500 xu): mở ngẫu nhiên trong nhóm, hero chưa có ra dễ gấp đôi hero đã có. Mỗi ngày đăng nhập lần đầu được tặng 1 rương Lữ Hành. Bảo hiểm: cứ 10 lần quay (Lữ Hành, Khám Phá hoặc Waifu) chắc chắn có 1 hero Huyền Thoại; ra Huyền Thoại sớm thì bộ đếm về 0.',
           'Túi Khám Phá (560 / 620 / 700 xu): luôn mở ra hero bạn chưa sở hữu trong phạm vi đã chọn, và cũng tính vào bảo hiểm.',
-          'Túi Nâng Sao (440 / 480 / 550 xu): chỉ ra hero bạn đã có để cộng điểm tinh thông (MP).',
+          'Rương Waifu (440 / 480 / 550 xu): mở ngẫu nhiên đều 67 hero nữ (10 Huyền Thoại nữ và 57 hero nữ khác), trùng cộng +60 MP và tính chung bảo hiểm 10 lần.',
           'Nhóm Trường tuần (weekly school) được giảm 10% giá túi (làm tròn xuống hàng chục).',
         ],
       },

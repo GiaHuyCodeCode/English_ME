@@ -72,7 +72,7 @@ const heroes = Object.entries(HERO_IDENTITY);
 
 test('100/100 heroes use at least one of the 27 PAL.* ramps in techniques, finisher, or ulti.phases', () => {
   assert.equal(PAL_KEYS.size, 27);
-  assert.equal(heroes.length, 100);
+  assert.equal(heroes.length, 150);
 
   const missing = [];
   for (const [id, h] of heroes) {

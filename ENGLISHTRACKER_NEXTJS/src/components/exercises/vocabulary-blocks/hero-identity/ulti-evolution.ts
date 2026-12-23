@@ -6,6 +6,7 @@ import { evolutionStage } from '../hero-evolution';
 import { HERO_IDENTITY } from './index';
 import { CASTS_A } from './ulti-casts-a';
 import { CASTS_B } from './ulti-casts-b';
+import { CASTS_C } from './ulti-casts-c';
 import { HEAVY_IMPACT_HEROES, directorOfCast, stagePhases, stagingOfCast, type UltiCast } from './stagings';
 import type { FxCue, HeroIdentity } from './types';
 
@@ -29,7 +30,7 @@ const on = (fx: FxCue['fx'], o: Omit<FxCue, 'fx'> = {}): FxCue => ({ fx, ...o })
 
 /** Every hero's ultimates are staged by hand, move by move (ulti-casts-a / -b); Jinwoo's, a pilot, sits here. */
 const HAND_STAGED: Readonly<Record<string, Partial<Record<2 | 3 | 4, UltiCast>>>> = {
-  ...Object.fromEntries(Object.entries({ ...CASTS_A, ...CASTS_B }).map(([id, casts]) => [id, { 2: casts[0], 3: casts[1], 4: casts[2] }])),
+  ...Object.fromEntries(Object.entries({ ...CASTS_A, ...CASTS_B, ...CASTS_C }).map(([id, casts]) => [id, { 2: casts[0], 3: casts[1], 4: casts[2] }])),
   // Jinwoo: Shadow Exchange → Shadow Army → Monarch's Domain
   solo_monarch: {
     2: ['D09_SPEED_BLITZ', back('shadowFlames', 'hero'), on('slashWipe', { at: 'screen' }), on('darkExplosion')],

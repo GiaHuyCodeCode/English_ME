@@ -507,7 +507,7 @@ export function QuestLobby() {
           {gachaEnabled() && <GachaFeedToast currentStudentName={(getCurrentUser()?.displayName ?? getCurrentUser()?.username ?? "")} />}
           {gachaEnabled() && (
             <Link href={heroGateBlocked ? buildHeroGateRedirect('/') : '/student/tui-me'} data-tour="tools-bag" className={styles.bagButton}>
-              <PixelChest kind="NANG_SAO" className={styles.bagChest} />
+              <PixelChest kind="WAIFU" className={styles.bagChest} />
               Túi Mê
               {wallet.freeKhamPha + wallet.freeThuong > 0 && <span className={styles.bagBadge}>{wallet.freeKhamPha + wallet.freeThuong} miễn phí</span>}
             </Link>

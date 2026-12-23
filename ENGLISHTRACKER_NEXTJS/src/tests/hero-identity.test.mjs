@@ -11,7 +11,7 @@ const ids = WARRIOR_ROSTER.map((w) => w.id);
 test('every hero of the roster has an identity drawn from a distinct anime/manga character', () => {
   assert.deepEqual(Object.keys(HERO_IDENTITY).sort(), [...ids].sort());
   const characters = Object.values(HERO_IDENTITY).map((h) => h.source.character);
-  assert.equal(new Set(characters).size, 100, 'no source character is used twice');
+  assert.equal(new Set(characters).size, 150, 'no source character is used twice');
   for (const [id, h] of Object.entries(HERO_IDENTITY)) {
     assert.ok(h.source.work && h.source.character, id);
     assert.ok(SCHOOLS[h.school], `${id} belongs to a known school`);
@@ -53,7 +53,7 @@ test('kits come from the identity: original technique names, their own effects, 
     assert.ok(phases.some((p) => p.start >= 0.5), `${id} ulti pays off on the finisher (>= 0.5)`);
   }
   const ultiSigs = ids.map((id) => HERO_IDENTITY[id].ulti.phases.map((p) => p.fx).join('>'));
-  assert.equal(new Set(ultiSigs).size, 100, 'no two ultimates play the same effect sequence');
+  assert.equal(new Set(ultiSigs).size, 150, 'no two ultimates play the same effect sequence');
 });
 
 test('school moves stay within the schools listed for them, and every one of them is used', () => {

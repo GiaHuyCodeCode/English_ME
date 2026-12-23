@@ -6,7 +6,7 @@ import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import { LEGENDARY_RATE_PERCENT, RANKS, RANK_ORDER } from '@/lib/gacha/rank';
 import { useChestTap } from './ChestTap';
 import { useRef, useState } from 'react';
-import { Compass, ChevronsUp, Shuffle, type LucideIcon } from 'lucide-react';
+import { Compass, Flower2, Shuffle, type LucideIcon } from 'lucide-react';
 import { CHEST_TIER } from './ChestArt';
 import { PixelChest } from './PixelChest';
 import { ShopFx, type ShopFxHandle } from './ShopFx';
@@ -17,7 +17,7 @@ import { CoinAmount } from './Stars';
 const BAGS: { kind: BagKind; icon: LucideIcon; promise: string }[] = [
   { kind: 'THUONG', icon: Shuffle, promise: 'Một hero bất kỳ. Trùng thì +60 MP.' },
   { kind: 'KHAM_PHA', icon: Compass, promise: 'Luôn ra hero bạn chưa có.' },
-  { kind: 'NANG_SAO', icon: ChevronsUp, promise: 'Hero bạn đã có, +60 MP.' },
+  { kind: 'WAIFU', icon: Flower2, promise: 'Ngẫu nhiên đều 67 hero nữ. Trùng +60 MP.' },
 ];
 
 interface Props {
@@ -31,7 +31,7 @@ interface Props {
 const BEAM: Record<BagKind, string> = {
   THUONG: '#f0b97055',
   KHAM_PHA: '#7ff0d066',
-  NANG_SAO: '#ffd86a77',
+  WAIFU: '#ff8fb877',
 };
 
 /** A chest in the shop answers a tap: it rattles, sparks fly off the lock and the lock is picked at (sound). */
@@ -56,11 +56,13 @@ function TappableChest({ kind, lit }: { kind: BagKind; lit: boolean }) {
 
 const legendary = HERO_CATALOG.filter((h) => h.rank === 'huyen_thoai').length;
 const regular = HERO_CATALOG.length - legendary;
+const waifuAll = HERO_CATALOG.filter((h) => h.female);
+const waifuLegendary = waifuAll.filter((h) => h.rank === 'huyen_thoai').length;
+const waifuRegular = waifuAll.length - waifuLegendary;
 
 /** What stops a chest from opening besides coins, if anything. */
 function blockReason(kind: BagKind, state: GachaState, entry: ShopEntry): string | null {
   if (kind === 'KHAM_PHA' && entry.owned >= entry.size) return 'Đã đủ bộ';
-  if (kind === 'NANG_SAO' && entry.owned === 0) return 'Chưa có hero';
   return null;
 }
 /** Free chests of both kinds are counted on the Rương Lữ Hành card; Thường credits go first, Khám phá credits last. */
@@ -125,7 +127,7 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
             const lit = canOpen(bag.kind, n);
             const tier = CHEST_TIER[bag.kind];
             return (
-              <li key={bag.kind} className={`${styles.slot} ${tier.grade === 'Cao cấp' ? styles.premium : ''}`}>
+              <li key={bag.kind} className={`${styles.slot} ${tier.grade === 'Cao cấp' ? styles.premium : ''} ${bag.kind === 'WAIFU' ? styles.waifu : ''}`}>
                 <TappableChest kind={bag.kind} lit={lit} />
                 <div className="flex min-w-0 flex-col items-start md:items-center">
                   <div className={styles.plate}>
@@ -170,9 +172,9 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
           </p>
           <p className="text-sm text-[#c4c9dc]" aria-live="polite">
             {pity >= 9
-              ? 'Rương Lữ Hành hoặc Khám Phá kế tiếp chắc ra hero Huyền Thoại.'
+              ? 'Rương kế tiếp (Lữ Hành, Khám Phá hoặc Waifu) chắc ra hero Huyền Thoại.'
               : pity === 0
-                ? 'Cứ 10 lần quay (rương Lữ Hành, Khám Phá) chắc chắn có 1 hero Huyền Thoại.'
+                ? 'Cứ 10 lần quay (Lữ Hành, Khám Phá, Waifu) chắc chắn có 1 hero Huyền Thoại.'
                 : `Đã quay ${pity}/10 lần chưa ra Huyền Thoại. Còn ${10 - pity} lần nữa là chắc chắn có.`}
           </p>
         </div>
@@ -193,6 +195,11 @@ export function BagShop({ state, busy, onOpen, onOpenStarter }: Props) {
             <b className="text-[#fff3d6]">{RANKS.huyen_thoai.vi}</b>: {LEGENDARY_RATE_PERCENT}% ({legendary} hero, ~{(LEGENDARY_RATE_PERCENT / legendary).toFixed(2)}% mỗi hero).
           </li>
           <li>Rương Lữ Hành: hero bạn chưa có có tỉ lệ gấp đôi hero đã có, nên ra trùng khó hơn ra mới.</li>
+          <li>
+            <b className="text-[#ffd6e8]">Rương Waifu</b>: chỉ xuất hiện {waifuAll.length} hero nữ (ngẫu nhiên đều, không nhân đôi tỉ lệ mới; trùng +60 MP; tính chung bảo hiểm 10 lần):{' '}
+            {waifuLegendary} Huyền Thoại nữ ({LEGENDARY_RATE_PERCENT}%, ~{(LEGENDARY_RATE_PERCENT / waifuLegendary).toFixed(2)}%/hero) và{' '}
+            {waifuRegular} hero nữ còn lại ({100 - LEGENDARY_RATE_PERCENT}%, ~{((100 - LEGENDARY_RATE_PERCENT) / waifuRegular).toFixed(2)}%/hero).
+          </li>
           <li>Mỗi ngày vào Mê English lần đầu được tặng 1 rương Lữ Hành miễn phí.</li>
           <li>Không giới hạn số rương mở mỗi ngày.</li>
         </ul>

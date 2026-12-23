@@ -19,13 +19,15 @@ import { TOWER } from './tower';
 import { MURIM } from './murim';
 import { LEGEND } from './legend';
 import { SCRIPT } from './script';
+import { WAVE_E_A } from './wave-e-a';
+import { WAVE_E_B } from './wave-e-b';
 
 export type { FxCue, HeroIdentity, TechniqueSpec, UltiPhase } from './types';
 export type { StagingId, UltiDirectorId } from './stagings';
 
 const DATA: Readonly<Record<string, HeroIdentityData>> = {
   ...BREATHING, ...NINJA, ...COSMO, ...PIRATE, ...REAPER, ...JUJUTSU, ...MAGE, ...ALCHEMY,
-  ...HERO, ...BRAWLER, ...HUNTER, ...SHADOW, ...TOWER, ...MURIM, ...LEGEND, ...SCRIPT,
+  ...HERO, ...BRAWLER, ...HUNTER, ...SHADOW, ...TOWER, ...MURIM, ...LEGEND, ...SCRIPT, ...WAVE_E_A, ...WAVE_E_B,
 };
 
 export const HERO_IDENTITY: Readonly<Record<string, HeroIdentity>> = Object.fromEntries(

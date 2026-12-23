@@ -16,6 +16,8 @@ export interface HeroCatalogEntry {
   /** Original character the hero is modelled on. */
   character: string;
   legendary: boolean;
+  /** True for female heroes eligible in the Waifu chest (67 heroes across the 150-hero roster). */
+  female: boolean;
   /** How the hero fights (see rank.ts): seven equal ranks, and Huyền Thoại above them. */
   rank: RankId;
   weapon: WeaponKind;
@@ -41,6 +43,31 @@ function isUnarmed(id: WarriorArchetypeId): boolean {
 
 const LEGENDARY = new Set<string>(LEGENDARY_WARRIORS);
 
+/**
+ * Female heroes eligible for the Waifu chest (67 total: 17 from Waves 1–4 including Maka Albarn & Soul,
+ * plus all 50 Wave E heroes). Kept in 1-to-1 parity with backend hero-catalog.json.
+ */
+export const FEMALE_HERO_IDS: ReadonlySet<WarriorArchetypeId> = new Set<WarriorArchetypeId>([
+  // Batch 1-3 (8)
+  'void_reaper', 'aurora_valkyrie', 'moon_sailor', 'plum_swordsman',
+  'idol_mage', 'story_reader', 'electric_cat', 'nano_murim',
+  // Batch 4 (9)
+  'insect_breath', 'love_breath', 'gravity_hero', 'spy_thorn',
+  'esper_child', 'bomb_devil', 'alchemy_princess', 'constellation_writer',
+  'greatest_builder',
+  // Batch 5 — Wave E (50)
+  'frost_demon_maid', 'frost_spirit', 'ice_general', 'snow_dancer', 'oni_princess',
+  'giant_maiden', 'slug_hokage', 'stone_empress', 'obsidian_guardian', 'quantum_bunny',
+  'time_rebel', 'clock_spirit', 'goddess_hope', 'hydro_actress', 'storm_navigator',
+  'water_goddess', 'water_king_mage', 'auto_memory_doll', 'yorha_blade', 'cyborg_eighteen',
+  'darling_pilot', 'phantom_sniper', 'imperial_apothecary', 'bloom_scholar', 'blossom_medic',
+  'flower_breather', 'cosplay_queen', 'eternal_elf', 'purple_mage', 'card_captor',
+  'star_dress_mage', 'crimson_magus', 'psychic_gyaru', 'king_of_knights', 'dancer_hunter',
+  'byakugan_princess', 'red_diva', 'crimson_explosion', 'titania_knight', 'lycoris_ace',
+  'electro_archon', 'jade_lightning', 'railgun_ace', 'crimson_archer', 'scarf_sentinel',
+  'zenin_blade', 'bamboo_demon', 'blood_fiend', 'control_devil', 'starlight_idol',
+]);
+
 export const HERO_CATALOG: readonly HeroCatalogEntry[] = WARRIOR_ROSTER.map((def) => {
   const identity = HERO_IDENTITY[def.id];
   return {
@@ -50,6 +77,7 @@ export const HERO_CATALOG: readonly HeroCatalogEntry[] = WARRIOR_ROSTER.map((def
     work: identity.source.work,
     character: identity.source.character,
     legendary: LEGENDARY.has(def.id),
+    female: FEMALE_HERO_IDS.has(def.id),
     rank: rankOf({ school: identity.school, legendary: LEGENDARY.has(def.id) }),
     weapon: (WARRIOR_WEAPON as Record<string, WeaponKind>)[def.id] ?? 'sword',
     unarmed: isUnarmed(def.id),

@@ -3,9 +3,9 @@ package com.englishtracker.service.gacha;
 /** Prices, coin rewards and mastery thresholds of the Túi Mê gacha. Pure functions: the numbers live only here. */
 public final class GachaEconomy {
 
-    public enum BagKind { THUONG, KHAM_PHA, NANG_SAO }
+    public enum BagKind { THUONG, KHAM_PHA, WAIFU }
 
-    /** Rows are pool-size tiers (5+ heroes, 3-4, 1-2); columns are THUONG, KHAM_PHA, NANG_SAO. */
+    /** Rows are pool-size tiers (5+ heroes, 3-4, 1-2); columns are THUONG, KHAM_PHA, WAIFU. */
     private static final int[][] PRICES = {
         {400, 560, 440},
         {440, 620, 480},

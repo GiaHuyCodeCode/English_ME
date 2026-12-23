@@ -16,7 +16,7 @@ class GachaCatalogTest {
     void holdsEveryHeroOfTheExportedJson() throws Exception {
         try (InputStream in = getClass().getResourceAsStream("/gacha/hero-catalog.json")) {
             int rows = new ObjectMapper().readTree(in).size();
-            assertEquals(100, rows);
+            assertEquals(150, rows);
             assertEquals(rows, catalog.all().size());
         }
     }
@@ -24,7 +24,7 @@ class GachaCatalogTest {
     @Test
     void schoolPoolMatchesTheJson() {
         List<CatalogHero> breathing = catalog.pool(ScopeType.SCHOOL, "breathing");
-        assertEquals(10, breathing.size());
+        assertEquals(11, breathing.size());
         assertTrue(breathing.stream().allMatch(h -> h.school().equals("breathing")));
     }
 
@@ -65,5 +65,13 @@ class GachaCatalogTest {
         try (InputStream in = getClass().getResourceAsStream("/gacha/hero-catalog.json")) {
             assertFalse(new ObjectMapper().readTree(in).get(0).has("tier"));
         }
+    }
+
+    @Test
+    void catalogMarksExactlySixtySevenFemaleHeroesAndTenFemaleLegendaries() {
+        long females = catalog.all().stream().filter(CatalogHero::female).count();
+        long femaleLegendaries = catalog.all().stream().filter(h -> h.female() && h.legendary()).count();
+        assertEquals(67, females);
+        assertEquals(10, femaleLegendaries);
     }
 }
