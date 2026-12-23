@@ -146,6 +146,12 @@ export function calculateStars(score: number | null, passThreshold = 70): 0 | 1 
   return 0;
 }
 
+/** The score that earns the next star, or null when all three are lit. */
+export function nextStarScore(score: number, passThreshold = 70): number | null {
+  const stars = calculateStars(score, passThreshold);
+  return [passThreshold, 85, 95].sort((a, b) => a - b).find((mark) => mark > score && calculateStars(mark, passThreshold) > stars) ?? null;
+}
+
 function safeTimestamp(dateStr?: string): number {
   if (!dateStr) return 0;
   const parsed = parseCustomDate(dateStr);

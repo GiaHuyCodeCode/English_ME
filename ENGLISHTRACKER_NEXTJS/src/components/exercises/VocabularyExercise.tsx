@@ -1300,7 +1300,6 @@ export function VocabularyExercise({
                 onProgressUpdate={handleProgressUpdate}
                 allSubmissions={allSubmissions}
                 speakMode={speakMode}
-                hideStudentAnswer={hideStudentAnswer}
               />
             ) : (
               <>
@@ -1343,7 +1342,6 @@ export function VocabularyExercise({
                     onProgressUpdate={handleProgressUpdate}
                     allSubmissions={allSubmissions}
                     speakMode={speakMode}
-                    hideStudentAnswer={hideStudentAnswer}
                     onTriggerStageClear={ordered ? undefined : pauseBattleFor}
                     opponentMode={ordered ? 'ghost' : 'boss'}
                     ghostOpponent={ghostOpponent}

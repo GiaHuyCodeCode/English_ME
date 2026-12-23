@@ -194,7 +194,8 @@ Learning Tower palette: night `#101424`, panel `#171c30`, line `#333951`, gold `
 - **Student avatars (heo Mê)**: every student is a pig with one skin colour (10, `MASCOT_SKINS`) and one accessory (12, `MASCOT_ACCESSORIES`), never repeated in a class (120 combinations; `lib/mascot-identity.ts`). Stored on the existing record: `color` = skin hex, `avatar` = `pig:<accessory>` (VARCHAR(16), the backend may upper-case it, parse case-insensitively). Students without it get a stable fallback by list order. Drawn by `lib/pig-sprites.ts` (20x28 pixel, 4 directions, same anchor as the chibi); `MascotBadge` is the head-only crop for small round avatars. Battle heroes stay chibi humans. The teacher portal still shows initials.
 - **Wait screen** (`ServerWakeLoader`, used by `AuthGuard` and the lobby while the server wakes): full-screen sky, the pig typing behind a laptop (SVG + CSS), a moving progress bar, seconds waited, and after 8 s an explanation that start-up takes 30 to 90 s. Reduced motion stops the animation.
 - **Inner pages:** a night background, a `.tower-room-header`, then a `.tower-paper.tower-workbench`. Container max `1200px`.
-- **Exercise shell** (`GameStageShell`, used by assignment, dictation and shadowing pages): back button, sound toggle, kicker, title, one-line instruction, progress and a pixel room canvas; a result strip with 1–3 stars (shortcuts `R` retry, `Esc` lobby).
+- **Exercise shell** (`GameStageShell`, used by assignment, dictation and shadowing pages): back button, sound toggle, kicker, title, one-line instruction, progress and a pixel room canvas. When a run is finished the header becomes the score board: title, one score, 1–3 stars and two actions (`R` retry, `Esc` lobby). The gold action is "Về sảnh" after a pass and "Thử lại" after a fail; on phones both sit in a fixed bottom bar.
+- **Battle result** (`BattleResult`): words to study again first (with audio), then rank, titles, chest and boss cards, then coins and the class ranking. Open sections split by hairlines, no cards inside cards.
 - **Compact battle:** during vocabulary battles the header collapses to one row so the arena gets the space, with extra tightening under `640px`.
 
 ### Teacher
@@ -264,7 +265,7 @@ Places where the code does not yet follow the rules above, or leftovers:
 
 - `10–11px` text in `DictationBlock`, `PlayerScoreRadar`, `PostSubmitLeaderboardPanel` and `StudentLeaderboardSection`.
 - Emoji medals in `GhostRunnerTrack` and a crown in `PlayerScoreRadar`; `PlayerScoreRadar` also uses gradient fills.
-- `ThemeToggle` is not rendered anywhere; there is no user-selectable light/dark mode.
+- There is no user-selectable light/dark mode.
 - The superseded student block in `globals.css` can be removed after checking nothing depends on it.
 - `.impeccable/design.json` (sidecar) still describes the old Tower and Cobalt palette; regenerate it with `impeccable document`.
 - `manifest.ts` and the PWA icons live in PR #52 and still carry the old name.

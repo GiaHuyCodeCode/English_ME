@@ -50,7 +50,6 @@ interface TestBlockProps {
   ordered?: boolean;
   onWordComplete?: () => void;
   renderGhostTrack?: (completed: number, total: number) => ReactNode;
-  renderGhostResults?: ReactNode;
   onTriggerStageClear?: (durationMs?: number) => void;
   opponentMode?: 'boss' | 'ghost';
   ghostOpponent?: VocabularySceneGhostOpponent;
@@ -81,7 +80,6 @@ export function TestBlock({
   ordered = false,
   onWordComplete,
   renderGhostTrack,
-  renderGhostResults,
   onTriggerStageClear,
   opponentMode = 'boss',
   ghostOpponent,
@@ -538,7 +536,6 @@ export function TestBlock({
           )}
         </Card>
       )}
-      {(isSubmitted || answeredCount === shuffledCards.length) && renderGhostResults}
     </div>
   );
 }

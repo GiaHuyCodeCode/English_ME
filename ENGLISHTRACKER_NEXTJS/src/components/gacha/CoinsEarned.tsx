@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Coins } from 'lucide-react';
+import { Coins } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { coinsEarnedSince, getGachaState, refreshGachaState, subscribeGacha } from '@/lib/gacha/store';
 import { coinsBreakdown, coinsMessage, type CoinsReward } from '@/lib/gacha/coins-message';
@@ -24,29 +24,31 @@ export function CoinsEarned({ reward, answers }: { reward?: CoinsReward | null; 
   const breakdown = coinsBreakdown(reward, answers);
   return (
     <>
-      <div className="sticky top-2 z-30 flex justify-center">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-          className="flex min-h-[44px] w-fit max-w-full cursor-pointer flex-col items-center gap-0.5 rounded-md border border-amber-400/60 bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900 shadow-sm hover:bg-amber-200"
-        >
-          <span role="status" className="flex items-center gap-2">
-            <Coins size={16} strokeWidth={1.75} aria-hidden="true" />
-            {message.title}
-            <span className="text-xs font-normal underline">Xem chi tiết</span>
-          </span>
-          {message.detail && <span className="text-xs font-normal">{message.detail}</span>}
-        </button>
-      </div>
-      {ready.length > 0 && (
-        <div role="status" className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-md border border-primary/50 bg-primary/10 px-4 py-2 text-sm font-semibold">
-          <span>{ready.length === 1 ? `${heroEntry(ready[0].heroId)?.name ?? 'Một hero'} đã đủ MP để nâng cấp.` : `${ready.length} hero đã đủ MP để nâng cấp.`}</span>
-          <Link href={`/student/tui-me?hero=${encodeURIComponent(ready[0].heroId)}`} className="inline-flex min-h-[44px] items-center gap-1 font-bold underline">
-            Đến rương <ArrowRight size={14} aria-hidden="true" />
-          </Link>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-y border-border px-2 py-1 text-sm sm:px-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+          <p role="status" className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <Coins size={18} className="shrink-0 text-warning" aria-hidden="true" />
+            <strong className="text-base tabular-nums">{message.title}</strong>
+            {message.detail && <span className="text-secondary-foreground">{message.detail}</span>}
+          </p>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-haspopup="dialog"
+            className="min-h-[44px] cursor-pointer font-semibold text-primary underline underline-offset-4"
+          >
+            Xem chi tiết
+          </button>
         </div>
-      )}
+        {ready.length > 0 && (
+          <p className="flex flex-wrap items-center gap-x-3">
+            {ready.length === 1 ? `${heroEntry(ready[0].heroId)?.name ?? 'Một hero'} đã đủ MP để nâng cấp.` : `${ready.length} hero đã đủ MP để nâng cấp.`}
+            <Link href={`/student/tui-me?hero=${encodeURIComponent(ready[0].heroId)}`} className="inline-flex min-h-[44px] items-center font-semibold text-primary underline underline-offset-4">
+              Đến rương
+            </Link>
+          </p>
+        )}
+      </div>
       <Dialog open={open} onClose={() => setOpen(false)} title="Coin của bài này">
         {breakdown.exact ? (
           <table className="w-full text-sm">

@@ -517,7 +517,7 @@ export const GRADE_VERDICT: Record<BattleGrade, string> = {
   S: 'Huyền thoại! Boss không chạm được vào bạn.',
   A: 'Rất mạnh! Chỉ vài vết xước nhỏ.',
   B: 'Thắng rồi! Ôn thêm vài từ là lên hạng.',
-  C: 'Thắng chật vật. Ôn lại danh sách từ bên dưới nhé.',
+  C: 'Thắng chật vật. Ôn lại các từ phải gõ nhiều lần nhé.',
 };
 
 export interface BattleTitle {
@@ -537,7 +537,7 @@ export function earnBattleTitles(stats: BattleStats): BattleTitle[] {
   if (stats.trapBreaks >= 1) titles.push({ id: 'trap-breaker', name: 'Kẻ Phá Bẫy', why: 'Gõ đúng từ cả lớp hay sai' });
   if (stats.fastestMs !== null && stats.fastestMs <= 2500) titles.push({ id: 'speed', name: 'Tay Gõ Thần Tốc', why: `Một từ chỉ mất ${(stats.fastestMs / 1000).toFixed(1)} giây` });
   if (stats.knockdowns >= 1 || stats.totalWrong >= Math.max(4, Math.ceil(total / 2))) {
-    titles.push({ id: 'unyielding', name: 'Bất Khuất', why: 'Bị đánh gục mà vẫn đứng dậy thắng' });
+    titles.push({ id: 'unyielding', name: 'Bất Khuất', why: stats.knockdowns >= 1 ? 'Bị đánh gục mà vẫn đứng dậy thắng' : 'Sai nhiều lần mà vẫn thắng' });
   }
   return titles;
 }

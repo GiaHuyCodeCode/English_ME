@@ -2,7 +2,6 @@
 
 import { displayInitials } from '@/lib/mascot-identity';
 import { Card } from '@/components/ui/card';
-import { getStudentAvatar } from '@/lib/local-store';
 import type { VocabularyRaceOpponent } from '@/lib/vocab-review';
 import { bossStageSizes } from './boss-stages';
 import { chokePointMessage, findChokePoint } from './choke-point';
