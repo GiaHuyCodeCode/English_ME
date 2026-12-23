@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import {
   BOSS_DUEL_ACTS, DUEL_FRAMES, HERO_DUEL_ACTS, bossDuelKey, duelFrame, duelSlotAt, duelWarmFrames, heroDuelKey,
 } from '../lib/hero-3d/duel-3d.ts';
-import { clipLine, contactOf } from '../lib/hero-3d/duel-contact.ts';
+import * as THREE from 'three';
+import { BOSS_SCALE, BOSS_SINK, clearOf, contactOf, goalOf, reachOf } from '../lib/hero-3d/duel-contact.ts';
+import { applyBodyKey } from '../lib/hero-3d/body-motion-3d.ts';
+import { createSharedHero3DSkeleton } from '../lib/hero-3d/skeleton.ts';
+import { isShort, onPicture, reachWeapon, weaponShapeOf } from '../lib/hero-3d/weapon-ik.ts';
 import { bodyFrameKey, gatherWarmFrames } from '../lib/hero-3d/hero-gather-3d.ts';
 import { bossWarmFrames } from '../lib/hero-3d/boss-poses-3d.ts';
 import { hurtWarmFrames } from '../lib/hero-3d/hero-hurt-3d.ts';
@@ -35,12 +39,12 @@ test('every duel pose is a real body: finite, and elbows and knees only fold the
 test('moves start and end on the guard, so any of them can follow any other', () => {
   for (const s of STYLES) {
     const guard = heroDuelKey(s, 'guard', 0);
-    for (const act of ['swing', 'cross', 'dodge', 'taunt', 'block', 'lockIn', 'thrust', 'rush']) assert.ok(far(heroDuelKey(s, act, 0), guard) < 0.12, `${s} ${act} starts`);
-    for (const act of ['swing', 'cross', 'dodge', 'taunt', 'deflect', 'ready', 'rise', 'ember', 'shoved']) assert.ok(far(heroDuelKey(s, act, 1), guard) < 0.12, `${s} ${act} ends`);
+    for (const act of ['swing', 'cross', 'dodge', 'taunt', 'block', 'ward', 'lockIn', 'thrust', 'rush']) assert.ok(far(heroDuelKey(s, act, 0), guard) < 0.12, `${s} ${act} starts`);
+    for (const act of ['swing', 'rebound', 'cross', 'dodge', 'taunt', 'deflect', 'ready', 'rise', 'ember', 'shoved']) assert.ok(far(heroDuelKey(s, act, 1), guard) < 0.12, `${s} ${act} ends`);
   }
   for (const b of BOSSES) {
     const guard = bossDuelKey(b, 'blade', 'guard', 0);
-    for (const act of ['swing', 'cross', 'dodge', 'taunt', 'roar']) assert.ok(far(bossDuelKey(b, 'blade', act, 1), guard) < 0.12, `${b} ${act} ends`);
+    for (const act of ['swing', 'rebound', 'cross', 'dodge', 'taunt', 'roar']) assert.ok(far(bossDuelKey(b, 'blade', act, 1), guard) < 0.12, `${b} ${act} ends`);
   }
 });
 
@@ -62,22 +66,102 @@ test('a duel frame never shares a picture with another kind of frame', () => {
   assert.notEqual(bodyFrameKey('x', false, { duelFrame: swing }), bodyFrameKey('x', false, {}));
 });
 
-test('weapons meet: at the distance given, the two lines cross at the point given', () => {
-  const hero = { hand: [0.65, 0.5], tip: [1, 0.2] }, boss = { hand: [0.4, 0.5], tip: [0.05, 0.6] };
-  const hb = { w: 96, h: 72, top: 60 }, bb = { w: 144, h: 108, top: 24 };
-  const c = contactOf(hero, boss, hb, bb, 40);
-  const onHero = (c.y - hb.top - hero.hand[1] * hb.h) / ((hero.tip[1] - hero.hand[1]) * hb.h);
-  const heroX = (hero.hand[0] + (hero.tip[0] - hero.hand[0]) * onHero - 0.5) * hb.w;
-  assert.ok(Math.abs(heroX - c.x) < 8, `${heroX} ${c.x}`);
-  assert.ok(onHero > 0.1 && onHero < 1.05);
-  // Two bare hands: the bodies keep their distance.
-  const fist = { hand: [0.6, 0.5], tip: [0.6, 0.5] };
-  assert.equal(contactOf(fist, { hand: [0.4, 0.5], tip: [0.4, 0.5] }, hb, bb, 60).sep, 60);
+const HERO_BOX = { w: 96, h: 72, top: 60 };
+const BOSS_BOX = { w: 144, h: 108, top: 60 + 72 * (1 + BOSS_SINK - BOSS_SCALE) };
+
+test('weapons meet: at the distance given the two spots are one point, however the bodies lean', () => {
+  const hero = { hand: [0.65, 0.5], tip: [1, 0.2], spot: [0.8, 0.35] }, boss = { hand: [0.4, 0.5], tip: [0.05, 0.6], spot: [0.2, 0.5] };
+  const level = contactOf(hero, boss, HERO_BOX, BOSS_BOX);
+  assert.ok(Math.abs(level.sep - (0.3 * 96 + 0.3 * 144)) < 1e-9);
+  // Tipped forward, a hero reaches further and lower.
+  const tipped = contactOf(hero, boss, HERO_BOX, BOSS_BOX, { deg: 6, sx: 1, sy: 1 });
+  assert.ok(tipped.sep > level.sep && tipped.drop < level.drop);
 });
 
-test('a blade that leaves the picture is cut off at its edge', () => {
-  const { tip } = clipLine({ hand: [0.5, 0.5], tip: [1.5, 0] });
-  assert.deepEqual(tip.map((n) => Math.round(n * 100)), [100, 25]);
+const camera = new THREE.PerspectiveCamera(34, 256 / 192, 0.1, 30);
+camera.position.set(0, 1.25, 4.65);
+camera.lookAt(0, 1.12, 0);
+/** A plain body with a blade of this length, as the painter holds it. */
+const armed = (length) => {
+  const rig = createSharedHero3DSkeleton({ skin: '#fff', eyeColor: '#000', sleeveColor: '#fff', pantsColor: '#fff', bootColor: '#fff', slashColor: '#fff' });
+  if (length > 0) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, length, 0.03), new THREE.MeshBasicMaterial());
+    blade.position.y = length / 2;
+    rig.weaponSocketR.add(blade);
+  }
+  return { rig, shape: weaponShapeOf(rig.weaponSocketR, false) };
+};
+/** Where the weapon of one act is on the picture once the arm has been solved: spot, and angle on screen. */
+const meets = ({ rig, shape }, key, act, u, boss) => {
+  const reach = reachOf(act, u);
+  assert.ok(reach && reach.share === 1 && Math.abs(reach.at - u) < 1e-9, `${act} ${u} is a touch`);
+  applyBodyKey(rig, key(act, u));
+  rig.weaponSocketR.rotation.set(rig.weaponSocketR.userData.wrist, 0, 0, 'YXZ');
+  reachWeapon(rig, camera, shape, goalOf(reach.mark, boss, isShort(shape)));
+  rig.root.updateMatrixWorld(true);
+  const at = (v) => onPicture(rig.weaponSocketR.localToWorld(v.clone()), camera);
+  const hand = at(new THREE.Vector3()), tip = at(shape.tip ?? shape.spot), spot = at(shape.spot);
+  return { hand, tip, spot, angle: (Math.atan2((hand[1] - tip[1]) * 0.75, tip[0] - hand[0]) * 180) / Math.PI };
+};
+const flip = (l) => ({ ...l, hand: [1 - l.hand[0], l.hand[1]], tip: [1 - l.tip[0], l.tip[1]], spot: [1 - l.spot[0], l.spot[1]] });
+/** Every moment the director says the weapons are on each other, as [hero act, u, boss act, u]. */
+const TOUCHES = [
+  ['swing', 0.6, 'block', 0.6], ['rebound', 0, 'block', 0.6], ['rebound', 0.25, 'block', 0.8], ['cross', 0.6, 'ward', 0.6], ['cross', 0.7, 'ward', 0.8],
+  ['block', 0.6, 'swing', 0.6], ['block', 0.8, 'rebound', 0.25], ['ward', 0.6, 'cross', 0.6], ['ward', 0.8, 'cross', 0.7],
+  ['rush', 1, 'lockIn', 1], ['lockIn', 1, 'rush', 1], ['recoil', 0, 'recoil', 0], ['recoil', 0.5, 'recoil', 0.5], ['brace', 1, 'loom', 1],
+  ...[0, 0.2, 0.4, 0.6, 0.8, 1].map((lean) => ['lock', lean, 'lock', 1 - lean]),
+];
+
+test('every blow lands on the other weapon: same height, blades crossed, bodies clear of each other', () => {
+  const boss = armed(0.95);
+  for (const length of [0.45, 0.8, 1.2]) {
+    const hero = armed(length);
+    for (const style of ['blade', 'heavy', 'agile']) for (const id of BOSSES) for (const [ha, hu, ba, bu] of TOUCHES) {
+      const label = `${style} ${length} ${ha}:${hu} on ${id} ${ba}:${bu}`;
+      const h = meets(hero, (a, u) => heroDuelKey(style, a, u), ha, hu, false);
+      const b = meets(boss, (a, u) => bossDuelKey(id, 'blade', a, u), ba, bu, true);
+      const c = contactOf(h, flip(b), HERO_BOX, BOSS_BOX);
+      assert.ok(Math.abs(c.drop) < 72 * 0.05, `${label}: ${c.drop.toFixed(1)} px apart in height`);
+      assert.ok(c.sep > 96 * 0.42, `${label}: the bodies stand in each other (${c.sep.toFixed(0)} px)`);
+      const crossing = Math.abs(180 - b.angle - h.angle) % 180;
+      assert.ok(Math.min(crossing, 180 - crossing) > 20, `${label}: the blades lie along each other (${crossing.toFixed(0)} deg)`);
+    }
+  }
+});
+
+test('a weapon shows its real shape: the spot is on the metal, a bare hand has none', () => {
+  const { shape } = armed(1);
+  assert.ok(Math.abs(shape.spot.y - 0.6) < 0.12 && Math.hypot(shape.spot.x, shape.spot.z) < 0.05);
+  assert.equal(armed(0).shape.tip, null);
+});
+
+test('on guard the points stop short of each other, long weapon or short', () => {
+  const line = (x) => ({ hand: [0.6, 0.5], tip: [x, 0.4], spot: [0.7, 0.45] });
+  const at = (h, b) => clearOf(line(h), line(1 - b), HERO_BOX, BOSS_BOX);
+  assert.ok(Math.abs(at(0.8, 0.9) - (0.3 * 96 + 0.4 * 144)) < 1e-9);
+  assert.equal(at(1.4, 0.9), at(1, 0.9), 'what is off the picture needs no room');
+  assert.ok(at(0.4, 0.4) > 20, 'two bare-handed bodies still keep apart');
+});
+
+test('while the director says the weapons touch, both are painted touching', () => {
+  const seen = new Set();
+  for (const at of [(t) => ({ keys: 1 + Math.floor(t / 400) }), () => ({}), (t) => ({ moment: 'parry', spent: t / 6000 })]) {
+    let blows = 0, touching = false;
+    run(createDuel(dice(21)), 60000, at, (s) => {
+      if (s.touch) {
+        for (const side of ['hero', 'boss']) {
+          const r = reachOf(s[side].act, duelSlotAt(s[side]));
+          assert.ok(r && r.share === 1, `${side} ${s[side].act}:${s[side].slot} is not at a touch`);
+          seen.add(s[side].act);
+        }
+        if (!touching) blows++;
+      }
+      touching = s.touch;
+    });
+    // While the student types, steel meets steel at least every second and a half; with nobody typing they also dodge and taunt.
+    if (at(0).moment !== 'parry') assert.ok(blows >= (at(0).keys ? 40 : 18), `${blows} in a minute`);
+  }
+  for (const act of ['rebound', 'cross', 'block', 'ward', 'lock', 'recoil', 'shove', 'loom', 'brace']) assert.ok(seen.has(act), act);
 });
 
 test('no snippet plays twice running, and each lasts two to four seconds', () => {

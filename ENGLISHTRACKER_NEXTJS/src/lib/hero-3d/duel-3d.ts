@@ -7,7 +7,7 @@ import { BOSS_BODIES } from './boss-poses-3d';
 import { HURT_BODIES, type HurtStyle } from './hero-hurt-3d';
 import { gatherKey } from './hero-gather-3d';
 
-export type SharedAct = 'ready' | 'guard' | 'step' | 'lockIn' | 'lock' | 'swing' | 'cross' | 'block' | 'dodge' | 'taunt' | 'rush' | 'recoil' | 'shove' | 'shoved';
+export type SharedAct = 'ready' | 'guard' | 'step' | 'lockIn' | 'lock' | 'swing' | 'rebound' | 'cross' | 'block' | 'ward' | 'dodge' | 'taunt' | 'rush' | 'recoil' | 'shove' | 'shoved';
 export type HeroDuelAct = SharedAct | 'brace' | 'deflect' | 'slip' | 'thrust' | 'broken' | 'rise' | 'ember';
 export type BossDuelAct = SharedAct | 'loom' | 'open' | 'expose' | 'fold' | 'roar';
 export type DuelAct = HeroDuelAct | BossDuelAct;
@@ -15,14 +15,14 @@ export interface DuelFrame { act: DuelAct; slot: number }
 
 /** Baked frames per act. */
 export const DUEL_FRAMES: Record<DuelAct, number> = {
-  ready: 3, guard: 8, step: 6, lockIn: 3, lock: 6, swing: 11, cross: 11, block: 6, dodge: 7, taunt: 6, rush: 4, recoil: 3, shove: 4, shoved: 5,
+  ready: 3, guard: 8, step: 6, lockIn: 3, lock: 6, swing: 11, rebound: 5, cross: 11, block: 6, ward: 6, dodge: 7, taunt: 6, rush: 4, recoil: 3, shove: 4, shoved: 5,
   brace: 6, deflect: 5, slip: 6, thrust: 5, broken: 5, rise: 6, ember: 4,
   loom: 6, open: 5, expose: 4, fold: 4, roar: 8,
 };
 /** Acts that go round and round: their last frame leads back to the first. */
 const LOOPS: ReadonlySet<DuelAct> = new Set<DuelAct>(['guard', 'step', 'expose']);
 
-const SHARED: readonly SharedAct[] = ['guard', 'lockIn', 'lock', 'rush', 'recoil', 'shove', 'shoved', 'step', 'swing', 'cross', 'block', 'ready', 'dodge', 'taunt'];
+const SHARED: readonly SharedAct[] = ['guard', 'lockIn', 'lock', 'rush', 'recoil', 'shove', 'shoved', 'step', 'swing', 'rebound', 'block', 'cross', 'ward', 'ready', 'dodge', 'taunt'];
 export const HERO_DUEL_ACTS: readonly HeroDuelAct[] = [...SHARED, 'brace', 'deflect', 'broken', 'slip', 'thrust', 'rise', 'ember'];
 export const BOSS_DUEL_ACTS: readonly BossDuelAct[] = [...SHARED, 'loom', 'open', 'expose', 'fold', 'roar'];
 
@@ -73,7 +73,7 @@ const STYLES: Record<HurtStyle, DuelBody> = {
     block: pose({ spine: [0.12, 0, 0], head: [0.25, 0, 0], armR: [-1.45, -0.75, 0], elbowR: -1.35, armL: [-1.35, 0.75, 0], elbowL: -1.35, legL: [-0.55, 0, -0.28], kneeL: 0.95, legR: [0.35, 0, 0.3], kneeR: 0.9 }),
     dodge: pose({ spine: [0.45, 0.5, -0.35], head: [-0.2, -0.3, 0], armR: [-0.9, 0, 0.15], elbowR: -1.9, armL: [-1.0, 0, -0.15], elbowL: -1.8, legL: [-0.95, 0, -0.35], kneeL: 1.5, legR: [0.1, 0, 0.4], kneeR: 1.35 }),
     strike: 'punch',
-    cross: 'kick',
+    cross: 'rise',
     taunt: [
       pose({ yaw: 0.55, spine: [0.02, 0, 0], head: [-0.15, 0, 0.1], armR: [-1.5, 0, 0.1], elbowR: -0.2, armL: [0.3, 0, -0.45], elbowL: -1.5 }),
       pose({ yaw: 0.55, spine: [0.12, 0, 0], head: [-0.2, 0, -0.08], armR: [-1.3, -0.35, 0], elbowR: -1.5, armL: [-1.1, 0.5, 0.1], elbowL: -1.6 }),
@@ -218,6 +218,20 @@ function blow(b: AimedBody, f: StrikeFamily, u: number): BodyKey {
   return flow(past, b.guard, (u - 0.72) / 0.28, smooth, 0.25);
 }
 
+/** Stopped dead: the blow leans on the other weapon for an instant, then runs back up the arm and throws it open. */
+function sprung(b: AimedBody, hit: BodyKey, u: number): BodyKey {
+  const lean = pose({ ...hit, lift: 0, spine: [hit.spine[0] + 0.08, hit.spine[1] + 0.06, hit.spine[2]], cape: hit.cape + 0.2 });
+  const thrown = pose({ ...b.guard, lift: 0, spine: [-0.2, b.guard.spine[1] - 0.4, 0], head: [0.12, b.guard.head[1] + 0.3, 0], armR: [b.guard.armR[0] - 0.75, b.guard.armR[1], b.guard.armR[2] + 0.35], elbowR: b.guard.elbowR - 0.25, wrist: b.guard.wrist - 0.5, kneeR: b.guard.kneeR + 0.35, cape: 0.9 });
+  if (u <= 0.25) return blend(hit, lean, u / 0.25);
+  return u < 0.6 ? flow(lean, thrown, (u - 0.25) / 0.35, easeOut, 0) : flow(thrown, b.guard, (u - 0.6) / 0.4, smooth, 0.15);
+}
+
+/** Against a low cut: knees deep, the hand high and the weapon hanging down in the way. */
+const lowParry = (b: AimedBody): BodyKey => pose({
+  ...b.block, lift: 0, spine: [0.22, b.block.spine[1] * 0.5 - 0.15, 0], head: [0.12, 0.12, 0], armR: [-1.5, -0.1, 0.25], elbowR: -0.7, wrist: b.block.wrist + 1.6,
+  legL: [-0.8, 0, b.block.legL[2] - 0.06], kneeL: 1.25, legR: [0.35, 0, b.block.legR[2] + 0.06], kneeR: 1.05, cape: 0.5,
+});
+
 /** Low and drawn back over the rear leg, the weapon kept close: about to spring. */
 const coiled = (b: AimedBody): BodyKey => aimed(pose({
   ...b.guard, lift: 0, spine: [b.guard.spine[0] + 0.12, b.guard.spine[1] - 0.35, 0], head: [b.guard.head[0] - 0.12, b.guard.head[1] + 0.25, 0],
@@ -265,7 +279,15 @@ function sharedKey(b: AimedBody, act: SharedAct, u: number): BodyKey {
       if (u < 0.25) return flow(b.pressed, thrownOff(b), u / 0.25, easeOut, 0);
       return u < 0.6 ? flow(thrownOff(b), skidding(b), (u - 0.25) / 0.35, smooth, 0.1) : flow(skidding(b), b.guard, (u - 0.6) / 0.4, smooth, 0.1);
     case 'swing': return blow(b, b.strike, u);
-    case 'cross': return blow(b, b.cross, u);
+    case 'rebound': return sprung(b, blow(b, b.strike, 0.6), u);
+    // Always stopped by the other's weapon: it springs back instead of cutting through.
+    case 'cross': return u <= 0.6 ? blow(b, b.cross, u) : sprung(b, blow(b, b.cross, 0.6), (u - 0.6) / 0.4);
+    case 'ward': {
+      const low = lowParry(b);
+      if (u <= 0.6) return flow(b.guard, low, u / 0.5, easeOut, 0.1);
+      const given = pose({ ...low, spine: [low.spine[0] - 0.12, low.spine[1] - 0.1, 0], legR: [low.legR[0] + 0.12, 0, low.legR[2]], kneeR: low.kneeR + 0.2 });
+      return u <= 0.8 ? blend(low, given, (u - 0.6) / 0.2) : blend(given, b.guard, smooth((u - 0.8) / 0.2) * 0.8);
+    }
     // Up in time, set at 0.6 as the blow lands, driven back into its own arms by it, then the guard again.
     case 'block':
       if (u <= 0.6) return flow(b.guard, b.block, u / 0.5, easeOut, 0.1);

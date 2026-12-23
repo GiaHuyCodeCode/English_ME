@@ -8,7 +8,7 @@ import { bossKey, bossSlotAt, type BossFrame } from './boss-poses-3d';
 import { hurtKey, hurtSlotAt, type HurtFrame, type HurtStyle } from './hero-hurt-3d';
 import { gatherKey, gatherSlotAt, type GatherFrame } from './hero-gather-3d';
 import { cheerKey, cheerSlotAt, type CheerFace, type CheerFrame, type LaughKind } from './hero-cheer-3d';
-import { bossDuelKey, duelOrbs, duelSlotAt, heroDuelKey, type BossDuelAct, type DuelFrame, type HeroDuelAct } from './duel-3d';
+import { bossDuelKey, duelOrbs, duelSlotAt, heroDuelKey, type BossDuelAct, type DuelAct, type DuelFrame, type HeroDuelAct } from './duel-3d';
 import { BACKDASH_KEYS, DASH_KEYS, GUARD, LANDING, TUCK, airborne, blendKeys, familyOf, mirrorKey, strikeKey, type CombatKey } from './combat-keys-3d';
 
 export interface Pose3DContext {
@@ -92,6 +92,10 @@ function towardsIdle(rig: Hero3DSkeleton, amount: number): void {
   for (const socket of [rig.weaponSocketR, rig.weaponSocketL]) socket.userData.grip = 1 - w;
 }
 
+/** The drawn body of a duel act, before its weapon is brought to where it has to be. */
+export const applyDuelBody = (rig: Hero3DSkeleton, style: HurtStyle, bossId: Boss3DId | undefined, act: DuelAct, u: number): void =>
+  applyBodyKey(rig, bossId ? bossDuelKey(bossId, style, act as BossDuelAct, u) : heroDuelKey(style, act as HeroDuelAct, u));
+
 /**
  * Applies rich 3D skeletal animations for all 38 HeroMoves and 4-tier Ultimate styles.
  * Idle (no move) remains FRONT-FACING; combat moves switch to dynamic 3/4 side angle.
@@ -162,7 +166,7 @@ export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext):
   if (ctx.duel) {
     const { style, bossId, frame: f } = ctx.duel;
     const u = duelSlotAt(f);
-    applyBodyKey(rig, bossId ? bossDuelKey(bossId, style, f.act as BossDuelAct, u) : heroDuelKey(style, f.act as HeroDuelAct, u));
+    applyDuelBody(rig, style, bossId, f.act, u);
     const orbs = duelOrbs(style, f.act);
     for (const orb of [rig.handOrbL, rig.handOrbR]) {
       orb.visible = orbs > 0;
