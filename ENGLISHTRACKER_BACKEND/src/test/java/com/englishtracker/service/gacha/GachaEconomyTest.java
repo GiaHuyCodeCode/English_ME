@@ -1,8 +1,8 @@
 package com.englishtracker.service.gacha;
 
 import static com.englishtracker.service.gacha.GachaEconomy.BagKind.KHAM_PHA;
-import static com.englishtracker.service.gacha.GachaEconomy.BagKind.NANG_SAO;
 import static com.englishtracker.service.gacha.GachaEconomy.BagKind.THUONG;
+import static com.englishtracker.service.gacha.GachaEconomy.BagKind.WAIFU;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -21,9 +21,9 @@ class GachaEconomyTest {
         assertEquals(560, GachaEconomy.bagPrice(KHAM_PHA, 6, false));
         assertEquals(620, GachaEconomy.bagPrice(KHAM_PHA, 3, false));
         assertEquals(700, GachaEconomy.bagPrice(KHAM_PHA, 2, false));
-        assertEquals(440, GachaEconomy.bagPrice(NANG_SAO, 5, false));
-        assertEquals(480, GachaEconomy.bagPrice(NANG_SAO, 3, false));
-        assertEquals(550, GachaEconomy.bagPrice(NANG_SAO, 1, false));
+        assertEquals(440, GachaEconomy.bagPrice(WAIFU, 5, false));
+        assertEquals(480, GachaEconomy.bagPrice(WAIFU, 3, false));
+        assertEquals(550, GachaEconomy.bagPrice(WAIFU, 1, false));
     }
 
     @Test
@@ -34,9 +34,9 @@ class GachaEconomyTest {
         assertEquals(500, GachaEconomy.bagPrice(KHAM_PHA, 5, true));
         assertEquals(550, GachaEconomy.bagPrice(KHAM_PHA, 3, true));
         assertEquals(630, GachaEconomy.bagPrice(KHAM_PHA, 2, true));
-        assertEquals(390, GachaEconomy.bagPrice(NANG_SAO, 5, true));
-        assertEquals(430, GachaEconomy.bagPrice(NANG_SAO, 3, true));
-        assertEquals(490, GachaEconomy.bagPrice(NANG_SAO, 2, true));
+        assertEquals(390, GachaEconomy.bagPrice(WAIFU, 5, true));
+        assertEquals(430, GachaEconomy.bagPrice(WAIFU, 3, true));
+        assertEquals(490, GachaEconomy.bagPrice(WAIFU, 2, true));
     }
 
     @Test

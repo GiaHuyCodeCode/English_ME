@@ -358,6 +358,56 @@ import * as entei from '../../../lib/pixelfx/fx/signature/entei.js';
 import * as snowPlum from '../../../lib/pixelfx/fx/signature/snow-plum.js';
 import * as mothersRosario from '../../../lib/pixelfx/fx/signature/mothers-rosario.js';
 import * as rumbling from '../../../lib/pixelfx/fx/signature/rumbling.js';
+import * as controlChains from '../../../lib/pixelfx/fx/signature/control-chains.js';
+import * as starlightIdol from '../../../lib/pixelfx/fx/signature/starlight-idol.js';
+import * as memoryLetter from '../../../lib/pixelfx/fx/signature/memory-letter.js';
+import * as cosplayPrism from '../../../lib/pixelfx/fx/signature/cosplay-prism.js';
+import * as quantumClock from '../../../lib/pixelfx/fx/signature/quantum-clock.js';
+import * as moonlightArrow from '../../../lib/pixelfx/fx/signature/moonlight-arrow.js';
+import * as elixirBloom from '../../../lib/pixelfx/fx/signature/elixir-bloom.js';
+import * as musouSlash from '../../../lib/pixelfx/fx/signature/musou-slash.js';
+import * as operaDeluge from '../../../lib/pixelfx/fx/signature/opera-deluge.js';
+import * as stellarThunder from '../../../lib/pixelfx/fx/signature/stellar-thunder.js';
+import * as zoltraakRay from '../../../lib/pixelfx/fx/signature/zoltraak-ray.js';
+import * as oniFlail from '../../../lib/pixelfx/fx/signature/oni-flail.js';
+import * as excaliburBeam from '../../../lib/pixelfx/fx/signature/excalibur-beam.js';
+import * as explodingBlood from '../../../lib/pixelfx/fx/signature/exploding-blood.js';
+import * as streliziaLance from '../../../lib/pixelfx/fx/signature/strelizia-lance.js';
+import * as megaExplosion from '../../../lib/pixelfx/fx/signature/mega-explosion.js';
+import * as icicleCathedral from '../../../lib/pixelfx/fx/signature/icicle-cathedral.js';
+import * as mahapadmaFreeze from '../../../lib/pixelfx/fx/signature/mahapadma-freeze.js';
+import * as hakkaTogame from '../../../lib/pixelfx/fx/signature/hakka-togame.js';
+import * as thunderBagua from '../../../lib/pixelfx/fx/signature/thunder-bagua.js';
+import * as gideonQuake from '../../../lib/pixelfx/fx/signature/gideon-quake.js';
+import * as byakugoImpact from '../../../lib/pixelfx/fx/signature/byakugo-impact.js';
+import * as meroBeam from '../../../lib/pixelfx/fx/signature/mero-beam.js';
+import * as ginnungagapWall from '../../../lib/pixelfx/fx/signature/ginnungagap-wall.js';
+import * as quantumParadox from '../../../lib/pixelfx/fx/signature/quantum-paradox.js';
+import * as chronoShield from '../../../lib/pixelfx/fx/signature/chrono-shield.js';
+import * as roseArrow from '../../../lib/pixelfx/fx/signature/rose-arrow.js';
+import * as zeusTempest from '../../../lib/pixelfx/fx/signature/zeus-tempest.js';
+import * as sacredDeluge from '../../../lib/pixelfx/fx/signature/sacred-deluge.js';
+import * as cumulonimbusCast from '../../../lib/pixelfx/fx/signature/cumulonimbus-cast.js';
+import * as virtuousSlash from '../../../lib/pixelfx/fx/signature/virtuous-slash.js';
+import * as destructoDisc from '../../../lib/pixelfx/fx/signature/destructo-disc.js';
+import * as hecateSnipe from '../../../lib/pixelfx/fx/signature/hecate-snipe.js';
+import * as cienFleur from '../../../lib/pixelfx/fx/signature/cien-fleur.js';
+import * as cherryClash from '../../../lib/pixelfx/fx/signature/cherry-clash.js';
+import * as peonySlash from '../../../lib/pixelfx/fx/signature/peony-slash.js';
+import * as soulTrackVolley from '../../../lib/pixelfx/fx/signature/soul-track-volley.js';
+import * as clowStarCircle from '../../../lib/pixelfx/fx/signature/clow-star-circle.js';
+import * as uranoMetria from '../../../lib/pixelfx/fx/signature/urano-metria.js';
+import * as jewelZelretch from '../../../lib/pixelfx/fx/signature/jewel-zelretch.js';
+import * as moeTriBeam from '../../../lib/pixelfx/fx/signature/moe-tri-beam.js';
+import * as swordWaltz from '../../../lib/pixelfx/fx/signature/sword-waltz.js';
+import * as twinLionFists from '../../../lib/pixelfx/fx/signature/twin-lion-fists.js';
+import * as totMusica from '../../../lib/pixelfx/fx/signature/tot-musica.js';
+import * as heavensWheel from '../../../lib/pixelfx/fx/signature/heavens-wheel.js';
+import * as lycorisFlash from '../../../lib/pixelfx/fx/signature/lycoris-flash.js';
+import * as coinRailgun from '../../../lib/pixelfx/fx/signature/coin-railgun.js';
+import * as crimsonScarfSpin from '../../../lib/pixelfx/fx/signature/crimson-scarf-spin.js';
+import * as splitSoulCut from '../../../lib/pixelfx/fx/signature/split-soul-cut.js';
+import * as bloodCarnage from '../../../lib/pixelfx/fx/signature/blood-carnage.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -400,6 +450,42 @@ export const PFX = {
   domainShrineCut, shadowLegionRise, plumVortexQi, fourthWallShatter, shinsuThornBeam, timeStopRoller,
   fugaArrow, malevolentShrine, iAmAtomic, blueFlameCross, snapInferno, phoenixRebirth, blackFlameInk, circleInversion,
   rasenshuriken, indraArrow, thousandHands, mahoraga, silverCrystal, mugetsu, bajrangGun, entei, snowPlum, mothersRosario, rumbling,
+  controlChains, starlightIdol, memoryLetter, cosplayPrism, quantumClock, moonlightArrow, elixirBloom, musouSlash,
+  operaDeluge, stellarThunder, zoltraakRay, oniFlail, excaliburBeam, explodingBlood, streliziaLance, megaExplosion,
+  icicleCathedral,
+  mahapadmaFreeze,
+  hakkaTogame,
+  thunderBagua,
+  gideonQuake,
+  byakugoImpact,
+  meroBeam,
+  ginnungagapWall,
+  quantumParadox,
+  chronoShield,
+  roseArrow,
+  zeusTempest,
+  sacredDeluge,
+  cumulonimbusCast,
+  virtuousSlash,
+  destructoDisc,
+  hecateSnipe,
+  cienFleur,
+  cherryClash,
+  peonySlash,
+  soulTrackVolley,
+  clowStarCircle,
+  uranoMetria,
+  jewelZelretch,
+  moeTriBeam,
+  swordWaltz,
+  twinLionFists,
+  totMusica,
+  heavensWheel,
+  lycorisFlash,
+  coinRailgun,
+  crimsonScarfSpin,
+  splitSoulCut,
+  bloodCarnage,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;

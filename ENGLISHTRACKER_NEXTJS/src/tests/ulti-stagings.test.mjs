@@ -32,7 +32,7 @@ const payload = (cast, h) => {
 };
 
 test('every hero has a cast and is assigned to one of the 10 Ulti Director Archetypes (>= 4 each)', () => {
-  assert.equal(heroes.length, 100);
+  assert.equal(heroes.length, 150);
   assert.deepEqual(Object.keys(HERO_ULTI_CAST).sort(), heroes.map(([id]) => id).sort());
 
   const exported = stagingsMod.ULTI_DIRECTORS;

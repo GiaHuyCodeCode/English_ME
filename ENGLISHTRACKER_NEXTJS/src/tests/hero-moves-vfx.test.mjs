@@ -31,7 +31,7 @@ test("all 8 new signature pixelfx modules instantiate and draw without errors", 
 });
 
 test("all 100 heroes have unique Ulti timelines per tier and at least one signature normal move", () => {
-  assert.equal(WARRIOR_ROSTER.length, 100);
+  assert.equal(WARRIOR_ROSTER.length, 150);
   const timelines = new Map();
 
   for (const w of WARRIOR_ROSTER) {

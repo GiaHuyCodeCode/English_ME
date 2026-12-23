@@ -21,21 +21,29 @@ const LAUGH_OF: Record<LaughKind, readonly WarriorArchetypeId[]> = {
     'beast_tamer', 'mecha_pilot', 'dragon_emperor', 'sprout_guardian', 'electric_cat', 'boxer_ghost', 'dungeon_farmer', 'soul_swordsman', 'titan_heir',
     'sun_breath', 'black_clover', 'hero_academy', 'devil_hunter', 'blue_exorcist', 'stone_scientist', 'slime_king', 'shield_hero', 'tower_bam', 'tower_rak',
     'murim_log', 'greatest_builder',
+    'oni_princess', 'giant_maiden', 'storm_navigator', 'blossom_medic', 'star_dress_mage', 'lycoris_ace', 'railgun_ace',
   ],
   belly: [
     'thunder_ronin', 'caped_puncher', 'estate_engineer', 'spirit_medium', 'dumpling_chef', 'barbarian_survivor', 'nano_murim', 'nine_tails', 'sun_saiyan', 'rubber_captain',
     'fire_fairy', 'chainsaw_heart', 'spear_hero', 'reincarnated_mage', 'time_leaper', 'mount_hua', 'levelling_farmer',
+    'slug_hokage', 'water_goddess', 'crimson_explosion', 'psychic_gyaru', 'blood_fiend',
   ],
   smirk: [
     'azure_blade', 'crimson_moon', 'steel_vanguard', 'emerald_saber', 'spiral_ninja', 'sky_scout', 'infinity_sorcerer', 'godspeed_kid', 'storm_avenger', 'frost_flame',
     'shadow_summoner', 'plum_swordsman', 'ink_painter', 'phoenix_saint', 'story_reader', 'insect_shifter', 'scarlet_sharingan', 'hunters_chain', 'wind_yuno', 'esper_child',
     'alchemist_flame', 'solo_monarch', 'solo_iron', 'tower_khun', 'murim_reborn', 'nano_demon', 'reader_omniscient', 'constellation_writer', 'noble_vampire', 'unordinary_ace',
+    'yorha_blade', 'cyborg_eighteen', 'darling_pilot', 'phantom_sniper', 'imperial_apothecary', 'crimson_magus', 'titania_knight', 'jade_lightning',
+    'crimson_archer', 'zenin_blade', 'time_rebel', 'quantum_bunny', 'hydro_actress',
   ],
   villain: [
     'lunar_samurai', 'ki_master', 'card_magician', 'chain_hunter', 'time_sage', 'abyss_king', 'dream_swordsman', 'saw_berserker', 'hero_hunter', 'blast_hero', 'shadow_atomic',
+    'ice_general', 'stone_empress', 'obsidian_guardian', 'clock_spirit', 'control_devil',
   ],
   soft: [
     'void_reaper', 'aurora_valkyrie', 'moon_sailor', 'idol_mage', 'mist_breath', 'insect_breath', 'love_breath', 'gravity_hero', 'spy_thorn', 'bomb_devil', 'alchemy_princess', 'returner_magic',
+    'frost_demon_maid', 'frost_spirit', 'snow_dancer', 'goddess_hope', 'water_king_mage', 'auto_memory_doll', 'bloom_scholar', 'flower_breather',
+    'cosplay_queen', 'eternal_elf', 'purple_mage', 'card_captor', 'king_of_knights', 'dancer_hunter', 'byakugan_princess', 'red_diva',
+    'electro_archon', 'scarf_sentinel', 'bamboo_demon', 'starlight_idol',
   ],
 };
 const TEMPER = new Map<string, LaughKind>(Object.entries(LAUGH_OF).flatMap(([kind, ids]) => ids.map((id) => [id, kind as LaughKind])));

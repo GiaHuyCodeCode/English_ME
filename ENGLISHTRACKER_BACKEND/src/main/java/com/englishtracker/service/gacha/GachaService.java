@@ -60,11 +60,11 @@ public class GachaService {
         List<CatalogHero> pool = poolFor(req.scopeType(), req.scopeId());
         Set<String> owned = ownedIds(student);
         List<CatalogHero> unowned = pool.stream().filter(h -> !owned.contains(h.id())).toList();
-        List<CatalogHero> mine = pool.stream().filter(h -> owned.contains(h.id())).toList();
+        List<CatalogHero> waifuPool = pool.stream().filter(CatalogHero::female).toList();
         if (req.kind() == BagKind.KHAM_PHA && unowned.isEmpty())
             throw conflict("NO_NEW_HERO", "You already own every hero here.");
-        if (req.kind() == BagKind.NANG_SAO && mine.isEmpty())
-            throw conflict("NO_OWNED_HERO", "You do not own a hero here yet.");
+        if (req.kind() == BagKind.WAIFU && waifuPool.isEmpty())
+            throw conflict("NO_WAIFU_IN_SCOPE", "Không có hero nữ trong phạm vi này.");
 
         boolean weekly = req.scopeType() == ScopeType.SCHOOL && req.scopeId().equals(config.currentWeeklySchool(day));
         boolean freeKham = req.kind() == BagKind.KHAM_PHA && state.freeKhamPha() > 0;
@@ -77,15 +77,15 @@ public class GachaService {
 
         String scopeKey = req.scopeType() + ":" + req.scopeId();
         // Pity: every PITY_BAG-th hero bag without a legendary is guaranteed to be one. The counter is global (not per scope)
-        // and counts Thuong and Kham Pha bags; a pool with no legendary to give just keeps the counter at its cap.
+        // and counts Thuong, Kham Pha and Waifu bags; a pool with no legendary to give just keeps the counter at its cap.
         int pityBefore = state.pity();
-        boolean counts = req.kind() != BagKind.NANG_SAO;
-        List<CatalogHero> legendPool = legendaryChoices(req.kind(), pool, unowned);
+        boolean counts = true;
+        List<CatalogHero> legendPool = legendaryChoices(req.kind(), pool, unowned, waifuPool);
         boolean guaranteed = counts && pityBefore + 1 >= PITY_BAG && !legendPool.isEmpty();
         CatalogHero hero;
         switch (req.kind()) {
             case KHAM_PHA -> hero = guaranteed ? pick(legendPool, rng) : pick(unowned, rng);
-            case NANG_SAO -> hero = mine.get(rng.nextInt(mine.size()));
+            case WAIFU -> hero = pickWaifu(waifuPool, guaranteed, rng);
             default -> hero = guaranteed ? pick(legendPool, rng) : pickFavouringNew(pool, owned, rng);
         }
         Applied applied = apply(student, hero.id());
@@ -98,11 +98,34 @@ public class GachaService {
         return record(student, req.idempotencyKey(), req.kind().name(), req, hero, applied, pityBefore, pityAfter);
     }
 
-    /** The legendary heroes a bag could guarantee: unowned ones first, then any legendary in the pool (not for Kham Pha). */
-    private static List<CatalogHero> legendaryChoices(BagKind kind, List<CatalogHero> pool, List<CatalogHero> unowned) {
+    /** The legendary heroes a bag could guarantee: female legendaries for Waifu, unowned first for others (only unowned for Kham Pha). */
+    private static List<CatalogHero> legendaryChoices(BagKind kind, List<CatalogHero> pool,
+                                                      List<CatalogHero> unowned, List<CatalogHero> waifuPool) {
+        if (kind == BagKind.WAIFU) {
+            return waifuPool.stream().filter(CatalogHero::legendary).toList();
+        }
         List<CatalogHero> fresh = unowned.stream().filter(CatalogHero::legendary).toList();
         if (kind == BagKind.KHAM_PHA || !fresh.isEmpty()) return fresh;
         return pool.stream().filter(CatalogHero::legendary).toList();
+    }
+
+    /** Uniform female-only draw: 2% legendary waifus (or 100% on pity), 98% regular waifus; no unowned weighting. */
+    private static CatalogHero pickWaifu(List<CatalogHero> waifuPool, boolean guaranteed, RandomGenerator rng) {
+        List<CatalogHero> waifuLegend = waifuPool.stream().filter(CatalogHero::legendary).toList();
+        List<CatalogHero> waifuRegular = waifuPool.stream().filter(h -> !h.legendary()).toList();
+        if (guaranteed && !waifuLegend.isEmpty()) {
+            return waifuLegend.get(rng.nextInt(waifuLegend.size()));
+        }
+        if (waifuLegend.isEmpty()) {
+            return waifuRegular.get(rng.nextInt(waifuRegular.size()));
+        }
+        if (waifuRegular.isEmpty()) {
+            return waifuLegend.get(rng.nextInt(waifuLegend.size()));
+        }
+        boolean hitLegend = rng.nextInt(100) < GachaCatalog.LEGENDARY_RATE_PERCENT;
+        return hitLegend
+                ? waifuLegend.get(rng.nextInt(waifuLegend.size()))
+                : waifuRegular.get(rng.nextInt(waifuRegular.size()));
     }
 
     /** One of the four free opening bags: always a new hero while the pool has one; not counted in the daily limit. */

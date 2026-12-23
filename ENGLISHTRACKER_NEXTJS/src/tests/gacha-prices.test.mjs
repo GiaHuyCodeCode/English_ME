@@ -4,9 +4,9 @@ import { bagPrice, weeklyPrice } from '../lib/gacha/prices.ts';
 import { nextStarTarget, starForMp } from '../lib/gacha/mastery.ts';
 
 test('bag prices follow the pool-size table', () => {
-  assert.deepEqual(['THUONG', 'KHAM_PHA', 'NANG_SAO'].map((k) => bagPrice(k, 10)), [400, 560, 440]);
-  assert.deepEqual(['THUONG', 'KHAM_PHA', 'NANG_SAO'].map((k) => bagPrice(k, 4)), [440, 620, 480]);
-  assert.deepEqual(['THUONG', 'KHAM_PHA', 'NANG_SAO'].map((k) => bagPrice(k, 2)), [500, 700, 550]);
+  assert.deepEqual(['THUONG', 'KHAM_PHA', 'WAIFU'].map((k) => bagPrice(k, 10)), [400, 560, 440]);
+  assert.deepEqual(['THUONG', 'KHAM_PHA', 'WAIFU'].map((k) => bagPrice(k, 4)), [440, 620, 480]);
+  assert.deepEqual(['THUONG', 'KHAM_PHA', 'WAIFU'].map((k) => bagPrice(k, 2)), [500, 700, 550]);
   assert.equal(bagPrice('THUONG', 5), 400);
   assert.equal(bagPrice('THUONG', 3), 440);
   assert.equal(bagPrice('THUONG', 1), 500);

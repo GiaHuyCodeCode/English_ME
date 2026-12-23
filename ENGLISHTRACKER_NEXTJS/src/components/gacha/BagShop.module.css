@@ -28,7 +28,6 @@
 
 .slot {
   position: relative;
-  z-index: 1;
   display: grid;
   grid-template-columns: 112px 1fr;
   align-items: center;
@@ -39,7 +38,7 @@
   .slot { grid-template-columns: 1fr; justify-items: center; gap: 14px; padding: 0; }
 }
 
-.chestWrap { position: relative; display: grid; place-items: center; width: 100%; }
+.chestWrap { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; }
 .chestBtn { position: relative; display: block; cursor: pointer; border-radius: 6px; }
 .chest { width: 96px; height: 88px; display: block; transition: filter .25s ease; }
 @media (min-width: 768px) { .chest { width: 150px; height: 138px; } }
@@ -75,6 +74,9 @@
 .lit .pool { opacity: 1; }
 @media (max-width: 767px) { .spot { width: 100%; height: 120px; bottom: 20%; } }
 
+/* Above the front effects layer (z 2), so a rune circle never crosses the text or the buttons. */
+.info { position: relative; z-index: 3; width: 100%; }
+
 .plate {
   background: var(--night);
   border: 2px solid var(--line);
@@ -84,7 +86,7 @@
   width: 100%;
   text-align: left;
 }
-@media (min-width: 768px) { .plate { text-align: center; max-width: 280px; min-height: 112px; } }
+@media (min-width: 768px) { .plate { text-align: center; max-width: 280px; min-height: 100px; } }
 .plate h3 { font-size: 1.0625rem; font-weight: 800; color: #fff3d6; }
 .plate p { margin-top: 2px; font-size: 0.875rem; color: var(--muted); line-height: 1.4; }
 
@@ -99,6 +101,48 @@
   color: var(--muted);
 }
 .premium .grade { border-color: var(--gold); color: var(--gold); }
+
+/* Sakura Lacquer & Rose-Gold accent for the Waifu chest — restrained against the #0d1020 alchemist's table. */
+.waifu .plate {
+  border-color: #6b2948;
+  background: linear-gradient(180deg, #170d1b 0%, var(--night) 100%);
+}
+.waifu .plate h3 { color: #ffe5ef; }
+.waifu .grade {
+  border-color: #f5a3c7;
+  color: #ffc2dc;
+  background: rgba(143, 36, 76, 0.24);
+}
+.waifu .stepper button:not(:disabled) {
+  border-color: #f5a3c7;
+}
+.waifu .stepper button:focus-visible {
+  outline: 2px solid #ff9ec6;
+  outline-offset: 2px;
+}
+.waifu .open {
+  color: #1a0912;
+  background: #f4b0c9;
+  box-shadow: 0 0 0 2px #f4b0c9, 3px 3px 0 2px #070914;
+  transition: background-color .16s ease, transform .16s ease;
+}
+.waifu .open:hover:not(:disabled) {
+  background: #ffc8dc;
+  transform: translateY(-1px);
+}
+.waifu .open:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.waifu .open:focus-visible {
+  outline: 2px solid #ff9ec6;
+  outline-offset: 4px;
+}
+.waifu .open:disabled {
+  color: #9aa2c0;
+  background: var(--lift);
+  box-shadow: 0 0 0 2px var(--line);
+  transform: none;
+}
 
 .open {
   min-height: 44px;
@@ -124,7 +168,7 @@
 .was { color: #8f98b8; font-size: 0.75rem; text-decoration: line-through; }
 
 /* Pity: five squares, gold as they fill. */
-.pity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--cream); }
+.pity { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--cream); }
 .pity i { width: 14px; height: 14px; background: var(--lift); border: 2px solid var(--line); display: inline-block; }
 .pity .on { background: #dba536; border-color: var(--gold); }
 .pityBar {
@@ -135,9 +179,11 @@
 }
 @media (min-width: 768px) { .pityBar { margin: 0 24px 24px; } }
 .pityBar .pity { margin: 0; }
+@media (min-width: 768px) { .pity { gap: 8px; } }
+@media (max-width: 379px) { .pity { gap: 4px; } .pity i { width: 12px; height: 12px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .spot, .pool, .chest { transition: none; }
+  .spot, .pool, .chest, .waifu .open { transition: none; transform: none; }
 }
 
 
@@ -150,7 +196,7 @@
 .pity .star { transform: rotate(45deg); }
 
 .stepper { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .75rem; color: #c4c9dc; }
-.stepper button { width: 40px; height: 40px; border: 2px solid var(--gold); border-radius: 6px; background: var(--lift); color: var(--cream); font: 800 20px/1 system-ui; cursor: pointer; }
+.stepper button { width: 44px; height: 44px; border: 2px solid var(--gold); border-radius: 6px; background: var(--lift); color: var(--cream); font: 800 20px/1 system-ui; cursor: pointer; }
 .stepper button:disabled { border-color: var(--line); color: #6b7189; background: var(--night); cursor: not-allowed; }
 .stepper button:focus-visible { outline: 2px solid #f1c583; outline-offset: 2px; }
 .stepper output { min-width: 32px; text-align: center; font: 800 18px/1 system-ui; color: #fff3d6; font-variant-numeric: tabular-nums; }

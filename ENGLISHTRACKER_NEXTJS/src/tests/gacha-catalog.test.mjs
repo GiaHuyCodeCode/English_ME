@@ -20,7 +20,14 @@ test('catalog lists every roster hero exactly once', () => {
 test('exactly the legendary roster is flagged legendary', () => {
   const flagged = HERO_CATALOG.filter((h) => h.legendary).map((h) => h.id).sort();
   assert.deepEqual(flagged, [...LEGENDARY_WARRIORS].sort());
-  assert.equal(flagged.length, 30);
+  assert.equal(flagged.length, 50);
+});
+
+test('waifu pool has 67 female heroes including 22 female legendaries', () => {
+  const females = HERO_CATALOG.filter((h) => h.female);
+  const femaleLegendaries = females.filter((h) => h.legendary);
+  assert.equal(females.length, 67);
+  assert.equal(femaleLegendaries.length, 22);
 });
 
 test('every hero carries school, work, character, ulti and first technique', () => {
@@ -75,7 +82,7 @@ test('unarmed heroes are flagged', () => {
 test('exported backend catalog matches the TypeScript catalog', () => {
   const file = new URL('../../../ENGLISHTRACKER_BACKEND/src/main/resources/gacha/hero-catalog.json', import.meta.url);
   const exported = JSON.parse(readFileSync(file, 'utf8'));
-  const expected = HERO_CATALOG.map((h) => ({ id: h.id, school: h.school, work: h.work, legendary: h.legendary }));
+  const expected = HERO_CATALOG.map((h) => ({ id: h.id, school: h.school, work: h.work, legendary: h.legendary, female: h.female }));
   assert.deepEqual(exported, expected);
 });
 

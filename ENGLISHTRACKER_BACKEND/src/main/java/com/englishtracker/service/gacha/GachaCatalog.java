@@ -15,7 +15,7 @@ public class GachaCatalog {
     /** The scope id of the one bag shelf that draws from every hero. */
     public static final String ALL_ID = "all";
 
-    public record CatalogHero(String id, String school, String work, boolean legendary) {}
+    public record CatalogHero(String id, String school, String work, boolean legendary, boolean female) {}
 
     /** Share of all pulls, in percent, that lands on a legendary hero; every other hero shares the rest equally. */
     public static final int LEGENDARY_RATE_PERCENT = 2;

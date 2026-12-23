@@ -112,17 +112,22 @@ class GachaServiceTest {
     }
 
     @Test
-    void khamPhaCountsTowardsPityButStarUpgradeBagsDoNot() {
+    void khamPhaAndWaifuBothCountTowardsSharedPity() {
         String school = schoolWithLegendary();
         setPity(9);
         var legendsHere = pool(school).stream().filter(CatalogHero::legendary).toList();
-        store.saveCard(student, pool(school).stream().filter(h -> !h.legendary()).findFirst().orElseThrow().id(), 1, 0);
-        OpenResult up = gacha.open(student, bag(BagKind.NANG_SAO, school, "u1"), NOON, FIRST);
-        assertEquals(9, up.pityAfter(), "an upgrade bag neither guarantees nor counts");
-        OpenResult kp = gacha.open(student, bag(BagKind.KHAM_PHA, school, "k1"), NOON.plusSeconds(1), FIRST);
+        OpenResult kp = gacha.open(student, bag(BagKind.KHAM_PHA, school, "k1"), NOON, FIRST);
         assertTrue(kp.legendary());
         assertTrue(legendsHere.stream().anyMatch(h -> h.id().equals(kp.heroId())));
         assertEquals(0, kp.pityAfter());
+
+        setPity(9);
+        OpenResult wf = gacha.open(student, new OpenRequest(BagKind.WAIFU, ScopeType.ALL, "all", "w1"), NOON.plusSeconds(1), FIRST);
+        CatalogHero hero = catalog.find(wf.heroId());
+        assertNotNull(hero);
+        assertTrue(hero.female(), "Waifu pity must return a female hero");
+        assertTrue(wf.legendary(), "Waifu 10th pull must guarantee a female legendary");
+        assertEquals(0, wf.pityAfter());
     }
 
     @Test
@@ -174,20 +179,53 @@ class GachaServiceTest {
     }
 
     @Test
-    void upgradeBagNeedsAnOwnedHero() {
+    void waifuBagWorksWithZeroOwnedHeroesAndDrawsOnlyFemaleHeroes() {
+        store.addLedger(student, 250_000, "TEST", "waifu-bulk", NOON);
+        Random rng = new Random(42);
+        OpenResult first = gacha.open(student, new OpenRequest(BagKind.WAIFU, ScopeType.ALL, "all", "wf-0"), NOON, rng);
+        assertTrue(first.isNew());
+        assertEquals(260_000 - 440, first.coinsAfter());
+        assertTrue(catalog.find(first.heroId()).female());
+
+        for (int i = 1; i < 500; i++) {
+            OpenResult r = gacha.open(student, new OpenRequest(BagKind.WAIFU, ScopeType.ALL, "all", "wf-" + i), NOON, rng);
+            CatalogHero h = catalog.find(r.heroId());
+            assertNotNull(h);
+            assertTrue(h.female(), "non-female hero leaked into Waifu chest: " + h.id());
+        }
+    }
+
+    @Test
+    void waifuBagDuplicateGivesSixtyMpAndRefusesScopeWithNoFemaleHero() {
+        // Pick a school that has female heroes and own all of them to guarantee a duplicate
+        var archmageWaifus = pool("archmage").stream().filter(CatalogHero::female).toList();
+        assertFalse(archmageWaifus.isEmpty());
+        for (CatalogHero h : archmageWaifus) store.saveCard(student, h.id(), 1, 0);
+        OpenResult dup = gacha.open(student, bag(BagKind.WAIFU, "archmage", "wf-dup"), NOON, new Random(7));
+        assertFalse(dup.isNew());
+        assertEquals(60, dup.mpGained());
+        assertTrue(catalog.find(dup.heroId()).female());
+        assertEquals(10_000 - 440, dup.coinsAfter());
+
+        // A school with zero female heroes must fail with NO_WAIFU_IN_SCOPE without debiting coins
+        String maleOnlySchool = catalog.schools().stream()
+                .filter(sc -> pool(sc).stream().noneMatch(CatalogHero::female))
+                .findFirst().orElseThrow();
         int before = coins.balance(student);
-        assertEquals("NO_OWNED_HERO", failure(() -> gacha.open(student, bag(BagKind.NANG_SAO, "archmage", "k"), NOON, FIRST)).getCode());
+        assertEquals("NO_WAIFU_IN_SCOPE",
+                failure(() -> gacha.open(student, bag(BagKind.WAIFU, maleOnlySchool, "wf-empty"), NOON, FIRST)).getCode());
         assertEquals(before, coins.balance(student));
     }
 
     @Test
-    void upgradeBagGivesSixtyMpToAnOwnedHero() {
-        String owned = pool("archmage").get(0).id();
-        store.saveCard(student, owned, 1, 0);
-        OpenResult r = gacha.open(student, bag(BagKind.NANG_SAO, "archmage", "k"), NOON, FIRST);
-        assertEquals(owned, r.heroId());
-        assertEquals(60, r.mpGained());
-        assertEquals(10_000 - 440, r.coinsAfter());
+    void historicalNangSaoOpeningRemainsReadableInPending() {
+        String heroId = catalog.all().get(0).id();
+        store.insertOpening(student, "legacy-ns", new GachaStore.Opening(
+                0, "NANG_SAO", "ALL", "all", heroId, false, 60, 1, 1, 3, 3, 9560));
+        var pending = gacha.pending(student);
+        assertEquals(1, pending.size());
+        assertEquals(heroId, pending.get(0).heroId());
+        assertEquals(60, pending.get(0).mpGained());
     }
 
     @Test
@@ -280,6 +318,6 @@ class GachaServiceTest {
         OpenResult r = gacha.open(student, new OpenRequest(BagKind.THUONG, ScopeType.ALL, "all", "k-all"), NOON, new Random(7));
         assertTrue(r.isNew());
         assertEquals(10_000 - 400, r.coinsAfter());
-        assertEquals(100, new GachaCatalog().pool(ScopeType.ALL, "all").size());
+        assertEquals(150, new GachaCatalog().pool(ScopeType.ALL, "all").size());
     }
 }

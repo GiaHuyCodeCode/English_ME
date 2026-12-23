@@ -74,7 +74,7 @@ const GREEN = heroRamp(['#1f8f3a', '#1f8f3a', '#c8ffd0'], 'leak_check');
 
 test('100/100 heroes wear their own colours: at least 70% of their cues use the hero ramp (stone, dust and blood keep theirs)', () => {
   assert.equal(PAL_KEYS.size, 27);
-  assert.equal(heroes.length, 100);
+  assert.equal(heroes.length, 150);
 
   const missing = [];
   for (const [id, h] of heroes) {

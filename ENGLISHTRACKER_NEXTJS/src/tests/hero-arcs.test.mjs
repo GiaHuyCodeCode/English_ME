@@ -57,7 +57,8 @@ test('no evolved ultimate stacks more effect work than the budget; weapons resha
 test('every hero has all three ultimates staged by hand, each with its own effects', async () => {
   const { CASTS_A } = await import('../components/exercises/vocabulary-blocks/hero-identity/ulti-casts-a.ts');
   const { CASTS_B } = await import('../components/exercises/vocabulary-blocks/hero-identity/ulti-casts-b.ts');
-  const all = { ...CASTS_A, ...CASTS_B };
+  const { CASTS_C } = await import('../components/exercises/vocabulary-blocks/hero-identity/ulti-casts-c.ts');
+  const all = { ...CASTS_A, ...CASTS_B, ...CASTS_C };
   for (const { id } of HERO_CATALOG) {
     if (id === 'solo_monarch') continue;
     const casts = all[id];

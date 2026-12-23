@@ -15,10 +15,15 @@ const SHORT_NAME: Readonly<Record<string, string>> = {
 
 const SHORT_WORK: Readonly<Record<string, string>> = {
   "A Returner's Magic Should Be Special": "Returner's Magic",
+  'Certain Scientific Railgun': 'Railgun',
   'Cyberpunk: Edgerunners': 'Edgerunners',
+  'Darling in the FranXX': 'FranXX',
   "JoJo's Bizarre Adventure": "JoJo's Adventure",
+  'Kaguya-sama: Love is War': 'Kaguya-sama',
   'Legend of the Northern Blade': 'Northern Blade',
+  'My Dress-Up Darling': 'Dress-Up Darling',
   "Omniscient Reader's Viewpoint": 'Omniscient Reader',
+  'One Piece Film: Red': 'One Piece Red',
   'Return of the Mount Hua Sect': 'Mount Hua Sect',
   'Tengen Toppa Gurren Lagann': 'Gurren Lagann',
   'Tensei Shitara Slime Datta Ken': 'Tensei Slime',

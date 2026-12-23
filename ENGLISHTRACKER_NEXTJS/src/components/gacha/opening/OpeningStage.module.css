@@ -133,8 +133,10 @@
   .dFact, .dFactAlt, .dTear { transform: scale(.4667); }
   .panel { animation-duration: .01s; }
   .finaleOn { animation: none; opacity: 1; }
-  .bagTear { animation-duration: .6s; }
-  .whiteEnd { display: none; }
+  /* The open chest stays in view, still, until the first fact. */
+  .bagTear { animation: none; }
+  /* Without its fade a flash would stay up and hide the whole scene. */
+  .whiteout, .whiteEnd, .shock { display: none; }
   .morphOld, .morphNew { animation: none; } .morphOld { display: none; } .morphNew { opacity: 1; }
 }
 

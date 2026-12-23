@@ -5,7 +5,7 @@ import { ALL_100_LOOKS } from "../lib/hero-3d/base-looks-100.ts";
 
 test("every hero has 4 distinct tier gear sheets", () => {
   const ids = Object.keys(ALL_100_LOOKS);
-  assert.equal(ids.length, 100);
+  assert.equal(ids.length, 150);
   for (const id of ids) {
     assert.ok(TIER_GEAR[id], `missing gear for ${id}`);
     const sigs = new Set();

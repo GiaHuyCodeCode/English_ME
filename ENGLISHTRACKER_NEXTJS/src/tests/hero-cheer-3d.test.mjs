@@ -22,8 +22,8 @@ test('every hero has a laugh of its own temper, and each laugh is used', () => {
   for (const h of HERO_CATALOG) { const k = laughOf(h.id); used[k] = (used[k] ?? 0) + 1; }
   assert.deepEqual(Object.keys(used).sort(), [...LAUGHS].sort());
   // The fallback is "hearty": a hero left out of the table would swell it.
-  assert.equal(used.hearty, 30);
-  assert.equal(HERO_CATALOG.length, 100);
+  assert.equal(used.hearty, 37);
+  assert.equal(HERO_CATALOG.length, 150);
 });
 
 test('six poses and five laughs, none like another', () => {
