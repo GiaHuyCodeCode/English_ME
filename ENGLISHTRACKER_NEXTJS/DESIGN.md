@@ -195,6 +195,7 @@ Learning Tower palette: night `#101424`, panel `#171c30`, line `#333951`, gold `
 - **Wait screen** (`ServerWakeLoader`, used by `AuthGuard` and the lobby while the server wakes): full-screen sky, the pig typing behind a laptop (SVG + CSS), a moving progress bar, seconds waited, and after 8 s an explanation that start-up takes 30 to 90 s. Reduced motion stops the animation.
 - **Inner pages:** a night background, a `.tower-room-header`, then a `.tower-paper.tower-workbench`. Container max `1200px`.
 - **Exercise shell** (`GameStageShell`, used by assignment, dictation and shadowing pages): back button, sound toggle, kicker, title, one-line instruction, progress and a pixel room canvas. When a run is finished the header becomes the score board: title, one score, 1–3 stars and two actions (`R` retry, `Esc` lobby). The gold action is "Về sảnh" after a pass and "Thử lại" after a fail; on phones both sit in a fixed bottom bar.
+- **Class ranking** (`components/ranking`): opened from the lobby podium, in the night palette. Order: period switch, podium, the student's own place with the points to the next one and a button to earn them, the class from 4th place, four titles, comparison with one classmate. Data is the class board (submitted work); students with no work are not listed. `RankPodium` (2-1-3 steps of fixed height, mascots, pixel crown) and `RankPlate` (gold, silver, bronze square with the number) are the only way to draw a rank anywhere; no emoji medals.
 - **Battle result** (`BattleResult`): words to study again first (with audio), then rank, titles, chest and boss cards, then coins and the class ranking. Open sections split by hairlines, no cards inside cards.
 - **Compact battle:** during vocabulary battles the header collapses to one row so the arena gets the space, with extra tightening under `640px`.
 
@@ -263,8 +264,8 @@ Vocabulary practice is a turn-based pixel battle: hero on the left, boss on the 
 
 Places where the code does not yet follow the rules above, or leftovers:
 
-- `10–11px` text in `DictationBlock`, `PlayerScoreRadar`, `PostSubmitLeaderboardPanel` and `StudentLeaderboardSection`.
-- Emoji medals in `GhostRunnerTrack` and a crown in `PlayerScoreRadar`; `PlayerScoreRadar` also uses gradient fills.
+- `11px` text in the battle toolbar (`DictationBlock`).
+- Screens still to be reworked are listed in `../doc/RA_SOAT_GIAO_DIEN_2026-12-23.md`.
 - There is no user-selectable light/dark mode.
 - The superseded student block in `globals.css` can be removed after checking nothing depends on it.
 - `.impeccable/design.json` (sidecar) still describes the old Tower and Cobalt palette; regenerate it with `impeccable document`.

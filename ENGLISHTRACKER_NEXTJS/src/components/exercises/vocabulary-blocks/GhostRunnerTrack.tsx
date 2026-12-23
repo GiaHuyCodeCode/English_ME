@@ -1,5 +1,6 @@
 'use client';
 
+import { RankPlate } from '@/components/ranking/RankPodium';
 import { displayInitials } from '@/lib/mascot-identity';
 import { Card } from '@/components/ui/card';
 import type { VocabularyRaceOpponent } from '@/lib/vocab-review';
@@ -147,15 +148,15 @@ export function GhostRaceResults({ ghosts, currentStudentName, elapsedTimeMs, co
       {seals && seals.length === totalQuestions && <RaceBadgesAndGems seals={seals} words={words} />}
       {chokeLine && <p role="status" className="text-sm font-medium text-foreground">{chokeLine}</p>}
       <h4 className="font-semibold text-foreground">Bảng xếp hạng tốc độ</h4>
-      <ul className="grid gap-2 sm:grid-cols-3">
+      <ol className="divide-y divide-border border-y border-border">
         {leaders.map((entry, index) => (
-          <li key={entry.id} className={`rounded-lg border p-3 ${entry.self ? 'border-primary bg-primary/10' : 'border-border bg-surface'}`}>
-            <span className="text-lg" aria-label={`Hạng ${index + 1}`}>{['🥇', '🥈', '🥉'][index]}</span>
-            <strong className="ml-2 text-foreground">{entry.name}{entry.self ? ' (Bạn)' : ''}</strong>
-            <span className="block text-xs text-secondary-foreground">{entry.correct}/{totalQuestions} đúng · {formatRaceDuration(entry.durationMs)}</span>
+          <li key={entry.id} className={`flex items-center gap-3 px-2 py-2.5 ${entry.self ? 'bg-warning/10' : ''}`}>
+            <RankPlate rank={index + 1} />
+            <strong className="min-w-0 flex-1 break-words text-foreground">{entry.name}{entry.self ? ' (bạn)' : ''}</strong>
+            <span className="shrink-0 text-sm tabular-nums text-secondary-foreground">{entry.correct}/{totalQuestions} đúng · {formatRaceDuration(entry.durationMs)}</span>
           </li>
         ))}
-      </ul>
+      </ol>
     </Card>
   );
 }

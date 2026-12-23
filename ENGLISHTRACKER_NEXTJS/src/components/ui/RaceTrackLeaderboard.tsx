@@ -3,10 +3,10 @@ import {
   type Submission,
 } from '@/lib/local-store';
 import type { ReactNode } from 'react';
-import { Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDurationCompact } from '@/lib/copy';
 import { MascotBadge } from '@/components/ui/MascotBadge';
+import { RankPlate } from '@/components/ranking/RankPodium';
 
 interface TrackRow {
   key: string;
@@ -95,9 +95,7 @@ export function RaceTrackLeaderboard({
               key={row.key}
               className={`flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-0 sm:px-4 ${row.isSelf ? 'bg-warning/10' : ''}`}
             >
-              <span className="flex w-6 shrink-0 justify-center text-sm font-semibold tabular-nums text-secondary-foreground">
-                {row.rank === 1 ? <Trophy size={18} className="text-warning" role="img" aria-label="Hạng 1" /> : <><span className="sr-only">Hạng </span>{row.rank}</>}
-              </span>
+              <RankPlate rank={row.rank} className="text-secondary-foreground" />
               <MascotBadge name={row.studentName} size={32} />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-semibold text-foreground">{row.studentName}{row.isSelf && ' (bạn)'}</p>
