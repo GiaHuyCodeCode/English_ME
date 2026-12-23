@@ -13,7 +13,6 @@ export interface AutoSubmitPolicyInput {
   ordered?: boolean;
   isPracticeMode?: boolean;
   isFinished?: boolean;
-  reviewSession?: boolean;
 }
 
 export function shouldEnableAutoSubmit({
@@ -22,9 +21,8 @@ export function shouldEnableAutoSubmit({
   ordered = false,
   isPracticeMode = false,
   isFinished,
-  reviewSession = false,
 }: AutoSubmitPolicyInput): boolean {
-  if (ordered || isPracticeMode || reviewSession) {
+  if (ordered || isPracticeMode) {
     return false;
   }
 

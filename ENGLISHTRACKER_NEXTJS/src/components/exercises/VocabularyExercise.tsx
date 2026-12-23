@@ -660,7 +660,6 @@ export function VocabularyExercise({
     ordered,
     isPracticeMode,
     isFinished: activeMode === 'dictation' ? dictationFinishedState.isFinished : isAllAnswered,
-    reviewSession: Boolean(reviewSession),
   });
   const isReadyForAutoSubmit = activeMode === 'dictation' ? dictationFinishedState.isFinished : isAllAnswered;
 
