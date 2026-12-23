@@ -1,0 +1,20 @@
+# Env files: only the template with variable names is committed
+.env
+.env.*
+!.env.example
+
+# OS, editor and logs
+.DS_Store
+Thumbs.db
+.idea/
+*.log
+!.agent/risk-gate/audit.log
+
+# Local agent worktrees
+.claude/worktrees/
+
+# Generated output and test screenshots
+graphify-out/
+.impeccable/verification/
+/shots/
+/result-*.png

@@ -11,7 +11,7 @@ docker compose exec -T backend wget -qO- http://localhost:8080/actuator/health
 Invoke-WebRequest 'http://localhost:3000' -UseBasicParsing | Select-Object StatusCode
 ```
 
-Kết quả đúng: `docker compose ps` hiện 3 dịch vụ chạy, backend trả `"status":"UP"`, frontend trả `StatusCode 200`. Mở [EnglishTracker](http://localhost:3000) để kiểm tra. Tài khoản giáo viên mặc định: `admin` / `Meadmin1509`; PIN học viên mặc định: `1234` (chỉ áp dụng khi dữ liệu được khởi tạo lần đầu).
+Kết quả đúng: `docker compose ps` hiện 3 dịch vụ chạy, backend trả `"status":"UP"`, frontend trả `StatusCode 200`. Mở [EnglishTracker](http://localhost:3000) để kiểm tra. Tài khoản giáo viên mặc định: `admin`, mật khẩu lấy từ `APP_SEED_ADMIN_PASSWORD` trong `.env`; PIN học viên mặc định: `1234` (chỉ áp dụng khi dữ liệu được khởi tạo lần đầu).
 
 Chọn học viên rồi vào **Bảng thông tin → Ôn từ đến hạn** ở Sảnh Tháp IELTS để thử Trắc nghiệm hoặc Nghe–gõ. Để thử đua có xếp hạng, phát hành bộ từ ở **Giáo viên → Kho từ vựng** trước khi vào khu **Vocabulary** của Sảnh.
 

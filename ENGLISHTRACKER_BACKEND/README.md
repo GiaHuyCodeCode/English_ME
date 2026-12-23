@@ -9,7 +9,7 @@ Backend chính thức thay thế Google Apps Script (GAS) và Google Sheets cho 
 - **Local / Docker Volume Media Storage** (`/app/storage/pdfs`, `/app/storage/images`)
 
 ## Tài khoản khởi tạo mặc định (`DatabaseSeeder`)
-- **Giáo viên (`admin`)**: Mật khẩu mặc định `Meadmin1509` (có thể đổi qua `APP_SEED_ADMIN_PASSWORD` hoặc giao diện)
+- **Giáo viên (`admin`)**: Mật khẩu đặt qua `APP_SEED_ADMIN_PASSWORD` (đổi được trên giao diện)
 - **4 Học viên mặc định (`Minh Uyên`, `Khả Nhi`, `Ngọc Huy`, `Dương Lâm`)**: Mã PIN mặc định `1234` (có thể đổi qua `APP_SEED_STUDENT_PIN`, hoặc Giáo viên reset PIN trên Dashboard)
 
 ## Chạy bằng Docker Compose (từ `d:\English`)
