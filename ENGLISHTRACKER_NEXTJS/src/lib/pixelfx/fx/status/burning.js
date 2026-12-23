@@ -90,7 +90,8 @@ export function draw(p, t, o) {
   const F = fit(o.palette, 9).reverse(), CH = fit(o.char, 3), a = o.actor, S = shape(a), { list, scorch } = spots(a, o.seed);
   const ph = since(t), tick = Math.floor(t / TICK) % 2, fl = flare(t);
   // the tick: the body's own pixels flash white for a frame, then orange, fading
-  if (ph < 0.034) for (const [mx, my] of S.body) p.px(a.x + mx, a.y + my, WHITE);
+  if (a.bare) { /* a moving body: only the flames are ours (see actor.js) */ }
+  else if (ph < 0.034) for (const [mx, my] of S.body) p.px(a.x + mx, a.y + my, WHITE);
   else if (ph < 0.22) {
     const k = 1 - (ph - 0.034) / 0.186;
     for (const [mx, my] of S.body) p.blend(a.x + mx, a.y + my, F[4], 0.55 * k);

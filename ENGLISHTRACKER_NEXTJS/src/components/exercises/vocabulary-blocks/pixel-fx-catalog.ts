@@ -551,3 +551,14 @@ export const BOSS_FX: Record<BossArchetypeId, { charge: Mod; hit: Mod; ulti: Mod
   ant_emperor: { charge: quake, hit: bluntHit, ulti: acidSplash },
   storm_dragon: { charge: implosion, hit: zapHit, ulti: lightningStrike },
 };
+
+/**
+ * Effects that repaint the whole body (ice, stone, a glitching copy, a body that burns away). They only know the boss
+ * standing, and whoever plays them is striking it: a standing boss hung in the air over the one being knocked down.
+ * On the boss, a blow of the same element lands instead.
+ */
+export const STRUCK_BY: Readonly<Partial<Record<keyof typeof PFX, keyof typeof PFX>>> = {
+  frozen: 'iceShatter', freeze: 'iceShatter', poisoned: 'acidSplash', petrified: 'boulder', glitch: 'empBlast', warpIn: 'manaBurst',
+  respawnBeam: 'manaBurst', dissolveBurn: 'snapFlame', disintegrate: 'implosion', shatterDeath: 'critHit', soulRise: 'necroSkulls',
+  cursed: 'hexSigil', rage: 'shadowFlames',
+};

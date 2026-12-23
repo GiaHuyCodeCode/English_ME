@@ -20,11 +20,12 @@ import { buildWeapon3D, POLEARM_WEAPON_KINDS, type Weapon3DId } from './accessor
 import { ALL_100_LOOKS } from './base-looks-100';
 import { type EvolutionTier } from './canon-overrides';
 import { resolveTierOverride } from './tier-gear';
-import { applyHero3DMoveAndPose } from './moves-3d';
+import { applyDuelBody, applyHero3DMoveAndPose } from './moves-3d';
 import { bossWarmFrames, type BossFrame } from './boss-poses-3d';
 import { bodyFrameKey, gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
-import { BOSS_DUEL_ACTS, HERO_DUEL_ACTS, duelWarmFrames, type DuelFrame } from './duel-3d';
-import { clipLine, type WeaponLine } from './duel-contact';
+import { BOSS_DUEL_ACTS, HERO_DUEL_ACTS, duelSlotAt, duelWarmFrames, type DuelFrame } from './duel-3d';
+import { goalOf, reachOf, type WeaponLine } from './duel-contact';
+import { addReach, isShort, onPicture, reachWeapon, weaponShapeOf, type WeaponShape } from './weapon-ik';
 import { cheerWarmFrames, laughOf, type CheerFrame } from './hero-cheer-3d';
 import { hurtStill, hurtStyleOf, hurtWarmFrames, type HurtFrame } from './hero-hurt-3d';
 import { familyOf } from './combat-keys-3d';
@@ -38,6 +39,9 @@ import {
   bindLimbGear,
 } from './skeleton';
 import {
+  isExchangePlaying,
+  nearestSlot,
+  standIn,
   bakeGlow,
   getBakedFrame,
   getBodyFrame,
@@ -455,6 +459,47 @@ function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?:
   return rig;
 }
 
+/** Sets the weapons in the hands the way this pose holds them. */
+function holdWeapons(rig: Hero3DSkeleton, isPolearm: boolean, isIdleFront: boolean): void {
+  const restX = isPolearm ? -0.22 : -2.6;
+  const restZ = isPolearm ? 0.26 : -0.62;
+  for (const [socket, side] of [[rig.weaponSocketR, -1], [rig.weaponSocketL, 1]] as const) {
+    // A boss draws its weapon as it leaves the idle stance, so its grip can be part-way.
+    const grip = isIdleFront ? 0 : (socket.userData.grip as number | undefined) ?? 1;
+    const held = (isPolearm ? -1.45 : 0) + ((socket.userData.wrist as number | undefined) ?? 0);
+    const twirl = socket.userData.twirl as Twirl | undefined;
+    // Y first: a propeller turn goes round the forearm whatever the weapon's own pitch.
+    socket.rotation.set(restX + (held - restX) * grip + (twirl?.x ?? 0), twirl?.y ?? 0, side * restZ * (1 - grip), 'YXZ');
+    socket.scale.setScalar(twirl?.reach ?? 1);
+    // Tossed or circling: moved in the world, whichever way the arm points; back in the hand for every other pose.
+    const hand = (socket.userData.hand ??= socket.position.clone()) as THREE.Vector3;
+    socket.position.copy(hand);
+    if (twirl?.fly) {
+      rig.root.updateMatrixWorld(true);
+      const [x, y, z] = twirl.fly;
+      socket.position.copy(socket.parent!.worldToLocal(socket.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(x, y, z))));
+    }
+  }
+}
+
+/** Turns the arm so the weapon is where the other one will be (see duel-contact). */
+function meetWeapon(rig: Hero3DSkeleton, frame: DuelFrame, style: ReturnType<typeof hurtStyleOf>, isPolearm: boolean, bossId?: Boss3DId): void {
+  const u = duelSlotAt(frame);
+  const reach = reachOf(frame.act, u);
+  if (!reach) return;
+  const pose = (at: number) => {
+    applyDuelBody(rig, style, bossId, frame.act, at);
+    holdWeapons(rig, isPolearm, false);
+  };
+  pose(reach.at);
+  const shape = weaponShape(rig.weaponSocketR, isPolearm);
+  const turned = reachWeapon(rig, sharedCamera!, shape, goalOf(reach.mark, Boolean(bossId), isShort(shape)));
+  if (reach.share === 1 && reach.at === u) return;
+  // On its way to the touch, or away from it: the drawn position, and part of what the touch needed.
+  pose(u);
+  addReach(rig, turned, reach.share);
+}
+
 function render3DDirect(
   ctx: CanvasRenderingContext2D,
   opts: DrawHero3DOptions
@@ -492,25 +537,8 @@ function render3DDirect(
   poseHeld(rig, opts.held, opts.steer ?? 0);
   const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
   const isPolearm = POLEARM_WEAPON_KINDS.has(wKind);
-  const restX = isPolearm ? -0.22 : -2.6;
-  const restZ = isPolearm ? 0.26 : -0.62;
-  for (const [socket, side] of [[rig.weaponSocketR, -1], [rig.weaponSocketL, 1]] as const) {
-    // A boss draws its weapon as it leaves the idle stance, so its grip can be part-way.
-    const grip = isIdleFront ? 0 : (socket.userData.grip as number | undefined) ?? 1;
-    const held = (isPolearm ? -1.45 : 0) + ((socket.userData.wrist as number | undefined) ?? 0);
-    const twirl = socket.userData.twirl as Twirl | undefined;
-    // Y first: a propeller turn goes round the forearm whatever the weapon's own pitch.
-    socket.rotation.set(restX + (held - restX) * grip + (twirl?.x ?? 0), twirl?.y ?? 0, side * restZ * (1 - grip), 'YXZ');
-    socket.scale.setScalar(twirl?.reach ?? 1);
-    // Tossed or circling: moved in the world, whichever way the arm points; back in the hand for every other pose.
-    const hand = (socket.userData.hand ??= socket.position.clone()) as THREE.Vector3;
-    socket.position.copy(hand);
-    if (twirl?.fly) {
-      rig.root.updateMatrixWorld(true);
-      const [x, y, z] = twirl.fly;
-      socket.position.copy(socket.parent!.worldToLocal(socket.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(x, y, z))));
-    }
-  }
+  holdWeapons(rig, isPolearm, isIdleFront);
+  if (opts.duelFrame && !opts.bossFrame && !opts.hurtFrame) meetWeapon(rig, opts.duelFrame, hurtStyleOf(wKind), isPolearm, opts.bossId);
 
   // The arena's own VFX layer draws the ultimate's effects. Baking them into the sprite canvas left a visible
   // rectangle (the effect's 96x72 frame, scaled to the sprite) behind the hero and the enraged boss.
@@ -558,39 +586,19 @@ function bakeKeyFor(warriorId: string, tier: EvolutionTier, bossId: Boss3DId | u
 /** The weapon in each painted duel frame (see duel-contact). */
 const weaponLines = new WeakMap<HTMLCanvasElement, WeaponLine>();
 
-/** The point of the weapon farthest from the hand, in the hand's own space (a shaft: at its head); none for bare fists. */
-function weaponTip(socket: THREE.Object3D, polearm: boolean): THREE.Vector3 | null {
-  const known = socket.userData.tip as THREE.Vector3 | null | undefined;
-  if (known !== undefined) return known;
-  let far: THREE.Vector3 | null = null;
-  const toSocket = socket.matrixWorld.clone().invert();
-  socket.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    const points = mesh.isMesh && mesh.visible ? mesh.geometry.getAttribute('position') : null;
-    if (!points) return;
-    const m = toSocket.clone().multiply(mesh.matrixWorld);
-    for (let i = 0; i < points.count; i++) {
-      const v = new THREE.Vector3().fromBufferAttribute(points, i).applyMatrix4(m);
-      if (polearm && v.y < 0) continue;
-      if (!far || v.lengthSq() > far.lengthSq()) far = v;
-    }
-  });
-  socket.userData.tip = far;
-  return far;
-}
+const weaponShape = (socket: THREE.Object3D, polearm: boolean): WeaponShape =>
+  (socket.userData.shape ??= weaponShapeOf(socket, polearm)) as WeaponShape;
 
 /** Where the rig, as it is posed now, holds its weapon on the picture. */
 function weaponLineOf(rig: Hero3DSkeleton, polearm: boolean, mirrored: boolean): WeaponLine {
   rig.root.updateMatrixWorld(true);
   const socket = rig.weaponSocketR;
-  const tip = weaponTip(socket, polearm);
-  const onPicture = (v: THREE.Vector3): [number, number] => {
-    const p = v.project(sharedCamera!);
-    return [mirrored ? 0.5 - p.x * 0.5 : p.x * 0.5 + 0.5, 0.5 - p.y * 0.5];
+  const { spot, tip } = weaponShape(socket, polearm);
+  const at = (v: THREE.Vector3): [number, number] => {
+    const [x, y] = onPicture(socket.localToWorld(v.clone()), sharedCamera!);
+    return [mirrored ? 1 - x : x, y];
   };
-  const hand = socket.getWorldPosition(new THREE.Vector3());
-  const end = tip ? socket.localToWorld(tip.clone()) : hand.clone();
-  return clipLine({ hand: onPicture(hand), tip: onPicture(end) });
+  return { hand: at(new THREE.Vector3()), tip: at(tip ?? spot), spot: at(spot) };
 }
 
 /** The weapon's line in one duel frame; paints the frame if it is not there yet. */
@@ -611,6 +619,14 @@ function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; 
   });
   const baked = getBodyFrame(key);
   if (baked) return { canvas: baked, fresh: false };
+  const kind = bossId && opts.bossFrame ? 'bossFrame' : !bossId && opts.hurtFrame ? 'hurtFrame' : opts.gatherFrame ? 'gatherFrame' : opts.cheerFrame ? 'cheerFrame' : opts.duelFrame ? 'duelFrame' : null;
+  const at = (lit: boolean) => (slot: number) => getBodyFrame(bodyFrameKey(who, lit, kind ? { [kind]: { ...opts[kind]!, slot } } : { idle: slot }));
+  const slot = kind ? opts[kind]!.slot : (opts.frame ?? 0) % 2;
+  // A boss that has just lost half its health changes eyes, often one answer before an ultimate, and every pose would
+  // have to be painted again: through the exchange the same pose with the old eyes does.
+  const near = (isExchangePlaying() && bossId ? at(!glow)(slot) : undefined)
+    ?? standIn(performance.now(), () => nearestSlot(slot, 12, at(glow)) ?? (bossId ? nearestSlot(slot, 12, at(!glow)) : undefined));
+  if (near) return { canvas: near, fresh: false };
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 192;
@@ -640,6 +656,11 @@ function warmBodyFrames(jobs: readonly DrawHero3DOptions[], delayMs: number): ()
   let next = 0;
   let timer = 0;
   const tick = () => {
+    // Nothing is painted ahead while the fighters are at it.
+    if (isExchangePlaying()) {
+      timer = window.setTimeout(tick, 200);
+      return;
+    }
     while (next < jobs.length) {
       const found = bodyFrameCanvas(jobs[next++]);
       if (!found) return;
@@ -654,6 +675,8 @@ function warmBodyFrames(jobs: readonly DrawHero3DOptions[], delayMs: number): ()
 export function warmBoss3DFrames(warriorId: WarriorArchetypeId, bossId: Boss3DId, enraged: boolean): () => void {
   const boss = { warriorId, form: 4, pose: 'idle' as const, bossId, glowEyes: enraged };
   return warmBodyFrames([
+    // Standing, which every exchange opens on.
+    { ...boss, frame: 0 }, { ...boss, frame: 1 },
     ...bossWarmFrames().map((bossFrame) => ({ ...boss, bossFrame })),
     ...gatherWarmFrames().map((gatherFrame) => ({ ...boss, gatherFrame })),
   ], 300);
@@ -707,7 +730,9 @@ export function drawHero3DToCanvas(
   }
   if (opts.bossId || hurtFrame) return drawBodyFrame(ctx, { ...opts, hurtFrame });
 
-  const isCombatAnimated = Boolean(opts.move || opts.pose !== 'idle' || opts.glowEyes);
+  // The plain standing pose (asked for at time 0) is one picture too: every exchange ends on it.
+  const isStanding = opts.time === 0 && !opts.frame && !opts.livingJoints && !opts.danceJoints && !opts.blink && !opts.noWeapon && !opts.held && !opts.withPixelFx && !opts.hiRes;
+  const isCombatAnimated = Boolean(opts.move || opts.pose !== 'idle' || opts.glowEyes) || isStanding;
   const useBake = opts.useBake !== false && typeof document !== 'undefined' && isCombatAnimated;
 
   if (!useBake) {
@@ -719,7 +744,7 @@ export function drawHero3DToCanvas(
   const slot = bakeSlotFor(opts.pose, opts.moveT ?? (opts.pose === 'attack' || opts.pose === 'dash' ? 0.5 : 0), opts.move, opts.air);
   const bakeKey = bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, isUlti, slot, opts.alt, opts.air);
 
-  let baked = getBakedFrame(bakeKey);
+  let baked = getBakedFrame(bakeKey) ?? standIn(performance.now(), () => nearestSlot(slot, PREBAKE_SLOTS, (at) => getBakedFrame(bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, isUlti, at, opts.alt, opts.air))));
   if (!baked) {
     const off = document.createElement('canvas');
     off.width = 256;
@@ -858,6 +883,19 @@ export function drawHero3DFaceToCanvas(
   return true;
 }
 
+/** Paints the ultimate cut-in's close-up ahead of time (the scene draws it on a 128x96 canvas). */
+export function warmHero3DFace(warriorId: WarriorArchetypeId | string | null | undefined, form: number): () => void {
+  if (!is3DHeroId(warriorId) || typeof window === 'undefined') return () => {};
+  const timer = window.setTimeout(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    if (ctx) drawHero3DFaceToCanvas(ctx, { warriorId, form, glow: true });
+  }, 700);
+  return () => window.clearTimeout(timer);
+}
+
 /**
  * Warms up pre-baked Ulti frames in browser idle time so the first Ultimate plays at locked 60 FPS.
  */
@@ -896,6 +934,10 @@ export function warmHero3DUltiFrames(
     idleId = null;
     timerId = null;
     if (cancelled) return;
+    if (isExchangePlaying()) {
+      timerId = window.setTimeout(tick, 200);
+      return;
+    }
     // Frames already baked cost nothing: skip them without yielding. Two renders per turn at most.
     let baked = 0;
     while (next < jobs.length && baked < 2) {
@@ -1010,6 +1052,10 @@ export function warmHero3DLivingFrames(
     idleId = null;
     timerId = null;
     if (cancelled) return;
+    if (isExchangePlaying()) {
+      timerId = window.setTimeout(tick, 200);
+      return;
+    }
 
     // Max 1 WebGL render per idle slice so typing / UI never hitches.
     while (next < jobs.length) {

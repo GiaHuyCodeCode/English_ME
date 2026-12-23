@@ -101,7 +101,7 @@ export function draw(p, t, o) {
   }
   // the outline, lit row by row as the line passes and cooling behind it
   const pulse = since(t, DONE, D) < 0.3 ? 1 - since(t, DONE, D) / 0.3 : 0, offY = lerp(A.y - 2, 2, clamp((t - LET) / 0.4));
-  if (t > SCAN0)
+  if (t > SCAN0 && !A.bare)
     for (const [x, y] of edge) {
       const a = t - scanT(y, A);
       if (a < 0 || (t > LET && y < offY)) continue;
@@ -113,7 +113,7 @@ export function draw(p, t, o) {
     const y = Math.floor(scanY(t, A));
     for (let k = 1; k <= 5; k++) {
       const r = rows.get(y - k);
-      if (r) for (let x = r[0]; x <= r[1]; x++) if (A.mask.data[(y - k - A.y) * A.w + x - A.x]) p.blend(x + 0.5, y - k + 0.5, k < 2 ? C[6] : C[5], 0.55 - k * 0.09);
+      if (r && !A.bare) for (let x = r[0]; x <= r[1]; x++) if (A.mask.data[(y - k - A.y) * A.w + x - A.x]) p.blend(x + 0.5, y - k + 0.5, k < 2 ? C[6] : C[5], 0.55 - k * 0.09);
     }
     for (let x = bx0 - 2; x <= bx1 + 2; x++) {
       const r = rows.get(y), inside = r && x >= r[0] && x <= r[1];

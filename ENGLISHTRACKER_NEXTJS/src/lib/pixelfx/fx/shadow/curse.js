@@ -201,7 +201,7 @@ export function create(o) {
     draw(p) {
       // the curse floods down the body from the head, a bright front ahead of it, then ebbs
       const flood = smooth(STAMP + 0.04, STAMP + 0.42, t), ebb = 1 - smooth(BREAK + 0.15, BREAK + 0.75, t);
-      if (A && flood > 0 && ebb > 0) {
+      if (A && !A.bare && flood > 0 && ebb > 0) {
         const k = ebb, pulse = 0.85 + 0.15 * Math.sin(t * 9);
         for (let my = 0; my < A.h; my++) {
           const u = my / A.h;

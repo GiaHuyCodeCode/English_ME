@@ -5,9 +5,12 @@ import { bossSkillsFor, bossUltimateFor, getWarriorKit, type WarriorArchetypeId 
 import { bossFxNames } from './boss-identity/index';
 import { SCHOOLS } from './hero-schools';
 import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
-import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf, type PixelFxModule } from './pixel-fx-catalog';
+import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, STRUCK_BY, elementOf, type PixelFxModule } from './pixel-fx-catalog';
 import type { PfxName } from './pixel-fx-protocol';
 import type { BossArchetypeId } from './boss-stages';
+
+/** What is really drawn for a hero's cue (see STRUCK_BY). */
+export const shownFor = (cue: { fx: PfxName; at?: string }): PfxName => (['boss', 'floor'].includes(cue.at ?? 'boss') && STRUCK_BY[cue.fx]) || cue.fx;
 
 const NAME_OF = new Map<PixelFxModule, PfxName>(Object.entries(PFX).map(([name, mod]) => [mod, name as PfxName]));
 
@@ -20,7 +23,7 @@ export function warmListFor(warriorId?: string, bossId?: BossArchetypeId): PfxNa
   };
   const hero = warriorId ? HERO_IDENTITY[warriorId] : undefined;
   if (hero) {
-    for (const cue of [...hero.techniques.flatMap((t) => t.cues), ...hero.finisher.cues, ...hero.ulti.phases]) names.add(cue.fx);
+    for (const cue of [...hero.techniques.flatMap((t) => t.cues), ...hero.finisher.cues, ...hero.ulti.phases]) names.add(shownFor(cue));
   }
   const school = schoolOf(warriorId);
   if (school) {
@@ -44,6 +47,6 @@ export function warmEvolvedFor(warriorId?: string): PfxName[] {
   if (!warriorId) return [];
   const have = new Set<string>(warmListFor(warriorId));
   const out = new Set<PfxName>();
-  for (const form of [2, 3, 4]) for (const ph of heroUltiAt(warriorId, form)?.phases ?? []) if (!have.has(ph.fx)) out.add(ph.fx as PfxName);
+  for (const form of [2, 3, 4]) for (const ph of heroUltiAt(warriorId, form)?.phases ?? []) if (!have.has(shownFor(ph))) out.add(shownFor(ph));
   return Array.from(out);
 }

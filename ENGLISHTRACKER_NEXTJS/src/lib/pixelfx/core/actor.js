@@ -241,7 +241,8 @@ export function chibiSilhouetteProxy(role = "hero") {
 
 /**
  * A character already on stage, as an actor for effects that dress a body (burning, frozen, turned to stone...):
- * its RGBA pixels, cropped to what is solid, with its feet at the bottom.
+ * its RGBA pixels, cropped to what is solid, with its feet at the bottom. A caller that adds `bare: true` says the body
+ * is moving about underneath: effects then leave out whatever they paint in its shape (flashes, films, outlines).
  */
 export function actorFromPixels(rgba, w, h) {
   const data = new Uint8Array(w * h), pixels = new Uint32Array(w * h);

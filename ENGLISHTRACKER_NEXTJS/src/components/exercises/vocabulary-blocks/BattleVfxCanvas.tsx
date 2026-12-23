@@ -1246,7 +1246,7 @@ function drawUltiOverlays(
  * out). This used to be a CSS drop-shadow filter on the hero, switched on and off mid-ultimate: Safari rebuilt the
  * hero's layer each time and re-ran the filter on every redraw of its canvas.
  */
-function drawHeroOutline(ctx: CanvasRenderingContext2D, scratch: HTMLCanvasElement, hero: VfxHeroInfo, color: string) {
+function drawHeroOutline(ctx: CanvasRenderingContext2D, scratch: HTMLCanvasElement, hero: VfxHeroInfo, color: string, recut = true) {
   const src = hero.canvas;
   if (!src || !src.width || !src.height) return;
   const w = src.width + 2;
@@ -1255,18 +1255,20 @@ function drawHeroOutline(ctx: CanvasRenderingContext2D, scratch: HTMLCanvasEleme
   if (scratch.height !== h) scratch.height = h;
   const sctx = scratch.getContext('2d');
   if (!sctx) return;
-  sctx.globalCompositeOperation = 'source-over';
-  sctx.clearRect(0, 0, w, h);
-  sctx.drawImage(src, 0, 1);
-  sctx.drawImage(src, 2, 1);
-  sctx.drawImage(src, 1, 0);
-  sctx.drawImage(src, 1, 2);
-  sctx.globalCompositeOperation = 'source-in';
-  sctx.fillStyle = color;
-  sctx.fillRect(0, 0, w, h);
-  sctx.globalCompositeOperation = 'destination-out';
-  sctx.drawImage(src, 1, 1);
-  sctx.globalCompositeOperation = 'source-over';
+  if (recut) {
+    sctx.globalCompositeOperation = 'source-over';
+    sctx.clearRect(0, 0, w, h);
+    sctx.drawImage(src, 0, 1);
+    sctx.drawImage(src, 2, 1);
+    sctx.drawImage(src, 1, 0);
+    sctx.drawImage(src, 1, 2);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.fillStyle = color;
+    sctx.fillRect(0, 0, w, h);
+    sctx.globalCompositeOperation = 'destination-out';
+    sctx.drawImage(src, 1, 1);
+    sctx.globalCompositeOperation = 'source-over';
+  }
   const sx = hero.rect.w / src.width;
   const sy = hero.rect.h / src.height;
   ctx.save();
@@ -2124,6 +2126,8 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     overlays: [] as UltiOverlay[],
     overlayCaches: {} as OverlayCaches,
     outline: null as HTMLCanvasElement | null,
+    outlineAt: -Infinity,
+    outlineColor: '',
     /** The hero's domain is painted on the canvas behind the fighters (see domainCanvas). */
     domainOn: false,
   });
@@ -2159,6 +2163,26 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
     const id = setTimeout(() => pxLayer.current?.warm(warmEvolvedFor(warriorId)), 2500);
     return () => clearTimeout(id);
   }, [warriorId]);
+
+  /** The afterimages' canvases and the outline's, at the hero sprite's own size and already backed by memory. */
+  const fillPool = () => {
+    const s = state.current;
+    const ready = (w: number, h: number) => {
+      const img = document.createElement('canvas');
+      img.width = w;
+      img.height = h;
+      // The memory comes with the first thing drawn, not with the canvas.
+      img.getContext('2d')?.clearRect(0, 0, w, h);
+      return img;
+    };
+    while (s.pool.length + s.after.length < 10) s.pool.push(ready(256, 192));
+    s.outline ??= ready(258, 194);
+  };
+  // Made while the first word is being read: ten new canvases on an ultimate's first frame were part of its hitch.
+  useEffect(() => {
+    const id = setTimeout(fillPool, 1200);
+    return () => clearTimeout(id);
+  }, []);
 
   const clear = () => {
     state.current.overlays = [];
@@ -2209,13 +2233,7 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       s.overlays = [];
       // The backflip after the finisher leaves an afterimage every ~40 ms: allocating those canvases (and their 2d
       // contexts) on the spot, mid-flip, was a hitch on phones. They are made here, once, at the start of the exchange.
-      while (s.pool.length + s.after.length < 10) {
-        const img = document.createElement('canvas');
-        img.width = 64;
-        img.height = 48;
-        img.getContext('2d');
-        s.pool.push(img);
-      }
+      fillPool();
       clear();
     },
     clear,
@@ -2277,7 +2295,14 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
       }
       if (frame.heroOutline && frame.hero) {
         s.outline ??= document.createElement('canvas');
-        drawHeroOutline(ctx, s.outline, frame.hero, frame.heroOutline);
+        // The rim is cut anew every third frame at most: five full-sprite copies on each frame of the wind-up were too
+        // much for a phone. In between it is the last cut, drawn where the hero is now.
+        const recut = frame.nowMs - s.outlineAt > 45 || frame.heroOutline !== s.outlineColor;
+        if (recut) {
+          s.outlineAt = frame.nowMs;
+          s.outlineColor = frame.heroOutline;
+        }
+        drawHeroOutline(ctx, s.outline, frame.hero, frame.heroOutline, recut);
       }
       const dt = s.lastNow ? Math.min(0.05, (frame.nowMs - s.lastNow) / 1000) : 1 / 60;
       s.lastNow = frame.nowMs;
