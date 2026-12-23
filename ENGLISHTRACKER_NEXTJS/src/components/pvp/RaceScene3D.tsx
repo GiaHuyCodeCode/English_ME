@@ -1,6 +1,6 @@
 'use client';
 
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { danceStyleForSeat, KPOP_NAMES } from '@/lib/hero-3d/dances-3d';
@@ -12,7 +12,7 @@ import { formForStreak } from '@/lib/pvp/hero-level';
 import type { PvpRoomPlayer } from '@/lib/pvp/protocol';
 import type { RaceView } from '@/lib/pvp/reducer';
 import { addFeel, addStunt, restPose, stuntFor, stuntProgress, type BodyPose } from '@/lib/pvp/race-stunt';
-import { RaceRig3D, type RigMotion } from './RaceRig3D';
+import { RaceRig3D, VehicleWarmup, type RigMotion } from './RaceRig3D';
 import { smoothSteer, steerAt } from '@/lib/pvp/race-steer';
 import type { StageDef } from '@/lib/pvp/race-stage';
 import { buildScenery } from '@/lib/pvp/race-scenery';
@@ -153,6 +153,25 @@ const SkyDome = forwardRef<THREE.Mesh, { top: string; horizon: string }>(functio
     </mesh>
   );
 });
+
+/** One obstacle of each look (flat solid, bright bolt, see-through wall): enough to cover every obstacle's shader. */
+const WARM_OBSTACLES = ['stormCloud', 'auroraWall'] as const;
+
+/**
+ * Builds every shader before the race needs it. A shader compiled when an obstacle, a level-up or a take-off first
+ * appears stalls Safari for a frame or several; these hidden copies also keep the shaders from being thrown away when
+ * the last real one leaves the road.
+ */
+function ShaderWarmup() {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => { gl.compile(scene, camera); }, [gl, scene, camera]);
+  return (
+    <group visible={false}>
+      {WARM_OBSTACLES.map((k) => <ObstacleModel key={k} kind={k} />)}
+      <VehicleWarmup />
+    </group>
+  );
+}
 
 interface RacerState { lat: number; hit: Hit; hitCorner: number; steer: number; s: number; ready: boolean; alt: number; yaw: number; speed: number; accel: number }
 
@@ -383,6 +402,7 @@ function Scene({ map, players, selfId, race, reducedMotion, stage, seed }: RaceS
       {budget.weather && !reducedMotion && <Weather stage={stage} />}
       {!reducedMotion && <SpeedLines kick={kick} />}
       <Confetti on={(Boolean(race.ranking) || selfCrossed) && !reducedMotion} />
+      <ShaderWarmup />
       <Gates map={map} />
       <FinishGate map={map} crossings={crossings} reducedMotion={reducedMotion} />
       {obstacles.map((o) => (

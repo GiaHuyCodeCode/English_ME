@@ -7,7 +7,7 @@ import type { Vehicle } from '@/lib/pvp/race';
 import { flameFor, trimFor } from '@/lib/pvp/vehicle-form';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flatPitch } from '@/lib/pvp/race-stunt';
-import { FrameCache, seatedFrame } from '@/lib/pvp/race-hero-frames';
+import { FrameCache, loopFrame, seatedFrame } from '@/lib/pvp/race-hero-frames';
 import { SEATED_FRAME_MS, paintSeatedHero } from './RaceVehicles';
 import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
 
@@ -157,6 +157,12 @@ const _at = new THREE.Vector3();
 /** A phone repaints at most one hero every PHONE_GAP_MS across all racers: each paint is a GPU read-back that stalls the page. */
 /** Seated poses a phone keeps per racer, and their size: ample for the ~120 px the hero takes on its screen. */
 const PHONE_FRAMES = 48;
+/** A phone's pace of painting: at once when nothing fitting is on screen, slowly when only adding steps to a motion. */
+const PHONE_REFINE_GAP_MS = 250;
+const PHONE_DANCE_GAP_MS = 120;
+/** The finish dance repeats every 8 beats at the dance's 118 bpm. */
+const DANCE_LOOP_SEC = (8 * 60) / 118;
+const DANCE_SLOTS = 16;
 const PHONE_W = 192;
 const PHONE_H = 144;
 const PHONE_GAP_MS = 60;
@@ -181,14 +187,16 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, for
   // Phones: the seated poses already painted, shown again without repainting.
   const frames = useMemo(() => new FrameCache<THREE.CanvasTexture>(PHONE_FRAMES, (t) => t.dispose()), []);
   useEffect(() => () => frames.clear(), [frames]);
+  /** What the picture on screen is of (hero form and vehicle, or the dance), to tell an urgent repaint from a finer one. */
+  const showing = useRef('');
   const show = (map: THREE.CanvasTexture) => {
     const material = spriteRef.current?.material as THREE.SpriteMaterial | undefined;
     if (material && material.map !== map) material.map = map;
   };
   /** A wall-clock turn at painting, shared by all racers on a phone. */
-  const mayPaint = () => {
+  const mayPaint = (gap: number) => {
     const wall = performance.now();
-    if (wall - lastPaintAt < PHONE_GAP_MS) return false;
+    if (wall - lastPaintAt < gap) return false;
     lastPaintAt = wall;
     return true;
   };
@@ -204,29 +212,37 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, for
     }
     const t = clock.elapsedTime * 1000;
     const phone = touchFirstNow();
-    // Dancing over the line never repeats soon enough to be kept, so it alone is painted live on a phone.
-    if (phone && danceRef.current === null) {
-      const f = seatedFrame(vehicle, t / 1000, crashedRef.current, steerRef.current, motion.yaw);
-      const key = `${heroId}:${formRef.current}:${f.key}`;
+    if (phone) {
+      const style = danceRef.current;
+      const form = formRef.current;
+      const seat = style === null ? seatedFrame(vehicle, t / 1000, crashedRef.current, steerRef.current, motion.yaw, !self) : null;
+      const beat = seat ? null : loopFrame(t / 1000, DANCE_LOOP_SEC, DANCE_SLOTS);
+      const subject = `${heroId}:${form}:${seat ? vehicle : `dance${style}`}`;
+      const key = `${subject}:${seat ? seat.key : beat!.slot}`;
       const kept = frames.get(key);
-      if (kept) { show(kept); return; }
-      if (!mayPaint()) return;
+      if (kept) { show(kept); showing.current = subject; return; }
+      const gap = showing.current !== subject ? PHONE_GAP_MS : seat ? PHONE_REFINE_GAP_MS : PHONE_DANCE_GAP_MS;
+      if (!mayPaint(gap)) return;
       const pose = document.createElement('canvas');
       pose.width = PHONE_W; pose.height = PHONE_H;
       const pctx = pose.getContext('2d');
       if (!pctx) return;
-      paintSeatedHero(pctx, heroId, vehicle, f.time, crashedRef.current, 'rear', f.steer, null, formRef.current, f.turn);
+      if (seat) paintSeatedHero(pctx, heroId, vehicle, seat.time, crashedRef.current, 'rear', seat.steer, null, form, seat.turn);
+      else paintSeatedHero(pctx, heroId, vehicle, beat!.time, false, 'rear', 0, style, form);
       const painted = new THREE.CanvasTexture(pose);
       painted.colorSpace = THREE.SRGBColorSpace;
+      // Drawn about its own size on screen: smaller copies would only cost memory and upload time.
+      painted.generateMipmaps = false;
+      painted.minFilter = THREE.LinearFilter;
       frames.set(key, painted);
       show(painted);
+      showing.current = subject;
       return;
     }
     // A little under the frame time so the repaint lands on every Nth screen frame, not drifting between two rates.
     if (t - last.current < (self ? SEATED_FRAME_MS : RIVAL_FRAME_MS) - 4) return;
     if (!self && spriteRef.current && camera.position.distanceToSquared(spriteRef.current.getWorldPosition(_at)) > FAR_SQ) return;
     last.current = t;
-    if (phone && !mayPaint()) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     paintSeatedHero(ctx, heroId, vehicle, t / 1000, crashedRef.current, 'rear', steerRef.current, danceRef.current, formRef.current, motion.yaw);
@@ -238,6 +254,25 @@ function HeroSprite({ heroId, vehicle, crashed, steerRef, lift, self, dance, for
     <sprite ref={spriteRef} position={[0, 1.9 + lift, 0]} scale={[3.4, 2.55, 1]}>
       <spriteMaterial map={texture} transparent depthWrite={false} />
     </sprite>
+  );
+}
+
+/** Kept hidden so the shaders of a vehicle's extras exist before a level-up or take-off first shows them. */
+export function VehicleWarmup() {
+  return (
+    <>
+      <VehicleDecor vehicle="kart" form={4} />
+      <PlaneCanopy />
+    </>
+  );
+}
+
+function PlaneCanopy() {
+  return (
+    <mesh position={[0, 2.05, 0.1]} scale={[1.25, 1.35, 1.7]}>
+      <sphereGeometry args={[1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      <meshStandardMaterial color="#d6ecff" transparent opacity={0.22} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>
   );
 }
 
@@ -330,12 +365,7 @@ export function RaceRig3D({ vehicle, color, heroId, steerRef, crashed, motion, s
       {!calm && <FormBurst3D burst={burst} />}
       {dance === null && <VehicleBody vehicle={vehicle} color={color} form={form} motion={motion} />}
       <HeroSprite heroId={heroId} vehicle={vehicle} crashed={crashed} steerRef={steerRef} lift={dance !== null ? 0 : vehicle === 'plane' ? 0.3 : 0} self={self} dance={dance} form={form} motion={motion} lean={lean} />
-      {vehicle === 'plane' && dance === null && (
-        <mesh position={[0, 2.05, 0.1]} scale={[1.25, 1.35, 1.7]}>
-          <sphereGeometry args={[1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color="#d6ecff" transparent opacity={0.22} depthWrite={false} side={THREE.DoubleSide} />
-        </mesh>
-      )}
+      {vehicle === 'plane' && dance === null && <PlaneCanopy />}
     </group>
   );
 }

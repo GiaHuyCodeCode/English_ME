@@ -7,13 +7,20 @@ import type { Vehicle } from './race';
 
 /** One loop of each vehicle's idle motion (its slowest sway, see seated.ts) and the pictures it is cut into. */
 const LOOP: Record<Vehicle, { hz: number; slots: number }> = {
-  kart: { hz: 0.3, slots: 12 },
-  boat: { hz: 0.7, slots: 8 },
-  plane: { hz: 0.55, slots: 8 },
+  kart: { hz: 0.3, slots: 6 },
+  boat: { hz: 0.7, slots: 4 },
+  plane: { hz: 0.55, slots: 2 },
 };
 /** The head shake after a wrong word. */
-const CRASH_LOOP = { hz: 2.2, slots: 4 };
-const TURNS = 12;
+const CRASH_LOOP = { hz: 2.2, slots: 2 };
+const TURNS = 8;
+
+/** The step of a repeating motion at this moment, and the time within the loop to paint it at. */
+export function loopFrame(timeSec: number, periodSec: number, slots: number): { slot: number; time: number } {
+  const into = (((timeSec / periodSec) % 1) + 1) % 1;
+  const slot = Math.floor(into * slots);
+  return { slot, time: (slot / slots) * periodSec };
+}
 
 export interface SeatedFrame {
   key: string;
@@ -23,16 +30,19 @@ export interface SeatedFrame {
   turn: number;
 }
 
-/** The painting that stands for this moment. `steer` is -1..1, `turn` the flat spin of the vehicle in radians. */
-export function seatedFrame(vehicle: Vehicle, timeSec: number, crashed: boolean, steer: number, turn: number): SeatedFrame {
+/**
+ * The painting that stands for this moment. `steer` is -1..1, `turn` the flat spin of the vehicle in radians.
+ * A `rival` is small on screen: half the steps of the idle motion (one at least) and no turned wheel.
+ */
+export function seatedFrame(vehicle: Vehicle, timeSec: number, crashed: boolean, steer: number, turn: number, rival = false): SeatedFrame {
   const step = (Math.PI * 2) / TURNS;
   const turned = ((Math.round(turn / step) % TURNS) + TURNS) % TURNS;
   // A spinning vehicle is over too fast to see the idle motion or the wheel: one picture for each way it faces.
   if (turned !== 0) return { key: `${vehicle}:turn:${turned}`, time: 0, steer: 0, turn: turned * step };
   const loop = crashed ? CRASH_LOOP : LOOP[vehicle];
-  const slot = Math.floor((((timeSec * loop.hz) % 1) + 1) % 1 * loop.slots);
-  const wheel = Math.round(Math.max(-1, Math.min(1, steer)));
-  return { key: `${vehicle}:${crashed ? 'crash' : 'go'}:${wheel}:${slot}`, time: slot / loop.slots / loop.hz, steer: wheel, turn: 0 };
+  const f = loopFrame(timeSec, 1 / loop.hz, rival ? Math.max(1, loop.slots / 2) : loop.slots);
+  const wheel = rival ? 0 : Math.round(Math.max(-1, Math.min(1, steer)));
+  return { key: `${vehicle}:${crashed ? 'crash' : 'go'}:${wheel}:${f.slot}`, time: f.time, steer: wheel, turn: 0 };
 }
 
 /** A small least-recently-used store; what falls out is passed to `free`. */

@@ -12,7 +12,8 @@
 .zoneSky { background: #eaf3ff; border: 1px solid #b9c8dc; }
 .tick { position: absolute; top: -3px; width: 2px; height: 18px; background: #10131f; opacity: .55; }
 .tickBox { position: absolute; top: -4px; width: 8px; height: 20px; margin-left: -3px; background: #f0b429; border: 2px solid #10131f; border-radius: 2px; }
-.dot { position: absolute; top: -2px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 2px solid #fff; transition-property: left; transition-timing-function: linear; text-decoration: none; }
+.rail { position: absolute; left: 0; right: 0; top: 0; height: 0; transition-property: transform; transition-timing-function: linear; }
+.dot { position: absolute; left: 0; top: -2px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 2px solid #fff; text-decoration: none; }
 .track { position: absolute; left: 0; right: 0; top: 84px; height: 188px; }
 .ground { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; border-top: 2px solid rgba(16,19,31,.3); border-bottom: 2px solid rgba(16,19,31,.3); background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 14px, transparent 14px 32px); background-size: 100% 3px; background-repeat: no-repeat; background-position: 0 50%; }
 .ground > i { flex: 1; }
@@ -36,7 +37,7 @@
 @keyframes wallShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
 .crashed { animation: blinkRed 1.05s steps(1) 1; }
 @keyframes blinkRed { 0%, 40%, 80% { filter: sepia(1) saturate(7) hue-rotate(-50deg) brightness(1.05); } 20%, 60%, 100% { filter: none; } }
-@media (prefers-reduced-motion: reduce) { .pop { animation: none; } .racer, .dot { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } .racer, .rail { transition: none; } }
 .dashes { position: absolute; left: 0; right: 0; top: 50%; height: 3px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 18px, transparent 18px 44px); z-index: 1; }
 .rolling { animation: roll .5s linear infinite; }
 .rolling.still { animation: none; }

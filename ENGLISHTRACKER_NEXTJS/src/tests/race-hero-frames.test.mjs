@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FrameCache, seatedFrame } from '../lib/pvp/race-hero-frames.ts';
+import { FrameCache, loopFrame, seatedFrame } from '../lib/pvp/race-hero-frames.ts';
 
 test('a minute of racing on straights and bends needs only a handful of hero paintings', () => {
-  for (const [vehicle, most] of [['kart', 36], ['boat', 24], ['plane', 24]]) {
+  for (const [vehicle, most] of [['kart', 18], ['boat', 12], ['plane', 6]]) {
     const keys = new Set();
     for (let ms = 0; ms < 60_000; ms += 16) keys.add(seatedFrame(vehicle, ms / 1000, false, Math.sin(ms / 900), 0).key);
     assert.ok(keys.size <= most, `${vehicle}: ${keys.size}`);
@@ -30,11 +30,25 @@ test('a crash, a turned wheel and a spin each get their own painting', () => {
   assert.notEqual(seatedFrame('kart', 0, false, 0, Math.PI).key, plain);
 });
 
-test('spinning round needs at most twelve paintings, and a full turn is facing forward again', () => {
+test('a rival, seen small and far, needs only a few paintings and ignores the wheel', () => {
+  const keys = new Set();
+  for (let ms = 0; ms < 60_000; ms += 16) keys.add(seatedFrame('kart', ms / 1000, false, Math.sin(ms / 900), 0, true).key);
+  assert.ok(keys.size <= 3, String(keys.size));
+});
+
+test('a repeating dance is painted once round and then only replayed', () => {
+  const keys = new Set();
+  for (let ms = 0; ms < 60_000; ms += 16) keys.add(loopFrame(ms / 1000, 4, 16).slot);
+  assert.equal(keys.size, 16);
+  assert.deepEqual(loopFrame(0.1, 4, 16), loopFrame(4.1, 4, 16));
+  assert.equal(loopFrame(1.1, 4, 16).time, 1);
+});
+
+test('spinning round needs at most eight paintings, and a full turn is facing forward again', () => {
   const keys = new Set();
   for (let a = 0; a < Math.PI * 4; a += 0.05) keys.add(seatedFrame('kart', a, false, a % 1, a).key);
   keys.delete(seatedFrame('kart', 0, false, 0, 0).key);
-  assert.ok(keys.size <= 36 + 12, String(keys.size));
+  assert.ok(keys.size <= 18 + 8, String(keys.size));
   assert.equal(seatedFrame('kart', 0, false, 0, Math.PI * 2).key, seatedFrame('kart', 0, false, 0, 0).key);
 });
 

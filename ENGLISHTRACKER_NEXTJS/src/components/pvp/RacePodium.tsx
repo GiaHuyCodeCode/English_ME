@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { touchFirstNow } from '@/components/exercises/vocabulary-blocks/device-tier';
+import { loopFrame } from '@/lib/pvp/race-hero-frames';
 import { choreoJoints, choreographyFor } from '@/lib/hero-3d/choreography';
 import { shameJoints } from '@/lib/hero-3d/dances-3d';
 import { drawHero3DToCanvas, is3DHeroId } from '@/lib/hero-3d/registry';
@@ -10,6 +12,12 @@ import { podiumSeats, resultMood } from '@/lib/pvp/result-show';
 import { DancerCanvas } from './DancerCanvas';
 
 const HEIGHT: Record<number, string> = { 1: 'h-24', 2: 'h-[72px]', 3: 'h-14' };
+
+/** A phone paints one loop of each pose and replays it: 8 beats of the dance, one head shake. */
+const DANCE_SLOTS = 16;
+const SHAKE_SEC = 1 / 2.2;
+const SHAKE_SLOTS = 4;
+const PHONE_GAP_MS = 120;
 
 export interface PodiumShow {
   heroes: Record<string, string | null>;
@@ -28,14 +36,42 @@ export function RacePodium({ ranking, selfId, heroes, startedAt, bpm, durationSe
   const { podium, rest } = podiumSeats(ranking);
   const choreo = useMemo(() => choreographyFor(seed, durationSec, bpm), [seed, durationSec, bpm]);
 
-  const draw = (ctx: CanvasRenderingContext2D, { heroId, place }: { heroId: string | null; place: number }) => {
-    if (!is3DHeroId(heroId)) return;
-    const t = songTimeSec(startedAt, Date.now());
+  // Phones: the poses already painted, the one each canvas shows, and when the last one was painted.
+  const painted = useRef(new Map<string, HTMLCanvasElement>());
+  const shown = useRef(new WeakMap<CanvasRenderingContext2D, HTMLCanvasElement>());
+  const paintedAt = useRef(0);
+
+  const paint = (ctx: CanvasRenderingContext2D, heroId: string, dances: boolean, t: number) => {
     drawHero3DToCanvas(ctx, {
       warriorId: heroId, form: 1, pose: 'idle', time: t, useBake: false, noWeapon: true,
       // The routine starts over with the song each time it loops.
-      danceJoints: resultMood(place) === 'dance' ? choreoJoints(choreo, t % durationSec, bpm) : shameJoints(t),
+      danceJoints: dances ? choreoJoints(choreo, t % durationSec, bpm) : shameJoints(t),
     });
+  };
+
+  const draw = (ctx: CanvasRenderingContext2D, { heroId, place }: { heroId: string | null; place: number }) => {
+    if (!is3DHeroId(heroId)) return;
+    const t = songTimeSec(startedAt, Date.now());
+    const dances = resultMood(place) === 'dance';
+    if (!touchFirstNow()) { paint(ctx, heroId, dances, t); return; }
+    const f = dances ? loopFrame(t, (8 * 60) / bpm, DANCE_SLOTS) : loopFrame(t, SHAKE_SEC, SHAKE_SLOTS);
+    const key = `${heroId}:${dances}:${f.slot}`;
+    let pose = painted.current.get(key);
+    if (!pose) {
+      const wall = performance.now();
+      if (wall - paintedAt.current < PHONE_GAP_MS) return;
+      paintedAt.current = wall;
+      pose = document.createElement('canvas');
+      pose.width = 192; pose.height = 144;
+      const pctx = pose.getContext('2d');
+      if (!pctx) return;
+      paint(pctx, heroId, dances, f.time);
+      painted.current.set(key, pose);
+    }
+    if (shown.current.get(ctx) === pose) return;
+    shown.current.set(ctx, pose);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.drawImage(pose, 0, 0, ctx.canvas.width, ctx.canvas.height);
   };
   const hero = (r: AuditionStanding) => (
     <>
