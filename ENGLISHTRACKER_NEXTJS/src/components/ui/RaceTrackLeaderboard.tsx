@@ -1,10 +1,9 @@
 import {
   type AssignmentLeaderboardResponse,
   type Submission,
-  getStudentColors,
 } from '@/lib/local-store';
-import { Trophy, Clock, Flag, Users } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import type { ReactNode } from 'react';
+import { Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDurationCompact } from '@/lib/copy';
 import { MascotBadge } from '@/components/ui/MascotBadge';
@@ -24,10 +23,13 @@ export function RaceTrackLeaderboard({
   submissions = [],
   leaderboard,
   currentStudentName,
+  action,
 }: {
   submissions?: Submission[];
   leaderboard?: AssignmentLeaderboardResponse | null;
   currentStudentName?: string;
+  /** A control shown beside the title, e.g. the button that opens the full class board. */
+  action?: ReactNode;
 }) {
   const rankedRows: TrackRow[] = leaderboard
     ? leaderboard.entries.map((e) => ({
@@ -74,104 +76,56 @@ export function RaceTrackLeaderboard({
           isSelf: Boolean(currentStudentName && sub.studentName === currentStudentName),
         }));
 
-  if (rankedRows.length === 0 && syncedRows.length === 0) return null;
+  if (rankedRows.length === 0 && syncedRows.length === 0) return action ? <div className="flex justify-end">{action}</div> : null;
 
   return (
-    <Card className="mt-6">
-      <CardHeader className="pb-3 border-b border-border">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-md bg-warning/15 border border-warning/30 flex items-center justify-center shrink-0">
-            <Flag className="h-4 w-4 text-warning" />
-          </div>
-          <div>
-            <CardTitle>Bảng xếp hạng tốc độ</CardTitle>
-            <CardDescription>Điểm số và thời gian hoàn thành của học viên</CardDescription>
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-foreground">Bảng xếp hạng tốc độ</h2>
+          <p className="text-sm text-secondary-foreground">Điểm cao đứng trước, bằng điểm thì ai nhanh hơn đứng trước.</p>
+        </div>
+        {action}
+      </div>
+
+      {rankedRows.length > 0 && (
+        <ol className="overflow-hidden rounded-md border border-border">
+          {rankedRows.map((row) => (
+            <li
+              key={row.key}
+              className={`flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-0 sm:px-4 ${row.isSelf ? 'bg-warning/10' : ''}`}
+            >
+              <span className="flex w-6 shrink-0 justify-center text-sm font-semibold tabular-nums text-secondary-foreground">
+                {row.rank === 1 ? <Trophy size={18} className="text-warning" role="img" aria-label="Hạng 1" /> : <><span className="sr-only">Hạng </span>{row.rank}</>}
+              </span>
+              <MascotBadge name={row.studentName} size={32} />
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-semibold text-foreground">{row.studentName}{row.isSelf && ' (bạn)'}</p>
+                {(row.attemptCount ?? 0) > 0 && (
+                  <p className="text-xs tabular-nums text-muted-foreground">Đã làm {row.attemptCount} lượt</p>
+                )}
+              </div>
+              <span className="shrink-0 text-right text-sm tabular-nums sm:flex sm:items-baseline sm:gap-6">
+                <strong className="block text-base">{row.score} điểm</strong>
+                <span className="block text-secondary-foreground sm:min-w-[7.5rem]">{formatDurationCompact(row.durationMs)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {syncedRows.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-secondary-foreground">Đã đồng bộ bởi giáo viên</h3>
+          <div className="flex flex-wrap gap-2">
+            {syncedRows.map((row) => (
+              <Badge key={row.key} variant={row.isSelf ? 'accent' : 'neutral'}>
+                {row.studentName} · {row.score}đ{row.isSelf ? ' (bạn)' : ''}
+              </Badge>
+            ))}
           </div>
         </div>
-      </CardHeader>
-
-      <CardContent className="pt-4 space-y-5">
-        {rankedRows.map((row, idx) => {
-          const colors = getStudentColors(row.studentName);
-          const isTop1 = idx === 0;
-          const score = row.score;
-
-          return (
-            <div key={row.key} className={`space-y-2 rounded-lg p-2 -mx-2 ${row.isSelf ? 'bg-primary/10 border border-primary/30' : ''}`}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-mono text-xs text-muted-foreground tabular-nums w-5">
-                    #{row.rank}
-                  </span>
-                  <span className="font-semibold text-sm text-foreground truncate">
-                    {row.studentName}
-                  </span>
-                  {row.isSelf && <Badge variant="accent">bạn</Badge>}
-                  {isTop1 && (
-                    <Badge variant="warning">
-                      <Trophy className="w-3 h-3" />
-                      Hạng 1
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 text-xs tabular-nums">
-                  <Badge variant={score >= 80 ? 'success' : score >= 50 ? 'warning' : 'danger'}>
-                    {score}đ
-                  </Badge>
-                  <span className="inline-flex items-center gap-1 text-muted-foreground font-mono">
-                    <Clock className="w-3.5 h-3.5" />
-                    {row.durationMs ? formatDurationCompact(row.durationMs) : '—'}
-                  </span>
-                  {(row.attemptCount ?? 0) > 0 && (
-                    <span className="font-mono text-muted-foreground" title="Số lần đã làm bài này">
-                      ×{row.attemptCount} lượt
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="relative h-10 bg-rail rounded-md border border-border overflow-hidden flex items-center">
-                <div
-                  className={`absolute inset-y-0 left-0 transition-all duration-300 ${
-                    isTop1 ? 'bg-warning/20 border-r border-warning/50' : 'bg-primary/20 border-r border-primary/50'
-                  }`}
-                  style={{ width: `${score}%` }}
-                />
-
-                <div
-                  className="absolute top-1/2 -translate-y-1/2 transition-all duration-300 z-10"
-                  style={{ left: `clamp(4px, calc(${score}% - 36px), calc(100% - 36px))` }}
-                >
-                  <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border ${colors.bg} ${colors.text} ${
-                      isTop1 ? 'border-warning' : colors.border
-                    }`}
-                  >
-                    <MascotBadge name={row.studentName} size={24} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-        {syncedRows.length > 0 && (
-          <div className="pt-3 border-t border-border space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Đã đồng bộ bởi Giáo viên</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {syncedRows.map((row) => (
-                <Badge key={row.key} variant={row.isSelf ? 'accent' : 'neutral'}>
-                  {row.studentName} · {row.score}đ{row.isSelf ? ' (bạn)' : ''}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </section>
   );
 }
