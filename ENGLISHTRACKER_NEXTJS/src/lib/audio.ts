@@ -544,7 +544,7 @@ class AudioManager {
   }
 
   /** Short accents share the mute, speech ducking and AudioContext used by ordinary hits. */
-  public playBattleCue(kind: 'parry' | 'revive' | 'mastered' | 'overtake' | 'finish' | 'gather') {
+  public playBattleCue(kind: 'parry' | 'revive' | 'mastered' | 'overtake' | 'finish' | 'gather' | 'clash' | 'lock' | 'slam' | 'counter' | 'break' | 'rise' | 'notch1' | 'notch2') {
     this.playBattleEffect((ctx, duck) => {
       if (kind === 'finish') {
         this.battleNoise(ctx, 2200, 160, 0.28, 0.075, 0, duck);
@@ -556,6 +556,30 @@ class AudioManager {
       } else if (kind === 'parry') {
         this.battleNoise(ctx, 4200, 1800, 0.1, 0.05, 0, duck);
         this.battleTone(ctx, 1568, 784, 0, 0.16, 'triangle', 0.04, duck);
+      } else if (kind === 'clash') {
+        // The background fight stays well under the real blows.
+        this.battleNoise(ctx, 3600, 1500, 0.06, 0.02, 0, duck);
+        this.battleTone(ctx, 1180, 890, 0, 0.07, 'triangle', 0.014, duck);
+      } else if (kind === 'lock') {
+        this.battleNoise(ctx, 2600, 900, 0.16, 0.018, 0, duck);
+      } else if (kind === 'slam') {
+        this.battleNoise(ctx, 700, 90, 0.35, 0.09, 0, duck);
+        this.battleTone(ctx, 90, 38, 0, 0.32, 'triangle', 0.06, duck);
+      } else if (kind === 'counter') {
+        // Light and quick, going up.
+        this.battleTone(ctx, 587, 880, 0, 0.09, 'sine', 0.03, duck);
+        this.battleNoise(ctx, 1400, 4200, 0.14, 0.035, 0.05, duck);
+      } else if (kind === 'break') {
+        // Something thick that cracks.
+        this.battleTone(ctx, 196, 131, 0, 0.18, 'square', 0.022, duck);
+        this.battleNoise(ctx, 5200, 900, 0.16, 0.045, 0.06, duck);
+      } else if (kind === 'rise') {
+        this.battleTone(ctx, 262, 784, 0, 0.26, 'triangle', 0.035, duck);
+      } else if (kind === 'notch1' || kind === 'notch2') {
+        // Two steps of one rising chord; the third is the gathering spin.
+        const base = kind === 'notch1' ? 392 : 494;
+        this.battleTone(ctx, base, base, 0, 0.14, 'triangle', 0.024, duck);
+        this.battleTone(ctx, base * 1.5, base * 1.5, 0.06, 0.16, 'sine', 0.018, duck);
       } else {
         const base = kind === 'revive' ? 392 : kind === 'mastered' ? 659 : 880;
         this.battleTone(ctx, base, base * 1.5, 0, 0.12, 'triangle', 0.035, duck);
