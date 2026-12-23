@@ -1,3 +1,4 @@
+import { setExchangePlaying } from '@/lib/hero-3d/prebake';
 import { useCrispSprites } from './useCrispSprites';
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react';
 import {
@@ -90,6 +91,7 @@ import {
   drawHero3DToCanvas,
   warmHero3DLivingFrames,
   warmHero3DUltiFrames,
+  warmHero3DFace,
   warmBoss3DFrames,
   warmHero3DGatherFrames,
   warmHero3DHurtFrames,
@@ -1072,7 +1074,8 @@ export default function VocabularyScene({
   const fromGather = !replay && battleMode !== 'simple' && isGatherStreak(streak - 1);
   useEffect(() => {
     if (driving || battleMode === 'simple' || streak % 5 < 3) return;
-    return warmHero3DGatherFrames(displayWarriorId, displayForm);
+    const stops = [warmHero3DGatherFrames(displayWarriorId, displayForm), warmHero3DFace(displayWarriorId, displayForm)];
+    return () => stops.forEach((stop) => stop());
   }, [driving, battleMode, streak, displayWarriorId, displayForm]);
   useEffect(() => {
     if (!powering) return;
@@ -1779,6 +1782,7 @@ export default function VocabularyScene({
       for (const spent of Array.from(ultiFxRef.current.querySelectorAll('[data-done]'))) spent.remove();
     }
     if (!wrong && accent === 'revive') audioManager.playBattleCue('revive');
+    setExchangePlaying(true, performance.now());
     setDriving(true);
 
     // One-shot impact effects (flash, shockwave) go straight into the DOM layer and remove themselves.
@@ -2114,7 +2118,7 @@ export default function VocabularyScene({
       const nextStep = progress >= 1 ? 0 : Math.floor(elapsed / 90) % 4;
       if (progress < 1) {
         setPoseState(snapshot.heroPose, snapshot.bossPose, nextStep, true);
-        if (start.blocks && reel.index === 1 && now - reel.at < BOSS_BLOCK_MS) duelBossRef.current = duelFrame('block', 1);
+        if (start.blocks && reel.index === 1 && now - reel.at < BOSS_BLOCK_MS) duelBossRef.current = duelFrame('block', 0.6);
         drawBossFrame(now);
       }
 
@@ -2157,7 +2161,7 @@ export default function VocabularyScene({
         // Exchange over: turn the held sprite back in the same frame the transforms reset.
         posedDrawn = false;
         heroDirty = false;
-        drawHeroCombatSprite(heroCtx, { ...spriteOpts, pose: 'idle', move: null, moveT: 0, flip: 0, glowEyes: false, mirror: false });
+        drawHeroCombatSprite(heroCtx, { ...spriteOpts, pose: 'idle', frame: 0, time: 0, move: null, moveT: 0, flip: 0, glowEyes: false, mirror: false });
       }
 
       if (lastHitSound < 0) lastHitSound = snapshot.hitIndex;
@@ -2336,6 +2340,7 @@ export default function VocabularyScene({
           setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
           setSettledExchangeKey(exchangeKey);
           setHeroHurting(heroHurtRef.current.downAt !== null);
+          setExchangePlaying(false, performance.now());
           setDriving(false);
           // The result screen's replay is over: nothing waits any more, so the hero takes its full bow.
           const bow = actsReady && slowMotion && finished && opened;
@@ -2396,6 +2401,7 @@ export default function VocabularyScene({
       resetTransforms();
       duelBossRef.current = null;
       vfx?.clear();
+      setExchangePlaying(false, performance.now());
       setDriving(false);
     };
   }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway, fxTuning?.staggerMaxMs, cameraOn]);

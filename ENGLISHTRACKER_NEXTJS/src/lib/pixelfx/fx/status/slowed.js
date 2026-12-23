@@ -80,13 +80,13 @@ export function drawBack(p, t, o) {
   dial(p, C, 0, a.y + 3, t);
   // the body lags behind itself: an after-image of its outline, dragged a step back after every tick
   const lag = afterglow(t);
-  if (lag > 0.05) p.outline(a.mask, a.x - 1 - Math.round(2 * lag), a.y, C[5], 0.55 * lag);
+  if (lag > 0.05 && !a.bare) p.outline(a.mask, a.x - 1 - Math.round(2 * lag), a.y, C[5], 0.55 * lag);
 }
 
 export function draw(p, t, o) {
   const C = fit(o.palette, 8), a = o.actor, S = shape(a), fl = Math.max(hand(t).flash, afterglow(t));
   // a cold film of time over the body, thickening with each tick
-  for (const [mx, my] of S.body) p.blend(a.x + mx, a.y + my, C[5], 0.08 + 0.12 * fl);
+  if (!a.bare) for (const [mx, my] of S.body) p.blend(a.x + mx, a.y + my, C[5], 0.08 + 0.12 * fl);
   // drops sinking in slow motion, ghosts trailing them, slow rings where they reach the floor
   cycle(t, D, 6, o.seed + 3, (r) => r.range(1.6, 2.2), (age, life, r) => {
     const side = r.next() < 0.5 ? -1 : 1, x = side * r.range(10, 17), y0 = a.y + r.range(6, 22), v0 = r.range(18, 30), k = 1.1;

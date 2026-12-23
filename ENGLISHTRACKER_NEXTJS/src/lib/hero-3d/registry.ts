@@ -38,6 +38,9 @@ import {
   bindLimbGear,
 } from './skeleton';
 import {
+  isExchangePlaying,
+  nearestSlot,
+  standIn,
   bakeGlow,
   getBakedFrame,
   getBodyFrame,
@@ -611,6 +614,14 @@ function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; 
   });
   const baked = getBodyFrame(key);
   if (baked) return { canvas: baked, fresh: false };
+  const kind = bossId && opts.bossFrame ? 'bossFrame' : !bossId && opts.hurtFrame ? 'hurtFrame' : opts.gatherFrame ? 'gatherFrame' : opts.cheerFrame ? 'cheerFrame' : opts.duelFrame ? 'duelFrame' : null;
+  const at = (lit: boolean) => (slot: number) => getBodyFrame(bodyFrameKey(who, lit, kind ? { [kind]: { ...opts[kind]!, slot } } : { idle: slot }));
+  const slot = kind ? opts[kind]!.slot : (opts.frame ?? 0) % 2;
+  // A boss that has just lost half its health changes eyes, often one answer before an ultimate, and every pose would
+  // have to be painted again: through the exchange the same pose with the old eyes does.
+  const near = (isExchangePlaying() && bossId ? at(!glow)(slot) : undefined)
+    ?? standIn(performance.now(), () => nearestSlot(slot, 12, at(glow)) ?? (bossId ? nearestSlot(slot, 12, at(!glow)) : undefined));
+  if (near) return { canvas: near, fresh: false };
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 192;
@@ -640,6 +651,11 @@ function warmBodyFrames(jobs: readonly DrawHero3DOptions[], delayMs: number): ()
   let next = 0;
   let timer = 0;
   const tick = () => {
+    // Nothing is painted ahead while the fighters are at it.
+    if (isExchangePlaying()) {
+      timer = window.setTimeout(tick, 200);
+      return;
+    }
     while (next < jobs.length) {
       const found = bodyFrameCanvas(jobs[next++]);
       if (!found) return;
@@ -654,6 +670,8 @@ function warmBodyFrames(jobs: readonly DrawHero3DOptions[], delayMs: number): ()
 export function warmBoss3DFrames(warriorId: WarriorArchetypeId, bossId: Boss3DId, enraged: boolean): () => void {
   const boss = { warriorId, form: 4, pose: 'idle' as const, bossId, glowEyes: enraged };
   return warmBodyFrames([
+    // Standing, which every exchange opens on.
+    { ...boss, frame: 0 }, { ...boss, frame: 1 },
     ...bossWarmFrames().map((bossFrame) => ({ ...boss, bossFrame })),
     ...gatherWarmFrames().map((gatherFrame) => ({ ...boss, gatherFrame })),
   ], 300);
@@ -707,7 +725,9 @@ export function drawHero3DToCanvas(
   }
   if (opts.bossId || hurtFrame) return drawBodyFrame(ctx, { ...opts, hurtFrame });
 
-  const isCombatAnimated = Boolean(opts.move || opts.pose !== 'idle' || opts.glowEyes);
+  // The plain standing pose (asked for at time 0) is one picture too: every exchange ends on it.
+  const isStanding = opts.time === 0 && !opts.frame && !opts.livingJoints && !opts.danceJoints && !opts.blink && !opts.noWeapon && !opts.held && !opts.withPixelFx && !opts.hiRes;
+  const isCombatAnimated = Boolean(opts.move || opts.pose !== 'idle' || opts.glowEyes) || isStanding;
   const useBake = opts.useBake !== false && typeof document !== 'undefined' && isCombatAnimated;
 
   if (!useBake) {
@@ -719,7 +739,7 @@ export function drawHero3DToCanvas(
   const slot = bakeSlotFor(opts.pose, opts.moveT ?? (opts.pose === 'attack' || opts.pose === 'dash' ? 0.5 : 0), opts.move, opts.air);
   const bakeKey = bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, isUlti, slot, opts.alt, opts.air);
 
-  let baked = getBakedFrame(bakeKey);
+  let baked = getBakedFrame(bakeKey) ?? standIn(performance.now(), () => nearestSlot(slot, PREBAKE_SLOTS, (at) => getBakedFrame(bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, isUlti, at, opts.alt, opts.air))));
   if (!baked) {
     const off = document.createElement('canvas');
     off.width = 256;
@@ -858,6 +878,19 @@ export function drawHero3DFaceToCanvas(
   return true;
 }
 
+/** Paints the ultimate cut-in's close-up ahead of time (the scene draws it on a 128x96 canvas). */
+export function warmHero3DFace(warriorId: WarriorArchetypeId | string | null | undefined, form: number): () => void {
+  if (!is3DHeroId(warriorId) || typeof window === 'undefined') return () => {};
+  const timer = window.setTimeout(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    if (ctx) drawHero3DFaceToCanvas(ctx, { warriorId, form, glow: true });
+  }, 700);
+  return () => window.clearTimeout(timer);
+}
+
 /**
  * Warms up pre-baked Ulti frames in browser idle time so the first Ultimate plays at locked 60 FPS.
  */
@@ -896,6 +929,10 @@ export function warmHero3DUltiFrames(
     idleId = null;
     timerId = null;
     if (cancelled) return;
+    if (isExchangePlaying()) {
+      timerId = window.setTimeout(tick, 200);
+      return;
+    }
     // Frames already baked cost nothing: skip them without yielding. Two renders per turn at most.
     let baked = 0;
     while (next < jobs.length && baked < 2) {
@@ -1010,6 +1047,10 @@ export function warmHero3DLivingFrames(
     idleId = null;
     timerId = null;
     if (cancelled) return;
+    if (isExchangePlaying()) {
+      timerId = window.setTimeout(tick, 200);
+      return;
+    }
 
     // Max 1 WebGL render per idle slice so typing / UI never hitches.
     while (next < jobs.length) {

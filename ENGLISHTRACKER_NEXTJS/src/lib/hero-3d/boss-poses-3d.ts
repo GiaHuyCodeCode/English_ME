@@ -259,7 +259,7 @@ export function bossFrameAt(c: BossClock): BossFrame | null {
 /** Every frame of one boss, in the order a fight is likely to need them. */
 export function bossWarmFrames(): BossFrame[] {
   const out: BossFrame[] = [];
-  for (const act of ['hit', 'stagger', 'recover', 'charge', 'hold', 'dash', 'windup', 'attack', 'fall'] as const) {
+  for (const act of ['hit', 'attack', 'stagger', 'fall', 'recover', 'charge', 'hold', 'dash', 'windup'] as const) {
     const kinds = act === 'hit' ? BOSS_HIT_KINDS : act === 'windup' ? 2 : 1;
     for (let kind = 0; kind < kinds; kind++) for (let slot = 0; slot < BOSS_ACT_FRAMES[act]; slot++) out.push({ act, slot, kind });
   }

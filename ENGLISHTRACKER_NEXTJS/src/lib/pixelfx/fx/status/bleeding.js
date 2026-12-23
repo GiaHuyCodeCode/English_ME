@@ -99,7 +99,7 @@ export function draw(p, t, o) {
   const C = fit(o.palette, 6), a = o.actor, W = wounds(a), S = shape(a);
   // each heartbeat flashes the body red for a moment
   const ph = ((t % BEAT) + BEAT) % BEAT, hurt = Math.max(0, 1 - ph / 0.12);
-  if (hurt > 0) for (const [mx, my] of S.body) p.blend(a.x + mx, a.y + my, C[4], 0.26 * hurt);
+  if (hurt > 0 && !a.bare) for (const [mx, my] of S.body) p.blend(a.x + mx, a.y + my, C[4], 0.26 * hurt);
   for (const w of W) {
     // the wound, a dark gash with a wet lip, and the blood running down from it
     p.px(w.x, w.y0 - 1, C[1]);

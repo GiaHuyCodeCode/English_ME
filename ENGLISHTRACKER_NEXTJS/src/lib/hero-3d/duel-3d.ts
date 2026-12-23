@@ -7,7 +7,7 @@ import { BOSS_BODIES } from './boss-poses-3d';
 import { HURT_BODIES, type HurtStyle } from './hero-hurt-3d';
 import { gatherKey } from './hero-gather-3d';
 
-export type SharedAct = 'ready' | 'guard' | 'step' | 'lockIn' | 'lock' | 'swing' | 'block' | 'dodge' | 'taunt' | 'rush' | 'recoil' | 'shove' | 'shoved';
+export type SharedAct = 'ready' | 'guard' | 'step' | 'lockIn' | 'lock' | 'swing' | 'cross' | 'block' | 'dodge' | 'taunt' | 'rush' | 'recoil' | 'shove' | 'shoved';
 export type HeroDuelAct = SharedAct | 'brace' | 'deflect' | 'slip' | 'thrust' | 'broken' | 'rise' | 'ember';
 export type BossDuelAct = SharedAct | 'loom' | 'open' | 'expose' | 'fold' | 'roar';
 export type DuelAct = HeroDuelAct | BossDuelAct;
@@ -15,14 +15,14 @@ export interface DuelFrame { act: DuelAct; slot: number }
 
 /** Baked frames per act. */
 export const DUEL_FRAMES: Record<DuelAct, number> = {
-  ready: 3, guard: 4, step: 4, lockIn: 3, lock: 6, swing: 6, block: 4, dodge: 5, taunt: 6, rush: 4, recoil: 3, shove: 4, shoved: 5,
-  brace: 4, deflect: 5, slip: 6, thrust: 5, broken: 5, rise: 6, ember: 4,
+  ready: 3, guard: 8, step: 6, lockIn: 3, lock: 6, swing: 11, cross: 11, block: 6, dodge: 7, taunt: 6, rush: 4, recoil: 3, shove: 4, shoved: 5,
+  brace: 6, deflect: 5, slip: 6, thrust: 5, broken: 5, rise: 6, ember: 4,
   loom: 6, open: 5, expose: 4, fold: 4, roar: 8,
 };
 /** Acts that go round and round: their last frame leads back to the first. */
 const LOOPS: ReadonlySet<DuelAct> = new Set<DuelAct>(['guard', 'step', 'expose']);
 
-const SHARED: readonly SharedAct[] = ['guard', 'lockIn', 'lock', 'rush', 'recoil', 'shove', 'shoved', 'step', 'ready', 'swing', 'block', 'dodge', 'taunt'];
+const SHARED: readonly SharedAct[] = ['guard', 'lockIn', 'lock', 'rush', 'recoil', 'shove', 'shoved', 'step', 'swing', 'cross', 'block', 'ready', 'dodge', 'taunt'];
 export const HERO_DUEL_ACTS: readonly HeroDuelAct[] = [...SHARED, 'brace', 'deflect', 'broken', 'slip', 'thrust', 'rise', 'ember'];
 export const BOSS_DUEL_ACTS: readonly BossDuelAct[] = [...SHARED, 'loom', 'open', 'expose', 'fold', 'roar'];
 
@@ -45,6 +45,8 @@ interface DuelBody {
   block: BodyKey;
   dodge: BodyKey;
   strike: StrikeFamily;
+  /** The second blow of a combo, from the other side. */
+  cross: StrikeFamily;
   taunt: readonly [BodyKey, BodyKey];
 }
 
@@ -57,6 +59,7 @@ const STYLES: Record<HurtStyle, DuelBody> = {
     block: pose({ spine: [-0.08, -0.2, 0], head: [0, 0.15, 0], armR: [-1.75, -0.45, 0], elbowR: -0.75, wrist: 0.95, armL: [-1.5, 0.55, 0.1], elbowL: -0.9, legL: [-0.5, 0, -0.18], kneeL: 0.8, legR: [0.5, 0, 0.18], kneeR: 0.7 }),
     dodge: pose({ spine: [-0.6, 0.3, 0.12], head: [0.25, -0.1, 0], armR: [-0.3, 0, 0.7], elbowR: -0.6, armL: [-0.6, 0, -0.9], elbowL: -0.5, legL: [-0.85, 0, -0.12], kneeL: 0.6, legR: [0.35, 0, 0.16], kneeR: 1.2, cape: 0.9 }),
     strike: 'slash',
+    cross: 'flat',
     taunt: [
       pose({ yaw: 0.6, spine: [-0.05, -0.15, 0], head: [-0.1, 0.1, 0.08], armR: [-1.55, 0, 0.1], elbowR: -0.05, wrist: 0, armL: [0.1, 0, -0.5], elbowL: -1.5 }),
       pose({ yaw: 0.5, spine: [-0.08, 0.1, 0], head: [-0.15, 0, -0.05], armR: [-0.35, 0, 0.9], elbowR: -1.6, wrist: -0.6, armL: [0.1, 0, -0.5], elbowL: -1.5 }),
@@ -70,6 +73,7 @@ const STYLES: Record<HurtStyle, DuelBody> = {
     block: pose({ spine: [0.12, 0, 0], head: [0.25, 0, 0], armR: [-1.45, -0.75, 0], elbowR: -1.35, armL: [-1.35, 0.75, 0], elbowL: -1.35, legL: [-0.55, 0, -0.28], kneeL: 0.95, legR: [0.35, 0, 0.3], kneeR: 0.9 }),
     dodge: pose({ spine: [0.45, 0.5, -0.35], head: [-0.2, -0.3, 0], armR: [-0.9, 0, 0.15], elbowR: -1.9, armL: [-1.0, 0, -0.15], elbowL: -1.8, legL: [-0.95, 0, -0.35], kneeL: 1.5, legR: [0.1, 0, 0.4], kneeR: 1.35 }),
     strike: 'punch',
+    cross: 'kick',
     taunt: [
       pose({ yaw: 0.55, spine: [0.02, 0, 0], head: [-0.15, 0, 0.1], armR: [-1.5, 0, 0.1], elbowR: -0.2, armL: [0.3, 0, -0.45], elbowL: -1.5 }),
       pose({ yaw: 0.55, spine: [0.12, 0, 0], head: [-0.2, 0, -0.08], armR: [-1.3, -0.35, 0], elbowR: -1.5, armL: [-1.1, 0.5, 0.1], elbowL: -1.6 }),
@@ -83,6 +87,7 @@ const STYLES: Record<HurtStyle, DuelBody> = {
     block: pose({ spine: [-0.1, 0, 0], head: [0, 0, 0], armR: [-1.45, -0.1, 0.05], elbowR: -0.55, wrist: -0.3, armL: [-1.55, 0.25, 0], elbowL: -0.25, legL: [-0.45, 0, -0.12], kneeL: 0.6, legR: [0.45, 0, 0.12], kneeR: 0.5, cape: 0.8 }),
     dodge: free({ spine: [-0.4, 0.2, 0], head: [0.15, -0.1, 0], armR: [-0.4, 0, 1.1], elbowR: -0.4, armL: [-0.4, 0, -1.1], elbowL: -0.4, legL: [-0.75, 0, -0.06], kneeL: 0.6, legR: [-0.4, 0, 0.06], kneeR: 0.9, lift: 0.22, cape: 1.2 }),
     strike: 'cast',
+    cross: 'rise',
     taunt: [
       free({ yaw: 0.5, spine: [-0.1, 0, 0], head: [-0.1, 0, 0.12], armR: [-0.8, 0, 0.8], elbowR: -1.2, wrist: -0.4, armL: [-0.2, 0, -0.5], elbowL: -1.6, legL: [-0.1, 0, -0.05], kneeL: 0.3, legR: [0.15, 0, 0.05], kneeR: 0.45, lift: 0.1, cape: 0.8 }),
       free({ yaw: 0.45, spine: [-0.05, 0, 0], head: [0.05, 0, -0.1], armR: [-1.3, 0, 0.5], elbowR: -0.9, wrist: -0.6, armL: [-0.2, 0, -0.5], elbowL: -1.6, legL: [-0.1, 0, -0.05], kneeL: 0.3, legR: [0.15, 0, 0.05], kneeR: 0.45, lift: 0.14, cape: 0.9 }),
@@ -96,6 +101,7 @@ const STYLES: Record<HurtStyle, DuelBody> = {
     block: pose({ yaw: 0.95, spine: [0.1, 0, 0], head: [0.05, 0, 0], armR: [-1.7, -0.65, 0], elbowR: -0.65, wrist: 0.1, armL: [-1.7, 0.65, 0], elbowL: -0.65, legL: [-0.75, 0, -0.3], kneeL: 1.25, legR: [0.25, 0, 0.32], kneeR: 1.15, cape: 0.6 }),
     dodge: free({ yaw: 1.1, spine: [-0.75, 0.2, 0.1], head: [0.3, 0, 0], armR: [-0.2, 0, 1.0], elbowR: -0.4, armL: [-0.2, 0, -1.0], elbowL: -0.4, legL: [-1.2, 0, -0.1], kneeL: 0.9, legR: [-0.3, 0, 0.12], kneeR: 1.3, lift: 0.16, cape: 1.2 }),
     strike: 'flurry',
+    cross: 'flat',
     taunt: [
       pose({ yaw: 0.7, spine: [0.1, -0.1, 0], head: [-0.1, 0.1, 0.18], armR: [-0.8, 0, 0.5], elbowR: -1.7, wrist: -0.8, armL: [0.2, 0, -0.5], elbowL: -1.2 }),
       pose({ yaw: 0.7, spine: [0.2, 0.15, 0], head: [-0.2, -0.05, -0.12], armR: [-1.45, 0, 0.2], elbowR: -0.3, wrist: 0, armL: [0.2, 0, -0.5], elbowL: -1.2 }),
@@ -109,6 +115,7 @@ const STYLES: Record<HurtStyle, DuelBody> = {
     block: pose({ spine: [0.25, -0.35, 0], head: [0.05, 0.25, 0], armR: [-1.15, -0.35, 0], elbowR: -0.6, wrist: 1.35, armL: [-1.25, 0.45, 0.1], elbowL: -0.75, legL: [-0.8, 0, -0.4], kneeL: 1.3, legR: [0.35, 0, 0.45], kneeR: 1.1 }),
     dodge: pose({ spine: [-0.35, -0.25, 0], head: [0.15, 0.1, 0], armR: [-0.6, 0, 0.45], elbowR: -0.7, wrist: 0.5, armL: [-0.8, 0.2, -0.3], elbowL: -0.8, legL: [-0.75, 0, -0.3], kneeL: 0.6, legR: [0.35, 0, 0.35], kneeR: 1.1, cape: 0.5 }),
     strike: 'slam',
+    cross: 'rise',
     taunt: [
       pose({ yaw: 0.55, spine: [-0.1, 0, 0], head: [-0.12, 0, 0.06], armR: [-1.0, 0, 0.75], elbowR: -1.8, wrist: -0.4, armL: [0.15, 0, -0.55], elbowL: -1.4, legL: [-0.35, 0, -0.35], kneeL: 0.5, legR: [0.1, 0, 0.35], kneeR: 0.4 }),
       pose({ yaw: 0.55, spine: [-0.2, 0, 0], head: [-0.25, 0, -0.05], armR: [-1.0, 0, 0.85], elbowR: -1.8, wrist: -0.55, armL: [-0.9, 0.3, 0], elbowL: -1.4, legL: [-0.35, 0, -0.4], kneeL: 0.6, legR: [0.1, 0, 0.4], kneeR: 0.5 }),
@@ -122,6 +129,7 @@ const STYLES: Record<HurtStyle, DuelBody> = {
     block: pose({ spine: [-0.05, 0, 0], head: [0, 0, 0], armR: [-1.75, -0.15, 0.05], elbowR: -0.4, wrist: 1.35, armL: [-1.7, 0.3, 0], elbowL: -0.45, legL: [-0.55, 0, -0.22], kneeL: 0.8, legR: [0.45, 0, 0.24], kneeR: 0.7 }),
     dodge: pose({ spine: [-0.5, 0.35, 0], head: [0.2, -0.2, 0], armR: [-0.5, 0, 0.6], elbowR: -0.7, wrist: 0.6, armL: [-0.7, 0, -0.8], elbowL: -0.5, legL: [-0.95, 0, -0.14], kneeL: 0.7, legR: [0.35, 0, 0.2], kneeR: 1.25, cape: 0.9 }),
     strike: 'thrust',
+    cross: 'flat',
     taunt: [
       pose({ yaw: 0.55, spine: [-0.05, 0, 0], head: [-0.1, 0, 0.1], armR: [-0.85, 0, 0.55], elbowR: -0.9, wrist: 1.3, armL: [0.1, 0, -0.5], elbowL: -1.5 }),
       pose({ yaw: 0.6, spine: [0.02, -0.15, 0], head: [-0.15, 0.1, -0.06], armR: [-0.85, 0, 0.55], elbowR: -0.9, wrist: 1.3, armL: [-1.45, 0.1, 0], elbowL: -0.4 }),
@@ -153,6 +161,26 @@ const lerpKeys = (keys: readonly BodyKey[], u: number, ease = smooth): BodyKey =
   return flow(keys[i], keys[i + 1], at - i, ease, 0.15);
 };
 
+/**
+ * On guard and alive: the weight goes from one foot to the other with a dip of the knees at each end, the shoulders turn
+ * with it, and the weapon draws a small circle looking for an opening. Starts and ends on the guard itself.
+ */
+const prowl = (k: BodyKey, u: number): BodyKey => {
+  const a = u * Math.PI * 2, s = Math.sin(a), dip = (1 - Math.cos(a * 2)) / 2, turn = (1 - Math.cos(a)) / 2;
+  const body: BodyKey = {
+    ...k,
+    spine: [k.spine[0] + 0.1 * dip, k.spine[1] + 0.2 * s, k.spine[2] + 0.07 * s],
+    head: [k.head[0] - 0.08 * dip, k.head[1] - 0.16 * s, k.head[2] - 0.05 * s],
+    armR: [k.armR[0] - 0.2 * s, k.armR[1], k.armR[2] + 0.12 * turn], elbowR: Math.min(0, k.elbowR + 0.22 * dip - 0.12 * turn),
+    armL: [k.armL[0] + 0.18 * s, k.armL[1], k.armL[2]], elbowL: Math.min(0, k.elbowL - 0.18 * dip),
+    wrist: k.wrist + 0.2 * Math.sin(a + 0.9) - 0.2 * Math.sin(0.9),
+    legL: [k.legL[0] - 0.17 * s, k.legL[1], k.legL[2]], kneeL: k.kneeL + 0.34 * dip,
+    legR: [k.legR[0] - 0.13 * s, k.legR[1], k.legR[2]], kneeR: k.kneeR + 0.34 * dip,
+    cape: k.cape + 0.22 * dip,
+  };
+  return free({ ...body, lift: k.lift && k.lift + 0.05 * dip });
+};
+
 const breathe = (k: BodyKey, u: number, amp: number): BodyKey => {
   const s = Math.sin(u * Math.PI * 2);
   return { ...k, spine: [k.spine[0] - amp * s, k.spine[1], k.spine[2]], head: [k.head[0] + amp * 0.7 * s, k.head[1], k.head[2]], armR: [k.armR[0] - amp * s, k.armR[1], k.armR[2]], cape: k.cape + 0.14 * s, lift: k.lift && k.lift + 0.03 * s };
@@ -163,13 +191,32 @@ const shuffle = (k: BodyKey, u: number): BodyKey => {
   const s = Math.sin(u * Math.PI * 2), c = Math.cos(u * Math.PI * 2);
   return pose({
     ...k,
-    legL: [k.legL[0] - 0.28 * s, k.legL[1], k.legL[2]], kneeL: k.kneeL + 0.3 * Math.max(0, c),
-    legR: [k.legR[0] + 0.28 * s, k.legR[1], k.legR[2]], kneeR: k.kneeR + 0.3 * Math.max(0, -c),
-    spine: [k.spine[0] + 0.04 * c, k.spine[1] + 0.05 * s, k.spine[2]], cape: k.cape + 0.2,
+    legL: [k.legL[0] - 0.42 * s, k.legL[1], k.legL[2]], kneeL: k.kneeL + 0.55 * Math.max(0, c),
+    legR: [k.legR[0] + 0.42 * s, k.legR[1], k.legR[2]], kneeR: k.kneeR + 0.55 * Math.max(0, -c),
+    // The shoulders turn against the hips and the arms go with them.
+    spine: [k.spine[0] + 0.1 + 0.06 * c, k.spine[1] + 0.2 * s, k.spine[2] + 0.05 * c], head: [k.head[0] - 0.08, k.head[1] - 0.14 * s, k.head[2]],
+    armR: [k.armR[0] - 0.18 * s, k.armR[1], k.armR[2]], armL: [k.armL[0] + 0.22 * s, k.armL[1], k.armL[2]], cape: k.cape + 0.35,
   });
 };
 
 const strikeAt = (f: StrikeFamily, at: 'windup' | 'contact' | 'follow') => pose({ ...strikePose(f, at) });
+
+/**
+ * One whole blow, contact at 0.6: drawn right back with the hips turned away, a beat of hanging there, thrown through
+ * with the trunk leading the arm, carried past the target by its own weight, and gathered in again.
+ */
+function blow(b: AimedBody, f: StrikeFamily, u: number): BodyKey {
+  const w = strikeAt(f, 'windup');
+  const back = pose({ ...w, spine: [w.spine[0] - 0.08, w.spine[1] - 0.18, w.spine[2]], head: [w.head[0], w.head[1] + 0.2, w.head[2]] });
+  const hit = aimed(strikeAt(f, 'contact'), b.aim.contact);
+  const g = strikeAt(f, 'follow');
+  const past = pose({ ...g, spine: [g.spine[0] + 0.12, g.spine[1] + 0.32, g.spine[2]], head: [g.head[0] - 0.08, g.head[1] - 0.26, g.head[2]], armR: [g.armR[0] + 0.3, g.armR[1] - 0.25, g.armR[2]], cape: g.cape + 0.35 });
+  if (u < 0.3) return flow(b.guard, back, u / 0.3, easeOut, 0.2);
+  if (u < 0.4) return back;
+  if (u <= 0.6) return flow(back, hit, (u - 0.4) / 0.2, easeIn, 0);
+  if (u < 0.72) return flow(hit, past, (u - 0.6) / 0.12, easeOut, 0);
+  return flow(past, b.guard, (u - 0.72) / 0.28, smooth, 0.25);
+}
 
 /** Low and drawn back over the rear leg, the weapon kept close: about to spring. */
 const coiled = (b: AimedBody): BodyKey => aimed(pose({
@@ -198,7 +245,7 @@ const skidding = (b: AimedBody): BodyKey => aimed(pose({
 function sharedKey(b: AimedBody, act: SharedAct, u: number): BodyKey {
   switch (act) {
     case 'ready': return flow(BODY_REST, b.guard, u, smooth, 0.2);
-    case 'guard': return breathe(b.guard, u, 0.035);
+    case 'guard': return prowl(b.guard, u);
     case 'step': return shuffle(b.guard, u);
     case 'lockIn': return flow(b.guard, blend(b.pressed, b.pushing, 0.5), u, easeOut, 0.15);
     // Muscles against muscles: the more one-sided, the more it trembles.
@@ -217,16 +264,12 @@ function sharedKey(b: AimedBody, act: SharedAct, u: number): BodyKey {
     case 'shoved':
       if (u < 0.25) return flow(b.pressed, thrownOff(b), u / 0.25, easeOut, 0);
       return u < 0.6 ? flow(thrownOff(b), skidding(b), (u - 0.25) / 0.35, smooth, 0.1) : flow(skidding(b), b.guard, (u - 0.6) / 0.4, smooth, 0.1);
-    // A light cut: only as deep as a feint. Contact at 0.6.
-    case 'swing':
-      if (u < 0.35) return flow(b.guard, blend(b.guard, strikeAt(b.strike, 'windup'), 0.8), u / 0.35, easeOut, 0.15);
-      if (u <= 0.6) return flow(blend(b.guard, strikeAt(b.strike, 'windup'), 0.8), aimed(strikeAt(b.strike, 'contact'), b.aim.contact), (u - 0.35) / 0.25, easeIn, 0);
-      return flow(aimed(strikeAt(b.strike, 'contact'), b.aim.contact), b.guard, (u - 0.6) / 0.4, smooth, 0.2);
+    case 'swing': return blow(b, b.strike, u);
+    case 'cross': return blow(b, b.cross, u);
+    // Up in time, set at 0.6 as the blow lands, driven back into its own arms by it, then the guard again.
     case 'block':
-      return u < 0.7
-        ? flow(b.guard, b.block, u / 0.7, easeOut, 0.1)
-        // The blow drives it back into its own arms.
-        : blend(b.block, b.pressed, (u - 0.7) / 0.3 * 0.55);
+      if (u <= 0.6) return flow(b.guard, b.block, u / 0.5, easeOut, 0.1);
+      return u <= 0.8 ? blend(b.block, b.pressed, (u - 0.6) / 0.2 * 0.75) : blend(blend(b.block, b.pressed, 0.75), b.guard, smooth((u - 0.8) / 0.2) * 0.8);
     case 'dodge': return u < 0.5 ? flow(b.guard, b.dodge, u / 0.5, easeOut, 0.2) : flow(b.dodge, b.guard, (u - 0.5) / 0.5, smooth, 0.2);
     case 'taunt':
       if (u < 0.25) return flow(b.guard, b.taunt[0], u / 0.25, easeOut, 0.2);
@@ -247,7 +290,7 @@ function heroKey(style: HurtStyle, act: HeroDuelAct, u: number): BodyKey {
   const t = clamp(u);
   switch (act) {
     // Forced lower as the boss's weapon comes closer.
-    case 'brace': return shake(blend(b.block, blend(b.block, b.pressed, 0.8), t), 0.01 + 0.03 * t, t * 7);
+    case 'brace': return shake(blend(b.block, blend(b.block, b.pressed, 0.8), t), 0.02 + 0.03 * t, t * 7);
     case 'deflect':
       return t < 0.5
         ? flow(blend(b.block, b.pressed, 0.6), strikeAt('rise', 'contact'), 0.35 + t * 1.3, easeOut, 0.1)
@@ -288,6 +331,7 @@ function bossBody(id: Boss3DId, style: HurtStyle): AimedBody {
     // Heavier on its feet than the hero, and never quite closed: it is not afraid.
     guard: { ...blend(s.guard, own, 0.4), grip: 1 },
     strike: b.strike,
+    cross: b.strike === s.cross ? s.strike : s.cross,
     taunt: [{ ...b.release, grip: 1 }, { ...blend(b.release, b.coil, 0.55), grip: 1 }],
   }, BOSS_AIM, b.flinch);
 }

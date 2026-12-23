@@ -9,7 +9,7 @@ export const MAX_BAKED_FRAMES = 344;
  * Every act of the boss on stage, its and the hero's gathering and duelling frames, and the hero's hurt and celebrating ones. Kept apart, so a
  * long hero kit never pushes them out mid-fight.
  */
-export const MAX_BODY_FRAMES = 440;
+export const MAX_BODY_FRAMES = 496;
 /** The rush and the back flip are short and share the cache with every swing: fewer frames are enough. */
 const TRAVEL_FRAMES = 8;
 export const MAX_LIVING_FRAMES = 96;
@@ -95,6 +95,37 @@ export function clearPrebakeCache(): void {
   bodyCache.clear();
 }
 
+/**
+ * While an exchange plays, a pose that was not painted ahead must not be painted on the spot: a WebGL render read back
+ * into a 2D canvas stops a phone's Safari for several frames, and an ultimate's opening asked for a handful at once.
+ * The nearest painted slot of the same act stands in, and at most one missing pose is painted per LIVE_PAINT_GAP_MS,
+ * none in the opening (while a stand-in exists).
+ */
+export const LIVE_PAINT_GAP_MS = 140;
+export const OPENING_MS = 700;
+let playing = false;
+let paintAfter = 0;
+export function setExchangePlaying(on: boolean, now: number): void {
+  if (on && !playing) paintAfter = now + OPENING_MS;
+  playing = on;
+}
+export const isExchangePlaying = (): boolean => playing;
+/** The closest slot to `slot` that `find` knows, up to `reach` away. */
+export function nearestSlot<T>(slot: number, reach: number, find: (slot: number) => T | undefined): T | undefined {
+  for (let d = 1; d <= reach; d++) {
+    const hit = (slot >= d ? find(slot - d) : undefined) ?? find(slot + d);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+/** What to show for a missing pose now: a stand-in, or undefined when it should be painted. */
+export function standIn<T>(now: number, find: () => T | undefined): T | undefined {
+  if (!playing) return undefined;
+  const near = now < paintAfter ? find() : undefined;
+  if (!near) paintAfter = Math.max(paintAfter, now + LIVE_PAINT_GAP_MS);
+  return near;
+}
+
 /** Two slots a step, still on the contact: enough for a flurry's quick jabs and for the short airborne swings. */
 const coarse = (move: HeroMove | null | undefined, air: boolean): boolean => air || Boolean(move && familyOf(move) === 'flurry');
 const everyOther = (slot: number) => Math.round(slot / 2) * 2;
@@ -114,7 +145,7 @@ export interface WarmJob { pose: 'idle' | 'dash' | 'flip' | 'backdash' | 'land' 
  * attack, and only a flurry has a second hand.
  */
 export function ultiWarmJobs(moves: readonly HeroMove[]): WarmJob[] {
-  const jobs: WarmJob[] = [{ pose: 'idle', slot: 0, glow: true, alt: false }];
+  const jobs: WarmJob[] = [{ pose: 'idle', slot: 0, glow: true, alt: false }, { pose: 'idle', slot: 0, glow: false, alt: false }];
   const travel = Array.from({ length: TRAVEL_FRAMES }, (_, i) => toBakeSlot(i / (TRAVEL_FRAMES - 1)));
   const steps = (move: HeroMove, air: boolean) => Array.from({ length: PREBAKE_SLOTS }, (_, i) => i).filter((i) => !coarse(move, air) || i % 2 === 0);
   for (const glow of [true, false]) {

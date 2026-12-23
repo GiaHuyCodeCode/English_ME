@@ -60,7 +60,7 @@ const jolt = (f) => {
 export function drawBack(p, t, o) {
   const C = fit(o.palette, 8), A = o.actor, f = Math.floor(t * FPS + 1e-6) % N, j = jolt(f), r = rng(o.seed, 4, f);
   // a cold aura: a broken outline that flickers round the body, light pooling at the feet
-  p.outline(A.mask, A.x, A.y, j ? C[4] : r.next() < 0.5 ? C[2] : C[1]);
+  if (!A.bare) p.outline(A.mask, A.x, A.y, j ? C[4] : r.next() < 0.5 ? C[2] : C[1]);
   p.glow(0, -18, 30, C[3], (j ? 0.55 * j.k : 0.16 + 0.1 * r.next()));
   p.glow(0, -2, 22, C[4], 0.18);
 }
@@ -71,7 +71,7 @@ export function draw(p, t, o) {
   if (j) {
     const lift = [1.1, 0.6, -0.2][j.a] * j.k, ramp = [C[1], C[2], C[3], C[4], C[5], C[6], C[7]];
     for (let y = 0; y < A.h; y++)
-      for (let x = 0; x < A.w; x++) {
+      for (let x = 0; x < A.w && !A.bare; x++) {
         const c = A.pixels[y * A.w + x];
         if (c) p.px(A.x + x, A.y + y, ramp[clamp(Math.round(0.4 + luma(c) * 6 + lift), 0, 6)]);
       }

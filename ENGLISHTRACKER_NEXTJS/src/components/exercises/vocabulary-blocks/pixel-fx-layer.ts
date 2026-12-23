@@ -1,7 +1,7 @@
 // Pixel-art effects from the vendored pixelfx library (src/lib/pixelfx, MIT), drawn on a low-res frame
 // whose pixels match the 64x48 sprites, then scaled up with nearest-neighbour filtering.
 import { createFrame, clearFrame, createFx, composite, chibiSilhouetteProxy, actorFromPixels, PAL } from '../../../lib/pixelfx/core/index.js';
-import { PFX } from './pixel-fx-catalog';
+import { PFX, STRUCK_BY } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import { PFX_CONTACT, type FxContact } from './pixel-fx-contact';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
@@ -573,8 +573,11 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       queued.push({ cue: { ...cue, delay: 0 }, at, due: nowMs + cue.delay * 1000, fit, role, optional });
       return;
     }
-    const mod = PFX[cue.fx];
-    if (!mod) return;
+    const asked = PFX[cue.fx];
+    if (!asked) return;
+    const onBoss = !at.flip && (cue.actorProxy ?? 'boss') === 'boss' && ['boss', 'floor'].includes(cue.at ?? 'boss');
+    const struck = onBoss && !still ? STRUCK_BY[cue.fx] : undefined;
+    const mod = struck ? PFX[struck] : asked;
     const s = Math.max(1, at.scale);
     // A boss attacks leftwards (at.flip): its hand is on the right, and forward-facing effects mirror.
     const dir = at.flip ? -1 : 1;
@@ -767,7 +770,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     spawn,
     /** The boss on stage, for the effects it wears (null: a stand-in is drawn). */
     boss(b: BossBody | null) {
-      body = b && { actor: actorFromPixels(b.rgba, b.w, b.h), dx: b.dx, dy: b.dy };
+      body = b && { actor: { ...actorFromPixels(b.rgba, b.w, b.h), bare: true }, dx: b.dx, dy: b.dy };
     },
     /** Applies the battle mode's tuning (from the next spawn on). */
     tune(t: PixelFxTuning) {

@@ -98,31 +98,46 @@ test('every evolved ultimate leaves an aftershock behind its payoff, longest at 
   }
 });
 
-test('an effect worn by the boss takes the shape and place of the real one, not a stand-in', async () => {
+test('no effect worn by the boss paints a second, standing boss over the one being struck', async () => {
   const { createPixelFxLayer } = await import('../components/exercises/vocabulary-blocks/pixel-fx-layer.ts');
+  const { PFX } = await import('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts');
   const { probeCanvas } = await import('./contact-probe.mjs');
-  const W = 200, H = 90, w = 30, h = 44;
-  const rgba = new Uint8ClampedArray(w * h * 4).fill(200);
-  for (let i = 3; i < rgba.length; i += 4) rgba[i] = 255;
-  const lit = (fx, body) => {
+  const W = 240, H = 110, w = 30, h = 44, X = 150, FLOOR = 90;
+  // Two bosses of the same shape and brightness but another colour: whatever differs between the two pictures is a copy of the body.
+  const bodyOf = (r, g, b) => {
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) rgba.set([r, g, b, 255], i * 4);
+    return { w, h, rgba, dx: 0, dy: 30 };
+  };
+  const film = (fx, at, body) => {
     const layer = createPixelFxLayer();
     layer.boss(body);
     const front = probeCanvas(), back = probeCanvas();
     layer.render(front, W, H, 1, 0, false, 0, back);
-    layer.cue({ fx }, { x: 150, y: 50, floorY: 80, scale: 1, seed: 7 }, 0, 1.2);
-    for (let k = 1; k <= 12; k++) layer.render(front, W, H, 1, 1 / 30, false, k * 33, back);
-    let inside = 0, outside = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (front.last[(y * W + x) * 4 + 3] < 200) continue;
-      // The body's feet are at (150 + dx, 50 + dy): it stands on x 138-168, y 34-78.
-      if (x >= 137 && x <= 169 && y >= 33 && y <= 79) inside++;
-      else outside++;
+    layer.cue({ fx, at }, { x: X, y: 60, floorY: FLOOR, scale: 1, seed: 7 }, 0, 1.2);
+    const frames = [];
+    for (let k = 1; k <= 36; k++) {
+      layer.render(front, W, H, 1, 1 / 30, false, k * 33, back);
+      frames.push(front.last ? Uint8ClampedArray.from(front.last) : null);
     }
-    return { inside, outside };
+    return frames;
   };
-  const worn = lit('frozen', { w, h, rgba, dx: 3, dy: 28 });
-  assert.ok(worn.inside > w * h * 0.8, `frost covers the whole boss (${worn.inside} px)`);
-  assert.ok(worn.outside < worn.inside * 0.2, `and only the boss (${worn.outside} px outside)`);
+  const worn = Object.entries(PFX).filter(([, m]) => m.meta?.actor && m.meta.tags?.some((t) => t === 'status' || t === 'spawn'));
+  assert.ok(worn.length > 20);
+  for (const [fx] of worn) for (const at of ['boss', 'floor']) {
+    const a = film(fx, at, bodyOf(150, 60, 60)), b = film(fx, at, bodyOf(60, 88, 150));
+    let copied = 0;
+    a.forEach((f, n) => {
+      if (!f || !b[n]) return;
+      let same = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = ((FLOOR - h + y) * W + X - w / 2 + x) * 4;
+        if (f[i + 3] > 60 && (f[i] !== b[n][i] || f[i + 1] !== b[n][i + 1] || f[i + 2] !== b[n][i + 2])) same++;
+      }
+      copied = Math.max(copied, same);
+    });
+    assert.ok(copied < w * h * 0.03, `${fx}@${at} repaints the boss (${copied} px)`);
+  }
 });
 
 test('screen covers reach every edge of a wide arena, and none is pinned to a fighter', async () => {

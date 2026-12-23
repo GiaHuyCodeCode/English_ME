@@ -4,11 +4,13 @@ import { DUEL_FRAMES, duelFrame, type DuelAct, type DuelFrame } from '@/lib/hero
 
 export type DuelMoment = 'parry' | 'counter' | 'break' | 'notch1' | 'notch2';
 /** Which two acts the fighters are at when their weapons meet: their distance at gap 0 is solved for them. */
-export type DuelPair = 'lock' | 'heroCut' | 'bossCut' | 'loom' | 'aim';
+export type DuelPair = 'lock' | 'heroCut' | 'bossCut' | 'heroCross' | 'bossCross' | 'loom' | 'aim';
 export const DUEL_PAIRS: Record<DuelPair, readonly [DuelFrame, DuelFrame]> = {
   lock: [duelFrame('lock', 0.4), duelFrame('lock', 0.6)],
-  heroCut: [duelFrame('swing', 0.6), duelFrame('block', 1)],
-  bossCut: [duelFrame('block', 1), duelFrame('swing', 0.6)],
+  heroCut: [duelFrame('swing', 0.6), duelFrame('block', 0.6)],
+  bossCut: [duelFrame('block', 0.6), duelFrame('swing', 0.6)],
+  heroCross: [duelFrame('cross', 0.6), duelFrame('block', 0.6)],
+  bossCross: [duelFrame('block', 0.6), duelFrame('cross', 0.6)],
   loom: [duelFrame('brace', 1), duelFrame('loom', 1)],
   aim: [duelFrame('thrust', 1), duelFrame('expose', 0)],
 };
@@ -78,15 +80,18 @@ const beat = (ms: number, hero: DuelAct, boss: DuelAct, to: readonly [number, nu
 const move = (ms: number, hero: number, boss: number): Beat => beat(ms, 'step', 'step', [hero, boss]);
 const heroCut = (ms = 520): Beat => beat(ms, 'swing', 'block', [1.2, 0.8], { pair: 'heroCut', hit: 0.6 });
 const bossCut = (ms = 560): Beat => beat(ms, 'block', 'swing', [0.8, 1.2], { pair: 'bossCut', hit: 0.62 });
+/** The second blow of a combo, from the other side; the one who blocks gives a little ground. */
+const heroCross = (ms = 470): Beat => beat(ms, 'cross', 'block', [1.32, 0.68], { pair: 'heroCross', hit: 0.6 });
+const bossCross = (ms = 500): Beat => beat(ms, 'block', 'cross', [0.68, 1.32], { pair: 'bossCross', hit: 0.62 });
 
 /** Two to four seconds each. */
 export const SNIPPETS: Readonly<Record<string, readonly Beat[]>> = {
   probe: [move(560, 0.85, 0.5), move(420, 0.72, 0.5), move(560, 0.45, 0.72), move(560, 0.6, 0.72)],
-  cut: [move(460, 0.75, 0.75), heroCut(), move(520, 0.55, 0.45), move(640, 0.5, 0.62)],
-  answer: [move(420, 0.75, 0.75), bossCut(), move(300, 0.9, 0.7), heroCut(480), move(560, 0.6, 0.35)],
-  lean: [move(420, 0.8, 0.75), beat(640, 'dodge', 'swing', [0.55, 1.15]), move(460, 0.7, 0.75), move(560, 0.55, 0.45)],
-  miss: [move(420, 0.75, 0.8), beat(640, 'swing', 'dodge', [1.15, 0.55]), move(460, 0.75, 0.7), move(560, 0.45, 0.55)],
-  storm: [move(360, 0.8, 0.85), bossCut(480), bossCut(440), beat(420, 'dodge', 'swing', [0.5, 1.2]), move(620, 0.5, 0.6)],
+  cut: [move(420, 0.75, 0.75), heroCut(), heroCross(), move(480, 0.6, 0.35), move(520, 0.5, 0.62)],
+  answer: [move(400, 0.75, 0.75), bossCut(), heroCut(480), heroCross(), move(560, 0.6, 0.35)],
+  lean: [move(400, 0.8, 0.75), beat(600, 'dodge', 'swing', [0.55, 1.15]), heroCut(460), move(520, 0.7, 0.4), move(480, 0.55, 0.45)],
+  miss: [move(400, 0.75, 0.8), beat(600, 'swing', 'dodge', [1.15, 0.55]), bossCross(480), move(520, 0.4, 0.7), move(480, 0.45, 0.55)],
+  storm: [move(360, 0.8, 0.85), bossCut(480), bossCross(440), beat(460, 'dodge', 'swing', [0.5, 1.2]), heroCross(440), move(560, 0.6, 0.45)],
   circle: [move(900, 0.2, 0.45), move(700, 0.45, 0.3), move(800, 0.6, 0.55)],
   dare: [move(500, 0.25, 0.25), beat(1300, 'guard', 'taunt', [0.3, 0.25]), move(500, 0.7, 0.5)],
   beckon: [move(500, 0.25, 0.25), beat(1300, 'taunt', 'guard', [0.25, 0.3]), move(500, 0.5, 0.7)],
@@ -114,10 +119,10 @@ const clashOf = (attacker: Side, winner: Side, lockMs: number, heavy: boolean): 
     beat(420, winner === 'hero' ? 'shove' : 'shoved', winner === 'boss' ? 'shove' : 'shoved', after, { hit: LOAD, cue: 'shove', shove: winner }),
   ];
 };
-/** While the student types: blades nearly touching, a step here and there, so the eye stays on the word. */
+/** While the student types: blades nearly touching, a step here and there and one blow traded, so the eye stays on the word. */
 const watch = (a: number, b: number): Beat[] => a < 0.5
-  ? [move(560, 0.8, 0.8), move(450 + 500 * b, 0.8, 0.8), move(480, 0.92, 0.7), move(260 + 500 * a, 0.92, 0.7)]
-  : [move(560, 0.78, 0.82), move(450 + 500 * b, 0.78, 0.82), move(480, 0.68, 0.92), move(260 + 500 * (a - 0.5), 0.68, 0.92)];
+  ? [move(520, 0.8, 0.8), move(300 + 400 * b, 0.8, 0.8), b < 0.5 ? heroCut() : heroCross(), move(480, 0.92, 0.7), move(260 + 400 * a, 0.92, 0.7)]
+  : [move(520, 0.78, 0.82), move(300 + 400 * b, 0.78, 0.82), b < 0.5 ? bossCut() : bossCross(), move(480, 0.68, 0.92), move(260 + 400 * (a - 0.5), 0.68, 0.92)];
 
 const EMBER: Beat = beat(1300, 'ember', 'guard', [0.2, 0.2]);
 const ROAR: Beat = beat(1200, 'guard', 'roar', [0.15, 0.15], { hit: 0.74, cue: 'slam' });
@@ -240,13 +245,18 @@ export function createDuel(random: () => number = Math.random): DuelDirector {
       clock += step;
 
       const loop = (act: DuelAct, ms: number) => duelFrame(act, clock / ms);
-      const calm = { hero: loop('guard', 1700), boss: loop('guard', 2100) };
+      const calm = { hero: loop('guard', 1150), boss: loop('guard', 1450) };
+      /** The boss is gathering or coming with a big one: the hero digs in behind its weapon, breathing, and waits for it. */
+      const dugIn = (spent: number) => duelFrame('brace', clamp(spent * 0.8 + 0.1 * (1 - Math.cos(now / 190))));
       /** The shot with both fighters at `h` and `b`; the next beat starts from there. */
       const shot = (hero: DuelFrame, boss: DuelFrame, h: number, b: number, more: Partial<DuelShot> = {}): DuelShot => {
         pos.hero = h;
         pos.boss = b;
         return { hero, boss, heroIn: h, bossIn: b, gap: 1 - (h + b) / 2, settle: SETTLE_LOOSE, pair: 'lock', push: 0, rate, cues, ...more };
       };
+
+      // The boss starts to charge: whatever the hero was attacking with is broken off there and then.
+      if (moment === 'parry' && queue.length > 0 && queue[0] !== ROAR) queue = [];
 
       if (queue.length > 0) {
         const b = queue[0];
@@ -314,15 +324,16 @@ export function createDuel(random: () => number = Math.random): DuelDirector {
           cheered = true;
           start([beat(1400, 'taunt', 'guard', [0, 0])]);
         }
-        return shot(calm.hero, calm.boss, 0, 0);
+        return shot(moment === 'parry' ? dugIn(0) : calm.hero, calm.boss, 0, 0);
       }
       if (moment === 'parry') {
         const s = clamp(input.spent);
         // The distance left is the time left. Every key shakes the two weapons the same way.
         const near = 1 - 0.62 * (1 - s) ** 1.3;
-        return shot(duelFrame('brace', s), duelFrame('loom', s), near, near, { pair: 'loom', push: -0.4 * s });
+        // The hero holds its own spot: all of the way is the boss's to walk.
+        return shot(dugIn(s), duelFrame('loom', s), 0, 2 * near, { pair: 'loom', push: -0.4 * s });
       }
-      if (moment === 'counter') return shot(loop('guard', 1700), duelFrame('open', 1), 0.7, 0.7, { pair: 'heroCut', push: 0.3 });
+      if (moment === 'counter') return shot(loop('guard', 1150), duelFrame('open', 1), 0.7, 0.7, { pair: 'heroCut', push: 0.3 });
       if (moment === 'break') return shot(duelFrame('thrust', 0.5), loop('expose', 700), 0.6, 0.6, { pair: 'aim' });
 
       // A few steps or a trade of blows, then a clash, and round again.

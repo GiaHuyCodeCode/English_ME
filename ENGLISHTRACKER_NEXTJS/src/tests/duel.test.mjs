@@ -35,17 +35,17 @@ test('every duel pose is a real body: finite, and elbows and knees only fold the
 test('moves start and end on the guard, so any of them can follow any other', () => {
   for (const s of STYLES) {
     const guard = heroDuelKey(s, 'guard', 0);
-    for (const act of ['swing', 'dodge', 'taunt', 'block', 'lockIn', 'thrust', 'rush']) assert.ok(far(heroDuelKey(s, act, 0), guard) < 0.12, `${s} ${act} starts`);
-    for (const act of ['swing', 'dodge', 'taunt', 'deflect', 'ready', 'rise', 'ember', 'shoved']) assert.ok(far(heroDuelKey(s, act, 1), guard) < 0.12, `${s} ${act} ends`);
+    for (const act of ['swing', 'cross', 'dodge', 'taunt', 'block', 'lockIn', 'thrust', 'rush']) assert.ok(far(heroDuelKey(s, act, 0), guard) < 0.12, `${s} ${act} starts`);
+    for (const act of ['swing', 'cross', 'dodge', 'taunt', 'deflect', 'ready', 'rise', 'ember', 'shoved']) assert.ok(far(heroDuelKey(s, act, 1), guard) < 0.12, `${s} ${act} ends`);
   }
   for (const b of BOSSES) {
     const guard = bossDuelKey(b, 'blade', 'guard', 0);
-    for (const act of ['swing', 'dodge', 'taunt', 'roar']) assert.ok(far(bossDuelKey(b, 'blade', act, 1), guard) < 0.12, `${b} ${act} ends`);
+    for (const act of ['swing', 'cross', 'dodge', 'taunt', 'roar']) assert.ok(far(bossDuelKey(b, 'blade', act, 1), guard) < 0.12, `${b} ${act} ends`);
   }
 });
 
 test('six styles block six ways and eight bosses stand eight ways', () => {
-  for (const [keys, of] of [[STYLES, (s) => heroDuelKey(s, 'block', 1)], [BOSSES, (b) => bossDuelKey(b, 'blade', 'guard', 0)]]) {
+  for (const [keys, of] of [[STYLES, (s) => heroDuelKey(s, 'block', 0.6)], [BOSSES, (b) => bossDuelKey(b, 'blade', 'guard', 0)]]) {
     for (const a of keys) for (const b of keys) if (a < b) assert.ok(far(of(a), of(b)) > 0.15, `${a} and ${b} look alike`);
   }
 });
@@ -126,6 +126,7 @@ test('a clash: one rushes in after drawing back, the other answers late, and som
   for (let i = 1; i < shots.length; i++) {
     const [was, s] = [shots[i - 1], shots[i]];
     const rusher = s.hero.act === 'rush' ? 'heroIn' : s.boss.act === 'rush' ? 'bossIn' : null;
+    if (i + 23 > shots.length) break; // the recording ends in the middle of this one
     if (rusher && was.hero.act !== 'rush' && was.boss.act !== 'rush') {
       const other = rusher === 'heroIn' ? 'bossIn' : 'heroIn';
       rushers.add(rusher);
@@ -181,6 +182,33 @@ test('the parry: the weapon comes closer as the time runs out, and never backs o
     gap = s.gap;
   });
   assert.ok(gap < 0.01);
+});
+
+test('the boss charges: the hero breaks off, digs in on its own spot and lets the boss come', () => {
+  const GUARDING = new Set(['brace']);
+  for (let cut = 200; cut < 4200; cut += 250) {
+    run(createDuel(dice(9)), cut + 3000, (t) => (t < cut ? {} : { moment: 'parry', bossBusy: t < cut + 900, apart: t < cut + 900, spent: Math.max(0, (t - cut - 900) / 2100) }), (s, t) => {
+      if (t < cut + 32) return;
+      assert.ok(GUARDING.has(s.hero.act), `${s.hero.act} at ${t - cut}`);
+      assert.ok(s.heroIn <= 0.05, `the hero advances ${s.heroIn}`);
+    });
+  }
+});
+
+test('on guard the whole body is alive: hips, shoulders and weapon arm all move, and no pose is held long', () => {
+  for (const key of [...STYLES.map((s) => (u) => heroDuelKey(s, 'guard', u)), ...BOSSES.map((b) => (u) => bossDuelKey(b, 'blade', 'guard', u))]) {
+    const at = Array.from({ length: DUEL_FRAMES.guard }, (_, i) => key(i / DUEL_FRAMES.guard));
+    const spread = (get) => Math.max(...at.map(get)) - Math.min(...at.map(get));
+    assert.ok(spread((k) => k.spine[1]) > 0.25 && spread((k) => k.legL[0]) > 0.2 && spread((k) => k.armR[0]) > 0.2);
+  }
+  let held = 0, was = '', longest = 0;
+  run(createDuel(dice(4)), 30000, typed, (s) => {
+    const now = `${s.hero.act}:${s.hero.slot}`;
+    held = now === was ? held + 16 : 0;
+    was = now;
+    if (s.hero.act !== 'lock') longest = Math.max(longest, held);
+  });
+  assert.ok(longest <= 420, `a pose is held for ${longest} ms`);
 });
 
 test('a decision or feedback never waits for a snippet to finish', () => {

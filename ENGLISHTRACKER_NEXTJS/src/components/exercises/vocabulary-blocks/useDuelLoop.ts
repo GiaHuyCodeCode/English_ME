@@ -58,6 +58,9 @@ const GLIDE_MS = 95;
 /** Closest the two middles may come, as a share of the boss's width. */
 const BODY_GAP = 0.4;
 const PUSH_SHARE = 0.055;
+/** A body thrown forward tips over its feet, one braking tips back: degrees per px/ms, and the most it ever tips. */
+const TILT = 13;
+const TILT_MAX = 7;
 /** Frames watched before saying whether the device keeps up. The first seconds are still painting poses. */
 const GUARD_FRAMES = 420;
 const GUARD_SKIP_MS = 6000;
@@ -121,6 +124,10 @@ export function useDuelLoop(options: DuelLoopOptions) {
     let bossX = 0;
     let push = 0;
     let jolt = 0;
+    /** Tip of each body over its feet, deg, and where it stood one frame ago. */
+    let heroTilt = 0;
+    let bossTilt = 0;
+    let was: { hero: number; boss: number } | null = null;
     let posedAt = 0;
     let bossDrawn = '';
     let from = { heroDx: 0, bossDx: 0, contactX: 0, contactY: 0, lungeDx: 0 };
@@ -159,8 +166,15 @@ export function useDuelLoop(options: DuelLoopOptions) {
       const shake = jolt * 1.6 * Math.sin(now / 9) + strain;
       const heroDx = o.heroBusy ? 0 : heroX + push;
       const bossDx = push - bossX;
-      if (!o.heroBusy) o.move(heroEl, `translate3d(${(heroDx + shake).toFixed(2)}px, 0px, 0)`);
-      o.move(bossEl, `translate3d(${(bossDx - shake).toFixed(2)}px, 0px, 0)`);
+      // Weight: they lean into a rush and rock back when it stops; whoever takes a blow is knocked back on its heels.
+      const ease = 1 - Math.exp(-dt / 70);
+      const tipped = (v: number) => Math.max(-TILT_MAX, Math.min(TILT_MAX, v * TILT));
+      heroTilt += (tipped(was ? (heroDx - was.hero) / dt : 0) - (shot.hero.act === 'block' ? 5 * jolt : 0) - heroTilt) * ease;
+      bossTilt += (tipped(was ? (bossDx - was.boss) / dt : 0) + (shot.boss.act === 'block' ? 5 * jolt : 0) - bossTilt) * ease;
+      was = { hero: heroDx, boss: bossDx };
+      const squash = ` scale(${(1 + 0.035 * jolt).toFixed(3)}, ${(1 - 0.05 * jolt).toFixed(3)})`;
+      if (!o.heroBusy) o.move(heroEl, `translate3d(${(heroDx + shake).toFixed(2)}px, 0px, 0) rotate(${heroTilt.toFixed(2)}deg)${squash}`);
+      o.move(bossEl, `translate3d(${(bossDx - shake).toFixed(2)}px, 0px, 0) rotate(${bossTilt.toFixed(2)}deg)${squash}`);
       from = { heroDx, bossDx, contactX: box.hero + heroDx + met.x, contactY: met.y, lungeDx: Math.max(heroDx, box.home + bossDx - (contact('aim') ?? met).sep) };
 
       if (now - posedAt >= POSE_MS) {
