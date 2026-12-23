@@ -1,5 +1,7 @@
 # Chạy EnglishTracker trên Windows
 
+Lần đầu, sao chép `.env.example` thành `.env` ở thư mục gốc và đặt `APP_SEED_ADMIN_PASSWORD` (bắt buộc, không có giá trị mặc định). Các biến Compose còn lại có thể để trống khi chạy local.
+
 Cần cài **Docker Desktop** và bật Docker Engine. Mở PowerShell, copy-paste nguyên khối sau để chạy PostgreSQL, backend Spring Boot và frontend Next.js:
 
 ```powershell
@@ -11,7 +13,7 @@ docker compose exec -T backend wget -qO- http://localhost:8080/actuator/health
 Invoke-WebRequest 'http://localhost:3000' -UseBasicParsing | Select-Object StatusCode
 ```
 
-Kết quả đúng: `docker compose ps` hiện 3 dịch vụ chạy, backend trả `"status":"UP"`, frontend trả `StatusCode 200`. Mở [EnglishTracker](http://localhost:3000) để kiểm tra. Tài khoản giáo viên mặc định: `admin` / `Meadmin1509`; PIN học viên mặc định: `1234` (chỉ áp dụng khi dữ liệu được khởi tạo lần đầu).
+Kết quả đúng: `docker compose ps` hiện 3 dịch vụ chạy, backend trả `"status":"UP"`, frontend trả `StatusCode 200`. Mở [EnglishTracker](http://localhost:3000) để kiểm tra. Tài khoản giáo viên mặc định: `admin`, mật khẩu lấy từ `APP_SEED_ADMIN_PASSWORD` trong `.env`; PIN học viên mặc định: `1234` (chỉ áp dụng khi dữ liệu được khởi tạo lần đầu).
 
 Chọn học viên rồi vào **Bảng thông tin → Ôn từ đến hạn** ở Sảnh Tháp IELTS để thử Trắc nghiệm hoặc Nghe–gõ. Để thử đua có xếp hạng, phát hành bộ từ ở **Giáo viên → Kho từ vựng** trước khi vào khu **Vocabulary** của Sảnh.
 
@@ -67,6 +69,7 @@ mvn.cmd -version
 $env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://127.0.0.1:5432/englishtracker'
 $env:SPRING_DATASOURCE_USERNAME = 'englishtracker'
 $env:SPRING_DATASOURCE_PASSWORD = 'mat-khau-postgresql-local'
+$env:APP_SEED_ADMIN_PASSWORD = 'mat-khau-admin-tu-dat'
 $env:STORAGE_ROOT = Join-Path $env:TEMP 'englishtracker-storage'
 mvn.cmd spring-boot:run '-Dspring-boot.run.arguments=--server.address=127.0.0.1 --server.port=8080'
 ```

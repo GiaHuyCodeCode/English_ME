@@ -37,6 +37,6 @@ Tài liệu tham chiếu các file thực tế trong `d:\English\ENGLISHTRACKER_
 ## 3. Spring Boot 3 Backend (`d:\English\ENGLISHTRACKER_BACKEND`)
 
 - `src/main/resources/db/migration/V1__init_schema.sql`, `V2__seed_defaults.sql`: Lược đồ 13 bảng PostgreSQL 16 + seed badges & ghost pace.
-- `config/DatabaseSeeder.java`: Khởi tạo tài khoản `Admin` (`Meadmin1509`) và 4 học viên mặc định (PIN `1234`) với BCrypt thực tế.
+- `config/DatabaseSeeder.java`: Khởi tạo tài khoản `Admin` (mật khẩu từ `APP_SEED_ADMIN_PASSWORD`) và 4 học viên mặc định (PIN `1234`) với BCrypt thực tế.
 - `config/SecurityConfig.java`, `JwtService.java`, `JwtAuthFilter.java`: Bảo mật Stateless JWT & RBAC.
 - `service/*`, `controller/*`: Nghiệp vụ & REST API `/api/v1/*`.
