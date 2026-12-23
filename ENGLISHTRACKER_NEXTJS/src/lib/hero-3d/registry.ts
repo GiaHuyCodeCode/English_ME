@@ -23,6 +23,8 @@ import { resolveTierOverride } from './tier-gear';
 import { applyHero3DMoveAndPose } from './moves-3d';
 import { bossWarmFrames, type BossFrame } from './boss-poses-3d';
 import { bodyFrameKey, gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
+import { BOSS_DUEL_ACTS, HERO_DUEL_ACTS, duelWarmFrames, type DuelFrame } from './duel-3d';
+import { clipLine, type WeaponLine } from './duel-contact';
 import { hurtStill, hurtStyleOf, hurtWarmFrames, type HurtFrame } from './hero-hurt-3d';
 import { familyOf } from './combat-keys-3d';
 import type { DanceJoints } from './dances-3d';
@@ -394,6 +396,8 @@ export interface DrawHero3DOptions {
   hurtFrame?: HurtFrame | null;
   /** The hero gathering power before its ultimate; wins over `pose`. */
   gatherFrame?: GatherFrame | null;
+  /** Either fighter in the duel that goes on between answers; wins over `pose`. */
+  duelFrame?: DuelFrame | null;
   /** Audition: joint angles of the standing hero mid-dance. */
   danceJoints?: DanceJoints;
   /** Hero Living Rhythm: idle/groove joint angles. */
@@ -458,7 +462,7 @@ function render3DDirect(
   const tier = toEvolutionTier(opts.form);
   const rig = acquireRig(opts.warriorId, tier, opts.bossId);
 
-  const isIdleFront = opts.pose === 'idle' && !opts.move && !opts.bossFrame && !opts.hurtFrame && !opts.gatherFrame;
+  const isIdleFront = opts.pose === 'idle' && !opts.move && !opts.bossFrame && !opts.hurtFrame && !opts.gatherFrame && !opts.duelFrame;
   const isUlti = Boolean(opts.glowEyes || opts.move === 'finisher');
   applyHero3DMoveAndPose(rig, {
     pose: opts.pose,
@@ -476,6 +480,7 @@ function render3DDirect(
     hurt: opts.hurtFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.hurtFrame } : undefined,
     gather: opts.gatherFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), frame: opts.gatherFrame } : undefined,
     boss: opts.bossId && opts.bossFrame ? { id: opts.bossId, frame: opts.bossFrame } : undefined,
+    duel: opts.duelFrame ? { style: hurtStyleOf((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId]), bossId: opts.bossId, frame: opts.duelFrame } : undefined,
   });
 
   rig.weaponSocketR.visible = !opts.noWeapon;
@@ -538,6 +543,51 @@ function bakeKeyFor(warriorId: string, tier: EvolutionTier, bossId: Boss3DId | u
   return `${warriorId}:${tier}:${bossId ?? '-'}:${p}:${m ?? '-'}:${isUlti ? 1 : 0}:${slot}${hand}${air && m ? ':air' : ''}`;
 }
 
+/** The weapon in each painted duel frame (see duel-contact). */
+const weaponLines = new WeakMap<HTMLCanvasElement, WeaponLine>();
+
+/** The point of the weapon farthest from the hand, in the hand's own space (a shaft: at its head); none for bare fists. */
+function weaponTip(socket: THREE.Object3D, polearm: boolean): THREE.Vector3 | null {
+  const known = socket.userData.tip as THREE.Vector3 | null | undefined;
+  if (known !== undefined) return known;
+  let far: THREE.Vector3 | null = null;
+  const toSocket = socket.matrixWorld.clone().invert();
+  socket.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    const points = mesh.isMesh && mesh.visible ? mesh.geometry.getAttribute('position') : null;
+    if (!points) return;
+    const m = toSocket.clone().multiply(mesh.matrixWorld);
+    for (let i = 0; i < points.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(points, i).applyMatrix4(m);
+      if (polearm && v.y < 0) continue;
+      if (!far || v.lengthSq() > far.lengthSq()) far = v;
+    }
+  });
+  socket.userData.tip = far;
+  return far;
+}
+
+/** Where the rig, as it is posed now, holds its weapon on the picture. */
+function weaponLineOf(rig: Hero3DSkeleton, polearm: boolean, mirrored: boolean): WeaponLine {
+  rig.root.updateMatrixWorld(true);
+  const socket = rig.weaponSocketR;
+  const tip = weaponTip(socket, polearm);
+  const onPicture = (v: THREE.Vector3): [number, number] => {
+    const p = v.project(sharedCamera!);
+    return [mirrored ? 0.5 - p.x * 0.5 : p.x * 0.5 + 0.5, 0.5 - p.y * 0.5];
+  };
+  const hand = socket.getWorldPosition(new THREE.Vector3());
+  const end = tip ? socket.localToWorld(tip.clone()) : hand.clone();
+  return clipLine({ hand: onPicture(hand), tip: onPicture(end) });
+}
+
+/** The weapon's line in one duel frame; paints the frame if it is not there yet. */
+export function duelWeaponLine(opts: Pick<DrawHero3DOptions, 'warriorId' | 'form' | 'bossId' | 'glowEyes'> & { duelFrame: DuelFrame }): WeaponLine | null {
+  if (!is3DHeroId(opts.warriorId)) return null;
+  const found = bodyFrameCanvas({ ...opts, pose: 'idle' });
+  return (found && weaponLines.get(found.canvas)) ?? null;
+}
+
 /** One frame of a fighter's own acting (a boss, or a hero being hurt), from the cache or painted now. */
 function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; fresh: boolean } | null {
   const { bossId } = opts;
@@ -545,7 +595,7 @@ function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; 
   const glow = Boolean(bossId && opts.glowEyes);
   const key = bodyFrameKey(who, glow, {
     bossFrame: bossId ? opts.bossFrame : null, hurtFrame: bossId ? null : opts.hurtFrame,
-    gatherFrame: opts.gatherFrame, idle: opts.frame,
+    gatherFrame: opts.gatherFrame, duelFrame: opts.duelFrame, idle: opts.frame,
   });
   const baked = getBodyFrame(key);
   if (baked) return { canvas: baked, fresh: false };
@@ -560,6 +610,7 @@ function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; 
     octx.scale(-1, 1);
   }
   if (!render3DDirect(octx, { ...opts, glowEyes: glow, pose: 'idle', move: undefined, useBake: false })) return null;
+  if (opts.duelFrame) weaponLines.set(canvas, weaponLineOf(acquireRig(opts.warriorId as WarriorArchetypeId, toEvolutionTier(opts.form), bossId), POLEARM_WEAPON_KINDS.has((WARRIOR_WEAPON as Record<string, string>)[opts.warriorId as string]), Boolean(bossId)));
   setBodyFrame(key, canvas);
   return { canvas, fresh: true };
 }
@@ -606,6 +657,12 @@ export function warmHero3DGatherFrames(warriorId: WarriorArchetypeId | string | 
   return warmBodyFrames(gatherWarmFrames().map((gatherFrame) => ({ warriorId, form, pose: 'idle', gatherFrame })), 500);
 }
 
+/** Everything one fighter does in the duel, the blade lock and the guard first. */
+export function warmDuelFrames(opts: Pick<DrawHero3DOptions, 'warriorId' | 'form' | 'bossId' | 'glowEyes'>): () => void {
+  if (!is3DHeroId(opts.warriorId)) return () => {};
+  return warmBodyFrames(duelWarmFrames(opts.bossId ? BOSS_DUEL_ACTS : HERO_DUEL_ACTS).map((duelFrame) => ({ ...opts, pose: 'idle' as const, duelFrame })), 120);
+}
+
 export function drawHero3DToCanvas(
   ctx: CanvasRenderingContext2D,
   opts: DrawHero3DOptions
@@ -615,6 +672,7 @@ export function drawHero3DToCanvas(
   // Sprite canvases are redrawn in place; transparent pixels must erase the previous pose.
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
+  if (opts.duelFrame && !opts.bossFrame && !opts.hurtFrame) return drawBodyFrame(ctx, { ...opts, gatherFrame: null });
   const hurtFrame = opts.hurtFrame ?? (opts.bossId ? null : hurtStill(opts.pose));
   if (!opts.bossFrame && !hurtFrame && opts.gatherFrame) {
     // The two frames before it, faint: the body hardly moves, so only the turning weapon leaves a trail.

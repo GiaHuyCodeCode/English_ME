@@ -33,7 +33,8 @@ interface BossBody {
   sway: number;
 }
 
-const BODIES: Record<Boss3DId, BossBody> = {
+/** Also the source of each boss's duelling body (see duel-3d). */
+export const BOSS_BODIES: Record<Boss3DId, BossBody> = {
   // Ainz: a caster. Bows over the orb in his ribs, then rises off the floor with both palms open to the sky.
   spectral_lich: {
     coil: pose({ spine: [0.38, 0, 0], head: [0.35, 0, 0], armL: [-0.95, 0.5, 0.15], armR: [-0.95, -0.5, -0.15], elbowL: -1.5, elbowR: -1.5, legL: [-0.2, 0, -0.05], kneeL: 0.4, legR: [0.12, 0, 0.05], kneeR: 0.3, cape: 0.15, grip: 0.4 }),
@@ -171,7 +172,7 @@ function staggerKey(b: BossBody, u: number): BodyKey {
 
 /** The body of a boss at `u` (0..1) of an act. `kind` picks the blow of a hit, or, in a windup, 1 = after a blow of its own. */
 export function bossKey(id: Boss3DId, act: BossAct, u: number, kind = 0): BodyKey {
-  const b = BODIES[id];
+  const b = BOSS_BODIES[id];
   const t = clamp(u);
   switch (act) {
     case 'charge': return chargeKey(b, t);
