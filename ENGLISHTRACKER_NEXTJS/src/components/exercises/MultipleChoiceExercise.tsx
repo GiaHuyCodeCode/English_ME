@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { QuizQuestion, QuizAnswerResult, Submission, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
 import { markAssignmentDraft } from '@/lib/draft-store';
-import { CheckCircle2, XCircle, Send, Lightbulb, BookOpenCheck, KeyRound, ListChecks } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronDown, XCircle, Send, Lightbulb, BookOpenCheck, KeyRound, ListChecks } from 'lucide-react';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
@@ -11,9 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact } from '@/lib/copy';
-import { shouldEnableAutoSubmit } from '@/lib/auto-submit';
-import { useAutoSubmitCountdown } from '@/hooks/useAutoSubmitCountdown';
-import { AutoSubmitCountdownBanner } from '@/components/ui/AutoSubmitCountdownBanner';
+import { Input } from '@/components/ui/input';
+import { cleanOptionText, markEvidence, optionLetter, quizAnswerMatches } from '@/lib/quiz-json';
 import { MascotBadge } from '@/components/ui/MascotBadge';
 
 interface Props {
@@ -21,6 +20,8 @@ interface Props {
   studentName?: string;
   isPracticeOnly?: boolean;
   questions: QuizQuestion[];
+  /** Reading lesson: the text the questions are about. */
+  passage?: string;
   onSubmit: (answers: { questionId: number; studentAnswer: string }[]) => void;
   isSubmitting?: boolean;
   result?: QuizAnswerResult[];
@@ -32,13 +33,52 @@ interface Props {
   hideStudentAnswer?: boolean;
 }
 
-const LABELS = ['A', 'B', 'C', 'D'];
+/** The reading text: beside the questions on a wide screen, a panel that folds away above them on a phone. */
+function ReadingPassage({ passage, evidence, className }: { passage: string; evidence: { label: string; text: string }[]; className: string }) {
+  const [open, setOpen] = useState(true);
+  const paragraphs = useMemo(() => markEvidence(passage, evidence), [passage, evidence]);
+  return (
+    <Card padding="none" className={`lg:sticky lg:overflow-y-auto ${className}`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="quiz-passage"
+        onClick={() => setOpen((v) => !v)}
+        className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-left text-sm font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:hidden"
+      >
+        <span className="flex items-center gap-2"><BookOpen className="h-4 w-4 text-primary" aria-hidden="true" /> Bài đọc</span>
+        <span className="flex items-center gap-1 text-xs font-medium text-secondary-foreground">
+          {open ? 'Thu gọn' : 'Mở ra'}
+          <ChevronDown className={`h-4 w-4 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </span>
+      </button>
+      <div id="quiz-passage" className={`allow-dictionary select-text space-y-3 px-4 pb-4 text-base leading-relaxed text-foreground lg:block lg:p-5 ${open ? '' : 'hidden'}`}>
+        <h2 className="hidden text-sm font-semibold lg:block">Bài đọc</h2>
+        {paragraphs.map((pieces, i) => (
+          <p key={i}>
+            {pieces.map((piece, k) =>
+              piece.labels.length ? (
+                <mark key={k} className="bg-success/15 text-foreground underline decoration-success decoration-2 underline-offset-4">
+                  {piece.text}
+                  {piece.ends.length > 0 && <span className="ml-1 inline-block text-xs font-semibold text-success">({piece.ends.join(', ')})</span>}
+                </mark>
+              ) : (
+                piece.text
+              )
+            )}
+          </p>
+        ))}
+      </div>
+    </Card>
+  );
+}
 
 export function MultipleChoiceExercise({
   assignmentId,
   studentName,
   isPracticeOnly = false,
   questions,
+  passage,
   onSubmit,
   isSubmitting,
   result,
@@ -50,6 +90,8 @@ export function MultipleChoiceExercise({
   hideStudentAnswer,
 }: Props) {
   const [selected, setSelected] = useState<Record<number, string>>({});
+  // Typed answers that are not checked yet; they still count when the learner submits.
+  const [typed, setTyped] = useState<Record<number, string>>({});
   const [revealedHints, setRevealedHints] = useState<Set<number>>(new Set());
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
   const hasSubmittedRef = useRef<boolean>(false);
@@ -98,57 +140,40 @@ export function MultipleChoiceExercise({
       markAssignmentDraft(assignmentId, resolved);
     }
   }, [assignmentId, isPracticeOnly, isSubmitted, studentName]);
-  const answered = Object.keys(selected).length;
+  const answerOf = useCallback((q: QuizQuestion) => selected[q.id] || (typed[q.id] ?? '').trim(), [selected, typed]);
+  const answered = questions.filter(answerOf).length;
   const remaining = questions.length - answered;
 
   const handleSubmit = useCallback(() => {
     if (hasSubmittedRef.current || isSubmitting) return;
     hasSubmittedRef.current = true;
-    onSubmit(questions.map((q) => ({ questionId: q.id, studentAnswer: selected[q.id] || '' })));
-  }, [onSubmit, questions, selected, isSubmitting]);
-
-  const autoSubmitEnabled = shouldEnableAutoSubmit({ type: 'multiple_choice' });
-  const {
-    secondsLeft,
-    isActive: isAutoSubmitActive,
-    cancel: cancelAutoSubmit,
-    submitNow,
-  } = useAutoSubmitCountdown({
-    enabled: autoSubmitEnabled,
-    isReady: remaining === 0 && questions.length > 0,
-    isSubmitting: Boolean(isSubmitting),
-    isSubmitted,
-    durationSec: 0,
-    onAutoSubmit: handleSubmit,
-  });
+    onSubmit(questions.map((q) => ({ questionId: q.id, studentAnswer: answerOf(q) })));
+  }, [onSubmit, questions, answerOf, isSubmitting]);
 
   useEffect(() => {
     if (isSubmitted || isSubmitting) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       const key = e.key.toUpperCase();
-      let optIdx = -1;
-      if (['1', 'A'].includes(key)) optIdx = 0;
-      else if (['2', 'B'].includes(key)) optIdx = 1;
-      else if (['3', 'C'].includes(key)) optIdx = 2;
-      else if (['4', 'D'].includes(key)) optIdx = 3;
+      const optIdx = /^[1-9]$/.test(key) ? Number(key) - 1 : /^[A-Z]$/.test(key) ? key.charCodeAt(0) - 65 : -1;
 
       if (optIdx >= 0) {
-        const targetQ = questions.find((q) => !selected[q.id]) || questions[0];
-        if (targetQ && targetQ.options[optIdx]) {
+        const targetQ = questions.find((q) => q.kind !== 'gap' && !selected[q.id]);
+        if (targetQ?.options[optIdx]) {
           markDraftIfNeeded();
-          setSelected((prev) => ({ ...prev, [targetQ.id]: LABELS[optIdx] }));
+          setSelected((prev) => ({ ...prev, [targetQ.id]: optionLetter(optIdx) }));
         }
-      } else if (e.key === 'Enter' && Object.keys(selected).length === questions.length) {
+      } else if (e.key === 'Enter' && remaining === 0 && !['BUTTON', 'A'].includes((e.target as HTMLElement)?.tagName)) {
         handleSubmit();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitted, isSubmitting, questions, selected, handleSubmit, markDraftIfNeeded]);
+  }, [isSubmitted, isSubmitting, questions, selected, remaining, handleSubmit, markDraftIfNeeded]);
 
   const safeResultArray: QuizAnswerResult[] = Array.isArray(result)
     ? result
@@ -168,16 +193,14 @@ export function MultipleChoiceExercise({
     ? questions.filter((question) => String(getResult(question.id)?.studentAnswer ?? '').trim()).length
     : answered;
 
-  const cleanOptionText = (opt: string, label: string) => {
-    if (!opt) return '';
-    const trimmed = opt.trim();
-    const regex = new RegExp(`^${label}\\s*([\\.\\-\\/\\):])\\s*`, 'i');
-    return trimmed.replace(regex, '');
-  };
+  const evidence = useMemo(
+    () => questions.flatMap((q, i) => (q.evidence && (isSubmitted || selected[q.id]) ? [{ label: `Câu ${i + 1}`, text: q.evidence }] : [])),
+    [questions, selected, isSubmitted]
+  );
 
   const correctCount = safeResultArray.filter((r) => r && r.isCorrect).length;
 
-  const scrollToQuestion = (idx: number, offset = 24) => {
+  const scrollToQuestion = (idx: number, offset = passage ? 96 : 24) => {
     const el = document.getElementById(`mc-question-${idx}`);
     if (el) {
       const y = el.getBoundingClientRect().top + window.scrollY - offset;
@@ -190,14 +213,12 @@ export function MultipleChoiceExercise({
     ? 'Đang chấm...'
     : answered < questions.length
       ? `Nộp bài (${answered}/${questions.length})`
-      : isAutoSubmitActive && secondsLeft !== null
-        ? `Nộp ngay (${secondsLeft}s)`
-        : 'Hoàn thành & Nộp bài';
+      : 'Nộp bài';
 
-  const renderQuestionMapGrid = (onSelect?: () => void, offset = 24) => (
+  const renderQuestionMapGrid = (onSelect?: () => void, offset?: number) => (
     <div className="grid grid-cols-5 gap-2">
       {questions.map((q, idx) => {
-        const isAnswered = !!selected[q.id];
+        const isAnswered = !!answerOf(q);
         const qResult = getResult(q.id);
         const isCorrect = qResult?.isCorrect;
 
@@ -214,7 +235,7 @@ export function MultipleChoiceExercise({
           <button
             key={q.id}
             type="button"
-            aria-label={`Câu ${idx + 1} · ${isSubmitted ? (isCorrect ? 'Đúng' : 'Cần xem lại') : (isAnswered ? 'Đã chọn' : 'Chưa chọn')}`}
+            aria-label={`Câu ${idx + 1} · ${isSubmitted ? (isCorrect ? 'Đúng' : 'Cần xem lại') : (isAnswered ? 'Đã trả lời' : 'Chưa trả lời')}`}
             onClick={() => {
               scrollToQuestion(idx, offset);
               onSelect?.();
@@ -228,21 +249,24 @@ export function MultipleChoiceExercise({
     </div>
   );
 
+  // With a passage the screen is split in two, so the question map moves behind the "Sơ đồ" button at every width.
+  const showRail = !hideSidebar && !passage;
+
   return (
     <>
       {/* Sticky Mobile Status Bar */}
       {!hideSidebar && (
-        <div className="sticky top-14 z-30 lg:hidden mb-4 bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-3">
+        <div className={`sticky top-14 z-30 mb-4 bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-3 ${passage ? 'lg:top-2' : 'lg:hidden'}`}>
           <div className="flex flex-col min-w-0 flex-1 gap-1.5">
             <div className="flex items-center justify-between text-xs tabular-nums">
               <span className="font-semibold text-foreground">
-                {completedCount}/{questions.length} câu đã chọn
+                {completedCount}/{questions.length} câu đã trả lời
               </span>
               {!isSubmitted && (
                 <ExerciseTimer isRunning={true} className="!p-0 !border-0 !bg-transparent text-xs" />
               )}
             </div>
-            <Progress value={completedCount} max={Math.max(1, questions.length)} aria-valuenow={completedCount} aria-label="Số câu đã chọn đáp án" />
+            <Progress value={completedCount} max={Math.max(1, questions.length)} aria-valuenow={completedCount} aria-label="Số câu đã trả lời" />
           </div>
 
           <Button
@@ -257,9 +281,16 @@ export function MultipleChoiceExercise({
         </div>
       )}
 
-      <div className={hideSidebar ? 'space-y-5' : 'grid grid-cols-1 lg:grid-cols-4 gap-6 items-start'}>
+      <div className={showRail ? 'grid grid-cols-1 lg:grid-cols-4 gap-6 items-start' : passage ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-start' : 'space-y-5'}>
+        {passage && (
+          <ReadingPassage
+            passage={passage}
+            evidence={evidence}
+            className={hideSidebar ? 'lg:top-6 lg:max-h-[calc(100dvh-3rem)]' : 'lg:top-24 lg:max-h-[calc(100dvh-7rem)]'}
+          />
+        )}
         {/* Left Sidebar (Desktop Only) */}
-        {!hideSidebar && (
+        {showRail && (
           <div className="hidden lg:block lg:col-span-1 lg:sticky lg:top-6 z-20 space-y-4 self-start">
             {!isSubmitted && (
               <Card padding="sm" className="flex items-center justify-between">
@@ -275,7 +306,7 @@ export function MultipleChoiceExercise({
                   {completedCount}/{questions.length}
                 </span>
               </div>
-              <Progress value={completedCount} max={Math.max(1, questions.length)} aria-valuenow={completedCount} aria-label="Số câu đã chọn đáp án" />
+              <Progress value={completedCount} max={Math.max(1, questions.length)} aria-valuenow={completedCount} aria-label="Số câu đã trả lời" />
               {renderQuestionMapGrid()}
             </Card>
 
@@ -293,7 +324,7 @@ export function MultipleChoiceExercise({
                 </Button>
                 {remaining > 0 && (
                   <p className="text-xs text-warning text-center font-medium tabular-nums">
-                    Còn {remaining} câu chưa chọn đáp án
+                    Còn {remaining} câu chưa trả lời
                   </p>
                 )}
               </div>
@@ -302,8 +333,8 @@ export function MultipleChoiceExercise({
         )}
 
         {/* Right Content */}
-        <div className={hideSidebar ? 'space-y-4' : 'lg:col-span-3 space-y-4 w-full order-first lg:order-last'}>
-          <section className={`items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 ${isSubmitted ? 'flex' : 'hidden sm:flex'}`}>
+        <div className={showRail ? 'lg:col-span-3 space-y-4 w-full order-first lg:order-last' : 'min-w-0 space-y-4'}>
+          <section className={`items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 ${isSubmitted ? 'flex' : passage ? 'hidden' : 'hidden sm:flex'}`}>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
               <KeyRound className="h-5 w-5" aria-hidden="true" />
             </span>
@@ -330,7 +361,10 @@ export function MultipleChoiceExercise({
           {questions.map((q, idx) => {
             const qResult = getResult(q.id);
             const hasAnsweredLocal = !!selected[q.id];
-            const localIsCorrect = selected[q.id] === q.answer;
+            const gap = q.kind === 'gap';
+            const answerLetter = (q.answer ?? '').trim().toUpperCase();
+            const answerIdx = /^[A-Z]$/.test(answerLetter) ? answerLetter.charCodeAt(0) - 65 : -1;
+            const localIsCorrect = quizAnswerMatches(q, selected[q.id] ?? '');
             const isCorrect = hideStudentAnswer ? true : isSubmitted ? qResult?.isCorrect : localIsCorrect;
             const showAnswer = isSubmitted || hasAnsweredLocal;
 
@@ -369,7 +403,7 @@ export function MultipleChoiceExercise({
                 }`}
               >
                 <div className="border-b border-border bg-surface-elevated/65 px-4 py-2 text-xs font-semibold text-secondary-foreground md:px-5">
-                  Câu {idx + 1} · {showAnswer ? (isCorrect ? 'Đúng' : 'Cần xem lại') : 'Chọn chìa khóa'}
+                  Câu {idx + 1} · {showAnswer ? (isCorrect ? 'Đúng' : 'Cần xem lại') : gap ? 'Điền đáp án' : 'Chọn chìa khóa'}
                 </div>
                 <div className="p-4 md:p-5 space-y-4">
                   <div className="flex items-start gap-3">
@@ -440,51 +474,86 @@ export function MultipleChoiceExercise({
                     )}
                   </div>
 
-                  {/* Options */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {q.options.map((opt, optIdx) => {
-                      const label = LABELS[optIdx];
-                      const isChosen = hideStudentAnswer
-                        ? false
-                        : isSubmitted
-                          ? String(qResult?.studentAnswer).trim().toUpperCase() === label
-                          : selected[q.id] === label;
-                      const isCorrectOpt = showAnswer && q.answer.toUpperCase() === label;
+                  {/* Answer */}
+                  {gap && !showAnswer && (
+                    <form
+                      className="flex gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const value = (typed[q.id] ?? '').trim();
+                        if (value) setSelected((prev) => ({ ...prev, [q.id]: value }));
+                      }}
+                    >
+                      <Input
+                        value={typed[q.id] ?? ''}
+                        onChange={(e) => {
+                          markDraftIfNeeded();
+                          setTyped((prev) => ({ ...prev, [q.id]: e.target.value }));
+                        }}
+                        aria-label={`Trả lời câu ${idx + 1}`}
+                        placeholder="Gõ đáp án"
+                        autoComplete="off"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        className="min-w-0 text-base md:h-11"
+                      />
+                      <Button type="submit" variant="secondary" disabled={!(typed[q.id] ?? '').trim()} className="min-h-11 shrink-0">
+                        Kiểm tra
+                      </Button>
+                    </form>
+                  )}
+                  {gap && showAnswer && !hideStudentAnswer && (
+                    <p className="text-sm text-secondary-foreground">
+                      Em trả lời: <span className="break-words font-semibold text-foreground">{(isSubmitted ? qResult?.studentAnswer : selected[q.id]) || '(bỏ trống)'}</span>
+                    </p>
+                  )}
+                  {!gap && (
+                    <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${passage ? 'lg:grid-cols-1' : ''}`}>
+                      {q.options.map((opt, optIdx) => {
+                        const label = optionLetter(optIdx);
+                        const isChosen = hideStudentAnswer
+                          ? false
+                          : isSubmitted
+                            ? String(qResult?.studentAnswer).trim().toUpperCase() === label
+                            : selected[q.id] === label;
+                        const isCorrectOpt = showAnswer && optIdx === answerIdx;
 
-                      let cls =
-                        'border border-border bg-rail text-secondary-foreground hover:border-border-strong hover:text-foreground cursor-pointer';
-                      if (!showAnswer && isChosen)
-                        cls = 'border-2 border-primary bg-primary/15 text-foreground font-semibold cursor-pointer';
-                      if (showAnswer && isCorrectOpt)
-                        cls = 'border border-success bg-success/15 text-success font-semibold cursor-default';
-                      if (showAnswer && isChosen && !isCorrectOpt)
-                        cls = 'border border-destructive bg-destructive/10 text-destructive line-through cursor-default';
-                      if (showAnswer && !isChosen && !isCorrectOpt)
-                        cls = 'border border-border/50 bg-rail/60 text-muted-foreground cursor-default';
+                        let cls =
+                          'border border-border bg-rail text-secondary-foreground hover:border-border-strong hover:text-foreground cursor-pointer';
+                        if (!showAnswer && isChosen)
+                          cls = 'border-2 border-primary bg-primary/15 text-foreground font-semibold cursor-pointer';
+                        if (showAnswer && isCorrectOpt)
+                          cls = 'border border-success bg-success/15 text-success font-semibold cursor-default';
+                        if (showAnswer && isChosen && !isCorrectOpt)
+                          cls = 'border border-destructive bg-destructive/10 text-destructive line-through cursor-default';
+                        if (showAnswer && !isChosen && !isCorrectOpt)
+                          cls = 'border border-border/50 bg-rail/60 text-muted-foreground cursor-default';
 
-                      return (
-                        <button
-                          key={optIdx}
-                          type="button"
-                          onClick={() => {
-                            if (!showAnswer) {
-                              markDraftIfNeeded();
-                              setSelected((prev) => ({ ...prev, [q.id]: label }));
-                            }
-                          }}
-                          disabled={showAnswer}
-                          aria-pressed={isChosen}
-                          className={`allow-dictionary min-h-12 flex items-center gap-3 px-3 py-2.5 rounded-md text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${cls}`}
-                        >
-                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-sm border border-current bg-surface font-mono text-xs font-bold">
-                            {label}
-                          </span>
-                          <span className="min-w-0 flex-1 break-words leading-snug">{cleanOptionText(opt, label)}</span>
-                          {isCorrectOpt && <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                        return (
+                          <button
+                            key={optIdx}
+                            type="button"
+                            onClick={() => {
+                              if (!showAnswer) {
+                                markDraftIfNeeded();
+                                setSelected((prev) => ({ ...prev, [q.id]: label }));
+                              }
+                            }}
+                            disabled={showAnswer}
+                            aria-pressed={isChosen}
+                            className={`allow-dictionary min-h-12 flex items-center gap-3 px-3 py-2.5 rounded-md text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${cls}`}
+                          >
+                            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-sm border border-current bg-surface font-mono text-xs font-bold">
+                              {label}
+                            </span>
+                            <span className="min-w-0 flex-1 break-words leading-snug">{cleanOptionText(opt, label)}</span>
+                            {isCorrectOpt && <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {/* Explanation */}
                   {showAnswer && (
@@ -493,10 +562,12 @@ export function MultipleChoiceExercise({
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>Đáp án đúng:</span>
                         <span className="font-semibold text-foreground">
-                          {q.answer.toUpperCase()}.{' '}
-                          {cleanOptionText(q.options[LABELS.indexOf(q.answer.toUpperCase())] || '', q.answer.toUpperCase())}
+                          {gap ? [q.answer, ...(q.accept ?? [])].join(' / ') : `${answerLetter}. ${cleanOptionText(q.options[answerIdx], answerLetter)}`}
                         </span>
                       </div>
+
+                      {/* On a phone the marked passage is off screen. */}
+                      {passage && q.evidence && <p className="text-secondary-foreground lg:hidden">Dẫn chứng: “{q.evidence}”</p>}
 
                       {q.explanation && (
                         <div className="pt-2 border-t border-border space-y-1.5">
@@ -519,16 +590,6 @@ export function MultipleChoiceExercise({
           })}
 
           {!isSubmitted && (
-            <AutoSubmitCountdownBanner
-              secondsLeft={secondsLeft}
-              isActive={isAutoSubmitActive}
-              isSubmitting={isSubmitting}
-              onSubmitNow={submitNow}
-              onCancel={cancelAutoSubmit}
-            />
-          )}
-
-          {!isSubmitted && (
             <div className="flex justify-center pt-1">
               <KeyboardShortcutGuide
                 shortcuts={[
@@ -540,7 +601,7 @@ export function MultipleChoiceExercise({
           )}
 
           {!isSubmitted && (
-            <div className="pt-4 border-t border-border space-y-2 lg:hidden">
+            <div className={`pt-4 border-t border-border space-y-2 ${passage ? '' : 'lg:hidden'}`}>
               <Button
                 onClick={handleSubmit}
                 disabled={isSubmitting || answered === 0}
@@ -553,7 +614,7 @@ export function MultipleChoiceExercise({
               </Button>
               {remaining > 0 && (
                 <p className="text-xs text-warning text-center font-medium tabular-nums">
-                  Còn {remaining} câu chưa chọn đáp án
+                  Còn {remaining} câu chưa trả lời
                 </p>
               )}
             </div>
@@ -567,7 +628,7 @@ export function MultipleChoiceExercise({
           open={isMobileMapOpen}
           onClose={() => setIsMobileMapOpen(false)}
           title="Sơ đồ câu hỏi"
-          description={`Đã chọn đáp án ${completedCount}/${questions.length} câu.`}
+          description={`Đã trả lời ${completedCount}/${questions.length} câu.`}
           footer={
             !isSubmitted ? (
               <Button

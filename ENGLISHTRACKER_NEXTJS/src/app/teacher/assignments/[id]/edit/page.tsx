@@ -264,7 +264,7 @@ export default function EditAssignmentPage() {
       {/* Form */}
       <Card padding="lg">
         {assignment.type === 'vocab_context' && <VocabForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
-        {assignment.type === 'multiple_choice' && <QuizForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
+        {assignment.type === 'multiple_choice' && <QuizForm onSave={handleSave} isSaving={isSaving} initialData={assignment} onReadingChange={(reading) => setSkill(reading ? 'Reading' : 'Grammar')} />}
         {assignment.type === 'rewrite_vocab' && <RewriteVocabForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
         {assignment.type === 'dictation' && <LessonForm key="dictation" kind="dictation" onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
         {assignment.type === 'vocabulary' && <VocabularyForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}

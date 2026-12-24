@@ -243,6 +243,24 @@ class AssignmentServiceTest {
         assertNull(res.progressByAssignment().get("h1"));
     }
 
+    @Test
+    void anEmptyLinkedQuizRemovesTheLinkAndALeftOutOneKeepsIt() {
+        AssignmentEntity pdf = grammar("pdf-1", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        pdf.setLinkedAssignmentId("quiz-1");
+        when(assignments.findById("pdf-1")).thenReturn(Optional.of(pdf));
+        when(assignments.save(any(AssignmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.update("pdf-1", linkRequest(null));
+        assertEquals("quiz-1", pdf.getLinkedAssignmentId());
+        service.update("pdf-1", linkRequest(""));
+        assertNull(pdf.getLinkedAssignmentId(), "the column is a foreign key, so it must be null and not blank");
+    }
+
+    private static AssignmentUpsertRequest linkRequest(String linkedAssignmentId) {
+        return new AssignmentUpsertRequest(null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, linkedAssignmentId, null, null, null, null, null);
+    }
+
     private static AssignmentEntity grammar(String id, boolean hidden, Instant createdAt) {
         AssignmentEntity a = new AssignmentEntity();
         a.setId(id);

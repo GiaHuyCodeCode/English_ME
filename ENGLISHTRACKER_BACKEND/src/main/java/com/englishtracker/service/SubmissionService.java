@@ -569,12 +569,13 @@ public class SubmissionService {
                     String qId = String.valueOf(q.getOrDefault("id", ""));
                     String ans = String.valueOf(q.getOrDefault("answer", ""));
                     String explanation = String.valueOf(q.getOrDefault("explanation", ""));
-                    String area = q.get("knowledgeArea") != null ? String.valueOf(q.get("knowledgeArea")) : "Khác";
+                    String area = String.valueOf(q.getOrDefault("knowledgeArea", "")).trim();
+                    if (area.isEmpty() || "null".equals(area)) area = "Khác";
                     String studentAns = incoming.stream()
                             .filter(i -> qId.equals(String.valueOf(i.getOrDefault("questionId", i.getOrDefault("id", "")))))
                             .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
                             .findFirst().orElse("");
-                    boolean ok = studentAns.trim().equalsIgnoreCase(ans.trim());
+                    boolean ok = "gap".equals(q.get("kind")) ? gapAnswerMatches(q, studentAns) : studentAns.trim().equalsIgnoreCase(ans.trim());
                     if (ok) correct++;
                     else wrongAreas.merge(area, 1, Integer::sum);
 
@@ -698,6 +699,20 @@ public class SubmissionService {
             return accepted.stream().anyMatch(x -> typed.equals(normalizeAnswer(String.valueOf(x))));
         }
         return false;
+    }
+
+    static boolean gapAnswerMatches(Map<String, Object> question, String studentAnswer) {
+        String typed = normalizeGapAnswer(studentAnswer);
+        if (typed.isEmpty()) return false;
+        if (typed.equals(normalizeGapAnswer(String.valueOf(question.getOrDefault("answer", ""))))) return true;
+        return question.get("accept") instanceof List<?> accepted
+                && accepted.stream().anyMatch(x -> typed.equals(normalizeGapAnswer(String.valueOf(x))));
+    }
+
+    /** Same rule as `normalizeGapAnswer` in the web app. Apostrophes, hyphens and accents count, so "its" is not "it's". */
+    private static String normalizeGapAnswer(String s) {
+        return s.replaceAll("[\\u2018\\u2019]", "'").toLowerCase(Locale.ROOT)
+                .replaceAll("[ \t\n\r\\u00a0]+", " ").replaceAll("[ .!?]+$", "").trim();
     }
 
     /** Same rule as `normalizeAnswer` in the web app: lower case, letters and digits only, single spaces. */

@@ -279,7 +279,7 @@ export default function StudentReviewPage() {
         <div className={cn('space-y-6', showSidebarMap ? 'lg:col-span-9' : 'lg:col-span-12')}>
           {submission.feedback && (
             <Card className="border-warning/40 bg-warning/8 space-y-1.5">
-              <p className="text-xs font-semibold text-warning">Nhận xét từ giáo viên</p>
+              <p className="text-xs font-semibold text-warning">{assignment.type === 'multiple_choice' ? 'Nhận xét bài làm' : 'Nhận xét từ giáo viên'}</p>
               <p className="text-sm text-foreground whitespace-pre-line leading-relaxed">{submission.feedback}</p>
             </Card>
           )}
@@ -302,6 +302,7 @@ export default function StudentReviewPage() {
           {assignment.type === 'multiple_choice' && assignment.questions && (
             <MultipleChoiceExercise
               questions={assignment.questions}
+              passage={assignment.passage || undefined}
               onSubmit={() => {}}
               isSubmitting={false}
               result={submission.quizAnswers}

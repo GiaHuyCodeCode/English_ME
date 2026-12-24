@@ -14,21 +14,26 @@ export function GrammarPdfForm({
   isSaving,
   initialData,
 }: {
-  onSave: (d: { title: string; pdfUrl: string; linkedAssignmentId?: string }) => void;
+  onSave: (d: { title: string; pdfUrl: string; linkedAssignmentId: string; passage?: string }) => void;
   isSaving: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   initialData?: any;
 }) {
   let initPdfUrl = initialData?.pdfUrl || '';
   let initLinkedId = initialData?.linkedAssignmentId || '';
-  if (!initPdfUrl && initialData?.passage) {
+  // Old lessons keep the link inside `passage`, where it would win over the fields saved here.
+  let hasLegacyPassage = false;
+  if (initialData?.passage) {
     try {
       const parsed =
         typeof initialData.passage === 'string'
           ? JSON.parse(initialData.passage)
           : initialData.passage;
-      if (parsed?.pdfUrl) initPdfUrl = parsed.pdfUrl;
-      if (parsed?.linkedAssignmentId) initLinkedId = parsed.linkedAssignmentId;
+      if (parsed?.pdfUrl) {
+        hasLegacyPassage = true;
+        initPdfUrl = parsed.pdfUrl;
+        if (parsed.linkedAssignmentId) initLinkedId = parsed.linkedAssignmentId;
+      }
     } catch { }
   }
 
@@ -91,7 +96,9 @@ export function GrammarPdfForm({
     onSave({
       title: title.trim(),
       pdfUrl: pdfUrl.trim(),
-      linkedAssignmentId: linkedAssignmentId || undefined,
+      // "" removes the link; leaving the field out would keep the old one.
+      linkedAssignmentId,
+      ...(hasLegacyPassage ? { passage: '' } : {}),
     });
   };
 
