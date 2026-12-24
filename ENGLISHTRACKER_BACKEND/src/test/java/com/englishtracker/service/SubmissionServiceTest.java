@@ -21,6 +21,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -465,10 +466,108 @@ class SubmissionServiceTest {
                     c.get("text").asText(), null, null, null, null, null, null, null, null));
             assertEquals(c.get("found").asBoolean() ? 100 : 0, saved.getScore(), c.toString());
         }
+        for (JsonNode c : cases.get("essays")) {
+            Map<String, Object> essay = new HashMap<>(Map.of("words", c.has("words") ? List.of(new ObjectMapper().convertValue(c.get("words"), String[].class)) : List.of()));
+            if (c.has("minWords")) essay.put("minWords", c.get("minWords").asInt());
+            assertEquals(c.get("count").asInt(), WritingGrading.wordCount(c.get("text").asText()), c.toString());
+            assertEquals(c.get("accuracy").asInt(), WritingGrading.completion(essay, c.get("text").asText()), c.toString());
+        }
+        for (JsonNode c : cases.get("bands")) assertEquals(c.get(1).asDouble(), WritingGrading.halfBand(c.get(0).asDouble()), c.toString());
         for (JsonNode c : cases.get("meanings")) {
             Map<String, Object> keyword = Map.of("answer", c.get("answer").asText(), "accept", accept(c));
             assertEquals(c.get("ok").asBoolean(), SubmissionService.meaningMatches(keyword, c.get("typed").asText()), c.toString());
         }
+    }
+
+    private static AssignmentEntity essayLesson() {
+        AssignmentEntity a = mcAssignment("e-1", false, Instant.now().minusSeconds(3600));
+        a.setType("rewrite_vocab");
+        a.setQuestions(List.of(
+                Map.of("id", 1, "question", "Task 2", "answer", "", "essay", Map.of("exam", "IELTS", "part", "task2", "minWords", 4)),
+                Map.of("id", 2, "question", "Look", "answer", "", "essay", Map.of("exam", "TOEIC", "part", "picture", "words", List.of("box")))));
+        return a;
+    }
+
+    private static SubmitRequest essays(String first, String second, Map<String, Object> details) {
+        return new SubmitRequest("e-1", null, null, 100, 60_000, null, null,
+                List.of(Map.of("questionId", 1, "studentAnswer", first, "seconds", 90), Map.of("questionId", 2, "studentAnswer", second)),
+                null, null, null, null, "Band 9!", details, null, null, null);
+    }
+
+    private static final Map<String, Object> BANDS = Map.of("ta", 6, "cc", 6.5, "lr", 6, "gra", 6.5);
+
+    private static Map<String, Object> bandsFor(String text) {
+        Map<String, Object> mark = new HashMap<>(BANDS);
+        mark.put("studentAnswer", text);
+        return mark;
+    }
+
+    @Test
+    void anEssayGetsOnlyACompletionScoreAndTheLearnerCannotSendAMark() {
+        Map<String, Object> forged = Map.of("writing", Map.of("marks", Map.of("1", Map.of("overall", 9))));
+        var saved = submitted(essayLesson(), essays("one two", "a box", forged));
+        assertEquals(75, saved.getScore());
+        assertEquals(2, saved.getQuizAnswers().get(0).get("wordCount"));
+        assertEquals(90, saved.getQuizAnswers().get(0).get("seconds"));
+        assertNull(saved.getDetails());
+        assertNull(saved.getFeedback());
+    }
+
+    @Test
+    void theTeacherMarksEssaysWithoutChangingTheScoreAndOnlyTheTextThatWasRead() throws Exception {
+        var saved = submitted(essayLesson(), essays("one two", "a box", null));
+        UUID id = UUID.randomUUID();
+        when(submissions.findById(id)).thenReturn(Optional.of(saved));
+
+        service.updateScoreOrDate(id, grading(Map.of("1", bandsFor("one two"), "2", Map.of("score", 3, "studentAnswer", "a box")), " Tốt "));
+        assertEquals(75, saved.getScore());
+        assertEquals("Tốt", saved.getFeedback());
+        assertEquals(Map.of("writing", Map.of("marks", Map.of(
+                "1", Map.of("ta", 6.0, "cc", 6.5, "lr", 6.0, "gra", 6.5, "overall", 6.5),
+                "2", Map.of("score", 3, "max", 3)))), saved.getDetails());
+
+        for (Map<String, Object> bad : List.<Map<String, Object>>of(Map.of("score", 4), Map.of("score", -1), Map.of("score", 1.5), Map.of("score", "3"), Map.of())) {
+            Map<String, Object> mark = new HashMap<>(bad);
+            mark.put("studentAnswer", "a box");
+            assertThrows(ApiException.class, () -> service.updateScoreOrDate(id, grading(Map.of("2", mark), null)), bad.toString());
+        }
+        assertEquals("WRITING_CHANGED", assertThrows(ApiException.class,
+                () -> service.updateScoreOrDate(id, grading(Map.of("1", bandsFor("an older text")), null))).getCode());
+        assertThrows(ApiException.class, () -> service.updateScoreOrDate(id, grading(Map.of("9", bandsFor("")), null)));
+
+        var rule = com.englishtracker.controller.SubmissionController.class
+                .getMethod("update", UUID.class, com.englishtracker.dto.SubmissionDtos.UpdateSubmissionRequest.class)
+                .getAnnotation(org.springframework.security.access.prepost.PreAuthorize.class);
+        assertEquals("hasRole('ADMIN')", rule.value(), "learners cannot mark");
+    }
+
+    private static com.englishtracker.dto.SubmissionDtos.UpdateSubmissionRequest grading(Map<String, Map<String, Object>> marks, String feedback) {
+        return new com.englishtracker.dto.SubmissionDtos.UpdateSubmissionRequest(null, null, marks, feedback);
+    }
+
+    @Test
+    void aRetakeKeepsTheBestScoreButTheNewestEssaysAndDropsTheMarkOfAChangedText() {
+        AssignmentEntity a = essayLesson();
+        StudentEntity st = student("An");
+        SubmissionEntity best = submitted(a, essays("one two three four", "a box", null));
+        assertEquals(100, best.getScore());
+        best.setId(UUID.randomUUID());
+        best.setDetails(Map.of("writing", Map.of("marks", Map.of("1", Map.of("overall", 6.5), "2", Map.of("score", 3, "max", 3)))));
+        best.setFeedback("Tốt");
+        best.setUpdatedAt(Instant.now());
+        when(studentService.resolveRequired(st.getId(), null)).thenReturn(st);
+        when(submissions.findByAssignmentIdAndStudentId("e-1", st.getId())).thenReturn(Optional.of(best));
+
+        // Handed in right after the teacher saved a mark: still a new text, not a double click.
+        var same = service.submit(essays("one two three four", "a box", null), st.getId(), false, null);
+        assertEquals("Tốt", same.feedback());
+
+        var dto = service.submit(essays("new text", "a box", null), st.getId(), false, null);
+        assertEquals("KEPT_BEST", dto.attemptOutcome());
+        assertEquals(100, dto.score());
+        assertEquals("new text", dto.quizAnswers().get(0).get("studentAnswer"));
+        assertEquals(Map.of("writing", Map.of("marks", Map.of("2", Map.of("score", 3, "max", 3)))), dto.details());
+        assertNull(dto.feedback(), "the comment was about the old text");
     }
 
     private static List<String> accept(JsonNode c) {

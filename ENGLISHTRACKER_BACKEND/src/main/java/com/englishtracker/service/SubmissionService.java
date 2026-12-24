@@ -3,7 +3,6 @@ package com.englishtracker.service;
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.common.FuzzyMatchUtils;
-import com.englishtracker.common.SentenceScoring;
 import com.englishtracker.dto.SubmissionDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.DailyTrackingEntity;
@@ -158,7 +157,8 @@ public class SubmissionService {
         if (existingOpt.isPresent() && session == null) {
             SubmissionEntity existing = existingOpt.get();
             long diffMs = Duration.between(existing.getUpdatedAt(), now).toMillis();
-            if (diffMs >= 0 && diffMs < 5000 && !existing.isTeacherSynced()) {
+            if (diffMs >= 0 && diffMs < 5000 && !existing.isTeacherSynced()
+                    && !WritingGrading.hasEssay(assignment)) { // a new essay must not be dropped because the teacher just marked the old one
                 return toDto(existing);
             }
         }
@@ -171,7 +171,7 @@ public class SubmissionService {
                 details.remove("ghostSessionId");
                 details.remove("vocabularyMode");
                 candidate.setDetails(details);
-            } else if (req.details() != null) {
+            } else if (req.details() != null && !"rewrite_vocab".equals(assignment.getType())) { // there `details` holds the teacher's marks
                 candidate.setDetails(req.details());
             }
             scoreAndPopulate(candidate, assignment, req, null);
@@ -185,6 +185,9 @@ public class SubmissionService {
             candidate.setVocabAnswers(vocabularyAnswers(session));
         }
 
+        boolean essays = WritingGrading.hasEssay(assignment);
+        if (essays && existingOpt.isPresent()) WritingGrading.carryMarks(existingOpt.get(), candidate);
+
         int newScore = candidate.getScore();
         int newDurationMs = candidate.getDurationMs();
         boolean hadRealPrev = existingOpt.isPresent()
@@ -196,6 +199,7 @@ public class SubmissionService {
                     || (newScore == existing.getScore() && newDurationMs > 0 && newDurationMs < existing.getDurationMs());
             if (!isBetter) {
                 existing.setAttemptCount(existing.getAttemptCount() + 1);
+                if (essays) WritingGrading.keepNewestEssays(existing, candidate);
                 existing = submissionRepository.save(existing);
                 cacheIdempotency(session, idempotencyKey, student.getId(), existing.getId());
                 return toDto(existing, "KEPT_BEST", newScore, newDurationMs).withReward(reward);
@@ -356,6 +360,7 @@ public class SubmissionService {
             vocabularyService.recalculateForStudent(studentId);
             return toDto(sub);
         }
+        if (req.marks() != null) WritingGrading.mark(sub, req.marks(), req.feedback());
         sub = submissionRepository.save(sub);
         return toDto(sub);
     }
@@ -509,11 +514,8 @@ public class SubmissionService {
                 sub.setQuizAnswers(ans);
             }
             case "rewrite_vocab" -> {
-                if (isSentenceWriting(a)) {
-                    sub.setQuizAnswers(a.getQuestions().stream().map(q -> {
-                        String answer = String.valueOf(q.getOrDefault("answer", ""));
-                        return sentenceResult(q, answer, new SentenceScoring.Best(100, answer));
-                    }).toList());
+                if (WritingGrading.hasTasks(a)) {
+                    sub.setQuizAnswers(WritingGrading.synced(a));
                     return;
                 }
                 List<String> words = (a.getKeywords() != null ? a.getKeywords() : List.<Map<String, Object>>of())
@@ -610,8 +612,8 @@ public class SubmissionService {
                 sub.setFeedback(req.feedback() != null ? req.feedback() : "Chúc mừng bạn đã đọc xong tài liệu ngữ pháp!");
             }
             case "rewrite_vocab" -> {
-                if (isSentenceWriting(a)) {
-                    gradeSentences(sub, a, req.quizAnswers());
+                if (WritingGrading.hasTasks(a)) {
+                    WritingGrading.grade(sub, a, req.quizAnswers());
                     return;
                 }
                 String text = req.rewriteText();
@@ -706,44 +708,8 @@ public class SubmissionService {
     /** Every meaning of a context word counts; same rule as `meaningMatches` in the web app. */
     static boolean meaningMatches(Map<String, Object> keyword, String studentAnswer) {
         return FuzzyMatchUtils.isFuzzyMatch(studentAnswer, String.valueOf(keyword.getOrDefault("answer", "")), 0.8)
-                || acceptedAnswers(keyword).stream().anyMatch(x -> FuzzyMatchUtils.isFuzzyMatch(studentAnswer, x, 0.8));
-    }
-
-    private static List<String> acceptedAnswers(Map<String, Object> item) {
-        return item.get("accept") instanceof List<?> list ? list.stream().map(String::valueOf).toList() : List.of();
-    }
-
-    /** Sentence writing: scored from the lesson's answers, never from a score the client sends. */
-    private void gradeSentences(SubmissionEntity sub, AssignmentEntity a, List<Map<String, Object>> incoming) {
-        List<Map<String, Object>> graded = new ArrayList<>();
-        int sum = 0;
-        for (Map<String, Object> q : a.getQuestions()) {
-            String qId = String.valueOf(q.getOrDefault("id", ""));
-            String typed = (incoming != null ? incoming : List.<Map<String, Object>>of()).stream()
-                    .filter(i -> qId.equals(String.valueOf(i.getOrDefault("questionId", ""))))
-                    .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
-                    .findFirst().orElse("");
-            SentenceScoring.Best best = SentenceScoring.best(typed, String.valueOf(q.getOrDefault("answer", "")), acceptedAnswers(q));
-            sum += best.accuracy();
-            graded.add(sentenceResult(q, typed, best));
-        }
-        sub.setScore(clampScore((int) Math.round((double) sum / graded.size())));
-        sub.setQuizAnswers(graded);
-    }
-
-    private static Map<String, Object> sentenceResult(Map<String, Object> q, String typed, SentenceScoring.Best best) {
-        Map<String, Object> item = new LinkedHashMap<>();
-        item.put("questionId", q.get("id"));
-        item.put("question", String.valueOf(q.getOrDefault("question", "")));
-        item.put("studentAnswer", typed);
-        item.put("accuracy", best.accuracy());
-        item.put("isCorrect", best.accuracy() == 100);
-        item.put("correctAnswer", best.model());
-        return item;
-    }
-
-    private static boolean isSentenceWriting(AssignmentEntity a) {
-        return a.getQuestions() != null && !a.getQuestions().isEmpty();
+                || (keyword.get("accept") instanceof List<?> accepted
+                && accepted.stream().anyMatch(x -> FuzzyMatchUtils.isFuzzyMatch(studentAnswer, String.valueOf(x), 0.8)));
     }
 
     static boolean comprehensionAnswerMatches(Map<String, Object> question, String studentAnswer) {
