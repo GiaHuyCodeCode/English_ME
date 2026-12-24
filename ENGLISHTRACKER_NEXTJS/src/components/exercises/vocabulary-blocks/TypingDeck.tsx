@@ -159,8 +159,8 @@ interface TypingDeckProps {
   onChange: (value: string) => void;
   onAction: () => void;
   onHint: () => void;
-  /** Reads the word out; left out while the sound would give the answer away. */
-  onListen?: () => void;
+  /** Reads the word out. */
+  onListen: () => void;
   onFocus: () => void;
   onBlur: () => void;
   /** Props that make a button act without taking the focus (and the phone keyboard) away from the input. */
@@ -182,11 +182,9 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
       <div className={styles.prompt}>
         <div className={styles.head}>
           <p className={styles.meaning}>{card.meaning}</p>
-          {onListen && (
-            <button type="button" className={styles.listen} aria-label="Nghe lại" title="Nghe lại (Ctrl)" aria-keyshortcuts="Control" {...keepFocus(onListen)}>
-              <Volume2 size={22} aria-hidden="true" />
-            </button>
-          )}
+          <button type="button" className={styles.listen} aria-label="Nghe lại" title="Nghe lại (Ctrl)" aria-keyshortcuts="Control" {...keepFocus(onListen)}>
+            <Volume2 size={22} aria-hidden="true" />
+          </button>
         </div>
         <p className={styles.sentence} lang="en">
           {card.sentence.map((part, idx) => (

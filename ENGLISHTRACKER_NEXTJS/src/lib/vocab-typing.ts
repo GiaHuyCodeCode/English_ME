@@ -72,10 +72,6 @@ export const START: TypingState = { step: 'ask', hint: 0, misses: 0, result: nul
 
 export const isAsking = (state: TypingState) => state.step === 'ask' || state.step === 'retry';
 
-/** Whether the word may be read out: in the "after" mode only once it is on screen, or the sound would give it away. */
-export const canHear = (state: TypingState, mode: 'before' | 'after') =>
-  mode === 'before' || state.step === 'wrong_shown' || state.step === 'revealed' || state.step === 'correct';
-
 export function submitAnswer(state: TypingState, result: AnswerResult): TypingState {
   if (!isAsking(state)) return state;
   if (result.kind === 'correct') return { ...state, step: 'correct', result };
