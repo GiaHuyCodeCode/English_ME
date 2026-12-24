@@ -161,7 +161,7 @@ test('while the director says the weapons touch, both are painted touching', () 
     // While the student types, steel meets steel at least every second and a half; with nobody typing they also dodge and taunt.
     if (at(0).moment !== 'parry') assert.ok(blows >= (at(0).keys ? 40 : 18), `${blows} in a minute`);
   }
-  for (const act of ['rebound', 'cross', 'block', 'ward', 'lock', 'recoil', 'shove', 'loom', 'brace']) assert.ok(seen.has(act), act);
+  for (const act of ['rebound', 'cross', 'block', 'ward', 'lock', 'recoil', 'shove']) assert.ok(seen.has(act), act);
 });
 
 test('no snippet plays twice running, and each lasts two to four seconds', () => {
@@ -257,18 +257,23 @@ test('tempo: full speed in a clash, half while the word is read, a fifth in a de
   assert.equal(rateOf({ moment: 'notch2' }), 1);
 });
 
-test('the parry: the weapon comes closer as the time runs out, and never backs off', () => {
-  let gap = Infinity;
-  run(createDuel(() => 0.2), 6000, (t) => ({ moment: 'parry', spent: t / 6000 }), (s, t) => {
-    if (t < 400) return;
+test('the parry: the boss gathers on its own spot and never rushes in', () => {
+  run(createDuel(() => 0.2), 6000, (t) => ({ moment: 'parry', spent: t / 6000 }), (s) => {
     assert.equal(s.boss.act, 'loom');
-    assert.ok(s.gap <= gap);
-    gap = s.gap;
+    assert.equal(s.hero.act, 'brace');
+    assert.deepEqual([s.heroIn, s.bossIn, s.touch, s.push], [0, 0, false, 0]);
   });
-  assert.ok(gap < 0.01);
 });
 
-test('the boss charges: the hero breaks off, digs in on its own spot and lets the boss come', () => {
+test('the hero gathers power: a rush already under way is broken off', () => {
+  for (let cut = 200; cut < 6000; cut += 130) {
+    run(createDuel(dice(9)), cut + 600, (t) => (t < cut ? {} : { heroBusy: true, apart: true }), (s, t) => {
+      if (t >= cut + 32) assert.deepEqual([s.heroIn, s.bossIn], [0, 0], `at ${t - cut} after ${cut}`);
+    });
+  }
+});
+
+test('the boss charges: the hero breaks off, digs in on its own spot', () => {
   const GUARDING = new Set(['brace']);
   for (let cut = 200; cut < 4200; cut += 250) {
     run(createDuel(dice(9)), cut + 3000, (t) => (t < cut ? {} : { moment: 'parry', bossBusy: t < cut + 900, apart: t < cut + 900, spent: Math.max(0, (t - cut - 900) / 2100) }), (s, t) => {

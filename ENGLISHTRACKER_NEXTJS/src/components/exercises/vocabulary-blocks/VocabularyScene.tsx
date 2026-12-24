@@ -1157,7 +1157,7 @@ export default function VocabularyScene({
         spent: spun / Math.max(1, f.windowMs - SPIN_MS),
       };
     },
-    // Charging, it first spins its weapon and gathers like a hero before an ultimate; then it comes (unless the hero
+    // Charging, it first spins its weapon and gathers like a hero before an ultimate; then it looms where it stands (unless the hero
     // is gathering too: then the two face each other).
     bossBusy: () => bossAfterRef.current !== null || (duelFactsRef.current.moment === 'parry' && (powering || performance.now() - chargeSinceRef.current < SPIN_MS)),
     drawHero: (frame, now) => {
