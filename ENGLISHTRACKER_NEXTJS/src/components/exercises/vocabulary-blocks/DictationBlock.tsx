@@ -14,7 +14,7 @@ import { audioManager } from '@/lib/audio';
 import { getLocalIPA } from '@/lib/ipa-dictionary';
 import { clampTypingAdvanceMs, holdAfterExchange, normalizeTypingAdvance } from '@/lib/typing-advance';
 import { toTypingCard } from '@/lib/vocab-card';
-import { START, canHear, classifyAnswer, hintSteps, isAsking, openHint, pressAction, requeue, submitAnswer, type TypingState } from '@/lib/vocab-typing';
+import { START, classifyAnswer, hintSteps, isAsking, openHint, pressAction, requeue, submitAnswer, type TypingState } from '@/lib/vocab-typing';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import VocabularyScene, {
@@ -800,9 +800,9 @@ export function DictationBlock({
   }, [answerKey, handleSpeak]);
 
   /** Manual replay of the word (button or Ctrl): counted for the end-of-battle grade. */
-  const mayListen = canHear(typing, speakMode) && typing.step !== 'correct';
   const replayWord = () => {
-    if (!currentCard || !mayListen) return;
+    // The reading after a right answer also moves the lesson on, so a replay must not cut it off.
+    if (!currentCard || (typing.step === 'correct' && listening === wordEvent)) return;
     statsRef.current.replays += 1;
     playWord(currentCard, wordEvent);
   };
@@ -938,7 +938,7 @@ export function DictationBlock({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentCard, isSubmitted, isFinished, playWord, speakMode, wordEvent, showEndScreen, typing]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentCard, isSubmitted, isFinished, playWord, speakMode, wordEvent, showEndScreen, typing, listening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFinishAndProceed = (finalAttempts = attempts, finalScore = calculatedScore) => {
     if (hasSubmittedRef.current) return;
@@ -1627,7 +1627,7 @@ export function DictationBlock({
         inputRef={inputRef}
         onAction={act}
         onHint={askHint}
-        onListen={mayListen ? replayWord : undefined}
+        onListen={replayWord}
         keepFocus={keepKeyboardTap}
         onFocus={updateKeyboardOpen}
         onBlur={() => setKeyboardOpen(false)}
