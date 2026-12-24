@@ -21,6 +21,9 @@ const PARTS: Record<string, { exam: 'IELTS' | 'TOEIC'; minWords: number; minutes
 };
 const defaultsOf = (part?: string) => (part ? PARTS[part] : undefined) ?? { minWords: 0, minutes: 0 };
 
+/** What the samples hold where a picture is needed; `putImage` fills it in. */
+export const IMAGE_PLACEHOLDER = 'DÁN_LINK_ẢNH_VÀO_ĐÂY';
+
 type Json = Record<string, unknown>;
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -135,7 +138,7 @@ function readEssay(raw: Json, id: number, label: string, lessonExam: WritingEssa
     return value;
   };
   const image = str(raw.image);
-  if (image && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(image) && !isStoredMedia(image)) throw new Error(`${label}: "image" phải là link ảnh bắt đầu bằng https://.`);
+  if (image && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(image) && !isStoredMedia(image)) throw new Error(`${label}: "image" phải là link ảnh bắt đầu bằng https://. Có thể bấm "Tải ảnh lên" để lấy ảnh từ máy.`);
   if (raw.words !== undefined && !Array.isArray(raw.words)) throw new Error(`${label}: "words" phải là danh sách từ, ví dụ ["woman", "carry"].`);
   const words = strings(raw.words ?? []);
   const outline = strings(raw.outline ?? []);
@@ -187,6 +190,20 @@ export function parseRewriteJson(text: string): RewriteLesson {
   if (exam && !questions.some((q) => q.essay)) warnings.push('"exam" chỉ có tác dụng với bài luận nên không được lưu.');
   // The database only takes this lesson type when it has keywords.
   return { title, passage: '', keywords: [{ word: title, answer: '' }], questions, warnings };
+}
+
+/** The lesson's JSON with an uploaded picture in the essay task that waits for one, and that task's number. Throws a message for the teacher. */
+export function putImage(text: string, url: string): { json: string; task: number } {
+  if (!text.trim()) throw new Error('Hãy dán JSON bài học trước khi tải ảnh lên.');
+  const json = readLesson(text);
+  const tasks = Array.isArray(json.tasks) ? json.tasks : [];
+  const essays = tasks.filter((t): t is Json => isObject(t) && t.prompt !== undefined);
+  if (!essays.length) throw new Error('Chỉ bài có "prompt" trong "tasks" mới có ảnh.');
+  const waiting = essays.filter((t) => !str(t.image));
+  const task = essays.find((t) => str(t.image) === IMAGE_PLACEHOLDER) ?? waiting.find((t) => t.part === 'picture' || t.part === 'task1') ?? waiting[0];
+  if (!task) throw new Error('Bài nào cũng đã có ảnh. Muốn đổi ảnh, hãy xóa "image" của bài đó rồi tải lại.');
+  task.image = url;
+  return { json: JSON.stringify(json, null, 2), task: tasks.indexOf(task) + 1 };
 }
 
 const sentenceToJson = (q: QuizQuestion) => ({ id: q.id, vi: q.question, answer: q.answer, ...(q.accept?.length ? { accept: q.accept } : {}), ...(q.hint ? { hint: q.hint } : {}) });
@@ -261,7 +278,7 @@ export const TOEIC_JSON_SAMPLE = `{
     {
       "part": "picture",
       "prompt": "Write one sentence based on the picture. Use both words.",
-      "image": "DÁN_LINK_ẢNH_VÀO_ĐÂY",
+      "image": "${IMAGE_PLACEHOLDER}",
       "words": ["woman", "carry"]
     },
     {

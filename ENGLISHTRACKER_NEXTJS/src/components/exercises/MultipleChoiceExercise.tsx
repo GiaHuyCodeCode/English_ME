@@ -11,9 +11,27 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact } from '@/lib/copy';
-import { Input } from '@/components/ui/input';
-import { cleanOptionText, markEvidence, optionLetter, quizAnswerMatches } from '@/lib/quiz-json';
+import { Input, Select } from '@/components/ui/input';
+import { cleanOptionText, markEvidence, optionForKey, optionLetter, quizAnswerMatches } from '@/lib/quiz-json';
 import { MascotBadge } from '@/components/ui/MascotBadge';
+
+/** Above this many options (IELTS matching) the learner picks from a list box instead of a wall of buttons. */
+const MAX_BUTTONS = 5;
+
+const CARD_ID = 'mc-question-';
+
+/** Off while typing, and on a card that just got focus because its answer was checked: the next key would answer another question for good. */
+export const shortcutsOff = (target: Pick<HTMLElement, 'tagName' | 'id'> | null) =>
+  ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '') || Boolean(target?.id?.startsWith(CARD_ID));
+
+/** Focusable only until it loses focus: with a lasting tabindex, a plain click on any card would switch the shortcuts off. */
+function focusCard(index: number) {
+  const card = document.getElementById(`${CARD_ID}${index}`);
+  if (!card) return;
+  card.tabIndex = -1;
+  card.addEventListener('blur', () => card.removeAttribute('tabindex'), { once: true });
+  card.focus({ preventScroll: true });
+}
 
 interface Props {
   assignmentId?: string;
@@ -90,7 +108,7 @@ export function MultipleChoiceExercise({
   hideStudentAnswer,
 }: Props) {
   const [selected, setSelected] = useState<Record<number, string>>({});
-  // Typed answers that are not checked yet; they still count when the learner submits.
+  // Answers typed or picked from a list box that are not checked yet; they still count when the learner submits.
   const [typed, setTyped] = useState<Record<number, string>>({});
   const [revealedHints, setRevealedHints] = useState<Set<number>>(new Set());
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
@@ -154,17 +172,15 @@ export function MultipleChoiceExercise({
     if (isSubmitted || isSubmitting) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) return;
+      if (shortcutsOff(e.target as HTMLElement | null)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-      const key = e.key.toUpperCase();
-      const optIdx = /^[1-9]$/.test(key) ? Number(key) - 1 : /^[A-Z]$/.test(key) ? key.charCodeAt(0) - 65 : -1;
-
-      if (optIdx >= 0) {
-        const targetQ = questions.find((q) => q.kind !== 'gap' && !selected[q.id]);
-        if (targetQ?.options[optIdx]) {
+      if (/^[1-9a-z]$/i.test(e.key)) {
+        const targetQ = questions.find((q) => q.kind !== 'gap' && !answerOf(q));
+        const letter = targetQ && optionForKey(e.key, targetQ.options.length);
+        if (letter) {
           markDraftIfNeeded();
-          setSelected((prev) => ({ ...prev, [targetQ.id]: optionLetter(optIdx) }));
+          setSelected((prev) => ({ ...prev, [targetQ.id]: letter }));
         }
       } else if (e.key === 'Enter' && remaining === 0 && !['BUTTON', 'A'].includes((e.target as HTMLElement)?.tagName)) {
         handleSubmit();
@@ -173,7 +189,7 @@ export function MultipleChoiceExercise({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitted, isSubmitting, questions, selected, remaining, handleSubmit, markDraftIfNeeded]);
+  }, [isSubmitted, isSubmitting, questions, answerOf, remaining, handleSubmit, markDraftIfNeeded]);
 
   const safeResultArray: QuizAnswerResult[] = Array.isArray(result)
     ? result
@@ -201,7 +217,7 @@ export function MultipleChoiceExercise({
   const correctCount = safeResultArray.filter((r) => r && r.isCorrect).length;
 
   const scrollToQuestion = (idx: number, offset = passage ? 96 : 24) => {
-    const el = document.getElementById(`mc-question-${idx}`);
+    const el = document.getElementById(`${CARD_ID}${idx}`);
     if (el) {
       const y = el.getBoundingClientRect().top + window.scrollY - offset;
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -251,6 +267,7 @@ export function MultipleChoiceExercise({
 
   // With a passage the screen is split in two, so the question map moves behind the "Sơ đồ" button at every width.
   const showRail = !hideSidebar && !passage;
+  const mostOptions = Math.max(0, ...questions.map((q) => (q.kind === 'gap' ? 0 : q.options.length)));
 
   return (
     <>
@@ -364,6 +381,9 @@ export function MultipleChoiceExercise({
             const qResult = getResult(q.id);
             const hasAnsweredLocal = !!selected[q.id];
             const gap = q.kind === 'gap';
+            const listBox = !gap && q.options.length > MAX_BUTTONS;
+            const optionText = (letter: string) => (/^[A-Z]$/.test(letter) ? `${letter}. ${cleanOptionText(q.options[letter.charCodeAt(0) - 65], letter)}` : letter);
+            const given = String((isSubmitted ? qResult?.studentAnswer : selected[q.id]) ?? '').trim();
             const answerLetter = (q.answer ?? '').trim().toUpperCase();
             const answerIdx = /^[A-Z]$/.test(answerLetter) ? answerLetter.charCodeAt(0) - 65 : -1;
             const localIsCorrect = quizAnswerMatches(q, selected[q.id] ?? '');
@@ -394,7 +414,7 @@ export function MultipleChoiceExercise({
             return (
               <Card
                 key={q.id}
-                id={`mc-question-${idx}`}
+                id={`${CARD_ID}${idx}`}
                 padding="none"
                 className={`overflow-hidden ${
                   showAnswer
@@ -477,40 +497,60 @@ export function MultipleChoiceExercise({
                   </div>
 
                   {/* Answer */}
-                  {gap && !showAnswer && (
+                  {(gap || listBox) && !showAnswer && (
                     <form
                       className="flex gap-2"
                       onSubmit={(e) => {
                         e.preventDefault();
                         const value = (typed[q.id] ?? '').trim();
-                        if (value) setSelected((prev) => ({ ...prev, [q.id]: value }));
+                        if (!value) return;
+                        // The field is about to disappear; without this, focus falls to the page.
+                        focusCard(idx);
+                        setSelected((prev) => ({ ...prev, [q.id]: value }));
                       }}
                     >
-                      <Input
-                        value={typed[q.id] ?? ''}
-                        onChange={(e) => {
-                          markDraftIfNeeded();
-                          setTyped((prev) => ({ ...prev, [q.id]: e.target.value }));
-                        }}
-                        aria-label={`Trả lời câu ${idx + 1}`}
-                        placeholder="Gõ đáp án"
-                        autoComplete="off"
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        className="min-w-0 text-base md:h-11"
-                      />
+                      {listBox ? (
+                        <Select
+                          value={typed[q.id] ?? ''}
+                          onChange={(e) => {
+                            markDraftIfNeeded();
+                            setTyped((prev) => ({ ...prev, [q.id]: e.target.value }));
+                          }}
+                          aria-label={`Trả lời câu ${idx + 1}`}
+                          className="min-w-0 text-base md:h-11"
+                        >
+                          <option value="">Chọn đáp án</option>
+                          {q.options.map((_, i) => (
+                            <option key={i} value={optionLetter(i)}>{optionText(optionLetter(i))}</option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <Input
+                          value={typed[q.id] ?? ''}
+                          onChange={(e) => {
+                            markDraftIfNeeded();
+                            setTyped((prev) => ({ ...prev, [q.id]: e.target.value }));
+                          }}
+                          aria-label={`Trả lời câu ${idx + 1}`}
+                          placeholder="Gõ đáp án"
+                          autoComplete="off"
+                          autoCapitalize="off"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          className="min-w-0 text-base md:h-11"
+                        />
+                      )}
                       <Button type="submit" variant="secondary" disabled={!(typed[q.id] ?? '').trim()} className="min-h-11 shrink-0">
                         Kiểm tra
                       </Button>
                     </form>
                   )}
-                  {gap && showAnswer && !hideStudentAnswer && (
+                  {(gap || listBox) && showAnswer && !hideStudentAnswer && (
                     <p className="text-sm text-secondary-foreground">
-                      Em trả lời: <span className="break-words font-semibold text-foreground">{(isSubmitted ? qResult?.studentAnswer : selected[q.id]) || '(bỏ trống)'}</span>
+                      Em trả lời: <span className="break-words font-semibold text-foreground">{!given ? '(bỏ trống)' : gap ? given : optionText(given.toUpperCase())}</span>
                     </p>
                   )}
-                  {!gap && (
+                  {!gap && !listBox && (
                     <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${passage ? 'lg:grid-cols-1' : ''}`}>
                       {q.options.map((opt, optIdx) => {
                         const label = optionLetter(optIdx);
@@ -564,7 +604,7 @@ export function MultipleChoiceExercise({
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>Đáp án đúng:</span>
                         <span className="font-semibold text-foreground">
-                          {gap ? [q.answer, ...(q.accept ?? [])].join(' / ') : `${answerLetter}. ${cleanOptionText(q.options[answerIdx], answerLetter)}`}
+                          {gap ? [q.answer, ...(q.accept ?? [])].join(' / ') : optionText(answerLetter)}
                         </span>
                       </div>
 
@@ -595,7 +635,7 @@ export function MultipleChoiceExercise({
             <div className="flex justify-center pt-1">
               <KeyboardShortcutGuide
                 shortcuts={[
-                  { key: '1-4 / A-D', label: 'Chọn đáp án' },
+                  ...(mostOptions > 1 ? [{ key: `1-${Math.min(mostOptions, 9)} / A-${optionLetter(mostOptions - 1)}`, label: 'Chọn đáp án' }] : []),
                   { key: 'Enter', label: 'Nộp bài' },
                 ]}
               />

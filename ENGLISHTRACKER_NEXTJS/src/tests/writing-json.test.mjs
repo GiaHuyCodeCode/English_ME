@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CONTEXT_JSON_SAMPLE, contextToJson, IELTS_JSON_SAMPLE, LEGACY_REWRITE_PROMPT, parseContextJson, parseRewriteJson, REWRITE_PROMPT, rewriteToJson, SENTENCES_JSON_SAMPLE, TOEIC_JSON_SAMPLE } from '../lib/writing-json.ts';
+import { CONTEXT_JSON_SAMPLE, contextToJson, IMAGE_PLACEHOLDER, IELTS_JSON_SAMPLE, LEGACY_REWRITE_PROMPT, parseContextJson, parseRewriteJson, putImage, REWRITE_PROMPT, rewriteToJson, SENTENCES_JSON_SAMPLE, TOEIC_JSON_SAMPLE } from '../lib/writing-json.ts';
 import { essayCompletion, gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, meaningMatches, passageParts, wordCount } from '../lib/writing-grade.ts';
 import { essaysToMark, halfBand, markMax, markText, savedMarks, selfCheckList } from '../lib/writing-marks.ts';
 import { bestAnswer } from '../lib/sentence-scoring.ts';
@@ -218,4 +218,27 @@ test('a bracket that is not a lesson word is only a warning, unless no bracket m
   assert.equal(lesson.keywords.length, 1);
   assert.match(lesson.warnings.join(), /sic/);
   assert.throws(() => context('He [sic].'), /sic/);
+});
+
+test('an uploaded picture goes to the task that waits for one', () => {
+  const put = (list) => putImage(JSON.stringify({ title: 'W', tasks: list }), '/api/media/a');
+  const images = (json) => JSON.parse(json).tasks.map((t) => t.image);
+  const sample = putImage(TOEIC_JSON_SAMPLE, '/api/media/a');
+  assert.equal(sample.task, 1);
+  assert.deepEqual(images(sample.json), ['/api/media/a', undefined, undefined]);
+  assert.equal(parseRewriteJson(sample.json).questions[0].essay.image, '/api/media/a');
+  assert.deepEqual(images(put([{ prompt: 'a' }, { prompt: 'b' }]).json), ['/api/media/a', undefined]);
+  assert.deepEqual(images(put([{ prompt: 'a', image: 'https://x.vn/a.png' }, { prompt: 'b', image: '' }]).json), ['https://x.vn/a.png', '/api/media/a']);
+  // A place kept for a picture, then a part that shows one, come before an essay that needs none.
+  assert.equal(put([{ part: 'essay', prompt: 'a' }, { part: 'picture', prompt: 'b' }]).task, 2);
+  assert.equal(put([{ part: 'task1', prompt: 'a' }, { prompt: 'b', image: IMAGE_PLACEHOLDER }]).task, 2);
+  assert.equal(put([{ vi: 'a', answer: 'b' }, { prompt: 'c' }]).task, 2);
+});
+
+test('a picture with nowhere to go is refused with a reason', () => {
+  const refuse = (text, message) => assert.throws(() => putImage(text, '/api/media/a'), message);
+  refuse('', /Hãy dán JSON/);
+  refuse('{', /JSON sai cú pháp/);
+  refuse(SENTENCES_JSON_SAMPLE, /"tasks"/);
+  refuse(JSON.stringify({ title: 'W', tasks: [{ prompt: 'a', image: 'https://x.vn/a.png' }] }), /đã có ảnh/);
 });

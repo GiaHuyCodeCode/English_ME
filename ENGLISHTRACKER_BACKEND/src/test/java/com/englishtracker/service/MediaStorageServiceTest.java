@@ -1,6 +1,7 @@
 package com.englishtracker.service;
 
 import com.englishtracker.common.ApiException;
+import com.englishtracker.config.UserPrincipal;
 import com.englishtracker.entity.MediaFileEntity;
 import com.englishtracker.repository.MediaFileRepository;
 import com.englishtracker.repository.StudentRepository;
@@ -14,6 +15,8 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -95,5 +98,43 @@ class MediaStorageServiceTest {
         try (var left = Files.walk(root)) {
             assertFalse(left.anyMatch(Files::isRegularFile));
         }
+    }
+
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+
+    private MediaFileEntity savedPicture() {
+        service.upload(new MockMultipartFile("file", "de.svg", "image/svg+xml", PNG), "ASSIGNMENT_IMAGE", null, true);
+        ArgumentCaptor<MediaFileEntity> saved = ArgumentCaptor.forClass(MediaFileEntity.class);
+        verify(files).save(saved.capture());
+        return saved.getValue();
+    }
+
+    @Test
+    void lessonPictureIsStoredByItsContentAndReadableByAnyLearner() {
+        MediaFileEntity picture = savedPicture();
+        assertEquals("assignment_image", picture.getMediaType());
+        assertEquals("image/png", picture.getMimeType());
+        assertTrue(picture.getStorageKey().matches("images/.+\\.png"));
+
+        UUID id = UUID.randomUUID();
+        when(files.findById(id)).thenReturn(Optional.of(picture));
+        UserPrincipal learner = new UserPrincipal(UUID.randomUUID(), "hoc-vien", "student", UUID.randomUUID());
+        assertTrue(service.load(id, learner).resource().exists());
+    }
+
+    @Test
+    void refusesLessonPicturesFromStudentsAndOfOtherKinds() {
+        assertPictureRefused(HttpStatus.FORBIDDEN, PNG, false);
+        assertPictureRefused(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "<svg xmlns='http://www.w3.org/2000/svg'/>".getBytes(), true);
+        byte[] big = new byte[4 * 1024 * 1024 + 1];
+        System.arraycopy(PNG, 0, big, 0, PNG.length);
+        assertPictureRefused(HttpStatus.PAYLOAD_TOO_LARGE, big, true);
+    }
+
+    private void assertPictureRefused(HttpStatus status, byte[] bytes, boolean admin) {
+        ApiException e = assertThrows(ApiException.class,
+                () -> service.upload(new MockMultipartFile("file", "a.png", "image/png", bytes), "ASSIGNMENT_IMAGE", null, admin));
+        assertEquals(status, e.getStatus());
+        verify(files, never()).save(any());
     }
 }

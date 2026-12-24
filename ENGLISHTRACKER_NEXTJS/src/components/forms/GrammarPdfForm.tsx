@@ -181,11 +181,13 @@ export function GrammarPdfForm({
       <Card variant="muted" className="space-y-3">
         <Field
           label="Bài tập trắc nghiệm liên kết (tùy chọn)"
+          htmlFor="linked-quiz"
           hint="Sau khi học sinh đọc hết tài liệu PDF, hệ thống sẽ gợi ý chuyển sang bài trắc nghiệm này."
         >
           <div className="flex items-center gap-2">
             <ListChecks className="h-4 w-4 text-primary shrink-0" />
             <Select
+              id="linked-quiz"
               value={linkedAssignmentId}
               onChange={(e) => setLinkedAssignmentId(e.target.value)}
               className="text-xs"

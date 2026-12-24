@@ -63,6 +63,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
 );
 Select.displayName = "Select";
 
+const CONTROLS: unknown[] = [Input, Textarea, Select, "input", "textarea", "select"];
+
+/** A label is tied to its control by `htmlFor`, or on its own when the only child is one form control. */
 export function Field({
   label,
   htmlFor,
@@ -78,14 +81,17 @@ export function Field({
   children: React.ReactNode;
   className?: string;
 }) {
+  const autoId = React.useId();
+  const control = !htmlFor && React.isValidElement<{ id?: string }>(children) && CONTROLS.includes(children.type) ? children : null;
+  const id = htmlFor ?? (control ? control.props.id ?? autoId : undefined);
   return (
     <div className={cn("space-y-1.5", className)}>
       {label && (
-        <label htmlFor={htmlFor} className="block text-xs font-medium text-secondary-foreground">
+        <label htmlFor={id} className="block text-xs font-medium text-secondary-foreground">
           {label}
         </label>
       )}
-      {children}
+      {control ? React.cloneElement(control, { id }) : children}
       {error ? (
         <p className="text-xs text-destructive" role="alert">
           {error}

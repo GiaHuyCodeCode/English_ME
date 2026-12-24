@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cleanOptionText, gapAnswerMatches, markEvidence, parseQuizJson, QUIZ_JSON_SAMPLE, quizAnswerMatches, quizToJson, READING_JSON_SAMPLE } from '../lib/quiz-json.ts';
+import { cleanOptionText, gapAnswerMatches, MATCHING_JSON_SAMPLE, markEvidence, optionForKey, parseQuizJson, QUIZ_JSON_SAMPLE, quizAnswerMatches, quizToJson, READING_JSON_SAMPLE, sharedOptions } from '../lib/quiz-json.ts';
 
 const q = (over = {}) => ({ question: 'She ____ to school.', options: ['go', 'goes', 'gone'], answer: 'goes', ...over });
 const parse = (value) => parseQuizJson(JSON.stringify(value));
@@ -31,8 +31,8 @@ test('a bad question is named', () => {
   const bad = (over, message) => assert.throws(() => parse([q(), q(over)]), message);
   bad({ question: '' }, /Câu 2 thiếu "question"/);
   bad({ answer: '' }, /Câu 2 thiếu "answer"/);
-  bad({ options: ['go'] }, /Câu 2 cần từ 2 đến 4 lựa chọn/);
-  bad({ options: ['a1', 'b1', 'c1', 'd1', 'e1'], answer: 'a1' }, /Câu 2 cần từ 2 đến 4 lựa chọn/);
+  bad({ options: ['go'] }, /Câu 2 cần từ 2 đến 10 lựa chọn/);
+  bad({ options: Array.from({ length: 11 }, (_, i) => `o${i}`), answer: 'o1' }, /Câu 2 cần từ 2 đến 10 lựa chọn/);
   bad({ options: ['go', '', 'goes'] }, /Câu 2: lựa chọn B đang trống/);
   bad({ options: undefined }, /"kind": "gap"/);
   bad({ answer: 'went' }, /Câu 2: đáp án "went" không trùng/);
@@ -87,10 +87,12 @@ test('a saved quiz survives an edit unchanged', () => {
   assert.ok(!quizToJson({ title: '', passage: '', questions: [quiz.questions[0]] }).includes('"id"'), 'ids 1..n stay out of the JSON');
 });
 
-test('both samples are valid without warnings', () => {
+test('every sample is valid without warnings', () => {
   const plain = parseQuizJson(QUIZ_JSON_SAMPLE);
   const reading = parseQuizJson(READING_JSON_SAMPLE);
   assert.deepEqual([plain.warnings, reading.warnings], [[], []]);
+  const match = parseQuizJson(MATCHING_JSON_SAMPLE);
+  assert.deepEqual([match.warnings, match.questions.map((x) => x.answer)], [[], ['A', 'B']]);
   assert.equal(plain.passage, '');
   assert.ok(reading.passage && reading.questions.every((x) => x.evidence));
 });
@@ -182,4 +184,99 @@ test('TOEIC part 7: several texts in one passage, each kept as its own paragraph
   });
   assert.deepEqual(quiz.warnings, []);
   assert.equal(markEvidence(quiz.passage, []).length, 4);
+});
+
+const HEADINGS = ['Early trade', 'A new road', 'The cost', 'Who came', 'Food', 'Later years'];
+const matching = (over = {}) => ({ title: 'M', options: HEADINGS, questions: [{ question: 'Paragraph 1', answer: 'The cost' }, { question: 'Paragraph 2', answer: 'F' }], ...over });
+
+test('IELTS matching: one list of options for every question without its own', () => {
+  const quiz = parse(matching());
+  assert.deepEqual(quiz.questions.map((x) => [x.options, x.answer]), [[HEADINGS, 'C'], [HEADINGS, 'F']]);
+  assert.deepEqual(quiz.warnings, []);
+  const json = quizToJson(quiz);
+  assert.equal(json.match(/"options"/g).length, 1);
+  assert.deepEqual(JSON.parse(json).options, HEADINGS);
+  assert.deepEqual(parseQuizJson(json), quiz);
+});
+
+test('a shared list stays shared beside gaps, statements and questions with their own options', () => {
+  const quiz = parse(matching({ questions: [...matching().questions, { kind: 'gap', question: 'x ____', answer: 'y' }, { kind: 'tfng', question: 'z', answer: 'T' }, q()] }));
+  assert.deepEqual(quiz.questions[4].options, ['go', 'goes', 'gone']);
+  assert.deepEqual(quiz.warnings, []);
+  const json = quizToJson(quiz);
+  assert.equal(json.match(/"options"/g).length, 2);
+  assert.deepEqual(parseQuizJson(json), quiz);
+});
+
+test('a shared list is checked once, and named when no question uses it', () => {
+  assert.throws(() => parse(matching({ options: ['one'] })), /^Error: "options" chung cần từ 2 đến 10/);
+  assert.throws(() => parse(matching({ options: ['one', '', 'two'] })), /"options" chung: lựa chọn B đang trống/);
+  assert.equal(parse(matching({ options: ['Dan', 'Eva', 'dan'], questions: [{ question: 'a', answer: 'Eva' }, { question: 'b', answer: 'Eva' }] })).warnings.length, 1);
+  assert.match(parse({ options: HEADINGS, questions: [q()] }).warnings.join(), /"options"/);
+});
+
+test('only matching questions share: a short list repeated here and there stays with its questions', () => {
+  const be = ['am', 'is', 'are'];
+  const mixed = [q({ options: be, answer: 'is' }), q({ options: be, answer: 'are' }), q()];
+  assert.equal(sharedOptions(parse(mixed).questions), undefined);
+  assert.deepEqual(sharedOptions(parse(mixed.slice(0, 2)).questions), be);
+  assert.equal(sharedOptions(parse([q()]).questions), undefined);
+  const twoLists = [HEADINGS, HEADINGS, HEADINGS.map((h) => h + '!'), HEADINGS.map((h) => h + '!'), HEADINGS.map((h) => h + '!')];
+  assert.equal(sharedOptions(parse(twoLists.map((options) => q({ options, answer: 'A' }))).questions)[0], 'Early trade!');
+});
+
+test('ten options, A to J, survive an edit', () => {
+  const options = Array.from({ length: 10 }, (_, i) => `choice ${i}`);
+  const quiz = parse([q({ options, answer: 'J' })]);
+  assert.equal(quiz.questions[0].answer, 'J');
+  const { questions } = parseQuizJson(quizToJson(quiz));
+  assert.deepEqual(questions, quiz.questions);
+});
+
+test('headings numbered i, ii, iii: the numeral is the answer, not the letter I', () => {
+  const options = ['i. One', 'ii. Two', 'iii. Three', 'iv. Four', 'v. Five', 'vi. Six', 'vii. Seven', 'viii. Eight', 'ix. Nine'];
+  const quiz = parse({ options, questions: ['i', 'IV', '(ix)', 'ii. Two', 'Three', 'B'].map((answer) => ({ question: 'Paragraph', answer })) });
+  assert.deepEqual(quiz.questions.map((x) => x.answer), ['A', 'D', 'I', 'B', 'C', 'B']);
+  assert.deepEqual(parseQuizJson(quizToJson(quiz)).questions, quiz.questions);
+});
+
+test('keys pick only options that are there', () => {
+  assert.deepEqual(['1', '4', '5', 'a', 'D', 'e', '0', 'Enter', 'F1'].map((k) => optionForKey(k, 4)), ['A', 'D', '', 'A', 'D', '', '', '', '']);
+  assert.deepEqual(['9', 'j', 'k'].map((k) => optionForKey(k, 10)), ['I', 'J', '']);
+});
+
+test('editing a saved quiz never moves the right answer, however odd its options are', () => {
+  const lists = [
+    ['A. an', 'B. a', 'C. the', 'D. some'], ['(A) b', '(B) a'], ['B', 'A'], ['A. B', 'B. A'], ['b', 'c', 'd', 'a'], ['x', 'A', 'A. x'],
+    ['D. A', 'A', 'B. C'], ['i. A', 'ii. B', 'iii. i'], ['1', '2', '3'], ['go', 'go', 'goes'], ['I', 'you', 'he', 'she', 'it', 'we', 'they', 'x', 'y'],
+    ['i. a', 'ii. b', 'iii. c', 'iv. d', 'v. e', 'vi. f', 'vii. g', 'viii. h', 'ix. i'],
+  ];
+  for (const options of lists) {
+    options.forEach((_, i) => {
+      const answer = String.fromCharCode(65 + i);
+      const json = quizToJson({ title: 'x', questions: [{ id: 1, question: 'q', options, answer, explanation: '' }] });
+      assert.equal(parseQuizJson(json).questions[0].answer, answer, json);
+    });
+  }
+});
+
+test('a saved lesson keeps its ids when a question is added above them', () => {
+  const saved = parse([q({ question: 'one' }), q({ question: 'two' })]);
+  const json = JSON.parse(quizToJson(saved, { withIds: true }));
+  json.questions.unshift(q({ question: 'new' }));
+  assert.deepEqual(parse(json).questions.map((x) => [x.question, x.id]), [['new', 4], ['one', 1], ['two', 2]]);
+});
+
+test('odd options that were saved before only give a warning', () => {
+  const saved = [
+    { id: 1, question: 'a', options: ['only'], answer: 'A', explanation: '' },
+    { id: 2, question: 'b', options: ['x', '', 'z'], answer: 'C', explanation: '' },
+    { id: 3, question: 'c', options: Array.from({ length: 12 }, (_, i) => `o${i}`), answer: 'L', explanation: '' },
+  ];
+  const json = quizToJson({ title: 't', questions: saved }, { withIds: true });
+  assert.throws(() => parseQuizJson(json), /Câu 1 cần từ 2/);
+  const quiz = parseQuizJson(json, saved);
+  assert.deepEqual(quiz.questions, saved);
+  assert.equal(quiz.warnings.length, 3);
+  assert.throws(() => parseQuizJson(json.replace('"x"', '"new"'), saved), /Câu 2: lựa chọn B đang trống/);
 });

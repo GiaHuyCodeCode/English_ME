@@ -53,7 +53,7 @@ async function bffFetchInner<T>(path: string, init: RequestInit): Promise<T> {
   return data as T;
 }
 
-export async function uploadMediaFile(file: File | Blob, category: 'GRAMMAR_PDF' | 'TRACKING_IMAGE' | 'SENTENCE_AUDIO', filename?: string) {
+export async function uploadMediaFile(file: File | Blob, category: 'GRAMMAR_PDF' | 'TRACKING_IMAGE' | 'SENTENCE_AUDIO' | 'ASSIGNMENT_IMAGE', filename?: string) {
   const formData = new FormData();
   formData.append('file', file, filename || (file instanceof File ? file.name : 'upload.bin'));
   formData.append('category', category);

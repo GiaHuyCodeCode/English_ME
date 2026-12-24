@@ -4,8 +4,8 @@ export type ParsedQuiz = { title: string; passage: string; questions: QuizQuesti
 
 type Json = Record<string, unknown>;
 
-const MAX_OPTIONS = 4;
-const QUIZ_KEYS = ['title', 'passage', 'questions'];
+const MAX_OPTIONS = 10;
+const QUIZ_KEYS = ['title', 'passage', 'options', 'questions'];
 const QUESTION_KEYS = ['id', 'kind', 'question', 'options', 'answer', 'accept', 'explanation', 'hint', 'translation', 'knowledgeArea', 'evidence'];
 
 /** IELTS statement questions: the teacher writes only the kind, the options are always these. */
@@ -20,6 +20,12 @@ const has = (v: unknown) => v !== undefined && v !== null && v !== '';
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export const optionLetter = (index: number) => String.fromCharCode(65 + index);
+
+/** The letter picked with a key (1-9 or A-J) on a question with `count` options, or ''. */
+export function optionForKey(key: string, count: number): string {
+  const index = /^[1-9]$/.test(key) ? Number(key) - 1 : /^[a-z]$/i.test(key) ? key.toUpperCase().charCodeAt(0) - 65 : -1;
+  return index >= 0 && index < count ? optionLetter(index) : '';
+}
 
 /** The option without a letter the author typed in front, such as "B. goes" or "(B) goes". */
 export function cleanOptionText(option: string | undefined, letter: string): string {
@@ -45,6 +51,10 @@ export function quizAnswerMatches(q: Pick<QuizQuestion, 'kind' | 'answer' | 'acc
   return Boolean(given.trim()) && same(given.trim(), (q.answer ?? '').trim());
 }
 
+/** The number of an IELTS heading: "iv" in "iv. The cost" or "(iv) The cost". */
+const NUMERAL = /^\(?([ivx]+)\s*[.):]\s*/i;
+const numeralOf = (option: string) => option.match(NUMERAL)?.[1].toLowerCase();
+
 /** The letter of the right option; `answer` is an option's text or a letter. */
 function readAnswer(answer: string, options: string[], label: string, warnings: string[]): string {
   const typedLetter = answer.match(/^\(?([a-z])\s*[.):]?$/i)?.[1].toUpperCase();
@@ -53,6 +63,12 @@ function readAnswer(answer: string, options: string[], label: string, warnings: 
   let byText = find((o) => o === answer);
   if (byText < 0) byText = find((o) => same(o, answer));
   if (byText < 0) byText = find((o, i) => same(cleanOptionText(o, optionLetter(i)), cleanOptionText(answer, optionLetter(i))));
+  if (byText < 0) {
+    const numeral = numeralOf(`${answer}.`);
+    // Before the letter: on a list i, ii, iii..., "i" is the first heading and not the ninth.
+    byText = find((o) => Boolean(numeralOf(o)) && (numeralOf(o) === numeral || same(o.replace(NUMERAL, ''), answer)));
+    if (byText >= 0) return optionLetter(byText);
+  }
   if (byText >= 0) {
     if (byLetter >= 0 && byLetter < options.length && byLetter !== byText) {
       warnings.push(`${label}: đáp án "${answer}" vừa là nội dung của lựa chọn ${optionLetter(byText)}, vừa có thể hiểu là lựa chọn ${typedLetter}. Hệ thống lấy lựa chọn ${optionLetter(byText)}.`);
@@ -63,7 +79,30 @@ function readAnswer(answer: string, options: string[], label: string, warnings: 
   throw new Error(`${label}: đáp án "${answer}" không trùng lựa chọn nào trong "options".`);
 }
 
-function parseQuestion(raw: unknown, index: number, warnings: string[]): Omit<QuizQuestion, 'id'> {
+function optionList(raw: unknown): string[] {
+  const options = Array.isArray(raw) ? raw.map(str) : [];
+  while (options.length && !options[options.length - 1]) options.pop();
+  return options;
+}
+
+/** `saved`: the questions of the lesson being edited. Options already saved there are reported but never stop the save. */
+function readOptions(raw: unknown, label: string, saved: QuizQuestion[], warnings: string[], hint = ''): string[] {
+  const options = optionList(raw);
+  const blank = options.indexOf('');
+  const problem =
+    options.length < 2 || options.length > MAX_OPTIONS
+      ? `${label} cần từ 2 đến ${MAX_OPTIONS} lựa chọn${options.length ? '' : hint}.`
+      : blank >= 0
+        ? `${label}: lựa chọn ${optionLetter(blank)} đang trống.`
+        : '';
+  if (problem) {
+    if (!options.length || !saved.some((q) => sameOptions(optionList(q.options), options))) throw new Error(problem);
+    warnings.push(problem);
+  } else if (new Set(options.map((o) => o.toLowerCase())).size < options.length) warnings.push(`${label} có hai lựa chọn giống nhau.`);
+  return options;
+}
+
+function parseQuestion(raw: unknown, index: number, shared: string[] | undefined, saved: QuizQuestion[], warnings: string[]): Omit<QuizQuestion, 'id'> {
   const label = `Câu ${index + 1}`;
   if (!isObject(raw)) throw new Error(`${label} không phải là đối tượng JSON.`);
   const question = str(raw.question);
@@ -88,14 +127,9 @@ function parseQuestion(raw: unknown, index: number, warnings: string[]): Omit<Qu
     if (right < 0) throw new Error(`${label}: "answer" phải là ${fixed.map((o) => `"${o}"`).join(', ')}.`);
     return { ...rest, options: [...fixed], answer: optionLetter(right) };
   }
-  const options = Array.isArray(raw.options) ? raw.options.map(str) : [];
-  while (options.length && !options[options.length - 1]) options.pop();
-  if (options.length < 2 || options.length > MAX_OPTIONS) {
-    throw new Error(`${label} cần từ 2 đến ${MAX_OPTIONS} lựa chọn trong "options"${options.length ? '' : ', hoặc đặt "kind": "gap" nếu là câu điền từ'}.`);
-  }
-  const blank = options.indexOf('');
-  if (blank >= 0) throw new Error(`${label}: lựa chọn ${optionLetter(blank)} đang trống.`);
-  if (new Set(options.map((o) => o.toLowerCase())).size < options.length) warnings.push(`${label} có hai lựa chọn giống nhau.`);
+  const options = has(raw.options) || !shared
+    ? readOptions(raw.options, label, saved, warnings, ' trong "options", hoặc đặt "kind": "gap" nếu là câu điền từ')
+    : [...shared];
   return { ...rest, options, answer: readAnswer(answer, options, label, warnings) };
 }
 
@@ -118,8 +152,8 @@ function questionIds(questions: Json[]): (string | number)[] {
   });
 }
 
-/** Reads the quiz JSON: a list of questions, or `{ title, passage, questions }`. Throws a message for the teacher. */
-export function parseQuizJson(text: string): ParsedQuiz {
+/** Reads the quiz JSON: a list of questions, or `{ title, passage, questions }`. Throws a message for the teacher. `saved`: see `readOptions`. */
+export function parseQuizJson(text: string, saved: QuizQuestion[] = []): ParsedQuiz {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -132,7 +166,8 @@ export function parseQuizJson(text: string): ParsedQuiz {
 
   const warnings: string[] = [];
   const raw = quiz.questions as unknown[];
-  const parsed = raw.map((q, i) => parseQuestion(q, i, warnings));
+  const shared = has(quiz.options) ? readOptions(quiz.options, '"options" chung', saved, warnings) : undefined;
+  const parsed = raw.map((q, i) => parseQuestion(q, i, shared, saved, warnings));
   const ids = questionIds(raw as Json[]);
   const questions = parsed.map((q, i) => ({ id: ids[i] as number, ...q }));
 
@@ -145,32 +180,65 @@ export function parseQuizJson(text: string): ParsedQuiz {
 
   const ignored = new Set([
     ...Object.keys(quiz).filter((k) => !QUIZ_KEYS.includes(k)),
+    ...(shared && (raw as Json[]).every((q, i) => has(q.options) || !isLettered(parsed[i])) ? ['options'] : []),
     ...(raw as Json[]).flatMap((q) => Object.keys(q).filter((k) => !QUESTION_KEYS.includes(k))),
   ]);
   if (ignored.size) warnings.push(`Không dùng đến nên bỏ qua: ${Array.from(ignored, (k) => `"${k}"`).join(', ')}.`);
   return { title: str(quiz.title), passage, questions, warnings };
 }
 
-/** The quiz as the teacher's JSON again. Ids are written only when they are not simply 1, 2, 3... */
-export function quizToJson({ title, passage, questions }: { title: string; passage?: string; questions: QuizQuestion[] }): string {
-  const plainIds = questions.every((q, i) => q.id === i + 1);
-  // An option whose text is itself a letter would win over the letter, so such an answer is written as "A. text".
+const fixedKind = (q: Pick<QuizQuestion, 'options'>) => Object.keys(FIXED_OPTIONS).find((k) => FIXED_OPTIONS[k].join('|') === (q.options ?? []).join('|'));
+/** A question whose options the teacher writes: not a gap, not True / False / Not Given. */
+const isLettered = (q: Pick<QuizQuestion, 'kind' | 'options'>) => q.kind !== 'gap' && !fixedKind(q);
+export const sameOptions = (a: string[] | undefined, b: string[] | undefined) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+
+/**
+ * The list of options of a matching exercise: the one most questions repeat.
+ * A short list counts only when every question has it, so "am / is / are" twice in a grammar quiz stays with its questions.
+ */
+export function sharedOptions(questions: QuizQuestion[]): string[] | undefined {
+  const lists = questions.filter(isLettered).map((q) => q.options ?? []);
+  const uses = lists.map((list) => lists.filter((other) => sameOptions(list, other)).length);
+  const most = Math.max(0, ...uses);
+  const shared = lists[uses.indexOf(most)];
+  return most > 1 && shared.length > 1 && (most === lists.length || shared.length > 4) ? shared : undefined;
+}
+
+/**
+ * The quiz as the teacher's JSON again. `withIds` is for a lesson that learners may have answered:
+ * without ids, a question added at the top would take over the answers of the first one.
+ */
+export function quizToJson({ title, passage, questions }: { title: string; passage?: string; questions: QuizQuestion[] }, { withIds = false } = {}): string {
+  const plainIds = !withIds && questions.every((q, i) => q.id === i + 1);
+  const shared = sharedOptions(questions);
+  // Usually the letter. Where that would be read as another option's text or numeral, the option is written out.
   const answerOf = (q: QuizQuestion) => {
-    if (!q.answer || q.kind === 'gap' || !(q.options ?? []).some((o) => same(o.trim(), q.answer))) return q.answer;
-    return `${q.answer}. ${q.options[q.answer.charCodeAt(0) - 65] ?? ''}`;
+    const letter = (q.answer ?? '').trim().toUpperCase();
+    if (q.kind === 'gap' || !/^[A-Z]$/.test(letter)) return q.answer;
+    const options = optionList(q.options);
+    const text = options[letter.charCodeAt(0) - 65] ?? '';
+    const readsBack = (answer: string) => {
+      try {
+        return readAnswer(answer, options, '', []) === letter;
+      } catch {
+        return false;
+      }
+    };
+    return [letter, `${letter}. ${cleanOptionText(text, letter)}`, text].find(readsBack) ?? q.answer;
   };
   return JSON.stringify(
     {
       title: title || undefined,
       passage: passage || undefined,
+      options: shared,
       questions: questions.map((q) => {
-        const fixed = q.kind === 'gap' ? undefined : Object.keys(FIXED_OPTIONS).find((k) => FIXED_OPTIONS[k].join('|') === (q.options ?? []).join('|'));
+        const fixed = q.kind === 'gap' ? undefined : fixedKind(q);
         const fixedAnswer = fixed && FIXED_OPTIONS[fixed][(q.answer ?? '').charCodeAt(0) - 65];
         return {
           id: plainIds ? undefined : q.id,
           kind: q.kind === 'gap' ? 'gap' : fixed,
           question: q.question,
-          options: q.kind === 'gap' || fixed ? undefined : q.options,
+          options: q.kind === 'gap' || fixed || sameOptions(q.options, shared) ? undefined : q.options,
           answer: fixedAnswer || answerOf(q),
           accept: q.accept?.length ? q.accept : undefined,
           explanation: q.explanation || undefined,
@@ -278,5 +346,15 @@ export const READING_JSON_SAMPLE = `{
       "accept": ["6"],
       "evidence": "He goes home at six."
     }
+  ]
+}`;
+
+export const MATCHING_JSON_SAMPLE = `{
+  "title": "R2 - Matching headings",
+  "passage": "Tom opened his shop in 1990. It was very small.\\n\\nToday the shop has ten workers and a website.",
+  "options": ["The first shop", "The shop today", "Plans for next year"],
+  "questions": [
+    { "question": "Đoạn 1", "answer": "The first shop" },
+    { "question": "Đoạn 2", "answer": "B" }
   ]
 }`;
