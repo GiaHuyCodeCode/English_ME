@@ -310,6 +310,10 @@ export interface GhostPaceConfig {
   wrongReadMs: number;
   /** Teacher-set ms an exercise waits after a correct answer before moving on (modes without a battle animation). */
   correctAdvanceMs: number;
+  /** How the word-typing screen moves on after a right answer. Missing on older backends: 'normal'. */
+  typingAdvance?: 'manual' | 'slow' | 'normal' | 'fast' | 'custom';
+  /** For 'custom': ms from the right answer to the next word. */
+  typingAdvanceMs?: number;
   /** Spaced Repetition reviews publish themselves on their planned day (no teacher approval needed). */
   autoSrEnabled?: boolean;
   /** Day (YYYY-MM-DD) auto SR was turned on: earlier review days are not published retroactively. */

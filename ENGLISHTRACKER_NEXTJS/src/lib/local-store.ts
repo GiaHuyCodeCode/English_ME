@@ -64,6 +64,7 @@ import type {
   VocabProgress,
 } from './types';
 import { generateUUID, parseCustomDate, toLocalDateString } from './utils';
+import { clampTypingAdvanceMs, normalizeTypingAdvance } from './typing-advance';
 import { normalizeBattleTuning, setBattleTuning, type BattleTuning } from '../components/exercises/vocabulary-blocks/battle-tuning';
 
 export {
@@ -1482,12 +1483,16 @@ export function saveGhostPaceConfig(config: Partial<GhostPaceConfig>): GhostPace
 }
 
 /** Saves the auto-advance delays; rejects if the server did not store them. */
-export async function saveAutoAdvanceTiming(timing: Pick<GhostPaceConfig, 'wrongReadMs' | 'correctAdvanceMs'>): Promise<GhostPaceConfig> {
+export async function saveAutoAdvanceTiming(
+  timing: Pick<GhostPaceConfig, 'wrongReadMs' | 'correctAdvanceMs' | 'typingAdvance' | 'typingAdvanceMs'>,
+): Promise<GhostPaceConfig> {
   const clamp = (ms: number) => Math.max(300, Math.min(10_000, Math.round(ms)));
   const updated: GhostPaceConfig = {
     ...memStore.ghostPace,
     wrongReadMs: clamp(timing.wrongReadMs),
     correctAdvanceMs: clamp(timing.correctAdvanceMs),
+    typingAdvance: normalizeTypingAdvance(timing.typingAdvance),
+    typingAdvanceMs: clampTypingAdvanceMs(timing.typingAdvanceMs),
   };
   await bffFetch('/api/gamification/ghost-pace', { method: 'PUT', body: JSON.stringify(updated) });
   memStore.ghostPace = updated;

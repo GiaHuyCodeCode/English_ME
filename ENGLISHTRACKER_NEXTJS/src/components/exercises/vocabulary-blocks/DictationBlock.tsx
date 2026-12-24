@@ -1,5 +1,5 @@
 import { battleHighlight } from './battle-presentation';
-import { exchangeHoldFor, useBattleMode } from './battle-mode';
+import { SIMPLE_ADVANCE_MS, exchangeHoldFor, useBattleMode } from './battle-mode';
 import { BOSS_FALL_MS } from './boss-art';
 import { cinematicFor } from './cinematic-scripts';
 import { prepareCutawayArt, type CutawayArt } from './cutaway-art';
@@ -8,12 +8,13 @@ import { BattleModeNotice } from './BattleModeSwitch';
 import { DictationTopHud, type DictationHudStats } from './DictationTopHud';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
-import { VocabCard, Submission, getClassRaid, getVocabularyCards } from '@/lib/local-store';
+import { VocabCard, Submission, getClassRaid, getGhostPaceConfig, getVocabularyCards } from '@/lib/local-store';
 import { CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { getLocalIPA } from '@/lib/ipa-dictionary';
+import { clampTypingAdvanceMs, holdAfterExchange, normalizeTypingAdvance } from '@/lib/typing-advance';
 import { toTypingCard } from '@/lib/vocab-card';
-import { START, classifyAnswer, hintSteps, isAsking, openHint, pressAction, requeue, submitAnswer, type TypingState } from '@/lib/vocab-typing';
+import { START, canHear, classifyAnswer, hintSteps, isAsking, openHint, pressAction, requeue, submitAnswer, type TypingState } from '@/lib/vocab-typing';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import VocabularyScene, {
@@ -21,6 +22,7 @@ import VocabularyScene, {
   type VocabularyScenePhase,
 } from './VocabularyScene';
 import { TypingDeck } from './TypingDeck';
+import { speechWaitMs, watchSpeechEnd } from './speech-wait';
 import { bossStageSizes, currentBossIndex, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
   advanceHeroTransform,
@@ -117,6 +119,7 @@ const EMPTY_STATS = (): BattleStats => ({
   totalWords: 0,
   firstCorrect: 0,
   maxStreak: 0,
+  replays: 0,
   hintsUsed: 0,
   knockdowns: 0,
   totalWrong: 0,
@@ -145,6 +148,7 @@ interface DictationBlockProps {
   isRepetitionWorkflow?: boolean;
   hudStats?: DictationHudStats | null;
   isTimerPaused?: boolean;
+  onSpeakModeChange?: (mode: 'before' | 'after') => void;
   onBackToAssignments?: () => void;
   onFinishDictation?: (
     score: number, answers: Record<string, string>, attempts: Record<string, number>,
@@ -167,6 +171,7 @@ interface DictationBlockProps {
   }) => void;
   allSubmissions?: Submission[];
   onTriggerStageClear?: (durationMs?: number) => void;
+  speakMode?: 'before' | 'after';
   opponentMode?: 'boss' | 'ghost';
   ghostOpponent?: VocabularySceneGhostOpponent;
   isSubmitting?: boolean;
@@ -191,6 +196,7 @@ export function DictationBlock({
   isRepetitionWorkflow = false,
   hudStats,
   isTimerPaused = false,
+  onSpeakModeChange,
   onBackToAssignments,
   onFinishDictation,
   useCardIds = false,
@@ -201,6 +207,7 @@ export function DictationBlock({
   onProgressUpdate,
   allSubmissions,
   onTriggerStageClear,
+  speakMode = 'after',
   opponentMode = 'boss',
   ghostOpponent,
   isSubmitting = false,
@@ -335,6 +342,10 @@ export function DictationBlock({
   const [round1BossOrder, setRound1BossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [revengeBossId, setRevengeBossId] = useState<BossArchetypeId>(() => rollRevengeBoss());
   const [roundBattleCompleted, setRoundBattleCompleted] = useState<Set<string>>(() => new Set());
+  const [listening, setListening] = useState<string>();
+  const playback = useRef(0);
+  const cancelSpeechWatch = useRef<(() => void) | null>(null);
+  const playWordDelayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptHistory = useRef<Record<string, string[]>>(Object.create(null));
   const completedWords = useRef(new Set<string>());
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -349,17 +360,29 @@ export function DictationBlock({
   const advance = useRef<() => void>(null);
   // performance.now() at which the hero's current combo/ultimate finishes on screen; the next word waits for it.
   const exchangeEndsAt = useRef(0);
-  // The next word waits for the student (Tiếp tục), and for the exchange to be over.
+  /** The hero is back in place (or Simple has nothing left to play) for the current right answer. */
   const exchangeOver = useRef(false);
-  const advanceRequested = useRef(false);
+  const answeredAt = useRef(0);
+  const customTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The battle is done: the next word comes after the wait the teacher chose, or when the student presses Enter. */
   const finishExchange = () => {
+    if (!advance.current || exchangeOver.current) return;
     exchangeOver.current = true;
-    if (advanceRequested.current) advance.current?.();
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    const pace = getGhostPaceConfig();
+    const hold = holdAfterExchange(normalizeTypingAdvance(pace.typingAdvance), exchangeSkipped.current,
+      performance.now() - answeredAt.current, clampTypingAdvanceMs(pace.typingAdvanceMs));
+    if (hold === null) return;
+    if (hold === 0) advance.current();
+    else advanceTimer.current = setTimeout(() => advance.current?.(), hold);
   };
   // Switching to simple while a right answer's exchange is still playing: the scene goes away, so nothing will
-  // report the exchange as over.
+  // report the exchange as over. The word moves on after the short simple hold instead.
   useEffect(() => {
-    if (!profile.arena && advance.current) finishExchange();
+    if (profile.arena || !advance.current || exchangeOver.current) return;
+    exchangeEndsAt.current = performance.now() + SIMPLE_ADVANCE_MS;
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    advanceTimer.current = setTimeout(finishExchange, SIMPLE_ADVANCE_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.arena]);
   // Enter skips the hero's exchange once per answer; the scene then hands over as usual.
@@ -728,7 +751,7 @@ export function DictationBlock({
     turnRef.current += 1;
     if (opponentMode === 'ghost' || !isParryTurn(turn) || hasCorrectedLocally[answerKey(currentCard)]) return;
     const { bossId } = battleLayout();
-    const windowMs = parryWindowMs(currentCard.word, true);
+    const windowMs = parryWindowMs(currentCard.word, speakMode === 'before');
     const next = { wordEvent, deadline: performance.now() + windowMs, windowMs, line: pickBossLine('parryCharge', bossId, wordEvent) };
     parryRef.current = next;
     setParry(next);
@@ -753,18 +776,59 @@ export function DictationBlock({
       });
     }, windowMs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wordEvent, currentCard, isSubmitted, isFinished, showEndScreen, opponentMode]);
+  }, [wordEvent, currentCard, isSubmitted, isFinished, showEndScreen, opponentMode, speakMode]);
 
   useEffect(() => () => {
     if (parryTimer.current) clearTimeout(parryTimer.current);
   }, []);
 
-  useEffect(() => () => {
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    checking.current = false;
-    advance.current = null;
-    audioManager.stop();
+  const playWord = useCallback((card: VocabCard, event: string, onEnd?: () => void) => {
+    const request = ++playback.current;
+    cancelSpeechWatch.current?.();
+    setListening(event);
+    const finish = () => {
+      if (request !== playback.current) return;
+      playback.current++;
+      cancelSpeechWatch.current?.();
+      setListening(undefined);
+      onEnd?.();
+    };
+    // Some browsers never send a speech end or error event.
+    const rate = (attemptHistory.current[answerKey(card)]?.length ?? 0) >= 3 ? 0.85 : 1;
+    cancelSpeechWatch.current = watchSpeechEnd(card.word, rate, () => Boolean(window.speechSynthesis?.speaking), finish);
+    handleSpeak(card.word, rate, card.audioUrl, finish);
+  }, [answerKey, handleSpeak]);
+
+  /** Manual replay of the word (button or Ctrl): counted for the end-of-battle grade. */
+  const mayListen = canHear(typing, speakMode) && typing.step !== 'correct';
+  const replayWord = () => {
+    if (!currentCard || !mayListen) return;
+    statsRef.current.replays += 1;
+    playWord(currentCard, wordEvent);
+  };
+
+  useEffect(() => {
+    setListening(undefined);
+    return () => {
+      playback.current++;
+      cancelSpeechWatch.current?.();
+      if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      if (customTimer.current) clearTimeout(customTimer.current);
+      checking.current = false;
+      advance.current = null;
+      audioManager.stop();
+    };
   }, [wordEvent, isSubmitted]);
+
+  // "Nghe trước khi gõ": every new word is read out as it comes on screen.
+  useEffect(() => {
+    if (!currentCard || isSubmitted || isFinished || showEndScreen || speakMode !== 'before') return;
+    const timer = setTimeout(() => {
+      if (!checking.current) playWord(currentCard, wordEvent);
+    }, currentRound > 1 && currentIdx === 0 ? 550 : 300);
+    return () => clearTimeout(timer);
+  }, [currentIdx, currentRound, currentCard, isSubmitted, isFinished, playWord, speakMode, wordEvent, showEndScreen]);
 
   useEffect(() => () => {
     if (stageClearFinishTimer.current) clearTimeout(stageClearFinishTimer.current);
@@ -864,6 +928,7 @@ export function DictationBlock({
   useEffect(() => {
     if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Control' && !e.repeat) replayWord();
       // Up does nothing useful in a one-line input and is never part of a word, so it is free for the hint.
       if (e.key === HINT_KEY && !e.repeat && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey
           && (e.target === inputRef.current || e.target === document.body)) {
@@ -873,7 +938,7 @@ export function DictationBlock({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentCard, isSubmitted, isFinished, wordEvent, showEndScreen, typing]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentCard, isSubmitted, isFinished, playWord, speakMode, wordEvent, showEndScreen, typing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFinishAndProceed = (finalAttempts = attempts, finalScore = calculatedScore) => {
     if (hasSubmittedRef.current) return;
@@ -974,21 +1039,22 @@ export function DictationBlock({
   }, [typing, showEndScreen, wrongCountInRound, isFinished, currentCard, currentIdx, roundWords.length, isSubmitted, ordered]);
 
   /**
-   * The student is done with a right answer. While the hero's exchange plays, this skips the rest of it: the scene
-   * jumps to its end and hands over through onHeroExchangeEnd (after the warrior reveal / stage-clear pause, if any),
-   * so the next word comes exactly once. Afterwards it moves on at once.
+   * Manual "next" (Enter or Tiếp tục) before the next word comes by itself. While the hero's exchange plays, this skips
+   * the rest of it: the scene jumps to its end and hands over through onHeroExchangeEnd (after the warrior reveal /
+   * stage-clear pause, if any), so the next word comes exactly once. Afterwards it moves on at once.
    */
   const requestAdvance = () => {
     if (!advance.current) return;
-    advanceRequested.current = true;
-    if (exchangeOver.current || !profile.arena) {
-      advance.current();
-      return;
-    }
-    if (exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current) === 'skip') {
+    // Once the scene has handed over there is nothing left to skip, whatever the estimate says.
+    const action = exchangeOver.current ? 'advance' : exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current);
+    if (action === 'wait' && profile.arena) return;
+    if (action === 'skip' && profile.arena) {
       exchangeSkipped.current = true;
       setSkipKey((k) => k + 1);
+      return;
     }
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    advance.current();
   };
 
   const handleCheckSpelling = () => {
@@ -1237,13 +1303,37 @@ export function DictationBlock({
       const startedAt = performance.now();
       exchangeEndsAt.current = startedAt + (profile.arena ? Math.max(850, exchangeHoldMs) : exchangeHoldMs);
       exchangeSkipped.current = false;
-      exchangeOver.current = !profile.arena;
-      advanceRequested.current = false;
-      if (streakCount >= 1) audioManager.playCombo(); else audioManager.playSuccess();
-      // The scene reports its end (onHeroExchangeEnd); this is only the safety net for when it cannot
+      exchangeOver.current = false;
+      answeredAt.current = startedAt;
+      const pace = getGhostPaceConfig();
+      const level = normalizeTypingAdvance(pace.typingAdvance);
+      if (customTimer.current) clearTimeout(customTimer.current);
+      // The teacher's own time can be shorter than the battle: the rest of it is skipped, as with Enter.
+      if (level === 'custom') customTimer.current = setTimeout(requestAdvance, clampTypingAdvanceMs(pace.typingAdvanceMs));
+      const playFeedback = () => { if (streakCount >= 1) audioManager.playCombo(); else audioManager.playSuccess(); };
+      if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
+      if (!profile.arena) playFeedback();
+      playWordDelayTimer.current = setTimeout(() => {
+        playWord(currentCard, wordEvent, () => {
+          if (!advance.current) return;
+          if (profile.arena) {
+            playFeedback();
+            // Fast: the word has been heard, so the rest of the battle is skipped, as with Enter.
+            if (level === 'fast') customTimer.current = setTimeout(requestAdvance, 300);
+            return;
+          }
+          if (exchangeOver.current) return;
+          // Simple: the word has been heard in full; move on once the short hold is over too.
+          if (advanceTimer.current) clearTimeout(advanceTimer.current);
+          advanceTimer.current = setTimeout(finishExchange, Math.max(0, exchangeEndsAt.current - performance.now()));
+        });
+      }, 180);
+      // The next word comes by itself when the scene reports its end (onHeroExchangeEnd), or in Simple when the word has
+      // been spoken; this is only the safety net for when that report never comes
       // (e.g. a hidden tab stops its animation frames).
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
-      const netMs = exchangeEndsAt.current - startedAt + 1200;
+      const speechCapMs = Math.max(3000, speechWaitMs(word, 1) * 2) + 400;
+      const netMs = profile.arena ? exchangeEndsAt.current - startedAt + 1200 : 180 + speechCapMs;
       const netGiveUpAt = startedAt + netMs + 20000;
       const net = () => {
         if (!advance.current) return;
@@ -1300,7 +1390,9 @@ export function DictationBlock({
         }
         if (opponentMode !== 'ghost') audioManager.playBossLaugh();
       }
-      audioManager.playError();
+      if (listening !== wordEvent) audioManager.playError();
+      // Empty at once, so the next try can be typed straight away.
+      onAnswerChange(currentKey, '');
       setSceneEvent({ wordEvent, phase: 'wrong', bossSkill, isStageClear: false, bossLine, rageUltimate: rageStep.ultimate });
       // Back after three other words. A race keeps its fixed deck.
       if (!ordered && !isWordWrongInCurrentRound[currentKey]) queue.current = requeue(queue.current, currentIdx);
@@ -1524,7 +1616,7 @@ export function DictationBlock({
     && pickWeakPointWords(battleCards.map((card) => card.word), bossStageSizes(battleCards.length, battleStageCount)).has(currentNorm);
   const phase = activeResult === 'first-correct' || activeResult === 'corrected' || activeResult === 'wrong'
     ? activeResult
-    : activeResult ?? 'idle';
+    : listening === wordEvent ? 'listening' : activeResult ?? 'idle';
 
   const exerciseBody = typingCard && (
     <div ref={controlsRef} className="h-full w-full min-w-0">
@@ -1535,10 +1627,17 @@ export function DictationBlock({
         inputRef={inputRef}
         onAction={act}
         onHint={askHint}
+        onListen={mayListen ? replayWord : undefined}
         keepFocus={keepKeyboardTap}
         onFocus={updateKeyboardOpen}
         onBlur={() => setKeyboardOpen(false)}
         onChange={(value) => {
+          if (!isAsking(typing)) {
+            // The first letter of a new try takes the result away. Letters still coming from the wrong try do not count.
+            if (typing.step === 'correct' || performance.now() - resultShownAt.current < RESULT_MIN_MS) return;
+            checking.current = false;
+            setTyping(pressAction(typing));
+          }
           const typedAt = performance.now();
           if (keyTimes.current.event !== wordEvent || value.length <= 1) keyTimes.current = { event: wordEvent, times: [] };
           if (value.length > (answers[currentKey] || '').length) {
@@ -1563,7 +1662,7 @@ export function DictationBlock({
 
   return (
     <div className={`mx-auto w-full max-w-7xl space-y-2 sm:space-y-2.5 [@media(min-width:768px)_and_(max-height:960px)]:space-y-1 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
-      <div className="space-y-1.5">
+      <div className="relative">
         <DictationTopHud
           hudStats={hudStats}
           totalWords={vocabCards.length}
@@ -1572,12 +1671,15 @@ export function DictationBlock({
           isTimerPaused={isTimerPaused}
           isRequirementWorkflow={isRequirementWorkflow}
           isRepetitionWorkflow={isRepetitionWorkflow}
+          speakMode={speakMode}
+          onSpeakModeChange={onSpeakModeChange}
           battleMode={battleMode}
           onBattleModeChange={setBattleMode}
           onBackToAssignments={onBackToAssignments}
         />
         {battleNotice && (
-          <div className="flex justify-end">
+          // Floats over the scene: a notice must not push the input down while the student types.
+          <div className="absolute inset-x-0 top-full z-10 mt-3 flex justify-center">
             <BattleModeNotice notice={battleNotice} onSimple={() => setBattleMode('simple')} onDismiss={dismissNotice} />
           </div>
         )}

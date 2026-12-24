@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  START, classifyAnswer, diffSpan, hintSteps, letterCount, openHint, pressAction, requeue, spellingTarget, submitAnswer,
+  canHear, START, classifyAnswer, diffSpan, hintSteps, letterCount, openHint, pressAction, requeue, spellingTarget, submitAnswer,
 } from '../lib/vocab-typing.ts';
 
 const CARD = {
@@ -95,4 +95,12 @@ test('a missed word comes back after three others, or at the end', () => {
   assert.deepEqual(requeue([1, 2, 3, 4, 5], 0), [1, 2, 3, 0, 4, 5]);
   assert.deepEqual(requeue([1, 2], 0), [1, 2, 0]);
   assert.deepEqual(requeue([1, 0, 2, 3], 0), [1, 0, 2, 3]);
+});
+
+test('listening after the answer never reads the word while it is still hidden', () => {
+  const steps = { ask: START, wrong_hidden: submitAnswer(START, result('asdfgh')), wrong_shown: submitAnswer(START, result('appoint')), correct: submitAnswer(START, result('designated')) };
+  steps.retry = pressAction(steps.wrong_shown);
+  const heard = (mode) => Object.keys(steps).filter((key) => canHear(steps[key], mode)).sort();
+  assert.deepEqual(heard('after'), ['correct', 'wrong_shown']);
+  assert.deepEqual(heard('before'), Object.keys(steps).sort());
 });

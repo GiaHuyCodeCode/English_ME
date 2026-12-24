@@ -323,6 +323,15 @@ public class GamificationService {
         if (req.catchupMaxWords() != null && (req.catchupMaxWords() < 1 || req.catchupMaxWords() > 200)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "CATCHUP_LIMIT_INVALID", "Số từ bù tối đa phải từ 1 đến 200.");
         }
+        if (req.typingAdvance() != null) {
+            if (!TYPING_ADVANCE_LEVELS.contains(req.typingAdvance())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "TYPING_ADVANCE_INVALID", "Mức tự động chuyển từ không hợp lệ.");
+            }
+            cfg.setTypingAdvance(req.typingAdvance());
+        }
+        if (req.typingAdvanceMs() != null) {
+            cfg.setTypingAdvanceMs(Math.max(1_000, Math.min(15_000, req.typingAdvanceMs())));
+        }
         if (req.catchupMaxAssignments() != null) cfg.setCatchupMaxAssignments(req.catchupMaxAssignments());
         if (req.catchupMaxWords() != null) cfg.setCatchupMaxWords(req.catchupMaxWords());
         boolean autoSrTurnedOn = false;
@@ -340,8 +349,13 @@ public class GamificationService {
         return new GhostPaceConfigDto(cfg.getMinSecPerWord(), cfg.getMaxSecPerWord(), cfg.getSeedModifier(),
                 cfg.getWrongReadMs(), cfg.getCorrectAdvanceMs(), cfg.isAutoSrEnabled(), cfg.getAutoSrSince(),
                 readBattleTuning(cfg.getBattleTuning()), cfg.getPixelStyle(),
-                cfg.getCatchupMaxAssignments(), cfg.getCatchupMaxWords());
+                cfg.getCatchupMaxAssignments(), cfg.getCatchupMaxWords(),
+                cfg.getTypingAdvance(), cfg.getTypingAdvanceMs());
     }
+
+    /** Same values as the DB check constraint (V23). */
+    private static final java.util.Set<String> TYPING_ADVANCE_LEVELS =
+            java.util.Set.of("manual", "slow", "normal", "fast", "custom");
 
     private static final ObjectMapper JSON = new ObjectMapper();
     /** The tuning is a few dozen numbers: anything bigger is not one. */

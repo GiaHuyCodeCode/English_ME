@@ -18,6 +18,7 @@ import {
   BookOpen,
   Layers,
   FileText,
+  Headphones,
   Keyboard,
   LayoutGrid,
   HelpCircle,
@@ -55,6 +56,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Select } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 import { getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
@@ -390,6 +392,7 @@ export function VocabularyExercise({
     };
   }, [isBattleMode, isSubmitted, waitForAssignedRace, rematchPending, session]);
 
+  const [speakMode, setSpeakMode] = useState<'before' | 'after'>('after');
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
   const [dictationFinishedState, setDictationFinishedState] = useState<{
     isFinished: boolean;
@@ -1211,6 +1214,25 @@ export function VocabularyExercise({
                     </div>
                   )}
 
+                {activeMode === 'dictation' && (
+                  <div className="pt-3 border-t border-border space-y-2">
+                    <label
+                      htmlFor="desktop-speak-mode"
+                      className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
+                    >
+                      <Headphones className="h-3.5 w-3.5" /> Tùy chọn nghe
+                    </label>
+                    <Select
+                      id="desktop-speak-mode"
+                      value={speakMode}
+                      onChange={(e) => setSpeakMode(e.target.value as 'before' | 'after')}
+                      className="h-9 text-xs"
+                    >
+                      <option value="after">Nghe sau khi gõ</option>
+                      <option value="before">Nghe trước khi gõ</option>
+                    </Select>
+                  </div>
+                )}
               </Card>
             ) : (
               <Card className="space-y-4">
@@ -1277,6 +1299,7 @@ export function VocabularyExercise({
                 onFinishDictation={handleDictationFinished}
                 onProgressUpdate={handleProgressUpdate}
                 allSubmissions={allSubmissions}
+                speakMode={speakMode}
               />
             ) : (
               <>
@@ -1312,11 +1335,13 @@ export function VocabularyExercise({
                     isRepetitionWorkflow={isRepetitionWorkflow}
                     hudStats={progressStats}
                     isTimerPaused={isStageClearPaused}
+                    onSpeakModeChange={setSpeakMode}
                     onBackToAssignments={() => router.push('/student/assignments')}
                     onFinishDictation={handleDictationFinished}
                     onFinishedStateChange={handleDictationFinishedStateChange}
                     onProgressUpdate={handleProgressUpdate}
                     allSubmissions={allSubmissions}
+                    speakMode={speakMode}
                     onTriggerStageClear={ordered ? undefined : pauseBattleFor}
                     opponentMode={ordered ? 'ghost' : 'boss'}
                     ghostOpponent={ghostOpponent}
@@ -1457,6 +1482,25 @@ export function VocabularyExercise({
                 </div>
               )}
 
+            {activeMode === 'dictation' && (
+              <div className="pt-3 border-t border-border space-y-2">
+                <label
+                  htmlFor="mobile-speak-mode"
+                  className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
+                >
+                  <Headphones className="h-3.5 w-3.5" /> Tùy chọn nghe
+                </label>
+                <Select
+                  id="mobile-speak-mode"
+                  value={speakMode}
+                  onChange={(e) => setSpeakMode(e.target.value as 'before' | 'after')}
+                  className="h-9 text-xs"
+                >
+                  <option value="after">Nghe sau khi gõ</option>
+                  <option value="before">Nghe trước khi gõ</option>
+                </Select>
+              </div>
+            )}
           </div>
         </Dialog>
       )}
