@@ -8,10 +8,11 @@ import { BattleModeNotice } from './BattleModeSwitch';
 import { DictationTopHud, type DictationHudStats } from './DictationTopHud';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
-import { VocabCard, Submission, getClassRaid, getVocabularyCards } from '@/lib/local-store';
+import { VocabCard, Submission, getClassRaid, getGhostPaceConfig, getVocabularyCards } from '@/lib/local-store';
 import { CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { getLocalIPA } from '@/lib/ipa-dictionary';
+import { clampTypingAdvanceMs, holdAfterExchange, normalizeTypingAdvance } from '@/lib/typing-advance';
 import { toTypingCard } from '@/lib/vocab-card';
 import { START, canHear, classifyAnswer, hintSteps, isAsking, openHint, pressAction, requeue, submitAnswer, type TypingState } from '@/lib/vocab-typing';
 import { Card } from '@/components/ui/card';
@@ -359,13 +360,30 @@ export function DictationBlock({
   const advance = useRef<() => void>(null);
   // performance.now() at which the hero's current combo/ultimate finishes on screen; the next word waits for it.
   const exchangeEndsAt = useRef(0);
+  /** The hero is back in place (or Simple has nothing left to play) for the current right answer. */
+  const exchangeOver = useRef(false);
+  const answeredAt = useRef(0);
+  const customTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The battle is done: the next word comes after the wait the teacher chose, or when the student presses Enter. */
+  const finishExchange = () => {
+    if (!advance.current || exchangeOver.current) return;
+    exchangeOver.current = true;
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    const pace = getGhostPaceConfig();
+    const hold = holdAfterExchange(normalizeTypingAdvance(pace.typingAdvance), exchangeSkipped.current,
+      performance.now() - answeredAt.current, clampTypingAdvanceMs(pace.typingAdvanceMs));
+    if (hold === null) return;
+    if (hold === 0) advance.current();
+    else advanceTimer.current = setTimeout(() => advance.current?.(), hold);
+  };
   // Switching to simple while a right answer's exchange is still playing: the scene goes away, so nothing will
   // report the exchange as over. The word moves on after the short simple hold instead.
   useEffect(() => {
-    if (profile.arena || !advance.current) return;
+    if (profile.arena || !advance.current || exchangeOver.current) return;
     exchangeEndsAt.current = performance.now() + SIMPLE_ADVANCE_MS;
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => advance.current?.(), SIMPLE_ADVANCE_MS);
+    advanceTimer.current = setTimeout(finishExchange, SIMPLE_ADVANCE_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.arena]);
   // Enter skips the hero's exchange once per answer; the scene then hands over as usual.
   const [skipKey, setSkipKey] = useState(0);
@@ -796,6 +814,7 @@ export function DictationBlock({
       cancelSpeechWatch.current?.();
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      if (customTimer.current) clearTimeout(customTimer.current);
       checking.current = false;
       advance.current = null;
       audioManager.stop();
@@ -1026,7 +1045,8 @@ export function DictationBlock({
    */
   const requestAdvance = () => {
     if (!advance.current) return;
-    const action = exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current);
+    // Once the scene has handed over there is nothing left to skip, whatever the estimate says.
+    const action = exchangeOver.current ? 'advance' : exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current);
     if (action === 'wait' && profile.arena) return;
     if (action === 'skip' && profile.arena) {
       exchangeSkipped.current = true;
@@ -1283,6 +1303,13 @@ export function DictationBlock({
       const startedAt = performance.now();
       exchangeEndsAt.current = startedAt + (profile.arena ? Math.max(850, exchangeHoldMs) : exchangeHoldMs);
       exchangeSkipped.current = false;
+      exchangeOver.current = false;
+      answeredAt.current = startedAt;
+      const pace = getGhostPaceConfig();
+      const level = normalizeTypingAdvance(pace.typingAdvance);
+      if (customTimer.current) clearTimeout(customTimer.current);
+      // The teacher's own time can be shorter than the battle: the rest of it is skipped, as with Enter.
+      if (level === 'custom') customTimer.current = setTimeout(requestAdvance, clampTypingAdvanceMs(pace.typingAdvanceMs));
       const playFeedback = () => { if (streakCount >= 1) audioManager.playCombo(); else audioManager.playSuccess(); };
       if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
       if (!profile.arena) playFeedback();
@@ -1291,11 +1318,14 @@ export function DictationBlock({
           if (!advance.current) return;
           if (profile.arena) {
             playFeedback();
+            // Fast: the word has been heard, so the rest of the battle is skipped, as with Enter.
+            if (level === 'fast') customTimer.current = setTimeout(requestAdvance, 300);
             return;
           }
+          if (exchangeOver.current) return;
           // Simple: the word has been heard in full; move on once the short hold is over too.
           if (advanceTimer.current) clearTimeout(advanceTimer.current);
-          advanceTimer.current = setTimeout(() => advance.current?.(), Math.max(0, exchangeEndsAt.current - performance.now()));
+          advanceTimer.current = setTimeout(finishExchange, Math.max(0, exchangeEndsAt.current - performance.now()));
         });
       }, 180);
       // The next word comes by itself when the scene reports its end (onHeroExchangeEnd), or in Simple when the word has
@@ -1312,7 +1342,7 @@ export function DictationBlock({
           advanceTimer.current = setTimeout(net, 1000);
           return;
         }
-        advance.current();
+        finishExchange();
       };
       advanceTimer.current = setTimeout(net, netMs);
     } else {
@@ -1691,7 +1721,7 @@ export function DictationBlock({
         dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
         introLine={greeting}
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
-        onHeroExchangeEnd={() => advance.current?.()}
+        onHeroExchangeEnd={finishExchange}
         skipKey={skipKey}
         pacing={profile.pacing}
         ultiTurnAway={sceneEvent?.wordEvent === wordEvent ? sceneEvent.turnAway !== false : true}

@@ -29,12 +29,14 @@ public class GamificationDtos {
     public record GhostPaceConfigDto(int minSecPerWord, int maxSecPerWord, int seedModifier, int wrongReadMs, int correctAdvanceMs,
                                      boolean autoSrEnabled, java.time.LocalDate autoSrSince,
                                      Map<String, Object> battleTuning, String pixelStyle,
-                                     int catchupMaxAssignments, int catchupMaxWords) {}
+                                     int catchupMaxAssignments, int catchupMaxWords,
+                                     String typingAdvance, int typingAdvanceMs) {}
 
-    /** Catch-up caps 1-10 lessons and 1-200 words. pixelStyle: "new" or "old" (anything else is rejected). battleTuning: the whole object replaces the stored one; an empty object resets to the app's defaults. */
+    /** Catch-up caps 1-10 lessons and 1-200 words. pixelStyle: "new" or "old" (anything else is rejected). typingAdvance: manual, slow, normal, fast or custom (anything else is rejected); typingAdvanceMs is clamped to 1-15 s. battleTuning: the whole object replaces the stored one; an empty object resets to the app's defaults. */
     public record UpdateGhostPaceRequest(Integer minSecPerWord, Integer maxSecPerWord, Boolean randomizeSeed, Integer wrongReadMs, Integer correctAdvanceMs,
                                          Boolean autoSrEnabled, Map<String, Object> battleTuning, String pixelStyle,
-                                         Integer catchupMaxAssignments, Integer catchupMaxWords) {}
+                                         Integer catchupMaxAssignments, Integer catchupMaxWords,
+                                         String typingAdvance, Integer typingAdvanceMs) {}
 
     public record PeerEncouragementDto(
             UUID id,

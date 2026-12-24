@@ -49,6 +49,14 @@ public class GhostPaceConfigEntity {
     @Column(name = "catchup_max_words", nullable = false)
     private int catchupMaxWords = 24;
 
+    /** How the typing screen moves to the next word: manual, slow, normal, fast or custom. */
+    @Column(name = "typing_advance", nullable = false, length = 8)
+    private String typingAdvance = "normal";
+
+    /** For "custom": ms from the right answer to the next word. */
+    @Column(name = "typing_advance_ms", nullable = false)
+    private int typingAdvanceMs = 4000;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
@@ -81,6 +89,10 @@ public class GhostPaceConfigEntity {
     public void setCatchupMaxAssignments(int v) { this.catchupMaxAssignments = v; }
     public int getCatchupMaxWords() { return catchupMaxWords; }
     public void setCatchupMaxWords(int v) { this.catchupMaxWords = v; }
+    public String getTypingAdvance() { return typingAdvance; }
+    public void setTypingAdvance(String typingAdvance) { this.typingAdvance = typingAdvance; }
+    public int getTypingAdvanceMs() { return typingAdvanceMs; }
+    public void setTypingAdvanceMs(int typingAdvanceMs) { this.typingAdvanceMs = typingAdvanceMs; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

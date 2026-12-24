@@ -45,7 +45,7 @@ class GamificationServiceTest {
     private static com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest srsRequest(
             Integer maxAssignments, Integer maxWords) {
         return new com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest(
-                null, null, null, null, null, null, null, null, maxAssignments, maxWords);
+                null, null, null, null, null, null, null, null, maxAssignments, maxWords, null, null);
     }
 
     @Test
@@ -53,6 +53,40 @@ class GamificationServiceTest {
         var cfg = new com.englishtracker.entity.GhostPaceConfigEntity();
         assertEquals(3, cfg.getCatchupMaxAssignments());
         assertEquals(24, cfg.getCatchupMaxWords());
+    }
+
+    private static com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest advanceRequest(String level) {
+        return new com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest(
+                null, null, null, null, null, null, null, null, null, null, level, null);
+    }
+
+    @Test
+    void typingAdvanceStoresEachLevelAndOtherUpdatesKeepIt() {
+        settingsRow();
+        assertEquals("normal", service.getGhostPace().typingAdvance());
+        for (String level : new String[]{"manual", "slow", "custom", "fast"}) {
+            assertEquals(level, service.updateGhostPace(advanceRequest(level)).typingAdvance());
+        }
+        assertEquals("fast", service.updateGhostPace(srsRequest(5, 40)).typingAdvance());
+    }
+
+    @Test
+    void typingAdvanceTimeStaysBetweenOneAndFifteenSeconds() {
+        settingsRow();
+        for (int[] c : new int[][]{{3500, 3500}, {10, 1000}, {99_000, 15_000}}) {
+            var dto = service.updateGhostPace(new com.englishtracker.dto.GamificationDtos.UpdateGhostPaceRequest(
+                    null, null, null, null, null, null, null, null, null, null, "custom", c[0]));
+            assertEquals(c[1], dto.typingAdvanceMs());
+        }
+    }
+
+    @Test
+    void typingAdvanceRejectsAnUnknownLevel() {
+        settingsRow();
+        var ex = assertThrows(com.englishtracker.common.ApiException.class,
+                () -> service.updateGhostPace(advanceRequest("turbo")));
+        assertEquals("TYPING_ADVANCE_INVALID", ex.getCode());
+        verify(ghostPace, never()).save(any());
     }
 
     @Test
