@@ -4,7 +4,7 @@ import { heroUltiAt } from './hero-identity/ulti-evolution';
 import { bossSkillsFor, bossUltimateFor, getWarriorKit, type WarriorArchetypeId } from './combat-engine';
 import { bossFxNames } from './boss-identity/index';
 import { SCHOOLS } from './hero-schools';
-import { HERO_IDENTITY, schoolOf } from './hero-identity/index';
+import { HERO_IDENTITY, heroKitAt, schoolOf } from './hero-identity/index';
 import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, STRUCK_BY, elementOf, type PixelFxModule } from './pixel-fx-catalog';
 import type { PfxName } from './pixel-fx-protocol';
 import type { BossArchetypeId } from './boss-stages';
@@ -42,11 +42,15 @@ export function warmListFor(warriorId?: string, bossId?: BossArchetypeId): PfxNa
   return Array.from(names);
 }
 
-/** The effects of the hero's ★2-★4 ultimates that the base warm-up does not already cover (warmed later, once the match is under way). */
+/** The effects of the hero's ★2-★4 techniques and ultimates that the base warm-up does not already cover (warmed later, once the match is under way). */
 export function warmEvolvedFor(warriorId?: string): PfxName[] {
   if (!warriorId) return [];
   const have = new Set<string>(warmListFor(warriorId));
   const out = new Set<PfxName>();
-  for (const form of [2, 3, 4]) for (const ph of heroUltiAt(warriorId, form)?.phases ?? []) if (!have.has(shownFor(ph))) out.add(shownFor(ph));
+  for (const form of [2, 3, 4]) {
+    const kit = heroKitAt(warriorId, form);
+    const cues = [...(kit?.techniques.flatMap((t) => t.cues) ?? []), ...(kit?.finisher.cues ?? []), ...(heroUltiAt(warriorId, form)?.phases ?? [])];
+    for (const cue of cues) if (!have.has(shownFor(cue))) out.add(shownFor(cue));
+  }
   return Array.from(out);
 }

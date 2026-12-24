@@ -1,6 +1,6 @@
 import { DEFAULT_BOSS_ORDER, type BossArchetypeId } from './boss-stages';
 import { NEW_ATTACKS, NEW_WARRIORS, type NewWarriorId } from '../../../lib/warrior-expansion';
-import { HERO_IDENTITY, heroTempo } from './hero-identity/index';
+import { HERO_IDENTITY, heroKitAt, type HeroKit, heroTempo } from './hero-identity/index';
 import { firesFromAfar } from './hero-identity/long-range';
 import { HERO_PALETTE, heroPaletteFor } from './hero-palettes';
 
@@ -2172,6 +2172,11 @@ const LEGACY_KITS = {
   })),
 } as unknown as Record<WarriorArchetypeId, WarriorKit>;
 
+const kitFrom = ({ techniques }: HeroKit, legacy: WarriorKit): WarriorKit => ({
+  finisherFx: legacy.finisherFx,
+  techniques: techniques.map(({ move, name }) => T(move, name, legacy.techniques.find((t) => t.move === move)?.fx ?? legacy.finisherFx)),
+});
+
 /**
  * Each warrior's kit, from its identity: the source character's technique names and moves. The vector effect
  * family of a move it already had stays; a new move takes the family of the warrior's finisher.
@@ -2179,25 +2184,31 @@ const LEGACY_KITS = {
 export const WARRIOR_KITS = Object.fromEntries(Object.entries(LEGACY_KITS).map(([id, legacy]) => {
   const identity = HERO_IDENTITY[id];
   if (!identity) return [id, legacy];
-  const techniques = identity.techniques.map(({ move, name }) =>
-    T(move, name, legacy.techniques.find((t) => t.move === move)?.fx ?? legacy.finisherFx));
-  return [id, { finisherFx: legacy.finisherFx, techniques }];
+  return [id, kitFrom(identity, legacy)];
 })) as Record<WarriorArchetypeId, WarriorKit>;
 
 /** Generic route used only when no warrior is known (previews, fallbacks). */
 const DEFAULT_MOVES: readonly HeroMove[] = ['slashDown', 'slashUp', 'thrust', 'slashFlat', 'launcher', 'aerialRave', 'diveSlam'];
 
-export function getWarriorKit(warriorId?: WarriorArchetypeId | null): WarriorKit | null {
-  return warriorId ? WARRIOR_KITS[warriorId] ?? null : null;
+const starKits = new Map<HeroKit, WarriorKit>();
+
+/** A warrior's kit at a star (★1 by default): heroes whose stars rewrite techniques fight with the new ones. */
+export function getWarriorKit(warriorId?: WarriorArchetypeId | null, form = 1): WarriorKit | null {
+  const base = warriorId ? WARRIOR_KITS[warriorId] ?? null : null;
+  const kit = base && heroKitAt(warriorId, form);
+  if (!warriorId || !base || !kit || kit === HERO_IDENTITY[warriorId]) return base;
+  let evolved = starKits.get(kit);
+  if (!evolved) starKits.set(kit, evolved = kitFrom(kit, LEGACY_KITS[warriorId]));
+  return evolved;
 }
 
 /** The named technique a warrior performs for a combo beat (null for the finisher or unknown warriors). */
-export function getWarriorTechnique(warriorId: WarriorArchetypeId | null | undefined, move: HeroMove): TechniqueDef | null {
-  return getWarriorKit(warriorId)?.techniques.find((t) => t.move === move) ?? null;
+export function getWarriorTechnique(warriorId: WarriorArchetypeId | null | undefined, move: HeroMove, form = 1): TechniqueDef | null {
+  return getWarriorKit(warriorId, form)?.techniques.find((t) => t.move === move) ?? null;
 }
 
-function warriorMovePool(warriorId?: WarriorArchetypeId): readonly HeroMove[] {
-  const kit = getWarriorKit(warriorId);
+function warriorMovePool(warriorId: WarriorArchetypeId | undefined, form: HeroForm): readonly HeroMove[] {
+  const kit = getWarriorKit(warriorId, form);
   return kit ? kit.techniques.map((t) => t.move) : DEFAULT_MOVES;
 }
 
@@ -2366,7 +2377,7 @@ export function buildComboScript(params: {
 }): ComboScript {
   const { form, skillId, warriorId, isStageClear = false } = params;
   const rng = mulberry32(params.seed ?? hashString(skillId));
-  const pool = warriorMovePool(warriorId);
+  const pool = warriorMovePool(warriorId, form);
   const total = ([4, 5, 6, 7, 8][form] ?? 4) + (isStageClear ? 1 : 0);
   const wantsLaunch = form >= 1 || isStageClear;
   let launched = false;

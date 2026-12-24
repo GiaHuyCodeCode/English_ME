@@ -1,6 +1,6 @@
 // Plays a hero's moves through the real effects layer and measures where their pixels land around the boss.
 import { heroUltiAt } from '../components/exercises/vocabulary-blocks/hero-identity/ulti-evolution.ts';
-import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+import { HERO_IDENTITY, heroKitAt } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
 import { createPixelFxLayer } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 
 globalThis.ImageData ??= class {
@@ -86,6 +86,13 @@ export function* heroMoves() {
   for (const [id, hero] of Object.entries(HERO_IDENTITY)) {
     for (const t of hero.techniques) yield [id, 'technique', t.name, t.cues, (layer, at) => layer.technique(id, t.move, undefined, at, 0, false)];
     yield [id, 'finisher', hero.finisher.name, hero.finisher.cues, (layer, at) => layer.technique(id, 'finisher', undefined, at, 0, true)];
+    // What each star rewrites of the ordinary fight.
+    for (const star of hero.stars ? [2, 3, 4] : []) {
+      const kit = heroKitAt(id, star);
+      const { techniques } = hero.stars[star - 2];
+      for (const t of techniques) yield [id, `technique ★${star}`, t.name, t.cues, (layer, at) => layer.technique(id, t.move, undefined, { ...at, ultiForm: star }, 0, false)];
+      yield [id, `finisher ★${star}`, kit.finisher.name, kit.finisher.cues, (layer, at) => layer.technique(id, 'finisher', undefined, { ...at, ultiForm: star }, 0, true)];
+    }
     for (const star of [1, 2, 3, 4]) {
       const ulti = heroUltiAt(id, star);
       // The strike, then what it leaves behind: both belong on the boss.

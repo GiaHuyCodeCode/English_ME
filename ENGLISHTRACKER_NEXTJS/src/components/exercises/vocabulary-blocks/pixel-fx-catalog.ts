@@ -408,6 +408,7 @@ import * as coinRailgun from '../../../lib/pixelfx/fx/signature/coin-railgun.js'
 import * as crimsonScarfSpin from '../../../lib/pixelfx/fx/signature/crimson-scarf-spin.js';
 import * as splitSoulCut from '../../../lib/pixelfx/fx/signature/split-soul-cut.js';
 import * as bloodCarnage from '../../../lib/pixelfx/fx/signature/blood-carnage.js';
+import * as heroines from '../../../lib/pixelfx/fx/signature/heroines/index.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
 
@@ -486,6 +487,8 @@ export const PFX = {
   crimsonScarfSpin,
   splitSoulCut,
   bloodCarnage,
+  // One payoff per star and one personal mark for each of the 50 heroines.
+  ...heroines,
 };
 type Mod = (typeof PFX)[keyof typeof PFX];
 export type PixelFxModule = Mod;

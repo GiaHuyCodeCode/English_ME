@@ -60,11 +60,20 @@ export interface TechniqueSpec {
   cues: readonly FxCue[];
 }
 
+/** What a star changes in a hero's ordinary fight: two of the six techniques (by slot) and the finisher. */
+export interface StarKit {
+  slots: readonly [number, number];
+  techniques: readonly [TechniqueSpec, TechniqueSpec];
+  finisher: { name: string; cues: readonly FxCue[] };
+}
+
 export interface HeroIdentity {
   school: SchoolId;
   source: { work: string; character: string };
   techniques: readonly TechniqueSpec[];
   finisher: { name: string; cues: readonly FxCue[] };
+  /** ★2, ★3 and ★4, each on top of the one before (see heroKitAt). Heroes without it fight the same at every star. */
+  stars?: readonly [StarKit, StarKit, StarKit];
   ulti: { name: string; staging: StagingId; director: UltiDirectorId; phases: readonly UltiPhase[] };
 }
 
@@ -76,4 +85,5 @@ export const c = (fx: PixelFxId, o: Omit<FxCue, 'fx'> = {}): FxCue => ({ fx, ...
 export const t = (move: HeroMove, name: string, ...cues: FxCue[]): TechniqueSpec => ({ move, name, cues });
 export const u = (start: number, fx: PixelFxId, o: Omit<UltiPhase, 'fx' | 'start'> = {}): UltiPhase => ({ start, fx, ...o });
 export const fin = (name: string, ...cues: FxCue[]) => ({ name, cues });
+export const star = (a: number, b: number, ta: TechniqueSpec, tb: TechniqueSpec, finisher: StarKit['finisher']): StarKit => ({ slots: [a, b], techniques: [ta, tb], finisher });
 export const ult = (name: string) => ({ name });

@@ -1351,7 +1351,7 @@ export default function VocabularyScene({
     if (driving || classic || isGhostMode || getBattleTuning().heroArtStyle !== 'roblox3d' || !actorWarriorId) return;
     // Warm this warrior's whole move kit while the arena is idle. Waiting until the answer starts to know the
     // combo is too late: the first WebGL cache misses would land on the dash and hitch the ultimate.
-    const moves = Array.from(new Set([...(getWarriorKit(actorWarriorId)?.techniques.map(({ move }) => move) ?? []), 'finisher' as const]));
+    const moves = Array.from(new Set([...(getWarriorKit(actorWarriorId, actorForm)?.techniques.map(({ move }) => move) ?? []), 'finisher' as const]));
     return warmHero3DUltiFrames(actorWarriorId, actorForm, moves);
   }, [driving, classic, isGhostMode, actorWarriorId, actorForm]);
   // The cleared boss whose sprite has come apart: nothing redraws it until the next boss (or a new exchange).

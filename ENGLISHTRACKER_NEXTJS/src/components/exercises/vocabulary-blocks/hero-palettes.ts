@@ -165,7 +165,7 @@ export const HERO_PALETTE: Readonly<Record<string, HeroPalette>> = {
   star_dress_mage: ['#12445e', '#4bfdaf', '#c1fea3'],
   crimson_magus: ['#4a1809', '#f7ab3c', '#fde560'],
   psychic_gyaru: ['#063b36', '#2dd4bf', '#f9a8d4'],
-  king_of_knights: ['#102963', '#facc15', '#ffffff'],
+  king_of_knights: ['#102963', '#facc15', '#fff4cc'],
   dancer_hunter: ['#471b06', '#fd8c11', '#f9ffe0'],
   byakugan_princess: ['#20104a', '#818cf8', '#e0e7ff'],
   red_diva: ['#520837', '#fd4bf2', '#a9fd60'],

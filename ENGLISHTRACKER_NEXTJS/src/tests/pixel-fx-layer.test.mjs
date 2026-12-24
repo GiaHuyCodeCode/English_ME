@@ -167,8 +167,11 @@ const hasStockDummyPixel = (data) => {
 };
 
 test('every catalog effect is a real pixelfx module with Zero Stock Dummy rendering, incl. signature-move effects', async () => {
-  const { readFileSync } = await import('node:fs');
+  const { readFileSync, readdirSync } = await import('node:fs');
   const { fileURLToPath } = await import('node:url');
+  // The heroines' moves share family files, so an effect is found by its export instead of its path.
+  const family = new URL('../lib/pixelfx/fx/signature/heroines/', import.meta.url);
+  const families = readdirSync(fileURLToPath(family)).map((file) => readFileSync(fileURLToPath(new URL(file, family)), 'utf8'));
   const catalog = readFileSync(fileURLToPath(new URL('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts', import.meta.url)), 'utf8');
   for (const id of ['arcaneBeam', 'arcaneOrb', 'voidOrb', 'blackHole', 'timeStop', 'summonRise', 'cherryBlossoms', 'cartoonPow', 'nuke', 'shadowFlames', 'spiritFlame', 'fireBreath', 'chainLightning', 'heavyCleave', 'scytheReap', 'whipCrack', 'iceSpikes', 'waterJet', 'starFall', 'smokeBomb']) {
     assert.ok(PFX[id]?.meta?.duration > 0, `${id} is vendored`);
@@ -177,8 +180,10 @@ test('every catalog effect is a real pixelfx module with Zero Stock Dummy render
   for (const [id, mod] of Object.entries(PFX)) {
     assert.ok(mod.meta?.duration > 0 && typeof (mod.create ?? mod.draw) === 'function', `${id} is an effect`);
     const path = catalog.match(new RegExp(`import \\* as ${id} from '([^']+)'`))?.[1];
-    assert.ok(path, `${id} is imported by path`);
-    const src = readFileSync(fileURLToPath(new URL(path.replace('../../../lib', '../lib'), import.meta.url)), 'utf8');
+    const src = path
+      ? readFileSync(fileURLToPath(new URL(path.replace('../../../lib', '../lib'), import.meta.url)), 'utf8')
+      : families.find((text) => text.includes(`export const ${id} =`));
+    assert.ok(src, `${id} is imported by path or drawn in a family file`);
     assert.ok(!src.includes('stockActor'), `${id} does not import or call stockActor directly`);
     if (mod.meta?.actor) {
       assert.ok(Number.isInteger(mod.meta.actor) && mod.meta.actor > 0, `${id} has valid meta.actor`);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import {
-  WARRIOR_KITS, HERO_SKILL_MOTION, MIN_SWING_MS, buildComboScript, buildComboTimeline, computeCombatSnapshot, heldPhase,
+  WARRIOR_KITS, getWarriorKit, HERO_SKILL_MOTION, MIN_SWING_MS, buildComboScript, buildComboTimeline, computeCombatSnapshot, heldPhase,
   heroExchangeDurationMs, selectHeroSkill, swingHits,
 } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
 import { bakeSlotFor, ultiWarmJobs } from "../lib/hero-3d/prebake.ts";
@@ -121,13 +121,15 @@ test("every frame a fight can ask for was baked beforehand", () => {
   const travel = new Set(["dash", "flip", "backdash", "land"]);
   const key = (pose, move, slot, glow, alt, air) => [pose, travel.has(pose) || pose === "idle" ? "-" : move, slot, glow, !travel.has(pose) && move && familyOf(move) === "flurry" && alt, !travel.has(pose) && Boolean(air)].join(":");
   for (const id of ids) {
-    const warm = new Set(ultiWarmJobs([...new Set([...WARRIOR_KITS[id].techniques.map((t) => t.move), "finisher"])]).map((j) => key(j.pose, j.move, j.slot, j.glow, j.alt, j.air)));
-    for (const form of [0, 2, 4]) for (let n = 0; n < 4; n++) for (const s of play(id, form, n).frames) {
+    for (const form of [0, 2, 3, 4]) {
+      const warm = new Set(ultiWarmJobs([...new Set([...getWarriorKit(id, form).techniques.map((t) => t.move), "finisher"])]).map((j) => key(j.pose, j.move, j.slot, j.glow, j.alt, j.air)));
+      for (let n = 0; n < 4; n++) for (const s of play(id, form, n).frames) {
       const pose = s.heroTravel ?? (s.heroPose === "windup" ? "attack" : s.heroPose);
       if (pose === "idle") continue;
       const move = s.heroBodyMove ?? s.heroMove;
       const k = key(pose, move, bakeSlotFor(pose, s.heroPoseT, move, s.heroAir), s.heroMove === "finisher", s.heroAlt, s.heroAir);
-      assert.ok(warm.has(k), `${id}: ${k} is painted mid-fight`);
+      assert.ok(warm.has(k), `${id} ★${form}: ${k} is painted mid-fight`);
+      }
     }
   }
 });
