@@ -24,6 +24,7 @@ const baseStats = {
   totalWords: 10,
   firstCorrect: 10,
   maxStreak: 10,
+  replays: 0,
   hintsUsed: 0,
   knockdowns: 0,
   totalWrong: 0,
@@ -112,8 +113,8 @@ test('grade rewards accuracy and punishes knock-downs', () => {
 
 test('titles follow behaviour', () => {
   const ids = earnBattleTitles({ ...baseStats, parries: 2, trapBreaks: 1, fastestMs: 1800 }).map((t) => t.id);
-  assert.deepEqual(ids, ['flawless', 'no-hint', 'combo-king', 'parry-master', 'trap-breaker', 'speed']);
-  const comeback = earnBattleTitles({ ...baseStats, firstCorrect: 5, knockdowns: 1, hintsUsed: 1, maxStreak: 3 });
+  assert.deepEqual(ids, ['flawless', 'no-hint', 'sharp-ear', 'combo-king', 'parry-master', 'trap-breaker', 'speed']);
+  const comeback = earnBattleTitles({ ...baseStats, firstCorrect: 5, knockdowns: 1, replays: 3, hintsUsed: 1, maxStreak: 3 });
   assert.deepEqual(comeback.map((t) => t.id), ['unyielding']);
 });
 

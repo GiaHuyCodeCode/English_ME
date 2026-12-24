@@ -12,6 +12,21 @@
 
 .prompt { min-width: 0; overflow: hidden; }
 .meaning { font-size: 34px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.head { position: relative; padding-right: 52px; }
+.listen {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid #8f7a5c;
+  border-radius: 10px;
+  background: #fcf9f2;
+  color: #2b2438;
+  cursor: pointer;
+}
 .sentence { padding-top: 10px; font-size: 22px; line-height: 1.5; }
 .blank {
   display: inline-block;
@@ -133,7 +148,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.hint:focus-visible, .action:focus-visible { outline: 3px solid #2b2438; outline-offset: -5px; }
+.hint:focus-visible, .listen:focus-visible, .action:focus-visible { outline: 3px solid #2b2438; outline-offset: -5px; }
 .hint[data-on-panel]:focus-visible { outline-color: #f0c27f; }
 
 @media (max-width: 1099px) and (min-width: 768px) {
@@ -153,6 +168,10 @@
   .prompt { flex: 1 0 auto; min-height: 83px; }
   :global([data-keyboard-open]) .prompt { min-height: 0; }
   .meaning { font-size: 22px; line-height: 27px; }
+  .head { padding-right: 40px; }
+  /* Drawn one line high, but still 44px to the finger. */
+  .listen { width: 32px; height: 28px; border-radius: 8px; }
+  .listen::after { content: ''; position: absolute; inset: -8px -6px; }
   .sentence { padding-top: 4px; font-size: 18px; line-height: 26px; }
   .blank { min-width: 6em; }
   /* A short screen takes from the panel first; the input never gives anything up. */

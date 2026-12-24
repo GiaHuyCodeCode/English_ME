@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode, type Ref } from 'react';
+import { Volume2 } from 'lucide-react';
 import type { TypingCard } from '@/lib/vocab-card';
 import { diffSpan, hintSteps, isAsking, letterCount, type TypingState } from '@/lib/vocab-typing';
 import styles from './TypingDeck.module.css';
@@ -158,6 +159,8 @@ interface TypingDeckProps {
   onChange: (value: string) => void;
   onAction: () => void;
   onHint: () => void;
+  /** Reads the word out; left out while the sound would give the answer away. */
+  onListen?: () => void;
   onFocus: () => void;
   onBlur: () => void;
   /** Props that make a button act without taking the focus (and the phone keyboard) away from the input. */
@@ -168,7 +171,7 @@ interface TypingDeckProps {
  * The word-typing panel under the arena: meaning and sentence, the information panel, and the input, which is always the
  * last thing on screen. Every part has a fixed place, so nothing moves from one state to the next.
  */
-export function TypingDeck({ card, state, value, inputRef, onChange, onAction, onHint, onFocus, onBlur, keepFocus }: TypingDeckProps) {
+export function TypingDeck({ card, state, value, inputRef, onChange, onAction, onHint, onListen, onFocus, onBlur, keepFocus }: TypingDeckProps) {
   const asking = isAsking(state);
   const panel = panelOf(card, state);
   const filled = state.step === 'correct' || state.step === 'wrong_shown' || state.step === 'revealed';
@@ -177,7 +180,14 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
   return (
     <form className={styles.deck} data-typing-deck="" onSubmit={(event) => { event.preventDefault(); onAction(); }}>
       <div className={styles.prompt}>
-        <p className={styles.meaning}>{card.meaning}</p>
+        <div className={styles.head}>
+          <p className={styles.meaning}>{card.meaning}</p>
+          {onListen && (
+            <button type="button" className={styles.listen} aria-label="Nghe lại" title="Nghe lại (Ctrl)" aria-keyshortcuts="Control" {...keepFocus(onListen)}>
+              <Volume2 size={22} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <p className={styles.sentence} lang="en">
           {card.sentence.map((part, idx) => (
             <Fragment key={idx}>
@@ -217,8 +227,8 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
           className={styles.input}
           type="text"
           value={value}
-          readOnly={!asking}
-          onChange={(event) => { if (asking) onChange(event.target.value); }}
+          readOnly={state.step === 'correct'}
+          onChange={(event) => onChange(event.target.value)}
           onFocus={onFocus}
           onBlur={onBlur}
           maxLength={300}
@@ -227,7 +237,7 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="done"
-          placeholder={state.step === 'retry' ? 'Gõ lại từ trí nhớ' : 'Gõ từ tiếng Anh'}
+          placeholder={state.step === 'retry' || filled ? 'Gõ lại từ trí nhớ' : 'Gõ từ tiếng Anh'}
           aria-label="Nhập từ vựng tiếng Anh"
           aria-invalid={state.step !== 'correct' && !asking || undefined}
         />
