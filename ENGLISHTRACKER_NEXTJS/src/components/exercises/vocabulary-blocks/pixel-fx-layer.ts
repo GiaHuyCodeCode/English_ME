@@ -303,7 +303,8 @@ function visible(hex: string): string {
 export function heroRamp([primary, , glow]: Colors, warriorId?: string): string[] | undefined {
   if (!isHex6(primary) || !isHex6(glow)) return undefined;
   const own = warriorId ? HERO_PALETTE[warriorId] : undefined;
-  if (own && HERO_IDENTITY[warriorId!]?.stars && glow.toLowerCase() === '#ffffff') {
+  const evolved = own && (primary !== own[1] || glow !== own[2]);
+  if (own && evolved && HERO_IDENTITY[warriorId!]?.stars && glow.toLowerCase() === '#ffffff') {
     // An evolved look hands over its pale aura and plain white, which bleaches the moves. A hero whose stars change the
     // moves themselves keeps her own colour at every star; the aura only lightens the bright step.
     const sig = visible(own[1]);

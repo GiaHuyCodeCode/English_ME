@@ -55,17 +55,18 @@ test("all 100 heroes have unique Ulti timelines per tier and at least one signat
 test("Sukuna, Gojo, and Cid Ulti upgrades match canon", () => {
   const s3 = heroUltiAt("abyss_king", 3);
   const s4 = heroUltiAt("abyss_king", 4);
-  assert.ok(s3?.phases.some((p) => p.fx === "fugaArrow" && p.palette === "own"));
+  assert.ok(s3?.phases.some((p) => p.fx === "abyssKingStar3"));
   assert.ok(!s3?.phases.some((p) => p.fx === "scytheReap"));
-  assert.ok(s4?.phases.some((p) => p.fx === "malevolentShrine" && p.palette === "own"));
+  assert.ok(s4?.phases.some((p) => p.fx === "abyssKingStar4"));
 
   const g3 = heroUltiAt("infinity_sorcerer", 3);
   const g4 = heroUltiAt("infinity_sorcerer", 4);
   assert.ok(g3?.phases.some((p) => p.fx === "hollowPurple" && p.palette === "own"));
-  assert.ok(g4?.phases.some((p) => p.fx === "unlimitedVoid" && p.palette === "own"));
+  assert.ok(heroUltiAt("infinity_sorcerer", 1)?.phases.some((p) => p.fx === "unlimitedVoid" && p.palette === "own"));
+  assert.ok(g4?.phases.some((p) => p.fx === "infinitySorcererStar4"));
 
-  const cid3 = heroUltiAt("shadow_atomic", 3);
-  assert.ok(cid3?.phases.some((p) => p.fx === "iAmAtomic" && p.palette === "own"));
+  assert.ok(heroUltiAt("shadow_atomic", 1)?.phases.some((p) => p.fx === "iAmAtomic"));
+  assert.ok(heroUltiAt("shadow_atomic", 4)?.phases.some((p) => p.fx === "shadowAtomicStar4"));
 });
 
 test("applyHero3DMoveAndPose animates exclusive moves without falling back to static", () => {

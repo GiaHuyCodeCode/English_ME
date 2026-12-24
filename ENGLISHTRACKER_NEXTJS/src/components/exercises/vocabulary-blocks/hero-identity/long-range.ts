@@ -16,11 +16,14 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'fugaArrow', 'indraArrow', 'moonlightArrow', 'roseArrow', 'hecateSnipe', 'coinRailgun', 'laserBolt', 'rocket', 'homingMissile',
   'heartVolley', 'promiseArrow', 'dialBullet', 'fountainFan', 'waterballBarrage', 'solsticeRay', 'frozenHowl', 'parallelVolley', 'butterflyBolts',
   'constellationBow', 'bullseyeGale', 'windHerald', 'windSheath', 'triplePop', 'quietShot', 'twinRail', 'whiteWaveAvalanche',
+  // Higher stars of the first 100 heroes that are aimed by hand from the hero's side.
+  'sunSaiyanStar2', 'kiMasterStar2', 'kiMasterStar3', 'stoneScientistStar3', 'estateEngineerStar3', 'blastHeroStar2', 'blastHeroStar3', 'storyReaderStar2',
+  'storyReaderStar3', 'reincarnatedMageStar2', 'fireFairyStar2', 'abyssKingStar3', 'levellingFarmerStar3', 'towerKhunStar2', 'spearHeroStar2',
   'fireball', 'iceLance', 'boulder', 'grenade', 'energyDisc', 'rasenshuriken', 'destructoDisc',
 ]);
 
-/** Beams by name whose cues only show the blast at the far end (Super Kamehameha). */
-const BEAM_FINISHERS: ReadonlySet<string> = new Set(['sun_saiyan']);
+/** Beams by name whose cues only show the blast at the far end (Super Kamehameha, Final Flash, Hollow Purple). */
+const BEAM_FINISHERS: ReadonlySet<string> = new Set(['sun_saiyan', 'ki_master', 'infinity_sorcerer']);
 
 /** Whether the hero's finishing blow (or its ultimate's payoff at this form) leaves its hand and crosses the arena. */
 export function firesFromAfar(warriorId: string | null | undefined, form: number, isUlti: boolean): boolean {

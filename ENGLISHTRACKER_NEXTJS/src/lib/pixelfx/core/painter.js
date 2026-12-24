@@ -261,7 +261,7 @@ export class Painter {
   }
   /** Filled rectangle. */
   rect(x, y, w, h, c, a = 1) {
-    if (this.sn === 0) {
+    if (this.sn === 0 && this.k === 1) {
       const X0 = Math.round(x), Y0 = Math.round(y), X1 = Math.round(x + w), Y1 = Math.round(y + h);
       for (let yy = Y0; yy < Y1; yy++) for (let xx = X0; xx < X1; xx++) this.put(this.cellX(xx, yy), this.cellY(xx, yy), c, a);
       return;
@@ -276,6 +276,27 @@ export class Painter {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const n = pts.length;
+    if (this.sn === 0) {
+      // Not rotated: a whole row of pixels shares one y, so its edge crossings are found once instead of at every pixel.
+      let rowY = NaN;
+      const cross = [];
+      this.shade(x0, y0, x1, y1, (x, y, o) => {
+        if (y !== rowY) {
+          rowY = y;
+          cross.length = 0;
+          for (let i = 0, j = n - 1; i < n; j = i++) {
+            const [xi, yi] = pts[i], [xj, yj] = pts[j];
+            if (yi > y !== yj > y) cross.push(((xj - xi) * (y - yi)) / (yj - yi) + xi);
+          }
+        }
+        let inside = false;
+        for (let i = 0; i < cross.length; i++) if (x < cross[i]) inside = !inside;
+        if (!inside) return;
+        o.c = call(c, x, y);
+        o.a = call(a, x, y);
+      });
+      return;
+    }
     this.shade(x0, y0, x1, y1, (x, y, o) => {
       let inside = false;
       for (let i = 0, j = n - 1; i < n; j = i++) {

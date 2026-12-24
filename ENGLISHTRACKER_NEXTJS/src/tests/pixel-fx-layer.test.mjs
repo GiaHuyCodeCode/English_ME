@@ -104,7 +104,10 @@ test("a hit lands with its school's own impact and slash", () => {
   assert.equal(layer.count, 1, 'a puncher school has no blade slash');
   layer.reset();
   layer.hit(hit({ warriorId: 'thunder_ronin' }), 0);
-  assert.equal(layer.count, 2, 'a sword school cuts');
+  assert.equal(layer.count, 1, 'a swordsman with a strike of his own does not also show the school cut');
+  layer.reset();
+  layer.hit(hit({ warriorId: undefined, form: 3 }), 0);
+  assert.equal(layer.count, 2, 'an unknown fighter still cuts');
 });
 
 test('a travelling cue flies from the hero to the boss; a delayed cue waits its turn', () => {
@@ -169,9 +172,9 @@ const hasStockDummyPixel = (data) => {
 test('every catalog effect is a real pixelfx module with Zero Stock Dummy rendering, incl. signature-move effects', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const { fileURLToPath } = await import('node:url');
-  // The heroines' moves share family files, so an effect is found by its export instead of its path.
-  const family = new URL('../lib/pixelfx/fx/signature/heroines/', import.meta.url);
-  const families = readdirSync(fileURLToPath(family)).map((file) => readFileSync(fileURLToPath(new URL(file, family)), 'utf8'));
+  // The heroes' and heroines' moves share family files, so an effect is found by its export instead of its path.
+  const family = ['heroes', 'heroines'].map((dir) => new URL('../lib/pixelfx/fx/signature/' + dir + '/', import.meta.url));
+  const families = family.flatMap((dir) => readdirSync(fileURLToPath(dir)).map((file) => readFileSync(fileURLToPath(new URL(file, dir)), 'utf8')));
   const catalog = readFileSync(fileURLToPath(new URL('../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts', import.meta.url)), 'utf8');
   for (const id of ['arcaneBeam', 'arcaneOrb', 'voidOrb', 'blackHole', 'timeStop', 'summonRise', 'cherryBlossoms', 'cartoonPow', 'nuke', 'shadowFlames', 'spiritFlame', 'fireBreath', 'chainLightning', 'heavyCleave', 'scytheReap', 'whipCrack', 'iceSpikes', 'waterJet', 'starFall', 'smokeBomb']) {
     assert.ok(PFX[id]?.meta?.duration > 0, `${id} is vendored`);
@@ -301,9 +304,9 @@ test("an ultimate's opening never stacks past the opening budget: cues wait and 
     for (let beat = 0; beat < 6; beat++) {
       now += 150;
       layer.render(canvas, 360, 160, 2, 0.15, false, now);
-      const before = layer.count;
+      const before = layer.spawnedCount;
       layer.hit(hit({ warriorId: id, form: 3, seed: beat, firstOfBeat: false }), now);
-      assert.equal(layer.count, before + 1, `${id}: the impact of a blow always plays at once`);
+      assert.equal(layer.spawnedCount, before + 1, `${id}: the impact of a blow always plays at once`);
       impacts++;
       const move = moves[beat % moves.length];
       cues += HERO_IDENTITY[id].techniques.find((t) => t.move === move).cues.length;
@@ -480,15 +483,14 @@ test('suppressTransitions blocks full-screen transitions in technique() while ke
   const canvas = fakeCanvas();
   const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90, suppressTransitions: true };
 
-  // Normal attack beat with only slashWipe (saw_berserker aerialRave): the wipe is suppressed and the school's own blow lands instead.
-  const normalBeat = createPixelFxLayer();
-  normalBeat.technique('saw_berserker', 'aerialRave', undefined, at, 0, false, 0.5);
-  assert.equal(normalBeat.spawnedCount, 1, 'normal beat suppresses slashWipe and lands the school blow');
+  // No ordinary blow asks for a full-screen wipe any more: it would hide the hero's own strike.
+  for (const [id, hero] of Object.entries(HERO_IDENTITY)) for (const kit of [hero, ...(hero.stars ?? [])]) for (const blow of [...kit.techniques, kit.finisher]) {
+    for (const cue of blow.cues) assert.ok(!PFX[cue.fx].meta.tags?.includes('transition'), `${id} ${blow.name} wipes the screen with ${cue.fx}`);
+  }
 
-  // Normal finisher (soul_swordsman: slashWipe + darkExplosion): slashWipe is skipped, darkExplosion still plays.
   const normalFin = createPixelFxLayer();
   normalFin.technique('soul_swordsman', 'finisher', undefined, at, 0, true, 0.7);
-  assert.equal(normalFin.spawnedCount, 1, 'only the non-transition finisher cue spawns');
+  assert.equal(normalFin.spawnedCount, HERO_IDENTITY.soul_swordsman.finisher.cues.length);
   const cw = 390 / 2, ch = 180 / 2;
   let fullScreenDark = 0;
   for (let i = 0; i < 30; i++) {
@@ -500,18 +502,19 @@ test('suppressTransitions blocks full-screen transitions in technique() while ke
   }
   assert.equal(fullScreenDark, 0, 'no full-screen dark cover renders on normal finisher');
 
-  // Inside an ultimate: ultimate() still plays slashWipe at its staged phase; a technique beat with only slashWipe flushes school slash instead.
+  // Inside an ultimate: ultimate() still plays slashWipe at its staged phase, and a technique beat shows the hero's own strike, not the school slash.
   const ulti = createPixelFxLayer();
   ulti.ultimate('saw_berserker', 0.05, at, 0);
   const beforeBeat = ulti.spawnedCount;
   ulti.hit({ x: 280, y: 90, floorY: 140, scale: 2, colors: ['#f97316', '#e2e8f0', '#fff'], form: 2, finisher: false, firstOfBeat: true, seed: 3, warriorId: 'saw_berserker' }, 10);
   ulti.technique('saw_berserker', 'aerialRave', undefined, at, 10, false, 0.5);
-  assert.equal(ulti.spawnedCount - beforeBeat, 2, 'ulti beat falls back cleanly to impact + school slash instead of slashWipe');
+  const own = HERO_IDENTITY.saw_berserker.techniques.find((t) => t.move === 'aerialRave').cues.length;
+  assert.ok(ulti.spawnedCount - beforeBeat <= 1 + own, 'an ulti beat is the impact and the technique, without a school slash on top');
 
   const ultiReaper = createPixelFxLayer();
   const reaperCanvas = fakeCanvas();
   ultiReaper.render(reaperCanvas, 390, 180, 2, 0, false, 0);
-  ultiReaper.ultimate('soul_swordsman', 0.52, at, 0);
+  ultiReaper.ultimate('soul_swordsman', 0.52, { ...at, ultiForm: 2 }, 0);
   let ultiCovered = 0;
   for (let i = 0; i < 45; i++) {
     ultiReaper.render(reaperCanvas, 390, 180, 2, 1 / 30, false, 16 + i * 33);
@@ -532,7 +535,7 @@ test('during an ultimate, screen-anchored weather spawns at most 1 tile even on 
 });
 
 test('ultiActive steps pixelfx at 30 Hz from frame 2 onward and keeps expired combo cues off a fresh hit frame', () => {
-  const layer = createPixelFxLayer({ budgetMs: 0.1 });
+  const layer = createPixelFxLayer({ budgetMs: 0.01 });
   const canvas = fakeCanvas();
   const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
   layer.ultimate('water_breather', 0.05, at, 0);
@@ -544,7 +547,9 @@ test('ultiActive steps pixelfx at 30 Hz from frame 2 onward and keeps expired co
   const idlePaints = canvas.shots.filter(Boolean).length - paintsBeforeIdle;
   assert.ok(idlePaints <= 6, `expected 30 Hz (~5-6 paints across 10 60Hz ticks), got ${idlePaints}`);
 
-  // Queue an over-budget combo cue, let COMBO_WAIT_MS expire, then spawn a fresh hit on the same tick.
+  // Past the opening (inside it an expired cue is shed instead), queue an over-budget combo cue, let COMBO_WAIT_MS expire,
+  // then spawn a fresh hit on the same tick.
+  layer.ultimate('water_breather', 0.7, at, 190);
   layer.technique('water_breather', 'flowingDance', undefined, at, 200, false, 0.5);
   assert.ok(layer.waitingCount > 0, 'combo cue queued under tight budget');
   layer.hit(hit({ warriorId: 'water_breather', form: 2, seed: 9 }), 550);

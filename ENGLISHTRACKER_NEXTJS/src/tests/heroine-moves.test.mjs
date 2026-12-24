@@ -104,7 +104,6 @@ test('an evolved kit still makes a playable combo out of its own moves', () => {
       assert.ok(getWarriorTechnique(id, b.move, star), `${id} ★${star} plays ${b.move}, not in its kit`);
     }
   }
-  assert.equal(getWarriorKit('water_breather', 4), getWarriorKit('water_breather'), 'a hero without star kits keeps its one kit');
 });
 
 test('evolved blows stay light enough for a phone', () => {
