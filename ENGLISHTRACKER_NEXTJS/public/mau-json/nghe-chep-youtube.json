@@ -1,0 +1,47 @@
+{
+  "title": "D1 - At the coffee shop",
+  "video": "DÁN_LINK_YOUTUBE_VÀO_ĐÂY",
+  "plays": 2,
+  "sentences": [
+    {
+      "start": "0:05",
+      "speaker": "Staff",
+      "text": "Hi, can I help you?",
+      "vi": "Chào bạn, tôi giúp gì được ạ?"
+    },
+    {
+      "start": "0:08",
+      "speaker": "Mai",
+      "text": "Can I have a coffee, please?",
+      "vi": "Cho tôi một ly cà phê nhé."
+    },
+    {
+      "start": "0:11.5",
+      "speaker": "Staff",
+      "text": "Sure. That's two dollars.",
+      "vi": "Vâng. Của bạn hết hai đô la."
+    },
+    {
+      "start": "0:15",
+      "end": "0:18",
+      "speaker": "Mai",
+      "text": "Here you are. Thank you.",
+      "vi": "Tiền đây ạ. Cảm ơn bạn."
+    }
+  ],
+  "questions": [
+    {
+      "question": "What does Mai want?",
+      "options": ["A coffee", "A tea", "Some water"],
+      "answer": "A coffee",
+      "explanation": "Mai nói: Can I have a coffee, please?"
+    },
+    {
+      "kind": "gap",
+      "question": "The coffee is ____ dollars.",
+      "answer": "two",
+      "accept": ["2"],
+      "explanation": "Nhân viên nói: That's two dollars."
+    }
+  ]
+}

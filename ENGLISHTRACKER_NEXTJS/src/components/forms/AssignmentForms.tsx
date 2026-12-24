@@ -27,6 +27,7 @@ import { isStoredAudio } from '@/lib/lesson-audio';
 import { YoutubeLessonPanel } from '@/components/forms/YoutubeLessonPanel';
 import { ComprehensionEditor } from '@/components/forms/ComprehensionEditor';
 import { usableQuestions } from '@/lib/listening-questions';
+import { parseDictationJson, playsStraightThrough } from '@/lib/dictation-json';
 import { dropStaleClips } from '@/lib/tts/script';
 import { LessonVoicePanel } from '@/components/forms/LessonVoicePanel';
 import { generateUUID } from '@/lib/utils';
@@ -676,6 +677,8 @@ export function DictationForm({
   const [sentences, setSentences] = useState<DictationSentence[]>(initSentences());
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => (Array.isArray(initialData?.questions) ? initialData.questions : []));
   const [source, setSource] = useState<'ai' | 'youtube'>(() => (initSentences().some((s: DictationSentence) => s.videoId) ? 'youtube' : 'ai'));
+  // Remounts the video panel so it shows the link that came with the JSON.
+  const [pastes, setPastes] = useState(0);
   const [error, setError] = useState('');
   const [isMakingVoice, setIsMakingVoice] = useState(false);
   const [createShadowing, setCreateShadowing] = useState(false);
@@ -687,24 +690,15 @@ export function DictationForm({
 
   const parseJson = (raw: string) => {
     try {
-      const json = JSON.parse(raw);
-      if (!Array.isArray(json.sentences) || json.sentences.length === 0) {
-        setError('JSON phải có trường "sentences" là mảng không rỗng.');
-        return;
-      }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const parsed: DictationSentence[] = json.sentences.map((s: any, i: number) => ({
-        id: s.id ?? i + 1,
-        text: s.text || '',
-        phonetic: s.phonetic || '',
-        startTime: 0,
-        ...voiceFields(s),
-      }));
-      setSentences(parsed);
-      if (json.title) setTitle(json.title);
+      const lesson = parseDictationJson(raw);
+      setSentences(lesson.sentences);
+      if (lesson.questions) setQuestions(lesson.questions);
+      if (lesson.title) setTitle(lesson.title);
+      setSource(lesson.isVideo ? 'youtube' : 'ai');
+      setPastes((n) => n + 1);
       setError('');
-    } catch {
-      setError('JSON không hợp lệ. Vui lòng kiểm tra lại định dạng.');
+    } catch (err) {
+      setError((err as Error).message);
     }
   };
 
@@ -737,6 +731,10 @@ export function DictationForm({
         setError(`Câu ${bad + 1} chưa có mốc video hợp lệ. Hãy tạo câu từ phụ đề và kiểm tra mốc bắt đầu, kết thúc.`);
         return;
       }
+      if (comprehension.length > 0 && !playsStraightThrough(validSentences)) {
+        setError('Câu hỏi nghe hiểu cần các câu nối liền nhau trong video: mốc kết thúc của câu trước phải trùng hoặc cách mốc bắt đầu của câu sau dưới 1 giây.');
+        return;
+      }
     }
     if (comprehension.length > 0 && source === 'ai' && !validSentences.every((s) => isStoredAudio(s.audioUrl))) {
       setError('Câu hỏi nghe hiểu cần giọng đọc AI cho cả bài. Hãy bấm Tạo giọng đọc cho mọi câu.');
@@ -752,7 +750,14 @@ export function DictationForm({
     });
   };
 
-  const jsonSample = `{
+  const jsonSample = source === 'youtube' ? `{
+  "title": "D1 - At the coffee shop",
+  "video": "https://www.youtube.com/watch?v=...",
+  "sentences": [
+    { "start": "0:05", "speaker": "Staff", "text": "Hi, can I help you?", "vi": "Tôi giúp gì được ạ?" },
+    { "start": "0:08", "end": "0:11", "speaker": "Mai", "text": "A coffee, please.", "vi": "Cho tôi một cà phê." }
+  ]
+}` : `{
   "title": "D1 - Daily Routines",
   "sentences": [
     { "id": 1, "text": "The weather today is really nice.", "phonetic": "/ðə ˈweðər/" },
@@ -795,7 +800,7 @@ export function DictationForm({
       {source === 'ai' ? (
         <LessonVoicePanel sentences={sentences} onChange={setSentences} onBusyChange={setIsMakingVoice} />
       ) : (
-        <YoutubeLessonPanel sentences={sentences} onChange={setSentences} />
+        <YoutubeLessonPanel key={pastes} sentences={sentences} onChange={setSentences} />
       )}
 
       <ComprehensionEditor questions={questions} onChange={setQuestions} />
