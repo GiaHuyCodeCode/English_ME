@@ -64,7 +64,8 @@ test("idle after a flip or a strike carries no bend or turn over", () => {
   const idle = () => posed(rig, { pose: "idle" });
   const clean = idle();
   posed(rig, { pose: "flip", moveT: 0.5 });
-  assert.ok(Math.abs(rig.hips.rotation.x) > 3);
+  // The somersault turns in the plane of the picture (about z), so the face stays towards the viewer.
+  assert.ok(Math.abs(rig.hips.rotation.z) > 3);
   posed(rig, { pose: "attack", move: "roundKick", moveT: 0.5 });
   assert.deepEqual(idle(), clean);
 });
