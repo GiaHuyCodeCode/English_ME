@@ -66,7 +66,7 @@ class BootstrapControllerTest {
         when(vocabularyService.listProgress(any())).thenReturn(List.of());
         when(gamificationService.listBadges()).thenReturn(List.of());
         when(gamificationService.listEncouragements(any())).thenReturn(List.of());
-        when(gachaConfigService.get()).thenReturn(new GachaConfig(Set.of(), "BI", null));
+        when(gachaConfigService.get()).thenReturn(new GachaConfig(Set.of(), "BI", null, null));
 
         BootstrapController controller = new BootstrapController(
                 studentService,

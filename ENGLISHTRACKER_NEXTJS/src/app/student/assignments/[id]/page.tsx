@@ -675,6 +675,7 @@ function ExercisePageContent() {
                   isRepetitionWorkflow={false}
                   hideTabs={assignment.type === 'vocabulary' || assignment.type === 'repetition'}
                   allSubmissions={getSubmissions().filter((s) => s.assignmentId === id)}
+                  coinSummary={result && <CoinsEarned reward={result.reward} answers={result.vocabAnswers} />}
                 />
               )}
 
@@ -691,7 +692,7 @@ function ExercisePageContent() {
             </div>
           )}
 
-          {result && <CoinsEarned reward={result.reward} answers={result.vocabAnswers} />}
+          {result && assignment.type !== 'vocabulary' && assignment.type !== 'repetition' && <CoinsEarned reward={result.reward} answers={result.vocabAnswers} />}
 
           {(result || isReview) && assignment.type !== 'grammar' && (
             <RaceTrackLeaderboard

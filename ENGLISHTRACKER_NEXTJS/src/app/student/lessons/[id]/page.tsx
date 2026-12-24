@@ -305,7 +305,6 @@ function LessonDetailPageContent() {
               </Button>
             </div>
           )}
-          {result && practiceReward !== undefined && <CoinsEarned reward={practiceReward} answers={result.vocabAnswers} />}
           <VocabularyExercise
             key={`${activeMode}-${attemptKey}`}
             vocabCards={vocabCards}
@@ -321,6 +320,7 @@ function LessonDetailPageContent() {
             durationMs={result?.durationMs}
             isPracticeOnly={true}
             onRetry={resetPracticeAttempt}
+            coinSummary={result && practiceReward !== undefined && <CoinsEarned reward={practiceReward} answers={result.vocabAnswers} />}
             onTabChange={(mode) => {
               openMode(mode);
             }}

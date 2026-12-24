@@ -157,14 +157,14 @@ export function PostSubmitLeaderboardPanel({
                   <dd className="font-mono font-semibold tabular-nums">{formatShortSec(shownDuration)}</dd>
                   {keptBest && bestScore !== undefined ? (<><dt className="text-muted-foreground">Kỷ lục</dt><dd className="font-mono font-semibold tabular-nums text-success">{bestScore}đ</dd></>) : null}
                   {attempts ? (<><dt className="text-muted-foreground">Số lượt làm</dt><dd className="font-mono font-semibold tabular-nums">{attempts}</dd></>) : null}
-                  {coins ? (
-                    <>
-                      <dt className="flex items-center justify-end gap-1 text-muted-foreground"><Coins className="h-3.5 w-3.5" aria-hidden="true" />Coin</dt>
-                      <dd className="font-mono font-semibold tabular-nums text-warning">+{coins.coins}</dd>
-                    </>
-                  ) : null}
                 </dl>
               </div>
+              {coins ? (
+                <p className="flex items-center justify-center gap-3 rounded-lg border-2 border-warning/60 bg-warning/10 px-4 py-3 text-warning">
+                  <Coins className="h-9 w-9" aria-hidden="true" />
+                  <strong className="text-3xl font-extrabold leading-none tabular-nums">+{coins.coins} coin</strong>
+                </p>
+              ) : null}
               {outcomeLine && (
                 <p role="status" className="flex items-start gap-2 text-sm text-secondary-foreground">
                   <outcomeLine.icon className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />

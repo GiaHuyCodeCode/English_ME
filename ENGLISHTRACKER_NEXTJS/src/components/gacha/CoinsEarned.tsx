@@ -21,14 +21,14 @@ export function CoinsEarned({ reward, answers }: { reward?: CoinsReward | null; 
     void refreshGachaState().catch(() => {});
   }, []);
   const message = coinsMessage(reward, coinsEarnedSince());
-  const breakdown = coinsBreakdown(reward, answers);
+  const breakdown = coinsBreakdown(reward, answers, gacha.config.coins);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-y border-border px-2 py-1 text-sm sm:px-0">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
-          <p role="status" className="flex min-w-0 flex-wrap items-center gap-x-2">
-            <Coins size={18} className="shrink-0 text-warning" aria-hidden="true" />
-            <strong className="text-base tabular-nums">{message.title}</strong>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border-2 border-warning/60 bg-warning/10 px-4 py-3 text-sm">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+          <p role="status" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <Coins size={36} className="shrink-0 text-warning" aria-hidden="true" />
+            <strong className="text-3xl font-extrabold leading-none tabular-nums text-warning">{message.title}</strong>
             {message.detail && <span className="text-secondary-foreground">{message.detail}</span>}
           </p>
           <button

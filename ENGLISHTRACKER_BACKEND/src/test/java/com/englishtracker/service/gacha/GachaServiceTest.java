@@ -41,7 +41,7 @@ class GachaServiceTest {
         gacha = new GachaService(store, catalog, config, coins, new MasteryService(store));
         store.addLedger(student, 10_000, "TEST", "seed", NOON);
         // keep the automatic weekly school away from the schools these tests use
-        config.update(new GachaConfig(Set.of(), "BI", "stage"));
+        config.update(new GachaConfig(Set.of(), "BI", "stage", null));
     }
 
     private List<CatalogHero> pool(String school) { return catalog.pool(ScopeType.SCHOOL, school); }
@@ -267,7 +267,7 @@ class GachaServiceTest {
         String work = catalog.all().get(0).work();
         OpenRequest req = new OpenRequest(BagKind.THUONG, ScopeType.ANIME, work, "k");
         assertEquals("SCOPE_DISABLED", failure(() -> gacha.open(student, req, NOON, FIRST)).getCode());
-        config.update(new GachaConfig(Set.of(work), "BI", "stage"));
+        config.update(new GachaConfig(Set.of(work), "BI", "stage", null));
         assertDoesNotThrow(() -> gacha.open(student, req, NOON, FIRST));
     }
 
@@ -299,7 +299,7 @@ class GachaServiceTest {
 
     @Test
     void weeklySchoolGetsTheTenPercentDiscount() {
-        config.update(new GachaConfig(Set.of(), "BI", "breathing"));
+        config.update(new GachaConfig(Set.of(), "BI", "breathing", null));
         OpenResult r = gacha.open(student, bag(BagKind.THUONG, "breathing", "k"), NOON, new Random(1));
         assertEquals(10_000 - 360, r.coinsAfter());
     }

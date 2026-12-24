@@ -26,17 +26,19 @@ import { coinsBreakdown, answerRuns } from '../lib/gacha/coins-message.ts';
 test('coin breakdown adds up to what the server paid for a quest', () => {
   const answers = [...Array(12).fill({ isCorrect: true }), { isCorrect: false }, ...Array(3).fill({ isCorrect: true })];
   assert.deepEqual(answerRuns(answers), { correct: 15, streak: 12 });
-  // 20 + round(1.5 * 15) = 43, streak 12 adds 5 + 10
-  const b = coinsBreakdown({ coins: 58, attemptNo: 0 }, answers);
+  // 60 + 5 * 15 = 135, streak 12 adds 5 + 10
+  const b = coinsBreakdown({ coins: 150, attemptNo: 0 }, answers);
   assert.equal(b.exact, true);
-  assert.equal(b.lines.reduce((s, l) => s + l.amount, 0), 58);
+  assert.equal(b.lines.reduce((s, l) => s + l.amount, 0), 150);
 });
 
 test('coin breakdown for practice applies the attempt factor and refuses numbers that do not match', () => {
-  const answers = Array(10).fill({ isCorrect: true }); // 20 + 15 + 5 + 10 = 50
-  const first = coinsBreakdown({ coins: 20, attemptNo: 1 }, answers);
+  const answers = Array(10).fill({ isCorrect: true }); // 60 + 50 + 5 + 10 = 125, first practice 80%
+  const first = coinsBreakdown({ coins: 100, attemptNo: 1 }, answers);
   assert.equal(first.exact, true);
-  assert.equal(first.lines.reduce((s, l) => s + l.amount, 0), 20);
+  assert.equal(first.lines.reduce((s, l) => s + l.amount, 0), 100);
+  const rates = { base: 10, perCorrect: 2, practice1: 50, practice2: 30, practice3: 10 }; // 10 + 20 + 15 = 45
+  assert.equal(coinsBreakdown({ coins: 23, attemptNo: 1 }, answers, rates).exact, true);
   assert.equal(coinsBreakdown({ coins: 99, attemptNo: 0 }, answers).exact, false);
-  assert.equal(coinsBreakdown({ coins: 20, attemptNo: 1 }, undefined).exact, false);
+  assert.equal(coinsBreakdown({ coins: 100, attemptNo: 1 }, undefined).exact, false);
 });

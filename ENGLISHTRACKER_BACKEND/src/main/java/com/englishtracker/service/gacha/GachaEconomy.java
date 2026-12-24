@@ -18,7 +18,17 @@ public final class GachaEconomy {
     /** Quarters of a mastery point a word earns for its 1st, 2nd and 3rd credit of the day; nothing after the third. */
     private static final int[] MASTERY_QUARTERS = {4, 2, 1};
 
-    private static final double[] PRACTICE_FACTORS = {0.4, 0.25, 0.1};
+    /** What a finished battle pays; the teacher edits these in settings. Practice values are percent of the quest total. */
+    public record CoinRates(int base, int perCorrect, int practice1, int practice2, int practice3) {
+        public static final CoinRates DEFAULT = new CoinRates(60, 5, 80, 50, 25);
+
+        public CoinRates {
+            if (base < 1 || base > 1000 || perCorrect < 0 || perCorrect > 100)
+                throw new IllegalArgumentException("base must be 1-1000 and perCorrect 0-100");
+            for (int percent : new int[] {practice1, practice2, practice3})
+                if (percent < 1 || percent > 100) throw new IllegalArgumentException("practice percent must be 1-100");
+        }
+    }
 
     private GachaEconomy() {}
 
@@ -30,22 +40,23 @@ public final class GachaEconomy {
         return weeklyDiscount ? (int) Math.floor(price * 0.9 / 10) * 10 : price;
     }
 
-    /** Coins for finishing a quest battle: 20, plus 1.5 per correct answer, plus streak bonuses (5, 10, 15, 25). */
-    public static int questCoins(int correct, int streakMax) {
+    /** Coins for finishing a quest battle: the base, plus a rate per correct answer, plus streak bonuses (5, 10, 15, 25). */
+    public static int questCoins(int correct, int streakMax, CoinRates rates) {
         if (correct < 0 || streakMax < 0) throw new IllegalArgumentException("negative count");
         int bonus = 0;
         if (streakMax >= 5) bonus += 5;
         if (streakMax >= 10) bonus += 10;
         if (streakMax >= 15) bonus += 15;
         if (streakMax >= 20) bonus += 25;
-        return 20 + (int) Math.round(1.5 * correct) + bonus;
+        return rates.base() + rates.perCorrect() * correct + bonus;
     }
 
-    /** Coins for a practice battle: the quest-equivalent total times 0.4 / 0.25 / 0.1, nothing from the fourth attempt. */
-    public static int practiceCoins(int questEquivalentCoins, int attemptNo) {
+    /** Coins for a practice battle: a percent of the quest-equivalent total, nothing from the fourth attempt. */
+    public static int practiceCoins(int questEquivalentCoins, int attemptNo, CoinRates rates) {
         if (attemptNo < 1) throw new IllegalArgumentException("attempts start at 1");
-        if (attemptNo > PRACTICE_FACTORS.length) return 0;
-        return (int) Math.round(questEquivalentCoins * PRACTICE_FACTORS[attemptNo - 1]);
+        if (attemptNo > 3) return 0;
+        int percent = attemptNo == 1 ? rates.practice1() : attemptNo == 2 ? rates.practice2() : rates.practice3();
+        return (int) Math.round(questEquivalentCoins * percent / 100.0);
     }
 
     /** Most times one word may earn mastery for one hero in a day. */

@@ -96,6 +96,8 @@ interface BattleResultProps {
   onSpeak: (card: VocabCard) => void;
   /** Present when the arena recorded a best moment to replay. */
   onReplay?: () => void;
+  /** What the battle paid in coins, shown near the top. */
+  coinSummary?: ReactNode;
   /** The save step, shown first while the result is not stored yet. */
   pendingSave?: ReactNode;
 }
@@ -114,6 +116,7 @@ export function BattleResult({
   onEquip,
   onSpeak,
   onReplay,
+  coinSummary,
   pendingSave,
 }: BattleResultProps) {
   const [showAll, setShowAll] = useState(false);
@@ -148,7 +151,14 @@ export function BattleResult({
 
   return (
     <div className={styles.result}>
+      {/* First, so it sits directly under the battle frame it replays. */}
+      {onReplay && (
+        <Button variant="outline" className="w-full md:h-11" onClick={onReplay}>
+          <Play size={16} aria-hidden="true" /> Xem lại khoảnh khắc đẹp nhất trận
+        </Button>
+      )}
       {pendingSave}
+      {coinSummary}
 
       <div className={styles.columns}>
         <div className={styles.column}>
@@ -240,12 +250,6 @@ export function BattleResult({
                 </Button>
               </div>
             </section>
-
-            {onReplay && (
-              <Button variant="outline" className="w-full md:h-11" onClick={onReplay}>
-                <Play size={16} aria-hidden="true" /> Xem lại khoảnh khắc đẹp nhất trận
-              </Button>
-            )}
           </div>
         )}
       </div>
