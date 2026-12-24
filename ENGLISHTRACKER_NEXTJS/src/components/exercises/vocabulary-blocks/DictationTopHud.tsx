@@ -28,7 +28,6 @@ interface DictationTopHudProps {
   isSubmitted?: boolean;
   isTimerPaused?: boolean;
   isRequirementWorkflow?: boolean;
-  isRepetitionWorkflow?: boolean;
   speakMode: 'before' | 'after';
   onSpeakModeChange?: (mode: 'before' | 'after') => void;
   battleMode: BattleMode;
@@ -43,7 +42,6 @@ export function DictationTopHud({
   isSubmitted = false,
   isTimerPaused = false,
   isRequirementWorkflow = false,
-  isRepetitionWorkflow = false,
   speakMode,
   onSpeakModeChange,
   battleMode,
@@ -64,7 +62,6 @@ export function DictationTopHud({
   const canShowMap = Boolean(
     !ordered &&
       (isSubmitted || !isRequirementWorkflow) &&
-      !isRepetitionWorkflow &&
       hudStats &&
       hudStats.roundWords.length > 0,
   );

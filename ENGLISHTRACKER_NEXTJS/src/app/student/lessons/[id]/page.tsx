@@ -313,7 +313,6 @@ function LessonDetailPageContent() {
             enableAssignedSession={Boolean(studentName)}
             initialMode={activeMode as any}
             isRequirementWorkflow={false}
-            hideTabs
             onSubmit={handleVocabularySubmit}
             isSubmitting={isSubmitting}
             result={result?.vocabAnswers}
@@ -321,9 +320,6 @@ function LessonDetailPageContent() {
             durationMs={result?.durationMs}
             isPracticeOnly={true}
             onRetry={resetPracticeAttempt}
-            onTabChange={(mode) => {
-              openMode(mode);
-            }}
           />
         </div>
 
