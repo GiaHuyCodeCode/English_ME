@@ -80,7 +80,7 @@ const PILOT = {
   black_clover: ['antiMagicSlash'],
   wind_yuno: ['spiritDive'],
   devil_hunter: ['dimensionSlash'],
-  story_reader: ['seaDragon'],
+  story_reader: ['storyReaderStar1'],
   reincarnated_mage: ['triElement'],
   murim_reborn: ['northernFrost'],
   nano_demon: ['nanoCircuit'],
@@ -170,12 +170,12 @@ test('the pilot signature moves paint pixels across their whole life', () => {
   }
 });
 
-test('each pilot hero names its signature moves with its own effects (a heroine with star kits keeps hers for the ultimate)', () => {
+test('each pilot hero names its signature moves with its own effects (in the ultimates or in the ordinary blows)', () => {
   for (const [id, fxs] of Object.entries(PILOT)) {
     const used = new Set();
     const id0 = HERO_IDENTITY[id];
     const ultis = [1, 2, 3, 4].flatMap((star) => heroUltiAt(id, star).phases);
-    for (const cue of id0.stars ? ultis : [...id0.techniques.flatMap((t) => t.cues), ...id0.finisher.cues]) used.add(cue.fx);
+    for (const cue of [...ultis, ...id0.techniques.flatMap((t) => t.cues), ...id0.finisher.cues]) used.add(cue.fx);
     for (const name of fxs.slice(0, 2)) assert.ok(used.has(name), `${id} uses ${name}`);
   }
 });

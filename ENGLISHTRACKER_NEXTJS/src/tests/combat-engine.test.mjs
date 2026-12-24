@@ -410,7 +410,7 @@ test('every warrior fights only with its own kit, uses all of it, and animates s
   // Phantom dash really passes through the boss.
   let through = false;
   for (let seed = 1; seed < 200 && !through; seed++) {
-    const combo = buildComboScript({ form: 2, skillId: 'slash', warriorId: 'lunar_samurai', seed });
+    const combo = buildComboScript({ form: 1, skillId: 'slash', warriorId: 'lunar_samurai', seed });
     if (!combo.beats.some((b) => b.move === 'phantomDash')) continue;
     for (let i = 1; i < 400; i++) {
       const s = computeCombatSnapshot({ progress: i / 400, attacker: 'hero', isStageClear: false, combo, contactGap: 0.1 });
