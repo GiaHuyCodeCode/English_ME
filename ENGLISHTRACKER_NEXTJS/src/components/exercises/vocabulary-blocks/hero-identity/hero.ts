@@ -90,8 +90,8 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Todoroki Shoto' },
     techniques: [
-      t('glacierWall', 'HEAVING ICE WALL!', c('frostFlameStrike', { opts: { g: 'flat' } }), c('frostFlameMark')),
-      t('thrust', 'FLASHFIRE FIST!', c('frostFlameStrike', { opts: { g: 'low' } }), c('frostFlameMark'), c('flamethrower', { at: 'hero', palette: 'fire', layer: 'back' })),
+      t('glacierWall', 'HEAVING ICE WALL!', c('frostFlameStrike', { dx: -12, opts: { g: 'flat' } }), c('frostFlameMark')),
+      t('thrust', 'FLASHFIRE FIST!', c('frostFlameStrike', { dx: -12, opts: { g: 'low' } }), c('frostFlameMark'), c('flamethrower', { at: 'hero', palette: 'fire', layer: 'back' })),
       t('roundKick', 'ICE PATH!', c('frostFlameStrike', { opts: { g: 'back' } }), c('frostFlameMark'), c('frozen', { at: 'boss', actorProxy: 'boss', palette: 'ice', fit: 0.6, layer: 'back' })),
       t('uppercut', 'FLASHFREEZE HEATWAVE!', c('frostFlameStrike', { opts: { g: 'rise' } }), c('frostFlameMark'), c('plasmaExplosion', { fit: 0.6, palette: 'ember', layer: 'back' })),
       t('spinSlash', 'HALF COLD, HALF HOT!', c('frostFlameStrike', { opts: { g: 'spin' } }), c('frostFlameMark'), c('fireRing', { palette: 'fire', layer: 'back' })),

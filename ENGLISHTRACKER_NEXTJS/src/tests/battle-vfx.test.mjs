@@ -45,6 +45,7 @@ function localPixelClient(stats) {
       stats.calls = [];
       layer.reset();
     },
+    tune: () => {},
     warm: () => {},
     frame: (w, h, s, dt, frozen, now) => {
       layer.render(px, w, h, s, dt, frozen, now);
@@ -102,6 +103,7 @@ test('battle VFX render every accent and boss attack without text or invalid can
       if (name === '../../../lib/weapon-forge') return weaponForge;
       if (name === './perf-flags') return { killed: () => false };
       if (name === './device-tier') return { touchFirstNow: () => true, tuneForDevice: (fx) => fx };
+      if (name === './battle-tuning') return { useBattleTuning: () => ({ heroMark: true }) };
       if (name === './pixel-fx-client') return { createPixelFxClient: () => localPixelClient(pixels) };
       throw new Error(name);
     },

@@ -8,6 +8,10 @@ import {
   setBattleTuning,
 } from '../components/exercises/vocabulary-blocks/battle-tuning.ts';
 import { BATTLE_PROFILES, tunedProfile } from '../components/exercises/vocabulary-blocks/battle-mode.ts';
+import { createPixelFxLayer } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
+import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
+import { HERO_IDENTITY, heroKitAt } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+import { heroUltiAt } from '../components/exercises/vocabulary-blocks/hero-identity/ulti-evolution.ts';
 
 test('every setting has a form field, and every default sits inside its own range', () => {
   const fields = BATTLE_TUNING_GROUPS.flatMap((g) => g.fields);
@@ -56,4 +60,30 @@ test('the shared tuning store only changes on a real change', () => {
   assert.equal(next.normalFxBudgetMs, 14);
   setBattleTuning(null);
   assert.deepEqual(getBattleTuning(), DEFAULT_BATTLE_TUNING);
+});
+
+test('the logo switch hides only the mark: every blow of every hero still shows its technique', () => {
+  assert.equal(DEFAULT_BATTLE_TUNING.heroMark, true);
+  assert.equal(normalizeBattleTuning({ heroMark: false }).heroMark, false);
+  const at = { x: 280, y: 90, floorY: 140, scale: 2, seed: 5, hx: 80, hy: 90 };
+  const isMark = (cue) => PFX[cue.fx].meta.tags.includes('mark');
+  const played = (heroMark, id, form, move) => {
+    const layer = createPixelFxLayer();
+    layer.tune({ heroMark });
+    layer.technique(id, move === 'finisher' ? 'slashDown' : move, undefined, { ...at, ultiForm: form }, 0, move === 'finisher', 0.5);
+    for (let ms = 0; ms <= 600; ms += 100) layer.render(null, 360, 160, 2, 0, false, ms);
+    return layer.spawnedCount;
+  };
+  for (const id of Object.keys(HERO_IDENTITY)) for (const form of [1, 2, 3, 4]) {
+    const kit = heroKitAt(id, form);
+    for (const blow of [...kit.techniques, { ...kit.finisher, move: 'finisher' }]) {
+      const rest = blow.cues.filter((cue) => !isMark(cue));
+      assert.equal(rest.length, blow.cues.length - 1, `${id} ${blow.name} has one mark`);
+      assert.ok(rest.length > 0, `${id} ${blow.name} is only a logo`);
+      const on = played(true, id, form, blow.move), off = played(false, id, form, blow.move);
+      // Without its mark a blow that is only an aura gets the school's own strike in its place.
+      assert.ok(off >= 1 && off <= on, `${id} ★${form} ${blow.name}: ${on} -> ${off}`);
+    }
+    assert.ok(!heroUltiAt(id, form).phases.some(isMark), `${id} ★${form}: an ultimate does not depend on the mark`);
+  }
 });

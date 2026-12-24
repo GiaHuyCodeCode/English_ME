@@ -36,7 +36,8 @@ const PAD = 120; // extra room on the right shows what flies past the boss
  */
 export function measure(arena, play, seconds = 1.6) {
   const { w, h, s, hand, floor } = arena;
-  const layer = createPixelFxLayer();
+  // HERO_MARK=off runs the sweep the way a class sees it once the teacher has switched the hero's logo off.
+  const layer = createPixelFxLayer({ heroMark: process.env.HERO_MARK !== 'off' });
   const front = probeCanvas();
   const back = probeCanvas();
   const at = { x: w * 0.78, y: h * 0.58, floorY: h * floor, scale: s, seed: 7, hx: w * hand, hy: h * 0.6, suppressTransitions: true };
