@@ -165,17 +165,41 @@ function finishWeapon(grp: THREE.Group | null, socket: THREE.Group, wg: WeaponGe
   }
   let y0 = -0.35;
   let y1 = 0.12;
+  let across = 0;
   if (grp) {
     const bb = new THREE.Box3().setFromObject(grp);
-    if (Number.isFinite(bb.min.y)) { y0 = bb.min.y; y1 = bb.max.y; }
+    if (Number.isFinite(bb.min.y)) { y0 = bb.min.y; y1 = bb.max.y; across = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z); }
   }
   const enchant = wg?.enchant
     ? buildWeaponEnchant(wg.enchant, wg.enchantColor ?? auraColor, wg.enchantColor2 ?? '#ffffff', tier, y0, y1)
     : null;
   if (grp) {
     if (enchant) grp.add(enchant);
-    socket.add(grp);
+    socket.add(weaponBone(grp, y1 - y0, across, y1));
   } else if (enchant) socket.add(enchant);
+}
+
+/** The longest a held blade is drawn, pommel to tip: a great cleaver longer than this leaves the picture mid-swing. */
+const MAX_BLADE = 1.95;
+/** The crossguard sits this far beyond the hand's middle, so the fist closes round the hilt and not round the guard. */
+const GRIP_SLIDE = 0.05;
+
+/**
+ * The bone between the hand and the weapon. A long thin weapon is a blade: it is slid to sit in the fist, kept to a
+ * length the picture holds, and marked so that in a fight it shows its flat (see holdWeapons).
+ */
+function weaponBone(grp: THREE.Group, length: number, across: number, top: number): THREE.Group {
+  const bone = new THREE.Group();
+  bone.name = 'weaponBone';
+  bone.add(grp);
+  // Points down from the hilt: swords and their like. Shafts and scythes reach both ways and are held as they are.
+  if (length > 0.5 && across < length * 0.55 && top < 0.45) {
+    bone.userData.blade = true;
+    bone.position.y = -GRIP_SLIDE;
+    const scale = Math.min(1, MAX_BLADE / length);
+    bone.scale.setScalar(scale);
+  }
+  return bone;
 }
 
 /**
@@ -458,6 +482,23 @@ function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?:
   return rig;
 }
 
+const bladeTurn = new THREE.Quaternion();
+const bladeAxis = new THREE.Vector3(), toViewer = new THREE.Vector3();
+
+/** Rolls a blade about its own length until its flat is towards the viewer, whatever the arm is doing: edge-on it is only a line. */
+function showFlat(socket: THREE.Object3D): void {
+  if (!sharedCamera) return;
+  for (const bone of socket.children) {
+    if (!bone.userData.blade) continue;
+    socket.updateWorldMatrix(true, false);
+    socket.getWorldQuaternion(bladeTurn);
+    bladeAxis.set(0, -1, 0).applyQuaternion(bladeTurn);
+    toViewer.setFromMatrixPosition(socket.matrixWorld).negate().add(sharedCamera.position).normalize();
+    toViewer.addScaledVector(bladeAxis, -toViewer.dot(bladeAxis)).applyQuaternion(bladeTurn.invert());
+    bone.rotation.y = Math.atan2(toViewer.x, toViewer.z);
+  }
+}
+
 /** Sets the weapons in the hands the way this pose holds them. */
 function holdWeapons(rig: Hero3DSkeleton, isPolearm: boolean, isIdleFront: boolean): void {
   const restX = isPolearm ? -0.22 : -2.6;
@@ -470,6 +511,7 @@ function holdWeapons(rig: Hero3DSkeleton, isPolearm: boolean, isIdleFront: boole
     // Y first: a propeller turn goes round the forearm whatever the weapon's own pitch.
     socket.rotation.set(restX + (held - restX) * grip + (twirl?.x ?? 0), twirl?.y ?? 0, side * restZ * (1 - grip), 'YXZ');
     socket.scale.setScalar(twirl?.reach ?? 1);
+    showFlat(socket);
     // Tossed or circling: moved in the world, whichever way the arm points; back in the hand for every other pose.
     const hand = (socket.userData.hand ??= socket.position.clone()) as THREE.Vector3;
     socket.position.copy(hand);

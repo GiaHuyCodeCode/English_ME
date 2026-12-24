@@ -113,6 +113,8 @@ export const applyDuelBody = (rig: Hero3DSkeleton, style: HurtStyle, bossId: Bos
   applyBodyKey(rig, bossId ? bossDuelKey(bossId, style, act as BossDuelAct, u) : heroDuelKey(style, act as HeroDuelAct, u));
   // Twin blades on this one: the off hand is carried wider, or its blade crosses the face at three quarters on.
   if (bossId === 'crimson_juggernaut') rig.armL.rotation.z -= 0.55;
+  // And this one's long blade is held out to its side for the same reason.
+  if (bossId === 'six_eyed_swordsman') rig.armR.rotation.z += 0.6;
   if (bossId) lookAtViewer(rig);
   else frameHero(rig);
 };
