@@ -1,0 +1,256 @@
+import { isStoredAudio as isStoredMedia } from './lesson-audio';
+import { sentenceAccuracy } from './sentence-scoring';
+import type { QuizQuestion, VocabKeyword, WritingEssay } from './types';
+import { passageParts } from './writing-grade';
+
+export type ContextLesson = { title: string; passage: string; keywords: VocabKeyword[]; warnings: string[] };
+export type RewriteLesson = ContextLesson & { questions: QuizQuestion[] };
+type Saved = { title?: string; passage?: string | null; keywords?: VocabKeyword[] | null; questions?: QuizQuestion[] | null };
+
+export const REWRITE_PROMPT = 'Viết một đoạn văn ngắn bằng tiếng Anh, có dùng các từ dưới đây.';
+/** What learners see on lessons that were saved without a prompt. */
+export const LEGACY_REWRITE_PROMPT = 'Viết một đoạn văn ngắn bằng tiếng Việt, có sử dụng các từ khóa tiếng Anh dưới đây.';
+
+/** Official length and time of each part. TOEIC gives 8 minutes to all five pictures together, so one picture has no time of its own. */
+const PARTS: Record<string, { exam: 'IELTS' | 'TOEIC'; minWords: number; minutes: number }> = {
+  task1: { exam: 'IELTS', minWords: 150, minutes: 20 },
+  task2: { exam: 'IELTS', minWords: 250, minutes: 40 },
+  picture: { exam: 'TOEIC', minWords: 0, minutes: 0 },
+  email: { exam: 'TOEIC', minWords: 0, minutes: 10 },
+  essay: { exam: 'TOEIC', minWords: 300, minutes: 30 },
+};
+const defaultsOf = (part?: string) => (part ? PARTS[part] : undefined) ?? { minWords: 0, minutes: 0 };
+
+type Json = Record<string, unknown>;
+
+const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v : [v]).map(str).filter(Boolean);
+const quoted = (list: string[]) => list.map((w) => `"${w}"`).join(', ');
+
+function readLesson(text: string): Json {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch (e) {
+    throw new Error(`JSON sai cú pháp: ${(e as Error).message}`);
+  }
+  if (!isObject(json)) throw new Error('JSON phải là một đối tượng { ... }.');
+  if (!str(json.title)) throw new Error('JSON thiếu "title".');
+  return json;
+}
+
+const keyword = (word: string, meanings: string[]): VocabKeyword => ({
+  word,
+  answer: meanings[0] ?? '',
+  ...(meanings.length > 1 ? { accept: meanings.slice(1) } : {}),
+});
+const meaningsOf = (k: VocabKeyword) => [k.answer, ...(k.accept ?? [])].filter(Boolean);
+
+/** Reads `words` ({ "happy": "vui" } or { "happy": ["vui", "hạnh phúc"] }) or the older `keywords` list. */
+function readWords(json: Json, warnings: string[]): VocabKeyword[] {
+  let entries: [string, string[]][];
+  if (isObject(json.words)) entries = Object.entries(json.words).map(([word, meaning]) => [word.trim(), strings(meaning)]);
+  else if (Array.isArray(json.keywords)) entries = json.keywords.map((k) => (isObject(k) ? [str(k.word), [...strings(k.answer), ...strings(k.accept)]] : [str(k), []]));
+  else throw new Error('JSON phải có "words", ví dụ "words": { "happy": "hạnh phúc" }.');
+  if (!entries.length) throw new Error('"words" đang trống.');
+
+  const byWord = new Map<string, [string, string[]]>();
+  entries.forEach(([word, meanings], i) => {
+    if (!word) throw new Error(`Từ thứ ${i + 1} đang trống.`);
+    const first = byWord.get(word.toLowerCase());
+    if (first) warnings.push(`Từ "${word}" có nhiều hơn một lần nên được gộp lại.`);
+    byWord.set(word.toLowerCase(), [first?.[0] ?? word, Array.from(new Set([...(first?.[1] ?? []), ...meanings]))]);
+  });
+  return Array.from(byWord.values(), ([word, meanings]) => keyword(word, meanings));
+}
+
+function wordsToJson(keywords: VocabKeyword[]): Json {
+  const words = new Map<string, string[]>();
+  for (const k of keywords) words.set(k.word, Array.from(new Set([...(words.get(k.word) ?? []), ...meaningsOf(k)])));
+  return Object.fromEntries(Array.from(words, ([word, meanings]) => [word, meanings.length > 1 ? meanings : meanings[0] ?? '']));
+}
+
+/** Reads the JSON of a "meaning in context" lesson. Throws a message for the teacher. */
+export function parseContextJson(text: string): ContextLesson {
+  const json = readLesson(text);
+  const passage = str(json.passage);
+  if (!passage) throw new Error('JSON thiếu "passage" (đoạn văn).');
+  const warnings: string[] = [];
+  const keywords = readWords(json, warnings);
+
+  const bracketed = Array.from(passage.matchAll(/\[([^\]]+)\]/g), (m) => m[1].trim());
+  if (!bracketed.length) throw new Error('Đoạn văn chưa có từ nào trong [ ]. Ví dụ: She felt [happy].');
+  const known = new Set(keywords.map((k) => k.word.toLowerCase()));
+  const unknown = new Set(bracketed.map((w) => w.toLowerCase()).filter((w) => !known.has(w)));
+  if (unknown.size) throw new Error(`Từ trong [ ] chưa có nghĩa trong "words": ${Array.from(unknown).join(', ')}.`);
+  const used = new Set(passageParts(passage, keywords).flatMap((p) => p.keyword ?? []));
+  const blank = keywords.filter((k) => used.has(k) && !k.answer).map((k) => k.word);
+  if (blank.length) throw new Error(`Từ ${quoted(blank)} thiếu nghĩa.`);
+  const unused = keywords.filter((k) => !used.has(k)).map((k) => k.word);
+  if (unused.length) warnings.push(`Từ ${quoted(unused)} không nằm trong [ ] của đoạn văn nên bị bỏ qua.`);
+
+  return { title: str(json.title), passage, keywords: keywords.filter((k) => used.has(k)), warnings };
+}
+
+export function contextToJson({ title, passage, keywords }: Saved): string {
+  return JSON.stringify({ title: title ?? '', passage: passage ?? '', words: wordsToJson(keywords ?? []) }, null, 2);
+}
+
+function readSentence(raw: Json, id: number, label: string): QuizQuestion {
+  const vi = str(raw.vi);
+  const answer = str(raw.answer);
+  if (!vi) throw new Error(`${label} thiếu "vi" (câu tiếng Việt).`);
+  if (!answer) throw new Error(`${label} thiếu "answer" (câu tiếng Anh mẫu).`);
+  if (sentenceAccuracy(answer, answer) !== 100) throw new Error(`${label}: "answer" phải có chữ.`);
+  const accept = strings(raw.accept);
+  const hint = str(raw.hint);
+  return { id, question: vi, answer, ...(accept.length ? { accept } : {}), ...(hint ? { hint } : {}), options: [], explanation: '' };
+}
+
+function readEssay(raw: Json, id: number, label: string, lessonExam: WritingEssay['exam'], warnings: string[]): QuizQuestion {
+  const prompt = str(raw.prompt);
+  if (!prompt) throw new Error(`${label} thiếu "prompt" (đề bài).`);
+  const part = str(raw.part);
+  const valid = Object.keys(PARTS).filter((p) => !lessonExam || PARTS[p].exam === lessonExam);
+  if (part && !valid.includes(part)) throw new Error(`${label}: "part": "${part}" không hợp lệ${lessonExam ? ` với ${lessonExam}` : ''}. Dùng một trong: ${valid.join(', ')}.`);
+  const number = (key: 'minWords' | 'minutes', max: number) => {
+    const value = raw[key];
+    if (value === undefined || value === null) return defaultsOf(part)[key];
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > max) throw new Error(`${label}: "${key}" phải là số nguyên từ 0 đến ${max}.`);
+    return value;
+  };
+  const image = str(raw.image);
+  if (image && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(image) && !isStoredMedia(image)) throw new Error(`${label}: "image" phải là link ảnh bắt đầu bằng https://.`);
+  if (raw.words !== undefined && !Array.isArray(raw.words)) throw new Error(`${label}: "words" phải là danh sách từ, ví dụ ["woman", "carry"].`);
+  const words = strings(raw.words ?? []);
+  const outline = strings(raw.outline ?? []);
+  const model = str(raw.model);
+  const exam = lessonExam ?? PARTS[part]?.exam;
+
+  if (part === 'task1' && !image) warnings.push(`${label}: Task 1 Academic cần "image" (biểu đồ). Nếu là bài viết thư thì không cần.`);
+  if (part === 'picture' && !image) warnings.push(`${label}: câu theo hình chưa có "image".`);
+  if (part === 'picture' && words.length !== 2) warnings.push(`${label}: đề TOEIC cho 2 từ trong "words", bài này có ${words.length}.`);
+
+  const essay: WritingEssay = {
+    ...(exam ? { exam } : {}),
+    ...(part ? { part } : {}),
+    ...(image ? { image } : {}),
+    ...(words.length ? { words } : {}),
+    minWords: number('minWords', 5000),
+    minutes: number('minutes', 300),
+    ...(outline.length ? { outline } : {}),
+    ...(model ? { model } : {}),
+  };
+  return { id, question: prompt, answer: '', essay, options: [], explanation: '' };
+}
+
+/** Reads the JSON of a writing lesson: `tasks` (sentences and essays), `sentences` as a shorthand, or the older `words` to use in one paragraph. Throws a message for the teacher. */
+export function parseRewriteJson(text: string): RewriteLesson {
+  const json = readLesson(text);
+  const title = str(json.title);
+  const warnings: string[] = [];
+  const used = ['tasks', 'sentences', 'words', 'keywords'].filter((key) => json[key] !== undefined);
+  if (!used.length) throw new Error('JSON phải có "sentences" (viết từng câu) hoặc "tasks" (câu và bài luận).');
+  if (used.length > 1) throw new Error(`Chỉ dùng một trong ${quoted(used)}.`);
+
+  if (used[0] === 'words' || used[0] === 'keywords') {
+    return { title, passage: str(json.prompt) || str(json.passage) || REWRITE_PROMPT, keywords: readWords(json, warnings), questions: [], warnings };
+  }
+
+  const exam = str(json.exam).toUpperCase();
+  if (exam && exam !== 'IELTS' && exam !== 'TOEIC') throw new Error('"exam" chỉ nhận "IELTS" hoặc "TOEIC".');
+  const list = json[used[0]];
+  if (!Array.isArray(list) || !list.length) throw new Error(`"${used[0]}" phải là mảng có ít nhất 1 mục.`);
+  const questions = list.map((raw, i) => {
+    const label = `${used[0] === 'tasks' ? 'Bài' : 'Câu'} ${i + 1}`;
+    if (!isObject(raw)) throw new Error(`${label} không phải là đối tượng JSON.`);
+    const kind = str(raw.kind) || (raw.prompt !== undefined && used[0] === 'tasks' ? 'essay' : 'sentence');
+    if (kind !== 'sentence' && kind !== 'essay') throw new Error(`${label}: "kind" chỉ nhận "sentence" hoặc "essay".`);
+    return kind === 'essay' ? readEssay(raw, i + 1, label, (exam || undefined) as WritingEssay['exam'], warnings) : readSentence(raw, i + 1, label);
+  });
+  if (exam && !questions.some((q) => q.essay)) warnings.push('"exam" chỉ có tác dụng với bài luận nên không được lưu.');
+  // The database only takes this lesson type when it has keywords.
+  return { title, passage: '', keywords: [{ word: title, answer: '' }], questions, warnings };
+}
+
+const sentenceToJson = (q: QuizQuestion) => ({ vi: q.question, answer: q.answer, ...(q.accept?.length ? { accept: q.accept } : {}), ...(q.hint ? { hint: q.hint } : {}) });
+
+function essayToJson(q: QuizQuestion, essay: WritingEssay) {
+  const { exam: _exam, part, image, words, minWords = 0, minutes = 0, outline, model } = essay;
+  const official = defaultsOf(part);
+  return {
+    ...(part ? { part } : {}),
+    prompt: q.question,
+    ...(image ? { image } : {}),
+    ...(words ? { words } : {}),
+    ...(minWords !== official.minWords ? { minWords } : {}),
+    ...(minutes !== official.minutes ? { minutes } : {}),
+    ...(outline ? { outline } : {}),
+    ...(model ? { model } : {}),
+  };
+}
+
+export function rewriteToJson({ title, passage, keywords, questions }: Saved): string {
+  const head = { title: title ?? '' };
+  if (!questions?.length) return JSON.stringify({ ...head, prompt: passage || LEGACY_REWRITE_PROMPT, words: wordsToJson(keywords ?? []) }, null, 2);
+  const essays = questions.flatMap((q) => q.essay ?? []);
+  if (!essays.length) return JSON.stringify({ ...head, sentences: questions.map(sentenceToJson) }, null, 2);
+  // One lesson may mix parts of both exams; each part then names its own exam.
+  const exam = essays.every((e) => e.exam === essays[0].exam) ? essays[0].exam : undefined;
+  return JSON.stringify({ ...head, ...(exam ? { exam } : {}), tasks: questions.map((q) => (q.essay ? essayToJson(q, q.essay) : sentenceToJson(q))) }, null, 2);
+}
+
+export const CONTEXT_JSON_SAMPLE = `{
+  "title": "C1 - A sunny day",
+  "passage": "It was [sunny]. Mai [decided] to go out. She felt [happy].",
+  "words": {
+    "sunny": "nắng",
+    "decided": "quyết định",
+    "happy": ["hạnh phúc", "vui"]
+  }
+}`;
+
+export const SENTENCES_JSON_SAMPLE = `{
+  "title": "W1 - Daily routine",
+  "sentences": [
+    {
+      "vi": "Tôi thức dậy lúc 6 giờ.",
+      "answer": "I wake up at six.",
+      "accept": ["I get up at six."],
+      "hint": "wake up"
+    },
+    { "vi": "Tôi đi học bằng xe đạp.", "answer": "I go to school by bike." }
+  ]
+}`;
+
+export const IELTS_JSON_SAMPLE = `{
+  "title": "W2 - IELTS Task 2: Online learning",
+  "exam": "IELTS",
+  "tasks": [
+    {
+      "part": "task2",
+      "prompt": "Some people think online learning is better than classroom learning. To what extent do you agree or disagree?",
+      "outline": ["Mở bài: nêu lại đề và quan điểm", "Thân bài 1: lợi ích", "Thân bài 2: hạn chế", "Kết bài"],
+      "model": "Dán bài mẫu vào đây, hoặc xóa dòng này."
+    }
+  ]
+}`;
+
+export const TOEIC_JSON_SAMPLE = `{
+  "title": "W3 - TOEIC Writing",
+  "exam": "TOEIC",
+  "tasks": [
+    {
+      "part": "picture",
+      "prompt": "Write one sentence based on the picture. Use both words.",
+      "image": "DÁN_LINK_ẢNH_VÀO_ĐÂY",
+      "words": ["woman", "carry"]
+    },
+    {
+      "part": "email",
+      "prompt": "Reply to the email: We are happy to offer you a tour of our office. When can you come? Give ONE time and ask TWO questions."
+    },
+    { "part": "essay", "prompt": "Do you agree that people should work from home? Give reasons and examples." }
+  ]
+}`;

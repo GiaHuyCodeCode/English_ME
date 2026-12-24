@@ -6,6 +6,8 @@ import { peekMastery } from './gacha/mastery-buffer';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, updateBootstrapCacheSnapshot, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
+import type { WritingAnswer } from './writing-grade';
+import type { WritingMark } from './writing-marks';
 import { displayInitials, identityForName, mascotSkin, nextFreeIdentity, type MascotIdentity } from './mascot-identity';
 import {
   ASSIGNMENT_VALIDATION_RULES,
@@ -687,7 +689,7 @@ export function getAssignment(id: string, includeHidden: boolean = false): Assig
 }
 
 export async function saveAssignmentAsync(
-  data: Omit<Assignment, 'id' | 'createdAt'> & { createdAt?: string; isHidden?: boolean; isScheduled?: boolean }
+  data: Omit<Assignment, 'id' | 'createdAt'> & { createdAt?: string; isHidden?: boolean; isScheduled?: boolean; autoCreateRewrite?: boolean }
 ): Promise<Assignment> {
   const check = validateAssignmentData(data as Partial<Assignment>);
   if (!check.valid) {
@@ -704,7 +706,7 @@ export async function saveAssignmentAsync(
     body: JSON.stringify({
       ...data,
       createdAt,
-      autoCreateRewrite: data.type === 'vocab_context',
+      autoCreateRewrite: data.type === 'vocab_context' && data.autoCreateRewrite === true,
     }),
   });
 
@@ -826,6 +828,15 @@ export async function updateSubmissionScore(id: string, newScore: number): Promi
     body: JSON.stringify({ score: newScore }),
   });
   memStore.submissions = memStore.submissions.map(s => (s.id === id ? { ...s, score: newScore } : s));
+}
+
+/** The teacher's marks for the essays of one submission. The score of the lesson stays as it is. */
+export async function markWriting(id: string, marks: Record<string, WritingMark & { studentAnswer: string }>, feedback: string): Promise<void> {
+  const updated = await bffFetch<Submission>(`/api/submissions/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ marks, feedback }),
+  });
+  memStore.submissions = memStore.submissions.map(s => (s.id === id ? { ...s, ...updated } : s));
 }
 
 export async function updateSubmissionDate(id: string, newDateStr: string): Promise<void> {
@@ -1010,7 +1021,8 @@ export async function submitPdfAssignment(payload: {
 export async function submitRewrite(payload: {
   assignmentId: string;
   studentName: string;
-  studentText: string;
+  /** One paragraph, or an answer for each writing task. */
+  answer: string | WritingAnswer[];
   durationMs?: number;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
@@ -1019,7 +1031,7 @@ export async function submitRewrite(payload: {
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
-      rewriteText: payload.studentText,
+      ...(typeof payload.answer === 'string' ? { rewriteText: payload.answer } : { quizAnswers: payload.answer }),
       durationMs: payload.durationMs || 0,
     }),
   });

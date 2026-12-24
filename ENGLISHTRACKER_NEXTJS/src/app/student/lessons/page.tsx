@@ -17,7 +17,7 @@ const categories = [
   { type: 'repetition', title: 'Ôn tập lặp lại', task: 'Ôn các từ trong bài theo nhiều cách ghi nhớ.', Icon: RefreshCw },
   { type: 'vocab_context', title: 'Từ vựng ngữ cảnh', task: 'Đọc đoạn văn và điền từ đúng vào ngữ cảnh.', Icon: ScrollText },
   { type: 'multiple_choice', title: 'Trắc nghiệm tự luyện', task: 'Luyện trả lời câu hỏi và xem giải thích.', Icon: ListChecks },
-  { type: 'rewrite_vocab', title: 'Viết lại câu', task: 'Viết lại câu bằng từ khóa được gợi ý.', Icon: PencilLine },
+  { type: 'rewrite_vocab', title: 'Viết lại câu', task: 'Viết câu, đoạn văn hoặc bài luận bằng tiếng Anh.', Icon: PencilLine },
   { type: 'dictation', title: 'Nghe chép', task: 'Nghe câu tiếng Anh rồi gõ lại nội dung.', Icon: Headphones },
   { type: 'shadowing', title: 'Luyện nói', task: 'Nghe mẫu và luyện phát âm theo.', Icon: Mic },
   { type: 'grammar', title: 'Tài liệu ngữ pháp', task: 'Đọc tài liệu PDF và học phần lý thuyết.', Icon: FilePdf },

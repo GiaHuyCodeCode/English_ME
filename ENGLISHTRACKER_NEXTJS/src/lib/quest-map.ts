@@ -220,11 +220,11 @@ function extractSentenceCount(a: Assignment): number {
 
 export function countAssignmentItems(a: Assignment): {
   count: number;
-  unit: 'từ' | 'câu' | 'tài liệu';
+  unit: 'từ' | 'câu' | 'bài' | 'tài liệu';
   label: string;
 } {
   let count = 0;
-  let unit: 'từ' | 'câu' | 'tài liệu' = 'câu';
+  let unit: 'từ' | 'câu' | 'bài' | 'tài liệu' = 'câu';
   switch (a.type) {
     case 'vocabulary':
       count = a.vocabCards?.length || 0;
@@ -234,8 +234,16 @@ export function countAssignmentItems(a: Assignment): {
       count = a.vocabCards?.length || a.keywords?.length || 0;
       unit = 'từ';
       break;
-    case 'vocab_context':
     case 'rewrite_vocab':
+      if (a.questions?.length) {
+        count = a.questions.length;
+        unit = a.questions.some((q) => q.essay) ? 'bài' : 'câu';
+        break;
+      }
+      count = a.keywords?.length || 0;
+      unit = 'từ';
+      break;
+    case 'vocab_context':
       count = a.keywords?.length || 0;
       unit = 'từ';
       break;
@@ -271,7 +279,7 @@ export function estimateDurationMinutes(a: Assignment): number {
     case 'shadowing':
       return Math.max(1, count);
     case 'rewrite_vocab':
-      return 5;
+      return a.questions?.length ? a.questions.reduce((sum, q) => sum + (q.essay ? q.essay.minutes || 5 : 1), 0) : 5;
     case 'grammar':
       return 8;
     default:

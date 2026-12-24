@@ -16,6 +16,9 @@ import { formatDurationCompact } from '@/lib/copy';
 import { VocabContextExercise } from '@/components/exercises/VocabContextExercise';
 import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExercise';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
+import { WritingReview } from '@/components/exercises/WritingReview';
+import { hasEssay, isWritingTasks } from '@/lib/writing-grade';
+import { isEssayAnswer } from '@/lib/writing-marks';
 import { StageScore } from '@/components/game/StageScore';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { ShadowingReview } from '@/components/review/ShadowingReview';
@@ -149,6 +152,8 @@ export default function StudentReviewPage() {
     );
   }
 
+  const writingTasks = assignment.type === 'rewrite_vocab' && isWritingTasks(assignment, submission);
+
   const getQuestionMap = () => {
     if (assignment.type === 'multiple_choice' && assignment.questions) {
       return assignment.questions.map((q, idx) => {
@@ -177,6 +182,16 @@ export default function StudentReviewPage() {
           onClick: () => jumpToQuestion(`ctx-word-${k.word.toLowerCase()}`),
         };
       });
+    }
+
+    if (writingTasks) {
+      return (submission.quizAnswers ?? []).map((a, idx) => ({
+        id: `writing-${idx}`,
+        label: `${idx + 1}`,
+        isCorrect: a.isCorrect,
+        title: isEssayAnswer(a) ? `Bài ${idx + 1}: hoàn thành ${a.accuracy ?? 0}%` : `Câu ${idx + 1}: ${a.isCorrect ? 'Đúng' : 'Chưa đúng'}`,
+        onClick: () => jumpToQuestion(`writing-${idx}`),
+      }));
     }
 
     if (assignment.type === 'rewrite_vocab' && assignment.keywords) {
@@ -235,7 +250,7 @@ export default function StudentReviewPage() {
                 submission.durationMs ? formatDurationCompact(submission.durationMs) : '',
               ].filter(Boolean).join(' · ')}
             </p>
-            <StageScore score={Math.round(submission.score)}>
+            <StageScore score={Math.round(submission.score)} label={hasEssay(assignment) ? 'Điểm hoàn thành' : undefined}>
               <Link href={getPracticeHref(assignment)} className="tower-back">
                 <RotateCcw size={16} aria-hidden="true" /> Luyện lại
               </Link>
@@ -312,7 +327,18 @@ export default function StudentReviewPage() {
             />
           )}
 
-          {assignment.type === 'rewrite_vocab' && assignment.keywords && (
+          {writingTasks && (
+            <Card padding="lg">
+              <WritingReview
+                questions={assignment.questions ?? []}
+                answers={submission.quizAnswers}
+                details={submission.details}
+                hideTyped={!Number(submission.durationMs)}
+              />
+            </Card>
+          )}
+
+          {assignment.type === 'rewrite_vocab' && !writingTasks && assignment.keywords && (
             <Card padding="lg">
               <RewriteVocabExercise
                 passage={assignment.passage || 'Viết đoạn văn sử dụng các từ khóa bên dưới.'}

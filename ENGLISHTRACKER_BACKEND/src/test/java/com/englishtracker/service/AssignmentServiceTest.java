@@ -261,6 +261,24 @@ class AssignmentServiceTest {
                 null, null, null, null, linkedAssignmentId, null, null, null, null, null);
     }
 
+    @Test
+    void theRewriteLessonOfAContextLessonIsCreatedOnlyWhenAskedAndKeepsItsDueDateAndMeanings() {
+        when(assignments.save(any(AssignmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        List<Map<String, Object>> words = List.of(Map.of("word", "happy", "answer", "hạnh phúc", "accept", List.of("vui")));
+
+        assertNull(service.create(contextLesson(words, null)).generatedRewriteAssignment());
+
+        var rewrite = service.create(contextLesson(words, true)).generatedRewriteAssignment();
+        assertEquals(LocalDate.of(2026, 12, 30), rewrite.dueDate());
+        assertEquals(words, rewrite.keywords());
+        assertTrue(rewrite.passage().contains("tiếng Anh"), "the learner is asked to write in English");
+    }
+
+    private static AssignmentUpsertRequest contextLesson(List<Map<String, Object>> words, Boolean withRewrite) {
+        return new AssignmentUpsertRequest(null, "C1", "vocab_context", "Vocab", "She felt [happy].", words,
+                null, null, null, null, null, null, null, null, null, null, null, null, withRewrite, null, "2026-12-30", null);
+    }
+
     private static AssignmentEntity grammar(String id, boolean hidden, Instant createdAt) {
         AssignmentEntity a = new AssignmentEntity();
         a.setId(id);

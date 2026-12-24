@@ -157,7 +157,8 @@ public class SubmissionService {
         if (existingOpt.isPresent() && session == null) {
             SubmissionEntity existing = existingOpt.get();
             long diffMs = Duration.between(existing.getUpdatedAt(), now).toMillis();
-            if (diffMs >= 0 && diffMs < 5000 && !existing.isTeacherSynced()) {
+            if (diffMs >= 0 && diffMs < 5000 && !existing.isTeacherSynced()
+                    && !WritingGrading.hasEssay(assignment)) { // a new essay must not be dropped because the teacher just marked the old one
                 return toDto(existing);
             }
         }
@@ -170,7 +171,7 @@ public class SubmissionService {
                 details.remove("ghostSessionId");
                 details.remove("vocabularyMode");
                 candidate.setDetails(details);
-            } else if (req.details() != null) {
+            } else if (req.details() != null && !"rewrite_vocab".equals(assignment.getType())) { // there `details` holds the teacher's marks
                 candidate.setDetails(req.details());
             }
             scoreAndPopulate(candidate, assignment, req, null);
@@ -184,6 +185,9 @@ public class SubmissionService {
             candidate.setVocabAnswers(vocabularyAnswers(session));
         }
 
+        boolean essays = WritingGrading.hasEssay(assignment);
+        if (essays && existingOpt.isPresent()) WritingGrading.carryMarks(existingOpt.get(), candidate);
+
         int newScore = candidate.getScore();
         int newDurationMs = candidate.getDurationMs();
         boolean hadRealPrev = existingOpt.isPresent()
@@ -195,6 +199,7 @@ public class SubmissionService {
                     || (newScore == existing.getScore() && newDurationMs > 0 && newDurationMs < existing.getDurationMs());
             if (!isBetter) {
                 existing.setAttemptCount(existing.getAttemptCount() + 1);
+                if (essays) WritingGrading.keepNewestEssays(existing, candidate);
                 existing = submissionRepository.save(existing);
                 cacheIdempotency(session, idempotencyKey, student.getId(), existing.getId());
                 return toDto(existing, "KEPT_BEST", newScore, newDurationMs).withReward(reward);
@@ -355,6 +360,7 @@ public class SubmissionService {
             vocabularyService.recalculateForStudent(studentId);
             return toDto(sub);
         }
+        if (req.marks() != null) WritingGrading.mark(sub, req.marks(), req.feedback());
         sub = submissionRepository.save(sub);
         return toDto(sub);
     }
@@ -508,6 +514,10 @@ public class SubmissionService {
                 sub.setQuizAnswers(ans);
             }
             case "rewrite_vocab" -> {
+                if (WritingGrading.hasTasks(a)) {
+                    sub.setQuizAnswers(WritingGrading.synced(a));
+                    return;
+                }
                 List<String> words = (a.getKeywords() != null ? a.getKeywords() : List.<Map<String, Object>>of())
                         .stream().map(k -> String.valueOf(k.getOrDefault("word", ""))).toList();
                 sub.setRewriteAnswers(Map.of("studentText", "Synced by Teacher", "foundKeywords", words, "missingKeywords", List.of()));
@@ -523,7 +533,7 @@ public class SubmissionService {
             case "vocab_context" -> {
                 List<Map<String, Object>> keywords = a.getKeywords() != null ? a.getKeywords() : List.of();
                 List<Map<String, Object>> incoming = req.vocabAnswers() != null ? req.vocabAnswers() : List.of();
-                Set<String> overrides = req.overriddenWords() != null ? new HashSet<>(req.overriddenWords()) : Set.of();
+                List<String> overrides = req.overriddenWords() != null ? req.overriddenWords() : List.of();
 
                 List<Map<String, Object>> graded = new ArrayList<>();
                 int correct = 0;
@@ -534,7 +544,8 @@ public class SubmissionService {
                             .filter(i -> word.equalsIgnoreCase(String.valueOf(i.getOrDefault("word", ""))))
                             .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
                             .findFirst().orElse("");
-                    boolean ok = overrides.contains(word) || FuzzyMatchUtils.isFuzzyMatch(studentAns, correctAns, 0.8);
+                    boolean ok = !studentAns.isBlank()
+                            && (overrides.stream().anyMatch(word::equalsIgnoreCase) || meaningMatches(kw, studentAns));
                     if (ok) correct++;
                     graded.add(Map.of(
                             "word", word,
@@ -602,6 +613,10 @@ public class SubmissionService {
                 sub.setFeedback(req.feedback() != null ? req.feedback() : "Chúc mừng bạn đã đọc xong tài liệu ngữ pháp!");
             }
             case "rewrite_vocab" -> {
+                if (WritingGrading.hasTasks(a)) {
+                    WritingGrading.grade(sub, a, req.quizAnswers());
+                    return;
+                }
                 String text = req.rewriteText();
                 if (text == null && req.rewriteAnswers() != null && req.rewriteAnswers().get("studentText") != null) {
                     text = String.valueOf(req.rewriteAnswers().get("studentText"));
@@ -689,6 +704,13 @@ public class SubmissionService {
         Map<String, Object> details = new LinkedHashMap<>(sub.getDetails() != null ? sub.getDetails() : Map.of());
         details.put("comprehension", Map.of("correct", correct, "total", questions.size(), "answers", graded));
         sub.setDetails(details);
+    }
+
+    /** Every meaning of a context word counts; same rule as `meaningMatches` in the web app. */
+    static boolean meaningMatches(Map<String, Object> keyword, String studentAnswer) {
+        return FuzzyMatchUtils.isFuzzyMatch(studentAnswer, String.valueOf(keyword.getOrDefault("answer", "")), 0.8)
+                || (keyword.get("accept") instanceof List<?> accepted
+                && accepted.stream().anyMatch(x -> FuzzyMatchUtils.isFuzzyMatch(studentAnswer, String.valueOf(x), 0.8)));
     }
 
     static boolean comprehensionAnswerMatches(Map<String, Object> question, String studentAnswer) {

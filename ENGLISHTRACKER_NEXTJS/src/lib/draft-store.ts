@@ -31,6 +31,30 @@ export function clearAssignmentDraft(assignmentId: string, studentName: string):
   return safeLocalStorageRemove(key);
 }
 
+const TEXT_KEY_PREFIX = 'et_writing:';
+
+const textKey = (assignmentId: string, studentName: string) => buildDraftKey(assignmentId, studentName)?.replace(DRAFT_KEY_PREFIX, TEXT_KEY_PREFIX) ?? null;
+
+/** The writing itself, so that a reload does not lose an essay. Kept apart from the "started" marks above. */
+export function saveDraftText(assignmentId: string, studentName: string, value: unknown): boolean {
+  const key = textKey(assignmentId, studentName);
+  return key ? safeLocalStorageSet(key, JSON.stringify(value)) : false;
+}
+
+export function readDraftText<T>(assignmentId: string, studentName: string): T | null {
+  const key = textKey(assignmentId, studentName);
+  try {
+    return key ? (JSON.parse(safeLocalStorageGet<string>(key) ?? 'null') as T | null) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearDraftText(assignmentId: string, studentName: string): boolean {
+  const key = textKey(assignmentId, studentName);
+  return key ? safeLocalStorageRemove(key) : false;
+}
+
 export function listDraftAssignmentIds(studentName: string): string[] {
   if (typeof window === 'undefined') return [];
   const student = String(studentName || '').trim().toLowerCase();

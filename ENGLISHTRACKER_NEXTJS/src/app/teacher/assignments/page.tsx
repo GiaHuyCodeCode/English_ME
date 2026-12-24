@@ -43,7 +43,7 @@ import {
   getGhostPaceConfig,
 } from '@/lib/local-store';
 import { toLocalDateString, toLocal2359ISOString, formatDDMMYYYY, parseCustomDate, getAssignmentTypeLabel, getAssignmentBadgeStyle, cn } from '@/lib/utils';
-import { getDueDateBadge, isFutureAssignment } from '@/lib/quest-map';
+import { countAssignmentItems, getDueDateBadge, isFutureAssignment } from '@/lib/quest-map';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, ScoreBadge } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
@@ -527,7 +527,9 @@ export default function TeacherAssignmentsPage() {
             const dueBadge = a.dueDate ? getDueDateBadge(a) : null;
 
             const countText =
-              a.type === 'vocab_context' || a.type === 'rewrite_vocab'
+              a.type === 'rewrite_vocab' && a.questions?.length
+                ? countAssignmentItems(a).label
+                : a.type === 'vocab_context' || a.type === 'rewrite_vocab'
                 ? `${a.keywords?.length || 0} từ khóa`
                 : a.type === 'multiple_choice'
                   ? `${a.questions?.length || 0} câu hỏi`

@@ -25,8 +25,8 @@ import {
   safeLocalStorageGet,
   safeLocalStorageSet,
 } from '@/lib/local-store';
-import { clearAssignmentDraft } from '@/lib/draft-store';
 import { quizAnswerMatches } from '@/lib/quiz-json';
+import { clearAssignmentDraft, clearDraftText } from '@/lib/draft-store';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getPracticeAvailability, NEEDS_NETWORK_LABEL } from '@/lib/offline';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -36,6 +36,10 @@ import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboar
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
 import { VocabularyStart } from '@/components/exercises/vocabulary-blocks/VocabularyStart';
+import { WritingExercise, writingDraftId } from '@/components/exercises/WritingExercise';
+import { WritingReview } from '@/components/exercises/WritingReview';
+import { gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, type WritingAnswer } from '@/lib/writing-grade';
+import { LEGACY_REWRITE_PROMPT } from '@/lib/writing-json';
 import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
 import { BffRequestError } from '@/lib/api-client';
 import { generateUUID } from '@/lib/utils';
@@ -115,7 +119,8 @@ function ExercisePageContent() {
     if (!isPractice) {
       const targetStudent = sub.studentName || currentStudent;
       if (targetStudent) clearAssignmentDraft(id, targetStudent);
-      setShowLeaderboardModal(true);
+      // An essay is not a race: the learner goes straight to the self-check, and no verdict covers it.
+      setShowLeaderboardModal(!(assignment && hasEssay(assignment)));
       void fetchAssignmentLeaderboard(id).then(setLeaderboard).catch(() => {});
     }
   };
@@ -211,9 +216,9 @@ function ExercisePageContent() {
     else setShowModal(true);
   };
 
-  const handleRewriteSubmit = (studentText: string) => {
-    setPendingAnswers(studentText);
-    if (currentStudent) void doSubmitRewrite(currentStudent, studentText);
+  const handleRewriteSubmit = (answer: string | WritingAnswer[]) => {
+    setPendingAnswers(answer);
+    if (currentStudent) void doSubmitRewrite(currentStudent, answer);
     else setShowModal(true);
   };
 
@@ -241,6 +246,21 @@ function ExercisePageContent() {
     safeLocalStorageSet('et_current_student', name);
     setCurrentStudent(name);
     try {
+      if (isPractice) {
+        const list = answers as { word: string; studentAnswer: string }[];
+        setResult({
+          id: 'mock-practice-' + Date.now(),
+          assignmentId: id,
+          assignmentTitle: assignment?.title || '',
+          studentName: name,
+          assignmentType: 'vocab_context',
+          ...gradeContext(assignment?.keywords ?? [], Object.fromEntries(list.map((a) => [a.word, a.studentAnswer])), overriddenWords),
+          submittedAt: new Date().toISOString(),
+          durationMs: Date.now() - startTimeRef.current,
+        });
+        return;
+      }
+
       const sub = await submitVocab({
         assignmentId: id,
         studentName: name,
@@ -386,7 +406,7 @@ function ExercisePageContent() {
     }
   };
 
-  const doSubmitRewrite = async (name: string, studentText: unknown) => {
+  const doSubmitRewrite = async (name: string, answer: string | WritingAnswer[]) => {
     playAttackSfx();
     setIsSubmitting(true);
     setSubmitError(null);
@@ -401,24 +421,21 @@ function ExercisePageContent() {
           assignmentTitle: assignment?.title || '',
           studentName: name,
           assignmentType: 'rewrite_vocab',
-          score: 100,
-          rewriteAnswers: {
-            studentText: studentText as string,
-            foundKeywords: [],
-            missingKeywords: [],
-          },
+          ...(typeof answer === 'string' ? gradeKeywords(assignment?.keywords ?? [], answer) : gradeWriting(assignment?.questions ?? [], answer)),
           submittedAt: new Date().toISOString(),
           durationMs: Date.now() - startTimeRef.current,
         });
+        clearDraftText(writingDraftId(id, true), name);
         return;
       }
 
       const sub = await submitRewrite({
         assignmentId: id,
         studentName: name,
-        studentText: studentText as string,
+        answer,
         durationMs: Date.now() - startTimeRef.current,
       });
+      clearDraftText(writingDraftId(id, false), name);
       handleSavedSubmission(sub);
     } catch (err: any) {
       if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
@@ -486,7 +503,7 @@ function ExercisePageContent() {
     else if (assignment?.type === 'vocabulary' || assignment?.type === 'repetition') {
       if (pendingVocabulary) void doSubmitVocabulary(name, pendingVocabulary);
     } else if (assignment?.type === 'grammar') void doSubmitPdf(name);
-    else void doSubmitRewrite(name, pendingAnswers);
+    else void doSubmitRewrite(name, pendingAnswers as string | WritingAnswer[]);
   };
 
   if (notFound) {
@@ -537,6 +554,7 @@ function ExercisePageContent() {
   }
 
   const displayResult = result || (!isPractice ? existingResult : null);
+  const isEssayLesson = hasEssay(assignment);
   const isReview = !isPractice && !!existingResult && !result;
 
   // The exercise mounts only once typing starts, so its session and clock never count the time spent on the cards.
@@ -574,6 +592,7 @@ function ExercisePageContent() {
         studentName={currentStudent}
         isPractice={isPractice}
         resultScore={displayResult ? displayResult.score : null}
+        scoreLabel={isEssayLesson ? 'Điểm hoàn thành' : undefined}
         errorMessage={submitError}
         onRetry={handleReplayStage}
         backHref="/"
@@ -645,16 +664,35 @@ function ExercisePageContent() {
                 />
               )}
 
-              {assignment.type === 'rewrite_vocab' && assignment.keywords && (
+              {assignment.type === 'rewrite_vocab' && isWritingTasks(assignment, displayResult) && (
+                displayResult ? (
+                  <WritingReview
+                    questions={assignment.questions ?? []}
+                    answers={displayResult.quizAnswers}
+                    details={displayResult.details}
+                    feedback={displayResult.feedback}
+                    hideTyped={!Number(displayResult.durationMs)}
+                  />
+                ) : (
+                  <WritingExercise
+                    key={`wt-${id}-${attemptKey}`}
+                    assignmentId={id}
+                    studentName={currentStudent || undefined}
+                    isPracticeOnly={isPractice}
+                    questions={assignment.questions ?? []}
+                    onSubmit={handleRewriteSubmit}
+                    isSubmitting={isSubmitting}
+                  />
+                )
+              )}
+
+              {assignment.type === 'rewrite_vocab' && !isWritingTasks(assignment, displayResult) && assignment.keywords && (
                 <RewriteVocabExercise
                   key={`rw-${id}-${attemptKey}`}
                   assignmentId={id}
                   studentName={currentStudent || undefined}
                   isPracticeOnly={isPractice}
-                  passage={
-                    assignment.passage ||
-                    'Viết một đoạn văn ngắn bằng tiếng Việt, có sử dụng các từ khóa tiếng Anh dưới đây.'
-                  }
+                  passage={assignment.passage || LEGACY_REWRITE_PROMPT}
                   keywords={assignment.keywords}
                   onSubmit={handleRewriteSubmit}
                   isSubmitting={isSubmitting}
@@ -706,7 +744,7 @@ function ExercisePageContent() {
               submissions={getSubmissions().filter((s) => s.assignmentId === id)}
               leaderboard={leaderboard}
               currentStudentName={currentStudent || undefined}
-              action={!isPractice && (
+              action={!isPractice && !isEssayLesson && (
                 <Button type="button" variant="secondary" onClick={() => setShowLeaderboardModal(true)} className="min-h-[44px]">
                   <Trophy className="h-4 w-4 text-warning" aria-hidden="true" />
                   Xem bảng xếp hạng lớp

@@ -1,120 +1,55 @@
 'use client';
 
-import { useState } from 'react';
-import { VocabKeyword } from '@/lib/local-store';
-import { Plus, Trash2, CheckCircle2 } from 'lucide-react';
-import { FormError } from '@/components/forms/FormError';
-import { Button } from '@/components/ui/button';
-import { Input, Textarea, Field } from '@/components/ui/input';
+import { JsonLessonForm, WordList } from '@/components/forms/JsonLessonForm';
+import type { Assignment, QuizQuestion } from '@/lib/types';
+import { IELTS_JSON_SAMPLE, parseRewriteJson, type RewriteLesson, rewriteToJson, SENTENCES_JSON_SAMPLE, TOEIC_JSON_SAMPLE } from '@/lib/writing-json';
+import { partLabel } from '@/lib/writing-marks';
+
+const SAMPLES = [
+  { label: 'Câu', json: SENTENCES_JSON_SAMPLE, note: 'Học viên dịch từng câu, máy tự chấm. "accept" là các cách viết khác cũng đúng. "accept" và "hint" có thể bỏ.' },
+  { label: 'IELTS', json: IELTS_JSON_SAMPLE, note: '"part": task1 (150 từ, 20 phút) hoặc task2 (250 từ, 40 phút). Muốn đổi thì thêm "minWords" và "minutes". Thầy/cô chấm ở trang Bảng điểm.' },
+  { label: 'TOEIC', json: TOEIC_JSON_SAMPLE, note: '"part": picture (câu theo hình), email (10 phút) hoặc essay (300 từ, 30 phút). Thầy/cô chấm ở trang Bảng điểm.' },
+];
+
+function Task({ question: q }: { question: QuizQuestion }) {
+  if (!q.essay) return <>{q.question} → <span className="text-secondary-foreground">{q.answer}</span></>;
+  const { minWords, minutes, words } = q.essay;
+  const facts = [partLabel(q.essay), minWords ? `từ ${minWords} từ` : '', minutes ? `${minutes} phút` : '', words?.length ? `dùng: ${words.join(', ')}` : ''].filter(Boolean);
+  return <><strong>{facts.join(' · ')}</strong>. <span className="text-secondary-foreground">{q.question}</span></>;
+}
 
 export function RewriteVocabForm({
   onSave,
   isSaving,
   initialData,
 }: {
-  onSave: (d: { title: string; passage: string; keywords: VocabKeyword[] }) => void;
+  onSave: (d: Omit<RewriteLesson, 'warnings'>) => void;
   isSaving: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  initialData?: any;
+  initialData?: Assignment;
 }) {
-  const [title, setTitle] = useState(initialData?.title || '');
-  const [passage, setPassage] = useState(initialData?.passage || '');
-  const [keywords, setKeywords] = useState<{ word: string }[]>(
-    initialData?.keywords?.map((k: { word: string }) => ({ word: k.word })) || [{ word: '' }]
-  );
-  const [error, setError] = useState('');
-
-  const handleSave = () => {
-    if (!title.trim()) {
-      setError('Vui lòng nhập tiêu đề.');
-      return;
-    }
-
-    const validKeywords = keywords.filter((k) => k.word.trim() !== '');
-    if (validKeywords.length === 0) {
-      setError('Vui lòng nhập ít nhất 1 từ khóa.');
-      return;
-    }
-
-    setError('');
-    onSave({
-      title,
-      passage:
-        passage ||
-        'Viết một đoạn văn ngắn (chuyện chêm) bằng tiếng Việt, có sử dụng các từ khóa tiếng Anh dưới đây.',
-      keywords: validKeywords.map((k) => ({ word: k.word.trim(), answer: '' })),
-    });
-  };
-
   return (
-    <div className="space-y-5">
-      <Field label="Tiêu đề bài tập">
-        <Input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="VD: W1 - Daily Routines"
-        />
-      </Field>
-
-      <Field label="Hướng dẫn làm bài (không bắt buộc)">
-        <Textarea
-          value={passage}
-          onChange={(e) => setPassage(e.target.value)}
-          rows={3}
-          placeholder="Viết một đoạn văn ngắn bằng tiếng Việt, có sử dụng các từ khóa tiếng Anh dưới đây."
-        />
-      </Field>
-
-      <div className="space-y-2.5">
-        <span className="block text-xs font-medium text-secondary-foreground">
-          Danh sách từ khóa yêu cầu
-        </span>
+    <JsonLessonForm
+      samples={SAMPLES}
+      initialJson={initialData ? rewriteToJson(initialData) : ''}
+      parse={parseRewriteJson}
+      onSave={onSave}
+      isSaving={isSaving}
+      saveLabel="Lưu bài viết"
+      preview={(lesson) => (
         <div className="space-y-2">
-          {keywords.map((k, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <Input
-                value={k.word}
-                onChange={(e) =>
-                  setKeywords((prev) =>
-                    prev.map((kk, ii) => (ii === i ? { word: e.target.value } : kk))
-                  )
-                }
-                placeholder="Ví dụ: wake up"
-              />
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setKeywords((prev) => prev.filter((_, ii) => ii !== i))}
-                aria-label="Xóa từ khóa"
-                className="text-muted-foreground hover:text-destructive shrink-0"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
+          <p className="text-sm font-medium text-foreground">{lesson.title}</p>
+          {lesson.questions.length ? (
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground">
+              {lesson.questions.map((q) => <li key={q.id} className="break-words"><Task question={q} /></li>)}
+            </ol>
+          ) : (
+            <>
+              <p className="text-sm text-secondary-foreground">{lesson.passage}</p>
+              <WordList keywords={lesson.keywords} />
+            </>
+          )}
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => setKeywords((prev) => [...prev, { word: '' }])}
-        >
-          <Plus className="h-4 w-4" />
-          Thêm từ khóa
-        </Button>
-      </div>
-
-      <FormError message={error} />
-
-      <Button
-        onClick={handleSave}
-        disabled={isSaving}
-        loading={isSaving}
-        size="lg"
-        className="w-full assignment-form-submit-btn"
-      >
-        <CheckCircle2 className="h-4 w-4" />
-        {isSaving ? 'Đang lưu...' : 'Lưu bài tập viết lại'}
-      </Button>
-    </div>
+      )}
+    />
   );
 }
