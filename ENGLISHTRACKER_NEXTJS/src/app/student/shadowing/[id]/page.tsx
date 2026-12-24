@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { AlertCircle, Mic } from 'lucide-react';
 import {
   getAssignment,
@@ -32,6 +32,7 @@ import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { LessonWords } from '@/components/review/LessonWords';
 import { ShadowingReview } from '@/components/review/ShadowingReview';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
+import { PracticeNotice } from '@/components/ui/PracticeNotice';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -102,6 +103,7 @@ function ShadowingExercisePageContent() {
   const router = useRouter();
   const params = useParams();
   const dictationId = params?.id as string;
+  const isPractice = useSearchParams().get('practice') === 'true';
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [sentences, setSentences] = useState<DictationSentence[]>([]);
@@ -150,7 +152,7 @@ function ShadowingExercisePageContent() {
 
       setSentences(parseSentences(a.sentences?.length ? a.sentences : a.passage));
 
-      if (name) {
+      if (name && !isPractice) {
         const prevSub = getStudentSubmission(dictationId, name);
         if (prevSub) {
           setSavedBestScore(prevSub.score);
@@ -184,7 +186,7 @@ function ShadowingExercisePageContent() {
     return () => {
       active = false;
     };
-  }, [dictationId]);
+  }, [dictationId, isPractice]);
 
   /** False when the learner is sent away to choose a hero first. */
   const save = async (attempt: Attempt): Promise<boolean> => {
@@ -202,8 +204,7 @@ function ShadowingExercisePageContent() {
       setUnsaved(null);
       setSavedBestScore(saved.score);
       setSavedSubmission(saved);
-      const isPractice = new URLSearchParams(window.location.search).get('practice') === 'true';
-      if (!isPractice) clearAssignmentDraft(dictationId, studentName);
+      clearAssignmentDraft(dictationId, studentName);
       setShowLeaderboardModal(true);
       void fetchAssignmentLeaderboard(dictationId).then(setLeaderboard).catch(() => {});
     } catch (err: any) {
@@ -221,7 +222,7 @@ function ShadowingExercisePageContent() {
   };
 
   const handleComplete = async (results: SentenceShadowingResult[]) => {
-    if (!(await save({ results, durationMs: Date.now() - startTimeRef.current, idempotencyKey: generateUUID() }))) return;
+    if (!isPractice && !(await save({ results, durationMs: Date.now() - startTimeRef.current, idempotencyKey: generateUUID() }))) return;
     setFinalResults(results);
     setShowDone(true);
   };
@@ -270,6 +271,7 @@ function ShadowingExercisePageContent() {
       title={assignment.title}
       assignmentType="shadowing"
       studentName={studentName}
+      isPractice={isPractice}
       resultScore={showDone ? (unsaved ? computedShadowScore : savedBestScore ?? computedShadowScore) : null}
       onRetry={unsaved ? undefined : handleRetry}
       backHref="/"
@@ -284,6 +286,7 @@ function ShadowingExercisePageContent() {
             <Button className="min-h-11" loading={isSaving} onClick={() => void save(unsaved)}>Lưu lại</Button>
           </div>
         )}
+        {isPractice && !showDone && <PracticeNotice />}
         {!showDone && info.objective && <p className="text-sm text-secondary-foreground">Mục tiêu: {info.objective}</p>}
         {sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
         {showDone ? (
@@ -294,7 +297,7 @@ function ShadowingExercisePageContent() {
             bestScore={savedBestScore}
             leaderboard={leaderboard}
             currentStudentName={studentName}
-            onOpenLeaderboard={() => setShowLeaderboardModal(true)}
+            onOpenLeaderboard={isPractice ? undefined : () => setShowLeaderboardModal(true)}
           />
         ) : sentences.length > 0 ? (
           <SentenceShadowingBlock
@@ -302,8 +305,8 @@ function ShadowingExercisePageContent() {
             sentences={sentences}
             shadowing={info.shadowing}
             onComplete={handleComplete}
+            isPractice={isPractice}
             onDraftInteraction={() => {
-              const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';
               if (!isPractice && studentName && !showDone) {
                 markAssignmentDraft(dictationId, studentName);
               }

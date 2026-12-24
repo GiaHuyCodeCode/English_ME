@@ -931,10 +931,11 @@ export async function submitVocab(payload: {
   answers: { word: string; studentAnswer: string }[];
   overriddenWords?: string[];
   durationMs?: number;
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -984,10 +985,11 @@ export async function submitQuiz(payload: {
   studentName: string;
   answers: { questionId: number; studentAnswer: string }[];
   durationMs?: number;
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -1003,10 +1005,11 @@ export async function submitPdfAssignment(payload: {
   assignmentId: string;
   studentName: string;
   durationMs?: number;
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -1024,10 +1027,11 @@ export async function submitRewrite(payload: {
   /** One paragraph, or an answer for each writing task. */
   answer: string | WritingAnswer[];
   durationMs?: number;
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -1046,10 +1050,11 @@ export async function submitDictation(payload: {
   durationMs?: number;
   details?: Record<string, unknown>;
   quizAnswers?: { questionId: number; studentAnswer: string }[];
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
