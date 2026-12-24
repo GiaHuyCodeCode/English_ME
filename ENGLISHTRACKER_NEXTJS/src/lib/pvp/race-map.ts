@@ -74,18 +74,24 @@ export function buildRaceMap(seed: number, corners: number): RaceMap {
   return { length: s, corners: list, samples };
 }
 
-export function sampleAt(map: RaceMap, s: number): MapSample {
+/** The point `s` along the road. Pass `out` in a frame loop to reuse one object instead of making a new one. */
+export function sampleAt(map: RaceMap, s: number, out: MapSample = { s: 0, x: 0, z: 0, heading: 0 }): MapSample {
   const clamped = Math.max(0, Math.min(map.length, s));
   const i = Math.min(map.samples.length - 2, Math.floor(clamped / STEP));
   const a = map.samples[i];
   const b = map.samples[i + 1];
   const k = (clamped - a.s) / (b.s - a.s);
-  return { s: clamped, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, heading: a.heading + (b.heading - a.heading) * k };
+  out.s = clamped;
+  out.x = a.x + (b.x - a.x) * k;
+  out.z = a.z + (b.z - a.z) * k;
+  out.heading = a.heading + (b.heading - a.heading) * k;
+  return out;
 }
 
 /** 0 road, 1 water, 2 sky: the terrain of the next corner, so the road changes in the thirds the server counts. */
 export function terrainAtS(map: RaceMap, s: number): 0 | 1 | 2 {
   const n = map.corners.length;
-  const next = map.corners.findIndex((c) => c.exitS > s);
-  return terrainForCorner(next === -1 ? n - 1 : next, n);
+  let next = 0;
+  while (next < n - 1 && map.corners[next].exitS <= s) next++;
+  return terrainForCorner(next, n);
 }

@@ -34,7 +34,38 @@ const SPOT: Record<PropKind, { lat: [number, number]; y: [number, number]; scale
   island: { lat: [18, 45], y: [-3, 5], scale: [1, 2] },
   ring: { lat: [0, 0], y: [2.6, 2.6], scale: [1, 1] },
   bird: { lat: [8, 30], y: [5, 9], scale: [0.8, 1.2] },
+  tower: { lat: [15, 34], y: [0, 0], scale: [0.8, 1.5] },
+  stall: { lat: [8, 12], y: [0, 0], scale: [0.9, 1.2] },
+  lanternLine: { lat: [0, 0], y: [0, 0], scale: [1, 1] },
+  lotusLamp: { lat: [6.5, 20], y: [0, 0], scale: [0.8, 1.5] },
+  litBoat: { lat: [12, 30], y: [0, 0], scale: [0.9, 1.4] },
+  skyLantern: { lat: [7, 34], y: [1.5, 11], scale: [0.8, 1.6] },
+  litRing: { lat: [0, 0], y: [2.6, 2.6], scale: [1, 1] },
+  umbrella: { lat: [7.5, 20], y: [0, 0], scale: [0.9, 1.2] },
+  lighthouse: { lat: [18, 30], y: [0, 0], scale: [0.9, 1.3] },
+  hut: { lat: [11, 22], y: [0, 0], scale: [0.9, 1.2] },
+  coral: { lat: [6.5, 18], y: [0, 0], scale: [0.7, 1.4] },
+  kite: { lat: [8, 26], y: [5, 10], scale: [0.9, 1.6] },
+  maple: { lat: [8, 26], y: [0, 0], scale: [0.8, 1.4] },
+  goldTree: { lat: [8, 28], y: [0, 0], scale: [0.8, 1.3] },
+  hay: { lat: [7.5, 18], y: [0, 0], scale: [0.9, 1.3] },
+  windmill: { lat: [18, 30], y: [0, 0], scale: [0.9, 1.3] },
+  mushroom: { lat: [6.8, 18], y: [0, 0], scale: [0.7, 1.5] },
+  bigMushroom: { lat: [10, 26], y: [0, 0], scale: [0.8, 1.6] },
+  glowLotus: { lat: [6.5, 18], y: [0, 0], scale: [0.8, 1.5] },
+  mushroomIsle: { lat: [16, 40], y: [-3, 5], scale: [1, 2] },
+  cabin: { lat: [11, 20], y: [0, 0], scale: [0.9, 1.2] },
+  skiFlag: { lat: [6.4, 7.2], y: [0, 0], scale: [1, 1] },
+  floePenguin: { lat: [7.5, 20], y: [0, 0], scale: [0.9, 1.4] },
+  crystal: { lat: [7.5, 24], y: [0, 0], scale: [0.7, 2] },
+  iceArch: { lat: [0, 0], y: [0, 0], scale: [1, 1] },
+  crystalIsle: { lat: [16, 40], y: [-3, 5], scale: [1, 2] },
+  crowd: { lat: [8, 8], y: [0, 0], scale: [1, 1] },
+  chevron: { lat: [7.5, 7.5], y: [0, 0], scale: [1, 1] },
 };
+
+/** Pieces that span the road instead of standing beside it. */
+export const OVERHEAD: ReadonlySet<PropKind> = new Set<PropKind>(['arch', 'ring', 'lanternLine', 'litRing', 'iceArch']);
 
 /** Keep ground-level pieces at least this far from any stretch of road, even another loop of it. */
 const LANE_CLEAR = 6;
@@ -88,7 +119,7 @@ export function buildScenery(map: RaceMap, stage: StageDef, seed: number, maxPer
         const scale = spot.scale[0] + rnd() * (spot.scale[1] - spot.scale[0]);
         const rot = rnd() * Math.PI * 2;
         if (y < 1 && lat > 0 && farFromRoad(px, pz) < LANE_CLEAR) continue;
-        out.push({ kind: rule.kind, x: px, y, z: pz, rot: rule.kind === 'arch' || rule.kind === 'ring' ? c.heading : rot, scale, s: s + along, side });
+        out.push({ kind: rule.kind, x: px, y, z: pz, rot: OVERHEAD.has(rule.kind) ? c.heading : rot, scale, s: s + along, side });
       }
       carry.set(rule.kind, owed);
     }
@@ -106,8 +137,40 @@ export function buildScenery(map: RaceMap, stage: StageDef, seed: number, maxPer
   return thinned.sort((a, b) => a.s - b.s);
 }
 
-/** The slice [from, to) of a sorted list within `radius` of distance `s`. */
-export function visibleRange(placements: Placement[], s: number, radius = 120): [number, number] {
+/** Stands of fans: how far apart, and how much road past the start and past the last bend they line. */
+const CROWD_EVERY = 7;
+const CROWD_START = 42;
+
+/**
+ * What every track has whatever its look: arrow boards on the outside of each bend, pointing the way it turns, and
+ * fans lining the start and the final stretch. Sorted along the road like the scenery.
+ */
+export function trackside(map: RaceMap, finishRun: number): Placement[] {
+  const farFromRoad = roadGrid(map);
+  const out: Placement[] = [];
+  const put = (kind: PropKind, s: number, side: -1 | 1, lat: number, rot: number) => {
+    const c = sampleAt(map, s);
+    const x = c.x + Math.cos(c.heading) * lat * side;
+    const z = c.z - Math.sin(c.heading) * lat * side;
+    if (farFromRoad(x, z) >= LANE_CLEAR) out.push({ kind, x, y: 0, z, rot: c.heading + rot, scale: 1, s, side });
+  };
+  for (const c of map.corners) {
+    // An S-bend swings back, so its boards would point the wrong way half the time.
+    if (c.kind === 's-bend') continue;
+    const outer = (c.dir === 1 ? -1 : 1) as -1 | 1;
+    // The arrow is drawn pointing to local +x, which is where `dir` 1 turns.
+    for (const at of [0.2, 0.5, 0.8]) put('chevron', c.entryS + (c.exitS - c.entryS) * at, outer, 7.5, c.dir === 1 ? 0 : Math.PI);
+  }
+  const last = map.corners[map.corners.length - 1].exitS;
+  for (const [from, to] of [[4, CROWD_START], [last + 4, last + finishRun + 14]]) {
+    // Turned to face the road.
+    for (let s = from; s <= to; s += CROWD_EVERY) for (const side of [-1, 1] as const) put('crowd', s, side, 8.2, side === 1 ? -Math.PI / 2 : Math.PI / 2);
+  }
+  return out.sort((a, b) => a.s - b.s);
+}
+
+/** The slice [from, to) of a sorted list from `radius` behind distance `s` to `ahead` in front of it. */
+export function visibleRange(placements: Placement[], s: number, radius = 120, ahead = radius): [number, number] {
   const lower = (x: number) => {
     let lo = 0;
     let hi = placements.length;
@@ -126,5 +189,5 @@ export function visibleRange(placements: Placement[], s: number, radius = 120): 
     }
     return lo;
   };
-  return [lower(s - radius), upper(s + radius)];
+  return [lower(s - radius), upper(s + ahead)];
 }

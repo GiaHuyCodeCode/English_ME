@@ -4,11 +4,11 @@ export const PVP_THEMES: { id: 'dojo' | 'rooftop' | 'temple'; label: string; css
   { id: 'temple', label: 'Đền cổ', css: 'linear-gradient(180deg,#1f3a2b 0%,#8a7a3a 100%)' },
 ];
 
-/** The three stages of a race, in the order the create-room sheet shows them; the thumbnails are stills of the 3D scene. */
+/** The three stages of a race, in the order the create-room sheet shows them; the thumbnails are stills of the 3D scene in each of a stage's looks (race-look.ts). */
 export const RACING_THEMES: { id: 'coast' | 'forest' | 'snow'; label: string; blurb: string; thumb: string }[] = [
-  { id: 'coast', label: 'Phố biển hoàng hôn', blurb: 'Nắng cam, dễ nhìn. Hợp người mới.', thumb: '/race/coast.webp' },
-  { id: 'forest', label: 'Rừng sương sớm', blurb: 'Xanh dịu, nhiều lớp sương. Thư giãn.', thumb: '/race/forest.webp' },
-  { id: 'snow', label: 'Núi tuyết đêm', blurb: 'Tối và lạnh, cực quang phía trên.', thumb: '/race/snow.webp' },
+  { id: 'coast', label: 'Phố biển', blurb: 'Hoàng hôn, đêm hội đèn lồng hoặc trưa biển xanh.', thumb: '/race/coast.webp' },
+  { id: 'forest', label: 'Rừng', blurb: 'Sương sớm, mùa lá đỏ hoặc rừng nấm phát sáng.', thumb: '/race/forest.webp' },
+  { id: 'snow', label: 'Núi tuyết', blurb: 'Đêm cực quang, bình minh hồng hoặc thung lũng pha lê.', thumb: '/race/snow.webp' },
 ];
 
 export const PVP_ERROR_TEXT: Record<string, string> = {

@@ -5,7 +5,8 @@
  */
 let ctx: AudioContext | null = null;
 
-function audio(): AudioContext | null {
+/** The page's one audio context for short effects, or null where there is none. */
+export function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!ctx) {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
