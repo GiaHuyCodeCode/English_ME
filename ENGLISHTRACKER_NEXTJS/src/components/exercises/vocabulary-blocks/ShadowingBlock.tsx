@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { VocabCard } from '@/lib/local-store';
 import { audioManager } from '@/lib/audio';
 import { scoreSpeaking, type SpokenWord } from '@/lib/speaking-score';
-import { speakingKey } from '@/lib/speaking-session';
+import { addTry, speakingKey, type Tries } from '@/lib/speaking-session';
 import {
   Volume2,
   Mic,
@@ -15,6 +15,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useSpeechRecorder } from './useSpeechRecorder';
+import { WaveformBars } from './WaveformBars';
 import { InterlinearPhoneticSentence } from '@/components/ui/InterlinearPhoneticSentence';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
@@ -56,21 +57,20 @@ export function ShadowingBlock({
 }: ShadowingBlockProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [phase, setPhase] = useState<'ready' | 'recording' | 'result'>('ready');
-  const [wordResults, setWordResults] = useState<Record<string, ShadowingWordResult>>({});
-  const [attempts, setAttempts] = useState<Record<string, number>>({});
+  const [tries, setTries] = useState<Record<string, Tries<ShadowingWordResult>>>({});
   const [isFinished, setIsFinished] = useState(false);
   const [shake, setShake] = useState(false);
   const [speed, setSpeed] = useState(1.0);
   const { isSupported, isRecording, waveformBars, autoStopDuration, setAutoStopDuration, start: startRecording, stop: stopRecording, cancel: cancelRecording, isActive: isRecordingActive } = useSpeechRecorder();
 
   const phaseRef = useRef(phase);
-  const attemptsRef = useRef(attempts);
+  const triesRef = useRef(tries);
   useEffect(() => {
     phaseRef.current = phase;
   }, [phase]);
   useEffect(() => {
-    attemptsRef.current = attempts;
-  }, [attempts]);
+    triesRef.current = tries;
+  }, [tries]);
 
   const nextTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -79,8 +79,7 @@ export function ShadowingBlock({
   useEffect(() => {
     setCurrentIdx(0);
     setPhase('ready');
-    setWordResults({});
-    setAttempts({});
+    setTries({});
     setIsFinished(false);
     cancelRecording();
     return () => clearTimeout(nextTimerRef.current);
@@ -104,7 +103,7 @@ export function ShadowingBlock({
     const statusMap: Record<string, 'correct' | 'incorrect' | 'pending' | 'active'> = {};
 
     vocabCards.forEach((card) => {
-      const result = wordResults[card.word];
+      const result = tries[card.word]?.best;
       const isActive = currentCard?.id === card.id && !isFinished;
       let status: 'correct' | 'incorrect' | 'pending' | 'active' = 'pending';
 
@@ -140,7 +139,7 @@ export function ShadowingBlock({
         }
       },
     });
-  }, [vocabCards, wordResults, currentCard, currentIdx, isFinished, onProgressUpdate]);
+  }, [vocabCards, tries, currentCard, currentIdx, isFinished, onProgressUpdate]);
 
   const handleRecordStart = () => {
     if (!currentCard || phaseRef.current === 'recording' || !isSupported) return;
@@ -151,10 +150,9 @@ export function ShadowingBlock({
     const word = currentCard.word;
     startRecording((recognized, audioBlobUrl) => {
       const { accuracy, words } = scoreSpeaking(word, recognized);
-      const count = (attemptsRef.current[word] || 0) + 1;
-      setWordResults((prev) => ({ ...prev, [word]: { recognized, accuracy, wordDiff: words, audioBlobUrl } }));
-      setAttempts((prev) => ({ ...prev, [word]: count }));
-      onShadowingResult?.(word, { recognized, accuracy, attempts: count });
+      const next = addTry(triesRef.current[word], { recognized, accuracy, wordDiff: words, audioBlobUrl });
+      setTries((prev) => ({ ...prev, [word]: next }));
+      onShadowingResult?.(word, { recognized: next.best.recognized, accuracy: next.best.accuracy, attempts: next.count });
       if (!recognized) setShake(true);
       setPhase('result');
       if (accuracy >= 80) nextTimerRef.current = setTimeout(goToNext, 2000);
@@ -214,9 +212,9 @@ export function ShadowingBlock({
   }, []);
 
   if (isFinished) {
-    const masteredCount = vocabCards.filter((c) => (wordResults[c.word]?.accuracy ?? 0) >= 80).length;
+    const masteredCount = vocabCards.filter((c) => (tries[c.word]?.best.accuracy ?? 0) >= 80).length;
     const overallScore = Math.round(
-      vocabCards.reduce((sum, c) => sum + (wordResults[c.word]?.accuracy ?? 0), 0) / vocabCards.length
+      vocabCards.reduce((sum, c) => sum + (tries[c.word]?.best.accuracy ?? 0), 0) / vocabCards.length
     );
 
     return (
@@ -259,10 +257,11 @@ export function ShadowingBlock({
 
   if (!currentCard) return null;
 
-  const currentResult = wordResults[currentCard.word];
+  const currentTries = tries[currentCard.word];
+  const currentResult = currentTries?.last;
   const isCorrect = currentResult && currentResult.accuracy >= 80;
   const isClose = currentResult && currentResult.accuracy >= 50 && currentResult.accuracy < 80;
-  const practicedCount = Object.keys(wordResults).length;
+  const practicedCount = Object.keys(tries).length;
 
   return (
     <div className={`space-y-5 max-w-4xl mx-auto w-full ${shake ? 'animate-shake' : ''}`}>
@@ -371,18 +370,7 @@ export function ShadowingBlock({
           >
             {isRecording ? (
               <>
-                <div aria-hidden="true" className="flex items-end gap-1" style={{ height: 22 }}>
-                  {waveformBars.map((amplitude, i) => (
-                    <div
-                      key={i}
-                      className="w-1 bg-current"
-                      style={{
-                        height: `${Math.max(0.15, amplitude) * 100}%`,
-                        transition: 'height 60ms linear',
-                      }}
-                    />
-                  ))}
-                </div>
+                <WaveformBars bars={waveformBars} />
                 <span>Đang thu âm... (chạm để dừng)</span>
               </>
             ) : phase === 'recording' ? (
@@ -456,6 +444,10 @@ export function ShadowingBlock({
                     &ldquo;{currentResult.recognized || 'không nhận diện được'}&rdquo;
                   </span>
                 </p>
+              )}
+
+              {currentTries.best.accuracy > currentResult.accuracy && (
+                <p className="text-xs font-medium text-foreground">Vẫn giữ điểm lần đọc tốt nhất: {currentTries.best.accuracy}%.</p>
               )}
 
               {currentResult.audioBlobUrl && (
