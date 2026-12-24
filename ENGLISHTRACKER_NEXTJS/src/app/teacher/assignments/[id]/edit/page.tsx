@@ -12,13 +12,11 @@ import {
 } from '@/lib/local-store';
 import { parseCustomDate, toLocalDateString } from '@/lib/utils';
 import { ArrowLeft, CheckCircle2, Clock, BookOpen, AlertCircle, Loader2 } from 'lucide-react';
-import {
-  VocabForm,
-  QuizForm,
-  RewriteVocabForm,
-  VocabularyForm,
-  GrammarPdfForm,
-} from '@/components/forms/AssignmentForms';
+import { VocabForm } from '@/components/forms/VocabForm';
+import { QuizForm } from '@/components/forms/QuizForm';
+import { RewriteVocabForm } from '@/components/forms/RewriteVocabForm';
+import { VocabularyForm } from '@/components/forms/VocabularyForm';
+import { GrammarPdfForm } from '@/components/forms/GrammarPdfForm';
 import { LessonForm } from '@/components/forms/LessonForm';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { Card } from '@/components/ui/card';
