@@ -24,6 +24,7 @@ import { BAR_CURSOR, CHART_TOOLTIP } from '@/lib/chart-tooltip';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
+import { ClassMistakes } from '@/components/teacher/ClassMistakes';
 import { ClassListeningErrors } from '@/components/teacher/ClassListeningErrors';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
@@ -337,6 +338,7 @@ export default function TeacherAnalyticsPage() {
         </Card>
       </div>
 
+      <ClassMistakes assignments={assignments} submissions={submissions} />
       <ClassListeningErrors assignments={assignments} submissions={submissions} />
     </div>
   );

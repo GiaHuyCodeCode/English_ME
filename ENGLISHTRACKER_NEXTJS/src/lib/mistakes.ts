@@ -28,7 +28,7 @@ export type Mistake = {
 
 const same = (saved: unknown, now: unknown) => String(saved ?? '').trim() === String(now ?? '').trim();
 
-function savedAnswers(sub: Submission, assignment: Assignment): QuizAnswerResult[] {
+export function savedAnswers(sub: Submission, assignment: Assignment): QuizAnswerResult[] {
   if (assignment.type !== 'dictation') return jsonList<QuizAnswerResult>(resolveSubmissionAnswers(sub).quizAnswers);
   const details = sub.details as { comprehension?: { answers?: unknown } } | null | undefined;
   return jsonList<QuizAnswerResult>(details?.comprehension?.answers);
@@ -37,6 +37,27 @@ function savedAnswers(sub: Submission, assignment: Assignment): QuizAnswerResult
 /** A submission keeps no text of a quiz question, only its answer and explanation. */
 const unchanged = (saved: QuizAnswerResult, q: QuizQuestion) =>
   same(saved.correctAnswer, q.answer) && (!saved.explanation || same(saved.explanation, q.explanation));
+
+export const attemptTime = (s: Submission) => new Date(s.completedAt || s.submittedAt).getTime() || 0;
+
+/** The questions with a right answer, so no essays. Undefined for a lesson of another type. */
+export function gradedQuestions({ type, questions }: Assignment): QuizQuestion[] | undefined {
+  if (type !== 'multiple_choice' && type !== 'dictation' && type !== 'rewrite_vocab') return undefined;
+  const all = jsonList<QuizQuestion>(questions);
+  return type === 'rewrite_vocab' ? all.filter((q) => !q.essay && q.question?.trim() && q.answer?.trim()) : usableQuestions(all);
+}
+
+/** False when the question was edited after this answer was given. */
+export const sameQuestion = (type: Assignment['type'], saved: QuizAnswerResult, q: QuizQuestion) =>
+  type === 'rewrite_vocab' ? same(saved.question, q.question) : unchanged(saved, q);
+
+/** Wrong when it was given, and not an answer the lesson accepts today. */
+export function stillWrong(type: Assignment['type'], saved: QuizAnswerResult, q: QuizQuestion): boolean {
+  if (saved.isCorrect) return false;
+  const typed = String(saved.studentAnswer ?? '');
+  if (type === 'rewrite_vocab') return bestAnswer(typed, q.answer, q.accept).accuracy < 100;
+  return !(type === 'dictation' ? answerMatches(q, typed) : quizAnswerMatches(q, typed));
+}
 
 /**
  * What a learner got wrong in the submissions given (their own), newest first. Words are left to spaced repetition
@@ -48,18 +69,16 @@ export function collectMistakes(
   { done = {}, limit = MAX_MISTAKES }: { done?: MistakeLog; limit?: number } = {},
 ): Mistake[] {
   const lessons = new Map(assignments.filter((a) => isAssignmentVisibleToStudent(a)).map((a) => [a.id, a]));
-  const at = (s: Submission) => new Date(s.completedAt || s.submittedAt).getTime() || 0;
   const items: Mistake[] = [];
-  for (const sub of submissions.filter((s) => !s.isTeacherSynced).sort((a, b) => at(b) - at(a))) {
+  for (const sub of submissions.filter((s) => !s.isTeacherSynced).sort((a, b) => attemptTime(b) - attemptTime(a))) {
     const assignment = lessons.get(sub.assignmentId);
     if (!assignment) continue;
     const { type } = assignment;
-    if (type !== 'multiple_choice' && type !== 'dictation' && type !== 'rewrite_vocab') continue;
+    const questions = gradedQuestions(assignment);
+    if (!questions) continue;
     const wrong = savedAnswers(sub, assignment).filter((a) => a && !a.isCorrect);
     if (!wrong.length) continue;
 
-    const all = jsonList<QuizQuestion>(assignment.questions);
-    const questions = type === 'rewrite_vocab' ? all.filter((q) => !q.essay && q.question?.trim() && q.answer?.trim()) : usableQuestions(all);
     const sentences = type === 'dictation' ? lessonSentences(assignment) : undefined;
     if (sentences && !wholeClip(sentences)) continue;
 
@@ -68,10 +87,7 @@ export function collectMistakes(
     for (const saved of wrong) {
       const question = questions.find((q) => String(q.id) === String(saved.questionId));
       if (!question) continue;
-      const typed = String(saved.studentAnswer ?? '');
-      const stands = type === 'rewrite_vocab'
-        ? same(saved.question, question.question) && bestAnswer(typed, question.answer, question.accept).accuracy < 100
-        : unchanged(saved, question) && !(type === 'dictation' ? answerMatches(question, typed) : quizAnswerMatches(question, typed));
+      const stands = sameQuestion(type, saved, question) && stillWrong(type, saved, question);
       const key = `${assignment.id}:${question.id}`;
       if (!stands || done[key] === attempt) continue;
       items.push({
