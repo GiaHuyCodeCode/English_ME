@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AI_LESSON_JSON_SAMPLE, dropMissingLinks, formatTime, LESSON_JSON_SAMPLE, lessonProblem, lessonToJson, nextSentenceId, parseLessonJson, parseTime, readLessonInfo } from '../lib/lesson-json.ts';
-import { usableQuestions } from '../lib/listening-questions.ts';
+import { answerMatches, usableQuestions } from '../lib/listening-questions.ts';
 import { wholeClip } from '../lib/lesson-audio.ts';
 
 const LINK = 'https://youtu.be/dQw4w9WgXcQ';
@@ -112,7 +112,41 @@ test('ids stay unique and links to deleted sentences go away', () => {
 test('the short AI sample is a complete lesson', () => {
   const l = parseLessonJson(AI_LESSON_JSON_SAMPLE);
   assert.deepEqual([l.source, l.warnings, l.sentences.map((s) => s.id), l.sentences.map((s) => s.speaker)], ['ai', [], [1, 2, 3], ['Staff', 'Mai', 'Staff']]);
-  assert.equal(usableQuestions(l.questions).length, 2);
+  assert.equal(usableQuestions(l.questions).length, 3);
   assert.equal(lessonProblem({ ...l, sentences: l.sentences.map((s, i) => ({ ...s, audioUrl: '/api/media/a', startTime: i, endTime: i + 1 })) }), null);
   assert.equal(parseLessonJson(lessonToJson(l)).sentences.length, 3);
+});
+
+const ask = (question) => parseLessonJson(JSON.stringify({ title: 'T', sentences: [{ text: 'Hi.' }], questions: [{ question: 'Q?', ...question }] })).questions[0];
+
+test('an answer can be the letter of an option; the text is what is stored', () => {
+  const options = ['A coffee', 'A tea', 'Some water'];
+  for (const answer of ['B', 'b', 'B.', '(B)', 'A tea', 'a TEA']) assert.equal(ask({ options, answer }).answer, 'A tea', answer);
+  assert.equal(ask({ options: ['A. red', 'B. blue'], answer: 'blue' }).answer, 'B. blue');
+  assert.equal(ask({ options: ['C', 'A', 'B'], answer: 'A' }).answer, 'A', 'an option text wins over a letter');
+  assert.throws(() => ask({ options, answer: 'D' }), /Câu hỏi 1: đáp án "D"/);
+});
+
+test('IELTS statements need only the kind, and grade as choices', () => {
+  const tf = ask({ kind: 'tfng', answer: 'NOT GIVEN' });
+  assert.deepEqual([tf.kind, tf.options, tf.answer], ['choice', ['True', 'False', 'Not Given'], 'Not Given']);
+  for (const [answer, stored] of [['T', 'True'], [true, 'True'], [false, 'False'], ['NG', 'Not Given'], ['N/G', 'Not Given']]) assert.equal(ask({ kind: 'tfng', answer }).answer, stored);
+  const yn = ask({ kind: 'ynng', answer: 'n' });
+  assert.deepEqual([yn.options, yn.answer], [['Yes', 'No', 'Not Given'], 'No']);
+  assert.equal(answerMatches(yn, 'No'), true);
+  assert.equal(answerMatches(yn, 'Not Given'), false);
+  assert.throws(() => ask({ kind: 'tfng', answer: 'Yes' }), /Câu hỏi 1: "answer" phải là "True", "False", "Not Given"/);
+});
+
+test('options written by hand next to "tfng" stay as they were', () => {
+  assert.deepEqual(ask({ kind: 'tfng', options: ['True', 'False'], answer: 'False' }).options, ['True', 'False']);
+});
+
+test('a saved IELTS statement comes back in the short form and reads the same', () => {
+  const l = parseLessonJson(JSON.stringify({ title: 'T', sentences: [{ text: 'Hi.' }], questions: [{ kind: 'ynng', question: 'Q?', answer: 'Yes' }, { question: 'Q?', options: ['True', 'False'], answer: 'True' }] }));
+  const json = lessonToJson(l);
+  const [q1, q2] = JSON.parse(json).questions;
+  assert.deepEqual([q1.kind, q1.options, q1.answer], ['ynng', undefined, 'Yes']);
+  assert.deepEqual([q2.kind, q2.options], [undefined, ['True', 'False']]);
+  assert.deepEqual(parseLessonJson(json).questions, l.questions);
 });

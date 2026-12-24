@@ -182,6 +182,11 @@ export function LessonForm({
             ? 'Không cần video hay mốc giờ. Mỗi "speaker" có một giọng riêng, tối đa 4 người. Dán xong, bấm Tạo giọng đọc rồi mới lưu.'
             : 'Dán link vào "video". Mỗi câu được phát đúng đoạn từ "start" đến "end" trong video.'}
         </p>
+        {kind === 'dictation' && (
+          <p className="text-xs text-muted-foreground">
+            Câu hỏi nghe hiểu: trắc nghiệm ghi &quot;answer&quot; bằng nội dung hoặc chữ cái A, B, C. Câu True / False / Not Given chỉ cần &quot;kind&quot;: &quot;tfng&quot;, câu Yes / No / Not Given là &quot;ynng&quot;, câu điền từ là &quot;gap&quot;.
+          </p>
+        )}
         <pre tabIndex={0} aria-label="JSON mẫu" className="max-h-64 overflow-auto rounded-md border border-border bg-rail p-3 font-mono text-xs text-secondary-foreground">
           {sample}
         </pre>

@@ -1,5 +1,6 @@
 import { isStoredAudio, wholeClip } from './lesson-audio';
 import { DEFAULT_PLAYS, lessonPlays, normalizeAnswer } from './listening-questions';
+import { FIXED_OPTIONS, readAnswer } from './quiz-json';
 import type { DictationSentence, LessonInfo, QuizQuestion } from './types';
 import { DEFAULT_LAST_SECONDS, extractVideoId, MAX_SENTENCE_SECONDS } from './youtube-script';
 
@@ -91,7 +92,7 @@ function parseQuestion(raw: unknown, index: number, plays: number, sentenceIds: 
   const label = `Câu hỏi ${index + 1}`;
   if (!isObject(raw)) throw new Error(`${label} không phải là đối tượng JSON.`);
   const question = str(raw.question);
-  const answer = str(raw.answer);
+  const answer = typeof raw.answer === 'boolean' ? String(raw.answer) : str(raw.answer);
   if (!question) throw new Error(`${label} thiếu "question".`);
   if (!answer) throw new Error(`${label} thiếu "answer".`);
   const sentenceId = str(raw.sentenceId);
@@ -110,9 +111,19 @@ function parseQuestion(raw: unknown, index: number, plays: number, sentenceIds: 
     return { ...base, kind: 'gap', options: [], answer, ...(accept.length ? { accept } : {}) };
   }
   const options = strings(raw.options);
-  if (options.length < 2) throw new Error(`${label} cần ít nhất 2 lựa chọn trong "options", hoặc đặt "kind": "gap" nếu là câu điền từ.`);
-  const right = options.find((o) => o === answer) ?? options.find((o) => normalizeAnswer(o) === normalizeAnswer(answer));
-  if (!right) throw new Error(`${label}: đáp án "${answer}" không trùng lựa chọn nào trong "options".`);
+  const fixed = typeof raw.kind === 'string' && Object.hasOwn(FIXED_OPTIONS, raw.kind) ? FIXED_OPTIONS[raw.kind] : undefined;
+  if (fixed && options.length < 2) {
+    const given = normalizeAnswer(answer);
+    const right = fixed.find((o) => [o, o.replace(/[a-z ]/g, '')].some((form) => normalizeAnswer(form) === given));
+    if (!right) throw new Error(`${label}: "answer" phải là ${fixed.map((o) => `"${o}"`).join(', ')}.`);
+    return { ...base, kind: 'choice', options: [...fixed], answer: right };
+  }
+  if (options.length < 2) throw new Error(`${label} cần ít nhất 2 lựa chọn trong "options", hoặc đặt "kind": "gap" nếu là câu điền từ, "tfng" nếu là câu True / False / Not Given.`);
+  // The text of the option is stored, not its letter: the server compares it with the option the learner chose.
+  const right =
+    options.find((o) => o === answer) ??
+    options.find((o) => normalizeAnswer(o) === normalizeAnswer(answer)) ??
+    options[readAnswer(answer, options, label, warnings).charCodeAt(0) - 65];
   return { ...base, kind: 'choice', options, answer: right };
 }
 
@@ -200,6 +211,11 @@ export function parseLessonJson(text: string): ParsedLesson {
   };
 }
 
+/** 'tfng' or 'ynng' when the options are exactly those of an IELTS statement question. */
+export function fixedKind(q: Pick<QuizQuestion, 'kind' | 'options'>): string | undefined {
+  return q.kind === 'gap' ? undefined : Object.keys(FIXED_OPTIONS).find((k) => FIXED_OPTIONS[k].join('|') === (q.options ?? []).join('|'));
+}
+
 /** The lesson as the teacher's JSON again, so a saved lesson can be edited and pasted back. */
 export function lessonToJson({ title, info, sentences, questions }: { title: string; info?: LessonInfo; sentences: DictationSentence[]; questions?: QuizQuestion[] }): string {
   const videoId = sentences.find((s) => s.videoId)?.videoId;
@@ -235,7 +251,7 @@ export function lessonToJson({ title, info, sentences, questions }: { title: str
       vocabulary: info?.vocabulary,
       patterns: info?.patterns,
       questions: questions?.map((q, i) =>
-        compact({ id: `q${i + 1}`, sentenceId: q.sentenceId, kind: q.kind === 'gap' ? 'gap' : undefined, question: q.question, options: q.options, answer: q.answer, accept: q.accept, hint: q.hint, explanation: q.explanation }),
+        compact({ id: `q${i + 1}`, sentenceId: q.sentenceId, kind: q.kind === 'gap' ? 'gap' : fixedKind(q), question: q.question, options: fixedKind(q) ? undefined : q.options, answer: q.answer, accept: q.accept, hint: q.hint, explanation: q.explanation }),
       ),
     }),
     null,
@@ -301,6 +317,12 @@ export const AI_LESSON_JSON_SAMPLE = `{
       "options": ["A coffee", "A tea", "Some water"],
       "answer": "A coffee",
       "explanation": "Mai nói: Can I have a coffee, please?"
+    },
+    {
+      "kind": "tfng",
+      "question": "The coffee is free.",
+      "answer": "False",
+      "explanation": "Nhân viên nói: That's two dollars."
     },
     {
       "kind": "gap",
