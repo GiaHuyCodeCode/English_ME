@@ -1,4 +1,5 @@
-import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, mixJoints, naturalJoints, type DanceJoints, type Vec3 } from './dances-3d';
+import { DANCE_COUNT, DANCE_NAMES, KPOP_NAMES, clipJoints, mixJoints, type DanceJoints, type Vec3 } from './dances-3d';
+import { faceAudience } from './face-audience-3d';
 
 /**
  * Turns the move library into a routine for a whole song. Everyone on stage follows the same routine, so it is a
@@ -85,16 +86,17 @@ function mirror(j: DanceJoints): DanceJoints {
   };
 }
 const danced = (c: Choreography, phrase: number, move: number, t: number, bpm: number): DanceJoints => {
-  const j = naturalJoints(move, t, bpm);
+  const j = clipJoints(move, t, bpm);
   return c.mirrored?.[phrase] ? mirror(j) : j;
 };
 
 export function choreoJoints(c: Choreography, timeSec: number, bpm: number): DanceJoints {
   const at = moveAt(c, timeSec, bpm);
   const now = danced(c, at.phrase, at.move, timeSec, bpm);
-  if (at.from === null) return now;
+  if (at.from === null) return faceAudience(now);
   const old = danced(c, at.phrase - 1, at.from, timeSec, bpm);
-  return mixJoints(old, now, 1 - (1 - at.blend) ** 3);
+  // Turned to the audience once, after the mix: a hand on its way between two moves is kept off the face as well.
+  return faceAudience(mixJoints(old, now, 1 - (1 - at.blend) ** 3));
 }
 
 /** How a hero moves across the stage, in percent of the stage width (x, right is positive) and a little in depth (y, towards the audience is positive). */
