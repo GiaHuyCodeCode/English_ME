@@ -155,7 +155,7 @@ export function BattleResult({
           <section>
             <h2 className={styles.lead}>Đúng ngay {firstTry}/{totalWords} từ</h2>
             <p className="mt-1 text-sm tabular-nums text-secondary-foreground">
-              Điểm nghe chép {dictationScore}/100: gõ {totalAttempts} lần cho {totalWords} từ, càng ít gõ lại điểm càng cao.
+              Điểm gõ từ {dictationScore}/100: gõ {totalAttempts} lần cho {totalWords} từ, càng ít gõ lại điểm càng cao.
             </p>
           </section>
 

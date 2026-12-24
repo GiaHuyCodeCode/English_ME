@@ -18,7 +18,7 @@ import {
   BookOpen,
   Layers,
   FileText,
-  Headphones,
+  Keyboard,
   LayoutGrid,
   HelpCircle,
   RefreshCw,
@@ -55,7 +55,6 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Select } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact, getScoreVerdict } from '@/lib/copy';
 import { getVocabularyRacePreview, startVocabularySession, type VocabularyRacePreview as RacePreview, type VocabularyReviewSession, type VocabularySessionAnswer } from '@/lib/vocab-review';
@@ -125,7 +124,7 @@ const MODE_OPTIONS: { value: ActiveMode; label: string; room: string; icon: Reac
   { value: 'flashcard', label: 'Flashcard', room: 'Kệ thẻ từ', icon: <Layers className="h-4 w-4" /> },
   { value: 'synonym', label: 'Đồng nghĩa', room: 'Tra cứu đồng nghĩa', icon: <BookOpen className="h-4 w-4" /> },
   { value: 'test', label: 'Trắc nghiệm', room: 'Bàn chọn từ', icon: <FileText className="h-4 w-4" /> },
-  { value: 'dictation', label: 'Nghe chép', room: 'Bàn nghe chép từ', icon: <Headphones className="h-4 w-4" /> },
+  { value: 'dictation', label: 'Gõ từ', room: 'Bàn gõ từ', icon: <Keyboard className="h-4 w-4" /> },
   { value: 'game_match', label: 'Nối từ', room: 'Bàn ghép từ và nghĩa', icon: <LayoutGrid className="h-4 w-4" /> },
   { value: 'shadowing', label: 'Shadowing', room: 'Buồng vọng âm từ vựng', icon: <Mic className="h-4 w-4" /> },
 ];
@@ -391,7 +390,6 @@ export function VocabularyExercise({
     };
   }, [isBattleMode, isSubmitted, waitForAssignedRace, rematchPending, session]);
 
-  const [speakMode, setSpeakMode] = useState<'before' | 'after'>('before');
   const [isMobileMapOpen, setIsMobileMapOpen] = useState(false);
   const [dictationFinishedState, setDictationFinishedState] = useState<{
     isFinished: boolean;
@@ -988,7 +986,7 @@ export function VocabularyExercise({
       ref={battleContainerRef}
       className={
         isBattleMode && !isSubmitted
-          ? 'space-y-1.5 sm:space-y-5 w-full lg:pb-8 max-sm:h-[var(--battle-max-h,calc(100dvh-60px))] max-sm:overflow-hidden max-sm:flex max-sm:flex-col'
+          ? 'space-y-1.5 sm:space-y-5 w-full lg:pb-8 [@media(min-width:768px)_and_(max-height:960px)]:pb-0 max-sm:h-[var(--battle-max-h,calc(100dvh-60px))] max-sm:overflow-hidden max-sm:flex max-sm:flex-col'
           : 'space-y-5 w-full pb-32 lg:pb-8'
       }
     >
@@ -1213,25 +1211,6 @@ export function VocabularyExercise({
                     </div>
                   )}
 
-                {activeMode === 'dictation' && (
-                  <div className="pt-3 border-t border-border space-y-2">
-                    <label
-                      htmlFor="desktop-speak-mode"
-                      className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
-                    >
-                      <Headphones className="h-3.5 w-3.5" /> Tùy chọn nghe
-                    </label>
-                    <Select
-                      id="desktop-speak-mode"
-                      value={speakMode}
-                      onChange={(e) => setSpeakMode(e.target.value as 'before' | 'after')}
-                      className="h-9 text-xs"
-                    >
-                      <option value="after">Nghe sau khi kiểm tra</option>
-                      <option value="before">Nghe trước khi gõ</option>
-                    </Select>
-                  </div>
-                )}
               </Card>
             ) : (
               <Card className="space-y-4">
@@ -1298,7 +1277,6 @@ export function VocabularyExercise({
                 onFinishDictation={handleDictationFinished}
                 onProgressUpdate={handleProgressUpdate}
                 allSubmissions={allSubmissions}
-                speakMode={speakMode}
               />
             ) : (
               <>
@@ -1334,13 +1312,11 @@ export function VocabularyExercise({
                     isRepetitionWorkflow={isRepetitionWorkflow}
                     hudStats={progressStats}
                     isTimerPaused={isStageClearPaused}
-                    onSpeakModeChange={setSpeakMode}
                     onBackToAssignments={() => router.push('/student/assignments')}
                     onFinishDictation={handleDictationFinished}
                     onFinishedStateChange={handleDictationFinishedStateChange}
                     onProgressUpdate={handleProgressUpdate}
                     allSubmissions={allSubmissions}
-                    speakMode={speakMode}
                     onTriggerStageClear={ordered ? undefined : pauseBattleFor}
                     opponentMode={ordered ? 'ghost' : 'boss'}
                     ghostOpponent={ghostOpponent}
@@ -1481,25 +1457,6 @@ export function VocabularyExercise({
                 </div>
               )}
 
-            {activeMode === 'dictation' && (
-              <div className="pt-3 border-t border-border space-y-2">
-                <label
-                  htmlFor="mobile-speak-mode"
-                  className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"
-                >
-                  <Headphones className="h-3.5 w-3.5" /> Tùy chọn nghe
-                </label>
-                <Select
-                  id="mobile-speak-mode"
-                  value={speakMode}
-                  onChange={(e) => setSpeakMode(e.target.value as 'before' | 'after')}
-                  className="h-9 text-xs"
-                >
-                  <option value="after">Nghe sau khi kiểm tra</option>
-                  <option value="before">Nghe trước khi gõ</option>
-                </Select>
-              </div>
-            )}
           </div>
         </Dialog>
       )}

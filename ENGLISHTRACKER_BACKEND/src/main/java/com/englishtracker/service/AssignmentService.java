@@ -665,7 +665,7 @@ public class AssignmentService {
         entity.setPassage(req.passage());
         entity.setKeywords(req.keywords());
         entity.setQuestions(req.questions());
-        entity.setVocabCards(req.vocabCards());
+        entity.setVocabCards(VocabCardFormat.canonical(req.vocabCards()));
         entity.setSentences(req.sentences());
         entity.setImageUrl(req.imageUrl());
         entity.setPdfUrl(req.pdfUrl());

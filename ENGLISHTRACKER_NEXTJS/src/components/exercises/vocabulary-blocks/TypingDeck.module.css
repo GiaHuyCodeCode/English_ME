@@ -1,0 +1,185 @@
+/* The word-typing panel. Fixed colours: the panel looks the same in every portal theme. */
+.deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 500px;
+  grid-template-rows: 177.8px 58px;
+  gap: 14px 32px;
+  width: 100%;
+  scroll-margin-bottom: 24px;
+  color: #2b2438;
+}
+.deck p { margin: 0; }
+
+.prompt { min-width: 0; overflow: hidden; }
+.meaning { font-size: 34px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.sentence { padding-top: 10px; font-size: 22px; line-height: 1.5; }
+.blank {
+  display: inline-block;
+  min-width: 6.5em;
+  height: 1.3em;
+  padding: 0 .4em;
+  border-radius: 6px;
+  background: #eadfcb;
+  line-height: 1.3em;
+  text-align: center;
+  vertical-align: middle;
+}
+.blank[data-filled] { background: #cfe8d6; color: #17402c; font-weight: 600; }
+
+/* ---------- Information panel ---------- */
+.side { position: relative; min-width: 0; min-height: 0; }
+/* A container, so the panel can tighten up (and drop its least important line) when it is short. */
+.live { height: 100%; container-type: size; }
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  height: 100%;
+  overflow: hidden;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #2b2438;
+  color: #fcf9f2;
+  font-size: 16px;
+  line-height: 21px;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  flex: none;
+  min-height: 26px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+  color: #ffb469;
+}
+.title[data-right] { color: #8fd6a6; }
+.panel[data-hint] .title { padding-right: 104px; }
+.phonetic { font-size: 23px; font-weight: 500; color: #fcf9f2; }
+
+.row { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.rowLabel { flex: 0 0 50px; }
+.note { flex: 0 1 auto; min-width: 104px; max-width: 13em; line-height: 19px; }
+
+.tiles { display: flex; flex: 0 1 auto; gap: 2px; min-width: 0; }
+.tile {
+  display: grid;
+  flex: 0 1 28px;
+  place-items: center;
+  width: 28px;
+  min-width: 0;
+  height: 32px;
+  border-radius: 4px;
+  background: #453c56;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 19px;
+  font-weight: 600;
+}
+.tile[data-tone='wrong'] { background: #ffb469; color: #2b2438; }
+.tile[data-tone='right'] { background: #8fd6a6; color: #2b2438; }
+.gap { flex: 0 1 12px; }
+.chip { display: inline-block; padding: 0 8px; border-radius: 5px; background: #f0c27f; color: #2b2438; font-weight: 600; }
+
+
+.hint {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #8f7a5c;
+  border-radius: 10px;
+  background: #fcf9f2;
+  color: #2b2438;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hint[data-on-panel] { border-color: transparent; background: transparent; color: #fcf9f2; }
+
+/* ---------- Input: always the last thing on the screen ---------- */
+.entry {
+  display: flex;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  border: 2px solid #8f7a5c;
+  border-radius: 12px;
+  background: #fff;
+}
+.entry:has(.input:focus) { box-shadow: 0 0 0 2px #f0c27f; }
+.entry[data-state='wrong'] { border-color: #b06a12; }
+.entry[data-state='right'] { border-color: #3f7d57; }
+.input {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 18px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #2b2438;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 22px;
+}
+.input::placeholder { color: #75684f; opacity: 1; }
+.action {
+  flex: 0 0 150px;
+  border: 0;
+  background: #f0c27f;
+  color: #2b2438;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hint:focus-visible, .action:focus-visible { outline: 3px solid #2b2438; outline-offset: -5px; }
+.hint[data-on-panel]:focus-visible { outline-color: #f0c27f; }
+
+@media (max-width: 1099px) and (min-width: 768px) {
+  .deck { grid-template-columns: minmax(0, 1fr) minmax(0, 54%); gap: 14px 20px; }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 767px) {
+  .deck {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+  }
+  /* Room for a two-line sentence, so the input stays put from word to word (with the keyboard open it is pinned to it). */
+  .prompt { flex: 1 0 auto; min-height: 83px; }
+  :global([data-keyboard-open]) .prompt { min-height: 0; }
+  .meaning { font-size: 22px; line-height: 27px; }
+  .sentence { padding-top: 4px; font-size: 18px; line-height: 26px; }
+  .blank { min-width: 6em; }
+  /* A short screen takes from the panel first; the input never gives anything up. */
+  .side { flex: 0 1 178px; }
+  .live { position: absolute; inset: 0; }
+  .panel { gap: 4px; padding: 10px 14px; }
+  .phonetic { font-size: 20px; }
+  .row { gap: 8px; min-height: 28px; }
+  .rowLabel { flex-basis: 46px; }
+  .note { min-width: 92px; }
+  .tile { flex-basis: 20px; width: 20px; height: 28px; font-size: 16px; }
+  .gap { flex-basis: 8px; }
+  .hint { top: auto; bottom: 0; }
+  .hint[data-on-panel] { top: 0; bottom: auto; }
+  .entry { flex: 0 0 52px; }
+  .input { padding: 0 12px; font-size: 18px; }
+  .action { flex-basis: 108px; font-size: 16px; }
+}
+
+/* After the size rules above, which these win over. */
+@container (max-height: 162px) {
+  .extra { display: none; }
+}
+@container (max-height: 104px) {
+  .panel { gap: 1px; padding: 3px 12px; line-height: 18px; }
+  .title { min-height: 18px; line-height: 18px; }
+  .row { min-height: 18px; }
+  .note { min-width: 0; max-width: none; overflow: hidden; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+  .tile { height: 18px; }
+}

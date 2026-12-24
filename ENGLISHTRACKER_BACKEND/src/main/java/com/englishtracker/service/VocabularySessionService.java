@@ -278,7 +278,8 @@ public class VocabularySessionService {
             }
             Optional.ofNullable(byWord.get(word.trim().toLowerCase(Locale.ROOT))).ifPresent(item -> result.putIfAbsent(item.getId(),
                     new VocabCardDto(item.getId(), word.trim(), string(card, "phonetic"), synonyms(card),
-                            string(card, "meaning"), string(card, "example"), string(card, "audioUrl"), item.getCreatedAt())));
+                            string(card, "meaning"), string(card, "example"), string(card, "audioUrl"), item.getCreatedAt(),
+                            VocabCardFormat.detail(card))));
             if (ranked && result.size() == 10) break;
         }
         var snapshot = List.copyOf(result.values());
@@ -628,6 +629,12 @@ public class VocabularySessionService {
             String first = normalize(attempts.get(0));
             String last = attempts.get(attempts.size() - 1).trim();
             String expected = normalize(card.word());
+            if (!test) {
+                // The form that fills the blank ("designated") is as right as the base word, and is recorded as the word.
+                String form = VocabCardFormat.answer(card);
+                if (first.equals(form)) first = expected;
+                if (normalize(last).equals(form)) last = card.word();
+            }
             if (test && !words.contains(first)) throw invalid("Choice is outside this session's word set.");
             boolean isCorrect = first.equals(expected);
             results.add(new SessionAnswerResult(card.id(), card.word(), last, isCorrect,

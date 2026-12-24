@@ -30,6 +30,7 @@ import { usableQuestions } from '@/lib/listening-questions';
 import { dropStaleClips } from '@/lib/tts/script';
 import { LessonVoicePanel } from '@/components/forms/LessonVoicePanel';
 import { generateUUID } from '@/lib/utils';
+import { canonicalVocabCard, lessonsOf } from '@/lib/vocab-card';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -922,6 +923,11 @@ export function VocabularyForm({
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [vocabCards, setVocabCards] = useState<any[] | null>(initialData?.vocabCards || null);
+  // A pasted file may hold many lessons: the teacher keeps one of them for this assignment.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [pastedCards, setPastedCards] = useState<any[]>([]);
+  const [lesson, setLesson] = useState('');
+  const lessons = lessonsOf(pastedCards);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -937,20 +943,12 @@ export function VocabularyForm({
         throw new Error('Không tìm thấy mảng từ vựng hợp lệ.');
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const validated = cards.map((c: any, index: number) => {
-        if (!c.word) throw new Error(`Từ vựng thứ ${index + 1} thiếu trường "word".`);
-        if (!c.meaning) throw new Error(`Từ "${c.word || index + 1}" thiếu trường "meaning".`);
-        return {
-          id: c.id || generateUUID(),
-          word: c.word.trim(),
-          phonetic: (c.phonetic || '').trim(),
-          synonyms: Array.isArray(c.synonyms) ? c.synonyms.map((s: unknown) => String(s).trim()) : [],
-          meaning: c.meaning.trim(),
-          example: (c.example || '').trim(),
-          audioUrl: (c.audioUrl || '').trim(),
-        };
+      const validated = cards.map((c: unknown) => {
+        const card = canonicalVocabCard(c);
+        return { ...card, id: card.id || generateUUID() };
       });
+      setPastedCards(validated);
+      setLesson('');
 
       if (parsed.title) setTitle(parsed.title);
       setVocabCards(validated);
@@ -959,6 +957,14 @@ export function VocabularyForm({
       setError(`JSON không hợp lệ: ${e instanceof Error ? e.message : 'lỗi không xác định'}`);
       setVocabCards(null);
     }
+  };
+
+  const chooseLesson = (value: string) => {
+    setLesson(value);
+    const chosen = lessons.find((item) => String(item.lesson) === value);
+    const cards = chosen ? pastedCards.filter((c) => c.detail?.lesson === chosen.lesson) : pastedCards;
+    setVocabCards(cards);
+    if (chosen) setTitle(`Bài ${chosen.lesson} - ${chosen.topic}`);
   };
 
   const handleDeleteCard = (index: number) => {
@@ -972,11 +978,20 @@ export function VocabularyForm({
   "title": "Tên bài từ vựng (tùy chọn)",
   "cards": [
     {
-      "word": "Consume",
-      "phonetic": "/kənˈsjuːm/",
-      "synonyms": ["Absorb", "Use up", "Deplete"],
-      "meaning": "Tiêu thụ, sử dụng hết",
-      "example": "This machine ___ too much energy."
+      "lesson": 49,
+      "topic": "Hospitals",
+      "word": "designate",
+      "phonetic": "/ˈdezɪɡneɪt/",
+      "pos": "v",
+      "core_meaning": "Chỉ định ai làm việc gì",
+      "secondary_meaning": "chỉ rõ, đánh dấu",
+      "example": "The patient ___ her son as the contact person.",
+      "answer": "designated",
+      "collocation": ["designate sb as sth", "a designated area"],
+      "word_family": [{ "word": "designation", "pos": "n", "meaning": "sự chỉ định" }],
+      "synonyms": [{ "word": "appoint", "note": "trao chức vụ" }],
+      "synonym_contrast": "giao vai trò",
+      "trap": "Sau \\"The patient\\" cần một động từ."
     }
   ]
 }`;
@@ -1028,6 +1043,19 @@ export function VocabularyForm({
         />
       </Field>
 
+      {lessons.length > 1 && (
+        <Field label="Lấy bài nào trong danh sách">
+          <Select value={lesson} onChange={(e) => chooseLesson(e.target.value)}>
+            <option value="">Tất cả ({pastedCards.length} từ)</option>
+            {lessons.map((item) => (
+              <option key={item.lesson} value={item.lesson}>
+                Bài {item.lesson} - {item.topic} ({item.count} từ)
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+
       <FormError message={error} />
 
       {vocabCards && vocabCards.length > 0 && (
@@ -1059,7 +1087,9 @@ export function VocabularyForm({
                         value={c.word}
                         onChange={(e) => {
                           const newCards = [...vocabCards];
-                          newCards[idx] = { ...newCards[idx], word: e.target.value };
+                          // The saved answer form belongs to the old word.
+                          const detail = newCards[idx].detail && { ...newCards[idx].detail, answer: undefined };
+                          newCards[idx] = { ...newCards[idx], word: e.target.value, ...(detail ? { detail } : {}) };
                           setVocabCards(newCards);
                         }}
                       />

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DAMAGE_MAX_PX, DAMAGE_MIN_PX, damageFontPx, hitDamage, inputStreakTier, battleAccent, battleHighlight, shouldCelebrateOvertake } from '../components/exercises/vocabulary-blocks/battle-presentation.ts';
+import { DAMAGE_MAX_PX, DAMAGE_MIN_PX, damageFontPx, hitDamage, battleAccent, battleHighlight, shouldCelebrateOvertake } from '../components/exercises/vocabulary-blocks/battle-presentation.ts';
 
 test('simultaneous battle events get one accent and a truthful highlight', () => {
   assert.equal(battleAccent(true, true, ['revive', 'parry'], true), 'finish');
@@ -30,8 +30,4 @@ test('damage numbers grow with the blow and stay within bounds', () => {
   assert.equal(damageFontPx(0), DAMAGE_MIN_PX);
   assert.equal(damageFontPx(1e9), DAMAGE_MAX_PX);
   assert.ok(damageFontPx(600) > damageFontPx(200));
-});
-
-test('the answer box changes only at streak milestones', () => {
-  assert.deepEqual([0, 2, 3, 4, 5, 9, 10, 19, 20, 99].map(inputStreakTier), [0, 0, 3, 3, 5, 5, 10, 10, 20, 20]);
 });

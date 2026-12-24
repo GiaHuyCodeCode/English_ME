@@ -192,6 +192,7 @@ public class VocabularyService {
         data.put("meaning", dto.meaning());
         data.put("example", dto.example());
         data.put("audioUrl", dto.audioUrl());
+        if (dto.detail() != null) data.put("detail", dto.detail());
         return putSource(IMPORT_SOURCE_PREFIX + batchId, data, createdAt);
     }
 
@@ -258,6 +259,7 @@ public class VocabularyService {
         card.setMeaning(Objects.toString(data.get("meaning"), ""));
         card.setExample(Objects.toString(data.get("example"), ""));
         card.setAudioUrl(Objects.toString(data.get("audioUrl"), null));
+        card.setDetail(VocabCardFormat.detail(data));
     }
 
     private void invalidateCard(VocabCardEntity card, Map<UUID, Set<UUID>> affected) {
@@ -622,7 +624,8 @@ public class VocabularyService {
                 e.getMeaning(),
                 e.getExample(),
                 e.getAudioUrl(),
-                e.getCreatedAt()
+                e.getCreatedAt(),
+                e.getDetail()
         );
     }
 

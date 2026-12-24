@@ -37,6 +37,10 @@ public class VocabCardEntity {
     @Column(nullable = false, columnDefinition = "text")
     private String example = "";
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> detail;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "audio_media_id")
     private MediaFileEntity audioMedia;
@@ -76,6 +80,8 @@ public class VocabCardEntity {
     public void setMeaning(String meaning) { this.meaning = meaning != null ? meaning : ""; }
     public String getExample() { return example; }
     public void setExample(String example) { this.example = example != null ? example : ""; }
+    public Map<String, Object> getDetail() { return detail; }
+    public void setDetail(Map<String, Object> detail) { this.detail = detail; }
     public MediaFileEntity getAudioMedia() { return audioMedia; }
     public void setAudioMedia(MediaFileEntity audioMedia) { this.audioMedia = audioMedia; }
     public String getAudioUrl() { return audioUrl; }
