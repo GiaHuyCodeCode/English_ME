@@ -21,6 +21,15 @@ const plexSans = localFont({
   display: "swap",
 });
 
+// The word-typing panel: reads clearly at every size, with Vietnamese accents and phonetic symbols in one file.
+const inter = localFont({
+  src: "./fonts/InterVariable-subset.woff2",
+  weight: "400 700",
+  variable: "--font-reading",
+  display: "swap",
+  preload: false,
+});
+
 const plexMono = localFont({
   src: [
     { path: "./fonts/IBMPlexMono-Regular.woff2", weight: "400", style: "normal" },
@@ -65,7 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${plexSans.variable} ${plexMono.variable} dark antialiased`}
+      className={`${plexSans.variable} ${plexMono.variable} ${inter.variable} dark antialiased`}
     >
       <body className="min-h-[100dvh] bg-background text-foreground font-sans flex overflow-x-hidden">
         <a

@@ -179,6 +179,8 @@ Learning Tower palette: night `#101424`, panel `#171c30`, line `#333951`, gold `
 
 **IBM Plex Sans** (400/500/600/700) and **IBM Plex Mono** (400/500/600), self-hosted from `src/app/fonts/` through `next/font/local`. Mono is not preloaded.
 
+The word-typing panel (`TypingDeck`) uses **Inter** (400-700, one variable file with Vietnamese and phonetic symbols, `--font-reading`). Its sentence and information panel take the largest size their box allows (`useFitText`, `--k`): sentence 22-30px on wide screens and 16-24px on phones, panel text up to 21px. The input stays where it is.
+
 - **Page / lobby heading** (`.tower-heading`): 700, `clamp(1.375rem, 3vw, 2.25rem)`.
 - **Card title:** 600, `1rem`.
 - **Body:** `14px / 1.5`. The dictation answer input is larger (`1.2rem`, 600) with a `3.25rem` height.
