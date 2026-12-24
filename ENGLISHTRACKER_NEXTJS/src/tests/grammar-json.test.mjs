@@ -54,7 +54,7 @@ test('shuffled words are stable, complete and never the answer', () => {
     const words = orderWords(q);
     assert.deepEqual(orderWords(q), words);
     assert.ok(!quizAnswerMatches(q, words.join(' ')), words.join(' '));
-    assert.deepEqual(words.map((w) => w.toLowerCase()).sort(), answer.toLowerCase().replace(/[.?]$/, '').split(' ').sort());
+    assert.deepEqual(words.map((w) => w.toLowerCase()).sort(), answer.toLowerCase().replace(/[.?,]/g, '').split(' ').sort());
   }
   assert.ok(orderWords({ id: 1, kind: 'order', answer: answers[0] }).includes('have'));
   assert.ok(orderWords({ id: 1, kind: 'order', answer: answers[2] }).includes('Mai'));
@@ -88,4 +88,16 @@ test('grammar lessons have their own name, and their mistakes reach the book', (
   const quizAnswers = lesson.questions.map((q) => ({ questionId: q.id, studentAnswer: q.kind === 'fix' ? "She's seen it" : 'x', isCorrect: false, correctAnswer: q.answer, explanation: q.explanation }));
   const items = collectMistakes([{ id: 's1', assignmentId: 'a1', durationMs: 5, submittedAt: '2026-12-10T00:00:00Z', quizAnswers }], [assignment]);
   assert.deepEqual(items.map((i) => i.question.kind), [undefined, 'gap', 'order']);
+});
+
+test('editing keeps both examples of the same sentence and the blank line between paragraphs', () => {
+  const rules = [{ title: 'Cách dùng', text: 'Một.\n\nHai.', examples: [{ en: 'I can.', vi: 'Tôi có thể.' }, { en: 'I can.', vi: 'Tôi làm được.' }] }];
+  const passage = JSON.stringify({ schemaVersion: 1, rules });
+  const again = parseGrammarJson(grammarToJson({ title: 'G', passage, questions: parseGrammarJson(GRAMMAR_JSON_SAMPLE).questions }));
+  assert.deepEqual(JSON.parse(again.passage).rules, rules);
+});
+
+test('shuffled words do not give away where the sentence starts', () => {
+  const words = orderWords({ id: 1, kind: 'order', answer: 'Yesterday, I went home.' });
+  assert.deepEqual([...words].sort(), ['I', 'home', 'went', 'yesterday']);
 });

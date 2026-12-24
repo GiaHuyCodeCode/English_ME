@@ -21,6 +21,7 @@
     { "typed": "she has seen it", "answer": "She has seen it.", "ok": true },
     { "typed": "She’s seen it.", "answer": "She has seen it.", "ok": true },
     { "typed": "She's late.", "answer": "She is late.", "ok": true },
+    { "typed": "He's gone and she's here.", "answer": "He has gone and she is here.", "ok": true },
     { "typed": "She's a cat.", "answer": "She has a cat.", "ok": false },
     { "typed": "She have seen it.", "answer": "She has seen it.", "ok": false },
     { "typed": "She has seen", "answer": "She has seen it.", "ok": false },

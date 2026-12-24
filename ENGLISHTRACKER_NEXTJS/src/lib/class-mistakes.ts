@@ -1,4 +1,5 @@
 import { resolveSubmissionAnswers } from './domain-utils';
+import { readRules } from './grammar-json';
 import { attemptTime, gradedQuestions, sameQuestion, savedAnswers, stillWrong } from './mistakes';
 import { isAssignmentVisibleToStudent } from './quest-map';
 import { cleanOptionText, parseQuizJson, quizToJson } from './quiz-json';
@@ -74,7 +75,7 @@ export function collectClassMistakes(
 
 /** Makes sense without its lesson, and the new-quiz form can read it back. */
 function standsAlone({ assignment, question }: ClassMistake): boolean {
-  if (assignment.type !== 'multiple_choice' || assignment.passage || assignment.pdfUrl || assignment.imageUrl) return false;
+  if (assignment.type !== 'multiple_choice' || (assignment.passage && !readRules(assignment.passage)) || assignment.pdfUrl || assignment.imageUrl) return false;
   if (!['choice', 'gap'].includes(question.kind ?? 'choice')) return false;
   try {
     parseQuizJson(quizToJson({ title: '', questions: [question] }));

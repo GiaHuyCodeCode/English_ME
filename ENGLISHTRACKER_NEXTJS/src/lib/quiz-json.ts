@@ -57,11 +57,12 @@ export function quizAnswerMatches(q: Pick<QuizQuestion, 'kind' | 'answer' | 'acc
 }
 
 /** Usual first words of a sentence: their capital would give the start away. Names keep theirs. */
-const FIRST_WORD = /^(?:he|she|it|we|you|they|an?|the|this|that|these|those|there|my|your|his|her|its|our|their|am|is|are|was|were|do|does|did|have|has|had|can|could|will|would|shall|should|may|might|must|what|where|when|why|who|whose|which|how|if|please|not|never|some|many|most|all)(?:n?['\u2019][a-z]+)?$/i;
+const FIRST_WORD = /^(?:he|she|it|we|you|they|an?|the|this|that|these|those|there|my|your|his|her|its|our|their|am|is|are|was|were|do|does|did|have|has|had|can|could|will|would|shall|should|may|might|must|what|where|when|why|who|whose|which|how|if|please|not|never|some|many|most|all|yesterday|today|tonight|tomorrow|now|then|sometimes|usually|often|always|finally|first|also|after|before|last|next|every|in|on|at)(?:n?['\u2019][a-z]+)?$/i;
 
 /** The words of an `order` question, shuffled the same way every time and never into a right answer. */
 export function orderWords(q: Pick<QuizQuestion, 'id' | 'kind' | 'answer' | 'accept'>): string[] {
-  const words = q.answer.trim().replace(/[ .!?]+$/, '').split(/\s+/);
+  // A comma would show where the first part of the sentence ends.
+  const words = q.answer.trim().replace(/[ .!?]+$/, '').split(/\s+/).map((w) => w.replace(/[,;:]+$/, '')).filter(Boolean);
   words[0] = words[0].replace(FIRST_WORD, (w) => w.toLowerCase());
   let seed = Array.from(`${q.id}:${q.answer}`).reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0, 7);
   for (let tries = 0; tries < 50; tries++) {

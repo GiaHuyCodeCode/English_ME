@@ -13,7 +13,8 @@ const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
 /** One string, or a list with one line each. */
 const lines = (v: unknown): string => (Array.isArray(v) ? v : [v]).map(str).filter(Boolean).join('\n');
-const asLines = (text?: string) => (text?.includes('\n') ? text.split('\n') : text);
+/** A list is easier to edit, but it would lose the blank line between paragraphs. */
+const asLines = (text?: string) => (text?.includes('\n') && !/\n\s*\n/.test(text) ? text.split('\n') : text);
 
 /** The rules kept in a lesson's passage, or null when it is a reading text or empty. */
 export function readRules(passage: unknown): GrammarRule[] | null {
@@ -72,7 +73,8 @@ export function grammarToJson({ title, passage, questions }: Pick<Assignment, 't
     title: rule.title,
     text: asLines(text),
     form: asLines(form),
-    examples: examples && Object.fromEntries(examples.map((e) => [e.en, e.vi ?? ''])),
+    // A map is shorter, but it keeps only one of two examples with the same sentence.
+    examples: examples && (new Set(examples.map((e) => e.en)).size < examples.length ? examples : Object.fromEntries(examples.map((e) => [e.en, e.vi ?? '']))),
     mistake: rule.mistake,
   }));
   return JSON.stringify({ title: name, rules, ...quiz }, null, 2);

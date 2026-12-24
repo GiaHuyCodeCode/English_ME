@@ -74,7 +74,15 @@ export function bestAnswer(typed: string, answer: string, accept: string[] = [])
 /** "She's seen" is "she has", but "she's a cook" is not. */
 const S_IS_HAS = /\b(it|he|she|that|there|what|where|who|how|here|when)['\u2019\u2018`\u00b4]s(?!\s+(?:an?|the)\b)\b/gi;
 
+/** Every reading of each `'s`, since one sentence can hold both "he has gone" and "she is here". */
+function readings(text: string): string[] {
+  return Array.from(text.matchAll(S_IS_HAS)).slice(0, 4).reverse().reduce(
+    (all, m) => all.flatMap((t) => [t, `${t.slice(0, m.index)}${m[1]} has${t.slice(m.index! + m[0].length)}`]),
+    [text],
+  );
+}
+
 /** All words right, for a sentence to correct or to put in order. */
 export function sentenceMatches(typed: string, answer: string, accept?: string[]): boolean {
-  return [typed, typed.replace(S_IS_HAS, '$1 has')].some((t) => bestAnswer(t, answer, accept).accuracy === 100);
+  return readings(typed).some((t) => bestAnswer(t, answer, accept).accuracy === 100);
 }

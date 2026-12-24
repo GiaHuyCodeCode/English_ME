@@ -40,8 +40,18 @@ public final class SentenceScoring {
 
     /** All words right, for a sentence to correct or to put in order. */
     public static boolean matches(String typed, String answer, List<String> accept) {
-        return best(typed, answer, accept).accuracy() == 100
-                || best(S_IS_HAS.matcher(typed).replaceAll("$1 has"), answer, accept).accuracy() == 100;
+        return readings(typed).stream().anyMatch(t -> best(t, answer, accept).accuracy() == 100);
+    }
+
+    /** Every reading of each `'s`, since one sentence can hold both "he has gone" and "she is here". */
+    private static List<String> readings(String text) {
+        List<java.util.regex.MatchResult> found = S_IS_HAS.matcher(text).results().limit(4).toList();
+        List<String> out = new ArrayList<>(List.of(text));
+        for (int i = found.size() - 1; i >= 0; i--) {
+            var m = found.get(i);
+            for (String t : List.copyOf(out)) out.add(t.substring(0, m.start()) + m.group(1) + " has" + t.substring(m.end()));
+        }
+        return out;
     }
 
     static int accuracy(String typed, String target) {
