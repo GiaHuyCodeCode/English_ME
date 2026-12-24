@@ -34,6 +34,7 @@ import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExe
 import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
+import { VocabularyStart } from '@/components/exercises/vocabulary-blocks/VocabularyStart';
 import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
 import { BffRequestError } from '@/lib/api-client';
 import { generateUUID } from '@/lib/utils';
@@ -85,11 +86,6 @@ function ExercisePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const id = params.id as string;
-  const rawMode = searchParams.get('mode');
-  const initialMode: 'flashcard' | 'synonym' | 'test' | 'dictation' | 'game_match' =
-    rawMode === 'synonym' || rawMode === 'test' || rawMode === 'dictation' || rawMode === 'game_match'
-      ? rawMode
-      : 'dictation';
   const isPractice = searchParams.get('practice') === 'true';
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
@@ -105,6 +101,7 @@ function ExercisePageContent() {
   const [pendingOverrides, setPendingOverrides] = useState<string[] | undefined>(undefined);
   const [currentStudent, setCurrentStudent] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
+  const [typingStarted, setTypingStarted] = useState(false);
   const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
@@ -541,7 +538,14 @@ function ExercisePageContent() {
   const displayResult = result || (!isPractice ? existingResult : null);
   const isReview = !isPractice && !!existingResult && !result;
 
+  // The exercise mounts only once typing starts, so its session and clock never count the time spent on the cards.
+  const startTyping = () => {
+    startTimeRef.current = Date.now();
+    setTypingStarted(true);
+  };
+
   const handleReplayStage = () => {
+    setTypingStarted(true);
     setResult(null);
     setExistingResult(null);
     setSubmitError(null);
@@ -557,6 +561,7 @@ function ExercisePageContent() {
     (assignment.type === 'rewrite_vocab' && Boolean(assignment.keywords?.length)) ||
     ((assignment.type === 'vocabulary' || assignment.type === 'repetition') && Boolean(assignment.vocabCards?.length)) ||
     assignment.type === 'grammar';
+  const choosingStart = assignment.type === 'vocabulary' && hasValidContent && !typingStarted && !isPractice && !displayResult;
 
   return (
     <>
@@ -571,7 +576,7 @@ function ExercisePageContent() {
         errorMessage={submitError}
         onRetry={handleReplayStage}
         backHref="/"
-        compactMobileBattle={!result && !isReview && (assignment.type === 'vocabulary' || assignment.type === 'repetition')}
+        compactMobileBattle={!result && !isReview && !choosingStart && (assignment.type === 'vocabulary' || assignment.type === 'repetition')}
       >
         <div className="space-y-6">
           {submitError && vocabularyReload && (
@@ -656,7 +661,11 @@ function ExercisePageContent() {
                 />
               )}
 
-              {(assignment.type === 'vocabulary' || assignment.type === 'repetition') && assignment.vocabCards && (
+              {choosingStart && assignment.vocabCards && (
+                <VocabularyStart vocabCards={assignment.vocabCards} onStart={startTyping} />
+              )}
+
+              {!choosingStart && (assignment.type === 'vocabulary' || assignment.type === 'repetition') && assignment.vocabCards && (
                 <VocabularyExercise
                   key={`voc-${id}-${attemptKey}`}
                   vocabCards={assignment.vocabCards}
@@ -670,10 +679,7 @@ function ExercisePageContent() {
                   result={displayResult?.vocabAnswers}
                   score={displayResult?.score}
                   durationMs={displayResult?.durationMs}
-                  initialMode={initialMode}
-                  isRequirementWorkflow={assignment.type === 'vocabulary' || assignment.type === 'repetition'}
-                  isRepetitionWorkflow={false}
-                  hideTabs={assignment.type === 'vocabulary' || assignment.type === 'repetition'}
+                  isRequirementWorkflow
                   allSubmissions={getSubmissions().filter((s) => s.assignmentId === id)}
                 />
               )}
