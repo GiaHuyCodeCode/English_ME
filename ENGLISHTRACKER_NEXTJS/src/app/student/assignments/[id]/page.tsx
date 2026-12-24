@@ -38,7 +38,7 @@ import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercis
 import { VocabularyStart } from '@/components/exercises/vocabulary-blocks/VocabularyStart';
 import { WritingExercise, writingDraftId } from '@/components/exercises/WritingExercise';
 import { WritingReview } from '@/components/exercises/WritingReview';
-import { gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, type WritingAnswer } from '@/lib/writing-grade';
+import { gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, lessonKind, type WritingAnswer } from '@/lib/writing-grade';
 import { LEGACY_REWRITE_PROMPT } from '@/lib/writing-json';
 import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
 import { BffRequestError } from '@/lib/api-client';
@@ -450,7 +450,7 @@ function ExercisePageContent() {
         router.replace(buildHeroGateRedirect(currentPath));
         return;
       }
-      setSubmitError(err?.message || 'Không thể nộp bài viết câu. Vui lòng thử lại.');
+      setSubmitError(err?.message || 'Không thể nộp bài. Vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
     }
@@ -597,7 +597,7 @@ function ExercisePageContent() {
 
       <GameStageShell
         title={assignment.title}
-        assignmentType={assignment.type}
+        assignmentType={lessonKind(assignment)}
         studentName={currentStudent}
         isPractice={isPractice}
         resultScore={displayResult ? displayResult.score : null}

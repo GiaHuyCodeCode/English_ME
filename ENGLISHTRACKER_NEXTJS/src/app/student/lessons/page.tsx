@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
+import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, MessageCircle, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
 import { getAssignments, hydrateFromBackend, seedIfEmpty, type Assignment } from '@/lib/local-store';
-import type { AssignmentType } from '@/lib/types';
+import type { LessonKind } from '@/lib/types';
 import { countAssignmentItems, getPracticeHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { getMistakes } from '@/lib/student-practice';
 import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
+import { lessonKind } from '@/lib/writing-grade';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -19,16 +20,17 @@ const categories = [
   { type: 'vocab_context', title: 'Từ vựng ngữ cảnh', task: 'Đọc đoạn văn và điền từ đúng vào ngữ cảnh.', Icon: ScrollText },
   { type: 'multiple_choice', title: 'Trắc nghiệm tự luyện', task: 'Luyện trả lời câu hỏi và xem giải thích.', Icon: ListChecks },
   { type: 'rewrite_vocab', title: 'Luyện viết', task: 'Viết câu, đoạn văn hoặc bài luận bằng tiếng Anh.', Icon: PencilLine },
+  { type: 'free_speaking', title: 'Nói tự do', task: 'Trả lời câu hỏi bằng lời của bạn.', Icon: MessageCircle },
   { type: 'dictation', title: 'Nghe chép', task: 'Nghe câu tiếng Anh rồi gõ lại nội dung.', Icon: Headphones },
   { type: 'shadowing', title: 'Luyện nói', task: 'Nghe mẫu và luyện phát âm theo.', Icon: Mic },
   { type: 'grammar', title: 'Tài liệu ngữ pháp', task: 'Đọc tài liệu PDF và học phần lý thuyết.', Icon: FilePdf },
-] satisfies { type: AssignmentType; title: string; task: string; Icon: React.ComponentType<{ className?: string }> }[];
+] satisfies { type: LessonKind; title: string; task: string; Icon: React.ComponentType<{ className?: string }> }[];
 
 export default function LessonsPage() {
   const router = useRouter();
   const [lessons, setLessons] = useState<Assignment[]>([]);
   const [mistakes, setMistakes] = useState(0);
-  const [selectedType, setSelectedType] = useState<AssignmentType | null>(null);
+  const [selectedType, setSelectedType] = useState<LessonKind | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -45,10 +47,10 @@ export default function LessonsPage() {
   }, []);
 
   const selectedCategory = categories.find((category) => category.type === selectedType);
-  const selectedLessons = lessons.filter((lesson) => lesson.type === selectedType);
+  const selectedLessons = lessons.filter((lesson) => lessonKind(lesson) === selectedType);
 
   const available = categories
-    .map((category) => ({ ...category, count: lessons.filter((lesson) => lesson.type === category.type).length }))
+    .map((category) => ({ ...category, count: lessons.filter((lesson) => lessonKind(lesson) === category.type).length }))
     .filter((category) => category.count > 0);
 
   return (

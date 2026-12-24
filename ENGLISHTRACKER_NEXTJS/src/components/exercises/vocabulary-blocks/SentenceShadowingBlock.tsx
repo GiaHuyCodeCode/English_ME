@@ -21,6 +21,7 @@ import { addTry, speakingKey, type Tries } from '@/lib/speaking-session';
 import { SentenceNotes } from '@/components/exercises/SentenceNotes';
 import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { useSpeechRecorder } from './useSpeechRecorder';
+import { WaveformBars } from './WaveformBars';
 import { usePhonetic } from '@/lib/usePhonetic';
 import { InterlinearPhoneticSentence } from '@/components/ui/InterlinearPhoneticSentence';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
@@ -385,18 +386,7 @@ export function SentenceShadowingBlock({ sentences, shadowing, onComplete, onDra
           >
             {isRecording ? (
               <>
-                <div aria-hidden="true" className="flex items-end gap-1" style={{ height: 22 }}>
-                  {waveformBars.map((amplitude, i) => (
-                    <div
-                      key={i}
-                      className="w-1 bg-current"
-                      style={{
-                        height: `${Math.max(0.15, amplitude) * 100}%`,
-                        transition: 'height 60ms linear',
-                      }}
-                    />
-                  ))}
-                </div>
+                <WaveformBars bars={waveformBars} />
                 <span>Đang thu... (chạm để dừng)</span>
               </>
             ) : phase === 'recording' ? (

@@ -5,10 +5,10 @@ export interface VocabKeyword {
   accept?: string[];
 }
 
-/** An essay task of a writing lesson. A machine only checks its length and given words; the teacher marks it. */
+/** An essay or free speaking task of a writing lesson. A machine only checks its length, given words or time; the teacher marks it. */
 export interface WritingEssay {
   exam?: 'IELTS' | 'TOEIC';
-  /** task1, task2 (IELTS); picture, email, essay (TOEIC). */
+  /** task1, task2, part1, part2, part3 (IELTS); picture, email, essay, read, describe, respond, opinion (TOEIC). */
   part?: string;
   image?: string;
   words?: string[];
@@ -16,6 +16,10 @@ export interface WritingEssay {
   minWords?: number;
   /** 0 means no countdown. */
   minutes?: number;
+  /** Set on a speaking task only: the most seconds to speak. */
+  speak?: number;
+  /** Seconds to prepare before speaking; 0 means none. */
+  prepare?: number;
   outline?: string[];
   model?: string;
 }
@@ -107,6 +111,9 @@ export type AssignmentType =
   | 'shadowing'
   | 'repetition'
   | 'grammar';
+
+/** What a lesson is to a person: free speaking is stored as `rewrite_vocab` but never called writing. */
+export type LessonKind = AssignmentType | 'free_speaking';
 
 export interface Assignment {
   id: string;

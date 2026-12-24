@@ -1,18 +1,19 @@
-import type { AssignmentType } from "./types";
+import type { LessonKind } from "./types";
 
-export const ASSIGNMENT_TYPE_LABELS: Record<AssignmentType, string> = {
+export const ASSIGNMENT_TYPE_LABELS: Record<LessonKind, string> = {
   vocabulary: "Từ vựng",
   multiple_choice: "Trắc nghiệm",
   vocab_context: "Từ vựng ngữ cảnh",
   rewrite_vocab: "Luyện viết",
+  free_speaking: "Nói tự do",
   dictation: "Nghe chép (Dictation)",
   shadowing: "Luyện nói (Shadowing)",
   grammar: "Tài liệu ngữ pháp",
   repetition: "Ôn từ đến hạn",
 };
 
-export function getTypeLabel(type: AssignmentType | string): string {
-  return ASSIGNMENT_TYPE_LABELS[type as AssignmentType] || type;
+export function getTypeLabel(type: LessonKind | string): string {
+  return ASSIGNMENT_TYPE_LABELS[type as LessonKind] || type;
 }
 
 export interface ScoreVerdict {

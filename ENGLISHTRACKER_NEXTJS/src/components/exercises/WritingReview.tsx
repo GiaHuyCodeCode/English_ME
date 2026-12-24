@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatDurationCompact } from '@/lib/copy';
 import { alignDictation } from '@/lib/dictation-scoring';
 import type { QuizAnswerResult, QuizQuestion } from '@/lib/types';
+import { isSpeakingLesson } from '@/lib/writing-grade';
 import { ieltsCriteria, isEssayAnswer, markText, partLabel, savedMarks, selfCheckList, type WritingMark } from '@/lib/writing-marks';
 
 /** What the learner typed, word by word against the model answer. Marks use symbols as well as colours. */
@@ -44,20 +45,22 @@ function SentenceItem({ answer, index, hideTyped }: { answer: QuizAnswerResult; 
 
 function EssayItem({ answer, index, question, mark, hideTyped }: { answer: QuizAnswerResult; index: number; question?: QuizQuestion; mark?: WritingMark; hideTyped?: boolean }) {
   const essay = question?.essay;
+  const spoken = Boolean(essay?.speak);
+  const toMark = Boolean(answer.studentAnswer) || !spoken;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-foreground">{index + 1}. {partLabel(essay)}</p>
         {!hideTyped && (mark
           ? <Badge variant="success"><CheckCircle2 className="h-3 w-3" aria-hidden="true" />Thầy/cô chấm: {markText(mark)}</Badge>
-          : <Badge variant="warning"><Clock className="h-3 w-3" aria-hidden="true" />Chờ thầy/cô chấm</Badge>)}
+          : toMark && <Badge variant="warning"><Clock className="h-3 w-3" aria-hidden="true" />Chờ thầy/cô chấm</Badge>)}
       </div>
       <p className="whitespace-pre-line break-words text-sm text-secondary-foreground">{answer.question}</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {essay?.image && <img src={essay.image} alt="Hình của đề bài" className="max-h-80 max-w-full rounded-md border border-border" />}
       {mark?.overall !== undefined && (
         <dl className="grid gap-1 text-sm sm:grid-cols-2">
-          {ieltsCriteria(essay).map((c) => (
+          {ieltsCriteria(essay).filter((c) => mark[c.key] !== undefined).map((c) => (
             <div key={c.key} className="flex justify-between gap-3 rounded-sm bg-rail px-3 py-1.5">
               <dt className="text-secondary-foreground">{c.label}</dt>
               <dd className="font-semibold tabular-nums text-foreground">{mark[c.key]?.toFixed(1)}</dd>
@@ -67,12 +70,13 @@ function EssayItem({ answer, index, question, mark, hideTyped }: { answer: QuizA
       )}
       {!hideTyped && (
         <>
-          <p className="whitespace-pre-wrap break-words rounded-md border border-border bg-rail p-3 text-base leading-relaxed text-foreground">{answer.studentAnswer || '(trống)'}</p>
+          {spoken && toMark && <p className="text-xs text-muted-foreground">Chữ máy nghe được, có thể sai vài từ:</p>}
+          <p className="whitespace-pre-wrap break-words rounded-md border border-border bg-rail p-3 text-base leading-relaxed text-foreground">{answer.studentAnswer || (spoken ? 'Máy không nghe được chữ nào nên thầy/cô không chấm được bài này.' : '(trống)')}</p>
           <p className="text-xs tabular-nums text-muted-foreground">
-            {[`${answer.wordCount} từ`, answer.seconds ? `viết trong ${formatDurationCompact(answer.seconds * 1000)}` : '', `hoàn thành ${answer.accuracy ?? 0}%`].filter(Boolean).join(' · ')}
+            {[`${answer.wordCount} từ`, answer.seconds ? `${spoken ? 'nói' : 'viết trong'} ${formatDurationCompact(answer.seconds * 1000)}` : '', `hoàn thành ${answer.accuracy ?? 0}%`].filter(Boolean).join(' · ')}
           </p>
           <fieldset className="text-sm">
-            <legend className="font-semibold text-foreground">Tự kiểm tra bài viết</legend>
+            <legend className="font-semibold text-foreground">Tự kiểm tra {spoken ? 'bài nói' : 'bài viết'}</legend>
             {selfCheckList(essay).map((item) => (
               <label key={item} className="flex min-h-11 cursor-pointer items-center gap-3 py-1.5 text-secondary-foreground">
                 <input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" />
@@ -109,7 +113,7 @@ export function WritingReview({ questions, answers, details, feedback, hideTyped
       <div className="space-y-1 text-sm text-secondary-foreground">
         {hideTyped && <p>Thầy/cô đã xác nhận bạn hoàn thành bài này.</p>}
         {!hideTyped && sentences.length > 0 && <p>Đúng ngay {sentences.filter((a) => a.isCorrect).length}/{sentences.length} câu. Điểm tính theo lần viết đầu tiên của từng câu.</p>}
-        {!hideTyped && sentences.length < list.length && <p>Điểm hoàn thành của bài luận chỉ tính độ dài và từ được cho, không phải điểm chất lượng.</p>}
+        {!hideTyped && sentences.length < list.length && <p>{isSpeakingLesson({ questions }) ? 'Điểm hoàn thành chỉ tính thời gian nói' : 'Điểm hoàn thành của bài luận chỉ tính độ dài và từ được cho'}, không phải điểm chất lượng.</p>}
       </div>
       {feedback && <p className="whitespace-pre-line rounded-md border border-warning/40 bg-warning/8 p-3 text-sm text-foreground"><strong>Nhận xét của thầy/cô: </strong>{feedback}</p>}
       <ol className="divide-y divide-border">

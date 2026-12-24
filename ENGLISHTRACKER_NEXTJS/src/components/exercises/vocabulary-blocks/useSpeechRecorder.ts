@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { safeLocalStorageGet, safeLocalStorageSet } from '@/lib/local-store';
-import { createMic, createRecording, type VoiceRecorder } from '@/lib/speaking-session';
+import { createMic, createRecording, createTalk, listenLong, type Recognizer, type Talk, type VoiceRecorder } from '@/lib/speaking-session';
 import { useSpeechRecognition } from './useSpeechRecognition';
 
 let globalAudioCtx: AudioContext | null = null;
@@ -86,6 +86,12 @@ function recordVoice(stream: MediaStream): VoiceRecorder | null {
   };
 }
 
+const openMic = () => navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+const later = (fn: () => void, ms: number) => {
+  const id = setTimeout(fn, ms);
+  return () => clearTimeout(id);
+};
+
 const AUTO_STOP_KEY = 'et_shadowing_autostop_duration';
 
 /** The microphone of a speaking screen: words, the learner's own voice, a level meter and the automatic stop. */
@@ -107,14 +113,11 @@ export function useSpeechRecorder() {
   speechRef.current = speech;
   const [recording] = useState(() =>
     createRecording({
-      mic: createMic(() => navigator.mediaDevices.getUserMedia({ audio: true, video: false })),
+      mic: createMic(openMic),
       listen: (onHeard, maxMs) => speechRef.current.start(onHeard, maxMs),
       stopListening: () => speechRef.current.stop(),
       record: recordVoice,
-      later: (fn, ms) => {
-        const id = setTimeout(fn, ms);
-        return () => clearTimeout(id);
-      },
+      later,
       onActive: setIsRecording,
       onStream: setStream,
     }),
@@ -128,4 +131,48 @@ export function useSpeechRecorder() {
   };
 
   return { isSupported: speech.isSupported, isRecording, waveformBars, autoStopDuration, setAutoStopDuration, start, stop: recording.stop, cancel: recording.cancel, isActive: recording.isActive };
+}
+
+const recognitionApi = () => (typeof window === 'undefined' ? undefined : (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+
+function newRecognizer(): Recognizer {
+  const Api = recognitionApi();
+  return Object.assign(new Api(), { lang: 'en-US', continuous: true, interimResults: true, maxAlternatives: 1 });
+}
+
+/** The microphone for one long answer: up to minutes, and it works without speech recognition too. */
+export function useTalkRecorder() {
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const waveformBars = useWaveform(stream);
+  const [talk] = useState(() =>
+    createTalk({
+      mic: createMic(openMic),
+      listen: () => (recognitionApi() ? listenLong(newRecognizer, later) : null),
+      record: (opened) => {
+        try {
+          return recordVoice(opened);
+        } catch {
+          return null;
+        }
+      },
+      later,
+      now: Date.now,
+      onStream: setStream,
+      drop: (url) => URL.revokeObjectURL(url),
+    }),
+  );
+  useEffect(() => talk.cancel, [talk]);
+
+  return {
+    canRecognise: Boolean(recognitionApi()),
+    waveformBars,
+    /** Asks for the microphone ahead of time, so the question does not take speaking time. Rejects when it is refused. */
+    allow: async () => (await openMic()).getTracks().forEach((track) => track.stop()),
+    start: (maxSeconds: number, onDone: (result: Talk) => void) => {
+      const ctx = getGlobalAudioContext(); // must be woken inside the tap
+      if (ctx?.state === 'suspended') ctx.resume().catch(() => { });
+      return talk.start(maxSeconds, onDone);
+    },
+    stop: talk.stop,
+  };
 }

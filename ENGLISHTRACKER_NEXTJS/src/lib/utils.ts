@@ -165,6 +165,8 @@ export function getAssignmentTypeLabel(type?: string): string {
       return 'Nghe Chép (Dictation)';
     case 'shadowing':
       return 'Luyện Nói (Shadowing)';
+    case 'free_speaking':
+      return 'Nói tự do';
     case 'multiple_choice':
       return 'Trắc Nghiệm (Quiz)';
     case 'grammar':
@@ -184,6 +186,7 @@ export function getAssignmentBadgeStyle(type?: string): string {
     case 'dictation':
       return 'bg-primary/10 text-primary border-primary/25';
     case 'shadowing':
+    case 'free_speaking':
       return 'bg-success/12 text-success border-success/30';
     case 'multiple_choice':
       return 'bg-warning/12 text-warning border-warning/30';

@@ -23,6 +23,7 @@ import {
 import { formatDurationCompact } from '@/lib/copy';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { WritingMarkDialog } from '@/components/teacher/WritingMarkDialog';
+import { isSpeakingLesson } from '@/lib/writing-grade';
 import { essaysToMark, isEssayAnswer } from '@/lib/writing-marks';
 import { StudentNameLink } from '@/components/teacher/student/StudentNameLink';
 import { ScoreBadge, StudentAvatar } from '@/components/teacher/TeacherShell';
@@ -33,6 +34,12 @@ import { Input, Select } from '@/components/ui/input';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
+
+const markLabel = (s: Submission) => {
+  const lesson = getAssignment(s.assignmentId, true);
+  const skill = lesson && isSpeakingLesson(lesson) ? 'nói' : 'viết';
+  return essaysToMark(s) ? `Chấm bài ${skill}` : `Xem điểm ${skill}`;
+};
 
 export default function ScoreManagementPage() {
   const [isUnlocked, setIsUnlocked] = useState(false);
@@ -187,7 +194,7 @@ export default function ScoreManagementPage() {
                 <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
                   {stat.count} bài · {formatTotalTime(stat.totalMs)}
                 </p>
-                {stat.toMark > 0 && <Badge variant="warning" className="mt-1.5">{stat.toMark} bài viết chờ chấm</Badge>}
+                {stat.toMark > 0 && <Badge variant="warning" className="mt-1.5">{stat.toMark} bài chờ chấm</Badge>}
               </div>
             </button>
           );
@@ -295,7 +302,7 @@ export default function ScoreManagementPage() {
                     <>
                       {!r.isTracking && (r as Submission).quizAnswers?.some((a) => isEssayAnswer(a) && a.studentAnswer) && (
                         <Button variant={essaysToMark(r as Submission) ? 'primary' : 'secondary'} size="sm" className="min-h-11" onClick={() => setMarking(r as Submission)}>
-                          {essaysToMark(r as Submission) ? 'Chấm bài viết' : 'Xem điểm viết'}
+                          {markLabel(r as Submission)}
                         </Button>
                       )}
                       <ScoreBadge score={r.score} />
