@@ -1,14 +1,35 @@
 'use client';
 
 import { useState } from 'react';
-import { Trash2, CheckCircle2, FileJson, Volume2, Copy, Check } from 'lucide-react';
+import { AlertTriangle, Trash2, CheckCircle2, FileJson, Volume2, Copy, Check } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { FormError } from '@/components/forms/FormError';
 import { generateUUID } from '@/lib/utils';
-import { canonicalVocabCard, lessonsOf } from '@/lib/vocab-card';
+import { canonicalVocabCard, jsonBoxText, lessonsOf, renameSynonyms } from '@/lib/vocab-card';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea, Select, Field } from '@/components/ui/input';
+
+/** Keeps the text as typed. Notes are matched against the card as it was before typing began, so a half-typed name never loses one. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function SynonymsInput({ card, onChange }: { card: any; onChange: (patch: ReturnType<typeof renameSynonyms>) => void }) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [draft, setDraft] = useState<{ text: string; from: any } | null>(null);
+  return (
+    <Input
+      className="h-8 text-xs"
+      value={draft?.text ?? (card.synonyms ?? []).join(', ')}
+      onChange={(e) => {
+        const from = draft?.from ?? card;
+        setDraft({ text: e.target.value, from });
+        onChange(renameSynonyms(from, e.target.value.split(',').map((s) => s.trim()).filter(Boolean)));
+      }}
+      onBlur={() => setDraft(null)}
+      aria-label={`Từ đồng nghĩa của ${card.word}`}
+      placeholder="syn1, syn2..."
+    />
+  );
+}
 
 export function VocabularyForm({
   onSave,
@@ -22,12 +43,7 @@ export function VocabularyForm({
   initialData?: any;
 }) {
   const [title, setTitle] = useState(initialData?.title || '');
-  const [jsonText, setJsonText] = useState(() => {
-    // A lesson saved in the old format is edited in the table below; its JSON could not be pasted back.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    if (initialData?.vocabCards?.every((c: any) => c.detail)) return JSON.stringify(initialData.vocabCards, null, 2);
-    return '';
-  });
+  const [jsonText, setJsonText] = useState(() => jsonBoxText(initialData?.vocabCards ?? []));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [vocabCards, setVocabCards] = useState<any[] | null>(initialData?.vocabCards || null);
   // A pasted file may hold many lessons: the teacher keeps one of them for this assignment.
@@ -66,20 +82,37 @@ export function VocabularyForm({
     }
   };
 
+  /** Changes made below the JSON box are written back to it, so the next edit there does not undo them. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const showCards = (cards: any[]) => {
+    setVocabCards(cards);
+    setJsonText(jsonBoxText(cards));
+  };
+
   const chooseLesson = (value: string) => {
     setLesson(value);
     const chosen = lessons.find((item) => String(item.lesson) === value);
-    const cards = chosen ? pastedCards.filter((c) => c.detail?.lesson === chosen.lesson) : pastedCards;
-    setVocabCards(cards);
+    showCards(chosen ? pastedCards.filter((c) => c.detail?.lesson === chosen.lesson) : pastedCards);
     if (chosen) setTitle(`Bài ${chosen.lesson} - ${chosen.topic}`);
+  };
+
+  const editCard = (index: number, patch: object) => {
+    if (!vocabCards) return;
+    const old = vocabCards[index];
+    const edited = { ...old, ...patch };
+    showCards(vocabCards.map((c) => (c === old ? edited : c)));
+    // The pasted list too, or choosing another lesson and coming back would undo the edit.
+    setPastedCards((prev) => prev.map((c) => (c === old ? edited : c)));
   };
 
   const handleDeleteCard = (index: number) => {
     if (!vocabCards) return;
-    const updated = vocabCards.filter((_, i) => i !== index);
-    setVocabCards(updated);
-    setJsonText(JSON.stringify(updated, null, 2));
+    const old = vocabCards[index];
+    showCards(vocabCards.filter((c) => c !== old));
+    setPastedCards((prev) => prev.filter((c) => c !== old));
   };
+
+  const commaWords = (vocabCards ?? []).map((c) => String(c.word ?? '')).filter((word) => word.includes(','));
 
   const jsonTemplate = `{
   "title": "Tên bài từ vựng (tùy chọn)",
@@ -172,6 +205,15 @@ export function VocabularyForm({
             Bảng xem trước ({vocabCards.length} từ vựng)
           </div>
 
+          {commaWords.length > 0 && (
+            <p role="status" className="flex items-start gap-2 text-sm text-warning">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Từ có dấu phẩy ({commaWords.map((word) => `"${word}"`).join(', ')}) chỉ học được trong bài này, không vào kho từ và không được ôn lại. Muốn ôn lại, hãy tách mỗi từ thành một dòng JSON riêng.
+              </span>
+            </p>
+          )}
+
           <div className="border border-border rounded-lg overflow-hidden overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
@@ -181,7 +223,6 @@ export function VocabularyForm({
                   <th className="p-3">Từ đồng nghĩa</th>
                   <th className="p-3">Nghĩa</th>
                   <th className="p-3">Ví dụ</th>
-                  <th className="p-3">Audio URL</th>
                   <th className="p-3 text-center w-12">Xóa</th>
                 </tr>
               </thead>
@@ -193,11 +234,8 @@ export function VocabularyForm({
                         className="h-8 text-xs font-semibold"
                         value={c.word}
                         onChange={(e) => {
-                          const newCards = [...vocabCards];
                           // The saved answer form belongs to the old word.
-                          const detail = newCards[idx].detail && { ...newCards[idx].detail, answer: undefined };
-                          newCards[idx] = { ...newCards[idx], word: e.target.value, ...(detail ? { detail } : {}) };
-                          setVocabCards(newCards);
+                          editCard(idx, { word: e.target.value, ...(c.detail ? { detail: { ...c.detail, answer: undefined } } : {}) });
                         }}
                       />
                     </td>
@@ -206,11 +244,7 @@ export function VocabularyForm({
                         <Input
                           className="h-8 text-xs font-mono"
                           value={c.phonetic || ''}
-                          onChange={(e) => {
-                            const newCards = [...vocabCards];
-                            newCards[idx] = { ...newCards[idx], phonetic: e.target.value };
-                            setVocabCards(newCards);
-                          }}
+                          onChange={(e) => editCard(idx, { phonetic: e.target.value })}
                           placeholder="/.../"
                         />
                         <Button
@@ -224,56 +258,21 @@ export function VocabularyForm({
                       </div>
                     </td>
                     <td className="p-2.5 min-w-[150px]">
-                      <Input
-                        className="h-8 text-xs"
-                        value={c.synonyms.join(', ')}
-                        onChange={(e) => {
-                          const newCards = [...vocabCards];
-                          newCards[idx] = {
-                            ...newCards[idx],
-                            synonyms: e.target.value
-                              .split(',')
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          };
-                          setVocabCards(newCards);
-                        }}
-                        placeholder="syn1, syn2..."
-                      />
+                      <SynonymsInput key={c.id} card={c} onChange={(patch) => editCard(idx, patch)} />
                     </td>
                     <td className="p-2.5 min-w-[160px]">
                       <Input
                         className="h-8 text-xs"
                         value={c.meaning}
-                        onChange={(e) => {
-                          const newCards = [...vocabCards];
-                          newCards[idx] = { ...newCards[idx], meaning: e.target.value };
-                          setVocabCards(newCards);
-                        }}
+                        onChange={(e) => editCard(idx, { meaning: e.target.value })}
                       />
                     </td>
                     <td className="p-2.5 min-w-[180px]">
                       <Input
                         className="h-8 text-xs"
                         value={c.example || ''}
-                        onChange={(e) => {
-                          const newCards = [...vocabCards];
-                          newCards[idx] = { ...newCards[idx], example: e.target.value };
-                          setVocabCards(newCards);
-                        }}
+                        onChange={(e) => editCard(idx, { example: e.target.value })}
                         placeholder="Ví dụ"
-                      />
-                    </td>
-                    <td className="p-2.5 min-w-[140px]">
-                      <Input
-                        className="h-8 text-xs"
-                        value={c.audioUrl || ''}
-                        onChange={(e) => {
-                          const newCards = [...vocabCards];
-                          newCards[idx] = { ...newCards[idx], audioUrl: e.target.value };
-                          setVocabCards(newCards);
-                        }}
-                        placeholder="Link Audio..."
                       />
                     </td>
                     <td className="p-2.5 text-center">
