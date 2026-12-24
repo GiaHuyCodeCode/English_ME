@@ -56,3 +56,11 @@ test('colours follow the displayed word through digits and dashes', () => {
   assert.deepEqual(colours("  It's $2, please", "it's please"), ["It's:true", '$2,:false', 'please:true']);
   assert.deepEqual(markPieces(tokens('A, 5'), undefined).map((p) => p.text), ['', 'A', ', 5'], 'without a result the text is left as it is');
 });
+
+test('a word card is right even when more is said around the word', () => {
+  assert.equal(scoreSpeaking('cat', 'the cat').accuracy, 100);
+  assert.equal(scoreSpeaking('go to school', 'I go to school').accuracy, 100);
+  assert.equal(scoreSpeaking('comfortable', 'confortable').accuracy, 100);
+  assert.equal(scoreSpeaking('go to school', 'go to').accuracy, 67);
+  assert.equal(scoreSpeaking('apple', 'orange').accuracy, 0);
+});

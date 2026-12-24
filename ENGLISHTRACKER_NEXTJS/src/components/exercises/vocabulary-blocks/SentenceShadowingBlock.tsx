@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { DictationSentence, LessonInfo } from '@/lib/types';
-import { safeLocalStorageGet, safeLocalStorageSet } from '@/lib/local-store';
 import {
   Volume2,
   Mic,
@@ -18,10 +17,10 @@ import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { sentenceClip } from '@/lib/lesson-audio';
 import { DEFAULT_REPEAT, listenAndRepeat, speedChoices, type RepeatStep } from '@/lib/listen-repeat';
 import { scoreSpeaking, type SpokenWord } from '@/lib/speaking-score';
-import { addTry, createMic, speakingKey, type Tries } from '@/lib/speaking-session';
+import { addTry, speakingKey, type Tries } from '@/lib/speaking-session';
 import { SentenceNotes } from '@/components/exercises/SentenceNotes';
-import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
-import { useSpeechRecognition } from './useSpeechRecognition';
+import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
+import { useSpeechRecorder } from './useSpeechRecorder';
 import { usePhonetic } from '@/lib/usePhonetic';
 import { InterlinearPhoneticSentence } from '@/components/ui/InterlinearPhoneticSentence';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
@@ -31,63 +30,6 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/input';
 import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
-
-let globalAudioCtx: AudioContext | null = null;
-function getGlobalAudioContext() {
-  if (!globalAudioCtx && typeof window !== 'undefined') {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtx) {
-      globalAudioCtx = new AudioCtx();
-    }
-  }
-  return globalAudioCtx;
-}
-
-function useWaveform(stream: MediaStream | null): number[] {
-  const [bars, setBars] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
-  const rafRef = useRef<number>(0);
-
-  useEffect(() => {
-    if (!stream) {
-      setBars([0, 0, 0, 0, 0, 0, 0]);
-      return;
-    }
-    const ctx = getGlobalAudioContext();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => { });
-    }
-    const source = ctx.createMediaStreamSource(stream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.6;
-    source.connect(analyser);
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    const BAR_COUNT = 7;
-
-    const tick = () => {
-      analyser.getByteFrequencyData(data);
-      const newBars = Array.from({ length: BAR_COUNT }, (_, i) => {
-        const binIndex = 2 + i * 3;
-        const value = data[binIndex] || 0;
-        return Math.min(1, value / 180);
-      });
-      setBars(newBars);
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    tick();
-
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      setBars([0, 0, 0, 0, 0, 0, 0]);
-      source.disconnect();
-    };
-  }, [stream]);
-
-  return bars;
-}
 
 export interface SentenceShadowingResult {
   sentenceId: string | number;
@@ -102,6 +44,7 @@ interface Props {
   onComplete: (results: SentenceShadowingResult[]) => void;
   shadowing?: LessonInfo['shadowing'];
   onDraftInteraction?: () => void;
+  isPractice?: boolean;
 }
 
 interface SentenceResult {
@@ -111,7 +54,7 @@ interface SentenceResult {
   userAudioUrl?: string;
 }
 
-export function SentenceShadowingBlock({ sentences, shadowing, onComplete, onDraftInteraction }: Props) {
+export function SentenceShadowingBlock({ sentences, shadowing, onComplete, onDraftInteraction, isPractice }: Props) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [phase, setPhase] = useState<'ready' | 'recording' | 'result'>('ready');
   const [tries, setTries] = useState<Record<string, Tries<SentenceResult>>>({});
@@ -122,40 +65,11 @@ export function SentenceShadowingBlock({ sentences, shadowing, onComplete, onDra
   const [speed, setSpeed] = useState(speeds.start);
   const [loopStep, setLoopStep] = useState<RepeatStep | null>(null);
   const stopLoopRef = useRef<(() => void) | null>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [autoStopDuration, setAutoStopDurationState] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = safeLocalStorageGet('et_shadowing_autostop_duration');
-      if (saved) {
-        const num = Number(saved);
-        if ([4, 6, 8, 10, 12].includes(num)) return num;
-      }
-    }
-    return 8;
-  });
-
-  const setAutoStopDuration = useCallback((val: number) => {
-    setAutoStopDurationState(val);
-    if (typeof window !== 'undefined') {
-      safeLocalStorageSet('et_shadowing_autostop_duration', String(val));
-    }
-  }, []);
+  const { isSupported, isRecording, waveformBars, autoStopDuration, setAutoStopDuration, start: startRecording, stop: stopRecording, cancel: cancelRecording, isActive: isRecordingActive } = useSpeechRecorder();
 
   const isSubmittingCompleteRef = useRef(false);
   const phaseRef = useRef(phase);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const [mic] = useState(() => createMic(() => navigator.mediaDevices.getUserMedia({ audio: true, video: false })));
-  const chunksRef = useRef<Blob[]>([]);
-  const mimeTypeRef = useRef<string>('audio/webm');
-  const recordingActiveRef = useRef(false);
-  const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const [waveformStream, setWaveformStream] = useState<MediaStream | null>(null);
-  const waveformBars = useWaveform(waveformStream);
-
   const currentSentenceRef = useRef(sentences[0]);
-
-  const { isSupported, start: startSR, stop: stopSR } = useSpeechRecognition('en-US');
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -198,42 +112,16 @@ export function SentenceShadowingBlock({ sentences, shadowing, onComplete, onDra
     });
   };
 
-  const releaseMicStream = useCallback(() => {
-    mic.close();
-    if (mediaRecorderRef.current) {
-      try {
-        if (mediaRecorderRef.current.state !== 'inactive') {
-          mediaRecorderRef.current.stop();
-        }
-      } catch { }
-      mediaRecorderRef.current = null;
-    }
-    setWaveformStream(null);
-  }, [mic]);
-
   useEffect(() => {
     setCurrentIdx(0);
     setPhase('ready');
     setTries({});
     setIsFinished(false);
     setIsTextRevealed(false);
-    if (autoStopTimerRef.current) {
-      clearTimeout(autoStopTimerRef.current);
-      autoStopTimerRef.current = null;
-    }
-  }, [sentences]);
+    cancelRecording();
+  }, [sentences, cancelRecording]);
 
-  useEffect(() => {
-    return () => {
-      if (autoStopTimerRef.current) {
-        clearTimeout(autoStopTimerRef.current);
-        autoStopTimerRef.current = null;
-      }
-      recordingActiveRef.current = false;
-      stopLoop();
-      releaseMicStream();
-    };
-  }, [releaseMicStream, stopLoop]);
+  useEffect(() => stopLoop, [stopLoop]);
 
   useEffect(() => {
     if (!currentSentence || isFinished) return;
@@ -247,133 +135,23 @@ export function SentenceShadowingBlock({ sentences, shadowing, onComplete, onDra
     return () => clearTimeout(t);
   }, [shake]);
 
-  const handleRecordStart = async () => {
+  const handleRecordStart = () => {
     if (!currentSentenceRef.current || phaseRef.current === 'recording' || !isSupported) return;
     stopListening(); // the microphone must not hear the sample
-
-    const ctx = getGlobalAudioContext();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => { });
-    }
-
-    releaseMicStream();
-
     setPhase('recording');
-    setIsRecording(true);
-    recordingActiveRef.current = true;
     onDraftInteraction?.();
-
-    startSR((transcript) => {
-      if (autoStopTimerRef.current) {
-        clearTimeout(autoStopTimerRef.current);
-        autoStopTimerRef.current = null;
-      }
-      recordingActiveRef.current = false;
-      setIsRecording(false);
-
-      const targetText = currentSentenceRef.current.text;
-      const sentenceId = currentSentenceRef.current.id;
-
-      const { accuracy, words } = scoreSpeaking(targetText, transcript);
-
-      let resultSaved = false;
-      const saveResult = (audioUrl?: string) => {
-        if (resultSaved) return;
-        resultSaved = true;
-        setTries((prev) => ({
-          ...prev,
-          [sentenceId]: addTry(prev[sentenceId], { recognized: transcript, accuracy, wordDiff: words, userAudioUrl: audioUrl }),
-        }));
-        setIsTextRevealed(true);
-        if (!transcript) setShake(true);
-        setPhase('result');
-      };
-
-      const mr = mediaRecorderRef.current;
-      if (mr && mr.state !== 'inactive') {
-        mr.onstop = () => {
-          mic.close();
-          mediaRecorderRef.current = null;
-          const audioBlob = new Blob(chunksRef.current, { type: mimeTypeRef.current });
-          const url = URL.createObjectURL(audioBlob);
-          saveResult(url);
-        };
-        mr.stop();
-      } else {
-        releaseMicStream();
-        saveResult(undefined);
-      }
-    }, (autoStopDuration + 3) * 1000);
-
-    autoStopTimerRef.current = setTimeout(() => {
-      autoStopTimerRef.current = null;
-      if (recordingActiveRef.current) {
-        recordingActiveRef.current = false;
-        stopSR();
-        setIsRecording(false);
-        setWaveformStream(null);
-        if (!mediaRecorderRef.current) mic.close();
-      }
-    }, autoStopDuration * 1000);
-
-    if (!recordingActiveRef.current) return; // recognition could not start
-    try {
-      const stream = await mic.open();
-      if (!stream) return;
-      setWaveformStream(stream);
-      let mediaRecorder: MediaRecorder | null = null;
-      try {
-        const isWebmSupported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm');
-        const isMp4Supported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4');
-
-        if (isWebmSupported) {
-          mimeTypeRef.current = 'audio/webm';
-          mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-        } else if (isMp4Supported) {
-          mimeTypeRef.current = 'audio/mp4';
-          mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/mp4' });
-        } else {
-          mimeTypeRef.current = '';
-          mediaRecorder = new MediaRecorder(stream);
-        }
-      } catch (mrErr) {
-        console.warn('[SentenceShadowing] MediaRecorder fallback init without options:', mrErr);
-        try {
-          mimeTypeRef.current = '';
-          mediaRecorder = new MediaRecorder(stream);
-        } catch (finalErr) {
-          console.warn('[SentenceShadowing] MediaRecorder completely unavailable:', finalErr);
-        }
-      }
-      mediaRecorderRef.current = mediaRecorder;
-      chunksRef.current = [];
-      if (mediaRecorder) {
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0) chunksRef.current.push(e.data);
-        };
-        mediaRecorder.start();
-      }
-    } catch (err) {
-      console.warn('[SentenceShadowing] getUserMedia failed — SR-only mode:', err);
-    }
-  };
-
-  const handleRecordStop = () => {
-    if (autoStopTimerRef.current) {
-      clearTimeout(autoStopTimerRef.current);
-      autoStopTimerRef.current = null;
-    }
-    if (recordingActiveRef.current) {
-      recordingActiveRef.current = false;
-      stopSR();
-      setIsRecording(false);
-      setWaveformStream(null);
-      if (!mediaRecorderRef.current) mic.close();
-    }
+    startRecording((transcript, userAudioUrl) => {
+      const { text, id } = currentSentenceRef.current;
+      const { accuracy, words } = scoreSpeaking(text, transcript);
+      setTries((prev) => ({ ...prev, [id]: addTry(prev[id], { recognized: transcript, accuracy, wordDiff: words, userAudioUrl }) }));
+      setIsTextRevealed(true);
+      if (!transcript) setShake(true);
+      setPhase('result');
+    });
   };
 
   const toggleRecord = () => {
-    if (recordingActiveRef.current) handleRecordStop();
+    if (isRecordingActive()) stopRecording();
     else handleRecordStart();
   };
 
@@ -462,7 +240,7 @@ export function SentenceShadowingBlock({ sentences, shadowing, onComplete, onDra
           className="w-full"
         >
           <Send className="w-4 h-4" />
-          Lưu kết quả &amp; Xem điểm
+          {isPractice ? 'Xem kết quả' : 'Lưu kết quả & Xem điểm'}
         </Button>
       </Card>
     );
@@ -567,7 +345,7 @@ export function SentenceShadowingBlock({ sentences, shadowing, onComplete, onDra
             )}
             <TowerAudioMeter />
             {audioSource === 'device' && <DeviceVoiceNotice />}
-            {audioBlocked && <p role="status" className="text-xs font-medium text-warning">Trình duyệt chưa tự phát video. Bấm nút phát trên video, hoặc bấm Nghe câu mẫu.</p>}
+            {audioBlocked && <AudioBlockedNotice video={Boolean(currentSentence.videoId)} button="Nghe câu mẫu" />}
           </div>
         </div>
 
