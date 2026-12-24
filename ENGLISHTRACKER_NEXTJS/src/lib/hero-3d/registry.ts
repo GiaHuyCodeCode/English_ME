@@ -499,6 +499,38 @@ function showFlat(socket: THREE.Object3D): void {
   }
 }
 
+/** A waiting fighter carries the business end at least this high above level. */
+const CARRY = (35 * Math.PI) / 180;
+/** Duel acts in which nothing is being struck: the weapon is only carried. */
+const CARRYING: ReadonlySet<string> = new Set(['guard', 'ready', 'step', 'taunt']);
+const tipWay = new THREE.Vector3(), flatWay = new THREE.Vector3(), ahead = new THREE.Vector3();
+const lift = new THREE.Quaternion(), was = new THREE.Quaternion(), parentTurn = new THREE.Quaternion();
+
+/**
+ * Raises a weapon that would hang towards the floor while it is only being carried (a saw, a wand, an axe, the off-hand
+ * blade). `forward` also keeps it on the enemy's side of the hand. Blows are left as drawn.
+ */
+export function carryUp(rig: Hero3DSkeleton, socket: THREE.Object3D, polearm: boolean, forward: boolean): void {
+  if (!socket.visible || socket.children.length === 0) return;
+  const shape = weaponShape(socket, polearm);
+  if (isShort(shape)) return;
+  rig.root.updateMatrixWorld(true);
+  socket.getWorldQuaternion(was);
+  tipWay.copy(shape.tip!).normalize().applyQuaternion(was);
+  flatWay.set(tipWay.x, 0, tipWay.z);
+  ahead.set(0, 0, 1).applyQuaternion(rig.root.quaternion);
+  const behind = forward && flatWay.dot(ahead) < 0;
+  if (Math.asin(THREE.MathUtils.clamp(tipWay.y, -1, 1)) >= CARRY && !behind) return;
+  // Facing the viewer, a weapon raised straight ahead would hide behind its own body: out to the hand's side instead.
+  if (!forward) flatWay.set(Math.sign(socket.getWorldPosition(flatWay).x) || 1, 0, 0.35);
+  else if (behind || flatWay.lengthSq() < 0.01) flatWay.copy(ahead);
+  flatWay.setLength(Math.cos(CARRY)).setY(Math.sin(CARRY));
+  lift.setFromUnitVectors(tipWay, flatWay);
+  socket.parent!.getWorldQuaternion(parentTurn);
+  socket.quaternion.copy(parentTurn.invert().multiply(lift.multiply(was)));
+  showFlat(socket);
+}
+
 /** Sets the weapons in the hands the way this pose holds them. */
 function holdWeapons(rig: Hero3DSkeleton, isPolearm: boolean, isIdleFront: boolean): void {
   const restX = isPolearm ? -0.22 : -2.6;
@@ -582,6 +614,8 @@ function render3DDirect(
   const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
   const isPolearm = POLEARM_WEAPON_KINDS.has(wKind);
   holdWeapons(rig, isPolearm, isIdleFront);
+  const carried = opts.duelFrame && !opts.bossFrame && !opts.hurtFrame && CARRYING.has(opts.duelFrame.act);
+  if (isIdleFront || carried) for (const socket of [rig.weaponSocketR, rig.weaponSocketL]) carryUp(rig, socket, isPolearm, Boolean(carried));
   if (opts.duelFrame && !opts.bossFrame && !opts.hurtFrame) meetWeapon(rig, opts.duelFrame, hurtStyleOf(wKind), isPolearm, opts.bossId);
 
   // The arena's own VFX layer draws the ultimate's effects. Baking them into the sprite canvas left a visible

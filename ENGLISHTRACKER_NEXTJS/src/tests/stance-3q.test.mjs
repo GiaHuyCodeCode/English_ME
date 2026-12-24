@@ -18,3 +18,19 @@ test('facing the camera or away from it is left alone, and a spin has no jump', 
     last = now;
   }
 });
+
+test('a weapon that is only carried never hangs towards the floor', async () => {
+  const THREE = await import('three');
+  const { assembleHero3D } = await import('@/lib/hero-3d/registry');
+  const { weaponShapeOf } = await import('@/lib/hero-3d/weapon-ik');
+  const { carryUp } = await import('@/lib/hero-3d/registry');
+  for (const id of ['chainsaw_heart', 'moon_sailor', 'solar_flux', 'ink_painter']) {
+    const rig = assembleHero3D(id, 3);
+    const socket = rig.weaponSocketR;
+    socket.rotation.set(0, 0, 0); // as built, a weapon points down from the hand
+    carryUp(rig, socket, false, true);
+    rig.root.updateMatrixWorld(true);
+    const way = weaponShapeOf(socket, false).tip.clone().normalize().applyQuaternion(socket.getWorldQuaternion(new THREE.Quaternion()));
+    assert.ok(way.y > 0.5, `${id} points ${way.y}`);
+  }
+});
