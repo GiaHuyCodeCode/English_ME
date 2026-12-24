@@ -93,8 +93,9 @@ export function WritingMarkDialog({ submission, assignment, onClose, onSaved }: 
               <p className="text-xs tabular-nums text-muted-foreground">
                 {[`${a.wordCount}${essay?.minWords ? `/${essay.minWords}` : ''} từ`, a.seconds ? `viết trong ${formatDurationCompact(a.seconds * 1000)}` : ''].filter(Boolean).join(' · ')}
               </p>
+              {assignment && !essay && <p className="text-sm text-muted-foreground">Đề này không còn trong bài học nên không chấm được.</p>}
               <div className="grid gap-3 sm:grid-cols-2">
-                {rows.map((r) => (
+                {(!assignment || essay) && rows.map((r) => (
                   <Field key={r.key} label={`${r.label} (0–${r.max})`} htmlFor={`mark-${a.questionId}-${r.key}`}>
                     <Input
                       id={`mark-${a.questionId}-${r.key}`}

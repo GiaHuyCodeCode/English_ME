@@ -83,7 +83,8 @@ export function parseContextJson(text: string): ContextLesson {
   if (!bracketed.length) throw new Error('Đoạn văn chưa có từ nào trong [ ]. Ví dụ: She felt [happy].');
   const known = new Set(keywords.map((k) => k.word.toLowerCase()));
   const unknown = new Set(bracketed.map((w) => w.toLowerCase()).filter((w) => !known.has(w)));
-  if (unknown.size) throw new Error(`Từ trong [ ] chưa có nghĩa trong "words": ${Array.from(unknown).join(', ')}.`);
+  if (unknown.size === new Set(bracketed.map((w) => w.toLowerCase())).size) throw new Error(`Từ trong [ ] chưa có nghĩa trong "words": ${Array.from(unknown).join(', ')}.`);
+  if (unknown.size) warnings.push(`Từ trong [ ] chưa có nghĩa trong "words" nên hiện như chữ thường: ${Array.from(unknown).join(', ')}.`);
   const used = new Set(passageParts(passage, keywords).flatMap((p) => p.keyword ?? []));
   const blank = keywords.filter((k) => used.has(k) && !k.answer).map((k) => k.word);
   if (blank.length) throw new Error(`Từ ${quoted(blank)} thiếu nghĩa.`);
@@ -95,6 +96,19 @@ export function parseContextJson(text: string): ContextLesson {
 
 export function contextToJson({ title, passage, keywords }: Saved): string {
   return JSON.stringify({ title: title ?? '', passage: passage ?? '', words: wordsToJson(keywords ?? []) }, null, 2);
+}
+
+/** Past submissions, marks and drafts point at task ids, so a unique id that is already there never changes. */
+function taskIds(list: unknown[]): number[] {
+  const used = new Set<number>();
+  const kept = list.map((raw) => {
+    const id = isObject(raw) ? Number(raw.id) : NaN;
+    if (!Number.isInteger(id) || id < 1 || used.has(id)) return 0;
+    used.add(id);
+    return id;
+  });
+  let next = Math.max(0, ...kept);
+  return kept.map((id) => id || ++next);
 }
 
 function readSentence(raw: Json, id: number, label: string): QuizQuestion {
@@ -162,24 +176,26 @@ export function parseRewriteJson(text: string): RewriteLesson {
   if (exam && exam !== 'IELTS' && exam !== 'TOEIC') throw new Error('"exam" chỉ nhận "IELTS" hoặc "TOEIC".');
   const list = json[used[0]];
   if (!Array.isArray(list) || !list.length) throw new Error(`"${used[0]}" phải là mảng có ít nhất 1 mục.`);
+  const ids = taskIds(list);
   const questions = list.map((raw, i) => {
     const label = `${used[0] === 'tasks' ? 'Bài' : 'Câu'} ${i + 1}`;
     if (!isObject(raw)) throw new Error(`${label} không phải là đối tượng JSON.`);
     const kind = str(raw.kind) || (raw.prompt !== undefined && used[0] === 'tasks' ? 'essay' : 'sentence');
     if (kind !== 'sentence' && kind !== 'essay') throw new Error(`${label}: "kind" chỉ nhận "sentence" hoặc "essay".`);
-    return kind === 'essay' ? readEssay(raw, i + 1, label, (exam || undefined) as WritingEssay['exam'], warnings) : readSentence(raw, i + 1, label);
+    return kind === 'essay' ? readEssay(raw, ids[i], label, (exam || undefined) as WritingEssay['exam'], warnings) : readSentence(raw, ids[i], label);
   });
   if (exam && !questions.some((q) => q.essay)) warnings.push('"exam" chỉ có tác dụng với bài luận nên không được lưu.');
   // The database only takes this lesson type when it has keywords.
   return { title, passage: '', keywords: [{ word: title, answer: '' }], questions, warnings };
 }
 
-const sentenceToJson = (q: QuizQuestion) => ({ vi: q.question, answer: q.answer, ...(q.accept?.length ? { accept: q.accept } : {}), ...(q.hint ? { hint: q.hint } : {}) });
+const sentenceToJson = (q: QuizQuestion) => ({ id: q.id, vi: q.question, answer: q.answer, ...(q.accept?.length ? { accept: q.accept } : {}), ...(q.hint ? { hint: q.hint } : {}) });
 
 function essayToJson(q: QuizQuestion, essay: WritingEssay) {
   const { exam: _exam, part, image, words, minWords = 0, minutes = 0, outline, model } = essay;
   const official = defaultsOf(part);
   return {
+    id: q.id,
     ...(part ? { part } : {}),
     prompt: q.question,
     ...(image ? { image } : {}),
@@ -191,6 +207,7 @@ function essayToJson(q: QuizQuestion, essay: WritingEssay) {
   };
 }
 
+/** For editing a saved lesson, so the task ids are written out. */
 export function rewriteToJson({ title, passage, keywords, questions }: Saved): string {
   const head = { title: title ?? '' };
   if (!questions?.length) return JSON.stringify({ ...head, prompt: passage || LEGACY_REWRITE_PROMPT, words: wordsToJson(keywords ?? []) }, null, 2);

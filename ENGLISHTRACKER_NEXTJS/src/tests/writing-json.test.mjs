@@ -16,6 +16,9 @@ const rewrite = (json) => parseRewriteJson(JSON.stringify(json));
 const tasks = (list, exam) => rewrite({ title: 'W', ...(exam ? { exam } : {}), tasks: list });
 const TOEIC = TOEIC_JSON_SAMPLE.replace('DÁN_LINK_ẢNH_VÀO_ĐÂY', 'https://example.com/a.jpg');
 
+/** Editing writes the task ids; the samples have none. */
+const withoutIds = (json) => JSON.parse(json, (key, value) => (key === 'id' ? undefined : value));
+
 test('writing is graded like the server', () => {
   for (const c of cases.sentences) {
     const best = bestAnswer(c.typed, c.answer, c.accept);
@@ -56,7 +59,7 @@ test('context JSON: sample, several meanings and the old form', () => {
 });
 
 test('context JSON names the word that does not match', () => {
-  assert.throws(() => context({ passage: '[happy] [sad] [Sad]' }), /chưa có nghĩa.*: sad\./);
+  assert.match(context({ passage: '[happy] [sad] [Sad]' }).warnings.join(), /chưa có nghĩa.*: sad\./);
   assert.throws(() => context({ passage: 'She felt happy.' }), /\[ \]/);
   assert.throws(() => context({ words: { happy: '' } }), /"happy" thiếu nghĩa/);
   assert.throws(() => context({ title: '' }), /"title"/);
@@ -75,7 +78,7 @@ test('sentence writing JSON keeps its answers and always has keywords', () => {
   assert.deepEqual(l.questions[0], { id: 1, question: 'Tôi thức dậy lúc 6 giờ.', answer: 'I wake up at six.', accept: ['I get up at six.'], hint: 'wake up', options: [], explanation: '' });
   assert.ok(validateAssignmentData({ ...l, type: 'rewrite_vocab' }).valid);
   assert.deepEqual(parseRewriteJson(rewriteToJson(l)), l);
-  assert.deepEqual(JSON.parse(rewriteToJson(l)), JSON.parse(SENTENCES_JSON_SAMPLE));
+  assert.deepEqual(withoutIds(rewriteToJson(l)), JSON.parse(SENTENCES_JSON_SAMPLE));
   assert.equal(rewrite({ title: 'W', sentences: [{ vi: 'a', answer: 'b', accept: 'c' }] }).questions[0].accept[0], 'c');
   assert.throws(() => rewrite({ title: 'W', sentences: [{ vi: 'a', answer: 'b' }, { vi: 'a' }] }), /Câu 2 thiếu "answer"/);
   assert.throws(() => rewrite({ title: 'W', sentences: [{ answer: 'b' }] }), /Câu 1 thiếu "vi"/);
@@ -128,7 +131,7 @@ test('IELTS, TOEIC and mixed lessons survive an edit', () => {
   for (const sample of [IELTS_JSON_SAMPLE, TOEIC]) {
     const l = parseRewriteJson(sample);
     assert.deepEqual(l.warnings, []);
-    assert.deepEqual(JSON.parse(rewriteToJson(l)), JSON.parse(sample));
+    assert.deepEqual(withoutIds(rewriteToJson(l)), JSON.parse(sample));
   }
   const mixed = tasks([{ vi: 'Tôi vui.', answer: 'I am happy.' }, { part: 'task2', prompt: 'P', model: 'M', outline: 'Mở bài' }, { part: 'email', prompt: 'Q' }, { kind: 'essay', prompt: 'R' }]);
   assert.deepEqual(mixed.questions.map((q) => q.essay?.exam ?? null), [null, 'IELTS', 'TOEIC', null]);
@@ -195,4 +198,24 @@ test('an unfinished text survives a reload, per learner, and is no "started" mar
     delete globalThis.window;
     delete globalThis.localStorage;
   }
+});
+
+test('editing a writing lesson keeps the id of every task, and a new task gets an unused one', () => {
+  const lesson = parseRewriteJson(JSON.stringify({ title: 'W', tasks: [
+    { part: 'picture', prompt: 'Look', words: ['a', 'b'] }, { part: 'email', prompt: 'Reply' }, { vi: 'Tôi vui.', answer: 'I am happy.' },
+  ] }));
+  assert.deepEqual(lesson.questions.map((q) => q.id), [1, 2, 3]);
+  const json = JSON.parse(rewriteToJson(lesson));
+  json.tasks.shift();
+  json.tasks.unshift({ vi: 'Tôi mệt.', answer: 'I am tired.' });
+  json.tasks.push({ id: 2, vi: 'Tôi đói.', answer: 'I am hungry.' });
+  assert.deepEqual(parseRewriteJson(JSON.stringify(json)).questions.map((q) => q.id), [4, 2, 3, 5]);
+});
+
+test('a bracket that is not a lesson word is only a warning, unless no bracket matches', () => {
+  const context = (passage) => parseContextJson(JSON.stringify({ title: 'C', passage, words: { happy: 'vui' } }));
+  const lesson = context('He feeled [sic] [happy].');
+  assert.equal(lesson.keywords.length, 1);
+  assert.match(lesson.warnings.join(), /sic/);
+  assert.throws(() => context('He [sic].'), /sic/);
 });

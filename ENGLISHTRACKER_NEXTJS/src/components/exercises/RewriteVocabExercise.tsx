@@ -113,7 +113,8 @@ export function RewriteVocabExercise({
                 {!isSubmitted && isUsed && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />}
                 <span className="min-w-0 break-words">
                   {k.word}
-                  {k.answer && <span className="font-normal text-muted-foreground"> · {[k.answer, ...(k.accept ?? [])].join(' / ')}</span>}
+                  {/* The same words may be the questions of a context lesson, so their meanings wait. */}
+                  {isSubmitted && k.answer && <span className="font-normal text-muted-foreground"> · {[k.answer, ...(k.accept ?? [])].join(' / ')}</span>}
                 </span>
                 <span className="sr-only"> · {isUsed ? 'Đã dùng' : 'Chưa dùng'}</span>
               </span>
