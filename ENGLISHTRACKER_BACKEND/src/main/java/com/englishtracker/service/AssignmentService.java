@@ -672,7 +672,8 @@ public class AssignmentService {
         entity.setPdfMode(req.pdfMode());
         entity.setAllowHints(req.allowHints() == null || req.allowHints());
         entity.setSourceDictationId(req.sourceDictationId());
-        entity.setLinkedAssignmentId(req.linkedAssignmentId());
+        // Blank means "remove the link"; the column is a foreign key.
+        entity.setLinkedAssignmentId(req.linkedAssignmentId() == null || req.linkedAssignmentId().isBlank() ? null : req.linkedAssignmentId());
 
         if (req.createdAt() != null && !req.createdAt().isBlank()) {
             entity.setCreatedAt(DateTimeUtils.parseCustomDate(req.createdAt()));
