@@ -4,7 +4,7 @@ export const ASSIGNMENT_TYPE_LABELS: Record<AssignmentType, string> = {
   vocabulary: "Từ vựng",
   multiple_choice: "Trắc nghiệm",
   vocab_context: "Từ vựng ngữ cảnh",
-  rewrite_vocab: "Viết lại câu",
+  rewrite_vocab: "Luyện viết",
   dictation: "Nghe chép (Dictation)",
   shadowing: "Luyện nói (Shadowing)",
   grammar: "Tài liệu ngữ pháp",

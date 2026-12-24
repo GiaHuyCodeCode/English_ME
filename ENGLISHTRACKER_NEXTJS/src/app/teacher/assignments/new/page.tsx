@@ -38,7 +38,7 @@ const TYPE_OPTIONS: { key: Tab; icon: ComponentType<{ className?: string }>; lab
   { key: 'vocabulary', icon: FileJson, label: 'Học từ vựng', desc: 'Flashcard, Quiz, Chính tả' },
   { key: 'vocab_context', icon: BookOpen, label: 'Điền ngữ cảnh (C)', desc: 'Mã C[STT]' },
   { key: 'multiple_choice', icon: ListChecks, label: 'Trắc nghiệm (G)', desc: 'Mã G[STT]' },
-  { key: 'rewrite_vocab', icon: PenTool, label: 'Viết lại câu (W)', desc: 'Mã W[STT]' },
+  { key: 'rewrite_vocab', icon: PenTool, label: 'Luyện viết (W)', desc: 'Mã W[STT]' },
   { key: 'dictation', icon: Headphones, label: 'Nghe chép (D)', desc: 'Mã D[STT]' },
   { key: 'shadowing', icon: Mic, label: 'Shadowing (S)', desc: 'Mã S[STT]' },
   { key: 'grammar', icon: FilePdf, label: 'Tài liệu PDF (G)', desc: 'Mã G[STT]' },
