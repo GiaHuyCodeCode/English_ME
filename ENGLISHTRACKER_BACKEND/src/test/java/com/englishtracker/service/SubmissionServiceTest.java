@@ -400,6 +400,73 @@ class SubmissionServiceTest {
         assertFalse(SubmissionService.comprehensionAnswerMatches(Map.of("id", 1, "answer", "A"), ""));
     }
 
+    private SubmissionEntity submitQuiz(List<Map<String, Object>> questions, List<Map<String, Object>> answers) {
+        StudentEntity student = student("Quiz");
+        AssignmentEntity a = mcAssignment("quiz-1", false, Instant.now().minusSeconds(3600));
+        a.setQuestions(questions);
+        when(assignments.findById("quiz-1")).thenReturn(Optional.of(a));
+        when(studentService.resolveRequired(student.getId(), null)).thenReturn(student);
+        when(submissions.findByAssignmentIdAndStudentId("quiz-1", student.getId())).thenReturn(Optional.empty());
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        service.submit(new SubmitRequest("quiz-1", null, null, null, 10_000,
+                null, null, answers, null, null, null, null, null, null, null, null, null), student.getId(), false, null);
+        var captor = org.mockito.ArgumentCaptor.forClass(SubmissionEntity.class);
+        verify(submissions).save(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    void aBlankKnowledgeAreaCountsAsOtherInTheFeedback() {
+        SubmissionEntity saved = submitQuiz(
+                List.of(Map.of("id", 1, "answer", "A", "knowledgeArea", ""), Map.of("id", 2, "answer", "A"),
+                        Map.of("id", 3, "answer", "A", "knowledgeArea", " Tenses ")),
+                List.of());
+        assertTrue(saved.getFeedback().endsWith("- Khác (sai 2 câu)\n- Tenses (sai 1 câu)"), saved.getFeedback());
+    }
+
+    @Test
+    void aQuizMixesOptionsAndTypedAnswers() {
+        SubmissionEntity saved = submitQuiz(
+                List.of(Map.of("id", 1, "answer", "B"),
+                        Map.of("id", 2, "kind", "gap", "answer", "don't like", "accept", List.of("do not like")),
+                        Map.of("id", 3, "kind", "gap", "answer", "its"),
+                        Map.of("id", 4, "kind", "gap", "answer", "goes")),
+                List.of(Map.of("questionId", 1, "studentAnswer", "b"),
+                        Map.of("questionId", 2, "studentAnswer", "Do not  like."),
+                        Map.of("questionId", 3, "studentAnswer", "it's")));
+        assertEquals(50, saved.getScore());
+        assertEquals(List.of(true, true, false, false), saved.getQuizAnswers().stream().map(x -> x.get("isCorrect")).toList());
+    }
+
+    /** Same table as GAP_CASES in the web app's quiz-json.test.mjs. */
+    @Test
+    void gapAnswersFollowTheSameRuleAsTheWebApp() {
+        Object[][] cases = {
+                {"goes", "goes", true},
+                {"goes", "  GOES ", true},
+                {"goes", "goes.", true},
+                {"goes", "goes ?!", true},
+                {"goes", "go", false},
+                {"goes", "go es", false},
+                {"goes", "", false},
+                {"goes", ".", false},
+                {"it's", "it’s", true},
+                {"it's", "its", false},
+                {"its", "it's", false},
+                {"have been", "have \t  been", true},
+                {"have been", "have\u00a0been", true},
+                {"well-known", "well known", false},
+                {"3.5", "35", false},
+                {"Mr. Smith.", "mr. smith", true},
+                {"Đà Nẵng", "đà nẵng", true},
+                {"café", "cafe", false},
+        };
+        for (Object[] c : cases) {
+            assertEquals(c[2], SubmissionService.gapAnswerMatches(Map.of("answer", c[0]), (String) c[1]), c[0] + " / " + c[1]);
+        }
+        assertTrue(SubmissionService.gapAnswerMatches(Map.of("answer", "fifteen", "accept", List.of("15")), " 15. "));
+    }
+
     private static AssignmentEntity mcAssignment(String id, boolean hidden, Instant createdAt) {
         AssignmentEntity a = new AssignmentEntity();
         a.setId(id);
