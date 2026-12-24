@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/input';
 import { hydrateFromBackend, seedIfEmpty } from '@/lib/local-store';
 import type { Mistake } from '@/lib/mistakes';
 import { bestAnswer } from '@/lib/sentence-scoring';
-import { currentStudentName, getMistakes, PRACTICE_DAYS, rememberFixed } from '@/lib/student-practice';
+import { currentStudentName, getMistakes, rememberFixed } from '@/lib/student-practice';
 import type { QuizQuestion } from '@/lib/types';
 
 export default function MistakesPage() {
@@ -56,7 +56,7 @@ function MistakesContent() {
         </button>
         <div className="min-w-0">
           <h1 className="tower-heading">Sổ câu sai</h1>
-          <p className="tower-info mt-1 text-sm">Làm lại câu đã sai trong {PRACTICE_DAYS} ngày qua. Lượt này không tính điểm.</p>
+          <p className="tower-info mt-1 text-sm">Làm lại các câu em đã sai gần đây. Lượt này không tính điểm.</p>
         </div>
       </header>
 

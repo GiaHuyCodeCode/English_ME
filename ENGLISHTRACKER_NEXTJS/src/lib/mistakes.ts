@@ -45,12 +45,12 @@ const unchanged = (saved: QuizAnswerResult, q: QuizQuestion) =>
 export function collectMistakes(
   submissions: Submission[],
   assignments: Assignment[],
-  { sinceMs = -Infinity, done = {}, limit = MAX_MISTAKES }: { sinceMs?: number; done?: MistakeLog; limit?: number } = {},
+  { done = {}, limit = MAX_MISTAKES }: { done?: MistakeLog; limit?: number } = {},
 ): Mistake[] {
   const lessons = new Map(assignments.filter((a) => isAssignmentVisibleToStudent(a)).map((a) => [a.id, a]));
   const at = (s: Submission) => new Date(s.completedAt || s.submittedAt).getTime() || 0;
   const items: Mistake[] = [];
-  for (const sub of submissions.filter((s) => !s.isTeacherSynced && at(s) >= sinceMs).sort((a, b) => at(b) - at(a))) {
+  for (const sub of submissions.filter((s) => !s.isTeacherSynced).sort((a, b) => at(b) - at(a))) {
     const assignment = lessons.get(sub.assignmentId);
     if (!assignment) continue;
     const { type } = assignment;

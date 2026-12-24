@@ -72,7 +72,6 @@ test('newest first, inside the period, at most the limit', () => {
     sub({ id: 's3', assignmentId: 'a3', submittedAt: '2026-12-09T00:00:00Z', completedAt: '2026-12-12T00:00:00Z' }),
   ];
   assert.deepEqual(collect(subs, lessons).map((i) => i.key), ['a3:1', 'a1:1', 'a2:1']);
-  assert.deepEqual(collect(subs, lessons, { sinceMs: Date.parse('2026-12-01') }).map((i) => i.key), ['a3:1', 'a1:1']);
   assert.equal(collect([sub({ quizAnswers: Array.from({ length: 30 }, (_, i) => wrong(i)) })], [lesson({ questions: Array.from({ length: 30 }, (_, i) => q(i)) })]).length, 20);
 });
 

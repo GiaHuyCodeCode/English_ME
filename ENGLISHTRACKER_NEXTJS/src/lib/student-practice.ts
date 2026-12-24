@@ -1,7 +1,7 @@
 import { getAssignments, getCurrentUser, getSubmissionsByStudent, safeLocalStorageGet, safeLocalStorageSet } from './local-store';
 import { collectMistakes, type Mistake, type MistakeLog } from './mistakes';
 
-/** How far back the books of mistakes look. */
+/** How far back the listening book looks. */
 export const PRACTICE_DAYS = 30;
 export const practiceSince = () => Date.now() - PRACTICE_DAYS * 86_400_000;
 
@@ -29,7 +29,7 @@ const MISTAKE_BOOK = 'et_mistakes_done';
 /** What the learner on this device still has to redo. */
 export function getMistakes(name = currentStudentName()): Mistake[] {
   if (!name) return [];
-  return collectMistakes(getSubmissionsByStudent(name), getAssignments(), { sinceMs: practiceSince(), done: readPracticeLog<MistakeLog>(MISTAKE_BOOK, name) });
+  return collectMistakes(getSubmissionsByStudent(name), getAssignments(), { done: readPracticeLog<MistakeLog>(MISTAKE_BOOK, name) });
 }
 
 export function rememberFixed(name: string, item: Pick<Mistake, 'key' | 'attempt'>): void {
