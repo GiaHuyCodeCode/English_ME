@@ -660,6 +660,34 @@ class SubmissionServiceTest {
         assertNull(dto.feedback(), "the comment was about the old text");
     }
 
+    @Test
+    void aSpokenRetryInWhichNothingWasHeardKeepsTheMarkedWords() {
+        AssignmentEntity a = essayLesson();
+        a.setQuestions(List.of(Map.of("id", 1, "question", "Describe a teacher", "answer", "", "essay", Map.of("exam", "IELTS", "part", "part2", "speak", 120))));
+        for (int retry : List.of(10, 60)) { // a worse try, then a better one
+            StudentEntity st = student("An");
+            SubmissionEntity old = submitted(a, spoken("My teacher is kind", 30));
+            Map<String, Object> marked = Map.of("writing", Map.of("marks", Map.of("1", Map.of("overall", 6.5))));
+            old.setId(UUID.randomUUID());
+            old.setDetails(marked);
+            old.setFeedback("Tốt");
+            old.setUpdatedAt(Instant.now());
+            when(studentService.resolveRequired(st.getId(), null)).thenReturn(st);
+            when(submissions.findByAssignmentIdAndStudentId("e-1", st.getId())).thenReturn(Optional.of(old));
+
+            var dto = service.submit(spoken("", retry), st.getId(), false, null);
+            assertEquals(retry == 10 ? "KEPT_BEST" : "IMPROVED", dto.attemptOutcome());
+            assertEquals("My teacher is kind", dto.quizAnswers().get(0).get("studentAnswer"));
+            assertEquals(marked, dto.details());
+            assertEquals("Tốt", dto.feedback());
+        }
+    }
+
+    private static SubmitRequest spoken(String heard, int seconds) {
+        return new SubmitRequest("e-1", null, null, 100, 60_000, null, null,
+                List.of(Map.of("questionId", 1, "studentAnswer", heard, "seconds", seconds)), null, null, null, null, null, null, null, null, null);
+    }
+
     private static List<String> accept(JsonNode c) {
         List<String> out = new ArrayList<>();
         if (c.has("accept")) c.get("accept").forEach(x -> out.add(x.asText()));

@@ -1,4 +1,5 @@
 import { isStoredAudio as isStoredMedia } from './lesson-audio';
+import { keepIds } from './lesson-json';
 import { sentenceAccuracy } from './sentence-scoring';
 import type { QuizQuestion, VocabKeyword, WritingEssay } from './types';
 import { passageParts } from './writing-grade';
@@ -112,19 +113,6 @@ export function contextToJson({ title, passage, keywords }: Saved): string {
   return JSON.stringify({ title: title ?? '', passage: passage ?? '', words: wordsToJson(keywords ?? []) }, null, 2);
 }
 
-/** Past submissions, marks and drafts point at task ids, so a unique id that is already there never changes. */
-function taskIds(list: unknown[]): number[] {
-  const used = new Set<number>();
-  const kept = list.map((raw) => {
-    const id = isObject(raw) ? Number(raw.id) : NaN;
-    if (!Number.isInteger(id) || id < 1 || used.has(id)) return 0;
-    used.add(id);
-    return id;
-  });
-  let next = Math.max(0, ...kept);
-  return kept.map((id) => id || ++next);
-}
-
 function readSentence(raw: Json, id: number, label: string): QuizQuestion {
   const vi = str(raw.vi);
   const answer = str(raw.answer);
@@ -202,7 +190,7 @@ export function parseRewriteJson(text: string): RewriteLesson {
   if (exam && exam !== 'IELTS' && exam !== 'TOEIC') throw new Error('"exam" chỉ nhận "IELTS" hoặc "TOEIC".');
   const list = json[used[0]];
   if (!Array.isArray(list) || !list.length) throw new Error(`"${used[0]}" phải là mảng có ít nhất 1 mục.`);
-  const ids = taskIds(list);
+  const ids = keepIds(list);
   const questions = list.map((raw, i) => {
     const label = `${used[0] === 'tasks' ? 'Bài' : 'Câu'} ${i + 1}`;
     if (!isObject(raw)) throw new Error(`${label} không phải là đối tượng JSON.`);

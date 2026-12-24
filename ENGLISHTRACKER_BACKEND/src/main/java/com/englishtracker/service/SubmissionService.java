@@ -186,7 +186,10 @@ public class SubmissionService {
         }
 
         boolean essays = WritingGrading.hasEssay(assignment);
-        if (essays && existingOpt.isPresent()) WritingGrading.carryMarks(existingOpt.get(), candidate);
+        if (essays && existingOpt.isPresent()) {
+            WritingGrading.keepHeardWords(assignment, existingOpt.get(), candidate);
+            WritingGrading.carryMarks(existingOpt.get(), candidate);
+        }
 
         int newScore = candidate.getScore();
         int newDurationMs = candidate.getDurationMs();

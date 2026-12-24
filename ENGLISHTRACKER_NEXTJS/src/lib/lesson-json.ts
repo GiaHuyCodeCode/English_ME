@@ -88,7 +88,20 @@ function parseSentence(raw: unknown, index: number, video: { on: boolean; id: st
   return { ...sentence, audioUrl, startTime: parseTime(start) ?? 0, ...(to ? { endTime: to } : {}), ...(str(raw.clipKey) ? { clipKey: str(raw.clipKey) } : {}) };
 }
 
-function parseQuestion(raw: unknown, index: number, plays: number, sentenceIds: Set<string>, warnings: string[]): QuizQuestion {
+/** Past submissions, marks and drafts point at these ids, so a unique id that is already there (3 or "q3") never changes. */
+export function keepIds(list: unknown[]): number[] {
+  const used = new Set<number>();
+  const kept = list.map((raw) => {
+    const id = isObject(raw) ? Number(str(raw.id).replace(/^q/i, '')) : NaN;
+    if (!Number.isInteger(id) || id < 1 || used.has(id)) return 0;
+    used.add(id);
+    return id;
+  });
+  let next = Math.max(0, ...kept);
+  return kept.map((id) => id || ++next);
+}
+
+function parseQuestion(raw: unknown, index: number, id: number, plays: number, sentenceIds: Set<string>, warnings: string[]): QuizQuestion {
   const label = `Câu hỏi ${index + 1}`;
   if (!isObject(raw)) throw new Error(`${label} không phải là đối tượng JSON.`);
   const question = str(raw.question);
@@ -99,7 +112,7 @@ function parseQuestion(raw: unknown, index: number, plays: number, sentenceIds: 
   const known = sentenceIds.has(sentenceId);
   if (sentenceId && !known) warnings.push(`${label} trỏ tới câu "${sentenceId}" không có trong bài nên bỏ liên kết này.`);
   const base = {
-    id: index + 1,
+    id,
     question,
     explanation: str(raw.explanation),
     plays,
@@ -181,7 +194,8 @@ export function parseLessonJson(text: string): ParsedLesson {
   const list = (key: string) => (Array.isArray(json[key]) ? (json[key] as unknown[]).filter(isObject) : []);
   const rawQuestions = Array.isArray(json.questions) ? json.questions : [];
   const savedPlays = lessonPlays(rawQuestions.filter(isObject) as unknown as QuizQuestion[]);
-  const questions = rawQuestions.map((q, i) => parseQuestion(q, i, validPlays ? plays : savedPlays, ids, warnings));
+  const questionIds = keepIds(rawQuestions);
+  const questions = rawQuestions.map((q, i) => parseQuestion(q, i, questionIds[i], validPlays ? plays : savedPlays, ids, warnings));
 
   const vocabulary = list('vocabulary').filter((v) => str(v.word)).map((v) => {
     const sentenceId = str(v.sentenceId);
@@ -250,8 +264,8 @@ export function lessonToJson({ title, info, sentences, questions }: { title: str
       }),
       vocabulary: info?.vocabulary,
       patterns: info?.patterns,
-      questions: questions?.map((q, i) =>
-        compact({ id: `q${i + 1}`, sentenceId: q.sentenceId, kind: q.kind === 'gap' ? 'gap' : fixedKind(q), question: q.question, options: fixedKind(q) ? undefined : q.options, answer: q.answer, accept: q.accept, hint: q.hint, explanation: q.explanation }),
+      questions: questions?.map((q) =>
+        compact({ id: `q${q.id}`, sentenceId: q.sentenceId, kind: q.kind === 'gap' ? 'gap' : fixedKind(q), question: q.question, options: fixedKind(q) ? undefined : q.options, answer: q.answer, accept: q.accept, hint: q.hint, explanation: q.explanation }),
       ),
     }),
     null,

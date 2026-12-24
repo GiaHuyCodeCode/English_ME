@@ -412,6 +412,9 @@ function ExercisePageContent() {
     }
   };
 
+  /** The clock of a written essay runs on after a failed save, so its time is no sign of another answer. */
+  const isSpoken = (id: string | number) => Boolean(assignment?.questions?.find((q) => String(q.id) === String(id))?.essay?.speak);
+
   const doSubmitRewrite = async (name: string, answer: string | WritingAnswer[]) => {
     playAttackSfx();
     setIsSubmitting(true);
@@ -440,7 +443,7 @@ function ExercisePageContent() {
         studentName: name,
         answer,
         durationMs: Date.now() - startTimeRef.current,
-        idempotencyKey: submitKey.keyFor(answer),
+        idempotencyKey: submitKey.keyFor(typeof answer === 'string' ? answer : answer.map((a) => (isSpoken(a.questionId) ? a : { ...a, seconds: undefined }))),
       });
       clearDraftText(writingDraftId(id, false), name);
       handleSavedSubmission(sub);

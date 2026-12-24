@@ -162,6 +162,17 @@ final class WritingGrading {
         return n.doubleValue();
     }
 
+    /** A spoken answer in which no word was recognised cannot be marked, so it never replaces one that has words. */
+    static void keepHeardWords(AssignmentEntity a, SubmissionEntity from, SubmissionEntity to) {
+        to.setQuizAnswers(to.getQuizAnswers().stream().map(item -> {
+            Map<String, Object> q = find(a.getQuestions(), id(item, "questionId"), "id");
+            Map<String, Object> old = find(from.getQuizAnswers(), id(item, "questionId"));
+            boolean lost = q != null && essay(q) != null && speak(essay(q)) > 0 && text(item.get("studentAnswer")).isBlank()
+                    && old != null && !text(old.get("studentAnswer")).isBlank();
+            return lost ? old : item;
+        }).toList());
+    }
+
     /** A mark follows the learner's next submission only while its text stays the same; the comment goes with the marks. */
     static void carryMarks(SubmissionEntity from, SubmissionEntity to) {
         Map<String, Object> marks = marks(from);

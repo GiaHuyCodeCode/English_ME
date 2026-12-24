@@ -120,14 +120,22 @@ export function useSpeechRecorder() {
       later,
       onActive: setIsRecording,
       onStream: setStream,
+      drop: (url) => URL.revokeObjectURL(url),
     }),
   );
-  useEffect(() => recording.cancel, [recording]);
+  const takes = useRef<string[]>([]);
+  useEffect(() => () => {
+    recording.cancel();
+    takes.current.splice(0).forEach((url) => URL.revokeObjectURL(url));
+  }, [recording]);
 
   const start = (onDone: (transcript: string, audioUrl?: string) => void) => {
     const ctx = getGlobalAudioContext(); // must be woken inside the tap
     if (ctx?.state === 'suspended') ctx.resume().catch(() => { });
-    void recording.start(autoStopDuration, onDone);
+    void recording.start(autoStopDuration, (transcript, audioUrl) => {
+      if (audioUrl) takes.current.push(audioUrl);
+      onDone(transcript, audioUrl);
+    });
   };
 
   return { isSupported: speech.isSupported, isRecording, waveformBars, autoStopDuration, setAutoStopDuration, start, stop: recording.stop, cancel: recording.cancel, isActive: recording.isActive };

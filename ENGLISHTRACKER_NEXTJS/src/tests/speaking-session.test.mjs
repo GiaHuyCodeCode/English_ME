@@ -72,7 +72,7 @@ test('a failed save keeps the attempt and offers to save it again', () => {
 
 function recordingSetup({ recorder = true, request } = {}) {
   const stream = fakeStream();
-  const seen = { active: [], streams: [], timers: [], stops: 0, stream };
+  const seen = { active: [], streams: [], timers: [], stops: 0, dropped: [], stream };
   const recording = createRecording({
     mic: createMic(request ?? (() => Promise.resolve(stream))),
     listen: (done) => { seen.hear = done; },
@@ -81,10 +81,20 @@ function recordingSetup({ recorder = true, request } = {}) {
     later: (fn) => { seen.timers.push(fn); return () => { seen.timers = seen.timers.filter((t) => t !== fn); }; },
     onActive: (on) => seen.active.push(on),
     onStream: (s) => seen.streams.push(s),
+    drop: (url) => seen.dropped.push(url),
   });
   return { recording, seen };
 }
 const settle = () => new Promise((r) => { setTimeout(r); });
+
+test('leaving in the middle of a recording frees the sound', async () => {
+  const { recording, seen } = recordingSetup();
+  recording.start(8, () => assert.fail('nobody is there to hear it'));
+  await settle();
+  recording.cancel();
+  await settle();
+  assert.deepEqual(seen.dropped, ['blob:voice']);
+});
 
 test('a recording gives the words and the sound, then lets the microphone go', async () => {
   const { recording, seen } = recordingSetup();

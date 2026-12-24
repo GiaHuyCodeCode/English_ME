@@ -150,3 +150,13 @@ test('a saved IELTS statement comes back in the short form and reads the same', 
   assert.deepEqual([q2.kind, q2.options], [undefined, ['True', 'False']]);
   assert.deepEqual(parseLessonJson(json).questions, l.questions);
 });
+
+test('a listening question keeps its id when the lesson is edited, so old answers still belong to it', () => {
+  const lesson = parseLessonJson(LESSON_JSON_SAMPLE);
+  const one = lesson.questions[0];
+  const questions = [{ ...one, id: 2 }, { ...one, id: 5 }];
+  const json = JSON.parse(lessonToJson({ ...lesson, questions }));
+  assert.deepEqual(json.questions.map((q) => q.id), ['q2', 'q5']);
+  json.questions.push({ ...json.questions[0], id: undefined });
+  assert.deepEqual(parseLessonJson(JSON.stringify(json)).questions.map((q) => q.id), [2, 5, 6]);
+});

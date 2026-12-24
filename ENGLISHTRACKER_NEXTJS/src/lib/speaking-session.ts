@@ -58,6 +58,8 @@ export function createRecording(env: {
   later: (fn: () => void, ms: number) => () => void;
   onActive: (active: boolean) => void;
   onStream: (stream: MediaStream | null) => void;
+  /** Frees a recording nobody will hear. */
+  drop: (audioUrl: string) => void;
 }) {
   let turn = 0;
   let active = false;
@@ -75,7 +77,7 @@ export function createRecording(env: {
     turn++;
     if (active) env.stopListening();
     end();
-    void recorder?.stop();
+    void recorder?.stop().then((url) => url && env.drop(url));
     recorder = null;
     env.mic.close();
   };
@@ -96,7 +98,7 @@ export function createRecording(env: {
       const voice = recorder;
       recorder = null;
       const audioUrl = await voice?.stop();
-      if (mine !== turn) return;
+      if (mine !== turn) return audioUrl && env.drop(audioUrl);
       env.mic.close();
       onDone(transcript, audioUrl);
     }, (seconds + 3) * 1000);

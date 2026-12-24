@@ -59,7 +59,7 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
                   <option value="ynng">Yes / No / Not Given</option>
                   <option value="gap">Điền một từ hoặc số</option>
                 </Select>
-                <Button variant="ghost" size="icon-sm" aria-label={`Xóa câu hỏi ${idx + 1}`} onClick={() => onChange(questions.filter((_, i) => i !== idx).map((x, i) => ({ ...x, id: i + 1 })))}>
+                <Button variant="ghost" size="icon-sm" aria-label={`Xóa câu hỏi ${idx + 1}`} onClick={() => onChange(questions.filter((_, i) => i !== idx))}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -118,7 +118,7 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
         );
       })}
 
-      <Button variant="secondary" size="sm" onClick={() => onChange([...questions, blank(questions.length + 1, questions.length ? plays : DEFAULT_PLAYS)])}>
+      <Button variant="secondary" size="sm" onClick={() => onChange([...questions, blank(Math.max(0, ...questions.map((q) => Number(q.id) || 0)) + 1, questions.length ? plays : DEFAULT_PLAYS)])}>
         <Plus className="h-4 w-4" /> Thêm câu hỏi nghe hiểu
       </Button>
     </div>
