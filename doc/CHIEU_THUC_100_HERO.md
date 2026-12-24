@@ -26,7 +26,7 @@ Trường phái: breathing. Màu chính: #ff8800. Dấu ấn: Tsuba hình ngọn
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | NINTH FORM: RENGOKU | A great flame tiger with a striped back, a gaping mouth and four legs springs out of a sword cut and slams onto the target. | FLAME BREATHING: UNKNOWING FIRE! · RISING SCORCHING SUN! · BLAZING UNIVERSE! · BLOOMING FLAME UNDULATION! · FLAME TIGER! · SET YOUR HEART ABLAZE! | NINTH FORM: RENGOKU! |
+| ★1 | NINTH FORM: RENGOKU | Rengoku: một con sóng lửa cao quá đầu cuộn từ trái sang, ngọn lửa ngoạm xuống thân boss, để lại vệt cháy dài trên sàn | FLAME BREATHING: UNKNOWING FIRE! · RISING SCORCHING SUN! · BLAZING UNIVERSE! · BLOOMING FLAME UNDULATION! · FLAME TIGER! · SET YOUR HEART ABLAZE! | NINTH FORM: RENGOKU! |
 | ★2 | FIFTH FORM: FLAMING TIGER | Hổ lửa phóng ngang sân, vồ boss và để lại năm vệt vuốt cháy | SECOND FORM: CLIMBING BLAZE! · EMBER HAORI SWEEP! | UMAI! ANOTHER ROUND! |
 | ★3 | NINTH FORM: RENGOKU (AWAKENED) | Hai hàng cột lửa mọc từ hai phía, khép lại thành một cây đuốc duy nhất trên boss | TRAIN CAR RESCUE CUT! · PILLAR OF THE DAWN! | THIRD FORM: BLAZING SUN! |
 | ★4 | NINTH FORM: BLAZING RENGOKU | Cả bầu trời là một thanh kiếm lửa khổng lồ, chuôi là tsuba ngọn lửa, bổ thẳng xuống | ETERNAL FLAME STANCE! · FALLING EMBER GUARD! | I WILL FULFIL MY DUTY! |
@@ -103,7 +103,7 @@ Trường phái: breathing. Màu chính: #9b5de5. Dấu ấn: Trâm bướm tím
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | INSECT BREATHING: WISTERIA DANCE | A paired-wing butterfly flutters in an arc towards the target, a long thin needle flashes out and the wings dissolve into scales. | BUTTERFLY DANCE: CAPRICE! · DANCE OF THE BEE STING: TRUE FLUTTER! · DRAGONFLY DANCE: COMPOUND EYE HEXAGON! · CENTIPEDE DANCE: HUNDRED-FOOTED SERPENTINE! · WISTERIA POISON! · BUTTERFLY STING! | BEE STING: TRUE FLUTTER! |
+| ★1 | INSECT BREATHING: WISTERIA DANCE | Bướm đậu im trên con mồi; năm đường kim xuyên cùng một điểm, đôi cánh bướm khổng lồ xòe sau lưng rồi rã thành phấn độc | BUTTERFLY DANCE: CAPRICE! · DANCE OF THE BEE STING: TRUE FLUTTER! · DRAGONFLY DANCE: COMPOUND EYE HEXAGON! · CENTIPEDE DANCE: HUNDRED-FOOTED SERPENTINE! · WISTERIA POISON! · BUTTERFLY STING! | BEE STING: TRUE FLUTTER! |
 | ★2 | BUTTERFLY DANCE: CARING | Bầy bướm tím bay loạn như ngẫu hứng, chớp mắt cả bầy cùng chích vào một điểm | LANCET KISS! · SMILING NEEDLE CIRCLE! | BUTTERFLY MANSION REMEDY! |
 | ★3 | DRAGONFLY HEXAGON: HONEY | Mắt kép chuồn chuồn: sáu lục giác khóa sáu yếu điểm, sáu mũi kim cắm cùng lúc | WISTERIA INJECTION! · WINGBEAT RISE! | SEVENTY TIMES THE DOSE! |
 | ★4 | INSECT BREATHING: WISTERIA DANCE (ASCENDED) | Rết trăm chân làm bằng nét kim gãy khúc bò quanh, rồi giàn tử đằng rủ xuống nhỏ độc như mưa | BEE STING ZIGZAG! · SWARM SETTLES ON THE FLOWER! | MY SISTER'S HAORI! |
@@ -125,7 +125,7 @@ Trường phái: chakra. Màu chính: #0ea5e9. Dấu ấn: Kunai ba chĩa của 
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | FLYING THUNDER GOD: RASENGAN | A tri-bladed kunai with a paper seal arcs to the target and sticks, seal-script rings spin round it, and a yellow streak lands a cut where it stands. | FLYING THUNDER GOD! · KUNAI BARRAGE! · FLYING RAIJIN SLASH! · RASENGAN! · TELEPORT BARRAGE! · SPACE-TIME BARRIER! | FLYING THUNDER GOD: SECOND STEP! |
+| ★1 | FLYING THUNDER GOD: RASENGAN | Kunai treo trên đầu, bóng vàng nháy ở ba chỗ, một nhát chữ Z xuyên thân; Rasengan nghiền xuống rồi xoáy bung về phía sau | FLYING THUNDER GOD! · KUNAI BARRAGE! · FLYING RAIJIN SLASH! · RASENGAN! · TELEPORT BARRAGE! · SPACE-TIME BARRIER! | FLYING THUNDER GOD: SECOND STEP! |
 | ★2 | FLYING THUNDER GOD: THREE-PRONGED KUNAI | Tám kunai cắm thành vòng tròn, tia chớp vàng nhảy từ cán này sang cán kia qua người boss | MARKED KUNAI TOSS! · YELLOW FLASH CIRCUIT! | SEAL ON THE SHOULDER! |
 | ★3 | FLYING THUNDER GOD: RASENGAN (AWAKENED) | Rasengan xanh rơi xuống lưng boss từ một ấn phép vừa cắm, ép cả sàn lõm thành xoáy | THIRD STEP: BACKHAND SPIRAL! · GUIDING THUNDER! | FASTER THAN THE FOURTH! |
 | ★4 | REAPER DEATH SEAL | Tử thần niêm phong: bóng ma áo choàng ngậm dao hiện sau lưng, cánh tay xuyên qua kéo linh hồn boss ra | HOKAGE CLOAK TRAIL! · TOAD CHIEF'S SHADOW! | EIGHT TRIGRAMS FAREWELL! |
@@ -169,7 +169,7 @@ Trường phái: clan. Màu chính: #9c8250. Dấu ấn: Hai vệt nanh đỏ v�
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | GAROUGA: WOLF FANG OVER FANG | A spinning double-drill of two spiral-striped bodies rockets along the ground in a dust trail and tears into the target. | FANG OVER FANG! · PASSING FANG! · DYNAMIC MARKING! · BEAST HUMAN CLONE! · GATSUGA! · FANG WOLF FANG! | TWIN-HEADED WOLF! |
+| ★1 | GAROUGA: WOLF FANG OVER FANG | Hai mũi khoan người và chó lao từ hai phía, xoắn nhau giữa thân boss thành một vòng xé khổng lồ, đất và lông tung hai bên | FANG OVER FANG! · PASSING FANG! · DYNAMIC MARKING! · BEAST HUMAN CLONE! · GATSUGA! · FANG WOLF FANG! | TWIN-HEADED WOLF! |
 | ★2 | GATSUUGA: FANG OVER FANG | Hai mũi khoan người và chó đan chéo nhau hai lần qua boss | FOUR LEGS TECHNIQUE! · AKAMARU'S BARK! | RED FANG CHEEKS! |
 | ★3 | GARO GATSUUGA: DOUBLE HEADED WOLF | Sói hai đầu nhảy bổ xuống, hai hàm ngoạm hai bên cùng khép | NOSE ON THE TRAIL! · PACK LEAP! | ALPHA OF KONOHA! |
 | ★4 | SOUJUU GOUGA: TWIN WOLF DRILL | Mười sáu dấu chân dậm vòng quanh rồi cặp khoan sói quấn thành một lốc xoáy răng nanh | TWIN PAW DRUM! · HOWL FROM THE HILL! | NOBODY OUTRUNS THE PACK! |
@@ -191,7 +191,7 @@ Trường phái: clan. Màu chính: #8db600. Dấu ấn: Bọ cánh cứng nhìn
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | INSECT SPHERE: HIDDEN SWARM | Hundreds of tiny winged dots stream out in a rope, spiral into a dense swirling ball around the target, then scatter. | PARASITIC INSECTS! · INSECT CLONE! · BUG SWARM DRILL! · INSECT JAR TECHNIQUE! · SECRET TECHNIQUE: INSECT SPHERE! · HIDDEN INSECT SWARM! | KIKAICHU SWARM! |
+| ★1 | INSECT SPHERE: HIDDEN SWARM | Bầy bọ trồi khỏi sàn kết thành một bàn tay khổng lồ, năm ngón khép chặt quanh boss, hút cạn rồi rã thành hai dòng bọ chảy về hai bên | PARASITIC INSECTS! · INSECT CLONE! · BUG SWARM DRILL! · INSECT JAR TECHNIQUE! · SECRET TECHNIQUE: INSECT SPHERE! · HIDDEN INSECT SWARM! | KIKAICHU SWARM! |
 | ★2 | PARASITIC INSECT JUTSU: SWARM | Hai bờ bọ dâng như thủy triều từ hai phía và khép lại | HOOD UP, HIVE OPEN! · SPIRALING BEETLE COLUMN! | LOGICAL CONCLUSION! |
 | ★3 | INSECT SPHERE: HIDDEN SWARM (AWAKENED) | Quả cầu bọ bịt kín boss, bò đồng tâm nhiều vành ngược chiều rồi nứt đôi | FEMALE SCENT TRACKER! · COCOON BURSTS! | CHAKRA EATEN CLEAN! |
 | ★4 | INSECT CLONE: BLACK SKY | Trời đen vì cánh bọ; bọ chúa to bằng nửa sân đáp xuống, đàn bọ chảy theo như mưa | BEETLE WALL FEINT! · NANO BUG RAINFALL! | WHY? BECAUSE I PLANNED IT! |
@@ -235,7 +235,7 @@ Trường phái: ki. Màu chính: #cfe8ff. Dấu ấn: Ngựa có cánh trắng.
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | PEGASUS COMET FIST: SEVENTH SENSE | Dozens of comet streaks rain down onto one spot before a massive white comet strikes with a double shockwave. | PEGASUS METEOR FIST! · PEGASUS ROLLING CRUSH! · PEGASUS COMET FIST! · PEGASUS RISING! · COSMO BURST KICK! · PEGASUS FALL! | PEGASUS SUISEI KEN! |
+| ★1 | PEGASUS COMET FIST: SEVENTH SENSE | Mỗi nắm đấm là một vì sao: mười hai vết đấm sáng lên đúng chòm Phi Mã trên thân boss, nối lại, rồi đôi cánh bung ra và chòm sao vỡ rơi | PEGASUS METEOR FIST! · PEGASUS ROLLING CRUSH! · PEGASUS COMET FIST! · PEGASUS RISING! · COSMO BURST KICK! · PEGASUS FALL! | PEGASUS SUISEI KEN! |
 | ★2 | PEGASUS METEOR FIST | Nghìn sao băng: cả màn hình là vệt xanh trắng tụ vào boss theo hình nan quạt | BRONZE CLOTH SHINE! · HUNDRED STARS SPIN! | ATHENA'S FIRST KNIGHT! |
 | ★3 | PEGASUS COMET FIST | Sao chổi: mọi sao băng nhập một, đầu sao chổi mang hình ngựa trắng | SAINT GALLOP! · CONSTELLATION RISES! | BURN, COSMO! |
 | ★4 | PEGASUS RYUSEIKEN: SEVENTH SENSE | Mười ba ngôi sao chòm Phi Mã sáng lên nối nét, rồi thiên mã từ chòm sao phi thẳng xuống | SAGITTARIUS ARROW! · HOOF OF THE HEAVENS! | LIGHT-SPEED SEVENTH SENSE! |
@@ -268,7 +268,7 @@ Trường phái: stage. Màu chính: #ff8ad8. Dấu ấn: Vương miện vàng n
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | MOON HEALING ESCALATION | A cut gem glides onto the target, eight glass petals unfold around it, and a white star of light spreads until only sparkles are left. | MOON TIARA ACTION! · MOON HEALING ESCALATION! · MOON SPIRAL HEART ATTACK! · MOON PRINCESS HALATION! · STARLIGHT HONEYMOON THERAPY KISS! · MOON COSMIC POWER! | SILVER CRYSTAL POWER! |
+| ★1 | MOON HEALING ESCALATION | Trăng lưỡi liềm vàng to bằng nửa sân mọc sau lưng boss, dải ruy băng quấn quanh thân siết chặt một nhịp rồi tung ra thành cánh, bóng tối trong boss bay đi hóa lông trắng | MOON TIARA ACTION! · MOON HEALING ESCALATION! · MOON SPIRAL HEART ATTACK! · MOON PRINCESS HALATION! · STARLIGHT HONEYMOON THERAPY KISS! · MOON COSMIC POWER! | SILVER CRYSTAL POWER! |
 | ★2 | MOON TIARA ACTION | Vương miện hóa đĩa sáng bay một vòng rộng quanh boss và chém về tay | CUTIE MOON ROD! · ODANGO TWIRL! | IN THE NAME OF THE MOON! |
 | ★3 | MOON SPIRAL HEART ATTACK | Trái tim xoáy: gậy vẽ một dải ruy băng ốc, đầu ruy băng là tim khổng lồ húc vào boss | TUXEDO'S ROSE CUE! · MOON GORGEOUS LIFT! | LUNA'S SCOLDING! |
 | ★4 | SILVER MOON CRYSTAL POWER | Trăng tròn bạc mở sau lưng, hoa pha lê tám cánh rọi xuống, ruy băng và cánh trắng phủ boss | ETERNAL WINGS SWISH! · CRYSTAL TOKYO STARFALL! | PRINCESS SERENITY'S PRAYER! |
@@ -488,7 +488,7 @@ Trường phái: archmage. Màu chính: #8f9bd8. Dấu ấn: Trượng phép đ�
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | CUMULONIMBUS: KING-CLASS WATER MAGIC | Three small orbs orbit and tighten into one, the combined sphere pulses and bursts in a large three-lobed blast. | WATER BALL! · STONE CANNON! · ICE LANCE! · QUAGMIRE! · ELECTRIC! · CUMULONIMBUS! | DOUBLE CAST: STONE CANNON! |
+| ★1 | CUMULONIMBUS: KING-CLASS WATER MAGIC | Mây xoáy thành phễu, cả cơn mưa trút xuống thành một cột nước; nước đập sàn dựng vương miện khổng lồ, đứng lặng một nhịp rồi sập ra hai bên | WATER BALL! · STONE CANNON! · ICE LANCE! · QUAGMIRE! · ELECTRIC! · CUMULONIMBUS! | DOUBLE CAST: STONE CANNON! |
 | ★2 | STONE CANNON | Pháo đá: nén một tảng đá lớn, mài thành đầu đạn ngay trên không, bắn xé gió | SILENT CASTING! · DEMON EYE FORESIGHT! | MASTER ROXY'S HAT! |
 | ★3 | KING-CLASS WATER MAGIC | Lầy và băng: sàn thành đầm bùn nuốt chân, mưa đá băng nhọn trút xuống | STONE BULLET VOLLEY! · EARTH LANCE RISE! | DEAD END'S GREEN HAIR! |
 | ★4 | CUMULONIMBUS: KING-CLASS WATER MAGIC (ASCENDED) | Lôi tích vũ: đám mây đe khổng lồ dựng tháp, mưa xiên cả màn, ngọc trên trượng giật một tia chớp thần | MAGIC ARMOUR JAB! · SKY-HIGH HAILSTONE! | I'LL LIVE SERIOUSLY THIS TIME! |
@@ -499,7 +499,7 @@ Trường phái: archmage. Màu chính: #a56bff. Dấu ấn: Vòng phép xoay ng
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | FIFTH CIRCLE: REVERSAL | Two counter-rotating spell circles lock onto the target, invert polarity, and shatter into arcane shards. | MAGIC ANALYZE! · REVERSE CIRCLE! · MANA BLADE! · PATTERN BREAK! · ARCANE MISSILE STORM! · MANA COLLAPSE! | REVERSE MAGIC: SPELL RETURN! |
+| ★1 | FIFTH CIRCLE: REVERSAL | Vòng phép của địch khựng lại, đổi màu, lật như đồng xu cho tới khi chỉ còn một lưỡi mỏng và cắt ngang thân boss; mọi mảnh vỡ bị tua ngược hút về rồi tắt | MAGIC ANALYZE! · REVERSE CIRCLE! · MANA BLADE! · PATTERN BREAK! · ARCANE MISSILE STORM! · MANA COLLAPSE! | REVERSE MAGIC: SPELL RETURN! |
 | ★2 | THIRD CIRCLE: FIREBALL | Vòng ba: ba vòng phép xếp ống ngắm, quả cầu lửa đi qua mỗi vòng thì đổi màu một lần | DOUBLE CASTING! · DISASSEMBLED FORMULA! | THIRTEEN YEARS BACK! |
 | ★3 | FOURTH CIRCLE: MAGIC DANCE | Vũ điệu ma thuật: bốn cặp vòng phép nở quanh như hoa, phóng tia đan chéo thành ngôi sao | FIREBALL, REVERSED! · LAYERED CIRCLE LIFT! | PARTY OF SIX! |
 | ★4 | FIFTH CIRCLE: REVERSAL (ASCENDED) | Vòng năm đảo ngược: vụ nổ bung ra trước, khựng, rồi tua ngược co về vòng phép dưới chân boss | WIND ARROW CALCULUS! · SHADOW LABYRINTH FALLS! | DESTROYER OF DRAGONS! |
@@ -642,7 +642,7 @@ Trường phái: academy. Màu chính: #ff9ac1. Dấu ấn: Mũ phi hành gia h�
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | COMET HOME RUN | Fifteen rocks drift upward with a pink glow, hang for a beat, and then the whole field drops at once with dust. | ZERO GRAVITY! · GUNHEAD MARTIAL ARTS! · RELEASE! · GRAVITY LIFT! · METEOR SHOWER! · COMET HOME RUN! | METEOR SHOWER: RELEASE! |
+| ★1 | COMET HOME RUN | Tảng đá cuốn đuôi hồng như sao chổi đâm vào boss và vỡ; mọi mảnh vỡ đứng yên giữa không trung, trôi lên chậm rãi, rồi cô chụm tay: tất cả rơi sầm cùng lúc | ZERO GRAVITY! · GUNHEAD MARTIAL ARTS! · RELEASE! · GRAVITY LIFT! · METEOR SHOWER! · COMET HOME RUN! | METEOR SHOWER: RELEASE! |
 | ★2 | COMET HOME RUN (UNLEASHED) | Cú home run: cây gậy cột trụ vụt trúng boss, bóng sao chổi hồng vút lên | PINK FINGERTIPS! · FLOATING RUBBLE RING! | MOCHI BREAK! |
 | ★3 | METEOR SHOWER | Mưa sao băng: mảnh vỡ treo kín trên trời từ trước, chắp tay 'nhả' và tất cả rơi | GUNHEAD TAKEDOWN! · SHE FLOATS HERSELF! | RENT MONEY! |
 | ★4 | COMET HOME RUN: ZERO | Không trọng lực toàn phần: cả sân nứt nổi lên thành đĩa đất, boss lộn ngược giữa bong bóng, rồi lật úp cả đĩa | GRAPPLING HOOK WRIST! · RELEASE FROM ORBIT! | WHO PROTECTS THE HEROES! |
@@ -697,7 +697,7 @@ Trường phái: brawler. Màu chính: #7d93ad. Dấu ấn: Đôi găng đỏ tr
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | NEW DEMPSEY ROLL | A traced figure-eight in motion lines swings the weight side to side, sweat flies off, and a fist smashes forward with a ring of impact. | GAZELLE PUNCH! · LIVER BLOW! · PEEK-A-BOO WEAVE! · SMASH! · DEMPSEY ROLL! · DEMPSEY ROLL FINISH! | DEMPSEY ROLL: KNOCKOUT! |
+| ★1 | NEW DEMPSEY ROLL | Bốn cú móc nối nhau trái, phải, trái, phải: mỗi cú quét một vệt dày hơn cú trước, đầu boss bị giật qua lại, cú cuối hất cả mồ hôi và không khí bay sang một bên | GAZELLE PUNCH! · LIVER BLOW! · PEEK-A-BOO WEAVE! · SMASH! · DEMPSEY ROLL! · DEMPSEY ROLL FINISH! | DEMPSEY ROLL: KNOCKOUT! |
 | ★2 | HEAVY GUT PUNCH | Đấm vào bụng: người cúi thấp, găng xoáy vào gan, sóng dội xuyên lưng | ONE-TWO FROM THE GYM! · SHOTGUN COUNTER! | WHAT DOES IT MEAN TO BE STRONG! |
 | ★3 | DEMPSEY ROLL | Dempsey Roll: dấu vô cực vẽ bằng hai găng, mỗi vòng nhanh gấp đôi, mười hai cú móc | BODY BLOW ON THE ROPES! · GAZELLE LEAP! | FISHING BOAT LEGS! |
 | ★4 | NEW DEMPSEY ROLL (ASCENDED) | Dempsey Roll mới: cú dừng đột ngột ngược chiều, võ đài bốn dây hiện ra, cú uppercut quét boss khỏi dây | WIND GOD'S WEAVE! · CHOPPING RIGHT! | MAKKUNOUCHI! MAKKUNOUCHI! |
@@ -708,7 +708,7 @@ Trường phái: brawler. Màu chính: #9c6644. Dấu ấn: Bảy vết sẹo h�
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | HOKUTO UJO HAGAN KEN | Dozens of tiny fist flashes land across a body outline, then seven points of the Big Dipper glow and the body bursts from within. | HOKUTO HYAKURETSU KEN! · MUSO TENSEI! · HOKUTO SHICHISEI! · HOKUTO JUHA SAN! · HOKUTO UJO MOSHO KEN! · OMAE WA MOU SHINDEIRU! | ATATATATA! |
+| ★1 | HOKUTO UJO HAGAN KEN | Hai ngón tay chạm nhẹ vào ngực boss, im lặng; bảy huyệt nổ lần lượt từ dưới lên, mỗi huyệt phụt một lưỡi sáng đỏ ra một hướng, bóng Bắc Đẩu cháy sau lưng | HOKUTO HYAKURETSU KEN! · MUSO TENSEI! · HOKUTO SHICHISEI! · HOKUTO JUHA SAN! · HOKUTO UJO MOSHO KEN! · OMAE WA MOU SHINDEIRU! | ATATATATA! |
 | ★2 | HOKUTO HYAKURETSU KEN | Bách liệt quyền: cả trăm nắm đấm thành cột dọc trước ngực, đếm nhịp a-ta-ta | TOKI'S GENTLE POINT! · SEVEN SCARS! | YOU ARE ALREADY DEAD! |
 | ★3 | HOKUTO: SHIN-HAGAN | Bảy sao Bắc Đẩu rơi từng ngôi vào bảy huyệt, sao thứ tám đỏ sáng lên trên đầu boss | GANZAN RYOZAN HA! · HOKUTO ROSHI RISE! | TEARS FOR SHU! |
 | ★4 | HOKUTO UJO HAGAN KEN (ASCENDED) | Ngươi đã chết: mười giây lặng lẽ; vết nứt sáng chạy từ bảy huyệt, thân boss phồng rồi vỡ thành ánh sao | TWO FINGER BLADE SEAL! · SOUTHERN CROSS FALLS! | HEIR OF THE BIG DIPPER! |
@@ -906,7 +906,7 @@ Trường phái: tower. Màu chính: #9db8ff. Dấu ấn: Hải đăng hình l�
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | KHUN STRATEGY: THUNDER BLOOM | A frost mist gathers, eleven crystalline lances materialise point-down in a fan, then plunge in staggered pairs and shatter on the floor. | BLUE LIGHTNING SPEAR! · FLOWER OF THUNDER! · BLUE ICE BLADE! · LIGHTHOUSE STRIKE! · FROZEN THUNDER! · BLUE SPEAR DROP! | FLOWER OF THUNDER: BLOOM! |
+| ★1 | KHUN STRATEGY: THUNDER BLOOM | Một ngọn giáo băng to bằng cột nhà cắm từ trời xuống, vành băng nhọn mọc quanh boss thành đóa hoa; sét chạy dọc giáo và cả khối băng nổ vụn | BLUE LIGHTNING SPEAR! · FLOWER OF THUNDER! · BLUE ICE BLADE! · LIGHTHOUSE STRIKE! · FROZEN THUNDER! · BLUE SPEAR DROP! | FLOWER OF THUNDER: BLOOM! |
 | ★2 | AGUERO: WINDS | Gió Aguero: túi mở, năm con dao băng mọc thành quạt, một cú vung quét cả hàng | BRIEFCASE COPY! · ICE FAN! | LOOK, RAK'S GONE! |
 | ★3 | KHUN STRATEGY: ICE | Chiến thuật Băng: bốn hải đăng khóa góc, tia nối thành bàn cờ, ô vuông dưới chân đóng băng | LIGHTHOUSE FLOW CONTROL! · MANBARONDENNA! | TEN FAMILIES' EXILE! |
 | ★4 | KHUN STRATEGY: THUNDER BLOOM (ASCENDED) | Hoa Sấm nở: cành sét mọc từ sàn, mỗi đầu cành một bông tuyết điện, bông lớn nhất trùm lên boss | POISONED ICE KNIFE! · FROZEN CEILING! | ALL PIECES IN PLACE! |
@@ -928,7 +928,7 @@ Trường phái: tower. Màu chính: #e5383b. Dấu ấn: Giáo đỏ xoắn gai
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | GAE BOLG: SOARING SPEAR OF PIERCING DEATH | A rune flashes on the floor, a red barbed spear arcs in a curve, ghost lines of its path flickering, and pierces the target's centre with a heart-shaped burst. | GAE BOLG! · LANCER SWEEP! · RUNE STONES! · HOUND OF CULANN! · PIERCING SPEAR! · SOARING SPEAR! | GAE BOLG: BARBED SPEAR! |
+| ★1 | GAE BOLG: SOARING SPEAR OF PIERCING DEATH | Giáo đỏ khoan một đường xoắn tới tim, đứng khựng, rồi ba mươi ngạnh gai bung ra từ trong thân boss về phía sau | GAE BOLG! · LANCER SWEEP! · RUNE STONES! · HOUND OF CULANN! · PIERCING SPEAR! · SOARING SPEAR! | GAE BOLG: BARBED SPEAR! |
 | ★2 | GAE BOLG | Gae Bolg: ngọn giáo bẻ góc giữa không khí như con rắn, đổi hướng năm lần vẫn trúng tim | PROTECTION FROM ARROWS! · RED SPEAR HALO! | BLUE TIGHTS JOKE! |
 | ★3 | GAE BOLG: SOARING SPEAR OF PIERCING DEATH (AWAKENED) | Giáo bay lên trời: tung giáo, một giáo tách ba mươi, mưa giáo đỏ cắm thành vòng | ANSUZ RUNE! · KICKED SPEAR VOLLEY! | ULSTER'S HOUND! |
 | ★4 | GAE BOLG ALTERNATIVE | Chó săn Culann: rune sáng quanh, khung xương thú biển làm giáp, giáo xuyên thủng tạo một cây gai đỏ mọc từ trong | RIASTRAD WARP! · LEAP OF THE SALMON! | LAUGH AT DEATH! |
@@ -939,7 +939,7 @@ Trường phái: tower. Màu chính: #ee6c2f. Dấu ấn: Giáo cam, nơ tim và
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | LOVE HUNTER: BRIONAC | A dozen light-spears rain in a slanted volley, each leaving a hit flare, and the final great spear crashes in with a ring. | METEOR SPEAR! · SPIRAL STRIKE! · AIR STRIKE JAVELIN! · BRIONAC! · CHAIN SPEAR! · GUNGNIR FALL! | METEOR SPEAR: FILO! |
+| ★1 | LOVE HUNTER: BRIONAC | Trái tim khổng lồ hiện sau lưng boss; một ngọn thánh giáo xuyên thẳng qua nó, tim nứt làm đôi và hai nửa trượt khỏi nhau, lông Filolial bay theo hướng đâm | METEOR SPEAR! · SPIRAL STRIKE! · AIR STRIKE JAVELIN! · BRIONAC! · CHAIN SPEAR! · GUNGNIR FALL! | METEOR SPEAR: FILO! |
 | ★2 | BRIONAC: MOTOYASU | Brionac: năm mũi giáo ánh sáng chụm như bó hoa rồi bung thẳng | LOVE POSE! · ROLLING SPEAR DANCE! | FATHER-IN-LAW! |
 | ★3 | LOVE HUNTER: BRIONAC (AWAKENED) | Filolial ập tới: ba chú chim to màu hồng trắng xanh kéo xe ngựa tông thẳng, tim bay mịt mù | FIRST BITE AT DAWN! · FILOLIAL LIFT! | LOOP NUMBER FOUR! |
 | ★4 | BRIONAC: REPENT | Sám hối: thánh giáo khổng lồ xoắn lửa, cánh chim trắng ôm lấy cán, cắm xuống thành ngôi sao lớn trên sàn | PURSUIT SPEAR! · LIBERATION: SUN DROP! | ANGELS EVERYWHERE! |
@@ -1060,7 +1060,7 @@ Trường phái: blades. Màu chính: #c86bff. Dấu ấn: Tai thỏ trắng m�
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | ARGONAUT: HERO'S WISH | A bell ring and charge gauge fill, then one bright knife of light drops with a bell-shaped shock wave. | HESTIA KNIFE! · FIREBOLT! · LIARIS FREESE! · ARGONAUT! · FIREBOLT BARRAGE! · HERO'S DESCENT! | ARGONAUT: FIREBOLT! |
+| ★1 | ARGONAUT: HERO'S WISH | Chuông khổng lồ ngân sau lưng boss; thỏ trắng hóa vệt sáng phóng qua, dao Hestia tím rạch một đường dọc cả màn; hồi chuông thứ hai mới làm vết chém mở toang | HESTIA KNIFE! · FIREBOLT! · LIARIS FREESE! · ARGONAUT! · FIREBOLT BARRAGE! · HERO'S DESCENT! | ARGONAUT: FIREBOLT! |
 | ★2 | FIREBOLT | Firebolt: sét lửa bắn ra không niệm chú, tám tia gãy góc nhanh như điện | RABBIT RUSH! · USHIWAKAMARU! | FASTEST LEVEL-UP! |
 | ★3 | ARGONAUT: ONE SECOND CHARGE | Argonaut một giây: chuông trắng lắc trên đầu, hạt sáng gom, một cú dao dài hơn cả màn | HESTIA'S BLUE RIBBON! · WHITE FLAME LIFT! | AIZ IS WATCHING! |
 | ★4 | ARGONAUT: HERO'S WISH (ASCENDED) | Anh hùng: chú thỏ trắng nhỏ đối mặt bóng ngưu đầu đen khổng lồ, chuông lớn ngân, lửa sét trắng xuyên thành chữ thánh | DOUBLE FIREBOLT! · MINOTAUR'S HORN FALLS! | I WANT TO BE A HERO! |
@@ -1071,7 +1071,7 @@ Trường phái: stars. Màu chính: #c3c9d6. Dấu ấn: Quyển sách mở và
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | DEMON KING OF SALVATION | Light breaks through from above: a sun opens at the top and a fan of shafts converges on the mark, pulsing, while a sigil burns on the floor; then the fan folds shut. | UNBREAKABLE FAITH! · OMNISCIENT READER'S VIEWPOINT! · FOURTH WALL! · STORY: KING OF A KINGLESS WORLD! · WAY OF THE WIND! · DEMON KING OF SALVATION! | THE OLDEST DREAM! |
+| ★1 | DEMON KING OF SALVATION | Cả cảnh truyện hiện thành một trang giấy khổng lồ sau lưng boss; thanh kiếm gãy rạch chéo một đường, trang giấy xé làm đôi, chữ rơi lả tả khỏi trang | UNBREAKABLE FAITH! · OMNISCIENT READER'S VIEWPOINT! · FOURTH WALL! · STORY: KING OF A KINGLESS WORLD! · WAY OF THE WIND! · DEMON KING OF SALVATION! | THE OLDEST DREAM! |
 | ★2 | DEMON KING: SALVATION | Quỷ Vương Cứu Rỗi: một bên sừng một bên hào quang, cánh đen trắng, trang sách đóng sập | BOOKMARK ACTIVATED! · ELECTRIFICATION STEP! | PAID CHAPTER! |
 | ★3 | CONSTELLATION: INVOCATION | Triệu hồi chòm sao: hàng chục vì sao gửi thông báo, dòng chữ vàng cuốn quanh boss, tài trợ rơi như mưa xu | LIE DETECTION! · INCARNATION RISES! | TS123! |
 | ★4 | DEMON KING OF SALVATION (ASCENDED) | Giấc mơ xưa nhất: tàu điện ngầm băng qua chân trời, cuốn sách khổng lồ mở ra, chữ thoát khỏi trang xếp thành thanh kiếm gãy và đâm xuống | LAST-MINUTE SACRIFICE! · SUBWAY LINE 3! | THIS IS THAT STORY! |
@@ -1104,7 +1104,7 @@ Trường phái: stars. Màu chính: #38b000. Dấu ấn: Lá bài Ace xanh vớ
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | THE ACE: ALL ABILITIES | Concentric pressure rings pulse in from the edges, a blue-white core pulses three times, and the floor lifts in a ring of cracks. | ABILITY COPY! · GREEN PULSE! · KING'S MIMIC! · ABILITY NULLIFY! · SHOCKWAVE! · COPY: SUPERNOVA! | ACE: OVERLOAD! |
+| ★1 | THE ACE: ALL ABILITIES | Bốn năng lực chép được lao vào từ bốn góc: vuốt lửa, mũi băng, tia sét, lưỡi tím; gặp nhau ở boss rồi dấu Ace xanh dập xuống, nền sân bật lên thành bậc | ABILITY COPY! · GREEN PULSE! · KING'S MIMIC! · ABILITY NULLIFY! · SHOCKWAVE! · COPY: SUPERNOVA! | ACE: OVERLOAD! |
 | ★2 | ACE: WHISPER | Thì thầm: khung hình tối, chỉ đôi mắt vàng mở; năm bóng năng lực bị hút vào mắt rồi trả lại | CRIPPLE'S LUNCHBOX! · PASSIVE AMPLIFIED! | UNORDINARY! |
 | ★3 | ACE: SHATTERING FIST | Nắm đấm vỡ vụn: mặt nạ thường dân nứt, cú đấm xanh lá đập, không khí vỡ như gương xanh | FOUR ABILITIES AT ONCE! · JOKER MASK RISES! | NEW BOSTIN'S KING! |
 | ★4 | THE ACE: ALL ABILITIES (ASCENDED) | Ace tất cả năng lực: năm lá bài mở hình quạt, mỗi lá phóng một nguyên tố, lá Ace xanh úp xuống nghiền | SERA'S TIME, BORROWED! · WELLSTON ROOF BREAKS! | I AM A HIGH-TIER! |

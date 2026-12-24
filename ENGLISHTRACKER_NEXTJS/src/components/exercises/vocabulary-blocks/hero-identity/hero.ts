@@ -66,10 +66,10 @@ export const HERO: Record<string, HeroIdentityData> = {
       t('drillSpin', 'GUNHEAD MARTIAL ARTS!', c('fistRush', { fit: 0.5 }), c('gravityHeroMark')),
       t('slashDown', 'RELEASE!', c('gravityHeroStrike', { opts: { g: 'fall' } }), c('gravityHeroMark'), c('boulder', { at: 'sky', motion: 'drop', palette: 'stone', layer: 'back' })),
       t('uppercut', 'GRAVITY LIFT!', c('gravityHeroStrike', { opts: { g: 'rise' } }), c('gravityHeroMark'), c('tractorBeam', { fit: 0.55, layer: 'back' })),
-      t('aerialRave', 'METEOR SHOWER!', c('gravityHeroStrike', { opts: { g: 'cross' } }), c('gravityHeroMark'), c('shootingStars', { layer: 'back', at: 'screen', fit: 0.6 })),
+      t('aerialRave', 'METEOR SHOWER!', c('gravityHeroStrike', { opts: { g: 'cross' } }), c('meteorRain', { at: 'floor', fit: 0.55 }), c('gravityHeroMark')),
       t('heelDrop', 'COMET HOME RUN!', c('gravityHeroStrike', { opts: { g: 'back' } }), c('gravityHeroMark'), c('boulder', { at: 'sky', motion: 'drop', palette: 'stone', layer: 'back' })),
     ],
-    finisher: fin('METEOR SHOWER: RELEASE!', c('gravityHeroStrike', { opts: { g: 'cross', v: 2 } }), c('gravityHeroMark', { opts: { grow: 1 } }), c('tractorBeam', { fit: 0.65, layer: 'back' })),
+    finisher: fin('METEOR SHOWER: RELEASE!', c('gravityHeroFinish'), c('gravityHeroMark')),
     stars: [
       star(0, 4,
         t('thrust', 'PINK FINGERTIPS!', c('gravityHeroStrike', { opts: { g: 'low', v: 2 } }), c('gravityHeroMark'), c('tractorBeam', { layer: 'back' })),

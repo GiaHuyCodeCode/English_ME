@@ -14,7 +14,7 @@ import { Painter } from '../lib/pixelfx/core/painter.js';
 const camel = (id) => id.replace(/_(\w)/g, (_, ch) => ch.toUpperCase());
 const ids = Object.keys(HERO_IDENTITY).filter((id) => heroes[camel(id) + 'Mark']);
 const STARS = [1, 2, 3, 4];
-const ownOf = (id) => new Set(Object.keys(heroes).filter((fx) => new RegExp(`^${camel(id)}(Mark|Strike|Star\\d)$`).test(fx)));
+const ownOf = (id) => new Set(Object.keys(heroes).filter((fx) => new RegExp(`^${camel(id)}(Mark|Strike|Finish|Star\\d)$`).test(fx)));
 const payoffOf = (id, star) => heroUltiAt(id, star).phases.filter((p) => !p.aftershock).at(-1).fx;
 const blowsOf = (kit) => [...kit.techniques, kit.finisher];
 const shown = (cue) => STRUCK_BY[cue.fx] ?? cue.fx;

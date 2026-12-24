@@ -177,3 +177,32 @@ export function hero(id, def) {
   for (const star of [1, 2, 3, 4]) if (def["u" + star]) { const [desc, d, fn] = def["u" + star]; ultis[star] = make(`${id} star ${star}`, desc, { tags: ["ultimate"], d, size: [240, 180], origin: [120, 112] }, own(fn)); }
   return { mark, strike, ultis };
 }
+
+/** A filled shape like P, laid out on the screen first: a turned outline with many points then costs no more than an upright one. */
+export function S(pts, c, k = 1) {
+  if (p.sn === 0) return P(pts, c, k);
+  const to = pts.map(([x, y]) => [p.toX(x, y), p.toY(x, y)]), keep = [p.tx, p.ty, p.fx, p.cs, p.sn, p.k, p.cut];
+  p.tx = 0; p.ty = 0; p.fx = 1; p.cs = 1; p.sn = 0; p.k = 1; p.cut = 0;
+  P(to, c, k);
+  [p.tx, p.ty, p.fx, p.cs, p.sn, p.k, p.cut] = keep;
+}
+
+/**
+ * A hero's first-star ultimate and the blow that closes an ordinary combo, for the heroes in first-star.js. Both have a
+ * layer behind the target (`back`) and one in front of it. `tell` is the ultimate's wind-up: the same effect asked for
+ * with { tell: 1 }, played before the payoff so the arena falls quiet between the two.
+ */
+let extra = 5900;
+export function firstStar(id, def, { tell, ult, fin }) {
+  const own = (fn) => run((o) => { art = def; fn(o); });
+  const make = (name, desc, opt, front, back) => {
+    const o = { ...opt, seed: ++extra }, m = sig(name, desc, o, own(front));
+    if (back) m.drawBack = sig(name, desc, o, own(back)).draw;
+    return m;
+  };
+  const star1 = make(id + " star 1", ult.is, { tags: ["ultimate"], d: ult.d, size: [240, 180], origin: [120, 112] },
+    (o) => (o.tell ? tell(o) : ult.front(o)), (o) => { if (!o.tell) ult.back(o); });
+  star1.meta.options.tell = 0;
+  const finish = make(id + " finish", fin.is, { tags: ["finisher"], d: fin.d, size: [200, 150], origin: [100, 88] }, fin.front, fin.back);
+  return { star1, finish };
+}
