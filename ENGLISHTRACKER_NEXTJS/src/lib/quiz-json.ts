@@ -9,7 +9,7 @@ const QUIZ_KEYS = ['title', 'passage', 'options', 'questions'];
 const QUESTION_KEYS = ['id', 'kind', 'question', 'options', 'answer', 'accept', 'explanation', 'hint', 'translation', 'knowledgeArea', 'evidence'];
 
 /** IELTS statement questions: the teacher writes only the kind, the options are always these. */
-const FIXED_OPTIONS: Record<string, string[]> = {
+export const FIXED_OPTIONS: Record<string, string[]> = {
   tfng: ['True', 'False', 'Not Given'],
   ynng: ['Yes', 'No', 'Not Given'],
 };
@@ -56,7 +56,7 @@ const NUMERAL = /^\(?([ivx]+)\s*[.):]\s*/i;
 const numeralOf = (option: string) => option.match(NUMERAL)?.[1].toLowerCase();
 
 /** The letter of the right option; `answer` is an option's text or a letter. */
-function readAnswer(answer: string, options: string[], label: string, warnings: string[]): string {
+export function readAnswer(answer: string, options: string[], label: string, warnings: string[]): string {
   const typedLetter = answer.match(/^\(?([a-z])\s*[.):]?$/i)?.[1].toUpperCase();
   const byLetter = typedLetter ? typedLetter.charCodeAt(0) - 65 : -1;
   const find = (match: (o: string, i: number) => boolean) => options.findIndex(match);

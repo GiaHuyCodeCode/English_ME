@@ -5,7 +5,7 @@ import { CheckCircle2, Headphones, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
+import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { gradeComprehension } from '@/lib/listening-questions';
 import type { DictationSentence, QuizQuestion } from '@/lib/types';
@@ -23,7 +23,7 @@ export function ComprehensionStage({
   plays: number;
   onFinish: (answers: Record<number, string>) => void;
 }) {
-  const { playWhole, stop, isPlaying, source } = useSentenceAudio();
+  const { playWhole, stop, isPlaying, source, blocked } = useSentenceAudio();
   const [used, setUsed] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
@@ -34,8 +34,7 @@ export function ComprehensionStage({
   const listen = () => {
     if (isPlaying) return stop();
     if (left <= 0) return;
-    setUsed((n) => n + 1);
-    playWhole(sentences, 1);
+    playWhole(sentences, 1, () => setUsed((n) => n + 1));
   };
 
   return (
@@ -50,6 +49,7 @@ export function ComprehensionStage({
           {isPlaying ? 'Dừng' : left <= 0 ? 'Hết lượt nghe' : plays === 0 ? 'Nghe cả đoạn' : `Nghe cả đoạn (còn ${left} lần)`}
         </Button>
         {source === 'device' && <DeviceVoiceNotice />}
+        {blocked && <AudioBlockedNotice video={Boolean(sentences[0]?.videoId)} button="Nghe cả đoạn" note={plays === 0 ? undefined : 'Lần này chưa bị trừ lượt nghe.'} />}
       </Card>
 
       {questions.map((q, i) => {

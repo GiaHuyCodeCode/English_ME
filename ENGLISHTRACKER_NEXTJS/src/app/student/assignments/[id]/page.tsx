@@ -3,7 +3,7 @@
 import { CoinsEarned } from '@/components/gacha/CoinsEarned';
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Info, Compass, Trophy } from 'lucide-react';
+import { Compass, Trophy } from 'lucide-react';
 import {
   getAssignment,
   getStudentSubmission,
@@ -43,7 +43,9 @@ import { LEGACY_REWRITE_PROMPT } from '@/lib/writing-json';
 import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
 import { BffRequestError } from '@/lib/api-client';
 import { generateUUID } from '@/lib/utils';
+import { createSubmitKey } from '@/lib/submit-key';
 import { GrammarPdfExercise } from '@/components/exercises/GrammarPdfExercise';
+import { PracticeNotice } from '@/components/ui/PracticeNotice';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { StudentPickerModal } from '@/components/ui/StudentPickerModal';
 import { Button } from '@/components/ui/button';
@@ -110,11 +112,13 @@ function ExercisePageContent() {
   const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
+  const [submitKey] = useState(() => createSubmitKey(generateUUID));
   const online = useOnlineStatus();
   // Decided once when the exercise opens, so a brief Wi-Fi drop mid-exercise never replaces it (answers would be lost).
   const blockedAtOpenRef = useRef<boolean | null>(null);
 
   const handleSavedSubmission = (sub: Submission) => {
+    submitKey.reset();
     setResult(sub);
     if (!isPractice) {
       const targetStudent = sub.studentName || currentStudent;
@@ -267,6 +271,7 @@ function ExercisePageContent() {
         answers: answers as { word: string; studentAnswer: string }[],
         overriddenWords,
         durationMs: Date.now() - startTimeRef.current,
+        idempotencyKey: submitKey.keyFor([answers, overriddenWords]),
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
@@ -392,6 +397,7 @@ function ExercisePageContent() {
         studentName: name,
         answers: answers as { questionId: number; studentAnswer: string }[],
         durationMs: Date.now() - startTimeRef.current,
+        idempotencyKey: submitKey.keyFor(answers),
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
@@ -434,6 +440,7 @@ function ExercisePageContent() {
         studentName: name,
         answer,
         durationMs: Date.now() - startTimeRef.current,
+        idempotencyKey: submitKey.keyFor(answer),
       });
       clearDraftText(writingDraftId(id, false), name);
       handleSavedSubmission(sub);
@@ -483,6 +490,7 @@ function ExercisePageContent() {
         assignmentId: id,
         studentName: name,
         durationMs: Date.now() - startTimeRef.current,
+        idempotencyKey: submitKey.keyFor('pdf'),
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
@@ -564,6 +572,7 @@ function ExercisePageContent() {
   };
 
   const handleReplayStage = () => {
+    submitKey.reset();
     setTypingStarted(true);
     setResult(null);
     setExistingResult(null);
@@ -614,10 +623,7 @@ function ExercisePageContent() {
           )}
 
           {isPractice && !result && (
-            <p className="flex items-start gap-2 text-sm text-secondary-foreground">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              Chế độ luyện tập tự do: kết quả hiển thị ngay nhưng không ghi vào bảng điểm chính thức.
-            </p>
+            <PracticeNotice />
           )}
 
           {!hasValidContent ? (

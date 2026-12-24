@@ -10,7 +10,7 @@ import type { DictationSentence } from '@/lib/types';
 export function useSentenceAudio() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [source, setSource] = useState<'file' | 'device' | null>(null);
-  /** The browser would not start the video by itself; the learner has to tap play. */
+  /** Nothing was heard, mostly because the browser wants a tap first; the learner has to play it again. */
   const [blocked, setBlocked] = useState(false);
   const turn = useRef(0);
 
@@ -22,7 +22,7 @@ export function useSentenceAudio() {
     setIsPlaying(false);
   }, []);
 
-  const start = useCallback((clip: Clip | null, text: string, rate: number, onEnd?: (reason: ClipEnd) => void) => {
+  const start = useCallback((clip: Clip | null, text: string, rate: number, onEnd?: (reason: ClipEnd) => void, onStart?: () => void) => {
     const mine = ++turn.current;
     const current = () => turn.current === mine;
     getClipPlayer().stop();
@@ -37,12 +37,23 @@ export function useSentenceAudio() {
     };
     const readAloud = () => {
       setSource('device');
-      audioManager.speak(text, rate, undefined, undefined, undefined, undefined, () => finish('ended'));
+      let heard = false;
+      const begin = () => {
+        if (!current()) return;
+        heard = true;
+        onStart?.();
+      };
+      audioManager.speak(text, rate, undefined, undefined, undefined, begin, () => {
+        if (current() && !heard) setBlocked(true);
+        finish('ended');
+      });
     };
     if (!clip) return readAloud();
     const events = {
       onStart: () => {
-        if (current()) setSource('file');
+        if (!current()) return;
+        setSource('file');
+        onStart?.();
       },
       onEnd: (reason: ClipEnd) => {
         if (!current()) return;
@@ -72,10 +83,11 @@ export function useSentenceAudio() {
       start(sentenceClip(sentence), sentence.sayAs || sentence.text, rate, onEnd),
     [start],
   );
+  /** `onStart` is called once the learner can hear it. */
   const playWhole = useCallback(
-    (sentences: DictationSentence[], rate = 1) => {
+    (sentences: DictationSentence[], rate = 1, onStart?: () => void) => {
       const clip = wholeClip(sentences);
-      if (clip) start(clip, sentences.map((s) => s.sayAs || s.text).join(' '), rate);
+      if (clip) start(clip, sentences.map((s) => s.sayAs || s.text).join(' '), rate, undefined, onStart);
     },
     [start],
   );
