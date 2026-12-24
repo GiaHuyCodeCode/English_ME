@@ -1,4 +1,5 @@
 import { isFuzzyMatch } from './domain-utils';
+import { readRules } from './grammar-json';
 import { bestAnswer } from './sentence-scoring';
 import type { Assignment, LessonKind, QuizAnswerResult, QuizQuestion, RewriteAnswerResult, Submission, VocabAnswerResult, VocabKeyword, WritingEssay } from './types';
 
@@ -119,5 +120,8 @@ export const hasEssay = (assignment: Pick<Assignment, 'type' | 'questions'>): bo
 export const isSpeakingLesson = (assignment: Pick<Assignment, 'questions'>): boolean =>
   Array.isArray(assignment.questions) && assignment.questions.some((q) => q.essay?.speak);
 
-export const lessonKind = (assignment: Pick<Assignment, 'type' | 'questions'>): LessonKind =>
-  assignment.type === 'rewrite_vocab' && isSpeakingLesson(assignment) ? 'free_speaking' : assignment.type;
+export function lessonKind(assignment: Pick<Assignment, 'type' | 'questions' | 'passage'>): LessonKind {
+  if (assignment.type === 'rewrite_vocab' && isSpeakingLesson(assignment)) return 'free_speaking';
+  if (assignment.type === 'multiple_choice' && readRules(assignment.passage)) return 'grammar_lesson';
+  return assignment.type;
+}

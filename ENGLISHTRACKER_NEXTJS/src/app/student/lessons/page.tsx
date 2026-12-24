@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, MessageCircle, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
+import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, NotebookText, MessageCircle, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
 import { getAssignments, hydrateFromBackend, seedIfEmpty, type Assignment } from '@/lib/local-store';
 import type { LessonKind } from '@/lib/types';
 import { countAssignmentItems, getPracticeHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -19,6 +19,7 @@ const categories = [
   { type: 'repetition', title: 'Ôn tập lặp lại', task: 'Ôn các từ trong bài theo nhiều cách ghi nhớ.', Icon: RefreshCw },
   { type: 'vocab_context', title: 'Từ vựng ngữ cảnh', task: 'Đọc đoạn văn và điền từ đúng vào ngữ cảnh.', Icon: ScrollText },
   { type: 'multiple_choice', title: 'Trắc nghiệm tự luyện', task: 'Luyện trả lời câu hỏi và xem giải thích.', Icon: ListChecks },
+  { type: 'grammar_lesson', title: 'Ngữ pháp', task: 'Đọc quy tắc rồi làm bài tập.', Icon: NotebookText },
   { type: 'rewrite_vocab', title: 'Luyện viết', task: 'Viết câu, đoạn văn hoặc bài luận bằng tiếng Anh.', Icon: PencilLine },
   { type: 'free_speaking', title: 'Nói tự do', task: 'Trả lời câu hỏi bằng lời của bạn.', Icon: MessageCircle },
   { type: 'dictation', title: 'Nghe chép', task: 'Nghe câu tiếng Anh rồi gõ lại nội dung.', Icon: Headphones },

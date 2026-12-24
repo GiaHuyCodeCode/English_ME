@@ -589,7 +589,11 @@ public class SubmissionService {
                             .filter(i -> qId.equals(String.valueOf(i.getOrDefault("questionId", i.getOrDefault("id", "")))))
                             .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
                             .findFirst().orElse("");
-                    boolean ok = "gap".equals(q.get("kind")) ? gapAnswerMatches(q, studentAns) : studentAns.trim().equalsIgnoreCase(ans.trim());
+                    boolean ok = switch (String.valueOf(q.get("kind"))) {
+                        case "gap" -> gapAnswerMatches(q, studentAns);
+                        case "fix", "order" -> GrammarLesson.answerMatches(q, studentAns);
+                        default -> studentAns.trim().equalsIgnoreCase(ans.trim());
+                    };
                     if (ok) correct++;
                     else wrongAreas.merge(area, 1, Integer::sum);
 

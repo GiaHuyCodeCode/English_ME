@@ -70,3 +70,11 @@ export function bestAnswer(typed: string, answer: string, accept: string[] = [])
   }
   return best;
 }
+
+/** "She's seen" is "she has", but "she's a cook" is not. */
+const S_IS_HAS = /\b(it|he|she|that|there|what|where|who|how|here|when)['\u2019\u2018`\u00b4]s(?!\s+(?:an?|the)\b)\b/gi;
+
+/** All words right, for a sentence to correct or to put in order. */
+export function sentenceMatches(typed: string, answer: string, accept?: string[]): boolean {
+  return [typed, typed.replace(S_IS_HAS, '$1 has')].some((t) => bestAnswer(t, answer, accept).accuracy === 100);
+}

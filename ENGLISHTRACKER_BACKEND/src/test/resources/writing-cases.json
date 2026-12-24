@@ -17,6 +17,20 @@
     { "typed": "", "answer": "I wake up.", "accuracy": 0 },
     { "typed": "?!", "answer": "I wake up.", "accuracy": 0 }
   ],
+  "exact": [
+    { "typed": "she has seen it", "answer": "She has seen it.", "ok": true },
+    { "typed": "She’s seen it.", "answer": "She has seen it.", "ok": true },
+    { "typed": "She's late.", "answer": "She is late.", "ok": true },
+    { "typed": "She's a cat.", "answer": "She has a cat.", "ok": false },
+    { "typed": "She have seen it.", "answer": "She has seen it.", "ok": false },
+    { "typed": "She has seen", "answer": "She has seen it.", "ok": false },
+    { "typed": "He hasn't gone", "answer": "He has not gone.", "ok": true },
+    { "typed": "It's lost its tail", "answer": "It has lost its tail.", "ok": true },
+    { "typed": "It has lost it's tail", "answer": "It has lost its tail.", "ok": false },
+    { "typed": "Yesterday, I went home.", "answer": "I went home yesterday.", "accept": ["Yesterday I went home."], "ok": true },
+    { "typed": "home I went yesterday", "answer": "I went home yesterday.", "accept": ["Yesterday I went home."], "ok": false },
+    { "typed": "", "answer": "I went home.", "ok": false }
+  ],
   "keywords": [
     { "text": "This is good.", "word": "go", "found": false },
     { "text": "Let's GO!", "word": "go", "found": true },

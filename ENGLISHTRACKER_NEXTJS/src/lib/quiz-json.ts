@@ -1,3 +1,4 @@
+import { sentenceAccuracy, sentenceMatches } from './sentence-scoring';
 import type { QuizQuestion } from './types';
 
 export type ParsedQuiz = { title: string; passage: string; questions: QuizQuestion[]; warnings: string[] };
@@ -18,6 +19,9 @@ const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
 const has = (v: unknown) => v !== undefined && v !== null && v !== '';
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** A question without options: its `answer` is the text itself. */
+export const isTyped = (q: Pick<QuizQuestion, 'kind'>) => q.kind === 'gap' || q.kind === 'fix' || q.kind === 'order';
 
 export const optionLetter = (index: number) => String.fromCharCode(65 + index);
 
@@ -48,7 +52,46 @@ export function gapAnswerMatches(q: Pick<QuizQuestion, 'answer' | 'accept'>, typ
 
 export function quizAnswerMatches(q: Pick<QuizQuestion, 'kind' | 'answer' | 'accept'>, given: string): boolean {
   if (q.kind === 'gap') return gapAnswerMatches(q, given);
+  if (isTyped(q)) return sentenceMatches(given, q.answer, q.accept);
   return Boolean(given.trim()) && same(given.trim(), (q.answer ?? '').trim());
+}
+
+/** Usual first words of a sentence: their capital would give the start away. Names keep theirs. */
+const FIRST_WORD = /^(?:he|she|it|we|you|they|an?|the|this|that|these|those|there|my|your|his|her|its|our|their|am|is|are|was|were|do|does|did|have|has|had|can|could|will|would|shall|should|may|might|must|what|where|when|why|who|whose|which|how|if|please|not|never|some|many|most|all)(?:n?['\u2019][a-z]+)?$/i;
+
+/** The words of an `order` question, shuffled the same way every time and never into a right answer. */
+export function orderWords(q: Pick<QuizQuestion, 'id' | 'kind' | 'answer' | 'accept'>): string[] {
+  const words = q.answer.trim().replace(/[ .!?]+$/, '').split(/\s+/);
+  words[0] = words[0].replace(FIRST_WORD, (w) => w.toLowerCase());
+  let seed = Array.from(`${q.id}:${q.answer}`).reduce((sum, c) => (Math.imul(sum, 31) + c.charCodeAt(0)) >>> 0, 7);
+  for (let tries = 0; tries < 50; tries++) {
+    for (let i = words.length - 1; i > 0; i--) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const j = Math.floor((seed / 2 ** 32) * (i + 1));
+      [words[i], words[j]] = [words[j], words[i]];
+    }
+    if (!quizAnswerMatches(q, words.join(' '))) break;
+  }
+  return words;
+}
+
+/** What learners read when the teacher wrote no "question" for the words. */
+const orderPrompt = (answer: string) => `Sắp xếp các từ thành câu ${answer.trim().endsWith('?') ? 'hỏi ' : ''}đúng.`;
+
+/** Problems in a sentence to correct (`fix`) or to put in order (`order`). Same checks as GrammarLesson.java, and a few more. */
+function checkSentence(q: QuizQuestion, label: string, warnings: string[]): void {
+  const answers = [q.answer, ...(q.accept ?? [])];
+  if (answers.some((a) => !sentenceAccuracy(a, a))) throw new Error(`${label}: "answer" và "accept" phải có chữ.`);
+  if (q.kind === 'fix') {
+    if (quizAnswerMatches(q, q.question)) throw new Error(`${label}: câu trong "question" đã được tính là đúng. Hãy viết câu sai ở "question", câu đúng ở "answer". Máy không phân biệt chữ hoa và dấu câu.`);
+    const short = answers.join(' ').match(/\b(?:it|he|she|that|there|what|where|who|how|here|when)['\u2019]s\b/i)?.[0];
+    if (short) warnings.push(`${label}: máy hiểu "${short}" trong đáp án là "is". Nếu ý của thầy/cô là "has", hãy viết đầy đủ.`);
+    return;
+  }
+  const sorted = (s: string) => s.toLowerCase().replace(/[.,!?;:]/g, '').split(/\s+/).filter(Boolean).sort().join(' ');
+  if (q.answer.trim().split(/\s+/).length < 3 || quizAnswerMatches(q, orderWords(q).join(' '))) throw new Error(`${label}: "answer" cần ít nhất 3 từ khác nhau để xếp.`);
+  const other = q.accept?.find((a) => sorted(a) !== sorted(q.answer));
+  if (other) throw new Error(`${label}: câu "${other}" trong "accept" phải dùng đúng các từ của "answer".`);
 }
 
 /** The number of an IELTS heading: "iv" in "iv. The cost" or "(iv) The cost". */
@@ -102,25 +145,29 @@ function readOptions(raw: unknown, label: string, saved: QuizQuestion[], warning
   return options;
 }
 
-function parseQuestion(raw: unknown, index: number, shared: string[] | undefined, saved: QuizQuestion[], warnings: string[]): Omit<QuizQuestion, 'id'> {
+function parseQuestion(raw: unknown, index: number, shared: string[] | undefined, saved: QuizQuestion[], warnings: string[], id: number, grammar: boolean): QuizQuestion {
   const label = `Câu ${index + 1}`;
   if (!isObject(raw)) throw new Error(`${label} không phải là đối tượng JSON.`);
-  const question = str(raw.question);
   const answer = typeof raw.answer === 'boolean' ? String(raw.answer) : str(raw.answer);
+  const sentence = grammar && (raw.kind === 'fix' || raw.kind === 'order') ? raw.kind : undefined;
+  const question = str(raw.question) || (sentence === 'order' ? orderPrompt(answer) : '');
   const gap = raw.kind === 'gap';
   const fixed = typeof raw.kind === 'string' && Object.hasOwn(FIXED_OPTIONS, raw.kind) ? FIXED_OPTIONS[raw.kind] : undefined;
   if (!question) throw new Error(`${label} thiếu "question".`);
   if (!answer || (gap && !normalizeGapAnswer(answer))) throw new Error(`${label} thiếu "answer".`);
-  if (has(raw.kind) && !gap && !fixed && raw.kind !== 'choice') warnings.push(`${label}: "kind" chỉ nhận "gap", "tfng" hoặc "ynng" nên câu này được xem là câu trắc nghiệm.`);
+  if (has(raw.kind) && !gap && !sentence && !fixed && raw.kind !== 'choice') warnings.push(`${label}: "kind" chỉ nhận ${grammar ? '"gap", "fix", "order"' : '"gap"'}, "tfng" hoặc "ynng" nên câu này được xem là câu trắc nghiệm.`);
 
   const rest = {
+    id,
     question,
     explanation: str(raw.explanation),
     ...Object.fromEntries(['hint', 'translation', 'knowledgeArea', 'evidence'].map((k) => [k, str(raw[k])]).filter(([, v]) => v)),
   };
-  if (gap) {
+  if (gap || sentence) {
     const accept = Array.isArray(raw.accept) ? raw.accept.map(str).filter(Boolean) : [];
-    return { ...rest, kind: 'gap', options: [], answer, ...(accept.length ? { accept } : {}) };
+    const q: QuizQuestion = { ...rest, kind: sentence ?? 'gap', options: [], answer, ...(accept.length ? { accept } : {}) };
+    if (sentence) checkSentence(q, label, warnings);
+    return q;
   }
   if (fixed) {
     const right = fixed.findIndex((o) => same(o, answer) || same(o.replace(/[a-z ]/g, ''), answer));
@@ -134,9 +181,10 @@ function parseQuestion(raw: unknown, index: number, shared: string[] | undefined
 }
 
 /** Past submissions point at question ids, so a unique id that is already there never changes. */
-function questionIds(questions: Json[]): (string | number)[] {
+function questionIds(questions: unknown[]): (string | number)[] {
   const used = new Set<string>();
-  const kept = questions.map((q) => {
+  const kept = questions.map((raw) => {
+    const q: Json = isObject(raw) ? raw : {};
     const id = typeof q.id === 'string' ? q.id.trim() : q.id;
     if ((typeof id !== 'string' && typeof id !== 'number') || id === '' || used.has(String(id))) return undefined;
     used.add(String(id));
@@ -152,26 +200,48 @@ function questionIds(questions: Json[]): (string | number)[] {
   });
 }
 
-/** Reads the quiz JSON: a list of questions, or `{ title, passage, questions }`. Throws a message for the teacher. `saved`: see `readOptions`. */
-export function parseQuizJson(text: string, saved: QuizQuestion[] = []): ParsedQuiz {
+/** Where the JSON breaks, in the teacher's words. Browsers name the line, a position, or (Chrome, for a stray character) neither. */
+function syntaxError(text: string, message: string): Error {
+  const at = message.match(/position (\d+)/);
+  let line = Number(message.match(/line (\d+)/)?.[1]) || (at ? text.slice(0, Number(at[1])).split('\n').length : 0);
+  if (!line && message.startsWith('Unexpected token')) {
+    const rows = text.split('\n');
+    // Cut off before the stray character, the JSON is only unfinished and gives another message.
+    line = 1 + rows.findIndex((_, i) => {
+      try {
+        JSON.parse(rows.slice(0, i + 1).join('\n'));
+        return false;
+      } catch (e) {
+        return (e as Error).message.startsWith('Unexpected token');
+      }
+    });
+  }
+  return new Error(line ? `JSON sai cú pháp ở dòng ${line} hoặc ngay trước đó. Hãy xem lại dấu phẩy, dấu ngoặc và dấu nháy kép.` : `JSON sai cú pháp: ${message}`);
+}
+
+/**
+ * Reads the quiz JSON: a list of questions, or `{ title, passage, questions }`. Throws a message for the teacher. `saved`: see `readOptions`.
+ * `grammar`: the quiz part of a grammar lesson, which has `rules` instead of `passage` and more kinds of question.
+ */
+export function parseQuizJson(text: string, saved: QuizQuestion[] = [], grammar = false): ParsedQuiz {
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch (e) {
-    throw new Error(`JSON sai cú pháp: ${(e as Error).message}`);
+    throw syntaxError(text, (e as Error).message);
   }
   const quiz: Json = Array.isArray(json) ? { questions: json } : isObject(json) ? json : {};
   if (!Array.isArray(quiz.questions) || quiz.questions.length === 0) throw new Error('JSON phải có "questions" là mảng không rỗng.');
+  if (!grammar && has(quiz.rules)) throw new Error('Bài có "rules" là bài ngữ pháp. Hãy tạo bài này ở ô "Ngữ pháp".');
   if (has(quiz.passage) && typeof quiz.passage !== 'string') throw new Error('"passage" phải là một chuỗi. Xuống dòng bằng \\n.');
 
   const warnings: string[] = [];
   const raw = quiz.questions as unknown[];
   const shared = has(quiz.options) ? readOptions(quiz.options, '"options" chung', saved, warnings) : undefined;
-  const parsed = raw.map((q, i) => parseQuestion(q, i, shared, saved, warnings));
-  const ids = questionIds(raw as Json[]);
-  const questions = parsed.map((q, i) => ({ id: ids[i] as number, ...q }));
+  const ids = questionIds(raw);
+  const questions = raw.map((q, i) => parseQuestion(q, i, shared, saved, warnings, ids[i] as number, grammar));
 
-  const passage = str(quiz.passage);
+  const passage = grammar ? '' : str(quiz.passage);
   questions.forEach((q, i) => {
     if (!q.evidence) return;
     if (!passage) warnings.push(`Câu ${i + 1} có "evidence" nhưng bài chưa có "passage".`);
@@ -179,8 +249,8 @@ export function parseQuizJson(text: string, saved: QuizQuestion[] = []): ParsedQ
   });
 
   const ignored = new Set([
-    ...Object.keys(quiz).filter((k) => !QUIZ_KEYS.includes(k)),
-    ...(shared && (raw as Json[]).every((q, i) => has(q.options) || !isLettered(parsed[i])) ? ['options'] : []),
+    ...Object.keys(quiz).filter((k) => (grammar && k === 'passage') || !(QUIZ_KEYS.includes(k) || (grammar && k === 'rules'))),
+    ...(shared && (raw as Json[]).every((q, i) => has(q.options) || !isLettered(questions[i])) ? ['options'] : []),
     ...(raw as Json[]).flatMap((q) => Object.keys(q).filter((k) => !QUESTION_KEYS.includes(k))),
   ]);
   if (ignored.size) warnings.push(`Không dùng đến nên bỏ qua: ${Array.from(ignored, (k) => `"${k}"`).join(', ')}.`);
@@ -188,8 +258,8 @@ export function parseQuizJson(text: string, saved: QuizQuestion[] = []): ParsedQ
 }
 
 const fixedKind = (q: Pick<QuizQuestion, 'options'>) => Object.keys(FIXED_OPTIONS).find((k) => FIXED_OPTIONS[k].join('|') === (q.options ?? []).join('|'));
-/** A question whose options the teacher writes: not a gap, not True / False / Not Given. */
-const isLettered = (q: Pick<QuizQuestion, 'kind' | 'options'>) => q.kind !== 'gap' && !fixedKind(q);
+/** A question whose options the teacher writes: not typed, not True / False / Not Given. */
+const isLettered = (q: Pick<QuizQuestion, 'kind' | 'options'>) => !isTyped(q) && !fixedKind(q);
 export const sameOptions = (a: string[] | undefined, b: string[] | undefined) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
 
 /**
@@ -214,7 +284,7 @@ export function quizToJson({ title, passage, questions }: { title: string; passa
   // Usually the letter. Where that would be read as another option's text or numeral, the option is written out.
   const answerOf = (q: QuizQuestion) => {
     const letter = (q.answer ?? '').trim().toUpperCase();
-    if (q.kind === 'gap' || !/^[A-Z]$/.test(letter)) return q.answer;
+    if (isTyped(q) || !/^[A-Z]$/.test(letter)) return q.answer;
     const options = optionList(q.options);
     const text = options[letter.charCodeAt(0) - 65] ?? '';
     const readsBack = (answer: string) => {
@@ -232,13 +302,13 @@ export function quizToJson({ title, passage, questions }: { title: string; passa
       passage: passage || undefined,
       options: shared,
       questions: questions.map((q) => {
-        const fixed = q.kind === 'gap' ? undefined : fixedKind(q);
+        const fixed = isTyped(q) ? undefined : fixedKind(q);
         const fixedAnswer = fixed && FIXED_OPTIONS[fixed][(q.answer ?? '').charCodeAt(0) - 65];
         return {
           id: plainIds ? undefined : q.id,
-          kind: q.kind === 'gap' ? 'gap' : fixed,
-          question: q.question,
-          options: q.kind === 'gap' || fixed || sameOptions(q.options, shared) ? undefined : q.options,
+          kind: isTyped(q) ? q.kind : fixed,
+          question: q.kind === 'order' && q.question === orderPrompt(q.answer) ? undefined : q.question,
+          options: isTyped(q) || fixed || sameOptions(q.options, shared) ? undefined : q.options,
           answer: fixedAnswer || answerOf(q),
           accept: q.accept?.length ? q.accept : undefined,
           explanation: q.explanation || undefined,
@@ -356,5 +426,24 @@ export const MATCHING_JSON_SAMPLE = `{
   "questions": [
     { "question": "Đoạn 1", "answer": "The first shop" },
     { "question": "Đoạn 2", "answer": "B" }
+  ]
+}`;
+
+/** Part 6: a text with gaps, one of them for a whole sentence. Part 5 is a plain quiz with four options. */
+export const TOEIC_JSON_SAMPLE = `{
+  "title": "R3 - TOEIC Part 6",
+  "passage": "Dear customers,\\n\\nOur store [1] on Monday because of a holiday. [2] We will open again on Tuesday at 9 a.m.",
+  "questions": [
+    {
+      "question": "Chỗ trống [1]",
+      "options": ["close", "closing", "will be closed", "has closed"],
+      "answer": "will be closed",
+      "explanation": "Việc sẽ xảy ra và cửa hàng được đóng, nên dùng will be + V3."
+    },
+    {
+      "question": "Chỗ trống [2]",
+      "options": ["We are sorry for the trouble.", "The food was very good.", "He works here.", "Please send your photo."],
+      "answer": "We are sorry for the trouble."
+    }
   ]
 }`;

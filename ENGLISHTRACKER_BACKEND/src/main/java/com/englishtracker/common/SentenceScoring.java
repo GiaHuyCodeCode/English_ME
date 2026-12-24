@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Scores a sentence the learner wrote against the lesson's answers, word by word.
@@ -19,6 +20,10 @@ public final class SentenceScoring {
     /** Words where 's is read as "is"; elsewhere it is a possessive and stays part of the word. */
     private static final Set<String> S_IS_VERB = Set.of("it", "he", "she", "that", "there", "what", "where", "who", "how", "here", "when");
 
+    /** "She's seen" is "she has", but "she's a cook" is not. */
+    private static final Pattern S_IS_HAS = Pattern.compile(
+            "\\b(it|he|she|that|there|what|where|who|how|here|when)['’‘`´]s(?!\\s+(?:an?|the)\\b)\\b", Pattern.CASE_INSENSITIVE);
+
     private SentenceScoring() {}
 
     /** `model` is the accepted answer closest to what was typed. */
@@ -31,6 +36,12 @@ public final class SentenceScoring {
             if (accuracy > best.accuracy()) best = new Best(accuracy, other);
         }
         return best;
+    }
+
+    /** All words right, for a sentence to correct or to put in order. */
+    public static boolean matches(String typed, String answer, List<String> accept) {
+        return best(typed, answer, accept).accuracy() == 100
+                || best(S_IS_HAS.matcher(typed).replaceAll("$1 has"), answer, accept).accuracy() == 100;
     }
 
     static int accuracy(String typed, String target) {

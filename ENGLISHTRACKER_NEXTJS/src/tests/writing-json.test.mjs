@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { CONTEXT_JSON_SAMPLE, contextToJson, IMAGE_PLACEHOLDER, IELTS_JSON_SAMPLE, LEGACY_REWRITE_PROMPT, parseContextJson, parseRewriteJson, putImage, REWRITE_PROMPT, rewriteToJson, SENTENCES_JSON_SAMPLE, SPEAKING_IELTS_JSON_SAMPLE, SPEAKING_TOEIC_JSON_SAMPLE, TOEIC_JSON_SAMPLE } from '../lib/writing-json.ts';
 import { essayCompletion, gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, lessonKind, meaningMatches, passageParts, wordCount } from '../lib/writing-grade.ts';
 import { essaysToMark, halfBand, ieltsCriteria, markMax, markText, meanBand, partLabel, savedMarks, selfCheckList } from '../lib/writing-marks.ts';
-import { bestAnswer } from '../lib/sentence-scoring.ts';
+import { bestAnswer, sentenceMatches } from '../lib/sentence-scoring.ts';
 import { alignDictation } from '../lib/dictation-scoring.ts';
 import { countAssignmentItems, estimateDurationMinutes, getGameTemplate } from '../lib/quest-map.ts';
 import { getTypeLabel } from '../lib/copy.ts';
@@ -29,6 +29,7 @@ test('writing is graded like the server', () => {
     // The words shown as right or wrong come from alignDictation: a full score must never show a mistake.
     if (c.accuracy === 100) assert.ok(alignDictation(best.model, c.typed).perfect, JSON.stringify(c));
   }
+  for (const c of cases.exact) assert.equal(sentenceMatches(c.typed, c.answer, c.accept), c.ok, JSON.stringify(c));
   for (const c of cases.keywords) assert.equal(gradeKeywords([{ word: c.word, answer: '' }], c.text).score, c.found ? 100 : 0, JSON.stringify(c));
   for (const c of cases.meanings) assert.equal(meaningMatches({ word: 'x', answer: c.answer, accept: c.accept }, c.typed), c.ok, JSON.stringify(c));
   for (const c of cases.essays) assert.deepEqual([wordCount(c.text), essayCompletion(c, c.text, c.seconds)], [c.count, c.accuracy], JSON.stringify(c));

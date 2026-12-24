@@ -111,6 +111,7 @@ const GAME_ROOMS: Record<LessonKind, { template: GameTemplate; label: string }> 
   vocab_context: { template: 'battle', label: 'Trang Sách Thất Lạc' },
   rewrite_vocab: { template: 'battle', label: 'Bàn Biên Tập' },
   free_speaking: { template: 'sound', label: 'Bục Phát Biểu' },
+  grammar_lesson: { template: 'battle', label: 'Bàn Ngữ Pháp' },
   vocabulary: { template: 'battle', label: 'Kệ Thẻ Từ' },
   repetition: { template: 'chest', label: 'Trạm Ôn Lặp Lại' },
   grammar: { template: 'chest', label: 'Bàn Tư Liệu' },

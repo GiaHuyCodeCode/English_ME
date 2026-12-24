@@ -22,6 +22,7 @@ const instructions: Record<LessonKind, string> = {
   vocab_context: 'Dùng ngữ cảnh để điền những từ còn thiếu trên trang sách.',
   rewrite_vocab: 'Viết theo yêu cầu của bài.',
   free_speaking: 'Đọc đề, chuẩn bị rồi nói bằng tiếng Anh.',
+  grammar_lesson: 'Đọc quy tắc, rồi làm bài tập.',
   vocabulary: 'Luyện thẻ từ theo chế độ của bài.',
   repetition: 'Ôn lại các thẻ từ được giao trong lượt này.',
   grammar: 'Đọc tài liệu và hoàn thành yêu cầu của bài.',
