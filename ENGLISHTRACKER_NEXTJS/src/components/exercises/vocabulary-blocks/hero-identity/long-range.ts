@@ -1,7 +1,7 @@
 // Which finishing techniques are fired across the arena. Only these send the hero back to its own side first; every other
 // blow (cut, punch, lance, drill, summon...) is struck in front of the boss, whatever skill or ultimate director it runs under.
 import type { PixelFxId } from '../pixel-fx-catalog';
-import { HERO_IDENTITY } from './index';
+import { heroKitAt } from './index';
 import { heroUltiAt } from './ulti-evolution';
 
 export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
@@ -14,6 +14,8 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'fireBreath', 'fireDragonRoar', 'flamethrower', 'waterJet',
   // Arrows, bullets and thrown things.
   'fugaArrow', 'indraArrow', 'moonlightArrow', 'roseArrow', 'hecateSnipe', 'coinRailgun', 'laserBolt', 'rocket', 'homingMissile',
+  'heartVolley', 'promiseArrow', 'dialBullet', 'fountainFan', 'waterballBarrage', 'solsticeRay', 'frozenHowl', 'parallelVolley', 'butterflyBolts',
+  'constellationBow', 'bullseyeGale', 'windHerald', 'windSheath', 'triplePop', 'quietShot', 'twinRail', 'whiteWaveAvalanche',
   'fireball', 'iceLance', 'boulder', 'grenade', 'energyDisc', 'rasenshuriken', 'destructoDisc',
 ]);
 
@@ -29,5 +31,5 @@ export function firesFromAfar(warriorId: string | null | undefined, form: number
   }
   if (BEAM_FINISHERS.has(warriorId)) return true;
   // What falls from the sky or waits in the backdrop is not thrown by the hero.
-  return Boolean(HERO_IDENTITY[warriorId]?.finisher.cues.some((c) => c.at !== 'sky' && c.layer !== 'back' && LONG_RANGE_FX.has(c.fx)));
+  return Boolean(heroKitAt(warriorId, form)?.finisher.cues.some((c) => c.at !== 'sky' && c.layer !== 'back' && LONG_RANGE_FX.has(c.fx)));
 }

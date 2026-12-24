@@ -1,7 +1,8 @@
 import { createFrame, clearFrame, createFx, composite, PAL, chibiSilhouetteProxy } from '../pixelfx/core/index.js';
-import { HERO_IDENTITY } from '@/components/exercises/vocabulary-blocks/hero-identity/index';
+import { HERO_IDENTITY, heroKitAt } from '@/components/exercises/vocabulary-blocks/hero-identity/index';
 import { heroUltiAt } from '@/components/exercises/vocabulary-blocks/hero-identity/ulti-evolution';
 import type { UltiPhase } from '@/components/exercises/vocabulary-blocks/hero-identity/types';
+import { heroRamp } from '@/components/exercises/vocabulary-blocks/pixel-fx-layer';
 import { heroPaletteFor } from '@/components/exercises/vocabulary-blocks/hero-palettes';
 import { PFX, type PixelFxId } from '@/components/exercises/vocabulary-blocks/pixel-fx-catalog';
 import type { HeroMove, WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
@@ -98,9 +99,12 @@ export function resolveHeroSignatureFx(
   isUlti = false
 ): HeroFxInfo {
   const pal = heroPaletteFor(warriorId, form) ?? ['#1e1b4b', '#38bdf8', '#ffffff'];
-  const paletteRamp: [string, string, string, string] = [pal[0], pal[1], pal[2], '#ffffff'];
-
   const ident = HERO_IDENTITY[warriorId];
+  // The battle's own ramp for a hero that keeps her colour at every star; everyone else wears the look's palette.
+  const own = ident?.stars && form >= 2 ? heroRamp([pal[1], pal[1], pal[2]], warriorId) : undefined;
+  const paletteRamp: [string, string, string, string] = own ? [own[0], own[2], own[3], own[4]] : [pal[0], pal[1], pal[2], '#ffffff'];
+
+  const kit = heroKitAt(warriorId, form);
   const ulti = heroUltiAt(warriorId, form);
   const ultiName = ulti?.name ?? ident?.ulti.name ?? 'SIGNATURE STRIKE';
 
@@ -125,11 +129,10 @@ export function resolveHeroSignatureFx(
         shake: ph.shake,
       });
     }
-  } else if (ident?.techniques?.length) {
-    const match = move
-      ? ident.techniques.find((t) => t.move === move)
-      : ident.techniques[(Math.max(1, form) - 1) % ident.techniques.length];
-    const picked = match ?? ident.techniques[0];
+  } else if (kit?.techniques.length) {
+    const picked = move === 'finisher' && ident?.stars
+      ? kit.finisher
+      : (move && kit.techniques.find((t) => t.move === move)) || kit.techniques[move ? 0 : (Math.max(1, form) - 1) % kit.techniques.length];
     for (const cue of picked.cues) {
       if (!PFX[cue.fx]) continue;
       const layer = cue.layer ?? 'front';

@@ -40,7 +40,7 @@ import {
   LANDING_MOVES,
   LEGENDARY_WARRIORS,
   EXCLUSIVE_MOVES,
-  WARRIOR_KITS,
+  WARRIOR_KITS, getWarriorKit,
   WARRIOR_WEAPON,
   getWarriorTechnique,
 } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
@@ -381,10 +381,12 @@ test('BattleClock handles pause idempotency, resume when not paused, and effecti
 
 test('every warrior fights only with its own kit, uses all of it, and animates safely', () => {
   for (const { id: warriorId } of WARRIOR_ROSTER) {
-    const kitMoves = new Set(WARRIOR_KITS[warriorId].techniques.map((t) => t.move));
-    const used = new Set();
+    // A star may rewrite part of the kit, so each form answers for its own six.
+    const kitAt = [0, 1, 2, 3, 4].map((form) => new Set(getWarriorKit(warriorId, form).techniques.map((t) => t.move)));
+    const usedAt = kitAt.map(() => new Set());
     for (let seed = 1; seed < 160; seed++) {
       const form = seed % 5;
+      const kitMoves = kitAt[form], used = usedAt[form];
       const combo = buildComboScript({ form, skillId: 'slash', warriorId, seed });
       combo.beats.forEach((b) => {
         if (b.move === 'finisher') return;
@@ -399,7 +401,10 @@ test('every warrior fights only with its own kit, uses all of it, and animates s
         assert.ok(s.heroYOffset <= 0 && s.bossYOffset <= 0);
       }
     }
-    assert.deepEqual([...used].sort(), [...kitMoves].sort(), warriorId + ' gets to use every technique it owns');
+    const rewritten = [2, 3, 4].some((form) => getWarriorKit(warriorId, form) !== getWarriorKit(warriorId));
+    const owned = new Set(kitAt.flatMap((s) => [...s])), used = new Set(usedAt.flatMap((s) => [...s]));
+    assert.deepEqual([...used].sort(), [...owned].sort(), warriorId + ' gets to use every technique it owns');
+    if (rewritten) for (const form of [2, 3, 4]) assert.deepEqual([...usedAt[form]].sort(), [...kitAt[form]].sort(), `${warriorId} ★${form} uses its whole kit`);
   }
 
   // Phantom dash really passes through the boss.

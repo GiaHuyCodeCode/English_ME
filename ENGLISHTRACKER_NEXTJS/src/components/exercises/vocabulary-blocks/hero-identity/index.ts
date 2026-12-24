@@ -22,7 +22,7 @@ import { SCRIPT } from './script';
 import { WAVE_E_A } from './wave-e-a';
 import { WAVE_E_B } from './wave-e-b';
 
-export type { FxCue, HeroIdentity, TechniqueSpec, UltiPhase } from './types';
+export type { FxCue, HeroIdentity, StarKit, TechniqueSpec, UltiPhase } from './types';
 export type { StagingId, UltiDirectorId } from './stagings';
 
 const DATA: Readonly<Record<string, HeroIdentityData>> = {
@@ -47,6 +47,26 @@ export const HERO_IDENTITY: Readonly<Record<string, HeroIdentity>> = Object.from
     ];
   }),
 );
+
+export type HeroKit = Pick<HeroIdentity, 'techniques' | 'finisher'>;
+
+const kits = new Map<string, HeroKit>();
+
+/** The six techniques and the finisher a hero fights with at a star: each star's changes stack on the ones before. */
+export function heroKitAt(id: string | null | undefined, form = 1): HeroKit | undefined {
+  const base = id ? HERO_IDENTITY[id] : undefined;
+  if (!base?.stars || form < 2) return base;
+  const tier = Math.min(4, Math.floor(form));
+  const key = id + ':' + tier;
+  let kit = kits.get(key);
+  if (!kit) {
+    const techniques = [...base.techniques];
+    for (const { slots, techniques: next } of base.stars.slice(0, tier - 1)) slots.forEach((slot, i) => { techniques[slot] = next[i]; });
+    kit = { techniques, finisher: base.stars[tier - 2].finisher };
+    kits.set(key, kit);
+  }
+  return kit;
+}
 
 /** The few schools allowed each exclusive move, so a signature stays recognisable. */
 export const SCHOOL_MOVES: Readonly<Record<string, readonly SchoolId[]>> = {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PFX } from '../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts';
 import { HERO_IDENTITY } from '../components/exercises/vocabulary-blocks/hero-identity/index.ts';
+import { heroUltiAt } from '../components/exercises/vocabulary-blocks/hero-identity/ulti-evolution.ts';
 import { createFrame, clearFrame, createFx } from '../lib/pixelfx/core/index.js';
 
 const PILOT = {
@@ -169,11 +170,12 @@ test('the pilot signature moves paint pixels across their whole life', () => {
   }
 });
 
-test('each pilot hero names its signature moves with its own effects', () => {
+test('each pilot hero names its signature moves with its own effects (a heroine with star kits keeps hers for the ultimate)', () => {
   for (const [id, fxs] of Object.entries(PILOT)) {
     const used = new Set();
     const id0 = HERO_IDENTITY[id];
-    for (const cue of [...id0.techniques.flatMap((t) => t.cues), ...id0.finisher.cues]) used.add(cue.fx);
+    const ultis = [1, 2, 3, 4].flatMap((star) => heroUltiAt(id, star).phases);
+    for (const cue of id0.stars ? ultis : [...id0.techniques.flatMap((t) => t.cues), ...id0.finisher.cues]) used.add(cue.fx);
     for (const name of fxs.slice(0, 2)) assert.ok(used.has(name), `${id} uses ${name}`);
   }
 });

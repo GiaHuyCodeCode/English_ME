@@ -5,7 +5,7 @@ import { PFX, STRUCK_BY } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import { PFX_CONTACT, type FxContact } from './pixel-fx-contact';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
-import { HERO_IDENTITY, schoolOf, type FxCue } from './hero-identity/index';
+import { HERO_IDENTITY, heroKitAt, schoolOf, type FxCue } from './hero-identity/index';
 import { heroUltiAt } from './hero-identity/ulti-evolution';
 import type { FxMotion, FxRenderLayer } from './hero-identity/types';
 import { HERO_PALETTE } from './hero-palettes';
@@ -203,6 +203,12 @@ const isHex6 = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
 const shade = (c: string, k: number) =>
   '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
 
+/** A step of `t` from one colour towards another. */
+const toward = (a: string, b: string, t: number) =>
+  '#' + [1, 3, 5].map((i) => {
+    const [x, y] = [a, b].map((hex) => parseInt(hex.slice(i, i + 2), 16));
+    return Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
+  }).join('');
 const mix = (a: string, b: string) =>
   '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
 
@@ -296,7 +302,14 @@ function visible(hex: string): string {
  */
 export function heroRamp([primary, , glow]: Colors, warriorId?: string): string[] | undefined {
   if (!isHex6(primary) || !isHex6(glow)) return undefined;
-  const dark = warriorId ? HERO_PALETTE[warriorId]?.[0] : undefined;
+  const own = warriorId ? HERO_PALETTE[warriorId] : undefined;
+  if (own && HERO_IDENTITY[warriorId!]?.stars && glow.toLowerCase() === '#ffffff') {
+    // An evolved look hands over its pale aura and plain white, which bleaches the moves. A hero whose stars change the
+    // moves themselves keeps her own colour at every star; the aura only lightens the bright step.
+    const sig = visible(own[1]);
+    return [own[0], toward(own[0], sig, 0.45), sig, toward(sig, own[2], primary === own[2] ? 0.62 : 0.5), toward(sig, '#ffffff', 0.85)];
+  }
+  const dark = own?.[0];
   return dark
     ? [dark, mix(dark, primary), visible(primary), glow, '#ffffff']
     : [hueShiftShadow(primary, 0.32, 18), hueShiftShadow(primary, 0.6, 9), primary, glow, '#ffffff'];
@@ -821,8 +834,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       optional = true;
       admittedCue = false;
       try {
-        const identity = warriorId ? HERO_IDENTITY[warriorId] : undefined;
-        const cues = identity && (finisher ? identity.finisher.cues : identity.techniques.find((t) => t.move === move)?.cues);
+        const kit = heroKitAt(warriorId, at.ultiForm ?? 1);
+        const cues = kit && (finisher ? kit.finisher.cues : kit.techniques.find((t) => t.move === move)?.cues);
         if (cues) {
           const activeCues = at.suppressTransitions
             ? cues.filter((cue) => !isTransitionMod(cue.fx, PFX[cue.fx]))
@@ -896,6 +909,8 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
         const impactAim = aimAt(impact, h.x / h.scale - MIN_THROW, h.x / h.scale, 1);
         spawn(impact, { ...at, x: impactAim.x * h.scale, fit: fitWithin(h.finisher ? 0.6 : 0.3, h.span) }, nowMs, { ...impactAim.extra, aim: ((h.seed % 7) - 3) * 0.05 });
         if (still || h.finisher || !h.firstOfBeat || h.form < 1) return;
+        // A hero with a mark of its own already leaves it with every technique: the school's shared cut would hide it.
+        if (HERO_IDENTITY[h.warriorId ?? '']?.stars) return;
         const slash = def ? (def.slash ? PFX[def.slash] : null) : h.form >= 3 ? PFX.spinSlash : h.form === 2 ? PFX.doubleSlash : PFX.swordSlash;
         if (!slash) return;
         // Forward cuts sit at the attacker's feet with the arc reaching forward to the contact. In an ultimate the

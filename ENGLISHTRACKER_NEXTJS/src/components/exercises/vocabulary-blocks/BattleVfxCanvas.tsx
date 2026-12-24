@@ -2723,13 +2723,13 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
           const firstOfBeat = h === acc;
           const lastOfBeat = h === acc + beat.hits - 1;
           const groundY = height * (frame.keyboardOpen ? 0.9 : 0.87);
-          const tech = getWarriorTechnique(spec?.warriorId, move);
+          const tech = getWarriorTechnique(spec?.warriorId, move, spec?.paletteTier);
           const fallback = isFin ? getWarriorKit(spec?.warriorId)?.finisherFx : tech?.fx;
           // Ultimates stage their finisher through the identity ulti phases instead; suppress full-screen transitions on normal beats/finishers.
           if (firstOfBeat && !(isFin && spec?.isUlti)) pxLayer.current?.technique(spec?.warriorId, move, fallback, {
             x, y, floorY: groundY, scale: s.pxScale, seed: s.seed + h, palette: heroRamp(colors, spec?.warriorId), sparks: sparkRamp(colors),
             hx: hero ? hero.rect.x + hero.rect.w * 0.7 : undefined, hy: hero ? hero.rect.y + hero.rect.h * 0.5 : undefined,
-            suppressTransitions: true,
+            suppressTransitions: true, ultiForm: spec?.paletteTier,
           }, frame.nowMs, isFin, beatSec);
           if (move === 'earthSpikes') {
             for (let i = 0; i < 5; i++) {
