@@ -501,6 +501,11 @@ public class VocabularySessionService {
         return new VocabularyLeaderboard(week, entries, challenge);
     }
 
+    @Transactional(readOnly = true)
+    public List<VocabularyReviewSessionRepository.ReviewRun> personalReviewRuns() {
+        return sessions.findPersonalReviewRuns();
+    }
+
     @Transactional
     public VocabularySessionResult finishReview(UUID studentId, UUID sessionId, FinishVocabularySessionRequest request) {
         vocabulary.lockCatalog();

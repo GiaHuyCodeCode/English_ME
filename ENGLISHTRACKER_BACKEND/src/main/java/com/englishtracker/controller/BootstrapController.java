@@ -27,6 +27,8 @@ public class BootstrapController {
     private com.englishtracker.service.gacha.HeroGateService heroGateService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private StudentOnboardingService onboardingService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.englishtracker.service.VocabularySessionService vocabularySessionService;
 
     public BootstrapController(
             StudentService studentService,
@@ -63,6 +65,10 @@ public class BootstrapController {
             res.put("assignments", assignmentService.listAssignments(isAdmin, null, null, null));
         }
         res.put("submissions", submissionService.list(studentId, null, true));
+        // The teacher's daily progress also counts personal-path SR reviews, which create no submission.
+        if (isAdmin && vocabularySessionService != null) {
+            res.put("reviewRuns", vocabularySessionService.personalReviewRuns());
+        }
         res.put("dailyTracking", dailyTrackingService.list(studentId, null));
         res.put("vocabulary", isAdmin
                 ? vocabularyService.listCards(null)

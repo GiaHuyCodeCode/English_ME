@@ -206,6 +206,7 @@ interface MemoryStore {
   peerEncouragements: PeerEncouragement[];
   classRaid: ClassRaid | null;
   catchup: CatchupState;
+  reviewRuns: { studentId: string; completedAt: string }[];
 }
 
 const DEFAULT_GHOST_PACE: GhostPaceConfig = {
@@ -228,6 +229,7 @@ const memStore: MemoryStore = {
   peerEncouragements: [],
   classRaid: null,
   catchup: EMPTY_CATCHUP,
+  reviewRuns: [],
 };
 
 // ─── Auth & Session (Server-backed HttpOnly Cookie + UI Session Mirror) ───────
@@ -504,6 +506,7 @@ export function syncAllFromCloud(cloudData: any): boolean {
     memStore.badges = cloudData.badges;
   }
   memStore.catchup = cloudData.catchup && Array.isArray(cloudData.catchup.open) ? cloudData.catchup as CatchupState : EMPTY_CATCHUP;
+  memStore.reviewRuns = Array.isArray(cloudData.reviewRuns) ? cloudData.reviewRuns : [];
   if (cloudData.classRaid && typeof cloudData.classRaid === 'object') {
     memStore.classRaid = cloudData.classRaid as ClassRaid;
   }
@@ -666,6 +669,7 @@ export function purgeMockAssignments(): void {}
 export function clearAllLocalAssignments(): void {
   memStore.assignments = [];
   memStore.catchup = EMPTY_CATCHUP;
+  memStore.reviewRuns = [];
   memStore.submissions = [];
   memStore.dailyTrackings = [];
   memStore.vocabulary = [];
@@ -1525,6 +1529,12 @@ export async function saveSrsSettings(
   });
   memStore.ghostPace = { ...memStore.ghostPace, ...(saved && typeof saved === 'object' ? saved : {}) };
   return memStore.ghostPace;
+}
+
+/** Teacher only: finished due-word reviews of personal-path students (they create no submission). */
+export function getReviewRuns(): { studentName: string; completedAt: string }[] {
+  const names = new Map(memStore.students.map((s) => [s.id, s.name]));
+  return memStore.reviewRuns.map((r) => ({ studentName: names.get(r.studentId) || '', completedAt: r.completedAt }));
 }
 
 /** The student's open catch-up lessons (personal SRS mode); empty in class mode or for teachers. */

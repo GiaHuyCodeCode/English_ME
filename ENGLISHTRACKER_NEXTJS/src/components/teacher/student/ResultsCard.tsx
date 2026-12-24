@@ -3,6 +3,7 @@
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, BarChart, Bar } from 'recharts';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { StatTile } from '@/components/ui/stat-tile';
+import { BAR_CURSOR, CHART_TOOLTIP } from '@/lib/chart-tooltip';
 
 interface Props {
   scores: { day: string; score: number | null }[];
@@ -39,7 +40,7 @@ export function ResultsCard({ scores, skills, weekly, vsClass }: Props) {
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="label" />
               <YAxis domain={[0, 100]} />
-              <Tooltip />
+              <Tooltip {...CHART_TOOLTIP} />
               <Line type="monotone" dataKey="score" name="Điểm" stroke="currentColor" connectNulls dot />
             </LineChart>
           </ResponsiveContainer>
@@ -67,7 +68,7 @@ export function ResultsCard({ scores, skills, weekly, vsClass }: Props) {
             <BarChart data={weeklyData}>
               <XAxis dataKey="label" />
               <YAxis allowDecimals={false} />
-              <Tooltip />
+              <Tooltip {...CHART_TOOLTIP} cursor={BAR_CURSOR} />
               <Bar dataKey="minutes" name="Phút" fill="currentColor" />
             </BarChart>
           </ResponsiveContainer>

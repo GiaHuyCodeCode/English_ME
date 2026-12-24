@@ -20,6 +20,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { toLocalDateString } from '@/lib/utils';
+import { BAR_CURSOR, CHART_TOOLTIP } from '@/lib/chart-tooltip';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
@@ -253,12 +254,7 @@ export default function TeacherAnalyticsPage() {
                 <XAxis dataKey="date" stroke="#7A8599" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#7A8599" fontSize={12} tickLine={false} axisLine={false} domain={[0, 100]} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#131823',
-                    borderColor: '#323D54',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                  }}
+                  {...CHART_TOOLTIP}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Line type="monotone" dataKey="Score" name="Điểm TB" stroke="#5AB9FC" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
@@ -287,12 +283,9 @@ export default function TeacherAnalyticsPage() {
                 <XAxis dataKey="time" stroke="#7A8599" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => v.split(' ')[0]} />
                 <YAxis stroke="#7A8599" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#131823',
-                    borderColor: '#323D54',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                  }}
+                  {...CHART_TOOLTIP}
+                  itemStyle={{ color: '#F0F2F7' }}
+                  cursor={BAR_CURSOR}
                 />
                 <Bar dataKey="count" name="Số lượt nộp" radius={[4, 4, 0, 0]} maxBarSize={48}>
                   {timeDistributionData.map((_, idx) => (
@@ -330,12 +323,7 @@ export default function TeacherAnalyticsPage() {
                 <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
                 <Radar name="Điểm TB" dataKey="A" stroke="#5AB9FC" fill="#5AB9FC" fillOpacity={0.25} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#131823',
-                    borderColor: '#323D54',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                  }}
+                  {...CHART_TOOLTIP}
                 />
               </RadarChart>
             </ResponsiveContainer>
