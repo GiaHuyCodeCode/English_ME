@@ -7,11 +7,14 @@
   width: 100%;
   scroll-margin-bottom: 24px;
   color: #2b2438;
+  font-family: var(--font-reading), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -.006em;
 }
 .deck p { margin: 0; }
+/* `--k`, the text size, is set by useFitText: as large as the box allows. */
 
 .prompt { min-width: 0; overflow: hidden; }
-.meaning { font-size: 34px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.meaning { font-size: calc(min(var(--k, 1), 1) * 34px); font-weight: 700; line-height: 1.2; text-wrap: balance; }
 .head { position: relative; padding-right: 52px; }
 .listen {
   position: absolute;
@@ -27,7 +30,7 @@
   color: #2b2438;
   cursor: pointer;
 }
-.sentence { padding-top: 10px; font-size: 22px; line-height: 1.5; }
+.sentence { padding-top: 10px; font-size: calc(var(--k, 1) * 22px); line-height: 1.5; }
 .blank {
   display: inline-block;
   min-width: 6.5em;
@@ -39,6 +42,8 @@
   text-align: center;
   vertical-align: middle;
 }
+/* While sizes are being judged the gap is as wide as the answer; never on screen, or it would give the length away. */
+[data-measuring] .blank { min-width: max(6.5em, calc(var(--answer) * .68em)); }
 .blank[data-filled] { background: #cfe8d6; color: #17402c; font-weight: 600; }
 
 /* ---------- Information panel ---------- */
@@ -48,53 +53,56 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: calc(var(--k, 1) * 5px);
   height: 100%;
   overflow: hidden;
   padding: 12px 18px;
   border-radius: 10px;
   background: #2b2438;
   color: #fcf9f2;
-  font-size: 16px;
-  line-height: 21px;
+  font-size: calc(var(--k, 1) * 16px);
+  line-height: calc(var(--k, 1) * 21px);
 }
+.panel > * { flex: none; }
 .title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 12px;
   flex: none;
-  min-height: 26px;
-  font-size: 18px;
+  min-height: calc(var(--k, 1) * 26px);
+  font-size: calc(var(--k, 1) * 18px);
   font-weight: 700;
-  line-height: 26px;
+  line-height: calc(var(--k, 1) * 26px);
   color: #ffb469;
 }
 .title[data-right] { color: #8fd6a6; }
 .panel[data-hint] .title { padding-right: 104px; }
-.phonetic { font-size: 23px; font-weight: 500; color: #fcf9f2; }
+.phonetic { font-size: calc(var(--k, 1) * 23px); font-weight: 500; color: #fcf9f2; }
 
-.row { display: flex; align-items: center; gap: 10px; min-height: 32px; }
-.rowLabel { flex: 0 0 50px; }
-.note { flex: 0 1 auto; min-width: 104px; max-width: 13em; line-height: 19px; }
+.row { display: flex; align-items: center; gap: 10px; min-height: calc(var(--k, 1) * 32px); }
+.rowLabel { flex: 0 0 calc(var(--k, 1) * 50px); }
+.note { flex: 0 1 auto; min-width: 104px; max-width: 13em; line-height: calc(var(--k, 1) * 19px); }
 
 .tiles { display: flex; flex: 0 1 auto; gap: 2px; min-width: 0; }
 .tile {
   display: grid;
-  flex: 0 1 28px;
+  flex: 0 1 calc(var(--k, 1) * 28px);
   place-items: center;
-  width: 28px;
+  width: calc(var(--k, 1) * 28px);
   min-width: 0;
-  height: 32px;
+  height: calc(var(--k, 1) * 32px);
   border-radius: 4px;
   background: #453c56;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 19px;
+  container-type: inline-size;
+  --letter: calc(var(--k, 1) * 19px);
   font-weight: 600;
 }
+/* A long word squeezes its boxes: only its letters get smaller, never the rest of the panel. */
+.tile span { font-size: min(var(--letter), 105cqi); }
 .tile[data-tone='wrong'] { background: #ffb469; color: #2b2438; }
 .tile[data-tone='right'] { background: #8fd6a6; color: #2b2438; }
-.gap { flex: 0 1 12px; }
+.gap { flex: 0 1 calc(var(--k, 1) * 12px); }
 .chip { display: inline-block; padding: 0 8px; border-radius: 5px; background: #f0c27f; color: #2b2438; font-weight: 600; }
 
 
@@ -135,10 +143,11 @@
   outline: 0;
   background: transparent;
   color: #2b2438;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 22px;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 500;
 }
-.input::placeholder { color: #75684f; opacity: 1; }
+.input::placeholder { color: #75684f; font-weight: 400; opacity: 1; }
 .action {
   flex: 0 0 150px;
   border: 0;
@@ -155,9 +164,16 @@
   .deck { grid-template-columns: minmax(0, 1fr) minmax(0, 54%); gap: 14px 20px; }
 }
 
+/* A tablet held upright: two columns would be too narrow to read, and there is height to spare. */
+@media (max-width: 1099px) and (min-width: 768px) and (min-height: 950px) {
+  .deck { grid-template-columns: minmax(0, 1fr); grid-template-rows: 134px 190px 58px; }
+}
+
 /* ---------- Phones ---------- */
 @media (max-width: 767px) {
   .deck {
+    /* What a tall phone has left below the card: shared between the sentence and the panel. */
+    --spare: clamp(0px, 100svh - 760px, 130px);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -165,29 +181,31 @@
     min-height: 0;
   }
   /* Room for a two-line sentence, so the input stays put from word to word (with the keyboard open it is pinned to it). */
-  .prompt { flex: 1 0 auto; min-height: 83px; }
+  .prompt { flex: 1 0 auto; min-height: calc(83px + var(--spare) * .45); }
   :global([data-keyboard-open]) .prompt { min-height: 0; }
-  .meaning { font-size: 22px; line-height: 27px; }
+  .meaning { font-size: calc(min(var(--k, 1), 1) * 22px); line-height: 27px; }
   .head { padding-right: 40px; }
   /* Drawn one line high, but still 44px to the finger. */
   .listen { width: 32px; height: 28px; border-radius: 8px; }
   .listen::after { content: ''; position: absolute; inset: -8px -6px; }
-  .sentence { padding-top: 4px; font-size: 18px; line-height: 26px; }
+  .sentence { padding-top: 4px; font-size: calc(var(--k, 1) * 18px); line-height: 1.44; }
   .blank { min-width: 6em; }
   /* A short screen takes from the panel first; the input never gives anything up. */
-  .side { flex: 0 1 178px; }
+  .side { flex: 0 1 calc(178px + var(--spare) * .45); }
   .live { position: absolute; inset: 0; }
   .panel { gap: 4px; padding: 10px 14px; }
-  .phonetic { font-size: 20px; }
-  .row { gap: 8px; min-height: 28px; }
-  .rowLabel { flex-basis: 46px; }
+  .phonetic { font-size: calc(var(--k, 1) * 20px); }
+  .row { gap: 8px; min-height: calc(var(--k, 1) * 28px); }
+  .rowLabel { flex-basis: calc(var(--k, 1) * 46px); }
   .note { min-width: 92px; }
-  .tile { flex-basis: 20px; width: 20px; height: 28px; font-size: 16px; }
-  .gap { flex-basis: 8px; }
+  .tile { flex-basis: calc(var(--k, 1) * 20px); width: calc(var(--k, 1) * 20px); height: calc(var(--k, 1) * 28px); --letter: calc(var(--k, 1) * 16px); }
+  .gap { flex-basis: calc(var(--k, 1) * 8px); }
   .hint { top: auto; bottom: 0; }
   .hint[data-on-panel] { top: 0; bottom: auto; }
   .entry { flex: 0 0 52px; }
-  .input { padding: 0 12px; font-size: 18px; }
+  .input { padding: 0 12px; }
+  /* Repeated to outrank the site-wide 16px for fields on touch screens, which only guards against smaller text. */
+  .deck .entry .input.input.input { font-size: 20px !important; }
   .action { flex-basis: 108px; font-size: 16px; }
 }
 
@@ -196,7 +214,7 @@
   .extra { display: none; }
 }
 @container (max-height: 104px) {
-  .panel { gap: 1px; padding: 3px 12px; line-height: 18px; }
+  .panel { --k: 1 !important; gap: 1px; padding: 3px 12px; line-height: 18px; }
   .title { min-height: 18px; line-height: 18px; }
   .row { min-height: 18px; }
   .note { min-width: 0; max-width: none; overflow: hidden; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
