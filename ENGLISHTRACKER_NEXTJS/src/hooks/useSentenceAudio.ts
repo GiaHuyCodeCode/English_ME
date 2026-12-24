@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { audioManager } from '@/lib/audio';
-import { getClipPlayer, sentenceClip, wholeClip, type Clip } from '@/lib/lesson-audio';
-import { getYoutubeController } from '@/lib/youtube-player';
+import { getClipPlayer, sentenceClip, wholeClip, type Clip, type ClipEnd } from '@/lib/lesson-audio';
+import { getYoutubeController, youtubeReady } from '@/lib/youtube-player';
 import type { DictationSentence } from '@/lib/types';
 
 /** Plays lesson sentences from the lesson file; the device voice reads them when there is no usable file. */
@@ -22,7 +22,7 @@ export function useSentenceAudio() {
     setIsPlaying(false);
   }, []);
 
-  const start = useCallback((clip: Clip | null, text: string, rate: number) => {
+  const start = useCallback((clip: Clip | null, text: string, rate: number, onEnd?: (reason: ClipEnd) => void) => {
     const mine = ++turn.current;
     const current = () => turn.current === mine;
     getClipPlayer().stop();
@@ -30,36 +30,46 @@ export function useSentenceAudio() {
     audioManager.stop();
     setBlocked(false);
     setIsPlaying(true);
+    const finish = (reason: ClipEnd) => {
+      if (!current()) return;
+      setIsPlaying(false);
+      onEnd?.(reason);
+    };
     const readAloud = () => {
       setSource('device');
-      audioManager.speak(text, rate, undefined, undefined, undefined, undefined, () => {
-        if (current()) setIsPlaying(false);
-      });
+      audioManager.speak(text, rate, undefined, undefined, undefined, undefined, () => finish('ended'));
     };
     if (!clip) return readAloud();
     const events = {
       onStart: () => {
         if (current()) setSource('file');
       },
-      onEnd: (reason: string) => {
+      onEnd: (reason: ClipEnd) => {
         if (!current()) return;
         if (reason === 'failed') readAloud();
         else {
           if (reason === 'blocked') setBlocked(true);
-          setIsPlaying(false);
+          finish(reason);
         }
       },
     };
     if (clip.videoId) {
       const youtube = getYoutubeController();
-      if (!youtube) return readAloud();
-      return youtube.play(clip, rate, events);
+      if (youtube) return youtube.play(clip, rate, events);
+      void youtubeReady().then((ready) => {
+        if (!current()) return;
+        if (ready) ready.play(clip, rate, events);
+        else readAloud();
+      });
+      return;
     }
     void getClipPlayer().play(clip, rate, events);
   }, []);
 
+  /** `onEnd` is not called when another sound or `stop` takes over. */
   const play = useCallback(
-    (sentence: DictationSentence, rate = 1) => start(sentenceClip(sentence), sentence.sayAs || sentence.text, rate),
+    (sentence: DictationSentence, rate = 1, onEnd?: (reason: ClipEnd) => void) =>
+      start(sentenceClip(sentence), sentence.sayAs || sentence.text, rate, onEnd),
     [start],
   );
   const playWhole = useCallback(

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createYoutubeController, nearestRate } from '../lib/youtube-player.ts';
+import { createYoutubeController, getYoutubeController, nearestRate, setYoutubeController, youtubeReady } from '../lib/youtube-player.ts';
 
 function rig(opts = {}) {
   const log = [];
@@ -73,4 +73,32 @@ test('a player that vanishes mid-clip ends as failed', () => {
   r.ctl.play({ url: 'youtube:x', start: 5, end: 8 }, 1, r.events);
   r.state.throwOn = 'time'; r.tick();
   assert.deepEqual(r.ends, ['failed']);
+});
+
+test('stop always pauses the video, also when the learner started it by hand after blocked', () => {
+  const r = rig({ autoplay: false });
+  r.ctl.play({ url: 'youtube:x', start: 5, end: 8 }, 1, r.events);
+  r.timeout();
+  r.state.state = 1; // the learner taps play on the video
+  r.log.length = 0;
+  r.ctl.stop();
+  assert.deepEqual(r.log, ['pause']);
+  assert.deepEqual(r.ends, ['blocked'], 'no second end');
+});
+
+test('a sentence asked for while the player loads waits for it, but not for long', async () => {
+  setYoutubeController('loading');
+  assert.equal(getYoutubeController(), null);
+  const player = rig().ctl;
+  const waiting = youtubeReady(1000);
+  setYoutubeController(player);
+  assert.equal(await waiting, player);
+  assert.equal(await youtubeReady(1000), player);
+
+  setYoutubeController('loading');
+  assert.equal(await youtubeReady(5), null, 'too slow');
+  const failed = youtubeReady(60000);
+  setYoutubeController(null);
+  assert.equal(await failed, null, 'the player could not load');
+  assert.equal(await youtubeReady(60000), null, 'no video on this page');
 });
