@@ -20,7 +20,7 @@ import { buildWeapon3D, POLEARM_WEAPON_KINDS, type Weapon3DId } from './accessor
 import { ALL_100_LOOKS } from './base-looks-100';
 import { type EvolutionTier } from './canon-overrides';
 import { resolveTierOverride } from './tier-gear';
-import { applyDuelBody, applyHero3DMoveAndPose } from './moves-3d';
+import { applyDuelBody, applyHero3DMoveAndPose, lookAtViewer } from './moves-3d';
 import { bossWarmFrames, type BossFrame } from './boss-poses-3d';
 import { bodyFrameKey, gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
 import { BOSS_DUEL_ACTS, HERO_DUEL_ACTS, duelSlotAt, duelWarmFrames, type DuelFrame } from './duel-3d';
@@ -29,6 +29,7 @@ import { addReach, isShort, onPicture, reachWeapon, weaponShapeOf, type WeaponSh
 import { cheerWarmFrames, laughOf, type CheerFrame } from './hero-cheer-3d';
 import { hurtStill, hurtStyleOf, hurtWarmFrames, type HurtFrame } from './hero-hurt-3d';
 import { familyOf } from './combat-keys-3d';
+import { SPRITE_CAMERA, spriteCamera } from './framing-3d';
 import type { DanceJoints } from './dances-3d';
 import { poseHeld, type Held } from './held-items';
 import {
@@ -366,9 +367,7 @@ function ensureShared3DContext(): boolean {
     rimLight.position.set(-3.0, 2.0, -2.5);
     scene.add(ambient, keyLight, rimLight);
 
-    const camera = new THREE.PerspectiveCamera(34, 256 / 192, 0.1, 30);
-    camera.position.set(0, 1.25, 4.65);
-    camera.lookAt(0, 1.12, 0);
+    const camera = spriteCamera();
 
     sharedRenderer = renderer;
     sharedScene = scene;
@@ -466,7 +465,7 @@ function holdWeapons(rig: Hero3DSkeleton, isPolearm: boolean, isIdleFront: boole
   for (const [socket, side] of [[rig.weaponSocketR, -1], [rig.weaponSocketL, 1]] as const) {
     // A boss draws its weapon as it leaves the idle stance, so its grip can be part-way.
     const grip = isIdleFront ? 0 : (socket.userData.grip as number | undefined) ?? 1;
-    const held = (isPolearm ? -1.45 : 0) + ((socket.userData.wrist as number | undefined) ?? 0);
+    const held = (!isPolearm ? 0 : socket.userData.levelled ? -Math.PI : -1.45) + ((socket.userData.wrist as number | undefined) ?? 0);
     const twirl = socket.userData.twirl as Twirl | undefined;
     // Y first: a propeller turn goes round the forearm whatever the weapon's own pitch.
     socket.rotation.set(restX + (held - restX) * grip + (twirl?.x ?? 0), twirl?.y ?? 0, side * restZ * (1 - grip), 'YXZ');
@@ -494,10 +493,13 @@ function meetWeapon(rig: Hero3DSkeleton, frame: DuelFrame, style: ReturnType<typ
   pose(reach.at);
   const shape = weaponShape(rig.weaponSocketR, isPolearm);
   const turned = reachWeapon(rig, sharedCamera!, shape, goalOf(reach.mark, Boolean(bossId), isShort(shape)));
-  if (reach.share === 1 && reach.at === u) return;
-  // On its way to the touch, or away from it: the drawn position, and part of what the touch needed.
-  pose(u);
-  addReach(rig, turned, reach.share);
+  if (reach.share !== 1 || reach.at !== u) {
+    // On its way to the touch, or away from it: the drawn position, and part of what the touch needed.
+    pose(u);
+    addReach(rig, turned, reach.share);
+  }
+  // The trunk has turned under the head.
+  lookAtViewer(rig);
 }
 
 function render3DDirect(
@@ -878,7 +880,7 @@ export function drawHero3DFaceToCanvas(
   cam.position.copy(saved.pos);
   cam.fov = saved.fov;
   cam.updateProjectionMatrix();
-  cam.lookAt(0, 1.12, 0);
+  cam.lookAt(0, SPRITE_CAMERA.lookY, 0);
 
   faceCache.set(key, out);
   ctx.drawImage(out, 0, 0, cw, ch);
