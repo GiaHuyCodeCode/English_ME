@@ -1782,7 +1782,7 @@ export default function VocabularyScene({
       for (const spent of Array.from(ultiFxRef.current.querySelectorAll('[data-done]'))) spent.remove();
     }
     if (!wrong && accent === 'revive') audioManager.playBattleCue('revive');
-    setExchangePlaying(true, performance.now());
+    setExchangePlaying(true);
     setDriving(true);
 
     // One-shot impact effects (flash, shockwave) go straight into the DOM layer and remove themselves.
@@ -2340,7 +2340,7 @@ export default function VocabularyScene({
           setPoseState('idle', effectiveClear ? lastBossPoseRef.current : restingPose(), 0);
           setSettledExchangeKey(exchangeKey);
           setHeroHurting(heroHurtRef.current.downAt !== null);
-          setExchangePlaying(false, performance.now());
+          setExchangePlaying(false);
           setDriving(false);
           // The result screen's replay is over: nothing waits any more, so the hero takes its full bow.
           const bow = actsReady && slowMotion && finished && opened;
@@ -2401,7 +2401,7 @@ export default function VocabularyScene({
       resetTransforms();
       duelBossRef.current = null;
       vfx?.clear();
-      setExchangePlaying(false, performance.now());
+      setExchangePlaying(false);
       setDriving(false);
     };
   }, [effectivePhase, effectiveEventKey, keyboardOpen, reducedMotion, effectiveBossSkill, isGhostMode, isStageClear, stageClearDurationMs, finished, opened, heroSkill, heroSkillSpec, combo, heroForm, warriorId, studentName, promoting, actorForm, actorWarriorId, heavyHit, bossUltimate, charging, streak, stage.id, rhythmFlow, slowMotion, accent, pacing, ultiTurnAway, fxTuning?.staggerMaxMs, cameraOn]);

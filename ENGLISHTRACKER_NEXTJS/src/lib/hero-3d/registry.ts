@@ -625,7 +625,7 @@ function bodyFrameCanvas(opts: DrawHero3DOptions): { canvas: HTMLCanvasElement; 
   // A boss that has just lost half its health changes eyes, often one answer before an ultimate, and every pose would
   // have to be painted again: through the exchange the same pose with the old eyes does.
   const near = (isExchangePlaying() && bossId ? at(!glow)(slot) : undefined)
-    ?? standIn(performance.now(), () => nearestSlot(slot, 12, at(glow)) ?? (bossId ? nearestSlot(slot, 12, at(!glow)) : undefined));
+    ?? standIn(() => nearestSlot(slot, 12, at(glow)) ?? (bossId ? nearestSlot(slot, 12, at(!glow)) : undefined));
   if (near) return { canvas: near, fresh: false };
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -744,7 +744,9 @@ export function drawHero3DToCanvas(
   const slot = bakeSlotFor(opts.pose, opts.moveT ?? (opts.pose === 'attack' || opts.pose === 'dash' ? 0.5 : 0), opts.move, opts.air);
   const bakeKey = bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, isUlti, slot, opts.alt, opts.air);
 
-  let baked = getBakedFrame(bakeKey) ?? standIn(performance.now(), () => nearestSlot(slot, PREBAKE_SLOTS, (at) => getBakedFrame(bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, isUlti, at, opts.alt, opts.air))));
+  const near = (lit: boolean, alt = opts.alt, air = opts.air) => nearestSlot(slot, PREBAKE_SLOTS, (at) => getBakedFrame(bakeKeyFor(opts.warriorId as string, tier, opts.bossId, opts.pose, opts.move, lit, at, alt, air)));
+  // The same swing first; then the other light, the other hand, or off the air: any of them beats stopping the fight.
+  let baked = getBakedFrame(bakeKey) ?? standIn(() => near(isUlti) ?? near(!isUlti) ?? near(isUlti, false, false) ?? near(!isUlti, false, false));
   if (!baked) {
     const off = document.createElement('canvas');
     off.width = 256;
