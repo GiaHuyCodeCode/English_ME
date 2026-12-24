@@ -20,6 +20,8 @@ export interface QuizQuestion {
   plays?: number;
   /** The sentence of the lesson that holds the answer. */
   sentenceId?: string;
+  /** The sentence of a reading passage that proves the answer, copied word for word. */
+  evidence?: string;
 }
 
 export interface DictationSentence {

@@ -26,6 +26,7 @@ import {
   safeLocalStorageSet,
 } from '@/lib/local-store';
 import { clearAssignmentDraft } from '@/lib/draft-store';
+import { quizAnswerMatches } from '@/lib/quiz-json';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getPracticeAvailability, NEEDS_NETWORK_LABEL } from '@/lib/offline';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -343,7 +344,7 @@ function ExercisePageContent() {
         const quizAnswersMap = questions.map((q) => {
           const studentObj = quizAnsList.find((a) => a.questionId === q.id);
           const stAns = studentObj ? studentObj.studentAnswer : '';
-          const isCorrect = Boolean(q.answer && stAns && q.answer.trim().toUpperCase() === stAns.trim().toUpperCase());
+          const isCorrect = quizAnswerMatches(q, stAns);
           return {
             questionId: q.id,
             studentAnswer: stAns,
@@ -628,6 +629,7 @@ function ExercisePageContent() {
                   studentName={currentStudent || undefined}
                   isPracticeOnly={isPractice}
                   questions={assignment.questions}
+                  passage={assignment.passage || undefined}
                   onSubmit={handleQuizSubmit}
                   isSubmitting={isSubmitting}
                   result={displayResult?.quizAnswers}

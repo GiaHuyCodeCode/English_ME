@@ -268,7 +268,7 @@ export default function NewAssignmentPage() {
       {/* Main Form */}
       <Card padding="lg">
         {tab === 'vocab_context' && <VocabForm onSave={(d) => handleSave(d, 'vocab_context')} isSaving={isSaving} />}
-        {tab === 'multiple_choice' && <QuizForm onSave={(d) => handleSave(d, 'multiple_choice')} isSaving={isSaving} />}
+        {tab === 'multiple_choice' && <QuizForm onSave={(d) => handleSave(d, 'multiple_choice')} isSaving={isSaving} onReadingChange={(reading) => setSkill(reading ? 'Reading' : 'Grammar')} />}
         {tab === 'rewrite_vocab' && <RewriteVocabForm onSave={(d) => handleSave(d, 'rewrite_vocab')} isSaving={isSaving} />}
         {tab === 'dictation' && <LessonForm key="dictation" kind="dictation" onSave={(d) => handleSave(d, 'dictation')} isSaving={isSaving} />}
         {tab === 'vocabulary' && <VocabularyForm onSave={(d) => handleSave(d, 'vocabulary')} isSaving={isSaving} />}
