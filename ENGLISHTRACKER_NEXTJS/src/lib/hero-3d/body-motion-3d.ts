@@ -136,9 +136,25 @@ const CONTACT: readonly (readonly ['kneeL' | 'kneeR' | 'elbowL' | 'elbowR' | 'ch
   ['head', [[-0.4, 0.36, -0.38], [0.4, 0.36, -0.38], [0, -0.36, -0.38]]],
 ];
 
+/** How far a side-on fighter is turned back to the viewer, so it stands three quarters on, as fighting games show theirs. */
+export const STANCE_TURN = 0.35;
+/** The feet spread this much with it, or one leg hides the other. */
+const STANCE_SPREAD = 0.15;
+
+/**
+ * Share of that turn a body yaw gets: none facing the camera or facing away, all of it from the fighting side-on angle
+ * to a quarter turn. Continuous all the way round, so a spin has no jump in it.
+ */
+export function stanceOpen(yaw: number): number {
+  const a = yaw - Math.PI * 2 * Math.round(yaw / (Math.PI * 2));
+  if (a <= 0) return 0;
+  return Math.min(1, a / FACING, (Math.PI - a) / (Math.PI / 2));
+}
+
 /** Sets the rig's joints, then puts the body's lowest point on the floor, so nothing hovers or sinks. */
 export function applyBodyKey(rig: Hero3DSkeleton, k: BodyKey): void {
-  rig.root.rotation.set(0, k.yaw, 0);
+  const open = stanceOpen(k.yaw);
+  rig.root.rotation.set(0, k.yaw - STANCE_TURN * open, 0);
   rig.hips.position.set(0, 0.65, 0);
   rig.hips.rotation.set(k.tilt, k.twist, 0);
   rig.spine.rotation.set(...k.spine);
@@ -156,6 +172,8 @@ export function applyBodyKey(rig: Hero3DSkeleton, k: BodyKey): void {
   rig.weaponSocketL.userData.wrist = -Math.max(0, k.spine[0] + k.armL[0] + k.elbowL + 0.8);
   rig.weaponSocketR.userData.grip = k.grip;
   rig.weaponSocketL.userData.grip = k.grip;
+  rig.legL.rotation.z -= STANCE_SPREAD * open;
+  rig.legR.rotation.z += STANCE_SPREAD * open;
   rig.hips.position.y += FLOOR + k.lift - lowestPoint(rig);
 }
 

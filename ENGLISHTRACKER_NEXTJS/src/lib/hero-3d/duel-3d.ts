@@ -143,7 +143,7 @@ const aimed = (k: BodyKey, pitch: number): BodyKey => ({ ...k, wrist: pitch - k.
 /** The hero cuts up at a taller enemy, the boss bears down on it, so their weapons meet half way. */
 interface Aim { guard: number; pressed: number; pushing: number; block: number; dodge: number; contact: number }
 const HERO_AIM: Aim = { guard: -1.85, pressed: -2.35, pushing: -2.0, block: -2.6, dodge: -1.9, contact: -1.85 };
-const BOSS_AIM: Aim = { guard: -1.75, pressed: -1.75, pushing: -1.2, block: -2.1, dodge: -1.7, contact: -1.2 };
+const BOSS_AIM: Aim = { guard: -1.4, pressed: -1.75, pushing: -1.2, block: -2.1, dodge: -1.7, contact: -1.2 };
 const withAim = (b: DuelBody, a: Aim, flinch: BodyKey): AimedBody => ({
   ...b, aim: a, flinch, guard: aimed(b.guard, a.guard), pressed: aimed(b.pressed, a.pressed), pushing: aimed(b.pushing, a.pushing),
   block: aimed(b.block, a.block), dodge: aimed(b.dodge, a.dodge),

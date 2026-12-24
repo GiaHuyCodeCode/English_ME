@@ -111,6 +111,8 @@ function towardsIdle(rig: Hero3DSkeleton, amount: number): void {
 /** The drawn body of a duel act, before its weapon is brought to where it has to be. */
 export const applyDuelBody = (rig: Hero3DSkeleton, style: HurtStyle, bossId: Boss3DId | undefined, act: DuelAct, u: number): void => {
   applyBodyKey(rig, bossId ? bossDuelKey(bossId, style, act as BossDuelAct, u) : heroDuelKey(style, act as HeroDuelAct, u));
+  // Twin blades on this one: the off hand is carried wider, or its blade crosses the face at three quarters on.
+  if (bossId === 'crimson_juggernaut') rig.armL.rotation.z -= 0.55;
   if (bossId) lookAtViewer(rig);
   else frameHero(rig);
 };
