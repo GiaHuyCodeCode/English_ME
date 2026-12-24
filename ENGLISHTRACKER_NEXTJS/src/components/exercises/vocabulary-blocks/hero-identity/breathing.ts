@@ -69,7 +69,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
       t('slashDown', 'EIGHTFOLD!', c('thunderRoninStrike', { opts: { g: 'fall' } }), c('thunderRoninMark'), c('swordSlash', { layer: 'back' })),
       t('spinSlash', 'RICE SPIRIT!', c('thunderRoninStrike', { opts: { g: 'spin' } }), c('thunderRoninMark'), c('sparkArc', { layer: 'back' })),
       t('uppercut', 'HEAT LIGHTNING!', c('thunderRoninStrike', { opts: { g: 'rise' } }), c('thunderRoninMark'), c('chargeUp', { at: 'hero', actorProxy: 'hero', layer: 'back' })),
-      t('heelDrop', 'DISTANT THUNDER!', c('thunderRoninStrike', { opts: { g: 'back' } }), c('thunderRoninMark'), c('electrified', { at: 'boss', actorProxy: 'boss', layer: 'back' })),
+      t('heelDrop', 'DISTANT THUNDER!', c('thunderRoninStrike', { dx: -12, opts: { g: 'back' } }), c('thunderRoninMark'), c('electrified', { at: 'boss', actorProxy: 'boss', layer: 'back' })),
     ],
     finisher: fin('THUNDERCLAP AND FLASH: GODSPEED!', c('thunderRoninStrike', { opts: { g: 'cross', v: 2 } }), c('thunderRoninMark', { opts: { grow: 1 } }), c('thunderclap', { actorProxy: 'boss', fit: 0.7, layer: 'back' })),
     stars: [
@@ -250,7 +250,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
         t('uppercut', 'WINGBEAT RISE!', c('insectBreathStrike', { opts: { g: 'rise', v: 3 } }), c('insectBreathMark'), c('fireflies', { layer: 'back' })),
         fin('SEVENTY TIMES THE DOSE!', c('insectBreathStrike', { opts: { g: 'flurry', v: 3 } }), c('insectBreathMark', { opts: { grow: 1 } }), c('featherBurst', { layer: 'back' }))),
       star(2, 5,
-        t('phantomDash', 'BEE STING ZIGZAG!', c('insectBreathStrike', { opts: { g: 'flat', v: 4 } }), c('insectBreathMark'), c('toxicPuddle', { at: 'floor', layer: 'back' })),
+        t('phantomDash', 'BEE STING ZIGZAG!', c('insectBreathStrike', { dx: -12, opts: { g: 'flat', v: 4 } }), c('insectBreathMark'), c('toxicPuddle', { at: 'floor', layer: 'back' })),
         t('heelDrop', 'SWARM SETTLES ON THE FLOWER!', c('insectBreathStrike', { opts: { g: 'back', v: 4 } }), c('insectBreathMark'), c('featherBurst', { layer: 'back' })),
         fin('MY SISTER\'S HAORI!', c('insectBreathStrike', { opts: { g: 'cross', v: 4 } }), c('insectBreathMark', { opts: { grow: 1 } }), c('poisoned', { layer: 'back' }))),
     ],

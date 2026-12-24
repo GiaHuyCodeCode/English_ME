@@ -156,6 +156,8 @@ export interface PixelFxTuning {
   budgetMs?: number;
   /** An ultimate's build-up effect that does not fit waits up to this long for room, ms (0: plays at once). */
   staggerMaxMs?: number;
+  /** Draw the hero's mark (its logo) with every technique; false keeps it out of the way of the technique's effect. */
+  heroMark?: boolean;
 }
 /** What an effect is for: an ultimate's phase is never cut; a combo effect makes way for the next blow. */
 type FxRole = 'phase' | 'combo' | 'other';
@@ -399,6 +401,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
   const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
   let comboBudgetMs = opts.comboBudgetMs ?? opts.budgetMs ?? ULTI_COMBO_BUDGET_MS;
   let staggerMaxMs = opts.staggerMaxMs ?? 0;
+  let heroMark = opts.heroMark ?? true;
   // Cinematic: an ultimate's effects that did not fit yet, retried every frame until they fit or have waited long enough.
   const waiting: { mod: FxModule; at: PixelSpawn; extra: Record<string, unknown>; since: number; cost: number; role: FxRole; maxWaitMs: number }[] = [];
   // Combo effects (a blow's technique cues) the budget had no room for in an ultimate, and that were not played at all.
@@ -790,6 +793,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
     tune(t: PixelFxTuning) {
       if (t.budgetMs !== undefined && Number.isFinite(t.budgetMs) && t.budgetMs > 0) comboBudgetMs = t.budgetMs;
       if (t.staggerMaxMs !== undefined && Number.isFinite(t.staggerMaxMs) && t.staggerMaxMs >= 0) staggerMaxMs = t.staggerMaxMs;
+      if (t.heroMark !== undefined) heroMark = t.heroMark;
     },
     /** Effects lost to the live-effect cap (tests read this: it must stay 0 for every hero). */
     get droppedCount() {
@@ -838,9 +842,9 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
         const kit = heroKitAt(warriorId, at.ultiForm ?? 1);
         const cues = kit && (finisher ? kit.finisher.cues : kit.techniques.find((t) => t.move === move)?.cues);
         if (cues) {
-          const activeCues = at.suppressTransitions
-            ? cues.filter((cue) => !isTransitionMod(cue.fx, PFX[cue.fx]))
-            : cues;
+          const activeCues = cues.filter(
+            (cue) => !(at.suppressTransitions && isTransitionMod(cue.fx, PFX[cue.fx])) && (heroMark || !PFX[cue.fx]?.meta?.tags?.includes('mark')),
+          );
           if (activeCues.length > 0) {
             const fitOf = (cue: FxCue) => (finisher ? Math.min(cue.fit ?? FINISHER_MAX_S, FINISHER_MAX_S) : cue.fit ?? 0.55);
             for (const cue of activeCues) play(cue, at, nowMs, fitWithin(fitOf(cue), span));

@@ -31,6 +31,7 @@ import { drawDomain, SCHOOL_MOTIF } from './domain-stage';
 import { warmEvolvedFor, warmListFor } from './fx-warmup';
 import { HERO_PALETTE } from './hero-palettes';
 import { HERO_WEAPON_FORGE } from '../../../lib/weapon-forge';
+import { useBattleTuning } from './battle-tuning';
 import { createPixelFxClient, type PixelFxClient } from './pixel-fx-client';
 import { BOSS_FX, PFX, SKILL_BURST, SKILL_SLASH, elementOf } from './pixel-fx-catalog';
 import type { BossArchetypeId } from './boss-stages';
@@ -2154,6 +2155,11 @@ const BattleVfxCanvas = forwardRef<BattleVfxHandle, { className?: string; warrio
   useEffect(() => {
     if (fx) pxLayer.current?.tune(tuneForDevice(fx, touchFirstNow()));
   }, [fx?.budgetMs, fx?.staggerMaxMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The teacher's switch for the hero's logo, read here so every screen with a battle follows it.
+  const { heroMark } = useBattleTuning();
+  useEffect(() => {
+    pxLayer.current?.tune({ heroMark });
+  }, [heroMark]);
   // Only this match's effects are drawn ahead; a new hero or the next boss adds its own.
   useEffect(() => {
     pxLayer.current?.warm(warmListFor(warriorId, bossId));

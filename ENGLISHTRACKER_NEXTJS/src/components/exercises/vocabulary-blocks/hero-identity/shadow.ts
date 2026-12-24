@@ -165,7 +165,7 @@ export const SHADOW: Record<string, HeroIdentityData> = {
         fin('I LOVE EMILIA!', c('timeLeaperStrike', { opts: { g: 'flurry', v: 3 } }), c('timeLeaperMark', { opts: { grow: 1 } }), c('glitch', { layer: 'back' }))),
       star(2, 5,
         t('slashDown', 'COR LEONIS SHARED!', c('timeLeaperStrike', { opts: { g: 'fall', v: 4 } }), c('timeLeaperMark'), c('confused', { layer: 'back' })),
-        t('heelDrop', 'ROOFTOP PROMISE!', c('timeLeaperStrike', { opts: { g: 'flat', v: 4 } }), c('timeLeaperMark'), c('glitch', { layer: 'back' })),
+        t('heelDrop', 'ROOFTOP PROMISE!', c('timeLeaperStrike', { dx: -12, opts: { g: 'flat', v: 4 } }), c('timeLeaperMark'), c('glitch', { layer: 'back' })),
         fin('CHECKPOINT UPDATED!', c('timeLeaperStrike', { opts: { g: 'cross', v: 4 } }), c('timeLeaperMark', { opts: { grow: 1 } }), c('graspingHands', { layer: 'back' }))),
     ],
     ulti: ult('RETURN BY DEATH'),

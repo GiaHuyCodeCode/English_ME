@@ -10,6 +10,8 @@ export interface BattleTuning {
   heroArtStyle: HeroArtStyle;
   /** Hero chủ lực: one random hero fights the whole lesson and grows with the streak; false = a new hero at each streak milestone. */
   heroMain: boolean;
+  /** Show the hero's mark (its logo) on every blow; false leaves only the technique's own effect in view. */
+  heroMark: boolean;
   normalComboStretch: number;
   normalUltiStretch: number;
   /** Longest an ultimate may play in Normal, seconds. */
@@ -65,6 +67,7 @@ export type BattleTuningField = NumberField | SwitchField | SelectField;
 export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
   heroArtStyle: 'roblox3d',
   heroMain: false,
+  heroMark: true,
   normalComboStretch: 1,
   normalUltiStretch: 1.25,
   normalUltiMaxSec: 6.5,
@@ -85,7 +88,7 @@ export const DEFAULT_BATTLE_TUNING: Readonly<BattleTuning> = {
 export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string; fields: readonly BattleTuningField[] }[] = [
   {
     title: 'Hero',
-    description: 'Chọn phong cách hình tượng Hero (3 chế độ) và cách hero thay đổi khi đạt chuỗi đúng 5, 10, 15, 20.',
+    description: 'Hình tượng hero, logo khi ra đòn và cách hero thay đổi khi đạt chuỗi đúng 5, 10, 15, 20.',
     fields: [
       {
         key: 'heroArtStyle',
@@ -97,6 +100,7 @@ export const BATTLE_TUNING_GROUPS: readonly { title: string; description: string
         ],
       },
       { key: 'heroMain', kind: 'switch', label: 'Hero chủ lực (tắt = Đổi hero)', hint: 'Bật: vào bài random 1 hero, hero mạnh dần theo chuỗi; mỗi mốc chuỗi học sinh chọn Nâng cấp hoặc Đổi hero. Tắt: mỗi mốc chuỗi tự đổi sang hero khác như trước.' },
+      { key: 'heroMark', kind: 'switch', label: 'Hiện logo hero khi ra đòn', hint: 'Tắt: bỏ logo nằm giữa đòn đánh của cả 150 hero để thấy trọn hiệu ứng chiêu. Đòn đánh và ulti giữ nguyên.' },
     ],
   },
   {
