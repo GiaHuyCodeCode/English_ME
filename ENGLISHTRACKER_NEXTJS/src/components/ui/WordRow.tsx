@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { ChevronDown, Volume2 } from 'lucide-react';
 import type { VocabCard, VocabProgress } from '@/lib/types';
+import { WordDetail } from '@/components/ui/WordDetail';
 import { MEMORY_STAGES, isWordDue } from '@/lib/memory-stages';
 import { cn, formatDDMMYYYY } from '@/lib/utils';
 
@@ -17,7 +18,7 @@ export function StagePips({ stage }: { stage: number }) {
   );
 }
 
-/** One word on one line; a tap opens the example, synonyms and review dates. */
+/** One word on one line; a tap opens what the card teaches and the review dates. */
 export function WordRow({
   card,
   progress,
@@ -68,8 +69,14 @@ export function WordRow({
       </div>
       <div id={panelId} hidden={!open} className="space-y-1.5 pb-4 pl-14 pr-3 text-sm text-secondary-foreground">
         {card.phonetic && <p className="font-mono text-primary">{card.phonetic}</p>}
-        {card.example && <p className="leading-relaxed text-foreground">&ldquo;{card.example}&rdquo;</p>}
-        {card.synonyms && card.synonyms.length > 0 && <p>Từ gần nghĩa: {card.synonyms.join(', ')}</p>}
+        {card.detail ? (
+          <WordDetail card={card} />
+        ) : (
+          <>
+            {card.example && <p className="leading-relaxed text-foreground">&ldquo;{card.example}&rdquo;</p>}
+            {card.synonyms && card.synonyms.length > 0 && <p>Từ gần nghĩa: {card.synonyms.join(', ')}</p>}
+          </>
+        )}
         <p className="tabular-nums">
           {stage === 0
             ? 'Bạn chưa học từ này.'
