@@ -26,7 +26,7 @@ Trường phái: archmage. Màu chính: #fb54e8. Dấu ấn: A six-armed snow cr
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | ICE BRAND ARTS | A cut gem glides onto the target, eight glass petals unfold around it, and a white star of light spreads until only sparkles are left. | PAPER ICE KNIFE! · RIME FAN! · SPIRIT RING! · FROST LILY! · SNOWBALL FLURRY! · FROZEN BELL! | SPIRIT PACT: COLD SNAP! |
+| ★1 | ICE BRAND ARTS | Một thanh đại kiếm băng rơi thẳng xuống, đông con mồi thành quan tài băng; thương, rìu, búa băng cắm quanh sau lưng, rồi khối băng nứt làm đôi | PAPER ICE KNIFE! · RIME FAN! · SPIRIT RING! · FROST LILY! · SNOWBALL FLURRY! · FROZEN BELL! | SPIRIT PACT: COLD SNAP! |
 | ★2 | ICICLE LINE | A frost mist gathers, eleven crystalline lances materialise point-down in a fan, then plunge in staggered pairs and shatter on the floor. | TWIN ICE FANS! · SILVER FOOTPRINTS! | HALF-SPIRIT'S PROMISE! |
 | ★3 | ABSOLUTE ZERO: FROZEN FOREST | Trees of white ice shoot up one after another behind and around the target, and frost runs along every branch. | WINTER BRANCH! · PINE UNDER SNOW! | WHITE GROVE! |
 | ★4 | ICE FLOWER CATHEDRAL | Crystalline ice spires erupt into a glowing frost cathedral crowned by a shimmering spirit halo. | SKATING HEEL! · ROSE WINDOW! | WINTER QUEEN'S WALTZ! |
@@ -356,7 +356,7 @@ Trường phái: archmage. Màu chính: #f7ab3c. Dấu ấn: A thrown jewel crac
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | GANDR SHOT | Motes gather into an arcane orb at a hand `height` px above the floor (the origin); it weaves to its target trailing a twisting ribbon and bursts into a star of light. | CURSED FINGER! · HEIRLOOM DAGGER! · KUNG FU HOMEWORK! · OPAL TOSS! · CIRCUIT IGNITION! · MANSION ROOF! | FAMILY SAVINGS! |
+| ★1 | GANDR SHOT | Ngón tay chĩa thẳng như nòng súng, dấu phép sáng dọc cánh tay; một viên nguyền đen viền đỏ khoan thủng bóng con mồi, bóng ma sau lưng gục theo | CURSED FINGER! · HEIRLOOM DAGGER! · KUNG FU HOMEWORK! · OPAL TOSS! · CIRCUIT IGNITION! · MANSION ROOF! | FAMILY SAVINGS! |
 | ★2 | JEWEL MAGIC: FIVE ELEMENTS | Five cut stones are tossed up, wheel round the target, and are spent one after another: fire, frost, wind, stone, light. | EMERALD WIND! · SAPPHIRE CHILL! | TOPAZ, RUBY, REGRET! |
 | ★3 | AZOTH & ZELRETCH SWORD | Five faceted elemental jewels orbit and detonate into a prismatic crimson-gold ether sword beam. | KALEIDOSCOPE! · SWORD FROM NEXT DOOR! | BORROWED FROM ANOTHER WORLD! |
 | ★4 | JEWEL SWORD: INFINITE ETHER | A stone the size of a house turns slowly overhead; one thread of light goes in at the top, and out below comes every colour of it. | DRY RIVER REFILLED! · TOWER ENTRANCE EXAM! | ELEGANCE FIRST! |
@@ -521,7 +521,7 @@ Trường phái: devil. Màu chính: #fe9c7c. Dấu ấn: A joint of bamboo crac
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | DEMON KICK | A thick flame arc follows a kicking leg up and over, flame tongues streaming off it; the foot lands in a ring of fire and sparks. | BAMBOO MUZZLE! · BIG SISTER RAGE! · NAIL RAKE! · BOX LID KICK! · HEAD-BUTT! · SNOW MOUNTAIN KICK! | PROTECT HIM! |
+| ★1 | DEMON KICK | Gót chân bổ từ trên trăng xuống như lưỡi rìu, nền gãy hình chữ V; rừng tre sau lưng bị phạt xéo, máu bén lửa hồng dọc theo vết gãy | BAMBOO MUZZLE! · BIG SISTER RAGE! · NAIL RAKE! · BOX LID KICK! · HEAD-BUTT! · SNOW MOUNTAIN KICK! | PROTECT HIM! |
 | ★2 | EXPLODING BLOOD | Crimson blood flames burst upward from the floor into a jagged lotus nova framed by glowing pink-red sparks. | SCRATCH AND SPARK! · PINK KIMONO SPIN! | BLOOD THAT ONLY BURNS DEMONS! |
 | ★3 | AWAKENED DEMON: CRIMSON FLAME | Leaf-marked vines creep up the target's legs, bud, and every bud is a flame that opens pink. | FULL SIZE NOW! · HORN AND VINE! | ONE HORN! |
 | ★4 | SUN-CONQUERED BLOOD ART | Bamboo shoots up all round, taller than the arena; the first light of the day comes through the gaps, and the night in there burns off. | GOOD MORNING! · DAYLIGHT WALKER! | WALKING HOME! |

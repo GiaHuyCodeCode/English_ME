@@ -11,3 +11,4 @@ export * from "./blade.js";
 export * from "./flare.js";
 export * from "./blood.js";
 export * from "./marks.js";
+export * from "./first-star.js";

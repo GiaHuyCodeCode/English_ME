@@ -790,7 +790,7 @@ export const PFX_COST_MS: Readonly<Record<keyof typeof PFX, number>> = {
   insectBreathStar2: 0.6,
   insectBreathStar3: 0.3,
   insectBreathStar4: 0.7,
-  insectBreathStrike: 0.1,
+  insectBreathStrike: 3.5,
   insectShifterMark: 0.1,
   insectShifterStar2: 1.4,
   insectShifterStar3: 1.7,
@@ -1098,7 +1098,7 @@ export const PFX_COST_MS: Readonly<Record<keyof typeof PFX, number>> = {
   flamePillarStar1: 4.9,
   gravityHeroFinish: 0.6,
   gravityHeroStar1: 3.9,
-  insectBreathFinish: 0.4,
+  insectBreathFinish: 1.4,
   insectBreathStar1: 3.4,
   insectShifterFinish: 0.8,
   insectShifterStar1: 5.6,
@@ -1124,4 +1124,11 @@ export const PFX_COST_MS: Readonly<Record<keyof typeof PFX, number>> = {
   towerKhunStar1: 3.6,
   unordinaryAceFinish: 0.8,
   unordinaryAceStar1: 6.2,
+  // Same day, second round. Scaled to the table by 24 effects that did not change, plus a third for safety.
+  // insectBreathStrike above is its heaviest dance.
+  bambooDemonStar1: 3.8,
+  crimsonMagusFinish: 1.3,
+  crimsonMagusStar1: 2,
+  frostSpiritFinish: 1.5,
+  frostSpiritStar1: 3.8,
 };

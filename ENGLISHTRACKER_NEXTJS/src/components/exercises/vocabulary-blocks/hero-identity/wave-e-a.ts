@@ -42,7 +42,7 @@ export const WAVE_E_A: Readonly<Record<string, HeroIdentityData>> = {
       t('rushJab', 'SNOWBALL FLURRY!', c('snowflakeBurst'), c('frostSpiritMark')),
       t('diveSlam', 'FROZEN BELL!', c('icicleFall'), c('frostSpiritMark')),
     ],
-    finisher: fin('SPIRIT PACT: COLD SNAP!', c('frostNova', { dx: -10 }), c('wisp', { layer: 'back', at: 'floor' }), c('frostSpiritMark', { opts: { grow: 1 } })),
+    finisher: fin('SPIRIT PACT: COLD SNAP!', c('frostSpiritFinish'), c('frostSpiritMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('slashDown', 'TWIN ICE FANS!', c('doubleSlash'), c('iceShatter'), c('frostSpiritMark')),
