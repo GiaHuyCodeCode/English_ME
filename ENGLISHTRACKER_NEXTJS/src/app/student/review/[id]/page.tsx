@@ -22,7 +22,9 @@ import { ShadowingReview } from '@/components/review/ShadowingReview';
 import { VocabReview } from '@/components/review/VocabReview';
 import { getPracticeHref } from '@/lib/quest-map';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
+import { LessonWords } from '@/components/review/LessonWords';
 import { parseSentences } from '@/lib/lesson-audio';
+import { readLessonInfo } from '@/lib/lesson-json';
 import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { savedComprehension } from '@/lib/listening-questions';
 import type { DictationSentence } from '@/lib/types';
@@ -347,6 +349,7 @@ export default function StudentReviewPage() {
               </div>
               {dictationSentences[0]?.videoId && <YoutubeEmbed videoId={dictationSentences[0].videoId} />}
               <DictationSentenceReview sentences={dictationSentences} results={submission.dictationResults} />
+              <LessonWords info={readLessonInfo(assignment.passage)} />
             </ReviewSplit>
           )}
 
@@ -355,6 +358,7 @@ export default function StudentReviewPage() {
               <h2 className="text-lg font-bold text-foreground">Từng câu đã đọc</h2>
               {dictationSentences[0]?.videoId && <YoutubeEmbed videoId={dictationSentences[0].videoId} />}
               <ShadowingReview sentences={dictationSentences} resultFor={(s) => spoken.find((r) => String(r.word || r.sentenceId) === String(s.id))} />
+              <LessonWords info={readLessonInfo(assignment.passage)} />
             </ReviewSplit>
           )}
 

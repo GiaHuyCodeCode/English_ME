@@ -5,7 +5,6 @@ import { useRouter, useParams } from 'next/navigation';
 import {
   Volume2,
   CheckCircle2,
-  X,
   Headphones,
   RotateCcw,
   AlertCircle,
@@ -39,11 +38,14 @@ import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { alignDictation, buildDictationHint, describeErrors } from '@/lib/dictation-scoring';
 import { parseSentences, wholeClip } from '@/lib/lesson-audio';
+import { readLessonInfo } from '@/lib/lesson-json';
+import type { LessonInfo } from '@/lib/types';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
 import { lessonPlays, savedComprehension, usableQuestions } from '@/lib/listening-questions';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
+import { LessonWords } from '@/components/review/LessonWords';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
 import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
@@ -69,6 +71,7 @@ function averageScore(firstTries: (FirstTry | undefined)[], count: number): numb
 }
 
 function ResultScreen({
+  info,
   sentences,
   results,
   comprehension,
@@ -77,6 +80,7 @@ function ResultScreen({
   currentStudentName,
   onOpenLeaderboard,
 }: {
+  info: LessonInfo;
   sentences: DictationSentence[];
   results: DictationResult[];
   comprehension?: { correct: number; total: number } | null;
@@ -109,6 +113,7 @@ function ResultScreen({
         </p>
       </div>
       <DictationSentenceReview sentences={sentences} results={results} />
+      <LessonWords info={info} />
     </ReviewSplit>
   );
 }
@@ -199,6 +204,7 @@ function DictationExercisePageContent() {
     };
   }, [assignmentId]);
 
+  const info = useMemo(() => readLessonInfo(assignment?.passage), [assignment]);
   // Lessons with comprehension questions start with a whole-passage listen; it needs the lesson's own audio file.
   const questions = useMemo(() => usableQuestions(assignment?.questions), [assignment]);
   const needsComp = questions.length > 0 && compAnswers === null && !showDone && wholeClip(sentences) !== null;
@@ -446,7 +452,8 @@ function DictationExercisePageContent() {
       backHref="/"
     >
       <div className="space-y-5">
-        {!showDone && sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
+        {!showDone && info.objective && <p className="text-sm text-secondary-foreground">Mục tiêu: {info.objective}</p>}
+        {sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
         {!showDone && !needsComp && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="tabular-nums">
@@ -466,6 +473,7 @@ function DictationExercisePageContent() {
 
         {showDone ? (
           <ResultScreen
+            info={info}
             sentences={sentences}
             results={results}
             comprehension={savedComprehension(savedSubmission?.details)}
@@ -512,7 +520,6 @@ function DictationExercisePageContent() {
                 <button
                   type="button"
                   onClick={replayCurrent}
-                  disabled={isSpeaking}
                   aria-label="Nghe câu hiện tại"
                   className={cn(
                     'mx-auto flex h-14 w-14 items-center justify-center rounded-md border-2 transition-colors cursor-pointer',
@@ -526,28 +533,18 @@ function DictationExercisePageContent() {
                 <div className="grid justify-items-center gap-1 text-center sm:justify-items-start sm:text-left">
                   <span className="text-sm font-semibold" role="status">{isSpeaking ? 'Đang phát' : 'Nghe câu mẫu'}</span>
                   <TowerAudioMeter active={isSpeaking} />
-                  <div className="flex flex-wrap items-center justify-center gap-x-4 sm:justify-start">
+                  {hasWholeAudio && (
                     <button
                       type="button"
-                      onClick={replayCurrent}
+                      onClick={() => playWhole(sentences, speed)}
                       className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[color:var(--tower-gold)] hover:underline cursor-pointer"
                     >
-                      <RotateCcw className="h-3 w-3" />
-                      Nghe lại
+                      <Headphones className="h-3 w-3" />
+                      Nghe cả đoạn
                     </button>
-                    {hasWholeAudio && (
-                      <button
-                        type="button"
-                        onClick={() => playWhole(sentences, speed)}
-                        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-[color:var(--tower-gold)] hover:underline cursor-pointer"
-                      >
-                        <Headphones className="h-3 w-3" />
-                        Nghe cả đoạn
-                      </button>
-                    )}
-                  </div>
+                  )}
                   {audioSource === 'device' && <DeviceVoiceNotice />}
-                  {audioBlocked && <p role="status" className="text-xs font-medium text-warning">Trình duyệt chưa tự phát video. Bấm nút phát trên video, hoặc bấm Nghe lại.</p>}
+                  {audioBlocked && <p role="status" className="text-xs font-medium text-warning">Trình duyệt chưa tự phát video. Bấm nút phát trên video, hoặc bấm nút loa.</p>}
                 </div>
               </div>
 

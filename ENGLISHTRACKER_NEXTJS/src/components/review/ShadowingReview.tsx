@@ -3,6 +3,7 @@
 import { Volume2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { SentenceNotes } from '@/components/exercises/SentenceNotes';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import type { DictationSentence } from '@/lib/types';
 
@@ -27,6 +28,7 @@ export function ShadowingReview({ sentences, resultFor }: { sentences: Dictation
             </Button>
             <div className="min-w-0 flex-1 space-y-1">
               <p className="break-words text-base font-medium leading-relaxed text-foreground">{s.text}</p>
+              <SentenceNotes sentence={s} />
               {r?.recognized && <p className="break-words text-sm text-secondary-foreground">Bạn đọc: &ldquo;{r.recognized}&rdquo;</p>}
               {r?.userAudioUrl && <audio controls src={r.userAudioUrl} aria-label={`Bản ghi của bạn, câu ${i + 1}`} className="mt-1.5 h-10 w-full max-w-[280px]" />}
             </div>
