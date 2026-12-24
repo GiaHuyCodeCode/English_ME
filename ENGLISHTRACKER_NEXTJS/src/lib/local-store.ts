@@ -1057,10 +1057,12 @@ export async function submitSentenceShadowing(payload: {
   studentName: string;
   results: { sentenceId: string | number; recognized: string; accuracy: number; attempts: number }[];
   durationMs?: number;
+  /** Send the same key again when a save is retried, so a lost reply does not make a second submission. */
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,

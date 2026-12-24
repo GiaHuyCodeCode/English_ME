@@ -19,6 +19,7 @@ import {
   hydrateFromBackend,
   seedIfEmpty,
 } from '@/lib/local-store';
+import { generateUUID } from '@/lib/utils';
 import { parseSentences } from '@/lib/lesson-audio';
 import { readLessonInfo } from '@/lib/lesson-json';
 import type { LessonInfo } from '@/lib/types';
@@ -40,7 +41,7 @@ import { BffRequestError } from '@/lib/api-client';
 import { buildHeroGateRedirect } from '@/lib/hero-gate';
 import { Skeleton } from '@/components/ui/skeleton';
 
-type Attempt = { results: SentenceShadowingResult[]; durationMs: number };
+type Attempt = { results: SentenceShadowingResult[]; durationMs: number; idempotencyKey: string };
 
 function ResultScreen({
   info,
@@ -220,7 +221,7 @@ function ShadowingExercisePageContent() {
   };
 
   const handleComplete = async (results: SentenceShadowingResult[]) => {
-    if (!(await save({ results, durationMs: Date.now() - startTimeRef.current }))) return;
+    if (!(await save({ results, durationMs: Date.now() - startTimeRef.current, idempotencyKey: generateUUID() }))) return;
     setFinalResults(results);
     setShowDone(true);
   };
