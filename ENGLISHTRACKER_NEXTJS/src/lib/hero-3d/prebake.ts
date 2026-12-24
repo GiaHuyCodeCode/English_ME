@@ -97,33 +97,26 @@ export function clearPrebakeCache(): void {
 
 /**
  * While an exchange plays, a pose that was not painted ahead must not be painted on the spot: a WebGL render read back
- * into a 2D canvas stops a phone's Safari for several frames, and an ultimate's opening asked for a handful at once.
- * The nearest painted slot of the same act stands in, and at most one missing pose is painted per LIVE_PAINT_GAP_MS,
- * none in the opening (while a stand-in exists).
+ * into a 2D canvas stops a phone's Safari for several frames, and the hero then jumps to where it should already
+ * be. The nearest painted slot of the same act stands in for as long as the exchange lasts; the warm-up paints the
+ * missing one afterwards.
  */
-export const LIVE_PAINT_GAP_MS = 140;
-export const OPENING_MS = 700;
 let playing = false;
-let paintAfter = 0;
-export function setExchangePlaying(on: boolean, now: number): void {
-  if (on && !playing) paintAfter = now + OPENING_MS;
+export function setExchangePlaying(on: boolean): void {
   playing = on;
 }
 export const isExchangePlaying = (): boolean => playing;
 /** The closest slot to `slot` that `find` knows, up to `reach` away. */
 export function nearestSlot<T>(slot: number, reach: number, find: (slot: number) => T | undefined): T | undefined {
-  for (let d = 1; d <= reach; d++) {
+  for (let d = 0; d <= reach; d++) {
     const hit = (slot >= d ? find(slot - d) : undefined) ?? find(slot + d);
     if (hit) return hit;
   }
   return undefined;
 }
-/** What to show for a missing pose now: a stand-in, or undefined when it should be painted. */
-export function standIn<T>(now: number, find: () => T | undefined): T | undefined {
-  if (!playing) return undefined;
-  const near = now < paintAfter ? find() : undefined;
-  if (!near) paintAfter = Math.max(paintAfter, now + LIVE_PAINT_GAP_MS);
-  return near;
+/** What to show for a missing pose now: a stand-in, or undefined when it has to be painted. */
+export function standIn<T>(find: () => T | undefined): T | undefined {
+  return playing ? find() : undefined;
 }
 
 /** Two slots a step, still on the contact: enough for a flurry's quick jabs and for the short airborne swings. */
@@ -142,7 +135,8 @@ export interface WarmJob { pose: 'idle' | 'dash' | 'flip' | 'backdash' | 'land' 
 
 /**
  * Every frame an exchange can ask for, ultimate (glowing) ones first. A windup is drawn from the same frames as its
- * attack, and only a flurry has a second hand.
+ * attack, and only a flurry has a second hand. The contact of every swing comes first, then its ends, then the slots
+ * between them: a hero that evolved a word or two ago then has a stand-in for each move of its ultimate (see standIn).
  */
 export function ultiWarmJobs(moves: readonly HeroMove[]): WarmJob[] {
   const jobs: WarmJob[] = [{ pose: 'idle', slot: 0, glow: true, alt: false }, { pose: 'idle', slot: 0, glow: false, alt: false }];
@@ -164,7 +158,9 @@ export function ultiWarmJobs(moves: readonly HeroMove[]): WarmJob[] {
       if (!moves.includes('kiBeam')) for (const slot of steps('kiBeam', false)) jobs.push({ pose: 'attack', move: 'kiBeam', slot, glow, alt: false });
     }
   }
-  return jobs;
+  // One frame of every act (its contact, or the middle of a rush), then their ends, then the rest.
+  const rank = ({ pose, slot }: WarmJob) => (pose === 'idle' || slot === 6 || (isTravel(pose) && slot === 5) ? 0 : slot % 6 === 0 ? 1 : 2);
+  return [0, 1, 2].flatMap((r) => jobs.filter((job) => rank(job) === r));
 }
 
 /**
