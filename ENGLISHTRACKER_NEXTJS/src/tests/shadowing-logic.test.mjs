@@ -2,7 +2,7 @@
  * Shadowing Logic Unit Tests
  * Chạy: node src/tests/shadowing-logic.test.mjs
  *
- * Test toàn bộ pure logic của ShadowingBlock + SentenceShadowingBlock
+ * Test pure logic của ShadowingBlock (đọc từ vựng); câu luyện nói xem speaking-score.test.mjs
  * mà không cần browser, DOM, hay testing framework.
  */
 
@@ -43,7 +43,7 @@ function group(name, fn) {
   fn();
 }
 
-// ─── Copy logic từ ShadowingBlock / SentenceShadowingBlock ───────────────────
+// ─── Copy logic từ ShadowingBlock ───────────────────
 // (Được copy trực tiếp để test isolated, không phụ thuộc vào bundler)
 
 function normalize(s) {
@@ -70,7 +70,7 @@ function fuzzyOk(a, b) {
 }
 
 /**
- * Tính accuracy score giống SentenceShadowingBlock.handleRecordStart
+ * Tính accuracy score giống ShadowingBlock.handleRecordStart
  * @param {string} targetText - Câu chuẩn
  * @param {string} transcript - Transcript từ SpeechRecognition
  * @returns {{ accuracy: number, wordDiff: {word: string, ok: boolean}[] }}

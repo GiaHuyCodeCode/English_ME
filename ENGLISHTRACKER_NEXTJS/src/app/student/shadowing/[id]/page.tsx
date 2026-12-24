@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Mic, RotateCcw } from 'lucide-react';
+import { AlertCircle, Mic } from 'lucide-react';
 import {
   getAssignment,
   submitSentenceShadowing,
@@ -19,12 +19,16 @@ import {
   hydrateFromBackend,
   seedIfEmpty,
 } from '@/lib/local-store';
+import { parseSentences } from '@/lib/lesson-audio';
+import { readLessonInfo } from '@/lib/lesson-json';
+import type { LessonInfo } from '@/lib/types';
 import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { SentenceShadowingBlock, SentenceShadowingResult } from '@/components/exercises/vocabulary-blocks/SentenceShadowingBlock';
 import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
 import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
+import { LessonWords } from '@/components/review/LessonWords';
 import { ShadowingReview } from '@/components/review/ShadowingReview';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { Button } from '@/components/ui/button';
@@ -36,7 +40,10 @@ import { BffRequestError } from '@/lib/api-client';
 import { buildHeroGateRedirect } from '@/lib/hero-gate';
 import { Skeleton } from '@/components/ui/skeleton';
 
+type Attempt = { results: SentenceShadowingResult[]; durationMs: number };
+
 function ResultScreen({
+  info,
   results,
   sentences,
   bestScore,
@@ -44,6 +51,7 @@ function ResultScreen({
   currentStudentName,
   onOpenLeaderboard,
 }: {
+  info: LessonInfo;
   results: SentenceShadowingResult[];
   sentences: DictationSentence[];
   bestScore?: number;
@@ -76,6 +84,7 @@ function ResultScreen({
         </p>
       </div>
       <ShadowingReview sentences={sentences} resultFor={(s) => results.find((r) => String(r.sentenceId) === String(s.id))} />
+      <LessonWords info={info} />
     </ReviewSplit>
   );
 }
@@ -106,6 +115,10 @@ function ShadowingExercisePageContent() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
   const startTimeRef = useRef(Date.now());
+  const [unsaved, setUnsaved] = useState<Attempt | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+  const info = useMemo(() => readLessonInfo(assignment?.passage), [assignment]);
 
   useEffect(() => {
     let active = true;
@@ -134,27 +147,7 @@ function ShadowingExercisePageContent() {
       }
       setAssignment(a);
 
-      let parsed: unknown = a.sentences || a.passage;
-      if (typeof parsed === 'string') {
-        try {
-          parsed = JSON.parse(parsed);
-        } catch {
-          parsed = [];
-        }
-        if (typeof parsed === 'string') {
-          try {
-            parsed = JSON.parse(parsed);
-          } catch {
-            parsed = [];
-          }
-        }
-      }
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Array.isArray((parsed as any).sentences)) {
-        parsed = (parsed as any).sentences;
-      }
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        setSentences(parsed as DictationSentence[]);
-      }
+      setSentences(parseSentences(a.sentences?.length ? a.sentences : a.passage));
 
       if (name) {
         const prevSub = getStudentSubmission(dictationId, name);
@@ -192,45 +185,51 @@ function ShadowingExercisePageContent() {
     };
   }, [dictationId]);
 
-  const handleComplete = useCallback(
-    async (results: SentenceShadowingResult[]) => {
-      setSubmitError(null);
-      if (studentName && assignment) {
-        try {
-          const title =
-            assignment.type === 'shadowing' ? assignment.title : `Shadowing: ${assignment.title}`;
-          const saved = await submitSentenceShadowing({
-            assignmentId: dictationId,
-            assignmentTitle: title,
-            studentName,
-            results,
-            durationMs: Date.now() - startTimeRef.current,
-          });
-          setSavedBestScore(saved.score);
-          setSavedSubmission(saved);
-          const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';
-          if (!isPractice) clearAssignmentDraft(dictationId, studentName);
-          setShowLeaderboardModal(true);
-          void fetchAssignmentLeaderboard(dictationId).then(setLeaderboard).catch(() => {});
-        } catch (err: any) {
-          if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
-            const currentPath = typeof window !== 'undefined' ? window.location.pathname + window.location.search : `/student/shadowing/${dictationId}`;
-            router.replace(buildHeroGateRedirect(currentPath));
-            return;
-          }
-          setSubmitError(err?.message || 'Không thể lưu kết quả luyện nói.');
-        }
+  /** False when the learner is sent away to choose a hero first. */
+  const save = async (attempt: Attempt): Promise<boolean> => {
+    if (!studentName || !assignment || savingRef.current) return true;
+    savingRef.current = true;
+    setIsSaving(true);
+    setSubmitError(null);
+    try {
+      const saved = await submitSentenceShadowing({
+        assignmentId: dictationId,
+        assignmentTitle: assignment.type === 'shadowing' ? assignment.title : `Shadowing: ${assignment.title}`,
+        studentName,
+        ...attempt,
+      });
+      setUnsaved(null);
+      setSavedBestScore(saved.score);
+      setSavedSubmission(saved);
+      const isPractice = new URLSearchParams(window.location.search).get('practice') === 'true';
+      if (!isPractice) clearAssignmentDraft(dictationId, studentName);
+      setShowLeaderboardModal(true);
+      void fetchAssignmentLeaderboard(dictationId).then(setLeaderboard).catch(() => {});
+    } catch (err: any) {
+      if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
+        router.replace(buildHeroGateRedirect(window.location.pathname + window.location.search));
+        return false;
       }
-      setFinalResults(results);
-      setShowDone(true);
-    },
-    [dictationId, assignment, studentName, router]
-  );
+      setUnsaved(attempt);
+      setSubmitError(err?.message || 'Không thể lưu kết quả luyện nói.');
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
+    return true;
+  };
+
+  const handleComplete = async (results: SentenceShadowingResult[]) => {
+    if (!(await save({ results, durationMs: Date.now() - startTimeRef.current }))) return;
+    setFinalResults(results);
+    setShowDone(true);
+  };
 
   const handleRetry = useCallback(() => {
     setShowDone(false);
     setFinalResults([]);
     setSubmitError(null);
+    setUnsaved(null);
     setShowLeaderboardModal(false);
     setAttemptKey((k) => k + 1);
     startTimeRef.current = Date.now();
@@ -270,15 +269,25 @@ function ShadowingExercisePageContent() {
       title={assignment.title}
       assignmentType="shadowing"
       studentName={studentName}
-      resultScore={showDone ? (savedBestScore ?? computedShadowScore) : null}
-      errorMessage={submitError}
-      onRetry={handleRetry}
+      resultScore={showDone ? (unsaved ? computedShadowScore : savedBestScore ?? computedShadowScore) : null}
+      onRetry={unsaved ? undefined : handleRetry}
       backHref="/"
     >
       <div className={showDone ? 'space-y-6' : 'max-w-4xl mx-auto space-y-6'}>
+        {unsaved && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-destructive/30 bg-destructive/10 p-3.5">
+            <p className="flex min-w-0 flex-1 basis-56 items-start gap-2 text-sm font-medium text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Chưa lưu được kết quả. {submitError} Bài đọc vẫn còn ở trang này, hãy lưu lại trước khi rời đi.</span>
+            </p>
+            <Button className="min-h-11" loading={isSaving} onClick={() => void save(unsaved)}>Lưu lại</Button>
+          </div>
+        )}
+        {!showDone && info.objective && <p className="text-sm text-secondary-foreground">Mục tiêu: {info.objective}</p>}
         {sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
         {showDone ? (
           <ResultScreen
+            info={info}
             results={finalResults}
             sentences={sentences}
             bestScore={savedBestScore}
@@ -290,6 +299,7 @@ function ShadowingExercisePageContent() {
           <SentenceShadowingBlock
             key={`shadow-${dictationId}-${attemptKey}`}
             sentences={sentences}
+            shadowing={info.shadowing}
             onComplete={handleComplete}
             onDraftInteraction={() => {
               const isPractice = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('practice') === 'true';

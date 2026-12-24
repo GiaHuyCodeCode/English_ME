@@ -5,7 +5,7 @@ export type Clip = { url: string; start: number; end: number; videoId?: string }
 export type ClipEnd = 'ended' | 'stopped' | 'blocked' | 'failed';
 export type ClipEvents = { onStart?: () => void; onEnd?: (reason: ClipEnd) => void };
 
-/** Lesson sentences arrive as an array, as JSON, or (old lessons) as JSON inside JSON. */
+/** Lesson sentences arrive as an array, as JSON, or (old lessons) as JSON inside JSON or as `{ sentences: [...] }`. */
 export function parseSentences(raw: unknown): DictationSentence[] {
   let value = raw;
   for (let i = 0; i < 2 && typeof value === 'string'; i++) {
@@ -15,6 +15,7 @@ export function parseSentences(raw: unknown): DictationSentence[] {
       return [];
     }
   }
+  if (!Array.isArray(value)) value = (value as { sentences?: unknown } | null | undefined)?.sentences;
   return Array.isArray(value) ? (value as DictationSentence[]) : [];
 }
 
