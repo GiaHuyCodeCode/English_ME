@@ -93,14 +93,34 @@ function towardsIdle(rig: Hero3DSkeleton, amount: number): void {
 }
 
 /** The drawn body of a duel act, before its weapon is brought to where it has to be. */
-export const applyDuelBody = (rig: Hero3DSkeleton, style: HurtStyle, bossId: Boss3DId | undefined, act: DuelAct, u: number): void =>
+export const applyDuelBody = (rig: Hero3DSkeleton, style: HurtStyle, bossId: Boss3DId | undefined, act: DuelAct, u: number): void => {
   applyBodyKey(rig, bossId ? bossDuelKey(bossId, style, act as BossDuelAct, u) : heroDuelKey(style, act as HeroDuelAct, u));
+  seatHeadOnNeck(rig);
+};
+
+/** The head group's own middle above the chest, and how far below it the neck is. */
+const HEAD_Y = 0.72;
+const NECK_DROP = 0.36;
+
+/**
+ * Turns the head about the neck. The head group turns about its own middle, which swings the chin back into the chest
+ * on every nod; moving the group along the turn keeps the chin in front of the collar. No turn: no change.
+ */
+function seatHeadOnNeck(rig: Hero3DSkeleton): void {
+  rig.head.position.set(0, NECK_DROP, 0).applyEuler(rig.head.rotation);
+  rig.head.position.y += HEAD_Y - NECK_DROP;
+}
+
+export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
+  poseHero3D(rig, ctx);
+  seatHeadOnNeck(rig);
+}
 
 /**
  * Applies rich 3D skeletal animations for all 38 HeroMoves and 4-tier Ultimate styles.
  * Idle (no move) remains FRONT-FACING; combat moves switch to dynamic 3/4 side angle.
  */
-export function applyHero3DMoveAndPose(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
+function poseHero3D(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
   const { pose, frame = 0, move = null, moveT = 0, time = 0, tier = 1, isUlti = false, alt = false } = ctx;
   const isIdleFront = pose === 'idle' && !move;
 
