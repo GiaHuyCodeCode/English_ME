@@ -147,6 +147,22 @@ test('OLD student, personal mode: ten lessons all finished long ago must not com
   assert.match(s.pendingAll[0].title, /10 từ cần ôn/);
 });
 
+test('personal mode: A and B missed yesterday join C and D today in ONE full review (4 lessons of 24 words = 96)', () => {
+  const due = { A: 1, B: 1, C: 0, D: 0 };
+  const words = (l) => Array.from({ length: 24 }, (_, i) => ({ id: `${l}${i}`, word: `${l}w${i}` }));
+  load({
+    joinedDaysAgo: 0,
+    assignments: Object.keys(due).map((l) => lesson(l, 'vocabulary', due[l] + 1, { vocabCards: words(l) })),
+    vocabProgress: Object.keys(due).flatMap((l) => words(l).map((w) => ({
+      studentName: 'Mới', wordId: w.id, word: w.word, stage: 1, interval: 1, repetitions: 1, lastReviewed: at(due[l] + 1), nextReviewDate: at(due[l]),
+    }))),
+  });
+  const reviews = readLobbySchedule('Mới', 'S1').pendingAll.filter((a) => a.type === 'repetition');
+  assert.equal(reviews.length, 1);
+  assert.equal(reviews[0].vocabCards.length, 96);
+  assert.deepEqual([...new Set(reviews[0].vocabCards.map((c) => c.word[0]))].sort(), ['A', 'B', 'C', 'D']);
+});
+
 test('OLD student (class mode, chosen per student): keeps the class daily-review decks and every lesson, no personal card, even though the class has a personal student', () => {
   const decks = ['07', '09'].map((d) => lesson(`daily-review-2026-12-${d}`, 'repetition', 6, { vocabCards: [{ id: 'c1', word: 'apple' }] }));
   const learned = [{ studentName: 'Cũ', wordId: 'c1', word: 'apple', stage: 2, interval: 3, repetitions: 2, lastReviewed: at(3), nextReviewDate: at(0) }];

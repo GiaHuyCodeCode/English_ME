@@ -81,7 +81,7 @@ public class StudentInsightsService {
         }
         int[] counts = stageCounts(items);
         int learned = (int) items.stream().filter(p -> p.getStage() >= 1).count();
-        int overdue = VocabularySessionService.selectPersonalDue(items, today, Integer.MAX_VALUE).size();
+        int overdue = VocabularySessionService.selectPersonalDue(items, today).size();
         String mode = student.getSrsMode();
 
         return new StudentInsightsDto(studentId, student.getCreatedAt(), mode,
