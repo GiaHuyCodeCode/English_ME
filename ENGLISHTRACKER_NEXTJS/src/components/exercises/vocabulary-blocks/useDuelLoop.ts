@@ -168,7 +168,7 @@ export function useDuelLoop(options: DuelLoopOptions) {
       if (!box) { measure(); return; }
       const bossBusy = o.bossBusy();
       const input = o.input(now);
-      const shot = director.current!.tick(now, { ...input, bossBusy, apart: input.apart || bossBusy || o.heroBusy });
+      const shot = director.current!.tick(now, { ...input, bossBusy, heroBusy: o.heroBusy, apart: input.apart || bossBusy || o.heroBusy });
       const met = contact(shot.pair);
       if (!met) return;
       const glide = 1 - Math.exp(-dt / GLIDE_MS);
