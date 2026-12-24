@@ -1,16 +1,16 @@
 'use client';
 
+import { useFrame } from '@react-three/fiber';
+import { useRef } from 'react';
 import * as THREE from 'three';
 import type { ObstacleKind } from '@/lib/pvp/race-obstacles';
-
-type Shape = 'cone' | 'cyl' | 'box' | 'sph' | 'ico' | 'tor';
-interface Part { g: Shape; c: string; p: [number, number, number]; s: [number, number, number]; r?: [number, number, number]; lit?: number }
+import { buildParts, glassMat, partsClock, solidMat, type Built, type Part } from './race-parts';
 
 const P = Math.PI;
 const WOOD = '#8b5a2b';
 const SNOW = '#f2f7fb';
 
-/** Each obstacle as at most six primitives, filling the outer half of the road (about 4.4 wide, along x). */
+/** Each obstacle as a few shapes melted into one mesh, filling the outer half of the road (about 4.4 wide, along x). */
 const MODELS: Record<ObstacleKind, Part[]> = {
   truck: [
     { g: 'box', c: '#e8e8ec', p: [-0.4, 1.1, 0], s: [3.4, 1.6, 1.8] },
@@ -146,38 +146,143 @@ const MODELS: Record<ObstacleKind, Part[]> = {
     { g: 'box', c: '#ffe14a', p: [0, 1.2, 0], s: [0.18, 1.7, 0.18], r: [0, 0, 0.3], lit: 1 },
   ],
   auroraWall: [
-    { g: 'box', c: '#7fe0c0', p: [0, 2.5, 0], s: [4.4, 3.4, 0.08], lit: 0.4 },
-    { g: 'box', c: '#8ef0a8', p: [0.4, 2.3, 0.12], s: [3.2, 2.6, 0.06], lit: 0.35 },
+    { g: 'box', c: '#7fe0c0', p: [0, 2.5, 0], s: [4.4, 3.4, 0.08], lit: 1, a: 0.4 },
+    { g: 'box', c: '#8ef0a8', p: [0.4, 2.3, 0.12], s: [3.2, 2.6, 0.06], lit: 1, a: 0.35 },
+  ],
+  // Met only in the look they belong to.
+  beachBall: [
+    { g: 'sph', c: '#ffffff', p: [0, 1.5, 0], s: [3, 3, 3] }, { g: 'cyl', c: '#ff5c7a', p: [0, 1.5, 0], s: [3.08, 0.6, 3.08], r: [0, 0, P / 2 + 0.2] },
+    { g: 'cyl', c: '#2f81f7', p: [0, 1.5, 0], s: [3.12, 0.6, 3.12], r: [0, 0, 0.2] }, { g: 'sph', c: '#ffd166', p: [0.3, 2.98, 0], s: [0.8, 0.3, 0.8] },
+  ],
+  whaleTail: [
+    { g: 'cone', c: '#2f4d7a', p: [0, 1.1, 0], s: [1.5, 2.8, 1] }, { g: 'sph', c: '#2f4d7a', p: [-1, 2.7, 0], s: [2.4, 0.9, 0.5], r: [0, 0, -0.5] },
+    { g: 'sph', c: '#2f4d7a', p: [1, 2.7, 0], s: [2.4, 0.9, 0.5], r: [0, 0, 0.5] }, { g: 'tor', c: '#ffffff', p: [0, 0.08, 0], s: [3.6, 3.6, 3.6], r: [P / 2, 0, 0], lit: 0.4 },
+  ],
+  kites: [
+    { g: 'box', c: '#ff5c7a', p: [-1.2, 2.4, 0], s: [1.4, 1.4, 0.1], r: [0, 0, P / 4] }, { g: 'box', c: '#ffd166', p: [0.3, 3.2, 0.2], s: [1.4, 1.4, 0.1], r: [0, 0, P / 4] },
+    { g: 'box', c: '#3fb9d8', p: [1.6, 2, -0.1], s: [1.3, 1.3, 0.1], r: [0, 0, P / 4] }, { g: 'box', c: '#ffffff', p: [-1.2, 0.8, 0], s: [0.1, 1.6, 0.05], sway: 0.2 },
+    { g: 'box', c: '#ffffff', p: [0.3, 1.5, 0.2], s: [0.1, 1.8, 0.05], sway: 0.2 }, { g: 'box', c: '#ffffff', p: [1.6, 0.5, -0.1], s: [0.1, 1.5, 0.05], sway: 0.2 },
+  ],
+  drum: [
+    { g: 'cyl', c: '#c0392b', p: [0, 1, 0], s: [3, 2, 3] }, { g: 'cyl', c: '#fff0cf', p: [0, 2.05, 0], s: [2.8, 0.14, 2.8], lit: 0.3, hop: 0.12 },
+    { g: 'cyl', c: '#ffd166', p: [0, 1.85, 0], s: [3.15, 0.2, 3.15] }, { g: 'cyl', c: '#ffd166', p: [0, 0.2, 0], s: [3.15, 0.2, 3.15] },
+  ],
+  lion: [
+    { g: 'sph', c: '#e5383b', p: [0.9, 1.4, 0], s: [2.2, 2, 2] }, { g: 'box', c: '#ffd166', p: [0.9, 2.3, 0], s: [1.7, 0.3, 1.7], lit: 0.5 }, { g: 'box', c: '#ffd166', p: [0.9, 0.6, 0], s: [1.6, 0.25, 1.9], hop: 0.2 },
+    { g: 'sph', c: '#ffffff', p: [1.3, 1.8, -0.8], s: [0.6, 0.6, 0.4], lit: 0.7 }, { g: 'sph', c: '#ffffff', p: [0.5, 1.8, -0.8], s: [0.6, 0.6, 0.4], lit: 0.7 },
+    { g: 'sph', c: '#10131f', p: [1.3, 1.8, -1], s: [0.26, 0.26, 0.2] }, { g: 'sph', c: '#10131f', p: [0.5, 1.8, -1], s: [0.26, 0.26, 0.2] },
+    { g: 'box', c: '#ff8a3c', p: [-1, 1.1, 0], s: [2.4, 1, 1.3], hop: 0.1 },
+  ],
+  lanternRaft: [
+    { g: 'cyl', c: '#6a4a3a', p: [0, 0.15, 0], s: [3.8, 0.3, 2.2] }, { g: 'cyl', c: '#ff6b4a', p: [-1.1, 1, 0], s: [0.9, 1.3, 0.9], lit: 1.1 },
+    { g: 'cyl', c: '#ffd166', p: [0, 1.3, 0], s: [1, 1.8, 1], lit: 1.1 }, { g: 'cyl', c: '#ff5ca8', p: [1.1, 1, 0], s: [0.9, 1.3, 0.9], lit: 1.1 },
+  ],
+  fireworks: Array.from({ length: 14 }, (_, i): Part => {
+    const a = (i / 14) * P * 2;
+    return { g: 'box', c: ['#ffd166', '#ff5ca8', '#7df3ff'][i % 3], p: [Math.cos(a) * 1.35, 2.6 + Math.sin(a) * 1.35, 0], s: [1.2, 0.14, 0.14], r: [0, 0, a], lit: 1.5 };
+  }),
+  crab: [
+    { g: 'sph', c: '#e8503a', p: [0, 0.9, 0], s: [2.6, 1.3, 1.8] }, { g: 'ico', c: '#ff6b4a', p: [-1.9, 1.5, -0.3], s: [1, 1.1, 0.8], hop: 0.2 }, { g: 'ico', c: '#ff6b4a', p: [1.9, 1.5, -0.3], s: [1, 1.1, 0.8], hop: 0.2 },
+    { g: 'sph', c: '#ffffff', p: [-0.4, 1.8, -0.5], s: [0.4, 0.5, 0.4] }, { g: 'sph', c: '#ffffff', p: [0.4, 1.8, -0.5], s: [0.4, 0.5, 0.4] }, { g: 'sph', c: '#10131f', p: [-0.4, 1.85, -0.7], s: [0.18, 0.24, 0.14] }, { g: 'sph', c: '#10131f', p: [0.4, 1.85, -0.7], s: [0.18, 0.24, 0.14] },
+    { g: 'box', c: '#c8402c', p: [0, 0.35, 0], s: [3.2, 0.2, 0.25] }, { g: 'box', c: '#c8402c', p: [0, 0.35, 0.5], s: [3, 0.2, 0.25] },
+  ],
+  sandcastle: [
+    { g: 'box', c: '#e8c888', p: [0, 0.7, 0], s: [3.4, 1.4, 1.8] }, { g: 'cyl', c: '#dcb873', p: [-1.5, 1.2, 0], s: [1.1, 2.4, 1.1] }, { g: 'cyl', c: '#dcb873', p: [1.5, 1.2, 0], s: [1.1, 2.4, 1.1] },
+    { g: 'cone', c: '#f4dca4', p: [-1.5, 2.8, 0], s: [1.3, 0.9, 1.3] }, { g: 'cone', c: '#f4dca4', p: [1.5, 2.8, 0], s: [1.3, 0.9, 1.3] }, { g: 'box', c: '#ff5c7a', p: [0.3, 2.3, 0], s: [0.7, 0.45, 0.05], sway: 0.05 }, { g: 'cyl', c: '#ffffff', p: [0, 1.9, 0], s: [0.08, 1.3, 0.08] },
+  ],
+  jellyfish: [
+    { g: 'dome', c: '#ff9ae0', p: [0, 1.4, 0], s: [2.8, 2.4, 2.8], lit: 0.7 },
+    ...[-0.9, -0.3, 0.3, 0.9].map((x, i): Part => ({ g: 'cyl', c: i % 2 ? '#ffc8f0' : '#c79aff', p: [x, 0.8, (i % 2) * 0.4 - 0.2], s: [0.18, 1.5, 0.18], lit: 0.8, sway: 0.15 })),
+  ],
+  bear: [
+    { g: 'sph', c: '#7a5236', p: [0, 1.4, 0], s: [2.2, 2.8, 1.8] }, { g: 'sph', c: '#7a5236', p: [0, 3, -0.1], s: [1.4, 1.3, 1.3] }, { g: 'sph', c: '#c89a6c', p: [0, 2.85, -0.65], s: [0.7, 0.55, 0.5] }, { g: 'sph', c: '#10131f', p: [0, 2.98, -0.9], s: [0.24, 0.18, 0.18] },
+    { g: 'sph', c: '#5f3f28', p: [-0.55, 3.55, 0], s: [0.45, 0.45, 0.3] }, { g: 'sph', c: '#5f3f28', p: [0.55, 3.55, 0], s: [0.45, 0.45, 0.3] }, { g: 'cyl', c: '#7a5236', p: [-1.3, 2.1, -0.3], s: [0.6, 1.5, 0.6], r: [0, 0, 0.7], hop: 0.2 }, { g: 'cyl', c: '#7a5236', p: [1.3, 2.1, -0.3], s: [0.6, 1.5, 0.6], r: [0, 0, -0.7], hop: 0.2 },
+  ],
+  beaverDam: [
+    { g: 'cyl', c: WOOD, p: [0, 0.35, 0.3], s: [0.8, 4.2, 0.8], r: [0, 0, P / 2] }, { g: 'cyl', c: '#6b4a2f', p: [0.2, 0.9, 0], s: [0.7, 3.6, 0.7], r: [0, 0.2, P / 2] }, { g: 'cyl', c: '#a8743f', p: [-0.3, 1.4, 0.2], s: [0.55, 2.8, 0.55], r: [0, -0.3, P / 2 - 0.1] },
+    { g: 'cyl', c: WOOD, p: [1.4, 1.2, 0], s: [0.3, 2, 0.3], r: [0, 0, 0.6] }, { g: 'sph', c: '#8a5a36', p: [-0.4, 2.1, 0], s: [0.9, 0.9, 0.9], hop: 0.15 },
+  ],
+  windGust: [0, 1, 2, 3].map((i): Part => ({ g: 'tor', c: i % 2 ? '#ffffff' : '#d6ecff', p: [0.15 * (i % 2), 0.9 + i * 0.85, 0], s: [1.4 + i * 0.8, 1.4 + i * 0.8, 1.6], r: [P / 2 + 0.12, 0, 0], lit: 0.5, a: 0.8 })),
+  pumpkins: [
+    { g: 'sph', c: '#f07a1c', p: [-1, 0.9, 0], s: [2.1, 1.7, 2] }, { g: 'sph', c: '#e0661a', p: [1.1, 0.7, 0.1], s: [1.7, 1.4, 1.6] }, { g: 'sph', c: '#f5923a', p: [0.1, 2, 0], s: [1.4, 1.1, 1.3] }, { g: 'cyl', c: '#4a7a3a', p: [0.1, 2.7, 0], s: [0.2, 0.5, 0.2] },
+    { g: 'box', c: '#ffe08a', p: [-1.35, 1.1, -0.9], s: [0.35, 0.3, 0.3], lit: 1.2 }, { g: 'box', c: '#ffe08a', p: [-0.65, 1.1, -0.9], s: [0.35, 0.3, 0.3], lit: 1.2 }, { g: 'box', c: '#ffe08a', p: [-1, 0.6, -0.95], s: [0.9, 0.18, 0.2], lit: 1.2 },
+  ],
+  scarecrow: [
+    { g: 'cyl', c: WOOD, p: [0, 1.4, 0], s: [0.2, 2.8, 0.2] }, { g: 'box', c: '#4f7fbf', p: [0, 1.9, 0], s: [1.1, 1.2, 0.6] }, { g: 'box', c: '#c0392b', p: [0, 2.2, 0], s: [3.8, 0.36, 0.36], sway: 0.05 }, { g: 'sph', c: '#f2d8a0', p: [0, 3, 0], s: [0.95, 0.95, 0.95] }, { g: 'cone', c: '#d9a13c', p: [0, 3.65, 0], s: [1.7, 0.9, 1.7] },
+  ],
+  leafPile: [
+    { g: 'ico', c: '#d8432f', p: [-0.8, 0.6, 0], s: [2.6, 1.5, 2] }, { g: 'ico', c: '#f0903a', p: [0.8, 0.7, 0.1], s: [2.4, 1.8, 2] }, { g: 'ico', c: '#f4b932', p: [0, 1.3, 0], s: [1.6, 1.2, 1.4] },
+  ],
+  springMushroom: [
+    { g: 'cyl', c: '#e8dcf8', p: [0, 0.7, 0], s: [1.2, 1.5, 1.2] }, { g: 'dome', c: '#ff5ca8', p: [0, 1.2, 0], s: [4.2, 2.2, 3.6], lit: 0.5, hop: 0.12 }, { g: 'sph', c: '#ffffff', p: [-1, 2, -0.6], s: [0.7, 0.3, 0.7], lit: 0.9, hop: 0.12 }, { g: 'sph', c: '#ffffff', p: [0.9, 2.05, -0.4], s: [0.6, 0.3, 0.6], lit: 0.9, hop: 0.12 }, { g: 'sph', c: '#ffffff', p: [0, 2.28, 0.3], s: [0.6, 0.25, 0.6], lit: 0.9, hop: 0.12 },
+  ],
+  giantLotus: [
+    { g: 'cyl', c: '#1f8f6a', p: [0, 0.1, 0], s: [4.2, 0.18, 3.4] },
+    ...Array.from({ length: 6 }, (_, i): Part => { const a = (i / 6) * P * 2; return { g: 'cone', c: i % 2 ? '#8ff7ff' : '#c8a4ff', p: [Math.cos(a) * 0.75, 0.9, Math.sin(a) * 0.75], s: [0.8, 1.6, 0.4], r: [0, -a + P / 2, 0], lit: 0.7 }; }),
+    { g: 'sph', c: '#fff6b0', p: [0, 0.8, 0], s: [0.8, 0.8, 0.8], lit: 1.4 },
+  ],
+  moth: [
+    { g: 'sph', c: '#e8dcf8', p: [0, 2.3, 0], s: [0.5, 1.6, 0.5], lit: 0.5 }, { g: 'sph', c: '#7df3d8', p: [-1.2, 2.8, 0], s: [2.2, 1.6, 0.14], r: [0, 0, -0.4], lit: 0.8, hop: 0.3 }, { g: 'sph', c: '#7df3d8', p: [1.2, 2.8, 0], s: [2.2, 1.6, 0.14], r: [0, 0, 0.4], lit: 0.8, hop: 0.3 },
+    { g: 'sph', c: '#b48cff', p: [-0.9, 1.7, 0], s: [1.4, 1.1, 0.14], r: [0, 0, 0.5], lit: 0.8, hop: 0.3 }, { g: 'sph', c: '#b48cff', p: [0.9, 1.7, 0], s: [1.4, 1.1, 0.14], r: [0, 0, -0.5], lit: 0.8, hop: 0.3 },
+  ],
+  plough: [
+    { g: 'box', c: '#f0a81c', p: [0.2, 1.5, 0.3], s: [2.4, 1.7, 2.2] }, { g: 'box', c: '#8fd0f0', p: [0.2, 1.9, -0.3], s: [1.8, 0.8, 1.4], lit: 0.4 }, { g: 'box', c: '#c0392b', p: [0, 0.75, -1.2], s: [4.2, 1.2, 0.3], r: [0.3, 0.12, 0] },
+    { g: 'cyl', c: '#222', p: [-1, 0.45, 0.9], s: [0.9, 0.4, 0.9], r: [0, 0, P / 2] }, { g: 'cyl', c: '#222', p: [1.4, 0.45, 0.9], s: [0.9, 0.4, 0.9], r: [0, 0, P / 2] }, { g: 'sph', c: '#ff6b2c', p: [0.2, 2.5, 0.3], s: [0.4, 0.4, 0.4], lit: 1.6 },
+  ],
+  orca: [
+    { g: 'sph', c: '#141c2e', p: [0, 0.6, 0], s: [4.2, 1.9, 1.7] }, { g: 'cone', c: '#141c2e', p: [-0.3, 2.1, 0], s: [0.9, 2, 0.3] }, { g: 'sph', c: '#ffffff', p: [1.1, 0.95, -0.6], s: [0.8, 0.45, 0.5] }, { g: 'sph', c: '#ffffff', p: [0.6, 0.15, -0.3], s: [2.6, 0.9, 1.4] }, { g: 'tor', c: '#ffffff', p: [0, 0.06, 0], s: [4.2, 4.2, 4.2], r: [P / 2, 0, 0], lit: 0.4 },
+  ],
+  igloo: [
+    { g: 'dome', c: '#eef8ff', p: [0, 0, 0.2], s: [4.2, 4.4, 3.8] }, { g: 'box', c: '#dcecf8', p: [0, 0.75, -1.8], s: [1.7, 1.5, 0.9] }, { g: 'box', c: '#ffcf7a', p: [0, 0.65, -2.28], s: [1, 1.1, 0.08], lit: 1.1 },
+  ],
+  crystalWall: [
+    { g: 'pyr', c: '#7df3ff', p: [-1.6, 1.4, 0], s: [1.2, 3, 1.2], r: [0, 0.3, 0.2], lit: 0.5 }, { g: 'pyr', c: '#ff8ce6', p: [-0.4, 1.9, 0.1], s: [1.4, 4, 1.4], lit: 0.5 }, { g: 'pyr', c: '#b48cff', p: [0.8, 1.5, -0.1], s: [1.2, 3.2, 1.2], r: [0, 0.5, -0.12], lit: 0.5 }, { g: 'pyr', c: '#7df3ff', p: [1.8, 1, 0.1], s: [1, 2.2, 1], r: [0, 0.2, -0.3], lit: 0.5 },
+  ],
+  geyser: [
+    { g: 'cone', c: '#bff4ff', p: [0, 1.6, 0], s: [1.6, 3.4, 1.6], r: [P, 0, 0], lit: 0.6, hop: 0.35 }, { g: 'sph', c: '#ffffff', p: [0, 3.3, 0], s: [2.4, 1, 2], lit: 0.6, hop: 0.35 }, { g: 'tor', c: '#ffffff', p: [0, 0.1, 0], s: [3.6, 3.6, 3.6], r: [P / 2, 0, 0], lit: 0.7 }, { g: 'ico', c: '#8a7ae0', p: [1.5, 0.2, 0.4], s: [0.9, 0.7, 0.8] }, { g: 'ico', c: '#8a7ae0', p: [-1.5, 0.2, -0.3], s: [1, 0.7, 0.9] },
+  ],
+  prism: [
+    { g: 'pyr', c: '#d6b8ff', p: [0, 3, 0], s: [1.9, 1.7, 1.9], lit: 0.7 }, { g: 'pyr', c: '#d6b8ff', p: [0, 1.5, 0], s: [1.9, 1.5, 1.9], r: [P, 0, 0], lit: 0.7 }, { g: 'tor', c: '#7df3ff', p: [0, 2.25, 0], s: [3.8, 3.8, 3.8], r: [P / 2 + 0.3, 0, 0], lit: 1.4 }, { g: 'tor', c: '#ff8ce6', p: [0, 2.25, 0], s: [3.2, 3.2, 3.2], r: [P / 2 - 0.35, 0, 0], lit: 1.4 },
   ],
 };
 
-/** Each shape is built once and shared, so a new corner uploads nothing to the graphics chip. */
-const shapes = new Map<Shape, THREE.BufferGeometry>();
-function geometryFor(g: Shape): THREE.BufferGeometry {
-  let geo = shapes.get(g);
-  if (!geo) shapes.set(g, (geo = makeGeometry(g)));
-  return geo;
-}
-function makeGeometry(g: Shape): THREE.BufferGeometry {
-  switch (g) {
-    case 'cone': return new THREE.ConeGeometry(0.5, 1, 7);
-    case 'cyl': return new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-    case 'box': return new THREE.BoxGeometry(1, 1, 1);
-    case 'sph': return new THREE.SphereGeometry(0.5, 10, 8);
-    case 'ico': return new THREE.IcosahedronGeometry(0.5, 0);
-    case 'tor': return new THREE.TorusGeometry(0.5, 0.06, 6, 20);
-  }
+
+
+/** How each one moves while it blocks the way: b bobs, r rocks, t turns round, p paces across. None: it stands still. */
+const IDLE: Partial<Record<ObstacleKind, { b?: number; r?: number; t?: number; p?: number }>> = {
+  shark: { p: 0.8, r: 0.06 }, wreck: { r: 0.07, b: 0.1 }, netBuoys: { b: 0.14, r: 0.05 }, crocodile: { r: 0.05, p: 0.35 }, log: { b: 0.12, r: 0.06 },
+  whirlpool: { t: 1.6 }, floe: { b: 0.08, r: 0.04 }, seal: { b: 0.1, r: 0.08 }, balloons: { b: 0.3, r: 0.06 }, birds: { b: 0.35, p: 0.5 }, islet: { b: 0.2 },
+  rockBelt: { b: 0.25, r: 0.1 }, meteor: { b: 0.2 }, stormCloud: { p: 0.4, b: 0.1 }, auroraWall: { b: 0.2 }, deer: { r: 0.03 }, snowman: { r: 0.05 },
+  beachBall: { b: 0.35, r: 0.15 }, whaleTail: { r: 0.14, b: 0.25 }, kites: { b: 0.3, r: 0.1 }, lion: { p: 0.5, r: 0.08 }, lanternRaft: { b: 0.12, r: 0.04 }, fireworks: { t: 0, b: 0.2 },
+  crab: { p: 0.7 }, jellyfish: { b: 0.35 }, bear: { r: 0.07 }, beaverDam: { b: 0.06 }, windGust: { t: 4 }, scarecrow: { r: 0.08 }, giantLotus: { t: 0.5, b: 0.08 }, moth: { b: 0.35, p: 0.4 },
+  orca: { r: 0.08, b: 0.15 }, prism: { t: 1.4, b: 0.2 },
+};
+
+/** Each kind is built once and kept, so a new corner uploads nothing it has shown before. */
+const built = new Map<ObstacleKind, Built>();
+function obstacleMesh(kind: ObstacleKind): Built {
+  let b = built.get(kind);
+  if (!b) built.set(kind, (b = buildParts(MODELS[kind])));
+  return b;
 }
 
-/** One corner's obstacle: a handful of primitives. */
+/** One corner's obstacle: one draw call, two if part of it is see-through. */
 export function ObstacleModel({ kind }: { kind: ObstacleKind }) {
+  const ref = useRef<THREE.Group>(null);
+  const { solid, glass } = obstacleMesh(kind);
+  const idle = IDLE[kind];
+  useFrame(() => {
+    const g = ref.current;
+    if (!g || !idle) return;
+    // The shared clock stands still for people who asked for less motion, and so does everything here.
+    const t = partsClock.value;
+    g.position.set((idle.p ?? 0) * Math.sin(t * 1.3), (idle.b ?? 0) * (0.5 + 0.5 * Math.sin(t * 2.1)), 0);
+    g.rotation.set(0, idle.t ? (t * idle.t) % (Math.PI * 2) : 0, (idle.r ?? 0) * Math.sin(t * 1.7));
+  });
   return (
-    <>
-      {MODELS[kind].map((pt, i) => (
-        <mesh key={i} position={pt.p} scale={pt.s} rotation={pt.r ?? [0, 0, 0]} geometry={geometryFor(pt.g)} dispose={null}>
-          {pt.lit ? <meshBasicMaterial color={pt.c} transparent={pt.lit < 1} opacity={pt.lit} /> : <meshStandardMaterial color={pt.c} flatShading />}
-        </mesh>
-      ))}
-    </>
+    <group ref={ref} dispose={null}>
+      {solid && <mesh geometry={solid} material={solidMat} />}
+      {glass && <mesh geometry={glass} material={glassMat} />}
+    </group>
   );
 }
