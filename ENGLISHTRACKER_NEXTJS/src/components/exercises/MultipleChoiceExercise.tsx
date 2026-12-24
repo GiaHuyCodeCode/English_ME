@@ -334,19 +334,21 @@ export function MultipleChoiceExercise({
 
         {/* Right Content */}
         <div className={showRail ? 'lg:col-span-3 space-y-4 w-full order-first lg:order-last' : 'min-w-0 space-y-4'}>
-          <section className={`items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 ${isSubmitted ? 'flex' : passage ? 'hidden' : 'hidden sm:flex'}`}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
-              <KeyRound className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold tabular-nums text-foreground">
-                {isSubmitted ? `Đúng ${correctCount}/${safeResultArray.length || questions.length} câu` : 'Tủ chìa khóa trắc nghiệm'}
-              </h2>
-              <p className="mt-0.5 text-sm leading-relaxed text-secondary-foreground">
-                {isSubmitted ? `${durationMs ? `Làm trong ${formatDurationCompact(durationMs)}. ` : ''}Xem lại đáp án và lời giải của từng câu.` : 'Mỗi đáp án là một chìa khóa. Chọn một chìa để mở lời giải của câu hỏi.'}
-              </p>
-            </div>
-          </section>
+          {(isSubmitted || !passage) && (
+            <section className={`items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 ${isSubmitted ? 'flex' : 'hidden sm:flex'}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
+                <KeyRound className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold tabular-nums text-foreground">
+                  {isSubmitted ? `Đúng ${correctCount}/${safeResultArray.length || questions.length} câu` : 'Tủ chìa khóa trắc nghiệm'}
+                </h2>
+                <p className="mt-0.5 text-sm leading-relaxed text-secondary-foreground">
+                  {isSubmitted ? `${durationMs ? `Làm trong ${formatDurationCompact(durationMs)}. ` : ''}Xem lại đáp án và lời giải của từng câu.` : 'Mỗi đáp án là một chìa khóa. Chọn một chìa để mở lời giải của câu hỏi.'}
+                </p>
+              </div>
+            </section>
+          )}
           {isSubmitted && feedback && (
             <div className="space-y-1 rounded-lg border border-border bg-rail px-4 py-3 text-sm">
               {feedback.split('\n').map((line, i) => (
