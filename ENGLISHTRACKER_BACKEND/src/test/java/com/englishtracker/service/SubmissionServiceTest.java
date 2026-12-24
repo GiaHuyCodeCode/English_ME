@@ -443,6 +443,19 @@ class SubmissionServiceTest {
         assertEquals(List.of(true, true, false, false), saved.getQuizAnswers().stream().map(x -> x.get("isCorrect")).toList());
     }
 
+    @Test
+    void sentencesToCorrectOrToPutInOrderAreScoredFromTheLesson() {
+        SubmissionEntity saved = submitQuiz(
+                List.of(Map.of("id", 1, "kind", "fix", "question", "She have seen it.", "answer", "She has seen it."),
+                        Map.of("id", 2, "kind", "order", "question", "Q", "answer", "I have never been there."),
+                        Map.of("id", 3, "kind", "order", "question", "Q", "answer", "I have never been there.")),
+                List.of(Map.of("questionId", 1, "studentAnswer", "she's seen it"),
+                        Map.of("questionId", 2, "studentAnswer", "I have never been there"),
+                        Map.of("questionId", 3, "studentAnswer", "I never have been there", "isCorrect", true)));
+        assertEquals(67, saved.getScore());
+        assertEquals(List.of(true, true, false), saved.getQuizAnswers().stream().map(x -> x.get("isCorrect")).toList());
+    }
+
     /** Same table as GAP_CASES in the web app's quiz-json.test.mjs. */
     @Test
     void gapAnswersFollowTheSameRuleAsTheWebApp() {
@@ -523,6 +536,9 @@ class SubmissionServiceTest {
             var best = SentenceScoring.best(c.get("typed").asText(), c.get("answer").asText(), accept(c));
             assertEquals(c.get("accuracy").asInt(), best.accuracy(), c.toString());
             if (c.has("model")) assertEquals(c.get("model").asText(), best.model(), c.toString());
+        }
+        for (JsonNode c : cases.get("exact")) {
+            assertEquals(c.get("ok").asBoolean(), SentenceScoring.matches(c.get("typed").asText(), c.get("answer").asText(), accept(c)), c.toString());
         }
         for (JsonNode c : cases.get("keywords")) {
             AssignmentEntity a = mcAssignment("p-1", false, Instant.now().minusSeconds(3600));

@@ -33,9 +33,9 @@ export interface QuizQuestion {
   knowledgeArea?: string;
   hint?: string;
   translation?: string;
-  /** Listening comprehension: pick an option (`choice`, default) or type one word or number (`gap`). */
-  kind?: 'choice' | 'gap';
-  /** Other correct answers for a `gap` question, such as `15` for `fifteen`. */
+  /** Pick an option (`choice`, default) or type one word or number (`gap`). Grammar lessons also have a sentence to rewrite correctly (`fix`) and words to put in order (`order`). */
+  kind?: 'choice' | 'gap' | 'fix' | 'order';
+  /** Other correct answers for a question without options, such as `15` for `fifteen`. */
   accept?: string[];
   /** Times a learner may hear the passage before the questions: 1, 2, or 0 for no limit. Same on every question of a lesson. */
   plays?: number;
@@ -45,6 +45,15 @@ export interface QuizQuestion {
   evidence?: string;
   /** Set on an essay task of a writing lesson; `question` is then the prompt. */
   essay?: WritingEssay;
+}
+
+/** One rule of a grammar lesson. `text` and `form` may have several lines. */
+export interface GrammarRule {
+  title: string;
+  text?: string;
+  form?: string;
+  examples?: { en: string; vi?: string }[];
+  mistake?: { wrong: string; right: string };
 }
 
 export interface DictationSentence {
@@ -113,7 +122,7 @@ export type AssignmentType =
   | 'grammar';
 
 /** What a lesson is to a person: free speaking is stored as `rewrite_vocab` but never called writing. */
-export type LessonKind = AssignmentType | 'free_speaking';
+export type LessonKind = AssignmentType | 'free_speaking' | 'grammar_lesson';
 
 export interface Assignment {
   id: string;

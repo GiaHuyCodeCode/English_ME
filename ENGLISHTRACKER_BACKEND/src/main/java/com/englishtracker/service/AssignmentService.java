@@ -745,6 +745,7 @@ public class AssignmentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                     "Bài tập loại \"" + req.type() + "\" đang thiếu thành phần dữ liệu bắt buộc.");
         }
+        if ("multiple_choice".equals(req.type())) GrammarLesson.validate(req.passage(), req.questions());
     }
 
     @Transactional

@@ -16,12 +16,14 @@ import {
   Clock,
   Mic,
   MessageCircle,
+  NotebookText,
   Loader2,
 } from 'lucide-react';
 import { VocabForm } from '@/components/forms/VocabForm';
 import { QuizForm } from '@/components/forms/QuizForm';
 import { RewriteVocabForm } from '@/components/forms/RewriteVocabForm';
 import { VocabularyForm } from '@/components/forms/VocabularyForm';
+import { GrammarForm } from '@/components/forms/GrammarForm';
 import { GrammarPdfForm } from '@/components/forms/GrammarPdfForm';
 import { LessonForm } from '@/components/forms/LessonForm';
 import { FilePdf } from '@/components/ui/FilePdf';
@@ -34,7 +36,7 @@ import { Dialog } from '@/components/ui/dialog';
 import type { ComponentType } from 'react';
 import type { AssignmentType } from '@/lib/types';
 
-type Tab = 'vocab_context' | 'multiple_choice' | 'rewrite_vocab' | 'free_speaking' | 'dictation' | 'vocabulary' | 'shadowing' | 'grammar';
+type Tab = 'vocab_context' | 'multiple_choice' | 'rewrite_vocab' | 'free_speaking' | 'dictation' | 'vocabulary' | 'shadowing' | 'grammar_lesson' | 'grammar';
 
 const TYPE_OPTIONS: { key: Tab; icon: ComponentType<{ className?: string }>; label: string; desc: string }[] = [
   { key: 'vocabulary', icon: FileJson, label: 'Học từ vựng', desc: 'Flashcard, Quiz, Chính tả' },
@@ -44,6 +46,7 @@ const TYPE_OPTIONS: { key: Tab; icon: ComponentType<{ className?: string }>; lab
   { key: 'free_speaking', icon: MessageCircle, label: 'Nói tự do (S)', desc: 'Mã S[STT]' },
   { key: 'dictation', icon: Headphones, label: 'Nghe chép (D)', desc: 'Mã D[STT]' },
   { key: 'shadowing', icon: Mic, label: 'Shadowing (S)', desc: 'Mã S[STT]' },
+  { key: 'grammar_lesson', icon: NotebookText, label: 'Ngữ pháp (G)', desc: 'Quy tắc và bài tập' },
   { key: 'grammar', icon: FilePdf, label: 'Tài liệu PDF (G)', desc: 'Mã G[STT]' },
 ];
 
@@ -66,7 +69,7 @@ export default function NewAssignmentPage() {
   useEffect(() => {
     if (tab === 'vocab_context' || tab === 'vocabulary') {
       setSkill('Vocab');
-    } else if (tab === 'multiple_choice' || tab === 'grammar') {
+    } else if (tab === 'multiple_choice' || tab === 'grammar_lesson' || tab === 'grammar') {
       setSkill('Grammar');
     } else if (tab === 'dictation') {
       setSkill('Listening');
@@ -277,6 +280,7 @@ export default function NewAssignmentPage() {
         {tab === 'dictation' && <LessonForm key="dictation" kind="dictation" onSave={(d) => handleSave(d, 'dictation')} isSaving={isSaving} />}
         {tab === 'vocabulary' && <VocabularyForm onSave={(d) => handleSave(d, 'vocabulary')} isSaving={isSaving} />}
         {tab === 'shadowing' && <LessonForm key="shadowing" kind="shadowing" onSave={(d) => handleSave(d, 'shadowing')} isSaving={isSaving} />}
+        {tab === 'grammar_lesson' && <GrammarForm onSave={(d) => handleSave(d, 'multiple_choice')} isSaving={isSaving} />}
         {tab === 'grammar' && <GrammarPdfForm onSave={(d) => handleSave(d, 'grammar')} isSaving={isSaving} />}
       </Card>
 

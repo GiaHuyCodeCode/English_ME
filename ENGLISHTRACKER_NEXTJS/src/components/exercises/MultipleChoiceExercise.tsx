@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { QuizQuestion, QuizAnswerResult, Submission, getStudentColors, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
 import { markAssignmentDraft } from '@/lib/draft-store';
-import { BookOpen, CheckCircle2, ChevronDown, XCircle, Send, Lightbulb, BookOpenCheck, KeyRound, ListChecks } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronDown, XCircle, Send, Lightbulb, BookOpenCheck, KeyRound, ListChecks, NotebookText, ArrowRight } from 'lucide-react';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
@@ -11,12 +11,18 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Dialog } from '@/components/ui/dialog';
 import { formatDurationCompact } from '@/lib/copy';
-import { Input, Select } from '@/components/ui/input';
-import { cleanOptionText, markEvidence, optionForKey, optionLetter, quizAnswerMatches } from '@/lib/quiz-json';
+import { Input, Select, Textarea } from '@/components/ui/input';
+import { cleanOptionText, isTyped, markEvidence, optionForKey, optionLetter, orderWords, quizAnswerMatches } from '@/lib/quiz-json';
+import { readRules } from '@/lib/grammar-json';
+import { GrammarRules } from '@/components/exercises/GrammarRules';
+import { OrderWords } from '@/components/exercises/OrderWords';
 import { MascotBadge } from '@/components/ui/MascotBadge';
 
 /** Above this many options (IELTS matching) the learner picks from a list box instead of a wall of buttons. */
 const MAX_BUTTONS = 5;
+
+/** What to do in a question without options. */
+const TYPED_TASKS: Record<string, string> = { gap: 'Điền đáp án', fix: 'Viết lại câu cho đúng', order: 'Xếp từ thành câu' };
 
 const CARD_ID = 'mc-question-';
 
@@ -38,7 +44,7 @@ interface Props {
   studentName?: string;
   isPracticeOnly?: boolean;
   questions: QuizQuestion[];
-  /** Reading lesson: the text the questions are about. */
+  /** The text the questions are about, or the rules of a grammar lesson (see grammar-json.ts). */
   passage?: string;
   onSubmit?: (answers: { questionId: number; studentAnswer: string }[]) => void;
   /** One question on its own, outside its lesson: told once whether it was right, and nothing can be handed in. */
@@ -98,7 +104,7 @@ export function MultipleChoiceExercise({
   studentName,
   isPracticeOnly = false,
   questions,
-  passage,
+  passage: lessonPassage,
   onSubmit,
   onAnswer,
   isSubmitting,
@@ -110,6 +116,12 @@ export function MultipleChoiceExercise({
   hideSidebar,
   hideStudentAnswer,
 }: Props) {
+  const rules = useMemo(() => readRules(lessonPassage), [lessonPassage]);
+  const passage = rules ? undefined : lessonPassage;
+  const [started, setStarted] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const rulesOpener = useRef<HTMLButtonElement | null>(null);
+  const topRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<Record<number, string>>({});
   // Answers typed or picked from a list box that are not checked yet; they still count when the learner submits.
   const [typed, setTyped] = useState<Record<number, string>>({});
@@ -151,6 +163,13 @@ export function MultipleChoiceExercise({
   }, [selected, allowHints, questions]);
 
   const isSubmitted = !!result;
+  /** A grammar lesson opens with its rules; the questions come after them. */
+  const readingRules = Boolean(rules) && !started && !isSubmitted && !onAnswer;
+  useEffect(() => {
+    if (!started) return;
+    topRef.current?.scrollIntoView({ block: 'start' });
+    topRef.current?.focus({ preventScroll: true });
+  }, [started]);
   const draftMarkedRef = useRef(false);
   const markDraftIfNeeded = useCallback(() => {
     if (draftMarkedRef.current || isPracticeOnly || isSubmitted || !assignmentId) return;
@@ -177,14 +196,14 @@ export function MultipleChoiceExercise({
   }, [onSubmit, questions, answerOf, isSubmitting]);
 
   useEffect(() => {
-    if (isSubmitted || isSubmitting) return;
+    if (isSubmitted || isSubmitting || readingRules || showRules) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (shortcutsOff(e.target as HTMLElement | null)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (/^[1-9a-z]$/i.test(e.key)) {
-        const targetQ = questions.find((q) => q.kind !== 'gap' && !answerOf(q));
+        const targetQ = questions.find((q) => !isTyped(q) && !answerOf(q));
         const letter = targetQ && optionForKey(e.key, targetQ.options.length);
         if (letter) {
           markDraftIfNeeded();
@@ -197,7 +216,7 @@ export function MultipleChoiceExercise({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitted, isSubmitting, questions, answerOf, remaining, answer, handleSubmit, markDraftIfNeeded]);
+  }, [isSubmitted, isSubmitting, readingRules, showRules, questions, answerOf, remaining, answer, handleSubmit, markDraftIfNeeded]);
 
   const safeResultArray: QuizAnswerResult[] = Array.isArray(result)
     ? result
@@ -275,10 +294,41 @@ export function MultipleChoiceExercise({
 
   // With a passage the screen is split in two, so the question map moves behind the "Sơ đồ" button at every width.
   const showRail = !hideSidebar && !passage;
-  const mostOptions = Math.max(0, ...questions.map((q) => (q.kind === 'gap' ? 0 : q.options.length)));
+  const mostOptions = Math.max(0, ...questions.map((q) => (isTyped(q) ? 0 : q.options.length)));
+
+  if (rules && readingRules) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">Đọc quy tắc trước nhé</h2>
+        <GrammarRules rules={rules} />
+        <Button size="lg" className="w-full" onClick={() => setStarted(true)}>
+          Làm bài tập ({questions.length} câu)
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+        <p className="text-center text-sm text-secondary-foreground">Bạn có thể xem lại quy tắc khi làm bài.</p>
+      </div>
+    );
+  }
+
+  const closeRules = () => {
+    setShowRules(false);
+    rulesOpener.current?.focus({ preventScroll: true });
+  };
+  const rulesButton = rules && (
+    <Button variant="secondary" size="sm" className="min-h-11" onClick={(e) => { rulesOpener.current = e.currentTarget; setShowRules(true); }}>
+      <NotebookText className="h-4 w-4" aria-hidden="true" />
+      Quy tắc
+    </Button>
+  );
 
   return (
-    <>
+    <div ref={topRef} tabIndex={started ? -1 : undefined} className="scroll-mt-20 outline-none">
+      {rules && (
+        <Dialog open={showRules} onClose={closeRules} title="Quy tắc" maxWidthClass="max-w-2xl" footer={<Button autoFocus className="min-h-11" onClick={closeRules}>Đóng</Button>}>
+          <GrammarRules rules={rules} />
+        </Dialog>
+      )}
+      {hideSidebar && rules && <div className="mb-4">{rulesButton}</div>}
       {/* Sticky Mobile Status Bar */}
       {!hideSidebar && (
         <div className={`sticky top-14 z-30 mb-4 bg-rail border border-border rounded-lg p-3 flex items-center justify-between gap-3 ${passage ? 'lg:top-2' : 'lg:hidden'}`}>
@@ -294,6 +344,7 @@ export function MultipleChoiceExercise({
             <Progress value={completedCount} max={Math.max(1, questions.length)} aria-valuenow={completedCount} aria-label="Số câu đã trả lời" />
           </div>
 
+          {rulesButton}
           <Button
             variant="secondary"
             size="sm"
@@ -317,6 +368,7 @@ export function MultipleChoiceExercise({
         {/* Left Sidebar (Desktop Only) */}
         {showRail && (
           <div className="hidden lg:block lg:col-span-1 lg:sticky lg:top-6 z-20 space-y-4 self-start">
+            {rulesButton}
             {!isSubmitted && (
               <Card padding="sm" className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted-foreground">Thời gian làm bài</span>
@@ -359,7 +411,7 @@ export function MultipleChoiceExercise({
 
         {/* Right Content */}
         <div className={showRail ? 'lg:col-span-3 space-y-4 w-full order-first lg:order-last' : 'min-w-0 space-y-4'}>
-          {(isSubmitted || !passage) && !onAnswer && (
+          {(isSubmitted || !(passage || rules)) && !onAnswer && (
             <section className={`items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 ${isSubmitted ? 'flex' : 'hidden sm:flex'}`}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
                 <KeyRound className="h-5 w-5" aria-hidden="true" />
@@ -388,8 +440,8 @@ export function MultipleChoiceExercise({
           {questions.map((q, idx) => {
             const qResult = getResult(q.id);
             const hasAnsweredLocal = !!selected[q.id];
-            const gap = q.kind === 'gap';
-            const listBox = !gap && q.options.length > MAX_BUTTONS;
+            const typedIn = isTyped(q);
+            const listBox = !typedIn && q.options.length > MAX_BUTTONS;
             const optionText = (letter: string) => (/^[A-Z]$/.test(letter) ? `${letter}. ${cleanOptionText(q.options[letter.charCodeAt(0) - 65], letter)}` : letter);
             const given = String((isSubmitted ? qResult?.studentAnswer : selected[q.id]) ?? '').trim();
             const answerLetter = (q.answer ?? '').trim().toUpperCase();
@@ -433,7 +485,7 @@ export function MultipleChoiceExercise({
                 }`}
               >
                 <div className="border-b border-border bg-surface-elevated/65 px-4 py-2 text-xs font-semibold text-secondary-foreground md:px-5">
-                  {!onAnswer && `Câu ${idx + 1} · `}{showAnswer ? (isCorrect ? 'Đúng' : 'Cần xem lại') : gap ? 'Điền đáp án' : 'Chọn chìa khóa'}
+                  {!onAnswer && `Câu ${idx + 1} · `}{showAnswer ? (isCorrect ? 'Đúng' : 'Cần xem lại') : typedIn ? TYPED_TASKS[q.kind!] : 'Chọn chìa khóa'}
                 </div>
                 <div className="p-4 md:p-5 space-y-4">
                   <div className="flex items-start gap-3">
@@ -505,9 +557,9 @@ export function MultipleChoiceExercise({
                   </div>
 
                   {/* Answer */}
-                  {(gap || listBox) && !showAnswer && (
+                  {(typedIn || listBox) && !showAnswer && (
                     <form
-                      className="flex gap-2"
+                      className={q.kind === 'fix' || q.kind === 'order' ? 'flex flex-col gap-3' : 'flex gap-2'}
                       onSubmit={(e) => {
                         e.preventDefault();
                         const value = (typed[q.id] ?? '').trim();
@@ -532,6 +584,36 @@ export function MultipleChoiceExercise({
                             <option key={i} value={optionLetter(i)}>{optionText(optionLetter(i))}</option>
                           ))}
                         </Select>
+                      ) : q.kind === 'order' ? (
+                        <OrderWords
+                          words={orderWords(q)}
+                          label={`Câu ${idx + 1}: xếp từ thành câu`}
+                          onChange={(sentence) => {
+                            markDraftIfNeeded();
+                            setTyped((prev) => ({ ...prev, [q.id]: sentence }));
+                          }}
+                        />
+                      ) : q.kind === 'fix' ? (
+                        <Textarea
+                          lang="en"
+                          rows={2}
+                          value={typed[q.id] ?? ''}
+                          onChange={(e) => {
+                            markDraftIfNeeded();
+                            setTyped((prev) => ({ ...prev, [q.id]: e.target.value }));
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+                            e.preventDefault();
+                            if (!e.repeat) e.currentTarget.form?.requestSubmit();
+                          }}
+                          aria-label={`Viết lại câu ${idx + 1} cho đúng`}
+                          placeholder="Gõ lại cả câu cho đúng"
+                          autoComplete="off"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          className="text-base"
+                        />
                       ) : (
                         <Input
                           value={typed[q.id] ?? ''}
@@ -553,12 +635,12 @@ export function MultipleChoiceExercise({
                       </Button>
                     </form>
                   )}
-                  {(gap || listBox) && showAnswer && !hideStudentAnswer && (
+                  {(typedIn || listBox) && showAnswer && !hideStudentAnswer && (
                     <p className="text-sm text-secondary-foreground">
-                      Em trả lời: <span className="break-words font-semibold text-foreground">{!given ? '(bỏ trống)' : gap ? given : optionText(given.toUpperCase())}</span>
+                      {rules ? 'Bạn' : 'Em'} trả lời: <span className="break-words font-semibold text-foreground">{!given ? '(bỏ trống)' : typedIn ? given : optionText(given.toUpperCase())}</span>
                     </p>
                   )}
-                  {!gap && !listBox && (
+                  {!typedIn && !listBox && (
                     <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${passage ? 'lg:grid-cols-1' : ''}`}>
                       {q.options.map((opt, optIdx) => {
                         const label = optionLetter(optIdx);
@@ -612,7 +694,7 @@ export function MultipleChoiceExercise({
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>Đáp án đúng:</span>
                         <span className="font-semibold text-foreground">
-                          {gap ? [q.answer, ...(q.accept ?? [])].join(' / ') : optionText(answerLetter)}
+                          {typedIn ? [q.answer, ...(q.accept ?? [])].join(' / ') : optionText(answerLetter)}
                         </span>
                       </div>
 
@@ -711,6 +793,6 @@ export function MultipleChoiceExercise({
           </div>
         </Dialog>
       )}
-    </>
+    </div>
   );
 }

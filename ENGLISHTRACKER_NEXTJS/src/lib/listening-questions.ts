@@ -1,3 +1,4 @@
+import { isTyped } from './quiz-json';
 import type { QuizQuestion } from './types';
 
 export const DEFAULT_PLAYS = 2;
@@ -31,9 +32,9 @@ export function gradeComprehension(questions: QuizQuestion[], answers: Record<nu
   return { correct: graded.filter((g) => g.isCorrect).length, total: questions.length, answers: graded };
 }
 
-/** Questions a learner can answer: a choice needs options, a gap needs an answer. */
+/** Questions a learner can answer: a choice needs options, the others only an answer. */
 export function usableQuestions(questions: QuizQuestion[] | undefined): QuizQuestion[] {
-  return (questions ?? []).filter((q) => q.question?.trim() && q.answer?.trim() && (q.kind === 'gap' || (q.options ?? []).filter((o) => o.trim()).length >= 2));
+  return (questions ?? []).filter((q) => q.question?.trim() && q.answer?.trim() && (isTyped(q) || (q.options ?? []).filter((o) => o.trim()).length >= 2));
 }
 
 /** 0 means no limit. */

@@ -310,4 +310,32 @@ class AssignmentServiceTest {
         s.setSubmittedAt(Instant.now());
         return s;
     }
+
+    @Test
+    void grammarLessonsAreCheckedAndOtherQuizzesAreNot() {
+        String rules = "{\"schemaVersion\":1,\"rules\":[{\"title\":\"A\",\"text\":\"B\"}]}";
+        Map<String, Object> fix = Map.of("id", 1, "kind", "fix", "question", "She have it.", "answer", "She has it.");
+        Map<String, Object> order = Map.of("id", 2, "kind", "order", "question", "Q", "answer", "I am here.");
+        assertDoesNotThrow(() -> GrammarLesson.validate(rules, List.of(fix, order)));
+        // Quizzes saved before grammar lessons stay valid, whatever they hold.
+        assertDoesNotThrow(() -> GrammarLesson.validate("{ a text", List.of(Map.of("answer", "A"), Map.of("answer", "A"))));
+        assertDoesNotThrow(() -> GrammarLesson.validate(null, List.of(Map.of("id", 1, "kind", "gap", "answer", "x"))));
+
+        refused("Quy tắc 1", "{\"rules\":[{\"title\":\"A\"}]}", fix);
+        refused("Quy tắc 1", "{\"rules\":[{\"text\":\"A\"}]}", fix);
+        refused("quy tắc", "{\"rules\":[]}", fix);
+        refused("Câu 2", rules, fix, fix);
+        refused("Câu 1", rules, Map.of("id", 1, "kind", "fix", "question", "she has it", "answer", "She has it."));
+        refused("Câu 1", null, Map.of("id", 1, "kind", "order", "question", "Q", "answer", "Go home."));
+        ApiException ex = assertThrows(ApiException.class, () -> service.create(new AssignmentUpsertRequest(
+                null, "G1", "multiple_choice", "Grammar", rules, null, List.of(Map.of("id", 1, "question", "Q")), null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null)));
+        assertTrue(ex.getMessage().contains("Câu 1"));
+    }
+
+    @SafeVarargs
+    private static void refused(String message, String passage, Map<String, Object>... questions) {
+        ApiException ex = assertThrows(ApiException.class, () -> GrammarLesson.validate(passage, List.of(questions)));
+        assertTrue(ex.getMessage().contains(message), ex.getMessage());
+    }
 }

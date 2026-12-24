@@ -6,6 +6,7 @@ export const ASSIGNMENT_TYPE_LABELS: Record<LessonKind, string> = {
   vocab_context: "Từ vựng ngữ cảnh",
   rewrite_vocab: "Luyện viết",
   free_speaking: "Nói tự do",
+  grammar_lesson: "Ngữ pháp",
   dictation: "Nghe chép (Dictation)",
   shadowing: "Luyện nói (Shadowing)",
   grammar: "Tài liệu ngữ pháp",

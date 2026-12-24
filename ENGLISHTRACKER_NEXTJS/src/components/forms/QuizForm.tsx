@@ -7,13 +7,14 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field, Input, Select, Textarea } from '@/components/ui/input';
-import { cleanOptionText, MATCHING_JSON_SAMPLE, optionLetter, parseQuizJson, QUIZ_JSON_SAMPLE, quizToJson, READING_JSON_SAMPLE, sameOptions, sharedOptions, type ParsedQuiz } from '@/lib/quiz-json';
+import { cleanOptionText, MATCHING_JSON_SAMPLE, optionLetter, parseQuizJson, QUIZ_JSON_SAMPLE, quizToJson, READING_JSON_SAMPLE, sameOptions, sharedOptions, TOEIC_JSON_SAMPLE, type ParsedQuiz } from '@/lib/quiz-json';
 import type { Assignment, QuizQuestion } from '@/lib/types';
 
 const SAMPLES = {
   quiz: { label: 'Trắc nghiệm', json: QUIZ_JSON_SAMPLE, note: '"answer" là chữ của lựa chọn đúng hoặc A, B, C... Mỗi câu có 2 đến 10 lựa chọn. Có thể thêm "explanation", "hint", "translation", "knowledgeArea" cho từng câu.' },
   reading: { label: 'Đọc hiểu', json: READING_JSON_SAMPLE, note: 'Xuống dòng trong "passage" bằng \\n. "kind": "tfng" là True/False/Not Given, "ynng" là Yes/No/Not Given. "evidence" là câu chép nguyên văn từ bài đọc, được gạch chân sau khi học viên trả lời.' },
   matching: { label: 'Nối', json: MATCHING_JSON_SAMPLE, note: 'Dùng cho dạng nối của IELTS. "options" ở ngoài là danh sách chung cho mọi câu. Câu nào có "options" riêng thì dùng danh sách riêng.' },
+  toeic: { label: 'TOEIC', json: TOEIC_JSON_SAMPLE, note: 'Mẫu này là Part 6. Với Part 5, bỏ "passage" và ghi cả câu có ____ vào "question".' },
 };
 type SampleKind = keyof typeof SAMPLES;
 
