@@ -104,3 +104,30 @@ test('daily progress: a late class lesson counts on the day it was given; synced
   });
   assert.deepEqual(Object.fromEntries(rows.map((r) => [r.name, r.done])), { Cu: 0, Moi: 1, Muon: 0 });
 });
+
+test('daily progress: a personal-path SR review counts once on the day it was done', () => {
+  const rows = buildDailyProgress({
+    ...progressInput,
+    submissions: [s('Moi', 'today', '2026-12-22T09:00:00')],
+    reviewRuns: [
+      { studentName: 'Moi', completedAt: '2026-12-22T10:00:00' },
+      { studentName: 'Moi', completedAt: '2026-12-22T11:00:00' }, // same day: one SR lesson
+      { studentName: 'Muon', completedAt: '2026-12-21T10:00:00' }, // another day
+      { studentName: 'Cu', completedAt: '2026-12-22T10:00:00' }, // class schedule: free review is not a lesson
+    ],
+  });
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.name, [r.done, r.target, r.review]])), {
+    Cu: [0, 1, 0],
+    Moi: [2, 2, 1],
+    Muon: [0, 0, 0],
+  });
+});
+
+test('daily progress: the class daily review deck is not in the target of a personal-path student', () => {
+  const rows = buildDailyProgress({
+    ...progressInput,
+    assignments: [...progressInput.assignments, a('daily-review-2026-12-22', '2026-12-22T00:00:00', { type: 'repetition' })],
+    submissions: [],
+  });
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.name, r.target])), { Cu: 2, Moi: 1, Muon: 0 });
+});

@@ -89,6 +89,8 @@ export interface DailyProgressRow {
   target: number;
   /** How many of the done lessons were catch-up lessons. */
   catchup: number;
+  /** 1 when the student did their own spaced-repetition review that day (personal SRS mode), else 0. */
+  review: number;
 }
 
 interface DailyProgressInput {
@@ -100,19 +102,32 @@ interface DailyProgressInput {
   toDay: (iso: string) => string;
   /** Join time (ISO) of the students on their personal path; the others owe every lesson. */
   joinedAt: Record<string, string | undefined>;
+  /** Finished due-word reviews; they belong to no assignment, so they are not among the submissions. */
+  reviewRuns?: ReviewRun[];
 }
+
+export interface ReviewRun {
+  studentName: string;
+  completedAt: string;
+}
+
+/** The class's generated daily-review deck, which personal-path students never see. */
+const CLASS_REVIEW_DECK = /^daily-review-\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Lessons each student finished for a day. A lesson the student owes counts on the day it was given, however late it
  * was handed in. A lesson given before they joined is catch-up: it counts on the day they really did it, and adds
  * itself to that day's target, so the lesson of the day still shows as owed.
+ * A personal-path student's own SR review is one more lesson on the day they did it, however many rounds they played.
  */
-export function buildDailyProgress({ studentNames, assignments, submissions, day, toDay, joinedAt }: DailyProgressInput): DailyProgressRow[] {
+export function buildDailyProgress({ studentNames, assignments, submissions, day, toDay, joinedAt, reviewRuns = [] }: DailyProgressInput): DailyProgressRow[] {
   const byId = new Map(assignments.map((a) => [a.id, a]));
   const real = submissions.filter((s) => !s.isTeacherSynced && Number(s.durationMs) > 0);
   return studentNames
     .map((name) => {
-      const owes = (a: Pick<Assignment, 'id' | 'createdAt'>) => isLessonOwed(a, { personal: true, joinedAt: joinedAt[name] }, toDay);
+      const personal = name in joinedAt;
+      const hidden = (a: Pick<Assignment, 'id'>) => personal && CLASS_REVIEW_DECK.test(a.id);
+      const owes = (a: Pick<Assignment, 'id' | 'createdAt'>) => !hidden(a) && isLessonOwed(a, { personal: true, joinedAt: joinedAt[name] }, toDay);
       const target = assignments.filter((a) => a.createdAt && toDay(a.createdAt) === day && owes(a)).length;
       const given = new Set<string>();
       const catchup = new Set<string>();
@@ -125,7 +140,9 @@ export function buildDailyProgress({ studentNames, assignments, submissions, day
           catchup.add(lesson.id);
         }
       }
-      return { name, done: given.size + catchup.size, target: target + catchup.size, catchup: catchup.size };
+      const review = personal && reviewRuns.some((r) => r.studentName === name && toDay(r.completedAt) === day) ? 1 : 0;
+      const extra = catchup.size + review;
+      return { name, done: given.size + extra, target: target + extra, catchup: catchup.size, review };
     })
     .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
 }

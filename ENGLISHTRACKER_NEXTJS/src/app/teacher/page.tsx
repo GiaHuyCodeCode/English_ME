@@ -14,8 +14,9 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { deleteStudent, getStudentNames, getStudents, isPersonalStudent } from '@/lib/local-store';
+import { deleteStudent, getStudentNames, getStudents, getReviewRuns, isPersonalStudent } from '@/lib/local-store';
 import { toLocalDateString } from '@/lib/utils';
+import { CHART_TOOLTIP } from '@/lib/chart-tooltip';
 import { buildAttentionList, buildDailyProgress, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
@@ -138,6 +139,7 @@ function TeacherOverviewContent() {
     day: dailyDate,
     toDay: toLocalDateString,
     joinedAt,
+    reviewRuns: getReviewRuns(),
   });
   const totalDoneToday = dailyProgress.reduce((sum, row) => sum + row.done, 0);
   const dailyTarget = assignmentsOfDay.length;
@@ -310,8 +312,8 @@ function TeacherOverviewContent() {
             <CardTitle>Bài tập đã làm trong ngày</CardTitle>
             <CardDescription>
               {dailyTarget > 0
-                ? `${dailyTarget} bài tập được giao ngày ${dailyLabel}. Bài nộp tính vào ngày bài được giao, bài bù tính vào ngày học viên làm.`
-                : 'Không có bài tập nào được tạo trong ngày này.'}
+                ? `${dailyTarget} bài tập được giao ngày ${dailyLabel}. Bài nộp tính vào ngày bài được giao, bài bù và bài ôn SR theo lộ trình riêng tính vào ngày học viên làm.`
+                : 'Không có bài tập nào được tạo trong ngày này. Bài bù và bài ôn SR làm trong ngày vẫn được tính.'}
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -357,6 +359,7 @@ function TeacherOverviewContent() {
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {row.catchup > 0 && <Badge variant="success">{row.catchup} bài bù</Badge>}
+                      {row.review > 0 && <Badge variant="success">Ôn SR</Badge>}
                       <span className="font-mono text-sm tabular-nums text-foreground">
                         {row.done}
                         {row.target > 0 && <span className="text-muted-foreground">/{row.target}</span>}
@@ -427,12 +430,7 @@ function TeacherOverviewContent() {
                 <XAxis dataKey="date" stroke="#7A8599" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#7A8599" fontSize={12} tickLine={false} axisLine={false} domain={[0, 100]} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#131823',
-                    borderColor: '#323D54',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                  }}
+                  {...CHART_TOOLTIP}
                 />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Line type="monotone" dataKey="Score" name="Điểm TB" stroke="#5AB9FC" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
