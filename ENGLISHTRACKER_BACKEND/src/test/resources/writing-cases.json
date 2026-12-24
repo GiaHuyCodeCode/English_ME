@@ -1,0 +1,33 @@
+{
+  "sentences": [
+    { "typed": "I wake up at six", "answer": "I wake up at six.", "accuracy": 100 },
+    { "typed": "  i WAKE   up at six!! ", "answer": "I wake up at six.", "accuracy": 100 },
+    { "typed": "I wake up at 6.", "answer": "I wake up at six.", "accuracy": 100 },
+    { "typed": "I’m late", "answer": "I am late.", "accuracy": 100 },
+    { "typed": "He's tall and she isn't", "answer": "He is tall, and she is not.", "accuracy": 100 },
+    { "typed": "I can't go", "answer": "I cannot go.", "accuracy": 100 },
+    { "typed": "We won't stop", "answer": "We will not stop.", "accuracy": 100 },
+    { "typed": "Mai's a well-known cook", "answer": "Mai's a well known cook", "accuracy": 100 },
+    { "typed": "I get up at six", "answer": "I wake up at six.", "accept": ["I get up at six."], "accuracy": 100, "model": "I get up at six." },
+    { "typed": "I get at six", "answer": "I wake up at six.", "accept": ["I get up at six."], "accuracy": 80, "model": "I get up at six." },
+    { "typed": "I wake at six", "answer": "I wake up at six.", "accuracy": 80 },
+    { "typed": "I wake up at at six", "answer": "I wake up at six.", "accuracy": 83 },
+    { "typed": "six", "answer": "I wake up at six.", "accuracy": 20 },
+    { "typed": "going there", "answer": "I wake up.", "accuracy": 0 },
+    { "typed": "", "answer": "I wake up.", "accuracy": 0 },
+    { "typed": "?!", "answer": "I wake up.", "accuracy": 0 }
+  ],
+  "keywords": [
+    { "text": "This is good.", "word": "go", "found": false },
+    { "text": "Let's GO!", "word": "go", "found": true },
+    { "text": "I wake up late.", "word": "Wake up", "found": true },
+    { "text": "I wake him up.", "word": "wake up", "found": false },
+    { "text": "C++ is fun", "word": "c++", "found": true }
+  ],
+  "meanings": [
+    { "typed": "vui", "answer": "hạnh phúc", "accept": ["vui"], "ok": true },
+    { "typed": "Hạnh Phúc ", "answer": "hạnh phúc", "accept": ["vui"], "ok": true },
+    { "typed": "buồn", "answer": "hạnh phúc", "accept": ["vui"], "ok": false },
+    { "typed": " ", "answer": "hạnh phúc", "accept": ["vui"], "ok": false }
+  ]
+}

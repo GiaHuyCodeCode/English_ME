@@ -173,10 +173,12 @@ public class AssignmentService {
         if (shouldCreateRewrite) {
             AssignmentEntity rw = new AssignmentEntity();
             rw.setId(UUID.randomUUID().toString());
-            rw.setTitle("Viết chuyện chêm: " + entity.getTitle());
+            rw.setTitle("Viết đoạn văn: " + entity.getTitle());
             rw.setType("rewrite_vocab");
             rw.setSkill("Writing");
+            rw.setPassage("Viết một đoạn văn ngắn bằng tiếng Anh, có dùng các từ dưới đây.");
             rw.setKeywords(new ArrayList<>(entity.getKeywords()));
+            rw.setDueDate(entity.getDueDate());
             rw.setHidden(entity.isHidden());
             rw.setScheduled(entity.isScheduled());
             rw.setCreatedAt(entity.getCreatedAt());

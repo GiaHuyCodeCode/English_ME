@@ -3,6 +3,7 @@ package com.englishtracker.service;
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
 import com.englishtracker.common.FuzzyMatchUtils;
+import com.englishtracker.common.SentenceScoring;
 import com.englishtracker.dto.SubmissionDtos.*;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.DailyTrackingEntity;
@@ -508,6 +509,13 @@ public class SubmissionService {
                 sub.setQuizAnswers(ans);
             }
             case "rewrite_vocab" -> {
+                if (isSentenceWriting(a)) {
+                    sub.setQuizAnswers(a.getQuestions().stream().map(q -> {
+                        String answer = String.valueOf(q.getOrDefault("answer", ""));
+                        return sentenceResult(q, answer, new SentenceScoring.Best(100, answer));
+                    }).toList());
+                    return;
+                }
                 List<String> words = (a.getKeywords() != null ? a.getKeywords() : List.<Map<String, Object>>of())
                         .stream().map(k -> String.valueOf(k.getOrDefault("word", ""))).toList();
                 sub.setRewriteAnswers(Map.of("studentText", "Synced by Teacher", "foundKeywords", words, "missingKeywords", List.of()));
@@ -523,7 +531,7 @@ public class SubmissionService {
             case "vocab_context" -> {
                 List<Map<String, Object>> keywords = a.getKeywords() != null ? a.getKeywords() : List.of();
                 List<Map<String, Object>> incoming = req.vocabAnswers() != null ? req.vocabAnswers() : List.of();
-                Set<String> overrides = req.overriddenWords() != null ? new HashSet<>(req.overriddenWords()) : Set.of();
+                List<String> overrides = req.overriddenWords() != null ? req.overriddenWords() : List.of();
 
                 List<Map<String, Object>> graded = new ArrayList<>();
                 int correct = 0;
@@ -534,7 +542,8 @@ public class SubmissionService {
                             .filter(i -> word.equalsIgnoreCase(String.valueOf(i.getOrDefault("word", ""))))
                             .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
                             .findFirst().orElse("");
-                    boolean ok = overrides.contains(word) || FuzzyMatchUtils.isFuzzyMatch(studentAns, correctAns, 0.8);
+                    boolean ok = !studentAns.isBlank()
+                            && (overrides.stream().anyMatch(word::equalsIgnoreCase) || meaningMatches(kw, studentAns));
                     if (ok) correct++;
                     graded.add(Map.of(
                             "word", word,
@@ -601,6 +610,10 @@ public class SubmissionService {
                 sub.setFeedback(req.feedback() != null ? req.feedback() : "Chúc mừng bạn đã đọc xong tài liệu ngữ pháp!");
             }
             case "rewrite_vocab" -> {
+                if (isSentenceWriting(a)) {
+                    gradeSentences(sub, a, req.quizAnswers());
+                    return;
+                }
                 String text = req.rewriteText();
                 if (text == null && req.rewriteAnswers() != null && req.rewriteAnswers().get("studentText") != null) {
                     text = String.valueOf(req.rewriteAnswers().get("studentText"));
@@ -688,6 +701,49 @@ public class SubmissionService {
         Map<String, Object> details = new LinkedHashMap<>(sub.getDetails() != null ? sub.getDetails() : Map.of());
         details.put("comprehension", Map.of("correct", correct, "total", questions.size(), "answers", graded));
         sub.setDetails(details);
+    }
+
+    /** Every meaning of a context word counts; same rule as `meaningMatches` in the web app. */
+    static boolean meaningMatches(Map<String, Object> keyword, String studentAnswer) {
+        return FuzzyMatchUtils.isFuzzyMatch(studentAnswer, String.valueOf(keyword.getOrDefault("answer", "")), 0.8)
+                || acceptedAnswers(keyword).stream().anyMatch(x -> FuzzyMatchUtils.isFuzzyMatch(studentAnswer, x, 0.8));
+    }
+
+    private static List<String> acceptedAnswers(Map<String, Object> item) {
+        return item.get("accept") instanceof List<?> list ? list.stream().map(String::valueOf).toList() : List.of();
+    }
+
+    /** Sentence writing: scored from the lesson's answers, never from a score the client sends. */
+    private void gradeSentences(SubmissionEntity sub, AssignmentEntity a, List<Map<String, Object>> incoming) {
+        List<Map<String, Object>> graded = new ArrayList<>();
+        int sum = 0;
+        for (Map<String, Object> q : a.getQuestions()) {
+            String qId = String.valueOf(q.getOrDefault("id", ""));
+            String typed = (incoming != null ? incoming : List.<Map<String, Object>>of()).stream()
+                    .filter(i -> qId.equals(String.valueOf(i.getOrDefault("questionId", ""))))
+                    .map(i -> String.valueOf(i.getOrDefault("studentAnswer", "")))
+                    .findFirst().orElse("");
+            SentenceScoring.Best best = SentenceScoring.best(typed, String.valueOf(q.getOrDefault("answer", "")), acceptedAnswers(q));
+            sum += best.accuracy();
+            graded.add(sentenceResult(q, typed, best));
+        }
+        sub.setScore(clampScore((int) Math.round((double) sum / graded.size())));
+        sub.setQuizAnswers(graded);
+    }
+
+    private static Map<String, Object> sentenceResult(Map<String, Object> q, String typed, SentenceScoring.Best best) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("questionId", q.get("id"));
+        item.put("question", String.valueOf(q.getOrDefault("question", "")));
+        item.put("studentAnswer", typed);
+        item.put("accuracy", best.accuracy());
+        item.put("isCorrect", best.accuracy() == 100);
+        item.put("correctAnswer", best.model());
+        return item;
+    }
+
+    private static boolean isSentenceWriting(AssignmentEntity a) {
+        return a.getQuestions() != null && !a.getQuestions().isEmpty();
     }
 
     static boolean comprehensionAnswerMatches(Map<String, Object> question, String studentAnswer) {

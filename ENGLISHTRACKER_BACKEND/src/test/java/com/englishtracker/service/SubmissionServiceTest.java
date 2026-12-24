@@ -2,6 +2,7 @@ package com.englishtracker.service;
 
 import com.englishtracker.common.ApiException;
 import com.englishtracker.common.DateTimeUtils;
+import com.englishtracker.common.SentenceScoring;
 import com.englishtracker.dto.SubmissionDtos.SubmitRequest;
 import com.englishtracker.entity.AssignmentEntity;
 import com.englishtracker.entity.StudentEntity;
@@ -12,11 +13,14 @@ import com.englishtracker.repository.StudentRepository;
 import com.englishtracker.repository.SubmissionRepository;
 import com.englishtracker.repository.VocabularyReviewSessionRepository;
 import com.englishtracker.service.gacha.HeroGateService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -398,6 +402,90 @@ class SubmissionServiceTest {
         SubmissionService.gradeComprehension(sub, a, null);
         assertNull(sub.getDetails());
         assertFalse(SubmissionService.comprehensionAnswerMatches(Map.of("id", 1, "answer", "A"), ""));
+    }
+
+    @Test
+    void contextLessonsAcceptEveryMeaningButNeverABlankAnswerMarkedCorrect() {
+        AssignmentEntity a = mcAssignment("ctx-1", false, Instant.now().minusSeconds(3600));
+        a.setType("vocab_context");
+        a.setKeywords(List.of(
+                Map.of("word", "happy", "answer", "hạnh phúc", "accept", List.of("vui")),
+                Map.of("word", "tired", "answer", "mệt"),
+                Map.of("word", "decided", "answer", "quyết định"),
+                Map.of("word", "sunny", "answer", "nắng")));
+
+        // Older pages send the word as it is written in the passage, so the self-marked list may differ in case.
+        var saved = submitted(a, new SubmitRequest("ctx-1", null, null, null, 10_000,
+                List.of(Map.of("word", "happy", "studentAnswer", "vui"),
+                        Map.of("word", "tired", "studentAnswer", "  "),
+                        Map.of("word", "decided", "studentAnswer", "chốt")),
+                List.of("tired", "Decided", "sunny"), null, null, null, null, null, null, null, null, null, null));
+
+        assertEquals(List.of(true, false, true, false), saved.getVocabAnswers().stream().map(x -> x.get("isCorrect")).toList());
+        assertEquals(50, saved.getScore());
+    }
+
+    @Test
+    void sentenceWritingIsGradedFromTheLessonNotFromTheClient() {
+        AssignmentEntity a = mcAssignment("w-1", false, Instant.now().minusSeconds(3600));
+        a.setType("rewrite_vocab");
+        a.setKeywords(List.of(Map.of("word", "Tôi thức dậy lúc 6 giờ.", "answer", "I wake up at six.")));
+        a.setQuestions(List.of(
+                Map.of("id", 1, "question", "Tôi thức dậy lúc 6 giờ.", "answer", "I wake up at six.", "accept", List.of("I get up at six.")),
+                Map.of("id", 2, "question", "Tôi mệt.", "answer", "I am tired."),
+                Map.of("id", 3, "question", "Tôi vui.", "answer", "I am happy.")));
+
+        var saved = submitted(a, new SubmitRequest("w-1", null, null, 100, 10_000, null, null,
+                List.of(Map.of("questionId", 1, "studentAnswer", "I get up at 6", "accuracy", 5),
+                        Map.of("questionId", 2, "studentAnswer", "I tired", "isCorrect", true, "accuracy", 100)),
+                null, null, null, null, null, null, null, null, null));
+
+        assertEquals(56, saved.getScore(), "(100 + 67 + 0) / 3");
+        assertEquals(List.of(100, 67, 0), saved.getQuizAnswers().stream().map(x -> x.get("accuracy")).toList());
+        assertEquals(List.of(true, false, false), saved.getQuizAnswers().stream().map(x -> x.get("isCorrect")).toList());
+        assertEquals(List.of("I get up at six.", "I am tired.", "I am happy."), saved.getQuizAnswers().stream().map(x -> x.get("correctAnswer")).toList());
+        assertNull(saved.getRewriteAnswers());
+    }
+
+    /** src/tests/writing-json.test.mjs runs the same file against the web app. */
+    @Test
+    void writingAnswersAreGradedLikeTheWebApp() throws Exception {
+        JsonNode cases = new ObjectMapper().readTree(getClass().getResourceAsStream("/writing-cases.json"));
+        for (JsonNode c : cases.get("sentences")) {
+            var best = SentenceScoring.best(c.get("typed").asText(), c.get("answer").asText(), accept(c));
+            assertEquals(c.get("accuracy").asInt(), best.accuracy(), c.toString());
+            if (c.has("model")) assertEquals(c.get("model").asText(), best.model(), c.toString());
+        }
+        for (JsonNode c : cases.get("keywords")) {
+            AssignmentEntity a = mcAssignment("p-1", false, Instant.now().minusSeconds(3600));
+            a.setType("rewrite_vocab");
+            a.setQuestions(null);
+            a.setKeywords(List.of(Map.of("word", c.get("word").asText(), "answer", "")));
+            var saved = submitted(a, new SubmitRequest("p-1", null, null, null, 10_000, null, null, null,
+                    c.get("text").asText(), null, null, null, null, null, null, null, null));
+            assertEquals(c.get("found").asBoolean() ? 100 : 0, saved.getScore(), c.toString());
+        }
+        for (JsonNode c : cases.get("meanings")) {
+            Map<String, Object> keyword = Map.of("answer", c.get("answer").asText(), "accept", accept(c));
+            assertEquals(c.get("ok").asBoolean(), SubmissionService.meaningMatches(keyword, c.get("typed").asText()), c.toString());
+        }
+    }
+
+    private static List<String> accept(JsonNode c) {
+        List<String> out = new ArrayList<>();
+        if (c.has("accept")) c.get("accept").forEach(x -> out.add(x.asText()));
+        return out;
+    }
+
+    private SubmissionEntity submitted(AssignmentEntity a, SubmitRequest req) {
+        StudentEntity st = student("An");
+        when(assignments.findById(a.getId())).thenReturn(Optional.of(a));
+        when(studentService.resolveRequired(st.getId(), null)).thenReturn(st);
+        when(submissions.findByAssignmentIdAndStudentId(a.getId(), st.getId())).thenReturn(Optional.empty());
+        SubmissionEntity[] saved = new SubmissionEntity[1];
+        when(submissions.save(any(SubmissionEntity.class))).thenAnswer(inv -> saved[0] = inv.getArgument(0));
+        service.submit(req, st.getId(), false, null);
+        return saved[0];
     }
 
     private static AssignmentEntity mcAssignment(String id, boolean hidden, Instant createdAt) {
