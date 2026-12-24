@@ -351,6 +351,21 @@ CREATE TEMP TABLE live_race AS
     SELECT assignment_id FROM vocabulary_race_publication
     WHERE content_version = pg_temp.ranked_fingerprint(assignment_id);
 
+-- The only headword the new list spells differently. Renamed in the lessons and the catalogue together (same id, so review
+-- progress stays), unless the new spelling is already a word of its own.
+UPDATE assignments a
+SET vocab_cards = (SELECT jsonb_agg(CASE WHEN lower(trim(e.value->>'word')) = 'accustomed to'
+                                         THEN e.value || '{"word":"accustom to"}' ELSE e.value END ORDER BY e.ord)
+                   FROM jsonb_array_elements(a.vocab_cards) WITH ORDINALITY e(value, ord))
+WHERE a.type IN ('vocabulary', 'repetition') AND jsonb_typeof(a.vocab_cards) = 'array'
+  AND EXISTS (SELECT 1 FROM jsonb_array_elements(a.vocab_cards) e WHERE lower(trim(e.value->>'word')) = 'accustomed to')
+  AND NOT EXISTS (SELECT 1 FROM vocab_cards WHERE lower(trim(word)) = 'accustom to');
+UPDATE vocab_cards
+SET word = 'accustom to',
+    sources = coalesce((SELECT jsonb_object_agg(s.key, s.value || '{"word":"accustom to"}') FROM jsonb_each(sources) s), '{}'::jsonb)
+WHERE lower(trim(word)) = 'accustomed to'
+  AND NOT EXISTS (SELECT 1 FROM vocab_cards WHERE lower(trim(word)) = 'accustom to');
+
 UPDATE assignments a
 SET vocab_cards = (SELECT jsonb_agg(pg_temp.upgrade_card(e.value) ORDER BY e.ord)
                    FROM jsonb_array_elements(a.vocab_cards) WITH ORDINALITY e(value, ord))
