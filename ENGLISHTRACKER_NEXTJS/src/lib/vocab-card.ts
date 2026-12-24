@@ -22,16 +22,19 @@ const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const texts = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
 
 /**
- * Turns a card of the new JSON (`core_meaning`, `{word, note}` synonyms…) or of the old one into the stored shape:
- * the old fields for the screens that read them, the rest under `detail`. Safe to run on a stored card.
- * Mirrors VocabCardFormat.java. Throws when a required field is missing.
+ * Turns a pasted card (`core_meaning`, `{word, note}` synonyms…) into the stored shape: the fields every screen reads,
+ * the rest under `detail`. Safe to run on a card already stored that way. Mirrors VocabCardFormat.java.
+ * Throws when a required field is missing, and on the old format, which new lessons no longer take.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function canonicalVocabCard(raw: any): Omit<VocabCard, 'id'> & { id?: string } {
   const word = text(raw?.word);
   if (!word) throw new Error('Có từ vựng thiếu trường "word".');
-  const isNew = raw.core_meaning !== undefined;
+  const isNew = !raw.detail;
   if (isNew) {
+    if (raw.core_meaning === undefined && text(raw.meaning)) {
+      throw new Error(`Từ "${word}" đang ở dạng cũ. Hãy dùng dạng mới theo mẫu ở trên (có "core_meaning", "pos", "answer").`);
+    }
     for (const field of ['phonetic', 'pos', 'core_meaning', 'example', 'answer']) {
       if (!text(raw[field])) throw new Error(`Từ "${word}" thiếu trường "${field}".`);
     }

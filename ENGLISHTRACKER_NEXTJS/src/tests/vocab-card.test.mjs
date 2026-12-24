@@ -23,17 +23,20 @@ test('a new-format card keeps the fields every other screen reads and moves the 
   });
 });
 
-test('canonicalising twice changes nothing, and an old card gets no detail', () => {
+test('canonicalising twice changes nothing', () => {
   const card = canonicalVocabCard({ ...NEW, id: 'x' });
   assert.deepEqual(canonicalVocabCard(card), card);
-  assert.equal('detail' in canonicalVocabCard({ word: 'Consume', meaning: 'Tiêu thụ', synonyms: ['Absorb'], example: '' }), false);
 });
 
-test('a new card without a required field is refused by name, in either format', () => {
+test('a new card without a required field is refused by name', () => {
   assert.throws(() => canonicalVocabCard({ ...NEW, answer: '' }), /designate.*answer/);
   assert.throws(() => canonicalVocabCard({ ...NEW, core_meaning: ' ' }), /designate.*core_meaning/);
-  assert.throws(() => canonicalVocabCard({ word: 'x' }), /meaning/);
+  assert.throws(() => canonicalVocabCard({ word: 'x' }), /thiếu trường "phonetic"/);
   assert.throws(() => canonicalVocabCard({ meaning: 'x' }), /word/);
+});
+
+test('a pasted card in the old format is refused with a hint to the new one', () => {
+  assert.throws(() => canonicalVocabCard({ word: 'Consume', phonetic: '/x/', meaning: 'Tiêu thụ', synonyms: ['Absorb'], example: 'It ___s.' }), /Consume.*dạng cũ/);
 });
 
 test('the typing card of a new card carries its answer, notes and family', () => {

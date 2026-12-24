@@ -918,7 +918,9 @@ export function VocabularyForm({
 }) {
   const [title, setTitle] = useState(initialData?.title || '');
   const [jsonText, setJsonText] = useState(() => {
-    if (initialData?.vocabCards) return JSON.stringify(initialData.vocabCards, null, 2);
+    // A lesson saved in the old format is edited in the table below; its JSON could not be pasted back.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (initialData?.vocabCards?.every((c: any) => c.detail)) return JSON.stringify(initialData.vocabCards, null, 2);
     return '';
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
