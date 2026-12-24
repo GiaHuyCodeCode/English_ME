@@ -20,7 +20,7 @@ import {
 const instructions: Record<AssignmentType, string> = {
   multiple_choice: 'Chọn chìa khóa phù hợp cho mỗi câu hỏi.',
   vocab_context: 'Dùng ngữ cảnh để điền những từ còn thiếu trên trang sách.',
-  rewrite_vocab: 'Dùng các thẻ từ được giao để hoàn thiện bản thảo.',
+  rewrite_vocab: 'Viết theo yêu cầu của bài.',
   vocabulary: 'Luyện thẻ từ theo chế độ của bài.',
   repetition: 'Ôn lại các thẻ từ được giao trong lượt này.',
   grammar: 'Đọc tài liệu và hoàn thành yêu cầu của bài.',
@@ -34,6 +34,7 @@ interface GameStageShellProps {
   studentName?: string | null;
   isPractice?: boolean;
   resultScore?: number | null;
+  scoreLabel?: string;
   liveProgress?: number;
   passThreshold?: number;
   errorMessage?: string | null;
@@ -48,6 +49,7 @@ export function GameStageShell({
   studentName,
   isPractice = false,
   resultScore = null,
+  scoreLabel,
   liveProgress,
   passThreshold = 70,
   errorMessage = null,
@@ -191,7 +193,7 @@ export function GameStageShell({
             <p className="tower-info text-sm">
               {[label, studentName, isPractice && 'Tự luyện, không tính vào bảng điểm chính thức'].filter(Boolean).join(' · ')}
             </p>
-            <StageScore score={score} passThreshold={passThreshold}>
+            <StageScore score={score} passThreshold={passThreshold} label={scoreLabel}>
               {onRetry && (
                 <button
                   type="button"

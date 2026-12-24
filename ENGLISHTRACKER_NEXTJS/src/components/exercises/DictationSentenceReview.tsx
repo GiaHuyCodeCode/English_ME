@@ -9,7 +9,7 @@ import { alignDictation, type DictationOp } from '@/lib/dictation-scoring';
 import type { DictationResult, DictationSentence } from '@/lib/types';
 
 /** Marks use a symbol as well as a colour: strike-through = typed wrongly, brackets = left out, plus = not in the sentence. */
-function MarkedWord({ op }: { op: DictationOp }) {
+export function MarkedWord({ op }: { op: DictationOp }) {
   if (op.type === 'correct') return <span>{op.target}</span>;
   if (op.type === 'missing')
     return (
