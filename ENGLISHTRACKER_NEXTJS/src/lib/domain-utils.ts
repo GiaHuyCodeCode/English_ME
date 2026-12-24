@@ -187,6 +187,17 @@ export function generateTeacherSyncAnswers(a: Assignment) {
       explanation: q.explanation || '',
       knowledgeArea: q.knowledgeArea,
     }));
+  } else if (a.type === 'rewrite_vocab' && a.questions?.length) {
+    result.quizAnswers = a.questions.map(q => ({
+      questionId: q.id,
+      question: q.question,
+      studentAnswer: q.answer,
+      accuracy: 100,
+      isCorrect: true,
+      correctAnswer: q.answer,
+      explanation: '',
+      ...(q.essay ? { wordCount: 0 } : {}),
+    }));
   } else if (a.type === 'rewrite_vocab') {
     const kws = (a.keywords || []).map(k => k.word);
     result.rewriteAnswers = {

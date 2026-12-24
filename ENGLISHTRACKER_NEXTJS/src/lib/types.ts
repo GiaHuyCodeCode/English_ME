@@ -1,6 +1,23 @@
 export interface VocabKeyword {
   word: string;
   answer: string;
+  /** Other meanings that count as correct. */
+  accept?: string[];
+}
+
+/** An essay task of a writing lesson. A machine only checks its length and given words; the teacher marks it. */
+export interface WritingEssay {
+  exam?: 'IELTS' | 'TOEIC';
+  /** task1, task2 (IELTS); picture, email, essay (TOEIC). */
+  part?: string;
+  image?: string;
+  words?: string[];
+  /** 0 means no minimum. */
+  minWords?: number;
+  /** 0 means no countdown. */
+  minutes?: number;
+  outline?: string[];
+  model?: string;
 }
 
 export interface QuizQuestion {
@@ -20,6 +37,8 @@ export interface QuizQuestion {
   plays?: number;
   /** The sentence of the lesson that holds the answer. */
   sentenceId?: string;
+  /** Set on an essay task of a writing lesson; `question` is then the prompt. */
+  essay?: WritingEssay;
 }
 
 export interface DictationSentence {
@@ -127,6 +146,12 @@ export interface QuizAnswerResult {
   correctAnswer: string;
   explanation: string;
   knowledgeArea?: string;
+  /** Writing: the task as it was given, and 0 to 100 (first try of a sentence, completion of an essay). */
+  question?: string;
+  accuracy?: number;
+  /** Only on essays. */
+  wordCount?: number;
+  seconds?: number;
 }
 
 export interface RewriteAnswerResult {
