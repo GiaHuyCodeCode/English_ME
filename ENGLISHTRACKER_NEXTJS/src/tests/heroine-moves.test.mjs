@@ -10,6 +10,9 @@ import { PFX_COST_MS } from '../components/exercises/vocabulary-blocks/pixel-fx-
 import { heroRamp } from '../components/exercises/vocabulary-blocks/pixel-fx-layer.ts';
 import { HERO_PALETTE } from '../components/exercises/vocabulary-blocks/hero-palettes.ts';
 import { buildHeroSkillSpec } from '../components/exercises/vocabulary-blocks/combat-engine.ts';
+import * as heroines from '../lib/pixelfx/fx/signature/heroines/index.js';
+import { createFrame, clearFrame, createFx } from '../lib/pixelfx/core/index.js';
+import { Painter } from '../lib/pixelfx/core/painter.js';
 
 const ids = Object.keys({ ...WAVE_E_A, ...WAVE_E_B });
 const STARS = [1, 2, 3, 4];
@@ -130,4 +133,28 @@ test('no two heroines wear the same pair of colours', () => {
     const gap = far(HERO_PALETTE[a][1], HERO_PALETTE[b][1]) + far(HERO_PALETTE[a][2], HERO_PALETTE[b][2]);
     assert.ok(gap > 45, `${a} and ${b} look alike (${gap.toFixed(0)})`);
   }));
+});
+
+test('every new effect draws real coordinates at any throwing distance (point blank once hung the fight)', () => {
+  const bad = new Set();
+  let now = '';
+  const kept = {};
+  for (const shape of ['line', 'beam', 'disc', 'ellipse', 'ring', 'polyline', 'poly', 'tri', 'rect']) {
+    const draw = kept[shape] = Painter.prototype[shape];
+    Painter.prototype[shape] = function (...args) {
+      if (args.flat(2).some((v) => typeof v === 'number' && !Number.isFinite(v))) return void bad.add(now);
+      return draw.apply(this, args);
+    };
+  }
+  try {
+    const frame = createFrame(240, 140);
+    for (const [name, mod] of Object.entries(heroines)) for (const reach of mod.meta.options.reach ? [12, 30, 60, 210] : [0]) {
+      const fx = createFx(mod, { x: 40, y: 90, seed: 5, ...(reach ? { reach } : {}) });
+      now = `${name} at ${reach}`;
+      for (let t = 0; t < mod.meta.duration; t += 1 / 20) { clearFrame(frame); fx.update(1 / 20); fx.draw(frame); }
+    }
+  } finally {
+    Object.assign(Painter.prototype, kept);
+  }
+  assert.deepEqual([...bad], []);
 });
