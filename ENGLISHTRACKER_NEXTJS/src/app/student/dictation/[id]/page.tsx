@@ -45,7 +45,7 @@ import type { LessonInfo } from '@/lib/types';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ComprehensionStage } from '@/components/exercises/ComprehensionStage';
-import { gradeComprehension, lessonPlays, savedComprehension, usableQuestions } from '@/lib/listening-questions';
+import { gradeComprehension, lessonPlays, usableQuestions } from '@/lib/listening-questions';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { LessonWords } from '@/components/review/LessonWords';
 import { DictationSentenceReview } from '@/components/exercises/DictationSentenceReview';
@@ -486,7 +486,7 @@ function DictationExercisePageContent() {
             info={info}
             sentences={sentences}
             results={results}
-            comprehension={isPractice ? compAnswers && gradeComprehension(questions, compAnswers) : savedComprehension(savedSubmission?.details)}
+            comprehension={compAnswers && gradeComprehension(questions, compAnswers)}
             submissions={getSubmissions().filter((s) => s.assignmentId === assignmentId)}
             leaderboard={leaderboard}
             currentStudentName={studentName}
