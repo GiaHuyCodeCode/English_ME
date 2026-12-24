@@ -1,8 +1,8 @@
 import { isFuzzyMatch } from './domain-utils';
 import { bestAnswer } from './sentence-scoring';
-import type { Assignment, QuizAnswerResult, QuizQuestion, RewriteAnswerResult, Submission, VocabAnswerResult, VocabKeyword, WritingEssay } from './types';
+import type { Assignment, LessonKind, QuizAnswerResult, QuizQuestion, RewriteAnswerResult, Submission, VocabAnswerResult, VocabKeyword, WritingEssay } from './types';
 
-/** What the learner sends for one writing task: the first try of a sentence, or an essay with the seconds spent on it. */
+/** What the learner sends for one task: the first try of a sentence, an essay with the seconds spent on it, or the words heard and the seconds spoken. */
 export type WritingAnswer = { questionId: number; studentAnswer: string; seconds?: number };
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -74,8 +74,9 @@ export function usesAnyForm(text: string, word: string): boolean {
   return new RegExp(`(^|[^a-z0-9])(?:${forms})(?![a-z0-9])`, 'i').test(text);
 }
 
-/** Completion, not quality: the share of the minimum length reached and of the given words used. */
-export function essayCompletion(essay: WritingEssay, text: string): number {
+/** Completion, not quality: the share of the minimum length reached and of the given words used. Speaking for half of the time given is enough, even if no word was heard. */
+export function essayCompletion(essay: WritingEssay, text: string, seconds = 0): number {
+  if (essay.speak) return Math.round(Math.min(100, (seconds * 200) / essay.speak));
   const count = wordCount(text);
   if (!count) return 0;
   const parts: number[] = [];
@@ -89,7 +90,8 @@ export function gradeWriting(questions: QuizQuestion[], answers: WritingAnswer[]
   const quizAnswers = questions.map((q): QuizAnswerResult => {
     const sent = answers.find((a) => String(a.questionId) === String(q.id));
     const studentAnswer = sent?.studentAnswer ?? '';
-    const { accuracy, model } = q.essay ? { accuracy: essayCompletion(q.essay, studentAnswer), model: '' } : bestAnswer(studentAnswer, q.answer, q.accept);
+    const seconds = sent?.seconds !== undefined && q.essay?.speak ? Math.min(sent.seconds, q.essay.speak) : sent?.seconds;
+    const { accuracy, model } = q.essay ? { accuracy: essayCompletion(q.essay, studentAnswer, seconds), model: '' } : bestAnswer(studentAnswer, q.answer, q.accept);
     return {
       questionId: q.id,
       question: q.question,
@@ -98,7 +100,7 @@ export function gradeWriting(questions: QuizQuestion[], answers: WritingAnswer[]
       isCorrect: accuracy === 100,
       correctAnswer: model,
       explanation: '',
-      ...(q.essay ? { wordCount: wordCount(studentAnswer), ...(sent?.seconds !== undefined ? { seconds: sent.seconds } : {}) } : {}),
+      ...(q.essay ? { wordCount: wordCount(studentAnswer), ...(seconds !== undefined ? { seconds } : {}) } : {}),
     };
   });
   return { score: average(quizAnswers.reduce((sum, a) => sum + (a.accuracy ?? 0), 0), questions.length), quizAnswers };
@@ -113,3 +115,9 @@ export function isWritingTasks(assignment: Pick<Assignment, 'questions'>, submis
 
 export const hasEssay = (assignment: Pick<Assignment, 'type' | 'questions'>): boolean =>
   assignment.type === 'rewrite_vocab' && Array.isArray(assignment.questions) && assignment.questions.some((q) => q.essay);
+
+export const isSpeakingLesson = (assignment: Pick<Assignment, 'questions'>): boolean =>
+  Array.isArray(assignment.questions) && assignment.questions.some((q) => q.essay?.speak);
+
+export const lessonKind = (assignment: Pick<Assignment, 'type' | 'questions'>): LessonKind =>
+  assignment.type === 'rewrite_vocab' && isSpeakingLesson(assignment) ? 'free_speaking' : assignment.type;

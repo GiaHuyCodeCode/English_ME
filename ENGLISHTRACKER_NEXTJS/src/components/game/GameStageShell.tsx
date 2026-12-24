@@ -7,7 +7,7 @@ import { HelpButton } from '@/components/onboarding/HelpButton';
 import { PlayerHero } from '@/components/gacha/PlayerHero';
 import { getGameTemplate } from '@/lib/quest-map';
 import { StageScore } from './StageScore';
-import type { AssignmentType } from '@/lib/types';
+import type { LessonKind } from '@/lib/types';
 import {
   isSfxMuted,
   setSfxMuted,
@@ -17,10 +17,11 @@ import {
   playUnlockSfx,
 } from '@/lib/game-sfx';
 
-const instructions: Record<AssignmentType, string> = {
+const instructions: Record<LessonKind, string> = {
   multiple_choice: 'Chọn chìa khóa phù hợp cho mỗi câu hỏi.',
   vocab_context: 'Dùng ngữ cảnh để điền những từ còn thiếu trên trang sách.',
   rewrite_vocab: 'Viết theo yêu cầu của bài.',
+  free_speaking: 'Đọc đề, chuẩn bị rồi nói bằng tiếng Anh.',
   vocabulary: 'Luyện thẻ từ theo chế độ của bài.',
   repetition: 'Ôn lại các thẻ từ được giao trong lượt này.',
   grammar: 'Đọc tài liệu và hoàn thành yêu cầu của bài.',
@@ -30,7 +31,7 @@ const instructions: Record<AssignmentType, string> = {
 
 interface GameStageShellProps {
   title: string;
-  assignmentType: AssignmentType;
+  assignmentType: LessonKind;
   studentName?: string | null;
   isPractice?: boolean;
   resultScore?: number | null;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Lightbulb, RotateCcw, Send } from 'lucide-react';
+import { SpeakingTask } from '@/components/exercises/SpeakingTask';
 import { SentenceFeedback } from '@/components/exercises/WritingReview';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,7 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { useDraftMark } from '@/hooks/useDraftMark';
 import { readDraftText, saveDraftText } from '@/lib/draft-store';
 import { bestAnswer } from '@/lib/sentence-scoring';
-import type { QuizQuestion } from '@/lib/types';
+import type { QuizQuestion, WritingEssay } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { usesAnyForm, wordCount, type WritingAnswer } from '@/lib/writing-grade';
 import { partLabel } from '@/lib/writing-marks';
@@ -128,18 +129,26 @@ function Countdown({ minutes, startAt, onTick }: { minutes: number; startAt: num
   );
 }
 
-function EssayTask({ question, text, seconds, onChange, onTick }: { question: QuizQuestion; text: string; seconds: number; onChange: (text: string) => void; onTick: (seconds: number) => void }) {
-  const essay = question.essay!;
-  const [showOutline, setShowOutline] = useState(false);
-  const count = wordCount(text);
+function TaskPrompt({ question, essay }: { question: QuizQuestion; essay: WritingEssay }) {
   return (
-    <div className="space-y-4">
+    <>
       <div className="space-y-1">
         <p className="text-xs font-semibold text-muted-foreground">{partLabel(essay)}</p>
         <p className="whitespace-pre-line break-words text-base font-medium leading-relaxed text-foreground">{question.question}</p>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {essay.image && <img src={essay.image} alt="Hình của đề bài" className="max-h-96 max-w-full rounded-md border border-border" />}
+    </>
+  );
+}
+
+function EssayTask({ question, text, seconds, onChange, onTick }: { question: QuizQuestion; text: string; seconds: number; onChange: (text: string) => void; onTick: (seconds: number) => void }) {
+  const essay = question.essay!;
+  const [showOutline, setShowOutline] = useState(false);
+  const count = wordCount(text);
+  return (
+    <div className="space-y-4">
+      <TaskPrompt question={question} essay={essay} />
       {essay.words && (
         <ul aria-label="Từ phải dùng" className="flex flex-wrap gap-2">
           {essay.words.map((word) => {
@@ -179,7 +188,7 @@ function EssayTask({ question, text, seconds, onChange, onTick }: { question: Qu
   );
 }
 
-/** Writing lessons, one task at a time: sentences are checked at once (the first try counts), essays are written freely and marked by the teacher. */
+/** Writing lessons, one task at a time: sentences are checked at once (the first try counts), essays are written freely, and free speaking is recorded; the teacher marks both. */
 export function WritingExercise({ assignmentId, studentName, isPracticeOnly = false, questions, onSubmit, isSubmitting }: {
   assignmentId: string;
   studentName?: string;
@@ -196,18 +205,21 @@ export function WritingExercise({ assignmentId, studentName, isPracticeOnly = fa
   const [index, setIndex] = useState(draft.index);
   const [texts, setTexts] = useState(draft.texts);
   const [askShort, setAskShort] = useState(false);
+  const [busy, setBusy] = useState(false);
   const seconds = useRef(draft.seconds);
   const markDraft = useDraftMark({ assignmentId, studentName, disabled: isPracticeOnly });
 
   const saveDraft = useCallback(() => {
-    if (Object.values(texts).some((t) => t.trim())) saveDraftText(draftId, studentName ?? '', { index, texts, seconds: seconds.current } satisfies Draft);
-  }, [draftId, studentName, index, texts]);
+    // An empty text is still an answer when it was spoken: only its time counts.
+    if (questions.some((q) => (q.essay?.speak ? texts[String(q.id)] !== undefined : texts[String(q.id)]?.trim()))) saveDraftText(draftId, studentName ?? '', { index, texts, seconds: seconds.current } satisfies Draft);
+  }, [draftId, studentName, index, texts, questions]);
   useEffect(saveDraft, [saveDraft]);
 
   const question = questions[index];
   const id = String(question.id);
   const text = texts[id];
   const essay = question.essay;
+  const answered = essay?.speak ? text !== undefined : Boolean(text?.trim());
   const isLast = index === questions.length - 1;
   const missingWords = essay?.minWords ? essay.minWords - wordCount(text ?? '') : 0;
 
@@ -221,7 +233,7 @@ export function WritingExercise({ assignmentId, studentName, isPracticeOnly = fa
     setIndex(to);
   };
   const next = () => {
-    if (isSubmitting || !text?.trim()) return;
+    if (isSubmitting || busy || !answered) return;
     if (missingWords > 0 && !askShort) {
       setAskShort(true);
       return;
@@ -239,11 +251,25 @@ export function WritingExercise({ assignmentId, studentName, isPracticeOnly = fa
       {questions.length > 1 && (
         <div className="space-y-2">
           <p className="text-sm tabular-nums text-secondary-foreground">{essay ? 'Bài' : 'Câu'} {index + 1}/{questions.length}</p>
-          <Progress value={index + 1} max={questions.length} aria-valuenow={index + 1} aria-label="Tiến độ bài viết" />
+          <Progress value={index + 1} max={questions.length} aria-valuenow={index + 1} aria-label="Tiến độ làm bài" />
         </div>
       )}
 
-      {essay ? (
+      {essay?.speak ? (
+        <div key={id} className="space-y-4">
+          <TaskPrompt question={question} essay={essay} />
+          <SpeakingTask
+            essay={essay}
+            text={text}
+            seconds={seconds.current[id] ?? 0}
+            onDone={(heard, spent) => {
+              seconds.current = { ...seconds.current, [id]: spent };
+              write(heard);
+            }}
+            onBusy={setBusy}
+          />
+        </div>
+      ) : essay ? (
         <EssayTask
           key={id}
           question={question}
@@ -269,13 +295,13 @@ export function WritingExercise({ assignmentId, studentName, isPracticeOnly = fa
       {(index > 0 || essay || text !== undefined) && (
         <div className="flex flex-wrap gap-2">
           {index > 0 && (
-            <Button variant="secondary" size="lg" className="min-h-11" disabled={isSubmitting} onClick={() => go(index - 1)}>
+            <Button variant="secondary" size="lg" className="min-h-11" disabled={isSubmitting || busy} onClick={() => go(index - 1)}>
               <ArrowLeft className="h-4 w-4" />
               {questions[index - 1].essay ? 'Bài trước' : 'Câu trước'}
             </Button>
           )}
           {(essay || text !== undefined) && (
-            <Button size="lg" className="min-h-11 flex-1" disabled={isSubmitting || !text?.trim()} loading={isSubmitting} onClick={next}>
+            <Button size="lg" className="min-h-11 flex-1" disabled={isSubmitting || busy || !answered} loading={isSubmitting} onClick={next}>
               {isLast ? <Send className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
               {isSubmitting ? 'Đang nộp...' : askShort ? `Vẫn ${action}` : isLast ? 'Nộp bài' : questions[index + 1].essay ? 'Bài tiếp theo' : 'Câu tiếp theo'}
             </Button>

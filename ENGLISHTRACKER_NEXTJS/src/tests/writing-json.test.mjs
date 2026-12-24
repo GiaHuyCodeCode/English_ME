@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CONTEXT_JSON_SAMPLE, contextToJson, IMAGE_PLACEHOLDER, IELTS_JSON_SAMPLE, LEGACY_REWRITE_PROMPT, parseContextJson, parseRewriteJson, putImage, REWRITE_PROMPT, rewriteToJson, SENTENCES_JSON_SAMPLE, TOEIC_JSON_SAMPLE } from '../lib/writing-json.ts';
-import { essayCompletion, gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, meaningMatches, passageParts, wordCount } from '../lib/writing-grade.ts';
-import { essaysToMark, halfBand, markMax, markText, savedMarks, selfCheckList } from '../lib/writing-marks.ts';
+import { CONTEXT_JSON_SAMPLE, contextToJson, IMAGE_PLACEHOLDER, IELTS_JSON_SAMPLE, LEGACY_REWRITE_PROMPT, parseContextJson, parseRewriteJson, putImage, REWRITE_PROMPT, rewriteToJson, SENTENCES_JSON_SAMPLE, SPEAKING_IELTS_JSON_SAMPLE, SPEAKING_TOEIC_JSON_SAMPLE, TOEIC_JSON_SAMPLE } from '../lib/writing-json.ts';
+import { essayCompletion, gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, lessonKind, meaningMatches, passageParts, wordCount } from '../lib/writing-grade.ts';
+import { essaysToMark, halfBand, ieltsCriteria, markMax, markText, meanBand, partLabel, savedMarks, selfCheckList } from '../lib/writing-marks.ts';
 import { bestAnswer } from '../lib/sentence-scoring.ts';
 import { alignDictation } from '../lib/dictation-scoring.ts';
-import { countAssignmentItems, estimateDurationMinutes } from '../lib/quest-map.ts';
+import { countAssignmentItems, estimateDurationMinutes, getGameTemplate } from '../lib/quest-map.ts';
+import { getTypeLabel } from '../lib/copy.ts';
+import { getAssignmentTypeLabel } from '../lib/utils.ts';
 import { generateTeacherSyncAnswers, validateAssignmentData } from '../lib/domain-utils.ts';
 
 // SubmissionServiceTest runs the same file against the server.
@@ -29,7 +31,7 @@ test('writing is graded like the server', () => {
   }
   for (const c of cases.keywords) assert.equal(gradeKeywords([{ word: c.word, answer: '' }], c.text).score, c.found ? 100 : 0, JSON.stringify(c));
   for (const c of cases.meanings) assert.equal(meaningMatches({ word: 'x', answer: c.answer, accept: c.accept }, c.typed), c.ok, JSON.stringify(c));
-  for (const c of cases.essays) assert.deepEqual([wordCount(c.text), essayCompletion(c, c.text)], [c.count, c.accuracy], JSON.stringify(c));
+  for (const c of cases.essays) assert.deepEqual([wordCount(c.text), essayCompletion(c, c.text, c.seconds)], [c.count, c.accuracy], JSON.stringify(c));
   for (const [mean, band] of cases.bands) assert.equal(halfBand(mean), band);
 });
 
@@ -170,6 +172,63 @@ test('marks come from the teacher only, on the scale of the exam', () => {
   assert.match(selfCheckList(essay('task1'))[0], /Task Achievement/);
   assert.match(selfCheckList(essay('task2'))[0], /Task Response/);
   assert.match(selfCheckList(essay('picture')).join(), /hình/);
+});
+
+test('each speaking part brings its official times, which the teacher may change', () => {
+  const official = (part, over) => { const { exam, prepare, speak } = tasks([{ part, prompt: 'P', image: 'https://x.vn/a.png', ...over }]).questions[0].essay; return [exam, prepare, speak]; };
+  assert.deepEqual(['part1', 'part2', 'part3'].map((p) => official(p)), [['IELTS', 0, 30], ['IELTS', 60, 120], ['IELTS', 0, 60]]);
+  assert.deepEqual(['read', 'describe', 'respond', 'opinion'].map((p) => official(p)), [['TOEIC', 45, 45], ['TOEIC', 45, 30], ['TOEIC', 3, 15], ['TOEIC', 45, 60]]);
+  assert.deepEqual(official('respond', { prepare: 0, speak: 30 }), ['TOEIC', 0, 30]);
+  assert.deepEqual(official(undefined, { speak: 20 }), [undefined, 0, 20]);
+  for (const over of [{ speak: 0 }, { speak: 301 }, { speak: '60' }, { prepare: -1 }]) assert.throws(() => official('part2', over), /"(speak|prepare)"/, JSON.stringify(over));
+  assert.throws(() => tasks([{ part: 'part2', prompt: 'P' }], 'TOEIC'), /read, describe, respond, opinion/);
+  assert.throws(() => tasks([{ part: 'task2', prompt: 'P', speak: 60 }]), /chỉ dùng cho bài nói/);
+  assert.match(tasks([{ part: 'part2', prompt: 'P', minWords: 50 }]).warnings.join(), /"minWords"/);
+  assert.match(tasks([{ part: 'describe', prompt: 'P' }]).warnings.join(), /"image"/);
+});
+
+test('a lesson is all writing or all speaking', () => {
+  assert.throws(() => tasks([{ part: 'part2', prompt: 'P' }, { part: 'task2', prompt: 'P' }]), /tách/);
+  assert.throws(() => tasks([{ part: 'read', prompt: 'P' }, { vi: 'a', answer: 'b' }]), /tách/);
+});
+
+test('speaking lessons survive an edit and are named speaking everywhere', () => {
+  const toeic = SPEAKING_TOEIC_JSON_SAMPLE.replace(IMAGE_PLACEHOLDER, 'https://example.com/a.jpg');
+  for (const sample of [SPEAKING_IELTS_JSON_SAMPLE, toeic]) {
+    const l = parseRewriteJson(sample);
+    assert.deepEqual(l.warnings, []);
+    assert.deepEqual(withoutIds(rewriteToJson(l)), JSON.parse(sample));
+    assert.deepEqual(parseRewriteJson(rewriteToJson(l)), l);
+    assert.ok(l.questions.every((q) => !/viết/i.test(partLabel(q.essay) + selfCheckList(q.essay).join())));
+    assert.equal(lessonKind({ ...l, type: 'rewrite_vocab' }), 'free_speaking');
+  }
+  assert.equal(putImage(SPEAKING_TOEIC_JSON_SAMPLE, '/api/media/a').task, 2);
+  const own = tasks([{ part: 'part2', prompt: 'P', prepare: 0, speak: 90 }, { prompt: 'Q', speak: 20 }]);
+  assert.deepEqual(parseRewriteJson(rewriteToJson(own)), own);
+  assert.equal(estimateDurationMinutes({ ...own, type: 'rewrite_vocab' }), 2);
+  assert.equal(lessonKind({ ...parseRewriteJson(IELTS_JSON_SAMPLE), type: 'rewrite_vocab' }), 'rewrite_vocab');
+  assert.equal(lessonKind({ type: 'rewrite_vocab' }), 'rewrite_vocab');
+  assert.equal(lessonKind({ type: 'dictation' }), 'dictation');
+  assert.equal(getTypeLabel('free_speaking'), 'Nói tự do');
+  assert.equal(getAssignmentTypeLabel('free_speaking'), 'Nói tự do');
+  assert.notEqual(getGameTemplate('free_speaking').label, getGameTemplate('rewrite_vocab').label);
+});
+
+test('a spoken answer is scored by its time, also when no word was heard', () => {
+  const { questions } = tasks([{ part: 'part2', prompt: 'P' }, { part: 'part1', prompt: 'P' }]);
+  const { score, quizAnswers } = gradeWriting(questions, [{ questionId: 1, studentAnswer: '', seconds: 30 }, { questionId: 2, studentAnswer: 'I like it', seconds: 900 }]);
+  assert.equal(score, 75);
+  assert.deepEqual(quizAnswers.map((a) => [a.accuracy, a.wordCount, a.seconds]), [[50, 0, 30], [100, 3, 30]]);
+});
+
+test('IELTS speaking has its own criteria, and pronunciation may stay empty', () => {
+  const essay = tasks([{ part: 'part2', prompt: 'P' }]).questions[0].essay;
+  assert.deepEqual(ieltsCriteria(essay).map((c) => [c.key, Boolean(c.optional)]), [['fc', false], ['lr', false], ['gra', false], ['p', true]]);
+  assert.equal(meanBand(essay, { fc: 6, lr: 6, gra: 6.5 }), 6);
+  assert.equal(meanBand(essay, { fc: 6, lr: 6, gra: 6.5, p: 6.5 }), 6.5);
+  assert.equal(meanBand(tasks([{ part: 'task2', prompt: 'P' }]).questions[0].essay, { ta: 6, cc: 6.5, lr: 6, gra: 6.5 }), 6.5);
+  const max = (part) => markMax(tasks([{ part, prompt: 'P' }]).questions[0].essay);
+  assert.deepEqual(['read', 'describe', 'respond', 'opinion'].map(max), [3, 3, 3, 5]);
 });
 
 test('an unfinished text survives a reload, per learner, and is no "started" mark', async () => {

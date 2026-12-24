@@ -535,9 +535,9 @@ class SubmissionServiceTest {
         }
         for (JsonNode c : cases.get("essays")) {
             Map<String, Object> essay = new HashMap<>(Map.of("words", c.has("words") ? List.of(new ObjectMapper().convertValue(c.get("words"), String[].class)) : List.of()));
-            if (c.has("minWords")) essay.put("minWords", c.get("minWords").asInt());
+            for (String key : List.of("minWords", "speak")) if (c.has(key)) essay.put(key, c.get(key).asInt());
             assertEquals(c.get("count").asInt(), WritingGrading.wordCount(c.get("text").asText()), c.toString());
-            assertEquals(c.get("accuracy").asInt(), WritingGrading.completion(essay, c.get("text").asText()), c.toString());
+            assertEquals(c.get("accuracy").asInt(), WritingGrading.completion(essay, c.get("text").asText(), c.path("seconds").asInt()), c.toString());
         }
         for (JsonNode c : cases.get("bands")) assertEquals(c.get(1).asDouble(), WritingGrading.halfBand(c.get(0).asDouble()), c.toString());
         for (JsonNode c : cases.get("meanings")) {
@@ -606,6 +606,29 @@ class SubmissionServiceTest {
                 .getMethod("update", UUID.class, com.englishtracker.dto.SubmissionDtos.UpdateSubmissionRequest.class)
                 .getAnnotation(org.springframework.security.access.prepost.PreAuthorize.class);
         assertEquals("hasRole('ADMIN')", rule.value(), "learners cannot mark");
+    }
+
+    @Test
+    void aSpokenAnswerIsScoredByItsTimeAndPronunciationIsOptional() {
+        AssignmentEntity a = essayLesson();
+        a.setQuestions(List.of(
+                Map.of("id", 1, "question", "Describe a teacher", "answer", "", "essay", Map.of("exam", "IELTS", "part", "part2", "prepare", 60, "speak", 120)),
+                Map.of("id", 2, "question", "Your opinion?", "answer", "", "essay", Map.of("exam", "TOEIC", "part", "opinion", "prepare", 45, "speak", 60))));
+        var saved = submitted(a, new SubmitRequest("e-1", null, null, 100, 60_000, null, null,
+                List.of(Map.of("questionId", 1, "studentAnswer", "", "seconds", 30, "accuracy", 100), Map.of("questionId", 2, "studentAnswer", "I agree", "seconds", 9999)),
+                null, null, null, null, null, null, null, null, null));
+        assertEquals(75, saved.getScore());
+        assertEquals(List.of(30, 60), saved.getQuizAnswers().stream().map(x -> x.get("seconds")).toList());
+        assertEquals(List.of(0, 2), saved.getQuizAnswers().stream().map(x -> x.get("wordCount")).toList());
+
+        UUID id = UUID.randomUUID();
+        when(submissions.findById(id)).thenReturn(Optional.of(saved));
+        service.updateScoreOrDate(id, grading(Map.of("1", Map.of("fc", 6, "lr", 6, "gra", 6.5, "studentAnswer", ""), "2", Map.of("score", 5, "studentAnswer", "I agree")), null));
+        assertEquals(Map.of("writing", Map.of("marks", Map.of("1", Map.of("fc", 6.0, "lr", 6.0, "gra", 6.5, "overall", 6.0), "2", Map.of("score", 5, "max", 5)))), saved.getDetails());
+        service.updateScoreOrDate(id, grading(Map.of("1", Map.of("fc", 6, "lr", 6, "gra", 6.5, "p", 6.5, "studentAnswer", "")), null));
+        assertEquals(Map.of("writing", Map.of("marks", Map.of("1", Map.of("fc", 6.0, "lr", 6.0, "gra", 6.5, "p", 6.5, "overall", 6.5)))), saved.getDetails());
+        assertThrows(ApiException.class, () -> service.updateScoreOrDate(id, grading(Map.of("1", Map.of("fc", 6, "lr", 6, "p", 6, "studentAnswer", "")), null)));
+        assertThrows(ApiException.class, () -> service.updateScoreOrDate(id, grading(Map.of("1", Map.of("fc", 6, "lr", 6, "gra", 6, "p", 9.5, "studentAnswer", "")), null)));
     }
 
     private static com.englishtracker.dto.SubmissionDtos.UpdateSubmissionRequest grading(Map<String, Map<String, Object>> marks, String feedback) {

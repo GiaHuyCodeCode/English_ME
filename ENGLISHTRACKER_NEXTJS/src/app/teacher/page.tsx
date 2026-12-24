@@ -19,6 +19,7 @@ import { toLocalDateString } from '@/lib/utils';
 import { CHART_TOOLTIP } from '@/lib/chart-tooltip';
 import { buildAttentionList, buildDailyProgress, ABSENT_DAYS_THRESHOLD, DEBT_THRESHOLD, DEBT_WINDOW_DAYS } from '@/lib/teacher-insights';
 import { getTypeLabel, formatDurationCompact } from '@/lib/copy';
+import { lessonKind } from '@/lib/writing-grade';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { StudentNameLink } from '@/components/teacher/student/StudentNameLink';
 import { TeacherHeader, ScoreBadge, StudentAvatar } from '@/components/teacher/TeacherShell';
@@ -181,6 +182,10 @@ function TeacherOverviewContent() {
   });
 
   const assignmentMap = new Map(assignments.map((a) => [a.id, a]));
+  const typeLabelOf = (s: { assignmentId: string; assignmentType: string }) => {
+    const lesson = assignmentMap.get(s.assignmentId);
+    return getTypeLabel(lesson ? lessonKind(lesson) : s.assignmentType);
+  };
   const classTrendData = last7Days.map((date) => {
     const dSubs = submissions.filter(
       (s) => s.id && toLocalDateString(s.submittedAt) === date && Number(s.durationMs) > 0
@@ -492,7 +497,7 @@ function TeacherOverviewContent() {
                       </td>
                       <td className="px-5 py-3 whitespace-nowrap">
                         <Badge variant="neutral">
-                          {'assignmentType' in act ? getTypeLabel(act.assignmentType) : act.category}
+                          {'assignmentType' in act ? typeLabelOf(act) : act.category}
                         </Badge>
                       </td>
                       <td className="px-5 py-3 text-right whitespace-nowrap">
@@ -524,7 +529,7 @@ function TeacherOverviewContent() {
                     {'assignmentTitle' in act ? act.assignmentTitle : `Báo cáo: ${act.category}`}
                   </p>
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{'assignmentType' in act ? getTypeLabel(act.assignmentType) : act.category}</span>
+                    <span>{'assignmentType' in act ? typeLabelOf(act) : act.category}</span>
                     <span className="font-mono tabular-nums">{formatSubmissionTime(act.submittedAt)}</span>
                   </div>
                 </div>

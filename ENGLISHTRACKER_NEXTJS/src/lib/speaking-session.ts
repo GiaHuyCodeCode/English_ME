@@ -114,3 +114,172 @@ export function createRecording(env: {
 
   return { start, stop, cancel, isActive: () => active };
 }
+
+/** The part of the browser's SpeechRecognition that is used here. */
+export type Recognizer = {
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+};
+type Later = (fn: () => void, ms: number) => () => void;
+
+/** Joins pieces of one answer. Some phones send the sentence again each time it grows; only its longest form stays. */
+export function joinHeard(pieces: string[]): string {
+  const kept: string[] = [];
+  for (const piece of pieces.map((p) => p.trim()).filter(Boolean)) {
+    const last = kept[kept.length - 1];
+    if (last && `${piece.toLowerCase()} `.startsWith(`${last.toLowerCase()} `)) kept.pop();
+    kept.push(piece);
+  }
+  return kept.join(' ');
+}
+
+const NEVER_LISTENS = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'];
+
+/** Listens to a long answer. The browser stops itself after a silence, so it is started again and the pieces are joined. */
+export function listenLong(make: () => Recognizer, later: Later) {
+  const pieces: string[] = [];
+  let current: Recognizer | null = null;
+  let heard: string[] = [];
+  let done: ((text: string) => void) | null = null;
+  let over = false;
+  let cancelTimer: (() => void) | null = null;
+
+  const keep = () => {
+    pieces.push(...heard);
+    heard = [];
+  };
+  const detach = () => {
+    if (current) current.onresult = current.onerror = current.onend = null;
+    current = null;
+  };
+  const listen = () => {
+    let wait = 150; // starting again at once fails on some phones
+    let refused = false;
+    const recognizer = make();
+    current = recognizer;
+    recognizer.onresult = (event) => {
+      heard = Array.from(event.results, (r) => r[0]?.transcript ?? '');
+    };
+    recognizer.onerror = (event) => {
+      refused = NEVER_LISTENS.includes(event.error);
+      if (event.error === 'network') wait = 2000;
+    };
+    recognizer.onend = () => {
+      keep();
+      detach();
+      if (over) done?.(joinHeard(pieces));
+      else if (!refused) cancelTimer = later(listen, wait);
+    };
+    try {
+      recognizer.start();
+    } catch {
+      detach();
+    }
+  };
+  listen();
+
+  return {
+    /** The words heard. A browser that never says it ended is not waited for. */
+    finish: () =>
+      new Promise<string>((resolve) => {
+        over = true;
+        cancelTimer?.();
+        if (!current) return resolve(joinHeard(pieces));
+        done = (text) => {
+          cancelTimer?.();
+          resolve(text);
+        };
+        cancelTimer = later(() => {
+          const frozen = current;
+          keep();
+          detach();
+          frozen?.abort();
+          resolve(joinHeard(pieces));
+        }, 1500);
+        current.stop();
+      }),
+    cancel: () => {
+      over = true;
+      cancelTimer?.();
+      const left = current;
+      detach();
+      left?.abort();
+    },
+  };
+}
+
+export type Talk = { transcript: string; audioUrl?: string; seconds: number };
+
+/** One long spoken answer. Its time starts when the microphone opens, and counts even if nothing is recognised or recorded. */
+export function createTalk(env: {
+  mic: ReturnType<typeof createMic>;
+  /** null when this browser cannot recognise speech. */
+  listen: () => ReturnType<typeof listenLong> | null;
+  record: (stream: MediaStream) => VoiceRecorder | null;
+  later: Later;
+  now: () => number;
+  /** The open microphone, or null once the learner stops. */
+  onStream: (stream: MediaStream | null) => void;
+  /** Frees a recording nobody will hear. */
+  drop: (audioUrl: string) => void;
+}) {
+  let turn = 0;
+  let stopNow: (() => void) | null = null;
+  let cancelNow: (() => void) | null = null;
+
+  const cancel = () => {
+    turn++;
+    cancelNow?.();
+    cancelNow = stopNow = null;
+    env.mic.close();
+  };
+
+  /** False when the learner left before the microphone opened. Rejects when the microphone is refused. */
+  const start = async (maxSeconds: number, onDone: (talk: Talk) => void): Promise<boolean> => {
+    cancel();
+    const mine = turn;
+    const stream = await env.mic.open();
+    if (!stream || mine !== turn) return false;
+    const recorder = env.record(stream);
+    const listener = env.listen();
+    const from = env.now();
+    env.onStream(stream);
+
+    const end = () => {
+      cancelTimer();
+      stopNow = null;
+      env.onStream(null);
+      return recorder?.stop();
+    };
+    stopNow = () => {
+      const seconds = Math.min(maxSeconds, Math.max(1, Math.round((env.now() - from) / 1000)));
+      const voice = end();
+      const text = listener?.finish();
+      cancelNow = () => {
+        listener?.cancel();
+        void voice?.then((url) => url && env.drop(url));
+      };
+      void (async () => {
+        const audioUrl = await voice;
+        if (mine !== turn) return;
+        env.mic.close();
+        const transcript = (await text) ?? '';
+        if (mine !== turn) return;
+        cancelNow = null;
+        onDone({ transcript, audioUrl, seconds });
+      })();
+    };
+    cancelNow = () => {
+      listener?.cancel();
+      void end()?.then((url) => url && env.drop(url));
+    };
+    const cancelTimer = env.later(() => stopNow?.(), maxSeconds * 1000);
+    return true;
+  };
+
+  return { start, stop: () => stopNow?.(), cancel };
+}

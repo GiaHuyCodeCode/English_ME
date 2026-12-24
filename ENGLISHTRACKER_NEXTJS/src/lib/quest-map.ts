@@ -1,6 +1,7 @@
-import { Assignment, AssignmentType, Submission } from './types';
+import { Assignment, LessonKind, Submission, WritingEssay } from './types';
 import { parseBoolean } from './domain-utils';
 import { formatDDMMYYYY, parseCustomDate, toLocalDateString } from './utils';
+import { lessonKind } from './writing-grade';
 
 export type GameTemplate = 'battle' | 'sound' | 'chest';
 export type QuestNodeStatus = 'locked' | 'unlocked' | 'cleared';
@@ -105,10 +106,11 @@ export interface QuestWorld {
   maxStars: number;
 }
 
-const GAME_ROOMS: Record<AssignmentType, { template: GameTemplate; label: string }> = {
+const GAME_ROOMS: Record<LessonKind, { template: GameTemplate; label: string }> = {
   multiple_choice: { template: 'battle', label: 'Tủ Chìa Khóa' },
   vocab_context: { template: 'battle', label: 'Trang Sách Thất Lạc' },
   rewrite_vocab: { template: 'battle', label: 'Bàn Biên Tập' },
+  free_speaking: { template: 'sound', label: 'Bục Phát Biểu' },
   vocabulary: { template: 'battle', label: 'Kệ Thẻ Từ' },
   repetition: { template: 'chest', label: 'Trạm Ôn Lặp Lại' },
   grammar: { template: 'chest', label: 'Bàn Tư Liệu' },
@@ -116,7 +118,7 @@ const GAME_ROOMS: Record<AssignmentType, { template: GameTemplate; label: string
   shadowing: { template: 'sound', label: 'Buồng Vọng Âm' },
 };
 
-export function getGameTemplate(type: AssignmentType): { template: GameTemplate; label: string } {
+export function getGameTemplate(type: LessonKind): { template: GameTemplate; label: string } {
   return GAME_ROOMS[type] ?? GAME_ROOMS.rewrite_vocab;
 }
 
@@ -267,6 +269,8 @@ export function countAssignmentItems(a: Assignment): {
   return { count, unit, label: `${count} ${unit}` };
 }
 
+const essayMinutes = (essay: WritingEssay) => (essay.speak ? ((essay.prepare ?? 0) + essay.speak) / 60 : essay.minutes || 5);
+
 export function estimateDurationMinutes(a: Assignment): number {
   const { count } = countAssignmentItems(a);
   switch (a.type) {
@@ -279,7 +283,7 @@ export function estimateDurationMinutes(a: Assignment): number {
     case 'shadowing':
       return Math.max(1, count);
     case 'rewrite_vocab':
-      return a.questions?.length ? a.questions.reduce((sum, q) => sum + (q.essay ? q.essay.minutes || 5 : 1), 0) : 5;
+      return a.questions?.length ? Math.ceil(a.questions.reduce((sum, q) => sum + (q.essay ? essayMinutes(q.essay) : 1), 0)) : 5;
     case 'grammar':
       return 8;
     default:
@@ -427,7 +431,7 @@ export function buildQuestMap(
     const isLastInWorld =
       posInWorld === NODES_PER_WORLD - 1 ||
       (idx === mainAssignments.length - 1 && mainAssignments.length >= 3);
-    const { template, label } = getGameTemplate(assignment.type);
+    const { template, label } = getGameTemplate(lessonKind(assignment));
 
     return {
       assignment,

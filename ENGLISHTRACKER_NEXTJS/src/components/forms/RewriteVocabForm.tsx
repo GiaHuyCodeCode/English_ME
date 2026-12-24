@@ -7,7 +7,8 @@ import { type EditJson, JsonLessonForm, WordList } from '@/components/forms/Json
 import { Button } from '@/components/ui/button';
 import { uploadMediaFile } from '@/lib/api-client';
 import type { Assignment, QuizQuestion } from '@/lib/types';
-import { IELTS_JSON_SAMPLE, parseRewriteJson, putImage, type RewriteLesson, rewriteToJson, SENTENCES_JSON_SAMPLE, TOEIC_JSON_SAMPLE } from '@/lib/writing-json';
+import { IELTS_JSON_SAMPLE, parseRewriteJson, putImage, type RewriteLesson, rewriteToJson, SENTENCES_JSON_SAMPLE, SPEAKING_IELTS_JSON_SAMPLE, SPEAKING_TOEIC_JSON_SAMPLE, TOEIC_JSON_SAMPLE } from '@/lib/writing-json';
+import { isSpeakingLesson } from '@/lib/writing-grade';
 import { partLabel } from '@/lib/writing-marks';
 
 const SAMPLES = [
@@ -16,10 +17,21 @@ const SAMPLES = [
   { label: 'TOEIC', json: TOEIC_JSON_SAMPLE, note: '"part": picture (câu theo hình, bấm "Tải ảnh lên" bên dưới), email (10 phút) hoặc essay (300 từ, 30 phút). Thầy/cô chấm ở trang Bảng điểm.' },
 ];
 
+const SPEAKING_SAMPLES = [
+  { label: 'IELTS', json: SPEAKING_IELTS_JSON_SAMPLE, note: '"part": part1 (nói 30 giây), part2 (chuẩn bị 60 giây, nói 120 giây) hoặc part3 (nói 60 giây). Muốn đổi thì thêm "prepare" và "speak", tính bằng giây. Thầy/cô chấm ở trang Bảng điểm.' },
+  { label: 'TOEIC', json: SPEAKING_TOEIC_JSON_SAMPLE, note: '"part": read (đọc to), describe (tả hình, bấm "Tải ảnh lên" bên dưới), respond (trả lời câu hỏi, câu cuối của đề thật thêm "speak": 30) hoặc opinion (nêu ý kiến). Muốn đổi thời gian thì thêm "prepare" và "speak", tính bằng giây. Thầy/cô chấm ở trang Bảng điểm.' },
+];
+
+function parseFor(speaking: boolean, text: string): RewriteLesson {
+  const lesson = parseRewriteJson(text);
+  if (isSpeakingLesson(lesson) !== speaking) throw new Error(speaking ? 'Đây là bài viết. Hãy tạo bài này ở ô "Luyện viết".' : 'Đây là bài nói. Hãy tạo bài này ở ô "Nói tự do".');
+  return lesson;
+}
+
 function Task({ question: q }: { question: QuizQuestion }) {
   if (!q.essay) return <>{q.question} → <span className="text-secondary-foreground">{q.answer}</span></>;
-  const { minWords, minutes, words } = q.essay;
-  const facts = [partLabel(q.essay), minWords ? `từ ${minWords} từ` : '', minutes ? `${minutes} phút` : '', words?.length ? `dùng: ${words.join(', ')}` : ''].filter(Boolean);
+  const { minWords, minutes, words, prepare, speak } = q.essay;
+  const facts = [partLabel(q.essay), minWords ? `từ ${minWords} từ` : '', minutes ? `${minutes} phút` : '', words?.length ? `dùng: ${words.join(', ')}` : '', prepare ? `chuẩn bị ${prepare} giây` : '', speak ? `nói ${speak} giây` : ''].filter(Boolean);
   return (
     <>
       <strong>{facts.join(' · ')}</strong>. <span className="text-secondary-foreground">{q.question}</span>
@@ -90,19 +102,22 @@ export function RewriteVocabForm({
   onSave,
   isSaving,
   initialData,
+  speaking = Boolean(initialData && isSpeakingLesson(initialData)),
 }: {
   onSave: (d: Omit<RewriteLesson, 'warnings'>) => void;
   isSaving: boolean;
   initialData?: Assignment;
+  /** Free speaking instead of writing. */
+  speaking?: boolean;
 }) {
   return (
     <JsonLessonForm
-      samples={SAMPLES}
+      samples={speaking ? SPEAKING_SAMPLES : SAMPLES}
       initialJson={initialData ? rewriteToJson(initialData) : ''}
-      parse={parseRewriteJson}
+      parse={(text) => parseFor(speaking, text)}
       onSave={onSave}
       isSaving={isSaving}
-      saveLabel="Lưu bài viết"
+      saveLabel={speaking ? 'Lưu bài nói' : 'Lưu bài viết'}
       tools={(text, edit) => <ImageUpload text={text} edit={edit} />}
       preview={(lesson) => (
         <div className="space-y-2">

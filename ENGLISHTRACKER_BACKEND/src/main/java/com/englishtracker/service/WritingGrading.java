@@ -16,11 +16,15 @@ import java.util.regex.Pattern;
 /**
  * Writing tasks of a `rewrite_vocab` lesson, kept in its `questions`: sentences with a known answer, and essays (`essay`).
  * An essay only gets a completion score here; its quality is marked by the teacher and kept in `details.writing.marks`.
+ * An essay with `speak` (seconds) is a spoken answer: its text is what the learner's browser recognised, and no recording is ever sent.
  * Same rules as `src/lib/writing-grade.ts` in the web app; both are tested with writing-cases.json.
  */
 final class WritingGrading {
     private static final List<String> IELTS_CRITERIA = List.of("ta", "cc", "lr", "gra");
-    private static final Map<String, Integer> TOEIC_MAX = Map.of("picture", 3, "email", 4, "essay", 5);
+    private static final List<String> SPEAKING_CRITERIA = List.of("fc", "lr", "gra", "p");
+    /** The teacher only sees text, so pronunciation may be left out. */
+    private static final String OPTIONAL_CRITERION = "p";
+    private static final Map<String, Integer> TOEIC_MAX = Map.of("picture", 3, "email", 4, "essay", 5, "read", 3, "describe", 3, "respond", 3, "opinion", 5);
 
     private WritingGrading() {}
 
@@ -39,10 +43,13 @@ final class WritingGrading {
         for (Map<String, Object> q : a.getQuestions()) {
             Map<String, Object> sent = find(incoming, id(q, "id"));
             String typed = sent != null ? text(sent.get("studentAnswer")) : "";
-            Map<String, Object> item = result(q, typed, false);
-            if (essay(q) != null && sent != null && sent.get("seconds") instanceof Number seconds) {
-                item.put("seconds", Math.max(0, Math.min(86_400, seconds.intValue())));
+            Map<String, Object> essay = essay(q);
+            Integer seconds = null;
+            if (essay != null && sent != null && sent.get("seconds") instanceof Number n) {
+                seconds = Math.max(0, Math.min(speak(essay) > 0 ? speak(essay) : 86_400, n.intValue()));
             }
+            Map<String, Object> item = result(q, typed, seconds != null ? seconds : 0, false);
+            if (seconds != null) item.put("seconds", seconds);
             sum += (int) item.get("accuracy");
             graded.add(item);
         }
@@ -52,13 +59,13 @@ final class WritingGrading {
 
     /** A lesson the teacher marked as done. */
     static List<Map<String, Object>> synced(AssignmentEntity a) {
-        return a.getQuestions().stream().map(q -> result(q, essay(q) != null ? "" : text(q.get("answer")), true)).toList();
+        return a.getQuestions().stream().map(q -> result(q, essay(q) != null ? "" : text(q.get("answer")), 0, true)).toList();
     }
 
-    private static Map<String, Object> result(Map<String, Object> q, String typed, boolean done) {
+    private static Map<String, Object> result(Map<String, Object> q, String typed, int seconds, boolean done) {
         Map<String, Object> essay = essay(q);
         SentenceScoring.Best best = essay != null
-                ? new SentenceScoring.Best(completion(essay, typed), "")
+                ? new SentenceScoring.Best(completion(essay, typed, seconds), "")
                 : SentenceScoring.best(typed, text(q.get("answer")), strings(q.get("accept")));
         int accuracy = done ? 100 : best.accuracy();
         Map<String, Object> item = new LinkedHashMap<>();
@@ -72,8 +79,13 @@ final class WritingGrading {
         return item;
     }
 
-    /** Completion, not quality: the share of the minimum length reached and of the given words used. */
-    static int completion(Map<String, Object> essay, String typed) {
+    private static int speak(Map<String, Object> essay) {
+        return essay.get("speak") instanceof Number n ? n.intValue() : 0;
+    }
+
+    /** Completion, not quality: the share of the minimum length reached and of the given words used. Speaking for half of the time given is enough, even if no word was heard. */
+    static int completion(Map<String, Object> essay, String typed, int seconds) {
+        if (speak(essay) > 0) return (int) Math.round(Math.min(100, seconds * 200.0 / speak(essay)));
         int count = wordCount(typed);
         if (count == 0) return 0;
         List<Double> parts = new ArrayList<>();
@@ -102,14 +114,14 @@ final class WritingGrading {
     /** Marks from the teacher, by question id. Each mark names the text it was given for, so a text sent in the meantime is never marked unread. */
     static void mark(SubmissionEntity sub, Map<String, Map<String, Object>> marks, String feedback) {
         AssignmentEntity a = sub.getAssignment();
-        if (!hasEssay(a)) throw invalid("Bài này không có bài viết để chấm.");
+        if (!hasEssay(a)) throw invalid("Bài này không có phần cần thầy/cô chấm.");
         Map<String, Object> saved = new LinkedHashMap<>();
         for (var entry : marks.entrySet()) {
             Map<String, Object> q = find(a.getQuestions(), entry.getKey(), "id");
             Map<String, Object> answer = find(sub.getQuizAnswers(), entry.getKey());
-            if (q == null || essay(q) == null || answer == null) throw invalid("Không tìm thấy bài viết cần chấm.");
+            if (q == null || essay(q) == null || answer == null) throw invalid("Không tìm thấy bài cần chấm.");
             if (!text(answer.get("studentAnswer")).equals(entry.getValue().get("studentAnswer"))) {
-                throw new ApiException(HttpStatus.CONFLICT, "WRITING_CHANGED", "Học viên vừa nộp bài viết mới. Hãy đồng bộ dữ liệu rồi chấm lại.");
+                throw new ApiException(HttpStatus.CONFLICT, "WRITING_CHANGED", "Học viên vừa nộp bài mới. Hãy đồng bộ dữ liệu rồi chấm lại.");
             }
             saved.put(entry.getKey(), mark(essay(q), entry.getValue()));
         }
@@ -123,12 +135,13 @@ final class WritingGrading {
         Map<String, Object> out = new LinkedHashMap<>();
         if ("IELTS".equals(essay.get("exam"))) {
             double sum = 0;
-            for (String criterion : IELTS_CRITERIA) {
+            for (String criterion : speak(essay) > 0 ? SPEAKING_CRITERIA : IELTS_CRITERIA) {
+                if (OPTIONAL_CRITERION.equals(criterion) && raw.get(criterion) == null) continue;
                 double band = number(raw.get(criterion), 9, 0.5);
                 out.put(criterion, band);
                 sum += band;
             }
-            out.put("overall", halfBand(sum / IELTS_CRITERIA.size()));
+            out.put("overall", halfBand(sum / out.size()));
             return out;
         }
         int max = "TOEIC".equals(essay.get("exam")) ? TOEIC_MAX.getOrDefault(text(essay.get("part")), 100) : 100;

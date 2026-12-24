@@ -21,6 +21,17 @@ const PARTS: Record<string, { exam: 'IELTS' | 'TOEIC'; minWords: number; minutes
 };
 const defaultsOf = (part?: string) => (part ? PARTS[part] : undefined) ?? { minWords: 0, minutes: 0 };
 
+/** Seconds to prepare and to speak. TOEIC as in the current test (the last question of a set allows 30 s instead of 15). IELTS only fixes part 2; parts 1 and 3 are a talk with the examiner, so theirs are usual lengths of one answer. */
+const SPEAKING_PARTS: Record<string, { exam: 'IELTS' | 'TOEIC'; prepare: number; speak: number }> = {
+  part1: { exam: 'IELTS', prepare: 0, speak: 30 },
+  part2: { exam: 'IELTS', prepare: 60, speak: 120 },
+  part3: { exam: 'IELTS', prepare: 0, speak: 60 },
+  read: { exam: 'TOEIC', prepare: 45, speak: 45 },
+  describe: { exam: 'TOEIC', prepare: 45, speak: 30 },
+  respond: { exam: 'TOEIC', prepare: 3, speak: 15 },
+  opinion: { exam: 'TOEIC', prepare: 45, speak: 60 },
+};
+
 /** What the samples hold where a picture is needed; `putImage` fills it in. */
 export const IMAGE_PLACEHOLDER = 'DÁN_LINK_ẢNH_VÀO_ĐÂY';
 
@@ -129,12 +140,18 @@ function readEssay(raw: Json, id: number, label: string, lessonExam: WritingEssa
   const prompt = str(raw.prompt);
   if (!prompt) throw new Error(`${label} thiếu "prompt" (đề bài).`);
   const part = str(raw.part);
-  const valid = Object.keys(PARTS).filter((p) => !lessonExam || PARTS[p].exam === lessonExam);
-  if (part && !valid.includes(part)) throw new Error(`${label}: "part": "${part}" không hợp lệ${lessonExam ? ` với ${lessonExam}` : ''}. Dùng một trong: ${valid.join(', ')}.`);
-  const number = (key: 'minWords' | 'minutes', max: number) => {
+  const partsOf = (all: Record<string, { exam: string }>) => Object.keys(all).filter((p) => !lessonExam || all[p].exam === lessonExam);
+  const [writing, speaking] = [partsOf(PARTS), partsOf(SPEAKING_PARTS)];
+  if (part && !writing.includes(part) && !speaking.includes(part)) {
+    throw new Error(`${label}: "part": "${part}" không hợp lệ${lessonExam ? ` với ${lessonExam}` : ''}. Dùng một trong: ${writing.join(', ')}. Bài nói: ${speaking.join(', ')}.`);
+  }
+  const given = (key: string) => raw[key] !== undefined && raw[key] !== null;
+  const spoken = SPEAKING_PARTS[part] ?? (!part && given('speak') ? { exam: undefined, prepare: 0, speak: 0 } : undefined);
+  if (!spoken && (given('prepare') || given('speak'))) throw new Error(`${label}: "prepare" và "speak" chỉ dùng cho bài nói. Bài nói có "part": ${speaking.join(', ')}.`);
+  const number = (key: string, usual: number, min: number, max: number) => {
     const value = raw[key];
-    if (value === undefined || value === null) return defaultsOf(part)[key];
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > max) throw new Error(`${label}: "${key}" phải là số nguyên từ 0 đến ${max}.`);
+    if (!given(key)) return usual;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) throw new Error(`${label}: "${key}" phải là số nguyên từ ${min} đến ${max}.`);
     return value;
   };
   const image = str(raw.image);
@@ -143,7 +160,13 @@ function readEssay(raw: Json, id: number, label: string, lessonExam: WritingEssa
   const words = strings(raw.words ?? []);
   const outline = strings(raw.outline ?? []);
   const model = str(raw.model);
-  const exam = lessonExam ?? PARTS[part]?.exam;
+  const exam = lessonExam ?? spoken?.exam ?? PARTS[part]?.exam;
+
+  if (spoken) {
+    const unused = ['words', 'minWords', 'minutes'].filter(given);
+    if (unused.length) warnings.push(`${label}: bài nói không dùng ${quoted(unused)} nên bị bỏ qua.`);
+    if (part === 'describe' && !image) warnings.push(`${label}: câu tả hình chưa có "image".`);
+  }
 
   if (part === 'task1' && !image) warnings.push(`${label}: Task 1 Academic cần "image" (biểu đồ). Nếu là bài viết thư thì không cần.`);
   if (part === 'picture' && !image) warnings.push(`${label}: câu theo hình chưa có "image".`);
@@ -153,16 +176,16 @@ function readEssay(raw: Json, id: number, label: string, lessonExam: WritingEssa
     ...(exam ? { exam } : {}),
     ...(part ? { part } : {}),
     ...(image ? { image } : {}),
-    ...(words.length ? { words } : {}),
-    minWords: number('minWords', 5000),
-    minutes: number('minutes', 300),
+    ...(spoken
+      ? { prepare: number('prepare', spoken.prepare, 0, 600), speak: number('speak', spoken.speak, 5, 300) }
+      : { ...(words.length ? { words } : {}), minWords: number('minWords', defaultsOf(part).minWords, 0, 5000), minutes: number('minutes', defaultsOf(part).minutes, 0, 300) }),
     ...(outline.length ? { outline } : {}),
     ...(model ? { model } : {}),
   };
   return { id, question: prompt, answer: '', essay, options: [], explanation: '' };
 }
 
-/** Reads the JSON of a writing lesson: `tasks` (sentences and essays), `sentences` as a shorthand, or the older `words` to use in one paragraph. Throws a message for the teacher. */
+/** Reads the JSON of a writing or free speaking lesson: `tasks` (sentences and essays, or spoken answers), `sentences` as a shorthand, or the older `words` to use in one paragraph. Throws a message for the teacher. */
 export function parseRewriteJson(text: string): RewriteLesson {
   const json = readLesson(text);
   const title = str(json.title);
@@ -187,6 +210,8 @@ export function parseRewriteJson(text: string): RewriteLesson {
     if (kind !== 'sentence' && kind !== 'essay') throw new Error(`${label}: "kind" chỉ nhận "sentence" hoặc "essay".`);
     return kind === 'essay' ? readEssay(raw, ids[i], label, (exam || undefined) as WritingEssay['exam'], warnings) : readSentence(raw, ids[i], label);
   });
+  const spoken = questions.filter((q) => q.essay?.speak).length;
+  if (spoken && spoken < questions.length) throw new Error('Một bài học chỉ gồm bài viết, hoặc chỉ gồm bài nói. Hãy tách thành hai bài học.');
   if (exam && !questions.some((q) => q.essay)) warnings.push('"exam" chỉ có tác dụng với bài luận nên không được lưu.');
   // The database only takes this lesson type when it has keywords.
   return { title, passage: '', keywords: [{ word: title, answer: '' }], questions, warnings };
@@ -200,7 +225,7 @@ export function putImage(text: string, url: string): { json: string; task: numbe
   const essays = tasks.filter((t): t is Json => isObject(t) && t.prompt !== undefined);
   if (!essays.length) throw new Error('Chỉ bài có "prompt" trong "tasks" mới có ảnh.');
   const waiting = essays.filter((t) => !str(t.image));
-  const task = essays.find((t) => str(t.image) === IMAGE_PLACEHOLDER) ?? waiting.find((t) => t.part === 'picture' || t.part === 'task1') ?? waiting[0];
+  const task = essays.find((t) => str(t.image) === IMAGE_PLACEHOLDER) ?? waiting.find((t) => t.part === 'picture' || t.part === 'task1' || t.part === 'describe') ?? waiting[0];
   if (!task) throw new Error('Bài nào cũng đã có ảnh. Muốn đổi ảnh, hãy xóa "image" của bài đó rồi tải lại.');
   task.image = url;
   return { json: JSON.stringify(json, null, 2), task: tasks.indexOf(task) + 1 };
@@ -209,8 +234,9 @@ export function putImage(text: string, url: string): { json: string; task: numbe
 const sentenceToJson = (q: QuizQuestion) => ({ id: q.id, vi: q.question, answer: q.answer, ...(q.accept?.length ? { accept: q.accept } : {}), ...(q.hint ? { hint: q.hint } : {}) });
 
 function essayToJson(q: QuizQuestion, essay: WritingEssay) {
-  const { exam: _exam, part, image, words, minWords = 0, minutes = 0, outline, model } = essay;
+  const { exam: _exam, part, image, words, minWords = 0, minutes = 0, prepare = 0, speak, outline, model } = essay;
   const official = defaultsOf(part);
+  const officialTalk = part ? SPEAKING_PARTS[part] : undefined;
   return {
     id: q.id,
     ...(part ? { part } : {}),
@@ -219,6 +245,8 @@ function essayToJson(q: QuizQuestion, essay: WritingEssay) {
     ...(words ? { words } : {}),
     ...(minWords !== official.minWords ? { minWords } : {}),
     ...(minutes !== official.minutes ? { minutes } : {}),
+    ...(prepare !== (officialTalk?.prepare ?? 0) ? { prepare } : {}),
+    ...(speak !== officialTalk?.speak ? { speak } : {}),
     ...(outline ? { outline } : {}),
     ...(model ? { model } : {}),
   };
@@ -286,5 +314,31 @@ export const TOEIC_JSON_SAMPLE = `{
       "prompt": "Reply to the email: We are happy to offer you a tour of our office. When can you come? Give ONE time and ask TWO questions."
     },
     { "part": "essay", "prompt": "Do you agree that people should work from home? Give reasons and examples." }
+  ]
+}`;
+
+export const SPEAKING_IELTS_JSON_SAMPLE = `{
+  "title": "S1 - IELTS Speaking: Teachers",
+  "exam": "IELTS",
+  "tasks": [
+    { "part": "part1", "prompt": "What subject do you like most at school?" },
+    {
+      "part": "part2",
+      "prompt": "Describe a teacher you like.",
+      "outline": ["Who this person is", "What he or she teaches", "Why you like this teacher"],
+      "model": "Dán bài mẫu vào đây, hoặc xóa dòng này."
+    },
+    { "part": "part3", "prompt": "What makes a good teacher?" }
+  ]
+}`;
+
+export const SPEAKING_TOEIC_JSON_SAMPLE = `{
+  "title": "S2 - TOEIC Speaking",
+  "exam": "TOEIC",
+  "tasks": [
+    { "part": "read", "prompt": "Welcome to the City Museum. Our tour starts at ten o'clock. Please leave your bags, coats, and umbrellas at the front desk." },
+    { "part": "describe", "prompt": "Describe the picture in as much detail as you can.", "image": "${IMAGE_PLACEHOLDER}" },
+    { "part": "respond", "prompt": "How often do you eat out?" },
+    { "part": "opinion", "prompt": "Is it better to work in a team or alone? Give reasons and examples." }
   ]
 }`;
