@@ -104,6 +104,9 @@
 .tile[data-tone='right'] { background: #8fd6a6; color: #2b2438; }
 .gap { flex: 0 1 calc(var(--k, 1) * 12px); }
 .chip { display: inline-block; padding: 0 8px; border-radius: 5px; background: #f0c27f; color: #2b2438; font-weight: 600; }
+/* Blue, so a phrase to learn is not taken for a synonym (amber) or a right answer (green). */
+.phrases { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--k, 1) * 4px) 6px; }
+.phrase { padding: 0 8px; border-radius: 5px; background: #b8d6f6; color: #2b2438; font-weight: 600; }
 
 
 .hint {
@@ -125,6 +128,7 @@
 
 /* ---------- Input: always the last thing on the screen ---------- */
 .entry {
+  position: relative;
   display: flex;
   grid-column: 1 / -1;
   overflow: hidden;
@@ -135,6 +139,7 @@
 .entry:has(.input:focus) { box-shadow: 0 0 0 2px #f0c27f; }
 .entry[data-state='wrong'] { border-color: #b06a12; }
 .entry[data-state='right'] { border-color: #3f7d57; }
+.entry[data-state='right'] .input { padding-right: 58px; }
 .input {
   flex: 1 1 0;
   min-width: 0;
@@ -147,6 +152,8 @@
   font-size: 24px;
   font-weight: 500;
 }
+/* Laid over the input, which keeps its size. */
+.tick { position: absolute; top: calc(50% - 18px); right: 162px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #3f7d57; color: #fff; }
 .input::placeholder { color: #75684f; font-weight: 400; opacity: 1; }
 .action {
   flex: 0 0 150px;
@@ -207,6 +214,7 @@
   /* Repeated to outrank the site-wide 16px for fields on touch screens, which only guards against smaller text. */
   .deck .entry .input.input.input { font-size: 20px !important; }
   .action { flex-basis: 108px; font-size: 16px; }
+  .tick { right: 118px; }
 }
 
 /* After the size rules above, which these win over. */

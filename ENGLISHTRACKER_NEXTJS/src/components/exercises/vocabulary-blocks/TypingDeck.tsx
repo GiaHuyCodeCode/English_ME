@@ -1,8 +1,8 @@
 import { Fragment, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { useFitText } from './useFitText';
-import { Volume2 } from 'lucide-react';
+import { Check, Volume2 } from 'lucide-react';
 import type { TypingCard } from '@/lib/vocab-card';
-import { diffSpan, hintSteps, isAsking, letterCount, type TypingState } from '@/lib/vocab-typing';
+import { diffSpan, hintSteps, isAsking, letterCount, normalizeAnswer, type TypingState } from '@/lib/vocab-typing';
 import styles from './TypingDeck.module.css';
 
 const POS_NAMES: Record<string, string> = {
@@ -79,7 +79,12 @@ function Synonym({ card }: { card: TypingCard }) {
 
 function Collocations({ card, label }: { card: TypingCard; label: string }) {
   if (card.collocation.length === 0) return null;
-  return <p className={`${styles.line} ${styles.extra}`}>{label}: <span lang="en">{card.collocation.join(' · ')}</span></p>;
+  return (
+    <p className={`${styles.phrases} ${styles.extra}`}>
+      <span>{label}:</span>
+      {card.collocation.map((phrase) => <span key={phrase} className={styles.phrase} lang="en">{phrase}</span>)}
+    </p>
+  );
 }
 
 function panelOf(card: TypingCard, state: TypingState) {
@@ -113,7 +118,11 @@ function panelOf(card: TypingCard, state: TypingState) {
       phonetic: true,
       body: (
         <>
-          <Tiles word={card.word} tone={right ? 'right' : undefined} />
+          {/* A right answer is already in the input and the sentence; only another base form is news. */}
+          {!right && <Tiles word={card.word} />}
+          {right && normalizeAnswer(card.word) !== normalizeAnswer(card.answer) && (
+            <p className={styles.line}>Từ gốc: <strong lang="en">{card.word}</strong></p>
+          )}
           <Synonym card={card} />
           <Collocations card={card} label="Cụm từ" />
         </>
@@ -269,6 +278,7 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
           aria-label="Nhập từ vựng tiếng Anh"
           aria-invalid={state.step !== 'correct' && !asking || undefined}
         />
+        {state.step === 'correct' && <span className={styles.tick} aria-hidden="true"><Check size={24} strokeWidth={3} /></span>}
         <button type="button" className={styles.action} {...keepFocus(onAction)}>{ACTIONS[state.step]}</button>
       </div>
     </form>
