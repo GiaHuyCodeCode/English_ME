@@ -1283,7 +1283,7 @@ export function VocabularyExercise({
                 )}
               </div>
             )}
-          <div className="w-full" onPointerDownCapture={freezeAssignedSession} onKeyDownCapture={freezeAssignedSession}>
+          <div className={isBattleMode && !isSubmitted ? 'w-full max-sm:h-full' : 'w-full'} onPointerDownCapture={freezeAssignedSession} onKeyDownCapture={freezeAssignedSession}>
             {isSubmitted && activeMode === 'test' && !hideStudentAnswer ? (
               <TestBlock vocabCards={vocabCards} answers={mcAnswers} onAnswerChange={handleMcAnswerChange} isSubmitted />
             ) : isSubmitted && !keepBattleResult ? (

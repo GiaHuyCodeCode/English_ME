@@ -1661,7 +1661,7 @@ export function DictationBlock({
   );
 
   return (
-    <div className={`mx-auto w-full max-w-7xl space-y-2 sm:space-y-2.5 [@media(min-width:768px)_and_(max-height:960px)]:space-y-1 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
+    <div className={`mx-auto w-full max-w-7xl max-sm:flex max-sm:min-h-full max-sm:flex-col space-y-2 sm:space-y-2.5 [@media(min-width:768px)_and_(max-height:960px)]:space-y-1 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
       <div className="relative">
         <DictationTopHud
           hudStats={hudStats}
