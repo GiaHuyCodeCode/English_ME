@@ -94,7 +94,7 @@ export default function SrsModeCard({ refreshKey }: { refreshKey?: unknown }) {
         {students.length === 0 && <li className="text-sm text-muted-foreground">Chưa có học viên.</li>}
       </ul>
       <p className="mt-2 text-xs text-muted-foreground">
-        Theo lớp: ôn theo lịch chung của lớp, nhận mọi bài như thường. Lộ trình cá nhân: dành cho học viên mới, chỉ nhận bài từ ngày vào lớp, bài cũ giao dần dạng bài bù và bài ôn SR theo ngày em thật sự học.
+        Theo lớp: ôn theo lịch chung của lớp, nhận mọi bài như thường. Lộ trình cá nhân: dùng được cho cả học viên cũ và mới. Bài ôn SR tính theo ngày em thật sự nộp: ôn trễ thì các lần ôn sau của những từ đó lùi theo. Bài giao trước ngày em vào lớp được giao dần dạng bài bù.
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">

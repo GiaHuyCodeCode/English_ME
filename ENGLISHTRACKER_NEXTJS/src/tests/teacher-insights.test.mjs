@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildAttentionList } from '../lib/teacher-insights.ts';
+import { buildAttentionList, buildDailyProgress } from '../lib/teacher-insights.ts';
 
 const toDay = (iso) => iso.slice(0, 10);
 const a = (id, createdAt, extra = {}) => ({ id, title: `Bài ${id}`, type: 'vocabulary', createdAt, ...extra });
@@ -59,4 +59,48 @@ test('a student who just joined is not flagged for lessons given before joining 
   // Joined 3 days ago, never submitted, owes the lesson given after joining (due passed): flagged only for that.
   const rows = run('2026-12-17', '2026-12-14T07:00:00');
   assert.deepEqual(rows.map((r) => [r.name, r.debtCount, r.reasons]), [['Moi', 1, ['Chưa nộp bài nào']]]);
+});
+
+const progressInput = {
+  day: '2026-12-22',
+  toDay,
+  studentNames: ['Cu', 'Moi', 'Muon'],
+  joinedAt: { Moi: '2026-12-20T08:00:00', Muon: '2026-12-23T08:00:00' },
+  assignments: [a('old', '2026-12-05T08:00:00'), a('today', '2026-12-22T08:00:00')],
+};
+
+test('a catch-up lesson counts as work on the day the student did it, next to the lesson of the day', () => {
+  const rows = buildDailyProgress({
+    ...progressInput,
+    submissions: [
+      s('Cu', 'today', '2026-12-22T09:00:00'),
+      s('Moi', 'old', '2026-12-22T09:00:00', { completedAt: '2026-12-22T09:00:00' }),
+      s('Muon', 'old', '2026-12-05T23:59:00', { completedAt: '2026-12-22T10:00:00' }), // filed on its creation day
+    ],
+  });
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.name, [r.done, r.target, r.catchup]])), {
+    Cu: [1, 1, 0],
+    Moi: [1, 2, 1], // the catch-up is done, the lesson of the day is still owed
+    Muon: [1, 1, 1],
+  });
+});
+
+test('a catch-up lesson is counted once: not on its creation day, not on other days', () => {
+  const submissions = [s('Moi', 'old', '2026-12-22T09:00:00', { completedAt: '2026-12-22T09:00:00' })];
+  for (const day of ['2026-12-05', '2026-12-21', '2026-12-23']) {
+    const row = buildDailyProgress({ ...progressInput, day, submissions }).find((r) => r.name === 'Moi');
+    assert.deepEqual([row.done, row.catchup], [0, 0], day);
+  }
+});
+
+test('daily progress: a late class lesson counts on the day it was given; synced and zero-time rows never count', () => {
+  const rows = buildDailyProgress({
+    ...progressInput,
+    submissions: [
+      s('Moi', 'today', '2026-12-22T23:59:00', { completedAt: '2026-12-24T09:00:00' }),
+      s('Cu', 'today', '2026-12-22T09:00:00', { isTeacherSynced: true }),
+      s('Muon', 'old', '2026-12-22T09:00:00', { durationMs: 0 }),
+    ],
+  });
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.name, r.done])), { Cu: 0, Moi: 1, Muon: 0 });
 });

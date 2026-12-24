@@ -14,20 +14,16 @@ import { isWordDue } from './memory-stages';
 import { OFFLINE_GUEST_USERNAME } from './offline';
 import { parseCustomDate, toLocalDateString } from './utils';
 
-/** Most due words one review session holds (same cap as the server's personal due list). */
-export const PERSONAL_DUE_CAP = 30;
-
 /**
  * Personal SRS mode: ONE mission card for the words this student already learned and that are due today (most
- * overdue first, at most the session cap, as the server picks them). Titled by the lesson when they all come from one
+ * overdue first, no limit, as the server picks them): lessons missed on earlier days join today's. Titled by the lesson when they all come from one
  * ("SR lần 1 · V27-28"), else by the count. It opens the student's own due-words review, which is one session whatever
  * lesson the words came from, so a student with many old lessons gets one card, never one per old lesson.
  */
 export function personalReviewMissions(studentName: string, today: string = toLocalDateString()): Assignment[] {
   const due = getStudentVocabProgress(studentName)
     .filter((p) => isWordDue(p, today))
-    .sort((a, b) => a.nextReviewDate.localeCompare(b.nextReviewDate))
-    .slice(0, PERSONAL_DUE_CAP);
+    .sort((a, b) => a.nextReviewDate.localeCompare(b.nextReviewDate));
   if (due.length === 0) return [];
   const lessons = getAssignments()
     .filter((a) => a.type === 'vocabulary' && a.vocabCards?.length)

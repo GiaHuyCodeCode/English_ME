@@ -82,3 +82,50 @@ export function buildAttentionList({ studentNames, assignments, submissions, day
   }
   return rows.sort((a, b) => b.reasons.length - a.reasons.length || b.debtCount - a.debtCount || a.name.localeCompare(b.name));
 }
+
+export interface DailyProgressRow {
+  name: string;
+  done: number;
+  target: number;
+  /** How many of the done lessons were catch-up lessons. */
+  catchup: number;
+}
+
+interface DailyProgressInput {
+  studentNames: string[];
+  assignments: Pick<Assignment, 'id' | 'type' | 'createdAt'>[];
+  submissions: Pick<Submission, 'studentName' | 'assignmentId' | 'submittedAt' | 'completedAt' | 'durationMs' | 'isTeacherSynced'>[];
+  /** Viewed day, YYYY-MM-DD. */
+  day: string;
+  toDay: (iso: string) => string;
+  /** Join time (ISO) of the students on their personal path; the others owe every lesson. */
+  joinedAt: Record<string, string | undefined>;
+}
+
+/**
+ * Lessons each student finished for a day. A lesson the student owes counts on the day it was given, however late it
+ * was handed in. A lesson given before they joined is catch-up: it counts on the day they really did it, and adds
+ * itself to that day's target, so the lesson of the day still shows as owed.
+ */
+export function buildDailyProgress({ studentNames, assignments, submissions, day, toDay, joinedAt }: DailyProgressInput): DailyProgressRow[] {
+  const byId = new Map(assignments.map((a) => [a.id, a]));
+  const real = submissions.filter((s) => !s.isTeacherSynced && Number(s.durationMs) > 0);
+  return studentNames
+    .map((name) => {
+      const owes = (a: Pick<Assignment, 'id' | 'createdAt'>) => isLessonOwed(a, { personal: true, joinedAt: joinedAt[name] }, toDay);
+      const target = assignments.filter((a) => a.createdAt && toDay(a.createdAt) === day && owes(a)).length;
+      const given = new Set<string>();
+      const catchup = new Set<string>();
+      for (const s of real) {
+        const lesson = s.studentName === name ? byId.get(s.assignmentId) : undefined;
+        if (!lesson?.createdAt) continue;
+        if (owes(lesson)) {
+          if (toDay(lesson.createdAt) === day) given.add(lesson.id);
+        } else if (lesson.type !== 'repetition' && toDay(s.completedAt || s.submittedAt) === day) {
+          catchup.add(lesson.id);
+        }
+      }
+      return { name, done: given.size + catchup.size, target: target + catchup.size, catchup: catchup.size };
+    })
+    .sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
+}

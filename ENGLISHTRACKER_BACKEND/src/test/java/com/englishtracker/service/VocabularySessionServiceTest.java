@@ -307,7 +307,7 @@ class VocabularySessionServiceTest {
         var items = List.of(
                 learned(seeded, 0, null, Instant.now().minusSeconds(60)),
                 learned(reviewed, 1, Instant.now().minusSeconds(90000), DateTimeUtils.atVnNoon(TODAY.minusDays(1))));
-        assertEquals(List.of(reviewed), VocabularySessionService.selectPersonalDue(items, TODAY, 30));
+        assertEquals(List.of(reviewed), VocabularySessionService.selectPersonalDue(items, TODAY));
     }
 
     @Test
@@ -317,7 +317,7 @@ class VocabularySessionServiceTest {
         var items = List.of(
                 learned(late, 1, Instant.now(), DateTimeUtils.atVn2359(TODAY)),
                 learned(tomorrow, 1, Instant.now(), DateTimeUtils.atVn0500(TODAY.plusDays(1))));
-        assertEquals(List.of(late), VocabularySessionService.selectPersonalDue(items, TODAY, 30));
+        assertEquals(List.of(late), VocabularySessionService.selectPersonalDue(items, TODAY));
     }
 
     @Test
@@ -327,19 +327,18 @@ class VocabularySessionServiceTest {
         var items = List.of(
                 learned(newer, 2, Instant.now(), DateTimeUtils.atVnNoon(TODAY.minusDays(1))),
                 learned(older, 2, Instant.now(), DateTimeUtils.atVnNoon(TODAY.minusDays(5))));
-        assertEquals(List.of(older, newer), VocabularySessionService.selectPersonalDue(items, TODAY, 30));
+        assertEquals(List.of(older, newer), VocabularySessionService.selectPersonalDue(items, TODAY));
     }
 
     @Test
-    void selectPersonalDueCapsAtThirtyOutOfOneHundred() {
+    void selectPersonalDueReturnsEveryDueWordWithoutALimit() {
         var items = IntStream.range(0, 100)
                 .mapToObj(i -> learned(UUID.randomUUID(), 1, Instant.now(), DateTimeUtils.atVnNoon(TODAY.minusDays(1 + i))))
                 .toList();
-        var picked = VocabularySessionService.selectPersonalDue(items, TODAY, VocabularySessionService.PERSONAL_DUE_CAP);
-        assertEquals(30, picked.size());
-        // the 30 longest overdue are items 99..70
+        var picked = VocabularySessionService.selectPersonalDue(items, TODAY);
+        assertEquals(100, picked.size());
         assertEquals(items.get(99).getWord().getId(), picked.get(0));
-        assertEquals(items.get(70).getWord().getId(), picked.get(29));
+        assertEquals(items.get(0).getWord().getId(), picked.get(99));
     }
 
     @Test

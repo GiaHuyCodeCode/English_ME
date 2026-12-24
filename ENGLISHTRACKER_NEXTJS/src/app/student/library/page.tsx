@@ -18,7 +18,6 @@ import { visibleLibraryCards } from '@/lib/vocab-library';
 import { audioManager } from '@/lib/audio';
 import { WordRow } from '@/components/ui/WordRow';
 import { MEMORY_STAGES, isWordDue, reviewMinutes } from '@/lib/memory-stages';
-import { PERSONAL_DUE_CAP } from '@/lib/lobby-schedule';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -85,7 +84,6 @@ export default function VocabularyLibraryPage() {
     && (stageFilter === 'all' || stageOf(card) === stageFilter));
   const stageCounts = MEMORY_STAGES.map((_, stage) => cards.filter((card) => stageOf(card) === stage).length);
   const due = progressList.filter((p) => isWordDue(p)).length;
-  const dueNow = Math.min(due, PERSONAL_DUE_CAP);
 
   return (
     <div className="space-y-5">
@@ -110,12 +108,12 @@ export default function VocabularyLibraryPage() {
           <>
             <section aria-label="Ôn từ đến hạn" className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
               <div className="min-w-0">
-                <h2 className="text-lg font-bold tabular-nums">{dueNow > 0 ? `Hôm nay ôn ${dueNow} từ, khoảng ${reviewMinutes(dueNow)} phút` : 'Hôm nay không có từ đến hạn'}</h2>
+                <h2 className="text-lg font-bold tabular-nums">{due > 0 ? `Hôm nay ôn ${due} từ, khoảng ${reviewMinutes(due)} phút` : 'Hôm nay không có từ đến hạn'}</h2>
                 <p className="mt-0.5 text-sm text-secondary-foreground">
-                  {due > dueNow ? `Còn ${due - dueNow} từ nữa để lượt sau.` : dueNow > 0 ? 'Nghe từ rồi gõ lại, từ nào nhớ sẽ lên chặng.' : 'Từ bạn đã học sẽ tự quay lại khi tới ngày ôn.'}
+                  {due > 0 ? 'Nghe từ rồi gõ lại, từ nào nhớ sẽ lên chặng.' : 'Từ bạn đã học sẽ tự quay lại khi tới ngày ôn.'}
                 </p>
               </div>
-              {dueNow > 0 && (
+              {due > 0 && (
                 <Button type="button" className="min-h-[44px] max-sm:w-full" onClick={() => router.push('/student/vocabulary')}>Bắt đầu ôn</Button>
               )}
             </section>

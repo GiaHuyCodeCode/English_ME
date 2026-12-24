@@ -222,7 +222,7 @@ public class CatchupService {
                 .map(StudentCatchupEntity::getAssignmentId).collect(Collectors.toSet());
         int notGranted = CatchupPlanner.eligible(visible, student.getCreatedAt(), doneIds, grantedIds).size();
         int overdue = VocabularySessionService.selectPersonalDue(
-                progress.findByStudentIdWithRefs(student.getId()), today, Integer.MAX_VALUE).size();
+                progress.findByStudentIdWithRefs(student.getId()), today).size();
         return new Summary(new TeacherRow(student.getId(), student.getName(), openIds.size(),
                 openIds.size() + notGranted, overdue), openIds);
     }
