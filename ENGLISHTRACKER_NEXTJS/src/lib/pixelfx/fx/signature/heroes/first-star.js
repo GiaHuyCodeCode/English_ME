@@ -3,44 +3,9 @@
 // Every ultimate here keeps the same order: a tell (played earlier, with { tell: 1 }), a held breath, one blow at HIT, and
 // what the blow leaves. The blow has one shape that names the technique in black and white; what stands behind the target is
 // drawn on the back layer, debris flies the way the blow went, and white is kept for the frame of contact.
-import { p, u, C, h, a, X, s, so, si, up, at, B, L, D, E, O, R, S as P, G, oval, petal, shard, star, heart, crescent, flame, butterfly, puff, Z, cut, trail, W, F, clamp, sin, cos, PI, abs, min, max, TAU, WHITE } from "./_kit.js";
-
-/** When the blow lands, as a share of the effect's life (about 0.2 s: the finishing hit of the combo). */
-const HIT = 0.17;
-
-// ---- weight: the frame of contact, the dark behind it, what flies, what rolls along the floor, what stays
-/** The one white frame. */
-const contact = (t, x = 0, y = 0, r = 15) => { const g = s(t, t + 0.06); if (g > 0 && g < 1) { D(x, y, r * (1 - 0.45 * g), WHITE); G(x, y, r * 2.6, C[3], 0.8); } };
-/** The light goes out around the target, so the blow is the only thing to look at. */
-const hush = (k, r = 84, y = -12) => { if (k > 0.02) p.disc(0, y, r, C[0], (d) => 0.62 * k * a * (1 - d * d)); };
-/** Things thrown off by the blow, towards `dir`: fn(x, y, i, age). */
-const thrown = (t0, n, dir, spread, speed, fn, { life = 0.62, fall = 46, x = 0, y = 0 } = {}) => {
-  for (let i = 0; i < n; i++) {
-    const g = s(t0 + 0.05 * h(i + 31), t0 + life * (0.6 + 0.4 * h(i + 17))); if (g <= 0 || g >= 1) continue;
-    const an = dir + (h(i + 23) - 0.5) * spread, v = speed * (0.45 + 0.55 * h(i + 11)), e = 1 - (1 - g) * (1 - g);
-    F(1 - g * g * g, () => fn(x + cos(an) * v * e, min(24, y + sin(an) * v * e + fall * g * g), i, g));
-  }
-};
-/** Dust rolling away along the floor. dir 0 rolls both ways. */
-const roll = (t0, dir = 0, n = 6, reach = 74, c = C[1], hi = C[2]) => {
-  const g = so(t0, 0.96), al = 0.7 * (1 - s(t0 + 0.28, 0.98)); if (g <= 0 || al <= 0.02) return;
-  F(al, () => { for (let i = 0; i < n; i++) { const d = dir || (i % 2 ? 1 : -1); puff(d * (10 + reach * g * (0.35 + 0.65 * h(i + 41))), 23 - 5 * g * h(i + 3), (3 + 7 * g) * (0.6 + 0.4 * h(i + 7)), c, hi); } });
-};
-/** A mark burnt into the floor that cools from bright to dark. */
-const scar = (t0, x0, x1, w = 3) => {
-  const g = so(t0, t0 + 0.1); if (g <= 0) return;
-  const c = u < t0 + 0.16 ? C[3] : u < t0 + 0.36 ? C[2] : C[1], X1 = x0 + (x1 - x0) * g;
-  F(1 - s(0.86, 1), () => { P([[x0, 25], [(x0 + X1) / 2, 25 - w * 0.7], [X1, 25], [(x0 + X1) / 2, 25 + w]], C[0]); P([[x0 + 6, 25], [(x0 + X1) / 2, 25 - w * 0.2], [X1 - 6, 25], [(x0 + X1) / 2, 25 + w * 0.45]], c); });
-};
-/** Points of a curve f(0..1). */
-const curve = (f, n = 24) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
-/** A thick swath along a curve that is fat in the middle, between two shares of it: a shadow, a body, a bright edge. */
-const swath = (f, w, from, to, body = C[2], edge = C[3], rim = C[1], n = 20) => {
-  if (to - from < 0.02) return;
-  const V = Array.from({ length: n + 1 }, (_, i) => { const k = from + ((to - from) * i) / n; return [...f(k), w * (0.18 + 0.82 * sin(PI * clamp((i + 0.4) / (n + 0.8))))]; });
-  for (const [grow, c] of [[4, rim], [0, body]]) for (let i = 0; i < n; i++) B(V[i][0], V[i][1], V[i + 1][0], V[i + 1][1], V[i][2] + grow, c);
-  for (let i = 0; i < n; i++) B(V[i][0], V[i][1] - V[i][2] * 0.28, V[i + 1][0], V[i + 1][1] - V[i + 1][2] * 0.28, max(1, V[i][2] * 0.22), edge);
-};
+import { p, u, C, h, a, X, s, so, si, up, at, B, L, D, E, O, R, S as P, G, oval, petal, star, heart, crescent, flame, butterfly, puff, Z, cut, trail, W, F, clamp, sin, cos, PI, abs, min, max, TAU, WHITE } from "./_kit.js";
+import { moth, needle, veins } from "./butterfly-dances.js";
+import { HIT, contact, hush, thrown, roll, scar, curve, swath } from "./_blow.js";
 
 // ---- the things these heroes fight with
 const kunai = (x, y, k = 1, rot = 0) => W(x, y, k, rot, () => { P([[14, 0], [4, -4], [-1, 0], [4, 4]], X.steel); P([[8, -5], [0, -9], [2, -2]], X.steel); P([[8, 5], [0, 9], [2, 2]], X.steel); B(-1, 0, -11, 0, 3.4, X.gold); O(-14, 0, 3.4, 1.4, X.steel); });
@@ -88,13 +53,16 @@ export default {
       },
     },
     fin: {
-      is: "Ba mũi kim vạch hình tam giác qua thân boss, cánh bướm khép lại đúng nhát cuối", d: 0.72,
-      back: () => { const g = so(0.3, 0.44) * (1 - s(0.62, 0.9)); for (const d of [-1, 1]) { petal(0, 0, d > 0 ? -0.8 : PI + 0.8, 62 * g, 22 * g, C[1], C[3]); petal(0, 4, d > 0 ? 0.5 : PI - 0.5, 42 * g, 15 * g, C[1], C[3]); } },
+      is: "Ba nhát lượn vạch tam giác quanh con mồi, cánh ong vằn xòe sau lưng, rồi một mũi kim to cắm thẳng vào giữa", d: 0.72,
+      back: () => { // four banded wings, beating too fast to be still
+        const g = so(0.28, 0.42), b = sin(u * 70) * 0.05; F(1 - s(0.66, 0.92), () => { for (const d of [-1, 1]) for (const [an, l, w] of [[-0.66, 88, 21], [0.32, 62, 16]]) { const r = d > 0 ? an + b : PI - an - b; petal(d * 4, -8, r, l * g, w * g, C[1], C[3]); petal(d * 4, -8, r, l * 0.9 * g, w * 0.74 * g, C[2], C[3]); for (const k of [0.4, 0.62]) { const m = at(d * 4, -8, r, l * k * g); B(...at(m[0], m[1], r + PI / 2, w * 0.6 * g), ...at(m[0], m[1], r - PI / 2, w * 0.6 * g), 4, C[0]); } } });
+      },
       front: () => {
-        const V = [[-46, 14], [6, -44], [40, 18], [-46, 14]];
-        for (let i = 0; i < 3; i++) { const t = 0.04 + i * 0.09, k = so(t, t + 0.08), q0 = s(t + 0.3, t + 0.44); if (k > 0 && q0 < 1) { const [x0, y0] = V[i], [x1, y1] = V[i + 1]; F(1 - q0, () => { B(x0, y0, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 4, C[2]); L(x0, y0, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, WHITE); }); } }
-        contact(0.32, 0, -4, 12);
-        thrown(0.34, 12, -0.6, 2.4, 60, (x, y, i, g) => petal(x, y, g * 9 + i, 7, 2.6, i % 3 ? C[2] : C[3]), { fall: 40, y: -6 });
+        const V = [[-62, 22], [0, -62], [56, 22], [-62, 22]];
+        for (let i = 0; i < 3; i++) { const t = i * 0.075, k = so(t, t + 0.08), q0 = s(t + 0.26, t + 0.46); if (k > 0 && q0 < 1) { const [x0, y0] = V[i], [x1, y1] = V[i + 1]; swath((n) => [x0 + (x1 - x0) * n + (y0 - y1) * 0.08 * sin(n * PI), y0 + (y1 - y0) * n], 13 * (1 - 0.6 * q0), q0, k, C[2], WHITE, C[1], 12); if (k < 1) moth(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 0.5, 0.5, 0.6); } }
+        const f = si(0.22, 0.32); if (f > 0) F(1 - s(0.6, 0.78), () => needle(3 - 62 * (1 - f), -4 - 62 * (1 - f), 0.78, 86, 7));
+        contact(0.32, 0, -6, 17); veins(0.35, 0, -6, 38);
+        thrown(0.33, 14, -0.6, 4, 70, (x, y, i, g) => petal(x, y, g * 9 + i, 12, 4, i % 3 ? C[2] : C[3], C[1]), { fall: 40, y: -6 });
       },
     },
   },

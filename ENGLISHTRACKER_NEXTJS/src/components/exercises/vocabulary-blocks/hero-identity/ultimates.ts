@@ -143,7 +143,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // Wave E: 50 Iconic Female 3D Heroes (#101-#150)
   frost_demon_maid: ['D07_COLOSSAL_DROP', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'iceShatter' }, { fx: 'iceLance', at: 'boss' }],
-  frost_spirit: ['D05_BEAM_OVERDRIVE', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'frostNova' }, { fx: 'silverCrystal', at: 'boss' }],
+  frost_spirit: ['D05_BEAM_OVERDRIVE', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'frostSpiritStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'frostSpiritStar1', at: 'boss' }],
   ice_general: ['D03_IAIDO_DELAYED', { fx: 'blizzardVortex', layer: 'back', at: 'floor' }, { fx: 'swordSlash' }, 'iceSpikes'],
   snow_dancer: ['D10_THEATRICAL_FINALE', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'freeze' }, { fx: 'frostMoonPillar', at: 'boss' }],
   oni_princess: ['D07_COLOSSAL_DROP', { fx: 'storm', layer: 'back', at: 'floor' }, { fx: 'lightningStrike' }, { fx: 'thunderBagua', at: 'boss' }],
@@ -173,7 +173,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   purple_mage: ['D06_CHRONO_GLITCH', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'arcaneMissiles' }, { fx: 'soulTrackVolley', at: 'boss' }],
   card_captor: ['D09_SPEED_BLITZ', { fx: 'clouds', layer: 'back', at: 'floor' }, { fx: 'tornado' }, 'windHerald'],
   star_dress_mage: ['D04_CRITTER_SWARM', { fx: 'waterfall', layer: 'back', at: 'floor' }, { fx: 'splash' }, { fx: 'starUrn', at: 'boss' }],
-  crimson_magus: ['D03_IAIDO_DELAYED', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'curse' }, 'magicMissile'],
+  crimson_magus: ['D03_IAIDO_DELAYED', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'crimsonMagusStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'crimsonMagusStar1', at: 'boss' }],
   psychic_gyaru: ['D09_SPEED_BLITZ', { fx: 'tractorBeam', layer: 'back', at: 'floor' }, { fx: 'poof' }, { fx: 'psychicCrush', at: 'boss' }],
   king_of_knights: ['D03_IAIDO_DELAYED', { fx: 'clouds', layer: 'back', at: 'floor' }, { fx: 'slashBarrage' }, 'windSheath'],
   dancer_hunter: ['D09_SPEED_BLITZ', { fx: 'haste', layer: 'back', at: 'floor' }, { fx: 'spinSlash' }, { fx: 'mothersRosario', at: 'boss' }],
@@ -188,7 +188,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   crimson_archer: ['D03_IAIDO_DELAYED', { fx: 'fallingLeaves', layer: 'back', at: 'floor' }, { fx: 'crescentWave' }, { fx: 'windScars', at: 'boss' }],
   scarf_sentinel: ['D09_SPEED_BLITZ', { fx: 'clouds', layer: 'back', at: 'floor' }, { fx: 'doubleSlash' }, { fx: 'odmSpin', at: 'boss' }],
   zenin_blade: ['D02_DUAL_ELEMENT', { fx: 'fog', layer: 'back', at: 'floor' }, { fx: 'bluntHit' }, { fx: 'threeRods', at: 'boss' }],
-  bamboo_demon: ['D09_SPEED_BLITZ', { fx: 'fireRing', layer: 'back', at: 'floor' }, { fx: 'bluntHit' }, { fx: 'diableJambe', at: 'boss' }],
+  bamboo_demon: ['D09_SPEED_BLITZ', { fx: 'fireRing', layer: 'back', at: 'floor' }, { fx: 'bambooDemonStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'bambooDemonStar1', at: 'boss' }],
   blood_fiend: ['D07_COLOSSAL_DROP', { fx: 'bleeding', layer: 'back', at: 'floor' }, { fx: 'hammerSmash' }, { fx: 'bloodMaul', at: 'boss' }],
   control_devil: ['D09_SPEED_BLITZ', { fx: 'scanner', layer: 'back', at: 'floor' }, { fx: 'critHit' }, 'quietShot'],
   starlight_idol: ['D10_THEATRICAL_FINALE', { fx: 'confetti', layer: 'back', at: 'floor' }, { fx: 'charmed' }, { fx: 'starlightIdol', at: 'boss' }],

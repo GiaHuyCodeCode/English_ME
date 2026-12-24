@@ -183,13 +183,50 @@ Hai chỗ điểm không tăng dù hình rõ hơn khi xem ảnh: ulti của `mur
 
 Mỗi hình có lớp phía sau và lớp phía trước boss nên có chiều sâu. Tên chiêu, sát thương, điểm và thời lượng trận đánh giữ nguyên.
 
-## 6. Chưa làm
+## 6. Đợt hai (cùng ngày)
 
-Những hero có ulti ★1 yếu nhất còn lại, nên làm ở đợt sau: `bamboo_demon` (15), `crimson_magus` (22), `frost_spirit` (24), `dumpling_chef` (26), `frost_demon_maid` (31), `plum_swordsman` (31), `red_diva` (33), `barbarian_survivor` (33), `godspeed_kid` (33), `crimson_explosion` (33), `cosplay_queen` (34), `tower_rak` (34), `aurora_valkyrie` (34), `dancer_hunter` (35), `zenin_blade` (35), `electric_cat` (35).
+Làm tiếp bốn hero còn yếu đã nêu ở đợt một. Điểm đo bằng đúng cách ở mục 1, xếp hạng 1 là yếu nhất trong 150 hero.
 
-`insect_breath` vẫn đứng hạng 2 vì đòn thường và ulti ★2-★4 còn mảnh; mới chỉ ulti ★1 và đòn kết được vẽ lại.
+| Hero | Điểm tổng | Hạng | Ulti ★1 | Đòn kết ★1 | Đòn thường ★1 |
+|---|---|---|---|---|---|
+| `insect_breath` | 49 → 75 | 2 → 138 | 53 → 53 | 30 → 93 | 23 → 100 |
+| `bamboo_demon` | 59 → 68 | 38 → 99 | 15 → 78 | 59 → 59 | 65 → 65 |
+| `crimson_magus` | 56 → 67 | 13 → 91 | 22 → 77 | 57 → 82 | 47 → 47 |
+| `frost_spirit` | 48 → 57 | 1 → 15 | 24 → 56 | 54 → 88 | 34 → 34 |
 
-## 7. Nơi sửa
+### Kocho Shinobu (`insect_breath`)
+
+- Trước: mọi đòn thường dùng chung một mũi kim mảnh, chỉ xoay góc khác nhau.
+- Nay: mỗi đòn là một hình riêng, có lớp trước và lớp sau boss. Bướm xoáy quanh kim, bốn nhát chích liền nhau, mắt kép sáu lục giác, rết trăm chân, giàn tử đằng rủ, bướm bung cánh khi đáp.
+- Đòn mới và đòn kết của ★2-★4 cũng có hình riêng: ba ống kim, vòng mười kim, lọ thuốc đổ, ống tiêm, nhịp cánh lớn, bảy mươi liều, đường gấp khúc, bầy bướm về hoa, áo haori.
+- Đòn kết ★1: ba nhát lượn thành tam giác, cánh ong vằn xòe ra, một mũi kim to cắm vào giữa.
+
+### Kamado Nezuko (`bamboo_demon`)
+
+- Trước: một vệt lửa vòng cung có sẵn, dùng chung với hero khác.
+- Nay: gót chân nâng lên trước mặt trăng rồi bổ xuống. Nền gãy hình chữ V, rừng tre phía sau bị phạt xéo, lửa máu màu hồng bén theo vết gãy.
+
+### Tohsaka Rin (`crimson_magus`)
+
+- Trước: một quả cầu phép nhỏ bay vòng rồi nổ.
+- Nay: bàn tay chĩa như nòng súng, dấu phép sáng dần dọc cánh tay. Viên nguyền đen viền đỏ khoan thủng con mồi, bóng ma phía sau gục xuống, ngọc đã dùng rơi ra như vỏ đạn.
+- Đòn kết ★1: mặt dây hồng ngọc văng như quả lắc, vỡ đôi và trút hết vàng ngọc xuống sàn.
+
+### Emilia (`frost_spirit`)
+
+- Trước: một viên pha lê nở thành ngôi sao tròn.
+- Nay: đại kiếm băng rơi thẳng xuống, đông con mồi thành khối băng. Thương, rìu, búa băng cắm quanh phía sau, rồi khối băng nứt làm đôi.
+- Đòn kết ★1: bóng mèo tinh linh khổng lồ hiện ra, hai hàm răng băng táp lại một tiếng.
+
+## 7. Chưa làm
+
+- `frost_spirit` vẫn ở hạng 15: ulti ★2 (46), đòn thường (34) và đòn kết ★4 (32) còn mỏng.
+- Ulti ★1 yếu nhất còn lại: `dumpling_chef` (26), `frost_demon_maid` (31), `plum_swordsman` (31), `red_diva` (33), `barbarian_survivor` (33), `godspeed_kid` (33), `crimson_explosion` (33), `cosplay_queen` (34), `tower_rak` (34), `aurora_valkyrie` (34), `dancer_hunter` (35), `zenin_blade` (35), `electric_cat` (35).
+- Điểm tổng thấp nhất hiện nay: `king_of_knights` (49), `phantom_sniper` (52), `zenin_blade` (54).
+
+## 8. Nơi sửa
 
 - Hình vẽ mới: `src/lib/pixelfx/fx/signature/heroes/first-star.js`
 - Gắn vào hero: `hero-identity/ultimates.ts` và các file `hero-identity/*.ts`
+- Đòn thường của Shinobu: `heroes/butterfly-dances.js`; phần dùng chung (khung trúng đòn, mảnh vỡ, bụi): `heroes/_blow.js`
+- Ba hero nữ: `src/lib/pixelfx/fx/signature/heroines/first-star.js`

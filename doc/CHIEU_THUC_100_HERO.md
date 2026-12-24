@@ -99,7 +99,7 @@ Trường phái: breathing. Màu chính: #8fd8e8. Dấu ấn: Ba dải sương n
 
 ## #9 Kocho Shinobu (`insect_breath`)
 
-Trường phái: breathing. Màu chính: #9b5de5. Dấu ấn: Trâm bướm tím, thân là mũi kim nhỏ giọt độc. Kiểu ra đòn: Kim mảnh đâm thẳng, bướm rơi dọc đường kim, giọt độc cuối mũi
+Trường phái: breathing. Màu chính: #9b5de5. Dấu ấn: Trâm bướm tím, thân là mũi kim nhỏ giọt độc. Kiểu ra đòn: Mỗi vũ điệu một hình: kim bướm, mắt kép, rết trăm chân, giàn tử đằng, ống tiêm, áo haori
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|

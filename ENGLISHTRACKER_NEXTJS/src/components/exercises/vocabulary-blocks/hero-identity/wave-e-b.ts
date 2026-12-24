@@ -182,7 +182,7 @@ export const WAVE_E_B: Readonly<Record<string, HeroIdentityData>> = {
       t('slashDown', 'CIRCUIT IGNITION!', c('plasmaShot'), c('crimsonMagusMark')),
       t('heelDrop', 'MANSION ROOF!', c('smallExplosion'), c('dirtExplosion', { at: 'floor' }), c('crimsonMagusMark')),
     ],
-    finisher: fin('FAMILY SAVINGS!', c('smallExplosion'), c('crystalShard'), c('crimsonMagusMark', { opts: { grow: 1 } })),
+    finisher: fin('FAMILY SAVINGS!', c('crimsonMagusFinish'), c('crimsonMagusMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('phantomDash', 'EMERALD WIND!', c('windTunnel'), c('crimsonMagusMark')),
