@@ -40,7 +40,9 @@ interface Props {
   questions: QuizQuestion[];
   /** Reading lesson: the text the questions are about. */
   passage?: string;
-  onSubmit: (answers: { questionId: number; studentAnswer: string }[]) => void;
+  onSubmit?: (answers: { questionId: number; studentAnswer: string }[]) => void;
+  /** One question on its own, outside its lesson: told once whether it was right, and nothing can be handed in. */
+  onAnswer?: (correct: boolean) => void;
   isSubmitting?: boolean;
   result?: QuizAnswerResult[];
   durationMs?: number;
@@ -98,6 +100,7 @@ export function MultipleChoiceExercise({
   questions,
   passage,
   onSubmit,
+  onAnswer,
   isSubmitting,
   result,
   durationMs,
@@ -162,8 +165,13 @@ export function MultipleChoiceExercise({
   const answered = questions.filter(answerOf).length;
   const remaining = questions.length - answered;
 
+  const answer = useCallback((q: QuizQuestion, value: string) => {
+    setSelected((prev) => ({ ...prev, [q.id]: value }));
+    onAnswer?.(quizAnswerMatches(q, value));
+  }, [onAnswer]);
+
   const handleSubmit = useCallback(() => {
-    if (hasSubmittedRef.current || isSubmitting) return;
+    if (!onSubmit || hasSubmittedRef.current || isSubmitting) return;
     hasSubmittedRef.current = true;
     onSubmit(questions.map((q) => ({ questionId: q.id, studentAnswer: answerOf(q) })));
   }, [onSubmit, questions, answerOf, isSubmitting]);
@@ -180,7 +188,7 @@ export function MultipleChoiceExercise({
         const letter = targetQ && optionForKey(e.key, targetQ.options.length);
         if (letter) {
           markDraftIfNeeded();
-          setSelected((prev) => ({ ...prev, [targetQ.id]: letter }));
+          answer(targetQ, letter);
         }
       } else if (e.key === 'Enter' && remaining === 0 && !['BUTTON', 'A'].includes((e.target as HTMLElement)?.tagName)) {
         handleSubmit();
@@ -189,7 +197,7 @@ export function MultipleChoiceExercise({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitted, isSubmitting, questions, answerOf, remaining, handleSubmit, markDraftIfNeeded]);
+  }, [isSubmitted, isSubmitting, questions, answerOf, remaining, answer, handleSubmit, markDraftIfNeeded]);
 
   const safeResultArray: QuizAnswerResult[] = Array.isArray(result)
     ? result
@@ -210,8 +218,8 @@ export function MultipleChoiceExercise({
     : answered;
 
   const evidence = useMemo(
-    () => questions.flatMap((q, i) => (q.evidence && (isSubmitted || selected[q.id]) ? [{ label: `Câu ${i + 1}`, text: q.evidence }] : [])),
-    [questions, selected, isSubmitted]
+    () => questions.flatMap((q, i) => (q.evidence && (isSubmitted || selected[q.id]) ? [{ label: onAnswer ? 'Dẫn chứng' : `Câu ${i + 1}`, text: q.evidence }] : [])),
+    [questions, selected, isSubmitted, onAnswer]
   );
 
   const correctCount = safeResultArray.filter((r) => r && r.isCorrect).length;
@@ -351,7 +359,7 @@ export function MultipleChoiceExercise({
 
         {/* Right Content */}
         <div className={showRail ? 'lg:col-span-3 space-y-4 w-full order-first lg:order-last' : 'min-w-0 space-y-4'}>
-          {(isSubmitted || !passage) && (
+          {(isSubmitted || !passage) && !onAnswer && (
             <section className={`items-start gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 ${isSubmitted ? 'flex' : 'hidden sm:flex'}`}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-primary/35 bg-primary/15 text-primary">
                 <KeyRound className="h-5 w-5" aria-hidden="true" />
@@ -425,7 +433,7 @@ export function MultipleChoiceExercise({
                 }`}
               >
                 <div className="border-b border-border bg-surface-elevated/65 px-4 py-2 text-xs font-semibold text-secondary-foreground md:px-5">
-                  Câu {idx + 1} · {showAnswer ? (isCorrect ? 'Đúng' : 'Cần xem lại') : gap ? 'Điền đáp án' : 'Chọn chìa khóa'}
+                  {!onAnswer && `Câu ${idx + 1} · `}{showAnswer ? (isCorrect ? 'Đúng' : 'Cần xem lại') : gap ? 'Điền đáp án' : 'Chọn chìa khóa'}
                 </div>
                 <div className="p-4 md:p-5 space-y-4">
                   <div className="flex items-start gap-3">
@@ -506,7 +514,7 @@ export function MultipleChoiceExercise({
                         if (!value) return;
                         // The field is about to disappear; without this, focus falls to the page.
                         focusCard(idx);
-                        setSelected((prev) => ({ ...prev, [q.id]: value }));
+                        answer(q, value);
                       }}
                     >
                       {listBox ? (
@@ -579,7 +587,7 @@ export function MultipleChoiceExercise({
                             onClick={() => {
                               if (!showAnswer) {
                                 markDraftIfNeeded();
-                                setSelected((prev) => ({ ...prev, [q.id]: label }));
+                                answer(q, label);
                               }
                             }}
                             disabled={showAnswer}
@@ -631,7 +639,7 @@ export function MultipleChoiceExercise({
             );
           })}
 
-          {!isSubmitted && (
+          {!isSubmitted && onSubmit && (
             <div className="flex justify-center pt-1">
               <KeyboardShortcutGuide
                 shortcuts={[
@@ -642,7 +650,7 @@ export function MultipleChoiceExercise({
             </div>
           )}
 
-          {!isSubmitted && (
+          {!isSubmitted && onSubmit && (
             <div className={`pt-4 border-t border-border space-y-2 ${passage ? '' : 'lg:hidden'}`}>
               <Button
                 onClick={handleSubmit}
