@@ -23,6 +23,7 @@ import { clearAssignmentDraft, markAssignmentDraft } from '@/lib/draft-store';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { SentenceShadowingBlock, SentenceShadowingResult } from '@/components/exercises/vocabulary-blocks/SentenceShadowingBlock';
 import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
+import { YoutubeEmbed } from '@/components/exercises/YoutubeEmbed';
 import { ReviewSplit } from '@/components/review/ReviewSplit';
 import { ShadowingReview } from '@/components/review/ShadowingReview';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
@@ -274,7 +275,8 @@ function ShadowingExercisePageContent() {
       onRetry={handleRetry}
       backHref="/"
     >
-      <div className={showDone ? undefined : 'max-w-4xl mx-auto space-y-6'}>
+      <div className={showDone ? 'space-y-6' : 'max-w-4xl mx-auto space-y-6'}>
+        {sentences[0]?.videoId && <YoutubeEmbed videoId={sentences[0].videoId} />}
         {showDone ? (
           <ResultScreen
             results={finalResults}

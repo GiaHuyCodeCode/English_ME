@@ -21,11 +21,10 @@ import {
   VocabForm,
   QuizForm,
   RewriteVocabForm,
-  DictationForm,
   VocabularyForm,
-  ShadowingForm,
   GrammarPdfForm,
 } from '@/components/forms/AssignmentForms';
+import { LessonForm } from '@/components/forms/LessonForm';
 import { FilePdf } from '@/components/ui/FilePdf';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { Card } from '@/components/ui/card';
@@ -273,9 +272,9 @@ export default function NewAssignmentPage() {
         {tab === 'vocab_context' && <VocabForm onSave={(d) => handleSave(d, 'vocab_context')} isSaving={isSaving} />}
         {tab === 'multiple_choice' && <QuizForm onSave={(d) => handleSave(d, 'multiple_choice')} isSaving={isSaving} />}
         {tab === 'rewrite_vocab' && <RewriteVocabForm onSave={(d) => handleSave(d, 'rewrite_vocab')} isSaving={isSaving} />}
-        {tab === 'dictation' && <DictationForm onSave={(d) => handleSave(d, 'dictation')} isSaving={isSaving} />}
+        {tab === 'dictation' && <LessonForm key="dictation" kind="dictation" onSave={(d) => handleSave(d, 'dictation')} isSaving={isSaving} />}
         {tab === 'vocabulary' && <VocabularyForm onSave={(d) => handleSave(d, 'vocabulary')} isSaving={isSaving} />}
-        {tab === 'shadowing' && <ShadowingForm onSave={(d) => handleSave(d, 'shadowing')} isSaving={isSaving} />}
+        {tab === 'shadowing' && <LessonForm key="shadowing" kind="shadowing" onSave={(d) => handleSave(d, 'shadowing')} isSaving={isSaving} />}
         {tab === 'grammar' && <GrammarPdfForm onSave={(d) => handleSave(d, 'grammar')} isSaving={isSaving} />}
       </Card>
 

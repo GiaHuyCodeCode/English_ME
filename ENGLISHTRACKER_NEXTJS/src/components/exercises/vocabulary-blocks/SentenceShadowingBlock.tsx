@@ -191,7 +191,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
 
   const { phonetic: displayPhonetic, loading: phoneticLoading } = usePhonetic(currentSentence?.text);
 
-  const { play, stop: stopSample, source: audioSource } = useSentenceAudio();
+  const { play, stop: stopSample, source: audioSource, blocked: audioBlocked } = useSentenceAudio();
   const handleSpeak = useCallback((sentence: DictationSentence) => play(sentence, speed), [play, speed]);
 
   const releaseMicStream = useCallback(() => {
@@ -574,6 +574,7 @@ export function SentenceShadowingBlock({ sentences, onComplete, onSkip, onDraftI
             </button>
             <TowerAudioMeter />
             {audioSource === 'device' && <DeviceVoiceNotice />}
+            {audioBlocked && <p role="status" className="text-xs font-medium text-warning">Trình duyệt chưa tự phát video. Bấm nút phát trên video, hoặc bấm Nghe câu mẫu.</p>}
           </div>
         </div>
 

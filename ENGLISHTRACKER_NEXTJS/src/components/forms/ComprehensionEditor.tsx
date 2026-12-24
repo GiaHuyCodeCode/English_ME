@@ -21,7 +21,7 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">Câu hỏi nghe hiểu (tùy chọn)</h3>
-          <p className="text-xs text-muted-foreground">Học viên nghe cả đoạn rồi trả lời trước khi nghe chép. Cần có giọng đọc AI cho cả bài.</p>
+          <p className="text-xs text-muted-foreground">Học viên nghe cả đoạn rồi trả lời trước khi nghe chép. Bài dùng giọng AI thì cần tạo giọng đọc cho cả bài.</p>
         </div>
         {questions.length > 0 && (
           <label className="space-y-1 text-xs font-medium">
@@ -29,6 +29,7 @@ export function ComprehensionEditor({ questions, onChange }: { questions: QuizQu
             <Select value={String(plays)} onChange={(e) => setPlays(Number(e.target.value))} className="h-9">
               <option value="1">1 lần</option>
               <option value="2">2 lần</option>
+              {plays > 2 && <option value={plays}>{plays} lần</option>}
               <option value="0">Không giới hạn</option>
             </Select>
           </label>

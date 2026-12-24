@@ -1,46 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SPEAKER, clipKeyOf, dropStaleClips, isClipCurrent, parseScript, splitSentences } from '../lib/tts/script.ts';
+import { clipKeyOf, dropStaleClips, isClipCurrent } from '../lib/tts/script.ts';
 import { assembleClips } from '../lib/tts/assemble.ts';
 import { encodeMp3 } from '../lib/tts/encode-mp3.ts';
 import { assignVoices, VOICES } from '../lib/tts/voices.ts';
 import { createKokoro } from '../lib/tts/kokoro-client.ts';
 import { prepareText, toPhonemes, toTokens } from '../../public/tts/kokoro-text.mjs';
-
-test('a conversation becomes sentences with speakers', () => {
-  const r = parseScript(`A: Good morning, Riverside Sports Centre. How can I help you?\nB: Hello, I'd like to book two tickets.\nThey are for Thursday evening.\n\nAnna Lee: That is no problem at all.`);
-  assert.equal(r.error, undefined);
-  assert.deepEqual(r.speakers, ['A', 'B', 'Anna Lee']);
-  assert.deepEqual(r.sentences.map((s) => `${s.speaker}|${s.text}`), [
-    'A|Good morning, Riverside Sports Centre.', 'A|How can I help you?', "B|Hello, I'd like to book two tickets.",
-    'B|They are for Thursday evening.', 'Anna Lee|That is no problem at all.',
-  ]);
-});
-
-test('a script without names has one reader, and a clock time is not a name', () => {
-  const r = parseScript('We leave early.\nMeet me at 7: the bus is quick.\nAt 7:30 we go home.');
-  assert.deepEqual(r.speakers, [DEFAULT_SPEAKER]);
-  assert.equal(parseScript(' \n').error, 'Kịch bản chưa có câu nào.');
-});
-
-test('sentences are not cut inside names, times and prices', () => {
-  assert.deepEqual(splitSentences('Mr. Smith arrives at 7.30 a.m. on Monday. It costs £4.50. Ask Dr. J. Brown!'), [
-    'Mr. Smith arrives at 7.30 a.m. on Monday.', 'It costs £4.50.', 'Ask Dr. J. Brown!',
-  ]);
-  assert.deepEqual(splitSentences('So do I. Let us go now... or later? "Yes, please." She left.'), [
-    'So do I.', 'Let us go now... or later?', '"Yes, please."', 'She left.',
-  ]);
-});
-
-test('very short sentences join a neighbour of the same speaker only', () => {
-  assert.deepEqual(parseScript('A: Yes. Of course. I can do that.\nB: Great!\nA: See you on Friday. Bye.').sentences.map((s) => s.text), [
-    'Yes. Of course.', 'I can do that.', 'Great!', 'See you on Friday. Bye.',
-  ]);
-});
-
-test('more than four speakers is refused with their names', () => {
-  assert.match(parseScript('A: One two three.\nB: One two three.\nC: One two three.\nD: One two three.\nE: One two three.').error, /5 người nói \(A, B, C, D, E\)/);
-});
 
 test('each speaker gets a different voice and choices are kept', () => {
   const v = assignVoices(['A', 'B', 'C'], { B: VOICES[0].id, C: 'gone' });

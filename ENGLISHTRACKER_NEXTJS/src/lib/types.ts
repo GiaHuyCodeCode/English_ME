@@ -18,6 +18,8 @@ export interface QuizQuestion {
   accept?: string[];
   /** Times a learner may hear the passage before the questions: 1, 2, or 0 for no limit. Same on every question of a lesson. */
   plays?: number;
+  /** The sentence of the lesson that holds the answer. */
+  sentenceId?: string;
 }
 
 export interface DictationSentence {
@@ -38,6 +40,25 @@ export interface DictationSentence {
   sayAs?: string;
   /** What the clip was made from; when it no longer matches, the clip is out of date. */
   clipKey?: string;
+  /** Thought groups, the parts to say in one breath. */
+  chunks?: string[];
+  /** Words that carry the stress. */
+  stress?: string[];
+  /** Pronunciation advice in Vietnamese. */
+  tip?: string;
+}
+
+/** Lesson-wide details of a listening or speaking lesson, saved as JSON in `Assignment.passage`. */
+export interface LessonInfo {
+  schemaVersion: number;
+  id?: string;
+  level?: string;
+  topic?: string;
+  objective?: string;
+  plays?: number;
+  shadowing?: { rates?: number[]; repeat?: number; pauseRatio?: number };
+  vocabulary?: { word: string; ipa?: string; vi?: string; sentenceId?: string }[];
+  patterns?: { pattern: string; vi?: string; examples?: string[] }[];
 }
 
 export interface DictationResult {

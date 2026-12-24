@@ -353,6 +353,7 @@ export default function StudentReviewPage() {
           {assignment.type === 'shadowing' && dictationSentences.length > 0 && (
             <ReviewSplit aside={ranking}>
               <h2 className="text-lg font-bold text-foreground">Từng câu đã đọc</h2>
+              {dictationSentences[0]?.videoId && <YoutubeEmbed videoId={dictationSentences[0].videoId} />}
               <ShadowingReview sentences={dictationSentences} resultFor={(s) => spoken.find((r) => String(r.word || r.sentenceId) === String(s.id))} />
             </ReviewSplit>
           )}

@@ -16,11 +16,10 @@ import {
   VocabForm,
   QuizForm,
   RewriteVocabForm,
-  DictationForm,
   VocabularyForm,
-  ShadowingForm,
   GrammarPdfForm,
 } from '@/components/forms/AssignmentForms';
+import { LessonForm } from '@/components/forms/LessonForm';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -106,7 +105,6 @@ export default function EditAssignmentPage() {
 
       if (assignment?.type === 'dictation' && createShadowing) {
         const shadowingSentences = assignmentData.sentences || assignment.sentences || [];
-        const shadowingPassage = JSON.stringify(shadowingSentences);
         let shadowingTitle = assignmentData.title;
         if (shadowingTitle.startsWith('D')) {
           shadowingTitle = 'S' + shadowingTitle.substring(1);
@@ -122,7 +120,7 @@ export default function EditAssignmentPage() {
           isHidden,
           isScheduled,
           sentences: shadowingSentences,
-          passage: shadowingPassage,
+          passage: assignmentData.passage,
           sourceDictationId: assignmentId,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any);
@@ -270,9 +268,9 @@ export default function EditAssignmentPage() {
         {assignment.type === 'vocab_context' && <VocabForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
         {assignment.type === 'multiple_choice' && <QuizForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
         {assignment.type === 'rewrite_vocab' && <RewriteVocabForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
-        {assignment.type === 'dictation' && <DictationForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
+        {assignment.type === 'dictation' && <LessonForm key="dictation" kind="dictation" onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
         {assignment.type === 'vocabulary' && <VocabularyForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
-        {assignment.type === 'shadowing' && <ShadowingForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
+        {assignment.type === 'shadowing' && <LessonForm key="shadowing" kind="shadowing" onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
         {assignment.type === 'grammar' && <GrammarPdfForm onSave={handleSave} isSaving={isSaving} initialData={assignment} />}
       </Card>
 
