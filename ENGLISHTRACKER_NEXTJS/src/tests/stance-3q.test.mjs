@@ -34,3 +34,21 @@ test('a weapon that is only carried never hangs towards the floor', async () => 
     assert.ok(way.y > 0.5, `${id} points ${way.y}`);
   }
 });
+
+test('an axe or scythe head points down off its shaft', async () => {
+  const THREE = await import('three');
+  const { assembleHero3D, showFlat, setViewCamera } = await import('@/lib/hero-3d/registry');
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 1.25, 4.65);
+  setViewCamera(camera);
+  for (const id of ['void_reaper', 'solar_flux']) {
+    const rig = assembleHero3D(id, 3);
+    const socket = rig.weaponSocketR;
+    socket.rotation.set(0, 0, -1.0); // shaft raised out to one side
+    rig.root.updateMatrixWorld(true);
+    showFlat(socket);
+    rig.root.updateMatrixWorld(true);
+    const head = new THREE.Vector3(1, 0, 0).applyQuaternion(socket.children[0].getWorldQuaternion(new THREE.Quaternion()));
+    assert.ok(head.y < -0.3, `${id} head points ${head.y}`);
+  }
+});

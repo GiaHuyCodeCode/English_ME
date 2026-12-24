@@ -192,6 +192,7 @@ function weaponBone(grp: THREE.Group, length: number, across: number, top: numbe
   const bone = new THREE.Group();
   bone.name = 'weaponBone';
   bone.add(grp);
+  bone.userData.hooked = grp.userData.hooked === true;
   // Points down from the hilt: swords and their like. Shafts and scythes reach both ways and are held as they are.
   if (length > 0.5 && across < length * 0.55 && top < 0.45) {
     bone.userData.blade = true;
@@ -482,16 +483,33 @@ function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?:
   return rig;
 }
 
+/** Tests stand in their own camera; the renderer makes one when there is a canvas. */
+export function setViewCamera(camera: THREE.PerspectiveCamera): void {
+  sharedCamera ??= camera;
+}
+
 const bladeTurn = new THREE.Quaternion();
 const bladeAxis = new THREE.Vector3(), toViewer = new THREE.Vector3();
 
-/** Rolls a blade about its own length until its flat is towards the viewer, whatever the arm is doing: edge-on it is only a line. */
-function showFlat(socket: THREE.Object3D): void {
+/**
+ * Rolls a weapon about its own length, whatever the arm is doing: a blade until its flat is towards the viewer (edge-on
+ * it is only a line), an axe or a scythe until its head is downwards.
+ */
+export function showFlat(socket: THREE.Object3D): void {
   if (!sharedCamera) return;
   for (const bone of socket.children) {
-    if (!bone.userData.blade) continue;
+    if (!bone.userData.blade && !bone.userData.hooked) continue;
     socket.updateWorldMatrix(true, false);
     socket.getWorldQuaternion(bladeTurn);
+    if (bone.userData.hooked) {
+      // An axe or a scythe: the head hangs below its shaft; on an upright shaft it points out past the hand's side.
+      const side = Math.sign(toViewer.setFromMatrixPosition(socket.matrixWorld).x) || 1;
+      bladeAxis.set(0, 1, 0).applyQuaternion(bladeTurn);
+      toViewer.set(side * 0.35, -1, 0);
+      toViewer.addScaledVector(bladeAxis, -toViewer.dot(bladeAxis)).applyQuaternion(bladeTurn.invert());
+      bone.rotation.y = Math.atan2(-toViewer.z, toViewer.x);
+      continue;
+    }
     bladeAxis.set(0, -1, 0).applyQuaternion(bladeTurn);
     toViewer.setFromMatrixPosition(socket.matrixWorld).negate().add(sharedCamera.position).normalize();
     toViewer.addScaledVector(bladeAxis, -toViewer.dot(bladeAxis)).applyQuaternion(bladeTurn.invert());
@@ -516,7 +534,10 @@ export function carryUp(rig: Hero3DSkeleton, socket: THREE.Object3D, polearm: bo
   if (isShort(shape)) return;
   rig.root.updateMatrixWorld(true);
   socket.getWorldQuaternion(was);
-  tipWay.copy(shape.tip!).normalize().applyQuaternion(was);
+  // An axe or a scythe is carried by its shaft: the head hangs off it and would skew the angle.
+  if (socket.children.some((bone) => bone.userData.hooked)) tipWay.set(0, 1, 0);
+  else tipWay.copy(shape.tip!).normalize();
+  tipWay.applyQuaternion(was);
   flatWay.set(tipWay.x, 0, tipWay.z);
   ahead.set(0, 0, 1).applyQuaternion(rig.root.quaternion);
   const behind = forward && flatWay.dot(ahead) < 0;
