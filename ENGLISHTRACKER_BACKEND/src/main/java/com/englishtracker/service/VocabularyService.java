@@ -196,6 +196,7 @@ public class VocabularyService {
         return putSource(IMPORT_SOURCE_PREFIX + batchId, data, createdAt);
     }
 
+    /** Words with a comma are left out: the CHECK on vocab_cards.word refuses them. The teacher's form says so. */
     Map<String, Map<String, Object>> cardsByWord(List<Map<String, Object>> cards) {
         Map<String, Map<String, Object>> result = new LinkedHashMap<>();
         if (cards == null) return result;

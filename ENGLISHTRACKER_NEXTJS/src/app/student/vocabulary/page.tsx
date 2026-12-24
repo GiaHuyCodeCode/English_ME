@@ -180,7 +180,6 @@ function StudentVocabularyPageContent() {
                   vocabCards={session.cards}
                   reviewSession={session}
                   initialMode={session.mode}
-                  hideTabs
                   isPracticeOnly={!session.ranked}
                   isSubmitting={saving}
                   onSubmit={(_, __, ___, review) => void save(review?.answers, review?.milestonesMs)}

@@ -12,6 +12,7 @@ import { LessonVoicePanel } from '@/components/forms/LessonVoicePanel';
 import { YoutubeLessonPanel } from '@/components/forms/YoutubeLessonPanel';
 import { parseSentences } from '@/lib/lesson-audio';
 import { AI_LESSON_JSON_SAMPLE, BAD_LINK_WARNING, dropMissingLinks, LESSON_JSON_SAMPLE, lessonProblem, lessonToJson, nextSentenceId, parseLessonJson, readLessonInfo } from '@/lib/lesson-json';
+import { vocabLessonFrom } from '@/lib/vocab-from-lesson';
 import { usableQuestions } from '@/lib/listening-questions';
 import { dropStaleClips } from '@/lib/tts/script';
 import type { Assignment, DictationSentence, LessonInfo, QuizQuestion } from '@/lib/types';
@@ -66,6 +67,8 @@ export function LessonForm({
   const [sampleFor, setSampleFor] = useState<'ai' | 'youtube'>(initial.video ? 'youtube' : 'ai');
   const sample = sampleFor === 'ai' ? AI_LESSON_JSON_SAMPLE : LESSON_JSON_SAMPLE;
 
+  const [wordsNote, setWordsNote] = useState('');
+
   const written = sentences.filter((s) => s.text.trim());
   const facts = [
     info.level,
@@ -78,6 +81,7 @@ export function LessonForm({
 
   const readJson = (text: string) => {
     setJsonText(text);
+    setWordsNote('');
     if (!text.trim()) {
       setJsonError('');
       return;
@@ -98,6 +102,17 @@ export function LessonForm({
     } catch (e) {
       setWarnings([]);
       setJsonError((e as Error).message);
+    }
+  };
+
+  const copyWords = async () => {
+    const { json, blanks } = vocabLessonFrom({ title, topic: info.topic, vocabulary: info.vocabulary ?? [], sentences });
+    try {
+      await navigator.clipboard.writeText(json);
+      const others = blanks.filter((field) => field !== 'pos').map((field) => `"${field}"`).join(', ');
+      setWordsNote(`Đã sao chép. Khi dán vào bài Từ vựng, hãy điền "pos" (loại từ: n, v, adj...) cho mọi từ${others ? `, và điền ${others} ở những từ còn trống` : ''}.${blanks.includes('answer') ? ' Câu nào chưa có ___ thì thay từ cần gõ bằng ___.' : ''}`);
+    } catch {
+      setWordsNote('Trình duyệt không cho sao chép. Hãy thử lại.');
     }
   };
 
@@ -186,6 +201,13 @@ export function LessonForm({
         <div className="space-y-1 text-sm">
           <p className="font-medium text-foreground">{facts.join(' · ')}</p>
           {info.objective && <p className="text-xs text-muted-foreground">Mục tiêu: {info.objective}</p>}
+          {info.vocabulary && info.vocabulary.length > 0 && (
+            <Button variant="outline" size="sm" className="min-h-11" onClick={() => void copyWords()}>
+              <Copy className="h-3.5 w-3.5" />
+              Copy JSON từ vựng
+            </Button>
+          )}
+          <p role="status" className="text-xs text-secondary-foreground">{wordsNote}</p>
         </div>
       )}
 
