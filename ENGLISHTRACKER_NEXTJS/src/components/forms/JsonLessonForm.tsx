@@ -1,12 +1,14 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Check, CheckCircle2, Copy, FileJson } from 'lucide-react';
 import { FormError } from '@/components/forms/FormError';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field, Textarea } from '@/components/ui/input';
 
+/** Changes the text in the JSON box. Always gets the latest text, so it is safe after waiting for an upload. */
+export type EditJson = (change: (text: string) => string) => void;
 export type JsonSample = { label: string; json: string; note: string };
 
 /** A lesson form whose whole content is one JSON: samples to copy, a box to paste into, and a read-only preview. */
@@ -18,6 +20,7 @@ export function JsonLessonForm<T extends { warnings: string[] }>({
   onSave,
   isSaving,
   saveLabel,
+  tools,
   children,
 }: {
   samples: JsonSample[];
@@ -29,6 +32,8 @@ export function JsonLessonForm<T extends { warnings: string[] }>({
   onSave: (lesson: Omit<T, 'warnings'>) => void;
   isSaving: boolean;
   saveLabel: string;
+  /** Shown under the JSON box. */
+  tools?: (text: string, edit: EditJson) => ReactNode;
   children?: ReactNode;
 }) {
   const read = (text: string): { lesson: T | null; error: string } => {
@@ -44,6 +49,13 @@ export function JsonLessonForm<T extends { warnings: string[] }>({
   const [shown, setShown] = useState(0);
   const [copied, setCopied] = useState(false);
   const sample = samples[shown];
+  const latest = useRef(initialJson);
+
+  const change = (next: string) => {
+    latest.current = next;
+    setText(next);
+    setResult(read(next));
+  };
 
   const save = () => {
     if (!lesson) {
@@ -95,15 +107,14 @@ export function JsonLessonForm<T extends { warnings: string[] }>({
         <Textarea
           id="lesson-json"
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setResult(read(e.target.value));
-          }}
+          onChange={(e) => change(e.target.value)}
           rows={10}
           className="resize-y font-mono text-xs"
           placeholder='{ "title": "...", ... }'
         />
       </Field>
+
+      {tools?.(text, (edit) => change(edit(latest.current)))}
 
       <FormError message={error} />
       {lesson && lesson.warnings.length > 0 && (

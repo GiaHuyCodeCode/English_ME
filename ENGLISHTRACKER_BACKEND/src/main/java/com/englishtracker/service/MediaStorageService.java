@@ -37,6 +37,8 @@ import java.util.UUID;
 public class MediaStorageService {
     private static final long MAX_PDF_BYTES = 15L * 1024 * 1024;
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024;
+    /** The web app's host refuses request bodies over 4.5 MB before they get here. */
+    private static final long MAX_ASSIGNMENT_IMAGE_BYTES = 4L * 1024 * 1024;
     private static final long MAX_AUDIO_BYTES = 4L * 1024 * 1024;
     private static final String[] FOLDERS = {"pdfs", "images", "audio"};
 
@@ -86,6 +88,10 @@ public class MediaStorageService {
         if (isSentenceAudio && !isAdmin) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ Giáo viên mới được tải lên audio bài nghe.");
         }
+        boolean isAssignmentImage = "ASSIGNMENT_IMAGE".equals(normalizedCategory);
+        if (isAssignmentImage && !isAdmin) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Chỉ Giáo viên mới được tải lên ảnh đề bài.");
+        }
 
         byte[] bytes;
         try {
@@ -122,6 +128,9 @@ public class MediaStorageService {
             ext = ".mp3";
             detectedMime = "audio/mpeg";
         } else {
+            if (isAssignmentImage && bytes.length > MAX_ASSIGNMENT_IMAGE_BYTES) {
+                throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", "Ảnh đề bài vượt quá giới hạn 4MB.");
+            }
             if (bytes.length > MAX_IMAGE_BYTES) {
                 throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "PAYLOAD_TOO_LARGE", "Ảnh minh chứng vượt quá giới hạn 10MB.");
             }
@@ -129,7 +138,7 @@ public class MediaStorageService {
             if (detectedMime == null) {
                 throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP.");
             }
-            mediaType = "tracking_image";
+            mediaType = isAssignmentImage ? "assignment_image" : "tracking_image";
             subFolder = "images";
             ext = switch (detectedMime) {
                 case "image/png" -> ".png";
