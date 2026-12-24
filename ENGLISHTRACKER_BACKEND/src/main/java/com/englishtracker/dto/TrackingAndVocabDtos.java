@@ -39,8 +39,15 @@ public class TrackingAndVocabDtos {
             String meaning,
             String example,
             String audioUrl,
-            Instant createdAt
-    ) {}
+            Instant createdAt,
+            /** What the 2026 card format adds (lesson, answer, word family...); null on an old card. */
+            java.util.Map<String, Object> detail
+    ) {
+        public VocabCardDto(UUID id, String word, String phonetic, List<String> synonyms, String meaning,
+                            String example, String audioUrl, Instant createdAt) {
+            this(id, word, phonetic, synonyms, meaning, example, audioUrl, createdAt, null);
+        }
+    }
 
     public record VocabSyncRequest(List<VocabCardDto> cards) {}
 

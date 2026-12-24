@@ -489,7 +489,6 @@ export interface BattleStats {
   totalWords: number;
   firstCorrect: number;
   maxStreak: number;
-  replays: number;
   hintsUsed: number;
   knockdowns: number;
   totalWrong: number;
@@ -507,7 +506,6 @@ export function computeBattleGrade(stats: BattleStats): { grade: BattleGrade; po
   const streak = Math.min(1, stats.maxStreak / Math.min(total, 10));
   let points = accuracy * 70 + streak * 20 + Math.min(10, stats.parries * 4 + stats.weakPointHits * 3);
   points -= Math.min(15, stats.knockdowns * 8);
-  points -= Math.min(8, (stats.replays / total) * 4);
   points = Math.max(0, Math.min(100, Math.round(points)));
   const grade: BattleGrade = points >= 90 ? 'S' : points >= 75 ? 'A' : points >= 55 ? 'B' : 'C';
   return { grade, points };
@@ -531,7 +529,6 @@ export function earnBattleTitles(stats: BattleStats): BattleTitle[] {
   const total = Math.max(1, stats.totalWords);
   if (stats.firstCorrect === total && total >= 3) titles.push({ id: 'flawless', name: 'Bất Khả Xâm Phạm', why: 'Đúng ngay lần đầu mọi từ' });
   if (stats.hintsUsed === 0 && total >= 3) titles.push({ id: 'no-hint', name: 'Kẻ Không Cần Gợi Ý', why: 'Không bật gợi ý lần nào' });
-  if (stats.replays === 0 && total >= 3) titles.push({ id: 'sharp-ear', name: 'Đôi Tai Vàng', why: 'Không bấm nghe lại lần nào' });
   if (stats.maxStreak >= 10) titles.push({ id: 'combo-king', name: 'Vua Combo', why: `Chuỗi ${stats.maxStreak} từ đúng liên tiếp` });
   if (stats.parries >= 2) titles.push({ id: 'parry-master', name: 'Bậc Thầy Phản Đòn', why: `Phản đòn ${stats.parries} lần` });
   if (stats.trapBreaks >= 1) titles.push({ id: 'trap-breaker', name: 'Kẻ Phá Bẫy', why: 'Gõ đúng từ cả lớp hay sai' });

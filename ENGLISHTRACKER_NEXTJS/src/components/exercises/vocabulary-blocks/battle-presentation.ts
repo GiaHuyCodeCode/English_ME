@@ -42,8 +42,3 @@ export function hitDamage(hit: number, totalHits: number, streak: number, ulti: 
 export function damageFontPx(damage: number) {
   return Math.round(DAMAGE_MIN_PX + (DAMAGE_MAX_PX - DAMAGE_MIN_PX) * Math.min(Math.max(damage / DAMAGE_FULL, 0), 1));
 }
-
-/** Streak milestone that styles the answer box; 0 below the first one. */
-export function inputStreakTier(streak: number) {
-  return streak >= 20 ? 20 : streak >= 10 ? 10 : streak >= 5 ? 5 : streak >= 3 ? 3 : 0;
-}

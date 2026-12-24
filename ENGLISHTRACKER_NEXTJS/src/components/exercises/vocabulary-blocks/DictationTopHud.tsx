@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Headphones, ListChecks, X, Zap } from 'lucide-react';
+import { ArrowLeft, ListChecks, X, Zap } from 'lucide-react';
 import type { VocabCard } from '@/lib/local-store';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { Progress } from '@/components/ui/progress';
-import { Select } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { BattleModeSwitch } from './BattleModeSwitch';
 import { setDuelOn, useDuelSetting } from './duel-setting';
@@ -29,8 +28,6 @@ interface DictationTopHudProps {
   isTimerPaused?: boolean;
   isRequirementWorkflow?: boolean;
   isRepetitionWorkflow?: boolean;
-  speakMode: 'before' | 'after';
-  onSpeakModeChange?: (mode: 'before' | 'after') => void;
   battleMode: BattleMode;
   onBattleModeChange: (mode: BattleMode) => void;
   onBackToAssignments?: () => void;
@@ -44,8 +41,6 @@ export function DictationTopHud({
   isTimerPaused = false,
   isRequirementWorkflow = false,
   isRepetitionWorkflow = false,
-  speakMode,
-  onSpeakModeChange,
   battleMode,
   onBattleModeChange,
   onBackToAssignments,
@@ -100,7 +95,7 @@ export function DictationTopHud({
     <div
       className="relative z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-lg border border-border bg-rail px-2.5 py-1.5 text-foreground"
       role="region"
-      aria-label="Thanh trạng thái luyện nghe chép"
+      aria-label="Thanh trạng thái gõ từ"
     >
       {/* Left cluster: Back (mobile), Progress %, Timer, Xong / Sai / Còn */}
       <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5">
@@ -153,23 +148,7 @@ export function DictationTopHud({
 
       {/* Right cluster: Tùy chọn nghe, Sơ đồ popover, BattleModeSwitch */}
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 ml-auto">
-        {/* 4. Select Tùy chọn nghe */}
-        {onSpeakModeChange && (
-          <div className="flex items-center gap-1">
-            <Headphones className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
-            <Select
-              aria-label="Tùy chọn nghe"
-              value={speakMode}
-              onChange={(e) => onSpeakModeChange(e.target.value as 'before' | 'after')}
-              className="h-8 w-auto min-w-[9.5rem] py-0 pl-2 pr-7 text-xs"
-            >
-              <option value="before">Nghe trước khi gõ</option>
-              <option value="after">Nghe sau khi kiểm tra</option>
-            </Select>
-          </div>
-        )}
-
-        {/* 5. Nút Sơ đồ mở Question Map Popover */}
+        {/* 4. Nút Sơ đồ mở Question Map Popover */}
         {canShowMap && (
           <div className="relative">
             <button
@@ -230,7 +209,7 @@ export function DictationTopHud({
                           hudStats.onJumpToQuestion?.(idx);
                           setMapOpen(false);
                         }}
-                        title={card.word}
+                        title={isSubmitted ? card.word : undefined}
                         aria-current={isActive ? 'step' : undefined}
                         aria-label={`Từ ${idx + 1}${status === 'correct' ? ', đúng' : status === 'incorrect' ? ', sai' : ''}`}
                         className={`flex min-h-9 cursor-pointer items-center justify-center rounded-md border font-mono text-xs font-semibold transition-colors ${bgCls}`}

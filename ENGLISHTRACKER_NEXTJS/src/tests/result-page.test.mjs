@@ -19,7 +19,7 @@ test('the next star score is the lowest score that lights one more star', () => 
 });
 
 test('the "Bất Khuất" title only says knocked down when it happened', () => {
-  const stats = { totalWords: 6, firstCorrect: 2, maxStreak: 1, replays: 1, hintsUsed: 1, totalWrong: 5, parries: 0, weakPointHits: 0, trapBreaks: 0, fastestMs: null };
+  const stats = { totalWords: 6, firstCorrect: 2, maxStreak: 1, hintsUsed: 1, totalWrong: 5, parries: 0, weakPointHits: 0, trapBreaks: 0, fastestMs: null };
   const why = (knockdowns) => earnBattleTitles({ ...stats, knockdowns }).find((t) => t.id === 'unyielding').why;
   assert.match(why(1), /đánh gục/);
   assert.doesNotMatch(why(0), /đánh gục/);

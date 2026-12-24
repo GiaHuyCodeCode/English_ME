@@ -1,5 +1,5 @@
-import { battleHighlight, inputStreakTier } from './battle-presentation';
-import { SIMPLE_ADVANCE_MS, exchangeHoldFor, useBattleMode } from './battle-mode';
+import { battleHighlight } from './battle-presentation';
+import { exchangeHoldFor, useBattleMode } from './battle-mode';
 import { BOSS_FALL_MS } from './boss-art';
 import { cinematicFor } from './cinematic-scripts';
 import { prepareCutawayArt, type CutawayArt } from './cutaway-art';
@@ -8,28 +8,19 @@ import { BattleModeNotice } from './BattleModeSwitch';
 import { DictationTopHud, type DictationHudStats } from './DictationTopHud';
 import { SimpleFrame } from './SimpleFrame';
 import { useState, useEffect, useRef, useMemo, useCallback, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
-import { VocabCard, Submission, getStudentColors, getCalculatedStage, getClassRaid } from '@/lib/local-store';
-import {
-  Volume2,
-  CheckCircle2,
-  ArrowRight,
-  RotateCcw,
-  Lightbulb,
-  Flame,
-} from 'lucide-react';
+import { VocabCard, Submission, getClassRaid, getVocabularyCards } from '@/lib/local-store';
+import { CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
 import { audioManager } from '@/lib/audio';
 import { getLocalIPA } from '@/lib/ipa-dictionary';
-import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
+import { toTypingCard } from '@/lib/vocab-card';
+import { START, classifyAnswer, hintSteps, isAsking, openHint, pressAction, requeue, submitAnswer, type TypingState } from '@/lib/vocab-typing';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { WordIpa } from '@/components/ui/WordIpa';
-import { Input } from '@/components/ui/input';
 import VocabularyScene, {
   type VocabularySceneGhostOpponent,
   type VocabularyScenePhase,
 } from './VocabularyScene';
-import { spellingDiff } from './spelling-diff';
+import { TypingDeck } from './TypingDeck';
 import { bossStageSizes, currentBossIndex, rollRevengeBoss, rollRound1BossOrder, type BossArchetypeId } from './boss-stages';
 import {
   advanceHeroTransform,
@@ -55,7 +46,6 @@ import { recordMasteryWord, resetMastery } from '@/lib/gacha/mastery-buffer';
 import { useBattleHeroes } from '@/lib/gacha/useBattleHeroes';
 import { advanceStar, initialStarState } from '@/lib/hero-progress';
 import { BattleResult, ClassErrorWords, type BattleOutcome } from './BattleResult';
-import styles from './DictationBlock.module.css';
 import {
   bonusMultiplier,
   computeBattleGrade,
@@ -96,11 +86,10 @@ import {
   typingRhythm,
   type BattleMemory,
 } from './battle-extras';
-import { speechWaitMs, watchSpeechEnd } from './speech-wait';
-import { MascotBadge } from '@/components/ui/MascotBadge';
 
 const HINT_KEY = 'ArrowUp';
-const WRONG_MIN_READ_MS = 1500;
+/** A second Enter right after an answer is a slip of the hand, not a wish to skip the result. */
+const RESULT_MIN_MS = 300;
 
 /** The per-word answers of a vocabulary submission, whatever shape it was stored in. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -128,7 +117,6 @@ const EMPTY_STATS = (): BattleStats => ({
   totalWords: 0,
   firstCorrect: 0,
   maxStreak: 0,
-  replays: 0,
   hintsUsed: 0,
   knockdowns: 0,
   totalWrong: 0,
@@ -157,7 +145,6 @@ interface DictationBlockProps {
   isRepetitionWorkflow?: boolean;
   hudStats?: DictationHudStats | null;
   isTimerPaused?: boolean;
-  onSpeakModeChange?: (mode: 'before' | 'after') => void;
   onBackToAssignments?: () => void;
   onFinishDictation?: (
     score: number, answers: Record<string, string>, attempts: Record<string, number>,
@@ -179,7 +166,6 @@ interface DictationBlockProps {
     onJumpToQuestion?: (idx: number) => void;
   }) => void;
   allSubmissions?: Submission[];
-  speakMode?: 'before' | 'after';
   onTriggerStageClear?: (durationMs?: number) => void;
   opponentMode?: 'boss' | 'ghost';
   ghostOpponent?: VocabularySceneGhostOpponent;
@@ -205,7 +191,6 @@ export function DictationBlock({
   isRepetitionWorkflow = false,
   hudStats,
   isTimerPaused = false,
-  onSpeakModeChange,
   onBackToAssignments,
   onFinishDictation,
   useCardIds = false,
@@ -215,7 +200,6 @@ export function DictationBlock({
   renderGhostTrack,
   onProgressUpdate,
   allSubmissions,
-  speakMode = 'after',
   onTriggerStageClear,
   opponentMode = 'boss',
   ghostOpponent,
@@ -351,13 +335,8 @@ export function DictationBlock({
   const [round1BossOrder, setRound1BossOrder] = useState<BossArchetypeId[]>(() => rollRound1BossOrder());
   const [revengeBossId, setRevengeBossId] = useState<BossArchetypeId>(() => rollRevengeBoss());
   const [roundBattleCompleted, setRoundBattleCompleted] = useState<Set<string>>(() => new Set());
-  const [listening, setListening] = useState<string>();
   const attemptHistory = useRef<Record<string, string[]>>(Object.create(null));
   const completedWords = useRef(new Set<string>());
-  const playback = useRef(0);
-  const cancelSpeechWatch = useRef<(() => void) | null>(null);
-  const playWordDelayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const correctionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stageClearFinishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checking = useRef(false);
@@ -370,13 +349,18 @@ export function DictationBlock({
   const advance = useRef<() => void>(null);
   // performance.now() at which the hero's current combo/ultimate finishes on screen; the next word waits for it.
   const exchangeEndsAt = useRef(0);
+  // The next word waits for the student (Tiếp tục), and for the exchange to be over.
+  const exchangeOver = useRef(false);
+  const advanceRequested = useRef(false);
+  const finishExchange = () => {
+    exchangeOver.current = true;
+    if (advanceRequested.current) advance.current?.();
+  };
   // Switching to simple while a right answer's exchange is still playing: the scene goes away, so nothing will
-  // report the exchange as over. The word moves on after the short simple hold instead.
+  // report the exchange as over.
   useEffect(() => {
-    if (profile.arena || !advance.current) return;
-    exchangeEndsAt.current = performance.now() + SIMPLE_ADVANCE_MS;
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => advance.current?.(), SIMPLE_ADVANCE_MS);
+    if (!profile.arena && advance.current) finishExchange();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.arena]);
   // Enter skips the hero's exchange once per answer; the scene then hands over as usual.
   const [skipKey, setSkipKey] = useState(0);
@@ -412,43 +396,12 @@ export function DictationBlock({
   }, [updateKeyboardOpen]);
 
   const [streakCount, setStreakCount] = useState(0);
-  // The synonyms of the last word answered right: kept under the input past the hand-over, so they can be read.
-  const [lastCorrect, setLastCorrect] = useState<{ key: string; word: string; synonyms: string[] } | null>(null);
-  const [inlineDiff, setInlineDiff] = useState<{
-    phase: 'red-strikethrough' | 'yellow-correction';
-    tokens: { studentChar: string; targetChar: string; isMatch: boolean }[];
-  } | null>(null);
-
-  const streakStyle = inputStreakTier(streakCount);
-
-  const streakTier = useMemo(() => {
-    if (streakCount >= 10) {
-      return {
-        speaker: 'bg-warning text-warning-foreground border-warning hover:bg-warning/90',
-        ringActive: 'border-warning focus-visible:ring-warning',
-        badgeVariant: 'warning' as const,
-      };
-    }
-    if (streakCount >= 5) {
-      return {
-        speaker: 'bg-success text-success-foreground border-success hover:bg-success/90',
-        ringActive: 'border-success focus-visible:ring-success',
-        badgeVariant: 'success' as const,
-      };
-    }
-    if (streakCount >= 3) {
-      return {
-        speaker: 'bg-[var(--tower-cobalt,#1b4fa7)] text-[#fcf8f0] border-[var(--tower-cobalt,#1b4fa7)] hover:opacity-90',
-        ringActive: 'border-primary focus-visible:ring-primary',
-        badgeVariant: 'accent' as const,
-      };
-    }
-    return {
-      speaker: 'bg-primary text-primary-foreground border-primary hover:bg-primary/90',
-      ringActive: 'border-primary focus-visible:ring-primary',
-      badgeVariant: 'accent' as const,
-    };
-  }, [streakCount]);
+  const [typing, setTyping] = useState<TypingState>(START);
+  const resultShownAt = useRef(0);
+  /** Words still to come in this round (indexes of `roundWords`); a missed word is put back in it. */
+  const queue = useRef<number[]>([]);
+  /** One more each time a word comes on screen, so a word that comes back is a new event for the battle. */
+  const [visit, setVisit] = useState(0);
 
   const [currentRound, setCurrentRound] = useState(1);
   const [roundWords, setRoundWords] = useState<VocabCard[]>([]);
@@ -456,12 +409,6 @@ export function DictationBlock({
   const [attempts, setAttempts] = useState<Record<string, number>>({});
   const [isFinished, setIsFinished] = useState(false);
   const [calculatedScore, setCalculatedScore] = useState(0);
-  const [wrongTimerActive, setWrongTimerActive] = useState(false);
-  const [wrongLocked, setWrongLocked] = useState(false);
-  const [wrongDurationMs, setWrongDurationMs] = useState(4500);
-  const wrongShownAt = useRef(0);
-  const wrongLockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   /**
    * Keyboard open (wider touch screens; phones pin the cockpit with CSS instead): pin the top of the battle cockpit (boss HUD + HP bar) to the top of the area left
    * above the keyboard, so the whole fight stays in view. The input is never pushed under the keyboard: if both
@@ -481,26 +428,6 @@ export function DictationBlock({
     if (inputBottom > visibleBottom - margin) delta += inputBottom - (visibleBottom - margin);
     if (Math.abs(delta) > 2) window.scrollBy({ top: delta, left: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
-
-  const [showHint, setShowHint] = useState(false);
-
-  // Bring the correction (and the input under it) into the part of the screen the keyboard leaves free.
-  const wrongPanelRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const panel = wrongPanelRef.current;
-    if (!wrongTimerActive || !panel) return;
-    panel.scrollIntoView({ block: 'nearest', behavior: 'instant' as ScrollBehavior });
-    inputRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' as ScrollBehavior });
-    const viewport = window.visualViewport;
-    // A pinned cockpit already fills the free area.
-    const cockpit = panel.closest('[data-vocab-cockpit]');
-    if (!viewport || (cockpit && getComputedStyle(cockpit).position === 'fixed')) return;
-    const margin = 8;
-    const top = panel.getBoundingClientRect().top - viewport.offsetTop - margin;
-    const bottom = (inputRef.current ?? panel).getBoundingClientRect().bottom - (viewport.offsetTop + viewport.height) + margin;
-    const delta = top < 0 ? top : bottom > 0 ? Math.min(bottom, top) : 0;
-    if (Math.abs(delta) > 2) window.scrollBy({ top: delta, left: 0, behavior: 'instant' as ScrollBehavior });
-  }, [wrongTimerActive]);
 
   useEffect(() => {
     if (!keyboardOpen) return;
@@ -522,18 +449,14 @@ export function DictationBlock({
     if (!keyboardOpen) return;
     const frame = requestAnimationFrame(alignCockpit);
     return () => cancelAnimationFrame(frame);
-  }, [wrongTimerActive, showHint, currentIdx, alignCockpit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [typing, currentIdx, alignCockpit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
-   * Props for a button that must not close the on-screen keyboard (Nghe lại, Gợi ý). On iOS a tap on a button
+   * Props for a button that must not close the on-screen keyboard (Gợi ý, Kiểm tra). On iOS a tap on a button
    * blurs the input and the keyboard drops; cancelling the touch's default keeps the focus where it is, and the
    * action runs straight from the touch instead of from the (now suppressed) click.
    */
   const tapStart = useRef<{ x: number; y: number } | null>(null);
-  const toggleHint = () => {
-    if (!showHint) statsRef.current.hintsUsed += 1;
-    setShowHint(!showHint);
-  };
   const keepKeyboardTap = (action: () => void) => ({
     onTouchStart: (event: ReactTouchEvent<HTMLButtonElement>) => {
       const touch = event.touches[0];
@@ -561,8 +484,6 @@ export function DictationBlock({
   const [isWordWrongFirstTime, setIsWordWrongFirstTime] = useState<Record<string, boolean>>({});
   const [isWordWrongInCurrentRound, setIsWordWrongInCurrentRound] = useState<Record<string, boolean>>({});
   const [showEndScreen, setShowEndScreen] = useState(false);
-  const wrongTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isInitialMount = useRef(true);
   const prevVocabCardsRef = useRef<VocabCard[]>([]);
 
   const wrongCountInRound = roundWords.filter((w) => !roundCorrectWords[answerKey(w)]).length;
@@ -662,6 +583,9 @@ export function DictationBlock({
     const shuffled = isSubmitted || ordered ? [...vocabCards] : [...vocabCards].sort(() => Math.random() - 0.5);
     setRoundWords(shuffled);
     setCurrentIdx(0);
+    queue.current = shuffled.map((_, idx) => idx).slice(1);
+    setTyping(START);
+    setVisit(0);
     setCurrentRound(1);
     setRoundCorrectWords({});
     setAttempts({});
@@ -676,7 +600,6 @@ export function DictationBlock({
     heroAttackSeqRef.current = 0;
     recentHeroSkillsRef.current = [];
     bossAttackSeqRef.current = 0;
-    setInlineDiff(null);
     setSceneEvent(undefined);
     setTransformState(INITIAL_HERO_TRANSFORM_STATE);
     setStreakCount(0);
@@ -690,13 +613,10 @@ export function DictationBlock({
     onFinishedStateChange?.({ isFinished: false });
     setShowEndScreen(false);
     setCalculatedScore(0);
-    setWrongTimerActive(false);
-    setWrongLocked(false);
     setHasCorrectedLocally({});
     setIsWordWrongFirstTime({});
     setIsWordWrongInCurrentRound({});
     hasSubmittedRef.current = false;
-    isInitialMount.current = true;
     setHeroHearts(HERO_MAX_HEARTS);
     setHeroKnocked(false);
     setBossRage(0);
@@ -713,6 +633,27 @@ export function DictationBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vocabCards, isSubmitted, ordered]);
 
+  /** Puts a word on screen as a fresh question, also one that comes back after a mistake. */
+  const showWord = (idx: number) => {
+    const key = roundWords[idx] ? answerKey(roundWords[idx]) : '';
+    setCurrentIdx(idx);
+    setVisit((n) => n + 1);
+    setTyping(START);
+    onAnswerChange(key, '');
+    setIsWordWrongInCurrentRound((previous) => ({ ...previous, [key]: false }));
+    setHasCorrectedLocally((previous) => {
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
+  };
+  /** The question map: the word left behind comes next. */
+  const jumpTo = (idx: number) => {
+    if (idx === currentIdx) return;
+    queue.current = [currentIdx, ...queue.current.filter((item) => item !== idx && item !== currentIdx)];
+    showWord(idx);
+  };
+
   useEffect(() => {
     const handleJump = (e: Event) => {
       if (ordered || checking.current || showEndScreen || isFinished) return;
@@ -722,17 +663,25 @@ export function DictationBlock({
         const targetWord = vocabCards[targetIdx];
         const matchIdx = roundWords.findIndex((w) => w.id === targetWord?.id);
         if (matchIdx !== -1 && (isSubmitted || !hasCorrectedLocally[answerKey(roundWords[matchIdx])])) {
-          setCurrentIdx(matchIdx);
+          jumpTo(matchIdx);
         }
       }
     };
     window.addEventListener('vocab-jump', handleJump);
     return () => window.removeEventListener('vocab-jump', handleJump);
-  }, [vocabCards, roundWords, showEndScreen, isFinished, isSubmitted, hasCorrectedLocally, answerKey]);
+  }, [vocabCards, roundWords, showEndScreen, isFinished, isSubmitted, hasCorrectedLocally, answerKey, currentIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const currentCard = roundWords[currentIdx];
   const currentKey = currentCard ? answerKey(currentCard) : '';
-  const wordEvent = [currentRound, currentCard?.id, currentIdx].join(':');
+  const wordEvent = [currentRound, currentCard?.id, currentIdx, visit].join(':');
+  const typingCard = useMemo(() => currentCard
+    ? toTypingCard({ ...currentCard, phonetic: currentCard.phonetic || getLocalIPA(currentCard.word) || '' })
+    : null, [currentCard]);
+  // Every word the student can meet in this app: the ones of this lesson and the ones of the library.
+  const knownWords = useMemo(() => [...vocabCards, ...getVocabularyCards()].map((card) => {
+    const { word, meaning } = toTypingCard(card);
+    return { word, meaning };
+  }), [vocabCards]);
   const totalWords = new Set(vocabCards.map(({ word }) => word.trim().toLowerCase())).size;
 
   /** Battle cards (one per distinct word), their boss-stage sizes and the boss currently in front of the hero. */
@@ -757,7 +706,8 @@ export function DictationBlock({
     greetedRef.current = key;
     const memory = memoryRef.current;
     const bossId = greetBossId as BossArchetypeId;
-    const pick = pickGreeting(memory, bossId, battleLayout().cards.map((card) => card.word));
+    // No word is named here: it would give away an answer still to come.
+    const pick = pickGreeting(memory, bossId, []);
     rememberMemory(recordEncounter(memory, bossId));
     if (!pick) return;
     setGreeting({ key, line: pickBossLine(pick.kind, bossId, key, pick.word) });
@@ -778,7 +728,7 @@ export function DictationBlock({
     turnRef.current += 1;
     if (opponentMode === 'ghost' || !isParryTurn(turn) || hasCorrectedLocally[answerKey(currentCard)]) return;
     const { bossId } = battleLayout();
-    const windowMs = parryWindowMs(currentCard.word, speakMode === 'before');
+    const windowMs = parryWindowMs(currentCard.word, true);
     const next = { wordEvent, deadline: performance.now() + windowMs, windowMs, line: pickBossLine('parryCharge', bossId, wordEvent) };
     parryRef.current = next;
     setParry(next);
@@ -803,50 +753,17 @@ export function DictationBlock({
       });
     }, windowMs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wordEvent, currentCard, isSubmitted, isFinished, showEndScreen, opponentMode, speakMode]);
+  }, [wordEvent, currentCard, isSubmitted, isFinished, showEndScreen, opponentMode]);
 
   useEffect(() => () => {
     if (parryTimer.current) clearTimeout(parryTimer.current);
   }, []);
 
-  /** Manual replay of the word (button or Ctrl): counted for the end-of-battle grade. */
-  const replayWord = () => {
-    if (!currentCard || checking.current) return;
-    statsRef.current.replays += 1;
-    playWord(currentCard, wordEvent);
-  };
-
-  const playWord = useCallback((card: VocabCard, event: string, onEnd?: () => void) => {
-    const request = ++playback.current;
-    cancelSpeechWatch.current?.();
-    setListening(event);
-    const finish = () => {
-      if (request !== playback.current) return;
-      playback.current++;
-      cancelSpeechWatch.current?.();
-      setListening(undefined);
-      onEnd?.();
-    };
-    // Some browsers never send a speech end or error event.
-    const rate = (attemptHistory.current[answerKey(card)]?.length ?? 0) >= 3 ? 0.85 : 1;
-    cancelSpeechWatch.current = watchSpeechEnd(card.word, rate, () => Boolean(window.speechSynthesis?.speaking), finish);
-    handleSpeak(card.word, rate, card.audioUrl, finish);
-  }, [answerKey, handleSpeak]);
-
-  useEffect(() => {
-    setListening(undefined);
-    return () => {
-      playback.current++;
-      cancelSpeechWatch.current?.();
-      if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
-      if (correctionTimer.current) clearTimeout(correctionTimer.current);
-      if (advanceTimer.current) clearTimeout(advanceTimer.current);
-      if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
-      if (wrongLockTimer.current) clearTimeout(wrongLockTimer.current);
-      checking.current = false;
-      advance.current = null;
-      audioManager.stop();
-    };
+  useEffect(() => () => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    checking.current = false;
+    advance.current = null;
+    audioManager.stop();
   }, [wordEvent, isSubmitted]);
 
   useEffect(() => () => {
@@ -910,9 +827,9 @@ export function DictationBlock({
       currentIdx,
       roundWords,
       onJumpToQuestion: (idx: number) => {
-        if (isSubmitted || (!checking.current && !wrongTimerActive && !isFinished && !showEndScreen)) {
+        if (isSubmitted || (!checking.current && !isFinished && !showEndScreen)) {
           if (roundWords[idx] && (isSubmitted || !hasCorrectedLocally[answerKey(roundWords[idx])])) {
-            setCurrentIdx(idx);
+            jumpTo(idx);
           }
         }
       },
@@ -926,7 +843,6 @@ export function DictationBlock({
     roundCorrectWords,
     hasCorrectedLocally,
     isWordWrongFirstTime,
-    wrongTimerActive,
     isFinished,
     isSubmitted,
     answers,
@@ -936,43 +852,28 @@ export function DictationBlock({
 
   useEffect(() => {
     if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
-    }
-    if (speakMode === 'before') {
-      const timer = setTimeout(() => {
-        if (!checking.current) playWord(currentCard, wordEvent);
-      }, currentRound > 1 && currentIdx === 0 ? 550 : 300);
-      return () => clearTimeout(timer);
-    }
-  }, [currentIdx, currentRound, currentCard, isSubmitted, isFinished, playWord, speakMode, wordEvent, showEndScreen]);
-
-  useEffect(() => {
-    if (!currentCard || isSubmitted || isFinished || wrongTimerActive || showEndScreen) return;
     if (window.matchMedia('(pointer: coarse)').matches) return;
     const timer = setTimeout(() => {
       inputRef.current?.focus({ preventScroll: true });
+      // A window too short for the whole page still shows the input (nothing moves when it is already in view).
+      inputRef.current?.form?.scrollIntoView({ block: 'nearest' });
     }, 80);
     return () => clearTimeout(timer);
-  }, [currentIdx, isSubmitted, isFinished, wrongTimerActive, currentCard, showEndScreen]);
+  }, [currentIdx, visit, isSubmitted, isFinished, currentCard, showEndScreen]);
 
   useEffect(() => {
     if (!currentCard || isSubmitted || isFinished || showEndScreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Control' && !e.repeat && !checking.current) {
-        replayWord();
-      }
       // Up does nothing useful in a one-line input and is never part of a word, so it is free for the hint.
       if (e.key === HINT_KEY && !e.repeat && !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey
           && (e.target === inputRef.current || e.target === document.body)) {
         e.preventDefault();
-        toggleHint();
+        askHint();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentCard, isSubmitted, isFinished, playWord, wordEvent, showEndScreen, showHint]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentCard, isSubmitted, isFinished, wordEvent, showEndScreen, typing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFinishAndProceed = (finalAttempts = attempts, finalScore = calculatedScore) => {
     if (hasSubmittedRef.current) return;
@@ -988,24 +889,39 @@ export function DictationBlock({
     onFinishDictation?.(finalScore, finalAnswers, finalAttempts, firstAnswers, history);
   };
 
-  const handleSkipWrongDiff = (force = false, nextAnswer = '') => {
-    if (!currentCard || !checking.current) return;
-    // Keep the correct word on screen long enough to actually be read.
-    if (force !== true && performance.now() - wrongShownAt.current < WRONG_MIN_READ_MS) return;
-    if (wrongTimerRef.current) clearTimeout(wrongTimerRef.current);
-    if (wrongLockTimer.current) clearTimeout(wrongLockTimer.current);
-    if (correctionTimer.current) clearTimeout(correctionTimer.current);
+  /** Leaves a wrong answer: the same word again, with the answer out of sight. */
+  const askAgain = (next: TypingState) => {
     checking.current = false;
-    setWrongTimerActive(false);
-    setWrongLocked(false);
-    setInlineDiff(null);
+    setTyping(next);
     setSceneEvent(undefined);
-    onAnswerChange(currentKey, nextAnswer);
+    onAnswerChange(currentKey, '');
     inputRef.current?.focus({ preventScroll: true });
   };
 
+  function askHint() {
+    if (!typingCard) return;
+    const next = openHint(typing, hintSteps(typingCard).length);
+    if (next === typing) return;
+    if (typing.hint === 0) statsRef.current.hintsUsed += 1;
+    if (isAsking(typing)) setTyping(next);
+    else askAgain(next);
+  }
+
+  /** The action button, and Enter anywhere on the page. */
+  const act = () => {
+    if (isAsking(typing)) {
+      handleCheckSpelling();
+      return;
+    }
+    if (performance.now() - resultShownAt.current < RESULT_MIN_MS) return;
+    if (typing.step === 'correct') requestAdvance();
+    else askAgain(pressAction(typing));
+  };
+
   const startNextRound = () => {
-    const nextRoundWords = roundWords.filter((w) => !roundCorrectWords[answerKey(w)]);
+    // The missed words keep the order they were waiting in.
+    const nextRoundWords = queue.current.map((idx) => roundWords[idx]).filter((w) => !roundCorrectWords[answerKey(w)]);
+    queue.current = nextRoundWords.map((_, idx) => idx).slice(1);
 
     nextRoundWords.forEach((w) => {
       onAnswerChange(answerKey(w), '');
@@ -1016,12 +932,12 @@ export function DictationBlock({
     setCurrentRound((prev) => prev + 1);
     setRoundBattleCompleted(new Set());
     setRevengeBossId(rollRevengeBoss(round1BossOrder[round1BossOrder.length - 1]));
-    setSceneEvent({ phase: 'review', wordEvent: [currentRound + 1, nextRoundWords[0]?.id, 0].join(':') });
+    setSceneEvent({ phase: 'review', wordEvent: [currentRound + 1, nextRoundWords[0]?.id, 0, visit + 1].join(':') });
+    setVisit(visit + 1);
+    setTyping(START);
     setRoundCorrectWords({});
     setIsWordWrongInCurrentRound({});
     setShowEndScreen(false);
-    setWrongTimerActive(false);
-    setInlineDiff(null);
     setHasCorrectedLocally({});
   };
 
@@ -1029,15 +945,15 @@ export function DictationBlock({
     if (isSubmitted) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && !e.isComposing && !e.defaultPrevented && !(e.target instanceof HTMLButtonElement)) {
-        if (wrongTimerActive) {
+        // A held key must not run through the result it has just brought up.
+        if (e.repeat) {
           e.preventDefault();
-          handleSkipWrongDiff();
           return;
         }
-        // A correct answer's battle is playing (or done): Enter skips it, then moves on. Works with the input unfocused.
-        if (advance.current) {
+        // A result is on screen: Enter is the action button, also with the input unfocused.
+        if (!isAsking(typing) && !showEndScreen && !isFinished) {
           e.preventDefault();
-          requestAdvance();
+          act();
           return;
         }
         if (showEndScreen && wrongCountInRound > 0) {
@@ -1055,102 +971,37 @@ export function DictationBlock({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wrongTimerActive, showEndScreen, wrongCountInRound, isFinished, currentCard, currentIdx, roundWords.length, isSubmitted, ordered]);
-
-  const renderTieredHint = (word: string, currentStudentAns: string, attemptCount: number) => {
-    if (!word) return null;
-    if (attemptCount >= 6) {
-      return <span className="font-mono font-bold text-xl tracking-wider text-destructive">{word}</span>;
-    }
-
-    const targetWords = word.split(' ').filter(Boolean);
-    const studentWords = (currentStudentAns || '').trim().split(' ').filter(Boolean);
-    let firstWrongFound = false;
-
-    return (
-      <span className="inline-flex flex-wrap items-center gap-2 font-mono tracking-widest text-lg font-bold select-none">
-        {targetWords.map((tWord, wIdx) => {
-          const sWord = studentWords[wIdx] || '';
-          const cleanTarget = tWord.toLowerCase().replace(/[^a-z0-9]/g, '');
-          const cleanStudent = sWord.toLowerCase().replace(/[^a-z0-9]/g, '');
-          const isFullMatch = cleanStudent.length > 0 && cleanTarget.length > 0 && cleanStudent === cleanTarget;
-
-          if (isFullMatch && !firstWrongFound) {
-            return (
-              <span key={wIdx} className="text-success font-bold">
-                {tWord}
-              </span>
-            );
-          }
-
-          if (!firstWrongFound) {
-            firstWrongFound = true;
-            let firstLetterShown = false;
-            return (
-              <span key={wIdx} className="inline-flex items-center">
-                {tWord.split('').map((char, cIdx) => {
-                  if (/[a-zA-Z0-9]/.test(char)) {
-                    if (!firstLetterShown) {
-                      firstLetterShown = true;
-                      return (
-                        <span
-                          key={cIdx}
-                          className="text-warning font-bold underline decoration-warning underline-offset-4 bg-warning/15 px-1 rounded-sm"
-                        >
-                          {char}
-                        </span>
-                      );
-                    }
-                    return (
-                      <span key={cIdx} className="text-muted-foreground">
-                        *
-                      </span>
-                    );
-                  }
-                  return <span key={cIdx}>{char}</span>;
-                })}
-              </span>
-            );
-          }
-
-          return (
-            <span key={wIdx} className="text-muted-foreground">
-              {tWord
-                .split('')
-                .map((char) => (/[a-zA-Z0-9]/.test(char) ? '*' : char))
-                .join('')}
-            </span>
-          );
-        })}
-      </span>
-    );
-  };
+  }, [typing, showEndScreen, wrongCountInRound, isFinished, currentCard, currentIdx, roundWords.length, isSubmitted, ordered]);
 
   /**
-   * Manual "next" (Enter). While the hero's exchange plays, Enter skips the rest of it: the scene jumps to its end
-   * and hands over through onHeroExchangeEnd (after the warrior reveal / stage-clear pause, if any), so the
-   * next word comes exactly once. Afterwards Enter moves on at once.
+   * The student is done with a right answer. While the hero's exchange plays, this skips the rest of it: the scene
+   * jumps to its end and hands over through onHeroExchangeEnd (after the warrior reveal / stage-clear pause, if any),
+   * so the next word comes exactly once. Afterwards it moves on at once.
    */
   const requestAdvance = () => {
     if (!advance.current) return;
-    const action = exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current);
-    if (action === 'wait' && profile.arena) return;
-    if (action === 'skip' && profile.arena) {
-      exchangeSkipped.current = true;
-      setSkipKey((k) => k + 1);
+    advanceRequested.current = true;
+    if (exchangeOver.current || !profile.arena) {
+      advance.current();
       return;
     }
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advance.current();
+    if (exchangeEnterAction(performance.now(), exchangeEndsAt.current, exchangeSkipped.current) === 'skip') {
+      exchangeSkipped.current = true;
+      setSkipKey((k) => k + 1);
+    }
   };
 
   const handleCheckSpelling = () => {
-    if (!currentCard || checking.current || stageClearLock.current || hasCorrectedLocally[currentKey]) return;
+    if (!currentCard || !typingCard || !isAsking(typing) || checking.current || stageClearLock.current || hasCorrectedLocally[currentKey]) return;
     const word = currentCard.word;
     const studentAnswer = (answers[currentKey] || '').trim();
     if (!studentAnswer) return;
 
     checking.current = true;
+    const result = classifyAnswer(studentAnswer, typingCard, knownWords);
+    const nextTyping = submitAnswer(typing, result);
+    setTyping(nextTyping);
+    resultShownAt.current = performance.now();
     const history = attemptHistory.current[currentKey] ??= [];
     history.push(studentAnswer);
     setAttempts((previous) => ({ ...previous, [currentKey]: history.length }));
@@ -1166,12 +1017,12 @@ export function DictationBlock({
     const bossIdx = currentBossIndex(completedBefore, sizes);
     const activeBossId = activeBossOrder[bossIdx] ?? activeBossOrder[0];
 
-    if (studentAnswer.toLowerCase() === word.toLowerCase()) {
+    if (result.kind === 'correct') {
       wrongRunRef.current = 0;
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: !isWordWrongInCurrentRound[currentKey] }));
       // The round's last word: nothing comes after it, so the warrior on stage stays (no swap, no reveal);
       // a streak milestone still fires the ultimate.
-      const lastWordOfRound = !roundWords.some((card) => answerKey(card) !== currentKey && !Object.hasOwn(hasCorrectedLocally, answerKey(card)))
+      const lastWordOfRound = !roundWords.some((card) => answerKey(card) !== currentKey && !roundBattleCompleted.has(card.word.trim().toLowerCase()))
         || (ordered && completedWords.current.size + (completedWords.current.has(word.trim().toLowerCase()) ? 0 : 1) >= totalWords);
       const advancedTransform = advanceHeroTransform(transformState, true, Math.max(1, battleCards.length));
       const milestoneUlti = isWarriorMilestone(advancedTransform.streak);
@@ -1374,47 +1225,25 @@ export function DictationBlock({
         if (!advance.current) return;
         advance.current = null;
         checking.current = false;
-        setShowHint(false);
-        const unfinished = (card: VocabCard) => !Object.hasOwn(hasCorrectedLocally, answerKey(card));
-        const next = roundWords.findIndex((card, idx) => idx > currentIdx && unfinished(card));
-        const earlier = next === -1 ? roundWords.findIndex((card, idx) => idx < currentIdx && unfinished(card)) : -1;
-        if (next !== -1 || earlier !== -1) {
-          setCurrentIdx(next !== -1 ? next : earlier);
-        } else {
+        // Every boss of the round is down: words still waiting to come back start the next round.
+        if (lastWordOfRound || queue.current.length === 0) {
           setKeyboardOpen(false);
           setShowEndScreen(true);
+          return;
         }
+        showWord(queue.current[0]);
+        queue.current = queue.current.slice(1);
       };
-      setLastCorrect({ key: currentKey, word: currentCard.word, synonyms: currentCard.synonyms ?? [] });
       const startedAt = performance.now();
       exchangeEndsAt.current = startedAt + (profile.arena ? Math.max(850, exchangeHoldMs) : exchangeHoldMs);
       exchangeSkipped.current = false;
-      if (playWordDelayTimer.current) clearTimeout(playWordDelayTimer.current);
-      // Simple moves on after 0.6 s and cancels the speech, so its feedback sound cannot wait for the word to end.
-      if (!profile.arena) { if (streakCount >= 1) audioManager.playCombo(); else audioManager.playSuccess(); }
-      playWordDelayTimer.current = setTimeout(() => {
-        playWord(currentCard, wordEvent, () => {
-          if (!profile.arena) {
-            // Simple: the word has been heard in full; move on once the short hold is over too.
-            if (!advance.current) return;
-            if (advanceTimer.current) clearTimeout(advanceTimer.current);
-            advanceTimer.current = setTimeout(() => advance.current?.(), Math.max(0, exchangeEndsAt.current - performance.now()));
-            return;
-          }
-          if (!advance.current) return;
-          if (streakCount >= 1) audioManager.playCombo();
-          else audioManager.playSuccess();
-        });
-      }, 180);
-      // The scene moves on the moment the hero is back in place (onHeroExchangeEnd); this is only the
-      // safety net for when it cannot tell us (e.g. a hidden tab stops its animation frames).
+      exchangeOver.current = !profile.arena;
+      advanceRequested.current = false;
+      if (streakCount >= 1) audioManager.playCombo(); else audioManager.playSuccess();
+      // The scene reports its end (onHeroExchangeEnd); this is only the safety net for when it cannot
+      // (e.g. a hidden tab stops its animation frames).
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
-      // Without a scene nothing reports the exchange as over: the word moves on when its short hold ends.
-      // Simple waits for the word to finish being spoken (the playWord callback above); this is only its safety net.
-      const speechCapMs = Math.max(3000, speechWaitMs(word, 1) * 2) + 400;
-      // Cinematic sets no deadline: while the page is in view the word waits for the scene however long the ultimate
-      // takes (Enter still skips), and the net only moves on for a hidden tab or a scene that never reports back.
-      const netMs = profile.arena ? exchangeEndsAt.current - startedAt + 1200 : 180 + speechCapMs;
+      const netMs = exchangeEndsAt.current - startedAt + 1200;
       const netGiveUpAt = startedAt + netMs + 20000;
       const net = () => {
         if (!advance.current) return;
@@ -1423,7 +1252,7 @@ export function DictationBlock({
           advanceTimer.current = setTimeout(net, 1000);
           return;
         }
-        advance.current();
+        finishExchange();
       };
       advanceTimer.current = setTimeout(net, netMs);
     } else {
@@ -1445,15 +1274,17 @@ export function DictationBlock({
       statsRef.current.totalWrong += 1;
       const repeated = history.length >= 2 || Boolean(isWordWrongFirstTime[currentKey]);
       wrongRunRef.current += 1;
+      // While the answer is still hidden the boss may only quote what was typed.
+      const hidden = nextTyping.step === 'wrong_hidden';
       // Ultimate first, then menace on a losing run, then memory, else quote the typo back or plain taunt.
       const lineKind = rageStep.ultimate ? 'rageUlt'
         : wrongRunRef.current >= 3 ? 'pressure'
-        : missedBefore >= 2 && history.length === 1 ? 'greetWeakness'
-        : repeated ? 'repeat'
+        : missedBefore >= 2 && history.length === 1 && !hidden ? 'greetWeakness'
+        : repeated && !hidden ? 'repeat'
         : hashSeed(wordEvent) % 2 ? 'echo' : 'taunt';
       const bossLine = opponentMode === 'ghost'
         ? undefined
-        : pickBossLine(lineKind, activeBossId, wordEvent + ':' + history.length, lineKind === 'echo' ? echoOf(studentAnswer) : word);
+        : pickBossLine(lineKind, activeBossId, wordEvent + ':' + history.length, lineKind === 'echo' || hidden ? echoOf(studentAnswer) : word);
       if (rageStep.ultimate && profile.arena) audioManager.playBossWarning();
 
       setTransformState((prev) => advanceHeroTransform(prev, false, Math.max(1, battleCards.length)));
@@ -1469,26 +1300,13 @@ export function DictationBlock({
         }
         if (opponentMode !== 'ghost') audioManager.playBossLaugh();
       }
-      if (listening !== wordEvent) audioManager.playError();
+      audioManager.playError();
       setSceneEvent({ wordEvent, phase: 'wrong', bossSkill, isStageClear: false, bossLine, rageUltimate: rageStep.ultimate });
-      setInlineDiff({ phase: 'red-strikethrough', tokens: spellingDiff(studentAnswer, word) });
+      // Back after three other words. A race keeps its fixed deck.
+      if (!ordered && !isWordWrongInCurrentRound[currentKey]) queue.current = requeue(queue.current, currentIdx);
       setIsWordWrongInCurrentRound((previous) => ({ ...previous, [currentKey]: true }));
       setIsWordWrongFirstTime((previous) => ({ ...previous, [currentKey]: true }));
       setRoundCorrectWords((previous) => ({ ...previous, [currentKey]: false }));
-      setWrongTimerActive(true);
-
-      const duration = Math.min(9000, (history.length <= 2 ? 4500 : 6000) + word.length * 90);
-      wrongShownAt.current = performance.now();
-      setWrongDurationMs(duration);
-      setWrongLocked(true);
-      wrongLockTimer.current = setTimeout(() => {
-        setWrongLocked(false);
-        inputRef.current?.select();
-      }, WRONG_MIN_READ_MS);
-      correctionTimer.current = setTimeout(() => {
-        setInlineDiff((previous) => previous ? { ...previous, phase: 'yellow-correction' } : null);
-      }, 600);
-      wrongTimerRef.current = setTimeout(() => handleSkipWrongDiff(true), duration);
     }
   };
 
@@ -1687,8 +1505,7 @@ export function DictationBlock({
             .filter((w) => !roundCorrectWords[answerKey(w)])
             .map((w) => (
               <div key={w.id} className="flex justify-between items-center py-1 border-b border-border last:border-0">
-                <span className="font-semibold text-foreground">{w.word}</span>
-                <span className="text-muted-foreground">{w.meaning}</span>
+                <span className="text-foreground">{w.meaning}</span>
               </div>
             ))}
         </div>
@@ -1702,320 +1519,50 @@ export function DictationBlock({
   }
 
   const activeResult = sceneEvent?.wordEvent === wordEvent ? sceneEvent.phase : undefined;
-  const isPlaying = listening === wordEvent;
   const currentNorm = currentCard.word.trim().toLowerCase();
   const isWeakPoint = opponentMode !== 'ghost'
     && pickWeakPointWords(battleCards.map((card) => card.word), bossStageSizes(battleCards.length, battleStageCount)).has(currentNorm);
-  const isClassTrap = classTrapWords.has(currentNorm);
   const phase = activeResult === 'first-correct' || activeResult === 'corrected' || activeResult === 'wrong'
     ? activeResult
-    : isPlaying ? 'listening' : activeResult ?? 'idle';
-  const correctFeedback = phase === 'first-correct' || phase === 'corrected' || !!hasCorrectedLocally[currentKey];
-  const stage = getCalculatedStage(currentCard.createdAt);
-  const stageVariantMap: Record<number, 'success' | 'accent' | 'warning' | 'neutral'> = {
-    1: 'neutral',
-    2: 'accent',
-    3: 'accent',
-    4: 'warning',
-    5: 'success',
-    6: 'success',
-  };
+    : activeResult ?? 'idle';
 
-  const failedPeers =
-    allSubmissions
-      ?.filter((sub) => {
-        if (sub.assignmentType !== 'vocabulary') return false;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let answersArray: any[] = [];
-        if (Array.isArray(sub.vocabAnswers)) {
-          answersArray = sub.vocabAnswers;
-        } else if (sub.vocabAnswers && typeof sub.vocabAnswers === 'object') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const obj = sub.vocabAnswers as any;
-          if (Array.isArray(obj.vocabAnswers)) {
-            answersArray = obj.vocabAnswers;
-          } else {
-            answersArray = Object.keys(obj)
-              .filter((k) => k !== 'auto_submit' && k !== 'isTeacherSynced' && k !== 'note' && k !== 'syncedAt')
-              .map((k) => ({
-                word: k,
-                correctAnswer: k,
-                isCorrect:
-                  typeof obj[k] === 'string'
-                    ? obj[k].trim().toLowerCase() === k.toLowerCase()
-                    : Boolean(obj[k]),
-              }));
+  const exerciseBody = typingCard && (
+    <div ref={controlsRef} className="h-full w-full min-w-0">
+      <TypingDeck
+        card={typingCard}
+        state={typing}
+        value={answers[currentKey] || ''}
+        inputRef={inputRef}
+        onAction={act}
+        onHint={askHint}
+        keepFocus={keepKeyboardTap}
+        onFocus={updateKeyboardOpen}
+        onBlur={() => setKeyboardOpen(false)}
+        onChange={(value) => {
+          const typedAt = performance.now();
+          if (keyTimes.current.event !== wordEvent || value.length <= 1) keyTimes.current = { event: wordEvent, times: [] };
+          if (value.length > (answers[currentKey] || '').length) {
+            keyTimes.current.times.push(typedAt);
           }
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        } else if (Array.isArray((sub as any).details)) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          answersArray = (sub as any).details;
-        }
-        if (answersArray.length === 0) return false;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const ans = answersArray.find((a: any) => (a.word || a.correctAnswer) === currentCard.word);
-        return ans && !ans.isCorrect;
-      })
-      .map((sub) => sub.studentName) || [];
-  const uniqueFailedPeers = Array.from(new Set(failedPeers));
-
-  const exerciseBody = (
-    <>
-      <div className="w-full min-w-0 space-y-1.5 sm:space-y-2">
-        {/* Header badges and hint button */}
-        <div className={`vocab-context flex items-center justify-between w-full gap-2 flex-wrap ${wrongTimerActive ? 'max-sm:hidden' : ''}`}>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant={stageVariantMap[stage] || 'neutral'}>
-              {stage >= 6 ? 'Đã thuộc' : `Chặng ${stage}`}
-            </Badge>
-
-            {streakCount >= 2 && (
-              <Badge variant={streakTier.badgeVariant}>
-                <Flame className="w-3.5 h-3.5" />
-                Chuỗi x{streakCount}
-              </Badge>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 ml-auto">
-            {!isSubmitted && (
-              <Button
-                variant={showHint ? 'secondary' : 'outline'}
-                size="sm"
-                className="min-h-11 max-sm:hidden"
-                aria-pressed={showHint}
-                aria-keyshortcuts={HINT_KEY}
-                {...keepKeyboardTap(toggleHint)}
-              >
-                <Lightbulb className="w-3.5 h-3.5 text-warning" />
-                Gợi ý
-                <kbd className="ml-0.5 rounded border border-border px-1 font-mono text-xs" aria-hidden="true">↑</kbd>
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Audition-style Centered Typing Deck */}
-        <div className="mx-auto flex w-full max-w-2xl min-w-0 flex-col items-stretch gap-2.5">
-          <div ref={controlsRef} className="w-full min-w-0 space-y-2">
-            {/* A wrong answer: the correction takes the place of the meaning row (its buttons are off meanwhile), right above
-                the input, so it is read without scrolling and the input barely moves. */}
-            {wrongTimerActive && inlineDiff ? (
-              <div ref={wrongPanelRef} id="vocab-spelling-correction" role="alert" key={'wrong-' + (attempts[currentKey] || 0)} className={styles.wrongPanel}>
-                <span className={styles.wrongLabel}>Đáp án đúng · {currentCard.meaning}</span>
-                <div className={styles.answerRow}>
-                  <strong className={styles.answerWord}>{currentCard.word}</strong>
-                  <div className={styles.diffRow}>
-                    {inlineDiff.tokens.map((token, idx) => {
-                      if (token.isMatch) return <span className="text-success" key={idx}>{token.targetChar}</span>;
-                      if (inlineDiff.phase === 'red-strikethrough') {
-                        return (
-                          <span key={idx} className="rounded-sm bg-destructive/15 px-1 text-destructive line-through"
-                            aria-label={token.studentChar ? undefined : 'Thiếu ký tự'}>
-                            {token.studentChar || '_'}
-                          </span>
-                        );
-                      }
-                      return (
-                        <span key={idx} className="rounded-sm bg-warning/15 px-1 text-warning underline underline-offset-4"
-                          aria-label={token.targetChar ? undefined : 'Ký tự thừa'}>
-                          {token.targetChar || '−'}
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-                <p className={styles.wrongNote}>
-                  {wrongLocked ? 'Đọc kỹ đáp án…' : 'Gõ để nhập lại từ đầu, hoặc nhấn Enter để xoá.'}
-                </p>
-                <span className={styles.countdown} style={{ animationDuration: wrongDurationMs + 'ms' }} aria-hidden="true" />
-              </div>
-            ) : (
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  Nghĩa tiếng Việt
-                  {isWeakPoint && profile.arena && <span className="rounded-sm border border-destructive/50 bg-destructive/10 px-1 text-[10px] font-bold text-destructive">ĐIỂM YẾU BOSS ×3</span>}
-                  {isClassTrap && (
-                    <span className="rounded-sm border border-primary/50 bg-primary/10 px-1 text-[10px] font-bold text-primary">
-                      {classRaid?.hardBossDay && serverHardWords.has(currentNorm) ? 'BOSS TỪ KHÓ CUỐI TUẦN' : 'BẪY CỦA LỚP'}
-                    </span>
-                  )}
-                </span>
-                <strong className="block break-words text-xl leading-snug text-foreground sm:text-2xl">{currentCard.meaning}</strong>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {/* Phones: the hint sits next to "Nghe lại" so it stays reachable while the keyboard is open. */}
-                {!isSubmitted && (
-                  <button
-                    type="button"
-                    aria-pressed={showHint}
-                    aria-label="Gợi ý"
-                    {...keepKeyboardTap(toggleHint)}
-                    className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md border px-2.5 text-sm font-semibold transition-colors sm:hidden ${showHint ? 'border-warning bg-warning/15 text-foreground' : 'border-border bg-[hsl(var(--surface))] text-foreground'}`}
-                  >
-                    <Lightbulb className="h-4 w-4 text-warning" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  {...keepKeyboardTap(replayWord)}
-                  disabled={wrongTimerActive || correctFeedback}
-                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors disabled:opacity-45 ${streakTier.speaker}`}
-                >
-                  <Volume2 className="h-5 w-5" />
-                  <span aria-live="polite">{isPlaying ? 'Đang phát' : 'Nghe lại'}</span>
-                </button>
-              </div>
-            </div>
-            )}
-
-            <div className="w-full min-w-0 space-y-2.5">
-              <form className="flex w-full min-w-0 flex-nowrap items-stretch gap-1.5 sm:gap-2" onSubmit={(event) => {
-                event.preventDefault();
-                if (wrongTimerActive) handleSkipWrongDiff();
-                else if (correctFeedback) requestAdvance();
-                else handleCheckSpelling();
-              }}>
-                <div className={styles.frame} data-streak={streakStyle || undefined}
-                  data-state={wrongTimerActive ? 'wrong' : correctFeedback ? 'correct' : undefined}>
-                  <Input
-                    ref={inputRef}
-                    className="min-w-0 flex-1 text-lg sm:text-xl"
-                    value={answers[currentKey] || ''}
-                    readOnly={wrongLocked}
-                    onChange={(event) => {
-                      if (correctFeedback) return;
-                      if (wrongTimerActive) {
-                        handleSkipWrongDiff(false, event.target.value);
-                        return;
-                      }
-                      const value = event.target.value;
-                      const typedAt = performance.now();
-                      if (keyTimes.current.event !== wordEvent || value.length <= 1) keyTimes.current = { event: wordEvent, times: [] };
-                      if (value.length > (answers[currentKey] || '').length) {
-                        keyTimes.current.times.push(typedAt);
-                      }
-                      // Let a released charge attack finish playing before typing resets the scene;
-                      // avoid allocating a new state object when already in the same typing phase.
-                      setSceneEvent((prev) => {
-                        if (prev?.release && prev.wordEvent === wordEvent && performance.now() - (prev.at ?? 0) < 1000) {
-                          return prev;
-                        }
-                        if (prev?.phase === 'typing' && prev.wordEvent === wordEvent) {
-                          return prev;
-                        }
-                        return { wordEvent, phase: 'typing' };
-                      });
-                      onAnswerChange(currentKey, event.target.value);
-                    }}
-                    onFocus={updateKeyboardOpen}
-                    onBlur={() => setKeyboardOpen(false)}
-                    maxLength={Math.max(300, currentCard.word.length)}
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    enterKeyHint="done"
-                    placeholder="Gõ từ hoặc cụm từ"
-                    aria-label="Nhập từ vựng tiếng Anh"
-                    aria-invalid={wrongTimerActive || undefined}
-                    aria-describedby={wrongTimerActive ? 'vocab-spelling-correction' : undefined}
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  className="min-h-[2.75rem] sm:min-h-[3.25rem] px-3.5 sm:px-5 text-sm sm:text-base shrink-0 whitespace-nowrap"
-                  onPointerDown={(event) => {
-                    if (document.activeElement === inputRef.current) event.preventDefault();
-                  }}
-                  disabled={wrongTimerActive ? wrongLocked : !correctFeedback && !(answers[currentKey] || '').trim()}
-                >
-                  {correctFeedback ? 'Tiếp' : wrongTimerActive ? (wrongLocked ? 'Đọc kỹ đáp án…' : 'Xoá & gõ lại') : 'Kiểm tra'}
-                </Button>
-              </form>
-
-              <div aria-live="polite" aria-atomic="true" className="min-h-5 text-sm font-semibold">
-                {correctFeedback && <p className="text-success">{phase === 'first-correct' ? 'Đúng ngay lần đầu' : 'Đã sửa đúng'} <WordIpa word={currentCard.word} phonetic={currentCard.phonetic} /></p>}
-                {phase === 'review' && <p>Vòng ôn lại · {roundWords.length} từ</p>}
-                {lastCorrect && lastCorrect.synonyms.length > 0 && !wrongTimerActive && (correctFeedback || lastCorrect.key !== currentKey) && (
-                  <p className="font-normal text-muted-foreground">
-                    Đồng nghĩa{correctFeedback ? '' : <> của <span lang="en" className="font-semibold text-foreground">{lastCorrect.word}</span></>}:{' '}
-                    <span lang="en" className="font-semibold text-foreground">{lastCorrect.synonyms.join(', ')}</span>
-                  </p>
-                )}
-              </div>
-
-              {/* Lives with the input (not in the side column) so it still shows while the phone keyboard is open. */}
-              {showHint && !isSubmitted && !wrongTimerActive && (
-                <div className="w-full rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-center text-xs text-secondary-foreground">
-                  <span className="mr-1 font-semibold text-warning">Gợi ý ngữ âm:</span>
-                  <span className="font-mono text-sm text-foreground">
-                    {currentCard.phonetic || getLocalIPA(currentCard.word) || currentCard.word.replace(/[aeiou]/gi, '_')}
-                  </span>
-                </div>
-              )}
-
-              {wrongTimerActive && (showHint || (attempts[currentKey] || 0) >= 3) && (
-                <div className="rounded-md border border-warning/40 bg-[hsl(var(--surface))] p-2 text-sm text-foreground">
-                  {renderTieredHint(currentCard.word, answers[currentKey] || '', attempts[currentKey] || 1)}
-                </div>
-              )}
-
-              {(attempts[currentKey] || 0) >= 3 && !wrongTimerActive && <p className="text-xs text-warning motion-safe:animate-pulse">
-                Trợ lực: nghe chậm hơn và xem ký tự cần sửa.
-              </p>}
-            </div>
-          </div>
-
-          <div className={`vocab-context w-full space-y-2.5 text-left ${wrongTimerActive ? 'max-sm:hidden' : ''}`}>
-            {((currentCard.synonyms && currentCard.synonyms.length > 0) || uniqueFailedPeers.length > 0) && (
-            <div className="w-full rounded-md border border-border bg-rail overflow-hidden">
-              {((currentCard.synonyms && currentCard.synonyms.length > 0) || uniqueFailedPeers.length > 0) && (
-                <div className="w-full px-3.5 py-2 bg-surface-elevated/60 border-b border-border flex items-center justify-between sm:justify-center gap-2 flex-wrap">
-                  {!correctFeedback && currentCard.synonyms && currentCard.synonyms.length > 0 && (
-                    <div className="flex items-center flex-wrap gap-1.5">
-                      <span className="text-xs text-muted-foreground">Đồng nghĩa:</span>
-                      {currentCard.synonyms.map((s, i) => (
-                        <Badge key={i} variant="neutral">
-                          {s}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-
-                  {uniqueFailedPeers.length > 0 && (
-                    <div
-                      className="flex items-center -space-x-1.5 ml-auto sm:ml-0"
-                      title={`Học viên từng làm sai: ${uniqueFailedPeers.join(', ')}`}
-                    >
-                      {uniqueFailedPeers.map((peer) => {
-                        const colors = getStudentColors(peer);
-                        return (
-                          <span
-                            key={peer}
-                            title={`${peer} đã làm sai từ này`}
-                            className={`w-6 h-6 rounded-full border border-destructive flex items-center justify-center text-xs font-bold ${colors.bg} ${colors.text}`}
-                          >
-                            <MascotBadge name={peer} size={18} />
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-            </div>
-            )}
-          </div>
-        </div>
-
-      </div>
-    </>
+          // Let a released charge attack finish playing before typing resets the scene;
+          // avoid allocating a new state object when already in the same typing phase.
+          setSceneEvent((prev) => {
+            if (prev?.release && prev.wordEvent === wordEvent && performance.now() - (prev.at ?? 0) < 1000) {
+              return prev;
+            }
+            if (prev?.phase === 'typing' && prev.wordEvent === wordEvent) {
+              return prev;
+            }
+            return { wordEvent, phase: 'typing' };
+          });
+          onAnswerChange(currentKey, value);
+        }}
+      />
+    </div>
   );
 
   return (
-    <div className={`mx-auto w-full max-w-7xl space-y-2 sm:space-y-2.5 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
+    <div className={`mx-auto w-full max-w-7xl space-y-2 sm:space-y-2.5 [@media(min-width:768px)_and_(max-height:960px)]:space-y-1 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
       <div className="space-y-1.5">
         <DictationTopHud
           hudStats={hudStats}
@@ -2025,8 +1572,6 @@ export function DictationBlock({
           isTimerPaused={isTimerPaused}
           isRequirementWorkflow={isRequirementWorkflow}
           isRepetitionWorkflow={isRepetitionWorkflow}
-          speakMode={speakMode}
-          onSpeakModeChange={onSpeakModeChange}
           battleMode={battleMode}
           onBattleModeChange={setBattleMode}
           onBackToAssignments={onBackToAssignments}
@@ -2074,7 +1619,7 @@ export function DictationBlock({
         dodgeKey={dodge && dodge.wordEvent === wordEvent ? wordEvent + ':' + Math.round(dodge.at) : undefined}
         introLine={greeting}
         shadowBossId={hiddenBoss && currentRound === 1 ? round1BossOrder[round1BossOrder.length - 1] : null}
-        onHeroExchangeEnd={() => advance.current?.()}
+        onHeroExchangeEnd={finishExchange}
         skipKey={skipKey}
         pacing={profile.pacing}
         ultiTurnAway={sceneEvent?.wordEvent === wordEvent ? sceneEvent.turnAway !== false : true}
@@ -2088,18 +1633,6 @@ export function DictationBlock({
         <SimpleFrame completed={roundBattleCompleted.size} total={battleCards.length} track={renderGhostTrack?.(completedWords.current.size, totalWords)}>
           {exerciseBody}
         </SimpleFrame>
-      )}
-
-      {!isSubmitted && (
-        <div className="hidden sm:flex justify-center">
-          <KeyboardShortcutGuide
-            shortcuts={[
-              { key: 'Ctrl', label: 'Nghe phát âm' },
-              { key: '↑', label: 'Bật / tắt gợi ý' },
-              { key: 'Enter', label: 'Nộp / Bỏ qua trận / Qua từ' },
-            ]}
-          />
-        </div>
       )}
 
     </div>

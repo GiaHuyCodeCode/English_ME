@@ -11,7 +11,7 @@ Tài liệu này tổng hợp các thực thể dữ liệu, quy tắc nghiệp 
 | `Assignment` | `et_assignments` | `id`, `title`, `type` (8 loại), `passage`, `keywords`, `questions`, `vocabCards`, `sentences` (`DictationSentence[]`), `sourceDictationId`, `isHidden`, `isScheduled`, `pdfUrl`, `linkedAssignmentId`, `_localLastUpdated`, `_isLocalOnly`, `_localCreatedAt` |
 | `Submission` | `et_submissions` | `id`, `assignmentId`, `assignmentTitle`, `assignmentType`, `studentName`, `score`, `vocabAnswers`, `quizAnswers`, `rewriteAnswers`, `dictationResults`, `shadowingResults`, `feedback`, `durationMs`, `submittedAt`, `_localLastUpdated` |
 | `DailyTracking` | `et_daily_tracking` | `id`, `studentName`, `category` (`Vocabulary \| Dictation \| Grammar \| Reading \| Listening`), `score`, `submittedAt` |
-| `VocabCard` | `et_vocabulary` | `id`, `word`, `phonetic`, `synonyms[]`, `meaning`, `example`, `audioUrl`, `createdAt` |
+| `VocabCard` | `et_vocabulary` | `id`, `word`, `phonetic`, `synonyms[]`, `meaning`, `example`, `audioUrl`, `createdAt`, `detail` (bài, từ loại, `answer`, cụm từ, họ từ, sắc thái đồng nghĩa, bẫy; thẻ cũ không có, xem `src/lib/vocab-card.ts`) |
 | `VocabProgress` | `et_vocab_progress` | `studentName`, `wordId`, `stage`, `interval`, `nextReviewDate`, `repetitions`, `lastReviewed` |
 | `Student` | `et_students` | `id`, `name`, `color`, `avatar`, `createdAt` (mặc định có 4 học viên: Minh Uyên, Khả Nhi, Ngọc Huy, Dương Lâm) |
 | `UserSession` | `et_session` | `username`, `role` (`admin` \| `student`) |

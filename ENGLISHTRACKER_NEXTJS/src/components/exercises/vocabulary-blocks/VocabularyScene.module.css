@@ -354,6 +354,14 @@
   padding: .65rem;
   background: hsl(var(--surface));
 }
+/* The word-typing panel brings its own paper and spacing (later size rules below must not win over it). */
+.scene .controls:has([data-typing-deck]) { padding: 17.6px 24px 21.6px; background: #fcf9f2; }
+@media (max-width: 767px) {
+  .scene .controls:has([data-typing-deck]) { padding: 10px 16px 12px; }
+  .scene.scene[data-keyboard-open] .controls:has([data-typing-deck]) { padding: 10px 16px 12px; overflow: hidden; }
+  /* The page's own spacing would push the pinned cockpit down, and its last pixels under the keyboard. */
+  .scene[data-keyboard-open]:has([data-typing-deck]) { margin-top: 0 !important; }
+}
 
 .track {
   grid-column: 1 / -1;
@@ -505,10 +513,6 @@
     display: none;
   }
 
-  .scene[data-keyboard-open] :global(.vocab-context) {
-    display: none;
-  }
-
 }
 
 /* Phone held sideways (short screen): the keyboard covers about half of it, so the cockpit goes side by side -
@@ -557,8 +561,7 @@
     overscroll-behavior: contain;
     padding: .4rem;
   }
-  .scene[data-keyboard-open] .track,
-  .scene[data-keyboard-open] :global(.vocab-context) { display: none; }
+  .scene[data-keyboard-open] .track { display: none; }
 }
 
 /* Reduced motion: keep the combat itself (it is the game), only calm the ambient background loops. */

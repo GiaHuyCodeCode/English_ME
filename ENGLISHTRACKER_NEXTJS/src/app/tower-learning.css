@@ -461,6 +461,14 @@ a.tower-back {
   }
 }
 
+/* Laptop screens (1366 x 768): the arena and the typing panel need 643px, so only the frames around them get thinner. */
+@media (min-width: 768px) and (max-height: 960px) {
+  html[data-compact-battle="true"] .tower-learning #main-content { padding-block: 2px; }
+  html[data-compact-battle="true"] .tower-learning > main > :is(.space-y-4, .space-y-2, .space-y-1) > :not([hidden]) ~ :not([hidden]) { margin-top: 4px; }
+  .tower-stage[data-compact-battle="true"] { padding: 2px 8px; }
+  .tower-stage[data-compact-battle="true"] ~ .tower-workbench { padding: 4px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tower-learning .tower-paper,
   .tower-learning .tower-paper * {

@@ -160,7 +160,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     shortcuts: [
       { keys: 'Ctrl', action: 'Nghe phát âm / Nghe lại từ hoặc câu hiện tại', context: 'Nghe chép, Flashcard, Từ đồng nghĩa, Shadowing' },
-      { keys: '↑', action: 'Bật / tắt gợi ý của từ hiện tại', context: 'Nghe chép từ vựng' },
+      { keys: '↑', action: 'Bật / tắt gợi ý của từ hiện tại', context: 'Gõ từ vựng' },
       { keys: 'Enter', action: 'Nộp đáp án, bỏ qua màn giải thích, qua từ tiếp theo hoặc nộp bài', context: 'Nghe chép, Flashcard, Từ đồng nghĩa, Trắc nghiệm, PDF trang cuối' },
       { keys: '1–4 / A–D', action: 'Chọn nhanh đáp án A, B, C, D', context: 'Bài Trắc nghiệm' },
       { keys: 'Space', action: 'Lật thẻ / Sang trang / Bắt đầu hoặc Dừng ghi âm', context: 'Flashcard, Đọc PDF, Shadowing' },

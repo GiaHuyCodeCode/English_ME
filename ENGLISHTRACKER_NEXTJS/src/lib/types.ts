@@ -156,6 +156,28 @@ export interface DailyTracking {
 
 export type TrackCategory = DailyTracking['category'];
 
+export interface VocabFamilyWord {
+  word: string;
+  pos: string;
+  meaning: string;
+}
+
+/** What the 2026 card format adds to a word. Everything the older screens read stays on the card itself. */
+export interface VocabCardDetail {
+  lesson?: number;
+  topic?: string;
+  pos?: string;
+  secondary_meaning?: string;
+  /** The form that fills the blank of the example; the card's `word` is the base form. */
+  answer?: string;
+  collocation?: string[];
+  word_family?: VocabFamilyWord[];
+  /** The shade of meaning of each entry of `synonyms`, by word. */
+  synonym_notes?: Record<string, string>;
+  synonym_contrast?: string;
+  trap?: string;
+}
+
 export interface VocabCard {
   id: string;
   word: string;
@@ -165,6 +187,7 @@ export interface VocabCard {
   example: string;
   audioUrl?: string;
   createdAt?: string;
+  detail?: VocabCardDetail | null;
 }
 
 export interface VocabProgress {
