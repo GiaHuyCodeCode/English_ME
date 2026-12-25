@@ -19,7 +19,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   spiral_ninja: ['D03_IAIDO_DELAYED', { fx: 'teleporterPad', layer: 'back', at: 'floor' }, { fx: 'spiralNinjaStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'spiralNinjaStar1', at: 'boss' }],
   nine_tails: ['D02_DUAL_ELEMENT', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'nineTailsStrike', opts: { g: 'cross', v: 3 } }, { fx: 'rasenshuriken' }],
   storm_avenger: ['D07_COLOSSAL_DROP', { fx: 'storm', layer: 'back', at: 'screen' }, { fx: 'stormAvengerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'kirin' }],
-  scarlet_sharingan: ['D06_CHRONO_GLITCH', { fx: 'eyeball', layer: 'back', at: 'mid' }, { fx: 'scarletSharinganStrike', opts: { g: 'cross', v: 3 } }, { fx: 'kamui', actorProxy: 'boss' }],
+  scarlet_sharingan: ['D06_CHRONO_GLITCH', { fx: 'eyeball', layer: 'back', at: 'mid' }, { fx: 'scarletSharinganStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'scarletSharinganStar1', at: 'boss' }],
 
   // 3. Bí Thuật Gia Tộc & Linh Thú (clan)
   beast_tamer: ['D09_SPEED_BLITZ', { fx: 'smokeBomb', palette: 'dust', layer: 'back', at: 'hero' }, { fx: 'beastTamerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'beastTamerStar1', at: 'boss' }],
@@ -51,7 +51,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 7. Lãnh Địa & Phá Luật (domain)
   infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'aurora', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'infinitySorcererStrike', opts: { g: 'cross', v: 3 } }, { fx: 'unlimitedVoid', palette: 'own' }],
-  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', layer: 'back', at: 'floor' }, { fx: 'abyssKingStrike', opts: { g: 'cross', v: 3 } }, { fx: 'malevolentShrine', palette: 'own' }],
+  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', layer: 'back', at: 'floor' }, { fx: 'abyssKingStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'abyssKingStar1', at: 'boss' }],
   dream_swordsman: ['D06_CHRONO_GLITCH', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'dreamSwordsmanStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mirrorShatter', at: 'screen' }],
   time_sage: ['D06_CHRONO_GLITCH', { fx: 'timeStop', layer: 'back', at: 'screen' }, { fx: 'timeSageStrike', opts: { g: 'cross', v: 3 } }, { fx: 'timeStopRoller', actorProxy: 'boss' }],
   time_leaper: ['D06_CHRONO_GLITCH', { fx: 'curse', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'timeLeaperStrike', opts: { g: 'cross', v: 3 } }, { fx: 'returnByDeath', at: 'floor' }],
@@ -98,10 +98,10 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   barbarian_survivor: ['D07_COLOSSAL_DROP', { fx: 'rage', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'barbarianSurvivorStrike', opts: { g: 'cross', v: 3 } }, { fx: 'berserkerAxe' }],
 
   // 14. Thợ Săn & Ác Ma (nen + devil)
-  godspeed_kid: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'godspeedKidStrike', opts: { g: 'cross', v: 3 } }, { fx: 'godspeed', actorProxy: 'boss' }],
+  godspeed_kid: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'godspeedKidStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'godspeedKidStar1', at: 'boss' }],
   hunters_chain: ['D08_FORTRESS_COUNTER', { fx: 'eyeball', layer: 'back', at: 'hero' }, { fx: 'huntersChainStrike', opts: { g: 'cross', v: 3 } }, { fx: 'chainJudgment', actorProxy: 'boss' }],
   card_magician: ['D10_THEATRICAL_FINALE', { fx: 'confetti', layer: 'back', at: 'screen' }, { fx: 'cardMagicianStrike', opts: { g: 'cross', v: 3 } }, { fx: 'bungeeGum', actorProxy: 'boss' }],
-  levelling_farmer: ['D07_COLOSSAL_DROP', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'levellingFarmerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'jajanken' }],
+  levelling_farmer: ['D07_COLOSSAL_DROP', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'levellingFarmerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'levellingFarmerStar1', at: 'boss' }],
   chain_hunter: ['D09_SPEED_BLITZ', { fx: 'bleeding', palette: 'blood', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'chainHunterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'quinqueScythe', actorProxy: 'boss' }],
   spy_thorn: ['D03_IAIDO_DELAYED', { fx: 'cherryBlossoms', layer: 'back', at: 'screen' }, { fx: 'spyThornStrike', opts: { g: 'cross', v: 3 } }, { fx: 'thornNeedles' }],
   chainsaw_heart: ['D09_SPEED_BLITZ', { fx: 'rage', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'chainsawHeartStrike', opts: { g: 'cross', v: 3 } }, { fx: 'chainsawRev', actorProxy: 'boss' }],

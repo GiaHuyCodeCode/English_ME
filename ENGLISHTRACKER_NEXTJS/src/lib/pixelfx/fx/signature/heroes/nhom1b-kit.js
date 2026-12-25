@@ -1,6 +1,6 @@
 // What the group 1B pictures (main heroes and fan favourites) share: a few marks, and the way a picture is hung on a
 // hero's existing strike without changing how the other blows of that hero are swung.
-import { u, C, s, so, B, D, E, L, O, S as P, F, dances, sin, cos, PI, TAU, WHITE } from "./_kit.js";
+import { u, C, X, s, so, B, D, E, L, O, S as P, F, W, dances, sin, cos, PI, TAU, WHITE } from "./_kit.js";
 import { contact } from "./_blow.js";
 
 /** When an ordinary blow lands, as a share of its life. */
@@ -31,6 +31,18 @@ export const spike = (x, y, tx, ty, w, body, rim = C[0], lit) => {
   if (lit) L(x, y, tx, ty, lit);
 };
 
+/** A bare fist, knuckles towards dir, in skin so that no hero ramp can turn it into a box. */
+export const knuckle = (x, y, r, dir = 1) => W(x, y, r / 10, 0, () => {
+  P([[-13, -9], [3, -12], [11, -8], [11, 9], [3, 13], [-13, 10]], X.black);
+  P([[-11, -7], [2, -10], [8, -7], [8, 7], [2, 11], [-11, 8]], X.skin);
+  for (let i = 0; i < 4; i++) { D(9, -7 + i * 5, 3.4, X.black); D(9, -7 + i * 5, 2.2, X.skin); }
+  B(-6, 4, 4, 8, 5, X.black); B(-6, 4, 4, 8, 3, X.skin);
+}, 1, dir < 0);
+/** An open hand, fingers towards +x. */
+export const openHand = (x, y, r) => W(x, y, r / 10, 0, () => {
+  for (const [c, g] of [[X.black, 2], [X.skin, 0]]) { D(-4, 0, 7 + g, c); for (let i = 0; i < 4; i++) B(-2, -5 + i * 3.6, 10 - abs(i - 1.5) * 2, -9 + i * 6, 3.4 + g, c); B(-5, 4, 2, 12, 3.6 + g, c); }
+});
+
 /**
  * Gives a strike pictures of its own for some techniques ({ dance: name }); every other blow keeps the swung stroke it
  * had. The effect keeps its length, so the picture is played on the same clock as that stroke.
@@ -40,4 +52,5 @@ export function dress(strike, pictures, heaviest, seed) {
   strike.draw = (p, t, o) => (o.dance ? own.draw(p, t * k, o) : swing(p, t, o));
   strike.drawBack = (p, t, o) => { if (o.dance) own.drawBack(p, t * k, o); };
 }
+const { abs } = Math;
 export { u, sin, cos, PI, TAU, WHITE, so, E };

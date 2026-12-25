@@ -93,13 +93,13 @@ export const NINJA: Record<string, HeroIdentityData> = {
     source: { work, character: 'Hatake Kakashi' },
     techniques: [
       t('slashUp', 'WHITE LIGHT CHAKRA SABRE!', c('scarletSharinganStrike', { opts: { g: 'rise' } }), c('scarletSharinganMark')),
-      t('chidoriLance', 'RAIKIRI!', c('scarletSharinganStrike', { opts: { g: 'flat' } }), c('scarletSharinganMark'), c('electrified', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
-      t('slashDown', 'LIGHTNING HOUND!', c('scarletSharinganStrike', { opts: { g: 'fall' } }), c('scarletSharinganMark'), c('clawSwipe', { layer: 'back' })),
+      t('chidoriLance', 'RAIKIRI!', c('scarletSharinganStrike', { opts: { dance: 'raikiri' } }), c('scarletSharinganMark')),
+      t('slashDown', 'LIGHTNING HOUND!', c('scarletSharinganStrike', { opts: { dance: 'hound' } }), c('scarletSharinganMark')),
       t('quakeStomp', 'EARTH STYLE: MUD WALL!', c('scarletSharinganStrike', { opts: { g: 'low' } }), c('scarletSharinganMark'), c('earthSpike', { palette: 'earth', layer: 'back' })),
       t('aerialRave', 'SHARINGAN COPY BARRAGE!', c('scarletSharinganStrike', { opts: { g: 'cross' } }), c('scarletSharinganMark'), c('eyeball', { layer: 'back', at: 'hero' })),
       t('diveSlam', 'PURPLE LIGHTNING!', c('scarletSharinganStrike', { opts: { g: 'flurry' } }), c('scarletSharinganMark'), c('lightningStrike', { layer: 'back' })),
     ],
-    finisher: fin('KAMUI!', c('scarletSharinganStrike', { opts: { g: 'cross', v: 2 } }), c('scarletSharinganMark', { opts: { grow: 1 } }), c('blackHole', { fit: 0.7, layer: 'back' })),
+    finisher: fin('KAMUI!', c('scarletSharinganFinish'), c('kamui', { layer: 'back', fit: 0.72 }), c('scarletSharinganMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('rushJab', 'SILVER FANG RUSH!', c('scarletSharinganStrike', { opts: { g: 'back', v: 2 } }), c('scarletSharinganMark'), c('electrified', { layer: 'back' })),

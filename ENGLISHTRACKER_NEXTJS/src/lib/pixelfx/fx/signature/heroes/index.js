@@ -139,3 +139,6 @@ export const gravityHeroStar1 = first.gravity_hero.star1; export const gravityHe
 import { dressA } from "./nhom1b-a.js";
 export { heroAcademyStar1, heroAcademyFinish, titanHeirStar1, titanHeirFinish, blackCloverStar1, blackCloverFinish, azureBladeStar1, azureBladeFinish } from "./nhom1b-a.js";
 dressA(all);
+import { dressB } from "./nhom1b-b.js";
+export { levellingFarmerStar1, levellingFarmerFinish, abyssKingStar1, abyssKingFinish, scarletSharinganStar1, scarletSharinganFinish, godspeedKidStar1, godspeedKidFinish } from "./nhom1b-b.js";
+dressB(all);

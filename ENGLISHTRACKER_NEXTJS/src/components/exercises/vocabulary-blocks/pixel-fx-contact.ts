@@ -612,4 +612,9 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   blackCloverFinish: at(0, false, 0, 43),
   azureBladeStar1: at(0, false, 0, 41),
   azureBladeFinish: at(0, false, 0, 53),
+  levellingFarmerStar1: at(0, false, 0, 93),
+  levellingFarmerFinish: at(0, false, 0, 69),
+  abyssKingStar1: at(0, false, 0, 40),
+  scarletSharinganFinish: at(0, false, 0, 43),
+  godspeedKidStar1: at(0, false, 0, 42),
 };
