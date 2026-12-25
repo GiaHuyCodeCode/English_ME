@@ -86,6 +86,7 @@ export const PFX_MUZZLE: Readonly<Partial<Record<PixelFxId, FxMuzzle>>> = {
   frostDemonMaidStar1: m(-84, -70, undefined, 34),
   goddessHopeStar1: m(-113, -99, undefined, 34),
   inkPainterStar1: m(-66, -52, undefined, 34),
+  phoenixSaintStar1: m(-90, -72, undefined, 34),
   lycorisAceStar1: m(-78, -64, undefined, 34),
   // The redrawn beam finishers: the hero's own picture, sent from its hand.
   sunSaiyanFinish: m(-113, -99, undefined, 34),

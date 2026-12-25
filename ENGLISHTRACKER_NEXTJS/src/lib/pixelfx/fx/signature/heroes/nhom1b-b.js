@@ -1,5 +1,5 @@
 // Gon, Sukuna, Kakashi and Killua: a new first ultimate, a new finisher and two techniques each.
-import { u, C, h, X, s, so, si, up, B, L, D, E, O, S as P, G, W, F, Z, trail, puff, move, sin, cos, PI, abs, max, min, TAU, WHITE, clamp } from "./_kit.js";
+import { u, C, h, X, s, so, si, up, B, L, D, E, O, R, S as P, G, W, F, Z, trail, puff, move, sin, cos, PI, abs, max, min, TAU, WHITE, clamp } from "./_kit.js";
 import { HIT, contact, hush, thrown, roll, scar, swath } from "./_blow.js";
 import { IN, out, ring, spikes, strikeAt, orb, spike, dress, knuckle, openHand } from "./nhom1b-kit.js";
 
@@ -53,10 +53,10 @@ export const PICTURES = {
     },
   },
   abyssKing: {
-    // Cleave: one heavy cross, and the pieces do not stay where they were.
+    // Cleave: no swing is seen; a net of fine red cuts is simply there, then the squares between them slip apart.
     cleave: {
-      back: () => { const g = so(IN, IN + 0.1); F(out(0.54, 0.84), () => { const k = 12 * so(0.4, 0.7); for (const [an, d] of [[0, -1], [PI / 2, 1], [PI, 1], [-PI / 2, -1]]) { const m = an + PI / 4; P([[cos(m) * k, -4 + sin(m) * k], [cos(an) * 66 * g + cos(m) * k, -4 + sin(an) * 56 * g + sin(m) * k], [cos(an + PI / 2) * 66 * g + cos(m) * k, -4 + sin(an + PI / 2) * 56 * g + sin(m) * k]], d < 0 ? C[1] : C[0]); } }); },
-      front: () => { for (const [d, t] of [[1, 0.1], [-1, 0.18]]) { const g = so(t, t + 0.07), q = s(0.46, 0.66); if (g > 0 && q < 1) swath((k) => [d * (-54 + 108 * k), -48 + 88 * k], 13 * (1 - q), q * 0.5, g, X.black, X.red, X.wine, 10); if (g > 0) L(d * -54, -48, d * (-54 + 108 * g), -48 + 88 * g, WHITE); } strikeAt(0.26, 0, -4, 14, X.red); thrown(0.28, 12, -PI / 2, TAU, 66, (px, py, i, k) => spike(px, py, px + cos(i) * 8 * (1 - k), py + sin(i) * 8 * (1 - k), 2.6, i % 2 ? X.red : X.black), { y: -4 }); },
+      back: () => { const k = so(IN + 0.1, 0.56); if (u > IN) F(out(0.54, 0.82), () => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) R(-36 + i * 18 + (i - 1.5) * 12 * k, -42 + j * 17 + (j - 1.5) * 10 * k, 13, 12, (i % 2 ? C[1] : C[0])); }); },
+      front: () => { F(out(0.5, 0.76), () => { for (let i = 0; i < 5; i++) { const t = 0.08 + i * 0.012, x = -36 + i * 18, y = -42 + i * 17; if (u > t) { hairline(x - 10, -58, x + 10, 30, t, 3); hairline(-52, y - 6, 52, y + 6, t + 0.03, 3); } } }); contact(IN, 0, -8, 13); thrown(IN + 0.08, 16, -PI / 2, TAU, 70, (px, py, i, k) => spike(px, py, px + cos(i) * 8 * (1 - k), py + sin(i) * 8 * (1 - k), 2.6, i % 2 ? X.red : X.black), { y: -8 }); },
     },
     // World-cutting slash: one line across everything, and the two halves of the picture slide.
     worldcut: {
@@ -142,7 +142,7 @@ export const levellingFarmerFinish = move("levelling farmer finish", {
 
 export const abyssKingStar1 = move("abyss king star 1", {
   is: "Điện thờ mái cong mọc lên sau lưng boss với hàm răng há và cột sọ, rồi vô số đường cắt đan lưới phủ xuống", d: 1.3,
-  tell: () => { const g = so(0, 0.5); E(0, 26, 92 * g, 9 * g, X.wine); E(0, 26, 66 * g, 5 * g, C[0]); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) skull(d * (66 + (i % 2) * 7), 22 - i * 10 * so(0.3 + i * 0.08, 0.7 + i * 0.08), 5 * so(i * 0.1, 0.4 + i * 0.1)); },
+  tell: () => { const g = so(0, 0.5); E(0, 26, 92 * g, 9 * g, X.wine); E(0, 26, 66 * g, 5 * g, C[0]); F(0.85 * out(0.88, 1), () => shrine(0.15 + 0.4 * g)); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) skull(d * (66 + (i % 2) * 7), 22 - i * 10 * so(0.3 + i * 0.08, 0.7 + i * 0.08), 5 * so(i * 0.1, 0.4 + i * 0.1)); },
   back: () => { hush(up(0, 0.06, 0.68, 0.94), 98); F(out(0.74, 0.96), () => { E(0, 26, 92, 9, X.wine); shrine(0.5 + 0.5 * so(0, HIT)); }); },
   front: () => {
     for (let i = 0; i < 22; i++) { const t = HIT - 0.02 + i * 0.024, x = (h(i) - 0.5) * 120, y = -14 + (h(i + 3) - 0.5) * 64, an = h(i + 7) < 0.5 ? 0.5 + h(i + 9) * 0.5 : -0.5 - h(i + 9) * 0.5, l = 24 + 26 * h(i + 11); hairline(x - cos(an) * l, y - sin(an) * l, x + cos(an) * l, y + sin(an) * l, t, 3.4); }

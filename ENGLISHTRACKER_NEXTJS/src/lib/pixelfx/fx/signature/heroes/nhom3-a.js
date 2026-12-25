@@ -69,10 +69,10 @@ const clock = (x, y, r, hand, c = X.gold) => { if (r < 4) return; O(x, y, r, 4, 
 const roller = (x, y) => W(x, y, 1, 0, () => { P([[-42, -44], [34, -44], [40, -26], [-44, -26]], X.black); P([[-40, -42], [32, -42], [37, -28], [-42, -28]], X.gold); P([[-28, -62], [6, -62], [12, -44], [-30, -44]], X.black); P([[-25, -59], [4, -59], [8, -47], [-26, -47]], X.ice); L(-22, -57, -8, -57, WHITE); B(20, -44, 20, -58, 6, X.black); for (const [dx, r] of [[-24, 18], [28, 14]]) { D(dx, -r, r + 2, X.black); D(dx, -r, r, X.steel); O(dx, -r, r * 0.55, 2.4, X.iron); for (let i = 0; i < 4; i++) { const an = i * PI / 2 + u * 4; L(dx, -r, dx + cos(an) * r * 0.9, -r + sin(an) * r * 0.9, X.iron); } } });
 
 const world = {
-  // WRYYY: a rising backhand that tears the air in gold.
+  // WRYYY: the hand stands still, knives appear one by one in a ring round the target, then all of them go in at once.
   wry: {
-    back: () => { const g = up(0.06, IN, 0.6, 0.86); F(g, () => { for (let i = 0; i < 9; i++) { const x = -60 + i * 15; spike(x, 27, x + (i - 4) * 5, 27 - (40 + 36 * h(i)) * g, 6, i % 2 ? X.purple : X.black, X.black); } }); },
-    front: () => { const f = so(0.1, IN + 0.06), q = s(0.42, 0.66); if (f > 0 && q < 1) { swath((k) => [-52 + 78 * k, 30 - 74 * k * k - 10 * sin(k * PI)], 17 * (1 - q), q, f, X.gold, WHITE, X.black, 14); swath((k) => [-64 + 72 * k, 26 - 70 * k * k], 6 * (1 - q), q, f, X.purple, X.pink, X.black, 12); } strikeAt(IN, 0, -10, 14, X.gold); thrown(IN, 12, -1.1, 1.4, 90, (x, y, i, k) => knife(x, y, -1.1 + k * 7 + i, 0.7), { y: -10, fall: 80 }); },
+    back: () => { F(up(0, 0.08, 0.5, 0.76), () => { clock(0, -14, 52, -PI / 2, X.purple); }); hush(up(0, 0.06, 0.52, 0.8), 80); },
+    front: () => { const go = si(IN + 0.06, IN + 0.14); for (let i = 0; i < 14; i++) { const an = i * TAU / 14, t = 0.02 + i * 0.016, d = 56 - 46 * go; if (u > t && go < 1) knife(cos(an) * d * 1.25, -12 + sin(an) * d * 0.82, an + PI, 1.15); } strikeAt(IN + 0.14, 0, -12, 17, X.gold); thrown(IN + 0.16, 16, -PI / 2, TAU, 88, (x, y, i, k) => knife(x, y, k * 8 + i, 0.75), { y: -12, fall: 70 }); ring(IN + 0.15, 0, -12, 84, X.gold, 5); },
   },
   // Road Roller Da: a small one, dropped flat on the head, and the fists after it.
   roller: {
@@ -84,7 +84,7 @@ const world = {
 const dio = firstStar("time_sage", { by: "DIO" }, {
   seeds: 9110,
   tell: () => { // the clock of the world appears and its hand stops dead
-    const g = so(0, 0.3), k = up(0, 0.1, 0.88, 1), hand = -PI / 2 + TAU * 2 * so(0, 0.6); F(k, () => { clock(0, -34, 50 * g, hand); if (u > 0.6) { ring(0.6, 0, -34, 110, X.gold, 7); ring(0.66, 0, -34, 90, X.purple, 5); } });
+    const g = so(0, 0.3), k = up(0, 0.1, 0.88, 1), hand = -PI / 2 + TAU * 2 * so(0, 0.6); F(k, () => { clock(0, -34, 50 * g, hand); for (let i = 0; i < 10; i++) { const an = PI * 0.9 + i * PI * 1.2 / 9; if (u > 0.3 + i * 0.04) knife(cos(an) * 68, -20 + sin(an) * 50, an + PI, 1.1); } if (u > 0.6) { ring(0.6, 0, -34, 110, X.gold, 7); ring(0.66, 0, -34, 90, X.purple, 5); } });
   },
   ult: {
     is: "Thời gian ngưng: vòng vàng quét sân, một loạt dao treo quanh boss rồi xe lu rơi từ trời xuống nện một phát, bật nảy và dao đồng loạt lao vào", d: 1.1,

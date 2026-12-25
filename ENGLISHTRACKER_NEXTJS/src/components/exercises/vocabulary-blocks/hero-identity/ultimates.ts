@@ -33,7 +33,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   ki_master: ['D05_BEAM_OVERDRIVE', { fx: 'kiMasterStrike', opts: { dance: 'bigbang' }, layer: 'back', at: 'boss' }, { fx: 'kiMasterStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'kiMasterStar1', at: 'boss' }],
   pegasus_knight: ['D09_SPEED_BLITZ', { fx: 'pegasusKnightStrike', opts: { dance: 'rolling' }, layer: 'back', at: 'boss' }, { fx: 'pegasusKnightStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'pegasusKnightStar1', at: 'boss' }],
   dragon_emperor: ['D08_FORTRESS_COUNTER', { fx: 'dragonEmperorStrike', opts: { dance: 'excalibur' }, layer: 'back', at: 'boss' }, { fx: 'dragonEmperorStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'dragonEmperorStar1', at: 'boss' }],
-  phoenix_saint: ['D04_CRITTER_SWARM', { fx: 'phoenixSaintStrike', opts: { dance: 'phWing' }, layer: 'back', at: 'boss' }, { fx: 'phoenixSaintStrike', opts: { dance: 'illusion' }, at: 'boss', motion: 'static' }, { fx: 'phoenixWings' }],
+  phoenix_saint: ['D04_CRITTER_SWARM', { fx: 'phoenixSaintStrike', opts: { dance: 'phWing' }, layer: 'back', at: 'boss' }, { fx: 'phoenixSaintStrike', opts: { dance: 'illusion' }, at: 'boss', motion: 'static' }, { fx: 'phoenixSaintStar1', at: 'boss' }],
   moon_sailor: ['D10_THEATRICAL_FINALE', { fx: 'moonSailorStrike', opts: { dance: 'escalation' }, layer: 'back', at: 'boss' }, { fx: 'moonSailorStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'moonSailorStar1', at: 'boss' }],
 
   // 5. Ma Pháp Kỵ Sĩ Đoàn (knight)
@@ -78,7 +78,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   alchemy_princess: ['D08_FORTRESS_COUNTER', { fx: 'alchemyPrincessStrike', opts: { dance: 'kunai' }, layer: 'back', at: 'boss' }, { fx: 'alchemyPrincessStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'alchemyPrincessStar1', at: 'boss' }],
   stone_scientist: ['D08_FORTRESS_COUNTER', { fx: 'stoneScientistStrike', opts: { dance: 'flask' }, layer: 'back', at: 'boss' }, { fx: 'stoneScientistStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'stoneScientistStar1', at: 'boss' }],
   estate_engineer: ['D10_THEATRICAL_FINALE', { fx: 'estateEngineerStrike', opts: { dance: 'money' }, layer: 'back', at: 'boss' }, { fx: 'estateEngineerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'estateEngineerStar1', at: 'boss' }],
-  mecha_pilot: ['D05_BEAM_OVERDRIVE', { fx: 'mechaPilotStrike', opts: { dance: 'rise' }, layer: 'back', at: 'boss' }, { fx: 'mechaPilotStrike', opts: { dance: 'missiles' }, at: 'boss', motion: 'static' }, { fx: 'gigaDrill' }],
+  mecha_pilot: ['D05_BEAM_OVERDRIVE', { fx: 'mechaPilotStrike', opts: { dance: 'rise' }, layer: 'back', at: 'boss' }, { fx: 'mechaPilotStrike', opts: { dance: 'missiles' }, at: 'boss', motion: 'static' }, { fx: 'mechaPilotStar1', at: 'boss' }],
   greatest_builder: ['D06_CHRONO_GLITCH', { fx: 'greatestBuilderStrike', opts: { dance: 'radar' }, layer: 'back', at: 'boss' }, { fx: 'greatestBuilderStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'greatestBuilderStar1', at: 'boss' }],
   nano_murim: ['D06_CHRONO_GLITCH', { fx: 'nanoMurimStrike', opts: { dance: 'wire' }, layer: 'back', at: 'boss' }, { fx: 'nanoMurimStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'nanoMurimStar1', at: 'boss' }],
 
