@@ -730,8 +730,6 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   // Ordinary heroes, batch 2 (heroines/d2-*.js).
   beastTamerStar1: at(0, false, 0, 39),
   phoenixSaintStar1: at(0, false, 0, 53),
-  sproutGuardianFist: at(0, false, 0, 52),
-  beastTamerFangs: at(0, false, 0, 48),
   bloodFiendFinish: at(0, false, 0, 77),
   bloodFiendStar1: at(0, false, 0, 97),
   bloodFiendStrike: at(0, false, 0, 77),

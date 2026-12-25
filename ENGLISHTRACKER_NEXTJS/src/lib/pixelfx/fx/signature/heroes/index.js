@@ -191,4 +191,7 @@ export { heroHunterFinish, heroHunterStar1, frostFlameStar1, constellationWriter
 import { dressSix } from "./std-d6.js";
 export { inkPainterFinish, sawBerserkerFinish, solarFluxFinish, blastHeroFinish, esperChildFinish, steelVanguardFinish } from "./std-d6.js";
 dressSix(all);
-export * from "./b3.js";
+import { kibaDances, hashiramaDances } from "./b3.js";
+export { beastTamerStar1, beastTamerStar2, mechaPilotStar1, phoenixSaintStar1, phoenixSaintStar2, storyReaderStar2 } from "./b3.js";
+pictures(beastTamerStrike, kibaDances);
+pictures(sproutGuardianStrike, hashiramaDances);

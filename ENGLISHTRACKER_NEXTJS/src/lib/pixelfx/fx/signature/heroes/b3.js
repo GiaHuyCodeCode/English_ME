@@ -4,7 +4,7 @@ import { HIT, contact, hush, thrown, roll, scar, swath } from "./_blow.js";
 
 const out = (a, b) => 1 - s(a, b);
 const gone = (a, b, fn) => F(out(a, b), fn);
-const blow = (id, seed, d, is, back, front) => move(id, { is, d, back, front }, seed);
+const pair = (back, front) => ({ back, front });
 
 // ---- beast_tamer: Fang Over Fang. A spinning beast is a spindle of fur tufts with fangs and a red eye at the nose.
 /** Head at (x, y), body trailing back against `an`. tone 0 is the white hound, 1 is Kiba. */
@@ -24,9 +24,9 @@ const twister = (x, y, an, k, tone = 0) => W(x, y, k, an, () => {
 });
 /** The fur thrown off and the claw furrows left behind. */
 const fur = (t0, x, y, n, speed) => thrown(t0, n, -PI / 2, TAU, speed, (px, py, i, k) => B(px, py, px + 7 * cos(i + k * 8), py + 7 * sin(i + k * 8), 2.4, i % 3 ? X.bone : X.brown), { x, y, fall: 56 });
-const claws = (t0, x, y, dir) => { const g = so(t0, t0 + 0.07); if (g > 0) F(out(0.62, 0.86), () => { for (let i = 0; i < 4; i++) swath((q) => [x + dir * (-26 + 52 * q) + (i - 1.5) * 9, y - 28 + 48 * q * q], 4.4, 0, g, i % 2 ? X.bone : C[3], WHITE, X.wine, 9); }); };
+const claws = (t0, x, y, dir) => { const g = so(t0, t0 + 0.07); if (g > 0) F(out(0.62, 0.86), () => { for (let i = 0; i < 4; i++) swath((q) => [x + dir * (-26 + 52 * q) + (i - 1.5) * 9, y - 30 + 56 * q], 4.4, 0, g, i % 2 ? X.bone : C[3], WHITE, X.wine, 9); }); };
 
-export const beastTamerFangs = blow("beast_tamer fangs", 9301, 0.8, "Người và chó cuộn thành hai lốc lông có nanh, khoan chéo nhau qua mục tiêu",
+const beastTamerFangsArt = pair(
   () => { roll(0.3, 0, 7, 70, C[1], C[2]); gone(0.5, 0.7, () => { const f = si(0.04, 0.34); twister(-90 + 124 * f, -38 + 44 * f, 0.34, 0.95, 1); }); },
   () => { gone(0.56, 0.74, () => { const f = si(0.08, 0.34); twister(-96 + 130 * f, 18 - 34 * f, -0.26, 1.05, 0); }); contact(0.29, 0, -8, 14); claws(0.3, 0, -8, 1); claws(0.38, 0, -8, -1); fur(0.3, 0, -8, 18, 80); });
 export const beastTamerStar1 = move("beast_tamer star 1", {
@@ -88,15 +88,18 @@ export const phoenixSaintStar2 = move("phoenix_saint star 2", { is: "Phượng h
 // ---- sprout_guardian: three more shapes of Wood Release, so that its blows are not all one dragon.
 const trunk = (x0, y0, x1, y1, w) => { B(x0, y0, x1, y1, w + 3, C[0]); B(x0, y0, x1, y1, w, X.brown); L(x0 - w * 0.2, y0, x1 - w * 0.2, y1, X.straw); };
 const leaf = (x, y, an, len = 11) => petal(x, y, an, len, len * 0.36, X.leaf, X.green);
-export const sproutGuardianSpikes = blow("sprout_guardian spikes", 9311, 0.75, "Cọc gỗ nhọn có lá đâm xiên từ sàn lên, lần lượt từ trái sang",
+const sproutGuardianSpikesArt = pair(
   () => { roll(0.2, 0, 7, 70, X.brown, X.straw); gone(0.64, 0.86, () => { for (const [x, ht, t] of [[-30, 44, 0.1], [22, 56, 0.2], [44, 36, 0.26]]) { const g = so(t, t + 0.12); P([[x - 8, 26], [x + 7 - ht * 0.16 * g, 26 - ht * g], [x + 8, 26]], C[1]); } }); },
   () => { gone(0.62, 0.84, () => { for (let i = 0; i < 4; i++) { const x = -46 + i * 17, t = 0.05 + i * 0.05, g = so(t, t + 0.12), tx = x + 30 * g, ty = 26 - (36 + i * 9) * g; if (g > 0) { P([[x - 9, 27], [tx, ty], [x + 9, 27]], C[0]); P([[x - 6, 26], [tx, ty + 4], [x + 6, 26]], X.brown); L(x - 2, 24, tx, ty + 7, X.straw); leaf(x + 14 * g, 26 - (18 + i * 4) * g, -2.4); } } }); contact(0.26, 0, -10, 12); scar(0.1, -54, 40, 3); thrown(0.28, 12, -PI / 2, 3, 70, (x, y, i, k) => leaf(x, y, i + k * 8, 9), { y: -10 }); });
-export const sproutGuardianBind = blow("sprout_guardian bind", 9312, 0.8, "Hai thân cây mọc hai bên rồi quấn xoắn siết chặt quanh thân mục tiêu",
+const sproutGuardianBindArt = pair(
   () => { const g = so(0.02, 0.3); gone(0.68, 0.88, () => { for (let i = 0; i < 3; i++) { const y = 14 - i * 15; swath((q) => [cos(PI + PI * q) * 24, y + sin(PI + PI * q) * 6], 7, 0, so(0.18 + i * 0.07, 0.36 + i * 0.07), C[1], C[2], C[0], 14); } for (const d of [-1, 1]) trunk(d * 44, 27, d * 34, 27 - 56 * g, 11); }); roll(0.1, 0, 6, 60, X.brown, X.straw); },
   () => { gone(0.68, 0.88, () => { const squeeze = 1 - 0.18 * so(0.5, 0.62); for (let i = 0; i < 3; i++) { const y = 14 - i * 15, d = i % 2 ? -1 : 1, g = so(0.18 + i * 0.07, 0.36 + i * 0.07); swath((q) => [d * cos(q * PI) * -26 * squeeze, y + sin(q * PI) * 8 - 6 * q], 8, 0, g, X.brown, X.straw, C[0], 14); if (g > 0.9) { leaf(d * 26 * squeeze, y - 6, d > 0 ? -0.7 : -2.4, 13); } } }); contact(0.52, 0, -8, 11); thrown(0.53, 12, -PI / 2, TAU, 60, (x, y, i, k) => leaf(x, y, i + k * 9, 9), { y: -8 }); });
-export const sproutGuardianFist = blow("sprout_guardian fist", 9313, 0.75, "Bàn tay gỗ vân lớn vươn từ thân cây xiên, giáng nắm đấm xuống",
+const sproutGuardianFistArt = pair(
   () => { hush(up(0, 0.08, 0.5, 0.8), 70); roll(0.3, 0, 8, 80, X.brown, X.straw); },
   () => { const f = si(0.04, 0.3), x = -52 + 44 * f, y = -62 + 52 * f * f; gone(0.6, 0.82, () => { trunk(-96, 26, -72, -40, 17); trunk(-72, -40, x, y, 14); leaf(-72, -42, -2, 16); leaf(-60, -46, -1, 13); W(x + 6, y + 2, 1, 0.5, () => { R(-14, -16, 30, 32, C[0]); R(-12, -14, 26, 28, X.brown); for (let i = 0; i < 4; i++) { R(14, -14 + i * 7.2, 9, 6, C[0]); R(14, -13 + i * 7.2, 7, 4.4, X.straw); } L(-9, -6, 9, -6, C[0]); L(-9, 4, 9, 4, C[0]); }); }); contact(0.3, 6, -6, 15); scar(0.32, -34, 44, 4); thrown(0.31, 14, -PI / 2, 4, 80, (px, py, i, k) => (i % 2 ? leaf(px, py, i + k * 8, 10) : B(px, py, px + 8 * cos(i), py + 6, 3.4, X.brown)), { y: -6, fall: 70 }); });
+
+export const kibaDances = { over: beastTamerFangsArt };
+export const hashiramaDances = { spikes: sproutGuardianSpikesArt, bind: sproutGuardianBindArt, fist: sproutGuardianFistArt };
 
 // ---- story_reader: the water cradle that holds, rocks and then bursts.
 export const storyReaderStar2 = move("story_reader star 2", { is: "Nôi nước hai quai bọc kín mục tiêu, rồng nước nhỏ lượn quanh rồi kén vỡ thành sóng", d: 1.1, tell: () => {}, back: () => {}, front: () => {
