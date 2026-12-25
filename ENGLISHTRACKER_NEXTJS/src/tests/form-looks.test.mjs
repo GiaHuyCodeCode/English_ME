@@ -97,3 +97,13 @@ test('group 2B heroines do the same, and never hold a second long weapon', () =>
   const short = [undefined, 'paperback', 'trigger-grip', 'pocket-watch'];
   for (const id of HEROINES_B) for (const t of [1, 2, 3, 4]) assert.ok(short.includes(resolveTierOverride(id, t).weaponL), `${id} ★${t} off hand`);
 });
+
+const GROUP_3 = [
+  'steel_alchemist', 'pegasus_knight', 'time_sage', 'fire_fairy', 'stone_scientist', 'slime_king', 'time_leaper', 'tower_bam',
+  'mount_hua', 'reader_omniscient', 'card_captor', 'crimson_magus', 'king_of_knights', 'titania_knight', 'railgun_ace',
+];
+
+test('group 3 heroes change weapon shape and face over the stars, and hold one weapon only', () => {
+  checkWaifus(GROUP_3);
+  for (const id of GROUP_3) for (const t of [1, 2, 3, 4]) assert.equal(resolveTierOverride(id, t).weaponL, undefined, `${id} ★${t} off hand`);
+});
