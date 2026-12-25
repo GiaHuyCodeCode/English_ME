@@ -13,13 +13,14 @@ import blades from "./lead-blades.js";
 import brawl from "./lead-brawl.js";
 import { hero, firstStar, pictures } from "./_kit.js";
 import { alchemyPictures } from "./std-d3-alchemy.js";
+import { hunterPictures } from "./std-d3-hunter.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
 const all = { ...of(breathing), ...of(ninja), ...of(ki), ...of(arcane), ...of(forge), ...of(night), ...of(spire) };
 const first = Object.fromEntries(Object.entries(opening).map(([id, def]) => [id, firstStar(id, { ...breathing, ...ninja, ...ki, ...arcane, ...forge, ...night, ...spire }[id], def)]));
 // The twelve lead heroes draw their signature techniques as pictures; the rest of their blows keep the stroke.
 for (const [id, list] of Object.entries({ ...jump, ...blades, ...brawl })) pictures(all[id].strike, list);
-for (const [id, list] of Object.entries(alchemyPictures)) pictures(all[id].strike, list);
+for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures })) pictures(all[id].strike, list);
 
 export const waterBreatherMark = all.water_breather.mark; export const waterBreatherStrike = all.water_breather.strike; export const waterBreatherStar2 = all.water_breather.ultis[2]; export const waterBreatherStar3 = all.water_breather.ultis[3]; export const waterBreatherStar4 = all.water_breather.ultis[4];
 export const flamePillarMark = all.flame_pillar.mark; export const flamePillarStrike = all.flame_pillar.strike; export const flamePillarStar2 = all.flame_pillar.ultis[2]; export const flamePillarStar3 = all.flame_pillar.ultis[3]; export const flamePillarStar4 = all.flame_pillar.ultis[4];
@@ -156,3 +157,4 @@ import { dressC } from "./nhom1b-c.js";
 export { thunderRoninStar1, thunderRoninFinish, waterBreatherStar1, waterBreatherFinish, kiMasterStar1, kiMasterFinish } from "./nhom1b-c.js";
 dressC(all);
 export { alchemistFlameFinish, alchemistFlameStar1, nanoMurimStar1, alchemyPrincessFinish, alchemyPrincessStar1, mechaPilotFinish, estateEngineerFinish, estateEngineerStar1, greatestBuilderStar1 } from "./std-d3-alchemy.js";
+export { chainHunterFinish, chainHunterStar1, huntersChainFinish, huntersChainStar1, cardMagicianFinish, cardMagicianStar1, bombDevilFinish, bombDevilStar1 } from "./std-d3-hunter.js";
