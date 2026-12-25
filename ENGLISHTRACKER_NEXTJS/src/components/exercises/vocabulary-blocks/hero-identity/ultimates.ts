@@ -37,7 +37,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   moon_sailor: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', layer: 'back', at: 'screen' }, { fx: 'moonSailorStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'moonSailorStar1', at: 'boss' }],
 
   // 5. Ma Pháp Kỵ Sĩ Đoàn (knight)
-  black_clover: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', layer: 'back', at: 'hero' }, { fx: 'blackCloverStrike', opts: { g: 'cross', v: 3 } }, { fx: 'antiMagicSlash' }],
+  black_clover: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', layer: 'back', at: 'hero' }, { fx: 'blackCloverStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'blackCloverStar1', at: 'boss' }],
   wind_yuno: ['D02_DUAL_ELEMENT', { fx: 'wisp', layer: 'back', at: 'hero' }, { fx: 'windYunoStrike', opts: { g: 'cross', v: 3 } }, { fx: 'spiritDive' }],
   devil_hunter: ['D03_IAIDO_DELAYED', { fx: 'blackHole', layer: 'back', at: 'mid' }, { fx: 'devilHunterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'dimensionSlash' }],
   story_reader: ['D05_BEAM_OVERDRIVE', { fx: 'fishSchool', layer: 'back', at: 'mid' }, { fx: 'storyReaderStrike', opts: { g: 'cross', v: 3 } }, { fx: 'storyReaderStar1' }],
@@ -83,7 +83,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   nano_murim: ['D06_CHRONO_GLITCH', { fx: 'hologram', layer: 'back', at: 'screen' }, { fx: 'nanoMurimStrike', opts: { g: 'cross', v: 3 } }, { fx: 'netrunnerHack' }],
 
   // 12. Anh Hùng & Siêu Năng (academy + onepunch)
-  hero_academy: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'heroAcademyStrike', opts: { g: 'cross', v: 3 } }, { fx: 'detroitSmash', at: 'floor' }],
+  hero_academy: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'heroAcademyStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'heroAcademyStar1', at: 'boss' }],
   blast_hero: ['D07_COLOSSAL_DROP', { fx: 'jetpack', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'blastHeroStrike', opts: { g: 'cross', v: 3 } }, { fx: 'howitzerImpact' }],
   gravity_hero: ['D07_COLOSSAL_DROP', { fx: 'tractorBeam', layer: 'back', at: 'floor' }, { fx: 'gravityHeroStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'gravityHeroStar1', at: 'boss' }],
   frost_flame: ['D02_DUAL_ELEMENT', { fx: 'blizzardVortex', palette: 'ice', layer: 'back', at: 'floor' }, { fx: 'frostFlameStrike', opts: { g: 'cross', v: 3 } }, { fx: 'halfColdHalfHot', palette: 'ember' }],
@@ -127,12 +127,12 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   nano_demon: ['D06_CHRONO_GLITCH', { fx: 'scanner', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'nanoDemonStrike', opts: { g: 'cross', v: 3 } }, { fx: 'nanoCircuit' }],
 
   // 18. Kiếm Sĩ Huyền Thoại (blades + berserker)
-  azure_blade: ['D09_SPEED_BLITZ', { fx: 'haste', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'azureBladeStrike', opts: { g: 'cross', v: 3 } }, { fx: 'starburstStream', actorProxy: 'boss' }],
+  azure_blade: ['D09_SPEED_BLITZ', { fx: 'haste', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'azureBladeStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'azureBladeStar1', at: 'boss' }],
   aurora_valkyrie: ['D09_SPEED_BLITZ', { fx: 'featherBurst', layer: 'back', at: 'hero' }, { fx: 'auroraValkyrieStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mothersRosario' }],
   dungeon_farmer: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'dungeonFarmerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'dungeonFarmerStar1', at: 'boss' }],
   steel_vanguard: ['D03_IAIDO_DELAYED', { fx: 'rage', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'steelVanguardStrike', opts: { g: 'cross', v: 3 } }, { fx: 'dragonSlayer', actorProxy: 'boss' }],
   sky_scout: ['D09_SPEED_BLITZ', { fx: 'jetpack', palette: 'smoke', layer: 'back', at: 'hero' }, { fx: 'skyScoutStrike', opts: { g: 'cross', v: 3 } }, { fx: 'odmSpin' }],
-  titan_heir: ['D07_COLOSSAL_DROP', { fx: 'fog', layer: 'back', at: 'screen' }, { fx: 'titanHeirStrike', opts: { g: 'cross', v: 3 } }, { fx: 'rumbling' }],
+  titan_heir: ['D07_COLOSSAL_DROP', { fx: 'fog', layer: 'back', at: 'screen' }, { fx: 'titanHeirStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'titanHeirStar1', at: 'boss' }],
   shield_hero: ['D08_FORTRESS_COUNTER', { fx: 'divineShield', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'shieldHeroStrike', opts: { g: 'cross', v: 3 } }, { fx: 'shieldPrison', at: 'floor' }],
 
   // 19. Chòm Sao & Kịch Bản (stars)

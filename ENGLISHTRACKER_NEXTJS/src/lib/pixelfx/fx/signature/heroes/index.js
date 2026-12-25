@@ -134,3 +134,8 @@ export const boxerGhostStar1 = first.boxer_ghost.star1; export const boxerGhostF
 export const murimLogStar1 = first.murim_log.star1; export const murimLogFinish = first.murim_log.finish;
 export const unordinaryAceStar1 = first.unordinary_ace.star1; export const unordinaryAceFinish = first.unordinary_ace.finish;
 export const gravityHeroStar1 = first.gravity_hero.star1; export const gravityHeroFinish = first.gravity_hero.finish;
+
+// Group 1B (main heroes and fan favourites): pictures for a first ultimate, a finisher and two techniques each.
+import { dressA } from "./nhom1b-a.js";
+export { heroAcademyStar1, heroAcademyFinish, titanHeirStar1, titanHeirFinish, blackCloverStar1, blackCloverFinish, azureBladeStar1, azureBladeFinish } from "./nhom1b-a.js";
+dressA(all);

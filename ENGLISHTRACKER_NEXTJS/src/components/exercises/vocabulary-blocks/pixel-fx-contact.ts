@@ -605,4 +605,11 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   waterBreatherStrike: at(8, false),
   windYunoStar3: at(0, false, 0, 66),
   windYunoStar4: at(8, false, 0, 52),
+  heroAcademyStar1: at(0, false, 0, 64),
+  heroAcademyFinish: at(0, false, 0, 63),
+  titanHeirStar1: at(0, false, 0, 104),
+  blackCloverStar1: at(0, false, 0, 64),
+  blackCloverFinish: at(0, false, 0, 43),
+  azureBladeStar1: at(0, false, 0, 41),
+  azureBladeFinish: at(0, false, 0, 53),
 };
