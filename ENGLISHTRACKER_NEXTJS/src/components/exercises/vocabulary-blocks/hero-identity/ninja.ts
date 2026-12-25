@@ -150,7 +150,7 @@ export const NINJA: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashDown', 'SUPER BEAST IMITATING DRAWING!', c('inkPainterStrike', { opts: { g: 'fall' } }), c('inkPainterMark'), c('shadowTendrils', { fit: 0.6, layer: 'back' })),
       t('slashUp', 'INK SNAKES!', c('inkPainterStrike', { opts: { g: 'rise' } }), c('inkPainterMark'), c('vineWhip', { layer: 'back' })),
-      t('launcher', 'INK LIONS!', c('inkPainterStrike', { opts: { g: 'flat' } }), c('inkPainterMark'), c('clawSwipe', { layer: 'back' })),
+      t('launcher', 'INK LIONS!', c('inkPainterStrike', { opts: { g: 'flat' } }), c('inkPainterMark'), c('inkBeasts', { layer: 'back' })),
       t('phantomDash', 'INK MIST!', c('inkPainterStrike', { opts: { g: 'cross' } }), c('inkPainterMark')),
       t('spinSlash', 'INK BIRDS!', c('inkPainterStrike', { opts: { g: 'spin' } }), c('inkPainterMark'), c('bird', { layer: 'back', at: 'mid' })),
       t('diveSlam', 'INK SEAL!', c('inkPainterStrike', { opts: { g: 'low' } }), c('inkPainterMark'), c('hexSigil', { fit: 0.6, layer: 'back' })),

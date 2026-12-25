@@ -150,7 +150,7 @@ const notes = (t0, x, y, n, speed) => thrown(t0, n, -PI / 2, TAU, speed, (px, py
 const hae = {
   position: {
     back: () => { const g = so(0.04, 0.3), q = s(0.36, 0.66); if (q < 1) for (const [r, p0] of [[52, 0], [34, 2.6]]) swath((k) => { const an = p0 + k * 5.2 + u * 6; return [cos(an) * r, 4 + sin(an) * r * 0.34]; }, 10 * (1 - q), q, g, C[2], WHITE, C[1], 18); },
-    front: () => { const f = so(0.04, 0.3); F(1 - s(0.56, 0.76), () => rapier(...at(0, -6, 2.4 + 5 * f, 40), 2.4 + 5 * f + 1.6, 40)); contact(0.28, 0, -8, 13); burstLines(0.29, 0, -8, 8, 14, 42, X.gold); notes(0.3, 0, -8, 14, 56); },
+    front: () => { const f = so(0.04, 0.3); F(1 - s(0.56, 0.76), () => rapier(...at(0, -6, 0.3 + 2.9 * f, 40), 0.3 + 2.9 * f + 1.6, 40)); contact(0.28, 0, -8, 13); burstLines(0.29, 0, -8, 8, 14, 42, X.gold); notes(0.3, 0, -8, 14, 56); },
   },
   steel: {
     back: () => { const g = so(0.04, 0.28), q = s(0.34, 0.62); if (q < 1) for (const [y, w, d] of [[-26, 5, 0], [-8, 12, 0.03], [12, 6, 0.06]]) swath((k) => [-108 + 170 * k, y + 14 * sin(k * PI * 2 + y)], w * (1 - q), q, so(0.04 + d, 0.28 + d), C[2], C[3], C[1], 18); },
