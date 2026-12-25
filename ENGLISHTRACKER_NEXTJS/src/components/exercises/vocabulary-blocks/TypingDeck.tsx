@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { useFitText } from './useFitText';
-import { Check, Volume2 } from 'lucide-react';
+import { ArrowUp, Check, Lightbulb, Volume2 } from 'lucide-react';
 import type { TypingCard } from '@/lib/vocab-card';
 import { diffSpan, hintSteps, isAsking, letterCount, normalizeAnswer, type TypingState } from '@/lib/vocab-typing';
 import styles from './TypingDeck.module.css';
@@ -215,13 +215,13 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
   const canHint = (asking || state.step === 'wrong_hidden') && state.hint < hintSteps(card).length;
 
   return (
-    <form className={styles.deck} data-typing-deck="" onSubmit={(event) => { event.preventDefault(); onAction(); }}>
+    <form className={styles.deck} data-typing-deck="" data-has-panel={panel ? '' : undefined} onSubmit={(event) => { event.preventDefault(); onAction(); }}>
       <div ref={promptRef} className={styles.prompt}>
        <div>
         <div className={styles.head}>
           <p className={styles.meaning}>{card.meaning}</p>
           <button type="button" className={styles.listen} aria-label="Nghe lại" title="Nghe lại (Ctrl)" aria-keyshortcuts="Control" {...keepFocus(onListen)}>
-            <Volume2 size={22} aria-hidden="true" />
+            <Volume2 size={19} strokeWidth={2.1} aria-hidden="true" />
           </button>
         </div>
         <p className={styles.sentence} lang="en">
@@ -239,7 +239,7 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
        </div>
       </div>
 
-      <div className={styles.side}>
+      <div className={styles.side} data-has-panel={panel ? '' : undefined} data-empty={!panel && !canHint ? '' : undefined}>
         <div className={styles.live} aria-live="polite">
           {panel && (
             <div ref={panelRef} className={styles.panel} data-hint={canHint || undefined}>
@@ -253,7 +253,11 @@ export function TypingDeck({ card, state, value, inputRef, onChange, onAction, o
         </div>
         {canHint && (
           <button type="button" className={styles.hint} data-on-panel={panel ? '' : undefined} aria-keyshortcuts="ArrowUp" {...keepFocus(onHint)}>
-            Gợi ý <span aria-hidden="true">↑</span>
+            <Lightbulb className={styles.hintIcon} size={15} strokeWidth={2.2} aria-hidden="true" />
+            <span>{state.hint > 0 ? 'Gợi ý thêm' : 'Gợi ý'}</span>
+            <kbd className={styles.kbd} aria-hidden="true">
+              <ArrowUp size={11} strokeWidth={2.5} />
+            </kbd>
           </button>
         )}
       </div>
