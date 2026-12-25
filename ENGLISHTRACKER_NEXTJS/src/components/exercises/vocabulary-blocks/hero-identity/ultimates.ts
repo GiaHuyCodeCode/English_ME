@@ -161,7 +161,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   water_king_mage: ['D09_SPEED_BLITZ', { fx: 'ripples', layer: 'back', at: 'floor' }, { fx: 'waterKingMageStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'waterKingMageStar1', at: 'boss' }],
   auto_memory_doll: ['D06_CHRONO_GLITCH', { fx: 'fireflies', layer: 'back', at: 'floor' }, { fx: 'autoMemoryDollStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'autoMemoryDollStar1', at: 'boss' }],
   yorha_blade: ['D03_IAIDO_DELAYED', { fx: 'hologram', layer: 'back', at: 'floor' }, { fx: 'yorhaBladeStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'yorhaBladeStar1', at: 'boss' }],
-  cyborg_eighteen: ['D05_BEAM_OVERDRIVE', { fx: 'energyCore', layer: 'back', at: 'floor' }, { fx: 'plasmaShot' }, 'kiBeam'],
+  cyborg_eighteen: ['D05_BEAM_OVERDRIVE', { fx: 'energyCore', layer: 'back', at: 'floor' }, { fx: 'cyborgEighteenStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'cyborgEighteenStar1', at: 'boss' }],
   darling_pilot: ['D07_COLOSSAL_DROP', { fx: 'jetpack', layer: 'back', at: 'floor' }, { fx: 'darlingPilotStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'darlingPilotStar1', at: 'boss' }],
   phantom_sniper: ['D03_IAIDO_DELAYED', { fx: 'scanner', layer: 'back', at: 'floor' }, { fx: 'laserBolt' }, { fx: 'hecateSnipe', at: 'boss' }],
   imperial_apothecary: ['D04_CRITTER_SWARM', { fx: 'poisonCloud', layer: 'back', at: 'floor' }, { fx: 'imperialApothecaryStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'imperialApothecaryStar1', at: 'boss' }],
