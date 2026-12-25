@@ -168,6 +168,7 @@ let seed = 5200;
  */
 function dance(strike, def, own) {
   const play = (side) => own((o) => def.dances[o.dance][side]?.(o), 0.8), shown = (side) => sig(strike.meta.name, def.by, { d: strike.meta.duration }, play(side)).draw;
+  strike.meta.dances = Object.keys(def.dances);
   Object.assign(strike.meta, { duration: 0.8, size: [220, 170], origin: [110, 106] });
   // The heaviest of them, so that the measured cost holds for all.
   strike.meta.options.dance = def.heaviest;
@@ -245,6 +246,7 @@ export function pictures(strike, list) {
   const stroke = strike.draw, d = strike.meta.duration;
   const shown = (side) => sig(strike.meta.name, by, { d }, run((o) => list[o.dance]?.[side](o))).draw;
   const front = shown("front"), back = shown("back");
+  strike.meta.dances = [...new Set([...(strike.meta.dances ?? []), ...Object.keys(list)])];
   Object.assign(strike.meta, { size: [220, 170], origin: [110, 106] });
   strike.draw = (pp, t, o) => (list[o.dance] ? front : stroke)(pp, t, o);
   strike.drawBack = (pp, t, o) => { if (list[o.dance]) back(pp, t, o); };

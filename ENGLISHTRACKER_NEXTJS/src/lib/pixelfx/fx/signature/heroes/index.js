@@ -186,3 +186,8 @@ export { spiritMediumFinish, spiritMediumStar1, shadowSummonerStar1, voidReaperS
 export { towerClimberFinish, towerClimberStar1, towerRakFinish, spearHeroFinish, boxerGhostFinish, barbarianSurvivorStar1 } from "./std-d5-a.js";
 export { ironMonkFinish, flameBrawlerFinish, flameBrawlerStar1, dumplingChefStar1, dragonEmperorFinish, dragonEmperorStar1, phoenixSaintFinish } from "./std-d5-b.js";
 export { heroHunterFinish, heroHunterStar1, frostFlameStar1, constellationWriterStar1, unordinaryAceFinish } from "./std-d5-c.js";
+
+// The six heroes whose ordinary blows still had only the swung stroke: two techniques and a finisher each.
+import { dressSix } from "./std-d6.js";
+export { inkPainterFinish, sawBerserkerFinish, solarFluxFinish, blastHeroFinish, esperChildFinish, steelVanguardFinish } from "./std-d6.js";
+dressSix(all);

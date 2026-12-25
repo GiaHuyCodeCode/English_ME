@@ -1430,4 +1430,10 @@ export const PFX_COST_MS: Readonly<Record<keyof typeof PFX, number>> = {
   ironMonkFinish: 8.1,
   phoenixSaintFinish: 6.7,
   towerRakFinish: 3.9,
+  blastHeroFinish: 3.1,
+  esperChildFinish: 1.3,
+  inkPainterFinish: 0.8,
+  sawBerserkerFinish: 1.8,
+  solarFluxFinish: 2.2,
+  steelVanguardFinish: 1.9,
 };

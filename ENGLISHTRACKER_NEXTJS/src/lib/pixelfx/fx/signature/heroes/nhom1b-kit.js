@@ -49,6 +49,7 @@ export const openHand = (x, y, r) => W(x, y, r / 10, 0, () => {
  */
 export function dress(strike, pictures, heaviest, seed) {
   const own = dances(strike.meta.name, strike.meta.desc, pictures, heaviest, seed), swing = strike.draw, k = own.meta.duration / strike.meta.duration;
+  strike.meta.dances = [...new Set([...(strike.meta.dances ?? []), ...Object.keys(pictures)])];
   strike.draw = (p, t, o) => (o.dance ? own.draw(p, t * k, o) : swing(p, t, o));
   strike.drawBack = (p, t, o) => { if (o.dance) own.drawBack(p, t * k, o); };
 }

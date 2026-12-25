@@ -5,7 +5,6 @@ import { PFX, STRUCK_BY } from './pixel-fx-catalog';
 import { PFX_COST_MS } from './pixel-fx-cost';
 import { PFX_CONTACT, type FxContact } from './pixel-fx-contact';
 import { PFX_MUZZLE, type FxMuzzle } from './pixel-fx-muzzle';
-import { beamFinisherCues } from './hero-identity/long-range';
 import { HERO_TECHNIQUE_FX } from './hero-battle-fx';
 import { HERO_IDENTITY, heroKitAt, schoolOf, type FxCue } from './hero-identity/index';
 import { heroUltiAt } from './hero-identity/ulti-evolution';
@@ -877,7 +876,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
       admittedCue = false;
       try {
         const kit = heroKitAt(warriorId, at.ultiForm ?? 1);
-        const cues = kit && (finisher ? beamFinisherCues(warriorId, kit.finisher.cues) : kit.techniques.find((t) => t.move === move)?.cues);
+        const cues = kit && (finisher ? kit.finisher.cues : kit.techniques.find((t) => t.move === move)?.cues);
         if (cues) {
           const activeCues = cues.filter(
             (cue) => !(at.suppressTransitions && isTransitionMod(cue.fx, PFX[cue.fx])) && (heroMark || !PFX[cue.fx]?.meta?.tags?.includes('mark')),

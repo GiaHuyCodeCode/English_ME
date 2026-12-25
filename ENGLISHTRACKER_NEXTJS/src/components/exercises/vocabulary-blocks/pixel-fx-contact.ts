@@ -788,4 +788,8 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   towerClimberFinish: at(0, false, 0, 46),
   towerClimberStar1: at(0, false, 0, 112),
   towerRakFinish: at(0, false, 0, 108),
+  esperChildFinish: at(0, false, 0, 81),
+  sawBerserkerFinish: at(0, false, 0, 79),
+  solarFluxFinish: at(0, false, 0, 83),
+  steelVanguardFinish: at(0, false, 0, 116),
 };
