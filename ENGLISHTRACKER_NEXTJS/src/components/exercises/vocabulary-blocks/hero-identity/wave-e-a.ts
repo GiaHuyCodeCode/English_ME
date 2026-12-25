@@ -210,7 +210,7 @@ export const WAVE_E_A: Readonly<Record<string, HeroIdentityData>> = {
       t('slashFlat', 'SERPENT HAIR LASH!', c('snake'), c('stoneEmpressMark')),
       t('diveSlam', 'HEEL OF THE EMPRESS!', c('groundSlam', { at: 'floor' }), c('earthSpike'), c('stoneEmpressMark')),
     ],
-    finisher: fin('BOW BEFORE BEAUTY!', c('stoneEmpressFinish'), c('stoneEmpressMark', { opts: { grow: 1 } })),
+    finisher: fin('BOW BEFORE BEAUTY!', c('stoneEmpressFinish'), c('meroBeam', { layer: 'back', fit: 0.6 }), c('stoneEmpressMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('rushJab', 'SCATTERED HEARTS!', c('charmed', { layer: 'back', at: 'floor' }), c('arcaneMissiles', { at: 'hero' }), c('stoneEmpressMark')),
@@ -511,7 +511,7 @@ export const WAVE_E_A: Readonly<Record<string, HeroIdentityData>> = {
     school: 'machina',
     source: { work: 'NieR:Automata', character: '2B' },
     techniques: [
-      t('slashDown', 'BLACK BOX CUT!', c('yorhaBladeStrike', { opts: { dance: 'box' } }), c('yorhaBladeMark')),
+      t('slashDown', 'BLACK BOX CUT!', c('yorhaBladeStrike', { opts: { dance: 'box' } }), c('virtuousSlash', { layer: 'back', fit: 0.6 }), c('yorhaBladeMark')),
       t('rocketPunch', 'POD GRAPPLE!', c('yorhaBladeStrike', { opts: { dance: 'wire' } }), c('yorhaBladeMark')),
       t('spinSlash', 'HEELS ON STEEL!', c('ricochet'), c('scytheReap'), c('yorhaBladeMark')),
       t('launcher', 'LIGHT-FOOTED LAUNCH!', c('blinkOut', { at: 'floor' }), c('hologram', { layer: 'back', at: 'floor' }), c('yorhaBladeMark')),
@@ -571,7 +571,7 @@ export const WAVE_E_A: Readonly<Record<string, HeroIdentityData>> = {
       t('slashUp', 'HONEY ON EVERYTHING!', c('darlingPilotStrike', { opts: { dance: 'honey' } }), c('darlingPilotMark')),
       t('roundKick', 'STRAY CAT KICK!', c('clawSwipe'), c('darlingPilotMark')),
       t('launcher', 'LIFT-OFF!', c('jetpack'), c('meleeUppercut'), c('darlingPilotMark')),
-      t('slashFlat', 'LANCE BUTT!', c('ricochet'), c('darlingPilotMark')),
+      t('slashFlat', 'LANCE BUTT!', c('ricochet'), c('streliziaLance', { layer: 'back', fit: 0.6 }), c('darlingPilotMark')),
       t('diveSlam', 'KLAXON DIVE!', c('rocket', { at: 'hero', travel: true }), c('darlingPilotMark')),
     ],
     finisher: fin('FOUND YOU, DARLING!', c('darlingPilotFinish'), c('darlingPilotMark', { opts: { grow: 1 } })),

@@ -63,7 +63,7 @@ export const WAVE_E_B: Readonly<Record<string, HeroIdentityData>> = {
     school: 'archmage',
     source: { work: 'Sousou no Frieren', character: 'Frieren' },
     techniques: [
-      t('thrust', 'ORDINARY ATTACK SPELL!', c('arcaneBeam', { at: 'hero' }), c('eternalElfMark')),
+      t('thrust', 'ORDINARY ATTACK SPELL!', c('zoltraakRay', { at: 'hero' }), c('eternalElfMark')),
       t('slashFlat', 'GRIMOIRE PAGE!', c('eternalElfStrike', { opts: { dance: 'pages' } }), c('eternalElfMark')),
       t('slashDown', 'STAFF SWAT!', c('bluntHit'), c('eternalElfMark')),
       t('launcher', 'FLIGHT LESSON!', c('windTunnel'), c('eternalElfMark')),
@@ -483,7 +483,7 @@ export const WAVE_E_B: Readonly<Record<string, HeroIdentityData>> = {
     school: 'academy',
     source: { work: 'Certain Scientific Railgun', character: 'Misaka Mikoto' },
     techniques: [
-      t('thrust', 'ARCADE TOKEN!', c('railgunAceStrike', { opts: { dance: 'coin' } }), c('railgunAceMark')),
+      t('thrust', 'ARCADE TOKEN!', c('railgunAceStrike', { opts: { dance: 'coin' } }), c('coinRailgun', { layer: 'back', fit: 0.6 }), c('railgunAceMark')),
       t('roundKick', 'VENDING MACHINE KICK!', c('railgunAceStrike', { opts: { dance: 'vending' } }), c('railgunAceMark')),
       t('phantomDash', 'HAIR SPARK!', c('electrified'), c('railgunAceMark')),
       t('launcher', 'MAGNET LIFT!', c('tractorBeam'), c('railgunAceMark')),
@@ -684,7 +684,7 @@ export const WAVE_E_B: Readonly<Record<string, HeroIdentityData>> = {
       t('slashUp', 'HAND ON HEART!', c('charmed', { layer: 'back', at: 'floor' }), c('starlightIdolMark')),
       t('launcher', 'CALL AND RESPONSE!', c('soundScore'), c('starlightIdolMark')),
       t('phantomDash', 'CENTRE POSITION!', c('blinkIn', { at: 'floor' }), c('powerStar'), c('starlightIdolMark')),
-      t('diveSlam', 'FINAL POSE!', c('starFall'), c('starlightIdolMark')),
+      t('diveSlam', 'FINAL POSE!', c('starFall'), c('starlightIdol', { layer: 'back', fit: 0.6 }), c('starlightIdolMark')),
     ],
     finisher: fin('LOVE YOU, ALL OF YOU!', c('starlightIdolFinish'), c('starlightIdolMark', { opts: { grow: 1 } })),
     stars: [

@@ -13,7 +13,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
       t('aerialRave', 'CRIMSON LOTUS: EXPLODING FLAME BLADE!', c('fireFairyStrike', { opts: { g: 'cross' } }), c('fireFairyMark'), c('fireworkBurst', { fit: 0.5, layer: 'back' })),
       t('heelDrop', "FIRE DRAGON'S BRILLIANT FLAME!", c('fireFairyStrike', { opts: { g: 'back' } }), c('fireFairyMark'), c('fireball', { at: 'hero', travel: true, layer: 'back' })),
     ],
-    finisher: fin("FIRE DRAGON'S ROAR!", c('fireFairyFinish'), c('fireFairyMark', { opts: { grow: 1 } })),
+    finisher: fin("FIRE DRAGON'S ROAR!", c('fireFairyFinish'), c('fireDragonRoar', { at: 'hero', layer: 'back' }), c('fireFairyMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('thrust', 'FAIRY TAIL GUILD MARK!', c('fireFairyStrike', { opts: { g: 'low', v: 2 } }), c('fireFairyMark'), c('fireball', { layer: 'back' })),
@@ -202,7 +202,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'archmage',
     source: { work: 'Tensei Shitara Slime Datta Ken', character: 'Rimuru Tempest' },
     techniques: [
-      t('roundKick', 'PREDATOR!', c('slimeKingStrike', { opts: { g: 'back', dance: 'predator' } }), c('slimeKingMark')),
+      t('roundKick', 'PREDATOR!', c('slimeKingStrike', { opts: { g: 'back', dance: 'predator' } }), c('predator', { layer: 'back', fit: 0.55, actorProxy: 'boss' }), c('slimeKingMark')),
       t('rushJab', 'GREAT SAGE: ANALYSIS!', c('slimeKingStrike', { opts: { g: 'flurry' } }), c('slimeKingMark'), c('scanner', { at: 'boss', actorProxy: 'boss', layer: 'back' })),
       t('slashUp', 'BLACK FLAME!', c('slimeKingStrike', { opts: { g: 'rise' } }), c('slimeKingMark'), c('shadowFlames', { fit: 0.6, layer: 'back' })),
       t('launcher', 'BLACK LIGHTNING!', c('slimeKingStrike', { opts: { g: 'flat' } }), c('slimeKingMark'), c('lightningStrike', { layer: 'back' })),

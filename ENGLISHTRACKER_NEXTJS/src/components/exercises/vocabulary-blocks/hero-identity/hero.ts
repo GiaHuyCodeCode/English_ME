@@ -118,7 +118,7 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'onepunch',
     source: { work: 'One Punch Man', character: 'Saitama' },
     techniques: [
-      t('seriousPunch', 'SERIOUS PUNCH!', c('capedPuncherStrike', { opts: { g: 'flat' } }), c('capedPuncherMark')),
+      t('seriousPunch', 'SERIOUS PUNCH!', c('capedPuncherStrike', { opts: { g: 'flat' } }), c('seriousPunch', { layer: 'back', fit: 0.6 }), c('capedPuncherMark')),
       t('rushJab', 'CONSECUTIVE NORMAL PUNCHES!', c('capedPuncherStrike', { opts: { dance: 'barrage' } }), c('capedPuncherMark', { opts: { grow: 0.5 } })),
       t('thrust', 'NORMAL PUNCH!', c('capedPuncherStrike', { opts: { g: 'low' } }), c('capedPuncherMark'), c('critHit', { layer: 'back' })),
       t('roundKick', 'SERIOUS SIDE HOPS!', c('capedPuncherStrike', { opts: { dance: 'hops' } }), c('capedPuncherMark', { opts: { grow: 0.5 } })),

@@ -90,7 +90,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     school: 'berserker',
     source: { work: 'Attack on Titan', character: 'Levi Ackerman' },
     techniques: [
-      t('grappleSpin', 'ODM SPIN!', c('skyScoutStrike', { opts: { dance: 'spin' } }), c('skyScoutMark', { opts: { grow: 0.5 } })),
+      t('grappleSpin', 'ODM SPIN!', c('skyScoutStrike', { opts: { dance: 'spin' } }), c('odmSpin', { layer: 'back', fit: 0.55 }), c('skyScoutMark', { opts: { grow: 0.5 } })),
       t('slashFlat', 'NAPE CUT!', c('skyScoutStrike', { opts: { g: 'low' } }), c('skyScoutMark')),
       t('thrust', 'THUNDER SPEAR!', c('skyScoutStrike', { opts: { dance: 'spear' } }), c('skyScoutMark', { opts: { grow: 0.5 } })),
       t('launcher', 'HUMANITY\'S STRONGEST!', c('skyScoutStrike', { opts: { g: 'rise' } }), c('skyScoutMark'), c('haste', { at: 'hero', actorProxy: 'hero', fit: 0.5, layer: 'back' })),
@@ -148,7 +148,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashFlat', 'AIR STRIKE SHIELD!', c('shieldHeroStrike', { opts: { g: 'flat' } }), c('shieldHeroMark')),
       t('rushJab', 'SHIELD BASH!', c('shieldHeroStrike', { opts: { g: 'flurry' } }), c('shieldHeroMark'), c('shieldBlock', { at: 'hero', actorProxy: 'hero', layer: 'back' })),
-      t('thrust', 'SHIELD PRISON!', c('shieldHeroStrike', { opts: { g: 'low', dance: 'prison' } }), c('shieldHeroMark')),
+      t('thrust', 'SHIELD PRISON!', c('shieldHeroStrike', { opts: { g: 'low', dance: 'prison' } }), c('shieldPrison', { at: 'floor', layer: 'back' }), c('shieldHeroMark')),
       t('quakeStomp', 'SECOND SHIELD!', c('shieldHeroStrike', { opts: { g: 'cross' } }), c('shieldHeroMark'), c('curse', { at: 'boss', actorProxy: 'boss', fit: 0.55, layer: 'back' })),
       t('aerialRave', 'CHANGE SHIELD!', c('shieldHeroStrike', { opts: { g: 'back' } }), c('shieldHeroMark'), c('rage', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
       t('heelDrop', 'IRON MAIDEN!', c('shieldHeroStrike', { opts: { g: 'rise', dance: 'maiden' } }), c('shieldHeroMark')),
