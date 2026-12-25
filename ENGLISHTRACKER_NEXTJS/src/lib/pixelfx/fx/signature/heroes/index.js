@@ -134,3 +134,14 @@ export const boxerGhostStar1 = first.boxer_ghost.star1; export const boxerGhostF
 export const murimLogStar1 = first.murim_log.star1; export const murimLogFinish = first.murim_log.finish;
 export const unordinaryAceStar1 = first.unordinary_ace.star1; export const unordinaryAceFinish = first.unordinary_ace.finish;
 export const gravityHeroStar1 = first.gravity_hero.star1; export const gravityHeroFinish = first.gravity_hero.finish;
+// Wave 3 fan-favorite superstars: redrawn Star 1 ultimates and finishers.
+export const waterBreatherStar1 = first.water_breather.star1; export const waterBreatherFinish = first.water_breather.finish;
+export const sunBreathStar1 = first.sun_breath.star1; export const sunBreathFinish = first.sun_breath.finish;
+export const thunderRoninStar1 = first.thunder_ronin.star1; export const thunderRoninFinish = first.thunder_ronin.finish;
+export const rubberCaptainStar1 = first.rubber_captain.star1; export const rubberCaptainFinish = first.rubber_captain.finish;
+export const threeSwordStar1 = first.three_sword.star1; export const threeSwordFinish = first.three_sword.finish;
+export const soulSwordsmanStar1 = first.soul_swordsman.star1; export const soulSwordsmanFinish = first.soul_swordsman.finish;
+export const infinitySorcererStar1 = first.infinity_sorcerer.star1; export const infinitySorcererFinish = first.infinity_sorcerer.finish;
+export const soloMonarchStar1 = first.solo_monarch.star1; export const soloMonarchFinish = first.solo_monarch.finish;
+export const nineTailsStar1 = first.nine_tails.star1; export const nineTailsFinish = first.nine_tails.finish;
+export const sunSaiyanStar1 = first.sun_saiyan.star1; export const sunSaiyanFinish = first.sun_saiyan.finish;

@@ -586,6 +586,433 @@ export default {
       },
     },
   },
+
+  // Wave 3 Fan-Favorite Superstars: 4-beat Star 1 ultimates (tell -> hush -> hit -> aftermath) and bespoke finishers.
+  water_breather: {
+    tell: () => {
+      const g = so(0, 0.7);
+      E(0, 24, 84 * g, 10 * g, C[1]); oval(0, 24, 52 * g, 6 * g, C[3]); oval(0, 24, 24 * g, 3 * g, WHITE);
+    },
+    ult: {
+      is: "Mặt hồ lặng phản chiếu phủ kín sàn, đứng im một nhịp rồi năm đường cắt nước xanh mảnh xé toạc không gian quanh boss", d: 1.0,
+      back: () => {
+        hush(up(0, 0.1, 0.46, 0.88));
+        const g = so(HIT, HIT + 0.18);
+        F(1 - s(0.68, 0.94), () => {
+          E(0, 24, 92 * g, 11 * g, C[1]); oval(0, 24, 72 * g, 7 * g, C[3]);
+          for (const d of [-1, 1]) {
+            P([[d * 34 * g, 24], [d * 68 * g, 24], [d * 56 * g, -44 * g], [d * 38 * g, -22 * g]], C[2]);
+            D(d * 56 * g, -44 * g, 6 * g, WHITE);
+          }
+        });
+        roll(HIT + 0.04, 0, 6, 86, C[3], WHITE);
+      },
+      front: () => {
+        for (let i = 0; i < 5; i++) {
+          const t = HIT - 0.08 + i * 0.032, y = -34 + i * 14;
+          cut([-88, y], [0, y + (i % 2 ? 7 : -7)], [88, y], 7, so(t, t + 0.08), s(t + 0.2, t + 0.42), i % 2 ? C[2] : C[3], C[0], WHITE);
+        }
+        contact(HIT, 0, -4, 15);
+        thrown(HIT, 12, -PI / 2, 4.8, 76, (x, y, i, g) => D(x, y, 3.2 * (1 - g), i % 2 ? WHITE : C[3]), { fall: 62, y: 0 });
+      },
+    },
+    fin: {
+      is: "Mười một thức Tĩnh Lặng: mặt nước phẳng đứng yên rồi cắt ngang một đường xanh trắng duy nhất", d: 0.76,
+      back: () => {
+        const g = so(0.04, 0.36);
+        F(1 - s(0.68, 0.94), () => { E(0, 24, 90 * g, 10 * g, C[1]); oval(0, 24, 60 * g, 6 * g, WHITE); });
+      },
+      front: () => {
+        cut([-92, -6], [0, -10], [92, -6], 11, so(0.04, 0.24), s(0.44, 0.78), C[2], C[0], WHITE);
+        contact(0.24, 0, -6, 17);
+        thrown(0.24, 12, -PI / 2, 4.4, 72, (x, y, i, g) => D(x, y, 3.2 * (1 - g), i % 2 ? WHITE : C[3]), { fall: 60 });
+      },
+    },
+  },
+
+  sun_breath: {
+    tell: () => {
+      const g = so(0, 0.75);
+      D(0, -14, 34 * g, X.red, 0.7); O(0, -14, 40 * g, 4, X.gold);
+    },
+    ult: {
+      is: "Quầng mặt trời đỏ mọc sau lưng, rồng lửa Hinokami uốn thành nhẫn mười hai nhịp rồi nén nổ tại tâm", d: 1.05,
+      back: () => {
+        hush(up(0, 0.1, 0.48, 0.88));
+        const g = so(HIT, HIT + 0.2);
+        F(1 - s(0.7, 0.95), () => {
+          D(0, -12, 54 * g, X.red); D(0, -12, 38 * g, X.orange); D(0, -12, 22 * g, X.gold);
+          for (let i = 0; i < 12; i++) flame(...at(0, -12, i * TAU / 12 + u * 2, 54 * g), 18, 0.25);
+        });
+        roll(HIT + 0.04, 0, 10, 92, X.red, X.gold);
+      },
+      front: () => {
+        const f = so(0, 0.34), q = s(0.44, 0.78);
+        swath((k) => at(0, -6, -PI * 1.1 + k * TAU * 1.25, 44), 17, q, f, X.orange, WHITE, X.red, 22);
+        contact(HIT, 0, -6, 19);
+        thrown(HIT, 18, -PI / 2, 5.8, 86, (x, y, i, g) => D(x, y, 4 * (1 - g), i % 2 ? X.gold : X.red), { fall: 36 });
+      },
+    },
+    fin: {
+      is: "Hỏa Thần Khúc: vòng lửa mặt trời liền nét chẻ đôi màn đêm", d: 0.78,
+      back: () => {
+        const g = so(0.04, 0.38);
+        F(1 - s(0.68, 0.94), () => { D(0, -10, 48 * g, X.red, 0.7); O(0, -10, 56 * g, 5, X.gold); });
+      },
+      front: () => {
+        swath((k) => [-94 + 188 * k, -6 + 18 * sin(k * PI)], 17, s(0.44, 0.78), so(0, 0.26), X.orange, WHITE, X.red, 18);
+        contact(0.26, 0, -6, 20);
+        thrown(0.26, 16, -PI / 2, 5.4, 82, (x, y, i, g) => D(x, y, 3.8 * (1 - g), i % 2 ? X.gold : X.orange), { fall: 34 });
+      },
+    },
+  },
+
+  thunder_ronin: {
+    tell: () => {
+      const g = so(0, 0.7);
+      Z(-88, 22, 12, 14, 9, (u * 20) | 0, g, X.gold);
+      O(-48, 16, 16 * g, 2.5, WHITE);
+    },
+    ult: {
+      is: "Hạ thấp thế rút kiếm trong im lặng rồi Rồng Sét vàng Honoikazuchi xé đôi sân đấu thành chớp trắng", d: 0.95,
+      back: () => {
+        hush(up(0, 0.08, 0.44, 0.86));
+        const g = so(HIT, HIT + 0.16);
+        F(1 - s(0.66, 0.92), () => {
+          for (let i = 0; i < 8; i++) Z(-88 + i * 24, -84, -76 + i * 22, 26, 14, i + ((u * 24) | 0), g, i % 2 ? X.gold : X.orange);
+        });
+        roll(HIT + 0.04, 0, 10, 96, X.orange, X.gold);
+      },
+      front: () => {
+        const pts = [[-96, 10], [-28, -28], [26, 16], [-18, -12], [96, -8]];
+        for (let i = 0; i < pts.length - 1; i++) {
+          B(...pts[i], ...pts[i + 1], 14 * (1 - s(0.46, 0.8)), X.gold);
+          B(...pts[i], ...pts[i + 1], 5 * (1 - s(0.46, 0.8)), WHITE);
+        }
+        contact(HIT, 0, -4, 20);
+        thrown(HIT, 20, 0, 3.2, 92, (x, y, i, g) => B(x, y, x + 6 * cos(i), y + 6 * sin(i), max(1, 2.8 * (1 - g)), i % 2 ? WHITE : X.gold), { fall: 14 });
+      },
+    },
+    fin: {
+      is: "Tích Tịch Nhất Thiểm — Thần Tốc: một vệt sét vàng ngang xé màn tối", d: 0.72,
+      back: () => {
+        const g = so(0.04, 0.34);
+        F(1 - s(0.66, 0.92), () => { for (let i = 0; i < 6; i++) Z(-74 + i * 28, -72, -62 + i * 24, 24, 10, i + ((u * 24) | 0), g, X.orange); });
+      },
+      front: () => {
+        B(-96, -4, 96, -4, 16 * (1 - s(0.42, 0.76)), X.gold);
+        B(-96, -4, 96, -4, 6 * (1 - s(0.42, 0.76)), WHITE);
+        contact(0.2, 0, -4, 20);
+        thrown(0.2, 18, 0, 2.6, 88, (x, y, i, g) => D(x, y, 3.2 * (1 - g), i % 2 ? WHITE : X.gold), { fall: 14 });
+      },
+    },
+  },
+
+  rubber_captain: {
+    tell: () => {
+      const g = so(0, 0.72);
+      for (let i = 0; i < 4; i++) puff(-54 + i * 36, 12 - 20 * g, 11 + 4 * g, WHITE, X.pink);
+    },
+    ult: {
+      is: "Mây trắng Nika cuộn trên cao, nắm đấm Bajrang bọc Haki đen đỏ giáng xuống trên đầu boss nổ sóng sét Bá Vương", d: 1.05,
+      back: () => {
+        hush(up(0, 0.1, 0.48, 0.88));
+        const g = so(HIT, HIT + 0.18);
+        F(1 - s(0.7, 0.94), () => {
+          for (let i = 0; i < 6; i++) puff(-75 + i * 30, -76 + 5 * sin(i + u * 8), 14 * g, WHITE, C[3]);
+          O(0, -6, 56 * g, 5, X.red);
+          O(0, -6, 40 * g, 3, X.black);
+        });
+        roll(HIT + 0.04, 0, 6, 88, C[1], WHITE);
+      },
+      front: () => {
+        const f = si(0, HIT), y = -96 + 76 * f;
+        F(1 - s(0.64, 0.9), () => {
+          B(0, -118, 0, y - 14, 22, X.black);
+          D(0, y, 24, X.black); D(0, y, 18, X.wine);
+          O(0, y, 26, 3.5, X.red);
+        });
+        contact(HIT, 0, -4, 18);
+        thrown(HIT, 12, -PI / 2, 5.2, 82, (x, Y, i, g) => B(x, Y, x + 6 * cos(i), Y + 6 * sin(i), max(1, 2.5 * (1 - g)), i % 2 ? X.red : X.gold), { fall: 18 });
+      },
+    },
+    fin: {
+      is: "Haki Bá Vương: ba vòng sóng đỏ đen nổ bung quét sạch màn hình", d: 0.78,
+      back: () => {
+        const g = so(0.04, 0.4);
+        F(1 - s(0.68, 0.94), () => { for (let i = 0; i < 3; i++) O(0, -6, (22 + i * 22) * g, 5, i % 2 ? X.red : X.black); });
+      },
+      front: () => {
+        const g = so(0, 0.34);
+        O(0, -6, 64 * g, 6, X.red);
+        contact(0.24, 0, -6, 18);
+        thrown(0.24, 12, -PI / 2, 5.4, 80, (x, y, i, k) => B(x, y, x + 6 * cos(i), y + 6 * sin(i), max(1, 2.4 * (1 - k)), X.red), { fall: 18 });
+      },
+    },
+  },
+
+  three_sword: {
+    tell: () => {
+      const g = so(0, 0.7);
+      O(0, -8, 42 * g, 3, C[2]);
+      for (let i = 0; i < 3; i++) B(-14 + i * 14, -44, -14 + i * 14, 14 * g, 2.5, i === 1 ? WHITE : C[2]);
+    },
+    ult: {
+      is: "Bóng chín tay Asura mở vòng lục hỏa sau lưng, năm đường kiếm lục đen cắt chéo giữ rõ tâm boss", d: 1.0,
+      back: () => {
+        hush(up(0, 0.1, 0.46, 0.88));
+        const g = so(HIT, HIT + 0.18);
+        F(1 - s(0.7, 0.94), () => {
+          O(0, -10, 52 * g, 6, C[2]);
+          for (let i = 0; i < 4; i++) flame(-48 + i * 32, 24, 34 * g, 0.15);
+        });
+        roll(HIT + 0.04, 0, 6, 86, X.black, C[2]);
+      },
+      front: () => {
+        for (let i = 0; i < 5; i++) {
+          const an = i * PI / 5, t = HIT - 0.04 + i * 0.022;
+          cut(at(0, -6, an + PI, 82), at(0, -6, an + 1.5, 10), at(0, -6, an, 82), 8, so(t, t + 0.1), s(t + 0.24, t + 0.46), i % 2 ? X.black : C[2], C[2], WHITE);
+        }
+        contact(HIT, 0, -6, 18);
+        thrown(HIT, 14, -PI / 2, 5.6, 82, (x, y, i, g) => B(x, y, x + 6 * cos(i), y + 6 * sin(i), max(1, 2.5 * (1 - g)), i % 2 ? WHITE : C[2]), { fall: 18 });
+      },
+    },
+    fin: {
+      is: "Asura Nhất Vụ Ngân: chín tia lục quang xuyên tâm", d: 0.76,
+      back: () => {
+        const g = so(0.04, 0.36);
+        F(1 - s(0.68, 0.94), () => { O(0, -6, 54 * g, 5, C[2]); });
+      },
+      front: () => {
+        cut([-90, -36], [0, -6], [90, 28], 12, so(0, 0.24), s(0.44, 0.78), X.black, C[2], C[3]);
+        cut([90, -36], [0, -6], [-90, 28], 12, so(0.04, 0.28), s(0.46, 0.8), X.black, C[2], WHITE);
+        contact(0.26, 0, -6, 18);
+        thrown(0.26, 12, -PI / 2, 5.4, 80, (x, y, i, g) => D(x, y, 3.2 * (1 - g), i % 2 ? WHITE : C[2]), { fall: 18 });
+      },
+    },
+  },
+
+  soul_swordsman: {
+    tell: () => {
+      const g = so(0, 0.72);
+      R(-18 * g, -90, 36 * g, 114, X.black, 0.65);
+      O(0, -8, 34 * g, 3, X.red);
+    },
+    ult: {
+      is: "Mugetsu: cả sân đấu chìm vào bóng tối, một nhát trăng đen viền đỏ chẻ dọc bầu trời", d: 1.05,
+      back: () => {
+        hush(up(0, 0.1, 0.5, 0.9));
+        const g = so(HIT, HIT + 0.2);
+        F(1 - s(0.72, 0.96), () => {
+          R(-104, -92, 208, 118, X.black, 0.72 * g);
+          D(0, -14, 52 * g, X.wine, 0.6);
+        });
+        roll(HIT + 0.04, 0, 10, 96, X.black, X.red);
+      },
+      front: () => {
+        const f = si(0, HIT);
+        F(1 - s(0.62, 0.9), () => {
+          B(0, -96, 0, -96 + 124 * f, 26, X.black);
+          B(0, -96, 0, -96 + 124 * f, 10, X.red);
+          B(0, -96, 0, -96 + 124 * f, 3.5, WHITE);
+        });
+        contact(HIT, 0, -4, 21);
+        thrown(HIT, 20, -PI / 2, 5.8, 88, (x, y, i, g) => B(x, y, x + 7 * cos(i), y + 7 * sin(i), max(1, 2.8 * (1 - g)), i % 2 ? X.red : WHITE), { fall: 14 });
+      },
+    },
+    fin: {
+      is: "Nguyệt Nha Thập Tự Trùng: sóng trăng đen đỏ chữ thập", d: 0.78,
+      back: () => {
+        const g = so(0.04, 0.38);
+        F(1 - s(0.7, 0.94), () => { D(0, -10, 52 * g, X.black, 0.8); O(0, -10, 58 * g, 5, X.red); });
+      },
+      front: () => {
+        swath((k) => [-94 + 188 * k, -6], 18, s(0.46, 0.8), so(0, 0.24), X.black, X.red, X.red, 18);
+        swath((k) => [0, -76 + 114 * k], 16, s(0.48, 0.82), so(0.04, 0.28), X.gold, WHITE, X.black, 16);
+        contact(0.26, 0, -6, 21);
+        thrown(0.26, 18, -PI / 2, 5.8, 86, (x, y, i, g) => D(x, y, 3.6 * (1 - g), i % 2 ? X.red : X.black), { fall: 14 });
+      },
+    },
+  },
+
+  infinity_sorcerer: {
+    tell: () => {
+      const g = so(0, 0.75), d = 56 * (1 - g * 0.65);
+      D(-d, -8, 12 * g, X.blue); D(d, -8, 12 * g, X.red);
+      O(0, -8, 22 * g, 2.5, X.ice);
+    },
+    ult: {
+      is: "Thương xanh và Hách đỏ trôi chậm hòa làm một, nổ thành Tử quang xóa sạch đường thẳng", d: 1.05,
+      back: () => {
+        hush(up(0, 0.1, 0.5, 0.9));
+        const g = so(HIT, HIT + 0.2);
+        F(1 - s(0.72, 0.96), () => {
+          D(0, -10, 58 * g, X.black, 0.8);
+          for (let i = 0; i < 6; i++) petal(0, -10, i * PI / 3 + u, 66 * g, 11, X.ice, WHITE);
+        });
+      },
+      front: () => {
+        const f = si(0, HIT);
+        F(1 - s(0.64, 0.9), () => {
+          B(-98, -6, -98 + 200 * f, -6, 28, X.purple);
+          B(-98, -6, -98 + 200 * f, -6, 12, WHITE);
+        });
+        contact(HIT, 0, -6, 22);
+        thrown(HIT, 20, -PI / 2, 6.0, 88, (x, y, i, g) => D(x, y, 3.8 * (1 - g), i % 2 ? WHITE : X.purple), { fall: 10 });
+      },
+    },
+    fin: {
+      is: "Hư Thức: Tử — cầu tím khổng lồ nén chặt rồi nuốt trọn mục tiêu", d: 0.78,
+      back: () => {
+        const g = so(0.04, 0.38);
+        F(1 - s(0.7, 0.94), () => { D(-44 * (1 - g), -10, 18, X.blue); D(44 * (1 - g), -10, 18, X.red); });
+      },
+      front: () => {
+        const g = so(0, 0.34);
+        D(0, -6, 30 * g, X.purple); D(0, -6, 15 * g, WHITE);
+        contact(0.28, 0, -6, 21);
+        thrown(0.28, 18, -PI / 2, 5.8, 86, (x, y, i, g) => D(x, y, 3.8 * (1 - g), i % 2 ? X.purple : X.ice), { fall: 10 });
+      },
+    },
+  },
+
+  solo_monarch: {
+    tell: () => {
+      const g = so(0, 0.75);
+      E(0, 24, 96 * g, 12 * g, X.black);
+      for (let i = -2; i <= 2; i++) { D(i * 28 - 2, 16, 2.2 * g, X.blue); D(i * 28 + 2, 16, 2.2 * g, X.blue); }
+    },
+    ult: {
+      is: "ARISE! Biển bóng tím đen tràn sân, hàng chục đôi mắt xanh sáng rực rồi cả quân đoàn đồng loạt lao xuyên", d: 1.05,
+      back: () => {
+        hush(up(0, 0.1, 0.48, 0.88));
+        const g = so(HIT, HIT + 0.18);
+        F(1 - s(0.72, 0.96), () => {
+          E(0, 24, 102 * g, 14 * g, X.black);
+          for (let i = -3; i <= 3; i++) {
+            const x = i * 26;
+            R(x - 7, 24 - 46 * g, 14, 46 * g, X.black);
+            D(x - 2, 24 - 38 * g, 2.2, X.blue); D(x + 2, 24 - 38 * g, 2.2, X.blue);
+          }
+        });
+      },
+      front: () => {
+        for (let i = 0; i < 4; i++) {
+          const y = -28 + i * 14;
+          swath((k) => [-90 + 180 * k, y + (i % 2 ? 12 : -12) * sin(k * PI)], 12, s(0.42 + i * 0.02, 0.76 + i * 0.02), so(HIT - 0.04 + i * 0.02, HIT + 0.12 + i * 0.02), X.black, i % 2 ? X.purple : X.blue, X.purple, 14);
+        }
+        contact(HIT, 0, -4, 21);
+        thrown(HIT, 20, -PI / 2, 5.8, 86, (x, y, i, g) => puff(x, y, 5.5 * (1 - g), X.black, i % 2 ? X.purple : X.blue), { fall: 14 });
+      },
+    },
+    fin: {
+      is: "Binh Đoàn Bóng Tối: X-trảm tím xanh xuyên màn đêm", d: 0.78,
+      back: () => {
+        const g = so(0.04, 0.38);
+        F(1 - s(0.7, 0.94), () => { E(0, 24, 92 * g, 12 * g, X.black); O(0, -6, 54 * g, 5, X.purple); });
+      },
+      front: () => {
+        swath((k) => [-92 + 184 * k, -38 + 68 * k], 16, s(0.44, 0.78), so(0, 0.24), X.black, X.purple, X.blue, 16);
+        swath((k) => [92 - 184 * k, -38 + 68 * k], 16, s(0.46, 0.8), so(0.04, 0.28), X.black, X.blue, X.purple, 16);
+        contact(0.26, 0, -4, 20);
+        thrown(0.26, 18, -PI / 2, 5.4, 82, (x, y, i, g) => puff(x, y, 5 * (1 - g), X.black, X.purple), { fall: 12 });
+      },
+    },
+  },
+
+  nine_tails: {
+    tell: () => {
+      const g = so(0, 0.72);
+      for (let i = 0; i < 9; i++) {
+        const an = -PI / 2 + (i - 4) * 0.32;
+        B(0, 22, ...at(0, 22, an, 66 * g), 5, i % 2 ? X.orange : X.gold);
+      }
+    },
+    ult: {
+      is: "Chín đuôi Kurama xòe sau lưng gom chakra, phi tiêu Phong Độn Rasenshuriken nổ thành mái vòm trắng xóa", d: 1.05,
+      back: () => {
+        hush(up(0, 0.1, 0.48, 0.88));
+        const g = so(HIT, HIT + 0.18);
+        F(1 - s(0.72, 0.96), () => {
+          for (let i = 0; i < 9; i++) {
+            const an = -PI / 2 + (i - 4) * 0.35;
+            B(0, 22, ...at(0, 22, an, 88 * g), 7, i % 2 ? X.orange : X.red);
+          }
+          D(0, -6, 54 * g, X.ice, 0.65);
+        });
+      },
+      front: () => {
+        W(0, -6, 1, u * 28, () => {
+          for (let i = 0; i < 4; i++) P([at(0, 0, i * PI / 2, 8), at(0, 0, i * PI / 2 - 0.25, 28), at(0, 0, i * PI / 2 + 0.1, 56), at(0, 0, i * PI / 2 + 0.3, 14)], i % 2 ? WHITE : X.ice);
+        });
+        contact(HIT, 0, -6, 22);
+        thrown(HIT, 20, -PI / 2, 6.0, 88, (x, y, i, g) => D(x, y, 3.8 * (1 - g), i % 2 ? X.gold : X.ice), { fall: 14 });
+      },
+    },
+    fin: {
+      is: "Phong Độn: Loa Toàn Thủ Lý Kiếm", d: 0.78,
+      back: () => {
+        const g = so(0.04, 0.38);
+        F(1 - s(0.7, 0.94), () => { O(0, -6, 58 * g, 6, X.ice); });
+      },
+      front: () => {
+        W(0, -6, 1, u * 26, () => {
+          for (let i = 0; i < 4; i++) P([at(0, 0, i * PI / 2, 8), at(0, 0, i * PI / 2 - 0.25, 24), at(0, 0, i * PI / 2 + 0.1, 48), at(0, 0, i * PI / 2 + 0.3, 12)], i % 2 ? WHITE : X.ice);
+        });
+        contact(0.26, 0, -6, 20);
+        thrown(0.26, 18, -PI / 2, 5.8, 84, (x, y, i, g) => D(x, y, 3.6 * (1 - g), i % 2 ? X.gold : X.ice), { fall: 16 });
+      },
+    },
+  },
+
+  sun_saiyan: {
+    tell: () => {
+      const g = so(0, 0.75);
+      D(0, -54, 24 * g, X.blue, 0.8); D(0, -54, 14 * g, X.ice);
+      O(0, -54, 30 * g, 2.5, WHITE);
+    },
+    ult: {
+      is: "Nguyên Khí Cầu hạ từ trên cao, bùng vòng sáng xanh trắng không che mặt boss", d: 1.05,
+      back: () => {
+        hush(up(0, 0.1, 0.48, 0.88));
+        const g = so(HIT, HIT + 0.2);
+        F(1 - s(0.72, 0.96), () => {
+          O(0, -14, 58 * g, 6, X.blue);
+          O(0, -14, 44 * g, 3, X.ice);
+          for (let i = 0; i < 8; i++) {
+            const an = i * TAU / 8 + u;
+            B(...at(0, -14, an, 22), ...at(0, -14, an, 74 * g), 3, i % 2 ? WHITE : X.ice);
+          }
+        });
+      },
+      front: () => {
+        const f = si(0, HIT), y = -82 + 54 * f;
+        F(1 - s(0.64, 0.9), () => {
+          D(0, y, 26, X.blue); D(0, y, 18, X.ice); D(0, y, 9, WHITE);
+          O(0, y, 30, 2.5, WHITE);
+        });
+        contact(HIT, 0, -6, 19);
+        thrown(HIT, 14, -PI / 2, 5.8, 86, (x, Y, i, g) => D(x, Y, 3.4 * (1 - g), i % 2 ? WHITE : X.ice), { fall: 12 });
+      },
+    },
+    fin: {
+      is: "Siêu Kamehameha: luồng khí xanh trắng cực đại", d: 0.78,
+      back: () => {
+        const g = so(0.04, 0.38);
+        F(1 - s(0.7, 0.94), () => { O(0, -6, 52 * g, 4, X.blue); });
+      },
+      front: () => {
+        const f = si(0, 0.24);
+        F(1 - s(0.62, 0.88), () => {
+          B(-96, -6, -96 + 196 * f, -6, 20, X.blue);
+          B(-96, -6, -96 + 196 * f, -6, 9, X.ice);
+          B(-96, -6, -96 + 196 * f, -6, 3.5, WHITE);
+        });
+        contact(0.24, 4, -6, 18);
+        thrown(0.24, 14, 0, 2.2, 84, (x, y, i, g) => D(x, y, 3.4 * (1 - g), i % 2 ? WHITE : X.ice), { fall: 12 });
+      },
+    },
+  },
 };
 
 // ---- larger pieces, hoisted for the moves above

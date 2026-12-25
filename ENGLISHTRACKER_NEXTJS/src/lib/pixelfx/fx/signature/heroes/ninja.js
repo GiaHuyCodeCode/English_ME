@@ -1,5 +1,7 @@
 // The chakra ninja, the clan arts and the soul reapers.
 import { p, u, C, h, a, e, q, X, s, so, si, up, at, B, L, D, E, O, R, P, G, oval, petal, flower, shard, star, glint, heart, wing, sword, palm, fist, crescent, flame, beast, butterfly, seal, hexa, puff, Z, cut, body, trail, W, I, F, when, hit, boom, rubble, cracks, pillar, cuts, slam, loom, orbit, volley, rain, charge, swarm, sin, cos, PI, abs, min, max, sqrt, TAU, WHITE } from "./_kit.js";
+import ichigoDances from "./ichigo-dances.js";
+import narutoDances from "./naruto-dances.js";
 const kunai = (x, y, k = 1, rot = 0, col = X.gold) => W(x, y, k, rot, () => { P([[14, 0], [4, -4], [-1, 0], [4, 4]], X.steel); P([[8, -5], [0, -9], [2, -2]], X.steel); P([[8, 5], [0, 9], [2, 2]], X.steel); B(-1, 0, -11, 0, 3.4, col); L(-9, -1, -3, 1, X.black); O(-14, 0, 3.4, 1.4, X.steel); });
 const spiral = (x, y, r, c, w = 2.4, turns = 2.4, spin = 0) => { let l = null; for (let i = 0; i <= 34; i++) { const k = i / 34, n = at(x, y, k * turns * TAU + spin, r * k); if (l) B(...l, ...n, w, c); l = n; } };
 const orb = (x, y, r, spin = 0) => { G(x, y, r * 1.6, C[3], 0.6); D(x, y, r, C[2]); D(x, y, r * 0.72, C[3]); spiral(x, y, r * 0.95, WHITE, max(1.4, r * 0.1), 2, spin); D(x, y, r * 0.24, WHITE); };
@@ -20,6 +22,7 @@ export default {
   },
   nine_tails: {
     is: "Xoáy ốc cam giữa chín cái đuôi", by: "Vuốt chakra cam cào ba đường, móng bốc khói",
+    dances: narutoDances, heaviest: "lastone",
     icon() { for (let i = 0; i < 9; i++) { const an = -PI / 2 + (i - 4) * 0.36, [x, y] = at(0, 6, an, 27); B(0, 6, x, y, 5, C[1]); B(...at(0, 6, an, 12), x, y, 3.4, C[2]); D(x, y, 3.4, WHITE); } D(0, 6, 13, C[2]); spiral(0, 6, 12, X.red, 2.8); },
     hit() { for (let i = 0; i < 3; i++) cut([-34 + i * 15, -36], [-2 + i * 13, -14], [6 + i * 13, 32], 9, e, q, C[2], X.red, X.gold); if (e > 0.5) for (let i = 0; i < 6; i++) D(-20 + i * 9, 10 - 36 * u - i * 3, 4 * (1 - u), C[3]); },
     u2: ["Chín đuôi xòe sau lưng gom chakra đen đỏ thành quả cầu, rồi cầu nổ cong lên trời", 1.15, () => { F(up(0, 0.2, 0.56, 0.7), () => { for (let i = 0; i < 9; i++) { const an = -PI / 2 + (i - 4) * 0.33; trail(wave((t) => at(sin(t * 5 + u * 9 + i) * 6 * t, 24, an, 88 * t * so(0, 0.24)), 10), 9 - 0, i % 2 ? C[2] : C[1]); } }); swarm(14, (x, y, i) => D(x, y - 4, 4, i % 2 ? X.red : X.blue), 0.4); const r = 27 * so(0.1, 0.42) * (1 - si(0.5, 0.58)); D(0, -4, r + 3, X.purple); D(0, -4, r, X.black); D(-r * 0.3, -4 - r * 0.3, r * 0.2, WHITE); boom(0.56, 2); pillar(0.58, 34, 0, C[3]); }],
@@ -76,6 +79,7 @@ export default {
   },
   soul_swordsman: {
     is: "Mặt nạ Hollow sọc đỏ, sừng dài", by: "Trăng đen viền đỏ, xích đứt văng theo",
+    dances: ichigoDances, heaviest: "protect",
     icon() { E(0, 0, 15, 18, WHITE); P([[-13, 9], [0, 22], [13, 9]], WHITE); for (const d of [-1, 1]) { P([[d * 3, -4], [d * 12, -8], [d * 11, 0]], X.black); D(d * 8, -4, 1.8, X.gold); P([[d * 10, -13], [d * 24, -25], [d * 15, -7]], WHITE); } for (let i = 0; i < 3; i++) P([[-13 + i * 5, -14 - i * 2], [-9 + i * 5, -15 - i * 2], [-6 + i * 3, -5]], X.red); R(-8, 8, 16, 1.6, X.black); for (let i = 0; i < 5; i++) L(-7 + i * 3.5, 5, -7 + i * 3.5, 12, X.black); },
     hit() { cut([-24, -36], [52, -4], [-20, 34], 17, e, q, X.black, C[2], X.black); cut([-20, -34], [55, -4], [-16, 32], 4, e, q, C[2], C[2], WHITE); for (let i = 0; i < 5; i++) if (e > i / 6) O(-46 + i * 9, 14 + 6 * sin(i), 4, 1.8, C[3]); },
     u2: ["Getsuga đầu tiên: sóng trăng xanh trắng cao bằng cột nhà, xé sàn mà đi", 1.05, () => { const f = si(0.1, 0.42), x = -106 + 108 * f; F(1 - s(0.52, 0.7), () => { W(x, -22, 1, 0, () => { cut([-26, -62], [40, 0], [-26, 52], 26, 1, 0, X.blue, C[3], WHITE); }); B(-104, 25, x, 25, 4, X.blue); for (let i = 0; i < 6; i++) if (x > -90 + i * 16) shard(-90 + i * 16, 26, -1.3, 14, 3); }); boom(0.42, 1.8); }],

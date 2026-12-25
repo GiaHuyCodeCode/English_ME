@@ -428,7 +428,7 @@ export function createPixelFxLayer(opts: { halfRateMs?: number; comboBudgetMs?: 
   const halfRateMs = opts.halfRateMs ?? HALF_RATE_MS;
   let comboBudgetMs = opts.comboBudgetMs ?? opts.budgetMs ?? ULTI_COMBO_BUDGET_MS;
   let staggerMaxMs = opts.staggerMaxMs ?? 0;
-  let heroMark = opts.heroMark ?? true;
+  let heroMark = opts.heroMark ?? false;
   // Cinematic: an ultimate's effects that did not fit yet, retried every frame until they fit or have waited long enough.
   const waiting: { mod: FxModule; at: PixelSpawn; extra: Record<string, unknown>; since: number; cost: number; role: FxRole; maxWaitMs: number }[] = [];
   // Combo effects (a blow's technique cues) the budget had no room for in an ultimate, and that were not played at all.
