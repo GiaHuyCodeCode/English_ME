@@ -260,7 +260,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     school: 'breathing',
     source: { work, character: 'Kanroji Mitsuri' },
     techniques: [
-      t('spinSlash', 'LOVE BREATHING: SHIVERS OF FIRST LOVE!', c('loveBreathStrike', { opts: { g: 'spin' } }), c('loveWhip', { layer: 'back', fit: 0.6 }), c('loveBreathMark'), c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.55 })),
+      t('spinSlash', 'LOVE BREATHING: SHIVERS OF FIRST LOVE!', c('loveBreathStrike', { opts: { g: 'spin' } }), c('loveWhip', { layer: 'back', fit: 0.6 }), c('loveBreathMark')),
       t('roundKick', 'LOVE PANGS!', c('loveBreathStrike', { opts: { g: 'back', dance: 'pangs' } }), c('loveBreathMark')),
       t('slashDown', 'CATLEGGED LOVE!', c('loveBreathStrike', { opts: { g: 'fall' } }), c('loveBreathMark'), c('whipCrack', { flip: false, dy: 6, layer: 'back' })),
       t('uppercut', 'SWAYING LOVE, WILDCLAW!', c('loveBreathStrike', { opts: { g: 'rise', dance: 'claw' } }), c('loveBreathMark')),

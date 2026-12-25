@@ -6,7 +6,7 @@ export const MURIM: Record<string, HeroIdentityData> = {
     school: 'murim',
     source: { work: 'Return of the Mount Hua Sect', character: 'Chung Myung' },
     techniques: [
-      t('plumBlossom', 'TWENTY-FOUR PLUM BLOSSOM SWORD!', c('mountHuaStrike', { opts: { g: 'flat' } }), c('plumBlossom', { layer: 'back', at: 'screen', fit: 0.6 }), c('mountHuaMark'), c('doubleSlash', { layer: 'back' })),
+      t('plumBlossom', 'TWENTY-FOUR PLUM BLOSSOM SWORD!', c('mountHuaStrike', { opts: { g: 'flat' } }), c('plumBlossom', { layer: 'back', at: 'screen', fit: 0.6 }), c('mountHuaMark')),
       t('slashDown', 'PLUM BLOSSOM DESCENDS!', c('mountHuaStrike', { opts: { g: 'fall', dance: 'descend' } }), c('mountHuaMark')),
       t('thrust', 'SWORD QI THRUST!', c('mountHuaStrike', { opts: { g: 'low' } }), c('mountHuaMark'), c('meleeThrust', { layer: 'back' })),
       t('launcher', 'PLUM BLOSSOM RISING!', c('mountHuaStrike', { opts: { g: 'rise' } }), c('mountHuaMark'), c('swordSlash', { layer: 'back' })),

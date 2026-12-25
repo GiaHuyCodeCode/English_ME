@@ -147,7 +147,7 @@ export const SHADOW: Record<string, HeroIdentityData> = {
     source: { work: 'Re:Zero', character: 'Natsuki Subaru' },
     techniques: [
       t('rushJab', 'SHAMAK!', c('timeLeaperStrike', { opts: { g: 'flurry' } }), c('timeLeaperMark')),
-      t('slashDown', 'RETURN BY DEATH!', c('timeLeaperStrike', { opts: { g: 'fall' } }), c('returnByDeath', { at: 'floor', layer: 'back', fit: 0.6 }), c('timeLeaperMark'), c('curse', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
+      t('slashDown', 'RETURN BY DEATH!', c('timeLeaperStrike', { opts: { g: 'fall' } }), c('returnByDeath', { at: 'floor', layer: 'back', fit: 0.6 }), c('timeLeaperMark')),
       t('thrust', 'INVISIBLE PROVIDENCE!', c('timeLeaperStrike', { opts: { g: 'low', dance: 'hands' } }), c('timeLeaperMark')),
       t('uppercut', 'CORLEONIS!', c('timeLeaperStrike', { opts: { g: 'rise' } }), c('timeLeaperMark'), c('resurrection', { at: 'hero', actorProxy: 'hero', fit: 0.6, layer: 'back' })),
       t('aerialRave', 'WHIP STRIKE!', c('timeLeaperStrike', { opts: { g: 'cross' } }), c('timeLeaperMark'), c('whipCrack', { layer: 'back' })),
