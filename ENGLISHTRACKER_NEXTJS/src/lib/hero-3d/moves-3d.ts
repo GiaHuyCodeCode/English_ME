@@ -1,3 +1,4 @@
+import { applyFaceEmotion, resetFaceRig, type FaceEmotion } from './accessories/face';
 import { LANDING_MOVES, LAUNCH_MOVES, type HeroMove } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import type { Boss3DId, ChibiCombatPose } from './registry';
 import type { Hero3DSkeleton } from './skeleton';
@@ -26,6 +27,8 @@ export interface Pose3DContext {
   livingJoints?: LivingJoints;
   /** Hero Living Rhythm: shuts eyes briefly during blink frames. */
   blink?: boolean;
+  /** Optional explicit emotion override for preview/gallery (otherwise driven automatically by combat act). */
+  emotion?: FaceEmotion;
   /** Every other hit of a flurry: punch with the other hand. */
   alt?: boolean;
   /** Off the floor for this swing: the legs hang instead of standing. */
@@ -42,14 +45,19 @@ export interface Pose3DContext {
   duel?: { style: HurtStyle; bossId?: Boss3DId; frame: DuelFrame };
 }
 
-function applyFace(rig: Hero3DSkeleton, { mouth, eyes, wide }: CheerFace): void {
+function applyFace(rig: Hero3DSkeleton, { mouth, eyes, wide }: CheerFace, tier: 1 | 2 | 3 | 4 = 1): void {
   const open = mouth > 0.05;
-  rig.mouth.visible = !open;
-  rig.laughMouth.visible = open;
-  if (open) rig.laughMouth.scale.set(wide, 0.25 + 0.75 * mouth, 1);
-  rig.laughEyes.visible = eyes === 'happy';
-  rig.eyesGroup.visible = eyes !== 'happy';
-  if (eyes === 'narrow') rig.eyesGroup.scale.y = 0.55;
+  if (open || eyes === 'happy') {
+    applyFaceEmotion(rig.head, rig.eyesGroup, 'joy', {
+      tier,
+      laughOpen: mouth,
+      laughWide: wide,
+      laughHappyEyes: eyes === 'happy',
+    });
+    return;
+  }
+  resetFaceRig(rig.head, rig.eyesGroup, tier);
+  if (eyes === 'narrow') rig.eyesGroup.scale.y = 0.72;
 }
 
 /** Height of the body's middle above the hips: the somersault turns about it. */
@@ -186,12 +194,13 @@ function poseHero3D(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
   const { pose, frame = 0, move = null, moveT = 0, time = 0, tier = 1, isUlti = false, alt = false } = ctx;
   const isIdleFront = pose === 'idle' && !move;
 
-  // Reset combat VFX visibility (keep 3D primitives minimal so PixelFX stays crisp)
-  rig.eyesGroup.scale.y = ctx.blink ? 0.08 : 1;
-  rig.eyesGroup.visible = true;
-  rig.mouth.visible = true;
-  rig.laughMouth.visible = false;
-  rig.laughEyes.visible = false;
+  // Reset face & combat VFX visibility cleanly on every reused rig (Mouthless Idle by default)
+  resetFaceRig(rig.head, rig.eyesGroup, tier);
+  if (ctx.emotion) {
+    applyFaceEmotion(rig.head, rig.eyesGroup, ctx.emotion, { blink: ctx.blink, tier });
+  } else if (ctx.blink && isIdleFront && !ctx.boss && !ctx.hurt && !ctx.cheer && !ctx.gather && !ctx.duel) {
+    rig.eyesGroup.scale.y = 0.08;
+  }
   rig.slashArcMesh.visible = false;
   rig.groundRingMesh.visible = false;
   rig.ultiDomainMesh.visible = false;
@@ -220,6 +229,10 @@ function poseHero3D(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
   if (ctx.hurt) {
     const { style, frame: f } = ctx.hurt;
     applyBodyKey(rig, hurtKey(style, f.act, hurtSlotAt(f), f.kind));
+    if (!ctx.emotion) {
+      const hurtEmotion: FaceEmotion = f.act === 'down' || f.act === 'kneel' ? 'dazed' : 'pain';
+      applyFaceEmotion(rig.head, rig.eyesGroup, hurtEmotion, { tier });
+    }
     return;
   }
 
@@ -227,7 +240,15 @@ function poseHero3D(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
     const { style, laugh, shaft, frame: f } = ctx.cheer;
     const k = cheerKey(style, laugh, f.act, cheerSlotAt(f), shaft);
     applyBodyKey(rig, k.body);
-    applyFace(rig, k.face);
+    if (!ctx.emotion) {
+      if (k.face.mouth > 0.05 || k.face.eyes === 'happy') {
+        applyFace(rig, k.face, tier);
+      } else if (f.act === 'flourish') {
+        applyFaceEmotion(rig.head, rig.eyesGroup, 'hype', { tier });
+      } else if (k.face.eyes === 'narrow') {
+        rig.eyesGroup.scale.y = 0.72;
+      }
+    }
     rig.weaponSocketR.userData.twirl = k.right;
     rig.weaponSocketL.userData.twirl = k.left;
     rig.handOrbL.visible = k.orbs > 0;
@@ -238,6 +259,9 @@ function poseHero3D(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
   if (ctx.gather) {
     const k = gatherKey(ctx.gather.style, ctx.gather.frame.act, gatherSlotAt(ctx.gather.frame));
     applyBodyKey(rig, k.body);
+    if (!ctx.emotion) {
+      applyFaceEmotion(rig.head, rig.eyesGroup, 'focus', { tier });
+    }
     rig.weaponSocketR.userData.twirl = k.right;
     rig.weaponSocketL.userData.twirl = k.left;
     for (const orb of [rig.handOrbL, rig.handOrbR]) {
@@ -251,6 +275,9 @@ function poseHero3D(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
     const { style, bossId, frame: f } = ctx.duel;
     const u = duelSlotAt(f);
     applyDuelBody(rig, style, bossId, f.act, u);
+    if (!ctx.emotion) {
+      applyFaceEmotion(rig.head, rig.eyesGroup, 'focus', { tier });
+    }
     const orbs = duelOrbs(style, f.act);
     for (const orb of [rig.handOrbL, rig.handOrbR]) {
       orb.visible = orbs > 0;
@@ -347,6 +374,9 @@ function poseHero3D(rig: Hero3DSkeleton, ctx: Pose3DContext): void {
   }
 
   // ---- ATTACK: one swing per hit, keyed by move family (a windup is the first part of the same swing) ----
+  if (!ctx.emotion) {
+    applyFaceEmotion(rig.head, rig.eyesGroup, 'battle', { tier });
+  }
   const family = familyOf(move ?? 'slashDown');
   const swingT = !move && pose === 'windup' ? 0.28 : t;
   let k = strikeKey(family === 'flurry' && alt ? 'flurryLeft' : family, swingT);

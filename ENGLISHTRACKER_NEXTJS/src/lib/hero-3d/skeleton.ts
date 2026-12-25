@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { toonMat } from './materials';
-import { buildFace3D, type EyeStyle, type FacialExpression } from './accessories/face';
+import { buildFace3D, type EyeStyle, type FacialExpression, type FaceEmotion, type FaceTemper, type SchoolEyeAccent } from './accessories/face';
 
-export type { EyeStyle, FacialExpression };
+export type { EyeStyle, FacialExpression, FaceEmotion, FaceTemper, SchoolEyeAccent };
 
 export interface Hero3DSkeleton {
   root: THREE.Group;
@@ -54,6 +54,10 @@ export interface BaseBodyColors {
   paletteHot?: string;
   paletteDark?: string;
   feminine?: boolean;
+  tier?: 1 | 2 | 3 | 4;
+  temper?: FaceTemper;
+  schoolAccent?: SchoolEyeAccent;
+  auraColor?: string;
 }
 
 /** Joint height inside the arm or leg group. */
@@ -129,6 +133,10 @@ export function createSharedHero3DSkeleton(colors: BaseBodyColors): Hero3DSkelet
     marks: colors.marks,
     scar: colors.scar,
     feminine: colors.feminine,
+    tier: colors.tier,
+    temper: colors.temper,
+    schoolAccent: colors.schoolAccent,
+    auraColor: colors.auraColor ?? colors.paletteHot ?? colors.slashColor,
   });
 
   const hairSocket = new THREE.Group();
