@@ -20,7 +20,7 @@ import { EVOLUTION_MS, evolutionStage, type EvoStage, type EvoTier } from './her
 import type { CutawayArt } from './cutaway-art';
 import type { CinematicScript } from './cinematic-director';
 import { BOSS_ULTIMATES, BOSS_ULTIMATES_P2 } from './boss-attack-vfx';
-import { BOSS_MOVE_DATA, BOSS_ULTI_DATA } from './boss-identity/index';
+import { BOSS_ULTI_DATA } from './boss-identity/index';
 import { battleAccent, shouldCelebrateOvertake, damageFontPx, hitDamage } from './battle-presentation';
 import { BOSS_FALL_MS, drawArenaWear, drawBattleBackdrop, drawBattleBoss, paintBossHurtFlash, type BossDamage } from './boss-art';
 import { HIDDEN_BOSS_PREFIX, RHYTHM_SPEEDUP } from './battle-extras';
@@ -628,18 +628,6 @@ export default function VocabularyScene({
   const displayForm = replay ? actorForm : shown.form;
   const displaySchool = schoolOf(displayWarriorId);
 
-  // Brief 2.5s nameplate showing only the hero's name whenever a hero enters or changes form.
-  const [heroNameplate, setHeroNameplate] = useState<{ key: string; name: string } | null>(null);
-  useEffect(() => {
-    if (!displayWarriorId) return;
-    const key = `${displayWarriorId}:${displayForm}`;
-    setHeroNameplate({ key, name: getWarriorDef(displayWarriorId).name });
-    const id = window.setTimeout(() => {
-      setHeroNameplate((cur) => (cur?.key === key ? null : cur));
-    }, 2500);
-    return () => window.clearTimeout(id);
-  }, [displayWarriorId, displayForm]);
-
   // Warm the front-facing cut-in portraits (open + shut eyes) for the hero on stage.
   useEffect(() => {}, [actorWarriorId, actorForm]);
   useEffect(() => {
@@ -651,8 +639,8 @@ export default function VocabularyScene({
   const currentExchangeKey = effectiveEventKey + '|' + effectivePhase;
   const [settledExchangeKey, setSettledExchangeKey] = useState<string | null>(null);
   const ultiWarrior = getWarriorDef(heroSkillSpec?.warriorId ?? actorWarriorId);
-  // The hero's ultimate opens its domain (replacing bossHud) and closes it cleanly when the exchange settles.
-  const { ultiDef, domainHud: baseDomainHud } = resolveDomainHud({
+  // Track the hero's ultimate lifecycle so the transient title clears cleanly when the exchange settles.
+  const { ultiDef } = resolveDomainHud({
     combatPhase,
     isWrongPhase: effectivePhase === 'wrong',
     isUlti: Boolean(heroSkillSpec?.isUlti),
@@ -666,7 +654,6 @@ export default function VocabularyScene({
   });
   // An evolved hero's ultimate carries the name of the form it is cast in.
   const evoUlti = evolutionStage(ultiWarrior.id, actorForm)?.ulti;
-  const domainHud = baseDomainHud && evoUlti ? { ...baseDomainHud, title: evoUlti } : baseDomainHud;
   const laughing = effectivePhase === 'wrong' && Boolean(bossLine?.laugh);
   const charging = !isGhostMode && Boolean(parryCharge) && !combatPhase;
   const accent = battleAccent(!isGhostMode && isStageClear, promoting, bonusTags, effectivePhase === 'corrected');
@@ -682,8 +669,6 @@ export default function VocabularyScene({
   // In its second phase the boss fires the stronger form of its ultimate.
   const ultInfoOf = (id: BossUltimateId) => classic ? (phaseTwo ? BOSS_ULTIMATES_P2 : BOSS_ULTIMATES)[id] : BOSS_ULTI_DATA[id][phaseTwo ? 1 : 0];
   const bossUltInfo = bossUltimate && !isGhostMode ? ultInfoOf(bossUltimateFor(stage.id)) : null;
-  // The name of the boss's ordinary move, so each of its five reads as its own attack.
-  const bossMoveInfo = !classic && !isGhostMode && effectivePhase === 'wrong' && !bossUltimate && effectiveBossSkill ? BOSS_MOVE_DATA[effectiveBossSkill] : null;
   // Warning: one more miss fires the boss's ultimate.
   const rageReady = !isGhostMode && !finished && rage >= RAGE_MAX - 1;
   // The boss's last armor plate: the arena darkens and the music slows for the final word.
@@ -2410,8 +2395,97 @@ export default function VocabularyScene({
     <section ref={sceneRef} aria-label="Trận đấu từ vựng" className={styles.scene} data-vocab-cockpit data-keyboard-open={keyboardOpen || undefined}
       data-hero-style={getBattleTuning().heroArtStyle}
       style={{ '--hero-color': warriorColor } as CSSProperties}>
-      <div
-        ref={arenaRef}
+      <div className={styles.battleStage} data-boss={stage.id} data-overtake={raceLine ? true : undefined}>
+        <div className={styles.hudStrip} role="region" aria-label={'Thanh m\u00e1u v\u00e0 n\u1ed9'}>
+          <div className={styles.hudSideHero}>
+            {hearts !== undefined && (
+              <div
+                className={styles.heartsHud}
+                data-low={lowHearts || undefined}
+                data-knocked={knockedDown || undefined}
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={maxHearts}
+                aria-valuenow={hearts}
+                aria-label={knockedDown ? 'G\u1ee5c ng\u00e3: g\u00f5 \u0111\u00fang m\u1ed9t t\u1eeb \u0111\u1ec3 h\u1ed3i sinh' : `M\u00e1u hero: ${hearts}/${maxHearts}`}
+              >
+                {Array.from({ length: maxHearts }, (_, i) => (
+                  <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true" />
+                ))}
+              </div>
+            )}
+            {!finished && (
+              <div
+                className={styles.ultiGauge}
+                data-ready={streak % 5 === 4 || undefined}
+                role="meter"
+                aria-label={'N\u0103ng l\u01b0\u1ee3ng tuy\u1ec7t k\u1ef9'}
+                aria-valuemin={0}
+                aria-valuemax={5}
+                aria-valuenow={streak % 5}
+              >
+                <span style={{ transform: `scaleX(${ultiCharge})` }} />
+              </div>
+            )}
+          </div>
+          <span className={styles.hudDivider} aria-hidden="true" />
+          <div className={styles.hudSideBoss}>
+            {isGhostMode && ghostOpponent ? (
+              <div
+                className={styles.ghostHpTrack}
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={ghostTotal}
+                aria-valuenow={ghostRemaining}
+                aria-label={`${displayOpponentName}: ${ghostRemaining}/${ghostTotal}`}
+              >
+                <span
+                  className={styles.ghostHpFill}
+                  style={{ transform: `scaleX(${ghostTotal > 0 ? Math.max(0, Math.min(1, ghostRemaining / ghostTotal)) : 0})` }}
+                />
+              </div>
+            ) : (
+              <>
+                <div
+                  className={styles.bossHpTrack}
+                  data-phase2={phaseTwo || undefined}
+                  data-final={finalBlow || undefined}
+                  role="meter"
+                  aria-valuemin={0}
+                  aria-valuemax={currentSeals.length}
+                  aria-valuenow={hp}
+                  aria-label={`${bossName}${finalBlow ? ' (FINAL)' : phaseTwo ? ' (Phase 2)' : ''}: ${hp}/${currentSeals.length}`}
+                >
+                  <span
+                    className={styles.bossHpLag}
+                    style={{ transform: `scaleX(${currentSeals.length > 0 ? Math.max(0, Math.min(1, hp / currentSeals.length)) : 0})` }}
+                  />
+                  <span
+                    className={styles.bossHpFill}
+                    style={{ transform: `scaleX(${currentSeals.length > 0 ? Math.max(0, Math.min(1, hp / currentSeals.length)) : 0})` }}
+                  />
+                </div>
+                {!finished && (
+                  <div
+                    className={styles.rageTrack}
+                    data-full={rage >= RAGE_MAX - 1 || undefined}
+                    role="meter"
+                    aria-valuemin={0}
+                    aria-valuemax={RAGE_MAX}
+                    aria-valuenow={rage}
+                    aria-label={`N\u1ed9 boss: ${rage}/${RAGE_MAX}`}
+                  >
+                    {Array.from({ length: RAGE_MAX }, (_, i) => (
+                      <span key={i} className={styles.ragePip} data-on={i < rage || undefined} aria-hidden="true" />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        <div
+          ref={arenaRef}
         className={styles.arena}
         data-stage={finished ? (opened ? 'open' : 'blocked') : 'battle'}
         data-boss={stage.id}
@@ -2430,73 +2504,6 @@ export default function VocabularyScene({
         data-phase-entry={phaseFx ? true : undefined}
         data-overtake={raceLine ? true : undefined}
       >
-        <p className={styles.progress}>
-          {isGhostMode ? 'Cổng đấu' : opened ? 'Cổng đã mở' : finished ? 'Boss còn giáp' : stage.area} · {handled}/{seals.length}
-        </p>
-
-        {isGhostMode && ghostOpponent ? (
-          <div className={styles.ghostHud} aria-label={`${displayOpponentName}: còn ${ghostRemaining} trên ${ghostTotal} từ`}>
-            <span className={styles.ghostName}>{displayOpponentName}</span>
-            <div className={styles.ghostHpTrack} aria-hidden='true'>
-              <span className={styles.ghostHpFill} style={{ width: `${Math.round((ghostRemaining / ghostTotal) * 100)}%` }} />
-            </div>
-            <small>Còn {ghostRemaining}/{ghostTotal}</small>
-          </div>
-        ) : domainHud ? (
-          <div
-            className={styles.domainHud}
-            style={{
-              '--domain-dark': domainHud.dark,
-              '--domain-color': domainHud.color,
-              '--domain-accent': domainHud.accent,
-            } as CSSProperties}
-            aria-label={`Lãnh địa ${domainHud.heroName}: ${domainHud.title}`}
-          >
-            <strong className={styles.domainTitle}>{domainHud.title}</strong>
-            <span className={styles.domainBar} aria-hidden='true' />
-          </div>
-        ) : (
-          <div className={styles.bossHud} data-phase2={phaseTwo || undefined} aria-label={bossName + ': còn ' + hp + ' trên ' + currentSeals.length + ' giáp'}>
-            <span>{bossName}{finalBlow && <em className={styles.finalTag}> · FINAL</em>}</span>
-            <div className={styles.bossHpTrack} aria-hidden='true'>
-              <span
-                className={styles.bossHpLag}
-                style={{ width: `${currentSeals.length > 0 ? Math.round((hp / currentSeals.length) * 100) : 0}%` }}
-              />
-              <span
-                className={styles.bossHpFill}
-                style={{ width: `${currentSeals.length > 0 ? Math.round((hp / currentSeals.length) * 100) : 0}%` }}
-              />
-            </div>
-            <small>HP {hp}/{currentSeals.length}</small>
-            {!finished && (
-              <div className={styles.rageTrack} data-full={rage >= RAGE_MAX - 1 || undefined} aria-label={'Nộ của boss ' + rage + '/' + RAGE_MAX}>
-                {Array.from({ length: RAGE_MAX }, (_, i) => (
-                  <span key={i} className={styles.ragePip} data-on={i < rage || undefined} />
-                ))}
-                {rage >= RAGE_MAX - 1 && <em className={styles.rageLabel}>NỘ!</em>}
-              </div>
-            )}
-          </div>
-        )}
-
-        {hearts !== undefined && (
-          <div className={styles.heartsHud} data-low={lowHearts || undefined} data-knocked={knockedDown || undefined}
-            aria-label={knockedDown ? 'Gục ngã: gõ đúng một từ để hồi sinh' : 'Máu: ' + hearts + ' trên ' + maxHearts}>
-            {knockedDown
-              ? <span className={styles.knockedLabel}>GỤC!</span>
-              : Array.from({ length: maxHearts }, (_, i) => (
-                <span key={i} className={styles.heart} data-on={i < hearts || undefined} aria-hidden="true">♥</span>
-              ))}
-          </div>
-        )}
-
-        {!finished && (
-          <div className={styles.ultiGauge} data-ready={streak % 5 === 4 || undefined}
-            role="meter" aria-label="Năng lượng tuyệt kỹ" aria-valuemin={0} aria-valuemax={5} aria-valuenow={streak % 5}>
-            <span style={{ transform: `scaleX(${ultiCharge})` }} />
-          </div>
-        )}
         {/* What the camera moves. Outside cinematic mode this box is not there for layout (display: contents). */}
         <div ref={worldRef} className={styles.world} data-camera={cameraOn || undefined}>
         <canvas ref={stageRef} width={480} height={78} className={styles.backdrop} aria-hidden="true" />
@@ -2570,12 +2577,6 @@ export default function VocabularyScene({
           </div>
         </div>
 
-        {heroNameplate && (
-          <div key={heroNameplate.key} className={styles.heroNameplate} aria-hidden="true">
-            {heroNameplate.name}
-          </div>
-        )}
-
         {(rageReady || finalBlow) && <span className={styles.dangerAura} data-kind={rageReady ? 'rage' : 'final'} aria-hidden="true" />}
         {stageFx && !stageFx.cleared && <span key={stageFx.id} className={styles.entrancePulse} aria-hidden="true" />}
         {transformFx?.evo && (
@@ -2599,12 +2600,8 @@ export default function VocabularyScene({
           <CinematicCutaway script={cutawayRun.script} art={cutawayRun.art} skipKey={skipKey}
             onReveal={() => revealRef.current?.()} onDone={() => setCutawayRun(null)} />
         )}
-        {bossMoveInfo && !castTitle && !slowMotion && (
-          <span key={'bm' + effectiveEventKey} className={styles.bossMoveName} aria-hidden="true"
-            style={{ '--move-color': bossMoveInfo.colors[1] } as CSSProperties}>{bossMoveInfo.name}</span>
-        )}
         {/* The evolution banner holds the same spot: the move's name waits for it to leave. */}
-        {castTitle && !domainHud && !transformFx?.evo && !(cutawayRun && ultiDef && !transformFx) && (
+        {castTitle && !transformFx?.evo && !(cutawayRun && ultiDef && !transformFx) && (
           <span key={castTitle.key} className={styles.ultiTitle} data-boss={bossUltInfo && !ultiDef && !transformFx ? true : undefined}
             data-hero={ultiDef && !transformFx ? true : undefined}
             aria-hidden="true" style={{ '--ulti-color': castTitle.color } as CSSProperties}>
@@ -2623,6 +2620,7 @@ export default function VocabularyScene({
             : raceLine ? <span key={raceLine.id} className="sr-only">{raceLine.text}</span>
             : slowMotion && highlightCaption ? <span className={styles.momentLabel}>{highlightCaption}</span>
             : null}
+        </div>
         </div>
       </div>
       <PerfProbe exchange={driving} />
