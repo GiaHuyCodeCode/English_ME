@@ -64,6 +64,17 @@ export function isHandWeapon(w: WeaponKind): boolean {
     || w === 'cards' || w === 'beastclaw' || w === 'gauntlet' || w === 'paw' || w === 'wraps';
 }
 
+/** Weapons that cut or stab: their wielders carry a blow on through the boss and out behind it. */
+const BLADE_WEAPONS: ReadonlySet<WeaponKind> = new Set<WeaponKind>([
+  'sword', 'twin', 'cleaver', 'greatsword', 'zsaber', 'katana', 'nodachi', 'scythe', 'lance', 'kunai', 'nichirin', 'triple', 'odm',
+  'automail', 'flamekatana', 'chokuto', 'dagger', 'spear', 'jian', 'chainblade', 'rapier', 'demonblade', 'dragonblade', 'chainsaw',
+  'battleaxe', 'nanoblade', 'pincer', 'dreamblade', 'throwingstar', 'hoe',
+]);
+
+export function isBladeWeapon(w: WeaponKind): boolean {
+  return BLADE_WEAPONS.has(w);
+}
+
 export const WARRIOR_WEAPON = {
   azure_blade: 'twin',
   crimson_moon: 'twin',
