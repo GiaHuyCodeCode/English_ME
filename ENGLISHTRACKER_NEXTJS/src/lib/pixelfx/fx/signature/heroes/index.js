@@ -200,3 +200,7 @@ for (const [id, list] of Object.entries(b2Pictures)) pictures(all[id].strike, li
 export { infinitySorcererStar2, infinitySorcererStar3, ironMonkStar1, steelAlchemistStar2, steelAlchemistStar3, godspeedKidStar3, godspeedKidStar4, chainHunterStar3, frostFlameStar2 } from "./std-b2.js";
 // Batch 1: last, so no later wrapper takes these pictures for one of its own.
 for (const [id, list] of Object.entries(B1)) pictures(all[id].strike, list);
+// Batch 5 (heroes 61-75): a picture for every technique, after all earlier lists.
+import { B5 } from "./std-b5.js";
+for (const [id, list] of Object.entries(B5)) pictures(all[id].strike, list);
+export { blastHeroStar1, esperChildStar1 } from "./std-b5.js";

@@ -177,8 +177,6 @@ const KEPT_PAYOFF = {
   phoenix_saint: { 1: 'phoenixWings' },
   saw_berserker: { 1: 'zarakiCleave' },
   mecha_pilot: { 1: 'gigaDrill' },
-  blast_hero: { 1: 'howitzerImpact' },
-  esper_child: { 1: 'psychicCrush' },
   shadow_atomic: { 1: 'iAmAtomic' },
   tower_rak: { 1: 'thunderSpear' },
   frost_demon_maid: { 2: 'oniFlail' },
