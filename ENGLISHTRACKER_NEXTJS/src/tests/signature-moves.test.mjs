@@ -176,11 +176,6 @@ test('the pilot signature moves paint pixels across their whole life', () => {
 const KEPT_PAYOFF = {
   blast_hero: { 1: 'howitzerImpact' },
   esper_child: { 1: 'psychicCrush' },
-  frost_demon_maid: { 2: 'oniFlail' },
-  frost_spirit: { 4: 'icicleCathedral' },
-  ice_general: { 4: 'mahapadmaFreeze' },
-  snow_dancer: { 4: 'hakkaTogame' },
-  oni_princess: { 1: 'thunderBagua', 2: 'getsuga' },
   giant_maiden: { 2: 'gideonQuake' },
   slug_hokage: { 2: 'byakugoImpact' },
   obsidian_guardian: { 4: 'ginnungagapWall' },

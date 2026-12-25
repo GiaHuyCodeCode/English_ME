@@ -23,6 +23,8 @@ import { towerPictures } from "./std-d5-a.js";
 import { cosmoPictures } from "./std-d5-b.js";
 import { scriptPictures } from "./std-d5-c.js";
 import { redrawBatch6 } from "./std-b6.js";
+import { redrawBatch7 } from "./std-b7.js";
+import * as heroines from "../heroines/index.js";
 import { B1, crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 } from "./b1-dances.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
@@ -215,3 +217,7 @@ for (const [id, list] of Object.entries(B1)) pictures(all[id].strike, list);
 
 // Batch 6 (heroes 76-90): laid over the blows and stars that did not yet name their hero, after every earlier dressing.
 redrawBatch6(all, first);
+
+// Batch 7 (heroes 91-105).
+redrawBatch7(all, heroines);
+export { frostDemonMaidStar2, frostSpiritStar4, iceGeneralStar4, snowDancerStar4, oniPrincessStar1, oniPrincessStar2 } from "./std-b7.js";
