@@ -22,6 +22,7 @@ import { d4cPictures } from "./std-d4-c.js";
 import { towerPictures } from "./std-d5-a.js";
 import { cosmoPictures } from "./std-d5-b.js";
 import { scriptPictures } from "./std-d5-c.js";
+import { redrawBatch6 } from "./std-b6.js";
 import { B1, crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 } from "./b1-dances.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
@@ -33,6 +34,8 @@ for (const [id, list] of Object.entries({ ...jump, ...blades, ...brawl })) pictu
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures, ...d4aPictures, ...d4bPictures, ...d4cPictures })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...towerPictures, ...cosmoPictures, ...scriptPictures })) pictures(all[id].strike, list);
+// Cid's first payoff keeps the name "iAmAtomic" in the catalog; here it is filed as his own first star.
+export { shadowAtomicStar1, towerRakStar1 } from "./std-b6.js";
 export { crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 };
 
 export const waterBreatherMark = all.water_breather.mark; export const waterBreatherStrike = all.water_breather.strike; export const waterBreatherStar2 = all.water_breather.ultis[2]; export const waterBreatherStar3 = all.water_breather.ultis[3]; export const waterBreatherStar4 = all.water_breather.ultis[4];
@@ -204,3 +207,6 @@ pictures(beastTamerStrike, kibaDances);
 pictures(sproutGuardianStrike, hashiramaDances);
 // Batch 1: last, so no later wrapper takes these pictures for one of its own.
 for (const [id, list] of Object.entries(B1)) pictures(all[id].strike, list);
+
+// Batch 6 (heroes 76-90): laid over the blows and stars that did not yet name their hero, after every earlier dressing.
+redrawBatch6(all, first);
