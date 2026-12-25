@@ -36,7 +36,7 @@ const spike = (x, ht, w, lean = 0) => { if (ht < 2) return; P([[x - w - 2, 26], 
 const fire = [X.wine, X.orange, X.gold];
 const wall = d(
   () => { for (let i = 0; i < 5; i++) { const t = 0.04 + i * 0.045, g = so(t, t + 0.09); gone(0.66, 0.86, () => spike([-54, -36, -20, 26, 44][i], [26, 40, 54, 46, 34][i] * g, 8, 6)); } contact(IN, 0, -8, 11); chips(IN, 14, -PI / 2, 4, 76, [X.ice, WHITE, X.blue]); },
-  () => { hush(up(0, 0.06, 0.6, 0.88), 86); gone(0.68, 0.9, () => { for (let i = 0; i < 9; i++) { const x = -76 + i * 19, g = so(0.02 + i * 0.022, 0.14 + i * 0.022); spike(x, (38 + 44 * h(i + 3)) * g, 9, (i - 4) * 3); } E(0, 25, 84 * so(0, IN), 8, X.ice); }); },
+  () => { hush(up(0, 0.06, 0.6, 0.88), 86); gone(0.68, 0.9, () => { for (let i = 0; i < 9; i++) { const x = -76 + i * 19, g = so(0.02 + i * 0.022, 0.14 + i * 0.022); spike(x, (38 + 44 * h(i + 3)) * g, 9, (i - 4) * 3); } E(0, 25, 84 * so(0, IN), 8, X.ice); for (let i = 0; i < 4; i++) column(30 + i * 17, 10, (30 + 12 * h(i)) * so(IN - 0.08 + i * 0.02, IN + 0.08 + i * 0.02), [X.red, X.orange, X.gold]); }); },
 );
 const flashfire = d(
   () => { const f = si(0.02, IN); gone(0.48, 0.66, () => { for (let i = 0; i < 4; i++) column(-60 + 50 * f - i * 12, (9 - i) * f, 30 - i * 4, fire); fist(-52 + 44 * f, -8, 12, 1); }); contact(IN, 0, -8, 13); burst(IN, 0, -8, 56, 12, X.gold); chips(IN, 14, 0, 2.2, 92, [X.orange, X.gold, X.red]); },
@@ -44,7 +44,7 @@ const flashfire = d(
 );
 const glacial = d(
   () => { const f = si(0.04, IN + 0.02), g = s(IN, 0.6); if (f < 1) W(0, -84 + 66 * f, 1.5, 0.12, () => { P([[-20, -12], [-4, -20], [18, -14], [20, 8], [2, 16], [-18, 8]], X.blue); P([[-17, -10], [-4, -17], [15, -12], [17, 6], [2, 13], [-15, 6]], X.ice); P([[-12, -8], [-2, -14], [4, -6], [-6, 2]], WHITE); }); contact(IN + 0.02, 0, -12, 13); if (g > 0 && g < 1) thrown(IN, 16, -PI / 2, 5.4, 90, (x, y, i) => W(x, y, 1, g * 8 + i, () => P([[-6, 3], [1, -7], [6, 4]], i % 2 ? X.ice : WHITE)), { y: -12 }); },
-  () => { hush(up(0, 0.06, 0.6, 0.88), 86); gone(0.66, 0.88, () => { for (let i = 0; i < 8; i++) { const x = -70 + i * 20, g = so(IN + h(i) * 0.08, IN + 0.14 + h(i) * 0.08); spike(x, (24 + 30 * h(i + 5)) * g, 8, (i - 3.5) * 5); } }); cracks(IN, 7, 58); roll(IN, 0, 7, 80, X.ice, WHITE); },
+  () => { hush(up(0, 0.06, 0.6, 0.88), 86); gone(0.66, 0.88, () => { for (let i = 0; i < 8; i++) { const x = -70 + i * 20, g = so(IN + h(i) * 0.08, IN + 0.14 + h(i) * 0.08); spike(x, (24 + 30 * h(i + 5)) * g, 8, (i - 3.5) * 5); } }); cracks(IN, 7, 58); roll(IN, 0, 7, 80, X.ice, WHITE); gone(0.66, 0.88, () => { for (let i = 0; i < 4; i++) column(26 + i * 18, 9, (26 + 14 * h(i + 2)) * so(IN + i * 0.03, IN + 0.14 + i * 0.03), [X.red, X.orange, X.gold]); }); },
 );
 const todoStar = ult("frost_flame", 6323, "Nửa đấu trường đóng băng, nửa bùng lửa, hai luồng ép vào giữa nổ tung hơi nước",
   () => { hush(up(0, 0.2, 0.85, 1), 92, -16); F(1 - s(0.9, 1), () => { const g = so(0.05, 0.6); G(-48, -20, 40 * g, X.ice, 0.8); G(28, -20, 40 * g, X.orange, 0.8); for (let i = 0; i < 4; i++) spike(-82 + i * 16, (26 + i * 9) * g, 8, 4); column(30, 16 * g, 66 * g, fire); column(58, 11 * g, 44 * g, fire); for (let i = 0; i < 6; i++) { glint(-48 + 30 * cos(i + u * 6), -40 + 24 * sin(i + u * 6), 6, X.ice); D(28 + 20 * sin(i * 2), -((u * 2 + h(i)) % 1) * 68, 2.6, X.gold); } }); },

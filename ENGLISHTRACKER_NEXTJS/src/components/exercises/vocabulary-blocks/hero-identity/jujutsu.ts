@@ -62,11 +62,11 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     school: 'clan',
     source: { work: 'Jujutsu Kaisen', character: 'Fushiguro Megumi' },
     techniques: [
-      t('shadowRise', 'TEN SHADOWS: DIVINE DOGS!', c('shadowSummonerStrike', { opts: { dance: 'nue' } }), c('shadowSummonerMark')),
+      t('shadowRise', 'TEN SHADOWS: DIVINE DOGS!', c('shadowSummonerStrike', { opts: { dance: 'dogs' } }), c('shadowSummonerMark')),
       t('slashFlat', 'NUE!', c('shadowSummonerStrike', { opts: { dance: 'nue' } }), c('shadowSummonerMark')),
       t('thrust', 'TOAD!', c('shadowSummonerStrike', { opts: { dance: 'toad' } }), c('shadowSummonerMark')),
       t('phantomDash', 'SHADOW SWAMP!', c('shadowSummonerStrike', { opts: { dance: 'toad' } }), c('shadowSummonerMark')),
-      t('aerialRave', 'MAX ELEPHANT!', c('shadowSummonerStrike', { opts: { dance: 'serpent' } }), c('shadowSummonerMark')),
+      t('aerialRave', 'MAX ELEPHANT!', c('shadowSummonerStrike', { opts: { dance: 'elephant' } }), c('shadowSummonerMark')),
       t('heelDrop', 'GREAT SERPENT!', c('shadowSummonerStrike', { opts: { dance: 'serpent' } }), c('shadowSummonerMark')),
     ],
     finisher: fin('CHIMERA SHADOW GARDEN!', c('shadowSummonerStrike', { opts: { dance: 'nue' } }), c('shadowSummonerMark', { opts: { grow: 1 } })),

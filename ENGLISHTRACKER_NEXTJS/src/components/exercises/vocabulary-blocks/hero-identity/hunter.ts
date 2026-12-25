@@ -17,7 +17,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     stars: [
       star(2, 4,
         t('slashFlat', 'ALLUKA\'S BIG BROTHER!', c('godspeedKidStrike', { opts: { dance: 'palm', v: 2 } }), c('godspeedKidMark')),
-        t('spinSlash', 'YO-YO ORBIT!', c('godspeedKidStrike', { opts: { dance: 'narukami', v: 2 } }), c('godspeedKidMark')),
+        t('spinSlash', 'YO-YO ORBIT!', c('godspeedKidStrike', { opts: { dance: 'yoyo', v: 2 } }), c('godspeedKidMark')),
         fin('CHOCOROBOT BREAK!', c('godspeedKidFinish'), c('godspeedKidStrike', { opts: { dance: 'palm', v: 2 } }), c('godspeedKidMark', { opts: { grow: 1 } }))),
       star(1, 3,
         t('thrust', 'SNAKE AWAKENS!', c('godspeedKidStrike', { opts: { dance: 'palm', v: 3 } }), c('godspeedKidMark')),

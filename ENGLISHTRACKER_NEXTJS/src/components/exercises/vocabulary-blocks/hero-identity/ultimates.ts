@@ -94,7 +94,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   // 13. Quyền Vương (brawler)
   boxer_ghost: ['D09_SPEED_BLITZ', { fx: 'boxerGhostStrike', opts: { dance: 'gazelle' }, layer: 'back', at: 'boss' }, { fx: 'boxerGhostStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'boxerGhostStar1', at: 'boss' }],
   murim_log: ['D03_IAIDO_DELAYED', { fx: 'murimLogFinish', layer: 'back', at: 'boss' }, { fx: 'murimLogStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'murimLogStar1', at: 'boss' }],
-  iron_monk: ['D05_BEAM_OVERDRIVE', { fx: 'ironMonkStrike', opts: { dance: 'firstHand' }, layer: 'back', at: 'boss' }, { fx: 'ironMonkStrike', opts: { dance: 'ninety' }, at: 'boss', motion: 'static' }, { fx: 'guanyin' }],
+  iron_monk: ['D05_BEAM_OVERDRIVE', { fx: 'ironMonkStrike', opts: { dance: 'firstHand' }, layer: 'back', at: 'boss' }, { fx: 'ironMonkStrike', opts: { dance: 'ninety' }, at: 'boss', motion: 'static' }, { fx: 'ironMonkStar1', at: 'boss' }],
   barbarian_survivor: ['D07_COLOSSAL_DROP', { fx: 'barbarianSurvivorStrike', opts: { dance: 'whirl' }, layer: 'back', at: 'boss' }, { fx: 'barbarianSurvivorStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'barbarianSurvivorStar1', at: 'boss' }],
 
   // 14. Thợ Săn & Ác Ma (nen + devil)

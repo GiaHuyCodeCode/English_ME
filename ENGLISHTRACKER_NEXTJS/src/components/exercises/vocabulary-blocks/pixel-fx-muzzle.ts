@@ -38,6 +38,9 @@ export const PFX_MUZZLE: Readonly<Partial<Record<PixelFxId, FxMuzzle>>> = {
   waterJet: m(0, 14),
   fireBreath: m(0, 14),
   shinsuThornBeam: m(0, 14, 180),
+  infinitySorcererStar2: m(-90, -66),
+  infinitySorcererStar3: m(-90, -62),
+  chainHunterStar3: m(-82, -66),
   // Arrows, bullets and shells.
   abyssKingStar3: m(-84, -50),
   stormAvengerStar4: m(-60, -34),

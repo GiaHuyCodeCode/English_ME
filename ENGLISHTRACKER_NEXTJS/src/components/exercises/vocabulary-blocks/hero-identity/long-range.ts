@@ -45,6 +45,7 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'reincarnatedMageStar1', 'reincarnatedMageStar3', 'reincarnatedMageStar4', 'returnerMagicStar1', 'returnerMagicStar3', 'returnerMagicStar4',
   'iceRainSmash', 'cumulonimbusCast', 'frostStar', 'hexWall', 'heavenlyCycle', 'fiveJewels', 'jewelZelretch', 'etherPrism',
   'psychicCrush', 'spiritHands', 'threefoldPull', 'esperChildStar2', 'esperChildStar3', 'esperChildStar4',
+  'infinitySorcererStar2', 'infinitySorcererStar3', 'chainHunterStar3',
   'fireball', 'iceLance', 'boulder', 'grenade', 'energyDisc', 'rasenshuriken', 'destructoDisc',
 ]);
 

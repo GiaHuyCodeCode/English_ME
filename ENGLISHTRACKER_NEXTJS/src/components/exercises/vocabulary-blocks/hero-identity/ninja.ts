@@ -64,10 +64,10 @@ export const NINJA: Record<string, HeroIdentityData> = {
     school: 'chakra',
     source: { work, character: 'Uchiha Sasuke' },
     techniques: [
-      t('chidoriLance', 'CHIDORI!', c('stormAvengerStrike', { opts: { dance: 'amaterasu' } }), c('stormAvengerMark')),
-      t('slashFlat', 'CHIDORI SWORD!', c('stormAvengerStrike', { opts: { dance: 'phoenix' } }), c('stormAvengerMark')),
+      t('chidoriLance', 'CHIDORI!', c('stormAvengerStrike', { opts: { dance: 'chidori' } }), c('stormAvengerMark')),
+      t('slashFlat', 'CHIDORI SWORD!', c('stormAvengerStrike', { opts: { dance: 'chidoriSword' } }), c('stormAvengerMark')),
       t('slashUp', "LION'S BARRAGE!", c('stormAvengerStrike', { opts: { dance: 'amaterasu' } }), c('stormAvengerMark')),
-      t('launcher', 'CHIDORI SHARP SPEAR!', c('stormAvengerStrike', { opts: { dance: 'phoenix' } }), c('stormAvengerMark')),
+      t('launcher', 'CHIDORI SHARP SPEAR!', c('stormAvengerStrike', { opts: { dance: 'chidoriSword' } }), c('stormAvengerMark')),
       t('aerialRave', 'FIRE STYLE: PHOENIX FLOWER!', c('stormAvengerStrike', { opts: { dance: 'phoenix' } }), c('stormAvengerMark', { opts: { grow: 0.5 } })),
       t('heelDrop', 'AMATERASU!', c('stormAvengerStrike', { opts: { dance: 'amaterasu' } }), c('stormAvengerMark', { opts: { grow: 0.5 } })),
     ],

@@ -7,7 +7,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     source: { work: 'Fullmetal Alchemist', character: 'Edward Elric' },
     techniques: [
       t('earthSpikes', 'TRANSMUTATION: STONE SPEARS!', c('steelAlchemistStrike', { opts: { dance: 'wall' } }), c('steelAlchemistMark')),
-      t('slashDown', 'AUTOMAIL BLADE!', c('steelAlchemistStrike', { opts: { dance: 'fist' } }), c('steelAlchemistMark')),
+      t('slashDown', 'AUTOMAIL BLADE!', c('steelAlchemistStrike', { opts: { dance: 'blade' } }), c('steelAlchemistMark')),
       t('thrust', 'ALCHEMIC LANCE!', c('steelAlchemistStrike', { opts: { dance: 'wall' } }), c('steelAlchemistMark')),
       t('roundKick', 'AUTOMAIL KICK!', c('steelAlchemistStrike', { opts: { dance: 'fist' } }), c('steelAlchemistMark')),
       t('spinSlash', 'STONE FIST TRANSMUTATION!', c('steelAlchemistStrike', { opts: { dance: 'fist' } }), c('steelAlchemistMark')),

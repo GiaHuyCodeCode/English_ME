@@ -62,7 +62,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'ki',
     source: { work: 'Saint Seiya', character: 'Pegasus Seiya' },
     techniques: [
-      t('meteorFist', 'PEGASUS METEOR FIST!', c('pegasusKnightStrike', { opts: { dance: 'rolling' } }), c('pegasusKnightMark')),
+      t('meteorFist', 'PEGASUS METEOR FIST!', c('pegasusKnightStrike', { opts: { dance: 'meteor' } }), c('pegasusKnightMark')),
       t('rushJab', 'PEGASUS ROLLING CRUSH!', c('pegasusKnightStrike', { opts: { dance: 'rolling' } }), c('pegasusKnightMark')),
       t('drillSpin', 'PEGASUS COMET FIST!', c('pegasusKnightStrike', { opts: { dance: 'rising' } }), c('pegasusKnightMark')),
       t('uppercut', 'PEGASUS RISING!', c('pegasusKnightStrike', { opts: { dance: 'rising' } }), c('pegasusKnightMark')),
@@ -146,7 +146,7 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'stage',
     source: { work: 'Sailor Moon', character: 'Tsukino Usagi' },
     techniques: [
-      t('tiaraDisc', 'MOON TIARA ACTION!', c('moonSailorStrike', { opts: { dance: 'escalation' } }), c('moonSailorMark')),
+      t('tiaraDisc', 'MOON TIARA ACTION!', c('moonSailorStrike', { opts: { dance: 'tiara' } }), c('moonSailorMark')),
       t('thrust', 'MOON HEALING ESCALATION!', c('moonSailorStrike', { opts: { dance: 'escalation' } }), c('moonSailorMark')),
       t('slashUp', 'MOON SPIRAL HEART ATTACK!', c('moonSailorStrike', { opts: { dance: 'heart' } }), c('moonSailorMark')),
       t('uppercut', 'MOON PRINCESS HALATION!', c('moonSailorStrike', { opts: { dance: 'halation' } }), c('moonSailorMark')),
