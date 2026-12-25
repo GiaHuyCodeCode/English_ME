@@ -1436,4 +1436,8 @@ export const PFX_COST_MS: Readonly<Record<keyof typeof PFX, number>> = {
   sawBerserkerFinish: 1.8,
   solarFluxFinish: 2.2,
   steelVanguardFinish: 1.9,
+  // Batch 1 first stars, scaled like the entries above.
+  crimsonMoonStar1: 3.5,
+  solarFluxStar1: 3.2,
+  steelVanguardStar1: 5.3,
 };

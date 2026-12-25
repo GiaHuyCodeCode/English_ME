@@ -22,6 +22,7 @@ import { d4cPictures } from "./std-d4-c.js";
 import { towerPictures } from "./std-d5-a.js";
 import { cosmoPictures } from "./std-d5-b.js";
 import { scriptPictures } from "./std-d5-c.js";
+import { B1, crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 } from "./b1-dances.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
 const all = { ...of(breathing), ...of(ninja), ...of(ki), ...of(arcane), ...of(forge), ...of(night), ...of(spire) };
@@ -32,6 +33,7 @@ for (const [id, list] of Object.entries({ ...jump, ...blades, ...brawl })) pictu
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures, ...d4aPictures, ...d4bPictures, ...d4cPictures })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...towerPictures, ...cosmoPictures, ...scriptPictures })) pictures(all[id].strike, list);
+export { crimsonMoonStar1, solarFluxStar1, steelVanguardStar1 };
 
 export const waterBreatherMark = all.water_breather.mark; export const waterBreatherStrike = all.water_breather.strike; export const waterBreatherStar2 = all.water_breather.ultis[2]; export const waterBreatherStar3 = all.water_breather.ultis[3]; export const waterBreatherStar4 = all.water_breather.ultis[4];
 export const flamePillarMark = all.flame_pillar.mark; export const flamePillarStrike = all.flame_pillar.strike; export const flamePillarStar2 = all.flame_pillar.ultis[2]; export const flamePillarStar3 = all.flame_pillar.ultis[3]; export const flamePillarStar4 = all.flame_pillar.ultis[4];
@@ -191,3 +193,6 @@ export { heroHunterFinish, heroHunterStar1, frostFlameStar1, constellationWriter
 import { dressSix } from "./std-d6.js";
 export { inkPainterFinish, sawBerserkerFinish, solarFluxFinish, blastHeroFinish, esperChildFinish, steelVanguardFinish } from "./std-d6.js";
 dressSix(all);
+
+// Batch 1: last, so no later wrapper takes these pictures for one of its own.
+for (const [id, list] of Object.entries(B1)) pictures(all[id].strike, list);

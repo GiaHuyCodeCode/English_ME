@@ -792,4 +792,7 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   sawBerserkerFinish: at(0, false, 0, 79),
   solarFluxFinish: at(0, false, 0, 83),
   steelVanguardFinish: at(0, false, 0, 116),
+  crimsonMoonStar1: at(0, false, 0, 80),
+  solarFluxStar1: at(0, false, 0, 92),
+  steelVanguardStar1: at(0, false, 0, 85),
 };

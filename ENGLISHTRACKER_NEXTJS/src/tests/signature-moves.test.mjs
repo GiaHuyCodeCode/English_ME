@@ -174,18 +174,15 @@ test('the pilot signature moves paint pixels across their whole life', () => {
 
 /** Star payoffs that have no newer picture to take their place: each is drawn for that hero and stays as its ultimate's blow. */
 const KEPT_PAYOFF = {
-  crimson_moon: { 1: 'soundScore' },
   phoenix_saint: { 1: 'phoenixWings' },
   saw_berserker: { 1: 'zarakiCleave' },
   infinity_sorcerer: { 2: 'lapseBlue', 3: 'hollowPurple' },
-  solar_flux: { 1: 'cruelSun' },
   mecha_pilot: { 1: 'gigaDrill' },
   blast_hero: { 1: 'howitzerImpact' },
   esper_child: { 1: 'psychicCrush' },
   iron_monk: { 1: 'guanyin' },
   shadow_atomic: { 1: 'iAmAtomic' },
   tower_rak: { 1: 'thunderSpear' },
-  steel_vanguard: { 1: 'dragonSlayer' },
   frost_demon_maid: { 2: 'oniFlail' },
   frost_spirit: { 4: 'icicleCathedral' },
   ice_general: { 4: 'mahapadmaFreeze' },

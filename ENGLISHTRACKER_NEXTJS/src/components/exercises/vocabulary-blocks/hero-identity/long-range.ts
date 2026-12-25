@@ -32,7 +32,7 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'crimsonExplosionStar1', 'cyborgEighteenStar1', 'fireFairyStar1', 'flameBrawlerStar1', 'frostDemonMaidStar1',
   'goddessHopeStar1', 'greatestBuilderStar1', 'iceGeneralStar1', 'idolMageStar1', 'inkPainterStar1',
   'lycorisAceStar1', 'psychicGyaruStar1', 'railgunAceStar1', 'redDivaStar1', 'stoneEmpressStar1',
-  'towerBamStar1', 'waterGoddessStar1', 'waterKingMageStar1', 'goddessHopeFinish', 'purpleMageFinish',
+  'towerBamStar1', 'solarFluxStar1', 'waterGoddessStar1', 'waterKingMageStar1', 'goddessHopeFinish', 'purpleMageFinish',
   // More higher stars whose picture is a thing let go from the hero's side: a fist of fire, a torpedo, a bow, a rocket, a disc.
   'flameBrawlerStar2', 'fireFist', 'dungeonFarmerStar2', 'heroAcademyStar2', 'stormAvengerStar4', 'crimsonMagusStar1', 'bombDevilStar2', 'skyScoutStar3',
   'moonSailorStar2', 'moonSailorStar3', 'scarletSharinganStar4', 'returnerMagicStar2', 'nineTailsStar3', 'solarFluxStar3', 'constellationWriterStar3',
