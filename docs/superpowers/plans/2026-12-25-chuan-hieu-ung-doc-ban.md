@@ -20,7 +20,7 @@ Yêu cầu của người dùng (25/12/2026): cải tiến tới khi mọi chiê
 
 ## Tiến độ B3
 
-Chưa bắt đầu (chia đợt theo thứ tự `WARRIOR_ROSTER` sau khi xong B1, B2).
+Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 2. Đang làm: 1, 3, 4.
 
 ## Kiểm tra
 
