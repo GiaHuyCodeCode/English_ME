@@ -6,7 +6,7 @@ import {
 } from "../components/exercises/vocabulary-blocks/combat-engine.ts";
 import { BATTLE_PROFILES, exchangeHoldFor } from "../components/exercises/vocabulary-blocks/battle-mode.ts";
 import { DEFEAT_FALL_MS, DEFEAT_MS } from "../components/exercises/vocabulary-blocks/boss-defeat.ts";
-import { beamFinisherCues, firesFromAfar } from "../components/exercises/vocabulary-blocks/hero-identity/long-range.ts";
+import { firesFromAfar } from "../components/exercises/vocabulary-blocks/hero-identity/long-range.ts";
 import { heroKitAt } from "../components/exercises/vocabulary-blocks/hero-identity/index.ts";
 import { heroUltiAt } from "../components/exercises/vocabulary-blocks/hero-identity/ulti-evolution.ts";
 import { PFX } from "../components/exercises/vocabulary-blocks/pixel-fx-catalog.ts";
@@ -51,14 +51,14 @@ test("Goku's Kamehameha and everything out of Bulma's capsules are fired from th
   }
 });
 
-test("a finisher named after a beam leaves the hero's hand: its own redrawn picture at the first star, the beam above it", () => {
-  for (const [id, fx, own] of [["sun_saiyan", "kamehameha", "sunSaiyanFinish"], ["ki_master", "finalFlash", "kiMasterFinish"], ["infinity_sorcerer", "hollowPurple", "infinitySorcererFinish"]]) {
-    for (const form of [0, 1]) {
-      const cues = beamFinisherCues(id, heroKitAt(id, form).finisher.cues);
-      assert.ok(cues.some((c) => c.fx === own) && !cues.some((c) => c.fx === fx), `${id} ${form}`);
-      assert.ok(PFX_MUZZLE[own], own);
+test("a finisher named after a beam is the hero's own picture, fired from the hero's hand at every star", () => {
+  for (const [id, own, beam] of [["sun_saiyan", "sunSaiyanFinish", "kamehameha"], ["ki_master", "kiMasterFinish", "finalFlash"], ["infinity_sorcerer", "infinitySorcererFinish", "hollowPurple"]]) {
+    assert.ok(PFX_MUZZLE[own], own);
+    for (const form of [1, 2, 3, 4]) {
+      const cues = heroKitAt(id, form).finisher.cues;
+      assert.ok(cues.some((c) => c.fx === own) && !cues.some((c) => c.fx === beam), `${id} ${form}`);
+      assert.equal(firesFromAfar(id, form, false), true, `${id} ${form}`);
     }
-    for (const form of [2, 3, 4]) assert.ok(beamFinisherCues(id, heroKitAt(id, form).finisher.cues).some((c) => c.fx === fx && c.at === "hero"), `${id} ${form}`);
   }
 });
 

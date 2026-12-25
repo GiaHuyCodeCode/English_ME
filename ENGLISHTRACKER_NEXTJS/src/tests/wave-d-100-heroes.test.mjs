@@ -128,7 +128,7 @@ test('every meta.actor cue used across all 100 heroes renders cleanly without ex
     }
   }
 
-  assert.ok(seen.size > 0, 'roster uses at least one meta.actor cue');
+  assert.equal(seen.size, 0, 'no hero wears a shared actor effect: every cue is a picture of its own');
 
   for (const { id, cue } of seen.values()) {
     const mod = PFX[cue.fx];

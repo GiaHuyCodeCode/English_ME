@@ -66,17 +66,21 @@ test('a star rewrites two techniques and the finisher: new name, new motion, a s
     assert.equal(fresh.length, 2, `${id} ★${star}`);
     for (const t of fresh) {
       assert.notEqual(t.move, was.techniques[now.techniques.indexOf(t)].move, `${id} ★${star} ${t.name}`);
-      assert.equal(t.cues.find((c) => c.fx === camel(id) + 'Strike')?.opts.v, star, `${id} ★${star} ${t.name}`);
+      assert.equal(t.cues.find((c) => c.fx !== camel(id) + 'Mark' && c.fx.startsWith(camel(id)))?.opts?.v, star, `${id} ★${star} ${t.name}`);
     }
     assert.notEqual(now.finisher.name, was.finisher.name, id);
     assert.notDeepEqual(now.finisher.cues, was.finisher.cues, `${id} ★${star} finisher only changed its name`);
   }
 });
 
-test('the techniques of one hero are not all swung the same way', () => {
-  for (const id of ids) for (const star of STARS) {
-    const swings = heroKitAt(id, star).techniques.flatMap((t) => t.cues.filter((c) => c.opts?.g).map((c) => c.opts.g));
-    assert.equal(new Set(swings).size, swings.length, `${id} ★${star}: ${swings}`);
+test('the techniques of one hero are not all the same picture when the hero has several', () => {
+  for (const id of ids) {
+    const strike = PFX[camel(id) + 'Strike'];
+    if ((strike.meta.dances?.length ?? 0) < 2) continue;
+    for (const star of STARS) {
+      const shown = heroKitAt(id, star).techniques.flatMap((t) => t.cues.filter((c) => c.fx !== camel(id) + 'Mark').map((c) => c.fx + (c.opts?.dance ?? '')));
+      assert.ok(new Set(shown).size >= 2, `${id} ★${star}: ${shown}`);
+    }
   }
 });
 

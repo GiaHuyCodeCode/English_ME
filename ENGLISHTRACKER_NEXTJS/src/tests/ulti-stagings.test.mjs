@@ -54,14 +54,8 @@ test('every hero has a cast and is assigned to one of the 10 Ulti Director Arche
   }
 });
 
-test('impactFrame is reserved for 18-22 heavyweight ultimates across the 100 heroes', () => {
-  let count = 0;
-  for (const [id, h] of heroes) {
-    const flashes = h.ulti.phases.filter((p) => p.fx === 'impactFrame').length;
-    assert.ok(flashes <= 1, `${id} has ${flashes} impactFrames (max 1)`);
-    if (flashes > 0) count++;
-  }
-  assert.ok(count >= 18 && count <= 22, `expected 18 <= impactFrame hero count <= 22, got ${count}`);
+test('no ultimate adds the shared impactFrame flash to the hero\'s own pictures', () => {
+  for (const [id, h] of heroes) assert.ok(!h.ulti.phases.some((p) => p.fx === 'impactFrame'), id);
 });
 
 test('school mates on the same staging or director land a different payload', () => {

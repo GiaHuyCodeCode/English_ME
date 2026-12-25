@@ -56,11 +56,11 @@ test('a star rewrites the fight: new names, new motions, new effects, a new fini
     const fresh = now.techniques.filter((t) => !was.techniques.includes(t));
     assert.equal(fresh.length, 2, `${id} ★${star}`);
     assert.notEqual(now.finisher.name, was.finisher.name, id);
-    const key = (kit) => kit.finisher.cues.map((c) => c.fx).join();
+    const key = (kit) => kit.finisher.cues.map((c) => c.fx + (c.opts?.dance ?? '')).join();
     assert.notEqual(key(now), key(was), `${id} ★${star} finisher only changed its name`);
     fresh.forEach((t) => {
       const old = was.techniques[now.techniques.indexOf(t)];
-      assert.notDeepEqual([t.move, ...t.cues.map((c) => c.fx)], [old.move, ...old.cues.map((c) => c.fx)], `${id} ★${star} ${t.name}`);
+      assert.notDeepEqual([t.move, ...t.cues.map((c) => c.fx + (c.opts?.dance ?? ''))], [old.move, ...old.cues.map((c) => c.fx + (c.opts?.dance ?? ''))], `${id} ★${star} ${t.name}`);
     });
   }
 });
