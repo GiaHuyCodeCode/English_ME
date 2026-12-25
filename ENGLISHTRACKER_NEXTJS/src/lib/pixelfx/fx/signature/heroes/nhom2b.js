@@ -45,6 +45,10 @@ const aurora = {
 const note = (x, y, k, c, rot = 0) => W(x, y, k, rot, () => { E(0, 0, 6.4, 5, X.black); E(0, 0, 5, 3.6, c); B(4, 0, 4, -18, 4.4, X.black); B(4, 0, 4, -18, 2.4, c); B(4, -18, 12, -12, 4.4, X.black); B(4, -18, 12, -12, 2.4, c); });
 const speaker = (x, y, k) => W(x, y, k, 0, () => { R(-15, -24, 30, 48, X.black); R(-13, -22, 26, 44, X.iron); for (const [dy, r] of [[-11, 6], [9, 10]]) { D(0, dy, r, X.black); D(0, dy, r * (0.5 + 0.25 * abs(sin(u * 34))), C[2]); } });
 const wave = (x0, x1, y, amp, w, c) => { let p0 = [x0, y]; for (let i = 1; i <= 24; i++) { const x = x0 + ((x1 - x0) * i) / 24, n = [x, y + amp * sin(i * 1.9 + u * 30) * sin((PI * i) / 24)]; B(...p0, ...n, w, c); p0 = n; } };
+/** A long teal twin tail tied with a black and pink band, sweeping half an ellipse. */
+const tail = (a0, g, w) => { if (g <= 0) return; const f = (q) => { const an = a0 - 3.6 * (1 - q) + 4.6 * g; return [cos(an) * (28 + 34 * (1 - q)), -12 + sin(an) * (18 + 14 * (1 - q))]; }; swath(f, w, 0, 1, C[2], C[3], C[0], 20); const [x, y] = f(1); R(x - 5, y - 5, 10, 10, X.black); R(x - 3, y - 2, 6, 4, X.pink); };
+/** The big green onion, root at (x, y), k = 1 about 70 px long. */
+const leek = (x, y, an, k) => W(x, y, k, an, () => { B(-6, 0, 24, 0, 13, X.black); B(-6, 0, 24, 0, 10, WHITE); for (let i = 0; i < 3; i++) L(-10, -3 + i * 3, -16, -5 + i * 5, X.bone); for (const [dy, len, c] of [[-9, 34, X.green], [8, 30, X.green], [0, 44, X.leaf]]) { B(22, 0, 22 + len, dy, 11, X.black); B(22, 0, 22 + len, dy, 8, c); L(24, -2, 20 + len, dy - 2, WHITE); } });
 const miku = {
   dances: {
     // High Note Beam: a waveform thin as a voice, then one big note.
@@ -52,24 +56,24 @@ const miku = {
       back: () => { const g = so(0.24, 0.36); F(1 - s(0.56, 0.84), () => { for (let i = 0; i < 9; i++) { const H = (20 + 30 * abs(sin(i * 1.7 + u * 22))) * g; R(-40 + i * 9, 26 - H, 6, H, i % 2 ? C[1] : C[2]); } }); },
       front: () => { const f = si(0.04, 0.26), q = s(0.34, 0.58); if (f > 0 && q < 1) F(1 - q, () => { wave(-94, -94 + 94 * f, -14, 13, 4, C[2]); wave(-94, -94 + 94 * f, -14, 7, 2, WHITE); note(-90 + 86 * f, -12, 1.2, X.pink, 0.2 * sin(u * 20)); }); contact(0.27, 0, -14, 14); waves(0.28, -14, C[3], X.pink, 42); thrown(0.3, 8, -PI / 2, 4, 56, (x, y, i, k) => note(x, y, 0.7 * (1 - k) + 0.3, i % 2 ? C[2] : X.pink, k), { fall: 30, y: -14 }); },
     },
-    // Senbonzakura: a river of petals crosses in two streams.
+    // Senbonzakura: her two long teal tails sweep a full ring round the target, petals riding on them.
     sakura: {
-      back: () => { const g = so(0, 0.3); F(1 - s(0.64, 0.9), () => { D(0, -30, 40 * g, X.wine); D(0, -30, 34 * g, X.red); for (let i = 0; i < 6; i++) B(-36 * g, -50 + i * 8, 36 * g, -50 + i * 8, 1.4, X.wine); }); },
-      front: () => { for (let i = 0; i < 26; i++) { const t = (i % 13) * 0.018, f = s(t, t + 0.42), d = i % 2 ? 1 : -1; if (f > 0 && f < 1) { const x = d * (-96 + 192 * f), y = -14 + d * 30 * cos(f * PI) + 6 * sin(i * 2.6); petal(x, y, f * 9 + i, 10, 3.8, i % 3 ? X.pink : C[3], WHITE); } } contact(0.24, 0, -12, 13); waves(0.26, -12, X.pink, C[3], 36); petals(0.3, 10, -12, X.pink, WHITE, 54); },
+      back: () => { const g = so(0.04, 0.4); F(1 - s(0.66, 0.88), () => { for (let j = 0; j < 2; j++) tail(j * PI + PI, g, 9); }); },
+      front: () => { const g = so(0.04, 0.4); F(1 - s(0.66, 0.88), () => { for (let j = 0; j < 2; j++) tail(j * PI, g, 13); }); for (let i = 0; i < 16; i++) { const t = 0.1 + i * 0.02, f = s(t, t + 0.4); if (f > 0 && f < 1) { const an = f * 6 + i * 0.8; petal(cos(an) * (30 + 40 * f), -12 + sin(an) * (16 + 20 * f), an * 2, 10, 3.8, i % 3 ? X.pink : C[3], WHITE); } } contact(0.3, 0, -12, 13); waves(0.32, -12, X.pink, C[2], 40); },
     },
   },
   star: {
     seeds: 6670,
-    tell: () => { F(up(0, 0.1, 0.86, 1), () => { for (const d of [-1, 1]) speaker(d * 78, 0, so(0, 0.3)); for (let i = 0; i < 4; i++) { const t = 0.2 + i * 0.16; if (u > t) { note(-48 + i * 32, -52 - 4 * sin(u * 14 + i), 1.1 * so(t, t + 0.08), i % 2 ? X.pink : C[2]); O(-48 + i * 32, -56, 6 + 16 * s(t, t + 0.18), 1.4, C[3], 1 - s(t, t + 0.18)); } } }); },
+    tell: () => { F(up(0, 0.1, 0.86, 1), () => { for (const d of [-1, 1]) speaker(d * 78, 0, so(0, 0.3)); leek(-30, -20, -1.3 + 0.35 * sin(u * 12), so(0.04, 0.3)); for (let i = 0; i < 4; i++) { const t = 0.2 + i * 0.16; if (u > t) { note(-48 + i * 32, -52 - 4 * sin(u * 14 + i), 1.1 * so(t, t + 0.08), i % 2 ? X.pink : C[2]); O(-48 + i * 32, -56, 6 + 16 * s(t, t + 0.18), 1.4, C[3], 1 - s(t, t + 0.18)); } } }); },
     ult: {
       is: "Loa hai bên và cột âm sắc dựng sau lưng, hai sóng âm ép vào giữa một nhịp, nốt nhạc lớn nổ tung thành pháo giấy", d: 1.2,
       back: () => { hush(up(0, 0.08, 0.55, 0.84), 96); F(1 - s(0.72, 0.94), () => { for (const d of [-1, 1]) speaker(d * 78, 0, 1); const g = so(HIT, HIT + 0.12); for (let i = 0; i < 13; i++) { const H = (26 + 56 * abs(sin(i * 1.3 + u * 16))) * g; R(-58 + i * 9, 26 - H, 7, H, i % 2 ? X.pink : C[2]); R(-58 + i * 9, 22 - H, 7, 3, WHITE); } }); },
       front: () => { const f = si(0.04, HIT), q = s(0.36, 0.6); if (f > 0 && q < 1) F(1 - q, () => { for (const d of [-1, 1]) { wave(d * 68, d * 68 * (1 - f), -14, 17, 6, C[2]); wave(d * 68, d * 68 * (1 - f), -14, 9, 2.4, WHITE); } }); contact(HIT, 0, -14, 18); waves(HIT, -14, C[3], X.pink, 60); const g = up(HIT, HIT + 0.08, 0.4, 0.56); if (g > 0) note(-4, -38 - 10 * s(HIT, 0.56), 1.9 * g, C[2]); thrown(HIT + 0.03, 18, -PI / 2, TAU, 82, (x, y, i, k) => (i % 3 ? W(x, y, 1, k * 9 + i, () => R(-4, -2, 8, 4, i % 2 ? X.pink : C[2])) : note(x, y, 0.8, C[3], k * 3)), { fall: 46, y: -14, life: 0.68 }); roll(HIT, 0, 8, 82, C[1], C[2]); },
     },
     fin: {
-      is: "Trái tim kẹo ngọt tan chảy sau lưng, nốt nhạc lớn rơi trúng đầu, giọt ngọc và hồng nhỏ xuống sàn", d: 0.8,
-      back: () => { const g = so(0, 0.24), m = s(0.3, 0.8); F(1 - s(0.72, 0.94), () => { heart(0, -30, 32 * g, X.pink); heart(-6, -36, 12 * g, C[3]); for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 10, l = (16 + 30 * h(i)) * m; B(x, -20, x, -20 + l, 6, X.pink); D(x, -20 + l, 4 * g, X.pink); } E(0, 26, 44 * m, 6 * m, X.pink); }); },
-      front: () => { const f = si(0.04, 0.27), y = -82 + 62 * f; F(1 - s(0.5, 0.68), () => note(-4, y, 1.9, C[2], 0.3 * (1 - f))); contact(0.28, 0, -16, 16); waves(0.29, -16, C[3], X.pink, 40); thrown(0.3, 16, -PI / 2, 4.6, 64, (x, y1, i, k) => { D(x, y1, 4 * (1 - k) + 1, i % 2 ? C[2] : X.pink); L(x, y1 - 8 * (1 - k), x, y1, i % 2 ? C[3] : X.pink); }, { fall: 60, y: -16 }); },
+      is: "Hành lá khổng lồ vung như kiếm bổ xuống trước cột âm sắc EQ, lá hành và nốt nhạc bắn ra", d: 0.8,
+      back: () => { const g = so(0.22, 0.34); F(1 - s(0.62, 0.9), () => { for (let i = 0; i < 11; i++) { const H = (18 + 44 * abs(sin(i * 1.3 + u * 18))) * g; R(-48 + i * 9, 26 - H, 7, H, i % 2 ? C[2] : X.pink); R(-48 + i * 9, 22 - H, 7, 3, WHITE); } }); },
+      front: () => { const f = si(0.06, 0.29), an = -2.5 + 2.9 * f; F(1 - s(0.56, 0.74), () => { swath((k) => at(-40, -16, -2.5 + (an + 2.5) * k, 46), 10, max(0, s(0.29, 0.56)), 1, X.leaf, WHITE, X.green, 14); leek(-40, -16, an, 1.15); }); contact(0.29, 4, -10, 16); waves(0.3, -10, C[3], X.pink, 44); thrown(0.31, 14, -PI / 2, 4.6, 72, (x, y, i, k) => (i % 2 ? petal(x, y, k * 9 + i, 12, 3.6, X.leaf, X.green) : note(x, y, 0.7, C[2], k)), { fall: 56, y: -10 }); },
     },
   },
 };

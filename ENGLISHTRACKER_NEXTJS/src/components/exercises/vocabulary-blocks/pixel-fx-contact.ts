@@ -665,7 +665,7 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   quantumBunnyStar1: at(0, false, 0, 62),
   scarfSentinelStar1: at(0, false, 0, 48),
   starlightIdolFinish: at(0, false, 0, 39),
-  idolMageFinish: at(0, false, 0, 86),
+  idolMageFinish: at(0, false, 0, 61),
   idolMageStar1: at(0, false, 0, 40),
   timeSageStar1: at(0, false, 0, 98),
   timeSageFinish: at(0, false, 0, 59),
@@ -728,6 +728,9 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   mistBreathStar1: at(0, false, 0, 49),
   nanoMurimStar1: at(0, false, 0, 46),
   // Ordinary heroes, batch 2 (heroines/d2-*.js).
+  beastTamerStar1: at(0, false, 0, 39),
+  phoenixSaintStar1: at(0, false, 0, 53),
+  sproutGuardianFist: at(0, false, 0, 52),
   beastTamerFangs: at(0, false, 0, 48),
   bloodFiendFinish: at(0, false, 0, 77),
   bloodFiendStar1: at(0, false, 0, 97),

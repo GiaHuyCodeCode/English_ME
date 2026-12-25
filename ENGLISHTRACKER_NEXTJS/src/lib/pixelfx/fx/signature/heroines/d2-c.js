@@ -57,11 +57,3 @@ export const beastTamerFinale = move("beast_tamer finish", {
   back: () => { const q = s(0.4, 0.74); if (q > 0 && q < 1) F(1 - q, () => { for (let i = 0; i < 12; i++) P([at(0, -8, i * TAU / 12 - 0.1, 18), at(0, -8, i * TAU / 12, 40 + 56 * so(0.4, 0.62)), at(0, -8, i * TAU / 12 + 0.1, 18)], i % 2 ? C[3] : C[2]); }); F(1 - s(0.6, 0.84), () => { const f = si(0.1, 0.4); for (const d of [-1, 1]) drill(d * -(100 - 82 * f), -8 + d * 14 * (1 - f), d, so(0.04, 0.2)); }); roll(0.4, 0, 8, 80, C[1], C[2]); },
   front: () => { const f = si(0.1, 0.4); F(1 - s(0.52, 0.72), () => { for (const d of [-1, 1]) wolf(d * -(98 - 76 * f), -8 + d * 14 * (1 - f) + 4 * sin(u * 34 + d), 1.6, d); }); contact(0.4, 0, -8, 21); const g = so(0.4, 0.46); F(1 - s(0.58, 0.8), () => { L(-58 * g, -40 * g - 8, 58 * g, 30 * g - 8, WHITE); for (const o of [-10, 0, 10]) B(-44 * g, o - 36 * g, 44 * g, o + 22 * g, 4, o ? C[3] : WHITE); }); ringOut(0.42, 0, -8, 70, X.bone, 5); thrown(0.42, 24, 0, TAU, 90, (x, y, i) => B(x, y, x + 6, y - 5, 3, i % 2 ? X.bone : C[3]), { y: -8, fall: 40 }); scar(0.42, -52, 52, 4); },
 }, 8506);
-/** Kiba's opener: two spinning fangs crossing through the target, one high, one low. */
-const fangs = {
-  over: {
-    back: () => { for (const d of [-1, 1]) { const g = so(0.04, 0.28), q = s(0.34, 0.62); if (q < 1) swath((k) => [-92 + 150 * k, -8 + d * 30 * cos(k * PI * 1.1)], 13 * (1 - q), q, g, d < 0 ? C[2] : X.brown, WHITE, C[1], 18); } roll(0.3, 0, 6, 62, C[1], C[2]); },
-    front: () => { const f = si(0.04, 0.3); for (const d of [-1, 1]) F(1 - s(0.42, 0.6), () => W(-84 + 92 * f, -8 + d * 30 * cos(f * PI * 1.1), 1.3, d * u * 30, () => { for (let i = 0; i < 3; i++) swath((k) => at(0, 0, i * TAU / 3 + k * 2.2, 5 + 13 * k), 6, 0, 1, X.bone, WHITE, C[1], 8); D(0, 0, 4.4, X.red); })); contact(0.29, 0, -8, 14); const g = so(0.29, 0.36); F(1 - s(0.48, 0.7), () => { for (const o of [-9, 3, 15]) { B(-26 * g, o - 24 * g, 26 * g, o + 12 * g, 3.4, C[3]); B(-26 * g, o + 8 * g, 26 * g, o - 28 * g, 3.4, WHITE); } }); ringOut(0.3, 0, -8, 40, X.bone, 4); thrown(0.3, 14, 0, TAU, 66, (x, y, i) => P([[x - 3, y], [x, y - 5], [x + 3, y], [x, y + 2]], i % 2 ? X.bone : C[3]), { y: -8, fall: 40 }); },
-  },
-};
-export const beastTamerFangs = dances("beast_tamer", "Inuzuka Kiba", fangs, "over", 8511);

@@ -1,5 +1,5 @@
 // Batch 5, part two — Netero, Ace, Sanji, Shiryu and Ikki: their own pictures for the blows that only wore shared effects.
-import { u, C, h, X, s, so, si, up, at, B, L, D, E, O, S as P, G, W, F, star, glint, palm, fist, wing, body, beast, flame, heart, cracks, sin, cos, PI, min, max, abs, TAU, WHITE } from "./_kit.js";
+import { u, C, h, X, s, so, si, up, at, B, L, D, E, O, S as P, G, W, F, star, glint, puff, palm, fist, wing, body, beast, flame, heart, cracks, sin, cos, PI, min, max, abs, TAU, WHITE } from "./_kit.js";
 import { HIT, contact, hush, roll, scar, swath, thrown } from "./_blow.js";
 import { IN, chips, gone, eye, blaze, pop } from "./_lead.js";
 import { d, fin, ult, circle, column, shock, burst, fireball } from "./std-d3-kit.js";
@@ -51,16 +51,18 @@ const aceStar = ult("flame_brawler", 6313, "Ngọn lửa nhỏ phồng thành m�
 
 // ---- dumpling_chef: kicks (black trousers and a polished shoe), fire on the heel
 const leg = (x, y, an, k, hot = 0) => W(x, y, k, an, () => { if (hot) for (let i = 0; i < 6; i++) flame(-30 + i * 6, 4, 13 + 3 * sin(u * 40 + i), -1.4); B(-44, 0, -4, 0, 12, X.iron); B(-44, 0, -4, 0, 9, X.black); B(-6, 0, 4, 0, 7, X.bone); P([[2, -7], [13, -6], [17, 5], [2, 7]], X.black); E(12, 2, 8, 5, X.black); L(4, -4, 12, -3, WHITE); });
+/** A plate, a fork and kitchen smoke flung out by a kick. */
+const table = (t0, x, y) => { thrown(t0, 7, -PI / 2, TAU, 78, (px, py, i, k) => W(px, py, 1, k * 9 + i, () => { if (i % 2) { E(0, 0, 11, 8, X.black); E(0, 0, 9.6, 6.6, WHITE); E(0, 0, 5, 3.4, X.bone); } else { B(-11, 0, 2, 0, 3, X.steel); for (const d of [-3, 0, 3]) B(2, d, 11, d, 1.6, WHITE); B(2, -3, 2, 3, 1.6, X.steel); } }), { x, y, fall: 50 }); const g = s(t0, t0 + 0.4); if (g > 0 && g < 1) F(0.7 * (1 - g), () => { for (let i = 0; i < 4; i++) puff(x - 30 + i * 20, y - 14 - 26 * g - 5 * (i % 2), 5 + 7 * g, X.bone, WHITE); }); };
 const party = d(
-  () => { const f = so(0, 0.55); gone(0.6, 0.8, () => { for (let i = 0; i < 3; i++) { const an = f * 12 + i * TAU / 3; leg(cos(an) * 36, -8 + sin(an) * 22, an, 1.1); } }); contact(IN, 0, -8, 11); chips(IN, 14, 0, 6.3, 78, [X.bone, X.gold, X.steel]); },
+  () => { const f = so(0, 0.55); gone(0.6, 0.8, () => { for (let i = 0; i < 3; i++) { const an = f * 12 + i * TAU / 3; leg(cos(an) * 36, -8 + sin(an) * 22, an, 1.1, 1); } }); table(IN, 0, -10); contact(IN, 0, -8, 11); chips(IN, 14, 0, 6.3, 78, [X.bone, X.gold, X.steel]); },
   () => { hush(up(0, 0.06, 0.58, 0.86), 86); gone(0.62, 0.84, () => { for (let i = 0; i < 3; i++) swath((k) => at(0, -8, i * TAU / 3 + so(0, 0.55) * 12 - 2 * k, 54), 8, 0, 1, X.iron, X.bone, X.black, 16); O(0, 24, 58 * so(0, IN), 3, X.gold); }); },
 );
 const collier = d(
-  () => { const f = so(0.02, IN); gone(0.52, 0.72, () => leg(-28 + 24 * f, -46 + 30 * f, -0.3 + 0.9 * f, 1.5)); contact(IN, 0, -18, 12); burst(IN, 0, -18, 56, 12, X.gold); chips(IN, 12, 0.5, 2, 84, [X.gold, WHITE]); },
+  () => { const f = so(0.02, IN); gone(0.52, 0.72, () => leg(-28 + 24 * f, -46 + 30 * f, -0.3 + 0.9 * f, 1.5, 1)); table(IN, 0, -18); contact(IN, 0, -18, 12); burst(IN, 0, -18, 56, 12, X.gold); chips(IN, 12, 0.5, 2, 84, [X.gold, WHITE]); },
   () => { hush(up(0, 0.06, 0.55, 0.82), 80); gone(0.58, 0.8, () => swath((k) => at(-20, -4, -2.6 + 2.5 * k, 46), 12, max(0, s(0.3, 0.6)), so(0.02, IN), X.iron, WHITE, X.black, 18)); shock(IN, 0, -18, 54, X.bone, 6); },
 );
 const manner = d(
-  () => { const f = so(0.02, IN); gone(0.55, 0.75, () => leg(-14 + 12 * f, 32 - 44 * f - 18 * s(IN, 0.5), -1.3, 1.5)); contact(IN, 0, -12, 12); chips(IN, 14, -PI / 2, 2.4, 92, [X.gold, X.bone, X.steel]); },
+  () => { const f = so(0.02, IN); gone(0.55, 0.75, () => leg(-14 + 12 * f, 32 - 44 * f - 18 * s(IN, 0.5), -1.3, 1.5, 1)); table(IN, 0, -12); contact(IN, 0, -12, 12); chips(IN, 14, -PI / 2, 2.4, 92, [X.gold, X.bone, X.steel]); },
   () => { hush(up(0, 0.06, 0.55, 0.82), 80); gone(0.6, 0.82, () => { swath((k) => [-30 + 36 * k - 22 * sin(k * PI), 30 - 98 * k], 13, max(0, s(0.3, 0.62)), so(0.02, IN + 0.06), X.blue, X.ice, C[0], 18); }); roll(IN, 0, 6, 68); shock(IN, 0, -12, 58, X.ice, 6); },
 );
 const sanjiStar = ult("dumpling_chef", 6314, "Chân quỷ bén lửa sau cú xoay người, lao xuống liên hồi từ ba phía rồi cú đá kết nổ lửa",
