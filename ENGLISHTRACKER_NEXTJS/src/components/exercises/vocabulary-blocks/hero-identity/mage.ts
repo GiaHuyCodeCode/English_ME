@@ -34,14 +34,14 @@ export const MAGE: Record<string, HeroIdentityData> = {
     school: 'knight',
     source: { work: 'Black Clover', character: 'Asta' },
     techniques: [
-      t('spinSlash', 'DEMON SLAYER SWORD!', c('blackCloverStrike', { opts: { g: 'spin' } }), c('blackCloverMark')),
-      t('phantomDash', 'BLACK METEORITE!', c('blackCloverStrike', { opts: { g: 'cross' } }), c('blackCloverMark')),
+      t('spinSlash', 'DEMON SLAYER SWORD!', c('antiMagicSlash', { fit: 0.55 }), c('blackCloverMark')),
+      t('phantomDash', 'BLACK METEORITE!', c('blackCloverStrike', { opts: { dance: 'meteorite' } }), c('blackCloverMark')),
       t('slashDown', 'DEMON DWELLER SWORD!', c('blackCloverStrike', { opts: { g: 'fall' } }), c('blackCloverMark'), c('doubleSlash', { layer: 'back' })),
-      t('launcher', 'BLACK HURRICANE!', c('blackCloverStrike', { opts: { g: 'rise' } }), c('blackCloverMark'), c('tornado', { layer: 'back' })),
+      t('launcher', 'BLACK HURRICANE!', c('blackCloverStrike', { opts: { dance: 'hurricane' } }), c('blackCloverMark')),
       t('aerialRave', 'BLACK DIVIDER!', c('blackCloverStrike', { opts: { g: 'flat' } }), c('blackCloverMark'), c('cursed', { at: 'boss', actorProxy: 'boss', fit: 0.55, layer: 'back' })),
       t('diveSlam', 'DEMON DESTROYER SWORD!', c('blackCloverStrike', { opts: { g: 'low' } }), c('blackCloverMark'), c('shadowFlames', { layer: 'back' })),
     ],
-    finisher: fin('ANTI-MAGIC: BLACK MAELSTROM!', c('blackCloverStrike', { opts: { g: 'cross', v: 2 } }), c('blackCloverMark', { opts: { grow: 1 } }), c('darkExplosion', { layer: 'back' })),
+    finisher: fin('ANTI-MAGIC: BLACK MAELSTROM!', c('blackCloverFinish'), c('blackCloverMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('slashFlat', 'KATANA FROM THE GRIMOIRE!', c('blackCloverStrike', { opts: { g: 'flurry', v: 2 } }), c('blackCloverMark'), c('swordSlash', { layer: 'back' })),

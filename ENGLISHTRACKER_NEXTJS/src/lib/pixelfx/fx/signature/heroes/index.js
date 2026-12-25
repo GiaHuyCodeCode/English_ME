@@ -8,11 +8,16 @@ import forge from "./forge.js";
 import night from "./night.js";
 import spire from "./spire.js";
 import opening from "./first-star.js";
-import { hero, firstStar } from "./_kit.js";
+import jump from "./lead-jump.js";
+import blades from "./lead-blades.js";
+import brawl from "./lead-brawl.js";
+import { hero, firstStar, pictures } from "./_kit.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
 const all = { ...of(breathing), ...of(ninja), ...of(ki), ...of(arcane), ...of(forge), ...of(night), ...of(spire) };
 const first = Object.fromEntries(Object.entries(opening).map(([id, def]) => [id, firstStar(id, { ...breathing, ...ninja, ...ki, ...arcane, ...forge, ...night, ...spire }[id], def)]));
+// The twelve lead heroes draw their signature techniques as pictures; the rest of their blows keep the stroke.
+for (const [id, list] of Object.entries({ ...jump, ...blades, ...brawl })) pictures(all[id].strike, list);
 
 export const waterBreatherMark = all.water_breather.mark; export const waterBreatherStrike = all.water_breather.strike; export const waterBreatherStar2 = all.water_breather.ultis[2]; export const waterBreatherStar3 = all.water_breather.ultis[3]; export const waterBreatherStar4 = all.water_breather.ultis[4];
 export const flamePillarMark = all.flame_pillar.mark; export const flamePillarStrike = all.flame_pillar.strike; export const flamePillarStar2 = all.flame_pillar.ultis[2]; export const flamePillarStar3 = all.flame_pillar.ultis[3]; export const flamePillarStar4 = all.flame_pillar.ultis[4];
@@ -134,3 +139,17 @@ export const boxerGhostStar1 = first.boxer_ghost.star1; export const boxerGhostF
 export const murimLogStar1 = first.murim_log.star1; export const murimLogFinish = first.murim_log.finish;
 export const unordinaryAceStar1 = first.unordinary_ace.star1; export const unordinaryAceFinish = first.unordinary_ace.finish;
 export const gravityHeroStar1 = first.gravity_hero.star1; export const gravityHeroFinish = first.gravity_hero.finish;
+export * from "./lead-jump.js";
+export * from "./lead-blades.js";
+export * from "./lead-brawl.js";
+
+// Group 1B (main heroes and fan favourites): pictures for a first ultimate, a finisher and two techniques each.
+import { dressA } from "./nhom1b-a.js";
+export { heroAcademyStar1, heroAcademyFinish, titanHeirStar1, titanHeirFinish, blackCloverStar1, blackCloverFinish, azureBladeStar1, azureBladeFinish } from "./nhom1b-a.js";
+dressA(all);
+import { dressB } from "./nhom1b-b.js";
+export { levellingFarmerStar1, levellingFarmerFinish, abyssKingStar1, abyssKingFinish, scarletSharinganStar1, scarletSharinganFinish, godspeedKidStar1, godspeedKidFinish } from "./nhom1b-b.js";
+dressB(all);
+import { dressC } from "./nhom1b-c.js";
+export { thunderRoninStar1, thunderRoninFinish, waterBreatherStar1, waterBreatherFinish, kiMasterStar1, kiMasterFinish } from "./nhom1b-c.js";
+dressC(all);

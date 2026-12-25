@@ -4,22 +4,22 @@ import type { UltiCast } from './stagings';
 
 export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   // 1. Hơi Thở Diệt Quỷ (breathing)
-  water_breather: ['D08_FORTRESS_COUNTER', { fx: 'rain', layer: 'back', at: 'screen' }, { fx: 'waterBreatherStrike', opts: { g: 'cross', v: 3 } }, { fx: 'seaDragon' }],
+  water_breather: ['D08_FORTRESS_COUNTER', { fx: 'rain', layer: 'back', at: 'screen' }, { fx: 'waterBreatherStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'waterBreatherStar1', at: 'boss' }],
   flame_pillar: ['D05_BEAM_OVERDRIVE', { fx: 'fireRing', layer: 'back', at: 'hero' }, { fx: 'flamePillarStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'flamePillarStar1', at: 'boss' }],
-  thunder_ronin: ['D03_IAIDO_DELAYED', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'thunderRoninStrike', opts: { g: 'cross', v: 3 } }, { fx: 'thunderclapFlash', actorProxy: 'boss' }],
+  thunder_ronin: ['D03_IAIDO_DELAYED', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'thunderRoninStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'thunderRoninStar1', at: 'boss' }],
   emerald_saber: ['D09_SPEED_BLITZ', { fx: 'fallingLeaves', layer: 'back', at: 'screen' }, { fx: 'emeraldSaberStrike', opts: { g: 'cross', v: 3 } }, { fx: 'windScars' }],
   crimson_moon: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', palette: 'own', layer: 'back', at: 'screen' }, { fx: 'crimsonMoonStrike', opts: { g: 'cross', v: 3 } }, { fx: 'soundScore', palette: 'own' }],
   lunar_samurai: ['D01_DOMAIN_OVERRIDE', { fx: 'eclipse', layer: 'back', at: 'screen' }, { fx: 'lunarSamuraiStrike', opts: { g: 'cross', v: 3 } }, { fx: 'moonBlades' }],
-  sun_breath: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', layer: 'back', at: 'floor' }, { fx: 'sunBreathStrike', opts: { g: 'cross', v: 3 } }, { fx: 'hinokamiDance' }],
+  sun_breath: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', layer: 'back', at: 'floor' }, { fx: 'sunBreathStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'sunBreathStar1', at: 'boss' }],
   mist_breath: ['D03_IAIDO_DELAYED', { fx: 'fog', layer: 'back', at: 'screen' }, { fx: 'mistBreathStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mistMoon' }],
   insect_breath: ['D04_CRITTER_SWARM', { fx: 'butterfly', layer: 'back', at: 'mid' }, { fx: 'insectBreathStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'insectBreathStar1', at: 'boss' }],
   love_breath: ['D10_THEATRICAL_FINALE', { fx: 'cherryBlossoms', layer: 'back', at: 'screen' }, { fx: 'loveBreathStrike', opts: { g: 'cross', v: 3 } }, { fx: 'loveWhip' }],
 
   // 2. Nhãn Thuật & Chakra (chakra)
   spiral_ninja: ['D03_IAIDO_DELAYED', { fx: 'teleporterPad', layer: 'back', at: 'floor' }, { fx: 'spiralNinjaStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'spiralNinjaStar1', at: 'boss' }],
-  nine_tails: ['D02_DUAL_ELEMENT', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'nineTailsStrike', opts: { g: 'cross', v: 3 } }, { fx: 'rasenshuriken' }],
-  storm_avenger: ['D07_COLOSSAL_DROP', { fx: 'storm', layer: 'back', at: 'screen' }, { fx: 'stormAvengerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'kirin' }],
-  scarlet_sharingan: ['D06_CHRONO_GLITCH', { fx: 'eyeball', layer: 'back', at: 'mid' }, { fx: 'scarletSharinganStrike', opts: { g: 'cross', v: 3 } }, { fx: 'kamui', actorProxy: 'boss' }],
+  nine_tails: ['D02_DUAL_ELEMENT', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'nineTailsStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'nineTailsStar1', at: 'boss' }],
+  storm_avenger: ['D07_COLOSSAL_DROP', { fx: 'storm', layer: 'back', at: 'screen' }, { fx: 'stormAvengerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'stormAvengerStar1', at: 'boss' }],
+  scarlet_sharingan: ['D06_CHRONO_GLITCH', { fx: 'eyeball', layer: 'back', at: 'mid' }, { fx: 'scarletSharinganStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'scarletSharinganStar1', at: 'boss' }],
 
   // 3. Bí Thuật Gia Tộc & Linh Thú (clan)
   beast_tamer: ['D09_SPEED_BLITZ', { fx: 'smokeBomb', palette: 'dust', layer: 'back', at: 'hero' }, { fx: 'beastTamerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'beastTamerStar1', at: 'boss' }],
@@ -29,15 +29,15 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   shadow_summoner: ['D04_CRITTER_SWARM', { fx: 'frog', layer: 'back', at: 'floor' }, { fx: 'shadowSummonerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mahoraga' }],
 
   // 4. Khí Công & Tiểu Vũ Trụ (ki + stage)
-  sun_saiyan: ['D07_COLOSSAL_DROP', { fx: 'godRays', layer: 'back', at: 'screen' }, { fx: 'sunSaiyanStrike', opts: { g: 'cross', v: 3 } }, { fx: 'kiSphere' }],
-  ki_master: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'kiMasterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'finalFlash', at: 'hero', actorProxy: 'hero' }],
+  sun_saiyan: ['D07_COLOSSAL_DROP', { fx: 'godRays', layer: 'back', at: 'screen' }, { fx: 'sunSaiyanStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'sunSaiyanStar1', at: 'boss' }],
+  ki_master: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'kiMasterStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'kiMasterStar1', at: 'boss' }],
   pegasus_knight: ['D09_SPEED_BLITZ', { fx: 'shootingStars', layer: 'back', at: 'screen' }, { fx: 'pegasusKnightStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'pegasusKnightStar1', at: 'boss' }],
   dragon_emperor: ['D08_FORTRESS_COUNTER', { fx: 'divineShield', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'dragonEmperorStrike', opts: { g: 'cross', v: 3 } }, { fx: 'rozanDragon', at: 'floor' }],
   phoenix_saint: ['D04_CRITTER_SWARM', { fx: 'bird', layer: 'back', at: 'mid' }, { fx: 'phoenixSaintStrike', opts: { g: 'cross', v: 3 } }, { fx: 'phoenixWings' }],
   moon_sailor: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', layer: 'back', at: 'screen' }, { fx: 'moonSailorStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'moonSailorStar1', at: 'boss' }],
 
   // 5. Ma Pháp Kỵ Sĩ Đoàn (knight)
-  black_clover: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', layer: 'back', at: 'hero' }, { fx: 'blackCloverStrike', opts: { g: 'cross', v: 3 } }, { fx: 'antiMagicSlash' }],
+  black_clover: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', layer: 'back', at: 'hero' }, { fx: 'blackCloverStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'blackCloverStar1', at: 'boss' }],
   wind_yuno: ['D02_DUAL_ELEMENT', { fx: 'wisp', layer: 'back', at: 'hero' }, { fx: 'windYunoStrike', opts: { g: 'cross', v: 3 } }, { fx: 'spiritDive' }],
   devil_hunter: ['D03_IAIDO_DELAYED', { fx: 'blackHole', layer: 'back', at: 'mid' }, { fx: 'devilHunterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'dimensionSlash' }],
   story_reader: ['D05_BEAM_OVERDRIVE', { fx: 'fishSchool', layer: 'back', at: 'mid' }, { fx: 'storyReaderStrike', opts: { g: 'cross', v: 3 } }, { fx: 'storyReaderStar1' }],
@@ -50,8 +50,8 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   solar_flux: ['D07_COLOSSAL_DROP', { fx: 'godRays', layer: 'back', at: 'screen' }, { fx: 'solarFluxStrike', opts: { g: 'cross', v: 3 } }, { fx: 'cruelSun', at: 'screen' }],
 
   // 7. Lãnh Địa & Phá Luật (domain)
-  infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'aurora', palette: 'cyber', layer: 'back', at: 'screen' }, { fx: 'infinitySorcererStrike', opts: { g: 'cross', v: 3 } }, { fx: 'unlimitedVoid', palette: 'own' }],
-  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', layer: 'back', at: 'floor' }, { fx: 'abyssKingStrike', opts: { g: 'cross', v: 3 } }, { fx: 'malevolentShrine', palette: 'own' }],
+  infinity_sorcerer: ['D01_DOMAIN_OVERRIDE', { fx: 'unlimitedVoid', palette: 'own', layer: 'back', at: 'boss' }, { fx: 'infinitySorcererStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'infinitySorcererStar1', at: 'boss' }],
+  abyss_king: ['D01_DOMAIN_OVERRIDE', { fx: 'hexSigil', layer: 'back', at: 'floor' }, { fx: 'abyssKingStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'abyssKingStar1', at: 'boss' }],
   dream_swordsman: ['D06_CHRONO_GLITCH', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'dreamSwordsmanStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mirrorShatter', at: 'screen' }],
   time_sage: ['D06_CHRONO_GLITCH', { fx: 'timeStop', layer: 'back', at: 'screen' }, { fx: 'timeSageStrike', opts: { g: 'cross', v: 3 } }, { fx: 'timeStopRoller', actorProxy: 'boss' }],
   time_leaper: ['D06_CHRONO_GLITCH', { fx: 'curse', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'timeLeaperStrike', opts: { g: 'cross', v: 3 } }, { fx: 'returnByDeath', at: 'floor' }],
@@ -62,13 +62,13 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   void_reaper: ['D01_DOMAIN_OVERRIDE', { fx: 'soulRise', layer: 'back', at: 'floor', actorProxy: 'boss' }, { fx: 'voidReaperStrike', opts: { g: 'cross', v: 3 } }, { fx: 'soulResonance', actorProxy: 'boss' }],
 
   // 9. Giải Phóng Bankai (bankai)
-  soul_swordsman: ['D03_IAIDO_DELAYED', { fx: 'rain', layer: 'back', at: 'screen' }, { fx: 'soulSwordsmanStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mugetsu', at: 'hero', actorProxy: 'hero' }],
+  soul_swordsman: ['D03_IAIDO_DELAYED', { fx: 'rain', layer: 'back', at: 'screen' }, { fx: 'soulSwordsmanStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'soulSwordsmanStar1', at: 'boss' }],
   electric_cat: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'electricCatStrike', opts: { g: 'cross', v: 3 } }, { fx: 'shunko', palette: 'own' }],
   saw_berserker: ['D07_COLOSSAL_DROP', { fx: 'flyingSkull', layer: 'back', at: 'mid' }, { fx: 'sawBerserkerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'zarakiCleave', at: 'floor' }],
 
   // 10. Hải Tặc (pirate)
-  rubber_captain: ['D07_COLOSSAL_DROP', { fx: 'clouds', layer: 'back', at: 'screen' }, { fx: 'rubberCaptainStrike', opts: { g: 'cross', v: 3 } }, { fx: 'bajrangGun' }],
-  three_sword: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', layer: 'back', at: 'hero' }, { fx: 'threeSwordStrike', opts: { g: 'cross', v: 3 } }, { fx: 'asuraDemon' }],
+  rubber_captain: ['D07_COLOSSAL_DROP', { fx: 'clouds', layer: 'back', at: 'screen' }, { fx: 'rubberCaptainStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'rubberCaptainStar1', at: 'boss' }],
+  three_sword: ['D03_IAIDO_DELAYED', { fx: 'shadowFlames', layer: 'back', at: 'hero' }, { fx: 'threeSwordStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'threeSwordStar1', at: 'boss' }],
   flame_brawler: ['D07_COLOSSAL_DROP', { fx: 'fireflies', layer: 'back', at: 'screen' }, { fx: 'flameBrawlerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'entei', actorProxy: 'boss' }],
   dumpling_chef: ['D09_SPEED_BLITZ', { fx: 'haste', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'dumplingChefStrike', opts: { g: 'cross', v: 3 } }, { fx: 'diableJambe' }],
 
@@ -83,11 +83,11 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   nano_murim: ['D06_CHRONO_GLITCH', { fx: 'hologram', layer: 'back', at: 'screen' }, { fx: 'nanoMurimStrike', opts: { g: 'cross', v: 3 } }, { fx: 'netrunnerHack' }],
 
   // 12. Anh Hùng & Siêu Năng (academy + onepunch)
-  hero_academy: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'heroAcademyStrike', opts: { g: 'cross', v: 3 } }, { fx: 'detroitSmash', at: 'floor' }],
+  hero_academy: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'heroAcademyStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'heroAcademyStar1', at: 'boss' }],
   blast_hero: ['D07_COLOSSAL_DROP', { fx: 'jetpack', palette: 'fire', layer: 'back', at: 'hero' }, { fx: 'blastHeroStrike', opts: { g: 'cross', v: 3 } }, { fx: 'howitzerImpact' }],
   gravity_hero: ['D07_COLOSSAL_DROP', { fx: 'tractorBeam', layer: 'back', at: 'floor' }, { fx: 'gravityHeroStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'gravityHeroStar1', at: 'boss' }],
   frost_flame: ['D02_DUAL_ELEMENT', { fx: 'blizzardVortex', palette: 'ice', layer: 'back', at: 'floor' }, { fx: 'frostFlameStrike', opts: { g: 'cross', v: 3 } }, { fx: 'halfColdHalfHot', palette: 'ember' }],
-  caped_puncher: ['D07_COLOSSAL_DROP', { fx: 'clouds', layer: 'back', at: 'screen' }, { fx: 'capedPuncherStrike', opts: { g: 'cross', v: 3 } }, { fx: 'seriousPunch' }],
+  caped_puncher: ['D07_COLOSSAL_DROP', { fx: 'clouds', layer: 'back', at: 'screen' }, { fx: 'capedPuncherStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'capedPuncherStar1', at: 'boss' }],
   hero_hunter: ['D02_DUAL_ELEMENT', { fx: 'whirlpool', layer: 'back', at: 'hero' }, { fx: 'heroHunterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'flowingWaterFist' }],
   esper_child: ['D07_COLOSSAL_DROP', { fx: 'aurora', layer: 'back', at: 'screen' }, { fx: 'esperChildStrike', opts: { g: 'cross', v: 3 } }, { fx: 'psychicCrush' }],
 
@@ -98,17 +98,17 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   barbarian_survivor: ['D07_COLOSSAL_DROP', { fx: 'rage', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'barbarianSurvivorStrike', opts: { g: 'cross', v: 3 } }, { fx: 'berserkerAxe' }],
 
   // 14. Thợ Săn & Ác Ma (nen + devil)
-  godspeed_kid: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'godspeedKidStrike', opts: { g: 'cross', v: 3 } }, { fx: 'godspeed', actorProxy: 'boss' }],
+  godspeed_kid: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'godspeedKidStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'godspeedKidStar1', at: 'boss' }],
   hunters_chain: ['D08_FORTRESS_COUNTER', { fx: 'eyeball', layer: 'back', at: 'hero' }, { fx: 'huntersChainStrike', opts: { g: 'cross', v: 3 } }, { fx: 'chainJudgment', actorProxy: 'boss' }],
   card_magician: ['D10_THEATRICAL_FINALE', { fx: 'confetti', layer: 'back', at: 'screen' }, { fx: 'cardMagicianStrike', opts: { g: 'cross', v: 3 } }, { fx: 'bungeeGum', actorProxy: 'boss' }],
-  levelling_farmer: ['D07_COLOSSAL_DROP', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'levellingFarmerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'jajanken' }],
+  levelling_farmer: ['D07_COLOSSAL_DROP', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'levellingFarmerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'levellingFarmerStar1', at: 'boss' }],
   chain_hunter: ['D09_SPEED_BLITZ', { fx: 'bleeding', palette: 'blood', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'chainHunterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'quinqueScythe', actorProxy: 'boss' }],
-  spy_thorn: ['D03_IAIDO_DELAYED', { fx: 'cherryBlossoms', layer: 'back', at: 'screen' }, { fx: 'spyThornStrike', opts: { g: 'cross', v: 3 } }, { fx: 'thornNeedles' }],
-  chainsaw_heart: ['D09_SPEED_BLITZ', { fx: 'rage', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'chainsawHeartStrike', opts: { g: 'cross', v: 3 } }, { fx: 'chainsawRev', actorProxy: 'boss' }],
+  spy_thorn: ['D03_IAIDO_DELAYED', { fx: 'cherryBlossoms', layer: 'back', at: 'screen' }, { fx: 'spyThornStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'spyThornStar1', at: 'boss' }],
+  chainsaw_heart: ['D09_SPEED_BLITZ', { fx: 'rage', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'chainsawHeartStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'chainsawHeartStar1', at: 'boss' }],
   bomb_devil: ['D07_COLOSSAL_DROP', { fx: 'fireworkRocket', layer: 'back', at: 'hero' }, { fx: 'bombDevilStrike', opts: { g: 'cross', v: 3 } }, { fx: 'bombKiss' }],
 
   // 15. Quân Đoàn Bóng Đêm (shadow)
-  solo_monarch: ['D04_CRITTER_SWARM', { fx: 'shadowLegionRise', layer: 'back', at: 'floor' }, { fx: 'soloMonarchStrike', opts: { g: 'cross', v: 3 } }, { fx: 'shadowArmy' }],
+  solo_monarch: ['D04_CRITTER_SWARM', { fx: 'shadowLegionRise', layer: 'back', at: 'floor' }, { fx: 'soloMonarchStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'soloMonarchStar1', at: 'boss' }],
   solo_iron: ['D03_IAIDO_DELAYED', { fx: 'shadowLegionRise', layer: 'back', at: 'floor' }, { fx: 'soloIronStrike', opts: { g: 'cross', v: 3 } }, { fx: 'igrisBlood' }],
   shadow_atomic: ['D05_BEAM_OVERDRIVE', { fx: 'magicCircle', layer: 'back', at: 'floor' }, { fx: 'shadowAtomicStrike', opts: { g: 'cross', v: 3 } }, { fx: 'iAmAtomic' }],
   noble_vampire: ['D01_DOMAIN_OVERRIDE', { fx: 'bat', layer: 'back', at: 'mid' }, { fx: 'nobleVampireStrike', opts: { g: 'cross', v: 3 } }, { fx: 'batFrenzy', actorProxy: 'boss' }],
@@ -127,12 +127,12 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   nano_demon: ['D06_CHRONO_GLITCH', { fx: 'scanner', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'nanoDemonStrike', opts: { g: 'cross', v: 3 } }, { fx: 'nanoCircuit' }],
 
   // 18. Kiếm Sĩ Huyền Thoại (blades + berserker)
-  azure_blade: ['D09_SPEED_BLITZ', { fx: 'haste', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'azureBladeStrike', opts: { g: 'cross', v: 3 } }, { fx: 'starburstStream', actorProxy: 'boss' }],
+  azure_blade: ['D09_SPEED_BLITZ', { fx: 'haste', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'azureBladeStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'azureBladeStar1', at: 'boss' }],
   aurora_valkyrie: ['D09_SPEED_BLITZ', { fx: 'featherBurst', layer: 'back', at: 'hero' }, { fx: 'auroraValkyrieStrike', opts: { g: 'cross', v: 3 } }, { fx: 'mothersRosario' }],
   dungeon_farmer: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'dungeonFarmerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'dungeonFarmerStar1', at: 'boss' }],
   steel_vanguard: ['D03_IAIDO_DELAYED', { fx: 'rage', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'steelVanguardStrike', opts: { g: 'cross', v: 3 } }, { fx: 'dragonSlayer', actorProxy: 'boss' }],
-  sky_scout: ['D09_SPEED_BLITZ', { fx: 'jetpack', palette: 'smoke', layer: 'back', at: 'hero' }, { fx: 'skyScoutStrike', opts: { g: 'cross', v: 3 } }, { fx: 'odmSpin' }],
-  titan_heir: ['D07_COLOSSAL_DROP', { fx: 'fog', layer: 'back', at: 'screen' }, { fx: 'titanHeirStrike', opts: { g: 'cross', v: 3 } }, { fx: 'rumbling' }],
+  sky_scout: ['D09_SPEED_BLITZ', { fx: 'jetpack', palette: 'smoke', layer: 'back', at: 'hero' }, { fx: 'skyScoutStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'skyScoutStar1', at: 'boss' }],
+  titan_heir: ['D07_COLOSSAL_DROP', { fx: 'fog', layer: 'back', at: 'screen' }, { fx: 'titanHeirStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'titanHeirStar1', at: 'boss' }],
   shield_hero: ['D08_FORTRESS_COUNTER', { fx: 'divineShield', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'shieldHeroStrike', opts: { g: 'cross', v: 3 } }, { fx: 'shieldPrison', at: 'floor' }],
 
   // 19. Chòm Sao & Kịch Bản (stars)
@@ -142,27 +142,27 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   unordinary_ace: ['D06_CHRONO_GLITCH', { fx: 'glitch', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'unordinaryAceStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'unordinaryAceStar1', at: 'boss' }],
 
   // Wave E: 50 Iconic Female 3D Heroes (#101-#150)
-  frost_demon_maid: ['D07_COLOSSAL_DROP', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'iceShatter' }, { fx: 'iceLance', at: 'boss' }],
+  frost_demon_maid: ['D07_COLOSSAL_DROP', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'frostDemonMaidStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'frostDemonMaidStar1', at: 'boss' }],
   frost_spirit: ['D05_BEAM_OVERDRIVE', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'frostSpiritStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'frostSpiritStar1', at: 'boss' }],
   ice_general: ['D03_IAIDO_DELAYED', { fx: 'blizzardVortex', layer: 'back', at: 'floor' }, { fx: 'swordSlash' }, 'iceSpikes'],
   snow_dancer: ['D10_THEATRICAL_FINALE', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'freeze' }, { fx: 'frostMoonPillar', at: 'boss' }],
   oni_princess: ['D07_COLOSSAL_DROP', { fx: 'storm', layer: 'back', at: 'floor' }, { fx: 'lightningStrike' }, { fx: 'thunderBagua', at: 'boss' }],
   giant_maiden: ['D02_DUAL_ELEMENT', { fx: 'fog', layer: 'back', at: 'floor' }, { fx: 'dirtExplosion' }, { fx: 'sandCoil', at: 'boss' }],
   slug_hokage: ['D09_SPEED_BLITZ', { fx: 'cherryBlossoms', layer: 'back', at: 'floor' }, { fx: 'heavyLanding' }, { fx: 'heelMeteor', at: 'boss' }],
-  stone_empress: ['D05_BEAM_OVERDRIVE', { fx: 'charmed', layer: 'back', at: 'floor' }, { fx: 'bombKiss' }, { fx: 'meroBeam', at: 'boss' }],
+  stone_empress: ['D05_BEAM_OVERDRIVE', { fx: 'charmed', layer: 'back', at: 'floor' }, { fx: 'stoneEmpressStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'stoneEmpressStar1', at: 'boss' }],
   obsidian_guardian: ['D08_FORTRESS_COUNTER', { fx: 'forceField', layer: 'back', at: 'floor' }, { fx: 'earthSpike' }, { fx: 'shieldPrison', at: 'boss' }],
   quantum_bunny: ['D06_CHRONO_GLITCH', { fx: 'glitch', layer: 'back', at: 'floor' }, { fx: 'hologram' }, { fx: 'mirrorShatter', at: 'boss' }],
   time_rebel: ['D06_CHRONO_GLITCH', { fx: 'timeStop', layer: 'back', at: 'floor' }, { fx: 'bulletImpact' }, { fx: 'theWorld', at: 'boss' }],
   clock_spirit: ['D03_IAIDO_DELAYED', { fx: 'timeStop', layer: 'back', at: 'floor' }, { fx: 'muzzlePistol' }, 'dialBullet'],
   goddess_hope: ['D05_BEAM_OVERDRIVE', { fx: 'fireflies', layer: 'back', at: 'floor' }, { fx: 'sunburst' }, 'fugaArrow'],
   hydro_actress: ['D02_DUAL_ELEMENT', { fx: 'fountain', layer: 'back', at: 'floor' }, { fx: 'waveCrash' }, { fx: 'tidalTrio', at: 'boss' }],
-  storm_navigator: ['D07_COLOSSAL_DROP', { fx: 'rain', layer: 'back', at: 'floor' }, { fx: 'zapHit' }, { fx: 'rainTempo', at: 'boss' }],
+  storm_navigator: ['D07_COLOSSAL_DROP', { fx: 'rain', layer: 'back', at: 'floor' }, { fx: 'stormNavigatorStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'stormNavigatorStar1', at: 'boss' }],
   water_goddess: ['D10_THEATRICAL_FINALE', { fx: 'confetti', layer: 'back', at: 'floor' }, { fx: 'splash' }, 'fountainFan'],
   water_king_mage: ['D09_SPEED_BLITZ', { fx: 'ripples', layer: 'back', at: 'floor' }, { fx: 'splash' }, 'waterballBarrage'],
   auto_memory_doll: ['D06_CHRONO_GLITCH', { fx: 'fireflies', layer: 'back', at: 'floor' }, { fx: 'laserBolt' }, { fx: 'typeBars', at: 'boss' }],
-  yorha_blade: ['D03_IAIDO_DELAYED', { fx: 'hologram', layer: 'back', at: 'floor' }, { fx: 'swordSlash' }, { fx: 'virtuousSlash', at: 'boss' }],
+  yorha_blade: ['D03_IAIDO_DELAYED', { fx: 'hologram', layer: 'back', at: 'floor' }, { fx: 'yorhaBladeStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'yorhaBladeStar1', at: 'boss' }],
   cyborg_eighteen: ['D05_BEAM_OVERDRIVE', { fx: 'energyCore', layer: 'back', at: 'floor' }, { fx: 'plasmaShot' }, 'kiBeam'],
-  darling_pilot: ['D07_COLOSSAL_DROP', { fx: 'jetpack', layer: 'back', at: 'floor' }, { fx: 'meleeThrust' }, { fx: 'streliziaLance', at: 'boss' }],
+  darling_pilot: ['D07_COLOSSAL_DROP', { fx: 'jetpack', layer: 'back', at: 'floor' }, { fx: 'darlingPilotStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'darlingPilotStar1', at: 'boss' }],
   phantom_sniper: ['D03_IAIDO_DELAYED', { fx: 'scanner', layer: 'back', at: 'floor' }, { fx: 'laserBolt' }, { fx: 'hecateSnipe', at: 'boss' }],
   imperial_apothecary: ['D04_CRITTER_SWARM', { fx: 'poisonCloud', layer: 'back', at: 'floor' }, { fx: 'acidSplash' }, { fx: 'sporeBurst', at: 'boss' }],
   bloom_scholar: ['D09_SPEED_BLITZ', { fx: 'cherryBlossoms', layer: 'back', at: 'floor' }, { fx: 'bluntHit' }, { fx: 'cienFleur', at: 'boss' }],
@@ -177,12 +177,12 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   psychic_gyaru: ['D09_SPEED_BLITZ', { fx: 'tractorBeam', layer: 'back', at: 'floor' }, { fx: 'poof' }, { fx: 'psychicCrush', at: 'boss' }],
   king_of_knights: ['D03_IAIDO_DELAYED', { fx: 'clouds', layer: 'back', at: 'floor' }, { fx: 'kingOfKnightsStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'kingOfKnightsStar1', at: 'boss' }],
   dancer_hunter: ['D09_SPEED_BLITZ', { fx: 'haste', layer: 'back', at: 'floor' }, { fx: 'spinSlash' }, { fx: 'mothersRosario', at: 'boss' }],
-  byakugan_princess: ['D09_SPEED_BLITZ', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'critHit' }, { fx: 'palmTrigram', at: 'boss' }],
+  byakugan_princess: ['D09_SPEED_BLITZ', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'byakuganPrincessStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'byakuganPrincessStar1', at: 'boss' }],
   red_diva: ['D10_THEATRICAL_FINALE', { fx: 'confetti', layer: 'back', at: 'floor' }, { fx: 'thunderclap' }, { fx: 'concertWave', at: 'boss' }],
   crimson_explosion: ['D09_SPEED_BLITZ', { fx: 'torch', layer: 'back', at: 'floor' }, { fx: 'smallExplosion' }, { fx: 'fireball', at: 'boss' }],
   titania_knight: ['D06_CHRONO_GLITCH', { fx: 'halo', layer: 'back', at: 'floor' }, { fx: 'daggerFlurry' }, { fx: 'swordPetals', at: 'boss' }],
   lycoris_ace: ['D09_SPEED_BLITZ', { fx: 'fireflies', layer: 'back', at: 'floor' }, { fx: 'muzzlePistol' }, 'triplePop'],
-  electro_archon: ['D06_CHRONO_GLITCH', { fx: 'storm', layer: 'back', at: 'floor' }, { fx: 'zapHit' }, { fx: 'stormEye', at: 'boss' }],
+  electro_archon: ['D06_CHRONO_GLITCH', { fx: 'storm', layer: 'back', at: 'floor' }, { fx: 'electroArchonStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'electroArchonStar1', at: 'boss' }],
   jade_lightning: ['D09_SPEED_BLITZ', { fx: 'scanner', layer: 'back', at: 'floor' }, { fx: 'daggerFlurry' }, 'wedgeThunder'],
   railgun_ace: ['D05_BEAM_OVERDRIVE', { fx: 'electrified', layer: 'back', at: 'floor' }, { fx: 'zapHit' }, { fx: 'coinRailgun', at: 'boss' }],
   crimson_archer: ['D03_IAIDO_DELAYED', { fx: 'fallingLeaves', layer: 'back', at: 'floor' }, { fx: 'crescentWave' }, { fx: 'windScars', at: 'boss' }],
@@ -190,6 +190,6 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   zenin_blade: ['D02_DUAL_ELEMENT', { fx: 'fog', layer: 'back', at: 'floor' }, { fx: 'zeninBladeStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'zeninBladeStar1', at: 'boss' }],
   bamboo_demon: ['D09_SPEED_BLITZ', { fx: 'fireRing', layer: 'back', at: 'floor' }, { fx: 'bambooDemonStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'bambooDemonStar1', at: 'boss' }],
   blood_fiend: ['D07_COLOSSAL_DROP', { fx: 'bleeding', layer: 'back', at: 'floor' }, { fx: 'hammerSmash' }, { fx: 'bloodMaul', at: 'boss' }],
-  control_devil: ['D09_SPEED_BLITZ', { fx: 'scanner', layer: 'back', at: 'floor' }, { fx: 'critHit' }, 'quietShot'],
+  control_devil: ['D09_SPEED_BLITZ', { fx: 'scanner', layer: 'back', at: 'floor' }, { fx: 'controlDevilStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'controlDevilStar1', at: 'boss' }],
   starlight_idol: ['D10_THEATRICAL_FINALE', { fx: 'confetti', layer: 'back', at: 'floor' }, { fx: 'charmed' }, { fx: 'starlightIdol', at: 'boss' }],
 };

@@ -19,8 +19,11 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   // Higher stars of the first 100 heroes that are aimed by hand from the hero's side.
   'sunSaiyanStar2', 'kiMasterStar2', 'kiMasterStar3', 'stoneScientistStar3', 'estateEngineerStar3', 'blastHeroStar2', 'blastHeroStar3', 'storyReaderStar2',
   'storyReaderStar3', 'reincarnatedMageStar2', 'fireFairyStar2', 'abyssKingStar3', 'levellingFarmerStar3', 'towerKhunStar2', 'spearHeroStar2',
+  // First stars thrown from where the hero stands: the void, the wind spiral, the spirit bomb.
+  'infinitySorcererStar1', 'nineTailsStar1', 'sunSaiyanStar1',
   // Heroines' redrawn shots: the wind thrust and everything Sinon fires.
   'kingOfKnightsStar1', 'phantomSniperStar3', 'phantomSniperFinish', 'phantomSniperFinish2', 'phantomSniperFinish3',
+  'kiMasterStar1',
   'fireball', 'iceLance', 'boulder', 'grenade', 'energyDisc', 'rasenshuriken', 'destructoDisc',
 ]);
 
