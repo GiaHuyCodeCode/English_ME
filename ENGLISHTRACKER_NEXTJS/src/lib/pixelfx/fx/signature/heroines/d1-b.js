@@ -53,8 +53,8 @@ const horn = (d, x, y, k) => W(x, y, k, 0, () => { P([[0, 8], [d * 4, -10], [d *
 const kite = (x, y, k, rot) => W(x, y, k, rot, () => { P([[-18, -22], [18, -22], [18, 2], [0, 28], [-18, 2]], C[2]); P([[-15, -19], [15, -19], [15, 1], [0, 23], [-15, 1]], X.black); B(0, -16, 0, 18, 4, C[2]); B(-11, -6, 11, -6, 4, C[2]); D(0, -6, 5, C[3]); D(0, -6, 2, WHITE); });
 const albedoDances = {
   reap: {
-    back: () => { const g = so(0.08, 0.3), q = s(0.34, 0.64); if (q < 1) swath((k) => { const an = 2.6 + k * 3.4; return [-8 + cos(an) * 56, -4 + sin(an) * 30]; }, 20 * (1 - q), q, g, X.black, C[2], C[1], 20); },
-    front: () => { const f = so(0.06, 0.32), an = 2.6 + f * 3.4; F(1 - s(0.5, 0.72), () => axe(-8 + cos(an) * 46, -4 + sin(an) * 24, an + PI / 2, 1.15)); contact(0.28, 0, -6, 13); thrown(0.29, 10, 0, 2.4, 60, (x, y, i) => B(x, y, x - 8, y + 2, 2.6, i % 2 ? C[3] : C[2]), { y: -6 }); },
+    back: () => { const g = so(0.08, 0.3), q = s(0.34, 0.64); if (q < 1) swath((k) => { const an = 2.6 + k * 2.8; return [-28 + cos(an) * 42, -4 + sin(an) * 30]; }, 20 * (1 - q), q, g, X.black, C[2], C[1], 20); },
+    front: () => { const f = so(0.06, 0.32), an = 2.6 + f * 2.8; F(1 - s(0.5, 0.72), () => axe(-34 + cos(an) * 28, -4 + sin(an) * 24, an + PI / 2, 1.15)); contact(0.28, 0, -6, 13); thrown(0.29, 10, PI, 2.4, 60, (x, y, i) => B(x, y, x + 8, y + 2, 2.6, i % 2 ? C[3] : C[2]), { y: -6 }); },
   },
   gate: {
     back: () => { const g = so(0.26, 0.4), q = s(0.52, 0.8); if (g > 0 && q < 1) F(1 - q, () => { for (let i = 0; i < 9; i++) { const an = i * TAU / 9 - PI / 2; P([at(0, -6, an - 0.14, 20), at(0, -6, an, 24 + 38 * g), at(0, -6, an + 0.14, 20)], i % 2 ? C[2] : C[1]); } }); },

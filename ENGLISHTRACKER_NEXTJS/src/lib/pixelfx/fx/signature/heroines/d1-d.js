@@ -87,7 +87,7 @@ const androidDances = {
   },
   tuck: {
     back: () => { const g = so(0.04, 0.3), q = s(0.34, 0.6); if (q < 1) swath((k) => [-90 + 100 * k, -20 + 12 * k], 9 * (1 - q), q, g, C[2], WHITE, C[1], 12); },
-    front: () => { const f = so(0.04, 0.3), o = so(0.3, 0.62); F(1 - s(0.56, 0.74), () => disc(-86 + 86 * f + 74 * o, -20 + 12 * f - 30 * o, 25, u * 40)); contact(0.28, 0, -8, 12); if (u > 0.3) F(1 - s(0.46, 0.66), () => swath((k) => [-30 + 60 * k, 2 - 18 * k], 7, 0, so(0.3, 0.36), C[3], WHITE, C[2], 8)); thrown(0.31, 9, 0, 3, 46, (x, y, i) => glint(x, y, 5, WHITE), { y: -8 }); },
+    front: () => { const f = so(0.04, 0.3), o = so(0.3, 0.62); F(1 - s(0.56, 0.74), () => disc(-86 + 80 * f - 56 * o, -20 + 12 * f - 30 * o, 25, u * 40)); contact(0.28, 0, -8, 12); if (u > 0.3) F(1 - s(0.46, 0.66), () => swath((k) => [-30 + 60 * k, 2 - 18 * k], 7, 0, so(0.3, 0.36), C[3], WHITE, C[2], 8)); thrown(0.31, 9, 0, 3, 46, (x, y, i) => glint(x, y, 5, WHITE), { y: -8 }); },
   },
 };
 export const cyborgEighteenStrike = dances("cyborg_eighteen", "Android 18", androidDances, "kick", 8341);
