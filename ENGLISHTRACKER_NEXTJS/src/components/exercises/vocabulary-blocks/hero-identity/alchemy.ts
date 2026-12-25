@@ -204,7 +204,7 @@ export const ALCHEMY: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashUp', 'MONOWIRE!', c('nanoMurimStrike', { opts: { dance: 'wire' } }), c('nanoMurimMark')),
       t('thrust', 'NETRUNNER QUICKHACK!', c('nanoMurimStrike', { opts: { dance: 'hack' } }), c('nanoMurimMark')),
-      t('phantomDash', 'SANDEVISTAN DASH!', c('nanoMurimStrike', { opts: { dance: 'sande' } }), c('nanoMurimMark')),
+      t('phantomDash', 'SANDEVISTAN DASH!', c('nanoMurimStrike', { dx: -14, opts: { dance: 'sande' } }), c('nanoMurimMark')),
       t('launcher', 'MONOWIRE LASH!', c('nanoMurimStrike', { opts: { dance: 'wire' } }), c('nanoMurimMark')),
       t('aerialRave', 'CYBERDECK OVERLOAD!', c('netrunnerHack'), c('nanoMurimMark')),
       t('diveSlam', 'MOON DIVE!', c('nanoMurimStrike', { opts: { g: 'fall' } }), c('nanoMurimMark'), c('empBlast', { layer: 'back' })),

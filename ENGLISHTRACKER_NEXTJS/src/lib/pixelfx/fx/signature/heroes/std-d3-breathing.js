@@ -94,7 +94,7 @@ const ringtail = d(
   () => { hush(up(0, 0.06, 0.6, 0.88), 90); gone(0.66, 0.88, () => { const g = so(0, IN + 0.12); for (let i = 0; i < 7; i++) if (g > i / 7) { const an = 2.9 + 5.4 * i / 7; moonBlade(...at(0, -8, an, 62), 13, an, 8); } O(0, -8, 30 * g, 3, X.purple); }); },
 );
 const sixEyes = (g) => { for (let i = 0; i < 3; i++) for (const sx of [-1, 1]) if (g > i * 0.2) eye(sx * 15, -52 + i * 15, 10, 1, X.gold, X.red); };
-const bigMoon = (x, y, r) => { G(x, y, r * 1.5, X.purple, 0.5); D(x, y, r + 4, X.purple); D(x, y, r, X.bone); D(x + r * 0.42, y - r * 0.3, r * 0.84, X.black); };
+const bigMoon = (x, y, r) => { O(x, y, r + 11, 3, X.purple, 0.6); D(x, y, r + 4, X.purple); D(x, y, r, X.bone); D(x + r * 0.42, y - r * 0.3, r * 0.84, X.black); };
 const kokuStar = ult("lunar_samurai", 6246, "Sáu mắt mở trong đêm, trăng tím khổng lồ mọc lên, muôn lưỡi trăng khuyết tỏa ra chém nát đấu trường",
   () => { hush(up(0, 0.2, 0.85, 1), 100, -18); F(1 - s(0.9, 1), () => { bigMoon(-46, 14 - 52 * so(0, 0.6), 32); W(-46, 4, 1.5, 0, () => sixEyes(s(0.45, 0.8))); }); },
   () => { hush(up(0, 0.08, 0.74, 0.95), 112); gone(0.78, 0.95, () => bigMoon(0, -26, 56 * so(0, 0.22))); },

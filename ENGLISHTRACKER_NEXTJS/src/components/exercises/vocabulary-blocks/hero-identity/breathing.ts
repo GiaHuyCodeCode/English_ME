@@ -152,7 +152,7 @@ export const BREATHING: Record<string, HeroIdentityData> = {
       t('slashUp', 'PEARL FLOWER MOONGAZING!', c('lunarSamuraiStrike', { opts: { g: 'rise' } }), c('lunarSamuraiMark'), c('eyeball', { layer: 'back', at: 'mid' })),
       t('slashFlat', 'LOATHSOME MOON, CHAINS!', c('lunarSamuraiStrike', { opts: { dance: 'moonChain' } }), c('lunarSamuraiMark')),
       t('launcher', 'MOONBOW, HALF MOON!', c('lunarSamuraiStrike', { opts: { g: 'low' } }), c('lunarSamuraiMark'), c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.5 })),
-      t('aerialRave', 'MOON DRAGON RINGTAIL!', c('lunarSamuraiStrike', { opts: { dance: 'ringtail' } }), c('lunarSamuraiMark')),
+      t('aerialRave', 'MOON DRAGON RINGTAIL!', c('lunarSamuraiStrike', { dx: -14, opts: { dance: 'ringtail' } }), c('lunarSamuraiMark')),
       t('diveSlam', 'CATASTROPHE, TENMAN CRESCENT MOON!', c('moonBlades'), c('lunarSamuraiMark')),
     ],
     finisher: fin('SIXTEENTH FORM: MOONBOW!', c('lunarSamuraiStrike', { opts: { g: 'cross', v: 2 } }), c('lunarSamuraiMark', { opts: { grow: 1 } }), c('darkExplosion', { fit: 0.65, layer: 'back' })),

@@ -120,7 +120,7 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     techniques: [
       t('spinSlash', 'JASON SCYTHE!', c('quinqueScythe', { actorProxy: 'boss' }), c('chainHunterMark')),
       t('rushJab', 'SCORPION KNIVES!', c('chainHunterStrike', { opts: { dance: 'knives' } }), c('chainHunterMark')),
-      t('slashFlat', 'QUINQUE: 13\'S JASON!', c('chainHunterStrike', { opts: { dance: 'scythe' } }), c('chainHunterMark')),
+      t('slashFlat', 'QUINQUE: 13\'S JASON!', c('chainHunterStrike', { dx: -14, opts: { dance: 'scythe' } }), c('chainHunterMark')),
       t('uppercut', 'STITCH BREAK!', c('chainHunterStrike', { opts: { dance: 'stitches' } }), c('chainHunterMark')),
       t('aerialRave', 'KNIFE RAIN!', c('chainHunterStrike', { opts: { g: 'cross' } }), c('chainHunterMark'), c('arcaneMissiles', { at: 'hero', layer: 'back' })),
       t('heelDrop', 'SCYTHE DROP!', c('chainHunterStrike', { opts: { g: 'back' } }), c('chainHunterMark'), c('scytheReap', { layer: 'back' })),
