@@ -745,7 +745,7 @@ export type HeroMove =
   | 'finisher';
 
 export { WARRIOR_WEAPON, isHandWeapon, type WeaponKind } from '../../../lib/warrior-weapons';
-import { WARRIOR_WEAPON, isHandWeapon, isBladeWeapon, type WeaponKind } from '../../../lib/warrior-weapons';
+import { WARRIOR_WEAPON, isHandWeapon, type WeaponKind } from '../../../lib/warrior-weapons';
 
 export interface ComboBeat {
   move: HeroMove;
@@ -759,8 +759,6 @@ export interface ComboBeat {
 export interface ComboScript {
   beats: readonly ComboBeat[];
   totalHits: number;
-  /** A blade wielder: cuts and thrusts carry the hero through the boss and out behind it. */
-  pierce?: boolean;
 }
 
 export interface HeroSkillSpec {
@@ -2498,8 +2496,7 @@ export function buildComboScript(params: {
   // A hero fires from afar only when its own technique does; without a hero, the skill is all there is to draw.
   const beam = warriorId ? firesFromAfar(warriorId, form, isStageClear) : heroMotionProfile(HERO_SKILL_MOTION[skillId]) === 'buster';
   beats.push({ move: 'finisher', hits: finisherHits, air, ...(beam ? { beam } : {}) });
-  const pierce = warriorId ? isBladeWeapon(WARRIOR_WEAPON[warriorId]) : false;
-  return { beats, totalHits: beats.reduce((sum, b) => sum + b.hits, 0), ...(pierce ? { pierce } : {}) };
+  return { beats, totalHits: beats.reduce((sum, b) => sum + b.hits, 0) };
 }
 
 export interface ComboTimelineBeat extends ComboBeat {
@@ -2762,35 +2759,6 @@ function beamOffset(vt: number, backSpan: number, base: number, range: BeamRange
   const close = range.to ? 0 : seg(vt, BEAM_CLOSE_FROM, 1);
   const hop = -0.12 * Math.sin(back * Math.PI) - 0.05 * Math.sin(close * Math.PI);
   return { dx: backSpan * (easeInOutSine(back) - easeInOutSine(close)), y: lerp(base, 0, easeInOutSine(back)) + hop };
-}
-
-/** Blows that cut or stab forward: in a blade wielder's hands they go right through. */
-const PIERCE_MOVES: ReadonlySet<HeroMove> = new Set<HeroMove>(['slashDown', 'slashUp', 'slashFlat', 'thrust', 'spinSlash', 'rushJab', 'drillSpin']);
-/** How far past the contact point a cut can carry the hero and still leave it inside the arena. */
-const pierceDepth = (gap: number) => Math.min(gap * 2 + 0.05, gap + 0.1);
-/** When the hero is back from behind the boss. */
-const PIERCE_RETURN = 0.76;
-
-/**
- * A cut that goes through: the hero crosses the boss while its blows land, holds a blink with its back turned,
- * then vaults back over to the contact point, where the next beat finds it.
- */
-function pierceOffset(beat: ComboTimelineBeat, vt: number, off: { dx: number; y: number }, gap: number): { dx: number; y: number } {
-  const from = beat.localHits[0] - 0.2;
-  const to = Math.min(PIERCE_RETURN - 0.04, beat.localHits[beat.localHits.length - 1] + 0.12);
-  const home = seg(vt, PIERCE_RETURN, 1);
-  const out = easeInOutSine(seg(vt, from, to));
-  return {
-    dx: lerp(off.dx, pierceDepth(gap), out) * (1 - easeInOutSine(home)) + off.dx * easeInOutSine(home),
-    y: off.y - 0.1 * Math.sin(Math.PI * home),
-  };
-}
-
-/** The last cut goes through and stays there: the run home starts from behind the boss. */
-function finisherThrough(beat: ComboTimelineBeat, vt: number, off: { dx: number; y: number }, gap: number): { dx: number; y: number } {
-  const h = beat.localHits[0];
-  const out = easeInOutSine(seg(vt, h - 0.2, Math.min(0.95, beat.localHits[beat.localHits.length - 1] + 0.12)));
-  return { dx: lerp(off.dx, pierceDepth(gap), out), y: off.y };
 }
 
 /** Hero offset inside one beat, relative to the contact point. Every beat starts/ends on its air height. */
@@ -3189,15 +3157,9 @@ export function computeCombatSnapshot(params: {
         heroAlt = swing.hit % 2 === 1;
       }
       const backSpan = heroBaseX - contactX;
-      const offsetAt = (i: number, vt: number) => {
-        const at = tl.beats[i];
-        const off = heroBeatOffset(at, vt, profile, gap, backSpan, Boolean(at.beam), {
-          from: isBeamBeat(tl.beats[i - 1]), to: isBeamBeat(tl.beats[i + 1]),
-        });
-        if (!script.pierce || isBeamBeat(at)) return off;
-        if (at.move === 'finisher') return finisherThrough(at, vt, off, gap);
-        return PIERCE_MOVES.has(at.move) ? pierceOffset(at, vt, off, gap) : off;
-      };
+      const offsetAt = (i: number, vt: number) => heroBeatOffset(tl.beats[i], vt, profile, gap, backSpan, Boolean(tl.beats[i].beam), {
+        from: isBeamBeat(tl.beats[i - 1]), to: isBeamBeat(tl.beats[i + 1]),
+      });
       const off = offsetAt(beatIndex, stop.vt);
       if (beatIndex > 0 && stop.vt < SEAM) {
         // A beat rarely ends exactly where the next one starts: carry the difference over instead of jumping it.
@@ -3237,8 +3199,7 @@ export function computeCombatSnapshot(params: {
       const k = (p - tl.strikeEnd) / (1 - tl.strikeEnd);
       const last = tl.beats[tl.beats.length - 1];
       const backSpan = heroBaseX - contactX;
-      const closing = heroBeatOffset(last, 1, profile, gap, backSpan, Boolean(last.beam));
-      const end = script.pierce && !isBeamBeat(last) ? finisherThrough(last, 1, closing, gap) : closing;
+      const end = heroBeatOffset(last, 1, profile, gap, backSpan, Boolean(last.beam));
       const startX = contactX + end.dx;
       const far = Math.abs(startX - heroBaseX) > 0.05;
       // Thrown back at one speed, turning as it rises and falls, feet down exactly as it arrives; a short slide after.
