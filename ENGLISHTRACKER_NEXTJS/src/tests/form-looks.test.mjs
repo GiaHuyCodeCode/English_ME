@@ -66,11 +66,11 @@ const HEROINES = [
   'yorha_blade', 'byakugan_princess', 'storm_navigator', 'stone_empress', 'electro_archon', 'frost_spirit',
 ];
 
-test('waifu heroes change weapon shape and face over the stars, with their own ★4 headgear and back effect', () => {
+function checkWaifus(ids) {
   const weapon = (o) => JSON.stringify([o.weaponR ?? null, o.weaponL ?? null]);
   const eyes = (o) => JSON.stringify([o.eyeColor, o.eyeStyle, o.expression]);
   const own = { head: new Set(), back: new Set() };
-  for (const id of HEROINES) {
+  for (const id of ids) {
     const [a, b, c, d] = [1, 2, 3, 4].map((t) => resolveTierOverride(id, t));
     assert.notEqual(weapon(a), weapon(d), `${id} weapon`);
     assert.ok(new Set([a, b, c, d].map(weapon)).size >= 3, `${id} weapon over the stars`);
@@ -81,6 +81,19 @@ test('waifu heroes change weapon shape and face over the stars, with their own �
     own.head.add(d.headgear);
     own.back.add(d.backEffect);
   }
-  assert.equal(own.head.size, HEROINES.length);
-  assert.equal(own.back.size, HEROINES.length);
+  assert.equal(own.head.size, ids.length);
+  assert.equal(own.back.size, ids.length);
+}
+
+const HEROINES_B = [
+  'eternal_elf', 'crimson_explosion', 'scarf_sentinel', 'moon_sailor', 'clock_spirit', 'quantum_bunny',
+  'cosplay_queen', 'idol_mage', 'starlight_idol', 'love_breath', 'lycoris_ace',
+];
+
+test('waifu heroes change weapon shape and face over the stars, with their own ★4 headgear and back effect', () => checkWaifus(HEROINES));
+
+test('group 2B heroines do the same, and never hold a second long weapon', () => {
+  checkWaifus(HEROINES_B);
+  const short = [undefined, 'paperback', 'trigger-grip', 'pocket-watch'];
+  for (const id of HEROINES_B) for (const t of [1, 2, 3, 4]) assert.ok(short.includes(resolveTierOverride(id, t).weaponL), `${id} ★${t} off hand`);
 });

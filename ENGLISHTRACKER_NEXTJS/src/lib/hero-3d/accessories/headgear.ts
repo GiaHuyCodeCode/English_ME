@@ -67,6 +67,8 @@ export function hasHatCoverage(id?: Headgear3DId): boolean {
         'crown',
         'berserkerHelm',
         'chainsawHelm',
+        'blastHat',
+        'atelierBeret',
       ].includes(id)
   );
 }
