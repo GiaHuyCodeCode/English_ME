@@ -1,0 +1,27 @@
+# Chuẩn hiệu ứng độc bản cho 150 hero
+
+Yêu cầu của người dùng (25/12/2026): cải tiến tới khi mọi chiêu của mọi hero đạt chuẩn; **làm liên tục, không hỏi lại**; hết hạn mức thì chờ rồi làm tiếp tới khi xong. Nhánh: `claude/beautiful-gauss-gzxl3p`. Không push `main`, không tạo PR nếu chưa được yêu cầu.
+
+## Chuẩn đạt (mỗi chiêu: đòn thường, đòn kết, ulti, ★1–★4)
+
+1. **Che hero, tắt logo, chỉ nhìn hiệu ứng vẫn đoán ra hero**: có vật, hình khối hoặc bảng màu chỉ hero đó có (vũ khí, con vật, phép, đồ vật đặc trưng), thấy được cả trong lúc tung đòn chứ không chỉ ở khung chạm.
+2. **Độc bản**: không dùng hiệu ứng chung hay hiệu ứng bản cũ; không mượn hình của hero khác; không đổi màu một khuôn có sẵn. Các đòn của cùng hero khác nhau về chuyển động, đúng tên chiêu.
+3. **Đủ nhịp**: báo trước, tung, chạm, dư âm; có lớp trước và sau boss.
+4. Chiêu xa: hero lùi ra, hình đi từ tay hoặc vũ khí hero tới boss.
+5. Không che quá khoảng nửa boss ở khung chạm; chi phí trong `pixel-fx-cost.ts` (ulti dưới khoảng 10 ms).
+6. Giữ sát thương, tên chiêu, điểm, thời lượng ulti. Thiết kế riêng, không chép khung hình hay trang phục gốc; trang phục kín đáo. Logo mặc định tắt.
+
+## Các bước
+
+- [ ] B1. Gỡ hiệu ứng cũ và dùng chung (nhánh `wt/own`), gộp.
+- [ ] B2. Bảng nhận diện 150 hero: `specs/2026-12-25-nhan-dien-150-hero.md` (nhánh `wt/bible`).
+- [ ] B3. Soi ảnh "che hero, tắt logo" theo đợt khoảng 15 hero, vẽ lại mọi chiêu chưa đạt. Mỗi đợt: 1 subagent, 1 worktree, commit theo cụm, gộp, push, đánh dấu ở bảng dưới. Tối đa 3 agent cùng lúc.
+- [ ] B4. Soi chéo lại toàn bộ, chạy toàn bộ test, `scripts/score-fx.mjs`, đo lại chi phí.
+
+## Tiến độ B3
+
+Chưa bắt đầu (chia đợt theo thứ tự `WARRIOR_ROSTER` sau khi xong B1, B2).
+
+## Kiểm tra
+
+Trong `ENGLISHTRACKER_NEXTJS`: `npx tsc --noEmit`, `node --loader ./src/tests/ts-loader.mjs --test src/tests/*.test.mjs` (hơn 10 phút, chạy nền).
