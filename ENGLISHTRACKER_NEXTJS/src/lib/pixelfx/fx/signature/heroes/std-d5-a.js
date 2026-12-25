@@ -136,4 +136,9 @@ export const towerPictures = {
   boxer_ghost: { gazelle, liver, weave, smash },
   barbarian_survivor: { whirl, bridge, log },
 };
-export { climbFin as towerClimberFinish, climbStar as towerClimberStar1, rakFin as towerRakFinish, filoFin as spearHeroFinish, boxFin as boxerGhostFinish, barbStar as barbarianSurvivorStar1 };
+export const towerClimberFinish = climbFin;
+export const towerClimberStar1 = climbStar;
+export const towerRakFinish = rakFin;
+export const spearHeroFinish = filoFin;
+export const boxerGhostFinish = boxFin;
+export const barbarianSurvivorStar1 = barbStar;

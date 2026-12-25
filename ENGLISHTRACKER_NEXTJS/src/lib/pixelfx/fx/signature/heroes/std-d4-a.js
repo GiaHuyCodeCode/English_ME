@@ -141,7 +141,11 @@ export const d4aPictures = {
   murim_reborn: { heaven, starThrust, blackQi },
   plum_swordsman: { sixSwords, whitePlum, blizzard },
 };
-export {
-  yunoFin as windYunoFinish, yunoStar as windYunoStar1, noelleFin as storyReaderFinish, yamiStar as devilHunterStar1,
-  jinFin as murimRebornFinish, jinStar as murimRebornStar1, iseolFin as plumSwordsmanFinish, iseolStar as plumSwordsmanStar1,
-};
+export const windYunoFinish = yunoFin;
+export const windYunoStar1 = yunoStar;
+export const storyReaderFinish = noelleFin;
+export const devilHunterStar1 = yamiStar;
+export const murimRebornFinish = jinFin;
+export const murimRebornStar1 = jinStar;
+export const plumSwordsmanFinish = iseolFin;
+export const plumSwordsmanStar1 = iseolStar;

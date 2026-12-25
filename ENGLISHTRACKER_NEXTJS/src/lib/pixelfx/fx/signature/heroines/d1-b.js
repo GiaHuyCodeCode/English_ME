@@ -126,4 +126,10 @@ const esdeath = firstStar("ice_general", { by: "Esdeath" }, {
 });
 export const iceGeneralStar1 = esdeath.star1; export const iceGeneralFinish = esdeath.finish;
 
-export { madokaStrike as goddessHopeStrike, madokaStar1 as goddessHopeStar1, madokaFinish as goddessHopeFinish, tsunadeStrike as slugHokageStrike, tsunadeStar1 as slugHokageStar1, tsunadeFinish as slugHokageFinish } from "./d1-c.js";
+import { madokaStrike, madokaStar1, madokaFinish, tsunadeStrike, tsunadeStar1, tsunadeFinish } from "./d1-c.js";
+export const goddessHopeStrike = madokaStrike;
+export const goddessHopeStar1 = madokaStar1;
+export const goddessHopeFinish = madokaFinish;
+export const slugHokageStrike = tsunadeStrike;
+export const slugHokageStar1 = tsunadeStar1;
+export const slugHokageFinish = tsunadeFinish;

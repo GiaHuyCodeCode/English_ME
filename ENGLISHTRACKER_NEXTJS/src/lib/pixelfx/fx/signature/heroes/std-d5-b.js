@@ -123,4 +123,10 @@ export const cosmoPictures = {
   dragon_emperor: { excalibur, dshield, claw },
   phoenix_saint: { phWing, illusion, dive },
 };
-export { zero as ironMonkFinish, aceFin as flameBrawlerFinish, aceStar as flameBrawlerStar1, sanjiStar as dumplingChefStar1, shiryuFin as dragonEmperorFinish, shiryuStar as dragonEmperorStar1, ikkiFin as phoenixSaintFinish };
+export const ironMonkFinish = zero;
+export const flameBrawlerFinish = aceFin;
+export const flameBrawlerStar1 = aceStar;
+export const dumplingChefStar1 = sanjiStar;
+export const dragonEmperorFinish = shiryuFin;
+export const dragonEmperorStar1 = shiryuStar;
+export const phoenixSaintFinish = ikkiFin;

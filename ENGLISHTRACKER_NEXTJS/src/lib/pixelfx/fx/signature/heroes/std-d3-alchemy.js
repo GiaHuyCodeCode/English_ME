@@ -171,7 +171,12 @@ export const alchemyPictures = {
   estate_engineer: { money, bridge, waterway },
   greatest_builder: { radar, bike, gravity },
 };
-export {
-  mustangFin as alchemistFlameFinish, mustangStar as alchemistFlameStar1, lucyStar as nanoMurimStar1, meiFin as alchemyPrincessFinish, meiStar as alchemyPrincessStar1,
-  simonFin as mechaPilotFinish, lloydFin as estateEngineerFinish, lloydStar as estateEngineerStar1, bulmaStar as greatestBuilderStar1,
-};
+export const alchemistFlameFinish = mustangFin;
+export const alchemistFlameStar1 = mustangStar;
+export const nanoMurimStar1 = lucyStar;
+export const alchemyPrincessFinish = meiFin;
+export const alchemyPrincessStar1 = meiStar;
+export const mechaPilotFinish = simonFin;
+export const estateEngineerFinish = lloydFin;
+export const estateEngineerStar1 = lloydStar;
+export const greatestBuilderStar1 = bulmaStar;

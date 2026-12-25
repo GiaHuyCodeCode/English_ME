@@ -138,7 +138,12 @@ export const d4bPictures = {
   shadow_atomic: { slimeSword, slimeSuit, garden },
   blue_exorcist: { draw, flameBurst, bluePillar },
 };
-export {
-  nanoFin as nanoDemonFinish, nanoStar as nanoDemonStar1, raiFin as nobleVampireFinish, raiStar as nobleVampireStar1,
-  igrisFin as soloIronFinish, igrisStar as soloIronStar1, cidFin as shadowAtomicFinish, rinFin as blueExorcistFinish, rinStar as blueExorcistStar1,
-};
+export const nanoDemonFinish = nanoFin;
+export const nanoDemonStar1 = nanoStar;
+export const nobleVampireFinish = raiFin;
+export const nobleVampireStar1 = raiStar;
+export const soloIronFinish = igrisFin;
+export const soloIronStar1 = igrisStar;
+export const shadowAtomicFinish = cidFin;
+export const blueExorcistFinish = rinFin;
+export const blueExorcistStar1 = rinStar;

@@ -120,7 +120,11 @@ export const hunterPictures = {
   card_magician: { texture, joker, snap },
   bomb_devil: { pinPull, carpet, jet },
 };
-export {
-  juuzouFin as chainHunterFinish, juuzouStar as chainHunterStar1, kuraFin as huntersChainFinish, kuraStar as huntersChainStar1,
-  hisoFin as cardMagicianFinish, hisoStar as cardMagicianStar1, rezeFin as bombDevilFinish, rezeStar as bombDevilStar1,
-};
+export const chainHunterFinish = juuzouFin;
+export const chainHunterStar1 = juuzouStar;
+export const huntersChainFinish = kuraFin;
+export const huntersChainStar1 = kuraStar;
+export const cardMagicianFinish = hisoFin;
+export const cardMagicianStar1 = hisoStar;
+export const bombDevilFinish = rezeFin;
+export const bombDevilStar1 = rezeStar;

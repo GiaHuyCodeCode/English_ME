@@ -164,4 +164,7 @@ const violet = firstStar("auto_memory_doll", { by: "Violet" }, {
 });
 export const autoMemoryDollStar1 = violet.star1; export const autoMemoryDollFinish = violet.finish;
 
-export { aquaStrike as waterGoddessStrike, aquaStar1 as waterGoddessStar1, aquaFinish as waterGoddessFinish } from "./d1-aqua.js";
+import { aquaStrike, aquaStar1, aquaFinish } from "./d1-aqua.js";
+export const waterGoddessStrike = aquaStrike;
+export const waterGoddessStar1 = aquaStar1;
+export const waterGoddessFinish = aquaFinish;

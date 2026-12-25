@@ -135,7 +135,10 @@ export const d4cPictures = {
   dream_swordsman: { kyoka, raikoho, kurohitsugi },
   electric_cat: { shunkoHit, raiju, heel },
 };
-export {
-  mirokuFin as spiritMediumFinish, mirokuStar as spiritMediumStar1, mahoStar as shadowSummonerStar1, makaStar as voidReaperStar1,
-  aizenFin as dreamSwordsmanFinish, aizenStar as dreamSwordsmanStar1, catStar as electricCatStar1,
-};
+export const spiritMediumFinish = mirokuFin;
+export const spiritMediumStar1 = mirokuStar;
+export const shadowSummonerStar1 = mahoStar;
+export const voidReaperStar1 = makaStar;
+export const dreamSwordsmanFinish = aizenFin;
+export const dreamSwordsmanStar1 = aizenStar;
+export const electricCatStar1 = catStar;

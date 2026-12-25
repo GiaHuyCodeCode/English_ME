@@ -101,4 +101,8 @@ export const scriptPictures = {
   constellation_writer: { authority, constellation, chapter },
   unordinary_ace: { copy, pulse, nova },
 };
-export { garouFin as heroHunterFinish, garouStar as heroHunterStar1, todoStar as frostFlameStar1, writerStar as constellationWriterStar1, doeFin as unordinaryAceFinish };
+export const heroHunterFinish = garouFin;
+export const heroHunterStar1 = garouStar;
+export const frostFlameStar1 = todoStar;
+export const constellationWriterStar1 = writerStar;
+export const unordinaryAceFinish = doeFin;

@@ -55,7 +55,7 @@ test('every warrior move has a fallback family and a distinct ultimate', () => {
 });
 
 test("a hero's technique plays its own cues; unknown heroes fall back to the effect family", () => {
-  const layer = createPixelFxLayer();
+  const layer = createPixelFxLayer({ heroMark: true }); // logos on: the identity cues are counted whole
   const at = { ...hit(), hx: 120, hy: 96 };
   const zenitsu = HERO_IDENTITY.thunder_ronin;
   layer.technique('thunder_ronin', 'phantomDash', 'bolt', at, 0, false, 0.5);
@@ -488,7 +488,7 @@ test('suppressTransitions blocks full-screen transitions in technique() while ke
     for (const cue of blow.cues) assert.ok(!PFX[cue.fx].meta.tags?.includes('transition'), `${id} ${blow.name} wipes the screen with ${cue.fx}`);
   }
 
-  const normalFin = createPixelFxLayer();
+  const normalFin = createPixelFxLayer({ heroMark: true });
   normalFin.technique('soul_swordsman', 'finisher', undefined, at, 0, true, 0.7);
   assert.equal(normalFin.spawnedCount, HERO_IDENTITY.soul_swordsman.finisher.cues.length);
   const cw = 390 / 2, ch = 180 / 2;

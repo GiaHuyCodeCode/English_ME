@@ -107,7 +107,9 @@ export const breathingPictures = {
   mist_breath: { haze, eight, splash },
   lunar_samurai: { evening, moonChain, ringtail },
 };
-export {
-  sanemiFin as emeraldSaberFinish, sanemiStar as emeraldSaberStar1, uzuiFin as crimsonMoonFinish,
-  muiFin as mistBreathFinish, muiStar as mistBreathStar1, kokuStar as lunarSamuraiStar1,
-};
+export const emeraldSaberFinish = sanemiFin;
+export const emeraldSaberStar1 = sanemiStar;
+export const crimsonMoonFinish = uzuiFin;
+export const mistBreathFinish = muiFin;
+export const mistBreathStar1 = muiStar;
+export const lunarSamuraiStar1 = kokuStar;
