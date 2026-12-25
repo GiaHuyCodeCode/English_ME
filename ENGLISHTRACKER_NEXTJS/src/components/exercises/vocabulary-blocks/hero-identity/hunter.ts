@@ -147,13 +147,13 @@ export const HUNTER: Record<string, HeroIdentityData> = {
     source: { work: 'Spy x Family', character: 'Yor Forger' },
     techniques: [
       t('thrust', 'THORN PRINCESS STILETTO!', c('spyThornStrike', { opts: { g: 'low' } }), c('spyThornMark')),
-      t('rushJab', 'NEEDLE FLURRY!', c('spyThornStrike', { opts: { g: 'flurry' } }), c('spyThornMark'), c('daggerFlurry', { layer: 'back' })),
+      t('rushJab', 'NEEDLE FLURRY!', c('spyThornDance', { opts: { dance: 'needle' } }), c('spyThornMark')),
       t('roundKick', 'BLOODY KICK!', c('spyThornStrike', { opts: { g: 'back' } }), c('spyThornMark'), c('bleeding', { at: 'boss', actorProxy: 'boss', palette: 'blood', fit: 0.55, layer: 'back' })),
       t('uppercut', 'GARDENER\'S ORDER!', c('spyThornStrike', { opts: { g: 'rise' } }), c('spyThornMark'), c('blinkOut', { at: 'hero', actorProxy: 'hero', layer: 'back' })),
       t('aerialRave', 'ROSE THORN DANCE!', c('spyThornStrike', { opts: { g: 'cross' } }), c('spyThornMark'), c('thorns', { layer: 'back' })),
-      t('diveSlam', 'ASSASSIN\'S BLOOM!', c('spyThornStrike', { opts: { g: 'fall' } }), c('spyThornMark')),
+      t('diveSlam', 'ASSASSIN\'S BLOOM!', c('spyThornDance', { opts: { dance: 'bloom' } }), c('spyThornMark')),
     ],
-    finisher: fin('THORN PRINCESS: FINAL BLOOM!', c('spyThornStrike', { opts: { g: 'cross', v: 2 } }), c('spyThornMark', { opts: { grow: 1 } })),
+    finisher: fin('THORN PRINCESS: FINAL BLOOM!', c('spyThornFinish'), c('spyThornMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('phantomDash', 'EXCUSE ME, YOUR LIFE!', c('spyThornStrike', { opts: { g: 'flat', v: 2 } }), c('spyThornMark'), c('cherryBlossoms', { layer: 'back' })),

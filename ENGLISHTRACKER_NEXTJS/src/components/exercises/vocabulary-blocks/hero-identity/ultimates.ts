@@ -103,7 +103,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   card_magician: ['D10_THEATRICAL_FINALE', { fx: 'confetti', layer: 'back', at: 'screen' }, { fx: 'cardMagicianStrike', opts: { g: 'cross', v: 3 } }, { fx: 'bungeeGum', actorProxy: 'boss' }],
   levelling_farmer: ['D07_COLOSSAL_DROP', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'levellingFarmerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'jajanken' }],
   chain_hunter: ['D09_SPEED_BLITZ', { fx: 'bleeding', palette: 'blood', layer: 'back', at: 'boss', actorProxy: 'boss' }, { fx: 'chainHunterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'quinqueScythe', actorProxy: 'boss' }],
-  spy_thorn: ['D03_IAIDO_DELAYED', { fx: 'cherryBlossoms', layer: 'back', at: 'screen' }, { fx: 'spyThornStrike', opts: { g: 'cross', v: 3 } }, { fx: 'thornNeedles' }],
+  spy_thorn: ['D03_IAIDO_DELAYED', { fx: 'cherryBlossoms', layer: 'back', at: 'screen' }, { fx: 'spyThornStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'spyThornStar1', at: 'boss' }],
   chainsaw_heart: ['D09_SPEED_BLITZ', { fx: 'rage', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'chainsawHeartStrike', opts: { g: 'cross', v: 3 } }, { fx: 'chainsawRev', actorProxy: 'boss' }],
   bomb_devil: ['D07_COLOSSAL_DROP', { fx: 'fireworkRocket', layer: 'back', at: 'hero' }, { fx: 'bombDevilStrike', opts: { g: 'cross', v: 3 } }, { fx: 'bombKiss' }],
 
@@ -142,7 +142,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   unordinary_ace: ['D06_CHRONO_GLITCH', { fx: 'glitch', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'unordinaryAceStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'unordinaryAceStar1', at: 'boss' }],
 
   // Wave E: 50 Iconic Female 3D Heroes (#101-#150)
-  frost_demon_maid: ['D07_COLOSSAL_DROP', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'iceShatter' }, { fx: 'iceLance', at: 'boss' }],
+  frost_demon_maid: ['D07_COLOSSAL_DROP', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'frostDemonMaidStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'frostDemonMaidStar1', at: 'boss' }],
   frost_spirit: ['D05_BEAM_OVERDRIVE', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'frostSpiritStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'frostSpiritStar1', at: 'boss' }],
   ice_general: ['D03_IAIDO_DELAYED', { fx: 'blizzardVortex', layer: 'back', at: 'floor' }, { fx: 'swordSlash' }, 'iceSpikes'],
   snow_dancer: ['D10_THEATRICAL_FINALE', { fx: 'snow', layer: 'back', at: 'floor' }, { fx: 'freeze' }, { fx: 'frostMoonPillar', at: 'boss' }],
@@ -162,7 +162,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   auto_memory_doll: ['D06_CHRONO_GLITCH', { fx: 'fireflies', layer: 'back', at: 'floor' }, { fx: 'laserBolt' }, { fx: 'typeBars', at: 'boss' }],
   yorha_blade: ['D03_IAIDO_DELAYED', { fx: 'hologram', layer: 'back', at: 'floor' }, { fx: 'swordSlash' }, { fx: 'virtuousSlash', at: 'boss' }],
   cyborg_eighteen: ['D05_BEAM_OVERDRIVE', { fx: 'energyCore', layer: 'back', at: 'floor' }, { fx: 'plasmaShot' }, 'kiBeam'],
-  darling_pilot: ['D07_COLOSSAL_DROP', { fx: 'jetpack', layer: 'back', at: 'floor' }, { fx: 'meleeThrust' }, { fx: 'streliziaLance', at: 'boss' }],
+  darling_pilot: ['D07_COLOSSAL_DROP', { fx: 'jetpack', layer: 'back', at: 'floor' }, { fx: 'darlingPilotStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'darlingPilotStar1', at: 'boss' }],
   phantom_sniper: ['D03_IAIDO_DELAYED', { fx: 'scanner', layer: 'back', at: 'floor' }, { fx: 'laserBolt' }, { fx: 'hecateSnipe', at: 'boss' }],
   imperial_apothecary: ['D04_CRITTER_SWARM', { fx: 'poisonCloud', layer: 'back', at: 'floor' }, { fx: 'acidSplash' }, { fx: 'sporeBurst', at: 'boss' }],
   bloom_scholar: ['D09_SPEED_BLITZ', { fx: 'cherryBlossoms', layer: 'back', at: 'floor' }, { fx: 'bluntHit' }, { fx: 'cienFleur', at: 'boss' }],

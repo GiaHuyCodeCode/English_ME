@@ -1158,4 +1158,13 @@ export const PFX_COST_MS: Readonly<Record<keyof typeof PFX, number>> = {
   zeninBladeStar2: 4.0,
   zeninBladeStar4: 5.5,
   zeninBladeStrike: 2.7,
+  darlingPilotFinish: 1.7,
+  darlingPilotStar1: 2.7,
+  darlingPilotStrike: 0.7,
+  frostDemonMaidFinish: 1.7,
+  frostDemonMaidStar1: 4.1,
+  frostDemonMaidStrike: 0.8,
+  spyThornDance: 1.4,
+  spyThornFinish: 1.2,
+  spyThornStar1: 2.9,
 };
