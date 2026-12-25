@@ -20,9 +20,11 @@ Yêu cầu của người dùng (25/12/2026): cải tiến tới khi mọi chiê
 
 ## Tiến độ B3
 
-Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1, 2. Đang làm: 3, 4.
+Đợt = mục "Đợt N" trong bảng nhận diện. Đã gộp: đợt 1, 2, 3. Đang làm: 4, 5, 6.
 
 Làm lại ở B4 (đợt 1): đòn kết và ulti ★2–★4 mới soi một lượt; kỹ thuật ★2–★4 còn dùng hình đòn thường; Maka Chop, Fire Gun và Fireflies của Ace chưa rõ nhận diện.
+
+Làm lại ở B4 (đợt 3): ulti ★2–★4 của Sanji còn sơ sài; Shino đòn thường chỉ 2 hình, ulti ★1 báo trước mờ; mũi khoan Simon vẫn đánh gần (test hero-range).
 
 ## Kiểm tra
 
