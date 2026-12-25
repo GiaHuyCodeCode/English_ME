@@ -511,14 +511,14 @@ export const WAVE_E_A: Readonly<Record<string, HeroIdentityData>> = {
     school: 'machina',
     source: { work: 'NieR:Automata', character: '2B' },
     techniques: [
-      t('slashDown', 'BLACK BOX CUT!', c('swordSlash'), c('yorhaBladeMark')),
-      t('rocketPunch', 'POD GRAPPLE!', c('homingMissile', { at: 'hero', travel: true }), c('yorhaBladeMark')),
+      t('slashDown', 'BLACK BOX CUT!', c('yorhaBladeStrike', { opts: { dance: 'box' } }), c('yorhaBladeMark')),
+      t('rocketPunch', 'POD GRAPPLE!', c('yorhaBladeStrike', { opts: { dance: 'wire' } }), c('yorhaBladeMark')),
       t('spinSlash', 'HEELS ON STEEL!', c('ricochet'), c('scytheReap'), c('yorhaBladeMark')),
       t('launcher', 'LIGHT-FOOTED LAUNCH!', c('blinkOut', { at: 'floor' }), c('hologram', { layer: 'back', at: 'floor' }), c('yorhaBladeMark')),
       t('thrust', 'SCANNER\'S SPEAR!', c('spearStreak'), c('yorhaBladeMark')),
       t('heelDrop', 'ORBITAL ENTRY!', c('meteor'), c('yorhaBladeMark')),
     ],
-    finisher: fin('GLORY TO NO ONE!', c('dimensionSlash'), c('yorhaBladeMark', { opts: { grow: 1 } })),
+    finisher: fin('GLORY TO NO ONE!', c('yorhaBladeFinish'), c('yorhaBladeMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('slashFlat', 'GATLING ESCORT!', c('bulletTracer', { at: 'hero', travel: true }), c('hitSpark'), c('yorhaBladeMark')),
