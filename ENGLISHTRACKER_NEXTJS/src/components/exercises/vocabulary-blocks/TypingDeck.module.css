@@ -217,6 +217,17 @@
   .tick { right: 118px; }
 }
 
+/* A phone with the keyboard closed: nothing is held open for a panel that is not there. */
+@media (max-width: 640px) and (orientation: portrait) {
+  :global([data-vocab-cockpit]:not([data-keyboard-open])) .deck { height: auto; }
+  :global([data-vocab-cockpit]:not([data-keyboard-open])) .prompt { flex: 0 0 auto; min-height: 0; }
+  :global([data-vocab-cockpit]:not([data-keyboard-open])) .side { flex: 0 0 auto; min-height: 44px; }
+  :global([data-vocab-cockpit]:not([data-keyboard-open])) .live { position: static; height: auto; container-type: normal; }
+  :global([data-vocab-cockpit]:not([data-keyboard-open])) .panel { --k: 1 !important; height: auto; }
+  /* The hint button sits in the flow when there is no panel to sit on. */
+  :global([data-vocab-cockpit]:not([data-keyboard-open])) .hint:not([data-on-panel]) { display: block; position: static; margin-left: auto; }
+}
+
 /* After the size rules above, which these win over. */
 @container (max-height: 162px) {
   .extra { display: none; }

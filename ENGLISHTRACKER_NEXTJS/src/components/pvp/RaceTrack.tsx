@@ -6,12 +6,12 @@ import { ScaledStage } from './ScaledStage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { judgmentText } from '@/lib/pvp/audition';
 import { buildRaceMap } from '@/lib/pvp/race-map';
-import { seedFor } from '@/lib/pvp/seed';
-import { stageFor } from '@/lib/pvp/race-stage';
+import { lookFor, raceSeed } from '@/lib/pvp/race-look';
 import { detectOvertakes, gapToNearest, isNearMiss } from '@/lib/pvp/race-fx';
 import { RaceBanner } from './RaceBanner';
 import { crossedLine, rankKey, unitsPerMeter, visualProgress } from '@/lib/pvp/race-visual';
 import { FINISH_RUN } from '@/lib/pvp/race-motion';
+import { playCheer, playWhoosh } from '@/lib/pvp/race-sfx';
 import { hasWebGL } from '@/lib/pvp/webgl';
 import { ITEM_TEXT, terrainForCorner, trackProgress } from '@/lib/pvp/race';
 import type { PvpViewState } from '@/lib/pvp/reducer';
@@ -74,8 +74,14 @@ export function RaceTrack({
   }, []);
   const roomCode = view.room?.code ?? '';
   const mapCorners = view.race?.corners ?? 0;
-  const map = useMemo(() => (mapCorners > 0 ? buildRaceMap(seedFor(roomCode), mapCorners) : null), [roomCode, mapCorners]);
-  const stage = useMemo(() => stageFor(view.room?.themeId, seedFor(roomCode)), [view.room?.themeId, roomCode]);
+  const themeId = view.room?.themeId;
+  const songId = view.room?.song?.id;
+  // One seed for this race, from what every player of the room holds: the road, the look and all that stands on it follow it.
+  const [seed, stage] = useMemo(() => {
+    const room = { code: roomCode, themeId, song: songId ? { id: songId } : null };
+    return [raceSeed(room), lookFor(room)] as const;
+  }, [roomCode, themeId, songId]);
+  const map = useMemo(() => (mapCorners > 0 ? buildRaceMap(seed, mapCorners) : null), [seed, mapCorners]);
   const use3d = webgl && map !== null;
   const now = useNow(200);
   const [pops, setPops] = useState<Record<string, { text: string; tone: 'good' | 'bad' | 'item'; key: string }>>({});
@@ -114,6 +120,7 @@ export function RaceTrack({
 
   // Banners over the track: a right word at the last moment, and a change of order between racers.
   const [banner, setBanner] = useState<{ text: string; key: string } | null>(null);
+  const [passes, setPasses] = useState(0);
   const announce = (text: string, key: string) => {
     setBanner({ text, key });
     setTimeout(() => setBanner((cur) => (cur?.key === key ? null : cur)), 1400);
@@ -132,19 +139,30 @@ export function RaceTrack({
     lastOrder.current = next;
     if (!prev) return;
     const { passed, passedBy } = detectOvertakes(prev, next, selfId);
-    if (passed.length) announce(`Vượt ${nameOf(passed[0])}!`, `p${orderKey}`);
+    if (passed.length) {
+      announce(`Vượt ${nameOf(passed[0])}!`, `p${orderKey}`);
+      setPasses((n) => n + 1);
+      // Never over an open word: its clip may be playing.
+      if (!muted && !q) playWhoosh();
+    }
     else if (passedBy.length) announce(`${nameOf(passedBy[0])} vượt bạn`, `b${orderKey}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderKey]);
   const gap = race ? gapToNearest(posMap, selfId) : null;
+  // The race opens on its own look, warns of the last bend, and turns the run to the line into a sprint.
+  const started = Boolean(selfLane);
+  const lastCorner = Boolean(selfLane && race && selfLane.corner === race.corners - 1);
+  useEffect(() => { if (started && raceCorner === 0) announce(stage.lookLabel, 'look'); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [started]);
+  useEffect(() => { if (lastCorner) announce('Khúc cua cuối!', 'last'); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [lastCorner]);
+  useEffect(() => { if (finished) { announce('Nước rút!', 'sprint'); if (!muted) playCheer(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [finished]);
   // Running through the line: a banner with the place, once.
   const crossed = Boolean(map && crossedLine(map, selfLane, now));
-  useEffect(() => { if (crossed) announce(`Về đích! Hạng ${myRank}`, 'finish'); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [crossed]);
+  useEffect(() => { if (crossed) { announce(`Về đích! Hạng ${myRank}`, 'finish'); if (!muted) playCheer(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [crossed]);
   // The standings so far, shown once the viewer is home: racers still on the road are listed with how far they have got.
   const standings = players
     .map((p) => {
       const lane = race?.racers[p.studentId];
-      const done = Boolean(lane && race && lane.corner >= race.corners);
+      const done = Boolean(map && crossedLine(map, lane, now));
       return { id: p.studentId, name: p.name, rank: rankOf(p.studentId), done, corner: lane ? Math.min(lane.corner + 1, corners) : 0, pct: Math.round(progressOf(p.studentId) * 100) };
     })
     .sort((a, b) => b.rank - a.rank);
@@ -185,7 +203,7 @@ export function RaceTrack({
       {/* The 3D view sits outside the zoomed layer: inside it the canvas would be measured and scaled twice and drift to a corner. */}
       {use3d && map && race && (
         <div className={styles.track3d}>
-          <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} stage={stage} seed={seedFor(roomCode)} />
+          <RaceScene3D map={map} players={players} selfId={selfId} race={race} reducedMotion={reducedMotion} stage={stage} seed={seed} passes={passes} />
         </div>
       )}
       <ScaledStage baseWidth={640} baseHeight={320}>
@@ -194,7 +212,7 @@ export function RaceTrack({
         {gap && <p className={styles.gap}>Cách {nameOf(gap.id)} {gap.meters} m</p>}
         <RaceBanner text={banner?.text ?? null} bannerKey={banner?.key ?? ''} />
         {use3d && map && race && <div style={{ position: 'absolute', left: '50%', top: '62%', zIndex: 6 }}><FormBurst change={formChanges[selfId]} /></div>}
-        {finished && (
+        {crossed && (
           <ol className={styles.live} aria-label="Bảng xếp hạng tạm thời">
             <li className={styles.liveTitle}>Bảng xếp hạng · {standings.filter((r) => r.done).length}/{standings.length} đã về đích</li>
             {standings.map((r, i) => (
@@ -207,7 +225,7 @@ export function RaceTrack({
           </ol>
         )}
         <div className={styles.sign} aria-live="polite">
-          {finished ? 'Về đích! Chờ các hero còn lại…' : cornerNo > 0 ? <>
+          {crossed ? 'Về đích! Chờ các hero còn lại…' : finished ? 'Nước rút về đích!' : cornerNo > 0 ? <>
             <span className={styles.wordLabel}>{cornerOpen ? 'Từ' : 'Tới từ'}</span>
             <span className={styles.roller} aria-hidden="true">
               <span className={styles.reel} style={{ transform: `translateY(${-(cornerNo - 1) * 1.4}em)` }}>

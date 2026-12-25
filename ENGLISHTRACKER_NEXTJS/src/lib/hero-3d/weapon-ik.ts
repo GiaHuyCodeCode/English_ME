@@ -88,7 +88,7 @@ export const addReach = (rig: Hero3DSkeleton, by: ReachJoints, share: number): v
 
 /** How unwilling each joint is to leave the drawn position, and how far it can go at all. */
 const STIFF: ReachJoints = [0.5, 0.16, 0.035, 0.05, 0.06, 0.035, 0.012];
-const LIMITS: readonly (readonly [number, number])[] = [[-0.35, 0.42], [-0.5, 0.5], [-3.0, 0.9], [-0.9, 0.9], [-0.55, 1.1], [-2.3, -0.04], [-20, 20]];
+const LIMITS: readonly (readonly [number, number])[] = [[-0.35, 0.42], [-1.0, 0.5], [-3.0, 0.9], [-0.9, 0.9], [-0.55, 1.1], [-2.3, -0.04], [-20, 20]];
 /** A bare hand is short: the back stays straight, or the head hangs in front of the fist. */
 const UPRIGHT_BACK: readonly [number, number] = [-0.35, 0.02];
 /** Height matters most: the ground under the fighters can be shared out, a blade in the air cannot. */

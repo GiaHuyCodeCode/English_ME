@@ -5,7 +5,7 @@ import { CheckCircle2, Headphones, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
+import { AudioBlockedNotice, DeviceVoiceNotice } from '@/components/exercises/DeviceVoiceNotice';
 import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { gradeComprehension } from '@/lib/listening-questions';
 import type { DictationSentence, QuizQuestion } from '@/lib/types';
@@ -16,14 +16,17 @@ export function ComprehensionStage({
   questions,
   plays,
   onFinish,
+  onAnswer,
 }: {
   sentences: DictationSentence[];
   questions: QuizQuestion[];
   /** 0 = no limit */
   plays: number;
-  onFinish: (answers: Record<number, string>) => void;
+  onFinish?: (answers: Record<number, string>) => void;
+  /** One question on its own, outside its lesson: told once whether it was right, and the caller decides what comes next. */
+  onAnswer?: (correct: boolean) => void;
 }) {
-  const { playWhole, stop, isPlaying, source } = useSentenceAudio();
+  const { playWhole, stop, isPlaying, source, blocked } = useSentenceAudio();
   const [used, setUsed] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
@@ -34,22 +37,29 @@ export function ComprehensionStage({
   const listen = () => {
     if (isPlaying) return stop();
     if (left <= 0) return;
-    setUsed((n) => n + 1);
-    playWhole(sentences, 1);
+    playWhole(sentences, 1, () => setUsed((n) => n + 1));
+  };
+
+  const check = () => {
+    stop();
+    setChecked(true);
+    const { correct, total } = gradeComprehension(questions, answers);
+    onAnswer?.(correct === total);
   };
 
   return (
     <div className="space-y-4">
       <Card padding="md" className="space-y-3">
-        <h2 className="text-base font-semibold">Phần 1: Nghe và trả lời</h2>
+        {!onAnswer && <h2 className="text-base font-semibold">Phần 1: Nghe và trả lời</h2>}
         <p className="text-sm text-muted-foreground">
-          Nghe cả đoạn rồi trả lời các câu hỏi. {plays === 0 ? 'Em nghe được bao nhiêu lần cũng được.' : `Em được nghe ${plays} lần.`}
+          Nghe cả đoạn rồi trả lời {onAnswer ? 'câu hỏi' : 'các câu hỏi'}. {plays === 0 ? 'Em nghe được bao nhiêu lần cũng được.' : `Em được nghe ${plays} lần.`}
         </p>
         <Button onClick={listen} disabled={!isPlaying && left <= 0} className="min-h-11">
           <Headphones className="h-4 w-4" />
           {isPlaying ? 'Dừng' : left <= 0 ? 'Hết lượt nghe' : plays === 0 ? 'Nghe cả đoạn' : `Nghe cả đoạn (còn ${left} lần)`}
         </Button>
         {source === 'device' && <DeviceVoiceNotice />}
+        {blocked && <AudioBlockedNotice video={Boolean(sentences[0]?.videoId)} button="Nghe cả đoạn" note={plays === 0 ? undefined : 'Lần này chưa bị trừ lượt nghe.'} />}
       </Card>
 
       {questions.map((q, i) => {
@@ -57,7 +67,7 @@ export function ComprehensionStage({
         return (
           <Card key={q.id} padding="md" className="space-y-3">
             <p className="text-sm font-semibold">
-              {i + 1}. {q.question}
+              {!onAnswer && `${i + 1}. `}{q.question}
             </p>
             {q.kind === 'gap' ? (
               <Input
@@ -99,15 +109,15 @@ export function ComprehensionStage({
         );
       })}
 
-      {result ? (
+      {result && onAnswer ? null : result ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold">Nghe hiểu: đúng {result.correct}/{result.total} câu</p>
-          <Button onClick={() => { stop(); onFinish(answers); }} className="min-h-11">Sang phần nghe chép</Button>
+          <Button onClick={() => { stop(); onFinish?.(answers); }} className="min-h-11">Sang phần nghe chép</Button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => { stop(); setChecked(true); }} className="min-h-11">Kiểm tra đáp án</Button>
-          {unanswered > 0 && <p className="text-xs text-muted-foreground">Còn {unanswered} câu chưa trả lời, câu bỏ trống tính là sai.</p>}
+          <Button onClick={check} disabled={Boolean(onAnswer) && unanswered > 0} className="min-h-11">Kiểm tra đáp án</Button>
+          {!onAnswer && unanswered > 0 && <p className="text-xs text-muted-foreground">Còn {unanswered} câu chưa trả lời, câu bỏ trống tính là sai.</p>}
         </div>
       )}
     </div>

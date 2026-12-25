@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { usePhonetic } from '@/lib/usePhonetic';
+import { markPieces, type SpokenWord } from '@/lib/speaking-score';
 import { cn } from '@/lib/utils';
 
 interface InterlinearPhoneticSentenceProps {
   text: string;
-  wordDiff?: { word: string; ok: boolean }[];
+  wordDiff?: SpokenWord[];
   initialPhonetic?: string;
   className?: string;
   wordClassName?: string;
@@ -30,31 +31,26 @@ export function InterlinearPhoneticSentence({
     );
   }
 
-  let wordDiffIndex = 0;
-
   return (
     <div className={cn('flex flex-wrap items-end justify-center gap-x-1.5 gap-y-3 py-2', className)}>
-      {tokens.map((token, idx) => {
+      {markPieces(tokens, wordDiff).map((token, idx) => {
+        const wordStyle =
+          token.ok === true
+            ? 'text-success font-semibold'
+            : token.ok === false
+              ? 'text-destructive line-through decoration-destructive/60 font-semibold'
+              : 'text-foreground font-semibold';
+
         if (!token.isWord) {
           if (token.text === ' ') {
             return <span key={idx} className="w-1.5 inline-block" />;
           }
           return (
-            <span key={idx} className="text-lg md:text-xl font-semibold text-foreground self-end pb-0.5">
+            <span key={idx} className={cn('text-lg md:text-xl self-end pb-0.5', wordStyle)}>
               {token.text}
             </span>
           );
         }
-
-        const diffInfo = wordDiff ? wordDiff[wordDiffIndex++] : undefined;
-        const isOk = diffInfo ? diffInfo.ok : undefined;
-
-        const wordStyle =
-          isOk === true
-            ? 'text-success font-semibold'
-            : isOk === false
-              ? 'text-destructive line-through decoration-destructive/60 font-semibold'
-              : 'text-foreground font-semibold';
 
         return (
           <div key={idx} className="inline-flex flex-col items-center justify-end text-center">

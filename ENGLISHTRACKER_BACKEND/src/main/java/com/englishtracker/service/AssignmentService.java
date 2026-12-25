@@ -173,10 +173,12 @@ public class AssignmentService {
         if (shouldCreateRewrite) {
             AssignmentEntity rw = new AssignmentEntity();
             rw.setId(UUID.randomUUID().toString());
-            rw.setTitle("Viết chuyện chêm: " + entity.getTitle());
+            rw.setTitle("Viết đoạn văn: " + entity.getTitle());
             rw.setType("rewrite_vocab");
             rw.setSkill("Writing");
+            rw.setPassage("Viết một đoạn văn ngắn bằng tiếng Anh, có dùng các từ dưới đây.");
             rw.setKeywords(new ArrayList<>(entity.getKeywords()));
+            rw.setDueDate(entity.getDueDate());
             rw.setHidden(entity.isHidden());
             rw.setScheduled(entity.isScheduled());
             rw.setCreatedAt(entity.getCreatedAt());
@@ -672,7 +674,8 @@ public class AssignmentService {
         entity.setPdfMode(req.pdfMode());
         entity.setAllowHints(req.allowHints() == null || req.allowHints());
         entity.setSourceDictationId(req.sourceDictationId());
-        entity.setLinkedAssignmentId(req.linkedAssignmentId());
+        // Blank means "remove the link"; the column is a foreign key.
+        entity.setLinkedAssignmentId(req.linkedAssignmentId() == null || req.linkedAssignmentId().isBlank() ? null : req.linkedAssignmentId());
 
         if (req.createdAt() != null && !req.createdAt().isBlank()) {
             entity.setCreatedAt(DateTimeUtils.parseCustomDate(req.createdAt()));
@@ -742,6 +745,7 @@ public class AssignmentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                     "Bài tập loại \"" + req.type() + "\" đang thiếu thành phần dữ liệu bắt buộc.");
         }
+        if ("multiple_choice".equals(req.type())) GrammarLesson.validate(req.passage(), req.questions());
     }
 
     @Transactional

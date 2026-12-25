@@ -6,6 +6,8 @@ import { peekMastery } from './gacha/mastery-buffer';
 import { isNetworkFailure, isOffline, isOfflineGuest, isServerWaking, OFFLINE_GUEST_USERNAME } from './offline';
 import { bootstrapCacheKey, clearBootstrapCache, readBootstrapCache, readOfflineLibrary, updateBootstrapCacheSnapshot, writeBootstrapCache, writeOfflineLibrary } from './bootstrap-cache';
 import type { VocabularySessionAnswer } from './vocab-review';
+import type { WritingAnswer } from './writing-grade';
+import type { WritingMark } from './writing-marks';
 import { displayInitials, identityForName, mascotSkin, nextFreeIdentity, type MascotIdentity } from './mascot-identity';
 import {
   ASSIGNMENT_VALIDATION_RULES,
@@ -206,6 +208,7 @@ interface MemoryStore {
   peerEncouragements: PeerEncouragement[];
   classRaid: ClassRaid | null;
   catchup: CatchupState;
+  reviewRuns: { studentId: string; completedAt: string }[];
 }
 
 const DEFAULT_GHOST_PACE: GhostPaceConfig = {
@@ -228,6 +231,7 @@ const memStore: MemoryStore = {
   peerEncouragements: [],
   classRaid: null,
   catchup: EMPTY_CATCHUP,
+  reviewRuns: [],
 };
 
 // ─── Auth & Session (Server-backed HttpOnly Cookie + UI Session Mirror) ───────
@@ -504,6 +508,7 @@ export function syncAllFromCloud(cloudData: any): boolean {
     memStore.badges = cloudData.badges;
   }
   memStore.catchup = cloudData.catchup && Array.isArray(cloudData.catchup.open) ? cloudData.catchup as CatchupState : EMPTY_CATCHUP;
+  memStore.reviewRuns = Array.isArray(cloudData.reviewRuns) ? cloudData.reviewRuns : [];
   if (cloudData.classRaid && typeof cloudData.classRaid === 'object') {
     memStore.classRaid = cloudData.classRaid as ClassRaid;
   }
@@ -666,6 +671,7 @@ export function purgeMockAssignments(): void {}
 export function clearAllLocalAssignments(): void {
   memStore.assignments = [];
   memStore.catchup = EMPTY_CATCHUP;
+  memStore.reviewRuns = [];
   memStore.submissions = [];
   memStore.dailyTrackings = [];
   memStore.vocabulary = [];
@@ -683,7 +689,7 @@ export function getAssignment(id: string, includeHidden: boolean = false): Assig
 }
 
 export async function saveAssignmentAsync(
-  data: Omit<Assignment, 'id' | 'createdAt'> & { createdAt?: string; isHidden?: boolean; isScheduled?: boolean }
+  data: Omit<Assignment, 'id' | 'createdAt'> & { createdAt?: string; isHidden?: boolean; isScheduled?: boolean; autoCreateRewrite?: boolean }
 ): Promise<Assignment> {
   const check = validateAssignmentData(data as Partial<Assignment>);
   if (!check.valid) {
@@ -700,7 +706,7 @@ export async function saveAssignmentAsync(
     body: JSON.stringify({
       ...data,
       createdAt,
-      autoCreateRewrite: data.type === 'vocab_context',
+      autoCreateRewrite: data.type === 'vocab_context' && data.autoCreateRewrite === true,
     }),
   });
 
@@ -824,6 +830,15 @@ export async function updateSubmissionScore(id: string, newScore: number): Promi
   memStore.submissions = memStore.submissions.map(s => (s.id === id ? { ...s, score: newScore } : s));
 }
 
+/** The teacher's marks for the essays of one submission. The score of the lesson stays as it is. */
+export async function markWriting(id: string, marks: Record<string, WritingMark & { studentAnswer: string }>, feedback: string): Promise<void> {
+  const updated = await bffFetch<Submission>(`/api/submissions/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ marks, feedback }),
+  });
+  memStore.submissions = memStore.submissions.map(s => (s.id === id ? { ...s, ...updated } : s));
+}
+
 export async function updateSubmissionDate(id: string, newDateStr: string): Promise<void> {
   const submittedAt = new Date(`${newDateStr}T12:00:00`).toISOString();
   await bffFetch(`/api/submissions/${encodeURIComponent(id)}`, {
@@ -916,10 +931,11 @@ export async function submitVocab(payload: {
   answers: { word: string; studentAnswer: string }[];
   overriddenWords?: string[];
   durationMs?: number;
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -969,10 +985,11 @@ export async function submitQuiz(payload: {
   studentName: string;
   answers: { questionId: number; studentAnswer: string }[];
   durationMs?: number;
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -988,10 +1005,11 @@ export async function submitPdfAssignment(payload: {
   assignmentId: string;
   studentName: string;
   durationMs?: number;
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -1006,16 +1024,18 @@ export async function submitPdfAssignment(payload: {
 export async function submitRewrite(payload: {
   assignmentId: string;
   studentName: string;
-  studentText: string;
+  /** One paragraph, or an answer for each writing task. */
+  answer: string | WritingAnswer[];
   durationMs?: number;
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
-      rewriteText: payload.studentText,
+      ...(typeof payload.answer === 'string' ? { rewriteText: payload.answer } : { quizAnswers: payload.answer }),
       durationMs: payload.durationMs || 0,
     }),
   });
@@ -1030,10 +1050,11 @@ export async function submitDictation(payload: {
   durationMs?: number;
   details?: Record<string, unknown>;
   quizAnswers?: { questionId: number; studentAnswer: string }[];
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -1053,10 +1074,12 @@ export async function submitSentenceShadowing(payload: {
   studentName: string;
   results: { sentenceId: string | number; recognized: string; accuracy: number; attempts: number }[];
   durationMs?: number;
+  /** Send the same key again when a save is retried, so a lost reply does not make a second submission. */
+  idempotencyKey?: string;
 }): Promise<Submission> {
   const sub = await bffFetch<Submission>('/api/submissions', {
     method: 'POST',
-    headers: { 'Idempotency-Key': generateUUID() },
+    headers: { 'Idempotency-Key': payload.idempotencyKey || generateUUID() },
     body: JSON.stringify({
       assignmentId: payload.assignmentId,
       studentName: payload.studentName,
@@ -1525,6 +1548,12 @@ export async function saveSrsSettings(
   });
   memStore.ghostPace = { ...memStore.ghostPace, ...(saved && typeof saved === 'object' ? saved : {}) };
   return memStore.ghostPace;
+}
+
+/** Teacher only: finished due-word reviews of personal-path students (they create no submission). */
+export function getReviewRuns(): { studentName: string; completedAt: string }[] {
+  const names = new Map(memStore.students.map((s) => [s.id, s.name]));
+  return memStore.reviewRuns.map((r) => ({ studentName: names.get(r.studentId) || '', completedAt: r.completedAt }));
 }
 
 /** The student's open catch-up lessons (personal SRS mode); empty in class mode or for teachers. */

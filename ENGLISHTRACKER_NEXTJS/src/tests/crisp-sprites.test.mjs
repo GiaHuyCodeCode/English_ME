@@ -97,3 +97,11 @@ test('computeArenaSpriteSizes stays larger on wide desktop than narrow mobile', 
   const mobile = computeArenaSpriteSizes({ dpr: 2, arenaWidth: 320, arenaHeight: 220 });
   assert.ok(desktop.heroW > mobile.heroW, `desktop ${desktop.heroW} > mobile ${mobile.heroW}`);
 });
+
+test('phones draw a smaller hero and boss, leaving room for the effects around them', () => {
+  for (const arenaWidth of [358, 390, 430]) {
+    const s = computeArenaSpriteSizes({ dpr: 3, arenaWidth, arenaHeight: 220 });
+    assert.ok(s.heroW <= arenaWidth * 0.22 + 0.01, JSON.stringify({ arenaWidth, s }));
+    assert.equal(s.bossW, s.heroW * 1.5);
+  }
+});

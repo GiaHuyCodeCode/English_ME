@@ -35,6 +35,7 @@ import {
 } from '@/lib/local-store';
 import { formatDDMMYYYY, getAssignmentTypeLabel, toLocalDateString, cn } from '@/lib/utils';
 import { formatDurationCompact } from '@/lib/copy';
+import { lessonKind } from '@/lib/writing-grade';
 import { catchupHeadline, catchupLabel, isLessonOwed, orderTodo } from '@/lib/catchup';
 import { countAssignmentItems, getQuestHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
 import { hasAssignmentDraft, listDraftAssignmentIds } from '@/lib/draft-store';
@@ -231,7 +232,7 @@ function StudentAssignmentsPageContent() {
     return count ? `${count} câu` : countAssignmentItems(a).label;
   };
   const metaOf = (a: Assignment) => [
-    getAssignmentTypeLabel(a.type),
+    getAssignmentTypeLabel(lessonKind(a)),
     itemCount(a),
     catchupById.has(a.id) ? catchupLabel(catchupById.get(a.id)!.originalDate) : '',
   ].filter(Boolean).join(' · ');

@@ -148,13 +148,6 @@
   filter: none;
 }
 
-/* A tall boss reaches up behind its name: give the HUD a backing so it stays readable. */
-.arena:has(.bossSprite[data-hd]) .bossHud {
-  padding: .15rem .35rem .2rem;
-  border-radius: 3px;
-  background: #0a131ed1;
-}
-
 /* The boss keeps its size when the keyboard opens (it used to shrink on its own while the hero stayed put). */
 
 .arena[data-stage='open'] .monster {
@@ -232,6 +225,12 @@
   position: absolute;
   top: .5rem;
   right: .6rem;
+  /* Framed like the stage label opposite, and above the fighters, so a tall boss never covers its own name. */
+  z-index: 4;
+  padding: .2rem .45rem .25rem;
+  border: 1px solid #89a89b;
+  border-radius: 3px;
+  background: #0f2028eb;
   display: grid;
   /* Fixed single column: a long boss name or the HP track must shrink/ellipsize inside the HUD,
      never widen the grid track and spill past the right edge of the arena. */
@@ -431,7 +430,7 @@
   .bossHud {
     top: .35rem;
     right: .45rem;
-    max-width: min(11rem, 46%);
+    max-width: min(13rem, 52%);
   }
 
   .bossHud > span {
@@ -496,8 +495,9 @@
   /* Keyboard open: the arena keeps its normal size (HUD, HP bar and fighters all visible). It only gives
      up height when the visible area above the keyboard is genuinely too short to also show the input. */
   .scene[data-keyboard-open] .arena {
-    /* --vv-arena-h is --vv-h frozen while an exchange plays, so the arena never resizes mid-fight. */
-    height: min(clamp(9.5rem, 26vh, 12rem), max(7rem, calc(var(--vv-arena-h, var(--vv-h, 100vh)) - 16rem)));
+    /* --vv-arena-h is --vv-h frozen while an exchange plays, so the arena never resizes mid-fight. It takes all the
+       height the input panel can spare: 15rem holds the sentence, the input and a compact information panel. */
+    height: clamp(7rem, calc(var(--vv-arena-h, var(--vv-h, 100vh)) - env(safe-area-inset-top, 0px) - 15rem), 18rem);
     min-height: 0;
   }
 
@@ -511,6 +511,24 @@
 
   .scene[data-keyboard-open] .track li:not(:first-child) {
     display: none;
+  }
+
+  /* Keyboard closed: the cockpit fills the screen left under the HUD. The input panel takes only what it has to show,
+     so it is never pushed off the screen, and the arena takes the rest instead of leaving a blank space. */
+  .scene:not([data-keyboard-open]):has([data-typing-deck]) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .scene:not([data-keyboard-open]):has([data-typing-deck]) .arena {
+    flex: 1 1 7rem;
+    height: auto;
+    min-height: 7rem;
+    max-height: 18rem;
+  }
+  .scene:not([data-keyboard-open]):has([data-typing-deck]) .controls,
+  .scene:not([data-keyboard-open]):has([data-typing-deck]) .track {
+    flex: 0 0 auto;
   }
 
 }

@@ -20,7 +20,7 @@ import { buildWeapon3D, POLEARM_WEAPON_KINDS, type Weapon3DId } from './accessor
 import { ALL_100_LOOKS } from './base-looks-100';
 import { type EvolutionTier } from './canon-overrides';
 import { resolveTierOverride } from './tier-gear';
-import { applyDuelBody, applyHero3DMoveAndPose } from './moves-3d';
+import { applyDuelBody, applyHero3DMoveAndPose, lookAtViewer } from './moves-3d';
 import { bossWarmFrames, type BossFrame } from './boss-poses-3d';
 import { bodyFrameKey, gatherWarmFrames, type GatherFrame, type Twirl } from './hero-gather-3d';
 import { BOSS_DUEL_ACTS, HERO_DUEL_ACTS, duelSlotAt, duelWarmFrames, type DuelFrame } from './duel-3d';
@@ -29,6 +29,7 @@ import { addReach, isShort, onPicture, reachWeapon, weaponShapeOf, type WeaponSh
 import { cheerWarmFrames, laughOf, type CheerFrame } from './hero-cheer-3d';
 import { hurtStill, hurtStyleOf, hurtWarmFrames, type HurtFrame } from './hero-hurt-3d';
 import { familyOf } from './combat-keys-3d';
+import { SPRITE_CAMERA, spriteCamera } from './framing-3d';
 import type { DanceJoints } from './dances-3d';
 import { poseHeld, type Held } from './held-items';
 import {
@@ -164,17 +165,42 @@ function finishWeapon(grp: THREE.Group | null, socket: THREE.Group, wg: WeaponGe
   }
   let y0 = -0.35;
   let y1 = 0.12;
+  let across = 0;
   if (grp) {
     const bb = new THREE.Box3().setFromObject(grp);
-    if (Number.isFinite(bb.min.y)) { y0 = bb.min.y; y1 = bb.max.y; }
+    if (Number.isFinite(bb.min.y)) { y0 = bb.min.y; y1 = bb.max.y; across = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z); }
   }
   const enchant = wg?.enchant
     ? buildWeaponEnchant(wg.enchant, wg.enchantColor ?? auraColor, wg.enchantColor2 ?? '#ffffff', tier, y0, y1)
     : null;
   if (grp) {
     if (enchant) grp.add(enchant);
-    socket.add(grp);
+    socket.add(weaponBone(grp, y1 - y0, across, y1));
   } else if (enchant) socket.add(enchant);
+}
+
+/** The longest a held blade is drawn, pommel to tip: a great cleaver longer than this leaves the picture mid-swing. */
+const MAX_BLADE = 1.95;
+/** The crossguard sits this far beyond the hand's middle, so the fist closes round the hilt and not round the guard. */
+const GRIP_SLIDE = 0.05;
+
+/**
+ * The bone between the hand and the weapon. A long thin weapon is a blade: it is slid to sit in the fist, kept to a
+ * length the picture holds, and marked so that in a fight it shows its flat (see holdWeapons).
+ */
+function weaponBone(grp: THREE.Group, length: number, across: number, top: number): THREE.Group {
+  const bone = new THREE.Group();
+  bone.name = 'weaponBone';
+  bone.add(grp);
+  bone.userData.hooked = grp.userData.hooked === true;
+  // Points down from the hilt: swords and their like. Shafts and scythes reach both ways and are held as they are.
+  if (length > 0.5 && across < length * 0.55 && top < 0.45) {
+    bone.userData.blade = true;
+    bone.position.y = -GRIP_SLIDE;
+    const scale = Math.min(1, MAX_BLADE / length);
+    bone.scale.setScalar(scale);
+  }
+  return bone;
 }
 
 /**
@@ -366,9 +392,7 @@ function ensureShared3DContext(): boolean {
     rimLight.position.set(-3.0, 2.0, -2.5);
     scene.add(ambient, keyLight, rimLight);
 
-    const camera = new THREE.PerspectiveCamera(34, 256 / 192, 0.1, 30);
-    camera.position.set(0, 1.25, 4.65);
-    camera.lookAt(0, 1.12, 0);
+    const camera = spriteCamera();
 
     sharedRenderer = renderer;
     sharedScene = scene;
@@ -459,6 +483,75 @@ function acquireRig(warriorId: WarriorArchetypeId, tier: EvolutionTier, bossId?:
   return rig;
 }
 
+/** Tests stand in their own camera; the renderer makes one when there is a canvas. */
+export function setViewCamera(camera: THREE.PerspectiveCamera): void {
+  sharedCamera ??= camera;
+}
+
+const bladeTurn = new THREE.Quaternion();
+const bladeAxis = new THREE.Vector3(), toViewer = new THREE.Vector3();
+
+/**
+ * Rolls a weapon about its own length, whatever the arm is doing: a blade until its flat is towards the viewer (edge-on
+ * it is only a line), an axe or a scythe until its head is downwards.
+ */
+export function showFlat(socket: THREE.Object3D): void {
+  if (!sharedCamera) return;
+  for (const bone of socket.children) {
+    if (!bone.userData.blade && !bone.userData.hooked) continue;
+    socket.updateWorldMatrix(true, false);
+    socket.getWorldQuaternion(bladeTurn);
+    if (bone.userData.hooked) {
+      // An axe or a scythe: the head hangs below its shaft; on an upright shaft it points out past the hand's side.
+      const side = Math.sign(toViewer.setFromMatrixPosition(socket.matrixWorld).x) || 1;
+      bladeAxis.set(0, 1, 0).applyQuaternion(bladeTurn);
+      toViewer.set(side * 0.35, -1, 0);
+      toViewer.addScaledVector(bladeAxis, -toViewer.dot(bladeAxis)).applyQuaternion(bladeTurn.invert());
+      bone.rotation.y = Math.atan2(-toViewer.z, toViewer.x);
+      continue;
+    }
+    bladeAxis.set(0, -1, 0).applyQuaternion(bladeTurn);
+    toViewer.setFromMatrixPosition(socket.matrixWorld).negate().add(sharedCamera.position).normalize();
+    toViewer.addScaledVector(bladeAxis, -toViewer.dot(bladeAxis)).applyQuaternion(bladeTurn.invert());
+    bone.rotation.y = Math.atan2(toViewer.x, toViewer.z);
+  }
+}
+
+/** A waiting fighter carries the business end at least this high above level. */
+const CARRY = (35 * Math.PI) / 180;
+/** Duel acts in which nothing is being struck: the weapon is only carried. */
+const CARRYING: ReadonlySet<string> = new Set(['guard', 'ready', 'step', 'taunt']);
+const tipWay = new THREE.Vector3(), flatWay = new THREE.Vector3(), ahead = new THREE.Vector3();
+const lift = new THREE.Quaternion(), was = new THREE.Quaternion(), parentTurn = new THREE.Quaternion();
+
+/**
+ * Raises a weapon that would hang towards the floor while it is only being carried (a saw, a wand, an axe, the off-hand
+ * blade). `forward` also keeps it on the enemy's side of the hand. Blows are left as drawn.
+ */
+export function carryUp(rig: Hero3DSkeleton, socket: THREE.Object3D, polearm: boolean, forward: boolean): void {
+  if (!socket.visible || socket.children.length === 0) return;
+  const shape = weaponShape(socket, polearm);
+  if (isShort(shape)) return;
+  rig.root.updateMatrixWorld(true);
+  socket.getWorldQuaternion(was);
+  // An axe or a scythe is carried by its shaft: the head hangs off it and would skew the angle.
+  if (socket.children.some((bone) => bone.userData.hooked)) tipWay.set(0, 1, 0);
+  else tipWay.copy(shape.tip!).normalize();
+  tipWay.applyQuaternion(was);
+  flatWay.set(tipWay.x, 0, tipWay.z);
+  ahead.set(0, 0, 1).applyQuaternion(rig.root.quaternion);
+  const behind = forward && flatWay.dot(ahead) < 0;
+  if (Math.asin(THREE.MathUtils.clamp(tipWay.y, -1, 1)) >= CARRY && !behind) return;
+  // Facing the viewer, a weapon raised straight ahead would hide behind its own body: out to the hand's side instead.
+  if (!forward) flatWay.set(Math.sign(socket.getWorldPosition(flatWay).x) || 1, 0, 0.35);
+  else if (behind || flatWay.lengthSq() < 0.01) flatWay.copy(ahead);
+  flatWay.setLength(Math.cos(CARRY)).setY(Math.sin(CARRY));
+  lift.setFromUnitVectors(tipWay, flatWay);
+  socket.parent!.getWorldQuaternion(parentTurn);
+  socket.quaternion.copy(parentTurn.invert().multiply(lift.multiply(was)));
+  showFlat(socket);
+}
+
 /** Sets the weapons in the hands the way this pose holds them. */
 function holdWeapons(rig: Hero3DSkeleton, isPolearm: boolean, isIdleFront: boolean): void {
   const restX = isPolearm ? -0.22 : -2.6;
@@ -466,11 +559,12 @@ function holdWeapons(rig: Hero3DSkeleton, isPolearm: boolean, isIdleFront: boole
   for (const [socket, side] of [[rig.weaponSocketR, -1], [rig.weaponSocketL, 1]] as const) {
     // A boss draws its weapon as it leaves the idle stance, so its grip can be part-way.
     const grip = isIdleFront ? 0 : (socket.userData.grip as number | undefined) ?? 1;
-    const held = (isPolearm ? -1.45 : 0) + ((socket.userData.wrist as number | undefined) ?? 0);
+    const held = (!isPolearm ? 0 : socket.userData.levelled ? -Math.PI : -1.45) + ((socket.userData.wrist as number | undefined) ?? 0);
     const twirl = socket.userData.twirl as Twirl | undefined;
     // Y first: a propeller turn goes round the forearm whatever the weapon's own pitch.
     socket.rotation.set(restX + (held - restX) * grip + (twirl?.x ?? 0), twirl?.y ?? 0, side * restZ * (1 - grip), 'YXZ');
     socket.scale.setScalar(twirl?.reach ?? 1);
+    showFlat(socket);
     // Tossed or circling: moved in the world, whichever way the arm points; back in the hand for every other pose.
     const hand = (socket.userData.hand ??= socket.position.clone()) as THREE.Vector3;
     socket.position.copy(hand);
@@ -494,10 +588,13 @@ function meetWeapon(rig: Hero3DSkeleton, frame: DuelFrame, style: ReturnType<typ
   pose(reach.at);
   const shape = weaponShape(rig.weaponSocketR, isPolearm);
   const turned = reachWeapon(rig, sharedCamera!, shape, goalOf(reach.mark, Boolean(bossId), isShort(shape)));
-  if (reach.share === 1 && reach.at === u) return;
-  // On its way to the touch, or away from it: the drawn position, and part of what the touch needed.
-  pose(u);
-  addReach(rig, turned, reach.share);
+  if (reach.share !== 1 || reach.at !== u) {
+    // On its way to the touch, or away from it: the drawn position, and part of what the touch needed.
+    pose(u);
+    addReach(rig, turned, reach.share);
+  }
+  // The trunk has turned under the head.
+  lookAtViewer(rig);
 }
 
 function render3DDirect(
@@ -538,6 +635,8 @@ function render3DDirect(
   const wKind = (WARRIOR_WEAPON as Record<string, string>)[opts.warriorId] ?? 'sword';
   const isPolearm = POLEARM_WEAPON_KINDS.has(wKind);
   holdWeapons(rig, isPolearm, isIdleFront);
+  const carried = opts.duelFrame && !opts.bossFrame && !opts.hurtFrame && CARRYING.has(opts.duelFrame.act);
+  if (isIdleFront || carried) for (const socket of [rig.weaponSocketR, rig.weaponSocketL]) carryUp(rig, socket, isPolearm, Boolean(carried));
   if (opts.duelFrame && !opts.bossFrame && !opts.hurtFrame) meetWeapon(rig, opts.duelFrame, hurtStyleOf(wKind), isPolearm, opts.bossId);
 
   // The arena's own VFX layer draws the ultimate's effects. Baking them into the sprite canvas left a visible
@@ -878,7 +977,7 @@ export function drawHero3DFaceToCanvas(
   cam.position.copy(saved.pos);
   cam.fov = saved.fov;
   cam.updateProjectionMatrix();
-  cam.lookAt(0, 1.12, 0);
+  cam.lookAt(0, SPRITE_CAMERA.lookY, 0);
 
   faceCache.set(key, out);
   ctx.drawImage(out, 0, 0, cw, ch);

@@ -12,3 +12,7 @@ test('a finished personal SR review submits by itself, like an assigned lesson',
 test('a ranked race keeps its own submit path', () => {
   assert.equal(shouldEnableAutoSubmit({ ...review, ordered: true }), false);
 });
+
+test('a quiz is only submitted by the learner, so the last explanation can be read', () => {
+  assert.equal(shouldEnableAutoSubmit({ type: 'multiple_choice' }), false);
+});

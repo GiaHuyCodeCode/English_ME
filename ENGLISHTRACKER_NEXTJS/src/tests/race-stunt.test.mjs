@@ -66,3 +66,18 @@ test('a miss sends the run of right words back to nothing, whatever form the her
   corner('PERFECT');
   assert.equal(s.race.runs.a, 1);
 });
+
+test('karts and boats change stunt from word to word, and every new one lands level without touching the road', () => {
+  for (const v of KINDS) {
+    const kinds = [3, 4, 5, 6, 7, 8].map((r) => stuntFor(v, r).kind);
+    assert.ok(new Set(kinds).size >= 3, `${v} ${kinds}`);
+    for (let run = 3; run < 20; run++) {
+      const s = stuntFor(v, run);
+      for (let k = 0.01; k < 1; k += 0.01) { const p = restPose(); addStunt(p, s, k); assert.ok(p.lift >= 0, `${s.kind} ${k}`); }
+      const end = restPose();
+      addStunt(end, s, 0.9995);
+      for (const a of [end.pitch, end.roll, end.yaw]) assert.ok(near(Math.cos(a), 1), s.kind);
+      assert.ok(near(end.lift, 0));
+    }
+  }
+});

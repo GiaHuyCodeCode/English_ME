@@ -3,15 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, Headphones, Volume2 } from 'lucide-react';
-import {
-  getAssignments,
-  getCurrentUser,
-  getSubmissionsByStudent,
-  hydrateFromBackend,
-  safeLocalStorageGet,
-  safeLocalStorageSet,
-  seedIfEmpty,
-} from '@/lib/local-store';
+import { getAssignments, getSubmissionsByStudent, hydrateFromBackend, seedIfEmpty } from '@/lib/local-store';
+import { currentStudentName, PRACTICE_DAYS, practiceSince, readPracticeLog, savePracticeLog } from '@/lib/student-practice';
 import {
   collectListeningErrors,
   countByKind,
@@ -33,17 +26,7 @@ import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { toLocalDateString } from '@/lib/utils';
 
-const DAYS = 30;
-const logKey = (name: string) => `et_listening_practice:${name}`;
-
-function readLog(name: string): PracticeLog {
-  try {
-    const parsed = JSON.parse(safeLocalStorageGet(logKey(name)) || '{}');
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
+const BOOK = 'et_listening_practice';
 
 export default function ListeningErrorsPage() {
   const router = useRouter();
@@ -55,15 +38,14 @@ export default function ListeningErrorsPage() {
 
   useEffect(() => {
     seedIfEmpty();
-    const session = getCurrentUser();
-    const who = session?.role === 'student' ? session.displayName || session.username : safeLocalStorageGet('et_current_student') || '';
+    const who = currentStudentName();
     setName(who);
-    setLog(readLog(who));
+    setLog(readPracticeLog<PracticeLog>(BOOK, who));
     const load = () =>
       setEvents(
         collectListeningErrors(getSubmissionsByStudent(who), getAssignments(true), {
           student: who,
-          sinceMs: Date.now() - DAYS * 86_400_000,
+          sinceMs: practiceSince(),
         }),
       );
     load();
@@ -77,7 +59,7 @@ export default function ListeningErrorsPage() {
 
   const saveLog = (next: PracticeLog) => {
     setLog(next);
-    safeLocalStorageSet(logKey(name), JSON.stringify(next));
+    savePracticeLog(BOOK, name, next);
   };
 
   return (
@@ -89,7 +71,7 @@ export default function ListeningErrorsPage() {
         </button>
         <div className="min-w-0">
           <p className="tower-kicker mb-1"><span className="tower-kicker-gem" aria-hidden="true" /> Sổ lỗi nghe</p>
-          <h1 className="tower-heading">Lỗi nghe chép {DAYS} ngày qua</h1>
+          <h1 className="tower-heading">Lỗi nghe chép {PRACTICE_DAYS} ngày qua</h1>
           <p className="tower-info mt-1 text-sm">Xem mình hay sai kiểu nào và luyện đúng những câu đó.</p>
         </div>
       </header>

@@ -162,6 +162,17 @@ const SWING = {
   flurry: [[-0.35, -4, -12, 0.68, 0], [0.1, 6, 2, 0.68, 0.12], [0.4, -2, 13, 0.68, 0.24]], back: [[0.3, 0, 0, 1, 0, true]],
 };
 let seed = 5200;
+/**
+ * A hero with a picture for every blow (dances) instead of one stroke swung many ways: { dance: name } picks it.
+ * Its own length is a finisher's; an ordinary technique plays it faster, inside its 0.55 s.
+ */
+function dance(strike, def, own) {
+  const play = (side) => own((o) => def.dances[o.dance][side]?.(o), 0.8), shown = (side) => sig(strike.meta.name, def.by, { d: strike.meta.duration }, play(side)).draw;
+  Object.assign(strike.meta, { duration: 0.8, size: [220, 170], origin: [110, 106] });
+  // The heaviest of them, so that the measured cost holds for all.
+  strike.meta.options.dance = def.heaviest;
+  strike.draw = shown("front"); strike.drawBack = shown("back");
+}
 export function hero(id, def) {
   const own = (fn, one) => run((o) => { art = def; fn(o); }, one);
   const make = (name, desc, opt, fn) => { const m = sig(name, desc, { ...opt, seed: ++seed }, fn); return m; };
@@ -173,7 +184,54 @@ export function hero(id, def) {
     if (o.v >= 4) hit(0.2, 0.94, 0, 0, 1.25, (SWING[o.g] ?? SWING.flat)[0][0] + 0.5, true);
   }, 0.86));
   Object.assign(strike.meta.options, { g: "flat", v: 1 });
+  if (def.dances) dance(strike, def, own);
   const ultis = {};
   for (const star of [1, 2, 3, 4]) if (def["u" + star]) { const [desc, d, fn] = def["u" + star]; ultis[star] = make(`${id} star ${star}`, desc, { tags: ["ultimate"], d, size: [240, 180], origin: [120, 112] }, own(fn)); }
   return { mark, strike, ultis };
+}
+
+/** A filled shape like P, laid out on the screen first: a turned outline with many points then costs no more than an upright one. */
+export function S(pts, c, k = 1) {
+  if (p.sn === 0) return P(pts, c, k);
+  const to = pts.map(([x, y]) => [p.toX(x, y), p.toY(x, y)]), keep = [p.tx, p.ty, p.fx, p.cs, p.sn, p.k, p.cut];
+  p.tx = 0; p.ty = 0; p.fx = 1; p.cs = 1; p.sn = 0; p.k = 1; p.cut = 0;
+  P(to, c, k);
+  [p.tx, p.ty, p.fx, p.cs, p.sn, p.k, p.cut] = keep;
+}
+
+/**
+ * A hero's first-star ultimate and the blow that closes an ordinary combo, for the heroes in first-star.js. Both have a
+ * layer behind the target (`back`) and one in front of it. `tell` is the ultimate's wind-up: the same effect asked for
+ * with { tell: 1 }, played before the payoff so the arena falls quiet between the two. `seeds` starts a hero's own seeds.
+ */
+let extra = 5900;
+export function firstStar(id, def, { tell, ult, fin, seeds }) {
+  let at0 = seeds;
+  const own = (fn) => run((o) => { art = def; fn(o); });
+  const make = (name, desc, opt, front, back) => {
+    const o = { ...opt, seed: at0 ? ++at0 : ++extra }, m = sig(name, desc, o, own(front));
+    if (back) m.drawBack = sig(name, desc, o, own(back)).draw;
+    return m;
+  };
+  const star1 = make(id + " star 1", ult.is, { tags: ["ultimate"], d: ult.d, size: [240, 180], origin: [120, 112] },
+    (o) => (o.tell ? tell(o) : ult.front(o)), (o) => { if (!o.tell) ult.back(o); });
+  star1.meta.options.tell = 0;
+  if (!fin) return { star1 };
+  const finish = make(id + " finish", fin.is, { tags: ["finisher"], d: fin.d, size: [200, 150], origin: [100, 88] }, fin.front, fin.back);
+  return { star1, finish };
+}
+
+/** A heroine's ordinary blows: one effect, one picture per technique, asked for with { dance: name }. */
+export function dances(id, by, pictures, heaviest, seed) {
+  const own = (fn, one) => run((o) => fn(o), one), strike = sig(id + " strike", by, { tags: ["strike"], d: 0.8, seed }, () => {});
+  dance(strike, { by, dances: pictures, heaviest }, own);
+  return strike;
+}
+/** One blow with a layer behind the target and one in front of it; `tell` is its wind-up, asked for with { tell: 1 }. */
+export function move(name, { is, d = 0.8, front, back, tell }, seed) {
+  const opt = { tags: [tell ? "ultimate" : "finisher"], d, size: [220, 170], origin: [110, 106], seed };
+  const m = sig(name, is, opt, run((o) => (o.tell ? tell(o) : front(o)))), behind = sig(name, is, opt, run((o) => { if (!o.tell) back(o); }));
+  m.drawBack = behind.draw;
+  if (tell) m.meta.options.tell = 0;
+  return m;
 }

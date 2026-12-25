@@ -25,6 +25,8 @@ export interface DuelInput {
   bossDown: boolean;
   /** The boss is in an act of its own (getting up, laughing): nothing it does here would be seen. */
   bossBusy?: boolean;
+  /** The hero is gathering power: whatever was playing is broken off, so nobody rushes in. */
+  heroBusy?: boolean;
   /** Keys pressed so far in this word, whatever they were. */
   keys: number;
   moment: DuelMoment | null;
@@ -263,8 +265,8 @@ export function createDuel(random: () => number = Math.random): DuelDirector {
         return { hero, boss, heroIn: h, bossIn: b, gap: 1 - (h + b) / 2, settle: SETTLE_LOOSE, pair: 'lock', touch: false, push: 0, rate, cues, ...more };
       };
 
-      // The boss starts to charge: whatever the hero was attacking with is broken off there and then.
-      if (moment === 'parry' && queue.length > 0 && queue[0] !== ROAR) queue = [];
+      // Someone starts to charge: whatever was being attacked with is broken off there and then.
+      if ((moment === 'parry' || input.heroBusy) && queue.length > 0 && queue[0] !== ROAR) queue = [];
 
       if (queue.length > 0) {
         const b = queue[0];
@@ -342,10 +344,8 @@ export function createDuel(random: () => number = Math.random): DuelDirector {
       }
       if (moment === 'parry') {
         const s = clamp(input.spent);
-        // The distance left is the time left. Every key shakes the two weapons the same way.
-        const near = 1 - 0.62 * (1 - s) ** 1.3;
-        // The hero holds its own spot: all of the way is the boss's to walk.
-        return shot(dugIn(s), duelFrame('loom', s), 0, 2 * near, { pair: 'loom', push: -0.4 * s, touch: s >= 0.95 });
+        // Both hold their own spots: the boss gathers, the hero waits on guard for the answer. The timer bar tells the time.
+        return shot(dugIn(s), duelFrame('loom', s), 0, 0);
       }
       if (moment === 'counter') return shot(loop('guard', 1150), duelFrame('open', 1), 0.7, 0.7, { pair: 'heroCut', push: 0.3 });
       if (moment === 'break') return shot(duelFrame('thrust', 0.5), loop('expose', 700), 0.6, 0.6, { pair: 'aim' });

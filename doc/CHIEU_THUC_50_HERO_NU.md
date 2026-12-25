@@ -26,8 +26,8 @@ Trường phái: archmage. Màu chính: #fb54e8. Dấu ấn: A six-armed snow cr
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | ICE BRAND ARTS | A cut gem glides onto the target, eight glass petals unfold around it, and a white star of light spreads until only sparkles are left. | PAPER ICE KNIFE! · RIME FAN! · SPIRIT RING! · FROST LILY! · SNOWBALL FLURRY! · FROZEN BELL! | SPIRIT PACT: COLD SNAP! |
-| ★2 | ICICLE LINE | A frost mist gathers, eleven crystalline lances materialise point-down in a fan, then plunge in staggered pairs and shatter on the floor. | TWIN ICE FANS! · SILVER FOOTPRINTS! | HALF-SPIRIT'S PROMISE! |
+| ★1 | ICE BRAND ARTS | Một thanh đại kiếm băng rơi thẳng xuống, đông con mồi thành quan tài băng; thương, rìu, búa băng cắm quanh sau lưng, rồi khối băng nứt làm đôi | PAPER ICE KNIFE! · RIME FAN! · SPIRIT RING! · FROST LILY! · SNOWBALL FLURRY! · FROZEN BELL! | SPIRIT PACT: COLD SNAP! |
+| ★2 | ICICLE LINE | Một hàng trụ băng chạy từ chân cô ấy qua sàn, trụ sau cao hơn trụ trước, trụ cuối đâm xuyên trời ngay dưới con mồi rồi cả hàng đổ vỡ lần lượt | TWIN ICE FANS! · SILVER FOOTPRINTS! | HALF-SPIRIT'S PROMISE! |
 | ★3 | ABSOLUTE ZERO: FROZEN FOREST | Trees of white ice shoot up one after another behind and around the target, and frost runs along every branch. | WINTER BRANCH! · PINE UNDER SNOW! | WHITE GROVE! |
 | ★4 | ICE FLOWER CATHEDRAL | Crystalline ice spires erupt into a glowing frost cathedral crowned by a shimmering spirit halo. | SKATING HEEL! · ROSE WINDOW! | WINTER QUEEN'S WALTZ! |
 
@@ -248,7 +248,7 @@ Trường phái: machina. Màu chính: #0b64b7. Dấu ấn: Crosshairs close, on
 |---|---|---|---|---|
 | ★1 | HECATE II: SNIPE | A precision sniper crosshair snaps shut before a supersonic bullet tears through twin Mach shock cones. | TWO KILOMETRES! · PRONE POSITION! · SIDEARM! · CLAYMORE GOODBYE! · BARREL SWING! · ROOFTOP EXIT! | BREATHE OUT! |
 | ★2 | ELVEN ARROW VOLLEY | A whole quiver goes up at once, hangs under the ceiling, and comes down in a leaning rain with leaves in it. | CAT-EARED ARCHER! · WIND THROUGH LEAVES! | GREEN LONG SHOT! |
-| ★3 | SOLUS: ANNIHILATION RAY | A thin gold bow takes a disc of noon for its string and looses it as one wide, quiet beam. | SUNLIT SCOPE! · GODDESS HOVER! | ONE BRIGHT LINE! |
+| ★3 | SOLUS: ANNIHILATION RAY | Nữ thần mặt trời giương cây cung vàng cao hơn người; một mũi tên to như cột sáng xuyên thẳng, mặt trời mọc sau lưng con mồi | SUNLIT SCOPE! · GODDESS HOVER! | ONE BRIGHT LINE! |
 | ★4 | PHANTOM BULLET: STARLIGHT | The crosshair is a constellation: it slides over the sky, locks, holds its breath, and one star falls down the line. | RICOCHET OF STARS! · FEAR, FACED! | THE LAST ROUND! |
 
 ## #123 Maomao (`imperial_apothecary`)
@@ -356,7 +356,7 @@ Trường phái: archmage. Màu chính: #f7ab3c. Dấu ấn: A thrown jewel crac
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | GANDR SHOT | Motes gather into an arcane orb at a hand `height` px above the floor (the origin); it weaves to its target trailing a twisting ribbon and bursts into a star of light. | CURSED FINGER! · HEIRLOOM DAGGER! · KUNG FU HOMEWORK! · OPAL TOSS! · CIRCUIT IGNITION! · MANSION ROOF! | FAMILY SAVINGS! |
+| ★1 | GANDR SHOT | Ngón tay chĩa thẳng như nòng súng, dấu phép sáng dọc cánh tay; một viên nguyền đen viền đỏ khoan thủng bóng con mồi, bóng ma sau lưng gục theo | CURSED FINGER! · HEIRLOOM DAGGER! · KUNG FU HOMEWORK! · OPAL TOSS! · CIRCUIT IGNITION! · MANSION ROOF! | FAMILY SAVINGS! |
 | ★2 | JEWEL MAGIC: FIVE ELEMENTS | Five cut stones are tossed up, wheel round the target, and are spent one after another: fire, frost, wind, stone, light. | EMERALD WIND! · SAPPHIRE CHILL! | TOPAZ, RUBY, REGRET! |
 | ★3 | AZOTH & ZELRETCH SWORD | Five faceted elemental jewels orbit and detonate into a prismatic crimson-gold ether sword beam. | KALEIDOSCOPE! · SWORD FROM NEXT DOOR! | BORROWED FROM ANOTHER WORLD! |
 | ★4 | JEWEL SWORD: INFINITE ETHER | A stone the size of a house turns slowly overhead; one thread of light goes in at the top, and out below comes every colour of it. | DRY RIVER REFILLED! · TOWER ENTRANCE EXAM! | ELEGANCE FIRST! |
@@ -378,10 +378,10 @@ Trường phái: knight. Màu chính: #facc15. Dấu ấn: An upright sword of l
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | INVISIBLE AIR: STRIKE | A blade nobody can see: only the wind wound round it shows. She lets the wind go, forward. | KNIGHT'S OPENING! · LION CREST! · ARMOURED STEP! · UPWARD GALE! · SECOND HELPING! · WHITE HORSE! | I ASK OF YOU! |
+| ★1 | INVISIBLE AIR: STRIKE | Thanh kiếm vô hình chỉ thấy lớp gió quấn quanh; gió bung ra thành mũi khoan lao thẳng, lột trần lưỡi kiếm vàng bên trong | KNIGHT'S OPENING! · LION CREST! · ARMOURED STEP! · UPWARD GALE! · SECOND HELPING! · WHITE HORSE! | I ASK OF YOU! |
 | ★2 | EXCALIBUR | A colossal vertical pillar of golden radiance condenses into a sweeping holy sword beam lined with crown rays. | GOLDEN EDGE! · OATH KEPT! | LIGHT GATHERS! |
 | ★3 | CALIBURN: RADIANT SLASH | A slim gold sword is planted point-down; white lilies open round it and light runs up the fuller and over the target. | LILY IN SPRING! · SWORD FROM THE STONE! | YOUNG KING'S CUT! |
-| ★4 | EXCALIBUR: SEAL THIRTEEN RELEASE | Rings of script lock a sword of light in place; they break one after another, faster and faster, and then nothing holds it. | ROUND TABLE ASSENTS! · SCABBARD RETURNED! | DISTANT UTOPIA! |
+| ★4 | EXCALIBUR: SEAL THIRTEEN RELEASE | Mười ba con dấu xếp thành vòng cung lần lượt vỡ; thanh kiếm ánh sáng cao hơn cả trời bổ xuống, sóng vàng trào hai bên | ROUND TABLE ASSENTS! · SCABBARD RETURNED! | DISTANT UTOPIA! |
 
 ## #135 Cha Hae-In (`dancer_hunter`)
 
@@ -510,10 +510,10 @@ Trường phái: blades. Màu chính: #32e573. Dấu ấn: No glow at all: a tor
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | PLAYFUL CLOUD: STRIKE | Three red rods on chains whirl into a wheel; the wheel rolls over the target and the last rod drops like a gate. | BARE KNUCKLES! · SPEAR WITHOUT CURSE! · TIGER KNEE! · GLASSES OFF! · ARMOURY THROW! · CLAN HOUSE ROOF! | NO CURSE NEEDED! |
-| ★2 | DRAGON-BONE: RELEASE | A jawbone of a sword drinks the swing in, vents open along its spine, and spends it all at the bottom of the cut. | HILT TO THE FLOOR! · SAVED-UP SWING! | DRAGON'S SPINE! |
+| ★1 | PLAYFUL CLOUD: STRIKE | Tam khúc côn đỏ quay tròn rồi duỗi thẳng thành một gậy dài nện xuống; áng mây cuộn sau lưng bị đập tan | BARE KNUCKLES! · SPEAR WITHOUT CURSE! · TIGER KNEE! · GLASSES OFF! · ARMOURY THROW! · CLAN HOUSE ROOF! | NO CURSE NEEDED! |
+| ★2 | DRAGON-BONE: RELEASE | Đao xương rồng nuốt trọn đà vung rồi xả hết ra sau; bộ hàm khổng lồ ngoạm xuống đúng theo đường chém | HILT TO THE FLOOR! · SAVED-UP SWING! | DRAGON'S SPINE! |
 | ★3 | SPLIT SOUL KATANA | A zero-cursed-energy air-step slash cleaves a razor-sharp emerald-white spirit rift across the screen. | CUT WHAT'S INSIDE! · SCAR TISSUE! | TWIN WHO STAYED! |
-| ★4 | HEAVENLY RESTRICTION: AIR STEP | Footfalls on nothing: each step leaves a pane of pressed air, higher and higher, and the last one is kicked off from. | INVISIBLE STAIR! · NOTHING LEFT TO BIND! | ALL OF THE ZENIN! |
+| ★4 | HEAVENLY RESTRICTION: AIR STEP | Đạp lên không khí leo tới đỉnh trời, rồi một đường kiếm rơi thẳng xuống chẻ đôi vầng trăng và cả tầng mây | INVISIBLE STAIR! · NOTHING LEFT TO BIND! | ALL OF THE ZENIN! |
 
 ## #147 Kamado Nezuko (`bamboo_demon`)
 
@@ -521,7 +521,7 @@ Trường phái: devil. Màu chính: #fe9c7c. Dấu ấn: A joint of bamboo crac
 
 | Sao | Ulti | Hình ảnh ulti | Đòn thường mới | Đòn kết |
 |---|---|---|---|---|
-| ★1 | DEMON KICK | A thick flame arc follows a kicking leg up and over, flame tongues streaming off it; the foot lands in a ring of fire and sparks. | BAMBOO MUZZLE! · BIG SISTER RAGE! · NAIL RAKE! · BOX LID KICK! · HEAD-BUTT! · SNOW MOUNTAIN KICK! | PROTECT HIM! |
+| ★1 | DEMON KICK | Gót chân bổ từ trên trăng xuống như lưỡi rìu, nền gãy hình chữ V; rừng tre sau lưng bị phạt xéo, máu bén lửa hồng dọc theo vết gãy | BAMBOO MUZZLE! · BIG SISTER RAGE! · NAIL RAKE! · BOX LID KICK! · HEAD-BUTT! · SNOW MOUNTAIN KICK! | PROTECT HIM! |
 | ★2 | EXPLODING BLOOD | Crimson blood flames burst upward from the floor into a jagged lotus nova framed by glowing pink-red sparks. | SCRATCH AND SPARK! · PINK KIMONO SPIN! | BLOOD THAT ONLY BURNS DEMONS! |
 | ★3 | AWAKENED DEMON: CRIMSON FLAME | Leaf-marked vines creep up the target's legs, bud, and every bud is a flame that opens pink. | FULL SIZE NOW! · HORN AND VINE! | ONE HORN! |
 | ★4 | SUN-CONQUERED BLOOD ART | Bamboo shoots up all round, taller than the arena; the first light of the day comes through the gaps, and the night in there burns off. | GOOD MORNING! · DAYLIGHT WALKER! | WALKING HOME! |

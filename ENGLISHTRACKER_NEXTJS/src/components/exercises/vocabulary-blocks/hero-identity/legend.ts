@@ -177,11 +177,11 @@ export const LEGEND: Record<string, HeroIdentityData> = {
       t('slashFlat', 'HESTIA KNIFE!', c('dungeonFarmerStrike', { opts: { g: 'flat' } }), c('dungeonFarmerMark')),
       t('thrust', 'FIREBOLT!', c('dungeonFarmerStrike', { opts: { g: 'low' } }), c('dungeonFarmerMark'), c('fireball', { at: 'hero', travel: true, layer: 'back' })),
       t('phantomDash', 'LIARIS FREESE!', c('dungeonFarmerStrike', { opts: { g: 'cross' } }), c('dungeonFarmerMark'), c('lootBeam', { at: 'hero', layer: 'back' })),
-      t('uppercut', 'ARGONAUT!', c('dungeonFarmerStrike', { opts: { g: 'rise' } }), c('dungeonFarmerMark'), c('chargeUp', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
+      t('uppercut', 'ARGONAUT!', c('dungeonFarmerStrike', { opts: { g: 'rise' } }), c('argonaut', { fit: 0.55 }), c('dungeonFarmerMark')),
       t('aerialRave', 'FIREBOLT BARRAGE!', c('dungeonFarmerStrike', { opts: { g: 'flurry' } }), c('dungeonFarmerMark'), c('flare', { at: 'hero', motion: 'travel', layer: 'back' })),
       t('diveSlam', 'HERO\'S DESCENT!', c('dungeonFarmerStrike', { opts: { g: 'fall' } }), c('dungeonFarmerMark'), c('groundSlam', { layer: 'back' })),
     ],
-    finisher: fin('ARGONAUT: FIREBOLT!', c('dungeonFarmerStrike', { opts: { g: 'cross', v: 2 } }), c('dungeonFarmerMark', { opts: { grow: 1 } }), c('flamethrower', { at: 'hero', layer: 'back' })),
+    finisher: fin('ARGONAUT: FIREBOLT!', c('dungeonFarmerFinish'), c('dungeonFarmerMark')),
     stars: [
       star(0, 4,
         t('rushJab', 'RABBIT RUSH!', c('dungeonFarmerStrike', { opts: { g: 'flat', v: 2 } }), c('dungeonFarmerMark'), c('flare', { layer: 'back' })),

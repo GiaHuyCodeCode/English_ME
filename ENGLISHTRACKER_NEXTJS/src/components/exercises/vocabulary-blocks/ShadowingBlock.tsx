@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { VocabCard, safeLocalStorageGet, safeLocalStorageSet } from '@/lib/local-store';
+import { VocabCard } from '@/lib/local-store';
+import { audioManager } from '@/lib/audio';
+import { scoreSpeaking, type SpokenWord } from '@/lib/speaking-score';
+import { addTry, speakingKey, type Tries } from '@/lib/speaking-session';
 import {
   Volume2,
   Mic,
@@ -11,7 +14,8 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { useSpeechRecognition } from './useSpeechRecognition';
+import { useSpeechRecorder } from './useSpeechRecorder';
+import { WaveformBars } from './WaveformBars';
 import { InterlinearPhoneticSentence } from '@/components/ui/InterlinearPhoneticSentence';
 import { KeyboardShortcutGuide } from '@/components/ui/KeyboardShortcutGuide';
 import { Card } from '@/components/ui/card';
@@ -21,68 +25,10 @@ import { Progress } from '@/components/ui/progress';
 import { Select } from '@/components/ui/input';
 import { TowerAudioMeter } from '@/components/exercises/TowerAudioMeter';
 
-let globalAudioCtx: AudioContext | null = null;
-function getGlobalAudioContext() {
-  if (!globalAudioCtx && typeof window !== 'undefined') {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtx) {
-      globalAudioCtx = new AudioCtx();
-    }
-  }
-  return globalAudioCtx;
-}
-
-function useWaveform(stream: MediaStream | null): number[] {
-  const [bars, setBars] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
-  const rafRef = useRef<number>(0);
-
-  useEffect(() => {
-    if (!stream) {
-      setBars([0, 0, 0, 0, 0, 0, 0]);
-      return;
-    }
-    const ctx = getGlobalAudioContext();
-    if (!ctx) return;
-
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => { });
-    }
-    const source = ctx.createMediaStreamSource(stream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.6;
-    source.connect(analyser);
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    const BAR_COUNT = 7;
-
-    const tick = () => {
-      analyser.getByteFrequencyData(data);
-      const newBars = Array.from({ length: BAR_COUNT }, (_, i) => {
-        const binIndex = 2 + i * 3;
-        const value = data[binIndex] || 0;
-        return Math.min(1, value / 180);
-      });
-      setBars(newBars);
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    tick();
-
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      setBars([0, 0, 0, 0, 0, 0, 0]);
-      source.disconnect();
-    };
-  }, [stream]);
-
-  return bars;
-}
-
 interface ShadowingWordResult {
   recognized: string;
   accuracy: number;
-  wordDiff?: { word: string; ok: boolean }[];
+  wordDiff?: SpokenWord[];
   audioBlobUrl?: string;
 }
 
@@ -102,31 +48,6 @@ interface ShadowingBlockProps {
   }) => void;
 }
 
-function normalize(s: string) {
-  return s.trim().toLowerCase().replace(/[^a-z0-9\s']/g, '').replace(/\s+/g, ' ');
-}
-
-function levenshtein(a: string, b: string): number {
-  const m = a.length;
-  const n = b.length;
-  const dp = Array.from({ length: m + 1 }, (_, i) =>
-    Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
-  );
-  for (let i = 1; i <= m; i++)
-    for (let j = 1; j <= n; j++)
-      dp[i][j] =
-        a[i - 1] === b[j - 1]
-          ? dp[i - 1][j - 1]
-          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-  return dp[m][n];
-}
-
-function fuzzyOk(a: string, b: string): boolean {
-  if (a === b) return true;
-  const maxLen = Math.max(a.length, b.length);
-  return maxLen === 0 ? true : 1 - levenshtein(a, b) / maxLen >= 0.8;
-}
-
 export function ShadowingBlock({
   vocabCards,
   handleSpeak,
@@ -136,68 +57,40 @@ export function ShadowingBlock({
 }: ShadowingBlockProps) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [phase, setPhase] = useState<'ready' | 'recording' | 'result'>('ready');
-  const [wordResults, setWordResults] = useState<Record<string, ShadowingWordResult>>({});
-  const [attempts, setAttempts] = useState<Record<string, number>>({});
+  const [tries, setTries] = useState<Record<string, Tries<ShadowingWordResult>>>({});
   const [isFinished, setIsFinished] = useState(false);
   const [shake, setShake] = useState(false);
   const [speed, setSpeed] = useState(1.0);
-  const [autoStopDuration, setAutoStopDurationState] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = safeLocalStorageGet('et_shadowing_autostop_duration');
-      if (saved) {
-        const num = Number(saved);
-        if ([4, 6, 8, 10, 12].includes(num)) return num;
-      }
-    }
-    return 8;
-  });
-
-  const setAutoStopDuration = useCallback((val: number) => {
-    setAutoStopDurationState(val);
-    if (typeof window !== 'undefined') {
-      safeLocalStorageSet('et_shadowing_autostop_duration', String(val));
-    }
-  }, []);
+  const { isSupported, isRecording, waveformBars, autoStopDuration, setAutoStopDuration, start: startRecording, stop: stopRecording, cancel: cancelRecording, isActive: isRecordingActive } = useSpeechRecorder();
 
   const phaseRef = useRef(phase);
-  const attemptsRef = useRef(attempts);
-  const currentIdxRef = useRef(currentIdx);
+  const triesRef = useRef(tries);
   useEffect(() => {
     phaseRef.current = phase;
   }, [phase]);
   useEffect(() => {
-    attemptsRef.current = attempts;
-  }, [attempts]);
-  useEffect(() => {
-    currentIdxRef.current = currentIdx;
-  }, [currentIdx]);
+    triesRef.current = tries;
+  }, [tries]);
 
-  const [isRecording, setIsRecording] = useState(false);
-  const [waveformStream, setWaveformStream] = useState<MediaStream | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const micStreamRef = useRef<MediaStream | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const recordingActiveRef = useRef(false);
-  const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mimeTypeRef = useRef<string>('audio/webm');
-
-  const waveformBars = useWaveform(waveformStream);
+  const nextTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const currentCard = vocabCards[currentIdx];
-  const { isSupported, start: startSR, stop: stopSR } = useSpeechRecognition('en-US');
 
   useEffect(() => {
     setCurrentIdx(0);
     setPhase('ready');
-    setWordResults({});
-    setAttempts({});
+    setTries({});
     setIsFinished(false);
-  }, [vocabCards]);
+    cancelRecording();
+    return () => clearTimeout(nextTimerRef.current);
+  }, [vocabCards, cancelRecording]);
 
   useEffect(() => {
     if (!currentCard || isSubmitted || isFinished) return;
     setPhase('ready');
-    const t = setTimeout(() => handleSpeak(currentCard.word, speed, currentCard.audioUrl), 400);
+    const t = setTimeout(() => {
+      if (phaseRef.current !== 'recording') handleSpeak(currentCard.word, speed, currentCard.audioUrl);
+    }, 400);
     return () => clearTimeout(t);
   }, [currentIdx, isSubmitted, isFinished, handleSpeak, currentCard, speed]);
 
@@ -210,7 +103,7 @@ export function ShadowingBlock({
     const statusMap: Record<string, 'correct' | 'incorrect' | 'pending' | 'active'> = {};
 
     vocabCards.forEach((card) => {
-      const result = wordResults[card.word];
+      const result = tries[card.word]?.best;
       const isActive = currentCard?.id === card.id && !isFinished;
       let status: 'correct' | 'incorrect' | 'pending' | 'active' = 'pending';
 
@@ -240,166 +133,36 @@ export function ShadowingBlock({
       roundWords: vocabCards,
       onJumpToQuestion: (idx) => {
         if (phaseRef.current !== 'recording') {
+          clearTimeout(nextTimerRef.current);
           setCurrentIdx(idx);
           setPhase('ready');
         }
       },
     });
-  }, [vocabCards, wordResults, currentCard, currentIdx, isFinished, onProgressUpdate]);
+  }, [vocabCards, tries, currentCard, currentIdx, isFinished, onProgressUpdate]);
 
-  const handleRecordStart = async () => {
+  const handleRecordStart = () => {
     if (!currentCard || phaseRef.current === 'recording' || !isSupported) return;
-
-    const ctx = getGlobalAudioContext();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => { });
-    }
-
+    audioManager.stop(); // the microphone must not hear the sample
+    clearTimeout(nextTimerRef.current);
+    phaseRef.current = 'recording';
     setPhase('recording');
-    setIsRecording(true);
-    recordingActiveRef.current = true;
-
     const word = currentCard.word;
-
-    startSR((transcript) => {
-      if (autoStopTimerRef.current) {
-        clearTimeout(autoStopTimerRef.current);
-        autoStopTimerRef.current = null;
-      }
-      recordingActiveRef.current = false;
-      setIsRecording(false);
-      setWaveformStream(null);
-
-      const recWords = normalize(transcript).split(' ').filter(Boolean);
-      const tgtWords = normalize(word).split(' ').filter(Boolean);
-      let hits = 0;
-      const wordDiff = word
-        .trim()
-        .split(/\s+/)
-        .map((w, i) => {
-          const ok = i < recWords.length ? fuzzyOk(recWords[i], normalize(w)) : false;
-          if (ok) hits++;
-          return { word: w, ok };
-        });
-      const acc =
-        transcript.trim() === ''
-          ? 0
-          : tgtWords.length
-            ? Math.round((hits / tgtWords.length) * 100)
-            : 0;
-      const count = (attemptsRef.current[word] || 0) + 1;
-
-      let resultSaved = false;
-      const saveResult = (audioBlobUrl?: string) => {
-        if (resultSaved) return;
-        resultSaved = true;
-        setWordResults((prev) => ({
-          ...prev,
-          [word]: { recognized: transcript, accuracy: acc, wordDiff, audioBlobUrl },
-        }));
-        setAttempts((prev) => ({ ...prev, [word]: count }));
-        onShadowingResult?.(word, { recognized: transcript, accuracy: acc, attempts: count });
-        if (!transcript) setShake(true);
-        setPhase('result');
-
-        if (acc >= 80) {
-          setTimeout(() => {
-            if (currentIdxRef.current < vocabCards.length - 1) {
-              setCurrentIdx((prev) => prev + 1);
-              setPhase('ready');
-            } else {
-              setIsFinished(true);
-            }
-          }, 2000);
-        }
-      };
-
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        mediaRecorderRef.current.onstop = () => {
-          mediaRecorderRef.current?.stream.getTracks().forEach((t) => t.stop());
-          const audioBlob = new Blob(audioChunksRef.current, { type: mimeTypeRef.current });
-          const url = URL.createObjectURL(audioBlob);
-          saveResult(url);
-        };
-        mediaRecorderRef.current.stop();
-      } else {
-        saveResult(undefined);
-      }
-    }, (autoStopDuration + 3) * 1000);
-
-    autoStopTimerRef.current = setTimeout(() => {
-      autoStopTimerRef.current = null;
-      if (recordingActiveRef.current) {
-        recordingActiveRef.current = false;
-        stopSR();
-        setIsRecording(false);
-        setWaveformStream(null);
-      }
-    }, autoStopDuration * 1000);
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      if (!recordingActiveRef.current) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      micStreamRef.current = stream;
-      setWaveformStream(stream);
-      let mediaRecorder: MediaRecorder | null = null;
-      try {
-        const isWebmSupported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm');
-        const isMp4Supported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4');
-
-        if (isWebmSupported) {
-          mimeTypeRef.current = 'audio/webm';
-          mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-        } else if (isMp4Supported) {
-          mimeTypeRef.current = 'audio/mp4';
-          mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/mp4' });
-        } else {
-          mimeTypeRef.current = '';
-          mediaRecorder = new MediaRecorder(stream);
-        }
-      } catch (mrErr) {
-        console.warn('[Shadowing] MediaRecorder fallback init without options:', mrErr);
-        try {
-          mimeTypeRef.current = '';
-          mediaRecorder = new MediaRecorder(stream);
-        } catch (finalErr) {
-          console.warn('[Shadowing] MediaRecorder completely unavailable:', finalErr);
-        }
-      }
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
-      if (mediaRecorder) {
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0) audioChunksRef.current.push(e.data);
-        };
-        mediaRecorder.start();
-      }
-    } catch (err) {
-      console.warn('[Shadowing] getUserMedia failed — SR-only mode:', err);
-    }
+    startRecording((recognized, audioBlobUrl) => {
+      const { accuracy, words } = scoreSpeaking(word, recognized);
+      const next = addTry(triesRef.current[word], { recognized, accuracy, wordDiff: words, audioBlobUrl });
+      setTries((prev) => ({ ...prev, [word]: next }));
+      onShadowingResult?.(word, { recognized: next.best.recognized, accuracy: next.best.accuracy, attempts: next.count });
+      if (!recognized) setShake(true);
+      setPhase('result');
+      if (accuracy >= 80) nextTimerRef.current = setTimeout(goToNext, 2000);
+    });
   };
 
-  const handleRecordStop = () => {
-    if (autoStopTimerRef.current) {
-      clearTimeout(autoStopTimerRef.current);
-      autoStopTimerRef.current = null;
-    }
-    if (isRecording) {
-      recordingActiveRef.current = false;
-      stopSR();
-      setIsRecording(false);
-      setWaveformStream(null);
-    }
-  };
-
-  const toggleRecord = useCallback(() => {
-    if (isRecording) handleRecordStop();
+  const toggleRecord = () => {
+    if (isRecordingActive()) stopRecording();
     else handleRecordStart();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording]);
+  };
 
   useEffect(() => {
     if (shake) {
@@ -408,30 +171,22 @@ export function ShadowingBlock({
     }
   }, [shake]);
 
-  useEffect(() => {
-    return () => {
-      if (autoStopTimerRef.current) {
-        clearTimeout(autoStopTimerRef.current);
-        autoStopTimerRef.current = null;
-      }
-    };
-  }, []);
-
-  const goToNext = useCallback(() => {
-    if (phase === 'recording') return;
+  const goToNext = () => {
+    clearTimeout(nextTimerRef.current);
     if (currentIdx < vocabCards.length - 1) {
-      setCurrentIdx((prev) => prev + 1);
+      setCurrentIdx(currentIdx + 1);
       setPhase('ready');
     } else {
       setIsFinished(true);
     }
-  }, [currentIdx, vocabCards.length, phase]);
+  };
 
-  const goToPrev = useCallback(() => {
+  const goToPrev = () => {
     if (phase === 'recording' || currentIdx === 0) return;
-    setCurrentIdx((prev) => prev - 1);
+    clearTimeout(nextTimerRef.current);
+    setCurrentIdx(currentIdx - 1);
     setPhase('ready');
-  }, [currentIdx, phase]);
+  };
 
   const handleRetry = useCallback(() => {
     setCurrentIdx(0);
@@ -439,32 +194,27 @@ export function ShadowingBlock({
     setIsFinished(false);
   }, []);
 
+  const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  onKeyRef.current = (e) => {
+    if (isSubmitted || isFinished || !currentCard) return;
+    const action = speakingKey(e.key, { recording: phase === 'recording', repeat: e.repeat, tag: (e.target as HTMLElement).tagName });
+    if (action === 'record') {
+      e.preventDefault();
+      toggleRecord();
+    } else if (action === 'next') goToNext();
+    else if (action === 'prev') goToPrev();
+    else if (action === 'sample') handleSpeak(currentCard.word, speed, currentCard.audioUrl);
+  };
   useEffect(() => {
-    currentIdxRef.current = currentIdx;
-    if (isSubmitted) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === ' ') {
-        if ((e.target as HTMLElement).tagName === 'BUTTON') return;
-        e.preventDefault();
-        toggleRecord();
-      } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
-        if ((e.target as HTMLElement).tagName === 'INPUT') return;
-        if (!isFinished) goToNext();
-      } else if (e.key === 'ArrowLeft') {
-        if (!isFinished) goToPrev();
-      } else if (e.key === 'Control' && !isFinished && currentCard) {
-        handleSpeak(currentCard.word, speed, currentCard.audioUrl);
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSubmitted, isFinished, goToNext, goToPrev, currentCard, handleSpeak, speed, toggleRecord, currentIdx]);
+    const onKey = (e: KeyboardEvent) => onKeyRef.current(e);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   if (isFinished) {
-    const masteredCount = vocabCards.filter((c) => (wordResults[c.word]?.accuracy ?? 0) >= 80).length;
+    const masteredCount = vocabCards.filter((c) => (tries[c.word]?.best.accuracy ?? 0) >= 80).length;
     const overallScore = Math.round(
-      vocabCards.reduce((sum, c) => sum + (wordResults[c.word]?.accuracy ?? 0), 0) / vocabCards.length
+      vocabCards.reduce((sum, c) => sum + (tries[c.word]?.best.accuracy ?? 0), 0) / vocabCards.length
     );
 
     return (
@@ -507,10 +257,11 @@ export function ShadowingBlock({
 
   if (!currentCard) return null;
 
-  const currentResult = wordResults[currentCard.word];
+  const currentTries = tries[currentCard.word];
+  const currentResult = currentTries?.last;
   const isCorrect = currentResult && currentResult.accuracy >= 80;
   const isClose = currentResult && currentResult.accuracy >= 50 && currentResult.accuracy < 80;
-  const practicedCount = Object.keys(wordResults).length;
+  const practicedCount = Object.keys(tries).length;
 
   return (
     <div className={`space-y-5 max-w-4xl mx-auto w-full ${shake ? 'animate-shake' : ''}`}>
@@ -549,6 +300,7 @@ export function ShadowingBlock({
               <Select
                 value={speed}
                 onChange={(e) => setSpeed(Number(e.target.value))}
+                disabled={phase === 'recording'}
                 aria-label="Tốc độ phát âm"
                 className="min-h-11 w-auto px-2.5 text-sm"
               >
@@ -574,7 +326,7 @@ export function ShadowingBlock({
             <button
               type="button"
               onClick={() => handleSpeak(currentCard.word, speed, currentCard.audioUrl)}
-              disabled={isRecording}
+              disabled={phase === 'recording'}
               aria-label={`Nghe mẫu ${currentCard.word}`}
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#836442] bg-[#322b39] px-3 text-sm font-semibold text-[color:var(--tower-gold)] hover:border-[var(--tower-gold)] disabled:opacity-45"
             >
@@ -613,23 +365,12 @@ export function ShadowingBlock({
             variant={isRecording ? 'destructive' : 'success'}
             size="lg"
             onClick={toggleRecord}
-            disabled={phase === 'recording' && !isRecording}
+            disabled={!isSupported || (phase === 'recording' && !isRecording)}
             className="w-full h-14 text-sm font-semibold"
           >
             {isRecording ? (
               <>
-                <div aria-hidden="true" className="flex items-end gap-1" style={{ height: 22 }}>
-                  {waveformBars.map((amplitude, i) => (
-                    <div
-                      key={i}
-                      className="w-1 bg-current"
-                      style={{
-                        height: `${Math.max(0.15, amplitude) * 100}%`,
-                        transition: 'height 60ms linear',
-                      }}
-                    />
-                  ))}
-                </div>
+                <WaveformBars bars={waveformBars} />
                 <span>Đang thu âm... (chạm để dừng)</span>
               </>
             ) : phase === 'recording' ? (
@@ -688,7 +429,7 @@ export function ShadowingBlock({
                 {currentResult.wordDiff?.map((w, i) => (
                   <span
                     key={i}
-                    className={`text-base font-semibold ${w.ok ? 'text-success' : 'text-destructive line-through'
+                    className={`text-base font-semibold ${w.ok === null ? 'text-foreground' : w.ok ? 'text-success' : 'text-destructive line-through'
                       }`}
                   >
                     {w.word}
@@ -703,6 +444,10 @@ export function ShadowingBlock({
                     &ldquo;{currentResult.recognized || 'không nhận diện được'}&rdquo;
                   </span>
                 </p>
+              )}
+
+              {currentTries.best.accuracy > currentResult.accuracy && (
+                <p className="text-xs font-medium text-foreground">Vẫn giữ điểm lần đọc tốt nhất: {currentTries.best.accuracy}%.</p>
               )}
 
               {currentResult.audioBlobUrl && (

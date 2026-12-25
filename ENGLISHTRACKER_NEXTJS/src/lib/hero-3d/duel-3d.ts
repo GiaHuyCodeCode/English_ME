@@ -54,9 +54,9 @@ const STYLES: Record<HurtStyle, DuelBody> = {
   // Sword before the chest; turns a blow aside along a slanted blade.
   blade: {
     guard: pose({ spine: [0.12, 0.2, 0], head: [-0.08, -0.05, 0], armR: [-0.95, -0.15, 0.15], elbowR: -0.75, wrist: 0.15, armL: [-0.7, 0.3, 0], elbowL: -1.2, legL: [-0.5, 0, -0.12], kneeL: 0.65, legR: [0.4, 0, 0.14], kneeR: 0.5 }),
-    pressed: pose({ spine: [-0.24, 0.12, 0], head: [0.05, 0, 0], armR: [-1.1, -0.35, 0], elbowR: -1.15, wrist: 0.35, armL: [-1.05, 0.45, 0.1], elbowL: -1.35, legL: [-0.45, 0, -0.15], kneeL: 0.95, legR: [0.55, 0, 0.18], kneeR: 1.0, cape: 0.1 }),
+    pressed: pose({ spine: [-0.24, 0.12, 0], head: [0.05, 0, 0], armR: [-1.1, -0.35, 0], elbowR: -1.15, wrist: 0.35, armL: [-0.85, 0.45, 0.1], elbowL: -1.05, legL: [-0.45, 0, -0.15], kneeL: 0.95, legR: [0.55, 0, 0.18], kneeR: 1.0, cape: 0.1 }),
     pushing: pose({ spine: [0.42, 0.2, 0], head: [-0.25, -0.05, 0], armR: [-1.45, -0.2, 0], elbowR: -0.45, wrist: 0.25, armL: [-1.35, 0.4, 0.1], elbowL: -0.7, legL: [-0.95, 0, -0.12], kneeL: 1.0, legR: [0.85, 0, 0.12], kneeR: 0.35, cape: 0.8 }),
-    block: pose({ spine: [-0.08, -0.2, 0], head: [0, 0.15, 0], armR: [-1.75, -0.45, 0], elbowR: -0.75, wrist: 0.95, armL: [-1.5, 0.55, 0.1], elbowL: -0.9, legL: [-0.5, 0, -0.18], kneeL: 0.8, legR: [0.5, 0, 0.18], kneeR: 0.7 }),
+    block: pose({ spine: [-0.08, -0.2, 0], head: [0, 0.15, 0], armR: [-1.75, -0.45, 0], elbowR: -0.75, wrist: 0.95, armL: [-1.05, 0.55, 0.1], elbowL: -0.85, legL: [-0.5, 0, -0.18], kneeL: 0.8, legR: [0.5, 0, 0.18], kneeR: 0.7 }),
     dodge: pose({ spine: [-0.6, 0.3, 0.12], head: [0.25, -0.1, 0], armR: [-0.3, 0, 0.7], elbowR: -0.6, armL: [-0.6, 0, -0.9], elbowL: -0.5, legL: [-0.85, 0, -0.12], kneeL: 0.6, legR: [0.35, 0, 0.16], kneeR: 1.2, cape: 0.9 }),
     strike: 'slash',
     cross: 'flat',
@@ -67,11 +67,11 @@ const STYLES: Record<HurtStyle, DuelBody> = {
   },
   // Fists up; crosses both forearms in front of the face.
   brawler: {
-    guard: pose({ spine: [0.2, 0.25, 0], head: [-0.05, -0.1, 0], armR: [-0.95, -0.15, 0.1], elbowR: -1.75, armL: [-1.25, 0.15, -0.05], elbowL: -1.3, legL: [-0.5, 0, -0.18], kneeL: 0.75, legR: [0.4, 0, 0.2], kneeR: 0.65 }),
-    pressed: pose({ spine: [-0.2, 0, 0], head: [0.12, 0, 0], armR: [-1.15, -0.45, 0], elbowR: -1.5, armL: [-1.15, 0.45, 0], elbowL: -1.5, legL: [-0.5, 0, -0.22], kneeL: 1.05, legR: [0.5, 0, 0.24], kneeR: 1.05, cape: 0.1 }),
+    guard: pose({ spine: [0.2, 0.25, 0], head: [-0.05, -0.1, 0], armR: [-0.95, -0.15, 0.1], elbowR: -1.75, armL: [-0.95, 0.15, -0.1], elbowL: -1.15, legL: [-0.5, 0, -0.18], kneeL: 0.75, legR: [0.4, 0, 0.2], kneeR: 0.65 }),
+    pressed: pose({ spine: [-0.2, 0, 0], head: [0.12, 0, 0], armR: [-1.15, -0.45, 0], elbowR: -1.5, armL: [-0.9, 0.45, 0], elbowL: -1.2, legL: [-0.5, 0, -0.22], kneeL: 1.05, legR: [0.5, 0, 0.24], kneeR: 1.05, cape: 0.1 }),
     pushing: pose({ spine: [0.5, 0, 0], head: [-0.35, 0, 0], armR: [-1.6, -0.15, 0], elbowR: -0.35, armL: [-1.6, 0.15, 0], elbowL: -0.35, legL: [-1.0, 0, -0.16], kneeL: 1.05, legR: [0.9, 0, 0.16], kneeR: 0.3, cape: 0.85 }),
-    block: pose({ spine: [0.12, 0, 0], head: [0.25, 0, 0], armR: [-1.45, -0.75, 0], elbowR: -1.35, armL: [-1.35, 0.75, 0], elbowL: -1.35, legL: [-0.55, 0, -0.28], kneeL: 0.95, legR: [0.35, 0, 0.3], kneeR: 0.9 }),
-    dodge: pose({ spine: [0.45, 0.5, -0.35], head: [-0.2, -0.3, 0], armR: [-0.9, 0, 0.15], elbowR: -1.9, armL: [-1.0, 0, -0.15], elbowL: -1.8, legL: [-0.95, 0, -0.35], kneeL: 1.5, legR: [0.1, 0, 0.4], kneeR: 1.35 }),
+    block: pose({ spine: [0.12, 0, 0], head: [0.25, 0, 0], armR: [-1.45, -0.75, 0], elbowR: -1.35, armL: [-1.0, 0.75, 0], elbowL: -1.2, legL: [-0.55, 0, -0.28], kneeL: 0.95, legR: [0.35, 0, 0.3], kneeR: 0.9 }),
+    dodge: pose({ spine: [0.45, 0.5, -0.35], head: [-0.2, -0.3, 0], armR: [-0.9, 0, 0.15], elbowR: -1.9, armL: [-0.75, 0, -0.2], elbowL: -1.5, legL: [-0.95, 0, -0.35], kneeL: 1.5, legR: [0.1, 0, 0.4], kneeR: 1.35 }),
     strike: 'punch',
     cross: 'rise',
     taunt: [
@@ -142,8 +142,8 @@ const aimed = (k: BodyKey, pitch: number): BodyKey => ({ ...k, wrist: pitch - k.
 
 /** The hero cuts up at a taller enemy, the boss bears down on it, so their weapons meet half way. */
 interface Aim { guard: number; pressed: number; pushing: number; block: number; dodge: number; contact: number }
-const HERO_AIM: Aim = { guard: -1.85, pressed: -2.35, pushing: -2.0, block: -2.6, dodge: -1.9, contact: -1.85 };
-const BOSS_AIM: Aim = { guard: -1.75, pressed: -1.75, pushing: -1.2, block: -2.1, dodge: -1.7, contact: -1.2 };
+const HERO_AIM: Aim = { guard: -2.35, pressed: -2.35, pushing: -2.0, block: -2.6, dodge: -1.9, contact: -1.85 };
+const BOSS_AIM: Aim = { guard: -1.85, pressed: -1.75, pushing: -1.2, block: -2.1, dodge: -1.7, contact: -1.2 };
 const withAim = (b: DuelBody, a: Aim, flinch: BodyKey): AimedBody => ({
   ...b, aim: a, flinch, guard: aimed(b.guard, a.guard), pressed: aimed(b.pressed, a.pressed), pushing: aimed(b.pushing, a.pushing),
   block: aimed(b.block, a.block), dodge: aimed(b.dodge, a.dodge),

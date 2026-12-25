@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { VocabKeyword, RewriteAnswerResult, getCurrentUser, safeLocalStorageGet } from '@/lib/local-store';
-import { markAssignmentDraft } from '@/lib/draft-store';
+import { useState } from 'react';
+import { VocabKeyword, RewriteAnswerResult } from '@/lib/local-store';
+import { useDraftMark } from '@/hooks/useDraftMark';
+import { gradeKeywords } from '@/lib/writing-grade';
 import { CheckCircle2, XCircle, Send, PenTool } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,53 +37,21 @@ export function RewriteVocabExercise({
   hideStudentAnswer,
 }: Props) {
   const [text, setText] = useState('');
-  const [usedKeywords, setUsedKeywords] = useState<Set<string>>(new Set());
   const isSubmitted = !!result || hideStudentAnswer;
-  const draftMarkedRef = useRef(false);
-  const markDraftIfNeeded = () => {
-    if (draftMarkedRef.current || isPracticeOnly || isSubmitted || !assignmentId) return;
-    const user = getCurrentUser();
-    const resolved = studentName || (user?.role === 'student' ? user.displayName || user.username : safeLocalStorageGet('et_current_student'));
-    if (resolved) {
-      draftMarkedRef.current = true;
-      markAssignmentDraft(assignmentId, resolved);
-    }
-  };
+  const markDraftIfNeeded = useDraftMark({ assignmentId, studentName, disabled: isPracticeOnly || isSubmitted });
 
-  useEffect(() => {
-    if (isSubmitted) return;
-    const lowerText = text.toLowerCase();
-    const used = new Set<string>();
-    const kwList = Array.isArray(keywords) ? keywords : [];
-    kwList.forEach((k) => {
-      if (k && k.word && lowerText.includes(k.word.toLowerCase())) {
-        used.add(k.word);
-      }
-    });
-    setUsedKeywords(used);
-  }, [text, keywords, isSubmitted]);
-
-  const hasSubmittedRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    if (!result) {
-      hasSubmittedRef.current = false;
-    }
-  }, [result]);
-
+  // The button stays usable after a failed send, so the text can be sent again.
   const handleSubmit = () => {
-    if (!text.trim() || hasSubmittedRef.current || isSubmitting) return;
-    hasSubmittedRef.current = true;
-    onSubmit(text);
+    if (text.trim() && !isSubmitting) onSubmit(text);
   };
 
   const kwList = Array.isArray(keywords) ? keywords : [];
+  const usedKeywords = gradeKeywords(kwList, text).rewriteAnswers.foundKeywords;
   const usedCount = isSubmitted
     ? hideStudentAnswer
       ? kwList.length
       : (result?.foundKeywords || []).length
-    : usedKeywords.size;
-
+    : usedKeywords.length;
 
   return (
     <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:items-start">
@@ -118,7 +87,7 @@ export function RewriteVocabExercise({
               ? true
               : isSubmitted
                 ? Array.isArray(result?.foundKeywords) && result.foundKeywords.includes(k.word)
-                : usedKeywords.has(k.word);
+                : usedKeywords.includes(k.word.trim());
 
             const isMissing = hideStudentAnswer
               ? false
@@ -142,7 +111,11 @@ export function RewriteVocabExercise({
                     <XCircle className="h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
                   ))}
                 {!isSubmitted && isUsed && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />}
-                <span className="min-w-0 break-words">{k.word}</span>
+                <span className="min-w-0 break-words">
+                  {k.word}
+                  {/* The same words may be the questions of a context lesson, so their meanings wait. */}
+                  {isSubmitted && k.answer && <span className="font-normal text-muted-foreground"> · {[k.answer, ...(k.accept ?? [])].join(' / ')}</span>}
+                </span>
                 <span className="sr-only"> · {isUsed ? 'Đã dùng' : 'Chưa dùng'}</span>
               </span>
             );

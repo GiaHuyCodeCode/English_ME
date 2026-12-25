@@ -5,7 +5,7 @@ import { AudioLines, Loader2, Merge, Square, Volume2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Field, Input, Select, Textarea } from '@/components/ui/input';
+import { Field, Input, Select } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { uploadMediaFile } from '@/lib/api-client';
 import { sentenceClip } from '@/lib/lesson-audio';
@@ -13,7 +13,7 @@ import { useSentenceAudio } from '@/hooks/useSentenceAudio';
 import { assembleClips, MAX_SECONDS } from '@/lib/tts/assemble';
 import { encodeMp3 } from '@/lib/tts/encode-mp3';
 import { createKokoro, KOKORO_RATE, type Kokoro } from '@/lib/tts/kokoro-client';
-import { clipKeyOf, DEFAULT_SPEAKER, MAX_SPEAKERS, parseScript, spokenText } from '@/lib/tts/script';
+import { clipKeyOf, DEFAULT_SPEAKER, MAX_SPEAKERS, spokenText } from '@/lib/tts/script';
 import { assignVoices, VOICE_SPEEDS, VOICES } from '@/lib/tts/voices';
 import type { DictationSentence } from '@/lib/types';
 
@@ -28,7 +28,7 @@ function timeLeft(work: Work): string {
   return seconds < 60 ? ' · còn dưới 1 phút' : ` · còn khoảng ${Math.round(seconds / 60)} phút`;
 }
 
-/** Writes a conversation, gives each speaker a voice and makes one recording for the whole lesson. */
+/** Gives each speaker a voice and makes one recording for the whole lesson. */
 export function LessonVoicePanel({
   sentences,
   onChange,
@@ -39,7 +39,6 @@ export function LessonVoicePanel({
   onBusyChange?: (busy: boolean) => void;
 }) {
   const id = useId();
-  const [script, setScript] = useState('');
   const [picked, setPicked] = useState<Record<string, string | undefined>>(() =>
     Object.fromEntries(sentences.filter((s) => s.voice).map((s) => [speakerOf(s), s.voice])),
   );
@@ -104,17 +103,6 @@ export function LessonVoicePanel({
     const pcm = await engine().generate(spokenText(s), voices[speakerOf(s)], speed);
     clips.current.set(key, pcm);
     return pcm;
-  };
-
-  const applyScript = () => {
-    const result = parseScript(script);
-    if (result.error) {
-      setMessage({ tone: 'error', text: result.error });
-      return;
-    }
-    if (written.length > 0 && !window.confirm(`Thay ${written.length} câu hiện tại bằng ${result.sentences.length} câu từ kịch bản?`)) return;
-    setMessage(null);
-    onChange(() => result.sentences.map((s, i) => ({ id: i + 1, text: s.text, speaker: s.speaker, startTime: 0 })));
   };
 
   const makeAll = async () => {
@@ -217,7 +205,7 @@ export function LessonVoicePanel({
       const above = prev[at - 1];
       const sayAs = above.sayAs || target.sayAs ? `${spokenText(above)} ${spokenText(target)}` : undefined;
       const joined = { ...above, text: `${above.text.trim()} ${target.text.trim()}`, sayAs };
-      return [...prev.slice(0, at - 1), joined, ...prev.slice(at + 1)].map((s, i) => ({ ...s, id: i + 1 }));
+      return [...prev.slice(0, at - 1), joined, ...prev.slice(at + 1)];
     });
 
   const setSayAs = (target: DictationSentence, sayAs: string) =>
@@ -237,26 +225,12 @@ export function LessonVoicePanel({
       <div className="space-y-1">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <AudioLines className="h-4 w-4 text-primary" />
-          Kịch bản và giọng đọc AI
+          Giọng đọc AI
         </h3>
         <p className="text-xs text-muted-foreground">
-          Mỗi lượt nói một dòng, bắt đầu bằng tên người nói. Xuống dòng để tách câu.
+          Chọn giọng cho từng người nói rồi bấm Tạo giọng đọc.
         </p>
       </div>
-
-      <Field label="Kịch bản" htmlFor={`${id}-script`}>
-        <Textarea
-          id={`${id}-script`}
-          value={script}
-          onChange={(e) => setScript(e.target.value)}
-          rows={5}
-          className="resize-y"
-          placeholder={"A: Good morning, Riverside Sports Centre. How can I help you?\nB: Hello, I'd like to book two tickets for Thursday."}
-        />
-      </Field>
-      <Button variant="secondary" onClick={applyScript} disabled={!script.trim() || busy} className="min-h-11">
-        Tách thành câu
-      </Button>
 
       {written.length > 0 && (
         <>

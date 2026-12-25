@@ -7,11 +7,17 @@ import { sampleAt, type RaceMap } from '@/lib/pvp/race-map';
 import { DODGE } from '@/lib/pvp/race-motion';
 import type { StageDef } from '@/lib/pvp/race-stage';
 import type { RaceView } from '@/lib/pvp/reducer';
+import { buildParts, solidMat } from './race-parts';
 
 const WEATHER = {
   dust: { color: '#fff1d6', size: 0.16, opacity: 0.7, fall: -0.15, drift: 0.8, count: 90 },
   mist: { color: '#ffffff', size: 1.4, opacity: 0.18, fall: 0, drift: 1.2, count: 60 },
   snow: { color: '#ffffff', size: 0.2, opacity: 0.9, fall: -2.4, drift: 0.6, count: 140 },
+  // Festival sparks and valley glitter rise, leaves tumble down sideways, fireflies wander.
+  embers: { color: '#ffb35c', size: 0.26, opacity: 0.9, fall: 0.9, drift: 0.9, count: 90 },
+  sparkle: { color: '#d8f6ff', size: 0.24, opacity: 0.9, fall: -0.5, drift: 0.5, count: 120 },
+  leaves: { color: '#ff9a3c', size: 0.42, opacity: 0.95, fall: -1.5, drift: 2.6, count: 90 },
+  fireflies: { color: '#d6ff7a', size: 0.36, opacity: 0.95, fall: 0.12, drift: 1.6, count: 90 },
 } as const;
 const BOX = 36;
 
@@ -64,6 +70,13 @@ export function Weather({ stage }: { stage: StageDef }) {
   );
 }
 
+let boxGeo: THREE.BufferGeometry | null = null;
+const boxGeometry = () => (boxGeo ??= buildParts([
+  { g: 'box', c: '#f0b429', p: [0, 0, 0], s: [1.2, 1.2, 1.2], lit: 0.35 },
+  { g: 'box', c: '#ff5c7a', p: [0, 0, 0], s: [0.3, 1.24, 1.24], lit: 0.4 }, { g: 'box', c: '#ff5c7a', p: [0, 0, 0], s: [1.24, 1.24, 0.3], lit: 0.4 },
+  { g: 'box', c: '#ffd9e0', p: [-0.22, 0.76, 0], s: [0.5, 0.2, 0.3], r: [0, 0, -0.4], lit: 0.5 }, { g: 'box', c: '#ffd9e0', p: [0.22, 0.76, 0], s: [0.5, 0.2, 0.3], r: [0, 0, 0.4], lit: 0.5 },
+]).solid!);
+
 /** A gold box floating on the inner half of the road before each mystery corner, until the field has gone by. */
 export function MysteryBoxes({ map, race, selfId }: { map: RaceMap; race: RaceView; selfId: string }) {
   const refs = useRef<Array<THREE.Group | null>>([]);
@@ -77,7 +90,9 @@ export function MysteryBoxes({ map, race, selfId }: { map: RaceMap; race: RaceVi
     spots.forEach((sp, n) => {
       const g = refs.current[n];
       if (!g) return;
-      g.visible = sp.i >= (race.racers[selfId]?.corner ?? 0);
+      const mine = race.racers[selfId]?.corner ?? 0;
+      // Only the next one or two are near enough to be seen.
+      g.visible = sp.i >= mine && sp.i <= mine + 2;
       g.rotation.y = clock.elapsedTime * 1.6;
       g.position.y = 1.3 + Math.sin(clock.elapsedTime * 2 + n) * 0.2;
     });
@@ -86,8 +101,7 @@ export function MysteryBoxes({ map, race, selfId }: { map: RaceMap; race: RaceVi
     <>
       {spots.map((sp, n) => (
         <group key={sp.i} position={[sp.x, 1.3, sp.z]} ref={(el) => { refs.current[n] = el; }}>
-          <mesh><boxGeometry args={[1.2, 1.2, 1.2]} /><meshStandardMaterial color="#f0b429" /></mesh>
-          <mesh><boxGeometry args={[0.5, 1.3, 0.5]} /><meshBasicMaterial color="#10131f" /></mesh>
+          <mesh geometry={boxGeometry()} material={solidMat} dispose={null} />
         </group>
       ))}
     </>
@@ -95,28 +109,34 @@ export function MysteryBoxes({ map, race, selfId }: { map: RaceMap; race: RaceVi
 }
 
 const LINES = 22;
-/** Thin streaks that rush past the camera while a near miss is celebrated. `kick` is 0..1, 0 hidden. */
+const _l = new THREE.Matrix4();
+/** Thin streaks that rush past the camera at an exciting moment. `kick` is 0..1, 0 hidden. One draw call. */
 export function SpeedLines({ kick }: { kick: { current: number } }) {
-  const group = useRef<THREE.Group>(null);
-  const seeds = useMemo(() => Array.from({ length: LINES }, (_, i) => ({ a: (i / LINES) * Math.PI * 2 + (i % 3) * 0.2, r: 3.2 + (i % 5) * 0.9, z: -5 - (i % 4) * 2 })), []);
+  const mesh = useRef<THREE.InstancedMesh>(null);
   const mat = useRef<THREE.MeshBasicMaterial>(null);
-  useFrame(({ camera }) => {
-    const g = group.current;
-    if (!g) return;
-    g.visible = kick.current > 0.01;
-    g.position.copy(camera.position);
-    g.quaternion.copy(camera.quaternion);
-    if (mat.current) mat.current.opacity = 0.55 * kick.current;
+  useEffect(() => { if (mesh.current) mesh.current.visible = false; }, []);
+  useFrame(({ camera, clock }) => {
+    const im = mesh.current;
+    if (!im) return;
+    im.visible = kick.current > 0.01;
+    if (!im.visible) return;
+    im.position.copy(camera.position);
+    im.quaternion.copy(camera.quaternion);
+    if (mat.current) mat.current.opacity = 0.5 * kick.current;
+    for (let i = 0; i < LINES; i++) {
+      const a = (i / LINES) * Math.PI * 2 + (i % 3) * 0.2;
+      const r = 3.2 + (i % 5) * 0.9;
+      // They start far ahead and come at the viewer, over and over.
+      const z = -26 + ((clock.elapsedTime * 34 + i * 7.3) % 24);
+      im.setMatrixAt(i, _l.makeScale(0.035, 0.035, 3).setPosition(Math.cos(a) * r, Math.sin(a) * r * 0.6, z));
+    }
+    im.instanceMatrix.needsUpdate = true;
   });
   return (
-    <group ref={group} visible={false}>
-      {seeds.map((s, i) => (
-        <mesh key={i} position={[Math.cos(s.a) * s.r, Math.sin(s.a) * s.r * 0.6, s.z]} scale={[0.04, 0.04, 2.6]}>
-          <boxGeometry args={[1, 1, 1]} />
-          {i === 0 ? <meshBasicMaterial ref={mat} color="#ffffff" transparent depthWrite={false} /> : <meshBasicMaterial color="#ffffff" transparent opacity={0.3} depthWrite={false} />}
-        </mesh>
-      ))}
-    </group>
+    <instancedMesh ref={mesh} args={[undefined, undefined, LINES]} frustumCulled={false}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial ref={mat} color="#ffffff" transparent depthWrite={false} fog={false} />
+    </instancedMesh>
   );
 }
 

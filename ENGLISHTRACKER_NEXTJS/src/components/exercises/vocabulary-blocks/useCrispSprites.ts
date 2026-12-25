@@ -75,7 +75,8 @@ export function computeArenaSpriteSizes({
       ? Math.max(base.heroW, Math.min(208, arenaWidth * 0.21))
       : arenaWidth >= 600
         ? Math.max(base.heroW, Math.min(168, arenaWidth * 0.22))
-        : base.heroW;
+        : // Phones: a smaller fighter leaves the room around it for the reach of its effects.
+          Math.min(base.heroW, arenaWidth * 0.22);
 
   if (isLandscapeShort) {
     desired *= isKeyboardOpen ? 0.75 : 0.9;

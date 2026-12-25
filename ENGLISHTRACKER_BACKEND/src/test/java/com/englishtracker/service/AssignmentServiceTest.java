@@ -243,6 +243,42 @@ class AssignmentServiceTest {
         assertNull(res.progressByAssignment().get("h1"));
     }
 
+    @Test
+    void anEmptyLinkedQuizRemovesTheLinkAndALeftOutOneKeepsIt() {
+        AssignmentEntity pdf = grammar("pdf-1", false, DateTimeUtils.atVnNoon(DateTimeUtils.todayVn()));
+        pdf.setLinkedAssignmentId("quiz-1");
+        when(assignments.findById("pdf-1")).thenReturn(Optional.of(pdf));
+        when(assignments.save(any(AssignmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.update("pdf-1", linkRequest(null));
+        assertEquals("quiz-1", pdf.getLinkedAssignmentId());
+        service.update("pdf-1", linkRequest(""));
+        assertNull(pdf.getLinkedAssignmentId(), "the column is a foreign key, so it must be null and not blank");
+    }
+
+    private static AssignmentUpsertRequest linkRequest(String linkedAssignmentId) {
+        return new AssignmentUpsertRequest(null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, linkedAssignmentId, null, null, null, null, null);
+    }
+
+    @Test
+    void theRewriteLessonOfAContextLessonIsCreatedOnlyWhenAskedAndKeepsItsDueDateAndMeanings() {
+        when(assignments.save(any(AssignmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        List<Map<String, Object>> words = List.of(Map.of("word", "happy", "answer", "hạnh phúc", "accept", List.of("vui")));
+
+        assertNull(service.create(contextLesson(words, null)).generatedRewriteAssignment());
+
+        var rewrite = service.create(contextLesson(words, true)).generatedRewriteAssignment();
+        assertEquals(LocalDate.of(2026, 12, 30), rewrite.dueDate());
+        assertEquals(words, rewrite.keywords());
+        assertTrue(rewrite.passage().contains("tiếng Anh"), "the learner is asked to write in English");
+    }
+
+    private static AssignmentUpsertRequest contextLesson(List<Map<String, Object>> words, Boolean withRewrite) {
+        return new AssignmentUpsertRequest(null, "C1", "vocab_context", "Vocab", "She felt [happy].", words,
+                null, null, null, null, null, null, null, null, null, null, null, null, withRewrite, null, "2026-12-30", null);
+    }
+
     private static AssignmentEntity grammar(String id, boolean hidden, Instant createdAt) {
         AssignmentEntity a = new AssignmentEntity();
         a.setId(id);
@@ -273,5 +309,33 @@ class AssignmentServiceTest {
         s.setTeacherSynced(synced);
         s.setSubmittedAt(Instant.now());
         return s;
+    }
+
+    @Test
+    void grammarLessonsAreCheckedAndOtherQuizzesAreNot() {
+        String rules = "{\"schemaVersion\":1,\"rules\":[{\"title\":\"A\",\"text\":\"B\"}]}";
+        Map<String, Object> fix = Map.of("id", 1, "kind", "fix", "question", "She have it.", "answer", "She has it.");
+        Map<String, Object> order = Map.of("id", 2, "kind", "order", "question", "Q", "answer", "I am here.");
+        assertDoesNotThrow(() -> GrammarLesson.validate(rules, List.of(fix, order)));
+        // Quizzes saved before grammar lessons stay valid, whatever they hold.
+        assertDoesNotThrow(() -> GrammarLesson.validate("{ a text", List.of(Map.of("answer", "A"), Map.of("answer", "A"))));
+        assertDoesNotThrow(() -> GrammarLesson.validate(null, List.of(Map.of("id", 1, "kind", "gap", "answer", "x"))));
+
+        refused("Quy tắc 1", "{\"rules\":[{\"title\":\"A\"}]}", fix);
+        refused("Quy tắc 1", "{\"rules\":[{\"text\":\"A\"}]}", fix);
+        refused("quy tắc", "{\"rules\":[]}", fix);
+        refused("Câu 2", rules, fix, fix);
+        refused("Câu 1", rules, Map.of("id", 1, "kind", "fix", "question", "she has it", "answer", "She has it."));
+        refused("Câu 1", null, Map.of("id", 1, "kind", "order", "question", "Q", "answer", "Go home."));
+        ApiException ex = assertThrows(ApiException.class, () -> service.create(new AssignmentUpsertRequest(
+                null, "G1", "multiple_choice", "Grammar", rules, null, List.of(Map.of("id", 1, "question", "Q")), null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null)));
+        assertTrue(ex.getMessage().contains("Câu 1"));
+    }
+
+    @SafeVarargs
+    private static void refused(String message, String passage, Map<String, Object>... questions) {
+        ApiException ex = assertThrows(ApiException.class, () -> GrammarLesson.validate(passage, List.of(questions)));
+        assertTrue(ex.getMessage().contains(message), ex.getMessage());
     }
 }

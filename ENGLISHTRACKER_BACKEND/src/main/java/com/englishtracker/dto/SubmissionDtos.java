@@ -88,7 +88,12 @@ public class SubmissionDtos {
         }
     }
 
-    public record UpdateSubmissionRequest(Integer score, String submittedAt) {}
+    /** `marks`: the teacher's marks for essays, by question id; `feedback` is saved with them. */
+    public record UpdateSubmissionRequest(Integer score, String submittedAt, Map<String, Map<String, Object>> marks, String feedback) {
+        public UpdateSubmissionRequest(Integer score, String submittedAt) {
+            this(score, submittedAt, null, null);
+        }
+    }
 
     public record TeacherSyncRequest(
             String mode,

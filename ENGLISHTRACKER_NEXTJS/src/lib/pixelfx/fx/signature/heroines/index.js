@@ -11,3 +11,8 @@ export * from "./blade.js";
 export * from "./flare.js";
 export * from "./blood.js";
 export * from "./marks.js";
+export * from "./first-star.js";
+export * from "./frost-dances.js";
+export * from "./knight-dances.js";
+export * from "./sniper-dances.js";
+export * from "./zenin-dances.js";

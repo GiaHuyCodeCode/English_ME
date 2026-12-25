@@ -4,6 +4,7 @@ import { Volume2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePhonetic } from '@/lib/usePhonetic';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { WordDetail } from '@/components/ui/WordDetail';
 import { Badge } from '@/components/ui/badge';
 
 interface FlashcardBlockProps {
@@ -108,10 +109,10 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
         <button
           type="button"
           aria-pressed={isFlipped}
-          aria-label={isFlipped ? `Quay về mặt từ: ${currentCard.meaning}` : `Lật thẻ xem nghĩa: ${currentCard.word}`}
+          aria-label={isFlipped ? undefined : `Lật thẻ xem nghĩa: ${currentCard.word}`}
           onClick={() => setIsFlipped((prev) => !prev)}
           // The card keeps one steady size (a share of the screen) so the buttons below never move; long backs scroll inside it.
-          className="relative flex h-[clamp(15rem,46dvh,26rem)] w-full flex-col justify-center gap-3 overflow-y-auto break-words rounded-lg border-2 border-border-strong bg-[var(--tower-cream)] p-4 pt-12 text-left text-foreground transition-colors hover:border-primary sm:p-6 sm:pt-12"
+          className="relative flex h-[clamp(15rem,46dvh,26rem)] w-full flex-col gap-3 [justify-content:safe_center] overflow-y-auto break-words rounded-lg border-2 border-border-strong bg-[var(--tower-cream)] p-4 pt-12 text-left text-foreground transition-colors hover:border-primary sm:p-6 sm:pt-12"
         >
           <span className="absolute left-4 top-4 text-xs font-bold uppercase tracking-wider text-primary sm:left-6">
             {isFlipped ? 'Mặt sau' : 'Mặt trước'}
@@ -122,19 +123,25 @@ export function FlashcardBlock({ vocabCards, handleSpeak, isSubmitted }: Flashca
                 <span className="block text-xs font-medium text-muted-foreground">Định nghĩa</span>
                 <strong className="block text-xl sm:text-2xl">{currentCard.meaning}</strong>
               </span>
-              {currentCard.synonyms?.length > 0 && (
-                <span className="block space-y-1.5">
-                  <span className="block text-xs font-medium text-muted-foreground">Từ đồng nghĩa</span>
-                  <span className="flex flex-wrap gap-1.5">
-                    {currentCard.synonyms.map((s, i) => <Badge key={i} variant="accent">{s}</Badge>)}
-                  </span>
-                </span>
-              )}
-              {currentCard.example && (
-                <span className="block space-y-1 border-t border-border pt-2">
-                  <span className="block text-xs font-medium text-muted-foreground">Ví dụ</span>
-                  <span className="block text-sm italic leading-relaxed" lang="en">&quot;{currentCard.example}&quot;</span>
-                </span>
+              {currentCard.detail ? (
+                <WordDetail card={currentCard} />
+              ) : (
+                <>
+                  {currentCard.synonyms?.length > 0 && (
+                    <span className="block space-y-1.5">
+                      <span className="block text-xs font-medium text-muted-foreground">Từ đồng nghĩa</span>
+                      <span className="flex flex-wrap gap-1.5">
+                        {currentCard.synonyms.map((s, i) => <Badge key={i} variant="accent">{s}</Badge>)}
+                      </span>
+                    </span>
+                  )}
+                  {currentCard.example && (
+                    <span className="block space-y-1 border-t border-border pt-2">
+                      <span className="block text-xs font-medium text-muted-foreground">Ví dụ</span>
+                      <span className="block text-sm italic leading-relaxed" lang="en">&quot;{currentCard.example}&quot;</span>
+                    </span>
+                  )}
+                </>
               )}
             </>
           ) : (

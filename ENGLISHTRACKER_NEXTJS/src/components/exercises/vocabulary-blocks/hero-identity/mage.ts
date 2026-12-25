@@ -151,9 +151,9 @@ export const MAGE: Record<string, HeroIdentityData> = {
       t('slashUp', 'ICE LANCE!', c('reincarnatedMageStrike', { opts: { g: 'rise' } }), c('reincarnatedMageMark'), c('iceLance', { at: 'hero', travel: true, layer: 'back' })),
       t('quakeStomp', 'QUAGMIRE!', c('reincarnatedMageStrike', { opts: { g: 'low' } }), c('reincarnatedMageMark'), c('rootSnare', { at: 'floor', actorProxy: 'boss', layer: 'back' })),
       t('aerialRave', 'ELECTRIC!', c('reincarnatedMageStrike', { opts: { g: 'cross' } }), c('reincarnatedMageMark'), c('chainLightning', { at: 'hero', layer: 'back' })),
-      t('diveSlam', 'CUMULONIMBUS!', c('reincarnatedMageStrike', { opts: { g: 'fall' } }), c('reincarnatedMageMark'), c('stormCloud', { at: 'screen', layer: 'back', fit: 0.7 })),
+      t('diveSlam', 'CUMULONIMBUS!', c('reincarnatedMageStrike', { opts: { g: 'fall' } }), c('triElement', { at: 'floor', fit: 0.55 }), c('reincarnatedMageMark')),
     ],
-    finisher: fin('DOUBLE CAST: STONE CANNON!', c('reincarnatedMageStrike', { opts: { g: 'cross', v: 2 } }), c('reincarnatedMageMark', { opts: { grow: 1 } }), c('stormCloud', { at: 'screen', layer: 'back', fit: 0.7 })),
+    finisher: fin('DOUBLE CAST: STONE CANNON!', c('reincarnatedMageFinish'), c('reincarnatedMageMark')),
     stars: [
       star(0, 4,
         t('slashDown', 'SILENT CASTING!', c('reincarnatedMageStrike', { opts: { g: 'flat', v: 2 } }), c('reincarnatedMageMark'), c('splash', { layer: 'back' })),
@@ -175,13 +175,13 @@ export const MAGE: Record<string, HeroIdentityData> = {
     source: { work: "A Returner's Magic Should Be Special", character: 'Desir Arman' },
     techniques: [
       t('rushJab', 'MAGIC ANALYZE!', c('returnerMagicStrike', { opts: { g: 'flurry' } }), c('returnerMagicMark'), c('scanner', { at: 'boss', actorProxy: 'boss', layer: 'back' })),
-      t('phantomDash', 'REVERSE CIRCLE!', c('returnerMagicStrike', { opts: { g: 'cross' } }), c('returnerMagicMark')),
+      t('phantomDash', 'REVERSE CIRCLE!', c('returnerMagicStrike', { opts: { g: 'cross' } }), c('circleInversion', { fit: 0.55 }), c('returnerMagicMark')),
       t('spinSlash', 'MANA BLADE!', c('returnerMagicStrike', { opts: { g: 'spin' } }), c('returnerMagicMark'), c('manaBurst', { layer: 'back' })),
       t('uppercut', 'PATTERN BREAK!', c('returnerMagicStrike', { opts: { g: 'rise' } }), c('returnerMagicMark'), c('shieldBlock', { at: 'hero', actorProxy: 'hero', layer: 'back' })),
       t('aerialRave', 'ARCANE MISSILE STORM!', c('returnerMagicStrike', { opts: { g: 'flat' } }), c('returnerMagicMark'), c('arcaneMissiles', { at: 'hero', layer: 'back' })),
       t('heelDrop', 'MANA COLLAPSE!', c('returnerMagicStrike', { opts: { g: 'back' } }), c('returnerMagicMark'), c('implosion', { layer: 'back' })),
     ],
-    finisher: fin('REVERSE MAGIC: SPELL RETURN!', c('returnerMagicStrike', { opts: { g: 'cross', v: 2 } }), c('returnerMagicMark', { opts: { grow: 1 } })),
+    finisher: fin('REVERSE MAGIC: SPELL RETURN!', c('returnerMagicFinish'), c('returnerMagicMark')),
     stars: [
       star(0, 4,
         t('thrust', 'DOUBLE CASTING!', c('returnerMagicStrike', { opts: { g: 'low', v: 2 } }), c('returnerMagicMark'), c('arcaneMissiles', { layer: 'back' })),

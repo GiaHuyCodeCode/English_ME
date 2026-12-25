@@ -2,8 +2,14 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import { StatTile } from '@/components/ui/stat-tile';
 import { Badge } from '@/components/ui/badge';
 import { getTypeLabel } from '@/lib/copy';
-import type { CatchupInsights } from '@/lib/types';
+import { getAssignment } from '@/lib/local-store';
+import type { CatchupHistoryItem, CatchupInsights } from '@/lib/types';
+import { lessonKind } from '@/lib/writing-grade';
 
+const typeOf = (h: CatchupHistoryItem) => {
+  const lesson = getAssignment(h.assignmentId, true);
+  return lesson ? lessonKind(lesson) : h.type;
+};
 const ddmm = (ymd: string) => ymd.split('-').reverse().slice(0, 2).join('/');
 const ddmmFromIso = (iso: string) => {
   const d = new Date(iso);
@@ -28,7 +34,7 @@ export function CatchupCard({ catchup }: { catchup: CatchupInsights }) {
         {catchup.history.map((h) => (
           <li key={h.assignmentId} className="py-2 flex items-center justify-between gap-3">
             <span>
-              {h.title} <span className="text-muted-foreground">· {getTypeLabel(h.type)} · bài ngày {ddmm(h.originalDate)}</span>
+              {h.title} <span className="text-muted-foreground">· {getTypeLabel(typeOf(h))} · bài ngày {ddmm(h.originalDate)}</span>
             </span>
             {h.completedAt ? (
               <Badge variant="success">✓ {ddmmFromIso(h.completedAt)}</Badge>

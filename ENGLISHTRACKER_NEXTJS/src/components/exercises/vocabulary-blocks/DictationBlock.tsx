@@ -145,7 +145,6 @@ interface DictationBlockProps {
   handleSpeak: (text: string, rate?: number, audioUrl?: string, onEnd?: () => void) => void;
   isSubmitted: boolean;
   isRequirementWorkflow?: boolean;
-  isRepetitionWorkflow?: boolean;
   hudStats?: DictationHudStats | null;
   isTimerPaused?: boolean;
   onSpeakModeChange?: (mode: 'before' | 'after') => void;
@@ -194,7 +193,6 @@ export function DictationBlock({
   handleSpeak,
   isSubmitted,
   isRequirementWorkflow = false,
-  isRepetitionWorkflow = false,
   hudStats,
   isTimerPaused = false,
   onSpeakModeChange,
@@ -1664,7 +1662,7 @@ export function DictationBlock({
   );
 
   return (
-    <div className={`mx-auto w-full max-w-7xl space-y-2 sm:space-y-2.5 [@media(min-width:768px)_and_(max-height:960px)]:space-y-1 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
+    <div className={`mx-auto w-full max-w-7xl max-sm:flex max-sm:min-h-full max-sm:flex-col space-y-2 sm:space-y-2.5 [@media(min-width:768px)_and_(max-height:960px)]:space-y-1 ${keyboardOpen ? 'sm:pb-[45vh]' : ''}`}>
       <div className="relative">
         <DictationTopHud
           hudStats={hudStats}
@@ -1673,7 +1671,6 @@ export function DictationBlock({
           isSubmitted={isSubmitted}
           isTimerPaused={isTimerPaused}
           isRequirementWorkflow={isRequirementWorkflow}
-          isRepetitionWorkflow={isRepetitionWorkflow}
           speakMode={speakMode}
           onSpeakModeChange={onSpeakModeChange}
           battleMode={battleMode}

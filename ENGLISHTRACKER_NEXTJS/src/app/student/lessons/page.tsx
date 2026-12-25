@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, AlertCircle, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
+import { ArrowLeft, AlertCircle, RotateCcw, BookOpen, ChevronRight, FileText, Headphones, Layers, ListChecks, NotebookText, MessageCircle, Mic, PencilLine, RefreshCw, ScrollText } from 'lucide-react';
 import { getAssignments, hydrateFromBackend, seedIfEmpty, type Assignment } from '@/lib/local-store';
-import type { AssignmentType } from '@/lib/types';
+import type { LessonKind } from '@/lib/types';
 import { countAssignmentItems, getPracticeHref, isAssignmentVisibleToStudent } from '@/lib/quest-map';
+import { getMistakes } from '@/lib/student-practice';
 import { formatDDMMYYYY, parseCustomDate } from '@/lib/utils';
+import { lessonKind } from '@/lib/writing-grade';
 import { FilePdf } from '@/components/ui/FilePdf';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -17,22 +19,26 @@ const categories = [
   { type: 'repetition', title: 'Ôn tập lặp lại', task: 'Ôn các từ trong bài theo nhiều cách ghi nhớ.', Icon: RefreshCw },
   { type: 'vocab_context', title: 'Từ vựng ngữ cảnh', task: 'Đọc đoạn văn và điền từ đúng vào ngữ cảnh.', Icon: ScrollText },
   { type: 'multiple_choice', title: 'Trắc nghiệm tự luyện', task: 'Luyện trả lời câu hỏi và xem giải thích.', Icon: ListChecks },
-  { type: 'rewrite_vocab', title: 'Viết lại câu', task: 'Viết lại câu bằng từ khóa được gợi ý.', Icon: PencilLine },
+  { type: 'grammar_lesson', title: 'Ngữ pháp', task: 'Đọc quy tắc rồi làm bài tập.', Icon: NotebookText },
+  { type: 'rewrite_vocab', title: 'Luyện viết', task: 'Viết câu, đoạn văn hoặc bài luận bằng tiếng Anh.', Icon: PencilLine },
+  { type: 'free_speaking', title: 'Nói tự do', task: 'Trả lời câu hỏi bằng lời của bạn.', Icon: MessageCircle },
   { type: 'dictation', title: 'Nghe chép', task: 'Nghe câu tiếng Anh rồi gõ lại nội dung.', Icon: Headphones },
   { type: 'shadowing', title: 'Luyện nói', task: 'Nghe mẫu và luyện phát âm theo.', Icon: Mic },
   { type: 'grammar', title: 'Tài liệu ngữ pháp', task: 'Đọc tài liệu PDF và học phần lý thuyết.', Icon: FilePdf },
-] satisfies { type: AssignmentType; title: string; task: string; Icon: React.ComponentType<{ className?: string }> }[];
+] satisfies { type: LessonKind; title: string; task: string; Icon: React.ComponentType<{ className?: string }> }[];
 
 export default function LessonsPage() {
   const router = useRouter();
   const [lessons, setLessons] = useState<Assignment[]>([]);
-  const [selectedType, setSelectedType] = useState<AssignmentType | null>(null);
+  const [mistakes, setMistakes] = useState(0);
+  const [selectedType, setSelectedType] = useState<LessonKind | null>(null);
 
   useEffect(() => {
     let active = true;
     seedIfEmpty();
     const load = () => {
       if (!active) return;
+      setMistakes(getMistakes().length);
       setLessons(getAssignments().filter(isAssignmentVisibleToStudent)
         .sort((a, b) => parseCustomDate(b.createdAt).getTime() - parseCustomDate(a.createdAt).getTime()));
     };
@@ -42,10 +48,10 @@ export default function LessonsPage() {
   }, []);
 
   const selectedCategory = categories.find((category) => category.type === selectedType);
-  const selectedLessons = lessons.filter((lesson) => lesson.type === selectedType);
+  const selectedLessons = lessons.filter((lesson) => lessonKind(lesson) === selectedType);
 
   const available = categories
-    .map((category) => ({ ...category, count: lessons.filter((lesson) => lesson.type === category.type).length }))
+    .map((category) => ({ ...category, count: lessons.filter((lesson) => lessonKind(lesson) === category.type).length }))
     .filter((category) => category.count > 0);
 
   return (
@@ -92,6 +98,7 @@ export default function LessonsPage() {
               <ul className="mt-3 grid border-t border-border lg:grid-cols-2 lg:gap-x-10">
                 <FolderRow href="/student/library" Icon={Layers} title="Kho từ vựng" task="Tra từ đã học, xem từ nào đến hạn ôn." />
                 <FolderRow href="/student/listening-errors" Icon={AlertCircle} title="Sổ lỗi nghe" task="Bạn hay nghe sai kiểu nào, luyện lại các câu đó." />
+                {mistakes > 0 && <FolderRow href="/student/mistakes" Icon={RotateCcw} title="Sổ câu sai" task="Làm lại câu hỏi và câu viết em đã làm sai." count={mistakes} unit="câu" />}
               </ul>
             </section>
             <section aria-labelledby="lessons-practice">
@@ -115,13 +122,14 @@ export default function LessonsPage() {
 
 const ROW = 'flex min-h-[64px] w-full cursor-pointer items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-surface-elevated/70';
 
-function FolderRow({ href, onOpen, Icon, title, task, count }: {
+function FolderRow({ href, onOpen, Icon, title, task, count, unit = 'bài' }: {
   href?: string;
   onOpen?: () => void;
   Icon: React.ComponentType<{ className?: string }>;
   title: string;
   task: string;
   count?: number;
+  unit?: string;
 }) {
   const body = (
     <>
@@ -130,7 +138,7 @@ function FolderRow({ href, onOpen, Icon, title, task, count }: {
         <span className="block text-base font-semibold">{title}</span>
         <span className="block text-sm text-secondary-foreground">{task}</span>
       </span>
-      {count !== undefined && <span className="shrink-0 text-sm tabular-nums text-secondary-foreground">{count} bài</span>}
+      {count !== undefined && <span className="shrink-0 text-sm tabular-nums text-secondary-foreground">{count} {unit}</span>}
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </>
   );
