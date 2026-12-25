@@ -37,10 +37,18 @@ export function createYoutubeController(
   let finish: ((reason: ClipEnd) => void) | null = null;
   let broken = false;
 
-  const stop = () => finish?.('stopped');
+  const stop = () => {
+    if (finish) return finish('stopped');
+    // No clip of ours is running, but the learner may have pressed play on the video.
+    try {
+      player.pauseVideo();
+    } catch {
+      /* player already gone */
+    }
+  };
 
   const play = (clip: Clip, rate: number, events: ClipEvents = {}) => {
-    stop();
+    finish?.('stopped');
     if (broken) return void events.onEnd?.('failed');
     let cancelTick: (() => void) | null = null;
     let cancelWait: (() => void) | null = null;
@@ -95,13 +103,29 @@ export function createYoutubeController(
   };
 }
 
-let current: YtController | null = null;
+let current: YtController | 'loading' | null = null;
+let waiting: ((c: YtController | null) => void)[] = [];
 
-/** The embed on the page registers itself here; without one (not loaded yet, no network) the lesson falls back to the device voice. */
-export function setYoutubeController(c: YtController | null) {
+/** The embed on the page registers itself here: 'loading' until its player is ready, null when there is none. */
+export function setYoutubeController(c: YtController | 'loading' | null) {
   current = c;
+  if (c === 'loading') return;
+  waiting.forEach((done) => done(c));
+  waiting = [];
 }
-export const getYoutubeController = () => current;
+export const getYoutubeController = () => (current === 'loading' ? null : current);
+
+/** Waits up to `ms` for a player that is still loading; null means the device voice has to read. */
+export function youtubeReady(ms = 3000): Promise<YtController | null> {
+  if (current !== 'loading') return Promise.resolve(current);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    waiting.push((c) => {
+      clearTimeout(timer);
+      resolve(c);
+    });
+  });
+}
 
 type YtGlobal = { Player: new (el: HTMLElement, opts: unknown) => YtLike & { destroy: () => void } };
 let apiPromise: Promise<YtGlobal> | null = null;

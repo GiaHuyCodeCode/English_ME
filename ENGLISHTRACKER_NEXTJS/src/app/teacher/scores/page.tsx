@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Edit2, Check, X, Trash2, ArrowLeft, Clock, RefreshCw } from 'lucide-react';
 import {
+  getAssignment,
   getSubmissions,
   getDailyTrackings,
   updateSubmissionScore,
@@ -21,6 +22,9 @@ import {
 } from '@/lib/local-store';
 import { formatDurationCompact } from '@/lib/copy';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
+import { WritingMarkDialog } from '@/components/teacher/WritingMarkDialog';
+import { isSpeakingLesson } from '@/lib/writing-grade';
+import { essaysToMark, isEssayAnswer } from '@/lib/writing-marks';
 import { StudentNameLink } from '@/components/teacher/student/StudentNameLink';
 import { ScoreBadge, StudentAvatar } from '@/components/teacher/TeacherShell';
 import { Button } from '@/components/ui/button';
@@ -31,6 +35,12 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 
+const markLabel = (s: Submission) => {
+  const lesson = getAssignment(s.assignmentId, true);
+  const skill = lesson && isSpeakingLesson(lesson) ? 'nói' : 'viết';
+  return essaysToMark(s) ? `Chấm bài ${skill}` : `Xem điểm ${skill}`;
+};
+
 export default function ScoreManagementPage() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -40,6 +50,7 @@ export default function ScoreManagementPage() {
   const [editScore, setEditScore] = useState<string>('');
   const [editDate, setEditDate] = useState<string>('');
   const [isSyncing, setIsSyncing] = useState(false);
+  const [marking, setMarking] = useState<Submission | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     action: () => Promise<void>;
     title: string;
@@ -103,7 +114,7 @@ export default function ScoreManagementPage() {
         (s) => String(s?.studentName || (s as unknown as { student?: string })?.student || '').trim().toLowerCase() === normName
       );
       const totalMs = subs.reduce((sum, s) => sum + (s.durationMs || 0), 0);
-      return { name, totalMs, count: subs.length };
+      return { name, totalMs, count: subs.length, toMark: subs.reduce((sum, s) => sum + essaysToMark(s), 0) };
     })
     .sort((a, b) => b.totalMs - a.totalMs);
 
@@ -183,6 +194,7 @@ export default function ScoreManagementPage() {
                 <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
                   {stat.count} bài · {formatTotalTime(stat.totalMs)}
                 </p>
+                {stat.toMark > 0 && <Badge variant="warning" className="mt-1.5">{stat.toMark} bài chờ chấm</Badge>}
               </div>
             </button>
           );
@@ -288,6 +300,11 @@ export default function ScoreManagementPage() {
                     </div>
                   ) : (
                     <>
+                      {!r.isTracking && (r as Submission).quizAnswers?.some((a) => isEssayAnswer(a) && a.studentAnswer) && (
+                        <Button variant={essaysToMark(r as Submission) ? 'primary' : 'secondary'} size="sm" className="min-h-11" onClick={() => setMarking(r as Submission)}>
+                          {markLabel(r as Submission)}
+                        </Button>
+                      )}
                       <ScoreBadge score={r.score} />
                       <Button
                         variant="ghost"
@@ -333,6 +350,19 @@ export default function ScoreManagementPage() {
           </div>
         )}
       </Card>
+
+      {marking && (
+        <WritingMarkDialog
+          key={marking.id}
+          submission={marking}
+          assignment={getAssignment(marking.assignmentId, true)}
+          onClose={() => setMarking(null)}
+          onSaved={() => {
+            setMarking(null);
+            refreshData();
+          }}
+        />
+      )}
 
       <Dialog
         open={Boolean(confirmDialog)}

@@ -8,6 +8,7 @@ import {
   Headphones,
   FileJson,
   Mic,
+  MessageCircle,
   PenTool,
   Calendar,
   Lightbulb,
@@ -43,7 +44,8 @@ import {
   getGhostPaceConfig,
 } from '@/lib/local-store';
 import { toLocalDateString, toLocal2359ISOString, formatDDMMYYYY, parseCustomDate, getAssignmentTypeLabel, getAssignmentBadgeStyle, cn } from '@/lib/utils';
-import { getDueDateBadge, isFutureAssignment } from '@/lib/quest-map';
+import { countAssignmentItems, getDueDateBadge, isFutureAssignment } from '@/lib/quest-map';
+import { lessonKind } from '@/lib/writing-grade';
 import { useTeacherData } from '@/components/teacher/useTeacherData';
 import { TeacherHeader, ScoreBadge } from '@/components/teacher/TeacherShell';
 import TeacherLockScreen from '@/components/TeacherLockScreen';
@@ -527,7 +529,9 @@ export default function TeacherAssignmentsPage() {
             const dueBadge = a.dueDate ? getDueDateBadge(a) : null;
 
             const countText =
-              a.type === 'vocab_context' || a.type === 'rewrite_vocab'
+              a.type === 'rewrite_vocab' && a.questions?.length
+                ? countAssignmentItems(a).label
+                : a.type === 'vocab_context' || a.type === 'rewrite_vocab'
                 ? `${a.keywords?.length || 0} từ khóa`
                 : a.type === 'multiple_choice'
                   ? `${a.questions?.length || 0} câu hỏi`
@@ -550,7 +554,9 @@ export default function TeacherAssignmentsPage() {
                         ? Mic
                         : a.type === 'grammar'
                           ? FilePdf
-                          : PenTool;
+                          : lessonKind(a) === 'free_speaking'
+                            ? MessageCircle
+                            : PenTool;
 
             const infoBody = (
               <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -562,8 +568,8 @@ export default function TeacherAssignmentsPage() {
                     {a.title}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span className={cn('px-2 py-0.5 rounded-sm border text-xs font-medium', getAssignmentBadgeStyle(a.type))}>
-                      {getAssignmentTypeLabel(a.type)}
+                    <span className={cn('px-2 py-0.5 rounded-sm border text-xs font-medium', getAssignmentBadgeStyle(lessonKind(a)))}>
+                      {getAssignmentTypeLabel(lessonKind(a))}
                     </span>
                     <span className="tabular-nums">{countText}</span>
                     {a.createdAt && (

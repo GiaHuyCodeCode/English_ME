@@ -12,16 +12,19 @@ export function YoutubeEmbed({ videoId, className }: { videoId: string; classNam
     let alive = true;
     let player: (YtLike & { destroy: () => void }) | null = null;
     setProblem(null);
-    setYoutubeController(null);
+    setYoutubeController('loading');
     loadYoutubeApi()
       .then((YT) => {
         if (!alive || !host.current) return;
         const mount = document.createElement('div');
         host.current.replaceChildren(mount);
+        let failed = false;
         let controller: ReturnType<typeof createYoutubeController> | null = null;
         const broken = () => {
           if (!alive) return;
-          controller?.fail();
+          if (controller) controller.fail();
+          else setYoutubeController(null);
+          failed = true;
           setProblem('Video không phát được. Bài này sẽ dùng giọng máy đọc.');
         };
         player = new YT.Player(mount, {
@@ -30,7 +33,7 @@ export function YoutubeEmbed({ videoId, className }: { videoId: string; classNam
           playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: window.location.origin },
           events: {
             onReady: () => {
-              if (!alive || !player) return;
+              if (!alive || !player || failed) return;
               controller = createYoutubeController(player, {
                 every: (fn) => {
                   const id = setInterval(fn, 50);
@@ -48,7 +51,9 @@ export function YoutubeEmbed({ videoId, className }: { videoId: string; classNam
         });
       })
       .catch(() => {
-        if (alive) setProblem('Không tải được trình phát YouTube. Bài này sẽ dùng giọng máy đọc.');
+        if (!alive) return;
+        setYoutubeController(null);
+        setProblem('Không tải được trình phát YouTube. Bài này sẽ dùng giọng máy đọc.');
       });
     return () => {
       alive = false;

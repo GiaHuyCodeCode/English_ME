@@ -6,3 +6,12 @@ export function DeviceVoiceNotice() {
     </p>
   );
 }
+
+/** Nothing was heard. `button` is the one on this screen that plays the sound. */
+export function AudioBlockedNotice({ video, button, note }: { video: boolean; button: string; note?: string }) {
+  return (
+    <p role="status" className="text-xs font-medium text-warning">
+      {video ? `Trình duyệt chưa tự phát video. Bấm nút phát trên video, hoặc bấm ${button}.` : `Trình duyệt chưa phát được âm thanh. Hãy bấm ${button} lần nữa.`} {note}
+    </p>
+  );
+}

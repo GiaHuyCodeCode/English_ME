@@ -5,7 +5,7 @@ export type Clip = { url: string; start: number; end: number; videoId?: string }
 export type ClipEnd = 'ended' | 'stopped' | 'blocked' | 'failed';
 export type ClipEvents = { onStart?: () => void; onEnd?: (reason: ClipEnd) => void };
 
-/** Lesson sentences arrive as an array, as JSON, or (old lessons) as JSON inside JSON. */
+/** Lesson sentences arrive as an array, as JSON, or (old lessons) as JSON inside JSON or as `{ sentences: [...] }`. */
 export function parseSentences(raw: unknown): DictationSentence[] {
   let value = raw;
   for (let i = 0; i < 2 && typeof value === 'string'; i++) {
@@ -15,6 +15,7 @@ export function parseSentences(raw: unknown): DictationSentence[] {
       return [];
     }
   }
+  if (!Array.isArray(value)) value = (value as { sentences?: unknown } | null | undefined)?.sentences;
   return Array.isArray(value) ? (value as DictationSentence[]) : [];
 }
 
@@ -35,13 +36,14 @@ export function sentenceClip(s?: DictationSentence): Clip | null {
 export function wholeClip(sentences: DictationSentence[]): Clip | null {
   const clips = sentences.map(sentenceClip);
   const first = clips[0];
-  // A removed or reordered sentence leaves a hole, and playing straight through would no longer match the text.
+  // In a generated file a removed or reordered sentence leaves a hole, and playing straight through would no longer match the text.
+  // A video has natural pauses and overlaps between sentences, so there only the order matters.
   const continuous = clips.every((c, i) => {
     const prev = clips[i - 1];
-    return c && c.url === first?.url && (!prev || (c.start >= prev.end - 0.01 && c.start - prev.end < 1));
+    return c && c.url === first?.url && (!prev || (c.videoId ? c.start >= prev.start : c.start >= prev.end - 0.01 && c.start - prev.end < 1));
   });
   if (!first || !continuous) return null;
-  return { url: first.url, start: first.start, end: (clips[clips.length - 1] as Clip).end, ...(first.videoId ? { videoId: first.videoId } : {}) };
+  return { url: first.url, start: first.start, end: Math.max(...clips.map((c) => (c as Clip).end)), ...(first.videoId ? { videoId: first.videoId } : {}) };
 }
 
 type MediaElement = Pick<HTMLAudioElement, 'play' | 'pause' | 'src' | 'currentTime' | 'playbackRate'>;

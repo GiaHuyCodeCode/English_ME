@@ -26,7 +26,7 @@ export function shouldEnableAutoSubmit({
     return false;
   }
 
-  if (type === 'multiple_choice' || type === 'dictation') {
+  if (type === 'dictation') {
     return isFinished !== false;
   }
 

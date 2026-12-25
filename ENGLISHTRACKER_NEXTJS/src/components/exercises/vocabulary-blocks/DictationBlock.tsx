@@ -145,7 +145,6 @@ interface DictationBlockProps {
   handleSpeak: (text: string, rate?: number, audioUrl?: string, onEnd?: () => void) => void;
   isSubmitted: boolean;
   isRequirementWorkflow?: boolean;
-  isRepetitionWorkflow?: boolean;
   hudStats?: DictationHudStats | null;
   isTimerPaused?: boolean;
   onSpeakModeChange?: (mode: 'before' | 'after') => void;
@@ -193,7 +192,6 @@ export function DictationBlock({
   handleSpeak,
   isSubmitted,
   isRequirementWorkflow = false,
-  isRepetitionWorkflow = false,
   hudStats,
   isTimerPaused = false,
   onSpeakModeChange,
@@ -1670,7 +1668,6 @@ export function DictationBlock({
           isSubmitted={isSubmitted}
           isTimerPaused={isTimerPaused}
           isRequirementWorkflow={isRequirementWorkflow}
-          isRepetitionWorkflow={isRepetitionWorkflow}
           speakMode={speakMode}
           onSpeakModeChange={onSpeakModeChange}
           battleMode={battleMode}

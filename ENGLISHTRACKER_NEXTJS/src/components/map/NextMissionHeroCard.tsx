@@ -13,6 +13,7 @@ import {
   getQuestHref,
 } from '@/lib/quest-map';
 import { cn } from '@/lib/utils';
+import { lessonKind } from '@/lib/writing-grade';
 import {
   DUE_TONE_CLASSES,
   MissionClassProgressRow,
@@ -37,7 +38,8 @@ export function NextMissionHeroCard({
   totalStudents = 0,
   onStart,
 }: NextMissionHeroCardProps) {
-  const room = getGameTemplate(assignment.type);
+  const kind = lessonKind(assignment);
+  const room = getGameTemplate(kind);
   const { label: itemLabel } = countAssignmentItems(assignment);
   const minutes = estimateDurationMinutes(assignment);
   const dueBadge = getDueDateBadge(assignment);
@@ -66,7 +68,7 @@ export function NextMissionHeroCard({
       <div className={styles.heroBody}>
         <div className={styles.heroInfo}>
           <span className={styles.roomTag}>
-            <MissionRoomIcon type={assignment.type} />
+            <MissionRoomIcon type={kind} />
             <span>{room.label}</span>
           </span>
           <h3 className={styles.heroTitle}>{assignment.title}</h3>

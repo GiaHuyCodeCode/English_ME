@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canonicalVocabCard, lessonsOf, toTypingCard } from '../lib/vocab-card.ts';
+import { blankedSentence, canonicalVocabCard, filledExample, jsonBoxText, lessonsOf, renameSynonyms, toTypingCard } from '../lib/vocab-card.ts';
 
 const NEW = {
   lesson: 49, topic: 'Hospitals', word: 'designate', phonetic: '/ˈdezɪɡneɪt/', pos: 'v',
@@ -75,4 +75,35 @@ test('lessons are listed once each, in order, for the lesson filter', () => {
     { lesson: 25, topic: 'Financial Statements', count: 1 }, { lesson: 49, topic: 'Hospitals', count: 2 },
   ]);
   assert.deepEqual(lessonsOf([{ word: 'x' }]), []);
+});
+
+test('the test shows a sentence that already carries its blank, and still blanks an old one', () => {
+  assert.equal(blankedSentence(canonicalVocabCard(NEW)), NEW.example);
+  assert.equal(blankedSentence({ word: 'consume', meaning: 'x', example: 'It consumes power.' }), 'It ___s power.');
+  assert.equal(blankedSentence({ word: 'go', meaning: 'x', example: 'She went home.' }), '');
+  assert.equal(blankedSentence({ word: 'go', meaning: 'x', example: '' }), '');
+});
+
+test('the learner reads the example with its blank filled in', () => {
+  assert.deepEqual(filledExample(canonicalVocabCard(NEW)), ['The patient ', 'designated', ' her son as the contact person.']);
+  assert.deepEqual(filledExample({ word: 'go', meaning: 'x', example: 'She went home.' }), ['She went home.', '', '']);
+});
+
+test('synonym notes follow a renamed synonym and leave with a removed one', () => {
+  const card = canonicalVocabCard(NEW);
+  const renamed = renameSynonyms(card, ['assign', 'name']);
+  assert.deepEqual(renamed.synonyms, ['assign', 'name']);
+  assert.deepEqual(renamed.detail.synonym_notes, { assign: 'trao chức vụ', name: 'nêu tên' });
+  assert.equal(renamed.detail.trap, card.detail.trap);
+  assert.deepEqual(renameSynonyms(card, ['name']).detail.synonym_notes, { name: 'nêu tên' });
+  assert.deepEqual(renameSynonyms(card, ['pick', 'appoint', 'name']).detail.synonym_notes, card.detail.synonym_notes);
+  assert.equal(renameSynonyms(card, []).detail.synonym_notes, undefined);
+  assert.deepEqual(renameSynonyms({ synonyms: ['a'] }, ['b']), { synonyms: ['b'] });
+});
+
+test('the JSON box holds the cards as edited, and stays empty for an old lesson it could not take back', () => {
+  const edited = { ...canonicalVocabCard({ ...NEW, id: 'x' }), meaning: 'nghĩa mới' };
+  assert.deepEqual(JSON.parse(jsonBoxText([edited])).map(canonicalVocabCard), [edited]);
+  assert.equal(jsonBoxText([edited, { word: 'old', meaning: 'x', synonyms: [], example: '' }]), '');
+  assert.equal(jsonBoxText([]), '');
 });

@@ -12,11 +12,12 @@ import {
   Headphones,
   Layers,
   ListChecks,
+  MessageCircle,
   Mic,
   PenTool,
   RefreshCw,
 } from 'lucide-react';
-import type { Assignment, AssignmentClassProgress, AssignmentType } from '@/lib/types';
+import type { Assignment, AssignmentClassProgress, LessonKind } from '@/lib/types';
 import {
   countAssignmentItems,
   estimateDurationMinutes,
@@ -29,9 +30,10 @@ import {
   type MissionStatus,
 } from '@/lib/quest-map';
 import { cn } from '@/lib/utils';
+import { lessonKind } from '@/lib/writing-grade';
 import styles from './QuestLobby.module.css';
 
-export function MissionRoomIcon({ type, className }: { type: AssignmentType; className?: string }) {
+export function MissionRoomIcon({ type, className }: { type: LessonKind; className?: string }) {
   const props = { className: cn('h-4 w-4 shrink-0', className), 'aria-hidden': true as const };
   switch (type) {
     case 'multiple_choice':
@@ -50,6 +52,8 @@ export function MissionRoomIcon({ type, className }: { type: AssignmentType; cla
       return <Headphones {...props} />;
     case 'shadowing':
       return <Mic {...props} />;
+    case 'free_speaking':
+      return <MessageCircle {...props} />;
     default:
       return <BookOpen {...props} />;
   }
@@ -134,7 +138,8 @@ export function MissionCard({
 }: MissionCardProps) {
   const online = useOnlineStatus();
   const locked = getPracticeAvailability(assignment.type, online) === 'needs-network';
-  const room = getGameTemplate(assignment.type);
+  const kind = lessonKind(assignment);
+  const room = getGameTemplate(kind);
   const { label: itemLabel } = countAssignmentItems(assignment);
   const minutes = estimateDurationMinutes(assignment);
   const dueBadge = getDueDateBadge(assignment);
@@ -150,7 +155,7 @@ export function MissionCard({
     <article className={styles.missionCard}>
       <div className={styles.missionCardTop}>
         <span className={styles.roomTag}>
-          <MissionRoomIcon type={assignment.type} />
+          <MissionRoomIcon type={kind} />
           <span>{room.label}</span>
         </span>
         <span className={cn(styles.statusPill, STATUS_TONE_CLASSES[status])}>

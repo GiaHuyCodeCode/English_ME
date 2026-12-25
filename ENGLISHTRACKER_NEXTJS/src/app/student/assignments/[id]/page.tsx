@@ -3,7 +3,7 @@
 import { CoinsEarned } from '@/components/gacha/CoinsEarned';
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Info, Compass, Trophy } from 'lucide-react';
+import { Compass, Trophy } from 'lucide-react';
 import {
   getAssignment,
   getStudentSubmission,
@@ -25,7 +25,8 @@ import {
   safeLocalStorageGet,
   safeLocalStorageSet,
 } from '@/lib/local-store';
-import { clearAssignmentDraft } from '@/lib/draft-store';
+import { quizAnswerMatches } from '@/lib/quiz-json';
+import { clearAssignmentDraft, clearDraftText } from '@/lib/draft-store';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getPracticeAvailability, NEEDS_NETWORK_LABEL } from '@/lib/offline';
 import { isAssignmentVisibleToStudent } from '@/lib/quest-map';
@@ -34,10 +35,17 @@ import { MultipleChoiceExercise } from '@/components/exercises/MultipleChoiceExe
 import { PostSubmitLeaderboardPanel } from '@/components/ui/PostSubmitLeaderboardPanel';
 import { RaceTrackLeaderboard } from '@/components/ui/RaceTrackLeaderboard';
 import { RewriteVocabExercise } from '@/components/exercises/RewriteVocabExercise';
+import { VocabularyStart } from '@/components/exercises/vocabulary-blocks/VocabularyStart';
+import { WritingExercise, writingDraftId } from '@/components/exercises/WritingExercise';
+import { WritingReview } from '@/components/exercises/WritingReview';
+import { gradeContext, gradeKeywords, gradeWriting, hasEssay, isWritingTasks, lessonKind, type WritingAnswer } from '@/lib/writing-grade';
+import { LEGACY_REWRITE_PROMPT } from '@/lib/writing-json';
 import { VocabularyExercise, type VocabularySubmissionSession } from '@/components/exercises/VocabularyExercise';
 import { BffRequestError } from '@/lib/api-client';
 import { generateUUID } from '@/lib/utils';
+import { createSubmitKey } from '@/lib/submit-key';
 import { GrammarPdfExercise } from '@/components/exercises/GrammarPdfExercise';
+import { PracticeNotice } from '@/components/ui/PracticeNotice';
 import { ExerciseTimer } from '@/components/ui/ExerciseTimer';
 import { StudentPickerModal } from '@/components/ui/StudentPickerModal';
 import { Button } from '@/components/ui/button';
@@ -85,11 +93,6 @@ function ExercisePageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const id = params.id as string;
-  const rawMode = searchParams.get('mode');
-  const initialMode: 'flashcard' | 'synonym' | 'test' | 'dictation' | 'game_match' =
-    rawMode === 'synonym' || rawMode === 'test' || rawMode === 'dictation' || rawMode === 'game_match'
-      ? rawMode
-      : 'dictation';
   const isPractice = searchParams.get('practice') === 'true';
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
@@ -105,19 +108,23 @@ function ExercisePageContent() {
   const [pendingOverrides, setPendingOverrides] = useState<string[] | undefined>(undefined);
   const [currentStudent, setCurrentStudent] = useState<string | null>(null);
   const [attemptKey, setAttemptKey] = useState(0);
+  const [typingStarted, setTypingStarted] = useState(false);
   const [leaderboard, setLeaderboard] = useState<AssignmentLeaderboardResponse | null>(null);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
+  const [submitKey] = useState(() => createSubmitKey(generateUUID));
   const online = useOnlineStatus();
   // Decided once when the exercise opens, so a brief Wi-Fi drop mid-exercise never replaces it (answers would be lost).
   const blockedAtOpenRef = useRef<boolean | null>(null);
 
   const handleSavedSubmission = (sub: Submission) => {
+    submitKey.reset();
     setResult(sub);
     if (!isPractice) {
       const targetStudent = sub.studentName || currentStudent;
       if (targetStudent) clearAssignmentDraft(id, targetStudent);
-      setShowLeaderboardModal(true);
+      // An essay is not a race: the learner goes straight to the self-check, and no verdict covers it.
+      setShowLeaderboardModal(!(assignment && hasEssay(assignment)));
       void fetchAssignmentLeaderboard(id).then(setLeaderboard).catch(() => {});
     }
   };
@@ -213,9 +220,9 @@ function ExercisePageContent() {
     else setShowModal(true);
   };
 
-  const handleRewriteSubmit = (studentText: string) => {
-    setPendingAnswers(studentText);
-    if (currentStudent) void doSubmitRewrite(currentStudent, studentText);
+  const handleRewriteSubmit = (answer: string | WritingAnswer[]) => {
+    setPendingAnswers(answer);
+    if (currentStudent) void doSubmitRewrite(currentStudent, answer);
     else setShowModal(true);
   };
 
@@ -243,12 +250,28 @@ function ExercisePageContent() {
     safeLocalStorageSet('et_current_student', name);
     setCurrentStudent(name);
     try {
+      if (isPractice) {
+        const list = answers as { word: string; studentAnswer: string }[];
+        setResult({
+          id: 'mock-practice-' + Date.now(),
+          assignmentId: id,
+          assignmentTitle: assignment?.title || '',
+          studentName: name,
+          assignmentType: 'vocab_context',
+          ...gradeContext(assignment?.keywords ?? [], Object.fromEntries(list.map((a) => [a.word, a.studentAnswer])), overriddenWords),
+          submittedAt: new Date().toISOString(),
+          durationMs: Date.now() - startTimeRef.current,
+        });
+        return;
+      }
+
       const sub = await submitVocab({
         assignmentId: id,
         studentName: name,
         answers: answers as { word: string; studentAnswer: string }[],
         overriddenWords,
         durationMs: Date.now() - startTimeRef.current,
+        idempotencyKey: submitKey.keyFor([answers, overriddenWords]),
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
@@ -343,7 +366,7 @@ function ExercisePageContent() {
         const quizAnswersMap = questions.map((q) => {
           const studentObj = quizAnsList.find((a) => a.questionId === q.id);
           const stAns = studentObj ? studentObj.studentAnswer : '';
-          const isCorrect = Boolean(q.answer && stAns && q.answer.trim().toUpperCase() === stAns.trim().toUpperCase());
+          const isCorrect = quizAnswerMatches(q, stAns);
           return {
             questionId: q.id,
             studentAnswer: stAns,
@@ -374,6 +397,7 @@ function ExercisePageContent() {
         studentName: name,
         answers: answers as { questionId: number; studentAnswer: string }[],
         durationMs: Date.now() - startTimeRef.current,
+        idempotencyKey: submitKey.keyFor(answers),
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
@@ -388,7 +412,10 @@ function ExercisePageContent() {
     }
   };
 
-  const doSubmitRewrite = async (name: string, studentText: unknown) => {
+  /** The clock of a written essay runs on after a failed save, so its time is no sign of another answer. */
+  const isSpoken = (id: string | number) => Boolean(assignment?.questions?.find((q) => String(q.id) === String(id))?.essay?.speak);
+
+  const doSubmitRewrite = async (name: string, answer: string | WritingAnswer[]) => {
     playAttackSfx();
     setIsSubmitting(true);
     setSubmitError(null);
@@ -403,24 +430,22 @@ function ExercisePageContent() {
           assignmentTitle: assignment?.title || '',
           studentName: name,
           assignmentType: 'rewrite_vocab',
-          score: 100,
-          rewriteAnswers: {
-            studentText: studentText as string,
-            foundKeywords: [],
-            missingKeywords: [],
-          },
+          ...(typeof answer === 'string' ? gradeKeywords(assignment?.keywords ?? [], answer) : gradeWriting(assignment?.questions ?? [], answer)),
           submittedAt: new Date().toISOString(),
           durationMs: Date.now() - startTimeRef.current,
         });
+        clearDraftText(writingDraftId(id, true), name);
         return;
       }
 
       const sub = await submitRewrite({
         assignmentId: id,
         studentName: name,
-        studentText: studentText as string,
+        answer,
         durationMs: Date.now() - startTimeRef.current,
+        idempotencyKey: submitKey.keyFor(typeof answer === 'string' ? answer : answer.map((a) => (isSpoken(a.questionId) ? a : { ...a, seconds: undefined }))),
       });
+      clearDraftText(writingDraftId(id, false), name);
       handleSavedSubmission(sub);
     } catch (err: any) {
       if (err instanceof BffRequestError && err.code === 'HERO_REQUIRED') {
@@ -428,7 +453,7 @@ function ExercisePageContent() {
         router.replace(buildHeroGateRedirect(currentPath));
         return;
       }
-      setSubmitError(err?.message || 'Không thể nộp bài viết câu. Vui lòng thử lại.');
+      setSubmitError(err?.message || 'Không thể nộp bài. Vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
     }
@@ -468,6 +493,7 @@ function ExercisePageContent() {
         assignmentId: id,
         studentName: name,
         durationMs: Date.now() - startTimeRef.current,
+        idempotencyKey: submitKey.keyFor('pdf'),
       });
       handleSavedSubmission(sub);
     } catch (err: any) {
@@ -488,7 +514,7 @@ function ExercisePageContent() {
     else if (assignment?.type === 'vocabulary' || assignment?.type === 'repetition') {
       if (pendingVocabulary) void doSubmitVocabulary(name, pendingVocabulary);
     } else if (assignment?.type === 'grammar') void doSubmitPdf(name);
-    else void doSubmitRewrite(name, pendingAnswers);
+    else void doSubmitRewrite(name, pendingAnswers as string | WritingAnswer[]);
   };
 
   if (notFound) {
@@ -539,9 +565,18 @@ function ExercisePageContent() {
   }
 
   const displayResult = result || (!isPractice ? existingResult : null);
+  const isEssayLesson = hasEssay(assignment);
   const isReview = !isPractice && !!existingResult && !result;
 
+  // The exercise mounts only once typing starts, so its session and clock never count the time spent on the cards.
+  const startTyping = () => {
+    startTimeRef.current = Date.now();
+    setTypingStarted(true);
+  };
+
   const handleReplayStage = () => {
+    submitKey.reset();
+    setTypingStarted(true);
     setResult(null);
     setExistingResult(null);
     setSubmitError(null);
@@ -557,6 +592,7 @@ function ExercisePageContent() {
     (assignment.type === 'rewrite_vocab' && Boolean(assignment.keywords?.length)) ||
     ((assignment.type === 'vocabulary' || assignment.type === 'repetition') && Boolean(assignment.vocabCards?.length)) ||
     assignment.type === 'grammar';
+  const choosingStart = assignment.type === 'vocabulary' && hasValidContent && !typingStarted && !isPractice && !displayResult;
 
   return (
     <>
@@ -564,14 +600,15 @@ function ExercisePageContent() {
 
       <GameStageShell
         title={assignment.title}
-        assignmentType={assignment.type}
+        assignmentType={lessonKind(assignment)}
         studentName={currentStudent}
         isPractice={isPractice}
         resultScore={displayResult ? displayResult.score : null}
+        scoreLabel={isEssayLesson ? 'Điểm hoàn thành' : undefined}
         errorMessage={submitError}
         onRetry={handleReplayStage}
         backHref="/"
-        compactMobileBattle={!result && !isReview && (assignment.type === 'vocabulary' || assignment.type === 'repetition')}
+        compactMobileBattle={!result && !isReview && !choosingStart && (assignment.type === 'vocabulary' || assignment.type === 'repetition')}
       >
         <div className="space-y-6">
           {submitError && vocabularyReload && (
@@ -589,10 +626,7 @@ function ExercisePageContent() {
           )}
 
           {isPractice && !result && (
-            <p className="flex items-start gap-2 text-sm text-secondary-foreground">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              Chế độ luyện tập tự do: kết quả hiển thị ngay nhưng không ghi vào bảng điểm chính thức.
-            </p>
+            <PracticeNotice />
           )}
 
           {!hasValidContent ? (
@@ -628,6 +662,7 @@ function ExercisePageContent() {
                   studentName={currentStudent || undefined}
                   isPracticeOnly={isPractice}
                   questions={assignment.questions}
+                  passage={assignment.passage || undefined}
                   onSubmit={handleQuizSubmit}
                   isSubmitting={isSubmitting}
                   result={displayResult?.quizAnswers}
@@ -638,16 +673,35 @@ function ExercisePageContent() {
                 />
               )}
 
-              {assignment.type === 'rewrite_vocab' && assignment.keywords && (
+              {assignment.type === 'rewrite_vocab' && isWritingTasks(assignment, displayResult) && (
+                displayResult ? (
+                  <WritingReview
+                    questions={assignment.questions ?? []}
+                    answers={displayResult.quizAnswers}
+                    details={displayResult.details}
+                    feedback={displayResult.feedback}
+                    hideTyped={!Number(displayResult.durationMs)}
+                  />
+                ) : (
+                  <WritingExercise
+                    key={`wt-${id}-${attemptKey}`}
+                    assignmentId={id}
+                    studentName={currentStudent || undefined}
+                    isPracticeOnly={isPractice}
+                    questions={assignment.questions ?? []}
+                    onSubmit={handleRewriteSubmit}
+                    isSubmitting={isSubmitting}
+                  />
+                )
+              )}
+
+              {assignment.type === 'rewrite_vocab' && !isWritingTasks(assignment, displayResult) && assignment.keywords && (
                 <RewriteVocabExercise
                   key={`rw-${id}-${attemptKey}`}
                   assignmentId={id}
                   studentName={currentStudent || undefined}
                   isPracticeOnly={isPractice}
-                  passage={
-                    assignment.passage ||
-                    'Viết một đoạn văn ngắn bằng tiếng Việt, có sử dụng các từ khóa tiếng Anh dưới đây.'
-                  }
+                  passage={assignment.passage || LEGACY_REWRITE_PROMPT}
                   keywords={assignment.keywords}
                   onSubmit={handleRewriteSubmit}
                   isSubmitting={isSubmitting}
@@ -656,7 +710,11 @@ function ExercisePageContent() {
                 />
               )}
 
-              {(assignment.type === 'vocabulary' || assignment.type === 'repetition') && assignment.vocabCards && (
+              {choosingStart && assignment.vocabCards && (
+                <VocabularyStart vocabCards={assignment.vocabCards} onStart={startTyping} />
+              )}
+
+              {!choosingStart && (assignment.type === 'vocabulary' || assignment.type === 'repetition') && assignment.vocabCards && (
                 <VocabularyExercise
                   key={`voc-${id}-${attemptKey}`}
                   vocabCards={assignment.vocabCards}
@@ -670,10 +728,7 @@ function ExercisePageContent() {
                   result={displayResult?.vocabAnswers}
                   score={displayResult?.score}
                   durationMs={displayResult?.durationMs}
-                  initialMode={initialMode}
-                  isRequirementWorkflow={assignment.type === 'vocabulary' || assignment.type === 'repetition'}
-                  isRepetitionWorkflow={false}
-                  hideTabs={assignment.type === 'vocabulary' || assignment.type === 'repetition'}
+                  isRequirementWorkflow
                   allSubmissions={getSubmissions().filter((s) => s.assignmentId === id)}
                 />
               )}
@@ -698,7 +753,7 @@ function ExercisePageContent() {
               submissions={getSubmissions().filter((s) => s.assignmentId === id)}
               leaderboard={leaderboard}
               currentStudentName={currentStudent || undefined}
-              action={!isPractice && (
+              action={!isPractice && !isEssayLesson && (
                 <Button type="button" variant="secondary" onClick={() => setShowLeaderboardModal(true)} className="min-h-[44px]">
                   <Trophy className="h-4 w-4 text-warning" aria-hidden="true" />
                   Xem bảng xếp hạng lớp

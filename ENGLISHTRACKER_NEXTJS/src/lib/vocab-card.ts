@@ -116,6 +116,39 @@ export function toTypingCard(card: Pick<VocabCard, 'word' | 'meaning'> & Partial
   };
 }
 
+/** The example as [before, answer, after]; all of it in the first part when it has no blank to fill. */
+export function filledExample(card: Parameters<typeof toTypingCard>[0]): [string, string, string] {
+  const { sentence, answer } = toTypingCard(card);
+  return sentence.length > 1 ? [sentence[0], answer, sentence[1]] : [sentence[0], '', ''];
+}
+
+/** The example as a question: with its own blank, or with the word blanked out; '' when it would hide nothing. */
+export function blankedSentence(card: Pick<VocabCard, 'word'> & Partial<VocabCard>): string {
+  const example = text(card.example);
+  if (/_{2,}/.test(example)) return example;
+  const blanked = example.replace(new RegExp(card.word.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '___');
+  return blanked === example ? '' : blanked;
+}
+
+/** New synonyms for a card. A note stays with its synonym, and follows one renamed in place. */
+export function renameSynonyms(card: Pick<VocabCard, 'synonyms' | 'detail'>, names: string[]): Pick<VocabCard, 'synonyms' | 'detail'> {
+  if (!card.detail) return { synonyms: names };
+  const before = card.synonyms ?? [];
+  const notes: Record<string, string> = {};
+  names.forEach((name, i) => {
+    const source = before.includes(name) ? name : names.includes(before[i]) ? '' : before[i];
+    const note = card.detail?.synonym_notes?.[source];
+    if (note) notes[name] = note;
+  });
+  const { synonym_notes: _old, ...detail } = card.detail;
+  return { synonyms: names, detail: Object.keys(notes).length ? { ...detail, synonym_notes: notes } : detail };
+}
+
+/** What the teacher's JSON box shows for these cards. Empty for the old format, which could not be pasted back. */
+export function jsonBoxText(cards: Pick<VocabCard, 'detail'>[]): string {
+  return cards.length > 0 && cards.every((card) => card.detail) ? JSON.stringify(cards, null, 2) : '';
+}
+
 /** The lessons found in a pasted list, so a teacher can keep one of them. */
 export function lessonsOf(cards: Pick<VocabCard, 'detail'>[]) {
   const lessons = new Map<number, { lesson: number; topic: string; count: number }>();

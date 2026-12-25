@@ -1,0 +1,64 @@
+{
+  "sentences": [
+    { "typed": "I wake up at six", "answer": "I wake up at six.", "accuracy": 100 },
+    { "typed": "  i WAKE   up at six!! ", "answer": "I wake up at six.", "accuracy": 100 },
+    { "typed": "I wake up at 6.", "answer": "I wake up at six.", "accuracy": 100 },
+    { "typed": "I’m late", "answer": "I am late.", "accuracy": 100 },
+    { "typed": "He's tall and she isn't", "answer": "He is tall, and she is not.", "accuracy": 100 },
+    { "typed": "I can't go", "answer": "I cannot go.", "accuracy": 100 },
+    { "typed": "We won't stop", "answer": "We will not stop.", "accuracy": 100 },
+    { "typed": "Mai's a well-known cook", "answer": "Mai's a well known cook", "accuracy": 100 },
+    { "typed": "I get up at six", "answer": "I wake up at six.", "accept": ["I get up at six."], "accuracy": 100, "model": "I get up at six." },
+    { "typed": "I get at six", "answer": "I wake up at six.", "accept": ["I get up at six."], "accuracy": 80, "model": "I get up at six." },
+    { "typed": "I wake at six", "answer": "I wake up at six.", "accuracy": 80 },
+    { "typed": "I wake up at at six", "answer": "I wake up at six.", "accuracy": 83 },
+    { "typed": "six", "answer": "I wake up at six.", "accuracy": 20 },
+    { "typed": "going there", "answer": "I wake up.", "accuracy": 0 },
+    { "typed": "", "answer": "I wake up.", "accuracy": 0 },
+    { "typed": "?!", "answer": "I wake up.", "accuracy": 0 }
+  ],
+  "exact": [
+    { "typed": "she has seen it", "answer": "She has seen it.", "ok": true },
+    { "typed": "She’s seen it.", "answer": "She has seen it.", "ok": true },
+    { "typed": "She's late.", "answer": "She is late.", "ok": true },
+    { "typed": "He's gone and she's here.", "answer": "He has gone and she is here.", "ok": true },
+    { "typed": "She's a cat.", "answer": "She has a cat.", "ok": false },
+    { "typed": "She have seen it.", "answer": "She has seen it.", "ok": false },
+    { "typed": "She has seen", "answer": "She has seen it.", "ok": false },
+    { "typed": "He hasn't gone", "answer": "He has not gone.", "ok": true },
+    { "typed": "It's lost its tail", "answer": "It has lost its tail.", "ok": true },
+    { "typed": "It has lost it's tail", "answer": "It has lost its tail.", "ok": false },
+    { "typed": "Yesterday, I went home.", "answer": "I went home yesterday.", "accept": ["Yesterday I went home."], "ok": true },
+    { "typed": "home I went yesterday", "answer": "I went home yesterday.", "accept": ["Yesterday I went home."], "ok": false },
+    { "typed": "", "answer": "I went home.", "ok": false }
+  ],
+  "keywords": [
+    { "text": "This is good.", "word": "go", "found": false },
+    { "text": "Let's GO!", "word": "go", "found": true },
+    { "text": "I wake up late.", "word": "Wake up", "found": true },
+    { "text": "I wake him up.", "word": "wake up", "found": false },
+    { "text": "C++ is fun", "word": "c++", "found": true }
+  ],
+  "essays": [
+    { "text": "", "minWords": 10, "count": 0, "accuracy": 0 },
+    { "text": " - ... ", "count": 0, "accuracy": 0 },
+    { "text": "A well-known  man\ndoesn't run.", "count": 5, "accuracy": 100 },
+    { "text": "one two three", "minWords": 10, "count": 3, "accuracy": 30 },
+    { "text": "one two three four", "minWords": 3, "count": 4, "accuracy": 100 },
+    { "text": "A woman is carrying two boxes.", "words": ["woman", "carry"], "count": 6, "accuracy": 100 },
+    { "text": "He carries it, making them stop. She stopped.", "words": ["carry", "make", "stop"], "count": 8, "accuracy": 100 },
+    { "text": "That is a good box.", "words": ["go", "box"], "count": 5, "accuracy": 50 },
+    { "text": "one two three", "minWords": 10, "words": ["three"], "count": 3, "accuracy": 65 },
+    { "text": "", "speak": 120, "seconds": 60, "count": 0, "accuracy": 100 },
+    { "text": "I like her.", "speak": 120, "seconds": 45, "count": 3, "accuracy": 75 },
+    { "text": "I like her.", "speak": 15, "seconds": 1, "count": 3, "accuracy": 13 },
+    { "text": "I like her.", "speak": 45, "count": 3, "accuracy": 0 }
+  ],
+  "bands": [[6, 6.0], [6.125, 6.0], [6.25, 6.5], [6.375, 6.5], [6.5, 6.5], [6.625, 6.5], [6.75, 7.0], [6.875, 7.0], [9, 9.0]],
+  "meanings": [
+    { "typed": "vui", "answer": "hạnh phúc", "accept": ["vui"], "ok": true },
+    { "typed": "Hạnh Phúc ", "answer": "hạnh phúc", "accept": ["vui"], "ok": true },
+    { "typed": "buồn", "answer": "hạnh phúc", "accept": ["vui"], "ok": false },
+    { "typed": " ", "answer": "hạnh phúc", "accept": ["vui"], "ok": false }
+  ]
+}
