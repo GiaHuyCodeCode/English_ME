@@ -625,4 +625,13 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   yorhaBladeFinish: at(0, false, 0, 103),
   yorhaBladeStar1: at(0, false, 0, 136),
   yorhaBladeStrike: at(0, false, 0, 74),
+  electroArchonFinish: at(0, false, 0, 159),
+  electroArchonStar1: at(0, false, 0, 101),
+  electroArchonStrike: at(0, false, 0, 67),
+  stoneEmpressFinish: at(0, false, 0, 115),
+  stoneEmpressStar1: at(0, false, 0, 68),
+  stoneEmpressStrike: at(0, false, 0, 57),
+  stormNavigatorFinish: at(0, false, 0, 99),
+  stormNavigatorStar1: at(0, false, 0, 113),
+  stormNavigatorStrike: at(0, false, 0, 102),
 };

@@ -428,13 +428,13 @@ export const WAVE_E_B: Readonly<Record<string, HeroIdentityData>> = {
     source: { work: 'Genshin Impact', character: 'Raiden Shogun' },
     techniques: [
       t('slashFlat', 'PURPLE HEM!', c('crescentWave'), c('electroArchonMark')),
-      t('thrust', 'NAGINATA REACH!', c('spearStreak'), c('electroArchonMark')),
+      t('thrust', 'NAGINATA REACH!', c('electroArchonStrike', { opts: { dance: 'naginata' } }), c('electroArchonMark')),
       t('slashUp', 'SAKURA AND STATIC!', c('cherryBlossoms', { layer: 'back', at: 'floor' }), c('electroArchonMark')),
       t('launcher', 'SHRINE STORM!', c('lightningStrike'), c('electroArchonMark')),
       t('rushJab', 'ONE STEP, NO SOUND!', c('thunderclapFlash'), c('electroArchonMark')),
-      t('diveSlam', 'PLAIN OF THUNDER!', c('zapHit'), c('electroArchonMark')),
+      t('diveSlam', 'PLAIN OF THUNDER!', c('electroArchonStrike', { opts: { dance: 'plain' } }), c('electroArchonMark')),
     ],
-    finisher: fin('DESSERT DECREE!', c('thunderclap'), c('swordSlash'), c('electroArchonMark', { opts: { grow: 1 } })),
+    finisher: fin('DESSERT DECREE!', c('electroArchonFinish'), c('electroArchonMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('slashDown', 'SWORD FROM THE CHEST!', c('heavyCleave'), c('electroArchonMark')),
