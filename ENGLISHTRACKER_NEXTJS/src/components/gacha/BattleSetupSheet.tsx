@@ -1,19 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dices, UserRound } from 'lucide-react';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { HERO_CATALOG } from '@/lib/gacha/catalog';
 import type { GachaCard } from '@/lib/gacha/api';
 import type { PlayStyle } from '@/lib/gacha/play-style';
+import { CHEST_SORT_HINT, heroDisplayName, isLegendaryHero, sortHeroCards } from '@/lib/gacha/chest-sort';
 import { HeroSprite } from './HeroSprite';
 import { MODES } from '@/components/exercises/vocabulary-blocks/BattleModeSwitch';
 import { readBattleMode, type BattleMode } from '@/components/exercises/vocabulary-blocks/battle-mode';
 import { FormCrest } from './FormMark';
-
-const NAME_BY_ID = new Map(HERO_CATALOG.map((h) => [h.id, h.name]));
+import { HeroMpBar } from './HeroMpBar';
 
 interface Props {
   open: boolean;
@@ -60,8 +59,9 @@ export function BattleSetupSheet({ open, style, chest, onClose, onConfirm, confi
     setFixed(style.fixedHeroId);
   }, [open, style]);
 
-  const empty = chest.length === 0;
-  const chosen = chest.find((c) => c.heroId === fixed)?.heroId ?? chest[0]?.heroId;
+  const sortedChest = useMemo(() => sortHeroCards(chest), [chest]);
+  const empty = sortedChest.length === 0;
+  const chosen = sortedChest.find((c) => c.heroId === fixed)?.heroId ?? sortedChest[0]?.heroId;
 
   const confirm = () => {
     const styleMode = mode === 'cinematic' ? 'CINEMATIC' : 'NORMAL';
@@ -102,28 +102,45 @@ export function BattleSetupSheet({ open, style, chest, onClose, onConfirm, confi
         )}
 
         {!empty && hero === 'FIXED' && mode !== 'simple' && (
-          <ul aria-label="Hero trong rương" className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
-            {chest.map((card) => {
-              const name = NAME_BY_ID.get(card.heroId as never) ?? card.heroId;
-              return (
-                <li key={card.heroId}>
-                  <button
-                    type="button"
-                    aria-pressed={card.heroId === chosen}
-                    onClick={() => setFixed(card.heroId)}
-                    className={cn(
-                      'flex w-full cursor-pointer flex-col items-center gap-0.5 rounded-md border px-2 pb-2 pt-1 text-center text-sm transition-colors',
-                      card.heroId === chosen ? 'border-primary bg-primary/10' : 'border-border hover:border-border-strong',
-                    )}
-                  >
-                    <HeroSprite heroId={card.heroId} form={card.star} scale={1.75} label={name} />
-                    <span className="block w-full truncate text-xs font-semibold text-foreground">{name}</span>
-                    <FormCrest star={card.star} size={22} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">{CHEST_SORT_HINT}</p>
+            <ul aria-label="Hero trong rương" className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+              {sortedChest.map((card) => {
+                const name = heroDisplayName(card.heroId);
+                const legendary = isLegendaryHero(card.heroId);
+                const selected = card.heroId === chosen;
+                return (
+                  <li key={card.heroId}>
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setFixed(card.heroId)}
+                      className={cn(
+                        'flex h-full w-full cursor-pointer flex-col items-center justify-between gap-0.5 rounded-md border px-2 pb-2 pt-1.5 text-center text-sm transition-colors',
+                        selected && legendary
+                          ? 'border-primary bg-primary/10 ring-1 ring-amber-500/60'
+                          : selected
+                            ? 'border-primary bg-primary/10'
+                            : legendary
+                              ? 'border-amber-500/80 bg-amber-50/70 hover:border-amber-600'
+                              : 'border-border hover:border-border-strong',
+                      )}
+                    >
+                      {legendary && (
+                        <span className="mb-0.5 inline-flex items-center rounded border border-amber-400/70 bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold leading-none text-amber-900">
+                          ★ Huyền thoại
+                        </span>
+                      )}
+                      <HeroSprite heroId={card.heroId} form={card.star} scale={1.75} label={name} />
+                      <span className="block w-full truncate text-xs font-semibold text-foreground">{name}</span>
+                      <FormCrest star={card.star} size={22} />
+                      <HeroMpBar star={card.star} mp={card.mp} tone="surface" className="mt-1 w-full" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
       </div>
     </Dialog>

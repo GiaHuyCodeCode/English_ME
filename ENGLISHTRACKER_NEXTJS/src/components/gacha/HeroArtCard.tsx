@@ -76,6 +76,11 @@ export function HeroArtCard({ hero, star, chip, variant, onClick, className = ''
         <span className="shrink-0"><FormCrest star={star} size={30} /></span>
       </span>
       <span className="absolute inset-x-2.5 bottom-2 block text-left text-white">
+        {hero.legendary && (
+          <span className="mb-1 inline-flex items-center rounded bg-[#ffd24a] px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-[#1a1200] shadow-sm">
+            ★ Huyền thoại
+          </span>
+        )}
         <span className="block truncate text-[13px] font-bold leading-tight">{cardName(hero.name)}</span>
         <span className="mb-1 block truncate text-[11px] leading-tight text-white/85">{cardWork(hero.work)}</span>
         <span className="flex items-center justify-between gap-2">
