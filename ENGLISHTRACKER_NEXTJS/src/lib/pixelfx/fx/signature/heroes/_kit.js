@@ -243,11 +243,12 @@ export function move(name, { is, d = 0.8, front, back, tell }, seed) {
  */
 export function pictures(strike, list) {
   const by = strike.meta.desc;
-  const stroke = strike.draw, d = strike.meta.duration;
+  const stroke = strike.draw, under = strike.drawBack, d = strike.meta.duration;
   const shown = (side) => sig(strike.meta.name, by, { d }, run((o) => list[o.dance]?.[side](o))).draw;
   const front = shown("front"), back = shown("back");
   strike.meta.dances = [...new Set([...(strike.meta.dances ?? []), ...Object.keys(list)])];
   Object.assign(strike.meta, { size: [220, 170], origin: [110, 106] });
   strike.draw = (pp, t, o) => (list[o.dance] ? front : stroke)(pp, t, o);
-  strike.drawBack = (pp, t, o) => { if (list[o.dance]) back(pp, t, o); };
+  // A blow from an earlier list keeps the layer it had behind the target.
+  strike.drawBack = (pp, t, o) => (list[o.dance] ? back : under)?.(pp, t, o);
 }
