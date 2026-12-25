@@ -41,7 +41,7 @@ export const PICTURES = {
     // Blazing Universe: half a sun brought down overhead.
     universe: {
       back: () => { const g = up(IN - 0.02, IN + 0.06, 0.6, 0.88); F(g, () => { for (let i = 0; i < 9; i++) { const x = (i - 4) * 15; tongue(x, 26, (46 - abs(i - 4) * 7) * (0.8 + 0.2 * sin(u * 26 + i)), 9, (i - 4) * 0.08); } }); ring(IN, 0, 25, 70, X.orange, 6, 0.24); },
-      front: () => { const g = si(0.04, IN); F(out(0.44, 0.68), () => fireArc((k) => { const an = -2.9 + 3.4 * k; return [-6 + cos(an) * 46, -6 + sin(an) * 50]; }, 22 * out(0.32, 0.6), s(0.24, 0.58), g)); strikeAt(IN, 2, 0, 15, X.gold); embers(IN, 14, 88); chips(IN, 8, 58); scar(IN, -36, 44, 5); },
+      front: () => { const g = si(0.04, IN); F(out(0.44, 0.68), () => fireArc((k) => { const an = -2.9 + 3.1 * k; return [-13 + cos(an) * 42, -6 + sin(an) * 50]; }, 22 * out(0.32, 0.6), s(0.24, 0.58), g)); strikeAt(IN, 2, 0, 15, X.gold); embers(IN, 14, 88); chips(IN, 8, 58); scar(IN, -44, 32, 5); },
     },
     // Blooming Flame Undulation: a ring of petals of fire turning round him and the target.
     undulation: {
