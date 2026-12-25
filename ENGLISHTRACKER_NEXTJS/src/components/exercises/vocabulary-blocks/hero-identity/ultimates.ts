@@ -84,12 +84,12 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 12. Anh Hùng & Siêu Năng (academy + onepunch)
   hero_academy: ['D09_SPEED_BLITZ', { fx: 'heroAcademyStrike', opts: { dance: 'stlouis' }, layer: 'back', at: 'boss' }, { fx: 'heroAcademyStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'heroAcademyStar1', at: 'boss' }],
-  blast_hero: ['D07_COLOSSAL_DROP', { fx: 'blastHeroStrike', opts: { dance: 'clap' }, layer: 'back', at: 'boss' }, { fx: 'blastHeroStrike', opts: { dance: 'drive' }, at: 'boss', motion: 'static' }, { fx: 'howitzerImpact' }],
+  blast_hero: ['D07_COLOSSAL_DROP', { fx: 'blastHeroStrike', opts: { dance: 'clap' }, layer: 'back', at: 'boss' }, { fx: 'blastHeroStrike', opts: { dance: 'drive' }, at: 'boss', motion: 'static' }, { fx: 'blastHeroStar1', at: 'boss' }],
   gravity_hero: ['D07_COLOSSAL_DROP', { fx: 'gravityHeroFinish', layer: 'back', at: 'boss' }, { fx: 'gravityHeroStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'gravityHeroStar1', at: 'boss' }],
   frost_flame: ['D02_DUAL_ELEMENT', { fx: 'frostFlameStrike', opts: { dance: 'wall' }, layer: 'back', at: 'boss' }, { fx: 'frostFlameStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'frostFlameStar1', at: 'boss' }],
   caped_puncher: ['D07_COLOSSAL_DROP', { fx: 'capedPuncherStrike', opts: { dance: 'barrage' }, layer: 'back', at: 'boss' }, { fx: 'capedPuncherStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'capedPuncherStar1', at: 'boss' }],
   hero_hunter: ['D02_DUAL_ELEMENT', { fx: 'heroHunterStrike', opts: { dance: 'rockWater' }, layer: 'back', at: 'boss' }, { fx: 'heroHunterStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'heroHunterStar1', at: 'boss' }],
-  esper_child: ['D07_COLOSSAL_DROP', { fx: 'esperChildStrike', opts: { dance: 'lift' }, layer: 'back', at: 'boss' }, { fx: 'esperChildStrike', opts: { dance: 'twist' }, at: 'boss', motion: 'static' }, { fx: 'psychicCrush' }],
+  esper_child: ['D07_COLOSSAL_DROP', { fx: 'esperChildStrike', opts: { dance: 'lift' }, layer: 'back', at: 'boss' }, { fx: 'esperChildStrike', opts: { dance: 'twist' }, at: 'boss', motion: 'static' }, { fx: 'esperChildStar1', at: 'boss' }],
 
   // 13. Quyền Vương (brawler)
   boxer_ghost: ['D09_SPEED_BLITZ', { fx: 'boxerGhostStrike', opts: { dance: 'gazelle' }, layer: 'back', at: 'boss' }, { fx: 'boxerGhostStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'boxerGhostStar1', at: 'boss' }],

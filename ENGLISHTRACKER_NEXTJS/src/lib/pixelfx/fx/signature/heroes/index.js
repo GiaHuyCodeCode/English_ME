@@ -212,6 +212,10 @@ export { dungeonFarmerFinish, sawBerserkerStar1, sawBerserkerFinish, titanHeirFi
 
 // Batch 1: last, so no later wrapper takes these pictures for one of its own.
 for (const [id, list] of Object.entries(B1)) pictures(all[id].strike, list);
+// Batch 5 (heroes 61-75): a picture for every technique, after all earlier lists.
+import { B5 } from "./std-b5.js";
+for (const [id, list] of Object.entries(B5)) pictures(all[id].strike, list);
+export { blastHeroStar1, esperChildStar1 } from "./std-b5.js";
 
 // Batch 6 (heroes 76-90): laid over the blows and stars that did not yet name their hero, after every earlier dressing.
 redrawBatch6(all, first);
