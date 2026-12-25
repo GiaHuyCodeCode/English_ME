@@ -30,7 +30,7 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   // Redrawn first ultimates and finishers of heroes whose blow is sent from their own side.
   'alchemistFlameStar1', 'cardCaptorStar1', 'clockSpiritStar1', 'constellationWriterStar1', 'controlDevilStar1',
   'crimsonExplosionStar1', 'cyborgEighteenStar1', 'fireFairyStar1', 'flameBrawlerStar1', 'frostDemonMaidStar1',
-  'goddessHopeStar1', 'greatestBuilderStar1', 'iceGeneralStar1', 'idolMageStar1', 'inkPainterStar1',
+  'goddessHopeStar1', 'greatestBuilderStar1', 'dungeonFarmerFinish', 'iceGeneralStar1', 'idolMageStar1', 'inkPainterStar1',
   'lycorisAceStar1', 'psychicGyaruStar1', 'railgunAceStar1', 'redDivaStar1', 'stoneEmpressStar1',
   'towerBamStar1', 'solarFluxStar1', 'waterGoddessStar1', 'waterKingMageStar1', 'goddessHopeFinish', 'purpleMageFinish',
   // More higher stars whose picture is a thing let go from the hero's side: a fist of fire, a torpedo, a bow, a rocket, a disc.

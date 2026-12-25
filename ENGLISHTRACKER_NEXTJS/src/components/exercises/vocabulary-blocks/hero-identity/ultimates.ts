@@ -64,7 +64,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   // 9. Giải Phóng Bankai (bankai)
   soul_swordsman: ['D03_IAIDO_DELAYED', { fx: 'soulSwordsmanStrike', opts: { dance: 'step' }, layer: 'back', at: 'boss' }, { fx: 'soulSwordsmanStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'soulSwordsmanStar1', at: 'boss' }],
   electric_cat: ['D09_SPEED_BLITZ', { fx: 'electricCatStrike', opts: { dance: 'shunkoHit' }, layer: 'back', at: 'boss' }, { fx: 'electricCatStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'electricCatStar1', at: 'boss' }],
-  saw_berserker: ['D07_COLOSSAL_DROP', { fx: 'sawBerserkerStrike', opts: { dance: 'hew' }, layer: 'back', at: 'boss' }, { fx: 'sawBerserkerStrike', opts: { dance: 'rend' }, at: 'boss', motion: 'static' }, { fx: 'zarakiCleave', at: 'floor' }],
+  saw_berserker: ['D07_COLOSSAL_DROP', { fx: 'sawBerserkerStrike', opts: { dance: 'hew' }, layer: 'back', at: 'boss' }, { fx: 'sawBerserkerStrike', opts: { dance: 'rend' }, at: 'boss', motion: 'static' }, { fx: 'sawBerserkerStar1', at: 'boss' }],
 
   // 10. Hải Tặc (pirate)
   rubber_captain: ['D07_COLOSSAL_DROP', { fx: 'rubberCaptainStrike', opts: { dance: 'wall' }, layer: 'back', at: 'boss' }, { fx: 'rubberCaptainStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'rubberCaptainStar1', at: 'boss' }],

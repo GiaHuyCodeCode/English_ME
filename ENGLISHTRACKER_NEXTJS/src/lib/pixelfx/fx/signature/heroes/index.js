@@ -129,7 +129,7 @@ export const azureBladeMark = all.azure_blade.mark; export const azureBladeStrik
 export const auroraValkyrieMark = all.aurora_valkyrie.mark; export const auroraValkyrieStrike = all.aurora_valkyrie.strike; export const auroraValkyrieStar2 = all.aurora_valkyrie.ultis[2]; export const auroraValkyrieStar3 = all.aurora_valkyrie.ultis[3]; export const auroraValkyrieStar4 = all.aurora_valkyrie.ultis[4];
 export const steelVanguardMark = all.steel_vanguard.mark; export const steelVanguardStrike = all.steel_vanguard.strike; export const steelVanguardStar2 = all.steel_vanguard.ultis[2]; export const steelVanguardStar3 = all.steel_vanguard.ultis[3]; export const steelVanguardStar4 = all.steel_vanguard.ultis[4];
 export const skyScoutMark = all.sky_scout.mark; export const skyScoutStrike = all.sky_scout.strike; export const skyScoutStar2 = all.sky_scout.ultis[2]; export const skyScoutStar3 = all.sky_scout.ultis[3]; export const skyScoutStar4 = all.sky_scout.ultis[4];
-export const titanHeirMark = all.titan_heir.mark; export const titanHeirStrike = all.titan_heir.strike; export const titanHeirStar2 = all.titan_heir.ultis[2]; export const titanHeirStar3 = all.titan_heir.ultis[3]; export const titanHeirStar4 = all.titan_heir.ultis[4];
+export const titanHeirMark = all.titan_heir.mark; export const titanHeirStrike = all.titan_heir.strike; export const titanHeirStar2 = all.titan_heir.ultis[2]; export const titanHeirStar4 = all.titan_heir.ultis[4];
 export const shieldHeroMark = all.shield_hero.mark; export const shieldHeroStrike = all.shield_hero.strike; export const shieldHeroStar2 = all.shield_hero.ultis[2]; export const shieldHeroStar3 = all.shield_hero.ultis[3]; export const shieldHeroStar4 = all.shield_hero.ultis[4];
 export const dungeonFarmerMark = all.dungeon_farmer.mark; export const dungeonFarmerStrike = all.dungeon_farmer.strike; export const dungeonFarmerStar2 = all.dungeon_farmer.ultis[2]; export const dungeonFarmerStar3 = all.dungeon_farmer.ultis[3]; export const dungeonFarmerStar4 = all.dungeon_farmer.ultis[4];
 export const readerOmniscientMark = all.reader_omniscient.mark; export const readerOmniscientStrike = all.reader_omniscient.strike; export const readerOmniscientStar2 = all.reader_omniscient.ultis[2]; export const readerOmniscientStar3 = all.reader_omniscient.ultis[3]; export const readerOmniscientStar4 = all.reader_omniscient.ultis[4];
@@ -149,7 +149,7 @@ export const reincarnatedMageStar1 = first.reincarnated_mage.star1; export const
 export const moonSailorStar1 = first.moon_sailor.star1; export const moonSailorFinish = first.moon_sailor.finish;
 export const readerOmniscientStar1 = first.reader_omniscient.star1; export const readerOmniscientFinish = first.reader_omniscient.finish;
 export const returnerMagicStar1 = first.returner_magic.star1; export const returnerMagicFinish = first.returner_magic.finish;
-export const dungeonFarmerStar1 = first.dungeon_farmer.star1; export const dungeonFarmerFinish = first.dungeon_farmer.finish;
+export const dungeonFarmerStar1 = first.dungeon_farmer.star1; 
 export const boxerGhostStar1 = first.boxer_ghost.star1;
 export const murimLogStar1 = first.murim_log.star1; export const murimLogFinish = first.murim_log.finish;
 export const unordinaryAceStar1 = first.unordinary_ace.star1;
@@ -160,7 +160,7 @@ export * from "./lead-brawl.js";
 
 // Group 1B (main heroes and fan favourites): pictures for a first ultimate, a finisher and two techniques each.
 import { dressA } from "./nhom1b-a.js";
-export { heroAcademyStar1, heroAcademyFinish, titanHeirStar1, titanHeirFinish, blackCloverStar1, blackCloverFinish, azureBladeStar1, azureBladeFinish } from "./nhom1b-a.js";
+export { heroAcademyStar1, heroAcademyFinish, titanHeirStar1, blackCloverStar1, blackCloverFinish, azureBladeStar1, azureBladeFinish } from "./nhom1b-a.js";
 dressA(all);
 import { dressB } from "./nhom1b-b.js";
 export { levellingFarmerStar1, levellingFarmerFinish, abyssKingStar1, abyssKingFinish, scarletSharinganStar1, scarletSharinganFinish, godspeedKidStar1, godspeedKidFinish } from "./nhom1b-b.js";
@@ -191,7 +191,7 @@ export { heroHunterFinish, heroHunterStar1, frostFlameStar1, constellationWriter
 
 // The six heroes whose ordinary blows still had only the swung stroke: two techniques and a finisher each.
 import { dressSix } from "./std-d6.js";
-export { inkPainterFinish, sawBerserkerFinish, solarFluxFinish, blastHeroFinish, esperChildFinish, steelVanguardFinish } from "./std-d6.js";
+export { inkPainterFinish, solarFluxFinish, blastHeroFinish, esperChildFinish, steelVanguardFinish } from "./std-d6.js";
 dressSix(all);
 
 // Wave 2 (heroes 16-30): the redrawn blows.
@@ -202,5 +202,10 @@ import { kibaDances, hashiramaDances } from "./b3.js";
 export { beastTamerStar1, beastTamerStar2, mechaPilotStar1, phoenixSaintStar1, phoenixSaintStar2, storyReaderStar2 } from "./b3.js";
 pictures(beastTamerStrike, kibaDances);
 pictures(sproutGuardianStrike, hashiramaDances);
+// Wave 4 (heroes 46-60): the redrawn blows.
+import { redraw, dungeonFarmerDances, sawBerserkerDances, dreamSwordsmanDances, heroHunterDances, titanHeirDances } from "./std-b4.js";
+for (const [id, list] of Object.entries({ dungeon_farmer: dungeonFarmerDances, saw_berserker: sawBerserkerDances, dream_swordsman: dreamSwordsmanDances, hero_hunter: heroHunterDances, titan_heir: titanHeirDances })) redraw(all[id].strike, list, pictures);
+export { dungeonFarmerFinish, sawBerserkerStar1, sawBerserkerFinish, titanHeirFinish, titanHeirStar3, rubberCaptainFinish } from "./std-b4.js";
+
 // Batch 1: last, so no later wrapper takes these pictures for one of its own.
 for (const [id, list] of Object.entries(B1)) pictures(all[id].strike, list);
