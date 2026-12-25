@@ -36,10 +36,10 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashDown', 'PLAGIARISM!', c('fourthWallShatter', { at: 'screen', fit: 0.5 }), c('constellationWriterMark')),
       t('rushJab', 'AVATAR!', c('shadowLegion', { at: 'floor', fit: 0.55 }), c('constellationWriterMark')),
-      t('thrust', 'BLACK FLAME DRAGON!', c('constellationWriterStrike', { opts: { g: 'low' } }), c('constellationWriterMark')),
-      t('uppercut', 'WRITER\'S AUTHORITY!', c('constellationWriterStrike', { opts: { g: 'rise' } }), c('constellationWriterMark'), c('soulDrain', { layer: 'back' })),
-      t('aerialRave', 'CONSTELLATION STROKE!', c('constellationWriterStrike', { opts: { g: 'cross' } }), c('constellationWriterMark'), c('shootingStars', { layer: 'back', at: 'screen', fit: 0.55 })),
-      t('heelDrop', 'FINAL CHAPTER!', c('constellationWriterStrike', { opts: { g: 'back' } }), c('constellationWriterMark'), c('smite', { layer: 'back' })),
+      t('thrust', 'BLACK FLAME DRAGON!', c('blackFlameInk', { palette: 'own', at: 'hero' }), c('constellationWriterMark')),
+      t('uppercut', 'WRITER\'S AUTHORITY!', c('constellationWriterStrike', { opts: { dance: 'authority' } }), c('constellationWriterMark')),
+      t('aerialRave', 'CONSTELLATION STROKE!', c('constellationWriterStrike', { opts: { dance: 'constellation' } }), c('constellationWriterMark')),
+      t('heelDrop', 'FINAL CHAPTER!', c('constellationWriterStrike', { opts: { dance: 'chapter' } }), c('constellationWriterMark')),
     ],
     finisher: fin('REWRITE THE SCENARIO!', c('constellationWriterStrike', { opts: { g: 'cross', v: 2 } }), c('constellationWriterMark', { opts: { grow: 1 } }), c('fourthWallShatter', { at: 'screen', fit: 0.65 })),
     stars: [
@@ -90,12 +90,12 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     school: 'stars',
     source: { work: 'unOrdinary', character: 'John Doe' },
     techniques: [
-      t('rushJab', 'ABILITY COPY!', c('unordinaryAceStrike', { opts: { g: 'flurry' } }), c('unordinaryAceMark')),
-      t('slashUp', 'GREEN PULSE!', c('unordinaryAceStrike', { opts: { g: 'rise' } }), c('unordinaryAceMark'), c('manaBurst', { fit: 0.5, layer: 'back' })),
+      t('rushJab', 'ABILITY COPY!', c('unordinaryAceStrike', { opts: { dance: 'copy' } }), c('unordinaryAceMark')),
+      t('slashUp', 'GREEN PULSE!', c('unordinaryAceStrike', { opts: { dance: 'pulse' } }), c('unordinaryAceMark')),
       t('thrust', 'KING\'S MIMIC!', c('unordinaryAceStrike', { opts: { g: 'low' } }), c('unordinaryAceMark'), c('plasmaShot', { at: 'hero', travel: true, layer: 'back' })),
       t('quakeStomp', 'ABILITY NULLIFY!', c('unordinaryAceStrike', { opts: { g: 'flat' } }), c('unordinaryAceMark'), c('empBlast', { fit: 0.5, layer: 'back' })),
       t('aerialRave', 'SHOCKWAVE!', c('unordinaryAceStrike', { opts: { g: 'cross' } }), c('kineticQuake', { fit: 0.55 }), c('unordinaryAceMark')),
-      t('heelDrop', 'COPY: SUPERNOVA!', c('unordinaryAceStrike', { opts: { g: 'back' } }), c('unordinaryAceMark'), c('chainLightning', { at: 'hero', layer: 'back' })),
+      t('heelDrop', 'COPY: SUPERNOVA!', c('unordinaryAceStrike', { opts: { dance: 'nova' } }), c('unordinaryAceMark')),
     ],
     finisher: fin('ACE: OVERLOAD!', c('unordinaryAceFinish'), c('unordinaryAceMark')),
     stars: [

@@ -19,6 +19,9 @@ import { breathingPictures } from "./std-d3-breathing.js";
 import { d4aPictures } from "./std-d4-a.js";
 import { d4bPictures } from "./std-d4-b.js";
 import { d4cPictures } from "./std-d4-c.js";
+import { towerPictures } from "./std-d5-a.js";
+import { cosmoPictures } from "./std-d5-b.js";
+import { scriptPictures } from "./std-d5-c.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
 const all = { ...of(breathing), ...of(ninja), ...of(ki), ...of(arcane), ...of(forge), ...of(night), ...of(spire) };
@@ -27,6 +30,8 @@ const first = Object.fromEntries(Object.entries(opening).map(([id, def]) => [id,
 for (const [id, list] of Object.entries({ ...jump, ...blades, ...brawl, ...dancesOf })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...jump, ...blades, ...brawl })) pictures(all[id].strike, list);
 for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures, ...d4aPictures, ...d4bPictures, ...d4cPictures })) pictures(all[id].strike, list);
+for (const [id, list] of Object.entries({ ...alchemyPictures, ...hunterPictures, ...breathingPictures })) pictures(all[id].strike, list);
+for (const [id, list] of Object.entries({ ...towerPictures, ...cosmoPictures, ...scriptPictures })) pictures(all[id].strike, list);
 
 export const waterBreatherMark = all.water_breather.mark; export const waterBreatherStrike = all.water_breather.strike; export const waterBreatherStar2 = all.water_breather.ultis[2]; export const waterBreatherStar3 = all.water_breather.ultis[3]; export const waterBreatherStar4 = all.water_breather.ultis[4];
 export const flamePillarMark = all.flame_pillar.mark; export const flamePillarStrike = all.flame_pillar.strike; export const flamePillarStar2 = all.flame_pillar.ultis[2]; export const flamePillarStar3 = all.flame_pillar.ultis[3]; export const flamePillarStar4 = all.flame_pillar.ultis[4];
@@ -136,17 +141,16 @@ export const beastTamerStar1 = first.beast_tamer.star1; export const beastTamerF
 export const flamePillarStar1 = first.flame_pillar.star1; export const flamePillarFinish = first.flame_pillar.finish;
 export const insectShifterStar1 = first.insect_shifter.star1; export const insectShifterFinish = first.insect_shifter.finish;
 export const pegasusKnightStar1 = first.pegasus_knight.star1; export const pegasusKnightFinish = first.pegasus_knight.finish;
-export const spearHeroStar1 = first.spear_hero.star1; export const spearHeroFinish = first.spear_hero.finish;
-export const towerClimberStar1 = first.tower_climber.star1; export const towerClimberFinish = first.tower_climber.finish;
+export const spearHeroStar1 = first.spear_hero.star1;
 export const towerKhunStar1 = first.tower_khun.star1; export const towerKhunFinish = first.tower_khun.finish;
 export const reincarnatedMageStar1 = first.reincarnated_mage.star1; export const reincarnatedMageFinish = first.reincarnated_mage.finish;
 export const moonSailorStar1 = first.moon_sailor.star1; export const moonSailorFinish = first.moon_sailor.finish;
 export const readerOmniscientStar1 = first.reader_omniscient.star1; export const readerOmniscientFinish = first.reader_omniscient.finish;
 export const returnerMagicStar1 = first.returner_magic.star1; export const returnerMagicFinish = first.returner_magic.finish;
 export const dungeonFarmerStar1 = first.dungeon_farmer.star1; export const dungeonFarmerFinish = first.dungeon_farmer.finish;
-export const boxerGhostStar1 = first.boxer_ghost.star1; export const boxerGhostFinish = first.boxer_ghost.finish;
+export const boxerGhostStar1 = first.boxer_ghost.star1;
 export const murimLogStar1 = first.murim_log.star1; export const murimLogFinish = first.murim_log.finish;
-export const unordinaryAceStar1 = first.unordinary_ace.star1; export const unordinaryAceFinish = first.unordinary_ace.finish;
+export const unordinaryAceStar1 = first.unordinary_ace.star1;
 export const gravityHeroStar1 = first.gravity_hero.star1; export const gravityHeroFinish = first.gravity_hero.finish;
 export * from "./lead-jump.js";
 export * from "./lead-blades.js";
@@ -177,3 +181,8 @@ export { emeraldSaberFinish, emeraldSaberStar1, crimsonMoonFinish, mistBreathFin
 export { windYunoFinish, windYunoStar1, storyReaderFinish, devilHunterStar1, murimRebornFinish, murimRebornStar1, plumSwordsmanFinish, plumSwordsmanStar1 } from "./std-d4-a.js";
 export { nanoDemonFinish, nanoDemonStar1, nobleVampireFinish, nobleVampireStar1, soloIronFinish, soloIronStar1, shadowAtomicFinish, blueExorcistFinish, blueExorcistStar1 } from "./std-d4-b.js";
 export { spiritMediumFinish, spiritMediumStar1, shadowSummonerStar1, voidReaperStar1, dreamSwordsmanFinish, dreamSwordsmanStar1, electricCatStar1 } from "./std-d4-c.js";
+
+// Batch 5 of the standard heroes: redrawn finishers and first ultimates.
+export { towerClimberFinish, towerClimberStar1, towerRakFinish, spearHeroFinish, boxerGhostFinish, barbarianSurvivorStar1 } from "./std-d5-a.js";
+export { ironMonkFinish, flameBrawlerFinish, flameBrawlerStar1, dumplingChefStar1, dragonEmperorFinish, dragonEmperorStar1, phoenixSaintFinish } from "./std-d5-b.js";
+export { heroHunterFinish, heroHunterStar1, frostFlameStar1, constellationWriterStar1, unordinaryAceFinish } from "./std-d5-c.js";
