@@ -13,7 +13,7 @@ Yêu cầu của người dùng (25/12/2026): cải tiến tới khi mọi chiê
 
 ## Các bước
 
-- [ ] B1. Gỡ hiệu ứng cũ và dùng chung (nhánh `wt/own`), gộp.
+- [x] B1. Gỡ hiệu ứng cũ và dùng chung. Còn payoff ulti chưa có hình mới (KEPT_PAYOFF trong signature-moves.test.mjs): vẽ nốt trong B3.
 - [x] B2. Bảng nhận diện 150 hero: `specs/2026-12-25-nhan-dien-150-hero.md` (nhánh `wt/bible`).
 - [ ] B3. Soi ảnh "che hero, tắt logo" theo đợt khoảng 15 hero, vẽ lại mọi chiêu chưa đạt. Mỗi đợt: 1 subagent, 1 worktree, commit theo cụm, gộp, push, đánh dấu ở bảng dưới. Tối đa 3 agent cùng lúc.
 - [ ] B4. Soi chéo lại toàn bộ, chạy toàn bộ test, `scripts/score-fx.mjs`, đo lại chi phí.
