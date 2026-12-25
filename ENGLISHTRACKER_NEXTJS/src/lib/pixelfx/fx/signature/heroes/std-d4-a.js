@@ -49,6 +49,10 @@ const cradle = d(
   () => { const g = so(0, IN); gone(0.56, 0.74, () => { O(0, 4 - 14 * g, 30 * g, 4, C[3]); O(0, 4 - 14 * g, 25 * g, 1.4, WHITE); crescent(0, 4 - 14 * g, 22 * g, PI + 0.6, 3, WHITE); }); contact(IN, 0, -8, 9); contact(0.55, 0, -10, 12); burst(0.55, 0, -10, 54, 12, C[3]); drops(0.55, 20, 76, -10); },
   () => { hush(up(0, 0.06, 0.6, 0.88), 84); gone(0.56, 0.72, () => D(0, 4 - 14 * so(0, IN), 36 * so(0, IN), C[1])); gone(0.7, 0.9, () => { for (const dir of [-1, 1]) swath((k) => [dir * (52 - 28 * sin(k * 2.6)), 26 - 60 * k], 8, 0, so(0.05, IN + 0.1), C[2], C[3], C[0]); }); },
 );
+const armor = d(
+  () => { const f = si(0, IN); gone(0.55, 0.74, () => { const x = -78 + 86 * f; B(x - 70, -8, x, -8, 6, X.steel); L(x - 70, -10, x, -10, WHITE); P([[x + 18, -8], [x - 4, -18], [x + 2, -8], [x - 4, 2]], C[3]); P([[x + 14, -9], [x, -14], [x + 2, -9]], WHITE); }); contact(IN, 8, -8, 12); burst(IN, 8, -8, 54, 12, C[3]); drops(IN, 14, 70); },
+  () => { hush(up(0, 0.06, 0.6, 0.86), 88); gone(0.62, 0.86, () => { const o = so(0, IN); for (const dir of [-1, 1]) for (let i = 0; i < 5; i++) petal(dir * 12, -14, dir > 0 ? -1 + i * 0.32 : PI + 1 - i * 0.32, (62 - i * 8) * o, 8 * o, i % 2 ? X.steel : X.bone, C[3]); crescent(0, -12, 30 * o, -PI / 2, 4, C[3]); }); },
+);
 const wave = (g, H = 66, dir = 1) => { if (g <= 0.02) return; const pts = [[-108 * dir, 26]]; for (let i = 0; i <= 10; i++) { const k = i / 10; pts.push([dir * (-108 + 150 * k * g), 26 - H * g * sin(k * PI * 0.72) - 3 * sin(i * 2 + u * 30)]); } pts.push([dir * (-108 + 150 * g), 26]); P(pts, C[1]); for (let i = 1; i < pts.length - 2; i++) { B(...pts[i], ...pts[i + 1], 4, C[3]); if (i % 2) D(pts[i][0], pts[i][1] - 3, 3, WHITE); } };
 const noelleFin = fin("story_reader", 6303, "Sóng triều dâng từ phía sau, đầu hải long khổng lồ há miệng gầm và nhấn chìm mục tiêu",
   () => { hush(up(0, 0.08, 0.68, 0.92), 104); gone(0.66, 0.9, () => wave(so(0, 0.36), 74)); gone(0.66, 0.9, () => serpent((k) => [-104 + 78 * k, 16 - 46 * sin(k * 2.2) + 8 * sin(k * 9)], 0, so(0, HIT), 15)); },
@@ -87,7 +91,7 @@ const starThrust = d(
   () => { hush(up(0, 0.06, 0.6, 0.86), 88); gone(0.62, 0.84, () => { const pts = [[-64, -40], [-44, -48], [-26, -40], [-8, -34], [-6, -12], [20, -8], [22, -30]]; pts.forEach(([x, y], i) => { const g = so(i * 0.025, i * 0.025 + 0.08); if (i && g > 0) L(...pts[i - 1], x, y, C[2]); northStar(x, y, 7 * g); }); }); },
 );
 const blackQi = d(
-  () => { const f = so(0.02, IN + 0.1); gone(0.55, 0.75, () => crescent(-72 + 88 * f, -6, 30, 0, 11, X.black, C[3])); contact(IN, 0, -6, 11); burst(IN, 0, -6, 54, 9, C[3]); },
+  () => { const f = so(0.02, IN + 0.1); gone(0.55, 0.75, () => crescent(-72 + 54 * f, -6, 30, 0, 11, X.black, C[3])); contact(IN, 0, -6, 11); burst(IN, 0, -6, 54, 9, C[3]); },
   () => { hush(up(0, 0.06, 0.55, 0.82), 80); gone(0.62, 0.84, () => { for (let i = 0; i < 4; i++) { const y = -30 + i * 15; swath((k) => [-110 + 170 * k, y + 7 * sin(k * 8 - u * 24 + i)], 6, max(0, s(0.2, 0.55)), so(i * 0.02, IN), X.black, C[2], C[1]); } }); },
 );
 const gale = (k = 1, H = 1) => { for (let i = 0; i < 6; i++) { const y = -52 * H + i * 17; swath((t) => [-116 + 232 * t, y + 9 * sin(t * 7 - u * 18 + i * 2)], (i % 2 ? 7 : 11) * k, max(0, s(0.3, 0.9) * 1.2 - 0.2), so(i * 0.025, 0.22 + i * 0.025), i % 2 ? X.black : C[1], C[3], C[0], 16); } };
@@ -97,7 +101,7 @@ const jinFin = fin("murim_reborn", 6305, "Bảy sao Bắc Đẩu nối thành đ
   () => { const f = si(0.03, HIT); gone(0.62, 0.82, () => sword(0, -100 + 122 * f, PI / 2, 82, 11)); contact(HIT, 0, -8, 14); shock(HIT, 0, 10, 80, C[3], 7); burst(HIT, 0, -8, 70, 14, C[2]); cracks(HIT, 9, 60); contact(0.45, 0, -8, 10); for (let i = 0; i < 7; i++) { const t = 0.3 + i * 0.03, g = so(t, t + 0.08); if (g > 0) gone(0.64, 0.84, () => northStar(-66 + i * 22, -42 + 13 * sin(i * 1.3), 8 * g)); } chips(0.45, 20, -PI / 2, 5.6, 96, [X.black, C[2], C[3], WHITE]); roll(HIT, 0, 8, 90, C[0], C[2]); },
 );
 const jinStar = ult("murim_reborn", 6306, "Sao Bắc cực bừng sáng trên trời tuyết, kiếm khách rút kiếm, cuồng phong đen quét ngang và bảy kiếm quang giáng xuống",
-  () => { hush(up(0, 0.2, 0.85, 1), 98, -16); F(1 - s(0.9, 1), () => { northStar(-20, -48, 24 * so(0, 0.3)); for (let i = 0; i < 6; i++) { const g = so(0.2 + i * 0.05, 0.34 + i * 0.05), x = -70 + i * 16, y = -20 - 10 * sin(i * 1.1); northStar(x, y, 6 * g); if (i) L(x - 16, -20 - 10 * sin(i * 1.1 - 1.1), x, y, C[2]); } sword(-28, 22, PI / 2, 50 * so(0.45, 0.75), 7); flakes(18); }); },
+  () => { hush(up(0, 0.2, 0.85, 1), 64, -16); F(1 - s(0.9, 1), () => { northStar(-20, -48, 24 * so(0, 0.3)); for (let i = 0; i < 6; i++) { const g = so(0.2 + i * 0.05, 0.34 + i * 0.05), x = -70 + i * 16, y = -20 - 10 * sin(i * 1.1); northStar(x, y, 6 * g); if (i) L(x - 16, -20 - 10 * sin(i * 1.1 - 1.1), x, y, C[2]); } sword(-28, 22, PI / 2, 50 * so(0.45, 0.75), 7); flakes(9); }); },
   () => { hush(up(0, 0.08, 0.76, 0.96), 112); gone(0.74, 0.94, () => { gale(1.7, 1); flakes(30); }); gone(0.66, 0.82, () => { for (let i = 0; i < 6; i++) { const t = 0.2 + i * 0.045, f = si(t, t + 0.1), x = [-52, 50, -32, 34, -68, 68][i]; if (f > 0) sword(x, -110 + 134 * f, PI / 2, 56, 7); } }); },
   () => { contact(HIT, 0, -8, 12); const f = si(0.44, 0.56); if (u > 0.44) gone(0.74, 0.9, () => sword(0, -104 + 128 * f, PI / 2, 96, 14)); contact(0.56, 0, -8, 15); burst(0.56, 0, -8, 98, 18, C[3], 4); shock(0.56, 0, 0, 94, C[2], 8); cracks(0.56, 10, 68); chips(0.56, 24, -PI / 2, 5.8, 108, [X.black, C[2], C[3], WHITE]); roll(0.56, 0, 10, 100, C[0], C[2]); },
 );
@@ -132,7 +136,7 @@ const iseolStar = ult("plum_swordsman", 6308, "Trăng lạnh lên, mai khô nở
 
 export const d4aPictures = {
   wind_yuno: { tornado, shower, crest },
-  story_reader: { roar, nest, cradle },
+  story_reader: { roar, nest, cradle, armor },
   devil_hunter: { cloak, blackMoon, avidya },
   murim_reborn: { heaven, starThrust, blackQi },
   plum_swordsman: { sixSwords, whitePlum, blizzard },

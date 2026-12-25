@@ -122,7 +122,7 @@ export const MAGE: Record<string, HeroIdentityData> = {
       t('thrust', "SEA SERPENT'S BRACELET!", c('storyReaderStrike', { opts: { g: 'low' } }), c('storyReaderMark'), c('fountain', { at: 'floor', layer: 'back' })),
       t('spinSlash', "SEA DRAGON'S NEST!", c('storyReaderStrike', { opts: { dance: 'nest' } }), c('storyReaderMark')),
       t('launcher', "SEA DRAGON'S CRADLE!", c('storyReaderStrike', { opts: { dance: 'cradle' } }), c('storyReaderMark')),
-      t('aerialRave', 'VALKYRIE ARMOR!', c('storyReaderStrike', { opts: { g: 'cross' } }), c('storyReaderMark')),
+      t('aerialRave', 'VALKYRIE ARMOR!', c('storyReaderStrike', { opts: { dance: 'armor' } }), c('storyReaderMark')),
       t('diveSlam', 'VALKYRIE: RANKAI!', c('storyReaderStrike', { opts: { g: 'flat' } }), c('storyReaderMark'), c('waveCrash', { layer: 'back' })),
     ],
     finisher: fin("SEA DRAGON'S ROAR: FULL TIDE!", c('storyReaderFinish'), c('storyReaderMark', { opts: { grow: 1 } })),
