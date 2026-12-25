@@ -22,3 +22,6 @@ export * from "./fan-c-dances.js";
 export * from "./fan-d-dances.js";
 export * from "./fan-e-dances.js";
 export * from "./nhom3.js";
+export * from "./d1-a.js";
+export * from "./d1-b.js";
+export * from "./d1-d.js";
