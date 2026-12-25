@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FORM_LOOKS, formLookFor } from '../lib/form-looks.ts';
+import { resolveTierOverride } from '../lib/hero-3d/tier-gear.ts';
 import { HERO_PALETTE, heroPaletteFor } from '../components/exercises/vocabulary-blocks/hero-palettes.ts';
 
 const PILOT = ['rubber_captain', 'solo_monarch', 'nine_tails'];
@@ -32,4 +33,30 @@ test('skill colours follow the star: ★1 keeps the hero ramp, evolved stars dif
     for (const star of [2, 3, 4]) assert.notDeepEqual(heroPaletteFor(id, star), HERO_PALETTE[id]);
   }
   assert.deepEqual(heroPaletteFor('no_such_hero', 4), undefined);
+});
+
+const LEAD_TEMPLATE_HEROES = [
+  'storm_avenger', 'hero_academy', 'titan_heir', 'black_clover', 'levelling_farmer',
+  'abyss_king', 'scarlet_sharingan', 'godspeed_kid', 'flame_pillar',
+];
+
+test('lead heroes change weapon shape and eyes from ★1 to ★4, with their own ★4 headgear and back effect', () => {
+  const weapon = (o) => JSON.stringify([o.weaponR ?? null, o.weaponL ?? null]);
+  const eyes = (o) => JSON.stringify([o.eyeColor, o.eyeColorL, o.eyeColorR, o.eyeStyle, o.expression]);
+  const own = { head: new Set(), back: new Set() };
+  for (const id of LEAD_TEMPLATE_HEROES) {
+    const [a, b, c, d] = [1, 2, 3, 4].map((t) => resolveTierOverride(id, t));
+    assert.notEqual(weapon(a), weapon(d), `${id} weapon`);
+    assert.ok(new Set([a, b, c, d].map(weapon)).size >= 3, `${id} weapon over the stars`);
+    assert.notEqual(eyes(a), eyes(d), `${id} eyes`);
+    // The curse king keeps the smirk -> menace face that hero-3d-face.test.mjs already pins.
+    const faces = id === 'abyss_king' ? ['smirk', 'fierce', 'menace', 'menace'] : ['normal', 'fierce', 'fierce', 'awakened'];
+    assert.deepEqual([a, b, c, d].map((o) => o.expression), faces, `${id} face`);
+    for (const generic of [undefined, 'none', 'halo', 'crown', 'spikeCrown', 'sunCrown']) assert.notEqual(d.headgear, generic, `${id} ★4 headgear`);
+    for (const generic of [undefined, 'aura-ring', 'halo-double', 'sun-halo']) assert.notEqual(d.backEffect, generic, `${id} ★4 back`);
+    own.head.add(d.headgear);
+    own.back.add(d.backEffect);
+  }
+  assert.equal(own.head.size, LEAD_TEMPLATE_HEROES.length);
+  assert.equal(own.back.size, LEAD_TEMPLATE_HEROES.length);
 });

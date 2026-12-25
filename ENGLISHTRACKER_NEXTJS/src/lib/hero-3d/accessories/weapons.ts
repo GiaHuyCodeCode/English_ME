@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { flatMat, toonMat } from '../materials';
 import { buildShapedBlade, SHAPED_BLADE_KINDS, type BladeShape } from './blade-shapes';
+import { buildSignatureWeapon, isSignatureWeapon, type SignatureWeaponId } from './signature-gear';
 
 export type Weapon3DId =
   | 'steel-sword'
@@ -14,7 +15,8 @@ export type Weapon3DId =
   | 'broadsword'
   | 'lunar-katana'
   | 'shield'
-  | 'dynamic';
+  | 'dynamic'
+  | SignatureWeaponId;
 
 export interface DynamicWeaponSpec {
   kind: string;
@@ -47,6 +49,11 @@ export const POLEARM_WEAPON_KINDS = new Set([
 ]);
 
 export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Group | null {
+  if (isSignatureWeapon(id)) {
+    return buildSignatureWeapon(id, {
+      blade: dyn?.blade ?? '#94a3b8', edge: dyn?.edge ?? '#e2e8f0', core: dyn?.core ?? '#ffffff', hilt: dyn?.hilt ?? '#1e293b', guard: dyn?.guard ?? '#64748b',
+    });
+  }
   const g = new THREE.Group();
 
   if (id === 'flame-fist' || id === 'haki-fist' || id === 'nika-fist') {
@@ -566,7 +573,7 @@ export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Gr
   }
 
   const configs: Record<
-    Exclude<Weapon3DId, 'flame-fist' | 'haki-fist' | 'nika-fist' | 'shield' | 'dynamic'>,
+    Exclude<Weapon3DId, 'flame-fist' | 'haki-fist' | 'nika-fist' | 'shield' | 'dynamic' | SignatureWeaponId>,
     { blade: string; edge: string; hilt: string; guard: string; w: number; len: number }
   > = {
     'steel-sword': { blade: '#94a3b8', edge: '#e2e8f0', hilt: '#334155', guard: '#64748b', w: 0.1, len: 0.92 },
@@ -578,7 +585,7 @@ export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Gr
     'lunar-katana': { blade: '#cbd5e1', edge: '#22d3ee', hilt: '#1e1b4b', guard: '#facc15', w: 0.09, len: 1.08 },
   };
 
-  const cfg = configs[id as Exclude<Weapon3DId, 'flame-fist' | 'haki-fist' | 'nika-fist' | 'shield' | 'dynamic'>];
+  const cfg = configs[id as Exclude<Weapon3DId, 'flame-fist' | 'haki-fist' | 'nika-fist' | 'shield' | 'dynamic' | SignatureWeaponId>];
   const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.08), toonMat(cfg.hilt));
   hilt.position.y = 0.04;
   const guard = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.14, 0.06, 0.14), toonMat(cfg.guard));
