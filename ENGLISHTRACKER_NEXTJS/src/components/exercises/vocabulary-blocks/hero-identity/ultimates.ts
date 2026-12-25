@@ -116,7 +116,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   // 16. Tháp Thần & Thương (tower)
   tower_bam: ['D05_BEAM_OVERDRIVE', { fx: 'towerBamStrike', opts: { dance: 'baang' }, layer: 'back', at: 'boss' }, { fx: 'towerBamStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'towerBamStar1', at: 'boss' }],
   tower_khun: ['D08_FORTRESS_COUNTER', { fx: 'towerKhunFinish', layer: 'back', at: 'boss' }, { fx: 'towerKhunStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'towerKhunStar1', at: 'boss' }],
-  tower_rak: ['D07_COLOSSAL_DROP', { fx: 'towerRakStrike', opts: { dance: 'black' }, layer: 'back', at: 'boss' }, { fx: 'towerRakStrike', opts: { dance: 'turtle' }, at: 'boss', motion: 'static' }, { fx: 'thunderSpear', at: 'floor' }],
+  tower_rak: ['D07_COLOSSAL_DROP', { fx: 'towerRakStrike', opts: { dance: 'black' }, layer: 'back', at: 'boss' }, { fx: 'towerRakStrike', opts: { dance: 'turtle' }, at: 'boss', motion: 'static' }, { fx: 'towerRakStar1', at: 'boss' }],
   tower_climber: ['D03_IAIDO_DELAYED', { fx: 'towerClimberStrike', opts: { dance: 'sweep' }, layer: 'back', at: 'boss' }, { fx: 'towerClimberStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'towerClimberStar1', at: 'boss' }],
   spear_hero: ['D05_BEAM_OVERDRIVE', { fx: 'spearHeroStrike', opts: { dance: 'spiral' }, layer: 'back', at: 'boss' }, { fx: 'spearHeroStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'spearHeroStar1', at: 'boss' }],
 

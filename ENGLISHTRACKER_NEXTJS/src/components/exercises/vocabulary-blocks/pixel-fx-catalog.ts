@@ -341,7 +341,6 @@ import * as shinsuThornBeam from '../../../lib/pixelfx/fx/signature/shinsu-thorn
 import * as timeStopRoller from '../../../lib/pixelfx/fx/signature/time-stop-roller.js';
 import * as fugaArrow from '../../../lib/pixelfx/fx/signature/fuga-arrow.js';
 import * as malevolentShrine from '../../../lib/pixelfx/fx/signature/malevolent-shrine.js';
-import * as iAmAtomic from '../../../lib/pixelfx/fx/signature/i-am-atomic.js';
 import * as blueFlameCross from '../../../lib/pixelfx/fx/signature/blue-flame-cross.js';
 import * as snapInferno from '../../../lib/pixelfx/fx/signature/snap-inferno.js';
 import * as phoenixRebirth from '../../../lib/pixelfx/fx/signature/phoenix-rebirth.js';
@@ -409,6 +408,7 @@ import * as crimsonScarfSpin from '../../../lib/pixelfx/fx/signature/crimson-sca
 import * as splitSoulCut from '../../../lib/pixelfx/fx/signature/split-soul-cut.js';
 import * as bloodCarnage from '../../../lib/pixelfx/fx/signature/blood-carnage.js';
 import * as heroes from '../../../lib/pixelfx/fx/signature/heroes/index.js';
+import { iAmAtomic } from '../../../lib/pixelfx/fx/signature/heroes/std-b6.js';
 import * as heroines from '../../../lib/pixelfx/fx/signature/heroines/index.js';
 import type { BossArchetypeId } from './boss-stages';
 import type { HeroSkillId, TechniqueFx } from './combat-engine';
