@@ -6,14 +6,14 @@ export const HERO: Record<string, HeroIdentityData> = {
     school: 'academy',
     source: { work: 'My Hero Academia', character: 'Midoriya Izuku' },
     techniques: [
-      t('roundKick', 'SHOOT STYLE: ST. LOUIS SMASH!', c('heroAcademyStrike', { opts: { g: 'back' } }), c('heroAcademyMark')),
+      t('roundKick', 'SHOOT STYLE: ST. LOUIS SMASH!', c('heroAcademyStrike', { opts: { dance: 'stlouis' } }), c('heroAcademyMark')),
       t('phantomDash', 'FULL COWL!', c('heroAcademyStrike', { opts: { g: 'cross' } }), c('heroAcademyMark'), c('electrified', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
       t('slashDown', 'DELAWARE SMASH!', c('heroAcademyStrike', { opts: { g: 'fall' } }), c('heroAcademyMark'), c('tornado', { fit: 0.5, layer: 'back' })),
-      t('uppercut', 'DETROIT SMASH!', c('heroAcademyStrike', { opts: { g: 'rise' } }), c('heroAcademyMark'), c('haste', { at: 'hero', actorProxy: 'hero', fit: 0.5, layer: 'back' })),
-      t('aerialRave', 'BLACKWHIP!', c('heroAcademyStrike', { opts: { g: 'flat' } }), c('heroAcademyMark'), c('vineWhip', { layer: 'back' })),
+      t('uppercut', 'DETROIT SMASH!', c('detroitSmash', { fit: 0.55 }), c('heroAcademyMark')),
+      t('aerialRave', 'BLACKWHIP!', c('heroAcademyStrike', { opts: { dance: 'blackwhip' } }), c('heroAcademyMark')),
       t('diveSlam', 'MANCHESTER SMASH!', c('heroAcademyStrike', { opts: { g: 'low' } }), c('heroAcademyMark'), c('groundSlam', { palette: 'heal', layer: 'back' })),
     ],
-    finisher: fin('UNITED STATES OF SMASH!', c('heroAcademyStrike', { opts: { g: 'cross', v: 2 } }), c('heroAcademyMark', { opts: { grow: 1 } }), c('electrified', { at: 'hero', actorProxy: 'hero', fit: 0.6, layer: 'back' })),
+    finisher: fin('UNITED STATES OF SMASH!', c('heroAcademyFinish'), c('heroAcademyMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('slashFlat', 'FA JIN BUILD-UP!', c('heroAcademyStrike', { opts: { g: 'flurry', v: 2 } }), c('heroAcademyMark'), c('electrified', { layer: 'back' })),

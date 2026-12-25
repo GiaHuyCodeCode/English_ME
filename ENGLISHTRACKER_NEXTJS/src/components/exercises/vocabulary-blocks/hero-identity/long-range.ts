@@ -23,6 +23,7 @@ export const LONG_RANGE_FX: ReadonlySet<PixelFxId> = new Set<PixelFxId>([
   'infinitySorcererStar1', 'nineTailsStar1', 'sunSaiyanStar1',
   // Heroines' redrawn shots: the wind thrust and everything Sinon fires.
   'kingOfKnightsStar1', 'phantomSniperStar3', 'phantomSniperFinish', 'phantomSniperFinish2', 'phantomSniperFinish3',
+  'kiMasterStar1',
   'fireball', 'iceLance', 'boulder', 'grenade', 'energyDisc', 'rasenshuriken', 'destructoDisc',
 ]);
 

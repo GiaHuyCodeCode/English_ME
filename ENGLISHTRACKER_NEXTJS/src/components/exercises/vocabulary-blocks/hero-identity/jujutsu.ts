@@ -36,12 +36,12 @@ export const JUJUTSU: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashDown', 'DISMANTLE!', c('dismantle', { at: 'screen', fit: 0.5 }), c('abyssKingMark')),
       t('quakeStomp', 'MALEVOLENT SHRINE!', c('abyssKingStrike', { opts: { g: 'low' } }), c('abyssKingMark'), c('hexSigil', { at: 'floor', layer: 'back', fit: 0.6 })),
-      t('spinSlash', 'CLEAVE!', c('abyssKingStrike', { opts: { g: 'spin' } }), c('abyssKingMark'), c('cursed', { at: 'boss', actorProxy: 'boss', fit: 0.55, layer: 'back' })),
-      t('slashFlat', 'WORLD-CUTTING SLASH!', c('abyssKingStrike', { opts: { g: 'flat' } }), c('abyssKingMark'), c('heavyCleave', { layer: 'back' })),
+      t('spinSlash', 'CLEAVE!', c('abyssKingStrike', { opts: { dance: 'cleave' } }), c('abyssKingMark')),
+      t('slashFlat', 'WORLD-CUTTING SLASH!', c('abyssKingStrike', { opts: { dance: 'worldcut' } }), c('abyssKingMark')),
       t('drillSpin', 'BLACK FLASH BARRAGE!', c('abyssKingStrike', { opts: { g: 'cross' } }), c('abyssKingMark'), c('hitFlash', { at: 'boss', actorProxy: 'boss', layer: 'back' })),
-      t('heelDrop', 'FUGA: OPEN!', c('abyssKingStrike', { opts: { g: 'back' } }), c('abyssKingMark'), c('flamePillar', { layer: 'back' })),
+      t('heelDrop', 'FUGA: OPEN!', c('fugaArrow', { fit: 0.55 }), c('abyssKingMark')),
     ],
-    finisher: fin('FURNACE: OPEN!', c('abyssKingStrike', { opts: { g: 'cross', v: 2 } }), c('abyssKingMark', { opts: { grow: 1 } }), c('fireTornado', { layer: 'back' })),
+    finisher: fin('FURNACE: OPEN!', c('abyssKingFinish'), c('abyssKingMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('rushJab', 'TWO FINGERS, ONE CUT!', c('abyssKingStrike', { opts: { g: 'flurry', v: 2 } }), c('abyssKingMark'), c('bleeding', { layer: 'back' })),

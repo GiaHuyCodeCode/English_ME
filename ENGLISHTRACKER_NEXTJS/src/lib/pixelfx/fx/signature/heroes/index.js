@@ -142,3 +142,14 @@ export const gravityHeroStar1 = first.gravity_hero.star1; export const gravityHe
 export * from "./lead-jump.js";
 export * from "./lead-blades.js";
 export * from "./lead-brawl.js";
+
+// Group 1B (main heroes and fan favourites): pictures for a first ultimate, a finisher and two techniques each.
+import { dressA } from "./nhom1b-a.js";
+export { heroAcademyStar1, heroAcademyFinish, titanHeirStar1, titanHeirFinish, blackCloverStar1, blackCloverFinish, azureBladeStar1, azureBladeFinish } from "./nhom1b-a.js";
+dressA(all);
+import { dressB } from "./nhom1b-b.js";
+export { levellingFarmerStar1, levellingFarmerFinish, abyssKingStar1, abyssKingFinish, scarletSharinganStar1, scarletSharinganFinish, godspeedKidStar1, godspeedKidFinish } from "./nhom1b-b.js";
+dressB(all);
+import { dressC } from "./nhom1b-c.js";
+export { thunderRoninStar1, thunderRoninFinish, waterBreatherStar1, waterBreatherFinish, kiMasterStar1, kiMasterFinish } from "./nhom1b-c.js";
+dressC(all);
