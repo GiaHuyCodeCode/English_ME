@@ -74,13 +74,13 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 11. Giả Kim & Kỹ Thuật (alchemy + machina)
   steel_alchemist: ['D08_FORTRESS_COUNTER', { fx: 'magicCircle', layer: 'back', at: 'floor' }, { fx: 'steelAlchemistStrike', opts: { g: 'cross', v: 3 } }, { fx: 'transmutation', at: 'floor' }],
-  alchemist_flame: ['D05_BEAM_OVERDRIVE', { fx: 'fireRing', layer: 'back', at: 'floor', actorProxy: 'hero' }, { fx: 'alchemistFlameStrike', opts: { g: 'cross', v: 3 } }, { fx: 'snapFlame', actorProxy: 'boss' }],
-  alchemy_princess: ['D08_FORTRESS_COUNTER', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'alchemyPrincessStrike', opts: { g: 'cross', v: 3 } }, { fx: 'alkahestLotus' }],
+  alchemist_flame: ['D05_BEAM_OVERDRIVE', { fx: 'fireRing', layer: 'back', at: 'floor', actorProxy: 'hero' }, { fx: 'alchemistFlameStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'alchemistFlameStar1', at: 'boss' }],
+  alchemy_princess: ['D08_FORTRESS_COUNTER', { fx: 'runeCircle', layer: 'back', at: 'floor' }, { fx: 'alchemyPrincessStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'alchemyPrincessStar1', at: 'boss' }],
   stone_scientist: ['D08_FORTRESS_COUNTER', { fx: 'hologram', layer: 'back', at: 'screen' }, { fx: 'stoneScientistStrike', opts: { g: 'cross', v: 3 } }, { fx: 'stoneRevival', actorProxy: 'boss' }],
-  estate_engineer: ['D10_THEATRICAL_FINALE', { fx: 'coinSpin', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'estateEngineerStrike', opts: { g: 'cross', v: 3 } }, { fx: 'blueprintBuild', at: 'floor' }],
+  estate_engineer: ['D10_THEATRICAL_FINALE', { fx: 'coinSpin', palette: 'gold', layer: 'back', at: 'screen' }, { fx: 'estateEngineerStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'estateEngineerStar1', at: 'boss' }],
   mecha_pilot: ['D05_BEAM_OVERDRIVE', { fx: 'energyCore', layer: 'back', at: 'hero' }, { fx: 'mechaPilotStrike', opts: { g: 'cross', v: 3 } }, { fx: 'gigaDrill' }],
-  greatest_builder: ['D06_CHRONO_GLITCH', { fx: 'teleporterPad', layer: 'back', at: 'floor' }, { fx: 'greatestBuilderStrike', opts: { g: 'cross', v: 3 } }, { fx: 'capsulePoof' }],
-  nano_murim: ['D06_CHRONO_GLITCH', { fx: 'hologram', layer: 'back', at: 'screen' }, { fx: 'nanoMurimStrike', opts: { g: 'cross', v: 3 } }, { fx: 'netrunnerHack' }],
+  greatest_builder: ['D06_CHRONO_GLITCH', { fx: 'teleporterPad', layer: 'back', at: 'floor' }, { fx: 'greatestBuilderStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'greatestBuilderStar1', at: 'boss' }],
+  nano_murim: ['D06_CHRONO_GLITCH', { fx: 'hologram', layer: 'back', at: 'screen' }, { fx: 'nanoMurimStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'nanoMurimStar1', at: 'boss' }],
 
   // 12. Anh Hùng & Siêu Năng (academy + onepunch)
   hero_academy: ['D09_SPEED_BLITZ', { fx: 'electrified', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'heroAcademyStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'heroAcademyStar1', at: 'boss' }],
