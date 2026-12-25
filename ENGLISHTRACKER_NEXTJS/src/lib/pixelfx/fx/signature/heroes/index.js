@@ -155,3 +155,11 @@ import { dressC } from "./nhom1b-c.js";
 export { thunderRoninStar1, thunderRoninFinish, waterBreatherStar1, waterBreatherFinish, kiMasterStar1, kiMasterFinish } from "./nhom1b-c.js";
 dressC(all);
 export { auroraValkyrieStar1, auroraValkyrieFinish, idolMageStar1, idolMageFinish, loveBreathStar1, loveBreathFinish } from "./nhom2b.js";
+
+// Group 3: a first ultimate, a finisher and two techniques each (Seiya and Kim Dokja: three more techniques).
+import { dressA as dress3A } from "./nhom3-a.js";
+export { steelAlchemistStar1, steelAlchemistFinish, timeSageStar1, timeSageFinish, fireFairyStar1, fireFairyFinish, stoneScientistStar1, stoneScientistFinish, slimeKingStar1, slimeKingFinish } from "./nhom3-a.js";
+dress3A(all);
+import { dressB as dress3B } from "./nhom3-b.js";
+export { shieldHeroStar1, shieldHeroFinish, timeLeaperStar1, timeLeaperFinish, towerBamStar1, towerBamFinish, mountHuaStar1, mountHuaFinish } from "./nhom3-b.js";
+dress3B(all);

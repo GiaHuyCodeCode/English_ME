@@ -7,13 +7,13 @@ export const MURIM: Record<string, HeroIdentityData> = {
     source: { work: 'Return of the Mount Hua Sect', character: 'Chung Myung' },
     techniques: [
       t('plumBlossom', 'TWENTY-FOUR PLUM BLOSSOM SWORD!', c('mountHuaStrike', { opts: { g: 'flat' } }), c('mountHuaMark'), c('doubleSlash', { layer: 'back' })),
-      t('slashDown', 'PLUM BLOSSOM DESCENDS!', c('mountHuaStrike', { opts: { g: 'fall' } }), c('mountHuaMark'), c('snowflakeBurst', { layer: 'back' })),
+      t('slashDown', 'PLUM BLOSSOM DESCENDS!', c('mountHuaStrike', { opts: { g: 'fall', dance: 'descend' } }), c('mountHuaMark')),
       t('thrust', 'SWORD QI THRUST!', c('mountHuaStrike', { opts: { g: 'low' } }), c('mountHuaMark'), c('meleeThrust', { layer: 'back' })),
       t('launcher', 'PLUM BLOSSOM RISING!', c('mountHuaStrike', { opts: { g: 'rise' } }), c('mountHuaMark'), c('swordSlash', { layer: 'back' })),
       t('aerialRave', 'PLUM PETAL STORM!', c('mountHuaStrike', { opts: { g: 'cross' } }), c('mountHuaMark'), c('leafStorm', { fit: 0.55, layer: 'back' })),
-      t('diveSlam', 'MOUNT HUA DESCENT!', c('mountHuaStrike', { opts: { g: 'flurry' } }), c('mountHuaMark'), c('healingBloom', { layer: 'back' })),
+      t('diveSlam', 'MOUNT HUA DESCENT!', c('mountHuaStrike', { opts: { g: 'flurry', dance: 'descent' } }), c('mountHuaMark')),
     ],
-    finisher: fin('PLUM BLOSSOM FALLS!', c('mountHuaStrike', { opts: { g: 'cross', v: 2 } }), c('mountHuaMark', { opts: { grow: 1 } }), c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.65 })),
+    finisher: fin('PLUM BLOSSOM FALLS!', c('mountHuaFinish'), c('mountHuaMark', { opts: { grow: 1 } })),
     stars: [
       star(2, 4,
         t('slashFlat', 'SEVEN PLUM SWORD!', c('mountHuaStrike', { opts: { g: 'low', v: 2 } }), c('mountHuaMark'), c('healingBloom', { layer: 'back' })),
