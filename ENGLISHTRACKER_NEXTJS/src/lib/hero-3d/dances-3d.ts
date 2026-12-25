@@ -1,4 +1,5 @@
 import { CLIP_BEATS, DANCE_CLIPS, KEYS_PER_BEAT, KPOP_CLIPS } from './dance-clips';
+import { faceAudience, faceAudienceHead, soften, spun, times, toAngles, toQuat, unit, type Quat } from './face-audience-3d';
 
 /**
  * Dance moves for the Roblox 3D hero rig (Audition, race finish, waiting room, hero card). Every move is eight beats of
@@ -38,27 +39,6 @@ const TAU = Math.PI * 2;
 /** The dance a seat performs; seats beyond the last dance wrap around. */
 export function danceStyleForSeat(seat: number): number {
   return ((Math.trunc(seat) % DANCE_COUNT) + DANCE_COUNT) % DANCE_COUNT;
-}
-
-type Quat = [number, number, number, number];
-
-function unit(q: Quat): Quat {
-  const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
-  return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
-}
-
-/** Same angle order as the rig's joints (three.js 'XYZ'). */
-function toQuat([x, y, z]: Vec3): Quat {
-  const c1 = Math.cos(x / 2), c2 = Math.cos(y / 2), c3 = Math.cos(z / 2);
-  const s1 = Math.sin(x / 2), s2 = Math.sin(y / 2), s3 = Math.sin(z / 2);
-  return [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 + s1 * s2 * c3, c1 * c2 * c3 - s1 * s2 * s3];
-}
-
-function toAngles([x, y, z, w]: Quat): Vec3 {
-  const m13 = 2 * (x * z + w * y);
-  const ay = Math.asin(Math.max(-1, Math.min(1, m13)));
-  if (Math.abs(m13) > 0.99999) return [Math.atan2(2 * (y * z + w * x), 1 - 2 * (x * x + z * z)), ay, 0];
-  return [Math.atan2(-2 * (y * z - w * x), 1 - 2 * (x * x + y * y)), ay, Math.atan2(-2 * (x * y - w * z), 1 - 2 * (y * y + z * z))];
 }
 
 /** Turns one joint into another the short way round. Blending the three angles one by one would swing a raised arm wildly. */
@@ -117,8 +97,8 @@ function clipKeys(id: number): Int8Array {
 const HIT = 0.6;
 const punch = (beat: number) => beat - (HIT * Math.sin(2 * TAU * beat)) / (2 * TAU);
 
-/** Move `style` at a moment of the song. */
-export function naturalJoints(style: number, timeSec: number, bpm: number): DanceJoints {
+/** Move `style` at a moment of the song, as it was filmed: it may look away from the audience. */
+export function clipJoints(style: number, timeSec: number, bpm: number): DanceJoints {
   const d = clipKeys(danceStyleForSeat(style));
   const beat = (timeSec * bpm) / 60;
   const at = punch(beat - CLIP_BEATS * Math.floor(beat / CLIP_BEATS)) * KEYS_PER_BEAT;
@@ -160,70 +140,127 @@ export function naturalJoints(style: number, timeSec: number, bpm: number): Danc
   };
 }
 
+/** Move `style` at a moment of the song, its face kept to the audience. */
+export const naturalJoints = (style: number, timeSec: number, bpm: number): DanceJoints => faceAudience(clipJoints(style, timeSec, bpm));
+
 /**
  * Audition: the pose of a hero who just typed a wrong word. They drop out of the shared dance, put their hands on
- * their hips, look at the floor and shake their head. Independent of the song tempo. The bow comes from the trunk: the
- * head turns about its own middle, so nodding it far down sinks the chin into the chest.
+ * their hips, sag at the knees, look down and shake their head. Independent of the song tempo. The bow stops where a
+ * big hat's brim would come down over the eyes, and the shake where the far cheek would be lost.
  */
 export function shameJoints(timeSec: number): DanceJoints {
   const shake = Math.sin(timeSec * Math.PI * 2 * 2.2);
   return {
     rootYaw: 0,
-    hipsY: REST_Y - 0.03,
-    spine: [0.4, 0, 0],
-    head: [0.12, 0.55 * shake, 0],
+    hipsY: REST_Y - 0.04,
+    spine: [0.33, 0.06 * shake, 0],
+    head: [0.08, 0.4 * shake, 0],
     armL: [-0.35, 0.7, -0.75],
     armR: [-0.35, -0.7, 0.75],
-    legL: [0, 0, -0.06],
-    legR: [0, 0, 0.06],
+    legL: [-0.6, 0, -0.08],
+    legR: [-0.6, 0, 0.08],
     elbowL: -0.5,
     elbowR: -0.5,
+    kneeL: 0.6,
+    kneeR: 0.6,
   };
 }
 
-/** How long a hero celebrates: a spin and two jumps for a level-up, a fist pump and a hop for a GOOD. */
+/** How long a hero celebrates: a spinning jump and a star jump for a level-up, a fist pump and a hop for a GOOD. */
 export const CHEER_SEC = { levelUp: 1.5, good: 0.95 } as const;
-/** The part of the level-up celebration the spin takes. */
-const SPIN_SHARE = 0.7;
+/** The part of the level-up celebration the spin takes: all of it in the air. */
+const SPIN_FROM = 0.14, SPIN_TO = 0.56;
 /** Seconds into the level-up spin when the hero's back faces the audience: the moment to change its form. */
-export const LEVEL_UP_SWAP_SEC = (CHEER_SEC.levelUp * SPIN_SHARE) / 2;
+export const LEVEL_UP_SWAP_SEC = (CHEER_SEC.levelUp * (SPIN_FROM + SPIN_TO)) / 2;
+
+/** One body of a celebration. Its height comes from its legs, so it is not given. */
+type CheerPose = Omit<DanceJoints, 'rootYaw' | 'hipsY' | 'hips' | 'shift'>;
+interface Cheer {
+  /** Bodies by share of the celebration, the first and the last held to its ends. */
+  keys: readonly (readonly [number, CheerPose])[];
+  /** Jumps: leaves the floor, lands, how high the boots go. */
+  jumps: readonly (readonly [number, number, number])[];
+  /** Fully out of the dance by the first, on the way back into it from the second. */
+  out: number;
+  home: number;
+}
+
+const COIL: CheerPose = { spine: [0.3, -0.22, 0], head: [-0.2, 0.1, 0], armL: [0.75, 0, -0.4], armR: [0.75, 0, 0.4], elbowL: -0.5, elbowR: -0.5, legL: [-1.25, 0, -0.2], legR: [-1.25, 0, 0.2], kneeL: 1.35, kneeR: 1.35 };
+const LAND: CheerPose = { spine: [0.26, 0, 0], head: [-0.14, 0, 0], armL: [-0.45, 0, -1.05], armR: [-0.45, 0, 1.05], elbowL: -0.35, elbowR: -0.35, legL: [-1.15, 0, -0.26], legR: [-1.15, 0, 0.26], kneeL: 1.25, kneeR: 1.25 };
+const CHEERS: Record<keyof typeof CHEER_SEC, Cheer> = {
+  levelUp: {
+    keys: [
+      [0.1, COIL],
+      // Off the floor, legs still stretched out behind the push.
+      [0.2, { spine: [-0.1, 0.1, 0], head: [-0.08, 0, 0], armL: [-0.35, 0, -1.9], armR: [-0.35, 0, 1.9], elbowL: -0.2, elbowR: -0.2, legL: [0.05, 0, -0.1], legR: [0.05, 0, 0.1], kneeL: 0.15, kneeR: 0.15 }],
+      // Knees to the chest while it turns.
+      [0.35, { spine: [0.1, 0, 0], head: [-0.05, 0, 0], armL: [-0.3, 0, -2.3], armR: [-0.3, 0, 2.3], elbowL: -0.1, elbowR: -0.1, legL: [-1.45, 0, -0.16], legR: [-1.3, 0, 0.16], kneeL: 1.75, kneeR: 1.85 }],
+      [0.5, { spine: [0, 0, 0], head: [-0.05, 0, 0], armL: [-0.35, 0, -1.9], armR: [-0.35, 0, 1.9], elbowL: -0.2, elbowR: -0.2, legL: [-0.25, 0, -0.18], legR: [-0.25, 0, 0.18], kneeL: 0.3, kneeR: 0.3 }],
+      [0.6, LAND],
+      // The star: arms and legs thrown wide, chin up.
+      [0.755, { spine: [-0.14, 0, 0], head: [-0.05, 0, 0], armL: [-0.2, 0, -2.15], armR: [-0.2, 0, 2.15], elbowL: 0, elbowR: 0, legL: [-0.25, 0, -1.05], legR: [-0.25, 0, 1.05], kneeL: 0.2, kneeR: 0.2 }],
+      [0.85, { spine: [0, 0, 0], head: [-0.05, 0, 0], armL: [-0.35, 0, -2.0], armR: [-0.35, 0, 2.0], elbowL: -0.2, elbowR: -0.2, legL: [-0.25, 0, -0.25], legR: [-0.25, 0, 0.25], kneeL: 0.3, kneeR: 0.3 }],
+      [0.92, LAND],
+    ],
+    jumps: [[0.15, 0.55, 0.3], [0.65, 0.87, 0.26]],
+    out: 0.09, home: 0.86,
+  },
+  good: {
+    keys: [
+      [0.14, { ...COIL, spine: [0.26, 0.15, 0], armL: [0.2, 0, -0.5], elbowL: -1.2, armR: [0.4, 0, 0.6], elbowR: -1.3 }],
+      // One knee up, the other heel kicked back, the fist punched at the sky.
+      [0.4, { spine: [-0.1, -0.1, 0.08], head: [-0.06, 0, -0.05], armL: [0.25, 0, -0.7], elbowL: -1.4, armR: [-0.3, 0, 2.45], elbowR: 0, legL: [-1.3, 0, -0.12], kneeL: 1.6, legR: [0.4, 0, 0.14], kneeR: 1.15 }],
+      [0.55, { spine: [0, -0.05, 0.04], head: [-0.05, 0, 0], armL: [0.2, 0, -0.7], elbowL: -1.3, armR: [-0.3, 0, 2.0], elbowR: -0.8, legL: [-0.4, 0, -0.14], kneeL: 0.5, legR: [-0.1, 0, 0.14], kneeR: 0.4 }],
+      [0.68, { ...LAND, armR: [-0.3, 0, 2.4], elbowR: -0.1 }],
+    ],
+    jumps: [[0.2, 0.6, 0.22]],
+    out: 0.13, home: 0.7,
+  },
+};
+
+const ease = (k: number) => k * k * (3 - 2 * k);
+const still = { rootYaw: 0, hipsY: REST_Y };
+
+/** The boots' corners seen from the knee, and the hip joint seen from the hips (see skeleton.ts). */
+const BOOT_Y = -0.34, HEEL = -0.13, TOE = 0.19;
+/** How far below the hips the lowest boot reaches. */
+function reachDown(j: DanceJoints): number {
+  const hips = toQuat(j.hips ?? [0, 0, 0]);
+  let low = 0;
+  for (const [leg, knee, side] of [[j.legL, j.kneeL, -1], [j.legR, j.kneeR, 1]] as const) {
+    const thigh = times(hips, toQuat(leg));
+    const shin = times(thigh, toQuat([knee ?? 0, 0, 0]));
+    const y = spun(hips, [0.17 * side, -0.02, 0])[1] + spun(thigh, [0, -0.22, 0])[1];
+    for (const z of [HEEL, TOE]) for (const x of [-0.135, 0.135]) low = Math.min(low, y + spun(shin, [x, BOOT_Y, z])[1]);
+  }
+  return -low;
+}
 
 /**
- * A hero's own celebration, laid over whatever the group is dancing: they throw their arms up, jump (a level-up also
- * spins once round) and land back into the dance. `since` is seconds since it began.
+ * A hero's own celebration, laid over whatever the group is dancing: they crouch, jump with the knees up (a level-up
+ * also spins once round, then jumps a star), land soft and drop back into the dance. `since` is seconds since it began.
  */
 export function cheerJoints(base: DanceJoints, since: number, kind: keyof typeof CHEER_SEC): DanceJoints {
   const length = CHEER_SEC[kind];
   if (since < 0 || since >= length) return base;
   const k = since / length;
-  // Up fast, held, then eased back into the dance over the last fifth.
-  const w = Math.min(1, k / 0.1) * (k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1);
-  const hop = (n: number) => Math.abs(Math.sin(Math.PI * k * n));
-  const pose: DanceJoints = kind === 'levelUp'
-    ? {
-        rootYaw: TAU * (k < SPIN_SHARE ? 0.5 - 0.5 * Math.cos(Math.PI * (k / SPIN_SHARE)) : 1),
-        hipsY: REST_Y + 0.15 * hop(2),
-        spine: [-0.12, 0, 0],
-        head: [-0.25, 0, 0],
-        armL: [-0.3, 0, -2.55 + 0.25 * Math.sin(k * TAU * 3)],
-        armR: [-0.3, 0, 2.55 - 0.25 * Math.sin(k * TAU * 3)],
-        legL: [0.15, 0, -0.25],
-        legR: [-0.15, 0, 0.25],
-      }
-    : {
-        rootYaw: 0,
-        hipsY: base.hipsY + 0.08 * hop(1),
-        spine: [-0.05, 0, 0.08],
-        head: [-0.12, 0, 0],
-        armL: base.armL,
-        armR: [-2.7 + 0.2 * Math.sin(k * TAU * 2), 0, 0.35],
-        legL: base.legL,
-        legR: base.legR,
-        elbowL: base.elbowL,
-        kneeL: base.kneeL,
-        kneeR: base.kneeR,
-        hips: base.hips,
-        shift: base.shift,
-      };
-  return mixJoints(base, pose, w);
+  const { keys, jumps, out, home } = CHEERS[kind];
+  const w = ease(Math.min(1, k / out)) * (k > home ? 1 - ease((k - home) / (1 - home)) : 1);
+  let i = 1;
+  while (i < keys.length - 1 && k > keys[i][0]) i++;
+  const [from, a] = keys[i - 1], [to, b] = keys[i];
+  const pose = mixJoints({ ...still, ...a }, { ...still, ...b }, ease(Math.max(0, Math.min(1, (k - from) / (to - from)))));
+  const spin = kind === 'levelUp' ? TAU * ease(Math.max(0, Math.min(1, (k - SPIN_FROM) / (SPIN_TO - SPIN_FROM)))) : 0;
+  let lift = 0;
+  for (const [up, down, high] of jumps) if (k > up && k < down) lift = (4 * high * (k - up) * (down - k)) / (down - up) ** 2;
+  const mixed = mixJoints(base, {
+    ...pose,
+    rootYaw: spin,
+    head: faceAudienceHead(spin, [0, 0, 0], pose.spine, pose.head),
+    shift: kind === 'good' ? base.shift : [0, 0],
+  }, w);
+  // Set down on its boots, however far the two bodies are mixed, and lifted from there.
+  const hipsY = mix(base.hipsY - reachDown(base), 0.1 + lift, w) + reachDown(mixed);
+  // The legs do the jumping: the head rises less than the boots, so a tall hat stays in the picture.
+  return { ...mixed, hipsY: mix(hipsY, soften(hipsY, 0.76, 0.85), w) };
 }

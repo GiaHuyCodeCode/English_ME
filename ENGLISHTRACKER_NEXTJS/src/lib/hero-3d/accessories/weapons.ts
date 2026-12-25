@@ -121,6 +121,7 @@ export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Gr
       tip.rotation.z = -2.6; // tip points downward!
 
       g.add(shaft, collar, gem, seg1, seg1Edge, seg2, tip);
+      g.userData.hooked = true; // the head sticks out along +X of the shaft (see showFlat)
       return g;
     }
 
@@ -256,6 +257,7 @@ export function buildWeapon3D(id: Weapon3DId, dyn?: DynamicWeaponSpec): THREE.Gr
       backSpike.position.set(-0.16, 0.78, 0);
       backSpike.rotation.z = Math.PI / 2;
       g.add(shaft, axeBody, axeEdge, backSpike);
+      g.userData.hooked = true;
       return g;
     }
 

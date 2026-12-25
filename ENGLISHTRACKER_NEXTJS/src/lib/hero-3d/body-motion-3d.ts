@@ -21,10 +21,10 @@ const FACING = 0.85;
 const THIGH = 0.22;
 const SHIN = 0.34;
 
-const legDepth = (leg: V, knee: number) => (THIGH * Math.cos(leg[0]) + SHIN * Math.cos(leg[0] + knee)) * Math.cos(leg[2]);
+export const legDepth = (leg: V, knee: number) => (THIGH * Math.cos(leg[0]) + SHIN * Math.cos(leg[0] + knee)) * Math.cos(leg[2]);
 
 /** Bends the longer leg until both soles are level, so neither foot hangs in the air. */
-function level(k: BodyKey): BodyKey {
+export function level<K extends CombatKey>(k: K): K {
   const dl = legDepth(k.legL, k.kneeL), dr = legDepth(k.legR, k.kneeR);
   const goal = Math.min(dl, dr);
   const solve = (leg: V, knee: number) => {
@@ -46,7 +46,7 @@ export const free = (over: Partial<BodyKey>, from: BodyKey = FIGHT): BodyKey => 
 /** The idle stance a fighter leaves from and comes back to. */
 export const BODY_REST: BodyKey = {
   y: 0, spine: [0, 0, 0], head: [0, 0, 0], armL: [0.1, 0, -0.18], armR: [0.1, 0, 0.18], elbowL: 0, elbowR: 0,
-  legL: [0, 0, 0], legR: [0, 0, 0], kneeL: 0, kneeR: 0, wrist: 0, cape: 0.08, yaw: 0, tilt: 0, lift: 0, grip: 0,
+  legL: [0, 0, 0], legR: [0, 0, 0], kneeL: 0, kneeR: 0, wrist: 0, cape: 0.08, twist: 0, yaw: 0, tilt: 0, lift: 0, grip: 0,
 };
 
 /** The three ways a blow lands, before each body's own flinch is mixed in. */
@@ -124,7 +124,8 @@ export function fallKey(u: number): BodyKey {
   return blend(a, b, t1 <= 0.06 ? easeOut(k) : t1 <= 0.215 ? (t1 > 0.14 ? easeIn(k) : k) : smooth(k));
 }
 
-const FLOOR = 0.07;
+/** Height of the soles on the picture. */
+export const FLOOR = 0.07;
 /** Points of the plain body that can touch the floor: [part, corners]. */
 const CONTACT: readonly (readonly ['kneeL' | 'kneeR' | 'elbowL' | 'elbowR' | 'chest' | 'head', readonly V[]])[] = [
   ['kneeL', [[-0.13, -0.34, -0.13], [0.13, -0.34, -0.13], [-0.13, -0.34, 0.19], [0.13, -0.34, 0.19], [0, 0, 0.13]]],
@@ -135,11 +136,27 @@ const CONTACT: readonly (readonly ['kneeL' | 'kneeR' | 'elbowL' | 'elbowR' | 'ch
   ['head', [[-0.4, 0.36, -0.38], [0.4, 0.36, -0.38], [0, -0.36, -0.38]]],
 ];
 
+/** How far a side-on fighter is turned back to the viewer, so it stands three quarters on, as fighting games show theirs. */
+export const STANCE_TURN = 0.35;
+/** The feet spread this much with it, or one leg hides the other. */
+const STANCE_SPREAD = 0.15;
+
+/**
+ * Share of that turn a body yaw gets: none facing the camera or facing away, all of it from the fighting side-on angle
+ * to a quarter turn. Continuous all the way round, so a spin has no jump in it.
+ */
+export function stanceOpen(yaw: number): number {
+  const a = yaw - Math.PI * 2 * Math.round(yaw / (Math.PI * 2));
+  if (a <= 0) return 0;
+  return Math.min(1, a / FACING, (Math.PI - a) / (Math.PI / 2));
+}
+
 /** Sets the rig's joints, then puts the body's lowest point on the floor, so nothing hovers or sinks. */
 export function applyBodyKey(rig: Hero3DSkeleton, k: BodyKey): void {
-  rig.root.rotation.set(0, k.yaw, 0);
+  const open = stanceOpen(k.yaw);
+  rig.root.rotation.set(0, k.yaw - STANCE_TURN * open, 0);
   rig.hips.position.set(0, 0.65, 0);
-  rig.hips.rotation.set(k.tilt, 0, 0);
+  rig.hips.rotation.set(k.tilt, k.twist, 0);
   rig.spine.rotation.set(...k.spine);
   rig.head.rotation.set(...k.head);
   rig.armL.rotation.set(...k.armL);
@@ -155,6 +172,8 @@ export function applyBodyKey(rig: Hero3DSkeleton, k: BodyKey): void {
   rig.weaponSocketL.userData.wrist = -Math.max(0, k.spine[0] + k.armL[0] + k.elbowL + 0.8);
   rig.weaponSocketR.userData.grip = k.grip;
   rig.weaponSocketL.userData.grip = k.grip;
+  rig.legL.rotation.z -= STANCE_SPREAD * open;
+  rig.legR.rotation.z += STANCE_SPREAD * open;
   rig.hips.position.y += FLOOR + k.lift - lowestPoint(rig);
 }
 

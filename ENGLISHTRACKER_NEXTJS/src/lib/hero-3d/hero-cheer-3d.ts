@@ -2,6 +2,7 @@
 // pose, the hero's own temper gives the laugh, so six of one and five of the other make thirty shows. Pure maths.
 import type { WarriorArchetypeId } from '@/components/exercises/vocabulary-blocks/combat-engine';
 import { BODY_REST, blend, clamp, easeOut, flow, free, pose, smooth, type BodyKey } from './body-motion-3d';
+import { faceAudienceHead } from './face-audience-3d';
 import type { Twirl } from './hero-gather-3d';
 import type { HurtStyle } from './hero-hurt-3d';
 
@@ -85,19 +86,20 @@ const SHOWS: Record<HurtStyle, Show> = {
       [0.52, pose({ yaw: 0.35, spine: [0.05, -0.35, -0.06], head: [0, 0.25, 0], armR: [-1.25, 0.1, 0.65], elbowR: -0.3, wrist: -0.4, armL: [0.2, 0, -0.6], elbowL: -0.9, cape: 0.8 })],
       [0.68, pose({ yaw: 0.3, spine: [0.15, -0.5, 0], head: [0.1, 0.35, 0], armR: [-0.35, 0, 1.15], elbowR: -0.05, wrist: -0.1, armL: [-0.3, 0, -0.5], elbowL: -1.3, legL: [-0.5, 0, -0.2], kneeL: 0.6, legR: [0.3, 0, 0.3], kneeR: 0.4, cape: 1.1 })],
     ],
-    pose: aim(pose({ yaw: 2.2, spine: [-0.06, -0.45, 0], head: [-0.05, -0.95, 0], armR: [0.15, 0, 0.35], elbowR: -0.7, armL: [-0.25, 0, -0.3], elbowL: -1.35, legL: [-0.2, 0, -0.16], kneeL: 0.2, legR: [0.15, 0, 0.16], kneeR: 0.1, cape: 0.6 }), 0.75),
+    pose: aim(pose({ yaw: 1.8, spine: [-0.06, -0.45, 0], head: [-0.05, -0.95, 0], armR: [0.15, 0, 0.35], elbowR: -0.7, armL: [-0.25, 0, -0.3], elbowL: -1.35, legL: [-0.2, 0, -0.16], kneeL: 0.2, legR: [0.15, 0, 0.16], kneeR: 0.1, cape: 0.6 }), 0.75),
     spin: { from: 0.12, to: 0.54, right: { x: 2 }, reach: 0.72 },
   },
-  // Three straight punches at the air, knuckles cracked, arms folded and the chin up.
+  // Three straight punches at the air, knuckles cracked, a leap with both fists up, arms folded and the chin up.
   brawler: {
     way: [
       [0.14, pose({ yaw: 0.7, spine: [0.2, -0.5, 0], head: [-0.05, 0.4, 0], armR: [-1.55, -0.1, 0], elbowR: -0.05, armL: [-0.6, 0, -0.1], elbowL: -2.0, legL: [-0.7, 0, -0.15], kneeL: 0.75, legR: [0.5, 0, 0.15], kneeR: 0.3, cape: 0.8 })],
       [0.28, pose({ yaw: 0.7, spine: [0.2, 0.5, 0], head: [-0.05, -0.4, 0], armR: [-0.6, 0, 0.1], elbowR: -2.0, armL: [-1.55, 0.1, 0], elbowL: -0.05, legL: [-0.7, 0, -0.15], kneeL: 0.8, legR: [0.5, 0, 0.15], kneeR: 0.3, cape: 0.8 })],
       [0.42, pose({ yaw: 0.7, spine: [0.3, -0.6, 0], head: [-0.1, 0.5, 0], armR: [-1.6, -0.1, 0], elbowR: 0, armL: [-0.5, 0, -0.1], elbowL: -2.1, legL: [-0.95, 0, -0.15], kneeL: 0.95, legR: [0.75, 0, 0.15], kneeR: 0.3, cape: 1.1 })],
-      [0.62, pose({ yaw: 0.2, spine: [0.12, 0, 0], head: [0.22, 0, 0.12], armR: [-1.0, -0.45, 0.1], elbowR: -1.3, armL: [-1.0, 0.45, -0.1], elbowL: -1.3, legL: [-0.1, 0, -0.25], kneeL: 0.1, legR: [0, 0, 0.25], kneeR: 0.1, cape: 0.3 })],
-      [0.74, pose({ yaw: 0.2, spine: [0.14, 0, 0], head: [0.22, 0, -0.14], armR: [-0.95, -0.5, 0.1], elbowR: -1.45, armL: [-1.05, 0.5, -0.1], elbowL: -1.15, legL: [-0.1, 0, -0.25], kneeL: 0.1, legR: [0, 0, 0.25], kneeR: 0.1, cape: 0.3 })],
+      [0.56, pose({ yaw: 0.2, spine: [0.12, 0, 0], head: [0.1, 0, 0.12], armR: [-1.0, -0.45, 0.1], elbowR: -1.3, armL: [-1.0, 0.45, -0.1], elbowL: -1.3, legL: [-0.1, 0, -0.25], kneeL: 0.1, legR: [0, 0, 0.25], kneeR: 0.1, cape: 0.3 })],
+      [0.68, pose({ yaw: 0.2, spine: [0.32, 0, 0], head: [-0.15, 0, 0], armR: [0.6, 0, 0.45], elbowR: -0.9, armL: [0.6, 0, -0.45], elbowL: -0.9, legL: [-1.15, 0, -0.28], kneeL: 1.5, legR: [-1.0, 0, 0.28], kneeR: 1.4, cape: 0.2 })],
+      [0.82, free({ yaw: 0.25, lift: 0.24, spine: [-0.1, 0, 0], head: [-0.1, 0, 0], armR: [-0.3, 0, 2.3], elbowR: -0.2, armL: [-0.3, 0, -2.3], elbowL: -0.2, legL: [-1.3, 0, -0.2], kneeL: 1.6, legR: [-0.2, 0, 0.2], kneeR: 1.3, cape: 1.3 })],
     ],
-    pose: pose({ yaw: 0.35, spine: [-0.14, 0.1, 0], head: [-0.2, -0.1, 0.06], armR: [-0.8, -0.5, 0], elbowR: -1.6, armL: [-0.95, 0.5, 0], elbowL: -1.5, legL: [-0.25, 0, -0.32], kneeL: 0.2, legR: [0.15, 0, 0.32], kneeR: 0.15, cape: 0.7 }),
+    pose: pose({ yaw: 0.35, spine: [-0.14, 0.1, 0], head: [-0.2, -0.1, 0.06], armR: [-0.4, -0.55, 0], elbowR: -1.45, armL: [-0.55, 0.55, 0], elbowL: -1.35, legL: [-0.25, 0, -0.32], kneeL: 0.2, legR: [0.15, 0, 0.32], kneeR: 0.15, cape: 0.7 }),
   },
   // The focus leaves the hand, circles the body and comes back; the mage rises with light in its palm.
   mage: {
@@ -112,14 +114,15 @@ const SHOWS: Record<HurtStyle, Show> = {
     fly: (k) => { const a = k * TAU, wide = 0.6 + 0.35 * Math.sin(Math.PI * k); return [wide * (Math.cos(a) - 1), 0.12 * Math.sin(a), 0.95 * Math.sin(a)]; },
     orbs: 0.9,
   },
-  // Both blades tossed, turning in the air, caught; down low behind them, crossed before the face.
+  // Both blades tossed and a tucked leap after them, caught on landing; down low behind them, held wide of the face.
   agile: {
     way: [
       [0.16, pose({ yaw: 0.25, spine: [0.35, 0, 0], head: [-0.1, 0, 0], armR: [-0.35, 0, 0.35], elbowR: -0.7, armL: [-0.35, 0, -0.35], elbowL: -0.7, legL: [-0.8, 0, -0.25], kneeL: 1.2, legR: [-0.5, 0, 0.25], kneeR: 1.1, cape: 0.4 })],
       [0.3, pose({ yaw: 0.2, spine: [-0.15, 0, 0], head: [-0.4, 0, 0], armR: [-1.5, 0, 0.75], elbowR: -0.5, armL: [-1.5, 0, -0.75], elbowL: -0.5, legL: [-0.1, 0, -0.18], kneeL: 0.1, legR: [0.1, 0, 0.18], kneeR: 0.1, cape: 1.0 })],
-      [0.62, pose({ yaw: 0.2, spine: [-0.1, 0, 0], head: [-0.4, 0, 0], armR: [-1.3, 0, 0.8], elbowR: -0.5, armL: [-1.3, 0, -0.8], elbowL: -0.5, legL: [-0.15, 0, -0.18], kneeL: 0.15, legR: [0.1, 0, 0.18], kneeR: 0.15, cape: 0.5 })],
+      [0.46, free({ yaw: 0.2, lift: 0.22, spine: [0, 0, 0], head: [-0.2, 0, 0], armR: [-1.2, 0, 0.95], elbowR: -0.4, armL: [-1.2, 0, -0.95], elbowL: -0.4, legL: [-1.35, 0, -0.22], kneeL: 1.75, legR: [-1.2, 0, 0.22], kneeR: 1.8, cape: 1.2 })],
+      [0.62, pose({ yaw: 0.2, spine: [0.1, 0, 0], head: [-0.3, 0, 0], armR: [-1.3, 0, 0.8], elbowR: -0.5, armL: [-1.3, 0, -0.8], elbowL: -0.5, legL: [-0.7, 0, -0.2], kneeL: 0.9, legR: [-0.45, 0, 0.2], kneeR: 0.8, cape: 0.5 })],
     ],
-    pose: pose({ yaw: 0.45, spine: [0.42, 0.1, 0], head: [-0.35, -0.05, 0], armR: [-1.25, -0.55, 0], elbowR: -0.95, wrist: -0.6, armL: [-1.25, 0.55, 0], elbowL: -0.95, legL: [-1.35, 0, -0.3], kneeL: 1.7, legR: [0.2, 0, 0.6], kneeR: 1.0, cape: 1.2 }),
+    pose: pose({ yaw: 0.45, spine: [0.42, 0.1, 0], head: [-0.35, -0.05, 0], armR: [-1.0, -0.2, 0.3], elbowR: -0.75, wrist: -0.6, armL: [-1.0, 0.2, -0.45], elbowL: -0.6, legL: [-1.35, 0, -0.3], kneeL: 1.7, legR: [0.2, 0, 0.6], kneeR: 1.0, cape: 1.2 }),
     spin: { from: 0.26, to: 0.62, right: { x: 3 }, left: { x: 3 }, reach: 0.7 },
     fly: (k) => [0, 2 * k * (1 - k), 0],
   },
@@ -182,8 +185,8 @@ const LAUGHS: Record<LaughKind, LaughBody> = {
   },
   // Fingers before the lips, shoulders shaking.
   soft: {
-    low: pose({ yaw: 0.3, spine: [0.1, 0.1, 0.04], head: [0.12, -0.05, 0.12], armR: [0.05, 0, 0.22], elbowR: -0.35, armL: [-1.75, 0.6, 0], elbowL: -0.75, legL: [-0.1, 0, -0.04], kneeL: 0.15, legR: [0.05, 0, 0.04], kneeR: 0.08, cape: 0.3 }),
-    high: pose({ yaw: 0.3, spine: [0.02, 0.1, 0.08], head: [0, -0.05, 0.2], armR: [0.1, 0, 0.3], elbowR: -0.4, armL: [-1.8, 0.6, 0], elbowL: -0.8, legL: [-0.1, 0, -0.04], kneeL: 0.1, legR: [0.05, 0, 0.04], kneeR: 0.04, cape: 0.4 }),
+    low: pose({ yaw: 0.3, spine: [0.1, 0.1, 0.04], head: [0.12, -0.05, 0.12], armR: [0.05, 0, 0.22], elbowR: -0.35, armL: [-1.45, 0.55, 0], elbowL: -1.0, legL: [-0.1, 0, -0.04], kneeL: 0.15, legR: [0.05, 0, 0.04], kneeR: 0.08, cape: 0.3 }),
+    high: pose({ yaw: 0.3, spine: [0.02, 0.1, 0.08], head: [0, -0.05, 0.2], armR: [0.1, 0, 0.3], elbowR: -0.4, armL: [-1.5, 0.55, 0], elbowL: -1.05, legL: [-0.1, 0, -0.04], kneeL: 0.1, legR: [0.05, 0, 0.04], kneeR: 0.04, cape: 0.4 }),
     face: { mouth: 0.5, eyes: 'happy', wide: 0.6 },
   },
 };
@@ -195,8 +198,14 @@ const beat = (t: number) => { const k = (t * 2) % 1; return k < 0.3 ? smooth(k /
 /** A battle axe is held like a shaft: it stands on its butt beside the hero, not on its blade. */
 const AXE: Show = { ...SHOWS.heavy, pose: stand(SHOWS.heavy.pose) };
 
-/** The hero at `u` (0..1) of an act. */
+/** The hero at `u` (0..1) of an act, its face kept in sight however far it leans back to laugh. */
 export function cheerKey(style: HurtStyle, laugh: LaughKind, act: CheerAct, u: number, shaft = style === 'polearm'): CheerKey {
+  const key = drawnKey(style, laugh, act, u, shaft);
+  const { yaw, tilt, spine, head } = key.body;
+  return { ...key, body: { ...key.body, head: faceAudienceHead(yaw, [tilt, 0, 0], spine, head) } };
+}
+
+function drawnKey(style: HurtStyle, laugh: LaughKind, act: CheerAct, u: number, shaft: boolean): CheerKey {
   const s = shaft && style === 'heavy' ? AXE : SHOWS[style];
   const l = LAUGHS[laugh];
   const t = clamp(u);
@@ -217,8 +226,8 @@ export function cheerKey(style: HurtStyle, laugh: LaughKind, act: CheerAct, u: n
     const breath = blend(l.low, l.high, k);
     return { ...plain, body: shaft ? planted(breath) : { ...breath, grip: 0 }, face: laughing(k) };
   }
-  if (act === 'turn') return { ...held(small + (1 - small) * t), orbs: (s.orbs ?? 0) * (1 - t), body: flow(unwound(s.pose), cheerKey(style, laugh, 'laugh', 0, shaft).body, t, smooth, 0.2), face: t < 0.5 ? calm : laughing(0) };
-  if (act === 'rest') return { ...plain, body: flow(cheerKey(style, laugh, 'laugh', 0, shaft).body, BODY_REST, t, smooth, 0.2), face: t < 0.4 ? laughing(0) : calm };
+  if (act === 'turn') return { ...held(small + (1 - small) * t), orbs: (s.orbs ?? 0) * (1 - t), body: flow(unwound(s.pose), drawnKey(style, laugh, 'laugh', 0, shaft).body, t, smooth, 0.2), face: t < 0.5 ? calm : laughing(0) };
+  if (act === 'rest') return { ...plain, body: flow(drawnKey(style, laugh, 'laugh', 0, shaft).body, BODY_REST, t, smooth, 0.2), face: t < 0.4 ? laughing(0) : calm };
 
   const keys: (readonly [number, BodyKey])[] = [[0, BODY_REST], ...s.way, [1, s.pose]];
   let i = 1;

@@ -6,8 +6,12 @@ export const STUNT_RUN = 3;
 export const STUNT_DELAY_MS = 300;
 export const STUNT_MS = 1500;
 
-/** jump: a kart hops and spins flat; leap: a boat shoots out of the water; roll and loop: a plane's barrel roll and loop. */
-export type StuntKind = 'jump' | 'leap' | 'roll' | 'loop';
+/**
+ * Kart: jump (hops and spins flat), flip (backflip off the road), cork (rolls right over in the air).
+ * Boat: leap (shoots out of the water), skid (a full turn on the water), tumble (leaps and rolls over).
+ * Plane: roll (barrel roll), loop, helix (rolls while it swoops up and down).
+ */
+export type StuntKind = 'jump' | 'flip' | 'cork' | 'leap' | 'skid' | 'tumble' | 'roll' | 'loop' | 'helix';
 export interface Stunt { kind: StuntKind; turns: 1 | 2 }
 
 const cache = new Map<string, Stunt>();
@@ -18,13 +22,17 @@ const stunt = (kind: StuntKind, turns: 1 | 2): Stunt => {
   return s;
 };
 
-/** What a right word earns, from the vehicle and the racer's run of right words. A plane swaps roll and loop; every third word in a row spins twice. */
+const KART: StuntKind[] = ['jump', 'flip', 'cork'];
+const BOAT: StuntKind[] = ['leap', 'skid', 'tumble'];
+
+/** What a right word earns, from the vehicle and the racer's run of right words: never the same show twice running; every third word in a row is a double. */
 export function stuntFor(vehicle: Vehicle, run: number): Stunt | null {
   if (run < STUNT_RUN) return null;
   const turns = run >= STUNT_RUN * 2 && run % STUNT_RUN === 0 ? 2 : 1;
-  if (vehicle === 'kart') return stunt('jump', turns);
-  if (vehicle === 'boat') return stunt('leap', 1);
-  return turns === 2 || run % 2 === 1 ? stunt('roll', turns) : stunt('loop', 1);
+  if (vehicle === 'kart') return stunt(KART[(run - STUNT_RUN) % KART.length], turns);
+  if (vehicle === 'boat') return stunt(BOAT[(run - STUNT_RUN) % BOAT.length], 1);
+  if (turns === 2 || run % 2 === 1) return stunt('roll', turns);
+  return stunt(run % 8 === 0 ? 'helix' : 'loop', 1);
 }
 
 /** How a vehicle's body sits relative to its place on the road: angles in radians, offsets in map units. */
@@ -57,6 +65,24 @@ export function addStunt(out: BodyPose, s: Stunt, k: number): void {
     out.lift += 2.3 * arc;
     out.yaw += turn * s.turns;
     out.pitch += 0.2 * Math.sin(TAU * k);
+  } else if (s.kind === 'flip') {
+    out.lift += 2.7 * arc;
+    out.pitch += turn;
+  } else if (s.kind === 'cork') {
+    out.lift += 2.5 * arc;
+    out.roll += turn;
+    out.pitch += 0.25 * Math.sin(TAU * k);
+  } else if (s.kind === 'skid') {
+    out.yaw += turn;
+    out.lift += 0.25 * arc;
+    out.roll += 0.22 * arc;
+  } else if (s.kind === 'tumble') {
+    out.lift += 2.8 * arc;
+    out.roll += turn;
+  } else if (s.kind === 'helix') {
+    out.roll += turn;
+    out.lift += 1.7 * arc;
+    out.pitch += 0.45 * Math.sin(TAU * k);
   } else if (s.kind === 'leap') {
     out.lift += 2.6 * arc;
     out.pitch += 0.7 * Math.sin(TAU * k);

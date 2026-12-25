@@ -7,10 +7,12 @@ import arcane from "./arcane.js";
 import forge from "./forge.js";
 import night from "./night.js";
 import spire from "./spire.js";
-import { hero } from "./_kit.js";
+import opening from "./first-star.js";
+import { hero, firstStar } from "./_kit.js";
 
 const of = (family) => Object.fromEntries(Object.entries(family).map(([id, def]) => [id, hero(id, def)]));
 const all = { ...of(breathing), ...of(ninja), ...of(ki), ...of(arcane), ...of(forge), ...of(night), ...of(spire) };
+const first = Object.fromEntries(Object.entries(opening).map(([id, def]) => [id, firstStar(id, { ...breathing, ...ninja, ...ki, ...arcane, ...forge, ...night, ...spire }[id], def)]));
 
 export const waterBreatherMark = all.water_breather.mark; export const waterBreatherStrike = all.water_breather.strike; export const waterBreatherStar2 = all.water_breather.ultis[2]; export const waterBreatherStar3 = all.water_breather.ultis[3]; export const waterBreatherStar4 = all.water_breather.ultis[4];
 export const flamePillarMark = all.flame_pillar.mark; export const flamePillarStrike = all.flame_pillar.strike; export const flamePillarStar2 = all.flame_pillar.ultis[2]; export const flamePillarStar3 = all.flame_pillar.ultis[3]; export const flamePillarStar4 = all.flame_pillar.ultis[4];
@@ -112,3 +114,23 @@ export const dungeonFarmerMark = all.dungeon_farmer.mark; export const dungeonFa
 export const readerOmniscientMark = all.reader_omniscient.mark; export const readerOmniscientStrike = all.reader_omniscient.strike; export const readerOmniscientStar2 = all.reader_omniscient.ultis[2]; export const readerOmniscientStar3 = all.reader_omniscient.ultis[3]; export const readerOmniscientStar4 = all.reader_omniscient.ultis[4];
 export const constellationWriterMark = all.constellation_writer.mark; export const constellationWriterStrike = all.constellation_writer.strike; export const constellationWriterStar2 = all.constellation_writer.ultis[2]; export const constellationWriterStar3 = all.constellation_writer.ultis[3]; export const constellationWriterStar4 = all.constellation_writer.ultis[4];
 export const unordinaryAceMark = all.unordinary_ace.mark; export const unordinaryAceStrike = all.unordinary_ace.strike; export const unordinaryAceStar2 = all.unordinary_ace.ultis[2]; export const unordinaryAceStar3 = all.unordinary_ace.ultis[3]; export const unordinaryAceStar4 = all.unordinary_ace.ultis[4];
+
+// The heroes whose first star was redrawn: its ultimate and the blow that closes an ordinary combo.
+export const insectBreathStar1 = first.insect_breath.star1; export const insectBreathFinish = first.insect_breath.finish;
+export const spiralNinjaStar1 = first.spiral_ninja.star1; export const spiralNinjaFinish = first.spiral_ninja.finish;
+export const beastTamerStar1 = first.beast_tamer.star1; export const beastTamerFinish = first.beast_tamer.finish;
+export const flamePillarStar1 = first.flame_pillar.star1; export const flamePillarFinish = first.flame_pillar.finish;
+export const insectShifterStar1 = first.insect_shifter.star1; export const insectShifterFinish = first.insect_shifter.finish;
+export const pegasusKnightStar1 = first.pegasus_knight.star1; export const pegasusKnightFinish = first.pegasus_knight.finish;
+export const spearHeroStar1 = first.spear_hero.star1; export const spearHeroFinish = first.spear_hero.finish;
+export const towerClimberStar1 = first.tower_climber.star1; export const towerClimberFinish = first.tower_climber.finish;
+export const towerKhunStar1 = first.tower_khun.star1; export const towerKhunFinish = first.tower_khun.finish;
+export const reincarnatedMageStar1 = first.reincarnated_mage.star1; export const reincarnatedMageFinish = first.reincarnated_mage.finish;
+export const moonSailorStar1 = first.moon_sailor.star1; export const moonSailorFinish = first.moon_sailor.finish;
+export const readerOmniscientStar1 = first.reader_omniscient.star1; export const readerOmniscientFinish = first.reader_omniscient.finish;
+export const returnerMagicStar1 = first.returner_magic.star1; export const returnerMagicFinish = first.returner_magic.finish;
+export const dungeonFarmerStar1 = first.dungeon_farmer.star1; export const dungeonFarmerFinish = first.dungeon_farmer.finish;
+export const boxerGhostStar1 = first.boxer_ghost.star1; export const boxerGhostFinish = first.boxer_ghost.finish;
+export const murimLogStar1 = first.murim_log.star1; export const murimLogFinish = first.murim_log.finish;
+export const unordinaryAceStar1 = first.unordinary_ace.star1; export const unordinaryAceFinish = first.unordinary_ace.finish;
+export const gravityHeroStar1 = first.gravity_hero.star1; export const gravityHeroFinish = first.gravity_hero.finish;

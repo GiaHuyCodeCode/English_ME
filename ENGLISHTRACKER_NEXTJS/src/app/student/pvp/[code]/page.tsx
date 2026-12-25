@@ -24,7 +24,7 @@ import { playCountdownSfx } from '@/lib/game-sfx';
 import { usePvpMatch } from '@/lib/pvp/usePvpMatch';
 import { pickRandomHero, RANDOM_HERO } from '@/lib/pvp/room-form';
 import { PVP_THEMES } from '@/lib/pvp/themes';
-import { stageFor } from '@/lib/pvp/race-stage';
+import { lookFor } from '@/lib/pvp/race-look';
 import { seedFor } from '@/lib/pvp/seed';
 
 const LAST_HERO_KEY = 'et-pvp-hero';
@@ -206,7 +206,7 @@ export default function PvpRoomPage() {
 
       {(state.phase === 'idle' || state.phase === 'lobby') && room && isRacing && (
         <>
-          <AuditionLobby room={room} selfId={me} randomHero={randomHero} subtitle={`Ải: ${room.randomTheme ? 'Ngẫu nhiên · ' : ''}${stageFor(room?.themeId, seedFor(room?.code ?? '')).label} · mỗi từ một khúc cua, gõ đúng để drift qua`} seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} onSettings={() => void openSettings()} />
+          <AuditionLobby room={room} selfId={me} randomHero={randomHero} subtitle={`Ải: ${room.randomTheme ? 'Ngẫu nhiên · ' : ''}${lookFor(room).lookLabel} · mỗi từ một khúc cua, gõ đúng để drift qua`} seatCount={4} onPickHero={() => setPicking(true)} onToggleReady={() => setReady(!mine?.ready)} onSettings={() => void openSettings()} />
           {picking && <HeroPicker cards={cards} selected={mine?.heroId ?? null} random={randomHero} onPick={pickHero} onRandom={pickRandom} onClose={() => setPicking(false)} />}
         </>
       )}

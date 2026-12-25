@@ -13,7 +13,7 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
       t('aerialRave', 'WAY OF THE WIND!', c('readerOmniscientStrike', { opts: { g: 'cross' } }), c('readerOmniscientMark'), c('tornado', { fit: 0.5, layer: 'back' })),
       t('diveSlam', 'DEMON KING OF SALVATION!', c('readerOmniscientStrike', { opts: { g: 'fall' } }), c('readerOmniscientMark'), c('featherBurst', { layer: 'back' })),
     ],
-    finisher: fin('THE OLDEST DREAM!', c('readerOmniscientStrike', { opts: { g: 'cross', v: 2 } }), c('readerOmniscientMark', { opts: { grow: 1 } })),
+    finisher: fin('THE OLDEST DREAM!', c('readerOmniscientFinish'), c('readerOmniscientMark')),
     stars: [
       star(0, 4,
         t('drillSpin', 'BOOKMARK ACTIVATED!', c('readerOmniscientStrike', { opts: { g: 'spin', v: 2 } }), c('readerOmniscientMark'), c('hologram', { layer: 'back' })),
@@ -94,10 +94,10 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
       t('slashUp', 'GREEN PULSE!', c('unordinaryAceStrike', { opts: { g: 'rise' } }), c('unordinaryAceMark'), c('manaBurst', { fit: 0.5, layer: 'back' })),
       t('thrust', 'KING\'S MIMIC!', c('unordinaryAceStrike', { opts: { g: 'low' } }), c('unordinaryAceMark'), c('plasmaShot', { at: 'hero', travel: true, layer: 'back' })),
       t('quakeStomp', 'ABILITY NULLIFY!', c('unordinaryAceStrike', { opts: { g: 'flat' } }), c('unordinaryAceMark'), c('empBlast', { fit: 0.5, layer: 'back' })),
-      t('aerialRave', 'SHOCKWAVE!', c('unordinaryAceStrike', { opts: { g: 'cross' } }), c('unordinaryAceMark'), c('forceField', { at: 'hero', actorProxy: 'hero', fit: 0.55, layer: 'back' })),
+      t('aerialRave', 'SHOCKWAVE!', c('unordinaryAceStrike', { opts: { g: 'cross' } }), c('kineticQuake', { fit: 0.55 }), c('unordinaryAceMark')),
       t('heelDrop', 'COPY: SUPERNOVA!', c('unordinaryAceStrike', { opts: { g: 'back' } }), c('unordinaryAceMark'), c('chainLightning', { at: 'hero', layer: 'back' })),
     ],
-    finisher: fin('ACE: OVERLOAD!', c('unordinaryAceStrike', { opts: { g: 'cross', v: 2 } }), c('unordinaryAceMark', { opts: { grow: 1 } }), c('lightningStrike', { layer: 'back' })),
+    finisher: fin('ACE: OVERLOAD!', c('unordinaryAceFinish'), c('unordinaryAceMark')),
     stars: [
       star(0, 4,
         t('phantomDash', 'CRIPPLE\'S LUNCHBOX!', c('unordinaryAceStrike', { opts: { g: 'flurry', v: 2 } }), c('unordinaryAceMark'), c('manaBurst', { layer: 'back' })),
