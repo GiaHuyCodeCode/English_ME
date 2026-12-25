@@ -20,14 +20,14 @@ test('catalog lists every roster hero exactly once', () => {
 test('exactly the legendary roster is flagged legendary', () => {
   const flagged = HERO_CATALOG.filter((h) => h.legendary).map((h) => h.id).sort();
   assert.deepEqual(flagged, [...LEGENDARY_WARRIORS].sort());
-  assert.equal(flagged.length, 50);
+  assert.equal(flagged.length, 64);
 });
 
-test('waifu pool has 67 female heroes including 22 female legendaries', () => {
+test('waifu pool has 67 female heroes including 29 female legendaries', () => {
   const females = HERO_CATALOG.filter((h) => h.female);
   const femaleLegendaries = females.filter((h) => h.legendary);
   assert.equal(females.length, 67);
-  assert.equal(femaleLegendaries.length, 22);
+  assert.equal(femaleLegendaries.length, 29);
 });
 
 test('every hero carries school, work, character, ulti and first technique', () => {

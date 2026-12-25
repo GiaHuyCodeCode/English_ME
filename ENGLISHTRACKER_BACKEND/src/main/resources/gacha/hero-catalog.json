@@ -52,7 +52,7 @@
     "id": "thunder_ronin",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false,
+    "legendary": true,
     "female": false
   },
   {
@@ -80,14 +80,14 @@
     "id": "ki_master",
     "school": "ki",
     "work": "Dragon Ball",
-    "legendary": false,
+    "legendary": true,
     "female": false
   },
   {
     "id": "water_breather",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false,
+    "legendary": true,
     "female": false
   },
   {
@@ -129,14 +129,14 @@
     "id": "flame_pillar",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false,
+    "legendary": true,
     "female": false
   },
   {
     "id": "godspeed_kid",
     "school": "nen",
     "work": "Hunter x Hunter",
-    "legendary": false,
+    "legendary": true,
     "female": false
   },
   {
@@ -227,7 +227,7 @@
     "id": "idol_mage",
     "school": "stage",
     "work": "Vocaloid",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -262,7 +262,7 @@
     "id": "abyss_king",
     "school": "domain",
     "work": "Jujutsu Kaisen",
-    "legendary": false,
+    "legendary": true,
     "female": false
   },
   {
@@ -395,7 +395,7 @@
     "id": "scarlet_sharingan",
     "school": "chakra",
     "work": "Naruto",
-    "legendary": false,
+    "legendary": true,
     "female": false
   },
   {
@@ -437,14 +437,14 @@
     "id": "insect_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
     "id": "love_breath",
     "school": "breathing",
     "work": "Kimetsu no Yaiba",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -486,7 +486,7 @@
     "id": "spy_thorn",
     "school": "devil",
     "work": "Spy x Family",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -710,7 +710,7 @@
     "id": "frost_spirit",
     "school": "archmage",
     "work": "Re:Zero",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -976,7 +976,7 @@
     "id": "lycoris_ace",
     "school": "academy",
     "work": "Lycoris Recoil",
-    "legendary": false,
+    "legendary": true,
     "female": true
   },
   {
@@ -1046,7 +1046,7 @@
     "id": "starlight_idol",
     "school": "stage",
     "work": "Oshi no Ko",
-    "legendary": false,
+    "legendary": true,
     "female": true
   }
 ]

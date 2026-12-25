@@ -68,11 +68,11 @@ class GachaCatalogTest {
     }
 
     @Test
-    void catalogMarksExactlySixtySevenFemaleHeroesAndTwentyTwoFemaleLegendaries() {
+    void catalogMarksExactlySixtySevenFemaleHeroesAndTwentyNineFemaleLegendaries() {
         long females = catalog.all().stream().filter(CatalogHero::female).count();
         long femaleLegendaries = catalog.all().stream().filter(h -> h.female() && h.legendary()).count();
         assertEquals(67, females);
-        assertEquals(22, femaleLegendaries);
-        assertEquals(50, catalog.all().stream().filter(CatalogHero::legendary).count());
+        assertEquals(29, femaleLegendaries);
+        assertEquals(64, catalog.all().stream().filter(CatalogHero::legendary).count());
     }
 }

@@ -465,8 +465,8 @@ export const DEFAULT_MATCH_WARRIORS: MatchWarriors = [
 ];
 
 /**
- * Form 4 (streak 20) is always one of the legendary warriors: the 50 best-known characters of famous anime,
- * manga and manhwa. Everyone else sits in the seven ordinary ranks.
+ * Form 4 (streak 20) is always one of the legendary warriors: the best-known, best-loved characters of famous
+ * anime, manga and manhwa. Everyone else sits in the seven ordinary ranks.
  */
 export const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = [
   'sun_saiyan', 'nine_tails', 'rubber_captain', 'soul_swordsman', 'sun_breath', 'titan_heir',
@@ -479,6 +479,9 @@ export const LEGENDARY_WARRIORS: readonly WarriorArchetypeId[] = [
   'frost_demon_maid', 'darling_pilot', 'byakugan_princess', 'storm_navigator',
   'stone_empress', 'titania_knight', 'crimson_explosion', 'quantum_bunny',
   'crimson_magus', 'railgun_ace', 'clock_spirit', 'cosplay_queen',
+  'abyss_king', 'scarlet_sharingan', 'godspeed_kid', 'flame_pillar', 'thunder_ronin', 'water_breather',
+  'ki_master', 'insect_breath', 'spy_thorn', 'frost_spirit', 'idol_mage', 'starlight_idol',
+  'love_breath', 'lycoris_ace',
 ];
 
 export function getWarriorDef(id?: WarriorArchetypeId | null): WarriorDef {
