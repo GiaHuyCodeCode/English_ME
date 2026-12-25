@@ -72,8 +72,8 @@ const sanjiStar = ult("dumpling_chef", 6314, "Chân quỷ bén lửa sau cú xoa
 // ---- dragon_emperor: Excalibur arm, the dragon shield, claws and dragons of water
 const dragon = (path, w, from, to, k = 1) => { if (to - from < 0.03) return; const [x, y] = body(path, w, from, to, 22), [px, py] = path(max(0, to - 0.04)), an = Math.atan2(y - py, x - px); W(x, y, k, an, () => { beast(4, 0, w * 1.05, 1, 0.55, false); for (const q of [-1, 1]) { B(0, q * 6, -18, q * 16, 3, X.gold); B(8, q * 5, 0, q * 20, 1.4, X.bone); } D(8, -4, 2.4, X.red); }); };
 const excalibur = d(
-  () => { const f = so(0.04, IN); gone(0.46, 0.68, () => swath((k) => at(-6, 4, -2.3 + 2.8 * k, 52), 10, max(0, f - 0.7), f, X.gold, WHITE, X.green, 18)); contact(IN, 0, -8, 12); chips(IN, 14, 0.4, 2, 88, [X.gold, X.leaf, WHITE]); },
-  () => { hush(up(0, 0.06, 0.55, 0.84), 84); gone(0.6, 0.82, () => { const g = so(IN - 0.04, IN + 0.06); if (g > 0) { P([[-30, -80 + 6], [10, -10], [36, 26], [4, -6]], X.gold); B(-44, -88 * g, 40 * g, 30 * g, 5, WHITE); B(-52, -80, 34, 36, 2.4, X.leaf); } }); scar(IN, -20, 66, 5); },
+  () => { const f = so(0.04, IN); gone(0.46, 0.68, () => swath((k) => at(-24, 4, -2.3 + 2.6 * k, 46), 10, max(0, f - 0.7), f, X.gold, WHITE, X.green, 18)); contact(IN, 0, -8, 12); chips(IN, 10, -1.2, 2, 62, [X.gold, X.leaf, WHITE]); },
+  () => { hush(up(0, 0.06, 0.55, 0.84), 66); gone(0.6, 0.82, () => { const g = so(IN - 0.04, IN + 0.06); if (g > 0) { P([[-56, -74], [-18, -12], [6, 26], [-26, -6]], X.gold); B(-70, -88 * g, 6 * g, 30 * g, 5, WHITE); B(-78, -80, 0, 36, 2.4, X.leaf); } }); scar(IN, -54, 22, 5); },
 );
 const shield = (x, y, k) => W(x, y, k, 0, () => { E(0, 0, 17, 23, X.black); E(0, 0, 15, 21, X.green); E(0, 0, 11, 16, X.leaf); O(0, 0, 8, 2.4, X.gold); body((q) => [sin(q * 6) * 8, 11 - q * 22], 4); D(2, -12, 3.4, X.gold); });
 const dshield = d(
