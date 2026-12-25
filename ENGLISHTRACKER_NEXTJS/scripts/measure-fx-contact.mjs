@@ -18,7 +18,7 @@ const RINGS = new Set(['fireRing', 'frostNova', 'thunderclap', 'blackHole', 'gra
 /** Bolts and columns of light come from above the frame: being cut by its top is how they look. */
 const FROM_THE_SKY = new Set(['bajrangGun', 'rumbling', 'thousandHands', 'holyPillar', 'lightningStrike', 'smite', 'flamePillar', 'lootBeam', 'godRays', 'waterfall', 'towerKhunStar1', 'towerKhunFinish', 'reincarnatedMageStar1', 'kingOfKnightsFinish', 'kingOfKnightsStar4', 'zeninBladeStar4', 'zeninBladeFinish4']);
 /** Centres the average misreads (a long tail, a drain that flows back, debris thrown to one side), set by eye. */
-const BY_EYE = { zarakiCleave: 22, iceShatter: 10, lifeSteal: 20, thirteenthForm: 8, dragonSlayer: 18, meteorRain: 12, scytheReap: 12, spinSlash: 14, titanHardening: 24, spiralNinjaStar1: 0, insectShifterStar1: 0, spearHeroStar1: 0, soulSwordsmanStar1: 0, stormAvengerFinish: 0, threeSwordStar1: 0 };
+const BY_EYE = { zarakiCleave: 22, iceShatter: 10, lifeSteal: 20, thirteenthForm: 8, dragonSlayer: 18, meteorRain: 12, scytheReap: 12, spinSlash: 14, titanHardening: 24, spiralNinjaStar1: 0, insectShifterStar1: 0, spearHeroStar1: 0, soulSwordsmanStar1: 0, stormAvengerFinish: 0, threeSwordStar1: 0, lycorisAceStar1: 0, quantumBunnyFinish: 4 };
 const frame = createFrame(W, H);
 
 const rows = [];

@@ -261,13 +261,13 @@ export const BREATHING: Record<string, HeroIdentityData> = {
     source: { work, character: 'Kanroji Mitsuri' },
     techniques: [
       t('spinSlash', 'LOVE BREATHING: SHIVERS OF FIRST LOVE!', c('loveBreathStrike', { opts: { g: 'spin' } }), c('loveBreathMark'), c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.55 })),
-      t('roundKick', 'LOVE PANGS!', c('loveBreathStrike', { opts: { g: 'back' } }), c('loveBreathMark'), c('charmed', { at: 'boss', actorProxy: 'boss', fit: 0.55, layer: 'back' })),
+      t('roundKick', 'LOVE PANGS!', c('loveBreathStrike', { opts: { g: 'back', dance: 'pangs' } }), c('loveBreathMark')),
       t('slashDown', 'CATLEGGED LOVE!', c('loveBreathStrike', { opts: { g: 'fall' } }), c('loveBreathMark'), c('whipCrack', { flip: false, dy: 6, layer: 'back' })),
-      t('uppercut', 'SWAYING LOVE, WILDCLAW!', c('loveBreathStrike', { opts: { g: 'rise' } }), c('loveBreathMark'), c('vineWhip', { layer: 'back' })),
+      t('uppercut', 'SWAYING LOVE, WILDCLAW!', c('loveBreathStrike', { opts: { g: 'rise', dance: 'claw' } }), c('loveBreathMark')),
       t('aerialRave', 'CAT-LEGGED WINDS OF LOVE!', c('loveBreathStrike', { opts: { g: 'cross' } }), c('loveBreathMark'), c('starFall', { fit: 0.45, layer: 'back' })),
       t('diveSlam', 'FLOURISH OF LOVE!', c('loveBreathStrike', { opts: { g: 'flat' } }), c('loveBreathMark'), c('sunburst', { fit: 0.5, layer: 'back' })),
     ],
-    finisher: fin('SIXTH FORM: CAT-LEGGED WINDS!', c('loveBreathStrike', { opts: { g: 'cross', v: 2 } }), c('loveBreathMark', { opts: { grow: 1 } })),
+    finisher: fin('SIXTH FORM: CAT-LEGGED WINDS!', c('loveBreathFinish'), c('loveBreathMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('phantomDash', 'SECOND FORM: RIBBON OF LONGING!', c('loveBreathStrike', { opts: { g: 'low', v: 2 } }), c('loveBreathMark'), c('charmed', { layer: 'back' })),

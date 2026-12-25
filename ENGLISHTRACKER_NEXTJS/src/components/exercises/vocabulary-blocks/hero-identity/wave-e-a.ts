@@ -261,12 +261,12 @@ export const WAVE_E_A: Readonly<Record<string, HeroIdentityData>> = {
     techniques: [
       t('phantomDash', 'HERE AND THERE!', c('teleporterPad', { at: 'floor' }), c('bluntHit'), c('quantumBunnyMark')),
       t('roundKick', 'RABBIT EAR KICK!', c('spinSlash'), c('quantumBunnyMark')),
-      t('slashFlat', 'CARD IN TWO PLACES!', c('energyDisc', { at: 'hero', travel: true }), c('quantumBunnyMark')),
-      t('uppercut', 'CARROT ROCKET!', c('rocket', { at: 'hero', travel: true }), c('poof'), c('quantumBunnyMark')),
+      t('slashFlat', 'CARD IN TWO PLACES!', c('quantumBunnyStrike', { opts: { dance: 'card' } }), c('quantumBunnyMark')),
+      t('uppercut', 'CARROT ROCKET!', c('quantumBunnyStrike', { opts: { dance: 'carrot' } }), c('quantumBunnyMark')),
       t('slashUp', 'MAYBE SLASH!', c('glitch', { layer: 'back', at: 'floor' }), c('quantumBunnyMark')),
       t('diveSlam', 'OBSERVED FALL!', c('starFall'), c('quantumBunnyMark')),
     ],
-    finisher: fin('COIN FLIP!', c('hologram', { layer: 'back', at: 'floor' }), c('dimensionSlash'), c('quantumBunnyMark', { opts: { grow: 1 } })),
+    finisher: fin('COIN FLIP!', c('quantumBunnyFinish'), c('quantumBunnyMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('rushJab', 'FOUR OF ME!', c('slashBarrage'), c('blinkOut', { at: 'floor' }), c('quantumBunnyMark')),
@@ -316,13 +316,13 @@ export const WAVE_E_A: Readonly<Record<string, HeroIdentityData>> = {
     source: { work: 'Date A Live', character: 'Kurumi Tokisaki' },
     techniques: [
       t('thrust', 'FLINTLOCK WINK!', c('muzzlePistol'), c('bulletImpact'), c('clockSpiritMark')),
-      t('slashFlat', 'MINUTE HAND!', c('scytheReap'), c('clockSpiritMark')),
+      t('slashFlat', 'MINUTE HAND!', c('clockSpiritStrike', { opts: { dance: 'minute' } }), c('clockSpiritMark')),
       t('spinSlash', 'TICKING SKIRT!', c('shadowTendrils', { at: 'floor' }), c('clockSpiritMark')),
       t('launcher', 'SHADOW FEEDS!', c('graspingHands'), c('clockSpiritMark')),
       t('phantomDash', 'HALF A SECOND!', c('timeStop'), c('daggerFlurry'), c('clockSpiritMark')),
-      t('diveSlam', 'STOPPED PENDULUM!', c('hammerSmash'), c('clockSpiritMark')),
+      t('diveSlam', 'STOPPED PENDULUM!', c('clockSpiritStrike', { opts: { dance: 'pendulum' } }), c('clockSpiritMark')),
     ],
-    finisher: fin('TEA TIME IS OVER!', c('timeStopRoller'), c('clockSpiritMark', { opts: { grow: 1 } })),
+    finisher: fin('TEA TIME IS OVER!', c('clockSpiritFinish'), c('clockSpiritMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('rushJab', 'BOTH BARRELS!', c('bulletTracer', { at: 'hero', travel: true }), c('critHit'), c('clockSpiritMark')),
