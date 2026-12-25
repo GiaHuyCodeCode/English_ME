@@ -64,12 +64,12 @@ export const SCRIPT: Record<string, HeroIdentityData> = {
     techniques: [
       t('spinSlash', 'TWIN TAIL SPIN!', c('idolMageStrike', { opts: { g: 'spin' } }), c('idolMageMark'), c('bubbles', { fit: 0.4, layer: 'back' })),
       t('rushJab', 'LEEK SWING!', c('idolMageStrike', { opts: { g: 'flurry' } }), c('idolMageMark'), c('confetti', { layer: 'back', at: 'screen', fit: 0.55 })),
-      t('thrust', 'HIGH NOTE BEAM!', c('idolMageStrike', { opts: { g: 'low' } }), c('idolMageMark'), c('laserBolt', { at: 'hero', travel: true, layer: 'back' })),
+      t('thrust', 'HIGH NOTE BEAM!', c('idolMageStrike', { opts: { g: 'low', dance: 'note' } }), c('idolMageMark')),
       t('uppercut', 'WORLD IS MINE!', c('idolMageStrike', { opts: { g: 'rise' } }), c('idolMageMark'), c('charmed', { at: 'boss', actorProxy: 'boss', fit: 0.55, layer: 'back' })),
-      t('aerialRave', 'SENBONZAKURA!', c('idolMageStrike', { opts: { g: 'cross' } }), c('idolMageMark'), c('cherryBlossoms', { layer: 'back', at: 'screen', fit: 0.6 })),
+      t('aerialRave', 'SENBONZAKURA!', c('idolMageStrike', { opts: { g: 'cross', dance: 'sakura' } }), c('idolMageMark')),
       t('heelDrop', 'ENCORE DROP!', c('idolMageStrike', { opts: { g: 'back' } }), c('idolMageMark'), c('hologram', { layer: 'back', at: 'screen', fit: 0.55 })),
     ],
-    finisher: fin('MELT!', c('idolMageStrike', { opts: { g: 'cross', v: 2 } }), c('idolMageMark', { opts: { grow: 1 } }), c('arcaneBeam', { at: 'hero', layer: 'back' })),
+    finisher: fin('MELT!', c('idolMageFinish'), c('idolMageMark', { opts: { grow: 1 } })),
     stars: [
       star(0, 4,
         t('roundKick', 'DIGITAL DEBUT STEP!', c('idolMageStrike', { opts: { g: 'flat', v: 2 } }), c('idolMageMark'), c('confetti', { layer: 'back' })),
