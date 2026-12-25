@@ -142,3 +142,6 @@ dressA(all);
 import { dressB } from "./nhom1b-b.js";
 export { levellingFarmerStar1, levellingFarmerFinish, abyssKingStar1, abyssKingFinish, scarletSharinganStar1, scarletSharinganFinish, godspeedKidStar1, godspeedKidFinish } from "./nhom1b-b.js";
 dressB(all);
+import { dressC } from "./nhom1b-c.js";
+export { thunderRoninStar1, thunderRoninFinish, waterBreatherStar1, waterBreatherFinish, kiMasterStar1, kiMasterFinish } from "./nhom1b-c.js";
+dressC(all);

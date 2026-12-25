@@ -34,14 +34,14 @@ export const COSMO: Record<string, HeroIdentityData> = {
     school: 'ki',
     source: { work: 'Dragon Ball', character: 'Vegeta' },
     techniques: [
-      t('kiBeam', 'GALICK GUN!', c('kiMasterStrike', { opts: { g: 'flat' } }), c('kiMasterMark')),
-      t('rushJab', 'BIG BANG ATTACK!', c('kiMasterStrike', { opts: { g: 'flurry' } }), c('kiMasterMark'), c('plasmaShot', { at: 'hero', travel: true, layer: 'back' })),
+      t('kiBeam', 'GALICK GUN!', c('finalFlash', { at: 'hero', actorProxy: 'hero', fit: 0.55 }), c('kiMasterMark')),
+      t('rushJab', 'BIG BANG ATTACK!', c('kiMasterStrike', { opts: { dance: 'bigbang' } }), c('kiMasterMark')),
       t('roundKick', 'PRIDE KICK!', c('kiMasterStrike', { opts: { g: 'back' } }), c('kiMasterMark'), c('electrified', { at: 'hero', actorProxy: 'hero', fit: 0.5, layer: 'back' })),
       t('uppercut', 'FINAL IMPACT!', c('kiMasterStrike', { opts: { g: 'rise' } }), c('kiMasterMark'), c('rage', { at: 'hero', actorProxy: 'hero', fit: 0.5, layer: 'back' })),
       t('aerialRave', 'CONSECUTIVE ENERGY BLAST!', c('kiMasterStrike', { opts: { g: 'cross' } }), c('kiMasterMark'), c('arcaneMissiles', { at: 'hero', layer: 'back' })),
-      t('diveSlam', 'FINAL EXPLOSION!', c('kiMasterStrike', { opts: { g: 'fall' } }), c('kiMasterMark'), c('chargeUp', { at: 'hero', actorProxy: 'hero', layer: 'back' })),
+      t('diveSlam', 'FINAL EXPLOSION!', c('kiMasterStrike', { opts: { dance: 'explosion' } }), c('kiMasterMark')),
     ],
-    finisher: fin('FINAL FLASH!', c('kiMasterStrike', { opts: { g: 'cross', v: 2 } }), c('kiMasterMark', { opts: { grow: 1 } }), c('arcaneBeam', { at: 'hero', layer: 'back' })),
+    finisher: fin('FINAL FLASH!', c('kiMasterFinish'), c('kiMasterMark', { opts: { grow: 1 } })),
     stars: [
       star(2, 4,
         t('phantomDash', 'DIRTY FIREWORKS!', c('kiMasterStrike', { opts: { g: 'low', v: 2 } }), c('kiMasterMark'), c('plasmaShot', { layer: 'back' })),

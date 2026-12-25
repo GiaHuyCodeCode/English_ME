@@ -8,7 +8,7 @@ export const LEGEND: Record<string, HeroIdentityData> = {
     techniques: [
       t('slashFlat', 'VORPAL STRIKE!', c('azureBladeStrike', { opts: { dance: 'vorpal' } }), c('azureBladeMark')),
       t('rushJab', 'DUAL BLADES!', c('starburstStream', { fit: 0.55 }), c('azureBladeMark')),
-      t('drillSpin', 'SONIC LEAP!', c('azureBladeStrike', { opts: { g: 'low' } }), c('azureBladeMark')),
+      t('drillSpin', 'SONIC LEAP!', c('azureBladeStrike', { opts: { g: 'spin' } }), c('azureBladeMark')),
       t('launcher', 'HORIZONTAL SQUARE!', c('azureBladeStrike', { opts: { dance: 'square' } }), c('azureBladeMark')),
       t('aerialRave', 'THE ECLIPSE!', c('azureBladeStrike', { opts: { g: 'cross' } }), c('azureBladeMark'), c('doubleSlash', { layer: 'back' })),
       t('diveSlam', 'DUAL BLADES: DESCENT!', c('azureBladeStrike', { opts: { g: 'fall' } }), c('azureBladeMark')),

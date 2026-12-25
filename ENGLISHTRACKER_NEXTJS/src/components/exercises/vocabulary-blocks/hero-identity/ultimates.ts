@@ -4,9 +4,9 @@ import type { UltiCast } from './stagings';
 
 export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
   // 1. Hơi Thở Diệt Quỷ (breathing)
-  water_breather: ['D08_FORTRESS_COUNTER', { fx: 'rain', layer: 'back', at: 'screen' }, { fx: 'waterBreatherStrike', opts: { g: 'cross', v: 3 } }, { fx: 'seaDragon' }],
+  water_breather: ['D08_FORTRESS_COUNTER', { fx: 'rain', layer: 'back', at: 'screen' }, { fx: 'waterBreatherStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'waterBreatherStar1', at: 'boss' }],
   flame_pillar: ['D05_BEAM_OVERDRIVE', { fx: 'fireRing', layer: 'back', at: 'hero' }, { fx: 'flamePillarStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'flamePillarStar1', at: 'boss' }],
-  thunder_ronin: ['D03_IAIDO_DELAYED', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'thunderRoninStrike', opts: { g: 'cross', v: 3 } }, { fx: 'thunderclapFlash', actorProxy: 'boss' }],
+  thunder_ronin: ['D03_IAIDO_DELAYED', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'thunderRoninStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'thunderRoninStar1', at: 'boss' }],
   emerald_saber: ['D09_SPEED_BLITZ', { fx: 'fallingLeaves', layer: 'back', at: 'screen' }, { fx: 'emeraldSaberStrike', opts: { g: 'cross', v: 3 } }, { fx: 'windScars' }],
   crimson_moon: ['D10_THEATRICAL_FINALE', { fx: 'shootingStars', palette: 'own', layer: 'back', at: 'screen' }, { fx: 'crimsonMoonStrike', opts: { g: 'cross', v: 3 } }, { fx: 'soundScore', palette: 'own' }],
   lunar_samurai: ['D01_DOMAIN_OVERRIDE', { fx: 'eclipse', layer: 'back', at: 'screen' }, { fx: 'lunarSamuraiStrike', opts: { g: 'cross', v: 3 } }, { fx: 'moonBlades' }],
@@ -30,7 +30,7 @@ export const HERO_ULTI_CAST: Readonly<Record<string, UltiCast>> = {
 
   // 4. Khí Công & Tiểu Vũ Trụ (ki + stage)
   sun_saiyan: ['D07_COLOSSAL_DROP', { fx: 'godRays', layer: 'back', at: 'screen' }, { fx: 'sunSaiyanStrike', opts: { g: 'cross', v: 3 } }, { fx: 'kiSphere' }],
-  ki_master: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'kiMasterStrike', opts: { g: 'cross', v: 3 } }, { fx: 'finalFlash', at: 'hero', actorProxy: 'hero' }],
+  ki_master: ['D05_BEAM_OVERDRIVE', { fx: 'chargeUp', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'kiMasterStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'kiMasterStar1', at: 'boss' }],
   pegasus_knight: ['D09_SPEED_BLITZ', { fx: 'shootingStars', layer: 'back', at: 'screen' }, { fx: 'pegasusKnightStar1', at: 'boss', motion: 'static', opts: { tell: 1 } }, { fx: 'pegasusKnightStar1', at: 'boss' }],
   dragon_emperor: ['D08_FORTRESS_COUNTER', { fx: 'divineShield', layer: 'back', at: 'hero', actorProxy: 'hero' }, { fx: 'dragonEmperorStrike', opts: { g: 'cross', v: 3 } }, { fx: 'rozanDragon', at: 'floor' }],
   phoenix_saint: ['D04_CRITTER_SWARM', { fx: 'bird', layer: 'back', at: 'mid' }, { fx: 'phoenixSaintStrike', opts: { g: 'cross', v: 3 } }, { fx: 'phoenixWings' }],

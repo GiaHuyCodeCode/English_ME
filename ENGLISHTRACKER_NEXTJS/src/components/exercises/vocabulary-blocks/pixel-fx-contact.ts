@@ -617,4 +617,5 @@ export const PFX_CONTACT: Readonly<Partial<Record<keyof typeof PFX, FxContact>>>
   abyssKingStar1: at(0, false, 0, 40),
   scarletSharinganFinish: at(0, false, 0, 43),
   godspeedKidStar1: at(0, false, 0, 42),
+  thunderRoninStar1: at(0, false, 0, 87),
 };
